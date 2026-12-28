@@ -264,6 +264,169 @@ begin
   Visit(AContext.Tree.Root, 0, False, False);
 end;
 
+type
+  /// <summary>Ein Lauf von queue-nil-in-package über eine Unit eines Packages.</summary>
+  TQueueNilScan = class
+  private
+    /// <summary>Datei, Baum und Optionen der geprüften Unit.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Token der Unit.</summary>
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Indizes der Token in FTokens ohne Kommentare und Direktiven.</summary>
+    FCode: TArray<Integer>;
+    /// <summary>Aufruf, der als Ersatz vorgeschlagen wird (Option wrapper).</summary>
+    FWrapper: string;
+    /// <summary>Kommentartext, der eine Zeile ausnimmt (Option okMarker).</summary>
+    FOkMarker: string;
+    /// <summary>Name des Packages für die Meldung.</summary>
+    FWhere: string;
+    /// <summary>Token an der Stelle APosition von FCode.</summary>
+    function Token(APosition: Integer): TPascalToken;
+    /// <summary>Steht in der Zeile ALine ein Kommentar mit der Ausnahme?</summary>
+    function MarkedOk(ALine: Integer): Boolean;
+    /// <summary>Anzahl der Argumente ab der öffnenden Klammer AOpen; -1 ohne schließende Klammer.</summary>
+    function ArgumentCount(AOpen: Integer): Integer;
+    /// <summary>Steht an AStart TThread.Queue(nil, bzw. TThread.ForceQueue(nil,?</summary>
+    function IsQueueNilAt(AStart: Integer): Boolean;
+    /// <summary>Meldet den Aufruf an der Stelle AStart von FCode, wenn er mit nil einreiht und die Zeile nicht
+    /// ausgenommen ist.</summary>
+    procedure CheckAt(AStart: Integer);
+  public
+    /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die Unit und meldet die Befunde.</summary>
+    procedure Run;
+  end;
+
+{ TQueueNilScan }
+
+constructor TQueueNilScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FWhere := cTexts[TConcurrencyMainThreadText.ThisPackage].Text;
+  if AContext.ProjectName <> '' then
+  begin
+    FWhere := AContext.ProjectName + '.bpl';
+  end;
+  FWrapper := TRuleOptions.Text(AContext.Options, 'wrapper', TQueueNilInPackageRule.cDefaultWrapper);
+  FOkMarker := TRuleOptions.Text(AContext.Options, 'okMarker', TQueueNilInPackageRule.cDefaultOkMarker);
+  FTokens := AContext.Tree.Tokens;
+end;
+
+function TQueueNilScan.Token(APosition: Integer): TPascalToken;
+begin
+  Result := FTokens[FCode[APosition]];
+end;
+
+function TQueueNilScan.MarkedOk(ALine: Integer): Boolean;
+var
+  mItem: TPascalToken;
+begin
+  for mItem in FTokens do
+  begin
+    if (mItem.Kind = TPascalTokenKind.Comment) and (mItem.StartPos.Line <= ALine) and (mItem.EndPos.Line >= ALine) and
+      ContainsText(mItem.Text, FOkMarker) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TQueueNilScan.ArgumentCount(AOpen: Integer): Integer;
+var
+  mPosition, mDepth: Integer;
+begin
+  Result := 1;
+  mDepth := 0;
+  for mPosition := AOpen to High(FCode) do
+  begin
+    if Token(mPosition).IsSymbol('(') or Token(mPosition).IsSymbol('[') then
+    begin
+      Inc(mDepth);
+    end
+    else if Token(mPosition).IsSymbol(')') or Token(mPosition).IsSymbol(']') then
+    begin
+      Dec(mDepth);
+      if mDepth = 0 then
+      begin
+        Exit;
+      end;
+    end
+    // Kommas in anonymen Methoden stehen in eigenen Klammern; begin … end zählt nicht.
+    else if (mDepth = 1) and Token(mPosition).IsSymbol(',') then
+    begin
+      Inc(Result);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TQueueNilScan.IsQueueNilAt(AStart: Integer): Boolean;
+begin
+  Result := (AStart + 5 <= High(FCode)) and SameText(Token(AStart).Text, 'TThread') and
+    Token(AStart + 1).IsSymbol('.') and Token(AStart + 3).IsSymbol('(');
+  Result := Result and Token(AStart + 4).IsKeyword('nil') and Token(AStart + 5).IsSymbol(',') and
+    MatchText(Token(AStart + 2).Text, ['Queue', 'ForceQueue']);
+end;
+
+procedure TQueueNilScan.CheckAt(AStart: Integer);
+var
+  mMethod: string;
+  mComma: Integer;
+  mRange, mReplace: TTextRange;
+  mFixes: TArray<TRuleFix>;
+begin
+  // TThread . Queue|ForceQueue ( nil ,
+  if not IsQueueNilAt(AStart) or MarkedOk(Token(AStart).StartPos.Line) then
+  begin
+    Exit;
+  end;
+  mMethod := Token(AStart + 2).Text;
+  mComma := AStart + 5;
+  mRange := TTextRange.Create(Token(AStart).StartPos, Token(AStart + 4).EndPos);
+  mFixes := nil;
+  // Nur mit genau zwei Argumenten: die Verzögerung von ForceQueue kennt der Wrapper nicht.
+  if ArgumentCount(AStart + 3) = 2 then
+  begin
+    mReplace := TTextRange.Create(Token(AStart).StartPos, Token(mComma).EndPos);
+    // Steht das nächste Argument in derselben Zeile, fällt der Leerraum davor mit weg.
+    if (mComma < High(FCode)) and (Token(mComma + 1).StartPos.Line = Token(mComma).EndPos.Line) then
+    begin
+      mReplace.EndPos := Token(mComma + 1).StartPos;
+    end;
+    mFixes := [TRuleFix.Create(cTexts[TConcurrencyMainThreadText.ReplaceWith].Text +
+      TQueueNilInPackageRule.WrapperCall(FWrapper, mMethod) + cTexts[TConcurrencyMainThreadText.ReplaceWithEnd].Text,
+      [TTextEdit.Create(mReplace, TQueueNilInPackageRule.WrapperCall(FWrapper, mMethod))])];
+  end;
+  FReport.Add(mRange, cTexts[TConcurrencyMainThreadText.AfterUnload].Fmt([mMethod, FWhere]), mFixes);
+end;
+
+procedure TQueueNilScan.Run;
+var
+  mIndex: Integer;
+begin
+  FCode := nil;
+  for mIndex := 0 to High(FTokens) do
+  begin
+    if not (FTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+    begin
+      FCode := FCode + [mIndex];
+    end;
+  end;
+  for mIndex := 0 to High(FCode) do
+  begin
+    if FTokens[FCode[mIndex]].Kind = TPascalTokenKind.Identifier then
+    begin
+      CheckAt(mIndex);
+    end;
+  end;
+end;
+
 { TQueueNilInPackageRule }
 
 function TQueueNilInPackageRule.Descriptor: TRuleDescriptor;
@@ -274,105 +437,8 @@ end;
 
 procedure TQueueNilInPackageRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mTokens: TArray<TPascalToken>;
-  mCode: TArray<Integer>;
-  mWrapper, mOkMarker, mWhere: string;
-
-  function Token(APosition: Integer): TPascalToken;
-  begin
-    Result := mTokens[mCode[APosition]];
-  end;
-
-  // Steht in der Zeile ALine ein Kommentar mit der Ausnahme?
-  function MarkedOk(ALine: Integer): Boolean;
-  var
-    mItem: TPascalToken;
-  begin
-    for mItem in mTokens do
-    begin
-      if (mItem.Kind = TPascalTokenKind.Comment) and (mItem.StartPos.Line <= ALine) and (mItem.EndPos.Line >= ALine) and
-        ContainsText(mItem.Text, mOkMarker) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
-  // Anzahl der Argumente ab der öffnenden Klammer AOpen; -1 ohne schließende Klammer.
-  function ArgumentCount(AOpen: Integer): Integer;
-  var
-    mPosition, mDepth: Integer;
-  begin
-    Result := 1;
-    mDepth := 0;
-    for mPosition := AOpen to High(mCode) do
-    begin
-      if Token(mPosition).IsSymbol('(') or Token(mPosition).IsSymbol('[') then
-      begin
-        Inc(mDepth);
-      end
-      else if Token(mPosition).IsSymbol(')') or Token(mPosition).IsSymbol(']') then
-      begin
-        Dec(mDepth);
-        if mDepth = 0 then
-        begin
-          Exit;
-        end;
-      end
-      // Kommas in anonymen Methoden stehen in eigenen Klammern; begin … end zählt nicht.
-      else if (mDepth = 1) and Token(mPosition).IsSymbol(',') then
-      begin
-        Inc(Result);
-      end;
-    end;
-    Result := -1;
-  end;
-
-  // Steht an AStart TThread.Queue(nil, bzw. TThread.ForceQueue(nil,?
-  function IsQueueNilAt(AStart: Integer): Boolean;
-  begin
-    Result := (AStart + 5 <= High(mCode)) and SameText(Token(AStart).Text, 'TThread') and
-      Token(AStart + 1).IsSymbol('.') and Token(AStart + 3).IsSymbol('(');
-    Result := Result and Token(AStart + 4).IsKeyword('nil') and Token(AStart + 5).IsSymbol(',') and
-      MatchText(Token(AStart + 2).Text, ['Queue', 'ForceQueue']);
-  end;
-
-  procedure CheckAt(AStart: Integer);
-  var
-    mMethod: string;
-    mComma: Integer;
-    mRange, mReplace: TTextRange;
-    mFixes: TArray<TRuleFix>;
-  begin
-    // TThread . Queue|ForceQueue ( nil ,
-    if not IsQueueNilAt(AStart) or MarkedOk(Token(AStart).StartPos.Line) then
-    begin
-      Exit;
-    end;
-    mMethod := Token(AStart + 2).Text;
-    mComma := AStart + 5;
-    mRange := TTextRange.Create(Token(AStart).StartPos, Token(AStart + 4).EndPos);
-    mFixes := nil;
-    // Nur mit genau zwei Argumenten: die Verzögerung von ForceQueue kennt der Wrapper nicht.
-    if ArgumentCount(AStart + 3) = 2 then
-    begin
-      mReplace := TTextRange.Create(Token(AStart).StartPos, Token(mComma).EndPos);
-      // Steht das nächste Argument in derselben Zeile, fällt der Leerraum davor mit weg.
-      if (mComma < High(mCode)) and (Token(mComma + 1).StartPos.Line = Token(mComma).EndPos.Line) then
-      begin
-        mReplace.EndPos := Token(mComma + 1).StartPos;
-      end;
-      mFixes := [TRuleFix.Create(cTexts[TConcurrencyMainThreadText.ReplaceWith].Text + WrapperCall(mWrapper, mMethod) +
-        cTexts[TConcurrencyMainThreadText.ReplaceWithEnd].Text,
-        [TTextEdit.Create(mReplace, WrapperCall(mWrapper, mMethod))])];
-    end;
-    AReport.Add(mRange, cTexts[TConcurrencyMainThreadText.AfterUnload].Fmt([mMethod, mWhere]), mFixes);
-  end;
-
-var
   mKind: TApplicationKind;
-  mIndex: Integer;
+  mScan: TQueueNilScan;
 begin
   if (AContext.Tree = nil) or (AContext.Text = '') then
   begin
@@ -388,28 +454,11 @@ begin
   begin
     Exit;
   end;
-  mWhere := cTexts[TConcurrencyMainThreadText.ThisPackage].Text;
-  if AContext.ProjectName <> '' then
-  begin
-    mWhere := AContext.ProjectName + '.bpl';
-  end;
-  mWrapper := TRuleOptions.Text(AContext.Options, 'wrapper', cDefaultWrapper);
-  mOkMarker := TRuleOptions.Text(AContext.Options, 'okMarker', cDefaultOkMarker);
-  mTokens := AContext.Tree.Tokens;
-  mCode := nil;
-  for mIndex := 0 to High(mTokens) do
-  begin
-    if not (mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      mCode := mCode + [mIndex];
-    end;
-  end;
-  for mIndex := 0 to High(mCode) do
-  begin
-    if mTokens[mCode[mIndex]].Kind = TPascalTokenKind.Identifier then
-    begin
-      CheckAt(mIndex);
-    end;
+  mScan := TQueueNilScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
   end;
 end;
 

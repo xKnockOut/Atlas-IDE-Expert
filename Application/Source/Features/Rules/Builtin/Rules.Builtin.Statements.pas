@@ -489,6 +489,205 @@ begin
   Visit(AContext.Tree.Root);
 end;
 
+type
+  /// <summary>Ein Lauf von comparison-as-statement über eine Unit.</summary>
+  TComparisonStatementScan = class
+  private
+    /// <summary>Datei, Baum und Optionen der geprüften Unit.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Token der Unit.</summary>
+    FTokens: TTokens;
+    /// <summary>Ist AOperator ein Vergleichsoperator?</summary>
+    function IsComparison(const AOperator: string): Boolean;
+    /// <summary>Quelltext von ANode, Leerraum und Zeilenumbrüche zu einem Leerzeichen.</summary>
+    function Compact(ANode: TSyntaxNode): string;
+    /// <summary>Linke Seite, der man zuweisen kann (Variable, Feld, Element, Ziel eines Zeigers).</summary>
+    function Assignable(ANode: TSyntaxNode): Boolean;
+    /// <summary>Token "=" zwischen linker und rechter Seite; -1 ohne.</summary>
+    function EqualsToken(AExpression: TSyntaxNode): Integer;
+    /// <summary>A = B mit zuweisbarem A: Token "="; sonst -1.</summary>
+    function AssignmentEquals(AExpression: TSyntaxNode): Integer;
+    /// <summary>Meldung für einen Vergleich als Anweisung; mit Korrektur := statt =, wenn eine Zuweisung gemeint sein
+    /// kann.</summary>
+    function ComparisonMessage(AExpression: TSyntaxNode; out AFixes: TArray<TRuleFix>): string;
+    /// <summary>Meldet den Ausdruck AExpression, der als Anweisung steht.</summary>
+    procedure Inspect(AExpression: TSyntaxNode);
+    /// <summary>Prüft jede Aufrufanweisung unter ARoot.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die Unit und meldet die Befunde.</summary>
+    procedure Run;
+  end;
+
+{ TComparisonStatementScan }
+
+constructor TComparisonStatementScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FTokens := AContext.Tree.Tokens;
+end;
+
+function TComparisonStatementScan.IsComparison(const AOperator: string): Boolean;
+const
+  cComparisons: array[0..7] of string = ('=', '<>', '<', '>', '<=', '>=', 'in', 'is');
+var
+  mItem: string;
+begin
+  for mItem in cComparisons do
+  begin
+    if SameText(mItem, AOperator) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TComparisonStatementScan.Compact(ANode: TSyntaxNode): string;
+var
+  mRaw: string;
+  mIndex: Integer;
+  mSpace: Boolean;
+begin
+  mRaw := Copy(FContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
+  Result := '';
+  mSpace := False;
+  for mIndex := 1 to Length(mRaw) do
+  begin
+    if CharInSet(mRaw[mIndex], [' ', #9, #10, #13]) then
+    begin
+      mSpace := True;
+    end
+    else
+    begin
+      if mSpace and (Result <> '') then
+      begin
+        Result := Result + ' ';
+      end;
+      mSpace := False;
+      Result := Result + mRaw[mIndex];
+    end;
+  end;
+end;
+
+function TComparisonStatementScan.Assignable(ANode: TSyntaxNode): Boolean;
+begin
+  Result := ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess,
+    TSyntaxKind.Dereference];
+end;
+
+function TComparisonStatementScan.EqualsToken(AExpression: TSyntaxNode): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := TokenFrom(FTokens, AExpression[0].EndOffset) to High(FTokens) do
+  begin
+    if FTokens[mIndex].Offset >= AExpression[1].StartOffset then
+    begin
+      Break;
+    end;
+    if FTokens[mIndex].IsSymbol('=') then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TComparisonStatementScan.AssignmentEquals(AExpression: TSyntaxNode): Integer;
+begin
+  Result := -1;
+  if (AExpression.Name = '=') and (AExpression.ChildCount = 2) and Assignable(AExpression[0]) then
+  begin
+    Result := EqualsToken(AExpression);
+  end;
+end;
+
+function TComparisonStatementScan.ComparisonMessage(AExpression: TSyntaxNode; out AFixes: TArray<TRuleFix>): string;
+const
+  // Längere Vorschläge kürzt die Meldung nicht, sie lässt sie weg.
+  cMaxSuggestion = 60;
+var
+  mEquals: Integer;
+  mSuggestion: string;
+begin
+  AFixes := nil;
+  Result := cTexts[TStatementsText.ComparisonUnused].Text;
+  mEquals := AssignmentEquals(AExpression);
+  if mEquals < 0 then
+  begin
+    Exit;
+  end;
+  mSuggestion := Compact(AExpression[0]) + ' := ' + Compact(AExpression[1]);
+  if Length(mSuggestion) <= cMaxSuggestion then
+  begin
+    Result := cTexts[TStatementsText.ComparisonMeant].Fmt([mSuggestion]);
+  end
+  else
+  begin
+    Result := cTexts[TStatementsText.AssignMeant].Text;
+  end;
+  AFixes := [TRuleFix.Create(cTexts[TStatementsText.ToAssign].Text,
+    [TTextEdit.Create(TTextRange.Create(FTokens[mEquals].StartPos,
+    FTokens[mEquals].EndPos), ':=')], True)];
+end;
+
+procedure TComparisonStatementScan.Inspect(AExpression: TSyntaxNode);
+var
+  mMessage: string;
+  mFixes: TArray<TRuleFix>;
+begin
+  mFixes := nil;
+  if (AExpression.Kind = TSyntaxKind.BinaryExpr) and IsComparison(AExpression.Name) then
+  begin
+    mMessage := ComparisonMessage(AExpression, mFixes);
+  end
+  else
+  begin
+    mMessage := cTexts[TStatementsText.ExpressionUnused].Text;
+  end;
+  FReport.Add(TTextRange.Create(AExpression.StartPos, AExpression.EndPos), mMessage, TRuleConfidence.High, mFixes);
+end;
+
+procedure TComparisonStatementScan.Visit(ARoot: TSyntaxNode);
+var
+  mNode, mExpression: TSyntaxNode;
+  mIndex: Integer;
+  mPending: TStack<TSyntaxNode>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      mExpression := TComparisonAsStatementRule.ExpressionOf(mNode);
+      if mExpression <> nil then
+      begin
+        Inspect(mExpression);
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TComparisonStatementScan.Run;
+begin
+  Visit(FContext.Tree.Root);
+end;
+
 { TComparisonAsStatementRule }
 
 function TComparisonAsStatementRule.Descriptor: TRuleDescriptor;
@@ -498,170 +697,19 @@ begin
 end;
 
 procedure TComparisonAsStatementRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-const
-  cComparisons: array[0..7] of string = ('=', '<>', '<', '>', '<=', '>=', 'in', 'is');
-  // Längere Vorschläge kürzt die Meldung nicht, sie lässt sie weg.
-  cMaxSuggestion = 60;
 var
-  mTokens: TTokens;
-
-  function IsComparison(const AOperator: string): Boolean;
-  var
-    mItem: string;
-  begin
-    for mItem in cComparisons do
-    begin
-      if SameText(mItem, AOperator) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
-  // Quelltext von ANode, Leerraum und Zeilenumbrüche zu einem Leerzeichen.
-  function Compact(ANode: TSyntaxNode): string;
-  var
-    mRaw: string;
-    mIndex: Integer;
-    mSpace: Boolean;
-  begin
-    mRaw := Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
-    Result := '';
-    mSpace := False;
-    for mIndex := 1 to Length(mRaw) do
-    begin
-      if CharInSet(mRaw[mIndex], [' ', #9, #10, #13]) then
-      begin
-        mSpace := True;
-      end
-      else
-      begin
-        if mSpace and (Result <> '') then
-        begin
-          Result := Result + ' ';
-        end;
-        mSpace := False;
-        Result := Result + mRaw[mIndex];
-      end;
-    end;
-  end;
-
-  // Linke Seite, der man zuweisen kann (Variable, Feld, Element, Ziel eines Zeigers).
-  function Assignable(ANode: TSyntaxNode): Boolean;
-  begin
-    Result := ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess,
-      TSyntaxKind.Dereference];
-  end;
-
-  // Token "=" zwischen linker und rechter Seite; -1 ohne.
-  function EqualsToken(AExpression: TSyntaxNode): Integer;
-  var
-    mIndex: Integer;
-  begin
-    for mIndex := TokenFrom(mTokens, AExpression[0].EndOffset) to High(mTokens) do
-    begin
-      if mTokens[mIndex].Offset >= AExpression[1].StartOffset then
-      begin
-        Break;
-      end;
-      if mTokens[mIndex].IsSymbol('=') then
-      begin
-        Exit(mIndex);
-      end;
-    end;
-    Result := -1;
-  end;
-
-  // A = B mit zuweisbarem A: Token "="; sonst -1.
-  function AssignmentEquals(AExpression: TSyntaxNode): Integer;
-  begin
-    Result := -1;
-    if (AExpression.Name = '=') and (AExpression.ChildCount = 2) and Assignable(AExpression[0]) then
-    begin
-      Result := EqualsToken(AExpression);
-    end;
-  end;
-
-  // Meldung für einen Vergleich als Anweisung; mit Korrektur := statt =, wenn eine Zuweisung gemeint sein kann.
-  function ComparisonMessage(AExpression: TSyntaxNode; out AFixes: TArray<TRuleFix>): string;
-  var
-    mEquals: Integer;
-    mSuggestion: string;
-  begin
-    AFixes := nil;
-    Result := cTexts[TStatementsText.ComparisonUnused].Text;
-    mEquals := AssignmentEquals(AExpression);
-    if mEquals < 0 then
-    begin
-      Exit;
-    end;
-    mSuggestion := Compact(AExpression[0]) + ' := ' + Compact(AExpression[1]);
-    if Length(mSuggestion) <= cMaxSuggestion then
-    begin
-      Result := cTexts[TStatementsText.ComparisonMeant].Fmt([mSuggestion]);
-    end
-    else
-    begin
-      Result := cTexts[TStatementsText.AssignMeant].Text;
-    end;
-    AFixes := [TRuleFix.Create(cTexts[TStatementsText.ToAssign].Text,
-      [TTextEdit.Create(TTextRange.Create(mTokens[mEquals].StartPos,
-      mTokens[mEquals].EndPos), ':=')], True)];
-  end;
-
-  procedure Inspect(AExpression: TSyntaxNode);
-  var
-    mMessage: string;
-    mFixes: TArray<TRuleFix>;
-  begin
-    mFixes := nil;
-    if (AExpression.Kind = TSyntaxKind.BinaryExpr) and IsComparison(AExpression.Name) then
-    begin
-      mMessage := ComparisonMessage(AExpression, mFixes);
-    end
-    else
-    begin
-      mMessage := cTexts[TStatementsText.ExpressionUnused].Text;
-    end;
-    AReport.Add(TTextRange.Create(AExpression.StartPos, AExpression.EndPos), mMessage, TRuleConfidence.High, mFixes);
-  end;
-
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mNode, mExpression: TSyntaxNode;
-    mIndex: Integer;
-    mPending: TStack<TSyntaxNode>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        mExpression := ExpressionOf(mNode);
-        if mExpression <> nil then
-        begin
-          Inspect(mExpression);
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
+  mScan: TComparisonStatementScan;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
     Exit;
   end;
-  mTokens := AContext.Tree.Tokens;
-  Visit(AContext.Tree.Root);
+  mScan := TComparisonStatementScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
+  end;
 end;
 
 class function TComparisonAsStatementRule.ExpressionOf(AStatement: TSyntaxNode): TSyntaxNode;

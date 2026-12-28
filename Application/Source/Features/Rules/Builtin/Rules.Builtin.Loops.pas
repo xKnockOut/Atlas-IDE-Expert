@@ -354,6 +354,18 @@ begin
 end;
 
 type
+  /// <summary>Die Routine, deren Schleifen gerade geprüft werden; die Mengen gehören CheckRoutine.</summary>
+  TLoopRoutine = record
+    /// <summary>Rumpf der Routine.</summary>
+    Body: TSyntaxNode;
+    /// <summary>Eigene Variablen und Parameter, klein geschrieben.</summary>
+    Locals: TNameSet;
+    /// <summary>Variablen der umgebenden Routinen, klein geschrieben.</summary>
+    OuterLocals: TNameSet;
+    /// <summary>Klasse der Methode, klein geschrieben; leer ohne Klasse.</summary>
+    OwnerClass: string;
+  end;
+
   /// <summary>Ein Lauf von TForVariableMisuseRule über eine Unit: Kontext, Bericht und der gemeinsame
   /// Zustand der Prüfschritte. Check legt ihn an und ruft Run.</summary>
   TForVariableMisuseScan = record
@@ -373,6 +385,22 @@ type
     function SkipsBody(ANode: TSyntaxNode; const AName: string): Boolean;
     procedure CheckBody(ABody, ALoop: TSyntaxNode; const AName: string; AInline: Boolean);
     function UsedOutside(ANode, ALoop: TSyntaxNode; const AName: string): Boolean;
+    /// <summary>Sammelt in ALocals die Inline-Variablen und -Konstanten unter ARoot, ohne eingebettete
+    /// Routinen.</summary>
+    procedure CollectInline(ARoot: TSyntaxNode; ALocals: TNameSet);
+    /// <summary>Art der nicht lokalen Schleifenvariablen AKey ('' bei unbekannter) und der Code der Meldung. Eine
+    /// globale Variable übersetzt Delphi 13 mit Warnung W1019, die anderen Fälle sind Fehler E1019.</summary>
+    function NonLocalKind(const ARoutine: TLoopRoutine; const AKey: string; out ACode: string): string;
+    /// <summary>Nicht lokal: lokale Variable einer umgebenden Routine, Feld der eigenen Klasse oder globale
+    /// Variable.</summary>
+    procedure CheckNonLocal(const ARoutine: TLoopRoutine; ALoop: TSyntaxNode; AForToken: Integer);
+    /// <summary>Prüft die Schleife ALoop der Routine ARoutine: Herkunft der Variablen und Änderungen im
+    /// Rumpf.</summary>
+    procedure CheckFor(const ARoutine: TLoopRoutine; ALoop: TSyntaxNode);
+    /// <summary>Prüft die for-Schleifen im Rumpf von ARoutine außerhalb von with und eingebetteten Routinen.</summary>
+    procedure VisitLoops(const ARoutine: TLoopRoutine);
+    /// <summary>Nimmt die Parameter der Routine ARoutine in ALocals auf.</summary>
+    procedure AddParameters(ALocals: TNameSet; ARoutine: TSyntaxNode);
     procedure CheckRoutine(ARoutine, ABody: TSyntaxNode; AOuterLocals: TNameSet; const AClass: string);
     procedure VisitRoutines(ANode: TSyntaxNode);
     procedure CollectGlobals(ANode: TSyntaxNode);
@@ -627,170 +655,178 @@ begin
   end;
 end;
 
+procedure TForVariableMisuseScan.CollectInline(ARoot: TSyntaxNode; ALocals: TNameSet);
+var
+  mChild: Integer;
+  mNode: TSyntaxNode;
+  mPending: TStack<TSyntaxNode>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
+      begin
+        Continue;
+      end;
+      if mNode.Kind in [TSyntaxKind.InlineVar, TSyntaxKind.InlineConst] then
+      begin
+        AddNames(ALocals, mNode.Name);
+      end;
+      for mChild := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mChild]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+function TForVariableMisuseScan.NonLocalKind(const ARoutine: TLoopRoutine; const AKey: string;
+  out ACode: string): string;
+begin
+  Result := '';
+  ACode := 'E1019';
+  if ARoutine.OuterLocals.ContainsKey(AKey) then
+  begin
+    Result := cTexts[TLoopsText.OuterVariable].Text;
+  end
+  else if (ARoutine.OwnerClass <> '') and FFields.ContainsKey(ARoutine.OwnerClass + '.' + AKey) then
+  begin
+    Result := cTexts[TLoopsText.FieldKind].Text;
+  end
+  else if FGlobals.ContainsKey(AKey) then
+  begin
+    Result := cTexts[TLoopsText.GlobalVariable].Text;
+    ACode := 'W1019';
+  end;
+end;
+
+procedure TForVariableMisuseScan.CheckNonLocal(const ARoutine: TLoopRoutine; ALoop: TSyntaxNode; AForToken: Integer);
+var
+  mKind, mCode: string;
+  mFixes: TArray<TRuleFix>;
+begin
+  mKind := NonLocalKind(ARoutine, LowerCase(ALoop.Name), mCode);
+  if mKind = '' then
+  begin
+    Exit;
+  end;
+  mFixes := nil;
+  if not UsedOutside(ARoutine.Body, ALoop, ALoop.Name) then
+  begin
+    mFixes := [TRuleFix.Create(cTexts[TLoopsText.UseForVar].Fmt([ALoop.Name]),
+      [TTextEdit.Create(TTextRange.Create(FTokens[AForToken].StartPos, FTokens[AForToken].StartPos), 'var ')])];
+  end;
+  FReport.Add(TTextRange.Create(FTokens[AForToken].StartPos, FTokens[AForToken].EndPos),
+    cTexts[TLoopsText.NonLocal].Fmt([ALoop.Name, mKind, mCode]),
+    TRuleConfidence.High, mFixes);
+end;
+
+procedure TForVariableMisuseScan.CheckFor(const ARoutine: TLoopRoutine; ALoop: TSyntaxNode);
+var
+  mForToken: Integer;
+  mIsInline: Boolean;
+begin
+  // Erstes Code-Token nach for: var bei for var I, sonst der Name.
+  mForToken := NextCode(FTokens, TokenFrom(FTokens, ALoop.StartOffset) + 1);
+  mIsInline := (mForToken <= High(FTokens)) and FTokens[mForToken].IsKeyword('var');
+  if not mIsInline and not ARoutine.Locals.ContainsKey(LowerCase(ALoop.Name)) then
+  begin
+    CheckNonLocal(ARoutine, ALoop, mForToken);
+  end;
+  if ALoop.ChildCount > 0 then
+  begin
+    CheckBody(ALoop[ALoop.ChildCount - 1], ALoop, ALoop.Name, mIsInline);
+  end;
+end;
+
+procedure TForVariableMisuseScan.VisitLoops(const ARoutine: TLoopRoutine);
+var
+  mChild: Integer;
+  mInWith: Boolean;
+  mNode: TSyntaxNode;
+  mPending: TStack<TSyntaxNode>;
+  mPendingInWith: TStack<Boolean>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht): zu jedem Knoten auf dem Stapel, ob er in einer with-Anweisung
+  // liegt.
+  mPending := TStack<TSyntaxNode>.Create;
+  mPendingInWith := TStack<Boolean>.Create;
+  try
+    mPending.Push(ARoutine.Body);
+    mPendingInWith.Push(False);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      mInWith := mPendingInWith.Pop or (mNode.Kind = TSyntaxKind.WithStatement);
+      if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
+      begin
+        Continue;
+      end;
+      if (mNode.Kind = TSyntaxKind.ForStatement) and (mNode.Name <> '') and not mInWith then
+      begin
+        CheckFor(ARoutine, mNode);
+      end;
+      for mChild := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mChild]);
+        mPendingInWith.Push(mInWith);
+      end;
+    end;
+  finally
+    mPendingInWith.Free;
+    mPending.Free;
+  end;
+end;
+
+procedure TForVariableMisuseScan.AddParameters(ALocals: TNameSet; ARoutine: TSyntaxNode);
+var
+  mHeader, mParams: TSyntaxNode;
+  mIndex: Integer;
+begin
+  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
+  if mHeader <> nil then
+  begin
+    mParams := mHeader.FindChild(TSyntaxKind.Parameters);
+    if mParams <> nil then
+    begin
+      for mIndex := 0 to mParams.ChildCount - 1 do
+      begin
+        AddNames(ALocals, mParams[mIndex].Name);
+      end;
+    end;
+  end;
+end;
+
 // Schleifen der Routine ARoutine (Rumpf ABody); AOuterLocals: Variablen der umgebenden Routinen.
 procedure TForVariableMisuseScan.CheckRoutine(ARoutine, ABody: TSyntaxNode; AOuterLocals: TNameSet;
   const AClass: string);
 var
   mLocals: TNameSet;
-  mHeader, mParams: TSyntaxNode;
-  mIndex: Integer;
-
-  procedure CollectInline(ARoot: TSyntaxNode);
-  var
-    mChild: Integer;
-    mNode: TSyntaxNode;
-    mPending: TStack<TSyntaxNode>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
-        begin
-          Continue;
-        end;
-        if mNode.Kind in [TSyntaxKind.InlineVar, TSyntaxKind.InlineConst] then
-        begin
-          AddNames(mLocals, mNode.Name);
-        end;
-        for mChild := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mChild]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
-  // Art der nicht lokalen Schleifenvariablen AKey ('' bei unbekannter) und der Code der Meldung. Eine globale
-  // Variable übersetzt Delphi 13 mit Warnung W1019, die anderen Fälle sind Fehler E1019.
-  function NonLocalKind(const AKey: string; out ACode: string): string;
-  begin
-    Result := '';
-    ACode := 'E1019';
-    if AOuterLocals.ContainsKey(AKey) then
-    begin
-      Result := cTexts[TLoopsText.OuterVariable].Text;
-    end
-    else if (AClass <> '') and FFields.ContainsKey(AClass + '.' + AKey) then
-    begin
-      Result := cTexts[TLoopsText.FieldKind].Text;
-    end
-    else if FGlobals.ContainsKey(AKey) then
-    begin
-      Result := cTexts[TLoopsText.GlobalVariable].Text;
-      ACode := 'W1019';
-    end;
-  end;
-
-  // Nicht lokal: lokale Variable einer umgebenden Routine, Feld der eigenen Klasse oder globale Variable.
-  procedure CheckNonLocal(ALoop: TSyntaxNode; AForToken: Integer);
-  var
-    mKind, mCode: string;
-    mFixes: TArray<TRuleFix>;
-  begin
-    mKind := NonLocalKind(LowerCase(ALoop.Name), mCode);
-    if mKind = '' then
-    begin
-      Exit;
-    end;
-    mFixes := nil;
-    if not UsedOutside(ABody, ALoop, ALoop.Name) then
-    begin
-      mFixes := [TRuleFix.Create(cTexts[TLoopsText.UseForVar].Fmt([ALoop.Name]),
-        [TTextEdit.Create(TTextRange.Create(FTokens[AForToken].StartPos, FTokens[AForToken].StartPos), 'var ')])];
-    end;
-    FReport.Add(TTextRange.Create(FTokens[AForToken].StartPos, FTokens[AForToken].EndPos),
-      cTexts[TLoopsText.NonLocal].Fmt([ALoop.Name, mKind, mCode]),
-      TRuleConfidence.High, mFixes);
-  end;
-
-  procedure CheckFor(ALoop: TSyntaxNode);
-  var
-    mForToken: Integer;
-    mIsInline: Boolean;
-  begin
-    // Erstes Code-Token nach for: var bei for var I, sonst der Name.
-    mForToken := NextCode(FTokens, TokenFrom(FTokens, ALoop.StartOffset) + 1);
-    mIsInline := (mForToken <= High(FTokens)) and FTokens[mForToken].IsKeyword('var');
-    if not mIsInline and not mLocals.ContainsKey(LowerCase(ALoop.Name)) then
-    begin
-      CheckNonLocal(ALoop, mForToken);
-    end;
-    if ALoop.ChildCount > 0 then
-    begin
-      CheckBody(ALoop[ALoop.ChildCount - 1], ALoop, ALoop.Name, mIsInline);
-    end;
-  end;
-
-  procedure VisitLoops(ARoot: TSyntaxNode);
-  var
-    mChild: Integer;
-    mInWith: Boolean;
-    mNode: TSyntaxNode;
-    mPending: TStack<TSyntaxNode>;
-    mPendingInWith: TStack<Boolean>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht): zu jedem Knoten auf dem Stapel, ob er in einer with-Anweisung
-    // liegt.
-    mPending := TStack<TSyntaxNode>.Create;
-    mPendingInWith := TStack<Boolean>.Create;
-    try
-      mPending.Push(ARoot);
-      mPendingInWith.Push(False);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        mInWith := mPendingInWith.Pop or (mNode.Kind = TSyntaxKind.WithStatement);
-        if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
-        begin
-          Continue;
-        end;
-        if (mNode.Kind = TSyntaxKind.ForStatement) and (mNode.Name <> '') and not mInWith then
-        begin
-          CheckFor(mNode);
-        end;
-        for mChild := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mChild]);
-          mPendingInWith.Push(mInWith);
-        end;
-      end;
-    finally
-      mPendingInWith.Free;
-      mPending.Free;
-    end;
-  end;
-
-var
   mOuter: TNameSet;
   mChild: TSyntaxNode;
+  mIndex: Integer;
+  mRoutine: TLoopRoutine;
   mPair: TPair<string, Boolean>;
 begin
   mLocals := TNameSet.Create;
   mOuter := TNameSet.Create;
   try
     AddVariables(mLocals, ARoutine);
-    mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
-    if mHeader <> nil then
-    begin
-      mParams := mHeader.FindChild(TSyntaxKind.Parameters);
-      if mParams <> nil then
-      begin
-        for mIndex := 0 to mParams.ChildCount - 1 do
-        begin
-          AddNames(mLocals, mParams[mIndex].Name);
-        end;
-      end;
-    end;
-    CollectInline(ABody);
+    AddParameters(mLocals, ARoutine);
+    CollectInline(ABody, mLocals);
     if not ParserBroken(FContext.Tree, ARoutine) then
     begin
-      VisitLoops(ABody);
+      mRoutine.Body := ABody;
+      mRoutine.Locals := mLocals;
+      mRoutine.OuterLocals := AOuterLocals;
+      mRoutine.OwnerClass := AClass;
+      VisitLoops(mRoutine);
     end;
     // Lokale Routinen: deren umgebende Variablen sind diese plus die äußeren. Die Rekursion bleibt:
     // sie geht nur über verschachtelte Routinendeklarationen, nicht über Ausdrücke oder Anweisungsketten.
