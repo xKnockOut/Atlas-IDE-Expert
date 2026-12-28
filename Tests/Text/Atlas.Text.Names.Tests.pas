@@ -40,7 +40,7 @@ type
     [Test]
     procedure SectionKeywords;
     [Test]
-    procedure SameTypesFolderKeyRelativeTo;
+    procedure SameTypesAndRelativeTo;
     [Test]
     procedure AsciiIdentifierWithoutLeadingDigit;
   end;
@@ -164,14 +164,12 @@ begin
   Assert.AreEqual('implementation', TTextNames.SectionKeyword(False));
 end;
 
-procedure TTextNamesTests.SameTypesFolderKeyRelativeTo;
+procedure TTextNamesTests.SameTypesAndRelativeTo;
 begin
   Assert.IsTrue(TTextNames.SameTypes(TArray<string>.Create('TList<Integer>', 'string'),
     TArray<string>.Create('tlist< integer >', 'String')));
   Assert.IsFalse(TTextNames.SameTypes(TArray<string>.Create('Integer'), TArray<string>.Create('Integer', 'Byte')));
   Assert.IsFalse(TTextNames.SameTypes(TArray<string>.Create('Integer'), TArray<string>.Create('Int64')));
-  Assert.AreEqual('c:\projekte\atlas', TTextNames.FolderKey('C:/Projekte/Atlas/'));
-  Assert.AreEqual('\', TTextNames.FolderKey('\'));
   Assert.AreEqual('Src' + PathDelim + 'A.pas',
     TTextNames.RelativeTo('Root', 'Root' + PathDelim + 'Src' + PathDelim + 'A.pas'));
   Assert.AreEqual('Anders' + PathDelim + 'A.pas', TTextNames.RelativeTo('Root', 'Anders' + PathDelim + 'A.pas'));

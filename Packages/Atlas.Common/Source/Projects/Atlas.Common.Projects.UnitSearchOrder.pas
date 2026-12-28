@@ -70,8 +70,8 @@ type
 implementation
 
 uses
-  Atlas.Common.Projects.Paths,
-  Atlas.Text.Names;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Projects.Paths;
 
 /// <summary>Hängt APath an AFolders; Repeated, wenn der Ordner schon in ASeen steht.</summary>
 procedure AddFolder(AFolders: TList<TUnitSearchFolder>; ASeen: TDictionary<string, Boolean>; const APath: string;
@@ -81,8 +81,8 @@ var
 begin
   mFolder.Path := APath;
   mFolder.Origin := AOrigin;
-  mFolder.Repeated := ASeen.ContainsKey(TTextNames.FolderKey(APath));
-  ASeen.AddOrSetValue(TTextNames.FolderKey(APath), True);
+  mFolder.Repeated := ASeen.ContainsKey(TPathKeys.KeyOf(APath));
+  ASeen.AddOrSetValue(TPathKeys.KeyOf(APath), True);
   AFolders.Add(mFolder);
 end;
 

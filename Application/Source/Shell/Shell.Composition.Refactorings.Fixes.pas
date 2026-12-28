@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Lines,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
@@ -233,7 +234,7 @@ begin
   mResolver := NewResolver;
   try
     if TExplicitType.Action(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(AUri), APosition, LineBreakOf(mDocument.Text), mAction) then
+      TDocumentUris.ToPath(AUri), APosition, TTextLines.LineBreakOf(mDocument.Text), mAction) then
     begin
       Result := [TCodeActionsJson.ActionToJson(AUri, mAction)];
     end;
@@ -306,7 +307,7 @@ begin
       mOptions.Sort := TVarBlock.SortOf(mSettings.VarBlockSort);
       mOptions.Style := FormatStyle(AUri);
       mOptions.Lookup := TResolvedSignatures.Lookup(mResolver, mShared.Tree, mFileName);
-      mOptions.Types := VarBlockTypes(mResolver, mShared.Tree, mFileName, LineBreakOf(mDocument.Text));
+      mOptions.Types := VarBlockTypes(mResolver, mShared.Tree, mFileName, TTextLines.LineBreakOf(mDocument.Text));
       for mAction in TVarBlock.Actions(mDocument.Text, mShared.Tree, APosition, mOptions) do
       begin
         Result := Result + [TCodeActionsJson.ActionToJson(AUri, mAction)];

@@ -297,8 +297,6 @@ type
   /// </summary>
   TAtlasSetupServerSource = class
   public
-    /// <summary>Gleiche Datei (Groß-/Kleinschreibung und / bzw. \ egal).</summary>
-    class function SamePath(const A, B: string): Boolean; static;
     /// <summary>Ein Pfad ist eingestellt (ASetting), der gestartete Server (AUsed) ist nicht der mitgelieferte
     /// (ABundled), und den gibt es.</summary>
     class function BundledElsewhere(const ASetting, AUsed, ABundled: string; ABundledExists: Boolean): Boolean;
@@ -347,7 +345,7 @@ uses
   System.JSON,
   Atlas.Plugin.Settings.Choices,
   Atlas.Text.Json,
-  Atlas.Text.Names;
+  Atlas.Text.PathKeys;
 
 function Make(ACheck: TAtlasSetupCheck; AFinding: TAtlasSetupFinding; AState: TAtlasStatusState;
   AFix: TAtlasSetupFix; APending: Boolean; const AArgs: TArray<string>): TAtlasSetupResult;
@@ -1166,21 +1164,17 @@ end;
 
 { TAtlasSetupServerSource }
 
-class function TAtlasSetupServerSource.SamePath(const A, B: string): Boolean;
-begin
-  Result := TTextNames.FolderKey(Trim(A)) = TTextNames.FolderKey(Trim(B));
-end;
-
 class function TAtlasSetupServerSource.BundledElsewhere(const ASetting, AUsed, ABundled: string;
   ABundledExists: Boolean): Boolean;
 begin
-  Result := (Trim(ASetting) <> '') and ABundledExists and (Trim(ABundled) <> '') and not SamePath(AUsed, ABundled);
+  Result := (Trim(ASetting) <> '') and ABundledExists and (Trim(ABundled) <> '') and
+    not TPathKeys.Same(AUsed, ABundled);
 end;
 
 class function TAtlasSetupServerSource.PathToStore(const AChosen, ABundled: string): string;
 begin
   Result := Trim(AChosen);
-  if (Trim(ABundled) <> '') and SamePath(Result, ABundled) then
+  if (Trim(ABundled) <> '') and TPathKeys.Same(Result, ABundled) then
   begin
     Result := '';
   end;

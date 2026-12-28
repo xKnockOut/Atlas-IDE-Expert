@@ -182,9 +182,9 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Tests.TempFolder;
 
 /// <summary>Variable AName mit dem Wert AValue.</summary>
@@ -825,7 +825,7 @@ begin
   Assert.IsTrue(TAtlasBookmarks.Parse(mJson, IncludeTrailingPathDelimiter(FFolder), mBack));
   Assert.AreEqual(2, Integer(mBack.Count));
   Assert.AreEqual(Project, mBack.Project);
-  Assert.IsTrue(TAtlasMarkIds.SameFile(UnitFile, mBack.Bookmarks[0].FileName));
+  Assert.IsTrue(TPathKeys.Same(UnitFile, mBack.Bookmarks[0].FileName));
   Assert.AreEqual(mList.Bookmarks[0].Id, mBack.Bookmarks[0].Id);
   Assert.AreEqual('Rundung', mBack.Bookmarks[0].Name);
   Assert.AreEqual('TKunde.Runde', mBack.Bookmarks[0].Method);
@@ -1092,7 +1092,7 @@ begin
   Assert.AreEqual(1, Integer(mBack.Count));
   Assert.AreEqual(Project, mBack.Project);
   Assert.AreEqual('Rundung', mBack.Bookmarks[0].Name);
-  Assert.IsTrue(TAtlasMarkIds.SameFile(UnitFile, mBack.Bookmarks[0].FileName));
+  Assert.IsTrue(TPathKeys.Same(UnitFile, mBack.Bookmarks[0].FileName));
   Assert.AreEqual('TKunde.Runde', mBack.Bookmarks[0].Method);
   // Auch ein anderes Projekt im selben Ordner liest dieselbe Datei.
   Assert.IsTrue(TAtlasBookmarks.Load(TPath.Combine(FFolder, 'Zweites.dproj'), False, mBack));

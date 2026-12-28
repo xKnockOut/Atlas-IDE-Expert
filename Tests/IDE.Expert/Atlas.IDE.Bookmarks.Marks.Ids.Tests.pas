@@ -14,8 +14,6 @@ type
   TAtlasMarkIdsTests = class
   public
     [Test]
-    procedure SameFileIgnoresCaseAndSlashes;
-    [Test]
     procedure NewIdIsGuidWithoutBraces;
     [Test]
     procedure NewIdsDiffer;
@@ -33,12 +31,6 @@ uses
   Atlas.IDE.Bookmarks.Marks.Ids;
 
 { TAtlasMarkIdsTests }
-
-procedure TAtlasMarkIdsTests.SameFileIgnoresCaseAndSlashes;
-begin
-  Assert.IsTrue(TAtlasMarkIds.SameFile('C:\Projekte\Kunde.pas', ' c:/projekte/KUNDE.pas '));
-  Assert.IsFalse(TAtlasMarkIds.SameFile('C:\Projekte\Kunde.pas', 'C:\Projekte\Kunde.dfm'));
-end;
 
 procedure TAtlasMarkIdsTests.NewIdIsGuidWithoutBraces;
 var

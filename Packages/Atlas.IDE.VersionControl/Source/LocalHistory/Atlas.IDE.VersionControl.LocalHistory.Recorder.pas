@@ -94,7 +94,7 @@ type
     FServices: TAtlasLocalHistoryServices;
     FQueue: TAtlasLocalHistoryQueue;
     FNews: IAtlasLocalHistoryNews;
-    /// <summary>Geöffnete Verläufe nach Ordner (TTextNames.FolderKey).</summary>
+    /// <summary>Geöffnete Verläufe nach Ordner (TPathKeys.KeyOf).</summary>
     FHistories: TDictionary<string, IAtlasLocalHistory>;
     /// <summary>Schützt FHistory für BeforeVcs; geschrieben wird nur im Hauptthread.</summary>
     FLock: TCriticalSection;
@@ -162,7 +162,7 @@ uses
   System.DateUtils,
   System.StrUtils,
   Atlas.Text.Arrays,
-  Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -221,12 +221,9 @@ end;
 
 /// <summary>Ist einer der beiden Ordner der andere, oder liegt er darin?</summary>
 function AreRelated(const ALeft, ARight: string): Boolean;
-var
-  mLeft, mRight: string;
 begin
-  mLeft := TTextNames.FolderKey(ALeft) + '\';
-  mRight := TTextNames.FolderKey(ARight) + '\';
-  Result := (mLeft <> '\') and (mRight <> '\') and (mLeft.StartsWith(mRight) or mRight.StartsWith(mLeft));
+  Result := TPathKeys.IsInside(ALeft, ARight) or TPathKeys.IsInside(ARight, ALeft) or
+    ((Trim(ALeft) <> '') and TPathKeys.Same(ALeft, ARight));
 end;
 
 /// <summary>Gelten mit ALeft und ARight dieselben Regeln?</summary>
@@ -402,7 +399,7 @@ function TAtlasLocalHistoryRecorder.HistoryOf(const ARoot: string): IAtlasLocalH
 var
   mKey: string;
 begin
-  mKey := TTextNames.FolderKey(ARoot);
+  mKey := TPathKeys.KeyOf(ARoot);
   if not FHistories.TryGetValue(mKey, Result) then
   begin
     Result := FServices.Open(ARoot);

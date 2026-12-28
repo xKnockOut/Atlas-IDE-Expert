@@ -136,20 +136,14 @@ uses
   System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
-/// <summary>Ordner von AFileName, normiert (Großbuchstaben, „\“, ohne Trenner am Ende); '' ohne Ordner.</summary>
-function FolderKey(const AFileName: string): string;
-var
-  mIndex: Integer;
+/// <summary>Ordner von AFileName, als Schlüssel (TPathKeys.KeyOf); '' ohne Ordner.</summary>
+function FolderOf(const AFileName: string): string;
 begin
-  Result := TAtlasProjectSummaries.NormalizedPath(AFileName);
-  mIndex := Length(Result);
-  while (mIndex > 0) and (Result[mIndex] <> '\') do
-  begin
-    Dec(mIndex);
-  end;
-  Result := Copy(Result, 1, mIndex - 1);
+  Result := TPathKeys.KeyOf(AFileName);
+  Result := Result.Substring(0, Result.LastIndexOf('\') + 1);
 end;
 
 { TAtlasBaselineState }
@@ -377,7 +371,7 @@ end;
 
 class function TAtlasProjectBaselines.WrittenElsewhere(const AProject, AWrittenFile: string): Boolean;
 begin
-  Result := (Trim(AProject) <> '') and (Trim(AWrittenFile) <> '') and (FolderKey(AProject) <> FolderKey(AWrittenFile));
+  Result := (Trim(AProject) <> '') and (Trim(AWrittenFile) <> '') and (FolderOf(AProject) <> FolderOf(AWrittenFile));
 end;
 
 function FileOnDisk(const AFileName: string): Boolean;

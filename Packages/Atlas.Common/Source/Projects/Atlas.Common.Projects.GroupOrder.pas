@@ -88,11 +88,6 @@ const
   cDependenciesEmpty = '<Dependencies/>';
   cUsePackage = 'DCC_UsePackage';
 
-function SameFile(const A, B: string): Boolean;
-begin
-  Result := SameText(TProjectPaths.Normalize(A), TProjectPaths.Normalize(B));
-end;
-
 { Lesen }
 
 class function TGroupOrder.Read(const AGroupFile, AText: string; AWithCpp: Boolean): TArray<TGroupMember>;
@@ -197,7 +192,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(AMembers) do
   begin
-    if SameFile(AMembers[mIndex].FileName, AFileName) then
+    if TProjectPaths.Same(AMembers[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -225,7 +220,7 @@ begin
   Result := False;
   for mDependency in AMember.Dependencies do
   begin
-    if SameFile(mDependency, AFileName) then
+    if TProjectPaths.Same(mDependency, AFileName) then
     begin
       Exit(True);
     end;
@@ -463,7 +458,7 @@ begin
     end;
     mValue := Copy(AText, mQuote + Length(cIncludeAttr), Pos('"', AText, mQuote + Length(cIncludeAttr)) -
       mQuote - Length(cIncludeAttr));
-    if SameFile(mValue, AInclude) then
+    if TProjectPaths.Same(mValue, AInclude) then
     begin
       AStart := mPos;
       AEnd := AEnd + Length(cProjectsClose);

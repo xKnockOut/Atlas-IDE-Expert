@@ -105,10 +105,10 @@ implementation
 
 uses
   Atlas.Text.Anchors.Line,
+  Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths,
   Atlas.Text.Uris,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
@@ -294,7 +294,7 @@ begin
   mFiles := nil;
   for mFileName in AFiles do
   begin
-    if not TAtlasMarkIds.SameFile(mFileName, ANote.FileName) and
+    if not TPathKeys.Same(mFileName, ANote.FileName) and
       SameText(TNoteActions.FState.Base.ProjectOf(mFileName), AProject) and Fits(ABook, ANote.Id, mFileName) then
     begin
       mFiles := mFiles + [mFileName];

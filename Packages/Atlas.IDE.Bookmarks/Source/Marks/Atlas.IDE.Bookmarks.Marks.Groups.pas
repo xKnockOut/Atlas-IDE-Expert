@@ -41,6 +41,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.IDE.Bookmarks.Marks.GroupPlan;
 
@@ -54,7 +55,7 @@ begin
   Result := nil;
   for mPlace in APlaces do
   begin
-    if (mPlace.Line < 0) or not TAtlasMarkIds.SameFile(mPlace.FileName, AFileName) then
+    if (mPlace.Line < 0) or not TPathKeys.Same(mPlace.FileName, AFileName) then
     begin
       Continue;
     end;
@@ -87,7 +88,7 @@ begin
     mKnown := False;
     for mName in Result do
     begin
-      if TAtlasMarkIds.SameFile(mName, mPlace.FileName) then
+      if TPathKeys.Same(mName, mPlace.FileName) then
       begin
         mKnown := True;
         Break;
@@ -200,7 +201,7 @@ begin
   for mIndex := 0 to High(AList.Bookmarks) do
   begin
     mMark := AList.Bookmarks[mIndex];
-    if (mMark.Group = '') or mMark.Done or mMark.Lost or not TAtlasMarkIds.SameFile(mMark.FileName, AFileName) then
+    if (mMark.Group = '') or mMark.Done or mMark.Lost or not TPathKeys.Same(mMark.FileName, AFileName) then
     begin
       Continue;
     end;

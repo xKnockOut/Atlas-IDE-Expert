@@ -52,8 +52,6 @@ type
 
   TUpdateKnownPackages = class
   public
-    /// <summary>Pfade gleich (Groß-/Kleinschreibung, / und \, abschließender Trenner egal).</summary>
-    class function SamePath(const A, B: string): Boolean; static;
     /// <summary>Ordner eines Package-Pfads ohne abschließenden Trenner (/ zählt wie \); '' ohne Trenner.</summary>
     class function FolderOf(const APath: string): string; static;
     /// <summary>True, wenn der Registry-Wert (Pfad der BPL) ein heutiges Atlas-Package ist: Dateiname Atlas.IDE.*.bpl,
@@ -85,9 +83,9 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Text.Updates,
-  Atlas.Common.Updates.Ides,
-  Atlas.Text.Names;
+  Atlas.Common.Updates.Ides;
 
 const
   cLegacyPrefixes: array[0..2] of string = ('Atlas.IDE.Expert', 'Argus.IDE.Expert', 'BetterDelphiLSP');
@@ -119,11 +117,6 @@ end;
 { TUpdateKnownPackages }
 
 { TUpdateKnownPackages }
-
-class function TUpdateKnownPackages.SamePath(const A, B: string): Boolean;
-begin
-  Result := TTextNames.FolderKey(A) = TTextNames.FolderKey(B);
-end;
 
 class function TUpdateKnownPackages.FolderOf(const APath: string): string;
 var
@@ -177,7 +170,7 @@ begin
   try
     for mValue in ARegistry.Values(ATarget.KnownKey) do
     begin
-      if IsAtlasPackage(mValue.Name) and SamePath(FolderOf(mValue.Name), ATarget.PackageDir) then
+      if IsAtlasPackage(mValue.Name) and TPathKeys.Same(FolderOf(mValue.Name), ATarget.PackageDir) then
       begin
         mList.Add(TUpdateVersions.PackageName(mValue.Name));
       end;
@@ -218,9 +211,9 @@ begin
   end;
   mName := TUpdateVersions.PackageName(AValue.Name);
   // Abgewählt (aus dem Atlas-Ordner) oder gewählt, aber aus einem anderen Ordner bzw. mit anderer Endung.
-  if TUpdateKnownPackages.SamePath(TUpdateKnownPackages.FolderOf(AValue.Name), ATarget.PackageDir) then
+  if TPathKeys.Same(TUpdateKnownPackages.FolderOf(AValue.Name), ATarget.PackageDir) then
   begin
-    Result := not IsSelected(ASelected, mName) or not TUpdateKnownPackages.SamePath(AValue.Name,
+    Result := not IsSelected(ASelected, mName) or not TPathKeys.Same(AValue.Name,
       ATarget.PackageFile(mName));
   end
   else
@@ -246,12 +239,12 @@ begin
       end
       else if TUpdateKnownPackages.IsAtlasPackage(mValue.Name) then
       begin
-        mPresent.Add(LowerCase(mValue.Name));
+        mPresent.Add(TPathKeys.KeyOf(mValue.Name));
       end;
     end;
     for mName in ASelected do
     begin
-      if not mPresent.Contains(LowerCase(ATarget.PackageFile(mName))) then
+      if not mPresent.Contains(TPathKeys.KeyOf(ATarget.PackageFile(mName))) then
       begin
         AList.Add(Change(TUpdateRegistryChangeKind.Add, ATarget.KnownKey, ATarget.PackageFile(mName),
           TUpdateKnownPackages.Description(mName)));
@@ -328,7 +321,7 @@ var
 begin
   for mValue in ARegistry.Values(AKey) do
   begin
-    if TUpdateKnownPackages.SamePath(mValue.Name, AFileName) then
+    if TPathKeys.Same(mValue.Name, AFileName) then
     begin
       Exit(True);
     end;
@@ -350,7 +343,7 @@ begin
       // Nur „Known Packages“ und „Known Packages x64“ laden ein Package.
       for mIndex := 0 to 1 do
       begin
-        if not SamePath(mBase, AExceptKey) and ListUses(ARegistry, mBase + '\' + cPackageLists[mIndex],
+        if not TPathKeys.Same(mBase, AExceptKey) and ListUses(ARegistry, mBase + '\' + cPackageLists[mIndex],
           AFileName) then
         begin
           Exit(True);

@@ -273,6 +273,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths,
   Atlas.Plugin.Files.Contract;
 
@@ -405,7 +406,7 @@ begin
   Result := nil;
   for mMark in Bookmarks do
   begin
-    if not mMark.Lost and (mMark.Line = ALine) and TAtlasMarkIds.SameFile(mMark.FileName, AFileName) then
+    if not mMark.Lost and (mMark.Line = ALine) and TPathKeys.Same(mMark.FileName, AFileName) then
     begin
       Result := Result + [mMark];
     end;
@@ -419,7 +420,7 @@ begin
   Result := nil;
   for mMark in Bookmarks do
   begin
-    if TAtlasMarkIds.SameFile(mMark.FileName, AFileName) then
+    if TPathKeys.Same(mMark.FileName, AFileName) then
     begin
       Result := Result + [mMark];
     end;
@@ -438,7 +439,7 @@ begin
     mKnown := False;
     for mName in Result do
     begin
-      if TAtlasMarkIds.SameFile(mName, mMark.FileName) then
+      if TPathKeys.Same(mName, mMark.FileName) then
       begin
         mKnown := True;
         Break;
@@ -607,7 +608,7 @@ begin
   mParsed := Default(TParsedText);
   for mIndex := 0 to High(Bookmarks) do
   begin
-    if not TAtlasMarkIds.SameFile(Bookmarks[mIndex].FileName, AFileName) then
+    if not TPathKeys.Same(Bookmarks[mIndex].FileName, AFileName) then
     begin
       Continue;
     end;
@@ -671,7 +672,7 @@ begin
   Result := False;
   for mIndex := 0 to High(Bookmarks) do
   begin
-    if TAtlasMarkIds.SameFile(Bookmarks[mIndex].FileName, AFileName) and not Bookmarks[mIndex].Lost then
+    if TPathKeys.Same(Bookmarks[mIndex].FileName, AFileName) and not Bookmarks[mIndex].Lost then
     begin
       Bookmarks[mIndex].Lost := True;
       Result := True;

@@ -157,8 +157,6 @@ type
     /// bisher.</summary>
     class function ProbeIncoming(const AVcs, AFetchVcs: IAtlasVersionControl; const AProbe: TAtlasContinueProbe;
       out AResult: TAtlasContinueIncoming): Boolean; overload; static;
-    /// <summary>Gleiche Datei: Groß-/Kleinschreibung (ASCII), „/“ und „\“ sowie Leerraum am Rand egal.</summary>
-    class function SameFile(const A, B: string): Boolean; static;
   end;
 
 {$SCOPEDENUMS ON}
@@ -212,6 +210,7 @@ uses
   System.DateUtils,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Uris;
 
@@ -339,7 +338,7 @@ var
 begin
   for mKnown in AFiles do
   begin
-    if TAtlasWelcomeContinue.SameFile(mKnown, AFileName) then
+    if TPathKeys.Same(mKnown, AFileName) then
     begin
       Exit(True);
     end;
@@ -376,7 +375,7 @@ begin
   AChange := Default(TAtlasWorkTab);
   for mIndex := High(AChanges) downto 0 do
   begin
-    if TAtlasWelcomeContinue.SameFile(AChanges[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(AChanges[mIndex].FileName, AFileName) then
     begin
       AChange := AChanges[mIndex];
       Exit(True);
@@ -632,7 +631,7 @@ begin
     begin
       for mChanged in mCommit.Files do
       begin
-        if SameFile(mChanged, mWanted) then
+        if TPathKeys.Same(mChanged, mWanted) then
         begin
           mItem.Files := mItem.Files + [mWanted];
           Break;
@@ -693,11 +692,6 @@ class function TAtlasWelcomeContinue.ProbeIncoming(const AVcs, AFetchVcs: IAtlas
   out AResult: TAtlasContinueIncoming): Boolean;
 begin
   Result := ProbeIncoming(AVcs, AFetchVcs, TAtlasContinueProbe.Create(AProject, '', AState, ANowUtc), AResult);
-end;
-
-class function TAtlasWelcomeContinue.SameFile(const A, B: string): Boolean;
-begin
-  Result := SummaryNormalizedPath(A) = SummaryNormalizedPath(B);
 end;
 
 function ResolvedOf(const AIncoming: IAtlasVcsIncoming; const ARevision: string; out AResolved: string): Boolean;
@@ -898,7 +892,7 @@ begin
     mMine := False;
     for mOwn in AOwn do
     begin
-      mMine := mMine or TAtlasWelcomeContinue.SameFile(mOwn, mFileName);
+      mMine := mMine or TPathKeys.Same(mOwn, mFileName);
     end;
     if mMine then
     begin
@@ -926,7 +920,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(Tabs) do
   begin
-    if TAtlasWelcomeContinue.SameFile(Tabs[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(Tabs[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -945,7 +939,7 @@ function TAtlasWorkStateHelper.Files: TArray<string>;
     end;
     for mKnown in Result do
     begin
-      if TAtlasWelcomeContinue.SameFile(mKnown, AFileName) then
+      if TPathKeys.Same(mKnown, AFileName) then
       begin
         Exit;
       end;

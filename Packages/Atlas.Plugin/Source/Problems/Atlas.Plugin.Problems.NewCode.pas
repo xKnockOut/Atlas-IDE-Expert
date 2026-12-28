@@ -96,7 +96,8 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Basis „Abzweig“ der Anfrage.</summary>
@@ -236,12 +237,6 @@ end;
 
 { TAtlasNewCodeLines }
 
-/// <summary>Schlüssel eines Pfads: klein geschrieben, "/" als "\".</summary>
-function FileKey(const AFileName: string): string;
-begin
-  Result := AnsiLowerCase(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
-end;
-
 constructor TAtlasNewCodeLines.Create(const AAnswer: TAtlasChangedAnswer);
 var
   mFile: TAtlasChangedFile;
@@ -250,7 +245,7 @@ begin
   FFiles := TDictionary<string, TAtlasChangedFile>.Create(Length(AAnswer.Files));
   for mFile in AAnswer.Files do
   begin
-    FFiles.AddOrSetValue(FileKey(mFile.FileName), mFile);
+    FFiles.AddOrSetValue(TPathKeys.KeyOf(mFile.FileName), mFile);
   end;
 end;
 
@@ -264,7 +259,7 @@ function TAtlasNewCodeLines.Touches(const AFileName: string; AFirst, ALast: Inte
 var
   mFile: TAtlasChangedFile;
 begin
-  Result := FFiles.TryGetValue(FileKey(AFileName), mFile) and
+  Result := FFiles.TryGetValue(TPathKeys.KeyOf(AFileName), mFile) and
     (mFile.Whole or TAtlasChangedLines.Overlaps(mFile.Spans, AFirst, ALast));
 end;
 

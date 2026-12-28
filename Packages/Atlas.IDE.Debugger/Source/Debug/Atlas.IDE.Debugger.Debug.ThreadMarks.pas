@@ -30,8 +30,6 @@ type
     /// <summary>Indizes AThreads, markierte zuerst, sonst in der gegebenen Reihenfolge.</summary>
     class function Ordered(const AStacks: TAtlasDebugThreadStacks; const AThreads: TArray<Integer>;
       const AFlagged: TAtlasDebugThreadSet): TArray<Integer>; static;
-    /// <summary>Gleiche Datei (siehe Kopf)?</summary>
-    class function SameFile(const A, B: string): Boolean; static;
     /// <summary>Index der Markierung an ALine (1-basiert) in AFileName; -1 ohne.</summary>
     function IndexAt(const AFileName: string; ALine: Integer): Integer;
     /// <summary>Gibt es Marken in der Datei AFileName?</summary>
@@ -41,7 +39,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasDebugThreadMarksHelper }
 
@@ -102,18 +101,13 @@ begin
   Result := mFlagged + mOthers;
 end;
 
-class function TAtlasDebugThreadMarksHelper.SameFile(const A, B: string): Boolean;
-begin
-  Result := SameText(A.Replace('/', '\'), B.Replace('/', '\'));
-end;
-
 function TAtlasDebugThreadMarksHelper.IndexAt(const AFileName: string; ALine: Integer): Integer;
 var
   mIndex: Integer;
 begin
   for mIndex := 0 to High(Marks) do
   begin
-    if (Marks[mIndex].Line = ALine) and SameFile(Marks[mIndex].FileName, AFileName) then
+    if (Marks[mIndex].Line = ALine) and TPathKeys.Same(Marks[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -127,7 +121,7 @@ var
 begin
   for mMark in Marks do
   begin
-    if SameFile(mMark.FileName, AFileName) then
+    if TPathKeys.Same(mMark.FileName, AFileName) then
     begin
       Exit(True);
     end;

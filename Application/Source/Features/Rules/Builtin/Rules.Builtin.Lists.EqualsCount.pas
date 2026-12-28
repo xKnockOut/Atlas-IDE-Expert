@@ -89,7 +89,7 @@ type
   TEqualsCountCheck = class(TListRun)
   private
     FZeroBased: Boolean;
-    function SamePath(AFirst, ASecond: TSyntaxNode): Boolean;
+    function SameExpression(AFirst, ASecond: TSyntaxNode): Boolean;
     function IsStringType(ANode: TSyntaxNode): Boolean;
     function CountOf(ANode: TSyntaxNode; var AForm: TCountForm): Boolean;
     function FormOf(AIndex: TSyntaxNode; out AForm: TCountForm): Boolean;
@@ -109,7 +109,7 @@ type
 
 { TEqualsCountCheck }
 
-function TEqualsCountCheck.SamePath(AFirst, ASecond: TSyntaxNode): Boolean;
+function TEqualsCountCheck.SameExpression(AFirst, ASecond: TSyntaxNode): Boolean;
 begin
   Result := SameText(FScope.Text(AFirst), FScope.Text(ASecond));
 end;
@@ -275,7 +275,7 @@ begin
     Exit;
   end;
   mList := ListOfBase(AAccess[0]);
-  if (mList <> nil) and FormOf(AAccess[1], mForm) and SamePath(mList, mForm.List) and Fitting(mForm) then
+  if (mList <> nil) and FormOf(AAccess[1], mForm) and SameExpression(mList, mForm.List) and Fitting(mForm) then
   begin
     Report(AAccess, AAccess[1], mForm);
   end;
@@ -297,7 +297,7 @@ begin
   // Delete(Index), Exchange(Index1, Index2), Move(CurIndex, NewIndex): jeder Index zählt.
   for mIndex := 1 to ACall.ChildCount - 1 do
   begin
-    if FormOf(ACall[mIndex], mForm) and SamePath(mCallee[0], mForm.List) and Fitting(mForm) then
+    if FormOf(ACall[mIndex], mForm) and SameExpression(mCallee[0], mForm.List) and Fitting(mForm) then
     begin
       Report(ACall, ACall[mIndex], mForm);
     end;

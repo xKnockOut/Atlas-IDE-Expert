@@ -70,7 +70,7 @@ type
     FStore: TResolutionStore;
     /// <summary>Datei, aus der FStore geladen ist; nur der Arbeiter benutzt sie.</summary>
     FStoreFile: string;
-    /// <summary>Projekt-Unit (DefinesFileKey) → zuletzt bekannter Defines-Schlüssel; nur der Arbeiter benutzt es.
+    /// <summary>Projekt-Unit (TPathKeys) → zuletzt bekannter Defines-Schlüssel; nur der Arbeiter benutzt es.
     /// </summary>
     FDefines: TDictionary<string, string>;
     /// <summary>Ergebnis der letzten vollständigen Zählung.</summary>
@@ -127,6 +127,7 @@ uses
   System.Math,
   Atlas.Text.Json,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Text.Product.Version,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Documents.FileEncoding,
@@ -180,16 +181,10 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel der Datei AFileName in den Tabellen der Defines.</summary>
-function DefinesFileKey(const AFileName: string): string;
-begin
-  Result := AnsiUpperCase(AFileName);
-end;
-
 /// <summary>Defines-Schlüssel der Datei AFileName aus ADefines; '' ohne.</summary>
 function KnownDefines(ADefines: TDictionary<string, string>; const AFileName: string): string;
 begin
-  if not ADefines.TryGetValue(DefinesFileKey(AFileName), Result) then
+  if not ADefines.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := '';
   end;
@@ -205,7 +200,7 @@ begin
   begin
     if not mUnit.Library_ and (mUnit.DefinesKey <> '') then
     begin
-      ADefines.AddOrSetValue(DefinesFileKey(mUnit.FileName), mUnit.DefinesKey);
+      ADefines.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mUnit.DefinesKey);
     end;
   end;
 end;
@@ -266,7 +261,7 @@ begin
   end;
 end;
 
-/// <summary>Projekt-Unit (DefinesFileKey) → abweichende Defines in ihrer uses-Hülle; nur Units mit solchen. Gehört dem
+/// <summary>Projekt-Unit (TPathKeys) → abweichende Defines in ihrer uses-Hülle; nur Units mit solchen. Gehört dem
 /// Aufrufer. Haben alle Units dieselben Defines (der übliche Fall), entsteht kein Graph.</summary>
 function HullDefinesOf(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
   ADefines: TDictionary<string, string>): TDictionary<string, string>;
@@ -298,7 +293,7 @@ begin
         mOther := OtherDefinesOf(mGraph, mNode, KnownDefines(ADefines, mUnit.FileName), ADefines);
         if mOther <> '' then
         begin
-          Result.AddOrSetValue(DefinesFileKey(mUnit.FileName), mOther);
+          Result.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mOther);
         end;
       end;
     end;

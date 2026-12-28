@@ -1,9 +1,6 @@
-﻿/// <summary>Kennungen und Dateivergleich für Lesezeichen und Notizen, ohne VCL und OTA.</summary>
+﻿/// <summary>Kennungen für Lesezeichen und Notizen, ohne VCL und OTA.</summary>
 /// <remarks>
-/// Kennungen und Dateivergleich für Lesezeichen und Notizen, ohne VCL und Open
-/// Tools API. Beide Ablagen dieses Moduls hatten dieselben zwei Funktionen.
-/// - SameFile: gleicher Pfad nach TAtlasProjectSummaries.NormalizedPath
-///   (Groß-/Kleinschreibung, „/“ und „\“ sowie Leerraum am Rand egal).
+/// Kennungen für Lesezeichen und Notizen, ohne VCL und Open Tools API.
 /// - NewId: GUID in Kleinbuchstaben ohne Klammern. Liefert das System keine
 ///   GUID, Zeitpunkt in Millisekunden (12 Hex-Ziffern) und eine laufende
 ///   Nummer (8 Hex-Ziffern): eindeutig im Prozess, auch bei mehreren Aufrufen
@@ -18,8 +15,6 @@ type
   strict private
     class var FSerial: Integer;
   public
-    /// <summary>Gleiche Datei: Groß-/Kleinschreibung (ASCII), „/“ und „\“ sowie Leerraum am Rand egal.</summary>
-    class function SameFile(const A, B: string): Boolean; static;
     /// <summary>Neue Kennung: GUID ohne Klammern, ohne GUID Fallback mit der nächsten laufenden Nummer.</summary>
     class function NewId: string; static;
     /// <summary>Kennung ohne GUID aus AStampMs (Millisekunden) und ASerial; 20 Hex-Ziffern, klein.</summary>
@@ -30,8 +25,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.SyncObjs,
-  Atlas.Plugin.Projects.Summary.Json;
+  System.SyncObjs;
 
 const
   cMsPerDay = 86400000;
@@ -39,11 +33,6 @@ const
   cSerialDigits = 8;
 
 { TAtlasMarkIds }
-
-class function TAtlasMarkIds.SameFile(const A, B: string): Boolean;
-begin
-  Result := SummaryNormalizedPath(A) = SummaryNormalizedPath(B);
-end;
 
 class function TAtlasMarkIds.NewId: string;
 var

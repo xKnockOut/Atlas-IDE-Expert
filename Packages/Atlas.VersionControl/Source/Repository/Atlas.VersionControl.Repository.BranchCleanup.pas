@@ -134,6 +134,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
   Atlas.VersionControl.Repository.Internals.Text;
@@ -294,11 +295,6 @@ begin
         (not ABranches[mIndex].Remote or (ABranches[mIndex].RemoteName = mTarget.RemoteName));
     end;
   end;
-end;
-
-function SameFolder(const A, B: string): Boolean;
-begin
-  Result := SameFileName(VcsNormalizeDir(A), VcsNormalizeDir(B));
 end;
 
 /// <summary>Ist ABranch der Hauptbranch oder die Basis des Vergleichs? Die Basis liegt immer ganz in sich selbst
@@ -585,7 +581,7 @@ begin
     end;
     for mWorktree in AWorktrees do
     begin
-      if (mWorktree.Branch = ABranches[mIndex].LocalName) and not SameFolder(mWorktree.Path, ARoot) then
+      if (mWorktree.Branch = ABranches[mIndex].LocalName) and not TPathKeys.Same(mWorktree.Path, ARoot) then
       begin
         ABranches[mIndex].Worktree := mWorktree.Path;
       end;

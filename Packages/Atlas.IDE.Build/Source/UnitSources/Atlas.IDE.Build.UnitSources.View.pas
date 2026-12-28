@@ -29,9 +29,6 @@ type
 
   TAtlasUnitSourcesPaths = record
   public
-    /// <summary>Sind beide Ordner derselbe (Groß- und Kleinschreibung, Trenner und Schlusstrenner unerheblich)?
-    /// </summary>
-    class function SameFolder(const AFirst, ASecond: string): Boolean; static;
     /// <summary>Baut die Einträge einer Ebene um: AResolved[i] ist AEntries[i] mit eingesetzten Makros. False, wenn
     /// AFolder in keinem Eintrag steht oder die Liste schon so aussieht (Abgleich vorn bzw. hinten); ANew bleibt dann
     /// gleich AEntries.</summary>
@@ -43,7 +40,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cOriginNames: array[TAtlasUnitHitOrigin] of string = ('projectFile', 'projectFolder', 'searchPath', 'dcuOutput',
@@ -192,21 +190,7 @@ end;
 
 { TAtlasUnitSourcesPaths }
 
-function Normalized(const AFolder: string): string;
-begin
-  Result := LowerCase(AFolder.Replace('/', '\'));
-  while (Length(Result) > 1) and (Result[Length(Result)] = '\') do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-end;
-
-class function TAtlasUnitSourcesPaths.SameFolder(const AFirst, ASecond: string): Boolean;
-begin
-  Result := (AFirst <> '') and (Normalized(AFirst) = Normalized(ASecond));
-end;
-
-/// <summary>Zählt die Einträge, deren aufgelöster Ordner AFolder ist.</summary>
+/// <summary>Zählt die Einträge, deren aufgelöster Ordner AFolder ist; 0 ohne Ordner.</summary>
 function CountMatches(const AResolved: TArray<string>; const AFolder: string): Integer;
 var
   mText: string;
@@ -214,7 +198,7 @@ begin
   Result := 0;
   for mText in AResolved do
   begin
-    if TAtlasUnitSourcesPaths.SameFolder(mText, AFolder) then
+    if (AFolder <> '') and TPathKeys.Same(mText, AFolder) then
     begin
       Inc(Result);
     end;
@@ -240,7 +224,7 @@ begin
   Result := True;
   for mIndex := mFirst to mFirst + AMatches - 1 do
   begin
-    Result := Result and TAtlasUnitSourcesPaths.SameFolder(AResolved[mIndex], AFolder);
+    Result := Result and TPathKeys.Same(AResolved[mIndex], AFolder);
   end;
 end;
 
@@ -263,7 +247,7 @@ begin
   try
     for mIndex := 0 to High(AEntries) do
     begin
-      if SameFolder(AResolved[mIndex], AFolder) then
+      if TPathKeys.Same(AResolved[mIndex], AFolder) then
       begin
         mMoved.Add(AEntries[mIndex]);
       end

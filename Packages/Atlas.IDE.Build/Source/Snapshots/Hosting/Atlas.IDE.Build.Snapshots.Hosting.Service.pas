@@ -63,8 +63,6 @@ type
     procedure Show;
     /// <summary>Pfade der Dateien mit Fehlern oder fatalen Fehlern.</summary>
     class function ErrorFiles(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>; static;
-    /// <summary>Gleicher Pfad, ohne Groß-/Kleinschreibung und mit / wie \.</summary>
-    class function SamePath(const APath1, APath2: string): Boolean; static;
     /// <summary>Änderungen aus der Antwort des Servers: Dateien mit Fehlern zuerst, sonst nach Pfad.</summary>
     class function ReadChanges(AAnswer: TJSONObject; const AErrorFiles: TArray<string>):
       TArray<TAtlasSnapshotChange>; static;
@@ -79,6 +77,7 @@ implementation
 
 uses
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
 const
@@ -112,7 +111,7 @@ begin
   Result := False;
   for mError in AErrors do
   begin
-    if TAtlasSnapshotService.SamePath(AFile, mError) then
+    if TPathKeys.Same(AFile, mError) then
     begin
       Result := True;
       Break;
@@ -126,11 +125,6 @@ constructor TAtlasSnapshotService.Create(const AServices: TAtlasSnapshotServices
 begin
   inherited Create;
   FServices := AServices;
-end;
-
-class function TAtlasSnapshotService.SamePath(const APath1, APath2: string): Boolean;
-begin
-  Result := SameText(StringReplace(APath1, '/', '\', [rfReplaceAll]), StringReplace(APath2, '/', '\', [rfReplaceAll]));
 end;
 
 class function TAtlasSnapshotService.ErrorFiles(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>;
@@ -215,7 +209,7 @@ end;
 function TAtlasSnapshotService.ErrorsOf(const AProject: string): TArray<string>;
 begin
   Result := nil;
-  if SamePath(AProject, FErrorProject) then
+  if TPathKeys.Same(AProject, FErrorProject) then
   begin
     Result := FErrors;
   end;
@@ -377,7 +371,7 @@ begin
       mFile := FServices.Choose(AChanges, ATime);
       for mChange in AChanges do
       begin
-        if (mFile <> '') and SamePath(mChange.FileName, mFile) then
+        if (mFile <> '') and TPathKeys.Same(mChange.FileName, mFile) then
         begin
           Compare(mChange, ATarget);
           Break;

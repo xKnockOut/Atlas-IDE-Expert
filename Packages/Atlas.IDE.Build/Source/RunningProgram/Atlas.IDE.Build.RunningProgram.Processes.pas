@@ -37,7 +37,8 @@ uses
   Winapi.Windows,
   Winapi.Messages,
   Winapi.TlHelp32,
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 const
   // Fehlt in Delphis Winapi.Windows bzw. Winapi.TlHelp32.
@@ -124,7 +125,7 @@ begin
       Exit;
     end;
     repeat
-      if TAtlasRunningProgram.SamePath(string(mEntry.szExePath), AFileName) then
+      if TPathKeys.Same(string(mEntry.szExePath), AFileName) then
       begin
         Exit(string(mEntry.szExePath));
       end;

@@ -104,6 +104,7 @@ begin
     Assert.AreEqual(cFile, (mFiles.Items[0] as TJSONObject).GetValue('uri').Value);
     Assert.AreEqual('', (mFiles.Items[0] as TJSONObject).GetValue('baseline').Value, 'noch nie gesehen');
     Assert.AreEqual('x.0.y', (mFiles.Items[1] as TJSONObject).GetValue('baseline').Value);
+    Assert.AreEqual(cOther, (mFiles.Items[1] as TJSONObject).GetValue('uri').Value, 'Name wie gemeldet');
   finally
     mRoot.Free;
   end;

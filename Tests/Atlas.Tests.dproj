@@ -85,6 +85,7 @@
         <DCCReference Include="Text\Atlas.Text.Csv.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IndexCache.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Names.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.PathKeys.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Snippets.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Numbers.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Json.Tests.pas"/>
