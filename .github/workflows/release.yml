@@ -42,6 +42,10 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Offene Fehlerberichte (Check-ReleaseCandidate.ps1).
+      issues: read
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:

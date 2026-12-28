@@ -177,6 +177,21 @@ function Test-IsNewBug($Issue, [datetime] $Since) {
     return $mCreated.ToUniversalTime() -gt $Since
 }
 
+# Ist die Abfrage an GitHub selbst ausgefallen (kein Netz, 5xx, Ratengrenze)? Alles andere, etwa ein abgelaufenes
+# Token (401) oder ein Fehler in diesem Skript, ist ein Befund: Sonst ginge die Prüfung still verloren.
+function Test-IsOutage([Exception] $Failure) {
+    $mResponse = $Failure.PSObject.Properties['Response']
+    if ($null -ne $mResponse -and $null -ne $mResponse.Value) {
+        return Test-IsOutageStatus ([int]$mResponse.Value.StatusCode) $Failure.Message
+    }
+    return $Failure -is [Net.Http.HttpRequestException] -or $Failure -is [Net.WebException] -or
+        $Failure -is [OperationCanceledException] -or $Failure -is [TimeoutException]
+}
+
+function Test-IsOutageStatus([int] $Status, [string] $Message) {
+    return $Status -ge 500 -or $Status -eq 429 -or ($Status -eq 403 -and $Message -match 'rate limit')
+}
+
 function Get-HistoryReason([string] $Repo, [string] $Range) {
     $mText = Invoke-Git $Repo @('log', '--format=%B', $Range)
     foreach ($mLine in $mText) {
@@ -285,6 +300,11 @@ function Invoke-WorkdaySelfTest {
     Assert-SelfTestValue 'Fehlerbericht davor' $false (Test-IsNewBug $mBug $mFriday.AddHours(2))
     $mPull = [pscustomobject]@{ number = 2; created_at = '2026-12-25T13:00:00Z'; pull_request = @{ url = 'x' } }
     Assert-SelfTestValue 'ein Pull Request ist kein Bericht' $false (Test-IsNewBug $mPull $mFriday)
+    Assert-SelfTestValue 'GitHub gestört' $true (Test-IsOutageStatus 502 '')
+    Assert-SelfTestValue 'Ratengrenze' $true (Test-IsOutageStatus 403 'API rate limit exceeded')
+    Assert-SelfTestValue 'Token abgelaufen ist kein Ausfall' $false (Test-IsOutageStatus 401 'Bad credentials')
+    Assert-SelfTestValue 'kein Netz' $true (Test-IsOutage ([Net.Http.HttpRequestException]::new('x')))
+    Assert-SelfTestValue 'eigener Fehler ist kein Ausfall' $false (Test-IsOutage ([InvalidOperationException]::new('x')))
 }
 
 # Kandidat v1.0.0-rc.1 ohne weitere Änderung: Berichte in der Reihenfolge ihrer Zeit.
@@ -371,7 +391,14 @@ if ($null -ne $Found.CandidateTime -and $GitHubRepo) {
             $Found.Problems.Add("$($Bugs.Count) offene Fehlerberichte seit $($Found.Base): $($Bugs -join ', ')")
         }
     }
-    catch { Write-Host "::warning::Fehlerberichte seit $($Found.Base) nicht geprüft, GitHub antwortet nicht: $_" }
+    catch {
+        # Die Antwort von GitHub („API rate limit exceeded“) steht in den ErrorDetails, nicht in der Ausnahme.
+        $Outage = (Test-IsOutage $_.Exception) -or ("$($_.ErrorDetails)" -match 'rate limit')
+        if ($Outage) {
+            Write-Host "::warning::Fehlerberichte seit $($Found.Base) nicht geprüft, GitHub antwortet nicht: $_"
+        }
+        else { $Found.Problems.Add("Fehlerberichte seit $($Found.Base) nicht prüfbar (Token in GH_TOKEN gültig?): $_") }
+    }
 }
 if ($Found.SelfTestLine) { Write-Host "In den Commit-Text der Version gehört die Zeile: $($Found.SelfTestLine)" }
 $Why = $Reason.Trim()
