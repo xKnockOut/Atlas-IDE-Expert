@@ -68,15 +68,8 @@ type
   TExpressionText = (CompletionDebugDialogs);
 
 const
-  cTexts: array[TAtlasLanguage, TExpressionText] of string = (
-    ('Vervollständigung (Debug-Dialoge)'),
-    ('Completion (debug dialogs)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TExpressionText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TExpressionText] of TAtlasUiText = (
+    (De: 'Vervollständigung (Debug-Dialoge)'; En: 'Completion (debug dialogs)'));
 
 { TAtlasExpressionCompletionProvider }
 
@@ -146,7 +139,7 @@ end;
 
 class function TAtlasExpressionCompletionProvider.ProviderTitle: string;
 begin
-  Result := UiText(TExpressionText.CompletionDebugDialogs);
+  Result := cTexts[TExpressionText.CompletionDebugDialogs].Text;
 end;
 
 class function TAtlasExpressionCompletionProvider.HistoryItems(const AExpressions: TArray<string>;
@@ -167,6 +160,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.Expression', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.Expression', cTexts);
 
 end.

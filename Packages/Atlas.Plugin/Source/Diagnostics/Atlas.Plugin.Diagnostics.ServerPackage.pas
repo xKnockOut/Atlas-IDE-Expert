@@ -133,19 +133,10 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TServerPackageText] of string = (
-    ('Dateien im Paket:',
-     '- %s (%d Bytes)',
-     '== %s (%d Bytes) =='),
-    ('Files in the package:',
-     '- %s (%d bytes)',
-     '== %s (%d bytes) =='));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TServerPackageText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TServerPackageText] of TAtlasUiText = (
+    (De: 'Dateien im Paket:'; En: 'Files in the package:'),
+    (De: '- %s (%d Bytes)'; En: '- %s (%d bytes)'),
+    (De: '== %s (%d Bytes) =='; En: '== %s (%d bytes) =='));
 
 class function TAtlasServerDiagnostics.Preview(const AFiles: TAtlasPackageFiles; const ACutNote: string): string;
 var
@@ -156,15 +147,15 @@ begin
   mBuilder := TStringBuilder.Create;
   try
     // Erst die Liste aller Dateien, damit vor dem Speichern sichtbar ist, was in die ZIP kommt (#1478).
-    mBuilder.Append(UiText(TServerPackageText.FilesInPackage)).Append(sLineBreak);
+    mBuilder.Append(cTexts[TServerPackageText.FilesInPackage].Text).Append(sLineBreak);
     for mFile in AFiles do
     begin
-      mBuilder.Append(Format(UiText(TServerPackageText.FileSize), [mFile.Name, mFile.Size])).Append(sLineBreak);
+      mBuilder.Append(cTexts[TServerPackageText.FileSize].Fmt([mFile.Name, mFile.Size])).Append(sLineBreak);
     end;
     for mFile in AFiles do
     begin
       mBuilder.Append(sLineBreak);
-      mBuilder.Append(Format(UiText(TServerPackageText.FileHeader), [mFile.Name, mFile.Size]));
+      mBuilder.Append(cTexts[TServerPackageText.FileHeader].Fmt([mFile.Name, mFile.Size]));
       mBuilder.Append(sLineBreak);
       mText := mFile.Text;
       if Length(mText) > cPreviewChars then
@@ -189,6 +180,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.ServerPackage', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.ServerPackage', cTexts);
 
 end.

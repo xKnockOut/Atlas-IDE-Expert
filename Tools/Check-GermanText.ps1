@@ -4,17 +4,17 @@
 
 .DESCRIPTION
     Mit englischer IDE soll Atlas englisch sprechen. Benutzertexte stehen deshalb in
-    Texttabellen (array[…] of TAtlasText mit De und En; Atlas.Text kennt Atlas.Common nicht und hat dafür
-    THangText der Hänger-Auswertung, TIssueDraftText des Issue-Entwurfs und TStabilityText des
-    Stabilitätsbuchs; im Plugin die Sprachtabellen array[TAtlasLanguage, …] of string in
-    Atlas.Plugin.Localization.Strings und den Strings-Units der Module).
+    Texttabellen mit De und En (array[…] of TBilingualText aus Atlas.Text.Bilingual; der Server nennt den Typ
+    TAtlasText, das Plugin TAtlasUiText) oder in den Sprachtabellen array[TAtlasLanguage, …] of string von
+    Atlas.Plugin.Localization.Strings und den Strings-Units der Module.
     Dieses Werkzeug sucht in Packages/ und Application/ String-Literale, die nach
     deutschem Text aussehen: Umlaute oder ß, oder ein häufiges deutsches Wort
     (und, nicht, oder, der, die, das, ist, mit, für, kein, wird, …).
 
     Ausgenommen sind:
     - Kommentare und Direktiven,
-    - die Einträge von Texttabellen "array[…] of TAtlasText = (" bis zum Ende ");",
+    - die Einträge von Texttabellen "array[…] of TAtlasText = (" (auch TAtlasUiText, TBilingualText) bis zum
+      Ende ");",
     - die deutsche Zeile der Sprachtabellen "array[TAtlasLanguage, …] of string = ((…), (…));"
       (die erste Klammer); die englische Zeile wird geprüft, deutscher Text dort ist ein Fund,
     - Zeilen mit dem Kommentar "// german-ok" (Text, der deutsch bleiben muss,
@@ -62,7 +62,7 @@ $SourceDirs = @('Packages', 'Application')
 $SkipNames = '^(.*SchemaData\.pas|.*ProfileData\.pas|.*DocsIndexData\.pas|.*Catalog\.Data(\.[\w.]+)?\.pas)$'
 $GermanWords = '(?i)(?<![\w%])(und|nicht|oder|der|die|das|dem|den|des|ist|sind|mit|für|kein|keine|keinen|wird|werden|wurde|nach|beim|vom|zum|zur|eine|einen|einer|bitte|Datei|Fehler|Einstellung|gefunden|fehlt|ungültig|unbekannt)(?![\w])'
 $Umlaut = '[äöüÄÖÜß]'
-$TableStart = '(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText|TStabilityText)\s*=\s*\('
+$TableStart = '(?i)\bof\s+(TBilingualText|TAtlasText|TAtlasUiText)\s*=\s*\('
 
 function Test-German([string] $Literal) {
     if ($Literal -match $Umlaut) { return $true }
@@ -74,7 +74,7 @@ function Test-German([string] $Literal) {
 # Funde einer Datei: Zeilennummer und Literal. Ein regulärer Ausdruck über den ganzen Text trennt Kommentare,
 # Direktiven und Literale (wie Check-Delphi12); zeichenweise wäre es in PowerShell zu langsam.
 $Noise = [regex]::new('(?s)\{.*?\}|\(\*.*?\*\)|//[^\n]*|''(?:[^''\n]|'''')*''', 'Compiled')
-$TableRegex = [regex]::new('(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText|TStabilityText)\s*=\s*\(', 'Compiled')
+$TableRegex = [regex]::new('(?i)\bof\s+(TBilingualText|TAtlasText|TAtlasUiText)\s*=\s*\(', 'Compiled')
 $LanguageTableRegex = [regex]::new('(?i)\barray\s*\[\s*TAtlasLanguage\s*,[^\]]*\]\s*of\s+string\s*=\s*\(', 'Compiled')
 $Parens = [char[]]'()'
 
@@ -160,7 +160,11 @@ if ($SelfTest) {
         "  Log('nach der Tabelle');",
         "  cTexts: array[TAtlasLanguage, TY] of string = (",
         "    ('Größe', 'Datei (fehlt)'),",
-        "    ('Size', 'Datei fehlt'));") -join "`r`n"
+        "    ('Size', 'Datei fehlt'));",
+        "  cUi: array[TZ] of TAtlasUiText = (",
+        "    (De: 'Größe'; En: 'Size'));",
+        "  cPlain: array[TZ] of TBilingualText = (",
+        "    (De: 'Größe'; En: 'Size'));") -join "`r`n"
     $Result = Get-Findings $Sample
     $Got = @($Result | ForEach-Object { "$($_.Line):$($_.Text)" }) -join '|'
     $Expected = '3:Datei fehlt|4:Größe|10:nach der Tabelle|13:Datei fehlt'

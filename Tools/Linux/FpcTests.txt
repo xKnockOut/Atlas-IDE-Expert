@@ -877,6 +877,7 @@ Shell.ReplayServer.Tests
 # Atlas.Text
 Atlas.Text.Anonymize.Tests
 Atlas.Testing.Properties.Tests
+Atlas.Text.Bilingual.Tests
 Atlas.Text.Chars.Tests
 Atlas.Text.Columns.Tests
 Atlas.Text.Arrays.Tests

@@ -34,6 +34,7 @@ uses
   Rules.Builtin.Ownership.Shared,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Ownership.TokenScan,

@@ -117,39 +117,23 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProgressText] of string = (
-    ('Atlas indiziert … (%d %%)',
-     'Atlas indiziert …',
-     'Kennzahlen nicht verfügbar (Server läuft nicht).',
-     'Units: %d · Deklarationen: %d',
-     'Im Speicher: ',
-     ' von ',
-     ' (Verwendungen von %d Units ausgelagert)',
-     'Auf der Platte: ',
-     'Letzte Aktualisierung: ',
-     'Index gelöscht; er wird neu aufgebaut.',
-     'Index gelöscht: %d Caches, %s frei; er wird neu aufgebaut.',
-     'Atlas-Index: %d Units, %d Symbole, %s im Speicher, %s auf der Platte',
-     '    %s: letzter Lauf %d ms, %d gelesen, %d aus dem Cache, %d fehlen, Cache %s'),
-    ('Atlas is indexing … (%d %%)',
-     'Atlas is indexing …',
-     'Figures not available (server not running).',
-     'Units: %d · declarations: %d',
-     'In memory: ',
-     ' of ',
-     ' (usages of %d units offloaded)',
-     'On disk: ',
-     'Last update: ',
-     'Index deleted; it is being rebuilt.',
-     'Index deleted: %d caches, %s freed; it is being rebuilt.',
-     'Atlas index: %d units, %d symbols, %s in memory, %s on disk',
-     '    %s: last run %d ms, %d read, %d from the cache, %d missing, cache %s'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TProgressText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProgressText] of TAtlasUiText = (
+    (De: 'Atlas indiziert … (%d %%)'; En: 'Atlas is indexing … (%d %%)'),
+    (De: 'Atlas indiziert …'; En: 'Atlas is indexing …'),
+    (De: 'Kennzahlen nicht verfügbar (Server läuft nicht).'; En: 'Figures not available (server not running).'),
+    (De: 'Units: %d · Deklarationen: %d'; En: 'Units: %d · declarations: %d'),
+    (De: 'Im Speicher: '; En: 'In memory: '),
+    (De: ' von '; En: ' of '),
+    (De: ' (Verwendungen von %d Units ausgelagert)'; En: ' (usages of %d units offloaded)'),
+    (De: 'Auf der Platte: '; En: 'On disk: '),
+    (De: 'Letzte Aktualisierung: '; En: 'Last update: '),
+    (De: 'Index gelöscht; er wird neu aufgebaut.'; En: 'Index deleted; it is being rebuilt.'),
+    (De: 'Index gelöscht: %d Caches, %s frei; er wird neu aufgebaut.';
+     En: 'Index deleted: %d caches, %s freed; it is being rebuilt.'),
+    (De: 'Atlas-Index: %d Units, %d Symbole, %s im Speicher, %s auf der Platte';
+     En: 'Atlas index: %d units, %d symbols, %s in memory, %s on disk'),
+    (De: '    %s: letzter Lauf %d ms, %d gelesen, %d aus dem Cache, %d fehlen, Cache %s';
+     En: '    %s: last run %d ms, %d read, %d from the cache, %d missing, cache %s'));
 
 { TLspProgress }
 
@@ -352,11 +336,11 @@ begin
   end
   else if APercent >= 0 then
   begin
-    Result := Format(UiText(TProgressText.AtlasIsIndexing), [APercent]);
+    Result := cTexts[TProgressText.AtlasIsIndexing].Fmt([APercent]);
   end
   else
   begin
-    Result := UiText(TProgressText.AtlasIsIndexing2);
+    Result := cTexts[TProgressText.AtlasIsIndexing2].Text;
   end;
 end;
 
@@ -366,20 +350,20 @@ function TLspIndexMetrics.Text: string;
 begin
   if not Valid then
   begin
-    Exit(UiText(TProgressText.FiguresNotAvailableServerNot));
+    Exit(cTexts[TProgressText.FiguresNotAvailableServerNot].Text);
   end;
-  Result := Format(UiText(TProgressText.UnitsDeclarations), [Units, Declarations]) + sLineBreak +
-    UiText(TProgressText.InMemory) + TLspIndexStatus.SizeText(MemoryBytes);
+  Result := cTexts[TProgressText.UnitsDeclarations].Fmt([Units, Declarations]) + sLineBreak +
+    cTexts[TProgressText.InMemory].Text + TLspIndexStatus.SizeText(MemoryBytes);
   if BudgetBytes > 0 then
   begin
-    Result := Result + UiText(TProgressText.OfText) + TLspIndexStatus.SizeText(BudgetBytes);
+    Result := Result + cTexts[TProgressText.OfText].Text + TLspIndexStatus.SizeText(BudgetBytes);
   end;
   if OffloadedUnits > 0 then
   begin
-    Result := Result + Format(UiText(TProgressText.UsagesOfUnitsOffloaded), [OffloadedUnits]);
+    Result := Result + cTexts[TProgressText.UsagesOfUnitsOffloaded].Fmt([OffloadedUnits]);
   end;
-  Result := Result + sLineBreak + UiText(TProgressText.OnDisk) + TLspIndexStatus.SizeText(DiskBytes) + sLineBreak +
-    UiText(TProgressText.LastUpdate);
+  Result := Result + sLineBreak + cTexts[TProgressText.OnDisk].Text + TLspIndexStatus.SizeText(DiskBytes) + sLineBreak +
+    cTexts[TProgressText.LastUpdate].Text;
   if LastUpdate = 0 then
   begin
     Result := Result + '–';
@@ -407,8 +391,8 @@ begin
   mStatus := TJSONObject(AStatus);
   mBytes := mStatus.GetValue<Int64>('indexBytes', 0);
   // Beide Größen wie SizeText mit Dezimalkomma, unabhängig vom Gebietsschema.
-  Result := Result + [Format(UiText(TProgressText.AtlasIndexUnitsSymbolsIn),
-    [mStatus.GetValue<Integer>('units', 0), mStatus.GetValue<Integer>('symbols', 0), SizeText(mBytes),
+  Result := Result + [cTexts[TProgressText.AtlasIndexUnitsSymbolsIn].Fmt([mStatus.GetValue<Integer>('units', 0),
+    mStatus.GetValue<Integer>('symbols', 0), SizeText(mBytes),
      SizeText(mStatus.GetValue<Int64>('diskBytes', 0))])];
   mWorkspaces := mStatus.GetValue('workspaces');
   if mWorkspaces is TJSONArray then
@@ -417,8 +401,8 @@ begin
     begin
       if mItem is TJSONObject then
       begin
-        Result := Result + [Format(UiText(TProgressText.LastRunMsReadFrom),
-          [TJSONObject(mItem).GetValue<string>('name', ''), TJSONObject(mItem).GetValue<Integer>('lastIndexMs', 0),
+        Result := Result + [cTexts[TProgressText.LastRunMsReadFrom].Fmt([TJSONObject(mItem).GetValue<string>('name',
+          ''), TJSONObject(mItem).GetValue<Integer>('lastIndexMs', 0),
           TJSONObject(mItem).GetValue<Integer>('parsed', 0), TJSONObject(mItem).GetValue<Integer>('fromCache', 0),
           TJSONObject(mItem).GetValue<Integer>('missing', 0),
           SizeText(TJSONObject(mItem).GetValue<Int64>('cacheBytes', 0) +
@@ -477,10 +461,9 @@ class function TLspIndexStatus.ClearedText(const AAnswer: TJSONValue): string;
 begin
   if not (AAnswer is TJSONObject) then
   begin
-    Exit(UiText(TProgressText.IndexDeletedItIsBeing));
+    Exit(cTexts[TProgressText.IndexDeletedItIsBeing].Text);
   end;
-  Result := Format(UiText(TProgressText.IndexDeletedCachesFreedIt),
-    [TJSONObject(AAnswer).GetValue<Integer>('removed', 0),
+  Result := cTexts[TProgressText.IndexDeletedCachesFreedIt].Fmt([TJSONObject(AAnswer).GetValue<Integer>('removed', 0),
      SizeText(TJSONObject(AAnswer).GetValue<Int64>('freedBytes', 0))]);
 end;
 
@@ -504,6 +487,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Progress', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Progress', cTexts);
 
 end.

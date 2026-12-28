@@ -54,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   System.StrUtils,
   Atlas.Common.Documents.Uris,

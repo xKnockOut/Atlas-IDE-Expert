@@ -210,26 +210,39 @@ uses
 
 const
   /// <summary>Texte je Sprache.</summary>
-  cTexts: array[TAtlasLanguage, TAtlasFinishText] of string = (
-    ('%s beenden', 'Checkliste', 'keine Punkte', 'alle erledigt', '%d offen', 'Betroffene Tests',
-     'keine betroffenen Tests', '%d von %d grün', 'alle Tests nötig', 'Ergebnis älter als der Code: %d',
-     'Dateien außerhalb der Projekte: %d', 'Atlas-Befunde in geänderten Zeilen', 'keine neuen', '%d neu',
-     'nur nicht Übertragenes', 'weitere Arbeitskopien nicht geprüft: %s',
-     'Dateien nicht gespeichert: %d', 'nicht vollständig geprüft', 'wird geprüft …',
-     'nicht geprüft', 'abgeschaltet',
-     'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.', 'Alles Geprüfte ist grün.',
-     'Einschätzung KI-Anbieter (Vermutung)', 'wird gefragt: %s', '%d von %d Punkten vermutlich belegt',
-     'weitere Punkte nicht gefragt: %d', 'nicht gesendete Dateien: %d', 'Antwort nicht lesbar',
-     '„%s“ → belegt durch %s:%d', '„%s“ → nicht erkennbar'),
-    ('End %s', 'Checklist', 'no items', 'all done', '%d open', 'Affected tests', 'no affected tests',
-     '%d of %d passed', 'all tests needed', 'result older than the code: %d', 'files outside the projects: %d',
-     'Atlas findings in changed lines', 'none new', '%d new', 'uncommitted changes only',
-     'other working copies not checked: %s', 'files not saved: %d', 'not completely checked', 'checking …',
-     'not checked', 'switched off',
-     'All green: checklist done, tests passed, no new findings.', 'Everything checked is green.',
-     'AI provider''s assessment (a guess)', 'asking: %s', '%d of %d items probably covered',
-     'further items not asked about: %d', 'files not sent: %d', 'answer not readable',
-     '"%s" → covered by %s:%d', '"%s" → not recognizable'));
+  cTexts: array[TAtlasFinishText] of TAtlasUiText = (
+    (De: '%s beenden'; En: 'End %s'),
+    (De: 'Checkliste'; En: 'Checklist'),
+    (De: 'keine Punkte'; En: 'no items'),
+    (De: 'alle erledigt'; En: 'all done'),
+    (De: '%d offen'; En: '%d open'),
+    (De: 'Betroffene Tests'; En: 'Affected tests'),
+    (De: 'keine betroffenen Tests'; En: 'no affected tests'),
+    (De: '%d von %d grün'; En: '%d of %d passed'),
+    (De: 'alle Tests nötig'; En: 'all tests needed'),
+    (De: 'Ergebnis älter als der Code: %d'; En: 'result older than the code: %d'),
+    (De: 'Dateien außerhalb der Projekte: %d'; En: 'files outside the projects: %d'),
+    (De: 'Atlas-Befunde in geänderten Zeilen'; En: 'Atlas findings in changed lines'),
+    (De: 'keine neuen'; En: 'none new'),
+    (De: '%d neu'; En: '%d new'),
+    (De: 'nur nicht Übertragenes'; En: 'uncommitted changes only'),
+    (De: 'weitere Arbeitskopien nicht geprüft: %s'; En: 'other working copies not checked: %s'),
+    (De: 'Dateien nicht gespeichert: %d'; En: 'files not saved: %d'),
+    (De: 'nicht vollständig geprüft'; En: 'not completely checked'),
+    (De: 'wird geprüft …'; En: 'checking …'),
+    (De: 'nicht geprüft'; En: 'not checked'),
+    (De: 'abgeschaltet'; En: 'switched off'),
+    (De: 'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.';
+     En: 'All green: checklist done, tests passed, no new findings.'),
+    (De: 'Alles Geprüfte ist grün.'; En: 'Everything checked is green.'),
+    (De: 'Einschätzung KI-Anbieter (Vermutung)'; En: 'AI provider''s assessment (a guess)'),
+    (De: 'wird gefragt: %s'; En: 'asking: %s'),
+    (De: '%d von %d Punkten vermutlich belegt'; En: '%d of %d items probably covered'),
+    (De: 'weitere Punkte nicht gefragt: %d'; En: 'further items not asked about: %d'),
+    (De: 'nicht gesendete Dateien: %d'; En: 'files not sent: %d'),
+    (De: 'Antwort nicht lesbar'; En: 'answer not readable'),
+    (De: '„%s“ → belegt durch %s:%d'; En: '"%s" → covered by %s:%d'),
+    (De: '„%s“ → nicht erkennbar'; En: '"%s" → not recognizable'));
   /// <summary>Trennt die Teile eines Stands.</summary>
   cSeparator = ' · ';
 
@@ -418,7 +431,7 @@ end;
 
 class function TAtlasFinishCheck.Text(AId: TAtlasFinishText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 class function TAtlasFinishCheck.ItemTexts(const ADescription: string; AOpenOnly: Boolean): TArray<string>;
@@ -697,7 +710,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Tracker.Issues.FinishCheck', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Tracker.Issues.FinishCheck', cTexts);
 
 end.

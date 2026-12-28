@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.ExtractClass.Shared;

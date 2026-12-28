@@ -35,7 +35,8 @@ implementation
 
 uses
   Editing.Inlining.Method.State,
-  Editing.Inlining.Method.Rewrite;
+  Editing.Inlining.Method.Rewrite,
+  Atlas.Common.Localization.Texts;
 
 type
   /// <summary>„Methode einbetten“: Prüfungen und Umformung als Schritte.</summary>

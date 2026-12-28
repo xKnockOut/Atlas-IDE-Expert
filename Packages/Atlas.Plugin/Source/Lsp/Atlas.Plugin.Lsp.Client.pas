@@ -219,23 +219,12 @@ const
   cLspContentModified = -32801;
   cLspServerCancelled = -32802;
   cLspRequestFailed = -32803;
-  cTexts: array[TAtlasLanguage, TClientText] of string = (
-    ('Fehlerantwort des Servers',
-     'Verbindung zum Server ist beendet',
-     '%s abgebrochen',
-     'Keine Antwort auf %s: Atlas wird beendet',
-     'Keine Antwort auf %s innerhalb von %d ms'),
-    ('Error response from the server',
-     'Connection to the server has ended',
-     '%s cancelled',
-     'No answer to %s: Atlas is shutting down',
-     'No answer to %s within %d ms'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TClientText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TClientText] of TAtlasUiText = (
+    (De: 'Fehlerantwort des Servers'; En: 'Error response from the server'),
+    (De: 'Verbindung zum Server ist beendet'; En: 'Connection to the server has ended'),
+    (De: '%s abgebrochen'; En: '%s cancelled'),
+    (De: 'Keine Antwort auf %s: Atlas wird beendet'; En: 'No answer to %s: Atlas is shutting down'),
+    (De: 'Keine Antwort auf %s innerhalb von %d ms'; En: 'No answer to %s within %d ms'));
 
 type
   /// <summary>Ablauf einer Anfrage aus TLspClient.DoRequest: anmelden, senden, auf die Antwort warten,
@@ -371,7 +360,8 @@ begin
     mResultValue := AMessage.GetValue('result');
     if mErrorValue is TJSONObject then
     begin
-      mPending.Error := TJSONObject(mErrorValue).GetValue<string>('message', UiText(TClientText.ErrorResponseFromTheServer));
+      mPending.Error := TJSONObject(mErrorValue).GetValue<string>('message',
+        cTexts[TClientText.ErrorResponseFromTheServer].Text);
       mPending.Answered := True;
       mPending.ErrorCode := TJSONObject(mErrorValue).GetValue<Integer>('code', 0);
     end
@@ -412,7 +402,7 @@ begin
     if FClient.FClosed then
     begin
       AParams.Free;
-      raise ELspClientError.Create(UiText(TClientText.ConnectionToTheServerHas));
+      raise ELspClientError.Create(cTexts[TClientText.ConnectionToTheServerHas].Text);
     end;
     Inc(FClient.FNextId);
     FId := FClient.FNextId;
@@ -453,7 +443,7 @@ begin
     if (Result = wrTimeout) and FCancelled() then
     begin
       FClient.CancelOnServer(FId);
-      raise ELspCancelledError.CreateFmt(UiText(TClientText.Cancelled), [FMethod]);
+      raise ELspCancelledError.CreateFmt(cTexts[TClientText.Cancelled].Text, [FMethod]);
     end;
   until (Result <> wrTimeout) or (mWaited >= FTimeoutMs);
 end;
@@ -483,7 +473,7 @@ begin
         FClient.AddResponseTime(AElapsedMs);
       end;
     wrAbandoned:
-      raise ELspClientError.CreateFmt(UiText(TClientText.NoAnswerToAtlasIs), [FMethod]);
+      raise ELspClientError.CreateFmt(cTexts[TClientText.NoAnswerToAtlasIs].Text, [FMethod]);
   else
     begin
       if mCounts then
@@ -492,7 +482,7 @@ begin
       end;
       // Sonst rechnet der Server weiter, während schon die nächste Anfrage kommt (CPU-Last).
       FClient.CancelOnServer(FId);
-      raise ELspTimeoutError.CreateFmt(UiText(TClientText.NoAnswerToWithinMs), [FMethod, FTimeoutMs]);
+      raise ELspTimeoutError.CreateFmt(cTexts[TClientText.NoAnswerToWithinMs].Text, [FMethod, FTimeoutMs]);
     end;
   end;
 end;
@@ -863,7 +853,7 @@ begin
     end;
     for mPending in FPending.Values do
     begin
-      mPending.Error := UiText(TClientText.ConnectionToTheServerHas);
+      mPending.Error := cTexts[TClientText.ConnectionToTheServerHas].Text;
       mPending.Done.SetEvent;
     end;
     mHandler := FOnClosed;
@@ -991,6 +981,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Client', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Client', cTexts);
 
 end.

@@ -63,17 +63,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TExportText] of string = (
-    (' (%d Zeilen) ==',
-     '… %d weitere Zeilen'),
-    (' (%d lines) ==',
-     '… %d more lines'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TExportText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TExportText] of TAtlasUiText = (
+    (De: ' (%d Zeilen) =='; En: ' (%d lines) =='),
+    (De: '… %d weitere Zeilen'; En: '… %d more lines'));
 
 const
   // Wie TDiagnosticLogFolder.cFilePattern im Server; die Map-Dateien heißen diag-map-*.txt.
@@ -158,7 +150,7 @@ begin
       mLines := TEncoding.UTF8.GetString(mBytes).Split([#13#10, #10], TStringSplitOptions.ExcludeEmpty);
       Inc(mTotal, Length(mLines));
       mBuilder.Append('== ').Append(ExtractFileName(mFileName))
-        .Append(Format(UiText(TExportText.FileLines), [Length(mLines)])).Append(sLineBreak);
+        .Append(cTexts[TExportText.FileLines].Fmt([Length(mLines)])).Append(sLineBreak);
       for mLine in mLines do
       begin
         if mShown >= AMaxLines then
@@ -171,7 +163,7 @@ begin
     end;
     if mTotal > mShown then
     begin
-      mBuilder.Append(Format(UiText(TExportText.MoreLines), [mTotal - mShown])).Append(sLineBreak);
+      mBuilder.Append(cTexts[TExportText.MoreLines].Fmt([mTotal - mShown])).Append(sLineBreak);
     end;
     Result := mBuilder.ToString;
   finally
@@ -238,6 +230,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Export', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Export', cTexts);
 
 end.

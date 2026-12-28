@@ -23,6 +23,7 @@ uses
   System.StrUtils,
   System.Math,
   System.Generics.Collections,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,

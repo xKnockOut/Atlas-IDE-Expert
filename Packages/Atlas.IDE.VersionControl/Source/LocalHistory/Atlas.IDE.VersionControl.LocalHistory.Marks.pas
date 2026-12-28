@@ -65,7 +65,7 @@ uses
 
 const
   /// <summary>Zahl der Tests einer Marke: bestandene bzw. fehlgeschlagene und alle.</summary>
-  cCounts: array[TAtlasLanguage] of string = ('%d von %d', '%d of %d');
+  cCounts: TAtlasUiText = (De: '%d von %d'; En: '%d of %d');
 
 /// <summary>Ändert AFile mehrere getrennte Stellen und ersetzt oder löscht dabei Zeilen? Das unterscheidet einen Umbau
 /// von einer Einfügehilfe, die nur Zeilen ergänzt oder eine Stelle anpasst.</summary>
@@ -103,12 +103,12 @@ begin
   if AFailed = 0 then
   begin
     AMark.Kind := TAtlasLocalHistoryKind.TestsGreen;
-    AMark.Text := Format(cCounts[TAtlasTextLanguage.Current], [APassed, mTotal]);
+    AMark.Text := cCounts.Fmt([APassed, mTotal]);
   end
   else
   begin
     AMark.Kind := TAtlasLocalHistoryKind.TestsRed;
-    AMark.Text := Format(cCounts[TAtlasTextLanguage.Current], [AFailed, mTotal]);
+    AMark.Text := cCounts.Fmt([AFailed, mTotal]);
   end;
 end;
 
@@ -187,7 +187,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.VersionControl.LocalHistory.Marks', [cCounts[TAtlasLanguage.German]],
-    [cCounts[TAtlasLanguage.English]]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.VersionControl.LocalHistory.Marks', [cCounts]);
 
 end.

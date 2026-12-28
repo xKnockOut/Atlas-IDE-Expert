@@ -260,20 +260,26 @@ end;
 
 class function TAtlasFileFormats.EncodingText(AEncoding: TAtlasFileEncoding): string;
 const
-  cNames: array[TAtlasLanguage, TAtlasFileEncoding] of string = (
-    ('UTF-8 ohne BOM', 'UTF-8 mit BOM', 'ANSI', 'UTF-16 LE', 'UTF-16 BE'),
-    ('UTF-8 without BOM', 'UTF-8 with BOM', 'ANSI', 'UTF-16 LE', 'UTF-16 BE'));
+  cNames: array[TAtlasFileEncoding] of TAtlasUiText = (
+    (De: 'UTF-8 ohne BOM'; En: 'UTF-8 without BOM'),
+    (De: 'UTF-8 mit BOM'; En: 'UTF-8 with BOM'),
+    (De: 'ANSI'; En: 'ANSI'),
+    (De: 'UTF-16 LE'; En: 'UTF-16 LE'),
+    (De: 'UTF-16 BE'; En: 'UTF-16 BE'));
 begin
-  Result := cNames[TAtlasTextLanguage.Current, AEncoding];
+  Result := cNames[AEncoding].Text;
 end;
 
 class function TAtlasFileFormats.LineBreakText(ALineBreak: TAtlasLineBreak): string;
 const
-  cNames: array[TAtlasLanguage, TAtlasLineBreak] of string = (
-    ('ohne Zeilenende', 'CRLF', 'LF', 'CR', 'gemischte Zeilenenden'),
-    ('no line break', 'CRLF', 'LF', 'CR', 'mixed line breaks'));
+  cNames: array[TAtlasLineBreak] of TAtlasUiText = (
+    (De: 'ohne Zeilenende'; En: 'no line break'),
+    (De: 'CRLF'; En: 'CRLF'),
+    (De: 'LF'; En: 'LF'),
+    (De: 'CR'; En: 'CR'),
+    (De: 'gemischte Zeilenenden'; En: 'mixed line breaks'));
 begin
-  Result := cNames[TAtlasTextLanguage.Current, ALineBreak];
+  Result := cNames[ALineBreak].Text;
 end;
 
 end.

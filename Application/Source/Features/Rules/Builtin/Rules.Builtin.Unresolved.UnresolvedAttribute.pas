@@ -27,6 +27,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Rules.Registry,
   Atlas.Common.Pascal.TokenCursor,

@@ -378,21 +378,113 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TGuardText] of string = (
-    ('Atlas: %s nach %d Fehlern in %d Minuten abgeschaltet (zuletzt: %s). Wieder einschalten unter Tools > Optionen > Drittanbieter > Atlas oder über Atlas > Abgeschaltete Funktionen einschalten.',
-     'Atlas: Quelle „%s“ nach %d Fehlern in %d Minuten abgeschaltet (zuletzt: %s); die übrigen Quellen laufen weiter. Wieder einschalten unter Tools > Optionen > Drittanbieter > Atlas oder über Atlas > Abgeschaltete Funktionen einschalten.',
-     'Atlas: Der Befehl „%s“ ist gescheitert (%s: %s). Einzelheiten im Atlas-Protokoll.',
-     'Atlas: Der Befehl „%s“ läuft nicht, weil „%s“ abgeschaltet ist. Wieder einschalten unter Atlas > Abgeschaltete Funktionen einschalten.'),
-    ('Atlas: %s switched off after %d errors in %d minutes (last: %s). Switch it on again under Tools > Options > Third Party > Atlas or via Atlas > Re-enable switched-off features.',
-     'Atlas: source "%s" switched off after %d errors in %d minutes (last: %s); the other sources keep running. Switch it on again under Tools > Options > Third Party > Atlas or via Atlas > Re-enable switched-off features.',
-     'Atlas: The command "%s" failed (%s: %s). Details in the Atlas log.',
-     'Atlas: The command "%s" does not run because "%s" is switched off. Switch it on again via Atlas > Re-enable switched-off features.'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TGuardText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TGuardText] of TAtlasUiText = (
+    (De: 'Atlas: %s nach %d Fehlern in %d Minuten abgeschaltet (zuletzt: %s). Wieder einschalten unter Tools > ' +
+      'Optionen > Drittanbieter > Atlas oder über Atlas > Abgeschaltete Funktionen einschalten.';
+     En: 'Atlas: %s switched off after %d errors in %d minutes (last: %s). Switch it on again under Tools > Options ' +
+      '> Third Party > Atlas or via Atlas > Re-enable switched-off features.'),
+    (De: 'Atlas: Quelle „%s“ nach %d Fehlern in %d Minuten abgeschaltet (zuletzt: %s); die übrigen Quellen laufen ' +
+      'weiter. Wieder einschalten unter Tools > Optionen > Drittanbieter > Atlas oder über Atlas > Abgeschaltete ' +
+      'Funktionen einschalten.';
+     En: 'Atlas: source "%s" switched off after %d errors in %d minutes (last: %s); the other sources keep running. ' +
+      'Switch it on again under Tools > Options > Third Party > Atlas or via Atlas > Re-enable switched-off features.'),
+    (De: 'Atlas: Der Befehl „%s“ ist gescheitert (%s: %s). Einzelheiten im Atlas-Protokoll.';
+     En: 'Atlas: The command "%s" failed (%s: %s). Details in the Atlas log.'),
+    (De: 'Atlas: Der Befehl „%s“ läuft nicht, weil „%s“ abgeschaltet ist. Wieder einschalten unter Atlas > ' +
+      'Abgeschaltete Funktionen einschalten.';
+     En: 'Atlas: The command "%s" does not run because "%s" is switched off. Switch it on again via Atlas > ' +
+      'Re-enable switched-off features.'));
+  // Name je Funktion, in der Reihenfolge von TAtlasFeature.
+  cFeatureNames: array[TAtlasFeature] of TAtlasUiText = (
+    (De: 'Vervollständigung'; En: 'Completion'),
+    (De: 'Parameter-Hint'; En: 'Parameter hint'),
+    (De: 'Tooltip'; En: 'Tooltip'),
+    (De: 'Klammerpaare'; En: 'Bracket pairs'),
+    (De: 'Probleme'; En: 'Problems'),
+    (De: 'Neuladen'; En: 'Reload'),
+    (De: 'Befehlspalette'; En: 'Command palette'),
+    (De: 'Prüfung beim Speichern'; En: 'Check on save'),
+    (De: 'Wächter'; En: 'Watchdog'),
+    (De: 'Server'; En: 'Server'),
+    (De: 'Einstellungen'; En: 'Settings'),
+    (De: 'Menü'; En: 'Menu'),
+    (De: 'Dateien'; En: 'Files'),
+    (De: 'Inlay-Hints'; En: 'Inlay hints'),
+    (De: 'Ergebnisfenster'; En: 'Results window'),
+    (De: 'Editorbefehle'; En: 'Editor commands'),
+    (De: 'Formulare'; En: 'Forms'),
+    (De: 'Compile-Ereignisse'; En: 'Compile events'),
+    (De: 'Statusfeld'; En: 'Status field'),
+    (De: 'Willkommensseite'; En: 'Welcome page'),
+    (De: 'Tastenkürzel-Tipps'; En: 'Shortcut tips'),
+    (De: 'Notizen'; En: 'Notes'),
+    (De: 'Lesezeichen'; En: 'Bookmarks'),
+    (De: 'Benachrichtigungen'; En: 'Notifications'),
+    (De: 'Brotkrumenleiste'; En: 'Breadcrumbs'),
+    (De: 'Gliederung'; En: 'Outline'),
+    (De: 'Mitlaufender Kopf'; En: 'Sticky scroll'),
+    (De: 'Minimap'; En: 'Minimap'),
+    (De: 'Änderungsmarken'; En: 'Change marks'),
+    (De: 'Atlas-Spalte'; En: 'Atlas column'),
+    (De: 'Rekursionssymbole'; En: 'Recursion markers'),
+    (De: 'Übersichtsleiste'; En: 'Overview ruler'),
+    (De: 'Gleichen Text hervorheben'; En: 'Highlight same text'),
+    (De: 'Mehrere Einfügemarken'; En: 'Multiple carets'),
+    (De: 'Bezeichner mitziehen'; En: 'Linked identifier editing'),
+    (De: 'Code Lens'; En: 'Code Lens'),
+    (De: 'Navigationsverlauf'; En: 'Navigation history'),
+    (De: 'Definition einblenden'; En: 'Peek definition'),
+    (De: 'Einfügen mit uses-Ergänzung'; En: 'Paste with uses completion'),
+    (De: 'Markierung umschließen'; En: 'Surround selection'),
+    (De: 'Umschließung entfernen'; En: 'Remove surrounding'),
+    (De: 'Ausblenden am Element'; En: 'Hide at element'),
+    (De: 'Atlas-Suche'; En: 'Atlas Search'),
+    (De: 'Units suchen'; En: 'Search units'),
+    (De: 'Erzeugen-Menü'; En: 'Generate menu'),
+    (De: 'Kommentar und Muster fortsetzen'; En: 'Continue comment and pattern'),
+    (De: 'Schnellbefehle'; En: 'Quick commands'),
+    (De: 'Gehe zu Definition'; En: 'Go to definition'),
+    (De: 'Editorleiste'; En: 'Editor toolbar'),
+    (De: 'Schnelle Lesezeichen'; En: 'Quick bookmarks'),
+    (De: 'Atlas-Statusleiste'; En: 'Atlas status bar'),
+    (De: 'Architekturübersicht'; En: 'Architecture overview'),
+    (De: 'Unit-Beziehungen'; En: 'Unit relations'),
+    (De: 'Weg zwischen Symbolen'; En: 'Path between symbols'),
+    (De: 'Projektaufgaben'; En: 'Project tasks'),
+    (De: 'Debuggen'; En: 'Debugging'),
+    (De: 'Austrittspunkte'; En: 'Exit points'),
+    (De: 'Neu zugewiesene Variablen'; En: 'Reassigned variables'),
+    (De: 'Typ des Ausdrucks'; En: 'Type of expression'),
+    (De: 'Methodenreihenfolge'; En: 'Method order'),
+    (De: 'Issue-Kennungen'; En: 'Issue keys'),
+    (De: 'Issues in der Zeilenhistorie'; En: 'Issues in line history'),
+    (De: 'Code-Abfragen'; En: 'Code queries'),
+    (De: 'Hotspots'; En: 'Hotspots'),
+    (De: 'Designer-Leiste'; En: 'Designer bar'),
+    (De: 'Tracker'; En: 'Tracker'),
+    (De: 'Willkommensseite: Aktualisieren'; En: 'Welcome page: updates'),
+    (De: 'Regionen falten'; En: 'Region folding'),
+    (De: 'Einrückung beim Tippen'; En: 'Indent while typing'),
+    (De: 'Gelernte Vorschläge'; En: 'Learned suggestions'),
+    (De: 'Mausrad im Editor'; En: 'Mouse wheel in editor'),
+    (De: 'Rückgängig nur für Text'; En: 'Undo text changes only'),
+    (De: 'Aktivitätsleisten'; En: 'Activity bars'),
+    (De: 'Atlas-Doku'; En: 'Atlas Docs'),
+    (De: 'Code-Vorlagen mit Atlas-Platzhaltern'; En: 'Code templates with Atlas placeholders'),
+    (De: 'Reiter „Atlas“ unter dem Editor'; En: '“Atlas” tab below the editor'),
+    (De: 'Unit aufteilen'; En: 'Split unit'),
+    (De: 'Leiste über erzeugten Dateien'; En: 'Bar above generated files'),
+    (De: 'Branch-Übersicht'; En: 'Branch overview'),
+    (De: 'Commit-Nachricht'; En: 'Commit message'),
+    (De: 'Commits aufteilen'; En: 'Split into commits'),
+    (De: 'Merge-Konflikte'; En: 'Merge conflicts'),
+    (De: 'Offene Issues zur Unit'; En: 'Open issues for the unit'),
+    (De: 'Vergleich nach Methoden'; En: 'Compare by method'),
+    (De: 'Atlas-Struktur'; En: 'Atlas Structure'),
+    (De: 'Ereignis-Karte'; En: 'Event map'),
+    (De: 'Issue-Hinweis an der unit-Zeile'; En: 'Issue hint at the unit line'),
+    (De: 'Änderungen prüfen'; En: 'Check changes'),
+    (De: 'Lokaler Verlauf'; En: 'Local history'));
 
 { TAtlasRotatingLog }
 
@@ -1026,7 +1118,7 @@ begin
   // Hintergrund gezählt wurde (der Benutzer hat geklickt und erwartet eine Antwort).
   if FirstCommandFailure(mCommand) then
   begin
-    WarnCommand(Format(UiText(TGuardText.CommandFailed), [mCommand, AE.ClassName,
+    WarnCommand(cTexts[TGuardText.CommandFailed].Fmt([mCommand, AE.ClassName,
       TLogMarks.Text(SafeMessage(AE.Message))]));
   end;
   mFired := False;
@@ -1062,7 +1154,7 @@ begin
   begin
     Exit;
   end;
-  Warn(Format(UiText(TGuardText.FeatureTripped), [FeatureName(AFeature), TAtlasFuse.cLimit, TAtlasFuse.cWindowMinutes,
+  Warn(cTexts[TGuardText.FeatureTripped].Fmt([FeatureName(AFeature), TAtlasFuse.cLimit, TAtlasFuse.cWindowMinutes,
     TLogMarks.Text(SafeMessage(AE.Message))]));
   mTripped := FOnTripped;
   if Assigned(mTripped) then
@@ -1095,48 +1187,8 @@ begin
 end;
 
 class function TAtlasGuard.FeatureName(AFeature: TAtlasFeature): string;
-const
-  cNames: array[TAtlasLanguage, TAtlasFeature] of string = (
-    ('Vervollständigung', 'Parameter-Hint', 'Tooltip', 'Klammerpaare',
-      'Probleme', 'Neuladen', 'Befehlspalette', 'Prüfung beim Speichern', 'Wächter', 'Server', 'Einstellungen', 'Menü',
-      'Dateien', 'Inlay-Hints', 'Ergebnisfenster', 'Editorbefehle', 'Formulare', 'Compile-Ereignisse', 'Statusfeld',
-      'Willkommensseite', 'Tastenkürzel-Tipps', 'Notizen', 'Lesezeichen',
-      'Benachrichtigungen', 'Brotkrumenleiste', 'Gliederung', 'Mitlaufender Kopf', 'Minimap', 'Änderungsmarken',
-      'Atlas-Spalte', 'Rekursionssymbole', 'Übersichtsleiste', 'Gleichen Text hervorheben', 'Mehrere Einfügemarken',
-      'Bezeichner mitziehen', 'Code Lens', 'Navigationsverlauf', 'Definition einblenden', 'Einfügen mit uses-Ergänzung',
-      'Markierung umschließen', 'Umschließung entfernen', 'Ausblenden am Element', 'Atlas-Suche', 'Units suchen',
-      'Erzeugen-Menü', 'Kommentar und Muster fortsetzen', 'Schnellbefehle', 'Gehe zu Definition', 'Editorleiste',
-      'Schnelle Lesezeichen', 'Atlas-Statusleiste', 'Architekturübersicht', 'Unit-Beziehungen',
-      'Weg zwischen Symbolen', 'Projektaufgaben', 'Debuggen',
-      'Austrittspunkte', 'Neu zugewiesene Variablen', 'Typ des Ausdrucks', 'Methodenreihenfolge',
-      'Issue-Kennungen', 'Issues in der Zeilenhistorie', 'Code-Abfragen', 'Hotspots', 'Designer-Leiste', 'Tracker',
-      'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
-      'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
-      'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Commit-Nachricht', 'Commits aufteilen', 'Merge-Konflikte',
-      'Offene Issues zur Unit', 'Vergleich nach Methoden', 'Atlas-Struktur', 'Ereignis-Karte',
-      'Issue-Hinweis an der unit-Zeile', 'Änderungen prüfen', 'Lokaler Verlauf'),
-    ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
-      'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
-      'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
-      'Welcome page', 'Shortcut tips', 'Notes', 'Bookmarks',
-      'Notifications', 'Breadcrumbs', 'Outline', 'Sticky scroll', 'Minimap', 'Change marks',
-      'Atlas column', 'Recursion markers', 'Overview ruler', 'Highlight same text', 'Multiple carets',
-      'Linked identifier editing', 'Code Lens', 'Navigation history', 'Peek definition', 'Paste with uses completion',
-      'Surround selection', 'Remove surrounding', 'Hide at element', 'Atlas Search', 'Search units',
-      'Generate menu', 'Continue comment and pattern', 'Quick commands', 'Go to definition', 'Editor toolbar',
-      'Quick bookmarks', 'Atlas status bar', 'Architecture overview', 'Unit relations',
-      'Path between symbols', 'Project tasks', 'Debugging',
-      'Exit points', 'Reassigned variables', 'Type of expression', 'Method order',
-      'Issue keys', 'Issues in line history', 'Code queries', 'Hotspots', 'Designer bar', 'Tracker',
-      'Welcome page: updates', 'Region folding', 'Indent while typing',
-      'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
-      'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Bar above generated files', 'Branch overview', 'Commit message', 'Split into commits', 'Merge conflicts',
-      'Open issues for the unit', 'Compare by method', 'Atlas Structure', 'Event map',
-      'Issue hint at the unit line', 'Check changes', 'Local history'));
 begin
-  Result := cNames[TAtlasTextLanguage.Current, AFeature];
+  Result := cFeatureNames[AFeature].Text;
 end;
 
 class procedure TAtlasGuard.ReportProvider(const AName: string; AE: Exception);
@@ -1144,7 +1196,7 @@ begin
   Log(ErrorLine('Quelle ' + AName, AE));
   if (FFuse <> nil) and FFuse.ProviderFailed(AName) then
   begin
-    Warn(Format(UiText(TGuardText.SourceTripped), [AName, TAtlasFuse.cLimit, TAtlasFuse.cWindowMinutes,
+    Warn(cTexts[TGuardText.SourceTripped].Fmt([AName, TAtlasFuse.cLimit, TAtlasFuse.cWindowMinutes,
       TLogMarks.Text(SafeMessage(AE.Message))]));
   end;
 end;
@@ -1231,7 +1283,7 @@ begin
     // Abgeschaltet: Ein Befehl des Benutzers sagt das, statt still zurückzukehren.
     if FirstCommandFailure(mCommand) then
     begin
-      WarnCommand(Format(UiText(TGuardText.CommandSwitchedOff), [mCommand, FeatureName(AFeature)]));
+      WarnCommand(cTexts[TGuardText.CommandSwitchedOff].Fmt([mCommand, FeatureName(AFeature)]));
     end;
     Exit(False);
   end;
@@ -1490,7 +1542,8 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Guard', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Guard', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Guard (cFeatureNames)', cFeatureNames);
   TReporting.ReplaceSink(LogFailed);
 
 finalization

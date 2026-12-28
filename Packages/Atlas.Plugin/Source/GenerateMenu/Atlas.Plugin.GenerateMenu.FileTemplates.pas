@@ -67,29 +67,16 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TFileTemplatesText] of string = (
-    ('Leere Unit',
-     'interface und implementation, sonst nichts',
-     'Unit mit Klasse',
-     'Klasse mit Konstruktor und Destruktor',
-     'VCL-Formular',
-     'Formular mit .dfm',
-     'DUnitX-Testklasse',
-     'Testklasse mit Setup, TearDown und RegisterTestFixture'),
-    ('Empty unit',
-     'interface and implementation, nothing else',
-     'Unit with class',
-     'Class with constructor and destructor',
-     'VCL form',
-     'Form with .dfm',
-     'DUnitX test class',
-     'Test class with Setup, TearDown and RegisterTestFixture'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TFileTemplatesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TFileTemplatesText] of TAtlasUiText = (
+    (De: 'Leere Unit'; En: 'Empty unit'),
+    (De: 'interface und implementation, sonst nichts'; En: 'interface and implementation, nothing else'),
+    (De: 'Unit mit Klasse'; En: 'Unit with class'),
+    (De: 'Klasse mit Konstruktor und Destruktor'; En: 'Class with constructor and destructor'),
+    (De: 'VCL-Formular'; En: 'VCL form'),
+    (De: 'Formular mit .dfm'; En: 'Form with .dfm'),
+    (De: 'DUnitX-Testklasse'; En: 'DUnitX test class'),
+    (De: 'Testklasse mit Setup, TearDown und RegisterTestFixture';
+     En: 'Test class with Setup, TearDown and RegisterTestFixture'));
 const
   cEmptyUnitBody =
     'unit %Unit%;' + #10 +
@@ -219,12 +206,14 @@ class function TAtlasFileTemplates.BuiltIn: TAtlasSnippetList;
 begin
   // Namen und Beschreibungen in der Sprache der Oberfläche wie die übrigen mitgelieferten Code-Vorlagen (#51).
   Result := [
-    Template('newunit', UiText(TFileTemplatesText.EmptyUnit),
-      UiText(TFileTemplatesText.InterfaceAndImplementationNothingElse), 'unit', cEmptyUnitBody),
-    Template('newclass', UiText(TFileTemplatesText.UnitWithClass),
-      UiText(TFileTemplatesText.ClassWithConstructorAndDestructor), 'unit', cClassUnitBody),
-    Template('newform', UiText(TFileTemplatesText.VCLForm), UiText(TFileTemplatesText.FormWithDfm), 'form', cFormBody),
-    Template('newtest', UiText(TFileTemplatesText.DUnitXTestClass), UiText(TFileTemplatesText.TestClassWithSetupTearDown), 'test',
+    Template('newunit', cTexts[TFileTemplatesText.EmptyUnit].Text,
+      cTexts[TFileTemplatesText.InterfaceAndImplementationNothingElse].Text, 'unit', cEmptyUnitBody),
+    Template('newclass', cTexts[TFileTemplatesText.UnitWithClass].Text,
+      cTexts[TFileTemplatesText.ClassWithConstructorAndDestructor].Text, 'unit', cClassUnitBody),
+    Template('newform', cTexts[TFileTemplatesText.VCLForm].Text, cTexts[TFileTemplatesText.FormWithDfm].Text, 'form',
+    cFormBody),
+    Template('newtest', cTexts[TFileTemplatesText.DUnitXTestClass].Text,
+    cTexts[TFileTemplatesText.TestClassWithSetupTearDown].Text, 'test',
       cTestBody)];
 end;
 
@@ -307,6 +296,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.GenerateMenu.FileTemplates', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.GenerateMenu.FileTemplates', cTexts);
 
 end.

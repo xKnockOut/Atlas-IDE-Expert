@@ -102,6 +102,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.RoutineBody,

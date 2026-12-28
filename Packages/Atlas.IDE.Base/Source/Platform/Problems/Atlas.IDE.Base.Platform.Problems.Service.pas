@@ -198,15 +198,8 @@ const
   cCatalogCommand = 'atlas.server.settingsCatalog';
   /// <summary>Serverbefehl für die Erklärung einer Compilermeldung an ihrer Stelle (#2618).</summary>
   cExplainCommand = 'atlas.server.explainCompilerMessage';
-  cTexts: array[TAtlasLanguage, TProblemsServiceText] of string = (
-    ('Atlas-Prüfung: '),
-    ('Atlas check: '));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TProblemsServiceText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProblemsServiceText] of TAtlasUiText = (
+    (De: 'Atlas-Prüfung: '; En: 'Atlas check: '));
 
 const
   cTickMs = 250;
@@ -1184,7 +1177,7 @@ begin
       except
         on E: Exception do
         begin
-          Say(UiText(TProblemsServiceText.AtlasCheck) + E.Message);
+          Say(cTexts[TProblemsServiceText.AtlasCheck].Text + E.Message);
           raise;
         end;
       end;
@@ -1480,6 +1473,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.Problems.Service', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.Problems.Service', cTexts);
 
 end.

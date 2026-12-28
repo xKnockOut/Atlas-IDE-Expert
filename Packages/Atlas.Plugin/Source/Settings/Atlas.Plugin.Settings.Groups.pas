@@ -132,23 +132,11 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TGroupsText] of string = (
-    (
-     '%s: unbekannter Hauptschalter x-parent "%s"',
-     '%s: Hauptschalter x-parent "%s" ist nicht boolesch',
-     'Zyklus über x-parent: %s',
-     '%s: unbekannter Unterpunkt x-node "%s"'),
-    (
-     '%s: unknown main switch x-parent "%s"',
-     '%s: main switch x-parent "%s" is not boolean',
-     'Cycle via x-parent: %s',
-     '%s: unknown sub-node x-node "%s"'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TGroupsText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TGroupsText] of TAtlasUiText = (
+    (De: '%s: unbekannter Hauptschalter x-parent "%s"'; En: '%s: unknown main switch x-parent "%s"'),
+    (De: '%s: Hauptschalter x-parent "%s" ist nicht boolesch'; En: '%s: main switch x-parent "%s" is not boolean'),
+    (De: 'Zyklus über x-parent: %s'; En: 'Cycle via x-parent: %s'),
+    (De: '%s: unbekannter Unterpunkt x-node "%s"'; En: '%s: unknown sub-node x-node "%s"'));
 
 { TAtlasSettingsLock }
 
@@ -241,12 +229,12 @@ begin
   end;
   if not FByKey.TryGetValue(LowerCase(AEntry.Parent), mParent) then
   begin
-    AddIssue(Format(UiText(TGroupsText.UnknownParent), [AEntry.Key, AEntry.Parent]));
+    AddIssue(cTexts[TGroupsText.UnknownParent].Fmt([AEntry.Key, AEntry.Parent]));
     Exit;
   end;
   if not FBoolean[mParent] then
   begin
-    AddIssue(Format(UiText(TGroupsText.ParentNotBoolean), [AEntry.Key, AEntry.Parent]));
+    AddIssue(cTexts[TGroupsText.ParentNotBoolean].Fmt([AEntry.Key, AEntry.Parent]));
     Exit;
   end;
   FParents[AIndex] := mParent;
@@ -292,7 +280,7 @@ begin
       begin
         Continue;
       end;
-      AddIssue(Format(UiText(TGroupsText.ParentCycle), [CyclePath(mSeen, mIndex)]));
+      AddIssue(cTexts[TGroupsText.ParentCycle].Fmt([CyclePath(mSeen, mIndex)]));
       FParents[mIndex] := -1;
     end;
   finally
@@ -311,7 +299,7 @@ begin
   begin
     if FOwnNode[mIndex] and (mOwn[mIndex] <> '') and not HasNode(mOwn[mIndex]) then
     begin
-      AddIssue(Format(UiText(TGroupsText.UnknownNode), [FKeys[mIndex], mOwn[mIndex]]));
+      AddIssue(cTexts[TGroupsText.UnknownNode].Fmt([FKeys[mIndex], mOwn[mIndex]]));
     end;
     FNodes[mIndex] := '';
     mCurrent := mIndex;
@@ -550,7 +538,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Groups', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Groups', cTexts);
 
 end.

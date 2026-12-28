@@ -36,30 +36,16 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProfileText] of string = (
-    ('Keine Antwort des Atlas-Servers.',
-     'Abhängigkeiten',
-     'bindet %d ein · eingebunden von %d',
-     'Zyklus: %s',
-     'Die Unit steht nicht im Index des Servers.',
-     'interface',
-     'implementation',
-     'verwendet sie',
-     'ungenutzt'),
-    ('No answer from the Atlas server.',
-     'Dependencies',
-     'uses %d · used by %d',
-     'Cycle: %s',
-     'The unit is not in the server index.',
-     'interface',
-     'implementation',
-     'uses it',
-     'unused'));
-
-function Text(AId: TProfileText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProfileText] of TAtlasUiText = (
+    (De: 'Keine Antwort des Atlas-Servers.'; En: 'No answer from the Atlas server.'),
+    (De: 'Abhängigkeiten'; En: 'Dependencies'),
+    (De: 'bindet %d ein · eingebunden von %d'; En: 'uses %d · used by %d'),
+    (De: 'Zyklus: %s'; En: 'Cycle: %s'),
+    (De: 'Die Unit steht nicht im Index des Servers.'; En: 'The unit is not in the server index.'),
+    (De: 'interface'; En: 'interface'),
+    (De: 'implementation'; En: 'implementation'),
+    (De: 'verwendet sie'; En: 'uses it'),
+    (De: 'ungenutzt'; En: 'unused'));
 
 /// <summary>Zeile 0 mit Datei, sonst -1 (kein Sprung).</summary>
 function NoLineWithout(const AFileName: string): Integer;
@@ -77,10 +63,10 @@ var
   mDetail: string;
 begin
   mMark := TAtlasUnitProfileMark.None;
-  mDetail := Text(TProfileText.InImplementation);
+  mDetail := cTexts[TProfileText.InImplementation].Text;
   if ARelation.InInterface then
   begin
-    mDetail := Text(TProfileText.InInterface);
+    mDetail := cTexts[TProfileText.InInterface].Text;
   end;
   if ARelation.Cycle then
   begin
@@ -89,7 +75,7 @@ begin
   else if ARelation.Unused then
   begin
     mMark := TAtlasUnitProfileMark.Hint;
-    mDetail := Text(TProfileText.Unused);
+    mDetail := cTexts[TProfileText.Unused].Text;
   end;
   Result := TAtlasUnitProfileItem.Create(ARelation.Name, mDetail, mMark, ARelation.LocationFile, ARelation.Line,
     ARelation.Character);
@@ -100,11 +86,11 @@ begin
   // Ohne Fundstelle an den Anfang der verwendenden Unit; ohne Datei kein Sprung.
   if ARelation.LocationFile <> '' then
   begin
-    Result := TAtlasUnitProfileItem.Create(ARelation.Name, Text(TProfileText.UsedBy), TAtlasUnitProfileMark.Info,
+    Result := TAtlasUnitProfileItem.Create(ARelation.Name, cTexts[TProfileText.UsedBy].Text, TAtlasUnitProfileMark.Info,
       ARelation.LocationFile, ARelation.Line, ARelation.Character);
     Exit;
   end;
-  Result := TAtlasUnitProfileItem.Create(ARelation.Name, Text(TProfileText.UsedBy), TAtlasUnitProfileMark.Info,
+  Result := TAtlasUnitProfileItem.Create(ARelation.Name, cTexts[TProfileText.UsedBy].Text, TAtlasUnitProfileMark.Info,
     ARelation.FileName, NoLineWithout(ARelation.FileName), 0);
 end;
 
@@ -117,21 +103,21 @@ var
   mItems: TList<TAtlasUnitProfileItem>;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Text(TProfileText.Title);
+  Result.Title := cTexts[TProfileText.Title].Text;
   if not AAnswered then
   begin
-    Result.Summary := Text(TProfileText.NoServer);
+    Result.Summary := cTexts[TProfileText.NoServer].Text;
     Exit;
   end;
   if not ARelations.Found then
   begin
-    Result.Summary := Text(TProfileText.NotIndexed);
+    Result.Summary := cTexts[TProfileText.NotIndexed].Text;
     Exit;
   end;
-  Result.Summary := Format(Text(TProfileText.Summary), [Length(ARelations.Uses_), Length(ARelations.UsedBy)]);
+  Result.Summary := cTexts[TProfileText.Summary].Fmt([Length(ARelations.Uses_), Length(ARelations.UsedBy)]);
   if ARelations.InCycle and (ARelations.CyclePath <> '') then
   begin
-    Result.Summary := Result.Summary + sLineBreak + Format(Text(TProfileText.Cycle), [ARelations.CyclePath]);
+    Result.Summary := Result.Summary + sLineBreak + cTexts[TProfileText.Cycle].Fmt([ARelations.CyclePath]);
   end;
   mItems := TList<TAtlasUnitProfileItem>.Create;
   try
@@ -150,7 +136,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Analysis.UnitRelations.Profile', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Analysis.UnitRelations.Profile', cTexts);
 
 end.

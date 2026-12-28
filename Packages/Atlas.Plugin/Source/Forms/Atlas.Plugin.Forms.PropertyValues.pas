@@ -60,38 +60,21 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TPropertyText] of string = (
-    ('%s ist keine Objekt-Eigenschaft',
-     '%s ist nicht gesetzt',
-     '%s lässt sich nicht setzen',
-     '%s hat keinen Vorgabewert',
-     '%s: kein String-Wert',
-     '%s: %s ist keine Zahl',
-     '%s: Typ wird im Designer nicht gesetzt',
-     'Komponente %s nicht gefunden',
-     '%s: unbekannter Wert %s',
-     '%s: unbekanntes Element in %s',
-     'ohne Eigenschaft'),
-    ('%s is not an object property',
-     '%s is not set',
-     '%s cannot be set',
-     '%s has no default value',
-     '%s: not a string value',
-     '%s: %s is not a number',
-     '%s: type is not set in the designer',
-     'component %s not found',
-     '%s: unknown value %s',
-     '%s: unknown element in %s',
-     'no property'));
+  cTexts: array[TPropertyText] of TAtlasUiText = (
+    (De: '%s ist keine Objekt-Eigenschaft'; En: '%s is not an object property'),
+    (De: '%s ist nicht gesetzt'; En: '%s is not set'),
+    (De: '%s lässt sich nicht setzen'; En: '%s cannot be set'),
+    (De: '%s hat keinen Vorgabewert'; En: '%s has no default value'),
+    (De: '%s: kein String-Wert'; En: '%s: not a string value'),
+    (De: '%s: %s ist keine Zahl'; En: '%s: %s is not a number'),
+    (De: '%s: Typ wird im Designer nicht gesetzt'; En: '%s: type is not set in the designer'),
+    (De: 'Komponente %s nicht gefunden'; En: 'component %s not found'),
+    (De: '%s: unbekannter Wert %s'; En: '%s: unknown value %s'),
+    (De: '%s: unbekanntes Element in %s'; En: '%s: unknown element in %s'),
+    (De: 'ohne Eigenschaft'; En: 'no property'));
 
   /// <summary>PropInfo.Default ohne default-Angabe (wie in System.Classes).</summary>
   cNoDefaultValue = Integer($80000000);
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TPropertyText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 /// <summary>Typ der Eigenschaft (Delphi führt ihn über einen Zeiger mehr als FPC).</summary>
 function PropTypeOf(AProp: PPropInfo): PTypeInfo;
@@ -126,7 +109,7 @@ begin
   end
   else
   begin
-    Result := Format(UiText(TPropertyText.HasNoDefaultValue), [APath]);
+    Result := cTexts[TPropertyText.HasNoDefaultValue].Fmt([APath]);
   end;
 end;
 
@@ -138,7 +121,7 @@ begin
   Result := '';
   if not TAtlasFormChanges.StringValue(AChange.Value, mText) then
   begin
-    Result := Format(UiText(TPropertyText.NotAStringValue), [AChange.PropertyPath]);
+    Result := cTexts[TPropertyText.NotAStringValue].Fmt([AChange.PropertyPath]);
   end
   else if not ACheckOnly then
   begin
@@ -159,7 +142,7 @@ begin
     mIdentToInt := FindIdentToInt(PropTypeOf(AProp));
     if not Assigned(mIdentToInt) or not mIdentToInt(AChange.Value, mNumber) then
     begin
-      Exit(Format(UiText(TPropertyText.IsNotANumber), [AChange.PropertyPath, AChange.Value]));
+      Exit(cTexts[TPropertyText.IsNotANumber].Fmt([AChange.PropertyPath, AChange.Value]));
     end;
   end;
   if not ACheckOnly then
@@ -176,7 +159,7 @@ begin
   Result := '';
   if not TryStrToInt64(AChange.Value, mNumber) then
   begin
-    Result := Format(UiText(TPropertyText.IsNotANumber), [AChange.PropertyPath, AChange.Value]);
+    Result := cTexts[TPropertyText.IsNotANumber].Fmt([AChange.PropertyPath, AChange.Value]);
   end
   else if not ACheckOnly then
   begin
@@ -193,7 +176,7 @@ begin
   mNumber := GetEnumValue(PropTypeOf(AProp), AChange.Value);
   if mNumber < 0 then
   begin
-    Result := Format(UiText(TPropertyText.UnknownValue), [AChange.PropertyPath, AChange.Value]);
+    Result := cTexts[TPropertyText.UnknownValue].Fmt([AChange.PropertyPath, AChange.Value]);
   end
   else if not ACheckOnly then
   begin
@@ -234,7 +217,7 @@ begin
   // Vorher prüfen statt die Ausnahme von StringToSet abzufangen: Ein Tippfehler im Wert ist kein Ausnahmefall.
   if not KnownSetElements(SetElementType(AProp), AChange.Value) then
   begin
-    Result := Format(UiText(TPropertyText.UnknownSetElement), [AChange.PropertyPath, AChange.Value]);
+    Result := cTexts[TPropertyText.UnknownSetElement].Fmt([AChange.PropertyPath, AChange.Value]);
   end
   else if not ACheckOnly then
   begin
@@ -250,7 +233,7 @@ begin
   Result := '';
   if not TryStrToFloat(AChange.Value, mFloat, TFormatSettings.Invariant) then
   begin
-    Result := Format(UiText(TPropertyText.IsNotANumber), [AChange.PropertyPath, AChange.Value]);
+    Result := cTexts[TPropertyText.IsNotANumber].Fmt([AChange.PropertyPath, AChange.Value]);
   end
   else if not ACheckOnly then
   begin
@@ -271,7 +254,7 @@ end;
 
 class function TAtlasFormPropertyValues.ComponentMissing(const AName: string): string;
 begin
-  Result := Format(UiText(TPropertyText.ComponentNotFound), [AName]);
+  Result := cTexts[TPropertyText.ComponentNotFound].Fmt([AName]);
 end;
 
 class function TAtlasFormPropertyValues.Resolve(AComponent: TObject; const APath: string; out AInstance: TObject;
@@ -285,25 +268,25 @@ begin
   mParts := APath.Split(['.']);
   if Length(mParts) = 0 then
   begin
-    Exit(UiText(TPropertyText.NoProperty));
+    Exit(cTexts[TPropertyText.NoProperty].Text);
   end;
   for mIndex := 0 to High(mParts) - 1 do
   begin
     AProp := GetPropInfo(AInstance, mParts[mIndex]);
     if (AProp = nil) or (PropTypeOf(AProp)^.Kind <> tkClass) then
     begin
-      Exit(Format(UiText(TPropertyText.IsNotAnObjectProperty), [mParts[mIndex]]));
+      Exit(cTexts[TPropertyText.IsNotAnObjectProperty].Fmt([mParts[mIndex]]));
     end;
     AInstance := GetObjectProp(AInstance, AProp);
     if AInstance = nil then
     begin
-      Exit(Format(UiText(TPropertyText.IsNotSet), [mParts[mIndex]]));
+      Exit(cTexts[TPropertyText.IsNotSet].Fmt([mParts[mIndex]]));
     end;
   end;
   AProp := GetPropInfo(AInstance, mParts[High(mParts)]);
   if (AProp = nil) or (AProp^.SetProc = nil) then
   begin
-    Exit(Format(UiText(TPropertyText.CannotBeSet), [APath]));
+    Exit(cTexts[TPropertyText.CannotBeSet].Fmt([APath]));
   end;
   Result := '';
 end;
@@ -329,7 +312,7 @@ begin
     tkFloat:
       Result := AssignFloat(AInstance, AProp, AChange, ACheckOnly);
   else
-    Result := Format(UiText(TPropertyText.TypeIsNotSetIn), [AChange.PropertyPath]);
+    Result := cTexts[TPropertyText.TypeIsNotSetIn].Fmt([AChange.PropertyPath]);
   end;
 end;
 
@@ -378,7 +361,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Forms.PropertyValues', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Forms.PropertyValues', cTexts);
 
 end.

@@ -57,28 +57,19 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TModuleLoadText] of string = (
-    ('### Hauptthread je Modul (ms, Spitzen ab %d ms)',
-     'Modul | letzte %d s | Anzahl | Spitzen | seit Start | häufigster Eintrag | teuerster Eintrag',
-     'Noch kein Eintrag gemessen.',
-     'übrige %d Module',
-     'Atlas gesamt %s s von %d s im Hauptthread.',
-     ' Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).'),
-    ('### Main thread per module (ms, peaks from %d ms)',
-     'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry',
-     'No entry measured yet.',
-     'other %d modules',
-     'Atlas total %s s of %d s on the main thread.',
-     ' Open context menus count (plugin times not measured).'));
+  cTexts: array[TModuleLoadText] of TAtlasUiText = (
+    (De: '### Hauptthread je Modul (ms, Spitzen ab %d ms)'; En: '### Main thread per module (ms, peaks from %d ms)'),
+    (De: 'Modul | letzte %d s | Anzahl | Spitzen | seit Start | häufigster Eintrag | teuerster Eintrag';
+     En: 'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry'),
+    (De: 'Noch kein Eintrag gemessen.'; En: 'No entry measured yet.'),
+    (De: 'übrige %d Module'; En: 'other %d modules'),
+    (De: 'Atlas gesamt %s s von %d s im Hauptthread.'; En: 'Atlas total %s s of %d s on the main thread.'),
+    (De: ' Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).';
+     En: ' Open context menus count (plugin times not measured).'));
 
   /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
   cRow = '%s | %s | %d | %d | %s | %s | %s';
   cUsPerMs = 1000;
-
-function UiText(AId: TModuleLoadText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 function Invariant: TFormatSettings;
 begin
@@ -110,7 +101,7 @@ procedure AddRows(ALines: TStrings; const ASnapshot: TAtlasModuleLoadSnapshot);
 var
   mRow: TAtlasModuleLoadRow;
 begin
-  ALines.Add(Format(UiText(TModuleLoadText.Columns), [ASnapshot.WindowSeconds]));
+  ALines.Add(cTexts[TModuleLoadText.Columns].Fmt([ASnapshot.WindowSeconds]));
   // Ohne die Trennzeile zeigt GitHub die Tabelle als Fließtext.
   ALines.Add('--- | --- | --- | --- | --- | --- | ---');
   for mRow in TAtlasModuleLoadView.Top(ASnapshot.Rows, TAtlasModuleLoadReport.cTopModules) do
@@ -153,7 +144,7 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(Format(UiText(TModuleLoadText.Heading), [ASnapshot.SlowUs div cUsPerMs]));
+    mLines.Add(cTexts[TModuleLoadText.Heading].Fmt([ASnapshot.SlowUs div cUsPerMs]));
     mLines.Add('');
     if Length(ASnapshot.Rows) = 0 then
     begin
@@ -190,17 +181,17 @@ end;
 
 class function TAtlasModuleLoadReport.RestCaption: string;
 begin
-  Result := UiText(TModuleLoadText.Rest);
+  Result := cTexts[TModuleLoadText.Rest].Text;
 end;
 
 class function TAtlasModuleLoadReport.TotalCaption: string;
 begin
-  Result := UiText(TModuleLoadText.Total);
+  Result := cTexts[TModuleLoadText.Total].Text;
 end;
 
 class function TAtlasModuleLoadReport.EmptyCaption: string;
 begin
-  Result := UiText(TModuleLoadText.Empty);
+  Result := cTexts[TModuleLoadText.Empty].Text;
 end;
 
 class function TAtlasModuleLoadReport.TotalLine(const ASnapshot: TAtlasModuleLoadSnapshot): string;
@@ -209,7 +200,7 @@ begin
     (cUsPerMs * cUsPerMs), Invariant), ASnapshot.WindowSeconds]);
   if ASnapshot.MenusCounted then
   begin
-    Result := Result + UiText(TModuleLoadText.Menus);
+    Result := Result + cTexts[TModuleLoadText.Menus].Text;
   end;
 end;
 
@@ -232,7 +223,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.ModuleLoadReport', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.ModuleLoadReport', cTexts);
 
 end.

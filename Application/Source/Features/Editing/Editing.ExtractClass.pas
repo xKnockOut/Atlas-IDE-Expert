@@ -81,7 +81,8 @@ uses
   System.SysUtils,
   Editing.ExtractClass.Shared,
   Editing.ExtractClass.Candidates,
-  Editing.ExtractClass.Builder;
+  Editing.ExtractClass.Builder,
+  Atlas.Common.Localization.Texts;
 
 { TExtractClass }
 

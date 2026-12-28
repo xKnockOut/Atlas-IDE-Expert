@@ -41,27 +41,18 @@ type
     FieldDescription, PropertyNameHint, TypeHint, FieldHint);
 
 const
-  cTexts: array[TAtlasLanguage, TBuiltinText] of string = (
-    ('TODO mit dem begonnenen Issue (Atlas)',
-     'Nummer des begonnenen Issues',
-     'Titel des begonnenen Issues',
-     'DUnitX-Testmethode zur Klasse unter Test (Atlas)',
-     'Klasse unter Test',
-     'Name des Tests',
-     'Feld und Eigenschaft, Feld nach der Namensregel des Projekts (Atlas)',
-     'Name der Eigenschaft',
-     'Typ',
-     'Feld nach der Namensregel'),
-    ('TODO with the issue in progress (Atlas)',
-     'Number of the issue in progress',
-     'Title of the issue in progress',
-     'DUnitX test method for the class under test (Atlas)',
-     'Class under test',
-     'Name of the test',
-     'Field and property, field named after the project''s naming rule (Atlas)',
-     'Name of the property',
-     'Type',
-     'Field named after the naming rule'));
+  cTexts: array[TBuiltinText] of TAtlasUiText = (
+    (De: 'TODO mit dem begonnenen Issue (Atlas)'; En: 'TODO with the issue in progress (Atlas)'),
+    (De: 'Nummer des begonnenen Issues'; En: 'Number of the issue in progress'),
+    (De: 'Titel des begonnenen Issues'; En: 'Title of the issue in progress'),
+    (De: 'DUnitX-Testmethode zur Klasse unter Test (Atlas)'; En: 'DUnitX test method for the class under test (Atlas)'),
+    (De: 'Klasse unter Test'; En: 'Class under test'),
+    (De: 'Name des Tests'; En: 'Name of the test'),
+    (De: 'Feld und Eigenschaft, Feld nach der Namensregel des Projekts (Atlas)';
+     En: 'Field and property, field named after the project''s naming rule (Atlas)'),
+    (De: 'Name der Eigenschaft'; En: 'Name of the property'),
+    (De: 'Typ'; En: 'Type'),
+    (De: 'Feld nach der Namensregel'; En: 'Field named after the naming rule'));
 
   cHead =
     '<?xml version="1.0" encoding="utf-8" ?>'#13#10 +
@@ -179,17 +170,13 @@ end;
 
 class function TAtlasTemplateBuiltins.All(const ALanguage: string): TArray<TAtlasTemplateFile>;
 var
-  mLanguage: TAtlasLanguage;
+  mEnglish: Boolean;
   mIndex: Integer;
   mTemplate: TBuiltinTemplate;
   mPoint: TBuiltinPoint;
   mPoints: TStringBuilder;
 begin
-  mLanguage := TAtlasLanguage.English;
-  if SameText(ALanguage, 'de') then
-  begin
-    mLanguage := TAtlasLanguage.German;
-  end;
+  mEnglish := not SameText(ALanguage, 'de');
   Result := nil;
   SetLength(Result, Length(cTemplates));
   for mIndex := 0 to High(cTemplates) do
@@ -201,11 +188,11 @@ begin
       begin
         if mPoint.Shortcut = mTemplate.Shortcut then
         begin
-          mPoints.Append(Point(mPoint.Name, mPoint.Text, cTexts[mLanguage, mPoint.Hint], mPoint.Editable));
+          mPoints.Append(Point(mPoint.Name, mPoint.Text, cTexts[mPoint.Hint].Pick(mEnglish), mPoint.Editable));
         end;
       end;
       Result[mIndex] := MakeFile(mTemplate.Shortcut, Template(mTemplate.Shortcut,
-        cTexts[mLanguage, mTemplate.Description], mPoints.ToString, mTemplate.Script, mTemplate.Execution,
+        cTexts[mTemplate.Description].Pick(mEnglish), mPoints.ToString, mTemplate.Script, mTemplate.Execution,
         mTemplate.Code));
     finally
       mPoints.Free;
@@ -214,7 +201,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Templates.Builtins', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Templates.Builtins', cTexts);
 
 end.

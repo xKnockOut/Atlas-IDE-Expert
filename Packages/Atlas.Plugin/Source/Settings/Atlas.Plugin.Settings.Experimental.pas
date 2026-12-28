@@ -69,11 +69,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TExperimentalText] of string = (
-    (
-     'Experimentell an: '),
-    (
-     'Experimental on: '));
+  cTexts: array[TExperimentalText] of TAtlasUiText = (
+    (De: 'Experimentell an: '; En: 'Experimental on: '));
 
 function StoredText(const AStore: IAtlasMemorySettingsStore; const AEntry: TAtlasCatalogEntry): string;
 begin
@@ -255,24 +252,15 @@ begin
 end;
 
 class function TAtlasExperimental.Summary(const AKeys: TArray<string>; AEnglish: Boolean): string;
-var
-  mLanguage: TAtlasLanguage;
 begin
   Result := '';
-  if Length(AKeys) = 0 then
+  if Length(AKeys) > 0 then
   begin
-    Exit;
+    Result := cTexts[TExperimentalText.On].Pick(AEnglish) + string.Join(', ', AKeys);
   end;
-  mLanguage := TAtlasLanguage.German;
-  if AEnglish then
-  begin
-    mLanguage := TAtlasLanguage.English;
-  end;
-  Result := cTexts[mLanguage, TExperimentalText.On] + string.Join(', ', AKeys);
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Experimental', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Experimental', cTexts);
 
 end.

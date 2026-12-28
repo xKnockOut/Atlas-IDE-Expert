@@ -62,7 +62,7 @@ uses
 
 const
   /// <summary>Sprache der Gründe je Oberfläche.</summary>
-  cAnswerLanguages: array[TAtlasLanguage] of string = ('German', 'English');
+  cAnswerLanguages: TAtlasUiText = (De: 'German'; En: 'English');
   // Texte an den KI-Anbieter, nicht für die Oberfläche: immer englisch, die Sprache der Gründe steht in %s.
   cInstructions =
     'You check, for a Delphi developer who is about to close an issue, which items of the issue''s checklist are ' +
@@ -105,7 +105,7 @@ class function TAtlasFinishGuessing.Request(const AItems: TArray<string>; const 
   TAtlasAiTextRequest;
 begin
   Result := Default(TAtlasAiTextRequest);
-  Result.Instructions := Format(cInstructions, [cAnswerLanguages[TAtlasTextLanguage.Current]]);
+  Result.Instructions := Format(cInstructions, [cAnswerLanguages.Text]);
   Result.Task := ItemsText(AItems) + AExcerpt.Text;
   Result.MaxTokens := cBaseTokens + Length(AItems) * cItemTokens;
 end;

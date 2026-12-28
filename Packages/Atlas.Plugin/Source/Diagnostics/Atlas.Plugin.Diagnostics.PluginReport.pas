@@ -77,45 +77,28 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TPluginReportText] of string = (
-    ('### Hauptthread je Funktion (eigene Zeit in ms)',
-     'Funktion | Aufrufe | Summe | Mittel | Maximum | ab Schwelle | Anteil %',
-     'Noch kein Aufruf gemessen.',
-     '### Langsame Aufrufe, neueste zuerst (höchstens %d)',
-     'Keiner.',
-     '### Server-Anfragen (ms)',
-     'Anfrage | Anzahl | Mittel | Maximum | im Hauptthread | Hauptthread Ø | Zeitüberschreitung | abgebrochen | Fehler',
-     '### Quellen im Hintergrund (ms)',
-     'Quelle | Aufrufe | Mittel | Maximum | zu langsam',
-     '### Hänger (Einfrier-Wächter), neueste zuerst',
-     '- %s: %d ms, %s, Atlas beteiligt: %s',
-     '## Plugin-Zeiten',
-     'Messung seit %s, langsam ab %d ms eigener Zeit, Hauptthread durch Atlas belegt: %s %% (Mittel der letzten %d s).',
-     '  - %d Rahmen außerhalb von Atlas darüber',
-     '  - mehr als %d Rahmen außerhalb von Atlas darüber',
-     '  - `%s`'),
-    ('### Main thread per feature (own time in ms)',
-     'Feature | calls | total | mean | maximum | above threshold | share %',
-     'No call measured yet.',
-     '### Slow calls, newest first (at most %d)',
-     'None.',
-     '### Server requests (ms)',
-     'Request | count | mean | maximum | on main thread | main thread mean | timeout | cancelled | errors',
-     '### Background sources (ms)',
-     'Source | calls | mean | maximum | too slow',
-     '### Hangs (freeze watchdog), newest first',
-     '- %s: %d ms, %s, Atlas involved: %s',
-     '## Plugin timings',
-     'Measuring since %s, slow from %d ms own time, main thread used by Atlas: %s %% (mean of the last %d s).',
-     '  - %d frames outside Atlas above',
-     '  - more than %d frames outside Atlas above',
-     '  - `%s`'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TPluginReportText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TPluginReportText] of TAtlasUiText = (
+    (De: '### Hauptthread je Funktion (eigene Zeit in ms)'; En: '### Main thread per feature (own time in ms)'),
+    (De: 'Funktion | Aufrufe | Summe | Mittel | Maximum | ab Schwelle | Anteil %';
+     En: 'Feature | calls | total | mean | maximum | above threshold | share %'),
+    (De: 'Noch kein Aufruf gemessen.'; En: 'No call measured yet.'),
+    (De: '### Langsame Aufrufe, neueste zuerst (höchstens %d)'; En: '### Slow calls, newest first (at most %d)'),
+    (De: 'Keiner.'; En: 'None.'),
+    (De: '### Server-Anfragen (ms)'; En: '### Server requests (ms)'),
+    (De: 'Anfrage | Anzahl | Mittel | Maximum | im Hauptthread | Hauptthread Ø | Zeitüberschreitung | abgebrochen | ' +
+      'Fehler';
+     En: 'Request | count | mean | maximum | on main thread | main thread mean | timeout | cancelled | errors'),
+    (De: '### Quellen im Hintergrund (ms)'; En: '### Background sources (ms)'),
+    (De: 'Quelle | Aufrufe | Mittel | Maximum | zu langsam'; En: 'Source | calls | mean | maximum | too slow'),
+    (De: '### Hänger (Einfrier-Wächter), neueste zuerst'; En: '### Hangs (freeze watchdog), newest first'),
+    (De: '- %s: %d ms, %s, Atlas beteiligt: %s'; En: '- %s: %d ms, %s, Atlas involved: %s'),
+    (De: '## Plugin-Zeiten'; En: '## Plugin timings'),
+    (De: 'Messung seit %s, langsam ab %d ms eigener Zeit, Hauptthread durch Atlas belegt: %s %% (Mittel der letzten ' +
+      '%d s).';
+     En: 'Measuring since %s, slow from %d ms own time, main thread used by Atlas: %s %% (mean of the last %d s).'),
+    (De: '  - %d Rahmen außerhalb von Atlas darüber'; En: '  - %d frames outside Atlas above'),
+    (De: '  - mehr als %d Rahmen außerhalb von Atlas darüber'; En: '  - more than %d frames outside Atlas above'),
+    (De: '  - `%s`'; En: '  - `%s`'));
 
 const
   cNoValue = '–';
@@ -271,9 +254,9 @@ procedure AddFeatures(ALines: TStrings; const ASnapshot: TAtlasPluginSnapshot);
 var
   mRow: TAtlasFeatureRow;
 begin
-  ALines.Add(UiText(TPluginReportText.MainThreadPerFeatureOwn));
+  ALines.Add(cTexts[TPluginReportText.MainThreadPerFeatureOwn].Text);
   ALines.Add('');
-  ALines.Add(UiText(TPluginReportText.FeatureCallsTotalMeanMaximum));
+  ALines.Add(cTexts[TPluginReportText.FeatureCallsTotalMeanMaximum].Text);
   ALines.Add('--- | --- | --- | --- | --- | --- | ---');
   for mRow in TAtlasPluginRows.Features(ASnapshot) do
   begin
@@ -283,7 +266,7 @@ begin
   end;
   if Length(ASnapshot.Features) = 0 then
   begin
-    ALines.Add(UiText(TPluginReportText.NoCallMeasuredYet));
+    ALines.Add(cTexts[TPluginReportText.NoCallMeasuredYet].Text);
   end;
   ALines.Add('');
 end;
@@ -295,7 +278,7 @@ var
   mActivity: string;
 begin
   mCalls := TAtlasPluginRows.Slow(ASnapshot, False, Low(TAtlasFeature));
-  ALines.Add(Format(UiText(TPluginReportText.SlowCallsNewestFirstAt), [TAtlasPluginRows.cReportSlowCalls]));
+  ALines.Add(cTexts[TPluginReportText.SlowCallsNewestFirstAt].Fmt([TAtlasPluginRows.cReportSlowCalls]));
   ALines.Add('');
   for mIndex := 0 to Min(High(mCalls), TAtlasPluginRows.cReportSlowCalls - 1) do
   begin
@@ -309,7 +292,7 @@ begin
   end;
   if Length(mCalls) = 0 then
   begin
-    ALines.Add(UiText(TPluginReportText.None));
+    ALines.Add(cTexts[TPluginReportText.None].Text);
   end;
   ALines.Add('');
 end;
@@ -318,9 +301,9 @@ procedure AddRequests(ALines: TStrings; const ASnapshot: TAtlasPluginSnapshot);
 var
   mRequest: TAtlasRequestTiming;
 begin
-  ALines.Add(UiText(TPluginReportText.ServerRequestsMs));
+  ALines.Add(cTexts[TPluginReportText.ServerRequestsMs].Text);
   ALines.Add('');
-  ALines.Add(UiText(TPluginReportText.RequestCountMeanMaximumMain));
+  ALines.Add(cTexts[TPluginReportText.RequestCountMeanMaximumMain].Text);
   ALines.Add('--- | --- | --- | --- | --- | --- | --- | --- | ---');
   for mRequest in TAtlasPluginRows.Requests(ASnapshot) do
   begin
@@ -335,9 +318,9 @@ procedure AddSources(ALines: TStrings; const ASnapshot: TAtlasPluginSnapshot);
 var
   mSource: TAtlasSourceTiming;
 begin
-  ALines.Add(UiText(TPluginReportText.BackgroundSourcesMs));
+  ALines.Add(cTexts[TPluginReportText.BackgroundSourcesMs].Text);
   ALines.Add('');
-  ALines.Add(UiText(TPluginReportText.SourceCallsMeanMaximumToo));
+  ALines.Add(cTexts[TPluginReportText.SourceCallsMeanMaximumToo].Text);
   ALines.Add('--- | --- | --- | --- | ---');
   for mSource in TAtlasPluginRows.Sources(ASnapshot) do
   begin
@@ -358,15 +341,15 @@ begin
   end;
   if AFrames.Deeper then
   begin
-    ALines.Add(Format(UiText(TPluginReportText.MoreForeignFramesAbove), [AFrames.ForeignAbove]));
+    ALines.Add(cTexts[TPluginReportText.MoreForeignFramesAbove].Fmt([AFrames.ForeignAbove]));
   end
   else if AFrames.ForeignAbove > 0 then
   begin
-    ALines.Add(Format(UiText(TPluginReportText.ForeignFramesAbove), [AFrames.ForeignAbove]));
+    ALines.Add(cTexts[TPluginReportText.ForeignFramesAbove].Fmt([AFrames.ForeignAbove]));
   end;
   for mFrame in AFrames.Frames do
   begin
-    ALines.Add(Format(UiText(TPluginReportText.AtlasFrame), [mFrame]));
+    ALines.Add(cTexts[TPluginReportText.AtlasFrame].Fmt([mFrame]));
   end;
 end;
 
@@ -375,7 +358,7 @@ var
   mHang: TAtlasHangEntry;
   mActivity: string;
 begin
-  ALines.Add(UiText(TPluginReportText.HangsFreezeWatchdogNewestFirst));
+  ALines.Add(cTexts[TPluginReportText.HangsFreezeWatchdogNewestFirst].Text);
   ALines.Add('');
   for mHang in TAtlasPluginRows.Hangs(ASnapshot) do
   begin
@@ -384,13 +367,13 @@ begin
     begin
       mActivity := cNoValue;
     end;
-    ALines.Add(Format(UiText(TPluginReportText.MsAtlasInvolved), [TAtlasPluginRows.Clock(mHang.At), mHang.DurationMs,
+    ALines.Add(cTexts[TPluginReportText.MsAtlasInvolved].Fmt([TAtlasPluginRows.Clock(mHang.At), mHang.DurationMs,
       mActivity, BoolToStr(mHang.WithAtlas, True)]));
     AddHangFrames(ALines, mHang.Atlas);
   end;
   if Length(ASnapshot.Hangs) = 0 then
   begin
-    ALines.Add(UiText(TPluginReportText.None));
+    ALines.Add(cTexts[TPluginReportText.None].Text);
   end;
   ALines.Add('');
 end;
@@ -403,10 +386,10 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(UiText(TPluginReportText.PluginTimings));
+    mLines.Add(cTexts[TPluginReportText.PluginTimings].Text);
     mLines.Add('');
-    mLines.Add(Format(UiText(TPluginReportText.MeasuringSinceSlowFromMs),
-      [FormatDateTime('hh":"nn":"ss', ASnapshot.Since), ASnapshot.ThresholdMs,
+    mLines.Add(cTexts[TPluginReportText.MeasuringSinceSlowFromMs].Fmt([FormatDateTime('hh":"nn":"ss', ASnapshot.Since),
+      ASnapshot.ThresholdMs,
       TAtlasPluginRows.Percent(ASnapshot.BusyPercent), Length(ASnapshot.Busy)]));
     mLines.Add('');
     AddFeatures(mLines, ASnapshot);
@@ -421,6 +404,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.PluginReport', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.PluginReport', cTexts);
 
 end.

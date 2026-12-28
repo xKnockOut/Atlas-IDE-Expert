@@ -26,23 +26,24 @@ type
 implementation
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasRegionFoldsText] of string = (
-    ('Alle Regionen zuklappen', 'Alle Regionen aufklappen', 'Block einklappen', 'Große Blöcke einklappen',
-      'Blöcke aufklappen', 'Kein Block ab %d Zeilen an der Schreibmarke.', 'Keine Blöcke ab %d Zeilen in dieser Datei.',
-      'Keine eingeklappten Blöcke in dieser Datei.'),
-    ('Collapse all regions', 'Expand all regions', 'Collapse block', 'Collapse large blocks', 'Expand blocks',
-      'No block of %d lines or more at the cursor.', 'No blocks of %d lines or more in this file.',
-      'No collapsed blocks in this file.'));
+  cTexts: array[TAtlasRegionFoldsText] of TAtlasUiText = (
+    (De: 'Alle Regionen zuklappen'; En: 'Collapse all regions'),
+    (De: 'Alle Regionen aufklappen'; En: 'Expand all regions'),
+    (De: 'Block einklappen'; En: 'Collapse block'),
+    (De: 'Große Blöcke einklappen'; En: 'Collapse large blocks'),
+    (De: 'Blöcke aufklappen'; En: 'Expand blocks'),
+    (De: 'Kein Block ab %d Zeilen an der Schreibmarke.'; En: 'No block of %d lines or more at the cursor.'),
+    (De: 'Keine Blöcke ab %d Zeilen in dieser Datei.'; En: 'No blocks of %d lines or more in this file.'),
+    (De: 'Keine eingeklappten Blöcke in dieser Datei.'; En: 'No collapsed blocks in this file.'));
 
 { TAtlasRegionFoldsTexts }
 
 class function TAtlasRegionFoldsTexts.Text(AId: TAtlasRegionFoldsText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Folds.Texts', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Folds.Texts', cTexts);
 
 end.

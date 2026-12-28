@@ -27,6 +27,7 @@ uses
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Semantics.Ancestry,
   Rules.Derived,

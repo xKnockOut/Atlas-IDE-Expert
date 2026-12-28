@@ -73,19 +73,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TStoreValuesText] of string = (
-    (
-     'Einstellung %s ist keine Plugin-Einstellung',
-     'Einstellung %s hat eine andere Art'),
-    (
-     'Setting %s is not a plugin setting',
-     'Setting %s has a different kind'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TStoreValuesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TStoreValuesText] of TAtlasUiText = (
+    (De: 'Einstellung %s ist keine Plugin-Einstellung'; En: 'Setting %s is not a plugin setting'),
+    (De: 'Einstellung %s hat eine andere Art'; En: 'Setting %s has a different kind'));
 
 { TAtlasSettingsStoreValues }
 
@@ -105,11 +95,11 @@ begin
   mIndex := FCatalog.IndexOfKey(AKey);
   if (mIndex < 0) or (FCatalog[mIndex].Source <> asPlugin) then
   begin
-    raise EAtlasSettingsKey.CreateFmt(UiText(TStoreValuesText.NotPlugin), [AKey]);
+    raise EAtlasSettingsKey.CreateFmt(cTexts[TStoreValuesText.NotPlugin].Text, [AKey]);
   end;
   if FCatalog[mIndex].Kind <> AKind then
   begin
-    raise EAtlasSettingsKey.CreateFmt(UiText(TStoreValuesText.OtherKind), [AKey]);
+    raise EAtlasSettingsKey.CreateFmt(cTexts[TStoreValuesText.OtherKind].Text, [AKey]);
   end;
   Result := FCatalog[mIndex].Name;
 end;
@@ -187,7 +177,7 @@ begin
   mName := PluginName(FCatalog, AKey);
   if mName = '' then
   begin
-    raise EAtlasSettingsKey.CreateFmt(UiText(TStoreValuesText.NotPlugin), [AKey]);
+    raise EAtlasSettingsKey.CreateFmt(cTexts[TStoreValuesText.NotPlugin].Text, [AKey]);
   end;
   if FDefaults.HasInteger(mName) then
   begin
@@ -239,7 +229,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.StoreValues', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.StoreValues', cTexts);
 
 end.

@@ -76,19 +76,12 @@ type
 const
   /// <summary>Programmierfehler beim Zusammenstecken, nie beim Benutzer.</summary>
   cNoDiskTarget = 'Atlas: Plattenziel des Änderungsprotokolls nicht eingesetzt.'; // german-ok Programmierfehler
-  cTexts: array[TAtlasLanguage, TUndoTargetText] of string = (
-    ('Projekt hat ungespeicherte Änderungen; bitte erst speichern',
-     'im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und Eigenschaften (%s)',
-     'schreibgeschützt'),
-    ('project has unsaved changes; please save first',
-     'open in the designer; there Atlas only changes event assignments and properties (%s)',
-     'read-only'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TUndoTargetText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TUndoTargetText] of TAtlasUiText = (
+    (De: 'Projekt hat ungespeicherte Änderungen; bitte erst speichern';
+     En: 'project has unsaved changes; please save first'),
+    (De: 'im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und Eigenschaften (%s)';
+     En: 'open in the designer; there Atlas only changes event assignments and properties (%s)'),
+    (De: 'schreibgeschützt'; En: 'read-only'));
 
 { TAtlasIdeUndoTarget }
 
@@ -179,7 +172,7 @@ begin
   mModule := TAtlasIdeFiles.ProjectModule(AFileName);
   if (mModule <> nil) and TAtlasIdeFiles.ProjectModified(mModule) then
   begin
-    raise EInOutError.Create(UiText(TUndoTargetText.ProjectHasUnsavedChangesPlease));
+    raise EInOutError.Create(cTexts[TUndoTargetText.ProjectHasUnsavedChangesPlease].Text);
   end;
   ADisk.Write(AFileName, AContent);
   if (mModule <> nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) then
@@ -210,7 +203,7 @@ begin
   mReason := TAtlasIdeUndoTarget.FormHooks.Apply(AFileName, mOld, AContent.Text, mUnsupported);
   if mUnsupported then
   begin
-    raise EInOutError.CreateFmt(UiText(TUndoTargetText.OpenInTheDesignerThere), [mReason]);
+    raise EInOutError.CreateFmt(cTexts[TUndoTargetText.OpenInTheDesignerThere].Text, [mReason]);
   end;
   if mReason <> '' then
   begin
@@ -255,7 +248,7 @@ begin
   mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
   if (mBuffer <> nil) and mBuffer.IsReadOnly then
   begin
-    raise EInOutError.Create(UiText(TUndoTargetText.ReadOnly));
+    raise EInOutError.Create(cTexts[TUndoTargetText.ReadOnly].Text);
   end;
   if mBuffer <> nil then
   begin
@@ -279,6 +272,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.UndoTarget', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.UndoTarget', cTexts);
 
 end.

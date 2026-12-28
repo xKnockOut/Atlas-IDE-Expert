@@ -76,7 +76,8 @@ type
 implementation
 
 uses
-  Editing.MethodWithoutSelf.Texts;
+  Editing.MethodWithoutSelf.Texts,
+  Atlas.Common.Localization.Texts;
 
 { TMethodTarget }
 

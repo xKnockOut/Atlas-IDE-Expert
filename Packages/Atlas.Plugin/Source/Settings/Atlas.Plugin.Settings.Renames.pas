@@ -64,21 +64,14 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TRenameText] of string = (
-    (
-     'Einstellung %s heißt jetzt %s; Wert übernommen',
-     'Warnung: Einstellung %s stand zusätzlich unter dem früheren Namen %s; es gilt der neue Wert, der alte wurde entfernt',
-     'Warnung: Einstellung %s (früher %s) hatte einen Wert der falschen Art; er wurde entfernt'),
-    (
-     'Setting %s is now called %s; value taken over',
-     'Warning: setting %s was also stored under the former name %s; the new value applies, the old one was removed',
-     'Warning: setting %s (formerly %s) had a value of the wrong kind; it was removed'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TRenameText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TRenameText] of TAtlasUiText = (
+    (De: 'Einstellung %s heißt jetzt %s; Wert übernommen'; En: 'Setting %s is now called %s; value taken over'),
+    (De: 'Warnung: Einstellung %s stand zusätzlich unter dem früheren Namen %s; es gilt der neue Wert, der alte ' +
+      'wurde entfernt';
+     En: 'Warning: setting %s was also stored under the former name %s; the new value applies, the old one was ' +
+      'removed'),
+    (De: 'Warnung: Einstellung %s (früher %s) hatte einen Wert der falschen Art; er wurde entfernt';
+     En: 'Warning: setting %s (formerly %s) had a value of the wrong kind; it was removed'));
 
 // Wert unter AName in der Art von AKind lesen; False, wenn dort ein Wert anderer Art steht. Zwei Lesungen mit
 // verschiedener Vorgabe unterscheiden „Wert gleich Vorgabe“ von „Wert nicht lesbar“.
@@ -105,11 +98,11 @@ function TAtlasSettingsRename.LogLine: string;
 begin
   case Outcome of
     srMoved:
-      Result := Format(UiText(TRenameText.Moved), [OldKey, NewKey]);
+      Result := cTexts[TRenameText.Moved].Fmt([OldKey, NewKey]);
     srSuperseded:
-      Result := Format(UiText(TRenameText.Superseded), [NewKey, OldKey]);
+      Result := cTexts[TRenameText.Superseded].Fmt([NewKey, OldKey]);
   else
-    Result := Format(UiText(TRenameText.WrongKind), [NewKey, OldKey]);
+    Result := cTexts[TRenameText.WrongKind].Fmt([NewKey, OldKey]);
   end;
 end;
 
@@ -191,7 +184,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Renames', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Renames', cTexts);
 
 end.

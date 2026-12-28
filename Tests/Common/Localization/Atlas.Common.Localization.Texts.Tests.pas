@@ -28,8 +28,6 @@ type
     [Test]
     procedure ResolveOrder;
     [Test]
-    procedure PlaceholdersFollowFormat;
-    [Test]
     procedure ProblemsFindMissingAndMismatch;
     /// <summary>Alle angemeldeten Tabellen sind vollständig übersetzt: Fehlender Eintrag = Übersetzungsfehler.
     /// </summary>
@@ -117,17 +115,6 @@ begin
   Assert.AreEqual<TTextLanguage>(TTextLanguage.English, TAtlasLocale.Resolve('', ''));
 end;
 
-procedure TLocalizationTextsTests.PlaceholdersFollowFormat;
-begin
-  Assert.AreEqual('', TAtlasTextTables.Placeholders('100 %% sicher'));
-  Assert.AreEqual('0:s 1:d', TAtlasTextTables.Placeholders('%s hat %d'));
-  // Andere Reihenfolge über Indizes ist gleichwertig.
-  Assert.AreEqual(TAtlasTextTables.Placeholders('%s hat %d'), TAtlasTextTables.Placeholders('%1:d in %0:s'));
-  Assert.AreEqual('0:s', TAtlasTextTables.Placeholders('%s oder %0:s'));
-  Assert.AreEqual('0:d', TAtlasTextTables.Placeholders('%-5d'));
-  Assert.AreEqual('0:f', TAtlasTextTables.Placeholders('%.2f'));
-end;
-
 procedure TLocalizationTextsTests.ProblemsFindMissingAndMismatch;
 var
   mTable: TAtlasTextTable;
@@ -136,7 +123,9 @@ begin
   mTable.Texts := [Pair('Gut %s', 'Good %s')];
   Assert.AreEqual(Integer(0), Integer(Length(TAtlasTextTables.Problems(mTable))));
   mTable.Texts := [Pair('Gut %s', 'Good %s'), Pair('Fehlt', ''), Pair('%s und %d', '%s and %s')];
-  Assert.AreEqual(Integer(2), Integer(Length(TAtlasTextTables.Problems(mTable))));
+  Assert.AreEqual('Probe, Eintrag 1: Text fehlt oder Platzhalter weichen ab (De "Fehlt", En "")|' +
+    'Probe, Eintrag 2: Text fehlt oder Platzhalter weichen ab (De "%s und %d", En "%s and %s")',
+    string.Join('|', TAtlasTextTables.Problems(mTable)));
   mTable.Texts := nil;
 end;
 

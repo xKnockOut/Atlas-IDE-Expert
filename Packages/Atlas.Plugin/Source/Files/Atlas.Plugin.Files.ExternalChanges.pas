@@ -210,11 +210,12 @@ end;
 
 class function TAtlasExternalChanges.ActionText(AAction: TAtlasReloadAction): string;
 const
-  cTexts: array[TAtlasLanguage, TAtlasReloadAction] of string = (
-    ('neu laden', 'ungespeicherte Änderungen, behalten', 'gelöscht'),
-    ('reload', 'unsaved changes, kept', 'deleted'));
+  cTexts: array[TAtlasReloadAction] of TAtlasUiText = (
+    (De: 'neu laden'; En: 'reload'),
+    (De: 'ungespeicherte Änderungen, behalten'; En: 'unsaved changes, kept'),
+    (De: 'gelöscht'; En: 'deleted'));
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AAction];
+  Result := cTexts[AAction].Text;
 end;
 
 class function TAtlasExternalChanges.Reportable(const ADecisions: TArray<TAtlasReloadDecision>;

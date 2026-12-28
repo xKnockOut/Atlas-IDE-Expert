@@ -79,14 +79,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TFormChangesText] of string = (
-    ('Zeile %d: %s'),
-    ('Line %d: %s'));
-
-function UiText(AId: TFormChangesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TFormChangesText] of TAtlasUiText = (
+    (De: 'Zeile %d: %s'; En: 'Line %d: %s'));
 
 function IsPath(const AValue: string): Boolean;
 var
@@ -209,7 +203,7 @@ function TFormDiff.Fail(ALine: Integer; const AText: string): Boolean;
 begin
   Changes := nil;
   Properties := nil;
-  Reason := Format(UiText(TFormChangesText.LineReason), [ALine, Trim(AText)]);
+  Reason := cTexts[TFormChangesText.LineReason].Fmt([ALine, Trim(AText)]);
   Result := False;
 end;
 
@@ -350,7 +344,7 @@ begin
   if Result and (Length(mProperties) > 0) then
   begin
     AChanges := nil;
-    AReason := Format(UiText(TFormChangesText.LineReason), [mProperties[0].Line, mProperties[0].PropertyPath]);
+    AReason := cTexts[TFormChangesText.LineReason].Fmt([mProperties[0].Line, mProperties[0].PropertyPath]);
     Result := False;
   end;
 end;
@@ -471,6 +465,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Forms.Changes', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Forms.Changes', cTexts);
 
 end.

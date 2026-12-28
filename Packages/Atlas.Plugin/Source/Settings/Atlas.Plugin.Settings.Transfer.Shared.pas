@@ -344,36 +344,24 @@ begin
 end;
 
 const
-  cTexts: array[TAtlasLanguage, TTransferText] of string = (
-    ('ohne "settings"',
-     '"settings" ist kein Objekt',
-     'anderes Format: ',
-     'kein JSON-Objekt',
-     'formatVersion: erwartet ',
-     'schemaVersion: erwartet ',
-     'mode: merge oder replace',
-     'areas: unbekannter Bereich ',
-     ': unbekannter Schlüssel',
-     ': veralteter Schlüssel, richtig ist ',
-     ': wird nicht übertragen',
-     'Datei: '),
-    ('without "settings"',
-     '"settings" is not an object',
-     'other format: ',
-     'no JSON object',
-     'formatVersion: expected ',
-     'schemaVersion: expected ',
-     'mode: merge or replace',
-     'areas: unknown area ',
-     ': unknown key',
-     ': outdated key, correct is ',
-     ': is not transferred',
-     'File: '));
+  cTexts: array[TTransferText] of TAtlasUiText = (
+    (De: 'ohne "settings"'; En: 'without "settings"'),
+    (De: '"settings" ist kein Objekt'; En: '"settings" is not an object'),
+    (De: 'anderes Format: '; En: 'other format: '),
+    (De: 'kein JSON-Objekt'; En: 'no JSON object'),
+    (De: 'formatVersion: erwartet '; En: 'formatVersion: expected '),
+    (De: 'schemaVersion: erwartet '; En: 'schemaVersion: expected '),
+    (De: 'mode: merge oder replace'; En: 'mode: merge or replace'),
+    (De: 'areas: unbekannter Bereich '; En: 'areas: unknown area '),
+    (De: ': unbekannter Schlüssel'; En: ': unknown key'),
+    (De: ': veralteter Schlüssel, richtig ist '; En: ': outdated key, correct is '),
+    (De: ': wird nicht übertragen'; En: ': is not transferred'),
+    (De: 'Datei: '; En: 'File: '));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TTransferText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 const
@@ -861,6 +849,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Transfer', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Transfer', cTexts);
 
 end.

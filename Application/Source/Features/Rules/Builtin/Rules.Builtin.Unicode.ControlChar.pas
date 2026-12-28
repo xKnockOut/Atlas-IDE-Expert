@@ -30,6 +30,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Dfm.FormModel,
+  Atlas.Common.Localization.Texts,
   Rules.Derived,
   Rules.Trees,
   Rules.Builtin.Unicode.Runs;

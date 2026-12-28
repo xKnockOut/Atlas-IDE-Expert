@@ -138,15 +138,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TTimeLimitText] of string = (
-    ('Atlas wird beendet'),
-    ('Atlas is shutting down'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TTimeLimitText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TTimeLimitText] of TAtlasUiText = (
+    (De: 'Atlas wird beendet'; En: 'Atlas is shutting down'));
 
 { TAtlasTimeLimit.TWorker }
 
@@ -390,7 +383,7 @@ begin
   AError := '';
   if TAtlasShutdown.Signalled then
   begin
-    AError := UiText(TTimeLimitText.AtlasIsShuttingDown);
+    AError := cTexts[TTimeLimitText.AtlasIsShuttingDown].Text;
     Exit(TAtlasTimedOutcome.Failed);
   end;
   if ALimitMs < 0 then
@@ -553,6 +546,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.TimeLimit', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.TimeLimit', cTexts);
 
 end.

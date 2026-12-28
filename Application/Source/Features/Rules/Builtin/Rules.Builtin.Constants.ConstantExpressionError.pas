@@ -38,6 +38,7 @@ uses
   Rules.Registry,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

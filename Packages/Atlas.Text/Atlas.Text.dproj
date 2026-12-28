@@ -81,6 +81,7 @@
         <DCCReference Include="Source\LibraryNames\Atlas.Text.LibraryNames.pas"/>
         <DCCReference Include="Source\GeneratedFiles\Atlas.Text.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Columns\Atlas.Text.Columns.pas"/>
+        <DCCReference Include="Source\Bilingual\Atlas.Text.Bilingual.pas"/>
         <DCCReference Include="Source\Chars\Atlas.Text.Chars.pas"/>
         <DCCReference Include="Source\ConflictMarkers\Atlas.Text.ConflictMarkers.pas"/>
         <DCCReference Include="Source\ConflictMarkers\Atlas.Text.ConflictMarkers.Contract.pas"/>

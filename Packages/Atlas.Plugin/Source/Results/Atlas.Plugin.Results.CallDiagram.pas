@@ -207,35 +207,20 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TCallDiagramText] of string = (
-    ('Aufrufdiagramm',
-     'nur Projekt-Units',
-     'Einpassen',
-     'Alle geladenen Ebenen aufklappen',
-     'Gestrichelt: Aufruf über Interface oder virtuelle Methode (Zahl der Umsetzungen); Bogen zurück: Rekursion.',
-     'Ziehen verschiebt, Mausrad zoomt · Klick klappt auf und zu · Doppelklick zeigt die Fundstelle',
-     'Aufrufer',
-     'Aufgerufene',
-     'geladene Einträge',
-     '1 Umsetzung',
-     'Umsetzungen'),
-    ('Call diagram',
-     'project units only',
-     'Fit',
-     'Expand all loaded levels',
-     'Dashed: call via interface or virtual method (number of implementations); arc back: recursion.',
-     'Drag moves, mouse wheel zooms · click expands and collapses · double-click shows the location',
-     'Callers',
-     'Callees',
-     'loaded entries',
-     '1 implementation',
-     'implementations'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCallDiagramText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCallDiagramText] of TAtlasUiText = (
+    (De: 'Aufrufdiagramm'; En: 'Call diagram'),
+    (De: 'nur Projekt-Units'; En: 'project units only'),
+    (De: 'Einpassen'; En: 'Fit'),
+    (De: 'Alle geladenen Ebenen aufklappen'; En: 'Expand all loaded levels'),
+    (De: 'Gestrichelt: Aufruf über Interface oder virtuelle Methode (Zahl der Umsetzungen); Bogen zurück: Rekursion.';
+     En: 'Dashed: call via interface or virtual method (number of implementations); arc back: recursion.'),
+    (De: 'Ziehen verschiebt, Mausrad zoomt · Klick klappt auf und zu · Doppelklick zeigt die Fundstelle';
+     En: 'Drag moves, mouse wheel zooms · click expands and collapses · double-click shows the location'),
+    (De: 'Aufrufer'; En: 'Callers'),
+    (De: 'Aufgerufene'; En: 'Callees'),
+    (De: 'geladene Einträge'; En: 'loaded entries'),
+    (De: '1 Umsetzung'; En: '1 implementation'),
+    (De: 'Umsetzungen'; En: 'implementations'));
 
 { TAtlasCallLayout }
 
@@ -783,14 +768,14 @@ function Localized(const AHtml: string): string;
 const
   cKeys: array[TCallDiagramText] of string = ('{{T_CAPTION}}', '{{T_PROJECT}}', '{{T_FIT}}', '{{T_EXPAND}}',
     '{{T_LEGEND}}', '{{T_HINT}}', '{{T_CALLERS}}', '{{T_CALLEES}}', '{{T_LOADED}}', '{{T_IMPL1}}', '{{T_IMPLS}}');
-  cLang: array[TAtlasLanguage] of string = ('de', 'en');
+  cLang: TAtlasUiText = (De: 'de'; En: 'en');
 var
   mText: TCallDiagramText;
 begin
-  Result := StringReplace(AHtml, '{{LANG}}', cLang[TAtlasTextLanguage.Current], [rfReplaceAll]);
+  Result := StringReplace(AHtml, '{{LANG}}', cLang.Text, [rfReplaceAll]);
   for mText := Low(TCallDiagramText) to High(TCallDiagramText) do
   begin
-    Result := StringReplace(Result, cKeys[mText], TTextEntities.Encode(UiText(mText)), [rfReplaceAll]);
+    Result := StringReplace(Result, cKeys[mText], TTextEntities.Encode(cTexts[mText].Text), [rfReplaceAll]);
   end;
 end;
 
@@ -878,7 +863,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Results.CallDiagram', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Results.CallDiagram', cTexts);
 
 end.

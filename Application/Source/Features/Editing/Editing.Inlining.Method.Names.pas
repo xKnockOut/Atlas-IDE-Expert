@@ -54,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineBody,

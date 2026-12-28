@@ -149,6 +149,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.Contract,

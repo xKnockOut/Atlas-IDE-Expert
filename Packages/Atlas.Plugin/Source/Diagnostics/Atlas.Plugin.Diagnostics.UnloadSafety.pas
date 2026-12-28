@@ -58,10 +58,10 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TUnloadSafetyText] of string = (
-    ('Atlas: %s läuft nach dem Entladen weiter (%s). Das Package bleibt bis zum Neustart der IDE im Speicher; ' +
-      'bitte die IDE neu starten, bevor es wieder geladen wird.'),
-    ('Atlas: %s keeps running after unloading (%s). The package stays in memory until the IDE restarts; ' +
+  cTexts: array[TUnloadSafetyText] of TAtlasUiText = (
+    (De: 'Atlas: %s läuft nach dem Entladen weiter (%s). Das Package bleibt bis zum Neustart der IDE im Speicher; ' +
+      'bitte die IDE neu starten, bevor es wieder geladen wird.';
+     En: 'Atlas: %s keeps running after unloading (%s). The package stays in memory until the IDE restarts; ' +
       'please restart the IDE before loading it again.'));
   /// <summary>GetModuleHandleEx: Modul bis zum Prozessende festhalten, Modul über eine Adresse darin finden.</summary>
   cGetModuleHandleExFlagPin = $00000001;
@@ -71,12 +71,6 @@ const
 function AtlasGetModuleHandleEx(AFlags: Cardinal; AModuleName: Pointer; var AModule: NativeUInt): LongBool; stdcall;
   external 'kernel32.dll' name 'GetModuleHandleExW';
 {$ENDIF}
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TUnloadSafetyText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 { TAtlasUnloadSafety }
 
@@ -149,7 +143,7 @@ begin
     PinInMemory(AModule);
   end;
   mName := ExtractFileName(GetModuleName(AModule));
-  mText := Format(UiText(TUnloadSafetyText.RestartNeeded), [mName, AReason]);
+  mText := cTexts[TUnloadSafetyText.RestartNeeded].Fmt([mName, AReason]);
   TAtlasGuard.Log(mText);
   mWarn := TAtlasGuard.OnWarning;
   if Assigned(mWarn) then
@@ -214,7 +208,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.UnloadSafety', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.UnloadSafety', cTexts);
 
 end.

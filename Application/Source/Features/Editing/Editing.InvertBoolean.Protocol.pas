@@ -75,6 +75,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Editing.InvertBoolean,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Lexer,
   Editing.InvertBoolean.Protocol.Target,
   Editing.InvertBoolean.Protocol.Plan;

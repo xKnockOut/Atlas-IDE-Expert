@@ -56,15 +56,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TXmlDocText] of string = (
-    ('Vervollständigung (XMLDoc)'),
-    ('Completion (XMLDoc)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TXmlDocText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TXmlDocText] of TAtlasUiText = (
+    (De: 'Vervollständigung (XMLDoc)'; En: 'Completion (XMLDoc)'));
 
 function Lines(const AText: string): TArray<string>;
 begin
@@ -267,10 +260,10 @@ end;
 
 class function TAtlasXmlDocCompletionProvider.ProviderTitle: string;
 begin
-  Result := UiText(TXmlDocText.CompletionXMLDoc);
+  Result := cTexts[TXmlDocText.CompletionXMLDoc].Text;
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.XmlDoc', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.XmlDoc', cTexts);
 
 end.

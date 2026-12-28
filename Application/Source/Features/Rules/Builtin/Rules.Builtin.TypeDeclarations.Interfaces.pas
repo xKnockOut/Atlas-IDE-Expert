@@ -35,6 +35,7 @@ implementation
 
 uses
   Rules.Registry,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,
   System.StrUtils,

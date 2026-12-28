@@ -115,15 +115,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TServerText] of string = (
-    ('Vervollständigung (Server)'),
-    ('Completion (server)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TServerText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TServerText] of TAtlasUiText = (
+    (De: 'Vervollständigung (Server)'; En: 'Completion (server)'));
 
 { TAtlasServerCompletionProvider }
 
@@ -550,7 +543,7 @@ end;
 
 class function TAtlasServerCompletionProvider.ProviderTitle: string;
 begin
-  Result := UiText(TServerText.CompletionServer);
+  Result := cTexts[TServerText.CompletionServer].Text;
 end;
 
 procedure TAtlasServerCompletionProvider.Log(const AMessage: string);
@@ -1009,6 +1002,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.Server', cTexts);
 
 end.

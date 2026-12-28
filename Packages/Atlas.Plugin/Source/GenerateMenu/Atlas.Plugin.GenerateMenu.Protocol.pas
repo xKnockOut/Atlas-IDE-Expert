@@ -94,17 +94,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProtocolText] of string = (
-    ('Keine Antwort des Servers',
-     'Der Befehl hat nichts geändert'),
-    ('No answer from the server',
-     'The command changed nothing'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TProtocolText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProtocolText] of TAtlasUiText = (
+    (De: 'Keine Antwort des Servers'; En: 'No answer from the server'),
+    (De: 'Der Befehl hat nichts geändert'; En: 'The command changed nothing'));
 { TAtlasGenerateSpot }
 
 class function TAtlasGenerateSpot.Create(const AUri: string; ALine, ACharacter,
@@ -267,7 +259,7 @@ begin
   Result := False;
   if not (AValue is TJSONObject) then
   begin
-    AReason := UiText(TProtocolText.NoAnswerFromTheServer);
+    AReason := cTexts[TProtocolText.NoAnswerFromTheServer].Text;
     Exit;
   end;
   mRoot := TJSONObject(AValue);
@@ -285,7 +277,7 @@ begin
   Result := (AReason = '') and (Length(AEdits) > 0);
   if not Result and (AReason = '') then
   begin
-    AReason := UiText(TProtocolText.TheCommandChangedNothing);
+    AReason := cTexts[TProtocolText.TheCommandChangedNothing].Text;
   end;
 end;
 
@@ -342,6 +334,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.GenerateMenu.Protocol', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.GenerateMenu.Protocol', cTexts);
 
 end.

@@ -93,16 +93,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProcessesText] of string = (
-    ('unbekannter Client'),
-    ('unknown client'));
+  cTexts: array[TProcessesText] of TAtlasUiText = (
+    (De: 'unbekannter Client'; En: 'unknown client'));
   cCaptionFormat = '%s (pid %d)';
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TProcessesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 { TAtlasProcessRow }
 
@@ -113,7 +106,7 @@ begin
   mName := Client;
   if mName = '' then
   begin
-    mName := UiText(TProcessesText.UnknownClient);
+    mName := cTexts[TProcessesText.UnknownClient].Text;
   end;
   Result := System.SysUtils.Format(cCaptionFormat, [mName, Pid]);
 end;
@@ -278,6 +271,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Processes', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Processes', cTexts);
 
 end.

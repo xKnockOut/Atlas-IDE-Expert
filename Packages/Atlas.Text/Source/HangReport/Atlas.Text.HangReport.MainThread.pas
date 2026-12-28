@@ -28,22 +28,16 @@ uses
   System.SysUtils,
   System.Classes,
   System.JSON,
-  System.StrUtils,
+  Atlas.Text.Bilingual,
   Atlas.Text.Json;
 
 type
-  /// <summary>Ein Text in beiden Sprachen (Atlas.Text kennt Atlas.Common und damit TAtlasText nicht).</summary>
-  THangText = record
-    De: string;
-    En: string;
-  end;
-
 {$SCOPEDENUMS ON}
   TMainThreadTextId = (Title, Header, Rest, Total, Menus, Empty, Unreadable);
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TMainThreadTextId] of THangText = (
+  cTexts: array[TMainThreadTextId] of TBilingualText = (
     (De: '### Hauptthread je Modul'; En: '### Main thread per module'),
     (De: '| Modul | letzte %d s (ms) | Spitzen ab %d ms | seit Start (ms) | längster (ms) | häufigster Eintrag | ' +
       'teuerster Eintrag |';
@@ -58,12 +52,6 @@ const
      En: 'The file with the times per module cannot be read.'));
   cRule = '|---|--:|--:|--:|--:|---|---|';
   cUsPerMs = 1000;
-
-/// <summary>Text AId in der gewählten Sprache.</summary>
-function Say(AEnglish: Boolean; AId: TMainThreadTextId): string;
-begin
-  Result := IfThen(AEnglish, cTexts[AId].En, cTexts[AId].De);
-end;
 
 /// <summary>AUs (µs) in ms mit einer Nachkommastelle und Punkt.</summary>
 function Ms(AUs: Int64): string;
@@ -98,7 +86,7 @@ var
   mUs, mRestUs, mAllUs: Int64;
 begin
   mSeconds := TJsonRead.Int(ARoot, 'windowSeconds');
-  ALines.Add(Format(Say(AEnglish, TMainThreadTextId.Header), [mSeconds,
+  ALines.Add(cTexts[TMainThreadTextId.Header].PickFmt(AEnglish, [mSeconds,
     TJsonRead.Int64Or(ARoot, 'slowUs', 0) div cUsPerMs]));
   ALines.Add(cRule);
   mRestUs := 0;
@@ -119,13 +107,13 @@ begin
   ALines.Add('');
   if Length(AModules) > THangMainThread.cTopModules then
   begin
-    ALines.Add(Format(Say(AEnglish, TMainThreadTextId.Rest), [Length(AModules) - THangMainThread.cTopModules,
+    ALines.Add(cTexts[TMainThreadTextId.Rest].PickFmt(AEnglish, [Length(AModules) - THangMainThread.cTopModules,
       Ms(mRestUs)]));
   end;
-  ALines.Add(Format(Say(AEnglish, TMainThreadTextId.Total), [Ms(mAllUs), mSeconds]));
+  ALines.Add(cTexts[TMainThreadTextId.Total].PickFmt(AEnglish, [Ms(mAllUs), mSeconds]));
   if TJsonRead.Flag(ARoot, 'menusCounted') then
   begin
-    ALines.Add(Say(AEnglish, TMainThreadTextId.Menus));
+    ALines.Add(cTexts[TMainThreadTextId.Menus].Pick(AEnglish));
   end;
 end;
 
@@ -140,16 +128,16 @@ begin
   mRoot := TJsonRead.ParseObject(AJson);
   mLines := TStringList.Create;
   try
-    mLines.Add(Say(AEnglish, TMainThreadTextId.Title));
+    mLines.Add(cTexts[TMainThreadTextId.Title].Pick(AEnglish));
     mLines.Add('');
     mModules := TJsonRead.Objects(mRoot, 'modules');
     if mRoot = nil then
     begin
-      mLines.Add(Say(AEnglish, TMainThreadTextId.Unreadable));
+      mLines.Add(cTexts[TMainThreadTextId.Unreadable].Pick(AEnglish));
     end
     else if mModules = nil then
     begin
-      mLines.Add(Say(AEnglish, TMainThreadTextId.Empty));
+      mLines.Add(cTexts[TMainThreadTextId.Empty].Pick(AEnglish));
     end
     else
     begin
