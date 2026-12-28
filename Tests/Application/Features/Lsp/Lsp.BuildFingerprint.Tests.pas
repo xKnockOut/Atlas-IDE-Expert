@@ -82,6 +82,8 @@ uses
 
 const
   cProject = 'C:\Projekt\P.dproj';
+  /// <summary>So lange wartet ein Test höchstens auf den Hintergrund des Uses-Graphen.</summary>
+  cGraphWaitMs = 30000;
 
 function FileOf(const AName: string): string;
 begin
@@ -198,7 +200,7 @@ end;
 function TLspBuildFingerprintTests.StoreThenChange(const AFileName, AHash: string): TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   FHashes.AddOrSetValue(AFileName, AHash);
   Result := Run('check');
@@ -221,7 +223,7 @@ var
 begin
   Run('check').Free;
   // Erste Antwort: Der Graph entsteht im Hintergrund; danach liegt er vor.
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   mAnswer := Run('check');
   try
     Assert.IsFalse(mAnswer.GetValue<Boolean>('pending'));
@@ -238,7 +240,7 @@ var
   mAnswer: TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   mAnswer := Run('check');
   try
@@ -255,7 +257,7 @@ var
   mAnswer: TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   // C bekommt einen anderen Inhalt (auch mit älterem Zeitstempel): A (implementation) und D (über A) kommen mit.
   FHashes.AddOrSetValue(FileOf('C'), 'h-C-alt');
@@ -275,7 +277,7 @@ var
   mAnswer: TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   FHashes.AddOrSetValue('C:\Projekt\Defs.inc', 'h-inc-neu');
   mAnswer := Run('check');
@@ -294,7 +296,7 @@ var
   mAnswer: TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   SetProject('<DCC_Define>NEU</DCC_Define>');
   mAnswer := Run('check');
@@ -325,7 +327,7 @@ begin
   // F-12: Lose verwendet niemand; auch ihre .dcu darf das Plugin löschen, weil es den Quelltext gibt.
   AddUnit('Lose', nil, nil, nil);
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   SetProject('<DCC_Define>NEU</DCC_Define>');
   mAnswer := Run('check');
@@ -345,7 +347,7 @@ var
   mAnswer: TJSONObject;
 begin
   Run('store').Free;
-  FGraph.WaitIdle;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
   Run('store').Free;
   FHashes.AddOrSetValue(FileOf('C'), 'h-C2');
   mAnswer := Run('check');

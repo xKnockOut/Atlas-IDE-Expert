@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Sets,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Tests.Wait;
 

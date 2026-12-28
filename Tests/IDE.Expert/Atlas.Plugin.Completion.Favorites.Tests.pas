@@ -64,7 +64,7 @@ uses
   Atlas.Plugin.Completion.Favorites,
   Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.Tests.Wait,
   Atlas.Core.Completion.TestSupport;
 

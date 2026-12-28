@@ -50,9 +50,13 @@ type
     /// <summary>Golden-Test: alle Felder von data in der heutigen Reihenfolge.</summary>
     [Test]
     procedure ToJsonWritesAllDataFields;
-    /// <summary>Felder außerhalb des Gates (container, depth …) allein ergeben kein data.</summary>
+    /// <summary>Jedes Merkmal löst für sich allein data aus (#4365).</summary>
     [Test]
-    procedure ToJsonOmitsDataBelowGate;
+    procedure ToJsonWritesDataForSingleMarks;
+    [Test]
+    procedure ToJsonWritesDataForSingleOrigins;
+    [Test]
+    procedure ToJsonOmitsDataWithoutMarks;
     [Test]
     procedure FuzzyFindsSubsequencesAndAbbreviations;
     [Test]
@@ -596,36 +600,97 @@ begin
     mJson.Free;
   end;
 end;
-procedure TLspCompletionTests.ToJsonOmitsDataBelowGate;
+/// <summary>data des Eintrags AItem als JSON-Text; '' ohne data.</summary>
+function DataOf(const AItem: TCompletionItem): string;
 var
   mItems: TCompletionItems;
   mJson: TJSONObject;
+  mData: TJSONValue;
 begin
+  Result := '';
   mItems := Default(TCompletionItems);
-  SetLength(mItems.Items, 1);
-  mItems.Items[0] := Default(TCompletionItem);
-  mItems.Items[0].Name := 'Wert';
-  mItems.Items[0].Kind := 5;
-  mItems.Items[0].Container := 'TFoo';
-  mItems.Items[0].Depth := 1;
-  mItems.Items[0].IsHelper := True;
-  mItems.Items[0].HasParameters := True;
-  mItems.Items[0].UnitName := 'U';
-  mItems.Items[0].Count := 2;
-  mItems.Items[0].Unknown := 'X';
-  mItems.Items[0].Batch := True;
-  mItems.Items[0].ByType := True;
-  mItems.Items[0].Unavailable := True;
-  mItems.Items[0].SetOf := 'TKind';
-  mItems.Items[0].Hides := ['Feld TKunde.Wert'];
-  mItems.Items[0].Overloads := [TTextPosition.Create(7, 2)];
+  mItems.Items := TArray<TCompletionItem>.Create(AItem);
   mJson := TLspCompletion.ToJson(mItems);
   try
-    Assert.AreEqual('{"isIncomplete":false,"items":[{"label":"Wert","kind":5,"sortText":"00000"}]}', mJson.ToJSON);
+    mData := mJson.FindValue('items[0].data');
+    if mData <> nil then
+    begin
+      Result := mData.ToJSON;
+    end;
   finally
     mJson.Free;
   end;
 end;
+
+procedure TLspCompletionTests.ToJsonWritesDataForSingleMarks;
+var
+  mItem: TCompletionItem;
+begin
+  mItem := Default(TCompletionItem);
+  mItem.Container := 'TFoo';
+  Assert.AreEqual('{"container":"TFoo"}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Depth := 1;
+  Assert.AreEqual('{"depth":1}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.IsHelper := True;
+  Assert.AreEqual('{"helper":true}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.HasParameters := True;
+  Assert.AreEqual('{"parameters":true}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Unavailable := True;
+  Assert.AreEqual('{"unavailable":true}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Count := 2;
+  Assert.AreEqual('{"count":2}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Unknown := 'X';
+  Assert.AreEqual('{"unknown":"X"}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Batch := True;
+  Assert.AreEqual('{"batch":true}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.ByType := True;
+  Assert.AreEqual('{"byType":true}', DataOf(mItem));
+end;
+
+procedure TLspCompletionTests.ToJsonWritesDataForSingleOrigins;
+var
+  mItem: TCompletionItem;
+begin
+  mItem := Default(TCompletionItem);
+  mItem.UnitName := 'U';
+  Assert.AreEqual('{"unit":"U"}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Hides := TArray<string>.Create('Feld TKunde.Wert');
+  Assert.AreEqual('{"hides":["Feld TKunde.Wert"]}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Overloads := TArray<TTextPosition>.Create(TTextPosition.Create(7, 2));
+  Assert.AreEqual('{"overloads":[{"line":7,"character":2}]}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.WithOrigin := 'qryOrders';
+  Assert.AreEqual('{"withOrigin":"qryOrders"}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.Preview := 'Wert: Double;';
+  mItem.PreviewPlace := 'var';
+  Assert.AreEqual('{"preview":{"code":"Wert: Double;","place":"var"}}', DataOf(mItem));
+  mItem := Default(TCompletionItem);
+  mItem.SetOf := 'TKind';
+  Assert.StartsWith('{"setOf":"TKind","checked":false,"setRange":', DataOf(mItem));
+end;
+
+procedure TLspCompletionTests.ToJsonOmitsDataWithoutMarks;
+var
+  mItem: TCompletionItem;
+begin
+  mItem := Default(TCompletionItem);
+  mItem.Name := 'begin';
+  mItem.Kind := 14;
+  mItem.Detail := 'Schlüsselwort';
+  Assert.AreEqual('', DataOf(mItem));
+end;
+
 procedure TLspCompletionTests.FuzzyFindsSubsequencesAndAbbreviations;
 begin
   // "ehl" ist Teilwort von Zaehler, "TB" Kürzel von TBasis. Verstreute Teilfolgen wie "zlr" filtert
