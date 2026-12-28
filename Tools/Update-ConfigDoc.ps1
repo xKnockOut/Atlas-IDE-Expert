@@ -995,9 +995,19 @@ foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Se
         }
     }
 }
+# Was nur ein Modul liest, steht genauso in dessen Unit (z. B. Atlas.IDE.Welcome.Page.Settings); TAtlasPluginSettings
+# trägt die Werte nach Namen mit (Atlas.Plugin.Settings.ModuleValues).
+$ModuleFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
+    ForEach-Object { Join-Path $_.FullName 'Source' } | Where-Object { Test-Path $_ })
+foreach ($ModuleFile in Get-ChildItem -Path $ModuleFolders -Recurse -Filter '*.Settings.pas') {
+    $ModuleText = [IO.File]::ReadAllText($ModuleFile.FullName, $Utf8)
+    foreach ($Match in [regex]::Matches($ModuleText, "AIo\.(?:Flag|Number|Text|TrimmedText)\('(\w+)'")) {
+        $SaveNames.Add($Match.Groups[1].Value)
+    }
+}
 foreach ($Twice in @($SaveNames | Group-Object | Where-Object Count -gt 1)) { $Problems.Add("Plugin-Katalog: ""$($Twice.Name)"" wird mehrfach gelesen und geschrieben") }
-foreach ($Name in $SaveNames) { if ($CatalogNames -cnotcontains $Name) { $Problems.Add("Plugin-Katalog: ""$Name"" aus TAtlasPluginSettings (Exchange der Bereiche) fehlt in schemas/atlas-plugin.schema.json") } }
-foreach ($Name in $CatalogNames) { if ($SaveNames -cnotcontains $Name) { $Problems.Add("Plugin-Katalog: ""$Name"" wird in TAtlasPluginSettings (Exchange der Bereiche) nicht gelesen und geschrieben") } }
+foreach ($Name in $SaveNames) { if ($CatalogNames -cnotcontains $Name) { $Problems.Add("Plugin-Katalog: ""$Name"" aus Exchange eines Bereichs oder Moduls fehlt in schemas/atlas-plugin.schema.json") } }
+foreach ($Name in $CatalogNames) { if ($SaveNames -cnotcontains $Name) { $Problems.Add("Plugin-Katalog: ""$Name"" wird in keinem Exchange (Bereich oder Modul) gelesen und geschrieben") } }
 $SeenKeys = @{}
 foreach ($Name in $CatalogNames) {
     $P = $PluginSchema['properties'][$Name]

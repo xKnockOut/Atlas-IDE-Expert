@@ -139,7 +139,8 @@ uses
   System.JSON,
   System.StrUtils,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.Plugin.Settings.Memory;
+  Atlas.Plugin.Settings.Memory,
+  Atlas.IDE.Welcome.Page.Settings;
 
 { TAtlasWelcomeCatalogItem }
 
@@ -541,14 +542,16 @@ end;
 
 class function TAtlasWelcomeCustomizing.Load(const ASettings: TAtlasPluginSettings): TAtlasWelcomeLayouts;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mLayout: TAtlasWelcomeLayout;
 begin
-  Result := TAtlasWelcomeLayouts.FromJson(ASettings.WelcomePageLayouts, ASettings.WelcomePageActiveLayout);
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
+  Result := TAtlasWelcomeLayouts.FromJson(mWelcome.WelcomePageLayouts, mWelcome.WelcomePageActiveLayout);
   // Spalten und Sichtbarkeit des aktiven Layouts gelten aus den Einstellungen (Optionsseite, Schnellschalter).
   mLayout := VisibleFromSettings(Result.Current, ASettings);
-  if mLayout.Columns <> ASettings.WelcomePageColumns then
+  if mLayout.Columns <> mWelcome.WelcomePageColumns then
   begin
-    mLayout := mLayout.WithColumns(ASettings.WelcomePageColumns);
+    mLayout := mLayout.WithColumns(mWelcome.WelcomePageColumns);
   end;
   Result := Result.WithCurrent(mLayout);
 end;
@@ -556,13 +559,16 @@ end;
 class function TAtlasWelcomeCustomizing.Stored(const ASettings: TAtlasPluginSettings;
   const ALayouts: TAtlasWelcomeLayouts): TAtlasPluginSettings;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
-  Result := ASettings;
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   mLayouts := ALayouts.WithCurrent(VisibleFromSettings(ALayouts.Current, ASettings));
-  Result.WelcomePageLayouts := mLayouts.ToJson;
-  Result.WelcomePageActiveLayout := mLayouts.ActiveName;
-  Result.WelcomePageColumns := mLayouts.Current.Columns;
+  mWelcome.WelcomePageLayouts := mLayouts.ToJson;
+  mWelcome.WelcomePageActiveLayout := mLayouts.ActiveName;
+  mWelcome.WelcomePageColumns := mLayouts.Current.Columns;
+  Result := ASettings;
+  mWelcome.StoreIn(Result);
   Result.Normalize;
 end;
 
@@ -602,9 +608,7 @@ begin
   mLayouts := Load(ASettings);
   mLayout := TAtlasWelcomeLayout.Atlas;
   mLayout.Name := mLayouts.ActiveName;
-  Result := ASettings;
-  Result.WelcomePageColumns := mLayout.Columns;
-  Result := Stored(Result, mLayouts.WithCurrent(mLayout));
+  Result := Stored(ASettings, mLayouts.WithCurrent(mLayout));
 end;
 
 class function TAtlasWelcomeCustomizing.Hidden(const ASettings: TAtlasPluginSettings;
@@ -641,7 +645,7 @@ begin
   Result := ASettings;
   AAdded := nil;
   // Nur, wenn schon eigene Layouts gespeichert sind; die Vorgabe kennt alle Bereiche dieser Version.
-  if Trim(ASettings.WelcomePageLayouts) = '' then
+  if Trim(TAtlasWelcomeSettings.From(ASettings).WelcomePageLayouts) = '' then
   begin
     Exit;
   end;
@@ -710,13 +714,15 @@ end;
 class function TAtlasWelcomeCustomizing.Forgotten(const ASettings: TAtlasPluginSettings;
   const AIds: TArray<string>): TAtlasPluginSettings;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mLayouts: TAtlasWelcomeLayouts;
   mLayout, mSlot: Integer;
   mFound: Boolean;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   Result := ASettings;
   mFound := False;
-  mLayouts := TAtlasWelcomeLayouts.FromJson(ASettings.WelcomePageLayouts, ASettings.WelcomePageActiveLayout);
+  mLayouts := TAtlasWelcomeLayouts.FromJson(mWelcome.WelcomePageLayouts, mWelcome.WelcomePageActiveLayout);
   for mLayout := 0 to High(mLayouts.Items) do
   begin
     for mSlot := High(mLayouts.Items[mLayout].Slots) downto 0 do
@@ -730,7 +736,8 @@ begin
   end;
   if mFound then
   begin
-    Result.WelcomePageLayouts := mLayouts.ToJson;
+    mWelcome.WelcomePageLayouts := mLayouts.ToJson;
+    mWelcome.StoreIn(Result);
   end;
 end;
 

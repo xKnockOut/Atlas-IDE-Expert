@@ -59,7 +59,8 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
   Atlas.Plugin.Settings.History,
-  Atlas.Plugin.Settings.NodeScope;
+  Atlas.Plugin.Settings.NodeScope,
+  Atlas.Plugin.Settings.TestSupport;
 
 { TAtlasSettingsNodeScopeTests }
 
@@ -269,13 +270,13 @@ var
 begin
   mBatch := Default(TAtlasSettingsBatch);
   mLoaded := TAtlasPluginSettings.Defaults;
-  mLoaded.WelcomePageWidgetsItems := ALoaded;
+  PutSetting(mLoaded, 'WelcomePageWidgetsItems', ALoaded);
   mNode := mLoaded;
-  mNode.WelcomePageWidgetsItems := AFirst;
+  PutSetting(mNode, 'WelcomePageWidgetsItems', AFirst);
   mBatch.Add(mLoaded, mNode);
-  mNode.WelcomePageWidgetsItems := ASecond;
+  PutSetting(mNode, 'WelcomePageWidgetsItems', ASecond);
   mBatch.Add(mLoaded, mNode);
-  Result := mBatch.ApplyTo(mLoaded).WelcomePageWidgetsItems;
+  Result := TextSetting(mBatch.ApplyTo(mLoaded), 'WelcomePageWidgetsItems');
 end;
 
 procedure TAtlasSettingsNodeScopeTests.BatchMergesListsByEntry;
@@ -347,12 +348,12 @@ var
 begin
   mBefore := TAtlasPluginSettings.Defaults;
   mOwn := mBefore;
-  mOwn.WelcomePageWidgetsItems := '[{"id":"a","type":"numbers"}]';
+  PutSetting(mOwn, 'WelcomePageWidgetsItems', '[{"id":"a","type":"numbers"}]');
   mForeign := mBefore;
-  mForeign.WelcomePageWidgetsItems := '[{"id":"b","type":"note"}]';
+  PutSetting(mForeign, 'WelcomePageWidgetsItems', '[{"id":"b","type":"note"}]');
   mOwn := TAtlasSettingsMerge.Rebased(mBefore, mOwn, mForeign);
-  Assert.Contains(mOwn.WelcomePageWidgetsItems, '"id":"a"');
-  Assert.Contains(mOwn.WelcomePageWidgetsItems, '"id":"b"');
+  Assert.Contains(TextSetting(mOwn, 'WelcomePageWidgetsItems'), '"id":"a"');
+  Assert.Contains(TextSetting(mOwn, 'WelcomePageWidgetsItems'), '"id":"b"');
 end;
 
 initialization

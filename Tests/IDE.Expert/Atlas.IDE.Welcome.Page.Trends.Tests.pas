@@ -66,7 +66,8 @@ uses
   Atlas.Plugin.Projects.Trends,
   Atlas.IDE.Welcome.Page.Trends,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Page.Settings;
 
 const
   cProject = 'C:\Projekte\Kasse\Kasse.dproj';
@@ -255,8 +256,9 @@ begin
   Assert.IsTrue(mSettings.WelcomePageTrends);
   Assert.AreEqual(30, mSettings.WelcomePageTrendsPoints);
   Assert.AreEqual(TAtlasProjectTrendLog.cDefaultPoints, mSettings.WelcomePageTrendsPoints);
-  Assert.AreEqual('warnings,ruleHits,todos,duration,methodLength', mSettings.WelcomePageTrendsSeries, 'alle fünf');
-  Assert.AreEqual(TAtlasWelcomeTrends.cDefaultSeries, TAtlasPluginSettings.cDefaultTrendSeries);
+  Assert.AreEqual('warnings,ruleHits,todos,duration,methodLength',
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageTrendsSeries, 'alle fünf');
+  Assert.AreEqual(TAtlasWelcomeTrends.cDefaultSeries, TAtlasWelcomeTrends.cDefaultSeries);
 end;
 
 procedure TAtlasTrendSettingsTests.NormalizeClampsAndCleans;
@@ -265,15 +267,15 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.WelcomePageTrendsPoints := 1;
-  mSettings.WelcomePageTrendsSeries := ' TODOS; foo warnings ';
+  PutSetting(mSettings, 'WelcomePageTrendsSeries', ' TODOS; foo warnings ');
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMinTrendPoints, mSettings.WelcomePageTrendsPoints);
-  Assert.AreEqual('warnings,todos', mSettings.WelcomePageTrendsSeries);
+  Assert.AreEqual('warnings,todos', TAtlasWelcomeSettings.From(mSettings).WelcomePageTrendsSeries);
   mSettings.WelcomePageTrendsPoints := 1000;
-  mSettings.WelcomePageTrendsSeries := '';
+  PutSetting(mSettings, 'WelcomePageTrendsSeries', '');
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTrendPoints, mSettings.WelcomePageTrendsPoints);
-  Assert.AreEqual('', mSettings.WelcomePageTrendsSeries, 'leer = keine Kachel');
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageTrendsSeries, 'leer = keine Kachel');
   Assert.AreEqual(TAtlasProjectTrendLog.cMinPoints, TAtlasPluginSettings.cMinTrendPoints);
   Assert.AreEqual(TAtlasProjectTrendLog.cMaxPoints, TAtlasPluginSettings.cMaxTrendPoints);
 end;
@@ -287,9 +289,10 @@ begin
   for mSeries := Low(TAtlasTrendSeries) to High(TAtlasTrendSeries) do
   begin
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.WelcomePageTrendsSeries := TAtlasProjectSummaries.cTrendKeys[mSeries];
+    PutSetting(mSettings, 'WelcomePageTrendsSeries', TAtlasProjectSummaries.cTrendKeys[mSeries]);
     mSettings.Normalize;
-    Assert.AreEqual(TAtlasProjectSummaries.cTrendKeys[mSeries], mSettings.WelcomePageTrendsSeries);
+    Assert.AreEqual(TAtlasProjectSummaries.cTrendKeys[mSeries],
+      TAtlasWelcomeSettings.From(mSettings).WelcomePageTrendsSeries);
     Assert.AreEqual(TAtlasProjectSummaries.cTrendKeys[mSeries], TAtlasWelcomeTrends.SeriesKey(mSeries));
   end;
 end;
@@ -303,7 +306,7 @@ begin
   mSaved := TAtlasPluginSettings.Defaults;
   mSaved.WelcomePageTrends := False;
   mSaved.WelcomePageTrendsPoints := 12;
-  mSaved.WelcomePageTrendsSeries := 'todos,duration';
+  PutSetting(mSaved, 'WelcomePageTrendsSeries', 'todos,duration');
   mSaved.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('WelcomePageTrends', 1), 'Registry-Name');
   Assert.AreEqual(12, mStore.ReadInteger('WelcomePageTrendsPoints', 0));
@@ -312,12 +315,12 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.WelcomePageTrends);
   Assert.AreEqual(12, mLoaded.WelcomePageTrendsPoints);
-  Assert.AreEqual('todos,duration', mLoaded.WelcomePageTrendsSeries);
+  Assert.AreEqual('todos,duration', TAtlasWelcomeSettings.From(mLoaded).WelcomePageTrendsSeries);
   // Leere Liste bleibt leer (alle Reihen ausgeblendet), statt auf die Vorgabe zurückzufallen.
-  mSaved.WelcomePageTrendsSeries := '';
+  PutSetting(mSaved, 'WelcomePageTrendsSeries', '');
   mSaved.Save(mStore);
   mLoaded.Load(mStore);
-  Assert.AreEqual('', mLoaded.WelcomePageTrendsSeries);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mLoaded).WelcomePageTrendsSeries);
 end;
 
 initialization

@@ -43,7 +43,8 @@ uses
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Search,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Window;
+  Atlas.IDE.Welcome.Page.Hosting.Window,
+  Atlas.IDE.Welcome.Page.Settings;
 
 type
   // Meldet das Schließen von Projekten und Projektgruppen (#1114).
@@ -180,8 +181,9 @@ var
 begin
   FQueued := False;
   mCurrent := TAtlasSettings.Current;
-  if TAtlasWelcomeAutoOpen.AfterProjectClosed(mCurrent.WelcomePage, mCurrent.WelcomePageOpenWhenNoProject,
-    OpenProjectCount, IdeRunning, TAtlasIdeWelcomeWindow.Visible) and Assigned(FOnOpenStart) then
+  if TAtlasWelcomeAutoOpen.AfterProjectClosed(mCurrent.WelcomePage,
+    TAtlasWelcomeSettings.From(mCurrent).WelcomePageOpenWhenNoProject, OpenProjectCount, IdeRunning,
+    TAtlasIdeWelcomeWindow.Visible) and Assigned(FOnOpenStart) then
   begin
     FOnOpenStart();
   end;

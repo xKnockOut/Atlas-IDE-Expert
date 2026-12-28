@@ -204,6 +204,7 @@ uses
   Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.Plugin.Settings.Access,
@@ -281,9 +282,11 @@ end;
 /// je sichtbarem Bereich eins.</summary>
 function WantedPlugins(const ACurrent: TAtlasPluginSettings; AIdePage: Boolean): TArray<string>;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mSection: TAtlasWelcomeSection;
   mSections: TArray<string>;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ACurrent);
   mSections := nil;
   for mSection in TAtlasWelcomeSections.Default.Visible do
   begin
@@ -292,8 +295,8 @@ begin
       mSections := mSections + [mSection.Id];
     end;
   end;
-  Result := TAtlasWelcomePlugins.Wanted(AIdePage, ACurrent.WelcomePageLayout = 'atlas', ACurrent.WelcomePageHeader,
-    mSections);
+  Result := TAtlasWelcomePlugins.Wanted(AIdePage, mWelcome.WelcomePageLayout = 'atlas',
+    mWelcome.WelcomePageHeader, mSections);
 end;
 
 /// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen, umbenannte eigene
@@ -333,7 +336,7 @@ begin
     TAtlasIdeWelcomeWindow.Hide;
     Exit;
   end;
-  if not ASelf.FSync.Started and ACurrent.WelcomePageOpenOnStart then
+  if not ASelf.FSync.Started and TAtlasWelcomeSettings.From(ACurrent).WelcomePageOpenOnStart then
   begin
     TAtlasIdeWelcomeWindow.Show;
   end;
@@ -347,7 +350,7 @@ var
   mStep: TAtlasIdePageStep;
 begin
   for mStep in TAtlasIdePageSteps.After(ASelf.FSync.Started, ASelf.FSync.ShownIde, AIdePage, ASelf.FSync.LastLayout,
-    ACurrent.WelcomePageLayout) do
+    TAtlasWelcomeSettings.From(ACurrent).WelcomePageLayout) do
   begin
     case mStep of
       TAtlasIdePageStep.Retire:
@@ -682,7 +685,7 @@ begin
   begin
     mLayout := mLayout.MovedToTop(TAtlasWelcomeIds.cNews);
   end;
-  ABoard.Header.Visible := Settings.WelcomePageHeader;
+  ABoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;
   FHeaders.Fill(ABoard.Header);
   FHeaders.AttachMenu(ABoard);
   ABoard.AutoFold := AFold;
@@ -692,15 +695,18 @@ end;
 
 procedure TAtlasIdeWelcome.SetLayout(const AValue: string);
 var
+  mWelcome: TAtlasWelcomeSettings;
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
-  if SameText(mNext.WelcomePageLayout, AValue) then
+  mWelcome := TAtlasWelcomeSettings.From(mNext);
+  if SameText(mWelcome.WelcomePageLayout, AValue) then
   begin
     Sync;
     Exit;
   end;
-  mNext.WelcomePageLayout := AValue;
+  mWelcome.WelcomePageLayout := AValue;
+  mWelcome.StoreIn(mNext);
   // Update meldet OnChanged; die Komposition ruft daraufhin Sync.
   TAtlasSettings.Update(mNext);
 end;
@@ -735,7 +741,7 @@ begin
       SyncIdeLayout(Self, mCurrent, mIdePage);
       mLaps[TWelcomeSyncStep.IdeLayout] := ElapsedMs(mStart);
       FSync.ShownIde := mIdePage;
-      FSync.LastLayout := mCurrent.WelcomePageLayout;
+      FSync.LastLayout := TAtlasWelcomeSettings.From(mCurrent).WelcomePageLayout;
       FSync.Started := True;
       FHeaders.UpdateAll;
       mLaps[TWelcomeSyncStep.Headers] := ElapsedMs(mStart);

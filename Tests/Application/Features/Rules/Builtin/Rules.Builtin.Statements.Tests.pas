@@ -664,7 +664,7 @@ var
   mFindings: TArray<TRuleFinding>;
 begin
   // Break oder Exit später im selben Block, nach einem Merker und nach einer inneren for-Schleife hinter dem Aufruf
-  // (Modules.Registry, Settings.Parts).
+  // (Modules.Registry).
   TRuleAssert.Silent(TCollectionModifiedInLoopRule.Create,
     ListBody('  for I := 0 to Kunden.Count - 1 do'#10'    if Kunden[I].Name = '''' then'#10'    begin'#10 +
     '      Kunden.Delete(I);'#10'      Gefunden := True;'#10'      Break;'#10'    end;'#10 +

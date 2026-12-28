@@ -58,7 +58,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cItems = '[{"id":"bugs","title":"Fehler","type":"query","query":"Bugs"},' +
@@ -79,9 +81,9 @@ const
 function TAtlasOwnTileSettingsTests.Settings: TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.WelcomePageWidgets := True;
-  Result.WelcomePageWidgetsItems := cItems;
-  Result.WelcomePageWidgetsHidden := '';
+  PutSetting(Result, 'WelcomePageWidgets', True);
+  PutSetting(Result, 'WelcomePageWidgetsItems', cItems);
+  PutSetting(Result, 'WelcomePageWidgetsHidden', '');
 end;
 
 function TAtlasOwnTileSettingsTests.SettingsWith(ACount: Integer): TAtlasPluginSettings;
@@ -98,7 +100,7 @@ begin
     mTiles[mIndex].Enabled := True;
   end;
   Result := Settings;
-  Result.WelcomePageWidgetsItems := TAtlasOwnTiles.ToJson(mTiles);
+  PutSetting(Result, 'WelcomePageWidgetsItems', TAtlasOwnTiles.ToJson(mTiles));
 end;
 
 function TAtlasOwnTileSettingsTests.Line(const AEntries: TArray<TAtlasOwnTileEntry>): string;
@@ -125,7 +127,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := Settings;
-  mSettings.WelcomePageWidgetsHidden := cTeamBugs;
+  PutSetting(mSettings, 'WelcomePageWidgetsHidden', cTeamBugs);
   Assert.AreEqual(cBugs + ' (' + cNote + ') (' + cTeamBugs + ')',
     Line(TAtlasOwnTileSettings.Entries(mSettings, cTeam)));
 end;
@@ -135,7 +137,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := Settings;
-  mSettings.WelcomePageWidgets := False;
+  PutSetting(mSettings, 'WelcomePageWidgets', False);
   Assert.AreEqual('', Line(TAtlasOwnTileSettings.Entries(mSettings, cTeam)));
 end;
 
@@ -157,7 +159,7 @@ var
 begin
   mSettings := Settings;
   Assert.AreEqual(cBugs + ' (' + cNote + ')', Line(TAtlasOwnTileSettings.Entries(mSettings, cOff)));
-  mSettings.WelcomePageWidgetsHidden := cTeamBugs;
+  PutSetting(mSettings, 'WelcomePageWidgetsHidden', cTeamBugs);
   Assert.AreEqual(cBugs + ' (' + cNote + ')', Line(TAtlasOwnTileSettings.Entries(mSettings, cOff)),
     'auch ausgeblendet nicht');
 end;
@@ -168,7 +170,7 @@ var
 begin
   mSettings := SettingsWith(TAtlasOwnTiles.cMaxTiles);
   Assert.DoesNotContain(Line(TAtlasOwnTileSettings.Entries(mSettings, cTeam)), cTeamBugs);
-  mSettings.WelcomePageWidgetsHidden := cTeamBugs;
+  PutSetting(mSettings, 'WelcomePageWidgetsHidden', cTeamBugs);
   Assert.DoesNotContain(Line(TAtlasOwnTileSettings.Entries(mSettings, cTeam)), cTeamBugs, 'auch ausgeblendet nicht');
   mSettings := TAtlasOwnTileSettings.WithShown(mSettings, 'atlas.widget.n3', False);
   Assert.EndsWith('(' + cTeamBugs + ')', Line(TAtlasOwnTileSettings.Entries(mSettings, cTeam)), 'jetzt ist Platz');
@@ -180,7 +182,7 @@ var
 begin
   mSettings := TAtlasOwnTileSettings.WithShown(Settings, cBugs, False);
   Assert.IsFalse(TAtlasOwnTileSettings.IsOn(mSettings, cBugs));
-  Assert.AreEqual('', mSettings.WelcomePageWidgetsHidden);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsHidden);
   mSettings := TAtlasOwnTileSettings.WithShown(mSettings, cBugs, True);
   Assert.IsTrue(TAtlasOwnTileSettings.IsOn(mSettings, cBugs));
   Assert.IsFalse(TAtlasOwnTileSettings.IsOn(mSettings, cNote));
@@ -192,12 +194,12 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasOwnTileSettings.WithShown(Settings, cTeamBugs, False);
-  Assert.AreEqual(cTeamBugs, mSettings.WelcomePageWidgetsHidden);
-  Assert.AreEqual(cItems, mSettings.WelcomePageWidgetsItems);
+  Assert.AreEqual(cTeamBugs, TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsHidden);
+  Assert.AreEqual(cItems, TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems);
   Assert.IsFalse(TAtlasOwnTileSettings.IsOn(mSettings, cTeamBugs));
   Assert.IsTrue(TAtlasOwnTileSettings.IsOn(mSettings, cBugs), 'gleiche Kennung, andere Herkunft');
   mSettings := TAtlasOwnTileSettings.WithShown(mSettings, cTeamBugs, True);
-  Assert.AreEqual('', mSettings.WelcomePageWidgetsHidden);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsHidden);
 end;
 
 procedure TAtlasOwnTileSettingsTests.UnknownTilesChangeNothing;
@@ -205,7 +207,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasOwnTileSettings.WithShown(Settings, 'atlas.widget.weg', False);
-  Assert.AreEqual(cItems, mSettings.WelcomePageWidgetsItems);
+  Assert.AreEqual(cItems, TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems);
   Assert.IsTrue(TAtlasOwnTileSettings.IsOn(mSettings, 'atlas.widget.weg'));
 end;
 
@@ -218,12 +220,14 @@ begin
   mTile := TAtlasOwnTiles.Read(cItems, TAtlasOwnTileSource.Personal)[0];
   mTile.Title := 'Neu';
   mSettings := TAtlasOwnTileSettings.WithTile(Settings, mTile);
-  mTiles := TAtlasOwnTiles.Read(mSettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal);
+  mTiles := TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal);
   Assert.AreEqual(2, Integer(Length(mTiles)));
   Assert.AreEqual('Neu', mTiles[0].Title);
   Assert.AreEqual('Notiz', mTiles[1].Title);
   mTile.Id := 'weg';
-  Assert.AreEqual(cItems, TAtlasOwnTileSettings.WithTile(Settings, mTile).WelcomePageWidgetsItems,
+  Assert.AreEqual(cItems,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTile(Settings, mTile)).WelcomePageWidgetsItems,
     'eine inzwischen gelöschte Kachel kommt nicht zurück');
 end;
 
@@ -233,7 +237,8 @@ var
 begin
   mTile := TAtlasOwnTiles.Read(cTeam, TAtlasOwnTileSource.Team)[0];
   mTile.Title := 'Neu';
-  Assert.AreEqual(cItems, TAtlasOwnTileSettings.WithTile(Settings, mTile).WelcomePageWidgetsItems);
+  Assert.AreEqual(cItems,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTile(Settings, mTile)).WelcomePageWidgetsItems);
 end;
 
 procedure TAtlasOwnTileSettingsTests.TicksATaskOfTheShownText;
@@ -247,13 +252,16 @@ begin
   mTile := TAtlasOwnTiles.Read(cItems, TAtlasOwnTileSource.Personal)[1];
   mTile.Text := cText;
   mSettings := TAtlasOwnTileSettings.WithTile(Settings, mTile);
-  mTile := TAtlasOwnTiles.Read(mSettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal)[1];
+  mTile := TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal)[1];
   mSettings := TAtlasOwnTileSettings.WithTask(mSettings, cNote, 1, mTile.Text);
   Assert.AreEqual(mTile.Text.Replace('- [ ] Tag', '- [x] Tag'),
-    TAtlasOwnTiles.Read(mSettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal)[1].Text);
-  mTile := TAtlasOwnTiles.Read(mSettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal)[1];
+    TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal)[1].Text);
+  mTile := TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal)[1];
   mSettings := TAtlasOwnTileSettings.WithTask(mSettings, cNote, 0, mTile.Text);
-  Assert.Contains(mSettings.WelcomePageWidgetsItems, '- [ ] Version');
+  Assert.Contains(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems, '- [ ] Version');
 end;
 
 procedure TAtlasOwnTileSettingsTests.TickOnAnOldTextChangesNothing;
@@ -265,12 +273,18 @@ begin
   mTile := TAtlasOwnTiles.Read(cItems, TAtlasOwnTileSource.Personal)[1];
   mTile.Text := '- [ ] a';
   mSettings := TAtlasOwnTileSettings.WithTile(Settings, mTile);
-  mBefore := mSettings.WelcomePageWidgetsItems;
-  Assert.AreEqual(mBefore, TAtlasOwnTileSettings.WithTask(mSettings, cNote, 0, '- [ ] alt').WelcomePageWidgetsItems);
-  Assert.AreEqual(mBefore, TAtlasOwnTileSettings.WithTask(mSettings, cNote, 7, '- [ ] a').WelcomePageWidgetsItems);
-  Assert.AreEqual(mBefore, TAtlasOwnTileSettings.WithTask(mSettings, cTeamBugs, 0, '- [ ] a').WelcomePageWidgetsItems,
+  mBefore := TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems;
+  Assert.AreEqual(mBefore,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, cNote, 0,
+    '- [ ] alt')).WelcomePageWidgetsItems);
+  Assert.AreEqual(mBefore,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, cNote, 7, '- [ ] a')).WelcomePageWidgetsItems);
+  Assert.AreEqual(mBefore,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, cTeamBugs, 0,
+    '- [ ] a')).WelcomePageWidgetsItems,
     'die .atlas gehört dem Team');
-  Assert.AreEqual(mBefore, TAtlasOwnTileSettings.WithTask(mSettings, cBugs, 0, '').WelcomePageWidgetsItems);
+  Assert.AreEqual(mBefore,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, cBugs, 0, '')).WelcomePageWidgetsItems);
 end;
 
 procedure TAtlasOwnTileSettingsTests.ChangesKeepWhatAtlasDoesNotKnow;
@@ -279,15 +293,17 @@ var
   mTile: TAtlasOwnTile;
 begin
   mSettings := Settings;
-  mSettings.WelcomePageWidgetsItems := cForeign;
+  PutSetting(mSettings, 'WelcomePageWidgetsItems', cForeign);
   Assert.AreEqual(cForeign.Replace('com"}]}', 'com"}],"enabled":false}'),
-    TAtlasOwnTileSettings.WithShown(mSettings, 'atlas.widget.l', False).WelcomePageWidgetsItems, 'ausgeblendet');
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithShown(mSettings, 'atlas.widget.l',
+    False)).WelcomePageWidgetsItems, 'ausgeblendet');
   mTile := TAtlasOwnTiles.Read(cForeign, TAtlasOwnTileSource.Personal)[0];
   mTile.Query := 'Reviews';
   Assert.AreEqual(cForeign.Replace('"Bugs"', '"Reviews"'),
-    TAtlasOwnTileSettings.WithTile(mSettings, mTile).WelcomePageWidgetsItems, 'bearbeitet');
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTile(mSettings, mTile)).WelcomePageWidgetsItems, 'bearbeitet');
   Assert.AreEqual(cForeign.Replace('- [ ] a', '- [x] a'),
-    TAtlasOwnTileSettings.WithTask(mSettings, 'atlas.widget.n', 0, '- [ ] a').WelcomePageWidgetsItems, 'abgehakt');
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, 'atlas.widget.n', 0,
+    '- [ ] a')).WelcomePageWidgetsItems, 'abgehakt');
 end;
 
 procedure TAtlasOwnTileSettingsTests.UnreadableTextIsNeverReplaced;
@@ -296,12 +312,15 @@ var
   mTile: TAtlasOwnTile;
 begin
   mSettings := Settings;
-  mSettings.WelcomePageWidgetsItems := cBroken;
+  PutSetting(mSettings, 'WelcomePageWidgetsItems', cBroken);
   mTile := TAtlasOwnTiles.Read(cItems, TAtlasOwnTileSource.Personal)[0];
   mTile.Title := 'Neu';
-  Assert.AreEqual(cBroken, TAtlasOwnTileSettings.WithShown(mSettings, cBugs, False).WelcomePageWidgetsItems);
-  Assert.AreEqual(cBroken, TAtlasOwnTileSettings.WithTile(mSettings, mTile).WelcomePageWidgetsItems);
-  Assert.AreEqual(cBroken, TAtlasOwnTileSettings.WithTask(mSettings, cNote, 0, 'a').WelcomePageWidgetsItems);
+  Assert.AreEqual(cBroken,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithShown(mSettings, cBugs, False)).WelcomePageWidgetsItems);
+  Assert.AreEqual(cBroken,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTile(mSettings, mTile)).WelcomePageWidgetsItems);
+  Assert.AreEqual(cBroken,
+    TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, cNote, 0, 'a')).WelcomePageWidgetsItems);
 end;
 
 initialization

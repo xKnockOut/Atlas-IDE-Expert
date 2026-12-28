@@ -177,7 +177,6 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   System.Classes,
-  Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -186,6 +185,7 @@ uses
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
@@ -636,7 +636,7 @@ begin
   begin
     Exit;
   end;
-  mItems := TAtlasWelcomeQuickActions.ParseItems(TAtlasSettings.Current.WelcomePageQuickActionsItems);
+  mItems := TAtlasWelcomeQuickActions.ParseItems(TAtlasWelcomeSettings.Current.WelcomePageQuickActionsItems);
   // Aufgaben des Projekts nur nachschlagen, wenn der Knopf eingestellt ist; ohne Aufgaben genügt ein Vorschlag zum
   // Einrichten (#2298).
   mShowTasks := (TAtlasQuickAction.Tasks in mItems) and TAtlasSettings.Current.TasksEnabled
@@ -1051,7 +1051,7 @@ end;
 
 function TAtlasIdeQuickActions.ConsoleProgram: string;
 begin
-  Result := TAtlasWelcomeQuickActions.NormalizedConsole(TAtlasSettings.Current.WelcomePageQuickActionsConsole);
+  Result := TAtlasWelcomeQuickActions.NormalizedConsole(TAtlasWelcomeSettings.Current.WelcomePageQuickActionsConsole);
 end;
 
 end.

@@ -112,7 +112,9 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cItems = '[{"id":"bugs","title":"Fehler","type":"query","connection":"Firma","query":"Bugs"},' +
@@ -284,8 +286,8 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-owntiles-' + TGUID.NewGuid.ToString);
   FNow := EncodeDateTime(2026, 12, 22, 12, 0, 0, 0);
   FSettings := TAtlasPluginSettings.Defaults;
-  FSettings.WelcomePageWidgets := True;
-  FSettings.WelcomePageWidgetsItems := cItems;
+  PutSetting(FSettings, 'WelcomePageWidgets', True);
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', cItems);
   FTeam := cTeam;
   FProject := cProject;
   FNumbers := Default(TAtlasOwnTileNumbers);
@@ -386,7 +388,7 @@ end;
 
 procedure TAtlasIdeOwnTilesTests.ProvidesPersonalAndTeamTiles;
 begin
-  FSettings.WelcomePageWidgetsHidden := cTeamBugs;
+  PutSetting(FSettings, 'WelcomePageWidgetsHidden', cTeamBugs);
   FTiles.Sync;
   Assert.AreEqual('bugs=Fehler links=Links (team.bugs) zahlen=Zahlen · App', Provided);
   Assert.IsTrue(FProvided[cBugs].Info.Order > 100, 'unter den eingebauten');
@@ -397,7 +399,7 @@ end;
 procedure TAtlasIdeOwnTilesTests.SwitchedOffMeansNoTilesAndNoTimer;
 begin
   PlaceView(cBugs);
-  FSettings.WelcomePageWidgets := False;
+  PutSetting(FSettings, 'WelcomePageWidgets', False);
   FTiles.Sync;
   RunLater;
   Assert.AreEqual('', Provided);
@@ -424,12 +426,12 @@ var
 begin
   mBefore := FProvided[cBugs];
   TakeLog;
-  FSettings.WelcomePageWidgetsItems := cItems.Replace('"Fehler"', '"Offen"');
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', cItems.Replace('"Fehler"', '"Offen"'));
   FTiles.Sync;
   Assert.AreEqual('Kopf ' + cBugs, TakeLog);
   Assert.IsTrue(mBefore = FProvided[cBugs]);
   Assert.AreEqual('Offen', mBefore.Info.Title);
-  FSettings.WelcomePageWidgetsItems := cItems.Replace('"id":"bugs",', '"id":"bugs","enabled":false,');
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', cItems.Replace('"id":"bugs",', '"id":"bugs","enabled":false,'));
   FTiles.Sync;
   Assert.IsFalse(mBefore.Enabled);
 end;
@@ -437,7 +439,7 @@ end;
 procedure TAtlasIdeOwnTilesTests.ChangedContentIsReportedOnce;
 begin
   TakeLog;
-  FSettings.WelcomePageWidgetsItems := cItems.Replace('wiki.example', 'doku.example');
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', cItems.Replace('wiki.example', 'doku.example'));
   FTiles.Sync;
   Assert.AreEqual('Inhalt ' + cLinks, TakeLog);
   FTiles.Sync;
@@ -463,14 +465,14 @@ begin
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(cBugs, 0, '').MovedTo(cNumbers, 0, ''));
   FSettings := TAtlasWelcomeCustomizing.Stored(FSettings, mLayouts);
   TakeLog;
-  FSettings.WelcomePageWidgetsItems := '[{"id":"zahlen","title":"Zahlen","type":"numbers"}]';
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', '[{"id":"zahlen","title":"Zahlen","type":"numbers"}]');
   FTiles.Sync;
   Assert.AreEqual('team.bugs=Release zahlen=Zahlen · App', Provided);
   TakeLog;
   RunLater;
   Assert.AreEqual('gespeichert', TakeLog, 'Plätze gelöschter Kacheln, aufgeschoben und einmal');
-  Assert.DoesNotContain(FSettings.WelcomePageLayouts, cBugs);
-  Assert.Contains(FSettings.WelcomePageLayouts, cNumbers);
+  Assert.DoesNotContain(TAtlasWelcomeSettings.From(FSettings).WelcomePageLayouts, cBugs);
+  Assert.Contains(TAtlasWelcomeSettings.From(FSettings).WelcomePageLayouts, cNumbers);
   RunLater;
   Assert.AreEqual('', TakeLog);
 end;
@@ -479,7 +481,7 @@ procedure TAtlasIdeOwnTilesTests.UnreadableSettingsForgetNothing;
 begin
   RunLater;
   TakeLog;
-  FSettings.WelcomePageWidgetsItems := '[{"id":';
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', '[{"id":');
   FTiles.Sync;
   TakeLog;
   RunLater;
@@ -647,7 +649,9 @@ begin
   RunLater;
   Assert.AreEqual('Fehler', mShown);
   Assert.AreEqual('gespeichert', TakeLog);
-  Assert.AreEqual('Neu', TAtlasOwnTiles.Read(FSettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal)[0].Title);
+  Assert.AreEqual('Neu',
+    TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(FSettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal)[0].Title);
   FTiles.OnEdit := nil;
 end;
 
@@ -688,7 +692,7 @@ procedure TAtlasIdeOwnTilesTests.TickingATaskIsSaved;
 const
   cNote = 'atlas.widget.notiz';
 begin
-  FSettings.WelcomePageWidgetsItems := '[{"id":"notiz","title":"Notiz","type":"note","text":"- [ ] Tag"}]';
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', '[{"id":"notiz","title":"Notiz","type":"note","text":"- [ ] Tag"}]');
   FTiles.Sync;
   RunLater;
   TakeLog;

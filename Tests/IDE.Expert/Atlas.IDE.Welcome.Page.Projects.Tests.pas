@@ -62,7 +62,9 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Projects.TestSupport;
+  Atlas.Plugin.Projects.TestSupport,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 function Entry(const ASummary: TAtlasProjectSummary): TAtlasProjectEntry;
 begin
@@ -268,15 +270,15 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.WelcomePageProjectStatus);
-  Assert.AreEqual(TAtlasWelcomeProjects.cDefaultMax, mSettings.WelcomePageMaxProjects);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(mSettings).WelcomePageProjectStatus);
+  Assert.AreEqual(TAtlasWelcomeProjects.cDefaultMax, TAtlasWelcomeSettings.From(mSettings).WelcomePageMaxProjects);
   Assert.IsTrue(mSettings.WelcomePageRefreshVcs);
-  mSettings.WelcomePageMaxProjects := 0;
+  PutSetting(mSettings, 'WelcomePageMaxProjects', 0);
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasWelcomeProjects.cMinMax, mSettings.WelcomePageMaxProjects);
-  mSettings.WelcomePageMaxProjects := 500;
+  Assert.AreEqual(TAtlasWelcomeProjects.cMinMax, TAtlasWelcomeSettings.From(mSettings).WelcomePageMaxProjects);
+  PutSetting(mSettings, 'WelcomePageMaxProjects', 500);
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasWelcomeProjects.cMaxMax, mSettings.WelcomePageMaxProjects);
+  Assert.AreEqual(TAtlasWelcomeProjects.cMaxMax, TAtlasWelcomeSettings.From(mSettings).WelcomePageMaxProjects);
 end;
 
 procedure TAtlasWelcomeProjectsTests.OpensWhenLastProjectClosed;
@@ -311,15 +313,15 @@ var
   mStore: IAtlasSettingsStore;
   mSettings: TAtlasPluginSettings;
 begin
-  Assert.IsTrue(TAtlasPluginSettings.Defaults.WelcomePageOpenWhenNoProject);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(TAtlasPluginSettings.Defaults).WelcomePageOpenWhenNoProject);
   mStore := TAtlasMemorySettingsStore.Create;
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageOpenWhenNoProject := False;
+  PutSetting(mSettings, 'WelcomePageOpenWhenNoProject', False);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('WelcomePageOpenWhenNoProject', 1), 'Registry-Name');
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.Load(mStore);
-  Assert.IsFalse(mSettings.WelcomePageOpenWhenNoProject);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(mSettings).WelcomePageOpenWhenNoProject);
 end;
 
 initialization

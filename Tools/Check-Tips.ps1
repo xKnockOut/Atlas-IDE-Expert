@@ -7,7 +7,8 @@
     - Titel und Text je deutsch und englisch vorhanden.
     - command, try und Befehle unter usage, die mit "Atlas." beginnen, sind Befehle der Befehlspalette oder
       Atlas-Tasten (stehen als 'Atlas.…' in den Quellen des Plugins).
-    - setting ist ein Registry-Name aus Atlas.Plugin.Settings.Values.<Bereich>.pas (Schalter oder Auswahl).
+    - setting ist ein Registry-Name aus Atlas.Plugin.Settings.Values.<Bereich>.pas oder Atlas.IDE.<Modul>.….Settings.pas
+      (Schalter oder Auswahl).
     - Jeder Tipp hat ein Bild: echte PNG-Datei unter Setup/Tipps mit 320 × 180 Pixeln und daneben <name>@2x.png
       mit 640 × 360 (Anzeige bei 100 % bzw. ab 125 %), dazu die Vorlage Tools/Tipps/Vorlagen/<name>.html, aus
       der Tools/Tipps/Render-Tips.mjs beide erzeugt.
@@ -55,8 +56,9 @@ $PluginSources = @(@(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory
     Where-Object { Test-Path $_ })
 $PluginFiles = @($PluginSources | ForEach-Object { Get-ChildItem -Recurse -Filter '*.pas' $_ })
 $Sources = ($PluginFiles | ForEach-Object { Get-Content -Raw $_.FullName }) -join "`n"
-# Registry-Namen aus Exchange der Bereichs-Units von TAtlasPluginSettings (Atlas.Plugin.Settings.Values.<Bereich>).
-$SettingsUnits = ($PluginFiles | Where-Object Name -like 'Atlas.Plugin.Settings.Values.*.pas' | ForEach-Object { Get-Content -Raw $_.FullName }) -join "`n"
+# Registry-Namen aus Exchange der Bereichs-Units von TAtlasPluginSettings (Atlas.Plugin.Settings.Values.<Bereich>) und
+# der Module (Atlas.IDE.<Modul>.….Settings).
+$SettingsUnits = ($PluginFiles | Where-Object { $_.Name -like 'Atlas.Plugin.Settings.Values.*.pas' -or $_.Name -like 'Atlas.IDE.*.Settings.pas' } | ForEach-Object { Get-Content -Raw $_.FullName }) -join "`n"
 $Settings = [regex]::Matches($SettingsUnits, "AIo\.(?:Flag|Number|Text|TrimmedText)\('([A-Za-z]+)'") | ForEach-Object { $_.Groups[1].Value }
 $Templates = Join-Path $Root 'Tools/Tipps/Vorlagen'
 
@@ -116,7 +118,7 @@ foreach ($Tip in $Tips) {
     }
     $Setting = [string](Field $Tip 'setting')
     if ($Setting -ne '' -and $Settings -notcontains $Setting) {
-        $Errors.Add("${Id}: Einstellung $Setting gibt es nicht (Registry-Name aus Atlas.Plugin.Settings.Values.<Bereich>)")
+        $Errors.Add("${Id}: Einstellung $Setting gibt es nicht (Registry-Name aus Atlas.Plugin.Settings.Values.<Bereich> oder den Einstellungen eines Moduls)")
     }
     $Image = [string](Field $Tip 'image')
     $Path = $null

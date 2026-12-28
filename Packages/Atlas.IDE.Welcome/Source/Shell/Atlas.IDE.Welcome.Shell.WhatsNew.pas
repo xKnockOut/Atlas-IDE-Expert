@@ -104,6 +104,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.QuickToggles,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
@@ -134,12 +135,12 @@ end;
 
 function TAtlasIdeWhatsNew.Mode: TAtlasWhatsNewMode;
 begin
-  Result := TAtlasWhatsNew.ModeOf(TAtlasSettings.Current.WelcomePageWhatsNew);
+  Result := TAtlasWhatsNew.ModeOf(TAtlasWelcomeSettings.Current.WelcomePageWhatsNew);
 end;
 
 procedure TAtlasIdeWhatsNew.Start;
 var
-  mStored: TAtlasPluginSettings;
+  mStored: TAtlasWelcomeSettings;
   mCurrent, mJson: string;
 begin
   FFolder := FindFolder(TAtlasIdeHost.InstallFolder);
@@ -148,7 +149,7 @@ begin
   begin
     FVersions := TAtlasWhatsNew.Parse(mJson);
   end;
-  mStored := TAtlasSettings.Stored;
+  mStored := TAtlasWelcomeSettings.Stored;
   FSeen := mStored.WhatsNewSeen;
   if TAtlasWhatsNew.SeenAfterStart(FSeen, FCurrent) <> FSeen then
   begin
@@ -158,15 +159,15 @@ begin
     TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage,
       procedure
       var
-        Next: TAtlasPluginSettings;
+        mNext: TAtlasWelcomeSettings;
       begin
-        Next := TAtlasSettings.Stored;
-        if Next.WhatsNewSeen <> '' then
+        mNext := TAtlasWelcomeSettings.Stored;
+        if mNext.WhatsNewSeen <> '' then
         begin
           Exit;
         end;
-        Next.WhatsNewSeen := mCurrent;
-        TAtlasSettings.Update(Next);
+        mNext.WhatsNewSeen := mCurrent;
+        mNext.Update;
       end);
   end;
   TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cNews,
@@ -357,16 +358,16 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     var
-      Next: TAtlasPluginSettings;
+      mNext: TAtlasWelcomeSettings;
     begin
       if View = TAtlasWhatsNewView.Unread then
       begin
         // „Gelesen“: Die aktuelle Version gilt als gesehen, auch nach einem Neustart.
         FSeen := FCurrent;
         FManual := False;
-        Next := TAtlasSettings.Stored;
-        Next.WhatsNewSeen := FCurrent;
-        TAtlasSettings.Update(Next);
+        mNext := TAtlasWelcomeSettings.Stored;
+        mNext.WhatsNewSeen := FCurrent;
+        mNext.Update;
       end
       else
       begin

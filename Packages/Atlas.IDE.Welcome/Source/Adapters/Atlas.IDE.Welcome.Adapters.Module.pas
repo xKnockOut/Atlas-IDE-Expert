@@ -24,6 +24,9 @@ type
     /// <summary>Die Seite läuft.</summary>
     HasPage: TFunc<Boolean>;
     CanCustomize: TFunc<Boolean>;
+    /// <summary>Atlas-Bereiche auf der Willkommensseite der IDE sind eingeschaltet, mit (True) bzw. ohne das
+    /// Atlas-Layout.</summary>
+    IdePageWith: TFunc<Boolean, Boolean>;
     ShowStart: TProc;
     ApplyLayout: TProc;
     ResetLayout: TProc;
@@ -63,6 +66,10 @@ type
     function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
     /// <summary>Ist die Willkommensseite eingeschaltet und angelegt?</summary>
     function ShownPage: Boolean;
+    /// <summary>Befehl „Layout anwenden“ sichtbar: Bereiche auf der Seite der IDE, noch mit deren Layout.</summary>
+    function ApplyVisible: Boolean;
+    /// <summary>Befehl „Layout zurücksetzen“ sichtbar: Bereiche auf der Seite der IDE im Atlas-Layout.</summary>
+    function ResetVisible: Boolean;
     /// <summary>Befehl „Seite anpassen“ sichtbar: Seite angelegt und eigenes Layout erlaubt.</summary>
     function CustomizeVisible: Boolean;
     /// <summary>Befehl „Projekt einrichten“ sichtbar: Der Bereich ist gerade aktiv.</summary>
@@ -112,7 +119,6 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access;
 
 { Sichtbarkeit wie früher im Atlas-Menü }
@@ -120,25 +126,6 @@ uses
 function PageVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.WelcomePage;
-end;
-
-function IdePageWith(AAtlas: Boolean): Boolean;
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasSettings.Current;
-  Result := mSettings.WelcomePage and mSettings.WelcomePageIdePage and
-    (SameText(mSettings.WelcomePageLayout, 'atlas') = AAtlas);
-end;
-
-function ApplyVisible: Boolean;
-begin
-  Result := IdePageWith(False);
-end;
-
-function ResetVisible: Boolean;
-begin
-  Result := IdePageWith(True);
 end;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
@@ -176,6 +163,16 @@ end;
 function TAtlasWelcomeModule.ShownPage: Boolean;
 begin
   Result := TAtlasSettings.Current.WelcomePage and FHooks.HasPage();
+end;
+
+function TAtlasWelcomeModule.ApplyVisible: Boolean;
+begin
+  Result := FHooks.IdePageWith(False);
+end;
+
+function TAtlasWelcomeModule.ResetVisible: Boolean;
+begin
+  Result := FHooks.IdePageWith(True);
 end;
 
 function TAtlasWelcomeModule.CustomizeVisible: Boolean;

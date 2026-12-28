@@ -262,7 +262,8 @@ uses
   Atlas.IDE.Welcome.Page.OwnTileCache,
   Atlas.IDE.Welcome.Page.OwnTileSettings,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.Text.WebAddress;
+  Atlas.Text.WebAddress,
+  Atlas.IDE.Welcome.Page.Settings;
 
 type
   /// <summary>Umsetzung von IAtlasOwnTilesLink.</summary>
@@ -728,7 +729,7 @@ var
 begin
   mSettings := FAccess.Settings();
   FProject := FAccess.Project();
-  NoteDeleted(mSettings.WelcomePageWidgetsItems);
+  NoteDeleted(TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems);
   mTiles := TAtlasOwnTileSettings.Entries(mSettings, FAccess.Team());
   mKeep := TList<string>.Create;
   try
@@ -854,7 +855,8 @@ begin
   mIds := AIds;
   TAtlasOwnTileCache.Cleanup(FAccess.Folder, FPersonals.Ids, FAccess.NowUtc());
   mSettings := FAccess.Settings();
-  if TAtlasWelcomeCustomizing.Forgotten(mSettings, mIds).WelcomePageLayouts <> mSettings.WelcomePageLayouts then
+  if TAtlasWelcomeSettings.From(TAtlasWelcomeCustomizing.Forgotten(mSettings, mIds)).WelcomePageLayouts <>
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts then
   begin
     FAccess.Change(
       function(AStored: TAtlasPluginSettings): TAtlasPluginSettings
@@ -1081,8 +1083,8 @@ begin
   mId := AId;
   mText := AText;
   mSettings := FAccess.Settings();
-  if TAtlasOwnTileSettings.WithTask(mSettings, mId, ATask, mText).WelcomePageWidgetsItems =
-    mSettings.WelcomePageWidgetsItems then
+  if TAtlasWelcomeSettings.From(TAtlasOwnTileSettings.WithTask(mSettings, mId, ATask, mText)).WelcomePageWidgetsItems =
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems then
   begin
     Exit;
   end;

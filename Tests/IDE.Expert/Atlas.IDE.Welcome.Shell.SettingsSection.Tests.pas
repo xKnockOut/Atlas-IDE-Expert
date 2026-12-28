@@ -68,7 +68,9 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Shell.Texts;
+  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 type
   /// <summary>Anbieter der Tests: liefert den vorbereiteten Abschnitt.</summary>
@@ -252,29 +254,29 @@ end;
 
 procedure AssertSavedStart(const ASaved: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ASaved.WelcomePageIdePage);
-  Assert.AreEqual('atlas', ASaved.WelcomePageLayout);
-  Assert.IsTrue(ASaved.WelcomePageOpenOnStart);
-  Assert.IsFalse(ASaved.WelcomePageOpenWhenNoProject);
-  Assert.IsFalse(ASaved.WelcomePageHeader);
-  Assert.IsFalse(ASaved.WelcomePageGreeting);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageIdePage);
+  Assert.AreEqual('atlas', TAtlasWelcomeSettings.From(ASaved).WelcomePageLayout);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(ASaved).WelcomePageOpenOnStart);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageOpenWhenNoProject);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageHeader);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageGreeting);
   Assert.IsFalse(ASaved.WelcomePageSearch);
-  Assert.IsFalse(ASaved.WelcomePageSearchSymbols);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageSearchSymbols);
   Assert.AreEqual($6046, ASaved.WelcomePageSearchKey);
-  Assert.AreEqual('always', ASaved.WelcomePageWhatsNew);
-  Assert.IsFalse(ASaved.WelcomePageContinue);
-  Assert.AreEqual(20, ASaved.WelcomePageContinueCount, 'auf 1–20 begrenzt');
-  Assert.IsFalse(ASaved.WelcomePageContinueIncoming);
-  Assert.IsTrue(ASaved.WelcomePageContinueFetch);
-  Assert.IsFalse(ASaved.WelcomePageContinueIssues);
-  Assert.AreEqual(30, ASaved.WelcomePageContinueIssuesCount, 'auf 1–30 begrenzt');
-  Assert.IsFalse(ASaved.WelcomePageSaved);
-  Assert.IsFalse(ASaved.WelcomePageProjectStatus);
-  Assert.AreEqual(30, ASaved.WelcomePageMaxProjects, 'auf 1–30 begrenzt');
+  Assert.AreEqual('always', TAtlasWelcomeSettings.From(ASaved).WelcomePageWhatsNew);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageContinue);
+  Assert.AreEqual(20, TAtlasWelcomeSettings.From(ASaved).WelcomePageContinueCount, 'auf 1–20 begrenzt');
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageContinueIncoming);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(ASaved).WelcomePageContinueFetch);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageContinueIssues);
+  Assert.AreEqual(30, TAtlasWelcomeSettings.From(ASaved).WelcomePageContinueIssuesCount, 'auf 1–30 begrenzt');
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageSaved);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageProjectStatus);
+  Assert.AreEqual(30, TAtlasWelcomeSettings.From(ASaved).WelcomePageMaxProjects, 'auf 1–30 begrenzt');
   Assert.IsFalse(ASaved.WelcomePageRefreshVcs);
   Assert.IsFalse(ASaved.WelcomePageTrends);
   Assert.AreEqual(100, ASaved.WelcomePageTrendsPoints, 'auf 2–100 begrenzt');
-  Assert.AreEqual('warnings,todos,methodLength', ASaved.WelcomePageTrendsSeries);
+  Assert.AreEqual('warnings,todos,methodLength', TAtlasWelcomeSettings.From(ASaved).WelcomePageTrendsSeries);
   Assert.IsFalse(ASaved.WelcomePageTests);
   Assert.AreEqual(50, ASaved.WelcomePageTestsMaxFailures, 'auf 1–50 begrenzt');
   Assert.IsTrue(ASaved.WelcomePageTestsCi);
@@ -290,24 +292,25 @@ end;
 procedure AssertSavedMore(const ASaved: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASaved.WelcomePageQuickActions);
-  Assert.AreEqual('build,tests,pull,folder,tasks', ASaved.WelcomePageQuickActionsItems, 'ohne run und console');
-  Assert.AreEqual('pwsh.exe', ASaved.WelcomePageQuickActionsConsole);
+  Assert.AreEqual('build,tests,pull,folder,tasks', TAtlasWelcomeSettings.From(ASaved).WelcomePageQuickActionsItems,
+    'ohne run und console');
+  Assert.AreEqual('pwsh.exe', TAtlasWelcomeSettings.From(ASaved).WelcomePageQuickActionsConsole);
   Assert.AreEqual(0, ASaved.WelcomePageQuickActionsBuildKey, 'leer = keine Taste');
   Assert.AreEqual($C054, ASaved.WelcomePageQuickActionsTestKey);
-  Assert.IsFalse(ASaved.WelcomePageUnsaved);
-  Assert.AreEqual(2, ASaved.WelcomePageUnsavedMinAgeHours);
-  Assert.AreEqual(48, ASaved.WelcomePageUnsavedWarnHours);
-  Assert.AreEqual(48, ASaved.WelcomePageUnsavedAlertHours, 'rot nie vor gelb');
-  Assert.IsTrue(ASaved.WelcomePageUnsavedHideWhenClean);
-  Assert.IsFalse(ASaved.WelcomePageStatusTile);
-  Assert.IsTrue(ASaved.WelcomePageStatusTileOnlyProblems);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageUnsaved);
+  Assert.AreEqual(2, TAtlasWelcomeSettings.From(ASaved).WelcomePageUnsavedMinAgeHours);
+  Assert.AreEqual(48, TAtlasWelcomeSettings.From(ASaved).WelcomePageUnsavedWarnHours);
+  Assert.AreEqual(48, TAtlasWelcomeSettings.From(ASaved).WelcomePageUnsavedAlertHours, 'rot nie vor gelb');
+  Assert.IsTrue(TAtlasWelcomeSettings.From(ASaved).WelcomePageUnsavedHideWhenClean);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageStatusTile);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(ASaved).WelcomePageStatusTileOnlyProblems);
   Assert.IsFalse(ASaved.WelcomePageDiscover);
   Assert.IsFalse(ASaved.TipsUsageTracking);
-  Assert.IsFalse(ASaved.WelcomePageHelp);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageHelp);
   Assert.AreEqual('https://example.org/issues/new', ASaved.WelcomePageHelpReportUrl);
-  Assert.AreEqual('D:\Diagnose', ASaved.WelcomePageHelpReportFolder);
-  Assert.IsFalse(ASaved.WelcomePageProjectSetup);
-  Assert.IsFalse(ASaved.WelcomePageNewFromTemplate);
+  Assert.AreEqual('D:\Diagnose', TAtlasWelcomeSettings.From(ASaved).WelcomePageHelpReportFolder);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageProjectSetup);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(ASaved).WelcomePageNewFromTemplate);
 end;
 
 /// <summary>Nach erneutem Laden der gespeicherten Werte.</summary>
@@ -364,7 +367,7 @@ begin
     // Keine Webadresse als Ziel: die Vorgabe.
     FSection.More.HelpReportUrl.Text := 'cmd.exe';
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('off', mSaved.WelcomePageWhatsNew);
+    Assert.AreEqual('off', TAtlasWelcomeSettings.From(mSaved).WelcomePageWhatsNew);
     Assert.AreEqual(TAtlasPluginSettings.cDefaultHelpReportUrl, mSaved.WelcomePageHelpReportUrl);
   finally
     mPage.Free;
@@ -453,11 +456,11 @@ begin
     FSection.Start.CustomLayout.Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.WelcomePageCustomLayout);
-    Assert.AreEqual('Vortrag', mSaved.WelcomePageActiveLayout);
-    Assert.AreEqual(1, mSaved.WelcomePageColumns);
+    Assert.IsFalse(TAtlasWelcomeSettings.From(mSaved).WelcomePageCustomLayout);
+    Assert.AreEqual('Vortrag', TAtlasWelcomeSettings.From(mSaved).WelcomePageActiveLayout);
+    Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSaved).WelcomePageColumns);
     Assert.IsFalse(mSaved.WelcomePageTests);
-    Assert.AreEqual('off', mSaved.WelcomePageWhatsNew);
+    Assert.AreEqual('off', TAtlasWelcomeSettings.From(mSaved).WelcomePageWhatsNew);
     mLayouts := TAtlasWelcomeCustomizing.Load(mSaved);
     Assert.AreEqual(2, Integer(Length(mLayouts.Items)));
     Assert.AreEqual('Standard', mLayouts.Items[0].Name);
@@ -473,8 +476,8 @@ begin
     Assert.AreEqual('2', FSection.Start.Columns.Text);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('', mSaved.WelcomePageLayouts, 'nur noch die Vorgabe');
-    Assert.AreEqual('Standard', mSaved.WelcomePageActiveLayout);
+    Assert.AreEqual('', TAtlasWelcomeSettings.From(mSaved).WelcomePageLayouts, 'nur noch die Vorgabe');
+    Assert.AreEqual('Standard', TAtlasWelcomeSettings.From(mSaved).WelcomePageActiveLayout);
     // „Einstellungen dazu …“ (#628) findet die Einstellungen des Moduls.
     Assert.IsTrue(mPage.Reveal('WelcomePageCustomLayout'));
     Assert.IsTrue(mPage.Reveal('WelcomePageColumns'));
@@ -586,7 +589,7 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.WelcomePageWidgetsItems := cPersonal;
+    PutSetting(mSettings, 'WelcomePageWidgetsItems', cPersonal);
     mPage.LoadFrom(mSettings);
     FSection.WindowReady;
     Assert.AreSame(mPage.NodeSheet('welcome.ownTiles'), SheetOf(FSection.OwnTiles.List));
@@ -595,10 +598,10 @@ begin
     Assert.IsTrue(FSection.OwnTiles.List.Items[1].Checked);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(cPersonal, mSaved.WelcomePageWidgetsItems);
+    Assert.AreEqual(cPersonal, TAtlasWelcomeSettings.From(mSaved).WelcomePageWidgetsItems);
     FSection.OwnTiles.List.Items[1].Checked := False;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('atlas.widget.team.stand', mSaved.WelcomePageWidgetsHidden);
+    Assert.AreEqual('atlas.widget.team.stand', TAtlasWelcomeSettings.From(mSaved).WelcomePageWidgetsHidden);
     Assert.IsTrue(mPage.Reveal('WelcomePageWidgetsItems'));
   finally
     mHost.Free;

@@ -125,6 +125,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Plugin.Settings.Access;
@@ -213,14 +214,14 @@ var
   mPlaced, mAdded: TArray<string>;
 begin
   mCurrent := TAtlasSettings.Current;
-  if not mCurrent.WelcomePageCustomLayout then
+  if not TAtlasWelcomeSettings.From(mCurrent).WelcomePageCustomLayout then
   begin
     Exit(TAtlasWelcomeLayout.Atlas);
   end;
   Result := TAtlasWelcomeCustomizing.Placed(TAtlasWelcomeCustomizing.Load(mCurrent).Current, Registered, AWeight,
     mPlaced, mAdded);
   // Ein eigenes Layout ist gespeichert: neue Bereiche dort aufnehmen und melden.
-  if ((mPlaced <> nil) or (mAdded <> nil)) and (Trim(TAtlasSettings.Stored.WelcomePageLayouts) <> '') then
+  if ((mPlaced <> nil) or (mAdded <> nil)) and (Trim(TAtlasWelcomeSettings.Stored.WelcomePageLayouts) <> '') then
   begin
     AdoptLater(Result, mAdded);
   end;
@@ -328,7 +329,7 @@ var
   mCurrent: TAtlasPluginSettings;
 begin
   mCurrent := TAtlasSettings.Current;
-  Result := mCurrent.WelcomePage and mCurrent.WelcomePageCustomLayout;
+  Result := mCurrent.WelcomePage and TAtlasWelcomeSettings.From(mCurrent).WelcomePageCustomLayout;
 end;
 
 function TAtlasIdeWelcomeLayouts.Editing: Boolean;
@@ -388,15 +389,18 @@ end;
 
 procedure TAtlasIdeWelcomeLayouts.Arrange(const ALayout: TAtlasWelcomeLayout);
 var
+  mBefore, mAfter: TAtlasWelcomeSettings;
   mStored, mNext: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
   mStored := TAtlasSettings.Stored;
   mLayouts := TAtlasWelcomeCustomizing.Load(mStored);
   mNext := TAtlasWelcomeCustomizing.Stored(mStored, mLayouts.WithCurrent(ALayout));
-  if (mNext.WelcomePageLayouts <> mStored.WelcomePageLayouts) or
-    (mNext.WelcomePageColumns <> mStored.WelcomePageColumns)
-    or (mNext.WelcomePageActiveLayout <> mStored.WelcomePageActiveLayout) then
+  mBefore := TAtlasWelcomeSettings.From(mStored);
+  mAfter := TAtlasWelcomeSettings.From(mNext);
+  if (mAfter.WelcomePageLayouts <> mBefore.WelcomePageLayouts) or
+    (mAfter.WelcomePageColumns <> mBefore.WelcomePageColumns) or
+    (mAfter.WelcomePageActiveLayout <> mBefore.WelcomePageActiveLayout) then
   begin
     Save(mNext);
   end;
@@ -485,7 +489,8 @@ var
 begin
   mStored := TAtlasSettings.Stored;
   mNext := TAtlasWelcomeCustomizing.Switched(mStored, AName);
-  if mNext.WelcomePageActiveLayout <> mStored.WelcomePageActiveLayout then
+  if TAtlasWelcomeSettings.From(mNext).WelcomePageActiveLayout <>
+    TAtlasWelcomeSettings.From(mStored).WelcomePageActiveLayout then
   begin
     Save(mNext);
   end;
