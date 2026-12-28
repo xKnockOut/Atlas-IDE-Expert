@@ -727,7 +727,7 @@ begin
     end
     else
     begin
-      Chip(FData.Ancestors[mChain[mItem]].Name, FData.Ancestors[mChain[mItem]].Key = FData.Location.Key,
+      Chip(FData.Ancestors[mChain[mItem]].Name, FData.Ancestors[mChain[mItem]].IsAt(FData.Location),
         mChain[mItem]);
     end;
   end;

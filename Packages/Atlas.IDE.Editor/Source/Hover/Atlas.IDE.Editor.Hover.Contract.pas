@@ -38,6 +38,8 @@ type
     Character: Integer;
     /// <summary>Ist der Fundort bekannt (FileName nicht leer)?</summary>
     function HasLocation: Boolean;
+    /// <summary>Dieselbe Stelle wie AOther? Beide aus derselben Antwort: Dateiname, Zeile und Spalte genügen.</summary>
+    function IsAt(const AOther: TAtlasHoverTypeRef): Boolean;
     /// <summary>Typ aus dem JSON-Objekt AObject; leer ohne Objekt.</summary>
     class function FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef; static;
   end;
@@ -339,6 +341,12 @@ uses
 function TAtlasHoverTypeRef.HasLocation: Boolean;
 begin
   Result := FileName <> '';
+end;
+
+function TAtlasHoverTypeRef.IsAt(const AOther: TAtlasHoverTypeRef): Boolean;
+begin
+  Result := HasLocation and SameText(ExtractFileName(FileName), ExtractFileName(AOther.FileName)) and
+    (Line = AOther.Line) and (Character = AOther.Character);
 end;
 
 class function TAtlasHoverTypeRef.FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef;
@@ -1206,13 +1214,6 @@ begin
   end;
 end;
 
-/// <summary>Nennen A und B dieselbe Stelle? Beide aus derselben Antwort: Dateiname, Zeile und Spalte genügen.</summary>
-function SamePlace(const A, B: TAtlasHoverTypeRef): Boolean;
-begin
-  Result := A.HasLocation and SameText(ExtractFileName(A.FileName), ExtractFileName(B.FileName)) and
-    (A.Line = B.Line) and (A.Character = B.Character);
-end;
-
 class function TAtlasHoverData.FromHover(const AHover: TJSONValue): TAtlasHoverData;
 var
   mAtlas: TJSONObject;
@@ -1246,7 +1247,7 @@ begin
   ReadReassigned(Result, mAtlas);
   Result.Facts := TAtlasHoverFacts.FromJson(mAtlas);
   // Der angezeigte Typ selbst: erstes Kettenglied mit demselben Fundort.
-  if (Length(Result.Ancestors) > 0) and SamePlace(Result.Ancestors[0], Result.Location) then
+  if (Length(Result.Ancestors) > 0) and Result.Ancestors[0].IsAt(Result.Location) then
   begin
     Result.Location.Name := Result.Ancestors[0].Name;
   end;
