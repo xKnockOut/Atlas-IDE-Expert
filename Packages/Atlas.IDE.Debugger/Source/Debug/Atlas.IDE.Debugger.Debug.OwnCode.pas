@@ -66,17 +66,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.FolderList,
   Atlas.Text.Arrays,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.CallStack;
 
 function NormalFolder(const AFolder: string): string;
 begin
   // Wie der Wert der Einstellung (TAtlasFolderList, Base).
   Result := TAtlasFolderList.Normal(AFolder);
-end;
-
-function NormalPath(const APath: string): string;
-begin
-  Result := StringReplace(Trim(APath), '/', '\', [rfReplaceAll]);
 end;
 
 function Row(AKind: TAtlasDebugStackRowKind; AFirst, ACount: Integer; AFaded: Boolean): TAtlasDebugStackRow;
@@ -121,7 +117,7 @@ begin
   end;
   for mKnown in Folders do
   begin
-    if SameText(mKnown, mFolder) then
+    if TPathKeys.Same(mKnown, mFolder) then
     begin
       Exit;
     end;
@@ -131,17 +127,12 @@ end;
 
 function TAtlasDebugOwnCodeHelper.IsOwnFile(const APath: string): Boolean;
 var
-  mPath, mFolder: string;
+  mFolder: string;
 begin
-  mPath := NormalPath(APath);
-  if mPath = '' then
-  begin
-    Exit(False);
-  end;
   for mFolder in Folders do
   begin
     // Nur ganze Ordner: „C:\Projekt“ umfasst nicht „C:\Projekt2\A.pas“.
-    if SameText(Copy(mPath, 1, Length(mFolder) + 1), mFolder + '\') then
+    if TPathKeys.IsInside(APath, mFolder) then
     begin
       Exit(True);
     end;

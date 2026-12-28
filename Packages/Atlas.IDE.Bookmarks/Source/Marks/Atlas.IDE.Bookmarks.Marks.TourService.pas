@@ -54,6 +54,7 @@ implementation
 
 uses
   System.DateUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
@@ -169,7 +170,7 @@ end;
 /// <summary>Gleiche Datei wie der aufgenommene Rundgang: Änderungen der Leiste auch dort.</summary>
 procedure SyncRecording;
 begin
-  if SameFileName(GState.Recording.FileName, GState.Playing.FileName) then
+  if TPathKeys.Same(GState.Recording.FileName, GState.Playing.FileName) then
   begin
     GState.Recording := GState.Playing;
   end;
@@ -258,7 +259,7 @@ begin
     Say(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourStepAdded, [GState.Recording.Count, GState.Recording.Name]));
   end;
   // Läuft derselbe Rundgang, kennt die Leiste den neuen Schritt.
-  if SameFileName(GState.Recording.FileName, GState.Playing.FileName) then
+  if TPathKeys.Same(GState.Recording.FileName, GState.Playing.FileName) then
   begin
     GState.Playing := GState.Recording;
     GState.Ide.ShowTourBar(BarView(GState.Playing, GState.Step), ButtonPressed);
@@ -361,11 +362,11 @@ begin
         Exit;
       end;
       TAtlasTours.Delete(mTours[mIndex]);
-      if SameFileName(GState.Playing.FileName, mTours[mIndex].FileName) then
+      if TPathKeys.Same(GState.Playing.FileName, mTours[mIndex].FileName) then
       begin
         HideBar;
       end;
-      if SameFileName(GState.Recording.FileName, mTours[mIndex].FileName) then
+      if TPathKeys.Same(GState.Recording.FileName, mTours[mIndex].FileName) then
       begin
         GState.Recording := Default(TAtlasTour);
       end;

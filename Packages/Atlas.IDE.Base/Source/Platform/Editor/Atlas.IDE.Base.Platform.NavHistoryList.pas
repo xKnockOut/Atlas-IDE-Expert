@@ -108,7 +108,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasNavPlace }
 
@@ -122,7 +123,7 @@ end;
 
 function TAtlasNavPlace.SameLine(const AOther: TAtlasNavPlace): Boolean;
 begin
-  Result := (Line = AOther.Line) and SameText(FileName, AOther.FileName);
+  Result := (Line = AOther.Line) and TPathKeys.Same(FileName, AOther.FileName);
 end;
 
 { TAtlasNavHistory }
@@ -169,7 +170,7 @@ begin
   for mIndex := 0 to AList.Count - 1 do
   begin
     mPlace := AList[mIndex];
-    if not SameText(mPlace.FileName, AFileName) or (mPlace.Line <= AAnchor) then
+    if not TPathKeys.Same(mPlace.FileName, AFileName) or (mPlace.Line <= AAnchor) then
     begin
       Continue;
     end;
@@ -192,7 +193,7 @@ begin
   begin
     Exit(False);
   end;
-  Result := not SameText(AFrom.FileName, ATo.FileName) or (Abs(ATo.Line - AFrom.Line) > cJumpLines);
+  Result := not TPathKeys.Same(AFrom.FileName, ATo.FileName) or (Abs(ATo.Line - AFrom.Line) > cJumpLines);
 end;
 
 class function TAtlasNavHistory.Excerpt(const ALineText: string): string;
@@ -247,7 +248,7 @@ end;
 procedure TAtlasNavHistory.Edited(const APlace: TAtlasNavPlace);
 begin
   FEditCursor := -1;
-  if (FEdits.Count > 0) and SameText(FEdits.Last.FileName, APlace.FileName) and
+  if (FEdits.Count > 0) and TPathKeys.Same(FEdits.Last.FileName, APlace.FileName) and
     (Abs(FEdits.Last.Line - APlace.Line) <= cEditMergeLines) then
   begin
     FEdits[FEdits.Count - 1] := APlace;

@@ -81,6 +81,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasBuildTarget }
 
 class function TAtlasBuildTarget.Create(const AProject, AConfig, APlatform: string;
@@ -97,7 +100,7 @@ var
   mDefine, mOther: string;
   mFound: Boolean;
 begin
-  Result := SameText(Project, AOther.Project) and SameText(Config, AOther.Config) and
+  Result := TPathKeys.Same(Project, AOther.Project) and SameText(Config, AOther.Config) and
     SameText(Platform, AOther.Platform) and (Length(Defines) = Length(AOther.Defines));
   if not Result then
   begin
@@ -185,7 +188,7 @@ begin
   end;
   for mItem in TJSONArray(mProjects) do
   begin
-    if (mItem is TJSONObject) and SameText(TJSONObject(mItem).GetValue<string>('project', ''), AProject) then
+    if (mItem is TJSONObject) and TPathKeys.Same(TJSONObject(mItem).GetValue<string>('project', ''), AProject) then
     begin
       AConfig := TJSONObject(mItem).GetValue<string>('config', '');
       APlatform := TJSONObject(mItem).GetValue<string>('platform', '');
@@ -210,7 +213,7 @@ end;
 
 class function TAtlasBuildTargetTracker.Key(const AProject: string): string;
 begin
-  Result := AnsiLowerCase(AProject);
+  Result := TPathKeys.KeyOf(AProject);
 end;
 
 function TAtlasBuildTargetTracker.Decide(const ACurrent: TAtlasBuildTarget): TAtlasBuildTargetAction;

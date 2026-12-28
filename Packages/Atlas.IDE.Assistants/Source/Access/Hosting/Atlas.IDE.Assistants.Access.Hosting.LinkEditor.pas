@@ -65,6 +65,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
@@ -86,7 +87,7 @@ begin
   end;
   for mFolder in AList do
   begin
-    if SameText(mFolder, AFolder) then
+    if TPathKeys.Same(mFolder, AFolder) then
     begin
       Exit;
     end;
@@ -147,7 +148,7 @@ begin
   for mIndex := 0 to High(mFiles) do
   begin
     Result[mIndex].FileName := mFiles[mIndex];
-    Result[mIndex].Active := SameText(mFiles[mIndex], mActive);
+    Result[mIndex].Active := TPathKeys.Same(mFiles[mIndex], mActive);
     Result[mIndex].Dirty := IndexText(mFiles[mIndex], mModified) >= 0;
   end;
 end;
@@ -205,7 +206,7 @@ var
   mPosition: TLspTextPosition;
 begin
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  if (mView = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

@@ -114,6 +114,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
@@ -170,7 +171,7 @@ constructor TAtlasIdeBlockFolds.TModuleNotifier.Create(const AModule: IOTAModule
 begin
   inherited Create;
   FModule := AModule;
-  FFileName := AnsiLowerCase(AModule.FileName);
+  FFileName := TPathKeys.KeyOf(AModule.FileName);
   FIndex := -1;
 end;
 
@@ -278,7 +279,7 @@ var
   mView: IOTAEditView;
 begin
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView <> nil) and SameText(mView.Buffer.FileName, FPendingFile) then
+  if (mView <> nil) and TPathKeys.Same(mView.Buffer.FileName, FPendingFile) then
   begin
     Elide(mView, FPendingOpen, True, FPendingCursor);
   end;
@@ -329,7 +330,7 @@ var
   mNotifier: TModuleNotifier;
 begin
   mModule := ABuffer.Module;
-  if (FState = nil) or (mModule = nil) or FState.FNotifiers.ContainsKey(AnsiLowerCase(mModule.FileName)) then
+  if (FState = nil) or (mModule = nil) or FState.FNotifiers.ContainsKey(TPathKeys.KeyOf(mModule.FileName)) then
   begin
     Exit;
   end;

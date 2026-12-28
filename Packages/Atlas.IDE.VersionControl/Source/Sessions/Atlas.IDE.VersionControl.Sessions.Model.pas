@@ -58,6 +58,7 @@ uses
   System.Hash,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris;
 
 /// <summary>AText als Teil eines Dateinamens: wie TTextUris.PercentEncode, dazu "/" als %2F.</summary>
@@ -79,7 +80,7 @@ end;
 function BelongsTo(ARoot: TJSONObject; const AProjectGroup: string): Boolean;
 begin
   Result := (ARoot <> nil) and (TJsonRead.IntOr(ARoot, 'format', 0) = TAtlasBranchSessions.cFormat) and
-    SameText(TJsonRead.TrimmedText(ARoot, 'projectGroup'), AProjectGroup);
+    TPathKeys.Same(TJsonRead.TrimmedText(ARoot, 'projectGroup'), AProjectGroup);
 end;
 
 function FileJson(const AFile: TAtlasBranchSessionFile): TJSONObject;

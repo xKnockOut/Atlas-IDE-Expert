@@ -122,6 +122,7 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Rules.BaselineView.Texts;
 
 const
@@ -367,9 +368,9 @@ begin
       end;
       for mGroup in mRule.Groups do
       begin
-        if (mGroup.Fixable > 0) and not mGroup.Absent and not mSeen.ContainsKey(LowerCase(mGroup.Path)) then
+        if (mGroup.Fixable > 0) and not mGroup.Absent and not mSeen.ContainsKey(TPathKeys.KeyOf(mGroup.Path)) then
         begin
-          mSeen.Add(LowerCase(mGroup.Path), True);
+          mSeen.Add(TPathKeys.KeyOf(mGroup.Path), True);
           Result := Result + [mGroup.Path];
         end;
       end;
@@ -408,7 +409,7 @@ begin
       Result := ARight.Entries - ALeft.Entries;
       if Result = 0 then
       begin
-        Result := CompareStr(LowerCase(ALeft.Path), LowerCase(ARight.Path));
+        Result := CompareStr(TPathKeys.KeyOf(ALeft.Path), TPathKeys.KeyOf(ARight.Path));
       end;
     end));
 end;
@@ -431,12 +432,12 @@ begin
       for mGroup in FReport.Rules[mRule].Groups do
       begin
         mAt := -1;
-        if not mIndex.TryGetValue(LowerCase(mGroup.Path), mAt) then
+        if not mIndex.TryGetValue(TPathKeys.KeyOf(mGroup.Path), mAt) then
         begin
           mNode := Default(TFileNode);
           mNode.Path := mGroup.Path;
           mAt := mList.Add(mNode);
-          mIndex.Add(LowerCase(mGroup.Path), mAt);
+          mIndex.Add(TPathKeys.KeyOf(mGroup.Path), mAt);
         end;
         mNode := mList[mAt];
         Inc(mNode.Entries, mGroup.Count);
@@ -818,7 +819,7 @@ begin
       Inc(mEntries, mGroup.Count);
       Inc(mFixable, mGroup.Fixable);
       Inc(mWithFix, mGroup.WithFix);
-      mFiles.AddOrSetValue(LowerCase(mGroup.Path), True);
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mGroup.Path), True);
     end;
     Result := TTexts.Fmt(TTextId.TasksLine, [ARule, APackage, mEntries, mFiles.Count, mFixable,
       SuggestionFor(TAtlasBaselineReports.Estimate(mEntries, 0, mFixable, mWithFix))]);

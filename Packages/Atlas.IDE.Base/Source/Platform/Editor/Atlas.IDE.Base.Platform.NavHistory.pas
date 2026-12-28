@@ -57,6 +57,7 @@ uses
   Vcl.Forms,
   ToolsAPI,
   DockForm,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Base.Platform.EditorStrings,
@@ -252,7 +253,7 @@ begin
     begin
       History.Jumped(Last, mCurrent);
     end
-    else if SameText(Last.FileName, mCurrent.FileName) and (Last.Line = mCurrent.Line) then
+    else if TPathKeys.Same(Last.FileName, mCurrent.FileName) and (Last.Line = mCurrent.Line) then
     begin
       // Unverändert: den Auszug nicht neu lesen.
       Exit;
@@ -286,13 +287,13 @@ var
   mKey: string;
   mCount, mKnown, mAnchor: Integer;
 begin
-  mKey := AnsiUpperCase(AView.Buffer.FileName);
+  mKey := TPathKeys.KeyOf(AView.Buffer.FileName);
   mCount := AView.Buffer.GetLinesInBuffer;
   if LineCounts.TryGetValue(mKey, mKnown) and (mKnown <> mCount) then
   begin
     // Eingefügt bzw. gelöscht wurde an der Cursorstelle vor oder nach der Änderung.
     mAnchor := ACursorLine;
-    if SameText(Last.FileName, AView.Buffer.FileName) and (Last.Line > 0) then
+    if TPathKeys.Same(Last.FileName, AView.Buffer.FileName) and (Last.Line > 0) then
     begin
       mAnchor := Min(mAnchor, Last.Line);
     end;

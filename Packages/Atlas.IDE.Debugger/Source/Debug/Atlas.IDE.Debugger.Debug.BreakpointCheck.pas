@@ -48,7 +48,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 const
   cFormat = 1;
@@ -171,7 +172,7 @@ begin
   begin
     for mSpot in ASpots do
     begin
-      if SameText(mSpot.FileName, mFileName) then
+      if TPathKeys.Same(mSpot.FileName, mFileName) then
       begin
         mProblem := Default(TAtlasBreakpointProblem);
         mProblem.FileName := mFileName;
@@ -225,27 +226,16 @@ end;
 
 class function TAtlasBreakpointCheck.NotInProject(const AFileName, ALaunchFolder: string; AInLaunched,
   AInOther: Boolean): Boolean;
-var
-  mFolder: string;
 begin
   Result := False;
   if AInLaunched or not AInOther or (AFileName = '') then
   begin
     Exit;
   end;
-  // Beide Trenner gleich behandeln (Pfade aus der IDE und aus URIs).
-  mFolder := ALaunchFolder.Replace('\', '/');
-  if mFolder <> '' then
+  // Unter dem Ordner des gestarteten Projekts kann die Unit über den Suchpfad dazugehören.
+  if TPathKeys.IsInside(AFileName, ALaunchFolder) then
   begin
-    if not mFolder.EndsWith('/') then
-    begin
-      mFolder := mFolder + '/';
-    end;
-    // Unter dem Ordner des gestarteten Projekts kann die Unit über den Suchpfad dazugehören.
-    if SameText(Copy(AFileName.Replace('\', '/'), 1, Length(mFolder)), mFolder) then
-    begin
-      Exit;
-    end;
+    Exit;
   end;
   Result := True;
 end;
@@ -288,7 +278,7 @@ begin
     mLast := Default(TAtlasBreakpointProblem);
     for mProblem in mList do
     begin
-      if mHasLast and SameText(mProblem.FileName, mLast.FileName) and (mProblem.Line = mLast.Line) then
+      if mHasLast and TPathKeys.Same(mProblem.FileName, mLast.FileName) and (mProblem.Line = mLast.Line) then
       begin
         Continue;
       end;

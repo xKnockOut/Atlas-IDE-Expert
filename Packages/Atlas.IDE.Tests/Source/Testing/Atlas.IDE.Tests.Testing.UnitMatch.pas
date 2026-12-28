@@ -38,7 +38,8 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Text.Uris,
-  Atlas.Text.DUnitX.CommandLine;
+  Atlas.Text.DUnitX.CommandLine,
+  Atlas.Text.PathKeys;
 
 function Matches(const ACandidate, AUnitName: string): Boolean;
 var
@@ -48,20 +49,6 @@ begin
   Result := SameText(mName, AUnitName + '.Tests') or SameText(mName, AUnitName + 'Tests') or
     SameText(mName, AUnitName + '.Test') or SameText(mName, AUnitName + 'Test') or
     SameText(mName, 'Test' + AUnitName) or SameText(mName, 'Test.' + AUnitName);
-end;
-
-function Contains(const AFiles: TArray<string>; const AFileName: string): Boolean;
-var
-  mFile: string;
-begin
-  for mFile in AFiles do
-  begin
-    if SameText(mFile, AFileName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
 end;
 
 { TAtlasTestUnitMatch }
@@ -75,7 +62,7 @@ begin
   mUnitName := TTextUris.BaseName(AUnitFile);
   for mFile in AFiles do
   begin
-    if SameText(ExtractFileExt(mFile), '.pas') and Matches(mFile, mUnitName) and not Contains(Result, mFile) then
+    if SameText(ExtractFileExt(mFile), '.pas') and Matches(mFile, mUnitName) and (IndexOf(Result, mFile) < 0) then
     begin
       Result := Result + [mFile];
     end;
@@ -100,7 +87,7 @@ begin
   Result := nil;
   for mFile in AFiles do
   begin
-    if SameText(ExtractFileExt(mFile), '.pas') and not Contains(Result, mFile) then
+    if SameText(ExtractFileExt(mFile), '.pas') and (IndexOf(Result, mFile) < 0) then
     begin
       Result := Result + [mFile];
     end;
@@ -122,7 +109,7 @@ var
 begin
   for mIndex := 0 to High(AFiles) do
   begin
-    if SameText(AFiles[mIndex], AFileName) then
+    if TPathKeys.Same(AFiles[mIndex], AFileName) then
     begin
       Exit(mIndex);
     end;

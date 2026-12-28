@@ -299,18 +299,6 @@ begin
   end;
 end;
 
-/// <summary>Abfrage einer festgehaltenen Liste (#2292) für den Editor mit AFileName: Eine Auswahl gilt nur in ihrer
-/// Datei, sonst die ganze Unit.</summary>
-function PresetFor(const APreset: TAtlasSearchQuery; const AFileName: string): TAtlasSearchQuery;
-begin
-  Result := APreset;
-  if (Result.Scope = TAtlasSearchScope.Selection) and not SameText(Result.FileName, AFileName) then
-  begin
-    Result.Scope := TAtlasSearchScope.UnitFile;
-  end;
-  Result.FileName := AFileName;
-end;
-
 /// <summary>Vorbereitete Leiste zeigen, nach vorn holen, Fokus ins Suchfeld und den Takt starten.</summary>
 procedure ShowPrepared(ABar: TAtlasSearchBar);
 begin
@@ -365,7 +353,7 @@ begin
     AInMethod);
   if not APreset.IsEmpty then
   begin
-    mQuery := PresetFor(APreset, mView.Buffer.FileName);
+    mQuery := TAtlasIdeSearchSession.PresetFor(APreset, mView.Buffer.FileName);
   end;
   // Ursprung der Suche: Anfang einer Markierung, sonst der Cursor.
   TAtlasIdeSearchSession.Origin := FindLogic.BarOrigin(mCursor, mHasSelection, mSelection);

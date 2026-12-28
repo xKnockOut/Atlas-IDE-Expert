@@ -32,6 +32,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris;
 
 /// <summary>Gesuchtes Symbol zu AMethod: alles vor dem letzten Punkt (Klasse), ohne Punkt die Routine selbst.
@@ -56,7 +57,7 @@ begin
   Result := False;
   for mFileName in AFiles do
   begin
-    if SameText(mFileName, AFileName) then
+    if TPathKeys.Same(mFileName, AFileName) then
     begin
       Exit(True);
     end;

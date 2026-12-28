@@ -43,6 +43,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts;
 
 const
@@ -187,7 +188,7 @@ var
 begin
   for mIndex := 0 to High(AGroups) do
   begin
-    if SameFileName(AGroups[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(AGroups[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

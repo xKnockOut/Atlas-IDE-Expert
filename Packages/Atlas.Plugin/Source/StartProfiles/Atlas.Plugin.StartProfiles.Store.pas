@@ -204,6 +204,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Jsonc,
   Atlas.Text.Checkin,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.TeamFile.Reader;
@@ -583,7 +584,7 @@ begin
   end;
   mFileName := FileFor(AFolder, AState.Project);
   // Beim Laden gesperrt: Der Stand kennt den Inhalt der Datei nicht.
-  if SameFileName(mFileName, AState.KeptFile) then
+  if TPathKeys.Same(mFileName, AState.KeptFile) then
   begin
     Exit;
   end;

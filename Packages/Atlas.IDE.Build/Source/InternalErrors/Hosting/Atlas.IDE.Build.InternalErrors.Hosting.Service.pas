@@ -83,6 +83,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.InternalError,
   Atlas.IDE.Build.InternalErrors.Hosting.Dialog,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts;
@@ -212,7 +213,7 @@ begin
     SaveMemory;
     Say(TAtlasInternalStrings.Fmt(TAtlasInternalTextId.MsgHelped, [StepName(mStep)]));
   end;
-  if SameText(FProject.FileName, AProject.FileName) then
+  if TPathKeys.Same(FProject.FileName, AProject.FileName) then
   begin
     FHasError := False;
   end;

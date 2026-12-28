@@ -33,7 +33,7 @@ type
     FOver: TAtlasDebugStopRow;
     FAllowed: Boolean;
     /// <summary>Zeile ARow ist die Zeile des Ausführungspunkts?</summary>
-    function IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
+    class function IsCurrent(const ARow: TAtlasDebugStopRow): Boolean; static;
     /// <summary>Pfeil wird über Zeile ARow gezogen: Mauszeiger, Hinweis und erlaubtes Ziel neu bestimmen.</summary>
     procedure DragTo(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow);
     /// <summary>Ziehen beenden: Zustand und Mauszeiger zurücksetzen.</summary>
@@ -64,6 +64,7 @@ uses
   Winapi.Windows,
   System.UITypes,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Theme.Style,
@@ -106,13 +107,13 @@ begin
   end;
 end;
 
-function TAtlasIdeNextStatementColumn.IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
+class function TAtlasIdeNextStatementColumn.IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
 var
   mFileName: string;
   mLine: Integer;
 begin
   Result := TAtlasIdeNextStatement.Current(mFileName, mLine) and (ARow.Line = mLine) and
-    SameText(ARow.FileName, mFileName);
+    TPathKeys.Same(ARow.FileName, mFileName);
 end;
 
 procedure TAtlasIdeNextStatementColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
@@ -121,7 +122,7 @@ begin
   begin
     PaintArrow(ACanvas, ARow.Rect, True);
   end
-  else if FDragging and FAllowed and (ARow.Line = FOver.Line) and SameText(ARow.FileName, FOver.FileName) then
+  else if FDragging and FAllowed and (ARow.Line = FOver.Line) and TPathKeys.Same(ARow.FileName, FOver.FileName) then
   begin
     PaintArrow(ACanvas, ARow.Rect, False);
   end;
@@ -165,7 +166,7 @@ begin
     Screen.Cursor := crNo;
     HideTip;
   end
-  else if (mRow.Line <> FOver.Line) or not SameText(mRow.FileName, FOver.FileName) then
+  else if (mRow.Line <> FOver.Line) or not TPathKeys.Same(mRow.FileName, FOver.FileName) then
   begin
     DragTo(AEditor, mRow);
   end;

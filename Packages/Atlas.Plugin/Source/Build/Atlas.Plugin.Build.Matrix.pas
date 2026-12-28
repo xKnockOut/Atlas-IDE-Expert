@@ -58,6 +58,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 const
   cSeparator = '|';
   cProjectSeparator = ': ';
@@ -75,7 +78,7 @@ end;
 /// <summary>Meldungen gelten nur innerhalb ihres Projekts als „nur hier“: der Schlüssel trägt das Projekt.</summary>
 function MessageKey(const AProject: string; const AMessage: TAtlasCompilerMessage): string;
 begin
-  Result := AnsiLowerCase(AProject) + cSeparator + AMessage.Code + cSeparator +
+  Result := TPathKeys.KeyOf(AProject) + cSeparator + AMessage.Code + cSeparator +
     AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) + cSeparator +
     IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
 end;
@@ -251,7 +254,7 @@ begin
   Result := 0;
   for mRow in ARows do
   begin
-    if SameText(mRow.Combo.Project, AProject) and
+    if TPathKeys.Same(mRow.Combo.Project, AProject) and
       (mRow.State in [TAtlasMatrixState.Succeeded, TAtlasMatrixState.Failed]) then
     begin
       Inc(Result);

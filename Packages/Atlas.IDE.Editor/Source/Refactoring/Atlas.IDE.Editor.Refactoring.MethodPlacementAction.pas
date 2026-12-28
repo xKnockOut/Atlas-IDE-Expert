@@ -100,6 +100,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Refactoring.Services,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
@@ -171,7 +172,7 @@ begin
       end;
       mBefore := FText;
       // Andere Datei als beim letzten Stand: erst der neue Ausgangsstand.
-      if SameText(mFileName, FFileName) and TAtlasMethodPlacement.NewHeaders(mBefore, mText) then
+      if TPathKeys.Same(mFileName, FFileName) and TAtlasMethodPlacement.NewHeaders(mBefore, mText) then
       begin
         Place(mFileName, mBefore, mText);
       end;

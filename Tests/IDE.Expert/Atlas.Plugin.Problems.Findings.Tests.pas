@@ -1114,7 +1114,7 @@ var
 begin
   mView := TierView;
   try
-    mView.SetExpanded('file:c:\p\c.pas', False);
+    mView.SetExpanded('file:C:\P\C.PAS', False);
     mView.Select(5);
     Assert.IsTrue(mView.SelectedFinding(mItem));
     mKey := mItem.Key;
@@ -1141,9 +1141,9 @@ begin
     Assert.IsTrue(RowsText(mView).StartsWith('G:B.pas* F:B.pas:3:3* F:B.pas:6:3* S1::1/2 G:A.pas '),
       RowsText(mView));
     Assert.AreEqual('c:\p\b.pas', mView.ActiveFile);
-    Assert.AreEqual('c:\p\b.pas', TAtlasFindings.UnitKey('C:\P\B.dfm'));
-    Assert.AreEqual('c:\p\b.pas', TAtlasFindings.UnitKey('C:\P\B.FMX'));
-    Assert.AreEqual('c:\p\b.inc', TAtlasFindings.UnitKey('C:\P\B.inc'));
+    Assert.AreEqual('C:\P\B.PAS', TAtlasFindings.UnitKey('C:\P\B.dfm'));
+    Assert.AreEqual('C:\P\B.PAS', TAtlasFindings.UnitKey('C:\P\B.FMX'));
+    Assert.AreEqual('C:\P\B.INC', TAtlasFindings.UnitKey('C:\P\B.inc'));
   finally
     mView.Free;
   end;

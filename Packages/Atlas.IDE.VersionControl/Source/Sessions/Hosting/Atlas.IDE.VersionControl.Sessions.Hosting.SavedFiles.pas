@@ -37,10 +37,13 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 /// <summary>Schlüssel einer Datei ohne Groß-/Kleinschreibung.</summary>
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 { TAtlasBranchSavedFiles }

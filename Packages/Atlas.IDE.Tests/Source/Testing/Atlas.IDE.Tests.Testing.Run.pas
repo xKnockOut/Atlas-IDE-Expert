@@ -252,6 +252,7 @@ implementation
 uses
   System.Math,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.CaseMatch,
@@ -380,7 +381,7 @@ procedure ScanOnce(const AFileName: string; const AReadLines: TAtlasTestReadLine
 var
   mKey: string;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not AUnits.TryGetValue(mKey, AFound) then
   begin
     if not Assigned(AReadLines) or not AReadLines(AFileName, ALines) then

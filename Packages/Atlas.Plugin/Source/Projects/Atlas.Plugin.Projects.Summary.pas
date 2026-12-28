@@ -278,7 +278,8 @@ uses
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Json,
   Atlas.Text.Arrays,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   // Bekannte Felder; alles andere übernimmt ToJson unverändert aus Raw.
@@ -1190,7 +1191,7 @@ var
 begin
   Result := nil;
   if (ATestProject <> '') and Load(AFolder, ATestProject, mSummary) and mSummary.Tests.Known and
-    SameText(mSummary.Tests.Project, ATestProject) then
+    TPathKeys.Same(mSummary.Tests.Project, ATestProject) then
   begin
     Result := mSummary.Tests.FailedTests;
   end;

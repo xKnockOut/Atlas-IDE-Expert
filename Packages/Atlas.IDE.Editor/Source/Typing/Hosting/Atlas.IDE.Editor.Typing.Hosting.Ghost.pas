@@ -167,6 +167,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.Settings,
@@ -270,7 +271,7 @@ var
   mCursor: TOTAEditPos;
 begin
   Result := (AAsked.FileName <> '') and (AView <> nil) and (AView.Buffer <> nil) and
-    (AView = TAtlasEditorBuffer.ActiveView) and SameText(AView.Buffer.FileName, AAsked.FileName) and
+    (AView = TAtlasEditorBuffer.ActiveView) and TPathKeys.Same(AView.Buffer.FileName, AAsked.FileName) and
     not AView.Buffer.IsReadOnly;
   if not Result then
   begin

@@ -135,6 +135,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.TextChanges,
   System.SyncObjs;
 
@@ -324,7 +325,7 @@ var
   mChanges: TJSONArray;
   mEdit: TLspTextChange;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   mDocument := TJSONObject.Create;
   mDocument.AddPair('uri', PathToUri(AFileName));
   if not FDocuments.TryGetValue(mKey, mState) then
@@ -371,7 +372,7 @@ procedure TLspSessionBase.CloseLocked(const AFileName: string);
 var
   mKey: string;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not FDocuments.ContainsKey(mKey) then
   begin
     Exit;
@@ -416,7 +417,7 @@ function TLspSessionBase.IsSynced(const AFileName: string): Boolean;
 begin
   TMonitor.Enter(FDocLock);
   try
-    Result := FDocuments.ContainsKey(AnsiLowerCase(AFileName));
+    Result := FDocuments.ContainsKey(TPathKeys.KeyOf(AFileName));
   finally
     TMonitor.Exit(FDocLock);
   end;
@@ -459,9 +460,9 @@ begin
   end;
   for mContext in AContexts do
   begin
-    if not FSentContexts.TryGetValue(AnsiUpperCase(mContext.Project), mKnown) or (mKnown <> mContext.Key) then
+    if not FSentContexts.TryGetValue(TPathKeys.KeyOf(mContext.Project), mKnown) or (mKnown <> mContext.Key) then
     begin
-      FSentContexts.AddOrSetValue(AnsiUpperCase(mContext.Project), mContext.Key);
+      FSentContexts.AddOrSetValue(TPathKeys.KeyOf(mContext.Project), mContext.Key);
       FClient.Notify('atlas/projectContext', mContext.ToJson);
       Result := Result + [mContext];
     end;
@@ -479,7 +480,7 @@ begin
   // Gesendete Kontexte merken: SetProjectContexts schickt danach nur neue oder geänderte (#396).
   for mContext in FContexts do
   begin
-    FSentContexts.AddOrSetValue(AnsiUpperCase(mContext.Project), mContext.Key);
+    FSentContexts.AddOrSetValue(TPathKeys.KeyOf(mContext.Project), mContext.Key);
   end;
   // Empfänger vor initialize setzen: Der Server darf gleich danach Nachrichten schicken.
   AttachClientHandlers;
@@ -540,7 +541,7 @@ var
 begin
   TMonitor.Enter(FDocLock);
   try
-    Result := FDocuments.TryGetValue(AnsiLowerCase(AFileName), mState);
+    Result := FDocuments.TryGetValue(TPathKeys.KeyOf(AFileName), mState);
   finally
     TMonitor.Exit(FDocLock);
   end;
@@ -574,7 +575,7 @@ var
 begin
   for mDocument in ADocuments do
   begin
-    if not FDocuments.ContainsKey(AnsiLowerCase(mDocument.FileName)) then
+    if not FDocuments.ContainsKey(TPathKeys.KeyOf(mDocument.FileName)) then
     begin
       Sync(mDocument.FileName, mDocument.Text);
     end;

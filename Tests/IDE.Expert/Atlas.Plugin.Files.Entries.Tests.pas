@@ -38,7 +38,7 @@ begin
     mEntry := TStringList.Create;
     mEntries.Put('C:\Src\Haupt.pas', mEntry);
     Assert.AreSame(mEntry, mEntries.Find('c:\src\HAUPT.pas'));
-    Assert.AreEqual('c:\src\haupt.pas', TAtlasFileEntries<TStringList>.Key('C:\Src\Haupt.pas'));
+    Assert.AreEqual('C:\SRC\HAUPT.PAS', TAtlasFileEntries<TStringList>.Key('C:\Src\Haupt.pas'));
   finally
     mEntries.Free;
   end;
@@ -63,7 +63,7 @@ begin
   mEntries := TAtlasFileEntries<TStringList>.Create([doOwnsValues]);
   try
     mEntries.Put('C:\Src\Haupt.pas', TStringList.Create);
-    mEntries.Drop('c:\src\haupt.pas');
+    mEntries.Drop('C:\SRC\HAUPT.PAS');
     Assert.AreEqual(0, Integer(mEntries.Count));
     Assert.IsNull(mEntries.Find('C:\Src\Haupt.pas'));
   finally

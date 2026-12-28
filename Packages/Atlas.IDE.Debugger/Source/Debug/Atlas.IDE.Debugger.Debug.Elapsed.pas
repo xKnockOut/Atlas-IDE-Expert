@@ -53,7 +53,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 const
   cMicrosPerMs = 1000;
@@ -112,7 +113,8 @@ end;
 function TAtlasElapsed.LineText(const AFile: string; ALine: Integer): string;
 begin
   Result := '';
-  if FShown and (Length(FEntries) > 0) and (FEntries[0].ToLine = ALine) and SameText(FEntries[0].ToFile, AFile) then
+  if FShown and (Length(FEntries) > 0) and (FEntries[0].ToLine = ALine) and
+    TPathKeys.Same(FEntries[0].ToFile, AFile) then
   begin
     Result := Format(FEntries[0].Micros);
   end;
@@ -160,7 +162,7 @@ var
   mTarget: string;
 begin
   mTarget := IntToStr(AEntry.ToLine + 1);
-  if (AEntry.FromFile = '') or not SameText(AEntry.FromFile, AEntry.ToFile) then
+  if (AEntry.FromFile = '') or not TPathKeys.Same(AEntry.FromFile, AEntry.ToFile) then
   begin
     mTarget := ExtractFileName(AEntry.ToFile) + ' ' + mTarget;
   end;

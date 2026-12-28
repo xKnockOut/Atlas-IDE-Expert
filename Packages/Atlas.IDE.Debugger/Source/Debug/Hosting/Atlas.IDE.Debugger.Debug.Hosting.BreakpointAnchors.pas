@@ -129,7 +129,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 /// <summary>Quelltext-Haltepunkte der IDE je Datei (Schlüssel: Dateiname wie in der IDE), Zeilen ab 0.</summary>
 function BreakpointsByFile: TDictionary<string, TArray<Integer>>;
@@ -227,7 +228,7 @@ begin
   end;
   mNow.Hash := THashBobJenkins.GetHashValue(mSource);
   mNow.Age := TAtlasDataFile.ChangedOn(AFileName);
-  mKnown := FFiles.TryGetValue(LowerCase(AFileName), mSeen);
+  mKnown := FFiles.TryGetValue(TPathKeys.KeyOf(AFileName), mSeen);
   mChanged := TAtlasDebugBreakpointAnchorsSlot.Get.Changed(mKnown, mSeen, mNow.Hash);
   if not NeedsWork(AFileName, ALines, mChanged) then
   begin
@@ -243,7 +244,7 @@ begin
   begin
     FollowLine(AFileName, mLine, mText, mChanged, mExternal, ABatch);
   end;
-  FFiles.AddOrSetValue(LowerCase(AFileName), mNow);
+  FFiles.AddOrSetValue(TPathKeys.KeyOf(AFileName), mNow);
   FDirty := True;
 end;
 

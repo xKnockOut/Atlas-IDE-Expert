@@ -37,6 +37,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Contract.FormTexts,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
@@ -103,7 +104,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsNone));
     Exit;
   end;
-  if not SameText(FUndoFile, mEditor.FileName) then
+  if not TPathKeys.Same(FUndoFile, mEditor.FileName) then
   begin
     FUndoFile := mEditor.FileName;
     FUndo := nil;

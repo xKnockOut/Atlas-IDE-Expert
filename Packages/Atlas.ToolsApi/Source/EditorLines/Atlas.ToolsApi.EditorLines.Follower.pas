@@ -122,6 +122,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasLineFollower }
@@ -173,7 +174,7 @@ begin
   Result := 0;
   for mPair in FEntries do
   begin
-    if AnsiSameText(mPair.Value.FileName, AFileName) then
+    if TPathKeys.Same(mPair.Value.FileName, AFileName) then
     begin
       Exit(mPair.Key);
     end;
@@ -186,7 +187,7 @@ var
   mOwner: Integer;
 begin
   mEntry := FEntries[ASerial];
-  if AnsiSameText(mEntry.FileName, AFileName) then
+  if TPathKeys.Same(mEntry.FileName, AFileName) then
   begin
     Exit;
   end;
@@ -348,7 +349,7 @@ begin
   end;
   // „Speichern unter“, und der Zeichner hat den neuen Namen noch nicht gemeldet.
   mFileName := mEntry.Table.FileName;
-  if (mFileName <> '') and not AnsiSameText(mFileName, mEntry.FileName) then
+  if (mFileName <> '') and not TPathKeys.Same(mFileName, mEntry.FileName) then
   begin
     GiveName(ASerial, mFileName);
     Exit;

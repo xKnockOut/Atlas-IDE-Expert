@@ -55,6 +55,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -115,7 +116,7 @@ begin
   for mIndex := 0 to mServices.SourceBkptCount - 1 do
   begin
     mExisting := mServices.SourceBkpts[mIndex];
-    if (mExisting <> nil) and SameText(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
+    if (mExisting <> nil) and TPathKeys.Same(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
     begin
       Exit(True);
     end;
@@ -177,7 +178,7 @@ begin
   for mIndex := 0 to mServices.SourceBkptCount - 1 do
   begin
     mExisting := mServices.SourceBkpts[mIndex];
-    if (mExisting <> nil) and SameFileName(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
+    if (mExisting <> nil) and TPathKeys.Same(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
     begin
       Exit(mExisting);
     end;

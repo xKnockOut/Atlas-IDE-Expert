@@ -92,7 +92,8 @@ implementation
 uses
   System.JSON,
   System.StrUtils,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 const
   // Teile von Fensterklassen und Titeln; klein verglichen.
@@ -317,8 +318,8 @@ end;
 
 class function TAtlasExpressionHistory.KeyOf(const AProject: string): string;
 begin
-  // Ohne Projekt ein eigener Verlauf; Pfade unter Windows ohne Groß-/Kleinschreibung.
-  Result := LowerCase(Trim(AProject));
+  // Ohne Projekt ein eigener Verlauf.
+  Result := TPathKeys.KeyOf(AProject);
 end;
 
 function TAtlasExpressionHistory.Add(const AProject, AExpression: string): Boolean;

@@ -51,6 +51,7 @@ uses
   Atlas.Text.ConflictMarkers,
   Atlas.Text.ConflictMarkers.Contract,
   Atlas.Text.Encoding,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile;
 
 /// <summary>Anfangszeilen der vollständigen Blöcke in AText.</summary>
@@ -131,7 +132,7 @@ begin
   begin
     Exit;
   end;
-  mKey := AFileName.ToLower;
+  mKey := TPathKeys.KeyOf(AFileName);
   if FSeen.TryGetValue(mKey, mSeen) and (mSeen.Changed = mNow.Changed) and (mSeen.Size = mNow.Size) then
   begin
     Exit(mSeen.Lines);

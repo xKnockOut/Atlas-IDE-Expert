@@ -123,6 +123,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
@@ -689,7 +690,7 @@ begin
     FData.Preview.Show('', Default(TAtlasUnitPreview));
     Invalidate;
   end
-  else if not SameText(FData.Preview.FileName, FData.Entries[mIndex].FileName) then
+  else if not TPathKeys.Same(FData.Preview.FileName, FData.Entries[mIndex].FileName) then
   begin
     FData.Preview.Show(FData.Entries[mIndex].FileName, FEvents.OnPreview(FData.Entries[mIndex]));
     Invalidate;

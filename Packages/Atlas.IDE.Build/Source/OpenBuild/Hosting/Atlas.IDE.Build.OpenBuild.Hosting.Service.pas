@@ -140,6 +140,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.OpenBuildSettings,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
@@ -472,7 +473,7 @@ begin
   if FCore.IsGroupFile(AFileName) and Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
   begin
     mGroup := mModules.MainProjectGroup;
-    if (mGroup <> nil) and SameText(mGroup.FileName, AFileName) then
+    if (mGroup <> nil) and TPathKeys.Same(mGroup.FileName, AFileName) then
     begin
       for mIndex := 0 to mGroup.ProjectCount - 1 do
       begin
@@ -499,7 +500,7 @@ begin
     Exit;
   end;
   mGroup := mModules.MainProjectGroup;
-  if (mGroup = nil) or not SameText(mGroup.FileName, AFileName) then
+  if (mGroup = nil) or not TPathKeys.Same(mGroup.FileName, AFileName) then
   begin
     Exit;
   end;

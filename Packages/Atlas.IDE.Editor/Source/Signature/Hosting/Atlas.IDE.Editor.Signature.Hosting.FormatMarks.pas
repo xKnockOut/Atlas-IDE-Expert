@@ -65,6 +65,7 @@ implementation
 uses
   System.Math,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
@@ -166,7 +167,7 @@ begin
   end;
   try
     // Unter dem mitlaufenden Kopf nicht: Er deckt die Zeile ab, und wer nach ihm zeichnet, läge darüber.
-    if not SameText(Context.FileName, FFileName) or TAtlasIdeEditorCover.Covers(Rect, Context) then
+    if not TPathKeys.Same(Context.FileName, FFileName) or TAtlasIdeEditorCover.Covers(Rect, Context) then
     begin
       Exit;
     end;

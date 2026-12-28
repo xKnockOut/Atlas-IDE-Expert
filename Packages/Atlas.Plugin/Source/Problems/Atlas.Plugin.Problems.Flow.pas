@@ -242,6 +242,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Diff,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Plan,
   Atlas.Plugin.Problems.Refresh,
@@ -483,7 +484,7 @@ begin
   for mFile in FHold.HeldFiles do
   begin
     // Eine andere Datei vorn: Was sie zurückhält, erscheint.
-    if mDue or not SameText(mFile, AEditor.FileName) then
+    if mDue or not TPathKeys.Same(mFile, AEditor.FileName) then
     begin
       Release(mFile);
     end;
@@ -829,7 +830,7 @@ begin
   Result := nil;
   for mOther in FServer.SyncedFiles do
   begin
-    if not SameText(mOther, AFileName) and FServer.SyncedText(mOther, mOtherText) then
+    if not TPathKeys.Same(mOther, AFileName) and FServer.SyncedText(mOther, mOtherText) then
     begin
       mPull := Default(TAtlasProblemsPull);
       mPull.FileName := mOther;

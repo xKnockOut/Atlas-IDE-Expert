@@ -181,6 +181,10 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   Assert.AreEqual('TKind,IKind', TOutlineTest.NamesOf(mNodes, TAtlasOutlineInheritedPlan.TypesOf(mNodes)));
+  Assert.AreEqual('TKind,IKind', string.Join(',', TAtlasOutlineInheritedPlan.TypeNames(mNodes)));
+  // Der Server kennt den Typ ohne seine Typparameter.
+  mNodes[TAtlasOutlineInheritedPlan.TypesOf(mNodes)[0]].Name := 'TKind<T>';
+  Assert.AreEqual('TKind,IKind', string.Join(',', TAtlasOutlineInheritedPlan.TypeNames(mNodes)));
 end;
 
 procedure TAtlasOutlineInheritedPlanTests.OverrideDeclarationKeepsOverload;

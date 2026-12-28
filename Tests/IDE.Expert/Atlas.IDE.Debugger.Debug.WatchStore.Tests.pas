@@ -134,7 +134,7 @@ begin
     mStore.Add('p', 'Now', TAtlasWatchScope.Everywhere);
     mStore.Add('p', 'FFilter', TAtlasWatchScope.ForClass('TAuftragsLauf'));
     // Jüngster zuerst wie bisher.
-    Assert.AreEqual('{"projects":{"p":[{"expression":"FFilter","scope":"class:TAuftragsLauf"},"Now"]}}',
+    Assert.AreEqual('{"projects":{"P":[{"expression":"FFilter","scope":"class:TAuftragsLauf"},"Now"]}}',
       mStore.ToText);
   finally
     mStore := nil;
@@ -165,7 +165,7 @@ begin
     Assert.AreEqual('G,F@unit:Auftrag.Lauf', ExpressionsOf(mStore.Items('p')));
     Assert.AreEqual('', ExpressionsOf(mStore.Items('q')));
     // Unverändert wieder geschrieben: Die Datei ändert sich nur mit der Liste.
-    Assert.AreEqual('{"projects":{"p":[{"expression":"F","scope":"unit:Auftrag.Lauf"},"G"]}}', mStore.ToText);
+    Assert.AreEqual('{"projects":{"P":[{"expression":"F","scope":"unit:Auftrag.Lauf"},"G"]}}', mStore.ToText);
   finally
     mStore := nil;
   end;

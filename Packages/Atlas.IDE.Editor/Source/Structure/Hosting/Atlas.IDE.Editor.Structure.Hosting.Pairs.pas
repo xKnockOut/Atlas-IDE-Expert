@@ -806,7 +806,7 @@ begin
   mOwners := FPaint.Settings.PairOwners and
     not FPaint.Elements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
   mNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
-  if (mText = FText) and SameText(AContext.FileName, FFileName) and (FOwners = mOwners) and
+  if (mText = FText) and TAtlasEditorBuffer.Shows(mView, FFileName) and (FOwners = mOwners) and
     (FNesting.Style = mNesting.Style) and (FNesting.Band = mNesting.Band) then
   begin
     Exit;
@@ -1063,7 +1063,7 @@ var
   mToken: TAtlasPairToken;
   mColumn, mIndex: Integer;
 begin
-  if FCheck or not SameText(ARun.Context.FileName, FFileName) then
+  if FCheck or not TAtlasEditorBuffer.Shows(ARun.Context.EditView, FFileName) then
   begin
     Refresh(ARun.Context);
   end;
@@ -1123,7 +1123,7 @@ begin
   begin
     Exit;
   end;
-  if FCheck or not SameText(AContext.FileName, FFileName) then
+  if FCheck or not TAtlasEditorBuffer.Shows(AContext.EditView, FFileName) then
   begin
     Refresh(AContext);
   end;
@@ -1199,7 +1199,7 @@ begin
   begin
     Exit;
   end;
-  if FCheck or not SameText(AContext.FileName, FFileName) then
+  if FCheck or not TAtlasEditorBuffer.Shows(AContext.EditView, FFileName) then
   begin
     Refresh(AContext);
   end;

@@ -90,6 +90,7 @@ uses
   System.TypInfo,
   System.Variants,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Forms.Text,
   Atlas.IDE.Designer.Forms.Hosting.ClassProps,
   Atlas.ToolsApi.Designer.View;
@@ -210,7 +211,7 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
-  Result := Current(mEditor, mRoot) and SameText(mEditor.FileName, AFileName);
+  Result := Current(mEditor, mRoot) and TPathKeys.Same(mEditor.FileName, AFileName);
 end;
 
 class function TAtlasDesignerAccess.ComponentNamed(ARoot: TComponent; const AName: string): TComponent;

@@ -133,6 +133,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Style.Palette,
   Atlas.Text.Columns,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.PlaceholderPlan,
   Atlas.Plugin.Editor.TextOffsets,
   Atlas.ToolsApi.Editor.Buffer,
@@ -509,7 +510,7 @@ end;
 procedure TAtlasEditorPlaceholders.EditorModified(const AView: IOTAEditView);
 begin
   if FApplying or not Active or (AView = nil) or (AView.Buffer = nil) or
-    not SameText(AView.Buffer.FileName, FFileName) then
+    not TPathKeys.Same(AView.Buffer.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -543,7 +544,7 @@ function PaintsLine(const ASession: IAtlasPlaceholderSession; const AFileName: s
   const AContext: INTACodeEditorPaintContext): Boolean;
 begin
   Result := (ASession <> nil) and (AContext <> nil) and (AContext.LineState <> nil) and (AContext.EditView <> nil);
-  Result := Result and (AContext.EditView.Buffer <> nil) and SameText(AContext.FileName, AFileName);
+  Result := Result and (AContext.EditView.Buffer <> nil) and TPathKeys.Same(AContext.FileName, AFileName);
 end;
 
 type

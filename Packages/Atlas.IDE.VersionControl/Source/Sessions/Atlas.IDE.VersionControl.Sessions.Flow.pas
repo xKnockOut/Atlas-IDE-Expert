@@ -118,6 +118,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 /// <summary>Sind in A und B dieselben Dateien in derselben Reihenfolge offen?</summary>
 function SameFiles(const A, B: TAtlasBranchSessionFiles): Boolean;
 var
@@ -127,7 +130,7 @@ begin
   mIndex := 0;
   while Result and (mIndex < Length(A)) do
   begin
-    Result := SameText(A[mIndex].FileName, B[mIndex].FileName);
+    Result := TPathKeys.Same(A[mIndex].FileName, B[mIndex].FileName);
     Inc(mIndex);
   end;
 end;
@@ -153,7 +156,7 @@ function SameState(const A, B: TAtlasBranchSession): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := SameFiles(A.Files, B.Files) and SameText(A.ActiveFile, B.ActiveFile);
+  Result := SameFiles(A.Files, B.Files) and TPathKeys.Same(A.ActiveFile, B.ActiveFile);
   mIndex := 0;
   while Result and (mIndex < Length(A.Files)) do
   begin

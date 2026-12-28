@@ -60,6 +60,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Outline.Breadcrumbs;
 
 { TAtlasReturnPoints }
@@ -78,7 +79,7 @@ end;
 
 class function TAtlasReturnPoints.KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 procedure TAtlasReturnPoints.Jumped(const AFileName: string; AFromLine, ATargetLine: Integer;

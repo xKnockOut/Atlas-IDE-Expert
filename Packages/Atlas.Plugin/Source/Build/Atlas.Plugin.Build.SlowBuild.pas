@@ -46,7 +46,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 { TAtlasSlowBuild }
 
@@ -75,7 +76,7 @@ end;
 
 class function TAtlasSlowBuild.Comparable(const ALeft, ARight: TAtlasBuildRecord): Boolean;
 begin
-  Result := SameText(ALeft.Project, ARight.Project) and SameText(ALeft.Configuration, ARight.Configuration) and
+  Result := TPathKeys.Same(ALeft.Project, ARight.Project) and SameText(ALeft.Configuration, ARight.Configuration) and
     SameText(ALeft.Platform, ARight.Platform) and (ALeft.Kind = ARight.Kind);
 end;
 

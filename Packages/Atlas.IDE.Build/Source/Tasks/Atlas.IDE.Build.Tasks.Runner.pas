@@ -222,6 +222,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -809,7 +810,7 @@ begin
       mKey: string;
     begin
       AText := '';
-      mKey := AnsiLowerCase(AFileName);
+      mKey := TPathKeys.KeyOf(AFileName);
       if not ACache.TryGetValue(mKey, mLines) then
       begin
         if not ARead(AFileName, mLines) then
@@ -916,7 +917,7 @@ begin
     Exit;
   end;
   TAtlasTasks.TryBeforeBuild(TAtlasSettings.Current.TasksBeforeBuild, mGlobal);
-  if SameText(AProject.FileName, FLoaded.Project) then
+  if TPathKeys.Same(AProject.FileName, FLoaded.Project) then
   begin
     mTasks := TAtlasTasks.BeforeBuild(Definitions, mGlobal);
   end

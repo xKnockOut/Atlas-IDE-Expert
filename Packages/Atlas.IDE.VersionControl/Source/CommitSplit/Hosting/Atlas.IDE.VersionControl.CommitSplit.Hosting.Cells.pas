@@ -88,6 +88,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.Tools,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
@@ -148,7 +149,7 @@ var
 begin
   mRoot := ARoot.TrimRight(['/', '\']);
   Result := APath;
-  if (mRoot <> '') and SameText(APath.Substring(0, mRoot.Length), mRoot) then
+  if TPathKeys.IsInside(APath, mRoot) then
   begin
     Result := APath.Substring(mRoot.Length).TrimLeft(['/', '\']);
   end;

@@ -36,6 +36,11 @@ type
     /// <inheritdoc/>
     function MarksFile(const AFileName: string): Boolean;
     /// <inheritdoc/>
+    function Due(const AFetch: TAtlasOwnershipFetch; const AFileName, ACheckFile: string;
+      ACheckAt: TDateTime): Boolean;
+    /// <inheritdoc/>
+    function Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime): TAtlasOwnershipFetch;
+    /// <inheritdoc/>
     function ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean;
     /// <inheritdoc/>
     function ForgetsHits(AHasHits: Boolean; AFirstTopRow, ATopRow: Integer): Boolean;
@@ -111,6 +116,17 @@ end;
 function TAtlasOwnershipLogic.MarksFile(const AFileName: string): Boolean;
 begin
   Result := TAtlasOwnershipPlan.MarksFile(AFileName);
+end;
+
+function TAtlasOwnershipLogic.Due(const AFetch: TAtlasOwnershipFetch; const AFileName, ACheckFile: string;
+  ACheckAt: TDateTime): Boolean;
+begin
+  Result := TAtlasOwnershipPlan.Due(AFetch, AFileName, ACheckFile, ACheckAt);
+end;
+
+function TAtlasOwnershipLogic.Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime): TAtlasOwnershipFetch;
+begin
+  Result := TAtlasOwnershipPlan.Asked(AFileName, ACheckFile, ACheckAt);
 end;
 
 function TAtlasOwnershipLogic.ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean;

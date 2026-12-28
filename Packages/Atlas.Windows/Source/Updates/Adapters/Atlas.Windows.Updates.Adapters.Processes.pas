@@ -37,7 +37,8 @@ implementation
 
 uses
   Winapi.Windows,
-  Winapi.TlHelp32;
+  Winapi.TlHelp32,
+  Atlas.Text.PathKeys;
 
 const
   // Fehlt in Winapi.TlHelp32.
@@ -74,7 +75,7 @@ begin
     end;
     repeat
       mPath := string(mEntry.szExePath);
-      if mPath.EndsWith('.bpl', True) and SameText(Copy(mPath, 1, Length(AFolder)), AFolder) then
+      if mPath.EndsWith('.bpl', True) and TPathKeys.IsInside(mPath, AFolder) then
       begin
         Exit(True);
       end;

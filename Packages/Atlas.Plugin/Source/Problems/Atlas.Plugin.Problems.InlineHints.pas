@@ -91,6 +91,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Problems.Store;
@@ -194,7 +195,7 @@ class function TAtlasInlineDiagnostics.RelatedLine(const AProblem: TAtlasProblem
 begin
   Result := 0;
   if (Length(AProblem.Related) = 1) and (AFileName <> '') and
-    SameText(TLspUris.ToPath(AProblem.Related[0].Uri), AFileName) then
+    TPathKeys.Same(TLspUris.ToPath(AProblem.Related[0].Uri), AFileName) then
   begin
     Result := AProblem.Related[0].Line + 1;
   end;

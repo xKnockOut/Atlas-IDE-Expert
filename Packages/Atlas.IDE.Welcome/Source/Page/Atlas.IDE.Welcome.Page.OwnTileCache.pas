@@ -62,7 +62,8 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Text.Files,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cVersion = 1;
@@ -163,7 +164,7 @@ begin
   mProject := '';
   if ARequest.Query.Connection = '' then
   begin
-    mProject := AnsiLowerCase(ARequest.Project);
+    mProject := TPathKeys.KeyOf(ARequest.Project);
   end;
   Result := Format('%d|%d|%s|%s|%s|%s', [Ord(ARequest.Query.Kind), ARequest.MaxItems, ARequest.Query.Id,
     ARequest.Query.Connection, ARequest.Query.Name, mProject]);

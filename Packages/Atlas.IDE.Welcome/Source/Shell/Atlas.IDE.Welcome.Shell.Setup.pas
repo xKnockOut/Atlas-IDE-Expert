@@ -272,7 +272,7 @@ begin
   begin
     mItem.Project := mMember;
     mItem.Setup := TAtlasProjectSetup.Empty;
-    if SameText(mMember, ACard.Project) then
+    if TAtlasIdeSetupPaths.SameProject(mMember, ACard.Project) then
     begin
       mItem.Setup := ACard.Facts.Setup;
     end
@@ -289,7 +289,7 @@ end;
 /// <summary>Läufe dieser Sitzung gelten nur für ihr Projekt.</summary>
 procedure AddRuns(ASelf: TAtlasIdeSetup; var ACard: TAtlasSetupCard);
 begin
-  if SameText(ASelf.FBaseline.Project, ACard.Project) then
+  if TAtlasIdeSetupPaths.SameProject(ASelf.FBaseline.Project, ACard.Project) then
   begin
     ACard.Baseline := ASelf.FBaseline.Run;
     ACard.BaselineStarted := ASelf.FBaseline.Started;
@@ -297,7 +297,7 @@ begin
     ACard.BaselineFiles := ASelf.FBaseline.Files;
     ACard.BaselineError := ASelf.FBaseline.Error;
   end;
-  if SameText(ASelf.FPaths.Project, ACard.Project) then
+  if TAtlasIdeSetupPaths.SameProject(ASelf.FPaths.Project, ACard.Project) then
   begin
     ACard.Paths := ASelf.FPaths.Run;
     ACard.PathsStarted := ASelf.FPaths.Started;
@@ -474,7 +474,7 @@ begin
     begin
       // Anderes aktives Projekt in der Projektverwaltung: Karte für dieses Projekt.
       mProject := Target(mOpen);
-      if SameText(mProject, FWatched) then
+      if TAtlasIdeSetupPaths.SameProject(mProject, FWatched) then
       begin
         Exit;
       end;
@@ -526,7 +526,7 @@ begin
         TAtlasWelcomeSetup.BaselineWritten(ASummary.Rules, mStamp);
       end);
   end;
-  if not SameText(FBaseline.Project, AProject) then
+  if not TAtlasIdeSetupPaths.SameProject(FBaseline.Project, AProject) then
   begin
     Exit;
   end;
@@ -565,7 +565,7 @@ begin
   // Anonym: nur Zahlen, keine Pfade und keine Makronamen.
   TAtlasGuard.Log(Format('Einrichtung: %d Projekte, %d Dateien geprüft, %d Units fehlen, %d Defines ohne Quelle, ' +
     '%d davon unsicher', [Length(ARuns), mTotals.Files, mTotals.Units, mTotals.Defines, mTotals.Uncertain]));
-  if SameText(FPaths.Project, AProject) then
+  if TAtlasIdeSetupPaths.SameProject(FPaths.Project, AProject) then
   begin
     FPaths.Run := TAtlasSetupRun.Done;
     if mError <> '' then
@@ -812,7 +812,8 @@ begin
         Exit;
       end;
       mProject := OpenTarget(Self);
-      if (mProject = '') or ((FBaseline.Run = TAtlasSetupRun.Running) and SameText(FBaseline.Project, mProject)) then
+      if (mProject = '') or ((FBaseline.Run = TAtlasSetupRun.Running) and
+        TAtlasIdeSetupPaths.SameProject(FBaseline.Project, mProject)) then
       begin
         Exit;
       end;

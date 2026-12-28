@@ -158,6 +158,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.Elements,
@@ -418,7 +419,7 @@ begin
     // Andere Datei oben: Die gemerkten Zeilen gehören zur alten.
     mFileName := FState.FileName;
     FState.Track(TAtlasEditorBuffer.TopView);
-    if not SameText(mFileName, FState.FileName) then
+    if not TPathKeys.Same(mFileName, FState.FileName) then
     begin
       FRows.Clear;
     end;
@@ -476,7 +477,7 @@ begin
     if (mRow.Symbol <> TAtlasGutterSymbol.None) and PtInRect(mRow.Rect, Point(AX, AY)) then
     begin
       // Nur, wenn die Zeile noch dort steht: gleiche Datei, nicht gescrollt.
-      Result := SameText(mRow.FileName, mView.Buffer.FileName) and (mRow.TopRow = mView.TopRow);
+      Result := TPathKeys.Same(mRow.FileName, mView.Buffer.FileName) and (mRow.TopRow = mView.TopRow);
       if Result then
       begin
         ARow := mRow;
@@ -538,7 +539,7 @@ begin
       CheckHover;
       Exit;
     end;
-    if FHovering and SameText(FHover.FileName, mRow.FileName) and (FHover.Line = mRow.Line) then
+    if FHovering and TPathKeys.Same(FHover.FileName, mRow.FileName) and (FHover.Line = mRow.Line) then
     begin
       Exit;
     end;
@@ -725,7 +726,7 @@ var
   mPosition: TOTAEditPos;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, ARow.FileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, ARow.FileName) then
   begin
     Exit;
   end;

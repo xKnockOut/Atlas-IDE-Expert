@@ -284,6 +284,7 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Language;
 
@@ -353,8 +354,8 @@ var
 begin
   mFolder := WithoutTrailing(AFolder);
   mChild := WithoutTrailing(AChild);
-  Result := (mFolder <> '') and (SameText(mFolder, mChild) or
-    SameText(mFolder + '\', Copy(mChild, 1, Length(mFolder) + 1)));
+  Result := (mFolder <> '') and (TPathKeys.Same(mFolder, mChild) or
+    TPathKeys.IsInside(mChild, mFolder));
 end;
 
 { TAtlasTeamIssue }
@@ -467,7 +468,7 @@ begin
     begin
       Exit(JoinPath(mFolder, cFileName));
     end;
-    if SameText(mFolder, mLimit) then
+    if TPathKeys.Same(mFolder, mLimit) then
     begin
       Break;
     end;

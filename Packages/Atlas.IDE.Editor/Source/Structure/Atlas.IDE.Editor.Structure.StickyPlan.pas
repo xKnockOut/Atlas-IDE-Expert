@@ -68,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Structure.StickyBlocks;
 
 { TAtlasStickyPlan }
@@ -245,7 +246,7 @@ end;
 
 class function TAtlasStickyPlan.CtrlClickFresh(const ACtrlFile, AFileName: string; ACtrlTick, ANow: UInt64): Boolean;
 begin
-  Result := (ACtrlFile <> '') and SameText(ACtrlFile, AFileName) and (ANow >= ACtrlTick) and
+  Result := (ACtrlFile <> '') and TPathKeys.Same(ACtrlFile, AFileName) and (ANow >= ACtrlTick) and
     (ANow - ACtrlTick < cCtrlClickMs);
 end;
 

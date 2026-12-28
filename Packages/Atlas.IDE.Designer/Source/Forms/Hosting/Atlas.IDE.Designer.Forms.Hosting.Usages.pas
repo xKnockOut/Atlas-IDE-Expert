@@ -87,6 +87,7 @@ uses
   Vcl.Menus,
   DesignIntf,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.Client,
@@ -183,7 +184,7 @@ function TLineCache.Lines(const AFileName: string): TArray<string>;
 var
   mKey: string;
 begin
-  mKey := LowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not FFiles.TryGetValue(mKey, Result) then
   begin
     Result := TTextLines.SplitLines(TAtlasFormsServices.CurrentText(AFileName));

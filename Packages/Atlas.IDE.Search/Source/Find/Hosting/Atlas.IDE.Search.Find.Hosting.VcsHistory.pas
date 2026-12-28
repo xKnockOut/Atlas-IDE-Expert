@@ -54,6 +54,7 @@ uses
   System.Classes,
   System.Math,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Search.Find.Contract.VcsHistory,
@@ -246,7 +247,7 @@ end;
 
 function THistoryRun.Matches(const AQuery: TAtlasSearchQuery): Boolean;
 begin
-  Result := (FQuery.FilesKey = AQuery.FilesKey) and (SameText(FQuery.FileName, AQuery.FileName) or
+  Result := (FQuery.FilesKey = AQuery.FilesKey) and (TPathKeys.Same(FQuery.FileName, AQuery.FileName) or
     (FRunning and (FQuery.Scope = TAtlasSearchScope.HistoryProject)));
 end;
 

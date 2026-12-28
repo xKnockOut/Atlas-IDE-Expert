@@ -140,6 +140,7 @@ uses
   Vcl.Forms,
   Vcl.Graphics,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
@@ -489,7 +490,7 @@ end;
 
 function TAtlasIdeLinkedEditing.Lost(const AView: IOTAEditView): Boolean;
 begin
-  Result := (AView = nil) or (AView.Buffer = nil) or not SameText(AView.Buffer.FileName, FSession.FileName) or
+  Result := (AView = nil) or (AView.Buffer = nil) or not TPathKeys.Same(AView.Buffer.FileName, FSession.FileName) or
     not Enabled or IsBusy or TAtlasEditorBuffer.FormEditorInFront;
 end;
 
@@ -552,7 +553,7 @@ begin
   begin
     Exit;
   end;
-  if FSession.Active and not SameText(mView.Buffer.FileName, FSession.FileName) then
+  if FSession.Active and not TPathKeys.Same(mView.Buffer.FileName, FSession.FileName) then
   begin
     Finish;
   end;
@@ -673,7 +674,8 @@ begin
     FInstance.FQuery.Forget;
     Exit;
   end;
-  if (AView = nil) or (AView.Buffer = nil) or not SameText(AView.Buffer.FileName, FInstance.FSession.FileName) then
+  if (AView = nil) or (AView.Buffer = nil) or
+    not TPathKeys.Same(AView.Buffer.FileName, FInstance.FSession.FileName) then
   begin
     Exit;
   end;

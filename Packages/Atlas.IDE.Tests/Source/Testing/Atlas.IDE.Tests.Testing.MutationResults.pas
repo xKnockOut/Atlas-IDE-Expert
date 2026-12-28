@@ -141,6 +141,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Tests.Testing.Mutants;
 
@@ -256,7 +257,7 @@ end;
 
 class function TAtlasMutationResults.KeyOf(const AFileName, ARoutine: string): string;
 begin
-  Result := AnsiLowerCase(AFileName) + #0 + ARoutine;
+  Result := TPathKeys.KeyOf(AFileName) + #0 + ARoutine;
 end;
 
 class function TAtlasMutationResults.StatusId(AStatus: TAtlasMutationStatus): string;
@@ -330,7 +331,7 @@ begin
   Result := nil;
   for mResult in FRoutines.Values do
   begin
-    if (AFileName = '') or SameText(mResult.FileName, AFileName) then
+    if (AFileName = '') or TPathKeys.Same(mResult.FileName, AFileName) then
     begin
       Result := Result + [mResult];
     end;
@@ -492,7 +493,7 @@ begin
     // Sortiert nach Datei: Ein Wechsel des Dateinamens beginnt einen neuen Eintrag.
     for mResult in RoutinesOf('') do
     begin
-      if (mRoutines = nil) or not SameText(mResult.FileName, mLastFile) then
+      if (mRoutines = nil) or not TPathKeys.Same(mResult.FileName, mLastFile) then
       begin
         mFile := TJSONObject.Create;
         mFiles.AddElement(mFile);

@@ -33,6 +33,7 @@ implementation
 
 uses
   System.DateUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Undo.Journal,
   Atlas.Plugin.Undo.Strings;
 
@@ -170,7 +171,7 @@ begin
   Result := nil;
   for mChange in ASet.Files do
   begin
-    if (AFileName <> '') and not SameText(mChange.FileName, AFileName) then
+    if (AFileName <> '') and not TPathKeys.Same(mChange.FileName, AFileName) then
     begin
       Continue;
     end;

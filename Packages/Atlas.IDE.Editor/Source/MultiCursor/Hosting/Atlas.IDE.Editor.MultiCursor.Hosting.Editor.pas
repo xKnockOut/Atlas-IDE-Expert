@@ -739,7 +739,7 @@ begin
     Exit;
   end;
   mSurface := ActiveSurface;
-  Result := (mSurface <> nil) and SameText(mSurface.FileName, AFileName) and
+  Result := (mSurface <> nil) and TAtlasEditorBuffer.Shows(TAtlasEditorBuffer.ActiveView, AFileName) and
     FInstance.FSession.Place(mSurface, ACarets);
 end;
 

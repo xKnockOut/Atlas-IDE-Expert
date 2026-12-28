@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -284,10 +285,10 @@ begin
   begin
     Exit;
   end;
-  if not SameText(FFileName, AFileName) or (FText <> AText) then
+  if not TPathKeys.Same(FFileName, AFileName) or (FText <> AText) then
   begin
     // Zurück in der gezeigten Unit: Tests können inzwischen geändert sein (#1770).
-    if not SameText(FFileName, AFileName) and SameText(AFileName, FShown.FileName) then
+    if not TPathKeys.Same(FFileName, AFileName) and TPathKeys.Same(AFileName, FShown.FileName) then
     begin
       UpdateStale;
       TAtlasCalls.Call(FRepaint);

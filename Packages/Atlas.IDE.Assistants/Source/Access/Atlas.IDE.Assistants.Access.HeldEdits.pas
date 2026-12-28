@@ -69,6 +69,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Undo.LinePatch,
   Atlas.IDE.Assistants.Access.EditChange;
 
@@ -116,7 +117,7 @@ begin
   Result := 0;
   for mEdit in FItems do
   begin
-    if SameText(mEdit.FileName, AFileName) then
+    if TPathKeys.Same(mEdit.FileName, AFileName) then
     begin
       Inc(Result);
     end;
@@ -140,7 +141,7 @@ begin
   AEdit := Default(TAtlasHeldEdit);
   for mEdit in FItems do
   begin
-    if SameText(mEdit.FileName, AFileName) then
+    if TPathKeys.Same(mEdit.FileName, AFileName) then
     begin
       AEdit := mEdit;
       Exit(True);

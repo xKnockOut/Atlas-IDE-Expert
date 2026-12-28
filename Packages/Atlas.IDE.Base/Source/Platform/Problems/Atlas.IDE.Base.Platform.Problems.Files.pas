@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread;
@@ -144,7 +145,7 @@ begin
   begin
     if mProject <> nil then
     begin
-      Result := Result + [TAtlasScopeProject.Create(mProject.FileName, SameText(mProject.FileName, mActive))];
+      Result := Result + [TAtlasScopeProject.Create(mProject.FileName, TPathKeys.Same(mProject.FileName, mActive))];
     end;
   end;
 end;

@@ -88,6 +88,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasOpenedFiles }
 
 constructor TAtlasOpenedFiles.Create;
@@ -111,7 +114,7 @@ end;
 
 class function TAtlasOpenedFiles.KeyOf(const AFileName: string): string;
 begin
-  Result := UpperCase(StringReplace(Trim(AFileName), '/', '\', [rfReplaceAll]));
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 class function TAtlasOpenedFiles.ModeOf(const AText: string): TAtlasCloseOpenedFiles;

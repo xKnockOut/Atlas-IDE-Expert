@@ -121,6 +121,7 @@ uses
   Atlas.Text.Arrays,
   Atlas.Text.Files,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.TwinCopyLock;
 
@@ -343,7 +344,7 @@ begin
   Result := (AEntry.Name <> '.') and (AEntry.Name <> '..') and not MatchText(AEntry.Name, cSkippedNames) and
     ((AEntry.Attr and cSystemEntry) <> cSystemEntry) and
     not FIgnored.ContainsKey(KeyOf(ARelative)) and
-    not SameText(IncludeTrailingPathDelimiter(FOrder.Root + ARelative), FOrder.Target);
+    not TPathKeys.Same(FOrder.Root + ARelative, FOrder.Target);
 end;
 
 function TSnapshotRun.WantsFile(const AName, ARelative: string): Boolean;
@@ -463,7 +464,7 @@ begin
   for mIndex := 0 to High(FOrder.Buffers) do
   begin
     mRelative := TTextNames.RelativeTo(FOrder.Root, FOrder.Buffers[mIndex].FileName);
-    if not SameFileName(mRelative, FOrder.Buffers[mIndex].FileName) then
+    if not TPathKeys.Same(mRelative, FOrder.Buffers[mIndex].FileName) then
     begin
       AddSource(mRelative, cBufferStamp, mIndex);
       Inc(FResult.Buffers);
@@ -849,7 +850,7 @@ var
 begin
   Result := AFileName;
   mRelative := TTextNames.RelativeTo(AFrom, AFileName);
-  if not SameFileName(mRelative, AFileName) then
+  if not TPathKeys.Same(mRelative, AFileName) then
   begin
     Result := IncludeTrailingPathDelimiter(ATo) + mRelative;
   end;

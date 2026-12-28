@@ -36,6 +36,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Contract;
 
 /// <summary>Stehen die neuen Zeilen von ABlock noch an ihrer Stelle in ALines?</summary>
@@ -122,7 +123,7 @@ begin
   mLines := TTextLines.SplitLines(ASources.Text(AFile.FileName), mBreak);
   for mBlock in ABlocks do
   begin
-    if not SameFileName(mBlock.FileName, AName) then
+    if not TPathKeys.Same(mBlock.FileName, AName) then
     begin
       Continue;
     end;

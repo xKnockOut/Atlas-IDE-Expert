@@ -206,7 +206,8 @@ type
 implementation
 
 uses
-  System.Diagnostics;
+  System.Diagnostics,
+  Atlas.Text.PathKeys;
 
 { TAtlasCompileLog }
 
@@ -381,7 +382,7 @@ function TAtlasCompileEvents.RunningIndex(const AFileName: string): Integer;
 begin
   for Result := 0 to FRunning.Count - 1 do
   begin
-    if SameText(FRunning[Result].Project.FileName, AFileName) then
+    if TPathKeys.Same(FRunning[Result].Project.FileName, AFileName) then
     begin
       Exit;
     end;

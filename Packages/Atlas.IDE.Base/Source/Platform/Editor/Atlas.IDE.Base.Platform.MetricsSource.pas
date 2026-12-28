@@ -92,6 +92,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles,
   ToolsAPI,
   ToolsAPI.Editor,
@@ -202,7 +203,7 @@ class function TAtlasEditorMetricsSource.Latest(const AFileName: string; out AMe
 var
   mFileName: string;
 begin
-  Result := Fetched(mFileName, AMetrics) and SameText(mFileName, AFileName);
+  Result := Fetched(mFileName, AMetrics) and TPathKeys.Same(mFileName, AFileName);
   if not Result then
   begin
     AMetrics := Default(TAtlasFileMetrics);

@@ -92,6 +92,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles,
   System.Generics.Collections,
   System.Math,
@@ -159,7 +160,7 @@ end;
 
 function TAtlasIdeRecursionGutter.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := SameText(AFileName, FPoll.FetchedFile) and FMarks.HasCalls;
+  Result := TPathKeys.Same(AFileName, FPoll.FetchedFile) and FMarks.HasCalls;
 end;
 
 function TAtlasIdeRecursionGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
@@ -323,7 +324,7 @@ end;
 function TAtlasIdeRecursionGutter.CallsAt(const AFileName: string; ALine: Integer): TArray<TAtlasRecursionCall>;
 begin
   Result := nil;
-  if SameText(AFileName, FPoll.FetchedFile) then
+  if TPathKeys.Same(AFileName, FPoll.FetchedFile) then
   begin
     Result := FMarks.CallsAt(ALine);
   end;

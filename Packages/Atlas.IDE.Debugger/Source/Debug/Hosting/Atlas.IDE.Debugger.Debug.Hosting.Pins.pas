@@ -393,7 +393,7 @@ begin
   end;
   for mIndex := FQueue.Count - 1 downto 0 do
   begin
-    if FQueue[mIndex].Key = APin.Key then
+    if TAtlasDebugPinsSlot.Get.Same(FQueue[mIndex], APin) then
     begin
       FQueue.Delete(mIndex);
     end;
@@ -487,7 +487,7 @@ var
 begin
   for mIndex := FHits.Count - 1 downto 0 do
   begin
-    if FHits[mIndex].Pin.Key = APin.Key then
+    if TAtlasDebugPinsSlot.Get.Same(FHits[mIndex].Pin, APin) then
     begin
       FHits.Delete(mIndex);
     end;

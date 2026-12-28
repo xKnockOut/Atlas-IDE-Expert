@@ -78,6 +78,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.Exchange;
 
 { TAtlasTwinAuto }
@@ -143,7 +144,7 @@ end;
 function TAtlasTwinAuto.Poll(const AState: TAtlasTwinAutoState): Boolean;
 begin
   Result := False;
-  if (AState.Folder = '') or not SameText(AState.Folder, FFolder) then
+  if (AState.Folder = '') or not TPathKeys.Same(AState.Folder, FFolder) then
   begin
     // Erster Takt, Projekt geöffnet, gewechselt oder geschlossen: nichts davon ist eine Änderung am Projekt.
     Remember(AState);

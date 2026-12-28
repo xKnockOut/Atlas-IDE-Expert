@@ -81,7 +81,8 @@ type
     class function RefersToItself(const AValue, AName: string): Boolean; static;
     /// <summary>Eine Zeile fürs Diagnoseprotokoll.</summary>
     function Describe: string;
-    /// <summary>Gleich, wenn sich für den Server nichts ändert.</summary>
+    /// <summary>Gleich, wenn sich für dasselbe Projekt nichts ändert, was der Server braucht; Project selbst
+    /// steht nicht darin.</summary>
     function Key: string;
     /// <summary>Parameter für atlas/projectContext; gehört dem Aufrufer.</summary>
     function ToJson: TJSONObject;
@@ -169,7 +170,7 @@ var
   mKind: TAtlasProjectNamingKind;
   mItem: TAtlasProjectFormatFunction;
 begin
-  Result := AnsiUpperCase(Project) + '|' + Configuration + '|' + Platform + '|' + BdsVersion + '|' +
+  Result := Configuration + '|' + Platform + '|' + BdsVersion + '|' +
     string.Join(';', Defines) + '|' + string.Join(';', SearchPaths) + '|' + string.Join(';', Namespaces) + '|' +
     string.Join(';', LibraryPaths) + '|' + BoolToStr(Active, True);
   for mKind := Low(TAtlasProjectNamingKind) to High(TAtlasProjectNamingKind) do

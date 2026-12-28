@@ -72,6 +72,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.ExtCtrls,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.IdeMembers,
   Atlas.Plugin.Lsp.Session;
 
@@ -219,7 +220,7 @@ begin
   Result := nil;
   for mIndex := 0 to AModule.ModuleFileCount - 1 do
   begin
-    if SameText(AModule.ModuleFileEditors[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(AModule.ModuleFileEditors[mIndex].FileName, AFileName) then
     begin
       Result := AModule.ModuleFileEditors[mIndex];
       Exit;
@@ -471,7 +472,7 @@ begin
     Exit;
   end;
   mView := mEditors.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

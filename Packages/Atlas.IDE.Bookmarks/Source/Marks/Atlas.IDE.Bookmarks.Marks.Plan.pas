@@ -27,7 +27,7 @@ type
     cJumpIdPrefix = 'Atlas.QuickBookmarkJump';
     cSetIdPrefix = 'Atlas.QuickBookmarkSet';
   public
-    /// <summary>Schlüssel einer Datei oder eines Projekts: klein, ohne Rand, „/“ als „\“.</summary>
+    /// <summary>Schlüssel einer Datei oder eines Projekts: siehe TPathKeys.KeyOf.</summary>
     class function Key(const APath: string): string; static;
     /// <summary>Laufen Lesezeichen (benannte oder schnelle an)?</summary>
     class function Available(ANamed, AQuick: Boolean): Boolean; static;
@@ -55,13 +55,14 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasBookmarksPlan }
 
 class function TAtlasBookmarksPlan.Key(const APath: string): string;
 begin
-  Result := LowerCase(Trim(APath)).Replace('/', '\');
+  Result := TPathKeys.KeyOf(APath);
 end;
 
 class function TAtlasBookmarksPlan.Available(ANamed, AQuick: Boolean): Boolean;

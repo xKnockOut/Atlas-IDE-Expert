@@ -103,6 +103,8 @@ type
     Loader: TFunc<TAtlasLineMessagesFunc>;
     /// <summary>Anhang hinter der Zeit (" · ATL-97") zur Nachricht; '' ohne.</summary>
     Suffix: TFunc<string, string>;
+    /// <summary>Brauchen die Issues in der Zeilenhistorie die ganzen Nachrichten (Haken Wanted des Trackers)?</summary>
+    function NeedsMessages: Boolean;
   end;
 
   /// <summary>Commit und Text für den Hover der Zeilenhistorie.</summary>
@@ -155,8 +157,6 @@ type
     FMessages: TDictionary<string, string>;
     /// <summary>Commits hinter einem Merge (#2588); gilt für einen Stand im Repository.</summary>
     FOrigins: IAtlasLineOrigins;
-    /// <summary>Brauchen die Issues in der Zeilenhistorie die ganzen Nachrichten (Haken Wanted des Trackers)?</summary>
-    function MessagesWanted: Boolean;
     /// <summary>Arbeitskopie suchen (einmal je PollMs); True, wenn es eine gibt.</summary>
     function Attach: Boolean;
     /// <summary>Prüft Marke der Arbeitskopie, Alter der Datei und gewünschte Nachrichten und merkt fälliges Laden von
@@ -187,6 +187,8 @@ type
     procedure Start(const AView: IOTAEditView);
     /// <summary>Nach jedem Takt: Änderungen merken, Fälliges laden; True, wenn sich der Text geändert hat.</summary>
     function Track(const AView: IOTAEditView; AGutterOn, ABlameOn: Boolean): Boolean;
+    /// <summary>Ist AFileName die beobachtete Datei?</summary>
+    function IsOf(const AFileName: string): Boolean;
     /// <summary>Gehört der letzte Vergleich zum Text im Puffer?</summary>
     function Fresh: Boolean;
     /// <summary>Gibt es zum Text, der jetzt im Editor steht, noch keinen fertigen Vergleich? Anders als Fresh liest das
@@ -231,6 +233,7 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
@@ -274,6 +277,13 @@ begin
   Result := Assigned(Ready) and Ready(AFileName);
 end;
 
+{ TAtlasLineChangesHooks }
+
+function TAtlasLineChangesHooks.NeedsMessages: Boolean;
+begin
+  Result := Assigned(Wanted) and Wanted();
+end;
+
 { TAtlasIdeLineChangesData }
 
 constructor TAtlasIdeLineChangesData.Create(const AHooks: TAtlasLineChangesHooks);
@@ -304,11 +314,6 @@ begin
   FHead.Free;
   FMessages.Free;
   inherited Destroy;
-end;
-
-function TAtlasIdeLineChangesData.MessagesWanted: Boolean;
-begin
-  Result := Assigned(FHooks.Wanted) and FHooks.Wanted();
 end;
 
 function TAtlasIdeLineChangesData.Attach: Boolean;
@@ -380,7 +385,7 @@ begin
     FBlame.Wanted := True;
   end;
   // Issues in der Zeilenhistorie eingeschaltet oder Tracker jetzt da (#1275): Nachrichten nachladen.
-  if FHooks.Plan.ReloadsForMessages(FBlame.Ok, FBlame.MessagesWanted, MessagesWanted) then
+  if FHooks.Plan.ReloadsForMessages(FBlame.Ok, FBlame.MessagesWanted, FHooks.NeedsMessages) then
   begin
     FBlame.Wanted := True;
   end;
@@ -436,7 +441,7 @@ begin
   mBlame := nil;
   mDisk := nil;
   // Ganze Nachrichten (#1275) nur, wenn die Issues in der Zeilenhistorie sie brauchen.
-  mWanted := MessagesWanted;
+  mWanted := FHooks.NeedsMessages;
   mLoader := nil;
   if mWanted and Assigned(FHooks.Loader) then
   begin
@@ -591,6 +596,11 @@ begin
   end;
 end;
 
+function TAtlasIdeLineChangesData.IsOf(const AFileName: string): Boolean;
+begin
+  Result := TPathKeys.Same(AFileName, FFileName);
+end;
+
 function TAtlasIdeLineChangesData.Fresh: Boolean;
 begin
   Result := FHooks.Plan.Fresh(FHead.Ok, FDiff.UsableText, FText, FDiff.Lines <> nil);
@@ -606,7 +616,7 @@ begin
     Exit;
   end;
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
+  Result := (mView = nil) or (mView.Buffer = nil) or not IsOf(mView.Buffer.FileName) or
     not FHooks.Plan.Fresh(True, FDiff.UsableText, TAtlasEditorBuffer.Text(mView.Buffer), FDiff.Lines <> nil);
 end;
 

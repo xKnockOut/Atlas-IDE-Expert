@@ -54,8 +54,6 @@ type
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Datei und Zeile der Schreibmarke im aktiven Editor; False ohne Editor.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
-    /// <summary>Quelltext-Haltepunkt in AFileName, Zeile ALine; nil ohne.</summary>
-    class function Find(const AFileName: string; ALine: Integer): IOTABreakpoint; static;
     /// <summary>Eingaben des Logpunkts ABreakpoint in Zeile ALine; leer, wenn es keiner ist.</summary>
     class function InputOf(const ABreakpoint: IOTABreakpoint; ALine: Integer): TAtlasLogpointInput; static;
     /// <summary>Setzt oder ändert den Logpunkt in AFileName, Zeile ALine; False, wenn das nicht ging.</summary>
@@ -103,6 +101,7 @@ implementation
 uses
   Winapi.Windows,
   ToolsAPI.Editor,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
@@ -156,7 +155,7 @@ end;
 
 class function TAtlasIdeLogpoints.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := UpperCase(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 class function TAtlasIdeLogpoints.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
@@ -177,28 +176,6 @@ begin
     ALine := mView.CursorPos.Line - 1;
   end;
   Result := ALine >= 0;
-end;
-
-class function TAtlasIdeLogpoints.Find(const AFileName: string; ALine: Integer): IOTABreakpoint;
-var
-  mServices: IOTADebuggerServices;
-  mIndex: Integer;
-  mExisting: IOTASourceBreakpoint;
-begin
-  Result := nil;
-  mServices := TAtlasIdeDebugger.Services;
-  if mServices = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.SourceBkptCount - 1 do
-  begin
-    mExisting := mServices.SourceBkpts[mIndex];
-    if (mExisting <> nil) and SameText(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
-    begin
-      Exit(mExisting);
-    end;
-  end;
 end;
 
 class function TAtlasIdeLogpoints.InputOf(const ABreakpoint: IOTABreakpoint; ALine: Integer): TAtlasLogpointInput;
@@ -347,7 +324,7 @@ begin
     Say(TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.LogpointNoEditor));
     Exit;
   end;
-  mExisting := Find(mFileName, mLine);
+  mExisting := TAtlasIdeBreakpoints.Find(mFileName, mLine);
   mInput := InputOf(mExisting, mLine);
   mPlace := PlaceOf(mFileName, mLine);
   case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting), TAtlasSettings.Current.DebugLogpointsRecordValues,
@@ -386,7 +363,7 @@ begin
   begin
     mAt := mPair.Key.LastIndexOf('|');
     if mPair.Value.RecordValues and (mAt > 0) and
-      SameText(PlaceOf(mPair.Key.Substring(0, mAt), StrToIntDef(mPair.Key.Substring(mAt + 1), -1)), APlace) then
+      TPathKeys.Same(PlaceOf(mPair.Key.Substring(0, mAt), StrToIntDef(mPair.Key.Substring(mAt + 1), -1)), APlace) then
     begin
       AInput := mPair.Value;
       Exit(True);
@@ -470,7 +447,7 @@ begin
     mMark.Line := mSource.LineNumber - 1;
     mMark.Enabled := mSource.Enabled;
     mMark.Input := InputOf(mSource, mMark.Line);
-    mKey := UpperCase(mSource.FileName);
+    mKey := TPathKeys.KeyOf(mSource.FileName);
     mList := nil;
     FMarks.TryGetValue(mKey, mList);
     FMarks.AddOrSetValue(mKey, mList + [mMark]);
@@ -482,7 +459,7 @@ begin
   Result := nil;
   if FMarks <> nil then
   begin
-    FMarks.TryGetValue(UpperCase(AFileName), Result);
+    FMarks.TryGetValue(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 

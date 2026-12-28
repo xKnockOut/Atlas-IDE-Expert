@@ -133,6 +133,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Views,
@@ -362,7 +363,7 @@ begin
     mHint := IntToStr(mCount.Count) + ' ' + string.Join(',', mCount.Keys);
   end;
   // Eine andere Datei zeichnet der Editor beim Wechseln ohnehin; ihre Antwort kann aber danach gekommen sein.
-  mChanged := (mHint <> FSeenHint) and (SameText(AFileName, FSeenFile) or (mHint <> ''));
+  mChanged := (mHint <> FSeenHint) and (TPathKeys.Same(AFileName, FSeenFile) or (mHint <> ''));
   FSeenFile := AFileName;
   FSeenHint := mHint;
   if mChanged and Assigned(FHooks.Changed) then

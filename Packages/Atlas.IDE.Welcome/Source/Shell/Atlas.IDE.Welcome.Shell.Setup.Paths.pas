@@ -37,6 +37,8 @@ type
   public
     /// <summary>Text der Datei; False, wenn sie fehlt, nicht lesbar ist oder die IDE gerade entlädt.</summary>
     class function ReadText(const AFileName: string; out AText: string): Boolean; static;
+    /// <summary>Dieselbe Projektdatei (TPathKeys)?</summary>
+    class function SameProject(const ALeft, ARight: string): Boolean; static;
     /// <summary>Offenes Projekt zur Projektdatei AFileName (.dproj); nil, wenn es nicht geöffnet ist.</summary>
     class function OpenProjectOf(const AFileName: string): IOTAProject; static;
     /// <summary>Projekte, deren Prüfung zu AProject gehört: bei einer .groupproj ihre Projekte, bei einem Projekt
@@ -63,7 +65,8 @@ uses
   Atlas.IDE.Welcome.Page.Setup,
   Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 /// <summary>Projekte einer geschlossenen Gruppe aus der .groupproj (nur vorhandene .dproj).</summary>
 function ClosedGroup(const AGroup: string): TArray<string>;
@@ -118,7 +121,7 @@ begin
     if SameText(ExtractFileExt(mFileName), '.dproj') and FileExists(mFileName) then
     begin
       Result := Result + [mFileName];
-      mInside := mInside or SameText(mFileName, AProject);
+      mInside := mInside or TPathKeys.Same(mFileName, AProject);
     end;
   end;
   if not mInside or (Length(Result) < 2) then
@@ -195,7 +198,7 @@ begin
   end;
   for mEach in ASearchPaths do
   begin
-    if SameText(ExcludeTrailingPathDelimiter(mEach), ExcludeTrailingPathDelimiter(AOutput)) then
+    if TPathKeys.Same(mEach, AOutput) then
     begin
       Exit(True);
     end;
@@ -212,7 +215,7 @@ begin
   Result := nil;
   for mMember in AInput.GroupProjects do
   begin
-    if SameText(mMember, AProject) or not TAtlasIdeSetupPaths.ReadText(mMember, mOther) then
+    if TPathKeys.Same(mMember, AProject) or not TAtlasIdeSetupPaths.ReadText(mMember, mOther) then
     begin
       Continue;
     end;
@@ -302,6 +305,11 @@ begin
       Result := False;
     end;
   end;
+end;
+
+class function TAtlasIdeSetupPaths.SameProject(const ALeft, ARight: string): Boolean;
+begin
+  Result := TPathKeys.Same(ALeft, ARight);
 end;
 
 class function TAtlasIdeSetupPaths.OpenProjectOf(const AFileName: string): IOTAProject;

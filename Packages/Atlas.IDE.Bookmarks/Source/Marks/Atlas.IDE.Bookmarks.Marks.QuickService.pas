@@ -72,6 +72,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
   Atlas.IDE.Bookmarks.Marks.Quick,
@@ -439,7 +440,7 @@ begin
     Exit;
   end;
   // Einmal je Datei und Sitzung: Später gesetzte IDE-Lesezeichen (etwa mit Strg+Umschalt+0) bleiben bei der IDE.
-  if not TAtlasIdeBookmarks.ActiveFile(mActive, mLine) or not SameText(mActive, AFileName) or
+  if not TAtlasIdeBookmarks.ActiveFile(mActive, mLine) or not TPathKeys.Same(mActive, AFileName) or
     not TAtlasIdeBookmarks.TakeImport(AFileName) then
   begin
     Exit;

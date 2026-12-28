@@ -110,7 +110,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Tests.Testing.UnitMatch;
 
 /// <summary>Steht AValue in AValues?</summary>
 function InList(const AValues: TArray<string>; const AValue: string): Boolean;
@@ -165,7 +167,7 @@ begin
   Result := False;
   for mStamp in AUnits do
   begin
-    mKey := AnsiLowerCase(mStamp.FileName);
+    mKey := TPathKeys.KeyOf(mStamp.FileName);
     if not ACache.TryGetValue(mKey, mNow) then
     begin
       mNow := FileFingerprint(mStamp.FileName, AReadLines);
@@ -358,9 +360,9 @@ begin
   mFiles := nil;
   for mPair in FStamps do
   begin
-    if not InList(mFiles, AnsiLowerCase(mPair.Value.FileName)) then
+    if TAtlasTestUnitMatch.IndexOf(mFiles, mPair.Value.FileName) < 0 then
     begin
-      mFiles := mFiles + [AnsiLowerCase(mPair.Value.FileName)];
+      mFiles := mFiles + [mPair.Value.FileName];
     end;
   end;
   mStale := nil;

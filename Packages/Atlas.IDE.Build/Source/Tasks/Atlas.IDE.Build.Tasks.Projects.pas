@@ -71,7 +71,8 @@ uses
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Runs,
   Atlas.IDE.Build.Tasks.Texts,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 function Stamp(const AFileName: string): string;
 var
@@ -128,8 +129,8 @@ var
   mGroupFile: string;
 begin
   mGroupFile := GroupTasksFile(AGroupFile, AProject);
-  Result := AnsiLowerCase(AProject) + '|' + Stamp(TAtlasSettingsFiles.ProjectFile(AProject)) + '|' +
-    AnsiLowerCase(mGroupFile) + '|' + Stamp(mGroupFile) + '|' + Stamp(GlobalFile);
+  Result := TPathKeys.KeyOf(AProject) + '|' + Stamp(TAtlasSettingsFiles.ProjectFile(AProject)) + '|' +
+    TPathKeys.KeyOf(mGroupFile) + '|' + Stamp(mGroupFile) + '|' + Stamp(GlobalFile);
 end;
 
 /// <summary>Aufgaben aus der Datei AFileName als AOrigin; die verworfenen Einträge kommen mit AFileLabel an
@@ -209,7 +210,7 @@ var
   mIssues: TArray<string>;
   mTask: TAtlasTaskDefinition;
 begin
-  mKey := AnsiLowerCase(AProject);
+  mKey := TPathKeys.KeyOf(AProject);
   mSignature := TAtlasTaskProjects.SignatureOf(AProject, AGroupFile);
   if FSignatures.TryGetValue(mKey, mKnown) and (mKnown = mSignature) and FNames.TryGetValue(mKey, Result) then
   begin

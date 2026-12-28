@@ -132,6 +132,7 @@ uses
   System.Classes,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
@@ -177,7 +178,7 @@ var
   mText: string;
 begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
-  Result := not SameText(FFileName, AView.Buffer.FileName) or (FText <> mText) or
+  Result := not TPathKeys.Same(FFileName, AView.Buffer.FileName) or (FText <> mText) or
     (FCaretLine <> AView.CursorPos.Line - 1);
   if Result then
   begin
@@ -198,7 +199,7 @@ end;
 
 function TAtlasIdeGutterColumnState.ActionDue: Boolean;
 begin
-  Result := not FAction.Asked or not SameText(FAction.FileName, FFileName) or (FAction.Line <> FCaretLine) or
+  Result := not FAction.Asked or not TPathKeys.Same(FAction.FileName, FFileName) or (FAction.Line <> FCaretLine) or
     (FAction.Text <> TAtlasRecursionMarks.LineOf(FText, FCaretLine));
 end;
 
@@ -209,7 +210,7 @@ begin
   begin
     Exit;
   end;
-  if FOptions.Overrides and not (SameText(FFetchedFile, FFileName) and (FFetchedText = FText)) then
+  if FOptions.Overrides and not (TPathKeys.Same(FFetchedFile, FFileName) and (FFetchedText = FText)) then
   begin
     FetchOverrides(ASession);
   end;
@@ -285,7 +286,7 @@ var
 begin
   mLineText := TAtlasRecursionMarks.LineOf(FText, FCaretLine);
   // Neue Frage (andere Datei, Zeile oder Text): Fehlschläge der alten zählen nicht.
-  if not SameText(FAction.FileName, FFileName) or (FAction.Line <> FCaretLine) or (FAction.Text <> mLineText) then
+  if not TPathKeys.Same(FAction.FileName, FFileName) or (FAction.Line <> FCaretLine) or (FAction.Text <> mLineText) then
   begin
     FAction.Failures := 0;
   end;
@@ -326,14 +327,14 @@ begin
     // Ohne Antwort noch einmal fragen, sonst bliebe die Glühbirne aus, bis die Einfügemarke wandert; aber nicht
     // ohne Ende: Beantwortet der Server diese Zeile nicht in der Frist, rechnete er im Leerlauf immer wieder bis
     // ins Zeitlimit.
-    if SameText(FAction.FileName, AFileName) and (FAction.Line = ALine) and (FAction.Text = ALineText) then
+    if TPathKeys.Same(FAction.FileName, AFileName) and (FAction.Line = ALine) and (FAction.Text = ALineText) then
     begin
       Inc(FAction.Failures);
       FAction.Asked := FAction.Failures >= cActionTries;
     end;
   end;
   // Inzwischen eine andere Zeile gefragt: Diese Antwort gilt nicht mehr.
-  if not SameText(FAction.FileName, AFileName) or (FAction.Line <> ALine) or (FAction.Text <> ALineText) then
+  if not TPathKeys.Same(FAction.FileName, AFileName) or (FAction.Line <> ALine) or (FAction.Text <> ALineText) then
   begin
     Exit;
   end;
@@ -381,7 +382,7 @@ begin
     Exit;
   end;
   // Neue Diagnosen: neu zeichnen, damit die Symbole folgen.
-  if FProblemStore.Available and SameText(FProblemsFile, AView.Buffer.FileName) and
+  if FProblemStore.Available and TPathKeys.Same(FProblemsFile, AView.Buffer.FileName) and
     (FProblemStore.Version <> FProblemsVersion) then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
@@ -408,7 +409,7 @@ begin
     Exit;
   end;
   mVersion := FProblemStore.Version;
-  if not SameText(FProblemsFile, AFileName) or (FProblemsVersion <> mVersion) then
+  if not TPathKeys.Same(FProblemsFile, AFileName) or (FProblemsVersion <> mVersion) then
   begin
     FProblemsFile := AFileName;
     FProblemsVersion := mVersion;
@@ -445,7 +446,8 @@ begin
   begin
     Result.Problem := ProblemSymbolAt(AFileName, ALine);
   end;
-  if FOptions.CodeActions and FAction.Found and (ALine = FAction.Line) and SameText(AFileName, FAction.FileName) then
+  if FOptions.CodeActions and FAction.Found and (ALine = FAction.Line) and
+    TPathKeys.Same(AFileName, FAction.FileName) then
   begin
     Result.Action := not AHasText or TAtlasRecursionMarks.LineMatches(ALineText, FAction.Text);
   end;
@@ -462,7 +464,7 @@ function TAtlasIdeGutterColumnState.OverridesAt(const AFileName: string; ALine: 
   out AEntry: TAtlasGutterOverrides): Boolean;
 begin
   AEntry := Default(TAtlasGutterOverrides);
-  Result := SameText(AFileName, FFetchedFile) and FOverrides.At(ALine, AEntry);
+  Result := TPathKeys.Same(AFileName, FFetchedFile) and FOverrides.At(ALine, AEntry);
 end;
 
 function TAtlasIdeGutterColumnState.TargetsOf(const AFileName: string; ALine: Integer): TArray<TAtlasGutterTarget>;

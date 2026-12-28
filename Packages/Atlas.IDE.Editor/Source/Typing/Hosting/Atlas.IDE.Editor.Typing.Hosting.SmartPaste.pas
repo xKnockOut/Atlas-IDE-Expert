@@ -361,7 +361,7 @@ begin
     Exit;
   end;
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) then
+  if not TAtlasEditorBuffer.Shows(mView, FFileName) then
   begin
     Exit;
   end;
@@ -636,8 +636,7 @@ end;
 /// <summary>Zeigt AView noch den Stand AText von AFileName?</summary>
 function SameState(const AView: IOTAEditView; const AFileName, AText: string): Boolean;
 begin
-  Result := (AView <> nil) and (AView.Buffer <> nil) and SameText(AView.Buffer.FileName, AFileName) and
-    (TAtlasEditorBuffer.Text(AView.Buffer) = AText);
+  Result := TAtlasEditorBuffer.Shows(AView, AFileName) and (TAtlasEditorBuffer.Text(AView.Buffer) = AText);
 end;
 
 procedure TAtlasIdeSmartPaste.Accept;

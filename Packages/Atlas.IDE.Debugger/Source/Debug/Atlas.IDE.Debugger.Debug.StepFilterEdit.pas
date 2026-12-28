@@ -44,6 +44,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Text.StepFilter,
   Atlas.IDE.Debugger.Debug.StepFilter;
 
@@ -80,7 +81,7 @@ begin
   for mBreakpoint in ABreakpoints do
   begin
     if mBreakpoint.Enabled and (mBreakpoint.Line = ALine + 1) and
-      (SameText(mBreakpoint.FileName, AFileName) or SameText(mBreakpoint.FileName, AResolved)) then
+      (TPathKeys.Same(mBreakpoint.FileName, AFileName) or TPathKeys.Same(mBreakpoint.FileName, AResolved)) then
     begin
       Exit(True);
     end;

@@ -147,6 +147,8 @@ procedure TAtlasWelcomeSetupTests.MakesPathsRelative;
 begin
   Assert.AreEqual('Src\Main.pas', TAtlasWelcomeSetup.Relative('C:\P\App.dproj', 'c:\p\Src\Main.pas'));
   Assert.AreEqual('D:\Lib\X.pas', TAtlasWelcomeSetup.Relative('C:\P\App.dproj', 'D:\Lib\X.pas'));
+  Assert.AreEqual('C:\P Alt\X.pas', TAtlasWelcomeSetup.Relative('C:\P\App.dproj', 'C:\P Alt\X.pas'),
+    'Nachbarordner mit Leerzeichen');
   Assert.AreEqual('X.pas', TAtlasWelcomeSetup.Relative('', 'X.pas'));
   Assert.AreEqual('XmlInspector', TAtlasWelcomeSetup.NameOf('C:\Projekte\XmlInspector\XmlInspector.dproj'));
   Assert.AreEqual('Alle', TAtlasWelcomeSetup.NameOf('C:\Projekte\Alle.groupproj'));

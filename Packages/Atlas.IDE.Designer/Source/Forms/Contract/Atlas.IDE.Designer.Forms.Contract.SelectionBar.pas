@@ -81,8 +81,8 @@ type
     Steps: TArray<TAtlasBarStep>;
     /// <summary>Schritt merken; ohne Änderungen nichts.</summary>
     procedure Push(const AStep: TAtlasBarStep);
-    /// <summary>Gehört der letzte Schritt zur Formulardatei (ohne Groß-/Kleinschreibung)?</summary>
-    function CanUndo(const AFileName: string): Boolean;
+    /// <summary>Formulardatei des letzten Schritts; '' ohne.</summary>
+    function LastFile: string;
     /// <summary>Letzten Schritt herausnehmen; False ohne Schritt.</summary>
     function Pop(out AStep: TAtlasBarStep): Boolean;
   end;
@@ -223,9 +223,13 @@ begin
   end;
 end;
 
-function TAtlasBarHistory.CanUndo(const AFileName: string): Boolean;
+function TAtlasBarHistory.LastFile: string;
 begin
-  Result := (Length(Steps) > 0) and SameText(Steps[High(Steps)].FileName, AFileName);
+  Result := '';
+  if Length(Steps) > 0 then
+  begin
+    Result := Steps[High(Steps)].FileName;
+  end;
 end;
 
 function TAtlasBarHistory.Pop(out AStep: TAtlasBarStep): Boolean;

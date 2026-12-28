@@ -197,6 +197,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -321,7 +322,7 @@ begin
   mCount := 0;
   for mFolder in Others do
   begin
-    if SameFileName(ExcludeTrailingPathDelimiter(mFolder), ExcludeTrailingPathDelimiter(Folder)) then
+    if TPathKeys.Same(mFolder, Folder) then
     begin
       Continue;
     end;

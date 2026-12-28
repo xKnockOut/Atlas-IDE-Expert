@@ -120,6 +120,7 @@ implementation
 uses
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.Rebuild.Hosting.Texts;
 
 const
@@ -259,7 +260,7 @@ end;
 
 class function TAtlasRebuildService.KeyOf(const AProject: TAtlasCompileProject): string;
 begin
-  Result := LowerCase(AProject.FileName) + '|' + LowerCase(AProject.Configuration) + '|' +
+  Result := TPathKeys.KeyOf(AProject.FileName) + '|' + LowerCase(AProject.Configuration) + '|' +
     LowerCase(AProject.Platform);
 end;
 
@@ -411,7 +412,7 @@ begin
     mKnown := False;
     for mIndex := 0 to High(mFolders) do
     begin
-      mKnown := mKnown or SameText(mFolders[mIndex], mFolder);
+      mKnown := mKnown or TPathKeys.Same(mFolders[mIndex], mFolder);
     end;
     if not mKnown then
     begin

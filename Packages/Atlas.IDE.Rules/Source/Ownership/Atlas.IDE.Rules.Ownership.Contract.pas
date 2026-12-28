@@ -72,11 +72,6 @@ type
   TAtlasOwnershipFetch = record
     FileName: string;
     CheckAt: TDateTime;
-    /// <summary>Neu fragen? Andere Datei als AFileName, oder ACheckFile ist AFileName und seit dem letzten Abruf
-    /// neu geprüft (ACheckAt).</summary>
-    function Due(const AFileName, ACheckFile: string; ACheckAt: TDateTime): Boolean;
-    /// <summary>Abruf für AFileName nach der Prüfung ACheckAt gestellt.</summary>
-    procedure Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime);
     /// <summary>Stand verwerfen: keine Datei, keine Prüfung.</summary>
     procedure Reset;
   end;
@@ -120,6 +115,12 @@ type
     function Wanted(AEnabled, AHints, ADisabled: Boolean): Boolean;
     /// <summary>Bekommt AFileName Marken (.pas, .dpr)?</summary>
     function MarksFile(const AFileName: string): Boolean;
+    /// <summary>Neu fragen? AFetch gilt einer anderen Datei als AFileName, oder ACheckFile ist AFileName und seit dem
+    /// letzten Abruf neu geprüft (ACheckAt).</summary>
+    function Due(const AFetch: TAtlasOwnershipFetch; const AFileName, ACheckFile: string;
+      ACheckAt: TDateTime): Boolean;
+    /// <summary>Stand nach dem Abruf für AFileName; ACheckAt zählt nur, wenn ACheckFile diese Datei ist.</summary>
+    function Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime): TAtlasOwnershipFetch;
     /// <summary>Springt der Klick? Linke Taste ohne Umschalt, Alt und Strg, Marken gezeichnet, eingeschaltet.</summary>
     function ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean;
     /// <summary>Verfallen die gemerkten Marken (erste mit oberster Zeile AFirstTopRow), weil die neue bei ATopRow
@@ -150,22 +151,6 @@ begin
 end;
 
 { TAtlasOwnershipFetch }
-
-function TAtlasOwnershipFetch.Due(const AFileName, ACheckFile: string; ACheckAt: TDateTime): Boolean;
-begin
-  Result := (AFileName <> '') and (not SameText(FileName, AFileName) or
-    (SameText(ACheckFile, AFileName) and (ACheckAt > CheckAt)));
-end;
-
-procedure TAtlasOwnershipFetch.Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime);
-begin
-  FileName := AFileName;
-  CheckAt := 0;
-  if SameText(ACheckFile, AFileName) then
-  begin
-    CheckAt := ACheckAt;
-  end;
-end;
 
 procedure TAtlasOwnershipFetch.Reset;
 begin

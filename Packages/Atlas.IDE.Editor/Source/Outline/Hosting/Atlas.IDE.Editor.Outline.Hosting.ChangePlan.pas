@@ -100,6 +100,7 @@ uses
   System.Math,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 const
@@ -662,7 +663,7 @@ var
   mKnown, mGone, mReady: Boolean;
 begin
   Result := False;
-  if (ASource = nil) or not SameText(AFileName, FFileName) then
+  if (ASource = nil) or not TPathKeys.Same(AFileName, FFileName) then
   begin
     Result := Forget;
     FFileName := AFileName;

@@ -49,6 +49,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.LineMove.Hosting.Texts,
@@ -141,7 +142,7 @@ function Rewind(const ABuffer: IOTAEditBuffer; const AState: TMoveState; out ABe
 begin
   ABefore := AState.Text;
   Result := True;
-  if not SameText(TAtlasIdeLineMove.FFileName, ABuffer.FileName) or (AState.Text <> TAtlasIdeLineMove.FAfter) or
+  if not TPathKeys.Same(TAtlasIdeLineMove.FFileName, ABuffer.FileName) or (AState.Text <> TAtlasIdeLineMove.FAfter) or
     (AState.Cursor.Line <> TAtlasIdeLineMove.FCursorLine) or
     (AState.Cursor.Col <> TAtlasIdeLineMove.FCursorColumn) then
   begin

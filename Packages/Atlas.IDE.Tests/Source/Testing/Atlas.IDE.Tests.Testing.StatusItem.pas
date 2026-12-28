@@ -84,6 +84,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Status.Contract,
   Atlas.Text.TestResults,
   Atlas.Plugin.Diagnostics.Guard,
@@ -200,7 +201,7 @@ var
   mFound: TArray<string>;
 begin
   mFile := TopFileName;
-  mFor := AnsiLowerCase(mFile + '|' + TAtlasIdeFiles.ActiveProjectFile);
+  mFor := TPathKeys.KeyOf(mFile) + '|' + TPathKeys.KeyOf(TAtlasIdeFiles.ActiveProjectFile);
   if mFor = FResolvedFor then
   begin
     Exit;

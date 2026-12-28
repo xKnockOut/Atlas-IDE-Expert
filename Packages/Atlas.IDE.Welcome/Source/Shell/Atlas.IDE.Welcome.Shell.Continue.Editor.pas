@@ -42,6 +42,7 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Files.TextFile,
@@ -67,7 +68,7 @@ var
   mName: string;
   mTab: TAtlasWorkTab;
 begin
-  if (AEditor = nil) or (AEditor.FileName = '') or AOpen.Buffers.ContainsKey(AnsiUpperCase(AEditor.FileName)) then
+  if (AEditor = nil) or (AEditor.FileName = '') or AOpen.Buffers.ContainsKey(TPathKeys.KeyOf(AEditor.FileName)) then
   begin
     Exit;
   end;
@@ -77,7 +78,7 @@ begin
     Exit;
   end;
   mName := AEditor.FileName;
-  AOpen.Buffers.Add(AnsiUpperCase(mName), mBuffer);
+  AOpen.Buffers.Add(TPathKeys.KeyOf(mName), mBuffer);
   mView := mBuffer.TopView;
   if mView = nil then
   begin
@@ -122,7 +123,7 @@ begin
   begin
     for mTab in AOpen.Tabs do
     begin
-      if SameText(mTab.FileName, mName) then
+      if TPathKeys.Same(mTab.FileName, mName) then
       begin
         Result := Result + [mTab];
         Break;
@@ -142,7 +143,7 @@ var
 begin
   for mPosition := 0 to High(ASnapshot.Tabs) do
   begin
-    mKey := AnsiUpperCase(ASnapshot.Tabs[mPosition].FileName);
+    mKey := TPathKeys.KeyOf(ASnapshot.Tabs[mPosition].FileName);
     if not TAtlasSourceFiles.IsPascal(mKey) or not AOpen.Buffers.TryGetValue(mKey, mBuffer) then
     begin
       Continue;
@@ -154,7 +155,7 @@ begin
       mChange.Method := TAtlasWelcomeContinue.MethodAt(mText, mChange.Line);
       AChanges.AddOrSetValue(mKey, mChange);
     end;
-    if SameText(ASnapshot.Tabs[mPosition].FileName, ASnapshot.Active) then
+    if TPathKeys.Same(ASnapshot.Tabs[mPosition].FileName, ASnapshot.Active) then
     begin
       if mText = '' then
       begin
@@ -242,7 +243,7 @@ begin
   for mIndex := 0 to mGroup.ProjectCount - 1 do
   begin
     if (mGroup.Projects[mIndex] <> nil) and
-      SameText(TAtlasIdeProjectSummaries.ProjectFileOf(mGroup.Projects[mIndex].FileName), Result) then
+      TPathKeys.Same(TAtlasIdeProjectSummaries.ProjectFileOf(mGroup.Projects[mIndex].FileName), Result) then
     begin
       Exit(mGroup.FileName);
     end;
@@ -324,7 +325,7 @@ begin
   begin
     for mIndex := 0 to mModule.ModuleFileCount - 1 do
     begin
-      if SameText(mModule.ModuleFileEditors[mIndex].FileName, AFileName) and
+      if TPathKeys.Same(mModule.ModuleFileEditors[mIndex].FileName, AFileName) and
         Supports(mModule.ModuleFileEditors[mIndex], IOTAEditBuffer, mBuffer) then
       begin
         Exit(TAtlasEditorBuffer.Text(mBuffer));

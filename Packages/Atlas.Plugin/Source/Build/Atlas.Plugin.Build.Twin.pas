@@ -58,6 +58,7 @@ uses
   System.JSON,
   Atlas.Text.CommandLine,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Matrix;
 
@@ -151,7 +152,7 @@ var
 begin
   for mIndex := 0 to High(ARows) do
   begin
-    if SameText(ARows[mIndex].Combo.Project, ARow.Combo.Project) then
+    if TPathKeys.Same(ARows[mIndex].Combo.Project, ARow.Combo.Project) then
     begin
       ARows[mIndex] := ARow;
       Exit;

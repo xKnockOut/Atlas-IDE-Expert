@@ -72,6 +72,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.CodeLinks;
 
 class function TAtlasCodeLinkPlan.PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
@@ -87,7 +88,7 @@ end;
 class function TAtlasCodeLinkPlan.Unchanged(ASnapshotVersion: Cardinal; const ASnapshotFile, AKey: string;
   AVersion: Cardinal; const AFileName, APatternKey: string): Boolean;
 begin
-  Result := (ASnapshotVersion = AVersion) and SameText(ASnapshotFile, AFileName) and (AKey = APatternKey);
+  Result := (ASnapshotVersion = AVersion) and TPathKeys.Same(ASnapshotFile, AFileName) and (AKey = APatternKey);
 end;
 
 class function TAtlasCodeLinkPlan.PaintedLine(ALineNum: Integer; const AText: string;

@@ -146,6 +146,7 @@ uses
   System.JSON,
   System.Generics.Defaults,
   Atlas.Text.Fuzzy,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.Matching;
 
 { TAtlasPaletteRows }
@@ -476,7 +477,7 @@ var
   mRoot: TJSONObject;
   mPair: TPair<string, TEntry>;
 begin
-  Result := not SameFileName(AFileName, FKept);
+  Result := not TPathKeys.Same(AFileName, FKept);
   if not Result then
   begin
     Exit;

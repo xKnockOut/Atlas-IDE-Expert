@@ -185,8 +185,7 @@ begin
       mView: IOTAEditView;
     begin
       mView := TAtlasEditorBuffer.ActiveView;
-      if Assigned(APlaceholders) and (mView <> nil) and (mView.Buffer <> nil) and
-        SameText(mView.Buffer.FileName, AFileName) then
+      if Assigned(APlaceholders) and TAtlasEditorBuffer.Shows(mView, AFileName) then
       begin
         APlaceholders(mView, ABefore, AOffset, AExpansion);
       end;
@@ -365,7 +364,7 @@ begin
         Exit;
       end;
       // Inzwischen getippt oder Datei gewechselt: Bereiche und Änderungen passen nicht mehr.
-      if (AView.Buffer = nil) or not SameText(AView.Buffer.FileName, AFileName) or
+      if not TAtlasEditorBuffer.Shows(AView, AFileName) or
         (TAtlasEditorBuffer.Text(AView.Buffer) <> mText) then
       begin
         Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorActionsStale));

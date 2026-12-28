@@ -66,6 +66,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Contract;
 
 /// <summary>Schlüssel der Befunde aus Datei (voller Pfad) und Meldung.</summary>
@@ -76,7 +77,7 @@ begin
   Result := nil;
   for mFinding in AFindings do
   begin
-    Result := Result + [UpperCase(mFinding.FileName) + '|' + mFinding.Problem.Message];
+    Result := Result + [TPathKeys.KeyOf(mFinding.FileName) + '|' + mFinding.Problem.Message];
   end;
 end;
 
@@ -126,7 +127,7 @@ var
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
   mKeys := KeysOf(AOpen);
-  ForgetResolved(UpperCase(AProject.FileName), mKeys);
+  ForgetResolved(TPathKeys.KeyOf(AProject.FileName), mKeys);
   mNew := False;
   for mKey in mKeys do
   begin

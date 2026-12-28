@@ -51,6 +51,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Metrics.Values,
@@ -86,7 +87,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(AView);
-  if (mSnapshot.Status = TAtlasOutlineStatus.Ready) and SameText(mSnapshot.FileName, AFileName) then
+  if (mSnapshot.Status = TAtlasOutlineStatus.Ready) and TPathKeys.Same(mSnapshot.FileName, AFileName) then
   begin
     mMethod := TAtlasStatusBarContent.MethodAt(mSnapshot.Nodes, ALine, Default(TAtlasFileMetrics), False);
     if mMethod.Found then
@@ -194,7 +195,7 @@ var
 begin
   Result := '';
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

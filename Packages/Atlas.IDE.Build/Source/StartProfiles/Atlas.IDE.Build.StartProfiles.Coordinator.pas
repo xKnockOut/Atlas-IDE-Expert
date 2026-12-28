@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
@@ -278,7 +279,7 @@ begin
   FStamp := mStamp;
   // Gemerktes Profil für Projekt, Konfiguration und Plattform (wieder) setzen, wenn die Startoptionen abweichen;
   // nicht, solange vorübergehende Parameter gelten (#585). Ein liegengebliebener Eintrag wird zurückgestellt.
-  if (mProject.FileName <> '') and not SameText(FHost.TemporaryProject(), mProject.FileName) then
+  if (mProject.FileName <> '') and not TPathKeys.Same(FHost.TemporaryProject(), mProject.FileName) then
   begin
     FHost.RecoverTemporary(mProject.FileName);
     mResult := FFlow.Reapply(mProject.FileName);

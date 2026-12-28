@@ -106,6 +106,7 @@ implementation
 uses
   System.Generics.Defaults,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   System.StrUtils,
   Atlas.Plugin.Files.TextDiff,
   Atlas.IDE.Tracker.Issues.Naming;
@@ -124,11 +125,8 @@ begin
 end;
 
 function SameOrUnder(const AFolder, APath: string): Boolean;
-var
-  mFolder: string;
 begin
-  mFolder := IncludeTrailingPathDelimiter(AFolder);
-  Result := (AFolder <> '') and SameText(Copy(APath, 1, Length(mFolder)), mFolder);
+  Result := TPathKeys.IsInside(APath, AFolder);
 end;
 
 { TAtlasIssueDevelopmentQuery }
@@ -396,7 +394,7 @@ begin
     end));
 end;
 
-/// <summary>Datei (klein geschrieben) → erstes Projekt in AProjects, das sie enthält.</summary>
+/// <summary>Datei (TPathKeys.KeyOf) → erstes Projekt in AProjects, das sie enthält.</summary>
 procedure AddMembers(AMembers: TDictionary<string, Integer>; const AProjects: TArray<TAtlasIssueProject>);
 var
   mIndex: Integer;
@@ -406,9 +404,9 @@ begin
   begin
     for mMember in AProjects[mIndex].Files do
     begin
-      if not AMembers.ContainsKey(LowerCase(mMember)) then
+      if not AMembers.ContainsKey(TPathKeys.KeyOf(mMember)) then
       begin
-        AMembers.Add(LowerCase(mMember), mIndex);
+        AMembers.Add(TPathKeys.KeyOf(mMember), mIndex);
       end;
     end;
   end;
@@ -428,7 +426,7 @@ begin
   begin
     for mFile in mEntry.Files do
     begin
-      mKey := LowerCase(mFile.Path);
+      mKey := TPathKeys.KeyOf(mFile.Path);
       if mFile.Path = '' then
       begin
         Continue;
@@ -462,7 +460,7 @@ begin
     Exit;
   end;
   mExt := LowerCase(ExtractFileExt(APath));
-  if ((mExt = '.dfm') or (mExt = '.fmx')) and AMembers.TryGetValue(LowerCase(ChangeFileExt(APath, '.pas')),
+  if ((mExt = '.dfm') or (mExt = '.fmx')) and AMembers.TryGetValue(TPathKeys.KeyOf(ChangeFileExt(APath, '.pas')),
     Result) then
   begin
     Exit;

@@ -30,6 +30,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   System.JSON,
@@ -197,13 +198,13 @@ begin
       mKept := mKept + [mItem];
     end;
   end;
-  GBuilds.AddOrSetValue(LowerCase(AProject.FileName), mKept);
+  GBuilds.AddOrSetValue(TPathKeys.KeyOf(AProject.FileName), mKept);
 end;
 
 function LastBuildMessages: TArray<TAtlasCompilerMessage>;
 begin
   Result := nil;
-  if (GBuilds <> nil) and not GBuilds.TryGetValue(LowerCase(TAtlasIdeFiles.ActiveProjectFile), Result) then
+  if (GBuilds <> nil) and not GBuilds.TryGetValue(TPathKeys.KeyOf(TAtlasIdeFiles.ActiveProjectFile), Result) then
   begin
     Result := nil;
   end;

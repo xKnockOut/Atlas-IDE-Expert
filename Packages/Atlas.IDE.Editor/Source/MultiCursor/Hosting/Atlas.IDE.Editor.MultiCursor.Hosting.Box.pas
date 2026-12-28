@@ -103,6 +103,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Settings,
@@ -338,7 +339,7 @@ begin
     Exit;
   end;
   if PointAt(FWindow, Point(EnsureRange(APoint.X, 0, mClient.Right - 1), EnsureRange(APoint.Y, 0,
-    mClient.Bottom - 1)), mFileName, mLine, mColumn) and SameText(mFileName, FFileName) then
+    mClient.Bottom - 1)), mFileName, mLine, mColumn) and TPathKeys.Same(mFileName, FFileName) then
   begin
     FBox.StopLine := mLine;
     FBox.StopColumn := mColumn;
@@ -401,7 +402,7 @@ var
   mText: string;
 begin
   mLine := AContext.LogicalLineNum - 1;
-  if not Dragging or not SameText(AContext.FileName, FFileName) or (mLine < FBox.TopLine) or
+  if not Dragging or not TPathKeys.Same(AContext.FileName, FFileName) or (mLine < FBox.TopLine) or
     (mLine > FBox.BottomLine) then
   begin
     Exit;
@@ -442,7 +443,7 @@ var
   mLine, mCharacter, mAnchorLine, mAnchorCharacter: Integer;
 begin
   ASurface.ReadSelection(mAnchorLine, mAnchorCharacter, mLine, mCharacter);
-  if (Length(FKeyCarets) > 0) and SameText(ASurface.FileName, FFileName) and
+  if (Length(FKeyCarets) > 0) and TPathKeys.Same(ASurface.FileName, FFileName) and
     SameCaret(FKeyCarets[0], TAtlasCaret.Range(mAnchorLine, mAnchorCharacter, mLine, mCharacter)) then
   begin
     Result := FKeyBox;

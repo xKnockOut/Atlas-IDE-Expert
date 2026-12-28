@@ -71,7 +71,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasLineChangesPlan }
 
@@ -146,7 +147,7 @@ end;
 class function TAtlasLineChangesPlan.MarkStillThere(const ARowFile, AViewFile: string; ARowTop, AViewTop,
   AChange, AHighChange: Integer): Boolean;
 begin
-  Result := SameText(ARowFile, AViewFile) and (ARowTop = AViewTop) and (AChange >= 0) and
+  Result := TPathKeys.Same(ARowFile, AViewFile) and (ARowTop = AViewTop) and (AChange >= 0) and
     (AChange <= AHighChange);
 end;
 

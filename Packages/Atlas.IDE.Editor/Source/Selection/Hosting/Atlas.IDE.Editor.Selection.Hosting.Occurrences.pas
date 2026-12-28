@@ -115,6 +115,7 @@ implementation
 uses
   System.Math,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
@@ -268,7 +269,7 @@ end;
 function TAtlasIdeSelectionMatches.TState.Same(const AOther: TState): Boolean;
 begin
   Result := (Term = AOther.Term) and (OptionsKey = AOther.OptionsKey) and (Version = AOther.Version) and
-    SameText(FileName, AOther.FileName);
+    TPathKeys.Same(FileName, AOther.FileName);
   Result := Result and (SelectionLine = AOther.SelectionLine) and (SelectionStart = AOther.SelectionStart) and
     (SelectionStop = AOther.SelectionStop);
   Result := Result and (FirstLine = AOther.FirstLine) and (LastLine = AOther.LastLine);
@@ -317,7 +318,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasEditorSnapshots.Get(mView);
-  if (mSnapshot.Version <> FState.Version) or not SameText(mSnapshot.FileName, FState.FileName) then
+  if (mSnapshot.Version <> FState.Version) or not TPathKeys.Same(mSnapshot.FileName, FState.FileName) then
   begin
     FLines := TTextLines.SplitLines(mSnapshot.Text);
     FTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);

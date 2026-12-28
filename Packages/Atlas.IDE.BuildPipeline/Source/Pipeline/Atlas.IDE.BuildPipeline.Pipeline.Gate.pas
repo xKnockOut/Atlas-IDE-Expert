@@ -214,7 +214,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasGateSettings }
 
@@ -267,7 +268,7 @@ begin
     begin
       Continue;
     end;
-    if (ARemembered <> nil) and ARemembered.TryGetValue(UpperCase(mItem.FileName), mStamp) then
+    if (ARemembered <> nil) and ARemembered.TryGetValue(TPathKeys.KeyOf(mItem.FileName), mStamp) then
     begin
       if mStamp <> mItem.Stamp then
       begin
@@ -296,11 +297,11 @@ begin
   mParts := nil;
   for mFinding in AFindings do
   begin
-    mParts := mParts + [Format('%s:%d:%d:%s', [UpperCase(mFinding.FileName), mFinding.Problem.StartLine,
+    mParts := mParts + [Format('%s:%d:%d:%s', [TPathKeys.KeyOf(mFinding.FileName), mFinding.Problem.StartLine,
       mFinding.Problem.StartCharacter, mFinding.Problem.Code])];
   end;
   TArray.Sort<string>(mParts);
-  Result := UpperCase(AProject) + '|' + string.Join(';', AStamps) + '|' + string.Join(';', mParts);
+  Result := TPathKeys.KeyOf(AProject) + '|' + string.Join(';', AStamps) + '|' + string.Join(';', mParts);
 end;
 
 { TAtlasBuildGateParticipant }
@@ -474,10 +475,10 @@ begin
   begin
     if mItem.FileName <> '' then
     begin
-      mStamps.AddOrSetValue(UpperCase(mItem.FileName), mItem.Stamp);
+      mStamps.AddOrSetValue(TPathKeys.KeyOf(mItem.FileName), mItem.Stamp);
     end;
   end;
-  FRemembered.AddOrSetValue(UpperCase(mPending.Project), mStamps);
+  FRemembered.AddOrSetValue(TPathKeys.KeyOf(mPending.Project), mStamps);
 end;
 
 function TAtlasBuildGateParticipant.Now_: Int64;
@@ -493,7 +494,7 @@ begin
   Result := nil;
   for mItem in AUnits do
   begin
-    if SameText(mItem.FileName, AFileName) then
+    if TPathKeys.Same(mItem.FileName, AFileName) then
     begin
       Result := Result + [mItem.Stamp];
     end;
@@ -522,7 +523,7 @@ function TAtlasBuildGateParticipant.PendingIndex(const AFileName: string): Integ
 begin
   for Result := 0 to FPending.Count - 1 do
   begin
-    if SameText(FPending[Result].Project, AFileName) then
+    if TPathKeys.Same(FPending[Result].Project, AFileName) then
     begin
       Exit;
     end;
@@ -532,7 +533,7 @@ end;
 
 function TAtlasBuildGateParticipant.RememberedOf(const AProject: string): TDictionary<string, string>;
 begin
-  if not FRemembered.TryGetValue(UpperCase(AProject), Result) then
+  if not FRemembered.TryGetValue(TPathKeys.KeyOf(AProject), Result) then
   begin
     Result := nil;
   end;

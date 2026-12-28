@@ -208,6 +208,7 @@ uses
   System.Generics.Collections,
   System.IOUtils,
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.Internals.SvnExternals,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
   Atlas.VersionControl.Repository.Internals.Text;
@@ -804,7 +805,7 @@ var
 begin
   Result := '';
   mRoot := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(Trim(ARoot)));
-  if (Trim(ARoot) = '') or (AFolder = '') or not SameText(Copy(AProject, 1, Length(mRoot)), mRoot) then
+  if (Trim(ARoot) = '') or (AFolder = '') or not TPathKeys.IsInside(AProject, mRoot) then
   begin
     Exit;
   end;

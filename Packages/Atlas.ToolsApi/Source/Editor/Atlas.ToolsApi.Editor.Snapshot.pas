@@ -24,6 +24,8 @@ type
     Text: string;
     /// <summary>Steigt bei jedem neu gelesenen, abweichenden Text (über alle Dateien eindeutig).</summary>
     Version: Cardinal;
+    /// <summary>Ist das der Stand AVersion der Datei AFileName?</summary>
+    function Matches(const AFileName: string; AVersion: Cardinal): Boolean;
   end;
 
   TAtlasEditorSnapshots = class
@@ -62,6 +64,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   DockForm,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SnapshotPolicy,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -97,7 +100,7 @@ var
 
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 function EnsureEntries: TDictionary<string, TEntry>;
@@ -169,6 +172,13 @@ end;
 
 procedure TSnapshotNotifier.DockFormRefresh(const EditWindow: INTAEditWindow; DockForm: TDockableForm);
 begin
+end;
+
+{ TAtlasEditorSnapshot }
+
+function TAtlasEditorSnapshot.Matches(const AFileName: string; AVersion: Cardinal): Boolean;
+begin
+  Result := (Version = AVersion) and TPathKeys.Same(FileName, AFileName);
 end;
 
 { TAtlasEditorSnapshots }

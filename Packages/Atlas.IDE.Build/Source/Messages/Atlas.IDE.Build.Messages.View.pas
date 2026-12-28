@@ -45,6 +45,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.MessageReport;
@@ -83,7 +84,7 @@ end;
 /// </summary>
 function FollowUpText(const AItem: TAtlasReportItem; const ALabels: TAtlasMessagesLabels): string;
 begin
-  if AnsiSameText(AItem.FollowUp.CauseFile, AItem.Message.FileName) then
+  if TPathKeys.Same(AItem.FollowUp.CauseFile, AItem.Message.FileName) then
   begin
     Result := Format(ALabels.HoverFollowUp, [AItem.FollowUp.CauseLine, AItem.FollowUp.CauseCode]);
   end

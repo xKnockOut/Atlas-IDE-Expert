@@ -459,7 +459,7 @@ begin
       Exit;
     end;
     // Andere Datei vorn: neu beginnen.
-    if not SameText(FData.FileName, mView.Buffer.FileName) then
+    if not FData.IsOf(mView.Buffer.FileName) then
     begin
       Reset;
       FData.Start(mView);
@@ -687,7 +687,7 @@ begin
     Exit;
   end;
   if not FGutterOn or (FData.Changes = nil) or TAtlasGuard.Disabled(TAtlasFeature.LineChanges) or
-    not SameText(Context.FileName, FData.FileName) then
+    not FData.IsOf(Context.FileName) then
   begin
     Exit;
   end;
@@ -792,7 +792,7 @@ begin
   // Nur die Cursorzeile, nur zum aktuellen Vergleich.
   Result := not ABeforeEvent and (AStage = plsEndPaint) and (AContext <> nil) and (AContext.EditView <> nil) and
     Plan.BlameOnLine(FBlameOn and not TAtlasGuard.Disabled(TAtlasFeature.LineChanges), FData.BlameOk,
-    SameText(AContext.FileName, FData.FileName), FData.Fresh, AContext.EditView.CursorPos.Line,
+    FData.IsOf(AContext.FileName), FData.Fresh, AContext.EditView.CursorPos.Line,
     AContext.LogicalLineNum);
 end;
 
@@ -927,7 +927,8 @@ var
   mTarget: Integer;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  if not FGutterOn or (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FData.FileName) or
+  if not FGutterOn or (mView = nil) or (mView.Buffer = nil) or
+    not FData.IsOf(mView.Buffer.FileName) or
     not FData.Fresh then
   begin
     Exit;
@@ -949,7 +950,7 @@ begin
   Result := -1;
   mView := TAtlasEditorBuffer.TopView;
   if FGutterOn and (mView <> nil) and (mView.Buffer <> nil) and
-    SameText(mView.Buffer.FileName, FData.FileName) then
+    FData.IsOf(mView.Buffer.FileName) then
   begin
     Result := FActions.ChangeAt(mView.CursorPos.Line - 1);
   end;
@@ -1096,7 +1097,7 @@ begin
   ALineCount := 0;
   mState := Current;
   Result := (mState <> nil) and mState.FGutterOn and mState.FData.Head.Ok and (Length(mState.FData.Lines) > 0) and
-    SameText(mState.FData.FileName, AFileName);
+    mState.FData.IsOf(AFileName);
   if Result then
   begin
     AChanges := mState.FData.Changes;
@@ -1132,7 +1133,8 @@ begin
   end;
   // Nur, solange die Anzeige dort steht: gleiche Datei, nicht gescrollt, übernommene Zeile.
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, mState.FData.FileName) and
+  Result := (mView <> nil) and (mView.Buffer <> nil) and
+    mState.FData.IsOf(mView.Buffer.FileName) and
     (mView.TopRow = mState.FBlame.TopRow) and not mState.FData.Entry(mState.FBlame.Entry).Uncommitted;
   if Result then
   begin

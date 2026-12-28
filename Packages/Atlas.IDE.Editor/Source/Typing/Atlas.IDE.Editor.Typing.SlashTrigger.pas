@@ -67,6 +67,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 function IsLetter(AChar: Char): Boolean;
 begin
   Result := CharInSet(AChar, ['A'..'Z', 'a'..'z']);
@@ -106,17 +109,17 @@ end;
 class function TAtlasSlashTrigger.Key(const AFileName: string; ALine: Integer; AKind: TAtlasSlashKind;
   const APrevious: string): string;
 begin
-  Result := Format('%s|%d|%d|%s', [AnsiUpperCase(AFileName), ALine, Ord(AKind), Trim(APrevious)]);
+  Result := Format('%s|%d|%d|%s', [TPathKeys.KeyOf(AFileName), ALine, Ord(AKind), Trim(APrevious)]);
 end;
 
 class function TAtlasSlashTrigger.StillValid(const AAskedFile, AAskedText, ANowFile, ANowText: string): Boolean;
 begin
-  Result := SameText(AAskedFile, ANowFile) and (AAskedText = ANowText);
+  Result := TPathKeys.Same(AAskedFile, ANowFile) and (AAskedText = ANowText);
 end;
 
 class function TAtlasSlashTrigger.RetryAfterStale(const AAskedFile, ANowFile: string; ARetries: Integer): Boolean;
 begin
-  Result := SameText(AAskedFile, ANowFile) and (ARetries < cMaxRetries);
+  Result := TPathKeys.Same(AAskedFile, ANowFile) and (ARetries < cMaxRetries);
 end;
 
 const

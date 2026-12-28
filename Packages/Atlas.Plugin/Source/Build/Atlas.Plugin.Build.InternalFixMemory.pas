@@ -50,6 +50,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.InternalError;
 
 const
@@ -75,7 +76,7 @@ end;
 
 class function TAtlasInternalFixMemory.KeyOf(const AProject: string): string;
 begin
-  Result := AnsiLowerCase(StringReplace(Trim(AProject), '/', '\', [rfReplaceAll]));
+  Result := TPathKeys.KeyOf(AProject);
 end;
 
 procedure TAtlasInternalFixMemory.AddLine(const ALine: string);
@@ -96,7 +97,8 @@ begin
   end;
   mSecond := mFirst + mSecond;
   mKind := Copy(ALine, 1, mFirst - 1);
-  mProject := Copy(ALine, mFirst + 1, mSecond - mFirst - 1);
+  // Ältere Dateien nennen das Projekt klein geschrieben.
+  mProject := KeyOf(Copy(ALine, mFirst + 1, mSecond - mFirst - 1));
   if (mProject = '') or not TAtlasInternalErrors.TryStep(Trim(Copy(ALine, mSecond + 1, Length(ALine))), mStep) then
   begin
     Exit;

@@ -81,6 +81,7 @@ uses
   Winapi.Windows,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Outline.LoadGuard,
   Atlas.Plugin.Lsp.BackgroundRequest,
@@ -153,7 +154,7 @@ var
 
 function Key(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 procedure TrimEntries;

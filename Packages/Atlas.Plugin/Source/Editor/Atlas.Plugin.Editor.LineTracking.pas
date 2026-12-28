@@ -142,6 +142,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasTrackedLines }
 
 constructor TAtlasTrackedLines.Create;
@@ -287,7 +290,7 @@ end;
 
 class function TAtlasLineTracking.Key(const AFileName: string; AChannel: Integer): string;
 begin
-  Result := AnsiUpperCase(AFileName) + '|' + IntToStr(AChannel);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(AChannel);
 end;
 
 class function TAtlasLineTracking.Encode(AChannel, ALine: Integer): NativeInt;

@@ -38,8 +38,8 @@ type
     Character: Integer;
     /// <summary>Ist der Fundort bekannt (FileName nicht leer)?</summary>
     function HasLocation: Boolean;
-    /// <summary>Schlüssel für "derselbe Typ" (Datei und Position bzw. Name).</summary>
-    function Key: string;
+    /// <summary>Dieselbe Stelle wie AOther? Beide aus derselben Antwort: Dateiname, Zeile und Spalte genügen.</summary>
+    function IsAt(const AOther: TAtlasHoverTypeRef): Boolean;
     /// <summary>Typ aus dem JSON-Objekt AObject; leer ohne Objekt.</summary>
     class function FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef; static;
   end;
@@ -343,16 +343,10 @@ begin
   Result := FileName <> '';
 end;
 
-function TAtlasHoverTypeRef.Key: string;
+function TAtlasHoverTypeRef.IsAt(const AOther: TAtlasHoverTypeRef): Boolean;
 begin
-  if HasLocation then
-  begin
-    Result := Format('%s|%d|%d', [UpperCase(FileName), Line, Character]);
-  end
-  else
-  begin
-    Result := UpperCase(Name);
-  end;
+  Result := HasLocation and SameText(ExtractFileName(FileName), ExtractFileName(AOther.FileName)) and
+    (Line = AOther.Line) and (Character = AOther.Character);
 end;
 
 class function TAtlasHoverTypeRef.FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef;
@@ -1253,7 +1247,7 @@ begin
   ReadReassigned(Result, mAtlas);
   Result.Facts := TAtlasHoverFacts.FromJson(mAtlas);
   // Der angezeigte Typ selbst: erstes Kettenglied mit demselben Fundort.
-  if (Length(Result.Ancestors) > 0) and (Result.Ancestors[0].Key = Result.Location.Key) then
+  if (Length(Result.Ancestors) > 0) and Result.Ancestors[0].IsAt(Result.Location) then
   begin
     Result.Location.Name := Result.Ancestors[0].Name;
   end;

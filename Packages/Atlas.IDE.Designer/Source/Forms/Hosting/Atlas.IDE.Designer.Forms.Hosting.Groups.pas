@@ -159,7 +159,8 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   cKeyPriority = 50;
@@ -361,7 +362,7 @@ var
   mFile: string;
   mGroups: IAtlasDesignerGroups;
 begin
-  mFile := UpperCase(StoreFile(AFormFile));
+  mFile := TPathKeys.KeyOf(StoreFile(AFormFile));
   if FStores.TryGetValue(mFile, Result) then
   begin
     Exit;
@@ -385,7 +386,7 @@ var
   mGroups: IAtlasDesignerGroups;
 begin
   mGroups := Store(AFormFile);
-  if not mGroups.Changed or FKept.ContainsKey(UpperCase(StoreFile(AFormFile))) then
+  if not mGroups.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(AFormFile))) then
   begin
     Exit;
   end;

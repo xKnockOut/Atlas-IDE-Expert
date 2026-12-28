@@ -143,6 +143,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.SvnExternals,
@@ -168,7 +169,7 @@ end;
 function Inside(const APath, AFolder: string): Boolean;
 begin
   // AFolder '' (Wurzel) enthält alles.
-  Result := (AFolder = '') or SameText(APath, AFolder) or SameText(Copy(APath, 1, Length(AFolder) + 1), AFolder + '/');
+  Result := (AFolder = '') or TPathKeys.Same(APath, AFolder) or TPathKeys.IsInside(APath, AFolder);
 end;
 
 function RowOf(const ARows: TArray<TAtlasVcsWorkingCopyRow>; const APath: string): Integer;
@@ -177,7 +178,7 @@ var
 begin
   for mIndex := 0 to High(ARows) do
   begin
-    if SameText(ARows[mIndex].Path, APath) then
+    if TPathKeys.Same(ARows[mIndex].Path, APath) then
     begin
       Exit(mIndex);
     end;
@@ -228,7 +229,7 @@ begin
     for mOther := 0 to High(ARows) do
     begin
       if (mOther <> mIndex) and Inside(ARows[mIndex].Path, ARows[mOther].Path) and
-        not SameText(ARows[mIndex].Path, ARows[mOther].Path) then
+        not TPathKeys.Same(ARows[mIndex].Path, ARows[mOther].Path) then
       begin
         Inc(ARows[mIndex].Depth);
       end;

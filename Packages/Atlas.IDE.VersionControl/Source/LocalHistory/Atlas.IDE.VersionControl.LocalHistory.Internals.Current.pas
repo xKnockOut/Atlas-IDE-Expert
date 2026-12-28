@@ -43,6 +43,7 @@ implementation
 
 uses
   Atlas.Text.Hashes,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.LocalHistory.Filter;
@@ -65,7 +66,7 @@ begin
   Result.Stamp := TAtlasLocalHistoryStamp.Look(AFileName);
   for mBuffer in ABuffers do
   begin
-    if SameText(mBuffer.FileName, AFileName) then
+    if TPathKeys.Same(mBuffer.FileName, AFileName) then
     begin
       Result.Buffered := True;
       Result.FText := mBuffer.Text;

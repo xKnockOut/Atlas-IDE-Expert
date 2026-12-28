@@ -103,6 +103,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.Word;
 
 { TAtlasCloseRules }
@@ -118,7 +119,7 @@ begin
   begin
     Result := TAtlasCloseReason.FocusLost;
   end
-  else if not SameText(ANow.FileName, AOpened.FileName) then
+  else if not TPathKeys.Same(ANow.FileName, AOpened.FileName) then
   begin
     Result := TAtlasCloseReason.OtherFile;
   end

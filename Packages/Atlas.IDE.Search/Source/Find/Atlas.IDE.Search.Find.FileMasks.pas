@@ -50,7 +50,8 @@ implementation
 uses
   System.SysUtils,
 {$IFDEF FPC}
-  Masks;
+  Masks,
+  Atlas.Text.PathKeys;
 {$ELSE}
   System.Masks;
 {$ENDIF}
@@ -328,7 +329,7 @@ begin
     mBase := mBase + '\';
   end;
   mFile := AFileName.Replace('/', '\');
-  if (Length(mFile) > Length(mBase)) and SameText(Copy(mFile, 1, Length(mBase)), mBase) then
+  if TPathKeys.IsInside(mFile, mBase) then
   begin
     Result := Copy(mFile, Length(mBase) + 1, MaxInt);
   end;

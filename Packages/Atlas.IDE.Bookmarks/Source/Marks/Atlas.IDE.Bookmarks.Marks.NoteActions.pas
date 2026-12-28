@@ -226,7 +226,7 @@ end;
 /// <summary>Heftet die Notiz AId von AProject an ALine von AFileName, wenn die Datei zum Projekt gehört.</summary>
 procedure Pin(const AProject, AId, AFileName: string; ALine: Integer);
 begin
-  if not SameText(TNoteActions.FState.Base.ProjectOf(AFileName), AProject) then
+  if not TPathKeys.Same(TNoteActions.FState.Base.ProjectOf(AFileName), AProject) then
   begin
     Say(TAtlasMarksTextId.NotesPinOtherProject, [TTextUris.FileNameOf(AProject)]);
     Exit;
@@ -295,7 +295,7 @@ begin
   for mFileName in AFiles do
   begin
     if not TPathKeys.Same(mFileName, ANote.FileName) and
-      SameText(TNoteActions.FState.Base.ProjectOf(mFileName), AProject) and Fits(ABook, ANote.Id, mFileName) then
+      TPathKeys.Same(TNoteActions.FState.Base.ProjectOf(mFileName), AProject) and Fits(ABook, ANote.Id, mFileName) then
     begin
       mFiles := mFiles + [mFileName];
     end;

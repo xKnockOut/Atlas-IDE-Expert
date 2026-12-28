@@ -118,6 +118,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
   Atlas.Text.Anchors.Line,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Bookmarks.Marks.NoteActions,
   Atlas.IDE.Bookmarks.Marks.NoteHandoff,
   Atlas.IDE.Bookmarks.Marks.NoteList,
@@ -130,7 +131,7 @@ uses
 
 class function TAtlasIdeNotes.Key(const APath: string): string;
 begin
-  Result := LowerCase(Trim(APath)).Replace('/', '\');
+  Result := TPathKeys.KeyOf(APath);
 end;
 
 class procedure TAtlasIdeNotes.Say(const AText: string);

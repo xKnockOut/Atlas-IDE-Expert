@@ -80,8 +80,8 @@ type
     procedure RunAction(const ARow: TAtlasExpressionTypeRow);
     /// <summary>Ersetzt [AStart, AStop) des gezeigten Stands durch AText; False, wenn sich der Puffer seither
     /// geändert hat.</summary>
-    function ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart, AStop: TLspTextPosition;
-      const AText: string): Boolean;
+    class function ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart, AStop: TLspTextPosition;
+      const AText: string): Boolean; static;
     /// <summary>Hebt den gezeigten Ausdruck in der Zeile hervor, wenn sie dem gefragten Stand entspricht.</summary>
     procedure PaintLine(const ARect: TRect; const AStage: TPaintLineStage; ABeforeEvent: Boolean;
       const AContext: INTACodeEditorPaintContext);
@@ -303,14 +303,14 @@ begin
   end;
 end;
 
-function TAtlasIdeExpressionType.ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart,
+class function TAtlasIdeExpressionType.ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart,
   AStop: TLspTextPosition; const AText: string): Boolean;
 var
   mView: IOTAEditView;
   mStart: Integer;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AShown.FileName) and
+  Result := TAtlasEditorBuffer.Shows(mView, AShown.FileName) and
     (TAtlasEditorBuffer.Text(mView.Buffer) = AShown.Text);
   if not Result then
   begin

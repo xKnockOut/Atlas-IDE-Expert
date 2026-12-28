@@ -35,7 +35,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasProfilerFlow }
 
@@ -97,7 +98,7 @@ end;
 
 class function TAtlasProfilerFlow.IsLoaded(const ALoadedPath, APath: string): Boolean;
 begin
-  Result := (APath <> '') and SameText(ALoadedPath, APath);
+  Result := (APath <> '') and TPathKeys.Same(ALoadedPath, APath);
 end;
 
 class function TAtlasProfilerFlow.EditorLine(ALine: Integer): Integer;

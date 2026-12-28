@@ -243,7 +243,7 @@ var
 begin
   if TFile.Exists(FFolder.PathOf(AName)) then
   begin
-    if not FRestore.Edit.TryEncodingOf(FFolder.PathOf(AName), mContent) then
+    if not TLspEdits.TryEncodingOf(FRestore.Edit, FFolder.PathOf(AName), mContent) then
     begin
       mContent := TAtlasTextFile.Load(FFolder.PathOf(AName), 0);
     end;
@@ -398,7 +398,7 @@ begin
   SaveBytes('A.pas', BytesOf(cRedAnsi), 2);
   Plan(mFirst);
   Assert.AreEqual('A.pas', Touched);
-  Assert.IsTrue(FRestore.Edit.TryEncodingOf(FFolder.PathOf('A.pas'), mEncoding));
+  Assert.IsTrue(TLspEdits.TryEncodingOf(FRestore.Edit, FFolder.PathOf('A.pas'), mEncoding));
   Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Ansi, mEncoding.Encoding);
 end;
 

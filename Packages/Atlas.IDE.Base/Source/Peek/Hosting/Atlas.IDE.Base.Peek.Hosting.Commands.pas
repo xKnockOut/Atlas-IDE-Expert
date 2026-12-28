@@ -86,6 +86,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.Contract;
 
 const
@@ -344,7 +345,7 @@ function TLineCache.Lines(const AFileName: string): TArray<string>;
 var
   mKey, mText: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FLines.TryGetValue(mKey, Result) then
   begin
     Exit;

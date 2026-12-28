@@ -58,6 +58,11 @@ begin
     begin
       Result := TAtlasPinsFlow.OnLine(APins, ALine);
     end;
+  ALogic.Same :=
+    function(const A, B: TAtlasDebugPin): Boolean
+    begin
+      Result := TAtlasDebugPins.KeyOf(A) = TAtlasDebugPins.KeyOf(B);
+    end;
   ALogic.WantsClick :=
     function(ALeft, AModifier, AVisible: Boolean): Boolean
     begin

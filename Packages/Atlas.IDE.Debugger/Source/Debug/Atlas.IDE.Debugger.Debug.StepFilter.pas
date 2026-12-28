@@ -121,6 +121,7 @@ implementation
 
 uses
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Text.StepFilter;
 
 { TAtlasStepFilter }
@@ -369,7 +370,7 @@ end;
 
 class function TAtlasStepRoutineCache.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := LowerCase(AFileName.Replace('/', '\')) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 function TAtlasStepRoutineCache.TryGet(const AFileName: string; ALine: Integer;

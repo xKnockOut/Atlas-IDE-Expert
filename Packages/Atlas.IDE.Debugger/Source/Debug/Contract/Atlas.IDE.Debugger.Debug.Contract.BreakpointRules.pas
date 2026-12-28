@@ -40,8 +40,6 @@ type
     function HasTrigger: Boolean;
     /// <summary>Hängt die Regel am Aufrufstapel (die IDE-Schicht muss ihn beim Halt lesen)?</summary>
     function HasCaller: Boolean;
-    /// <summary>Hängt diese Regel an AFileName/ALine als Auslöser?</summary>
-    function TriggeredBy(const AFileName: string; ALine: Integer): Boolean;
   end;
 
   TAtlasBreakpointRuleList = TArray<TAtlasBreakpointRule>;
@@ -87,6 +85,9 @@ type
   /// <summary>Regel setzen bzw. ersetzen (leere Regel entfällt).</summary>
   TAtlasBreakpointRulePut = reference to procedure(var ARules: TAtlasBreakpointRuleList;
     const ARule: TAtlasBreakpointRule);
+  /// <summary>Hängt ARule an AFileName/ALine als Auslöser?</summary>
+  TAtlasBreakpointRuleTriggered = reference to function(const ARule: TAtlasBreakpointRule; const AFileName: string;
+    ALine: Integer): Boolean;
   /// <summary>Haltepunkt gewandert: Regeln mitnehmen.</summary>
   TAtlasBreakpointRulesMoved = reference to procedure(var ARules: TAtlasBreakpointRuleList;
     const AFileName: string; AFromLine, AToLine: Integer);
@@ -101,6 +102,7 @@ type
     Parse: TAtlasBreakpointRulesParse;
     IndexOf: TAtlasBreakpointRuleIndex;
     Put: TAtlasBreakpointRulePut;
+    TriggeredBy: TAtlasBreakpointRuleTriggered;
     Moved: TAtlasBreakpointRulesMoved;
   end;
 
@@ -121,11 +123,6 @@ end;
 function TAtlasBreakpointRule.HasTrigger: Boolean;
 begin
   Result := (Depend <> TAtlasDependMode.None) and (TriggerFile <> '');
-end;
-
-function TAtlasBreakpointRule.TriggeredBy(const AFileName: string; ALine: Integer): Boolean;
-begin
-  Result := HasTrigger and SameText(TriggerFile, AFileName) and (TriggerLine = ALine);
 end;
 
 { TAtlasRuleState }
