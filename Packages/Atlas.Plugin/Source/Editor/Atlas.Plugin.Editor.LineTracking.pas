@@ -17,17 +17,19 @@
 /// - TAtlasLineTracking verwaltet die Zuordnungen aller Dateien und Kanäle.
 ///   Trackable wählt aus den Zeilen eines Kanals die aus, die der IDE übergeben
 ///   werden dürfen: nur Zeilen, die der Puffer hat, jede einmal (ein Befund bis
-///   zum Dateiende endet eine Zeile hinter der letzten). Das ist eine von drei
-///   Vorkehrungen gegen eine Zugriffsverletzung beim Vergrößern der Zeilentabelle
-///   des Editors (die anderen: nicht beim Zeichnen anmelden, veraltete Tracker
-///   nicht anfassen, siehe Atlas.ToolsApi.EditorLines.Tracker). Welche davon die
-///   Ursache trifft, ist nicht eingegrenzt; jede gilt vorsorglich.
+///   zum Dateiende endet eine Zeile hinter der letzten, und die gibt es im Editor
+///   nicht).
 ///   Untracked setzt einen Stand ohne Verfolgung: jede Zeile ist sie selbst, und
 ///   bis zum nächsten Stand meldet niemand neu an.
-/// - TAtlasLineBuffers führt Buch über die Anmeldungen je Puffer: Tracker der IDE,
-///   Nummer des Beobachters und eine fortlaufende Seriennummer je Anmeldung. Ein
-///   Beobachter, der sein Ende meldet, löscht damit nur die eigene Anmeldung,
-///   nicht die eines späteren Puffers gleichen Namens.
+/// - TAtlasLineBuffers führt Buch über die Anmeldungen: Tracker der IDE, Nummer
+///   des Beobachters und eine fortlaufende Seriennummer je Anmeldung. Eine
+///   Anmeldung gehört zu ihrem Tracker, nicht zum Dateinamen (#4379): Beim
+///   Umbenennen behält der Puffer seinen Tracker, der Name zieht mit (Rename).
+///   Ein Name gehört höchstens einer Anmeldung, der jüngsten; eine Anmeldung ohne
+///   Namen bleibt bekannt, damit ihr Beobachter sich abmelden lässt, verschiebt
+///   aber keine Marken mehr. Vergessen wird sie erst mit ihrem Ende (Forget).
+/// - TAtlasLinePainting weiß, ob gerade gezeichnet wird: Dann darf niemand die
+///   Zeilentabelle der IDE ändern (#4380).
 /// Der Server bleibt die Quelle: Die Zuordnung überbrückt nur die Zeit, bis der
 /// Kanal einen neuen Stand hat.
 /// Alle Zeilen 0-basiert. Nur im Hauptthread verwenden.
@@ -38,7 +40,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  System.Generics.Defaults;
 
 type
   /// <summary>Zuordnung Quellzeile → aktuelle Zeile für eine Datei und einen Kanal.</summary>
@@ -131,7 +134,7 @@ type
   end;
 
   /// <summary>Anmeldung eines Puffers bei der Zeilenverfolgung der IDE: Tracker (T), Nummer des Beobachters und
-  /// Seriennummer der Anmeldung.</summary>
+  /// Seriennummer der Anmeldung. FileName ist leer, wenn der Name inzwischen einer jüngeren Anmeldung gehört.</summary>
   TAtlasLineBuffer<T> = record
     FileName: string;
     Tracker: T;
@@ -139,29 +142,53 @@ type
     Serial: Integer;
   end;
 
-  /// <summary>Anmeldungen je Datei (ohne Groß- und Kleinschreibung). Jede Anmeldung bekommt mit NextSerial eine
-  /// eigene Seriennummer; Forget löscht nur die Anmeldung mit dieser Nummer.</summary>
+  /// <summary>Anmeldungen nach Seriennummer. Ein Dateiname (ohne Groß- und Kleinschreibung) gehört höchstens einer
+  /// davon.</summary>
   TAtlasLineBuffers<T> = class
   private
-    FEntries: TDictionary<string, TAtlasLineBuffer<T>>;
+    FEntries: TDictionary<Integer, TAtlasLineBuffer<T>>;
+    FComparer: IEqualityComparer<T>;
     FSerial: Integer;
+    /// <summary>Nimmt AFileName der Anmeldung weg, die ihn bisher trägt.</summary>
+    procedure TakeName(const AFileName: string);
+    /// <summary>Kommt ATracker in ATrackers vor?</summary>
+    function Contains(const ATrackers: TArray<T>; const ATracker: T): Boolean;
   public
     /// <summary>Ohne Anmeldungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Seriennummer für die nächste Anmeldung (fortlaufend ab 1).</summary>
     function NextSerial: Integer;
-    /// <summary>Anmeldung der Datei; False ohne.</summary>
-    function TryGet(const AFileName: string; out AEntry: TAtlasLineBuffer<T>): Boolean;
-    /// <summary>Anmeldung AEntry für AEntry.FileName merken; eine frühere derselben Datei fällt weg.</summary>
-    procedure Put(const AEntry: TAtlasLineBuffer<T>);
-    /// <summary>Anmeldung der Datei löschen, nur wenn sie die Seriennummer ASerial trägt; True, wenn gelöscht.
+    /// <summary>Anmeldung an ATracker, gleich unter welchem Dateinamen; False ohne.</summary>
+    function TryFind(const ATracker: T; out AEntry: TAtlasLineBuffer<T>): Boolean;
+    /// <summary>Anmeldung AEntry merken. Eine frühere mit demselben Dateinamen verliert den Namen und bleibt.
     /// </summary>
-    function Forget(const AFileName: string; ASerial: Integer): Boolean;
-    /// <summary>Alle Anmeldungen.</summary>
-    function Entries: TArray<TAtlasLineBuffer<T>>;
+    procedure Put(const AEntry: TAtlasLineBuffer<T>);
+    /// <summary>Der Puffer der Anmeldung ASerial heißt jetzt AFileName; eine andere mit diesem Namen verliert ihn.
+    /// Liefert den bisherigen Namen, leer ohne Namen oder Anmeldung.</summary>
+    function Rename(ASerial: Integer; const AFileName: string): string;
+    /// <summary>Dateiname der Anmeldung ASerial; leer ohne Namen oder Anmeldung.</summary>
+    function FileOf(ASerial: Integer): string;
+    /// <summary>Anmeldung ASerial löschen; True, wenn es sie gab. AFileName ist ihr Name, leer ohne.</summary>
+    function Forget(ASerial: Integer; out AFileName: string): Boolean;
+    /// <summary>Teilt die Anmeldungen: AReachable an einem der Tracker AOpen, ALost an keinem davon.</summary>
+    procedure Split(const AOpen: TArray<T>; out AReachable, ALost: TArray<TAtlasLineBuffer<T>>);
     /// <summary>Anzahl der Anmeldungen.</summary>
     function Count: Integer;
+  end;
+
+  /// <summary>Zeichnet Atlas gerade Zeilen des Editors? Der Zeichner klammert jeden Aufruf mit Started und
+  /// Finished (try … finally), verschachtelte Aufrufe zählen.</summary>
+  TAtlasLinePainting = class
+  private class var
+    FDepth: Integer;
+  public
+    /// <summary>Das Zeichnen einer Zeile beginnt.</summary>
+    class procedure Started; static;
+    /// <summary>Das Zeichnen einer Zeile ist zu Ende; ein überzähliger Aufruf bleibt ohne Wirkung.</summary>
+    class procedure Finished; static;
+    /// <summary>Läuft mindestens ein Aufruf?</summary>
+    class function Active: Boolean; static;
   end;
 
 implementation
@@ -435,7 +462,8 @@ end;
 constructor TAtlasLineBuffers<T>.Create;
 begin
   inherited Create;
-  FEntries := TDictionary<string, TAtlasLineBuffer<T>>.Create;
+  FEntries := TDictionary<Integer, TAtlasLineBuffer<T>>.Create;
+  FComparer := TEqualityComparer<T>.Default;
 end;
 
 destructor TAtlasLineBuffers<T>.Destroy;
@@ -444,49 +472,148 @@ begin
   inherited Destroy;
 end;
 
+procedure TAtlasLineBuffers<T>.TakeName(const AFileName: string);
+var
+  mEntry: TAtlasLineBuffer<T>;
+begin
+  for mEntry in FEntries.Values.ToArray do
+  begin
+    if AnsiSameText(mEntry.FileName, AFileName) then
+    begin
+      Rename(mEntry.Serial, '');
+    end;
+  end;
+end;
+
+function TAtlasLineBuffers<T>.Contains(const ATrackers: TArray<T>; const ATracker: T): Boolean;
+var
+  mTracker: T;
+begin
+  Result := False;
+  for mTracker in ATrackers do
+  begin
+    if FComparer.Equals(mTracker, ATracker) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 function TAtlasLineBuffers<T>.NextSerial: Integer;
 begin
   Inc(FSerial);
   Result := FSerial;
 end;
 
-function TAtlasLineBuffers<T>.TryGet(const AFileName: string; out AEntry: TAtlasLineBuffer<T>): Boolean;
+function TAtlasLineBuffers<T>.TryFind(const ATracker: T; out AEntry: TAtlasLineBuffer<T>): Boolean;
 var
   mEntry: TAtlasLineBuffer<T>;
 begin
-  // Eigene Variable: Delphi setzt den out-Wert von TryGetValue auch ohne Schlüssel.
-  Result := FEntries.TryGetValue(AnsiUpperCase(AFileName), mEntry);
   AEntry := Default(TAtlasLineBuffer<T>);
-  if Result then
+  Result := False;
+  for mEntry in FEntries.Values do
   begin
-    AEntry := mEntry;
+    if FComparer.Equals(mEntry.Tracker, ATracker) then
+    begin
+      AEntry := mEntry;
+      Exit(True);
+    end;
   end;
 end;
 
 procedure TAtlasLineBuffers<T>.Put(const AEntry: TAtlasLineBuffer<T>);
 begin
-  FEntries.AddOrSetValue(AnsiUpperCase(AEntry.FileName), AEntry);
+  TakeName(AEntry.FileName);
+  FEntries.AddOrSetValue(AEntry.Serial, AEntry);
 end;
 
-function TAtlasLineBuffers<T>.Forget(const AFileName: string; ASerial: Integer): Boolean;
+function TAtlasLineBuffers<T>.Rename(ASerial: Integer; const AFileName: string): string;
 var
   mEntry: TAtlasLineBuffer<T>;
 begin
-  Result := TryGet(AFileName, mEntry) and (mEntry.Serial = ASerial);
-  if Result then
+  Result := FileOf(ASerial);
+  if not FEntries.ContainsKey(ASerial) then
   begin
-    FEntries.Remove(AnsiUpperCase(AFileName));
+    Exit;
+  end;
+  if AFileName <> '' then
+  begin
+    TakeName(AFileName);
+  end;
+  mEntry := FEntries[ASerial];
+  mEntry.FileName := AFileName;
+  FEntries[ASerial] := mEntry;
+end;
+
+function TAtlasLineBuffers<T>.FileOf(ASerial: Integer): string;
+var
+  mEntry: TAtlasLineBuffer<T>;
+begin
+  Result := '';
+  if FEntries.TryGetValue(ASerial, mEntry) then
+  begin
+    Result := mEntry.FileName;
   end;
 end;
 
-function TAtlasLineBuffers<T>.Entries: TArray<TAtlasLineBuffer<T>>;
+function TAtlasLineBuffers<T>.Forget(ASerial: Integer; out AFileName: string): Boolean;
 begin
-  Result := FEntries.Values.ToArray;
+  AFileName := FileOf(ASerial);
+  Result := FEntries.ContainsKey(ASerial);
+  FEntries.Remove(ASerial);
+end;
+
+procedure TAtlasLineBuffers<T>.Split(const AOpen: TArray<T>; out AReachable, ALost: TArray<TAtlasLineBuffer<T>>);
+var
+  mEntry: TAtlasLineBuffer<T>;
+  mReachable, mLost: Integer;
+begin
+  AReachable := nil;
+  ALost := nil;
+  SetLength(AReachable, FEntries.Count);
+  SetLength(ALost, FEntries.Count);
+  mReachable := 0;
+  mLost := 0;
+  for mEntry in FEntries.Values do
+  begin
+    if Contains(AOpen, mEntry.Tracker) then
+    begin
+      AReachable[mReachable] := mEntry;
+      Inc(mReachable);
+    end
+    else
+    begin
+      ALost[mLost] := mEntry;
+      Inc(mLost);
+    end;
+  end;
+  SetLength(AReachable, mReachable);
+  SetLength(ALost, mLost);
 end;
 
 function TAtlasLineBuffers<T>.Count: Integer;
 begin
   Result := FEntries.Count;
+end;
+
+{ TAtlasLinePainting }
+
+class procedure TAtlasLinePainting.Started;
+begin
+  Inc(FDepth);
+end;
+
+class procedure TAtlasLinePainting.Finished;
+begin
+  if FDepth > 0 then
+  begin
+    Dec(FDepth);
+  end;
+end;
+
+class function TAtlasLinePainting.Active: Boolean;
+begin
+  Result := FDepth > 0;
 end;
 
 end.

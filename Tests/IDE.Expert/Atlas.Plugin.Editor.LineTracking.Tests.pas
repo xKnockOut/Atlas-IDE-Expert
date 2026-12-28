@@ -3,8 +3,9 @@
 // Tests der Zeilenverfolgung (#1818): Marken folgen eingefügten und gelöschten
 // Zeilen sofort, gelöschte Zeilen tragen keine Marke mehr, Kennungen der IDE
 // unterscheiden Atlas von Fremden, Reset beginnt neu; ein Stand ohne
-// Verfolgung bleibt bis zum nächsten; Anmeldungen je Puffer löschen nur sich
-// selbst; Zeitmessung für viele Befunde.
+// Verfolgung bleibt bis zum nächsten; Anmeldungen gehören zum Tracker und
+// überstehen das Umbenennen (#4379); beim Zeichnen meldet niemand an (#4380);
+// Zeitmessung für viele Befunde.
 
 interface
 
@@ -45,8 +46,8 @@ type
     procedure EncodeDecodeRoundTrip;
     [Test]
     procedure ForeignDataIsIgnored;
-    /// <summary>Der IDE nur Zeilen geben, die der Puffer hat, jede einmal: Eine Zeile hinter dem Ende brachte
-    /// boreditu.dll beim Vergrößern der Tabelle zum Absturz.</summary>
+    /// <summary>Der IDE nur Zeilen geben, die der Puffer hat, jede einmal: Ein Befund bis zum Dateiende endet eine
+    /// Zeile dahinter, und die gibt es im Editor nicht.</summary>
     [Test]
     procedure TrackableOnlyLinesOfTheBuffer;
     [Test]
@@ -64,9 +65,29 @@ type
     /// </summary>
     [Test]
     procedure ForgetOnlyOwnRegistration;
-    /// <summary>Eine neue Anmeldung derselben Datei ersetzt die alte und lässt ihren Tracker los.</summary>
+    /// <summary>„Speichern unter“, dann die ursprüngliche Datei wieder geöffnet: Beide Beobachter bleiben bekannt,
+    /// der Name gehört der neuen Anmeldung.</summary>
     [Test]
-    procedure PutReplacesAndReleasesEarlierTracker;
+    procedure SameNameKeepsEarlierRegistrationWithoutName;
+    /// <summary>Umbenannt: Der Tracker findet seine Anmeldung, sie zieht auf den neuen Namen um.</summary>
+    [Test]
+    procedure RenamedBufferKeepsItsRegistration;
+    /// <summary>Umbenannt auf den Namen einer anderen Anmeldung: Diese verliert ihn.</summary>
+    [Test]
+    procedure RenameTakesNameFromOtherRegistration;
+    /// <summary>Die Anmeldungen lassen ihre Tracker mit der Buchführung los.</summary>
+    [Test]
+    procedure FreeReleasesTrackers;
+    /// <summary>Abmelden: erreichbar ist, wessen Tracker ein offener Puffer liefert, gleich unter welchem Namen.
+    /// </summary>
+    [Test]
+    procedure SplitFindsRegistrationsOfOpenTrackers;
+    /// <summary>Verschachteltes Zeichnen endet erst mit dem äußersten Aufruf.</summary>
+    [Test]
+    procedure PaintingEndsWithOutermostCall;
+    /// <summary>Ein überzähliges Ende verdeckt das nächste Zeichnen nicht.</summary>
+    [Test]
+    procedure PaintingIgnoresExtraEnd;
     /// <summary>Zehntausend Befunde, Zeile ganz oben eingefügt: jede Meldung und das Zeichnen bleiben schnell.
     /// </summary>
     [Test]
@@ -432,6 +453,7 @@ procedure TAtlasLineTrackingTests.ForgetOnlyOwnRegistration;
 var
   mBuffers: TFakeBuffers;
   mOld, mNew, mFound: TFakeEntry;
+  mName: string;
 begin
   mBuffers := TFakeBuffers.Create;
   try
@@ -441,49 +463,151 @@ begin
     mBuffers.Put(mNew);
     Assert.AreNotEqual(mOld.Serial, mNew.Serial);
     // Der alte Beobachter meldet sein Ende erst, als der neue Puffer schon angemeldet ist.
-    Assert.IsFalse(mBuffers.Forget('C:\P\A.pas', mOld.Serial), 'fremde Anmeldung bleibt');
-    Assert.IsTrue(mBuffers.TryGet('C:\P\A.pas', mFound));
+    Assert.IsTrue(mBuffers.Forget(mOld.Serial, mName));
+    Assert.AreEqual('', mName, 'die Zuordnung der Datei gehört der neuen Anmeldung');
+    Assert.IsTrue(mBuffers.TryFind(mNew.Tracker, mFound), 'fremde Anmeldung bleibt');
     Assert.AreEqual(mNew.Serial, mFound.Serial);
-    Assert.AreSame(mNew.Tracker, mFound.Tracker);
-    Assert.IsTrue(mBuffers.Forget('C:\P\A.pas', mNew.Serial), 'eigene Anmeldung');
-    Assert.IsFalse(mBuffers.TryGet('C:\P\A.pas', mFound));
+    Assert.IsTrue(mBuffers.Forget(mNew.Serial, mName), 'eigene Anmeldung');
+    Assert.AreEqual('C:\P\a.PAS', mName, False);
+    Assert.IsFalse(mBuffers.Forget(mNew.Serial, mName), 'nur einmal');
     Assert.AreEqual(0, Integer(mBuffers.Count));
   finally
     mBuffers.Free;
   end;
-  mOld := Default(TFakeEntry);
-  mNew := Default(TFakeEntry);
-  mFound := Default(TFakeEntry);
-  Assert.AreEqual(0, TFakeTracker.Alive);
 end;
 
-procedure TAtlasLineTrackingTests.PutReplacesAndReleasesEarlierTracker;
+procedure TAtlasLineTrackingTests.SameNameKeepsEarlierRegistrationWithoutName;
 var
   mBuffers: TFakeBuffers;
-  mEntry: TFakeEntry;
-  mEntries: TArray<TFakeEntry>;
+  mCopy, mOriginal, mFound: TFakeEntry;
+begin
+  mBuffers := TFakeBuffers.Create;
+  try
+    mCopy := Registration(mBuffers, 'C:\P\A.pas');
+    mBuffers.Put(mCopy);
+    mOriginal := Registration(mBuffers, 'c:\p\a.pas');
+    mBuffers.Put(mOriginal);
+    Assert.AreEqual(2, Integer(mBuffers.Count), 'beide Beobachter sind noch an der IDE angemeldet');
+    Assert.AreEqual('', mBuffers.FileOf(mCopy.Serial), 'Meldungen aus der Kopie verschieben hier nichts mehr');
+    Assert.AreEqual('c:\p\a.pas', mBuffers.FileOf(mOriginal.Serial), False);
+    Assert.IsTrue(mBuffers.TryFind(mCopy.Tracker, mFound));
+    Assert.AreEqual(mCopy.Serial, mFound.Serial);
+  finally
+    mBuffers.Free;
+  end;
+end;
+
+procedure TAtlasLineTrackingTests.RenamedBufferKeepsItsRegistration;
+var
+  mBuffers: TFakeBuffers;
+  mEntry, mFound: TFakeEntry;
 begin
   mBuffers := TFakeBuffers.Create;
   try
     mEntry := Registration(mBuffers, 'C:\P\A.pas');
     mBuffers.Put(mEntry);
-    // Über die Variable: Delphi hält ein Funktionsergebnis mit Interface als versteckte Temporäre bis zum
-    // Ende der Routine, dann lebte der Tracker von B bei der Schlussprüfung noch.
-    mEntry := Registration(mBuffers, 'C:\P\B.pas');
-    mBuffers.Put(mEntry);
-    mEntry := Registration(mBuffers, 'C:\P\A.pas');
-    mBuffers.Put(mEntry);
-    Assert.AreEqual(2, TFakeTracker.Alive, 'der Tracker der ersten Anmeldung ist losgelassen');
-    mEntries := mBuffers.Entries;
-    Assert.AreEqual(2, Integer(Length(mEntries)));
-    Assert.IsTrue(mBuffers.TryGet('C:\P\A.pas', mEntry));
-    Assert.AreEqual(3, mEntry.Serial);
+    Assert.AreEqual('C:\P\A.pas', mBuffers.Rename(mEntry.Serial, 'C:\P\B.pas'), False, 'bisheriger Name');
+    Assert.IsTrue(mBuffers.TryFind(mEntry.Tracker, mFound));
+    Assert.AreEqual(mEntry.Serial, mFound.Serial, 'kein zweiter Beobachter');
+    Assert.AreEqual('C:\P\B.pas', mFound.FileName, False);
+    Assert.AreEqual(1, Integer(mBuffers.Count));
+    Assert.AreEqual('', mBuffers.Rename(99, 'C:\P\C.pas'), 'unbekannte Seriennummer');
+    Assert.AreEqual(1, Integer(mBuffers.Count));
   finally
     mBuffers.Free;
   end;
-  mEntry := Default(TFakeEntry);
-  mEntries := nil;
+end;
+
+procedure TAtlasLineTrackingTests.RenameTakesNameFromOtherRegistration;
+var
+  mBuffers: TFakeBuffers;
+  mFirst, mSecond: TFakeEntry;
+begin
+  mBuffers := TFakeBuffers.Create;
+  try
+    mFirst := Registration(mBuffers, 'C:\P\A.pas');
+    mBuffers.Put(mFirst);
+    mSecond := Registration(mBuffers, 'C:\P\B.pas');
+    mBuffers.Put(mSecond);
+    mBuffers.Rename(mFirst.Serial, 'C:\P\b.pas');
+    Assert.AreEqual('C:\P\b.pas', mBuffers.FileOf(mFirst.Serial), False);
+    Assert.AreEqual('', mBuffers.FileOf(mSecond.Serial));
+  finally
+    mBuffers.Free;
+  end;
+end;
+
+procedure TAtlasLineTrackingTests.FreeReleasesTrackers;
+var
+  mBuffers: TFakeBuffers;
+  mEntry: TFakeEntry;
+begin
+  mBuffers := TFakeBuffers.Create;
+  try
+    // Über die Variable: Delphi hält ein Funktionsergebnis mit Interface als versteckte Temporäre bis zum
+    // Ende der Routine.
+    mEntry := Registration(mBuffers, 'C:\P\A.pas');
+    mBuffers.Put(mEntry);
+    mEntry := Default(TFakeEntry);
+    Assert.AreEqual(1, TFakeTracker.Alive);
+  finally
+    mBuffers.Free;
+  end;
   Assert.AreEqual(0, TFakeTracker.Alive);
+end;
+
+procedure TAtlasLineTrackingTests.SplitFindsRegistrationsOfOpenTrackers;
+var
+  mBuffers: TFakeBuffers;
+  mRenamed, mClosed: TFakeEntry;
+  mUnknown: IInterface;
+  mOpen: TArray<IInterface>;
+  mReachable, mLost: TArray<TFakeEntry>;
+begin
+  mBuffers := TFakeBuffers.Create;
+  try
+    mRenamed := Registration(mBuffers, 'C:\P\A.pas');
+    mBuffers.Put(mRenamed);
+    mClosed := Registration(mBuffers, 'C:\P\C.pas');
+    mBuffers.Put(mClosed);
+    // Offen sind ein Puffer ohne Anmeldung und der umbenannte.
+    mUnknown := TFakeTracker.Create;
+    mOpen := TArray<IInterface>.Create(mUnknown, mRenamed.Tracker);
+    mBuffers.Split(mOpen, mReachable, mLost);
+    Assert.AreEqual(1, Integer(Length(mReachable)));
+    Assert.AreEqual(mRenamed.Serial, mReachable[0].Serial);
+    Assert.AreEqual(1, Integer(Length(mLost)));
+    Assert.AreEqual(mClosed.Serial, mLost[0].Serial);
+    mBuffers.Split(nil, mReachable, mLost);
+    Assert.AreEqual(0, Integer(Length(mReachable)));
+    Assert.AreEqual(2, Integer(Length(mLost)));
+  finally
+    mBuffers.Free;
+  end;
+  mOpen := nil;
+  mReachable := nil;
+  mLost := nil;
+end;
+
+procedure TAtlasLineTrackingTests.PaintingEndsWithOutermostCall;
+begin
+  Assert.IsFalse(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Started;
+  TAtlasLinePainting.Started;
+  Assert.IsTrue(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Finished;
+  Assert.IsTrue(TAtlasLinePainting.Active, 'das äußere Zeichnen läuft noch');
+  TAtlasLinePainting.Finished;
+  Assert.IsFalse(TAtlasLinePainting.Active);
+end;
+
+procedure TAtlasLineTrackingTests.PaintingIgnoresExtraEnd;
+begin
+  TAtlasLinePainting.Finished;
+  TAtlasLinePainting.Started;
+  Assert.IsTrue(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Finished;
+  Assert.IsFalse(TAtlasLinePainting.Active);
 end;
 
 procedure TAtlasLineTrackingTests.ManyLinesStayFast;
