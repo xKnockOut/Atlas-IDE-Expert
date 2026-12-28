@@ -253,8 +253,6 @@ begin
   end;
 end;
 
-{ TUiCallInConsoleOrServiceRule }
-
 const
   // Routinen aus Vcl.Dialogs und FMX.Dialogs, die ein modales Fenster zeigen.
   cDialogRoutines: array[0..9] of string = ('ShowMessage', 'ShowMessageFmt', 'ShowMessagePos', 'MessageDlg',
@@ -467,8 +465,6 @@ begin
     mScan.Free;
   end;
 end;
-
-{ TLoadWithoutEncodingRule }
 
 const
   cTextFileMethods: array[0..3] of string = ('LoadFromFile', 'SaveToFile', 'LoadFromStream', 'SaveToStream');

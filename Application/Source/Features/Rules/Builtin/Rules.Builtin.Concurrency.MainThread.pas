@@ -268,8 +268,6 @@ type
   /// <summary>Ein Lauf von queue-nil-in-package über eine Unit eines Packages.</summary>
   TQueueNilScan = class
   private
-    /// <summary>Datei, Baum und Optionen der geprüften Unit.</summary>
-    FContext: TRuleContext;
     /// <summary>Nimmt die Befunde auf.</summary>
     FReport: IRuleReport;
     /// <summary>Token der Unit.</summary>
@@ -305,7 +303,6 @@ type
 constructor TQueueNilScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
 begin
   inherited Create;
-  FContext := AContext;
   FReport := AReport;
   FWhere := cTexts[TConcurrencyMainThreadText.ThisPackage].Text;
   if AContext.ProjectName <> '' then

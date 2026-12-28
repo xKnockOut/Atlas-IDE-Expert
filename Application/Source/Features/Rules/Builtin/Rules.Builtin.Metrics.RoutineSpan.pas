@@ -30,7 +30,6 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Metrics.Contract,

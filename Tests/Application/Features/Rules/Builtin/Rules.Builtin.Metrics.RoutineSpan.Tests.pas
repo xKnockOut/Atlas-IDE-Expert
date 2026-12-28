@@ -32,12 +32,10 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Metrics.Limits,
   Atlas.Tests.RuleAssert,
   Rules.Builtin.Metrics.RoutineSpan,
-  Rules.Contract,
   Rules.Profiles;
 
 const
