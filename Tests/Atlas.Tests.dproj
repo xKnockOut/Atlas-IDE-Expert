@@ -2620,6 +2620,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CommentLock.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.EndPullRows.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.EndDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.CommentLock.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.StateDialog.pas"/>
@@ -2855,6 +2857,8 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Choices.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Choices.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MoveDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BoardLoad.pas"/>
@@ -3672,6 +3676,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.SearchBox.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestResults.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TestResults.TestSupport.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestResults.Choices.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TestResults.Choices.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TestResultsView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CiLogin.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TestResults.Tests.pas"/>
@@ -3685,6 +3694,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Selection.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar.pas"/>
@@ -3700,6 +3711,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardTags.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TagDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm.pas"/>
