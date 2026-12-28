@@ -4,7 +4,7 @@
 /// Prüfpunkt problems.forFile für den Selbsttest (#3638) mit den Teilen der laufenden IDE: dem Problemspeicher des
 /// Controllers und der Datei des oberen Editors. Die Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt
 /// beide nur über Schnittstellen; ProvideBaseContracts meldet sie an. Ebenso window.rows (#4381): Die Zeilen zählt
-/// TAtlasRowCount im sichtbaren Dockfenster (TAtlasIdeDockWindow.ShownFrame).</remarks>
+/// TAtlasRowCount im sichtbaren Dockfenster (TAtlasIdeDockWindows.ShownFrame).</remarks>
 unit Atlas.IDE.Base.Shell.Adapters.SelfTest;
 
 interface
@@ -55,7 +55,7 @@ begin
   Result := TAtlasSelfTestWindows.Create(
     function(const AWindow: string; out ARows: Integer): Boolean
     begin
-      Result := TAtlasRowCount.Largest(TAtlasIdeDockWindow.ShownFrame(AWindow), ARows);
+      Result := TAtlasRowCount.Largest(TAtlasIdeDockWindows.ShownFrame(AWindow), ARows);
     end);
 end;
 

@@ -3,10 +3,10 @@
 /// <remarks>
 /// Bedingungen an Prüfpunkte abgleichen (#3638): Gilt „enthält“, „gleich“, „Eintrag“, „Anzahl“, „mindestens“, „leer“,
 /// „nicht leer“, „unter“ oder „Zahl mindestens“ für den Wert eines Prüfpunkts? Verglichen wird ordinal und mit Groß-
-/// und Kleinschreibung. Ein Text zählt als Wert mit der Anzahl 0 (leer) oder 1; eine Liste zählt ihre Einträge. „unter“ und „Zahl
-/// mindestens“ lesen den Text als ganze Zahl; ist er keine, gelten beide nicht. Ein Wert, der noch nicht bereit ist,
-/// erfüllt nichts (auch nicht „leer“): Der Ablauf wartet dann weiter. Dazu die Namen der Vergleiche in der
-/// Szenariodatei und Texte für Vorgabe und Wert im Bericht. Ohne VCL.</remarks>
+/// und Kleinschreibung. Ein Text zählt als Wert mit der Anzahl 0 (leer) oder 1; eine Liste zählt ihre Einträge.
+/// „unter“ und „Zahl mindestens“ lesen den Text als ganze Zahl; ist er keine, gelten beide nicht. Ein Wert, der noch
+/// nicht bereit ist, erfüllt nichts (auch nicht „leer“): Der Ablauf wartet dann weiter. Dazu die Namen der Vergleiche
+/// in der Szenariodatei und Texte für Vorgabe und Wert im Bericht. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Conditions;
 
 interface
