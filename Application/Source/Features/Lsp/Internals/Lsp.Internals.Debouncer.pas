@@ -39,7 +39,7 @@ type
     /// <summary>Führt AAction aus; Ausnahmen gehen an OnError (ohne Zuweisung werden sie verschluckt).</summary>
     procedure RunAction(const AAction: TProc);
   public
-    /// <summary>Bei ADelayMs = 0 laufen Aktionen sofort im aufrufenden Thread (für Tests).</summary>
+    /// <summary>Bei ADelayMs = 0 laufen Aktionen sofort im aufrufenden Thread (in Tests).</summary>
     constructor Create(ADelayMs: Cardinal);
     /// <summary>Verwirft geplante Aktionen und wartet auf eine laufende.</summary>
     destructor Destroy; override;

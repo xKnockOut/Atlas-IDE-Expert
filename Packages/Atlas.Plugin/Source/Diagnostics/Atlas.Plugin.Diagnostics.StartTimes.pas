@@ -19,7 +19,8 @@ interface
 
 uses
   System.SysUtils,
-  System.SyncObjs;
+  System.SyncObjs,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasStartPart = record
@@ -41,6 +42,7 @@ type
     /// <summary>Uhr in ms (monoton, TStopwatch).</summary>
     constructor Create; overload;
     /// <summary>AClock liefert ms; für Tests.</summary>
+    [TestSeam]
     constructor Create(const AClock: TFunc<Int64>); overload;
     destructor Destroy; override;
     /// <summary>Jetzt in ms nach der Uhr.</summary>

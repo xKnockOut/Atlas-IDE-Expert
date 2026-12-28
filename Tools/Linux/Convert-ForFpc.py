@@ -55,6 +55,8 @@ SKIP_DIRS = ('/.git/', '/Tools/', '/Editors/', '/docs/', '/Output/') + (
 # DUnitX-Attribute stehen in Testunits allein auf einer Zeile; der Ersatz in Compat/DUnitX kennt sie nicht.
 TEST_ATTRIBUTE = re.compile(r"^[ \t]*\[(TestFixture|Setup|TearDown|SetupFixture|TearDownFixture|Test|TestCase|Category|Ignore|"
                             r"IgnoreMemoryLeaks|MaxTime|RepeatTest|AutoNameTestCase|WillRaise)\b[^\n]*\][ \t]*$", re.M)
+# Kennzeichen der Testnähte im Produktivcode (Atlas.Text.TestSeam); FPC übersetzt eigene Attribute dort nicht.
+TEST_SEAM = re.compile(r"^[ \t]*\[TestSeam\][ \t]*$", re.M)
 
 MAP = {
     'system.sysutils': 'SysUtils', 'system.classes': 'Classes', 'system.math': 'Math',
@@ -451,6 +453,7 @@ def convert(txt, is_program):
     txt = wrap_generic_calls(txt)
     if WITH_TESTS:
         txt = TEST_ATTRIBUTE.sub('', txt)
+    txt = TEST_SEAM.sub('', txt)
     return HEAD + txt
 
 

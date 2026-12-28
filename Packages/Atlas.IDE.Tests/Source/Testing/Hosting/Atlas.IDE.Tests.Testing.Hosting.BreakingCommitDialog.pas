@@ -19,6 +19,7 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -75,8 +76,10 @@ type
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasBreakingChoice; static;
     /// <summary>Liste der Läufe bzw. Blöcke (für Tests); nil ohne Zeilen.</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
     /// <summary>Knöpfe von links nach rechts (für Tests).</summary>
+    [TestSeam]
     property Buttons: TArray<TButton> read FButtons;
   end;
 

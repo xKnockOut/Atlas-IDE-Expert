@@ -66,6 +66,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
@@ -240,6 +241,7 @@ type
     /// Threadsicher.</summary>
     procedure ReleaseCache;
     /// <summary>Zahl der gehaltenen Cache-Einträge (für Tests).</summary>
+    [TestSeam]
     function CachedCount: Integer;
     /// <summary>Aufbau aus AFiles samt über uses erreichbarer Units in einer Stufe, ohne Suchpfade und
     /// Bibliothek.</summary>

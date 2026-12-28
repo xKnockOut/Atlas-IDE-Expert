@@ -25,6 +25,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.Rebuild.Contract;
 
@@ -110,6 +111,7 @@ type
     /// Grundlage.</summary>
     procedure Finished(const AProject: TAtlasCompileProject; ASucceeded: Boolean);
     /// <summary>Befund liegt vor (Tests).</summary>
+    [TestSeam]
     function HasAdvice(const AProject: TAtlasCompileProject): Boolean;
   end;
 

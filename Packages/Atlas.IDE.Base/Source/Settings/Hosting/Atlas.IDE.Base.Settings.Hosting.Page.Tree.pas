@@ -11,6 +11,7 @@ interface
 uses
   Vcl.Controls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Groups,
   Atlas.Plugin.Settings.NodeScope,
   Atlas.Vcl.Options.Group,
@@ -100,6 +101,7 @@ type
     /// <summary>True, wenn der Reiter ASheet grau gezeigt wird.</summary>
     function SheetGray(ASheet: TTabSheet): Boolean;
     /// <summary>Gemerkte Auswahl und aufgeklappte Bereiche vergessen (Tests).</summary>
+    [TestSeam]
     class procedure ForgetTreeState; static;
     /// <summary>Baum der Bereiche und Unterpunkte links; schaltet Pages um (#890).</summary>
     property Navigation: TTreeView read FTree;

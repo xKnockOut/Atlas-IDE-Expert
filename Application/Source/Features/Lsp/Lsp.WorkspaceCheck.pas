@@ -46,6 +46,7 @@ uses
   System.JSON,
   System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -401,6 +402,7 @@ type
     /// <summary>Wartende und laufende Datei, älteste Wartezeit.</summary>
     function Queue: TWorkspaceCheckQueue;
     /// <summary>Wartet, bis die Schlange leer ist und kein Lauf mehr aktiv ist (Tests).</summary>
+    [TestSeam]
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
     /// <summary>Dateien unter AUnits, die von AFileName abhängen: bei .inc die einbindenden Units, sonst die
     /// Projekt-Units mit dem Unit-Namen in uses. Ohne AFileName selbst.</summary>

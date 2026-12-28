@@ -22,6 +22,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -80,10 +81,13 @@ type
     /// </summary>
     class function Execute(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer; static;
     /// <summary>Liste der Spuren (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
     /// <summary>Knopf „Zur Fixture“ (für Tests).</summary>
+    [TestSeam]
     property JumpButton: TButton read FJump;
     /// <summary>Knopf „Spuren entfernen …“ (für Tests).</summary>
+    [TestSeam]
     property RemoveButton: TButton read FRemove;
     /// <summary>Index der gewählten Zeile; -1 ohne Wahl.</summary>
     property Chosen: Integer read FChosen;

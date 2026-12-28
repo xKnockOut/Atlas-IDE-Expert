@@ -22,6 +22,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.SyncObjs,
+  Atlas.Text.TestSeam,
   Atlas.Common.Http.Contract,
   Atlas.Common.Http.Server,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -71,6 +72,7 @@ type
     /// <summary>Antwort auf atlas/docTree mit AParams; der Aufrufer übernimmt sie.</summary>
     function Answer(const AParams: TJSONValue): TJSONValue;
     /// <summary>Wartet auf die laufende Rechnung (Tests).</summary>
+    [TestSeam]
     procedure WaitIdle;
   end;
 

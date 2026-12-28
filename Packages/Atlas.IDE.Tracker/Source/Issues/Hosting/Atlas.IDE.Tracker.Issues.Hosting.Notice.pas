@@ -13,6 +13,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Vcl.Notifications.Notice,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -54,6 +55,7 @@ type
     /// <inheritdoc/>
     procedure WatchPictures(const AChanged: TProc);
     /// <summary>Fenster der Einblendung (für Tests sichtbar); nil, solange keine gezeigt wurde.</summary>
+    [TestSeam]
     property Toast: TAtlasNoticeWindow read FToast;
   end;
 

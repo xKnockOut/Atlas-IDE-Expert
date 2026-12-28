@@ -14,6 +14,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
@@ -58,6 +59,7 @@ type
     /// <inheritdoc/>
     procedure Closed;
     /// <summary>Treffer der letzten Eingabe (Tests).</summary>
+    [TestSeam]
     property Hits: TArray<TAtlasSettingHit> read FHits;
     /// <summary>Aktuelle Werte für den Zustand; nil = ohne.</summary>
     property Settings: TFunc<TAtlasPluginSettings> read FSettings write FSettings;

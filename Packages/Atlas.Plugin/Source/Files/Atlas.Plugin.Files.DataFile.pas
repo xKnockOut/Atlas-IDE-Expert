@@ -28,7 +28,8 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Ergebnis von TAtlasDataFile.Load.</summary>
@@ -86,6 +87,7 @@ type
     class procedure ReportNotWritten(const AKind: string; AE: Exception); static;
     /// <summary>Vergisst, welche Arten schon als nicht lesbar bzw. nicht geschrieben gemeldet sind (für Tests).
     /// </summary>
+    [TestSeam]
     class procedure ForgetReports; static;
   end;
 

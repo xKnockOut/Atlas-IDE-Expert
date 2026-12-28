@@ -25,6 +25,7 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Vcl.Controls.EditorBar;
@@ -84,6 +85,7 @@ type
     /// <summary>Tooltip über dem Punkt (Client); '' = keiner.</summary>
     function HintAt(AX, AY: Integer): string;
     /// <summary>Klick wie mit der linken Maustaste (Tests).</summary>
+    [TestSeam]
     procedure ClickAt(AX, AY: Integer);
     /// <summary>Knöpfe der Leiste.</summary>
     property Buttons: TArray<TAtlasDesignerButton> read FButtons;

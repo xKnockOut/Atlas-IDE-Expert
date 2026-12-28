@@ -25,7 +25,8 @@ uses
   Winapi.Messages,
   System.Classes,
   System.Generics.Collections,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasWndProcHook = class
@@ -58,6 +59,7 @@ type
     /// <summary>Haken, die in einer fremden Kette verblieben sind (Entladen ohne Neustart nicht sicher).</summary>
     class function OrphanCount: Integer; static;
     /// <summary>Nur für Tests, nachdem die Steuerelemente freigegeben sind: beiseitegelegte Haken freigeben.</summary>
+    [TestSeam]
     class procedure ForgetOrphansForTests; static;
     /// <summary>Handler des Besitzers wird noch gerufen.</summary>
     property Active: Boolean read FActive;

@@ -46,6 +46,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -145,6 +146,7 @@ type
     /// <summary>Steuerelement der Liste auf der Form; nil bis zum ersten Vorschlag.</summary>
     property List: TAtlasCommentSuggestList read FList;
     /// <summary>Wartezeit vor der Anfrage (Vorgabe DelayMs des Felds); 0 fragt sofort (Tests).</summary>
+    [TestSeam]
     property RequestDelay: Integer read FRequestDelay write FRequestDelay;
   end;
 

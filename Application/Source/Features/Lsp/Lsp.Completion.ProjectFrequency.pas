@@ -10,6 +10,7 @@ unit Lsp.Completion.ProjectFrequency;
 interface
 
 uses
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract;
@@ -21,6 +22,7 @@ type
     /// completion.projectFrequency.</summary>
     class procedure Apply(ARequest: TCompletionRequest; var AItems: TArray<TCompletionItem>); overload; static;
     /// <summary>Wie oben mit Index und Einstellung direkt (Tests).</summary>
+    [TestSeam]
     class procedure Apply(const AIndex: ISymbolIndex; AEnabled: Boolean; var AItems: TArray<TCompletionItem>);
       overload; static;
   end;

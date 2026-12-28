@@ -28,6 +28,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -67,6 +68,7 @@ type
     /// <summary>Zeigt AText als Hinweis über der Liste.</summary>
     procedure SetNotice(const AText: string);
     /// <summary>Zeile umschalten wie ein Klick auf das Häkchen (für Tests).</summary>
+    [TestSeam]
     procedure ToggleRow(AIndex: Integer);
     /// <summary>Zeilen der Liste: Dateien und ihre Treffer.</summary>
     property Rows: TArray<TAtlasReplaceRow> read FRows;

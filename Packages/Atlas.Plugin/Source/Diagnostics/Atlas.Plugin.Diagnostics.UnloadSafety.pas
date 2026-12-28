@@ -20,7 +20,8 @@ interface
 
 uses
   System.SysUtils,
-  System.SyncObjs;
+  System.SyncObjs,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasUnloadSafety = class
@@ -44,6 +45,7 @@ type
     /// <summary>Alle Gründe in der Reihenfolge des Kennzeichnens.</summary>
     class function Reasons: TArray<string>; static;
     /// <summary>Nur für Tests: Festhalten ersetzen (nil = GetModuleHandleEx) und Kennzeichen vergessen.</summary>
+    [TestSeam]
     class procedure ResetForTests(const APin: TProc<NativeUInt>); static;
   end;
 

@@ -20,6 +20,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -79,8 +80,10 @@ type
     /// <summary>Fläche der Einzelheiten.</summary>
     property Panel: TPanel read FPanel;
     /// <summary>Liste der Zeilen (für Tests).</summary>
+    [TestSeam]
     property List: TListBox read FList;
     /// <summary>Reiter „Einzelheiten“ und „Protokoll“ (für Tests).</summary>
+    [TestSeam]
     property Tabs: TTabControl read FTabs;
     /// <summary>Fundstelle einer Zeile öffnen (Datei und Zeile).</summary>
     property OnOpenLine: TProc<string, Integer> read FOnOpenLine write FOnOpenLine;

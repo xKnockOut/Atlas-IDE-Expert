@@ -18,6 +18,7 @@ interface
 uses
   System.Classes,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
 
@@ -43,14 +44,19 @@ type
     /// <summary>Zeigt den Dialog modal über dem Hauptfenster und liefert die Antwort.</summary>
     class function Execute(const AAsk: TAtlasGateOverrideAsk): TAtlasGateOverrideAnswer; static;
     /// <summary>Befundarten mit Zahl (für Tests).</summary>
+    [TestSeam]
     property KindsLabel: TLabel read FKinds;
     /// <summary>Eingabe des Grundes (für Tests).</summary>
+    [TestSeam]
     property ReasonEdit: TEdit read FReason;
     /// <summary>Hinweis unter dem Grund (für Tests).</summary>
+    [TestSeam]
     property NoteLabel: TAtlasNoteLabel read FNote;
     /// <summary>Knopf „Einmal trotzdem bauen“ (für Tests).</summary>
+    [TestSeam]
     property BuildOnceButton: TButton read FBuildOnce;
     /// <summary>Knopf „Befunde zeigen“ (für Tests).</summary>
+    [TestSeam]
     property ShowFindingsButton: TButton read FShowFindings;
   end;
 

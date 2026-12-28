@@ -26,6 +26,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.Vcl.Forms.Dialog;
 
@@ -97,14 +98,19 @@ type
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasTestsCompareChoice; static;
     /// <summary>Ansicht der beiden Spalten (für Tests).</summary>
+    [TestSeam]
     property View: TAtlasTestsCompareView read FView;
     /// <summary>Zusammenfassung über den Spalten (für Tests).</summary>
+    [TestSeam]
     property SummaryLabel: TLabel read FSummary;
     /// <summary>Knopf „Erhalten kopieren“ (für Tests).</summary>
+    [TestSeam]
     property CopyButton: TButton read FCopy;
     /// <summary>Knopf „Als neue Erwartung übernehmen“ (für Tests).</summary>
+    [TestSeam]
     property AcceptButton: TButton read FAccept;
     /// <summary>Knopf „Zum Test“ (für Tests).</summary>
+    [TestSeam]
     property GoToButton: TButton read FGoTo;
   end;
 

@@ -13,7 +13,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Diagnostics;
+  System.Diagnostics,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Millisekunden seit dem Systemstart, 64 Bit.</summary>
@@ -31,6 +32,7 @@ type
     /// </summary>
     class function LeftOf(const AWatch: TStopwatch; ATimeoutMs: Integer): Integer; static;
     /// <summary>Nur für Tests: Zähler ersetzen; nil stellt TThread.GetTickCount64 wieder her.</summary>
+    [TestSeam]
     class procedure SetClock(const AClock: TFunc<UInt64>); static;
   end;
 

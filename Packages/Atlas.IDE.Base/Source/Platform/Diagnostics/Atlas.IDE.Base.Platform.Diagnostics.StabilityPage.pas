@@ -19,6 +19,7 @@ uses
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Plugin.Diagnostics.StabilityModel,
   Atlas.Text.Stability.Contract,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes;
 
 type
@@ -95,6 +96,7 @@ type
     /// <summary>Was der Reiter auslöst.</summary>
     property Actions: TAtlasStabilityActions read FActions write FActions;
     /// <summary>Antwort auf die Rückfrage vor dem Leeren (Tests); ohne Zuweisung fragt ein Meldungsfenster.</summary>
+    [TestSeam]
     property Confirm: TFunc<string, Boolean> read FConfirm write FConfirm;
     /// <summary>Filter, gewählter Tag und Zustand.</summary>
     property Model: TAtlasStabilityModel read FModel;

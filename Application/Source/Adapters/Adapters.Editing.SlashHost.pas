@@ -144,7 +144,7 @@ type
     /// Zuweisung keine Prüfregeln.</summary>
     property FindingsOf: TSlashFindingsFunc read FSources.FindingsOf write FSources.FindingsOf;
     /// <summary>Stellt Arbeit in die Nachrichtenschleife (TJsonRpcConnection.Queue). Reload und SelectBuild
-    /// laufen nur dort; ohne Zuweisung (Tests) sofort.</summary>
+    /// laufen nur dort; ohne Zuweisung (in Tests) sofort.</summary>
     property RunInLoop: TJsonRpcScheduler read FRunInLoop write FRunInLoop;
   end;
 

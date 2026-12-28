@@ -25,6 +25,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
@@ -138,6 +139,7 @@ type
     /// <summary>Läuft gerade ein Aufbau?</summary>
     function Building: Boolean;
     /// <summary>Wartet, bis kein Aufbau mehr läuft; False nach ATimeoutMs (für Tests).</summary>
+    [TestSeam]
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
   end;
 

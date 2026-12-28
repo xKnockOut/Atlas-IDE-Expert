@@ -18,6 +18,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
@@ -119,8 +120,10 @@ type
     /// <summary>Knopf „Löschen“.</summary>
     property DeleteButton: TButton read FDelete;
     /// <summary>Statt InputQuery (Tests).</summary>
+    [TestSeam]
     property OnAskName: TAtlasWelcomeAskName read FOnAskName write FOnAskName;
     /// <summary>Statt MessageDlg (Tests).</summary>
+    [TestSeam]
     property OnConfirm: TAtlasWelcomeConfirm read FOnConfirm write FOnConfirm;
     /// <summary>Haken zu den eigenen Kacheln; ohne sie behalten deren Plätze ihre Sichtbarkeit.</summary>
     property TileHooks: TAtlasWelcomeOwnTileHooks read FTileHooks write FTileHooks;

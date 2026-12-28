@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Diagnostics.PackageLoads;
 
 type
@@ -26,6 +27,7 @@ type
     /// in DefaultFolder.</summary>
     class procedure Finish(AEndMs: Int64); overload; static;
     /// <summary>Wie Finish, die Datei mit den früheren Starts liegt aber in AFolder (Tests).</summary>
+    [TestSeam]
     class procedure Finish(AEndMs: Int64; const AFolder: string); overload; static;
     /// <summary>Abmelden, ohne auszuwerten (vor dem Entladen).</summary>
     class procedure Stop; static;

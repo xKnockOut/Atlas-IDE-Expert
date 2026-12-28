@@ -25,6 +25,7 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Editor.CodeSnippet,
   Atlas.Vcl.Popup.Window;
@@ -93,12 +94,14 @@ type
     procedure ShowNote(const ATitle, AText: string; const APoint: TPoint); overload;
     /// <summary>Wie oben, darunter ALinks (je eine Zeile, anklickbar über OnLink).</summary>
     procedure ShowNote(const ATitle, AText: string; const ALinks: TArray<string>; const APoint: TPoint); overload;
-    /// <summary>Größe für ATitle und AText (ohne zu zeigen), für Tests.</summary>
+    /// <summary>Größe für ATitle und AText, ohne zu zeigen.</summary>
     function Measure(const ATitle, AText: string): TSize; overload;
     /// <summary>Größe für ATitle, AText und darunter ALinks (ohne zu zeigen), für Tests; setzt Title, Text und
     /// Links.</summary>
+    [TestSeam]
     function Measure(const ATitle, AText: string; const ALinks: TArray<string>): TSize; overload;
     /// <summary>Größe mit Codeausschnitt ACode unter dem Text (ohne zu zeigen), für Tests.</summary>
+    [TestSeam]
     function Measure(const ATitle, AText: string; const ACode: TAtlasCodeSnippet): TSize; overload;
     /// <summary>Zeigt Überschrift, Text (darf leer sein) und darunter den Codeausschnitt ACode.</summary>
     procedure ShowCode(const ATitle, AText: string; const ACode: TAtlasCodeSnippet; const APoint: TPoint);

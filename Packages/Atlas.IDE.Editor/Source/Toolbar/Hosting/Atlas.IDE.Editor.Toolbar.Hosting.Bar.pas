@@ -41,6 +41,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Editor.Toolbar.Hosting.Layout,
   Atlas.Vcl.Controls.EditorBar;
@@ -172,6 +173,7 @@ type
     /// <summary>Tooltip über dem Punkt (Client); '' = keiner.</summary>
     function HintAt(AX, AY: Integer): string;
     /// <summary>Klick wie mit der Maus (für Tests): Knopf, Rücksprung, », Zahnrad unter dem Punkt.</summary>
+    [TestSeam]
     procedure ClickAt(AX, AY: Integer);
     /// <summary>Beschriftungen neben den Symbolen zeigen?</summary>
     property Labels: Boolean read FLabels write SetLabels;

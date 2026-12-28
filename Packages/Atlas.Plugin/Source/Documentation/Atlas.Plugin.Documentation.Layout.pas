@@ -41,6 +41,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Localization.Language;
 
@@ -195,6 +196,7 @@ type
     /// <summary>Nach einem Klick auf „Mehr“ bzw. „Weniger anzeigen“.</summary>
     class procedure Remember(ASurface: TAtlasDocSurface; AExpanded: Boolean); static;
     /// <summary>Wie nach dem Start (Tests).</summary>
+    [TestSeam]
     class procedure Reset; static;
   end;
 

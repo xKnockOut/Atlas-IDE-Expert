@@ -37,6 +37,7 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Vcl.Forms.Dialog;
@@ -81,8 +82,10 @@ type
     /// <summary>True, wenn die Seite APage zugeklappt ist.</summary>
     class function IsCollapsed(const APage: string): Boolean; static;
     /// <summary>Alle Gruppen ausklappen (Tests).</summary>
+    [TestSeam]
     class procedure ExpandAll; static;
     /// <summary>Wie beim ersten Öffnen der Sitzung (Tests).</summary>
+    [TestSeam]
     class procedure ResetCollapse; static;
   end;
 
@@ -153,6 +156,7 @@ type
     /// <summary>Zum Testen: Symbol „Einstellung öffnen“ der Zeile ARow anklicken.</summary>
     procedure ClickOpen(ARow: Integer);
     /// <summary>Zeilen samt Überschriften (Tests).</summary>
+    [TestSeam]
     property Rows: TAtlasQuickToggleRows read FRows;
     /// <summary>Knopf, der alles ausschaltet.</summary>
     property AllButton: TButton read FAllButton;

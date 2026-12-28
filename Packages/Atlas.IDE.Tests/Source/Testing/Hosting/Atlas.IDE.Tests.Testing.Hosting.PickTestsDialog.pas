@@ -21,6 +21,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -91,10 +92,13 @@ type
     /// der Stand des Fensters.</summary>
     class function Execute(var APick: TAtlasTestPickList): Boolean; static;
     /// <summary>Suchfeld (für Tests).</summary>
+    [TestSeam]
     property Search: TEdit read FSearch;
     /// <summary>Liste der Tests (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
     /// <summary>Hinweis unter der Liste (für Tests).</summary>
+    [TestSeam]
     property Note: TAtlasNoteLabel read FNote;
     /// <summary>Stand der Auswahl.</summary>
     property Pick: TAtlasTestPickList read FPick;
