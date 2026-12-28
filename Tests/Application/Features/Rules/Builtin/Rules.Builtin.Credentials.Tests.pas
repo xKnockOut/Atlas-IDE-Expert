@@ -41,6 +41,9 @@ type
     procedure PatternsOptionAddsKeyFormats;
     [Test]
     procedure MaskedShowsAtMostFourChars;
+    /// <summary>#default und ähnliche Schlüsselwörter sind keine Zugangsdaten.</summary>
+    [Test]
+    procedure KeywordValueIsSilent;
   end;
 
 implementation
@@ -231,6 +234,12 @@ begin
   Assert.AreEqual('''gehe****''', TSecurityHardcodedCredentialRule.Masked('geheimnisvoll'));
   Assert.AreEqual('''ge****''', TSecurityHardcodedCredentialRule.Masked('gehei'));
   Assert.AreEqual('''****''', TSecurityHardcodedCredentialRule.Masked('a'));
+end;
+
+procedure TCredentialRuleTests.KeywordValueIsSilent;
+begin
+  TRuleAssert.Silent(Rule, Declarations('const'#10'  cPassword = ''#default'';'));
+  TRuleAssert.Reports(Rule, Declarations('const'#10'  cPassword = ''#Sommer2026'';'));
 end;
 
 initialization

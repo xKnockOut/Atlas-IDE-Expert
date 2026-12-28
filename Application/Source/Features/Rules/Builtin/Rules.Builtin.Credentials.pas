@@ -219,6 +219,18 @@ begin
   Result := KeyHit(AText, AHit) or (AConnection and ConnectionHit(AText, AHit));
 end;
 
+/// <summary>Schlüsselwort aus # und Kleinbuchstaben wie #default?</summary>
+function IsHashKeyword(const AValue: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (Length(AValue) > 1) and (AValue[1] = '#');
+  for mIndex := 2 to Length(AValue) do
+  begin
+    Result := Result and CharInSet(AValue[mIndex], ['a'..'z']);
+  end;
+end;
+
 /// <summary>Sieht AValue wie ein Text oder ein Schlüsselname aus, nicht wie ein Geheimnis?</summary>
 function LooksLikeText(const AValue: string): Boolean;
 var
@@ -226,7 +238,7 @@ var
 begin
   Result := (Pos(' ', AValue) > 0) or (Pos(#9, AValue) > 0) or
     TSecurityHardcodedCredentialRule.IsCredentialName(AValue, mStrong) or
-    ContainsText(AValue, 'password') or ContainsText(AValue, 'token');
+    ContainsText(AValue, 'password') or ContainsText(AValue, 'token') or IsHashKeyword(AValue);
 end;
 
 class function TCredentialScan.NamedHit(const AName, AValue: string; out AHit: THit): Boolean;

@@ -52,6 +52,9 @@ type
     procedure WithoutProjectSilent;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>$(MSBuildProjectDirectory)\..\tools ist aufgelöst absolut, hängt aber am Projektordner.</summary>
+    [Test]
+    procedure PathUpFromTheProjectFolderSilent;
   end;
 
 implementation
@@ -368,6 +371,18 @@ end;
 procedure TProjectBuildEventsTests.RuleIsRegistered;
 begin
   Assert.IsTrue(TRuleAssert.IsBuiltin(cReleaseBuildEventsRuleId));
+end;
+
+procedure TProjectBuildEventsTests.PathUpFromTheProjectFolderSilent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Check(InBoth('PostBuildEvent', '$(MSBuildProjectDirectory)\..\tools\build.cmd&#13;&#10;' +
+    'C:\P\..\tools\build.cmd'), OnlyCase('absolute-path'));
+  Assert.AreEqual('', TRuleAssert.LineMessages(mFindings));
+  mFindings := Check(InBoth('PostBuildEvent', 'C:\tools\build.cmd'), OnlyCase('absolute-path'));
+  Assert.AreEqual(2, Integer(Length(mFindings)), 'fester Ordner');
+  mFindings := nil;
 end;
 
 end.

@@ -28,7 +28,11 @@ type
       const AConfigJson: string; const ARelativePath: string): TArray<TRuleFinding>; overload; static;
     /// <summary>Treffer von ARule auf ASource, gelesen wie im Editor mit den Symbolen der Plattform APlatform
     /// ("Win32", "Win64"; TSyntaxTree.Platform, #1380).</summary>
-    class function PlatformFindings(ARule: IRule; const ASource, APlatform: string): TArray<TRuleFinding>; static;
+    class function PlatformFindings(ARule: IRule; const ASource, APlatform: string): TArray<TRuleFinding>; overload;
+      static;
+    /// <summary>Wie oben, mit den Einstellungen AConfigJson aus einer atlas.json; '' = Vorgaben.</summary>
+    class function PlatformFindings(ARule: IRule; const ASource, APlatform, AConfigJson: string): TArray<TRuleFinding>;
+      overload; static;
     /// <summary>Treffer von ARule auf ASource in einem Projekt der Anwendungsart AApplication (#926).</summary>
     class function ApplicationFindings(ARule: IRule; const ASource: string;
       AApplication: TApplicationKind): TArray<TRuleFinding>; static;
@@ -225,16 +229,29 @@ begin
 end;
 
 class function TRuleAssert.PlatformFindings(ARule: IRule; const ASource, APlatform: string): TArray<TRuleFinding>;
+begin
+  Result := PlatformFindings(ARule, ASource, APlatform, '');
+end;
+
+class function TRuleAssert.PlatformFindings(ARule: IRule; const ASource, APlatform,
+  AConfigJson: string): TArray<TRuleFinding>;
 var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
   mContext: TRuleContext;
   mTree: TSyntaxTree;
 begin
+  mSettings := TServerSettings.Default;
+  if AConfigJson <> '' then
+  begin
+    mSettings := TConfigurationParser.Parse(AConfigJson, mIssues);
+  end;
   mTree := TPascalParser.ParseActive(ASource, TPascalPreprocessor.PredefinedSymbols(APlatform, 37.0));
   try
     mContext := NewContext;
     mContext.Text := ASource;
     mContext.Tree := mTree;
-    Result := TRuleEngine.Run([ARule], TServerSettings.Default, mContext);
+    Result := TRuleEngine.Run([ARule], mSettings, mContext);
   finally
     mTree.Free;
   end;

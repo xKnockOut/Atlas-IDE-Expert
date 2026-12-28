@@ -208,8 +208,9 @@ type
     SortUsesByNamespace: Boolean;
     /// <summary>usesKeep (#621): Units, die unused-uses nie meldet; setzt TRuleEngine.Run.</summary>
     UsesKeep: TArray<string>;
-    /// <summary>Inaktive Zweige der bedingten Kompilierung in Text (#1352), z. B. für unused-uses; setzt
-    /// TFileChecker.CheckText. nil = keine bekannt.</summary>
+    /// <summary>Inaktive Zweige der bedingten Kompilierung in Text (#1352), z. B. für unused-uses
+    /// (TSyntaxTree.InactiveRanges); setzen TFileChecker.CheckText und TRuleCheckContext.RuleContext. nil = keine
+    /// bekannt.</summary>
     InactiveRanges: TArray<TTextRange>;
     /// <summary>Symbole, Dateiname und Include-Resolver, mit denen der Baum gelesen ist (#564), für Regeln, die die
     /// Datei unter anderen Symbolen noch einmal lesen; setzt TFileChecker.CheckText. Ohne Angabe gelten die

@@ -11,7 +11,8 @@
 /// - ein Mitglied stammt aus einem Class- oder Record-Helper der Unit: Helper
 ///   wirken nur, wenn ihre Unit im uses steht;
 /// - der Rumpf einer gerufenen inline-Routine braucht die Unit (ohne sie
-///   bettet dcc nicht ein, H2443; TInlineCallees).
+///   bettet dcc nicht ein, H2443; TInlineCallees), im Zweifel auch die Unit
+///   ihres Record-Ergebnisses (TTimeZone.UtcOffset: TTimeSpan).
 /// Mitglieder einer Klasse oder eines Records (Liste.Count) brauchen die Unit
 /// ihres Typs nicht, ebenso Namen, die lokal oder in der eigenen Unit
 /// deklariert sind oder eine andere Unit im uses verdeckt (die letzte gewinnt).
@@ -381,15 +382,18 @@ end;
 procedure TUsageRun.MarkNeeds(const ACallee: TInlineCallee; APart: Integer);
 var
   mUnitName: string;
+  mNeeds: TInlineNeeds;
 begin
   if ACallee.Symbol.InlineRefs = nil then
   begin
     Exit;
   end;
-  for mUnitName in FCallees.NeedsOf(ACallee).Units do
+  mNeeds := FCallees.NeedsOf(ACallee);
+  for mUnitName in mNeeds.Units do
   begin
     MarkUnit(mUnitName, APart);
   end;
+  MarkUnit(mNeeds.RecordUnit, APart);
 end;
 
 /// <summary>Steht hinter dem Namen an AIndex eine Typargumentliste (TArray&lt;string&gt;), obwohl jeder Eintrag im uses,

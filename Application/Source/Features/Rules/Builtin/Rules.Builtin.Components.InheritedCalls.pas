@@ -545,7 +545,8 @@ begin
 end;
 
 /// <summary>Nachricht des Handlers AHeader ("message WM_X"); False ohne message oder bei einer eigenen Nachricht
-/// der Unit (WM_ATLAS_X = WM_APP + 1), die Windows und VCL nicht kennen (#1371).</summary>
+/// der Unit (WM_ATLAS_X = WM_APP + 1, auch direkt als message WM_APP + 1), die Windows und VCL nicht kennen (#1371).
+/// </summary>
 function TMessageHandlerCheck.MessageOf(AHeader: TSyntaxNode; out AName: string): Boolean;
 var
   mMatch: TMatch;
@@ -556,7 +557,8 @@ begin
   if Result then
   begin
     AName := mMatch.Groups[1].Value;
-    Result := not TRegEx.IsMatch(FContext.Text, '\b' + TRegEx.Escape(AName) + '\s*=\s*(WM_APP|WM_USER)\b',
+    Result := not MatchText(Copy(AName, LastDelimiter('.', AName) + 1, MaxInt), ['WM_APP', 'WM_USER']) and
+      not TRegEx.IsMatch(FContext.Text, '\b' + TRegEx.Escape(AName) + '\s*=\s*(WM_APP|WM_USER)\b',
       [roIgnoreCase]);
   end;
 end;

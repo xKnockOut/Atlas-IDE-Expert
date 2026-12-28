@@ -90,6 +90,7 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   Atlas.Text.Chars,
+  Atlas.Text.Words,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;
@@ -144,8 +145,13 @@ const
   cSensitiveRandom: array[0..6] of string = ('token', 'password', 'passwort', 'salt', 'nonce', 'key', 'secret');
   // URLs, die kein Netzverkehr sind oder lokal bleiben.
   // Dazu JSON-Schema-Kennungen ($schema, #1109).
-  cHttpExceptions: array[0..6] of string = ('http://localhost', 'http://127.0.0.1', 'http://[::1]',
-    'http://www.w3.org/', 'http://schemas.', 'http://ns.', 'http://json-schema.org/');
+  // Kennungen von XML-Namensräumen: Den Text legt die Norm fest, geladen wird darüber nichts.
+  cHttpExceptions: array[0..19] of string = ('http://localhost', 'http://127.0.0.1', 'http://[::1]',
+    'http://www.w3.org/', 'http://schemas.', 'http://ns.', 'http://json-schema.org/', 'http://relaxng.org/ns/',
+    'http://purl.oclc.org/dsdl/', 'http://purl.org/', 'http://maven.apache.org/pom/', 'http://xml.apache.org/',
+    'http://www.freedesktop.org/standards/', 'http://docs.oasis-open.org/', 'http://www.oasis-open.org/',
+    'http://exslt.org/', 'http://icl.com/saxon', 'http://saxon.sf.net/', 'http://docbook.org/ns/',
+    'http://xmlns.');
 
 /// <summary>Token ohne Kommentare und Direktiven, je Lauf einmal berechnet.</summary>
 function CodeTokens(const AContext: TRuleContext): TArray<TPascalToken>;
@@ -727,6 +733,49 @@ begin
     's://')])]);
 end;
 
+/// <summary>Trägt der Name AName ein Wort für einen XML-Namensraum (cNsFormat, FormatNamespace, DeclareNamespace)?
+/// </summary>
+function NamesNamespace(const AName: string): Boolean;
+var
+  mWord: string;
+begin
+  for mWord in TTextWords.Words(AName) do
+  begin
+    if MatchStr(mWord, ['ns', 'namespace', 'namespaces', 'xmlns', 'namensraum']) then
+    begin
+      Exit(True);
+    end;
+  end;
+  // CNamespaceUri: Das C der Konstante bildet mit dem nächsten Großbuchstaben ein Wort.
+  Result := ContainsText(AName, 'Namespace') or ContainsText(AName, 'Xmlns');
+end;
+
+/// <summary>Benennt das Ziel des Literals AIndex (Konstante, Zuweisung, auch mit Typ dazwischen) oder der Aufruf, dem
+/// es
+/// übergeben wird, einen XML-Namensraum?</summary>
+function IsNamespaceLiteral(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+var
+  mName: Integer;
+begin
+  mName := AIndex - 1;
+  while (mName > 0) and (ATokens[mName].IsSymbol(',') or (ATokens[mName].Kind = TPascalTokenKind.StringLiteral)) do
+  begin
+    Dec(mName);
+  end;
+  if (mName < 1) or not (ATokens[mName].IsSymbol('=') or ATokens[mName].IsSymbol(':=') or
+    ATokens[mName].IsSymbol('(')) then
+  begin
+    Exit(False);
+  end;
+  Dec(mName);
+  // Konstante mit Typ: cNs: string = '…'.
+  if (mName > 1) and ATokens[mName - 1].IsSymbol(':') then
+  begin
+    Dec(mName, 2);
+  end;
+  Result := (ATokens[mName].Kind = TPascalTokenKind.Identifier) and NamesNamespace(ATokens[mName].Text);
+end;
+
 procedure TSecurityInsecureHttpRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mTokens: TArray<TPascalToken>;
@@ -742,7 +791,8 @@ begin
     end;
     mLower := LowerCase(mTokens[mIndex].Text);
     mOffset := 0;
-    if Pos('xmlns', mLower) = 0 then
+    // xmlns="…" und die Kennung eines Dokumenttyps ("-//W3C//DTD …") nennen kein Ziel.
+    if (Pos('xmlns', mLower) = 0) and (Pos('//dtd ', mLower) = 0) and not IsNamespaceLiteral(mTokens, mIndex) then
     begin
       mOffset := FirstHostUrl(mLower);
     end;

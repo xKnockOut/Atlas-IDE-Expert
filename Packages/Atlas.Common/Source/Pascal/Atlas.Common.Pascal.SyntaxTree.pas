@@ -201,6 +201,7 @@ type
     FDiagnostics: TArray<TSyntaxDiagnostic>;
     FPlatform: string;
     FIncludeRanges: TArray<TTextRange>;
+    FInactiveRanges: TArray<TTextRange>;
     // 0 = noch nicht bestimmt.
     FDepth: Integer;
     FDeepest: TSyntaxNode;
@@ -283,6 +284,9 @@ type
     /// <summary>Bereiche der aufgelösten {$I} der Datei (#3139): Dort stehen Knoten aus der eingebundenen Datei;
     /// Befunde an diesen Stellen gehören zu ihr. Setzt ParseActive; nil ohne.</summary>
     property IncludeRanges: TArray<TTextRange> read FIncludeRanges write FIncludeRanges;
+    /// <summary>Inaktive Zweige der bedingten Kompilierung in der Datei: Tokens enthält auch deren Token, Root nicht.
+    /// Setzt ParseActive; nil ohne.</summary>
+    property InactiveRanges: TArray<TTextRange> read FInactiveRanges write FInactiveRanges;
   end;
 
 /// <summary>Name einer Knotenart, z. B. für Tests und Protokolle.</summary>

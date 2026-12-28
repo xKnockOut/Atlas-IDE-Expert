@@ -115,6 +115,8 @@ type
     Release: TArray<string>;
     AcquireRoutines: TArray<string>;
     ReleaseRoutines: TArray<string>;
+    /// <summary>Zeichenflächen der Unit: C.Lock schützt nur das Gerät von C, keine Felder.</summary>
+    Canvases: TArray<string>;
   end;
 
   /// <summary>Schreib- oder Lesestelle eines Felds in einer Methode; Statement: Anweisung einer Schreibstelle.
@@ -346,6 +348,7 @@ function LockMethods(const APairs: TArray<TArray<string>>): TLockMethods;
 var
   mPair: TArray<string>;
 begin
+  Result.Canvases := nil;
   Result.Acquire := TArray<string>.Create('Enter', 'Acquire', 'BeginWrite', 'BeginRead', 'Lock');
   Result.Release := TArray<string>.Create('Leave', 'Exit', 'Release', 'EndWrite', 'EndRead', 'Unlock');
   Result.AcquireRoutines := TArray<string>.Create('EnterCriticalSection');
@@ -408,9 +411,47 @@ begin
   end;
 end;
 
+/// <summary>Namen der Variablen, Parameter und Felder unter ARoot, deren Typ eine Zeichenfläche ist (TCanvas,
+/// TMetafileCanvas).</summary>
+function CanvasNames(const AText: string; ARoot: TSyntaxNode): TArray<string>;
+var
+  mText: string;
+  mNames: TArray<string>;
+begin
+  mText := AText;
+  mNames := nil;
+  ARoot.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    var
+      mType: TSyntaxNode;
+      mName: string;
+    begin
+      Result := True;
+      if ANode.Kind in [TSyntaxKind.Parameter, TSyntaxKind.VarDecl, TSyntaxKind.InlineVar, TSyntaxKind.Field] then
+      begin
+        mType := ANode.FindChild(TSyntaxKind.TypeReference);
+        if (mType <> nil) and EndsText('Canvas', Trim(SourceText(mText, mType))) then
+        begin
+          for mName in ANode.Name.Split([',']) do
+          begin
+            mNames := mNames + [Trim(mName)];
+          end;
+        end;
+      end;
+    end);
+  Result := mNames;
+end;
+
 function AcquiredLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
+var
+  mName: string;
 begin
   Result := LockOf(AText, AStatement, ALocks.Acquire, ALocks.AcquireRoutines);
+  mName := Copy(Result, LastDelimiter('.', Result) + 1, MaxInt);
+  if EndsText('Canvas', mName) or MatchText(mName, ALocks.Canvases) then
+  begin
+    Result := '';
+  end;
 end;
 
 function ReleasedLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
@@ -1343,6 +1384,7 @@ begin
   begin
     Exit;
   end;
+  mLocks.Canvases := CanvasNames(AContext.Text, AContext.Tree.Root);
   mClasses := nil;
   mRoutines := nil;
   // Iterativ; lokale Routinen zählen nicht als Methoden.

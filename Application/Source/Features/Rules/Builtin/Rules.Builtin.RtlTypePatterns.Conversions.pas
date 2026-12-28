@@ -305,11 +305,52 @@ begin
   end;
 end;
 
+/// <summary>Text des Bilds bei AIndex: das Literal selbst oder die Zeichenkettenkonstante der Datei mit diesem Namen
+/// (const cMask = 'hh":"nn'), die letzte davor; '' bei allem anderen.</summary>
+function PictureText(const ATokens: TTokens; AIndex: Integer): string;
+var
+  mIndex, mValue: Integer;
+begin
+  Result := '';
+  if ATokens[AIndex].Kind = TPascalTokenKind.StringLiteral then
+  begin
+    Exit(ATokens[AIndex].Text);
+  end;
+  if ATokens[AIndex].Kind <> TPascalTokenKind.Identifier then
+  begin
+    Exit;
+  end;
+  for mIndex := AIndex - 1 downto 0 do
+  begin
+    if (ATokens[mIndex].Kind <> TPascalTokenKind.Identifier) or not SameText(ATokens[mIndex].Text,
+      ATokens[AIndex].Text) then
+    begin
+      Continue;
+    end;
+    mValue := NextCode(ATokens, mIndex + 1);
+    if (mValue <= High(ATokens)) and ATokens[mValue].IsSymbol(':') then
+    begin
+      // Typangabe: cMask: string = '…'
+      mValue := NextCode(ATokens, NextCode(ATokens, mValue + 1) + 1);
+    end;
+    if (mValue < High(ATokens)) and ATokens[mValue].IsSymbol('=') then
+    begin
+      mValue := NextCode(ATokens, mValue + 1);
+      if (mValue < High(ATokens)) and (ATokens[mValue].Kind = TPascalTokenKind.StringLiteral) and
+        ATokens[NextCode(ATokens, mValue + 1)].IsSymbol(';') then
+      begin
+        Exit(ATokens[mValue].Text);
+      end;
+    end;
+  end;
+end;
+
 /// <summary>Formatierungsaufruf ohne TFormatSettings bei AIndex (Format mit %f/%n/%m/%g/%e, FloatToStr, StrToDate
 /// …); AClose ist dann die schließende Klammer.</summary>
 function IsLocaleCall(const ATokens: TTokens; AIndex: Integer; out AClose: Integer): Boolean;
 var
   mOpen, mFirst, mPrev: Integer;
+  mPicture: string;
 begin
   Result := False;
   AClose := -1;
@@ -340,14 +381,14 @@ begin
   begin
     Result := (PlainArgumentCount(ATokens[AIndex].Text) > 0) and
       (ArgumentCount(ATokens, mOpen, AClose) = PlainArgumentCount(ATokens[AIndex].Text));
-    // Festes Bild als einzelnes Literal: nur seine Trennzeichen hängen vom Gebietsschema ab.
+    // Festes Bild als einzelnes Literal oder Konstante: nur seine Trennzeichen hängen vom Gebietsschema ab.
     mFirst := NextCode(ATokens, mOpen + 1);
     if Result and MatchText(ATokens[AIndex].Text, ['FormatDateTime', 'FormatFloat', 'FormatCurr']) and
-      (ATokens[mFirst].Kind = TPascalTokenKind.StringLiteral) and ATokens[NextCode(ATokens, mFirst + 1)].IsSymbol(',')
-      then
+      ATokens[NextCode(ATokens, mFirst + 1)].IsSymbol(',') then
     begin
-      Result := TFormatWithoutSettingsRule.PictureDependsOnLocale(ATokens[AIndex].Text,
-        StringReplace(Copy(ATokens[mFirst].Text, 2, Length(ATokens[mFirst].Text) - 2), '''''', '''', [rfReplaceAll]));
+      mPicture := PictureText(ATokens, mFirst);
+      Result := (mPicture = '') or TFormatWithoutSettingsRule.PictureDependsOnLocale(ATokens[AIndex].Text,
+        StringReplace(Copy(mPicture, 2, Length(mPicture) - 2), '''''', '''', [rfReplaceAll]));
     end;
   end;
 end;

@@ -34,6 +34,12 @@ type
     procedure SilentCases;
     [Test]
     procedure ClassReleaseResets;
+    /// <summary>Eine eigene Methode zum Lösen (Detach, Shutdown) setzt das Ereignis zurück.</summary>
+    [Test]
+    procedure UnhookedInDetachIsSilent;
+    /// <summary>Ein Objekt, das der Klasse gehört, lebt nicht länger als sie.</summary>
+    [Test]
+    procedure OwnObjectIsSilent;
   end;
 
 implementation
@@ -183,6 +189,38 @@ begin
   Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TEventHandlerNotUnhookedRule.Create,
     Format(mSource, ['  AQuelle.Clear;'])))));
   TRuleAssert.Silent(TEventHandlerNotUnhookedRule.Create, Format(mSource, ['  AQuelle.OnChange := nil;']));
+end;
+
+procedure TEventHandlerNotUnhookedTests.UnhookedInDetachIsSilent;
+const
+  cDetach = 'procedure TBeobachter.Detach;'#10'begin'#10'  FQuelle.OnChange := nil;'#10'%send;'#10'end.';
+var
+  mSource: string;
+begin
+  mSource := Observer('  FQuelle.OnChange := Geaendert;'#10, '');
+  mSource := Copy(mSource, 1, Length(mSource) - Length('end.')) + cDetach;
+  TRuleAssert.Silent(TEventHandlerNotUnhookedRule.Create, Format(mSource, ['']));
+  // Wer gleich wieder setzt, tauscht nur die Quelle; nach dem Freigeben bleibt die letzte verbunden.
+  TRuleAssert.Reports(TEventHandlerNotUnhookedRule.Create, Format(mSource,
+    ['  FQuelle := FNeu;'#10'  FQuelle.OnChange := Geaendert;'#10]), 2);
+end;
+
+procedure TEventHandlerNotUnhookedTests.OwnObjectIsSilent;
+const
+  cHook = 'unit U;'#10'interface'#10'type'#10'  TBereich = class(TPanel)'#10'  private'#10'    FSeiten: TSeiten;'#10 +
+    '    procedure Klick(Sender: TObject);'#10'    procedure Verbinde(ANummer: Integer; ASeiten: TSeiten);'#10 +
+    '  public'#10'    constructor Create(AOwner: TComponent); override;'#10'  end;'#10'implementation'#10 +
+    'constructor TBereich.Create(AOwner: TComponent);'#10'begin'#10'  inherited;'#10'  %s'#10 +
+    '  Verbinde(1, FSeiten);'#10'end;'#10'procedure TBereich.Verbinde(ANummer: Integer; ASeiten: TSeiten);'#10 +
+    'begin'#10'  ASeiten.OnClick := Klick;'#10'end;'#10'procedure TBereich.Klick(Sender: TObject);'#10'begin'#10 +
+    'end;'#10'end.';
+begin
+  // Vom Aufrufer übernommen, aber im Destruktor freigegeben.
+  TRuleAssert.Silent(TEventHandlerNotUnhookedRule.Create, Observer('  FQuelle.OnChange := Geaendert;'#10,
+    '  FQuelle.Free;'#10));
+  // Als Parameter an eine eigene Methode gereicht.
+  TRuleAssert.Silent(TEventHandlerNotUnhookedRule.Create, Format(cHook, ['FSeiten := TSeiten.Create(Self);']));
+  TRuleAssert.Reports(TEventHandlerNotUnhookedRule.Create, Format(cHook, ['FSeiten := FindSeiten(AOwner);']));
 end;
 
 initialization

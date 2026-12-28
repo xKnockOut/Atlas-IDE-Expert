@@ -5,7 +5,8 @@
 /// - AbsolutePaths: Laufwerks- ("C:\", "C:/") und UNC-Pfade ("\\server") am Anfang eines Arguments; in
 ///   Anführungszeichen bis zum schließenden, sonst bis zum Leerraum, zu einem Operator der Kommandozeile
 ///   (&amp; | &lt; >) oder zum Semikolon einer Pfadliste. Makros wie $(OUTPUTPATH) zählen nicht.
-/// - IsBelow: gehört ein Pfad zum Projektordner? Server und Plugin entscheiden damit gleich.
+/// - IsBelow, StartsAt: gehört ein Pfad zum Projektordner bzw. geht er von ihm aus? Server und Plugin entscheiden
+///   damit gleich.
 /// - UncheckedCommands: copy, xcopy, del, erase, move oder robocopy ohne Auswertung. Geprüft gilt ein Befehl, wenn
 ///   dieselbe oder die nächste Zeile mit Befehl errorlevel prüft, die Zeile "||" enthält oder es der letzte Befehl
 ///   ist (dessen Rückgabewert bricht den Bau ab, außer mit IgnoreExitCode true bzw. CancelOnError false).
@@ -38,6 +39,9 @@ type
     /// <summary>Liegt APath im Ordner AFolder oder darunter? Ganze Ordner, "/" und "\" gleich, "." und ".."
     /// aufgelöst, ohne Rücksicht auf Groß- und Kleinschreibung; ein leerer Ordner ergibt False.</summary>
     class function IsBelow(const APath, AFolder: string): Boolean; static;
+    /// <summary>Geht APath vom Ordner AFolder aus: liegt er darin oder führt er wörtlich von dort nach oben
+    /// (C:\P\..\tools, aufgelöst aus $(MSBuildProjectDirectory)\..\tools)? Er zieht dann mit dem Projekt um.</summary>
+    class function StartsAt(const APath, AFolder: string): Boolean; static;
     /// <summary>Dateibefehle in ACommand, deren Fehler niemand prüft. ALastCounts: Der Rückgabewert des letzten
     /// Befehls bricht den Bau nicht ab, der letzte zählt dann auch.</summary>
     class function UncheckedCommands(const ACommand: string; ALastCounts: Boolean): TArray<TBuildEventCommand>;
@@ -251,6 +255,19 @@ begin
   mPath := Folded(APath);
   mFolder := Folded(AFolder);
   Result := (mFolder <> '') and (TPathKeys.Same(mPath, mFolder) or TPathKeys.IsInside(mPath, mFolder));
+end;
+
+class function TBuildEventScan.StartsAt(const APath, AFolder: string): Boolean;
+var
+  mFolder: string;
+begin
+  mFolder := StringReplace(AFolder, '/', '\', [rfReplaceAll]);
+  while EndsStr('\', mFolder) do
+  begin
+    mFolder := Copy(mFolder, 1, Length(mFolder) - 1);
+  end;
+  Result := IsBelow(APath, AFolder) or
+    ((mFolder <> '') and StartsText(mFolder + '\..\', StringReplace(APath, '/', '\', [rfReplaceAll])));
 end;
 
 class function TBuildEventScan.UncheckedCommands(const ACommand: string;

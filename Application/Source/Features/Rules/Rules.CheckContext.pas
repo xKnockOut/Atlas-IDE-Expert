@@ -126,6 +126,10 @@ begin
   Result.UnitName := ChangeFileExt(ExtractFileName(StringReplace(RelativePath, '/', '\', [rfReplaceAll])), '');
   Result.Text := AText;
   Result.Tree := ATree;
+  if ATree <> nil then
+  begin
+    Result.InactiveRanges := ATree.InactiveRanges;
+  end;
   Result.UseServices(Services);
   Result.FormText := FormText;
   Result.FormFile := FormFile;

@@ -22,8 +22,13 @@
 /// vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht.
 /// Grenze des try … finally direkt nach der Zuweisung: Die Regel nimmt an, dass FFeld beim Eintritt leer ist (wie
 /// nach dem finally des vorigen Aufrufs). Hielt FFeld davor schon ein Objekt (aus einer anderen Methode), leckt
-/// dieses trotzdem; das erkennt die Regel dort nicht. Ebenso zählt nur ein try, das unmittelbar auf die Zuweisung
-/// folgt; eine Freigabe in einem späteren oder umschließenden finally zählt nicht.
+/// dieses trotzdem; das erkennt die Regel dort nicht. Zwischen Zuweisung und try dürfen nur weitere Zuweisungen
+/// stehen. Setzt das finally FFeld auf nil und gibt die Methode das Objekt vorher weiter (Result := FFeld), gehört es
+/// dem Aufrufer. Ein try … finally des Aufrufers um den Aufruf herum zählt wie eines in der Methode selbst.
+/// Einmal-Schalter: still hinter "if FStarted then Exit" bzw. "if FState &lt;&gt; dsIdle then raise …", wenn die
+/// Methode
+/// FStarted bzw. FState selbst auf einen festen Wert setzt und keine andere Methode den Schalter zurückstellt, ohne
+/// FFeld freizugeben.
 /// Objekt pro Lauf (#3873): still, wenn die Zuweisung im try-Teil eines try … finally steht, dessen finally FFeld
 /// freigibt, oder wenn nach ihr auf oberster Ebene der Methode eine Methode der Klasse gerufen wird, die FFeld
 /// freigibt (Execute … Finish); nicht in Schleifen und nicht bei mehrfacher Zuweisung. Start/Stop (#3873): still,
@@ -124,7 +129,13 @@ type
     function MethodReleases(const AClass, AMethod, APath: string; ADepth: Integer; AFreeOnly: Boolean): Boolean;
     function Guards(ANode: TSyntaxNode; const AClass, APath: string; const AFields: TArray<string>): Boolean;
     function Guarded(ARoutine, AAssign: TSyntaxNode; const APath: string; const AFields: TArray<string>): Boolean;
-    function FreedInFinallyAfter(AAssign: TSyntaxNode; const APath: string): Boolean;
+    function FreedInFinallyAfter(ARoutine, AAssign: TSyntaxNode; const APath: string): Boolean;
+    function FreedByCaller(ACaller, ACall: TSyntaxNode; const APath: string): Boolean;
+    function ReArmed(ARoutine, ACondition: TSyntaxNode; const AFlag, AValue, APath: string): Boolean;
+    function IsOnceTest(ARoutine, ACondition: TSyntaxNode; const APath: string; const AFields: TArray<string>):
+      Boolean;
+    function RunsBehindOnceFlag(ARoutine, AAssign: TSyntaxNode; const APath: string;
+      const AFields: TArray<string>): Boolean;
     function FreesInRun(ANode: TSyntaxNode; const AClass, APath: string): Boolean;
     function FreedInEnclosingFinally(ARoutine, AAssign: TSyntaxNode; const AClass, APath: string): Boolean;
     function FreedByLaterTopCall(ARoutine, AAssign: TSyntaxNode; const AClass, APath: string): Boolean;
@@ -575,37 +586,82 @@ begin
     end) <> nil;
 end;
 
-/// <summary>Steht direkt nach AAssign ein try … finally, das APath freigibt (Objekt nur für die Dauer der Methode)?
-/// </summary>
-function TOverwriteCheck.FreedInFinallyAfter(AAssign: TSyntaxNode; const APath: string): Boolean;
+/// <summary>Anweisung hinter ANode in dessen Liste, weitere Zuweisungen dazwischen übersprungen; nil ohne.</summary>
+function NextButAssignments(ANode: TSyntaxNode): TSyntaxNode;
 var
-  mParent, mFinal: TSyntaxNode;
+  mParent: TSyntaxNode;
   mIndex: Integer;
-  mPath: string;
+  mBehind: Boolean;
 begin
-  Result := False;
-  mParent := AAssign.Parent;
+  Result := nil;
+  mParent := ANode.Parent;
   if mParent = nil then
   begin
     Exit;
   end;
-  mPath := APath;
-  for mIndex := 0 to mParent.ChildCount - 2 do
+  mBehind := False;
+  for mIndex := 0 to mParent.ChildCount - 1 do
   begin
-    if (mParent[mIndex] = AAssign) and (mParent[mIndex + 1].Kind = TSyntaxKind.TryStatement) then
+    if mBehind and (mParent[mIndex].Kind <> TSyntaxKind.AssignStatement) then
     begin
-      mFinal := mParent[mIndex + 1].FindChild(TSyntaxKind.FinallyBlock);
-      Result := (mFinal <> nil) and (mFinal.Search(
-        function(ANode: TSyntaxNode): TSyntaxSearchStep
-        begin
-          Result := TSyntaxSearchStep.Descend;
-          if FreesPath(ANode, mPath) then
-          begin
-            Result := TSyntaxSearchStep.Found;
-          end;
-        end) <> nil);
+      Exit(mParent[mIndex]);
     end;
+    mBehind := mBehind or (mParent[mIndex] = ANode);
   end;
+end;
+
+/// <summary>Gibt ARoutine den Wert von APath weiter (Result := FFeld, Exit(FFeld))?</summary>
+function HandsOver(ARoutine: TSyntaxNode; const APath: string): Boolean;
+var
+  mPath: string;
+begin
+  mPath := APath;
+  Result := ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if IsAssignTo(ANode, 'Result') and SameText(FreedPath(ANode[1]), mPath) or
+        (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and IsName(ANode[0], 'Exit') and
+        SameText(FreedPath(ANode[1]), mPath) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
+/// <summary>Steht nach AAssign (dazwischen höchstens weitere Zuweisungen) ein try … finally, das APath freigibt
+/// (Objekt nur für die Dauer der Methode) oder nach der Weitergabe an den Aufrufer auf nil setzt?</summary>
+function TOverwriteCheck.FreedInFinallyAfter(ARoutine, AAssign: TSyntaxNode; const APath: string): Boolean;
+var
+  mTry, mFinal: TSyntaxNode;
+  mPath: string;
+  mGiven: Boolean;
+begin
+  mTry := NextButAssignments(AAssign);
+  mFinal := nil;
+  if (mTry <> nil) and (mTry.Kind = TSyntaxKind.TryStatement) then
+  begin
+    mFinal := mTry.FindChild(TSyntaxKind.FinallyBlock);
+  end;
+  mPath := APath;
+  mGiven := HandsOver(ARoutine, APath);
+  Result := (mFinal <> nil) and (mFinal.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if FreesPath(ANode, mPath) or (mGiven and FreesOrNils(ANode, mPath)) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil);
+end;
+
+/// <summary>Räumt der Aufrufer ACaller APath in einem try … finally um den Aufruf ACall oder direkt dahinter wieder
+/// auf?</summary>
+function TOverwriteCheck.FreedByCaller(ACaller, ACall: TSyntaxNode; const APath: string): Boolean;
+begin
+  Result := not InLoop(ACaller, ACall) and (FreedInEnclosingFinally(ACaller, ACall, ClassOf(ACaller), APath) or
+    FreedInFinallyAfter(ACaller, ACall, APath));
 end;
 
 /// <summary>Gibt ANode APath frei oder ruft eine Methode von AClass, die APath freigibt (eine Aufrufebene tief
@@ -901,6 +957,173 @@ begin
   end;
 end;
 
+/// <summary>Verlässt AStatement die Routine (Exit, Exit(Wert), raise), auch als einzige Anweisung in begin … end?
+/// </summary>
+function LeavesRoutine(AStatement: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  mNode := AStatement;
+  while (mNode.Kind = TSyntaxKind.Block) and (mNode.ChildCount > 0) do
+  begin
+    mNode := mNode[mNode.ChildCount - 1];
+  end;
+  Result := (mNode.Kind = TSyntaxKind.RaiseStatement) or IsBareExit(mNode);
+end;
+
+type
+  /// <summary>Feld, das eine Methode auf einen festen Wert setzt (FStarted := True, FState := dsRunning).</summary>
+  TFlagValue = record
+    /// <summary>Name des Felds.</summary>
+    Field: string;
+    /// <summary>Zugewiesener Wert, letzter Namensteil bzw. Literal.</summary>
+    Value: string;
+  end;
+
+/// <summary>Felder aus AFields, denen ARoutine einen festen Wert zuweist: Literal außer nil oder Konstante, kein
+/// Parameter, keine Variable und kein Feld.</summary>
+function FlagValues(ARoutine: TSyntaxNode; const AFields: TArray<string>): TArray<TFlagValue>;
+var
+  mFields, mVariables: TArray<string>;
+  mFound: TArray<TFlagValue>;
+begin
+  mFields := AFields;
+  mVariables := AFields + LocalNames(ARoutine);
+  mFound := nil;
+  ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    var
+      mFlag: TFlagValue;
+      mValue: TSyntaxNode;
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) then
+      begin
+        mFlag.Field := FreedPath(ANode[0]);
+        mValue := ANode[1];
+        mFlag.Value := mValue.Name;
+        if (mFlag.Field <> '') and MatchText(mFlag.Field, mFields) and not SameText(mFlag.Value, 'nil') and
+          ((mValue.Kind = TSyntaxKind.Literal) or
+          (mValue.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
+          not MatchText(RootName(mValue), mVariables)) then
+        begin
+          mFound := mFound + [mFlag];
+        end;
+      end;
+    end);
+  Result := mFound;
+end;
+
+/// <summary>Kommt AWord unter ANode als Name oder Literal vor?</summary>
+function Mentions(ANode: TSyntaxNode; const AWord: string): Boolean;
+var
+  mWord: string;
+begin
+  mWord := AWord;
+  Result := ANode.Search(
+    function(AVisited: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if (AVisited.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.Literal]) and
+        SameText(AVisited.Name, mWord) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
+/// <summary>Stellt eine andere Methode der Klasse den Schalter AFlag so zurück, dass ACondition wieder durchlässt,
+/// ohne dabei APath freizugeben? Bei True und False zählt jeder andere Wert als AValue, sonst nur ein Wert, den
+/// ACondition nennt (if FState &lt;&gt; dsIdle then …: FState := dsIdle).</summary>
+function TOverwriteCheck.ReArmed(ARoutine, ACondition: TSyntaxNode; const AFlag, AValue, APath: string): Boolean;
+var
+  mOther: TSyntaxNode;
+  mFlag: TFlagValue;
+  mClass: string;
+begin
+  Result := False;
+  mClass := ClassOf(ARoutine);
+  for mOther in FRoutines do
+  begin
+    if (mOther = ARoutine) or not SameText(ClassOf(mOther), mClass) or
+      StartsWithWord(FContext.Text, mOther, 'constructor') or MethodReleases(mClass, MethodOf(mOther), APath, 1, False)
+    then
+    begin
+      Continue;
+    end;
+    for mFlag in FlagValues(mOther, TArray<string>.Create(AFlag)) do
+    begin
+      Result := Result or not SameText(mFlag.Value, AValue) and
+        (MatchText(AValue, ['True', 'False']) or Mentions(ACondition, mFlag.Value));
+    end;
+  end;
+end;
+
+/// <summary>Fragt ACondition einen Schalter aus AFields ab, den ARoutine selbst oder die in ACondition gerufene Methode
+/// (if not BeginBuild then Exit) auf einen festen Wert setzt?</summary>
+function TOverwriteCheck.IsOnceTest(ARoutine, ACondition: TSyntaxNode; const APath: string;
+  const AFields: TArray<string>): Boolean;
+var
+  mFlag: TFlagValue;
+  mSetter: TSyntaxNode;
+  mName: string;
+begin
+  Result := False;
+  for mFlag in FlagValues(ARoutine, AFields) do
+  begin
+    Result := Result or Mentions(ACondition, mFlag.Field) and
+      not ReArmed(ARoutine, ACondition, mFlag.Field, mFlag.Value, APath);
+  end;
+  mSetter := WithoutParens(ACondition);
+  if (mSetter.Kind = TSyntaxKind.UnaryExpr) and SameText(mSetter.Name, 'not') and (mSetter.ChildCount = 1) then
+  begin
+    mSetter := WithoutParens(mSetter[0]);
+  end;
+  mName := CalledName(mSetter);
+  if mName = '' then
+  begin
+    mName := FreedPath(mSetter);
+  end;
+  for mSetter in MethodsNamed(ClassOf(ARoutine), mName) do
+  begin
+    for mFlag in FlagValues(mSetter, AFields) do
+    begin
+      Result := Result or not ReArmed(mSetter, ACondition, mFlag.Field, mFlag.Value, APath);
+    end;
+  end;
+end;
+
+/// <summary>Läuft AAssign nur hinter einem Einmal-Schalter: im then-Zweig von "if not FTried then" oder hinter
+/// "if FStarted then Exit" bzw. "… then raise" in derselben oder einer umschließenden Anweisungsliste?</summary>
+function TOverwriteCheck.RunsBehindOnceFlag(ARoutine, AAssign: TSyntaxNode; const APath: string;
+  const AFields: TArray<string>): Boolean;
+var
+  mChild, mParent, mBefore: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := False;
+  mChild := AAssign;
+  mParent := AAssign.Parent;
+  while (mParent <> nil) and (mChild <> ARoutine) and not Result do
+  begin
+    if (mParent.Kind = TSyntaxKind.IfStatement) and (mParent.ChildCount >= 2) and (mParent[1] = mChild) then
+    begin
+      Result := IsOnceTest(ARoutine, mParent[0], APath, AFields);
+    end;
+    for mIndex := 0 to mParent.ChildCount - 1 do
+    begin
+      mBefore := mParent[mIndex];
+      if not Result and (mBefore.Kind = TSyntaxKind.IfStatement) and (mBefore.ChildCount = 2) and
+        (mBefore.EndOffset <= mChild.StartOffset) and LeavesRoutine(mBefore[1]) then
+      begin
+        Result := IsOnceTest(ARoutine, mBefore[0], APath, AFields);
+      end;
+    end;
+    mChild := mParent;
+    mParent := mParent.Parent;
+  end;
+end;
+
 /// <summary>Wird die Methode in der Klasse, einer Vorfahr- oder einer Unterklasse der Unit aufgerufen, und kommt
 /// jeder Aufruf aus einem Konstruktor oder steht hinter einer Absicherung für APath (Freigabe, Methode, die APath
 /// freigibt, nil-Prüfung von APath)? Ein Feld, das der Aufrufer oder die Methode selbst setzt, zählt nur als
@@ -935,7 +1158,7 @@ begin
         begin
           mFound := True;
           Result := Result and (mConstructor or Guarded(mOther, mCall, APath, mOwnPath) or
-            ForeignFieldGuards(mOther, mCall, mForeign));
+            ForeignFieldGuards(mOther, mCall, mForeign) or FreedByCaller(mOther, mCall, APath));
         end;
       end;
     end;
@@ -988,8 +1211,9 @@ begin
   begin
     mPath := FreedPath(mAssign[0]);
     if not Guarded(ARoutine, mAssign, mPath, mAllFields) and not RunsOnce(ARoutine) and
-      not FreedInFinallyAfter(mAssign, mPath) and not FreedLaterInRun(ARoutine, mAssign, mPath) and
-      not StartStopPair(ARoutine, mPath) and not CallersGuard(ARoutine, mPath) then
+      not FreedInFinallyAfter(ARoutine, mAssign, mPath) and not FreedLaterInRun(ARoutine, mAssign, mPath) and
+      not StartStopPair(ARoutine, mPath) and not RunsBehindOnceFlag(ARoutine, mAssign, mPath, mAllFields) and
+      not CallersGuard(ARoutine, mPath) then
     begin
       FReport.Add(NodeRange(mAssign), cTexts[TFieldOverwrittenText.Overwritten].Fmt([mPath, MethodOf(ARoutine)]),
         TRuleConfidence.Medium, InsertFix(mAssign));

@@ -54,6 +54,9 @@ type
     /// <summary>Text einer .dproj mit und ohne eines der drei Ereignisse.</summary>
     [Test]
     procedure MentionsFindsEachEvent;
+    /// <summary>Ein wörtlich über den Projektordner nach oben führender Pfad zieht mit dem Projekt um.</summary>
+    [Test]
+    procedure StartsAtFollowsTheFolderUpwards;
   end;
 
 implementation
@@ -200,6 +203,16 @@ begin
   end;
   Assert.IsFalse(TBuildEventScan.Mentions('<Project><DCC_Define>DEBUG</DCC_Define></Project>'));
   Assert.IsFalse(TBuildEventScan.Mentions(''));
+end;
+
+procedure TTextBuildEventsTests.StartsAtFollowsTheFolderUpwards;
+begin
+  Assert.IsTrue(TBuildEventScan.StartsAt('C:\P\Sub\a.dll', 'C:\P'), 'darunter');
+  Assert.IsTrue(TBuildEventScan.StartsAt('c:\p\..\tools\build.cmd', 'C:\P\'), 'nach oben');
+  Assert.IsTrue(TBuildEventScan.StartsAt('C:/P/../tools/build.cmd', 'C:\P'), 'mit /');
+  Assert.IsFalse(TBuildEventScan.StartsAt('C:\tools\build.cmd', 'C:\P'));
+  Assert.IsFalse(TBuildEventScan.StartsAt('C:\P2\..\tools\build.cmd', 'C:\P'));
+  Assert.IsFalse(TBuildEventScan.StartsAt('C:\..\tools', ''));
 end;
 
 end.

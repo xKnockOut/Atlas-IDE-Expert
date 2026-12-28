@@ -97,7 +97,7 @@ begin
   Result := [mItem];
 end;
 
-/// <summary>Befunde im Befehl von AEvent: Pfade außerhalb von AFolder und ungeprüfte Dateibefehle.</summary>
+/// <summary>Befunde im Befehl von AEvent: Pfade, die nicht von AFolder ausgehen, und ungeprüfte Dateibefehle.</summary>
 function CommandFindings(const AEvent: TAtlasReleaseBuildEvent; const AFolder: string): TAtlasReleaseFindings;
 var
   mPath: string;
@@ -107,7 +107,7 @@ begin
   Result := nil;
   for mPath in TBuildEventScan.AbsolutePaths(AEvent.Command) do
   begin
-    if not TBuildEventScan.IsBelow(mPath, AFolder) then
+    if not TBuildEventScan.StartsAt(mPath, AFolder) then
     begin
       Result := Result + [EventFinding(TAtlasReleaseIssue.BuildEventPath, AEvent, mPath)];
     end;

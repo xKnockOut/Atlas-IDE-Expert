@@ -78,7 +78,8 @@ const
   cCaseSingleConfiguration = 'single-configuration';
   cCaseUncheckedCommand = 'unchecked-command';
 
-/// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder; dieselbe Grenze wie im Release-Wächter
+/// <summary>Absolute Pfade im Befehl ACommand, die nicht vom Ordner AFolder ausgehen; dieselbe Grenze wie im
+/// Release-Wächter
 /// des Plugins.</summary>
 function ForeignPaths(const ACommand, AFolder: string): TArray<string>;
 var
@@ -87,7 +88,7 @@ begin
   Result := nil;
   for mPath in TBuildEventScan.AbsolutePaths(ACommand) do
   begin
-    if not TBuildEventScan.IsBelow(mPath, AFolder) then
+    if not TBuildEventScan.StartsAt(mPath, AFolder) then
     begin
       Result := Result + [mPath];
     end;

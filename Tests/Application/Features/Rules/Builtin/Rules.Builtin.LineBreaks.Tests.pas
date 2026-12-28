@@ -21,6 +21,10 @@ type
     procedure SilentCases;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>Verschiedene sichtbare Ersatztexte ('\r', '\n') zeigen beide Zeichen einzeln, das ist
+    /// gewollt.</summary>
+    [Test]
+    procedure VisibleReplacementsAreSilent;
   end;
 
 implementation
@@ -91,6 +95,13 @@ begin
     mFound := mFound or (mRule.Descriptor.Id = cLineBreakSplitReplaceRuleId);
   end;
   Assert.IsTrue(mFound);
+end;
+
+procedure TLineBreakRulesTests.VisibleReplacementsAreSilent;
+begin
+  TRuleAssert.Silent(TLineBreakSplitReplaceRule.Create, Source(
+    '  Result := StringReplace(A, #13, ''\r'', [rfReplaceAll]);'#10 +
+    '  Result := StringReplace(Result, #10, ''\n'', [rfReplaceAll]);'#10));
 end;
 
 initialization

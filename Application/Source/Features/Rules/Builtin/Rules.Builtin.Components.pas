@@ -116,6 +116,7 @@ procedure RegisterComponentRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxNodes,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -356,6 +357,52 @@ begin
   end;
 end;
 
+/// <summary>Wert von AText: der Text der gleichnamigen Konstante unter ARoot (ein Literal, höchstens fünf Stufen),
+/// sonst
+/// AText selbst.</summary>
+function ConstantText(AModel: TComponentModel; ARoot: TSyntaxNode; const AText: string): string;
+const
+  cMaxSteps = 5;
+var
+  mFound: TSyntaxNode;
+  mName: string;
+  mStep: Integer;
+begin
+  Result := AText;
+  for mStep := 1 to cMaxSteps do
+  begin
+    mName := Result;
+    mFound := ARoot.Search(
+      function(AVisited: TSyntaxNode): TSyntaxSearchStep
+      begin
+        Result := TSyntaxSearchStep.Descend;
+        if AVisited.Kind = TSyntaxKind.RoutineDecl then
+        begin
+          Result := TSyntaxSearchStep.Skip;
+        end
+        else if (AVisited.Kind = TSyntaxKind.ConstDecl) and (AVisited.ChildCount > 0) and
+          SameText(AVisited.Name, mName) then
+        begin
+          Result := TSyntaxSearchStep.Found;
+        end;
+      end);
+    if mFound = nil then
+    begin
+      Exit;
+    end;
+    Result := AModel.NodeText(mFound[mFound.ChildCount - 1]);
+  end;
+end;
+
+/// <summary>Sind A und B verschieden, soweit der Quelltext es zeigt? Eine Zahl gegen einen Namen, dessen Wert er nicht
+/// zeigt, gibt keine Aussage.</summary>
+function KnownDifference(const A, B: string): Boolean;
+var
+  mNumber: Int64;
+begin
+  Result := not SameValue(A, B) and (TryStrToInt64(A, mNumber) = TryStrToInt64(B, mNumber));
+end;
+
 /// <summary>Setzt der Konstruktor ACtor das Feld hinter AProp auf einen festen Wert, der nicht default
 /// entspricht? AValueText: der Wert im Konstruktor.</summary>
 function MismatchedDefault(AModel: TComponentModel; const ACtor: TMethodImpl; const AProp: TPropertyInfo;
@@ -370,7 +417,9 @@ begin
   if Result then
   begin
     AValueText := AModel.NodeText(mValue);
-    Result := not SameValue(AValueText, AProp.DefaultText);
+    Result := not SameValue(AValueText, AProp.DefaultText) and
+      KnownDifference(ConstantText(AModel, TSyntaxNodes.RootOf(mValue), AValueText),
+      ConstantText(AModel, TSyntaxNodes.RootOf(mValue), AProp.DefaultText));
   end;
 end;
 
@@ -525,6 +574,35 @@ begin
     cTexts[TComponentsText.InvalidateTitle].Text);
 end;
 
+/// <summary>Zeichnet der Rumpf ABlock neu, selbst oder über Methoden der Klasse AClassName, die er aufruft?</summary>
+function Repaints(AModel: TComponentModel; const AClassName: string; ABlock: TSyntaxNode): Boolean;
+var
+  mBlocks: TArray<TSyntaxNode>;
+  mMethod: TMethodImpl;
+  mIndex: Integer;
+begin
+  mBlocks := [ABlock];
+  mIndex := 0;
+  while mIndex <= High(mBlocks) do
+  begin
+    if AModel.HasToken(mBlocks[mIndex], cRepaintCalls) then
+    begin
+      Exit(True);
+    end;
+    for mMethod in AModel.Methods do
+    begin
+      if SameText(mMethod.ClassName, AClassName) and (mMethod.Block <> nil) and
+        not TSyntaxNodes.Contains(mBlocks, mMethod.Block) and
+        AModel.HasToken(mBlocks[mIndex], [mMethod.MethodName]) then
+      begin
+        mBlocks := mBlocks + [mMethod.Block];
+      end;
+    end;
+    Inc(mIndex);
+  end;
+  Result := False;
+end;
+
 /// <summary>Setzt der Setter von AProp das Feld, das Paint liest, ohne neu zu zeichnen? ASetter: der Setter.</summary>
 function SetterMissesRepaint(AModel: TComponentModel; const AInfo: TClassInfo; const AProp: TPropertyInfo;
   const APaint: TMethodImpl; out ASetter: TMethodImpl): Boolean;
@@ -533,7 +611,7 @@ var
 begin
   Result := (AProp.ReadName <> '') and AModel.FindMethod(AInfo.Name, AProp.WriteName, ASetter) and
     FindAssignment(ASetter.Block, AProp.ReadName, mValue) and
-    AModel.HasToken(APaint.Block, [AProp.ReadName, AProp.Name]) and not AModel.HasToken(ASetter.Block, cRepaintCalls);
+    AModel.HasToken(APaint.Block, [AProp.ReadName, AProp.Name]) and not Repaints(AModel, AInfo.Name, ASetter.Block);
 end;
 
 procedure TComponentSetterWithoutInvalidateRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -601,7 +679,8 @@ begin
 end;
 
 /// <summary>Skaliert der Aufruf seinen Wert? Neben ScaleValue &amp; Co. auch eigene Helfer wie Scale(3) oder
-/// ScaleDpi(3), deren Name mit Scale beginnt (#647).</summary>
+/// ScaleDpi(3), deren Name mit Scale beginnt (#647), und solche mit der Endung Px (UiPx) oder Dpi im Namen: Sie stehen
+/// oft in einer anderen Unit.</summary>
 function IsScaleCall(const AName: string): Boolean;
 var
   mName: string;
@@ -611,7 +690,8 @@ begin
   begin
     mName := Copy(mName, LastDelimiter('.', mName) + 1, MaxInt);
   end;
-  Result := MatchText(mName, cScaleCalls) or StartsText('Scale', mName);
+  Result := MatchText(mName, cScaleCalls) or StartsText('Scale', mName) or SameText(mName, 'Px') or
+    EndsStr('Px', mName) or EndsStr('PX', mName) or ContainsStr(mName, 'Dpi') or ContainsStr(mName, 'DPI');
 end;
 
 /// <summary>Methoden der Datei, die selbst skalieren: Ihr Rumpf ruft ScaleValue, MulDiv oder einen Scale…-Helfer
@@ -645,6 +725,26 @@ begin
   end;
 end;
 
+/// <summary>Rundet ANode nur eine Division auf, wie 7 in (Breite + 7) div 8? Dann ist die Zahl kleiner als der Teiler
+/// und kein Abstand wie 16 in (Breite - 16) div 2.</summary>
+function RoundsDivision(ANode: TSyntaxNode): Boolean;
+var
+  mParent, mChild: TSyntaxNode;
+  mValue, mDivisor: Integer;
+begin
+  mChild := ANode;
+  mParent := ANode.Parent;
+  while (mParent <> nil) and ((mParent.Kind = TSyntaxKind.ParenExpr) or ((mParent.Kind = TSyntaxKind.BinaryExpr) and
+    MatchStr(mParent.Name, ['+', '-']))) do
+  begin
+    mChild := mParent;
+    mParent := mParent.Parent;
+  end;
+  Result := (mParent <> nil) and (mParent.Kind = TSyntaxKind.BinaryExpr) and SameText(mParent.Name, 'div') and
+    (mParent.ChildCount = 2) and (mParent[0] = mChild) and TryStrToInt(ANode.Name, mValue) and
+    TryStrToInt(mParent[1].Name, mDivisor) and (mValue < mDivisor);
+end;
+
 /// <summary>Steht der Wert in einem Zusammenhang, der kein Pixelwert ist oder schon skaliert? AHelpers: eigene
 /// Methoden, die skalieren (ScalingHelpers).</summary>
 function Excluded(ANode: TSyntaxNode; const AHelpers: TArray<string>): Boolean;
@@ -652,8 +752,8 @@ var
   mParent, mChild: TSyntaxNode;
   mDone: Boolean;
 begin
-  Result := False;
-  mDone := False;
+  Result := RoundsDivision(ANode);
+  mDone := Result;
   mChild := ANode;
   mParent := ANode.Parent;
   while (mParent <> nil) and not mDone do

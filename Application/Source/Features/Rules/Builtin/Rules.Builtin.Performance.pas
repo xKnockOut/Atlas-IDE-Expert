@@ -445,6 +445,39 @@ begin
   end;
 end;
 
+/// <summary>Verlässt die Anweisung nach ALast (letztes Token einer Verkettung) die Schleifen: Exit oder raise, oder
+/// Break, wenn nur eine Schleife sie umgibt? Dann läuft die Verkettung höchstens einmal.</summary>
+function LeavesLoops(const ATokens: TTokens; const ALoops: TArray<TLoop>; ALast: Integer): Boolean;
+var
+  mNext, mCount: Integer;
+  mLoop: TLoop;
+begin
+  Result := False;
+  mNext := NextCode(ATokens, ALast + 1);
+  if (mNext >= High(ATokens)) or not ATokens[mNext].IsSymbol(';') then
+  begin
+    Exit;
+  end;
+  mNext := NextCode(ATokens, mNext + 1);
+  if mNext > High(ATokens) then
+  begin
+    Exit;
+  end;
+  if ATokens[mNext].IsKeyword('raise') or SameText(ATokens[mNext].Text, 'Exit') then
+  begin
+    Exit(True);
+  end;
+  mCount := 0;
+  for mLoop in ALoops do
+  begin
+    if (ALast >= mLoop.BodyFirst) and (ALast <= mLoop.BodyLast) then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Result := (mCount = 1) and SameText(ATokens[mNext].Text, 'Break');
+end;
+
 /// <summary>Punktkette ab AIndex (A.B.C) als Text in Kleinbuchstaben; ALast = letztes Token.</summary>
 function Chain(const ATokens: TTokens; AIndex: Integer; out ALast: Integer): string;
 var
@@ -513,6 +546,10 @@ begin
         Continue;
       end;
       mLast := StatementEnd(mTokens, mIndex);
+      if LeavesLoops(mTokens, mFound, mLast) then
+      begin
+        Continue;
+      end;
       AReport.Add(RangeOf(mTokens, mIndex, mLast), cTexts[TPerformanceText.Concat].Fmt([mTokens[mIndex].Text]),
         TRuleConfidence.Low);
     end;
@@ -526,6 +563,14 @@ end;
 const
   /// <summary>Routinen, die ihr erstes Argument ändern (Delete(Result, 1, 2) in while Copy(Result, …)).</summary>
   cVarParamRoutines: array[0..5] of string = ('Inc', 'Dec', 'Delete', 'SetLength', 'Include', 'Exclude');
+  // Ohne FileExists und DirectoryExists: Das Dateisystem ändert sich ohne die Schleife (Warten auf eine Datei).
+  cExpensiveCalls: array[0..15] of string = ('Trim', 'TrimLeft', 'TrimRight', 'LowerCase', 'UpperCase',
+    'AnsiLowerCase', 'AnsiUpperCase', 'Format', 'StrToInt', 'StrToFloat', 'IntToStr', 'ExtractFileName',
+    'ExtractFilePath', 'StringReplace', 'Copy', 'ComponentCount');
+  /// <summary>Weitere Routinen der RTL, die ihre Argumente nur lesen.</summary>
+  cReadingCalls: array[0..21] of string = ('Length', 'High', 'Low', 'Ord', 'Chr', 'Pos', 'PosEx', 'Assigned', 'Abs',
+    'Min', 'Max', 'Succ', 'Pred', 'Odd', 'SameText', 'CompareText', 'CompareStr', 'StartsText', 'EndsText',
+    'ContainsText', 'MatchText', 'string');
 
 /// <summary>Wird der Bezeichner AName im Rumpf von ALoop zugewiesen oder über VarParamRoutines geändert?</summary>
 function ChangedInLoop(const ATokens: TTokens; const ALoop: TLoop; const AName: string): Boolean;
@@ -550,6 +595,83 @@ begin
     end;
   end;
   Result := False;
+end;
+
+/// <summary>Öffnende Klammer der Argumentliste, in der AIndex auf oberster Ebene steht; -1 ohne.</summary>
+function ArgumentListStart(const ATokens: TTokens; AIndex: Integer): Integer;
+var
+  mDepth: Integer;
+begin
+  mDepth := 0;
+  Result := AIndex - 1;
+  while Result >= 0 do
+  begin
+    if ATokens[Result].IsSymbol(')') then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[Result].IsSymbol('(') then
+    begin
+      if mDepth = 0 then
+      begin
+        Exit;
+      end;
+      Dec(mDepth);
+    end
+    else if ATokens[Result].IsSymbol(';') then
+    begin
+      Exit(-1);
+    end;
+    Dec(Result);
+  end;
+end;
+
+/// <summary>Steht zwischen AFirst und ALast AName allein als Argument einer Routine, die nicht zu den lesenden der
+/// RTL gehört (Reader.Next(mToken))? Sie kann ihn als var-Parameter füllen.</summary>
+function FilledByCall(const ATokens: TTokens; AFirst, ALast: Integer; const AName: string): Boolean;
+var
+  mIndex, mBefore, mAfter, mOpen: Integer;
+begin
+  for mIndex := AFirst to ALast do
+  begin
+    if (ATokens[mIndex].Kind <> TPascalTokenKind.Identifier) or not SameText(ATokens[mIndex].Text, AName) then
+    begin
+      Continue;
+    end;
+    mBefore := PreviousCode(ATokens, mIndex);
+    mAfter := NextCode(ATokens, mIndex + 1);
+    if (mBefore < 1) or (mAfter > High(ATokens)) or
+      not (ATokens[mBefore].IsSymbol('(') or ATokens[mBefore].IsSymbol(',')) or
+      not (ATokens[mAfter].IsSymbol(')') or ATokens[mAfter].IsSymbol(',')) then
+    begin
+      Continue;
+    end;
+    mOpen := ArgumentListStart(ATokens, mIndex);
+    if mOpen < 1 then
+    begin
+      Continue;
+    end;
+    mBefore := PreviousCode(ATokens, mOpen);
+    if (mBefore >= 0) and (ATokens[mBefore].Kind = TPascalTokenKind.Identifier) and
+      not MatchText(ATokens[mBefore].Text, cExpensiveCalls) and
+      not MatchText(ATokens[mBefore].Text, cReadingCalls) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Füllt die Schleife die Variable bei AIndex über einen Aufruf in der Bedingung oder, wenn der teure Aufruf
+/// nur ein Feld von ihr liest (Trim(mToken.Name)), im Rumpf?</summary>
+function FilledInLoop(const ATokens: TTokens; const ALoop: TLoop; AIndex: Integer): Boolean;
+var
+  mNext: Integer;
+begin
+  mNext := NextCode(ATokens, AIndex + 1);
+  Result := FilledByCall(ATokens, ALoop.CondFirst, ALoop.CondLast, ATokens[AIndex].Text) or
+    ((mNext <= High(ATokens)) and ATokens[mNext].IsSymbol('.') and
+    FilledByCall(ATokens, ALoop.BodyFirst, ALoop.BodyLast, ATokens[AIndex].Text));
 end;
 
 /// <summary>Hängt der Aufruf ab AIndex an einem Bezeichner, den die Schleife ändert? Dann ist er nicht
@@ -580,7 +702,8 @@ begin
       end;
     end
     else if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
-      ChangedInLoop(ATokens, ALoop, ATokens[mIndex].Text) then
+      (ChangedInLoop(ATokens, ALoop, ATokens[mIndex].Text) or (StartsDesignator(ATokens, mIndex) and
+      FilledInLoop(ATokens, ALoop, mIndex))) then
     begin
       Exit(True);
     end;
@@ -589,10 +712,6 @@ begin
 end;
 
 const
-  // Ohne FileExists und DirectoryExists: Das Dateisystem ändert sich ohne die Schleife (Warten auf eine Datei).
-  cExpensiveCalls: array[0..15] of string = ('Trim', 'TrimLeft', 'TrimRight', 'LowerCase', 'UpperCase',
-    'AnsiLowerCase', 'AnsiUpperCase', 'Format', 'StrToInt', 'StrToFloat', 'IntToStr', 'ExtractFileName',
-    'ExtractFilePath', 'StringReplace', 'Copy', 'ComponentCount');
   cExpensiveProperties: array[0..2] of string = ('Text', 'CommaText', 'DelimitedText');
 
 { TLoopInvariantCallRule }

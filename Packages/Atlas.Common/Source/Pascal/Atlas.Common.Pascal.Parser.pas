@@ -1342,6 +1342,7 @@ begin
       mParser.Free;
     end;
     Result.IncludeRanges := TPascalPreprocessor.MainIncludes(AProcessed);
+    Result.InactiveRanges := TPascalPreprocessor.MainInactive(AProcessed);
   end;
   Result.Platform := TPascalPreprocessor.PlatformOf(AOptions.Defines);
 end;

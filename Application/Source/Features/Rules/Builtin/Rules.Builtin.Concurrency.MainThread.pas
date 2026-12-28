@@ -280,6 +280,8 @@ type
     FOkMarker: string;
     /// <summary>Name des Packages für die Meldung.</summary>
     FWhere: string;
+    /// <summary>Methoden, deren Einträge die Unit mit RemoveQueuedEvents wieder entfernt.</summary>
+    FRemoved: TArray<string>;
     /// <summary>Token an der Stelle APosition von FCode.</summary>
     function Token(APosition: Integer): TPascalToken;
     /// <summary>Steht in der Zeile ALine ein Kommentar mit der Ausnahme?</summary>
@@ -288,6 +290,10 @@ type
     function ArgumentCount(AOpen: Integer): Integer;
     /// <summary>Steht an AStart TThread.Queue(nil, bzw. TThread.ForceQueue(nil,?</summary>
     function IsQueueNilAt(AStart: Integer): Boolean;
+    /// <summary>Merkt die Methode, wenn an AStart RemoveQueuedEvents(Methode) steht.</summary>
+    procedure ReadRemoval(AStart: Integer);
+    /// <summary>Reiht der Aufruf an AStart eine Methode ein, deren Einträge die Unit selbst wieder entfernt?</summary>
+    function IsRemovedAgain(AStart: Integer): Boolean;
     /// <summary>Meldet den Aufruf an der Stelle AStart von FCode, wenn er mit nil einreiht und die Zeile nicht
     /// ausgenommen ist.</summary>
     procedure CheckAt(AStart: Integer);
@@ -371,6 +377,40 @@ begin
     MatchText(Token(AStart + 2).Text, ['Queue', 'ForceQueue']);
 end;
 
+procedure TQueueNilScan.ReadRemoval(AStart: Integer);
+var
+  mPosition: Integer;
+begin
+  if not SameText(Token(AStart).Text, 'RemoveQueuedEvents') or (AStart >= High(FCode)) or
+    not Token(AStart + 1).IsSymbol('(') then
+  begin
+    Exit;
+  end;
+  mPosition := AStart + 2;
+  while (mPosition < High(FCode)) and not Token(mPosition).IsSymbol(')') do
+  begin
+    Inc(mPosition);
+  end;
+  // Die Methode ist das letzte Argument: RemoveQueuedEvents(Fertig), RemoveQueuedEvents(nil, Self.Fertig).
+  if Token(mPosition - 1).Kind = TPascalTokenKind.Identifier then
+  begin
+    FRemoved := FRemoved + [Token(mPosition - 1).Text];
+  end;
+end;
+
+function TQueueNilScan.IsRemovedAgain(AStart: Integer): Boolean;
+var
+  mName: Integer;
+begin
+  mName := AStart + 6;
+  if (mName + 2 <= High(FCode)) and SameText(Token(mName).Text, 'Self') and Token(mName + 1).IsSymbol('.') then
+  begin
+    Inc(mName, 2);
+  end;
+  Result := (mName < High(FCode)) and MatchText(Token(mName).Text, FRemoved) and
+    (Token(mName + 1).IsSymbol(')') or Token(mName + 1).IsSymbol(','));
+end;
+
 procedure TQueueNilScan.CheckAt(AStart: Integer);
 var
   mMethod: string;
@@ -379,7 +419,7 @@ var
   mFixes: TArray<TRuleFix>;
 begin
   // TThread . Queue|ForceQueue ( nil ,
-  if not IsQueueNilAt(AStart) or MarkedOk(Token(AStart).StartPos.Line) then
+  if not IsQueueNilAt(AStart) or IsRemovedAgain(AStart) or MarkedOk(Token(AStart).StartPos.Line) then
   begin
     Exit;
   end;
@@ -414,6 +454,11 @@ begin
     begin
       FCode := FCode + [mIndex];
     end;
+  end;
+  FRemoved := nil;
+  for mIndex := 0 to High(FCode) do
+  begin
+    ReadRemoval(mIndex);
   end;
   for mIndex := 0 to High(FCode) do
   begin

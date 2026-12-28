@@ -85,6 +85,14 @@ type
     /// wie Abort (NoReturnLookup). Gehört dem Cache, nie freigeben.</summary>
     class function Graph(const ACache: IRuleDerivedCache; const AContext: TRuleContext;
       ARoutine: TSyntaxNode): TControlFlowGraph; static;
+    /// <summary>Wie Graph, beendet den Weg aber auch bei Routinen der Datei, die nach ihrem Rumpf immer mit raise
+    /// enden (RaisingRoutines). Nur für Regeln, die einen Weg hinter so einem Aufruf melden: Der Compiler kennt ihn
+    /// nicht als Ende (W1035), und eine Anweisung dahinter ist seinetwegen da, nicht unerreichbar.</summary>
+    class function RaisingGraph(const ACache: IRuleDerivedCache; const AContext: TRuleContext;
+      ARoutine: TSyntaxNode): TControlFlowGraph; static;
+    /// <summary>TFlowSignatures.RaisingRoutines der Datei (Kurznamen, klein); nil ohne Baum.</summary>
+    class function RaisingRoutines(const ACache: IRuleDerivedCache;
+      const AContext: TRuleContext): TArray<string>; static;
     /// <summary>Ist der Graph von ARoutine vollständig? Legt AGraph beim ersten Aufruf über Graph an.</summary>
     class function GraphComplete(const ACache: IRuleDerivedCache; const AContext: TRuleContext;
       ARoutine: TSyntaxNode; var AGraph: TControlFlowGraph): Boolean; static;
@@ -112,6 +120,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Common.Documents.TextDocument,
   Atlas.Common.Index.Extractor,
   Rules.Trees;
@@ -122,6 +131,8 @@ const
   cKeyFlowSignatures = 'rules.flowSignatures';
   cKeyGraph = 'rules.graph:';
   cKeyNoReturn = 'rules.noReturn';
+  cKeyRaising = 'rules.raising';
+  cKeyRaisingGraph = 'rules.raisingGraph:';
   cKeyCodeTokens = 'rules.codeTokens';
   cKeyActiveCodeTokens = 'rules.activeCodeTokens';
   cKeyLines = 'rules.lines';
@@ -366,6 +377,55 @@ begin
   end;
   mLookup := FlowSignatures(ACache, AContext);
   Result := TControlFlowGraph.Build(ARoutine, mLookup, NoReturnLookup(ACache, AContext));
+  ACache.Put(mKey, Result);
+end;
+
+class function TRuleDerived.RaisingRoutines(const ACache: IRuleDerivedCache;
+  const AContext: TRuleContext): TArray<string>;
+var
+  mValue: TObject;
+begin
+  if ACache.TryGet(cKeyRaising, mValue) then
+  begin
+    Exit(TRuleDerivedValue<TArray<string>>(mValue).Value);
+  end;
+  Result := nil;
+  if AContext.Tree <> nil then
+  begin
+    Result := TFlowSignatures.RaisingRoutines(AContext.Tree.Root);
+  end;
+  ACache.Put(cKeyRaising, TRuleDerivedValue<TArray<string>>.Create(Result));
+end;
+
+/// <summary>ALookup, dazu die Routinen ANames.</summary>
+function WithRaising(const ALookup: TFlowNoReturnLookup; const ANames: TArray<string>): TFlowNoReturnLookup;
+begin
+  Result :=
+    function(const AName: string): Boolean
+    begin
+      Result := MatchText(AName, ANames) or ALookup(AName);
+    end;
+end;
+
+class function TRuleDerived.RaisingGraph(const ACache: IRuleDerivedCache; const AContext: TRuleContext;
+  ARoutine: TSyntaxNode): TControlFlowGraph;
+var
+  mKey: string;
+  mValue: TObject;
+  mNames: TArray<string>;
+begin
+  mNames := RaisingRoutines(ACache, AContext);
+  if mNames = nil then
+  begin
+    Exit(Graph(ACache, AContext, ARoutine));
+  end;
+  mKey := cKeyRaisingGraph + IntToStr(ARoutine.StartOffset);
+  if ACache.TryGet(mKey, mValue) then
+  begin
+    Exit(TControlFlowGraph(mValue));
+  end;
+  Result := TControlFlowGraph.Build(ARoutine, FlowSignatures(ACache, AContext),
+    WithRaising(NoReturnLookup(ACache, AContext), mNames));
   ACache.Put(mKey, Result);
 end;
 

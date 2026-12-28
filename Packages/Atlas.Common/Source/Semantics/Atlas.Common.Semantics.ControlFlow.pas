@@ -775,15 +775,28 @@ var
   mHandlers: TJumpTarget;
   mHandler: TFlowNode;
   mChild: TSyntaxNode;
-  mIndex: Integer;
+  mFirst, mIndex: Integer;
   mHasHandlers, mHasElse: Boolean;
 begin
   mHandlers := NewTarget;
+  mFirst := FGraph.FNodes.Count;
   FRaiseTargets.Add(mHandlers);
   Inc(FTryDepth);
   Result := Sequence(AStatement, 0, APreds);
   Dec(FTryDepth);
   FRaiseTargets.Delete(FRaiseTargets.Count - 1);
+  if mHandlers.Sources.Count = 0 then
+  begin
+    // while Lies do; besteht nur aus der Bedingung: Dann kann nur sie die Ausnahme auslösen.
+    for mIndex := mFirst to FGraph.FNodes.Count - 1 do
+    begin
+      if FGraph.FNodes[mIndex].Kind = TFlowNodeKind.Condition then
+      begin
+        FGraph.FNodes[mIndex].FMayRaise := True;
+        Jump(FGraph.FNodes[mIndex], mHandlers);
+      end;
+    end;
+  end;
   mHandler := NewNode(TFlowNodeKind.Join, nil);
   mHandler.FRaiseEntry := True;
   Resolve(mHandlers, mHandler);

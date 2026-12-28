@@ -338,6 +338,8 @@ begin
     Assert.AreEqual('A', TSyntaxNodes.SourceOf(cChains, TSyntaxNodes.FirstOperand(mPlus, '+')));
     Assert.AreEqual('C', TSyntaxNodes.SourceOf(cChains, TSyntaxNodes.LastOperand(mPlus, '+')));
     Assert.AreEqual('B', TSyntaxNodes.SourceOf(cChains, TSyntaxNodes.LastOperand(mPlus[0], '+')));
+    Assert.AreSame(mTree.Root, TSyntaxNodes.RootOf(mPlus));
+    Assert.AreSame(mTree.Root, TSyntaxNodes.RootOf(mTree.Root));
     // Ein anderer Operator beendet die Kette: der Knoten selbst.
     Assert.AreSame(mTimes, TSyntaxNodes.FirstOperand(mTimes, '+'));
     Assert.AreSame(mTimes, TSyntaxNodes.LastOperand(mTimes, '+'));

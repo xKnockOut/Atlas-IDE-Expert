@@ -48,6 +48,9 @@ type
     procedure BulkFixNeedsMediumConfidence;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>Fields und Params als Liste eigener Records haben ein Value vom Typ string, kein Variant.</summary>
+    [Test]
+    procedure OwnListNamedFieldsIsSilent;
   end;
 
 implementation
@@ -375,6 +378,20 @@ end;
 procedure TVariantNullToScalarTests.RuleIsRegistered;
 begin
   Assert.IsTrue(TRuleAssert.IsBuiltin('variant-null-to-scalar'));
+end;
+
+procedure TVariantNullToScalarTests.OwnListNamedFieldsIsSilent;
+const
+  cSource = 'unit Fall;'#10'interface'#10'type'#10'  TState = record'#10'    Value: string;'#10'  end;'#10 +
+    '  TTab = class'#10'  public'#10'    Fields: %s;'#10'    Params: %s;'#10'  end;'#10 +
+    'function Lies(T: TTab; I: Integer): string;'#10'implementation'#10 +
+    'function Lies(T: TTab; I: Integer): string;'#10'begin'#10'  Result := T.Fields[I].Value;'#10 +
+    '  Result := T.Params[I].Value;'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.Findings(TVariantNullToScalarRule.Create,
+    Format(cSource, ['TArray<TState>', 'array of TState']))));
+  Assert.AreEqual(2, Integer(Length(TRuleAssert.Findings(TVariantNullToScalarRule.Create,
+    Format(cSource, ['TFields', 'TArray<TParam>'])))), 'Felder und Parameter einer Datenmenge');
 end;
 
 initialization

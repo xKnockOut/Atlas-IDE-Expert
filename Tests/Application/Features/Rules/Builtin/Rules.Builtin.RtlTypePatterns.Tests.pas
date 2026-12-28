@@ -105,6 +105,12 @@ type
     procedure WritelnInGuiAppOptions;
     [Test]
     procedure WritelnInGuiAppConsoleGuards;
+    /// <summary>inherited Move(…) ruft die geerbte Methode, nicht System.Move.</summary>
+    [Test]
+    procedure InheritedMoveIsNoRawMemory;
+    /// <summary>Ein Bild aus einer Konstanten wird wie das Literal selbst beurteilt.</summary>
+    [Test]
+    procedure FormatPictureFromConstant;
   end;
 
   /// <summary>Regeln zu Umwandlungen, Dictionary, DelimitedText, CreateProcess und globalen FormatSettings.</summary>
@@ -1821,6 +1827,23 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   TConfigurationParser.Parse('{"rules": {"global-formatsettings-modified": {"allowInProgram": true}}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
+end;
+
+procedure TRtlTypePatternRulesTests.InheritedMoveIsNoRawMemory;
+begin
+  TRuleAssert.Silent(TManagedTypeRawMemoryRule.Create, WithTypes(cAdresse, '  A, B: TAdresse;',
+    '  inherited Move(A, B, SizeOf(TAdresse));'));
+end;
+
+procedure TRtlTypePatternRulesTests.FormatPictureFromConstant;
+const
+  cSource = 'unit U;'#10'interface'#10'implementation'#10'uses'#10'  System.SysUtils;'#10'const'#10 +
+    '  cMaske: string = %s;'#10'function Zeit(D: TDateTime): string;'#10'const'#10'  cBild = %s;'#10'begin'#10 +
+    '  Result := FormatDateTime(cBild, D);'#10'  Result := FormatDateTime(cMaske, D);'#10'end;'#10'end.';
+begin
+  TRuleAssert.Silent(TFormatWithoutSettingsRule.Create, Format(cSource, ['''hh":"nn''', '''yyyy"-"mm''']));
+  Assert.AreEqual(2, Integer(Length(TRuleAssert.Findings(TFormatWithoutSettingsRule.Create,
+    Format(cSource, ['''hh:nn''', '''dd/mm'''])))));
 end;
 
 initialization

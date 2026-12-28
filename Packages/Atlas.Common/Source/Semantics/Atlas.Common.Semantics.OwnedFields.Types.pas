@@ -71,6 +71,8 @@ type
     function OwnedByArgument(const ATypeName: string; AArgument: TSyntaxNode): Boolean;
     /// <summary>Typen der Felder der Klasse AClassName aus Datei oder Index, samt Typargumenten.</summary>
     function ClassFieldTypes(const AClassName: string): TArray<string>;
+    /// <summary>Deklariert die Klasse AClassName in Datei oder Index selbst einen Destruktor Destroy?</summary>
+    function HasDestructor(const AClassName: string): Boolean;
     /// <summary>Typ des Felds AMember von Record oder Klasse ATypeName aus Datei oder Index; '' unbekannt.
     /// </summary>
     function MemberType(const ATypeName, AMember: string): string;
@@ -455,6 +457,39 @@ begin
     if (mLocation.Symbol.Kind = TIndexSymbolKind.Field) and SameText(mLocation.Symbol.Container, ATypeName) then
     begin
       Exit(IndexTypeName(mLocation.Symbol));
+    end;
+  end;
+end;
+
+function TFreeFieldTypes.HasDestructor(const AClassName: string): Boolean;
+var
+  mDecl, mClassNode: TSyntaxNode;
+  mLocation: TSymbolLocation;
+  mIndex: Integer;
+begin
+  Result := False;
+  for mDecl in DeclsNamed(AClassName) do
+  begin
+    mClassNode := mDecl.FindChild(TSyntaxKind.ClassType);
+    if mClassNode <> nil then
+    begin
+      for mIndex := 0 to mClassNode.ChildCount - 1 do
+      begin
+        Result := Result or ((mClassNode[mIndex].Kind = TSyntaxKind.RoutineHeader) and
+          SameText(mClassNode[mIndex].Name, 'Destroy'));
+      end;
+      Exit;
+    end;
+  end;
+  if FIndex = nil then
+  begin
+    Exit;
+  end;
+  for mLocation in FIndex.FindSymbols('Destroy') do
+  begin
+    if SameText(mLocation.Symbol.Container, AClassName) then
+    begin
+      Exit(True);
     end;
   end;
 end;
