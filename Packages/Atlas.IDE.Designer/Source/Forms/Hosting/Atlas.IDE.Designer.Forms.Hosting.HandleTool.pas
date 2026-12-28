@@ -121,6 +121,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;
@@ -133,7 +134,7 @@ begin
   FButtonId := AButtonId;
   FActive := TAtlasStateLogic.StoredButtons.Pressed(FButtonId, True);
   FMenu := TPopupMenu.Create(nil);
-  FUndo := TAtlasDesignerSnapshot.Create;
+  FUndo := TAtlasDesignerSnapshot.Create(nil);
   FSelection := TAtlasDesignerChanges.Create;
 end;
 
@@ -168,9 +169,8 @@ begin
       end
       else if mTag = mLast then
       begin
-        if FUndo.Restore then
+        if UndoBounds(FUndo, UndoneText) then
         begin
-          Say(UndoneText);
           ForgetSelection;
           Tick;
         end;
@@ -264,8 +264,8 @@ begin
   FChanged := False;
   if TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
-    FStep := TAtlasDesignerSnapshot.Create;
-    FStep.Take(mEditor.FileName, mRoot);
+    FStep := TAtlasDesignerSnapshot.Create(nil);
+    FStep.Take(mRoot);
   end;
 end;
 
@@ -279,9 +279,10 @@ begin
     Exit;
   end;
   ForgetSelection;
+  FStep.Keep;
   if ARestore then
   begin
-    FStep.Restore;
+    FStep.Restore(TAtlasIdeDesignSurfaces.Active);
   end
   else if FChanged then
   begin
@@ -369,7 +370,7 @@ begin
     end
     else if mIndex = High(mCaptions) then
     begin
-      mItem.Enabled := FUndo.CanRestore;
+      mItem.Enabled := FUndo.CanRestore(TAtlasIdeDesignSurfaces.Active);
     end
     else
     begin

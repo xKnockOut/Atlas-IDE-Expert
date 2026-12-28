@@ -55,6 +55,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -210,7 +211,7 @@ end;
 constructor TAtlasIdeFitContainer.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
 destructor TAtlasIdeFitContainer.Destroy;
@@ -307,18 +308,22 @@ begin
     mTargets := mTargets + [TargetOf(mContainers[mIndex], mRoot)];
   end;
   mResults := Plan(mTargets, mRoot, OptionsFor(AMode, mRoot, mSettings), ASameWidth);
-  FSnapshot.Take(mEditor.FileName, mRoot);
+  FSnapshot.Take(mRoot);
   mDone := nil;
-  for mIndex := 0 to High(mTargets) do
-  begin
-    if mResults[mIndex].OnlyClient then
+  try
+    for mIndex := 0 to High(mTargets) do
     begin
-      Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerOnlyClient, [mContainers[mIndex].Name]));
-      Continue;
+      if mResults[mIndex].OnlyClient then
+      begin
+        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerOnlyClient, [mContainers[mIndex].Name]));
+        Continue;
+      end;
+      Apply(mTargets[mIndex], ChildrenOf(mTargets[mIndex].Content, mRoot), mResults[mIndex]);
+      mDone := mDone + [TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerSize,
+        [mContainers[mIndex].Name, mResults[mIndex].Outer.cx, mResults[mIndex].Outer.cy])];
     end;
-    Apply(mTargets[mIndex], ChildrenOf(mTargets[mIndex].Content, mRoot), mResults[mIndex]);
-    mDone := mDone + [TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerSize,
-      [mContainers[mIndex].Name, mResults[mIndex].Outer.cx, mResults[mIndex].Outer.cy])];
+  finally
+    FSnapshot.Keep;
   end;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   if Length(mDone) > 0 then
@@ -329,15 +334,12 @@ end;
 
 function TAtlasIdeFitContainer.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore;
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
 end;
 
 procedure TAtlasIdeFitContainer.Undo;
 begin
-  if FSnapshot.Restore then
-  begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerUndone));
-  end;
+  UndoBounds(FSnapshot, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerUndone));
 end;
 
 end.
