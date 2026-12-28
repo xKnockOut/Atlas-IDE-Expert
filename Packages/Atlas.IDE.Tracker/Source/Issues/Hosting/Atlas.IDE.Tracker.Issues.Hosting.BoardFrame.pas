@@ -1,7 +1,8 @@
 ﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Board“, reine VCL ohne Open Tools API.</summary>
 /// <remarks>
 /// Inhalt des andockbaren Fensters „Atlas-Board“ (#1272), reine VCL ohne Open
-/// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter):
+/// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter, Klicks, Auswahlen, Status und Menü:
+/// Hosting.BoardFrame.Choices):
 ///   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler, Verschieben …)
 ///   ▾ Versionen (TAtlasTrackerVersionsPanel, nur mit Versionen im Tracker)
@@ -52,6 +53,7 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Choices,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
@@ -89,9 +91,6 @@ type
 
   /// <summary>Zeichenfläche des Boards: Spalten, Karten, Ziehen.</summary>
   TAtlasBoardView = class(TCustomControl)
-  public const
-    /// <summary>So weit (Pixel bei 96 dpi) muss die Maus wandern, bis aus einem Klick ein Ziehen wird.</summary>
-    cDragDistance = 5;
   private
     FSnapshot: TAtlasBoardSnapshot;
     FVisible: TArray<Integer>;
@@ -185,13 +184,13 @@ type
   private
     FBoards: TComboBox;
     FSprints: TComboBox;
-    FBoardIds: TArray<string>;
-    FSprintIds: TArray<string>;
+    /// <summary>Gezeigte Boards.</summary>
+    FBoardPick: TAtlasBoardPick;
+    /// <summary>Gezeigte Sprints.</summary>
+    FSprintPick: TAtlasBoardPick;
     FFilling: Boolean;
     /// <summary>Leiste anpassen (#3546); zeigt die Auswahlen statt Fill, sobald gesetzt.</summary>
     FBars: TAtlasBarCustomizer;
-    /// <summary>Kennung AId des in ABox gewählten Eintrags aus AIds; False beim Füllen oder ohne Wahl.</summary>
-    function Chosen(ABox: TComboBox; const AIds: TArray<string>; out AId: string): Boolean;
   public
     /// <summary>Auswahl über die Klapplisten ABoards und ASprints.</summary>
     constructor Create(ABoards, ASprints: TComboBox);
@@ -211,12 +210,10 @@ type
     FLabel: TLabel;
     /// <summary>Was unter der Statuszeile steht.</summary>
     FBelow: TControl;
-    /// <summary>Text der Steuerung.</summary>
-    FText: string;
-    /// <summary>Gezeigter Grund einer Sperre; '' = FText ist zu sehen.</summary>
-    FReason: string;
-    /// <summary>AText im Label; '' blendet es aus.</summary>
-    procedure Display(const AText: string);
+    /// <summary>Text der Steuerung bzw. Grund einer Sperre.</summary>
+    FText: TAtlasBoardStatusText;
+    /// <summary>Gezeigten Text ins Label; ohne Text ist es ausgeblendet.</summary>
+    procedure Display;
   public
     /// <summary>Statuszeile im Label ALabel, direkt über ABelow; beide gehören dem Frame.</summary>
     constructor Create(ALabel: TLabel; ABelow: TControl);
@@ -238,7 +235,7 @@ type
     FFrame: TAtlasBoardFrame;
     FMenu: TPopupMenu;
     FCard: Integer;
-    /// <summary>Eintrag des Menüs (Tag: TBoardMenu).</summary>
+    /// <summary>Eintrag des Menüs (Tag: TAtlasBoardMenuCommand).</summary>
     procedure ItemClick(Sender: TObject);
   public
     /// <summary>Menü zu Karten des Frames AFrame.</summary>
@@ -342,7 +339,6 @@ implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.Plugin.Style.Color,
   System.Math,
   Winapi.Windows,
   Vcl.Graphics,
@@ -356,12 +352,6 @@ uses
 
 {$R *.dfm}
 
-type
-  /// <summary>Einträge des Kontextmenüs einer Karte (Tag).</summary>
-  {$SCOPEDENUMS ON}
-  TBoardMenu = (Start, Review, Preview, Browse, Copy, Assign);
-  {$SCOPEDENUMS OFF}
-
 const
   /// <summary>Bildschirmpunkte je Zoll, für die die Maße gelten.</summary>
   cDesignPpi = 96;
@@ -374,11 +364,6 @@ const
   cEmptyWidth = 300;
   cEmptyMinWidth = 100;
   cEmptyHeight = 60;
-
-function ToColor(AColor: TAtlasColor): TColor;
-begin
-  Result := TColor(AColor);
-end;
 
 { TAtlasBoardView }
 
@@ -403,6 +388,15 @@ begin
   inherited;
 end;
 
+/// <summary>Kontextmenü der Karte ACard (-1 = keine) an APoint auf dem Bildschirm.</summary>
+procedure FireContext(const AEvents: TAtlasBoardViewEvents; ACard: Integer; const APoint: TPoint);
+begin
+  if (ACard >= 0) and Assigned(AEvents.Context) then
+  begin
+    AEvents.Context(ACard, APoint);
+  end;
+end;
+
 procedure TAtlasBoardView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   mCard: Integer;
@@ -417,34 +411,23 @@ begin
   mCard := FLayout.CardAt(Point(X, Y));
   if Button = mbRight then
   begin
-    if (mCard >= 0) and Assigned(FEvents.Context) then
-    begin
-      FEvents.Context(mCard, ClientToScreen(Point(X, Y)));
-    end;
-    Exit;
-  end;
-  if (Button <> mbLeft) or FPress.TagClicked then
-  begin
-    Exit;
-  end;
-  // Das Loslassen kann ausbleiben (Meldung, Wechsel des Programms): Ein alter Versuch verwirft kein neues Ziehen.
-  if FPress.Refused then
-  begin
-    CancelDrag;
-  end;
-  FDrag.Card := mCard;
-  FDrag.Dragging := False;
-  FPress.Point := Point(X, Y);
-  // Schmal: Klick auf die Kopfzeile klappt die Gruppe; breit: Klick auf den Namen die Swimlane.
-  if (mCard < 0) and FLayout.Narrow and (FLayout.HeaderAt(Point(X, Y)) <> TAtlasBoardLayout.cNoColumn) then
-  begin
-    FFolds.ToggleColumn(FLayout.HeaderAt(Point(X, Y)));
-    Relayout(Width);
+    FireContext(FEvents, mCard, ClientToScreen(Point(X, Y)));
   end
-  else if (mCard < 0) and (FLayout.LaneAt(Point(X, Y)) >= 0) then
+  else if (Button = mbLeft) and not FPress.TagClicked then
   begin
-    FFolds.ToggleLane(TAtlasBoardLayout.LaneKey(FLayout.Lanes[FLayout.LaneAt(Point(X, Y))]));
-    Relayout(Width);
+    // Das Loslassen kann ausbleiben (Meldung, Wechsel des Programms): Ein alter Versuch verwirft kein neues Ziehen.
+    if FPress.Refused then
+    begin
+      CancelDrag;
+    end;
+    FPress.Point := Point(X, Y);
+    FDrag.Card := mCard;
+    FDrag.Dragging := False;
+    // Schmal: Klick auf die Kopfzeile klappt die Gruppe; breit: Klick auf den Namen die Swimlane.
+    if TAtlasBoardFold.At(FLayout, FPress.Point, mCard).Toggle(FFolds) then
+    begin
+      Relayout(Width);
+    end;
   end;
 end;
 
@@ -493,9 +476,9 @@ begin
   begin
     Exit;
   end;
-  mDistance := MulDiv(cDragDistance, CurrentPPI, cDesignPpi);
+  mDistance := MulDiv(TAtlasBoardPointer.cDragDistance, CurrentPPI, cDesignPpi);
   if not FDrag.Dragging and FCanDrag and
-    ((Abs(X - FPress.Point.X) > mDistance) or (Abs(Y - FPress.Point.Y) > mDistance)) then
+    TAtlasBoardPointer.Lifted(FPress.Point, Point(X, Y), mDistance) then
   begin
     LiftCard;
   end;
@@ -517,60 +500,65 @@ begin
   end;
 end;
 
-/// <summary>Klick auf die Karte ACard an AEvents melden. APressed und AReleased sind die Tags unter der Maus beim
-/// Drücken und Loslassen ('' neben den Chips): dasselbe filtert, keines öffnet, verschiedene tun nichts.</summary>
-procedure FireClick(const AEvents: TAtlasBoardViewEvents; ACard: Integer; const APressed, AReleased: string);
+procedure FireCard(const AEvent: TAtlasBoardCardEvent; ACard: Integer);
 begin
-  if APressed <> AReleased then
+  if Assigned(AEvent) then
   begin
-    Exit;
+    AEvent(ACard);
   end;
-  if (APressed <> '') and Assigned(AEvents.Tag) then
-  begin
-    AEvents.Tag(APressed);
-  end
-  else if (APressed = '') and Assigned(AEvents.Open) then
-  begin
-    AEvents.Open(ACard);
+end;
+
+/// <summary>Folge AKind des Loslassens ARelease an AEvents melden; AColumn ist die Spalte unter der Maus.</summary>
+procedure FireRelease(const AEvents: TAtlasBoardViewEvents; AKind: TAtlasBoardReleaseKind;
+  const ARelease: TAtlasBoardRelease; AColumn: Integer);
+begin
+  case AKind of
+    TAtlasBoardReleaseKind.Move:
+      begin
+        if Assigned(AEvents.Move) then
+        begin
+          AEvents.Move(ARelease.Card, AColumn);
+        end;
+      end;
+    TAtlasBoardReleaseKind.Tag:
+      begin
+        if Assigned(AEvents.Tag) then
+        begin
+          AEvents.Tag(ARelease.Pressed);
+        end;
+      end;
+    TAtlasBoardReleaseKind.Open:
+      FireCard(AEvents.Open, ARelease.Card);
+  else
+    // Übrige Werte bewusst ohne Wirkung.
   end;
 end;
 
 procedure TAtlasBoardView.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
-  mCard, mColumn: Integer;
-  mDragging: Boolean;
-  mRefused: Boolean;
-  mPressed, mReleased: string;
+  mRelease: TAtlasBoardRelease;
+  mColumn: Integer;
 begin
   inherited;
   if Button <> mbLeft then
   begin
     Exit;
   end;
-  mCard := FDrag.Card;
-  mDragging := FDrag.Dragging;
-  mRefused := FPress.Refused;
+  mRelease := Default(TAtlasBoardRelease);
+  mRelease.Card := FDrag.Card;
+  mRelease.Dragging := FDrag.Dragging;
+  mRelease.Refused := FPress.Refused;
+  mRelease.Under := FLayout.CardAt(Point(X, Y));
   mColumn := FLayout.ColumnAt(Point(X, Y));
   CancelDrag;
-  // Nach dem Versuch an einer gesperrten Karte ist das Loslassen kein Klick.
-  if (mCard < 0) or mRefused then
+  if mRelease.IsClick then
   begin
-    Exit;
+    mRelease.Pressed := SpotAt(FPress.Point).Name;
+    mRelease.Released := SpotAt(Point(X, Y)).Name;
+    FPress.TagClicked := mRelease.TagClicked;
   end;
-  if mDragging then
-  begin
-    if (FRules <> nil) and FRules.CanMove(FSnapshot, mCard, mColumn) and Assigned(FEvents.Move) then
-    begin
-      FEvents.Move(mCard, mColumn);
-    end;
-  end
-  else if FLayout.CardAt(Point(X, Y)) = mCard then
-  begin
-    mPressed := SpotAt(FPress.Point).Name;
-    mReleased := SpotAt(Point(X, Y)).Name;
-    FPress.TagClicked := (mPressed <> '') or (mReleased <> '');
-    FireClick(FEvents, mCard, mPressed, mReleased);
-  end;
+  FireRelease(FEvents, mRelease.Outcome((FRules <> nil) and FRules.CanMove(FSnapshot, mRelease.Card, mColumn)),
+    mRelease, mColumn);
 end;
 
 procedure TAtlasBoardView.DblClick;
@@ -699,44 +687,13 @@ begin
   end;
 end;
 
-/// <summary>Teil der Karte ABounds um APoint ohne den Kreis APerson: Darüber zählt ein anderer Hinweis.</summary>
-function WithoutPerson(const ABounds, APerson: TRect; const APoint: TPoint): TRect;
-begin
-  Result := ABounds;
-  if not APerson.IsEmpty then
-  begin
-    if APoint.X < APerson.Left then
-    begin
-      Result.Right := APerson.Left;
-    end
-    else if APoint.Y >= APerson.Bottom then
-    begin
-      Result.Top := APerson.Bottom;
-    end;
-  end;
-end;
-
-/// <summary>Tooltip über einer Karte: auf einem Chip der des Tags ASpot, sonst der Grund AReason ihrer Sperre und
-/// darunter ihre Tags, wenn nicht alle zu sehen sind; '' ohne beides.</summary>
-function CardHint(const ASpot: TAtlasBoardTagSpot; const AReason: string): string;
-begin
-  Result := ASpot.Hint;
-  if (ASpot.Name = '') and (AReason <> '') then
-  begin
-    Result := AReason;
-    if ASpot.Hint <> '' then
-    begin
-      Result := AReason + sLineBreak + ASpot.Hint;
-    end;
-  end;
-end;
-
 procedure TAtlasBoardView.CMHintShow(var AMessage: TCMHintShow);
 var
   mPlace: TAtlasBoardPlace;
   mPoint: TPoint;
   mArea: TRect;
   mText: string;
+  mSpot: TAtlasBoardTagSpot;
 begin
   mPoint := AMessage.HintInfo.CursorPos;
   mText := '';
@@ -747,8 +704,9 @@ begin
   end;
   if (mText = '') and FLayout.PlaceOf(FLayout.CardAt(mPoint), mPlace) then
   begin
-    mText := CardHint(SpotAt(mPoint), LockOf(mPlace.Card).Move);
-    mArea := WithoutPerson(mPlace.Bounds, mArea, mPoint);
+    mSpot := SpotAt(mPoint);
+    mText := TAtlasBoardPointer.CardHint(mSpot.Name, mSpot.Hint, LockOf(mPlace.Card).Move);
+    mArea := TAtlasBoardPointer.WithoutPerson(mPlace.Bounds, mArea, mPoint);
   end;
   if mText = '' then
   begin
@@ -795,53 +753,23 @@ end;
 
 { TAtlasBoardChoices }
 
-/// <summary>Namen ANames in ABox; gewählt ist der Eintrag, dessen ID in AIds ASelected ist.</summary>
-procedure FillBox(ABox: TComboBox; const ANames, AIds: TArray<string>; const ASelected: string);
+/// <summary>APick in ABox zeigen.</summary>
+procedure FillBox(ABox: TComboBox; const APick: TAtlasBoardPick);
 var
-  mIndex: Integer;
+  mName: string;
 begin
   ABox.Items.BeginUpdate;
   try
     ABox.Items.Clear;
-    for mIndex := 0 to High(ANames) do
+    for mName in APick.Names do
     begin
-      ABox.Items.Add(ANames[mIndex]);
-      if SameText(AIds[mIndex], ASelected) then
-      begin
-        ABox.ItemIndex := mIndex;
-      end;
+      ABox.Items.Add(mName);
     end;
+    ABox.ItemIndex := APick.Selected;
   finally
     ABox.Items.EndUpdate;
   end;
-end;
-
-/// <summary>Namen und IDs der Boards ABoards.</summary>
-procedure BoardLists(const ABoards: TArray<TAtlasBoardRef>; out ANames, AIds: TArray<string>);
-var
-  mBoard: TAtlasBoardRef;
-begin
-  ANames := nil;
-  AIds := nil;
-  for mBoard in ABoards do
-  begin
-    ANames := ANames + [mBoard.Name];
-    AIds := AIds + [mBoard.Id];
-  end;
-end;
-
-/// <summary>Namen und IDs der Sprints ASprints.</summary>
-procedure SprintLists(const ASprints: TArray<TAtlasBoardSprint>; out ANames, AIds: TArray<string>);
-var
-  mSprint: TAtlasBoardSprint;
-begin
-  ANames := nil;
-  AIds := nil;
-  for mSprint in ASprints do
-  begin
-    ANames := ANames + [mSprint.Name];
-    AIds := AIds + [mSprint.Id];
-  end;
+  ABox.Visible := APick.Shown;
 end;
 
 constructor TAtlasBoardChoices.Create(ABoards, ASprints: TComboBox);
@@ -853,30 +781,19 @@ end;
 
 destructor TAtlasBoardChoices.Destroy;
 begin
-  FBoardIds := nil;
-  FSprintIds := nil;
+  FBoardPick := Default(TAtlasBoardPick);
+  FSprintPick := Default(TAtlasBoardPick);
   inherited;
 end;
 
 procedure TAtlasBoardChoices.Fill(const ASnapshot: TAtlasBoardSnapshot);
-var
-  mNames: TArray<string>;
 begin
   FFilling := True;
   try
-    BoardLists(ASnapshot.Boards, mNames, FBoardIds);
-    FillBox(FBoards, mNames, FBoardIds, ASnapshot.Board.Id);
-    // Eine Auswahl nur, wenn es mehrere Boards gibt.
-    FBoards.Visible := Length(FBoardIds) > 1;
-    SprintLists(ASnapshot.Sprints, mNames, FSprintIds);
-    FillBox(FSprints, mNames, FSprintIds, ASnapshot.Sprint.Id);
-    if (FSprints.ItemIndex < 0) and (ASnapshot.Sprint.Name <> '') then
-    begin
-      FSprints.Items.Add(ASnapshot.Sprint.Name);
-      FSprintIds := FSprintIds + [ASnapshot.Sprint.Id];
-      FSprints.ItemIndex := FSprints.Items.Count - 1;
-    end;
-    FSprints.Visible := FSprints.Items.Count > 0;
+    FBoardPick := TAtlasBoardPick.Boards(ASnapshot);
+    FillBox(FBoards, FBoardPick);
+    FSprintPick := TAtlasBoardPick.Sprints(ASnapshot);
+    FillBox(FSprints, FSprintPick);
     if Assigned(FBars) then
     begin
       // Ausgeblendete Auswahlen (Leiste anpassen) bleiben verborgen.
@@ -887,24 +804,16 @@ begin
   end;
 end;
 
-function TAtlasBoardChoices.Chosen(ABox: TComboBox; const AIds: TArray<string>; out AId: string): Boolean;
-begin
-  AId := '';
-  Result := not FFilling and (ABox.ItemIndex >= 0) and (ABox.ItemIndex <= High(AIds));
-  if Result then
-  begin
-    AId := AIds[ABox.ItemIndex];
-  end;
-end;
-
 function TAtlasBoardChoices.ChosenBoard(out AId: string): Boolean;
 begin
-  Result := Chosen(FBoards, FBoardIds, AId);
+  AId := '';
+  Result := not FFilling and FBoardPick.IdAt(FBoards.ItemIndex, AId);
 end;
 
 function TAtlasBoardChoices.ChosenSprint(out AId: string): Boolean;
 begin
-  Result := Chosen(FSprints, FSprintIds, AId);
+  AId := '';
+  Result := not FFilling and FSprintPick.IdAt(FSprints.ItemIndex, AId);
 end;
 
 { TAtlasBoardStatus }
@@ -916,91 +825,46 @@ begin
   FBelow := ABelow;
 end;
 
-procedure TAtlasBoardStatus.Display(const AText: string);
+procedure TAtlasBoardStatus.Display;
+var
+  mText: string;
 begin
-  FLabel.Caption := AText;
-  if (AText <> '') and not FLabel.Visible then
+  mText := FText.Shown;
+  FLabel.Caption := mText;
+  if (mText <> '') and not FLabel.Visible then
   begin
     // Knapp über FBelow, sonst käme die Statuszeile darunter zu stehen.
     FLabel.Top := FBelow.Top - 1;
   end;
-  FLabel.Visible := AText <> '';
+  FLabel.Visible := mText <> '';
 end;
 
 procedure TAtlasBoardStatus.Show(const AText: string);
 begin
-  FText := AText;
-  FReason := '';
-  Display(AText);
+  FText.Show(AText);
+  Display;
 end;
 
 function TAtlasBoardStatus.Refuse(const AReason: string): Boolean;
 begin
-  Result := AReason <> '';
+  Result := FText.Refuse(AReason);
   if Result then
   begin
-    FReason := AReason;
-    Display(AReason);
+    Display;
   end;
 end;
 
 procedure TAtlasBoardStatus.LocksChanged(const ALocks: TArray<TAtlasBoardCardLock>);
-var
-  mLock: TAtlasBoardCardLock;
 begin
-  if FReason = '' then
-  begin
-    Exit;
-  end;
-  for mLock in ALocks do
-  begin
-    if (mLock.Change = FReason) or (mLock.Start = FReason) or (mLock.Review = FReason) then
-    begin
-      Exit;
-    end;
-  end;
-  Show(FText);
+  FText.LocksChanged(ALocks);
+  Display;
 end;
 
 { TAtlasBoardCardMenu }
 
-/// <summary>Beschriftung des Eintrags ACommand ohne Sperre.</summary>
-function MenuText(ACommand: TBoardMenu): string;
-begin
-  case ACommand of
-    TBoardMenu.Start:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuStart);
-    TBoardMenu.Review:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand);
-    TBoardMenu.Preview:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuPreview);
-    TBoardMenu.Browse:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuBrowse);
-    TBoardMenu.Copy:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuCopy);
-  else
-    Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuAssign);
-  end;
-end;
-
-/// <summary>Grund aus ALock, der den Eintrag ACommand sperrt; '' = frei.</summary>
-function MenuLock(ACommand: TBoardMenu; const ALock: TAtlasBoardCardLock): string;
-begin
-  case ACommand of
-    TBoardMenu.Start:
-      Result := ALock.Start;
-    TBoardMenu.Review:
-      Result := ALock.Review;
-    TBoardMenu.Assign:
-      Result := ALock.Change;
-  else
-    Result := '';
-  end;
-end;
-
 constructor TAtlasBoardCardMenu.Create(AFrame: TAtlasBoardFrame);
 var
-  mCommand: TBoardMenu;
+  mCommand: TAtlasBoardMenuCommand;
   mItem: TMenuItem;
 begin
   inherited Create;
@@ -1008,29 +872,30 @@ begin
   FCard := -1;
   // Das Menü gehört dem Frame.
   FMenu := TPopupMenu.Create(AFrame);
-  for mCommand := Low(TBoardMenu) to High(TBoardMenu) do
+  for mCommand := Low(TAtlasBoardMenuCommand) to High(TAtlasBoardMenuCommand) do
   begin
     mItem := TMenuItem.Create(FMenu);
-    mItem.Caption := MenuText(mCommand);
+    mItem.Caption := TAtlasBoardMenuText.Caption(mCommand);
     mItem.Tag := Ord(mCommand);
     mItem.OnClick := ItemClick;
-    mItem.Default := mCommand = TBoardMenu.Start;
+    mItem.Default := mCommand = TAtlasBoardMenuCommand.Start;
     FMenu.Items.Add(mItem);
   end;
 end;
 
 procedure TAtlasBoardCardMenu.Prepare(ACard: Integer);
 var
-  mCommand: TBoardMenu;
+  mCommand: TAtlasBoardMenuCommand;
   mLock: TAtlasBoardCardLock;
   mReason: string;
 begin
   FCard := ACard;
   mLock := FFrame.Parts.View.LockOf(ACard);
-  for mCommand := Low(TBoardMenu) to High(TBoardMenu) do
+  for mCommand := Low(TAtlasBoardMenuCommand) to High(TAtlasBoardMenuCommand) do
   begin
-    mReason := MenuLock(mCommand, mLock);
-    FMenu.Items[Ord(mCommand)].Caption := TAtlasControlLocks.MenuCaption(MenuText(mCommand), mReason);
+    mReason := TAtlasBoardMenuText.Lock(mCommand, mLock);
+    FMenu.Items[Ord(mCommand)].Caption := TAtlasControlLocks.MenuCaption(TAtlasBoardMenuText.Caption(mCommand),
+      mReason);
     FMenu.Items[Ord(mCommand)].Enabled := mReason = '';
   end;
 end;
@@ -1041,36 +906,28 @@ begin
   FMenu.Popup(APoint.X, APoint.Y);
 end;
 
-procedure FireCard(const AEvent: TAtlasBoardCardEvent; ACard: Integer);
-begin
-  if Assigned(AEvent) then
-  begin
-    AEvent(ACard);
-  end;
-end;
-
 procedure TAtlasBoardCardMenu.ItemClick(Sender: TObject);
 var
   mEvents: TAtlasBoardFrameEvents;
 begin
   mEvents := FFrame.FBoard.Events;
-  case TBoardMenu(TMenuItem(Sender).Tag) of
-    TBoardMenu.Start:
+  case TAtlasBoardMenuCommand(TMenuItem(Sender).Tag) of
+    TAtlasBoardMenuCommand.Start:
       FireCard(mEvents.Start, FCard);
-    TBoardMenu.Review:
+    TAtlasBoardMenuCommand.Review:
       FireCard(mEvents.Review, FCard);
-    TBoardMenu.Preview:
+    TAtlasBoardMenuCommand.Preview:
       FireCard(mEvents.Open, FCard);
-    TBoardMenu.Browse:
+    TAtlasBoardMenuCommand.Browse:
       FireCard(mEvents.Browse, FCard);
-    TBoardMenu.Copy:
+    TAtlasBoardMenuCommand.Copy:
       begin
         if (FCard >= 0) and (FCard <= High(FFrame.FBoard.Snapshot.Cards)) then
         begin
           Clipboard.AsText := FFrame.Card(FCard).Key;
         end;
       end;
-    TBoardMenu.Assign:
+    TAtlasBoardMenuCommand.Assign:
       FireCard(mEvents.Assign, FCard);
   end;
 end;
@@ -1252,13 +1109,13 @@ begin
   mBars.SetAvailable('board',
     function: Boolean
     begin
-      Result := Length(AChoices.FBoardIds) > 1;
+      Result := AChoices.FBoardPick.Shown;
     end);
   mBars.Add('sprint', AParts.Sprints.Hint, [AParts.Sprints]);
   mBars.SetAvailable('sprint',
     function: Boolean
     begin
-      Result := Length(AChoices.FSprintIds) > 0;
+      Result := AChoices.FSprintPick.Shown;
     end);
   mBars.Add('onlyMine', AParts.Mine.Caption, [AParts.Mine, AParts.All]);
   mBars.SetOnHide('onlyMine',
@@ -1403,10 +1260,10 @@ end;
 procedure TAtlasBoardFrame.ApplyColors(const AColors: TAtlasColors);
 begin
   FParts.View.Colors := AColors;
-  FParts.Scroll.Color := ToColor(AColors.Surface);
+  FParts.Scroll.Color := TColor(AColors.Surface);
   FParts.Scroll.ParentBackground := False;
-  FParts.Empty.Font.Color := ToColor(AColors.Muted);
-  FParts.Status.Font.Color := ToColor(AColors.Muted);
+  FParts.Empty.Font.Color := TColor(AColors.Muted);
+  FParts.Status.Font.Color := TColor(AColors.Muted);
   FParts.Versions.SetColors(AColors);
   FParts.View.Invalidate;
 end;
@@ -1474,22 +1331,11 @@ begin
   FParts.View.SetData(FBoard.Snapshot, mVisible);
   FParts.View.Visible := True;
   FParts.View.Relayout(ScrollWidth(FParts.Scroll));
-  if Length(mVisible) = 0 then
+  FParts.Empty.Visible := Length(mVisible) = 0;
+  if FParts.Empty.Visible then
   begin
-    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
-    end
-    else
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
-    end;
-    FParts.Empty.Visible := True;
+    FParts.Empty.Caption := TAtlasBoardText.EmptyText(FBoard.Snapshot, FBoard.OnlyMine);
     FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
-  end
-  else
-  begin
-    FParts.Empty.Visible := False;
   end;
   FParts.Empty.Width := Max(ScrollWidth(FParts.Scroll), ScaleValue(cEmptyMinWidth));
 end;
@@ -1606,23 +1452,7 @@ end;
 
 function TAtlasBoardFrame.ColumnCaption(AColumn: Integer): string;
 begin
-  if (AColumn < 0) or (AColumn > High(FBoard.Snapshot.Columns)) then
-  begin
-    Exit(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardNoColumn));
-  end;
-  Result := FBoard.Snapshot.Columns[AColumn].Name;
-  // GitHub ohne Projekt: Zustände des Issues in der Sprache der Oberfläche.
-  if FBoard.Snapshot.Kind = TAtlasBoardKind.Repository then
-  begin
-    if FBoard.Snapshot.Columns[AColumn].Resolved then
-    begin
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardColumnClosed);
-    end
-    else
-    begin
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardColumnOpen);
-    end;
-  end;
+  Result := TAtlasBoardText.ColumnCaption(FBoard.Snapshot, AColumn);
 end;
 
 end.

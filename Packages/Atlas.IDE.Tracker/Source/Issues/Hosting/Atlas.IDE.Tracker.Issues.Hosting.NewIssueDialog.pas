@@ -280,8 +280,6 @@ type
     function Input: TAtlasNewIssueHintInput;
     /// <summary>Seit der letzten Eingabe ist Ruhe: Hinweise und Markierungen erneuern.</summary>
     procedure Due(Sender: TObject);
-    /// <summary>Gilt AHint für AInput noch? Dann mit dem jetzigen Stand (Zeile, Einzelheit).</summary>
-    function Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
     /// <summary>Knopf zu AHint: Text ändern bzw. zur leeren Stelle gehen. Die Zeilen folgen verzögert.</summary>
     procedure Fix(const AHint: TAtlasNewIssueHint);
   public
@@ -416,8 +414,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices,
   System.Math,
-  System.StrUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Text.Lines,
@@ -915,41 +913,14 @@ procedure TAtlasNewIssueHintFlow.Due(Sender: TObject);
 var
   mParts: TAtlasNewIssueParts;
   mHints: TArray<TAtlasNewIssueHint>;
-  mHint: TAtlasNewIssueHint;
-  mEmpty: TArray<string>;
 begin
   mParts := FDialog.Parts;
   mHints := FDialog.FSetup.HintRules.Hints(Input);
-  mEmpty := nil;
-  for mHint in mHints do
-  begin
-    if mHint.Kind = TAtlasNewIssueHintKind.FieldEmpty then
-    begin
-      mEmpty := mEmpty + [mHint.Detail];
-    end;
-  end;
-  mParts.Content.FormPanel.MarkEmpty(mEmpty);
+  mParts.Content.FormPanel.MarkEmpty(TAtlasNewIssueHintChoice.EmptyFields(mHints));
   if mParts.Content.HintRow.Accept(mHints) then
   begin
     mParts.Resize(mParts.Content.HintRow, mParts.Content.HintRow.NeededHeight);
     mParts.Content.HintRow.Rebuild(mParts.Scaled(cGap + cLabelWidth));
-  end;
-end;
-
-function TAtlasNewIssueHintFlow.Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
-var
-  mHint: TAtlasNewIssueHint;
-begin
-  Result := False;
-  for mHint in FDialog.FSetup.HintRules.Hints(AInput) do
-  begin
-    Result := (mHint.Kind = AHint.Kind) and
-      ((mHint.Kind <> TAtlasNewIssueHintKind.FieldEmpty) or (mHint.Detail = AHint.Detail));
-    if Result then
-    begin
-      AHint := mHint;
-      Break;
-    end;
   end;
 end;
 
@@ -963,7 +934,7 @@ begin
   mInput := Input;
   mHint := AHint;
   // Die Zeilen folgen dem Text verzögert: Schon behoben (Doppelklick, von Hand), dann nichts tun.
-  if not Current(mInput, mHint) then
+  if not TAtlasNewIssueHintChoice.Current(FDialog.FSetup.HintRules.Hints(mInput), mHint) then
   begin
     Exit;
   end;
@@ -987,6 +958,33 @@ begin
   else
   begin
     TAtlasUndoableText.Focus(mContent.DescriptionMemo);
+  end;
+end;
+
+/// <summary>Gewählter Tracker aus ATrackers mit dem Projekt aus dem Feld.</summary>
+function GoalOf(AParts: TAtlasNewIssueParts; const ATrackers: TArray<TAtlasNewIssueTracker>): TAtlasNewIssueGoal;
+begin
+  Result := TAtlasNewIssueGoal.Create(ATrackers, AParts.TrackerBox.Choice, AParts.ProjectEdit.Text);
+end;
+
+/// <summary>Was in den Feldern von ADialog steht.</summary>
+function InputOf(ADialog: TAtlasNewIssueDialog): TAtlasNewIssueInput;
+begin
+  Result := Default(TAtlasNewIssueInput);
+  Result.Title := ADialog.Parts.TitleEdit.Text;
+  Result.Description := ADialog.Parts.Content.DescriptionMemo.Text;
+  Result.Code := ADialog.Parts.Content.CodeMemo.Text;
+  Result.IncludeCode := ADialog.Parts.Content.IncludeCodeBox.Checked;
+  Result.IssueType := ADialog.Parts.TypeBox.Text;
+  Result.Priority := ADialog.Parts.PriorityBox.Text;
+  Result.Assignee := ADialog.Parts.AssigneeBox.Text;
+  Result.AssignToMe := ADialog.Parts.AssignToMeBox.Checked;
+  Result.Milestone := ADialog.Parts.MilestoneBox.Choice;
+  Result.FieldValues := ADialog.Parts.FieldRows.Values;
+  Result.HasForm := ADialog.CurrentForm(Result.Form);
+  if Result.HasForm then
+  begin
+    Result.Answers := ADialog.Parts.Content.FormPanel.Answers;
   end;
 end;
 
@@ -1030,35 +1028,10 @@ begin
     end;
 end;
 
-/// <summary>ATitle ohne das Präfix der Vorlage AForm.</summary>
-function WithoutPrefix(const AForm: TAtlasIssueForm; const ATitle: string): string;
-begin
-  Result := ATitle;
-  if (Trim(AForm.TitlePrefix) <> '') and StartsText(AForm.TitlePrefix, ATitle) then
-  begin
-    Result := Copy(ATitle, Length(AForm.TitlePrefix) + 1, MaxInt);
-  end;
-end;
-
 function TAtlasNewIssueSimilarFlow.Input: TAtlasNewIssueSimilarInput;
-var
-  mDraft: TAtlasNewIssueDraft;
-  mForm: TAtlasIssueForm;
 begin
-  Result := Default(TAtlasNewIssueSimilarInput);
-  FDialog.Target(Result.Target);
-  mDraft := FDialog.Draft;
-  Result.Title := mDraft.Title;
-  Result.Description := mDraft.Description.Replace(#13#10, #10);
-  Result.OwnTitle := Result.Title;
-  Result.OwnText := Result.Description;
-  if FDialog.CurrentForm(mForm) then
-  begin
-    // Der Titel des Entwurfs endet nicht mit einem Leerzeichen, das Präfix oft schon.
-    Result.OwnTitle := WithoutPrefix(mForm, FDialog.Parts.TitleEdit.Text);
-    Result.OwnText := FDialog.FSetup.Rules.OwnText(mForm, Result.Description, FDialog.Parts.Content.FormPanel.Answers,
-      FDialog.FSetup.Mappings, FDialog.FSetup.Facts);
-  end;
+  Result := InputOf(FDialog).SimilarInput(FDialog.FSetup, FDialog.FFields,
+    GoalOf(FDialog.Parts, FDialog.FSetup.Trackers));
 end;
 
 procedure TAtlasNewIssueSimilarFlow.Restart;
@@ -1256,19 +1229,18 @@ end;
 
 procedure TAtlasNewIssueDialog.Changed(Sender: TObject);
 var
-  mTarget: TAtlasTrackerTarget;
-  mHasTarget: Boolean;
+  mPlace: TAtlasNewIssueGoal;
 begin
-  mHasTarget := Target(mTarget) and mTarget.Configured;
+  mPlace := GoalOf(FParts, FSetup.Trackers);
   if Sender = FParts.ProjectEdit then
   begin
     FParts.Buttons.ForgetLock;
   end;
-  FParts.Buttons.EnableCreate(not FSending and mHasTarget and (Trim(FParts.TitleEdit.Text) <> '') and
+  FParts.Buttons.EnableCreate(not FSending and mPlace.Ready and (Trim(FParts.TitleEdit.Text) <> '') and
     Assigned(FOnSend));
   FParts.Buttons.CancelButton.Enabled := not FSending;
-  FParts.Buttons.BrowseButton.Enabled := not FSending and mHasTarget and
-    SameText(mTarget.Provider, TAtlasTrackerTarget.cGitHub) and Assigned(FSetup.OnBrowse);
+  FParts.Buttons.BrowseButton.Enabled := not FSending and mPlace.Ready and mPlace.IsGitHub and
+    Assigned(FSetup.OnBrowse);
   FParts.Content.CodeMemo.Enabled := FParts.Content.IncludeCodeBox.Checked;
   FParts.AssigneeBox.Enabled := not FParts.AssignToMeBox.Checked;
   FHints.Restart;
@@ -1312,56 +1284,12 @@ begin
   ApplyTemplate(FParts.TemplateBox.Choice - FParts.TemplateBox.Tag);
 end;
 
-/// <summary>Nummer des gewählten Meilensteins (Eintrag 0 = keiner); 0 ohne.</summary>
-function MilestoneOf(ABox: TAtlasNewIssueBox; const AMilestones: TArray<TAtlasGitHubMilestone>): Integer;
-begin
-  Result := 0;
-  if (ABox.Choice > 0) and (ABox.Choice - 1 <= High(AMilestones)) then
-  begin
-    Result := AMilestones[ABox.Choice - 1].Number;
-  end;
-end;
-
-/// <summary>Was in ADialog vor dem Senden fehlt (Pflichtfeld, falscher Feldwert, nicht darstellbare Vorlage);
-/// '' = nichts.</summary>
-function ProblemOf(ADialog: TAtlasNewIssueDialog; const ARules: IAtlasNewIssueRules): string;
-var
-  mForm: TAtlasIssueForm;
-  mMissing: TArray<string>;
-  mInvalid: string;
-begin
-  Result := '';
-  if ADialog.CurrentForm(mForm) and mForm.Unsupported then
-  begin
-    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnsupported));
-  end;
-  if ADialog.CurrentForm(mForm) then
-  begin
-    mMissing := ARules.Missing(mForm, ADialog.Parts.Content.FormPanel.Answers);
-    if Length(mMissing) = 1 then
-    begin
-      ADialog.Parts.Content.FormPanel.FocusCaption(mMissing[0]);
-      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequired, [mMissing[0]]));
-    end;
-    if Length(mMissing) > 1 then
-    begin
-      ADialog.Parts.Content.FormPanel.FocusCaption(mMissing[0]);
-      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequiredMany, [string.Join(', ', mMissing)]));
-    end;
-  end;
-  mInvalid := ADialog.Parts.FieldRows.InvalidField(ARules);
-  if mInvalid <> '' then
-  begin
-    Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFieldInvalid, [mInvalid]);
-  end;
-end;
-
 procedure TAtlasNewIssueDialog.CreateClick(Sender: TObject);
 var
   mTarget: TAtlasTrackerTarget;
   mLinkRef: IInterface;
   mLink: TAtlasNewIssueLink;
-  mProblem: string;
+  mProblem, mFocus: string;
 begin
   // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
   FParts.Buttons.AskLock(Sender);
@@ -1375,7 +1303,11 @@ begin
     Exit;
   end;
   // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := ProblemOf(Self, FSetup.Rules);
+  mProblem := InputOf(Self).Problem(FSetup.Rules, FParts.FieldRows.InvalidField(FSetup.Rules), mFocus);
+  if mFocus <> '' then
+  begin
+    FParts.Content.FormPanel.FocusCaption(mFocus);
+  end;
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
@@ -1456,43 +1388,23 @@ end;
 
 procedure TAtlasNewIssueDialog.ShowTemplates;
 var
-  mNames: TArray<string>;
-  mForm: TAtlasIssueForm;
-  mOffset, mIndex: Integer;
-  mTyped: Boolean;
+  mTemplates: TAtlasNewIssueTemplates;
+  mIndex, mHeight: Integer;
 begin
   // „Leeres Issue“ zuerst, wenn erlaubt; sonst ist die erste Vorlage gewählt, bei einem Fehler die dafür. Wer schon
   // schreibt, wenn die Listen kommen, bleibt beim leeren Issue; muss es eine Vorlage sein, nimmt sie seinen Text auf.
-  mTyped := FParts.Content.TakeTyped(FSetup);
-  mNames := nil;
-  mOffset := 0;
-  if FFields.GitHub.BlankAllowed then
-  begin
-    mNames := [TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueBlank)];
-    mOffset := 1;
-  end;
-  for mForm in FFields.GitHub.Forms do
-  begin
-    mNames := mNames + [mForm.Name];
-  end;
-  mIndex := -mOffset;
-  if FSetup.Bug and not (mTyped and FFields.GitHub.BlankAllowed) then
-  begin
-    mIndex := Max(mIndex, FSetup.Rules.BugForm(FFields.GitHub.Forms));
-  end;
-  FParts.TemplateBox.SetValues(mNames);
-  FParts.TemplateBox.Choice := mIndex + mOffset;
-  FParts.TemplateBox.Tag := mOffset;
+  mTemplates := TAtlasNewIssueTemplates.Create(FFields.GitHub);
+  mIndex := mTemplates.Preset(FSetup.Rules, FSetup.Bug, FParts.Content.TakeTyped(FSetup));
+  FParts.TemplateBox.SetValues(mTemplates.Names);
+  FParts.TemplateBox.Choice := mIndex + mTemplates.Offset;
+  FParts.TemplateBox.Tag := mTemplates.Offset;
+  mHeight := 0;
   if Length(FFields.GitHub.Forms) > 0 then
   begin
-    FParts.Resize(FParts.TemplateRow, FParts.Scaled(cRowHeight));
-    ApplyTemplate(mIndex);
-  end
-  else
-  begin
-    FParts.Resize(FParts.TemplateRow, 0);
-    ApplyTemplate(-1);
+    mHeight := FParts.Scaled(cRowHeight);
   end;
+  FParts.Resize(FParts.TemplateRow, mHeight);
+  ApplyTemplate(mIndex);
 end;
 
 procedure TAtlasNewIssueDialog.PreselectBugType;
@@ -1503,120 +1415,26 @@ begin
   end;
 end;
 
-/// <summary>Befund für Vorlagen: der des Entwurfs ASetup, sonst die Beschreibung.</summary>
-function FindingOf(const ASetup: TAtlasNewIssueSetup): string;
-begin
-  Result := ASetup.Facts.Finding;
-  if Result = '' then
-  begin
-    Result := ASetup.Description;
-  end;
-end;
-
-/// <summary>AText hat der Benutzer geschrieben und darf im Formular AForm nicht fehlen: Steht er in keiner Antwort,
-/// kommt er ins erste mehrzeilige Feld, hinter dessen Vorgabe.</summary>
-procedure KeepText(const AForm: TAtlasIssueForm; const AText: string; var AAnswers: TAtlasIssueFormAnswers);
-var
-  mIndex, mField: Integer;
-begin
-  mField := -1;
-  for mIndex := High(AAnswers) downto 0 do
-  begin
-    if Pos(AText, AAnswers[mIndex].Text) > 0 then
-    begin
-      Exit;
-    end;
-    if AForm.Fields[mIndex].Kind = TAtlasIssueFormKind.Textarea then
-    begin
-      mField := mIndex;
-    end;
-  end;
-  if mField >= 0 then
-  begin
-    AAnswers[mField].Text := Trim(AAnswers[mField].Text + #10#10 + AText);
-  end;
-end;
-
-/// <summary>Vorbelegung der Felder von AForm aus dem Entwurf ASetup; der Codeausschnitt geht nur mit dem Häkchen in
-/// AContent mit.</summary>
-function PrefillOf(const ASetup: TAtlasNewIssueSetup; const AForm: TAtlasIssueForm;
-  AContent: TAtlasNewIssueContent): TAtlasIssueFormAnswers;
-var
-  mFacts: TAtlasIssueFormFacts;
-begin
-  mFacts := ASetup.Facts;
-  mFacts.Finding := FindingOf(ASetup);
-  mFacts.Code := '';
-  if AContent.IncludeCodeBox.Checked then
-  begin
-    mFacts.Code := ASetup.Code;
-  end;
-  Result := ASetup.Rules.Prefill(AForm, ASetup.Mappings, mFacts);
-  if AContent.Typed then
-  begin
-    KeepText(AForm, Trim(mFacts.Finding), Result);
-  end;
-end;
-
-/// <summary>Zeile über den Formularfeldern: Labels, Zuständige und Projekte der Vorlage AForm.</summary>
-function TemplateNote(const AForm: TAtlasIssueForm): string;
-var
-  mParts: TArray<string>;
-begin
-  if AForm.Unsupported then
-  begin
-    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnsupported));
-  end;
-  mParts := nil;
-  if Length(AForm.Labels) > 0 then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueTemplateLabels,
-      [string.Join(', ', AForm.Labels)])];
-  end;
-  if Length(AForm.Assignees) > 0 then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueTemplateAssignees,
-      [string.Join(', ', AForm.Assignees)])];
-  end;
-  if Length(AForm.Projects) > 0 then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueTemplateProjects,
-      [string.Join(', ', AForm.Projects)])];
-  end;
-  Result := '';
-  if Length(mParts) > 0 then
-  begin
-    Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFromTemplate, [string.Join(' · ', mParts)]);
-  end;
-  if AForm.About <> '' then
-  begin
-    Result := Trim(AForm.About + sLineBreak + Result);
-  end;
-end;
-
 procedure TAtlasNewIssueDialog.ApplyTemplate(AIndex: Integer);
 var
   mOld, mForm: TAtlasIssueForm;
+  mText: string;
 begin
   CurrentForm(mOld);
   FFormIndex := AIndex;
   CurrentForm(mForm);
   // Titel: Präfix der vorigen Vorlage weg, das der neuen davor (Eingetipptes bleibt).
-  FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm, WithoutPrefix(mOld, FParts.TitleEdit.Text));
+  FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm,
+    TAtlasNewIssueTemplateText.WithoutPrefix(mOld, FParts.TitleEdit.Text));
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
     FParts.TypeBox.Suggest(mForm.IssueType);
   end;
   // Markdown-Vorlage: ihr Text vor der Beschreibung von Atlas; Code bleibt beim Häkchen. Ohne Markdown-Vorlage
   // vorher und nachher bleibt die Beschreibung, wie sie ist.
-  // Bei einem Fehler bringt die Vorlage die Abschnitte für die Schritte mit; dann genügt der Befund.
-  if mForm.IsMarkdown then
+  if TAtlasNewIssueTemplateText.Description(mOld, mForm, FSetup, mText) then
   begin
-    FParts.Content.ShowText(Trim(Trim(mForm.Body) + #10#10 + FindingOf(FSetup)));
-  end
-  else if mOld.IsMarkdown then
-  begin
-    FParts.Content.ShowText(Trim(FSetup.Description));
+    FParts.Content.ShowText(mText);
   end;
   FParts.Content.ShowFormPanel((AIndex >= 0) and not mForm.IsMarkdown);
   if (AIndex < 0) or mForm.IsMarkdown then
@@ -1624,124 +1442,34 @@ begin
     Changed(nil);
     Exit;
   end;
-  FParts.Content.FormPanel.ShowForm(mForm, PrefillOf(FSetup, mForm, FParts.Content), FParts.Content.FormWidth,
-    TemplateNote(mForm));
+  FParts.Content.FormPanel.ShowForm(mForm, TAtlasNewIssueTemplateText.Prefill(FSetup, mForm,
+    FParts.Content.IncludeCodeBox.Checked, FParts.Content.Typed), FParts.Content.FormWidth,
+    TAtlasNewIssueTemplateText.Note(mForm));
   Changed(nil);
 end;
 
 function TAtlasNewIssueDialog.Target(out ATarget: TAtlasTrackerTarget): Boolean;
 var
-  mIndex: Integer;
-  mLanguage: string;
+  mPlace: TAtlasNewIssueGoal;
 begin
-  mIndex := FParts.TrackerBox.Choice;
-  Result := (mIndex >= 0) and (mIndex <= High(FSetup.Trackers));
-  if not Result then
-  begin
-    ATarget := TAtlasTrackerTarget.Create('', '', '', '');
-    Exit;
-  end;
-  ATarget := FSetup.Trackers[mIndex].Target;
-  // Projekt aus dem Feld; Create normiert (GitHub owner/repo, Schrägstriche).
-  mLanguage := ATarget.Language;
-  ATarget := TAtlasTrackerTarget.Create(ATarget.Provider, ATarget.Url, FParts.ProjectEdit.Text, ATarget.Query);
-  ATarget.Language := mLanguage;
+  mPlace := GoalOf(FParts, FSetup.Trackers);
+  ATarget := mPlace.Target;
+  Result := mPlace.Chosen;
 end;
 
 function TAtlasNewIssueDialog.CurrentForm(out AForm: TAtlasIssueForm): Boolean;
 begin
-  Result := (FFormIndex >= 0) and (FFormIndex <= High(FFields.GitHub.Forms));
-  if Result then
-  begin
-    AForm := FFields.GitHub.Forms[FFormIndex];
-  end
-  else
-  begin
-    AForm := TAtlasIssueForm.Empty;
-  end;
+  Result := TAtlasNewIssueTemplates.Create(FFields.GitHub).FormAt(FFormIndex, AForm);
 end;
 
 function TAtlasNewIssueDialog.Draft: TAtlasNewIssueDraft;
-var
-  mForm: TAtlasIssueForm;
 begin
-  Result := TAtlasNewIssueDraft.Empty;
-  Result.Title := Trim(FParts.TitleEdit.Text);
-  Result.Description := FSetup.Rules.Compose(FParts.Content.DescriptionMemo.Text, FParts.Content.CodeMemo.Text,
-    FParts.Content.IncludeCodeBox.Checked);
-  Result.IssueType := Trim(FParts.TypeBox.Text);
-  Result.Priority := Trim(FParts.PriorityBox.Text);
-  Result.Assignee := Trim(FParts.AssigneeBox.Text);
-  Result.AssignToMe := FParts.AssignToMeBox.Checked;
-  Result.TypeField := FFields.TypeField;
-  Result.PriorityField := FFields.PriorityField;
-  Result.AssigneeField := FFields.AssigneeField;
-  // GitHub (#2137): Mit Issue-Typen ist „Typ“ der Typ statt eines Labels.
-  if Length(FFields.GitHub.IssueTypes) > 0 then
-  begin
-    Result.GitHub.IssueType := Result.IssueType;
-    Result.IssueType := '';
-  end;
-  Result.GitHub.Milestone := MilestoneOf(FParts.MilestoneBox, FFields.GitHub.Milestones);
-  Result.GitHub.FieldValues := FParts.FieldRows.Values;
-  if not CurrentForm(mForm) then
-  begin
-    Exit;
-  end;
-  Result.GitHub.Labels := mForm.Labels;
-  Result.GitHub.Assignees := mForm.Assignees;
-  Result.GitHub.Projects := mForm.Projects;
-  if (Result.GitHub.IssueType = '') and (Length(FFields.GitHub.IssueTypes) > 0) then
-  begin
-    Result.GitHub.IssueType := mForm.IssueType;
-  end;
-  if not mForm.IsMarkdown then
-  begin
-    Result.Description := FSetup.Rules.Body(mForm, FParts.Content.FormPanel.Answers);
-  end;
+  Result := InputOf(Self).Draft(FSetup.Rules, FFields);
 end;
 
 function TAtlasNewIssueDialog.BrowserUrl: string;
-var
-  mTarget: TAtlasTrackerTarget;
-  mForm: TAtlasIssueForm;
-  mLink: TAtlasIssueFormLink;
-  mDraft: TAtlasNewIssueDraft;
-  mMilestone: Integer;
 begin
-  Result := '';
-  if not Target(mTarget) or not SameText(mTarget.Provider, TAtlasTrackerTarget.cGitHub) then
-  begin
-    Exit;
-  end;
-  mDraft := Draft;
-  mLink := TAtlasIssueFormLink.Empty;
-  mLink.Repository := FSetup.Rules.RepositoryPage(mTarget);
-  mLink.Title := mDraft.Title;
-  mLink.IssueType := mDraft.GitHub.IssueType;
-  mLink.Labels := mDraft.GitHub.Labels;
-  if mDraft.IssueType <> '' then
-  begin
-    mLink.Labels := mLink.Labels + [mDraft.IssueType];
-  end;
-  mMilestone := FParts.MilestoneBox.Choice;
-  if (mMilestone > 0) and (mMilestone - 1 <= High(FFields.GitHub.Milestones)) then
-  begin
-    mLink.Milestone := FFields.GitHub.Milestones[mMilestone - 1].Title;
-  end;
-  if CurrentForm(mForm) then
-  begin
-    // Labels, Zuständige und Projekte setzt das Formular auf GitHub selbst.
-    mLink.Template := mForm.FileName;
-    mLink.Labels := nil;
-    if not mForm.IsMarkdown then
-    begin
-      mLink.Fields := FSetup.Rules.LinkFields(mForm, FParts.Content.FormPanel.Answers);
-      Exit(FSetup.Rules.BrowserUrl(mLink));
-    end;
-  end;
-  mLink.Body := mDraft.Description;
-  Result := FSetup.Rules.BrowserUrl(mLink);
+  Result := InputOf(Self).BrowserUrl(FSetup.Rules, FFields, GoalOf(FParts, FSetup.Trackers));
 end;
 
 procedure TAtlasNewIssueDialog.LoadFields;

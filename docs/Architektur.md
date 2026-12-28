@@ -240,6 +240,15 @@ Die Rollen folgen dem Konzept ohne Abweichung; maßgeblich ist, wessen Interface
 
 `Tools/Check-PackageDependencies.ps1` prüft diese Regeln für alle Units unter `Packages/` und `Application/`; `Tools/Test-PackageDependencies.ps1` deckt jede Regel mit einem absichtlichen Verstoß ab. Noch nicht umgebaute Altfälle stehen in `Tools/AdapterRoles.known.txt` (je Zeile Regel, Unit, Klasse, Interface). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile, die nicht mehr vorkommt; die Liste wird nur kürzer (`-UpdateAdapterRoles` schreibt sie nach einem Umbau neu).
 
+### Hosting schrumpfen lassen (#4382)
+
+Hosting ist die größte Rolle des Plugins, und Logik im Fenster lässt sich nur mit Fenster prüfen. Zwei Listen halten den Bestand fest und dürfen nur kürzer werden; `Tools/Check-HostingBaseline.ps1` prüft sie in der CI:
+
+- `Tools/HostingUntested.known.txt`: Hosting-Units, die keine Testunit einbindet. Eine neue Hosting-Unit braucht einen Test.
+- `Tools/HostingComplexity.known.txt`: Hosting-Routinen mit zyklomatischer Komplexität über 10. Eine neue Routine bleibt darunter, eine bekannte wächst nicht.
+
+Wer ein Fenster anfasst, zieht dessen Entscheidungen (was ist wählbar, was steht wo, was passiert beim Klick) in eine Unit ohne VCL, testet sie unter Free Pascal und streicht die Zeilen. Die Listen schreibt `pwsh Tools/Check-HostingBaseline.ps1 -Update` neu, mit `-Metrics` auch die der Routinen; der Bericht dafür kommt aus `AtlasServer --check . --no-index --profile metriken --metrics --format json --output <Datei>`.
+
 ### Wann ein Interface (#4369)
 
 Ein Interface kostet eine Contract-Unit, eine Übergabe in der Composition und beim Lesen einen Sprung. Es lohnt sich, wenn mindestens eine dieser Fragen mit Ja beantwortet ist:

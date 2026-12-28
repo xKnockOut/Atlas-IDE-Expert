@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.Controls,
   Vcl.Menus,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -61,6 +62,8 @@ type
     constructor Create(AOwner: TComponent; const AActions: TAtlasIssuesQueryActions);
     /// <summary>Einträge nach AView neu bilden.</summary>
     procedure Fill(const AView: TAtlasIssuesView);
+    /// <summary>Menü unter AControl aufklappen.</summary>
+    procedure PopupBelow(AControl: TControl);
     /// <summary>Das Menü.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
@@ -68,6 +71,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.Menus,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Hosting.QueryTexts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
@@ -206,6 +210,11 @@ begin
     AddTakeOver(AView);
   end;
   Add(FMenu.Items, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueriesEdit), EditClick);
+end;
+
+procedure TAtlasIssuesQueryMenu.PopupBelow(AControl: TControl);
+begin
+  TAtlasMenus.PopupBelow(FMenu, AControl);
 end;
 
 end.

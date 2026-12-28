@@ -272,6 +272,16 @@ jobs:
           sys.exit(1 if count else 0)
           PY
 
+      - name: Verzweigte Routinen in Hosting-Units (#4382)
+        # Bestand in Tools/HostingComplexity.known.txt; jede neue oder gewachsene Routine bricht ab.
+        if: matrix.teil == 'repo'
+        shell: pwsh
+        run: |
+          Output/Linux64/Bin/AtlasServer --check . --no-index --profile metriken --metrics --format json `
+            --output "$env:RUNNER_TEMP/hosting.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./Tools/Check-HostingBaseline.ps1 -Metrics "$env:RUNNER_TEMP/hosting.json"
+
       - name: Wortgleiche Rümpfe über Units hinweg
         # Vergleicht die Rümpfe aller Routinen des Repositorys mit atlas-duplicates.json; neue Kopien und
         # entfernte, aber noch eingetragene Kopien brechen ab. Nach dem Zusammenlegen von Kopien die Baseline mit

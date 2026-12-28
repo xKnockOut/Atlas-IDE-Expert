@@ -242,6 +242,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.TestSupport,
@@ -1937,23 +1938,23 @@ begin
     mFirst := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 0);
     mSecond := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1);
     Assert.AreEqual('Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
-    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
+    Assert.IsTrue(TAtlasIssuesClick.Reacts(mRules, mView, mFirst));
     mView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
     Assert.AreEqual('🔒 Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
     Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mRules, mView, mFirst));
-    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
+    Assert.IsFalse(TAtlasIssuesClick.Reacts(mRules, mView, mFirst));
     Assert.AreEqual('Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 1), 'andere Zeile');
     Assert.StartsWith('Branch: feature/612', TAtlasTrackerIssuesText.HintAt(mRules, mView, mSecond));
-    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView, mSecond));
+    Assert.IsTrue(TAtlasIssuesClick.Reacts(mRules, mView, mSecond));
     // Die Zeile selbst ist nur mit Vorschau ein Klick, die Kennung immer.
-    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+    Assert.IsFalse(TAtlasIssuesClick.Reacts(mRules, mView,
       TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 0)));
     mView.Options.Preview := True;
-    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+    Assert.IsTrue(TAtlasIssuesClick.Reacts(mRules, mView,
       TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 0)));
-    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+    Assert.IsTrue(TAtlasIssuesClick.Reacts(mRules, mView,
       TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Key, 0)));
-    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+    Assert.IsFalse(TAtlasIssuesClick.Reacts(mRules, mView,
       TAtlasIssuesHit.Create(TAtlasIssuesHitKind.None, -1)));
   finally
     TAtlasStrings.Language := mSaved;
@@ -2084,13 +2085,13 @@ begin
     Assert.AreEqual('read #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Dismiss, 1));
     Assert.AreEqual('reason #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Reason, 1));
     Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
-    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mFrame.Rules, mFrame.View, mHit));
+    Assert.IsFalse(TAtlasIssuesClick.Reacts(mFrame.Rules, mFrame.View, mHit));
     // Auf dem gemerkten Branch schreibt „Weiterarbeiten“ nichts: Die Sperre von „Beginnen“ gilt hier nicht.
     mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
     mFrame.UpdateContent;
     Assert.AreEqual('continue #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Continue, 1));
     Assert.AreNotEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
-    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mFrame.Rules, mFrame.View, mHit));
+    Assert.IsTrue(TAtlasIssuesClick.Reacts(mFrame.Rules, mFrame.View, mHit));
   finally
     mHost.Free;
     mFake.Calls := nil;

@@ -99,6 +99,9 @@ jobs:
       - name: "Baselines: Selbsttest des Vergleichs je Kopie und der größeren Klassen"
         shell: pwsh
         run: ./Tools/Check-Baselines.ps1 -SelfTest
+      - name: "Hosting: Selbsttest der Bestandslisten (#4382)"
+        shell: pwsh
+        run: ./Tools/Check-HostingBaseline.ps1 -SelfTest
       - name: "Kandidaten: Selbsttest der Regel vor einer stabilen Version"
         shell: pwsh
         run: ./Tools/Check-ReleaseCandidate.ps1 -SelfTest
@@ -148,6 +151,9 @@ jobs:
             $ref = 'HEAD'
           }
           ./Tools/Check-Baselines.ps1 -BaseRef $ref -DuplicatesReason $grund -LargerClasses $klassen
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Hosting-Units ohne Test: keine neue, und die Liste wächst nicht. Die Routinen prüft linux-server.yml (#4382).
+          ./Tools/Check-HostingBaseline.ps1 -BaseRef $ref
       - name: Keine Ausgaben auf stdout
         shell: pwsh
         run: ./Tools/Check-ConsoleOutput.ps1
