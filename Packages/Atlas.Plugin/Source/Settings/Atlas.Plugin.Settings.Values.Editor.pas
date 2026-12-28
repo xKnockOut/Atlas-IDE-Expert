@@ -357,9 +357,7 @@ uses
   System.Math,
   System.SysUtils,
   System.StrUtils,
-  Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Settings.StatusBarItems,
-  Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.UnitProfile.Layout;
 
 const

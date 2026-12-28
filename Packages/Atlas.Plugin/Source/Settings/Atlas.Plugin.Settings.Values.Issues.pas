@@ -44,14 +44,12 @@ type
     class function Defaults: TAtlasPluginIssueWorkSettings; static;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
-  private
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Plugin.Settings.IssueNotify;
+  System.SysUtils;
 
 { TAtlasPluginIssuesSettings }
 

@@ -81,9 +81,6 @@ type
     procedure SetStopAndLaunchDefaults;
     /// <summary>Werte ab debug.inlineValues über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
     procedure ExchangeStopAndLaunch(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben der Haltepunkte (Ereignis, Datenzugriff, Prüfung, Methoden, Fenster …); Teil von
-    /// Defaults.</summary>
-    procedure SetBreakpointDefaults;
   end;
 
 implementation
@@ -91,8 +88,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
-  Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.Text.StepFilter;
+  Atlas.Plugin.Settings.VisualizerKinds;
 
 { TAtlasPluginDebugSettings }
 
@@ -104,7 +100,6 @@ begin
   Result.DebugVisualizerMaxLength := TAtlasVisualizerSettings.cDefaultMaxLength;
   Result.DebugStepIntoTarget := True;
   Result.DebugStepIntoTargetKey := cKeyCtrl + cKeyAlt + cKeyF7; // Strg+Alt+F7
-  Result.SetBreakpointDefaults;
   Result.SetStopAndLaunchDefaults;
 end;
 
@@ -126,11 +121,6 @@ begin
   AIo.Flag('DebugStepIntoTarget', DebugStepIntoTarget);
   AIo.Number('DebugStepIntoTargetKey', DebugStepIntoTargetKey);
   ExchangeStopAndLaunch(AIo);
-end;
-
-procedure TAtlasPluginDebugSettings.SetBreakpointDefaults;
-begin
-  // Ohne diese Zeilen hingen beide Werte vom Speicher ab (Vorgabe aus, #871; aufgefallen bei #3885/#3886).
 end;
 
 procedure TAtlasPluginDebugSettings.SetStopAndLaunchDefaults;
