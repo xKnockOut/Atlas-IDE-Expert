@@ -18,7 +18,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract;
 
 type
@@ -61,6 +60,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.PathKeys,

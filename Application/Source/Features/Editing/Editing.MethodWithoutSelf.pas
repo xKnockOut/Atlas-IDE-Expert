@@ -45,7 +45,6 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.MethodWithoutSelf.Lookup,
   Editing.MethodWithoutSelf.Types;
@@ -88,6 +87,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TreeCache,
   System.SysUtils,

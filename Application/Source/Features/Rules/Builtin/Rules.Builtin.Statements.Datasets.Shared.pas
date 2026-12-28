@@ -71,7 +71,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Generics.Shared,
   Rules.Builtin.Generics.GenericConstraintViolated,
   Rules.Trees,

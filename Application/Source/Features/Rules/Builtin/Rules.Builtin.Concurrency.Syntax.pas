@@ -89,7 +89,6 @@ uses
   System.JSON,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Text.Json,
   Rules.Derived,
   Rules.Trees;

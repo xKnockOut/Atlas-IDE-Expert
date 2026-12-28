@@ -41,7 +41,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,

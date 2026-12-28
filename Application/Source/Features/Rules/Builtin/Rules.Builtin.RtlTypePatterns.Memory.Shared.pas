@@ -7,7 +7,6 @@ unit Rules.Builtin.RtlTypePatterns.Memory.Shared;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Localization.Texts;
 

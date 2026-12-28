@@ -24,7 +24,6 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Editing.SlashCommands;
 
 type

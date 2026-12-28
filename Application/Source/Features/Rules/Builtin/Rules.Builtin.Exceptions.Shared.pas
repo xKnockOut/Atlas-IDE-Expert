@@ -110,8 +110,7 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Pascal.TokenCursor;
 
 function RangeOf(const ATokens: TTokens; AFirst, ALast: Integer): TTextRange;
 begin
