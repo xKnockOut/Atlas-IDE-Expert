@@ -88,7 +88,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Semantics.OrdinalConstants,

@@ -3,7 +3,9 @@
     "Erzeugte Dateien und das Skript, das sie schreibt (#3855). Eine Quelle für Tools/Check-GeneratedUntouched.ps1",
     "(Pull Requests ändern diese Dateien nicht) und das MCP-Werkzeug get_generated_files (Liste samt Änderungsstand",
     "gegenüber dem Integrationsbranch) und check_ci. path ist eine Git-Pfadangabe (Platzhalter * erlaubt).",
-    "mixed: von Hand gepflegte Dateien, in denen nur die Zahlen der Zeilen mit einem Text aus numbersIn erzeugt sind."
+    "mixed: von Hand gepflegte Dateien, in denen nur die Zahlen der Zeilen mit einem Text aus numbersIn erzeugt sind.",
+    "In den Testprojekten sind nur die Unit-Listen erzeugt; wer Projektoptionen oder Programmrumpf ändert, setzt das",
+    "Label erzeugte-dateien-ok (docs/Zusammenfuehren.md)."
   ],
   "files": [
     { "path": "Application/Source/Features/Mcp/Mcp.DocsIndexData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
@@ -17,7 +19,11 @@
     { "path": "docs/Einstellungen.md", "script": "Tools/Update-ConfigDoc.ps1" },
     { "path": "docs/en/Settings.md", "script": "Tools/Update-ConfigDoc.ps1" },
     { "path": "docs/Regeln.md", "script": "Tools/Update-RuleCatalog.ps1" },
-    { "path": "docs/en/Rules.md", "script": "Tools/Update-RuleCatalog.ps1" }
+    { "path": "docs/en/Rules.md", "script": "Tools/Update-RuleCatalog.ps1" },
+    { "path": "Tests/Atlas.Tests.dpr", "script": "Tools/Update-TestProjects.ps1" },
+    { "path": "Tests/Atlas.Tests.dproj", "script": "Tools/Update-TestProjects.ps1" },
+    { "path": "Tests/Atlas.Plugin.Tests.dpr", "script": "Tools/Update-TestProjects.ps1" },
+    { "path": "Tests/Atlas.Plugin.Tests.dproj", "script": "Tools/Update-TestProjects.ps1" }
   ],
   "mixed": [
     { "path": "README.md", "script": "Tools/Update-RuleCatalog.ps1", "numbersIn": ["check rules", "Prüfregeln"] },

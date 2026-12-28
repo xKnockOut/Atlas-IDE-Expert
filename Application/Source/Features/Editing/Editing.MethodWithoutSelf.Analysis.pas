@@ -9,7 +9,6 @@ unit Editing.MethodWithoutSelf.Analysis;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.MethodWithoutSelf.Lookup,
   Atlas.Common.Pascal.TreeCache,

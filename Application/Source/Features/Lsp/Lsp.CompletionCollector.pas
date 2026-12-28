@@ -22,7 +22,6 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion.TypeFit,

@@ -132,7 +132,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
-  Atlas.Core.VersionControl.TestSupport,
+  Atlas.VersionControl.Repository.TestSupport,
   Core.GitCall,
   Core.VersionControlChanges,
   Shell.Composition.Platform;

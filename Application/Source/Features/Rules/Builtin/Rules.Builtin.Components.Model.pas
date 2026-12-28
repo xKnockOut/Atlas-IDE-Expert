@@ -161,7 +161,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Derived,
   Atlas.Text.Lines,
   Rules.Trees;

@@ -65,8 +65,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math,
-  Atlas.Common.Configuration.Contract;
+  System.Math;
 
 function Before(const A, B: TTextPosition): Boolean;
 begin

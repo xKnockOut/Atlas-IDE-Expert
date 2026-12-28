@@ -20,6 +20,7 @@
        gilt für Plugin-Units (Packages/Atlas.IDE.*/Source) ebenso wie für
        Server-Units (Application/Source): Eine Server-Unit, die eine neue
        Server-Unit einbindet, zieht diese ins Testprojekt (#2309).
+    Die Einträge schreibt Tools/Update-TestProjects.ps1 (#4385), auf Prepare/** die CI.
     Die Testkategorie je Modul (#1455) prüft die Regel dunitx-category-required (#2747, Tabelle in
     atlas.json), nicht mehr dieses Skript.
     6. Keine Unit mit ToolsAPI (oder DesignIntf, DockForm, …) im Abschluss von
@@ -47,6 +48,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'TestProjects.ps1')
 
 $testFiles = Get-ChildItem -Path (Join-Path $Root 'Tests') -Recurse -File -Filter '*.pas'
 $dpr = [IO.File]::ReadAllText((Join-Path $Root 'Tests/Atlas.Tests.dpr'))
@@ -71,35 +73,13 @@ foreach ($file in $testFiles | Where-Object { $_.Name -like '*.Tests.pas' }) {
     }
 }
 
-function Get-UsedUnits([string] $Text) {
-    # Zeichenketten zuerst (in einem Zug, damit „//“ oder „{“ darin kein Kommentar beginnt): Beispiele im Regelkatalog
-    # nennen „uses ToolsAPI“ in Texten.
-    $plain = [regex]::Replace($Text, "(?s)'(?:[^'\r\n]|'')*'|\{.*?\}|\(\*.*?\*\)|//[^\n]*", ' ')
-    $units = @()
-    foreach ($clause in [regex]::Matches($plain, '(?is)\buses\b(.*?);')) {
-        foreach ($name in $clause.Groups[1].Value -split ',') {
-            $unit = ($name.Trim() -split '\s+')[0]
-            if ($unit) { $units += $unit }
-        }
-    }
-    return $units
-}
-
 # Units, die Delphi im Testprojekt nur über die dpr findet (#2309): alle Quellen unter Packages/*/Source und
 # Application/Source außer den Packages, deren Dcu-Ordner im Suchpfad des Testprojekts steht, und Atlas.Linux.
 # Je Testprojekt (Atlas.Tests, Atlas.Plugin.Tests, #3536) der Abschluss: was es aus der dpr und seinen Testunits
 # über uses erreicht, muss in seiner dpr stehen. Liefert die erreichten Units (Schlüssel klein) und trägt Verstöße ein.
 function Get-TestProjectClosure([string] $Name, [string] $DprText, [string] $DprojFile, $Files) {
     $dprojText = [IO.File]::ReadAllText((Join-Path $Root $DprojFile))
-    $onSearchPath = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($path in [regex]::Matches($dprojText, '<DCC_UnitSearchPath>([^<]*)</DCC_UnitSearchPath>')) {
-        foreach ($entry in $path.Groups[1].Value -split ';') {
-            if ($entry -match '\\Dcu\\([\w.]+)\\?$') { [void]$onSearchPath.Add($Matches[1]) }
-        }
-    }
-    $listedDirs = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory |
-        Where-Object { -not $onSearchPath.Contains($_.Name) -and $_.Name -ne 'Atlas.Linux' } |
-        ForEach-Object { Join-Path $_.FullName 'Source' }) + @(Join-Path $Root 'Application/Source')
+    $listedDirs = @(Get-ListedPackageFolders $Root $dprojText) + @(Join-Path $Root 'Application/Source')
     $listedFiles = @{}
     foreach ($file in $listedDirs | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem -Path $_ -Recurse -File -Filter '*.pas' }) {
         $listedFiles[$file.BaseName.ToLowerInvariant()] = $file
@@ -107,33 +87,11 @@ function Get-TestProjectClosure([string] $Name, [string] $DprText, [string] $Dpr
     $inDpr = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($m in [regex]::Matches($DprText, "(?m)^\s*([\w.]+)\s+in\s+'")) { [void]$inDpr.Add($m.Groups[1].Value) }
     $needed = @{}
-    $queue = [System.Collections.Generic.Queue[string]]::new()
     foreach ($unit in $inDpr) {
         $key = $unit.ToLowerInvariant()
-        if ($listedFiles.ContainsKey($key) -and -not $needed.ContainsKey($key)) {
-            $needed[$key] = "Tests/$Name.dpr"
-            $queue.Enqueue($key)
-        }
+        if ($listedFiles.ContainsKey($key)) { $needed[$key] = "Tests/$Name.dpr" }
     }
-    foreach ($file in $Files) {
-        foreach ($unit in Get-UsedUnits ([IO.File]::ReadAllText($file.FullName))) {
-            $key = $unit.ToLowerInvariant()
-            if ($listedFiles.ContainsKey($key) -and -not $needed.ContainsKey($key)) {
-                $needed[$key] = [IO.Path]::GetRelativePath($Root, $file.FullName)
-                $queue.Enqueue($key)
-            }
-        }
-    }
-    while ($queue.Count -gt 0) {
-        $key = $queue.Dequeue()
-        foreach ($unit in Get-UsedUnits ([IO.File]::ReadAllText($listedFiles[$key].FullName))) {
-            $used = $unit.ToLowerInvariant()
-            if ($listedFiles.ContainsKey($used) -and -not $needed.ContainsKey($used)) {
-                $needed[$used] = $listedFiles[$key].BaseName
-                $queue.Enqueue($used)
-            }
-        }
-    }
+    Add-ReachedUnits $needed $listedFiles $Files $Root
     foreach ($key in $needed.Keys) {
         $unit = $listedFiles[$key].BaseName
         if (-not $inDpr.Contains($unit)) {
@@ -156,7 +114,7 @@ $plugin = Get-TestProjectClosure 'Atlas.Plugin.Tests' $pluginDpr 'Tests/Atlas.Pl
 $designideUnits = @('ToolsAPI', 'DesignIntf', 'DesignEditors', 'DockForm', 'PaletteAPI')
 foreach ($key in $main.Needed.Keys) {
     $file = $main.Listed[$key]
-    foreach ($unit in Get-UsedUnits ([IO.File]::ReadAllText($file.FullName))) {
+    foreach ($unit in Get-UsedUnitsOfFile $file.FullName) {
         if ($designideUnits -contains $unit -or $unit -like 'ToolsAPI.*') {
             $problems += "$([IO.Path]::GetRelativePath($Root, $file.FullName)): bindet $unit ein (nur in designide.dcp) und gehört in Tests/Atlas.Plugin.Tests.dpr, nicht in den Abschluss von Tests/Atlas.Tests.dpr (#3536)"
         }
@@ -223,6 +181,7 @@ foreach ($file in $testFiles) {
 if ($problems.Count -gt 0) {
     Write-Host 'Fehlende Tests (#415):' -ForegroundColor Red
     $problems | Sort-Object | ForEach-Object { Write-Host "  $_" }
+    Write-Host 'Fehlende Einträge in den Testprojekten schreibt pwsh Tools/Update-TestProjects.ps1.'
     exit 1
 }
 

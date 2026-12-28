@@ -26,7 +26,6 @@ unit Atlas.Common.Sbom.KnownLibraries;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract;
 
 type
@@ -48,6 +47,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   Atlas.Common.Sbom.PackageUrl;
 

@@ -5,9 +5,9 @@ Branch mergen und die wiederkehrenden Konflikte selbst lösen.
 Parallele Pull Requests ändern immer dieselben Stellen. Dieses Skript löst davon, was
 sich ohne Urteil lösen lässt, und lässt alles andere als Konflikt stehen:
 
-- Erzeugte Dateien (Einstellungsdoku, Regeldoku, Schema- und Katalog-Units): Stand des
-  Integrationsbranches übernehmen und danach mit Update-ConfigDoc.ps1 und
-  Update-RuleCatalog.ps1 neu erzeugen. Von Hand gelöst wären sie sofort wieder veraltet.
+- Erzeugte Dateien (Einstellungsdoku, Regeldoku, Schema- und Katalog-Units, Testprojekte): Stand des
+  Integrationsbranches übernehmen und danach mit Update-ConfigDoc.ps1, Update-RuleCatalog.ps1 und
+  Update-TestProjects.ps1 neu erzeugen. Von Hand gelöst wären sie sofort wieder veraltet.
   Auf Prepare/** bleibt es beim übernommenen Stand: Dort erzeugt sie die CI, ein Pull Request ändert sie nicht.
 - Reine Ergänzungen beider Seiten an derselben Stelle (Listen in .dpr/.dpk/.dproj,
   Tools/Linux/FpcTests.txt, Tabellenzeilen und Aufzählungen in Markdown): beide behalten, erst
@@ -63,6 +63,10 @@ ABGELEITET = [
     ('docs/Regeln.md', 'rules'),
     ('docs/en/Rules.md', 'rules'),
     ('Application/Source/Features/Rules/Rules.Catalog.Data*.pas', 'rules'),
+    ('Tests/Atlas.Tests.dpr', 'tests'),
+    ('Tests/Atlas.Tests.dproj', 'tests'),
+    ('Tests/Atlas.Plugin.Tests.dpr', 'tests'),
+    ('Tests/Atlas.Plugin.Tests.dproj', 'tests'),
     ('atlas-duplicates.json', 'duplicates'),
     ('Tools/TestWarmUps.baseline.json', 'warmups'),
 ]
@@ -70,12 +74,14 @@ ABGELEITET = [
 WERKZEUGE = {
     'config': ['Tools/Update-ConfigDoc.ps1'],
     'rules': ['Tools/Update-RuleCatalog.ps1'],
+    # Unit-Listen der Testprojekte: aus dem Verzeichnisbaum (#4385).
+    'tests': ['Tools/Update-TestProjects.ps1'],
     # Liste der Aufwärm-Routinen: aus dem Quelltext neu geschrieben, darf nur sinken.
     'warmups': ['Tools/Check-TestWarmUps.ps1', '-Update'],
 }
 
 # Diese Dateien erzeugt auf Prepare/** die CI (Tools/Update-Generated.ps1).
-CI_ERZEUGT = {'config', 'rules'}
+CI_ERZEUGT = {'config', 'rules', 'tests'}
 
 # Baseline wortgleicher Rümpfe: schreibt AtlasServer, nicht pwsh.
 DUPLIKATE_AUFRUF = ['--check', '.', '--check-duplicates', '--update-baseline']
@@ -333,6 +339,7 @@ def selbsttest():
             fehler += 1
     for pfad, soll in [('docs/Einstellungen.md', 'config'),
                        ('Application/Source/Features/Rules/Rules.Catalog.Data.De.Architecture.pas', 'rules'),
+                       ('Tests/Atlas.Tests.dproj', 'tests'),
                        ('atlas-duplicates.json', 'duplicates'),
                        ('README.md', None)]:
         if werkzeug_fuer(pfad) != soll:
@@ -346,9 +353,9 @@ def selbsttest():
             fehler += 1
     # Auf Prepare/** erzeugt die CI; ein Pull Request mit neu erzeugten Dateien scheitert dort.
     for ziel, soll in [('Prepare/v2.6.0', {'duplicates', 'warmups'}),
-                       ('main-merging', {'config', 'rules', 'duplicates', 'warmups'})]:
-        if hier_erzeugen({'config', 'rules', 'duplicates', 'warmups'}, ziel) != soll:
-            print(f'{ziel}: erzeugt {hier_erzeugen({"config", "rules", "duplicates", "warmups"}, ziel)} statt {soll}')
+                       ('main-merging', {'config', 'rules', 'tests', 'duplicates', 'warmups'})]:
+        if hier_erzeugen({'config', 'rules', 'tests', 'duplicates', 'warmups'}, ziel) != soll:
+            print(f'{ziel}: erzeugt {hier_erzeugen({"config", "rules", "tests", "duplicates", "warmups"}, ziel)} statt {soll}')
             fehler += 1
     print('Selbsttest ' + ('fehlgeschlagen' if fehler else 'in Ordnung'))
     return 1 if fehler else 0

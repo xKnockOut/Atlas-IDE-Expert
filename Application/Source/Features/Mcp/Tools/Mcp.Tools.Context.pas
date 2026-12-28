@@ -187,7 +187,6 @@ function CheckSourceOf(const AWorkspace: IMcpWorkspace): TPascalSourceFunc;
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   System.IOUtils,
   System.StrUtils,
   Atlas.Common.JsonRpc.Contract,

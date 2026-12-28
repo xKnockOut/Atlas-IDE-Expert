@@ -52,7 +52,6 @@ uses
   System.SysUtils,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.CodeActions.Contract,
   Editing.Extract.Shared;

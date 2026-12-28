@@ -18,8 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Pascal.Contract;
 
 type
   TStringLiterals = class

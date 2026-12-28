@@ -16,7 +16,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.CodeActions.Contract,
-  Atlas.Common.Configuration.Contract,
   Editing.AssignmentSwap,
   Atlas.Common.Semantics.Contract;
 

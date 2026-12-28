@@ -35,7 +35,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
