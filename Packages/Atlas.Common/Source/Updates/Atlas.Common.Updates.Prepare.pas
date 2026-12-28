@@ -18,9 +18,11 @@
 ///    Download mit sourceConfirm, und das Plugin fragt. Gebaute Packages sind
 ///    nicht an den Herausgeber gebunden; das Protokoll sagt es.
 /// 3. Sicher nach &lt;Staging&gt;\files entpacken und die Signaturen prüfen: Ist
-///    AtlasUpdate.exe selbst signiert, müssen alle EXE und BPL des Pakets
+///    AtlasUpdate.exe selbst signiert, müssen alle EXE, BPL und DLL des Pakets
 ///    gültig und mit demselben Schlüssel signiert sein (Fingerabdruck, nicht
-///    der Name; kein Wechsel auf unsignierte Dateien). Ist der Herausgeber
+///    der Name; kein Wechsel auf unsignierte Dateien). Mitgelieferte Dateien
+///    anderer Hersteller (cForeignFiles) behalten deren Signatur; für sie gilt
+///    der Name, weil die Hersteller ihre Schlüssel wechseln. Ist der Herausgeber
 ///    einer Datei nicht lesbar, gilt sie als unsigniert. Unsignierte Releases
 ///    prüft nur die Prüfsumme.
 /// 4. Kandidaten für die Auswahl bestimmen und state.json auf ready setzen.
@@ -63,7 +65,8 @@ type
     procedure Fetch(const AFile: TUpdateFile; const AName: string; AFrom, ATo: Integer; const ATargetDir: string);
     /// <summary>Vergleicht die Authenticode-Signatur jeder EXE, BPL und DLL des neuen Aufbaus mit der der laufenden
     /// AtlasUpdate.exe. Ist diese nicht signiert (eigener Build), nur Protokolleintrag; sonst EUpdateError, wenn eine
-    /// Datei unsigniert ist oder einen anderen Herausgeber hat.</summary>
+    /// Datei unsigniert ist oder einen anderen Herausgeber hat (bei cForeignFiles auch als den dort genannten).
+    /// </summary>
     procedure CheckSignatures;
     /// <summary>Weg ohne passendes Paket: prüft den Kommandozeilen-Compiler (sonst EUpdateError noCompiler), lädt den
     /// Quelltext, baut die Packages und legt sie in den neuen Aufbau.</summary>
@@ -122,7 +125,20 @@ type
   TPrepareText = (Loading, Unsigned, FromSource, ManifestUnsigned, Failed);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Mitgelieferte Datei eines anderen Herstellers.</summary>
+  TForeignFile = record
+    /// <summary>Pfad im Paket.</summary>
+    FileName: string;
+    /// <summary>Herausgeber, wie ihn das Zertifikat nennt.</summary>
+    Publisher: string;
+  end;
+
 const
+  /// <summary>Dateien, die mit der Signatur ihres Herstellers ausgeliefert werden (#4373). release.yml prüft sie vor
+  /// dem Packen auf denselben Herausgeber.</summary>
+  cForeignFiles: array[0..0] of TForeignFile = (
+    (FileName: 'WebView2Loader.dll'; Publisher: 'Microsoft Corporation'));
+
   cTexts: array[TPrepareText] of TAtlasText = (
     (De: 'Lade %s'; En: 'Downloading %s'),
     (De: 'AtlasUpdate.exe ist nicht signiert: nur die Prüfsumme sichert das Paket.';
@@ -318,6 +334,19 @@ begin
   Result := AFile.EndsWith('.exe', True) or AFile.EndsWith('.bpl', True) or AFile.EndsWith('.dll', True);
 end;
 
+/// <summary>Trägt AFile (Pfad im Paket) mit ASignature die Signatur des Herstellers, von dem sie stammt?</summary>
+function IsFromForeignPublisher(const AFile: string; const ASignature: TUpdateSignature): Boolean;
+var
+  mForeign: TForeignFile;
+begin
+  Result := False;
+  for mForeign in cForeignFiles do
+  begin
+    Result := Result or (SameText(AFile, mForeign.FileName) and ASignature.IsComplete and
+      SameText(ASignature.Subject, mForeign.Publisher));
+  end;
+end;
+
 procedure TUpdatePreparation.CheckSignatures;
 var
   mOwn, mSignature: TUpdateSignature;
@@ -348,7 +377,7 @@ begin
     begin
       raise EUpdateError.CreateCode(TUpdateErrors.cUnsigned, mFile);
     end;
-    if not mSignature.SameSigner(mOwn) then
+    if not (mSignature.SameSigner(mOwn) or IsFromForeignPublisher(mFile, mSignature)) then
     begin
       raise EUpdateError.CreateCode(TUpdateErrors.cSignature, mFile);
     end;

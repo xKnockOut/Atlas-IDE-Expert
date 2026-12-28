@@ -7266,6 +7266,7 @@ uses
   Atlas.Common.Updates.Tests in 'Common\Updates\Atlas.Common.Updates.Tests.pas',
   Atlas.Common.Updates.ManifestSignature.Tests in 'Common\Updates\Atlas.Common.Updates.ManifestSignature.Tests.pas',
   Atlas.Common.Updates.Prepare.Tests in 'Common\Updates\Atlas.Common.Updates.Prepare.Tests.pas',
+  Atlas.Windows.Updates.Adapters.Builder.Tests in 'Windows\Updates\Atlas.Windows.Updates.Adapters.Builder.Tests.pas',
   Atlas.Windows.Updates.Adapters.Trust.Tests in 'Windows\Updates\Atlas.Windows.Updates.Adapters.Trust.Tests.pas',
   Atlas.Common.Updates.Apply.Tests in 'Common\Updates\Atlas.Common.Updates.Apply.Tests.pas',
   Atlas.Common.Monitor.Servers.Tests in 'Common\Monitor\Atlas.Common.Monitor.Servers.Tests.pas',

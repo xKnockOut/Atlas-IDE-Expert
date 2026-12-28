@@ -1931,6 +1931,7 @@ Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
 Atlas.Common.Updates.Prepare.Tests
 Atlas.Common.Updates.Tests
+Atlas.Windows.Updates.Adapters.Builder.Tests
 
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
