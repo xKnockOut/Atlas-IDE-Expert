@@ -35,6 +35,8 @@ jobs:
         id: stand
         env:
           MERGE_GROUP_BASIS: ${{ github.event.merge_group.base_sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMMER: ${{ github.event.pull_request.number }}
         run: |
           # Pull Request: Merge-Commit, erster Elter ist das Ziel. Merge Queue: Stand des Ziels vor der Gruppe.
           # workflow_dispatch: Basis mit main-merging.
@@ -47,12 +49,20 @@ jobs:
             basis=$(git merge-base HEAD origin/main-merging)
           fi
           echo "basis=$basis" >> "$GITHUB_OUTPUT"
+          # Das Label wird hier gelesen, nicht aus dem Ereignis: Beim Öffnen fehlt es dort noch. Nach dem Setzen
+          # genügt es, den Lauf neu zu starten.
+          erlaubt=0
+          if [ -n "$PR_NUMMER" ]; then
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMMER" --jq '.labels[].name')
+            if grep -qx 'erzeugte-dateien-ok' <<< "$labels"; then erlaubt=1; fi
+          fi
+          echo "erzeugte_ok=$erlaubt" >> "$GITHUB_OUTPUT"
       - name: Erzeugte Dateien nicht im Pull Request, hier erzeugen (Prepare/**)
         if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
         env:
           BASIS: ${{ steps.stand.outputs.basis }}
-          ALLOW_GENERATED: ${{ contains(github.event.pull_request.labels.*.name, 'erzeugte-dateien-ok') && '1' || '0' }}
+          ALLOW_GENERATED: ${{ steps.stand.outputs.erzeugte_ok }}
         run: |
           # Push auf Prepare/**: kein Pull Request, also kein Vergleichsstand; nur erzeugen.
           if ($env:BASIS) {
@@ -72,7 +82,7 @@ jobs:
         shell: pwsh
         env:
           # Abgleich von main-merging nach Prepare/**: Label erzeugte-dateien-ok (docs/Zusammenfuehren.md).
-          ALLOW_GENERATED: ${{ contains(github.event.pull_request.labels.*.name, 'erzeugte-dateien-ok') && '1' || '0' }}
+          ALLOW_GENERATED: ${{ steps.stand.outputs.erzeugte_ok }}
           BASIS: ${{ steps.stand.outputs.basis }}
         run: |
           if ($env:BASIS) { ./Tools/Update-Changelog.ps1 -Check -Base $env:BASIS }
