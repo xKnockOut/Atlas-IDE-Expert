@@ -106,18 +106,19 @@ function UniquePaths(const ABase: string; const AItems: TArray<string>): TArray<
 var
   mItems: TList<string>;
   mItem: string;
-  mPath: string;
-  mKnown: TList<string>;
+  mPath, mKey: string;
+  mKnown: TDictionary<string, Boolean>;
 begin
   mItems := TList<string>.Create;
-  mKnown := TList<string>.Create;
+  mKnown := TDictionary<string, Boolean>.Create;
   try
     for mItem in AItems do
     begin
       mPath := TProjectPaths.Combine(ABase, mItem);
-      if not mKnown.Contains(TPathKeys.KeyOf(mPath)) then
+      mKey := TPathKeys.KeyOf(mPath);
+      if not mKnown.ContainsKey(mKey) then
       begin
-        mKnown.Add(TPathKeys.KeyOf(mPath));
+        mKnown.Add(mKey, True);
         mItems.Add(mPath);
       end;
     end;
