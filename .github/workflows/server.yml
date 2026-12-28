@@ -23,8 +23,8 @@ name: Server und Tests
 # den Grund nur in der Zusammenfassung; einen Check-Run darf das lesende Token
 # eines Forks nicht anlegen. Zum Bauen den Branch ins eigene Repository holen.
 #
-# Push auf main-merging löst den Lauf ebenfalls aus: Ein Übersetzungsfehler im
-# Integrationszweig fällt dann nach Minuten auf statt erst vor dem Release. Das
+# Push auf Prepare/** und main-merging löst den Lauf ebenfalls aus: Ein Übersetzungsfehler
+# fällt dann nach Minuten auf statt erst vor dem Release. Das
 # blockiert nichts; ohne Runner meldet der Lauf dort nur neutral.
 #
 # Neue Pushes auf denselben Branch brechen einen laufenden Build ab: Jeder Lauf
@@ -34,7 +34,7 @@ name: Server und Tests
 on:
   push:
     # Branch-Filter unterscheiden Groß- und Kleinschreibung: Die Wartungszweige heißen Release/v<Version>.
-    branches: [main, main-merging, 'release/**', 'Release/**']
+    branches: [main, main-merging, 'release/**', 'Release/**', 'Prepare/**']
   pull_request:
 
 permissions:
