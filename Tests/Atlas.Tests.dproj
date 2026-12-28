@@ -1165,7 +1165,6 @@
         <DCCReference Include="Application\Features\Editing\Editing.MemberOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
-        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormValues.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
@@ -1422,7 +1421,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Snippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Composite.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Fixed.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.FixedCompletion.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Server.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Budget.Tests.pas"/>
@@ -5528,7 +5527,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Derived.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Trees.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Engine.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Rules\Rules.GoldenCorpus.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.GoldenCorpus.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.InstructionFiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Instructions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Rules.Internals.OwnershipTree.pas"/>

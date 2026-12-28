@@ -3,7 +3,7 @@
 /// Datenquelle mit festen Einträgen (#408): für Tests der Oberfläche ohne
 /// Server (#415) und für den Fall eines langsamen Providers (#409, #431). Mit
 /// ADelayMs &gt; 0 liefert sie erst nach dieser Zeit und lässt sich solange abbrechen.</remarks>
-unit Atlas.IDE.Editor.Completion.Providers.Fixed;
+unit Atlas.Tests.FixedCompletion;
 
 interface
 
@@ -33,34 +33,13 @@ type
 
 implementation
 
-
-uses
-  Atlas.Plugin.Localization.Language;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TFixedText = (CompletionFixed);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TAtlasLanguage, TFixedText] of string = (
-    ('Vervollständigung (fest)'),
-    ('Completion (fixed)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TFixedText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 { TAtlasFixedCompletionProvider }
 
 constructor TAtlasFixedCompletionProvider.Create(const AItems: TAtlasCompletionItems; ADelayMs: Cardinal;
   AIncomplete: Boolean);
 begin
   inherited Create;
-  Name := UiText(TFixedText.CompletionFixed);
+  Name := 'Vervollständigung (fest)';
   FItems := AItems;
   FDelayMs := ADelayMs;
   FIncomplete := AIncomplete;
@@ -98,8 +77,5 @@ begin
   end;
   Result := FItems;
 end;
-
-initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Providers.Fixed', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

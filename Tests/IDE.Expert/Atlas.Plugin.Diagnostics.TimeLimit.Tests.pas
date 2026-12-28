@@ -89,7 +89,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Composite,
   Atlas.IDE.Editor.Completion.Internals.Async,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Providers.Server,

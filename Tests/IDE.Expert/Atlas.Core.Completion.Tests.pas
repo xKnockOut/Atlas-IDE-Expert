@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Composite,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Matching,

@@ -506,7 +506,6 @@
         </DCCReference>
         <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.Settings.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.RegistryStore.pas"/>
-        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorSettings.pas"/>
         <DCCReference Include="Source\Core\Host\Atlas.IDE.Base.Core.Host.pas"/>
         <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Options.pas"/>
