@@ -81,6 +81,9 @@ type
     /// <summary>Gültige Kennungen und die Namen der Schritte.</summary>
     [Test]
     procedure IdsAndStepKeys;
+    /// <summary>„restart“ kennt nur den Prüfpunkt, den der Ablauf selbst misst.</summary>
+    [Test]
+    procedure RestartNeedsTheHangMeter;
   end;
 
 implementation
@@ -532,6 +535,20 @@ begin
   Assert.AreEqual(TPath.Combine(FFolder, 'b.json'), mSets[1].SourceFile);
 end;
 
+procedure TAtlasScenarioReaderTests.RestartNeedsTheHangMeter;
+const
+  cText = '{"set": "x", "title": "x", "project": "p.dproj", "scenarios": [{"id": "a", "title": "a", "area": "a", ' +
+    '"file": "a.pas", "steps": [{"restart": "%s"}], "expect": [{"probe": "hang.max", "below": 5}]}]}';
+var
+  mSet: TAtlasScenarioSet;
+begin
+  mSet := TAtlasScenarioReader.ReadText(Format(cText, ['hang.max']), 'x.json');
+  Assert.AreEqual('', mSet.Scenarios[0].Invalid);
+  Assert.AreEqual(Ord(TAtlasScenarioStepKind.Restart), Ord(mSet.Scenarios[0].Steps[0].Kind));
+  mSet := TAtlasScenarioReader.ReadText(Format(cText, ['guard.tripped']), 'x.json');
+  Assert.AreNotEqual('', mSet.Scenarios[0].Invalid);
+end;
+
 procedure TAtlasScenarioReaderTests.IdsAndStepKeys;
 var
   mKeys: TArray<string>;
@@ -546,7 +563,7 @@ begin
   Assert.IsFalse(TAtlasScenarioReader.IsValidId('a"b'));
   Assert.IsFalse(TAtlasScenarioReader.IsValidId('ä'));
   mKeys := TAtlasScenarioReader.StepKeys;
-  Assert.AreEqual(7, Integer(Length(mKeys)));
+  Assert.AreEqual(8, Integer(Length(mKeys)));
   Assert.AreEqual('command', mKeys[0]);
   Assert.AreEqual('key', mKeys[1]);
   Assert.AreEqual('waitFor', mKeys[2]);
@@ -554,6 +571,7 @@ begin
   Assert.AreEqual('unload', mKeys[4]);
   Assert.AreEqual('load', mKeys[5]);
   Assert.AreEqual('fault', mKeys[6]);
+  Assert.AreEqual('restart', mKeys[7]);
 end;
 
 initialization

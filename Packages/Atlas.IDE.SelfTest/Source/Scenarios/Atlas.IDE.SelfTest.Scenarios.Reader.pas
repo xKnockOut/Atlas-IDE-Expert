@@ -35,7 +35,8 @@ type
     class function ReadFile(const AFileName: string): TAtlasScenarioSet; static;
     /// <summary>Alle Sätze (*.json) im Ordner AFolder, nach Dateiname geordnet; ohne Ordner leer.</summary>
     class function ReadFolder(const AFolder: string): TArray<TAtlasScenarioSet>; static;
-    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor, hold, unload, load, fault.</summary>
+    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor, hold, unload, load, fault,
+    /// restart.</summary>
     class function StepKeys: TArray<string>; static;
     /// <summary>Namen der Störungen in der Szenariodatei (server.kill …), in der Reihenfolge von TAtlasFaultKind.
     /// </summary>
@@ -58,6 +59,7 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.SelfTest.Scenarios.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.HangMeter,
   Atlas.IDE.SelfTest.Scenarios.Keys;
 
 type
@@ -82,6 +84,7 @@ const
   cExcludeList = '"exclude" must be a list of strings';
   cWhereModules = '"forEachModule"';
   cWhereFault = 'a %s fault';
+  cBadRestart = '"restart" only knows "%s", not "%s"';
   cStepsList = '"steps" must be a list of objects';
   cExpectList = '"expect" must be a list of objects';
   cPlaceObject = '"place" must be an object';
@@ -100,7 +103,8 @@ const
   cNotObject = 'the file is not a JSON object';
   cCannotRead = 'cannot read the file: ';
   cWhereStep = 'a %s step';
-  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor', 'hold', 'unload', 'load', 'fault');
+  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor', 'hold', 'unload', 'load', 'fault',
+    'restart');
   cFaultNames: array[TAtlasFaultKind] of string = ('server.kill', 'server.stall', 'provider.throw',
     'module.timerThrow', 'module.timerStall');
   cSetKeys: array[0..6] of string = ('$schema', 'set', 'title', 'project', 'timeoutMs', 'readyTimeoutMs',
@@ -407,7 +411,7 @@ begin
   end;
 end;
 
-/// <summary>Ein Schritt mit einem Namen: Befehl, Taste, Modul oder Störung.</summary>
+/// <summary>Ein Schritt mit einem Namen: Befehl, Taste, Modul, Störung oder Neubeginn der Messung.</summary>
 procedure ReadNamedStep(AObject: TJSONObject; var AStep: TAtlasScenarioStep);
 var
   mKey: TAtlasScenarioKey;
@@ -427,6 +431,10 @@ begin
   if (AStep.Kind = TAtlasScenarioStepKind.Key) and not TAtlasScenarioKeys.Parse(AStep.Command, mKey) then
   begin
     raise EScenarioInvalid.CreateFmt(cBadKey, [AStep.Command]);
+  end;
+  if (AStep.Kind = TAtlasScenarioStepKind.Restart) and (AStep.Command <> TAtlasScenarioHangMeter.cProbe) then
+  begin
+    raise EScenarioInvalid.CreateFmt(cBadRestart, [TAtlasScenarioHangMeter.cProbe, AStep.Command]);
   end;
 end;
 

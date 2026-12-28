@@ -29,6 +29,12 @@ type
     /// <summary>Jedes Szenario mit Atlas-Befehl begrenzt den längsten Hänger und wartet auf Zeilen.</summary>
     [Test]
     procedure WindowScenariosLimitHangs;
+    /// <summary>Das erste Szenario öffnet nur: Das nächste wartet dann, bis der Index der Gruppe steht.</summary>
+    [Test]
+    procedure FirstScenarioOnlyOpensTheGroup;
+    /// <summary>Nach dem Wechsel in den Designer beginnt die Messung neu: Seine Zeit gehört der IDE.</summary>
+    [Test]
+    procedure DesignerSwitchIsNotMeasured;
     /// <summary>Das Formular hat so viele Komponenten und Ereignisse, wie die Szenarien erwarten.</summary>
     [Test]
     procedure FormIsLargeEnough;
@@ -47,8 +53,9 @@ uses
 
 const
   cScale = 'scale';
-  cMinScenarios = 8;
+  cMinScenarios = 9;
   cMinReadyTimeoutMs = 600000;
+  cDesignerKey = 'F12';
   cProbeTripped = 'guard.tripped';
   cStructure = 'AtlasStructure';
   cEventMap = 'AtlasEventMap';
@@ -61,12 +68,14 @@ type
   end;
 
 const
-  cNames: array[0..7] of TNameSource = (
+  cNames: array[0..8] of TNameSource = (
     (Name: 'Atlas.UnitRelations';
      UnitFile: 'Atlas.IDE.Analysis/Source/Shell/Atlas.IDE.Analysis.Shell.Commands.pas'),
     (Name: 'AtlasUnitRelations';
      UnitFile: 'Atlas.IDE.Analysis/Source/UnitRelations/Hosting/Atlas.IDE.Analysis.UnitRelations.Hosting.Window.pas'),
     (Name: 'Atlas.DocBrowser';
+     UnitFile: 'Atlas.IDE.Help/Source/Shell/Atlas.IDE.Help.Shell.Composition.pas'),
+    (Name: 'Atlas.DocBrowserHere';
      UnitFile: 'Atlas.IDE.Help/Source/Shell/Atlas.IDE.Help.Shell.Composition.pas'),
     (Name: 'AtlasDocBrowser';
      UnitFile: 'Atlas.IDE.Help/Source/DocBrowser/Hosting/Atlas.IDE.Help.DocBrowser.Hosting.Window.pas'),
@@ -204,6 +213,32 @@ begin
     end;
   end;
   Assert.IsTrue(mWindows >= 4, 'je Fenster ein Szenario');
+end;
+
+procedure TAtlasScaleSetTests.FirstScenarioOnlyOpensTheGroup;
+var
+  mFirst: TAtlasScenario;
+begin
+  mFirst := TAtlasTestSets.Load(cScale).Scenarios[0];
+  Assert.IsFalse(WaitsForRows(mFirst), mFirst.Id);
+  Assert.IsFalse(LimitsHangs(mFirst), mFirst.Id);
+end;
+
+procedure TAtlasScaleSetTests.DesignerSwitchIsNotMeasured;
+var
+  mScenario: TAtlasScenario;
+  mSwitches: Integer;
+begin
+  mSwitches := 0;
+  for mScenario in TAtlasTestSets.Load(cScale).Scenarios do
+  begin
+    if LimitsHangs(mScenario) and (mScenario.Steps[0].Command = cDesignerKey) then
+    begin
+      Inc(mSwitches);
+      Assert.AreEqual(Ord(TAtlasScenarioStepKind.Restart), Ord(mScenario.Steps[1].Kind), mScenario.Id);
+    end;
+  end;
+  Assert.IsTrue(mSwitches >= 3, 'Struktur, Ereignis-Karte und Ruhe');
 end;
 
 procedure TAtlasScaleSetTests.FormIsLargeEnough;

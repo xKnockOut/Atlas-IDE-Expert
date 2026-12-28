@@ -7,6 +7,25 @@
   "readyTimeoutMs": 1200000,
   "scenarios": [
     {
+      "id": "project.open",
+      "title": "The project group opens (time of the IDE, not measured)",
+      "area": "Project group",
+      "file": "Packages\\Atlas.Plugin\\Source\\Diagnostics\\Atlas.Plugin.Diagnostics.Guard.pas",
+      "steps": [
+        {
+          "hold": "guard.tripped",
+          "empty": true,
+          "forMs": 15000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
       "id": "relations.open",
       "title": "Unit relations of a unit with hundreds of users",
       "area": "Unit relations",
@@ -107,15 +126,12 @@
     },
     {
       "id": "docs.switch",
-      "title": "The documentation window stays smooth when the unit changes",
+      "title": "The documentation window stays smooth when it shows the unit at the caret",
       "area": "Documentation",
       "file": "Packages\\Atlas.Plugin\\Source\\Localization\\Atlas.Plugin.Localization.Strings.pas",
       "steps": [
         {
-          "command": "Atlas.DocBrowser"
-        },
-        {
-          "key": "Down"
+          "command": "Atlas.DocBrowserHere"
         },
         {
           "waitFor": "window.rows",
@@ -172,6 +188,9 @@
           "key": "F12"
         },
         {
+          "restart": "hang.max"
+        },
+        {
           "command": "Atlas.DesignerStructure"
         },
         {
@@ -207,6 +226,9 @@
           "key": "F12"
         },
         {
+          "restart": "hang.max"
+        },
+        {
           "command": "Atlas.DesignerEventMap"
         },
         {
@@ -240,6 +262,9 @@
       "steps": [
         {
           "key": "F12"
+        },
+        {
+          "restart": "hang.max"
         },
         {
           "hold": "hang.max",

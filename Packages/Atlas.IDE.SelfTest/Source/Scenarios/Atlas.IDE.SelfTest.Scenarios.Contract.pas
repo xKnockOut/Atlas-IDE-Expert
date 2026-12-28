@@ -19,8 +19,9 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Schritts: Atlas-Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten, eine Bedingung
-  /// eine Zeit lang halten, ein Modul ab- oder anmelden (#3926), eine Störung auslösen (#4013).</summary>
-  TAtlasScenarioStepKind = (Command, Key, WaitFor, Hold, Unload, Load, Fault);
+  /// eine Zeit lang halten, ein Modul ab- oder anmelden (#3926), eine Störung auslösen (#4013), die
+  /// Messung von hang.max neu beginnen (#4381).</summary>
+  TAtlasScenarioStepKind = (Command, Key, WaitFor, Hold, Unload, Load, Fault, Restart);
 
   /// <summary>Vergleich eines Prüfpunkts mit der Vorgabe: Text enthalten (bei einer Liste in einem Eintrag),
   /// gleich (Text oder ganze Liste), Eintrag der Liste gleich, Anzahl (Einträge, bei Text 0 oder 1) gleich,

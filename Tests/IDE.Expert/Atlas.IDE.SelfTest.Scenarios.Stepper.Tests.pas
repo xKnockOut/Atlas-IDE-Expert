@@ -68,6 +68,9 @@ type
     /// <summary>hang.max misst die Abstände zwischen den Takten seit den Schritten.</summary>
     [Test]
     procedure HangMaxComesFromTheTicks;
+    /// <summary>„restart“ verwirft, was hang.max bis dahin gemessen hat, und misst danach weiter.</summary>
+    [Test]
+    procedure RestartForgetsEarlierHangs;
     /// <summary>Ein Szenario mit eigener Wartezeit auf „bereit“ wartet so lange, eins ohne wie der Ablauf.</summary>
     [Test]
     procedure ScenarioBringsItsOwnReadyTimeout;
@@ -319,6 +322,21 @@ begin
   FStepper.Start(mScenario);
   Pump(100);
   AssertOutcome(TAtlasScenarioOutcome.Failed);
+end;
+
+procedure TAtlasScenarioStepperTests.RestartForgetsEarlierHangs;
+var
+  mSteps: TArray<TAtlasScenarioStep>;
+begin
+  mSteps := [Step(TAtlasScenarioStepKind.Key, 'Escape'), Step(TAtlasScenarioStepKind.Restart, 'hang.max'),
+    HoldStep(Condition('hang.max', TAtlasScenarioCompare.Below, 500), 1000)];
+  Start(mSteps, nil);
+  FStepper.Advance;
+  FFake.Clock := 3000;
+  Assert.IsTrue(FStepper.Advance, 'die Taste brauchte 3 s, gemessen wird erst danach');
+  FFake.Clock := 3700;
+  Assert.IsFalse(FStepper.Advance);
+  Assert.AreEqual('700', FStepper.Result.Failure.ActualText);
 end;
 
 procedure TAtlasScenarioStepperTests.HangMaxComesFromTheTicks;

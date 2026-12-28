@@ -200,6 +200,21 @@
         },
         {
           "$ref": "#/definitions/faultStep"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "restart"
+          ],
+          "properties": {
+            "restart": {
+              "enum": [
+                "hang.max"
+              ],
+              "description": "Messung neu beginnen: hang.max zählt erst ab hier, etwa nach dem Wechsel in den Designer."
+            }
+          }
         }
       ]
     },
