@@ -252,297 +252,363 @@ begin
   Result.InStatements := AInStatements;
 end;
 
-class function TUnresolvedNames.Find(AResolver: TNameResolver; ATree: TSyntaxTree;
-  const AFileName: string): TArray<TUnresolvedName>;
+type
+  /// <summary>Ein Lauf von TUnresolvedNames.Find über einen Baum: Eingaben, gemerkte Namen und die gefundenen
+  /// Einträge.</summary>
+  TUnresolvedNamesScan = class
+  private
+    /// <summary>Löst die Namen auf; gehört dem Aufrufer.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Geprüfter Baum; gehört dem Aufrufer.</summary>
+    FTree: TSyntaxTree;
+    /// <summary>Name der Datei zum Baum.</summary>
+    FFileName: string;
+    /// <summary>Gemerkte lokale Namen in Großschreibung. Nachschlagen statt Liste: bei vielen Inline-Variablen sonst
+    /// ein Lauf je Bezeichner.</summary>
+    FDeclared: TDictionary<string, Boolean>;
+    /// <summary>Konstruktor- und Destruktornamen in New/Dispose (#1382): keine eigenen Bezeichner.</summary>
+    FMembers: TDictionary<TSyntaxNode, Boolean>;
+    /// <summary>Gefundene Einträge in der Reihenfolge des Texts.</summary>
+    FFound: TArray<TUnresolvedName>;
+    /// <summary>Steht AName unter den gemerkten Ausnahme- und Inline-Variablen und Sprungmarken?</summary>
+    function IsDeclared(const AName: string): Boolean;
+    /// <summary>Merkt Namen, die die Grundstufe nicht sicher als lokal kennt: Ausnahmevariablen, Inline-Variablen und
+    /// Sprungmarken.</summary>
+    procedure CollectDeclared(ARoot: TSyntaxNode);
+    /// <summary>Aufruf New(P, Init) bzw. Dispose(P, Done) der Routine aus System: Init bzw. Done in AMember.</summary>
+    function AllocationMember(ACall: TSyntaxNode; out AMember: TSyntaxNode): Boolean;
+    /// <summary>Der object-Typ hinter APointer ist vollständig bekannt und hat kein Element AName.</summary>
+    function MemberMissing(APointer: TSyntaxNode; const AName: string; out AType: TResolvedSymbol): Boolean;
+    /// <summary>New(P, Init) bzw. Dispose(P, Done) mit der Routine aus System (#1382): Den Namen des Konstruktors bzw.
+    /// Destruktors merken; fehlt er im object-Typ hinter P, Eintrag mit E2601 bzw. E2602.</summary>
+    procedure CheckAllocation(ACall: TSyntaxNode);
+    /// <summary>Fail aus System außerhalb eines Konstruktors (#1382, wie E2078).</summary>
+    procedure CheckFail(ANode: TSyntaxNode);
+    /// <summary>Kann der Bezeichner ANode ein fehlender Name sein? Typumwandlungen und Typhelfer (Integer(X),
+    /// string.Join) sowie der Anfang eines Unit-Namens (Winapi in Winapi.Windows.TextOut) nicht (#647).</summary>
+    function IsCandidate(ANode: TSyntaxNode): Boolean;
+    /// <summary>Eintrag für den Bezeichner ANode, wenn er sich nicht auflösen lässt.</summary>
+    procedure CheckIdentifier(ANode: TSyntaxNode);
+    /// <summary>Ist der Typ des Empfängers ANode sicher bekannt und vollständig: Klasse, object, Record, Interface oder
+    /// Aufzählung aus dem Index, nicht generisch, ohne Bedingung, Vorfahrenkette ohne unbekannten Typ? Zeiger,
+    /// Klassenreferenzen (class of), eingebaute Typen (Helfer der RTL) und Units bleiben außen vor.</summary>
+    function CheckableReceiver(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Mitglied A.B (#2309), das es im sicher bekannten Typ von A samt Vorfahren und Helfern nicht gibt, auch
+    /// nicht unsichtbar (das meldet inaccessible-member): wie E2003 (IOTAProcessModule.FileName, TAufzaehlung.None,
+    /// Feld.Handle eines eigenen Typs ohne Handle).</summary>
+    procedure CheckMember(ANode: TSyntaxNode);
+    /// <summary>Anweisungen stehen in Blöcken von Routinen und in initialization/finalization.</summary>
+    function InStatementsAt(ANode: TSyntaxNode; AInStatements: Boolean): Boolean;
+    /// <summary>Prüfungen eines Knotens in den Anweisungen.</summary>
+    procedure CheckNode(ANode: TSyntaxNode);
+    /// <summary>Prüft die Anweisungen ab ARoot, bis MaxNames Einträge gefunden sind.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben und legt die Hilfsobjekte an.</summary>
+    constructor Create(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string);
+    /// <summary>Gibt die eigenen Hilfsobjekte frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Prüft den ganzen Baum und liefert die Einträge.</summary>
+    function Run: TArray<TUnresolvedName>;
+  end;
+
+{ TUnresolvedNamesScan }
+
+constructor TUnresolvedNamesScan.Create(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string);
+begin
+  inherited Create;
+  FResolver := AResolver;
+  FTree := ATree;
+  FFileName := AFileName;
+  FDeclared := TDictionary<string, Boolean>.Create;
+  FMembers := TDictionary<TSyntaxNode, Boolean>.Create;
+end;
+
+destructor TUnresolvedNamesScan.Destroy;
+begin
+  FMembers.Free;
+  FDeclared.Free;
+  inherited;
+end;
+
+function TUnresolvedNamesScan.IsDeclared(const AName: string): Boolean;
+begin
+  Result := FDeclared.ContainsKey(UpperCase(AName));
+end;
+
+procedure TUnresolvedNamesScan.CollectDeclared(ARoot: TSyntaxNode);
 var
-  // Nachschlagen statt Liste: bei vielen Inline-Variablen sonst ein Lauf je Bezeichner.
-  mDeclared: TDictionary<string, Boolean>;
-  // Konstruktor- und Destruktornamen in New/Dispose (#1382): keine eigenen Bezeichner.
-  mMembers: TDictionary<TSyntaxNode, Boolean>;
-
-  function IsDeclared(const AName: string): Boolean;
-  begin
-    Result := mDeclared.ContainsKey(UpperCase(AName));
-  end;
-
-  // Namen, die die Grundstufe nicht sicher als lokal kennt: Ausnahmevariablen und Inline-Variablen.
-  procedure CollectDeclared(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-  begin
-    // Iterativ mit eigenem Stapel.
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+begin
+  // Iterativ mit eigenem Stapel.
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if (mNode.Kind in [TSyntaxKind.ExceptionHandler, TSyntaxKind.InlineVar, TSyntaxKind.InlineConst,
+        TSyntaxKind.LabeledStatement, TSyntaxKind.GotoStatement]) and (mNode.Name <> '') then
       begin
-        mNode := mPending.Pop;
-        if (mNode.Kind in [TSyntaxKind.ExceptionHandler, TSyntaxKind.InlineVar, TSyntaxKind.InlineConst,
-          TSyntaxKind.LabeledStatement, TSyntaxKind.GotoStatement]) and (mNode.Name <> '') then
-        begin
-          mDeclared.AddOrSetValue(UpperCase(mNode.Name), True);
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
+        FDeclared.AddOrSetValue(UpperCase(mNode.Name), True);
       end;
-    finally
-      mPending.Free;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
     end;
+  finally
+    mPending.Free;
   end;
+end;
 
-  /// <summary>Aufruf New(P, Init) bzw. Dispose(P, Done) der Routine aus System: Init bzw. Done in AMember.</summary>
-  function AllocationMember(ACall: TSyntaxNode; out AMember: TSyntaxNode): Boolean;
+function TUnresolvedNamesScan.AllocationMember(ACall: TSyntaxNode; out AMember: TSyntaxNode): Boolean;
+begin
+  AMember := nil;
+  if (ACall.ChildCount < 3) or (ACall[0].Kind <> TSyntaxKind.Identifier) or
+    not MatchText(ACall[0].Name, ['New', 'Dispose']) or IsDeclared(ACall[0].Name) or
+    FResolver.ResolveChain(FTree, FFileName, [ACall[0].Name], ACall[0].StartOffset).Found then
   begin
-    AMember := nil;
-    if (ACall.ChildCount < 3) or (ACall[0].Kind <> TSyntaxKind.Identifier) or
-      not MatchText(ACall[0].Name, ['New', 'Dispose']) or IsDeclared(ACall[0].Name) or
-      AResolver.ResolveChain(ATree, AFileName, [ACall[0].Name], ACall[0].StartOffset).Found then
-    begin
-      Exit(False);
-    end;
-    AMember := ACall[2];
-    if (AMember.Kind = TSyntaxKind.Call) and (AMember.ChildCount > 0) then
-    begin
-      AMember := AMember[0];
-    end;
-    Result := (AMember.Kind = TSyntaxKind.Identifier) and (AMember.Name <> '');
+    Exit(False);
   end;
-
-  /// <summary>Der object-Typ hinter APointer ist vollständig bekannt und hat kein Element AName.</summary>
-  function MemberMissing(APointer: TSyntaxNode; const AName: string; out AType: TResolvedSymbol): Boolean;
-  var
-    mFound: TResolvedSymbol;
-    mComplete: Boolean;
+  AMember := ACall[2];
+  if (AMember.Kind = TSyntaxKind.Call) and (AMember.ChildCount > 0) then
   begin
-    Result := False;
-    if ObjectTarget(AResolver, ATree, AFileName, APointer, AType) then
-    begin
-      AResolver.Queries.AncestorNames(AType, mComplete);
-      Result := mComplete and not AResolver.FindMember(AType, AName, mFound);
-    end;
+    AMember := AMember[0];
   end;
+  Result := (AMember.Kind = TSyntaxKind.Identifier) and (AMember.Name <> '');
+end;
 
-  /// <summary>New(P, Init) bzw. Dispose(P, Done) mit der Routine aus System (#1382): Den Namen des Konstruktors
-  /// bzw. Destruktors merken; fehlt er im object-Typ hinter P, Eintrag mit E2601 bzw. E2602.</summary>
-  procedure CheckAllocation(ACall: TSyntaxNode);
-  var
-    mMember: TSyntaxNode;
-    mType: TResolvedSymbol;
-    mItem: TUnresolvedName;
+function TUnresolvedNamesScan.MemberMissing(APointer: TSyntaxNode; const AName: string;
+  out AType: TResolvedSymbol): Boolean;
+var
+  mFound: TResolvedSymbol;
+  mComplete: Boolean;
+begin
+  Result := False;
+  if ObjectTarget(FResolver, FTree, FFileName, APointer, AType) then
   begin
-    if not AllocationMember(ACall, mMember) then
-    begin
-      Exit;
-    end;
-    mMembers.AddOrSetValue(mMember, True);
-    if not MemberMissing(ACall[1], mMember.Name, mType) then
-    begin
-      Exit;
-    end;
-    mItem := Default(TUnresolvedName);
-    mItem.Name := mMember.Name;
-    mItem.Range := TTextRange.Create(mMember.StartPos, mMember.EndPos);
-    mItem.Owner := mType.Name;
-    if SameText(ACall[0].Name, 'Dispose') then
-    begin
-      mItem.Code := 'E2602';
-    end
-    else
-    begin
-      mItem.Code := 'E2601';
-    end;
-    Result := Result + [mItem];
+    FResolver.Queries.AncestorNames(AType, mComplete);
+    Result := mComplete and not FResolver.FindMember(AType, AName, mFound);
   end;
+end;
 
-  /// <summary>Fail aus System außerhalb eines Konstruktors (#1382, wie E2078).</summary>
-  procedure CheckFail(ANode: TSyntaxNode);
-  var
-    mItem: TUnresolvedName;
+procedure TUnresolvedNamesScan.CheckAllocation(ACall: TSyntaxNode);
+var
+  mMember: TSyntaxNode;
+  mType: TResolvedSymbol;
+  mItem: TUnresolvedName;
+begin
+  if not AllocationMember(ACall, mMember) then
   begin
-    if not SameText(ANode.Name, 'Fail') or IsDeclared(ANode.Name) or InConstructor(ATree, ANode) or
-      AResolver.ResolveChain(ATree, AFileName, [ANode.Name], ANode.StartOffset).Found then
-    begin
-      Exit;
-    end;
+    Exit;
+  end;
+  FMembers.AddOrSetValue(mMember, True);
+  if not MemberMissing(ACall[1], mMember.Name, mType) then
+  begin
+    Exit;
+  end;
+  mItem := Default(TUnresolvedName);
+  mItem.Name := mMember.Name;
+  mItem.Range := TTextRange.Create(mMember.StartPos, mMember.EndPos);
+  mItem.Owner := mType.Name;
+  if SameText(ACall[0].Name, 'Dispose') then
+  begin
+    mItem.Code := 'E2602';
+  end
+  else
+  begin
+    mItem.Code := 'E2601';
+  end;
+  FFound := FFound + [mItem];
+end;
+
+procedure TUnresolvedNamesScan.CheckFail(ANode: TSyntaxNode);
+var
+  mItem: TUnresolvedName;
+begin
+  if not SameText(ANode.Name, 'Fail') or IsDeclared(ANode.Name) or InConstructor(FTree, ANode) or
+    FResolver.ResolveChain(FTree, FFileName, [ANode.Name], ANode.StartOffset).Found then
+  begin
+    Exit;
+  end;
+  mItem := Default(TUnresolvedName);
+  mItem.Name := ANode.Name;
+  mItem.Range := TTextRange.Create(ANode.StartPos, ANode.EndPos);
+  mItem.Code := 'E2078';
+  FFound := FFound + [mItem];
+end;
+
+function TUnresolvedNamesScan.IsCandidate(ANode: TSyntaxNode): Boolean;
+begin
+  Result := not TUnresolvedNames.IsIntrinsic(ANode.Name) and not IsDeclared(ANode.Name) and
+    not TResolverText.IsBuiltinTypeName(ANode.Name) and not FMembers.ContainsKey(ANode);
+end;
+
+procedure TUnresolvedNamesScan.CheckIdentifier(ANode: TSyntaxNode);
+var
+  mResolved: TResolvedSymbol;
+  mItem: TUnresolvedName;
+begin
+  if not IsCandidate(ANode) then
+  begin
+    Exit;
+  end;
+  // IsUnitPrefix erst danach: ResolveChain legt die Unit und den Abschnitt fest.
+  mResolved := FResolver.ResolveChain(FTree, FFileName, [ANode.Name], ANode.StartOffset);
+  if not mResolved.Found and not FResolver.IsUnitPrefix(ANode.Name) and not FResolver.HasUnknownAncestor then
+  begin
     mItem := Default(TUnresolvedName);
     mItem.Name := ANode.Name;
     mItem.Range := TTextRange.Create(ANode.StartPos, ANode.EndPos);
-    mItem.Code := 'E2078';
-    Result := Result + [mItem];
+    FResolver.Queries.ScopedEnumValue(FTree, FFileName, ANode.Name, ANode.StartOffset, mItem.Suggestion);
+    FFound := FFound + [mItem];
   end;
+end;
 
-  /// <summary>Kann der Bezeichner ANode ein fehlender Name sein? Typumwandlungen und Typhelfer (Integer(X),
-  /// string.Join) sowie der Anfang eines Unit-Namens (Winapi in Winapi.Windows.TextOut) nicht (#647).</summary>
-  function IsCandidate(ANode: TSyntaxNode): Boolean;
+function TUnresolvedNamesScan.CheckableReceiver(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+const
+  cKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
+    TIndexSymbolKind.InterfaceType, TIndexSymbolKind.EnumType];
+var
+  mReceiver: TResolvedSymbol;
+  mTypeFound, mComplete: Boolean;
+begin
+  Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
+    FResolver.NodeType(FTree, FFileName, ANode, mReceiver, AType, mTypeFound) and mTypeFound;
+  Result := Result and (mReceiver.Kind <> TResolvedKind.UnitName) and not AType.Builtin and
+    not AType.IsTypeParameter and (AType.TypeParams = '') and (AType.TypeArgs = '') and (AType.Condition = '') and
+    (AType.SymbolKind in cKinds) and not ContainsText(AType.Signature, 'class of');
+  if Result and (AType.SymbolKind <> TIndexSymbolKind.EnumType) then
   begin
-    Result := not IsIntrinsic(ANode.Name) and not IsDeclared(ANode.Name) and
-      not TResolverText.IsBuiltinTypeName(ANode.Name) and not mMembers.ContainsKey(ANode);
+    FResolver.Queries.AncestorNames(AType, mComplete);
+    Result := mComplete and not FResolver.HasUnknownAncestor;
   end;
+end;
 
-  /// <summary>Eintrag für den Bezeichner ANode, wenn er sich nicht auflösen lässt.</summary>
-  procedure CheckIdentifier(ANode: TSyntaxNode);
-  var
-    mResolved: TResolvedSymbol;
-    mItem: TUnresolvedName;
+procedure TUnresolvedNamesScan.CheckMember(ANode: TSyntaxNode);
+var
+  mSymbol, mType, mReceiverType, mFound: TResolvedSymbol;
+  mTypeFound: Boolean;
+  mItem: TUnresolvedName;
+begin
+  if (ANode.ChildCount <> 1) or (ANode.Name = '') or
+    FResolver.NodeType(FTree, FFileName, ANode, mSymbol, mType, mTypeFound) or
+    not CheckableReceiver(ANode[0], mReceiverType) then
   begin
-    if not IsCandidate(ANode) then
-    begin
-      Exit;
-    end;
-    // IsUnitPrefix erst danach: ResolveChain legt die Unit und den Abschnitt fest.
-    mResolved := AResolver.ResolveChain(ATree, AFileName, [ANode.Name], ANode.StartOffset);
-    if not mResolved.Found and not AResolver.IsUnitPrefix(ANode.Name) and not AResolver.HasUnknownAncestor then
-    begin
-      mItem := Default(TUnresolvedName);
-      mItem.Name := ANode.Name;
-      mItem.Range := TTextRange.Create(ANode.StartPos, ANode.EndPos);
-      AResolver.Queries.ScopedEnumValue(ATree, AFileName, ANode.Name, ANode.StartOffset, mItem.Suggestion);
-      Result := Result + [mItem];
-    end;
+    Exit;
   end;
-
-  /// <summary>Ist der Typ des Empfängers ANode sicher bekannt und vollständig: Klasse, object, Record, Interface
-  /// oder Aufzählung aus dem Index, nicht generisch, ohne Bedingung, Vorfahrenkette ohne unbekannten Typ?
-  /// Zeiger, Klassenreferenzen (class of), eingebaute Typen (Helfer der RTL) und Units bleiben außen vor.</summary>
-  function CheckableReceiver(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
-  const
-    cKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
-      TIndexSymbolKind.InterfaceType, TIndexSymbolKind.EnumType];
-  var
-    mReceiver: TResolvedSymbol;
-    mTypeFound, mComplete: Boolean;
+  if FResolver.FindMember(mReceiverType, ANode.Name, mFound) or
+    FResolver.DeclaredMember(mReceiverType, ANode.Name, mFound) then
   begin
-    Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
-      AResolver.NodeType(ATree, AFileName, ANode, mReceiver, AType, mTypeFound) and mTypeFound;
-    Result := Result and (mReceiver.Kind <> TResolvedKind.UnitName) and not AType.Builtin and
-      not AType.IsTypeParameter and (AType.TypeParams = '') and (AType.TypeArgs = '') and (AType.Condition = '') and
-      (AType.SymbolKind in cKinds) and not ContainsText(AType.Signature, 'class of');
-    if Result and (AType.SymbolKind <> TIndexSymbolKind.EnumType) then
-    begin
-      AResolver.Queries.AncestorNames(AType, mComplete);
-      Result := mComplete and not AResolver.HasUnknownAncestor;
-    end;
+    Exit;
   end;
+  mItem := Default(TUnresolvedName);
+  mItem.Name := ANode.Name;
+  mItem.Range := TTextRange.Create(ANode.EndPos, ANode.EndPos);
+  mItem.Range.StartPos.Character := ANode.EndPos.Character - Length(ANode.Name);
+  mItem.Code := 'E2003';
+  mItem.Owner := mReceiverType.Name;
+  FFound := FFound + [mItem];
+end;
 
-  /// <summary>Mitglied A.B (#2309), das es im sicher bekannten Typ von A samt Vorfahren und Helfern nicht gibt,
-  /// auch nicht unsichtbar (das meldet inaccessible-member): wie E2003 (IOTAProcessModule.FileName,
-  /// TAufzaehlung.None, Feld.Handle eines eigenen Typs ohne Handle).</summary>
-  procedure CheckMember(ANode: TSyntaxNode);
-  var
-    mSymbol, mType, mReceiverType, mFound: TResolvedSymbol;
-    mTypeFound: Boolean;
-    mItem: TUnresolvedName;
+function TUnresolvedNamesScan.InStatementsAt(ANode: TSyntaxNode; AInStatements: Boolean): Boolean;
+begin
+  Result := AInStatements;
+  if ANode.Kind in [TSyntaxKind.Block, TSyntaxKind.InitializationSection, TSyntaxKind.FinalizationSection] then
   begin
-    if (ANode.ChildCount <> 1) or (ANode.Name = '') or
-      AResolver.NodeType(ATree, AFileName, ANode, mSymbol, mType, mTypeFound) or
-      not CheckableReceiver(ANode[0], mReceiverType) then
-    begin
-      Exit;
-    end;
-    if AResolver.FindMember(mReceiverType, ANode.Name, mFound) or
-      AResolver.DeclaredMember(mReceiverType, ANode.Name, mFound) then
-    begin
-      Exit;
-    end;
-    mItem := Default(TUnresolvedName);
-    mItem.Name := ANode.Name;
-    mItem.Range := TTextRange.Create(ANode.EndPos, ANode.EndPos);
-    mItem.Range.StartPos.Character := ANode.EndPos.Character - Length(ANode.Name);
-    mItem.Code := 'E2003';
-    mItem.Owner := mReceiverType.Name;
-    Result := Result + [mItem];
+    Result := True;
+  end
+  else if ANode.Kind in [TSyntaxKind.VarSection, TSyntaxKind.ConstSection, TSyntaxKind.TypeSection,
+    TSyntaxKind.RoutineHeader, TSyntaxKind.Parameters, TSyntaxKind.GenericArgs, TSyntaxKind.AnonymousMethod] then
+  begin
+    Result := False;
   end;
+end;
 
-  /// <summary>Anweisungen stehen in Blöcken von Routinen und in initialization/finalization.</summary>
-  function InStatementsAt(ANode: TSyntaxNode; AInStatements: Boolean): Boolean;
+procedure TUnresolvedNamesScan.CheckNode(ANode: TSyntaxNode);
+begin
+  if ANode.Kind = TSyntaxKind.Call then
   begin
-    Result := AInStatements;
-    if ANode.Kind in [TSyntaxKind.Block, TSyntaxKind.InitializationSection, TSyntaxKind.FinalizationSection] then
-    begin
-      Result := True;
-    end
-    else if ANode.Kind in [TSyntaxKind.VarSection, TSyntaxKind.ConstSection, TSyntaxKind.TypeSection,
-      TSyntaxKind.RoutineHeader, TSyntaxKind.Parameters, TSyntaxKind.GenericArgs, TSyntaxKind.AnonymousMethod] then
-    begin
-      Result := False;
-    end;
+    CheckAllocation(ANode);
+  end
+  else if ANode.Kind = TSyntaxKind.MemberAccess then
+  begin
+    CheckMember(ANode);
+  end
+  else if (ANode.Kind = TSyntaxKind.Identifier) and (ANode.Name <> '') then
+  begin
+    CheckFail(ANode);
+    CheckIdentifier(ANode);
   end;
+end;
 
-  /// <summary>Prüfungen eines Knotens in den Anweisungen.</summary>
-  procedure CheckNode(ANode: TSyntaxNode);
-  begin
-    if ANode.Kind = TSyntaxKind.Call then
+procedure TUnresolvedNamesScan.Visit(ARoot: TSyntaxNode);
+var
+  mPending: TStack<TUnresolvedEntry>;
+  mEntry: TUnresolvedEntry;
+  mInStatements: Boolean;
+  mIndex: Integer;
+begin
+  // Iterativ mit eigenem Stapel; die Kinder rückwärts darauf, damit Reihenfolge und Grenze
+  // MaxNames dieselben bleiben wie in der früheren Rekursion.
+  mPending := TStack<TUnresolvedEntry>.Create;
+  try
+    mPending.Push(UnresolvedEntry(ARoot, False));
+    while (mPending.Count > 0) and (Length(FFound) < TUnresolvedNames.cMaxNames) do
     begin
-      CheckAllocation(ANode);
-    end
-    else if ANode.Kind = TSyntaxKind.MemberAccess then
-    begin
-      CheckMember(ANode);
-    end
-    else if (ANode.Kind = TSyntaxKind.Identifier) and (ANode.Name <> '') then
-    begin
-      CheckFail(ANode);
-      CheckIdentifier(ANode);
-    end;
-  end;
-
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TUnresolvedEntry>;
-    mEntry: TUnresolvedEntry;
-    mInStatements: Boolean;
-    mIndex: Integer;
-  begin
-    // Iterativ mit eigenem Stapel; die Kinder rückwärts darauf, damit Reihenfolge und Grenze
-    // MaxNames dieselben bleiben wie in der früheren Rekursion.
-    mPending := TStack<TUnresolvedEntry>.Create;
-    try
-      mPending.Push(UnresolvedEntry(ARoot, False));
-      while (mPending.Count > 0) and (Length(Result) < cMaxNames) do
+      mEntry := mPending.Pop;
+      if mEntry.Node.Kind in [TSyntaxKind.WithStatement, TSyntaxKind.AsmBlock, TSyntaxKind.Error] then
       begin
-        mEntry := mPending.Pop;
-        if mEntry.Node.Kind in [TSyntaxKind.WithStatement, TSyntaxKind.AsmBlock, TSyntaxKind.Error] then
-        begin
-          Continue;
-        end;
-        mInStatements := InStatementsAt(mEntry.Node, mEntry.InStatements);
-        if mInStatements then
-        begin
-          CheckNode(mEntry.Node);
-        end;
-        for mIndex := mEntry.Node.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(UnresolvedEntry(mEntry.Node[mIndex], mInStatements));
-        end;
+        Continue;
       end;
-    finally
-      mPending.Free;
+      mInStatements := InStatementsAt(mEntry.Node, mEntry.InStatements);
+      if mInStatements then
+      begin
+        CheckNode(mEntry.Node);
+      end;
+      for mIndex := mEntry.Node.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(UnresolvedEntry(mEntry.Node[mIndex], mInStatements));
+      end;
     end;
+  finally
+    mPending.Free;
   end;
+end;
 
+function TUnresolvedNamesScan.Run: TArray<TUnresolvedName>;
+begin
+  FFound := nil;
+  CollectDeclared(FTree.Root);
+  FResolver.PinTree(FTree, FFileName);
+  try
+    Visit(FTree.Root);
+  finally
+    FResolver.UnpinTree;
+  end;
+  Result := FFound;
+end;
+
+{ TUnresolvedNames }
+
+class function TUnresolvedNames.Find(AResolver: TNameResolver; ATree: TSyntaxTree;
+  const AFileName: string): TArray<TUnresolvedName>;
+var
+  mScan: TUnresolvedNamesScan;
 begin
   Result := nil;
   if (ATree = nil) or (ATree.Root = nil) then
   begin
     Exit;
   end;
-  mDeclared := TDictionary<string, Boolean>.Create;
-  mMembers := TDictionary<TSyntaxNode, Boolean>.Create;
+  mScan := TUnresolvedNamesScan.Create(AResolver, ATree, AFileName);
   try
-    CollectDeclared(ATree.Root);
-    AResolver.PinTree(ATree, AFileName);
-    try
-      Visit(ATree.Root);
-    finally
-      AResolver.UnpinTree;
-    end;
+    Result := mScan.Run;
   finally
-    mMembers.Free;
-    mDeclared.Free;
+    mScan.Free;
   end;
 end;
 

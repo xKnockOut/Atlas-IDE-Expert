@@ -132,193 +132,249 @@ begin
   end;
 end;
 
+type
+  /// <summary>Ein Lauf von TCaseMissingEnumValueRule über eine Unit: Kontext, Bericht und der gemeinsame Zustand der
+  /// Prüfschritte.</summary>
+  TCaseMissingEnumValueScan = class
+  private
+    /// <summary>Geprüfte Datei mit Baum, Text und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde entgegen.</summary>
+    FReport: IRuleReport;
+    /// <summary>Resolver des Laufs; gehört dem Cache.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Hält den Cache, dem der Resolver gehört, während des Laufs.</summary>
+    FCache: IRuleDerivedCache;
+    /// <summary>Name der Datei für den Resolver.</summary>
+    FFileName: string;
+    /// <summary>Option requireElse: auch case-Anweisungen mit else prüfen.</summary>
+    FRequireElse: Boolean;
+    /// <summary>Kette A.B.C aus Bezeichnern; False bei Aufrufen, Indizes und Ausdrücken.</summary>
+    function Chain(ANode: TSyntaxNode; var ANames: TArray<string>): Boolean;
+    /// <summary>Unit, in der AType deklariert ist: die geprüfte Datei selbst oder eine aus dem Index.</summary>
+    function OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Werte des Aufzählungstyps in Deklarationsreihenfolge; Aliase werden verfolgt.</summary>
+    function EnumValues(AType: TResolvedSymbol; out ATypeName: string): TArray<string>;
+    /// <summary>Typ des Selektors von ACase, wenn er eine Kette aus Bezeichnern ist und die case-Anweisung einen Platz
+    /// für neue Zweige hat.</summary>
+    function SelectorType(ACase: TSyntaxNode; out ASlot: TCaseBranchSlot; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Präfix der neuen Marken: bei {$SCOPEDENUMS ON} tragen die vorhandenen Marken den Typnamen, sonst
+    /// leer.</summary>
+    function LabelPrefix(const ALabels: TArray<string>; const ATypeName: string): string;
+    /// <summary>Korrektur, die die fehlenden Werte in ACase ergänzt; leer, wenn das nicht geht.</summary>
+    function CompletionFixes(ACase: TSyntaxNode; const AValues: TArray<string>;
+      const APrefix: string): TArray<TRuleFix>;
+    /// <summary>Meldet die case-Anweisung ACase, wenn Werte der Aufzählung fehlen.</summary>
+    procedure CheckCase(ACase: TSyntaxNode);
+    /// <summary>Prüft alle case-Anweisungen ab ARoot; iterativ (tiefe Bäume sprengen den Stapel nicht).</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben des Laufs.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die ganze Datei und meldet die Treffer.</summary>
+    procedure Run;
+  end;
+
+{ TCaseMissingEnumValueScan }
+
+constructor TCaseMissingEnumValueScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TCaseMissingEnumValueScan.Chain(ANode: TSyntaxNode; var ANames: TArray<string>): Boolean;
+var
+  mNode: TSyntaxNode;
+  mMembers: TArray<string>;
+  mIndex: Integer;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht): von rechts nach links an der Kette entlang; die Namen der
+  // Zugriffe kommen erst nach dem Bezeichner ganz links dazu.
+  mMembers := nil;
+  mNode := ANode;
+  while (mNode.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.ParenExpr]) and (mNode.ChildCount = 1) do
+  begin
+    if mNode.Kind = TSyntaxKind.MemberAccess then
+    begin
+      mMembers := mMembers + [mNode.Name];
+    end;
+    mNode := mNode[0];
+  end;
+  Result := mNode.Kind = TSyntaxKind.Identifier;
+  if not Result then
+  begin
+    Exit;
+  end;
+  ANames := ANames + [mNode.Name];
+  for mIndex := High(mMembers) downto 0 do
+  begin
+    ANames := ANames + [mMembers[mIndex]];
+  end;
+end;
+
+function TCaseMissingEnumValueScan.OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
+begin
+  if SameText(AType.FileName, FFileName) then
+  begin
+    AUnit := FResolver.ExtractedUnit(FContext.Tree, FFileName);
+    Exit(True);
+  end;
+  Result := (FContext.Index <> nil) and FContext.Index.FindFile(AType.FileName, AUnit);
+end;
+
+function TCaseMissingEnumValueScan.EnumValues(AType: TResolvedSymbol; out ATypeName: string): TArray<string>;
+var
+  mOwner: TUnitIndex;
+  mStep: Integer;
+begin
+  Result := nil;
+  ATypeName := '';
+  for mStep := 1 to 4 do
+  begin
+    if not AType.Found or not AType.IsType or not OwnerUnit(AType, mOwner) then
+    begin
+      Exit;
+    end;
+    if AType.SymbolKind = TIndexSymbolKind.EnumType then
+    begin
+      ATypeName := AType.Name;
+      Exit(EnumMembers(mOwner, AType.QualifiedName));
+    end;
+    if (AType.SymbolKind <> TIndexSymbolKind.TypeAlias) or (AType.TypeName = '') or
+      not FResolver.ResolveTypeFrom(mOwner, AType.TypeName, AType) then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
+function TCaseMissingEnumValueScan.SelectorType(ACase: TSyntaxNode; out ASlot: TCaseBranchSlot;
+  out AType: TResolvedSymbol): Boolean;
+var
+  mNames: TArray<string>;
+  mChain: TResolvedChainType;
+  mOfPos: TTextPosition;
+begin
+  mNames := nil;
+  AType := Default(TResolvedSymbol);
+  Result := Chain(ACase[0], mNames) and TCaseCompletion.OfPosition(FContext.Tree, ACase, mOfPos) and
+    TCaseCompletion.BranchSlot(FContext.Text, FContext.Tree.Tokens, mOfPos, ASlot);
+  Result := Result and FResolver.ChainType(FContext.Tree, FFileName, mNames, ACase[0].EndOffset, mChain) and
+    mChain.TypeFound;
+  if Result then
+  begin
+    AType := mChain.TypeInfo;
+  end;
+end;
+
+function TCaseMissingEnumValueScan.LabelPrefix(const ALabels: TArray<string>; const ATypeName: string): string;
+var
+  mLabel: string;
+begin
+  Result := '';
+  for mLabel in ALabels do
+  begin
+    if Pos('.', StringReplace(mLabel, '..', '', [rfReplaceAll])) > 0 then
+    begin
+      Result := ATypeName + '.';
+    end;
+  end;
+end;
+
+function TCaseMissingEnumValueScan.CompletionFixes(ACase: TSyntaxNode; const AValues: TArray<string>;
+  const APrefix: string): TArray<TRuleFix>;
+var
+  mCompletion: TCaseCompletionEdits;
+begin
+  Result := nil;
+  if TCaseCompletion.Complete(FContext.Text, FContext.Tree, ACase, AValues, APrefix, mCompletion) then
+  begin
+    Result := [TRuleFix.Create(cTexts[TStatementsCasesText.AddMissing].Fmt([mCompletion.Count]), mCompletion.Edits)];
+  end;
+end;
+
+procedure TCaseMissingEnumValueScan.CheckCase(ACase: TSyntaxNode);
+var
+  mValues, mAbsent: TArray<string>;
+  mTypeSymbol: TResolvedSymbol;
+  mHasElse: Boolean;
+  mSlot: TCaseBranchSlot;
+  mTypeName: string;
+begin
+  mHasElse := (ACase.ChildCount > 0) and (ACase.FindChild(TSyntaxKind.CaseElse) <> nil);
+  if (ACase.ChildCount = 0) or (mHasElse and not FRequireElse) or not SelectorType(ACase, mSlot, mTypeSymbol) then
+  begin
+    Exit;
+  end;
+  mValues := EnumValues(mTypeSymbol, mTypeName);
+  if (mValues = nil) or not TCaseCompletion.Missing(mValues, mSlot.Labels, mAbsent) or (mAbsent = nil) then
+  begin
+    Exit;
+  end;
+  FReport.Add(TTextRange.Create(ACase[0].StartPos, ACase[0].EndPos), cTexts[TStatementsCasesText.Missing].Fmt(
+    [mTypeName, string.Join(', ', mAbsent)]), MissingConfidence(Length(mAbsent), Length(mValues)),
+    CompletionFixes(ACase, mValues, LabelPrefix(mSlot.Labels, mTypeName)));
+end;
+
+procedure TCaseMissingEnumValueScan.Visit(ARoot: TSyntaxNode);
+var
+  mIndex: Integer;
+  mNode: TSyntaxNode;
+  mPending: TStack<TSyntaxNode>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if mNode.Kind = TSyntaxKind.CaseStatement then
+      begin
+        CheckCase(mNode);
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TCaseMissingEnumValueScan.Run;
+begin
+  FRequireElse := TRuleOptions.Bool(FContext.Options, 'requireElse', False);
+  FFileName := FContext.ResolverFileName;
+  // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
+  FCache := TRuleDerived.Open(FContext);
+  FResolver := TRuleDerived.Resolver(FCache, FContext);
+  FResolver.PinTree(FContext.Tree, FFileName);
+  try
+    Visit(FContext.Tree.Root);
+  finally
+    FResolver.UnpinTree;
+  end;
+end;
+
+{ TCaseMissingEnumValueRule }
+
 procedure TCaseMissingEnumValueRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mResolver: TNameResolver;
-  mCache: IRuleDerivedCache;
-  mFileName: string;
-  mRequireElse: Boolean;
-
-  // Kette A.B.C aus Bezeichnern; False bei Aufrufen, Indizes und Ausdrücken.
-  function Chain(ANode: TSyntaxNode; var ANames: TArray<string>): Boolean;
-  var
-    mNode: TSyntaxNode;
-    mMembers: TArray<string>;
-    mIndex: Integer;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht): von rechts nach links an der Kette entlang; die Namen der
-    // Zugriffe kommen erst nach dem Bezeichner ganz links dazu.
-    mMembers := nil;
-    mNode := ANode;
-    while (mNode.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.ParenExpr]) and (mNode.ChildCount = 1) do
-    begin
-      if mNode.Kind = TSyntaxKind.MemberAccess then
-      begin
-        mMembers := mMembers + [mNode.Name];
-      end;
-      mNode := mNode[0];
-    end;
-    Result := mNode.Kind = TSyntaxKind.Identifier;
-    if not Result then
-    begin
-      Exit;
-    end;
-    ANames := ANames + [mNode.Name];
-    for mIndex := High(mMembers) downto 0 do
-    begin
-      ANames := ANames + [mMembers[mIndex]];
-    end;
-  end;
-
-  function OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
-  begin
-    if SameText(AType.FileName, mFileName) then
-    begin
-      AUnit := mResolver.ExtractedUnit(AContext.Tree, mFileName);
-      Exit(True);
-    end;
-    Result := (AContext.Index <> nil) and AContext.Index.FindFile(AType.FileName, AUnit);
-  end;
-
-  // Werte des Aufzählungstyps in Deklarationsreihenfolge; Aliase werden verfolgt.
-  function EnumValues(AType: TResolvedSymbol; out ATypeName: string): TArray<string>;
-  var
-    mOwner: TUnitIndex;
-    mStep: Integer;
-  begin
-    Result := nil;
-    ATypeName := '';
-    for mStep := 1 to 4 do
-    begin
-      if not AType.Found or not AType.IsType or not OwnerUnit(AType, mOwner) then
-      begin
-        Exit;
-      end;
-      if AType.SymbolKind = TIndexSymbolKind.EnumType then
-      begin
-        ATypeName := AType.Name;
-        Exit(EnumMembers(mOwner, AType.QualifiedName));
-      end;
-      if (AType.SymbolKind <> TIndexSymbolKind.TypeAlias) or (AType.TypeName = '') or
-        not mResolver.ResolveTypeFrom(mOwner, AType.TypeName, AType) then
-      begin
-        Exit;
-      end;
-    end;
-  end;
-
-  // Typ des Selektors von ACase, wenn er eine Kette aus Bezeichnern ist und die case-Anweisung einen Platz für
-  // neue Zweige hat.
-  function SelectorType(ACase: TSyntaxNode; out ASlot: TCaseBranchSlot; out AType: TResolvedSymbol): Boolean;
-  var
-    mNames: TArray<string>;
-    mChain: TResolvedChainType;
-    mOfPos: TTextPosition;
-  begin
-    mNames := nil;
-    AType := Default(TResolvedSymbol);
-    Result := Chain(ACase[0], mNames) and TCaseCompletion.OfPosition(AContext.Tree, ACase, mOfPos) and
-      TCaseCompletion.BranchSlot(AContext.Text, AContext.Tree.Tokens, mOfPos, ASlot);
-    Result := Result and mResolver.ChainType(AContext.Tree, mFileName, mNames, ACase[0].EndOffset, mChain) and
-      mChain.TypeFound;
-    if Result then
-    begin
-      AType := mChain.TypeInfo;
-    end;
-  end;
-
-  // {$SCOPEDENUMS ON}: die vorhandenen Marken tragen den Typnamen.
-  function LabelPrefix(const ALabels: TArray<string>; const ATypeName: string): string;
-  var
-    mLabel: string;
-  begin
-    Result := '';
-    for mLabel in ALabels do
-    begin
-      if Pos('.', StringReplace(mLabel, '..', '', [rfReplaceAll])) > 0 then
-      begin
-        Result := ATypeName + '.';
-      end;
-    end;
-  end;
-
-  function CompletionFixes(ACase: TSyntaxNode; const AValues: TArray<string>; const APrefix: string):
-    TArray<TRuleFix>;
-  var
-    mCompletion: TCaseCompletionEdits;
-  begin
-    Result := nil;
-    if TCaseCompletion.Complete(AContext.Text, AContext.Tree, ACase, AValues, APrefix, mCompletion) then
-    begin
-      Result := [TRuleFix.Create(cTexts[TStatementsCasesText.AddMissing].Fmt([mCompletion.Count]), mCompletion.Edits)];
-    end;
-  end;
-
-  procedure CheckCase(ACase: TSyntaxNode);
-  var
-    mValues, mAbsent: TArray<string>;
-    mTypeSymbol: TResolvedSymbol;
-    mHasElse: Boolean;
-    mSlot: TCaseBranchSlot;
-    mTypeName: string;
-  begin
-    mHasElse := (ACase.ChildCount > 0) and (ACase.FindChild(TSyntaxKind.CaseElse) <> nil);
-    if (ACase.ChildCount = 0) or (mHasElse and not mRequireElse) or not SelectorType(ACase, mSlot, mTypeSymbol) then
-    begin
-      Exit;
-    end;
-    mValues := EnumValues(mTypeSymbol, mTypeName);
-    if (mValues = nil) or not TCaseCompletion.Missing(mValues, mSlot.Labels, mAbsent) or (mAbsent = nil) then
-    begin
-      Exit;
-    end;
-    AReport.Add(TTextRange.Create(ACase[0].StartPos, ACase[0].EndPos), cTexts[TStatementsCasesText.Missing].Fmt(
-      [mTypeName, string.Join(', ', mAbsent)]), MissingConfidence(Length(mAbsent), Length(mValues)),
-      CompletionFixes(ACase, mValues, LabelPrefix(mSlot.Labels, mTypeName)));
-  end;
-
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mNode: TSyntaxNode;
-    mPending: TStack<TSyntaxNode>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if mNode.Kind = TSyntaxKind.CaseStatement then
-        begin
-          CheckCase(mNode);
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
+  mScan: TCaseMissingEnumValueScan;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
     Exit;
   end;
-  mRequireElse := TRuleOptions.Bool(AContext.Options, 'requireElse', False);
-  mFileName := AContext.ResolverFileName;
-  // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
-  mCache := TRuleDerived.Open(AContext);
-  mResolver := TRuleDerived.Resolver(mCache, AContext);
-  mResolver.PinTree(AContext.Tree, mFileName);
+  mScan := TCaseMissingEnumValueScan.Create(AContext, AReport);
   try
-    Visit(AContext.Tree.Root);
+    mScan.Run;
   finally
-    mResolver.UnpinTree;
+    mScan.Free;
   end;
 end;
 

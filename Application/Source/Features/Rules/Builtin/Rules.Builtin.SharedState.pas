@@ -348,144 +348,196 @@ begin
   CollectNames(AMethod, Result);
 end;
 
-function TSharedState.Writes(AMethod: TSyntaxNode; ACollections: Boolean): TArray<TSharedWrite>;
+type
+  /// <summary>Sammelt die ungeschützten Schreibzugriffe im Rumpf einer Methode für TSharedState.Writes.</summary>
+  TSharedWriteScan = class
+  private
+    /// <summary>Gemeinsame Suche beider Regeln; gehört dem Aufrufer.</summary>
+    FState: TSharedState;
+    /// <summary>Namen, die die Methode selbst deklariert.</summary>
+    FOwn: TArray<string>;
+    /// <summary>Auch Sammlungsaufrufe melden?</summary>
+    FCollections: Boolean;
+    /// <summary>Bisher gefundene Schreibzugriffe.</summary>
+    FWrites: TArray<TSharedWrite>;
+    /// <summary>Ist ANode ein einfacher Name, den die Methode nicht selbst deklariert?</summary>
+    function Outside(ANode: TSyntaxNode): Boolean;
+    /// <summary>Hängt einen Schreibzugriff an FWrites an.</summary>
+    procedure Add(AKind: TWriteKind; AStatement: TSyntaxNode; const AName, AOperation, AAmount: string);
+    /// <summary>Ist AValue X op E mit X = AName an der Stelle ASelf und E ohne AName?</summary>
+    function IsSelfOperation(AValue: TSyntaxNode; const AName: string; ASelf: Integer): Boolean;
+    /// <summary>Nimmt die Zuweisung ANode auf, wenn sie einen Namen von außerhalb aus sich selbst berechnet.</summary>
+    procedure VisitAssign(ANode: TSyntaxNode);
+    /// <summary>Ist ACall Inc oder Dec auf einem Namen von außerhalb?</summary>
+    function IsIncrement(ACall: TSyntaxNode): Boolean;
+    /// <summary>Verändert ACall eine Sammlung von außerhalb? Immer False ohne FCollections.</summary>
+    function IsCollectionCall(ACall: TSyntaxNode): Boolean;
+    /// <summary>Nimmt die Aufrufanweisung ANode auf, wenn sie Inc, Dec oder ein Sammlungsaufruf ist.</summary>
+    procedure VisitCall(ANode: TSyntaxNode);
+    /// <summary>Prüft ANode als Zuweisung oder Aufrufanweisung.</summary>
+    procedure VisitNode(ANode: TSyntaxNode);
+    /// <summary>Prüft alle Knoten unter ARoot ohne verschachtelte anonyme Methoden.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
+    constructor Create(AState: TSharedState; const AOwn: TArray<string>; ACollections: Boolean);
+    /// <summary>Schreibzugriffe im Rumpf ABody in Quelltextreihenfolge.</summary>
+    function Run(ABody: TSyntaxNode): TArray<TSharedWrite>;
+  end;
+
+{ TSharedWriteScan }
+
+constructor TSharedWriteScan.Create(AState: TSharedState; const AOwn: TArray<string>; ACollections: Boolean);
+begin
+  inherited Create;
+  FState := AState;
+  FOwn := AOwn;
+  FCollections := ACollections;
+end;
+
+function TSharedWriteScan.Outside(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.Identifier) and (Pos('.', ANode.Name) = 0) and
+    not MatchText(ANode.Name, FOwn);
+end;
+
+procedure TSharedWriteScan.Add(AKind: TWriteKind; AStatement: TSyntaxNode; const AName, AOperation, AAmount: string);
 var
-  mOwn: TArray<string>;
-  mWrites_: TArray<TSharedWrite>;
+  mWrite: TSharedWrite;
+begin
+  mWrite.Kind := AKind;
+  mWrite.Statement := AStatement;
+  mWrite.Name := AName;
+  mWrite.Operation := AOperation;
+  mWrite.Amount := AAmount;
+  FWrites := FWrites + [mWrite];
+end;
 
-  function Outside(ANode: TSyntaxNode): Boolean;
+function TSharedWriteScan.IsSelfOperation(AValue: TSyntaxNode; const AName: string; ASelf: Integer): Boolean;
+begin
+  Result := (AValue.Kind = TSyntaxKind.BinaryExpr) and (AValue.ChildCount = 2);
+  if Result then
   begin
-    Result := (ANode.Kind = TSyntaxKind.Identifier) and (Pos('.', ANode.Name) = 0) and
-      not MatchText(ANode.Name, mOwn);
+    Result := (AValue[ASelf].Kind = TSyntaxKind.Identifier) and SameText(AValue[ASelf].Name, AName) and
+      not FState.Mentions(AValue[1 - ASelf], AName);
   end;
+end;
 
-  procedure Add(AKind: TWriteKind; AStatement: TSyntaxNode; const AName, AOperation, AAmount: string);
-  var
-    mWrite: TSharedWrite;
+procedure TSharedWriteScan.VisitAssign(ANode: TSyntaxNode);
+var
+  mTarget, mValue: TSyntaxNode;
+begin
+  mTarget := ANode[0];
+  mValue := ANode[ANode.ChildCount - 1];
+  // X := X + E, X := E + X, X := X - E
+  if (ANode.ChildCount <> 2) or not Outside(mTarget) or not FState.Mentions(mValue, mTarget.Name) then
   begin
-    mWrite.Kind := AKind;
-    mWrite.Statement := AStatement;
-    mWrite.Name := AName;
-    mWrite.Operation := AOperation;
-    mWrite.Amount := AAmount;
-    mWrites_ := mWrites_ + [mWrite];
+    Exit;
   end;
-
-  /// <summary>AValue ist X op E mit X = AName an Stelle ASelf und E ohne AName.</summary>
-  function IsSelfOperation(AValue: TSyntaxNode; const AName: string; ASelf: Integer): Boolean;
+  if IsSelfOperation(mValue, mTarget.Name, 0) and MatchStr(mValue.Name, ['+', '-']) then
   begin
-    Result := (AValue.Kind = TSyntaxKind.BinaryExpr) and (AValue.ChildCount = 2);
-    if Result then
+    Add(TWriteKind.Assign, ANode, mTarget.Name, mValue.Name, FState.SourceText(mValue[1]));
+  end
+  else if IsSelfOperation(mValue, mTarget.Name, 1) and (mValue.Name = '+') then
+  begin
+    Add(TWriteKind.Assign, ANode, mTarget.Name, '+', FState.SourceText(mValue[0]));
+  end
+  else
+  begin
+    Add(TWriteKind.Assign, ANode, mTarget.Name, '', '');
+  end;
+end;
+
+function TSharedWriteScan.IsIncrement(ACall: TSyntaxNode): Boolean;
+begin
+  Result := (ACall[0].Kind = TSyntaxKind.Identifier) and MatchText(ACall[0].Name, ['Inc', 'Dec']) and
+    (ACall.ChildCount in [2, 3]);
+  Result := Result and Outside(ACall[1]);
+end;
+
+function TSharedWriteScan.IsCollectionCall(ACall: TSyntaxNode): Boolean;
+begin
+  Result := FCollections and (ACall[0].Kind = TSyntaxKind.MemberAccess) and (ACall[0].ChildCount = 1);
+  Result := Result and MatchText(ACall[0].Name, cMutatingMethods) and Outside(ACall[0][0]);
+end;
+
+procedure TSharedWriteScan.VisitCall(ANode: TSyntaxNode);
+var
+  mCall: TSyntaxNode;
+  mAmount: string;
+begin
+  mCall := ANode[0];
+  // Inc(X), Inc(X, N), Dec(…)
+  if IsIncrement(mCall) then
+  begin
+    mAmount := '';
+    if mCall.ChildCount = 3 then
     begin
-      Result := (AValue[ASelf].Kind = TSyntaxKind.Identifier) and SameText(AValue[ASelf].Name, AName) and
-        not Mentions(AValue[1 - ASelf], AName);
+      mAmount := FState.SourceText(mCall[2]);
     end;
-  end;
-
-  procedure VisitAssign(ANode: TSyntaxNode);
-  var
-    mTarget, mValue: TSyntaxNode;
+    Add(TWriteKind.Increment, ANode, mCall[1].Name, mCall[0].Name, mAmount);
+  end
+  // Liste.Add(…)
+  else if IsCollectionCall(mCall) then
   begin
-    mTarget := ANode[0];
-    mValue := ANode[ANode.ChildCount - 1];
-    // X := X + E, X := E + X, X := X - E
-    if (ANode.ChildCount <> 2) or not Outside(mTarget) or not Mentions(mValue, mTarget.Name) then
-    begin
-      Exit;
-    end;
-    if IsSelfOperation(mValue, mTarget.Name, 0) and MatchStr(mValue.Name, ['+', '-']) then
-    begin
-      Add(TWriteKind.Assign, ANode, mTarget.Name, mValue.Name, SourceText(mValue[1]));
-    end
-    else if IsSelfOperation(mValue, mTarget.Name, 1) and (mValue.Name = '+') then
-    begin
-      Add(TWriteKind.Assign, ANode, mTarget.Name, '+', SourceText(mValue[0]));
-    end
-    else
-    begin
-      Add(TWriteKind.Assign, ANode, mTarget.Name, '', '');
-    end;
+    Add(TWriteKind.Collection, ANode, mCall[0][0].Name, mCall[0].Name, '');
   end;
+end;
 
-  function IsIncrement(ACall: TSyntaxNode): Boolean;
+procedure TSharedWriteScan.VisitNode(ANode: TSyntaxNode);
+begin
+  if ANode.Kind = TSyntaxKind.AssignStatement then
   begin
-    Result := (ACall[0].Kind = TSyntaxKind.Identifier) and MatchText(ACall[0].Name, ['Inc', 'Dec']) and
-      (ACall.ChildCount in [2, 3]);
-    Result := Result and Outside(ACall[1]);
+    VisitAssign(ANode);
+  end
+  else if (ANode.Kind = TSyntaxKind.CallStatement) and (ANode.ChildCount > 0) and
+    (ANode[0].Kind = TSyntaxKind.Call) and (ANode[0].ChildCount > 0) then
+  begin
+    VisitCall(ANode);
   end;
+end;
 
-  function IsCollectionCall(ACall: TSyntaxNode): Boolean;
-  begin
-    Result := ACollections and (ACall[0].Kind = TSyntaxKind.MemberAccess) and (ACall[0].ChildCount = 1);
-    Result := Result and MatchText(ACall[0].Name, cMutatingMethods) and Outside(ACall[0][0]);
-  end;
-
-  procedure VisitCall(ANode: TSyntaxNode);
-  var
-    mCall: TSyntaxNode;
-    mAmount: string;
-  begin
-    mCall := ANode[0];
-    // Inc(X), Inc(X, N), Dec(…)
-    if IsIncrement(mCall) then
+procedure TSharedWriteScan.Visit(ARoot: TSyntaxNode);
+var
+  mIndex: Integer;
+  mNode: TSyntaxNode;
+  mPending: TStack<TSyntaxNode>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
     begin
-      mAmount := '';
-      if mCall.ChildCount = 3 then
+      mNode := mPending.Pop;
+      VisitNode(mNode);
+      for mIndex := mNode.ChildCount - 1 downto 0 do
       begin
-        mAmount := SourceText(mCall[2]);
-      end;
-      Add(TWriteKind.Increment, ANode, mCall[1].Name, mCall[0].Name, mAmount);
-    end
-    // Liste.Add(…)
-    else if IsCollectionCall(mCall) then
-    begin
-      Add(TWriteKind.Collection, ANode, mCall[0][0].Name, mCall[0].Name, '');
-    end;
-  end;
-
-  procedure VisitNode(ANode: TSyntaxNode);
-  begin
-    if ANode.Kind = TSyntaxKind.AssignStatement then
-    begin
-      VisitAssign(ANode);
-    end
-    else if (ANode.Kind = TSyntaxKind.CallStatement) and (ANode.ChildCount > 0) and
-      (ANode[0].Kind = TSyntaxKind.Call) and (ANode[0].ChildCount > 0) then
-    begin
-      VisitCall(ANode);
-    end;
-  end;
-
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mNode: TSyntaxNode;
-    mPending: TStack<TSyntaxNode>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        VisitNode(mNode);
-        for mIndex := mNode.ChildCount - 1 downto 0 do
+        // Verschachtelte anonyme Methoden (Synchronize, Queue) laufen woanders.
+        if mNode[mIndex].Kind <> TSyntaxKind.AnonymousMethod then
         begin
-          // Verschachtelte anonyme Methoden (Synchronize, Queue) laufen woanders.
-          if mNode[mIndex].Kind <> TSyntaxKind.AnonymousMethod then
-          begin
-            mPending.Push(mNode[mIndex]);
-          end;
+          mPending.Push(mNode[mIndex]);
         end;
       end;
-    finally
-      mPending.Free;
     end;
+  finally
+    mPending.Free;
   end;
+end;
 
+function TSharedWriteScan.Run(ABody: TSyntaxNode): TArray<TSharedWrite>;
+begin
+  FWrites := nil;
+  Visit(ABody);
+  Result := FWrites;
+end;
+
+{ TSharedState }
+
+function TSharedState.Writes(AMethod: TSyntaxNode; ACollections: Boolean): TArray<TSharedWrite>;
 var
   mBody: TSyntaxNode;
+  mScan: TSharedWriteScan;
 begin
   Result := nil;
   mBody := AMethod.FindChild(TSyntaxKind.Block);
@@ -493,10 +545,12 @@ begin
   begin
     Exit;
   end;
-  mOwn := OwnNames(AMethod);
-  mWrites_ := nil;
-  Visit(mBody);
-  Result := mWrites_;
+  mScan := TSharedWriteScan.Create(Self, OwnNames(AMethod), ACollections);
+  try
+    Result := mScan.Run(mBody);
+  finally
+    mScan.Free;
+  end;
 end;
 
 function TSharedState.Resolve(ARoutine: TSyntaxNode; const AName: string; out ATypeName: string): TNameScope;
@@ -825,161 +879,212 @@ begin
   Result := Result or ContainsText(AText, '+ 1') or ContainsText(AText, '- 1');
 end;
 
+type
+  /// <summary>Ein Lauf von thread-unsafe-increment über eine Unit.</summary>
+  TThreadIncrementScan = class
+  private
+    /// <summary>Datei, Baum und Optionen der geprüften Unit.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Gemeinsame Suche nach Schreibzugriffen und Namen.</summary>
+    FState: TSharedState;
+    /// <summary>Vorfahren über den Index; nil, bis IsThreadClass sie braucht.</summary>
+    FAncestry: TAncestry;
+    /// <summary>Thread-Klassen dieser Unit.</summary>
+    FClasses: TArray<string>;
+    /// <summary>Erbt AOwner von TThread (über Klassen der Unit oder über den Index)?</summary>
+    function IsThreadClass(const AOwner: string): Boolean;
+    /// <summary>Meldet die Zähler im Rumpf von AMethod, deren Name laut ARoutine aus AScopes stammt.</summary>
+    procedure Report(AMethod, ARoutine: TSyntaxNode; AScopes: TNameScopes);
+    /// <summary>Prüft ANode, wenn es Execute einer Thread-Klasse ist.</summary>
+    procedure VisitRoutine(ANode: TSyntaxNode);
+    /// <summary>Prüft die anonyme Methode, die der Aufruf ANode an TTask oder CreateAnonymousThread übergibt.</summary>
+    procedure VisitCall(ANode, ARoutine: TSyntaxNode; AInLoop: Boolean);
+    /// <summary>Besucht ARoot und alle Knoten darunter mit umgebender Routine und Schleife.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Gibt die Hilfsobjekte des Laufs frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Prüft die Unit und meldet die Befunde.</summary>
+    procedure Run;
+  end;
+
+{ TThreadIncrementScan }
+
+constructor TThreadIncrementScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FClasses := ThreadClasses(AContext.Tree.Root);
+  FState := TSharedState.Create(AContext);
+end;
+
+destructor TThreadIncrementScan.Destroy;
+begin
+  FState.Free;
+  FAncestry.Free;
+  inherited;
+end;
+
+function TThreadIncrementScan.IsThreadClass(const AOwner: string): Boolean;
+begin
+  Result := MatchText(AOwner, FClasses);
+  if not Result and (FContext.Index <> nil) then
+  begin
+    if FAncestry = nil then
+    begin
+      FAncestry := TAncestry.Create(FContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(FContext), FContext));
+    end;
+    Result := FAncestry.DescendsFrom(AOwner, 'TThread');
+  end;
+end;
+
+procedure TThreadIncrementScan.Report(AMethod, ARoutine: TSyntaxNode; AScopes: TNameScopes);
+var
+  mWrite: TSharedWrite;
+  mWhat, mTypeName: string;
+  mVerb: TSharedStateText;
+begin
+  for mWrite in FState.Writes(AMethod, False) do
+  begin
+    if not (FState.Resolve(ARoutine, mWrite.Name, mTypeName) in AScopes) then
+    begin
+      Continue;
+    end;
+    // Nur Zähler: Inc/Dec und X := X ± 1.
+    if (mWrite.Kind = TWriteKind.Assign) and not ((mWrite.Operation <> '') and (Trim(mWrite.Amount) = '1')) then
+    begin
+      Continue;
+    end;
+    mVerb := TSharedStateText.CounterUp;
+    if MatchText(mWrite.Operation, ['Dec', '-']) then
+    begin
+      mVerb := TSharedStateText.CounterDown;
+    end;
+    mWhat := cTexts[TSharedStateText.IncNotAtomic].Text;
+    if SameText(mWrite.Operation, 'Dec') then
+    begin
+      mWhat := cTexts[TSharedStateText.DecNotAtomic].Text;
+    end
+    else if mWrite.Kind = TWriteKind.Assign then
+    begin
+      mWhat := cTexts[TSharedStateText.NotAtomic].Fmt([mWrite.Name + ' := ' + mWrite.Name + ' ' + mWrite.Operation +
+        ' 1']);
+    end;
+    FReport.Add(TTextRange.Create(mWrite.Statement.StartPos, mWrite.Statement.EndPos),
+      cTexts[mVerb].Fmt([mWrite.Name, mWhat]), TRuleConfidence.Medium,
+      FState.InterlockedFix(mWrite, mTypeName));
+  end;
+end;
+
+procedure TThreadIncrementScan.VisitRoutine(ANode: TSyntaxNode);
+var
+  mDot: Integer;
+begin
+  // TArbeiter.Execute einer Thread-Klasse.
+  mDot := LastDelimiter('.', ANode.Name);
+  if (mDot > 0) and SameText(Copy(ANode.Name, mDot + 1, MaxInt), 'Execute') and
+    IsThreadClass(Copy(ANode.Name, 1, mDot - 1)) then
+  begin
+    // Eigene Felder schreibt nur der Thread selbst; geteilt sind globale Variablen.
+    Report(ANode, ANode, [TNameScope.Global]);
+  end;
+end;
+
+procedure TThreadIncrementScan.VisitCall(ANode, ARoutine: TSyntaxNode; AInLoop: Boolean);
+var
+  mMethod: TSyntaxNode;
+begin
+  mMethod := AnonymousArgument(ANode);
+  if mMethod = nil then
+  begin
+    Exit;
+  end;
+  // TTask in Schleifen und TParallel.For meldet parallel-for-shared-write.
+  if (not AInLoop and IsCallOf(ANode, 'TTask', ['Run', 'Create', 'Future'])) or
+    IsCallOf(ANode, 'TThread', ['CreateAnonymousThread']) then
+  begin
+    // Eingefangene lokale Variablen schreibt nur dieser eine Thread neben dem Aufrufer; Felder und globale
+    // Variablen teilen sich alle Aufrufe.
+    Report(mMethod, ARoutine, [TNameScope.Field, TNameScope.Global]);
+  end;
+end;
+
+procedure TThreadIncrementScan.Visit(ARoot: TSyntaxNode);
+var
+  mIndex: Integer;
+  mNode, mRoutine: TSyntaxNode;
+  mInLoop: Boolean;
+  mPending, mRoutines: TStack<TSyntaxNode>;
+  mInLoops: TStack<Boolean>;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht): zu jedem Knoten auf dem Stapel die umgebende Routine und ob er
+  // in einer Schleife liegt.
+  mPending := TStack<TSyntaxNode>.Create;
+  mRoutines := TStack<TSyntaxNode>.Create;
+  mInLoops := TStack<Boolean>.Create;
+  try
+    mPending.Push(ARoot);
+    mRoutines.Push(nil);
+    mInLoops.Push(False);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      mRoutine := mRoutines.Pop;
+      mInLoop := mInLoops.Pop;
+      if mNode.Kind = TSyntaxKind.RoutineDecl then
+      begin
+        mRoutine := mNode;
+        mInLoop := False;
+        VisitRoutine(mNode);
+      end
+      else if mNode.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement, TSyntaxKind.WhileStatement,
+        TSyntaxKind.RepeatStatement] then
+      begin
+        mInLoop := True;
+      end
+      else if mNode.Kind = TSyntaxKind.Call then
+      begin
+        VisitCall(mNode, mRoutine, mInLoop);
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+        mRoutines.Push(mRoutine);
+        mInLoops.Push(mInLoop and (mNode.Kind <> TSyntaxKind.AnonymousMethod));
+      end;
+    end;
+  finally
+    mInLoops.Free;
+    mRoutines.Free;
+    mPending.Free;
+  end;
+end;
+
+procedure TThreadIncrementScan.Run;
+begin
+  Visit(FContext.Tree.Root);
+end;
+
+{ TThreadUnsafeIncrementRule }
+
 procedure TThreadUnsafeIncrementRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mState: TSharedState;
-  mAncestry: TAncestry;
-  mClasses: TArray<string>;
-
-  /// <summary>Erbt AOwner von TThread (über Klassen der Unit oder über den Index)?</summary>
-  function IsThreadClass(const AOwner: string): Boolean;
-  begin
-    Result := MatchText(AOwner, mClasses);
-    if not Result and (AContext.Index <> nil) then
-    begin
-      if mAncestry = nil then
-      begin
-        mAncestry := TAncestry.Create(AContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(AContext), AContext));
-      end;
-      Result := mAncestry.DescendsFrom(AOwner, 'TThread');
-    end;
-  end;
-
-  procedure Report(AMethod, ARoutine: TSyntaxNode; AScopes: TNameScopes);
-  var
-    mWrite: TSharedWrite;
-    mWhat, mTypeName: string;
-    mVerb: TSharedStateText;
-  begin
-    for mWrite in mState.Writes(AMethod, False) do
-    begin
-      if not (mState.Resolve(ARoutine, mWrite.Name, mTypeName) in AScopes) then
-      begin
-        Continue;
-      end;
-      // Nur Zähler: Inc/Dec und X := X ± 1.
-      if (mWrite.Kind = TWriteKind.Assign) and not ((mWrite.Operation <> '') and (Trim(mWrite.Amount) = '1')) then
-      begin
-        Continue;
-      end;
-      mVerb := TSharedStateText.CounterUp;
-      if MatchText(mWrite.Operation, ['Dec', '-']) then
-      begin
-        mVerb := TSharedStateText.CounterDown;
-      end;
-      mWhat := cTexts[TSharedStateText.IncNotAtomic].Text;
-      if SameText(mWrite.Operation, 'Dec') then
-      begin
-        mWhat := cTexts[TSharedStateText.DecNotAtomic].Text;
-      end
-      else if mWrite.Kind = TWriteKind.Assign then
-      begin
-        mWhat := cTexts[TSharedStateText.NotAtomic].Fmt([mWrite.Name + ' := ' + mWrite.Name + ' ' + mWrite.Operation +
-          ' 1']);
-      end;
-      AReport.Add(TTextRange.Create(mWrite.Statement.StartPos, mWrite.Statement.EndPos),
-        cTexts[mVerb].Fmt([mWrite.Name, mWhat]), TRuleConfidence.Medium,
-        mState.InterlockedFix(mWrite, mTypeName));
-    end;
-  end;
-
-  procedure VisitRoutine(ANode: TSyntaxNode);
-  var
-    mDot: Integer;
-  begin
-    // TArbeiter.Execute einer Thread-Klasse.
-    mDot := LastDelimiter('.', ANode.Name);
-    if (mDot > 0) and SameText(Copy(ANode.Name, mDot + 1, MaxInt), 'Execute') and
-      IsThreadClass(Copy(ANode.Name, 1, mDot - 1)) then
-    begin
-      // Eigene Felder schreibt nur der Thread selbst; geteilt sind globale Variablen.
-      Report(ANode, ANode, [TNameScope.Global]);
-    end;
-  end;
-
-  procedure VisitCall(ANode, ARoutine: TSyntaxNode; AInLoop: Boolean);
-  var
-    mMethod: TSyntaxNode;
-  begin
-    mMethod := AnonymousArgument(ANode);
-    if mMethod = nil then
-    begin
-      Exit;
-    end;
-    // TTask in Schleifen und TParallel.For meldet parallel-for-shared-write.
-    if (not AInLoop and IsCallOf(ANode, 'TTask', ['Run', 'Create', 'Future'])) or
-      IsCallOf(ANode, 'TThread', ['CreateAnonymousThread']) then
-    begin
-      // Eingefangene lokale Variablen schreibt nur dieser eine Thread neben dem Aufrufer; Felder und globale
-      // Variablen teilen sich alle Aufrufe.
-      Report(mMethod, ARoutine, [TNameScope.Field, TNameScope.Global]);
-    end;
-  end;
-
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mNode, mRoutine: TSyntaxNode;
-    mInLoop: Boolean;
-    mPending, mRoutines: TStack<TSyntaxNode>;
-    mInLoops: TStack<Boolean>;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht): zu jedem Knoten auf dem Stapel die umgebende Routine und ob er
-    // in einer Schleife liegt.
-    mPending := TStack<TSyntaxNode>.Create;
-    mRoutines := TStack<TSyntaxNode>.Create;
-    mInLoops := TStack<Boolean>.Create;
-    try
-      mPending.Push(ARoot);
-      mRoutines.Push(nil);
-      mInLoops.Push(False);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        mRoutine := mRoutines.Pop;
-        mInLoop := mInLoops.Pop;
-        if mNode.Kind = TSyntaxKind.RoutineDecl then
-        begin
-          mRoutine := mNode;
-          mInLoop := False;
-          VisitRoutine(mNode);
-        end
-        else if mNode.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement, TSyntaxKind.WhileStatement,
-          TSyntaxKind.RepeatStatement] then
-        begin
-          mInLoop := True;
-        end
-        else if mNode.Kind = TSyntaxKind.Call then
-        begin
-          VisitCall(mNode, mRoutine, mInLoop);
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-          mRoutines.Push(mRoutine);
-          mInLoops.Push(mInLoop and (mNode.Kind <> TSyntaxKind.AnonymousMethod));
-        end;
-      end;
-    finally
-      mInLoops.Free;
-      mRoutines.Free;
-      mPending.Free;
-    end;
-  end;
-
+  mScan: TThreadIncrementScan;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or not MayCount(AContext.Text) then
   begin
     Exit;
   end;
-  mClasses := ThreadClasses(AContext.Tree.Root);
-  mAncestry := nil;
-  mState := TSharedState.Create(AContext);
+  mScan := TThreadIncrementScan.Create(AContext, AReport);
   try
-    Visit(AContext.Tree.Root);
+    mScan.Run;
   finally
-    mState.Free;
-    mAncestry.Free;
+    mScan.Free;
   end;
 end;
 

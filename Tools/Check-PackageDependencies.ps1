@@ -406,7 +406,6 @@ $TokenAllowedLocal = @{
     'Editing.Unwrap:IsCode'                                  = 'Methodendeklaration von TBuilder'
     'Editing.Unwrap:TBuilder.IsCode'                         = 'Token-Index statt Token, außerhalb des Arrays False'
     'Rules.Builtin.Capture:NextToken'                        = 'sucht ab einem Offset über den Regelkontext und liefert das Token mit out-Parameter'
-    'Rules.Builtin.Todos:IsCode'                             = 'prüft Kommentarzeilen auf auskommentierten Code, keine Token'
     'Editing.SafeDelete:PreviousSolid'                       = 'schließt AIndex ein'
     'Editing.Unwrap:PrevCode'                                = 'Offset im Text statt Token-Index'
     'Editing.Unwrap:TBuilder.PrevCode'                       = 'Offset im Text statt Token-Index'

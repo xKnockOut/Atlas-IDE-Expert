@@ -394,6 +394,219 @@ begin
   FKnown.Add(mKey, Result);
 end;
 
+/// <summary>[Test] oder [TestCase], aber nicht [Ignore], [WillRaise] oder [WillRaiseAny].</summary>
+function IsCheckedTest(const ANames: TArray<string>): Boolean;
+var
+  mName: string;
+begin
+  Result := False;
+  for mName in ANames do
+  begin
+    if MatchText(mName, ['Ignore', 'WillRaise', 'WillRaiseAny']) then
+    begin
+      Exit(False);
+    end;
+    if MatchText(mName, ['Test', 'TestCase']) then
+    begin
+      Result := True;
+    end;
+  end;
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf Tests, die nichts prüfen.</summary>
+  TTestWithoutAssertScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Zeilen der Datei.</summary>
+    FLines: TArray<string>;
+    /// <summary>Zeilenumbruch der Datei.</summary>
+    FLineBreak: string;
+    /// <summary>Sucht Prüfungen in einer Routine und in dem, was sie aufruft.</summary>
+    FSearch: TAssertSearch;
+    /// <summary>Bereich des Methodennamens im Kopf AHeader; ohne Fund der ganze Kopf.</summary>
+    function NameRange(AHeader: TSyntaxNode): TTextRange;
+    /// <summary>"Assert.Fail('Prüfung fehlt');" vor das "end" des Rumpfs, wenn es allein in seiner Zeile
+    /// steht.</summary>
+    function FailEdit(ABlock: TSyntaxNode; out AEdit: TTextEdit): Boolean;
+    /// <summary>Meldet die Testmethode AHeader der Klasse AClassName, wenn ihr Rumpf nichts prüft.</summary>
+    procedure CheckMethod(const AClassName: string; AHeader: TSyntaxNode);
+    /// <summary>Prüft die Testmethoden der Klasse AClass mit dem Namen AClassName.</summary>
+    procedure CheckClass(const AClassName: string; AClass: TSyntaxNode);
+    /// <summary>Prüft jede Klasse unter ARoot. Iterativ, denn tiefe Bäume sprengen sonst den Stapel.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die Datei, wenn darin das Wort Test vorkommt.</summary>
+    procedure Run;
+  end;
+
+{ TTestWithoutAssertScan }
+
+constructor TTestWithoutAssertScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TTestWithoutAssertScan.NameRange(AHeader: TSyntaxNode): TTextRange;
+var
+  mToken: TPascalToken;
+begin
+  Result := TTextRange.Create(AHeader.StartPos, AHeader.EndPos);
+  for mToken in FContext.Tree.Tokens do
+  begin
+    if (mToken.Offset >= AHeader.StartOffset) and (mToken.Offset < AHeader.EndOffset) and
+      (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, AHeader.Name) then
+    begin
+      Exit(TTextRange.Create(mToken.StartPos, mToken.EndPos));
+    end;
+  end;
+end;
+
+function TTestWithoutAssertScan.FailEdit(ABlock: TSyntaxNode; out AEdit: TTextEdit): Boolean;
+var
+  mLine: Integer;
+  mIndent: string;
+begin
+  Result := False;
+  mLine := ABlock.EndPos.Line;
+  if (mLine > High(FLines)) or (ABlock.EndPos.Line = ABlock.StartPos.Line) or
+    (Trim(Copy(FLines[mLine], 1, ABlock.EndPos.Character - 3)) <> '') then
+  begin
+    Exit;
+  end;
+  mIndent := TTextLines.IndentOf(FLines[mLine]);
+  AEdit := TTextEdit.Create(TTextRange.Create(mLine, 0, mLine, 0), mIndent + '  Assert.Fail(' +
+    QuotedStr(cTexts[TTestingText.MissingCheck].Text) + ');' + FLineBreak);
+  Result := True;
+end;
+
+procedure TTestWithoutAssertScan.CheckMethod(const AClassName: string; AHeader: TSyntaxNode);
+var
+  mBody, mBlock: TSyntaxNode;
+  mVisited: TArray<TSyntaxNode>;
+  mFixes: TArray<TRuleFix>;
+  mEdit: TTextEdit;
+  mFix: TRuleFix;
+begin
+  mBody := FSearch.FindRoutine(AClassName + '.' + AHeader.Name);
+  if mBody = nil then
+  begin
+    Exit;
+  end;
+  mVisited := nil;
+  if FSearch.Asserts(mBody, AClassName, mVisited) then
+  begin
+    Exit;
+  end;
+  mFixes := nil;
+  mBlock := mBody.FindChild(TSyntaxKind.Block);
+  if (mBlock <> nil) and FailEdit(mBlock, mEdit) then
+  begin
+    mFix := TRuleFix.Create(cTexts[TTestingText.InsertFail].Text, [mEdit]);
+    mFix.Alternative := True;
+    mFixes := mFixes + [mFix];
+  end;
+  mFix := TRuleFix.Jump(cTexts[TTestingText.JumpToMethod].Text, mBody.StartPos);
+  mFix.Alternative := True;
+  mFixes := mFixes + [mFix];
+  FReport.Add(NameRange(AHeader), cTexts[TTestingText.ChecksNothing].Text, mFixes);
+end;
+
+procedure TTestWithoutAssertScan.CheckClass(const AClassName: string; AClass: TSyntaxNode);
+var
+  mIndex: Integer;
+  mChild: TSyntaxNode;
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  for mIndex := 0 to AClass.ChildCount - 1 do
+  begin
+    mChild := AClass[mIndex];
+    if mChild.Kind = TSyntaxKind.Attribute then
+    begin
+      mNames := mNames + TAttributes.Names(mChild);
+      Continue;
+    end;
+    if (mChild.Kind = TSyntaxKind.RoutineHeader) and IsCheckedTest(mNames) then
+    begin
+      CheckMethod(AClassName, mChild);
+    end;
+    mNames := nil;
+  end;
+end;
+
+procedure TTestWithoutAssertScan.Visit(ARoot: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+  mBody: TSyntaxNode;
+begin
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if mNode.Kind = TSyntaxKind.TypeDecl then
+      begin
+        mBody := mNode.FindChild(TSyntaxKind.ClassType);
+        if mBody <> nil then
+        begin
+          CheckClass(mNode.Name, mBody);
+        end;
+        Continue;
+      end;
+      if mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.RoutineDecl] then
+      begin
+        Continue;
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TTestWithoutAssertScan.Run;
+var
+  mOtherUnits: TAssertsInOtherUnits;
+  mPatterns: TArray<string>;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  // Ohne Attribut Test schweigt die Regel sofort.
+  if not ContainsText(FContext.Text, 'Test') then
+  begin
+    Exit;
+  end;
+  FLines := TTextLines.SplitLines(FContext.Text, FLineBreak);
+  mPatterns := TRuleOptions.Strings(FContext.Options, 'assertPatterns', TDUnitXTestWithoutAssertRule.DefaultPatterns);
+  mOtherUnits := TAssertsInOtherUnits.Create(FContext, mPatterns);
+  try
+    FSearch := TAssertSearch.Create(FContext.Tree, mPatterns, mOtherUnits.Asserts);
+    try
+      Visit(FContext.Tree.Root);
+    finally
+      FSearch.Free;
+    end;
+  finally
+    mOtherUnits.Free;
+  end;
+end;
+
 { TDUnitXTestWithoutAssertRule }
 
 class function TDUnitXTestWithoutAssertRule.DefaultPatterns: TArray<string>;
@@ -408,179 +621,13 @@ end;
 
 procedure TDUnitXTestWithoutAssertRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mLines: TArray<string>;
-  mLineBreak: string;
-  mSearch: TAssertSearch;
-  mOtherUnits: TAssertsInOtherUnits;
-
-  function NameRange(AHeader: TSyntaxNode): TTextRange;
-  var
-    mToken: TPascalToken;
-  begin
-    Result := TTextRange.Create(AHeader.StartPos, AHeader.EndPos);
-    for mToken in AContext.Tree.Tokens do
-    begin
-      if (mToken.Offset >= AHeader.StartOffset) and (mToken.Offset < AHeader.EndOffset) and
-        (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, AHeader.Name) then
-      begin
-        Exit(TTextRange.Create(mToken.StartPos, mToken.EndPos));
-      end;
-    end;
-  end;
-
-  // "Assert.Fail('Prüfung fehlt');" vor das "end" des Rumpfs, wenn es allein in seiner Zeile steht.
-  function FailEdit(ABlock: TSyntaxNode; out AEdit: TTextEdit): Boolean;
-  var
-    mLine: Integer;
-    mIndent: string;
-  begin
-    Result := False;
-    mLine := ABlock.EndPos.Line;
-    if (mLine > High(mLines)) or (ABlock.EndPos.Line = ABlock.StartPos.Line) or
-      (Trim(Copy(mLines[mLine], 1, ABlock.EndPos.Character - 3)) <> '') then
-    begin
-      Exit;
-    end;
-    mIndent := TTextLines.IndentOf(mLines[mLine]);
-    AEdit := TTextEdit.Create(TTextRange.Create(mLine, 0, mLine, 0), mIndent + '  Assert.Fail(' + QuotedStr(cTexts[TTestingText.MissingCheck].Text) + ');' + mLineBreak);
-    Result := True;
-  end;
-
-  procedure CheckMethod(const AClassName: string; AHeader: TSyntaxNode);
-  var
-    mBody, mBlock: TSyntaxNode;
-    mVisited: TArray<TSyntaxNode>;
-    mFixes: TArray<TRuleFix>;
-    mEdit: TTextEdit;
-    mFix: TRuleFix;
-  begin
-    mBody := mSearch.FindRoutine(AClassName + '.' + AHeader.Name);
-    if mBody = nil then
-    begin
-      Exit;
-    end;
-    mVisited := nil;
-    if mSearch.Asserts(mBody, AClassName, mVisited) then
-    begin
-      Exit;
-    end;
-    mFixes := nil;
-    mBlock := mBody.FindChild(TSyntaxKind.Block);
-    if (mBlock <> nil) and FailEdit(mBlock, mEdit) then
-    begin
-      mFix := TRuleFix.Create(cTexts[TTestingText.InsertFail].Text, [mEdit]);
-      mFix.Alternative := True;
-      mFixes := mFixes + [mFix];
-    end;
-    mFix := TRuleFix.Jump(cTexts[TTestingText.JumpToMethod].Text, mBody.StartPos);
-    mFix.Alternative := True;
-    mFixes := mFixes + [mFix];
-    AReport.Add(NameRange(AHeader), cTexts[TTestingText.ChecksNothing].Text, mFixes);
-  end;
-
-  // [Test] oder [TestCase], aber nicht [Ignore], [WillRaise] oder [WillRaiseAny].
-  function IsCheckedTest(const ANames: TArray<string>): Boolean;
-  var
-    mName: string;
-  begin
-    Result := False;
-    for mName in ANames do
-    begin
-      if MatchText(mName, ['Ignore', 'WillRaise', 'WillRaiseAny']) then
-      begin
-        Exit(False);
-      end;
-      if MatchText(mName, ['Test', 'TestCase']) then
-      begin
-        Result := True;
-      end;
-    end;
-  end;
-
-  procedure CheckClass(const AClassName: string; AClass: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mChild: TSyntaxNode;
-    mNames: TArray<string>;
-  begin
-    mNames := nil;
-    for mIndex := 0 to AClass.ChildCount - 1 do
-    begin
-      mChild := AClass[mIndex];
-      if mChild.Kind = TSyntaxKind.Attribute then
-      begin
-        mNames := mNames + TAttributes.Names(mChild);
-        Continue;
-      end;
-      if (mChild.Kind = TSyntaxKind.RoutineHeader) and IsCheckedTest(mNames) then
-      begin
-        CheckMethod(AClassName, mChild);
-      end;
-      mNames := nil;
-    end;
-  end;
-
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-    mBody: TSyntaxNode;
-  begin
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if mNode.Kind = TSyntaxKind.TypeDecl then
-        begin
-          mBody := mNode.FindChild(TSyntaxKind.ClassType);
-          if mBody <> nil then
-          begin
-            CheckClass(mNode.Name, mBody);
-          end;
-          Continue;
-        end;
-        if mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.RoutineDecl] then
-        begin
-          Continue;
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
-var
-  mPatterns: TArray<string>;
+  mScan: TTestWithoutAssertScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
-  begin
-    Exit;
-  end;
-  // Ohne Attribut Test schweigt die Regel sofort.
-  if not ContainsText(AContext.Text, 'Test') then
-  begin
-    Exit;
-  end;
-  mLines := TTextLines.SplitLines(AContext.Text, mLineBreak);
-  mPatterns := TRuleOptions.Strings(AContext.Options, 'assertPatterns', DefaultPatterns);
-  mOtherUnits := TAssertsInOtherUnits.Create(AContext, mPatterns);
+  mScan := TTestWithoutAssertScan.Create(AContext, AReport);
   try
-    mSearch := TAssertSearch.Create(AContext.Tree, mPatterns, mOtherUnits.Asserts);
-    try
-      Visit(AContext.Tree.Root);
-    finally
-      mSearch.Free;
-    end;
+    mScan.Run;
   finally
-    mOtherUnits.Free;
+    mScan.Free;
   end;
 end;
 
