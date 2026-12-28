@@ -3098,6 +3098,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.CodeSnippet.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Anchors.Method.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Follower.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.ToolsApi.EditorLines.Follower.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineTracking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
