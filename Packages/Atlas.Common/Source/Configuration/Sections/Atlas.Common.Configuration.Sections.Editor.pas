@@ -4,12 +4,12 @@
 /// navigation, directives, hints, stringLiteral, memberOrder, highlight und
 /// completion. Jeder Abschnitt ist ein Objekt; Schalter, feste Werte und
 /// eigene Glieder liest TConfigurationReader.ReadObject.</remarks>
-unit Atlas.Common.Configuration.Internals.EditorOptions;
+unit Atlas.Common.Configuration.Sections.Editor;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function EditorSections: TArray<TConfigurationSection>;
@@ -20,7 +20,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -727,6 +727,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.EditorOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Editor', cTexts);
 
 end.

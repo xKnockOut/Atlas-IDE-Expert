@@ -23,7 +23,7 @@
       Wächter: Vorgabe aus (false bzw. x-offValue), nie am Hauptschalter
       experimental.enabled, nie an einem ganzen Objekt; Profil „Alles an“ lässt
       sie aus, Profil „Alles an, auch experimentell“ schaltet alle ein.
-    - Wächter: Die Abschnitte in Atlas.Common.Configuration.Internals.*Options
+    - Wächter: Die Abschnitte in Atlas.Common.Configuration.Sections.* und in den Features
       (je Abschnitt Lesen und Schichten) müssen genau den Schlüsseln im Schema entsprechen.
     - Atlas.Common.Configuration.Internals.ScopeData: Ort jedes Schlüssels aus
       x-scope ("global" = %APPDATA%\Atlas\settings.json, "project" = atlas.json,
@@ -927,12 +927,16 @@ $Problems = New-Object System.Collections.Generic.List[string]
 foreach ($Issue in $GroupIssues) { $Problems.Add($Issue) }
 $SchemaKeys = @($Schema['properties'].Keys | Where-Object { $_ -ne '$schema' } | Sort-Object)
 # Jeder Schlüssel der obersten Ebene ist ein Abschnitt (Section: '…') in einer der Units
-# Internals/*Options.pas; der Abschnitt liest (Read) und schichtet (Take).
-$OptionPaths = @(Get-ChildItem -Path (Join-Path (Split-Path $ParserPath) 'Internals') -Filter 'Atlas.Common.Configuration.Internals.*Options.pas' | Sort-Object Name | ForEach-Object { $_.FullName })
+# Atlas.Common.Configuration.Sections.* oder, wenn ein Feature ihn auswertet und anmeldet, in dessen Unit
+# (TConfigurationSections.Add); der Abschnitt liest (Read) und schichtet (Take).
+$OptionPaths = @(Get-ChildItem -Path (Join-Path (Split-Path $ParserPath) 'Sections') -Filter 'Atlas.Common.Configuration.Sections.*.pas' | Sort-Object Name | ForEach-Object { $_.FullName })
+$OptionPaths += @(Get-ChildItem -Path (Join-Path $Root 'Application/Source'), (Join-Path $Root 'Packages/Atlas.Common/Source') -Recurse -Filter '*.pas' |
+    Where-Object { $_.Name -ne 'Atlas.Common.Configuration.Sections.pas' } |
+    Select-String -SimpleMatch 'TConfigurationSections.Add(' -List | ForEach-Object { $_.Path } | Sort-Object)
 $ParserText = (@($ParserPath) + $OptionPaths | ForEach-Object { [IO.File]::ReadAllText($_, $Utf8) }) -join "`n"
 $ParserText = $ParserText.Replace("`r`n", "`n")
 $Keys = @([regex]::Matches($ParserText, "Section: '([A-Za-z]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-if ($Keys.Count -eq 0) { $Problems.Add('Parser: keine Abschnitte in Internals/*Options.pas gefunden') }
+if ($Keys.Count -eq 0) { $Problems.Add('Parser: keine Abschnitte gefunden') }
 foreach ($Key in $SchemaKeys) { if ($Keys -cnotcontains $Key) { $Problems.Add("Parser: Abschnitt ""$Key"" aus dem Schema fehlt") } }
 foreach ($Key in $Keys) { if ($SchemaKeys -cnotcontains $Key) { $Problems.Add("Parser: Abschnitt ""$Key"" fehlt im Schema") } }
 foreach ($Name in $SchemaKeys) {

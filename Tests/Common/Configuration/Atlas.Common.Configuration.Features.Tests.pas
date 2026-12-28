@@ -1,6 +1,6 @@
 ﻿unit Atlas.Common.Configuration.Features.Tests;
 
-// Tests des Konfigurationsparsers für einzelne Funktionen (MCP, Aufgaben, Tracker, Compiler, Versionsverwaltung,
+// Tests des Konfigurationsparsers für einzelne Funktionen (Aufgaben, Tracker, Compiler, Versionsverwaltung,
 // Format).
 
 interface
@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework;
 
 type
-  /// <summary>Einstellungen einzelner Funktionen: MCP, Aufgaben, Tracker, Literale, Direktiven, Compiler,
+  /// <summary>Einstellungen einzelner Funktionen: Aufgaben, Tracker, Literale, Direktiven, Compiler,
   /// Versionsverwaltung und Format.</summary>
   [TestFixture]
   TConfigurationFeatureTests = class
@@ -19,42 +19,13 @@ type
     /// <summary>Schalter des Hovers unter hints (#2426, #2566, #2592, #3076).</summary>
     [Test]
     procedure ReadsHoverSwitches;
-    [Test]
-    procedure ReadsMcpDisabledTools;
-    [Test]
-    procedure ReadsMcpGlobalSettings;
-    /// <summary>#1357: mcp.prompts, mcp.promptLanguage und eigene Prompts aus mcp.customPrompts.</summary>
-    [Test]
-    procedure ReadsMcpPrompts;
-    /// <summary>#2611: mcp.statistics, Vorgabe an.</summary>
-    [Test]
-    procedure ReadsMcpStatistics;
-    /// <summary>#2895: mcp.openProjects ask (Vorgabe), always, never; anderes gemeldet.</summary>
-    [Test]
-    procedure ReadsMcpOpenProjects;
-    /// <summary>#3335: mcp.notes, Vorgabe aus (persönliche Notizen gehen nur auf Wunsch an den Assistenten).
-    /// </summary>
-    [Test]
-    procedure ReadsMcpNotes;
-    /// <summary>#1357: Fehler in eigenen Prompts (Name, Text, include, Platzhalter) werden gemeldet.</summary>
-    [Test]
-    procedure ChecksMcpCustomPrompts;
     /// <summary>#2615: assistants.instructions.file (Vorgabe AGENTS.md) und .checks; falsche Typen gemeldet.
     /// </summary>
     [Test]
     procedure ReadsAssistantInstructions;
-    /// <summary>#1357: atlas.json mit nur mcp.customPrompts lässt das globale mcp.prompts stehen.</summary>
-    [Test]
-    procedure LayersMcpMembersSeparately;
     /// <summary>#2608: assistants.protected mit path, reason und use; Fehler werden gemeldet.</summary>
     [Test]
     procedure ReadsAssistantProtected;
-    /// <summary>#2603: mcp.reportFindingsAfterEdit, Vorgabe an, je Glied geschichtet.</summary>
-    [Test]
-    procedure ReadsMcpReportFindingsAfterEdit;
-    /// <summary>#2620: mcp.confirm, Vorgabe an, je Glied geschichtet.</summary>
-    [Test]
-    procedure ReadsMcpConfirm;
     /// <summary>#900: Abschnitt "tasks" (Projektaufgaben des Plugins) wird geprüft, nicht gemeldet.</summary>
     [Test]
     procedure ChecksTasks;
@@ -241,131 +212,6 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.Effects);
 end;
-procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mSettings.McpDisabledTools)));
-  mSettings := Parse('{"mcp": {"disabledTools": ["rename_symbol", 3], "x": 1}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mSettings.McpDisabledTools)));
-  Assert.AreEqual('rename_symbol', mSettings.McpDisabledTools[0]);
-  Assert.AreEqual(2, Integer(Length(mIssues)), 'Zahl in der Liste und unbekannter Schlüssel');
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"disabledTools": ["a"]}}',
-    '{"mcp": {"disabledTools": ["b"]}}', mIssues);
-  Assert.AreEqual('b', mSettings.McpDisabledTools[0], 'Datei vor Editor');
-end;
-procedure TConfigurationFeatureTests.ReadsMcpGlobalSettings;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsTrue(mSettings.McpGlobalSettings, 'Vorgabe: globale Datei lesen');
-  mSettings := Parse('{"mcp": {"globalSettings": false}}', mIssues);
-  Assert.IsFalse(mSettings.McpGlobalSettings);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  mSettings := Parse('{"mcp": {"globalSettings": "nein"}}', mIssues);
-  Assert.IsTrue(mSettings.McpGlobalSettings, 'Ungültiger Wert lässt die Vorgabe');
-  Assert.AreEqual(1, Integer(Length(mIssues)));
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"globalSettings": true}}',
-    '{"mcp": {"globalSettings": false}}', mIssues);
-  Assert.IsFalse(mSettings.McpGlobalSettings, 'Datei vor Editor');
-end;
-procedure TConfigurationFeatureTests.ReadsMcpStatistics;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsTrue(mSettings.McpStatistics, 'Vorgabe: zählen');
-  mSettings := Parse('{"mcp": {"statistics": false}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.IsFalse(mSettings.McpStatistics);
-  mSettings := Parse('{"mcp": {"statistics": "nein"}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mIssues)), 'kein Wahrheitswert');
-  Assert.IsTrue(mSettings.McpStatistics, 'Ungültiger Wert lässt die Vorgabe');
-  mIssues := nil;
-end;
-
-procedure TConfigurationFeatureTests.ReadsMcpPrompts;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsTrue(mSettings.McpPrompts, 'Vorgabe: Prompts an');
-  Assert.AreEqual('de', mSettings.McpPromptLanguage);
-  Assert.AreEqual(0, Integer(Length(mSettings.McpCustomPrompts)));
-  mSettings := Parse('{"mcp": {"prompts": false, "promptLanguage": "en", "customPrompts": [' +
-    '{"name": "check_unit", "description": "Unit prüfen", "arguments": [{"name": "unit", "description": "Unit", ' +
-    '"required": true}, {"name": "focus"}], "text": "Prüfe {unit} mit Blick auf {focus}.", ' +
-    '"include": ["diagnostics", "metrics"]}]}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.IsFalse(mSettings.McpPrompts);
-  Assert.AreEqual('en', mSettings.McpPromptLanguage);
-  Assert.AreEqual(1, Integer(Length(mSettings.McpCustomPrompts)));
-  Assert.AreEqual('check_unit', mSettings.McpCustomPrompts[0].Name);
-  Assert.AreEqual('Unit prüfen', mSettings.McpCustomPrompts[0].Description);
-  Assert.AreEqual(2, Integer(Length(mSettings.McpCustomPrompts[0].Arguments)));
-  Assert.IsTrue(mSettings.McpCustomPrompts[0].Arguments[0].Required);
-  Assert.IsFalse(mSettings.McpCustomPrompts[0].Arguments[1].Required, 'Vorgabe: kein Pflichtargument');
-  Assert.AreEqual('Prüfe {unit} mit Blick auf {focus}.', mSettings.McpCustomPrompts[0].Text);
-  Assert.AreEqual(2, Integer(Length(mSettings.McpCustomPrompts[0].Include)));
-  Assert.AreEqual('metrics', mSettings.McpCustomPrompts[0].Include[1]);
-end;
-procedure TConfigurationFeatureTests.ReadsMcpOpenProjects;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.AreEqual('ask', mSettings.McpOpenProjects);
-  mSettings := Parse('{"mcp": {"openProjects": "always"}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.AreEqual('always', mSettings.McpOpenProjects);
-  mSettings := Parse('{"mcp": {"openProjects": "never"}}', mIssues);
-  Assert.AreEqual('never', mSettings.McpOpenProjects);
-  mSettings := Parse('{"mcp": {"openProjects": "sometimes"}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mIssues)), 'nur ask, always oder never');
-  Assert.AreEqual('ask', mSettings.McpOpenProjects, 'ungültiger Wert lässt die Vorgabe');
-end;
-
-procedure TConfigurationFeatureTests.ReadsMcpNotes;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsFalse(mSettings.McpNotes);
-  mSettings := Parse('{"mcp": {"notes": true}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.IsTrue(mSettings.McpNotes);
-end;
-
-procedure TConfigurationFeatureTests.ChecksMcpCustomPrompts;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{"mcp": {"promptLanguage": "fr"}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mIssues)), 'nur de oder en');
-  Assert.AreEqual('de', mSettings.McpPromptLanguage, 'ungültige Sprache lässt die Vorgabe');
-  Parse('{"mcp": {"customPrompts": {"name": "a"}}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mIssues)), 'keine Liste');
-  // Ohne Text, Name mit Leerzeichen, unbekannter Inhalt, doppelter Name.
-  mSettings := Parse('{"mcp": {"customPrompts": [{"name": "ohne_text"}, {"name": "mit leer", "text": "x"}, ' +
-    '{"name": "a", "text": "x", "include": ["metrics", "wetter"]}, {"name": "A", "text": "y"}]}}', mIssues);
-  Assert.AreEqual(4, Integer(Length(mIssues)), 'ohne Text, ungültiger Name, unbekannter Inhalt, doppelter Name');
-  Assert.AreEqual(1, Integer(Length(mSettings.McpCustomPrompts)), 'nur der gültige Prompt a');
-  Assert.AreEqual(1, Integer(Length(mSettings.McpCustomPrompts[0].Include)), 'unbekannter Inhalt fällt weg');
-  // Platzhalter ohne Argument: nur eine Warnung, der Prompt gilt.
-  mSettings := Parse('{"mcp": {"customPrompts": [{"name": "b", "text": "Prüfe {unit}."}]}}', mIssues);
-  Assert.AreEqual(1, Integer(Length(mIssues)));
-  Assert.IsFalse(mIssues[0].IsError, 'Platzhalter ohne Argument ist eine Warnung');
-  Assert.AreEqual(1, Integer(Length(mSettings.McpCustomPrompts)));
-end;
 procedure TConfigurationFeatureTests.ReadsAssistantInstructions;
 var
   mSettings: TServerSettings;
@@ -388,20 +234,6 @@ begin
   Parse('{"assistants": {"wetter": true}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
   mSettings := Default(TServerSettings);
-end;
-procedure TConfigurationFeatureTests.LayersMcpMembersSeparately;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"prompts": false, "disabledTools": ["a"]}}',
-    '{"mcp": {"customPrompts": [{"name": "c", "text": "x"}]}}', mIssues);
-  Assert.IsFalse(mSettings.McpPrompts, 'mcp.prompts aus der globalen Ebene bleibt');
-  Assert.AreEqual(1, Integer(Length(mSettings.McpDisabledTools)), 'mcp.disabledTools aus der globalen Ebene bleibt');
-  Assert.AreEqual(1, Integer(Length(mSettings.McpCustomPrompts)), 'mcp.customPrompts aus der Datei');
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"promptLanguage": "en"}}',
-    '{"mcp": {"promptLanguage": "de"}}', mIssues);
-  Assert.AreEqual('de', mSettings.McpPromptLanguage, 'Datei vor Editor');
 end;
 procedure TConfigurationFeatureTests.ReadsAssistantProtected;
 var
@@ -429,35 +261,6 @@ begin
   Assert.IsFalse(mIssues[2].IsError, 'unbekannte Angabe ist eine Warnung');
   Assert.AreEqual(1, Integer(Length(mSettings.AssistantProtected)), 'nur b.pas');
   Assert.AreEqual('b.pas', mSettings.AssistantProtected[0].Path);
-end;
-procedure TConfigurationFeatureTests.ReadsMcpReportFindingsAfterEdit;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsTrue(mSettings.McpReportFindingsAfterEdit, 'Vorgabe an');
-  mSettings := Parse('{"mcp": {"reportFindingsAfterEdit": false}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.IsFalse(mSettings.McpReportFindingsAfterEdit);
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"reportFindingsAfterEdit": false}}',
-    '{"mcp": {"customPrompts": []}}', mIssues);
-  Assert.IsFalse(mSettings.McpReportFindingsAfterEdit, 'globale Ebene bleibt');
-end;
-
-procedure TConfigurationFeatureTests.ReadsMcpConfirm;
-var
-  mSettings: TServerSettings;
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  mSettings := Parse('{}', mIssues);
-  Assert.IsTrue(mSettings.McpConfirm, 'Vorgabe an');
-  mSettings := Parse('{"mcp": {"confirm": false}}', mIssues);
-  Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.IsFalse(mSettings.McpConfirm);
-  mSettings := TConfigurationParser.ParseLayered('{"mcp": {"confirm": false}}', '{"mcp": {"prompts": true}}',
-    mIssues);
-  Assert.IsFalse(mSettings.McpConfirm, 'globale Ebene bleibt');
 end;
 procedure TConfigurationFeatureTests.ChecksTasks;
 var

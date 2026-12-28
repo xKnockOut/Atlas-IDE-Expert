@@ -6,14 +6,14 @@
 /// metrics. Optionen einer Regel prüft eine Folge kleiner Prüfungen
 /// (cRuleOptionChecks) in fester Reihenfolge; die erste, die den Schlüssel
 /// übernimmt, beendet die Prüfung des Schlüssels.</remarks>
-unit Atlas.Common.Configuration.Internals.RuleOptions;
+unit Atlas.Common.Configuration.Sections.Rules;
 
 interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Regeln aus einem Objekt { "regel": "warning" | { "severity": …, Optionen } } (rules,
 /// profiles.*.rules, overrides[].rules); False, wenn ANode kein Objekt ist.</summary>
@@ -1140,6 +1140,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.RuleOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Rules', cTexts);
 
 end.

@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.Classes,
   System.IOUtils,
@@ -297,7 +298,7 @@ end;
 
 procedure TCoreBootstrapTests.ProjectSettings_NoFile_Defaults;
 begin
-  Assert.IsTrue(TCoreBootstrap.ProjectSettings(FFolder).McpGlobalSettings);
+  Assert.IsTrue(TMcpSettings.From(TCoreBootstrap.ProjectSettings(FFolder)).GlobalSettings);
 end;
 
 procedure TCoreBootstrapTests.TextLanguage_LocaleThenSettingThenEnglish;
@@ -327,7 +328,7 @@ begin
   // language gehört in die globale Datei und wirkt in atlas.json nicht.
   Write(cConfigurationFileName, '{"mcp": {"globalSettings": false}, "language": "en"}');
   mSettings := TCoreBootstrap.ProjectSettings(FFolder);
-  Assert.IsFalse(mSettings.McpGlobalSettings);
+  Assert.IsFalse(TMcpSettings.From(mSettings).GlobalSettings);
   Assert.AreEqual(TServerSettings.Default.Language, mSettings.Language);
 end;
 

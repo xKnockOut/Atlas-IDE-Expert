@@ -5,7 +5,7 @@
 /// Stelle gemeldet werden können. Erlaubt wie VS Code (JSONC) Kommentare
 /// (// und /* */) und ein Komma vor } bzw. ]. Offsets zählen ab 0 in
 /// UTF-16-Codeeinheiten.</remarks>
-unit Atlas.Common.Configuration.Internals.JsonTree;
+unit Atlas.Common.Configuration.JsonTree;
 
 interface
 
@@ -449,6 +449,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.JsonTree', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.JsonTree', cTexts);
 
 end.

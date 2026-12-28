@@ -32,6 +32,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -64,7 +65,7 @@ begin
   mInstructions := TRuleInstructionFiles.Create(ReadFile, WriteFile);
   try
     Result := mInstructions.Run('/p', TConfigurationParser.Parse('{"assistants": {"instructions": {"file": ' +
-      '["AGENTS.md"]}}}', mIssues), BuiltinRules, AWrite);
+      '["AGENTS.md"]}}}', mIssues), BuiltinRules, TTextLanguage.German, AWrite);
   finally
     mInstructions.Free;
   end;

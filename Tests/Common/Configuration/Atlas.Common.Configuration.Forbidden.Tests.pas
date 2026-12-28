@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Configuration.Internals.Forbidden.Tests;
+﻿unit Atlas.Common.Configuration.Forbidden.Tests;
 
 // Tests für die Sperre von Zugangsdaten und absoluten Pfaden in atlas.json
 // (#486, #415): Schlüssel mit Zugangsdaten auf jeder Ebene, Adressen mit
@@ -39,7 +39,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.Forbidden;
+  Atlas.Common.Configuration.Forbidden;
 
 function Stripped(const AText: string): string; overload;
 var

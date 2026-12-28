@@ -977,8 +977,9 @@ Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
 Atlas.Common.Configuration.Features.Tests
-Atlas.Common.Configuration.Internals.Forbidden.Tests
-Atlas.Common.Configuration.Internals.Reader.Tests
+Atlas.Common.Configuration.Forbidden.Tests
+Atlas.Common.Configuration.Reader.Tests
+Atlas.Common.Configuration.Sections.Tests
 Atlas.Common.Configuration.JsonTree.Tests
 Atlas.Common.Configuration.Scopes.Tests
 Atlas.Common.Configuration.Sbom.Tests
@@ -1429,6 +1430,7 @@ Mcp.ImplementationTools.Tests
 Mcp.BatchTool.Tests
 Mcp.Prompts.Tests
 Mcp.Server.Tests
+Mcp.Settings.Tests
 Mcp.Statistics.Tests
 Mcp.StatisticsHistory.Tests
 Mcp.StatisticsText.Tests
