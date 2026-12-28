@@ -11,7 +11,7 @@ Damit ein Merge die übrigen nicht jedes Mal konfliktbehaftet macht, ändert ein
 | `CHANGELOG.md` | Eintrag als Fragment in `changelog.d/` (Aufbau in `changelog.d/README.md`). Der Release übernimmt die Fragmente. Die CI meldet neue Einträge direkt in `CHANGELOG.md` als Fehler. |
 | Vertragsversion `cAtlasCoreContractVersion` | Nennt das Release, zu dem Base gehört: Major · 10000 + Minor · 100 + Patch (2.4.0 = 20400, 2.3.5 = 20305). Nennt sie noch das letzte Release und ändert sich ein Vertrag von Base, auf das kommende setzen, sonst stehen lassen. Nach einem Vorab-Tag (v2.4.0-rc.1) bleibt sie bis zum Release bei dessen Nummer. `Tools/Check-ContractVersion.ps1` prüft das in der CI. Keine neue Zeile in der Versionsliste im Kommentar. |
 | Pakettabelle im README (Spalten Umfang und Units) | Neue Funktionen als Aufzählungspunkt unter „Features“ bzw. „Funktionen“ und auf der Funktionsseite in `docs/features`. Die Spalte Units erneuert `Tools/Set-Version.ps1` beim Release. |
-| Erzeugte Dateien von Hand | Nur über ihr Werkzeug ändern: `Tools/Update-ConfigDoc.ps1` (Einstellungsdoku, `*SchemaData.pas`, `ProfileData.pas`, `ScopeData.pas`), `Tools/Update-RuleCatalog.ps1` (Regeldoku, `Rules.Catalog.Data*.pas`, Regelzahlen im README). |
+| Erzeugte Dateien von Hand | Nur über ihr Werkzeug ändern: `Tools/Update-ConfigDoc.ps1` (Einstellungsdoku, `*SchemaData.pas`, `ProfileData.pas`, `ScopeData.pas`), `Tools/Update-RuleCatalog.ps1` (Regeldoku, `Rules.Catalog.Data*.pas`, Regelzahlen im README), `Tools/Update-TestProjects.ps1` (Unit-Listen in `Tests/Atlas.Tests` und `Tests/Atlas.Plugin.Tests`, `.dpr` und `.dproj`). |
 
 Erzeugte Dateien tragen in `.gitattributes` die Markierung `linguist-generated`; GitHub klappt sie im Diff zu.
 
@@ -23,6 +23,7 @@ Auf `Prepare/**` ändern Pull Requests erzeugte Dateien nicht, denn parallele Pu
 - Vor Bau und Prüfungen erzeugt die CI sie im Lauf neu (`Tools/Update-Generated.ps1`), die Schritte „aktuell“ gelten also für den Stand mit dem Pull Request.
 - Der Workflow `erzeugte-dateien.yml` schreibt sie nach jedem Push auf `Prepare/**` zurück (Commit „Erzeugte Dateien aktualisiert (automatisch)“), damit der Branch mit Delphi baut.
 - Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v<Version> -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.
+- Testprojekte (#4385): Neue Testunits und die Units, die sie einbinden, trägt `Tools/Update-TestProjects.ps1` in `.dpr` und `.dproj` ein (lokal vor dem Bau ausführen, im Pull Request nicht mitgeben). Erzeugt sind nur die Unit-Listen; wer Projektoptionen oder den Programmrumpf ändert, setzt das Label `erzeugte-dateien-ok`.
 - Abgleich von `main-merging` nach `Prepare/**`: Der Merge bringt erzeugte Dateien mit; Label `erzeugte-dateien-ok` am Pull Request setzen (gilt auch für die Changelog-Prüfung: Der Merge bringt Einträge in `CHANGELOG.md` mit).
 - `main-merging` ist geschützt, dort schreibt die CI nichts zurück. Der Abschluss-Pull-Request bringt die erzeugten Dateien von `Prepare/**` aktuell mit. Geht ausnahmsweise ein Pull Request direkt nach `main-merging`, enthält er sie neu erzeugt (`pwsh Tools/Update-Generated.ps1`); veraltete Dateien meldet `check`.
 

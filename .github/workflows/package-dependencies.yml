@@ -223,6 +223,9 @@ jobs:
       - name: Jede Unit mit Logik hat Tests, jede Testunit läuft (#415)
         shell: pwsh
         run: ./Tools/Check-TestCoverage.ps1
+      - name: Unit-Listen der Testprojekte aktuell (#4385)
+        shell: pwsh
+        run: ./Tools/Update-TestProjects.ps1 -Check
       - name: Regelkatalog aktuell und vollständig
         shell: pwsh
         run: ./Tools/Update-RuleCatalog.ps1 -Check
