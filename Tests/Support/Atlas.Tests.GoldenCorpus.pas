@@ -17,7 +17,7 @@
 /// Suchtext muss genau einmal vorkommen; \n, \uXXXX, \| und \\ sind
 /// Escapes. Die Regel muss danach mehr Treffer melden als vorher.
 /// </remarks>
-unit Rules.GoldenCorpus;
+unit Atlas.Tests.GoldenCorpus;
 
 interface
 
@@ -660,6 +660,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Rules.GoldenCorpus', cTexts);
+  TAtlasTextTables.Add('Atlas.Tests.GoldenCorpus', cTexts);
 
 end.

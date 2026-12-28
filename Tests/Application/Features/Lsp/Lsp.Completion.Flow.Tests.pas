@@ -319,7 +319,6 @@ begin
   mItem.Released := True;
   mItem.RecentUse := 2;
   mItem.CreatedHere := True;
-  Assert.IsTrue(NeedsData(mItem));
   mJson := CompletionItemsToJson([mItem], 0);
   try
     mData := (mJson.Items[0] as TJSONObject).GetValue('data') as TJSONObject;

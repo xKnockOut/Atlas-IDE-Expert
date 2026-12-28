@@ -59,6 +59,10 @@ uses
   Atlas.Common.Architecture.InterfaceChange,
   Atlas.Text.Json;
 
+const
+  /// <summary>So lange wartet ein Test höchstens auf den Hintergrund des Uses-Graphen.</summary>
+  cGraphWaitMs = 30000;
+
 function FileOf(const AName: string): string;
 begin
   Result := UsesUnit(AName, nil, nil).FileName;
@@ -155,7 +159,7 @@ begin
   if Result.GetValue('pending') <> nil then
   begin
     Result.Free;
-    FGraph.WaitIdle;
+    Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
     Result := AskOnce(AFiles, AMeasures);
   end;
 end;

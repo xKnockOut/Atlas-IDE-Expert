@@ -79,6 +79,10 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Contract;
 
+const
+  /// <summary>So lange wartet ein Test höchstens auf den Hintergrund des Uses-Graphen.</summary>
+  cGraphWaitMs = 30000;
+
 function FileOf(const AName: string): string;
 begin
   Result := UsesUnit(AName, nil, nil).FileName;
@@ -513,7 +517,7 @@ begin
     finally
       mAnswer.Free;
     end;
-    FGraph.WaitIdle;
+    Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
     Assert.AreEqual(1, FGraph.Rebuilds, 'im Hintergrund aufgebaut');
     mAnswer := FRelations.Cost(mArgs);
     try

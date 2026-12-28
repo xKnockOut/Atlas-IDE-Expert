@@ -6,7 +6,7 @@
 .DESCRIPTION
     Legt eine Kopie von Packages, Application, atlas.json und Tests-Programm in einem temporären Ordner an. Der
     unveränderte Stand muss die Prüfung bestehen. Danach baut jeder Fall einen Verstoß ein (neue Unit mit
-    verbotenem uses, Unit ohne den Namen ihres Packages, Rollenmatrix, Adapter-Rollen) und erwartet, dass das
+    verbotenem uses, Unit ohne den Namen ihres Packages, Rollenmatrix, Adapter-Rollen, Unit ohne Verwender) und erwartet, dass das
     Skript scheitert und den Verstoß nennt. Erlaubte Verweise (Modul -> Base,
     auch auf die Verträge in Base) müssen bestehen. Nach jedem Fall wird die Kopie
     zurückgesetzt.
@@ -40,7 +40,7 @@ $CaseNumber = 0
 if ($Shard -gt $Shards) { throw "Shard $Shard gibt es bei $Shards Teilen nicht." }
 
 $CopyRoot = Join-Path ([IO.Path]::GetTempPath()) ('atlas-modules-' + [Guid]::NewGuid().ToString('N'))
-foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'atlas.json') {
+foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'Tools/UnusedUnits.known.txt', 'atlas.json') {
     $From = Join-Path $Root $Item
     if (-not (Test-Path $From)) { continue }
     $To = Join-Path $CopyRoot $Item
@@ -102,6 +102,12 @@ function Add-ProbeContract([string] $Folder = 'Probe', [string] $Name = 'Atlas.I
         "implementation`r`n`r`nend.`r`n")
 }
 
+function Add-KnownUnused([string] $Name) {
+    # Trägt eine Probe-Unit ohne Verwender in die Liste der Kopie ein: Der Fall prüft etwas anderes.
+    $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/UnusedUnits.known.txt'))
+    Set-CopyText 'Tools/UnusedUnits.known.txt' ($Known + "$Name | Probe`n")
+}
+
 function Clear-Package([string] $Package) {
     # Leert ein Modul in der Kopie, damit ein Fall seine Units ohne die vorhandenen aufbaut.
     foreach ($File in Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Package/Source") -Recurse -File -Filter '*.pas') {
@@ -153,6 +159,7 @@ try {
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
         Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @(
             'Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
+        Add-KnownUnused 'Atlas.IDE.Analysis.Shell.Probe'
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
@@ -161,6 +168,7 @@ try {
 
     Test-Passes 'Base verwendet einen eigenen Vertrag' {
         Add-Unit 'Settings' 'Atlas.IDE.Base.Settings.Probe' @('Atlas.IDE.Base.Foundation.Rules')
+        Add-KnownUnused 'Atlas.IDE.Base.Settings.Probe'
     }
 
     Test-Fails 'Modul verwendet ein anderes Modul' 'Modul Atlas.IDE.Analysis verwendet kein anderes Modul (Atlas.IDE.Tracker)' {
@@ -180,11 +188,13 @@ try {
     Test-Passes 'Adapter implementiert einen fremden Contract' {
         Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
         Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
+        Add-KnownUnused 'Atlas.IDE.Base.Undo.Adapters.Probe'
     }
 
     Test-Passes 'Provider implementiert den eigenen Contract' {
         Add-ProbeContract
         Add-Implementer 'Atlas.IDE.Base' 'Probe' 'Atlas.IDE.Base.Probe.Providers.Probe' 'Atlas.IDE.Base.Probe.Contract' 'IAtlasProbeTarget'
+        Add-KnownUnused 'Atlas.IDE.Base.Probe.Providers.Probe'
     }
 
     Test-Fails 'Adapter implementiert den eigenen Contract' 'eigener Contract, das ist die Rolle Providers' {
@@ -253,12 +263,14 @@ try {
     }
 
     Test-Passes 'Modul nach Host-Rollen und Hosted-Features' {
+        # AtCaret bindet nur dieses Modul ein; ohne Verwender meldete die Prüfung die Unit.
         Clear-Package 'Atlas.IDE.Help'
         Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Links',
             'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Contract' @()
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
-            'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher')
+            'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher',
+            'Atlas.Plugin.Problems.AtCaret')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Hosting.Pages' @('Vcl.Forms', 'ToolsAPI', 'Atlas.IDE.Help.Topics.Contract')
     }
 
@@ -302,6 +314,26 @@ try {
     Test-Fails 'Behobener Altfall der Adapter-Rollen bleibt stehen' 'adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget kommt nicht mehr vor' {
         $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/AdapterRoles.known.txt'))
         Set-CopyText 'Tools/AdapterRoles.known.txt' ($Known + "adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget`r`n")
+    }
+
+    Test-Fails 'Unit im Package ohne Verwender' 'Atlas.IDE.Base.Settings.Probe hat keinen Verwender im Produktivcode' {
+        Add-Unit 'Settings' 'Atlas.IDE.Base.Settings.Probe' @('Atlas.IDE.Base.Foundation.Rules')
+    }
+
+    Test-Fails 'Unit der Anwendung nur in der Programmdatei' 'Core.Probe hat keinen Verwender im Produktivcode' {
+        Add-UnitIn 'Application/Source' 'Core' 'Core.Probe' @()
+        $Program = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Application/AtlasServer.dpr'))
+        Set-CopyText 'Application/AtlasServer.dpr' ($Program -replace '(?i)\buses\b', "uses`r`n  Core.Probe in 'Source\Core\Core.Probe.pas',")
+    }
+
+    Test-Fails 'Bekannte Unit ohne Verwender ist entfernt' 'Atlas.IDE.Base.Settings.Gone gibt es nicht mehr oder hat einen Verwender' {
+        Add-KnownUnused 'Atlas.IDE.Base.Settings.Gone'
+    }
+
+    Test-Fails 'Bekannte Unit ohne Verwender braucht einen Grund' 'Atlas.IDE.Base.Settings.Probe steht ohne Grund' {
+        Add-Unit 'Settings' 'Atlas.IDE.Base.Settings.Probe' @()
+        $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/UnusedUnits.known.txt'))
+        Set-CopyText 'Tools/UnusedUnits.known.txt' ($Known + "Atlas.IDE.Base.Settings.Probe`n")
     }
 }
 finally {

@@ -1,0 +1,3 @@
+# Units unter Packages/ und Application/, die keine andere Produktiv-Unit einbindet (Tools/Check-PackageDependencies.ps1).
+# Je Zeile: Unit | Grund. Die Liste darf nur kürzer werden: anschließen, nach Tests/Support verschieben oder entfernen.
+Atlas.Plugin.Settings.Parts | Einstellungsteile je Modul, noch nicht angeschlossen; Entscheidung mit dem Umbau der Einstellungen

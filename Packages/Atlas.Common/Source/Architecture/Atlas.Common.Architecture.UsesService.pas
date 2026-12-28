@@ -121,6 +121,8 @@ type
     /// <summary>Nimmt den nächsten vorgemerkten Optionssatz; False (und der Thread gilt als frei), wenn nichts mehr
     /// ansteht oder der Dienst endet.</summary>
     function NextWanted(out AOptions: TUsesGraphOptions): Boolean;
+    /// <summary>Der Hintergrund hat nichts mehr zu tun: weckt WaitIdle. Unter der Sperre.</summary>
+    procedure WorkerIdle;
     /// <summary>Hält den Fehler des Hintergrundlaufs als "Klasse: Meldung" fest und verwirft die
     /// Vormerkungen.</summary>
     procedure WorkerFailed(const AError: Exception);
@@ -158,8 +160,9 @@ type
     function CachedRoots: TArray<string>;
     /// <summary>Fehler des letzten gescheiterten Hintergrundlaufs ("Klasse: Meldung"), '' ohne.</summary>
     function WorkerError: string;
-    /// <summary>Wartet, bis der Hintergrund nichts mehr zu tun hat (Tests).</summary>
-    procedure WaitIdle;
+    /// <summary>Wartet höchstens ATimeoutMs, bis der Hintergrund nichts mehr zu tun hat (für Tests); False, wenn er
+    /// dann noch arbeitet.</summary>
+    function WaitIdle(ATimeoutMs: Cardinal): Boolean;
   end;
 
 implementation
@@ -487,8 +490,7 @@ begin
     end
     else
     begin
-      FWanted.Clear;
-      FWorkerBusy := False;
+      WorkerIdle;
     end;
   finally
     System.TMonitor.Exit(FLock);
@@ -530,6 +532,13 @@ begin
   end;
 end;
 
+procedure TUsesGraphService.WorkerIdle;
+begin
+  FWanted.Clear;
+  FWorkerBusy := False;
+  System.TMonitor.PulseAll(FLock);
+end;
+
 procedure TUsesGraphService.WorkerFailed(const AError: Exception);
 begin
   System.TMonitor.Enter(FLock);
@@ -537,8 +546,7 @@ begin
     FWorkerFailed := True;
     FWorkerError := AError.ClassName + ': ' + AError.Message;
     // Der Thread endet: Was noch gewünscht war, holt das nächste TryRead selbst.
-    FWanted.Clear;
-    FWorkerBusy := False;
+    WorkerIdle;
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -615,22 +623,23 @@ begin
   end;
 end;
 
-procedure TUsesGraphService.WaitIdle;
+function TUsesGraphService.WaitIdle(ATimeoutMs: Cardinal): Boolean;
 var
-  mBusy: Boolean;
+  mDeadline, mTicks: UInt64;
 begin
-  repeat
-    System.TMonitor.Enter(FLock);
-    try
-      mBusy := FWorkerBusy;
-    finally
-      System.TMonitor.Exit(FLock);
-    end;
-    if mBusy then
+  mDeadline := TThread.GetTickCount64 + ATimeoutMs;
+  System.TMonitor.Enter(FLock);
+  try
+    mTicks := TThread.GetTickCount64;
+    while FWorkerBusy and (mTicks < mDeadline) do
     begin
-      TThread.Sleep(5);
+      System.TMonitor.Wait(FLock, Cardinal(mDeadline - mTicks));
+      mTicks := TThread.GetTickCount64;
     end;
-  until not mBusy;
+    Result := not FWorkerBusy;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
 end;
 
 end.

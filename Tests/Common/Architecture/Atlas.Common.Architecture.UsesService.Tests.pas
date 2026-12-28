@@ -25,6 +25,8 @@ type
     procedure TryReadBuildsInTheBackground;
     [Test]
     procedure TryReadServesStaleWhileUpdating;
+    [Test]
+    procedure WaitIdleEndsAfterTimeout;
   end;
 
 implementation
@@ -36,6 +38,10 @@ uses
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Architecture.UsesGraph.Tests;
+
+const
+  /// <summary>So lange wartet ein Test höchstens auf den Hintergrund.</summary>
+  cWaitMs = 30000;
 
 function CountEdges(const AService: TUsesGraphService): Integer;
 var
@@ -181,7 +187,7 @@ begin
     Assert.AreEqual('pending', mRead.KindName);
     Assert.AreEqual(Integer(-1), Integer(mRead.Generation));
     Assert.AreEqual(-1, mCount, 'ohne Graph nicht gelesen');
-    mService.WaitIdle;
+    Assert.IsTrue(mService.WaitIdle(cWaitMs));
     Assert.AreEqual(1, mService.Rebuilds);
     mRead := mService.TryRead(Rooted('P1'), mReader);
     Assert.AreEqual('current', mRead.KindName);
@@ -217,7 +223,7 @@ begin
     mRead := mService.TryRead(Rooted('P1'), mReader);
     Assert.AreEqual('stale', mRead.KindName, 'alter Stand, Abgleich im Hintergrund');
     Assert.AreEqual(0, mCount, 'B fehlte im alten Stand');
-    mService.WaitIdle;
+    Assert.IsTrue(mService.WaitIdle(cWaitMs));
     mRead := mService.TryRead(Rooted('P1'), mReader);
     Assert.AreEqual('current', mRead.KindName);
     Assert.AreEqual(1, mCount);
@@ -226,6 +232,35 @@ begin
     mService.Free;
   end;
   mReader := nil;
+end;
+
+procedure TUsesServiceTests.WaitIdleEndsAfterTimeout;
+var
+  mIndex: ISymbolIndex;
+  mService: TUsesGraphService;
+  mIdle: Boolean;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UsesUnit('A', nil, nil));
+  mService := TUsesGraphService.Create(mIndex, TUsesGraphOptions.Default, TUsesGraphService.cProjectCapacity);
+  try
+    Assert.IsTrue(mService.WaitIdle(0), 'ohne Auftrag');
+    mIdle := True;
+    // Der Leser hält die Sperre, der Hintergrund kommt so nicht voran.
+    mService.ReadWith(Rooted('P1'),
+      procedure(const AGraph: TUsesGraph)
+      begin
+        mService.TryRead(Rooted('P2'),
+          procedure(const AOther: TUsesGraph)
+          begin
+          end);
+        mIdle := mService.WaitIdle(0);
+      end);
+    Assert.IsFalse(mIdle, 'Hintergrund beschäftigt');
+    Assert.IsTrue(mService.WaitIdle(cWaitMs), 'danach fertig');
+  finally
+    mService.Free;
+  end;
 end;
 
 initialization

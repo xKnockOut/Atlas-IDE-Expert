@@ -152,7 +152,6 @@
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Wrap.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
-        <DCCReference Include="Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Fixed.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Composite.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Controller.pas"/>
         <DCCReference Include="Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Controller.pas"/>
