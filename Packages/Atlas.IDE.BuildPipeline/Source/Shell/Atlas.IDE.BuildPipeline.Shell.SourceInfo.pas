@@ -46,6 +46,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.SourceInfo,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
+  Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 
 const
@@ -82,15 +83,17 @@ end;
 /// setzt.</summary>
 function Settings(const AProjectFile: string): TAtlasSourceInfoSettings;
 var
+  mPipeline: TAtlasPipelineShellValues;
   mSettings: TAtlasPluginSettings;
   mProject: TAtlasSourceInfoProject;
 begin
   mSettings := TAtlasSettings.Current;
+  mPipeline := TAtlasPipelineShellSettings.From(mSettings);
   Result := Default(TAtlasSourceInfoSettings);
   Result.Enabled := mSettings.BuildSourceInfo;
   Result.FileName := mSettings.BuildSourceInfoFile;
-  Result.VersionKey := mSettings.BuildSourceInfoVersionKey;
-  Result.Increment := mSettings.BuildSourceInfoIncrement;
+  Result.VersionKey := mPipeline.BuildSourceInfoVersionKey;
+  Result.Increment := mPipeline.BuildSourceInfoIncrement;
   mProject := ProjectOverride(AProjectFile);
   mProject.ApplyEnabled(Result.Enabled);
   mProject.ApplyFile(Result.FileName);

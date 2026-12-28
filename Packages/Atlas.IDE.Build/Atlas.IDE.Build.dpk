@@ -45,8 +45,11 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Build.Shell.Settings in 'Source\Shell\Atlas.IDE.Build.Shell.Settings.pas',
+  Atlas.IDE.Build.Shell.SettingsParts in 'Source\Shell\Atlas.IDE.Build.Shell.SettingsParts.pas',
   Atlas.IDE.Build.Shell.Texts in 'Source\Shell\Atlas.IDE.Build.Shell.Texts.pas',
   Atlas.IDE.Build.StartProfiles.Texts in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Texts.pas',
+  Atlas.IDE.Build.OpenBuild.Hosting.Settings in 'Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Settings.pas',
   Atlas.IDE.Build.OpenBuild.Hosting.Texts in 'Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Texts.pas',
   Atlas.IDE.Build.GroupOrder.Contract in 'Source\GroupOrder\Atlas.IDE.Build.GroupOrder.Contract.pas',
   Atlas.IDE.Build.GroupOrder.Hosting.Texts in 'Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Texts.pas',
@@ -79,6 +82,7 @@ contains
   Atlas.IDE.Build.Shell.TwinProcess in 'Source\Shell\Atlas.IDE.Build.Shell.TwinProcess.pas',
   Atlas.IDE.Build.Shell.TwinWindow in 'Source\Shell\Atlas.IDE.Build.Shell.TwinWindow.pas',
   Atlas.IDE.Build.Shell.Twin in 'Source\Shell\Atlas.IDE.Build.Shell.Twin.pas',
+  Atlas.IDE.Build.CompilerSwitches.Hosting.Settings in 'Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Settings.pas',
   Atlas.IDE.Build.CompilerSwitches.Hosting.Texts in 'Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Texts in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Texts.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Steps in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Steps.pas',
@@ -87,6 +91,7 @@ contains
   Atlas.IDE.Build.Tasks.Matchers in 'Source\Tasks\Atlas.IDE.Build.Tasks.Matchers.pas',
   Atlas.IDE.Build.Tasks.Masks in 'Source\Tasks\Atlas.IDE.Build.Tasks.Masks.pas',
   Atlas.IDE.Build.Tasks.SaveTrigger in 'Source\Tasks\Atlas.IDE.Build.Tasks.SaveTrigger.pas',
+  Atlas.IDE.Build.Tasks.Settings in 'Source\Tasks\Atlas.IDE.Build.Tasks.Settings.pas',
   Atlas.IDE.Build.Tasks.Trust in 'Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas',
   Atlas.IDE.Build.Tasks.TrustQueue in 'Source\Tasks\Atlas.IDE.Build.Tasks.TrustQueue.pas',
   Atlas.IDE.Build.Tasks.Runs in 'Source\Tasks\Atlas.IDE.Build.Tasks.Runs.pas',
@@ -150,6 +155,7 @@ contains
   Atlas.IDE.Build.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Build.Shell.SettingsSection.pas',
   Atlas.IDE.Build.RunningProgram.Plan in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Plan.pas',
   Atlas.IDE.Build.RunningProgram.Processes in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Processes.pas',
+  Atlas.IDE.Build.RunningProgram.Settings in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Settings.pas',
   Atlas.IDE.Build.RunningProgram.Composition in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Composition.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Debugger in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Debugger.pas',
   Atlas.IDE.Build.ProjectOptions.Contract in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas',

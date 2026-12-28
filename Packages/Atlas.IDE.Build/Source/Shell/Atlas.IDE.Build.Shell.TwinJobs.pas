@@ -50,7 +50,6 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Contract,
@@ -58,6 +57,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Platform.FormDesigner,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Twin.Hosting.Snapshot,
   Atlas.IDE.Build.Twin.Hosting.TestRun,
   Atlas.IDE.Build.Twin.Hosting.Texts;
@@ -203,7 +203,7 @@ var
 begin
   Inc(GRound);
   mPrepared := Default(TAtlasTwinPrepared);
-  if not TAtlasSettings.Current.BuildTwinSnapshot then
+  if not TAtlasBuildShellSettings.Current.BuildTwinSnapshot then
   begin
     mPrepared.Project := AProject;
     ADone(mPrepared);

@@ -89,6 +89,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.JSON,
   System.Generics.Collections,
@@ -280,12 +281,12 @@ var
 begin
   AAction := TAtlasExceptionAction.Stop;
   mAll := TAtlasDebugExceptionRulesSlot.Get.Combined(APersonal, nil);
-  if TAtlasSettings.Current.DebugExceptionRules then
+  if TAtlasDebuggerSettings.Current.DebugExceptionRules then
   begin
     mAll := TAtlasDebugExceptionRulesSlot.Get.Combined(APersonal, ProjectRules);
   end;
-  mKinds := TAtlasDebugExceptionRulesSlot.Get.Kinds(TAtlasSettings.Current.DebugExceptionMessageRules,
-    TAtlasSettings.Current.DebugExceptionRules);
+  mKinds := TAtlasDebugExceptionRulesSlot.Get.Kinds(TAtlasDebuggerSettings.Current.DebugExceptionMessageRules,
+    TAtlasDebuggerSettings.Current.DebugExceptionRules);
   mFacts := AFacts;
   if TAtlasDebugExceptionRulesSlot.Get.NeedsAncestors(mAll, AFacts.ExceptionClass, mKinds) then
   begin
@@ -349,7 +350,7 @@ var
   mMethod: string;
 begin
   mMethod := TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AFrames);
-  Result := TAtlasSettings.Current.DebugExceptionRules and (mMethod <> '') and (Trim(AClass) <> '');
+  Result := TAtlasDebuggerSettings.Current.DebugExceptionRules and (mMethod <> '') and (Trim(AClass) <> '');
   if not Result then
   begin
     Exit;

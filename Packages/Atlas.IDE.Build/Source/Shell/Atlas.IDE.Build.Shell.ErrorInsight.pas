@@ -48,17 +48,15 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.ErrorInsight.Contract,
-  Atlas.IDE.Build.ErrorInsight.Hosting.Service;
+  Atlas.IDE.Build.ErrorInsight.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings;
 
 const
   cStatusId = 'atlas.errorInsight';
@@ -160,11 +158,11 @@ end;
 /// <summary>Der Merker „Angebot gemacht“ in die Einstellungen (Zustand, nicht in den Optionen sichtbar).</summary>
 procedure RememberOffered;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBuildShellValues;
 begin
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasBuildShellSettings.Stored;
   mSettings.BuildErrorInsightOffered := True;
-  TAtlasSettings.Update(mSettings);
+  TAtlasBuildShellSettings.Update(mSettings);
 end;
 
 { TAtlasBuildShellErrorInsight }
@@ -193,12 +191,12 @@ begin
   mServices.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.BuildErrorInsightCheck;
+      Result := TAtlasBuildShellSettings.Current.BuildErrorInsightCheck;
     end;
   mServices.Offered :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.BuildErrorInsightOffered;
+      Result := TAtlasBuildShellSettings.Current.BuildErrorInsightOffered;
     end;
   mServices.MarkOffered := RememberOffered;
   mServices.ActiveProject :=

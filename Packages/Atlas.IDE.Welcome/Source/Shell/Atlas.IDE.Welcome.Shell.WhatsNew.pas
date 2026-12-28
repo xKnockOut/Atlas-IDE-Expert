@@ -140,7 +140,7 @@ end;
 
 procedure TAtlasIdeWhatsNew.Start;
 var
-  mStored: TAtlasWelcomeSettings;
+  mStored: TAtlasWelcomeValues;
   mCurrent, mJson: string;
 begin
   FFolder := FindFolder(TAtlasIdeHost.InstallFolder);
@@ -159,7 +159,7 @@ begin
     TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage,
       procedure
       var
-        mNext: TAtlasWelcomeSettings;
+        mNext: TAtlasWelcomeValues;
       begin
         mNext := TAtlasWelcomeSettings.Stored;
         if mNext.WhatsNewSeen <> '' then
@@ -167,7 +167,7 @@ begin
           Exit;
         end;
         mNext.WhatsNewSeen := mCurrent;
-        mNext.Update;
+        TAtlasWelcomeSettings.Update(mNext);
       end);
   end;
   TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cNews,
@@ -358,7 +358,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     var
-      mNext: TAtlasWelcomeSettings;
+      mNext: TAtlasWelcomeValues;
     begin
       if View = TAtlasWhatsNewView.Unread then
       begin
@@ -367,7 +367,7 @@ begin
         FManual := False;
         mNext := TAtlasWelcomeSettings.Stored;
         mNext.WhatsNewSeen := FCurrent;
-        mNext.Update;
+        TAtlasWelcomeSettings.Update(mNext);
       end
       else
       begin

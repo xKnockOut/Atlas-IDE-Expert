@@ -34,10 +34,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Tests.Testing.Host;
 
 const
   // Der Server begrenzt sich auf 60 s; etwas Luft für Index und Antwort.
@@ -120,7 +119,7 @@ end;
 
 procedure TAtlasIdeUntestedProject.Run;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTestingValues;
   mFileName: string;
   mSelf: TAtlasIdeUntestedProject;
   mState: IInterface;
@@ -136,7 +135,7 @@ begin
     FOutput.ShowView;
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTestingSettings.Current;
   mSelf := Self;
   mState := FStateRef;
   FState.Busy := Assigned(FScopeOf) and TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.Build,

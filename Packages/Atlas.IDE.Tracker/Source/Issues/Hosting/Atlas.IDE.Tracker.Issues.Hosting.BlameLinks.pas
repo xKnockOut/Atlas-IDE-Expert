@@ -134,8 +134,8 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Controls.Menus;
 
 const
@@ -567,7 +567,7 @@ begin
     FCount := -1;
     FCountBusy := True;
     mJob.FileName := AFileName;
-    mJob.Max := TAtlasSettings.Current.IssuesBlameMaxRevisions;
+    mJob.Max := TAtlasIssueLinksSettings.Current.IssuesBlameMaxRevisions;
     mJob.Serial := FSerialOf;
     if not StartCount(mJob) then
     begin

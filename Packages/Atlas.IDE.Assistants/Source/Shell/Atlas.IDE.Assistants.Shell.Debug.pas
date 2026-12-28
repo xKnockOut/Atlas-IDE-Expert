@@ -32,10 +32,10 @@ uses
   Atlas.IDE.Assistants.Access.DebugGate,
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Base.Core.Host,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.DebugIntake,
   Atlas.IDE.Assistants.Access.DebugBarSource,
   Atlas.IDE.Assistants.Access.Hosting.DebugBar,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Ticks;
 
 var
@@ -61,8 +61,8 @@ end;
 /// <summary>Rechte des Assistenten aus den Einstellungen, bei jedem Auftrag neu gelesen.</summary>
 function DebugRights: TAtlasDebugRights;
 begin
-  Result := TAtlasDebugRights.Make(TAtlasSettings.Current.DebugMcpSideEffects,
-    TAtlasSettings.Current.DebugMcpModify, TAtlasSettings.Current.DebugMcpAttach);
+  Result := TAtlasDebugRights.Make(TAtlasAssistantsShellSettings.Current.DebugMcpSideEffects,
+    TAtlasAssistantsShellSettings.Current.DebugMcpModify, TAtlasAssistantsShellSettings.Current.DebugMcpAttach);
 end;
 
 procedure DebugChanged;
@@ -80,7 +80,7 @@ end;
 
 function DebugBanner: Boolean;
 begin
-  Result := TAtlasSettings.Current.DebugMcpBanner;
+  Result := TAtlasAssistantsShellSettings.Current.DebugMcpBanner;
 end;
 
 procedure StartDebug(APaused: Boolean);

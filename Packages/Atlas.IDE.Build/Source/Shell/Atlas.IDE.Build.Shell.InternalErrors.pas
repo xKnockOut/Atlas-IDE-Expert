@@ -45,11 +45,11 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.InternalErrors.Dependents,
   Atlas.IDE.Build.InternalErrors.Hosting.Service,
-  Atlas.IDE.Build.Shell.InternalActions;
+  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.Shell.Settings;
 
 const
   /// <summary>Name der Funktion im Protokoll.</summary>
@@ -125,7 +125,7 @@ begin
   mServices.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.BuildInternalErrorHelp;
+      Result := TAtlasBuildShellSettings.Current.BuildInternalErrorHelp;
     end;
   mServices.LoadMemory := LoadMemory;
   mServices.SaveMemory := SaveMemory;

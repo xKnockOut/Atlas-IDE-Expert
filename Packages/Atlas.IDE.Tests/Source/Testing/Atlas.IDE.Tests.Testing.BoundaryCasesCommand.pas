@@ -109,6 +109,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Contract.Dialogs,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.MutantSuggest,
   Atlas.IDE.Tests.Testing.MutantSuggestTexts,
@@ -288,7 +289,7 @@ end;
 
 class function TAtlasIdeBoundaryCases.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsBoundaryCases;
+  Result := TAtlasSettings.Current.TestRun and TAtlasTestingSettings.Current.TestsBoundaryCases;
 end;
 
 procedure TAtlasIdeBoundaryCases.OpenAtCursor;
@@ -385,7 +386,7 @@ begin
   FLine := ALine;
   mSelf := Self;
   if not Ask(TAtlasBoundaryCases.cCommand,
-    TAtlasBoundaryCases.RequestJson(FUri, ALine, TAtlasSettings.Current.TestsBoundaryMax),
+    TAtlasBoundaryCases.RequestJson(FUri, ALine, TAtlasTestingSettings.Current.TestsBoundaryMax),
     procedure(AAnswer: string)
     var
       mSuggestion: TAtlasBoundarySuggestion;

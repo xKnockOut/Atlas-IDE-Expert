@@ -116,12 +116,11 @@ uses
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.NearAlign,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
@@ -191,7 +190,7 @@ begin
 end;
 
 /// <summary>Label an sein Feld rücken und FocusControl setzen; True bei Änderung.</summary>
-function Snap(ALabel, AField: TControl; ASide: TAtlasPairSide; const ASettings: TAtlasPluginSettings;
+function Snap(ALabel, AField: TControl; ASide: TAtlasPairSide; const ASettings: TAtlasDesignerValues;
   ACanvas: TCanvas): Boolean;
 var
   mAscent, mBaseline: Integer;
@@ -353,7 +352,7 @@ procedure TAtlasIdeLabelPairs.Changed;
 var
   mOwner: TAtlasIdeLabelPairs;
 begin
-  if not TAtlasSettings.Current.DesignerLabelPairs then
+  if not TAtlasDesignerSettings.Current.DesignerLabelPairs then
   begin
     FRoot := nil;
     Exit;
@@ -474,7 +473,7 @@ end;
 function FollowField(AField: TControl; ARoot: TComponent; const AOld: TDictionary<string, TRect>;
   const AMoved: TArray<TControl>; const AReleased: TArray<string>; ACanvas: TCanvas): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mOld: TRect;
   mPoint: TPoint;
   mLabel, mOther: TControl;
@@ -482,7 +481,7 @@ var
   mTogether: Boolean;
 begin
   Result := False;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not AOld.TryGetValue(AField.Name, mOld) then
   begin
     Exit;
@@ -513,12 +512,12 @@ end;
 /// <summary>Abgelegtes oder verschobenes Label an seinem Feld einrasten; True bei Änderung.</summary>
 function FollowLabel(ALabel: TControl; ARoot: TComponent; const AReleased: TArray<string>; ACanvas: TCanvas): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mField: TControl;
   mSide: TAtlasPairSide;
 begin
   Result := False;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if TAtlasModelLogic.DesignerNames.Contains(AReleased, ALabel.Name) then
   begin
     Exit;
@@ -592,7 +591,7 @@ procedure TAtlasIdeLabelPairs.DoAlign;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mLabel, mField: TControl;
   mSide: TAtlasPairSide;
   mBitmap: TBitmap;
@@ -603,7 +602,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   FSnapshot.Take(mRoot);
   FCreated.Clear;
   mCount := 0;
@@ -684,7 +683,7 @@ end;
 
 /// <summary>Neues Label für AField anlegen, beschriften und an seinen Platz rücken.</summary>
 function NewLabel(const ASurface: IAtlasDesignSurface; ARoot: TComponent; AField: TControl;
-  const ASettings: TAtlasPluginSettings; ACanvas: TCanvas): TControl;
+  const ASettings: TAtlasDesignerValues; ACanvas: TCanvas): TControl;
 var
   mSide: TAtlasPairSide;
   mPoint: TPoint;
@@ -700,7 +699,7 @@ begin
     TLabel(Result).FocusControl := TWinControl(AField);
   end;
   mSide := TAtlasToolLogic.LabelPairs.NewSide(SameText(ASettings.DesignerLabelPairsNewLabelPosition,
-    TAtlasPluginSettings.cLabelAbove));
+    TAtlasDesignerSettings.cLabelAbove));
   mAscent := TAtlasIdeNearAlign.Baseline(Result, ACanvas) - Result.Top;
   mGap := TAtlasToolLogic.LabelPairs.GapOf(mSide);
   mPoint := TAtlasToolLogic.LabelPairs.Place(AField.BoundsRect, TSize.Create(Result.Width, Result.Height), mSide, mGap,
@@ -713,7 +712,7 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mSurface: IAtlasDesignSurface;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mField: TControl;
   mBitmap: TBitmap;
 begin
@@ -722,7 +721,7 @@ begin
     Exit;
   end;
   mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   FSnapshot.Take(mRoot);
   FCreated.Clear;
   mBitmap := TBitmap.Create;
@@ -821,7 +820,7 @@ end;
 
 procedure TAtlasIdeLabelPairs.Execute(ACommand: TAtlasPairsCommand);
 begin
-  if not TAtlasSettings.Current.DesignerLabelPairs then
+  if not TAtlasDesignerSettings.Current.DesignerLabelPairs then
   begin
     Exit;
   end;
@@ -851,7 +850,8 @@ var
   mRoot: TComponent;
 begin
   Result := TAtlasDesignerAccess.Current(mEditor, mRoot) and (Length(Unlabeled(mRoot,
-    TAtlasDesignerAccess.Selection(mEditor, mRoot), TAtlasSettings.Current.DesignerLabelPairsPairDistance)) > 0);
+    TAtlasDesignerAccess.Selection(mEditor, mRoot),
+    TAtlasDesignerSettings.Current.DesignerLabelPairsPairDistance)) > 0);
 end;
 
 end.

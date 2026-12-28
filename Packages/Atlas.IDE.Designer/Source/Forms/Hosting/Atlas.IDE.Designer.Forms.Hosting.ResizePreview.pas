@@ -14,9 +14,9 @@ interface
 uses
   Vcl.Controls,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.FormPreview,
-  Atlas.IDE.Designer.Forms.Hosting.Preview;
+  Atlas.IDE.Designer.Forms.Hosting.Preview,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeResizePreview = class(TAtlasIdePreviewTool)
@@ -26,7 +26,7 @@ type
     function Id: string; override;
     function Icon: TAtlasToolbarIcon; override;
     function HintText: string; override;
-    function Enabled(const ASettings: TAtlasPluginSettings): Boolean; override;
+    function Enabled(const ASettings: TAtlasDesignerValues): Boolean; override;
     function CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow; override;
   end;
 
@@ -53,7 +53,7 @@ begin
   Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ResizeHint);
 end;
 
-function TAtlasIdeResizePreview.Enabled(const ASettings: TAtlasPluginSettings): Boolean;
+function TAtlasIdeResizePreview.Enabled(const ASettings: TAtlasDesignerValues): Boolean;
 begin
   Result := ASettings.DesignerResizePreview;
 end;

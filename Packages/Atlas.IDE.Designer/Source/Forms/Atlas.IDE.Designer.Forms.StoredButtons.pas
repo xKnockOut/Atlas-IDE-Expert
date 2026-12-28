@@ -25,36 +25,36 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.ButtonStates,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Designer.Forms.Settings;
 
 function TAtlasIdeDesignerButtonStates.Pressed(const AId: string; ADefault: Boolean): Boolean;
 begin
   Result := ADefault;
-  if TAtlasSettings.Current.DesignerRememberButtons then
+  if TAtlasDesignerButtonsSettings.Current.DesignerRememberButtons then
   begin
-    Result := TAtlasDesignerButtonStates.Pressed(TAtlasSettings.Stored.DesignerBarButtons, AId, ADefault);
+    Result := TAtlasDesignerButtonStates.Pressed(TAtlasDesignerButtonsSettings.Stored.DesignerBarButtons, AId,
+      ADefault);
   end;
 end;
 
 procedure TAtlasIdeDesignerButtonStates.Remember(const AId: string; APressed: Boolean);
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDesignerButtonsValues;
   mText: string;
 begin
-  if not TAtlasSettings.Current.DesignerRememberButtons then
+  if not TAtlasDesignerButtonsSettings.Current.DesignerRememberButtons then
   begin
     Exit;
   end;
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDesignerButtonsSettings.Stored;
   mText := TAtlasDesignerButtonStates.WithPressed(mNext.DesignerBarButtons, AId, APressed);
   if mText = mNext.DesignerBarButtons then
   begin
     Exit;
   end;
   mNext.DesignerBarButtons := mText;
-  TAtlasSettings.Update(mNext);
+  TAtlasDesignerButtonsSettings.Update(mNext);
 end;
 
 end.

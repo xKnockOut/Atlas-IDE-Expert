@@ -111,6 +111,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.Types,
   Winapi.Windows,
@@ -120,11 +121,9 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts;
 
@@ -181,7 +180,7 @@ end;
 
 function CloseMode: TAtlasCloseOpenedFiles;
 begin
-  Result := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesModeOf(TAtlasSettings.Current.DebugCloseOpenedFiles);
+  Result := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesModeOf(TAtlasDebuggerSettings.Current.DebugCloseOpenedFiles);
 end;
 
 class function TAtlasIdeOpenedFiles.OpenModuleFiles: TArray<string>;
@@ -279,7 +278,7 @@ end;
 
 class function TAtlasIdeOpenedFiles.Visible: Boolean;
 begin
-  Result := (CloseMode <> TAtlasCloseOpenedFiles.Off) or TAtlasSettings.Current.DebugPreviewTab;
+  Result := (CloseMode <> TAtlasCloseOpenedFiles.Off) or TAtlasDebuggerSettings.Current.DebugPreviewTab;
 end;
 
 class function TAtlasIdeOpenedFiles.Touched(const AFileName: string): Boolean;
@@ -310,7 +309,7 @@ var
 begin
   mFile := CurrentStopFile;
   FFiles.Stopped(mFile, GetTickCount64);
-  if not TAtlasSettings.Current.DebugPreviewTab or not FFiles.IsOpenedByDebugger(mFile) then
+  if not TAtlasDebuggerSettings.Current.DebugPreviewTab or not FFiles.IsOpenedByDebugger(mFile) then
   begin
     Exit;
   end;
@@ -459,11 +458,11 @@ end;
 
 class procedure TAtlasIdeOpenedFiles.AlwaysAuto;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDebuggerValues;
 begin
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDebuggerSettings.Stored;
   mNext.DebugCloseOpenedFiles := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesNameOf(TAtlasCloseOpenedFiles.Auto);
-  TAtlasSettings.Update(mNext);
+  TAtlasDebuggerSettings.Update(mNext);
 end;
 
 class procedure TAtlasIdeOpenedFiles.Ask(const AFiles: TArray<string>);

@@ -39,6 +39,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Tests.Testing.Untested;
 
 const
@@ -111,9 +112,9 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(TAtlasUntested.Wanted(mSettings));
-  mSettings.CodeLensUntested := False;
+  PutSetting(mSettings, 'CodeLensUntested', False);
   Assert.IsFalse(TAtlasUntested.Wanted(mSettings));
-  mSettings.CodeLensUntested := True;
+  PutSetting(mSettings, 'CodeLensUntested', True);
   mSettings.TestRun := False;
   Assert.IsFalse(TAtlasUntested.Wanted(mSettings));
 end;

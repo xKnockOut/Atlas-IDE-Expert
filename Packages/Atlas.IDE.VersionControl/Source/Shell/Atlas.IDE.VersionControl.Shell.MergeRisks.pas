@@ -50,7 +50,6 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
@@ -58,7 +57,8 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>
 function ServerFile: string;
@@ -80,7 +80,7 @@ begin
   AServices.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.VcsMergeRisks;
+      Result := TAtlasVersionControlShellSettings.Current.VcsMergeRisks;
     end;
   AServices.ServerFile :=
     function: string

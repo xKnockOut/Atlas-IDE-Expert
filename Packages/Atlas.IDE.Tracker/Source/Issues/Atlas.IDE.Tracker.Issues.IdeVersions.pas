@@ -172,10 +172,10 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.VersionMover,
   Atlas.IDE.Tracker.Issues.VersionsLoad,
@@ -408,7 +408,7 @@ end;
 
 class function TAtlasIdeVersions.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.WelcomePageVersions;
+  Result := TAtlasTrackerIssuesSettings.Current.WelcomePageVersions;
 end;
 
 /// <summary>ADone, danach AChanged (neu zeichnen). Hält AOwner, bis die Rückmeldung zu Ende ist: ADone zeigt Dialoge,

@@ -32,6 +32,8 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.IDE.Search.Find.Hosting.Settings,
+  Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.SettingsSection,
   Atlas.IDE.Search.Shell.Texts,
   Atlas.Text.Product.Version,
@@ -56,7 +58,7 @@ uses
   Atlas.IDE.Search.Adapters.Module,
   Atlas.IDE.Search.Shell.Meaning,
   Atlas.IDE.Search.Shell.OutputSource,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Search.UnitSearch.Hosting.Settings;
 
 const
   /// <summary>Werte der Suchleiste (#2607): beim Tippen lieber kein Treffer als die IDE aufhalten; der Server
@@ -108,7 +110,7 @@ begin
   Result := '';
   if TThread.CurrentThread.ThreadID = MainThreadID then
   begin
-    GValueSystemColors := TAtlasSettings.Current.SearchValueSystemColors;
+    GValueSystemColors := TAtlasSearchShellSettings.Current.SearchValueSystemColors;
   end;
   mSession := TAtlasIdeHost.RunningSession;
   if (mSession = nil) or not mSession.Initialized then
@@ -376,6 +378,8 @@ begin
   mModule := TAtlasSearchModule.Create(TAtlasSearchStrings.Text(TAtlasSearchTextId.ModuleName), ModuleParts);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasUnitSearchSettings.AddRule);
+  GScope.Own(TAtlasFindSettings.AddRule);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

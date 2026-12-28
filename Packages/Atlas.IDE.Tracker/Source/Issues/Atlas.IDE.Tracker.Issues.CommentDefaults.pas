@@ -45,8 +45,8 @@ uses
   System.Classes,
   System.SysUtils,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasCommentDefaults }
 
@@ -64,7 +64,7 @@ end;
 
 procedure TAtlasCommentDefaults.Refresh;
 var
-  mSettings: PAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mMappings: TArray<TAtlasTrackerProjectMapping>;
   mMapping: TAtlasTrackerProjectMapping;
 begin
@@ -72,7 +72,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.CurrentRef;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   mMappings := nil;
   for mMapping in TAtlasTrackerProjects.Read(mSettings.IssuesProjects) do
   begin

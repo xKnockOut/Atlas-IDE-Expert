@@ -52,12 +52,12 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.InsertSpace,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.SpaceDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -262,7 +262,7 @@ var
   mAmount: Integer;
   mKept: TAtlasDesignerKept;
 begin
-  if not TAtlasSettings.Current.DesignerInsertSpace or not TAtlasDesignerAccess.Current(mEditor, mRun.Root) then
+  if not TAtlasDesignerSettings.Current.DesignerInsertSpace or not TAtlasDesignerAccess.Current(mEditor, mRun.Root) then
   begin
     Exit;
   end;
@@ -297,7 +297,7 @@ begin
     mAmount := -mAmount;
   end;
   mRun.Axis := mOptions.Axis;
-  mRun.Grow := TAtlasSettings.Current.DesignerInsertSpaceGrowParent;
+  mRun.Grow := TAtlasDesignerSettings.Current.DesignerInsertSpaceGrowParent;
   mRun.Untouched := nil;
   FSnapshot.Take(mRun.Root);
   try

@@ -59,7 +59,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Messages,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -69,7 +68,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Development;
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 function Ref(const AName, ALocalName: string; ARemote: Boolean): TAtlasVcsRef;
 begin
@@ -249,7 +249,7 @@ end;
 
 procedure TAtlasTrackerReviewTests.DefaultCommentFollowsLanguage;
 begin
-  Assert.AreEqual(TAtlasPluginSettings.cDefaultIssuesReviewComment, TAtlasTrackerReview.cDefaultComment);
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.Defaults.IssuesReviewComment, TAtlasTrackerReview.cDefaultComment);
   Assert.AreEqual(TAtlasTrackerReview.cDefaultCommentEn,
     TAtlasTrackerReview.CommentFor(TAtlasTrackerReview.cDefaultComment, True));
   Assert.AreEqual(TAtlasTrackerReview.cDefaultComment,

@@ -43,8 +43,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   ToolsAPI,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
@@ -118,7 +118,7 @@ begin
     mEvaluation := TAtlasVisualizerEvaluation.Properties;
   end;
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, mEvaluation,
-    TAtlasSettings.Current.DebugVisualizerTimeoutMs, AText);
+    TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs, AText);
 end;
 
 end.

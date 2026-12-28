@@ -201,8 +201,8 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
@@ -249,7 +249,7 @@ end;
 function Intercepts: Boolean;
 begin
   Result := (TAtlasIdeDebugEvaluate.FInstance <> nil) and TAtlasIdeDebugEvaluate.Enabled and
-    TAtlasSettings.Current.DebugEvaluateReplaceCtrlF7;
+    TAtlasDebuggerSettings.Current.DebugEvaluateReplaceCtrlF7;
 end;
 
 /// <summary>Felder für AKey an AcceptFields, solange das Fenster angemeldet ist.</summary>
@@ -341,7 +341,7 @@ end;
 procedure WireTable(AFrame: TAtlasDebugEvaluateFrame);
 begin
   AFrame.Hooks.Table := nil;
-  if TAtlasSettings.Current.DebugEvaluateDataSetTable then
+  if TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTable then
   begin
     AFrame.Hooks.Table :=
       procedure(ANode: IAtlasEvalNode)
@@ -925,11 +925,8 @@ begin
 end;
 
 class function TAtlasIdeDebugEvaluate.Enabled: Boolean;
-var
-  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugEvaluateWindow;
+  Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugEvaluateWindow;
 end;
 
 class procedure TAtlasIdeDebugEvaluate.ApplySettings;
@@ -938,8 +935,8 @@ begin
   begin
     Exit;
   end;
-  FInstance.SetHooked(Enabled and TAtlasSettings.Current.DebugEvaluateReplaceCtrlF7);
-  if not Enabled or not TAtlasSettings.Current.DebugEvaluateDataSetTable then
+  FInstance.SetHooked(Enabled and TAtlasDebuggerSettings.Current.DebugEvaluateReplaceCtrlF7);
+  if not Enabled or not TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTable then
   begin
     TAtlasIdeDebugDataSetTable.Release;
   end;

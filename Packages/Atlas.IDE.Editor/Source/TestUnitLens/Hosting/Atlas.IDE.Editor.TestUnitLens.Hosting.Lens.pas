@@ -109,6 +109,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.TestUnitLens.Hosting.Settings,
   Atlas.IDE.Editor.TestUnitLens.Hosting.Texts,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Settings,
@@ -198,7 +199,7 @@ end;
 
 function Wanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.Enabled and ASettings.CodeLensTestUnit and
+  Result := ASettings.Enabled and TAtlasTestUnitLensSettings.From(ASettings).CodeLensTestUnit and
     not TAtlasGuard.Disabled(TAtlasFeature.CodeLens);
 end;
 

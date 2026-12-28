@@ -128,9 +128,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Lines,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Settings,
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -289,7 +289,7 @@ begin
   mCaret := TAtlasIdeCaret.Area;
   TAtlasIdeStyle.Apply(FTip, mCaret);
   FTip.ShowFor(FAnswers.Rows(AInfo, TAtlasExpressionTypeTip.Texts(KeyText),
-    TAtlasEditorSettings.Current.ExpressionTypeRadix), TPoint.Create(mCaret.Left, mCaret.Bottom));
+    TAtlasExpressionTypeSettings.Current.ExpressionTypeRadix), TPoint.Create(mCaret.Left, mCaret.Bottom));
   FShown.Active := True;
   TAtlasIdeCaretPopupHooks.Invalidate;
 end;
@@ -409,9 +409,9 @@ end;
 function ArgumentsFor(const AAnswers: IAtlasExpressionTypeAnswers; const AFileName: string; const ARange: TLspRange;
   AExpand: Boolean): string;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasExpressionTypeValues;
 begin
-  mSettings := TAtlasEditorSettings.Current;
+  mSettings := TAtlasExpressionTypeSettings.Current;
   Result := AAnswers.Arguments(TLspSession.PathToUri(AFileName), ARange, AExpand,
     mSettings.ExpressionTypeConversions, mSettings.ExpressionTypeConstValue);
 end;
@@ -465,11 +465,8 @@ begin
 end;
 
 class function TAtlasIdeExpressionType.Enabled: Boolean;
-var
-  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and mSettings.ExpressionType;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ExpressionType;
 end;
 
 class function TAtlasIdeExpressionType.Active: Boolean;

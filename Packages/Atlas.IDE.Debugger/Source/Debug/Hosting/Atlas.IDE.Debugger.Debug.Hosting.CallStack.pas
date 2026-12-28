@@ -135,7 +135,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
@@ -343,7 +343,7 @@ var
   mFrame, mParam: Integer;
   mValue: string;
 begin
-  if not TAtlasSettings.Current.DebugCallStackWindowEvaluateParams or
+  if not TAtlasDebuggerSettings.Current.DebugCallStackWindowEvaluateParams or
     not TAtlasDebugCallStackSlot.Get.NextParam(FStack, ShownFrame.Rows, mFrame, mParam) then
   begin
     Schedule(TPhase.Idle);

@@ -135,8 +135,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
+  Atlas.IDE.Editor.Gutter.Hosting.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Refresh,
@@ -351,9 +351,9 @@ end;
 
 procedure TAtlasIdeGutterColumnState.ReadOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasGutterColumnValues;
 begin
-  mSettings := TAtlasEditorSettings.Current;
+  mSettings := TAtlasGutterColumnSettings.Current;
   FOptions.Problems := mSettings.GutterColumnProblems;
   FOptions.CodeActions := mSettings.GutterColumnCodeActions;
   FOptions.Overrides := mSettings.GutterColumnOverrides;

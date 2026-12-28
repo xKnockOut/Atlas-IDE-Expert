@@ -240,7 +240,7 @@ uses
   Atlas.IDE.Assistants.Access.LinkLock,
   Atlas.Text.Product.Version,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Assistants.Access.Settings,
   Atlas.IDE.Assistants.Access.Texts;
 
 const
@@ -537,8 +537,8 @@ procedure TAtlasIdeLink.ApplySettings;
 var
   mConnection: TConnection;
 begin
-  FShareSelection := TAtlasSettings.Current.AssistantsLinkShareSelection;
-  FDiffPreview := TAtlasSettings.Current.AssistantsLinkDiffPreview;
+  FShareSelection := TAtlasAssistantsAccessSettings.Current.AssistantsLinkShareSelection;
+  FDiffPreview := TAtlasAssistantsAccessSettings.Current.AssistantsLinkDiffPreview;
   for mConnection in FConnections do
   begin
     mConnection.Session.OffersDiffs := FDiffPreview;

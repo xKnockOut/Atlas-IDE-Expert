@@ -62,12 +62,14 @@ uses
   System.RegularExpressions,
   Atlas.Text.Lines,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Matching,
   Atlas.IDE.Search.Find.Results,
   Atlas.IDE.Search.Find.Replace,
   Atlas.IDE.Search.Find.ReplaceList,
   Atlas.IDE.Search.Find.Files,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.IDE.Search.Find.TestSupport,
@@ -417,25 +419,26 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.SearchReplace);
-  Assert.IsTrue(mSettings.SearchRegex);
-  Assert.AreEqual(20, mSettings.SearchHistory);
-  Assert.IsTrue(mSettings.SearchMultiFile);
-  Assert.IsTrue(mSettings.SearchFileMasks, 'Maskenfeld standardmäßig an (#2287)');
-  Assert.AreEqual('', mSettings.SearchFileMasksDefault, 'keine Vorgabe der Masken');
-  Assert.IsTrue(mSettings.SearchPreserveCase, 'Schalter „AB“ standardmäßig an (#2285)');
-  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'keine eigenen Regex-Bausteine (#2293)');
+  Assert.IsTrue(TAtlasFindSettings.From(mSettings).SearchRegex);
+  Assert.AreEqual(20, TAtlasFindSettings.From(mSettings).SearchHistory);
+  Assert.IsTrue(TAtlasFindSettings.From(mSettings).SearchMultiFile);
+  Assert.IsTrue(TAtlasFindSettings.From(mSettings).SearchFileMasks, 'Maskenfeld standardmäßig an (#2287)');
+  Assert.AreEqual('', TAtlasFindSettings.From(mSettings).SearchFileMasksDefault, 'keine Vorgabe der Masken');
+  Assert.IsTrue(TAtlasFindSettings.From(mSettings).SearchPreserveCase, 'Schalter „AB“ standardmäßig an (#2285)');
+  Assert.AreEqual('[]', TAtlasFindSettings.From(mSettings).SearchRegexSnippets,
+    'keine eigenen Regex-Bausteine (#2293)');
   Assert.AreEqual($4048, mSettings.SearchReplaceKey, 'Strg+H');
-  mSettings.SearchHistory := -1;
+  PutSetting(mSettings, 'SearchHistory', -1);
   mSettings.SearchReplaceKey := $1FFFF;
   mSettings.Normalize;
-  Assert.AreEqual(0, mSettings.SearchHistory);
+  Assert.AreEqual(0, TAtlasFindSettings.From(mSettings).SearchHistory);
   Assert.AreEqual($FFFF, mSettings.SearchReplaceKey);
-  mSettings.SearchHistory := 1000;
+  PutSetting(mSettings, 'SearchHistory', 1000);
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxSearchHistory, mSettings.SearchHistory);
-  mSettings.SearchRegexSnippets := '  ';
+  Assert.AreEqual(TAtlasFindSettings.cMaxSearchHistory, TAtlasFindSettings.From(mSettings).SearchHistory);
+  PutSetting(mSettings, 'SearchRegexSnippets', '  ');
   mSettings.Normalize;
-  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'leer wird eine leere Liste');
+  Assert.AreEqual('[]', TAtlasFindSettings.From(mSettings).SearchRegexSnippets, 'leer wird eine leere Liste');
   AssertReplaceKeys;
 end;
 

@@ -33,8 +33,8 @@ uses
   System.Types,
   Vcl.Menus,
   Atlas.IDE.Designer.Forms.Contract.TabOrder,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.TabOverlay,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -92,7 +92,7 @@ type
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Knopf der Leiste: Symbol blendet ein und aus, Pfeil öffnet das Menü.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick auf das Symbol: im Modus übernehmen, sonst ein- und ausblenden.</summary>
     procedure Toggle;
     /// <summary>Menü an APoint (Bildschirm).</summary>
@@ -132,7 +132,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
@@ -411,12 +410,12 @@ end;
 
 function TAtlasIdeDesignerTabOrder.PathsWanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerTabOrderPaths <> FPathsToggled;
+  Result := TAtlasDesignerSettings.Current.DesignerTabOrderPaths <> FPathsToggled;
 end;
 
 function TAtlasIdeDesignerTabOrder.ColorsWanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerTabOrderColors <> FColorsToggled;
+  Result := TAtlasDesignerSettings.Current.DesignerTabOrderColors <> FColorsToggled;
 end;
 
 procedure TAtlasIdeDesignerTabOrder.EnsureOverlay;
@@ -550,14 +549,14 @@ begin
     FClicks.Reset;
   end;
   FFile := AFileName;
-  if TAtlasSettings.Current.DesignerTabOrderOverlay and (FAutoShown.IndexOf(AFileName) < 0) then
+  if TAtlasDesignerSettings.Current.DesignerTabOrderOverlay and (FAutoShown.IndexOf(AFileName) < 0) then
   begin
     FAutoShown.Add(AFileName);
     FShown := True;
   end;
 end;
 
-function TAtlasIdeDesignerTabOrder.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdeDesignerTabOrder.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 var
   mHint: string;
 begin
@@ -597,7 +596,7 @@ var
   mForm, mChange: Boolean;
 begin
   mForm := TAtlasDesignerAccess.Current(mEditor, mRoot) and (mRoot is TWinControl);
-  mChange := mForm and TAtlasSettings.Current.DesignerTabOrderClick;
+  mChange := mForm and TAtlasDesignerSettings.Current.DesignerTabOrderClick;
   FMenu.Items.Clear;
   AddItem(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarTabOrderHint), cShow, mForm, FShown);
   AddItem(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTabPaths), cPaths, mForm, PathsWanted);
@@ -684,7 +683,7 @@ var
   mRoot: TComponent;
   mStops: TArray<TAtlasTabStop>;
 begin
-  if not TAtlasSettings.Current.DesignerTabOrderClick or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  if not TAtlasDesignerSettings.Current.DesignerTabOrderClick or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
@@ -744,7 +743,7 @@ var
   mDesigner: IDesigner;
   mPlan: TAtlasTabSortPlan;
 begin
-  if not TAtlasSettings.Current.DesignerTabOrderClick or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not TAtlasDesignerSettings.Current.DesignerTabOrderClick or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     not (mRoot is TWinControl) then
   begin
     Exit;

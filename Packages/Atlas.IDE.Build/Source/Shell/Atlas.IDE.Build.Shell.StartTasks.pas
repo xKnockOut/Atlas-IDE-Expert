@@ -54,6 +54,7 @@ uses
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Build.RunningProgram.Processes,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.StartProfiles.AfterWatch,
   Atlas.IDE.Build.StartProfiles.Coordinator,
   Atlas.IDE.Build.StartProfiles.Launch,
@@ -91,7 +92,7 @@ end;
 /// <summary>Gelten Aufgaben für Startprofile gerade (Einstellungen)?</summary>
 function TasksEnabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.TasksEnabled and TAtlasSettings.Current.TasksStartProfiles;
+  Result := TAtlasSettings.Current.TasksEnabled and TAtlasBuildShellSettings.Current.TasksStartProfiles;
 end;
 
 /// <summary>Gibt es für diesen Start keine Aufgaben? Nicht mit abgeschalteten Aufgaben, nicht mit Debug-Sitzung

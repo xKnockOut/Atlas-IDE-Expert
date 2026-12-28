@@ -54,6 +54,7 @@ uses
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Ranking,
   Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.Settings,
@@ -166,34 +167,34 @@ var
   mOptions: TAtlasCompletionListOptions;
 begin
   FPopup.VisibleRows := TAtlasEditorSettings.Current.VisibleRows;
-  FPopup.ManualListWidth := TAtlasEditorSettings.Current.ListWidth;
-  FPopup.PanelWidthSetting := TAtlasEditorSettings.Current.PanelWidth;
-  FPopup.PanelCollapsed := TAtlasEditorSettings.Current.PanelCollapsed;
+  FPopup.ManualListWidth := TAtlasCompletionListSettings.Current.ListWidth;
+  FPopup.PanelWidthSetting := TAtlasCompletionListSettings.Current.PanelWidth;
+  FPopup.PanelCollapsed := TAtlasCompletionListSettings.Current.PanelCollapsed;
   // Gruppen geerbter Member (#419), Chips (#422), lernende Gewichtung (#418).
   mOptions.GroupInherited := TAtlasEditorSettings.Current.GroupInherited;
   FPopup.DimInherited := TAtlasEditorSettings.Current.GroupInherited;
   // Marke „Zweig 0“ an Feldern varianter Records (#846).
-  FPopup.ShowVariantBranch := TAtlasEditorSettings.Current.CompletionVariantBranch;
+  FPopup.ShowVariantBranch := TAtlasCompletionListSettings.Current.CompletionVariantBranch;
   // Nach erwartetem Typ ordnen (#3233, #3248): Gruppe „Enthält“, Verlauf der Routine, unpassende Typen abblenden.
-  mOptions.ExpectedTypeGroups := TAtlasEditorSettings.Current.CompletionExpectedTypeGroups;
-  FPopup.DimUnfitTypes := TAtlasEditorSettings.Current.CompletionExpectedTypeGroups;
+  mOptions.ExpectedTypeGroups := TAtlasCompletionListSettings.Current.CompletionExpectedTypeGroups;
+  FPopup.DimUnfitTypes := TAtlasCompletionListSettings.Current.CompletionExpectedTypeGroups;
   // Einträge ohne Treffer zeigen (#497).
-  mOptions.ListMode := TAtlasListModes.ModeOf(TAtlasEditorSettings.Current.CompletionListMode);
-  mOptions.ListScope := TAtlasListModes.ScopeOf(TAtlasEditorSettings.Current.CompletionListScope);
+  mOptions.ListMode := TAtlasListModes.ModeOf(TAtlasCompletionListSettings.Current.CompletionListMode);
+  mOptions.ListScope := TAtlasListModes.ScopeOf(TAtlasCompletionListSettings.Current.CompletionListScope);
   // Während der Server indiziert, liefert er den vorhandenen Stand; die Fußzeile sagt es (#492).
   FPopup.Limited := IndexingNow;
   FPopup.Target := ActiveTarget;
-  mOptions.ChipsEnabled := TAtlasEditorSettings.Current.FilterChips;
+  mOptions.ChipsEnabled := TAtlasCompletionListSettings.Current.FilterChips;
   // Kontextabhängige Vorlagen des Servers (#51) hängen an derselben Einstellung.
   FSources.SetSnippetsEnabled(TAtlasEditorSettings.Current.Snippets);
   // Eigene Vorlagen auch ohne Code-Vorlagen in der Liste lesen: Postfix-Vorlagen (#188) hängen an
   // completion.postfixTemplates.
   RefreshSnippets;
   SendPostfixTemplates;
-  mOptions.Learning := TAtlasEditorSettings.Current.Learning;
+  mOptions.Learning := TAtlasCompletionListSettings.Current.Learning;
   // Favoriten (#458): abgeschaltet weder Stern noch Sonderstellung.
   FPopup.FavoritesEnabled := TAtlasEditorSettings.Current.Favorites;
-  FPopup.SelectionMarker := TAtlasEditorSettings.Current.SelectionMarker;
+  FPopup.SelectionMarker := TAtlasCompletionListSettings.Current.SelectionMarker;
   mOptions.Favorites := TAtlasEditorSettings.Current.Favorites;
   FController.Options := mOptions;
 end;
@@ -220,7 +221,7 @@ begin
   FDelay.Character := ACharacter;
   FDelay.Window := AWindow;
   FDelay.State := TAtlasIdeEditorWindows.WindowState(AView, AWindow, AWindow);
-  FDelay.Timer.Interval := Cardinal(TAtlasEditorSettings.Current.OpenDelayMs);
+  FDelay.Timer.Interval := Cardinal(TAtlasCompletionListSettings.Current.OpenDelayMs);
   FDelay.Timer.Enabled := True;
 end;
 
@@ -288,7 +289,7 @@ begin
   end;
   CancelDelay;
   // Verzögerung bis zum Öffnen (#227): nur beim automatischen Auslösen; DelayTimerTick ruft wieder auf.
-  if AAutomatic and not FDelay.Running and (TAtlasEditorSettings.Current.OpenDelayMs > 0) then
+  if AAutomatic and not FDelay.Running and (TAtlasCompletionListSettings.Current.OpenDelayMs > 0) then
   begin
     StartDelay(AView, mCursor.Line, mCharacter, mWindow);
     Exit(True);

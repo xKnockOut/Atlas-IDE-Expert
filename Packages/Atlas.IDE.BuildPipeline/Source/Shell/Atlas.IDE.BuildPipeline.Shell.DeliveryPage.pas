@@ -27,7 +27,6 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Build.Contract,
   Atlas.ToolsApi.Windows.Messages,
@@ -39,7 +38,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
-  Atlas.IDE.BuildPipeline.Shell.Delivery;
+  Atlas.IDE.BuildPipeline.Shell.Delivery,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 /// <summary>Text der Datei AFileName; False, wenn sie sich nicht lesen lässt.</summary>
 function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -135,7 +135,7 @@ begin
     TAtlasIdeReleaseGuard.Notify(mNotice, FileOf(mProject), '', '');
     Exit;
   end;
-  mInput.Checks := TAtlasDeliveryPage.ParseChecks(TAtlasSettings.Current.BuildDeliveryChecks);
+  mInput.Checks := TAtlasDeliveryPage.ParseChecks(TAtlasPipelineShellSettings.Current.BuildDeliveryChecks);
   mInput.ReleaseKnown := True;
   mInput.DeploymentKnown := TAtlasPipelineDelivery.Findings(CompileProjectOf(mOptions), mInput.Deployment);
   ReadResources(mOptions.Project, mInput);
@@ -151,7 +151,7 @@ end;
 
 class function TAtlasPipelineDeliveryPage.Visible: Boolean;
 begin
-  Result := TAtlasSettings.Current.BuildDelivery;
+  Result := TAtlasPipelineShellSettings.Current.BuildDelivery;
 end;
 
 end.

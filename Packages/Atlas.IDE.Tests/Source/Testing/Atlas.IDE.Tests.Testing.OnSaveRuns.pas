@@ -73,6 +73,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.Access,
@@ -173,7 +174,7 @@ var
   mReason: string;
 begin
   // Inzwischen ausgeschaltet: still beenden.
-  if not TAtlasSettings.Current.TestsOnSave then
+  if not TAtlasTestingSettings.Current.TestsOnSave then
   begin
     Done;
     Exit;
@@ -186,13 +187,13 @@ begin
     Exit;
   end;
   FCount := Length(AFound.Tests);
-  case TAtlasTestsOnSave.Verdict(FCount, AFound.All, TAtlasSettings.Current.TestsOnSaveMax) of
+  case TAtlasTestsOnSave.Verdict(FCount, AFound.All, TAtlasTestingSettings.Current.TestsOnSaveMax) of
     TAtlasOnSaveVerdict.NoTests:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveNone, [FirstName(AFiles)]), TAtlasStatusState.Green,
         '');
     TAtlasOnSaveVerdict.TooMany:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveTooMany, [FCount,
-        TAtlasSettings.Current.TestsOnSaveMax]), TAtlasStatusState.Yellow,
+        TAtlasTestingSettings.Current.TestsOnSaveMax]), TAtlasStatusState.Yellow,
         TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsOnSaveSummarySkipped));
     TAtlasOnSaveVerdict.AllNeeded:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveAll, [AFound.AllReason]), TAtlasStatusState.Yellow,
@@ -260,7 +261,7 @@ end;
 
 procedure TAtlasIdeTestsOnSave.FileSaved(const AFileName: string);
 begin
-  if not TAtlasSettings.Current.TestsOnSave or not TAtlasTestsOnSave.Counts(AFileName) then
+  if not TAtlasTestingSettings.Current.TestsOnSave or not TAtlasTestsOnSave.Counts(AFileName) then
   begin
     Exit;
   end;
@@ -272,7 +273,7 @@ end;
 
 procedure TAtlasIdeTestsOnSave.ApplySettings;
 begin
-  if TAtlasSettings.Current.TestsOnSave then
+  if TAtlasTestingSettings.Current.TestsOnSave then
   begin
     Exit;
   end;

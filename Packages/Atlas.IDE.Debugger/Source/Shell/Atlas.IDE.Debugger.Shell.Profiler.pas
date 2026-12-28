@@ -29,9 +29,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Profiler,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cWindowCommand = 'Atlas.DebugProfile';
@@ -40,7 +40,7 @@ const
 
 function ProfilerVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugProfiler;
+  Result := TAtlasDebuggerSettings.Current.DebugProfiler;
 end;
 
 function ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;

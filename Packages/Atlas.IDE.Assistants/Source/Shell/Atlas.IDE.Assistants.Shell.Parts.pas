@@ -35,7 +35,6 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.BuildIntake,
   Atlas.IDE.Assistants.Access.EditIntake,
   Atlas.IDE.Assistants.Shell.Marks,
@@ -44,6 +43,7 @@ uses
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog,
   Atlas.IDE.Assistants.Access.LogActions,
   Atlas.IDE.Assistants.Shell.IdeAccess,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Ticks,
   Atlas.Text.IdeContext,
   Atlas.IDE.Assistants.Shell.HostAdapters,
@@ -170,8 +170,8 @@ end;
 /// <summary>Protokoll nach den Einstellungen: aus = nichts annehmen, nichts halten.</summary>
 procedure ApplyLogSettings;
 begin
-  GLog.Enabled := TAtlasSettings.Current.AssistantsLog;
-  GLog.MaxEntries := TAtlasSettings.Current.AssistantsLogMax;
+  GLog.Enabled := TAtlasAssistantsShellSettings.Current.AssistantsLog;
+  GLog.MaxEntries := TAtlasAssistantsShellSettings.Current.AssistantsLogMax;
 end;
 
 procedure StartLog;
@@ -320,55 +320,55 @@ begin
     TAtlasFeaturePart.When('AssistantBuilds',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.McpBuild;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.McpBuild;
       end, BuildsStarted, StartBuilds, StopBuilds),
     // Änderungen an offenen Dateien (#397): nur im normalen Start und solange assistants.edit an ist.
     TAtlasFeaturePart.When('AssistantEdits',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsEdit;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.AssistantsEdit;
       end, EditsStarted, StartEdits, StopEdits),
     // Schattentext vom KI-Anbieter (#1922): nur im normalen Start und solange assistants.inlineSuggestions an ist.
     TAtlasFeaturePart.When('AiGhostText',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsInlineSuggestions;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and AiGhostWanted;
       end, AiGhostStarted, StartAiGhost, StopAiGhost),
     // Debuggen durch KI-Assistenten (#1874): nur im normalen Start und solange debug.mcp an ist.
     TAtlasFeaturePart.When('AssistantDebug',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.DebugMcp;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.DebugMcp;
       end, DebugStarted, StartDebugPart, StopDebug),
     // Anzeige „KI-Assistent aktiv“ mit Pause (#1906): solange assistants.banner an ist.
     TAtlasFeaturePart.When('AssistantBanner',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsBanner;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.AssistantsBanner;
       end, BannerStarted, StartBanner, StopBanner),
     // Zustand der IDE für get_ide_context (#2050): solange assistants.context an ist.
     TAtlasFeaturePart.When('AssistantContext',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsContext;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.AssistantsContext;
       end, ContextStarted, StartContext, StopContext),
     // Verbundene IDE für Kommandozeilen-Assistenten (#2377): solange assistants.link an ist.
     TAtlasFeaturePart.When('AssistantLink',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsLink;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Shared.AssistantsLink;
       end, LinkStarted, StartLink, StopLink),
     // Rückfragen in der IDE (#2620): solange assistants.questionsInIde an ist.
     TAtlasFeaturePart.When('AssistantQuestions',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsQuestionsInIde;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.AssistantsQuestionsInIde;
       end, QuestionsStarted, StartQuestions, StopQuestions),
     // KI-Protokoll (#2049): solange assistants.log an ist.
     TAtlasFeaturePart.When('AssistantLog',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.AssistantsLog;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasAssistantsShellSettings.Current.AssistantsLog;
       end, LogStarted, StartLog, StopLog),
     // Eigener Anbieter bei Smart CodeInsight der IDE (#2745): solange assistants.registerInIde an ist und ein
     // eigener Anbieter eingerichtet ist.

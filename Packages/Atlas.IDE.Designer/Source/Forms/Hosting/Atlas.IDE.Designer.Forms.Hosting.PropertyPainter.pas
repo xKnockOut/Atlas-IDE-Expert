@@ -89,12 +89,11 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Layers,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.PaintDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.Text.AppData;
 
@@ -329,7 +328,7 @@ end;
 
 function TAtlasPaintKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerPropertyPainter and (AShift = [ssCtrl, ssShift]) and
+  Result := TAtlasDesignerSettings.Current.DesignerPropertyPainter and (AShift = [ssCtrl, ssShift]) and
     ((AKey = Ord('C')) or (AKey = Ord('V'))) and TAtlasDesignerAccess.Focused;
 end;
 
@@ -371,7 +370,7 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mSelected: TArray<TComponent>;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mMemory: IAtlasPaintMemory;
   mRows: TArray<TAtlasPaintRow>;
   mChecked: TArray<Boolean>;
@@ -379,7 +378,7 @@ var
   mHas: Boolean;
   mKept: TAtlasDesignerKept;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
@@ -461,12 +460,12 @@ end;
 
 procedure TAtlasIdePropertyPainter.UpdateKeys(AWanted: Boolean);
 begin
-  HookKeys(AWanted and TAtlasSettings.Current.DesignerPropertyPainter);
+  HookKeys(AWanted and TAtlasDesignerSettings.Current.DesignerPropertyPainter);
 end;
 
 procedure TAtlasIdePropertyPainter.Execute(ACommand: TAtlasPaintCommand);
 begin
-  if not TAtlasSettings.Current.DesignerPropertyPainter then
+  if not TAtlasDesignerSettings.Current.DesignerPropertyPainter then
   begin
     Exit;
   end;

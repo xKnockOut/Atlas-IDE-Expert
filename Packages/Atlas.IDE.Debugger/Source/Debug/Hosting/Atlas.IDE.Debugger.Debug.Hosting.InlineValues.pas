@@ -163,6 +163,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.ToolsApi.Editor.Refresh,
@@ -406,7 +407,7 @@ begin
     FProgress.Phase := TAtlasStopPhase.Idle;
     Exit;
   end;
-  FValues.Start(FFileName, FContext, FLine, ARefs, TAtlasSettings.Current.DebugInlineValuesPerLine);
+  FValues.Start(FFileName, FContext, FLine, ARefs, TAtlasDebuggerSettings.Current.DebugInlineValuesPerLine);
   BeginEvaluate(cTickMs);
   EvaluateSlice;
 end;
@@ -593,7 +594,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugInlineValues;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugInlineValues;
 end;
 
 /// <summary>Entspricht die Zeile im Editor der abgeglichenen AStored? ATabWidth: Tabweite des Puffers.</summary>

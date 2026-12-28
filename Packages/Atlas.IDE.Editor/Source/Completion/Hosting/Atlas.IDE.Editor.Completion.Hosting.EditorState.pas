@@ -202,10 +202,9 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Completion.Hosting.Settings;
 
 const
   /// <summary>Takt, in dem die offene Liste Cursor, Details und Vorschau prüft.</summary>
@@ -217,21 +216,21 @@ begin
   APopup.OnWidthsChanged :=
     procedure(AListWidth, APanelWidth: Integer)
     var
-      mSettings: TAtlasPluginSettings;
+      mCompletion: TAtlasCompletionListValues;
     begin
-      mSettings := TAtlasEditorSettings.Stored;
-      mSettings.ListWidth := AListWidth;
-      mSettings.PanelWidth := APanelWidth;
-      TAtlasEditorSettings.Update(mSettings);
+      mCompletion := TAtlasCompletionListSettings.Stored;
+      mCompletion.ListWidth := AListWidth;
+      mCompletion.PanelWidth := APanelWidth;
+      TAtlasCompletionListSettings.Update(mCompletion);
     end;
   APopup.OnPanelToggled :=
     procedure(ACollapsed: Boolean)
     var
-      mSettings: TAtlasPluginSettings;
+      mCompletion: TAtlasCompletionListValues;
     begin
-      mSettings := TAtlasEditorSettings.Stored;
-      mSettings.PanelCollapsed := ACollapsed;
-      TAtlasEditorSettings.Update(mSettings);
+      mCompletion := TAtlasCompletionListSettings.Stored;
+      mCompletion.PanelCollapsed := ACollapsed;
+      TAtlasCompletionListSettings.Update(mCompletion);
     end;
 end;
 

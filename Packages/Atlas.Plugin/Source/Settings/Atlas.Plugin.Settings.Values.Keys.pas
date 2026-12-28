@@ -55,8 +55,6 @@ type
     ToggleBlockCommentStyle: string;
     /// <summary>Wenn } und *) vorkommen: "lineComments" (// je Zeile) oder "refuse" (#703).</summary>
     ToggleBlockCommentFallback: string;
-    /// <summary>Mehrzeilig: Kommentarzeichen in eigene Zeilen (#703).</summary>
-    ToggleBlockCommentOwnLines: Boolean;
     /// <summary>Ohne Markierung: "statement" (Anweisung) oder "line" (Zeile) (#703).</summary>
     ToggleBlockCommentWithoutSelection: string;
     /// <summary>Neue Zeile ober- oder unterhalb (#700, keys.newLineAround); aus = Tasten frei.</summary>
@@ -65,8 +63,6 @@ type
     NewLineBelowKey: Integer;
     /// <summary>Kürzel „Neue Zeile darüber“ (#700); Vorgabe Strg+Alt+Enter.</summary>
     NewLineAboveKey: Integer;
-    /// <summary>Mehrzeilige Anweisungen als Ganzes: Bezug ist ihr Ende bzw. Anfang (#700).</summary>
-    NewLineAroundStatementAware: Boolean;
     /// <summary>Umschließung entfernen (#657, keys.unwrap): Kürzel und Liste; aus = Kürzel frei, kein
     /// Menüeintrag.</summary>
     Unwrap: Boolean;
@@ -308,12 +304,10 @@ begin
   Result.ToggleBlockCommentKey := cKeyShift + cKeyAlt + Ord('A'); // Umschalt+Alt+A
   Result.ToggleBlockCommentStyle := 'braces';
   Result.ToggleBlockCommentFallback := 'lineComments';
-  Result.ToggleBlockCommentOwnLines := False;
   Result.ToggleBlockCommentWithoutSelection := 'statement';
   Result.NewLineAround := True;
   Result.NewLineBelowKey := cKeyShift + cKeyReturn; // Umschalt+Enter
   Result.NewLineAboveKey := cKeyCtrl + cKeyAlt + cKeyReturn; // Strg+Alt+Enter
-  Result.NewLineAroundStatementAware := True;
   Result.Unwrap := True;
   Result.UnwrapKey := cKeyShift + cKeyCtrl + cKeyDelete; // Strg+Umschalt+Entf
   Result.ExpressionTypeKey := cKeyShift + cKeyCtrl + Ord('T'); // Strg+Umschalt+T
@@ -406,12 +400,10 @@ begin
   AIo.Number('ToggleBlockCommentKey', ToggleBlockCommentKey);
   AIo.Text('ToggleBlockCommentStyle', ToggleBlockCommentStyle);
   AIo.Text('ToggleBlockCommentFallback', ToggleBlockCommentFallback);
-  AIo.Flag('ToggleBlockCommentOwnLines', ToggleBlockCommentOwnLines);
   AIo.Text('ToggleBlockCommentWithoutSelection', ToggleBlockCommentWithoutSelection);
   AIo.Flag('NewLineAround', NewLineAround);
   AIo.Number('NewLineBelowKey', NewLineBelowKey);
   AIo.Number('NewLineAboveKey', NewLineAboveKey);
-  AIo.Flag('NewLineAroundStatementAware', NewLineAroundStatementAware);
   AIo.Flag('Unwrap', Unwrap);
   AIo.Number('UnwrapKey', UnwrapKey);
   AIo.Number('ExpressionTypeKey', ExpressionTypeKey);

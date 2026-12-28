@@ -45,6 +45,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Outline.Hosting.Settings,
   Atlas.IDE.Editor.Outline.Hosting.StructurePlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
 
@@ -564,7 +565,7 @@ var
   mVersion: Integer;
 begin
   mVersion := -1;
-  if (FProblems <> nil) and FProblems.Available and TAtlasEditorSettings.Current.OutlineStructureViewFindings then
+  if (FProblems <> nil) and FProblems.Available and TAtlasOutlineSettings.Current.OutlineStructureViewFindings then
   begin
     mVersion := FProblems.Version;
   end;
@@ -585,7 +586,7 @@ begin
   mInput.Nodes := ASnapshot.Nodes;
   mInput.Lines := ASnapshot.Text.Split([#13#10, #10, #13]);
   mInput.Findings := (FProblems <> nil) and FProblems.Available and
-    TAtlasEditorSettings.Current.OutlineStructureViewFindings;
+    TAtlasOutlineSettings.Current.OutlineStructureViewFindings;
   if mInput.Findings then
   begin
     mInput.Problems := FProblems.ForFile(ASnapshot.FileName);

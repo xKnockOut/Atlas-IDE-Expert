@@ -59,6 +59,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Settings,
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter,
@@ -115,7 +116,7 @@ end;
 
 function TAtlasNotesGutterLayer.TipCode(const AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := TAtlasSettings.Current.BookmarksHoverPreview;
+  Result := TAtlasMarksViewSettings.Current.BookmarksHoverPreview;
 end;
 
 { TAtlasBookmarksGutterLayer }
@@ -169,7 +170,7 @@ end;
 
 function TAtlasBookmarksGutterLayer.TipCode(const AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := TAtlasSettings.Current.BookmarksHoverPreview;
+  Result := TAtlasMarksViewSettings.Current.BookmarksHoverPreview;
 end;
 
 end.

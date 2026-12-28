@@ -43,6 +43,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.CommentContinuation,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.ToolsApi.Editor.Navigation;
 
 { TAtlasIdeNewLine }
@@ -66,7 +67,7 @@ class function TAtlasIdeNewLine.Options(AIndentWidth: Integer): TAtlasNewLineOpt
 begin
   Result := TAtlasNewLineOptions.Defaults;
   Result.IndentWidth := AIndentWidth;
-  Result.StatementAware := TAtlasEditorSettings.Current.NewLineAroundStatementAware;
+  Result.StatementAware := TAtlasTypingSettings.Current.NewLineAroundStatementAware;
   Result.ContinueComments := TAtlasIdeCommentContinuation.Enabled;
   Result.Comments := TAtlasIdeCommentContinuation.Options;
 end;

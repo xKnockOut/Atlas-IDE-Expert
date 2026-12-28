@@ -69,6 +69,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Shell.Activity,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Assistants.Access.Activity,
@@ -82,6 +83,7 @@ uses
   Atlas.IDE.Assistants.Shell.HostAdapters,
   Atlas.IDE.Assistants.Shell.AiKeys,
   Atlas.IDE.Assistants.Instructions.Adapters.Command,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.SettingsSection,
   Atlas.IDE.Assistants.Adapters.Module,
   Atlas.IDE.Assistants.Shell.Parts,
@@ -124,6 +126,8 @@ begin
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasAiSettings.AddRule);
+  GScope.Own(TAtlasAssistantsShellSettings.AddRule);
   // Letzter Build für den IDE-Zustand (#2050).
   GScope.Provide(IAtlasBuildVerdictListener, mModule as IAtlasBuildVerdictListener);
   // Vor den Teilen: „AiIdePlugin“ fragt beim Bereitstellen, ob ein eigener Anbieter eingerichtet ist (#3926).

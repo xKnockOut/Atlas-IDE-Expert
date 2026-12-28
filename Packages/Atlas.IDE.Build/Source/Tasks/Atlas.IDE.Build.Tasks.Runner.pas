@@ -228,9 +228,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Build.Tasks.Definitions,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Build.Tasks.Plan,
   Atlas.IDE.Build.Tasks.PreBuild,
+  Atlas.IDE.Build.Tasks.Settings,
   Atlas.IDE.Build.Tasks.Steps,
   Atlas.IDE.Build.Tasks.Reports,
   Atlas.IDE.Build.Tasks.Texts,
@@ -386,7 +386,7 @@ begin
   FAlive.Flag.Alive := True;
   FAlive.Ref := FAlive.Flag;
   FOutput := AHost.Output;
-  FOutput.OnlyFindings := TAtlasSettings.Current.TasksOnlyFindings;
+  FOutput.OnlyFindings := TAtlasTasksSettings.Current.TasksOnlyFindings;
   FHistory.Data := TAtlasTaskHistory.Create;
   FLauncher := AHost.NewLauncher(FOutput, EndedOf(Self), AliveCheck(FAlive));
   FFlow := TAtlasTaskFlow.Create(FLauncher, NotedOf(Self));
@@ -494,7 +494,7 @@ end;
 procedure TAtlasTaskRunner.StartBatch(const AProject: string; const ATasks: TAtlasTaskDefinitions;
   const AModes: TArray<TAtlasTaskBeforeBuild>; APreBuild: Boolean);
 begin
-  FFlow.RunBatch(TargetOf(AProject), ATasks, AModes, APreBuild, TAtlasSettings.Current.TasksRunChecksParallel);
+  FFlow.RunBatch(TargetOf(AProject), ATasks, AModes, APreBuild, TAtlasTasksSettings.Current.TasksRunChecksParallel);
 end;
 
 function TAtlasTaskRunner.LastText(const AProject, AName: string): string;
@@ -560,7 +560,7 @@ end;
 /// <summary>tasks.saveBeforeRun: geänderte Dateien über ASave speichern.</summary>
 procedure SaveBeforeRun(const ASave: TProc);
 begin
-  if TAtlasSettings.Current.TasksSaveBeforeRun and Assigned(ASave) then
+  if TAtlasTasksSettings.Current.TasksSaveBeforeRun and Assigned(ASave) then
   begin
     ASave();
   end;
@@ -683,11 +683,11 @@ end;
 
 procedure TAtlasTaskRunner.ToggleOutput;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTasksValues;
 begin
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasTasksSettings.Stored;
   mSettings.TasksOnlyFindings := not FOutput.OnlyFindings;
-  TAtlasSettings.Update(mSettings);
+  TAtlasTasksSettings.Update(mSettings);
   FOutput.OnlyFindings := mSettings.TasksOnlyFindings;
   if FOutput.OnlyFindings then
   begin
@@ -838,7 +838,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.TasksProblemsFromOutput then
+  if not TAtlasTasksSettings.Current.TasksProblemsFromOutput then
   begin
     mStore.ClearTask(ARun.Name);
     Exit;
@@ -915,7 +915,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasTasks.TryBeforeBuild(TAtlasSettings.Current.TasksBeforeBuild, mGlobal);
+  TAtlasTasks.TryBeforeBuild(TAtlasTasksSettings.Current.TasksBeforeBuild, mGlobal);
   if SameText(AProject.FileName, FLoaded.Project) then
   begin
     mTasks := TAtlasTasks.BeforeBuild(Definitions, mGlobal);
@@ -963,7 +963,7 @@ end;
 
 procedure TAtlasTaskRunner.ApplySettings;
 begin
-  FOutput.OnlyFindings := TAtlasSettings.Current.TasksOnlyFindings;
+  FOutput.OnlyFindings := TAtlasTasksSettings.Current.TasksOnlyFindings;
   Refresh(True);
 end;
 

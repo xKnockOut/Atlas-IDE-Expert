@@ -149,8 +149,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.VersionControl.Repository.BranchPlan,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Review,
@@ -267,7 +267,7 @@ begin
   FRules := TAtlasReviewRules.Create(mOptions);
   mAsk := Default(TAtlasReviewAsk);
   mAsk.State := FState;
-  mAsk.Template := TAtlasTrackerReview.CommentFor(TAtlasSettings.Current.IssuesReviewComment,
+  mAsk.Template := TAtlasTrackerReview.CommentFor(TAtlasTrackerIssuesSettings.Current.IssuesReviewComment,
     TAtlasStrings.Language = TAtlasLanguage.English);
   mAsk.Rules := FRules;
   mAsk.Locks := FWriteRights.Locks(mRight, mOptions, mProvider);
@@ -721,7 +721,7 @@ begin
   Inc(FRun);
   // Eigener Stand (#2052): Arbeitsstand des aktiven Issues sichern, bevor der Branch wechselt.
   TAtlasTrackerIssueWorkLink.BeforeStart(FContext, FProject, AIssue.Key);
-  FState := TAtlasReviewState.Create(AIssue.Key, TAtlasSettings.Current.IssuesReviewBuild);
+  FState := TAtlasReviewState.Create(AIssue.Key, TAtlasTrackerIssuesSettings.Current.IssuesReviewBuild);
   FState.OwnKey := TAtlasTrackerReview.OwnKey(TAtlasTrackerIssueWorkLink.ActiveKey(FContext, FProject), AIssue.Key);
   FState.Marks[TAtlasReviewStep.Saved] := TAtlasReviewMark.Running;
   OpenDialog(AIssue);

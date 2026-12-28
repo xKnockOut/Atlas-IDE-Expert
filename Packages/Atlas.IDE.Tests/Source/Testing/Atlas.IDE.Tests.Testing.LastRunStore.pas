@@ -56,8 +56,8 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Log,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Projects;
+  Atlas.IDE.Tests.Testing.Projects,
+  Atlas.IDE.Tests.Testing.Settings;
 
 /// <summary>Fundstellen der roten Tests in ARun.</summary>
 function PlacesOf(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult): TArray<TAtlasTestPlace>;
@@ -66,7 +66,7 @@ var
 begin
   Result := nil;
   for mFailure in TAtlasTestRun.Failures(ARun, TAtlasIdeTestProjects.UnitFiles(ATarget.Project),
-    TAtlasIdeFiles.LineReader(), TAtlasSettings.Current.TestsFailureAtAssert) do
+    TAtlasIdeFiles.LineReader(), TAtlasTestingSettings.Current.TestsFailureAtAssert) do
   begin
     Result := Result + [TAtlasTestPlace.Make(mFailure.Test.FullName, mFailure.FileName, mFailure.Line)];
   end;
@@ -126,9 +126,9 @@ begin
   mParts.Run := ARun;
   mParts.Places := PlacesOf(ATarget, ARun);
   mParts.Units := UnitsOf(ATarget, ARun);
-  if TAtlasSettings.Current.TestsLog then
+  if TAtlasTestingSettings.Current.TestsLog then
   begin
-    mParts.Log := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasSettings.Current.TestsLogMaxLines);
+    mParts.Log := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasTestingSettings.Current.TestsLogMaxLines);
   end;
   mParts.FinishedAtUtc := TTimeZone.Local.ToUniversalTime(Now);
   mParts.BuiltAtUtc := ATarget.BuiltUtc;
@@ -147,7 +147,7 @@ end;
 
 procedure TAtlasIdeTestLastRun.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
 begin
-  if TAtlasSettings.Current.TestsLastRun and (ATarget.Project <> '') then
+  if TAtlasTestingSettings.Current.TestsLastRun and (ATarget.Project <> '') then
   begin
     try
       Save(ATarget, ARun);

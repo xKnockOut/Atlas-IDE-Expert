@@ -96,6 +96,8 @@ type
     class procedure GoToChange(AForward: Boolean); static;
     /// <summary>Sind die Änderungsmarken eingeschaltet (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Ist der Inline-Diff eingeschaltet (editor.gitGutter.inlineDiff)?</summary>
+    class function InlineDiffWanted: Boolean; static;
     /// <summary>Letzter Vergleich für AFileName (Übersichtsleiste #519); False ohne (aus, andere Datei, keine
     /// Arbeitskopie).</summary>
     class function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
@@ -128,7 +130,6 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -138,6 +139,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Settings,
   Atlas.Vcl.Theme.EditorFont;
 
 const
@@ -271,8 +273,8 @@ end;
 
 function Active: Boolean;
 begin
-  Result := (Plan <> nil) and Plan.Active(TAtlasSettings.Current.GitGutter, TAtlasSettings.Current.GitBlame,
-    TAtlasGuard.Disabled(TAtlasFeature.LineChanges));
+  Result := (Plan <> nil) and Plan.Active(TAtlasLineChangesSettings.Shared.GitGutter,
+    TAtlasLineChangesSettings.Current.GitBlame, TAtlasGuard.Disabled(TAtlasFeature.LineChanges));
 end;
 
 function Current: TLineChangesState;
@@ -450,8 +452,8 @@ var
   mView: IOTAEditView;
 begin
   try
-    FGutterOn := TAtlasSettings.Current.GitGutter;
-    FBlameOn := TAtlasSettings.Current.GitBlame;
+    FGutterOn := TAtlasLineChangesSettings.Shared.GitGutter;
+    FBlameOn := TAtlasLineChangesSettings.Current.GitBlame;
     mView := TAtlasEditorBuffer.TopView;
     if (mView = nil) or (mView.Buffer = nil) or (mView.Buffer.FileName = '') then
     begin
@@ -524,7 +526,7 @@ var
   mGen: Integer;
   mActions: TAtlasLineActionList;
 begin
-  if TAtlasSettings.Current.GitInlineDiff then
+  if InlineDiffWanted then
   begin
     FInline.Toggle(AChange);
     Exit;
@@ -1084,7 +1086,12 @@ end;
 
 class function TAtlasIdeLineChanges.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.GitGutter;
+  Result := TAtlasLineChangesSettings.Shared.GitGutter;
+end;
+
+class function TAtlasIdeLineChanges.InlineDiffWanted: Boolean;
+begin
+  Result := TAtlasLineChangesSettings.Current.GitInlineDiff;
 end;
 
 class function TAtlasIdeLineChanges.Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;

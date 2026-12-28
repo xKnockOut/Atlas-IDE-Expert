@@ -75,13 +75,13 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Window;
 
@@ -754,7 +754,7 @@ end;
 
 class function TAtlasIdeBranchOverview.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.VcsBranchesShow and not TAtlasGuard.Disabled(TAtlasFeature.Branches);
+  Result := TAtlasBranchOverviewSettings.Current.VcsBranchesShow and not TAtlasGuard.Disabled(TAtlasFeature.Branches);
 end;
 
 end.

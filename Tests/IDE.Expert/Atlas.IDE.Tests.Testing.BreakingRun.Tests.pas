@@ -158,7 +158,8 @@ uses
   Atlas.Text.Lines,
   Atlas.IDE.Tests.Testing.BreakingResult,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
-  Atlas.IDE.Tests.Testing.Host;
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cTestA = 'U.TFix.A';
@@ -211,8 +212,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.TestsBreakingCommit := ACommit;
-  mSettings.TestsBreakingChange := AChange;
+  PutSetting(mSettings, 'TestsBreakingCommit', ACommit);
+  PutSetting(mSettings, 'TestsBreakingChange', AChange);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

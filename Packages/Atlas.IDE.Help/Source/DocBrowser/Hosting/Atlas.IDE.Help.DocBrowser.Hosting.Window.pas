@@ -54,10 +54,9 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -184,15 +183,15 @@ end;
 
 class function TAtlasIdeDocBrowserWindow.Show: TAtlasDocBrowserFrame;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDocBrowserValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.DocBrowserWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasDocBrowserSettings.Stored.DocBrowserWindowPlaced) then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasDocBrowserSettings.Stored;
     mNext.DocBrowserWindowPlaced := True;
-    TAtlasSettings.Update(mNext);
+    TAtlasDocBrowserSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

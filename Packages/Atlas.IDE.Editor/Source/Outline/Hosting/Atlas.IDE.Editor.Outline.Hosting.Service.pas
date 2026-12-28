@@ -78,7 +78,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Outline.Contract,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Editor.Outline.Hosting.Settings,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.IDE.Editor.Outline.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
@@ -393,9 +393,9 @@ end;
 procedure TOutlineState.Wire(AFrame: TAtlasOutlineFrame);
 begin
   AFrame.Sort := SortOf(TAtlasEditorSettings.Current.OutlineSort);
-  AFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
-  AFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
-  AFrame.ShowChanges := TAtlasEditorSettings.Current.OutlineChangeMarks;
+  AFrame.FollowCursor := TAtlasOutlineSettings.Current.OutlineFollowCursor;
+  AFrame.ShowConditions := TAtlasOutlineSettings.Current.OutlineConditions;
+  AFrame.ShowChanges := TAtlasOutlineSettings.Current.OutlineChangeMarks;
   AFrame.CanCreateBodies := CanEdit;
   AFrame.OnCreateBodies :=
     procedure(ARequest: TAtlasOutlineBodyRequest)
@@ -417,22 +417,18 @@ begin
     end;
   AFrame.OnSortChanged :=
     procedure(AValue: TAtlasOutlineSort)
-    var
-      Next: TAtlasPluginSettings;
     begin
-      Next := TAtlasEditorSettings.Stored;
-      Next.OutlineSort := cSortNames[AValue];
-      TAtlasEditorSettings.Update(Next);
+      TAtlasOutlineSettings.StoreSort(cSortNames[AValue]);
       FetchCalls;
     end;
   AFrame.OnFollowChanged :=
     procedure(AValue: Boolean)
     var
-      Next: TAtlasPluginSettings;
+      mNext: TAtlasOutlineValues;
     begin
-      Next := TAtlasEditorSettings.Stored;
-      Next.OutlineFollowCursor := AValue;
-      TAtlasEditorSettings.Update(Next);
+      mNext := TAtlasOutlineSettings.Stored;
+      mNext.OutlineFollowCursor := AValue;
+      TAtlasOutlineSettings.Update(mNext);
     end;
   WireInherited(AFrame);
   WireMembers(AFrame);
@@ -444,7 +440,7 @@ begin
   AFrame.OnMemberActions := nil;
   AFrame.OnRefactor := nil;
   AFrame.OnReorder := nil;
-  AFrame.CanDragMembers := TAtlasEditorSettings.Current.OutlineDragMembers;
+  AFrame.CanDragMembers := TAtlasOutlineSettings.Current.OutlineDragMembers;
   if Assigned(FServices.RunRefactoring) and Assigned(FSessionOf) then
   begin
     AFrame.OnMemberActions :=
@@ -538,15 +534,15 @@ end;
 
 procedure TOutlineState.WireInherited(AFrame: TAtlasOutlineFrame);
 begin
-  AFrame.ShowInherited := TAtlasEditorSettings.Current.OutlineInherited;
+  AFrame.ShowInherited := TAtlasOutlineSettings.Current.OutlineInherited;
   AFrame.OnInheritedChanged :=
     procedure(AValue: Boolean)
     var
-      Next: TAtlasPluginSettings;
+      Next: TAtlasOutlineValues;
     begin
-      Next := TAtlasEditorSettings.Stored;
+      Next := TAtlasOutlineSettings.Stored;
       Next.OutlineInherited := AValue;
-      TAtlasEditorSettings.Update(Next);
+      TAtlasOutlineSettings.Update(Next);
       FetchInherited(True);
     end;
   AFrame.OnOpenLocation :=
@@ -894,10 +890,10 @@ begin
   end;
   mFrame.Sort := SortOf(TAtlasEditorSettings.Current.OutlineSort);
   TOutlineState(FState).FetchCalls;
-  mFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
-  mFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
-  mFrame.ShowChanges := TAtlasEditorSettings.Current.OutlineChangeMarks;
-  mFrame.ShowInherited := TAtlasEditorSettings.Current.OutlineInherited;
+  mFrame.FollowCursor := TAtlasOutlineSettings.Current.OutlineFollowCursor;
+  mFrame.ShowConditions := TAtlasOutlineSettings.Current.OutlineConditions;
+  mFrame.ShowChanges := TAtlasOutlineSettings.Current.OutlineChangeMarks;
+  mFrame.ShowInherited := TAtlasOutlineSettings.Current.OutlineInherited;
   TOutlineState(FState).FetchInherited(False);
 end;
 

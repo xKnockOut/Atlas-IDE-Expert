@@ -125,7 +125,8 @@ uses
   Atlas.Tests.Files,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TrackerPages,
-  Atlas.Tests.Wait;
+  Atlas.Tests.Wait,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   /// <summary>Der Sprint läuft seit so vielen Tagen und noch einmal so lange.</summary>
@@ -208,7 +209,7 @@ procedure TAtlasIdeSprintTests.SetUp;
 begin
   FOldSettings := TAtlasSettings.Source;
   FSettings := TAtlasPluginSettings.Defaults;
-  FSettings.WelcomePageSprint := True;
+  PutSetting(FSettings, 'WelcomePageSprint', True);
   TAtlasSettings.Use(TTestSettings.Fixed(FSettings));
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-sprinttile-' + TGUID.NewGuid.ToString);
@@ -307,7 +308,7 @@ end;
 procedure TAtlasIdeSprintTests.ReportSwitchedOff;
 begin
   Show;
-  FSettings.IssuesSprintReport := False;
+  PutSetting(FSettings, 'IssuesSprintReport', False);
   ApplySettings;
   Assert.IsFalse(FSource.View.Sprint.FromReport, 'ein geladener gilt nicht mehr');
   Assert.StartsWith('10 10 ', Curve);
@@ -320,12 +321,12 @@ end;
 
 procedure TAtlasIdeSprintTests.ReportOnlyWithBurndown;
 begin
-  FSettings.IssuesSprintBurndown := False;
+  PutSetting(FSettings, 'IssuesSprintBurndown', False);
   ApplySettings;
   Show;
   Assert.AreEqual(1, FTracker.Boards);
   Assert.AreEqual(0, FTracker.Reports);
-  FSettings.IssuesSprintBurndown := True;
+  PutSetting(FSettings, 'IssuesSprintBurndown', True);
   ApplySettings;
   Show;
   Assert.AreEqual(1, FTracker.Reports, 'nachgeholt, ohne zehn Minuten zu warten');
@@ -401,7 +402,7 @@ end;
 
 procedure TAtlasIdeSprintTests.FailureWaitsForTheNextTurn;
 begin
-  FSettings.IssuesSprintCompare := False;
+  PutSetting(FSettings, 'IssuesSprintCompare', False);
   ApplySettings;
   FTracker.Fails := True;
   Show;
@@ -418,7 +419,7 @@ begin
   Show;
   Assert.IsTrue(FSource.View.Status = TAtlasSprintTileStatus.Failed, 'ohne Token');
   Assert.AreEqual(0, FTracker.Boards);
-  FSettings.IssuesSprintCompare := False;
+  PutSetting(FSettings, 'IssuesSprintCompare', False);
   FHasToken := True;
   ApplySettings;
   Show;

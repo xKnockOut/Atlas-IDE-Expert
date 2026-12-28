@@ -45,7 +45,8 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
-  Atlas.Plugin.Settings.StoreValues;
+  Atlas.Plugin.Settings.StoreValues,
+  Atlas.Plugin.Settings.TestSupport;
 
 function ValuesOf(ACatalog: TAtlasSettingsCatalog; const ASettings: TAtlasPluginSettings;
   out AStore: IAtlasMemorySettingsStore): IAtlasSettingsValues;
@@ -74,9 +75,9 @@ var
   mValues: IAtlasSettingsValues;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesBoardOnlyMine := False;
-  mSettings.IssuesBlameMaxRevisions := 77;
-  mSettings.IssuesTracker := 'youtrack';
+  PutSetting(mSettings, 'IssuesBoardOnlyMine', False);
+  PutSetting(mSettings, 'IssuesBlameMaxRevisions', 77);
+  PutSetting(mSettings, 'IssuesTracker', 'youtrack');
   mValues := ValuesOf(FCatalog, mSettings, mStore);
   Assert.IsFalse(mValues.ReadBoolean('issues.board.onlyMine'));
   Assert.AreEqual(77, mValues.ReadInteger('issues.blameLinks.maxRevisions'));
@@ -97,9 +98,9 @@ begin
   mValues.WriteString('issues.tracker', 'github');
   Assert.AreEqual(0, mStore.ReadInteger('IssuesBoardOnlyMine', 1));
   mSettings.Load(mStore);
-  Assert.IsFalse(mSettings.IssuesBoardOnlyMine);
-  Assert.AreEqual(12, mSettings.IssuesBlameMaxRevisions);
-  Assert.AreEqual('github', mSettings.IssuesTracker);
+  Assert.IsFalse(FlagSetting(mSettings, 'IssuesBoardOnlyMine'));
+  Assert.AreEqual(12, NumberSetting(mSettings, 'IssuesBlameMaxRevisions'));
+  Assert.AreEqual('github', TextSetting(mSettings, 'IssuesTracker'));
 end;
 
 procedure TSettingsStoreValuesTests.NoteAfterHandoffIsStored;
@@ -113,7 +114,7 @@ begin
   Assert.IsFalse(mValues.ReadBoolean('notes.keepAfterHandoff'), 'Vorgabe: Notiz löschen');
   mValues.WriteBoolean('notes.keepAfterHandoff', True);
   mSettings.Load(mStore);
-  Assert.IsTrue(mSettings.NotesKeepAfterHandoff);
+  Assert.IsTrue(FlagSetting(mSettings, 'NotesKeepAfterHandoff'));
 end;
 
 procedure TSettingsStoreValuesTests.ResetRestoresDefault;
@@ -123,13 +124,14 @@ var
   mValues: IAtlasSettingsValues;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesBoardOnlyMine := not TAtlasPluginSettings.Defaults.IssuesBoardOnlyMine;
-  mSettings.IssuesTracker := 'github';
+  PutSetting(mSettings, 'IssuesBoardOnlyMine', not FlagSetting(TAtlasPluginSettings.Defaults, 'IssuesBoardOnlyMine'));
+  PutSetting(mSettings, 'IssuesTracker', 'github');
   mValues := ValuesOf(FCatalog, mSettings, mStore);
   mValues.Reset('issues.board.onlyMine');
   mValues.Reset('issues.tracker');
-  Assert.AreEqual(TAtlasPluginSettings.Defaults.IssuesBoardOnlyMine, mValues.ReadBoolean('issues.board.onlyMine'));
-  Assert.AreEqual(TAtlasPluginSettings.Defaults.IssuesTracker, mValues.ReadString('issues.tracker'));
+  Assert.AreEqual(FlagSetting(TAtlasPluginSettings.Defaults, 'IssuesBoardOnlyMine'),
+    mValues.ReadBoolean('issues.board.onlyMine'));
+  Assert.AreEqual(TextSetting(TAtlasPluginSettings.Defaults, 'IssuesTracker'), mValues.ReadString('issues.tracker'));
 end;
 
 procedure TSettingsStoreValuesTests.WrongKindAndUnknownKeyRaise;
@@ -188,7 +190,7 @@ begin
   mJson := '[{"name":"Firma","provider":"youtrack","url":"https://youtrack.example.com"}]';
   mValues.WriteString('issues.connections', mJson);
   mSettings.Load(mStore);
-  Assert.AreEqual(mJson, mSettings.IssuesConnections);
+  Assert.AreEqual(mJson, TextSetting(mSettings, 'IssuesConnections'));
   Assert.WillRaise(
     procedure
     begin

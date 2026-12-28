@@ -89,8 +89,7 @@ uses
   Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Board;
@@ -169,20 +168,20 @@ end;
 function ConfirmMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string): Boolean;
 var
   mDontAsk: Boolean;
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasTrackerIssuesValues;
   mWindow: IAtlasBoardWindow;
 begin
   AComment := '';
   Result := True;
   mWindow := TAtlasTrackerViews.Board;
-  if TAtlasSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
+  if TAtlasTrackerIssuesSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
   begin
     Result := mWindow.AskMove(AAsk, AComment, mDontAsk);
     if Result and mDontAsk then
     begin
-      mNext := TAtlasSettings.Stored;
+      mNext := TAtlasTrackerIssuesSettings.Stored;
       mNext.IssuesBoardConfirmMove := False;
-      TAtlasSettings.Update(mNext);
+      TAtlasTrackerIssuesSettings.Update(mNext);
     end;
   end;
 end;

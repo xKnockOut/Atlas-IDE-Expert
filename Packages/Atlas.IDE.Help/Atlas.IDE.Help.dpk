@@ -44,6 +44,7 @@ requires
 contains
   Atlas.IDE.Help.Topics.Links in 'Source\Topics\Atlas.IDE.Help.Topics.Links.pas',
   Atlas.IDE.Help.Topics.Texts in 'Source\Topics\Atlas.IDE.Help.Topics.Texts.pas',
+  Atlas.IDE.Help.Shell.Settings in 'Source\Shell\Atlas.IDE.Help.Shell.Settings.pas',
   Atlas.IDE.Help.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas',
   Atlas.IDE.Help.UnitDocs.Profile in 'Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Profile.pas',
   Atlas.IDE.Help.UnitDocs.Adapters.Profile in 'Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Adapters.Profile.pas',
@@ -53,6 +54,7 @@ contains
   Atlas.IDE.Help.DocBrowser.Answers in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas',
   Atlas.IDE.Help.DocBrowser.EditorPlace in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas',
   Atlas.IDE.Help.DocBrowser.Providers.Protocol in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Providers.Protocol.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Settings.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Texts in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.History in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.History.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Outline in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas',

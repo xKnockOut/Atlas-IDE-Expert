@@ -159,9 +159,9 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.DevelopmentPlan,
   Atlas.IDE.Tracker.Issues.HistoryText,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>AFirst und ASecond sind dieselbe Änderung (der Tracker liefert keine Kennung).</summary>
@@ -230,7 +230,7 @@ end;
 
 class function TAtlasIdeIssueHistory.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesPreviewHistory;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesPreviewHistory;
 end;
 
 function TAtlasIdeIssueHistory.View: IAtlasIssueHistoryView;

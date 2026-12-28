@@ -211,7 +211,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
   Atlas.Plugin.Markdown.Contract,
@@ -926,7 +926,7 @@ end;
 
 class function TAtlasIdeIssuePreview.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesPreview;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesPreview;
 end;
 
 function TAtlasIdeIssuePreview.RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;

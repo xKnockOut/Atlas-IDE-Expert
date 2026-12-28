@@ -53,6 +53,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.Sections,
@@ -277,12 +278,12 @@ begin
     mPage := TAtlasSettingsPage.Create(nil);
     try
       mSettings := TAtlasPluginSettings.Defaults;
-      mSettings.IssuesBoardOnlyMine := False;
+      PutSetting(mSettings, 'IssuesBoardOnlyMine', False);
       mPage.LoadFrom(mSettings);
       Assert.IsFalse((mSection.Switch as TCheckBox).Checked);
       (mSection.Switch as TCheckBox).Checked := True;
       mSettings := mPage.CurrentSettings;
-      Assert.IsTrue(mSettings.IssuesBoardOnlyMine);
+      Assert.IsTrue(FlagSetting(mSettings, 'IssuesBoardOnlyMine'));
     finally
       mPage.Free;
     end;
@@ -307,12 +308,12 @@ begin
     mPage := TAtlasSettingsPage.Create(nil);
     try
       mSettings := TAtlasPluginSettings.Defaults;
-      mSettings.IssuesTracker := 'youtrack';
+      PutSetting(mSettings, 'IssuesTracker', 'youtrack');
       mPage.LoadFrom(mSettings);
       Assert.AreEqual('youtrack', mSection.LoadedTracker);
       mSection.Edit.Text := 'github';
       mPage.SaveTo(mSettings);
-      Assert.AreEqual('github', mSettings.IssuesTracker);
+      Assert.AreEqual('github', TextSetting(mSettings, 'IssuesTracker'));
       Assert.IsTrue(mSection.Saves > 0);
     finally
       mPage.Free;
@@ -343,11 +344,11 @@ begin
     // Danach erreicht nichts mehr den Abschnitt (Regel 3); seine Werte bleiben.
     mLoads := mSection.Loads;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesTracker := 'youtrack';
+    PutSetting(mSettings, 'IssuesTracker', 'youtrack');
     mPage.LoadFrom(mSettings);
     mPage.SaveTo(mSettings);
     Assert.AreEqual(mLoads, mSection.Loads);
-    Assert.AreEqual('youtrack', mSettings.IssuesTracker);
+    Assert.AreEqual('youtrack', TextSetting(mSettings, 'IssuesTracker'));
   finally
     mPage.Free;
   end;
@@ -517,18 +518,19 @@ begin
     Assert.AreEqual(0, mPage.Part<TAtlasSettingsSectionsPart>.Count);
     Assert.IsNull(mPage.ControlOf('issues.tracker'));
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesTracker := 'youtrack';
-    mSettings.IssuesBoardOnlyMine := not mSettings.IssuesBoardOnlyMine;
-    mSettings.IssuesConnections := '[{"name":"Firma"}]';
+    PutSetting(mSettings, 'IssuesTracker', 'youtrack');
+    PutSetting(mSettings, 'IssuesBoardOnlyMine', not FlagSetting(mSettings, 'IssuesBoardOnlyMine'));
+    PutSetting(mSettings, 'IssuesConnections', '[{"name":"Firma"}]');
     mPage.LoadFrom(mSettings);
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesTracker := 'youtrack';
-    mSettings.IssuesBoardOnlyMine := not mSettings.IssuesBoardOnlyMine;
-    mSettings.IssuesConnections := '[{"name":"Firma"}]';
+    PutSetting(mSettings, 'IssuesTracker', 'youtrack');
+    PutSetting(mSettings, 'IssuesBoardOnlyMine', not FlagSetting(mSettings, 'IssuesBoardOnlyMine'));
+    PutSetting(mSettings, 'IssuesConnections', '[{"name":"Firma"}]');
     mPage.SaveTo(mSettings);
-    Assert.AreEqual('youtrack', mSettings.IssuesTracker);
-    Assert.AreEqual(not TAtlasPluginSettings.Defaults.IssuesBoardOnlyMine, mSettings.IssuesBoardOnlyMine);
-    Assert.AreEqual('[{"name":"Firma"}]', mSettings.IssuesConnections);
+    Assert.AreEqual('youtrack', TextSetting(mSettings, 'IssuesTracker'));
+    Assert.AreEqual(not FlagSetting(TAtlasPluginSettings.Defaults, 'IssuesBoardOnlyMine'),
+      FlagSetting(mSettings, 'IssuesBoardOnlyMine'));
+    Assert.AreEqual('[{"name":"Firma"}]', TextSetting(mSettings, 'IssuesConnections'));
   finally
     mPage.Free;
   end;

@@ -48,6 +48,7 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Build.Components.Contract,
   Atlas.IDE.Build.Components.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.Text.AppData;
 
 var
@@ -206,7 +207,7 @@ begin
   mServices.CsvSeparator :=
     function: string
     begin
-      Result := TAtlasIdeSettings.Current.BuildComponentsCsvSeparator;
+      Result := TAtlasBuildShellSettings.Current.BuildComponentsCsvSeparator;
     end;
   mServices.OpenFolder := OpenFolder;
   mServices.Message := HostMessage;

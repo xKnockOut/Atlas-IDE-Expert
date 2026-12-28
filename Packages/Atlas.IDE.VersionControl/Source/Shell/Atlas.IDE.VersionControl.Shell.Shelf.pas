@@ -48,7 +48,6 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.LineChanges.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
@@ -57,7 +56,8 @@ uses
   Atlas.IDE.VersionControl.Shelf.Hosting.Flow,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.Ide;
+  Atlas.IDE.VersionControl.Shell.Ide,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 const
   /// <summary>Ordner der Ablage unter dem Datenordner von Atlas.</summary>
@@ -153,7 +153,7 @@ end;
 
 class function TAtlasVcsShellShelf.Wanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.ShelveHunks;
+  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasVersionControlShellSettings.Current.ShelveHunks;
 end;
 
 class function TAtlasVcsShellShelf.Started: Boolean;

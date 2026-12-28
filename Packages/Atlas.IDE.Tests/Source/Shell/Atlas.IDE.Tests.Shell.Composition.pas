@@ -75,7 +75,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
-  Atlas.IDE.Tests.Shell.SettingsSection,
+  Atlas.IDE.Tests.Shell.SettingsParts,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -347,11 +347,6 @@ end;
 
 { Leckprüfung einrichten (#1880) }
 
-function LeakSetupVisible: Boolean;
-begin
-  Result := TAtlasSettings.Current.TestsLeakSetup;
-end;
-
 procedure RunLeakSetup;
 begin
   SetUpLeakCheck(GScope);
@@ -437,7 +432,7 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Generate, TestFromDebugStop), TestFromDebugVisible),
     // Leckprüfung einrichten (#1880): Projektverwaltung und Palette, mit tests.leakSetup.
     Described(Command('Atlas.LeakSetup', TAtlasTestsShellTextId.LeakSetupCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, RunLeakSetup), LeakSetupVisible), TAtlasTestsShellTextId.LeakSetupHint),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, RunLeakSetup), LeakSetupWanted), TAtlasTestsShellTextId.LeakSetupHint),
     // Testabdeckung (#275): sichtbar mit tests.coverage; ausblenden nur mit geladenem Bericht.
     ViewCommand('Atlas.LoadTestCoverage', TAtlasTestsHostingTextId.CoverageLoadCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, LoadCoverage), CoverageVisible),
@@ -533,15 +528,6 @@ begin
     CoveragePart];
 end;
 
-/// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
-/// ausgeschaltet einstellen lässt.</summary>
-procedure ProvideSettingsSections;
-begin
-  TAtlasTestsCompilerSection.ProvideIn(GScope);
-  TAtlasTestsDebugSection.ProvideIn(GScope);
-  TAtlasTestsEditorSection.ProvideIn(GScope);
-end;
-
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -578,7 +564,7 @@ begin
   ProvideValues(GScope);
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope, ModuleScope);
-  ProvideSettingsSections;
+  ProvideSettings(GScope);
   // Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654).
   ProvideUnitProfileSection(GScope, CurrentTests);
   Result := True;

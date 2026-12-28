@@ -74,9 +74,9 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary.Json,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TestFetch,
-  Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Base.Foundation.WelcomeTiles;
 
 { TAtlasTestResultsData }
 
@@ -157,7 +157,8 @@ begin
   end;
   try
     mTeam := FTeamOf(AProject);
-    Result := TAtlasTestFetchPlan.JobOfProject(mTeam.Ci, TAtlasSettings.Current.WelcomePageTestsCiProvider, ABranch,
+    Result := TAtlasTestFetchPlan.JobOfProject(mTeam.Ci,
+      TAtlasTrackerIssuesSettings.Current.WelcomePageTestsCiProvider, ABranch,
       AProject);
   except
     // .atlas nicht lesbar: ohne Build-Server.

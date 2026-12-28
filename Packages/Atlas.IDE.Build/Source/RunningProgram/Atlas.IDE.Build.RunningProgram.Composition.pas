@@ -26,19 +26,20 @@ type
     /// <summary>Neuer Teilnehmer; die Compile-Ereignisse übernehmen ihn. AMessage schreibt eine Zeile in die
     /// Meldungsansicht (Gruppe Atlas).</summary>
     class function CreateParticipant(const AMessage: TProc<string>): TAtlasCompileParticipant; static;
+    /// <summary>Gilt build.stopRunningProgram, steht es also nicht auf never?</summary>
+    class function Wanted: Boolean; static;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Build.RunningProgram.Plan,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Build.RunningProgram.Processes,
   Atlas.IDE.Build.RunningProgram.Hosting.Debugger,
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt,
   Atlas.IDE.Build.RunningProgram.Hosting.Steps,
-  Atlas.IDE.Build.RunningProgram.Hosting.Texts;
+  Atlas.IDE.Build.RunningProgram.Hosting.Texts,
+  Atlas.IDE.Build.RunningProgram.Settings;
 
 type
   TParticipant = class(TAtlasCompileParticipant)
@@ -62,11 +63,11 @@ type
 /// <summary>build.stopRunningProgram auf always stellen (Antwort „Immer“).</summary>
 procedure RememberAlways;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasRunningProgramValues;
 begin
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasRunningProgramSettings.Stored;
   mSettings.BuildStopRunningProgram := TAtlasRunningProgram.cModeNames[TAtlasStopRunningMode.Always];
-  TAtlasSettings.Update(mSettings);
+  TAtlasRunningProgramSettings.Update(mSettings);
 end;
 
 { TParticipant }
@@ -79,8 +80,7 @@ end;
 
 class function TParticipant.Applies(const AProject: TAtlasCompileProject): Boolean;
 begin
-  Result := (TAtlasRunningProgram.ModeOf(TAtlasSettings.Current.BuildStopRunningProgram) <>
-    TAtlasStopRunningMode.Never) and (Trim(AProject.OutputFile) <> '');
+  Result := TAtlasIdeRunningProgram.Wanted and (Trim(AProject.OutputFile) <> '');
 end;
 
 procedure TParticipant.Note(const AStep: TAtlasBuildStep);
@@ -120,7 +120,7 @@ begin
   begin
     Exit;
   end;
-  mMode := TAtlasRunningProgram.ModeOf(TAtlasSettings.Current.BuildStopRunningProgram);
+  mMode := TAtlasRunningProgram.ModeOf(TAtlasRunningProgramSettings.Current.BuildStopRunningProgram);
   if TAtlasRunningProgram.IsPackage(AProject.OutputFile) then
   begin
     mRunning := TAtlasIdeRunningProcesses.LoadingModule(AProject.OutputFile);
@@ -188,6 +188,12 @@ end;
 class function TAtlasIdeRunningProgram.CreateParticipant(const AMessage: TProc<string>): TAtlasCompileParticipant;
 begin
   Result := TParticipant.Create(AMessage);
+end;
+
+class function TAtlasIdeRunningProgram.Wanted: Boolean;
+begin
+  Result := TAtlasRunningProgram.ModeOf(TAtlasRunningProgramSettings.Current.BuildStopRunningProgram) <>
+    TAtlasStopRunningMode.Never;
 end;
 
 end.

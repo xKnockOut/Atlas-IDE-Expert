@@ -134,7 +134,6 @@ uses
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
@@ -143,7 +142,8 @@ uses
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchActive,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cStatusId = 'atlas.debug.launchGroups';
@@ -759,7 +759,7 @@ end;
 
 class function TAtlasIdeLaunchGroups.TryRun: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.DebugLaunchGroups and not TAtlasIdeDebugSession.Active and
+  Result := Started and TAtlasDebuggerSettings.Current.DebugLaunchGroups and not TAtlasIdeDebugSession.Active and
     (TAtlasIdeLaunchActive.Name <> '');
   if Result then
   begin
@@ -769,7 +769,7 @@ end;
 
 class function TAtlasIdeLaunchGroups.TryStop: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.DebugLaunchGroups and AnyRunning;
+  Result := Started and TAtlasDebuggerSettings.Current.DebugLaunchGroups and AnyRunning;
   if Result then
   begin
     TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeLaunchGroups.StopAll);

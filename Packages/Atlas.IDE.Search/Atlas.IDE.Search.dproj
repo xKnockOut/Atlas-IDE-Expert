@@ -149,6 +149,7 @@
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Keep.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
@@ -184,8 +185,10 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Texts.pas"/>
         <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Settings.pas"/>
         <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Texts.pas"/>
         <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Data.pas"/>
         <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Painter.pas"/>

@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Tests.Testing.FromDebugStop,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
@@ -108,12 +108,12 @@ begin
   end;
   for mIndex := 0 to High(ARun.Description.Rows) do
   begin
-    if ARun.Description.Rows[mIndex].Field and not TAtlasSettings.Current.TestsFromDebugStopFields then
+    if ARun.Description.Rows[mIndex].Field and not TAtlasTestingSettings.Current.TestsFromDebugStopFields then
     begin
       Continue;
     end;
     if mSource.Evaluate(TAtlasTestFromDebugStop.Expression(ARun.Description.Rows[mIndex]),
-      TAtlasSettings.Current.TestsFromDebugStopProperties, mText) then
+      TAtlasTestingSettings.Current.TestsFromDebugStopProperties, mText) then
     begin
       ARun.Description.Rows[mIndex].Text := mText;
     end;
@@ -227,7 +227,7 @@ end;
 
 class function TAtlasIdeTestFromDebug.Visible: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestsFromDebugStop and (StopSource <> nil);
+  Result := TAtlasTestingSettings.Current.TestsFromDebugStop and (StopSource <> nil);
 end;
 
 class procedure TAtlasIdeTestFromDebug.Run(const AScope: IAtlasModuleScope);
@@ -257,7 +257,7 @@ begin
   mRun.Line := mRun.Frame.Line - 1;
   mRun.Choice.ExceptionClass := mRun.Frame.ExceptionClass;
   mRun.Choice.Raises := mRun.Frame.ExceptionClass <> '';
-  mRun.Choice.MaxArray := TAtlasSettings.Current.TestsFromDebugStopMaxArray;
+  mRun.Choice.MaxArray := TAtlasTestingSettings.Current.TestsFromDebugStopMaxArray;
   mRun.Choice.StoppedAt := FormatDateTime('yyyy-mm-dd hh:nn', Now, TFormatSettings.Invariant);
   Ask(mRun, TAtlasTestFromDebugStop.cModeDescribe, Located(mRun));
 end;

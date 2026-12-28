@@ -36,6 +36,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -43,7 +44,6 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Platform.GutterMarks,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.IDE.Bookmarks.Marks.NoteService,
@@ -214,7 +214,7 @@ begin
     TAtlasFeaturePart.When('QuickBookmarks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, TAtlasSettings.Current.QuickBookmarks);
+        Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, QuickBookmarksVisible);
       end, QuickColumnStarted, StartQuickColumn, StopQuickColumn),
     // Ortsstapel (#2563): nur Merken und Springen, auch abgesichert; navHistory.placeStack prüfen Befehle und
     // Tasten selbst.
@@ -259,6 +259,7 @@ begin
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasMarksSettings.AddRule);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

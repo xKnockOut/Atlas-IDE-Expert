@@ -159,11 +159,11 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 const
@@ -567,16 +567,16 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTestsHost.Dialogs.AskRepeatCount(TAtlasSettings.Current.TestsRepeatCount,
-    TAtlasPluginSettings.cMinTestsRepeatCount, TAtlasPluginSettings.cMaxTestsRepeatCount, mText) then
+  if not TAtlasTestsHost.Dialogs.AskRepeatCount(TAtlasTestingSettings.Current.TestsRepeatCount,
+    TAtlasTestingSettings.cMinTestsRepeatCount, TAtlasTestingSettings.cMaxTestsRepeatCount, mText) then
   begin
     Exit;
   end;
-  if not TAtlasTestShuffle.CountOf(mText, TAtlasPluginSettings.cMinTestsRepeatCount,
-    TAtlasPluginSettings.cMaxTestsRepeatCount, mCount) then
+  if not TAtlasTestShuffle.CountOf(mText, TAtlasTestingSettings.cMinTestsRepeatCount,
+    TAtlasTestingSettings.cMaxTestsRepeatCount, mCount) then
   begin
     FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.SeriesBadCount, [mText,
-      TAtlasPluginSettings.cMinTestsRepeatCount, TAtlasPluginSettings.cMaxTestsRepeatCount]));
+      TAtlasTestingSettings.cMinTestsRepeatCount, TAtlasTestingSettings.cMaxTestsRepeatCount]));
     Exit;
   end;
   Launch(AFileName, TAtlasTestSeries.Repeating(ASubject, ANames, mCount), nil, nil);

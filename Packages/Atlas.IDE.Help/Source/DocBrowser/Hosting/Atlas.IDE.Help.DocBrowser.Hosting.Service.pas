@@ -91,11 +91,10 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.OpenWatch,
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.History,
   Atlas.IDE.Help.DocBrowser.Hosting.Outline,
@@ -222,7 +221,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.HelpDocBrowser and not TAtlasGuard.Disabled(TAtlasFeature.DocBrowser);
+  Result := TAtlasDocBrowserSettings.Current.HelpDocBrowser and not TAtlasGuard.Disabled(TAtlasFeature.DocBrowser);
 end;
 
 function NoTarget: TAtlasDocTarget;
@@ -237,7 +236,7 @@ end;
 
 function CurrentVisibility: string;
 begin
-  Result := TAtlasSettings.Current.HelpDocBrowserVisibility;
+  Result := TAtlasDocBrowserSettings.Current.HelpDocBrowserVisibility;
 end;
 
 /// <summary>Pfad des Servers als Dateiname: Schrägstriche angleichen, relativ zum Projektordner.</summary>
@@ -305,11 +304,11 @@ end;
 /// <summary>Wahl „Nach Ordnern“ merken (ui.docBrowserByFolder, #3885).</summary>
 procedure StoreByFolder(AValue: Boolean);
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDocBrowserValues;
 begin
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDocBrowserSettings.Stored;
   mNext.DocBrowserByFolder := AValue;
-  TAtlasSettings.Update(mNext);
+  TAtlasDocBrowserSettings.Update(mNext);
 end;
 
 /// <summary>Kennzahlen in die Statuszeile.</summary>
@@ -752,8 +751,8 @@ procedure TDocBrowserState.Attach(AFrame: TAtlasDocBrowserFrame);
 var
   mHandlers: TAtlasDocBrowserHandlers;
 begin
-  FOutline.ByFolder := TAtlasSettings.Current.DocBrowserByFolder;
-  AFrame.SetOptions(FOutline.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor,
+  FOutline.ByFolder := TAtlasDocBrowserSettings.Current.DocBrowserByFolder;
+  AFrame.SetOptions(FOutline.OnlyUndocumented, TAtlasDocBrowserSettings.Current.HelpDocBrowserLinkWithEditor,
     FOutline.ByFolder);
   AFrame.ApplyTheme;
   mHandlers := Default(TAtlasDocBrowserHandlers);
@@ -1128,15 +1127,15 @@ end;
 
 procedure TDocBrowserState.LinkChanged;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDocBrowserValues;
 begin
   if CurrentFrame = nil then
   begin
     Exit;
   end;
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDocBrowserSettings.Stored;
   mNext.HelpDocBrowserLinkWithEditor := CurrentFrame.LinkWithEditor;
-  TAtlasSettings.Update(mNext);
+  TAtlasDocBrowserSettings.Update(mNext);
   FLink.Forget;
   FLink.SetEnabled(CurrentFrame.LinkWithEditor);
   if CurrentFrame.LinkWithEditor then
@@ -1183,7 +1182,8 @@ begin
   end;
   if CurrentFrame <> nil then
   begin
-    CurrentFrame.SetOptions(CurrentFrame.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor,
+    CurrentFrame.SetOptions(CurrentFrame.OnlyUndocumented,
+      TAtlasDocBrowserSettings.Current.HelpDocBrowserLinkWithEditor,
       CurrentFrame.ByFolder);
     FLink.SetEnabled(CurrentFrame.LinkWithEditor);
   end;

@@ -215,6 +215,7 @@ uses
   System.Classes,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Base.Foundation.VersionControl,
@@ -466,7 +467,7 @@ begin
   Assert.AreEqual('Atlas: ATL-7 im Tracker nicht nachgeführt, der Branch bleibt. UpdateIssue@ATL.|', FSaid);
   Assert.AreEqual('', FTracker.TakeLog, 'nichts geschrieben');
   mValues := Values(cInProgress);
-  mValues.IssuesStartComment := 'Beginne {key}';
+  PutSetting(mValues, 'IssuesStartComment', 'Beginne {key}');
   TAtlasSettings.Use(TTestSettings.Fixed(mValues));
   Start(2);
   Assert.IsTrue(FSaid.StartsWith('Atlas: ATL-7 im Tracker nur teilweise nachgeführt. UpdateIssue@ATL.|'), FSaid);
@@ -478,11 +479,11 @@ var
   mValues: TAtlasPluginSettings;
 begin
   mValues := Values('');
-  mValues.IssuesAssignOnStart := False;
+  PutSetting(mValues, 'IssuesAssignOnStart', False);
   TAtlasSettings.Use(TTestSettings.Fixed(mValues));
   Start(0);
   mValues := Values(cInProgress);
-  mValues.IssuesSyncState := False;
+  PutSetting(mValues, 'IssuesSyncState', False);
   TAtlasSettings.Use(TTestSettings.Fixed(mValues));
   Start(0);
   CheckSynchronize(20);
@@ -904,7 +905,7 @@ var
   mValues: TAtlasPluginSettings;
 begin
   mValues := Values('');
-  mValues.IssuesSyncState := False;
+  PutSetting(mValues, 'IssuesSyncState', False);
   TAtlasSettings.Use(TTestSettings.Fixed(mValues));
   Finish;
   Assert.AreEqual('', FDialog.Request.Key);

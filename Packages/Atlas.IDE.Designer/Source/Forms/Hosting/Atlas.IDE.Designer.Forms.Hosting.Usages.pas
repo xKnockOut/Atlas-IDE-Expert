@@ -93,6 +93,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Services,
@@ -136,11 +137,11 @@ begin
   TAtlasGuard.Run(TAtlasFeature.DesignerBar, TAtlasIdeDesignerUsages.Run);
 end;
 
-function ScopeOf(const ASettings: TAtlasPluginSettings): TAtlasUsageScope;
+function ScopeOf(const ASettings: TAtlasDesignerValues): TAtlasUsageScope;
 begin
   Result := TAtlasModelLogic.DesignerUsages.ScopeOf(ASettings.DesignerUsagesScope,
-    TAtlasPluginSettings.cDesignerUsagesUnit,
-    TAtlasPluginSettings.cDesignerUsagesGroup);
+    TAtlasDesignerSettings.cDesignerUsagesUnit,
+    TAtlasDesignerSettings.cDesignerUsagesGroup);
 end;
 
 function KindText(AKind: TAtlasUsageKind): string;
@@ -431,7 +432,7 @@ var
   mProjectFiles: TArray<string>;
 begin
   AUsages := nil;
-  mScope := ScopeOf(TAtlasSettings.Current);
+  mScope := ScopeOf(TAtlasDesignerSettings.Current);
   mProjectFiles := TAtlasDesignerAccess.ProjectUnits(False, False);
   TAtlasFormsServices.SyncOpenBuffers;
   try
@@ -538,7 +539,8 @@ begin
   begin
     mFiles := mFiles + [mLocation.FileName];
   end;
-  mCount := TAtlasModelLogic.DesignerUsages.CountInScope(ScopeOf(TAtlasSettings.Current), mFiles, FWatch.AskedUnit,
+  mCount := TAtlasModelLogic.DesignerUsages.CountInScope(ScopeOf(TAtlasDesignerSettings.Current), mFiles,
+    FWatch.AskedUnit,
     TAtlasDesignerAccess.ProjectUnits(False, False));
   TAtlasFormsServices.SetStatusField(cStatusField, AName + ' · ' + CountText(mCount, AEvents, ABindings),
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesStatusHint), StatusClicked);
@@ -675,7 +677,8 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   UpdateKeys(mSettings);
-  if not (mSettings.DesignerUsages and mSettings.DesignerUsagesStatusCount and (FChanges <> nil) and
+  if not (mSettings.DesignerUsages and TAtlasDesignerSettings.From(mSettings).DesignerUsagesStatusCount and
+    (FChanges <> nil) and
     TAtlasDesignerAccess.Current(mEditor, mRoot) and (mEditor.Module <> nil)) then
   begin
     FSingle := nil;

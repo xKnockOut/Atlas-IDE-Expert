@@ -117,6 +117,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Settings,
   System.SysUtils,
   Atlas.Plugin.Settings.Values.Issues,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
@@ -341,9 +342,12 @@ end;
 
 procedure TAtlasTrackerFinishCheckTests.TimeoutLimitsMatchTheSetting;
 begin
-  Assert.AreEqual(Integer(cMinIssuesFinishCheckSeconds), Integer(TAtlasFinishOptions.cMinTimeout));
-  Assert.AreEqual(Integer(cMaxIssuesFinishCheckSeconds), Integer(TAtlasFinishOptions.cMaxTimeout));
-  Assert.AreEqual(Integer(cDefaultIssuesFinishCheckSeconds), Integer(TAtlasFinishOptions.cDefaultTimeout));
+  Assert.AreEqual(Integer(TAtlasTrackerIssuesSettings.cMinIssuesFinishCheckSeconds),
+    Integer(TAtlasFinishOptions.cMinTimeout));
+  Assert.AreEqual(Integer(TAtlasTrackerIssuesSettings.cMaxIssuesFinishCheckSeconds),
+    Integer(TAtlasFinishOptions.cMaxTimeout));
+  Assert.AreEqual(Integer(TAtlasTrackerIssuesSettings.Defaults.IssuesFinishCheckTimeoutSeconds),
+    Integer(TAtlasFinishOptions.cDefaultTimeout));
 end;
 
 procedure TAtlasTrackerFinishCheckTests.EnglishTexts;

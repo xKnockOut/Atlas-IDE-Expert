@@ -115,6 +115,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
   Atlas.Text.Anchors.Line,
@@ -245,7 +246,7 @@ begin
   mAsk := Default(TAtlasNoteAsk);
   mAsk.Text := AText;
   mAsk.Remind := ARemind;
-  mAsk.WithRemind := TAtlasSettings.Current.NoteReminders;
+  mAsk.WithRemind := TAtlasMarksSettings.Current.NoteReminders;
   mAsk.State := AState;
   mAsk.Existing := AExisting;
   Result := FIde.AskNote(AFileName, ALine, mAsk);
@@ -364,7 +365,7 @@ end;
 // Eingegebene Erinnerung übernehmen; eine ungültige meldet und lässt die bisherige stehen.
 procedure ApplyRemind(var ABook: TAtlasNoteBook; const AId: string; const ARemind: TAtlasNoteRemind);
 begin
-  if not TAtlasSettings.Current.NoteReminders then
+  if not TAtlasMarksSettings.Current.NoteReminders then
   begin
     Exit;
   end;

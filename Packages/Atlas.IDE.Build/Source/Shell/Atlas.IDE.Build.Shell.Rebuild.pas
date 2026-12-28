@@ -42,7 +42,6 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Exchange,
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Forms.Dialog,
@@ -51,7 +50,8 @@ uses
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Build.Rebuild.Contract,
   Atlas.IDE.Build.Rebuild.Hosting.Service,
-  Atlas.IDE.Build.Shell.InternalActions;
+  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.Shell.Settings;
 
 type
   /// <summary>Fragt vor dem Compile den Befund, bricht bei Bedarf ab und speichert den Stand nach dem Build.</summary>
@@ -98,7 +98,7 @@ end;
 
 function Mode: TAtlasRebuildMode;
 begin
-  Result := ModeOf(TAtlasSettings.Current.BuildAutoRebuild);
+  Result := ModeOf(TAtlasBuildShellSettings.Current.BuildAutoRebuild);
 end;
 
 function ServerRun(const AArguments: string; const ADone: TProc<string>): Boolean;

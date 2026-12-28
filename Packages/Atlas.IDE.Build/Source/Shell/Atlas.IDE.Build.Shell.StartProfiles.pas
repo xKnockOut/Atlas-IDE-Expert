@@ -41,12 +41,12 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.StartProfiles.Edit.Contract,
   Atlas.IDE.Build.StartProfiles.Edit.Texts,
   Atlas.IDE.Build.StartProfiles.Hosting.EditDialog,
   Atlas.IDE.Build.StartProfiles.Hosting.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.TeamFile;
 
@@ -222,7 +222,7 @@ end;
 
 procedure ShowStartProfileStatus(const AText, AHint: string);
 begin
-  if (AText = '') or not TAtlasIdeSettings.Current.StartProfilesStatusField then
+  if (AText = '') or not TAtlasBuildShellSettings.Current.StartProfilesStatusField then
   begin
     TAtlasIdeHost.SetStatusExtra(cStartProfileExtra, '');
     Exit;

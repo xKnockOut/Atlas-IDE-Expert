@@ -160,6 +160,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
@@ -218,7 +219,7 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   Result := mSettings.DesignerSelectionBar and (FOwner <> nil) and FOwner.FActive and
-    TAtlasToolLogic.SelectionBar.IsShortcut(mSettings.DesignerSelectionBarMode) and
+    TAtlasToolLogic.SelectionBar.IsShortcut(TAtlasDesignerSettings.From(mSettings).DesignerSelectionBarMode) and
     (mSettings.DesignerSelectionBarKey <> 0) and
     (ShortCut(AKey, AShift) = TShortCut(mSettings.DesignerSelectionBarKey)) and TAtlasDesignerAccess.Focused;
 end;
@@ -422,7 +423,7 @@ end;
 
 function TAtlasIdeSelectionBar.TransferButton: TAtlasBarButton;
 begin
-  if not TAtlasSettings.Current.DesignerPropertyPainter then
+  if not TAtlasDesignerSettings.Current.DesignerPropertyPainter then
   begin
     Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
       TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferOff));
@@ -453,7 +454,7 @@ var
   mSeparated: Boolean;
   mButton: TAtlasBarButton;
 begin
-  FSelection.Items := TAtlasToolLogic.SelectionBar.ParseItems(TAtlasSettings.Current.DesignerSelectionBarItems);
+  FSelection.Items := TAtlasToolLogic.SelectionBar.ParseItems(TAtlasDesignerSettings.Current.DesignerSelectionBarItems);
   if (Length(FSelection.Items) = 0) or not SelectionBounds(mSelection, mArea) then
   begin
     Hide;
@@ -804,7 +805,7 @@ end;
 
 procedure TAtlasIdeSelectionBar.UpdateKeys;
 begin
-  if Wanted and TAtlasToolLogic.SelectionBar.IsShortcut(TAtlasSettings.Current.DesignerSelectionBarMode) then
+  if Wanted and TAtlasToolLogic.SelectionBar.IsShortcut(TAtlasDesignerSettings.Current.DesignerSelectionBarMode) then
   begin
     TAtlasKeyHook.Add(FKeys);
   end
@@ -872,7 +873,7 @@ end;
 
 procedure TAtlasIdeSelectionBar.Tick;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mShortcut: Boolean;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -884,7 +885,7 @@ begin
     Hide;
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   // Auswahl nur nach einer Meldung des Designers oder mit anderen Knöpfen neu lesen (#3504).
   if FValues.Changed(mEditor.FileName + #1 + mRoot.Name + #1 + mSettings.DesignerSelectionBarItems) then
   begin

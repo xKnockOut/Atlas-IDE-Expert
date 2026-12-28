@@ -65,13 +65,13 @@ uses
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Captions,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Compare,
-  Atlas.IDE.VersionControl.Conflicts.Hosting.Forms;
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Forms,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Settings;
 
 var
   /// <summary>Zählt jede Freigabe; was in einem Fenster oder im Hintergrund auf eine ältere Generation wartet,
@@ -204,7 +204,7 @@ begin
         Exit;
       end;
       // Der Benutzer kann inzwischen rückgängig gemacht haben: Text und Zustand von jetzt zählen.
-      case FServices.Plan.AfterResolving(TAtlasSettings.Current.VcsConflictsMarkResolved,
+      case FServices.Plan.AfterResolving(TAtlasConflictsSettings.Current.VcsConflictsMarkResolved,
         FServices.CodeEdits.CurrentText(mFileName), FFiles.IsConflicted(mFileName)) of
         TAtlasConflictResolve.Ask:
           AskToMark(mFileName, TAtlasConflictTextId.AskResolved);

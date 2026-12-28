@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Contract.Components,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Search,
@@ -148,7 +148,7 @@ type
     function CreateBar: TAtlasDesignerBar;
     function Buttons: TArray<TAtlasDesignerButton>;
     function NonVisualButton: TAtlasDesignerButton;
-    function ToolButtons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
+    function ToolButtons: TArray<TAtlasDesignerButton>;
     procedure UpdateBars;
     procedure UpdateKeyClient;
     procedure Command(const AId: string);
@@ -394,18 +394,16 @@ end;
 
 function TDesignerBarState.Buttons: TArray<TAtlasDesignerButton>;
 var
-  mSettings: TAtlasPluginSettings;
   mButton: TAtlasDesignerButton;
 begin
-  mSettings := TAtlasSettings.Current;
   Result := TArray<TAtlasDesignerButton>.Create(TAtlasDesignerButton.Create(cIdSearch,
-    TAtlasToolbarIcon.ComponentSearch, TAtlasDesignerBarActions.SearchHint(mSettings.DesignerSearchKey)));
+    TAtlasToolbarIcon.ComponentSearch, TAtlasDesignerBarActions.SearchHint(TAtlasSettings.Current.DesignerSearchKey)));
   Result := Result + [NonVisualButton];
   mButton := TAtlasDesignerButton.Create(cIdParent, TAtlasToolbarIcon.SelectParent,
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarParentHint));
   mButton.GapBefore := True;
   Result := Result + [mButton];
-  Result := Result + [FTabOrder.Button(mSettings)] + ToolButtons(mSettings);
+  Result := Result + [FTabOrder.Button(TAtlasDesignerSettings.Current)] + ToolButtons;
 end;
 
 function TDesignerBarState.NonVisualButton: TAtlasDesignerButton;
@@ -432,12 +430,12 @@ begin
 end;
 
 /// <summary>Knöpfe mit Menü für die Auswahl: Gleiche auswählen, Anordnen, Ausrichten.</summary>
-function TDesignerBarState.ToolButtons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
+function TDesignerBarState.ToolButtons: TArray<TAtlasDesignerButton>;
 var
   mButton: TAtlasDesignerButton;
 begin
-  Result := FCommands.Buttons(ASettings);
-  if ASettings.DesignerAlign then
+  Result := FCommands.Buttons(TAtlasSettings.Current);
+  if TAtlasDesignerSettings.Current.DesignerAlign then
   begin
     mButton := TAtlasDesignerButton.Create(cIdAlign, TAtlasToolbarIcon.AlignControls,
       TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerBarAlignHint, [AlignCaption(FLastAlign)]));
@@ -588,9 +586,9 @@ var
   mSelected: TArray<TComponent>;
 begin
   Result := FSearchChoice;
-  Result.Compact := SameText(TAtlasSettings.Current.DesignerSearchStyle,
-    TAtlasPluginSettings.cDesignerSearchPopup);
-  Result.Fuzzy := TAtlasSettings.Current.DesignerFuzzySearch;
+  Result.Compact := SameText(TAtlasDesignerSettings.Current.DesignerSearchStyle,
+    TAtlasDesignerSettings.cDesignerSearchPopup);
+  Result.Fuzzy := TAtlasDesignerSettings.Current.DesignerFuzzySearch;
   Result.FormName := ARoot.Name;
   Result.FormBounds := TRect.Empty;
   if ARoot is TWinControl then

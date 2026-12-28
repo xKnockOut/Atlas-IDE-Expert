@@ -129,6 +129,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.Text.AppData;
 
 /// <summary>Quelltext-Haltepunkte der IDE je Datei (Schlüssel: Dateiname wie in der IDE), Zeilen ab 0.</summary>
@@ -516,7 +517,7 @@ end;
 
 class function TAtlasIdeBreakpointAnchors.Enabled: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugBreakpointAnchors;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugBreakpointAnchors;
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.Undo;

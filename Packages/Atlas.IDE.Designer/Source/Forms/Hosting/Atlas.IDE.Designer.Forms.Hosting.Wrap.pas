@@ -113,7 +113,7 @@ uses
   Vcl.Forms,
   Atlas.IDE.Designer.Forms.Contract.Anchors,
   Atlas.IDE.Designer.Forms.Contract.Wrap,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
@@ -121,7 +121,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.DuplicateRow,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
 const
@@ -691,9 +690,9 @@ end;
 
 class function TAtlasIdeWrap.ClassNames: TArray<string>;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   Result := TAtlasToolLogic.WrapOrder.ClassNames(cBuiltIn, mSettings.DesignerWrapInContainerClasses + ',' +
     mSettings.DesignerWrapInContainerDefaultClass);
 end;
@@ -727,7 +726,7 @@ var
   mKept: TAtlasDesignerKept;
   mSurface: IAtlasDesignSurface;
 begin
-  if not TAtlasSettings.Current.DesignerWrapInContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not TAtlasDesignerSettings.Current.DesignerWrapInContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;
@@ -754,7 +753,7 @@ begin
   mContainer := CreateContainer(mSurface, mClass, mControls[0].Parent, mName, mCaption);
   FState.Container := mContainer.Name;
   PlaceContainer(mContainer, InnerOf(mContainer), FState.ChildBounds,
-    TAtlasSettings.Current.DesignerWrapInContainerPadding);
+    TAtlasDesignerSettings.Current.DesignerWrapInContainerPadding);
   FillContainer(mRoot, mContainer, InnerOf(mContainer), FState);
   FinishWrap(mRoot, mContainer.Parent, mContainer, FState);
   TAtlasDesignerAccess.Select(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot, [mContainer]);
@@ -774,7 +773,7 @@ var
   mKept: TAtlasDesignerKept;
   mSurface: IAtlasDesignSurface;
 begin
-  if not TAtlasSettings.Current.DesignerWrapInContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not TAtlasDesignerSettings.Current.DesignerWrapInContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;

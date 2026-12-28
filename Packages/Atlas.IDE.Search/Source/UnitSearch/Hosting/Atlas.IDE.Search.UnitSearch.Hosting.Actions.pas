@@ -106,6 +106,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Search.UnitSearch.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
@@ -365,7 +366,7 @@ class function TAtlasIdeUnitSearchActions.LoadEntries(const AActiveProject: stri
   const ADone: TProc<TAtlasUnitEntries>): Boolean;
 begin
   Result := Assigned(FServices.RunAsync) and (Logic <> nil) and FServices.RunAsync(cUnitsCommand,
-    Logic.UnitsArguments(TAtlasSettings.Current.UnitSearchFormCaptions), cUnitsTimeoutMs,
+    Logic.UnitsArguments(TAtlasUnitSearchSettings.Current.UnitSearchFormCaptions), cUnitsTimeoutMs,
     EntriesDone(AActiveProject, ADone));
 end;
 
@@ -373,7 +374,7 @@ end;
 function PreviewArguments(const AFileName: string): string;
 begin
   Result := TAtlasIdeUnitSearchActions.Logic.PreviewArguments(TLspSession.PathToUri(AFileName),
-    TAtlasSettings.Current.UnitSearchPreviewForm, TAtlasSettings.Current.UnitSearchPreviewUsedBy);
+    TAtlasUnitSearchSettings.Current.UnitSearchPreviewForm, TAtlasUnitSearchSettings.Current.UnitSearchPreviewUsedBy);
 end;
 
 class function TAtlasIdeUnitSearchActions.Preview(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview;

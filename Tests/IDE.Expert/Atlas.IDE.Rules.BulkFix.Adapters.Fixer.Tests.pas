@@ -95,7 +95,8 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes,
-  Atlas.IDE.Rules.BulkFix.Preview;
+  Atlas.IDE.Rules.BulkFix.Preview,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   /// <summary>Antwort von atlas.server.fixFindings: zwei korrigierbare Dateien und eine verworfene.</summary>
@@ -135,7 +136,7 @@ procedure TAtlasBulkFixFixerTests.Setup;
 begin
   FPrevious := TAtlasSettings.Source;
   FValues := TAtlasPluginSettings.Defaults;
-  FValues.FixBulk := True;
+  PutSetting(FValues, 'FixBulk', True);
   UseValues;
   FStarted := True;
   FCommand := '';
@@ -227,7 +228,7 @@ procedure TAtlasBulkFixFixerTests.OffWithoutFixBulk;
 var
   mFixer: TAtlasIdeRulesBulkFix;
 begin
-  FValues.FixBulk := False;
+  PutSetting(FValues, 'FixBulk', False);
   mFixer := TAtlasIdeRulesBulkFix.Create(Services);
   try
     Assert.IsFalse(mFixer.CanFixAll);
@@ -334,7 +335,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mKeys)));
     Assert.AreEqual('', FCommand);
     // Einstellung aus: ebenfalls nicht fragen.
-    FValues.FixCompilerBulk := False;
+    PutSetting(FValues, 'FixCompilerBulk', False);
     Assert.IsFalse(mFixer.CanFixMessages);
     mCalled := False;
     mFixer.ScanMessages([CompilerFinding('C:\P\A.pas', 'H2443', 1)],
@@ -401,7 +402,7 @@ procedure TAtlasBulkFixFixerTests.FixMessagesOffWithoutSetting;
 var
   mFixer: TAtlasIdeRulesBulkFix;
 begin
-  FValues.FixCompilerBulk := False;
+  PutSetting(FValues, 'FixCompilerBulk', False);
   mFixer := TAtlasIdeRulesBulkFix.Create(Services);
   try
     mFixer.FixMessages('H2443', [CompilerFinding('C:\P\A.pas', 'H2443', 1)]);
@@ -425,7 +426,7 @@ end;
 
 procedure TAtlasBulkFixFixerTests.BaselineFixIsOffWithoutFixBulk;
 begin
-  FValues.FixBulk := False;
+  PutSetting(FValues, 'FixBulk', False);
   Assert.IsFalse(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
     TArray<string>.Create('C:\P\A.pas'), nil));
   Assert.AreEqual('', FCommand);
@@ -570,7 +571,7 @@ begin
   try
     mFixer.FixUnit('');
     Assert.AreEqual('', FCommand, 'ohne Datei');
-    FValues.FixBulk := False;
+    PutSetting(FValues, 'FixBulk', False);
     mFixer.FixUnit('C:\Q\Eins.pas');
     Assert.AreEqual('', FCommand, 'fix.bulk aus');
     Assert.AreEqual(0, Integer(Length(FMessages)));

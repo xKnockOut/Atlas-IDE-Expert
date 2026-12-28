@@ -128,6 +128,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Editor.Refresh,
@@ -541,7 +542,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugPinnedValues;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugPinnedValues;
 end;
 
 class function TAtlasIdeDebugPins.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;

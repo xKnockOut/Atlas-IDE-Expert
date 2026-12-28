@@ -54,10 +54,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.DUnitX,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.RestRun,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 function ProjectName(const AFileName: string): string;
@@ -145,7 +145,7 @@ begin
       mTarget := mEach;
     end;
   end;
-  if not FDebugger.DebugHungTest(mView.Project, mTarget.Running.Name, TAtlasSettings.Current.TestsTestTimeoutSec,
+  if not FDebugger.DebugHungTest(mView.Project, mTarget.Running.Name, TAtlasTestingSettings.Current.TestsTestTimeoutSec,
     mReason) then
   begin
     FTests.Say(mReason);

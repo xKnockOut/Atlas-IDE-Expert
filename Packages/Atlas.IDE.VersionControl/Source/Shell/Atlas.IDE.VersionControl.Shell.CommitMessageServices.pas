@@ -28,14 +28,14 @@ uses
   Vcl.Clipbrd,
   Vcl.Forms,
   Vcl.StdCtrls,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.ToolsApi.Windows.CommitDialog,
   Atlas.IDE.VersionControl.CommitMessage.Contract,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog,
   Atlas.IDE.VersionControl.CommitMessage.Providers.Plan,
-  Atlas.IDE.VersionControl.Shell.FeatureServices;
+  Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 /// <summary>Aktives Issue zum Projekt AProject mit Titel und Präfix; leer ohne Tracker oder ohne Issue.</summary>
 function CommitIssue(AProject: string): TAtlasCommitIssue;
@@ -99,7 +99,7 @@ begin
   Result.FillDialog :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.VcsCommitMessageFillDialog;
+      Result := TAtlasVersionControlShellSettings.Current.VcsCommitMessageFillDialog;
     end;
   Result.ActiveProject :=
     function: string

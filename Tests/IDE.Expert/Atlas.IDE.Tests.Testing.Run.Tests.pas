@@ -78,6 +78,7 @@ uses
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.VersionControl.Repository.Contract,
@@ -161,7 +162,7 @@ end;
 function Settings: TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.TestsAfterBuild := True;
+  PutSetting(Result, 'TestsAfterBuild', True);
 end;
 
 /// <summary>Fixture mit vier Tests (einer mit zwei Fällen, einer mit [Ignore]) wie in einem echten Lauf.</summary>
@@ -254,7 +255,7 @@ begin
     'Build vor den Tests');
   Assert.IsFalse(TAtlasTestRun.ShouldRunAfterBuild(mValue, True, False, 'mcp', True), 'Build für Claude Code');
   Assert.IsFalse(TAtlasTestRun.ShouldRunAfterBuild(mValue, True, False, '', False), 'kein Testprogramm');
-  mValue.TestsAfterBuild := False;
+  PutSetting(mValue, 'TestsAfterBuild', False);
   Assert.IsFalse(TAtlasTestRun.ShouldRunAfterBuild(mValue, True, False, '', True), 'Vorgabe aus');
   mValue := Settings;
   mValue.TestRun := False;
@@ -276,17 +277,18 @@ begin
     'C:\P\U.pas', 5, 3);
   mMessages[1] := TAtlasCompilerMessages.FromIde('Info', 'Erfolg', '', 0, 0);
   mValue := Settings;
-  mValue.BuildZeroHints := True;
+  PutSetting(mValue, 'BuildZeroHints', True);
   mVerdict := TAtlasBuildVerdicts.Evaluate(mMessages, nil, True, TAtlasBuildVerdictSettings.Create(
-    mValue.BuildZeroHints, mValue.BuildWarningsAsErrors));
+    FlagSetting(mValue, 'BuildZeroHints'), TextSetting(mValue, 'BuildWarningsAsErrors')));
   Assert.IsFalse(TAtlasTestRun.ShouldRunAfterBuild(mValue, mVerdict.Effective, False, '', True), 'mit Hinweisen nicht');
   // Derselbe Hinweis in der Basislinie zählt nicht.
   mVerdict := TAtlasBuildVerdicts.Evaluate(mMessages, TArray<Boolean>.Create(True, False), True,
-    TAtlasBuildVerdictSettings.Create(mValue.BuildZeroHints, mValue.BuildWarningsAsErrors));
+    TAtlasBuildVerdictSettings.Create(FlagSetting(mValue, 'BuildZeroHints'),
+    TextSetting(mValue, 'BuildWarningsAsErrors')));
   Assert.IsTrue(TAtlasTestRun.ShouldRunAfterBuild(mValue, mVerdict.Effective, False, '', True), 'in der Basislinie');
-  mValue.BuildZeroHints := False;
+  PutSetting(mValue, 'BuildZeroHints', False);
   mVerdict := TAtlasBuildVerdicts.Evaluate(mMessages, nil, True, TAtlasBuildVerdictSettings.Create(
-    mValue.BuildZeroHints, mValue.BuildWarningsAsErrors));
+    FlagSetting(mValue, 'BuildZeroHints'), TextSetting(mValue, 'BuildWarningsAsErrors')));
   Assert.IsTrue(TAtlasTestRun.ShouldRunAfterBuild(mValue, mVerdict.Effective, False, '', True), 'ohne zeroHints');
 end;
 
@@ -312,7 +314,8 @@ var
   mItems: TArray<TPair<string, TAtlasProblem>>;
 begin
   mFound := Failures(mReads);
-  mItems := TAtlasTestRun.Problems(mFound, 'Test %s fehlgeschlagen: %s', 'Test %s fehlgeschlagen: erwartet %s, erhalten %s');
+  mItems := TAtlasTestRun.Problems(mFound, 'Test %s fehlgeschlagen: %s',
+    'Test %s fehlgeschlagen: erwartet %s, erhalten %s');
   Assert.AreEqual(2, Integer(Length(mItems)));
   Assert.AreEqual(cUnitFile, mItems[0].Key);
   Assert.AreEqual('Test TRechnerTests.Summe.Gross fehlgeschlagen: erwartet 30, erhalten 31', mItems[0].Value.Message);

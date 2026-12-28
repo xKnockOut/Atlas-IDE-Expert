@@ -54,6 +54,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 
 type
@@ -145,7 +146,7 @@ end;
 /// <summary>build.gate der persönlichen Einstellungen.</summary>
 function PersonalGate: TAtlasBuildGate;
 begin
-  Result := TAtlasBuildPipelineSettings.GateOf(TAtlasSettings.Current.BuildGate);
+  Result := TAtlasBuildPipelineSettings.GateOf(TAtlasPipelineShellSettings.Current.BuildGate);
 end;
 
 { TAtlasPipelineGateLevel }

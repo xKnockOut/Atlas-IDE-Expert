@@ -542,7 +542,7 @@ end;
 
 class function TAtlasWelcomeCustomizing.Load(const ASettings: TAtlasPluginSettings): TAtlasWelcomeLayouts;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mLayout: TAtlasWelcomeLayout;
 begin
   mWelcome := TAtlasWelcomeSettings.From(ASettings);
@@ -559,7 +559,7 @@ end;
 class function TAtlasWelcomeCustomizing.Stored(const ASettings: TAtlasPluginSettings;
   const ALayouts: TAtlasWelcomeLayouts): TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mLayouts: TAtlasWelcomeLayouts;
 begin
   mWelcome := TAtlasWelcomeSettings.From(ASettings);
@@ -568,7 +568,7 @@ begin
   mWelcome.WelcomePageActiveLayout := mLayouts.ActiveName;
   mWelcome.WelcomePageColumns := mLayouts.Current.Columns;
   Result := ASettings;
-  mWelcome.StoreIn(Result);
+  TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
   Result.Normalize;
 end;
 
@@ -714,7 +714,7 @@ end;
 class function TAtlasWelcomeCustomizing.Forgotten(const ASettings: TAtlasPluginSettings;
   const AIds: TArray<string>): TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mLayouts: TAtlasWelcomeLayouts;
   mLayout, mSlot: Integer;
   mFound: Boolean;
@@ -737,7 +737,7 @@ begin
   if mFound then
   begin
     mWelcome.WelcomePageLayouts := mLayouts.ToJson;
-    mWelcome.StoreIn(Result);
+    TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
   end;
 end;
 

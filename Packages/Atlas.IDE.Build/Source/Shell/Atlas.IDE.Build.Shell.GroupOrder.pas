@@ -34,18 +34,17 @@ implementation
 uses
   System.SysUtils,
   System.UITypes,
-
   Vcl.Dialogs,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.GroupOrder.Contract,
-  Atlas.IDE.Build.GroupOrder.Hosting.Service;
+  Atlas.IDE.Build.GroupOrder.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings;
 
 type
   /// <summary>Prüft beim Beginn eines Gruppenlaufs die Reihenfolge (nur Meldungen).</summary>
@@ -112,7 +111,7 @@ end;
 
 function OutputDirsOn: Boolean;
 begin
-  Result := TAtlasSettings.Current.BuildCheckOutputDirs;
+  Result := TAtlasBuildShellSettings.Current.BuildCheckOutputDirs;
 end;
 
 function Services: TAtlasGroupOrderServices;
@@ -139,7 +138,8 @@ end;
 
 procedure TGroupOrderParticipant.GroupStarted(AKind: TAtlasCompileKind);
 begin
-  if TAtlasSettings.Current.BuildCheckGroupOrder and (AKind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) then
+  if TAtlasBuildShellSettings.Current.BuildCheckGroupOrder and
+    (AKind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) then
   begin
     RunCheck(False);
   end;

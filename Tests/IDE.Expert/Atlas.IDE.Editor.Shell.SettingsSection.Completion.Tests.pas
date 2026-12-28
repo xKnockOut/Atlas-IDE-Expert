@@ -46,10 +46,12 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Favorites,
   Atlas.IDE.Base.Settings.Hosting.Page,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Editor.Completion.Hosting.Settings;
 
 { TEditorCompletionSectionTests }
 
@@ -74,7 +76,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.VisibleRows := 12;
   mSettings.Preview := True;
-  mSettings.ListWidth := 333;
+  PutSetting(mSettings, 'ListWidth', 333);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
@@ -87,17 +89,18 @@ begin
   end;
   Assert.AreEqual(12, mSaved.VisibleRows);
   Assert.IsTrue(mSaved.Preview);
-  Assert.AreEqual(333, mSaved.ListWidth);
+  Assert.AreEqual(333, TAtlasCompletionListSettings.From(mSaved).ListWidth);
 end;
 
 procedure TEditorCompletionSectionTests.OpenDelayAndAutoWidth;
 var
+  mCompletion: TAtlasCompletionListValues;
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.OpenDelayMs := 300;
-  mSettings.ListWidth := 400;
+  PutSetting(mSettings, 'OpenDelayMs', 300);
+  PutSetting(mSettings, 'ListWidth', 400);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
@@ -107,8 +110,9 @@ begin
     FSection.AutoWidth.Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(0, mSaved.OpenDelayMs);
-    Assert.AreEqual(0, mSaved.ListWidth, 'automatische Breite');
+    mCompletion := TAtlasCompletionListSettings.From(mSaved);
+    Assert.AreEqual(0, mCompletion.OpenDelayMs);
+    Assert.AreEqual(0, mCompletion.ListWidth, 'automatische Breite');
   finally
     mPage.Free;
   end;
@@ -129,11 +133,11 @@ begin
     FSection.ListScopeChoice.Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('rest', mSaved.CompletionListMode);
-    Assert.AreEqual('everywhere', mSaved.CompletionListScope);
+    Assert.AreEqual('rest', TAtlasCompletionListSettings.From(mSaved).CompletionListMode);
+    Assert.AreEqual('everywhere', TAtlasCompletionListSettings.From(mSaved).CompletionListScope);
     FSection.ListModeChoice.Choice := 1;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('all', mSaved.CompletionListMode);
+    Assert.AreEqual('all', TAtlasCompletionListSettings.From(mSaved).CompletionListMode);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(1, FSection.ListModeChoice.Choice);
     Assert.AreEqual(1, FSection.ListScopeChoice.Choice);

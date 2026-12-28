@@ -32,9 +32,13 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Search.Shell.SettingsSection;
+  Atlas.IDE.Search.Find.Hosting.Settings,
+  Atlas.IDE.Search.Shell.Settings,
+  Atlas.IDE.Search.Shell.SettingsSection,
+  Atlas.IDE.Search.UnitSearch.Hosting.Settings;
 
 { TSearchSettingsSectionTests }
 
@@ -63,10 +67,10 @@ begin
     CheckOf(mPage, 'UnitSearchReplaceFormsDialog').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.UnitSearchReplaceUseUnitDialog);
-    Assert.IsFalse(mSaved.UnitSearchReplaceFormsDialog);
+    Assert.IsFalse(TAtlasUnitSearchSettings.From(mSaved).UnitSearchReplaceUseUnitDialog);
+    Assert.IsFalse(TAtlasUnitSearchSettings.From(mSaved).UnitSearchReplaceFormsDialog);
     Assert.IsTrue(mSaved.UnitSearchReplaceIdeDialog, 'Strg+F12 bleibt');
-    mSaved.UnitSearchReplaceFormsDialog := True;
+    PutSetting(mSaved, 'UnitSearchReplaceFormsDialog', True);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'UnitSearchReplaceUseUnitDialog').Checked);
     Assert.IsTrue(CheckOf(mPage, 'UnitSearchReplaceFormsDialog').Checked);
@@ -126,23 +130,23 @@ begin
     ChangeAll(mPage);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('absolute', mSaved.UnitSearchPathStyle);
-    Assert.AreEqual('folder', mSaved.UnitSearchGroupBy);
-    Assert.AreEqual('library', mSaved.UnitSearchDefaultScope);
-    Assert.AreEqual(7, mSaved.SearchHistory);
-    Assert.AreEqual(0, mSaved.UnitSearchRecent, 'Gruppe „Zuletzt“ abschaltbar');
-    Assert.IsFalse(mSaved.SearchRegex);
-    Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
-    Assert.IsFalse(mSaved.SearchFormHitsInDesigner, '#2291: abschaltbar');
-    Assert.IsFalse(mSaved.SearchFileMasks);
-    Assert.IsFalse(mSaved.SearchPreserveCase, 'abschaltbar');
+    Assert.AreEqual('absolute', TAtlasUnitSearchSettings.From(mSaved).UnitSearchPathStyle);
+    Assert.AreEqual('folder', TAtlasUnitSearchSettings.From(mSaved).UnitSearchGroupBy);
+    Assert.AreEqual('library', TAtlasUnitSearchSettings.From(mSaved).UnitSearchDefaultScope);
+    Assert.AreEqual(7, TAtlasFindSettings.From(mSaved).SearchHistory);
+    Assert.AreEqual(0, TAtlasUnitSearchSettings.From(mSaved).UnitSearchRecent, 'Gruppe „Zuletzt“ abschaltbar');
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchRegex);
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchResultsByRoutine, 'abschaltbar');
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchFormHitsInDesigner, '#2291: abschaltbar');
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchFileMasks);
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchPreserveCase, 'abschaltbar');
     Assert.IsFalse(mSaved.SearchSelectAll, '#2284 abschaltbar');
-    Assert.IsFalse(mSaved.SearchValue, '#2607 abschaltbar');
-    Assert.IsTrue(mSaved.SearchValueSystemColors, '#2607');
-    Assert.IsFalse(mSaved.SearchHistoryVcs, '#2289 abschaltbar');
-    Assert.IsFalse(mSaved.SearchMeaning, '#2294 abschaltbar');
-    Assert.IsFalse(mSaved.SearchOutput, '#2613 abschaltbar');
-    Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchValue, '#2607 abschaltbar');
+    Assert.IsTrue(TAtlasSearchShellSettings.From(mSaved).SearchValueSystemColors, '#2607');
+    Assert.IsFalse(TAtlasFindSettings.From(mSaved).SearchHistoryVcs, '#2289 abschaltbar');
+    Assert.IsFalse(TAtlasSearchShellSettings.From(mSaved).SearchMeaning, '#2294 abschaltbar');
+    Assert.IsFalse(TAtlasSearchShellSettings.From(mSaved).SearchOutput, '#2613 abschaltbar');
+    Assert.AreEqual('!Tests\*', TAtlasFindSettings.From(mSaved).SearchFileMasksDefault);
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);

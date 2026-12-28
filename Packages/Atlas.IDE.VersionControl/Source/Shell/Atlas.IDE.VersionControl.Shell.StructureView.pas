@@ -43,8 +43,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.Shell.Ide,
+  Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.StructureView.Contract,
   Atlas.IDE.VersionControl.StructureView.Units,
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
@@ -137,7 +137,7 @@ end;
 
 class function TAtlasVcsShellStructureView.Wanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.VcsStructureView;
+  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasVersionControlShellSettings.Current.VcsStructureView;
 end;
 
 class function TAtlasVcsShellStructureView.Started: Boolean;

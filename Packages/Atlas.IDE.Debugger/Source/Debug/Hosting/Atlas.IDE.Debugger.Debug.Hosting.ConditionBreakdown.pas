@@ -159,6 +159,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
@@ -604,7 +605,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugConditionBreakdown;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugConditionBreakdown;
 end;
 
 class function TAtlasIdeDebugConditionBreakdown.Covers(const AFileName: string; ALine: Integer): Boolean;

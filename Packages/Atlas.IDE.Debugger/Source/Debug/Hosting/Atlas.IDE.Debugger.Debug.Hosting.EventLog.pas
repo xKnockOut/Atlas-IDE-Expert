@@ -138,6 +138,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   System.IOUtils,
@@ -147,7 +148,6 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
@@ -338,11 +338,11 @@ var
   mPrefix, mOutput: string;
 begin
   Result := False;
-  if not TAtlasSettings.Current.DebugLogpoints then
+  if not TAtlasDebuggerSettings.Current.DebugLogpoints then
   begin
     Exit;
   end;
-  mPrefix := TAtlasSettings.Current.DebugLogpointPrefix;
+  mPrefix := TAtlasDebuggerSettings.Current.DebugLogpointPrefix;
   if TAtlasDebugEventLogSlot.Get.EventNeedsMerger(FMerger, mPrefix) then
   begin
     FMerger := TAtlasDebugLogpointSlot.Get.NewMerger(mPrefix);
@@ -368,7 +368,7 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   // Abgeschaltet wartet kein Fenster; beim Einschalten füllt ApplySettings.
   mStep := TAtlasDebugEventLogSlot.Get.EventRefreshStep(FDirty,
-    (mFrame <> nil) and TAtlasSettings.Current.DebugEventLog, TAtlasIdeDebugEventLogWindow.Visible,
+    (mFrame <> nil) and TAtlasDebuggerSettings.Current.DebugEventLog, TAtlasIdeDebugEventLogWindow.Visible,
     TAtlasIdeDebugSession.Active or TAtlasIdeDebugLogFiles.Busy);
   if mStep = TAtlasEventLogRefresh.Fill then
   begin
@@ -384,7 +384,7 @@ class procedure TAtlasIdeDebugEventLog.FillFrame(AFrame: TAtlasDebugEventLogFram
 begin
   FDirty := False;
   AFrame.ShowSites(TAtlasIdeEventLogSites.Enabled);
-  AFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+  AFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasDebuggerSettings.Current.DebugEventLogColors),
     TAtlasIdeEventLogFilters.Items);
 end;
 
@@ -475,7 +475,7 @@ var
   mText: string;
 begin
   // Ohne Fenster „Ereignisprotokoll“ (debug.eventLog) liest auch niemand Logdateien.
-  if not TAtlasSettings.Current.DebugEventLog then
+  if not TAtlasDebuggerSettings.Current.DebugEventLog then
   begin
     Exit;
   end;
@@ -573,7 +573,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.DebugEventLog then
+  if not TAtlasDebuggerSettings.Current.DebugEventLog then
   begin
     TAtlasIdeDebugEventLogWindow.Hide;
     FLogFilesPaused := FLogFilesPaused or TAtlasIdeDebugLogFiles.Busy;

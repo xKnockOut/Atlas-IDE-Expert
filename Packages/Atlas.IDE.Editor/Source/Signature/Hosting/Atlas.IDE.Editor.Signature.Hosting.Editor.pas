@@ -128,10 +128,10 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.ToolsApi.Editor.Windows;
+  Atlas.ToolsApi.Editor.Windows,
+  Atlas.IDE.Editor.Signature.Hosting.Settings;
 
 type
   /// <summary>Cursor eines Editors: Text, Zeile (ab 1), Zeichen in der Zeile und Offset im Text.</summary>
@@ -579,7 +579,7 @@ var
 begin
   Result := False;
   // Parameter-Hint abgeschaltet (#227): weder bei "(" und "," noch nach dem Übernehmen.
-  if (AView = nil) or (AView.Buffer = nil) or not TAtlasEditorSettings.Current.ParameterHints then
+  if (AView = nil) or (AView.Buffer = nil) or not TAtlasSignatureSettings.Current.ParameterHints then
   begin
     Exit;
   end;
@@ -607,8 +607,8 @@ begin
     mSite.OpenParen, mSpot.Character));
   FHint.Anchor := mAnchor;
   FHint.Above := Assigned(FCompletionOpen) and FCompletionOpen();
-  FHint.FormatPlaceholders := TAtlasEditorSettings.Current.FormatPlaceholders;
-  FHint.ValueRow.Enabled := TAtlasEditorSettings.Current.ParameterValues;
+  FHint.FormatPlaceholders := TAtlasSignatureSettings.Current.FormatPlaceholders;
+  FHint.ValueRow.Enabled := TAtlasSignatureSettings.Current.ParameterValues;
   FController.Close;
   FDismissed.OpenParen := -1;
   FFormat.Text := mSpot.Text;

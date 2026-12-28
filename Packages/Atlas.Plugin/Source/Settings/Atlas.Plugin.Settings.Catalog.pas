@@ -447,7 +447,7 @@ begin
   try
     if mValue <> nil then
     begin
-      Result := mValue.ToJSON;
+      Result := mValue.ToJSON([]);
     end;
   finally
     mValue.Free;

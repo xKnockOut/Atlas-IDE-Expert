@@ -36,10 +36,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -50,7 +47,8 @@ uses
   Atlas.IDE.Build.RuleGaps.Compare,
   Atlas.IDE.Build.RuleGaps.Adapters.Listener,
   Atlas.IDE.Build.RuleGaps.Hosting.Layout,
-  Atlas.IDE.Build.RuleGaps.Hosting.Service;
+  Atlas.IDE.Build.RuleGaps.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings;
 
 var
   GScope: IAtlasModuleScope;
@@ -115,22 +113,22 @@ end;
 
 function DialogSize: TSize;
 begin
-  Result := TAtlasRuleGapLayout.SizeOf(TAtlasIdeSettings.Current.BuildRuleGapsSize);
+  Result := TAtlasRuleGapLayout.SizeOf(TAtlasBuildShellSettings.Current.BuildRuleGapsSize);
 end;
 
 /// <summary>Merkt die Größe des Dialogs (Zustand, nicht in den Optionen sichtbar); unverändert schreibt sie nichts.
 /// </summary>
 procedure RememberSize(ASize: TSize);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBuildShellValues;
   mText: string;
 begin
   mText := TAtlasRuleGapLayout.SizeText(ASize);
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasBuildShellSettings.Stored;
   if mSettings.BuildRuleGapsSize <> mText then
   begin
     mSettings.BuildRuleGapsSize := mText;
-    TAtlasSettings.Update(mSettings);
+    TAtlasBuildShellSettings.Update(mSettings);
   end;
 end;
 

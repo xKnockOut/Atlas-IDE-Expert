@@ -43,6 +43,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Settings,
   Atlas.IDE.Debugger.Debug.Visualizers;
 
 { TAtlasVisualizerFlow }
@@ -53,13 +54,16 @@ begin
 end;
 
 class function TAtlasVisualizerFlow.OptionsOf(const ASettings: TAtlasPluginSettings): TAtlasVisualizerOptions;
+var
+  mVisualizer: TAtlasVisualizerCoreValues;
 begin
+  mVisualizer := TAtlasVisualizerCoreSettings.From(ASettings);
   Result := TAtlasVisualizers.DefaultOptions;
   Result.Kinds := TAtlasVisualizerSettings.ParseKinds(ASettings.DebugVisualizerTypes);
-  Result.NameFields := TAtlasVisualizerSettings.ParseNameFields(ASettings.DebugVisualizerNameFields);
+  Result.NameFields := TAtlasVisualizerSettings.ParseNameFields(mVisualizer.DebugVisualizerNameFields);
   Result.MaxLength := ASettings.DebugVisualizerMaxLength;
-  Result.Evaluation := TAtlasVisualizerSettings.ParseEvaluation(ASettings.DebugVisualizerEvaluation);
-  Result.MaxImagePixels := ASettings.DebugVisualizerMaxImagePixels;
+  Result.Evaluation := TAtlasVisualizerSettings.ParseEvaluation(mVisualizer.DebugVisualizerEvaluation);
+  Result.MaxImagePixels := mVisualizer.DebugVisualizerMaxImagePixels;
 end;
 
 class function TAtlasVisualizerFlow.Signature(const ASettings: TAtlasPluginSettings): string;

@@ -108,12 +108,11 @@ uses
   Atlas.IDE.Designer.Forms.Contract.DefaultSizes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -123,7 +122,7 @@ type
 
 function Table: TArray<TAtlasSizeEntry>;
 begin
-  Result := TAtlasLayoutLogic.DefaultSizes.Parse(TAtlasSettings.Current.DesignerDefaultSizesTable);
+  Result := TAtlasLayoutLogic.DefaultSizes.Parse(TAtlasDesignerSettings.Current.DesignerDefaultSizesTable);
 end;
 
 function Covered(AControl: TControl; const ATable: TArray<TAtlasSizeEntry>; out AEntry: TAtlasSizeEntry): Boolean;
@@ -306,12 +305,12 @@ end;
 
 procedure TAtlasIdeDefaultSizes.Inserted(AItem: TPersistent);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mOwner: TAtlasIdeDefaultSizes;
   mRoot: TComponent;
   mName: string;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not mSettings.DesignerDefaultSizes or not mSettings.DesignerDefaultSizesApplyOnInsert or
     not (AItem is TControl) or (TControl(AItem).Owner = nil) then
   begin
@@ -470,7 +469,7 @@ end;
 
 procedure TAtlasIdeDefaultSizes.Execute(ACommand: TAtlasSizesCommand);
 begin
-  if not TAtlasSettings.Current.DesignerDefaultSizes then
+  if not TAtlasDesignerSettings.Current.DesignerDefaultSizes then
   begin
     Exit;
   end;
@@ -514,7 +513,7 @@ var
   mRoot: TComponent;
   mSamples: TArray<TAtlasSizeSample>;
   mLearned: TArray<TAtlasSizeEntry>;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mIndex: Integer;
   mControl: TControl;
 begin
@@ -541,11 +540,11 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesNone));
     Exit;
   end;
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasDesignerSettings.Stored;
   mSettings.DesignerDefaultSizesTable
     := TAtlasLayoutLogic.DefaultSizes.ToText(Merged(TAtlasLayoutLogic.DefaultSizes.Parse(
     mSettings.DesignerDefaultSizesTable), mLearned));
-  TAtlasSettings.Update(mSettings);
+  TAtlasDesignerSettings.Update(mSettings);
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesLearned,
     [TAtlasLayoutLogic.DefaultSizes.ToText(mLearned)]));
 end;
@@ -598,7 +597,7 @@ var
   mArea: TRect;
 begin
   HideOutlines;
-  if not TAtlasSettings.Current.DesignerDefaultSizesMarkDeviations or
+  if not TAtlasDesignerSettings.Current.DesignerDefaultSizesMarkDeviations or
     not TAtlasDesignerAccess.Current(mEditor, mRoot) or not (mRoot is TWinControl) then
   begin
     Exit;

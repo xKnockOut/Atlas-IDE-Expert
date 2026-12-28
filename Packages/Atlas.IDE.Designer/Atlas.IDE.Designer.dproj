@@ -104,6 +104,7 @@
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Components.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Components.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.TabOrder.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Settings.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.TabOrder.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.DesktopSwitch.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.DesktopSwitch.pas"/>
@@ -148,6 +149,7 @@
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.StateLogic.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LayoutLogic.pas"/>
+        <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolLogic.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ModelLogic.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StateLogic.pas"/>

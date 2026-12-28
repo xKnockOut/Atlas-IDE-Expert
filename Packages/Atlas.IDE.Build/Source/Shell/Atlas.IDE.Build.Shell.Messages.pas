@@ -36,7 +36,6 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
@@ -45,6 +44,7 @@ uses
   Atlas.IDE.Build.Messages.Adapters.Listener,
   Atlas.IDE.Build.Messages.Hosting.Service,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.SlowBuild;
 
 var
@@ -111,7 +111,7 @@ begin
   mServices.DimFollowUps :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.BuildDimFollowUpErrors;
+      Result := TAtlasBuildShellSettings.Current.BuildDimFollowUpErrors;
     end;
   TAtlasBuildShellSlowBuild.Start;
   TAtlasIdeBuildMessages.Install(mServices);

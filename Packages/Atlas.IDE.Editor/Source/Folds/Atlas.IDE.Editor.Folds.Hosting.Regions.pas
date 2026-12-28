@@ -89,7 +89,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Settings,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Folds.Hosting.Settings;
 
 { TAtlasIdeRegionFolds.TIdeNotifier }
 
@@ -204,7 +205,7 @@ end;
 
 class function TAtlasIdeRegionFolds.Mode: TAtlasRegionFoldMode;
 begin
-  Result := FFolds.ModeOf(TAtlasEditorSettings.Current.RegionFolds);
+  Result := FFolds.ModeOf(TAtlasFoldsSettings.Current.RegionFolds);
 end;
 
 class procedure TAtlasIdeRegionFolds.Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode;
@@ -288,7 +289,8 @@ begin
     Exit(False);
   end;
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and (FFolds.ModeOf(mSettings.RegionFolds) <> TAtlasRegionFoldMode.Off);
+  Result := mSettings.Enabled and (FFolds.ModeOf(TAtlasFoldsSettings.From(mSettings).RegionFolds) <>
+    TAtlasRegionFoldMode.Off);
 end;
 
 class procedure TAtlasIdeRegionFolds.ViewActivated;

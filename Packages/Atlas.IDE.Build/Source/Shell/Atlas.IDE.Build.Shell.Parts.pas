@@ -45,10 +45,10 @@ implementation
 
 uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.RuleGaps,
   Atlas.IDE.Build.Shell.InternalErrors,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.Matrix,
@@ -203,28 +203,28 @@ begin
     TAtlasFeaturePart.When('ErrorInsight',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildErrorInsightCheck;
       end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
     // Regellücken (#3933): ein Hörer auf bewertete Bauten und der Befehl auf Abruf, solange build.ruleGaps an ist; nach
     // einem Bau gehen die Compilermeldungen an den laufenden Server.
     TAtlasFeaturePart.When('RuleGaps',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildRuleGaps;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildRuleGaps;
       end, TAtlasBuildShellRuleGaps.Started, StartRuleGaps, StopRuleGaps),
     // Hilfe bei internen Compilerfehlern (#566): ein Hörer auf beendete Compilerläufe und der Befehl auf Abruf, solange
     // build.internalErrorHelp an ist.
     TAtlasFeaturePart.When('InternalErrors',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInternalErrorHelp;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildInternalErrorHelp;
       end, TAtlasBuildShellInternalErrors.Started, StartInternalErrors, StopInternalErrors),
     // Kosten einer Änderung im interface (#2636): ein Hörer auf beendete Compilerläufe und das Statusfeld, solange
     // build.interfaceChangeCost an ist; gefragt wird der Server nur beim Speichern einer Quelldatei.
     TAtlasFeaturePart.When('ChangeCost',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInterfaceChangeCost;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildInterfaceChangeCost;
       end, TAtlasBuildShellChangeCost.Started, StartChangeCost, StopChangeCost),
     // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
     // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
@@ -244,7 +244,7 @@ begin
     TAtlasFeaturePart.When('Twin',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.BuildTwinEnabled;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasBuildShellSettings.Current.BuildTwinEnabled;
       end, TAtlasBuildShellTwin.Started, StartTwin, StopTwin)];
 end;
 

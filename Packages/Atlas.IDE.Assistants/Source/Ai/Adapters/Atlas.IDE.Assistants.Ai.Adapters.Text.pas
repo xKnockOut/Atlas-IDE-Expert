@@ -73,8 +73,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Assistants.Ai.OpenAiCompatible,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Ai.Errors,
+  Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Ai.Texts;
 
 const
@@ -140,7 +140,7 @@ end;
 
 function TAtlasIdeAiText.CurrentSettings: TAtlasAiProviderSettings;
 begin
-  Result := TAtlasAiProviders.SettingsOf(TAtlasSettings.Current);
+  Result := TAtlasAiProviders.SettingsOf(TAtlasAiSettings.Current);
 end;
 
 function TAtlasIdeAiText.Ready: Boolean;

@@ -137,6 +137,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Hosting.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
@@ -550,14 +551,14 @@ end;
 
 procedure TStickyPainter.UpdateRows(const AView: IOTAEditView; ATop: Integer);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasStructureValues;
   mBranches: TArray<TAtlasStickyBlock>;
 begin
   if (ATop = FRowsTop) and (FMaxLines = FRowsMax) then
   begin
     Exit;
   end;
-  mSettings := TAtlasEditorSettings.Current;
+  mSettings := TAtlasStructureSettings.Current;
   mBranches := FPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
   FRows := FPlan.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
     FPlan.Kinds * TAtlasStickyLimits.cOutlineKinds), ATop, FMaxLines,
@@ -930,13 +931,15 @@ end;
 
 procedure TStickyState.ApplySettings;
 var
+  mStructure: TAtlasStructureValues;
   mSettings: TAtlasPluginSettings;
   mWas: Boolean;
 begin
   mSettings := TAtlasEditorSettings.Current;
+  mStructure := TAtlasStructureSettings.From(mSettings);
   mWas := FOn;
-  FOn := mSettings.Enabled and mSettings.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
-  FMaxLines := FPlan.ClampLines(mSettings.StickyScrollMaxLines);
+  FOn := mSettings.Enabled and mStructure.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
+  FMaxLines := FPlan.ClampLines(mStructure.StickyScrollMaxLines);
   StickyShown := FOn;
   // Paarfarben an oder aus: beim nächsten Takt neu analysieren.
   FStamp := 0;
@@ -1016,7 +1019,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and mSettings.StickyScroll;
+  Result := mSettings.Enabled and TAtlasStructureSettings.From(mSettings).StickyScroll;
 end;
 
 class function TAtlasIdeStickyScroll.CoverRows(const AContext: INTACodeEditorPaintContext): Integer;

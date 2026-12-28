@@ -47,8 +47,13 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
+  Atlas.IDE.Build.OpenBuild.Hosting.Settings,
+  Atlas.IDE.Build.Shell.Settings,
+  Atlas.IDE.Build.Tasks.Settings;
 
 { TBuildSettingsSectionTests }
 
@@ -96,17 +101,17 @@ begin
     CheckOf(mPage, 'StartProfilesStatusField').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.BuildCompilerSwitches);
-    Assert.IsFalse(mSaved.DialogsProjectOptionsSearch);
-    Assert.IsTrue(mSaved.BuildSwitchesInStatusBar);
-    Assert.IsFalse(mSaved.BuildDimFollowUpErrors);
-    Assert.IsFalse(mSaved.BuildErrorInsightCheck);
-    Assert.IsFalse(mSaved.BuildRuleGaps);
-    Assert.IsFalse(mSaved.BuildInternalErrorHelp);
-    Assert.IsFalse(mSaved.BuildInterfaceChangeCost);
+    Assert.IsFalse(TAtlasCompilerSwitchesSettings.From(mSaved).BuildCompilerSwitches);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).DialogsProjectOptionsSearch);
+    Assert.IsTrue(TAtlasCompilerSwitchesSettings.From(mSaved).BuildSwitchesInStatusBar);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).BuildDimFollowUpErrors);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).BuildErrorInsightCheck);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).BuildRuleGaps);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).BuildInternalErrorHelp);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).BuildInterfaceChangeCost);
     Assert.IsFalse(mSaved.StartProfiles);
-    Assert.IsFalse(mSaved.StartProfilesStatusField);
-    mSaved.StartProfilesStatusField := True;
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).StartProfilesStatusField);
+    PutSetting(mSaved, 'StartProfilesStatusField', True);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'StartProfiles').Checked);
     Assert.IsTrue(CheckOf(mPage, 'StartProfilesStatusField').Checked);
@@ -138,13 +143,13 @@ begin
     ChoiceOf(mPage, 'BuildOnOpenPlatform').Choice := 2;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.BuildOnOpen);
-    Assert.AreEqual('build', mSaved.BuildOnOpenKind);
-    Assert.AreEqual('active', mSaved.BuildOnOpenScope);
-    Assert.AreEqual(5000, mSaved.BuildOnOpenDelayMs);
-    Assert.AreEqual('Atlas.IDE.Expert', mSaved.BuildOnOpenExclude);
-    Assert.AreEqual('Debug', mSaved.BuildOnOpenConfig);
-    Assert.AreEqual('Win64', mSaved.BuildOnOpenPlatform);
+    Assert.IsTrue(TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpen);
+    Assert.AreEqual('build', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenKind);
+    Assert.AreEqual('active', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenScope);
+    Assert.AreEqual(5000, TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenDelayMs);
+    Assert.AreEqual('Atlas.IDE.Expert', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenExclude);
+    Assert.AreEqual('Debug', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenConfig);
+    Assert.AreEqual('Win64', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenPlatform);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual('Debug', EditOf(mPage, 'BuildOnOpenConfig').Text);
     Assert.AreEqual(3, FSection.OpenBuildChoice.Choice);
@@ -152,11 +157,11 @@ begin
     // Syntaxprüfung; „nicht bauen“ schaltet ab und behält die Art.
     FSection.OpenBuildChoice.Choice := 1;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('check', mSaved.BuildOnOpenKind);
+    Assert.AreEqual('check', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenKind);
     FSection.OpenBuildChoice.Choice := 0;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.BuildOnOpen, 'abschaltbar');
-    Assert.AreEqual('check', mSaved.BuildOnOpenKind);
+    Assert.IsFalse(TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpen, 'abschaltbar');
+    Assert.AreEqual('check', TAtlasBuildOnOpenSettings.From(mSaved).BuildOnOpenKind);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(0, FSection.OpenBuildChoice.Choice);
   finally
@@ -193,20 +198,20 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.TasksEnabled, 'abschaltbar');
-    Assert.IsFalse(mSaved.TasksProblemsFromOutput);
-    Assert.AreEqual('block', mSaved.TasksBeforeBuild);
-    Assert.IsFalse(mSaved.TasksSaveBeforeRun);
-    Assert.IsTrue(mSaved.TasksRunChecksParallel);
-    Assert.IsTrue(mSaved.TasksOnlyFindings);
+    Assert.IsFalse(TAtlasTasksSettings.From(mSaved).TasksProblemsFromOutput);
+    Assert.AreEqual('block', TAtlasTasksSettings.From(mSaved).TasksBeforeBuild);
+    Assert.IsFalse(TAtlasTasksSettings.From(mSaved).TasksSaveBeforeRun);
+    Assert.IsTrue(TAtlasTasksSettings.From(mSaved).TasksRunChecksParallel);
+    Assert.IsTrue(TAtlasTasksSettings.From(mSaved).TasksOnlyFindings);
     Assert.IsFalse(mSaved.TasksSuggestSetup);
-    Assert.IsTrue(mSaved.TasksRunOnSave);
-    Assert.IsFalse(mSaved.TasksStartProfiles);
+    Assert.IsTrue(TAtlasBuildShellSettings.From(mSaved).TasksRunOnSave);
+    Assert.IsFalse(TAtlasBuildShellSettings.From(mSaved).TasksStartProfiles);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(2, ChoiceOf(mPage, 'TasksBeforeBuild').Choice);
     Assert.IsFalse(CheckOf(mPage, 'TasksEnabled').Checked);
     ChoiceOf(mPage, 'TasksBeforeBuild').Choice := 1;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('warn', mSaved.TasksBeforeBuild);
+    Assert.AreEqual('warn', TAtlasTasksSettings.From(mSaved).TasksBeforeBuild);
   finally
     mPage.Free;
   end;
@@ -224,7 +229,7 @@ begin
     EditOf(mPage, 'BuildMatrix').Text := ' Debug|Win32, Release|Win64 ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('Debug|Win32, Release|Win64', mSaved.BuildMatrix);
+    Assert.AreEqual('Debug|Win32, Release|Win64', TAtlasBuildShellSettings.From(mSaved).BuildMatrix);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual('Debug|Win32, Release|Win64', EditOf(mPage, 'BuildMatrix').Text);
   finally
@@ -244,7 +249,7 @@ begin
     EditOf(mPage, 'BuildComponentsCsvSeparator').Text := ' , ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(',', mSaved.BuildComponentsCsvSeparator);
+    Assert.AreEqual(',', TAtlasBuildShellSettings.From(mSaved).BuildComponentsCsvSeparator);
   finally
     mPage.Free;
   end;
@@ -252,6 +257,7 @@ end;
 
 procedure TBuildSettingsSectionTests.TwinRoundTrip;
 var
+  mBuild: TAtlasBuildShellValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -273,13 +279,14 @@ begin
     ChoiceOf(mPage, 'BuildTwinWay').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.BuildTwinEnabled);
-    Assert.AreEqual('C:\T\Build-Ide.ps1', mSaved.BuildTwinScript);
-    Assert.AreEqual('Win64/Debug', mSaved.BuildTwinTargets);
-    Assert.AreEqual('*.Tests', mSaved.BuildTwinTests);
-    Assert.AreEqual('idle', mSaved.BuildTwinTrigger);
-    Assert.AreEqual('compiler', mSaved.BuildTwinWay);
-    Assert.IsFalse(mSaved.BuildTwinSnapshot);
+    mBuild := TAtlasBuildShellSettings.From(mSaved);
+    Assert.IsFalse(mBuild.BuildTwinEnabled);
+    Assert.AreEqual('C:\T\Build-Ide.ps1', mBuild.BuildTwinScript);
+    Assert.AreEqual('Win64/Debug', mBuild.BuildTwinTargets);
+    Assert.AreEqual('*.Tests', mBuild.BuildTwinTests);
+    Assert.AreEqual('idle', mBuild.BuildTwinTrigger);
+    Assert.AreEqual('compiler', mBuild.BuildTwinWay);
+    Assert.IsFalse(mBuild.BuildTwinSnapshot);
   finally
     mPage.Free;
   end;

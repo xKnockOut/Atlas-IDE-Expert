@@ -34,13 +34,12 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Platform.Projects.Context,
-  Atlas.IDE.VersionControl.LocalHistory.Places;
+  Atlas.IDE.VersionControl.LocalHistory.Places,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 const
   /// <summary>Optionen mit den Ausgabeordnern eines Projekts: .dcu und Programm.</summary>
@@ -145,11 +144,11 @@ end;
 
 class function TAtlasVcsShellLocalHistoryPlace.Current(const AVcs: IAtlasVcsService): TAtlasLocalHistoryPlace;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasVersionControlShellValues;
   mProject: string;
 begin
   Result := Default(TAtlasLocalHistoryPlace);
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasVersionControlShellSettings.Current;
   Result.Enabled := mSettings.VcsLocalHistory;
   if not Result.Enabled then
   begin

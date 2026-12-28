@@ -52,10 +52,9 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.FitText,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -87,17 +86,17 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if HasSource(ASources, TAtlasPluginSettings.cFitSourceCaption) and
+  if HasSource(ASources, TAtlasDesignerSettings.cFitSourceCaption) and
     TAtlasDesignerAccess.PropText(AControl, 'Caption', mText) then
   begin
     Result := Result + [mText];
   end;
-  if HasSource(ASources, TAtlasPluginSettings.cFitSourceText) and
+  if HasSource(ASources, TAtlasDesignerSettings.cFitSourceText) and
     TAtlasDesignerAccess.PropText(AControl, 'Text', mText) then
   begin
     Result := Result + [mText];
   end;
-  if HasSource(ASources, TAtlasPluginSettings.cFitSourceItems) and IsPublishedProp(AControl, 'Items') and
+  if HasSource(ASources, TAtlasDesignerSettings.cFitSourceItems) and IsPublishedProp(AControl, 'Items') and
     (PropType(AControl, 'Items') = tkClass) then
   begin
     mItems := GetObjectProp(AControl, 'Items');
@@ -224,7 +223,7 @@ var
 begin
   Result := nil;
   mParent := nil;
-  mSources := TAtlasSettings.Current.DesignerFitToTextSources;
+  mSources := TAtlasDesignerSettings.Current.DesignerFitToTextSources;
   for mComponent in ASelected do
   begin
     if not (mComponent is TControl) or (TControl(mComponent).Parent = nil) or
@@ -251,7 +250,7 @@ var
 begin
   Result := nil;
   AFixed := nil;
-  mSources := TAtlasSettings.Current.DesignerFitToTextSources;
+  mSources := TAtlasDesignerSettings.Current.DesignerFitToTextSources;
   for mControl in AControls do
   begin
     Result := Result + [TAtlasFitItem.Create(mControl.BoundsRect, TAtlasIdeFitText.TextWidth(mControl, mSources),
@@ -267,9 +266,9 @@ class function TAtlasIdeFitText.CommonWidth(const AControls: TArray<TControl>; A
 var
   mFixed: TArray<string>;
   mPpi: Integer;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   mPpi := TAtlasDesignerAccess.PpiOf(ARoot);
   Result := TAtlasLayoutLogic.FitText.Width(ItemsOf(AControls, mPpi, mFixed), MulDiv(mSettings.DesignerFitToTextPadding,
     mPpi,
@@ -287,7 +286,7 @@ var
   mFixed: TArray<string>;
   mWidth, mIndex: Integer;
 begin
-  if not TAtlasSettings.Current.DesignerFitToText or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  if not TAtlasDesignerSettings.Current.DesignerFitToText or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;

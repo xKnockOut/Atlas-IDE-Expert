@@ -26,17 +26,17 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Hosting.FormHitMessage,
   Atlas.IDE.Search.Find.Hosting.MessageList,
-  Atlas.IDE.Search.Find.Hosting.Services;
+  Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.Find.Hosting.Settings;
 
 { TAtlasIdeSearchFormHits }
 
 class function TAtlasIdeSearchFormHits.Applies(const AFileName: string): Boolean;
 begin
-  Result := TAtlasSettings.Current.SearchFormHitsInDesigner and (FindFormPlaces <> nil) and
+  Result := TAtlasFindSettings.Current.SearchFormHitsInDesigner and (FindFormPlaces <> nil) and
     FindFormPlaces.IsFormFile(AFileName);
 end;
 

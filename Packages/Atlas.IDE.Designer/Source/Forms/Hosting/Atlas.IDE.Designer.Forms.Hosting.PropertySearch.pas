@@ -59,6 +59,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.PropertySearch,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Designer.Forms.Hosting.Services,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.PropertyDialog,
   Atlas.ToolsApi.Editor.Buffer,
@@ -444,7 +445,7 @@ end;
 
 class function TAtlasIdePropertySearch.Available(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.DesignerPropertySearch;
+  Result := TAtlasDesignerSettings.From(ASettings).DesignerPropertySearch;
 end;
 
 class function TAtlasIdePropertySearch.Button: TAtlasDesignerButton;

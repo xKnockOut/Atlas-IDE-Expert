@@ -35,12 +35,12 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
   Atlas.IDE.Build.RuntimeFiles.View,
-  Atlas.IDE.Build.RuntimeFiles.Hosting.Service;
+  Atlas.IDE.Build.RuntimeFiles.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings;
 
 const
   cReleaseConfig = 'Release';
@@ -89,7 +89,7 @@ end;
 procedure TReleaseParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
   ADurationMs: Int64);
 begin
-  if ASucceeded and TAtlasSettings.Current.BuildRuntimeFilesAfterRelease and IsUserRelease(AProject) then
+  if ASucceeded and TAtlasBuildShellSettings.Current.BuildRuntimeFilesAfterRelease and IsUserRelease(AProject) then
   begin
     TAtlasIdeRuntimeFiles.AfterRelease(AProject.FileName, AProject.Configuration, AProject.Platform);
   end;

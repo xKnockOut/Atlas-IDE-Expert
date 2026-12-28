@@ -29,12 +29,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Search.Meaning.Answer,
   Atlas.IDE.Search.Meaning.Adapters.Palette,
+  Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.Texts;
 
 const
@@ -132,7 +132,7 @@ end;
 class function TAtlasSearchMeaning.PaletteSource(const AScope: IAtlasModuleScope): IAtlasPaletteSource;
 begin
   Result := nil;
-  if TAtlasSettings.Current.SearchMeaning then
+  if TAtlasSearchShellSettings.Current.SearchMeaning then
   begin
     Result := TAtlasMeaningPaletteSource.Create(Texts, Asker(AScope));
   end;

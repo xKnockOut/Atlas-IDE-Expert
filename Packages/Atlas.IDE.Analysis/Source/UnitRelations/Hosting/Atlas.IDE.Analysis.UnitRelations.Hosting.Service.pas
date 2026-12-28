@@ -118,6 +118,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Settings,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
@@ -270,7 +271,7 @@ var
   mText, mUnits: string;
   mMore: Integer;
 begin
-  if not Rules.CostVisible(TAtlasSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
+  if not Rules.CostVisible(TAtlasUnitRelationsSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
     FCost) then
   begin
     SetText('', '');
@@ -399,7 +400,7 @@ var
   mView: IOTAEditView;
 begin
   mView := nil;
-  if Assigned(FShow) and TAtlasSettings.Current.ShowInterfaceCost then
+  if Assigned(FShow) and TAtlasUnitRelationsSettings.Current.ShowInterfaceCost then
   begin
     mView := TAtlasEditorBuffer.ActiveView;
   end;

@@ -36,12 +36,12 @@ uses
   Atlas.Plugin.Problems.TabMarks,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.ToolsApi.Editor.TabOrder,
   Atlas.ToolsApi.Editor.Tabs,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Service;
 
@@ -98,7 +98,7 @@ end;
 
 function CurrentMode: TAtlasTabMarkMode;
 begin
-  Result := TAtlasTabMarks.ModeOf(TAtlasIdeSettings.Current.BuildTabMarkers);
+  Result := TAtlasTabMarks.ModeOf(TAtlasBuildShellSettings.Current.BuildTabMarkers);
 end;
 
 procedure WriteLog(AText: string);
@@ -128,7 +128,7 @@ end;
 
 class function TAtlasBuildShellTabMarkers.Wanted: Boolean;
 begin
-  Result := TAtlasTabMarks.ModeOf(TAtlasIdeSettings.Current.BuildTabMarkers) <> TAtlasTabMarkMode.Off;
+  Result := TAtlasTabMarks.ModeOf(TAtlasBuildShellSettings.Current.BuildTabMarkers) <> TAtlasTabMarkMode.Off;
 end;
 
 class function TAtlasBuildShellTabMarkers.Started: Boolean;

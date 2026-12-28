@@ -77,6 +77,7 @@ implementation
 
 uses
   Atlas.Core.Tracker.TestSupport,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Views,
@@ -263,9 +264,9 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesChecklistTests := AEnabled;
-  mSettings.IssuesPreviewChecklists := AChecklists;
-  mSettings.IssuesChecklistTestsAutoCheck := True;
+  PutSetting(mSettings, 'IssuesChecklistTests', AEnabled);
+  PutSetting(mSettings, 'IssuesPreviewChecklists', AChecklists);
+  PutSetting(mSettings, 'IssuesChecklistTestsAutoCheck', True);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

@@ -51,6 +51,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run,
@@ -168,7 +169,8 @@ var
   mTally: TAtlasTestTally;
 begin
   // Eins bestand, Drei lief noch nicht: Teilstand, nicht grün.
-  mTally := TAtlasCoveredBy.TallyOf(TArray<TAtlasCoveredTest>.Create(Covered('U.F.Eins'), Covered('U.F.Drei')), Results);
+  mTally := TAtlasCoveredBy.TallyOf(TArray<TAtlasCoveredTest>.Create(Covered('U.F.Eins'), Covered('U.F.Drei')),
+    Results);
   Assert.AreEqual(2, mTally.Total);
   Assert.AreEqual(1, mTally.Ran);
   Assert.AreEqual<TAtlasTestStatus>(TAtlasTestStatus.Partial, mTally.Shown);
@@ -182,7 +184,8 @@ procedure TAtlasCoveredByTests.TallyFailedWins;
 var
   mTally: TAtlasTestTally;
 begin
-  mTally := TAtlasCoveredBy.TallyOf(TArray<TAtlasCoveredTest>.Create(Covered('U.F.Eins'), Covered('U.F.Zwei')), Results);
+  mTally := TAtlasCoveredBy.TallyOf(TArray<TAtlasCoveredTest>.Create(Covered('U.F.Eins'), Covered('U.F.Zwei')),
+    Results);
   Assert.AreEqual(1, mTally.Failed);
   Assert.AreEqual<TAtlasTestStatus>(TAtlasTestStatus.Failed, mTally.Shown);
 end;
@@ -204,7 +207,7 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(TAtlasCoveredBy.Wanted(mSettings));
-  mSettings.CodeLensCoveredBy := False;
+  PutSetting(mSettings, 'CodeLensCoveredBy', False);
   Assert.IsFalse(TAtlasCoveredBy.Wanted(mSettings));
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.TestRun := False;

@@ -112,6 +112,7 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Search,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Shell.Adapters.SettingsPalette,
   Atlas.Plugin.Commands.Contract;
 
@@ -152,7 +153,8 @@ begin
       end;
     end;
   Assert.AreEqual('Debug', TAtlasSettingsSearch.ModuleCaption('modules.debug', mNames));
-  Assert.AreEqual('modules.tests', TAtlasSettingsSearch.ModuleCaption('modules.tests', mNames), 'ohne Namen der Schalter');
+  Assert.AreEqual('modules.tests', TAtlasSettingsSearch.ModuleCaption('modules.tests', mNames),
+    'ohne Namen der Schalter');
   Assert.AreEqual('modules.tests', TAtlasSettingsSearch.ModuleCaption('modules.tests', nil));
   Assert.AreEqual('Base', TAtlasSettingsSearch.ModuleCaption('', mNames), 'ohne Schalter Base');
 end;
@@ -285,7 +287,8 @@ procedure TAtlasSettingsSearchTests.LabelOfPageCounts;
 var
   mHits: TArray<TAtlasSettingHit>;
 begin
-  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'zebrastreifen', False, 10, TAtlasSettingsSearchHooks.Create(nil,
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'zebrastreifen', False, 10,
+    TAtlasSettingsSearchHooks.Create(nil,
     function(const AName: string): string
     begin
       Result := '';
@@ -305,8 +308,8 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.ExperimentalEnabled := True;
-  mSettings.Minimap := False;
-  mSettings.MinimapWidth := 200;
+  PutSetting(mSettings, 'Minimap', False);
+  PutSetting(mSettings, 'MinimapWidth', 200);
   mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'editor.minimap.width', False, 1);
   Assert.AreEqual(1, Integer(Length(mHits)));
   TAtlasSettingsSearch.Annotate(FCatalog, FGroups, mSettings, mHits, False);
@@ -718,7 +721,7 @@ begin
     begin
       Result := TAtlasPluginSettings.Defaults;
       Result.ExperimentalEnabled := True;
-      Result.Minimap := False;
+      PutSetting(Result, 'Minimap', False);
     end;
   mSource.Changed('@editor.minimap.width');
   Assert.Contains(mGroup.Items[0].Description, 'Minimap', 'gesperrt durch den Hauptschalter');

@@ -66,6 +66,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.FormTexts,
   Atlas.IDE.Designer.Forms.Hosting.LabelPairs,
   Atlas.IDE.Designer.Forms.Hosting.FormGrid,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Wrap,
   Atlas.IDE.Designer.Forms.Hosting.Reparent,
   Atlas.IDE.Designer.Forms.Hosting.FontsColors,
@@ -111,7 +112,7 @@ type
     /// <summary>Untermenü „Fast bündige Kanten“.</summary>
     procedure AddNearItems(ASelection: Boolean);
     /// <summary>Untermenü „Standardgröße“.</summary>
-    procedure AddSizeItems(const ASettings: TAtlasPluginSettings);
+    procedure AddSizeItems(const ASettings: TAtlasDesignerValues);
     /// <summary>Untermenü „Ebene“.</summary>
     procedure AddLayerItems;
     /// <summary>Untermenü „Format-Pinsel“.</summary>
@@ -119,7 +120,7 @@ type
     /// <summary>Untermenü „Label und Feld“.</summary>
     procedure AddPairItems;
     /// <summary>Untermenü „Einpacken in“.</summary>
-    procedure AddWrapItems(const ASettings: TAtlasPluginSettings);
+    procedure AddWrapItems(const ASettings: TAtlasDesignerValues);
     /// <summary>Einpacken (#733): 0 auflösen, 1 rückgängig, ab 2 Klasse aus FWrapClasses.</summary>
     procedure RunWrap(ACommand: Integer);
     /// <summary>Weitere Einträge je nach Einstellungen (Schriften und Farben, Gruppen, …).</summary>
@@ -302,7 +303,7 @@ begin
     cNearFirst + Ord(TAtlasNearCommand.Undo), FNear.CanUndo);
 end;
 
-procedure TAtlasIdeDesignerArrange.AddSizeItems(const ASettings: TAtlasPluginSettings);
+procedure TAtlasIdeDesignerArrange.AddSizeItems(const ASettings: TAtlasDesignerValues);
 var
   mSub: TMenuItem;
 begin
@@ -383,7 +384,7 @@ begin
     cPairsFirst + Ord(TAtlasPairsCommand.Undo), FPairs.CanUndo);
 end;
 
-procedure TAtlasIdeDesignerArrange.AddWrapItems(const ASettings: TAtlasPluginSettings);
+procedure TAtlasIdeDesignerArrange.AddWrapItems(const ASettings: TAtlasDesignerValues);
 var
   mSub: TMenuItem;
   mIndex: Integer;
@@ -423,15 +424,18 @@ begin
 end;
 
 procedure TAtlasIdeDesignerArrange.AddExtraItems(const ASettings: TAtlasPluginSettings; ASelection: Boolean);
+var
+  mDesigner: TAtlasDesignerValues;
 begin
-  if ASettings.DesignerFontsColors then
+  mDesigner := TAtlasDesignerSettings.From(ASettings);
+  if mDesigner.DesignerFontsColors then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFontsCmd), cFontsFirst + cFontsOpen,
       True);
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFontsUndoCmd),
       cFontsFirst + cFontsUndo, FExtra.Fonts.CanUndo);
   end;
-  if ASettings.DesignerGroups then
+  if mDesigner.DesignerGroups then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsCmd),
       cFontsFirst + cGroupsGroup, ASelection);
@@ -470,51 +474,54 @@ begin
 end;
 
 procedure TAtlasIdeDesignerArrange.AddFormItems(const ASettings: TAtlasPluginSettings; ASelection: Boolean);
+var
+  mDesigner: TAtlasDesignerValues;
 begin
-  if ASettings.DesignerNearAlignment then
+  mDesigner := TAtlasDesignerSettings.From(ASettings);
+  if mDesigner.DesignerNearAlignment then
   begin
     AddNearItems(ASelection);
   end;
-  if ASettings.DesignerDefaultSizes then
+  if mDesigner.DesignerDefaultSizes then
   begin
-    AddSizeItems(ASettings);
+    AddSizeItems(mDesigner);
   end;
-  if ASettings.DesignerZOrder then
+  if mDesigner.DesignerZOrder then
   begin
     AddLayerItems;
   end;
-  if ASettings.DesignerPropertyPainter then
+  if mDesigner.DesignerPropertyPainter then
   begin
     AddPaintItems;
   end;
-  if ASettings.DesignerSuggestAnchors then
+  if mDesigner.DesignerSuggestAnchors then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerAnchorsCmd), cAnchors, True);
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerAnchorsUndoCmd), cAnchorsUndo,
       FAnchors.CanUndo);
   end;
-  if ASettings.DesignerLabelPairs then
+  if mDesigner.DesignerLabelPairs then
   begin
     AddPairItems;
   end;
-  if ASettings.DesignerArrangeForm then
+  if mDesigner.DesignerArrangeForm then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGridCmd), cGrid,
       TAtlasIdeFormGrid.CanArrange);
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGridUndoCmd), cGridUndo,
       FGrid.CanUndo);
   end;
-  if ASettings.DesignerWrapInContainer then
+  if mDesigner.DesignerWrapInContainer then
   begin
-    AddWrapItems(ASettings);
+    AddWrapItems(mDesigner);
   end;
-  if ASettings.DesignerStructureReparent then
+  if mDesigner.DesignerStructureReparent then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerReparentCmd), cReparent,
       TAtlasIdeReparent.CanMoveSelection);
   end;
   AddExtraItems(ASettings, ASelection);
-  if ASettings.DesignerTextTable then
+  if mDesigner.DesignerTextTable then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsCmd), cTexts, True);
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsUndoCmd), cTextsUndo,
@@ -632,48 +639,53 @@ begin
 end;
 
 class function TAtlasIdeDesignerArrange.Available(const ASettings: TAtlasPluginSettings): Boolean;
+var
+  mDesigner: TAtlasDesignerValues;
 begin
-  Result := ASettings.DesignerFitToText or ASettings.DesignerButtonBar or ASettings.DesignerDuplicateRow or
-    ASettings.DesignerInsertSpace or ASettings.DesignerFitContainer or ASettings.DesignerNearAlignment or
-    ASettings.DesignerDefaultSizes or ASettings.DesignerZOrder or
-    ASettings.DesignerPropertyPainter or ASettings.DesignerSuggestAnchors or
-    ASettings.DesignerTextTable or ASettings.DesignerLabelPairs or
-    ASettings.DesignerArrangeForm or ASettings.DesignerWrapInContainer or ASettings.DesignerFontsColors or
-    ASettings.DesignerGroups or ASettings.DesignerInlineCaption or ASettings.DesignerStructureReparent;
+  mDesigner := TAtlasDesignerSettings.From(ASettings);
+  Result := mDesigner.DesignerFitToText or mDesigner.DesignerButtonBar or mDesigner.DesignerDuplicateRow or
+    mDesigner.DesignerInsertSpace or mDesigner.DesignerFitContainer or mDesigner.DesignerNearAlignment or
+    mDesigner.DesignerDefaultSizes or mDesigner.DesignerZOrder or
+    mDesigner.DesignerPropertyPainter or mDesigner.DesignerSuggestAnchors or
+    mDesigner.DesignerTextTable or mDesigner.DesignerLabelPairs or
+    mDesigner.DesignerArrangeForm or mDesigner.DesignerWrapInContainer or mDesigner.DesignerFontsColors or
+    mDesigner.DesignerGroups or ASettings.DesignerInlineCaption or mDesigner.DesignerStructureReparent;
 end;
 
 procedure TAtlasIdeDesignerArrange.Popup(const APoint: TPoint);
 var
+  mDesigner: TAtlasDesignerValues;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mSelected: TArray<TComponent>;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
+  mDesigner := TAtlasDesignerSettings.From(mSettings);
   if not Available(mSettings) or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
   FMenu.Items.Clear;
-  if mSettings.DesignerFitToText then
+  if mDesigner.DesignerFitToText then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitToText), cFitToText,
       Length(TAtlasIdeFitText.Candidates(mSelected)) > 0);
   end;
-  if mSettings.DesignerButtonBar then
+  if mDesigner.DesignerButtonBar then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerButtonBarCmd), cButtonBar,
       Length(TAtlasIdeButtonBar.Candidates(mSelected)) > 0);
   end;
-  if mSettings.DesignerDuplicateRow then
+  if mDesigner.DesignerDuplicateRow then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerDuplicateCmd), cDuplicate,
       Length(TAtlasDesignerAccess.Siblings(mSelected)) > 0);
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerDuplicateUndoCmd), cDuplicateUndo,
       FDuplicate.CanUndo);
   end;
-  if mSettings.DesignerInsertSpace then
+  if mDesigner.DesignerInsertSpace then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSpaceInsertCmd), cSpaceInsert,
       Length(TAtlasDesignerAccess.Siblings(mSelected)) > 0);
@@ -682,7 +694,7 @@ begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSpaceUndoCmd), cSpaceUndo,
       FSpace.CanUndo);
   end;
-  if mSettings.DesignerFitContainer then
+  if mDesigner.DesignerFitContainer then
   begin
     AddFitItems(Length(TAtlasIdeFitContainer.Candidates(mSelected, mRoot)) > 0,
       Length(TAtlasIdeFitContainer.Candidates(mSelected, mRoot)) > 1);

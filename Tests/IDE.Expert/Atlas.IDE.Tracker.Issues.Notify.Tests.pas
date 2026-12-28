@@ -93,6 +93,7 @@ uses
   Atlas.IDE.Tracker.Issues.NoticeText,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.Tests.TempFolder;
 
 function At(AMinute: Integer): TDateTime;
@@ -158,9 +159,10 @@ end;
 procedure TAtlasTrackerNotifyTests.ScopeNamesAndSettings;
 begin
   // Die Einstellungen kennen den Kern der Meldungen nicht: dieselben Werte wie dort.
-  Assert.AreEqual(Integer(TAtlasTrackerNotify.cMinInterval), Integer(TAtlasPluginSettings.cMinIssuesNotifyMinutes));
+  Assert.AreEqual(Integer(TAtlasTrackerNotify.cMinInterval),
+    Integer(TAtlasTrackerIssuesSettings.cMinIssuesNotifyMinutes));
   Assert.AreEqual(Integer(TAtlasTrackerNotify.cDefaultInterval),
-    Integer(TAtlasPluginSettings.cDefaultIssuesNotifyMinutes));
+    Integer(TAtlasTrackerIssuesSettings.Defaults.IssuesNotifyIntervalMinutes));
 end;
 
 procedure TAtlasTrackerNotifyTests.IntervalAndUserActive;

@@ -131,6 +131,7 @@ implementation
 uses
   System.Types,
   Atlas.Tests.FixedSettings,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Contract,
@@ -286,7 +287,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesCountsEditor := AOn;
+  PutSetting(mSettings, 'IssuesCountsEditor', AOn);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

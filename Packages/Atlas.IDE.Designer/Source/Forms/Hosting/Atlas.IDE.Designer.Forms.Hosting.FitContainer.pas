@@ -52,11 +52,10 @@ uses
   Vcl.Forms,
   Vcl.ComCtrls,
   ToolsAPI,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -267,7 +266,7 @@ begin
   end;
 end;
 
-function OptionsFor(AMode: TAtlasFitMode; ARoot: TComponent; const ASettings: TAtlasPluginSettings): TAtlasFitOptions;
+function OptionsFor(AMode: TAtlasFitMode; ARoot: TComponent; const ASettings: TAtlasDesignerValues): TAtlasFitOptions;
 var
   mPpi: Integer;
 begin
@@ -284,14 +283,14 @@ procedure TAtlasIdeFitContainer.Execute(AMode: TAtlasFitMode; ASameWidth: Boolea
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mContainers: TArray<TWinControl>;
   mTargets: TArray<TFitTarget>;
   mResults: TArray<TAtlasFitResult>;
   mIndex: Integer;
   mDone: TArray<string>;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not mSettings.DesignerFitContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;

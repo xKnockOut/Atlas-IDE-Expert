@@ -135,6 +135,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.MentionBook,
   Atlas.IDE.Tracker.Issues.MentionHeads;
@@ -379,7 +380,7 @@ end;
 
 class function TAtlasIdeUnitCounts.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.IssuesCountsEditor and
+  Result := TAtlasSettings.Current.Enabled and TAtlasTrackerIssuesSettings.Current.IssuesCountsEditor and
     not TAtlasGuard.Disabled(TAtlasFeature.IssueCounts);
 end;
 

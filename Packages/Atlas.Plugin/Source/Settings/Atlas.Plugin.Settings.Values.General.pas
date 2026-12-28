@@ -69,16 +69,6 @@ const
   cMinNotificationEntries = 10;
   cMaxNotificationEntries = 1000;
   cDefaultNotificationEntries = 200;
-  /// <summary>Werte von help.source (#1886): GitHub-Doku des installierten Versionstags bzw. lokale HTML-Seiten.
-  /// </summary>
-  cHelpSourceOnline = 'online';
-  cHelpSourceLocal = 'local';
-  /// <summary>Werte von help.docBrowser.visibility (#2430): kleinste Sichtbarkeit im Fenster „Atlas-Doku“.
-  /// </summary>
-  cDocVisibilityPublished = 'published';
-  cDocVisibilityPublic = 'public';
-  cDocVisibilityProtected = 'protected';
-  cDocVisibilityAll = 'all';
 
 type
   /// <summary>Plugin-Einstellungen: Server, Index, sicherer Modus, Architektur und Hotspots.</summary>
@@ -222,18 +212,6 @@ type
     /// abgeschaltetem Statusfeld im Menütitel), 'menu' (Titel des Menüs Atlas) oder 'off'
     /// (statusField.indexProgress).</summary>
     IndexProgressPlace: string;
-    /// <summary>Zustand: Das Fenster „Atlas-Architektur“ wurde einmal rechts neben die Projektverwaltung
-    /// gelegt (ui.architectureWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    ArchitectureWindowPlaced: Boolean;
-    /// <summary>Zustand: Das Fenster „Unit-Beziehungen“ (#593) wurde einmal rechts neben die Projektverwaltung
-    /// gelegt (ui.unitRelationsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    UnitRelationsWindowPlaced: Boolean;
-    /// <summary>Zustand: Das Fenster „Atlas-Hotspots“ wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.hotspotsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    HotspotsWindowPlaced: Boolean;
-    /// <summary>Zustand: Das Fenster „Atlas-Branches“ (#2586) wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.branchesWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    BranchesWindowPlaced: Boolean;
     /// <summary>Prüfliste „Atlas-Einrichtung“ beim IDE-Start zeigen, solange nicht alles grün ist (#625,
     /// ui.setupChecklist); aus: nur auf Abruf (Menü Atlas, Befehlspalette, Statusfeld).</summary>
     SetupChecklist: Boolean;
@@ -293,22 +271,6 @@ type
     PaletteSettingsPrefix: Boolean;
     /// <summary>Modul Hilfe (#1886, help.enabled): F1 auf Befund, Einstellung und Atlas-Fenster.</summary>
     HelpEnabled: Boolean;
-    /// <summary>Quelle der Hilfe (#1886, help.source): cHelpSourceOnline oder cHelpSourceLocal.</summary>
-    HelpSource: string;
-    /// <summary>Fenster „Atlas-Doku“ anbieten (#2430, help.docBrowser).</summary>
-    HelpDocBrowser: Boolean;
-    /// <summary>Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor (#2430, help.docBrowser.linkWithEditor).</summary>
-    HelpDocBrowserLinkWithEditor: Boolean;
-    /// <summary>Kleinste gezeigte Sichtbarkeit (#2430, help.docBrowser.visibility): cDocVisibility…, Vorgabe alle.
-    /// Name in der Ablage HelpDocBrowserMembers: Unter dem früheren Namen HelpDocBrowserVisibility steht bei fast allen
-    /// Installationen die alte Vorgabe „public“, weil Save alle Werte schreibt; er gilt bewusst nicht mehr.</summary>
-    HelpDocBrowserVisibility: string;
-    /// <summary>Zustand: Das Fenster „Atlas-Doku“ wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.docBrowserWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    DocBrowserWindowPlaced: Boolean;
-    /// <summary>Zustand: Das Fenster „Atlas-Doku“ zeigt den Baum nach Ordnern statt flach nach Projekt (#3885,
-    /// ui.docBrowserByFolder).</summary>
-    DocBrowserByFolder: Boolean;
     /// <summary>Kommandozeilen-Compiler prüfen (#1822, diagnostics.editionCheck): ohne dcc32/dcc64 Hinweis und
     /// Projektaufgaben mit dcc oder MSBuild abgeschaltet.</summary>
     DiagnosticsEditionCheck: Boolean;
@@ -468,10 +430,6 @@ begin
   Result.StatusFieldSummary := True;
   Result.StatusFieldToggles := 'both';
   Result.IndexProgressPlace := 'statusField';
-  Result.ArchitectureWindowPlaced := False;
-  Result.UnitRelationsWindowPlaced := False;
-  Result.HotspotsWindowPlaced := False;
-  Result.BranchesWindowPlaced := False;
   Result.SetupChecklist := True;
   Result.SetupChecklistSeen := False;
   Result.ActivityBar := False;
@@ -493,12 +451,6 @@ begin
   Result.SettingsSearch := True;
   Result.PaletteSettingsPrefix := True;
   Result.HelpEnabled := True;
-  Result.HelpSource := cHelpSourceOnline;
-  Result.HelpDocBrowser := True;
-  Result.HelpDocBrowserLinkWithEditor := False;
-  Result.HelpDocBrowserVisibility := cDocVisibilityAll;
-  Result.DocBrowserWindowPlaced := False;
-  Result.DocBrowserByFolder := False;
   Result.DiagnosticsEditionCheck := True;
   Result.EditionNoticeShown := False;
   Result.SettingsBackupBeforeImport := True;
@@ -545,9 +497,6 @@ begin
   UpdatesInstall := Choice(UpdatesInstall, ['ask', 'off', 'auto']);
   UpdatesChannel := Choice(UpdatesChannel, ['stable', 'prerelease']);
   UpdatesNewModules := Choice(UpdatesNewModules, ['ask', 'install', 'skip']);
-  HelpSource := Choice(HelpSource, [cHelpSourceOnline, cHelpSourceLocal]);
-  HelpDocBrowserVisibility := Choice(HelpDocBrowserVisibility, [cDocVisibilityAll, cDocVisibilityPublic,
-    cDocVisibilityPublished, cDocVisibilityProtected]);
   ActivityBarMode := Choice(ActivityBarMode, [TAtlasActivityLayout.cToggle, TAtlasActivityLayout.cSwitch]);
   ActivityBarItems := TAtlasActivityLayout.Normalize(ActivityBarItems);
   WindowBarsHidden := TAtlasWindowBars.Normalize(WindowBarsHidden);
@@ -560,10 +509,6 @@ begin
   AIo.Flag('StatusFieldSummary', StatusFieldSummary);
   AIo.Text('StatusFieldToggles', StatusFieldToggles);
   AIo.Text('IndexProgressPlace', IndexProgressPlace);
-  AIo.Flag('ArchitectureWindowPlaced', ArchitectureWindowPlaced);
-  AIo.Flag('UnitRelationsWindowPlaced', UnitRelationsWindowPlaced);
-  AIo.Flag('HotspotsWindowPlaced', HotspotsWindowPlaced);
-  AIo.Flag('BranchesWindowPlaced', BranchesWindowPlaced);
   AIo.Flag('SetupChecklist', SetupChecklist);
   AIo.Flag('SetupChecklistSeen', SetupChecklistSeen);
   AIo.Flag('ActivityBar', ActivityBar);
@@ -585,12 +530,6 @@ begin
   AIo.Flag('SettingsSearch', SettingsSearch);
   AIo.Flag('PaletteSettingsPrefix', PaletteSettingsPrefix);
   AIo.Flag('HelpEnabled', HelpEnabled);
-  AIo.Text('HelpSource', HelpSource);
-  AIo.Flag('HelpDocBrowser', HelpDocBrowser);
-  AIo.Flag('HelpDocBrowserLinkWithEditor', HelpDocBrowserLinkWithEditor);
-  AIo.Text('HelpDocBrowserMembers', HelpDocBrowserVisibility);
-  AIo.Flag('DocBrowserWindowPlaced', DocBrowserWindowPlaced);
-  AIo.Flag('DocBrowserByFolder', DocBrowserByFolder);
   AIo.Flag('DiagnosticsEditionCheck', DiagnosticsEditionCheck);
   AIo.Flag('EditionNoticeShown', EditionNoticeShown);
   AIo.Flag('SettingsBackupBeforeImport', SettingsBackupBeforeImport);

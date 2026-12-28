@@ -120,9 +120,9 @@ uses
   ToolsAPI,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -265,7 +265,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.DesignerGapHandles or not Active or not Application.Active then
+  if not TAtlasDesignerSettings.Current.DesignerGapHandles or not Active or not Application.Active then
   begin
     Hide;
     Exit;
@@ -349,7 +349,7 @@ begin
   end
   else
   begin
-    Result := TAtlasLayoutLogic.Gaps.AnchorOf(TAtlasSettings.Current.DesignerGapHandlesAnchor);
+    Result := TAtlasLayoutLogic.Gaps.AnchorOf(TAtlasDesignerSettings.Current.DesignerGapHandlesAnchor);
   end;
 end;
 
@@ -359,7 +359,7 @@ begin
   if not (ssAlt in FShift) then
   begin
     Result := TAtlasLayoutLogic.Gaps.Snap(Result,
-      TAtlasLayoutLogic.Gaps.ParseValues(TAtlasSettings.Current.DesignerGapHandlesSnapValues),
+      TAtlasLayoutLogic.Gaps.ParseValues(TAtlasDesignerSettings.Current.DesignerGapHandlesSnapValues),
       TAtlasGapsConsts.cSnapRange);
   end;
 end;
@@ -568,7 +568,7 @@ end;
 
 class function TAtlasIdeGapHandles.Available(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.DesignerGapHandles;
+  Result := TAtlasDesignerSettings.From(ASettings).DesignerGapHandles;
 end;
 
 function TAtlasIdeGapHandles.Button: TAtlasDesignerButton;

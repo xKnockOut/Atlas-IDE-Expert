@@ -110,6 +110,7 @@
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Providers.Rules.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.MapState.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.MapMarks.pas"/>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.View.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Model.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Providers.Protocol.pas"/>
@@ -134,9 +135,11 @@
         <DCCReference Include="Source\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Command.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Window.pas"/>
         <DCCReference Include="Source\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.Window.pas"/>
         <DCCReference Include="Source\SymbolPath\Hosting\Atlas.IDE.Analysis.SymbolPath.Hosting.Service.pas"/>
         <DCCReference Include="Source\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Service.pas"/>
+        <DCCReference Include="Source\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Settings.pas"/>
         <DCCReference Include="Source\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Texts.pas"/>
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas"/>

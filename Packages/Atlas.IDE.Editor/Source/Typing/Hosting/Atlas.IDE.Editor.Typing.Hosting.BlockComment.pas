@@ -44,6 +44,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -162,7 +163,7 @@ begin
   mSettings := TAtlasEditorSettings.Current;
   Result.Style := FRules.StyleOf(mSettings.ToggleBlockCommentStyle);
   Result.Fallback := FRules.FallbackOf(mSettings.ToggleBlockCommentFallback);
-  Result.OwnLines := mSettings.ToggleBlockCommentOwnLines;
+  Result.OwnLines := TAtlasTypingSettings.From(mSettings).ToggleBlockCommentOwnLines;
   Result.Scope := FRules.ScopeOf(mSettings.ToggleBlockCommentWithoutSelection);
 end;
 

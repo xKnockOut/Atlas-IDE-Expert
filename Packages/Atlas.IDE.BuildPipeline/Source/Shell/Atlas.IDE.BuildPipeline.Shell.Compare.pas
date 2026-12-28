@@ -29,11 +29,10 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.BuildPipeline.Pipeline.Compare;
+  Atlas.IDE.BuildPipeline.Pipeline.Compare,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 function NowUtc: TDateTime;
 begin
@@ -72,7 +71,7 @@ begin
 end;
 
 /// <summary>Schwellen aus den Einstellungen.</summary>
-function LimitsOf(const ASettings: TAtlasPluginSettings): TAtlasCompareLimits;
+function LimitsOf(const ASettings: TAtlasPipelineShellValues): TAtlasCompareLimits;
 begin
   Result.SizePercent := ASettings.BuildSummarySizePercent;
   Result.DurationPercent := ASettings.BuildSummaryDurationPercent;
@@ -119,12 +118,12 @@ end;
 class function TAtlasPipelineCompare.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict): TAtlasCompareView;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasPipelineShellValues;
   mFolder: string;
   mCurrent: TAtlasCompareCurrent;
 begin
   Result := Default(TAtlasCompareView);
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasPipelineShellSettings.Current;
   mFolder := TAtlasIdeProjectSummaries.Folder;
   mCurrent := CurrentOf(AMessages, AProject);
   if not mSettings.BuildSummaryCompare or (mFolder = '') or (mCurrent.Kind = '') or not AVerdict.Succeeded then

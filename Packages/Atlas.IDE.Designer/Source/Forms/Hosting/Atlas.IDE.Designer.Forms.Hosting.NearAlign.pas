@@ -74,11 +74,10 @@ uses
   Vcl.StdCtrls,
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.Plugin.Settings.Access,
   Atlas.Text.Numbers,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
@@ -203,7 +202,7 @@ function Scan(out AScan: TNearScan): Boolean;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mExceptions: IAtlasNearExceptions;
   mBitmap: Vcl.Graphics.TBitmap;
   mParents: TArray<TWinControl>;
@@ -211,7 +210,7 @@ var
   mGroup: TNearGroup;
   mIndex: Integer;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   Result := mSettings.DesignerNearAlignment and TAtlasDesignerAccess.Current(mEditor, mRoot) and
     (mRoot is TWinControl);
   if not Result then

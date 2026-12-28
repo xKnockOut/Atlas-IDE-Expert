@@ -52,10 +52,10 @@ uses
   Vcl.Menus,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
@@ -128,7 +128,7 @@ type
     constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick: Fenster öffnen bzw. schließen.</summary>
     procedure Toggle;
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
@@ -157,7 +157,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.IDE.Designer.Forms.Hosting.StructureDock,
   Atlas.IDE.Designer.Forms.Hosting.Reparent,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
@@ -435,7 +434,7 @@ begin
     Exit;
   end;
   FOpen := AOpen;
-  FHide.Want(AOpen and TAtlasSettings.Current.DesignerStructureHideOnForm);
+  FHide.Want(AOpen and TAtlasDesignerSettings.Current.DesignerStructureHideOnForm);
   if FHide.Pending then
   begin
     FPulse.Enabled := True;
@@ -766,7 +765,7 @@ begin
   SelectName(mComponent.Name);
 end;
 
-function TAtlasIdeStructure.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdeStructure.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerStructure then
   begin

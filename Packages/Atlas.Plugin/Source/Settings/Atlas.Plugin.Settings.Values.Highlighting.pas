@@ -17,13 +17,8 @@ const
   cMaxSelectionMatchLength = 100;
   cMinSelectionMatches = 1;
   cMaxSelectionMatches = 100000;
-  cMinPairGuideWidth = 1;
-  cMaxPairGuideWidth = 3;
-  cMinPairGuideOpacity = 10;
-  cMaxPairGuideOpacity = 100;
   /// <summary>Vorgaben: Deckkraft der Blocklinien in Prozent, Mindestlänge und Höchstzahl der Treffer der
   /// Auswahl.</summary>
-  cDefaultPairGuideOpacity = 75;
   cDefaultSelectionMatchLength = 3;
   cDefaultSelectionMatches = 1000;
 
@@ -39,10 +34,6 @@ type
     /// <summary>Schlüsselwörter der Anweisung (if, then, else, for, do, procedure …) in der Farbe ihres
     /// Blocks; Blocklinien beginnen an der Anweisung (#653). Wirkt nur mit PairColors.</summary>
     PairOwners: Boolean;
-    /// <summary>Breite der Blocklinien in Pixeln bei 100 % (1–3, #653).</summary>
-    PairGuideWidth: Integer;
-    /// <summary>Deckkraft der Blocklinien in Prozent; der Rest ist Hintergrund.</summary>
-    PairGuideOpacity: Integer;
     /// <summary>Eigene Paarfarben je Thema („#RRGGBB,…“, fünf Stück); leer = Standardpalette.</summary>
     PairColorsLight: string;
     PairColorsDark: string;
@@ -135,8 +126,6 @@ begin
   Result.InactiveDim := True;
   Result.PairGuides := True;
   Result.PairOwners := True;
-  Result.PairGuideWidth := 1;
-  Result.PairGuideOpacity := cDefaultPairGuideOpacity;
   Result.PairColorsLight := '';
   Result.PairColorsDark := '';
   Result.NestedRoutines := 'deeper';
@@ -161,8 +150,6 @@ end;
 
 procedure TAtlasPluginHighlightingSettings.Normalize;
 begin
-  PairGuideWidth := EnsureRange(PairGuideWidth, cMinPairGuideWidth, cMaxPairGuideWidth);
-  PairGuideOpacity := EnsureRange(PairGuideOpacity, cMinPairGuideOpacity, cMaxPairGuideOpacity);
   PairColorsLight := NormalPairs(PairColorsLight);
   PairColorsDark := NormalPairs(PairColorsDark);
   NestedRoutines := Choice(NestedRoutines, ['deeper', 'outer', 'color']);
@@ -182,8 +169,6 @@ begin
   AIo.Flag('InactiveDim', InactiveDim);
   AIo.Flag('PairGuides', PairGuides);
   AIo.Flag('PairOwners', PairOwners);
-  AIo.Number('PairGuideWidth', PairGuideWidth);
-  AIo.Number('PairGuideOpacity', PairGuideOpacity);
   AIo.Text('PairColorsLight', PairColorsLight);
   AIo.Text('PairColorsDark', PairColorsDark);
   AIo.Text('NestedRoutines', NestedRoutines);

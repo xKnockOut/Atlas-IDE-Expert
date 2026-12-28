@@ -218,6 +218,7 @@ implementation
 
 uses
   Atlas.Core.Tracker.TestSupport,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
@@ -491,7 +492,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesPreviewHistory := AValue;
+  PutSetting(mSettings, 'IssuesPreviewHistory', AValue);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

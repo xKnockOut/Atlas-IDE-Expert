@@ -139,6 +139,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Theme.Style,
@@ -307,6 +308,7 @@ end;
 
 function TAtlasIdeMagnifier.Open: Boolean;
 var
+  mDesigner: TAtlasDesignerValues;
   mSettings: TAtlasPluginSettings;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -314,15 +316,16 @@ var
   mArea: TRect;
 begin
   mSettings := TAtlasSettings.Current;
+  mDesigner := TAtlasDesignerSettings.From(mSettings);
   Result := mSettings.DesignerMagnifier and TAtlasDesignerAccess.Current(mEditor, mRoot) and (mRoot is TWinControl);
   if not Result then
   begin
     Exit;
   end;
   EnsureWindow;
-  FState.Zoom := TAtlasToolLogic.Magnifier.NormalizeZoom(mSettings.DesignerMagnifierZoom);
-  FState.Grid := mSettings.DesignerMagnifierGrid;
-  FState.Edges := mSettings.DesignerMagnifierEdges;
+  FState.Zoom := TAtlasToolLogic.Magnifier.NormalizeZoom(mDesigner.DesignerMagnifierZoom);
+  FState.Grid := mDesigner.DesignerMagnifierGrid;
+  FState.Edges := mDesigner.DesignerMagnifierEdges;
   FState.Frozen := False;
   mArea := TRect.Empty;
   TAtlasDesignerAccess.ClientArea(TWinControl(mRoot), 0, mOrigin, mArea);

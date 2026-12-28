@@ -114,8 +114,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
@@ -221,7 +221,7 @@ begin
     FParts.TextLinks.Select(mContext.Shown);
     FParts.Fields.Cover(False);
   end;
-  mLinks := TAtlasSettings.Current.IssuesPreviewLinks;
+  mLinks := TAtlasTrackerIssuesSettings.Current.IssuesPreviewLinks;
   AView.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
   AView.SetFlag(TAtlasIssueFlag.CanWriteLinks, mLinks and Supports(mProvider, IAtlasTrackerLinkWriter));
   AView.SetFlag(TAtlasIssueFlag.CanStart, mContext.HasCurrent and Assigned(FHooks.CanStart) and
@@ -232,7 +232,7 @@ begin
   FParts.Star.Apply(AView, ADetails);
   mDetails := FParts.Reactions.WithClicks(ADetails);
   AView.ShowDetails(mDetails, TAtlasIdeIssueContext.NowUtc, AStatus,
-    not TAtlasSettings.Current.IssuesPreviewComments);
+    not TAtlasTrackerIssuesSettings.Current.IssuesPreviewComments);
   // Erst jetzt ist bekannt, wer das Issue angelegt hat; davon hängen die Rechte an Feldern und Reaktionen ab.
   FParts.Fields.UpdateLocks;
   FParts.Reactions.Update;
@@ -347,8 +347,8 @@ begin
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
-  mComments := TAtlasSettings.Current.IssuesPreviewComments;
-  mOwn := TAtlasSettings.Current.IssuesReactions;
+  mComments := TAtlasTrackerIssuesSettings.Current.IssuesPreviewComments;
+  mOwn := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
   // Stand ist der Beginn der Abfrage: Was währenddessen geschrieben wurde (Stern, #2435), kennt die Antwort nicht.
   mStarted := TAtlasIdeIssueContext.NowUtc;
   FreeAndNil(FThread);

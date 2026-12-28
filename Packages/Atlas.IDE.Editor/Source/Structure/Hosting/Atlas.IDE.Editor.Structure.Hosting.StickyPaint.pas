@@ -120,7 +120,8 @@ uses
   System.Win.Registry,
   ToolsAPI,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Editor.Settings;
+  Atlas.Plugin.Editor.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 const
   /// <summary>Namen im Farbschema des Editors (Editor\Highlight\…), wie die IDE sie schreibt.</summary>
@@ -238,14 +239,17 @@ end;
 
 class function TAtlasStickyPaint.GuidePaintOf(const AContext: INTACodeEditorPaintContext; const ARect: TRect;
   ABack: TAtlasColor; const ASettings: TAtlasPluginSettings): TAtlasStickyGuidePaint;
+var
+  mStructure: TAtlasStructureValues;
 begin
+  mStructure := TAtlasStructureSettings.From(ASettings);
   Result.Context := AContext;
   Result.DC := AContext.Canvas.Handle;
   Result.Rect := ARect;
   Result.Code := AContext.LineState.CodeRect;
-  Result.Width := TAtlasGuides.PenWidth(ASettings.PairGuideWidth, AContext.CellSize.cy,
+  Result.Width := TAtlasGuides.PenWidth(mStructure.PairGuideWidth, AContext.CellSize.cy,
     TAtlasIdeStyle.BaseTextHeight);
-  Result.Opacity := ASettings.PairGuideOpacity;
+  Result.Opacity := mStructure.PairGuideOpacity;
   Result.Back := ABack;
   Result.Colors := TAtlasColors.ForBackground(ABack);
   // Die Spitze eingeblendeter Linien beginnt in der Farbe des Kopfs.

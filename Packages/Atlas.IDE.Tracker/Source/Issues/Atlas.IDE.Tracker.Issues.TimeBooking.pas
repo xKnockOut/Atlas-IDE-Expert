@@ -97,11 +97,11 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.TimeWeek,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
@@ -213,7 +213,7 @@ end;
 
 class function TAtlasIdeTimeBooking.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesTimeTracking;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesTimeTracking;
 end;
 
 class function TAtlasIdeTimeBooking.TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
@@ -438,7 +438,8 @@ begin
   mSession := TAtlasTimeBookSession.Create(AIssue);
   FSession := mSession;
   try
-    mRequest := TAtlasTimeRequest.Create(AIssue.Key, mTotal, TAtlasSettings.Current.IssuesTimeRounding, Date, AText,
+    mRequest := TAtlasTimeRequest.Create(AIssue.Key, mTotal, TAtlasTrackerIssuesSettings.Current.IssuesTimeRounding,
+      Date, AText,
       mMode);
     mRequest.ErrorText := ErrorTextOf(AIssue.Key);
     mDecision := TAtlasTrackerViews.Time.Book(mRequest, BookHandler(mProvider, mTarget, AIssue.Key, mMode),
@@ -484,7 +485,7 @@ begin
   begin
     mProvider := FProvider(ATarget.Provider);
   end;
-  if not TAtlasSettings.Current.IssuesTimeWeek or (ATarget.Server = '') or
+  if not TAtlasTrackerIssuesSettings.Current.IssuesTimeWeek or (ATarget.Server = '') or
     (TAtlasTimeWeekPlan.ReaderOf(mProvider) = nil) then
   begin
     Exit;

@@ -36,7 +36,10 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Editor.Shell.SettingsSection;
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
+  Atlas.IDE.Editor.Shell.SettingsSection,
+  Atlas.IDE.Editor.Templates.Hosting.Settings,
+  Atlas.IDE.Editor.Wheel.Hosting.Settings;
 
 { TEditorSettingsSectionTests }
 
@@ -52,6 +55,7 @@ end;
 
 procedure TEditorSettingsSectionTests.WheelAndUndoRoundTrip;
 var
+  mWheel: TAtlasWheelValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -66,8 +70,9 @@ begin
     CheckOf(mPage, 'UndoSingleStep').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.ShiftWheelHScroll);
-    Assert.IsFalse(mSaved.SelectWhileWheel);
+    mWheel := TAtlasWheelSettings.From(mSaved);
+    Assert.IsFalse(mWheel.ShiftWheelHScroll);
+    Assert.IsFalse(mWheel.SelectWhileWheel);
     Assert.IsTrue(mSaved.UndoSingleStep);
   finally
     mPage.Free;
@@ -91,7 +96,8 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.MultiCursorBox);
-    Assert.AreEqual(TAtlasPluginSettings.cMultiCursorBoxShortLinesSkip, mSaved.MultiCursorBoxShortLines);
+    Assert.AreEqual(TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesSkip,
+      TAtlasMultiCursorSettings.From(mSaved).MultiCursorBoxShortLines);
     Assert.AreEqual($A027, mSaved.MultiCursorBoxRightKey);
   finally
     mPage.Free;
@@ -112,7 +118,7 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.TemplateScripts);
-    Assert.IsFalse(mSaved.TemplateBuiltins);
+    Assert.IsFalse(TAtlasTemplatesSettings.From(mSaved).TemplateBuiltins);
   finally
     mPage.Free;
   end;

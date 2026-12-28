@@ -116,8 +116,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -174,7 +174,7 @@ begin
   begin
     mKey := BindingKey(mCurrent);
   end;
-  mActive := TAtlasSettings.Current.IssuesCommentEditor;
+  mActive := TAtlasTrackerIssuesSettings.Current.IssuesCommentEditor;
   // Dasselbe Issue mit derselben Einstellung: die Bindung (und der getippte Text) bleibt.
   if SameText(mKey, AOwner.FBoundKey) and (mActive = AOwner.FBoundActive) then
   begin

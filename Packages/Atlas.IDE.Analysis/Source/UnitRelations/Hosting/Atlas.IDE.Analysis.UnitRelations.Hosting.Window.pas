@@ -53,10 +53,9 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Settings,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -183,15 +182,15 @@ end;
 
 class function TAtlasIdeUnitRelationsWindow.Show: TAtlasUnitRelationsFrame;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasUnitRelationsValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.UnitRelationsWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasUnitRelationsSettings.Stored.UnitRelationsWindowPlaced) then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasUnitRelationsSettings.Stored;
     mNext.UnitRelationsWindowPlaced := True;
-    TAtlasSettings.Update(mNext);
+    TAtlasUnitRelationsSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

@@ -65,6 +65,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Settings,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts;
 
 const
@@ -337,7 +338,8 @@ end;
 
 class procedure TAtlasIdeGeneratedFiles.ApplySettings;
 begin
-  if not TAtlasSettings.Current.VcsGeneratedFiles or (FServices.Vcs = nil) or (FServices.CodeEdits = nil) then
+  if not TAtlasGeneratedFilesSettings.Current.VcsGeneratedFiles or (FServices.Vcs = nil) or
+    (FServices.CodeEdits = nil) then
   begin
     FreeAndNil(FState);
   end

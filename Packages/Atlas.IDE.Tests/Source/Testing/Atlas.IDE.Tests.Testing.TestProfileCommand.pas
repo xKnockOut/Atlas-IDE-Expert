@@ -34,9 +34,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Tests.Testing.Host;
 
 const
   // Der Server begrenzt sich auf 10 s; etwas Luft für Index und Antwort.
@@ -126,7 +126,7 @@ end;
 
 procedure TAtlasIdeTestProfile.Run;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTestingValues;
   mFileName: string;
   mLine, mDepth, mThreshold: Integer;
   mSelf: TAtlasIdeTestProfile;
@@ -143,7 +143,7 @@ begin
     FOutput.ShowView;
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTestingSettings.Current;
   mDepth := mSettings.TestsCoveredByDepth;
   mThreshold := mSettings.TestsProfileWideUnits;
   mSelf := Self;

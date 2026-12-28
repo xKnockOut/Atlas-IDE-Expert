@@ -1108,7 +1108,7 @@ end;
 
 procedure TAtlasWelcomeSettingsTests.DefaultsOpenWindowOnlyOnRequest;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
@@ -1156,7 +1156,7 @@ end;
 
 procedure TAtlasWelcomeSettingsTests.DefaultsShowSectionsOnIdePage;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
   mWelcome := TAtlasWelcomeSettings.Defaults;
   // #761: wieder auf der Willkommensseite der IDE, das Layout der IDE bleibt, bis man es anwendet.
@@ -1169,33 +1169,33 @@ end;
 
 procedure TAtlasWelcomeSettingsTests.NormalizeMapsUnknownValues;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mWelcome := TAtlasWelcomeSettings.From(mSettings);
   mWelcome.WelcomePageLayout := ' Atlas ';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('atlas', mWelcome.WelcomePageLayout);
   mWelcome.WelcomePageLayout := 'eigen';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('off', mWelcome.WelcomePageLayout);
   mWelcome.WelcomePageWhatsNew := ' ALWAYS ';
   mWelcome.WhatsNewSeen := ' 1.1.0 ';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('always', mWelcome.WelcomePageWhatsNew);
   Assert.AreEqual('1.1.0', mWelcome.WhatsNewSeen);
   mWelcome.WelcomePageWhatsNew := 'manchmal';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('afterUpdate', mWelcome.WelcomePageWhatsNew);
   mWelcome.WelcomePageWhatsNew := 'Off';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('off', mWelcome.WelcomePageWhatsNew);
   // #766: Ziel der Issue-Seite nur als Webadresse, sonst die Vorgabe; Leerzeichen weg.
   mSettings.WelcomePageHelpReportUrl := '  https://example.org/issues/new  ';
   mWelcome.WelcomePageHelpReportFolder := '  D:\Diagnose  ';
   mSettings.Normalize;
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual('https://example.org/issues/new', mSettings.WelcomePageHelpReportUrl);
   Assert.AreEqual('D:\Diagnose', mWelcome.WelcomePageHelpReportFolder);
   mSettings.WelcomePageHelpReportUrl := 'http://intern/issues';
@@ -1212,20 +1212,20 @@ begin
   Assert.AreEqual(TAtlasPluginSettings.cDefaultHelpReportUrl, mSettings.WelcomePageHelpReportUrl, 'leer = Vorgabe');
   // #755: Anzahl der Arbeitsstände 1–20.
   mWelcome.WelcomePageContinueCount := 0;
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual(TAtlasWelcomeContinue.cMinCount, mWelcome.WelcomePageContinueCount);
   mWelcome.WelcomePageContinueCount := 99;
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual(TAtlasWelcomeContinue.cMaxCount, mWelcome.WelcomePageContinueCount);
   // #767: Spalten 1–3, leeres aktives Layout = „Standard“.
   mWelcome.WelcomePageColumns := 0;
   mWelcome.WelcomePageActiveLayout := '  ';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual(1, mWelcome.WelcomePageColumns);
   Assert.AreEqual('Standard', mWelcome.WelcomePageActiveLayout);
   mWelcome.WelcomePageColumns := 9;
   mWelcome.WelcomePageActiveLayout := ' Arbeit ';
-  mWelcome.Normalize;
+  TAtlasWelcomeSettings.Normalize(mWelcome);
   Assert.AreEqual(3, mWelcome.WelcomePageColumns);
   Assert.AreEqual('Arbeit', mWelcome.WelcomePageActiveLayout);
 end;
@@ -1233,7 +1233,7 @@ end;
 /// <summary>Einstellungen der Willkommensseite, alle abweichend von der Vorgabe.</summary>
 function ChangedWelcomeSettings: TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
   Result := TAtlasPluginSettings.Defaults;
   mWelcome := TAtlasWelcomeSettings.Defaults;
@@ -1276,7 +1276,7 @@ begin
   mWelcome.WelcomePageWidgets := False;
   mWelcome.WelcomePageWidgetsItems := cOwnTilesJson;
   mWelcome.WelcomePageWidgetsHidden := 'atlas.widget.team.links';
-  mWelcome.StoreIn(Result);
+  TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
 end;
 
 /// <summary>Die geänderten Einstellungen stehen unter ihren Registry-Namen im Speicher.</summary>
@@ -1324,7 +1324,7 @@ end;
 /// <summary>Geladen kommen alle geänderten Einstellungen wieder.</summary>
 procedure AssertWelcomeLoaded(const ALoaded: TAtlasPluginSettings);
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
   mWelcome := TAtlasWelcomeSettings.From(ALoaded);
   Assert.IsFalse(ALoaded.WelcomePage);

@@ -70,7 +70,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Tests.Testing.Settings;
 
 { TAtlasTestsOnSaveQueue }
 
@@ -110,9 +111,12 @@ end;
 
 class function TAtlasTestsOnSave.Block(const ASettings: TAtlasPluginSettings;
   const ASituation: TAtlasOnSaveSituation): TAtlasOnSaveBlock;
+var
+  mTesting: TAtlasTestingValues;
 begin
+  mTesting := TAtlasTestingSettings.From(ASettings);
   Result := TAtlasOnSaveBlock.None;
-  if not (ASettings.Enabled and ASettings.TestRun and ASettings.TestsAffected and ASettings.TestsOnSave) then
+  if not (ASettings.Enabled and ASettings.TestRun and mTesting.TestsAffected and mTesting.TestsOnSave) then
   begin
     Result := TAtlasOnSaveBlock.Off;
   end

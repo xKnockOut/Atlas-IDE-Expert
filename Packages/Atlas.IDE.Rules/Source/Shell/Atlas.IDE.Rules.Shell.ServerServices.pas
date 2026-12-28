@@ -50,7 +50,8 @@ uses
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog,
   Atlas.IDE.Rules.FalseAlarm.Contract,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Actions,
-  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog,
+  Atlas.IDE.Rules.Shell.Settings;
 
 procedure HostMessage(AText: string);
 begin
@@ -142,7 +143,7 @@ end;
 
 function FalseAlarmEnabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.ProblemsReportFalseAlarm;
+  Result := TAtlasRulesShellSettings.Current.ProblemsReportFalseAlarm;
 end;
 
 function FalseAlarmTopFile: string;

@@ -34,7 +34,8 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Shell.SettingsSection.View,
-  Atlas.IDE.Editor.Shell.SettingsProvider;
+  Atlas.IDE.Editor.Shell.SettingsProvider,
+  Atlas.IDE.Editor.Toolbar.Hosting.Settings;
 
 { TEditorSettingsProviderTests }
 
@@ -45,6 +46,7 @@ end;
 
 procedure TEditorSettingsProviderTests.CustomizeTakesDialogValues;
 var
+  mToolbar: TAtlasEditorToolbarValues;
   mCalls: Integer;
   mCustomize: TAtlasToolbarCustomizeFunc;
   mProvider: IAtlasSettingsSectionProvider;
@@ -70,8 +72,9 @@ begin
     Assert.AreEqual(1, mCalls);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('Atlas.NavBack', mSaved.EditorToolbarItems);
-    Assert.AreEqual('inBreadcrumbs', mSaved.EditorToolbarPosition);
+    mToolbar := TAtlasEditorToolbarSettings.From(mSaved);
+    Assert.AreEqual('Atlas.NavBack', mToolbar.EditorToolbarItems);
+    Assert.AreEqual('inBreadcrumbs', mToolbar.EditorToolbarPosition);
   finally
     mPage.Free;
   end;
@@ -92,7 +95,8 @@ begin
     (FSectionRef as TAtlasEditorViewSection).ToolbarCustomizeButton.Click;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(TAtlasPluginSettings.Defaults.EditorToolbarItems, mSaved.EditorToolbarItems);
+    Assert.AreEqual(TAtlasEditorToolbarSettings.Defaults.EditorToolbarItems,
+      TAtlasEditorToolbarSettings.From(mSaved).EditorToolbarItems);
   finally
     mPage.Free;
   end;

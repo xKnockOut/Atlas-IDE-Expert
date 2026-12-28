@@ -92,8 +92,6 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.IdeTagFilter,
@@ -101,6 +99,7 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.QueryNarrowing,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Suchtext der Vorgabe („Mir zugewiesen“) beim Tracker ATarget.</summary>
@@ -209,7 +208,7 @@ var
   mProject: string;
   mCached: TAtlasIssuesCachedTarget;
   mIndex: Integer;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mOwn, mItems: TArray<TAtlasTrackerQuery>;
   mScope: TAtlasQueryScope;
   mAdded: TAtlasTrackerQuery;
@@ -226,7 +225,7 @@ begin
     Exit;
   end;
   // Gespeicherter Stand, nicht der geltende: Eine .atlas darf nicht in die Einstellungen des Benutzers geraten.
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasTrackerIssuesSettings.Stored;
   mOwn := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
   mScope := TAtlasQueryScope.ForTarget(mCached.Target, mCached.Connection,
     TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
@@ -235,7 +234,7 @@ begin
   if Length(mItems) > Length(mOwn) then
   begin
     mSettings.IssuesQueries := TAtlasTrackerQueries.ToJson(mItems);
-    TAtlasSettings.Update(mSettings);
+    TAtlasTrackerIssuesSettings.Update(mSettings);
   end;
   FContext.Notice := TAtlasIssuesNotice.Create(mProject, TAtlasMyIssuesMessages.Fmt(
     cNotices[Length(mItems) > Length(mOwn)], [mAdded.Name]), False);

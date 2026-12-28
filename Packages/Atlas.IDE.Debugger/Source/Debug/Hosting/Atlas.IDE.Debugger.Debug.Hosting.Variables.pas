@@ -154,6 +154,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.EditValue,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
@@ -744,9 +745,9 @@ end;
 
 procedure TAtlasIdeDebugVariables.Search(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDebuggerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDebuggerSettings.Current;
   FLists.Search.Start(AText, AMode, ADeep, mSettings.DebugVariablesSearchDepth,
     mSettings.DebugVariablesSearchLimit);
   FSearch.Key := '';
@@ -837,7 +838,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugVariablesWindow;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugVariablesWindow;
 end;
 
 class procedure TAtlasIdeDebugVariables.ApplySettings;

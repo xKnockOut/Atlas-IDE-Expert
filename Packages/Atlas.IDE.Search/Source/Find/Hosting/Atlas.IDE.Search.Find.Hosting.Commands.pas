@@ -181,7 +181,6 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Text.Lines,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
@@ -193,6 +192,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.Editor,
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.VcsHistory,
   Atlas.IDE.Search.Find.Hosting.Stepping,
   Atlas.IDE.Search.Find.Hosting.Replacing,
@@ -382,7 +382,7 @@ begin
   ApplySelectAll(mBar);
   mBar.Features := Features;
   // Vorgabe der Masken (#2287): nur ins leere Feld.
-  mBar.SetDefaultMasks(TAtlasSettings.Current.SearchFileMasksDefault);
+  mBar.SetDefaultMasks(TAtlasFindSettings.Current.SearchFileMasksDefault);
   // Strg+H mit, Strg+F ohne Ersetzen-Zeile.
   mBar.ReplaceShown := AReplace;
   mBar.Prepare(mQuery, FindLogic.BarLevels(mText, mCursor), mHasSelection);
@@ -408,16 +408,16 @@ end;
 
 class function TAtlasIdeSearch.Features: TAtlasSearchBarFeatures;
 var
-  mSettings: TAtlasPluginSettings;
+  mFind: TAtlasFindValues;
 begin
-  mSettings := TAtlasSettings.Current;
-  Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
-    mSettings.SearchFileMasks);
-  Result.PreserveCase := mSettings.SearchPreserveCase;
-  Result.Value := mSettings.SearchValue;
+  mFind := TAtlasFindSettings.Current;
+  Result := TAtlasSearchBarFeatures.Create(TAtlasSettings.Current.SearchReplace, mFind.SearchRegex,
+    mFind.SearchMultiFile, mFind.SearchFileMasks);
+  Result.PreserveCase := mFind.SearchPreserveCase;
+  Result.Value := mFind.SearchValue;
   // Die Commits stehen nur im Reiter „Atlas-Suche“ (#2289).
-  Result.VcsHistory := mSettings.SearchHistoryVcs and mSettings.SearchResultsInMessages;
-  Result.RegexSnippets := mSettings.SearchRegexSnippets;
+  Result.VcsHistory := mFind.SearchHistoryVcs and TAtlasSettings.Current.SearchResultsInMessages;
+  Result.RegexSnippets := mFind.SearchRegexSnippets;
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;
@@ -709,7 +709,7 @@ begin
   CreateTimers;
   if TAtlasIdeSearchSession.Histories = nil then
   begin
-    TAtlasIdeSearchSession.Histories := TAtlasIdeSearchHistories.Create(TAtlasSettings.Current.SearchHistory);
+    TAtlasIdeSearchSession.Histories := TAtlasIdeSearchHistories.Create(TAtlasFindSettings.Current.SearchHistory);
   end;
   TAtlasIdeSearchSession.Histories.Load;
   // Eigene anonyme Methode: ShowQuery nimmt const, TProc<T> nicht (E2010).
@@ -755,7 +755,7 @@ var
 begin
   mListed := TAtlasSettings.Current.SearchResultsInMessages;
   // Vor dem Leeren der Meldungen: Ein laufender Lauf schreibt noch „Angehalten“.
-  if not TAtlasSettings.Current.SearchHistoryVcs or not mListed then
+  if not TAtlasFindSettings.Current.SearchHistoryVcs or not mListed then
   begin
     TAtlasIdeSearchVcsHistory.Release;
   end;
@@ -767,15 +767,15 @@ begin
   // Verlauf kürzen; 0 = aus (#893).
   if TAtlasIdeSearchSession.Histories <> nil then
   begin
-    TAtlasIdeSearchSession.Histories.SetCapacity(TAtlasSettings.Current.SearchHistory);
+    TAtlasIdeSearchSession.Histories.SetCapacity(TAtlasFindSettings.Current.SearchHistory);
   end;
   TAtlasIdeSearchSession.SaveHistories;
   // Ohne Bereiche über Dateien bzw. ohne Ersetzen: laufende Suche und Fenster weg.
-  if not TAtlasSettings.Current.SearchMultiFile or not TAtlasSettings.Current.SearchReplace then
+  if not TAtlasFindSettings.Current.SearchMultiFile or not TAtlasSettings.Current.SearchReplace then
   begin
     TAtlasIdeSearchReplaceWindow.Hide;
   end;
-  if not TAtlasSettings.Current.SearchMultiFile then
+  if not TAtlasFindSettings.Current.SearchMultiFile then
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
   end;

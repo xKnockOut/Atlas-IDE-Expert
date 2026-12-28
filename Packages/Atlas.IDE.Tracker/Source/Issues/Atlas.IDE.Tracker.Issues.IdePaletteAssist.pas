@@ -49,8 +49,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.PaletteAssistPlan;
+  Atlas.IDE.Tracker.Issues.PaletteAssistPlan,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasIdePaletteAssist }
 
@@ -64,7 +64,7 @@ end;
 procedure TAtlasIdePaletteAssist.Changed(const APattern: string; const AQuery: TAtlasIssueSearchQuery);
 begin
   Clear;
-  if TAtlasSettings.Current.IssuesQueryAssist then
+  if TAtlasTrackerIssuesSettings.Current.IssuesQueryAssist then
   begin
     TAtlasPaletteAssistPlan.Split(APattern, AQuery, FPrefix, FText);
   end;

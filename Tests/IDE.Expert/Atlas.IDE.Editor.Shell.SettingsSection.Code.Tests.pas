@@ -51,7 +51,11 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.IDE.Base.Settings.Hosting.Page,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Settings,
+  Atlas.IDE.Editor.Folds.Hosting.Settings,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
+  Atlas.IDE.Editor.Typing.Hosting.Settings;
 
 { TEditorCodeSectionTests }
 
@@ -114,13 +118,13 @@ begin
   Assert.AreEqual('solid', ASaved.ReassignedStyle);
   Assert.AreEqual('theme', ASaved.ReassignedColor, 'Unlesbares wird theme');
   Assert.IsFalse(ASaved.ExpressionType);
-  Assert.IsTrue(ASaved.ExpressionTypeConversions);
-  Assert.IsFalse(ASaved.ExpressionTypeConstValue);
+  Assert.IsTrue(TAtlasExpressionTypeSettings.From(ASaved).ExpressionTypeConversions);
+  Assert.IsFalse(TAtlasExpressionTypeSettings.From(ASaved).ExpressionTypeConstValue);
   Assert.AreEqual(0, ASaved.ExpressionTypeKey, 'leer = kein Kuerzel');
   Assert.AreEqual('off', ASaved.MethodPlacement, 'Methodenreihenfolge abschaltbar');
-  Assert.AreEqual('collapse', ASaved.RegionFolds, 'Regionen beim Oeffnen zuklappen (#1814)');
-  Assert.IsTrue(ASaved.WrapSelection);
-  Assert.AreEqual('([<', ASaved.WrapSelectionChars);
+  Assert.AreEqual('collapse', TAtlasFoldsSettings.From(ASaved).RegionFolds, 'Regionen beim Oeffnen zuklappen (#1814)');
+  Assert.IsTrue(TAtlasMultiCursorSettings.From(ASaved).WrapSelection);
+  Assert.AreEqual('([<', TAtlasMultiCursorSettings.From(ASaved).WrapSelectionChars);
 end;
 
 procedure TEditorCodeSectionTests.MarkersRoundTrip;
@@ -151,6 +155,7 @@ end;
 
 procedure TEditorCodeSectionTests.ContinueCommentsRoundTrip;
 var
+  mTyping: TAtlasTypingValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -166,10 +171,11 @@ begin
     FSection.ContinueCommentsBlockPrefix.Text := ' * ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.ContinueComments);
-    Assert.IsFalse(mSaved.ContinueCommentsLists);
-    Assert.IsTrue(mSaved.ContinueCommentsLineComments);
-    Assert.AreEqual(' * ', mSaved.ContinueCommentsBlockPrefix);
+    mTyping := TAtlasTypingSettings.From(mSaved);
+    Assert.IsFalse(mTyping.ContinueComments);
+    Assert.IsFalse(mTyping.ContinueCommentsLists);
+    Assert.IsTrue(mTyping.ContinueCommentsLineComments);
+    Assert.AreEqual(' * ', mTyping.ContinueCommentsBlockPrefix);
   finally
     mPage.Free;
   end;
@@ -177,6 +183,7 @@ end;
 
 procedure TEditorCodeSectionTests.CompleteStatementRoundTrip;
 var
+  mTyping: TAtlasTypingValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -195,11 +202,12 @@ begin
     CheckOf(mPage, 'CompleteStatementMethodBody').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
+    mTyping := TAtlasTypingSettings.From(mSaved);
     Assert.IsFalse(mSaved.CompleteStatement);
     Assert.AreEqual(0, mSaved.CompleteStatementKey);
-    Assert.AreEqual('never', mSaved.CompleteStatementBeginEnd);
-    Assert.AreEqual('ask', mSaved.CompleteStatementTryKind);
-    Assert.IsFalse(mSaved.CompleteStatementMethodBody);
+    Assert.AreEqual('never', mTyping.CompleteStatementBeginEnd);
+    Assert.AreEqual('ask', mTyping.CompleteStatementTryKind);
+    Assert.IsFalse(mTyping.CompleteStatementMethodBody);
   finally
     mPage.Free;
   end;
@@ -229,6 +237,7 @@ end;
 
 procedure TEditorCodeSectionTests.ContinuePatternRoundTrip;
 var
+  mTyping: TAtlasTypingValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -242,8 +251,9 @@ begin
     EditOf(mPage, 'ContinuePatternMinLines').Text := '3';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.ContinuePattern);
-    Assert.AreEqual(3, mSaved.ContinuePatternMinLines);
+    mTyping := TAtlasTypingSettings.From(mSaved);
+    Assert.IsFalse(mTyping.ContinuePattern);
+    Assert.AreEqual(3, mTyping.ContinuePatternMinLines);
   finally
     mPage.Free;
   end;
@@ -280,7 +290,7 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.MultiCursor);
     Assert.IsTrue(mSaved.LinkedEditing);
-    Assert.AreEqual('ctrl', mSaved.MultiCursorModifier);
+    Assert.AreEqual('ctrl', TAtlasMultiCursorSettings.From(mSaved).MultiCursorModifier);
     Assert.AreEqual(0, mSaved.MultiCursorNextKey);
     Assert.AreEqual($4053, mSaved.MultiCursorSkipKey);
     Assert.AreEqual($C049, mSaved.MultiCursorLineEndsKey);

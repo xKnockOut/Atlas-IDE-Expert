@@ -58,9 +58,9 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockFlow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Settings,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts;
 
 const
@@ -117,7 +117,7 @@ begin
   FWaiting.Enabled := False;
   FWaiting.Interval := cWaitingMs;
   FWaiting.OnTimer := WaitingTick;
-  FSession := TAtlasUnitCompareSession.Create(mServices, TAtlasSettings.Current.VcsStructuredDiffHideMoved);
+  FSession := TAtlasUnitCompareSession.Create(mServices, TAtlasUnitCompareSettings.Current.VcsStructuredDiffHideMoved);
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
     begin
@@ -185,7 +185,7 @@ class procedure TAtlasIdeUnitCompare.ApplySettings;
 begin
   if FSession <> nil then
   begin
-    FSession.SetHideMoved(TAtlasSettings.Current.VcsStructuredDiffHideMoved);
+    FSession.SetHideMoved(TAtlasUnitCompareSettings.Current.VcsStructuredDiffHideMoved);
   end;
   if not Enabled and (FDock <> nil) then
   begin
@@ -204,7 +204,7 @@ end;
 
 class function TAtlasIdeUnitCompare.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.VcsStructuredDiff and not TAtlasGuard.Disabled(TAtlasFeature.UnitCompare);
+  Result := TAtlasUnitCompareSettings.Current.VcsStructuredDiff and not TAtlasGuard.Disabled(TAtlasFeature.UnitCompare);
 end;
 
 end.

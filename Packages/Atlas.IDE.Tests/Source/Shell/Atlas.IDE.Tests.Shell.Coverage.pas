@@ -67,6 +67,7 @@ uses
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.MutationMarks,
   Atlas.IDE.Tests.Shell.GutterMarks,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.ShadowProjectState,
   Atlas.IDE.Tests.Testing.ShadowProject;
 
@@ -147,7 +148,7 @@ end;
 /// <summary>Mutationslauf gewünscht: tests.mutation, tests.run und ein Lauf angelegt (mit dem Läufer).</summary>
 function MutationVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsMutation and (GMutation <> nil);
+  Result := TAtlasSettings.Current.TestRun and TAtlasTestingSettings.Current.TestsMutation and (GMutation <> nil);
 end;
 
 function MutationIdle: Boolean;

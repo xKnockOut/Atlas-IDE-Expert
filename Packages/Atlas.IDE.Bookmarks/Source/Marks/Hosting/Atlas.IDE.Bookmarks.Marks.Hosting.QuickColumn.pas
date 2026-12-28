@@ -229,6 +229,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Settings,
   Atlas.ToolsApi.Gutter.Columns,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Buffer,
@@ -1127,7 +1128,7 @@ begin
   begin
     // Codevorschau (#2560) aus dem Text des letzten Blicks auf den oberen Editor.
     mCode := TAtlasCodeSnippet.None;
-    if TAtlasSettings.Current.BookmarksHoverPreview and SameText(FTrack.FileName, FHover.Row.FileName) then
+    if TAtlasMarksViewSettings.Current.BookmarksHoverPreview and SameText(FTrack.FileName, FHover.Row.FileName) then
     begin
       mCode := TAtlasCodeSnippets.Cut(FTrack.Text, FHover.Row.Line);
     end;

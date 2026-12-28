@@ -67,6 +67,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Matching,
   Atlas.IDE.Search.Find.Scopes,
   Atlas.IDE.Search.Find.Results,
@@ -453,15 +454,17 @@ end;
 
 procedure TAtlasSearchTests.SettingsDefaultsAndRoundTrip;
 var
+  mFind: TAtlasFindValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
+  mFind := TAtlasFindSettings.From(mSettings);
   // Entscheidung #878: Atlas ersetzt die IDE-Suche standardmäßig.
   Assert.IsTrue(mSettings.SearchReplaceIde);
   Assert.IsTrue(mSettings.SearchResultsInMessages, 'Liste in den Meldungen standardmäßig an');
-  Assert.IsTrue(mSettings.SearchResultsByRoutine, '#2286: nach Routine gruppiert, Vorgabe an');
-  Assert.IsTrue(mSettings.SearchFormHitsInDesigner, '#2291: Formular-Treffer im Designer, Vorgabe an');
-  Assert.IsFalse(mSettings.SearchFromFirstHit, '#1242: Vorgabe ab Cursor');
+  Assert.IsTrue(mFind.SearchResultsByRoutine, '#2286: nach Routine gruppiert, Vorgabe an');
+  Assert.IsTrue(mFind.SearchFormHitsInDesigner, '#2291: Formular-Treffer im Designer, Vorgabe an');
+  Assert.IsFalse(mFind.SearchFromFirstHit, '#1242: Vorgabe ab Cursor');
   Assert.AreEqual($4046, mSettings.SearchKey);
   Assert.AreEqual($72, mSettings.SearchNextKey);
   Assert.AreEqual($2072, mSettings.SearchPreviousKey);

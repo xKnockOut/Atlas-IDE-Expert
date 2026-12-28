@@ -118,9 +118,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.BenchmarkEval,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 /// <summary>Commit der Arbeitskopie von AFolder: Hash bzw. Revision, mit „*“ bei Änderungen an versionierten
@@ -382,7 +382,7 @@ begin
         Finished(ASeries, mCommit);
       end;
     end;
-  FSeries.Measure(AFileName, ASubject, ANames, cWarmup, TAtlasSettings.Current.TestsBenchmarkRuns, mFinished);
+  FSeries.Measure(AFileName, ASubject, ANames, cWarmup, TAtlasTestingSettings.Current.TestsBenchmarkRuns, mFinished);
 end;
 
 procedure TAtlasIdeTestBenchmark.Finished(const ASeries: TAtlasTestSeries; const ACommit: string);

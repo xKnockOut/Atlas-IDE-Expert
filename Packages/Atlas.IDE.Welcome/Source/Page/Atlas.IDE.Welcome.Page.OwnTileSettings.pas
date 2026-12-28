@@ -96,7 +96,7 @@ end;
 class function TAtlasOwnTileSettings.Entries(const ASettings: TAtlasPluginSettings;
   const ATeam: string): TArray<TAtlasOwnTileEntry>;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mTiles, mShown: TArray<TAtlasOwnTile>;
   mTile: TAtlasOwnTile;
   mEntry: TAtlasOwnTileEntry;
@@ -139,7 +139,7 @@ end;
 class function TAtlasOwnTileSettings.WithShown(const ASettings: TAtlasPluginSettings; const AId: string;
   AShown: Boolean): TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
 begin
@@ -148,7 +148,7 @@ begin
   if IsTeamId(AId) then
   begin
     mWelcome.WelcomePageWidgetsHidden := TAtlasOwnTiles.WithHidden(mWelcome.WelcomePageWidgetsHidden, AId, not AShown);
-    mWelcome.StoreIn(Result);
+    TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
     Exit;
   end;
   mTiles := PersonalOf(ASettings);
@@ -157,14 +157,14 @@ begin
   begin
     mTiles[mIndex].Enabled := AShown;
     mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
-    mWelcome.StoreIn(Result);
+    TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
   end;
 end;
 
 class function TAtlasOwnTileSettings.WithTile(const ASettings: TAtlasPluginSettings;
   const ATile: TAtlasOwnTile): TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
 begin
@@ -180,14 +180,14 @@ begin
   begin
     mTiles[mIndex] := ATile;
     mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
-    mWelcome.StoreIn(Result);
+    TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
   end;
 end;
 
 class function TAtlasOwnTileSettings.WithTask(const ASettings: TAtlasPluginSettings; const AId: string;
   ATask: Integer; const AText: string): TAtlasPluginSettings;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
   mItem: TAtlasChecklistItem;
@@ -203,7 +203,7 @@ begin
   begin
     mTiles[mIndex].Text := mText;
     mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
-    mWelcome.StoreIn(Result);
+    TAtlasWelcomeSettings.StoreIn(mWelcome, Result);
   end;
 end;
 

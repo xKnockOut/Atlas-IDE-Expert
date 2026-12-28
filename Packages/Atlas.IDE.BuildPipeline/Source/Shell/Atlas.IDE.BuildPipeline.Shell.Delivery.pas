@@ -38,8 +38,6 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Projects.Contract,
@@ -52,7 +50,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
-  Atlas.IDE.BuildPipeline.Shell.GateOverride;
+  Atlas.IDE.BuildPipeline.Shell.GateOverride,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#2659); beim Stoppen abgemeldet.</summary>
@@ -68,9 +67,9 @@ begin
   Result :=
     function(const AProject: TAtlasCompileProject): TAtlasDeliverySettings
     var
-      mSettings: TAtlasPluginSettings;
+      mSettings: TAtlasPipelineShellValues;
     begin
-      mSettings := TAtlasSettings.Current;
+      mSettings := TAtlasPipelineShellSettings.Current;
       Result := TAtlasDeliverySettings.ForSdk(mSettings.BuildSdkCheck, TAtlasPipelineGateLevel.Of_(AProject.FileName,
         TAtlasBuildPipelineSettings.GateOf(mSettings.BuildGate)), mSettings.BuildGateOverride);
     end;
@@ -81,9 +80,9 @@ begin
   Result :=
     function(const AProject: TAtlasCompileProject): TAtlasDeliverySettings
     var
-      mSettings: TAtlasPluginSettings;
+      mSettings: TAtlasPipelineShellValues;
     begin
-      mSettings := TAtlasSettings.Current;
+      mSettings := TAtlasPipelineShellSettings.Current;
       Result := TAtlasDeliverySettings.ForFiles(mSettings.BuildDeploymentCheck, mSettings.BuildGateOverride);
     end;
 end;

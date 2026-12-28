@@ -42,12 +42,11 @@ uses
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.ButtonBar,
   Atlas.Plugin.Localization.Language,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.IDE.Designer.Forms.Hosting.Services,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -232,7 +231,7 @@ end;
 
 /// <summary>Lage, Anchors und TabOrder in der Reihenfolge AOrder.</summary>
 procedure Place(const AButtons: TArray<TButton>; const AOrder: TArray<Integer>; ARoot: TComponent;
-  const ASettings: TAtlasPluginSettings);
+  const ASettings: TAtlasDesignerValues);
 var
   mHeights: TArray<Integer>;
   mControls: TArray<TControl>;
@@ -271,11 +270,11 @@ var
   mRun: TBarRun;
   mButtons: TArray<TButton>;
   mRoles: TArray<TAtlasButtonRole>;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mText: string;
   mIndex: Integer;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not mSettings.DesignerButtonBar or not TAtlasDesignerAccess.Current(mEditor, mRun.Root) then
   begin
     Exit;

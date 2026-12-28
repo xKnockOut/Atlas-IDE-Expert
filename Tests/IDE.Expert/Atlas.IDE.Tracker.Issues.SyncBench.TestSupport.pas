@@ -91,7 +91,8 @@ uses
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Tests.FixedSettings,
-  Atlas.Tests.Wait;
+  Atlas.Tests.Wait,
+  Atlas.Plugin.Settings.TestSupport;
 
 { TOneCommitVcs }
 
@@ -153,13 +154,13 @@ end;
 class function TTrackerSyncBench.Values(const AState: string): TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.IssuesSyncState := True;
-  Result.IssuesStartState := AState;
-  Result.IssuesAssignOnStart := True;
-  Result.IssuesStartComment := '';
-  Result.IssuesEndTime := True;
-  Result.IssuesEndFields := 'Version';
-  Result.IssuesEndComment := '{commits}';
+  PutSetting(Result, 'IssuesSyncState', True);
+  PutSetting(Result, 'IssuesStartState', AState);
+  PutSetting(Result, 'IssuesAssignOnStart', True);
+  PutSetting(Result, 'IssuesStartComment', '');
+  PutSetting(Result, 'IssuesEndTime', True);
+  PutSetting(Result, 'IssuesEndFields', 'Version');
+  PutSetting(Result, 'IssuesEndComment', '{commits}');
 end;
 
 procedure TTrackerSyncBench.Open;

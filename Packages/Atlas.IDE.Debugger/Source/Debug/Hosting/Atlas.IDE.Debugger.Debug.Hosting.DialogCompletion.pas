@@ -149,6 +149,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Calls.Optional,
@@ -850,7 +851,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugCompletionInDialogs;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugCompletionInDialogs;
 end;
 
 class procedure TAtlasIdeDebugDialogCompletion.ApplySettings;

@@ -55,12 +55,17 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Assistants.Access.Settings,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
+  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Instructions.Settings,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.SettingsSection;
 
 { TAssistantsSettingsSectionTests }
@@ -106,9 +111,9 @@ begin
     CheckOf(mPage, 'McpBuild').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.McpBuild, 'abschaltbar, Schlüssel unverändert');
-    Assert.IsFalse(mSaved.AssistantsInstructionsHint);
-    Assert.IsTrue(mSaved.DebugMcp, 'einschaltbar');
+    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).McpBuild, 'abschaltbar, Schlüssel unverändert');
+    Assert.IsFalse(TAtlasInstructionsSettings.From(mSaved).AssistantsInstructionsHint);
+    Assert.IsTrue(TAtlasAssistantsShellSettings.From(mSaved).DebugMcp, 'einschaltbar');
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'McpBuild').Checked);
     // IDE-Zustand für get_ide_context (#2050) auf derselben Seite, standardmäßig an.
@@ -116,7 +121,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'AssistantsContextSelection').Checked);
     CheckOf(mPage, 'AssistantsContext').Checked := False;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.AssistantsContext);
+    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsContext);
     // Zurückhalten (#2605), Fragen in der IDE (#2620) und KI-Protokoll (#2049): standardmäßig an, abschaltbar.
     Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')),
       SheetOf(CheckOf(mPage, 'AssistantsEditHoldModified')));
@@ -127,15 +132,15 @@ begin
     CheckOf(mPage, 'AssistantsQuestionsInIde').Checked := False;
     CheckOf(mPage, 'AssistantsLog').Checked := False;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.AssistantsEditHoldModified);
-    Assert.IsFalse(mSaved.AssistantsQuestionsInIde);
-    Assert.IsFalse(mSaved.AssistantsLog);
+    Assert.IsFalse(TAtlasAssistantsAccessSettings.From(mSaved).AssistantsEditHoldModified);
+    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsQuestionsInIde);
+    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsLog);
     // Randmarken geänderter Zeilen (#2616): standardmäßig an, abschaltbar.
     Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsEditMarks')));
     Assert.IsTrue(CheckOf(mPage, 'AssistantsEditMarks').Checked);
     CheckOf(mPage, 'AssistantsEditMarks').Checked := False;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.AssistantsEditMarks);
+    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsEditMarks);
   finally
     mPage.Free;
   end;
@@ -158,7 +163,7 @@ begin
     CheckOf(mPage, 'AssistantsLinkDiffPreview').Checked := False;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.AssistantsLink, 'einschaltbar');
-    Assert.IsFalse(mSaved.AssistantsLinkDiffPreview);
+    Assert.IsFalse(TAtlasAssistantsAccessSettings.From(mSaved).AssistantsLinkDiffPreview);
   finally
     mPage.Free;
   end;
@@ -166,6 +171,7 @@ end;
 
 procedure TAssistantsSettingsSectionTests.AiGhostSettingsRoundTrip;
 var
+  mAi: TAtlasAiValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -179,9 +185,10 @@ begin
     EditOf(mPage, 'AssistantsModel').Text := 'modell-x';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.AssistantsInlineSuggestions);
-    Assert.AreEqual('anthropic', mSaved.AssistantsProvider);
-    Assert.AreEqual('modell-x', mSaved.AssistantsModel);
+    mAi := TAtlasAiSettings.From(mSaved);
+    Assert.IsTrue(mAi.AssistantsInlineSuggestions);
+    Assert.AreEqual('anthropic', mAi.AssistantsProvider);
+    Assert.AreEqual('modell-x', mAi.AssistantsModel);
   finally
     mPage.Free;
   end;
@@ -274,7 +281,7 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.AssistantsInlineSuggestions := True;
+    PutSetting(mSettings, 'AssistantsInlineSuggestions', True);
     mPage.LoadFrom(mSettings);
     Assert.IsFalse(mSection.KeyRows.StoreButton.Enabled, 'ohne Anbieter gesperrt');
     // Wie eine Auswahl in der Liste: Wert setzen, dann OnChange der Auswahl.
@@ -295,6 +302,7 @@ end;
 
 procedure TAssistantsSettingsSectionTests.IdeProviderSettingsRoundTrip;
 var
+  mAssistants: TAtlasAssistantsShellValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -313,11 +321,12 @@ begin
     EditOf(mPage, 'AssistantsIdeProviderName').Text := 'OpenAI';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.AssistantsIdeProvider);
-    Assert.IsTrue(mSaved.AssistantsRegisterInIde);
-    Assert.IsTrue(mSaved.AssistantsFinishCheck);
-    Assert.AreEqual('own', mSaved.AssistantsTextSource);
-    Assert.AreEqual('OpenAI', mSaved.AssistantsIdeProviderName);
+    mAssistants := TAtlasAssistantsShellSettings.From(mSaved);
+    Assert.IsTrue(mAssistants.AssistantsIdeProvider);
+    Assert.IsTrue(mAssistants.AssistantsRegisterInIde);
+    Assert.IsTrue(FlagSetting(mSaved, 'AssistantsFinishCheck'));
+    Assert.AreEqual('own', mAssistants.AssistantsTextSource);
+    Assert.AreEqual('OpenAI', mAssistants.AssistantsIdeProviderName);
   finally
     mPage.Free;
   end;

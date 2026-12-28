@@ -85,11 +85,11 @@ uses
   Atlas.Text.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Assistants.Access.Settings,
   Atlas.IDE.Assistants.Access.Texts,
   Atlas.IDE.Assistants.Access.EditInbox,
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Assistants.Access.EditPlan,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Assistants.Access.Contract.Log,
@@ -182,7 +182,7 @@ begin
   mUndoName := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionMcp);
   // Zurückhalten nur, wenn der MCP-Server darum bittet und der Mensch es eingeschaltet hat (#2605).
   mOutcome := TAtlasEditInboxPlan.Run(FFiles, mRequest.FileName, mRequest.Expected, mRequest.Text,
-    mRequest.Hold and TAtlasSettings.Current.AssistantsEditHoldModified,
+    mRequest.Hold and TAtlasAssistantsAccessSettings.Current.AssistantsEditHoldModified,
     function(const AEdit: TLspWorkspaceEdit): string
     begin
       Result := mApply(AEdit, TAtlasUnopenedPolicy.WriteToDisk, mUndoName);

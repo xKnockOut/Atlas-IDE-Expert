@@ -132,6 +132,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Editor.Refresh;
@@ -341,7 +342,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugEditValues;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugEditValues;
 end;
 
 class function TAtlasIdeDebugEditValue.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;

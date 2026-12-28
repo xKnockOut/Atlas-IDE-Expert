@@ -70,7 +70,6 @@ implementation
 
 uses
   Atlas.Plugin.Calls.Optional,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -78,6 +77,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views;
 
 type
@@ -264,8 +264,8 @@ begin
     function(ATarget: TAtlasTrackerTarget): string
     begin
       Result := TAtlasTrackerProjects.VersionFieldOf(
-        TAtlasTrackerProjects.Read(TAtlasSettings.Current.IssuesProjects),
-        TAtlasTrackerConnections.Read(TAtlasSettings.Current.IssuesConnections), ATarget);
+        TAtlasTrackerProjects.Read(TAtlasTrackerIssuesSettings.Current.IssuesProjects),
+        TAtlasTrackerConnections.Read(TAtlasTrackerIssuesSettings.Current.IssuesConnections), ATarget);
     end;
 end;
 

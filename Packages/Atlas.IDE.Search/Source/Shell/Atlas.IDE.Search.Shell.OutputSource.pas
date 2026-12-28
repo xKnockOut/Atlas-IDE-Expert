@@ -29,12 +29,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Search.OutputSource.Answer,
   Atlas.IDE.Search.OutputSource.Hosting.Dialog,
+  Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.Texts;
 
 const
@@ -116,7 +116,7 @@ end;
 
 class function TAtlasSearchOutput.Visible: Boolean;
 begin
-  Result := TAtlasSettings.Current.SearchOutput;
+  Result := TAtlasSearchShellSettings.Current.SearchOutput;
 end;
 
 class procedure TAtlasSearchOutput.Release;

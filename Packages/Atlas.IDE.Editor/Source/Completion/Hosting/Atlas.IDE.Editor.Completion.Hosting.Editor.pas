@@ -139,6 +139,7 @@ uses
   Atlas.ToolsApi.Editor.Windows,
   Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Texts,
   Atlas.IDE.Editor.Completion.Contract;
 
@@ -412,7 +413,8 @@ begin
     Exit;
   end;
   // Commit-Zeichen direkt hinter dem Wort (#429): übernehmen, das Zeichen bleibt.
-  if TAtlasCompletionEditorPlan.CommitsOnCharacter(TAtlasEditorSettings.Current.CommitCharacters, ALineText, AIndex,
+  if TAtlasCompletionEditorPlan.CommitsOnCharacter(TAtlasCompletionListSettings.Current.CommitCharacters, ALineText,
+    AIndex,
     ACharacter, FController.CanCommitOnCharacter) then
   begin
     FCommitChar.WordEnd := ACharacter - 1;
@@ -512,7 +514,7 @@ begin
   mKey := AKey;
   // Helper aus nicht eingebundener Unit (#456): Hinweis, dass Enter die uses ergänzt.
   mAddsUnit := '';
-  if mItem.IsHelper and TAtlasEditorSettings.Current.AutoUses then
+  if mItem.IsHelper and TAtlasCompletionListSettings.Current.AutoUses then
   begin
     mAddsUnit := TAtlasItemPresentation.MissingUnit(mItem);
   end;

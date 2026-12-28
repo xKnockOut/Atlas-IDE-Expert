@@ -48,8 +48,8 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>AExpression im Hauptthread an AArrived.</summary>
 procedure Deliver(const AArrived: TAtlasDebugExpressionArrived; const AExpression: string);
@@ -76,7 +76,7 @@ var
   mWorker: TThread;
 begin
   Result := False;
-  if not TAtlasSettings.Current.DebugEvaluateQualifyWith or (ASession = nil) or (ACursor.Character < 0) then
+  if not TAtlasDebuggerSettings.Current.DebugEvaluateQualifyWith or (ASession = nil) or (ACursor.Character < 0) then
   begin
     Exit;
   end;

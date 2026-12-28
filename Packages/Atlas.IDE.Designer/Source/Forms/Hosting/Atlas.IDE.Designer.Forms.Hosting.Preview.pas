@@ -17,9 +17,9 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
-  Atlas.IDE.Designer.Forms.Hosting.FormPreview;
+  Atlas.IDE.Designer.Forms.Hosting.FormPreview,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdePreviewTool = class
@@ -38,7 +38,7 @@ type
     /// <summary>Hinweis des Knopfs.</summary>
     function HintText: string; virtual; abstract;
     /// <summary>Ist das Werkzeug nach ASettings eingeschaltet?</summary>
-    function Enabled(const ASettings: TAtlasPluginSettings): Boolean; virtual; abstract;
+    function Enabled(const ASettings: TAtlasDesignerValues): Boolean; virtual; abstract;
     /// <summary>Fenster für das Formular ARoot (Besitzer nil, wird hier freigegeben).</summary>
     function CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow; virtual; abstract;
   public
@@ -50,7 +50,7 @@ type
     /// <summary>Rahmen und Titel (ganze Größe minus Client) in Pixeln der DFM.</summary>
     class function FrameOf(ARoot: TWinControl): TSize; static;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick: Fenster öffnen bzw. schließen.</summary>
     procedure Toggle;
   end;
@@ -63,7 +63,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Model,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 /// <summary>Grenze der Constraints (ganzes Fenster) als Client in Pixeln der DFM; 0 bleibt 0.</summary>
@@ -130,8 +129,8 @@ begin
   Result.FormName := ARoot.Name;
   Result.Nodes := TAtlasDesignerModel.LayoutNodes(ARoot, mControls);
   Result.Design := TAtlasDesignerModel.ClientOf(ARoot);
-  Result.Quick := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasSettings.Current.DesignerResizePreviewSizes);
-  Result.ShowAnchors := TAtlasSettings.Current.DesignerResizePreviewShowAnchors;
+  Result.Quick := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerResizePreviewSizes);
+  Result.ShowAnchors := TAtlasDesignerSettings.Current.DesignerResizePreviewShowAnchors;
   mScale := TAtlasDesignScale.ForRoot(ARoot);
   // Constraints gelten für das ganze Fenster: Rahmen und Titel abziehen.
   mFrameX := ARoot.Width - ARoot.ClientWidth;
@@ -151,7 +150,7 @@ begin
     mScale.ToDesign(ARoot.Height - ARoot.ClientHeight));
 end;
 
-function TAtlasIdePreviewTool.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdePreviewTool.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not Enabled(ASettings) then
   begin

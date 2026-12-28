@@ -212,7 +212,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cTickMs = 50;
@@ -897,7 +898,7 @@ end;
 
 class function TAtlasIdeConsoleCapture.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugCaptureConsole;
+  Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugCaptureConsole;
 end;
 
 class procedure TAtlasIdeConsoleCapture.ShowWindow;

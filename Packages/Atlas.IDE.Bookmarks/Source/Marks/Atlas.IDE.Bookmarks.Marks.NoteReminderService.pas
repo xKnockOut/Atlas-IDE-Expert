@@ -80,11 +80,11 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
 { TAtlasIdeNoteReminders }
@@ -294,7 +294,7 @@ var
   mKey: string;
 begin
   Result := False;
-  if not Running or (ABook.Project = '') or not TAtlasSettings.Current.NoteReminders then
+  if not Running or (ABook.Project = '') or not TAtlasMarksSettings.Current.NoteReminders then
   begin
     Exit;
   end;

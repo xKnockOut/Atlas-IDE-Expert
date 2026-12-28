@@ -81,6 +81,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Catalog,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.SafeMode;
 
@@ -389,13 +390,13 @@ begin
     Assert.IsFalse(MatchText('DesignerRememberButtons', mHistory.Ignored), 'echte Einstellung');
     // Nur ein Zustand geändert (Klick auf einen Knopf): kein neuer Stand.
     mState := TAtlasPluginSettings.Defaults;
-    mState.DesignerBarButtons := 'dataBindings=1';
+    PutSetting(mState, 'DesignerBarButtons', 'dataBindings=1');
     mHistory.Push(TAtlasPluginSettings.Defaults, mState, EncodeDateTime(2026, 11, 18, 8, 0, 0, 0), 5);
     Assert.AreEqual(0, Integer(mHistory.Count));
     // Mit echter Änderung: Stand gemerkt, der Zustand steht nicht unter den geänderten Namen.
     mBoth := mState;
     mBoth.PairColors := not mBoth.PairColors;
-    mBoth.DesignerBarButtons := 'dataBindings=0';
+    PutSetting(mBoth, 'DesignerBarButtons', 'dataBindings=0');
     mHistory.Push(mState, mBoth, EncodeDateTime(2026, 11, 18, 9, 0, 0, 0), 5);
     Assert.AreEqual(1, Integer(mHistory.Count));
     mKeys := mHistory.LastChangedKeys(mBoth);

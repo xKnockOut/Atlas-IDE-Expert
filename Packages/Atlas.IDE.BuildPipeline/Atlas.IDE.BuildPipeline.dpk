@@ -71,6 +71,7 @@ contains
   Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo.pas',
+  Atlas.IDE.BuildPipeline.Shell.Settings in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Settings.pas',
   Atlas.IDE.BuildPipeline.Shell.SourceInfo in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.SourceInfo.pas',
   Atlas.IDE.BuildPipeline.Shell.DeliveryPage in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.DeliveryPage.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas',

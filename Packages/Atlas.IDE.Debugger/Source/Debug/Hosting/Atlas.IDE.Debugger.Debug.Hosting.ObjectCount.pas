@@ -54,12 +54,12 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.SysUtils,
   System.UITypes,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
@@ -88,7 +88,7 @@ var
   mCursor: TCursor;
 begin
   mPanel := Panel;
-  if (mPanel = nil) or not TAtlasSettings.Current.DebugMemoryTimelineObjectCount then
+  if (mPanel = nil) or not TAtlasDebuggerSettings.Current.DebugMemoryTimelineObjectCount then
   begin
     Exit;
   end;

@@ -148,8 +148,8 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -385,7 +385,7 @@ begin
   begin
     AJob.Provider := FContext.ProviderOf(AJob.Target.Provider);
     Result := AJob.Provider <> nil;
-    AJob.AsksLogin := FContext.Selection.AllMode and TAtlasSettings.Current.IssuesAllTogether and
+    AJob.AsksLogin := FContext.Selection.AllMode and TAtlasTrackerIssuesSettings.Current.IssuesAllTogether and
       (FServices.Notify <> nil) and (FServices.Notify.LoginOf(AJob.Target) = '');
     if AJob.AsksLogin then
     begin

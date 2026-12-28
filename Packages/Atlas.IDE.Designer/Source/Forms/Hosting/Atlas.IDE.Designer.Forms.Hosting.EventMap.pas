@@ -31,12 +31,12 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Pulse,
-  Atlas.IDE.Designer.Forms.Hosting.EventFrame;
+  Atlas.IDE.Designer.Forms.Hosting.EventFrame,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeEventMap = class
@@ -85,7 +85,7 @@ type
     constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf der Designer-Leiste; leer, wenn abgeschaltet.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick: Fenster öffnen bzw. schließen.</summary>
     procedure Toggle;
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
@@ -499,7 +499,7 @@ begin
   Reload(True);
 end;
 
-function TAtlasIdeEventMap.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdeEventMap.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerEventMap then
   begin

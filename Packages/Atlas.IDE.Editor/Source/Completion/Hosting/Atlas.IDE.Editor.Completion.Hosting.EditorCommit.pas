@@ -79,9 +79,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Completion.Parentheses,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.IDE.Editor.Completion.Hosting.Settings;
 
 const
   /// <summary>Wartezeit auf den Befehl eines Eintrags (#473); der Server antwortet, bevor er applyEdit schickt.
@@ -113,9 +113,9 @@ begin
   Result.WordStart := FOpen.WordStart;
   Result.CommitWordEnd := FCommitChar.WordEnd;
   Result.CommitSuffixBytes := FCommitChar.SuffixBytes;
-  Result.FixCase := TAtlasEditorSettings.Current.FixCase;
-  Result.AutoParentheses := TAtlasEditorSettings.Current.AutoParentheses;
-  Result.AutoUses := TAtlasEditorSettings.Current.AutoUses;
+  Result.FixCase := TAtlasCompletionListSettings.Current.FixCase;
+  Result.AutoParentheses := TAtlasCompletionListSettings.Current.AutoParentheses;
+  Result.AutoUses := TAtlasCompletionListSettings.Current.AutoUses;
 end;
 
 procedure TAtlasEditorCompletionCommit.WriteEdits(const AView: IOTAEditView; const AEdits: TAtlasCommitEdits;

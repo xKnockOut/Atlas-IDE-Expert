@@ -148,9 +148,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -372,7 +372,8 @@ begin
         on E: Exception do
         begin
           mRead.Succeeded := False;
-          TAtlasGuard.Log(Format('Zustand im Statusfeld: Lesen mit %s abgebrochen', [E.ClassName])); // german-ok: Protokoll
+          TAtlasGuard.Log(Format('Zustand im Statusfeld: Lesen mit %s abgebrochen', // german-ok: Protokoll
+            [E.ClassName]));
         end;
       end;
     end,
@@ -614,7 +615,7 @@ end;
 
 class function TAtlasIdeIssueState.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesStatusState;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesStatusState;
 end;
 
 procedure TAtlasIdeIssueState.SetIssue(const AIssue: TAtlasTimeIssue; const AState, AAuthor: string);

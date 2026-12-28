@@ -35,8 +35,8 @@ uses
   Vcl.Menus,
   ToolsAPI,
   DesignIntf,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
@@ -122,7 +122,7 @@ var
   mParent: TWinControl;
   mIndex: Integer;
 begin
-  if not TAtlasSettings.Current.DesignerAlign or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  if not TAtlasDesignerSettings.Current.DesignerAlign or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;

@@ -171,6 +171,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.IDE.Tests.Testing.RunChanges,
   Atlas.IDE.Tests.Testing.Explorer,
@@ -386,7 +387,7 @@ begin
   mTexts.Duration := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDuration);
   mTexts.Slow := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensSlow);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
-  mSlowMs := TAtlasTestLens.SlowLimit(AStatus, ATally.IsStale, TAtlasSettings.Current.TestsSlowMs);
+  mSlowMs := TAtlasTestLens.SlowLimit(AStatus, ATally.IsStale, TAtlasTestingSettings.Current.TestsSlowMs);
   Result := ATally.WithDuration(ACaption, mSlowMs, mTexts, ASlow);
 end;
 
@@ -440,7 +441,7 @@ var
   mText: string;
 begin
   Result := ACaption;
-  if not TAtlasSettings.Current.TestsRunChanges or
+  if not TAtlasTestingSettings.Current.TestsRunChanges or
     not AState.ChangeOf(AUnitName, ASelection.Fixture, ASelection.Method, mEntry) then
   begin
     Exit;
@@ -587,7 +588,7 @@ begin
     AItem.Pills[TAtlasTestLensButton.Compare].Caption := CompareCaption(FCompare, mMark.Selection);
   end;
   // „Tabelle“ (#1879) an einer Methode mit [TestCase].
-  if Assigned(FOnTable) and TAtlasSettings.Current.TestsCaseTable then
+  if Assigned(FOnTable) and TAtlasTestingSettings.Current.TestsCaseTable then
   begin
     AItem.Pills[TAtlasTestLensButton.Table].Caption := CasesCaption(FTests, FUnitName, mMark.Selection,
       mMark.Expected);

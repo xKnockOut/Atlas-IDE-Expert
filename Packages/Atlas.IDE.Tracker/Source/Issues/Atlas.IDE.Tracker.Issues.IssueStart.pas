@@ -197,9 +197,9 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Workflow,
@@ -477,7 +477,7 @@ begin
   mBlockers := nil;
   if AKnown then
   begin
-    mBlockers := TAtlasTrackerLinks.WarnOnStart(TAtlasSettings.Current.IssuesWarnBlocked, ADetails);
+    mBlockers := TAtlasTrackerLinks.WarnOnStart(TAtlasTrackerIssuesSettings.Current.IssuesWarnBlocked, ADetails);
   end;
   mChoice := TAtlasBlockedChoice.StartAnyway;
   if Length(mBlockers) > 0 then
@@ -531,16 +531,16 @@ var
   mFound: TAtlasTrackerSprintRef;
   mAnswer: TAtlasSprintAnswer;
   mDontAsk: Boolean;
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasTrackerIssuesValues;
   mStep: TAtlasSprintOnStart;
   mWrites: Boolean;
 begin
   ASprint := TAtlasTrackerSprintRef.None;
   Result := True;
-  mMode := TAtlasSettings.Current.IssuesSprintOnStart;
+  mMode := TAtlasTrackerIssuesSettings.Current.IssuesSprintOnStart;
   mTarget := FContext.TargetOf(AProject);
   // Den Zwischenspeicher nur lesen, wenn überhaupt aufgenommen werden kann.
-  mWrites := (mMode <> TAtlasPluginSettings.cIssuesSprintNever) and (FServices.Tracking.Sync <> nil) and
+  mWrites := (mMode <> TAtlasTrackerIssuesSettings.cIssuesSprintNever) and (FServices.Tracking.Sync <> nil) and
     FServices.Tracking.Sync.Enabled(FContext.ProviderOf(mTarget.Provider), mTarget);
   mStep := TAtlasIssueStartFlow.SprintOnStart(mMode, mWrites, mWrites and CachedSprint(mTarget, AIssue.Key, mFound));
   if mStep = TAtlasSprintOnStart.Skip then
@@ -561,9 +561,9 @@ begin
   // „Nicht mehr fragen“ merkt die Antwort: aufnehmen = always, ohne Sprint = never.
   if mDontAsk then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasTrackerIssuesSettings.Stored;
     mNext.IssuesSprintOnStart := TAtlasIssueStartFlow.RememberedSprintMode(ASprint.IsSet);
-    TAtlasSettings.Update(mNext);
+    TAtlasTrackerIssuesSettings.Update(mNext);
   end;
 end;
 
@@ -1103,7 +1103,7 @@ begin
     Exit;
   end;
   // Erst prüfen, ob ein „hängt ab von“-Issue noch offen ist (#1279).
-  if TAtlasSettings.Current.IssuesWarnBlocked and (FServices.Preview <> nil) then
+  if TAtlasTrackerIssuesSettings.Current.IssuesWarnBlocked and (FServices.Preview <> nil) then
   begin
     CheckBlocked(AProject, AIssue, AMode);
   end

@@ -27,7 +27,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
+  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeDesignerMeasure = class
@@ -67,7 +68,7 @@ type
     constructor Create;
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn beide Anzeigen aus sind.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick auf den Knopf: Anzeige für die Sitzung an bzw. aus.</summary>
     procedure Toggle;
     /// <summary>Übernimmt die Farben des IDE-Themas.</summary>
@@ -433,7 +434,7 @@ begin
     mScale.ToDesign(mTargetRect), mTarget.Name), mScale);
 end;
 
-function TAtlasIdeDesignerMeasure.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdeDesignerMeasure.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerMeasureDistances and not ASettings.DesignerMeasureAltKey then
   begin
@@ -461,12 +462,14 @@ end;
 
 procedure TAtlasIdeDesignerMeasure.Update;
 var
+  mDesigner: TAtlasDesignerValues;
   mSettings: TAtlasPluginSettings;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mControls: TArray<TControl>;
 begin
   mSettings := TAtlasSettings.Current;
+  mDesigner := TAtlasDesignerSettings.From(mSettings);
   if not FActive or not mSettings.EditorDesignerBar or not Application.Active or
     not TAtlasDesignerAccess.Current(mEditor, mRoot) or not RootVisible(mRoot) then
   begin
@@ -475,12 +478,12 @@ begin
     Exit;
   end;
   mControls := TAtlasDesignerAccess.SelectedSiblings(mEditor, mRoot);
-  if (Length(mControls) > 0) and mSettings.DesignerMeasureDistances and
+  if (Length(mControls) > 0) and mDesigner.DesignerMeasureDistances and
     UpdateDrag(TWinControl(mRoot), mControls) then
   begin
     Exit;
   end;
-  if (Length(mControls) > 0) and mSettings.DesignerMeasureAltKey and (GetAsyncKeyState(VK_MENU) < 0) then
+  if (Length(mControls) > 0) and mDesigner.DesignerMeasureAltKey and (GetAsyncKeyState(VK_MENU) < 0) then
   begin
     Show(TWinControl(mRoot), AltMarks(TWinControl(mRoot), mControls));
     FHoldUntil := 0;

@@ -73,6 +73,7 @@ uses
   Atlas.IDE.Tests.Testing.BenchmarkRun,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.TracesRun,
   Atlas.IDE.Tests.Shell.Breaking,
@@ -167,7 +168,7 @@ end;
 
 function FindCulpritVisible: Boolean;
 begin
-  Result := SeriesVisible and TAtlasSettings.Current.TestsBisect;
+  Result := SeriesVisible and TAtlasTestingSettings.Current.TestsBisect;
 end;
 
 procedure RepeatTest;

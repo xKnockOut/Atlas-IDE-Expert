@@ -171,12 +171,12 @@ uses
   Atlas.IDE.Tests.Testing.FailureDebug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.ExplorerChanges,
   Atlas.IDE.Tests.Testing.ExplorerCauses,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
@@ -401,7 +401,7 @@ begin
   mSeries.ByCause :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.TestsGroupByCause;
+      Result := TAtlasTestingSettings.Current.TestsGroupByCause;
     end;
   mSeries.HasHung :=
     function: Boolean
@@ -544,7 +544,7 @@ begin
   // Vor den Filtern: Ohne Kopfzeile gelten ihre Filter nicht mehr.
   TAtlasIdeExplorerChanges.ShowHeader(mFrame, FNodes);
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
-    TAtlasSettings.Current.TestsSlowMs);
+    TAtlasTestingSettings.Current.TestsSlowMs);
   if Lists <> nil then
   begin
     // Im Reiter einer Testliste (#2167) nur deren Tests.
@@ -638,7 +638,7 @@ end;
 
 class function TAtlasIdeTestExplorer.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsWindow;
+  Result := TAtlasTestingSettings.Shared.TestRun and TAtlasTestingSettings.Current.TestsWindow;
 end;
 
 procedure TAtlasIdeTestExplorer.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -709,7 +709,7 @@ begin
   // Die Einzelheiten einer Kopfzeile (#2402) sind die ihres ersten Tests.
   ANode := TAtlasIdeExplorerCauses.Representative(ANode, FNodes, StatusInput(FProject).Cases, FRefs);
   mName := TAtlasTestExplorerChoice.DetailName(FNodes, ANode);
-  mFrame.SetLog(FLogs.Lines(FProject, mName, FRefs, mCount), mCount, TAtlasSettings.Current.TestsLog);
+  mFrame.SetLog(FLogs.Lines(FProject, mName, FRefs, mCount), mCount, TAtlasTestingSettings.Current.TestsLog);
   if mName = '' then
   begin
     mFrame.SetDetails(nil);
@@ -799,7 +799,7 @@ end;
 
 procedure TAtlasIdeTestExplorer.ShowFailedRun(const AProject: string);
 begin
-  if not TAtlasSettings.Current.TestsWindowOnFailure or not Wanted then
+  if not TAtlasTestingSettings.Current.TestsWindowOnFailure or not Wanted then
   begin
     Exit;
   end;

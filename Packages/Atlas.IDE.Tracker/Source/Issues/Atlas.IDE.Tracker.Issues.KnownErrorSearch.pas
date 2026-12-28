@@ -93,10 +93,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -251,7 +251,7 @@ var
   mKey: string;
 begin
   Result := Default(TAtlasKnownErrorsResult);
-  if (FContext = nil) or not TAtlasSettings.Current.IssuesDebugKnownErrors or (AReport.Project = '') then
+  if (FContext = nil) or not TAtlasTrackerIssuesSettings.Current.IssuesDebugKnownErrors or (AReport.Project = '') then
   begin
     Exit;
   end;

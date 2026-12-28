@@ -102,6 +102,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
@@ -120,8 +121,8 @@ end;
 
 function Shared: Boolean;
 begin
-  Result := SameText(TAtlasSettings.Current.DesignerSelectionSetsStorage,
-    TAtlasPluginSettings.cDesignerSetsShared);
+  Result := SameText(TAtlasDesignerSettings.Current.DesignerSelectionSetsStorage,
+    TAtlasDesignerSettings.cDesignerSetsShared);
 end;
 
 function StoreFile(const AFormFile: string): string;
@@ -145,7 +146,7 @@ end;
 function ShortcutText(AIndex: Integer): string;
 begin
   Result := '';
-  if TAtlasSettings.Current.DesignerSelectionSetsShortcuts
+  if TAtlasDesignerSettings.Current.DesignerSelectionSetsShortcuts
     and (TAtlasStateLogic.SelectionSetStores.ShortcutOf(AIndex) > 0) then
   begin
     Result := ' (' + TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsShortcut,
@@ -170,7 +171,7 @@ begin
   begin
     Exit(True);
   end;
-  Result := mSettings.DesignerSelectionSetsShortcuts and
+  Result := TAtlasDesignerSettings.From(mSettings).DesignerSelectionSetsShortcuts and
     (TAtlasStateLogic.SetMenu.ShortcutIndex(AKey, AShift = [ssCtrl, ssShift]) >= 0);
 end;
 

@@ -54,8 +54,6 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Host,
@@ -69,7 +67,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
-  Atlas.IDE.BuildPipeline.Shell.Compare;
+  Atlas.IDE.BuildPipeline.Shell.Compare,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 var
   /// <summary>Läufer der Builds auf Auftrag (#261); lebt mit dem Teil BuildPipeline.</summary>
@@ -204,12 +203,13 @@ begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
-  mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasSettings.Current.BuildSummary, AVerdict);
+  mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasPipelineShellSettings.Current.BuildSummary, AVerdict);
   mCompare := TAtlasPipelineCompare.Evaluate(AMessages, AProject, AVerdict);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mView,
+      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasPipelineShellSettings.Current.BuildSummary,
+        mView,
         mCompare);
     end);
   for mFailure in TAtlasBuildPipeline.Announce(mMessages, mProject, mVerdict) do
@@ -320,12 +320,12 @@ end;
 class function TAtlasPipelineBuilds.Evaluate(const AScope: IAtlasModuleScope;
   const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject; ASucceeded: Boolean): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasPipelineShellValues;
 begin
   // Basislinie über den Server, build.zeroHints und build.warningsAsErrors; die Folgen bei Server-Frage später im
   // Hauptthread.
   Result := True;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasPipelineShellSettings.Current;
   TAtlasBuildVerdicts.Run(AMessages, ASucceeded,
     TAtlasBuildVerdictSettings.Create(mSettings.BuildZeroHints, mSettings.BuildWarningsAsErrors),
     BaselineClassifier(AScope, AProject.FileName), VerdictDone(AMessages, AProject));

@@ -192,9 +192,9 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.CommentPlan,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.Services,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -373,7 +373,7 @@ end;
 
 class function TAtlasIdeCommentService.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesCommentEditor;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesCommentEditor;
 end;
 
 { TAtlasIdeCommentAssist }
@@ -644,7 +644,7 @@ end;
 
 function TAtlasIdeCommentAssist.Snippets: TArray<TAtlasCommentSnippet>;
 begin
-  Result := TAtlasCommentSnippets.Read(TAtlasSettings.Current.IssuesCommentSnippets,
+  Result := TAtlasCommentSnippets.Read(TAtlasTrackerIssuesSettings.Current.IssuesCommentSnippets,
     TAtlasStrings.Language = TAtlasLanguage.English);
 end;
 

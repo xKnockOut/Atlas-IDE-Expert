@@ -47,12 +47,12 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Shell.Settings;
 
 const
   /// <summary>Zahlen ab hier zeigt das Zeichen als „9+“.</summary>
@@ -85,7 +85,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerShellSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 procedure TAtlasIdeDebugThreadsGutter.Track(const AFileName, AText: string; AOpened: Boolean);

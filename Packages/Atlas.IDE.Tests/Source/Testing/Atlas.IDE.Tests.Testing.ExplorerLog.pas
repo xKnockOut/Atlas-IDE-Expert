@@ -53,7 +53,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
@@ -86,7 +86,7 @@ begin
   begin
     Exit;
   end;
-  mNew := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasSettings.Current.TestsLogMaxLines);
+  mNew := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasTestingSettings.Current.TestsLogMaxLines);
   if FRuns.TryGetValue(KeyOf(AProject), mOld) then
   begin
     mNew := TAtlasTestLog.Merged(mOld, mNew);

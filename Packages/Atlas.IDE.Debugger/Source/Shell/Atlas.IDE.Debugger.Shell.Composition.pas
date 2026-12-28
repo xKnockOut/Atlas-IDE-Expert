@@ -35,7 +35,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Shell.SettingsSection,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Shell.SettingsParts,
   System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -158,7 +159,7 @@ begin
     TAtlasFeaturePart.When('DisplayRules',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.DebugDisplayRules;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasDebuggerSettings.Current.DebugDisplayRules;
       end,
       function: Boolean
       begin
@@ -172,19 +173,12 @@ begin
   Result := TAtlasFeaturePart.When('DebugStepFilter',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugStepFilters;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugStepFilters;
     end,
     function: Boolean
     begin
       Result := TAtlasIdeDebugStepFilter.Started;
     end, TAtlasIdeDebugStepFilter.Start, TAtlasIdeDebugStepFilter.Release);
-end;
-
-/// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
-/// ausgeschaltet einstellen lässt.</summary>
-procedure ProvideSettingsSections;
-begin
-  TAtlasDebugSettingsSection.ProvideIn(GScope);
 end;
 
 /// <summary>Alle Teile in ihrer Startreihenfolge; Werte und Ausdrücke aus Atlas.IDE.Debugger.Shell.Values.
@@ -200,7 +194,7 @@ end;
 
 function DebugEvaluateVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugEvaluateWindow;
+  Result := TAtlasDebuggerSettings.Current.DebugEvaluateWindow;
 end;
 
 /// <summary>Fenster „Auswerten“ (#784) und der Dialog der IDE daneben, Fenster „Variablen“ (#853); nur sichtbar,
@@ -352,7 +346,7 @@ begin
   ProvideRun(GScope);
   // Haltepunkte mit Aufrufer in der Rinne (#2548).
   ProvideBreakpoints(GScope);
-  ProvideSettingsSections;
+  ProvideSettings(GScope);
   Result := True;
 end;
 

@@ -36,7 +36,6 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Style.Palette,
   Atlas.VersionControl.Repository.Contract,
@@ -56,7 +55,8 @@ uses
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Notice,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ServerAsk;
+  Atlas.IDE.VersionControl.Shell.ServerAsk,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 const
   /// <summary>Zeitlimit je Scheibe; der Server antwortet sonst nach seiner Vorgabe von wenigen Sekunden.</summary>
@@ -228,12 +228,12 @@ begin
   AServices.BeforeCommit :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.VcsCheckChangesBeforeCommit;
+      Result := TAtlasVersionControlShellSettings.Current.VcsCheckChangesBeforeCommit;
     end;
   AServices.ChangedLinesOnly :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.VcsCheckChangesChangedLinesOnly;
+      Result := TAtlasVersionControlShellSettings.Current.VcsCheckChangesChangedLinesOnly;
     end;
   AServices.ActiveProject :=
     function: string

@@ -31,6 +31,9 @@ type
     /// </summary>
     [Test]
     procedure VcsServersTable;
+    /// <summary>Jedes Feld von TAtlasVersionControlShellValues hat einen Namen aus dem Schema.</summary>
+    [Test]
+    procedure FieldsMatchCatalog;
   end;
 
 implementation
@@ -39,6 +42,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.IDE.Base.Settings.Hosting.Page,
@@ -50,6 +54,12 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Base.Settings.Hosting.Marks,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings,
+  Atlas.IDE.VersionControl.Branching.Hosting.Settings,
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Settings,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Settings,
+  Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.Base.Foundation.SettingsSections,
@@ -59,6 +69,7 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsProjects,
   Atlas.IDE.VersionControl.Shell.SettingsTools,
   Atlas.IDE.VersionControl.Shell.SettingsSection,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Settings,
   Atlas.Plugin.Registration.Contract;
 
 var
@@ -333,44 +344,46 @@ begin
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsExternalsShow);
   Assert.AreEqual('without', ASaved.VcsExternalsUpdate);
-  Assert.IsTrue(ASaved.VcsConflictsEnabled);
-  Assert.IsFalse(ASaved.VcsConflictsBlockBuild);
-  Assert.AreEqual('always', ASaved.VcsConflictsMarkResolved);
-  Assert.AreEqual('ask', ASaved.VcsExternalsOnBranch);
-  Assert.AreEqual('always', ASaved.VcsExternalsSuggestBranch);
+  Assert.IsTrue(TAtlasConflictsSettings.From(ASaved).VcsConflictsEnabled);
+  Assert.IsFalse(TAtlasConflictsSettings.From(ASaved).VcsConflictsBlockBuild);
+  Assert.AreEqual('always', TAtlasConflictsSettings.From(ASaved).VcsConflictsMarkResolved);
+  Assert.AreEqual('ask', TAtlasBranchingSettings.From(ASaved).VcsExternalsOnBranch);
+  Assert.AreEqual('always', TAtlasBranchingSettings.From(ASaved).VcsExternalsSuggestBranch);
   // FPC schreibt JSON mit Leerzeichen nach ':' und ',', Delphi ohne: ohne Leerzeichen vergleichen.
-  Assert.AreEqual('[{"source":"^/Packages/Basis","onBranch":"keep"}]', ASaved.VcsExternalsRules.Replace(' ', ''));
+  Assert.AreEqual('[{"source":"^/Packages/Basis","onBranch":"keep"}]',
+    TAtlasBranchingSettings.From(ASaved).VcsExternalsRules.Replace(' ', ''));
   GSection.Branch.VcsExternalsRules.Text := '^/Packages/Basis = keep'#13#10'kaputt';
   APage.SaveTo(ASaved);
-  Assert.AreEqual('[{"source":"^/Packages/Basis","onBranch":"keep"}]', ASaved.VcsExternalsRules.Replace(' ', ''));
+  Assert.AreEqual('[{"source":"^/Packages/Basis","onBranch":"keep"}]',
+    TAtlasBranchingSettings.From(ASaved).VcsExternalsRules.Replace(' ', ''));
   APage.LoadFrom(ASaved);
   Assert.AreEqual('^/Packages/Basis = keep', GSection.Branch.VcsExternalsRules.Text);
   Assert.AreEqual(2, GSection.Branch.VcsExternalsOnBranch.Choice);
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsBranchConfirm);
-  Assert.IsFalse(ASaved.VcsMergeRisks);
-  Assert.IsFalse(ASaved.VcsLocalHistory);
-  Assert.AreEqual(30, ASaved.VcsLocalHistoryDays);
-  Assert.AreEqual(1000, ASaved.VcsLocalHistoryMaxMB);
-  Assert.AreEqual('*.rc', ASaved.VcsLocalHistoryExclude);
-  Assert.IsFalse(ASaved.VcsGeneratedFiles);
-  Assert.IsFalse(ASaved.VcsBranchesShow);
-  Assert.IsTrue(ASaved.VcsCommitMessageFillDialog);
-  Assert.IsTrue(ASaved.VcsCheckChangesBeforeCommit);
-  Assert.IsTrue(ASaved.VcsCheckChangesChangedLinesOnly);
-  Assert.IsTrue(ASaved.VcsCommitSplit);
-  Assert.IsFalse(ASaved.VcsStructuredDiff);
-  Assert.IsFalse(ASaved.VcsStructuredDiffHideMoved);
-  Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
-  Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);
-  Assert.AreEqual('checkout', ASaved.VcsBranchSvnAfter);
-  Assert.AreEqual('D:\Branches\{name}', ASaved.VcsBranchSvnCheckoutFolder);
-  Assert.AreEqual('Neu: {kennung}', ASaved.VcsBranchSvnMessage);
+  Assert.IsFalse(TAtlasVersionControlShellSettings.From(ASaved).VcsMergeRisks);
+  Assert.IsFalse(TAtlasVersionControlShellSettings.From(ASaved).VcsLocalHistory);
+  Assert.AreEqual(30, TAtlasVersionControlShellSettings.From(ASaved).VcsLocalHistoryDays);
+  Assert.AreEqual(1000, TAtlasVersionControlShellSettings.From(ASaved).VcsLocalHistoryMaxMB);
+  Assert.AreEqual('*.rc', TAtlasVersionControlShellSettings.From(ASaved).VcsLocalHistoryExclude);
+  Assert.IsFalse(TAtlasGeneratedFilesSettings.From(ASaved).VcsGeneratedFiles);
+  Assert.IsFalse(TAtlasBranchOverviewSettings.From(ASaved).VcsBranchesShow);
+  Assert.IsTrue(TAtlasVersionControlShellSettings.From(ASaved).VcsCommitMessageFillDialog);
+  Assert.IsTrue(TAtlasVersionControlShellSettings.From(ASaved).VcsCheckChangesBeforeCommit);
+  Assert.IsTrue(TAtlasVersionControlShellSettings.From(ASaved).VcsCheckChangesChangedLinesOnly);
+  Assert.IsTrue(TAtlasCommitSplitSettings.From(ASaved).VcsCommitSplit);
+  Assert.IsFalse(TAtlasUnitCompareSettings.From(ASaved).VcsStructuredDiff);
+  Assert.IsFalse(TAtlasUnitCompareSettings.From(ASaved).VcsStructuredDiffHideMoved);
+  Assert.AreEqual('^/branches/{kennung}', TAtlasBranchingSettings.From(ASaved).VcsBranchSvnLocation);
+  Assert.AreEqual('workingCopy', TAtlasBranchingSettings.From(ASaved).VcsBranchSvnSource);
+  Assert.AreEqual('checkout', TAtlasBranchingSettings.From(ASaved).VcsBranchSvnAfter);
+  Assert.AreEqual('D:\Branches\{name}', TAtlasBranchingSettings.From(ASaved).VcsBranchSvnCheckoutFolder);
+  Assert.AreEqual('Neu: {kennung}', TAtlasBranchingSettings.From(ASaved).VcsBranchSvnMessage);
   Assert.AreEqual('git', ASaved.VcsProvider);
   Assert.AreEqual('D:\Git\git.exe', ASaved.VcsGitPath);
   Assert.AreEqual('D:\Tools\svn.exe', ASaved.VcsSvnPath);
   Assert.AreEqual(120, ASaved.VcsTimeoutSeconds);
-  Assert.IsFalse(ASaved.VcsStructureView);
+  Assert.IsFalse(TAtlasVersionControlShellSettings.From(ASaved).VcsStructureView);
 end;
 procedure TAtlasSettingsPageVcsTests.VcsPageLocatesChecksAndShowsProject;
 var
@@ -782,6 +795,12 @@ begin
     FreePage;
     mProbe.Free;
   end;
+end;
+
+procedure TAtlasSettingsPageVcsTests.FieldsMatchCatalog;
+begin
+  Assert.AreEqual('', TModuleSettingsCheck<TAtlasVersionControlShellValues>.Faults(
+    TAtlasVersionControlShellSettings.Create));
 end;
 
 initialization

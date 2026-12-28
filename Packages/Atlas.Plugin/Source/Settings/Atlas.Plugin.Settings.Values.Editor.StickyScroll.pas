@@ -11,14 +11,6 @@ interface
 uses
   Atlas.Plugin.Settings.Exchange;
 
-const
-  /// <summary>Grenzen für editor.stickyScrollMaxLines (#506).</summary>
-  cMinStickyLines = 1;
-  cMaxStickyLines = 10;
-  /// <summary>Grenzen für editor.stickyScrollBlockMinLines (#1230).</summary>
-  cMinStickyBlockLines = 5;
-  cMaxStickyBlockLines = 1000;
-
 type
   /// <summary>Plugin-Einstellungen: Sticky Scroll und Brotkrumen.</summary>
   TAtlasPluginStickyScrollSettings = record
@@ -64,43 +56,13 @@ type
     /// <summary>Navigationsleiste der IDE („Typ suchen“/„Methode suchen“) ausblenden, solange die
     /// Brotkrumenleiste an ist (editor.breadcrumbsHideIdeToolbar).</summary>
     BreadcrumbsHideIdeToolbar: Boolean;
-    /// <summary>Mitlaufender Kopf (#506, editor.stickyScroll, experimentell).</summary>
-    StickyScroll: Boolean;
-    /// <summary>Höchstzahl seiner Zeilen, MinStickyLines bis MaxStickyLines (#506,
-    /// editor.stickyScrollMaxLines).</summary>
-    StickyScrollMaxLines: Integer;
-    /// <summary>Was der Kopf zeigt (editor.stickyScrollTypes, …Routines): Klassen/Records und Routinen der
-    /// Gliederung.</summary>
-    StickyScrollTypes: Boolean;
-    StickyScrollRoutines: Boolean;
-    /// <summary>Große if/else-Blöcke im Kopf (#1230, editor.stickyScrollBlocks).</summary>
-    StickyScrollBlocks: Boolean;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    StickyScrollLoops: Boolean;
-    StickyScrollTry: Boolean;
-    StickyScrollCase: Boolean;
-    StickyScrollWith: Boolean;
-    /// <summary>Mindestlänge solcher Blöcke in Zeilen, MinStickyBlockLines bis MaxStickyBlockLines (#1230,
-    /// editor.stickyScrollBlockMinLines).</summary>
-    StickyScrollBlockMinLines: Integer;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginStickyScrollSettings; static;
-    /// <summary>Werte in ihre Grenzen bringen.</summary>
-    procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
-
-uses
-  System.Math;
-
-const
-  /// <summary>Vorgaben: Zeilen im Sticky Scroll und Mindestlänge seiner Blöcke in Zeilen.</summary>
-  cDefaultStickyLines = 3;
-  cDefaultBlockMinLines = 25;
 
 { TAtlasPluginStickyScrollSettings }
 
@@ -124,22 +86,6 @@ begin
   Result.BreadcrumbsMetrics := True;
   Result.BreadcrumbsIdeColors := True;
   Result.BreadcrumbsHideIdeToolbar := True;
-  Result.StickyScroll := True;
-  Result.StickyScrollMaxLines := cDefaultStickyLines;
-  Result.StickyScrollTypes := True;
-  Result.StickyScrollRoutines := True;
-  Result.StickyScrollBlocks := True;
-  Result.StickyScrollLoops := False;
-  Result.StickyScrollTry := False;
-  Result.StickyScrollCase := False;
-  Result.StickyScrollWith := False;
-  Result.StickyScrollBlockMinLines := cDefaultBlockMinLines;
-end;
-
-procedure TAtlasPluginStickyScrollSettings.Normalize;
-begin
-  StickyScrollMaxLines := EnsureRange(StickyScrollMaxLines, cMinStickyLines, cMaxStickyLines);
-  StickyScrollBlockMinLines := EnsureRange(StickyScrollBlockMinLines, cMinStickyBlockLines, cMaxStickyBlockLines);
 end;
 
 procedure TAtlasPluginStickyScrollSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -162,16 +108,6 @@ begin
   AIo.Flag('BreadcrumbsMetrics', BreadcrumbsMetrics);
   AIo.Flag('BreadcrumbsIdeColors', BreadcrumbsIdeColors);
   AIo.Flag('BreadcrumbsHideIdeToolbar', BreadcrumbsHideIdeToolbar);
-  AIo.Flag('StickyScroll', StickyScroll);
-  AIo.Number('StickyScrollMaxLines', StickyScrollMaxLines);
-  AIo.Flag('StickyScrollTypes', StickyScrollTypes);
-  AIo.Flag('StickyScrollRoutines', StickyScrollRoutines);
-  AIo.Flag('StickyScrollBlocks', StickyScrollBlocks);
-  AIo.Flag('StickyScrollLoops', StickyScrollLoops);
-  AIo.Flag('StickyScrollTry', StickyScrollTry);
-  AIo.Flag('StickyScrollCase', StickyScrollCase);
-  AIo.Flag('StickyScrollWith', StickyScrollWith);
-  AIo.Number('StickyScrollBlockMinLines', StickyScrollBlockMinLines);
 end;
 
 end.

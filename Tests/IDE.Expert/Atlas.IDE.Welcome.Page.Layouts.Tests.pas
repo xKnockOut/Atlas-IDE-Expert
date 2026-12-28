@@ -499,10 +499,10 @@ var
 begin
   // Akzeptanz: das Auge an „Testergebnisse“ setzt welcomePage.tests aus; Einschalten blendet wieder ein.
   mSettings := TAtlasWelcomeCustomizing.WithSection(TAtlasPluginSettings.Defaults, TAtlasWelcomeIds.cTests, False);
-  Assert.IsFalse(mSettings.WelcomePageTests);
+  Assert.IsFalse(FlagSetting(mSettings, 'WelcomePageTests'));
   Assert.AreEqual(TAtlasWelcomeIds.cTests, Joined(TAtlasWelcomeCustomizing.Hidden(mSettings,
     [TAtlasWelcomeIds.cState, TAtlasWelcomeIds.cTests, 'plugin.fremd'])));
-  mSettings.WelcomePageTests := True;
+  PutSetting(mSettings, 'WelcomePageTests', True);
   Assert.AreEqual('', Joined(TAtlasWelcomeCustomizing.Hidden(mSettings, [TAtlasWelcomeIds.cTests])));
   // „Neu in Atlas“ ist eine Auswahl: aus = off, an = afterUpdate.
   mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cNews, False);
@@ -521,7 +521,7 @@ var
   mSlot: TAtlasWelcomeSlot;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageTests := False;
+  PutSetting(mSettings, 'WelcomePageTests', False);
   PutSetting(mSettings, 'WelcomePageColumns', 3);
   mLayouts := TAtlasWelcomeCustomizing.Load(mSettings);
   Assert.AreEqual(3, mLayouts.Current.Columns);
@@ -537,7 +537,7 @@ var
   mLayouts: TAtlasWelcomeLayouts;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageTests := False;
+  PutSetting(mSettings, 'WelcomePageTests', False);
   mSettings := TAtlasWelcomeCustomizing.Stored(mSettings, TAtlasWelcomeCustomizing.Load(mSettings));
   Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts,
     'Ausblenden allein ist kein eigenes Layout');
@@ -562,17 +562,17 @@ begin
   Assert.IsTrue(Step(mLayouts.Added('Präsentation', mNext), mLayouts, mNext));
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.WithVisible(TAtlasWelcomeIds.cTests, False).WithColumns(1));
   mSettings := TAtlasWelcomeCustomizing.Applied(mSettings, mLayouts);
-  Assert.IsFalse(mSettings.WelcomePageTests);
+  Assert.IsFalse(FlagSetting(mSettings, 'WelcomePageTests'));
   Assert.AreEqual('Präsentation', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
   Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Arbeit');
   Assert.AreEqual('Arbeit', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
-  Assert.IsTrue(mSettings.WelcomePageTests);
+  Assert.IsTrue(FlagSetting(mSettings, 'WelcomePageTests'));
   Assert.AreEqual(2, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   // In „Arbeit“ ausgeblendet: gilt nur dort.
   PutSetting(mSettings, 'WelcomePageHelp', False);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Präsentation');
-  Assert.IsFalse(mSettings.WelcomePageTests);
+  Assert.IsFalse(FlagSetting(mSettings, 'WelcomePageTests'));
   Assert.IsTrue(TAtlasWelcomeSettings.From(mSettings).WelcomePageHelp);
   Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Arbeit');
@@ -589,7 +589,7 @@ var
 begin
   // Akzeptanz: „Zurücksetzen“ stellt das Atlas-Layout her; ausgeblendete Bereiche bleiben aus.
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageTests := False;
+  PutSetting(mSettings, 'WelcomePageTests', False);
   mLayouts := TAtlasWelcomeCustomizing.Load(mSettings);
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(TAtlasWelcomeIds.cState, 0, '').WithWidth(
     TAtlasWelcomeIds.cNews, 2).WithColumns(3));
@@ -598,7 +598,7 @@ begin
   mSettings := TAtlasWelcomeCustomizing.Reset(mSettings);
   Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts, 'ein Layout wie Atlas: Vorgabe');
   Assert.AreEqual(2, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
-  Assert.IsFalse(mSettings.WelcomePageTests);
+  Assert.IsFalse(FlagSetting(mSettings, 'WelcomePageTests'));
   // Gleich der Vorgabe mit denselben Einstellungen (Sichtbarkeit aus den Schaltern).
   mExpected := TAtlasWelcomeCustomizing.Load(mSettings).Current;
   Assert.AreEqual(TAtlasWelcomeLayout.Atlas.ToJson, TAtlasWelcomeCustomizing.EverySlotCounted(mExpected).ToJson);
@@ -667,8 +667,8 @@ begin
   Assert.IsTrue(TAtlasWelcomeCustomizing.IsOn(mSettings, TAtlasWelcomeIds.cVersions), 'Vorgabe an');
   // Auge an der Kachel: setzt welcomePage.versions aus, der Platz bleibt.
   mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cVersions, False);
-  Assert.IsFalse(mSettings.WelcomePageVersions);
-  Assert.IsTrue(mSettings.WelcomePageSprint, 'nur diese Kachel');
+  Assert.IsFalse(FlagSetting(mSettings, 'WelcomePageVersions'));
+  Assert.IsTrue(FlagSetting(mSettings, 'WelcomePageSprint'), 'nur diese Kachel');
   Assert.IsTrue(TAtlasWelcomeCustomizing.Load(mSettings).Current.SlotOf(TAtlasWelcomeIds.cVersions, mSlot));
   Assert.IsFalse(mSlot.Visible);
   Assert.AreEqual(TAtlasWelcomeIds.cVersions, Joined(TAtlasWelcomeCustomizing.Hidden(mSettings,

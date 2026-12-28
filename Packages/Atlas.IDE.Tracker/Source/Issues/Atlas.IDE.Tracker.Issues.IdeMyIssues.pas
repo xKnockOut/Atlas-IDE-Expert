@@ -227,7 +227,7 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.QueryNarrowing,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -381,7 +381,7 @@ begin
       ABase.Together.Filter);
     mGroups := mGroups + [mGroup];
   end;
-  Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasSettings.Current.IssuesAllProjectsPerGroup);
+  Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasTrackerIssuesSettings.Current.IssuesAllProjectsPerGroup);
 end;
 
 /// <summary>„Alle zusammen“ (#2645): eine Liste aus den Ansichten aller Tracker-Projekte auf der Ansicht ABase des
@@ -423,8 +423,8 @@ begin
   mState := AContext.StateOf(AView.Project);
   mState.CountFor(ACached.Target);
   AView.QueryCounts := TAtlasMyIssues.QueryCounts(mState, ACached.Queries);
-  AView.Picker := TAtlasSettings.Current.IssuesQueryPicker;
-  AView.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and mState.CountsExact;
+  AView.Picker := TAtlasTrackerIssuesSettings.Current.IssuesQueryPicker;
+  AView.QueryCountsExact := TAtlasTrackerIssuesSettings.Current.IssuesCountsQueries and mState.CountsExact;
   AView.QueryText := TAtlasQueryNarrowing.SentText(AProvider, ACached.Target);
   AView.Extra := AContext.Selection.ExtraOf(AView.Project);
   AView.CanNarrow := ACached.Target.Configured and not AContext.Selection.AllMode;
@@ -514,7 +514,7 @@ begin
   begin
     Exit;
   end;
-  mReactions := TAtlasSettings.Current.IssuesReactions;
+  mReactions := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
   Result := TAtlasMyIssuesPlan.InOrder(ViewOf(FContext.Selection.CurrentProject),
     TAtlasMyIssuesPlan.OrderOf(FContext.Selection.Order, mReactions), FContext.Selection.Filter);
   if FContext.Selection.TogetherMode then

@@ -188,7 +188,8 @@ uses
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
-  Atlas.Tests.Wait;
+  Atlas.Tests.Wait,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cProject = 'C:\Kasse\Kasse.dproj';
@@ -505,16 +506,16 @@ end;
 function TIssuesTilesTests.OnlyVersions: TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.WelcomePageSprint := False;
+  PutSetting(Result, 'WelcomePageSprint', False);
 end;
 
 function TIssuesTilesTests.AllProjects: TAtlasPluginSettings;
 begin
   Result := OnlyVersions;
   Result.WelcomePageIssues := True;
-  Result.IssuesProjectPicker := True;
-  Result.IssuesAllProjects := True;
-  Result.IssuesWelcomeProject := '*';
+  PutSetting(Result, 'IssuesProjectPicker', True);
+  PutSetting(Result, 'IssuesAllProjects', True);
+  PutSetting(Result, 'IssuesWelcomeProject', '*');
 end;
 
 procedure TIssuesTilesTests.SaveVersions(const ASetting: string);
@@ -559,7 +560,7 @@ var
 begin
   // Mit Vergleich wäre die Kachel ohne frühere Sprints immer fällig.
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesSprintCompare := False;
+  PutSetting(mSettings, 'IssuesSprintCompare', False);
   UseSettings(mSettings);
   StartTiles;
   FTiles.IssuesFetched(False);
@@ -575,7 +576,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := AllProjects;
-  mSettings.WelcomePageSprint := True;
+  PutSetting(mSettings, 'WelcomePageSprint', True);
   UseSettings(mSettings);
   StartTiles;
   FTiles.IssuesFetched(True);
@@ -648,7 +649,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := OnlyVersions;
-  mSettings.WelcomePageVersions := False;
+  PutSetting(mSettings, 'WelcomePageVersions', False);
   UseSettings(mSettings);
   StartTiles;
   FTiles.Versions.Shown;
@@ -663,7 +664,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := OnlyVersions;
-  mSettings.WelcomePageVersions := False;
+  PutSetting(mSettings, 'WelcomePageVersions', False);
   UseSettings(mSettings);
   StartTiles;
   FTiles.BoardVersions.Shown;
@@ -673,7 +674,7 @@ begin
   FBoard.FVisible := True;
   FTiles.IssuesFetched(True);
   Assert.AreEqual(1, FTransports, 'zu sehen, auch ohne die Kachel');
-  mSettings.IssuesBoard := False;
+  PutSetting(mSettings, 'IssuesBoard', False);
   UseSettings(mSettings);
   FTiles.IssuesFetched(True);
   Assert.AreEqual(1, FTransports, 'Board ausgeschaltet');
@@ -792,9 +793,9 @@ begin
   Assert.AreEqual<TAtlasTrackerVersionsStatus>(TAtlasTrackerVersionsStatus.Loading, FTiles.Versions.View.Status,
     'Stand eines anderen Felds');
   mSettings := OnlyVersions;
-  mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "' + cServer + '"}]';
-  mSettings.IssuesProjects := '[{"match": "C:\\Lager", "connection": "Firma", "project": "KASSE", ' +
-    '"versionField": "Beheben in"}]';
+  PutSetting(mSettings, 'IssuesConnections', '[{"name": "Firma", "provider": "youtrack", "url": "' + cServer + '"}]');
+  PutSetting(mSettings, 'IssuesProjects', '[{"match": "C:\\Lager", "connection": "Firma", "project": "KASSE", ' +
+    '"versionField": "Beheben in"}]');
   UseSettings(mSettings);
   Assert.AreEqual<TAtlasTrackerVersionsStatus>(TAtlasTrackerVersionsStatus.Ready, FTiles.Versions.View.Status);
   Assert.AreEqual<TAtlasTrackerVersionsStatus>(TAtlasTrackerVersionsStatus.Ready,

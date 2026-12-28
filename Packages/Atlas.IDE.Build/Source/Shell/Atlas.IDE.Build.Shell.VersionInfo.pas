@@ -29,11 +29,11 @@ type
 implementation
 
 uses
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.VersionInfo.Contract,
@@ -206,7 +206,7 @@ begin
   mServices.AutoMode :=
     function: TAtlasVersionAutoMode
     begin
-      Result := TAtlasVersionInfoView.AutoModeOf(TAtlasIdeSettings.Current.DialogsVersionInfoAutoIncrement);
+      Result := TAtlasVersionInfoView.AutoModeOf(TAtlasBuildShellSettings.Current.DialogsVersionInfoAutoIncrement);
     end;
   mServices.Message := HostMessage;
   TAtlasIdeVersionInfo.Install(mServices);

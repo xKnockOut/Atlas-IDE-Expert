@@ -146,12 +146,12 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommitPulls,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Was die Feldleiste von AHooks braucht; den Rest verdrahtet TAtlasIssueWiring.</summary>
 function FieldHooks(const AHooks: TAtlasIssuePartsHooks): TAtlasIssueFieldsHooks;
@@ -276,7 +276,7 @@ begin
   mHooks.Connections :=
     function: TArray<TAtlasTrackerConnection>
     begin
-      Result := TAtlasTrackerConnections.Read(TAtlasSettings.Current.IssuesConnections);
+      Result := TAtlasTrackerConnections.Read(TAtlasTrackerIssuesSettings.Current.IssuesConnections);
     end;
   mHooks.Origin :=
     function(AFolder: string): string

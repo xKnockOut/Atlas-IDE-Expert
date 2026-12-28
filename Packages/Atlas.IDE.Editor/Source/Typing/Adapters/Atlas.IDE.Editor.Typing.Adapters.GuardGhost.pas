@@ -37,7 +37,8 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Typing.GuardGhost;
+  Atlas.IDE.Editor.Typing.GuardGhost,
+  Atlas.IDE.Editor.Typing.Settings;
 
 const
   /// <summary>Wartezeit auf den Server; danach kein Vorschlag.</summary>
@@ -53,7 +54,7 @@ end;
 
 function TAtlasGuardGhostProvider.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.SuggestionsGuard;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasSuggestionsSettings.Current.SuggestionsGuard;
 end;
 
 function TAtlasGuardGhostProvider.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;

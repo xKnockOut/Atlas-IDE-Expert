@@ -46,7 +46,8 @@ uses
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Renames,
   Atlas.Plugin.Settings.QueryMigration,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.TestSupport;
 
 /// <summary>Katalog mit Text-, Wahrheits- und Zahleinstellung unter neuem Namen, je mit früherem Namen.</summary>
 function TestCatalog: TAtlasSettingsCatalog;
@@ -236,13 +237,14 @@ begin
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.Load(mStore);
     Assert.IsTrue(mSettings.WelcomePageIssues, 'Schalter des Bereichs bleibt');
-    Assert.AreEqual('youtrack', mSettings.IssuesTracker);
-    Assert.AreEqual('[{"name": "Standard", "query": "assignee: meine #Ungelöst"}]', mSettings.IssuesQueries);
-    Assert.AreEqual('remember', mSettings.IssuesStart);
-    Assert.AreEqual('bugfix/{kennung}', mSettings.IssuesBranchPattern);
+    Assert.AreEqual('youtrack', TextSetting(mSettings, 'IssuesTracker'));
+    Assert.AreEqual('[{"name": "Standard", "query": "assignee: meine #Ungelöst"}]',
+      TextSetting(mSettings, 'IssuesQueries'));
+    Assert.AreEqual('remember', TextSetting(mSettings, 'IssuesStart'));
+    Assert.AreEqual('bugfix/{kennung}', TextSetting(mSettings, 'IssuesBranchPattern'));
     Assert.AreEqual('develop', mSettings.IssuesBranchBase);
-    Assert.AreEqual('[{kennung}] ', mSettings.IssuesCommitPattern);
-    Assert.IsFalse(mSettings.TrackerLogin, 'Registry-Name unverändert');
+    Assert.AreEqual('[{kennung}] ', TextSetting(mSettings, 'IssuesCommitPattern'));
+    Assert.IsFalse(FlagSetting(mSettings, 'TrackerLogin'), 'Registry-Name unverändert');
     Assert.IsFalse((mStore as IAtlasSettingsNames).Contains('WelcomePageIssuesQuery'));
     Assert.AreEqual('Einstellung welcomePage.issues.tracker heißt jetzt issues.tracker; Wert übernommen',
       mRenames[0].LogLine);
@@ -318,8 +320,8 @@ begin
     Assert.IsTrue(mHistory.LoadJson('[{"changedAt":"2026-10-27T10:00:00.000Z","settings":' +
       '{"WelcomePageIssuesQuery":"label:bug","WelcomePageIssuesTracker":"github"}}]'));
     Assert.AreEqual(1, Integer(mHistory.Count));
-    Assert.AreEqual('[{"name": "Standard", "query": "label:bug"}]', mHistory[0].Settings.IssuesQueries);
-    Assert.AreEqual('github', mHistory[0].Settings.IssuesTracker);
+    Assert.AreEqual('[{"name": "Standard", "query": "label:bug"}]', TextSetting(mHistory[0].Settings, 'IssuesQueries'));
+    Assert.AreEqual('github', TextSetting(mHistory[0].Settings, 'IssuesTracker'));
   finally
     mHistory.Free;
   end;

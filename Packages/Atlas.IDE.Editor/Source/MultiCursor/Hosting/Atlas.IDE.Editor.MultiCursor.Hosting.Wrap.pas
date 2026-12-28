@@ -69,7 +69,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot;
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings;
 
 function EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition; ATabWidth: Integer): TOTAEditPos;
 begin
@@ -221,7 +222,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := (FRules <> nil) and mSettings.Enabled and mSettings.WrapSelection;
+  Result := (FRules <> nil) and mSettings.Enabled and TAtlasMultiCursorSettings.From(mSettings).WrapSelection;
 end;
 
 class function TAtlasIdeWrapSelection.Chars: string;
@@ -232,7 +233,7 @@ begin
   end
   else
   begin
-    Result := FRules.WrapChars(TAtlasEditorSettings.Current.WrapSelectionChars);
+    Result := FRules.WrapChars(TAtlasMultiCursorSettings.Current.WrapSelectionChars);
   end;
 end;
 

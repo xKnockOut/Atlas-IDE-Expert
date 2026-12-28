@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.QueryChoice;
 
@@ -20,7 +20,7 @@ type
     FFolder: string;
     FChoice: TAtlasQueryChoice;
     FTarget: TAtlasTrackerTarget;
-    FSettings: TAtlasPluginSettings;
+    FSettings: TAtlasTrackerIssuesValues;
     /// <summary>Name der Abfrage, die ohne bzw. mit gemerkter Wahl ASelected gilt, und ihr Suchtext.</summary>
     function Chosen(const ASelected: string): string;
   public
@@ -48,6 +48,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.Files,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -66,7 +67,7 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasQueryChoice-' + TGUID.NewGuid.ToString);
   FChoice := TAtlasQueryChoice.Create(FFolder);
   FTarget := TAtlasTrackerTarget.Create('youtrack', 'https://firma.youtrack.cloud', 'ATL', '');
-  FSettings := TAtlasPluginSettings.Defaults;
+  FSettings := TAtlasTrackerIssuesSettings.Defaults;
   FSettings.IssuesQueries := '[{"name":"Fehler","query":"Type: Bug"}]';
   FChoice.Saved.Keep(FTarget, [SprintQuery]);
 end;
@@ -75,7 +76,7 @@ procedure TAtlasQueryChoiceTests.TearDown;
 begin
   FreeAndNil(FChoice);
   FTarget := Default(TAtlasTrackerTarget);
-  FSettings := Default(TAtlasPluginSettings);
+  FSettings := Default(TAtlasTrackerIssuesValues);
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
 end;
@@ -85,10 +86,13 @@ var
   mTarget: TAtlasTrackerTarget;
   mQueries: TArray<TAtlasTrackerQuery>;
   mIndex: Integer;
+  mPlugin: TAtlasPluginSettings;
 begin
+  mPlugin := TAtlasPluginSettings.Defaults;
+  TAtlasTrackerIssuesSettings.StoreIn(FSettings, mPlugin);
   mTarget := FTarget;
   mQueries := TAtlasQueryChoice.OwnQueries(FSettings, mTarget, '');
-  mIndex := FChoice.Choose(FSettings, ASelected, mTarget, mQueries);
+  mIndex := FChoice.Choose(mPlugin, ASelected, mTarget, mQueries);
   Result := mQueries[mIndex].Name + '|' + mTarget.Query;
 end;
 

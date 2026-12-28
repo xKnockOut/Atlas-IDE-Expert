@@ -134,6 +134,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Editor.LineItems,
   Atlas.IDE.Tests.Testing.Lens,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.Text.DUnitX,
   Atlas.Text.Json,
   Atlas.Text.Lines;
@@ -178,7 +179,7 @@ end;
 
 class function TAtlasCoveredBy.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.Enabled and ASettings.TestRun and ASettings.CodeLensCoveredBy;
+  Result := ASettings.Enabled and ASettings.TestRun and TAtlasTestingSettings.From(ASettings).CodeLensCoveredBy;
 end;
 
 class function TAtlasCoveredBy.IsTestUnit(const AText: string): Boolean;

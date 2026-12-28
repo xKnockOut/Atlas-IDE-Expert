@@ -13,7 +13,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.SavedQueryBook;
+  Atlas.IDE.Tracker.Issues.SavedQueryBook,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 type
   /// <summary>Abfragen eines Projekts, ihre Wahl und der zusätzliche Filter.</summary>
@@ -34,7 +35,7 @@ type
     destructor Destroy; override;
     /// <summary>Eigene Abfragen aus ASettings, die zu ATarget der Verbindung AConnection passen; ohne passende
     /// „Mir zugewiesen“.</summary>
-    class function OwnQueries(const ASettings: TAtlasPluginSettings; const ATarget: TAtlasTrackerTarget;
+    class function OwnQueries(const ASettings: TAtlasTrackerIssuesValues; const ATarget: TAtlasTrackerTarget;
       const AConnection: string): TArray<TAtlasTrackerQuery>; static;
     /// <summary>Ergänzt AQueries um die gespeicherten Suchen von ATarget und trägt in ATarget die gemerkte Abfrage
     /// ASelected ein, sonst die erste. Liefert deren Stelle; -1 ohne Abfragen.</summary>
@@ -77,7 +78,7 @@ begin
   inherited;
 end;
 
-class function TAtlasQueryChoice.OwnQueries(const ASettings: TAtlasPluginSettings;
+class function TAtlasQueryChoice.OwnQueries(const ASettings: TAtlasTrackerIssuesValues;
   const ATarget: TAtlasTrackerTarget; const AConnection: string): TArray<TAtlasTrackerQuery>;
 begin
   Result := TAtlasTrackerQueries.Available(TAtlasTrackerQueries.Read(ASettings.IssuesQueries), ATarget, AConnection,
@@ -87,13 +88,16 @@ end;
 
 function TAtlasQueryChoice.Choose(const ASettings: TAtlasPluginSettings; const ASelected: string;
   var ATarget: TAtlasTrackerTarget; var AQueries: TArray<TAtlasTrackerQuery>): Integer;
+var
+  mIssues: TAtlasTrackerIssuesValues;
 begin
+  mIssues := TAtlasTrackerIssuesSettings.From(ASettings);
   // Ohne Klappliste gäbe es keine Stelle, an der eine gespeicherte Suche zu wählen ist.
-  if ASettings.IssuesSavedQueries and ASettings.IssuesQueryPicker then
+  if mIssues.IssuesSavedQueries and mIssues.IssuesQueryPicker then
   begin
     AQueries := TAtlasTrackerQueries.WithSaved(AQueries, FSaved.QueriesOf(ATarget), ATarget);
   end;
-  Result := TAtlasTrackerQueries.Choose(AQueries, ASelected, ASettings.IssuesQueryPicker);
+  Result := TAtlasTrackerQueries.Choose(AQueries, ASelected, mIssues.IssuesQueryPicker);
   ATarget.Query := '';
   if Result >= 0 then
   begin

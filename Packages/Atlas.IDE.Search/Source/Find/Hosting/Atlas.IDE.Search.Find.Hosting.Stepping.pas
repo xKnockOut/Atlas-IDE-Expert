@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Text.Lines,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
@@ -172,7 +173,7 @@ begin
   mHits := FindLogic.FindAll(ALines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options,
     TAtlasIdeSearchSession.Last.Area);
   mIndex := FindLogic.TypingTarget(mHits, TAtlasIdeSearchSession.Origin,
-    TAtlasSettings.Current.SearchFromFirstHit);
+    TAtlasFindSettings.Current.SearchFromFirstHit);
   if mIndex < 0 then
   begin
     TAtlasIdeSearchEditor.PlaceCursor(AView, ALines, TAtlasIdeSearchSession.Origin);
@@ -495,7 +496,7 @@ begin
   end;
   // Über Dateien (#893): mit den Ergebnissen der Suche im Hintergrund.
   if FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) and
-    TAtlasSettings.Current.SearchMultiFile then
+    TAtlasFindSettings.Current.SearchMultiFile then
   begin
     Exit(TAtlasIdeSearchAcrossFiles.Next(ABackward));
   end;

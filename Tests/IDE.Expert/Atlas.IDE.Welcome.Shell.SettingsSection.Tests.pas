@@ -277,16 +277,16 @@ begin
   Assert.IsFalse(ASaved.WelcomePageTrends);
   Assert.AreEqual(100, ASaved.WelcomePageTrendsPoints, 'auf 2–100 begrenzt');
   Assert.AreEqual('warnings,todos,methodLength', TAtlasWelcomeSettings.From(ASaved).WelcomePageTrendsSeries);
-  Assert.IsFalse(ASaved.WelcomePageTests);
-  Assert.AreEqual(50, ASaved.WelcomePageTestsMaxFailures, 'auf 1–50 begrenzt');
-  Assert.IsTrue(ASaved.WelcomePageTestsCi);
-  Assert.AreEqual('jenkins', ASaved.WelcomePageTestsCiProvider);
-  Assert.AreEqual(1, ASaved.WelcomePageTestsCiIntervalMinutes, 'auf 1–1440 begrenzt');
-  Assert.IsFalse(ASaved.WelcomePageTestsCiNotify);
+  Assert.IsFalse(FlagSetting(ASaved, 'WelcomePageTests'));
+  Assert.AreEqual(50, NumberSetting(ASaved, 'WelcomePageTestsMaxFailures'), 'auf 1–50 begrenzt');
+  Assert.IsTrue(FlagSetting(ASaved, 'WelcomePageTestsCi'));
+  Assert.AreEqual('jenkins', TextSetting(ASaved, 'WelcomePageTestsCiProvider'));
+  Assert.AreEqual(1, NumberSetting(ASaved, 'WelcomePageTestsCiIntervalMinutes'), 'auf 1–1440 begrenzt');
+  Assert.IsFalse(FlagSetting(ASaved, 'WelcomePageTestsCiNotify'));
   Assert.IsFalse(ASaved.CiLogin);
   Assert.IsTrue(ASaved.WelcomePageIssues);
-  Assert.IsFalse(ASaved.WelcomePageSprint);
-  Assert.IsFalse(ASaved.WelcomePageVersions);
+  Assert.IsFalse(FlagSetting(ASaved, 'WelcomePageSprint'));
+  Assert.IsFalse(FlagSetting(ASaved, 'WelcomePageVersions'));
 end;
 
 procedure AssertSavedMore(const ASaved: TAtlasPluginSettings);
@@ -459,7 +459,7 @@ begin
     Assert.IsFalse(TAtlasWelcomeSettings.From(mSaved).WelcomePageCustomLayout);
     Assert.AreEqual('Vortrag', TAtlasWelcomeSettings.From(mSaved).WelcomePageActiveLayout);
     Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSaved).WelcomePageColumns);
-    Assert.IsFalse(mSaved.WelcomePageTests);
+    Assert.IsFalse(FlagSetting(mSaved, 'WelcomePageTests'));
     Assert.AreEqual('off', TAtlasWelcomeSettings.From(mSaved).WelcomePageWhatsNew);
     mLayouts := TAtlasWelcomeCustomizing.Load(mSaved);
     Assert.AreEqual(2, Integer(Length(mLayouts.Items)));

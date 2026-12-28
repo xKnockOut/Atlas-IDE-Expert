@@ -58,6 +58,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   System.SysUtils,
@@ -105,12 +106,12 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugPredictConditions;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugPredictConditions;
 end;
 
 class function TAtlasIdeDebugForecast.Arguments(const AUri: string; ALine: Integer): string;
 begin
-  Result := TAtlasDebugWhyHereSlot.Get.ForecastArguments(AUri, ALine, TAtlasSettings.Current.DebugPredictLines);
+  Result := TAtlasDebugWhyHereSlot.Get.ForecastArguments(AUri, ALine, TAtlasDebuggerSettings.Current.DebugPredictLines);
 end;
 
 function TAtlasIdeDebugForecast.Wanted: Boolean;
@@ -153,7 +154,7 @@ var
 begin
   // Erst die Zeile (billig ohne Vorhersage), dann die Einstellung.
   if not FForecast.Dimmed(AContext.FileName, AContext.LogicalLineNum - 1) or
-    not TAtlasSettings.Current.DebugPredictDimSkipped then
+    not TAtlasDebuggerSettings.Current.DebugPredictDimSkipped then
   begin
     Exit;
   end;

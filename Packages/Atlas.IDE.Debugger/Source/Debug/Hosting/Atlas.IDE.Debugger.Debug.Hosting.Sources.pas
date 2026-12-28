@@ -40,10 +40,10 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.SysUtils,
   System.IOUtils,
-  ToolsAPI,
-  Atlas.Plugin.Settings.Access;
+  ToolsAPI;
 
 { TAtlasIdeDebugSources }
 
@@ -56,7 +56,7 @@ begin
   if not FOwnCodeReady then
   begin
     FOwnCode := TAtlasDebugCallStackSlot.Get.NewOwnCode(
-      TAtlasDebugCallStackSlot.Get.ParseOwnFolders(TAtlasSettings.Current.DebugOwnCodeFolders));
+      TAtlasDebugCallStackSlot.Get.ParseOwnFolders(TAtlasDebuggerSettings.Current.DebugOwnCodeFolders));
     if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
     begin
       mGroup := mModules.MainProjectGroup;

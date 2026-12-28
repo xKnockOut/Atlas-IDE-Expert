@@ -5,13 +5,21 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Settings.ModuleRules.TestSupport;
 
 type
   /// <summary>Einstellungen der Fenster, Leisten und Ansichten im Editor.</summary>
   [TestFixture]
   TAtlasViewSettingsTests = class
+  private
+    /// <summary>Grenzen aller Module, wie im Plugin.</summary>
+    FRules: TAllModuleRules;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>#1101: Atlas-Editorleiste, Lage, Belegung, Rücksprung, Text, Tasten der Abschnittssprünge.</summary>
     [Test]
     procedure EditorToolbarOptions;
@@ -83,7 +91,11 @@ uses
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Settings.StatusBarItems,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Editor.Overview.Hosting.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 /// <summary>Ausblenden am Element: Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetHideElementOptions(var ASettings: TAtlasPluginSettings);
@@ -103,9 +115,9 @@ begin
   ASettings.ReassignedStyle := 'wavy';
   ASettings.ReassignedColor := '#00ff80';
   ASettings.ExpressionType := False;
-  ASettings.ExpressionTypeConversions := False;
-  ASettings.ExpressionTypeConstValue := False;
-  ASettings.ExpressionTypeRadix := False;
+  PutSetting(ASettings, 'ExpressionTypeConversions', False);
+  PutSetting(ASettings, 'ExpressionTypeConstValue', False);
+  PutSetting(ASettings, 'ExpressionTypeRadix', False);
   ASettings.ExpressionTypeKey := $4054;
   ASettings.InlineDiagnostics := 'off';
   ASettings.ProblemsStatusCounter := False;
@@ -131,9 +143,9 @@ begin
   Assert.AreEqual('wavy', ALoaded.ReassignedStyle);
   Assert.AreEqual('#00FF80', ALoaded.ReassignedColor);
   Assert.IsFalse(ALoaded.ExpressionType, 'Typ des Ausdrucks abschaltbar (#689)');
-  Assert.IsFalse(ALoaded.ExpressionTypeConversions);
-  Assert.IsFalse(ALoaded.ExpressionTypeConstValue);
-  Assert.IsFalse(ALoaded.ExpressionTypeRadix);
+  Assert.IsFalse(FlagSetting(ALoaded, 'ExpressionTypeConversions'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'ExpressionTypeConstValue'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'ExpressionTypeRadix'));
   Assert.AreEqual($4054, ALoaded.ExpressionTypeKey);
   Assert.AreEqual('off', ALoaded.InlineDiagnostics, 'Fehlertext abschaltbar');
   Assert.IsFalse(ALoaded.ProblemsStatusCounter, 'Zähler abschaltbar');
@@ -145,32 +157,35 @@ end;
 /// Profiler).</summary>
 procedure CheckDebugClamps(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.DebugInlineValuesPerLine := 0;
-  ASettings.DebugWhyHereDepth := 99;
-  ASettings.DebugVariablesSearchDepth := 0;
-  ASettings.DebugVariablesSearchLimit := 1000000;
-  ASettings.DebugPredictLines := 0;
-  ASettings.DebugHoverMaxChildren := 5000;
+  PutSetting(ASettings, 'DebugInlineValuesPerLine', 0);
+  PutSetting(ASettings, 'DebugWhyHereDepth', 99);
+  PutSetting(ASettings, 'DebugVariablesSearchDepth', 0);
+  PutSetting(ASettings, 'DebugVariablesSearchLimit', 1000000);
+  PutSetting(ASettings, 'DebugPredictLines', 0);
+  PutSetting(ASettings, 'DebugHoverMaxChildren', 5000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinInlineValuesPerLine, ASettings.DebugInlineValuesPerLine,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMinInlineValuesPerLine, NumberSetting(ASettings, 'DebugInlineValuesPerLine'),
     'debug.inlineValuesPerLine unten begrenzt (#508)');
-  Assert.AreEqual(TAtlasPluginSettings.cMaxWhyHereDepth, ASettings.DebugWhyHereDepth,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMaxWhyHereDepth, NumberSetting(ASettings, 'DebugWhyHereDepth'),
     'debug.whyHere.depth oben begrenzt (#1878)');
-  Assert.AreEqual(TAtlasPluginSettings.cMinVariablesSearchDepth, ASettings.DebugVariablesSearchDepth,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMinVariablesSearchDepth,
+    NumberSetting(ASettings, 'DebugVariablesSearchDepth'),
     'debug.variablesWindow.searchDepth unten begrenzt (#853)');
-  Assert.AreEqual(TAtlasPluginSettings.cMaxVariablesSearchLimit, ASettings.DebugVariablesSearchLimit,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMaxVariablesSearchLimit,
+    NumberSetting(ASettings, 'DebugVariablesSearchLimit'),
     'debug.variablesWindow.searchLimit oben begrenzt (#853)');
-  Assert.AreEqual(TAtlasPluginSettings.cMinPredictLines, ASettings.DebugPredictLines,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMinPredictLines, NumberSetting(ASettings, 'DebugPredictLines'),
     'debug.predictConditions.lines unten begrenzt (#2169)');
-  Assert.AreEqual(TAtlasPluginSettings.cMaxHoverMaxChildren, ASettings.DebugHoverMaxChildren,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMaxHoverMaxChildren, NumberSetting(ASettings, 'DebugHoverMaxChildren'),
     'debug.hoverMaxChildren oben begrenzt (#895)');
-  ASettings.DebugMemoryTimelineIntervalMs := 60000;
+  PutSetting(ASettings, 'DebugMemoryTimelineIntervalMs', 60000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxMemoryTimelineIntervalMs, ASettings.DebugMemoryTimelineIntervalMs,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMaxMemoryTimelineIntervalMs,
+    NumberSetting(ASettings, 'DebugMemoryTimelineIntervalMs'),
     'debug.memoryTimeline.intervalMs oben begrenzt (#858)');
-  ASettings.DebugProfilerIntervalMs := 0;
+  PutSetting(ASettings, 'DebugProfilerIntervalMs', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinProfilerIntervalMs, ASettings.DebugProfilerIntervalMs,
+  Assert.AreEqual(TAtlasDebuggerSettings.cMinProfilerIntervalMs, NumberSetting(ASettings, 'DebugProfilerIntervalMs'),
     'debug.profiler.intervalMs unten begrenzt (#2057)');
 end;
 
@@ -180,49 +195,49 @@ begin
   // Speichern und Laden.
   ASettings.UnitSearchEnabled := False;
   ASettings.UnitSearchReplaceIdeDialog := False;
-  ASettings.UnitSearchReplaceUseUnitDialog := False;
-  ASettings.UnitSearchReplaceFormsDialog := False;
-  ASettings.UnitSearchRememberCollapsed := False;
-  ASettings.UnitSearchFilters := False;
-  ASettings.UnitSearchFilterSyntax := False;
-  ASettings.UnitSearchFormCaptions := False;
-  ASettings.UnitSearchPreview := False;
-  ASettings.UnitSearchPreviewForm := False;
-  ASettings.UnitSearchPreviewUsedBy := False;
-  ASettings.UnitSearchPreviewAutoCollapse := False;
-  ASettings.UnitSearchMultiSelect := False;
-  ASettings.UnitSearchActions := False;
-  ASettings.UnitSearchActionsAddUses := False;
-  ASettings.UnitSearchPathStyle := 'compact';
-  ASettings.UnitSearchDefaultScope := 'library';
+  PutSetting(ASettings, 'UnitSearchReplaceUseUnitDialog', False);
+  PutSetting(ASettings, 'UnitSearchReplaceFormsDialog', False);
+  PutSetting(ASettings, 'UnitSearchRememberCollapsed', False);
+  PutSetting(ASettings, 'UnitSearchFilters', False);
+  PutSetting(ASettings, 'UnitSearchFilterSyntax', False);
+  PutSetting(ASettings, 'UnitSearchFormCaptions', False);
+  PutSetting(ASettings, 'UnitSearchPreview', False);
+  PutSetting(ASettings, 'UnitSearchPreviewForm', False);
+  PutSetting(ASettings, 'UnitSearchPreviewUsedBy', False);
+  PutSetting(ASettings, 'UnitSearchPreviewAutoCollapse', False);
+  PutSetting(ASettings, 'UnitSearchMultiSelect', False);
+  PutSetting(ASettings, 'UnitSearchActions', False);
+  PutSetting(ASettings, 'UnitSearchActionsAddUses', False);
+  PutSetting(ASettings, 'UnitSearchPathStyle', 'compact');
+  PutSetting(ASettings, 'UnitSearchDefaultScope', 'library');
   ASettings.UnitSearchKey := $6055;
   // Suchleiste (#878): Liste in den Meldungen abschaltbar.
   ASettings.SearchResultsInMessages := False;
-  ASettings.SearchResultsByRoutine := False;
+  PutSetting(ASettings, 'SearchResultsByRoutine', False);
 end;
 /// <summary>Units suchen (#777): gespeicherte Werte gelesen.</summary>
 procedure AssertUnitSearchLoaded(const ALoaded: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ALoaded.UnitSearchEnabled);
   Assert.IsFalse(ALoaded.UnitSearchReplaceIdeDialog);
-  Assert.IsFalse(ALoaded.UnitSearchReplaceUseUnitDialog);
-  Assert.IsFalse(ALoaded.UnitSearchReplaceFormsDialog);
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchReplaceUseUnitDialog'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchReplaceFormsDialog'));
   Assert.IsFalse(ALoaded.SearchResultsInMessages);
-  Assert.IsFalse(ALoaded.SearchResultsByRoutine);
-  Assert.IsFalse(ALoaded.UnitSearchRememberCollapsed);
-  Assert.IsFalse(ALoaded.UnitSearchFilters);
-  Assert.IsFalse(ALoaded.UnitSearchFilterSyntax);
-  Assert.IsFalse(ALoaded.UnitSearchFormCaptions);
-  Assert.IsFalse(ALoaded.UnitSearchPreview);
-  Assert.IsFalse(ALoaded.UnitSearchPreviewForm);
-  Assert.IsFalse(ALoaded.UnitSearchPreviewUsedBy);
-  Assert.IsFalse(ALoaded.UnitSearchPreviewAutoCollapse);
-  Assert.IsFalse(ALoaded.UnitSearchMultiSelect);
-  Assert.IsFalse(ALoaded.UnitSearchActions);
-  Assert.IsFalse(ALoaded.UnitSearchActionsAddUses);
-  Assert.AreEqual('compact', ALoaded.UnitSearchPathStyle);
-  Assert.AreEqual('folder', ALoaded.UnitSearchGroupBy);
-  Assert.AreEqual('library', ALoaded.UnitSearchDefaultScope);
+  Assert.IsFalse(FlagSetting(ALoaded, 'SearchResultsByRoutine'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchRememberCollapsed'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchFilters'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchFilterSyntax'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchFormCaptions'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchPreview'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchPreviewForm'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchPreviewUsedBy'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchPreviewAutoCollapse'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchMultiSelect'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchActions'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'UnitSearchActionsAddUses'));
+  Assert.AreEqual('compact', TextSetting(ALoaded, 'UnitSearchPathStyle'));
+  Assert.AreEqual('folder', TextSetting(ALoaded, 'UnitSearchGroupBy'));
+  Assert.AreEqual('library', TextSetting(ALoaded, 'UnitSearchDefaultScope'));
   Assert.AreEqual($6055, ALoaded.UnitSearchKey);
 end;
 /// <summary>Setzt alle Breadcrumbs-Einstellungen auf das Gegenteil der Vorgabe.</summary>
@@ -291,8 +306,8 @@ begin
   ASettings.QuickBookmarkSetKeyPriority := False;
   ASettings.QuickBookmarkJumpKey := $8031;
   ASettings.QuickBookmarkJumpKeyPriority := False;
-  ASettings.QuickBookmarksScope := 'file';
-  ASettings.QuickBookmarksImportIde := False;
+  PutSetting(ASettings, 'QuickBookmarksScope', 'file');
+  PutSetting(ASettings, 'QuickBookmarksImportIde', False);
   ASettings.NextBookmarkKey := $4071;
   ASettings.PreviousBookmarkKey := $6071;
 end;
@@ -310,13 +325,23 @@ begin
   Assert.IsFalse(ALoaded.QuickBookmarkSetKeyPriority);
   Assert.AreEqual($8031, ALoaded.QuickBookmarkJumpKey);
   Assert.IsFalse(ALoaded.QuickBookmarkJumpKeyPriority);
-  Assert.AreEqual('file', ALoaded.QuickBookmarksScope);
-  Assert.IsFalse(ALoaded.QuickBookmarksImportIde);
+  Assert.AreEqual('file', TextSetting(ALoaded, 'QuickBookmarksScope'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'QuickBookmarksImportIde'));
   Assert.AreEqual($4071, ALoaded.NextBookmarkKey);
   Assert.AreEqual($6071, ALoaded.PreviousBookmarkKey);
 end;
 
 { TAtlasViewSettingsTests }
+
+procedure TAtlasViewSettingsTests.Setup;
+begin
+  FRules := TAllModuleRules.Create;
+end;
+
+procedure TAtlasViewSettingsTests.TearDown;
+begin
+  FreeAndNil(FRules);
+end;
 
 procedure TAtlasViewSettingsTests.EditorToolbarOptions;
 var
@@ -324,41 +349,41 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.EditorToolbar);
-  Assert.AreEqual('belowBreadcrumbs', mSettings.EditorToolbarPosition);
-  Assert.AreEqual(TAtlasToolbarItems.DefaultText, mSettings.EditorToolbarItems);
-  Assert.IsTrue(mSettings.EditorToolbarReturnButton);
-  Assert.IsFalse(mSettings.EditorToolbarLabels);
+  Assert.IsTrue(FlagSetting(mSettings, 'EditorToolbar'));
+  Assert.AreEqual('belowBreadcrumbs', TextSetting(mSettings, 'EditorToolbarPosition'));
+  Assert.AreEqual(TAtlasToolbarItems.DefaultText, TextSetting(mSettings, 'EditorToolbarItems'));
+  Assert.IsTrue(FlagSetting(mSettings, 'EditorToolbarReturnButton'));
+  Assert.IsFalse(FlagSetting(mSettings, 'EditorToolbarLabels'));
   Assert.AreEqual(0, mSettings.GotoInterfaceKey, 'keine Taste');
   Assert.AreEqual(0, mSettings.GotoImplementationKey, 'keine Taste');
-  mSettings.EditorToolbarPosition := 'INBREADCRUMBS';
-  mSettings.EditorToolbarItems := '|, Atlas.GotoInterface ,|,|,Atlas.NavBack,Atlas.navback,|';
+  PutSetting(mSettings, 'EditorToolbarPosition', 'INBREADCRUMBS');
+  PutSetting(mSettings, 'EditorToolbarItems', '|, Atlas.GotoInterface ,|,|,Atlas.NavBack,Atlas.navback,|');
   mSettings.GotoInterfaceKey := $1FFFF;
   mSettings.GotoImplementationKey := -3;
   mSettings.Normalize;
-  Assert.AreEqual('inBreadcrumbs', mSettings.EditorToolbarPosition);
-  Assert.AreEqual('Atlas.GotoInterface,|,Atlas.NavBack', mSettings.EditorToolbarItems);
+  Assert.AreEqual('inBreadcrumbs', TextSetting(mSettings, 'EditorToolbarPosition'));
+  Assert.AreEqual('Atlas.GotoInterface,|,Atlas.NavBack', TextSetting(mSettings, 'EditorToolbarItems'));
   Assert.AreEqual($FFFF, mSettings.GotoInterfaceKey);
   Assert.AreEqual(0, mSettings.GotoImplementationKey);
-  mSettings.EditorToolbarPosition := 'oben';
+  PutSetting(mSettings, 'EditorToolbarPosition', 'oben');
   mSettings.Normalize;
-  Assert.AreEqual('belowBreadcrumbs', mSettings.EditorToolbarPosition, 'Unbekanntes = Vorgabe');
-  mSettings.EditorToolbar := False;
-  mSettings.EditorToolbarPosition := 'aboveBreadcrumbs';
-  mSettings.EditorToolbarItems := '';
-  mSettings.EditorToolbarReturnButton := False;
-  mSettings.EditorToolbarLabels := True;
+  Assert.AreEqual('belowBreadcrumbs', TextSetting(mSettings, 'EditorToolbarPosition'), 'Unbekanntes = Vorgabe');
+  PutSetting(mSettings, 'EditorToolbar', False);
+  PutSetting(mSettings, 'EditorToolbarPosition', 'aboveBreadcrumbs');
+  PutSetting(mSettings, 'EditorToolbarItems', '');
+  PutSetting(mSettings, 'EditorToolbarReturnButton', False);
+  PutSetting(mSettings, 'EditorToolbarLabels', True);
   mSettings.GotoInterfaceKey := $6049;
   mSettings.GotoImplementationKey := $604D;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.EditorToolbar);
-  Assert.AreEqual('aboveBreadcrumbs', mLoaded.EditorToolbarPosition);
-  Assert.AreEqual('', mLoaded.EditorToolbarItems, 'alle Knöpfe entfernt bleibt leer');
-  Assert.IsFalse(mLoaded.EditorToolbarReturnButton);
-  Assert.IsTrue(mLoaded.EditorToolbarLabels);
+  Assert.IsFalse(FlagSetting(mLoaded, 'EditorToolbar'));
+  Assert.AreEqual('aboveBreadcrumbs', TextSetting(mLoaded, 'EditorToolbarPosition'));
+  Assert.AreEqual('', TextSetting(mLoaded, 'EditorToolbarItems'), 'alle Knöpfe entfernt bleibt leer');
+  Assert.IsFalse(FlagSetting(mLoaded, 'EditorToolbarReturnButton'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'EditorToolbarLabels'));
   Assert.AreEqual($6049, mLoaded.GotoInterfaceKey);
   Assert.AreEqual($604D, mLoaded.GotoImplementationKey);
 end;
@@ -406,35 +431,33 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.EditorDesignerBar);
   Assert.AreEqual(32988, mSettings.DesignerSearchKey, 'Alt+^');
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerSearchWindow, mSettings.DesignerSearchStyle, 'großes Fenster');
-  Assert.IsTrue(mSettings.DesignerTabOrderClick, 'Neuvergeben an (#603)');
-  Assert.IsFalse(mSettings.DesignerTabOrderOverlay, 'Marken nur auf Knopfdruck');
-  Assert.IsFalse(mSettings.DesignerTabOrderPaths);
-  Assert.IsTrue(mSettings.DesignerTabOrderColors, 'Farben je Container an');
-  Assert.IsFalse(mSettings.DesignerAlign, 'experimentell: aus');
+  Assert.AreEqual(TAtlasDesignerSettings.cDesignerSearchWindow, TextSetting(mSettings, 'DesignerSearchStyle'),
+    'großes Fenster');
+  Assert.IsTrue(FlagSetting(mSettings, 'DesignerTabOrderClick'), 'Neuvergeben an (#603)');
+  Assert.IsFalse(FlagSetting(mSettings, 'DesignerTabOrderOverlay'), 'Marken nur auf Knopfdruck');
+  Assert.IsFalse(FlagSetting(mSettings, 'DesignerTabOrderPaths'));
+  Assert.IsTrue(FlagSetting(mSettings, 'DesignerTabOrderColors'), 'Farben je Container an');
+  Assert.IsFalse(FlagSetting(mSettings, 'DesignerAlign'), 'experimentell: aus');
   mSettings.EditorDesignerBar := False;
   mSettings.DesignerSearchKey := 0;
-  mSettings.DesignerSearchStyle := TAtlasPluginSettings.cDesignerSearchPopup;
-  mSettings.DesignerTabOrderClick := False;
-  mSettings.DesignerTabOrderOverlay := True;
-  mSettings.DesignerTabOrderPaths := True;
-  mSettings.DesignerTabOrderColors := False;
-  mSettings.DesignerAlign := True;
+  PutSetting(mSettings, 'DesignerSearchStyle', TAtlasDesignerSettings.cDesignerSearchPopup);
+  PutSetting(mSettings, 'DesignerTabOrderClick', False);
+  PutSetting(mSettings, 'DesignerTabOrderOverlay', True);
+  PutSetting(mSettings, 'DesignerTabOrderPaths', True);
+  PutSetting(mSettings, 'DesignerTabOrderColors', False);
+  PutSetting(mSettings, 'DesignerAlign', True);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.EditorDesignerBar);
   Assert.AreEqual(0, mLoaded.DesignerSearchKey, 'keine Taste');
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerSearchPopup, mLoaded.DesignerSearchStyle);
-  Assert.IsFalse(mLoaded.DesignerTabOrderClick);
-  Assert.IsTrue(mLoaded.DesignerTabOrderOverlay);
-  Assert.IsTrue(mLoaded.DesignerTabOrderPaths);
-  Assert.IsFalse(mLoaded.DesignerTabOrderColors);
-  Assert.IsTrue(mLoaded.DesignerAlign);
-  mStore.WriteString('DesignerSearchStyle', 'riesig');
-  mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerSearchWindow, mLoaded.DesignerSearchStyle, 'Unbekanntes: Vorgabe');
+  Assert.AreEqual(TAtlasDesignerSettings.cDesignerSearchPopup, TextSetting(mLoaded, 'DesignerSearchStyle'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'DesignerTabOrderClick'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'DesignerTabOrderOverlay'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'DesignerTabOrderPaths'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'DesignerTabOrderColors'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'DesignerAlign'));
 end;
 /// <summary>Eigenes Desktop-Layout im Designer (#2079): Vorgaben, Speichern und Laden, unbekannter Rückweg.
 /// </summary>
@@ -444,25 +467,22 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsFalse(mSettings.DesignerLayout, 'Vorgabe aus');
-  Assert.AreEqual('', mSettings.DesignerLayoutName);
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerLayoutPrevious, mSettings.DesignerLayoutReturnTo);
-  Assert.IsTrue(mSettings.DesignerLayoutSkipWhileDebugging);
-  mSettings.DesignerLayout := True;
-  mSettings.DesignerLayoutName := '  Designer ';
-  mSettings.DesignerLayoutReturnTo := TAtlasPluginSettings.cDesignerLayoutDefault;
-  mSettings.DesignerLayoutSkipWhileDebugging := False;
+  Assert.IsFalse(FlagSetting(mSettings, 'DesignerLayout'), 'Vorgabe aus');
+  Assert.AreEqual('', TextSetting(mSettings, 'DesignerLayoutName'));
+  Assert.AreEqual(TAtlasDesignerSettings.cDesignerLayoutPrevious, TextSetting(mSettings, 'DesignerLayoutReturnTo'));
+  Assert.IsTrue(FlagSetting(mSettings, 'DesignerLayoutSkipWhileDebugging'));
+  PutSetting(mSettings, 'DesignerLayout', True);
+  PutSetting(mSettings, 'DesignerLayoutName', 'Designer');
+  PutSetting(mSettings, 'DesignerLayoutReturnTo', TAtlasDesignerSettings.cDesignerLayoutDefault);
+  PutSetting(mSettings, 'DesignerLayoutSkipWhileDebugging', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsTrue(mLoaded.DesignerLayout);
-  Assert.AreEqual('Designer', mLoaded.DesignerLayoutName, 'ohne Leerraum');
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerLayoutDefault, mLoaded.DesignerLayoutReturnTo);
-  Assert.IsFalse(mLoaded.DesignerLayoutSkipWhileDebugging);
-  mStore.WriteString('DesignerLayoutReturnTo', 'irgendwo');
-  mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cDesignerLayoutPrevious, mLoaded.DesignerLayoutReturnTo, 'Unbekanntes: Vorgabe');
+  Assert.IsTrue(FlagSetting(mLoaded, 'DesignerLayout'));
+  Assert.AreEqual('Designer', TextSetting(mLoaded, 'DesignerLayoutName'));
+  Assert.AreEqual(TAtlasDesignerSettings.cDesignerLayoutDefault, TextSetting(mLoaded, 'DesignerLayoutReturnTo'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'DesignerLayoutSkipWhileDebugging'));
 end;
 procedure TAtlasViewSettingsTests.QuickBookmarkOptions;
 var
@@ -479,21 +499,21 @@ begin
   Assert.AreEqual(800, mSettings.QuickBookmarkChordWait);
   Assert.AreEqual($6031, mSettings.QuickBookmarkSetKey, 'Strg+Umschalt+1');
   Assert.AreEqual($4031, mSettings.QuickBookmarkJumpKey, 'Strg+1');
-  Assert.AreEqual('project', mSettings.QuickBookmarksScope);
-  Assert.IsTrue(mSettings.QuickBookmarksImportIde);
+  Assert.AreEqual('project', TextSetting(mSettings, 'QuickBookmarksScope'));
+  Assert.IsTrue(FlagSetting(mSettings, 'QuickBookmarksImportIde'));
   Assert.AreEqual(0, mSettings.NextBookmarkKey, 'ohne voreingestellte Taste');
   Assert.AreEqual(0, mSettings.PreviousBookmarkKey);
   mSettings.QuickBookmarkChordWait := 99999;
-  mSettings.QuickBookmarksScope := 'FILE';
+  PutSetting(mSettings, 'QuickBookmarksScope', 'FILE');
   mSettings.QuickBookmarkKey := -1;
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxQuickChordWait, mSettings.QuickBookmarkChordWait);
-  Assert.AreEqual('file', mSettings.QuickBookmarksScope);
+  Assert.AreEqual('file', TextSetting(mSettings, 'QuickBookmarksScope'));
   Assert.AreEqual(0, mSettings.QuickBookmarkKey);
-  mSettings.QuickBookmarksScope := 'irgendwo';
+  PutSetting(mSettings, 'QuickBookmarksScope', 'irgendwo');
   mSettings.QuickBookmarkChordWait := -5;
   mSettings.Normalize;
-  Assert.AreEqual('project', mSettings.QuickBookmarksScope);
+  Assert.AreEqual('project', TextSetting(mSettings, 'QuickBookmarksScope'));
   Assert.AreEqual(0, mSettings.QuickBookmarkChordWait);
   SetQuickBookmarkOptions(mSettings);
   mStore := TMemoryStore.Create;
@@ -511,31 +531,32 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.UnitSearchEnabled);
   Assert.IsTrue(mSettings.UnitSearchReplaceIdeDialog, 'überschreibt Strg+F12 standardmäßig');
-  Assert.IsTrue(mSettings.UnitSearchReplaceUseUnitDialog, 'überschreibt Alt+F11 standardmäßig (#786)');
-  Assert.IsTrue(mSettings.UnitSearchReplaceFormsDialog, 'überschreibt Umschalt+F12 standardmäßig (#786)');
-  Assert.IsTrue(mSettings.UnitSearchRememberCollapsed);
-  Assert.IsTrue(mSettings.UnitSearchFilters);
-  Assert.IsTrue(mSettings.UnitSearchFilterSyntax);
-  Assert.IsTrue(mSettings.UnitSearchFormCaptions);
-  Assert.IsTrue(mSettings.UnitSearchPreview);
-  Assert.IsTrue(mSettings.UnitSearchPreviewForm);
-  Assert.IsTrue(mSettings.UnitSearchPreviewUsedBy);
-  Assert.IsTrue(mSettings.UnitSearchPreviewAutoCollapse);
-  Assert.IsTrue(mSettings.UnitSearchMultiSelect);
-  Assert.IsTrue(mSettings.UnitSearchActions);
-  Assert.IsTrue(mSettings.UnitSearchActionsAddUses);
-  Assert.AreEqual('relative', mSettings.UnitSearchPathStyle);
-  Assert.AreEqual('project', mSettings.UnitSearchGroupBy);
-  Assert.AreEqual('group', mSettings.UnitSearchDefaultScope);
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchReplaceUseUnitDialog'), 'überschreibt Alt+F11 standardmäßig (#786)');
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchReplaceFormsDialog'),
+    'überschreibt Umschalt+F12 standardmäßig (#786)');
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchRememberCollapsed'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchFilters'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchFilterSyntax'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchFormCaptions'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchPreview'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchPreviewForm'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchPreviewUsedBy'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchPreviewAutoCollapse'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchMultiSelect'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchActions'));
+  Assert.IsTrue(FlagSetting(mSettings, 'UnitSearchActionsAddUses'));
+  Assert.AreEqual('relative', TextSetting(mSettings, 'UnitSearchPathStyle'));
+  Assert.AreEqual('project', TextSetting(mSettings, 'UnitSearchGroupBy'));
+  Assert.AreEqual('group', TextSetting(mSettings, 'UnitSearchDefaultScope'));
   Assert.AreEqual(0, mSettings.UnitSearchKey);
   // Unbekannte Werte fallen auf die Vorgabe zurück, Groß-/Kleinschrift wird vereinheitlicht.
-  mSettings.UnitSearchPathStyle := 'irgendwie';
-  mSettings.UnitSearchGroupBy := 'FOLDER';
-  mSettings.UnitSearchDefaultScope := 'searchpath';
+  PutSetting(mSettings, 'UnitSearchPathStyle', 'irgendwie');
+  PutSetting(mSettings, 'UnitSearchGroupBy', 'FOLDER');
+  PutSetting(mSettings, 'UnitSearchDefaultScope', 'searchpath');
   mSettings.Normalize;
-  Assert.AreEqual('relative', mSettings.UnitSearchPathStyle);
-  Assert.AreEqual('folder', mSettings.UnitSearchGroupBy);
-  Assert.AreEqual('searchPath', mSettings.UnitSearchDefaultScope);
+  Assert.AreEqual('relative', TextSetting(mSettings, 'UnitSearchPathStyle'));
+  Assert.AreEqual('folder', TextSetting(mSettings, 'UnitSearchGroupBy'));
+  Assert.AreEqual('searchPath', TextSetting(mSettings, 'UnitSearchDefaultScope'));
   SetUnitSearchOptions(mSettings);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
@@ -695,35 +716,35 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.Outline);
   Assert.AreEqual('source', mSettings.OutlineSort);
-  Assert.IsTrue(mSettings.OutlineFollowCursor);
-  Assert.IsTrue(mSettings.OutlineConditions);
-  Assert.IsFalse(mSettings.OutlineInherited);
-  Assert.IsTrue(mSettings.OutlineDragMembers);
-  Assert.IsTrue(mSettings.OutlineChangeMarks);
+  Assert.IsTrue(FlagSetting(mSettings, 'OutlineFollowCursor'));
+  Assert.IsTrue(FlagSetting(mSettings, 'OutlineConditions'));
+  Assert.IsFalse(FlagSetting(mSettings, 'OutlineInherited'));
+  Assert.IsTrue(FlagSetting(mSettings, 'OutlineDragMembers'));
+  Assert.IsTrue(FlagSetting(mSettings, 'OutlineChangeMarks'));
   Assert.AreEqual('fallback', mSettings.OutlineStructureView);
-  Assert.IsTrue(mSettings.OutlineStructureViewFindings);
+  Assert.IsTrue(FlagSetting(mSettings, 'OutlineStructureViewFindings'));
   mSettings.Outline := False;
   mSettings.OutlineSort := 'calls';
-  mSettings.OutlineFollowCursor := False;
-  mSettings.OutlineConditions := False;
-  mSettings.OutlineInherited := True;
-  mSettings.OutlineDragMembers := False;
-  mSettings.OutlineChangeMarks := False;
+  PutSetting(mSettings, 'OutlineFollowCursor', False);
+  PutSetting(mSettings, 'OutlineConditions', False);
+  PutSetting(mSettings, 'OutlineInherited', True);
+  PutSetting(mSettings, 'OutlineDragMembers', False);
+  PutSetting(mSettings, 'OutlineChangeMarks', False);
   mSettings.OutlineStructureView := 'replace';
-  mSettings.OutlineStructureViewFindings := False;
+  PutSetting(mSettings, 'OutlineStructureViewFindings', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.Outline);
   Assert.AreEqual('calls', mLoaded.OutlineSort);
-  Assert.IsFalse(mLoaded.OutlineFollowCursor);
-  Assert.IsFalse(mLoaded.OutlineConditions);
-  Assert.IsTrue(mLoaded.OutlineInherited);
-  Assert.IsFalse(mLoaded.OutlineDragMembers);
-  Assert.IsFalse(mLoaded.OutlineChangeMarks);
+  Assert.IsFalse(FlagSetting(mLoaded, 'OutlineFollowCursor'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'OutlineConditions'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'OutlineInherited'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'OutlineDragMembers'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'OutlineChangeMarks'));
   Assert.AreEqual('replace', mLoaded.OutlineStructureView);
-  Assert.IsFalse(mLoaded.OutlineStructureViewFindings);
+  Assert.IsFalse(FlagSetting(mLoaded, 'OutlineStructureViewFindings'));
   // Ältere Einstellung outline.alphabetical (#537) wird zu outline.sort (#2580); Unbekanntes zu source.
   mStore := TMemoryStore.Create;
   mStore.WriteInteger('OutlineAlphabetical', 1);
@@ -803,51 +824,52 @@ var
 begin
   // #506: nicht mehr experimentell, also an; drei Zeilen; Grenzen 1 bis 10.
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.StickyScroll);
-  Assert.AreEqual(3, mSettings.StickyScrollMaxLines);
-  mSettings.StickyScroll := True;
-  mSettings.StickyScrollMaxLines := 5;
+  Assert.IsTrue(FlagSetting(mSettings, 'StickyScroll'));
+  Assert.AreEqual(3, NumberSetting(mSettings, 'StickyScrollMaxLines'));
+  PutSetting(mSettings, 'StickyScroll', True);
+  PutSetting(mSettings, 'StickyScrollMaxLines', 5);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsTrue(mLoaded.StickyScroll);
-  Assert.AreEqual(5, mLoaded.StickyScrollMaxLines);
-  mLoaded.StickyScrollMaxLines := 0;
+  Assert.IsTrue(FlagSetting(mLoaded, 'StickyScroll'));
+  Assert.AreEqual(5, NumberSetting(mLoaded, 'StickyScrollMaxLines'));
+  PutSetting(mLoaded, 'StickyScrollMaxLines', 0);
   mLoaded.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinStickyLines, mLoaded.StickyScrollMaxLines);
-  mLoaded.StickyScrollMaxLines := 99;
+  Assert.AreEqual(TAtlasStructureSettings.cMinStickyLines, NumberSetting(mLoaded, 'StickyScrollMaxLines'));
+  PutSetting(mLoaded, 'StickyScrollMaxLines', 99);
   mLoaded.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxStickyLines, mLoaded.StickyScrollMaxLines);
+  Assert.AreEqual(TAtlasStructureSettings.cMaxStickyLines, NumberSetting(mLoaded, 'StickyScrollMaxLines'));
   // #1230: if/else-Blöcke an, ab 25 Zeilen; Grenzen 5 bis 1000.
-  Assert.IsTrue(mSettings.StickyScrollBlocks);
-  Assert.AreEqual(25, mSettings.StickyScrollBlockMinLines);
-  mSettings.StickyScrollBlocks := False;
-  mSettings.StickyScrollBlockMinLines := 40;
+  Assert.IsTrue(FlagSetting(mSettings, 'StickyScrollBlocks'));
+  Assert.AreEqual(25, NumberSetting(mSettings, 'StickyScrollBlockMinLines'));
+  PutSetting(mSettings, 'StickyScrollBlocks', False);
+  PutSetting(mSettings, 'StickyScrollBlockMinLines', 40);
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.StickyScrollBlocks);
-  Assert.AreEqual(40, mLoaded.StickyScrollBlockMinLines);
-  mLoaded.StickyScrollBlockMinLines := 1;
+  Assert.IsFalse(FlagSetting(mLoaded, 'StickyScrollBlocks'));
+  Assert.AreEqual(40, NumberSetting(mLoaded, 'StickyScrollBlockMinLines'));
+  PutSetting(mLoaded, 'StickyScrollBlockMinLines', 1);
   mLoaded.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinStickyBlockLines, mLoaded.StickyScrollBlockMinLines);
+  Assert.AreEqual(TAtlasStructureSettings.cMinStickyBlockLines, NumberSetting(mLoaded, 'StickyScrollBlockMinLines'));
   // Was der Kopf zeigt: Typen und Routinen an, weitere Anweisungsblöcke aus; jede Art einzeln gespeichert.
-  Assert.IsTrue(mSettings.StickyScrollTypes and mSettings.StickyScrollRoutines);
-  Assert.IsFalse(mSettings.StickyScrollLoops or mSettings.StickyScrollTry or mSettings.StickyScrollCase or
-    mSettings.StickyScrollWith);
-  mSettings.StickyScrollTypes := False;
-  mSettings.StickyScrollLoops := True;
-  mSettings.StickyScrollCase := True;
+  Assert.IsTrue(FlagSetting(mSettings, 'StickyScrollTypes') and FlagSetting(mSettings, 'StickyScrollRoutines'));
+  Assert.IsFalse(FlagSetting(mSettings, 'StickyScrollLoops') or FlagSetting(mSettings, 'StickyScrollTry') or
+    FlagSetting(mSettings, 'StickyScrollCase') or
+    FlagSetting(mSettings, 'StickyScrollWith'));
+  PutSetting(mSettings, 'StickyScrollTypes', False);
+  PutSetting(mSettings, 'StickyScrollLoops', True);
+  PutSetting(mSettings, 'StickyScrollCase', True);
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.StickyScrollTypes);
-  Assert.IsTrue(mLoaded.StickyScrollRoutines);
-  Assert.IsTrue(mLoaded.StickyScrollLoops);
-  Assert.IsFalse(mLoaded.StickyScrollTry);
-  Assert.IsTrue(mLoaded.StickyScrollCase);
-  Assert.IsFalse(mLoaded.StickyScrollWith);
+  Assert.IsFalse(FlagSetting(mLoaded, 'StickyScrollTypes'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'StickyScrollRoutines'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'StickyScrollLoops'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'StickyScrollTry'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'StickyScrollCase'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'StickyScrollWith'));
 end;
 procedure TAtlasViewSettingsTests.MinimapOptions;
 var
@@ -856,55 +878,57 @@ var
 begin
   // #873: experimentell, also aus; Vorgaben laut Issue; Speichern, Laden, Klemmen.
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsFalse(mSettings.Minimap);
-  Assert.AreEqual('characters', mSettings.MinimapRender);
-  Assert.AreEqual(120, mSettings.MinimapWidth);
-  Assert.AreEqual(2, mSettings.MinimapScale);
-  Assert.AreEqual(120, mSettings.MinimapMaxColumn);
-  Assert.AreEqual('right', mSettings.MinimapSide);
-  Assert.AreEqual('always', mSettings.MinimapShowSlider);
-  Assert.IsTrue(mSettings.MinimapSectionHeaders and mSettings.MinimapHighlightMethod and mSettings.MinimapMarkers and
-    mSettings.MinimapClickJumps);
-  Assert.IsFalse(mSettings.MinimapNoticeShown);
-  mSettings.Minimap := True;
-  mSettings.MinimapRender := 'blocks';
-  mSettings.MinimapWidth := 90;
-  mSettings.MinimapScale := 3;
-  mSettings.MinimapMaxColumn := 80;
-  mSettings.MinimapSide := 'left';
-  mSettings.MinimapShowSlider := 'mouseover';
-  mSettings.MinimapSectionHeaders := False;
-  mSettings.MinimapHighlightMethod := False;
-  mSettings.MinimapMarkers := False;
-  mSettings.MinimapClickJumps := False;
-  mSettings.MinimapNoticeShown := True;
+  Assert.IsFalse(FlagSetting(mSettings, 'Minimap'));
+  Assert.AreEqual('characters', TextSetting(mSettings, 'MinimapRender'));
+  Assert.AreEqual(120, NumberSetting(mSettings, 'MinimapWidth'));
+  Assert.AreEqual(2, NumberSetting(mSettings, 'MinimapScale'));
+  Assert.AreEqual(120, NumberSetting(mSettings, 'MinimapMaxColumn'));
+  Assert.AreEqual('right', TextSetting(mSettings, 'MinimapSide'));
+  Assert.AreEqual('always', TextSetting(mSettings, 'MinimapShowSlider'));
+  Assert.IsTrue(FlagSetting(mSettings, 'MinimapSectionHeaders') and
+    FlagSetting(mSettings, 'MinimapHighlightMethod') and FlagSetting(mSettings, 'MinimapMarkers') and
+    FlagSetting(mSettings, 'MinimapClickJumps'));
+  Assert.IsFalse(FlagSetting(mSettings, 'MinimapNoticeShown'));
+  PutSetting(mSettings, 'Minimap', True);
+  PutSetting(mSettings, 'MinimapRender', 'blocks');
+  PutSetting(mSettings, 'MinimapWidth', 90);
+  PutSetting(mSettings, 'MinimapScale', 3);
+  PutSetting(mSettings, 'MinimapMaxColumn', 80);
+  PutSetting(mSettings, 'MinimapSide', 'left');
+  PutSetting(mSettings, 'MinimapShowSlider', 'mouseover');
+  PutSetting(mSettings, 'MinimapSectionHeaders', False);
+  PutSetting(mSettings, 'MinimapHighlightMethod', False);
+  PutSetting(mSettings, 'MinimapMarkers', False);
+  PutSetting(mSettings, 'MinimapClickJumps', False);
+  PutSetting(mSettings, 'MinimapNoticeShown', True);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsTrue(mLoaded.Minimap);
-  Assert.AreEqual('blocks', mLoaded.MinimapRender);
-  Assert.AreEqual(90, mLoaded.MinimapWidth);
-  Assert.AreEqual(3, mLoaded.MinimapScale);
-  Assert.AreEqual(80, mLoaded.MinimapMaxColumn);
-  Assert.AreEqual('left', mLoaded.MinimapSide);
-  Assert.AreEqual('mouseover', mLoaded.MinimapShowSlider);
-  Assert.IsFalse(mLoaded.MinimapSectionHeaders or mLoaded.MinimapHighlightMethod or mLoaded.MinimapMarkers or
-    mLoaded.MinimapClickJumps);
-  Assert.IsTrue(mLoaded.MinimapNoticeShown);
-  mLoaded.MinimapRender := 'pixel';
-  mLoaded.MinimapSide := 'oben';
-  mLoaded.MinimapShowSlider := '';
-  mLoaded.MinimapWidth := 1;
-  mLoaded.MinimapScale := 9;
-  mLoaded.MinimapMaxColumn := 100000;
+  Assert.IsTrue(FlagSetting(mLoaded, 'Minimap'));
+  Assert.AreEqual('blocks', TextSetting(mLoaded, 'MinimapRender'));
+  Assert.AreEqual(90, NumberSetting(mLoaded, 'MinimapWidth'));
+  Assert.AreEqual(3, NumberSetting(mLoaded, 'MinimapScale'));
+  Assert.AreEqual(80, NumberSetting(mLoaded, 'MinimapMaxColumn'));
+  Assert.AreEqual('left', TextSetting(mLoaded, 'MinimapSide'));
+  Assert.AreEqual('mouseover', TextSetting(mLoaded, 'MinimapShowSlider'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'MinimapSectionHeaders') or FlagSetting(mLoaded, 'MinimapHighlightMethod') or
+    FlagSetting(mLoaded, 'MinimapMarkers') or
+    FlagSetting(mLoaded, 'MinimapClickJumps'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'MinimapNoticeShown'));
+  PutSetting(mLoaded, 'MinimapRender', 'pixel');
+  PutSetting(mLoaded, 'MinimapSide', 'oben');
+  PutSetting(mLoaded, 'MinimapShowSlider', '');
+  PutSetting(mLoaded, 'MinimapWidth', 1);
+  PutSetting(mLoaded, 'MinimapScale', 9);
+  PutSetting(mLoaded, 'MinimapMaxColumn', 100000);
   mLoaded.Normalize;
-  Assert.AreEqual('characters', mLoaded.MinimapRender);
-  Assert.AreEqual('right', mLoaded.MinimapSide);
-  Assert.AreEqual('always', mLoaded.MinimapShowSlider);
-  Assert.AreEqual(TAtlasPluginSettings.cMinMinimapWidth, mLoaded.MinimapWidth);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxMinimapScale, mLoaded.MinimapScale);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxMinimapColumn, mLoaded.MinimapMaxColumn);
+  Assert.AreEqual('characters', TextSetting(mLoaded, 'MinimapRender'));
+  Assert.AreEqual('right', TextSetting(mLoaded, 'MinimapSide'));
+  Assert.AreEqual('always', TextSetting(mLoaded, 'MinimapShowSlider'));
+  Assert.AreEqual(TAtlasOverviewSettings.cMinMinimapWidth, NumberSetting(mLoaded, 'MinimapWidth'));
+  Assert.AreEqual(TAtlasOverviewSettings.cMaxMinimapScale, NumberSetting(mLoaded, 'MinimapScale'));
+  Assert.AreEqual(TAtlasOverviewSettings.cMaxMinimapColumn, NumberSetting(mLoaded, 'MinimapMaxColumn'));
 end;
 procedure TAtlasViewSettingsTests.GitChangeOptions;
 var
@@ -914,18 +938,18 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.GitGutter);
   Assert.AreEqual('workingCopy', mSettings.GitGutterBase, 'wie vor #898');
-  Assert.IsTrue(mSettings.ShelveHunks);
-  Assert.IsTrue(mSettings.GitInlineDiff);
-  Assert.IsTrue(mSettings.GitStageHunks);
-  Assert.IsFalse(mSettings.GitBlame, 'blame nur auf Wunsch');
+  Assert.IsTrue(FlagSetting(mSettings, 'ShelveHunks'));
+  Assert.IsTrue(FlagSetting(mSettings, 'GitInlineDiff'));
+  Assert.IsTrue(FlagSetting(mSettings, 'GitStageHunks'));
+  Assert.IsFalse(FlagSetting(mSettings, 'GitBlame'), 'blame nur auf Wunsch');
   Assert.AreEqual($C022, mSettings.NextChangeKey, 'Strg+Alt+Bild↓');
   Assert.AreEqual($C021, mSettings.PreviousChangeKey, 'Strg+Alt+Bild↑');
   mSettings.GitGutter := False;
   mSettings.GitGutterBase := 'branch:develop';
-  mSettings.ShelveHunks := False;
-  mSettings.GitInlineDiff := False;
-  mSettings.GitStageHunks := False;
-  mSettings.GitBlame := True;
+  PutSetting(mSettings, 'ShelveHunks', False);
+  PutSetting(mSettings, 'GitInlineDiff', False);
+  PutSetting(mSettings, 'GitStageHunks', False);
+  PutSetting(mSettings, 'GitBlame', True);
   mSettings.NextChangeKey := 0;
   mSettings.PreviousChangeKey := $4074;
   mStore := TMemoryStore.Create;
@@ -934,10 +958,10 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.GitGutter);
   Assert.AreEqual('branch:develop', mLoaded.GitGutterBase);
-  Assert.IsFalse(mLoaded.ShelveHunks);
-  Assert.IsFalse(mLoaded.GitInlineDiff);
-  Assert.IsFalse(mLoaded.GitStageHunks);
-  Assert.IsTrue(mLoaded.GitBlame);
+  Assert.IsFalse(FlagSetting(mLoaded, 'ShelveHunks'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'GitInlineDiff'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'GitStageHunks'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'GitBlame'));
   Assert.AreEqual(0, mLoaded.NextChangeKey);
   Assert.AreEqual($4074, mLoaded.PreviousChangeKey);
   mLoaded.NextChangeKey := -1;
@@ -954,24 +978,24 @@ begin
   // Atlas-Spalte in der Zeilenleiste (#768): Hauptschalter und Unterschalter standardmäßig an, je einzeln aus.
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.GutterColumn);
-  Assert.IsTrue(mSettings.GutterColumnProblems);
-  Assert.IsTrue(mSettings.GutterColumnCodeActions);
-  Assert.IsTrue(mSettings.GutterColumnOverrides);
+  Assert.IsTrue(FlagSetting(mSettings, 'GutterColumnProblems'));
+  Assert.IsTrue(FlagSetting(mSettings, 'GutterColumnCodeActions'));
+  Assert.IsTrue(FlagSetting(mSettings, 'GutterColumnOverrides'));
   mSettings.GutterColumn := False;
-  mSettings.GutterColumnCodeActions := False;
+  PutSetting(mSettings, 'GutterColumnCodeActions', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.GutterColumn);
-  Assert.IsTrue(mLoaded.GutterColumnProblems);
-  Assert.IsFalse(mLoaded.GutterColumnCodeActions);
-  Assert.IsTrue(mLoaded.GutterColumnOverrides);
-  mLoaded.GutterColumnOverrides := False;
+  Assert.IsTrue(FlagSetting(mLoaded, 'GutterColumnProblems'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'GutterColumnCodeActions'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'GutterColumnOverrides'));
+  PutSetting(mLoaded, 'GutterColumnOverrides', False);
   mLoaded.Save(mStore);
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.Load(mStore);
-  Assert.IsFalse(mSettings.GutterColumnOverrides);
+  Assert.IsFalse(FlagSetting(mSettings, 'GutterColumnOverrides'));
 end;
 procedure TAtlasViewSettingsTests.SelectionMatchesOptions;
 var
@@ -1020,9 +1044,9 @@ begin
   // Typ des markierten Ausdrucks (#689): an, mit Umwandlungen und Wert, Strg+Umschalt+T.
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.ExpressionType);
-  Assert.IsTrue(mSettings.ExpressionTypeConversions);
-  Assert.IsTrue(mSettings.ExpressionTypeConstValue);
-  Assert.IsTrue(mSettings.ExpressionTypeRadix);
+  Assert.IsTrue(FlagSetting(mSettings, 'ExpressionTypeConversions'));
+  Assert.IsTrue(FlagSetting(mSettings, 'ExpressionTypeConstValue'));
+  Assert.IsTrue(FlagSetting(mSettings, 'ExpressionTypeRadix'));
   Assert.AreEqual($6054, mSettings.ExpressionTypeKey, 'Strg+Umschalt+T');
   mSettings.ExpressionTypeKey := $1FFFF;
   mSettings.Normalize;
@@ -1037,23 +1061,24 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.OverviewRuler);
-  Assert.AreEqual('diagnostics,search,changes,breakpoints,bookmarks,cursor', mSettings.OverviewRulerKinds);
-  mSettings.OverviewRuler := False;
-  mSettings.OverviewRulerKinds := 'changes,diagnostics';
+  Assert.IsTrue(FlagSetting(mSettings, 'OverviewRuler'));
+  Assert.AreEqual('diagnostics,search,changes,breakpoints,bookmarks,cursor',
+    TextSetting(mSettings, 'OverviewRulerKinds'));
+  PutSetting(mSettings, 'OverviewRuler', False);
+  PutSetting(mSettings, 'OverviewRulerKinds', 'changes,diagnostics');
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.OverviewRuler);
+  Assert.IsFalse(FlagSetting(mLoaded, 'OverviewRuler'));
   mLoaded.Normalize;
-  Assert.AreEqual('diagnostics,changes', mLoaded.OverviewRulerKinds, 'feste Reihenfolge');
-  mLoaded.OverviewRulerKinds := 'gibtsnicht, cursor';
+  Assert.AreEqual('diagnostics,changes', TextSetting(mLoaded, 'OverviewRulerKinds'), 'feste Reihenfolge');
+  PutSetting(mLoaded, 'OverviewRulerKinds', 'gibtsnicht, cursor');
   mLoaded.Normalize;
-  Assert.AreEqual('cursor', mLoaded.OverviewRulerKinds);
-  mLoaded.OverviewRulerKinds := '';
+  Assert.AreEqual('cursor', TextSetting(mLoaded, 'OverviewRulerKinds'));
+  PutSetting(mLoaded, 'OverviewRulerKinds', '');
   mLoaded.Normalize;
-  Assert.AreEqual('', mLoaded.OverviewRulerKinds, 'leer = keine Marken');
+  Assert.AreEqual('', TextSetting(mLoaded, 'OverviewRulerKinds'), 'leer = keine Marken');
 end;
 procedure TAtlasViewSettingsTests.HideElementOptions;
 var

@@ -212,11 +212,11 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.FieldRows,
   Atlas.IDE.Tracker.Issues.FieldText,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Grund, warum die Felder von AKey nicht gelesen sind: die Meldung des Trackers, sonst ein Text zum Fehler.
@@ -415,7 +415,7 @@ end;
 
 class function TAtlasIdeIssueFields.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesPreviewFields;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesPreviewFields;
 end;
 
 function TAtlasIdeIssueFields.PromptHooks: TAtlasIssueFieldPromptHooks;
@@ -522,7 +522,8 @@ begin
   end;
   if FState.HasSheet then
   begin
-    ABar.ShowRows(FState.Rows(TAtlasTrackerSyncOptions.ParseList(TAtlasSettings.Current.IssuesPreviewHiddenFields),
+    ABar.ShowRows(FState.Rows(TAtlasTrackerSyncOptions.ParseList(
+      TAtlasTrackerIssuesSettings.Current.IssuesPreviewHiddenFields),
       FHooks.LockReason));
   end
   else

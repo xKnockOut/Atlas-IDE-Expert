@@ -41,6 +41,7 @@ uses
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Tracker.Issues.Providers.CiHttp,
   Atlas.IDE.Tracker.Shell.CiProviders,
+  Atlas.IDE.Tracker.Shell.SettingsParts,
   Atlas.IDE.Tracker.Shell.TrackerProviders,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Files,
@@ -53,7 +54,6 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsProvider,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Adapters.Module,
   Atlas.IDE.Tracker.Shell.Texts;
@@ -179,11 +179,9 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
   GScope.Provide(IAtlasActivityItem, TAtlasTrackerParts.ActivityItem);
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeTrackerSettings.Create as IAtlasSettingsSectionProvider);
+  ProvideSettings(GScope);
   // Unterpunkt „Versionsverwaltung“ (#1903): nur, wenn ein Modul deren Vertrag bereitstellt.
   TAtlasTrackerBranchSection.Available := VcsProvided;
-  GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasIdeTrackerBranchSettings.Create as IAtlasSettingsSectionProvider);
   Result := True;
 end;
 

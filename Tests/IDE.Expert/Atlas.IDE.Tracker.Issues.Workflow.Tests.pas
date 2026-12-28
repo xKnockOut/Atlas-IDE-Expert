@@ -106,9 +106,9 @@ uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
@@ -292,7 +292,7 @@ end;
 
 procedure TAtlasTrackerWorkflowTests.EndCommentFollowsLanguage;
 begin
-  Assert.AreEqual(TAtlasPluginSettings.cDefaultIssuesEndComment, TAtlasTrackerWorkflow.cDefaultEndComment);
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.Defaults.IssuesEndComment, TAtlasTrackerWorkflow.cDefaultEndComment);
   Assert.AreEqual(TAtlasTrackerWorkflow.cDefaultEndCommentEn,
     TAtlasTrackerWorkflow.EndCommentFor(TAtlasTrackerWorkflow.cDefaultEndComment, True));
   Assert.AreEqual(TAtlasTrackerWorkflow.cDefaultEndComment,

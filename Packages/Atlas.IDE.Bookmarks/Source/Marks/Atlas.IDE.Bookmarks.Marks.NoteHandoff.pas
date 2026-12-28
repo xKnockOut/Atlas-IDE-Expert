@@ -65,9 +65,9 @@ uses
   Atlas.Text.Notes.Handoff,
   Atlas.Text.Uris,
   Atlas.Plugin.Calls.Optional,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
 const
@@ -241,7 +241,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasSettings.Current.NotesKeepAfterHandoff then
+  if TAtlasMarksSettings.Current.NotesKeepAfterHandoff then
   begin
     TNoteHandoffs.FState.Hooks.Change(AProject, FollowChange(AId, ALine), AId);
   end

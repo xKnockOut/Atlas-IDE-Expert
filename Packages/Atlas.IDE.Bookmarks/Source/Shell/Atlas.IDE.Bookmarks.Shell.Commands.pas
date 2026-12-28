@@ -21,6 +21,8 @@ function BookmarksModuleHooks(const AAllTodos, AFilterTodos: TProc;
   const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
 /// <summary>Verweise der Hooks lösen (Abmelden).</summary>
 procedure ReleaseModuleHooks;
+/// <summary>Schnelle Lesezeichen (#1104) eingeschaltet?</summary>
+function QuickBookmarksVisible: Boolean;
 /// <summary>Taste „Zurück zur gemerkten Stelle“ (#2563) als Text für den Tooltip des Statusfelds.</summary>
 function PlaceStackPopKeyText: string;
 /// <summary>Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module,
@@ -51,6 +53,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
+  Atlas.IDE.Bookmarks.Shell.Settings,
   Atlas.IDE.Bookmarks.Shell.Texts;
 
 var
@@ -94,7 +97,7 @@ end;
 
 function TodoListVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.TodoList;
+  Result := TAtlasBookmarksShellSettings.Current.TodoList;
 end;
 
 /// <summary>Taste von „Lesezeichen setzen…“ (#622); 0, solange bookmarks.named aus ist.</summary>
@@ -133,7 +136,7 @@ end;
 
 function ToursVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.BookmarksTours;
+  Result := TAtlasBookmarksShellSettings.Current.BookmarksTours;
 end;
 
 function PlaceStackPushKey: Integer;

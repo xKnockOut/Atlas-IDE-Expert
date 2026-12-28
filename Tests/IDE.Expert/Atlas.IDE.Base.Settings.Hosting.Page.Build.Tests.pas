@@ -24,6 +24,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page.Build;
@@ -48,7 +49,7 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.CheckOnSave);
     Assert.IsTrue(mSaved.CompileOnSave, 'Kompilieren');
-    Assert.IsFalse(mSaved.ShowInterfaceCost);
+    Assert.IsFalse(FlagSetting(mSaved, 'ShowInterfaceCost'));
     mPage.Part<TAtlasSettingsBuildPart>.AfterSaveChoice.Choice := 1;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.CheckOnSave, 'Syntaxprüfung');

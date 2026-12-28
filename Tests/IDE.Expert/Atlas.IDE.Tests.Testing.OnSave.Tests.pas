@@ -37,6 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Tests.Testing.OnSave;
 
 { TAtlasTestsOnSaveTests }
@@ -122,12 +123,12 @@ begin
   mSituation := Default(TAtlasOnSaveSituation);
   Assert.AreEqual<TAtlasOnSaveBlock>(TAtlasOnSaveBlock.Off,
     TAtlasTestsOnSave.Block(mSettings, mSituation), 'Vorgabe aus');
-  mSettings.TestsOnSave := True;
+  PutSetting(mSettings, 'TestsOnSave', True);
   Assert.AreEqual<TAtlasOnSaveBlock>(TAtlasOnSaveBlock.None, TAtlasTestsOnSave.Block(mSettings, mSituation));
-  mSettings.TestsAffected := False;
+  PutSetting(mSettings, 'TestsAffected', False);
   Assert.AreEqual<TAtlasOnSaveBlock>(TAtlasOnSaveBlock.Off,
     TAtlasTestsOnSave.Block(mSettings, mSituation), 'tests.affected aus');
-  mSettings.TestsAffected := True;
+  PutSetting(mSettings, 'TestsAffected', True);
   mSettings.TestRun := False;
   Assert.AreEqual<TAtlasOnSaveBlock>(TAtlasOnSaveBlock.Off,
     TAtlasTestsOnSave.Block(mSettings, mSituation), 'tests.run aus');
@@ -139,7 +140,7 @@ var
   mSituation: TAtlasOnSaveSituation;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.TestsOnSave := True;
+  PutSetting(mSettings, 'TestsOnSave', True);
   mSituation := Default(TAtlasOnSaveSituation);
   mSituation.TestsBusy := True;
   Assert.AreEqual<TAtlasOnSaveBlock>(TAtlasOnSaveBlock.TestsBusy, TAtlasTestsOnSave.Block(mSettings, mSituation));

@@ -66,7 +66,6 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -79,7 +78,8 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
-  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker;
+  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
+  Atlas.IDE.VersionControl.Shell.Settings;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -107,7 +107,7 @@ end;
 /// <summary>Einstellung editor.gitStageHunks.</summary>
 function StageHunks: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.GitStageHunks;
+  Result := TAtlasVersionControlShellSettings.Current.GitStageHunks;
 end;
 
 /// <summary>Issues zu Branches aus dem ersten aktiven Tracker; nil, solange keiner läuft.</summary>

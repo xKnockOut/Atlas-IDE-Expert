@@ -75,7 +75,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.IDE.Tests.Testing.Settings;
 
 const
   cPercent = 100;
@@ -97,7 +98,7 @@ end;
 
 class function TAtlasUntested.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.Enabled and ASettings.TestRun and ASettings.CodeLensUntested;
+  Result := ASettings.Enabled and ASettings.TestRun and TAtlasTestingSettings.From(ASettings).CodeLensUntested;
 end;
 
 /// <summary>Rest der Zeile ALine nach Kommentaren; AInBrace/AInParen tragen offene Blockkommentare weiter.

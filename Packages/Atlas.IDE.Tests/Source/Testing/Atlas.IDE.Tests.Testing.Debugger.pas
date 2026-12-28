@@ -134,6 +134,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -349,7 +350,7 @@ begin
   mXmlFile := TPath.Combine(TPath.GetTempPath, 'atlas-debug-' +
     TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '') + '.xml');
   FXmlFile := mXmlFile;
-  if TAtlasTestDebug.BreakWanted(TAtlasSettings.Current, FSelection) then
+  if TAtlasTestDebug.BreakWanted(TAtlasTestingSettings.Current, FSelection) then
   begin
     SetBreakpoint;
   end;

@@ -44,9 +44,9 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockFlow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Settings,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
 const
@@ -131,7 +131,7 @@ end;
 
 class function TAtlasIdeCommitSplit.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.VcsCommitSplit and not TAtlasGuard.Disabled(TAtlasFeature.CommitSplit);
+  Result := TAtlasCommitSplitSettings.Current.VcsCommitSplit and not TAtlasGuard.Disabled(TAtlasFeature.CommitSplit);
 end;
 
 end.

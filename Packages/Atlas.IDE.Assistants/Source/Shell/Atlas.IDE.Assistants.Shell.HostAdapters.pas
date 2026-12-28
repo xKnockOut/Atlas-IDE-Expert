@@ -19,6 +19,8 @@ procedure StartAiGhost;
 procedure StopAiGhost;
 /// <summary>Teil „AiGhostText“ läuft.</summary>
 function AiGhostStarted: Boolean;
+/// <summary>Ist der Schattentext vom KI-Anbieter eingeschaltet (assistants.inlineSuggestions)?</summary>
+function AiGhostWanted: Boolean;
 /// <summary>Text vom KI-Anbieter für andere Module (#2462); ab der Anmeldung, die Komposition stellt ihn bereit.
 /// </summary>
 function StartAiText: IAtlasAiText;
@@ -48,18 +50,17 @@ uses
   Atlas.IDE.Assistants.Ai.Adapters.Text,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Values.Assistants,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
   Atlas.IDE.Assistants.Ai.IdeBridge,
   Atlas.IDE.Assistants.Ai.IdeProviders,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
+  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.DailyCount,
@@ -110,6 +111,11 @@ begin
   Result := GAiGhost <> nil;
 end;
 
+function AiGhostWanted: Boolean;
+begin
+  Result := TAtlasAiSettings.Current.AssistantsInlineSuggestions;
+end;
+
 /// <summary>Eigener Transport je Anfrage: Cancel trifft nur sie.</summary>
 function NewAiHttp: IAtlasAiHttp;
 begin
@@ -135,22 +141,19 @@ end;
 
 function IdeTextOptions: TAtlasIdeAiTextOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasAssistantsShellValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasAssistantsShellSettings.Current;
   Result := Default(TAtlasIdeAiTextOptions);
   Result.Enabled := mSettings.AssistantsIdeProvider;
   Result.Wanted := mSettings.AssistantsIdeProviderName;
 end;
 
 function SourceOptions: TAtlasAiTextSourceOptions;
-var
-  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasSettings.Current;
   Result := Default(TAtlasAiTextSourceOptions);
-  Result.Source := mSettings.AssistantsTextSource;
-  Result.Exclude := mSettings.AssistantsExclude;
+  Result.Source := TAtlasAssistantsShellSettings.Current.AssistantsTextSource;
+  Result.Exclude := TAtlasAiSettings.Current.AssistantsExclude;
 end;
 
 function StartAiText: IAtlasAiText;
@@ -201,7 +204,7 @@ end;
 
 function AiIdePluginWanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.AssistantsRegisterInIde and (GAiText <> nil) and GAiText.Ready;
+  Result := TAtlasAssistantsShellSettings.Current.AssistantsRegisterInIde and (GAiText <> nil) and GAiText.Ready;
 end;
 
 /// <summary>Anfrage der IDE zur Tagesgrenze zählen; '' wenn sie zählt.</summary>
@@ -210,7 +213,7 @@ var
   mLimit: Integer;
 begin
   Result := '';
-  mLimit := TAtlasSettings.Current.AssistantsDailyLimit;
+  mLimit := TAtlasAiSettings.Current.AssistantsDailyLimit;
   if not TAtlasIdeAiDailyCount.TryTake(mLimit) then
   begin
     Result := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.BridgeLimit, [mLimit]);
@@ -220,10 +223,10 @@ end;
 /// <summary>Modelle des OpenAI-kompatiblen Anbieters nach den gespeicherten Einstellungen.</summary>
 procedure ListOwnModels(const ADone: TAtlasIdeAiModelsDone);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasAiValues;
   mInput: TAtlasAssistantsProbeInput;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasAiSettings.Current;
   mInput := Default(TAtlasAssistantsProbeInput);
   mInput.ProviderId := cAssistantsProviderNames[2];
   mInput.Model := mSettings.AssistantsOpenAiModel;
@@ -247,7 +250,7 @@ end;
 function ModelLister: TAtlasIdeAiModelLister;
 begin
   Result := nil;
-  if SameText(TAtlasSettings.Current.AssistantsProvider, cAssistantsProviderNames[2]) then
+  if SameText(TAtlasAiSettings.Current.AssistantsProvider, cAssistantsProviderNames[2]) then
   begin
     Result := ListOwnModels;
   end;
@@ -266,7 +269,7 @@ begin
     Result.Provider := GAiText.ProviderName;
   end;
   Result.Today := TAtlasIdeAiDailyCount.Today;
-  Result.Limit := TAtlasSettings.Current.AssistantsDailyLimit;
+  Result.Limit := TAtlasAiSettings.Current.AssistantsDailyLimit;
 end;
 
 /// <summary>Im offenen Optionsdialog zum Knoten des Moduls springen.</summary>

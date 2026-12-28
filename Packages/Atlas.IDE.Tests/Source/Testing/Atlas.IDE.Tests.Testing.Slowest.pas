@@ -60,6 +60,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
@@ -130,7 +131,7 @@ begin
   begin
     Exit;
   end;
-  mSlowMs := TAtlasSettings.Current.TestsSlowMs;
+  mSlowMs := TAtlasTestingSettings.Current.TestsSlowMs;
   mRows := TAtlasTestDurations.Rows(FCases, mSlowMs, FormatSettings.DecimalSeparator, TrendOfProject(),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.SlowerLabel));
   if Length(mRows) = 0 then
@@ -151,8 +152,8 @@ begin
   mList.Rows := mRows;
   mList.SlowerCount := TAtlasTestDurations.SlowerCount(mRows);
   mList.SlowMs := mSlowMs;
-  mList.Factor := TAtlasSettings.Current.TestsSlowdownFactor;
-  mList.MinMs := TAtlasSettings.Current.TestsSlowdownMinMs;
+  mList.Factor := TAtlasTestingSettings.Current.TestsSlowdownFactor;
+  mList.MinMs := TAtlasTestingSettings.Current.TestsSlowdownMinMs;
   mChosen := TAtlasTestsHost.Dialogs.Slowest(mList);
   if (mChosen >= 0) and (mChosen <= High(mRows)) then
   begin

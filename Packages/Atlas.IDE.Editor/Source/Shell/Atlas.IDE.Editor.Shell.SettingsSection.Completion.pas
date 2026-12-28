@@ -149,6 +149,7 @@ uses
   Atlas.Plugin.Completion.History,
   Atlas.Vcl.Controls.ListBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Shell.Texts;
 
 const
@@ -453,7 +454,7 @@ begin
   end
   else if FListWidth = 0 then
   begin
-    FListWidth := TAtlasPluginSettings.cMinListWidth + cManualListWidthExtra;
+    FListWidth := TAtlasCompletionListSettings.cMinListWidth + cManualListWidthExtra;
   end;
   Host.Changed;
 end;
@@ -469,8 +470,8 @@ end;
 
 procedure TAtlasEditorCompletionSection.ResetWidthsClick(Sender: TObject);
 begin
-  FListWidth := TAtlasPluginSettings.Defaults.ListWidth;
-  FPanelWidth := TAtlasPluginSettings.Defaults.PanelWidth;
+  FListWidth := TAtlasCompletionListSettings.Defaults.ListWidth;
+  FPanelWidth := TAtlasCompletionListSettings.Defaults.PanelWidth;
   ShowAutoWidth;
   Host.Allow(FResetWidths, False);
   Host.Changed;

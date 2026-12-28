@@ -42,6 +42,7 @@ uses
   Atlas.IDE.Rules.Shell.BaselineUpdate,
   Atlas.IDE.Rules.Shell.RuleFromExample,
   Atlas.IDE.Rules.Shell.Services,
+  Atlas.IDE.Rules.Shell.Settings,
   Atlas.IDE.Rules.Shell.Texts;
 
 { Eigenschaftsregeln (#309) }
@@ -110,7 +111,7 @@ end;
 
 function BaselineViewVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.RuleChecksBaselineView;
+  Result := TAtlasRulesShellSettings.Current.RuleChecksBaselineView;
 end;
 
 { Regel daraus … (#2609) }

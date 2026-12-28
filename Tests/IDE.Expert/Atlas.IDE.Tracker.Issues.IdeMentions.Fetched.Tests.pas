@@ -76,6 +76,7 @@ uses
   System.DateUtils,
   Atlas.Tests.TempFolder,
   Atlas.Tests.FixedSettings,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.MentionLines,
@@ -101,7 +102,7 @@ begin
     begin
       Inc(ACount^);
       Result := TAtlasPluginSettings.Defaults;
-      Result.IssuesMentions := True;
+      PutSetting(Result, 'IssuesMentions', True);
     end;
 end;
 
@@ -123,7 +124,7 @@ begin
   FNow := EncodeDate(2026, 12, 22) + EncodeTime(8, 0, 0, 0);
   FAnswer := cAnswer;
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesMentions := True;
+  PutSetting(mSettings, 'IssuesMentions', True);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
   StartService;
 end;

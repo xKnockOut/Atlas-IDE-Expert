@@ -32,6 +32,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -221,7 +222,7 @@ end;
 /// <summary>Atlas-Struktur (#609): nur mit laufender Leiste und designer.structure.</summary>
 function StructureVisible: Boolean;
 begin
-  Result := TAtlasIdeDesignerBar.Running and TAtlasSettings.Current.DesignerStructure;
+  Result := TAtlasIdeDesignerBar.Running and TAtlasDesignerSettings.Current.DesignerStructure;
 end;
 
 procedure ShowEventMap;
@@ -232,7 +233,7 @@ end;
 /// <summary>Ereignis-Karte (#612): nur mit laufender Leiste und designer.eventMap.</summary>
 function EventMapVisible: Boolean;
 begin
-  Result := TAtlasIdeDesignerBar.Running and TAtlasSettings.Current.DesignerEventMap;
+  Result := TAtlasIdeDesignerBar.Running and TAtlasDesignerSettings.Current.DesignerEventMap;
 end;
 
 /// <summary>Befehle beim Start des Moduls einrichten.</summary>
@@ -344,6 +345,7 @@ begin
   mModule := TAtlasDesignerModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasDesignerSettings.AddRule);
   TAtlasDesignerShellSurfaces.Provide;
   // Vor den Teilen: Die Leiste nimmt die Takte beim Start.
   GThrottles := ProvideDesignerThrottles(GScope);

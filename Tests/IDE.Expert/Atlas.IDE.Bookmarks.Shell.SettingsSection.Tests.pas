@@ -37,6 +37,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Shell.SettingsSection;
 
 { TBookmarksSettingsSectionTests }
@@ -72,7 +73,7 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.Notes, 'Notizen abschaltbar');
     Assert.IsFalse(mSaved.BookmarksNamed, 'abschaltbar');
-    Assert.IsTrue(mSaved.BookmarksShared);
+    Assert.IsTrue(TAtlasMarksSettings.From(mSaved).BookmarksShared);
     Assert.AreEqual(0, mSaved.BookmarkKey, 'leer = keine Taste');
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'Notes').Checked);
@@ -108,9 +109,9 @@ begin
     Assert.IsTrue(mSaved.QuickBookmarks);
     Assert.IsFalse(mSaved.QuickBookmarksGutterClick);
     Assert.IsFalse(mSaved.QuickBookmarksNumberedKeys);
-    Assert.IsFalse(mSaved.QuickBookmarksImportIde);
+    Assert.IsFalse(TAtlasMarksSettings.From(mSaved).QuickBookmarksImportIde);
     Assert.AreEqual(TAtlasPluginSettings.cMaxQuickChordWait, mSaved.QuickBookmarkChordWait, 'begrenzt');
-    Assert.AreEqual('file', mSaved.QuickBookmarksScope);
+    Assert.AreEqual('file', TAtlasMarksSettings.From(mSaved).QuickBookmarksScope);
     Assert.AreEqual(0, mSaved.QuickBookmarkKey);
     Assert.AreEqual($71, mSaved.NextBookmarkKey, 'F2');
     Assert.AreEqual(0, mSaved.PreviousBookmarkKey);

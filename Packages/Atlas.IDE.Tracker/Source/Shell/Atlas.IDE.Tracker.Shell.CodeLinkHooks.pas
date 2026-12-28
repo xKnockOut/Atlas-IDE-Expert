@@ -25,7 +25,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
@@ -38,8 +37,10 @@ uses
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Shell.IssueLists,
-  Atlas.IDE.Tracker.Shell.Mentions;
+  Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.Settings;
 
 /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275).</summary>
 procedure AddResults(var AHooks: TAtlasCodeLinksHooks);
@@ -102,7 +103,8 @@ begin
     begin
       Result := nil;
       mIssues := ASession();
-      if TAtlasSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
+      if TAtlasTrackerShellSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and
+        (mIssues.Services.Preview <> nil) then
       begin
         Result := mIssues.Services.Preview.Parts.CommitPulls;
       end;
@@ -151,7 +153,7 @@ begin
   Result.CommitPattern :=
     function: string
     begin
-      Result := TAtlasSettings.Current.IssuesCommitPattern;
+      Result := TAtlasTrackerIssuesSettings.Current.IssuesCommitPattern;
     end;
   Result.Rules := TAtlasCodeLinkRules.Create;
   Result.BlameRules := TAtlasBlameRules.Create;

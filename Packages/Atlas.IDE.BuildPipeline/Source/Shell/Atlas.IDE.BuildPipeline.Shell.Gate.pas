@@ -29,8 +29,6 @@ implementation
 uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
@@ -42,7 +40,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
-  Atlas.IDE.BuildPipeline.Shell.GateOverride;
+  Atlas.IDE.BuildPipeline.Shell.GateOverride,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 /// <summary>Zeile der Prüfung für die Zusammenfassung der Build-Schritte.</summary>
 function GateStep: TAtlasGateStepFunc;
@@ -58,10 +57,10 @@ end;
 /// Arbeitskopie von AProjectFile (build.gateByBranch, #2634).</summary>
 function GateSettings(const AProjectFile: string): TAtlasGateSettings;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasPipelineShellValues;
   mPlain: TAtlasGateSettings;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasPipelineShellSettings.Current;
   mPlain := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
   Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
     .WithOverride(mSettings.BuildGateOverride).WithCoChange(mSettings.BuildGateCoChange);

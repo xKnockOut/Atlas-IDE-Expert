@@ -120,6 +120,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Folds.Texts,
+  Atlas.IDE.Editor.Shell.Settings,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
@@ -306,12 +307,12 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and mSettings.BlockFolds;
+  Result := mSettings.Enabled and TAtlasEditorShellSettings.From(mSettings).BlockFolds;
 end;
 
 class function TAtlasIdeBlockFolds.MinLines: Integer;
 begin
-  Result := TAtlasEditorSettings.Current.BlockFoldsMinLines;
+  Result := TAtlasEditorShellSettings.Current.BlockFoldsMinLines;
 end;
 
 class procedure TAtlasIdeBlockFolds.Forget(ANotifier: TModuleNotifier);

@@ -63,12 +63,11 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs;
 
 type
@@ -91,13 +90,13 @@ type
 function ReadMappings(out AMappings: TArray<TAtlasTrackerProjectMapping>;
   out AConnections: TArray<TAtlasTrackerConnection>): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
   AMappings := nil;
   AConnections := nil;
   Result := False;
   try
-    mSettings := TAtlasSettings.Current;
+    mSettings := TAtlasTrackerIssuesSettings.Current;
     AMappings := TAtlasTrackerProjects.Read(mSettings.IssuesProjects);
     AConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     Result := True;

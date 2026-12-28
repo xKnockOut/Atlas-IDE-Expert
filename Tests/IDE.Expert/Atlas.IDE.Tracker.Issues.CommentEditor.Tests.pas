@@ -87,13 +87,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -383,7 +383,7 @@ var
   mSetting, mDefaults: TArray<TAtlasCommentSnippet>;
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasCommentSnippets.Parse(TAtlasPluginSettings.cDefaultIssuesCommentSnippets, mSetting));
+  Assert.IsTrue(TAtlasCommentSnippets.Parse(TAtlasTrackerIssuesSettings.Defaults.IssuesCommentSnippets, mSetting));
   mDefaults := TAtlasCommentSnippets.Defaults(False);
   Assert.AreEqual(Integer(Length(mDefaults)), Integer(Length(mSetting)));
   for mIndex := 0 to High(mDefaults) do
@@ -400,7 +400,7 @@ procedure TAtlasCommentEditorTests.SnippetDefaultsFollowLanguage;
 var
   mRead: TArray<TAtlasCommentSnippet>;
 begin
-  mRead := TAtlasCommentSnippets.Read(TAtlasPluginSettings.cDefaultIssuesCommentSnippets, True);
+  mRead := TAtlasCommentSnippets.Read(TAtlasTrackerIssuesSettings.Defaults.IssuesCommentSnippets, True);
   Assert.AreEqual(2, Integer(Length(mRead)));
   Assert.AreEqual('Please check with the current build', mRead[0].Name, 'deutsche Vorgabe in englischer IDE');
   Assert.AreEqual('Fixed in {commit}.', mRead[1].Text);

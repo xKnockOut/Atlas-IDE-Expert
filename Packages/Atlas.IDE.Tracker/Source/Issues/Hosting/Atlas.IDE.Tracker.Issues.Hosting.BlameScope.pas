@@ -83,6 +83,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Vcl.Forms.DiffView,
@@ -275,7 +276,7 @@ begin
       AJob.Name := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesUnitName, [ExtractFileName(AFileName)]);
     end;
     AJob.Kind := AJob.Vcs.Kind;
-    AJob.Max := TAtlasSettings.Current.IssuesBlameMaxRevisions;
+    AJob.Max := TAtlasIssueLinksSettings.Current.IssuesBlameMaxRevisions;
   end;
 end;
 
@@ -338,7 +339,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.IssuesBlameLinks and not TAtlasGuard.Disabled(TAtlasFeature.BlameIssues);
+  Result := mSettings.Enabled and TAtlasIssueLinksSettings.From(mSettings).IssuesBlameLinks and
+    not TAtlasGuard.Disabled(TAtlasFeature.BlameIssues);
 end;
 
 /// <summary>Warum die Liste leer bleibt (nicht eingecheckt, gescheitert); '' = Commits gelesen.</summary>

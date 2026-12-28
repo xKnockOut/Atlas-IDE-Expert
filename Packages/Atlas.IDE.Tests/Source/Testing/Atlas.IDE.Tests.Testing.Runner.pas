@@ -177,6 +177,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.ToolsApi.Files.Service,
@@ -389,7 +390,7 @@ begin
     Exit;
   end;
   Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangRestStarted, [ProjectName(AProject)]));
-  Start(AProject, ANames, TAtlasSettings.Current.TestsBuildFirst);
+  Start(AProject, ANames, TAtlasTestingSettings.Current.TestsBuildFirst);
 end;
 
 procedure TAtlasIdeTests.RunAll;
@@ -401,7 +402,7 @@ begin
   ResolveProject('',
     procedure(const AProject: string)
     begin
-      StartAll(AProject, TAtlasSettings.Current.TestsBuildFirst);
+      StartAll(AProject, TAtlasTestingSettings.Current.TestsBuildFirst);
     end);
 end;
 
@@ -422,7 +423,7 @@ begin
         Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoFailed, [ProjectName(AProject)]));
         Exit;
       end;
-      Start(AProject, Tests, TAtlasSettings.Current.TestsBuildFirst);
+      Start(AProject, Tests, TAtlasTestingSettings.Current.TestsBuildFirst);
     end);
 end;
 
@@ -436,7 +437,7 @@ begin
     Exit;
   end;
   mTests := ATests;
-  mBuildFirst := AAlwaysBuild or TAtlasSettings.Current.TestsBuildFirst;
+  mBuildFirst := AAlwaysBuild or TAtlasTestingSettings.Current.TestsBuildFirst;
   ResolveProject(AFileName,
     procedure(const AProject: string)
     begin
@@ -515,7 +516,7 @@ begin
     FOutput.BeginQuiet;
     mTarget := TargetOf(mProject, ATests);
     mTarget.Silent := ASilent;
-    StartRun(mTarget, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst);
+    StartRun(mTarget, ABuildFirst and TAtlasTestingSettings.Current.TestsBuildFirst);
     Result := True;
   end;
 end;
@@ -627,8 +628,8 @@ begin
   mFactory := FNewRunner;
   mAlive := FAlive;
   mKeep := FAliveRef;
-  mLog := TAtlasSettings.Current.TestsLog;
-  mLimitMs := Int64(TAtlasSettings.Current.TestsTestTimeoutSec) * cMsPerSecond;
+  mLog := TAtlasTestingSettings.Current.TestsLog;
+  mLimitMs := Int64(TAtlasTestingSettings.Current.TestsTestTimeoutSec) * cMsPerSecond;
   mCancel := RestCancel(FReport);
   FBusy := True;
   Inc(FVersion);

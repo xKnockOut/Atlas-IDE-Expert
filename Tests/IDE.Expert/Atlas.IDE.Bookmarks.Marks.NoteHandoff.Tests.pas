@@ -129,6 +129,7 @@ implementation
 
 uses
   Atlas.Text.Anchors.Line,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.Tests.FixedSettings;
@@ -235,7 +236,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.NotesKeepAfterHandoff := AOn;
+  PutSetting(mSettings, 'NotesKeepAfterHandoff', AOn);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

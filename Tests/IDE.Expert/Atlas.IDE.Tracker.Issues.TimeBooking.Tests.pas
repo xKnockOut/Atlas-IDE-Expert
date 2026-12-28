@@ -101,6 +101,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Files,
@@ -253,8 +254,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesTimeTracking := True;
-  mSettings.IssuesTimeWeek := AOn;
+  PutSetting(mSettings, 'IssuesTimeTracking', True);
+  PutSetting(mSettings, 'IssuesTimeWeek', AOn);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

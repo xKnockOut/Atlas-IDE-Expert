@@ -39,6 +39,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
   Atlas.IDE.BuildPipeline.Shell.Sbom,
@@ -216,6 +217,7 @@ begin
   mModule := TAtlasBuildPipelineModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasPipelineShellSettings.AddRule);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

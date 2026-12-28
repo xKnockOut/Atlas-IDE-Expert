@@ -41,19 +41,19 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BaselineView.Contract,
   Atlas.IDE.Rules.BaselineView.Hosting.Window,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
-  Atlas.IDE.Rules.Shell.ServerServices;
+  Atlas.IDE.Rules.Shell.ServerServices,
+  Atlas.IDE.Rules.Shell.Settings;
 
 const
   cTimeFormat = 'yyyy-mm-dd hh:nn';
 
 function Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.RuleChecksBaselineView;
+  Result := TAtlasRulesShellSettings.Current.RuleChecksBaselineView;
 end;
 
 function ProjectOfView: string;

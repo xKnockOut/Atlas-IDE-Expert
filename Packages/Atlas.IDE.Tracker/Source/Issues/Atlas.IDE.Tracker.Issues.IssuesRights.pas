@@ -66,9 +66,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.SyncPlan,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   /// <summary>So lange wartet Stop höchstens auf eine laufende Abfrage.</summary>
@@ -126,7 +126,7 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.IssuesRights;
+      Result := TAtlasTrackerIssuesSettings.Current.IssuesRights;
     end;
   Result.Ticks :=
     function: UInt64

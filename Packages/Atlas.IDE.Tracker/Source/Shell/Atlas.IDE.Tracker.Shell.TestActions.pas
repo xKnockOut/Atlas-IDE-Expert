@@ -81,13 +81,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.Plugin.Localization.Strings,
@@ -337,7 +337,7 @@ end;
 function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
 begin
   Result := TAtlasTestFetchPlan.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
-    TAtlasSettings.Current.WelcomePageTestsCiProvider, '', AProject);
+    TAtlasTrackerIssuesSettings.Current.WelcomePageTestsCiProvider, '', AProject);
 end;
 
 end.

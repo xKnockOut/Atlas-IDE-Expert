@@ -150,11 +150,10 @@ uses
   Atlas.IDE.Tests.Testing.CoverageMarks,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
   Atlas.IDE.Tests.Testing.GutterTarget,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.Projects;
 
 function ProjectName(const AFileName: string): string;
@@ -329,7 +328,7 @@ begin
   FState.Active := True;
   FAlive.Cancelled := False;
   Inc(FVersion);
-  mOperators := TAtlasMutationPlan.OperatorsOf(TAtlasSettings.Current.TestsMutationOperators);
+  mOperators := TAtlasMutationPlan.OperatorsOf(TAtlasTestingSettings.Current.TestsMutationOperators);
   if not TAtlasTestsHost.RunServerCommandAsync(FScope, TAtlasFeature.Build, TAtlasMutationPlan.cCommand,
     TAtlasMutationPlan.RequestJson(TLspSessionJson.PathToUri(FState.FileName), mOperators), cServerTimeoutMs,
     AnswerProc(Self, FAlive, FAliveRef)) then
@@ -369,9 +368,9 @@ end;
 
 procedure TAtlasIdeMutationRun.AskReach(const AJobs: TArray<TAtlasMutationJob>);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTestingValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTestingSettings.Current;
   if not TAtlasMutationReaches.Filtering(mSettings.TestsMutationTests) then
   begin
     StartFlow(AJobs, nil);

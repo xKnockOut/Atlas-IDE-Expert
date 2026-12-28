@@ -36,7 +36,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.ModuleSwitches;
+  Atlas.Plugin.Settings.ModuleSwitches,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cPluginSchema =
@@ -75,10 +76,10 @@ function Settings(ADebug: Boolean): TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
   Result.DebugEnabled := ADebug;
-  Result.DebugExceptionHistory := True;
-  Result.DebugExceptionBanner := True;
-  Result.DebugInlineValuesPerLine := 9;
-  Result.ArchitectureWindowPlaced := True;
+  PutSetting(Result, 'DebugExceptionHistory', True);
+  PutSetting(Result, 'DebugExceptionBanner', True);
+  PutSetting(Result, 'DebugInlineValuesPerLine', 9);
+  PutSetting(Result, 'ArchitectureWindowPlaced', True);
   Result.PairColors := True;
 end;
 
@@ -118,14 +119,14 @@ var
 begin
   mStored := Settings(False);
   mEffective := TAtlasModuleSwitches.Apply(mStored, Switches);
-  Assert.IsFalse(mEffective.DebugExceptionHistory);
-  Assert.IsFalse(mEffective.DebugExceptionBanner, 'auch verschachtelt');
-  Assert.AreEqual(9, mEffective.DebugInlineValuesPerLine, 'Zahlen bleiben');
-  Assert.IsTrue(mEffective.ArchitectureWindowPlaced, 'Zustände bleiben');
+  Assert.IsFalse(FlagSetting(mEffective, 'DebugExceptionHistory'));
+  Assert.IsFalse(FlagSetting(mEffective, 'DebugExceptionBanner'), 'auch verschachtelt');
+  Assert.AreEqual(9, NumberSetting(mEffective, 'DebugInlineValuesPerLine'), 'Zahlen bleiben');
+  Assert.IsTrue(FlagSetting(mEffective, 'ArchitectureWindowPlaced'), 'Zustände bleiben');
   Assert.IsTrue(mEffective.PairColors, 'Kern unverändert');
   Assert.IsFalse(mEffective.DebugEnabled, 'der Schalter selbst bleibt');
-  Assert.IsTrue(mStored.DebugExceptionHistory, 'gespeicherte Werte unverändert');
-  Assert.IsTrue(mStored.DebugExceptionBanner);
+  Assert.IsTrue(FlagSetting(mStored, 'DebugExceptionHistory'), 'gespeicherte Werte unverändert');
+  Assert.IsTrue(FlagSetting(mStored, 'DebugExceptionBanner'));
 end;
 
 procedure TAtlasModuleSwitchesTests.ModuleOnKeepsValues;
@@ -133,11 +134,11 @@ var
   mEffective: TAtlasPluginSettings;
 begin
   mEffective := TAtlasModuleSwitches.Apply(Settings(True), Switches);
-  Assert.IsTrue(mEffective.DebugExceptionHistory);
-  Assert.IsTrue(mEffective.DebugExceptionBanner);
+  Assert.IsTrue(FlagSetting(mEffective, 'DebugExceptionHistory'));
+  Assert.IsTrue(FlagSetting(mEffective, 'DebugExceptionBanner'));
   Assert.IsTrue(mEffective.DebugEnabled);
   mEffective := TAtlasModuleSwitches.Apply(Settings(False), nil);
-  Assert.IsTrue(mEffective.DebugExceptionHistory, 'ohne Modul-Schalter im Katalog');
+  Assert.IsTrue(FlagSetting(mEffective, 'DebugExceptionHistory'), 'ohne Modul-Schalter im Katalog');
 end;
 
 procedure TAtlasModuleSwitchesTests.OffValueForChoices;
@@ -145,13 +146,13 @@ var
   mStored, mEffective: TAtlasPluginSettings;
 begin
   mStored := Settings(True);
-  mStored.BuildGate := 'block';
+  PutSetting(mStored, 'BuildGate', 'block');
   mStored.BuildToolsEnabled := False;
   mEffective := TAtlasModuleSwitches.Apply(mStored, Switches);
-  Assert.AreEqual('off', mEffective.BuildGate);
-  Assert.IsTrue(mEffective.DebugExceptionHistory, 'anderes Modul unberührt');
+  Assert.AreEqual('off', TextSetting(mEffective, 'BuildGate'));
+  Assert.IsTrue(FlagSetting(mEffective, 'DebugExceptionHistory'), 'anderes Modul unberührt');
   mStored.BuildToolsEnabled := True;
-  Assert.AreEqual('block', TAtlasModuleSwitches.Apply(mStored, Switches).BuildGate);
+  Assert.AreEqual('block', TextSetting(TAtlasModuleSwitches.Apply(mStored, Switches), 'BuildGate'));
 end;
 
 procedure TAtlasModuleSwitchesTests.IsOnOffModulesAndModuleOf;

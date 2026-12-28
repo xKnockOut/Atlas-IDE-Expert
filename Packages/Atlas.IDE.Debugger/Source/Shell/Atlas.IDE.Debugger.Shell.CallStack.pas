@@ -25,9 +25,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Shell.Settings;
 
 function CallStackCommands: TArray<TAtlasModuleCommand>;
 var
@@ -44,7 +44,7 @@ begin
   mCommand.Visible :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.DebugCallStackWindow;
+      Result := TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
     end;
   SetLength(Result, 1);
   Result[0] := mCommand;
@@ -83,7 +83,7 @@ begin
     TAtlasFeaturePart.When('DebugCallStackWindow',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.DebugCallStackWindow;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
       end,
       function: Boolean
       begin

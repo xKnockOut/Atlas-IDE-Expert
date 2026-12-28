@@ -389,7 +389,7 @@ end;
 
 procedure TAtlasIdeWelcomeLayouts.Arrange(const ALayout: TAtlasWelcomeLayout);
 var
-  mBefore, mAfter: TAtlasWelcomeSettings;
+  mBefore, mAfter: TAtlasWelcomeValues;
   mStored, mNext: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin

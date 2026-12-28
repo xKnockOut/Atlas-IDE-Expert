@@ -60,7 +60,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
@@ -72,7 +71,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cRefreshMs = 150;
@@ -587,7 +587,7 @@ end;
 
 class procedure TAtlasIdeDebugBreakpointList.ApplySettings;
 begin
-  if not TAtlasSettings.Current.DebugBreakpointsWindow then
+  if not TAtlasDebuggerSettings.Current.DebugBreakpointsWindow then
   begin
     TAtlasIdeDebugBreakpointsWindow.Hide;
   end;

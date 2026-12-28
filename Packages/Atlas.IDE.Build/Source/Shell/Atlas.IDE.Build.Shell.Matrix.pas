@@ -38,7 +38,6 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.Plugin.Build.Matrix,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.ToolsApi.Files.Service,
@@ -50,7 +49,8 @@ uses
   Atlas.IDE.Build.Matrix.Contract,
   Atlas.IDE.Build.Matrix.Hosting.Dialog,
   Atlas.IDE.Build.Matrix.Hosting.Service,
-  Atlas.IDE.Build.Matrix.Hosting.Texts;
+  Atlas.IDE.Build.Matrix.Hosting.Texts,
+  Atlas.IDE.Build.Shell.Settings;
 
 const
   cStatusId = 'atlas.buildMatrix';
@@ -88,7 +88,7 @@ end;
 
 function Selection: string;
 begin
-  Result := TAtlasSettings.Current.BuildMatrix;
+  Result := TAtlasBuildShellSettings.Current.BuildMatrix;
 end;
 
 function Busy: Boolean;

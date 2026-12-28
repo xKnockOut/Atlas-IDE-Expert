@@ -119,8 +119,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Files;
@@ -279,7 +279,7 @@ end;
 
 class function TAtlasIdeIssueAttach.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesAttach;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesAttach;
 end;
 
 /// <summary>Kennung aus einer Eingabe für den Anbieter AProvider; eigene Routine (fängt nur den Namen).</summary>
@@ -346,11 +346,12 @@ begin
   end;
   Result.Key := AKey;
   Result.KeyOf := KeyOfFor(ATarget.Provider);
-  Result.LogFiles := TAtlasAttachLog.Candidates(TAtlasSettings.Current.IssuesAttachLogFiles, AOwner.ProjectFile);
+  Result.LogFiles := TAtlasAttachLog.Candidates(TAtlasTrackerIssuesSettings.Current.IssuesAttachLogFiles,
+    AOwner.ProjectFile);
   Result.LogLines := TAtlasAttachLog.cDefaultLines;
   Result.ReadLog := ReadLogTail;
-  Result.MaxImageWidth := TAtlasSettings.Current.IssuesAttachMaxImageWidth;
-  Result.RaiseProgram := TAtlasSettings.Current.IssuesAttachRaiseProgram;
+  Result.MaxImageWidth := TAtlasTrackerIssuesSettings.Current.IssuesAttachMaxImageWidth;
+  Result.RaiseProgram := TAtlasTrackerIssuesSettings.Current.IssuesAttachRaiseProgram;
   Result.Extra := AExtra;
   Result.OpenFile := OpenAttachFile;
   Result.Temp := AOwner.FTemp;

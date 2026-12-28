@@ -181,6 +181,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -309,7 +310,7 @@ var
 begin
   Result := nil;
   mStamp := NowUtc;
-  mInterval := TAtlasSettings.Current.WelcomePageTestsCiIntervalMinutes;
+  mInterval := TAtlasTrackerIssuesSettings.Current.WelcomePageTestsCiIntervalMinutes;
   for mItem in FData.Projects(True) do
   begin
     if TAtlasTestFetchPlan.Wanted(mItem, AOnly, AServer) and (AForce or
@@ -322,11 +323,11 @@ end;
 
 procedure TAtlasIdeTestResults.Fetch(AForce: Boolean; const AOnly, AServer: string);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mJob: TAtlasTestResultsFetchJob;
   mFetch: TAtlasTestResultsFetch;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   // welcomePage.tests.ci aus: kein Netzzugriff. Eine Abfrage zur Zeit; die nächste kommt beim nächsten Anzeigen.
   if not TAtlasTestFetchPlan.Fetches(FStarted, mSettings.WelcomePageTests, mSettings.WelcomePageTestsCi,
     FAccess <> nil) then
@@ -401,7 +402,7 @@ end;
 
 class function TAtlasIdeTestResults.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.WelcomePageTests;
+  Result := TAtlasTrackerIssuesSettings.Current.WelcomePageTests;
 end;
 
 class function TAtlasIdeTestResults.Title: string;
@@ -527,7 +528,7 @@ var
   mTitle, mText: string;
   mMode: TAtlasNotificationMode;
 begin
-  if not TAtlasSettings.Current.WelcomePageTestsCiNotify then
+  if not TAtlasTrackerIssuesSettings.Current.WelcomePageTestsCiNotify then
   begin
     Exit;
   end;
@@ -555,6 +556,7 @@ end;
 
 function TAtlasIdeTestResults.View: TAtlasTestResultsView;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mSettings: TAtlasPluginSettings;
 begin
   Result := Default(TAtlasTestResultsView);
@@ -564,8 +566,9 @@ begin
     Exit;
   end;
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasTestResults.View(FData.Projects(mSettings.WelcomePageTestsCi), FData.Selected,
-    mSettings.WelcomePageTestsMaxFailures, mSettings.WelcomePageTestsCi);
+  mIssues := TAtlasTrackerIssuesSettings.From(mSettings);
+  Result := TAtlasTestResults.View(FData.Projects(mIssues.WelcomePageTestsCi), FData.Selected,
+    mIssues.WelcomePageTestsMaxFailures, mIssues.WelcomePageTestsCi);
   // Langsamste Tests nur mit tests.showDuration (#1772).
   if not mSettings.TestsShowDuration then
   begin

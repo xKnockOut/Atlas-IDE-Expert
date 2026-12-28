@@ -83,12 +83,12 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Vcl.Popup.TitledTip,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Settings,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
   Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window;
@@ -142,7 +142,7 @@ begin
       ATitle := '';
       ACode := TAtlasCodeSnippet.None;
       mShown := AFrame.Shown;
-      Result := TAtlasSettings.Current.BookmarksHoverPreview and (AIndex >= 0) and (AIndex <= High(mShown));
+      Result := TAtlasMarksViewSettings.Current.BookmarksHoverPreview and (AIndex >= 0) and (AIndex <= High(mShown));
       if not Result then
       begin
         Exit;

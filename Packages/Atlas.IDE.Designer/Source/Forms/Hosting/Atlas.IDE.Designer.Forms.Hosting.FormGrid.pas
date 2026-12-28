@@ -64,13 +64,12 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.FormGrid,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.NearAlign,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -97,16 +96,16 @@ begin
   end;
 end;
 
-function OptionsOf(const ASettings: TAtlasPluginSettings): TAtlasGridOptions;
+function OptionsOf(const ASettings: TAtlasDesignerValues): TAtlasGridOptions;
 begin
   Result.RowGap := ASettings.DesignerArrangeFormRowGap;
   Result.LabelGap := ASettings.DesignerArrangeFormLabelGap;
   Result.LabelAlign := TAtlasGridLabelAlign.Left;
-  if SameText(ASettings.DesignerArrangeFormLabelAlign, TAtlasPluginSettings.cGridLabelRight) then
+  if SameText(ASettings.DesignerArrangeFormLabelAlign, TAtlasDesignerSettings.cGridLabelRight) then
   begin
     Result.LabelAlign := TAtlasGridLabelAlign.Right;
   end
-  else if SameText(ASettings.DesignerArrangeFormLabelAlign, TAtlasPluginSettings.cGridLabelAbove) then
+  else if SameText(ASettings.DesignerArrangeFormLabelAlign, TAtlasDesignerSettings.cGridLabelAbove) then
   begin
     Result.LabelAlign := TAtlasGridLabelAlign.Above;
   end;
@@ -265,13 +264,13 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mControls: TArray<TControl>;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mResult: TAtlasGridResult;
   mBitmap: TBitmap;
   mAccepted: Boolean;
   mKept: TAtlasDesignerKept;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   if not mSettings.DesignerArrangeForm or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     not (mRoot is TWinControl) or (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin

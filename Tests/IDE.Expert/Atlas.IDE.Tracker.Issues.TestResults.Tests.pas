@@ -90,6 +90,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
@@ -558,18 +559,20 @@ end;
 
 procedure TAtlasTestResultsSettingsTests.Defaults;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.WelcomePageTests);
-  Assert.AreEqual(5, mSettings.WelcomePageTestsMaxFailures);
-  Assert.AreEqual(TAtlasTestResults.cDefaultMaxFailures, mSettings.WelcomePageTestsMaxFailures);
-  Assert.IsFalse(mSettings.WelcomePageTestsCi, 'ohne Zustimmung kein Netzzugriff');
-  Assert.AreEqual('jenkins', mSettings.WelcomePageTestsCiProvider);
-  Assert.AreEqual(TAtlasTestResults.cDefaultProvider, TAtlasPluginSettings.cDefaultCiProvider);
-  Assert.AreEqual(10, mSettings.WelcomePageTestsCiIntervalMinutes);
-  Assert.AreEqual(TAtlasTestResults.cDefaultIntervalMinutes, mSettings.WelcomePageTestsCiIntervalMinutes);
-  Assert.IsTrue(mSettings.WelcomePageTestsCiNotify);
+  mIssues := TAtlasTrackerIssuesSettings.From(mSettings);
+  Assert.IsTrue(mIssues.WelcomePageTests);
+  Assert.AreEqual(5, mIssues.WelcomePageTestsMaxFailures);
+  Assert.AreEqual(TAtlasTestResults.cDefaultMaxFailures, mIssues.WelcomePageTestsMaxFailures);
+  Assert.IsFalse(mIssues.WelcomePageTestsCi, 'ohne Zustimmung kein Netzzugriff');
+  Assert.AreEqual('jenkins', mIssues.WelcomePageTestsCiProvider);
+  Assert.AreEqual(TAtlasTestResults.cDefaultProvider, TAtlasCiJob.cJenkins);
+  Assert.AreEqual(10, mIssues.WelcomePageTestsCiIntervalMinutes);
+  Assert.AreEqual(TAtlasTestResults.cDefaultIntervalMinutes, mIssues.WelcomePageTestsCiIntervalMinutes);
+  Assert.IsTrue(mIssues.WelcomePageTestsCiNotify);
   Assert.IsTrue(mSettings.CiLogin);
 end;
 
@@ -578,42 +581,49 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageTestsMaxFailures := 0;
-  mSettings.WelcomePageTestsCiIntervalMinutes := 0;
-  mSettings.WelcomePageTestsCiProvider := ' JENKINS ';
+  PutSetting(mSettings, 'WelcomePageTestsMaxFailures', 0);
+  PutSetting(mSettings, 'WelcomePageTestsCiIntervalMinutes', 0);
+  PutSetting(mSettings, 'WelcomePageTestsCiProvider', ' JENKINS ');
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestFailures, mSettings.WelcomePageTestsMaxFailures);
-  Assert.AreEqual(TAtlasPluginSettings.cMinCiIntervalMinutes, mSettings.WelcomePageTestsCiIntervalMinutes);
-  Assert.AreEqual('jenkins', mSettings.WelcomePageTestsCiProvider);
-  mSettings.WelcomePageTestsMaxFailures := 1000;
-  mSettings.WelcomePageTestsCiIntervalMinutes := 100000;
-  mSettings.WelcomePageTestsCiProvider := ' GitHub ';
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cMinTestFailures,
+    TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsMaxFailures);
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cMinCiIntervalMinutes,
+    TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsCiIntervalMinutes);
+  Assert.AreEqual('jenkins', TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsCiProvider);
+  PutSetting(mSettings, 'WelcomePageTestsMaxFailures', 1000);
+  PutSetting(mSettings, 'WelcomePageTestsCiIntervalMinutes', 100000);
+  PutSetting(mSettings, 'WelcomePageTestsCiProvider', ' GitHub ');
   mSettings.Normalize;
-  Assert.AreEqual('github', mSettings.WelcomePageTestsCiProvider, 'alle Anbieter aus #1435');
-  mSettings.WelcomePageTestsCiProvider := 'travis';
+  Assert.AreEqual('github', TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsCiProvider,
+    'alle Anbieter aus #1435');
+  PutSetting(mSettings, 'WelcomePageTestsCiProvider', 'travis');
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestFailures, mSettings.WelcomePageTestsMaxFailures);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxCiIntervalMinutes, mSettings.WelcomePageTestsCiIntervalMinutes);
-  Assert.AreEqual('jenkins', mSettings.WelcomePageTestsCiProvider, 'unbekannter Anbieter: Vorgabe');
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cMaxTestFailures,
+    TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsMaxFailures);
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cMaxCiIntervalMinutes,
+    TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsCiIntervalMinutes);
+  Assert.AreEqual('jenkins', TAtlasTrackerIssuesSettings.From(mSettings).WelcomePageTestsCiProvider,
+    'unbekannter Anbieter: Vorgabe');
   // Grenzen wie im Bereich.
-  Assert.AreEqual(TAtlasTestResults.cMinMaxFailures, TAtlasPluginSettings.cMinTestFailures);
-  Assert.AreEqual(TAtlasTestResults.cMaxMaxFailures, TAtlasPluginSettings.cMaxTestFailures);
-  Assert.AreEqual(TAtlasTestResults.cMinIntervalMinutes, TAtlasPluginSettings.cMinCiIntervalMinutes);
-  Assert.AreEqual(TAtlasTestResults.cMaxIntervalMinutes, TAtlasPluginSettings.cMaxCiIntervalMinutes);
+  Assert.AreEqual(TAtlasTestResults.cMinMaxFailures, TAtlasTrackerIssuesSettings.cMinTestFailures);
+  Assert.AreEqual(TAtlasTestResults.cMaxMaxFailures, TAtlasTrackerIssuesSettings.cMaxTestFailures);
+  Assert.AreEqual(TAtlasTestResults.cMinIntervalMinutes, TAtlasTrackerIssuesSettings.cMinCiIntervalMinutes);
+  Assert.AreEqual(TAtlasTestResults.cMaxIntervalMinutes, TAtlasTrackerIssuesSettings.cMaxCiIntervalMinutes);
 end;
 
 procedure TAtlasTestResultsSettingsTests.SaveAndLoadRoundTrip;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mStore: IAtlasSettingsStore;
   mSaved, mLoaded: TAtlasPluginSettings;
 begin
   mStore := TTextStore.Create;
   mSaved := TAtlasPluginSettings.Defaults;
-  mSaved.WelcomePageTests := False;
-  mSaved.WelcomePageTestsMaxFailures := 12;
-  mSaved.WelcomePageTestsCi := True;
-  mSaved.WelcomePageTestsCiIntervalMinutes := 30;
-  mSaved.WelcomePageTestsCiNotify := False;
+  PutSetting(mSaved, 'WelcomePageTests', False);
+  PutSetting(mSaved, 'WelcomePageTestsMaxFailures', 12);
+  PutSetting(mSaved, 'WelcomePageTestsCi', True);
+  PutSetting(mSaved, 'WelcomePageTestsCiIntervalMinutes', 30);
+  PutSetting(mSaved, 'WelcomePageTestsCiNotify', False);
   mSaved.CiLogin := False;
   mSaved.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('WelcomePageTests', 1), 'Registry-Name');
@@ -625,11 +635,12 @@ begin
   Assert.AreEqual(0, mStore.ReadInteger('CiLogin', 1));
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.WelcomePageTests);
-  Assert.AreEqual(12, mLoaded.WelcomePageTestsMaxFailures);
-  Assert.IsTrue(mLoaded.WelcomePageTestsCi);
-  Assert.AreEqual(30, mLoaded.WelcomePageTestsCiIntervalMinutes);
-  Assert.IsFalse(mLoaded.WelcomePageTestsCiNotify);
+  mIssues := TAtlasTrackerIssuesSettings.From(mLoaded);
+  Assert.IsFalse(mIssues.WelcomePageTests);
+  Assert.AreEqual(12, mIssues.WelcomePageTestsMaxFailures);
+  Assert.IsTrue(mIssues.WelcomePageTestsCi);
+  Assert.AreEqual(30, mIssues.WelcomePageTestsCiIntervalMinutes);
+  Assert.IsFalse(mIssues.WelcomePageTestsCiNotify);
   Assert.IsFalse(mLoaded.CiLogin);
 end;
 

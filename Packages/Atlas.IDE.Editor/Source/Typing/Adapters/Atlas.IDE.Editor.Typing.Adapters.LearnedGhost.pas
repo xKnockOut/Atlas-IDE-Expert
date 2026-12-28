@@ -60,6 +60,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Editor.Typing.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Settings,
   Atlas.Plugin.Editor.Settings;
 
 { TAtlasLearnedGhostProvider }
@@ -77,6 +78,7 @@ end;
 
 function TAtlasLearnedGhostProvider.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
 var
+  mSuggestions: TAtlasSuggestionsValues;
   mSession: TLspSession;
   mArguments: string;
   mRequest: TAtlasLearnedRequest;
@@ -94,6 +96,7 @@ begin
     Exit;
   end;
   mSettings := TAtlasEditorSettings.Current;
+  mSuggestions := TAtlasSuggestionsSettings.From(mSettings);
   if not FHost.AdjustOf(mSettings.SuggestionsLearnFromUsage, mRequest.Adjust) then
   begin
     Exit;
@@ -104,8 +107,8 @@ begin
   mRequest.Line := AContext.Line;
   mRequest.TabSize := AContext.TabSize;
   mRequest.InsertSpaces := AContext.InsertSpaces;
-  mRequest.MinCount := mSettings.SuggestionsMinCount;
-  mRequest.MinShare := mSettings.SuggestionsMinShare;
+  mRequest.MinCount := mSuggestions.SuggestionsMinCount;
+  mRequest.MinShare := mSuggestions.SuggestionsMinShare;
   mArguments := TAtlasLearnedSuggestions.SuggestArguments(mRequest);
   mLine := AContext.Line;
   Result :=
