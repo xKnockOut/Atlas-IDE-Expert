@@ -41,7 +41,7 @@ type
     [Test]
     procedure RestoreReplacesGroups;
     [Test]
-    procedure RulesServiceForHosting;
+    procedure RulesForHosting;
     [Test]
     procedure StoredGroupsServeHosting;
   end;
@@ -56,6 +56,24 @@ uses
   Atlas.IDE.Designer.Forms.Groups,
   Atlas.IDE.Designer.Forms.Contract.Groups,
   Atlas.IDE.Designer.Forms.Contract.SelectionSets;
+
+/// <summary>Prüfling als IAtlasGroupRules.</summary>
+function GroupRulesLogic: IAtlasGroupRules;
+begin
+  Result := TAtlasGroupRules.Create;
+end;
+
+/// <summary>Prüfling als IAtlasGroupStores.</summary>
+function GroupStoresLogic: IAtlasGroupStores;
+begin
+  Result := TAtlasGroupStores.Create;
+end;
+
+/// <summary>Prüfling als IAtlasSelectionSetStores.</summary>
+function SelectionSetStoresLogic: IAtlasSelectionSetStores;
+begin
+  Result := TAtlasSelectionSetStores.Create;
+end;
 
 const
   cForm = 'C:\Projekt\Main.dfm';
@@ -104,9 +122,9 @@ end;
 
 procedure TAtlasDesignerGroupsTests.Parents;
 begin
-  Assert.IsTrue(TAtlasDesignerGroups.SameParent(['pnlA', 'PNLA', 'pnlA']));
-  Assert.IsFalse(TAtlasDesignerGroups.SameParent(['pnlA', 'pnlB']));
-  Assert.IsFalse(TAtlasDesignerGroups.SameParent([]));
+  Assert.IsTrue(GroupStoresLogic.SameParent(['pnlA', 'PNLA', 'pnlA']));
+  Assert.IsFalse(GroupStoresLogic.SameParent(['pnlA', 'pnlB']));
+  Assert.IsFalse(GroupStoresLogic.SameParent([]));
 end;
 
 procedure TAtlasDesignerGroupsTests.RenameAndDelete;
@@ -141,8 +159,8 @@ begin
       TAtlasGroupShape.Create('lblA2', 'TLabel', Bounds(20, 53, 50, 15))];
     mOther := [TAtlasGroupShape.Create('edtB', 'TEdit', Bounds(80, 90, 120, 23)),
       TAtlasGroupShape.Create('lblB', 'TLabel', Bounds(10, 93, 50, 15))];
-    Assert.IsTrue(TAtlasDesignerGroups.IsCopy(mGroup, mCopy));
-    Assert.IsFalse(TAtlasDesignerGroups.IsCopy(mGroup, mOther), 'andere Lage zueinander');
+    Assert.IsTrue(GroupStoresLogic.IsCopy(mGroup, mCopy));
+    Assert.IsFalse(GroupStoresLogic.IsCopy(mGroup, mOther), 'andere Lage zueinander');
     Assert.AreEqual(-1, mGroups.AddCopy(cForm, [mGroup], mOther));
     Assert.AreEqual(1, mGroups.AddCopy(cForm, [mGroup], mCopy));
     Assert.AreEqual('Lieferant 2', mGroups.GroupsOf(cForm)[1].Name);
@@ -175,9 +193,9 @@ end;
 
 procedure TAtlasDesignerGroupsTests.Names;
 begin
-  Assert.AreEqual('Lieferant', TAtlasDesignerGroups.SuggestName(['lblX', 'edtY'], '&Lieferant:'));
-  Assert.AreEqual(TAtlasSelectionSets.SuggestName(['edtAdresseStrasse', 'edtAdressePlz']),
-    TAtlasDesignerGroups.SuggestName(['edtAdresseStrasse', 'edtAdressePlz'], ''));
+  Assert.AreEqual('Lieferant', GroupStoresLogic.SuggestName(['lblX', 'edtY'], '&Lieferant:'));
+  Assert.AreEqual(SelectionSetStoresLogic.SuggestName(['edtAdresseStrasse', 'edtAdressePlz']),
+    GroupStoresLogic.SuggestName(['edtAdresseStrasse', 'edtAdressePlz'], ''));
 end;
 
 procedure TAtlasDesignerGroupsTests.FormKeyAndStorePath;
@@ -185,50 +203,50 @@ var
   mForm: string;
 begin
   mForm := TPath.Combine(TPath.Combine('projekt', 'src'), 'Main.dfm');
-  Assert.AreEqual('Main.dfm', TAtlasGroupRules.FormKey(mForm, True));
-  Assert.AreEqual(mForm, TAtlasGroupRules.FormKey(mForm, False));
+  Assert.AreEqual('Main.dfm', GroupRulesLogic.FormKey(mForm, True));
+  Assert.AreEqual(mForm, GroupRulesLogic.FormKey(mForm, False));
   Assert.AreEqual(TPath.Combine(TPath.Combine('projekt', 'src'), TAtlasGroupRules.cSharedFile),
-    TAtlasGroupRules.StorePath(mForm, True, 'lokal', 'temp'));
+    GroupRulesLogic.StorePath(mForm, True, 'lokal', 'temp'));
   Assert.AreEqual(TPath.Combine(TPath.Combine('lokal', 'Atlas'), TAtlasGroupRules.cLocalFile),
-    TAtlasGroupRules.StorePath(mForm, False, 'lokal', 'temp'));
+    GroupRulesLogic.StorePath(mForm, False, 'lokal', 'temp'));
   Assert.AreEqual(TPath.Combine(TPath.Combine('temp', 'Atlas'), TAtlasGroupRules.cLocalFile),
-    TAtlasGroupRules.StorePath(mForm, False, '', 'temp'));
+    GroupRulesLogic.StorePath(mForm, False, '', 'temp'));
 end;
 
 procedure TAtlasDesignerGroupsTests.TouchesIgnoresCase;
 begin
-  Assert.IsTrue(TAtlasGroupRules.Touches(TArray<string>.Create('Edit1', 'Label1'), TArray<string>.Create('LABEL1')));
-  Assert.IsFalse(TAtlasGroupRules.Touches(TArray<string>.Create('Edit1'), TArray<string>.Create('Edit2')));
-  Assert.IsFalse(TAtlasGroupRules.Touches(TArray<string>.Create('Edit1'), nil));
+  Assert.IsTrue(GroupRulesLogic.Touches(TArray<string>.Create('Edit1', 'Label1'), TArray<string>.Create('LABEL1')));
+  Assert.IsFalse(GroupRulesLogic.Touches(TArray<string>.Create('Edit1'), TArray<string>.Create('Edit2')));
+  Assert.IsFalse(GroupRulesLogic.Touches(TArray<string>.Create('Edit1'), nil));
 end;
 
 procedure TAtlasDesignerGroupsTests.SecondClickOnlyInTime;
 begin
-  Assert.IsTrue(TAtlasGroupRules.SecondClick(True, TArray<string>.Create('edit1'), 'Edit1', 300, 500));
-  Assert.IsFalse(TAtlasGroupRules.SecondClick(True, TArray<string>.Create('Edit1'), 'Edit1', 600, 500));
-  Assert.IsFalse(TAtlasGroupRules.SecondClick(False, TArray<string>.Create('Edit1'), 'Edit1', 300, 500));
-  Assert.IsFalse(TAtlasGroupRules.SecondClick(True, TArray<string>.Create('Edit1', 'Edit2'), 'Edit1', 300, 500));
-  Assert.IsFalse(TAtlasGroupRules.SecondClick(True, TArray<string>.Create('Edit2'), 'Edit1', 300, 500));
+  Assert.IsTrue(GroupRulesLogic.SecondClick(True, TArray<string>.Create('edit1'), 'Edit1', 300, 500));
+  Assert.IsFalse(GroupRulesLogic.SecondClick(True, TArray<string>.Create('Edit1'), 'Edit1', 600, 500));
+  Assert.IsFalse(GroupRulesLogic.SecondClick(False, TArray<string>.Create('Edit1'), 'Edit1', 300, 500));
+  Assert.IsFalse(GroupRulesLogic.SecondClick(True, TArray<string>.Create('Edit1', 'Edit2'), 'Edit1', 300, 500));
+  Assert.IsFalse(GroupRulesLogic.SecondClick(True, TArray<string>.Create('Edit2'), 'Edit1', 300, 500));
 end;
 
 procedure TAtlasDesignerGroupsTests.FrameAroundMembers;
 var
   mFrame: TRect;
 begin
-  mFrame := TAtlasGroupRules.Frame(TArray<TRect>.Create(Rect(10, 10, 50, 30), Rect(60, 40, 100, 60)), 4);
+  mFrame := GroupRulesLogic.Frame(TArray<TRect>.Create(Rect(10, 10, 50, 30), Rect(60, 40, 100, 60)), 4);
   Assert.AreEqual(6, mFrame.Left);
   Assert.AreEqual(6, mFrame.Top);
   Assert.AreEqual(104, mFrame.Right);
   Assert.AreEqual(64, mFrame.Bottom);
-  Assert.IsTrue(TAtlasGroupRules.Frame(nil, 4).IsEmpty);
+  Assert.IsTrue(GroupRulesLogic.Frame(nil, 4).IsEmpty);
 end;
 
 procedure TAtlasDesignerGroupsTests.TopLeftLabel;
 begin
   // Oberste zuerst, bei gleicher Höhe die linke.
-  Assert.AreEqual(2, TAtlasGroupRules.TopLeft(TArray<TRect>.Create(Rect(50, 20, 90, 33), Rect(80, 10, 120, 23),
+  Assert.AreEqual(2, GroupRulesLogic.TopLeft(TArray<TRect>.Create(Rect(50, 20, 90, 33), Rect(80, 10, 120, 23),
     Rect(10, 10, 40, 23))));
-  Assert.AreEqual(-1, TAtlasGroupRules.TopLeft(nil));
+  Assert.AreEqual(-1, GroupRulesLogic.TopLeft(nil));
 end;
 
 procedure TAtlasDesignerGroupsTests.RestoreReplacesGroups;
@@ -250,12 +268,12 @@ begin
   end;
 end;
 
-procedure TAtlasDesignerGroupsTests.RulesServiceForHosting;
+procedure TAtlasDesignerGroupsTests.RulesForHosting;
 var
   mRules: IAtlasGroupRules;
   mFrame: TRect;
 begin
-  mRules := TAtlasGroupRulesService.Create;
+  mRules := TAtlasGroupRules.Create;
   Assert.AreEqual('Main.dfm', mRules.FormKey(TPath.Combine('projekt', 'Main.dfm'), True));
   Assert.AreEqual(TPath.Combine(TPath.Combine('lokal', 'Atlas'), TAtlasGroupRules.cLocalFile),
     mRules.StorePath(cForm, False, 'lokal', 'temp'));
@@ -275,7 +293,7 @@ var
   mGroups, mLoaded: IAtlasDesignerGroups;
   mShape, mCopy: TArray<TAtlasGroupShape>;
 begin
-  mStores := TAtlasGroupStoresService.Create;
+  mStores := TAtlasGroupStores.Create;
   mGroups := mStores.New;
   Assert.AreEqual(0, mGroups.Add(cForm, 'Zeile', ['lblA', 'edtA', 'btnA']));
   Assert.AreEqual('lblA', mGroups.Expand(cForm, ['edtA'])[1]);

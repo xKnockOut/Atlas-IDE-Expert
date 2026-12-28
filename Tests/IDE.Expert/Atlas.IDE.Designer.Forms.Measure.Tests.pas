@@ -41,7 +41,7 @@ type
     [Test]
     procedure BetweenOverlappingRows;
     [Test]
-    procedure ServiceMeasuresForHosting;
+    procedure MeasuresForHosting;
   end;
 
 implementation
@@ -51,6 +51,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Measure,
   Atlas.IDE.Designer.Forms.Contract.Measure;
+
+/// <summary>Prüfling als IAtlasMeasure.</summary>
+function MeasureLogic: IAtlasMeasure;
+begin
+  Result := TAtlasMeasure.Create;
+end;
 
 function Item(const AName: string; ALeft, ATop, AWidth, AHeight: Integer): TAtlasMeasureItem;
 begin
@@ -82,7 +88,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Edit 100,100 80x20; Label links, Label oben, Knopf rechts, Memo unten.
-  mLines := TAtlasMeasure.Lines(Bounds(100, 100, 80, 20), [Item('lblLeft', 40, 100, 52, 20),
+  mLines := MeasureLogic.Lines(Bounds(100, 100, 80, 20), [Item('lblLeft', 40, 100, 52, 20),
     Item('lblTop', 100, 70, 80, 21), Item('btnRight', 190, 95, 75, 25), Item('memBottom', 90, 132, 200, 50)],
     Rect(0, 0, 400, 300));
   Assert.AreEqual(4, Integer(Length(mLines)));
@@ -108,10 +114,10 @@ var
   mLine: TAtlasMeasureLine;
   mInner: TRect;
 begin
-  mInner := TAtlasMeasure.Inner(Rect(0, 0, 300, 200), 4, 6, 8, 10);
+  mInner := MeasureLogic.Inner(Rect(0, 0, 300, 200), 4, 6, 8, 10);
   Assert.AreEqual(4, mInner.Left);
   Assert.AreEqual(190, mInner.Bottom);
-  mLines := TAtlasMeasure.Lines(Bounds(20, 30, 100, 20), nil, mInner);
+  mLines := MeasureLogic.Lines(Bounds(20, 30, 100, 20), nil, mInner);
   Assert.AreEqual(4, Integer(Length(mLines)));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Left, mLine));
   Assert.AreEqual(16, mLine.Distance);
@@ -129,7 +135,7 @@ var
   mLines: TArray<TAtlasMeasureLine>;
   mLine: TAtlasMeasureLine;
 begin
-  mLines := TAtlasMeasure.Lines(Bounds(100, 100, 50, 20), [Item('far', 300, 100, 20, 20),
+  mLines := MeasureLogic.Lines(Bounds(100, 100, 50, 20), [Item('far', 300, 100, 20, 20),
     Item('near', 170, 105, 20, 20)], Rect(0, 0, 400, 300));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Right, mLine));
   Assert.AreEqual('near', mLine.Target);
@@ -142,7 +148,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Rechts, aber ganz darunter: kein Nachbar rechts, die Linie geht zum Rand.
-  mLines := TAtlasMeasure.Lines(Bounds(100, 100, 50, 20), [Item('below', 200, 150, 20, 20)],
+  mLines := MeasureLogic.Lines(Bounds(100, 100, 50, 20), [Item('below', 200, 150, 20, 20)],
     Rect(0, 0, 400, 300));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Right, mLine));
   Assert.AreEqual('', mLine.Target);
@@ -155,7 +161,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Oben im Panel zwei Felder mit 8 px Abstand; der Bezug hat 8 px zum unteren davon.
-  mLines := TAtlasMeasure.Lines(Bounds(10, 66, 100, 21), [Item('edtA', 10, 8, 100, 21),
+  mLines := MeasureLogic.Lines(Bounds(10, 66, 100, 21), [Item('edtA', 10, 8, 100, 21),
     Item('edtB', 10, 37, 100, 21)], Rect(0, 0, 300, 300));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Top, mLine));
   Assert.AreEqual(8, mLine.Distance);
@@ -169,7 +175,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Links eine Zeile Knöpfe mit 6 px Abstand; der Bezug hat 6 px zum letzten Knopf.
-  mLines := TAtlasMeasure.Lines(Bounds(162, 200, 75, 25), [Item('btn1', 6, 200, 75, 25),
+  mLines := MeasureLogic.Lines(Bounds(162, 200, 75, 25), [Item('btn1', 6, 200, 75, 25),
     Item('btn2', 87, 200, 69, 25)], Rect(0, 0, 400, 400));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Left, mLine));
   Assert.AreEqual(6, mLine.Distance);
@@ -182,7 +188,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Senkrecht 8 px zwischen A und B; der Bezug hat waagrecht 8 px: nicht gleich.
-  mLines := TAtlasMeasure.Lines(Bounds(200, 300, 50, 20), [Item('edtA', 10, 8, 100, 21),
+  mLines := MeasureLogic.Lines(Bounds(200, 300, 50, 20), [Item('edtA', 10, 8, 100, 21),
     Item('edtB', 10, 37, 100, 21), Item('lbl', 142, 300, 50, 20)], Rect(0, 0, 400, 400));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Left, mLine));
   Assert.AreEqual(8, mLine.Distance);
@@ -195,7 +201,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Ein Feld oben hat 12 px zum linken Innenrand, der Bezug darunter auch.
-  mLines := TAtlasMeasure.Lines(Bounds(12, 100, 80, 20), [Item('edtTop', 12, 10, 80, 20)], Rect(0, 0, 300, 300));
+  mLines := MeasureLogic.Lines(Bounds(12, 100, 80, 20), [Item('edtTop', 12, 10, 80, 20)], Rect(0, 0, 300, 300));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Left, mLine));
   Assert.AreEqual(12, mLine.Distance);
   Assert.AreEqual(Ord(TAtlasMeasurePlace.Above), Ord(mLine.Same));
@@ -205,13 +211,13 @@ procedure TAtlasMeasureTests.SizeWithSameNeighbours;
 var
   mSize: TAtlasMeasureSize;
 begin
-  mSize := TAtlasMeasure.Size(Bounds(10, 10, 75, 25), [Item('btnA', 100, 10, 80, 25),
+  mSize := MeasureLogic.Size(Bounds(10, 10, 75, 25), [Item('btnA', 100, 10, 80, 25),
     Item('btnB', 200, 10, 75, 30)]);
   Assert.AreEqual(75, mSize.Width);
   Assert.AreEqual(25, mSize.Height);
   Assert.AreEqual('btnB', mSize.SameWidth);
   Assert.AreEqual('btnA', mSize.SameHeight);
-  mSize := TAtlasMeasure.Size(Bounds(0, 0, 10, 10), nil);
+  mSize := MeasureLogic.Size(Bounds(0, 0, 10, 10), nil);
   Assert.AreEqual('', mSize.SameWidth);
 end;
 
@@ -221,7 +227,7 @@ var
   mLine: TAtlasMeasureLine;
 begin
   // Ziel rechts unterhalb: ein waagrechter und ein senkrechter Abstand.
-  mLines := TAtlasMeasure.Between(Bounds(10, 10, 50, 20), Bounds(100, 60, 40, 20), 'edtOther');
+  mLines := MeasureLogic.Between(Bounds(10, 10, 50, 20), Bounds(100, 60, 40, 20), 'edtOther');
   Assert.AreEqual(2, Integer(Length(mLines)));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Right, mLine));
   Assert.AreEqual(40, mLine.Distance);
@@ -235,7 +241,7 @@ var
   mLines: TArray<TAtlasMeasureLine>;
   mLine: TAtlasMeasureLine;
 begin
-  mLines := TAtlasMeasure.Between(Bounds(20, 30, 50, 20), Rect(0, 0, 200, 100), 'pnl');
+  mLines := MeasureLogic.Between(Bounds(20, 30, 50, 20), Rect(0, 0, 200, 100), 'pnl');
   Assert.AreEqual(4, Integer(Length(mLines)));
   Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Right, mLine));
   Assert.AreEqual(130, mLine.Distance);
@@ -249,9 +255,9 @@ var
 begin
   mLine := Default(TAtlasMeasureLine);
   mLine.Distance := 8;
-  Assert.AreEqual('8 px', TAtlasMeasure.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links', 'wie rechts']));
+  Assert.AreEqual('8 px', MeasureLogic.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links', 'wie rechts']));
   mLine.Same := TAtlasMeasurePlace.Above;
-  Assert.AreEqual('8 px wie oben', TAtlasMeasure.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links',
+  Assert.AreEqual('8 px wie oben', MeasureLogic.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links',
     'wie rechts']));
 end;
 
@@ -260,7 +266,7 @@ var
   mLines: TArray<TAtlasMeasureLine>;
 begin
   // Ziel rechts daneben, senkrecht überlappend: die Linie liegt mitten im gemeinsamen Streifen (15..30).
-  mLines := TAtlasMeasure.Between(Bounds(10, 10, 50, 20), Bounds(100, 15, 40, 20), 'edtNeben');
+  mLines := MeasureLogic.Between(Bounds(10, 10, 50, 20), Bounds(100, 15, 40, 20), 'edtNeben');
   Assert.AreEqual(1, Integer(Length(mLines)));
   Assert.AreEqual(Ord(TAtlasMeasureSide.Right), Ord(mLines[0].Side));
   Assert.AreEqual(40, mLines[0].Distance);
@@ -270,7 +276,7 @@ begin
   Assert.AreEqual('edtNeben', mLines[0].Target);
 end;
 
-procedure TAtlasMeasureTests.ServiceMeasuresForHosting;
+procedure TAtlasMeasureTests.MeasuresForHosting;
 var
   mMeasure: IAtlasMeasure;
   mLines: TArray<TAtlasMeasureLine>;
@@ -278,7 +284,7 @@ var
   mInner: TRect;
   mSize: TAtlasMeasureSize;
 begin
-  mMeasure := TAtlasMeasureService.Create;
+  mMeasure := TAtlasMeasure.Create;
   mInner := mMeasure.Inner(Rect(0, 0, 300, 200), 4, 6, 8, 10);
   Assert.AreEqual(4, mInner.Left);
   Assert.AreEqual(6, mInner.Top);

@@ -26,29 +26,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Layout;
 
 type
-  TAtlasFormLayout = class
-  public
-    /// <summary>Neue Lagen aller Knoten, wenn der Client des Formulars von AOldClient auf ANewClient wechselt.
-    /// </summary>
-    class function Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient, ANewClient: TSize): TArray<TRect>;
-      static;
-    /// <summary>Befunde in den neuen Lagen ANew (aus Arrange); Bezug für Überlappung sind die Lagen der
-    /// Knoten.</summary>
-    class function Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
-      const ANewClient: TSize): TArray<TAtlasLayoutFinding>; static;
-    /// <summary>Client des Formulars nach den Constraints des Formulars (AMin*, AMax*; 0 = ohne Grenze), bezogen auf
-    /// den Client: Rahmen und Titel zählt der Aufrufer heraus.</summary>
-    class function Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth, AMaxHeight: Integer): TSize;
-      static;
-    /// <summary>Lage von Knoten AIndex im Client des Formulars (Lagen der Parents aufaddiert).</summary>
-    class function InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
-      AIndex: Integer): TRect; static;
-    /// <summary>Größen aus „1366x768, 1920x1080“ (auch mit ×); Unbrauchbares entfällt.</summary>
-    class function ParseSizes(const AText: string): TArray<TSize>; static;
-  end;
-
-  /// <summary>IAtlasFormLayout über die Klassenmethoden von TAtlasFormLayout (für das Hosting).</summary>
-  TAtlasFormLayoutService = class(TInterfacedObject, IAtlasFormLayout)
+  TAtlasFormLayout = class(TInterfacedObject, IAtlasFormLayout)
   public
     /// <inheritdoc/>
     function Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient, ANewClient: TSize): TArray<TRect>;
@@ -400,7 +378,7 @@ end;
 
 { TAtlasFormLayout }
 
-class function TAtlasFormLayout.Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient,
+function TAtlasFormLayout.Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient,
   ANewClient: TSize): TArray<TRect>;
 var
   mIndex: Integer;
@@ -416,19 +394,19 @@ begin
   end;
 end;
 
-class function TAtlasFormLayout.Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
+function TAtlasFormLayout.Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
   const ANewClient: TSize): TArray<TAtlasLayoutFinding>;
 begin
   Result := SizeProblems(ANodes, ANew, ANewClient) + OverlapProblems(ANodes, ANew) + ConflictProblems(ANodes);
 end;
 
-class function TAtlasFormLayout.Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth,
+function TAtlasFormLayout.Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth,
   AMaxHeight: Integer): TSize;
 begin
   Result := TSize.Create(Limit(AClient.cx, AMinWidth, AMaxWidth), Limit(AClient.cy, AMinHeight, AMaxHeight));
 end;
 
-class function TAtlasFormLayout.InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
+function TAtlasFormLayout.InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
   AIndex: Integer): TRect;
 var
   mParent: Integer;
@@ -443,7 +421,7 @@ begin
   end;
 end;
 
-class function TAtlasFormLayout.ParseSizes(const AText: string): TArray<TSize>;
+function TAtlasFormLayout.ParseSizes(const AText: string): TArray<TSize>;
 var
   mPart: string;
   mPair: TArray<string>;
@@ -459,37 +437,6 @@ begin
       Result := Result + [TSize.Create(mWidth, mHeight)];
     end;
   end;
-end;
-
-{ TAtlasFormLayoutService }
-
-function TAtlasFormLayoutService.Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient,
-    ANewClient: TSize): TArray<TRect>;
-begin
-  Result := TAtlasFormLayout.Arrange(ANodes, AOldClient, ANewClient);
-end;
-
-function TAtlasFormLayoutService.Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
-    const ANewClient: TSize): TArray<TAtlasLayoutFinding>;
-begin
-  Result := TAtlasFormLayout.Problems(ANodes, ANew, ANewClient);
-end;
-
-function TAtlasFormLayoutService.Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth,
-    AMaxHeight: Integer): TSize;
-begin
-  Result := TAtlasFormLayout.Constrain(AClient, AMinWidth, AMinHeight, AMaxWidth, AMaxHeight);
-end;
-
-function TAtlasFormLayoutService.InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
-    AIndex: Integer): TRect;
-begin
-  Result := TAtlasFormLayout.InForm(ANodes, ABounds, AIndex);
-end;
-
-function TAtlasFormLayoutService.ParseSizes(const AText: string): TArray<TSize>;
-begin
-  Result := TAtlasFormLayout.ParseSizes(AText);
 end;
 
 end.

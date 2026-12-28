@@ -96,6 +96,8 @@ type
     [Test]
     procedure ClosingDropsHistoryAndPendingCapture;
     [Test]
+    procedure HeldHistorySurvivesClose;
+    [Test]
     procedure RestoreDoesNotCaptureOwnChanges;
     [Test]
     procedure FailedCleanupKeepsCapturing;
@@ -114,9 +116,9 @@ type
     [Test]
     procedure FindFollowsFrameKeys;
     [Test]
-    procedure FlowServiceUndoesForHosting;
+    procedure FlowUndoesForHosting;
     [Test]
-    procedure HistoryServiceKeepsSteps;
+    procedure HistoryKeepsSteps;
   end;
 
 
@@ -240,7 +242,7 @@ end;
 
 function TAtlasDesignerUndoFlowTests.Undo: TAtlasUndoOutcome;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   Assert.IsTrue(FFlow.Active(FSurface, mHistory));
   Assert.IsTrue(FFlow.Restore(FSurface, mHistory.Index - 1, Result));
@@ -248,7 +250,7 @@ end;
 
 function TAtlasDesignerUndoFlowTests.Redo: TAtlasUndoOutcome;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   Assert.IsTrue(FFlow.Active(FSurface, mHistory));
   Assert.IsTrue(FFlow.Restore(FSurface, mHistory.Index + 1, Result));
@@ -256,7 +258,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.OpenCapturesInitialState;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   Assert.IsTrue(FFlow.Active(FSurface, mHistory));
@@ -268,7 +270,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.EventsBeforeCaptureMakeOneStep;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   FQueued := 0;
@@ -328,7 +330,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.UndoDeletesInsertedComponent;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   FFake.Insert(TAtlasUndoWidget, nil, 'Neu');
@@ -342,7 +344,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.ComponentDeletedDuringStep;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   // Erst geändert, dann noch im selben Ereignis gelöscht: Erfasst wird der Stand danach.
@@ -368,9 +370,21 @@ begin
   Assert.IsFalse(FFlow.CanUndo(FSurface));
 end;
 
+procedure TAtlasDesignerUndoFlowTests.HeldHistorySurvivesClose;
+var
+  mHistory: IAtlasFormUndoHistory;
+begin
+  OpenWithWidget;
+  Assert.IsTrue(FFlow.Active(FSurface, mHistory));
+  FFake.Close;
+  Assert.AreEqual(0, FFlow.FormCount);
+  // Wer den Verlauf noch hält (Verlaufsfenster), liest keinen freigegebenen Speicher.
+  Assert.AreEqual(1, Integer(mHistory.Count));
+end;
+
 procedure TAtlasDesignerUndoFlowTests.RestoreDoesNotCaptureOwnChanges;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   FFake.Delete(Widget('AtlasUndoWidget1'));
@@ -386,7 +400,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.FailedCleanupKeepsCapturing;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   SetCaption('AtlasUndoWidget1', 'Zwei');
@@ -477,7 +491,7 @@ end;
 procedure TAtlasDesignerUndoFlowTests.ToolsChangeInTurn;
 var
   mOther: TAtlasUndoCountingTool;
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
   mWidget: TAtlasUndoWidget;
 begin
   mOther := TAtlasUndoCountingTool.Create;
@@ -510,7 +524,7 @@ end;
 
 procedure TAtlasDesignerUndoFlowTests.ResetMakesCurrentStateInitial;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   OpenWithWidget;
   SetCaption('AtlasUndoWidget1', 'Zwei');
@@ -547,14 +561,14 @@ begin
   Assert.IsNull(TAtlasDesignSurfaces.Find(nil, 'Frame1'));
 end;
 
-procedure TAtlasDesignerUndoFlowTests.FlowServiceUndoesForHosting;
+procedure TAtlasDesignerUndoFlowTests.FlowUndoesForHosting;
 var
   mFlow: IAtlasDesignerUndoFlow;
   mWidget: TAtlasUndoWidget;
   mQueued: Integer;
   mOutcome: TAtlasUndoOutcome;
 begin
-  mFlow := (TAtlasUndoFlowsService.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
+  mFlow := (TAtlasUndoFlows.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
   mQueued := 0;
   mFlow.OnQueue :=
     procedure
@@ -589,12 +603,12 @@ begin
   Assert.IsFalse(mFlow.Enabled);
 end;
 
-procedure TAtlasDesignerUndoFlowTests.HistoryServiceKeepsSteps;
+procedure TAtlasDesignerUndoFlowTests.HistoryKeepsSteps;
 var
   mFlow: IAtlasDesignerUndoFlow;
   mHistory: IAtlasFormUndoHistory;
 begin
-  mFlow := (TAtlasUndoFlowsService.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
+  mFlow := (TAtlasUndoFlows.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
   Assert.IsFalse(mFlow.Active(FSurface, mHistory), 'noch nichts erfasst');
   Assert.IsNull(mHistory);
   mFlow.Opened(FSurface);

@@ -52,13 +52,13 @@ type
     [Test]
     procedure LowercaseNameIsOneWord;
     [Test]
-    procedure MenuServiceAnswersForHosting;
+    procedure MenuAnswersForHosting;
     [Test]
-    procedure MenuServiceCombinesSelection;
+    procedure MenuCombinesSelection;
     [Test]
     procedure StoredSetsServeHosting;
     [Test]
-    procedure StoresServiceNamesAndPaths;
+    procedure StoresNamesAndPaths;
   end;
 
 implementation
@@ -67,6 +67,18 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils;
+
+/// <summary>Prüfling als IAtlasSetMenu.</summary>
+function SetMenuLogic: IAtlasSetMenu;
+begin
+  Result := TAtlasSetMenu.Create;
+end;
+
+/// <summary>Prüfling als IAtlasSelectionSetStores.</summary>
+function SelectionSetStoresLogic: IAtlasSelectionSetStores;
+begin
+  Result := TAtlasSelectionSetStores.Create;
+end;
 
 const
   cForm = 'C:\Projekt\uKunden.dfm';
@@ -86,19 +98,19 @@ end;
 
 procedure TAtlasSelectionSetsTests.SuggestsCommonWord;
 begin
-  Assert.AreEqual('Adresse', TAtlasSelectionSets.SuggestName(['edtAdresseStrasse', 'edtAdressePlz',
+  Assert.AreEqual('Adresse', SelectionSetStoresLogic.SuggestName(['edtAdresseStrasse', 'edtAdressePlz',
     'lblAdresseOrt']));
-  Assert.AreEqual('Kunde', TAtlasSelectionSets.SuggestName(['Kunde_Name', 'edtKunde2']));
-  Assert.AreEqual('', TAtlasSelectionSets.SuggestName(['btnOk', 'btnAbbrechen']), 'nur das Präfix gemeinsam');
-  Assert.AreEqual('', TAtlasSelectionSets.SuggestName(['edtName']), 'ein Name allein');
+  Assert.AreEqual('Kunde', SelectionSetStoresLogic.SuggestName(['Kunde_Name', 'edtKunde2']));
+  Assert.AreEqual('', SelectionSetStoresLogic.SuggestName(['btnOk', 'btnAbbrechen']), 'nur das Präfix gemeinsam');
+  Assert.AreEqual('', SelectionSetStoresLogic.SuggestName(['edtName']), 'ein Name allein');
 end;
 
 procedure TAtlasSelectionSetsTests.ShortcutsFollowOrder;
 begin
-  Assert.AreEqual(1, TAtlasSelectionSets.ShortcutOf(0));
-  Assert.AreEqual(9, TAtlasSelectionSets.ShortcutOf(8));
-  Assert.AreEqual(0, TAtlasSelectionSets.ShortcutOf(9));
-  Assert.AreEqual(0, TAtlasSelectionSets.ShortcutOf(-1));
+  Assert.AreEqual(1, SelectionSetStoresLogic.ShortcutOf(0));
+  Assert.AreEqual(9, SelectionSetStoresLogic.ShortcutOf(8));
+  Assert.AreEqual(0, SelectionSetStoresLogic.ShortcutOf(9));
+  Assert.AreEqual(0, SelectionSetStoresLogic.ShortcutOf(-1));
 end;
 
 procedure TAtlasSelectionSetsTests.AddSameNameReplaces;
@@ -204,7 +216,7 @@ procedure TAtlasSelectionSetsTests.MissingMembers;
 var
   mMissing: TArray<string>;
 begin
-  mMissing := TAtlasSelectionSets.Missing(TAtlasSelectionSet.Create('A', ['edtPlz', 'edtOrt']), ['EDTPLZ']);
+  mMissing := SelectionSetStoresLogic.Missing(TAtlasSelectionSet.Create('A', ['edtPlz', 'edtOrt']), ['EDTPLZ']);
   Assert.AreEqual(1, Integer(Length(mMissing)));
   Assert.AreEqual('edtOrt', mMissing[0]);
 end;
@@ -212,13 +224,13 @@ end;
 procedure TAtlasSelectionSetsTests.StoreAndKey;
 begin
   Assert.AreEqual(TPath.Combine('C:\P\', '.atlas-selection-sets.json'),
-    TAtlasSelectionSets.StorePath('C:\P\Main.dfm', True, 'C:\Local', 'C:\Temp'));
+    SelectionSetStoresLogic.StorePath('C:\P\Main.dfm', True, 'C:\Local', 'C:\Temp'));
   Assert.AreEqual(TPath.Combine(TPath.Combine('C:\Local', 'Atlas'), 'designer-selection-sets.json'),
-    TAtlasSelectionSets.StorePath('C:\P\Main.dfm', False, 'C:\Local', 'C:\Temp'));
+    SelectionSetStoresLogic.StorePath('C:\P\Main.dfm', False, 'C:\Local', 'C:\Temp'));
   Assert.AreEqual(TPath.Combine(TPath.Combine('C:\Temp', 'Atlas'), 'designer-selection-sets.json'),
-    TAtlasSelectionSets.StorePath('C:\P\Main.dfm', False, '', 'C:\Temp'), 'ohne LOCALAPPDATA');
-  Assert.AreEqual('C:\P\Main.dfm', TAtlasSelectionSets.FormKey('C:\P\Main.dfm', False));
-  Assert.AreEqual(ExtractFileName('C:\P\Main.dfm'), TAtlasSelectionSets.FormKey('C:\P\Main.dfm', True));
+    SelectionSetStoresLogic.StorePath('C:\P\Main.dfm', False, '', 'C:\Temp'), 'ohne LOCALAPPDATA');
+  Assert.AreEqual('C:\P\Main.dfm', SelectionSetStoresLogic.FormKey('C:\P\Main.dfm', False));
+  Assert.AreEqual(ExtractFileName('C:\P\Main.dfm'), SelectionSetStoresLogic.FormKey('C:\P\Main.dfm', True));
 end;
 
 procedure TAtlasSelectionSetsTests.MenuTagsRoundTrip;
@@ -226,33 +238,33 @@ var
   mIndex: Integer;
   mAction: TAtlasSetAction;
 begin
-  Assert.IsTrue(TAtlasSetMenu.TryDecode(TAtlasSetMenu.TagOf(3, TAtlasSetAction.Rename), mIndex, mAction));
+  Assert.IsTrue(SetMenuLogic.TryDecode(SetMenuLogic.TagOf(3, TAtlasSetAction.Rename), mIndex, mAction));
   Assert.AreEqual(3, mIndex);
   Assert.AreEqual(Ord(TAtlasSetAction.Rename), Ord(mAction));
-  Assert.IsTrue(TAtlasSetMenu.TryDecode(TAtlasSetMenu.TagOf(0, TAtlasSetAction.Delete), mIndex, mAction));
+  Assert.IsTrue(SetMenuLogic.TryDecode(SetMenuLogic.TagOf(0, TAtlasSetAction.Delete), mIndex, mAction));
   Assert.AreEqual(0, mIndex);
   Assert.AreEqual(Ord(TAtlasSetAction.Delete), Ord(mAction));
-  Assert.IsFalse(TAtlasSetMenu.TryDecode(TAtlasSetMenu.cSaveTag, mIndex, mAction), 'Auswahl speichern');
+  Assert.IsFalse(SetMenuLogic.TryDecode(TAtlasSetMenu.cSaveTag, mIndex, mAction), 'Auswahl speichern');
 end;
 
 procedure TAtlasSelectionSetsTests.MenuActions;
 begin
-  Assert.AreEqual(Ord(TAtlasSetAction.Add), Ord(TAtlasSetMenu.ClickAction(TAtlasSetAction.Restore, True, True)),
+  Assert.AreEqual(Ord(TAtlasSetAction.Add), Ord(SetMenuLogic.ClickAction(TAtlasSetAction.Restore, True, True)),
     'Umschalt vor Strg');
-  Assert.AreEqual(Ord(TAtlasSetAction.Remove), Ord(TAtlasSetMenu.ClickAction(TAtlasSetAction.Restore, False, True)));
-  Assert.AreEqual(Ord(TAtlasSetAction.Restore), Ord(TAtlasSetMenu.ClickAction(TAtlasSetAction.Restore, False, False)));
-  Assert.AreEqual(Ord(TAtlasSetAction.Rename), Ord(TAtlasSetMenu.ClickAction(TAtlasSetAction.Rename, True, False)),
+  Assert.AreEqual(Ord(TAtlasSetAction.Remove), Ord(SetMenuLogic.ClickAction(TAtlasSetAction.Restore, False, True)));
+  Assert.AreEqual(Ord(TAtlasSetAction.Restore), Ord(SetMenuLogic.ClickAction(TAtlasSetAction.Restore, False, False)));
+  Assert.AreEqual(Ord(TAtlasSetAction.Rename), Ord(SetMenuLogic.ClickAction(TAtlasSetAction.Rename, True, False)),
     'nur Wiederherstellen');
-  Assert.IsFalse(TAtlasSetMenu.Enabled(TAtlasSetAction.Restore, 0), 'leerer Satz grau');
-  Assert.IsTrue(TAtlasSetMenu.Enabled(TAtlasSetAction.Rename, 0), 'pflegen geht');
-  Assert.IsTrue(TAtlasSetMenu.Enabled(TAtlasSetAction.Add, 2));
-  Assert.IsTrue(TAtlasSetMenu.BreakBefore(TAtlasSetAction.Overwrite));
-  Assert.IsTrue(TAtlasSetMenu.BreakBefore(TAtlasSetAction.Up));
-  Assert.IsFalse(TAtlasSetMenu.BreakBefore(TAtlasSetAction.Down));
-  Assert.AreEqual(0, TAtlasSetMenu.ShortcutIndex(Ord('1'), True));
-  Assert.AreEqual(8, TAtlasSetMenu.ShortcutIndex(Ord('9'), True));
-  Assert.AreEqual(-1, TAtlasSetMenu.ShortcutIndex(Ord('0'), True));
-  Assert.AreEqual(-1, TAtlasSetMenu.ShortcutIndex(Ord('1'), False), 'ohne Strg+Umschalt');
+  Assert.IsFalse(SetMenuLogic.Enabled(TAtlasSetAction.Restore, 0), 'leerer Satz grau');
+  Assert.IsTrue(SetMenuLogic.Enabled(TAtlasSetAction.Rename, 0), 'pflegen geht');
+  Assert.IsTrue(SetMenuLogic.Enabled(TAtlasSetAction.Add, 2));
+  Assert.IsTrue(SetMenuLogic.BreakBefore(TAtlasSetAction.Overwrite));
+  Assert.IsTrue(SetMenuLogic.BreakBefore(TAtlasSetAction.Up));
+  Assert.IsFalse(SetMenuLogic.BreakBefore(TAtlasSetAction.Down));
+  Assert.AreEqual(0, SetMenuLogic.ShortcutIndex(Ord('1'), True));
+  Assert.AreEqual(8, SetMenuLogic.ShortcutIndex(Ord('9'), True));
+  Assert.AreEqual(-1, SetMenuLogic.ShortcutIndex(Ord('0'), True));
+  Assert.AreEqual(-1, SetMenuLogic.ShortcutIndex(Ord('1'), False), 'ohne Strg+Umschalt');
 end;
 
 procedure TAtlasSelectionSetsTests.CombinedSelection;
@@ -266,18 +278,18 @@ begin
     mA := TComponent.Create(mOwner);
     mB := TComponent.Create(mOwner);
     mC := TComponent.Create(mOwner);
-    mResult := TAtlasSetMenu.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
+    mResult := SetMenuLogic.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
       TAtlasSetAction.Restore);
     Assert.AreEqual(2, Integer(Length(mResult)));
     Assert.AreSame(mB, mResult[0]);
     Assert.AreSame(mC, mResult[1]);
-    mResult := TAtlasSetMenu.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
+    mResult := SetMenuLogic.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
       TAtlasSetAction.Add);
     Assert.AreEqual(3, Integer(Length(mResult)));
     Assert.AreSame(mA, mResult[0]);
     Assert.AreSame(mB, mResult[1]);
     Assert.AreSame(mC, mResult[2]);
-    mResult := TAtlasSetMenu.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
+    mResult := SetMenuLogic.Combined(TArray<TComponent>.Create(mA, mB), TArray<TComponent>.Create(mB, mC),
       TAtlasSetAction.Remove);
     Assert.AreEqual(1, Integer(Length(mResult)));
     Assert.AreSame(mA, mResult[0]);
@@ -290,17 +302,17 @@ end;
 procedure TAtlasSelectionSetsTests.LowercaseNameIsOneWord;
 begin
   // Ein Name nur aus Kleinbuchstaben hat kein Präfix, er ist selbst das Wort.
-  Assert.AreEqual('kunde', TAtlasSelectionSets.SuggestName(['kunde', 'KundeNeu']));
-  Assert.AreEqual('', TAtlasSelectionSets.SuggestName(['kunde', 'edtLager']));
+  Assert.AreEqual('kunde', SelectionSetStoresLogic.SuggestName(['kunde', 'KundeNeu']));
+  Assert.AreEqual('', SelectionSetStoresLogic.SuggestName(['kunde', 'edtLager']));
 end;
 
-procedure TAtlasSelectionSetsTests.MenuServiceAnswersForHosting;
+procedure TAtlasSelectionSetsTests.MenuAnswersForHosting;
 var
   mMenu: IAtlasSetMenu;
   mIndex: Integer;
   mAction: TAtlasSetAction;
 begin
-  mMenu := TAtlasSetMenuService.Create;
+  mMenu := TAtlasSetMenu.Create;
   Assert.IsTrue(mMenu.TryDecode(mMenu.TagOf(5, TAtlasSetAction.Extend), mIndex, mAction));
   Assert.AreEqual(5, mIndex);
   Assert.AreEqual(Ord(TAtlasSetAction.Extend), Ord(mAction));
@@ -318,7 +330,7 @@ begin
   Assert.AreEqual(-1, mMenu.ShortcutIndex(Ord('3'), False));
 end;
 
-procedure TAtlasSelectionSetsTests.MenuServiceCombinesSelection;
+procedure TAtlasSelectionSetsTests.MenuCombinesSelection;
 var
   mOwner, mA, mB: TComponent;
   mResult: TArray<TComponent>;
@@ -327,7 +339,7 @@ begin
   try
     mA := TComponent.Create(mOwner);
     mB := TComponent.Create(mOwner);
-    mResult := (TAtlasSetMenuService.Create as IAtlasSetMenu).Combined(TArray<TComponent>.Create(mA),
+    mResult := (TAtlasSetMenu.Create as IAtlasSetMenu).Combined(TArray<TComponent>.Create(mA),
       TArray<TComponent>.Create(mB), TAtlasSetAction.Add);
     Assert.AreEqual(2, Integer(Length(mResult)), 'Satz dazu');
     Assert.AreSame(mA, mResult[0]);
@@ -343,7 +355,7 @@ var
   mSets, mLoaded: IAtlasSelectionSets;
   mStored: TArray<TAtlasSelectionSet>;
 begin
-  mSets := (TAtlasSelectionSetStoresService.Create as IAtlasSelectionSetStores).New;
+  mSets := (TAtlasSelectionSetStores.Create as IAtlasSelectionSetStores).New;
   Assert.AreEqual(0, mSets.Add(cForm, 'Erster', ['edtA']));
   Assert.AreEqual(1, mSets.Add(cForm, 'Zweiter', ['edtB', 'edtC']));
   mSets.Replace(cForm, 0, ['edtX']);
@@ -360,18 +372,18 @@ begin
   Assert.IsTrue(mSets.Changed);
   mSets.Changed := False;
   Assert.IsFalse(mSets.Changed);
-  mLoaded := (TAtlasSelectionSetStoresService.Create as IAtlasSelectionSetStores).New;
+  mLoaded := (TAtlasSelectionSetStores.Create as IAtlasSelectionSetStores).New;
   Assert.IsTrue(mLoaded.LoadJson(mSets.ToJson));
   Assert.AreEqual(1, Integer(Length(mLoaded.SetsOf(cForm))));
   Assert.AreEqual('Erster', mLoaded.SetsOf(cForm)[0].Name);
 end;
 
-procedure TAtlasSelectionSetsTests.StoresServiceNamesAndPaths;
+procedure TAtlasSelectionSetsTests.StoresNamesAndPaths;
 var
   mStores: IAtlasSelectionSetStores;
   mMissing: TArray<string>;
 begin
-  mStores := TAtlasSelectionSetStoresService.Create;
+  mStores := TAtlasSelectionSetStores.Create;
   Assert.AreEqual(3, mStores.ShortcutOf(2));
   Assert.AreEqual('Lager', mStores.SuggestName(['edtLagerOrt', 'lblLager']));
   mMissing := mStores.Missing(TAtlasSelectionSet.Create('A', ['edtA', 'edtB']), ['edtB']);

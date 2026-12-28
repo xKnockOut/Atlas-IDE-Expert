@@ -38,6 +38,12 @@ implementation
 uses
   System.SysUtils;
 
+/// <summary>Prüfling als IAtlasExtractFrame.</summary>
+function ExtractFrameLogic: IAtlasExtractFrame;
+begin
+  Result := TAtlasExtractFrame.Create;
+end;
+
 const
   cDfm =
     'object frmKunden: TfrmKunden' + #13#10 +
@@ -169,7 +175,7 @@ procedure TAtlasExtractFrameTests.ContainerAsFrame;
 var
   mResult: TAtlasExtractResult;
 begin
-  mResult := TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', Options(['pnlAdresse'], True));
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', Options(['pnlAdresse'], True));
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(3, Integer(Length(mResult.Moved)));
   Assert.IsTrue(Has(mResult.Moved, 'edtPlz'));
@@ -210,7 +216,7 @@ procedure TAtlasExtractFrameTests.FormCodeAccess;
 var
   mResult: TAtlasExtractResult;
 begin
-  mResult := TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', Options(['pnlAdresse'], True));
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', Options(['pnlAdresse'], True));
   Assert.IsTrue(mResult.FormUnit.Contains('  frmAdresse.edtName.Text := ''''; // edtName leeren'));
   Assert.IsTrue(mResult.FormUnit.Contains('  ShowMessage(''edtName'');'));
   Assert.IsTrue(mResult.FormUnit.Contains('  TfrmKunden = class(TForm)' + #13#10 +
@@ -227,7 +233,7 @@ procedure TAtlasExtractFrameTests.SelectionShifted;
 var
   mResult: TAtlasExtractResult;
 begin
-  mResult := TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', Options(['edtName', 'edtPlz'], False));
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', Options(['edtName', 'edtPlz'], False));
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(2, Integer(Length(mResult.Moved)));
   // Rechteck um beide: 60,8 bis 260,61.
@@ -253,7 +259,7 @@ var
 begin
   mOptions := Options(['pnlAdresse'], True);
   mOptions.MoveHandlers := False;
-  mResult := TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', mOptions);
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', mOptions);
   Assert.AreEqual(0, Integer(Length(mResult.MovedHandlers)));
   Assert.AreEqual(2, Integer(Length(mResult.KeptHandlers)));
   Assert.IsTrue(mResult.FormDfm.Contains('    inherited edtPlz: TEdit' + #13#10 +
@@ -267,28 +273,28 @@ procedure TAtlasExtractFrameTests.Errors;
 var
   mOptions: TAtlasExtractOptions;
 begin
-  Assert.AreEqual('nothing', TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', Options([], False)).Error);
-  Assert.AreEqual('parents', TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', Options(['edtName', 'edtOrt'],
+  Assert.AreEqual('nothing', ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', Options([], False)).Error);
+  Assert.AreEqual('parents', ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', Options(['edtName', 'edtOrt'],
     False)).Error);
-  Assert.AreEqual('notFound|edtGibtsNicht', TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden',
+  Assert.AreEqual('notFound|edtGibtsNicht', ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden',
     Options(['edtGibtsNicht'], False)).Error);
   mOptions := Options(['edtOrt'], False);
   mOptions.FrameClass := 'T frm';
-  Assert.AreEqual('class', TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', mOptions).Error);
+  Assert.AreEqual('class', ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', mOptions).Error);
   mOptions := Options(['edtOrt'], False);
   mOptions.InstanceName := '';
-  Assert.AreEqual('name', TAtlasExtractFrame.Run(cDfm, cUnit, 'TfrmKunden', mOptions).Error);
+  Assert.AreEqual('name', ExtractFrameLogic.Run(cDfm, cUnit, 'TfrmKunden', mOptions).Error);
 end;
 
 procedure TAtlasExtractFrameTests.SuggestNames;
 var
   mClass, mUnit, mInstance: string;
 begin
-  Assert.IsTrue(TAtlasExtractFrame.Suggest('pnlAdresse', mClass, mUnit, mInstance));
+  Assert.IsTrue(ExtractFrameLogic.Suggest('pnlAdresse', mClass, mUnit, mInstance));
   Assert.AreEqual('TfrmAdresse', mClass);
   Assert.AreEqual('uAdresseFrame', mUnit);
   Assert.AreEqual('frmAdresse', mInstance);
-  Assert.IsTrue(TAtlasExtractFrame.Suggest('kunde', mClass, mUnit, mInstance));
+  Assert.IsTrue(ExtractFrameLogic.Suggest('kunde', mClass, mUnit, mInstance));
   Assert.AreEqual('TfrmKunde', mClass);
 end;
 

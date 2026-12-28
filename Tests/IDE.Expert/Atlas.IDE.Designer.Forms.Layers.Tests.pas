@@ -29,7 +29,7 @@ type
     [Test]
     procedure ExtremeWithinKind;
     [Test]
-    procedure ServiceOrdersForHosting;
+    procedure OrdersForHosting;
   end;
 
 implementation
@@ -39,6 +39,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Layers,
   Atlas.IDE.Designer.Forms.Contract.Layers;
+
+/// <summary>Prüfling als IAtlasLayers.</summary>
+function LayersLogic: IAtlasLayers;
+begin
+  Result := TAtlasLayers.Create;
+end;
 
 function OrderText(const AOrder: TArray<Integer>): string;
 var
@@ -68,20 +74,20 @@ begin
   mItems := [TAtlasLayerItem.Create('imgLogo', Bounds(10, 10, 200, 60), False),
     TAtlasLayerItem.Create('lblTitel', Bounds(20, 20, 80, 15), False),
     TAtlasLayerItem.Create('edtName', Bounds(300, 10, 100, 21), True)];
-  Assert.AreEqual('10', OrderText(TAtlasLayers.Stack(mItems, Bounds(25, 25, 1, 1))));
-  Assert.AreEqual('210', OrderText(TAtlasLayers.Stack(mItems, Bounds(0, 0, 500, 100))));
+  Assert.AreEqual('10', OrderText(LayersLogic.Stack(mItems, Bounds(25, 25, 1, 1))));
+  Assert.AreEqual('210', OrderText(LayersLogic.Stack(mItems, Bounds(0, 0, 500, 100))));
 end;
 
 procedure TAtlasLayersTests.StepBackBetweenTwo;
 begin
   // Oberstes (pnlC) eine Ebene zurück: zwischen pnlA und pnlB.
-  Assert.AreEqual('021', OrderText(TAtlasLayers.Step(Panels, 2, False)));
+  Assert.AreEqual('021', OrderText(LayersLogic.Step(Panels, 2, False)));
 end;
 
 procedure TAtlasLayersTests.StepForward;
 begin
-  Assert.AreEqual('102', OrderText(TAtlasLayers.Step(Panels, 0, True)));
-  Assert.AreEqual('', OrderText(TAtlasLayers.Step(Panels, 2, True)), 'schon oben');
+  Assert.AreEqual('102', OrderText(LayersLogic.Step(Panels, 0, True)));
+  Assert.AreEqual('', OrderText(LayersLogic.Step(Panels, 2, True)), 'schon oben');
 end;
 
 procedure TAtlasLayersTests.StepSkipsNonOverlapping;
@@ -90,7 +96,7 @@ var
 begin
   mItems := Panels;
   mItems[1].Bounds := Bounds(500, 500, 10, 10);
-  Assert.AreEqual('120', OrderText(TAtlasLayers.Step(mItems, 0, True)), 'über pnlC, pnlB zählt nicht');
+  Assert.AreEqual('120', OrderText(LayersLogic.Step(mItems, 0, True)), 'über pnlC, pnlB zählt nicht');
 end;
 
 procedure TAtlasLayersTests.NoOverlapNoChange;
@@ -99,8 +105,8 @@ var
 begin
   mItems := [TAtlasLayerItem.Create('a', Bounds(0, 0, 10, 10), True),
     TAtlasLayerItem.Create('b', Bounds(10, 0, 10, 10), True)];
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Step(mItems, 0, True))), 'nur berührend');
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Step(mItems, 1, False))));
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Step(mItems, 0, True))), 'nur berührend');
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Step(mItems, 1, False))));
 end;
 
 procedure TAtlasLayersTests.GraphicStaysBelowWindowed;
@@ -109,9 +115,9 @@ var
 begin
   mItems := [TAtlasLayerItem.Create('lblName', Bounds(0, 0, 100, 20), False),
     TAtlasLayerItem.Create('edtName', Bounds(10, 5, 100, 21), True)];
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Step(mItems, 0, True))));
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Step(mItems, 1, False))));
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Extreme(mItems, 0, True))));
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Step(mItems, 0, True))));
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Step(mItems, 1, False))));
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Extreme(mItems, 0, True))));
 end;
 
 procedure TAtlasLayersTests.ExtremeWithinKind;
@@ -122,17 +128,17 @@ begin
     TAtlasLayerItem.Create('lbl2', Bounds(0, 0, 10, 10), False),
     TAtlasLayerItem.Create('pnl1', Bounds(0, 0, 10, 10), True),
     TAtlasLayerItem.Create('pnl2', Bounds(0, 0, 10, 10), True)];
-  Assert.AreEqual('1023', OrderText(TAtlasLayers.Extreme(mItems, 0, True)));
-  Assert.AreEqual('0132', OrderText(TAtlasLayers.Extreme(mItems, 3, False)));
-  Assert.AreEqual(0, Integer(Length(TAtlasLayers.Extreme(mItems, 3, True))));
+  Assert.AreEqual('1023', OrderText(LayersLogic.Extreme(mItems, 0, True)));
+  Assert.AreEqual('0132', OrderText(LayersLogic.Extreme(mItems, 3, False)));
+  Assert.AreEqual(0, Integer(Length(LayersLogic.Extreme(mItems, 3, True))));
 end;
 
-procedure TAtlasLayersTests.ServiceOrdersForHosting;
+procedure TAtlasLayersTests.OrdersForHosting;
 var
   mLayers: IAtlasLayers;
   mItems: TArray<TAtlasLayerItem>;
 begin
-  mLayers := TAtlasLayersService.Create;
+  mLayers := TAtlasLayers.Create;
   mItems := [TAtlasLayerItem.Create('imgLogo', Bounds(10, 10, 200, 60), False),
     TAtlasLayerItem.Create('lblTitel', Bounds(20, 20, 80, 15), False),
     TAtlasLayerItem.Create('edtName', Bounds(300, 10, 100, 21), True)];

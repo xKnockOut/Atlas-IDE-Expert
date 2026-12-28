@@ -37,7 +37,7 @@ type
     [Test]
     procedure ColorFollowsInheritingParents;
     [Test]
-    procedure ServicePlansForHosting;
+    procedure PlansForHosting;
   end;
 
 implementation
@@ -46,6 +46,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.FontsColors,
   Atlas.IDE.Designer.Forms.Contract.FontsColors;
+
+/// <summary>Prüfling als IAtlasFontsColors.</summary>
+function FontsColorsLogic: IAtlasFontsColors;
+begin
+  Result := TAtlasFontsColors.Create;
+end;
 
 const
   cForm = 'frmMain';
@@ -104,13 +110,13 @@ procedure TAtlasFontsColorsTests.Grouping;
 var
   mRows: TArray<TAtlasFontRow>;
 begin
-  mRows := TAtlasFontsColors.FontRows(Sample, cForm);
+  mRows := FontsColorsLogic.FontRows(Sample, cForm);
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.IsTrue(mRows[0].IsFormFont, 'Formularschrift markiert');
   Assert.AreEqual(1, Integer(Length(mRows[0].Own)));
   Assert.AreEqual(2, Integer(Length(mRows[0].Inherits)));
   Assert.AreEqual(14, Integer(Length(mRows[1].Own)));
-  Assert.AreEqual('Segoe UI 9 fett', TAtlasFontsColors.FontText(TAtlasFontKey.Create('Segoe UI', 9, 1, ''),
+  Assert.AreEqual('Segoe UI 9 fett', FontsColorsLogic.FontText(TAtlasFontKey.Create('Segoe UI', 9, 1, ''),
     ['fett', 'kursiv']));
 end;
 
@@ -120,7 +126,7 @@ var
   mRows: TArray<TAtlasFontRow>;
 begin
   mUses := Sample + [Use('lblOdd', cForm, TAtlasFontKey.Create('MS Sans Serif', 8, 0, 'clWindowText'), False)];
-  mRows := TAtlasFontsColors.FontRows(mUses, cForm);
+  mRows := FontsColorsLogic.FontRows(mUses, cForm);
   Assert.AreEqual(3, Integer(Length(mRows)));
   Assert.IsFalse(mRows[0].Outlier, 'Formularschrift nie');
   Assert.IsFalse(mRows[1].Outlier, '14 Komponenten');
@@ -131,7 +137,7 @@ procedure TAtlasFontsColorsTests.OnlyName;
 var
   mPlan: TArray<TAtlasFontChange>;
 begin
-  mPlan := TAtlasFontsColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, cAll, [TAtlasFontPart.Name]), True,
+  mPlan := FontsColorsLogic.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, cAll, [TAtlasFontPart.Name]), True,
     nil);
   Assert.AreEqual(14, Integer(Length(mPlan)));
   Assert.AreEqual('Segoe UI', mPlan[0].Font.Name);
@@ -144,7 +150,7 @@ var
   mPlan: TArray<TAtlasFontChange>;
   mChange: TAtlasFontChange;
 begin
-  mPlan := TAtlasFontsColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, cAll, cNameSize), True, nil);
+  mPlan := FontsColorsLogic.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, cAll, cNameSize), True, nil);
   Assert.AreEqual(14, Integer(Length(mPlan)));
   for mChange in mPlan do
   begin
@@ -160,7 +166,7 @@ begin
   // Panel in Tahoma 8 mit einem Edit in Tahoma 8 und einem erbenden Label: beide Ebenen ändern sich.
   mUses := [Use(cForm, '', Segoe, False), Use('pnlA', cForm, Tahoma, False), Use('edtA', 'pnlA', Tahoma, False),
     Use('lblA', 'pnlA', Tahoma, True)];
-  mPlan := TAtlasFontsColors.FontPlan(mUses, TAtlasFontRule.Create(Tahoma, Segoe, cNameSize, cNameSize), True, nil);
+  mPlan := FontsColorsLogic.FontPlan(mUses, TAtlasFontRule.Create(Tahoma, Segoe, cNameSize, cNameSize), True, nil);
   Assert.AreEqual(2, Integer(Length(mPlan)));
   Assert.AreEqual('pnlA', mPlan[0].Component);
   Assert.IsTrue(mPlan[0].ToParent, 'Panel erbt vom Formular');
@@ -171,7 +177,7 @@ procedure TAtlasFontsColorsTests.CopyWithoutRestore;
 var
   mPlan: TArray<TAtlasFontChange>;
 begin
-  mPlan := TAtlasFontsColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name], cNameSize),
+  mPlan := FontsColorsLogic.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name], cNameSize),
     False, nil);
   Assert.AreEqual(14, Integer(Length(mPlan)));
   Assert.IsFalse(mPlan[0].ToParent);
@@ -182,7 +188,7 @@ procedure TAtlasFontsColorsTests.OnlySelected;
 var
   mPlan: TArray<TAtlasFontChange>;
 begin
-  mPlan := TAtlasFontsColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name],
+  mPlan := FontsColorsLogic.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name],
     [TAtlasFontPart.Name]), True, ['edt3', 'edt7']);
   Assert.AreEqual(2, Integer(Length(mPlan)));
   Assert.AreEqual('edt7', mPlan[1].Component);
@@ -190,9 +196,9 @@ end;
 
 procedure TAtlasFontsColorsTests.Heights;
 begin
-  Assert.AreEqual(-12, TAtlasFontsColors.HeightOf(9, 96));
-  Assert.AreEqual(-11, TAtlasFontsColors.HeightOf(8, 96));
-  Assert.AreEqual(-18, TAtlasFontsColors.HeightOf(9, 144));
+  Assert.AreEqual(-12, FontsColorsLogic.HeightOf(9, 96));
+  Assert.AreEqual(-11, FontsColorsLogic.HeightOf(8, 96));
+  Assert.AreEqual(-18, FontsColorsLogic.HeightOf(9, 144));
 end;
 
 procedure TAtlasFontsColorsTests.IgnoredColors;
@@ -202,12 +208,12 @@ var
 begin
   mUses := Sample + [Use('pnlRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False, 'clRed', False),
     Use('lblRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False)];
-  mRows := TAtlasFontsColors.ColorRows(mUses, TAtlasFontsColors.cDefaultIgnore);
+  mRows := FontsColorsLogic.ColorRows(mUses, TAtlasFontsColors.cDefaultIgnore);
   Assert.AreEqual(1, Integer(Length(mRows)), 'nur clRed');
   Assert.AreEqual('clRed', mRows[0].Color);
   Assert.AreEqual(2, Integer(Length(mRows[0].Components)), 'pnlRed einmal gezählt');
   Assert.IsTrue(mRows[0].Outlier);
-  Assert.AreEqual(3, Integer(Length(TAtlasFontsColors.ColorRows(mUses, ''))), 'mit clBtnFace und clWindowText');
+  Assert.AreEqual(3, Integer(Length(FontsColorsLogic.ColorRows(mUses, ''))), 'mit clBtnFace und clWindowText');
 end;
 
 procedure TAtlasFontsColorsTests.ColorToParent;
@@ -217,11 +223,11 @@ var
 begin
   mUses := [Use(cForm, '', Segoe, False, 'clBtnFace', False), Use('pnlA', cForm, Segoe, True, '$00F0F0F0', False),
     Use('pnlB', 'pnlA', Segoe, True, '$00F0F0F0', False)];
-  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clBtnFace', True, nil);
+  mPlan := FontsColorsLogic.ColorPlan(mUses, '$00F0F0F0', 'clBtnFace', True, nil);
   Assert.AreEqual(2, Integer(Length(mPlan)));
   Assert.IsTrue(mPlan[0].ToParent, 'wie das Formular');
   Assert.IsTrue(mPlan[1].ToParent, 'wie das geänderte Panel');
-  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
+  mPlan := FontsColorsLogic.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
   Assert.IsFalse(mPlan[0].ToParent);
   Assert.IsTrue(mPlan[1].ToParent, 'Panel wird auch rot');
 end;
@@ -234,22 +240,22 @@ begin
   // pnlA erbt die Farbe (eigene clRed gilt nicht), das Formular erbt ohne Parent und behält clBtnFace.
   mUses := [Use(cForm, '', Segoe, False, 'clBtnFace', True), Use('pnlA', cForm, Segoe, True, 'clRed', True),
     Use('pnlB', 'pnlA', Segoe, True, '$00F0F0F0', False)];
-  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clBtnFace', True, nil);
+  mPlan := FontsColorsLogic.ColorPlan(mUses, '$00F0F0F0', 'clBtnFace', True, nil);
   Assert.AreEqual(1, Integer(Length(mPlan)));
   Assert.AreEqual('pnlB', mPlan[0].Component);
   Assert.IsTrue(mPlan[0].ToParent, 'über pnlA bis zum Formular');
-  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
+  mPlan := FontsColorsLogic.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
   Assert.IsFalse(mPlan[0].ToParent, 'clRed von pnlA wirkt nicht');
 end;
 
-procedure TAtlasFontsColorsTests.ServicePlansForHosting;
+procedure TAtlasFontsColorsTests.PlansForHosting;
 var
   mColors: IAtlasFontsColors;
   mFonts: TArray<TAtlasFontChange>;
   mUses: TArray<TAtlasFontUse>;
   mColorPlan: TArray<TAtlasColorChange>;
 begin
-  mColors := TAtlasFontsColorsService.Create;
+  mColors := TAtlasFontsColors.Create;
   Assert.AreEqual(2, Integer(Length(mColors.FontRows(Sample, cForm))));
   Assert.IsTrue(mColors.FontRows(Sample, cForm)[0].IsFormFont);
   mUses := Sample + [Use('pnlRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False, 'clRed', False)];

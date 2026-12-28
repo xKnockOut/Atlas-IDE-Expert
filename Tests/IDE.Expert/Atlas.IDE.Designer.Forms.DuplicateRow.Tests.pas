@@ -59,9 +59,9 @@ type
     [Test]
     procedure GapToNeighbourOnTheLeft;
     [Test]
-    procedure ServiceNamesCopiesForHosting;
+    procedure NamesCopiesForHosting;
     [Test]
-    procedure ServicePlacesCopiesForHosting;
+    procedure PlacesCopiesForHosting;
   end;
 
 implementation
@@ -72,6 +72,12 @@ uses
   System.Types,
   Atlas.IDE.Designer.Forms.DuplicateRow,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
+
+/// <summary>Prüfling als IAtlasDuplicateRow.</summary>
+function DuplicateRowLogic: IAtlasDuplicateRow;
+begin
+  Result := TAtlasDuplicateRow.Create;
+end;
 
 type
   /// <summary>Komponente mit Elternelement, ohne VCL (wie ein Steuerelement für GetParentComponent).</summary>
@@ -118,12 +124,12 @@ procedure TAtlasDuplicateRowTests.ListGivesCount;
 var
   mList: TArray<string>;
 begin
-  mList := TAtlasDuplicateRow.ParseList(' Fax, Mobil;Privat ,, ');
+  mList := DuplicateRowLogic.ParseList(' Fax, Mobil;Privat ,, ');
   Assert.AreEqual(3, Integer(Length(mList)));
   Assert.AreEqual('Mobil', mList[1]);
-  Assert.AreEqual(3, TAtlasDuplicateRow.CopyCount(mList, 7), 'Liste geht vor');
-  Assert.AreEqual(2, TAtlasDuplicateRow.CopyCount(nil, 2));
-  Assert.AreEqual(1, TAtlasDuplicateRow.CopyCount(nil, 0), 'mindestens eine');
+  Assert.AreEqual(3, DuplicateRowLogic.CopyCount(mList, 7), 'Liste geht vor');
+  Assert.AreEqual(2, DuplicateRowLogic.CopyCount(nil, 2));
+  Assert.AreEqual(1, DuplicateRowLogic.CopyCount(nil, 0), 'mindestens eine');
 end;
 
 procedure TAtlasDuplicateRowTests.LayoutDown;
@@ -131,10 +137,10 @@ var
   mLayout: TAtlasDuplicateLayout;
   mGroup: TRect;
 begin
-  mGroup := TAtlasDuplicateRow.UnionOf([Rect(8, 40, 80, 57), Rect(90, 37, 250, 60)]);
+  mGroup := DuplicateRowLogic.UnionOf([Rect(8, 40, 80, 57), Rect(90, 37, 250, 60)]);
   Assert.AreEqual(37, mGroup.Top);
   Assert.AreEqual(250, mGroup.Right);
-  mLayout := TAtlasDuplicateRow.Layout(Request(mGroup, Rect(0, 0, 400, 300), nil, TAtlasDuplicateDirection.Down, 3));
+  mLayout := DuplicateRowLogic.Layout(Request(mGroup, Rect(0, 0, 400, 300), nil, TAtlasDuplicateDirection.Down, 3));
   Assert.AreEqual(3, Integer(Length(mLayout.Copies)));
   Assert.AreEqual(68, mLayout.Copies[0].Top, '37 + 23 + 8');
   Assert.AreEqual(130, mLayout.Copies[2].Top, 'gleicher Abstand');
@@ -153,60 +159,73 @@ end;
 
 procedure TAtlasDuplicateRowTests.GapFromNeighbour;
 begin
-  Assert.AreEqual(6, TAtlasDuplicateRow.DetectGap(Rect(8, 40, 250, 60), [Rect(8, 10, 250, 34), Rect(8, 90, 250, 110),
+  Assert.AreEqual(6, DuplicateRowLogic.DetectGap(Rect(8, 40, 250, 60), [Rect(8, 10, 250, 34), Rect(8, 90, 250, 110),
     Rect(300, 61, 350, 70)], TAtlasDuplicateDirection.Down), 'darüber 6, darunter 30, daneben zählt nicht');
-  Assert.AreEqual(12, TAtlasDuplicateRow.DetectGap(Rect(8, 40, 100, 60), [Rect(112, 40, 200, 60)],
+  Assert.AreEqual(12, DuplicateRowLogic.DetectGap(Rect(8, 40, 100, 60), [Rect(112, 40, 200, 60)],
     TAtlasDuplicateDirection.Right));
-  Assert.AreEqual(-1, TAtlasDuplicateRow.DetectGap(Rect(8, 40, 100, 60), [Rect(200, 100, 300, 120)],
+  Assert.AreEqual(-1, DuplicateRowLogic.DetectGap(Rect(8, 40, 100, 60), [Rect(200, 100, 300, 120)],
     TAtlasDuplicateDirection.Down), 'kein Nachbar');
 end;
 
 procedure TAtlasDuplicateRowTests.NamesFromList;
 var
   mNames: TArray<TArray<string>>;
+  mRow: TAtlasDuplicateRow;
 begin
-  mNames := TAtlasDuplicateRow.Names(['lblTelefon', 'edtTelefon'], TAtlasDuplicateRow.ParseList('Fax, Mobil, Privat'),
-    3, ['lblTelefon', 'edtTelefon']);
-  Assert.AreEqual('lblFax', mNames[0][0]);
-  Assert.AreEqual('edtFax', mNames[0][1]);
-  Assert.AreEqual('edtPrivat', mNames[2][1]);
-  Assert.AreEqual('LabelFax', TAtlasDuplicateRow.NameFor('Label1', 'Fax', 0), 'ohne Präfix');
-  Assert.AreEqual('edtAdresse2', TAtlasDuplicateRow.NameFor('edtAdresse1', 'Adresse 2', 1));
-  Assert.AreEqual('edtZurueck', TAtlasDuplicateRow.NameFor('edtWeiter', 'zur' + #$00FC + 'ck', 0), 'Umlaut');
-  Assert.AreEqual('', TAtlasDuplicateRow.PrefixOf('Edit1'));
-  Assert.AreEqual('lbl', TAtlasDuplicateRow.PrefixOf('lblTelefon'));
+  mRow := TAtlasDuplicateRow.Create;
+  try
+    mNames := DuplicateRowLogic.Names(['lblTelefon', 'edtTelefon'], DuplicateRowLogic.ParseList('Fax, Mobil, Privat'),
+      3, ['lblTelefon', 'edtTelefon']);
+    Assert.AreEqual('lblFax', mNames[0][0]);
+    Assert.AreEqual('edtFax', mNames[0][1]);
+    Assert.AreEqual('edtPrivat', mNames[2][1]);
+    Assert.AreEqual('LabelFax', mRow.NameFor('Label1', 'Fax', 0), 'ohne Präfix');
+    Assert.AreEqual('edtAdresse2', mRow.NameFor('edtAdresse1', 'Adresse 2', 1));
+    Assert.AreEqual('edtZurueck', mRow.NameFor('edtWeiter', 'zur' + #$00FC + 'ck', 0), 'Umlaut');
+    Assert.AreEqual('', TAtlasDuplicateRow.PrefixOf('Edit1'));
+    Assert.AreEqual('lbl', TAtlasDuplicateRow.PrefixOf('lblTelefon'));
+  finally
+    mRow.Free;
+  end;
 end;
 
 procedure TAtlasDuplicateRowTests.NamesCounted;
+var
+  mRow: TAtlasDuplicateRow;
 begin
-  Assert.AreEqual('edtTelefon2', TAtlasDuplicateRow.NameFor('edtTelefon', '', 0));
-  Assert.AreEqual('edtTelefon3', TAtlasDuplicateRow.NameFor('edtTelefon', '', 1));
-  Assert.AreEqual('Edit4', TAtlasDuplicateRow.NameFor('Edit3', '', 0), 'Zahl am Ende wird hochgezählt');
+  mRow := TAtlasDuplicateRow.Create;
+  try
+    Assert.AreEqual('edtTelefon2', mRow.NameFor('edtTelefon', '', 0));
+    Assert.AreEqual('edtTelefon3', mRow.NameFor('edtTelefon', '', 1));
+    Assert.AreEqual('Edit4', mRow.NameFor('Edit3', '', 0), 'Zahl am Ende wird hochgezählt');
+  finally
+    mRow.Free;
+  end;
 end;
 
 procedure TAtlasDuplicateRowTests.NamesUnique;
 var
   mNames: TArray<TArray<string>>;
 begin
-  Assert.AreEqual('edtFax2', TAtlasDuplicateRow.UniqueName('edtFax', ['EDTFAX']));
-  Assert.AreEqual('Edit5', TAtlasDuplicateRow.UniqueName('Edit4', ['Edit4']));
-  mNames := TAtlasDuplicateRow.Names(['Edit1'], nil, 2, ['Edit1', 'Edit2']);
+  Assert.AreEqual('edtFax2', DuplicateRowLogic.UniqueName('edtFax', ['EDTFAX']));
+  Assert.AreEqual('Edit5', DuplicateRowLogic.UniqueName('Edit4', ['Edit4']));
+  mNames := DuplicateRowLogic.Names(['Edit1'], nil, 2, ['Edit1', 'Edit2']);
   Assert.AreEqual('Edit3', mNames[0][0], 'Edit2 ist vergeben');
   Assert.AreEqual('Edit4', mNames[1][0], 'nicht doppelt');
 end;
 
 procedure TAtlasDuplicateRowTests.Captions;
 begin
-  Assert.AreEqual('Fax:', TAtlasDuplicateRow.CaptionFor('Telefon:', 'Fax'));
-  Assert.AreEqual('Fax', TAtlasDuplicateRow.CaptionFor('Telefon', 'Fax'));
-  Assert.AreEqual('Telefon:', TAtlasDuplicateRow.CaptionFor('Telefon:', ''), 'ohne Liste unverändert');
+  Assert.AreEqual('Fax:', DuplicateRowLogic.CaptionFor('Telefon:', 'Fax'));
+  Assert.AreEqual('Fax', DuplicateRowLogic.CaptionFor('Telefon', 'Fax'));
+  Assert.AreEqual('Telefon:', DuplicateRowLogic.CaptionFor('Telefon:', ''), 'ohne Liste unverändert');
 end;
 
 procedure TAtlasDuplicateRowTests.TabOrderBehindOriginal;
 var
   mOrders: TArray<TArray<Integer>>;
 begin
-  mOrders := TAtlasDuplicateRow.TabOrders(4, 2, 3);
+  mOrders := DuplicateRowLogic.TabOrders(4, 2, 3);
   Assert.AreEqual(5, mOrders[0][0]);
   Assert.AreEqual(6, mOrders[0][1]);
   Assert.AreEqual(7, mOrders[1][0]);
@@ -215,9 +234,9 @@ end;
 
 procedure TAtlasDuplicateRowTests.FocusControlPointsToCopy;
 begin
-  Assert.AreEqual('edtFax', TAtlasDuplicateRow.MapReference('edtTelefon', ['lblTelefon', 'edtTelefon'],
+  Assert.AreEqual('edtFax', DuplicateRowLogic.MapReference('edtTelefon', ['lblTelefon', 'edtTelefon'],
     ['lblFax', 'edtFax']));
-  Assert.AreEqual('edtName', TAtlasDuplicateRow.MapReference('edtName', ['lblTelefon', 'edtTelefon'],
+  Assert.AreEqual('edtName', DuplicateRowLogic.MapReference('edtName', ['lblTelefon', 'edtTelefon'],
     ['lblFax', 'edtFax']), 'außerhalb der Auswahl bleibt');
 end;
 
@@ -225,7 +244,7 @@ procedure TAtlasDuplicateRowTests.Overflow;
 var
   mLayout: TAtlasDuplicateLayout;
 begin
-  mLayout := TAtlasDuplicateRow.Layout(Request(Rect(8, 200, 250, 223), Rect(0, 0, 400, 260), [Rect(8, 240, 80, 255)],
+  mLayout := DuplicateRowLogic.Layout(Request(Rect(8, 200, 250, 223), Rect(0, 0, 400, 260), [Rect(8, 240, 80, 255)],
     TAtlasDuplicateDirection.Down, 2));
   Assert.IsTrue(mLayout.Bad[0], 'überdeckt ein Steuerelement');
   Assert.IsTrue(mLayout.Bad[1], 'ragt heraus');
@@ -240,7 +259,7 @@ begin
   mRequest := Request(Rect(8, 40, 250, 63), Rect(0, 0, 400, 300), [Rect(8, 10, 250, 33), Rect(8, 71, 250, 94)],
     TAtlasDuplicateDirection.Down, 2);
   mRequest.Push := True;
-  mLayout := TAtlasDuplicateRow.Layout(mRequest);
+  mLayout := DuplicateRowLogic.Layout(mRequest);
   Assert.AreEqual(10, mLayout.Others[0].Top, 'davor bleibt');
   Assert.AreEqual(133, mLayout.Others[1].Top, '71 + 2 * (23 + 8)');
   Assert.IsFalse(mLayout.AnyBad);
@@ -250,36 +269,36 @@ end;
 
 procedure TAtlasDuplicateRowTests.SkipsNameAndPosition;
 begin
-  Assert.IsTrue(TAtlasDuplicateRow.SkippedProperty('name'));
-  Assert.IsTrue(TAtlasDuplicateRow.SkippedProperty('Left'));
-  Assert.IsTrue(TAtlasDuplicateRow.SkippedProperty('Top'));
-  Assert.IsTrue(TAtlasDuplicateRow.SkippedProperty('TabOrder'));
-  Assert.IsTrue(TAtlasDuplicateRow.SkippedProperty('ControlCollection'));
-  Assert.IsFalse(TAtlasDuplicateRow.SkippedProperty('Width'), 'Größe kommt mit');
-  Assert.IsFalse(TAtlasDuplicateRow.SkippedProperty('Caption'));
+  Assert.IsTrue(DuplicateRowLogic.SkippedProperty('name'));
+  Assert.IsTrue(DuplicateRowLogic.SkippedProperty('Left'));
+  Assert.IsTrue(DuplicateRowLogic.SkippedProperty('Top'));
+  Assert.IsTrue(DuplicateRowLogic.SkippedProperty('TabOrder'));
+  Assert.IsTrue(DuplicateRowLogic.SkippedProperty('ControlCollection'));
+  Assert.IsFalse(DuplicateRowLogic.SkippedProperty('Width'), 'Größe kommt mit');
+  Assert.IsFalse(DuplicateRowLogic.SkippedProperty('Caption'));
 end;
 
 procedure TAtlasDuplicateRowTests.TabSequenceStable;
 var
   mSequence: TArray<Integer>;
 begin
-  mSequence := TAtlasDuplicateRow.TabSequence(TArray<Integer>.Create(3, 1, 2, 1));
+  mSequence := DuplicateRowLogic.TabSequence(TArray<Integer>.Create(3, 1, 2, 1));
   Assert.AreEqual(4, Integer(Length(mSequence)));
   Assert.AreEqual(1, mSequence[0]);
   Assert.AreEqual(3, mSequence[1], 'Gleichstand in alter Folge');
   Assert.AreEqual(2, mSequence[2]);
   Assert.AreEqual(0, mSequence[3]);
-  Assert.AreEqual(0, Integer(Length(TAtlasDuplicateRow.TabSequence(nil))));
+  Assert.AreEqual(0, Integer(Length(DuplicateRowLogic.TabSequence(nil))));
 end;
 
 procedure TAtlasDuplicateRowTests.GapScaledLikeMulDiv;
 begin
-  Assert.AreEqual(8, TAtlasDuplicateRow.ScaledGap(8, 96));
-  Assert.AreEqual(12, TAtlasDuplicateRow.ScaledGap(8, 144));
-  Assert.AreEqual(8, TAtlasDuplicateRow.ScaledGap(8, 0), 'ohne Dichte 96 dpi');
-  Assert.AreEqual(10, TAtlasDuplicateRow.ScaledGap(8, 120));
-  Assert.AreEqual(2, TAtlasDuplicateRow.ScaledGap(1, 144), '1,5 aufgerundet');
-  Assert.AreEqual(-2, TAtlasDuplicateRow.ScaledGap(-1, 144), 'weg von null');
+  Assert.AreEqual(8, DuplicateRowLogic.ScaledGap(8, 96));
+  Assert.AreEqual(12, DuplicateRowLogic.ScaledGap(8, 144));
+  Assert.AreEqual(8, DuplicateRowLogic.ScaledGap(8, 0), 'ohne Dichte 96 dpi');
+  Assert.AreEqual(10, DuplicateRowLogic.ScaledGap(8, 120));
+  Assert.AreEqual(2, DuplicateRowLogic.ScaledGap(1, 144), '1,5 aufgerundet');
+  Assert.AreEqual(-2, DuplicateRowLogic.ScaledGap(-1, 144), 'weg von null');
 end;
 
 procedure TAtlasDuplicateRowTests.ShiftEntryAndPreview;
@@ -289,15 +308,15 @@ var
 begin
   mLayout := Default(TAtlasDuplicateLayout);
   mLayout.Copies := TArray<TRect>.Create(Rect(10, 40, 50, 60));
-  mShift := TAtlasDuplicateRow.ShiftOf(Rect(10, 10, 50, 30), mLayout, 0);
+  mShift := DuplicateRowLogic.ShiftOf(Rect(10, 10, 50, 30), mLayout, 0);
   Assert.AreEqual(0, mShift.X);
   Assert.AreEqual(30, mShift.Y);
-  Assert.AreEqual('Fax', TAtlasDuplicateRow.EntryOf(TArray<string>.Create('Fax'), 0));
-  Assert.AreEqual('', TAtlasDuplicateRow.EntryOf(TArray<string>.Create('Fax'), 1), 'hinter der Liste');
-  Assert.AreEqual('lblFax, edtFax; lblMobil, edtMobil', TAtlasDuplicateRow.PreviewText(
+  Assert.AreEqual('Fax', DuplicateRowLogic.EntryOf(TArray<string>.Create('Fax'), 0));
+  Assert.AreEqual('', DuplicateRowLogic.EntryOf(TArray<string>.Create('Fax'), 1), 'hinter der Liste');
+  Assert.AreEqual('lblFax, edtFax; lblMobil, edtMobil', DuplicateRowLogic.PreviewText(
     TArray<TArray<string>>.Create(TArray<string>.Create('lblFax', 'edtFax'),
     TArray<string>.Create('lblMobil', 'edtMobil'))));
-  Assert.AreEqual('', TAtlasDuplicateRow.PreviewText(nil));
+  Assert.AreEqual('', DuplicateRowLogic.PreviewText(nil));
 end;
 
 procedure TAtlasDuplicateRowTests.PlaceInMovesCopyIntoParentOfOriginal;
@@ -370,24 +389,24 @@ end;
 
 procedure TAtlasDuplicateRowTests.IdentifierSpellsUmlauts;
 begin
-  Assert.AreEqual('UeberOelAergerUebelGroesseMass', TAtlasDuplicateRow.Identifier(#$00FC'ber '#$00D6'l, '#$00C4'rger; '
+  Assert.AreEqual('UeberOelAergerUebelGroesseMass', DuplicateRowLogic.Identifier(#$00FC'ber '#$00D6'l, '#$00C4'rger; '
     + #$00DC'bel gr'#$00F6#$00DF'e Ma'#$00DF));
-  Assert.AreEqual('Fax2', TAtlasDuplicateRow.Identifier('fax-2'), 'Ziffer bleibt, Bindestrich trennt');
-  Assert.AreEqual('', TAtlasDuplicateRow.Identifier('-- !'));
+  Assert.AreEqual('Fax2', DuplicateRowLogic.Identifier('fax-2'), 'Ziffer bleibt, Bindestrich trennt');
+  Assert.AreEqual('', DuplicateRowLogic.Identifier('-- !'));
 end;
 
 procedure TAtlasDuplicateRowTests.GapToNeighbourOnTheLeft;
 begin
-  Assert.AreEqual(10, TAtlasDuplicateRow.DetectGap(Rect(100, 40, 200, 60), [Rect(10, 40, 90, 60)],
+  Assert.AreEqual(10, DuplicateRowLogic.DetectGap(Rect(100, 40, 200, 60), [Rect(10, 40, 90, 60)],
     TAtlasDuplicateDirection.Right));
 end;
 
-procedure TAtlasDuplicateRowTests.ServiceNamesCopiesForHosting;
+procedure TAtlasDuplicateRowTests.NamesCopiesForHosting;
 var
   mRow: IAtlasDuplicateRow;
   mNames: TArray<TArray<string>>;
 begin
-  mRow := TAtlasDuplicateRowService.Create;
+  mRow := TAtlasDuplicateRow.Create;
   Assert.AreEqual('Mobil', string.Join('|', mRow.ParseList(' Mobil ;')));
   Assert.AreEqual(2, mRow.CopyCount(['Fax', 'Mobil'], 5), 'Liste geht vor');
   Assert.AreEqual('Zurueck', mRow.Identifier('zur'#$00FC'ck'));
@@ -406,14 +425,14 @@ begin
     TArray<TArray<string>>.Create(TArray<string>.Create('lblLand', 'edtLand'))));
 end;
 
-procedure TAtlasDuplicateRowTests.ServicePlacesCopiesForHosting;
+procedure TAtlasDuplicateRowTests.PlacesCopiesForHosting;
 var
   mRow: IAtlasDuplicateRow;
   mGroup: TRect;
   mLayout: TAtlasDuplicateLayout;
   mShift: TPoint;
 begin
-  mRow := TAtlasDuplicateRowService.Create;
+  mRow := TAtlasDuplicateRow.Create;
   mGroup := mRow.UnionOf([Rect(8, 40, 80, 60), Rect(90, 30, 200, 50)]);
   Assert.AreEqual(30, mGroup.Top);
   Assert.AreEqual(200, mGroup.Right);

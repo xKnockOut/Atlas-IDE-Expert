@@ -52,10 +52,16 @@ type
     [Test]
     procedure NeighbourAboveFollowsTopEdge;
     [Test]
-    procedure ServiceResizesForHosting;
+    procedure ResizesForHosting;
   end;
 
 implementation
+
+/// <summary>Prüfling als IAtlasMultiResize.</summary>
+function MultiResizeLogic: IAtlasMultiResize;
+begin
+  Result := TAtlasMultiResize.Create;
+end;
 
 function Drag(ADragged: Integer; AEdge: TAtlasResizeEdge; const ADelta: TPoint; AMode: TAtlasResizeMode;
   AGrid: Integer; AFollow: Boolean): TAtlasResizeDrag;
@@ -84,7 +90,7 @@ end;
 function TAtlasMultiResizeTests.Run(ADragged: Integer; AEdge: TAtlasResizeEdge; ADX, ADY: Integer;
   AMode: TAtlasResizeMode; AGrid: Integer): TAtlasResizeResult;
 begin
-  Result := TAtlasMultiResize.Apply(FColumn, nil, Drag(ADragged, AEdge, Point(ADX, ADY), AMode, AGrid, False));
+  Result := MultiResizeLogic.Apply(FColumn, nil, Drag(ADragged, AEdge, Point(ADX, ADY), AMode, AGrid, False));
 end;
 
 procedure TAtlasMultiResizeTests.Setup;
@@ -195,13 +201,13 @@ var
   mResult: TAtlasResizeResult;
 begin
   // Knopf rechts neben dem mittleren Edit mit 8 px Abstand; einer weit unten bleibt.
-  mResult := TAtlasMultiResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0),
+  mResult := MultiResizeLogic.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0),
     TAtlasResizeNeighbour.Create(Rect(198, 200, 273, 225), 0)], Drag(0, TAtlasResizeEdge.Right, Point(40, 0),
     TAtlasResizeMode.Delta, 0, True));
   Assert.AreEqual(238, mResult.Neighbours[0].Left);
   Assert.AreEqual(8, mResult.Neighbours[0].Left - mResult.Items[1].Right, 'Abstand bleibt');
   Assert.AreEqual(198, mResult.Neighbours[1].Left);
-  mResult := TAtlasMultiResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0)],
+  mResult := MultiResizeLogic.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0)],
     Drag(0, TAtlasResizeEdge.Right, Point(40, 0), TAtlasResizeMode.Delta, 0, False));
   Assert.AreEqual(198, mResult.Neighbours[0].Left, 'ohne Umschalt');
 end;
@@ -210,18 +216,18 @@ procedure TAtlasMultiResizeTests.NeighbourOtherGroupStays;
 var
   mResult: TAtlasResizeResult;
 begin
-  mResult := TAtlasMultiResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 1)],
+  mResult := MultiResizeLogic.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 1)],
     Drag(0, TAtlasResizeEdge.Right, Point(40, 0), TAtlasResizeMode.Delta, 0, True));
   Assert.AreEqual(198, mResult.Neighbours[0].Left);
 end;
 
 procedure TAtlasMultiResizeTests.OppositeAndMode;
 begin
-  Assert.AreEqual(Ord(TAtlasResizeEdge.Left), Ord(TAtlasMultiResize.Opposite(TAtlasResizeEdge.Right)));
-  Assert.AreEqual(Ord(TAtlasResizeEdge.Top), Ord(TAtlasMultiResize.Opposite(TAtlasResizeEdge.Bottom)));
-  Assert.AreEqual(Ord(TAtlasResizeEdge.Corner), Ord(TAtlasMultiResize.Opposite(TAtlasResizeEdge.Corner)));
-  Assert.AreEqual(Ord(TAtlasResizeMode.Align), Ord(TAtlasMultiResize.ModeOf('Align')));
-  Assert.AreEqual(Ord(TAtlasResizeMode.Delta), Ord(TAtlasMultiResize.ModeOf('x')));
+  Assert.AreEqual(Ord(TAtlasResizeEdge.Left), Ord(MultiResizeLogic.Opposite(TAtlasResizeEdge.Right)));
+  Assert.AreEqual(Ord(TAtlasResizeEdge.Top), Ord(MultiResizeLogic.Opposite(TAtlasResizeEdge.Bottom)));
+  Assert.AreEqual(Ord(TAtlasResizeEdge.Corner), Ord(MultiResizeLogic.Opposite(TAtlasResizeEdge.Corner)));
+  Assert.AreEqual(Ord(TAtlasResizeMode.Align), Ord(MultiResizeLogic.ModeOf('Align')));
+  Assert.AreEqual(Ord(TAtlasResizeMode.Delta), Ord(MultiResizeLogic.ModeOf('x')));
 end;
 
 procedure TAtlasMultiResizeTests.NeighbourAboveFollowsTopEdge;
@@ -229,7 +235,7 @@ var
   mResult: TAtlasResizeResult;
 begin
   // Überschrift über der Spalte, oberer Rand nach oben gezogen: sie wandert mit, der Abstand von 8 px bleibt.
-  mResult := TAtlasMultiResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(20, -20, 100, 2), 0)],
+  mResult := MultiResizeLogic.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(20, -20, 100, 2), 0)],
     Drag(0, TAtlasResizeEdge.Top, Point(0, -4), TAtlasResizeMode.Delta, 0, True));
   Assert.AreEqual(6, mResult.Items[0].Top);
   Assert.AreEqual(-24, mResult.Neighbours[0].Top);
@@ -237,12 +243,12 @@ begin
   Assert.AreEqual(20, mResult.Neighbours[0].Left, 'nur senkrecht');
 end;
 
-procedure TAtlasMultiResizeTests.ServiceResizesForHosting;
+procedure TAtlasMultiResizeTests.ResizesForHosting;
 var
   mResize: IAtlasMultiResize;
   mResult: TAtlasResizeResult;
 begin
-  mResize := TAtlasMultiResizeService.Create;
+  mResize := TAtlasMultiResize.Create;
   mResult := mResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0)],
     Drag(0, TAtlasResizeEdge.Right, Point(40, 0), TAtlasResizeMode.Delta, 0, True));
   Assert.AreEqual(230, mResult.Items[1].Right);

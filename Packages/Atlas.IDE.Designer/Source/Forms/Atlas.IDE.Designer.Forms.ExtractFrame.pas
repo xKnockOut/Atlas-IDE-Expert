@@ -32,17 +32,7 @@ uses
 type
   /// <summary>Kennungen der Hinweise; die Texte setzt die Oberfläche ein (Text|Arg1|Arg2).</summary>
 
-  TAtlasExtractFrame = class
-  public
-    /// <summary>Alle Änderungen für AOptions; AFormClass ist die Klasse des Formulars (TfrmKunden).</summary>
-    class function Run(const AFormDfm, AFormUnit, AFormClass: string; const AOptions: TAtlasExtractOptions)
-      : TAtlasExtractResult; static;
-    /// <summary>Vorschlag für den Frame-Namen aus der ersten Komponente (pnlAdresse → Adresse).</summary>
-    class function Suggest(const AName: string; out AFrameClass, AFrameUnit, AInstance: string): Boolean; static;
-  end;
-
-  /// <summary>IAtlasExtractFrame über die Klassenmethoden von TAtlasExtractFrame (für das Hosting).</summary>
-  TAtlasExtractFrameService = class(TInterfacedObject, IAtlasExtractFrame)
+  TAtlasExtractFrame = class(TInterfacedObject, IAtlasExtractFrame)
   public
     /// <inheritdoc/>
     function Run(const AFormDfm, AFormUnit, AFormClass: string; const AOptions: TAtlasExtractOptions)
@@ -434,12 +424,14 @@ end;
 /// <summary>Bezeichner im Text AText (ohne Zeichenketten und Kommentare), die Felder aus AFields sind.</summary>
 function UsedFields(const AText: string; const AFields: TArray<string>): TArray<string>;
 var
+  mSuggest: IAtlasNameSuggest;
   mField: string;
 begin
+  mSuggest := TAtlasNameSuggest.Create;
   Result := nil;
   for mField in AFields do
   begin
-    if Length(TAtlasNameSuggest.Places(AText, mField)) > 0 then
+    if Length(mSuggest.Places(AText, mField)) > 0 then
     begin
       Result := Result + [mField];
     end;
@@ -450,11 +442,13 @@ end;
 /// </summary>
 procedure Prefix(var AUnit: TAtlasFormUnit; AFrom: Integer; const AName, APrefix: string);
 var
+  mSuggest: IAtlasNameSuggest;
   mPlaces: TArray<TAtlasNamePlace>;
   mIndex: Integer;
   mLine, mBefore: string;
 begin
-  mPlaces := TAtlasNameSuggest.Places(AUnit.Text, AName);
+  mSuggest := TAtlasNameSuggest.Create;
+  mPlaces := mSuggest.Places(AUnit.Text, AName);
   for mIndex := High(mPlaces) downto 0 do
   begin
     if mPlaces[mIndex].Line < AFrom then
@@ -586,7 +580,7 @@ begin
     begin
       mLine := ADfm.Lines[mIndex];
       // Handler, die im Formular bleiben, verbindet der inherited-Block im Formular.
-      if TAtlasDesignerNames.Contains(AKept, EventHandler(mLine)) then
+      if TAtlasDesignerNames.IndexOf(AKept, EventHandler(mLine)) >= 0 then
       begin
         Continue;
       end;
@@ -617,7 +611,7 @@ begin
   for mIndex := ADfm.Nodes[ANode].First + 1 to ADfm.Nodes[ANode].PropsLast do
   begin
     if (Length(TTextLines.IndentOf(ADfm.Lines[mIndex])) = ADfm.Nodes[ANode].Indent + cFrameIndent) and
-      TAtlasDesignerNames.Contains(AKept, EventHandler(ADfm.Lines[mIndex])) then
+      (TAtlasDesignerNames.IndexOf(AKept, EventHandler(ADfm.Lines[mIndex])) >= 0) then
     begin
       mOwn := mOwn + [StringOfChar(' ', AIndent + cFrameIndent) + ADfm.Lines[mIndex].Trim];
     end;
@@ -706,12 +700,12 @@ begin
     end;
     if InRoots(ADfm, ASplit, mIndex) then
     begin
-      if not TAtlasDesignerNames.Contains(AInside, mHandler) then
+      if TAtlasDesignerNames.IndexOf(AInside, mHandler) < 0 then
       begin
         AInside := AInside + [mHandler];
       end;
     end
-    else if not TAtlasDesignerNames.Contains(AOutside, mHandler) then
+    else if TAtlasDesignerNames.IndexOf(AOutside, mHandler) < 0 then
     begin
       AOutside := AOutside + [mHandler];
     end;
@@ -721,17 +715,19 @@ end;
 function SortHandlers(const ADfm: TDfm; const ASplit: TSplit; const AUnit: TAtlasFormUnit;
   AMoveHandlers: Boolean): THandlerSplit;
 var
+  mSuggest: IAtlasNameSuggest;
   mHandler, mCode: string;
   mInside, mOutside: TArray<string>;
 begin
+  mSuggest := TAtlasNameSuggest.Create;
   Result := Default(THandlerSplit);
   HandlersOf(ADfm, ASplit, mInside, mOutside);
   mCode := string.Join(cCrLf, Copy(AUnit.Lines, AUnit.ImplementationLine, MaxInt));
   for mHandler in mInside do
   begin
     // Aufrufe im Code: der Kopf „procedure TForm.X(“ selbst zählt einmal.
-    if AMoveHandlers and not TAtlasDesignerNames.Contains(mOutside, mHandler) and
-      (Length(TAtlasNameSuggest.Places(mCode, mHandler)) <= 1) then
+    if AMoveHandlers and (TAtlasDesignerNames.IndexOf(mOutside, mHandler) < 0) and
+      (Length(mSuggest.Places(mCode, mHandler)) <= 1) then
     begin
       Result.Moved := Result.Moved + [mHandler];
     end
@@ -745,7 +741,7 @@ end;
 
 { TAtlasExtractFrame }
 
-class function TAtlasExtractFrame.Suggest(const AName: string; out AFrameClass, AFrameUnit,
+function TAtlasExtractFrame.Suggest(const AName: string; out AFrameClass, AFrameUnit,
   AInstance: string): Boolean;
 var
   mWord: string;
@@ -837,13 +833,13 @@ begin
   for mIndex := mLast - 1 downto mFirst + 1 do
   begin
     mName := TAtlasFormUnit.MemberName(Result.FormUnit.Lines[mIndex], mIsMethod);
-    if (mName <> '') and not mIsMethod and TAtlasDesignerNames.Contains(AMoved, mName) then
+    if (mName <> '') and not mIsMethod and (TAtlasDesignerNames.IndexOf(AMoved, mName) >= 0) then
     begin
       Result.Fields := [Result.FormUnit.Lines[mIndex]] + Result.Fields;
       Delete(Result.FormUnit.Lines, mIndex, 1);
       mInsert := mIndex;
     end
-    else if (mName <> '') and mIsMethod and TAtlasDesignerNames.Contains(AHandlers, mName) then
+    else if (mName <> '') and mIsMethod and (TAtlasDesignerNames.IndexOf(AHandlers, mName) >= 0) then
     begin
       Result.Decls := [Result.FormUnit.Lines[mIndex]] + Result.Decls;
       Delete(Result.FormUnit.Lines, mIndex, 1);
@@ -860,7 +856,7 @@ begin
   Result := nil;
   for mNode := 1 to High(ADfm.Nodes) do
   begin
-    if not TAtlasDesignerNames.Contains(AMoved, ADfm.Nodes[mNode].Name) and
+    if (TAtlasDesignerNames.IndexOf(AMoved, ADfm.Nodes[mNode].Name) < 0) and
       not ADfm.IsInside(mNode, ASplit.Removed[0]) then
     begin
       Result := Result + [ADfm.Nodes[mNode].Name];
@@ -890,14 +886,14 @@ begin
   Result := nil;
   for mField in AFields do
   begin
-    if not TAtlasDesignerNames.Contains(ANames, TAtlasFormUnit.MemberName(mField, mIsMethod)) then
+    if TAtlasDesignerNames.IndexOf(ANames, TAtlasFormUnit.MemberName(mField, mIsMethod)) < 0 then
     begin
       Result := Result + [mField];
     end;
   end;
 end;
 
-class function TAtlasExtractFrame.Run(const AFormDfm, AFormUnit, AFormClass: string;
+function TAtlasExtractFrame.Run(const AFormDfm, AFormUnit, AFormClass: string;
   const AOptions: TAtlasExtractOptions): TAtlasExtractResult;
 var
   mDfm: TDfm;
@@ -952,20 +948,6 @@ begin
   Result.FrameUnit := FrameUnitText(AOptions, UsesLines(mParts.FormUnit), WithoutNames(mParts.Fields, mContainer),
     mParts.Decls, mParts.Bodies);
   Result.FormUnit := AddToUses(mParts.FormUnit, AOptions.FrameUnit).Text;
-end;
-
-{ TAtlasExtractFrameService }
-
-function TAtlasExtractFrameService.Run(const AFormDfm, AFormUnit, AFormClass: string;
-    const AOptions: TAtlasExtractOptions) : TAtlasExtractResult;
-begin
-  Result := TAtlasExtractFrame.Run(AFormDfm, AFormUnit, AFormClass, AOptions);
-end;
-
-function TAtlasExtractFrameService.Suggest(const AName: string; out AFrameClass, AFrameUnit,
-    AInstance: string): Boolean;
-begin
-  Result := TAtlasExtractFrame.Suggest(AName, AFrameClass, AFrameUnit, AInstance);
 end;
 
 end.

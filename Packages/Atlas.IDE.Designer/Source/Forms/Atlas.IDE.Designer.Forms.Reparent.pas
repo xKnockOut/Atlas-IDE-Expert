@@ -24,11 +24,10 @@ uses
   Atlas.IDE.Designer.Forms.Contract.TabOrder;
 
 type
-  TAtlasReparent = class
+  TAtlasReparent = class(TInterfacedObject, IAtlasReparent)
   public
-    /// <summary>Darf AMoving nach ATargetChain[0] (ATargetChain: Ziel, dann seine Eltern)?</summary>
-    class function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
-      static;
+    /// <inheritdoc/>
+    function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
     /// <summary>Lagen im Client des Ziels: AMoving im Client der Wurzel, ATargetClient = Client des Ziels in der
     /// Wurzel.</summary>
     class function Placement(const AMoving: TArray<TRect>; const ATargetClient: TRect;
@@ -37,17 +36,6 @@ type
     /// </summary>
     class function TabOrders(const AMoving: TArray<TAtlasReparentItem>; const ABounds: TArray<TRect>;
       const AExisting: TArray<TAtlasReparentItem>; ARightToLeft: Boolean): TArray<TAtlasTabAssignment>; static;
-    /// <summary>Plan für das Umhängen von AMoving in den Client ATargetClient neben AExisting; gesperrt bei zwei
-    /// Steuerelementen mit Align Client.</summary>
-    class function Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
-      AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan; static;
-  end;
-
-  /// <summary>IAtlasReparent über die Klassenmethoden von TAtlasReparent (für das Hosting).</summary>
-  TAtlasReparentService = class(TInterfacedObject, IAtlasReparent)
-  public
-    /// <inheritdoc/>
-    function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
     /// <inheritdoc/>
     function Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
       AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan;
@@ -58,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.IDE.Designer.Forms.Contract.Wrap,
   Atlas.IDE.Designer.Forms.Contract.Anchors,
   Atlas.IDE.Designer.Forms.Names,
   Atlas.IDE.Designer.Forms.TabOrder,
@@ -65,7 +54,7 @@ uses
 
 { TAtlasReparent }
 
-class function TAtlasReparent.CanTarget(const AMoving, ATargetChain: TArray<string>;
+function TAtlasReparent.CanTarget(const AMoving, ATargetChain: TArray<string>;
   const ACurrentParent: string): Boolean;
 var
   mName: string;
@@ -73,17 +62,19 @@ begin
   Result := (Length(AMoving) > 0) and (Length(ATargetChain) > 0) and not SameText(ATargetChain[0], ACurrentParent);
   for mName in ATargetChain do
   begin
-    Result := Result and not TAtlasDesignerNames.Contains(AMoving, mName);
+    Result := Result and (TAtlasDesignerNames.IndexOf(AMoving, mName) < 0);
   end;
 end;
 
 class function TAtlasReparent.Placement(const AMoving: TArray<TRect>; const ATargetClient: TRect;
   AMargin: Integer): TArray<TRect>;
 var
+  mWrap: IAtlasContainerWrap;
   mEnclosing: TRect;
   mShift: TPoint;
   mIndex: Integer;
 begin
+  mWrap := TAtlasContainerWrap.Create;
   Result := nil;
   if Length(AMoving) = 0 then
   begin
@@ -106,7 +97,7 @@ begin
   SetLength(Result, Length(AMoving));
   for mIndex := 0 to High(AMoving) do
   begin
-    Result[mIndex] := TAtlasContainerWrap.IntoContainer(AMoving[mIndex], ATargetClient, TPoint.Zero);
+    Result[mIndex] := mWrap.IntoContainer(AMoving[mIndex], ATargetClient, TPoint.Zero);
     Result[mIndex].Offset(mShift);
   end;
 end;
@@ -114,9 +105,11 @@ end;
 /// <summary>Indizes der Elemente mit TabOrder, nach TabOrder.</summary>
 function Tabbed(const AItems: TArray<TAtlasReparentItem>): TArray<Integer>;
 var
+  mWrap: IAtlasContainerWrap;
   mTabs: TArray<Integer>;
   mIndex: Integer;
 begin
+  mWrap := TAtlasContainerWrap.Create;
   mTabs := nil;
   SetLength(mTabs, Length(AItems));
   for mIndex := 0 to High(AItems) do
@@ -124,7 +117,7 @@ begin
     mTabs[mIndex] := AItems[mIndex].TabOrder;
   end;
   Result := nil;
-  for mIndex in TAtlasContainerWrap.ByTabOrder(mTabs) do
+  for mIndex in mWrap.ByTabOrder(mTabs) do
   begin
     if mTabs[mIndex] >= 0 then
     begin
@@ -201,14 +194,16 @@ begin
   end;
 end;
 
-class function TAtlasReparent.Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
+function TAtlasReparent.Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
   AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan;
 var
+  mWrap: IAtlasContainerWrap;
   mRects, mInTarget: TArray<TRect>;
   mExisting: TArray<TAtlasReparentItem>;
   mNote: TAtlasReparentNote;
   mIndex: Integer;
 begin
+  mWrap := TAtlasContainerWrap.Create;
   Result := Default(TAtlasReparentPlan);
   if (ClientCount(AMoving) > 0) and (ClientCount(AMoving) + ClientCount(AExisting) > 1) then
   begin
@@ -241,24 +236,10 @@ begin
   mExisting := Copy(AExisting);
   for mIndex := 0 to High(mExisting) do
   begin
-    mExisting[mIndex].Bounds := TAtlasContainerWrap.IntoContainer(mExisting[mIndex].Bounds, ATargetClient,
+    mExisting[mIndex].Bounds := mWrap.IntoContainer(mExisting[mIndex].Bounds, ATargetClient,
       TPoint.Zero);
   end;
   Result.TabOrders := TabOrders(AMoving, mInTarget, mExisting, ARightToLeft);
-end;
-
-{ TAtlasReparentService }
-
-function TAtlasReparentService.CanTarget(const AMoving, ATargetChain: TArray<string>;
-  const ACurrentParent: string): Boolean;
-begin
-  Result := TAtlasReparent.CanTarget(AMoving, ATargetChain, ACurrentParent);
-end;
-
-function TAtlasReparentService.Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>;
-  const ATargetClient: TRect; AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan;
-begin
-  Result := TAtlasReparent.Plan(AMoving, AExisting, ATargetClient, AMargin, ARightToLeft);
 end;
 
 end.

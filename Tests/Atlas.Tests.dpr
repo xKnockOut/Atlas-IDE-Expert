@@ -4905,7 +4905,6 @@ uses
   Atlas.IDE.Designer.Forms.Contract.StateLogic in '..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StateLogic.pas',
   Atlas.IDE.Designer.Forms.Contract.StoredButtons in '..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas',
   Atlas.IDE.Designer.Forms.StoredButtons in '..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.StoredButtons.pas',
-  Atlas.IDE.Designer.Forms.Instances in '..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Instances.pas',
   Atlas.IDE.Designer.Forms.LayoutLogic in '..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.LayoutLogic.pas',
   Atlas.IDE.Designer.Forms.ToolLogic in '..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.ToolLogic.pas',
   Atlas.IDE.Designer.Forms.ModelLogic in '..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas',

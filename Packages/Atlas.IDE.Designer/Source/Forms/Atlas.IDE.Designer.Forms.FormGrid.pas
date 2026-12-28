@@ -30,7 +30,7 @@ type
     Fields: TArray<Integer>;
   end;
 
-  TAtlasFormGrid = class
+  TAtlasFormGrid = class(TInterfacedObject, IAtlasFormGrid)
   public const
     cAboveGap = 3;
   public
@@ -38,14 +38,6 @@ type
     class function Partners(const AItems: TArray<TAtlasGridItem>): TArray<Integer>; static;
     /// <summary>Einträge in alter Lesereihenfolge.</summary>
     class function Entries(const AItems: TArray<TAtlasGridItem>): TArray<TAtlasGridEntry>; static;
-    /// <summary>Neue Lage der Steuerelemente AItems als Raster aus Label-Feld-Einträgen.</summary>
-    class function Arrange(const AItems: TArray<TAtlasGridItem>;
-      const AOptions: TAtlasGridOptions): TAtlasGridResult; static;
-  end;
-
-  /// <summary>IAtlasFormGrid über die Klassenmethoden von TAtlasFormGrid (für das Hosting).</summary>
-  TAtlasFormGridService = class(TInterfacedObject, IAtlasFormGrid)
-  public
     /// <inheritdoc/>
     function Arrange(const AItems: TArray<TAtlasGridItem>;
       const AOptions: TAtlasGridOptions): TAtlasGridResult;
@@ -396,7 +388,7 @@ begin
   end;
 end;
 
-class function TAtlasFormGrid.Arrange(const AItems: TArray<TAtlasGridItem>;
+function TAtlasFormGrid.Arrange(const AItems: TArray<TAtlasGridItem>;
   const AOptions: TAtlasGridOptions): TAtlasGridResult;
 var
   mEntries: TArray<TAtlasGridEntry>;
@@ -433,14 +425,6 @@ begin
     mTop := mTop + mRowHeight + AOptions.RowGap;
     mIndex := mIndex + mColumns;
   end;
-end;
-
-{ TAtlasFormGridService }
-
-function TAtlasFormGridService.Arrange(const AItems: TArray<TAtlasGridItem>;
-    const AOptions: TAtlasGridOptions): TAtlasGridResult;
-begin
-  Result := TAtlasFormGrid.Arrange(AItems, AOptions);
 end;
 
 end.

@@ -16,34 +16,22 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Names;
 
 type
-  TAtlasDesignerNames = class
+  TAtlasDesignerNames = class(TInterfacedObject, IAtlasDesignerNames)
   public
     /// <summary>Index des ersten Eintrags von ANames gleich AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     class function IndexOf(const ANames: TArray<string>; const AName: string): Integer; static;
-    /// <summary>Kommt AName in ANames vor (ohne Groß-/Kleinschreibung)?</summary>
-    class function Contains(const ANames: TArray<string>; const AName: string): Boolean; static;
+    /// <inheritdoc/>
+    function Contains(const ANames: TArray<string>; const AName: string): Boolean;
     /// <summary>Index des ersten Eintrags von AItems, dessen Name (über ANameOf) AName ist; -1 ohne.</summary>
     class function IndexOfName<T>(const AItems: TArray<T>; const AName: string;
       const ANameOf: TFunc<T, string>): Integer; static;
-    /// <summary>Steht AComponent (dieselbe Instanz) in AComponents?</summary>
-    class function ContainsComponent(const AComponents: TArray<TComponent>; AComponent: TComponent): Boolean;
-      static;
-    /// <summary>Namen der Komponenten in ihrer Reihenfolge.</summary>
-    class function NamesOf(const AComponents: TArray<TComponent>): TArray<string>; static;
-    /// <summary>Weist die Zeile „APath = AValue“ des Formulartexts einem Ereignis einen Handler zu (OnClick =
-    /// btnOkClick)?</summary>
-    class function IsEventAssignment(const APath, AValue: string): Boolean; static;
-  end;
-
-  /// <summary>IAtlasDesignerNames über die Klassenmethoden von TAtlasDesignerNames (für das Hosting).</summary>
-  TAtlasDesignerNamesService = class(TInterfacedObject, IAtlasDesignerNames)
-  public
-    /// <inheritdoc/>
-    function Contains(const ANames: TArray<string>; const AName: string): Boolean;
     /// <inheritdoc/>
     function ContainsComponent(const AComponents: TArray<TComponent>; AComponent: TComponent): Boolean;
     /// <inheritdoc/>
     function NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
+    /// <summary>Weist die Zeile „APath = AValue“ des Formulartexts einem Ereignis einen Handler zu (OnClick =
+    /// btnOkClick)?</summary>
+    class function IsEventAssignment(const APath, AValue: string): Boolean; static;
   end;
 
 implementation
@@ -63,7 +51,7 @@ begin
   Result := IndexText(AName, ANames);
 end;
 
-class function TAtlasDesignerNames.Contains(const ANames: TArray<string>; const AName: string): Boolean;
+function TAtlasDesignerNames.Contains(const ANames: TArray<string>; const AName: string): Boolean;
 begin
   Result := IndexOf(ANames, AName) >= 0;
 end;
@@ -83,7 +71,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasDesignerNames.ContainsComponent(const AComponents: TArray<TComponent>;
+function TAtlasDesignerNames.ContainsComponent(const AComponents: TArray<TComponent>;
   AComponent: TComponent): Boolean;
 var
   mItem: TComponent;
@@ -98,7 +86,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasDesignerNames.NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
+function TAtlasDesignerNames.NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
 var
   mIndex: Integer;
 begin
@@ -115,24 +103,6 @@ begin
   Result := (Length(APath) > Length(cEventPrefix)) and APath.StartsWith(cEventPrefix) and
     CharInSet(APath[Length(cEventPrefix) + 1], ['A'..'Z']) and TTextNames.IsAsciiIdentifier(APath) and
     TTextNames.IsAsciiIdentifier(AValue);
-end;
-
-{ TAtlasDesignerNamesService }
-
-function TAtlasDesignerNamesService.Contains(const ANames: TArray<string>; const AName: string): Boolean;
-begin
-  Result := TAtlasDesignerNames.Contains(ANames, AName);
-end;
-
-function TAtlasDesignerNamesService.ContainsComponent(const AComponents: TArray<TComponent>;
-    AComponent: TComponent): Boolean;
-begin
-  Result := TAtlasDesignerNames.ContainsComponent(AComponents, AComponent);
-end;
-
-function TAtlasDesignerNamesService.NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
-begin
-  Result := TAtlasDesignerNames.NamesOf(AComponents);
 end;
 
 end.

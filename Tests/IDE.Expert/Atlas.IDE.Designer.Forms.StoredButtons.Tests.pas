@@ -31,7 +31,7 @@ type
     [Test]
     procedure SwitchedOffWritesNothing;
     [Test]
-    procedure ServiceRemembersForHosting;
+    procedure RemembersForHosting;
   end;
 
 implementation
@@ -42,6 +42,12 @@ uses
   Atlas.IDE.Designer.Forms.ButtonStates,
   Atlas.IDE.Designer.Forms.StoredButtons,
   Atlas.IDE.Designer.Forms.Contract.StoredButtons;
+
+/// <summary>Prüfling als IAtlasIdeDesignerButtonStates.</summary>
+function IdeDesignerButtonStatesLogic: IAtlasIdeDesignerButtonStates;
+begin
+  Result := TAtlasIdeDesignerButtonStates.Create;
+end;
 
 const
   cGrid = 'grid';
@@ -72,17 +78,17 @@ end;
 procedure TAtlasIdeDesignerButtonStatesTests.PressedReadsStoredState;
 begin
   UseSettings(True, TAtlasDesignerButtonStates.WithPressed('', cGrid, True));
-  Assert.IsTrue(TAtlasIdeDesignerButtonStates.Pressed(cGrid, False), 'gemerkt gedrückt');
-  Assert.IsTrue(TAtlasIdeDesignerButtonStates.Pressed('GRID', False), 'ohne Groß-/Kleinschreibung');
-  Assert.IsFalse(TAtlasIdeDesignerButtonStates.Pressed('magnifier', False), 'ohne Eintrag die Vorgabe');
-  Assert.IsTrue(TAtlasIdeDesignerButtonStates.Pressed('magnifier', True));
+  Assert.IsTrue(IdeDesignerButtonStatesLogic.Pressed(cGrid, False), 'gemerkt gedrückt');
+  Assert.IsTrue(IdeDesignerButtonStatesLogic.Pressed('GRID', False), 'ohne Groß-/Kleinschreibung');
+  Assert.IsFalse(IdeDesignerButtonStatesLogic.Pressed('magnifier', False), 'ohne Eintrag die Vorgabe');
+  Assert.IsTrue(IdeDesignerButtonStatesLogic.Pressed('magnifier', True));
 end;
 
 procedure TAtlasIdeDesignerButtonStatesTests.SwitchedOffKeepsDefault;
 begin
   UseSettings(False, TAtlasDesignerButtonStates.WithPressed('', cGrid, True));
-  Assert.IsFalse(TAtlasIdeDesignerButtonStates.Pressed(cGrid, False), 'ausgeschaltet zählt der Speicher nicht');
-  Assert.IsTrue(TAtlasIdeDesignerButtonStates.Pressed(cGrid, True));
+  Assert.IsFalse(IdeDesignerButtonStatesLogic.Pressed(cGrid, False), 'ausgeschaltet zählt der Speicher nicht');
+  Assert.IsTrue(IdeDesignerButtonStatesLogic.Pressed(cGrid, True));
 end;
 
 procedure TAtlasIdeDesignerButtonStatesTests.RememberWritesOnlyChanges;
@@ -91,13 +97,13 @@ var
 begin
   UseSettings(True, '');
   mRevision := TAtlasSettings.Revision;
-  TAtlasIdeDesignerButtonStates.Remember(cGrid, True);
+  IdeDesignerButtonStatesLogic.Remember(cGrid, True);
   Assert.AreEqual(TAtlasDesignerButtonStates.WithPressed('', cGrid, True), TAtlasSettings.Stored.DesignerBarButtons);
   Assert.AreEqual(Integer(mRevision + 1), Integer(TAtlasSettings.Revision), 'einmal gespeichert');
-  TAtlasIdeDesignerButtonStates.Remember(cGrid, True);
+  IdeDesignerButtonStatesLogic.Remember(cGrid, True);
   Assert.AreEqual(Integer(mRevision + 1), Integer(TAtlasSettings.Revision), 'gleicher Zustand: nicht schreiben');
-  TAtlasIdeDesignerButtonStates.Remember(cGrid, False);
-  Assert.IsFalse(TAtlasIdeDesignerButtonStates.Pressed(cGrid, True));
+  IdeDesignerButtonStatesLogic.Remember(cGrid, False);
+  Assert.IsFalse(IdeDesignerButtonStatesLogic.Pressed(cGrid, True));
   Assert.AreEqual(Integer(mRevision + 2), Integer(TAtlasSettings.Revision));
 end;
 
@@ -107,21 +113,21 @@ var
 begin
   UseSettings(False, '');
   mRevision := TAtlasSettings.Revision;
-  TAtlasIdeDesignerButtonStates.Remember(cGrid, True);
+  IdeDesignerButtonStatesLogic.Remember(cGrid, True);
   Assert.AreEqual('', TAtlasSettings.Stored.DesignerBarButtons);
   Assert.AreEqual(Integer(mRevision), Integer(TAtlasSettings.Revision));
 end;
 
-procedure TAtlasIdeDesignerButtonStatesTests.ServiceRemembersForHosting;
+procedure TAtlasIdeDesignerButtonStatesTests.RemembersForHosting;
 var
   mStates: IAtlasIdeDesignerButtonStates;
 begin
   UseSettings(True, '');
-  mStates := TAtlasIdeDesignerButtonStatesService.Create;
+  mStates := TAtlasIdeDesignerButtonStates.Create;
   Assert.IsFalse(mStates.Pressed(cGrid, False));
   mStates.Remember(cGrid, True);
   Assert.IsTrue(mStates.Pressed(cGrid, False));
-  Assert.IsTrue(TAtlasIdeDesignerButtonStates.Pressed(cGrid, False), 'derselbe Speicher');
+  Assert.IsTrue(IdeDesignerButtonStatesLogic.Pressed(cGrid, False), 'derselbe Speicher');
   mStates.Remember(cGrid, False);
   Assert.IsFalse(mStates.Pressed(cGrid, True));
 end;

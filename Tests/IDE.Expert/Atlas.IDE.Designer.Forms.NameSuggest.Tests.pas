@@ -38,7 +38,7 @@ type
     [Test]
     procedure PlacesSkipStringsAndComments;
     [Test]
-    procedure ServiceSuggestsForHosting;
+    procedure SuggestsForHosting;
   end;
 
 implementation
@@ -48,6 +48,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.NameSuggest,
   Atlas.IDE.Designer.Forms.Contract.NameSuggest;
+
+/// <summary>Prüfling als IAtlasNameSuggest.</summary>
+function NameSuggestLogic: IAtlasNameSuggest;
+begin
+  Result := TAtlasNameSuggest.Create;
+end;
 
 function Input(const AName, AClassName, ACaption: string): TAtlasNameInput;
 begin
@@ -60,7 +66,7 @@ end;
 function Options: TAtlasNameOptions;
 begin
   Result := Default(TAtlasNameOptions);
-  Result.Sources := TAtlasNameSuggest.ParseSources('caption, label, handler, dataField');
+  Result.Sources := NameSuggestLogic.ParseSources('caption, label, handler, dataField');
   Result.Umlauts := TAtlasUmlautRule.Replace;
 end;
 
@@ -76,11 +82,11 @@ end;
 
 procedure TAtlasNameSuggestTests.DefaultNames;
 begin
-  Assert.IsTrue(TAtlasNameSuggest.IsDefaultName('Button1', 'TButton'));
-  Assert.IsTrue(TAtlasNameSuggest.IsDefaultName('edit12', 'TEdit'));
-  Assert.IsFalse(TAtlasNameSuggest.IsDefaultName('Button', 'TButton'), 'ohne Ziffer');
-  Assert.IsFalse(TAtlasNameSuggest.IsDefaultName('btnSpeichern', 'TButton'));
-  Assert.IsFalse(TAtlasNameSuggest.IsDefaultName('Button1a', 'TButton'));
+  Assert.IsTrue(NameSuggestLogic.IsDefaultName('Button1', 'TButton'));
+  Assert.IsTrue(NameSuggestLogic.IsDefaultName('edit12', 'TEdit'));
+  Assert.IsFalse(NameSuggestLogic.IsDefaultName('Button', 'TButton'), 'ohne Ziffer');
+  Assert.IsFalse(NameSuggestLogic.IsDefaultName('btnSpeichern', 'TButton'));
+  Assert.IsFalse(NameSuggestLogic.IsDefaultName('Button1a', 'TButton'));
 end;
 
 procedure TAtlasNameSuggestTests.Prefixes;
@@ -118,21 +124,21 @@ var
 begin
   mLabels := [NameLabel('PLZ:', 8, 12, 30), NameLabel('Ort:', 8, 40, 30), NameLabel('Hinweis', 100, 60, 60)];
   // Rechts neben „PLZ:“ in derselben Zeile.
-  Assert.AreEqual('PLZ:', TAtlasNameSuggest.LabelFor('Edit3', 'pnlMain', Bounds(60, 8, 120, 21), mLabels));
+  Assert.AreEqual('PLZ:', NameSuggestLogic.LabelFor('Edit3', 'pnlMain', Bounds(60, 8, 120, 21), mLabels));
   // Direkt unter „Hinweis“.
-  Assert.AreEqual('Hinweis', TAtlasNameSuggest.LabelFor('Memo1', 'pnlMain', Bounds(100, 78, 200, 60), mLabels));
+  Assert.AreEqual('Hinweis', NameSuggestLogic.LabelFor('Memo1', 'pnlMain', Bounds(100, 78, 200, 60), mLabels));
   // Anderer Parent zählt nicht.
-  Assert.AreEqual('', TAtlasNameSuggest.LabelFor('Edit3', 'pnlOther', Bounds(60, 8, 120, 21), mLabels));
+  Assert.AreEqual('', NameSuggestLogic.LabelFor('Edit3', 'pnlOther', Bounds(60, 8, 120, 21), mLabels));
   // FocusControl schlägt die Lage.
   mLabels[1].FocusControl := 'Edit3';
-  Assert.AreEqual('Ort:', TAtlasNameSuggest.LabelFor('Edit3', 'pnlMain', Bounds(60, 8, 120, 21), mLabels));
+  Assert.AreEqual('Ort:', NameSuggestLogic.LabelFor('Edit3', 'pnlMain', Bounds(60, 8, 120, 21), mLabels));
 end;
 
 procedure TAtlasNameSuggestTests.CaptionFirst;
 var
   mProposals: TArray<TAtlasNameProposal>;
 begin
-  mProposals := TAtlasNameSuggest.Propose([Input('Button1', 'TButton', 'Speichern')], Options, ['Button1']);
+  mProposals := NameSuggestLogic.Propose([Input('Button1', 'TButton', 'Speichern')], Options, ['Button1']);
   Assert.AreEqual('btnSpeichern', mProposals[0].NewName);
   Assert.AreEqual<TAtlasNameSource>(TAtlasNameSource.Caption, mProposals[0].Source);
   Assert.IsFalse(mProposals[0].Collision);
@@ -146,7 +152,7 @@ begin
   mInputs := [Input('Edit3', 'TEdit', ''), Input('DBEdit1', 'TDBEdit', '')];
   mInputs[0].LabelText := 'PLZ:';
   mInputs[1].DataField := 'KUNDE_NAME';
-  mProposals := TAtlasNameSuggest.Propose(mInputs, Options, ['Edit3', 'DBEdit1']);
+  mProposals := NameSuggestLogic.Propose(mInputs, Options, ['Edit3', 'DBEdit1']);
   Assert.AreEqual('edtPlz', mProposals[0].NewName);
   Assert.AreEqual<TAtlasNameSource>(TAtlasNameSource.LabelText, mProposals[0].Source);
   Assert.AreEqual('edtKundeName', mProposals[1].NewName);
@@ -157,7 +163,7 @@ procedure TAtlasNameSuggestTests.Collisions;
 var
   mProposals: TArray<TAtlasNameProposal>;
 begin
-  mProposals := TAtlasNameSuggest.Propose([Input('Button1', 'TButton', 'Speichern'),
+  mProposals := NameSuggestLogic.Propose([Input('Button1', 'TButton', 'Speichern'),
     Input('Button2', 'TButton', 'Speichern')], Options, ['Button1', 'Button2', 'btnSpeichern']);
   Assert.AreEqual('btnSpeichern2', mProposals[0].NewName);
   Assert.IsTrue(mProposals[0].Collision);
@@ -171,26 +177,26 @@ var
 begin
   mInputs := [Input('Button1', 'TButton', '')];
   mInputs[0].Handlers := ['Button1Click'];
-  mProposals := TAtlasNameSuggest.Propose(mInputs, Options, ['Button1']);
+  mProposals := NameSuggestLogic.Propose(mInputs, Options, ['Button1']);
   Assert.AreEqual('', mProposals[0].NewName);
   Assert.AreEqual<TAtlasNameSource>(TAtlasNameSource.None, mProposals[0].Source);
   mInputs[0].Handlers := ['Button1Click', 'DoExport'];
-  mProposals := TAtlasNameSuggest.Propose(mInputs, Options, ['Button1']);
+  mProposals := NameSuggestLogic.Propose(mInputs, Options, ['Button1']);
   Assert.AreEqual('btnExport', mProposals[0].NewName, 'sprechender Handler');
 end;
 
 procedure TAtlasNameSuggestTests.HandlerRename;
 begin
-  Assert.AreEqual('btnSpeichernClick', TAtlasNameSuggest.HandlerName('Button1Click', 'Button1', 'btnSpeichern'));
-  Assert.AreEqual('', TAtlasNameSuggest.HandlerName('SpeichernAusfuehren', 'Button1', 'btnSpeichern'));
-  Assert.AreEqual('', TAtlasNameSuggest.HandlerName('Button1', 'Button1', 'btnSpeichern'), 'nur mit Ereignisteil');
+  Assert.AreEqual('btnSpeichernClick', NameSuggestLogic.HandlerName('Button1Click', 'Button1', 'btnSpeichern'));
+  Assert.AreEqual('', NameSuggestLogic.HandlerName('SpeichernAusfuehren', 'Button1', 'btnSpeichern'));
+  Assert.AreEqual('', NameSuggestLogic.HandlerName('Button1', 'Button1', 'btnSpeichern'), 'nur mit Ereignisteil');
 end;
 
 procedure TAtlasNameSuggestTests.PlacesSkipStringsAndComments;
 var
   mPlaces: TArray<TAtlasNamePlace>;
 begin
-  mPlaces := TAtlasNameSuggest.Places('  Button1.Caption := ''Button1''; // Button1' + #13#10 +
+  mPlaces := NameSuggestLogic.Places('  Button1.Caption := ''Button1''; // Button1' + #13#10 +
     '  { Button1' + #13#10 + '  Button1 } (* Button1 *) Button10.Free; Self.button1.Free;', 'Button1');
   Assert.AreEqual(2, Integer(Length(mPlaces)));
   Assert.AreEqual(0, mPlaces[0].Line);
@@ -199,14 +205,14 @@ begin
   Assert.AreEqual(46, mPlaces[1].Character);
 end;
 
-procedure TAtlasNameSuggestTests.ServiceSuggestsForHosting;
+procedure TAtlasNameSuggestTests.SuggestsForHosting;
 var
   mSuggest: IAtlasNameSuggest;
   mOptions: TAtlasNameOptions;
   mProposals: TArray<TAtlasNameProposal>;
   mPlaces: TArray<TAtlasNamePlace>;
 begin
-  mSuggest := TAtlasNameSuggestService.Create;
+  mSuggest := TAtlasNameSuggest.Create;
   Assert.IsTrue(mSuggest.IsDefaultName('Button1', 'TButton'));
   Assert.IsFalse(mSuggest.IsDefaultName('btnOk', 'TButton'));
   mOptions := Default(TAtlasNameOptions);

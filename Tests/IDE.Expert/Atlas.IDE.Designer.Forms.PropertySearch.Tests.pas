@@ -31,7 +31,7 @@ type
     [Test]
     procedure FindsEventsAndUnsetValues;
     [Test]
-    procedure ServiceSearchesForHosting;
+    procedure SearchesForHosting;
   end;
 
 implementation
@@ -42,6 +42,18 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FormModel,
   Atlas.IDE.Designer.Forms.PropertySearch,
   Atlas.IDE.Designer.Forms.Contract.PropertySearch;
+
+/// <summary>Prüfling als IAtlasPropertySearch.</summary>
+function PropertySearchLogic: IAtlasPropertySearch;
+begin
+  Result := TAtlasPropertySearch.Create;
+end;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
 
 const
   cKunden =
@@ -99,13 +111,13 @@ begin
   Result := nil;
   for mText in ATexts do
   begin
-    Result := Result + [TAtlasFormModel.Parse(mText)];
+    Result := Result + [FormModelLogic.Parse(mText)];
   end;
 end;
 
 function Find(const AQuery: string; const ATexts: array of string): TArray<TAtlasPropertyHit>;
 begin
-  Result := TAtlasPropertySearch.Search(TAtlasPropertySearch.ParseQuery(AQuery), Chain(ATexts));
+  Result := PropertySearchLogic.Search(PropertySearchLogic.ParseQuery(AQuery), Chain(ATexts));
 end;
 
 { TAtlasPropertySearchTests }
@@ -114,7 +126,7 @@ procedure TAtlasPropertySearchTests.ParsesConditions;
 var
   mQuery: TAtlasPropertyQuery;
 begin
-  mQuery := TAtlasPropertySearch.ParseQuery('Font.Name = ''Tahoma'' und Visible <> True and Caption enthält ''und''');
+  mQuery := PropertySearchLogic.ParseQuery('Font.Name = ''Tahoma'' und Visible <> True and Caption enthält ''und''');
   Assert.IsTrue(mQuery.Valid);
   Assert.AreEqual(3, Integer(Length(mQuery.Conditions)), '„und“ im String teilt nicht');
   Assert.AreEqual('Font.Name', mQuery.Conditions[0].Path);
@@ -122,21 +134,21 @@ begin
   Assert.AreEqual<TAtlasPropertyOp>(TAtlasPropertyOp.NotEquals, mQuery.Conditions[1].Op);
   Assert.AreEqual<TAtlasPropertyOp>(TAtlasPropertyOp.Contains, mQuery.Conditions[2].Op);
   Assert.AreEqual('und', mQuery.Conditions[2].Value);
-  mQuery := TAtlasPropertySearch.ParseQuery('Klasse = TDBGrid und Hint nicht gesetzt und Tag gesetzt');
+  mQuery := PropertySearchLogic.ParseQuery('Klasse = TDBGrid und Hint nicht gesetzt und Tag gesetzt');
   Assert.AreEqual('', mQuery.Conditions[0].Path, 'Klasse');
   Assert.AreEqual<TAtlasPropertyOp>(TAtlasPropertyOp.NotSet, mQuery.Conditions[1].Op);
   Assert.AreEqual<TAtlasPropertyOp>(TAtlasPropertyOp.IsSet, mQuery.Conditions[2].Op);
-  mQuery := TAtlasPropertySearch.ParseQuery('Class = TEdit and Hint is set and Caption contains ''x''');
+  mQuery := PropertySearchLogic.ParseQuery('Class = TEdit and Hint is set and Caption contains ''x''');
   Assert.IsTrue(mQuery.Valid, 'englisch');
   Assert.AreEqual<TAtlasPropertyOp>(TAtlasPropertyOp.IsSet, mQuery.Conditions[1].Op);
 end;
 
 procedure TAtlasPropertySearchTests.RejectsBrokenInput;
 begin
-  Assert.IsFalse(TAtlasPropertySearch.ParseQuery('').Valid);
-  Assert.AreEqual('Font Name = ''x''', TAtlasPropertySearch.ParseQuery('Font Name = ''x''').Invalid, 'kein Pfad');
-  Assert.AreEqual('Caption =', TAtlasPropertySearch.ParseQuery('Visible = False und Caption =').Invalid, 'ohne Wert');
-  Assert.IsFalse(TAtlasPropertySearch.ParseQuery('Visible False').Valid);
+  Assert.IsFalse(PropertySearchLogic.ParseQuery('').Valid);
+  Assert.AreEqual('Font Name = ''x''', PropertySearchLogic.ParseQuery('Font Name = ''x''').Invalid, 'kein Pfad');
+  Assert.AreEqual('Caption =', PropertySearchLogic.ParseQuery('Visible = False und Caption =').Invalid, 'ohne Wert');
+  Assert.IsFalse(PropertySearchLogic.ParseQuery('Visible False').Valid);
 end;
 
 procedure TAtlasPropertySearchTests.FindsTahomaInThreeForms;
@@ -206,16 +218,16 @@ const
     '    btnOk: TButton;'#13#10 +
     '  end;';
 begin
-  Assert.AreEqual('Basis.TfrmBasis', TAtlasPropertySearch.AncestorOf(cUnit, 'TfrmKind'));
-  Assert.AreEqual('TForm', TAtlasPropertySearch.AncestorOf(cUnit, 'tfrmkindhilfe'));
-  Assert.AreEqual('', TAtlasPropertySearch.AncestorOf(cUnit, 'TfrmFehlt'));
+  Assert.AreEqual('Basis.TfrmBasis', PropertySearchLogic.AncestorOf(cUnit, 'TfrmKind'));
+  Assert.AreEqual('TForm', PropertySearchLogic.AncestorOf(cUnit, 'tfrmkindhilfe'));
+  Assert.AreEqual('', PropertySearchLogic.AncestorOf(cUnit, 'TfrmFehlt'));
 end;
 
 procedure TAtlasPropertySearchTests.EmptyPartIsInvalid;
 var
   mQuery: TAtlasPropertyQuery;
 begin
-  mQuery := TAtlasPropertySearch.ParseQuery('Visible = False und  und Hint gesetzt');
+  mQuery := PropertySearchLogic.ParseQuery('Visible = False und  und Hint gesetzt');
   Assert.IsFalse(mQuery.Valid);
   Assert.AreEqual(' ', mQuery.Invalid, 'leerer Teil zwischen zwei „und“');
   Assert.AreEqual(0, Integer(Length(mQuery.Conditions)));
@@ -244,12 +256,12 @@ begin
   Assert.AreEqual('btnOk', mHits[0].Component);
 end;
 
-procedure TAtlasPropertySearchTests.ServiceSearchesForHosting;
+procedure TAtlasPropertySearchTests.SearchesForHosting;
 var
   mSearch: IAtlasPropertySearch;
   mHits: TArray<TAtlasPropertyHit>;
 begin
-  mSearch := TAtlasPropertySearchService.Create;
+  mSearch := TAtlasPropertySearch.Create;
   Assert.AreEqual('Caption =', mSearch.ParseQuery('Visible = False und Caption =').Invalid);
   mHits := mSearch.Search(mSearch.ParseQuery('Font.Name = ''Arial'''), Chain([cKind, cBasis]));
   Assert.AreEqual(1, Integer(Length(mHits)));

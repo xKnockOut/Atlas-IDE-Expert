@@ -35,7 +35,7 @@ type
     [Test]
     procedure FilterMatches;
     [Test]
-    procedure ServiceChecksForHosting;
+    procedure ChecksForHosting;
   end;
 
 implementation
@@ -44,6 +44,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.FormTexts,
   Atlas.IDE.Designer.Forms.Contract.FormTexts;
+
+/// <summary>Prüfling als IAtlasFormTexts.</summary>
+function FormTextsLogic: IAtlasFormTexts;
+begin
+  Result := TAtlasFormTexts.Create;
+end;
 
 const
   cAll = [Low(TAtlasTextCheck) .. High(TAtlasTextCheck)];
@@ -86,7 +92,7 @@ procedure TAtlasFormTextsTests.DuplicateAccelerators;
 var
   mResult: TArray<TAtlasTextEntry>;
 begin
-  mResult := TAtlasFormTexts.Check([Entry('btnSave', '&Speichern'), Entry('btnSearch', '&Suchen'),
+  mResult := FormTextsLogic.Check([Entry('btnSave', '&Speichern'), Entry('btnSearch', '&Suchen'),
     Entry('btnOther', '&Suchen', 'pnlOther'), Entry('btnLoad', '&Laden'), Entry('mnuSave', '&Speichern', '')],
     [TAtlasTextCheck.Accelerators], nil);
   Assert.AreEqual('A', Kinds(mResult[0]));
@@ -101,7 +107,7 @@ procedure TAtlasFormTextsTests.Variants;
 var
   mResult: TArray<TAtlasTextEntry>;
 begin
-  mResult := TAtlasFormTexts.Check([Entry('lblMail', 'E-Mail:'), Entry('edtMail', 'Ihre Email-Adresse'),
+  mResult := FormTextsLogic.Check([Entry('lblMail', 'E-Mail:'), Entry('edtMail', 'Ihre Email-Adresse'),
     Entry('lblOther', 'Telefon'), Entry('lblThird', 'eMail senden'), Entry('lblFourth', 'Email')], [TAtlasTextCheck.Variants], nil);
   Assert.AreEqual('V', Kinds(mResult[0]));
   Assert.AreEqual('E-Mail / eMail / Email', mResult[0].Findings[0].Detail);
@@ -114,7 +120,7 @@ procedure TAtlasFormTextsTests.SentenceStartIsNoVariant;
 var
   mResult: TArray<TAtlasTextEntry>;
 begin
-  mResult := TAtlasFormTexts.Check([Entry('btnA', 'Speichern'), Entry('btnB', 'Daten speichern')],
+  mResult := FormTextsLogic.Check([Entry('btnA', 'Speichern'), Entry('btnB', 'Daten speichern')],
     [TAtlasTextCheck.Variants], nil);
   Assert.AreEqual('', Kinds(mResult[0]));
   Assert.AreEqual('', Kinds(mResult[1]));
@@ -125,15 +131,15 @@ var
   mSynonyms: TArray<TArray<string>>;
   mResult: TArray<TAtlasTextEntry>;
 begin
-  mSynonyms := TAtlasFormTexts.ParseSynonyms('Lieferant, Lieferer; Einzel');
+  mSynonyms := FormTextsLogic.ParseSynonyms('Lieferant, Lieferer; Einzel');
   Assert.AreEqual(1, Integer(Length(mSynonyms)), 'Gruppe mit einem Begriff entfällt');
-  mResult := TAtlasFormTexts.Check([Entry('lblA', 'Lieferant'), Entry('lblB', 'Neuer Lieferer'),
+  mResult := FormTextsLogic.Check([Entry('lblA', 'Lieferant'), Entry('lblB', 'Neuer Lieferer'),
     Entry('lblC', 'Kunde')], [TAtlasTextCheck.Variants], mSynonyms);
   Assert.AreEqual('V', Kinds(mResult[0]));
   Assert.AreEqual('Lieferant / Lieferer', mResult[0].Findings[0].Detail);
   Assert.AreEqual('V', Kinds(mResult[1]));
   Assert.AreEqual('', Kinds(mResult[2]));
-  mResult := TAtlasFormTexts.Check([Entry('lblA', 'Lieferant'), Entry('lblB', 'Neuer Lieferer')],
+  mResult := FormTextsLogic.Check([Entry('lblA', 'Lieferant'), Entry('lblB', 'Neuer Lieferer')],
     [TAtlasTextCheck.Variants], nil);
   Assert.AreEqual('', Kinds(mResult[0]), 'ohne Synonyme kein Hinweis');
 end;
@@ -146,14 +152,14 @@ begin
     Entry('e', 'Name:'), Entry('f', 'Name')];
   mEntries[3].NeedsColon := True;
   mEntries[4].NeedsColon := True;
-  mResult := TAtlasFormTexts.Check(mEntries, [TAtlasTextCheck.Whitespace, TAtlasTextCheck.LabelColon], nil);
+  mResult := FormTextsLogic.Check(mEntries, [TAtlasTextCheck.Whitespace, TAtlasTextCheck.LabelColon], nil);
   Assert.AreEqual('W', Kinds(mResult[0]));
   Assert.AreEqual('W', Kinds(mResult[1]));
   Assert.AreEqual('W', Kinds(mResult[2]));
   Assert.AreEqual('C', Kinds(mResult[3]));
   Assert.AreEqual('', Kinds(mResult[4]));
   Assert.AreEqual('', Kinds(mResult[5]), 'ohne FocusControl kein Doppelpunkt nötig');
-  mResult := TAtlasFormTexts.Check(mEntries, [TAtlasTextCheck.Whitespace], nil);
+  mResult := FormTextsLogic.Check(mEntries, [TAtlasTextCheck.Whitespace], nil);
   Assert.AreEqual('', Kinds(mResult[3]), 'labelColon aus');
 end;
 
@@ -163,52 +169,52 @@ var
 begin
   mEntries := [Entry('lblLong', 'Ein sehr langer Text')];
   mEntries[0].Truncated := True;
-  mResult := TAtlasFormTexts.Check(mEntries, cAll, nil);
+  mResult := FormTextsLogic.Check(mEntries, cAll, nil);
   Assert.AreEqual('T', Kinds(mResult[0]));
-  mResult := TAtlasFormTexts.Check(mEntries, [TAtlasTextCheck.Whitespace], nil);
+  mResult := FormTextsLogic.Check(mEntries, [TAtlasTextCheck.Whitespace], nil);
   Assert.AreEqual('', Kinds(mResult[0]));
   Assert.AreEqual(0, Integer(Length(mEntries[0].Findings)), 'Eingabe bleibt unverändert');
 end;
 
 procedure TAtlasFormTextsTests.ExcludedProperties;
 begin
-  Assert.IsTrue(TAtlasFormTexts.Excluded('SQL[2]', TAtlasFormTexts.cDefaultExcluded));
-  Assert.IsTrue(TAtlasFormTexts.Excluded('CommandText', TAtlasFormTexts.cDefaultExcluded));
-  Assert.IsFalse(TAtlasFormTexts.Excluded('Caption', TAtlasFormTexts.cDefaultExcluded));
-  Assert.IsTrue(TAtlasFormTexts.Excluded('Columns[1].Title.Caption', 'Hint, Columns'));
-  Assert.IsFalse(TAtlasFormTexts.Excluded('Items[0]', ''));
+  Assert.IsTrue(FormTextsLogic.Excluded('SQL[2]', TAtlasFormTexts.cDefaultExcluded));
+  Assert.IsTrue(FormTextsLogic.Excluded('CommandText', TAtlasFormTexts.cDefaultExcluded));
+  Assert.IsFalse(FormTextsLogic.Excluded('Caption', TAtlasFormTexts.cDefaultExcluded));
+  Assert.IsTrue(FormTextsLogic.Excluded('Columns[1].Title.Caption', 'Hint, Columns'));
+  Assert.IsFalse(FormTextsLogic.Excluded('Items[0]', ''));
 end;
 
 procedure TAtlasFormTextsTests.ParseChecks;
 begin
   Assert.AreEqual<TAtlasTextChecks>([TAtlasTextCheck.Accelerators,
     TAtlasTextCheck.Variants, TAtlasTextCheck.Truncated, TAtlasTextCheck.Whitespace],
-    TAtlasFormTexts.ParseChecks(TAtlasFormTexts.cDefaultChecks));
-  Assert.AreEqual<TAtlasTextChecks>([TAtlasTextCheck.LabelColon], TAtlasFormTexts.ParseChecks('labelcolon; unknown'));
-  Assert.AreEqual<TAtlasTextChecks>([], TAtlasFormTexts.ParseChecks(''));
+    FormTextsLogic.ParseChecks(TAtlasFormTexts.cDefaultChecks));
+  Assert.AreEqual<TAtlasTextChecks>([TAtlasTextCheck.LabelColon], FormTextsLogic.ParseChecks('labelcolon; unknown'));
+  Assert.AreEqual<TAtlasTextChecks>([], FormTextsLogic.ParseChecks(''));
 end;
 
 procedure TAtlasFormTextsTests.FilterMatches;
 var
   mEntries: TArray<TAtlasTextEntry>;
 begin
-  mEntries := TAtlasFormTexts.Check([Entry('btnSave', '&Speichern'), Entry('btnSearch', '&Suchen'),
+  mEntries := FormTextsLogic.Check([Entry('btnSave', '&Speichern'), Entry('btnSearch', '&Suchen'),
     Entry('btnLoad', '&Laden')], [TAtlasTextCheck.Accelerators], nil);
-  Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[2], '', False));
-  Assert.IsFalse(TAtlasFormTexts.Matches(mEntries[2], '', True), 'nur mit Hinweisen');
-  Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[0], 'speich', True));
-  Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[1], 'TBUTTON', False), 'Klasse');
-  Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[1], 'caption', False), 'Eigenschaft');
-  Assert.IsFalse(TAtlasFormTexts.Matches(mEntries[1], 'Laden', False));
+  Assert.IsTrue(FormTextsLogic.Matches(mEntries[2], '', False));
+  Assert.IsFalse(FormTextsLogic.Matches(mEntries[2], '', True), 'nur mit Hinweisen');
+  Assert.IsTrue(FormTextsLogic.Matches(mEntries[0], 'speich', True));
+  Assert.IsTrue(FormTextsLogic.Matches(mEntries[1], 'TBUTTON', False), 'Klasse');
+  Assert.IsTrue(FormTextsLogic.Matches(mEntries[1], 'caption', False), 'Eigenschaft');
+  Assert.IsFalse(FormTextsLogic.Matches(mEntries[1], 'Laden', False));
 end;
 
-procedure TAtlasFormTextsTests.ServiceChecksForHosting;
+procedure TAtlasFormTextsTests.ChecksForHosting;
 var
   mTexts: IAtlasFormTexts;
   mSynonyms: TArray<TArray<string>>;
   mResult: TArray<TAtlasTextEntry>;
 begin
-  mTexts := TAtlasFormTextsService.Create;
+  mTexts := TAtlasFormTexts.Create;
   Assert.AreEqual<TAtlasTextChecks>([TAtlasTextCheck.LabelColon], mTexts.ParseChecks('labelcolon; unknown'));
   mSynonyms := mTexts.ParseSynonyms('Lieferant, Lieferer; Einzel');
   Assert.AreEqual(1, Integer(Length(mSynonyms)));

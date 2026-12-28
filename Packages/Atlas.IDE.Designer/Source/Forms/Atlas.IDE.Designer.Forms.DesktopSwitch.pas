@@ -29,11 +29,10 @@ unit Atlas.IDE.Designer.Forms.DesktopSwitch;
 interface
 
 uses
-  Atlas.IDE.Designer.Forms.Contract.DesktopSwitch,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.DesktopSwitch;
 
 type
-  TAtlasDesktopSwitch = class
+  TAtlasDesktopSwitch = class(TInterfacedObject, IAtlasDesktopSwitch)
   private
     FView: TAtlasDesktopView;
     FSince: UInt64;
@@ -48,63 +47,36 @@ type
     /// <summary>Wechsel in den Code: kehrt vom Designer-Layout zum gemerkten oder zum Vorgabe-Layout der IDE
     /// zurück.</summary>
     function ToCode(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
+    /// <inheritdoc/>
+    function GetRemembered: string;
   public
-    /// <summary>Alles vergessen (gemerktes Layout, Entprellen, gemeldetes fehlendes Layout).</summary>
+    /// <inheritdoc/>
     procedure Reset;
-    /// <summary>Ein Takt: was jetzt zu tun ist. Load heißt, die IDE soll Layout laden.</summary>
+    /// <inheritdoc/>
     function Step(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
-    /// <summary>Erster Teil eines Takts (Entprellen, Ruhe beim Build, Debuggen und Projektladen): Muss jetzt
-    /// entschieden werden? Braucht von AState nur View, Ticks, Debugging, ProjectLoading und Building.</summary>
+    /// <inheritdoc/>
     function Due(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): Boolean;
-    /// <summary>Zweiter Teil eines Takts, nur nach Due = True: Laden, Meldung oder nichts. Braucht zusätzlich
-    /// CurrentLayout, Layouts und (bei IdeDefault) DefaultLayout.</summary>
+    /// <inheritdoc/>
     function Decide(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
-    /// <summary>Layout, das beim Wechsel in den Designer aktiv war; leer ohne.</summary>
-    property Remembered: string read FRemembered;
+    /// <inheritdoc/>
+    property Remembered: string read GetRemembered;
   end;
 
-  TAtlasDesktopLayouts = class
+  TAtlasDesktopLayouts = class(TInterfacedObject, IAtlasDesktopLayouts)
   public
     /// <summary>Gibt es AName in ALayouts (ohne Groß-/Kleinschreibung)?</summary>
     class function Contains(const ALayouts: TArray<string>; const AName: string): Boolean; static;
     /// <summary>Stelle von AName in ALayouts (ohne Groß-/Kleinschreibung, ohne Leerzeichen an den Enden); -1, wenn
     /// AName fehlt oder leer ist. Die Auswahlliste der Optionsseite wählt damit den gespeicherten Namen.</summary>
     class function IndexOf(const ALayouts: TArray<string>; const AName: string): Integer; static;
-    /// <summary>Echte Layouts aus den Einträgen des Desktop-Auswahlfelds: ohne leere und ohne „&lt;kein&gt;“.</summary>
-    class function Usable(const AItems: TArray<string>): TArray<string>; static;
-    /// <summary>Anzeigename in ALayouts zum gespeicherten Namen AStored (Registry Session\DefaultDesktopName).
-    /// Die mitgelieferten Layouts stehen dort englisch (Default Layout), das Auswahlfeld zeigt sie in der Sprache
-    /// der IDE (Standard-Layout); verglichen wird zuerst genau, dann ohne Leer- und Bindestriche, dann über die
-    /// bekannten Übersetzungen. Leer, wenn nichts passt.</summary>
-    class function DisplayName(const ALayouts: TArray<string>; const AStored: string): string; static;
-  end;
-
-  /// <summary>IAtlasDesktopLayouts über die Klassenmethoden von TAtlasDesktopLayouts (für das Hosting).</summary>
-  TAtlasDesktopLayoutsService = class(TInterfacedObject, IAtlasDesktopLayouts)
-  public
     /// <inheritdoc/>
     function Usable(const AItems: TArray<string>): TArray<string>;
     /// <inheritdoc/>
     function DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
   end;
 
-  /// <summary>TAtlasDesktopSwitch als IAtlasDesktopSwitch für das Hosting.</summary>
-  TAtlasDesktopSwitchInstance = class(TAtlasHeldInstance<TAtlasDesktopSwitch>, IAtlasDesktopSwitch)
-  public
-    /// <inheritdoc/>
-    procedure Reset;
-    /// <inheritdoc/>
-    function Step(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
-    /// <inheritdoc/>
-    function Due(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): Boolean;
-    /// <inheritdoc/>
-    function Decide(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
-    /// <inheritdoc/>
-    function GetRemembered: string;
-  end;
-
   /// <summary>IAtlasDesktopSwitches über die Klassen dieser Unit.</summary>
-  TAtlasDesktopSwitchesService = class(TInterfacedObject, IAtlasDesktopSwitches)
+  TAtlasDesktopSwitches = class(TInterfacedObject, IAtlasDesktopSwitches)
   public
     /// <inheritdoc/>
     function New: IAtlasDesktopSwitch;
@@ -169,7 +141,7 @@ begin
   end;
 end;
 
-class function TAtlasDesktopLayouts.Usable(const AItems: TArray<string>): TArray<string>;
+function TAtlasDesktopLayouts.Usable(const AItems: TArray<string>): TArray<string>;
 var
   mItem: string;
   mCount: Integer;
@@ -215,7 +187,7 @@ begin
   end;
 end;
 
-class function TAtlasDesktopLayouts.DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
+function TAtlasDesktopLayouts.DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
 var
   mLayout: string;
   mTranslation: string;
@@ -380,53 +352,16 @@ begin
   end;
 end;
 
-{ TAtlasDesktopLayoutsService }
-
-function TAtlasDesktopLayoutsService.Usable(const AItems: TArray<string>): TArray<string>;
+function TAtlasDesktopSwitch.GetRemembered: string;
 begin
-  Result := TAtlasDesktopLayouts.Usable(AItems);
+  Result := FRemembered;
 end;
 
-function TAtlasDesktopLayoutsService.DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
+{ TAtlasDesktopSwitches }
+
+function TAtlasDesktopSwitches.New: IAtlasDesktopSwitch;
 begin
-  Result := TAtlasDesktopLayouts.DisplayName(ALayouts, AStored);
-end;
-
-{ TAtlasDesktopSwitchInstance }
-
-procedure TAtlasDesktopSwitchInstance.Reset;
-begin
-  FImpl.Reset;
-end;
-
-function TAtlasDesktopSwitchInstance.Step(const AOptions: TAtlasDesktopSwitchOptions;
-  const AState: TAtlasDesktopState): TAtlasDesktopAction;
-begin
-  Result := FImpl.Step(AOptions, AState);
-end;
-
-function TAtlasDesktopSwitchInstance.Due(const AOptions: TAtlasDesktopSwitchOptions;
-  const AState: TAtlasDesktopState): Boolean;
-begin
-  Result := FImpl.Due(AOptions, AState);
-end;
-
-function TAtlasDesktopSwitchInstance.Decide(const AOptions: TAtlasDesktopSwitchOptions;
-  const AState: TAtlasDesktopState): TAtlasDesktopAction;
-begin
-  Result := FImpl.Decide(AOptions, AState);
-end;
-
-function TAtlasDesktopSwitchInstance.GetRemembered: string;
-begin
-  Result := FImpl.Remembered;
-end;
-
-{ TAtlasDesktopSwitchesService }
-
-function TAtlasDesktopSwitchesService.New: IAtlasDesktopSwitch;
-begin
-  Result := TAtlasDesktopSwitchInstance.Create(TAtlasDesktopSwitch.Create, True);
+  Result := TAtlasDesktopSwitch.Create;
 end;
 
 end.

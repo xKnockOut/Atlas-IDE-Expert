@@ -29,7 +29,7 @@ type
     [Test]
     procedure NothingFound;
     [Test]
-    procedure ServiceLinksForHosting;
+    procedure LinksForHosting;
   end;
 
 implementation
@@ -38,6 +38,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Components,
   Atlas.IDE.Designer.Forms.CodeLink,
   Atlas.IDE.Designer.Forms.Contract.CodeLink;
+
+/// <summary>Prüfling als IAtlasDesignerLink.</summary>
+function DesignerLinkLogic: IAtlasDesignerLink;
+begin
+  Result := TAtlasDesignerLink.Create;
+end;
 
 function Item(const AName, AClassName: string; const AEvents: TArray<string>): TAtlasDesignerItem;
 begin
@@ -62,22 +68,22 @@ var
   mChain: TArray<string>;
 begin
   // Cursor auf „btnOk“ in „Self.btnOk.Caption := 'x';“.
-  mChain := TAtlasDesignerLink.ChainAt('  Self.btnOk.Caption := ''x'';', 8);
+  mChain := DesignerLinkLogic.ChainAt('  Self.btnOk.Caption := ''x'';', 8);
   Assert.AreEqual(2, Integer(Length(mChain)));
   Assert.AreEqual('Self', mChain[0]);
   Assert.AreEqual('btnOk', mChain[1]);
-  mChain := TAtlasDesignerLink.ChainAt('  Self.btnOk.Caption := ''x'';', 15);
+  mChain := DesignerLinkLogic.ChainAt('  Self.btnOk.Caption := ''x'';', 15);
   Assert.AreEqual(3, Integer(Length(mChain)), 'auf Caption: ganze Kette');
   Assert.AreEqual('Caption', mChain[2]);
-  mChain := TAtlasDesignerLink.ChainAt('  btnOk.Enabled', 7);
+  mChain := DesignerLinkLogic.ChainAt('  btnOk.Enabled', 7);
   Assert.AreEqual(1, Integer(Length(mChain)), 'direkt hinter dem Bezeichner');
   Assert.AreEqual('btnOk', mChain[0]);
 end;
 
 procedure TAtlasDesignerLinkTests.ChainOutsideIdentifier;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.ChainAt('  x := 1 + 2;', 9))), 'Leerraum');
-  Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.ChainAt('', 0))));
+  Assert.AreEqual(0, Integer(Length(DesignerLinkLogic.ChainAt('  x := 1 + 2;', 9))), 'Leerraum');
+  Assert.AreEqual(0, Integer(Length(DesignerLinkLogic.ChainAt('', 0))));
 end;
 
 procedure TAtlasDesignerLinkTests.MethodAroundLine;
@@ -101,26 +107,26 @@ begin
     'procedure Hilfe;',
     'begin',
     'end;');
-  Assert.AreEqual('btnOkClick', TAtlasDesignerLink.MethodAt(mLines, 6));
-  Assert.AreEqual('btnOkClick', TAtlasDesignerLink.MethodAt(mLines, 2), 'im Kopf');
-  Assert.AreEqual('Neu', TAtlasDesignerLink.MethodAt(mLines, 10), 'Klassenmethode');
-  Assert.AreEqual('', TAtlasDesignerLink.MethodAt(mLines, 14), 'Routine ohne Klasse');
-  Assert.AreEqual('', TAtlasDesignerLink.MethodAt(mLines, 0), 'vor jeder Methode');
+  Assert.AreEqual('btnOkClick', DesignerLinkLogic.MethodAt(mLines, 6));
+  Assert.AreEqual('btnOkClick', DesignerLinkLogic.MethodAt(mLines, 2), 'im Kopf');
+  Assert.AreEqual('Neu', DesignerLinkLogic.MethodAt(mLines, 10), 'Klassenmethode');
+  Assert.AreEqual('', DesignerLinkLogic.MethodAt(mLines, 14), 'Routine ohne Klasse');
+  Assert.AreEqual('', DesignerLinkLogic.MethodAt(mLines, 0), 'vor jeder Methode');
 end;
 
 procedure TAtlasDesignerLinkTests.FieldAndUsage;
 var
   mTargets: TArray<TAtlasDesignerTarget>;
 begin
-  mTargets := TAtlasDesignerLink.Targets(Items, TArray<string>.Create('btnOk'), '');
+  mTargets := DesignerLinkLogic.Targets(Items, TArray<string>.Create('btnOk'), '');
   Assert.AreEqual(1, Integer(Length(mTargets)));
   Assert.AreEqual('btnOk', mTargets[0].Component);
   Assert.AreEqual('', mTargets[0].Event, 'Feld: kein Ereignis');
   // Feldnutzung über das Formular-Objekt einer anderen Unit, mitten in einem Handler.
-  mTargets := TAtlasDesignerLink.Targets(Items, TArray<string>.Create('frmAuftrag', 'EDTRABATT'), 'btnOkClick');
+  mTargets := DesignerLinkLogic.Targets(Items, TArray<string>.Create('frmAuftrag', 'EDTRABATT'), 'btnOkClick');
   Assert.AreEqual(1, Integer(Length(mTargets)));
   Assert.AreEqual('frmAuftrag', mTargets[0].Component, 'erster Teil, der eine Komponente benennt');
-  mTargets := TAtlasDesignerLink.Targets(Items, TArray<string>.Create('Self', 'edtRabatt', 'Text'), 'btnOkClick');
+  mTargets := DesignerLinkLogic.Targets(Items, TArray<string>.Create('Self', 'edtRabatt', 'Text'), 'btnOkClick');
   Assert.AreEqual('edtRabatt', mTargets[0].Component, 'Feld vor dem Handler');
 end;
 
@@ -128,7 +134,7 @@ procedure TAtlasDesignerLinkTests.SharedHandlerOffersBoth;
 var
   mTargets: TArray<TAtlasDesignerTarget>;
 begin
-  mTargets := TAtlasDesignerLink.Targets(Items, TArray<string>.Create('SpeichernClick'), '');
+  mTargets := DesignerLinkLogic.Targets(Items, TArray<string>.Create('SpeichernClick'), '');
   Assert.AreEqual(2, Integer(Length(mTargets)), 'Button und Menüeintrag');
   Assert.AreEqual('btnSpeichern.OnClick', mTargets[0].Text);
   Assert.AreEqual('mnuSpeichern.OnClick', mTargets[1].Text);
@@ -139,28 +145,28 @@ var
   mTargets: TArray<TAtlasDesignerTarget>;
 begin
   // Cursor auf „Close“ im Rumpf von btnOkClick.
-  mTargets := TAtlasDesignerLink.Targets(Items, TArray<string>.Create('Close'), 'btnOkClick');
+  mTargets := DesignerLinkLogic.Targets(Items, TArray<string>.Create('Close'), 'btnOkClick');
   Assert.AreEqual(1, Integer(Length(mTargets)));
   Assert.AreEqual('btnOk.OnClick', mTargets[0].Text);
-  mTargets := TAtlasDesignerLink.Targets(Items, nil, 'FormShow');
+  mTargets := DesignerLinkLogic.Targets(Items, nil, 'FormShow');
   Assert.AreEqual('frmAuftrag.OnShow', mTargets[0].Text, 'Ereignis des Formulars');
-  mTargets := TAtlasDesignerLink.Targets(Items, nil, 'FeldEnter');
+  mTargets := DesignerLinkLogic.Targets(Items, nil, 'FeldEnter');
   Assert.AreEqual('btnSpeichern.OnEnter', mTargets[0].Text);
 end;
 
 procedure TAtlasDesignerLinkTests.NothingFound;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.Targets(Items, TArray<string>.Create('mText'), 'Hilfe'))));
-  Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.Targets(nil, TArray<string>.Create('btnOk'), ''))));
+  Assert.AreEqual(0, Integer(Length(DesignerLinkLogic.Targets(Items, TArray<string>.Create('mText'), 'Hilfe'))));
+  Assert.AreEqual(0, Integer(Length(DesignerLinkLogic.Targets(nil, TArray<string>.Create('btnOk'), ''))));
 end;
 
-procedure TAtlasDesignerLinkTests.ServiceLinksForHosting;
+procedure TAtlasDesignerLinkTests.LinksForHosting;
 var
   mLink: IAtlasDesignerLink;
   mChain: TArray<string>;
   mTargets: TArray<TAtlasDesignerTarget>;
 begin
-  mLink := TAtlasDesignerLinkService.Create;
+  mLink := TAtlasDesignerLink.Create;
   mChain := mLink.ChainAt('  Self.btnOk.Caption := ''x'';', 8);
   Assert.AreEqual(2, Integer(Length(mChain)));
   Assert.AreEqual('btnOk', mChain[1]);

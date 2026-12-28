@@ -19,20 +19,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.PropertySearch;
 
 type
-  TAtlasPropertySearch = class
-  public
-    /// <summary>Abfrage aus dem Text des Suchfelds; Invalid nennt den Teil, der sich nicht lesen ließ.</summary>
-    class function ParseQuery(const AText: string): TAtlasPropertyQuery; static;
-    /// <summary>Treffer in einem Formular; AChain[0] ist das Formular, danach seine Vorfahren (Formularmodell).
-    /// </summary>
-    class function Search(const AQuery: TAtlasPropertyQuery;
-      const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>; static;
-    /// <summary>Vorfahrklasse von AClassName im Quelltext AUnitText („TfrmA = class(TfrmBasis)“); '' ohne.</summary>
-    class function AncestorOf(const AUnitText, AClassName: string): string; static;
-  end;
-
-  /// <summary>IAtlasPropertySearch über die Klassenmethoden von TAtlasPropertySearch (für das Hosting).</summary>
-  TAtlasPropertySearchService = class(TInterfacedObject, IAtlasPropertySearch)
+  TAtlasPropertySearch = class(TInterfacedObject, IAtlasPropertySearch)
   public
     /// <inheritdoc/>
     function ParseQuery(const AText: string): TAtlasPropertyQuery;
@@ -203,7 +190,7 @@ begin
   Result := (mPos > 0) and (ACondition.Value <> '') and PathOf(Copy(APart, 1, mPos - 1), ACondition.Path);
 end;
 
-class function TAtlasPropertySearch.ParseQuery(const AText: string): TAtlasPropertyQuery;
+function TAtlasPropertySearch.ParseQuery(const AText: string): TAtlasPropertyQuery;
 var
   mPart: string;
   mCondition: TAtlasPropertyCondition;
@@ -242,7 +229,10 @@ type
 
 /// <summary>Index des Objekts zu AName in AObjects; beim Formular selbst (AIsRoot) das erste Objekt.</summary>
 function IndexIn(const AObjects: TArray<TAtlasFormObject>; const AName: string; AIsRoot: Boolean): Integer;
+var
+  mModel: IAtlasFormModel;
 begin
+  mModel := TAtlasFormModel.Create;
   Result := -1;
   if AIsRoot then
   begin
@@ -252,7 +242,7 @@ begin
     end;
     Exit;
   end;
-  Result := TAtlasFormModel.IndexOf(AObjects, AName);
+  Result := mModel.IndexOf(AObjects, AName);
   if Result = 0 then
   begin
     // Das Formular selbst heißt in jeder Ebene anders; ein gleichnamiges Kind gibt es nicht.
@@ -424,7 +414,7 @@ end;
 
 { TAtlasPropertySearch }
 
-class function TAtlasPropertySearch.Search(const AQuery: TAtlasPropertyQuery;
+function TAtlasPropertySearch.Search(const AQuery: TAtlasPropertyQuery;
   const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
 var
   mComponent: TChainComponent;
@@ -469,7 +459,7 @@ begin
   Result := Copy(AText, mStart, APos - mStart);
 end;
 
-class function TAtlasPropertySearch.AncestorOf(const AUnitText, AClassName: string): string;
+function TAtlasPropertySearch.AncestorOf(const AUnitText, AClassName: string): string;
 var
   mLower, mName: string;
   mFrom, mFound, mPos: Integer;
@@ -502,24 +492,6 @@ begin
       Exit;
     end;
   until False;
-end;
-
-{ TAtlasPropertySearchService }
-
-function TAtlasPropertySearchService.ParseQuery(const AText: string): TAtlasPropertyQuery;
-begin
-  Result := TAtlasPropertySearch.ParseQuery(AText);
-end;
-
-function TAtlasPropertySearchService.Search(const AQuery: TAtlasPropertyQuery;
-    const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
-begin
-  Result := TAtlasPropertySearch.Search(AQuery, AChain);
-end;
-
-function TAtlasPropertySearchService.AncestorOf(const AUnitText, AClassName: string): string;
-begin
-  Result := TAtlasPropertySearch.AncestorOf(AUnitText, AClassName);
 end;
 
 end.

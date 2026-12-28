@@ -21,71 +21,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.InlineCaption;
 
 type
-  TAtlasInlineCaption = class
+  TAtlasInlineCaption = class(TInterfacedObject, IAtlasInlineCaption)
   public const
     /// <summary>Pfad des Spaltentitels; „*“ steht für den Index der Spalte (ColumnPath).</summary>
     cColumnTitle = 'Columns[*].Title.Caption';
     /// <summary>In der Zuordnung: Klasse ohne Bearbeitung.</summary>
     cNone = '-';
-  public
-    /// <summary>Eigenschaft für eine Komponente mit der Klassenkette AClassChain (eigene Klasse zuerst);
-    /// AHasCaption: sie hat eine veröffentlichte Caption. Leer: keine Bearbeitung.</summary>
-    class function PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
-      const AMap: string): string; static;
-    /// <summary>Spaltentitel AIndex aus cColumnTitle.</summary>
-    class function ColumnPath(AIndex: Integer): string; static;
-    /// <summary>Text und TextHint tauschen (Strg+H); andere Pfade bleiben.</summary>
-    class function Toggled(const APath: string): string; static;
-    /// <summary>Namen in Tab-Reihenfolge.</summary>
-    class function Order(const AStops: TArray<TAtlasCaptionStop>): TArray<string>; static;
-    /// <summary>Nächster (ABack: vorheriger) Name nach ACurrent in AOrder, am Ende wieder vorn; leer, wenn es
-    /// keinen anderen gibt.</summary>
-    class function Next(const AOrder: TArray<string>; const ACurrent: string; ABack: Boolean): string; static;
-    /// <summary>Spalte unter AX (Client des Grids); AStart: Breite des Indikators, ALine: Breite der Linien.
-    /// -1 außerhalb.</summary>
-    class function ColumnAt(AX: Integer; const AWidths: TArray<Integer>; AStart, ALine: Integer): Integer; static;
-    /// <summary>Darf Umschalt+Enter einen Zeilenumbruch einfügen?</summary>
-    class function CanBreak(AWordWrap: Boolean; const AText: string): Boolean; static;
-    /// <summary>Indizes der anderen Texte mit demselben Tastenkürzel wie ATexts[AIndex].</summary>
-    class function Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>; static;
-    /// <summary>Breite des Eingabefelds: mindestens die der Komponente, sonst Text und Rand.</summary>
-    class function EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer; static;
-  end;
-
-  /// <summary>Lage des Eingabefelds und der Komponente nach dem Übernehmen.</summary>
-  TAtlasCaptionLayout = class
-  public
-    /// <summary>Bearbeitet APath einen Spaltentitel (Columns[…])?</summary>
-    class function IsColumn(const APath: string): Boolean; static;
-    /// <summary>Linke Kante der Spalte AIndex; AStart: Breite des Indikators, ALine: Breite der Linien.</summary>
-    class function ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer; static;
-    /// <summary>Eingabefeld über dem Text in ABounds (Bildschirm): ABand ist die Höhe einer Textzeile, AIndent der
-    /// Einzug im Rahmen der GroupBox.</summary>
-    class function EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder; ABand, AIndent: Integer): TRect;
-      static;
-    /// <summary>Lage mit der neuen Breite AWidth; nur rechts verankert wächst sie nach links.</summary>
-    class function Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect; static;
-    /// <summary>Liegt AUp höchstens ADragX/ADragY von ADown entfernt (Klick ohne Ziehen)?</summary>
-    class function WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean; static;
-  end;
-
-  /// <summary>IAtlasCaptionLayout über die Klassenmethoden von TAtlasCaptionLayout (für das Hosting).</summary>
-  TAtlasCaptionLayoutService = class(TInterfacedObject, IAtlasCaptionLayout)
-  public
-    /// <inheritdoc/>
-    function IsColumn(const APath: string): Boolean;
-    /// <inheritdoc/>
-    function ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
-    /// <inheritdoc/>
-    function EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder; ABand, AIndent: Integer): TRect;
-    /// <inheritdoc/>
-    function Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
-    /// <inheritdoc/>
-    function WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
-  end;
-
-  /// <summary>IAtlasInlineCaption über die Klassenmethoden von TAtlasInlineCaption (für das Hosting).</summary>
-  TAtlasInlineCaptionService = class(TInterfacedObject, IAtlasInlineCaption)
   public
     /// <inheritdoc/>
     function PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
@@ -106,6 +47,21 @@ type
     function Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>;
     /// <inheritdoc/>
     function EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer;
+  end;
+
+  /// <summary>Lage des Eingabefelds und der Komponente nach dem Übernehmen.</summary>
+  TAtlasCaptionLayout = class(TInterfacedObject, IAtlasCaptionLayout)
+  public
+    /// <inheritdoc/>
+    function IsColumn(const APath: string): Boolean;
+    /// <inheritdoc/>
+    function ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
+    /// <inheritdoc/>
+    function EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder; ABand, AIndent: Integer): TRect;
+    /// <inheritdoc/>
+    function Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
+    /// <inheritdoc/>
+    function WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
   end;
 
 implementation
@@ -145,7 +101,7 @@ end;
 
 { TAtlasInlineCaption }
 
-class function TAtlasInlineCaption.PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
+function TAtlasInlineCaption.PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
   const AMap: string): string;
 var
   mClass: string;
@@ -176,12 +132,12 @@ begin
   end;
 end;
 
-class function TAtlasInlineCaption.ColumnPath(AIndex: Integer): string;
+function TAtlasInlineCaption.ColumnPath(AIndex: Integer): string;
 begin
   Result := StringReplace(cColumnTitle, '*', IntToStr(AIndex), []);
 end;
 
-class function TAtlasInlineCaption.Toggled(const APath: string): string;
+function TAtlasInlineCaption.Toggled(const APath: string): string;
 begin
   Result := APath;
   if SameText(APath, 'Text') then
@@ -302,7 +258,7 @@ begin
   end;
 end;
 
-class function TAtlasInlineCaption.Order(const AStops: TArray<TAtlasCaptionStop>): TArray<string>;
+function TAtlasInlineCaption.Order(const AStops: TArray<TAtlasCaptionStop>): TArray<string>;
 var
   mList: TArray<TAtlasCaptionStop>;
   mLabel: TAtlasCaptionStop;
@@ -329,7 +285,7 @@ begin
   end;
 end;
 
-class function TAtlasInlineCaption.Next(const AOrder: TArray<string>; const ACurrent: string;
+function TAtlasInlineCaption.Next(const AOrder: TArray<string>; const ACurrent: string;
   ABack: Boolean): string;
 var
   mIndex, mStep: Integer;
@@ -352,7 +308,7 @@ begin
   Result := AOrder[(mIndex + mStep + Length(AOrder)) mod Length(AOrder)];
 end;
 
-class function TAtlasInlineCaption.ColumnAt(AX: Integer; const AWidths: TArray<Integer>; AStart,
+function TAtlasInlineCaption.ColumnAt(AX: Integer; const AWidths: TArray<Integer>; AStart,
   ALine: Integer): Integer;
 var
   mLeft: Integer;
@@ -369,12 +325,12 @@ begin
   Result := -1;
 end;
 
-class function TAtlasInlineCaption.CanBreak(AWordWrap: Boolean; const AText: string): Boolean;
+function TAtlasInlineCaption.CanBreak(AWordWrap: Boolean; const AText: string): Boolean;
 begin
   Result := AWordWrap or (Pos(#10, AText) > 0) or (Pos(#13, AText) > 0);
 end;
 
-class function TAtlasInlineCaption.Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>;
+function TAtlasInlineCaption.Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>;
 var
   mKey: Char;
   mIndex: Integer;
@@ -398,7 +354,7 @@ begin
   end;
 end;
 
-class function TAtlasInlineCaption.EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer;
+function TAtlasInlineCaption.EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer;
 begin
   Result := AComponentWidth;
   if ATextWidth + APadding > Result then
@@ -409,12 +365,12 @@ end;
 
 { TAtlasCaptionLayout }
 
-class function TAtlasCaptionLayout.IsColumn(const APath: string): Boolean;
+function TAtlasCaptionLayout.IsColumn(const APath: string): Boolean;
 begin
   Result := Pos('Columns[', APath) = 1;
 end;
 
-class function TAtlasCaptionLayout.ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
+function TAtlasCaptionLayout.ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
 var
   mIndex: Integer;
 begin
@@ -425,7 +381,7 @@ begin
   end;
 end;
 
-class function TAtlasCaptionLayout.EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder;
+function TAtlasCaptionLayout.EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder;
   ABand, AIndent: Integer): TRect;
 begin
   Result := ABounds;
@@ -446,7 +402,7 @@ begin
   end;
 end;
 
-class function TAtlasCaptionLayout.Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
+function TAtlasCaptionLayout.Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
 begin
   Result := ABounds;
   if ARightAnchored then
@@ -459,86 +415,9 @@ begin
   end;
 end;
 
-class function TAtlasCaptionLayout.WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
+function TAtlasCaptionLayout.WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
 begin
   Result := (Abs(AUp.X - ADown.X) <= ADragX) and (Abs(AUp.Y - ADown.Y) <= ADragY);
-end;
-
-{ TAtlasCaptionLayoutService }
-
-function TAtlasCaptionLayoutService.IsColumn(const APath: string): Boolean;
-begin
-  Result := TAtlasCaptionLayout.IsColumn(APath);
-end;
-
-function TAtlasCaptionLayoutService.ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
-begin
-  Result := TAtlasCaptionLayout.ColumnLeft(AWidths, AStart, ALine, AIndex);
-end;
-
-function TAtlasCaptionLayoutService.EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder; ABand,
-    AIndent: Integer): TRect;
-begin
-  Result := TAtlasCaptionLayout.EditorBand(ABounds, AHolder, ABand, AIndent);
-end;
-
-function TAtlasCaptionLayoutService.Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
-begin
-  Result := TAtlasCaptionLayout.Fitted(ABounds, AWidth, ARightAnchored);
-end;
-
-function TAtlasCaptionLayoutService.WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
-begin
-  Result := TAtlasCaptionLayout.WithinDrag(ADown, AUp, ADragX, ADragY);
-end;
-
-{ TAtlasInlineCaptionService }
-
-function TAtlasInlineCaptionService.PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
-    const AMap: string): string;
-begin
-  Result := TAtlasInlineCaption.PropertyFor(AClassChain, AHasCaption, AMap);
-end;
-
-function TAtlasInlineCaptionService.ColumnPath(AIndex: Integer): string;
-begin
-  Result := TAtlasInlineCaption.ColumnPath(AIndex);
-end;
-
-function TAtlasInlineCaptionService.Toggled(const APath: string): string;
-begin
-  Result := TAtlasInlineCaption.Toggled(APath);
-end;
-
-function TAtlasInlineCaptionService.Order(const AStops: TArray<TAtlasCaptionStop>): TArray<string>;
-begin
-  Result := TAtlasInlineCaption.Order(AStops);
-end;
-
-function TAtlasInlineCaptionService.Next(const AOrder: TArray<string>; const ACurrent: string; ABack: Boolean): string;
-begin
-  Result := TAtlasInlineCaption.Next(AOrder, ACurrent, ABack);
-end;
-
-function TAtlasInlineCaptionService.ColumnAt(AX: Integer; const AWidths: TArray<Integer>; AStart,
-    ALine: Integer): Integer;
-begin
-  Result := TAtlasInlineCaption.ColumnAt(AX, AWidths, AStart, ALine);
-end;
-
-function TAtlasInlineCaptionService.CanBreak(AWordWrap: Boolean; const AText: string): Boolean;
-begin
-  Result := TAtlasInlineCaption.CanBreak(AWordWrap, AText);
-end;
-
-function TAtlasInlineCaptionService.Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>;
-begin
-  Result := TAtlasInlineCaption.Duplicates(ATexts, AIndex);
-end;
-
-function TAtlasInlineCaptionService.EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer;
-begin
-  Result := TAtlasInlineCaption.EditorWidth(AComponentWidth, ATextWidth, APadding);
 end;
 
 end.
