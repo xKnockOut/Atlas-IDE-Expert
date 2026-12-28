@@ -6,12 +6,12 @@
 /// (Versionsverwaltung mit Zuordnungen je Projekt) und build (Stufe der Prüfung
 /// vor dem Compile je Branch, #2634). Die Listen gehen als Text
 /// an das Plugin; der Server prüft nur und meldet.</remarks>
-unit Atlas.Common.Configuration.Internals.WorkflowOptions;
+unit Atlas.Common.Configuration.Sections.Workflow;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function WorkflowSections: TArray<TConfigurationSection>;
@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts,
   Atlas.Text.ProjectMatching;
 
@@ -989,6 +989,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.WorkflowOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Workflow', cTexts);
 
 end.

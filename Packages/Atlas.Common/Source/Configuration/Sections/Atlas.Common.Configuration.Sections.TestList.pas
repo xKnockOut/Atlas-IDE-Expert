@@ -10,12 +10,12 @@
 ///   (Muster) oder "state" ("failed", "notRun", "stale") und optional
 ///   "exclude" (true/false),
 /// - "tests" ist eine Liste von Texten.</remarks>
-unit Atlas.Common.Configuration.Internals.TestListOptions;
+unit Atlas.Common.Configuration.Sections.TestList;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function TestListSections: TArray<TConfigurationSection>;
@@ -25,7 +25,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -202,6 +202,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.TestListOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.TestList', cTexts);
 
 end.

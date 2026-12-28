@@ -5,12 +5,12 @@
 /// Projekt, Konfiguration, Plattform, Speicher und Zeitlimit, Protokoll,
 /// server, diagnostics, experimental sowie die Editorbefehle completeBlocks,
 /// slashCommands, usesCommand, sortUses, usesKeep, deadCode und conditionals.</remarks>
-unit Atlas.Common.Configuration.Internals.GeneralOptions;
+unit Atlas.Common.Configuration.Sections.General;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function GeneralSections: TArray<TConfigurationSection>;
@@ -23,7 +23,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts,
   Atlas.Common.DelphiVersions.Supported;
 
@@ -715,6 +715,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.GeneralOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.General', cTexts);
 
 end.

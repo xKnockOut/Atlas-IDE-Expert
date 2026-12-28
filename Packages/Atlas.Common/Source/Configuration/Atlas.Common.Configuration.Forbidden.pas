@@ -16,7 +16,7 @@
 /// Ordner herausführen ("..\Tests"), bleiben erlaubt: atlas.json liegt oft
 /// neben der .dproj in einem Unterordner des Repositorys. Die globale Datei
 /// %APPDATA%\Atlas\settings.json ist persönlich und wird nicht gefiltert.</remarks>
-unit Atlas.Common.Configuration.Internals.Forbidden;
+unit Atlas.Common.Configuration.Forbidden;
 
 interface
 
@@ -41,7 +41,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Checkin,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;
 
@@ -294,6 +294,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.Forbidden', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Forbidden', cTexts);
 
 end.
