@@ -2906,6 +2906,8 @@ uses
   Atlas.Plugin.Editor.CodeSnippet in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas',
   Atlas.Plugin.Editor.CodeSnippet.Tests in 'IDE.Expert\Atlas.Plugin.Editor.CodeSnippet.Tests.pas',
   Atlas.Text.Anchors.Method.Tests in 'Text\Atlas.Text.Anchors.Method.Tests.pas',
+  Atlas.ToolsApi.EditorLines.Follower in '..\Packages\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Follower.pas',
+  Atlas.ToolsApi.EditorLines.Follower.Tests in 'IDE.Expert\Atlas.ToolsApi.EditorLines.Follower.Tests.pas',
   Atlas.Plugin.Editor.LineTracking in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas',
   Atlas.Plugin.Editor.LineTracking.Tests in 'IDE.Expert\Atlas.Plugin.Editor.LineTracking.Tests.pas',
   Atlas.IDE.Bookmarks.Marks.NoteStore in '..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas',

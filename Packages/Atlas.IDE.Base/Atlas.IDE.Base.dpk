@@ -1007,6 +1007,7 @@ contains
   Atlas.Text.Anchors.Line in '..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Line.pas',
   Atlas.Plugin.Editor.CodeSnippet in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas',
   Atlas.Text.Anchors.Method in '..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Method.pas',
+  Atlas.ToolsApi.EditorLines.Follower in '..\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Follower.pas',
   Atlas.Plugin.Editor.LineTracking in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas',
   Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup in 'Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas',
   Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings in 'Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.pas',

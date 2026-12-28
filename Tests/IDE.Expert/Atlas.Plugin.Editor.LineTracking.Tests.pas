@@ -3,8 +3,8 @@
 // Tests der Zeilenverfolgung (#1818): Marken folgen eingefügten und gelöschten
 // Zeilen sofort, gelöschte Zeilen tragen keine Marke mehr, Kennungen der IDE
 // unterscheiden Atlas von Fremden, Reset beginnt neu; ein Stand ohne
-// Verfolgung bleibt bis zum nächsten; Anmeldungen je Puffer löschen nur sich
-// selbst; Zeitmessung für viele Befunde.
+// Verfolgung bleibt bis zum nächsten; Zählen der laufenden Zeichenaufrufe
+// (#4380); Zeitmessung für viele Befunde.
 
 interface
 
@@ -45,8 +45,8 @@ type
     procedure EncodeDecodeRoundTrip;
     [Test]
     procedure ForeignDataIsIgnored;
-    /// <summary>Der IDE nur Zeilen geben, die der Puffer hat, jede einmal: Eine Zeile hinter dem Ende brachte
-    /// boreditu.dll beim Vergrößern der Tabelle zum Absturz.</summary>
+    /// <summary>Der IDE nur Zeilen geben, die der Puffer hat, jede einmal: Ein Befund bis zum Dateiende endet eine
+    /// Zeile dahinter, und die gibt es im Editor nicht.</summary>
     [Test]
     procedure TrackableOnlyLinesOfTheBuffer;
     [Test]
@@ -60,13 +60,12 @@ type
     /// Current liefert ihn, damit der Zeichner nicht bei jedem Zeichnen neu anmeldet.</summary>
     [Test]
     procedure UntrackedKeepsEveryLineUntilNextStamp;
-    /// <summary>Zwei Beobachter für denselben Dateinamen: Das Ende des alten löscht die Anmeldung des neuen nicht.
-    /// </summary>
+    /// <summary>Verschachteltes Zeichnen endet erst mit dem äußersten Aufruf.</summary>
     [Test]
-    procedure ForgetOnlyOwnRegistration;
-    /// <summary>Eine neue Anmeldung derselben Datei ersetzt die alte und lässt ihren Tracker los.</summary>
+    procedure PaintingEndsWithOutermostCall;
+    /// <summary>Ein überzähliges Ende verdeckt das nächste Zeichnen nicht.</summary>
     [Test]
-    procedure PutReplacesAndReleasesEarlierTracker;
+    procedure PaintingIgnoresExtraEnd;
     /// <summary>Zehntausend Befunde, Zeile ganz oben eingefügt: jede Meldung und das Zeichnen bleiben schnell.
     /// </summary>
     [Test]
@@ -80,39 +79,6 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Plugin.Editor.LineTracking;
-
-type
-  /// <summary>Platzhalter für den Tracker der IDE; zählt, wie viele noch leben.</summary>
-  TFakeTracker = class(TInterfacedObject)
-  public
-    class var Alive: Integer;
-    constructor Create;
-    destructor Destroy; override;
-  end;
-
-  TFakeBuffers = TAtlasLineBuffers<IInterface>;
-  TFakeEntry = TAtlasLineBuffer<IInterface>;
-
-constructor TFakeTracker.Create;
-begin
-  inherited Create;
-  Inc(Alive);
-end;
-
-destructor TFakeTracker.Destroy;
-begin
-  Dec(Alive);
-  inherited Destroy;
-end;
-
-/// <summary>Anmeldung für AFileName mit eigenem Tracker und neuer Seriennummer.</summary>
-function Registration(ABuffers: TFakeBuffers; const AFileName: string): TFakeEntry;
-begin
-  Result := Default(TFakeEntry);
-  Result.FileName := AFileName;
-  Result.Tracker := TFakeTracker.Create;
-  Result.Serial := ABuffers.NextSerial;
-end;
 
 { TAtlasLineTrackingTests }
 
@@ -428,62 +394,25 @@ begin
   end;
 end;
 
-procedure TAtlasLineTrackingTests.ForgetOnlyOwnRegistration;
-var
-  mBuffers: TFakeBuffers;
-  mOld, mNew, mFound: TFakeEntry;
+procedure TAtlasLineTrackingTests.PaintingEndsWithOutermostCall;
 begin
-  mBuffers := TFakeBuffers.Create;
-  try
-    mOld := Registration(mBuffers, 'C:\P\A.pas');
-    mBuffers.Put(mOld);
-    mNew := Registration(mBuffers, 'C:\P\a.PAS');
-    mBuffers.Put(mNew);
-    Assert.AreNotEqual(mOld.Serial, mNew.Serial);
-    // Der alte Beobachter meldet sein Ende erst, als der neue Puffer schon angemeldet ist.
-    Assert.IsFalse(mBuffers.Forget('C:\P\A.pas', mOld.Serial), 'fremde Anmeldung bleibt');
-    Assert.IsTrue(mBuffers.TryGet('C:\P\A.pas', mFound));
-    Assert.AreEqual(mNew.Serial, mFound.Serial);
-    Assert.AreSame(mNew.Tracker, mFound.Tracker);
-    Assert.IsTrue(mBuffers.Forget('C:\P\A.pas', mNew.Serial), 'eigene Anmeldung');
-    Assert.IsFalse(mBuffers.TryGet('C:\P\A.pas', mFound));
-    Assert.AreEqual(0, Integer(mBuffers.Count));
-  finally
-    mBuffers.Free;
-  end;
-  mOld := Default(TFakeEntry);
-  mNew := Default(TFakeEntry);
-  mFound := Default(TFakeEntry);
-  Assert.AreEqual(0, TFakeTracker.Alive);
+  Assert.IsFalse(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Started;
+  TAtlasLinePainting.Started;
+  Assert.IsTrue(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Finished;
+  Assert.IsTrue(TAtlasLinePainting.Active, 'das äußere Zeichnen läuft noch');
+  TAtlasLinePainting.Finished;
+  Assert.IsFalse(TAtlasLinePainting.Active);
 end;
 
-procedure TAtlasLineTrackingTests.PutReplacesAndReleasesEarlierTracker;
-var
-  mBuffers: TFakeBuffers;
-  mEntry: TFakeEntry;
-  mEntries: TArray<TFakeEntry>;
+procedure TAtlasLineTrackingTests.PaintingIgnoresExtraEnd;
 begin
-  mBuffers := TFakeBuffers.Create;
-  try
-    mEntry := Registration(mBuffers, 'C:\P\A.pas');
-    mBuffers.Put(mEntry);
-    // Über die Variable: Delphi hält ein Funktionsergebnis mit Interface als versteckte Temporäre bis zum
-    // Ende der Routine, dann lebte der Tracker von B bei der Schlussprüfung noch.
-    mEntry := Registration(mBuffers, 'C:\P\B.pas');
-    mBuffers.Put(mEntry);
-    mEntry := Registration(mBuffers, 'C:\P\A.pas');
-    mBuffers.Put(mEntry);
-    Assert.AreEqual(2, TFakeTracker.Alive, 'der Tracker der ersten Anmeldung ist losgelassen');
-    mEntries := mBuffers.Entries;
-    Assert.AreEqual(2, Integer(Length(mEntries)));
-    Assert.IsTrue(mBuffers.TryGet('C:\P\A.pas', mEntry));
-    Assert.AreEqual(3, mEntry.Serial);
-  finally
-    mBuffers.Free;
-  end;
-  mEntry := Default(TFakeEntry);
-  mEntries := nil;
-  Assert.AreEqual(0, TFakeTracker.Alive);
+  TAtlasLinePainting.Finished;
+  TAtlasLinePainting.Started;
+  Assert.IsTrue(TAtlasLinePainting.Active);
+  TAtlasLinePainting.Finished;
+  Assert.IsFalse(TAtlasLinePainting.Active);
 end;
 
 procedure TAtlasLineTrackingTests.ManyLinesStayFast;
