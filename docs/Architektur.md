@@ -236,6 +236,22 @@ Die Rollen folgen dem Konzept ohne Abweichung; maßgeblich ist, wessen Interface
 
 `Tools/Check-PackageDependencies.ps1` prüft diese Regeln für alle Units unter `Packages/` und `Application/`; `Tools/Test-PackageDependencies.ps1` deckt jede Regel mit einem absichtlichen Verstoß ab. Noch nicht umgebaute Altfälle stehen in `Tools/AdapterRoles.known.txt` (je Zeile Regel, Unit, Klasse, Interface). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile, die nicht mehr vorkommt; die Liste wird nur kürzer (`-UpdateAdapterRoles` schreibt sie nach einem Umbau neu).
 
+### Wann ein Interface (#4369)
+
+Ein Interface kostet eine Contract-Unit, eine Übergabe in der Composition und beim Lesen einen Sprung. Es lohnt sich, wenn mindestens eine dieser Fragen mit Ja beantwortet ist:
+
+- Überschreitet es eine Grenze? Zwischen Packages, zwischen Features oder zu dem, was Adapters und Providers kapseln (Platte, Prozess, Netz, Open Tools API).
+- Hat es mehr als eine Umsetzung, oder setzen Tests eine Fälschung ein?
+- Regelt es die Lebensdauer (`IAlive`, Tokens, Scopes)?
+
+Sonst reicht ein Root-Typ des Features, den das Fenster direkt verwendet. Genügt dem Aufrufer eine einzelne Methode, reicht eine Methodenreferenz. Ein Interface, das nur in seinem Feature lebt, steht in derselben Unit neben der Klasse, nicht in einem Contract.
+
+Bestehende Interfaces, die danach überflüssig wären, werden nicht gesammelt umgebaut: Wer ein Feature ohnehin ändert, prüft dessen Interfaces mit.
+
+### Units ohne Verwender (#4366)
+
+Jede Unit unter `Packages/` und `Application/` wird von mindestens einer anderen Produktiv-Unit eingebunden; Tests und die uses-Liste einer Programmdatei zählen nicht. Testhilfen liegen unter `Tests/Support`. `Tools/Check-PackageDependencies.ps1` prüft das. Kompositionswurzeln, Startunits und der Linux-Bau sind im Skript als Wurzeln genannt; bekannte Fälle stehen mit Grund in `Tools/UnusedUnits.known.txt`, die nur kürzer wird.
+
 ### Selbstprüfung je Plugin-Package (#2011)
 
 Jedes Plugin-Package (`Packages/Atlas.IDE.*`) hat eine eigene `atlas.json` und `atlas-baseline.json`. Atlas nimmt bei `AtlasServer --check Packages/<Package>/<Package>.dproj` und im Editor die nächstgelegene `atlas.json` über dem Projekt und die Baseline daneben; ohne eigene Datei gälte für ein Modul die Wurzel-Konfiguration mit abgeschalteten Metriken.

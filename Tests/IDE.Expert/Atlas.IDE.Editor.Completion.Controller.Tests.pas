@@ -92,7 +92,7 @@ uses
   Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Completion.Ranking,
   Atlas.IDE.Editor.Completion.Composite,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.Plugin.Diagnostics.Timing,
   Atlas.Tests.Wait;
 

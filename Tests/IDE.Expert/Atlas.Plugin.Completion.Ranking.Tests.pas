@@ -117,7 +117,7 @@ uses
   Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Editor.Completion.Controller,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,

@@ -111,6 +111,12 @@
     Rules.Builtin.Architecture entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
+    Units ohne Verwender (#4366): Jede Unit unter Packages und Application wird von mindestens einer anderen
+    Unit dort eingebunden. Tests und die uses-Liste einer Programmdatei zählen nicht: Testhilfen gehören nach
+    Tests/Support, und eine .dpr nennt jede Unit. Wurzeln (Kompositionswurzeln der Module, die Units, die eine
+    Programmdatei startet) und die Units des Linux-Baus stehen in $UnusedRoots. Bekannte Fälle nennt
+    Tools/UnusedUnits.known.txt mit Grund; ein Eintrag, der nicht mehr zutrifft, ist selbst ein Verstoß.
+
     Zyklen und Richtungen zwischen Features prüft Tools/Check-FeatureCycles.ps1.
 
     Modulgrenzen (#1455): Jede Unit eines Plugin-Packages heißt nach ihrem
@@ -1122,7 +1128,9 @@ foreach ($program in @('Tests/Atlas.Tests.dpr', 'Tests/Atlas.Plugin.Tests.dpr', 
     }
 }
 
-# Rollenmatrix und Contract-Inhalt
+# Rollenmatrix und Contract-Inhalt; dabei gesammelt für „Units ohne Verwender“ (unten): Units und eingebundene Namen.
+$productUnits = @{}
+$usedUnits = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($dir in @('Packages', 'Application')) {
     $path = Join-Path $Root $dir
     if (-not (Test-Path $path)) { continue }
@@ -1130,9 +1138,14 @@ foreach ($dir in @('Packages', 'Application')) {
         $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
         $source = Get-UnitRole $ownUnit $RoleScheme
-        if ($null -eq $source) { continue }
         $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
-        foreach ($unit in Get-ClauseEntries $text 'uses') {
+        $usedHere = @(Get-ClauseEntries $text 'uses')
+        $productUnits[$ownUnit] = $relative
+        foreach ($unit in $usedHere) {
+            if ($unit.Name -ine $ownUnit) { [void] $usedUnits.Add($unit.Name) }
+        }
+        if ($null -eq $source) { continue }
+        foreach ($unit in $usedHere) {
             $target = Get-UnitRole $unit.Name $RoleScheme
             # Genehmigte Ausnahmen gelten nie für Internals: Ein Platzhalter wie Atlas.Core.* gibt sie nicht frei.
             $internals = $null -ne $target -and $target.Role -ne 'Host' -and $target.Roles -contains 'Internals'
@@ -1144,7 +1157,7 @@ foreach ($dir in @('Packages', 'Application')) {
         if (-not (Test-ContractRole $source) -and -not (Test-FoundationRole $source)) {
             continue
         }
-        foreach ($unit in Get-ClauseEntries $text 'uses') {
+        foreach ($unit in $usedHere) {
             if ($unit.Name -notmatch $ContractFrameworks) { continue }
             if ($ContractFrameworkAllow | Where-Object { $ownUnit -like $_.Unit -and $unit.Name -like $_.Uses }) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – ein Contract bindet kein Framework ein (VCL, FMX, Windows, Open Tools API); Ausnahmen mit Grund in `$ContractFrameworkAllow"
@@ -1762,6 +1775,41 @@ foreach ($entry in @($AdapterKnown.Keys | Where-Object { -not $AdapterKnown[$_] 
 }
 if ($AdapterKnown.Count -gt 0) {
     Write-Host "Rollen Adapters/Providers: $($AdapterKnown.Count) bekannte Altfälle (Tools/AdapterRoles.known.txt)." -ForegroundColor Yellow
+}
+
+# Units ohne Verwender (#4366): Was keine Produktiv-Unit einbindet, wird übersetzt und gepflegt, läuft aber nicht.
+# Wurzeln: Muster und Grund.
+$UnusedRoots = @{
+    'Shell.Application'                   = 'startet AtlasServer.dpr'
+    'Shell.Monitor'                       = 'startet AtlasMonitor.dpr'
+    'Shell.Update'                        = 'startet AtlasUpdate.dpr'
+    'Atlas.Linux.*'                       = 'Linux-Bau (Tools/Linux/Convert-ForFpc.py tauscht die Windows-Units dagegen aus)'
+    'Adapters.VersionControl.LinuxRunner' = 'Linux-Bau (Tools/Linux/Convert-ForFpc.py)'
+}
+foreach ($folder in $PluginFolders) {
+    $UnusedRoots["$folder.Shell.Composition"] = 'Kompositionswurzel des Packages, meldet sich beim Laden selbst an'
+}
+$UnusedUnitsFile = Join-Path $Root 'Tools/UnusedUnits.known.txt'
+$UnusedKnown = @{}
+if (Test-Path $UnusedUnitsFile) {
+    foreach ($entry in [IO.File]::ReadAllLines($UnusedUnitsFile)) {
+        if ($entry.Trim() -eq '' -or $entry.StartsWith('#')) { continue }
+        $parts = $entry -split '\|', 2
+        $name = $parts[0].Trim()
+        $UnusedKnown[$name] = $false
+        if ($parts.Count -lt 2 -or $parts[1].Trim() -eq '') {
+            $violations += "Tools/UnusedUnits.known.txt: $name steht ohne Grund (Unit | Grund)"
+        }
+    }
+}
+foreach ($name in @($productUnits.Keys | Sort-Object)) {
+    if ($usedUnits.Contains($name)) { continue }
+    if ($UnusedKnown.ContainsKey($name)) { $UnusedKnown[$name] = $true; continue }
+    if (@($UnusedRoots.Keys | Where-Object { $name -like $_ }).Count -gt 0) { continue }
+    $violations += "$($productUnits[$name]): $name hat keinen Verwender im Produktivcode; anschließen, entfernen oder als Testhilfe nach Tests/Support verschieben"
+}
+foreach ($name in @($UnusedKnown.Keys | Where-Object { -not $UnusedKnown[$_] } | Sort-Object)) {
+    $violations += "Tools/UnusedUnits.known.txt: $name gibt es nicht mehr oder hat einen Verwender; Zeile streichen"
 }
 
 if ($violations.Count -gt 0) {

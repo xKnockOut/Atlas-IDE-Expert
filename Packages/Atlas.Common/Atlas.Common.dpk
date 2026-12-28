@@ -475,7 +475,6 @@ contains
   Atlas.Common.Semantics.UsesActions in 'Source\Semantics\Atlas.Common.Semantics.UsesActions.pas',
   Atlas.Common.Pascal.DocComments in 'Source\Pascal\Atlas.Common.Pascal.DocComments.pas',
   Atlas.Common.Dfm.SqlText in 'Source\Dfm\Atlas.Common.Dfm.SqlText.pas',
-  Atlas.Common.Dfm.Conflicts in 'Source\Dfm\Atlas.Common.Dfm.Conflicts.pas',
   Atlas.Common.Dfm.FormValues in 'Source\Dfm\Atlas.Common.Dfm.FormValues.pas',
   Atlas.Common.Dfm.FormCompare in 'Source\Dfm\Atlas.Common.Dfm.FormCompare.pas',
   Atlas.Common.Dfm.DataFieldNames in 'Source\Dfm\Atlas.Common.Dfm.DataFieldNames.pas',
