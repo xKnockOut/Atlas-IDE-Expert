@@ -1,7 +1,7 @@
 ﻿/// <summary>Lagert ein String-Literal als resourcestring aus: Literal am Cursor, erlaubte Stellen, Name und neuer
 /// Eintrag samt Abschnitt.</summary>
 /// <remarks>
-/// String-Literal als resourcestring auslagern (#473, ARG-074), gemeinsam mit
+/// String-Literal als resourcestring auslagern (#473), gemeinsam mit
 /// dem Schnellbefehl /resstr (#294):
 ///   - NameFor: Präfix S und die ersten bis zu vier bedeutungstragenden Wörter
 ///     in CamelCase, Umlaute ersetzt, Format-Platzhalter (%s, %0:d) übergangen:

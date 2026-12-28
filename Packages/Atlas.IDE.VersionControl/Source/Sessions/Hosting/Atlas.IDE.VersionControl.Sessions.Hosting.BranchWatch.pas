@@ -11,7 +11,7 @@
 ///   alten nicht.
 /// - Ohne Arbeitskopie meldet der erste Takt das einmal; danach ruht er bis zur nächsten Projektgruppe oder bis Reset,
 ///   etwa nach geänderten Einstellungen der Versionsverwaltung.
-/// Eine Antwort nach der Freigabe zählt nicht (ADR 0017, Regel 3). Nur im Hauptthread.</remarks>
+/// Eine Antwort nach der Freigabe zählt nicht (Modulregel 3 in docs/Architektur.md). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch;
 
 interface

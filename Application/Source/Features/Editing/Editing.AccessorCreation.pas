@@ -1,7 +1,7 @@
 ﻿/// <summary>Feld und Zugriffsmethoden einer Eigenschaft anlegen, angeboten von der Vervollständigung nach read bzw.
 /// write.</summary>
 /// <remarks>
-/// Feld und Zugriffsmethoden einer Eigenschaft anlegen (#467, ARG-068): Die
+/// Feld und Zugriffsmethoden einer Eigenschaft anlegen (#467): Die
 /// Vervollständigung nach "read " bzw. "write " einer Eigenschaftsdeklaration
 /// bietet „Feld F&lt;Name&gt; anlegen“, „Get&lt;Name&gt; anlegen“ und „Set&lt;Name&gt; anlegen“.
 ///   - Das Feld kommt in den private-Abschnitt, bei strict private in der Klasse

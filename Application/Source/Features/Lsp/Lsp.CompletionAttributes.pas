@@ -1,7 +1,7 @@
 ﻿/// <summary>Attribute nach "[" (#465): auf dem Namen in einer Attributklammer vor einer Deklaration bleiben nur
 /// Attributklassen, ohne Endung Attribute.</summary>
 /// <remarks>
-/// Attribute nach "[" (#465, ARG-066): Steht der Cursor auf dem Namen in einer Attributklammer vor einer
+/// Attribute nach "[" (#465): Steht der Cursor auf dem Namen in einer Attributklammer vor einer
 /// Deklaration (TAttributes.InBracket), bleiben nur Attributklassen (Nachfahren von TCustomAttribute,
 /// TNameResolver.Queries.AttributeClassOf), gezeigt ohne die Endung Attribute.
 /// - Bekannte Attribute zuerst, in dieser Reihenfolge: DUnitX (Test, TestCase, TestFixture, Setup, TearDown),

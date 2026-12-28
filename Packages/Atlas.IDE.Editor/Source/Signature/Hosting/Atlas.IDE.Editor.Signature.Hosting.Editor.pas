@@ -578,7 +578,7 @@ var
   mAnchor: TRect;
 begin
   Result := False;
-  // Parameter-Hint abgeschaltet (ARG-046): weder bei "(" und "," noch nach dem Übernehmen.
+  // Parameter-Hint abgeschaltet (#227): weder bei "(" und "," noch nach dem Übernehmen.
   if (AView = nil) or (AView.Buffer = nil) or not TAtlasEditorSettings.Current.ParameterHints then
   begin
     Exit;

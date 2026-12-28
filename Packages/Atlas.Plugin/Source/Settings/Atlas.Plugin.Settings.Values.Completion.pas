@@ -22,7 +22,7 @@ const
   cDefaultCompletionRows = 9;
   cDefaultCompletionPanelWidth = 320;
   cDefaultCompletionOpenDelay = 150;
-  /// <summary>Verzögerung bis zum automatischen Öffnen der Liste (ARG-046, #227); 0 = sofort.</summary>
+  /// <summary>Verzögerung bis zum automatischen Öffnen der Liste (#227); 0 = sofort.</summary>
   cMaxOpenDelay = 2000;
   /// <summary>Grenzen der gelernten Vorschläge (#1890): Pause in ms, Anteil in %, Mindestzahl.</summary>
   cMinSuggestionDelay = 100;
@@ -71,7 +71,7 @@ type
     ParameterValues: Boolean;
     /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
     FormatSpecifiers: Boolean;
-    /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
+    /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (#227).</summary>
     OpenDelayMs: Integer;
     /// <summary>Filter-Chips über der Liste (#422).</summary>
     FilterChips: Boolean;

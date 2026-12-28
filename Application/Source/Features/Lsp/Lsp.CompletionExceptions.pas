@@ -1,7 +1,7 @@
 ﻿/// <summary>Exception-Klassen (#483): nach "raise " und nach "on Name: " bleiben nur Exception-Klassen, nach raise mit
 /// Konstruktoraufruf.</summary>
 /// <remarks>
-/// Exception-Klassen (#483, ARG-085): Nach "raise " und nach "on Name: " bleiben nur Exception-Klassen
+/// Exception-Klassen (#483): Nach "raise " und nach "on Name: " bleiben nur Exception-Klassen
 /// (TNameResolver.Queries.ExceptionClassOf).
 /// - Nach raise: Projektklassen vor denen der Bibliotheken; Übernahme als "EFoo.Create('')" mit dem Cursor
 ///   zwischen den Anführungszeichen, dazu je Klasse ein eigener Eintrag "EFoo.CreateFmt('', [])".
