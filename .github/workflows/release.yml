@@ -4,7 +4,8 @@ name: Release
 #
 # 1. Prüft, dass Tag, TProductVersion und Claude-Code-Plugin dieselbe Version tragen,
 #    und bei einer stabilen Version, dass seit dem letzten Kandidaten nur Korrekturen
-#    kamen oder ein Commit die Abweichung begründet (Tools/Check-ReleaseCandidate.ps1).
+#    kamen, er lange genug lag und den Selbsttest bestand, oder ein Commit die
+#    Abweichung begründet (Tools/Check-ReleaseCandidate.ps1).
 # 2. Baut den Server (Win64 Release) auf dem selbst gehosteten Delphi-Runner,
 #    sofern DELPHI_RUNNER = 'true'; signiert ihn, wenn SIGN_CERT_BASE64 und
 #    SIGN_CERT_PASSWORD gesetzt sind.
@@ -55,8 +56,11 @@ jobs:
           $version = '${{ github.ref_name }}'.TrimStart('v')
           ./Tools/Check-Version.ps1 -Expected $version
           "version=$version" >> $env:GITHUB_OUTPUT
-      - name: Seit dem letzten Kandidaten nur Korrekturen
+      - name: Bedingungen einer stabilen Version (docs/Release.md, Kandidaten)
         shell: pwsh
+        env:
+          # Offene Fehlerberichte seit dem Kandidaten.
+          GH_TOKEN: ${{ github.token }}
         # Begründung aus einer Zeile „Ohne neuen Kandidaten: …“ in einem Commit seit dem Kandidaten (Set-Version.ps1 -Reason).
         run: ./Tools/Check-ReleaseCandidate.ps1 -Version ('${{ github.ref_name }}'.TrimStart('v')) -ReasonFromHistory
       - name: Release-Notizen prüfen

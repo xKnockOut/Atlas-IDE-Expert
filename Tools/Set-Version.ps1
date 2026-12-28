@@ -17,7 +17,8 @@
     .github/workflows/release.yml.
 
     Vor einer stabilen Version (ohne Suffix) prüft Tools/Check-ReleaseCandidate.ps1, dass seit dem
-    letzten Kandidaten nur Korrekturen kamen (docs/Release.md, Abschnitt „Kandidaten“); sonst bricht
+    letzten Kandidaten nur Korrekturen kamen und er Frist, Selbsttest und Fehlerberichte besteht
+    (docs/Release.md, Abschnitt „Kandidaten“); sonst bricht
     das Skript ab, bevor es etwas ändert. Mit -Reason geht es weiter, und die Begründung gehört als
     Zeile „Ohne neuen Kandidaten: <Grund>“ in den Commit-Text; der Release-Workflow prüft das Tag
     noch einmal und liest sie dort.
@@ -44,7 +45,7 @@ if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
 }
 if (-not $Version.Contains('-')) {
     & (Join-Path $PSScriptRoot 'Check-ReleaseCandidate.ps1') -Version $Version -Reason $Reason -Root $Root
-    if ($LASTEXITCODE -ne 0) { Write-Error "Seit dem letzten Kandidaten von $Version kamen nicht nur Korrekturen" }
+    if ($LASTEXITCODE -ne 0) { Write-Error "$Version erfüllt die Bedingungen einer stabilen Version nicht (docs/Release.md, Kandidaten)" }
 }
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
