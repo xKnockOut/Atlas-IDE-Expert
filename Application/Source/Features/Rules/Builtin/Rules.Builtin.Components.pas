@@ -116,6 +116,7 @@ procedure RegisterComponentRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxNodes,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -393,16 +394,6 @@ begin
   end;
 end;
 
-/// <summary>Wurzel des Baums, in dem ANode steht.</summary>
-function RootOf(ANode: TSyntaxNode): TSyntaxNode;
-begin
-  Result := ANode;
-  while Result.Parent <> nil do
-  begin
-    Result := Result.Parent;
-  end;
-end;
-
 /// <summary>Sind A und B verschieden, soweit der Quelltext es zeigt? Eine Zahl gegen einen Namen, dessen Wert er nicht
 /// zeigt, gibt keine Aussage.</summary>
 function KnownDifference(const A, B: string): Boolean;
@@ -427,8 +418,8 @@ begin
   begin
     AValueText := AModel.NodeText(mValue);
     Result := not SameValue(AValueText, AProp.DefaultText) and
-      KnownDifference(ConstantText(AModel, RootOf(mValue), AValueText),
-      ConstantText(AModel, RootOf(mValue), AProp.DefaultText));
+      KnownDifference(ConstantText(AModel, TSyntaxNodes.RootOf(mValue), AValueText),
+      ConstantText(AModel, TSyntaxNodes.RootOf(mValue), AProp.DefaultText));
   end;
 end;
 
@@ -583,21 +574,6 @@ begin
     cTexts[TComponentsText.InvalidateTitle].Text);
 end;
 
-/// <summary>Steht ANode in ANodes?</summary>
-function HoldsNode(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  for mNode in ANodes do
-  begin
-    if mNode = ANode then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Zeichnet der Rumpf ABlock neu, selbst oder über Methoden der Klasse AClassName, die er aufruft?</summary>
 function Repaints(AModel: TComponentModel; const AClassName: string; ABlock: TSyntaxNode): Boolean;
 var
@@ -616,7 +592,7 @@ begin
     for mMethod in AModel.Methods do
     begin
       if SameText(mMethod.ClassName, AClassName) and (mMethod.Block <> nil) and
-        not HoldsNode(mBlocks, mMethod.Block) and
+        not TSyntaxNodes.Contains(mBlocks, mMethod.Block) and
         AModel.HasToken(mBlocks[mIndex], [mMethod.MethodName]) then
       begin
         mBlocks := mBlocks + [mMethod.Block];

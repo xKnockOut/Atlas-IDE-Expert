@@ -59,6 +59,8 @@ type
     class function RoutinePath(ARoutine: TSyntaxNode): string; static;
     /// <summary>Äußerste Routine über ANode (samt ANode), also die der Unit; nil außerhalb einer Routine.</summary>
     class function OutermostRoutine(ANode: TSyntaxNode): TSyntaxNode; static;
+    /// <summary>Oberster Knoten über ANode, also die Wurzel seines Baums.</summary>
+    class function RootOf(ANode: TSyntaxNode): TSyntaxNode; static;
     /// <summary>Steht ANode (dieselbe Instanz) in ANodes?</summary>
     class function Contains(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean; static;
     /// <summary>Alle Knoten der Art AKind unter ARoot (samt ARoot) in der Reihenfolge von TSyntaxNode.Walk.</summary>
@@ -355,6 +357,15 @@ begin
       Result := mNode;
     end;
     mNode := mNode.Parent;
+  end;
+end;
+
+class function TSyntaxNodes.RootOf(ANode: TSyntaxNode): TSyntaxNode;
+begin
+  Result := ANode;
+  while Result.Parent <> nil do
+  begin
+    Result := Result.Parent;
   end;
 end;
 

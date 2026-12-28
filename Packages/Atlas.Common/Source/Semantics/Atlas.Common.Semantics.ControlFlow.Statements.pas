@@ -38,6 +38,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxNodes,
   System.SysUtils,
   Atlas.Common.Semantics.OrdinalConstants;
 
@@ -105,16 +106,6 @@ begin
   begin
     AFrom := mBounds[0];
     ATo := mBounds[1];
-  end;
-end;
-
-/// <summary>Oberster Knoten über ANode.</summary>
-function RootOf(ANode: TSyntaxNode): TSyntaxNode;
-begin
-  Result := ANode;
-  while Result.Parent <> nil do
-  begin
-    Result := Result.Parent;
   end;
 end;
 
@@ -186,7 +177,7 @@ begin
   mReference := ADecl.FindChild(TSyntaxKind.TypeReference);
   if (Result = nil) and (ADecl.Kind <> TSyntaxKind.TypeDecl) and (mReference <> nil) then
   begin
-    mReference := SoleDeclaration(RootOf(ADecl), mReference.Name);
+    mReference := SoleDeclaration(TSyntaxNodes.RootOf(ADecl), mReference.Name);
     if (mReference <> nil) and (mReference.Kind = TSyntaxKind.TypeDecl) then
     begin
       Result := mReference.FindChild(TSyntaxKind.ArrayType);
@@ -210,7 +201,7 @@ begin
     Exit;
   end;
   mHigh := SameText(ACall.Children[0].Name, 'High');
-  mDeclaration := SoleDeclaration(RootOf(ACall), ACall.Children[1].Name);
+  mDeclaration := SoleDeclaration(TSyntaxNodes.RootOf(ACall), ACall.Children[1].Name);
   Result := (mHigh or SameText(ACall.Children[0].Name, 'Low')) and (mDeclaration <> nil) and
     (mDeclaration.Kind in [TSyntaxKind.ConstDecl, TSyntaxKind.VarDecl, TSyntaxKind.TypeDecl]);
   mArray := nil;
@@ -252,7 +243,7 @@ begin
   begin
     Exit(False);
   end;
-  mDeclaration := SoleConstant(RootOf(ABound), ABound.Name);
+  mDeclaration := SoleConstant(TSyntaxNodes.RootOf(ABound), ABound.Name);
   // Nur "Name = Zahl": Typisierte Konstanten (Name: Integer = 3) sind für Delphi Variablen.
   Result := (mDeclaration <> nil) and (mDeclaration.ChildCount = 1) and
     (mDeclaration.Children[0].Kind = TSyntaxKind.Literal) and
