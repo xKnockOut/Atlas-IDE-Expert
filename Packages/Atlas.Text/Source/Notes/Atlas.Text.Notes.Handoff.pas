@@ -75,6 +75,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Bilingual,
   Atlas.Text.Chars,
   Atlas.Text.PascalScan,
   Atlas.Text.PathKeys;
@@ -91,7 +92,7 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TNoteHandoffTextId] of TIssueDraftText = (
+  cTexts: array[TNoteHandoffTextId] of TBilingualText = (
     (De: 'Stelle: %s'; En: 'Location: %s'));
 
 { Hilfen }
@@ -371,7 +372,7 @@ begin
   begin
     mText := mText + sLineBreak + sLineBreak;
   end;
-  Result := mText + Format(cTexts[TNoteHandoffTextId.Location].Text(AInput.English), [Location(AInput)]) +
+  Result := mText + cTexts[TNoteHandoffTextId.Location].PickFmt(AInput.English, [Location(AInput)]) +
     sLineBreak;
 end;
 

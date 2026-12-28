@@ -23,22 +23,16 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  System.StrUtils,
+  Atlas.Text.Bilingual,
   Atlas.Text.Stability.Summary;
 
 type
-  /// <summary>Ein Text in beiden Sprachen (Atlas.Text kennt Atlas.Common und damit TAtlasText nicht).</summary>
-  TStabilityText = record
-    De: string;
-    En: string;
-  end;
-
 {$SCOPEDENUMS ON}
   TStabilityTextId = (Title, Header, Rule, Row, Empty, EventsOne, EventsMany, SkippedOne, SkippedMany);
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TStabilityTextId] of TStabilityText = (
+  cTexts: array[TStabilityTextId] of TBilingualText = (
     (De: '### Stabilität je Version'; En: '### Stability per version'),
     (De: '| Version | Tage | Abstürze | Hänger > 1 s | Abschaltungen | Server neu | Compilerfehler |';
      En: '| Version | Days | Crashes | Hangs > 1 s | Trips | Server restarts | Compiler errors |'),
@@ -50,29 +44,23 @@ const
     (De: ', %d beschädigte Zeile übersprungen'; En: ', %d damaged line skipped'),
     (De: ', %d beschädigte Zeilen übersprungen'; En: ', %d damaged lines skipped'));
 
-/// <summary>Text AId in der gewählten Sprache.</summary>
-function Say(AEnglish: Boolean; AId: TStabilityTextId): string;
-begin
-  Result := IfThen(AEnglish, cTexts[AId].En, cTexts[AId].De);
-end;
-
 /// <summary>Text für eine Zahl: AOne bei 1, sonst AMany, mit der Zahl eingesetzt.</summary>
 function Counted(AEnglish: Boolean; ACount: Integer; AOne, AMany: TStabilityTextId): string;
 begin
   if ACount = 1 then
   begin
-    Result := Format(Say(AEnglish, AOne), [ACount]);
+    Result := cTexts[AOne].PickFmt(AEnglish, [ACount]);
   end
   else
   begin
-    Result := Format(Say(AEnglish, AMany), [ACount]);
+    Result := cTexts[AMany].PickFmt(AEnglish, [ACount]);
   end;
 end;
 
 /// <summary>Zeile der Tabelle zu einer Version.</summary>
 function RowOf(const AVersion: TStabilityVersion; AEnglish: Boolean): string;
 begin
-  Result := Format(Say(AEnglish, TStabilityTextId.Row), [AVersion.Version, AVersion.Delphi, AVersion.Days,
+  Result := cTexts[TStabilityTextId.Row].PickFmt(AEnglish, [AVersion.Version, AVersion.Delphi, AVersion.Days,
     AVersion.Crashes, AVersion.LongHangs, AVersion.Trips, AVersion.ServerRestarts, AVersion.CompilerErrors]);
 end;
 
@@ -102,16 +90,16 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(Say(AEnglish, TStabilityTextId.Title));
+    mLines.Add(cTexts[TStabilityTextId.Title].Pick(AEnglish));
     mLines.Add('');
     if Length(ARead.Events) = 0 then
     begin
-      mLines.Add(Say(AEnglish, TStabilityTextId.Empty));
+      mLines.Add(cTexts[TStabilityTextId.Empty].Pick(AEnglish));
     end
     else
     begin
-      mLines.Add(Say(AEnglish, TStabilityTextId.Header));
-      mLines.Add(Say(AEnglish, TStabilityTextId.Rule));
+      mLines.Add(cTexts[TStabilityTextId.Header].Pick(AEnglish));
+      mLines.Add(cTexts[TStabilityTextId.Rule].Pick(AEnglish));
       for mVersion in TStabilitySummary.Versions(ARead.Events, AUtcOffset) do
       begin
         mLines.Add(RowOf(mVersion, AEnglish));

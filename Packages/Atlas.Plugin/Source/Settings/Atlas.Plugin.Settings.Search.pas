@@ -187,22 +187,19 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TSearchText] of string = (
-    ('● geändert', 'experimentell', 'gesperrt: %s ist aus', 'gesperrt: experimentelle Funktionen aus',
-      'Modul aus', 'auch im Projekt (.atlas: %s)', 'auch im Projekt (atlas.json: %s)', ' · ',
-      'Server › Weitere globale Einstellungen'),
-    ('● modified', 'experimental', 'locked: %s is off', 'locked: experimental features off',
-      'module off', 'also in the project (.atlas: %s)', 'also in the project (atlas.json: %s)', ' · ',
-      'Server › More global settings'));
+  cTexts: array[TSearchText] of TAtlasUiText = (
+    (De: '● geändert'; En: '● modified'),
+    (De: 'experimentell'; En: 'experimental'),
+    (De: 'gesperrt: %s ist aus'; En: 'locked: %s is off'),
+    (De: 'gesperrt: experimentelle Funktionen aus'; En: 'locked: experimental features off'),
+    (De: 'Modul aus'; En: 'module off'),
+    (De: 'auch im Projekt (.atlas: %s)'; En: 'also in the project (.atlas: %s)'),
+    (De: 'auch im Projekt (atlas.json: %s)'; En: 'also in the project (atlas.json: %s)'),
+    (De: ' · '; En: ' · '),
+    (De: 'Server › Weitere globale Einstellungen'; En: 'Server › More global settings'));
 
   /// <summary>Synonyme jedes Tastenkürzels (x-format shortcut).</summary>
   cShortcutKeywords: array[0..4] of string = ('shortcut', 'hotkey', 'taste', 'tastenkürzel', 'key'); // german-ok Suchwort
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TSearchText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 /// <summary>Erster Satz von AText (bis „. “).</summary>
 function FirstSentence(const AText: string): string;
@@ -386,8 +383,8 @@ begin
     Result.Global := True;
     Result.Module := '';
     Result.Page := AEntry.Page;
-    Result.AreaCaption := TAtlasTextLanguage.Pick(cTexts[TAtlasLanguage.German, TSearchText.GlobalPlace],
-      cTexts[TAtlasLanguage.English, TSearchText.GlobalPlace], AEnglish);
+    Result.AreaCaption := TAtlasTextLanguage.Pick(cTexts[TSearchText.GlobalPlace].De,
+      cTexts[TSearchText.GlobalPlace].En, AEnglish);
     Result.NodeCaption := TAtlasSettingsPageNames.Caption(AEntry.Page, AEnglish);
     Result.QuickToggle := False;
   end;
@@ -697,33 +694,33 @@ begin
   mParts := nil;
   if AHit.Modified then
   begin
-    mParts := mParts + [UiText(TSearchText.Modified)];
+    mParts := mParts + [cTexts[TSearchText.Modified].Text];
   end;
   if AHit.Experimental then
   begin
-    mParts := mParts + [UiText(TSearchText.Experimental)];
+    mParts := mParts + [cTexts[TSearchText.Experimental].Text];
   end;
   if AHit.ModuleOff then
   begin
-    mParts := mParts + [UiText(TSearchText.ModuleOff)];
+    mParts := mParts + [cTexts[TSearchText.ModuleOff].Text];
   end
   else if AHit.LockReason = lrExperimental then
   begin
-    mParts := mParts + [UiText(TSearchText.LockedExperimental)];
+    mParts := mParts + [cTexts[TSearchText.LockedExperimental].Text];
   end
   else if AHit.LockReason = lrMasterOff then
   begin
-    mParts := mParts + [Format(UiText(TSearchText.LockedBy), [AHit.LockMaster])];
+    mParts := mParts + [cTexts[TSearchText.LockedBy].Fmt([AHit.LockMaster])];
   end;
   if AHit.TeamPath <> '' then
   begin
-    mParts := mParts + [Format(UiText(TSearchText.Team), [AHit.TeamPath])];
+    mParts := mParts + [cTexts[TSearchText.Team].Fmt([AHit.TeamPath])];
   end
   else if AHit.ProjectPath <> '' then
   begin
-    mParts := mParts + [Format(UiText(TSearchText.Project), [AHit.ProjectPath])];
+    mParts := mParts + [cTexts[TSearchText.Project].Fmt([AHit.ProjectPath])];
   end;
-  Result := string.Join(UiText(TSearchText.Separator), mParts);
+  Result := string.Join(cTexts[TSearchText.Separator].Text, mParts);
 end;
 
 class function TAtlasSettingsSearch.ModuleCaption(const ASwitch: string; const ANameOf: TFunc<string, string>):
@@ -774,7 +771,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Search', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Search', cTexts);
 
 end.

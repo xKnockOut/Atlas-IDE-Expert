@@ -85,7 +85,8 @@ uses
   System.SysUtils,
   Editing.TypeAlias.Texts,
   Editing.TypeAlias.Introduction,
-  Editing.TypeAlias.Inlining;
+  Editing.TypeAlias.Inlining,
+  Atlas.Common.Localization.Texts;
 
 { TTypeAlias }
 

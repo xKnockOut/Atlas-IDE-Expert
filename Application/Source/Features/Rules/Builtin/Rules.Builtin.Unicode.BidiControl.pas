@@ -26,6 +26,7 @@ uses
   Rules.Registry,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Localization.Texts,
   Rules.Builtin.Unicode.Runs;
 
 { TBidiControlRule }

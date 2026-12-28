@@ -50,22 +50,12 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProfileText] of string = (
-    ('Keine Antwort des Atlas-Servers.',
-     '%d Zeilen · %d Klassen · %d Methoden · max. CC %d',
-     'Metriken',
-     '%d Z. · CC %d',
-     'Keine Methoden.'),
-    ('No answer from the Atlas server.',
-     '%d lines · %d classes · %d methods · max. CC %d',
-     'Metrics',
-     '%d l. · CC %d',
-     'No methods.'));
-
-function Text(AId: TProfileText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProfileText] of TAtlasUiText = (
+    (De: 'Keine Antwort des Atlas-Servers.'; En: 'No answer from the Atlas server.'),
+    (De: '%d Zeilen · %d Klassen · %d Methoden · max. CC %d'; En: '%d lines · %d classes · %d methods · max. CC %d'),
+    (De: 'Metriken'; En: 'Metrics'),
+    (De: '%d Z. · CC %d'; En: '%d l. · CC %d'),
+    (De: 'Keine Methoden.'; En: 'No methods.'));
 
 function Over(const AMetrics: TAtlasFileMetrics; const AMethod: TAtlasMethodMetrics; AMetric: TAtlasMetric): Boolean;
 begin
@@ -108,7 +98,7 @@ begin
   Result.Title := ChangeFileExt(ExtractFileName(AFileName), '');
   if not AAnswered then
   begin
-    Result.Summary := Text(TProfileText.NoServer);
+    Result.Summary := cTexts[TProfileText.NoServer].Text;
     Exit;
   end;
   mLines := 0;
@@ -136,7 +126,7 @@ begin
       mMaxCc := mMethod.Values[TAtlasMetric.Cyclomatic];
     end;
   end;
-  Result.Summary := Format(Text(TProfileText.HeadSummary), [mLines, mClasses, Length(AMetrics.Methods), mMaxCc]);
+  Result.Summary := cTexts[TProfileText.HeadSummary].Fmt([mLines, mClasses, Length(AMetrics.Methods), mMaxCc]);
 end;
 
 class function TAtlasMetricsProfile.TopMethods(const AMetrics: TAtlasFileMetrics): TArray<Integer>;
@@ -182,16 +172,16 @@ var
   mMark: TAtlasUnitProfileMark;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Text(TProfileText.MetricsTitle);
+  Result.Title := cTexts[TProfileText.MetricsTitle].Text;
   if not AAnswered then
   begin
-    Result.Summary := Text(TProfileText.NoServer);
+    Result.Summary := cTexts[TProfileText.NoServer].Text;
     Exit;
   end;
   mTop := TopMethods(AMetrics);
   if mTop = nil then
   begin
-    Result.Summary := Text(TProfileText.NoMethods);
+    Result.Summary := cTexts[TProfileText.NoMethods].Text;
     Exit;
   end;
   SetLength(Result.Items, Length(mTop));
@@ -203,14 +193,14 @@ begin
     begin
       mMark := TAtlasUnitProfileMark.Warning;
     end;
-    Result.Items[mIndex] := TAtlasUnitProfileItem.Create(mMethod.Name, Format(Text(TProfileText.MetricDetail),
-      [mMethod.Values[TAtlasMetric.MethodLength], mMethod.Values[TAtlasMetric.Cyclomatic]]), mMark, '',
+    Result.Items[mIndex] := TAtlasUnitProfileItem.Create(mMethod.Name,
+      cTexts[TProfileText.MetricDetail].Fmt([mMethod.Values[TAtlasMetric.MethodLength],
+      mMethod.Values[TAtlasMetric.Cyclomatic]]), mMark, '',
       mMethod.Line, 0);
   end;
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Analysis.MetricsLens.Profile', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Analysis.MetricsLens.Profile', cTexts);
 
 end.

@@ -240,25 +240,13 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TSafeModeText] of string = (
-    ('Laden: %d ms',
-     'Laden: nicht abgeschlossen',
-     'Modus: ',
-     'Aktive Funktionen: ',
-     'Fehler: keine',
-     'Fehler %s: %d'),
-    ('Loading: %d ms',
-     'Loading: not finished',
-     'Mode: ',
-     'Active features: ',
-     'Errors: none',
-     'Errors %s: %d'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TSafeModeText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TSafeModeText] of TAtlasUiText = (
+    (De: 'Laden: %d ms'; En: 'Loading: %d ms'),
+    (De: 'Laden: nicht abgeschlossen'; En: 'Loading: not finished'),
+    (De: 'Modus: '; En: 'Mode: '),
+    (De: 'Aktive Funktionen: '; En: 'Active features: '),
+    (De: 'Fehler: keine'; En: 'Errors: none'),
+    (De: 'Fehler %s: %d'; En: 'Errors %s: %d'));
 
 const
   cLevelNames: array[TAtlasSafeLevel] of string = ('normal', 'safe', 'minimal');
@@ -627,28 +615,28 @@ begin
   Result := ['Atlas ' + AMarker.Version, 'Start: ' + DateToISO8601(AMarker.StartedAt, True)];
   if AMarker.Loaded then
   begin
-    Result := Result + [Format(UiText(TSafeModeText.LoadingMs), [AMarker.LoadMs])];
+    Result := Result + [cTexts[TSafeModeText.LoadingMs].Fmt([AMarker.LoadMs])];
   end
   else
   begin
-    Result := Result + [UiText(TSafeModeText.LoadingNotFinished)];
+    Result := Result + [cTexts[TSafeModeText.LoadingNotFinished].Text];
   end;
-  Result := Result + [UiText(TSafeModeText.Mode) + cLevelNames[AMarker.Level]];
+  Result := Result + [cTexts[TSafeModeText.Mode].Text + cLevelNames[AMarker.Level]];
   mNames := string.Join(', ', AMarker.Features);
   if mNames = '' then
   begin
     mNames := '–';
   end;
-  Result := Result + [UiText(TSafeModeText.ActiveFeatures) + mNames];
+  Result := Result + [cTexts[TSafeModeText.ActiveFeatures].Text + mNames];
   if Length(AMarker.Failures) = 0 then
   begin
-    Result := Result + [UiText(TSafeModeText.ErrorsNone)];
+    Result := Result + [cTexts[TSafeModeText.ErrorsNone].Text];
   end
   else
   begin
     for mPair in AMarker.Failures do
     begin
-      Result := Result + [Format(UiText(TSafeModeText.Errors), [mPair.Key, mPair.Value])];
+      Result := Result + [cTexts[TSafeModeText.Errors].Fmt([mPair.Key, mPair.Value])];
     end;
   end;
 end;
@@ -1030,6 +1018,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.SafeMode', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.SafeMode', cTexts);
 
 end.

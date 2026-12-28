@@ -129,6 +129,7 @@ uses
   Rules.Builtin.TypeDeclarations.DispinterfaceInvalid,
   Rules.Builtin.TypeDeclarations.CallingConventionRequired,
   Rules.Builtin.TypeDeclarations.Texts,
+  Atlas.Common.Localization.Texts,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,

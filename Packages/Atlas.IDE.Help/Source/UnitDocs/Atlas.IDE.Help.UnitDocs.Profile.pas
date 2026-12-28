@@ -40,24 +40,13 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProfileText] of string = (
-    ('Doku',
-     'Keine Antwort des Atlas-Servers.',
-     'Die Unit steht nicht in der Doku des Servers.',
-     '%d von %d dokumentiert',
-     '%s · ohne Doku',
-     'Keine Typen und Routinen.'),
-    ('Docs',
-     'No answer from the Atlas server.',
-     'The unit is not in the server''s docs.',
-     '%d of %d documented',
-     '%s · undocumented',
-     'No types and routines.'));
-
-function Text(AId: TProfileText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProfileText] of TAtlasUiText = (
+    (De: 'Doku'; En: 'Docs'),
+    (De: 'Keine Antwort des Atlas-Servers.'; En: 'No answer from the Atlas server.'),
+    (De: 'Die Unit steht nicht in der Doku des Servers.'; En: 'The unit is not in the server''s docs.'),
+    (De: '%d von %d dokumentiert'; En: '%d of %d documented'),
+    (De: '%s · ohne Doku'; En: '%s · undocumented'),
+    (De: 'Keine Typen und Routinen.'; En: 'No types and routines.'));
 
 /// <summary>Zeile 0-basiert aus "line" (1-basiert); -1 ohne.</summary>
 function LineOf(AObject: TJSONObject): Integer;
@@ -95,8 +84,8 @@ begin
     end
     else
     begin
-      AItems.Add(TAtlasUnitProfileItem.Create(TJsonRead.StrictText(mObject, 'name'), Format(Text(TProfileText.Undocumented),
-        [mKind]), TAtlasUnitProfileMark.Hint, '', LineOf(mObject), 0));
+      AItems.Add(TAtlasUnitProfileItem.Create(TJsonRead.StrictText(mObject, 'name'),
+        cTexts[TProfileText.Undocumented].Fmt([mKind]), TAtlasUnitProfileMark.Hint, '', LineOf(mObject), 0));
     end;
   end;
 end;
@@ -108,7 +97,7 @@ var
   mDocumented: Integer;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Text(TProfileText.Title);
+  Result.Title := cTexts[TProfileText.Title].Text;
   mDocumented := 0;
   mItems := TList<TAtlasUnitProfileItem>.Create;
   try
@@ -120,10 +109,10 @@ begin
   end;
   if Result.Items = nil then
   begin
-    Result.Summary := Text(TProfileText.Empty);
+    Result.Summary := cTexts[TProfileText.Empty].Text;
     Exit;
   end;
-  Result.Summary := Format(Text(TProfileText.Summary), [mDocumented, Length(Result.Items)]);
+  Result.Summary := cTexts[TProfileText.Summary].Fmt([mDocumented, Length(Result.Items)]);
 end;
 
 { TAtlasHelpDocsProfile }
@@ -146,10 +135,10 @@ var
   mValue: TJSONValue;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Text(TProfileText.Title);
+  Result.Title := cTexts[TProfileText.Title].Text;
   if not AAnswered then
   begin
-    Result.Summary := Text(TProfileText.NoServer);
+    Result.Summary := cTexts[TProfileText.NoServer].Text;
     Exit;
   end;
   mValue := nil;
@@ -164,7 +153,7 @@ begin
     end
     else
     begin
-      Result.Summary := Text(TProfileText.NotFound);
+      Result.Summary := cTexts[TProfileText.NotFound].Text;
     end;
   finally
     mValue.Free;
@@ -172,7 +161,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Help.UnitDocs.Profile', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Help.UnitDocs.Profile', cTexts);
 
 end.

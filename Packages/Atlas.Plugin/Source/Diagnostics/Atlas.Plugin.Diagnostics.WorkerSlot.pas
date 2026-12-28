@@ -130,15 +130,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TWorkerSlotText] of string = (
-    ('%d Arbeiter-Thread(s) über ihrer Zeitgrenze'),
-    ('%d worker thread(s) past their time limit'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TWorkerSlotText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TWorkerSlotText] of TAtlasUiText = (
+    (De: '%d Arbeiter-Thread(s) über ihrer Zeitgrenze'; En: '%d worker thread(s) past their time limit'));
 
 /// <summary>Beim Entladen jedes Packages (AddModuleUnloadProc), schon aus DLL_PROCESS_DETACH.</summary>
 procedure AtlasOverdueModuleUnload(AInstance: NativeInt);
@@ -278,8 +271,7 @@ begin
   Prune(AModule);
   if not Result then
   begin
-    TAtlasUnloadSafety.MarkUnsafe(AModule, Format(UiText(TWorkerSlotText.OverdueThreads),
-      [Length(ThreadsOf(AModule))]));
+    TAtlasUnloadSafety.MarkUnsafe(AModule, cTexts[TWorkerSlotText.OverdueThreads].Fmt([Length(ThreadsOf(AModule))]));
   end;
 end;
 
@@ -411,7 +403,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.WorkerSlot', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.WorkerSlot', cTexts);
 
 end.

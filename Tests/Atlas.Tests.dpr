@@ -25,6 +25,7 @@ uses
   Atlas.Text.GeneratedFiles.Tests in 'Text\Atlas.Text.GeneratedFiles.Tests.pas',
   Atlas.Text.FormatSpecifiers.Tests in 'Text\Atlas.Text.FormatSpecifiers.Tests.pas',
   Atlas.Text.Columns.Tests in 'Text\Atlas.Text.Columns.Tests.pas',
+  Atlas.Text.Bilingual.Tests in 'Text\Atlas.Text.Bilingual.Tests.pas',
   Atlas.Text.Chars.Tests in 'Text\Atlas.Text.Chars.Tests.pas',
   Atlas.Text.Arrays.Tests in 'Text\Atlas.Text.Arrays.Tests.pas',
   Atlas.Text.Timestamps.Tests in 'Text\Atlas.Text.Timestamps.Tests.pas',

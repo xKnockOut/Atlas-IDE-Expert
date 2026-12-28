@@ -36,7 +36,8 @@ uses
   System.SysUtils,
   System.Classes,
   System.StrUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Bilingual;
 
 const
   cSecondMs = 1000;
@@ -56,12 +57,6 @@ const
   cLinkClose = ')';
 
 type
-  /// <summary>Ein Text in beiden Sprachen (Atlas.Text kennt Atlas.Common und damit TAtlasText nicht).</summary>
-  THangText = record
-    De: string;
-    En: string;
-  end;
-
 {$SCOPEDENUMS ON}
   THangTextId = (Title, Summary, VersionUnknown, SessionOne, SessionMany, HangOne, HangMany, TogetherSummary,
     CountLine, CountOne, CountMany, Times, Frames, Memory, AddressSpace, NoHangs, CausesInAtlas, NotSolvable,
@@ -71,7 +66,7 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[THangTextId] of THangText = (
+  cTexts: array[THangTextId] of TBilingualText = (
     (De: '## Auswertung des Diagnosepakets: Hänger'; En: '## Diagnostic package: hangs'),
     (De: 'Atlas %s'; En: 'Atlas %s'),
     (De: 'Version unbekannt'; En: 'version unknown'),
@@ -124,22 +119,6 @@ const
     (De: '- Bekannte Ursachen, die Routinen nennen, ließen sich ohne Symbole (Map-Datei des Builds) nicht prüfen.';
      En: '- Known causes that name routines could not be checked without symbols (the map file of the build).'));
 
-/// <summary>Text AId in der gewählten Sprache.</summary>
-function Say(AEnglish: Boolean; AId: THangTextId): string;
-begin
-  Result := cTexts[AId].De;
-  if AEnglish then
-  begin
-    Result := cTexts[AId].En;
-  end;
-end;
-
-/// <summary>Text AId mit Platzhaltern wie Format.</summary>
-function SayFmt(AEnglish: Boolean; AId: THangTextId; const AArgs: array of const): string;
-begin
-  Result := Format(Say(AEnglish, AId), AArgs);
-end;
-
 /// <summary>Deutscher oder englischer Text aus der Datei der bekannten Ursachen.</summary>
 function Pick(AEnglish: Boolean; const AGerman, AEnglishText: string): string;
 begin
@@ -160,11 +139,11 @@ function Plural(ACount: Integer; AEnglish: Boolean; AOne, AMany: THangTextId): s
 begin
   if ACount = 1 then
   begin
-    Result := Say(AEnglish, AOne);
+    Result := cTexts[AOne].Pick(AEnglish);
   end
   else
   begin
-    Result := Say(AEnglish, AMany);
+    Result := cTexts[AMany].Pick(AEnglish);
   end;
 end;
 
@@ -287,7 +266,7 @@ begin
   end
   else if AGroup.Verdict = THangVerdict.NotAtlas then
   begin
-    Result := Say(AEnglish, THangTextId.NoAtlasInStack);
+    Result := cTexts[THangTextId.NoAtlasInStack].Pick(AEnglish);
     if AGroup.TopModule <> '' then
     begin
       Result := Result + ' (' + AGroup.TopModule + ')';
@@ -299,26 +278,26 @@ begin
   end
   else
   begin
-    Result := Say(AEnglish, THangTextId.NoActionNamed);
+    Result := cTexts[THangTextId.NoActionNamed].Pick(AEnglish);
   end;
 end;
 
 function KnownVerdict(const AGroup: THangGroup; const AVersion: string; AEnglish: Boolean): string;
 begin
-  Result := Say(AEnglish, THangTextId.VerdictKnown);
+  Result := cTexts[THangTextId.VerdictKnown].Pick(AEnglish);
   if AGroup.Known.Issue > 0 then
   begin
     Result := Result + ' (' + IssueLink(AGroup.Known.Issue) + ')';
   end;
   if AGroup.StillAfterFix then
   begin
-    Result := Result + SayFmt(AEnglish, THangTextId.VerdictKnownStill, [AGroup.Known.FixedIn, AVersion]);
+    Result := Result + cTexts[THangTextId.VerdictKnownStill].PickFmt(AEnglish, [AGroup.Known.FixedIn, AVersion]);
   end;
 end;
 
 function FixedVerdict(const AGroup: THangGroup; AEnglish: Boolean): string;
 begin
-  Result := SayFmt(AEnglish, THangTextId.VerdictFixed, [AGroup.Known.FixedIn]);
+  Result := cTexts[THangTextId.VerdictFixed].PickFmt(AEnglish, [AGroup.Known.FixedIn]);
   if AGroup.Known.Issue > 0 then
   begin
     Result := Result + ' (' + IssueLink(AGroup.Known.Issue) + ')';
@@ -329,15 +308,15 @@ function VerdictText(const AGroup: THangGroup; const AVersion: string; AEnglish:
 begin
   case AGroup.Verdict of
     THangVerdict.New:
-      Result := Say(AEnglish, THangTextId.VerdictNew);
+      Result := cTexts[THangTextId.VerdictNew].Pick(AEnglish);
     THangVerdict.Known:
       Result := KnownVerdict(AGroup, AVersion, AEnglish);
     THangVerdict.Fixed:
       Result := FixedVerdict(AGroup, AEnglish);
     THangVerdict.NotAtlas:
-      Result := Say(AEnglish, THangTextId.VerdictNotAtlas);
+      Result := cTexts[THangTextId.VerdictNotAtlas].Pick(AEnglish);
   else
-    Result := Say(AEnglish, THangTextId.VerdictUnclear);
+    Result := cTexts[THangTextId.VerdictUnclear].Pick(AEnglish);
   end;
 end;
 
@@ -347,29 +326,29 @@ begin
   Result := '';
   if AGroup.GoneAfterUpdate and (AVersion <> '') then
   begin
-    Result := SayFmt(AEnglish, THangTextId.AdviceGone, [AVersion, AGroup.Known.FixedIn]);
+    Result := cTexts[THangTextId.AdviceGone].PickFmt(AEnglish, [AVersion, AGroup.Known.FixedIn]);
   end
   else if AGroup.GoneAfterUpdate then
   begin
-    Result := SayFmt(AEnglish, THangTextId.AdviceGoneNoVersion, [AGroup.Known.FixedIn]);
+    Result := cTexts[THangTextId.AdviceGoneNoVersion].PickFmt(AEnglish, [AGroup.Known.FixedIn]);
   end
   else if AGroup.StillAfterFix then
   begin
-    Result := Say(AEnglish, THangTextId.AdviceStill);
+    Result := cTexts[THangTextId.AdviceStill].Pick(AEnglish);
   end
   else if AGroup.Verdict = THangVerdict.New then
   begin
-    Result := Say(AEnglish, THangTextId.AdviceNew);
+    Result := cTexts[THangTextId.AdviceNew].Pick(AEnglish);
   end
   else if (AGroup.Verdict = THangVerdict.NotAtlas) and not AGroup.HasKnown then
   begin
-    Result := Say(AEnglish, THangTextId.AdviceNotAtlas);
+    Result := cTexts[THangTextId.AdviceNotAtlas].Pick(AEnglish);
   end;
 end;
 
 function CountText(const AGroup: THangGroup; AEnglish: Boolean): string;
 begin
-  Result := SayFmt(AEnglish, THangTextId.CountLine, [AGroup.Count,
+  Result := cTexts[THangTextId.CountLine].PickFmt(AEnglish, [AGroup.Count,
     Plural(AGroup.Count, AEnglish, THangTextId.CountOne, THangTextId.CountMany),
     THangRender.Duration(AGroup.TotalMs, AEnglish), THangRender.Duration(AGroup.MaxMs, AEnglish)]);
 end;
@@ -399,7 +378,8 @@ end;
 /// <summary>Speicher aus dem Protokoll des Plugins; dessen einziges Wort in der Sprache des Berichts.</summary>
 function MemoryText(const AGroup: THangGroup; AEnglish: Boolean): string;
 begin
-  Result := AGroup.Memory.Replace(Say(False, THangTextId.AddressSpace), Say(AEnglish, THangTextId.AddressSpace));
+  Result := AGroup.Memory.Replace(cTexts[THangTextId.AddressSpace].Pick(False),
+    cTexts[THangTextId.AddressSpace].Pick(AEnglish));
 end;
 
 procedure AddGroup(ALines: TStrings; ANumber: Integer; const AGroup: THangGroup; const AVersion: string;
@@ -410,14 +390,14 @@ begin
   ALines.Add(Format('%d. **%s**: %s', [ANumber, GroupTitle(AGroup, AEnglish), VerdictText(AGroup, AVersion,
     AEnglish)]));
   ALines.Add('   - ' + CountText(AGroup, AEnglish));
-  ALines.Add('   - ' + Say(AEnglish, THangTextId.Times) + Joined(AGroup.Times, False));
+  ALines.Add('   - ' + cTexts[THangTextId.Times].Pick(AEnglish) + Joined(AGroup.Times, False));
   if Length(AGroup.Frames) > 0 then
   begin
-    ALines.Add('   - ' + Say(AEnglish, THangTextId.Frames) + Joined(AGroup.Frames, True));
+    ALines.Add('   - ' + cTexts[THangTextId.Frames].Pick(AEnglish) + Joined(AGroup.Frames, True));
   end;
   if AGroup.Memory <> '' then
   begin
-    ALines.Add('   - ' + Say(AEnglish, THangTextId.Memory) + MemoryText(AGroup, AEnglish));
+    ALines.Add('   - ' + cTexts[THangTextId.Memory].Pick(AEnglish) + MemoryText(AGroup, AEnglish));
   end;
   if AGroup.HasKnown then
   begin
@@ -465,16 +445,16 @@ begin
   mVersion := AAnalysis.Version;
   if mVersion = '' then
   begin
-    mVersion := Say(AEnglish, THangTextId.VersionUnknown);
+    mVersion := cTexts[THangTextId.VersionUnknown].Pick(AEnglish);
   end;
-  Result := SayFmt(AEnglish, THangTextId.Summary, [mVersion]);
+  Result := cTexts[THangTextId.Summary].PickFmt(AEnglish, [mVersion]);
   if AAnalysis.SessionCount > 0 then
   begin
     Result := Result + ' · ' + IntToStr(AAnalysis.SessionCount) + ' ' + Plural(AAnalysis.SessionCount, AEnglish,
       THangTextId.SessionOne, THangTextId.SessionMany);
   end;
   Result := Result + ' · ' + IntToStr(AAnalysis.HangCount) + ' ' + Plural(AAnalysis.HangCount, AEnglish,
-    THangTextId.HangOne, THangTextId.HangMany) + Say(AEnglish, THangTextId.TogetherSummary) +
+    THangTextId.HangOne, THangTextId.HangMany) + cTexts[THangTextId.TogetherSummary].Pick(AEnglish) +
     THangRender.Duration(AAnalysis.TotalMs, AEnglish);
 end;
 
@@ -485,9 +465,9 @@ begin
   mProblem := AAnalysis.KnownProblem;
   if mProblem = '' then
   begin
-    mProblem := Say(AEnglish, THangTextId.NotLoaded);
+    mProblem := cTexts[THangTextId.NotLoaded].Pick(AEnglish);
   end;
-  Result := SayFmt(AEnglish, THangTextId.KnownNote, [mProblem]);
+  Result := cTexts[THangTextId.KnownNote].PickFmt(AEnglish, [mProblem]);
 end;
 
 function NoCallerCount(const AAnalysis: THangAnalysis): Integer;
@@ -514,15 +494,15 @@ begin
     Exit;
   end;
   ALines.Add('');
-  ALines.Add(Say(AEnglish, THangTextId.NotesHeader));
+  ALines.Add(cTexts[THangTextId.NotesHeader].Pick(AEnglish));
   ALines.Add('');
   if mNoCaller > 0 then
   begin
-    ALines.Add(SayFmt(AEnglish, THangTextId.NoCaller, [mNoCaller]));
+    ALines.Add(cTexts[THangTextId.NoCaller].PickFmt(AEnglish, [mNoCaller]));
   end;
   if AAnalysis.NeedsSymbols then
   begin
-    ALines.Add(Say(AEnglish, THangTextId.NeedsSymbols));
+    ALines.Add(cTexts[THangTextId.NeedsSymbols].Pick(AEnglish));
   end;
 end;
 
@@ -532,7 +512,7 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(Say(AEnglish, THangTextId.Title));
+    mLines.Add(cTexts[THangTextId.Title].Pick(AEnglish));
     mLines.Add('');
     mLines.Add(Summary(AAnalysis, AEnglish));
     if not AAnalysis.KnownUsed then
@@ -543,19 +523,19 @@ begin
     if AAnalysis.HangCount = 0 then
     begin
       mLines.Add('');
-      mLines.Add(Say(AEnglish, THangTextId.NoHangs));
+      mLines.Add(cTexts[THangTextId.NoHangs].Pick(AEnglish));
     end;
     if HasGroups(AAnalysis, False) then
     begin
       mLines.Add('');
-      mLines.Add(Say(AEnglish, THangTextId.CausesInAtlas));
+      mLines.Add(cTexts[THangTextId.CausesInAtlas].Pick(AEnglish));
       mLines.Add('');
       AddGroups(mLines, AAnalysis, False, AEnglish);
     end;
     if HasGroups(AAnalysis, True) then
     begin
       mLines.Add('');
-      mLines.Add(Say(AEnglish, THangTextId.NotSolvable));
+      mLines.Add(cTexts[THangTextId.NotSolvable].Pick(AEnglish));
       mLines.Add('');
       AddGroups(mLines, AAnalysis, True, AEnglish);
     end;

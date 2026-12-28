@@ -32,6 +32,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.DirectiveNames,

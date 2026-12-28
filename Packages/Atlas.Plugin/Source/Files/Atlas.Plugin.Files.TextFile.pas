@@ -134,21 +134,13 @@ type
   TTextFileText = (FileIsLockedByAnother, FormSavedAsBinaryPlease, FormSavedAsBinaryIs, FileIsReadOnly);
 
 const
-  cTexts: array[TAtlasLanguage, TTextFileText] of string = (
-    ('Datei ist von einem anderen Programm gesperrt und bleibt unverändert (%s)',
-     'binär gespeichertes Formular; bitte in der IDE als Text speichern',
-     'binär gespeichertes Formular wird nicht überschrieben',
-     'Datei ist schreibgeschützt und bleibt unverändert'),
-    ('File is locked by another program and stays unchanged (%s)',
-     'form saved as binary; please save it as text in the IDE',
-     'form saved as binary is not overwritten',
-     'File is read-only and stays unchanged'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TTextFileText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TTextFileText] of TAtlasUiText = (
+    (De: 'Datei ist von einem anderen Programm gesperrt und bleibt unverändert (%s)';
+     En: 'File is locked by another program and stays unchanged (%s)'),
+    (De: 'binär gespeichertes Formular; bitte in der IDE als Text speichern';
+     En: 'form saved as binary; please save it as text in the IDE'),
+    (De: 'binär gespeichertes Formular wird nicht überschrieben'; En: 'form saved as binary is not overwritten'),
+    (De: 'Datei ist schreibgeschützt und bleibt unverändert'; En: 'File is read-only and stays unchanged'));
 
 /// <summary>Ersetzt ATarget in einem Schritt durch ASource; EAtlasTextFileError, wenn ein fremdes Programm
 /// die Zieldatei auch nach den Versuchen von TAtlasAtomicReplace noch sperrt.</summary>
@@ -159,7 +151,7 @@ begin
   if not TAtlasAtomicReplace.Replace(ASource, ATarget, mError) then
   begin
     // Ohne Dateinamen: Die Meldung kann im Protokoll landen.
-    raise EAtlasTextFileError.CreateFmt(UiText(TTextFileText.FileIsLockedByAnother), [SysErrorMessage(mError)]);
+    raise EAtlasTextFileError.CreateFmt(cTexts[TTextFileText.FileIsLockedByAnother].Text, [SysErrorMessage(mError)]);
   end;
 end;
 
@@ -314,7 +306,7 @@ begin
   mBytes := ReadAllBytes(AFileName);
   if IsBinaryForm(mBytes) then
   begin
-    raise EAtlasTextFileError.Create(UiText(TTextFileText.FormSavedAsBinaryPlease));
+    raise EAtlasTextFileError.Create(cTexts[TTextFileText.FormSavedAsBinaryPlease].Text);
   end;
   Result := Decode(mBytes, ADefaultCodePage);
 end;
@@ -363,7 +355,7 @@ class procedure TAtlasTextFile.Save(const AFileName: string; const AContent: TAt
 begin
   if TFile.Exists(AFileName) and IsBinaryForm(ReadAllBytes(AFileName)) then
   begin
-    raise EAtlasTextFileError.Create(UiText(TTextFileText.FormSavedAsBinaryIs));
+    raise EAtlasTextFileError.Create(cTexts[TTextFileText.FormSavedAsBinaryIs].Text);
   end;
   Replace(AFileName, Encode(AContent));
 end;
@@ -410,12 +402,12 @@ begin
     mInPlace) = TTextWriteOutcome.ReadOnly then
   begin
     // Ohne Dateinamen: Die Meldung kann im Protokoll landen.
-    raise EAtlasTextFileError.Create(UiText(TTextFileText.FileIsReadOnly));
+    raise EAtlasTextFileError.Create(cTexts[TTextFileText.FileIsReadOnly].Text);
   end;
   TTextFiles.TidyLeftovers(mTarget, [cTemporaryExtension], cLeftoverMinutes);
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.TextFile', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.TextFile', cTexts);
 
 end.

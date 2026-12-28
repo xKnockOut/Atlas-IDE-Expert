@@ -127,6 +127,7 @@ uses
   System.RegularExpressions,
   Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Semantics.RtlMethodReferences,

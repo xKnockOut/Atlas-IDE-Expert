@@ -31,6 +31,7 @@ uses
   Atlas.Common.Index.Contract,
   Rules.Builtin.Properties.Shapes,
   Rules.Derived,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Text.Fuzzy,
   Atlas.Common.Findings.Contract,

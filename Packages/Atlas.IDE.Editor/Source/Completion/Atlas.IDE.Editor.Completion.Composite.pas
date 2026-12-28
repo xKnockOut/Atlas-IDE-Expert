@@ -150,15 +150,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TCompositeText] of string = (
-    ('Vervollständigung'),
-    ('Completion'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCompositeText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCompositeText] of TAtlasUiText = (
+    (De: 'Vervollständigung'; En: 'Completion'));
 
 function TimeLimitOf(ALimitMs: Integer): Integer;
 begin
@@ -428,7 +421,7 @@ end;
 
 class function TAtlasCompletionProviders.DefaultName: string;
 begin
-  Result := UiText(TCompositeText.Completion);
+  Result := cTexts[TCompositeText.Completion].Text;
 end;
 
 procedure TAtlasCompletionProviders.Add(const AProvider: IAtlasCompletionProvider);
@@ -523,6 +516,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Composite', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Completion.Composite', cTexts);
 
 end.

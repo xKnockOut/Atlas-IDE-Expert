@@ -130,35 +130,19 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TCrashCasesText] of string = (
-    ('überschritt das Zeitlimit von %d ms',
-     'löste %s aus',
-     'Absturz: ',
-     'Der Atlas-Server ist abgestürzt: ',
-     '- Methode: `',
-     '- Datei: `',
-     ', Zeile ',
-     '- Ausnahme: `',
-     '- Fall: `',
-     '` (Dateien als Anhang; nachstellen mit `AtlasServer --replay anfrage.json`)',
-     '- Atlas-Version: '),
-    ('exceeded the time limit of %d ms',
-     'raised %s',
-     'Crash: ',
-     'The Atlas server crashed: ',
-     '- Method: `',
-     '- File: `',
-     ', line ',
-     '- Exception: `',
-     '- Case: `',
-     '` (files attached; reproduce with `AtlasServer --replay anfrage.json`)',
-     '- Atlas version: '));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCrashCasesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCrashCasesText] of TAtlasUiText = (
+    (De: 'überschritt das Zeitlimit von %d ms'; En: 'exceeded the time limit of %d ms'),
+    (De: 'löste %s aus'; En: 'raised %s'),
+    (De: 'Absturz: '; En: 'Crash: '),
+    (De: 'Der Atlas-Server ist abgestürzt: '; En: 'The Atlas server crashed: '),
+    (De: '- Methode: `'; En: '- Method: `'),
+    (De: '- Datei: `'; En: '- File: `'),
+    (De: ', Zeile '; En: ', line '),
+    (De: '- Ausnahme: `'; En: '- Exception: `'),
+    (De: '- Fall: `'; En: '- Case: `'),
+    (De: '` (Dateien als Anhang; nachstellen mit `AtlasServer --replay anfrage.json`)';
+     En: '` (files attached; reproduce with `AtlasServer --replay anfrage.json`)'),
+    (De: '- Atlas-Version: '; En: '- Atlas version: '));
 
 { TAtlasCrashCase }
 
@@ -238,11 +222,11 @@ begin
   end;
   if ACase.Kind = 'timeout' then
   begin
-    mWhat := Format(UiText(TCrashCasesText.ExceededTheTimeLimitOf), [ATimeoutMs]);
+    mWhat := cTexts[TCrashCasesText.ExceededTheTimeLimitOf].Fmt([ATimeoutMs]);
   end
   else
   begin
-    mWhat := Format(UiText(TCrashCasesText.Raised), [ACase.ExceptionClass]);
+    mWhat := cTexts[TCrashCasesText.Raised].Fmt([ACase.ExceptionClass]);
   end;
   if mWhere <> '' then
   begin
@@ -364,7 +348,7 @@ end;
 
 class function TAtlasCrashCases.IssueTitle(const ACase: TAtlasCrashCase): string;
 begin
-  Result := UiText(TCrashCasesText.Crash) + ACase.Summary;
+  Result := cTexts[TCrashCasesText.Crash].Text + ACase.Summary;
 end;
 
 class function TAtlasCrashCases.IssueDescription(const ACase: TAtlasCrashCase): string;
@@ -393,30 +377,30 @@ begin
   end;
   mLines := TStringBuilder.Create;
   try
-    mLines.Append(UiText(TCrashCasesText.TheAtlasServerCrashed)).Append(ACase.Summary).Append('.').Append(sLineBreak);
+    mLines.Append(cTexts[TCrashCasesText.TheAtlasServerCrashed].Text).Append(ACase.Summary).AppendLine('.');
     mLines.Append(sLineBreak);
-    mLines.Append(UiText(TCrashCasesText.Method)).Append(ACase.Method).Append('`').Append(sLineBreak);
+    mLines.Append(cTexts[TCrashCasesText.Method].Text).Append(ACase.Method).Append('`').Append(sLineBreak);
     if ACase.FileName <> '' then
     begin
-      mLines.Append(UiText(TCrashCasesText.FileText)).Append(ExtractFileName(ACase.FileName)).Append('`');
+      mLines.Append(cTexts[TCrashCasesText.FileText].Text).Append(ExtractFileName(ACase.FileName)).Append('`');
       if ACase.Line >= 0 then
       begin
-        mLines.Append(UiText(TCrashCasesText.Line)).Append(IntToStr(ACase.Line + 1));
+        mLines.Append(cTexts[TCrashCasesText.Line].Text).Append(IntToStr(ACase.Line + 1));
       end;
       mLines.Append(sLineBreak);
     end;
     if ACase.ExceptionClass <> '' then
     begin
-      mLines.Append(UiText(TCrashCasesText.Exception)).Append(ACase.ExceptionClass).Append('`: ')
+      mLines.Append(cTexts[TCrashCasesText.Exception].Text).Append(ACase.ExceptionClass).Append('`: ')
         .Append(ACase.ExceptionMessage)
         .Append(sLineBreak);
     end;
     if ACase.Version <> '' then
     begin
-      mLines.Append(UiText(TCrashCasesText.AtlasVersion)).Append(ACase.Version).Append(sLineBreak);
+      mLines.Append(cTexts[TCrashCasesText.AtlasVersion].Text).Append(ACase.Version).Append(sLineBreak);
     end;
-    mLines.Append(UiText(TCrashCasesText.CaseText)).Append(ExtractFileName(ACase.Folder))
-      .Append(UiText(TCrashCasesText.FilesAttachedReproduceWithAtlasServer)).Append(sLineBreak);
+    mLines.Append(cTexts[TCrashCasesText.CaseText].Text).Append(ExtractFileName(ACase.Folder))
+      .Append(cTexts[TCrashCasesText.FilesAttachedReproduceWithAtlasServer].Text).Append(sLineBreak);
     if mStack <> '' then
     begin
       mLines.Append(sLineBreak).Append('```').Append(sLineBreak);
@@ -560,6 +544,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.CrashCases', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.CrashCases', cTexts);
 
 end.

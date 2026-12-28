@@ -89,37 +89,21 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TCrashesText] of string = (
-    ('Ausnahme 0x%.8X',
-     'ohne Fehler (Code 0)',
-     'Code 1 (unbehandelte Ausnahme oder von außen beendet)',
-     'Laufzeitfehler 217 (unbehandelte Ausnahme)',
-     'Exit-Code unbekannt (Prozess lief beim Ende der Verbindung noch)',
-     'Code %d',
-     'unter 1 s',
-     'Server beendet: %s nach %s',
-     '; letzte Anfrage %s',
-     '; offen: %s',
-     '; %d Zeilen auf stderr (%s)',
-     '; nichts auf stderr'),
-    ('Exception 0x%.8X',
-     'without error (code 0)',
-     'code 1 (unhandled exception or terminated from outside)',
-     'runtime error 217 (unhandled exception)',
-     'exit code unknown (process was still running when the connection ended)',
-     'code %d',
-     'under 1 s',
-     'Server ended: %s after %s',
-     '; last request %s',
-     '; open: %s',
-     '; %d lines on stderr (%s)',
-     '; nothing on stderr'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCrashesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCrashesText] of TAtlasUiText = (
+    (De: 'Ausnahme 0x%.8X'; En: 'Exception 0x%.8X'),
+    (De: 'ohne Fehler (Code 0)'; En: 'without error (code 0)'),
+    (De: 'Code 1 (unbehandelte Ausnahme oder von außen beendet)';
+     En: 'code 1 (unhandled exception or terminated from outside)'),
+    (De: 'Laufzeitfehler 217 (unbehandelte Ausnahme)'; En: 'runtime error 217 (unhandled exception)'),
+    (De: 'Exit-Code unbekannt (Prozess lief beim Ende der Verbindung noch)';
+     En: 'exit code unknown (process was still running when the connection ended)'),
+    (De: 'Code %d'; En: 'code %d'),
+    (De: 'unter 1 s'; En: 'under 1 s'),
+    (De: 'Server beendet: %s nach %s'; En: 'Server ended: %s after %s'),
+    (De: '; letzte Anfrage %s'; En: '; last request %s'),
+    (De: '; offen: %s'; En: '; open: %s'),
+    (De: '; %d Zeilen auf stderr (%s)'; En: '; %d lines on stderr (%s)'),
+    (De: '; nichts auf stderr'; En: '; nothing on stderr'));
 
 { TAtlasServerExits }
 
@@ -127,16 +111,22 @@ const
   // Bekannte Codes mit Namen; Describe nennt sie mit dem Code in Hex.
   cNamedExitCodes: array[0..13] of Cardinal = ($0EEDFADE, $40010004, $C0000005, $C0000017, $C000001D, $C0000094,
     $C0000096, $C00000FD, $C000013A, $C0000135, $C0000142, $C0000374, $C0000409, $C0000420);
-  cNamedExitTexts: array[TAtlasLanguage, 0..13] of string = (
-    ('unbehandelte Delphi-Ausnahme',
-     'von außen beendet (Abmelden oder Debugger)', 'Zugriffsverletzung', 'zu wenig Speicher',
-     'unzulässiger Befehl', 'Ganzzahl-Division durch null', 'privilegierter Befehl', 'Stapelüberlauf',
-     'mit Strg+C abgebrochen', 'DLL nicht gefunden', 'DLL-Initialisierung fehlgeschlagen', 'Heap beschädigt',
-     'Sicherheitsabbruch (Stackpuffer-Überlauf oder Fast-Fail)', 'Assertion fehlgeschlagen'),
-    ('unhandled Delphi exception', 'terminated from outside (logoff or debugger)', 'access violation',
-     'out of memory', 'illegal instruction', 'integer division by zero', 'privileged instruction', 'stack overflow',
-     'cancelled with Ctrl+C', 'DLL not found', 'DLL initialization failed', 'heap corrupted',
-     'security abort (stack buffer overrun or fast fail)', 'assertion failed'));
+  cNamedExitTexts: array[0..13] of TAtlasUiText = (
+    (De: 'unbehandelte Delphi-Ausnahme'; En: 'unhandled Delphi exception'),
+    (De: 'von außen beendet (Abmelden oder Debugger)'; En: 'terminated from outside (logoff or debugger)'),
+    (De: 'Zugriffsverletzung'; En: 'access violation'),
+    (De: 'zu wenig Speicher'; En: 'out of memory'),
+    (De: 'unzulässiger Befehl'; En: 'illegal instruction'),
+    (De: 'Ganzzahl-Division durch null'; En: 'integer division by zero'),
+    (De: 'privilegierter Befehl'; En: 'privileged instruction'),
+    (De: 'Stapelüberlauf'; En: 'stack overflow'),
+    (De: 'mit Strg+C abgebrochen'; En: 'cancelled with Ctrl+C'),
+    (De: 'DLL nicht gefunden'; En: 'DLL not found'),
+    (De: 'DLL-Initialisierung fehlgeschlagen'; En: 'DLL initialization failed'),
+    (De: 'Heap beschädigt'; En: 'heap corrupted'),
+    (De: 'Sicherheitsabbruch (Stackpuffer-Überlauf oder Fast-Fail)';
+     En: 'security abort (stack buffer overrun or fast fail)'),
+    (De: 'Assertion fehlgeschlagen'; En: 'assertion failed'));
 
 /// <summary>Name eines bekannten Codes aus NamedExitCodes; False für andere.</summary>
 function NamedExitText(ACode: Cardinal; out AText: string): Boolean;
@@ -147,7 +137,7 @@ begin
   begin
     if cNamedExitCodes[mIndex] = ACode then
     begin
-      AText := cNamedExitTexts[TAtlasTextLanguage.Current, mIndex];
+      AText := cNamedExitTexts[mIndex].Text;
       Exit(True);
     end;
   end;
@@ -177,11 +167,11 @@ begin
   end
   else if ACode >= cFirstExceptionCode then
   begin
-    Result := Format(UiText(TCrashesText.Exception0x8X), [ACode]);
+    Result := cTexts[TCrashesText.Exception0x8X].Fmt([ACode]);
   end
   else
   begin
-    Result := Format(UiText(TCrashesText.CodeNumber), [ACode]);
+    Result := cTexts[TCrashesText.CodeNumber].Fmt([ACode]);
   end;
 end;
 
@@ -191,13 +181,13 @@ class function TAtlasServerExits.Describe(ACode: Cardinal): string;
 begin
   case ACode of
     0:
-      Result := UiText(TCrashesText.WithoutErrorCode0);
+      Result := cTexts[TCrashesText.WithoutErrorCode0].Text;
     1:
-      Result := UiText(TCrashesText.Code1UnhandledExceptionOr);
+      Result := cTexts[TCrashesText.Code1UnhandledExceptionOr].Text;
     cRuntimeErrorExit:
-      Result := UiText(TCrashesText.RuntimeError217UnhandledException);
+      Result := cTexts[TCrashesText.RuntimeError217UnhandledException].Text;
     cUnknown:
-      Result := UiText(TCrashesText.ExitCodeUnknownProcessWas);
+      Result := cTexts[TCrashesText.ExitCodeUnknownProcessWas].Text;
   else
     Result := DescribeNamedExit(ACode);
   end;
@@ -209,7 +199,7 @@ var
 begin
   if AMs < MSecsPerSec then
   begin
-    Exit(UiText(TCrashesText.UnderOneSecond));
+    Exit(cTexts[TCrashesText.UnderOneSecond].Text);
   end;
   mSeconds := AMs div MSecsPerSec;
   if mSeconds < SecsPerMin then
@@ -226,22 +216,22 @@ end;
 class function TAtlasServerExits.Line(ACode: Cardinal; ARuntimeMs: Int64; const ALastMethod: string;
   const AOpenMethods: TArray<string>; AErrorLines: Integer): string;
 begin
-  Result := Format(UiText(TCrashesText.ServerEnded), [Describe(ACode), Runtime(ARuntimeMs)]);
+  Result := cTexts[TCrashesText.ServerEnded].Fmt([Describe(ACode), Runtime(ARuntimeMs)]);
   if ALastMethod <> '' then
   begin
-    Result := Result + Format(UiText(TCrashesText.LastRequest), [ALastMethod]);
+    Result := Result + cTexts[TCrashesText.LastRequest].Fmt([ALastMethod]);
   end;
   if Length(AOpenMethods) > 0 then
   begin
-    Result := Result + Format(UiText(TCrashesText.OpenRequests), [string.Join(', ', AOpenMethods)]);
+    Result := Result + cTexts[TCrashesText.OpenRequests].Fmt([string.Join(', ', AOpenMethods)]);
   end;
   if AErrorLines > 0 then
   begin
-    Result := Result + Format(UiText(TCrashesText.StderrLines), [AErrorLines, cStderrName]);
+    Result := Result + cTexts[TCrashesText.StderrLines].Fmt([AErrorLines, cStderrName]);
   end
   else
   begin
-    Result := Result + UiText(TCrashesText.NothingOnStderr);
+    Result := Result + cTexts[TCrashesText.NothingOnStderr].Text;
   end;
 end;
 
@@ -331,6 +321,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Crashes', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Crashes', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Crashes (cNamedExitTexts)', cNamedExitTexts);
 
 end.

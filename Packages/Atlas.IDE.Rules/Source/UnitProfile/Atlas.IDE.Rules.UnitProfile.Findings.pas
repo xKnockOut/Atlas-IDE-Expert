@@ -38,22 +38,13 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TFindingsText] of string = (
-    ('Befunde (%d)',
-     'Keine Befunde.',
-     'Der Atlas-Server läuft nicht; Befunde gibt es erst mit ihm.',
-     'Z. %d',
-     'Fenster „Atlas-Prüfung“'),
-    ('Findings (%d)',
-     'No findings.',
-     'The Atlas server is not running; findings need it.',
-     'L %d',
-     '“Atlas Findings” window'));
-
-function Text(AId: TFindingsText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TFindingsText] of TAtlasUiText = (
+    (De: 'Befunde (%d)'; En: 'Findings (%d)'),
+    (De: 'Keine Befunde.'; En: 'No findings.'),
+    (De: 'Der Atlas-Server läuft nicht; Befunde gibt es erst mit ihm.';
+     En: 'The Atlas server is not running; findings need it.'),
+    (De: 'Z. %d'; En: 'L %d'),
+    (De: 'Fenster „Atlas-Prüfung“'; En: '“Atlas Findings” window'));
 
 /// <summary>Erste Zeile von AText.</summary>
 function FirstLine(const AText: string): string;
@@ -93,16 +84,16 @@ var
   mText: string;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Format(Text(TFindingsText.Title), [Length(AProblems)]);
-  Result.ActionCaption := Text(TFindingsText.ShowWindow);
+  Result.Title := cTexts[TFindingsText.Title].Fmt([Length(AProblems)]);
+  Result.ActionCaption := cTexts[TFindingsText.ShowWindow].Text;
   if not AAvailable then
   begin
-    Result.Summary := Text(TFindingsText.NoServer);
+    Result.Summary := cTexts[TFindingsText.NoServer].Text;
     Exit;
   end;
   if AProblems = nil then
   begin
-    Result.Summary := Text(TFindingsText.NoFindings);
+    Result.Summary := cTexts[TFindingsText.NoFindings].Text;
     Exit;
   end;
   SetLength(Result.Items, Length(AProblems));
@@ -115,13 +106,12 @@ begin
       mText := mProblem.Code + ': ' + mText;
     end;
     Result.Items[mIndex] := TAtlasUnitProfileItem.Create(mText,
-      Format(Text(TFindingsText.Line), [mProblem.StartLine + 1]), MarkOf(mProblem.Severity), '',
+      cTexts[TFindingsText.Line].Fmt([mProblem.StartLine + 1]), MarkOf(mProblem.Severity), '',
       mProblem.StartLine, mProblem.StartCharacter);
   end;
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Rules.UnitProfile.Findings', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Rules.UnitProfile.Findings', cTexts);
 
 end.

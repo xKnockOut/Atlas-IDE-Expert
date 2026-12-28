@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Style.Tokens,
   Rules.Trees,

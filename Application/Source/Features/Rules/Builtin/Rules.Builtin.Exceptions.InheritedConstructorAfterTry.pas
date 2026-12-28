@@ -25,6 +25,7 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,

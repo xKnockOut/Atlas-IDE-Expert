@@ -88,6 +88,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TreeCache,
   System.SysUtils,
   System.StrUtils,

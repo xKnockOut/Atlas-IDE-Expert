@@ -198,127 +198,64 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TLinesText] of string = (
-    ('1 Anfrage übersprungen nach Absturz',
-     '%d Anfragen übersprungen nach Absturz',
-     'Server: läuft',
-     ' seit ',
-     ', %s im Mittel der letzten %d Anfragen',
-     ' (langsam)',
-     'Server: beendet',
-     'Server: abgestürzt',
-     ' um ',
-     'Server: wird gestartet',
-     'Server: Start fehlgeschlagen',
-     'Server: nicht gestartet',
-     'startet',
-     'übersprungen nach Absturz',
-     'Server langsam',
-     'Server abgestürzt',
-     'Server fehlt',
-     'Server startet',
-     'Server läuft, ',
-     'Server läuft langsam',
-     'Server läuft',
-     'Server beendet',
-     'Server-Start fehlgeschlagen',
-     'Server nicht gestartet',
-     'seit ',
-     'um ',
-     'Index: %d Units, Stand vom %s (Server läuft nicht)',
-     'Index: Server läuft nicht',
-     'Index: wird aufgebaut',
-     ', bisher %d Units',
-     'Index: %d Units',
-     ', vollständig indiziert ',
-     'Index: unbekannt',
-     'Index wird aufgebaut',
-     'Index unbekannt',
-     'Stand vom ',
-     'Server läuft nicht',
-     'indiziert ',
-     ' bereit',
-     ' (Update-Prüfung aus)',
-     ' (aktuell)',
-     ' (noch nicht geprüft)',
-     'installiert ',
-     'Update-Prüfung aus',
-     'aktuell',
-     'noch nicht geprüft',
-     'Datei: keine aktiv',
-     'Datei %s: noch nicht gespeichert',
-     'Datei %s: %s',
-     ' → %s beim Speichern',
-     ' (Prüfung fehlgeschlagen)',
-     'Prüfung fehlgeschlagen: %s',
-     ', Version %s',
-     'Index %d %%',
-     'Index …',
-     'Version: Atlas %s',
-     ', Update %s'),
-    ('1 request skipped after a crash',
-     '%d requests skipped after a crash',
-     'Server: running',
-     ' since ',
-     ', %s on average over the last %d requests',
-     ' (slow)',
-     'Server: stopped',
-     'Server: crashed',
-     ' at ',
-     'Server: starting',
-     'Server: start failed',
-     'Server: not started',
-     'starting',
-     'skipped after a crash',
-     'Server slow',
-     'Server crashed',
-     'Server missing',
-     'Server starting',
-     'Server running, ',
-     'Server running slowly',
-     'Server running',
-     'Server stopped',
-     'Server start failed',
-     'Server not started',
-     'since ',
-     'at ',
-     'Index: %d units, as of %s (server not running)',
-     'Index: server not running',
-     'Index: building',
-     ', %d units so far',
-     'Index: %d units',
-     ', fully indexed ',
-     'Index: unknown',
-     'Index building',
-     'Index unknown',
-     'as of ',
-     'Server not running',
-     'indexed ',
-     ' ready',
-     ' (update check off)',
-     ' (up to date)',
-     ' (not checked yet)',
-     'installed ',
-     'Update check off',
-     'up to date',
-     'not checked yet',
-     'File: none active',
-     'File %s: not saved yet',
-     'File %s: %s',
-     ' → %s on save',
-     ' (check failed)',
-     'check failed: %s',
-     ', version %s',
-     'Index %d %%',
-     'Index …',
-     'Version: Atlas %s',
-     ', update %s'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TLinesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TLinesText] of TAtlasUiText = (
+    (De: '1 Anfrage übersprungen nach Absturz'; En: '1 request skipped after a crash'),
+    (De: '%d Anfragen übersprungen nach Absturz'; En: '%d requests skipped after a crash'),
+    (De: 'Server: läuft'; En: 'Server: running'),
+    (De: ' seit '; En: ' since '),
+    (De: ', %s im Mittel der letzten %d Anfragen'; En: ', %s on average over the last %d requests'),
+    (De: ' (langsam)'; En: ' (slow)'),
+    (De: 'Server: beendet'; En: 'Server: stopped'),
+    (De: 'Server: abgestürzt'; En: 'Server: crashed'),
+    (De: ' um '; En: ' at '),
+    (De: 'Server: wird gestartet'; En: 'Server: starting'),
+    (De: 'Server: Start fehlgeschlagen'; En: 'Server: start failed'),
+    (De: 'Server: nicht gestartet'; En: 'Server: not started'),
+    (De: 'startet'; En: 'starting'),
+    (De: 'übersprungen nach Absturz'; En: 'skipped after a crash'),
+    (De: 'Server langsam'; En: 'Server slow'),
+    (De: 'Server abgestürzt'; En: 'Server crashed'),
+    (De: 'Server fehlt'; En: 'Server missing'),
+    (De: 'Server startet'; En: 'Server starting'),
+    (De: 'Server läuft, '; En: 'Server running, '),
+    (De: 'Server läuft langsam'; En: 'Server running slowly'),
+    (De: 'Server läuft'; En: 'Server running'),
+    (De: 'Server beendet'; En: 'Server stopped'),
+    (De: 'Server-Start fehlgeschlagen'; En: 'Server start failed'),
+    (De: 'Server nicht gestartet'; En: 'Server not started'),
+    (De: 'seit '; En: 'since '),
+    (De: 'um '; En: 'at '),
+    (De: 'Index: %d Units, Stand vom %s (Server läuft nicht)'; En: 'Index: %d units, as of %s (server not running)'),
+    (De: 'Index: Server läuft nicht'; En: 'Index: server not running'),
+    (De: 'Index: wird aufgebaut'; En: 'Index: building'),
+    (De: ', bisher %d Units'; En: ', %d units so far'),
+    (De: 'Index: %d Units'; En: 'Index: %d units'),
+    (De: ', vollständig indiziert '; En: ', fully indexed '),
+    (De: 'Index: unbekannt'; En: 'Index: unknown'),
+    (De: 'Index wird aufgebaut'; En: 'Index building'),
+    (De: 'Index unbekannt'; En: 'Index unknown'),
+    (De: 'Stand vom '; En: 'as of '),
+    (De: 'Server läuft nicht'; En: 'Server not running'),
+    (De: 'indiziert '; En: 'indexed '),
+    (De: ' bereit'; En: ' ready'),
+    (De: ' (Update-Prüfung aus)'; En: ' (update check off)'),
+    (De: ' (aktuell)'; En: ' (up to date)'),
+    (De: ' (noch nicht geprüft)'; En: ' (not checked yet)'),
+    (De: 'installiert '; En: 'installed '),
+    (De: 'Update-Prüfung aus'; En: 'Update check off'),
+    (De: 'aktuell'; En: 'up to date'),
+    (De: 'noch nicht geprüft'; En: 'not checked yet'),
+    (De: 'Datei: keine aktiv'; En: 'File: none active'),
+    (De: 'Datei %s: noch nicht gespeichert'; En: 'File %s: not saved yet'),
+    (De: 'Datei %s: %s'; En: 'File %s: %s'),
+    (De: ' → %s beim Speichern'; En: ' → %s on save'),
+    (De: ' (Prüfung fehlgeschlagen)'; En: ' (check failed)'),
+    (De: 'Prüfung fehlgeschlagen: %s'; En: 'check failed: %s'),
+    (De: ', Version %s'; En: ', version %s'),
+    (De: 'Index %d %%'; En: 'Index %d %%'),
+    (De: 'Index …'; En: 'Index …'),
+    (De: 'Version: Atlas %s'; En: 'Version: Atlas %s'),
+    (De: ', Update %s'; En: ', update %s'));
 
 function Milliseconds(AValue: Double): string;
 begin
@@ -336,11 +273,11 @@ begin
   Result := '';
   if AInfo.Skipped = 1 then
   begin
-    Result := UiText(TLinesText.N1RequestSkippedAfterA);
+    Result := cTexts[TLinesText.N1RequestSkippedAfterA].Text;
   end
   else if AInfo.Skipped > 1 then
   begin
-    Result := Format(UiText(TLinesText.RequestsSkippedAfterACrash), [AInfo.Skipped]);
+    Result := cTexts[TLinesText.RequestsSkippedAfterACrash].Fmt([AInfo.Skipped]);
   end;
 end;
 
@@ -369,18 +306,18 @@ end;
 
 function RunningText(const AInfo: TAtlasServerInfo; ANow: TDateTime): string;
 begin
-  Result := UiText(TLinesText.ServerRunning);
+  Result := cTexts[TLinesText.ServerRunning].Text;
   if AInfo.Since > 0 then
   begin
-    Result := Result + UiText(TLinesText.Since) + TAtlasStatusLines.When(AInfo.Since, ANow);
+    Result := Result + cTexts[TLinesText.Since].Text + TAtlasStatusLines.When(AInfo.Since, ANow);
   end;
   if AInfo.Samples > 0 then
   begin
-    Result := Result + Format(UiText(TLinesText.OnAverageOverTheLast), [Milliseconds(AInfo.AverageMs),
+    Result := Result + cTexts[TLinesText.OnAverageOverTheLast].Fmt([Milliseconds(AInfo.AverageMs),
       AInfo.Samples]);
     if AInfo.AverageMs >= TAtlasStatusLines.cSlowMs then
     begin
-      Result := Result + UiText(TLinesText.Slow);
+      Result := Result + cTexts[TLinesText.Slow].Text;
     end;
   end;
   if AInfo.Skipped > 0 then
@@ -393,15 +330,15 @@ function StoppedText(const AInfo: TAtlasServerInfo; ANow: TDateTime): string;
 begin
   if AInfo.Ended then
   begin
-    Result := UiText(TLinesText.ServerStopped);
+    Result := cTexts[TLinesText.ServerStopped].Text;
   end
   else
   begin
-    Result := UiText(TLinesText.ServerCrashed);
+    Result := cTexts[TLinesText.ServerCrashed].Text;
   end;
   if AInfo.Since > 0 then
   begin
-    Result := Result + UiText(TLinesText.AtText) + TAtlasStatusLines.When(AInfo.Since, ANow);
+    Result := Result + cTexts[TLinesText.AtText].Text + TAtlasStatusLines.When(AInfo.Since, ANow);
   end;
   if not AInfo.Ended and (AInfo.Error <> '') then
   begin
@@ -426,25 +363,25 @@ class function TAtlasStatusLines.ServerText(const AInfo: TAtlasServerInfo; ANow:
 begin
   case AInfo.Phase of
     TAtlasServerPhase.Starting:
-      Result := UiText(TLinesText.ServerStarting);
+      Result := cTexts[TLinesText.ServerStarting].Text;
     TAtlasServerPhase.Running:
       Result := RunningText(AInfo, ANow);
     TAtlasServerPhase.Stopped:
       Result := StoppedText(AInfo, ANow);
     TAtlasServerPhase.Failed:
       begin
-        Result := UiText(TLinesText.ServerStartFailed);
+        Result := cTexts[TLinesText.ServerStartFailed].Text;
         if AInfo.Error <> '' then
         begin
           Result := Result + ' (' + AInfo.Error + ')';
         end;
       end;
   else
-    Result := UiText(TLinesText.ServerNotStarted);
+    Result := cTexts[TLinesText.ServerNotStarted].Text;
   end;
   if AInfo.Version <> '' then
   begin
-    Result := Result + Format(UiText(TLinesText.VersionSuffix), [AInfo.Version]);
+    Result := Result + cTexts[TLinesText.VersionSuffix].Fmt([AInfo.Version]);
   end;
 end;
 
@@ -484,15 +421,15 @@ class function TAtlasStatusLines.ServerSummary(const AInfo: TAtlasServerInfo): s
 begin
   case AInfo.Phase of
     TAtlasServerPhase.Starting:
-      Result := UiText(TLinesText.Starting);
+      Result := cTexts[TLinesText.Starting].Text;
     TAtlasServerPhase.Running:
       if AInfo.Skipped > 0 then
       begin
-        Result := UiText(TLinesText.SkippedAfterACrash);
+        Result := cTexts[TLinesText.SkippedAfterACrash].Text;
       end
       else if IsSlow(AInfo) then
       begin
-        Result := UiText(TLinesText.ServerSlow);
+        Result := cTexts[TLinesText.ServerSlow].Text;
       end
       else
       begin
@@ -505,10 +442,10 @@ begin
       end
       else
       begin
-        Result := UiText(TLinesText.ServerCrashed2);
+        Result := cTexts[TLinesText.ServerCrashed2].Text;
       end;
     TAtlasServerPhase.Failed:
-      Result := UiText(TLinesText.ServerMissing);
+      Result := cTexts[TLinesText.ServerMissing].Text;
   else
     Result := '';
   end;
@@ -518,33 +455,33 @@ class function TAtlasStatusLines.ServerBrief(const AInfo: TAtlasServerInfo): str
 begin
   case AInfo.Phase of
     TAtlasServerPhase.Starting:
-      Result := UiText(TLinesText.ServerStarting2);
+      Result := cTexts[TLinesText.ServerStarting2].Text;
     TAtlasServerPhase.Running:
       if AInfo.Skipped > 0 then
       begin
-        Result := UiText(TLinesText.ServerRunning2) + SkippedText(AInfo);
+        Result := cTexts[TLinesText.ServerRunning2].Text + SkippedText(AInfo);
       end
       else if IsSlow(AInfo) then
       begin
-        Result := UiText(TLinesText.ServerRunningSlowly);
+        Result := cTexts[TLinesText.ServerRunningSlowly].Text;
       end
       else
       begin
-        Result := UiText(TLinesText.ServerRunning3);
+        Result := cTexts[TLinesText.ServerRunning3].Text;
       end;
     TAtlasServerPhase.Stopped:
       if AInfo.Ended then
       begin
-        Result := UiText(TLinesText.ServerStopped2);
+        Result := cTexts[TLinesText.ServerStopped2].Text;
       end
       else
       begin
-        Result := UiText(TLinesText.ServerCrashed2);
+        Result := cTexts[TLinesText.ServerCrashed2].Text;
       end;
     TAtlasServerPhase.Failed:
-      Result := UiText(TLinesText.ServerStartFailed2);
+      Result := cTexts[TLinesText.ServerStartFailed2].Text;
   else
-    Result := UiText(TLinesText.ServerNotStarted2);
+    Result := cTexts[TLinesText.ServerNotStarted2].Text;
   end;
 end;
 
@@ -564,7 +501,7 @@ begin
       begin
         if AInfo.Since > 0 then
         begin
-          mSince := UiText(TLinesText.Since2) + When(AInfo.Since, ANow);
+          mSince := cTexts[TLinesText.Since2].Text + When(AInfo.Since, ANow);
         end;
         if AInfo.Skipped > 0 then
         begin
@@ -575,7 +512,7 @@ begin
       begin
         if AInfo.Since > 0 then
         begin
-          mSince := UiText(TLinesText.AtText2) + When(AInfo.Since, ANow);
+          mSince := cTexts[TLinesText.AtText2].Text + When(AInfo.Since, ANow);
         end;
         if not AInfo.Ended then
         begin
@@ -602,36 +539,36 @@ begin
     // Ohne Server nur gespeicherte Werte (#754).
     if (AInfo.Units >= 0) and (AInfo.StoredAt > 0) then
     begin
-      Result := Format(UiText(TLinesText.IndexUnitsAsOfServer), [AInfo.Units, When(AInfo.StoredAt, ANow)]);
+      Result := cTexts[TLinesText.IndexUnitsAsOfServer].Fmt([AInfo.Units, When(AInfo.StoredAt, ANow)]);
     end
     else
     begin
-      Result := UiText(TLinesText.IndexServerNotRunning);
+      Result := cTexts[TLinesText.IndexServerNotRunning].Text;
     end;
   end
   else if AInfo.Indexing then
   begin
-    Result := UiText(TLinesText.IndexBuilding);
+    Result := cTexts[TLinesText.IndexBuilding].Text;
     if AInfo.Percent >= 0 then
     begin
       Result := Result + Format(' (%d %%)', [AInfo.Percent]);
     end;
     if AInfo.Units >= 0 then
     begin
-      Result := Result + Format(UiText(TLinesText.UnitsSoFar), [AInfo.Units]);
+      Result := Result + cTexts[TLinesText.UnitsSoFar].Fmt([AInfo.Units]);
     end;
   end
   else if AInfo.Units >= 0 then
   begin
-    Result := Format(UiText(TLinesText.IndexUnits), [AInfo.Units]);
+    Result := cTexts[TLinesText.IndexUnits].Fmt([AInfo.Units]);
     if AInfo.FullAt > 0 then
     begin
-      Result := Result + UiText(TLinesText.FullyIndexed) + When(AInfo.FullAt, ANow);
+      Result := Result + cTexts[TLinesText.FullyIndexed].Text + When(AInfo.FullAt, ANow);
     end;
   end
   else
   begin
-    Result := UiText(TLinesText.IndexUnknown);
+    Result := cTexts[TLinesText.IndexUnknown].Text;
   end;
 end;
 
@@ -663,11 +600,11 @@ begin
   end
   else if AInfo.Percent >= 0 then
   begin
-    Result := Format(UiText(TLinesText.IndexPercent), [AInfo.Percent]);
+    Result := cTexts[TLinesText.IndexPercent].Fmt([AInfo.Percent]);
   end
   else
   begin
-    Result := UiText(TLinesText.IndexBusy);
+    Result := cTexts[TLinesText.IndexBusy].Text;
   end;
 end;
 
@@ -675,15 +612,15 @@ class function TAtlasStatusLines.IndexBrief(const AInfo: TAtlasIndexInfo): strin
 begin
   if not AInfo.Offline and AInfo.Indexing then
   begin
-    Result := UiText(TLinesText.IndexBuilding2);
+    Result := cTexts[TLinesText.IndexBuilding2].Text;
   end
   else if (AInfo.Units >= 0) and (not AInfo.Offline or (AInfo.StoredAt > 0)) then
   begin
-    Result := Format(UiText(TLinesText.IndexUnits), [AInfo.Units]);
+    Result := cTexts[TLinesText.IndexUnits].Fmt([AInfo.Units]);
   end
   else
   begin
-    Result := UiText(TLinesText.IndexUnknown2);
+    Result := cTexts[TLinesText.IndexUnknown2].Text;
   end;
 end;
 
@@ -699,11 +636,11 @@ begin
   begin
     if (AInfo.Units >= 0) and (AInfo.StoredAt > 0) then
     begin
-      Result := UiText(TLinesText.AsOf) + When(AInfo.StoredAt, ANow);
+      Result := cTexts[TLinesText.AsOf].Text + When(AInfo.StoredAt, ANow);
     end
     else
     begin
-      Result := UiText(TLinesText.ServerNotRunning);
+      Result := cTexts[TLinesText.ServerNotRunning].Text;
     end;
   end
   else if AInfo.Indexing then
@@ -715,7 +652,7 @@ begin
   end
   else if (AInfo.Units >= 0) and (AInfo.FullAt > 0) then
   begin
-    Result := UiText(TLinesText.Indexed) + When(AInfo.FullAt, ANow);
+    Result := cTexts[TLinesText.Indexed].Text + When(AInfo.FullAt, ANow);
   end;
 end;
 
@@ -726,10 +663,10 @@ end;
 
 class function TAtlasStatusLines.VersionText(const AInfo: TAtlasVersionInfo): string;
 begin
-  Result := Format(UiText(TLinesText.VersionLine), [AInfo.Installed]);
+  Result := cTexts[TLinesText.VersionLine].Fmt([AInfo.Installed]);
   if UpdateAvailable(AInfo) then
   begin
-    Result := Result + Format(UiText(TLinesText.UpdateSuffix), [AInfo.Available]) + UiText(TLinesText.Ready);
+    Result := Result + cTexts[TLinesText.UpdateSuffix].Fmt([AInfo.Available]) + cTexts[TLinesText.Ready].Text;
     if AInfo.Install <> '' then
     begin
       Result := Result + ' (' + AInfo.Install + ')';
@@ -737,20 +674,20 @@ begin
   end
   else if not AInfo.CheckEnabled then
   begin
-    Result := Result + UiText(TLinesText.UpdateCheckOff);
+    Result := Result + cTexts[TLinesText.UpdateCheckOff].Text;
   end
   else if AInfo.Failure <> '' then
   begin
     // Ohne Antwort ist unbekannt, ob es eine neuere Version gibt: nie „aktuell“.
-    Result := Result + UiText(TLinesText.CheckFailed);
+    Result := Result + cTexts[TLinesText.CheckFailed].Text;
   end
   else if AInfo.Checked then
   begin
-    Result := Result + UiText(TLinesText.UpToDate);
+    Result := Result + cTexts[TLinesText.UpToDate].Text;
   end
   else
   begin
-    Result := Result + UiText(TLinesText.NotCheckedYet);
+    Result := Result + cTexts[TLinesText.NotCheckedYet].Text;
   end;
 end;
 
@@ -786,7 +723,7 @@ class function TAtlasStatusLines.VersionBrief(const AInfo: TAtlasVersionInfo): s
 begin
   if UpdateAvailable(AInfo) then
   begin
-    Result := 'Update ' + AInfo.Available + UiText(TLinesText.Ready);
+    Result := 'Update ' + AInfo.Available + cTexts[TLinesText.Ready].Text;
   end
   else
   begin
@@ -802,23 +739,23 @@ begin
   end
   else if UpdateAvailable(AInfo) then
   begin
-    Result := UiText(TLinesText.Installed) + AInfo.Installed;
+    Result := cTexts[TLinesText.Installed].Text + AInfo.Installed;
   end
   else if not AInfo.CheckEnabled then
   begin
-    Result := UiText(TLinesText.UpdateCheckOff2);
+    Result := cTexts[TLinesText.UpdateCheckOff2].Text;
   end
   else if AInfo.Failure <> '' then
   begin
-    Result := Format(UiText(TLinesText.CheckFailed2), [AInfo.Failure]);
+    Result := cTexts[TLinesText.CheckFailed2].Fmt([AInfo.Failure]);
   end
   else if AInfo.Checked then
   begin
-    Result := UiText(TLinesText.UpToDate2);
+    Result := cTexts[TLinesText.UpToDate2].Text;
   end
   else
   begin
-    Result := UiText(TLinesText.NotCheckedYet2);
+    Result := cTexts[TLinesText.NotCheckedYet2].Text;
   end;
 end;
 
@@ -826,19 +763,19 @@ class function TAtlasStatusLines.FileText(const AInfo: TAtlasFileInfo): string;
 begin
   if AInfo.Name = '' then
   begin
-    Exit(UiText(TLinesText.FileNoneActive));
+    Exit(cTexts[TLinesText.FileNoneActive].Text);
   end;
   if not AInfo.Known then
   begin
-    Result := Format(UiText(TLinesText.FileNotSavedYet), [AInfo.Name]);
+    Result := cTexts[TLinesText.FileNotSavedYet].Fmt([AInfo.Name]);
   end
   else
   begin
-    Result := Format(UiText(TLinesText.FileText), [AInfo.Name, AInfo.Format.Text]);
+    Result := cTexts[TLinesText.FileText].Fmt([AInfo.Name, AInfo.Format.Text]);
   end;
   if AInfo.HasTarget then
   begin
-    Result := Result + Format(UiText(TLinesText.OnSave), [AInfo.Target.Text]);
+    Result := Result + cTexts[TLinesText.OnSave].Fmt([AInfo.Target.Text]);
   end;
 end;
 
@@ -875,6 +812,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Status.Lines', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Status.Lines', cTexts);
 
 end.

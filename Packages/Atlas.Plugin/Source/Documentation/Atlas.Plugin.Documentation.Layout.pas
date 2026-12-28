@@ -320,96 +320,71 @@ type
     ItemImplementationNote);
 
 const
-  cDocLabels: array[TAtlasLanguage, TDocLabel] of string = (
-    ('PARAMETER',
-     'TYPPARAMETER',
-     'RÜCKGABE',
-     'WERT',
-     'AUSNAHMEN',
-     'HINWEISE',
-     'BEISPIEL',
-     'SIEHE AUCH',
-     'BEGRÜNDUNG',
-     'ANMERKUNG ZUR UMSETZUNG',
-     'Doku am Rumpf · %s',
-     'nicht dokumentiert',
-     'Mehr anzeigen ▾',
-     'Weniger anzeigen ▴',
-     '%d Parameter',
-     '%d Parameter',
-     '%d Typparameter',
-     '%d Typparameter',
-     '%d Ausnahme',
-     '%d Ausnahmen',
-     '%d weitere Begründung',
-     '%d weitere Begründungen',
-     'Rückgabe',
-     'Wert',
-     'Hinweis',
-     'Beispiel',
-     'Siehe auch',
-     'Anmerkung'),
-    ('PARAMETERS',
-     'TYPE PARAMETERS',
-     'RETURNS',
-     'VALUE',
-     'EXCEPTIONS',
-     'REMARKS',
-     'EXAMPLE',
-     'SEE ALSO',
-     'RATIONALE',
-     'IMPLEMENTATION NOTE',
-     'Doc at body · %s',
-     'not documented',
-     'Show more ▾',
-     'Show less ▴',
-     '%d parameter',
-     '%d parameters',
-     '%d type parameter',
-     '%d type parameters',
-     '%d exception',
-     '%d exceptions',
-     '%d more rationale',
-     '%d more rationales',
-     'Returns',
-     'Value',
-     'Remark',
-     'Example',
-     'See also',
-     'Note'));
+  cDocLabels: array[TDocLabel] of TAtlasUiText = (
+    (De: 'PARAMETER'; En: 'PARAMETERS'),
+    (De: 'TYPPARAMETER'; En: 'TYPE PARAMETERS'),
+    (De: 'RÜCKGABE'; En: 'RETURNS'),
+    (De: 'WERT'; En: 'VALUE'),
+    (De: 'AUSNAHMEN'; En: 'EXCEPTIONS'),
+    (De: 'HINWEISE'; En: 'REMARKS'),
+    (De: 'BEISPIEL'; En: 'EXAMPLE'),
+    (De: 'SIEHE AUCH'; En: 'SEE ALSO'),
+    (De: 'BEGRÜNDUNG'; En: 'RATIONALE'),
+    (De: 'ANMERKUNG ZUR UMSETZUNG'; En: 'IMPLEMENTATION NOTE'),
+    (De: 'Doku am Rumpf · %s'; En: 'Doc at body · %s'),
+    (De: 'nicht dokumentiert'; En: 'not documented'),
+    (De: 'Mehr anzeigen ▾'; En: 'Show more ▾'),
+    (De: 'Weniger anzeigen ▴'; En: 'Show less ▴'),
+    (De: '%d Parameter'; En: '%d parameter'),
+    (De: '%d Parameter'; En: '%d parameters'),
+    (De: '%d Typparameter'; En: '%d type parameter'),
+    (De: '%d Typparameter'; En: '%d type parameters'),
+    (De: '%d Ausnahme'; En: '%d exception'),
+    (De: '%d Ausnahmen'; En: '%d exceptions'),
+    (De: '%d weitere Begründung'; En: '%d more rationale'),
+    (De: '%d weitere Begründungen'; En: '%d more rationales'),
+    (De: 'Rückgabe'; En: 'Returns'),
+    (De: 'Wert'; En: 'Value'),
+    (De: 'Hinweis'; En: 'Remark'),
+    (De: 'Beispiel'; En: 'Example'),
+    (De: 'Siehe auch'; En: 'See also'),
+    (De: 'Anmerkung'; En: 'Note'));
 
 { TAtlasDocLabels }
 
 class function TAtlasDocLabels.ForLanguage(ALanguage: TAtlasLanguage): TAtlasDocLabels;
+var
+  mEnglish: Boolean;
 begin
-  Result.Params := cDocLabels[ALanguage, TDocLabel.Params];
-  Result.TypeParams := cDocLabels[ALanguage, TDocLabel.TypeParams];
-  Result.Returns := cDocLabels[ALanguage, TDocLabel.Returns];
-  Result.Value := cDocLabels[ALanguage, TDocLabel.Value];
-  Result.Exceptions := cDocLabels[ALanguage, TDocLabel.Exceptions];
-  Result.Remarks := cDocLabels[ALanguage, TDocLabel.Remarks];
-  Result.Example := cDocLabels[ALanguage, TDocLabel.Example];
-  Result.SeeAlso := cDocLabels[ALanguage, TDocLabel.SeeAlso];
-  Result.Rationale := cDocLabels[ALanguage, TDocLabel.Rationale];
-  Result.ImplementationNote := cDocLabels[ALanguage, TDocLabel.ImplementationNote];
-  Result.DocAtBody := cDocLabels[ALanguage, TDocLabel.DocAtBody];
-  Result.Undocumented := cDocLabels[ALanguage, TDocLabel.Undocumented];
-  Result.More := cDocLabels[ALanguage, TDocLabel.More];
-  Result.Less := cDocLabels[ALanguage, TDocLabel.Less];
-  Result.CountParam := cDocLabels[ALanguage, TDocLabel.CountParam];
-  Result.CountParams := cDocLabels[ALanguage, TDocLabel.CountParams];
-  Result.CountTypeParam := cDocLabels[ALanguage, TDocLabel.CountTypeParam];
-  Result.CountTypeParams := cDocLabels[ALanguage, TDocLabel.CountTypeParams];
-  Result.CountException := cDocLabels[ALanguage, TDocLabel.CountException];
-  Result.CountExceptions := cDocLabels[ALanguage, TDocLabel.CountExceptions];
-  Result.CountRationale := cDocLabels[ALanguage, TDocLabel.CountRationale];
-  Result.CountRationales := cDocLabels[ALanguage, TDocLabel.CountRationales];
-  Result.ItemReturns := cDocLabels[ALanguage, TDocLabel.ItemReturns];
-  Result.ItemValue := cDocLabels[ALanguage, TDocLabel.ItemValue];
-  Result.ItemRemarks := cDocLabels[ALanguage, TDocLabel.ItemRemarks];
-  Result.ItemExample := cDocLabels[ALanguage, TDocLabel.ItemExample];
-  Result.ItemSeeAlso := cDocLabels[ALanguage, TDocLabel.ItemSeeAlso];
-  Result.ItemImplementationNote := cDocLabels[ALanguage, TDocLabel.ItemImplementationNote];
+  mEnglish := ALanguage = TAtlasLanguage.English;
+  Result.Params := cDocLabels[TDocLabel.Params].Pick(mEnglish);
+  Result.TypeParams := cDocLabels[TDocLabel.TypeParams].Pick(mEnglish);
+  Result.Returns := cDocLabels[TDocLabel.Returns].Pick(mEnglish);
+  Result.Value := cDocLabels[TDocLabel.Value].Pick(mEnglish);
+  Result.Exceptions := cDocLabels[TDocLabel.Exceptions].Pick(mEnglish);
+  Result.Remarks := cDocLabels[TDocLabel.Remarks].Pick(mEnglish);
+  Result.Example := cDocLabels[TDocLabel.Example].Pick(mEnglish);
+  Result.SeeAlso := cDocLabels[TDocLabel.SeeAlso].Pick(mEnglish);
+  Result.Rationale := cDocLabels[TDocLabel.Rationale].Pick(mEnglish);
+  Result.ImplementationNote := cDocLabels[TDocLabel.ImplementationNote].Pick(mEnglish);
+  Result.DocAtBody := cDocLabels[TDocLabel.DocAtBody].Pick(mEnglish);
+  Result.Undocumented := cDocLabels[TDocLabel.Undocumented].Pick(mEnglish);
+  Result.More := cDocLabels[TDocLabel.More].Pick(mEnglish);
+  Result.Less := cDocLabels[TDocLabel.Less].Pick(mEnglish);
+  Result.CountParam := cDocLabels[TDocLabel.CountParam].Pick(mEnglish);
+  Result.CountParams := cDocLabels[TDocLabel.CountParams].Pick(mEnglish);
+  Result.CountTypeParam := cDocLabels[TDocLabel.CountTypeParam].Pick(mEnglish);
+  Result.CountTypeParams := cDocLabels[TDocLabel.CountTypeParams].Pick(mEnglish);
+  Result.CountException := cDocLabels[TDocLabel.CountException].Pick(mEnglish);
+  Result.CountExceptions := cDocLabels[TDocLabel.CountExceptions].Pick(mEnglish);
+  Result.CountRationale := cDocLabels[TDocLabel.CountRationale].Pick(mEnglish);
+  Result.CountRationales := cDocLabels[TDocLabel.CountRationales].Pick(mEnglish);
+  Result.ItemReturns := cDocLabels[TDocLabel.ItemReturns].Pick(mEnglish);
+  Result.ItemValue := cDocLabels[TDocLabel.ItemValue].Pick(mEnglish);
+  Result.ItemRemarks := cDocLabels[TDocLabel.ItemRemarks].Pick(mEnglish);
+  Result.ItemExample := cDocLabels[TDocLabel.ItemExample].Pick(mEnglish);
+  Result.ItemSeeAlso := cDocLabels[TDocLabel.ItemSeeAlso].Pick(mEnglish);
+  Result.ItemImplementationNote := cDocLabels[TDocLabel.ItemImplementationNote].Pick(mEnglish);
 end;
 
 class function TAtlasDocLabels.German: TAtlasDocLabels;
@@ -662,7 +637,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Documentation.Layout', cDocLabels[TAtlasLanguage.German],
-    cDocLabels[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Documentation.Layout', cDocLabels);
 
 end.

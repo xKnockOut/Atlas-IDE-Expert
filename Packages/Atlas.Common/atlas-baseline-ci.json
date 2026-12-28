@@ -56,15 +56,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Localization/Atlas.Common.Localization.Texts.pas",
-      "rule": "linear-lookup-in-loop",
-      "fingerprint": "426dd4d5",
-      "count": 1,
-      "routine": "TAtlasTextTables.Placeholders",
-      "context": "ec65aa3a",
-      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
       "path": "Source/Logging/Atlas.Common.Logging.RotatingFileStream.pas",
       "rule": "unused-suppression",
       "fingerprint": "3ae974e6",

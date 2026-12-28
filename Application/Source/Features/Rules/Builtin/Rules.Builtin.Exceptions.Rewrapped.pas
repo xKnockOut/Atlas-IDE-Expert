@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Rules.Trees,
   Rules.Builtin.Exceptions.Shared;
 

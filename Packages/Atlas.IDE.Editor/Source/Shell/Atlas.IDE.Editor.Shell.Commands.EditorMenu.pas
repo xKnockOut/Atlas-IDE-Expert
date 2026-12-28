@@ -68,15 +68,10 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TEditorMenuText] of string = (
-    ('Bearbeiten', 'Suchen und analysieren', 'Befunde'),
-    ('Edit', 'Search and analyze', 'Findings'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TEditorMenuText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TEditorMenuText] of TAtlasUiText = (
+    (De: 'Bearbeiten'; En: 'Edit'),
+    (De: 'Suchen und analysieren'; En: 'Search and analyze'),
+    (De: 'Befunde'; En: 'Findings'));
 
 /// <summary>Hat die Unit Regionen?</summary>
 function UnitHasRegions(const AContext: TAtlasMenuContext): Boolean;
@@ -266,7 +261,7 @@ end;
 
 class procedure TAtlasEditorMenu.AddEditing(AMenu: TAtlasIdeContextMenu);
 begin
-  AMenu.BeginGroup(UiText(TEditorMenuText.Edit), GroupKey(TAtlasContextMenuGroup.Edit), nil);
+  AMenu.BeginGroup(cTexts[TEditorMenuText.Edit].Text, GroupKey(TAtlasContextMenuGroup.Edit), nil);
   AMenu.Add('Atlas.ExpandSelection', TAtlasStrings.Text(TAtlasTextId.EditorExpand),
     function: Integer
     begin
@@ -358,7 +353,7 @@ end;
 
 class procedure TAtlasEditorMenu.AddLookups(AMenu: TAtlasIdeContextMenu);
 begin
-  AMenu.BeginGroup(UiText(TEditorMenuText.Analysis), GroupKey(TAtlasContextMenuGroup.Analysis), nil);
+  AMenu.BeginGroup(cTexts[TEditorMenuText.Analysis].Text, GroupKey(TAtlasContextMenuGroup.Analysis), nil);
   AMenu.Add('Atlas.References', TAtlasStrings.Text(TAtlasTextId.MenuReferences), nil,
     procedure
     begin
@@ -392,7 +387,7 @@ class procedure TAtlasEditorMenu.AddProblems(AMenu: TAtlasIdeContextMenu);
 begin
   // Nächster/vorheriger Befund (#509).
   // Mit der Zahl der Befunde der Datei, etwa „Befunde (3)“.
-  AMenu.BeginGroup(UiText(TEditorMenuText.Findings), GroupKey(TAtlasContextMenuGroup.Findings),
+  AMenu.BeginGroup(cTexts[TEditorMenuText.Findings].Text, GroupKey(TAtlasContextMenuGroup.Findings),
     function: Integer
     begin
       Result := TAtlasEditorMenuState.ProblemCount;
@@ -462,7 +457,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Shell.Commands.EditorMenu', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Shell.Commands.EditorMenu', cTexts);
 
 end.

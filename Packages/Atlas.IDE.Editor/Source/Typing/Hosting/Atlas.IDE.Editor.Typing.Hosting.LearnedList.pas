@@ -121,29 +121,36 @@ uses
   Atlas.Vcl.Controls.WrapLabel;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasLearnedText] of string = (
-    ('Gelernte Vorschläge',
-      'Was im Projekt meist auf einen Auslöser folgt. Das Kästchen schaltet ein Muster ab, „Vergessen“ löscht, wie ' +
-      'oft es übernommen oder verworfen wurde.',
-      'Noch keine Muster ab zwei Stellen. Atlas lernt beim Indizieren aus dem Projekt und aus suggestions.patterns ' +
-      'in atlas.json.',
-      'Die Liste ist nicht verfügbar: Der Atlas-Server läuft nicht oder antwortet nicht.',
-      'Auslöser', 'Folge', 'Anteil', 'Stellen', 'Herkunft', 'Genutzt', 'Projekt', 'atlas.json',
-      '%d× übernommen, %d× verworfen', 'Vergessen', 'Zum Beleg', 'Schließen'),
-    ('Learned suggestions',
-      'What usually follows a trigger in the project. The check box turns a pattern off, "Forget" clears how often ' +
-      'it was accepted or discarded.',
-      'No patterns with two or more places yet. Atlas learns while indexing the project and from ' +
-      'suggestions.patterns in atlas.json.',
-      'The list is not available: the Atlas server is not running or does not answer.',
-      'Trigger', 'Follow-up', 'Share', 'Places', 'Origin', 'Used', 'Project', 'atlas.json',
-      '%d× accepted, %d× discarded', 'Forget', 'Go to example', 'Close'));
+  cTexts: array[TAtlasLearnedText] of TAtlasUiText = (
+    (De: 'Gelernte Vorschläge'; En: 'Learned suggestions'),
+    (De: 'Was im Projekt meist auf einen Auslöser folgt. Das Kästchen schaltet ein Muster ab, „Vergessen“ löscht, ' +
+      'wie ' + 'oft es übernommen oder verworfen wurde.';
+     En: 'What usually follows a trigger in the project. The check box turns a pattern off, "Forget" clears how ' +
+      'often ' + 'it was accepted or discarded.'),
+    (De: 'Noch keine Muster ab zwei Stellen. Atlas lernt beim Indizieren aus dem Projekt und aus ' +
+      'suggestions.patterns ' + 'in atlas.json.';
+     En: 'No patterns with two or more places yet. Atlas learns while indexing the project and from ' +
+      'suggestions.patterns in atlas.json.'),
+    (De: 'Die Liste ist nicht verfügbar: Der Atlas-Server läuft nicht oder antwortet nicht.';
+     En: 'The list is not available: the Atlas server is not running or does not answer.'),
+    (De: 'Auslöser'; En: 'Trigger'),
+    (De: 'Folge'; En: 'Follow-up'),
+    (De: 'Anteil'; En: 'Share'),
+    (De: 'Stellen'; En: 'Places'),
+    (De: 'Herkunft'; En: 'Origin'),
+    (De: 'Genutzt'; En: 'Used'),
+    (De: 'Projekt'; En: 'Project'),
+    (De: 'atlas.json'; En: 'atlas.json'),
+    (De: '%d× übernommen, %d× verworfen'; En: '%d× accepted, %d× discarded'),
+    (De: 'Vergessen'; En: 'Forget'),
+    (De: 'Zum Beleg'; En: 'Go to example'),
+    (De: 'Schließen'; En: 'Close'));
 
 { TAtlasLearnedTexts }
 
 class function TAtlasLearnedTexts.Text(AId: TAtlasLearnedText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 function T(AId: TAtlasLearnedText): string;
@@ -433,7 +440,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.Hosting.LearnedList', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.Hosting.LearnedList', cTexts);
 
 end.

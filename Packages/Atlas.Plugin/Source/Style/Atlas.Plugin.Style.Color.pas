@@ -93,9 +93,8 @@ type
   THueShare = (Chroma, Between, Nothing);
 
 const
-  cTexts: array[TAtlasLanguage, TColorText] of string = (
-    ('Ungültige Farbe "%s"'),
-    ('Invalid color "%s"'));
+  cTexts: array[TColorText] of TAtlasUiText = (
+    (De: 'Ungültige Farbe "%s"'; En: 'Invalid color "%s"'));
 
   /// <summary>Größter Wert eines Farbkanals.</summary>
   cChannelMax = 255;
@@ -183,12 +182,6 @@ const
   cSlOffset = 20;
   cScWeight = 0.045;
   cShWeight = 0.015;
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TColorText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 /// <summary>Farbkanal 0..255 linear (ohne die Gammakurve von sRGB), 0..1.</summary>
 function LinearChannel(AValue: Byte): Double;
@@ -294,7 +287,7 @@ class function TAtlasColorMath.FromHex(const AHex: string): TAtlasColor;
 begin
   if not TryFromHex(AHex, Result) then
   begin
-    raise EConvertError.CreateFmt(UiText(TColorText.InvalidColor), [AHex]);
+    raise EConvertError.CreateFmt(cTexts[TColorText.InvalidColor].Text, [AHex]);
   end;
 end;
 
@@ -530,6 +523,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Style.Color', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Style.Color', cTexts);
 
 end.

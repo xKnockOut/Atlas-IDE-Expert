@@ -82,15 +82,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TKeysText] of string = (
-    ('Atlas-Vervollständigung'),
-    ('Atlas completion'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TKeysText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TKeysText] of TAtlasUiText = (
+    (De: 'Atlas-Vervollständigung'; En: 'Atlas completion'));
 
 var
   // Zusätzliche Tasten für Befehle der IDE (#3759).
@@ -246,7 +239,7 @@ end;
 
 procedure StartCompletionKey;
 begin
-  CompletionKey := TAtlasIdeKeyBinding.Create('Atlas.Completion', UiText(TKeysText.AtlasCompletion),
+  CompletionKey := TAtlasIdeKeyBinding.Create('Atlas.Completion', cTexts[TKeysText.AtlasCompletion].Text,
     TAtlasFeature.Completion, OpenCompletion);
 end;
 
@@ -340,6 +333,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Composition.Keys', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Composition.Keys', cTexts);
 
 end.

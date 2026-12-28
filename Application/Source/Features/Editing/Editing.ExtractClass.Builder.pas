@@ -78,6 +78,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.ClassLayout.Edits,

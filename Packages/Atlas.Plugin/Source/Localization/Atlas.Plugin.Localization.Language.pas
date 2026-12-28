@@ -3,29 +3,38 @@
 /// Die IDE-Schicht setzt sie beim Laden nach der Sprache der IDE (TAtlasStrings.Language ist nur ein anderer Zugang
 /// dazu). Core darf Atlas.Plugin.Localization.Strings nicht verwenden (Architektur, #406); seine Units halten ihre
 /// Benutzertexte deshalb neben dem Code in eigenen Tabellen
-///   cTexts: array[TAtlasLanguage, TXyzText] of string = ((…deutsch…), (…englisch…));
-/// und lesen sie mit cTexts[TAtlasTextLanguage.Current, Id]. Jede Tabelle meldet
-/// sich im initialization-Teil an (TAtlasTextLanguage.AddTable); der Test prüft
-/// alle: kein leerer Text, gleiche Platzhalter in beiden Sprachen.
+///   cTexts: array[TXyzText] of TAtlasUiText = ((De: '…'; En: '…'), …);
+/// und lesen sie mit cTexts[Id].Text bzw. .Fmt([…]). Jede Tabelle meldet sich im initialization-Teil an
+/// (TAtlasTextLanguage.AddTable); der Test prüft alle: kein leerer Text, gleiche Platzhalter in beiden Sprachen.
 /// Bezeichner, Signaturen, XMLDoc-Inhalte und Protokollzeilen werden nie übersetzt.</remarks>
 unit Atlas.Plugin.Localization.Language;
 
 interface
 
-{$SCOPEDENUMS ON}
-
 uses
-  Atlas.Text.TestSeam;
+  Atlas.Text.Bilingual, Atlas.Text.TestSeam;
+
+{$SCOPEDENUMS ON}
 
 type
   TAtlasLanguage = (German, English);
 
-  /// <summary>Eine angemeldete Texttabelle: beide Sprachen in derselben Reihenfolge.</summary>
+  /// <summary>Ein Text der Oberfläche in beiden Sprachen; Eintrag einer Texttabelle.</summary>
+  TAtlasUiText = TBilingualText;
+
+  /// <summary>Zugriff auf einen Text in der Sprache der Oberfläche.</summary>
+  TAtlasUiTextHelper = record helper for TBilingualText
+    /// <summary>Text in der aktuellen Sprache (TAtlasTextLanguage.Current).</summary>
+    function Text: string;
+    /// <summary>Text der aktuellen Sprache mit Platzhaltern wie Format.</summary>
+    function Fmt(const AArgs: array of const): string;
+  end;
+
+  /// <summary>Eine angemeldete Texttabelle.</summary>
   TAtlasTextTableEntry = record
     /// <summary>Name der Unit, die die Tabelle hält.</summary>
     Name: string;
-    German: TArray<string>;
-    English: TArray<string>;
+    Texts: TArray<TAtlasUiText>;
   end;
 
   /// <summary>Aktuelle Sprache der Plugin-Texte und Verzeichnis der Texttabellen. Gesetzt wird nur im
@@ -40,7 +49,7 @@ type
     /// <summary>True bei englischer Oberfläche.</summary>
     class function IsEnglish: Boolean; static;
     /// <summary>Meldet eine Tabelle an (nur im initialization-Teil).</summary>
-    class procedure AddTable(const AName: string; const AGerman, AEnglish: array of string); static;
+    class procedure AddTable(const AName: string; const ATexts: array of TAtlasUiText); static;
     /// <summary>Angemeldete Texttabellen (für Übersetzungsprüfung und RestoreTables).</summary>
     class function Tables: TArray<TAtlasTextTableEntry>; static;
     /// <summary>Setzt das Verzeichnis auf einen vorher mit Tables gemerkten Stand zurück. Nur für Tests: Eine
@@ -80,15 +89,16 @@ implementation
 uses
   System.SysUtils;
 
-function Copied(const ATexts: array of string): TArray<string>;
-var
-  mIndex: Integer;
+{ TAtlasUiTextHelper }
+
+function TAtlasUiTextHelper.Text: string;
 begin
-  SetLength(Result, Length(ATexts));
-  for mIndex := 0 to High(ATexts) do
-  begin
-    Result[mIndex] := ATexts[mIndex];
-  end;
+  Result := Pick(TAtlasTextLanguage.IsEnglish);
+end;
+
+function TAtlasUiTextHelper.Fmt(const AArgs: array of const): string;
+begin
+  Result := PickFmt(TAtlasTextLanguage.IsEnglish, AArgs);
 end;
 
 { TAtlasTextLanguage }
@@ -98,13 +108,17 @@ begin
   Result := FCurrent = TAtlasLanguage.English;
 end;
 
-class procedure TAtlasTextLanguage.AddTable(const AName: string; const AGerman, AEnglish: array of string);
+class procedure TAtlasTextLanguage.AddTable(const AName: string; const ATexts: array of TAtlasUiText);
 var
   mTable: TAtlasTextTableEntry;
+  mIndex: Integer;
 begin
   mTable.Name := AName;
-  mTable.German := Copied(AGerman);
-  mTable.English := Copied(AEnglish);
+  SetLength(mTable.Texts, Length(ATexts));
+  for mIndex := 0 to High(ATexts) do
+  begin
+    mTable.Texts[mIndex] := ATexts[mIndex];
+  end;
   FTables := FTables + [mTable];
 end;
 

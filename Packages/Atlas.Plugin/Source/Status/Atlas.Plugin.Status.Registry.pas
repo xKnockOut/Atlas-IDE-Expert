@@ -218,14 +218,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TRegistryText] of string = (
-    ('%s: alles in Ordnung'),
-    ('%s: all good'));
-
-function UiText(AId: TRegistryText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TRegistryText] of TAtlasUiText = (
+    (De: '%s: alles in Ordnung'; En: '%s: all good'));
 
 { TAtlasStatusItems }
 
@@ -747,7 +741,7 @@ begin
   end;
   if Length(mLines) = 0 then
   begin
-    Result := Format(UiText(TRegistryText.AllGood), [cFieldCaption]);
+    Result := cTexts[TRegistryText.AllGood].Fmt([cFieldCaption]);
   end
   else
   begin
@@ -775,7 +769,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Status.Registry', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Status.Registry', cTexts);
 
 end.

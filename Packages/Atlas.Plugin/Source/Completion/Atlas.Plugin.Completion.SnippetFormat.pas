@@ -123,75 +123,42 @@ type
     RegisterProcedure, RegisterTheComponentInThe);
 
 const
-  cTexts: array[TAtlasLanguage, TSnippetsText] of string = (
-    ('Zeile %d: unbekannter Kontext "%s" (erlaubt: %s)',
-     'Zeile %d: "postfix" ist true oder false',
-     'Zeile %d: unbekannte Dateiart "%s" (erlaubt: %s)',
-     'Zeile %d: unbekannter Schlüssel "%s" (erlaubt: name, prefix, description, postfix, type, context, file)',
-     'Zeile %d: "Schlüssel: Wert" oder "---" erwartet',
-     'Zeile "---" zwischen Kopf und Text fehlt',
-     'Schlüssel "prefix" fehlt',
-     'Kürzel "%s": nur Buchstaben, Ziffern und _',
-     'Text der Vorlage fehlt',
-     'try…finally mit Create/Free',
-     'Objekt anlegen und sicher wieder freigeben.',
-     'Ausnahme einer Klasse behandeln.',
-     'for…in-Schleife',
-     'Über die Elemente einer Liste laufen (Inline-Variable).',
-     'for-Schleife mit Zähler',
-     'Von 0 bis Count - 1 zählen (Inline-Variable).',
-     'while-Schleife',
-     'Solange die Bedingung gilt.',
-     'repeat…until-Schleife',
-     'Mindestens einmal, bis die Bedingung gilt.',
-     'Klasse mit Konstruktor und Destruktor',
-     'Klassendeklaration im type-Abschnitt.',
-     'Record-Deklaration im type-Abschnitt.',
-     'Property mit Feld und Setter',
-     'Deklaration in der Klasse; den Setter legt propset an.',
-     'Setter mit Prüfung auf Änderung',
-     'Setzt das Feld nur bei Änderung und zeichnet neu.',
-     'Komponentengerüst',
-     'Komponente mit published-Abschnitt; die Registrierung legt reg an.',
-     'Register-Prozedur',
-     'Komponente in der Palette registrieren.'),
-    ('Line %d: unknown context "%s" (allowed: %s)',
-     'Line %d: "postfix" is true or false',
-     'Line %d: unknown file kind "%s" (allowed: %s)',
-     'Line %d: unknown key "%s" (allowed: name, prefix, description, postfix, type, context, file)',
-     'Line %d: "key: value" or "---" expected',
-     'Line "---" between header and text is missing',
-     'Key "prefix" is missing',
-     'Prefix "%s": only letters, digits and _',
-     'Snippet text is missing',
-     'try…finally with Create/Free',
-     'Create an object and free it safely.',
-     'Handle an exception of a class.',
-     'for…in loop',
-     'Iterate over the items of a list (inline variable).',
-     'for loop with counter',
-     'Count from 0 to Count - 1 (inline variable).',
-     'while loop',
-     'As long as the condition holds.',
-     'repeat…until loop',
-     'At least once, until the condition holds.',
-     'Class with constructor and destructor',
-     'Class declaration in the type section.',
-     'Record declaration in the type section.',
-     'Property with field and setter',
-     'Declaration in the class; propset creates the setter.',
-     'Setter with change check',
-     'Sets the field only when it changes and repaints.',
-     'Component skeleton',
-     'Component with published section; reg creates the registration.',
-     'Register procedure',
-     'Register the component in the palette.'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TSnippetsText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TSnippetsText] of TAtlasUiText = (
+    (De: 'Zeile %d: unbekannter Kontext "%s" (erlaubt: %s)'; En: 'Line %d: unknown context "%s" (allowed: %s)'),
+    (De: 'Zeile %d: "postfix" ist true oder false'; En: 'Line %d: "postfix" is true or false'),
+    (De: 'Zeile %d: unbekannte Dateiart "%s" (erlaubt: %s)'; En: 'Line %d: unknown file kind "%s" (allowed: %s)'),
+    (De: 'Zeile %d: unbekannter Schlüssel "%s" (erlaubt: name, prefix, description, postfix, type, context, file)';
+     En: 'Line %d: unknown key "%s" (allowed: name, prefix, description, postfix, type, context, file)'),
+    (De: 'Zeile %d: "Schlüssel: Wert" oder "---" erwartet'; En: 'Line %d: "key: value" or "---" expected'),
+    (De: 'Zeile "---" zwischen Kopf und Text fehlt'; En: 'Line "---" between header and text is missing'),
+    (De: 'Schlüssel "prefix" fehlt'; En: 'Key "prefix" is missing'),
+    (De: 'Kürzel "%s": nur Buchstaben, Ziffern und _'; En: 'Prefix "%s": only letters, digits and _'),
+    (De: 'Text der Vorlage fehlt'; En: 'Snippet text is missing'),
+    (De: 'try…finally mit Create/Free'; En: 'try…finally with Create/Free'),
+    (De: 'Objekt anlegen und sicher wieder freigeben.'; En: 'Create an object and free it safely.'),
+    (De: 'Ausnahme einer Klasse behandeln.'; En: 'Handle an exception of a class.'),
+    (De: 'for…in-Schleife'; En: 'for…in loop'),
+    (De: 'Über die Elemente einer Liste laufen (Inline-Variable).';
+     En: 'Iterate over the items of a list (inline variable).'),
+    (De: 'for-Schleife mit Zähler'; En: 'for loop with counter'),
+    (De: 'Von 0 bis Count - 1 zählen (Inline-Variable).'; En: 'Count from 0 to Count - 1 (inline variable).'),
+    (De: 'while-Schleife'; En: 'while loop'),
+    (De: 'Solange die Bedingung gilt.'; En: 'As long as the condition holds.'),
+    (De: 'repeat…until-Schleife'; En: 'repeat…until loop'),
+    (De: 'Mindestens einmal, bis die Bedingung gilt.'; En: 'At least once, until the condition holds.'),
+    (De: 'Klasse mit Konstruktor und Destruktor'; En: 'Class with constructor and destructor'),
+    (De: 'Klassendeklaration im type-Abschnitt.'; En: 'Class declaration in the type section.'),
+    (De: 'Record-Deklaration im type-Abschnitt.'; En: 'Record declaration in the type section.'),
+    (De: 'Property mit Feld und Setter'; En: 'Property with field and setter'),
+    (De: 'Deklaration in der Klasse; den Setter legt propset an.';
+     En: 'Declaration in the class; propset creates the setter.'),
+    (De: 'Setter mit Prüfung auf Änderung'; En: 'Setter with change check'),
+    (De: 'Setzt das Feld nur bei Änderung und zeichnet neu.'; En: 'Sets the field only when it changes and repaints.'),
+    (De: 'Komponentengerüst'; En: 'Component skeleton'),
+    (De: 'Komponente mit published-Abschnitt; die Registrierung legt reg an.';
+     En: 'Component with published section; reg creates the registration.'),
+    (De: 'Register-Prozedur'; En: 'Register procedure'),
+    (De: 'Komponente in der Palette registrieren.'; En: 'Register the component in the palette.'));
 
 type
   TSegment = record
@@ -322,8 +289,8 @@ begin
   begin
     if (Trim(mWord) <> '') and (IndexText(Trim(mWord), TAtlasSnippets.ContextWords) < 0) then
     begin
-      AError := Format(UiText(TSnippetsText.LineUnknownContextAllowed),
-        [ALine, Trim(mWord), string.Join(', ', TAtlasSnippets.ContextWords)]);
+      AError := cTexts[TSnippetsText.LineUnknownContextAllowed].Fmt([ALine, Trim(mWord),
+        string.Join(', ', TAtlasSnippets.ContextWords)]);
       Exit(False);
     end;
   end;
@@ -341,7 +308,7 @@ begin
   end
   else
   begin
-    AError := Format(UiText(TSnippetsText.LinePostfixIsTrueOr), [ALine]);
+    AError := cTexts[TSnippetsText.LinePostfixIsTrueOr].Fmt([ALine]);
   end;
 end;
 
@@ -356,8 +323,8 @@ begin
   end
   else
   begin
-    AError := Format(UiText(TSnippetsText.LineUnknownFileKindAllowed),
-      [ALine, AValue, string.Join(', ', TAtlasSnippets.FileKinds)]);
+    AError := cTexts[TSnippetsText.LineUnknownFileKindAllowed].Fmt([ALine, AValue,
+      string.Join(', ', TAtlasSnippets.FileKinds)]);
   end;
 end;
 
@@ -398,7 +365,7 @@ begin
   Result := True;
   if not SnippetKeyOf(AKey, mKey) then
   begin
-    AError := Format(UiText(TSnippetsText.LineUnknownKeyAllowedName), [ALine, AKey]);
+    AError := cTexts[TSnippetsText.LineUnknownKeyAllowedName].Fmt([ALine, AKey]);
     Exit(False);
   end;
   case mKey of
@@ -448,7 +415,7 @@ begin
     mColon := Pos(':', mLine);
     if (mLine <> '') and (mLine[1] <> '#') and (mColon = 0) then
     begin
-      AError := Format(UiText(TSnippetsText.LineKeyValueOrExpected), [mIndex + 1]);
+      AError := cTexts[TSnippetsText.LineKeyValueOrExpected].Fmt([mIndex + 1]);
       Result := False;
     end
     else if (mLine <> '') and (mLine[1] <> '#') then
@@ -469,17 +436,17 @@ begin
   AError := '';
   if ASeparator < 0 then
   begin
-    AError := UiText(TSnippetsText.LineBetweenHeaderAndText);
+    AError := cTexts[TSnippetsText.LineBetweenHeaderAndText].Text;
   end
   else if APrefix = '' then
   begin
-    AError := UiText(TSnippetsText.KeyPrefixIsMissing);
+    AError := cTexts[TSnippetsText.KeyPrefixIsMissing].Text;
   end;
   for mIndex := 1 to Length(APrefix) do
   begin
     if (AError = '') and not TTextChars.IsAsciiIdentChar(APrefix[mIndex]) then
     begin
-      AError := Format(UiText(TSnippetsText.PrefixOnlyLettersDigitsAnd), [APrefix]);
+      AError := cTexts[TSnippetsText.PrefixOnlyLettersDigitsAnd].Fmt([APrefix]);
     end;
   end;
   Result := AError = '';
@@ -646,7 +613,7 @@ begin
   Result := Trim(mBody) <> '';
   if not Result then
   begin
-    AError := UiText(TSnippetsText.SnippetTextIsMissing);
+    AError := cTexts[TSnippetsText.SnippetTextIsMissing].Text;
     Exit;
   end;
   ASnippet.Body := mBody;
@@ -734,31 +701,35 @@ end;
 class function TAtlasSnippets.BuiltIn: TAtlasSnippetList;
 begin
   Result := [
-    Snippet('tryf', UiText(TSnippetsText.TryFinallyWithCreateFree), UiText(TSnippetsText.CreateAnObjectAndFree),
+    Snippet('tryf', cTexts[TSnippetsText.TryFinallyWithCreateFree].Text,
+    cTexts[TSnippetsText.CreateAnObjectAndFree].Text,
       cBodyTryFinally, 'statement'),
-    Snippet('trye', 'try…except', UiText(TSnippetsText.HandleAnExceptionOfA),
+    Snippet('trye', 'try…except', cTexts[TSnippetsText.HandleAnExceptionOfA].Text,
       cBodyTryExcept, 'statement'),
-    Snippet('forin', UiText(TSnippetsText.ForInLoop), UiText(TSnippetsText.IterateOverTheItemsOf),
+    Snippet('forin', cTexts[TSnippetsText.ForInLoop].Text, cTexts[TSnippetsText.IterateOverTheItemsOf].Text,
       cBodyForIn, 'statement'),
-    Snippet('fori', UiText(TSnippetsText.ForLoopWithCounter), UiText(TSnippetsText.CountFrom0ToCount),
+    Snippet('fori', cTexts[TSnippetsText.ForLoopWithCounter].Text, cTexts[TSnippetsText.CountFrom0ToCount].Text,
       cBodyFor, 'statement'),
-    Snippet('while', UiText(TSnippetsText.WhileLoop), UiText(TSnippetsText.AsLongAsTheCondition),
+    Snippet('while', cTexts[TSnippetsText.WhileLoop].Text, cTexts[TSnippetsText.AsLongAsTheCondition].Text,
       cBodyWhile, 'statement'),
-    Snippet('repeat', UiText(TSnippetsText.RepeatUntilLoop), UiText(TSnippetsText.AtLeastOnceUntilThe),
+    Snippet('repeat', cTexts[TSnippetsText.RepeatUntilLoop].Text, cTexts[TSnippetsText.AtLeastOnceUntilThe].Text,
       cBodyRepeat, 'statement'),
-    Snippet('class', UiText(TSnippetsText.ClassWithConstructorAndDestructor),
-      UiText(TSnippetsText.ClassDeclarationInTheType),
+    Snippet('class', cTexts[TSnippetsText.ClassWithConstructorAndDestructor].Text,
+      cTexts[TSnippetsText.ClassDeclarationInTheType].Text,
       cBodyClass, 'declaration'),
-    Snippet('record', 'Record', UiText(TSnippetsText.RecordDeclarationInTheType),
+    Snippet('record', 'Record', cTexts[TSnippetsText.RecordDeclarationInTheType].Text,
       cBodyRecord, 'declaration'),
-    Snippet('prop', UiText(TSnippetsText.PropertyWithFieldAndSetter), UiText(TSnippetsText.DeclarationInTheClassPropset),
+    Snippet('prop', cTexts[TSnippetsText.PropertyWithFieldAndSetter].Text,
+    cTexts[TSnippetsText.DeclarationInTheClassPropset].Text,
       cBodyProperty, 'class'),
     // Gleiche Form wie /prop, /changed und die Vorlage „changed“ des Servers (TSetterGenerator).
-    Snippet('propset', UiText(TSnippetsText.SetterWithChangeCheck), UiText(TSnippetsText.SetsTheFieldOnlyWhen),
+    Snippet('propset', cTexts[TSnippetsText.SetterWithChangeCheck].Text,
+      cTexts[TSnippetsText.SetsTheFieldOnlyWhen].Text,
       cBodySetter, 'implementation'),
-    Snippet('comp', UiText(TSnippetsText.ComponentSkeleton), UiText(TSnippetsText.ComponentWithPublishedSectionReg),
+    Snippet('comp', cTexts[TSnippetsText.ComponentSkeleton].Text,
+    cTexts[TSnippetsText.ComponentWithPublishedSectionReg].Text,
       cBodyComponent, 'declaration'),
-    Snippet('reg', UiText(TSnippetsText.RegisterProcedure), UiText(TSnippetsText.RegisterTheComponentInThe),
+    Snippet('reg', cTexts[TSnippetsText.RegisterProcedure].Text, cTexts[TSnippetsText.RegisterTheComponentInThe].Text,
       cBodyRegister, 'implementation')];
 end;
 
@@ -1168,6 +1139,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.SnippetFormat', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.SnippetFormat', cTexts);
 
 end.

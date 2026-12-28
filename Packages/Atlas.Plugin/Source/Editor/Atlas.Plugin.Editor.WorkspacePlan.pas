@@ -99,21 +99,11 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TWorkspacePlanText] of string = (
-    ('Datei nicht gefunden',
-     '%s existiert bereits',
-     'Ordner löscht Atlas nicht',
-     'wird gelöscht'),
-    ('File not found',
-     '%s already exists',
-     'Atlas does not delete folders',
-     'is being deleted'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TWorkspacePlanText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TWorkspacePlanText] of TAtlasUiText = (
+    (De: 'Datei nicht gefunden'; En: 'File not found'),
+    (De: '%s existiert bereits'; En: '%s already exists'),
+    (De: 'Ordner löscht Atlas nicht'; En: 'Atlas does not delete folders'),
+    (De: 'wird gelöscht'; En: 'is being deleted'));
 
 type
   /// <summary>Vorhandene Datei, die eine Operation ersetzt: Änderungen gelten für Base.</summary>
@@ -297,7 +287,7 @@ begin
   end;
   if not FEnvironment.Read(AFileName, Result) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspacePlanText.FileNotFound));
+    raise ELspEditError.Create(cTexts[TWorkspacePlanText.FileNotFound].Text);
   end;
   if FReplaced.TryGetValue(KeyOf(AFileName), mItem) then
   begin
@@ -379,7 +369,7 @@ begin
   begin
     Exit(False);
   end;
-  raise ELspEditError.CreateFmt(UiText(TWorkspacePlanText.AlreadyExists), [ExtractFileName(AFileName)]);
+  raise ELspEditError.CreateFmt(cTexts[TWorkspacePlanText.AlreadyExists].Text, [ExtractFileName(AFileName)]);
 end;
 
 procedure TPlanBuilder.SetTarget(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
@@ -467,7 +457,7 @@ procedure TPlanBuilder.PlanRename(const AOperation: TLspFileOperation);
 begin
   if not Exists(AOperation.FileName) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspacePlanText.FileNotFound));
+    raise ELspEditError.Create(cTexts[TWorkspacePlanText.FileNotFound].Text);
   end;
   if not SameText(AOperation.FileName, AOperation.NewFileName) and
     (not Exists(AOperation.NewFileName) or MayReplace(AOperation.NewFileName, AOperation)) then
@@ -484,7 +474,7 @@ begin
   end
   else if FEnvironment.IsDirectory(AOperation.FileName) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspacePlanText.AtlasDoesNotDeleteFolders));
+    raise ELspEditError.Create(cTexts[TWorkspacePlanText.AtlasDoesNotDeleteFolders].Text);
   end
   else if Exists(AOperation.FileName) then
   begin
@@ -492,7 +482,7 @@ begin
   end
   else if not AOperation.IgnoreIfNotExists then
   begin
-    raise ELspEditError.Create(UiText(TWorkspacePlanText.FileNotFound));
+    raise ELspEditError.Create(cTexts[TWorkspacePlanText.FileNotFound].Text);
   end;
 end;
 
@@ -544,7 +534,7 @@ begin
   begin
     if FGone.ContainsKey(KeyOf(AFiles[mIndex].FileName)) then
     begin
-      APlan.Error := Failure(AFiles[mIndex].FileName, UiText(TWorkspacePlanText.IsBeingDeleted));
+      APlan.Error := Failure(AFiles[mIndex].FileName, cTexts[TWorkspacePlanText.IsBeingDeleted].Text);
       Result := False;
     end
     else if FPending.ContainsKey(KeyOf(AFiles[mIndex].FileName)) then
@@ -718,6 +708,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Editor.WorkspacePlan', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Editor.WorkspacePlan', cTexts);
 
 end.

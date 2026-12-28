@@ -33,6 +33,7 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

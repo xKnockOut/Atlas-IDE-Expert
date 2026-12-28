@@ -128,15 +128,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TCheckOnSaveText] of string = (
-    ('Atlas-Compilerprüfung'),
-    ('Atlas compiler check'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCheckOnSaveText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCheckOnSaveText] of TAtlasUiText = (
+    (De: 'Atlas-Compilerprüfung'; En: 'Atlas compiler check'));
 
 const
   // Tätigkeit und Protokollzeile der Prüfung.
@@ -205,7 +198,7 @@ end;
 
 function TAtlasIdeCheckOnSave.TBinding.GetDisplayName: string;
 begin
-  Result := UiText(TCheckOnSaveText.AtlasCompilerCheck);
+  Result := cTexts[TCheckOnSaveText.AtlasCompilerCheck].Text;
 end;
 
 function TAtlasIdeCheckOnSave.TBinding.GetName: string;
@@ -432,6 +425,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Compile.CheckOnSave', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Compile.CheckOnSave', cTexts);
 
 end.

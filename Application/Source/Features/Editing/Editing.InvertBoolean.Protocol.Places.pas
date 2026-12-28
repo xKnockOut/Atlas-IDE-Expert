@@ -113,6 +113,7 @@ uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
