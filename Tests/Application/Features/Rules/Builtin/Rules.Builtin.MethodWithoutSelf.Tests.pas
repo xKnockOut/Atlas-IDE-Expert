@@ -273,9 +273,13 @@ const
     '  Result := 1;'#10'{$ENDIF}'#10'end;'#10'function THaken.Zahl: Integer;'#10'begin'#10'  Result := FZahl;'#10 +
     'end;'#10'end.';
 begin
-  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.Findings(Rule, Format(cSource, ['Hash(Self)']), cEnabled)));
-  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.Findings(Rule, Format(cSource, ['FZahl']), cEnabled)));
-  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(Rule, Format(cSource, ['2']), cEnabled))), 'ohne Self');
+  // Mit den Symbolen von Delphi: Der Baum enthält nur den aktiven Zweig.
+  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.PlatformFindings(Rule, Format(cSource, ['Hash(Self)']),
+    'Win32', cEnabled)));
+  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.PlatformFindings(Rule, Format(cSource, ['FZahl']),
+    'Win32', cEnabled)));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.PlatformFindings(Rule, Format(cSource, ['2']), 'Win32', cEnabled))),
+    'ohne Self');
 end;
 
 initialization
