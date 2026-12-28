@@ -424,7 +424,7 @@ begin
   Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', ASection.Tables.Projects.Items[1].Match);
 end;
 
-/// <summary>Nur die persönlichen Zeilen landen in issues.projects (AProjects), mit der umbenannten Verbindung.</summary>
+/// <summary>Nur die persönlichen Zeilen landen in issues.projects (AProjects) mit der umbenannten Verbindung.</summary>
 procedure AssertSavedProjects(const AProjects: string);
 var
   mMappings: TArray<TAtlasTrackerProjectMapping>;
