@@ -21,7 +21,7 @@
 /// Element. Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine
 /// (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen lokaler
 /// Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet. Einstellungen: je Zeichnen einmal gelesen
-/// (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder. TAtlasEditorSettings.Current liefert den ganzen
+/// (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder. TAtlasStructureSettings.Shared liefert den ganzen
 /// Record als Kopie; je Textlauf wären das mehrere Kopien. Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine
 /// Zeile nicht zur Analyse, bleibt sie ungefärbt; danach wird der Editor einmal je Stand der Analyse neu gezeichnet.
 /// Sonst blieben z. B. per /helper eingefügte Zeilen bis zum nächsten Bildlauf ohne Paarfarben und Blocklinien. Ränder
@@ -229,7 +229,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
@@ -722,7 +721,7 @@ begin
   try
     FCheck := True;
     // Die einzige Kopie des Einstellungsrecords je Zeichnen; Läufe und Zeilen lesen FPaint.
-    FPaint.Settings := TAtlasEditorSettings.Current;
+    FPaint.Settings := TAtlasStructureSettings.Shared;
     FPaint.Structure := TAtlasStructureSettings.Current;
     FPaint.TabWidth := -1;
     FBaseTextHeight := 0;
