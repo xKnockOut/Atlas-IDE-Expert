@@ -34,7 +34,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Generics.Collections,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Menge von Pfaden ohne Rücksicht auf Groß- und Kleinschreibung.</summary>
@@ -149,12 +150,12 @@ end;
 
 procedure TPathSet.Put(const APath: string);
 begin
-  AddOrSetValue(AnsiLowerCase(APath), True);
+  AddOrSetValue(TPathKeys.KeyOf(APath), True);
 end;
 
 function TPathSet.Has(const APath: string): Boolean;
 begin
-  Result := ContainsKey(AnsiLowerCase(APath));
+  Result := ContainsKey(TPathKeys.KeyOf(APath));
 end;
 
 { TTrackedFiles }

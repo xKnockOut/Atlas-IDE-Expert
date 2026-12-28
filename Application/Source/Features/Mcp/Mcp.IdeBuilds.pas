@@ -134,6 +134,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Localization.Texts;
 
@@ -233,22 +234,14 @@ begin
   begin
     Delete(mName, 1, 1);
   end;
-  Result := SameText(TProjectPaths.Normalize(AProjectFile), TProjectPaths.Normalize(AWanted)) or
+  Result := TProjectPaths.Same(AProjectFile, AWanted) or
     SameText(mName, AWanted) or SameText(TProjectPaths.BaseName(AProjectFile), AWanted) or
     SameText(TProjectPaths.BaseName(AProjectFile), TProjectPaths.BaseName(AWanted));
 end;
 
 function Inside(const ARoot, AFileName: string): Boolean;
-var
-  mRoot: string;
 begin
-  if ARoot = '' then
-  begin
-    Exit(True);
-  end;
-  mRoot := TProjectPaths.Normalize(ARoot);
-  Result := SameText(Copy(TProjectPaths.Normalize(AFileName), 1, Length(mRoot) + 1), mRoot + '\') or
-    SameText(Copy(TProjectPaths.Normalize(AFileName), 1, Length(mRoot) + 1), mRoot + '/');
+  Result := (ARoot = '') or TPathKeys.IsInside(TProjectPaths.Normalize(AFileName), TProjectPaths.Normalize(ARoot));
 end;
 
 /// <summary>Projekt aus AEntry, das zu AProject passt ('' = aktives Projekt unter ARoot); '' ohne Treffer.</summary>
@@ -376,7 +369,7 @@ begin
   Result := False;
   for mProject in AEntry.Projects + [AEntry.ActiveProject] do
   begin
-    Result := Result or SameText(TProjectPaths.Normalize(mProject), TProjectPaths.Normalize(AProjectFile));
+    Result := Result or TProjectPaths.Same(mProject, AProjectFile);
   end;
 end;
 

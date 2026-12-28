@@ -109,6 +109,7 @@ implementation
 uses
   System.StrUtils,
   System.RegularExpressions,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Dfm.SqlText,
   Atlas.Common.Dfm.Contract,
@@ -978,7 +979,7 @@ begin
   for mLocation in ASource.Index.FindSymbols(ACall.Owner) do
   begin
     if (mLocation.Symbol.Kind = TIndexSymbolKind.Variable) and (mLocation.Symbol.Container = '') and
-      not SameText(mLocation.FileName, ASource.FileName) and ASource.ReadText(mLocation.FileName, mUnitText) and
+      not TPathKeys.Same(mLocation.FileName, ASource.FileName) and ASource.ReadText(mLocation.FileName, mUnitText) and
       FromUnit(mLocation.FileName, mUnitText, False, Result) then
     begin
       Exit;

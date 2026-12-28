@@ -98,6 +98,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -126,7 +127,7 @@ begin
     mRoot := mRoot + '/';
   end;
   mName := TRuleBaseline.NormalizePath(AFileName);
-  if (mRoot <> '/') and (Length(mName) > Length(mRoot)) and SameText(Copy(mName, 1, Length(mRoot)), mRoot) then
+  if (mRoot <> '/') and TPathKeys.IsInside(mName, mRoot) then
   begin
     Result := Copy(mName, Length(mRoot) + 1, MaxInt);
   end

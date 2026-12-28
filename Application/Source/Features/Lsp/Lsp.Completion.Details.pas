@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Files,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.XmlDoc,
@@ -181,7 +182,7 @@ begin
   for mCandidate in ASite.UnitInfo.Symbols do
   begin
     if (TTextPosition.Compare(mCandidate.SelectionRange.StartPos, APosition) = 0) and
-      SameText(ASite.UnitInfo.SymbolFile(mCandidate), ASite.FileName) then
+      TPathKeys.Same(ASite.UnitInfo.SymbolFile(mCandidate), ASite.FileName) then
     begin
       ASite.Symbol := mCandidate;
       ASite.Found := True;

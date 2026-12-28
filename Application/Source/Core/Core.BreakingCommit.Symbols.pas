@@ -53,6 +53,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Paths,
@@ -143,7 +144,7 @@ begin
     for mFound in AFound do
     begin
       if (Length(Result) < TBreakingCommitSymbolSearch.cMaxSymbols) and
-        mSeen.TryAdd(UpperCase(mFound.Symbol.FileName + '|' + mFound.Symbol.Name), True) then
+        mSeen.TryAdd(TPathKeys.KeyOf(mFound.Symbol.FileName) + UpperCase('|' + mFound.Symbol.Name), True) then
       begin
         Result := Result + [mFound.Symbol];
       end;
@@ -169,7 +170,7 @@ var
 begin
   for mItem in FItems do
   begin
-    if SameText(mItem.FileName, AItem.FileName) and
+    if TPathKeys.Same(mItem.FileName, AItem.FileName) and
       (mItem.SelectionRange.StartPos.Line = AItem.SelectionRange.StartPos.Line) and
       (mItem.SelectionRange.StartPos.Character = AItem.SelectionRange.StartPos.Character) then
     begin

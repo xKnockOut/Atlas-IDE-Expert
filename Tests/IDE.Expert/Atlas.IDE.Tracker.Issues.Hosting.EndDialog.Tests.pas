@@ -156,6 +156,7 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.Core.Tracker.TestSupport,
@@ -221,13 +222,8 @@ end;
 
 procedure TAtlasTrackerEndDialogTests.StateChoicesAndDefault;
 var
-  mChoices: TArray<string>;
   mDialog: TAtlasTrackerEndDialog;
 begin
-  mChoices := TAtlasTrackerEndTexts.StateChoices(Options('Zur Prüfung, Erledigt'));
-  Assert.AreEqual(3, Integer(Length(mChoices)));
-  Assert.AreEqual('Zustand nicht ändern', mChoices[0]);
-  Assert.AreEqual('Zur Prüfung', mChoices[1]);
   mDialog := NewDialog('ATL-123', Options('Zur Prüfung, Erledigt'), 'Text');
   try
     Assert.AreEqual('ATL-123 beenden', mDialog.Caption);
@@ -588,11 +584,11 @@ begin
   mPlan.AddField('Ursache', 'Tippfehler');
   mProgress := TAtlasTrackerEndProgress.Empty;
   Assert.AreEqual('1 Zeit   2 Felder   3 Kommentar   4 Zustand',
-    TAtlasTrackerEndTexts.StepsText(mPlan, mProgress));
+    TAtlasEndResultText.StepsText(mPlan, mProgress));
   mProgress.TimeBooked := True;
   mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'x'));
   Assert.AreEqual('✓ 1 Zeit   ✗ 2 Felder   3 Kommentar   4 Zustand',
-    TAtlasTrackerEndTexts.StepsText(mPlan, mProgress));
+    TAtlasEndResultText.StepsText(mPlan, mProgress));
   Assert.AreEqual('Zeit 1 h 25 min gebucht', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress));
   mProgress.FieldsDone := [mPlan.Fields[0].Key];
   mProgress.CommentDone := True;
@@ -603,7 +599,7 @@ begin
   mChange.State := '';
   mChange.Transition := TAtlasTrackerTransition.Create('review', 'Zur Prüfung geben');
   mPlan := TAtlasTrackerEndPlan.Create(mChange);
-  Assert.AreEqual('1 Kommentar   2 Übergang', TAtlasTrackerEndTexts.StepsText(mPlan,
+  Assert.AreEqual('1 Kommentar   2 Übergang', TAtlasEndResultText.StepsText(mPlan,
     TAtlasTrackerEndProgress.Empty));
 end;
 

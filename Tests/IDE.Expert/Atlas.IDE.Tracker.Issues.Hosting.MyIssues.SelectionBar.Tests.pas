@@ -16,7 +16,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks;
 
 type
   /// <summary>Tests von TAtlasIssuesPickBar mit drei Zeilen ATL-1 bis ATL-3 der Abfrage „Release“.</summary>

@@ -80,6 +80,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Names,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.TextChanges,
@@ -297,7 +298,7 @@ begin
   end;
   for mFile in AContext.Files do
   begin
-    if SameText(mFile, AFileName) or not IsSource(mFile) or not AContext.ReadText(mFile, mText) or
+    if TPathKeys.Same(mFile, AFileName) or not IsSource(mFile) or not AContext.ReadText(mFile, mText) or
       not ContainsText(mText, AUnitName) then
     begin
       Continue;
@@ -361,8 +362,8 @@ begin
   end;
   for mFile in AContext.Companions do
   begin
-    if (AContext.HasProject and (SameText(mFile, AContext.Project.FileName) or
-      SameText(mFile, AContext.Project.MainSource))) or not AContext.ReadText(mFile, mText) then
+    if (AContext.HasProject and (TPathKeys.Same(mFile, AContext.Project.FileName) or
+      TPathKeys.Same(mFile, AContext.Project.MainSource))) or not AContext.ReadText(mFile, mText) then
     begin
       Continue;
     end;

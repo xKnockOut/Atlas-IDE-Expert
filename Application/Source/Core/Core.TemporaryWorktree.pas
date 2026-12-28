@@ -75,7 +75,8 @@ uses
   System.DateUtils,
   System.IOUtils,
   Atlas.Common.Projects.Paths,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Länge der GUID am Ende des Ordnernamens (NewFolder).</summary>
@@ -172,7 +173,7 @@ begin
     Exit;
   end;
   ARoot := NativeRoot(mTop, AFolder);
-  if SameText(ARoot, TProjectPaths.Normalize(AFolder)) or
+  if TPathKeys.Same(ARoot, TProjectPaths.Normalize(AFolder)) or
     not TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(ARoot, AFolder)) or
     not AGit(AFolder, ['rev-parse', '--show-cdup']).Ok(mUp) then
   begin

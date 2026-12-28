@@ -42,6 +42,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
@@ -224,7 +225,7 @@ begin
   // Wie „Gehe zu Definition“ auf dem Namen: vom Kopf ohne Rumpf zum Rumpf und umgekehrt, bei Überladungen die
   // Variante mit denselben Parametertypen.
   mTargets := TDefinitions.Targets(AResolver, AIndex, ATree, AFileName, ATree.Tokens[mName].StartPos, False);
-  if (Length(mTargets) = 0) or not SameText(mTargets[0].FileName, AFileName) or
+  if (Length(mTargets) = 0) or not TPathKeys.Same(mTargets[0].FileName, AFileName) or
     (mTargets[0].SelectionRange.StartPos = ATree.Tokens[mName].StartPos) then
   begin
     Exit(False);
@@ -327,7 +328,7 @@ begin
   end;
   mResolved := AResolver.Resolve(ATree, AFileName, APosition);
   if (mResolved.Kind <> TResolvedKind.Local) or not mResolved.IsParameter or
-    not SameText(mResolved.FileName, AFileName) then
+    not TPathKeys.Same(mResolved.FileName, AFileName) then
   begin
     Exit(False);
   end;

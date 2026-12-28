@@ -115,7 +115,8 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Editing.WorkspaceChanges,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -295,7 +296,7 @@ end;
 
 function TSafeDeletePlan.ReadFile(const AFileName: string; out AText: string): Boolean;
 begin
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     AText := FText;
     Exit(True);
@@ -329,7 +330,7 @@ end;
 
 function TSafeDeletePlan.IsOwn(const AFileName: string; const APosition: TTextPosition): Boolean;
 begin
-  Result := SameText(AFileName, FFileName) and InSpans(OwnSpans, APosition.Line);
+  Result := TPathKeys.Same(AFileName, FFileName) and InSpans(OwnSpans, APosition.Line);
 end;
 
 procedure TSafeDeletePlan.AddUsage(const AFileName: string; const APosition: TTextPosition; const AText,
@@ -341,7 +342,7 @@ begin
   // Die Referenzsuche findet Formulare mit; die Formularprüfung beschreibt dieselbe Stelle genauer.
   for mIndex := 0 to High(Usages) do
   begin
-    if SameText(Usages[mIndex].FileName, AFileName) and (Usages[mIndex].Position.Line = APosition.Line) then
+    if TPathKeys.Same(Usages[mIndex].FileName, AFileName) and (Usages[mIndex].Position.Line = APosition.Line) then
     begin
       if AKind = 'form' then
       begin
@@ -696,7 +697,7 @@ begin
   mUnitName := Target.Name;
   for mFileName in FContext.Files do
   begin
-    if SameText(mFileName, FFileName) or not SameText(ExtractFileExt(mFileName), '.pas') or
+    if TPathKeys.Same(mFileName, FFileName) or not SameText(ExtractFileExt(mFileName), '.pas') or
       not ReadFile(mFileName, mText) or not ContainsText(mText, mUnitName) then
     begin
       Continue;
@@ -742,7 +743,7 @@ end;
 
 function TSafeDeletePlan.FileTreeOf(const AFileName, AText: string): TSyntaxTree;
 begin
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit(FTree);
   end;
@@ -758,7 +759,7 @@ begin
   mSpans := TSafeDelete.OwnLines(FTree, FText, TSafeDelete.ForMember(ALayout, AIndex)) + OwnSpans;
   for mLocation in References(TSafeDelete.ForMember(ALayout, AIndex).NameRange.StartPos) do
   begin
-    if not SameText(mLocation.FileName, FFileName) or not InSpans(mSpans, mLocation.Range.StartPos.Line) then
+    if not TPathKeys.Same(mLocation.FileName, FFileName) or not InSpans(mSpans, mLocation.Range.StartPos.Line) then
     begin
       Exit(True);
     end;
@@ -777,7 +778,7 @@ begin
   Result := nil;
   for mHit in AOverrides do
   begin
-    if not SameText(mHit.FileName, AFileName) then
+    if not TPathKeys.Same(mHit.FileName, AFileName) then
     begin
       Continue;
     end;
@@ -1019,7 +1020,7 @@ begin
   mDone := nil;
   for mHit in Overrides do
   begin
-    if SameText(mHit.FileName, FFileName) or (IndexText(mHit.FileName, mDone) >= 0) or
+    if TPathKeys.Same(mHit.FileName, FFileName) or (IndexText(mHit.FileName, mDone) >= 0) or
       not ReadFile(mHit.FileName, mText) then
     begin
       Continue;

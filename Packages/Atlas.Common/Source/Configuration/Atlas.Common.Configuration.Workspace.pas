@@ -153,6 +153,7 @@ implementation
 
 uses
   System.Hash,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes;
@@ -303,7 +304,7 @@ end;
 
 function TWorkspaceConfiguration.IsWorkspaceFile(const AUri: string): Boolean;
 begin
-  Result := (FFiles.Read <> '') and SameText(TDocumentUris.ToPath(AUri), FFiles.Read);
+  Result := (FFiles.Read <> '') and TPathKeys.Same(TDocumentUris.ToPath(AUri), FFiles.Read);
 end;
 
 procedure TWorkspaceConfiguration.Attach;
@@ -340,7 +341,8 @@ function TWorkspaceConfiguration.FileChanged(const AFileName: string): Boolean;
 var
   mDocument: ITextDocument;
 begin
-  Result := (AFileName <> '') and (SameText(AFileName, FFiles.Primary) or SameText(AFileName, FFiles.Legacy));
+  Result := (AFileName <> '') and
+    (TPathKeys.Same(AFileName, FFiles.Primary) or TPathKeys.Same(AFileName, FFiles.Legacy));
   if not Result then
   begin
     Exit;
@@ -426,7 +428,7 @@ begin
     // Am Laufwerksstamm (C:\) wäre der „Elternordner“ C: ohne Trennzeichen; C:atlas.json läge dann relativ zum
     // aktuellen Verzeichnis des Laufwerks (dort z. B. die atlas.json eines Repositorys).
     if DirectoryExists(Result + '.git') or DirectoryExists(Result + '.svn') or FileExists(Result + '.git') or
-      (mParent = '') or SameText(mParent, Result) or
+      (mParent = '') or TPathKeys.Same(mParent, Result) or
       SameText(ExcludeTrailingPathDelimiter(Result), ExtractFileDrive(Result)) then
     begin
       Exit('');

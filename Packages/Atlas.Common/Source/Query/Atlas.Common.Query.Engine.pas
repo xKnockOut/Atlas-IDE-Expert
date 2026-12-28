@@ -55,6 +55,7 @@ uses
   System.StrUtils,
   System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Architecture.UsesGraph,
@@ -241,7 +242,7 @@ begin
   try
     for mFileName in FSource.Files do
     begin
-      mInScope.AddOrSetValue(LowerCase(mFileName), True);
+      mInScope.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     for mData in FSource.Index.Units do
     begin
@@ -250,7 +251,7 @@ begin
       begin
         Continue;
       end;
-      if (mInScope.Count > 0) and not mInScope.ContainsKey(LowerCase(mData.FileName)) then
+      if (mInScope.Count > 0) and not mInScope.ContainsKey(TPathKeys.KeyOf(mData.FileName)) then
       begin
         Continue;
       end;
@@ -1170,11 +1171,11 @@ begin
   begin
     Exit(TQueryValue.Empty);
   end;
-  if not FFindings.TryGetValue(LowerCase(AFileName), mLines) then
+  if not FFindings.TryGetValue(TPathKeys.KeyOf(AFileName), mLines) then
   begin
     CheckCancelled;
     mLines := FSource.Findings(AFileName);
-    FFindings.Add(LowerCase(AFileName), mLines);
+    FFindings.Add(TPathKeys.KeyOf(AFileName), mLines);
   end;
   mCount := 0;
   for mLine in mLines do
@@ -1186,7 +1187,7 @@ end;
 
 function TQueryFacts.HasNoFindings(const AFileName: string; ALine: Integer): Boolean;
 begin
-  if Assigned(FSource.Findings) and not FFindings.ContainsKey(LowerCase(AFileName)) then
+  if Assigned(FSource.Findings) and not FFindings.ContainsKey(TPathKeys.KeyOf(AFileName)) then
   begin
     if FExampleFiles >= TQueryGroups.cExampleFiles then
     begin

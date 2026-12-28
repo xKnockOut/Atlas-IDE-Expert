@@ -104,6 +104,7 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Mcp.BuildTools,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Atlas.Common.Completion.Contract;
 
 { TShellIde }
@@ -200,8 +201,8 @@ begin
   try
     for mWorkspace in FServices.Workspaces.Items do
     begin
-      if SameText(mWorkspace.Setup.ProjectFile, AProject) or
-        (mWorkspace.State.Project(mProject) and SameText(mProject.FileName, AProject)) then
+      if TPathKeys.Same(mWorkspace.Setup.ProjectFile, AProject) or
+        (mWorkspace.State.Project(mProject) and TPathKeys.Same(mProject.FileName, AProject)) then
       begin
         Result := Result + [mWorkspace];
       end;

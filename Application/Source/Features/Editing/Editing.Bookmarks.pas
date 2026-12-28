@@ -63,6 +63,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer;
 
@@ -137,7 +138,7 @@ var
   mKey, mText: string;
   mEntry: TEntry;
 begin
-  mKey := LowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   TMonitor.Enter(FLock);
   try
     if FEntries.TryGetValue(mKey, mEntry) and (mEntry.Stamp = AStamp) then
@@ -175,7 +176,7 @@ begin
   try
     for mName in AFileNames do
     begin
-      mKeep.AddOrSetValue(LowerCase(mName), True);
+      mKeep.AddOrSetValue(TPathKeys.KeyOf(mName), True);
     end;
     TMonitor.Enter(FLock);
     try

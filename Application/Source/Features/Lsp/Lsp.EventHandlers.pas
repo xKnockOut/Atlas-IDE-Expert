@@ -72,6 +72,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
@@ -103,12 +104,12 @@ var
   mText: string;
   mTree: TSyntaxTree;
 begin
-  if FBodies.TryGetValue(LowerCase(AFileName), Result) then
+  if FBodies.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
   Result := TDictionary<string, TEventHandlerBody>.Create;
-  FBodies.Add(LowerCase(AFileName), Result);
+  FBodies.Add(TPathKeys.KeyOf(AFileName), Result);
   if not (Assigned(FReadText) and FReadText(AFileName, mText)) then
   begin
     Exit;

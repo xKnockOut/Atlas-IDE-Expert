@@ -41,6 +41,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -294,7 +295,7 @@ begin
   begin
     for mSource in mProject.Sources do
     begin
-      if not SameText(mSource, FContext.FileName) and
+      if not TPathKeys.Same(mSource, FContext.FileName) and
         (FContext.ProjectFiles.NameIn(mSource, AName) <> TNameAnswer.Absent) then
       begin
         Exit(True);
@@ -455,7 +456,7 @@ begin
     end;
     for mSource in mProject.Sources do
     begin
-      if SameText(mSource, AFileName) then
+      if TPathKeys.Same(mSource, AFileName) then
       begin
         Exit(nil);
       end;

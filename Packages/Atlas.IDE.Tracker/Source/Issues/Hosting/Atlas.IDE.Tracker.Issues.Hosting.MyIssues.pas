@@ -65,7 +65,7 @@ uses
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.MenuItems,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu,
@@ -378,12 +378,10 @@ type
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
     /// <summary>Linksklick ausführen, mit Strg im Browser.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
-    /// <summary>Klick auf ein Issue: Vorschau oder mit ABrowse im Browser.</summary>
-    procedure ClickIssue(const AHit: TAtlasIssuesHit; ABrowse: Boolean);
+    /// <summary>AClick am Issue der Zeile AIndex bei der Quelle ausführen.</summary>
+    procedure ClickIssue(AIndex: Integer; const AClick: TAtlasIssuesClick);
     /// <summary>Klick auf einen Tag-Chip (#3803): nur noch Issues mit diesem Tag aus dem Tracker der Zeile.</summary>
     procedure ClickTag(const AHit: TAtlasIssuesHit);
-    /// <summary>Klick in die Zeile eines wieder geöffneten Issues.</summary>
-    procedure ClickReopened(const AHit: TAtlasIssuesHit);
     /// <summary>Die Höhe melden, wenn sie anders ist als zuletzt gemeldet.</summary>
     procedure ReportHeight;
     /// <summary>Bild eingetroffen oder issues.avatars umgeschaltet (#2455): neu zeichnen und nur eine andere Höhe
@@ -408,8 +406,6 @@ type
     procedure ClickAt(const AHit: TAtlasIssuesHit; ABrowse: Boolean); overload;
     /// <summary>„Beginnen“ nutzbar: Quelle da, keine laufende Aktion.</summary>
     function CanStart: Boolean;
-    /// <summary>Zeile AIndex bietet „Prüfen …“ statt „Beginnen“ (#2126); False ohne Quelle.</summary>
-    function Reviews(AIndex: Integer): Boolean;
     /// <summary>Felder der Zeile AIssue (Labels bzw. Zustand, Priorität, Sprint); leer ohne Quelle.</summary>
     function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
     /// <summary>AAction mit der Quelle nach dem eigenen Ereignis; nichts ohne Quelle.</summary>
@@ -437,6 +433,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   System.UITypes,
   System.Math,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -444,7 +441,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -598,7 +594,7 @@ begin
   ACanvas.Pen.Color := TAtlasUiTheme.SystemColor(FOwner, clBtnShadow);
   ACanvas.RoundRect(mArea.Left, mArea.Top, mArea.Right, mArea.Bottom, mRadius, mRadius);
   UseButtonColor(ACanvas, FOwner.CanStart and
-    (TAtlasTrackerIssuesText.StartLock(FOwner.Rules, FOwner.View, AIndex) = ''));
+    (TAtlasIssuesRowButton.Lock(FOwner.Rules, FOwner.View, AIndex) = ''));
   ACanvas.TextOut(mArea.Left + (mArea.Width - ACanvas.TextWidth(mText)) div 2,
     mArea.Top + (mArea.Height - ACanvas.TextHeight(mText)) div 2, mText);
 end;
@@ -1223,35 +1219,30 @@ end;
 
 procedure TAtlasTrackerIssuesMenu.UpdateItems;
 var
-  mView: TAtlasIssuesView;
-  mLocks: TAtlasIssueRowLocks;
-  mBranching, mConfigured: Boolean;
+  mState: TAtlasIssuesMenuState;
 begin
-  mView := FOwner.View.ForRow(FTarget.Row);
-  mLocks := FTarget.LocksIn(FOwner.View);
-  mBranching := TAtlasTrackerIssuesText.CanBranch(mView);
-  mConfigured := mView.Status <> TAtlasIssuesStatus.NotConfigured;
-  FPreviewItem.Visible := FTarget.HasItem and mView.Options.Preview;
-  FPreviewItem.Default := FPreviewItem.Visible;
-  FBrowseItem.Visible := FTarget.HasItem;
-  FBrowsePullItem.Visible := FTarget.HasItem and (FTarget.Item.PullRequest.Number > 0);
-  FStartBranchItem.Visible := FTarget.HasItem and mBranching;
+  mState := TAtlasIssuesMenuState.Create(FOwner.View, FTarget,
+    (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials);
+  FPreviewItem.Visible := mState.Preview;
+  FPreviewItem.Default := mState.Preview;
+  FBrowseItem.Visible := mState.Browse;
+  FBrowsePullItem.Visible := mState.BrowsePullRequest;
+  FStartBranchItem.Visible := mState.StartBranch;
   TAtlasTrackerIssuesStarItem.Lock(FStartBranchItem,
-    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch), mLocks.Start, FOwner.CanStart);
-  FStartRememberItem.Visible := FTarget.HasItem;
+    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch), mState.Locks.Start, FOwner.CanStart);
+  FStartRememberItem.Visible := mState.StartRemember;
   TAtlasTrackerIssuesStarItem.Lock(FStartRememberItem,
-    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember), mLocks.Start, FOwner.CanStart);
-  FReviewItem.Visible := FTarget.HasItem and mBranching and not SameText(FTarget.Item.Key, mView.Active.Key);
+    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember), mState.Locks.Start, FOwner.CanStart);
+  FReviewItem.Visible := mState.Review;
   TAtlasTrackerIssuesStarItem.Lock(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand),
-    mLocks.Review, FOwner.CanStart);
+    mState.Locks.Review, FOwner.CanStart);
   FStarItem.ShowFor(FOwner.Source, FOwner.View, FTarget.HasItem, FTarget.Item);
-  FQueryItem.Visible := mConfigured;
-  FQueryItem.Enabled := not mView.Querying;
-  FVotesItem.Visible := mConfigured and FOwner.View.OffersVotes and not FOwner.View.Together.Active;
+  FQueryItem.Visible := mState.Query;
+  FQueryItem.Enabled := not FOwner.View.Querying;
+  FVotesItem.Visible := mState.Votes;
   FVotesItem.Checked := FOwner.View.Together.Order = TAtlasMergeOrder.Votes;
-  FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;
-  // „Beenden“ gilt dem Issue des gezeigten Projekts, auch bei „Alle zusammen“.
-  FEndItem.Visible := FOwner.View.Active.Active;
+  FCredentialsItem.Visible := mState.Credentials;
+  FEndItem.Visible := mState.EndActive;
 end;
 
 procedure TAtlasTrackerIssuesMenu.PreviewClick(Sender: TObject);
@@ -1431,7 +1422,7 @@ end;
 procedure TAtlasTrackerIssuesQueries.LabelClick(Sender: TObject);
 begin
   Fill;
-  TAtlasMenus.PopupBelow(FMenu.Menu, FLabel);
+  FMenu.PopupBelow(FLabel);
 end;
 
 function TAtlasTrackerIssuesQueries.GetMenu: TPopupMenu;
@@ -1616,12 +1607,6 @@ begin
   SourceChanged(FSource);
 end;
 
-function TAtlasTrackerIssuesView.Reviews(AIndex: Integer): Boolean;
-begin
-  Result := (FRules <> nil) and (AIndex >= 0) and (AIndex < Length(FView.Items)) and
-    FRules.Reviews(FView.ForRow(AIndex), FView.Items[AIndex]);
-end;
-
 function TAtlasTrackerIssuesView.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
 begin
   Result := nil;
@@ -1711,7 +1696,7 @@ begin
   else
   begin
     mHint := TAtlasTrackerIssuesText.HintAt(FRules, FView, mHit);
-    mClickable := TAtlasTrackerIssuesText.Clickable(FRules, FView, mHit);
+    mClickable := TAtlasIssuesClick.Reacts(FRules, FView, mHit);
   end;
   if mClickable then
   begin
@@ -1742,51 +1727,36 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerIssuesView.ClickIssue(const AHit: TAtlasIssuesHit; ABrowse: Boolean);
-var
-  mPreview: Boolean;
-  mMode: TAtlasIssueStart;
+/// <summary>Führt AClick für AIssue bei ASource aus.</summary>
+procedure RunClick(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue;
+  const AClick: TAtlasIssuesClick);
 begin
-  mPreview := FView.Options.Preview;
-  // Leerraum und Zeilentext lösen ohne Vorschau nichts aus; sie zeigen nur den Hinweis (BoxMouseMove).
-  if (AHit.Kind in [TAtlasIssuesHitKind.Row, TAtlasIssuesHitKind.Key]) and mPreview and not ABrowse then
-  begin
-    SendIssue(AHit.Index,
-      procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-      begin
-        ASource.Preview(AIssue);
-      end);
-  end
-  else if (AHit.Kind = TAtlasIssuesHitKind.Key) or ((AHit.Kind = TAtlasIssuesHitKind.Row) and ABrowse and mPreview) then
-  begin
-    SendIssue(AHit.Index,
-      procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-      begin
-        ASource.Browse(AIssue);
-      end);
-  end
-  else if AHit.Kind = TAtlasIssuesHitKind.PullRequest then
-  begin
-    SendIssue(AHit.Index,
-      procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-      begin
-        ASource.BrowsePullRequest(AIssue);
-      end);
-  end
-  else if (AHit.Kind = TAtlasIssuesHitKind.Start) and CanStart and not Reviews(AHit.Index) and
-    (FView.LocksOf(AHit.Index).Start = '') then
-  begin
-    mMode := FView.ForRow(AHit.Index).Options.Start;
-    SendIssue(AHit.Index,
-      procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-      begin
-        ASource.Start(AIssue, mMode);
-      end);
-  end
+  case AClick.Kind of
+    TAtlasIssuesClickKind.Preview:
+      ASource.Preview(AIssue);
+    TAtlasIssuesClickKind.Browse:
+      ASource.Browse(AIssue);
+    TAtlasIssuesClickKind.BrowsePullRequest:
+      ASource.BrowsePullRequest(AIssue);
+    TAtlasIssuesClickKind.Start:
+      ASource.Start(AIssue, AClick.Mode);
+    TAtlasIssuesClickKind.IssueAction:
+      ASource.IssueAction(AIssue, AClick.Action);
   else
-  begin
-    ClickReopened(AHit);
+    // Übrige Werte bewusst ohne Wirkung.
   end;
+end;
+
+procedure TAtlasTrackerIssuesView.ClickIssue(AIndex: Integer; const AClick: TAtlasIssuesClick);
+var
+  mClick: TAtlasIssuesClick;
+begin
+  mClick := AClick;
+  SendIssue(AIndex,
+    procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
+    begin
+      RunClick(ASource, AIssue, mClick);
+    end);
 end;
 
 procedure TAtlasTrackerIssuesView.ClickTag(const AHit: TAtlasIssuesHit);
@@ -1801,47 +1771,6 @@ begin
     procedure(const ASource: IAtlasIssuesSource)
     begin
       TAtlasIssuesTagChips.Filter(ASource, mView, mHit);
-    end);
-end;
-
-procedure TAtlasTrackerIssuesView.ClickReopened(const AHit: TAtlasIssuesHit);
-var
-  mAction: TAtlasIssueAction;
-  mLock: string;
-begin
-  mLock := '';
-  // Wieder geöffnet (#2127): Weiterarbeiten, Gelesen, Grund in der Vorschau; „Prüfen …“ (#2126) im Prüfzustand.
-  case AHit.Kind of
-    TAtlasIssuesHitKind.Start:
-      if Reviews(AHit.Index) then
-      begin
-        mAction := TAtlasIssueAction.Review;
-        mLock := FView.LocksOf(AHit.Index).Review;
-      end
-      else
-      begin
-        Exit;
-      end;
-    TAtlasIssuesHitKind.Continue:
-      begin
-        mAction := TAtlasIssueAction.Continue;
-        mLock := FView.LocksOf(AHit.Index).Resume;
-      end;
-    TAtlasIssuesHitKind.Dismiss:
-      mAction := TAtlasIssueAction.Dismiss;
-    TAtlasIssuesHitKind.Reason:
-      mAction := TAtlasIssueAction.Reason;
-  else
-    Exit;
-  end;
-  if (mLock <> '') or ((mAction in [TAtlasIssueAction.Continue, TAtlasIssueAction.Review]) and not CanStart) then
-  begin
-    Exit;
-  end;
-  SendIssue(AHit.Index,
-    procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-    begin
-      ASource.IssueAction(AIssue, mAction);
     end);
 end;
 
@@ -1862,27 +1791,29 @@ begin
 end;
 
 procedure TAtlasTrackerIssuesView.ClickAt(const AHit: TAtlasIssuesHit; ABrowse: Boolean);
+var
+  mClick: TAtlasIssuesClick;
 begin
-  case AHit.Kind of
-    TAtlasIssuesHitKind.Assign:
+  mClick := TAtlasIssuesClick.Decide(FRules, FView, AHit, ABrowse);
+  case mClick.Kind of
+    TAtlasIssuesClickKind.None:
+      Exit;
+    TAtlasIssuesClickKind.AssignProject:
       Send(
         procedure(const ASource: IAtlasIssuesSource)
         begin
           ASource.AssignProject;
         end);
-    TAtlasIssuesHitKind.Filter:
+    TAtlasIssuesClickKind.ClearFilter:
       Send(
         procedure(const ASource: IAtlasIssuesSource)
         begin
           ASource.ClearFilter;
         end);
-    TAtlasIssuesHitKind.Tag:
+    TAtlasIssuesClickKind.FilterTag:
       ClickTag(AHit);
   else
-    if (FSource <> nil) and (AHit.Index >= 0) and (AHit.Index <= High(FView.Items)) then
-    begin
-      ClickIssue(AHit, ABrowse);
-    end;
+    ClickIssue(AHit.Index, mClick);
   end;
 end;
 

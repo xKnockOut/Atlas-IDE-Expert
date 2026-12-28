@@ -54,6 +54,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 const
   /// <summary>Kürzer lässt sich kein Pfad sinnvoll kürzen.</summary>
   cMinShortLength = 4;
@@ -85,7 +88,7 @@ begin
     SetLength(mRoot, Length(mRoot) - 1);
   end;
   Result := Length(mRoot);
-  if (Result = 0) or (Length(APath) < Result) or not SameText(Copy(Unified(APath), 1, Result), mRoot) then
+  if (Result = 0) or (Length(APath) < Result) or not TPathKeys.Same(Copy(APath, 1, Result), mRoot) then
   begin
     Exit(0);
   end;

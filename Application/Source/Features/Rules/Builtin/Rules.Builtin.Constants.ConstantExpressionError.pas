@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   System.StrUtils,
   System.Generics.Collections,
@@ -652,8 +653,8 @@ var
   mPending: TStack<TSyntaxNode>;
 begin
   Result := nil;
-  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and not SameText(ASymbol.FileName,
-    FFileName) then
+  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and
+    not TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Exit;
   end;

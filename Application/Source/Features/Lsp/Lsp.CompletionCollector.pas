@@ -148,6 +148,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.NameIndex,
   Atlas.Common.Pascal.UsesEdits,
@@ -495,7 +496,7 @@ end;
 function IsOwnPlainEntry(ACollector: TCompletionCollector; const AItem: TCompletionItem): Boolean;
 begin
   Result := (AItem.Condition = '') and ((AItem.SourceFile = '') or
-    SameText(AItem.SourceFile, ACollector.Request.FileName));
+    TPathKeys.Same(AItem.SourceFile, ACollector.Request.FileName));
 end;
 
 /// <summary>Einträge aus der eigenen Datei: Der Baum des Editors kennt keine {$IFDEF}-Zweige.
@@ -655,7 +656,7 @@ begin
   end;
   Result := (AMember.SymbolKind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_, TIndexSymbolKind.Method])
     and ((AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) or
-    ((AMember.Visibility = TIndexVisibility.Protected) and SameText(AMember.FileName, AFileName)));
+    ((AMember.Visibility = TIndexVisibility.Protected) and TPathKeys.Same(AMember.FileName, AFileName)));
 end;
 
 /// <summary>Eintrag "Objekt.Mitglied" (#3233): Quelle aus dem Mitglied, Bereich aus dem Objekt.</summary>

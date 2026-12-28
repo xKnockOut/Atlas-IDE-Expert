@@ -50,6 +50,7 @@ NOT_IN_TABLE = {
 ONLY_USES = {
     'Tools/Check-FeatureCycles.ps1': 'liest nur die uses-Klauseln',
     'Tools/Check-TestCoverage.ps1': 'liest außerhalb von Tests/ nur uses-Klauseln und die Liste der Units',
+    'Tools/Check-HostingBaseline.ps1': 'zählt ohne -Metrics nur, welche Hosting-Units eine Testunit einbindet',
 }
 
 

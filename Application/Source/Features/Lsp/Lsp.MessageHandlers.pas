@@ -55,6 +55,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
@@ -347,17 +348,17 @@ var
   mText: string;
 begin
   Result := True;
-  if SameText(AFileName, AOwnFile) then
+  if TPathKeys.Same(AFileName, AOwnFile) then
   begin
     ATree := AOwnTree;
   end
-  else if not ATrees.TryGetValue(UpperCase(AFileName), ATree) then
+  else if not ATrees.TryGetValue(TPathKeys.KeyOf(AFileName), ATree) then
   begin
     Result := Assigned(AReadText) and AReadText(AFileName, mText);
     if Result then
     begin
       ATree := TSyntaxTreeCache.ParseFile(AFileName, mText);
-      ATrees.Add(UpperCase(AFileName), ATree);
+      ATrees.Add(TPathKeys.KeyOf(AFileName), ATree);
     end;
   end;
 end;

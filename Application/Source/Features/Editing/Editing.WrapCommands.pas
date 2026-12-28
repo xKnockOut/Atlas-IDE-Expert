@@ -26,6 +26,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -267,7 +268,7 @@ end;
 function OwnerOf(AResolver: TNameResolver; ASource: TCommandSource; const AIndex: ISymbolIndex;
   const AFileName: string; const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
-  if SameText(AType.FileName, AFileName) then
+  if TPathKeys.Same(AType.FileName, AFileName) then
   begin
     AUnit := AResolver.ExtractedUnit(ASource.Tree, AFileName);
     Exit(True);
@@ -300,7 +301,7 @@ var
   mDirective: string;
 begin
   Result := False;
-  if SameText(AType.FileName, AFileName) then
+  if TPathKeys.Same(AType.FileName, AFileName) then
   begin
     mText := ASource.Text;
   end

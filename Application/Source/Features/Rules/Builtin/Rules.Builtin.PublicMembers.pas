@@ -83,6 +83,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
   Rules.Trees,
@@ -532,7 +533,7 @@ begin
   begin
     for mSource in mProject.Sources do
     begin
-      if SameText(mSource, AFileName) and not Contains(ProjectKinds, ProjectKindKey(mProject.Kind)) then
+      if TPathKeys.Same(mSource, AFileName) and not Contains(ProjectKinds, ProjectKindKey(mProject.Kind)) then
       begin
         Exit(False);
       end;
@@ -691,7 +692,7 @@ end;
 
 function TSearchArea.IsOwnFile(const AFile: string): Boolean;
 begin
-  Result := SameText(AFile, FContext.FileName);
+  Result := TPathKeys.Same(AFile, FContext.FileName);
 end;
 
 function TSearchArea.TextOf(const AFile: string; out AText: string): Boolean;
@@ -701,14 +702,14 @@ begin
     AText := FContext.Text;
     Exit(True);
   end;
-  if FTexts.TryGetValue(UpperCase(AFile), AText) then
+  if FTexts.TryGetValue(TPathKeys.KeyOf(AFile), AText) then
   begin
     Exit(True);
   end;
   Result := FContext.ProjectFiles.ReadText(AFile, AText);
   if Result then
   begin
-    FTexts.Add(UpperCase(AFile), AText);
+    FTexts.Add(TPathKeys.KeyOf(AFile), AText);
   end;
 end;
 
@@ -1144,7 +1145,7 @@ end;
 
 function TPublicMemberScan.MemoryKey: string;
 begin
-  Result := cUnusedPublicMemberRuleId + ':' + UpperCase(FContext.FileName);
+  Result := cUnusedPublicMemberRuleId + ':' + TPathKeys.KeyOf(FContext.FileName);
 end;
 
 procedure TPublicMemberScan.Recall;

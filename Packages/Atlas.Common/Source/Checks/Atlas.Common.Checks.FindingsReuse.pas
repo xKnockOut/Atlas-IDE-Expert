@@ -51,6 +51,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Suppressions,
   Atlas.Common.Checks.FindingsJson;
 
@@ -73,7 +74,7 @@ end;
 /// <summary>True, wenn AFileName eine andere Unit als AOwnFile nennt; '' = die geprüfte Datei.</summary>
 function IsOtherUnit(const AFileName, AOwnFile: string): Boolean;
 begin
-  Result := EndsText(cUnitExtension, AFileName) and not SameFileName(AFileName, AOwnFile);
+  Result := EndsText(cUnitExtension, AFileName) and not TPathKeys.Same(AFileName, AOwnFile);
 end;
 
 /// <summary>True, wenn AFix Edits in einer anderen Unit als AOwnFile hat.</summary>

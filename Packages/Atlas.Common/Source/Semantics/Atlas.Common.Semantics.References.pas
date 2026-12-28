@@ -110,7 +110,8 @@ uses
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Semantics.ResolvedSignatures,
   Atlas.Common.Index.Accesses,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 /// <summary>Andere Schreibweise eines Attributnamens: Foo zu FooAttribute und umgekehrt.</summary>
 function AlternativeName(const AName: string): string;
@@ -342,11 +343,11 @@ var
   mSure: Boolean;
 begin
   // Nur Klassen: Der Kopf object/inherited/inline Name: TKlasse nennt sie.
-  if not FHasKind or (FKind <> TIndexSymbolKind.ClassType) or FFormClasses.ContainsKey(AnsiUpperCase(AFormFile)) then
+  if not FHasKind or (FKind <> TIndexSymbolKind.ClassType) or FFormClasses.ContainsKey(TPathKeys.KeyOf(AFormFile)) then
   begin
     Exit;
   end;
-  FFormClasses.Add(AnsiUpperCase(AFormFile), True);
+  FFormClasses.Add(TPathKeys.KeyOf(AFormFile), True);
   mRanges := nil;
   mModel := TFormModel.Create(AFormText);
   try
@@ -369,7 +370,7 @@ begin
     mModel.Free;
   end;
   // Sicher im Formular der eigenen Unit ({$R *.dfm}) oder wenn nur eine Klasse so heißt; sonst zum Prüfen.
-  mSure := SameText(TFormFiles.UnitFile(AFormFile), FWantedFile) or UniqueClass;
+  mSure := TPathKeys.Same(TFormFiles.UnitFile(AFormFile), FWantedFile) or UniqueClass;
   for mRange in mRanges do
   begin
     mLocation.FileName := AFormFile;
@@ -395,11 +396,11 @@ var
   mText: string;
   mTree: TSyntaxTree;
 begin
-  if FSearched.ContainsKey(AnsiUpperCase(AFileName)) then
+  if FSearched.ContainsKey(TPathKeys.KeyOf(AFileName)) then
   begin
     Exit;
   end;
-  FSearched.Add(AnsiUpperCase(AFileName), True);
+  FSearched.Add(TPathKeys.KeyOf(AFileName), True);
   // Formulardateien sind kein Pascal: Der Parser sah in object frmHaupt: TfrmHaupt nur einen Bezeichner ohne
   // Typ (erschlossen, „Typ unbekannt“). Klassen im Kopf über das Formularmodell.
   if IsFormFile(AFileName) then
@@ -458,7 +459,7 @@ begin
     mInactive := TReferences.InactiveFor(FSearch.FileName, mText, FSettings);
   end;
   AddHits(FSearch.FileName, HitsInTree(FClassifier, ATree, FSearch.FileName, FName, mInactive, FCancellation));
-  FSearched.AddOrSetValue(AnsiUpperCase(FSearch.FileName), True);
+  FSearched.AddOrSetValue(TPathKeys.KeyOf(FSearch.FileName), True);
 end;
 
 procedure TReferenceRun.SearchFiles;
@@ -501,7 +502,7 @@ begin
   begin
     for mIndex := FLocations.Count - 1 downto 0 do
     begin
-      if SameText(FLocations[mIndex].FileName, AWanted.FileName) and
+      if TPathKeys.Same(FLocations[mIndex].FileName, AWanted.FileName) and
         (FLocations[mIndex].Range.StartPos = AWanted.SelectionRange.StartPos) then
       begin
         FLocations.Delete(mIndex);
@@ -543,7 +544,7 @@ begin
   Result := nil;
   for mLocation in AFound do
   begin
-    if SameText(mLocation.FileName, AFileName) and (not AHeaders.HasBody or
+    if TPathKeys.Same(mLocation.FileName, AFileName) and (not AHeaders.HasBody or
       AHeaders.Routine.Contains(mLocation.Range.StartPos)) and
       not TTextRange.AnyContains(AHeaders.Declarations, mLocation.Range.StartPos) then
     begin

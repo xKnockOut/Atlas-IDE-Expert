@@ -104,6 +104,7 @@ uses
   Atlas.Common.Projects.PackageLocator,
   Atlas.Text.Anonymize,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Platform.Server,
   Core.Bootstrap,
   Core.DocBrowser.TreeJob;
@@ -358,7 +359,7 @@ begin
       begin
         mStatus.Workspaces := mStatus.Workspaces + [mWorkspace.IndexStatus];
         mStatus.Workspaces[High(mStatus.Workspaces)].Active := (mWorkspace.State.ProjectFileName <> '') and
-          SameText(mWorkspace.State.ProjectFileName, FServices.ActiveProject());
+          TPathKeys.Same(mWorkspace.State.ProjectFileName, FServices.ActiveProject());
         mStatus.Workspaces[High(mStatus.Workspaces)].Selected := FServices.IsSelectedProject(mWorkspace);
         // index.coverage (#2993): gilt, sobald ein Arbeitsbereich es will.
         mCoverage := mCoverage or mWorkspace.Configuration.Settings.IndexCoverage;
@@ -454,7 +455,7 @@ begin
       mChoice.AddPair('platform', mStatus.Platform);
       mChoice.AddPair('buildChosen', TJSONBool.Create(mStatus.BuildChosen));
       mChoice.AddPair('active', TJSONBool.Create((mStatus.Project <> '') and
-        SameText(mStatus.Project, FServices.ActiveProject())));
+        TPathKeys.Same(mStatus.Project, FServices.ActiveProject())));
       mChoice.AddPair('selected', TJSONBool.Create(FServices.IsSelectedProject(mWorkspace)));
     end;
     Result := mRoot.Format(2);

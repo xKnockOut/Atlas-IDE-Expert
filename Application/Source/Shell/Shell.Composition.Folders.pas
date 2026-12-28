@@ -176,6 +176,7 @@ uses
   Core.Workspace.Setup,
   Atlas.Text.LogMarks,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Shell.Composition.Platform,
   Shell.Composition.CheckRefactorings;
 
@@ -255,12 +256,8 @@ end;
 
 /// <summary>Ist AFolder gleich ADir oder ein Ordner darüber?</summary>
 function FolderContains(const AFolder, ADir: string): Boolean;
-var
-  mFolder: string;
 begin
-  mFolder := IncludeTrailingPathDelimiter(AFolder.Replace('/', PathDelim));
-  Result := (AFolder <> '') and IncludeTrailingPathDelimiter(ADir.Replace('/', PathDelim)).ToLower.StartsWith(
-    mFolder.ToLower);
+  Result := (AFolder <> '') and (TPathKeys.Same(AFolder, ADir) or TPathKeys.IsInside(ADir, AFolder));
 end;
 
 { TShellPendingProjects }

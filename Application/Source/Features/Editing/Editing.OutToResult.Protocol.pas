@@ -56,6 +56,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Documents.TextChanges,
@@ -280,14 +281,14 @@ function TOutToResultRun.FileOf(const AFileName: string): TOutFile;
 var
   mText: string;
 begin
-  if FFiles.TryGetValue(UpperCase(AFileName), Result) then
+  if FFiles.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
   Result := TOutFile.Create;
-  FFiles.Add(UpperCase(AFileName), Result);
-  FOrder.Add(UpperCase(AFileName));
-  if SameText(AFileName, FFileName) then
+  FFiles.Add(TPathKeys.KeyOf(AFileName), Result);
+  FOrder.Add(TPathKeys.KeyOf(AFileName));
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     Result.Text := FText;
     Result.Tree := FTree;

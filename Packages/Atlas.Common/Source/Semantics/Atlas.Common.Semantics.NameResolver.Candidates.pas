@@ -179,6 +179,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.SystemIntrinsics;
 
@@ -227,7 +228,8 @@ end;
 /// (Rümpfe in implementation zählen nicht), eine Routine.</summary>
 function SameOverloadGroup(const AExisting, ASymbol: TResolvedSymbol): Boolean;
 begin
-  Result := SameText(AExisting.Container, ASymbol.Container) and SameText(AExisting.FileName, ASymbol.FileName) and
+  Result := SameText(AExisting.Container, ASymbol.Container) and
+    TPathKeys.Same(AExisting.FileName, ASymbol.FileName) and
     (AExisting.SymbolKind in cRoutineKinds) and (AExisting.InInterface = ASymbol.InInterface);
 end;
 

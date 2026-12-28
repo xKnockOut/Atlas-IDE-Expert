@@ -247,6 +247,7 @@ uses
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Definitions;
 
 {$SCOPEDENUMS ON}
@@ -594,7 +595,7 @@ function TImpactRun.TreeOf(const AFileName: string): TSyntaxTree;
 var
   mText: string;
 begin
-  if FCache.Trees.TryGetValue(UpperCase(AFileName), Result) then
+  if FCache.Trees.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -610,14 +611,14 @@ begin
     FCache.Units.Clear;
   end;
   Result := TSyntaxTreeCache.Parse(mText);
-  FCache.Trees.Add(UpperCase(AFileName), Result);
+  FCache.Trees.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TImpactRun.ExtractedUnit(const AFileName: string; out AUnit: TUnitIndex): Boolean;
 var
   mTree: TSyntaxTree;
 begin
-  if FCache.Units.TryGetValue(UpperCase(AFileName), AUnit) then
+  if FCache.Units.TryGetValue(TPathKeys.KeyOf(AFileName), AUnit) then
   begin
     Exit(True);
   end;
@@ -626,7 +627,7 @@ begin
   if Result then
   begin
     AUnit := TIndexExtractor.Extract(mTree, AFileName);
-    FCache.Units.AddOrSetValue(UpperCase(AFileName), AUnit);
+    FCache.Units.AddOrSetValue(TPathKeys.KeyOf(AFileName), AUnit);
   end;
 end;
 
@@ -656,12 +657,12 @@ begin
   // Rumpf und Deklaration einer Methode sind dieselbe Stelle: Schlüssel ist die Deklaration.
   if not ATerminal and Declaration(AItem, mTarget) then
   begin
-    Result := UpperCase(mTarget.FileName) + '|' + IntToStr(mTarget.SelectionRange.StartPos.Line) + ':' +
+    Result := TPathKeys.KeyOf(mTarget.FileName) + '|' + IntToStr(mTarget.SelectionRange.StartPos.Line) + ':' +
       IntToStr(mTarget.SelectionRange.StartPos.Character);
   end
   else
   begin
-    Result := UpperCase(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
+    Result := TPathKeys.KeyOf(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
       IntToStr(AItem.SelectionRange.StartPos.Character);
   end;
 end;
@@ -684,7 +685,7 @@ begin
   for mIndex in AUnit.SymbolsNamed(AItem.Name) do
   begin
     if (AUnit.Symbols[mIndex].SelectionRange.StartPos = mTarget.SelectionRange.StartPos) and
-      SameText(AUnit.SymbolFile(AUnit.Symbols[mIndex]), mTarget.FileName) then
+      TPathKeys.Same(AUnit.SymbolFile(AUnit.Symbols[mIndex]), mTarget.FileName) then
     begin
       ASymbol := AUnit.Symbols[mIndex];
       Exit(True);
@@ -713,7 +714,7 @@ begin
   begin
     mUnitName := '';
   end;
-  if not FCache.TestUnits.TryGetValue(UpperCase(AItem.FileName), mSource) then
+  if not FCache.TestUnits.TryGetValue(TPathKeys.KeyOf(AItem.FileName), mSource) then
   begin
     mSource := Default(TDUnitXUnit);
     // Nur Testunits parsen: Attribute stehen nicht im Index.
@@ -725,7 +726,7 @@ begin
         mSource := Default(TDUnitXUnit);
       end;
     end;
-    FCache.TestUnits.Add(UpperCase(AItem.FileName), mSource);
+    FCache.TestUnits.Add(TPathKeys.KeyOf(AItem.FileName), mSource);
   end;
   if not mSource.Find(AItem.Container, AItem.Name, mFixtureIndex, mTestIndex) or (mTestIndex < 0) then
   begin

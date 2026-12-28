@@ -145,7 +145,8 @@ uses
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Hotspots.History,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -272,11 +273,11 @@ var
   mFiles: TArray<string>;
   mIndex: Integer;
 begin
-  // Klein vor dem Sortieren: Reihenfolge und Schreibweise der Dateien ändern den Schlüssel nicht.
+  // Schlüssel vor dem Sortieren: Reihenfolge und Schreibweise der Dateien ändern den Schlüssel nicht.
   mFiles := Copy(Files);
   for mIndex := 0 to High(mFiles) do
   begin
-    mFiles[mIndex] := LowerCase(mFiles[mIndex]);
+    mFiles[mIndex] := TPathKeys.KeyOf(mFiles[mIndex]);
   end;
   TArray.Sort<string>(mFiles);
   Result := Title + #1 + Root + #1 + IntToStr(Ord(Level)) + #1 + IntToStr(Options.Months) + #1 +
@@ -358,12 +359,12 @@ begin
   try
     for mFileName in AFiles do
     begin
-      mInScope.AddOrSetValue(LowerCase(mFileName), True);
+      mInScope.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     for mItem in AUnits do
     begin
       if not mItem.Library_ and not SameText(ExtractFileExt(mItem.FileName), '.dpk') and
-        ((mInScope.Count = 0) or mInScope.ContainsKey(LowerCase(mItem.FileName))) then
+        ((mInScope.Count = 0) or mInScope.ContainsKey(TPathKeys.KeyOf(mItem.FileName))) then
       begin
         Result := Result + [mItem];
       end;
@@ -461,7 +462,7 @@ begin
     end;
     for mFile in mCommit.Files do
     begin
-      if (mFile.Kind = THotspotChangeKind.Renamed) and (mFile.OldPath <> '') and SameText(mFile.Path, APath) then
+      if (mFile.Kind = THotspotChangeKind.Renamed) and (mFile.OldPath <> '') and TPathKeys.Same(mFile.Path, APath) then
       begin
         Result := mFile.OldPath;
       end;
@@ -475,7 +476,7 @@ var
   mKey, mText: string;
   mPast: THotspotPastText;
 begin
-  mKey := LowerCase(APath);
+  mKey := TPathKeys.KeyOf(APath);
   if not FPast.TryGetValue(mKey, mPast) then
   begin
     mPast.State := AVcs.TextAt(PathAt(APath, ADate), ADate, mText);
@@ -590,7 +591,7 @@ begin
   mMaxChanges := MaxUnitChanges(AUnits);
   for mUnit in AUnits do
   begin
-    if not ARoutines.TryGetValue(LowerCase(mUnit.Path), mRoutines) then
+    if not ARoutines.TryGetValue(TPathKeys.KeyOf(mUnit.Path), mRoutines) then
     begin
       Continue;
     end;
@@ -623,7 +624,7 @@ function THotspotService.LineCommits(const AVcs: IHotspotVcs; const AEntry: THot
 var
   mKey: string;
 begin
-  mKey := LowerCase(AEntry.Path) + #1 + IntToStr(AEntry.Line) + #1 + IntToStr(AEntry.EndLine);
+  mKey := TPathKeys.KeyOf(AEntry.Path) + #1 + IntToStr(AEntry.Line) + #1 + IntToStr(AEntry.EndLine);
   if FLineLogs.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -725,7 +726,7 @@ begin
         Continue;
       end;
       mRoutines := FMetrics.FileRoutines(mUnits[mIndex].FileName, mText);
-      mAllRoutines.AddOrSetValue(LowerCase(mUnits[mIndex].Path), mRoutines);
+      mAllRoutines.AddOrSetValue(TPathKeys.KeyOf(mUnits[mIndex].Path), mRoutines);
       mEntries := mEntries + [UnitEntry(mUnits[mIndex], mChanges[mIndex], mRoutines, mText)];
     end;
     Result.Units := THotspotAnalyzer.Rank(mEntries);

@@ -69,6 +69,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Leaks.Internals.CreateScan;
 
 /// <summary>Bewertung einer Zuweisung: Feld frei im Destruktor, Variable frei in der Routine, Rückgabe.</summary>
@@ -152,7 +153,7 @@ begin
   begin
     Exit(Ord(A.Rating) < Ord(B.Rating));
   end;
-  if not SameFileName(A.FileName, B.FileName) then
+  if not TPathKeys.Same(A.FileName, B.FileName) then
   begin
     Exit(CompareText(A.FileName, B.FileName) < 0);
   end;

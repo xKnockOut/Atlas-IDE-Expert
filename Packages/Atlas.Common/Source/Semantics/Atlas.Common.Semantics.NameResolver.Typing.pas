@@ -176,6 +176,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.SyntaxTree,
   System.SysUtils,
   Atlas.Common.Diagnostics.RequestScope;
@@ -579,7 +580,7 @@ begin
   //, dort ist Current eine andere Unit.
   mWithImplementation := SeesImplementation(AType, mFromUnit);
   // Ein geschachtelter Vorfahr (TBlatt = class(TKnoten) in TBaum<T>) erbt die Typargumente, ohne sie zu nennen.
-  mKey := UpperCase(mFromUnit.FileName + '|' + AType.QualifiedName + '|' + mName + '|' +
+  mKey := TPathKeys.KeyOf(mFromUnit.FileName) + UpperCase('|' + AType.QualifiedName + '|' + mName + '|' +
     string.Join(',', AType.Bindings)) + '|' +
     BoolToStr(mWithImplementation, True);
   if FAncestors.TryGetValue(mKey, AAncestor) then
@@ -811,7 +812,7 @@ begin
   SyncCaches;
   // Welche Helfer sichtbar sind, hängt an der Unit und am Abschnitt (uses von interface bzw.
   // implementation); der Cache überdauert ResolveTypeFrom und Abschnittswechsel.
-  mPlaceKey := UpperCase(FPlace.Current.FileName + '|' + FPlace.Current.UnitName) + '|' +
+  mPlaceKey := TPathKeys.KeyOf(FPlace.Current.FileName) + UpperCase('|' + FPlace.Current.UnitName) + '|' +
     BoolToStr(FPlace.InImplementation, True);
   mKey := UpperCase(AType.UnitName + '.' + AType.QualifiedName) + '|' + mPlaceKey;
   if FHelpers.TryGetValue(mKey, AHelper) then
@@ -917,7 +918,8 @@ begin
     // Private Typen gelten nur in ihrer Unit.
     if SameText(mUnit.Symbols[mPosition].Container, AAncestor.QualifiedName) and
       (mUnit.Symbols[mPosition].Visibility <> TIndexVisibility.StrictPrivate) and
-      ((mUnit.Symbols[mPosition].Visibility <> TIndexVisibility.Private) or SameText(mUnit.FileName, AFileName)) then
+      ((mUnit.Symbols[mPosition].Visibility <> TIndexVisibility.Private) or
+        TPathKeys.Same(mUnit.FileName, AFileName)) then
     begin
       mType := TResolvedSymbol.FromIndex(mUnit, mUnit.Symbols[mPosition]);
       mType.Bindings := AAncestor.Bindings;
@@ -935,7 +937,7 @@ var
 begin
   SyncCaches;
   // Ohne Baum gilt für die Vorfahren der Abschnitt der Stelle statt ihres eigenen (SeesImplementation).
-  mKey := UpperCase(AUnit.FileName + '|' + AContainer) + '|' + string.Join(',', ABindings) + '|' +
+  mKey := TPathKeys.KeyOf(AUnit.FileName) + UpperCase('|' + AContainer) + '|' + string.Join(',', ABindings) + '|' +
     BoolToStr(FPlace.IsCurrentFile(AUnit.FileName), True) + BoolToStr(FPlace.Tree = nil, True) +
     BoolToStr(FPlace.InImplementation, True);
   if FInheritedTypes.TryGetValue(mKey, Result) then

@@ -87,7 +87,8 @@ uses
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Product.Version,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -179,7 +180,7 @@ begin
     mRoot := mRoot + '/';
   end;
   // Windows-Pfade unterscheiden keine Groß- und Kleinschreibung (wie TFindingsOutput.SarifUri).
-  if (mRoot <> '') and (Length(mPath) > Length(mRoot)) and SameText(Copy(mPath, 1, Length(mRoot)), mRoot) then
+  if TPathKeys.IsInside(mPath, mRoot) then
   begin
     Result := Copy(mPath, Length(mRoot) + 1, MaxInt);
   end

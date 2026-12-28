@@ -301,6 +301,7 @@ uses
   System.Diagnostics,
   System.SyncObjs,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.ActiveProjects,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Reporting;
@@ -323,7 +324,7 @@ const
 /// <summary>Schlüssel einer Cache-Datei im Prozess: Dateisystem und Datei.</summary>
 function SharedCacheKey(const AFileSystem: IIndexFileSystem; const AFileName: string): string;
 begin
-  Result := IntToHex(NativeInt(Pointer(AFileSystem)), 16) + '|' + AnsiUpperCase(AFileName);
+  Result := IntToHex(NativeInt(Pointer(AFileSystem)), 16) + '|' + TPathKeys.KeyOf(AFileName);
 end;
 
 type
@@ -708,7 +709,7 @@ function ContainsUnit(const AEntries: TArray<TIndexCacheEntry>; AByFile: TDictio
 var
   mPosition: Integer;
 begin
-  Result := AByFile.TryGetValue(AnsiUpperCase(AUnit.FileName), mPosition) and
+  Result := AByFile.TryGetValue(TPathKeys.KeyOf(AUnit.FileName), mPosition) and
     (AEntries[mPosition].Header.Stamp = AUnit.Stamp) and (AEntries[mPosition].Header.Hash = AUnit.Hash) and
     (AEntries[mPosition].Header.DefinesKey = AUnit.DefinesKey);
 end;
@@ -731,7 +732,7 @@ begin
   try
     for mPosition := 0 to High(AEntries) do
     begin
-      mByFile.AddOrSetValue(AnsiUpperCase(AEntries[mPosition].Header.FileName), mPosition);
+      mByFile.AddOrSetValue(TPathKeys.KeyOf(AEntries[mPosition].Header.FileName), mPosition);
     end;
     for mUnitIndex in AUnits do
     begin
@@ -754,7 +755,7 @@ var
 begin
   for mUnitIndex in AUnits do
   begin
-    if not AWritten.TryGetValue(AnsiUpperCase(mUnitIndex.FileName), mState) or
+    if not AWritten.TryGetValue(TPathKeys.KeyOf(mUnitIndex.FileName), mState) or
       (mState <> TSharedCacheWrites.StateOf(mUnitIndex)) then
     begin
       Exit(False);
@@ -775,11 +776,11 @@ begin
   try
     for mUnitIndex in AUnits do
     begin
-      mCurrent.AddOrSetValue(AnsiUpperCase(mUnitIndex.FileName), True);
+      mCurrent.AddOrSetValue(TPathKeys.KeyOf(mUnitIndex.FileName), True);
     end;
     for mEntry in AEntries do
     begin
-      if not mCurrent.ContainsKey(AnsiUpperCase(mEntry.Header.FileName)) and
+      if not mCurrent.ContainsKey(TPathKeys.KeyOf(mEntry.Header.FileName)) and
         TIndexCache.Expand(mEntry, mUnitIndex) then
       begin
         AUnits.Add(mUnitIndex);
@@ -809,7 +810,7 @@ begin
   end;
 end;
 
-/// <summary>Großgeschriebene Dateinamen aus AFiles ohne die aus AExcept (nil = keine).</summary>
+/// <summary>Schlüssel (TPathKeys.KeyOf) der Dateien aus AFiles ohne die aus AExcept (nil = keine).</summary>
 function FileKeys(const AFiles: TArray<string>; AExcept: TDictionary<string, Boolean>): TDictionary<string, Boolean>;
 var
   mFileName, mKey: string;
@@ -817,7 +818,7 @@ begin
   Result := TDictionary<string, Boolean>.Create;
   for mFileName in AFiles do
   begin
-    mKey := AnsiUpperCase(mFileName);
+    mKey := TPathKeys.KeyOf(mFileName);
     if (AExcept = nil) or not AExcept.ContainsKey(mKey) then
     begin
       Result.AddOrSetValue(mKey, True);
@@ -878,7 +879,7 @@ begin
       begin
         Continue;
       end;
-      mKey := AnsiUpperCase(mUnit.FileName);
+      mKey := TPathKeys.KeyOf(mUnit.FileName);
       if mUnit.Library_ and InSharedCache(ARequest, mUnit.FileName) then
       begin
         ALibrary.Add(mUnit);
@@ -1019,7 +1020,7 @@ begin
     mNewState := TDictionary<string, string>.Create;
     for mUnit in AUnits do
     begin
-      mNewState.AddOrSetValue(AnsiUpperCase(mUnit.FileName), TSharedCacheWrites.StateOf(mUnit));
+      mNewState.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), TSharedCacheWrites.StateOf(mUnit));
     end;
     TSharedCacheWrites.Remember(FFileSystem, AFileName, mNewState);
   end;
@@ -1046,7 +1047,7 @@ begin
       if FIndex.FindFile(mEntry.Header.FileName, mUnit) and (mUnit.DefinesKey <> mEntry.Header.DefinesKey) and
         (mUnit.Stamp = mEntry.Header.Stamp) and (mUnit.Hash = mEntry.Header.Hash) and
         ReadWithOwnDefines(FRequest, mEntry.Header) and
-        (mUnit.Library_ or mFiles.ContainsKey(AnsiUpperCase(mEntry.Header.FileName))) then
+        (mUnit.Library_ or mFiles.ContainsKey(TPathKeys.KeyOf(mEntry.Header.FileName))) then
       begin
         Result[mCount] := mEntry;
         Inc(mCount);
@@ -1527,7 +1528,7 @@ begin
   end;
   for mEntry in ReadCacheFile(FFileSystem, mCacheFile, FCacheEvents.Rejected) do
   begin
-    if SameText(mEntry.Header.FileName, AFileName) and (mEntry.Header.Hash = mExisting.Hash) and
+    if TPathKeys.Same(mEntry.Header.FileName, AFileName) and (mEntry.Header.Hash = mExisting.Hash) and
       mEntry.Header.UsagesIndexed then
     begin
       Exit(TIndexCache.ExpandUsages(mEntry, AUsages));

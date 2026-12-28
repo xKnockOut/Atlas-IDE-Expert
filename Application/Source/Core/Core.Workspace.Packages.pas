@@ -90,7 +90,8 @@ uses
   Atlas.Common.Projects.Paths,
   Core.Workspace.Listings,
   Atlas.Text.LogMarks,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 { TPackageLocatorHold }
 
@@ -388,7 +389,7 @@ begin
   mSeen := nil;
   for mFile in AFiles do
   begin
-    if SameText(mFile, AOwnFile) or (IndexText(mFile, mSeen) >= 0) then
+    if TPathKeys.Same(mFile, AOwnFile) or (IndexText(mFile, mSeen) >= 0) then
     begin
       Continue;
     end;

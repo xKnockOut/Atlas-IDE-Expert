@@ -126,6 +126,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Metrics.DuplicateShapes;
@@ -457,7 +458,7 @@ var
 begin
   for mMember in Members do
   begin
-    if not SameText(mMember.Path, Members[0].Path) then
+    if not TPathKeys.Same(mMember.Path, Members[0].Path) then
     begin
       Exit(True);
     end;

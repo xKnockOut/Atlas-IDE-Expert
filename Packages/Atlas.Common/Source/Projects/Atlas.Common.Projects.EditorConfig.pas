@@ -56,6 +56,7 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Glob,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 type
@@ -141,7 +142,7 @@ begin
         end;
       end;
       mParent := TProjectPaths.DirectoryOf(mDirectory);
-      if (mParent = '') or SameText(mParent, mDirectory) then
+      if (mParent = '') or TPathKeys.Same(mParent, mDirectory) then
       begin
         Break;
       end;

@@ -131,7 +131,8 @@ implementation
 uses
   System.Math,
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 function AddAuthor(const AAuthors: TArray<string>; const AAuthor: string): TArray<string>;
 var
@@ -275,7 +276,7 @@ begin
   for mFile in ACommit.Files do
   begin
     if (mFile.Kind <> THotspotChangeKind.Deleted) and THotspotAnalyzer.IsSource(mFile.Path) and
-      AByPath.TryGetValue(LowerCase(mFile.Path), mUnit) and not mSeen[mUnit] then
+      AByPath.TryGetValue(TPathKeys.KeyOf(mFile.Path), mUnit) and not mSeen[mUnit] then
     begin
       mSeen[mUnit] := True;
       CountChange(AChanges[mUnit], ACommit, mFile);
@@ -299,7 +300,7 @@ begin
   try
     for mIndex := 0 to High(AUnits) do
     begin
-      mByPath.AddOrSetValue(LowerCase(AUnits[mIndex].Path), mIndex);
+      mByPath.AddOrSetValue(TPathKeys.KeyOf(AUnits[mIndex].Path), mIndex);
     end;
     for mCommit in ACommits do
     begin

@@ -46,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.ImplementationSites;
@@ -64,7 +65,7 @@ function OwnerUnitOf(const AIndex: ISymbolIndex; ATree: TSyntaxTree; const ACurr
   out AUnit: TUnitIndex): Boolean;
 begin
   // Die eigene Datei aus dem Editor, nicht aus dem Index.
-  if SameText(AFileName, ACurrentFile) then
+  if TPathKeys.Same(AFileName, ACurrentFile) then
   begin
     AUnit := TIndexExtractor.Extract(ATree, ACurrentFile);
     Exit(True);

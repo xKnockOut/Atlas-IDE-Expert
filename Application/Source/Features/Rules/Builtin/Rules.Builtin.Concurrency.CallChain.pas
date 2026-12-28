@@ -116,6 +116,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.TreeCache,
@@ -251,19 +252,19 @@ end;
 
 function TBlockingCallChains.TextOf(const AFileName: string; out AText: string): Boolean;
 begin
-  if SameText(AFileName, FContext.FileName) then
+  if TPathKeys.Same(AFileName, FContext.FileName) then
   begin
     AText := FContext.Text;
     Exit(True);
   end;
-  if FTexts.TryGetValue(UpperCase(AFileName), AText) then
+  if FTexts.TryGetValue(TPathKeys.KeyOf(AFileName), AText) then
   begin
     Exit(True);
   end;
   Result := FContext.ProjectFiles.ReadText(AFileName, AText);
   if Result then
   begin
-    FTexts.Add(UpperCase(AFileName), AText);
+    FTexts.Add(TPathKeys.KeyOf(AFileName), AText);
   end;
 end;
 
@@ -279,14 +280,14 @@ begin
   mFiles := TList<string>.Create;
   try
     mFiles.Add(AFileName);
-    mSeen.Add(UpperCase(AFileName), True);
+    mSeen.Add(TPathKeys.KeyOf(AFileName), True);
     for mProject in AProjects do
     begin
       for mSource in mProject.Sources do
       begin
-        if not mSeen.ContainsKey(UpperCase(mSource)) then
+        if not mSeen.ContainsKey(TPathKeys.KeyOf(mSource)) then
         begin
-          mSeen.Add(UpperCase(mSource), True);
+          mSeen.Add(TPathKeys.KeyOf(mSource), True);
           mFiles.Add(mSource);
         end;
       end;
@@ -397,7 +398,7 @@ end;
 
 function TChainSearch.ItemKey(const AItem: THierarchyItem): string;
 begin
-  Result := UpperCase(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
+  Result := TPathKeys.KeyOf(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
     IntToStr(AItem.SelectionRange.StartPos.Character);
 end;
 
@@ -407,13 +408,13 @@ var
   mKey, mText: string;
   mObject: TObject;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FOwner.FFacts.TryGetValue(mKey, mObject) then
   begin
     Exit(TChainFileFacts(mObject));
   end;
   Result := TChainFileFacts.Create;
-  if SameText(AFileName, FOwner.FContext.FileName) then
+  if TPathKeys.Same(AFileName, FOwner.FContext.FileName) then
   begin
     Result.Tree := FOwner.FContext.Tree;
     Result.Ancestry := FOwner.FOwnAncestry;

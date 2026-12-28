@@ -72,6 +72,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Editing.InvertBoolean,
@@ -127,7 +128,7 @@ begin
     Exit;
   end;
   // Nur, was im Projekt steht: RTL und VCL (TControl.Visible) bleiben.
-  Result := (ASymbol.Kind = TResolvedKind.Local) or SameText(ASymbol.FileName, AFileName) or
+  Result := (ASymbol.Kind = TResolvedKind.Local) or TPathKeys.Same(ASymbol.FileName, AFileName) or
     (IndexText(ASymbol.FileName, AFiles) >= 0);
 end;
 

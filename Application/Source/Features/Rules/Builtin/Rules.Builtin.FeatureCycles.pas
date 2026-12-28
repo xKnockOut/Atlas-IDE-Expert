@@ -44,6 +44,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Architecture.FeatureCycles,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
@@ -98,7 +99,7 @@ var
   mFile: string;
 begin
   mFile := Slashed(AFileName);
-  if (ARoot = '') or not SameText(Copy(mFile, 1, Length(ARoot)), ARoot) then
+  if not TPathKeys.IsInside(mFile, ARoot) then
   begin
     Exit('');
   end;

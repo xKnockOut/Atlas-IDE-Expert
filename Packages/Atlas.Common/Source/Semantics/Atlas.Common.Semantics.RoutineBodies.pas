@@ -76,7 +76,8 @@ uses
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.Extractor,
   Atlas.Text.Arrays,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 constructor TFactCache<T>.Create;
 begin
@@ -157,7 +158,7 @@ function TRoutineBodies.TextOf(const AFileName: string; out AText: string): Bool
 var
   mKey: string;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FTexts.TryGetValue(mKey, AText) then
   begin
     Exit(True);
@@ -175,7 +176,7 @@ function TRoutineBodies.TreeOf(const AFileName: string): TSyntaxTree;
 var
   mText: string;
 begin
-  if FTrees.TryGetValue(UpperCase(AFileName), Result) then
+  if FTrees.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -183,13 +184,13 @@ begin
   if TextOf(AFileName, mText) then
   begin
     Result := TSyntaxTreeCache.Parse(mText);
-    FTrees.Add(UpperCase(AFileName), Result);
+    FTrees.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 
 class function TRoutineBodies.RoutineKey(const ASymbol: TResolvedSymbol): string;
 begin
-  Result := UpperCase(ASymbol.FileName) + '|' + IntToStr(ASymbol.SelectionRange.StartPos.Line) + ':' +
+  Result := TPathKeys.KeyOf(ASymbol.FileName) + '|' + IntToStr(ASymbol.SelectionRange.StartPos.Line) + ':' +
     IntToStr(ASymbol.SelectionRange.StartPos.Character);
 end;
 
@@ -209,7 +210,7 @@ begin
   begin
     mGeneration := FIndex.Generation;
   end;
-  AKey := RoutineKey(ASymbol) + '|' + FHashes[UpperCase(ASymbol.FileName)] + '|' + IntToStr(mGeneration);
+  AKey := RoutineKey(ASymbol) + '|' + FHashes[TPathKeys.KeyOf(ASymbol.FileName)] + '|' + IntToStr(mGeneration);
 end;
 
 const

@@ -68,6 +68,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
@@ -154,7 +155,7 @@ begin
   Result := False;
   for mLibrary in ALibraries do
   begin
-    Result := Result or SameText(mLibrary.Folder, AFolder);
+    Result := Result or TPathKeys.Same(mLibrary.Folder, AFolder);
   end;
 end;
 

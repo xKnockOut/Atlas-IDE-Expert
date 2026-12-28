@@ -30,6 +30,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.ConflictMarkers,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.FileEncoding;
 
 const
@@ -67,7 +68,7 @@ begin
   for mFile in AFiles do
   begin
     if TConflictFiles.IsCompanion(mFile) and
-      ((AForms = nil) or not IsForm(mFile) or AForms.Contains(LowerCase(ChangeFileExt(mFile, '')))) and
+      ((AForms = nil) or not IsForm(mFile) or AForms.Contains(TPathKeys.KeyOf(ChangeFileExt(mFile, '')))) and
       IsMarked(mFile) then
     begin
       Result := Result + [mFile];
@@ -103,7 +104,7 @@ begin
   try
     for mUnit in AUnits do
     begin
-      mForms.Add(LowerCase(ChangeFileExt(mUnit, '')));
+      mForms.Add(TPathKeys.KeyOf(ChangeFileExt(mUnit, '')));
       mFolders.Add(ExtractFileDir(mUnit));
     end;
     for mFolder in mFolders do

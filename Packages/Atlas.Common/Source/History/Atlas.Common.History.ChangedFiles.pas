@@ -121,6 +121,7 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.Diff.Linear,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris,
   Atlas.Common.History.DiffReader;
 
@@ -509,14 +510,9 @@ begin
   end;
 end;
 
-function Normalize(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
-end;
-
 function WithoutExt(const APath: string): string;
 begin
-  Result := Normalize(ChangeFileExt(APath, ''));
+  Result := TPathKeys.KeyOf(ChangeFileExt(APath, ''));
 end;
 
 function IncludeMatches(const AIncludeName, AIncludeFile: string): Boolean;
@@ -542,7 +538,7 @@ end;
 /// <summary>Betrifft die Änderung an AChanged ACandidate direkt: dieselbe Datei oder ihr Formular?</summary>
 function DirectlyAffected(const ACandidate, AChanged: string): Boolean;
 begin
-  Result := (Normalize(ACandidate) = Normalize(AChanged)) or
+  Result := TPathKeys.Same(ACandidate, AChanged) or
     (MatchText(ExtractFileExt(AChanged), ['.dfm', '.fmx']) and (WithoutExt(ACandidate) = WithoutExt(AChanged)));
 end;
 
@@ -642,7 +638,7 @@ var
 begin
   for mItem in AChanges do
   begin
-    if Normalize(FullPath(ARepoRoot, mItem.Path)) = Normalize(AFullPath) then
+    if TPathKeys.Same(FullPath(ARepoRoot, mItem.Path), AFullPath) then
     begin
       ALines := mItem;
       Exit(True);

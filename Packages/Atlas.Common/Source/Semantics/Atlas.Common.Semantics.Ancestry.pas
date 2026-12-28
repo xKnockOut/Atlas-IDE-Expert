@@ -182,7 +182,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 { TMethodDecl }
 
@@ -310,7 +311,7 @@ begin
     ASymbols := FLocal.Symbols;
     Exit(True);
   end;
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FUnitSymbols.TryGetValue(mKey, ASymbols) then
   begin
     Exit(True);
@@ -326,13 +327,14 @@ end;
 
 function TAncestry.Reachable(const ALocation: TSymbolLocation): Boolean;
 begin
-  Result := ALocation.Symbol.InInterface or (ALocation.FileName = '') or SameText(ALocation.FileName, FLocal.FileName);
+  Result := ALocation.Symbol.InInterface or (ALocation.FileName = '') or
+    TPathKeys.Same(ALocation.FileName, FLocal.FileName);
 end;
 
 /// <summary>Schlüssel eines Typs für die Caches von TAncestry.</summary>
 function TypeKey(const AType: TSymbolLocation): string;
 begin
-  Result := AnsiLowerCase(AType.FileName) + '|' + AnsiLowerCase(AType.Symbol.Name) + '|' +
+  Result := TPathKeys.KeyOf(AType.FileName) + '|' + AnsiLowerCase(AType.Symbol.Name) + '|' +
     IntToStr(AType.Symbol.Range.StartPos.Line) + ':' + IntToStr(AType.Symbol.Range.EndPos.Line);
 end;
 
@@ -497,9 +499,9 @@ var
   mIndex: Integer;
 begin
   mKey := '';
-  if not SameText(AFileName, FLocal.FileName) then
+  if not TPathKeys.Same(AFileName, FLocal.FileName) then
   begin
-    mKey := AnsiLowerCase(AFileName);
+    mKey := TPathKeys.KeyOf(AFileName);
   end;
   if FUnitUses.TryGetValue(mKey, Result) then
   begin
@@ -525,8 +527,8 @@ function TAncestry.Visible(const ALocation: TSymbolLocation; const AFromFile: st
 var
   mUnitName, mEntry: string;
 begin
-  if (ALocation.FileName = '') or SameText(ALocation.FileName, AFromFile) or
-    ((AFromFile = '') and SameText(ALocation.FileName, FLocal.FileName)) then
+  if (ALocation.FileName = '') or TPathKeys.Same(ALocation.FileName, AFromFile) or
+    ((AFromFile = '') and TPathKeys.Same(ALocation.FileName, FLocal.FileName)) then
   begin
     Exit(True);
   end;
@@ -547,7 +549,7 @@ end;
 function TAncestry.VisibilityRank(const ALocation: TSymbolLocation; const AFromFile: string): Integer;
 begin
   Result := Ord(Visible(ALocation, AFromFile));
-  if (AFromFile <> '') and SameText(ALocation.FileName, AFromFile) then
+  if (AFromFile <> '') and TPathKeys.Same(ALocation.FileName, AFromFile) then
   begin
     Result := 2;
   end;
@@ -564,7 +566,7 @@ begin
   // Über die Namenstabelle der Datei (aufsteigend, also derselbe erste Treffer wie ein Lauf über alle Symbole);
   // ohne Tabelle sucht SymbolsNamed linear. Je Methode einen Lauf über die ganze Datei kostete bei großen Units
   // quadratisch viel.
-  if (AFromFile = '') or SameText(AFromFile, FLocal.FileName) then
+  if (AFromFile = '') or TPathKeys.Same(AFromFile, FLocal.FileName) then
   begin
     for mIndex in FLocal.SymbolsNamed(AName) do
     begin
@@ -632,7 +634,7 @@ begin
   Result := FindTypeOf(AName, mArity, AType.FileName, AParent);
   // TKnopf = class(Andere.TKnopf): Die eigene Klasse geht vor, ist hier aber nicht gemeint; welche Unit vor dem Namen
   // stand, weiß der Index nicht.
-  if Result and (AType.FileName <> '') and SameText(AParent.FileName, AType.FileName) and
+  if Result and (AType.FileName <> '') and TPathKeys.Same(AParent.FileName, AType.FileName) and
     (AParent.Symbol.Range.StartPos.Line = AType.Symbol.Range.StartPos.Line) and
     SameText(AParent.Symbol.Name, AType.Symbol.Name) then
   begin

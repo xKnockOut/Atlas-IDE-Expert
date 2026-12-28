@@ -61,7 +61,7 @@ begin
   else if AUnit.Origin = TSbomUnitOrigin.Library_ then
   begin
     Result := (AComponent.Kind = TSbomComponentKind.Library_) and (AUnit.Root <> '') and
-      SameText(TProjectPaths.Normalize(AComponent.Folder), TProjectPaths.Normalize(AUnit.Root));
+      TProjectPaths.Same(AComponent.Folder, AUnit.Root);
   end
   else if AUnit.Origin = TSbomUnitOrigin.GroupProject then
   begin

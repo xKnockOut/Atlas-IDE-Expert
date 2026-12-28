@@ -83,7 +83,8 @@ uses
   Core.Bootstrap,
   Core.Workspace,
   Shell.Composition.Platform,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys;
 
 { TShellConfiguration }
 
@@ -214,7 +215,7 @@ end;
 
 function TShellConfiguration.IsGlobalSettingsFile(const AFileName: string): Boolean;
 begin
-  Result := (FGlobalSettingsFile <> '') and SameText(AFileName, FGlobalSettingsFile);
+  Result := (FGlobalSettingsFile <> '') and TPathKeys.Same(AFileName, FGlobalSettingsFile);
 end;
 
 procedure TShellConfiguration.FileChanged(const AFileName: string);

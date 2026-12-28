@@ -65,7 +65,7 @@ uses
   System.Types,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks,
   Atlas.Core.Tracker.TestSupport;
 
 const

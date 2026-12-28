@@ -57,6 +57,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Paths;
 
@@ -152,7 +153,7 @@ begin
   if AProject <> '' then
   begin
     FProject := TProjectPaths.Normalize(TDocumentUris.PathOrSelf(AProject));
-    FFolder := AnsiUpperCase(Copy(FProject, 1, LastDelimiter('\/', FProject)));
+    FFolder := TProjectPaths.DirectoryOf(FProject);
   end;
   FReady := True;
   mAny := False;
@@ -183,14 +184,14 @@ begin
     Exit;
   end;
   mFiles := FOthers;
-  if SameText(TProjectPaths.Normalize(AWorkspace.Project), FProject) then
+  if TPathKeys.Same(TProjectPaths.Normalize(AWorkspace.Project), FProject) then
   begin
     mFiles := FOwn;
     FIndexed := FIndexed or AWorkspace.Indexed;
   end;
   for mFileName in AWorkspace.Files do
   begin
-    mFiles.AddOrSetValue(AnsiUpperCase(mFileName), True);
+    mFiles.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
   end;
 end;
 
@@ -198,9 +199,9 @@ function TProjectScope.Owns(const AFileName: string): Boolean;
 var
   mKey: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   Result := FOwn.ContainsKey(mKey) or
-    ((FFolder <> '') and mKey.StartsWith(FFolder) and not FOthers.ContainsKey(mKey));
+    (TPathKeys.IsInside(AFileName, FFolder) and not FOthers.ContainsKey(mKey));
 end;
 
 function TProjectScope.Complete: Boolean;
@@ -267,7 +268,7 @@ end;
 function TNameResolver.UnitAt(const ALocation: TSymbolLocation; out AUnit: TUnitIndex): Boolean;
 begin
   // Gehört der Name zu einer gleichnamigen Unit, führte das Symbol sonst in die falsche Datei.
-  Result := FindUnit(ALocation.UnitName, AUnit) and SameText(AUnit.FileName, ALocation.FileName);
+  Result := FindUnit(ALocation.UnitName, AUnit) and TPathKeys.Same(AUnit.FileName, ALocation.FileName);
 end;
 
 function TNameResolver.FindAmong(const ALocations: TArray<TSymbolLocation>; const AName: string; AOwnOnly: Boolean;

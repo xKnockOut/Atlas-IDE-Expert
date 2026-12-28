@@ -229,6 +229,7 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.TextChanges,
   Atlas.Text.ConflictMarkers,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts;
 
@@ -433,7 +434,7 @@ var
 begin
   for mText in FTexts do
   begin
-    if SameText(mText.FileName, AFileName) then
+    if TPathKeys.Same(mText.FileName, AFileName) then
     begin
       Exit(mText);
     end;
@@ -448,7 +449,7 @@ var
 begin
   for mFile in AFix.OtherFiles do
   begin
-    if SameText(mFile.FileName, FMainFile) or not TextOf(mFile.FileName).Readable then
+    if TPathKeys.Same(mFile.FileName, FMainFile) or not TextOf(mFile.FileName).Readable then
     begin
       Exit(False);
     end;

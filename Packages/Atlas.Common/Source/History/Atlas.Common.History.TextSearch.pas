@@ -126,6 +126,7 @@ uses
   System.RegularExpressionsCore,
   System.Generics.Collections,
   Atlas.Text.Chars,
+  Atlas.Text.PathKeys,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.History.Commits,
@@ -867,7 +868,7 @@ end;
 function SpellingOf(const APath, AEntry: string): string;
 begin
   Result := Copy(AEntry, 1, Length(APath));
-  if not SameText(Result, APath) or
+  if not TPathKeys.Same(Result, APath) or
     ((Length(AEntry) > Length(APath)) and (AEntry[Length(APath) + 1] <> '/')) then
   begin
     Result := '';

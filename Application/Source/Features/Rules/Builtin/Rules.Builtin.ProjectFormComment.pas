@@ -41,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
@@ -323,7 +324,7 @@ begin
     AEntry.Path));
   for mUnit in FProject.Units do
   begin
-    if SameText(TProjectPaths.Normalize(mUnit.FileName), mEntryFile) and
+    if TPathKeys.Same(TProjectPaths.Normalize(mUnit.FileName), mEntryFile) and
       TProjectFileEdits.ReplaceReferenceEdit(FProjectText, mUnit.Line, AEntry.Path, AForm, AClass, mProjectEdit) then
     begin
       mFile := Default(TRuleFileEdits);

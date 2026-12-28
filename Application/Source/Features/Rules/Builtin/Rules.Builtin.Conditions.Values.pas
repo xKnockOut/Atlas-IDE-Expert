@@ -85,6 +85,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
@@ -292,7 +293,7 @@ begin
   mResolved := FResolver.ResolveChain(FTree, FFileName, [ANode.Name], ANode.StartOffset);
   if not mResolved.Found or (mResolved.SymbolKind <> TIndexSymbolKind.Constant) or
     not ((mResolved.Kind = TResolvedKind.Local) or (mResolved.FileName = '') or
-    SameText(mResolved.FileName, FFileName)) then
+    TPathKeys.Same(mResolved.FileName, FFileName)) then
   begin
     Exit;
   end;

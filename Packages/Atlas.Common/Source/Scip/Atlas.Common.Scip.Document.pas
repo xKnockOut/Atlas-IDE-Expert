@@ -80,6 +80,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Accesses,
   Atlas.Common.Semantics.References,
@@ -151,7 +152,7 @@ begin
   // Ein Rumpf, dessen Deklaration in einer Include-Datei steht, zeigt auf sich selbst und ist trotzdem Verwendung.
   if ((ATarget.Symbol = '') or ATarget.IsDeclaration) and
     (ADefinition.SelectionRange.StartPos = FTree.Tokens[ATokenIndex].StartPos) and
-    SameText(ADefinition.FileName, FFileName) then
+    TPathKeys.Same(ADefinition.FileName, FFileName) then
   begin
     Exit(cScipRoleDefinition);
   end;
@@ -252,7 +253,7 @@ begin
       Add(ATokenIndex, ATokenIndex, mTarget.Symbol, RolesOf(ATokenIndex, mTargets[0], mTarget));
     end;
   end
-  else if SameText(mTargets[0].FileName, FFileName) then
+  else if TPathKeys.Same(mTargets[0].FileName, FFileName) then
   begin
     // Parameter, lokale Variablen und lokale Routinen: nur im eigenen Dokument.
     mSymbol := LocalSymbol(mTargets[0].SelectionRange.StartPos, FTree.Tokens[ATokenIndex].Text);

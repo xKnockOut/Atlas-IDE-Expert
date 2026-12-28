@@ -178,7 +178,8 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Text.Json,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 const
   cTypeKinds: set of TIndexSymbolKind = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType,
@@ -310,7 +311,7 @@ begin
   begin
     Exit;
   end;
-  mKey := UpperCase(AFormFile);
+  mKey := TPathKeys.KeyOf(AFormFile);
   mModified := 0;
   if Assigned(AContext.Modified) then
   begin
@@ -1010,7 +1011,7 @@ var
   mKey: string;
   mIndices: TList<Integer>;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not FOwners.TryGetValue(mKey, mIndices) then
   begin
     mIndices := TList<Integer>.Create;
@@ -1072,7 +1073,7 @@ function TUnitsJsonRun.MarkSeen(const AFileName: string): Boolean;
 var
   mKey: string;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   Result := not FSeen.ContainsKey(mKey);
   if Result then
   begin
@@ -1089,7 +1090,7 @@ begin
   // oder Bibliothek, hinter denen eine gleichnamige vorrangige steht: Die sieht dcc nie. Sonst erschiene die Unit
   // doppelt.
   Result := False;
-  if FOwners.ContainsKey(UpperCase(AUnit.FileName)) then
+  if FOwners.ContainsKey(TPathKeys.KeyOf(AUnit.FileName)) then
   begin
     Exit;
   end;
@@ -1102,7 +1103,7 @@ begin
     Exit;
   end;
   mApplies := FContext.UnitFileOf(AUnit.UnitName);
-  Result := (mApplies <> '') and not AnsiSameText(mApplies, AUnit.FileName);
+  Result := (mApplies <> '') and not TPathKeys.Same(mApplies, AUnit.FileName);
 end;
 
 procedure TUnitsJsonRun.AddIndexed(const AUnit: TUnitIndex);
@@ -1117,7 +1118,7 @@ begin
   begin
     Exit;
   end;
-  mKey := UpperCase(AUnit.FileName);
+  mKey := TPathKeys.KeyOf(AUnit.FileName);
   mInProject := FOwners.ContainsKey(mKey);
   if mInProject then
   begin
@@ -1151,7 +1152,7 @@ begin
   begin
     if MarkSeen(mInclude) then
     begin
-      AddEntry(ExtractFileName(mInclude), mInclude, AOrigin, 'inc', Projects(UpperCase(AUnit.FileName),
+      AddEntry(ExtractFileName(mInclude), mInclude, AOrigin, 'inc', Projects(TPathKeys.KeyOf(AUnit.FileName),
         mOnlyTests));
     end;
   end;
@@ -1167,7 +1168,7 @@ begin
   begin
     Exit;
   end;
-  mProjects := Projects(UpperCase(AFileName), mOnlyTests);
+  mProjects := Projects(TPathKeys.KeyOf(AFileName), mOnlyTests);
   mFormFile := TUnitSearch.FormFileOf(AFileName, FContext.Exists);
   if mOnlyTests then
   begin
@@ -1239,7 +1240,7 @@ var
 begin
   for mItem in AUnits do
   begin
-    if SameText(mItem.FileName, AFileName) then
+    if TPathKeys.Same(mItem.FileName, AFileName) then
     begin
       AFound := mItem;
       Exit(True);

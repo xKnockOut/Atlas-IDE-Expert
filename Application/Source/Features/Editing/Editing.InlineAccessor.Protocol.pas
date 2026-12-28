@@ -75,6 +75,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.ClassLayout,
@@ -370,7 +371,7 @@ var
 begin
   for mFileName in FContext.Files do
   begin
-    if SameText(ExtractFileExt(mFileName), '.pas') and not SameText(mFileName, AFileName) and
+    if SameText(ExtractFileExt(mFileName), '.pas') and not TPathKeys.Same(mFileName, AFileName) and
       Assigned(FContext.ReadText) and FContext.ReadText(mFileName, mText) then
     begin
       AddClasses(AddUnit(mFileName, mText, TSyntaxTreeCache.Parse(mText), True));
@@ -387,7 +388,7 @@ begin
   for mLocation in TReferences.Find(FResolver, FContext.Index, AUnit.Tree, TReferenceSearch.Create(AUnit.FileName,
     AAccessor.NamePos, False, FContext.Files, FContext.ReadText)) do
   begin
-    if not SameText(mLocation.FileName, AUnit.FileName) or not TInlineAccessor.IsOwnReference(ALayout, AAccessor,
+    if not TPathKeys.Same(mLocation.FileName, AUnit.FileName) or not TInlineAccessor.IsOwnReference(ALayout, AAccessor,
       mLocation.Range.StartPos) then
     begin
       Result := Result + [Format('%s:%d', [ExtractFileName(mLocation.FileName), mLocation.Range.StartPos.Line + 1])];

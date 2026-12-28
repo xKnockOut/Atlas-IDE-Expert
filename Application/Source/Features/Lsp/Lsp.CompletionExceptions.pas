@@ -73,6 +73,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc,
@@ -299,7 +300,7 @@ function TTryScan.FileLines(const AFileName: string): TArray<string>;
 var
   mText: string;
 begin
-  if Lines.TryGetValue(UpperCase(AFileName), Result) then
+  if Lines.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -308,7 +309,7 @@ begin
   begin
     Result := TLspDocumentation.SplitLines(mText);
   end;
-  Lines.Add(UpperCase(AFileName), Result);
+  Lines.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 procedure TTryScan.AddDocumented(const ASymbol: TResolvedSymbol);
@@ -318,7 +319,7 @@ var
   mDoc: TXmlDoc;
   mEntry: TXmlDocEntry;
 begin
-  mKey := UpperCase(ASymbol.FileName) + ':' + IntToStr(ASymbol.Range.StartPos.Line);
+  mKey := TPathKeys.KeyOf(ASymbol.FileName) + ':' + IntToStr(ASymbol.Range.StartPos.Line);
   if Done.ContainsKey(mKey) then
   begin
     Exit;

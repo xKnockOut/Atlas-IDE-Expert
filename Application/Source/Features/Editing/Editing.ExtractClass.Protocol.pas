@@ -98,6 +98,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Editing.ExtractClass,
   Editing.ExtractSuperclass.Protocol,
   Editing.MoveClass,
@@ -329,12 +330,12 @@ var
   mText: string;
   mTree: TSyntaxTree;
 begin
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     ATokens := FTree.Tokens;
     Exit(True);
   end;
-  if FTokens.TryGetValue(LowerCase(AFileName), ATokens) then
+  if FTokens.TryGetValue(TPathKeys.KeyOf(AFileName), ATokens) then
   begin
     Exit(True);
   end;
@@ -350,7 +351,7 @@ begin
   finally
     mTree.Free;
   end;
-  FTokens.Add(LowerCase(AFileName), ATokens);
+  FTokens.Add(TPathKeys.KeyOf(AFileName), ATokens);
 end;
 
 /// <summary>Beginnt AToken in der Deklaration von AMember (ab ihrem Knoten bis zur letzten Zeile)?</summary>
@@ -412,7 +413,7 @@ begin
     mQualifierText := mTokens[mQualifier].Text;
   end;
   // Kopf des Rumpfs (TKunde.Name) und Zugriffe der Klasse auf sich selbst schreibt der Plan um.
-  ASkip := SameText(mQualifierText, ALayout.Name) or (SameText(ALocation.FileName, FFileName) and
+  ASkip := SameText(mQualifierText, ALayout.Name) or (TPathKeys.Same(ALocation.FileName, FFileName) and
     TMemberTransfer.InsideClass(ALayout, ALocation.Range.StartPos.Line) and
     (not mDotted or SameText(mQualifierText, 'Self')));
   Result := ALocation.Confidence.IsSure;
@@ -452,7 +453,7 @@ begin
   begin
     if CallerEdit(ALayout, mLocation, mSkip, mEdit) and not mSkip then
     begin
-      mKey := LowerCase(mLocation.FileName);
+      mKey := TPathKeys.KeyOf(mLocation.FileName);
       if not FCallerEdits.TryGetValue(mKey, mEdits) then
       begin
         mEdits := nil;
@@ -493,7 +494,7 @@ begin
   for mKey in FCallerEdits.Keys do
   begin
     mEdits := FCallerEdits[mKey];
-    if SameText(FCallerNames[mKey], FFileName) then
+    if TPathKeys.Same(FCallerNames[mKey], FFileName) then
     begin
       FRewrittenText := TTextChanges.Apply(FText, mEdits);
     end

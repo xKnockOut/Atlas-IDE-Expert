@@ -100,7 +100,8 @@ uses
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Architecture.Comparison,
   Atlas.Common.Architecture.Alignment,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 /// <summary>Stand aus AFileName, wenn die Datei existiert und lesbar ist; AAt = letzte Änderung der Datei.</summary>
 function TryLoad(const AFileName: string; out ASnapshot: TArchitectureSnapshot; out AAt: TDateTime): Boolean;
@@ -237,7 +238,7 @@ begin
   try
     for mFileName in AFiles do
     begin
-      mInScope.AddOrSetValue(LowerCase(mFileName), True);
+      mInScope.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     SetLength(Result, Length(AUnits));
     mCount := 0;
@@ -250,7 +251,7 @@ begin
         Continue;
       end;
       // Bibliotheks-Units zählt der Graph je nach IncludeLibrary; die Dateiliste betrifft nur Projekt-Units.
-      if not mItem.Library_ and (mInScope.Count > 0) and not mInScope.ContainsKey(LowerCase(mItem.FileName)) then
+      if not mItem.Library_ and (mInScope.Count > 0) and not mInScope.ContainsKey(TPathKeys.KeyOf(mItem.FileName)) then
       begin
         Continue;
       end;

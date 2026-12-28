@@ -28,6 +28,7 @@ uses
   Mcp.TestTools,
   Atlas.Common.Projects.Contract,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Mcp.Tools.Ide,
   Mcp.Tools.Question,
   Atlas.Common.Localization.Texts;
@@ -174,7 +175,7 @@ begin
   end;
   for mFileName in ProjectFilesUnder(ARoot) do
   begin
-    if ((mWanted = '') or SameFileName(mFileName, mWanted)) and IsTestProject(mFileName) and
+    if ((mWanted = '') or TPathKeys.Same(mFileName, mWanted)) and IsTestProject(mFileName) and
       LoadProject(mFileName, '', '', mInfo) then
     begin
       Result := Result + [mInfo];

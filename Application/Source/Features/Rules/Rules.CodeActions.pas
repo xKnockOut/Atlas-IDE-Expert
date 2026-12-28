@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TryFinally,
   Atlas.Common.Localization.Texts;
 
@@ -84,7 +85,7 @@ var
 begin
   for mIndex := 0 to High(AAction.FileEdits) do
   begin
-    if SameText(AAction.FileEdits[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(AAction.FileEdits[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

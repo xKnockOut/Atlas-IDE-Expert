@@ -328,7 +328,7 @@ begin
   begin
     for mFile in mSnapshot.Files do
     begin
-      if SameText(TProjectPaths.Normalize(mFile.Path), TProjectPaths.Normalize(AFile)) and
+      if TProjectPaths.Same(mFile.Path, AFile) and
         TFile.Exists(BlobFile(AFolder, mFile.Hash)) then
       begin
         AAnswer.AddPair('text', TFileEncoding.LoadText(BlobFile(AFolder, mFile.Hash)));

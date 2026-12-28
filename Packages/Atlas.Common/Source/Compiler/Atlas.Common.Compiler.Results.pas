@@ -35,11 +35,6 @@ implementation
 uses
   Atlas.Common.Projects.Paths;
 
-function KeyOf(const AFileName: string): string;
-begin
-  Result := LowerCase(TProjectPaths.Normalize(AFileName));
-end;
-
 { TCompilerResults }
 
 constructor TCompilerResults.Create;
@@ -80,7 +75,7 @@ begin
       end
       else
       begin
-        mKey := KeyOf(mItem.FileName);
+        mKey := TProjectPaths.KeyOf(mItem.FileName);
         if not FByFile.TryGetValue(mKey, mExisting) then
         begin
           mExisting := nil;
@@ -100,7 +95,7 @@ function TCompilerResults.MessagesFor(const AFileName: string): TArray<TCompiler
 begin
   TMonitor.Enter(FLock);
   try
-    if not FByFile.TryGetValue(KeyOf(AFileName), Result) then
+    if not FByFile.TryGetValue(TProjectPaths.KeyOf(AFileName), Result) then
     begin
       Result := nil;
     end;

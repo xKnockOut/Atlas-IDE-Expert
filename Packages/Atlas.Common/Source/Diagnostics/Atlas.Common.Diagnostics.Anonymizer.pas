@@ -139,7 +139,8 @@ implementation
 uses
   System.StrUtils,
   System.NetEncoding,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 const
   cIdPrefixes: array[TDiagnosticIdKind] of string = ('proj', 'doc', 'unit');
@@ -488,7 +489,7 @@ begin
   end;
   // Der Dateiname ist oft ein Unit- oder Projektname: auch im übrigen Text verbergen.
   AddNameLocked(ChangeFileExt(ExtractFileName(mPath), ''));
-  mKey := AnsiUpperCase(mPath.Replace('/', '\'));
+  mKey := TPathKeys.KeyOf(mPath);
   if not FPaths.TryGetValue(mKey, mNumber) then
   begin
     mNumber := FPaths.Count + 1;

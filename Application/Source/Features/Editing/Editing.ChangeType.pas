@@ -172,6 +172,7 @@ uses
   Atlas.Common.Index.Extractor.TypeText,
   Atlas.Common.Documents.TextChanges,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -295,7 +296,7 @@ end;
 
 function KeyOf(const AFileName: string; const APosition: TTextPosition): string;
 begin
-  Result := UpperCase(AFileName) + '|' + IntToStr(APosition.Line) + ':' + IntToStr(APosition.Character);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(APosition.Line) + ':' + IntToStr(APosition.Character);
 end;
 
 /// <summary>Ende des Kopfs: bei einer Routine mit Rumpf der Anfang des Blocks.</summary>
@@ -677,7 +678,7 @@ function TTypeMigration.Source(const AFileName: string): TTypeSource;
 var
   mText: string;
 begin
-  if FSources.TryGetValue(UpperCase(AFileName), Result) then
+  if FSources.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -685,7 +686,7 @@ begin
   if Assigned(FContext.ReadText) and FContext.ReadText(AFileName, mText) then
   begin
     Result := TTypeSource.Create(AFileName, mText);
-    FSources.Add(UpperCase(AFileName), Result);
+    FSources.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 
@@ -988,7 +989,7 @@ begin
     mFound := False;
     for mIndex := 0 to High(FPlan.Issues) do
     begin
-      if SameText(FPlan.Issues[mIndex].Place.FileName, AChange.FileName) and
+      if TPathKeys.Same(FPlan.Issues[mIndex].Place.FileName, AChange.FileName) and
         (FPlan.Issues[mIndex].Place.Position.Line = mFinding.Line) then
       begin
         FPlan.Issues[mIndex].Rule := mFinding.Rule;

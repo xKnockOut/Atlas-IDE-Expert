@@ -225,11 +225,11 @@ function TAffectedSource.KeyOf(const AChange: TAffectedChange): string;
 begin
   if AChange.Kind = TAffectedChangeKind.WholeUnit then
   begin
-    Result := 'unit|' + UpperCase(AChange.Item.FileName);
+    Result := 'unit|' + TPathKeys.KeyOf(AChange.Item.FileName);
   end
   else
   begin
-    Result := UpperCase(AChange.Item.FileName) + '|' + IntToStr(AChange.Item.SelectionRange.StartPos.Line) + ':' +
+    Result := TPathKeys.KeyOf(AChange.Item.FileName) + '|' + IntToStr(AChange.Item.SelectionRange.StartPos.Line) + ':' +
       IntToStr(AChange.Item.SelectionRange.StartPos.Character);
   end;
 end;
@@ -582,7 +582,7 @@ var
 begin
   for mIndex := 0 to High(ATests) do
   begin
-    mKey := UpperCase(ATests[mIndex].FileName + '|' + ATests[mIndex].Fixture);
+    mKey := TPathKeys.KeyOf(ATests[mIndex].FileName) + UpperCase('|' + ATests[mIndex].Fixture);
     if not AGroups.TryGetValue(mKey, mMembers) then
     begin
       mMembers := TList<Integer>.Create;
@@ -744,7 +744,7 @@ function TAffectedRun.SourceOf(const AFileName: string): TDUnitXUnit;
 var
   mText: string;
 begin
-  if FSources.TryGetValue(UpperCase(AFileName), Result) then
+  if FSources.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -753,7 +753,7 @@ begin
   begin
     Result := TDUnitXSource.Scan(TTextLines.SplitLines(mText));
   end;
-  FSources.Add(UpperCase(AFileName), Result);
+  FSources.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 procedure TAffectedRun.Skip(const AFileName, AReason: string);
@@ -1019,13 +1019,13 @@ begin
     begin
       if mChange.Kind = TAffectedChangeKind.WholeUnit then
       begin
-        mWholeFiles.AddOrSetValue(UpperCase(mChange.Item.FileName), True);
+        mWholeFiles.AddOrSetValue(TPathKeys.KeyOf(mChange.Item.FileName), True);
       end;
     end;
     for mChange in FResult.Changes do
     begin
       if (mChange.Kind = TAffectedChangeKind.Symbol) and
-        not mWholeFiles.ContainsKey(UpperCase(mChange.Item.FileName)) then
+        not mWholeFiles.ContainsKey(TPathKeys.KeyOf(mChange.Item.FileName)) then
       begin
         Result := Result + [mChange.Item];
         AChanges := AChanges + [mChange];

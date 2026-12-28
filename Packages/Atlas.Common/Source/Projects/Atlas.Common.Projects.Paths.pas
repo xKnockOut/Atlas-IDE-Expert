@@ -348,7 +348,7 @@ var
 begin
   mFolder := Normalize(AFolder);
   Result := Normalize(AFileName);
-  if (Length(Result) > Length(mFolder) + 1) and SameText(Copy(Result, 1, Length(mFolder)), mFolder) and
+  if (Length(Result) > Length(mFolder) + 1) and TPathKeys.IsInside(Result, mFolder) and
     CharInSet(Result[Length(mFolder) + 1], ['\', '/']) then
   begin
     Result := Copy(Result, Length(mFolder) + 2, MaxInt);

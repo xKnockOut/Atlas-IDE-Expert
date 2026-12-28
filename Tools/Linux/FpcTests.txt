@@ -2474,6 +2474,7 @@ Atlas.IDE.Tests.Testing.Compare.Tests
 Atlas.IDE.Tracker.Issues.Contract.Transitions.Tests
 Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Choices.Tests
 Atlas.IDE.Tracker.Issues.Hosting.DocTasks.Tests
 Atlas.IDE.Tracker.Issues.EndSteps.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubProjects.Tests
@@ -2498,6 +2499,11 @@ Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BulkDialog.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BulkDialog.Flow.Tests
+Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices.Tests
+Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text.Tests
+Atlas.IDE.Tracker.Issues.Hosting.TestResults.Choices.Tests
+Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices.Tests
+Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks.Tests
 Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Selection.Tests
 Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests

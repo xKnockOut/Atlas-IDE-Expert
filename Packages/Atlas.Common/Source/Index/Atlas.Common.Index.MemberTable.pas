@@ -98,7 +98,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.Lines,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -334,7 +335,7 @@ class function TMemberTable.IsVisible(AVisibility: TIndexVisibility; const ADecl
 var
   mSameUnit, mInside, mDescendant: Boolean;
 begin
-  mSameUnit := SameText(ASite.FileName, ADeclaringFile);
+  mSameUnit := TPathKeys.Same(ASite.FileName, ADeclaringFile);
   mInside := InsideType(ASite.TypeName, ADeclaringType);
   mDescendant := InChain(ASiteChain, ADeclaringType);
   case AVisibility of

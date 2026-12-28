@@ -60,6 +60,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 const
@@ -67,11 +68,6 @@ const
   cStrongMasks: array[0..4] of string = ('LICENSE*', 'LICENCE*', 'COPYING*', '*.nuspec', '*.dspec');
   cWeakMasks: array[0..1] of string = ('README*', '*.groupproj');
   cMaxLevels = 8;
-
-function Key(const AFolder: string): string;
-begin
-  Result := LowerCase(TProjectPaths.Normalize(AFolder));
-end;
 
 { TSbomRoots }
 
@@ -96,7 +92,7 @@ function TSbomRoots.HasStrongMarker(const AFolder: string): Boolean;
 var
   mName, mMask: string;
 begin
-  if FStrong.TryGetValue(Key(AFolder), Result) then
+  if FStrong.TryGetValue(TProjectPaths.KeyOf(AFolder), Result) then
   begin
     Exit;
   end;
@@ -110,14 +106,14 @@ begin
   begin
     Result := Result or (Length(FFiles.ListFiles(AFolder, mMask)) > 0);
   end;
-  FStrong.AddOrSetValue(Key(AFolder), Result);
+  FStrong.AddOrSetValue(TProjectPaths.KeyOf(AFolder), Result);
 end;
 
 function TSbomRoots.HasWeakMarker(const AFolder: string): Boolean;
 var
   mMask: string;
 begin
-  if FWeak.TryGetValue(Key(AFolder), Result) then
+  if FWeak.TryGetValue(TProjectPaths.KeyOf(AFolder), Result) then
   begin
     Exit;
   end;
@@ -126,7 +122,7 @@ begin
   begin
     Result := Result or (Length(FFiles.ListFiles(AFolder, mMask)) > 0);
   end;
-  FWeak.AddOrSetValue(Key(AFolder), Result);
+  FWeak.AddOrSetValue(TProjectPaths.KeyOf(AFolder), Result);
 end;
 
 function TSbomRoots.RepositoryRootOf(const AProjectFolder: string): string;
@@ -145,7 +141,7 @@ begin
       Exit(mFolder);
     end;
     mParent := TProjectPaths.DirectoryOf(mFolder);
-    if (mParent = '') or SameText(mParent, mFolder) then
+    if (mParent = '') or TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;
@@ -157,14 +153,9 @@ class function TSbomRoots.IsInside(const ARoot, AFolder: string): Boolean;
 var
   mRoot, mFolder: string;
 begin
-  mRoot := Key(ARoot);
-  while (mRoot <> '') and CharInSet(mRoot[Length(mRoot)], ['\', '/']) do
-  begin
-    Delete(mRoot, Length(mRoot), 1);
-  end;
-  mFolder := Key(AFolder);
-  Result := (mRoot <> '') and ((mFolder = mRoot) or StartsStr(mRoot + '\', mFolder) or
-    StartsStr(mRoot + '/', mFolder));
+  mRoot := TProjectPaths.Normalize(ARoot);
+  mFolder := TProjectPaths.Normalize(AFolder);
+  Result := (mRoot <> '') and (TPathKeys.Same(mFolder, mRoot) or TPathKeys.IsInside(mFolder, mRoot));
 end;
 
 function TSbomRoots.LibraryRootOf(const AFolder: string): string;
@@ -179,7 +170,7 @@ begin
   for mLevel := 1 to cMaxLevels do
   begin
     // Der Wurzelordner des eigenen Repositorys trägt immer Lizenz und .git: er ist das Projekt, keine Bibliothek.
-    if mInside and SameText(mFolder, TProjectPaths.Normalize(FProjectRoot)) then
+    if mInside and TPathKeys.Same(mFolder, TProjectPaths.Normalize(FProjectRoot)) then
     begin
       Exit;
     end;
@@ -188,7 +179,7 @@ begin
       Exit(mFolder);
     end;
     mParent := TProjectPaths.DirectoryOf(mFolder);
-    if (mParent = '') or SameText(mParent, mFolder) then
+    if (mParent = '') or TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;
@@ -238,14 +229,14 @@ end;
 
 class function TSbomRoots.CatalogPackageOf(const AFolder: string): string;
 const
-  cCatalog = '\catalogrepository\';
+  cCatalog = '\CATALOGREPOSITORY\';
 var
   mFolder: string;
   mStart, mStop: Integer;
 begin
   Result := '';
   mFolder := TProjectPaths.Normalize(AFolder).Replace('/', '\') + '\';
-  mStart := Pos(cCatalog, LowerCase(mFolder));
+  mStart := Pos(cCatalog, TPathKeys.KeyOf(mFolder));
   if mStart = 0 then
   begin
     Exit;
