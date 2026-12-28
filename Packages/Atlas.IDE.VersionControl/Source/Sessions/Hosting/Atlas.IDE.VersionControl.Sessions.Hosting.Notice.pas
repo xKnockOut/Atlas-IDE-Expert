@@ -4,7 +4,7 @@
 /// automatisch“. Den Eintrag bekommt die Benachrichtigungszentrale (nur Text, Quelle branchSession); eingeblendet wird
 /// der Hinweis nur im Verhalten „einblenden“, und erst, wenn die IDE vorn liegt: Wer den Branch in einem anderen
 /// Programm wechselt, sähe ihn sonst nicht. Die Antworten liegen allein im Hinweis, der diesem Objekt gehört: Nach
-/// dem Abmelden des Moduls erreicht ihn nichts mehr (ADR 0017, Regel 3).</remarks>
+/// dem Abmelden des Moduls erreicht ihn nichts mehr (Modulregel 3 in docs/Architektur.md).</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.Notice;
 
 interface

@@ -1,6 +1,6 @@
 ﻿unit Atlas.ToolsApi.Editor.CloseRules.Tests;
 
-// Tests der Schließlogik (#414, ARG-009): je Zeile der Tabelle aus dem Issue
+// Tests der Schließlogik (#414): je Zeile der Tabelle aus dem Issue
 // ein Fall für Popup, Parameter-Hint und Tooltip.
 
 interface
@@ -218,7 +218,7 @@ procedure TAtlasCloseRulesTests.DelayedOpenOnlyWhileTypingIdentifier;
 var
   mNow_: TAtlasEditorWindowState;
 begin
-  // ARG-046: "List." ausgelöst an Zeichen 5, danach "Co" getippt: öffnen.
+  // #227: "List." ausgelöst an Zeichen 5, danach "Co" getippt: öffnen.
   Assert.IsTrue(TAtlasCloseRules.DelayedOpen(Opened, Opened, True, 'List.Co', 5, 7));
   Assert.IsTrue(TAtlasCloseRules.DelayedOpen(Opened, Opened, True, 'List.', 5, 5));
   // Leerzeichen, ";" oder Rücktaste vor die Auslösestelle: nicht mehr öffnen.

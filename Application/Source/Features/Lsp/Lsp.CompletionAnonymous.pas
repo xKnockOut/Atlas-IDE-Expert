@@ -1,7 +1,7 @@
 ﻿/// <summary>Anonyme Methoden (#468): erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp, bietet die
 /// Vervollständigung das passende Gerüst an.</summary>
 /// <remarks>
-/// Anonyme Methoden (#468, ARG-069): Erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp
+/// Anonyme Methoden (#468): Erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp
 /// ("reference to procedure/function"), bietet die Vervollständigung ganz oben ein Gerüst mit passender
 /// Signatur an. Hier die Teile ohne Namensauflösung; TCompletionMethods.AnonymousItem verbindet sie mit dem
 /// erwarteten Typ.

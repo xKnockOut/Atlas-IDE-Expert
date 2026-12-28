@@ -72,7 +72,7 @@ type
 
   /// <summary>Zugriff auf git und svn, den die Shell zusammensetzt (TShellPlatformAdapters.VcsAccess): Prozess für
   /// svn, Prozessläufer für git und die gemeinsame Umsetzung (der Hauptthread darf warten, ohne Abbruch) und ihr
-  /// Erzeuger. Host-Core erzeugt keine Adapter selbst (Konzept 8.1).</summary>
+  /// Erzeuger. Host-Core erzeugt keine Adapter selbst (docs/Architektur.md, „Importregeln“).</summary>
   TCoreVcsAccess = record
     Process: ICompilerProcess;
     Runner: IAtlasVcsRunner;

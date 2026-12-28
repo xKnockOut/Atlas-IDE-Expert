@@ -304,7 +304,7 @@ def SelfTest() -> int:
         if Read('Tests/T.dpr').count("'..\\Packages\\P\\Source\\Topics\\Atlas.IDE.P.Topics.Links.pas'") != 1:
             mErrors.append('T.dpr: Pfad auf die Unit nicht ersetzt')
         if 'Atlas.Core.Help.Links' not in Read('CHANGELOG.md') or 'Atlas.Core.Help.Links' not in Read('docs/adr/0002-alt.md'):
-            mErrors.append('CHANGELOG.md bzw. ADR 0002 wurden geändert')
+            mErrors.append('CHANGELOG.md bzw. docs/adr/0002-alt.md wurden geändert')
         if not Read('Packages/P/Source/Topics/Atlas.IDE.P.Topics.Links.pas').endswith('end.\r\n'):
             mErrors.append('Zeilenenden geändert')
         with open(os.path.join(mRoot, 'Packages/P/Source/Topics/Atlas.IDE.P.Topics.Links.pas'), 'rb') as mFile:

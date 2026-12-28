@@ -19,6 +19,7 @@
     { "script": "Tools/Check-Delphi12.ps1", "when": ["unit", "project"] },
     { "script": "Tools/Check-ConstArrays.py", "when": ["unit"] },
     { "script": "Tools/Check-DocComments.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-DocUnitNames.ps1", "when": ["unit"] },
     { "script": "Tools/Check-GermanText.ps1", "when": ["unit"] },
     { "script": "Tools/Check-ConsoleOutput.ps1", "when": ["unit"] },
     { "script": "Tools/Check-MainThreadQueue.ps1", "when": ["unit"] },

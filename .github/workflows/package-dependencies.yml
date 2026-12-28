@@ -191,6 +191,12 @@ jobs:
       - name: Sprungziele der F1-Hilfe vorhanden (#1886)
         shell: pwsh
         run: ./Tools/Check-HelpAnchors.ps1
+      - name: Unit-Namen der Architekturdoku stehen im Quelltext (#4370), Selbsttest
+        shell: pwsh
+        run: ./Tools/Check-DocUnitNames.ps1 -SelfTest
+      - name: Unit-Namen der Architekturdoku stehen im Quelltext (#4370)
+        shell: pwsh
+        run: ./Tools/Check-DocUnitNames.ps1
       - name: Keine doppelten XML-Doku-Kommentare und keine Review-Kennungen, Selbsttest
         shell: pwsh
         run: ./Tools/Check-DocComments.ps1 -SelfTest

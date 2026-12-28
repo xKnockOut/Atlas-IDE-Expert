@@ -246,7 +246,8 @@ procedure TArchitectureMatrixTests.ClassifiesHostedFeature;
 var
   U: TArchitectureUnit;
 begin
-  // Hosted-Feature der Anwendung: kein Präfix, das erste Segment ist das Feature (Konzept 6.3).
+  // Hosted-Feature der Anwendung: kein Präfix, das erste Segment ist das Feature (docs/Architektur.md, „Fachcode des
+  // Servers als Hosted-Features“).
   U := Classify('Gamma.Providers.Cache.Contract');
   Assert.IsTrue(U.Hosted);
   Assert.AreEqual('', U.Artefact);
@@ -405,14 +406,14 @@ procedure TArchitectureMatrixTests.ClassifiesDomainPackage;
 var
   U: TArchitectureUnit;
 begin
-  // Host-Rolle im Fachcode-Package (Konzept 8.1).
+  // Host-Rolle im Fachcode-Package (docs/Architektur.md, „Importregeln“).
   U := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Shell.Composition', DomainOptions);
   Assert.AreEqual(Ord(TArchitectureRole.Host), Ord(U.Role));
   Assert.AreEqual('Shell', U.Feature);
   Assert.AreEqual('Atlas.IDE.Modul', U.Package);
   Assert.AreEqual('Atlas.IDE.Base', U.BasePackage);
   Assert.IsFalse(U.Hosted);
-  // Hosted-Feature des Packages (8.2), Rolle wie bei jedem Feature.
+  // Hosted-Feature des Packages, Rolle wie bei jedem Feature.
   U := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Topics.Hosting.Pages', DomainOptions);
   Assert.IsTrue(U.Hosted);
   Assert.AreEqual('Atlas.IDE.Modul', U.Artefact);
@@ -548,7 +549,7 @@ const
 var
   mFindings: TArray<TRuleFinding>;
 begin
-  // Nach außen nur Foundation und Platform-Features; nie Host-Core oder ein anderes Hosted-Feature (8.2).
+  // Nach außen nur Foundation und Platform-Features; nie Host-Core oder ein anderes Hosted-Feature.
   mFindings := TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Gamma.Session;'#10'interface'#10 +
     'uses Foundation.Values, Atlas.Common.Logging.Contract, Gamma.Internals.Table, Core.Workspace, ' +

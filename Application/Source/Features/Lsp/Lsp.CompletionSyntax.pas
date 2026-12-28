@@ -1,7 +1,7 @@
 ﻿/// <summary>Hinweis bei unvollständigem Code (#457): wie sicher der Kontext der Vervollständigung ist, gemessen an
 /// Syntaxfehlern vor dem Cursor in Routine bzw. Klasse.</summary>
 /// <remarks>
-/// Hinweis bei unvollständigem Code (#457, ARG-059): Wie sicher ist der Kontext der Vervollständigung?
+/// Hinweis bei unvollständigem Code (#457): Wie sicher ist der Kontext der Vervollständigung?
 /// - Sicher, wenn vor dem Cursor in der aktuellen Routine bzw. Klassendeklaration kein Syntaxfehler steht.
 ///   Eingeschränkt sonst, mit Zeile und Text des ersten Fehlers; unbekannt, wenn es dann keine Einträge gibt.
 /// - Die Routine bzw. Klasse bestimmen die Tokens, nicht der Baum: Fehlt in einer früheren Methode ein end, hängt

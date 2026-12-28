@@ -18,7 +18,7 @@
 /// - Mention: Datei und Zeilen der Auswahl als at_mentioned an alle Verbindungen (Befehl „Auswahl an den
 ///   Assistenten“).
 /// Nach Destroy erreicht nichts mehr das Modul: Server ist fort, Gegenstellen und Adapter abgehängt,
-/// Fenster freigegeben (ADR 0017 Regel 3). Nur im Hauptthread.</remarks>
+/// Fenster freigegeben (Modulregel 3 in docs/Architektur.md). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Assistants.Access.Link;
 
 interface
