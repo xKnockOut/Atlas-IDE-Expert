@@ -39,6 +39,10 @@ type
     procedure Run(const AChange: TProc);
     /// <summary>Der Befehl der meisten Tests: verschiebt beide Panels nach Left = 50.</summary>
     procedure MoveBoth;
+    /// <summary>Kind mit akLeft und akRight in FFirst (300 breit): Left 10, 200 breit.</summary>
+    function AnchoredChild: TPanel;
+    /// <summary>Wie „An Inhalt anpassen“: FFirst wird 218 breit, AChild steht danach wieder wie vorher.</summary>
+    procedure ShrinkAround(AChild: TControl);
   public
     [Setup]
     procedure Setup;
@@ -80,6 +84,12 @@ type
     procedure ScrolledParentKeepsPlaces;
     [Test]
     procedure AnchoredLevelsCreatedInsideOut;
+    [Test]
+    procedure AnchoredChildLeftAloneByCommandStays;
+    [Test]
+    procedure AnchoredChildChangedSinceStays;
+    [Test]
+    procedure AlignedChildFollowsItsParent;
     [Test]
     procedure NewCommandReplacesTheOld;
     [Test]
@@ -247,6 +257,7 @@ begin
   Assert.IsFalse(FSnapshot.CanRestore(FSurface));
   Assert.IsFalse(FSnapshot.Restore(FSurface));
   Assert.AreEqual(60, FFirst.Left);
+  Assert.AreEqual(2, FSnapshot.Skipped, 'beide blieben stehen');
 end;
 
 procedure TAtlasDesignerSnapshotTests.OtherFormIsNotTouched;
@@ -373,6 +384,68 @@ begin
   Assert.AreEqual(180, mInner.Width);
   Assert.AreEqual(160, mChild.Width);
   Assert.AreEqual(10, mChild.Left);
+end;
+
+function TAtlasDesignerSnapshotTests.AnchoredChild: TPanel;
+begin
+  FFirst.SetBounds(0, 0, 300, 100);
+  Result := Panel('Child', 0, 0, 200, 20);
+  Result.Parent := FFirst;
+  Result.SetBounds(10, 10, 200, 20);
+  Result.Anchors := [akLeft, akTop, akRight];
+  FFirst.HandleNeeded;
+end;
+
+procedure TAtlasDesignerSnapshotTests.ShrinkAround(AChild: TControl);
+begin
+  Run(
+    procedure
+    begin
+      FFirst.Width := 218;
+      AChild.SetBounds(10, 10, 200, 20);
+    end);
+end;
+
+procedure TAtlasDesignerSnapshotTests.AnchoredChildLeftAloneByCommandStays;
+var
+  mChild: TPanel;
+begin
+  mChild := AnchoredChild;
+  ShrinkAround(mChild);
+  Assert.IsTrue(FSnapshot.Restore(FSurface));
+  Assert.AreEqual(300, FFirst.Width);
+  Assert.AreEqual(200, mChild.Width, 'der Anker darf es nicht mitziehen');
+end;
+
+procedure TAtlasDesignerSnapshotTests.AnchoredChildChangedSinceStays;
+var
+  mChild: TPanel;
+begin
+  mChild := AnchoredChild;
+  Run(
+    procedure
+    begin
+      FFirst.Width := 400;
+    end);
+  mChild.SetBounds(20, 30, 120, 20);
+  Assert.IsTrue(FSnapshot.Restore(FSurface));
+  Assert.AreEqual(1, FSnapshot.Skipped);
+  Assert.AreEqual(300, FFirst.Width);
+  Assert.AreEqual(20, mChild.Left);
+  Assert.AreEqual(120, mChild.Width, 'Handarbeit bleibt, auch wenn der Container zurückgeht');
+end;
+
+procedure TAtlasDesignerSnapshotTests.AlignedChildFollowsItsParent;
+var
+  mChild: TPanel;
+begin
+  mChild := AnchoredChild;
+  ShrinkAround(mChild);
+  mChild.Align := alClient;
+  Assert.IsTrue(FSnapshot.Restore(FSurface));
+  Assert.AreEqual(300, FFirst.Width);
+  // Der Rand des Panels geht ab, darum keine feste Breite.
+  Assert.IsTrue(mChild.Width > 218, 'ausgerichtete Steuerelemente ordnet die VCL an');
 end;
 
 procedure TAtlasDesignerSnapshotTests.NewCommandReplacesTheOld;

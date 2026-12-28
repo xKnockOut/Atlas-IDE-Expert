@@ -310,18 +310,21 @@ begin
   mResults := Plan(mTargets, mRoot, OptionsFor(AMode, mRoot, mSettings), ASameWidth);
   FSnapshot.Take(mRoot);
   mDone := nil;
-  for mIndex := 0 to High(mTargets) do
-  begin
-    if mResults[mIndex].OnlyClient then
+  try
+    for mIndex := 0 to High(mTargets) do
     begin
-      Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerOnlyClient, [mContainers[mIndex].Name]));
-      Continue;
+      if mResults[mIndex].OnlyClient then
+      begin
+        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerOnlyClient, [mContainers[mIndex].Name]));
+        Continue;
+      end;
+      Apply(mTargets[mIndex], ChildrenOf(mTargets[mIndex].Content, mRoot), mResults[mIndex]);
+      mDone := mDone + [TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerSize,
+        [mContainers[mIndex].Name, mResults[mIndex].Outer.cx, mResults[mIndex].Outer.cy])];
     end;
-    Apply(mTargets[mIndex], ChildrenOf(mTargets[mIndex].Content, mRoot), mResults[mIndex]);
-    mDone := mDone + [TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFitContainerSize,
-      [mContainers[mIndex].Name, mResults[mIndex].Outer.cx, mResults[mIndex].Outer.cy])];
+  finally
+    FSnapshot.Keep;
   end;
-  FSnapshot.Keep;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   if Length(mDone) > 0 then
   begin

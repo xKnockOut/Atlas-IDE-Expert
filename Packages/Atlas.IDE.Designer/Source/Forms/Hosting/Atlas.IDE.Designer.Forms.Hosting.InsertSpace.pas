@@ -300,8 +300,11 @@ begin
   mRun.Grow := TAtlasSettings.Current.DesignerInsertSpaceGrowParent;
   mRun.Untouched := nil;
   FSnapshot.Take(mRun.Root);
-  ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis), mAmount, nil);
-  FSnapshot.Keep;
+  try
+    ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis), mAmount, nil);
+  finally
+    FSnapshot.Keep;
+  end;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSpaceDone, [mAmount, mControls[0].Parent.Name]));
   if Length(mRun.Untouched) > 0 then

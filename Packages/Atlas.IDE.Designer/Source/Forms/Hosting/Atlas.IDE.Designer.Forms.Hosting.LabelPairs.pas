@@ -626,9 +626,9 @@ begin
         end;
       end;
     end;
-    FSnapshot.Keep;
     TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   finally
+    FSnapshot.Keep;
     FBusy := False;
     mBitmap.Free;
   end;
@@ -733,9 +733,9 @@ begin
     begin
       FCreated.Add(NewLabel(mSurface, mRoot, mField, mSettings, mBitmap.Canvas));
     end;
-    FSnapshot.Keep;
     mSurface.Modified;
   finally
+    FSnapshot.Keep;
     FBusy := False;
     mBitmap.Free;
   end;

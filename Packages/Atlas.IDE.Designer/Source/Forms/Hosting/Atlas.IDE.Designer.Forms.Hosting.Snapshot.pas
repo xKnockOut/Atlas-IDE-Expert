@@ -13,6 +13,8 @@
 ///   und geschlossene Formulare fallen über FreeNotification heraus.
 /// - Zurück geht es Ebene für Ebene, Eltern vor Kindern: Ein Parent, der nach
 ///   seinen Kindern an die Reihe kommt, zöge verankerte Kinder wieder mit.
+/// - Alle anderen Steuerelemente ohne Align bleiben, wo sie sind, auch wenn
+///   ihr Anker sie mit dem zurückgesetzten Parent mitziehen würde.
 /// - Lagen gelten ohne Bildlauf des Parents.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Snapshot;
@@ -37,6 +39,13 @@ type
       /// <summary>Steht das Steuerelement noch dort, wo der Befehl es hingesetzt hat?</summary>
       function Untouched: Boolean;
     end;
+
+    /// <summary>Lage, die ein Steuerelement nach dem Zurücksetzen haben soll.</summary>
+    TTarget = record
+      Control: TControl;
+      Place: TRect;
+      Level: Integer;
+    end;
   private
     FRoot: TComponent;
     FItems: TArray<TItem>;
@@ -52,8 +61,11 @@ type
     function ClientChanged: Boolean;
     /// <summary>Lässt sich der Client des Formulars zurücksetzen (geändert und noch auf „danach“)?</summary>
     function ClientUntouched: Boolean;
-    /// <summary>Was sich zurücksetzen lässt, Eltern vor Kindern (nach Ebenen); ALevels: Zahl der Ebenen.</summary>
-    function Restorable(out ALevels: Integer): TArray<TItem>;
+    /// <summary>Soll AControl vor den Befehl zurück? APlace: seine Lage davor.</summary>
+    function GoesBack(AControl: TControl; out APlace: TRect): Boolean;
+    /// <summary>Ziellagen aller Steuerelemente, Eltern vor Kindern (nach Ebenen); ohne ausgerichtete, die der Befehl
+    /// nicht geändert hat.</summary>
+    function Targets: TArray<TTarget>;
   protected
     /// <summary>Freigegebene Steuerelemente fallen heraus; mit dem Formular ist der ganze Stand weg.</summary>
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
@@ -78,7 +90,6 @@ type
 implementation
 
 uses
-  System.Math,
   Vcl.Forms;
 
 /// <summary>Bildlauf von AParent; (0, 0) ohne Bildlaufleisten.</summary>
@@ -297,44 +308,64 @@ begin
   end;
 end;
 
-function TAtlasDesignerSnapshot.Restorable(out ALevels: Integer): TArray<TItem>;
+function TAtlasDesignerSnapshot.GoesBack(AControl: TControl; out APlace: TRect): Boolean;
 var
-  mLevels: TArray<Integer>;
-  mIndex, mLevel, mDeepest, mCount: Integer;
+  mItem: TItem;
 begin
-  SetLength(mLevels, Length(FItems));
-  mDeepest := -1;
-  for mIndex := 0 to High(FItems) do
+  Result := False;
+  for mItem in FItems do
   begin
-    mLevels[mIndex] := -1;
-    if FItems[mIndex].Untouched then
+    if mItem.Control = AControl then
     begin
-      mLevels[mIndex] := LevelOf(FItems[mIndex].Control);
-      mDeepest := Max(mDeepest, mLevels[mIndex]);
+      APlace := mItem.Before;
+      Result := mItem.Untouched;
+      Break;
     end;
   end;
+end;
+
+function TAtlasDesignerSnapshot.Targets: TArray<TTarget>;
+var
+  mTarget: TTarget;
+  mIndex, mPlace: Integer;
+  mBack: Boolean;
+begin
+  FSkipped := Length(FItems);
   Result := nil;
-  SetLength(Result, Length(FItems));
-  mCount := 0;
-  for mLevel := 0 to mDeepest do
+  for mIndex := 0 to FRoot.ComponentCount - 1 do
   begin
-    for mIndex := 0 to High(FItems) do
+    if not (FRoot.Components[mIndex] is TControl) then
     begin
-      if mLevels[mIndex] = mLevel then
-      begin
-        Result[mCount] := FItems[mIndex];
-        Inc(mCount);
-      end;
+      Continue;
     end;
+    mTarget.Control := TControl(FRoot.Components[mIndex]);
+    mBack := GoesBack(mTarget.Control, mTarget.Place);
+    if mBack then
+    begin
+      Dec(FSkipped);
+    end
+    else
+    begin
+      mTarget.Place := PlaceOf(mTarget.Control);
+    end;
+    if (mTarget.Control.Parent = nil) or not (mBack or (mTarget.Control.Align = alNone)) then
+    begin
+      Continue;
+    end;
+    mTarget.Level := LevelOf(mTarget.Control);
+    mPlace := Length(Result);
+    while (mPlace > 0) and (Result[mPlace - 1].Level > mTarget.Level) do
+    begin
+      Dec(mPlace);
+    end;
+    Insert(mTarget, Result, mPlace);
   end;
-  SetLength(Result, mCount);
-  ALevels := mDeepest + 1;
 end;
 
 function TAtlasDesignerSnapshot.Restore(const ASurface: IAtlasDesignSurface): Boolean;
 var
-  mItems: TArray<TItem>;
-  mItem: TItem;
+  mTargets: TArray<TTarget>;
+  mTarget: TTarget;
   mPass, mLevels: Integer;
   mChanged: Boolean;
 begin
@@ -342,11 +373,19 @@ begin
   Result := CanRestore(ASurface);
   if not Result then
   begin
+    if Matches(ASurface) then
+    begin
+      FSkipped := Length(FItems);
+    end;
     Exit;
   end;
   // Vor dem ersten Setzen bestimmen: Jedes gesetzte Elternelement verschiebt verankerte Kinder.
-  mItems := Restorable(mLevels);
-  FSkipped := Length(FItems) - Length(mItems);
+  mTargets := Targets;
+  mLevels := 0;
+  if Length(mTargets) > 0 then
+  begin
+    mLevels := mTargets[High(mTargets)].Level + 1;
+  end;
   if ClientUntouched then
   begin
     TControl(FRoot).ClientWidth := FClientBefore.X;
@@ -361,9 +400,9 @@ begin
   mPass := 0;
   repeat
     mChanged := False;
-    for mItem in mItems do
+    for mTarget in mTargets do
     begin
-      mChanged := PutTo(mItem.Control, mItem.Before) or mChanged;
+      mChanged := PutTo(mTarget.Control, mTarget.Place) or mChanged;
     end;
     Inc(mPass);
   until not mChanged or (mPass > mLevels);

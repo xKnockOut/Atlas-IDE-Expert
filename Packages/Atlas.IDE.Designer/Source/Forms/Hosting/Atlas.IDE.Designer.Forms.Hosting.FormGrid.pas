@@ -14,6 +14,7 @@ unit Atlas.IDE.Designer.Forms.Hosting.FormGrid;
 interface
 
 uses
+  System.Types,
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
@@ -34,6 +35,8 @@ type
     function TabsUntouched: Boolean;
     /// <summary>Setzt die TabOrder vor dem Anordnen in ARoot zurück.</summary>
     procedure RestoreTabs(ARoot: TComponent);
+    /// <summary>Setzt AControls in ARoot auf ABounds und hält den Stand für „rückgängig“ fest.</summary>
+    procedure PutToGrid(ARoot: TComponent; const AControls: TArray<TControl>; const ABounds: TArray<TRect>);
     /// <summary>Setzt die TabOrder von AControls nach AOrder und merkt die alten für Rückgängig.</summary>
     procedure SetTabOrders(ARoot: TComponent; const AControls: TArray<TControl>; const AOrder: TArray<Integer>);
   public
@@ -53,7 +56,6 @@ type
 implementation
 
 uses
-  System.Types,
   System.TypInfo,
   System.UITypes,
   Vcl.Graphics,
@@ -242,6 +244,22 @@ begin
   end;
 end;
 
+procedure TAtlasIdeFormGrid.PutToGrid(ARoot: TComponent; const AControls: TArray<TControl>;
+  const ABounds: TArray<TRect>);
+var
+  mIndex: Integer;
+begin
+  FSnapshot.Take(ARoot);
+  try
+    for mIndex := 0 to High(AControls) do
+    begin
+      AControls[mIndex].BoundsRect := ABounds[mIndex];
+    end;
+  finally
+    FSnapshot.Keep;
+  end;
+end;
+
 procedure TAtlasIdeFormGrid.Execute;
 var
   mEditor: IOTAFormEditor;
@@ -250,7 +268,6 @@ var
   mSettings: TAtlasPluginSettings;
   mResult: TAtlasGridResult;
   mBitmap: TBitmap;
-  mIndex: Integer;
   mAccepted: Boolean;
   mKept: TAtlasDesignerKept;
 begin
@@ -286,15 +303,10 @@ begin
   begin
     Exit;
   end;
-  FSnapshot.Take(mRoot);
-  for mIndex := 0 to High(mControls) do
-  begin
-    mControls[mIndex].BoundsRect := mResult.Bounds[mIndex];
-  end;
   FTabNames := nil;
   FTabOrders := nil;
   FTabAfter := nil;
-  FSnapshot.Keep;
+  PutToGrid(mRoot, mControls, mResult.Bounds);
   if mSettings.DesignerArrangeFormSetTabOrder then
   begin
     SetTabOrders(mRoot, mControls, mResult.TabOrder);
@@ -329,7 +341,9 @@ begin
   mUndone := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGridUndone);
   if not UndoBounds(FSnapshot, mUndone) then
   begin
+    // Nur die TabOrder ging zurück: Die Felder selbst hat seitdem jemand verschoben.
     Say(mUndone);
+    SayLeftAsIs(FSnapshot);
   end;
 end;
 

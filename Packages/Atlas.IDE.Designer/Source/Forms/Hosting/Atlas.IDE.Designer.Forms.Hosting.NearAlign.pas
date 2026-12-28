@@ -403,18 +403,21 @@ begin
     Exit;
   end;
   FSnapshot.Take(mRoot);
-  for mGroup in mScan.Groups do
-  begin
-    mRects := TAtlasToolLogic.NearAlign.FixAll(mGroup.Items, mGroup.Findings);
-    for mIndex := 0 to High(mGroup.Controls) do
+  try
+    for mGroup in mScan.Groups do
     begin
-      if mGroup.Controls[mIndex].BoundsRect <> mRects[mIndex] then
+      mRects := TAtlasToolLogic.NearAlign.FixAll(mGroup.Items, mGroup.Findings);
+      for mIndex := 0 to High(mGroup.Controls) do
       begin
-        mGroup.Controls[mIndex].BoundsRect := mRects[mIndex];
+        if mGroup.Controls[mIndex].BoundsRect <> mRects[mIndex] then
+        begin
+          mGroup.Controls[mIndex].BoundsRect := mRects[mIndex];
+        end;
       end;
     end;
+  finally
+    FSnapshot.Keep;
   end;
-  FSnapshot.Keep;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearFixed, [FindingCount(mScan)]));
 end;

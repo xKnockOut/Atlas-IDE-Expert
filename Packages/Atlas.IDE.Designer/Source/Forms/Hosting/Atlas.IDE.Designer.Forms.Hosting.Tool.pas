@@ -39,6 +39,8 @@ type
     /// <summary>Setzt ASnapshot im aktiven Designer zurück und meldet AUndone und, wie viel seitdem Geändertes stehen
     /// blieb. False, wenn es nichts zurückzusetzen gibt.</summary>
     function UndoBounds(ASnapshot: TAtlasDesignerSnapshot; const AUndone: string): Boolean;
+    /// <summary>Sagt, wie viel das letzte „rückgängig“ mit ASnapshot stehen ließ; nichts ohne.</summary>
+    procedure SayLeftAsIs(ASnapshot: TAtlasDesignerSnapshot);
     /// <summary>Umrisse über dem Designer; beim ersten Aufruf angelegt.</summary>
     function Outlines: TAtlasDesignerOutlines;
     /// <summary>Sind die Umrisse schon angelegt?</summary>
@@ -121,10 +123,15 @@ begin
   if Result then
   begin
     Say(AUndone);
-    if ASnapshot.Skipped > 0 then
-    begin
-      Say(TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.UndoSkipped, [ASnapshot.Skipped]));
-    end;
+    SayLeftAsIs(ASnapshot);
+  end;
+end;
+
+procedure TAtlasIdeDesignerTool.SayLeftAsIs(ASnapshot: TAtlasDesignerSnapshot);
+begin
+  if ASnapshot.Skipped > 0 then
+  begin
+    Say(TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.UndoSkipped, [ASnapshot.Skipped]));
   end;
 end;
 

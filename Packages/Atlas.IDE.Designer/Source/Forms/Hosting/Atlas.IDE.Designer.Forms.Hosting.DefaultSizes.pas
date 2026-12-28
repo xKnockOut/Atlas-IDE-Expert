@@ -79,6 +79,9 @@ type
     function ClassSize(AControl: TControl): TSize;
     /// <summary>Meldet die wegen AutoSize übergangenen Steuerelemente ANames; nichts bei leerer Liste.</summary>
     procedure SaySkipped(const ANames: TArray<string>);
+    /// <summary>Setzt die Standardgrößen für AControls in ARoot, je Parent als Gruppe, und hält den Stand für
+    /// „rückgängig“ fest; Anzahl geänderter.</summary>
+    function ApplySizes(ARoot: TComponent; const AControls: TArray<TControl>): Integer;
     /// <summary>Setzt die Standardgrößen für die Auswahl.</summary>
     procedure DoApply;
     /// <summary>Lernt die Tabelle aus den Größen im Formular.</summary>
@@ -395,12 +398,34 @@ begin
   end;
 end;
 
+function TAtlasIdeDefaultSizes.ApplySizes(ARoot: TComponent; const AControls: TArray<TControl>): Integer;
+var
+  mControl: TControl;
+  mParents: TArray<TControl>;
+begin
+  Result := 0;
+  mParents := nil;
+  FSnapshot.Take(ARoot);
+  try
+    for mControl in AControls do
+    begin
+      if Length(ChildrenOf(mParents, mControl.Parent)) = 0 then
+      begin
+        mParents := mParents + [mControl];
+        Inc(Result, ApplyGroup(ChildrenOf(AControls, mControl.Parent), Table, ARoot));
+      end;
+    end;
+  finally
+    FSnapshot.Keep;
+  end;
+end;
+
 procedure TAtlasIdeDefaultSizes.DoApply;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mTable: TArray<TAtlasSizeEntry>;
-  mControls, mCovered, mParents: TArray<TControl>;
+  mControls, mCovered: TArray<TControl>;
   mControl: TControl;
   mEntry: TAtlasSizeEntry;
   mSkipped: TArray<string>;
@@ -419,7 +444,6 @@ begin
   mControls := Targets(mEditor, mRoot);
   mCovered := nil;
   mSkipped := nil;
-  mParents := nil;
   for mControl in mControls do
   begin
     if not Covered(mControl, mTable, mEntry) then
@@ -438,17 +462,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesNone));
     Exit;
   end;
-  FSnapshot.Take(mRoot);
-  mCount := 0;
-  for mControl in mCovered do
-  begin
-    if Length(ChildrenOf(mParents, mControl.Parent)) = 0 then
-    begin
-      mParents := mParents + [mControl];
-      Inc(mCount, ApplyGroup(ChildrenOf(mCovered, mControl.Parent), mTable, mRoot));
-    end;
-  end;
-  FSnapshot.Keep;
+  mCount := ApplySizes(mRoot, mCovered);
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesDone, [mCount]));
   SaySkipped(mSkipped);
