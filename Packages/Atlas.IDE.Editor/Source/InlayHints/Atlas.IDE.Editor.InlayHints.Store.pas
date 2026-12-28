@@ -1,6 +1,6 @@
 ﻿/// <summary>Speicher der Inlay-Hints je Datei und Textstand, ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Inlay-Hints im Editor (#401, ARG-040), ohne VCL und Open Tools API:
+/// Inlay-Hints im Editor (#401), ohne VCL und Open Tools API:
 /// Parameternamen vor Literal-Argumenten (Zahl, String, Zeichen, True/False,
 /// nil) aus textDocument/inlayHint. Zwischenspeicher je Datei und Textstand:
 /// Ändert sich der Text, verfällt alles; geholt wird nur, was in den sichtbaren

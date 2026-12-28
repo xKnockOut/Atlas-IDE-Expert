@@ -4,7 +4,7 @@
 /// Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: Units mit Herkunft, Pfad der Map-Datei), liest die
 /// Segmentliste der detaillierten Map-Datei zeilenweise und macht daraus die Größen je Unit, gruppiert nach Herkunft
 /// (Projekt, Bibliothek, Delphi-Installation). Der Host liefert den Dateizugriff; Core erzeugt ihn nicht selbst
-/// (Konzept 8.1).</remarks>
+/// (docs/Architektur.md, „Importregeln“).</remarks>
 unit Core.ExeSize;
 
 interface

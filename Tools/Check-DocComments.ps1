@@ -17,6 +17,10 @@
     Rückmeldungen und Entscheidungen ("Diagnoselog 15.10.2026") und Chronik alter Namen ("bis #918 hieß").
     An ihre Stelle gehört die Messung oder der Grund (docs/Architektur.md, Abschnitt "Kommentare").
 
+    Dasselbe gilt in allen diesen Dateien für nummerierte Unterlagen außerhalb des Repositorys: Entscheidungen
+    (vierstellige Nummer hinter "ADR"), Befunde des ersten Reviews ("ARG-" mit Nummer) und Abschnitte des
+    Rollenkonzepts (#4372). Ausgenommen sind docs/changelog und docs/Release-Notizen, sie halten den Stand von damals fest.
+
     Exit-Code 0: keine Verstöße, 1: mindestens ein Verstoß.
 
 .EXAMPLE
@@ -58,19 +62,30 @@ $SourceRefRegex = [regex]::new(
     '\bMockups?\b|\bRunde \d+\b|\b(?:Diagnoselog|Diagnose-Log|Rückmeldung|FP-Prüfung|dcc-Lauf|Diagnose|Meldung|' +
     'Entscheidung|Startzeit)(?: vom)? \d{1,2}\.\d{1,2}\.20\d\d|\bbis #\d+ hieß', 'Compiled')
 
+# Unterlage, die nicht im Repository liegt: Entscheidung mit vierstelliger Nummer, Befund des ersten Reviews,
+# Abschnitt des Rollenkonzepts. Die Schreibweise mit Bindestrich und die ohne führende Nullen bleiben erlaubt: So
+# erklären Quelltext und Doku, welche Verweise eine Begründung haben darf (#1123).
+$MissingSourceRegex = [regex]::new('\bADR(?:\s|//+|\#)+\d{4}\b|\bARG-\d+|\bKonzept(?:\s|//+|\#)+\d\.\d', 'Compiled')
+# Verlauf: beschreibt den Stand von damals und bleibt unverändert.
+$HistoryRegex = [regex]::new('^docs[\\/](?:changelog|Release-Notizen)[\\/]', 'Compiled')
+
 function Test-SourceRef([string] $Line) {
     $Index = $Line.IndexOf('//')
     if ($Index -lt 0) { return $false }
     return $SourceRefRegex.IsMatch($Line.Substring($Index))
 }
 
-function Find-ReviewIds([string] $Text) {
+function Find-Lines([regex] $Pattern, [string] $Text) {
     $Lines = New-Object 'System.Collections.Generic.List[int]'
-    foreach ($Match in $ReviewIdRegex.Matches($Text)) {
+    foreach ($Match in $Pattern.Matches($Text)) {
         $Lines.Add($Text.Substring(0, $Match.Index).Split("`n").Count)
     }
     return , $Lines.ToArray()
 }
+
+function Find-ReviewIds([string] $Text) { return , (Find-Lines $ReviewIdRegex $Text) }
+
+function Find-MissingSources([string] $Text) { return , (Find-Lines $MissingSourceRegex $Text) }
 
 if ($SelfTest) {
     $Id = 'T' + '-103'
@@ -108,6 +123,28 @@ if ($SelfTest) {
     )
     foreach ($Sample in $RefHits) { if (-not (Test-SourceRef $Sample)) { $Failed += "nicht erkannt: $Sample" } }
     foreach ($Sample in $RefMisses) { if (Test-SourceRef $Sample) { $Failed += "falsch erkannt: $Sample" } }
+    $Adr = 'ADR'
+    $Finding = 'ARG'
+    $Concept = 'Konzept'
+    $MissingHits = @(
+        "/// keine Antwort mehr ($Adr 0017, Regel 3).",
+        "/// nichts mehr das Modul ($Adr`r`n/// 0017).",
+        "/// Schließlogik (#414, $Finding-009) ohne IDE",
+        "Optionen aus $Finding-046: Listenbreite",
+        "// Host-Rolle im Package ($Concept 8.1).",
+        "mErrors.append('$Adr 0002 geändert')"
+    )
+    $MissingMisses = @(
+        "/// Verweise einer Begründung: $Adr-0007, $Adr 7 und ${Adr}7",
+        "// Das $Concept 2026 steht in docs/Architektur.md.",
+        "const cARGB = 100;"
+    )
+    foreach ($Sample in $MissingHits) {
+        if ((Find-MissingSources $Sample).Count -eq 0) { $Failed += "nicht erkannt: $Sample" }
+    }
+    foreach ($Sample in $MissingMisses) {
+        if ((Find-MissingSources $Sample).Count -gt 0) { $Failed += "falsch erkannt: $Sample" }
+    }
     if ($Failed.Count -gt 0) {
         Write-Host 'Selbsttest der Review-Kennungen und Quellenverweise fehlgeschlagen:' -ForegroundColor Red
         $Failed | ForEach-Object { Write-Host "  $_" }
@@ -131,8 +168,14 @@ foreach ($name in $ReviewIdFiles) {
 }
 foreach ($file in $ReviewIdPaths) {
     $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
-    foreach ($line in (Find-ReviewIds ([IO.File]::ReadAllText($file.FullName)))) {
+    $text = [IO.File]::ReadAllText($file.FullName)
+    foreach ($line in (Find-ReviewIds $text)) {
         $problems += "${relative}:${line}: Kennung aus einem Code-Review (den Grund selbst nennen)"
+    }
+    if ($HistoryRegex.IsMatch($relative)) { continue }
+    foreach ($line in (Find-MissingSources $text)) {
+        $problems += "${relative}:${line}: Verweis auf eine Unterlage, die nicht im Repository liegt" +
+            ' (Issue, Abschnitt in docs/Architektur.md oder den Grund nennen)'
     }
 }
 

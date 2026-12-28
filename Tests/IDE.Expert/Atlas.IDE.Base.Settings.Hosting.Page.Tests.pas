@@ -535,7 +535,7 @@ var
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
 begin
-  // ARG-046 (#227): Commit-Zeichen, uses und Parameter-Hint; Verzögerung und automatische Breite testet das Modul
+  // #227: Commit-Zeichen, uses und Parameter-Hint; Verzögerung und automatische Breite testet das Modul
   // Editor (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.CommitCharacters := False;

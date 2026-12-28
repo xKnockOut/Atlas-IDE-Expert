@@ -1,7 +1,7 @@
 ﻿/// <summary>Vervollständigung im uses-Abschnitt (#469): Units aus dem Index nach Gruppen (Projekt, RTL/VCL/FMX,
 /// Bibliotheken), mit Pfad und Namespace im Detail.</summary>
 /// <remarks>
-/// Vervollständigung im uses-Abschnitt (#469, ARG-070), mit completion.usesDetails:
+/// Vervollständigung im uses-Abschnitt (#469), mit completion.usesDetails:
 /// - Quelle ist der Unit-Index (#180). Reihenfolge nach Gruppen: Projekt-Units, RTL/VCL (Bibliotheks-Units mit
 ///   Embarcadero-Namespace oder aus dem Installationsordner von RAD Studio), Drittanbieter (übrige
 ///   Bibliotheks-Units); innerhalb der Gruppe nach Treffer, dann alphabetisch.

@@ -10,7 +10,7 @@
 /// wenn
 ///   er dort noch unverändert steht (über den Zugang); sonst ist der Knopf gesperrt und sagt warum.
 /// Prepare meldet das Fenster früh bei der IDE an (Desktop speichert und stellt es wieder her), Release beim Abmelden
-/// des Moduls: Danach erreicht nichts mehr das Modul (ADR 0017, Regel 3).</remarks>
+/// des Moduls: Danach erreicht nichts mehr das Modul (Modulregel 3 in docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.LogWindow;
 
 interface

@@ -74,7 +74,7 @@ type
     OverloadIndex: Integer;
   end;
 
-  /// <summary>Verzögertes automatisches Öffnen (ARG-046): Ansicht, Zeile, Zeichen und Fenster beim Auslösen.
+  /// <summary>Verzögertes automatisches Öffnen (#227): Ansicht, Zeile, Zeichen und Fenster beim Auslösen.
   /// </summary>
   TAtlasEditorDelay = record
     Timer: TTimer;
