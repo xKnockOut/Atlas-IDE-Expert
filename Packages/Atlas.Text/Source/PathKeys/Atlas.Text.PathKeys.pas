@@ -63,22 +63,36 @@ begin
   end;
 end;
 
+/// <summary>Zählt das letzte Zeichen von APath im Schlüssel, und zwar als gewöhnliches Zeichen? Leerraum und Trenner am
+/// Ende fallen weg.</summary>
+function EndCounts(const APath: string): Boolean;
+var
+  mLast: Integer;
+begin
+  mLast := Length(APath);
+  Result := (mLast > 0) and IsPlain(APath[mLast]) and (PlainKey(APath[mLast]) <> cSeparator);
+end;
+
+/// <summary>Stehen beide Zeichen sicher für dasselbe Zeichen des Schlüssels?</summary>
+function SameKeyChar(ALeft, ARight: Char): Boolean;
+begin
+  Result := (ALeft = ARight) or (IsPlain(ALeft) and IsPlain(ARight) and (PlainKey(ALeft) = PlainKey(ARight)));
+end;
+
 /// <summary>Verschieden schon am Ende? Verglichen wird von hinten, wo sich Dateinamen unterscheiden, ohne einen Text
 /// anzulegen; False heißt nur: Darüber entscheidet erst der Schlüssel.</summary>
 function EndsDiffer(const ALeft, ARight: string): Boolean;
 var
   mLeft, mRight: Integer;
 begin
-  mLeft := Length(ALeft);
-  mRight := Length(ARight);
-  // Leerraum und Trenner am Ende zählen nicht: Dann stehen die Zeichen beider Pfade nicht untereinander.
-  if (mLeft = 0) or (mRight = 0) or not IsPlain(ALeft[mLeft]) or not IsPlain(ARight[mRight]) or
-    (PlainKey(ALeft[mLeft]) = cSeparator) or (PlainKey(ARight[mRight]) = cSeparator) then
+  // Sonst stehen die Zeichen beider Pfade nicht untereinander.
+  if not EndCounts(ALeft) or not EndCounts(ARight) then
   begin
     Exit(False);
   end;
-  while (mLeft > 0) and (mRight > 0) and ((ALeft[mLeft] = ARight[mRight]) or
-    (IsPlain(ALeft[mLeft]) and IsPlain(ARight[mRight]) and (PlainKey(ALeft[mLeft]) = PlainKey(ARight[mRight])))) do
+  mLeft := Length(ALeft);
+  mRight := Length(ARight);
+  while (mLeft > 0) and (mRight > 0) and SameKeyChar(ALeft[mLeft], ARight[mRight]) do
   begin
     Dec(mLeft);
     Dec(mRight);
