@@ -96,6 +96,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts;
@@ -563,7 +564,7 @@ var
   mProject: string;
 begin
   mProject := FServices.ActiveProject();
-  Result := not SameFileName(mProject, FRun.Active) and not FServices.Plan.Covers(FRun.Result, mProject);
+  Result := not TPathKeys.Same(mProject, FRun.Active) and not FServices.Plan.Covers(FRun.Result, mProject);
 end;
 
 function TChangesCheckState.IsStale: Boolean;

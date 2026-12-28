@@ -84,8 +84,6 @@ type
     procedure Start(AStopped: Boolean; const AFileName: string; ALine: Integer);
     /// <summary>Programm läuft: Der nächste Halt ist neu.</summary>
     procedure Running;
-    /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief dazwischen oder steht woanders.</summary>
-    function StoppedAnew(const AFileName: string; ALine: Integer): Boolean;
   end;
 
   /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
@@ -110,6 +108,9 @@ type
   /// <summary>Ergebnis des Wartens auf den Halt vor dem Scharfschalten.</summary>
   TAtlasEventPauseOutcomeOf = reference to function(AStopped: Boolean; AElapsedMs: UInt64;
     ALimitMs: Integer): TAtlasEventPauseOutcome;
+  /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
+  TAtlasEventStoppedAnew = reference to function(const AWatch: TAtlasEventWatch; const AFileName: string;
+    ALine: Integer): Boolean;
   /// <summary>Zahl der Formulare aus dem Ergebnis des Debuggers; False sonst.</summary>
   TAtlasEventFormCount = reference to function(const AValue: string; out ACount: Integer): Boolean;
 
@@ -135,6 +136,7 @@ type
     Unquote: TFunc<string, string>;
     ArmWay: TAtlasEventArmWayOf;
     PauseOutcome: TAtlasEventPauseOutcomeOf;
+    StoppedAnew: TAtlasEventStoppedAnew;
     /// <summary>Wie viele Haltestellen das Scharfschalten ergibt (leer, viele, normal).</summary>
     ArmCount: TFunc<Integer, TAtlasEventArmCount>;
     /// <summary>Auswahl für die Zählung im Dialog.</summary>
@@ -175,11 +177,6 @@ end;
 procedure TAtlasEventWatch.Running;
 begin
   SeenRunning := True;
-end;
-
-function TAtlasEventWatch.StoppedAnew(const AFileName: string; ALine: Integer): Boolean;
-begin
-  Result := SeenRunning or not SameText(AFileName, StartFile) or (ALine <> StartLine);
 end;
 
 end.

@@ -236,6 +236,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.IDE.VersionControl.Shell.Texts,
@@ -754,7 +755,7 @@ begin
   // Die geöffnete .groupproj, sonst die aktive .dproj; Art vorbelegt mit der erkannten Arbeitskopie.
   mMatch := TAtlasProjectMatching.CurrentMatch(Projects.FVcsContext.ProjectFile, Projects.FVcsContext.GroupFile);
   mProvider := 'auto';
-  if SameText(FPage.Part<TAtlasSettingsVcsProjectPart>.VcsDetectedProject, Projects.FVcsContext.ProjectFile) then
+  if TPathKeys.Same(FPage.Part<TAtlasSettingsVcsProjectPart>.VcsDetectedProject, Projects.FVcsContext.ProjectFile) then
     case FPage.Part<TAtlasSettingsVcsProjectPart>.VcsDetectedKind of
       TAtlasVcsKind.Git:
         mProvider := 'git';
@@ -878,7 +879,7 @@ begin
   end;
   for mRow in FVcsServerRows do
   begin
-    if SameText(mRow.Folder, AFolder) then
+    if TPathKeys.Same(mRow.Folder, AFolder) then
     begin
       Exit;
     end;
@@ -904,7 +905,7 @@ begin
   begin
     for mOldRow in AOld do
     begin
-      if mOldRow.Checking and SameText(mOldRow.Folder, ARows[mIndex].Folder) then
+      if mOldRow.Checking and TPathKeys.Same(mOldRow.Folder, ARows[mIndex].Folder) then
       begin
         ARows[mIndex].Checking := True;
       end;
@@ -1109,7 +1110,7 @@ begin
   RefreshVcsServers;
   for mIndex := 0 to High(FVcsServerRows) do
   begin
-    if SameText(FVcsServerRows[mIndex].Folder, FVcsServerExtra) then
+    if TPathKeys.Same(FVcsServerRows[mIndex].Folder, FVcsServerExtra) then
     begin
       FVcsServerSelected := mIndex;
       if ListReady(FVcsServerList) and (mIndex < FVcsServerList.Items.Count) then
@@ -1129,7 +1130,7 @@ var
 begin
   for mIndex := 0 to High(FVcsServerRows) do
   begin
-    if SameText(FVcsServerRows[mIndex].Folder, AFolder) then
+    if TPathKeys.Same(FVcsServerRows[mIndex].Folder, AFolder) then
     begin
       FVcsServerRows[mIndex].Check := ACheck;
       FVcsServerRows[mIndex].Checking := False;

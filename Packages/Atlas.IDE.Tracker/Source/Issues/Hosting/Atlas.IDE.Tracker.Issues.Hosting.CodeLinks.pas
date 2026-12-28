@@ -139,6 +139,7 @@ implementation
 uses
   Vcl.Clipbrd,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -387,7 +388,7 @@ var
   mLineState: INTACodeEditorLineState;
 begin
   Result := -1;
-  if not AOwner.Shown or not SameText(AContext.FileName, AOwner.FState.FileName) then
+  if not AOwner.Shown or not TPathKeys.Same(AContext.FileName, AOwner.FState.FileName) then
   begin
     Exit;
   end;
@@ -501,7 +502,7 @@ begin
     Exit;
   end;
   // Nur, wenn die Kennung noch dort steht: gleiche Datei, nicht gescrollt.
-  Result := FindHit(FHits, AWnd, Point(AX, AY), AHit) and SameText(AHit.FileName, mView.Buffer.FileName) and
+  Result := FindHit(FHits, AWnd, Point(AX, AY), AHit) and TPathKeys.Same(AHit.FileName, mView.Buffer.FileName) and
     (AHit.TopRow = mView.TopRow);
   if not Result then
   begin

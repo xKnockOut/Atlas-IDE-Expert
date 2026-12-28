@@ -89,6 +89,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -180,7 +181,7 @@ type
 
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>.dproj oder .groupproj: Die IDE lädt das Projekt nach dem Schreiben neu.</summary>
@@ -469,7 +470,7 @@ begin
   begin
     raise ELspEditError.Create(UiText(TWorkspacePlanText.FileNotFound));
   end;
-  if not SameText(AOperation.FileName, AOperation.NewFileName) and
+  if not TPathKeys.Same(AOperation.FileName, AOperation.NewFileName) and
     (not Exists(AOperation.NewFileName) or MayReplace(AOperation.NewFileName, AOperation)) then
   begin
     PlanMove(AOperation);
@@ -557,7 +558,7 @@ begin
       mEntry := Default(TAtlasPlannedEdit);
       mEntry.FileName := AFiles[mIndex].FileName;
       mEntry.Edits := AFiles[mIndex].Edits;
-      mEntry.HasEncoding := FEdit.TryEncodingOf(mEntry.FileName, mEntry.Encoding);
+      mEntry.HasEncoding := TLspEdits.TryEncodingOf(FEdit, mEntry.FileName, mEntry.Encoding);
       AList.Add(mEntry);
     end;
     Inc(mIndex);
@@ -575,7 +576,7 @@ begin
     mListed := False;
     for mEntry in AList do
     begin
-      mListed := mListed or SameText(mEntry.FileName, mExisting.FileName);
+      mListed := mListed or TPathKeys.Same(mEntry.FileName, mExisting.FileName);
     end;
     if not mListed then
     begin
@@ -682,7 +683,7 @@ begin
     FEnvironment.ProjectLoaded(FOwner);
   if FOwnerLoaded then
   begin
-    Result.Edit := AEdit.WithoutProject(FOwner);
+    Result.Edit := TLspEdits.WithoutProject(AEdit, FOwner);
   end;
   for mOperation in Result.Edit.Operations do
     try

@@ -945,7 +945,7 @@ begin
   end;
   mFileName := FileFor(AFolder, ABook.Project);
   // Beim Laden gesperrt: Das Notizbuch kennt den Inhalt der Datei nicht.
-  if SameFileName(mFileName, ABook.KeptFile) then
+  if TPathKeys.Same(mFileName, ABook.KeptFile) then
   begin
     Exit;
   end;

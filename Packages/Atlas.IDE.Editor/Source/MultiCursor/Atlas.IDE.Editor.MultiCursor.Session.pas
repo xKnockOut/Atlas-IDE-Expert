@@ -116,6 +116,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.MultiCursor.Carets,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.MultiCursor.Wrap,
@@ -254,7 +255,7 @@ end;
 
 function TAtlasMultiCursorSession.ShowsFile(const AFileName: string): Boolean;
 begin
-  Result := (FSurface <> nil) and SameText(AFileName, FSurface.FileName);
+  Result := (FSurface <> nil) and TPathKeys.Same(AFileName, FSurface.FileName);
 end;
 
 procedure TAtlasMultiCursorSession.Finish;
@@ -481,7 +482,7 @@ function TAtlasMultiCursorSession.Toggle(const ASurface: IAtlasEditSurface; cons
 var
   mText: string;
 begin
-  Result := Prepare(ASurface, mText) and SameText(AFileName, ASurface.FileName);
+  Result := Prepare(ASurface, mText) and TPathKeys.Same(AFileName, ASurface.FileName);
   if Result then
   begin
     SetCarets(mText, TAtlasMultiCursor.Toggle(FCarets, ALine, ACharacter));

@@ -43,11 +43,12 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.StepInto;
 
 function SamePlace(const AFileName: string; ALine: Integer; const AOtherFile: string; AOtherLine: Integer): Boolean;
 begin
-  Result := SameText(AFileName, AOtherFile) and (ALine = AOtherLine);
+  Result := TPathKeys.Same(AFileName, AOtherFile) and (ALine = AOtherLine);
 end;
 
 { TAtlasStepIntoJump }

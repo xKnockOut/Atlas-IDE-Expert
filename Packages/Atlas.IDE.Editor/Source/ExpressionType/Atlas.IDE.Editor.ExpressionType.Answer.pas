@@ -74,7 +74,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Plugin.Editor.SourceFiles,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Höchstens so viele Binärstellen; darüber die unteren mit „…“ davor.</summary>
@@ -510,7 +511,7 @@ end;
 class procedure TAtlasExpressionType.NextRequest(const AShown: TAtlasExpressionTypeShown; const AFileName,
   AText: string; const ASelection: TLspRange; out ARange: TLspRange; out AExpand: Boolean);
 begin
-  AExpand := AShown.Active and SameText(AShown.FileName, AFileName) and (AShown.Text = AText) and
+  AExpand := AShown.Active and TPathKeys.Same(AShown.FileName, AFileName) and (AShown.Text = AText) and
     AShown.Selection.Same(ASelection);
   if AExpand then
   begin

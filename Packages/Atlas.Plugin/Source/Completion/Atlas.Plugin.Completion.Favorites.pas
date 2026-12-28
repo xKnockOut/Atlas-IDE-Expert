@@ -115,6 +115,7 @@ implementation
 
 uses
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.Usage,
   Atlas.Text.Timestamps;
 
@@ -432,7 +433,7 @@ end;
 
 function TAtlasFavorites.SaveToFile(const AFileName: string): Boolean;
 begin
-  Result := not SameFileName(AFileName, FKept);
+  Result := not TPathKeys.Same(AFileName, FKept);
   if not Result then
   begin
     Exit;

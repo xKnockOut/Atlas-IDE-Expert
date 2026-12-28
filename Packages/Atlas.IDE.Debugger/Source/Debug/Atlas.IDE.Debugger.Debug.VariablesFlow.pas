@@ -30,7 +30,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasVariablesFlow }
 
@@ -67,7 +68,7 @@ class function TAtlasVariablesFlow.PreviousLine(const APreviousFile: string; APr
   const AFileName: string): Integer;
 begin
   Result := -1;
-  if SameText(APreviousFile, AFileName) then
+  if TPathKeys.Same(APreviousFile, AFileName) then
   begin
     Result := APreviousLine;
   end;

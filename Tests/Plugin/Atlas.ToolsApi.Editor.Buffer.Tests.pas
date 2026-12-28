@@ -27,6 +27,8 @@ type
     [Test]
     procedure WithoutIdeThereIsNoView;
     [Test]
+    procedure WithoutViewNoFileIsShown;
+    [Test]
     procedure WithoutIdeThereIsNoActiveUnit;
     [Test]
     procedure CursorIsNowhereWithoutIde;
@@ -86,6 +88,12 @@ begin
   Assert.IsNull(TAtlasEditorBuffer.TopView, 'TopView');
   Assert.IsNull(TAtlasEditorBuffer.CodeInsightView, 'CodeInsightView');
   Assert.IsNull(TAtlasEditorBuffer.TopSourceView, 'TopSourceView');
+end;
+
+procedure TEditorBufferTests.WithoutViewNoFileIsShown;
+begin
+  Assert.IsFalse(TAtlasEditorBuffer.Shows(nil, 'C:\P\A.pas'));
+  Assert.IsFalse(TAtlasEditorBuffer.Shows(nil, ''), 'auch nicht die leere Datei');
 end;
 
 procedure TEditorBufferTests.WithoutIdeThereIsNoActiveUnit;

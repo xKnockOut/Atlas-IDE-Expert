@@ -104,6 +104,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.CallStackParams;
@@ -299,7 +300,7 @@ begin
   Result := '';
   if mIndex >= 0 then
   begin
-    Result := LowerCase(Entries[mIndex].Frame.FileName) + ':' + IntToStr(Entries[mIndex].Frame.Line);
+    Result := TPathKeys.KeyOf(Entries[mIndex].Frame.FileName) + ':' + IntToStr(Entries[mIndex].Frame.Line);
   end;
 end;
 

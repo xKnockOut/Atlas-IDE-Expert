@@ -67,7 +67,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Höchstens so viele Hexziffern hat eine Adresse (64 Bit).</summary>
@@ -96,21 +97,8 @@ end;
 
 /// <summary>Liegt APath unter ADir (beide mit \ oder /, Groß/klein egal)? '' nie.</summary>
 function IsUnder(const APath, ADir: string): Boolean;
-var
-  mPath, mDir: string;
 begin
-  Result := False;
-  if (Trim(APath) = '') or (Trim(ADir) = '') then
-  begin
-    Exit;
-  end;
-  mPath := LowerCase(StringReplace(Trim(APath), '/', '\', [rfReplaceAll]));
-  mDir := LowerCase(StringReplace(Trim(ADir), '/', '\', [rfReplaceAll]));
-  if mDir[Length(mDir)] <> '\' then
-  begin
-    mDir := mDir + '\';
-  end;
-  Result := Copy(mPath, 1, Length(mDir)) = mDir;
+  Result := (Trim(APath) <> '') and TPathKeys.IsInside(APath, ADir);
 end;
 
 function HexDigit(ACh: Char; out AValue: Integer): Boolean;
@@ -172,7 +160,7 @@ begin
   end;
   if (AModule.FileName <> '') and (ExtractFilePath(AProgramFile) <> '') then
   begin
-    Exit(SameText(Trim(AModule.FileName), Trim(AProgramFile)));
+    Exit(TPathKeys.Same(AModule.FileName, AProgramFile));
   end;
   mProgramName := LowerName(ExtractFileName(StringReplace(AProgramFile, '/', '\', [rfReplaceAll])));
   Result := LowerName(AModule.Name) = mProgramName;

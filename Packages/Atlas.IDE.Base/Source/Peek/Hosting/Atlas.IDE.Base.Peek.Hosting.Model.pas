@@ -171,7 +171,8 @@ implementation
 
 uses
   System.Math,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Wörter (klein) und Satzzeichen über mehrere Zeilen; Strings, Kommentare und {$…} zählen nicht.</summary>
@@ -602,7 +603,7 @@ end;
 
 function TAtlasPeekPlace.SameLine(const AOther: TAtlasPeekPlace): Boolean;
 begin
-  Result := SameText(FileName, AOther.FileName) and (Line = AOther.Line);
+  Result := TPathKeys.Same(FileName, AOther.FileName) and (Line = AOther.Line);
 end;
 
 { TAtlasPeek }

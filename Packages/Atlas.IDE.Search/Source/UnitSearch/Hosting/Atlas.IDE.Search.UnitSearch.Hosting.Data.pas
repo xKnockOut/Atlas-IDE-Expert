@@ -280,7 +280,8 @@ implementation
 
 uses
   Winapi.Windows,
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Auflösung, für die alle Maße angegeben sind.</summary>
@@ -570,7 +571,7 @@ end;
 
 function TAtlasUnitSearchData.EntryKey(AIndex: Integer): string;
 begin
-  Result := LowerCase(FEntries[AIndex].FileName);
+  Result := TPathKeys.KeyOf(FEntries[AIndex].FileName);
 end;
 
 function TAtlasUnitSearchData.CurrentEntry(out AIndex: Integer): Boolean;

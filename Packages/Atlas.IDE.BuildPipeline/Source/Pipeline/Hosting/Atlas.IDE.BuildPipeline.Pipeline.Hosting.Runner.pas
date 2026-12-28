@@ -123,6 +123,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
@@ -159,7 +160,7 @@ end;
 procedure TAtlasIdeBuildRunner.TWatcher.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
   ADurationMs: Int64);
 begin
-  if (FOwner = nil) or not FOwner.FBuilding or not SameText(AProject.FileName, FOwner.FRequest.Project) then
+  if (FOwner = nil) or not FOwner.FBuilding or not TPathKeys.Same(AProject.FileName, FOwner.FRequest.Project) then
   begin
     Exit;
   end;
@@ -472,7 +473,7 @@ end;
 procedure TAtlasIdeBuildRunner.MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject);
 begin
-  if not FBusy or FMessagesSeen or not SameText(AProject.FileName, FRequest.Project) then
+  if not FBusy or FMessagesSeen or not TPathKeys.Same(AProject.FileName, FRequest.Project) then
   begin
     Exit;
   end;

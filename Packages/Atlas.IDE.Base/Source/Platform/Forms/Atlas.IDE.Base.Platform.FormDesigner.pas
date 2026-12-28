@@ -125,6 +125,7 @@ implementation
 uses
   Winapi.ActiveX,
   System.TypInfo,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Forms.Text,
   Atlas.Plugin.Forms.PropertyValues,
@@ -165,7 +166,7 @@ const
 
 function Key(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 function FormEditors: TArray<IOTAFormEditor>;
@@ -200,7 +201,7 @@ begin
   Result := nil;
   for mEditor in FormEditors do
   begin
-    if SameText(mEditor.FileName, AFileName) then
+    if TPathKeys.Same(mEditor.FileName, AFileName) then
     begin
       Exit(mEditor);
     end;

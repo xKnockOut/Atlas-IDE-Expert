@@ -198,7 +198,7 @@ begin
     Exit;
   end;
   TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
-  Result := AWatch.StoppedAnew(mFileName, mLine);
+  Result := TAtlasDebugEventBreakSlot.Get.StoppedAnew(AWatch, mFileName, mLine);
 end;
 
 { TAtlasIdeEventBreak }

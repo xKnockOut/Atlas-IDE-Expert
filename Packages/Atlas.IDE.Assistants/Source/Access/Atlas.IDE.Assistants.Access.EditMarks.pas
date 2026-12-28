@@ -96,6 +96,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Assistants.Access.EditChange,
   Atlas.IDE.Assistants.Access.Contract.Log;
 
@@ -131,7 +132,7 @@ end;
 
 class function TAtlasEditMarks.KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 function TAtlasEditMarks.StateOf(const AFileName: string): TFileState;

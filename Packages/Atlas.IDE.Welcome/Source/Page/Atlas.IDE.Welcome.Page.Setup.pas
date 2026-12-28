@@ -129,7 +129,8 @@ type
 implementation
 
 uses
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 { TAtlasWelcomeSetup }
 
@@ -232,7 +233,7 @@ begin
       Break;
     end;
   end;
-  if (mFolder <> '') and SameText(Copy(AFileName, 1, Length(mFolder)), mFolder) then
+  if TPathKeys.IsInside(AFileName, mFolder) then
   begin
     Result := Copy(AFileName, Length(mFolder) + 1, MaxInt);
   end;

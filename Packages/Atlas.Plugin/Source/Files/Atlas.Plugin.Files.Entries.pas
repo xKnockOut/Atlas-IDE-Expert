@@ -29,11 +29,14 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasFileEntries<T> }
 
 class function TAtlasFileEntries<T>.Key(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 function TAtlasFileEntries<T>.Find(const AFileName: string): T;

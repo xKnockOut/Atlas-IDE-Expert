@@ -24,6 +24,10 @@ type
     /// <summary>Liest die Antwort von atlas/docTree in ATree; False, wenn AAnswer kein gültiges JSON mit Baum
     /// ist.</summary>
     class function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean; static;
+    /// <summary>Passt der Baum ATree zum Projekt AProjectFile der IDE ('' = keins gespeichert)? Nach einem
+    /// Projektwechsel kann der Server noch den Baum der vorigen Projekte liefern. Ohne "projects" (Ordner ohne
+    /// Projekt) passt ein Baum mit Units.</summary>
+    class function Covers(const ATree: TAtlasDocTreeInfo; const AProjectFile: string): Boolean; static;
     /// <summary>Liest die Antwort von atlas/docPage in APage; False, wenn AAnswer keine Seite enthält.</summary>
     class function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean; static;
     /// <summary>Liest die Antwort von atlas/docSearch in AResult; False, wenn AAnswer keine Trefferliste
@@ -43,6 +47,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Documentation.Contract;
 
 /// <summary>Sichtbarkeit für den Server: nur "all" ändert etwas, den Rest filtert das Fenster.</summary>
@@ -263,6 +268,28 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+class function TAtlasDocAnswers.Covers(const ATree: TAtlasDocTreeInfo; const AProjectFile: string): Boolean;
+var
+  mProject: TAtlasDocProjectEntry;
+begin
+  if AProjectFile = '' then
+  begin
+    Exit(True);
+  end;
+  if Length(ATree.Projects) = 0 then
+  begin
+    Exit(Length(ATree.Units) > 0);
+  end;
+  for mProject in ATree.Projects do
+  begin
+    if TPathKeys.Same(mProject.FileName, AProjectFile) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TAtlasDocAnswers.ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;

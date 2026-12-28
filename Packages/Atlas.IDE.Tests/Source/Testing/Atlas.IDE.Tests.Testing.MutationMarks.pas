@@ -52,6 +52,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
@@ -74,7 +75,7 @@ end;
 
 function TAtlasTestsMutationMarks.HasMarks(const AFileName: string): Boolean;
 begin
-  if not SameText(AFileName, FFileName) or (TAtlasIdeMutationRun.Current = nil) then
+  if not TPathKeys.Same(AFileName, FFileName) or (TAtlasIdeMutationRun.Current = nil) then
   begin
     Exit(False);
   end;

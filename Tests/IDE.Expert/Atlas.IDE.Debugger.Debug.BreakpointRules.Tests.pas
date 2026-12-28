@@ -174,7 +174,7 @@ begin
   Assert.IsFalse(TAtlasBreakpointRules.ShouldBeEnabled(mRule, mState));
   Assert.AreEqual<TAtlasRuleDecision>(TAtlasRuleDecision.Continue,
     TAtlasBreakpointRules.Decide(mRule, mState, MainStop));
-  Assert.IsTrue(mRule.TriggeredBy('c:\src\haupt.pas', 10));
+  Assert.IsTrue(TAtlasBreakpointRules.TriggeredBy(mRule, 'c:\src\haupt.pas', 10));
   Assert.IsTrue(TAtlasBreakpointRules.Arm(mRule, mState));
   Assert.IsTrue(TAtlasBreakpointRules.ShouldBeEnabled(mRule, mState));
   Assert.AreEqual<TAtlasRuleDecision>(TAtlasRuleDecision.Stop, TAtlasBreakpointRules.Decide(mRule, mState, MainStop));

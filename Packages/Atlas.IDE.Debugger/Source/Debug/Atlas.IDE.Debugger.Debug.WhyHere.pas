@@ -109,7 +109,8 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cArrow = ' → ';
@@ -518,7 +519,7 @@ var
   mTexts: TArray<string>;
 begin
   Result := '';
-  if not SameText(AFileName, FFileName) then
+  if not TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;

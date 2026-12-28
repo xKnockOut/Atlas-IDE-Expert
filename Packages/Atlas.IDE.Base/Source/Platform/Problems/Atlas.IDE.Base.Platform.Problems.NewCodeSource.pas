@@ -170,6 +170,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Base.Platform.Problems.Texts;
 
 type
@@ -225,7 +226,7 @@ end;
 /// <summary>Wurzel ohne Rücksicht auf Schreibung, Trenner und Trenner am Ende.</summary>
 function RootKey(const ARoot: string): string;
 begin
-  Result := AnsiLowerCase(ExcludeTrailingPathDelimiter(StringReplace(ARoot, '/', PathDelim, [rfReplaceAll])));
+  Result := TPathKeys.KeyOf(ARoot);
 end;
 
 /// <summary>Hat der Server die gefragte Arbeitskopie ARoot verglichen? AAnswered '' = nicht genannt.</summary>
@@ -316,7 +317,7 @@ var
   mFile: string;
   mAge, mKnown: Int64;
 begin
-  mFile := AnsiLowerCase(AFileName);
+  mFile := TPathKeys.KeyOf(AFileName);
   mAge := FEnvironment.Age(AFileName);
   if not FAges.TryGetValue(mFile, mKnown) then
   begin

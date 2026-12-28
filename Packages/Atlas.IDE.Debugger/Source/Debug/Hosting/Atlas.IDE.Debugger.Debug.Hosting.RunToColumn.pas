@@ -71,6 +71,7 @@ implementation
 uses
   ToolsAPI,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
@@ -111,14 +112,15 @@ var
   mText: string;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not TAtlasRunToColumnFlow.ReadDue(SameText(FCodeFile,
-    mView.Buffer.FileName), TThread.GetTickCount64, FCodeReadAt, cTextMs) then
+  if (mView = nil) or (mView.Buffer = nil) or
+    not TAtlasRunToColumnFlow.ReadDue(TPathKeys.Same(FCodeFile, mView.Buffer.FileName),
+      TThread.GetTickCount64, FCodeReadAt, cTextMs) then
   begin
     Exit;
   end;
   FCodeReadAt := TThread.GetTickCount64;
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
-  if SameText(FCodeFile, mView.Buffer.FileName) and (mText = FCodeText) then
+  if TPathKeys.Same(FCodeFile, mView.Buffer.FileName) and (mText = FCodeText) then
   begin
     Exit;
   end;
@@ -129,7 +131,7 @@ end;
 
 function TAtlasIdeRunToColumn.IsCode(const AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := SameText(AFileName, FCodeFile) and (FCode <> nil) and FCode.IsCode(ALine);
+  Result := TPathKeys.Same(AFileName, FCodeFile) and (FCode <> nil) and FCode.IsCode(ALine);
 end;
 
 procedure TAtlasIdeRunToColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);

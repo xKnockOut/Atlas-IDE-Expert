@@ -162,7 +162,7 @@ const
 
 function TAtlasNewCodeQuery.Subject: string;
 begin
-  Result := string.Join('|', [Vcs, AnsiLowerCase(Root), Base, IntToStr(Days)]);
+  Result := string.Join('|', [Vcs, TPathKeys.KeyOf(Root), Base, IntToStr(Days)]);
 end;
 
 function TAtlasNewCodeQuery.Key: string;

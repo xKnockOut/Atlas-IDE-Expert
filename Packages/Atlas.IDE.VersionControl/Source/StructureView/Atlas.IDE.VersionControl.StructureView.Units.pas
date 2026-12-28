@@ -35,6 +35,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile;
 
 /// <summary>Text der Datei AFileName im Repository; False, wenn sie dort fehlt.</summary>
@@ -118,7 +119,7 @@ begin
   try
     for mChange in mChanges do
     begin
-      if (mUnits.Count < cMaxUnits) and not SameText(mChange.Path, AVersions.New.FileName) and
+      if (mUnits.Count < cMaxUnits) and not TPathKeys.Same(mChange.Path, AVersions.New.FileName) and
         ReadUnit(AVcs, mChange, mUnit) then
       begin
         mUnits.Add(mUnit);

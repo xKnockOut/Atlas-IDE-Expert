@@ -65,6 +65,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   Atlas.ToolsApi.Theme.Style,
@@ -181,7 +182,7 @@ end;
 function TAtlasEditorPreview.ShowsIn(const AContext: INTACodeEditorPaintContext): Boolean;
 begin
   Result := (FText <> '') and (AContext <> nil) and (AContext.LogicalLineNum = FLine) and
-    SameText(AContext.FileName, FFileName);
+    TPathKeys.Same(AContext.FileName, FFileName);
   // Nur in der Cursorzeile (FollowCursor): Der Cursor der Ansicht muss in der Zeile stehen.
   if Result and FFollowCursor then
   begin
@@ -201,7 +202,7 @@ end;
 
 procedure TAtlasEditorPreview.Show(const AFileName: string; ALine, AColumn: Integer; const AText: string);
 begin
-  if (AText = FText) and (ALine = FLine) and (AColumn = FColumn) and SameText(AFileName, FFileName) then
+  if (AText = FText) and (ALine = FLine) and (AColumn = FColumn) and TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;

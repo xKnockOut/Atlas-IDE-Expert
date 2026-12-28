@@ -63,6 +63,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.SelectionMatches,
   Atlas.IDE.Editor.Overview.Hosting.Texts,
@@ -255,7 +256,7 @@ procedure TOverviewState.RefreshSearch(const AView: IOTAEditView; const ATerm, A
 var
   mText: string;
 begin
-  if not SameText(FFileName, AView.Buffer.FileName) then
+  if not TPathKeys.Same(FFileName, AView.Buffer.FileName) then
   begin
     FFileName := AView.Buffer.FileName;
     FText := '';

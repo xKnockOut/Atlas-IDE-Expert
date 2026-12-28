@@ -155,6 +155,7 @@ uses
   System.IOUtils,
   Atlas.Text.Files,
   Atlas.Text.Hashes,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault,
@@ -214,7 +215,7 @@ begin
   FPlaces := TDictionary<string, Integer>.Create(Length(AIndex.Files));
   for mAt := 0 to High(AIndex.Files) do
   begin
-    FPlaces.AddOrSetValue(LowerCase(AIndex.Files[mAt].FileName), mAt);
+    FPlaces.AddOrSetValue(TPathKeys.KeyOf(AIndex.Files[mAt].FileName), mAt);
   end;
   FFoundUtc := AScope.NowUtc;
   if FIndex.Entries <> nil then
@@ -232,7 +233,7 @@ end;
 
 function TAtlasLocalHistoryCapture.FindFile(const AFileName: string): Integer;
 begin
-  if not FPlaces.TryGetValue(LowerCase(AFileName), Result) then
+  if not FPlaces.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := -1;
   end;
@@ -314,7 +315,7 @@ begin
   if mFile < 0 then
   begin
     mFile := TAtlasLocalHistoryModel.AddFile(FIndex, AFileName);
-    FPlaces.Add(LowerCase(AFileName), mFile);
+    FPlaces.Add(TPathKeys.KeyOf(AFileName), mFile);
   end;
   TAtlasLocalHistoryModel.AddVersion(FIndex, mFile, AVersion);
   FChanged := True;

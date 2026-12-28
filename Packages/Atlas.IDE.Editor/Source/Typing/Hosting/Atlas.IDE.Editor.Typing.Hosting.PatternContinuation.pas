@@ -103,7 +103,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cHandlerName = 'PatternContinuation';
@@ -138,7 +139,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(AFileName + '|' + AMember);
+  mKey := TPathKeys.KeyOf(AFileName) + LowerCase('|' + AMember);
   if (FEnums <> nil) and FEnums.TryGetValue(mKey, Result) then
   begin
     Exit;

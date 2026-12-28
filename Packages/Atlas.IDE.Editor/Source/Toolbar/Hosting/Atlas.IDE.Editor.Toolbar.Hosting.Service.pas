@@ -95,6 +95,7 @@ uses
   Winapi.Windows,
   System.Classes,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Commands.Palette,
   Vcl.Controls,
   Vcl.ExtCtrls,
@@ -461,12 +462,12 @@ begin
     FLineCounts.Clear;
     Exit;
   end;
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   mCount := AView.Buffer.GetLinesInBuffer;
   if FLineCounts.TryGetValue(mKey, mKnown) and (mKnown <> mCount) then
   begin
     // Eingefügt bzw. gelöscht wurde an der Cursorstelle vor oder nach der Änderung.
-    mAnchor := TAtlasIdeEditorToolbar.FPlan.ShiftAnchor(ALine, SameText(FLastFile, AFileName), FLastLine);
+    mAnchor := TAtlasIdeEditorToolbar.FPlan.ShiftAnchor(ALine, TPathKeys.Same(FLastFile, AFileName), FLastLine);
     FPoints.LinesChanged(AFileName, mAnchor, mCount - mKnown);
   end;
   FLineCounts.AddOrSetValue(mKey, mCount);
@@ -744,7 +745,7 @@ var
 begin
   mSnapshot := TAtlasEditorSnapshots.Get(AView);
   AFileName := mSnapshot.FileName;
-  if (mSnapshot.Version <> FSectionsVersion) or not SameText(mSnapshot.FileName, FSectionsFile) then
+  if (mSnapshot.Version <> FSectionsVersion) or not TPathKeys.Same(mSnapshot.FileName, FSectionsFile) then
   begin
     FSections := TAtlasSectionScanner.Scan(mSnapshot.Text);
     FSectionsVersion := mSnapshot.Version;
@@ -829,7 +830,7 @@ begin
   // Methode der Ausgangszeile für den Tooltip „Zurück zu Zeile 214 · TfrmKunde.btnSpeichernClick“.
   mContext := '';
   mOutline := TAtlasIdeOutlineCache.Refresh(mView);
-  if (mOutline.Status = TAtlasOutlineStatus.Ready) and SameText(mOutline.FileName, mFileName) then
+  if (mOutline.Status = TAtlasOutlineStatus.Ready) and TPathKeys.Same(mOutline.FileName, mFileName) then
   begin
     mContext := FPoints.ContextAt(mOutline.Nodes, mLine);
   end;

@@ -360,6 +360,7 @@ uses
   System.IOUtils,
   System.Math,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Detection,
@@ -2025,7 +2026,7 @@ begin
   Result := NameStatus(mStands, TArray<string>.Create('--diff-filter=R'), mChanges);
   for mChange in mChanges do
   begin
-    if SameFileName(mChange.Path, AFileName) then
+    if TPathKeys.Same(mChange.Path, AFileName) then
     begin
       AOldName := mChange.OldPath;
     end;

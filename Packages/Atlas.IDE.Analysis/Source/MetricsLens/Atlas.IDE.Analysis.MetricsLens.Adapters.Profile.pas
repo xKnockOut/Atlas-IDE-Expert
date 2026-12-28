@@ -32,6 +32,7 @@ implementation
 uses
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Analysis.MetricsLens.Profile;
 
@@ -156,7 +157,7 @@ var
   mList: TList<TMetricsAnswer>;
   mKey: string;
 begin
-  mKey := AFileName.ToLower;
+  mKey := TPathKeys.KeyOf(AFileName);
   if FWaiting.TryGetValue(mKey, mList) then
   begin
     mList.Add(AAnswer);

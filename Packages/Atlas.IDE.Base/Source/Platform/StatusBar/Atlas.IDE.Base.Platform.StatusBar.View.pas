@@ -55,6 +55,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.StatusBarItems,
@@ -176,7 +177,7 @@ var
 begin
   mCheck := TAtlasProblemsController.LastCheck;
   mCheckedAt := 0;
-  if (AFileName <> '') and SameText(mCheck.FileName, AFileName) then
+  if (AFileName <> '') and TPathKeys.Same(mCheck.FileName, AFileName) then
   begin
     mCheckedAt := mCheck.At;
   end;
@@ -207,7 +208,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(AView);
-  if (mSnapshot.Status <> TAtlasOutlineStatus.Ready) or not SameText(mSnapshot.FileName, AFileName) then
+  if (mSnapshot.Status <> TAtlasOutlineStatus.Ready) or not TPathKeys.Same(mSnapshot.FileName, AFileName) then
   begin
     Exit;
   end;

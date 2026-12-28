@@ -22,6 +22,8 @@ type
     /// <inheritdoc/>
     function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
     /// <inheritdoc/>
+    function Covers(const ATree: TAtlasDocTreeInfo; const AProjectFile: string): Boolean;
+    /// <inheritdoc/>
     function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;
     /// <inheritdoc/>
     function ParseSearch(const AAnswer: string; out AResult: TAtlasDocSearchResult): Boolean;
@@ -60,6 +62,11 @@ end;
 function TAtlasDocBrowserProtocol.ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
 begin
   Result := TAtlasDocAnswers.ParseTree(AAnswer, ATree);
+end;
+
+function TAtlasDocBrowserProtocol.Covers(const ATree: TAtlasDocTreeInfo; const AProjectFile: string): Boolean;
+begin
+  Result := TAtlasDocAnswers.Covers(ATree, AProjectFile);
 end;
 
 function TAtlasDocBrowserProtocol.ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;

@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts;
 
@@ -82,7 +83,7 @@ class function TAtlasIdeVersionInfo.WasNoticed(const AProject: string): Boolean;
 var
   mProject, mEntry: string;
 begin
-  mProject := LowerCase(AProject);
+  mProject := TPathKeys.KeyOf(AProject);
   Result := False;
   for mEntry in FNoticed do
   begin

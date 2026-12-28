@@ -21,6 +21,9 @@ type
     /// <summary>Ergebnis der Pause: angehalten, weiter warten oder aufgeben nach ALimitMs.</summary>
     class function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
       static;
+    /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
+    class function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
+      static;
     /// <summary>Bedeutung der Zahl der Stellen: keine, eine oder mehrere.</summary>
     class function ArmCount(ACount: Integer): TAtlasEventArmCount; static;
     /// <summary>Zähler im Dialog: Sichtbare Formulare kennt Atlas erst beim Setzen, zählt also wie alle.</summary>
@@ -37,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.EventBreak;
 
 { TAtlasEventBreakWatch }
@@ -72,6 +76,12 @@ begin
   begin
     Result := TAtlasEventPauseOutcome.Waiting;
   end;
+end;
+
+class function TAtlasEventBreakWatch.StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string;
+  ALine: Integer): Boolean;
+begin
+  Result := AWatch.SeenRunning or not TPathKeys.Same(AFileName, AWatch.StartFile) or (ALine <> AWatch.StartLine);
 end;
 
 class function TAtlasEventBreakWatch.ArmCount(ACount: Integer): TAtlasEventArmCount;

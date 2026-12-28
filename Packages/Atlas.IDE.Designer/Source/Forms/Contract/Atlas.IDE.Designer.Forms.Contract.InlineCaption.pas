@@ -47,8 +47,8 @@ type
     Changes: TArray<TAtlasCaptionChange>;
     /// <summary>Legt die Änderung AChange oben auf den Verlauf.</summary>
     procedure Push(const AChange: TAtlasCaptionChange);
-    /// <summary>Gehört die letzte Übernahme zur Formulardatei (ohne Groß-/Kleinschreibung)?</summary>
-    function CanUndo(const AFormFile: string): Boolean;
+    /// <summary>Formulardatei der letzten Übernahme; '' ohne.</summary>
+    function LastFile: string;
     /// <summary>Nimmt die letzte Änderung in AChange vom Verlauf; False, wenn er leer ist.</summary>
     function Pop(out AChange: TAtlasCaptionChange): Boolean;
   end;
@@ -123,9 +123,13 @@ begin
   Changes[High(Changes)] := AChange;
 end;
 
-function TAtlasCaptionHistory.CanUndo(const AFormFile: string): Boolean;
+function TAtlasCaptionHistory.LastFile: string;
 begin
-  Result := (Length(Changes) > 0) and SameText(Changes[High(Changes)].FormFile, AFormFile);
+  Result := '';
+  if Length(Changes) > 0 then
+  begin
+    Result := Changes[High(Changes)].FormFile;
+  end;
 end;
 
 function TAtlasCaptionHistory.Pop(out AChange: TAtlasCaptionChange): Boolean;

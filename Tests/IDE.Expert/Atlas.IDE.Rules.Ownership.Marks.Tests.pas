@@ -30,8 +30,6 @@ type
     [Test]
     procedure TipExplainsWayAndJump;
     [Test]
-    procedure FetchAfterNewCheckOrOtherFile;
-    [Test]
     procedure ArgumentsCarryUri;
     [Test]
     procedure LogicProviderReadsLikeMarksAndPlan;
@@ -246,24 +244,6 @@ begin
   mMarks[1].Target := '';
   Assert.AreEqual('Wer gibt TStringList frei?', TAtlasOwnershipMarks.TipTitle([mMarks[1]], Texts));
   Assert.AreEqual('', TAtlasOwnershipMarks.TipTitle(nil, Texts));
-end;
-
-procedure TAtlasOwnershipMarksTests.FetchAfterNewCheckOrOtherFile;
-var
-  mFetch: TAtlasOwnershipFetch;
-begin
-  mFetch := Default(TAtlasOwnershipFetch);
-  Assert.IsFalse(mFetch.Due('', '', 0), 'ohne Datei');
-  Assert.IsTrue(mFetch.Due('C:\P\U.pas', '', 0), 'erste Datei');
-  mFetch.Asked('C:\P\U.pas', '', 0);
-  Assert.IsFalse(mFetch.Due('C:\P\U.pas', '', 0), 'gleicher Stand');
-  Assert.IsTrue(mFetch.Due('C:\P\U.pas', 'c:\p\u.pas', 10), 'neue Prüfung');
-  mFetch.Asked('C:\P\U.pas', 'c:\p\u.pas', 10);
-  Assert.IsFalse(mFetch.Due('C:\P\U.pas', 'c:\p\u.pas', 10), 'gefragt');
-  Assert.IsFalse(mFetch.Due('C:\P\U.pas', 'C:\P\V.pas', 20), 'Prüfung einer anderen Datei');
-  Assert.IsTrue(mFetch.Due('C:\P\V.pas', 'C:\P\V.pas', 20), 'andere Datei vorn');
-  mFetch.Reset;
-  Assert.IsTrue(mFetch.Due('C:\P\U.pas', 'c:\p\u.pas', 10), 'nach Reset');
 end;
 
 procedure TAtlasOwnershipMarksTests.ArgumentsCarryUri;

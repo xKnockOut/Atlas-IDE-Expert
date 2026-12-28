@@ -74,6 +74,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasReturnFlow }
 
 procedure TAtlasReturnFlow.Start(AMode: TAtlasReturnMode; const AOrigin: TAtlasReturnStop;
@@ -145,7 +148,7 @@ begin
   Result := False;
   for mWatch in FWatches do
   begin
-    if (mWatch.EndLine = AStop.Line) and SameText(mWatch.FileName, AStop.FileName) then
+    if (mWatch.EndLine = AStop.Line) and TPathKeys.Same(mWatch.FileName, AStop.FileName) then
     begin
       AWatch := mWatch;
       Exit(True);
@@ -177,8 +180,8 @@ end;
 function TAtlasReturnFlow.AfterReturn(const AStop: TAtlasReturnStop): TAtlasReturnAction;
 begin
   // Zurück in der Aufrufzeile: Sie kann weitere Funktionen aufrufen, also den Schritt fortsetzen.
-  if (FMode = TAtlasReturnMode.StepOver) and (AStop.Line = FOrigin.Line) and SameText(AStop.FileName,
-    FOrigin.FileName) and ((AStop.Depth < 0) or (AStop.Depth = FOrigin.Depth)) then
+  if (FMode = TAtlasReturnMode.StepOver) and (AStop.Line = FOrigin.Line) and
+    TPathKeys.Same(AStop.FileName, FOrigin.FileName) and ((AStop.Depth < 0) or (AStop.Depth = FOrigin.Depth)) then
   begin
     FPhase := TAtlasReturnPhase.Stepping;
     Result := TAtlasReturnAction.StepOver;

@@ -90,6 +90,7 @@ uses
   System.SysUtils,
   System.UITypes,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Style.Color,
@@ -197,7 +198,7 @@ var
   mCount: TAtlasMentionCount;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, FMark.FileName) and
+  Result := (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, FMark.FileName) and
     (mView.TopRow = FMark.TopRow) and FCounts.HintAt(FMark.FileName, FMark.Line, mCount);
 end;
 

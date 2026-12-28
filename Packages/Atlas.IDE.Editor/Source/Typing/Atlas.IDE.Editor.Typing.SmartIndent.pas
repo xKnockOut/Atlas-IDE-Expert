@@ -67,6 +67,7 @@ uses
   System.Generics.Collections,
   // Inline-Funktionen von TJSONArray (H2443)
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Typing.SlashTrigger,
   Atlas.Plugin.Lsp.TextChanges;
 
@@ -159,7 +160,7 @@ end;
 class function TAtlasSmartIndent.StillValid(const AAsked, ANow: TAtlasSmartIndentAsked;
   ACursorLine, ACursorCharacter: Integer): Boolean;
 begin
-  Result := SameText(AAsked.FileName, ANow.FileName) and (AAsked.Line = ANow.Line) and
+  Result := TPathKeys.Same(AAsked.FileName, ANow.FileName) and (AAsked.Line = ANow.Line) and
     (AAsked.LineText = ANow.LineText) and (AAsked.PreviousText = ANow.PreviousText) and (ACursorLine = AAsked.Line);
   // Vor der Schreibmarke darf nur Leerraum stehen (sie steht noch am Anfang der Zeile).
   Result := Result and (Trim(Copy(ANow.LineText, 1, ACursorCharacter)) = '');
@@ -173,7 +174,7 @@ end;
 class function TAtlasSmartIndent.StillTyped(const AAsked, ANow: TAtlasSmartIndentAsked;
   ACursorLine, ACursorIndex: Integer): Boolean;
 begin
-  Result := SameText(AAsked.FileName, ANow.FileName) and (AAsked.Line = ANow.Line) and
+  Result := TPathKeys.Same(AAsked.FileName, ANow.FileName) and (AAsked.Line = ANow.Line) and
     (AAsked.LineText = ANow.LineText) and (AAsked.PreviousText = ANow.PreviousText) and
     (ACursorLine = AAsked.Line) and TypedBegin(ANow.LineText, ACursorIndex);
 end;

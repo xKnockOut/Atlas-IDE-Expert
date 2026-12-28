@@ -52,13 +52,14 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 { TAtlasIdeTestLogs }
@@ -181,7 +182,7 @@ begin
   Result.Line := ARow.Line;
   if (Result.FileName <> '') and (Result.Line < 0) then
   begin
-    mKey := AnsiLowerCase(Result.FileName) + '|' + AnsiLowerCase(ARow.Routine);
+    mKey := TPathKeys.KeyOf(Result.FileName) + '|' + AnsiLowerCase(ARow.Routine);
     if not AKnown.TryGetValue(mKey, mLine) then
     begin
       mLine := RoutineLineOf(Result.FileName, ARow.Routine);

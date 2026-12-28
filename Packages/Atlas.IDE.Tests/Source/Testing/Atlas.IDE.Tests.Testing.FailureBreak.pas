@@ -76,6 +76,7 @@ uses
   System.SysUtils,
   Atlas.Text.DUnitX,
   Atlas.Text.DUnitX.CommandLine,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.AssertLine,
@@ -148,7 +149,7 @@ begin
   APlan.Why := TAtlasFailureBreakWhy.AtFailure;
   APlan.Selection.BreakLine := APlan.Line;
   // Dieselbe Datei wie die Testunit (der Pfad im Bericht kann anders geschrieben sein): kein BreakFile.
-  if not SameText(mFile, AUnit.FileName) then
+  if not TPathKeys.Same(mFile, AUnit.FileName) then
   begin
     APlan.Selection.BreakFile := mFile;
   end;

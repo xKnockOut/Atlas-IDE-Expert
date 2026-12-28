@@ -157,6 +157,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Text.Columns,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
@@ -169,7 +170,7 @@ var
   mMoment: UInt64;
 begin
   mMoment := TAtlasTicks.Now;
-  Result := SameText(FileName, AFileName) and (Text = AText);
+  Result := TPathKeys.Same(FileName, AFileName) and (Text = AText);
   if not Result then
   begin
     FileName := AFileName;
@@ -181,7 +182,7 @@ begin
   Result := not Asked.Waiting and (mMoment - ChangedAt >= AQuietMs) and RetryAt.Reached and
     TAtlasIdeCodeView.InFront;
   // Gleicher Stand schon gefragt: nur ab und zu neu.
-  if Result and SameText(FetchedFile, FileName) and (FetchedText = Text) then
+  if Result and TPathKeys.Same(FetchedFile, FileName) and (FetchedText = Text) then
   begin
     Result := mMoment - FetchedAt >= ARefreshMs;
   end;
@@ -329,7 +330,7 @@ class function TAtlasLensPill.Ready(AStage: TPaintLineStage; ABeforeEvent: Boole
   const AContext: INTACodeEditorPaintContext; const AFileName: string): Boolean;
 begin
   Result := not ABeforeEvent and (AStage = plsEndPaint) and (AContext <> nil) and
-    SameText(AContext.FileName, AFileName);
+    TPathKeys.Same(AContext.FileName, AFileName);
   Result := Result and (AContext.LineState <> nil) and (AContext.EditView <> nil) and
     (AContext.EditView.Buffer <> nil);
 end;

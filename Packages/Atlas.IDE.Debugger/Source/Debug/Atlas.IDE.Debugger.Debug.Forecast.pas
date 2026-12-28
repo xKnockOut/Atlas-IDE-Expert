@@ -112,7 +112,8 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cOpen = '‹';
@@ -534,7 +535,7 @@ var
   mTexts: TArray<string>;
 begin
   Result := '';
-  if not Active or not SameText(AFileName, FWhy.FileName) then
+  if not Active or not TPathKeys.Same(AFileName, FWhy.FileName) then
   begin
     Exit;
   end;
@@ -558,7 +559,7 @@ var
   mBlock: Integer;
 begin
   Result := False;
-  if not Active or not SameText(AFileName, FWhy.FileName) then
+  if not Active or not TPathKeys.Same(AFileName, FWhy.FileName) then
   begin
     Exit;
   end;

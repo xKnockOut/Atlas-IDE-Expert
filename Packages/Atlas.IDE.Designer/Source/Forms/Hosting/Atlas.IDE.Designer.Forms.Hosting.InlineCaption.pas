@@ -759,11 +759,8 @@ begin
 end;
 
 function TAtlasIdeInlineCaption.CanUndo: Boolean;
-var
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
 begin
-  Result := TAtlasDesignerAccess.Current(mEditor, mRoot) and FUndo.CanUndo(mEditor.FileName);
+  Result := (FUndo.LastFile <> '') and TAtlasDesignerAccess.IsCurrentForm(FUndo.LastFile);
 end;
 
 procedure TAtlasIdeInlineCaption.Undo;

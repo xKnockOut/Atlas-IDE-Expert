@@ -180,6 +180,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Winapi.CommCtrl,
@@ -225,7 +226,7 @@ const
 
 function RowKey(const ARow: TAtlasBreakpointRow): string;
 begin
-  Result := ARow.FileName.ToLower + cKeySeparator + IntToStr(ARow.Line);
+  Result := TPathKeys.KeyOf(ARow.FileName) + cKeySeparator + IntToStr(ARow.Line);
 end;
 
 { TAtlasBreakpointTexts }

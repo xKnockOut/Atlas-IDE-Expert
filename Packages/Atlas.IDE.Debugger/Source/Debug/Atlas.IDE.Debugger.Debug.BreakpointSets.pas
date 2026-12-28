@@ -137,7 +137,7 @@ begin
   begin
     mFolder := mFolder + '/';
   end;
-  if SameText(Copy(mFile, 1, Length(mFolder)), mFolder) then
+  if TPathKeys.IsInside(mFile, mFolder) then
   begin
     Result := Copy(mFile, Length(mFolder) + 1, MaxInt);
   end;
@@ -360,7 +360,7 @@ begin
       Result[mIndex].Entry := AEntries[mIndex];
       Result[mIndex].Line := AEntries[mIndex].Anchor.Line;
       Result[mIndex].Match := TAtlasLineMatch.Orphaned;
-      mKey := AnsiLowerCase(AEntries[mIndex].FileName.Replace('\', '/'));
+      mKey := TPathKeys.KeyOf(AEntries[mIndex].FileName);
       if not mReadable.TryGetValue(mKey, mOk) then
       begin
         mOk := Assigned(AText) and AText(AEntries[mIndex].FileName, mText);

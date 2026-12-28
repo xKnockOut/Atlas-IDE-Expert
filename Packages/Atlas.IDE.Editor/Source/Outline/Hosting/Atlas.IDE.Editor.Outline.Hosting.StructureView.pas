@@ -39,6 +39,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   StructureViewAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Settings,
@@ -551,7 +552,7 @@ begin
     FEmptySince := 0;
     Exit;
   end;
-  if (FEmptySince = 0) or not SameText(FEmptyFile, AFileName) then
+  if (FEmptySince = 0) or not TPathKeys.Same(FEmptyFile, AFileName) then
   begin
     FEmptySince := GetTickCount64;
     FEmptyFile := AFileName;

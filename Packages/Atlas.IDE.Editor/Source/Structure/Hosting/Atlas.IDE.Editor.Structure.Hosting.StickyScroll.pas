@@ -124,6 +124,7 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
@@ -407,7 +408,7 @@ begin
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
   case FPlan.Refresh(mSnapshot.Status in [TAtlasOutlineStatus.NoFile, TAtlasOutlineStatus.NoServer],
     mSnapshot.Status = TAtlasOutlineStatus.Waiting,
-    not SameText(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FStamp), mView.TopRow - 1 <> FPaintedTop,
+    not TPathKeys.Same(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FStamp), mView.TopRow - 1 <> FPaintedTop,
     (FPaintedRows > 0) or (Length(FNodes) > 0)) of
     TAtlasStickyRefresh.Clear:
       begin
@@ -466,7 +467,7 @@ begin
   try
     mView := Context.EditView;
     mHeight := Rect.Bottom - Rect.Top;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(Context.FileName, FFileName) or (mHeight <= 0) then
+    if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(Context.FileName, FFileName) or (mHeight <= 0) then
     begin
       Exit;
     end;
@@ -618,7 +619,7 @@ var
 begin
   ARow := Default(TAtlasStickyRow);
   // Nur der Kopf, der so gezeichnet steht: gleiche Datei, nicht gescrollt (wie beim Klick).
-  Result := FOn and SameText(FFileName, AFileName) and (ATopRow - 1 = FPaintedTop) and RowAt(AX, AY, mRow);
+  Result := FOn and TPathKeys.Same(FFileName, AFileName) and (ATopRow - 1 = FPaintedTop) and RowAt(AX, AY, mRow);
   if Result then
   begin
     ARow := FRows[mRow];
@@ -812,7 +813,7 @@ var
 begin
   // Dieselben Bedingungen wie PaintLine: Was hier zählt, übermalt der Kopf auch.
   Result := 0;
-  if not FOn or (FFileName = '') or not SameText(AContext.FileName, FFileName) then
+  if not FOn or (FFileName = '') or not TPathKeys.Same(AContext.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -901,7 +902,7 @@ begin
     end;
     // Nur, wenn die Köpfe noch so stehen: gleiche Datei, nicht gescrollt.
     mView := TAtlasEditorBuffer.ActiveView;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
+    if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) or
       (mView.TopRow - 1 <> FPaintedTop) then
     begin
       Exit;
@@ -1038,7 +1039,7 @@ begin
     Exit;
   end;
   mState := TStickyState(FState);
-  Result := mState.FOn and (mState.FPaintedRows > 0) and SameText(mState.FFileName, AFileName) and
+  Result := mState.FOn and (mState.FPaintedRows > 0) and TPathKeys.Same(mState.FFileName, AFileName) and
     mState.FPlan.HasColumn(mState.FTaperColumns, AColumn);
 end;
 

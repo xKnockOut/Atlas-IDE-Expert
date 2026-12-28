@@ -69,6 +69,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasBulkFixPreview }
 
 constructor TAtlasBulkFixPreview.Create(const ARule: string; const AAnswer: TJSONValue);
@@ -147,7 +150,7 @@ begin
     mKnown := False;
     for mName in Result do
     begin
-      if SameText(mName, mFinding.FileName) then
+      if TPathKeys.Same(mName, mFinding.FileName) then
       begin
         mKnown := True;
       end;

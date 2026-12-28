@@ -90,10 +90,6 @@ type
     Pending: Boolean;
     /// <summary>Älterer Baum ("stale"); der Server rechnet den aktuellen, später neu fragen.</summary>
     Stale: Boolean;
-    /// <summary>Passt der Baum zum Projekt AProjectFile der IDE ('' = keins gespeichert)? Nach einem Projektwechsel
-    /// kann der Server noch den Baum der vorigen Projekte liefern. Ohne "projects" (Ordner ohne Projekt) passt ein
-    /// Baum mit Units.</summary>
-    function Covers(const AProjectFile: string): Boolean;
   end;
 
   /// <summary>Gerüst nach "///" (#88) für „Doku anlegen“: einfügen vor Zeile Line (1-basiert).</summary>
@@ -166,6 +162,10 @@ type
     function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string;
     /// <summary>False bei Fehler oder unlesbarer Antwort.</summary>
     function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
+    /// <summary>Passt der Baum ATree zum Projekt AProjectFile der IDE ('' = keins gespeichert)? Nach einem
+    /// Projektwechsel kann der Server noch den Baum der vorigen Projekte liefern. Ohne "projects" (Ordner ohne
+    /// Projekt) passt ein Baum mit Units.</summary>
+    function Covers(const ATree: TAtlasDocTreeInfo; const AProjectFile: string): Boolean;
     /// <summary>False bei Fehler, unlesbarer Antwort oder null (Seite gibt es nicht).</summary>
     function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;
     /// <summary>Liest die Antwort von atlas/docSearch in AResult; False, wenn sie keine Trefferliste enthält.</summary>
@@ -183,30 +183,6 @@ implementation
 
 uses
   System.SysUtils;
-
-{ TAtlasDocTreeInfo }
-
-function TAtlasDocTreeInfo.Covers(const AProjectFile: string): Boolean;
-var
-  mProject: TAtlasDocProjectEntry;
-begin
-  if AProjectFile = '' then
-  begin
-    Exit(True);
-  end;
-  if Length(Projects) = 0 then
-  begin
-    Exit(Length(Units) > 0);
-  end;
-  for mProject in Projects do
-  begin
-    if SameText(mProject.FileName, AProjectFile) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
 
 { TAtlasDocAddress }
 

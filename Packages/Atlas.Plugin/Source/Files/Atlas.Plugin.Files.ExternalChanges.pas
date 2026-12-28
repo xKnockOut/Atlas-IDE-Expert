@@ -78,6 +78,7 @@ implementation
 
 uses
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Language;
 
 { TAtlasObservedFile }
@@ -119,7 +120,7 @@ begin
   try
     for mObserved in AFiles do
     begin
-      mKey := UpperCase(mObserved.FileName);
+      mKey := TPathKeys.KeyOf(mObserved.FileName);
       mOpen.AddOrSetValue(mKey, True);
       if not FKnown.TryGetValue(mKey, mKnown) then
       begin
@@ -194,7 +195,7 @@ begin
       mList.Add(mDecision);
       mKnown.Exists := mObserved.Exists;
       mKnown.Stamp := mObserved.Stamp;
-      FKnown[UpperCase(mObserved.FileName)] := mKnown;
+      FKnown[TPathKeys.KeyOf(mObserved.FileName)] := mKnown;
     end;
     FPending.Clear;
     mList.Sort(TComparer<TAtlasReloadDecision>.Construct(
@@ -228,7 +229,7 @@ begin
   mCount := 0;
   for mDecision in ADecisions do
   begin
-    if (AReportFile <> '') and SameText(ExpandFileName(mDecision.FileName), ExpandFileName(AReportFile)) then
+    if (AReportFile <> '') and TPathKeys.Same(ExpandFileName(mDecision.FileName), ExpandFileName(AReportFile)) then
     begin
       Continue;
     end;

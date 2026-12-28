@@ -60,6 +60,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -218,7 +219,7 @@ var
   begin
     for mCandidate in ARoots do
     begin
-      if SameText(ExcludeTrailingPathDelimiter(mCandidate), APath) then
+      if TPathKeys.Same(mCandidate, APath) then
       begin
         Exit(True);
       end;
@@ -239,7 +240,7 @@ begin
     mKnown := False;
     for mIndex := 0 to FThreads.Count - 1 do
     begin
-      if SameText(FThreads[mIndex].Root, ExcludeTrailingPathDelimiter(mRoot)) then
+      if TPathKeys.Same(FThreads[mIndex].Root, mRoot) then
       begin
         mKnown := True;
         Break;

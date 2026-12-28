@@ -105,6 +105,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract;
 
 const
@@ -258,19 +259,19 @@ end;
 
 procedure TAtlasGateOverrideGrants.Grant(const AProjectFile: string);
 begin
-  FUntil.AddOrSetValue(UpperCase(AProjectFile), TAtlasClocks.Millis(FClock) + cGrantMs);
+  FUntil.AddOrSetValue(TPathKeys.KeyOf(AProjectFile), TAtlasClocks.Millis(FClock) + cGrantMs);
 end;
 
 function TAtlasGateOverrideGrants.Active(const AProjectFile: string): Boolean;
 var
   mUntil: Int64;
 begin
-  Result := FUntil.TryGetValue(UpperCase(AProjectFile), mUntil) and (TAtlasClocks.Millis(FClock) <= mUntil);
+  Result := FUntil.TryGetValue(TPathKeys.KeyOf(AProjectFile), mUntil) and (TAtlasClocks.Millis(FClock) <= mUntil);
 end;
 
 procedure TAtlasGateOverrideGrants.Revoke(const AProjectFile: string);
 begin
-  FUntil.Remove(UpperCase(AProjectFile));
+  FUntil.Remove(TPathKeys.KeyOf(AProjectFile));
 end;
 
 { TAtlasGateOverrideTicket }
@@ -292,7 +293,7 @@ begin
   end;
   Pending := False;
   mAsk := Ask;
-  if Assigned(AProc) and SameText(mAsk.Project.FileName, AProject.FileName) then
+  if Assigned(AProc) and TPathKeys.Same(mAsk.Project.FileName, AProject.FileName) then
   begin
     AProc(mAsk);
   end;

@@ -61,6 +61,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Signature.CallScanner;
 
 { TAtlasSignatureEditorPlan }
@@ -119,13 +120,13 @@ class function TAtlasSignatureEditorPlan.Reopens(const ASite: TAtlasCallSite;
   const ADismissed: TAtlasSignatureDismissed; const AFileName: string): Boolean;
 begin
   Result := ASite.Found and not ((ASite.OpenParen = ADismissed.OpenParen) and
-    SameText(AFileName, ADismissed.FileName));
+    TPathKeys.Same(AFileName, ADismissed.FileName));
 end;
 
 class function TAtlasSignatureEditorPlan.RemovedParen(const ALast: TAtlasSignatureLastLine; const AFileName: string;
   ALine: Integer; const ALineText: string; AActive: Boolean): Boolean;
 begin
-  Result := not AActive and SameText(AFileName, ALast.FileName) and (ALine = ALast.Line) and
+  Result := not AActive and TPathKeys.Same(AFileName, ALast.FileName) and (ALine = ALast.Line) and
     TAtlasCallScanner.RemovedClosingParen(ALast.Text, ALineText);
 end;
 

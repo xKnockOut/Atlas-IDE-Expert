@@ -70,6 +70,7 @@ implementation
 uses
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.DcuCheck.Hosting.Texts;
 
 const
@@ -271,7 +272,7 @@ begin
       mSeen := False;
       for mKnown in Result do
       begin
-        mSeen := mSeen or SameText(mKnown.FileName, mFile.FileName);
+        mSeen := mSeen or TPathKeys.Same(mKnown.FileName, mFile.FileName);
       end;
       if not mSeen then
       begin

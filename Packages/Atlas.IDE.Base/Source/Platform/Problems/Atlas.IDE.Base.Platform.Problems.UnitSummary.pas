@@ -50,6 +50,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Problems.Plan,
@@ -102,7 +103,7 @@ procedure ShowBar(const AFileName: string; const AView: TAtlasUnitSummaryView);
 begin
   if GBar <> nil then
   begin
-    if GBar.Showing and SameText(GShownFile, AFileName) and GShownView.SameAs(AView) then
+    if GBar.Showing and TPathKeys.Same(GShownFile, AFileName) and GShownView.SameAs(AView) then
     begin
       Exit;
     end;

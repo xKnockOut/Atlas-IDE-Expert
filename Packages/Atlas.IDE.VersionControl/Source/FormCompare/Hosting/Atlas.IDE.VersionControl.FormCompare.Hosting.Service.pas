@@ -41,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.ToolsApi.Windows.FrameDock,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
@@ -182,7 +183,7 @@ begin
   mCurrent := FServices.CurrentForm();
   if mCurrent <> '' then
   begin
-    if not SameText(mCurrent, FFormFile) then
+    if not TPathKeys.Same(mCurrent, FFormFile) then
     begin
       // Eine andere Datei kann in einer anderen Arbeitskopie liegen.
       Frame.SetBranches(nil);
@@ -292,7 +293,7 @@ begin
     procedure(ABranches: TArray<string>)
     begin
       // Inzwischen ein anderes Formular: Dessen Branches hat Refresh selbst angefragt.
-      if (mGeneration = GGeneration) and (Frame <> nil) and SameText(mFormFile, FFormFile) then
+      if (mGeneration = GGeneration) and (Frame <> nil) and TPathKeys.Same(mFormFile, FFormFile) then
       begin
         Frame.SetBranches(ABranches);
       end;

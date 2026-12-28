@@ -57,6 +57,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
@@ -358,7 +359,7 @@ var
   mFirst: Boolean;
 begin
   mSnapshot := TAtlasEditorSnapshots.Get(AView);
-  mFirst := not SameText(mSnapshot.FileName, FFileName);
+  mFirst := not TPathKeys.Same(mSnapshot.FileName, FFileName);
   if mFirst then
   begin
     FFileName := mSnapshot.FileName;
@@ -451,7 +452,7 @@ begin
     Exit;
   end;
   FWorking := False;
-  if not SameText(AFileName, FFileName) then
+  if not TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;
@@ -538,7 +539,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(AView);
-  if (mSnapshot.Status = TAtlasOutlineStatus.Ready) and SameText(mSnapshot.FileName, FFileName) and
+  if (mSnapshot.Status = TAtlasOutlineStatus.Ready) and TPathKeys.Same(mSnapshot.FileName, FFileName) and
     (mSnapshot.Stamp <> FStamp) then
   begin
     FStamp := mSnapshot.Stamp;

@@ -40,6 +40,7 @@ uses
   System.StrUtils,
   Atlas.Text.Encoding,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
@@ -277,7 +278,7 @@ begin
   try
     for mRow in TAtlasLocalHistoryPlan.Files(mIndex, AHistory.Root, ARequest.EntryId, ARequest.Buffers) do
     begin
-      if (ARequest.FileName = '') or SameText(ARequest.FileName, mRow.FileName) then
+      if (ARequest.FileName = '') or TPathKeys.Same(ARequest.FileName, mRow.FileName) then
       begin
         mRestoring.Add(mRow, ARequest.Buffers);
       end;

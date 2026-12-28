@@ -23,6 +23,11 @@ type
     [Test]
     procedure DropsEditsOfOwnProject;
     [Test]
+    procedure WithoutProjectDropsProjectFiles;
+    /// <summary>Kodierung für eine Datei (#4005), ohne Groß- und Kleinschreibung.</summary>
+    [Test]
+    procedure FindsTheEncodingOfAFile;
+    [Test]
     procedure AppliesSeveralEditsAgainstTheOriginalText;
     [Test]
     procedure InsertsAtTheSamePositionInListOrder;
@@ -36,6 +41,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.WorkspaceEdits;
 
 function E(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer; const ANewText: string): TLspTextEdit;
@@ -164,11 +170,45 @@ begin
     '{"textDocument":{"uri":"file:///c%3A/p/tests/tests.dpr","version":null},' + cInsert + ',' +
     '{"textDocument":{"uri":"file:///c%3A/p/tests/tests.dproj","version":null},' + cInsert + ']}');
   Assert.AreEqual('c:\p\tests\tests.dproj', mEdit.ProjectFile);
-  mRest := mEdit.WithoutProject(mEdit.ProjectFile);
+  mRest := TLspEdits.WithoutProject(mEdit, mEdit.ProjectFile);
   Assert.AreEqual(1, Integer(Length(mRest.Files)));
   Assert.AreEqual('c:\p\tests\k.tests.pas', mRest.Files[0].FileName);
   Assert.AreEqual(1, Integer(Length(mRest.Operations)));
   Assert.AreEqual('', Parse('{"changes":{}}').ProjectFile);
+end;
+
+/// <summary>Edit an einer Unit, einer .dproj und deren .dpr.</summary>
+function ProjectSample: TLspWorkspaceEdit;
+begin
+  Result := Default(TLspWorkspaceEdit);
+  SetLength(Result.Files, 3);
+  Result.Files[0].FileName := 'C:\P\A.pas';
+  Result.Files[1].FileName := 'C:\P\App.dproj';
+  Result.Files[2].FileName := 'C:\P\App.dpr';
+end;
+
+procedure TLspWorkspaceEditTests.WithoutProjectDropsProjectFiles;
+var
+  mEdit: TLspWorkspaceEdit;
+begin
+  mEdit := TLspEdits.WithoutProject(ProjectSample, 'C:\P\App.dproj');
+  Assert.AreEqual<Integer>(1, Length(mEdit.Files));
+  Assert.AreEqual('C:\P\A.pas', mEdit.Files[0].FileName);
+end;
+
+procedure TLspWorkspaceEditTests.FindsTheEncodingOfAFile;
+var
+  mEdit: TLspWorkspaceEdit;
+  mEncoding: TAtlasTextFileContent;
+begin
+  mEdit := ProjectSample;
+  Assert.IsFalse(TLspEdits.TryEncodingOf(mEdit, 'C:\P\A.pas', mEncoding));
+  SetLength(mEdit.Encodings, 1);
+  mEdit.Encodings[0].FileName := 'C:\P\A.pas';
+  mEdit.Encodings[0].Encoding.Encoding := TAtlasTextEncoding.Utf16LE;
+  Assert.IsTrue(TLspEdits.TryEncodingOf(mEdit, 'c:\p\a.PAS', mEncoding));
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Utf16LE, mEncoding.Encoding);
+  Assert.IsFalse(TLspEdits.TryEncodingOf(mEdit, 'C:\P\App.dpr', mEncoding));
 end;
 
 procedure TLspWorkspaceEditTests.AppliesSeveralEditsAgainstTheOriginalText;

@@ -155,7 +155,8 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
   Atlas.VersionControl.Repository.ServerCheck,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Werte aus settings.json (#571, #1285); Lesen und Vorgaben in Core (#1967).</summary>
@@ -341,7 +342,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(mFileName);
+  mKey := TPathKeys.KeyOf(mFileName);
   Lock.Enter;
   try
     if TeamCache.TryGetValue(mKey, mEntry) and (mEntry.Age = mAge) then
@@ -552,7 +553,7 @@ begin
   begin
     Exit(False);
   end;
-  mKey := LowerCase(AFolder);
+  mKey := TPathKeys.KeyOf(AFolder);
   // Art und Wurzel ohne Prozess; „Aus“ und keine Arbeitskopie: sofort „kein Server“.
   mCopy := ForFolder(AFolder).WorkingCopy;
   mExecutable := '';
@@ -588,7 +589,7 @@ end;
 
 class function TAtlasIdeVcsCore.ServerState(const AFolder: string): TAtlasVcsServerCheck;
 begin
-  if (ServerStates = nil) or not ServerStates.TryGetValue(LowerCase(AFolder), Result) then
+  if (ServerStates = nil) or not ServerStates.TryGetValue(TPathKeys.KeyOf(AFolder), Result) then
   begin
     Result := TAtlasVcsServerCheck.Empty;
   end;

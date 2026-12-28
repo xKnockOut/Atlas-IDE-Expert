@@ -134,6 +134,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.EditSurface,
   Atlas.IDE.Editor.LinkedEditing.Ranges;
 
@@ -244,7 +245,7 @@ var
   mText: string;
   mLine, mCharacter, mPrimary: Integer;
 begin
-  Result := (ASurface <> nil) and not ASurface.IsReadOnly and SameText(AFileName, ASurface.FileName) and
+  Result := (ASurface <> nil) and not ASurface.IsReadOnly and TPathKeys.Same(AFileName, ASurface.FileName) and
     not ASurface.HasSelection;
   if not Result then
   begin
@@ -282,7 +283,7 @@ begin
   begin
     Exit;
   end;
-  if not SameText(ASurface.FileName, FileName) or ASurface.HasSelection then
+  if not TPathKeys.Same(ASurface.FileName, FileName) or ASurface.HasSelection then
   begin
     // Andere Datei, oder die Taste ersetzt eine Markierung: das bleibt der IDE.
     Finish;

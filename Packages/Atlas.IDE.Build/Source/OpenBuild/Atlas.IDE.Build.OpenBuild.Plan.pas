@@ -209,6 +209,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasOpenBuildSummary }
 
 class function TAtlasOpenBuildSummary.Needed(const AOutcome: TAtlasOpenBuildResult; ANoteCount: Integer): Boolean;
@@ -318,7 +321,7 @@ begin
   Result := -1;
   for mIndex := 0 to FPending.Count - 1 do
   begin
-    if SameText(FPending[mIndex], AFileName) then
+    if TPathKeys.Same(FPending[mIndex], AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -598,7 +601,7 @@ end;
 
 class function TAtlasOpenBuild.KeyOf(const AFileName: string): string;
 begin
-  Result := TAtlasOpenBuildSettings.StripProjectExt(LowerCase(Trim(AFileName)));
+  Result := TAtlasOpenBuildSettings.StripProjectExt(TPathKeys.KeyOf(AFileName));
 end;
 
 class function TAtlasOpenBuild.IsGroupFile(const AFileName: string): Boolean;

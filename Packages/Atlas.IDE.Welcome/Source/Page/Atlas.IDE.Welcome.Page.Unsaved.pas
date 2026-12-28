@@ -256,6 +256,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.Summary.Json;
 
 const
@@ -825,7 +826,7 @@ begin
   begin
     Exit;
   end;
-  mSameCopy := AOld.Known and SameText(AOld.Kind, ANew.Kind) and SameText(AOld.Root, ANew.Root);
+  mSameCopy := AOld.Known and SameText(AOld.Kind, ANew.Kind) and TPathKeys.Same(AOld.Root, ANew.Root);
   if mSameCopy then
   begin
     AddUnqueried(Result, AOld);

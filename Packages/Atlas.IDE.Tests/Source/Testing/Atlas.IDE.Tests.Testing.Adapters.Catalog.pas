@@ -89,6 +89,7 @@ uses
   System.Classes,
   Atlas.Text.DUnitX,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Text.TestResults,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
@@ -292,7 +293,7 @@ begin
       for mFileName in TAtlasTestsHost.Ide.ModuleFiles(mProject) do
       begin
         // Eine Testunit kann zu mehreren Testprojekten gehören.
-        if SameText(ExtractFileExt(mFileName), '.pas') and mSeen.TryAdd(AnsiLowerCase(mFileName), True) then
+        if SameText(ExtractFileExt(mFileName), '.pas') and mSeen.TryAdd(TPathKeys.KeyOf(mFileName), True) then
         begin
           mFiles.Add(mFileName);
         end;

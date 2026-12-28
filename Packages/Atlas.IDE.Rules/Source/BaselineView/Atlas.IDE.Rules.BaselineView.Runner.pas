@@ -75,6 +75,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Rules.BaselineView.Report,
   Atlas.IDE.Rules.BaselineView.Texts;
 
@@ -101,7 +102,7 @@ begin
   Result := AProject;
   for mProject in AProjects do
   begin
-    if SameText(mProject, AProject) then
+    if TPathKeys.Same(mProject, AProject) then
     begin
       Exit;
     end;

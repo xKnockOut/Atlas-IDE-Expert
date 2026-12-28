@@ -75,7 +75,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasHoverHistory }
 
@@ -135,6 +136,19 @@ begin
   Changed;
 end;
 
+/// <summary>Schlüssel für „derselbe Typ“: Datei und Position, ohne Fundort der Name.</summary>
+function KeyOf(const ARef: TAtlasHoverTypeRef): string;
+begin
+  if ARef.HasLocation then
+  begin
+    Result := Format('%s|%d|%d', [TPathKeys.KeyOf(ARef.FileName), ARef.Line, ARef.Character]);
+  end
+  else
+  begin
+    Result := UpperCase(ARef.Name);
+  end;
+end;
+
 function TAtlasHoverHistory.BeginOpen(const ARef: TAtlasHoverTypeRef): TAtlasHoverOpenStep;
 begin
   if (Length(FItems) = 0) or not ARef.HasLocation then
@@ -144,7 +158,7 @@ begin
   // Angeheftet, sobald geklickt: Der Tooltip bleibt stehen, solange der Inhalt unterwegs ist.
   FPinned := True;
   // Derselbe Typ wie angezeigt: kein neuer Eintrag.
-  if ARef.Key = Current.Location.Key then
+  if KeyOf(ARef) = KeyOf(Current.Location) then
   begin
     Exit(TAtlasHoverOpenStep.Shown);
   end;

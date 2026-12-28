@@ -119,6 +119,7 @@ uses
   System.JSON,
   Vcl.Clipbrd,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.SourceFiles,
@@ -451,7 +452,7 @@ begin
     Exit;
   end;
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFollow.FileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFollow.FileName) then
   begin
     Exit;
   end;

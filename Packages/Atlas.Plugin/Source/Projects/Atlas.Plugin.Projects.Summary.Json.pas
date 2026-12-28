@@ -51,6 +51,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Text.Timestamps;
 
 procedure KeepUnknown(ATarget, AOriginal: TJSONObject; const AKeys: array of string);
@@ -176,20 +177,8 @@ begin
 end;
 
 function SummaryInFolder(const AFileName, AFolder: string): Boolean;
-var
-  mFolder, mFileName: string;
 begin
-  mFolder := StringReplace(Trim(AFolder), '/', '\', [rfReplaceAll]);
-  mFileName := StringReplace(Trim(AFileName), '/', '\', [rfReplaceAll]);
-  if (mFolder = '') or (mFileName = '') then
-  begin
-    Exit(False);
-  end;
-  if mFolder[Length(mFolder)] <> '\' then
-  begin
-    mFolder := mFolder + '\';
-  end;
-  Result := SameText(Copy(mFileName, 1, Length(mFolder)), mFolder);
+  Result := TPathKeys.IsInside(AFileName, AFolder);
 end;
 
 end.

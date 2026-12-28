@@ -151,7 +151,8 @@ uses
   System.Diagnostics,
   System.Generics.Defaults,
   Atlas.Plugin.Completion.Matching,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 const
   cListed: array[0..7] of string = ('.pas', '.dpr', '.dpk', '.inc', '.dfm', '.fmx', '.rc', '.dproj');
@@ -251,8 +252,8 @@ end;
 
 function TAtlasQuickOpenSources.Key: string;
 begin
-  Result := AnsiUpperCase(Root + '|' + string.Join(';', ProjectFiles) + '|' + string.Join(';', Folders) + '|' +
-    string.Join(';', LibraryFolders));
+  Result := TPathKeys.KeyOf(Root) + AnsiUpperCase('|' + string.Join(';', ProjectFiles) + '|' +
+    string.Join(';', Folders) + '|' + string.Join(';', LibraryFolders));
 end;
 
 { TAtlasQuickOpen }
@@ -278,7 +279,7 @@ begin
     Delete(mRoot, Length(mRoot), 1);
   end;
   if (Length(AFileName) > Length(mRoot) + 1) and CharInSet(AFileName[Length(mRoot) + 1], ['\', '/']) and
-    SameText(Copy(AFileName, 1, Length(mRoot)), mRoot) then
+    TPathKeys.IsInside(AFileName, mRoot) then
   begin
     Result := Copy(AFileName, Length(mRoot) + 2, MaxInt);
   end;
@@ -301,11 +302,11 @@ var
     mEntry: TAtlasQuickOpenFile;
   begin
     if (AFileName = '') or (mFound.Count >= cMaxFiles) or not IsListed(AFileName) or
-      mSeen.ContainsKey(LowerCase(AFileName)) then
+      mSeen.ContainsKey(TPathKeys.KeyOf(AFileName)) then
     begin
       Exit;
     end;
-    mSeen.Add(LowerCase(AFileName), True);
+    mSeen.Add(TPathKeys.KeyOf(AFileName), True);
     mEntry.FileName := AFileName;
     mEntry.Name := ExtractFileName(AFileName);
     mEntry.Stem := ChangeFileExt(mEntry.Name, '');
@@ -328,11 +329,12 @@ var
     try
       for mFolder in AFolders do
       begin
-        if (mFolder = '') or mDone.ContainsKey(LowerCase(mFolder)) or Cancelled or (mFound.Count >= cMaxFiles) then
+        if (mFolder = '') or mDone.ContainsKey(TPathKeys.KeyOf(mFolder)) or Cancelled or
+          (mFound.Count >= cMaxFiles) then
         begin
           Continue;
         end;
-        mDone.Add(LowerCase(mFolder), True);
+        mDone.Add(TPathKeys.KeyOf(mFolder), True);
         for mFileName in AList(mFolder, ARecursive) do
         begin
           Add(mFileName, AOrigin);
@@ -429,7 +431,7 @@ end;
 
 class function TAtlasQuickOpen.RecentKey(const AFileName: string): string;
 begin
-  Result := LowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Stufe der Datei: offen vor zuletzt geöffnet (ABoost > 0) vor Projekt vor dem Rest.</summary>
@@ -440,7 +442,7 @@ const
   cTierRecent = 2;
   cTierOpen = 3;
 begin
-  if AOpen.ContainsKey(LowerCase(AFile.FileName)) then
+  if AOpen.ContainsKey(TPathKeys.KeyOf(AFile.FileName)) then
   begin
     Result := cTierOpen;
   end
@@ -508,7 +510,7 @@ begin
   try
     for mFileName in AOpen do
     begin
-      mOpen.AddOrSetValue(LowerCase(mFileName), True);
+      mOpen.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     for mIndex := 0 to High(mFiles) do
     begin

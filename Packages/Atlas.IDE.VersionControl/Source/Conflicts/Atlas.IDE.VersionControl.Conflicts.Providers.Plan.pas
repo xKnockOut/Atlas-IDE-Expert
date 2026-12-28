@@ -64,6 +64,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.ConflictMarkers,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.VersionControl.Conflicts.Rows;
 
 /// <summary>Index von AFileName in AFiles (Groß/klein egal); -1 ohne.</summary>
@@ -71,7 +72,7 @@ function IndexOfFile(const AFiles: TArray<TAtlasConflictFile>; const AFileName: 
 begin
   for Result := 0 to High(AFiles) do
   begin
-    if SameText(AFiles[Result].FileName, AFileName) then
+    if TPathKeys.Same(AFiles[Result].FileName, AFileName) then
     begin
       Exit;
     end;
@@ -193,7 +194,7 @@ begin
       end));
     for mIndex := mFiles.Count - 1 downto 1 do
     begin
-      if SameText(mFiles[mIndex], mFiles[mIndex - 1]) then
+      if TPathKeys.Same(mFiles[mIndex], mFiles[mIndex - 1]) then
       begin
         mFiles.Delete(mIndex);
       end;

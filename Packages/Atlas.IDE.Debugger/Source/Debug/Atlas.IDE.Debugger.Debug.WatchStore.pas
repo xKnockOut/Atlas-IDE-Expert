@@ -54,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.WatchScopes;
 
 /// <summary>Eintrag der Datei: String oder Objekt mit expression und scope; False bei allem anderen.</summary>
@@ -119,8 +120,8 @@ end;
 
 class function TAtlasWatchStore.KeyOf(const AProject: string): string;
 begin
-  // Ohne Projekt eine eigene Liste; Pfade unter Windows ohne Groß-/Kleinschreibung.
-  Result := LowerCase(Trim(AProject));
+  // Ohne Projekt eine eigene Liste.
+  Result := TPathKeys.KeyOf(AProject);
 end;
 
 class function TAtlasWatchStore.IndexIn(const AList: TAtlasScopedWatches; const AExpression: string): Integer;

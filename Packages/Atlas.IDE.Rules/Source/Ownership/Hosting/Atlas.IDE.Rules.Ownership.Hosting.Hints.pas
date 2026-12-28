@@ -162,6 +162,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session.Json,
@@ -312,12 +313,12 @@ var
   mCheck: TAtlasOwnershipCheck;
 begin
   mCheck := FServices.LastCheck();
-  if not FFetch.Due(AFileName, mCheck.FileName, mCheck.At) then
+  if not FLogic.Due(FFetch, AFileName, mCheck.FileName, mCheck.At) then
   begin
     Exit;
   end;
   // Auch ohne Server gilt der Stand als gefragt: Die nächste Prüfung fragt erneut, nicht jede gezeichnete Zeile.
-  FFetch.Asked(AFileName, mCheck.FileName, mCheck.At);
+  FFetch := FLogic.Asked(AFileName, mCheck.FileName, mCheck.At);
   Inc(FState.Generation);
   FServices.Ask(cAtlasOwnershipCommand, FLogic.Arguments(TLspSessionJson.PathToUri(AFileName)), cTimeoutMs,
     AnswerFor(Self, FStateRef, FState.Generation, AFileName));
@@ -387,7 +388,7 @@ begin
     Exit;
   end;
   AskIfDue(AContext.FileName);
-  if SameText(AContext.FileName, FFileName) then
+  if TPathKeys.Same(AContext.FileName, FFileName) then
   begin
     ALine := AContext.LineState.Text;
     Result := FLogic.AtLine(FLogic.Visible(FMarks, TAtlasSettings.Current.OwnershipHintsOnlyProblems),
@@ -481,7 +482,7 @@ var
   mView: IOTAEditView;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, FFileName) and
+  Result := (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, FFileName) and
     (mView.TopRow = AHit.TopRow);
 end;
 

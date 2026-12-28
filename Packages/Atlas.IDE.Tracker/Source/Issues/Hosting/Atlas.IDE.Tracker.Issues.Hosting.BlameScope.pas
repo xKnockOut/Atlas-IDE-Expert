@@ -80,6 +80,7 @@ uses
   System.DateUtils,
   ToolsAPI,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -495,7 +496,7 @@ begin
   ALines := nil;
   AText := '';
   mView := TAtlasEditorBuffer.ActiveView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName);
+  Result := (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, AFileName);
   if not Result then
   begin
     Exit;

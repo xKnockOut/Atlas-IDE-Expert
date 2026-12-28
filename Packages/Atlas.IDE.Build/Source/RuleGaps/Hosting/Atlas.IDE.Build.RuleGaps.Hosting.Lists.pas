@@ -118,6 +118,7 @@ uses
   Winapi.Windows,
   System.Math,
   System.UITypes,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Controls.SplitPane,
   Atlas.Vcl.Theme.Scaling,
@@ -240,7 +241,8 @@ begin
   begin
     for mIndex := 0 to High(AGroup.Sites) do
     begin
-      if SameText(AGroup.Sites[mIndex].FileName, mWanted.FileName) and (AGroup.Sites[mIndex].Line = mWanted.Line) then
+      if TPathKeys.Same(AGroup.Sites[mIndex].FileName, mWanted.FileName) and
+        (AGroup.Sites[mIndex].Line = mWanted.Line) then
       begin
         Exit(mIndex);
       end;

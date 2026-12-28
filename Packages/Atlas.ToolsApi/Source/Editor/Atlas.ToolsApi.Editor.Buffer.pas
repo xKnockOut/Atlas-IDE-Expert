@@ -32,6 +32,8 @@ type
     /// <summary>Editoransicht der aktuellen Datei, auch wenn der Fokus gerade in Palette, Menü oder einem
     /// angedockten Fenster liegt; nil ohne offene Quelltextdatei.</summary>
     class function ActiveView: IOTAEditView; static;
+    /// <summary>Zeigt AView die Datei AFileName? False ohne Ansicht oder Puffer.</summary>
+    class function Shows(const AView: IOTAEditView; const AFileName: string): Boolean; static;
     /// <summary>Datei in ActiveView, auch wenn der Fokus in einem anderen Fenster liegt; '' ohne Ansicht.</summary>
     class function ActiveFileName: string; static;
     /// <summary>Name der Unit in ActiveView (Dateiname ohne Endung); '' ohne Ansicht oder für andere Dateien als
@@ -64,6 +66,7 @@ implementation
 
 uses
   Vcl.Controls,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.BufferText,
   Atlas.Plugin.Editor.TextOffsets;
 
@@ -172,6 +175,11 @@ begin
   Result := TAtlasTextOffsets.CharOffset(AText, ALine, ACharacter);
 end;
 
+class function TAtlasEditorBuffer.Shows(const AView: IOTAEditView; const AFileName: string): Boolean;
+begin
+  Result := (AView <> nil) and (AView.Buffer <> nil) and TPathKeys.Same(AView.Buffer.FileName, AFileName);
+end;
+
 class function TAtlasEditorBuffer.ActiveFileName: string;
 var
   mView: IOTAEditView;
@@ -213,7 +221,7 @@ var
   mView: IOTAEditView;
 begin
   mView := ActiveView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName) and
+  Result := (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, AFileName) and
     (mView.CursorPos.Line = ALine) and (mView.CursorPos.Col = AColumn);
 end;
 

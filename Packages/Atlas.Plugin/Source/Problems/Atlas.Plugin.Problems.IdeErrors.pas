@@ -121,7 +121,8 @@ implementation
 
 uses
   System.Math,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Bits der Spalte in PositionOf; die Zeile steht darüber.</summary>
@@ -374,7 +375,7 @@ begin
     begin
       Continue;
     end;
-    mKey := LowerCase(AFileName) + '|' + LowerCase(mProblem.Code) + '|' + IntToStr(mProblem.StartLine) + ':' +
+    mKey := TPathKeys.KeyOf(AFileName) + '|' + LowerCase(mProblem.Code) + '|' + IntToStr(mProblem.StartLine) + ':' +
       IntToStr(mProblem.StartCharacter);
     if FSeen.ContainsKey(mKey) then
     begin

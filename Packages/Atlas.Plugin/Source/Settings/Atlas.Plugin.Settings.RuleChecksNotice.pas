@@ -47,6 +47,7 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.JsonText;
 
 { TAtlasRuleChecksNotice }
@@ -58,7 +59,7 @@ begin
   Result := False;
   for mFile in FShown do
   begin
-    if SameText(mFile, AConfigFile) then
+    if TPathKeys.Same(mFile, AConfigFile) then
     begin
       Exit(True);
     end;
@@ -108,7 +109,7 @@ begin
       Exit(mFile);
     end;
     mParent := ExtractFileDir(ExcludeTrailingPathDelimiter(mFolder));
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Exit;
     end;

@@ -109,6 +109,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Graphics,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
@@ -193,7 +194,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ARows) do
   begin
-    if (Result < 0) and (AFileName <> '') and SameText(ARows[mIndex].FileName, AFileName) then
+    if (Result < 0) and (AFileName <> '') and TPathKeys.Same(ARows[mIndex].FileName, AFileName) then
     begin
       Result := mIndex;
     end;

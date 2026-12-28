@@ -77,6 +77,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 constructor TAtlasCompletionFeature.Create(const AParts: TAtlasCompletionFeatureParts; const AOpenSignature: TProc);
 begin
   inherited Create;
@@ -127,7 +130,7 @@ end;
 function TAtlasCompletionFeature.ViewOf(const AFileName: string): IOTAEditView;
 begin
   Result := FParts.EditView();
-  if (Result <> nil) and ((Result.Buffer = nil) or not SameText(Result.Buffer.FileName, AFileName)) then
+  if (Result <> nil) and ((Result.Buffer = nil) or not TPathKeys.Same(Result.Buffer.FileName, AFileName)) then
   begin
     Result := nil;
   end;

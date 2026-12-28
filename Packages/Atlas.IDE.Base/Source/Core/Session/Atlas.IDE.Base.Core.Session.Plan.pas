@@ -77,6 +77,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles;
 
 { TAtlasCodeInsightPlan }
@@ -156,7 +157,7 @@ begin
   end;
   for mFileName in ASaved do
   begin
-    if not SameText(mFileName, AActive) then
+    if not TPathKeys.Same(mFileName, AActive) then
     begin
       Result := Result + [mFileName];
     end;

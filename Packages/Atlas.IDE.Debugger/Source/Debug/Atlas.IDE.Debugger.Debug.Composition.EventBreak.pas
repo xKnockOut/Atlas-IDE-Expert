@@ -114,6 +114,11 @@ begin
     begin
       Result := TAtlasEventBreakWatch.PauseOutcome(AStopped, AElapsedMs, ALimitMs);
     end;
+  ALogic.StoppedAnew :=
+    function(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean
+    begin
+      Result := TAtlasEventBreakWatch.StoppedAnew(AWatch, AFileName, ALine);
+    end;
   ALogic.ArmCount :=
     function(AValue: Integer): TAtlasEventArmCount
     begin

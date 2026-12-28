@@ -112,6 +112,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -353,7 +354,7 @@ var
 begin
   mFileName := AView.Buffer.FileName;
   mSnapshot := TAtlasEditorSnapshots.Get(AView);
-  if (mSnapshot.Version <> FSectionsVersion) or not SameText(mFileName, FSectionsFile) then
+  if (mSnapshot.Version <> FSectionsVersion) or not TPathKeys.Same(mFileName, FSectionsFile) then
   begin
     FSections := TAtlasSectionScanner.Scan(mSnapshot.Text);
     FSectionsVersion := mSnapshot.Version;
@@ -363,7 +364,7 @@ begin
   FInInterface := Rules.InInterfacePart(FSections.Kind = TAtlasSourceKind.Unit_,
     FSections.InterfacePart.Before(mCursor.Line - 1, mCursor.Col - 1),
     FSections.ImplementationPart.Before(mCursor.Line - 1, mCursor.Col - 1));
-  if not SameText(mFileName, FFile) then
+  if not TPathKeys.Same(mFileName, FFile) then
   begin
     // Dateiwechsel: alter Wert gilt nicht mehr, laufende Antworten fallen weg.
     Inc(FRequest);

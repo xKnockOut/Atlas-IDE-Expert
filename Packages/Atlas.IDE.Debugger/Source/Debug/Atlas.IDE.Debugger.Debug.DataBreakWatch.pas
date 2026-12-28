@@ -96,6 +96,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.DataBreakPatterns,
   Atlas.IDE.Debugger.Debug.DataBreak;
 
@@ -143,7 +144,7 @@ end;
 
 function TAtlasDataWatch.StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
 begin
-  if SeenRunning or (ALine <> LastLine) or not SameText(AFileName, LastFile) then
+  if SeenRunning or (ALine <> LastLine) or not TPathKeys.Same(AFileName, LastFile) then
   begin
     Result := True;
   end

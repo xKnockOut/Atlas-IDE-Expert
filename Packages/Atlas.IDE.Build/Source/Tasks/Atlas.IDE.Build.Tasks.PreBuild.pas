@@ -61,6 +61,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasTaskPreBuild }
 
 function TAtlasTaskPreBuild.Decide(const AProject: TAtlasCompileProject; AHasBlock, AHasWarn: Boolean;
@@ -79,7 +82,7 @@ begin
     end;
     Exit;
   end;
-  if AHasBlock and SameText(FPassFile, AProject.FileName) and (ANowMs <= FPassUntil) then
+  if AHasBlock and TPathKeys.Same(FPassFile, AProject.FileName) and (ANowMs <= FPassUntil) then
   begin
     // Bestanden: Dieser Build läuft durch; die warn-Aufgaben liefen im selben Lauf.
     FPassFile := '';

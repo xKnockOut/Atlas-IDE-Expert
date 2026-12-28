@@ -72,7 +72,8 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Text.Anchors.Line;
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.PathKeys;
 
 { Code ohne Kommentare }
 
@@ -330,7 +331,7 @@ end;
 class function TAtlasRunTo.SamePlace(const AFileA: string; ALineA: Integer; const AFileB: string;
   ALineB: Integer): Boolean;
 begin
-  Result := SameText(AFileA, AFileB) and (ALineA = ALineB);
+  Result := TPathKeys.Same(AFileA, AFileB) and (ALineA = ALineB);
 end;
 
 class function TAtlasRunTo.ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;

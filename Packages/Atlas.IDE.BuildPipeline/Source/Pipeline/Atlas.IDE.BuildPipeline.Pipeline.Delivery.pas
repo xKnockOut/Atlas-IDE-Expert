@@ -164,7 +164,8 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Text.LibraryNames;
+  Atlas.Text.LibraryNames,
+  Atlas.Text.PathKeys;
 
 { TAtlasDeliverySettings }
 
@@ -370,7 +371,7 @@ class function TAtlasDelivery.FindingsKey(APart: TAtlasDeliveryPart; const AInpu
 var
   mFinding: TAtlasDeliveryFinding;
 begin
-  Result := UpperCase(AInput.Project) + '|' + cRules[APart] + '|' + AInput.Platform;
+  Result := TPathKeys.KeyOf(AInput.Project) + '|' + cRules[APart] + '|' + AInput.Platform;
   for mFinding in AFindings do
   begin
     Result := Result + '|' + IntToStr(Ord(mFinding.Issue)) + '=' + mFinding.Value;

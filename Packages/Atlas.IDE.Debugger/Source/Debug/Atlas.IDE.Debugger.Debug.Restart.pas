@@ -66,7 +66,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.PathKeys;
 
 const
   cMsPerSecond = 1000;
@@ -219,7 +220,7 @@ end;
 
 class function TAtlasRestartBreakpoints.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := UpperCase(AFileName) + ':' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + ':' + IntToStr(ALine);
 end;
 
 class function TAtlasRestartBreakpoints.ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;

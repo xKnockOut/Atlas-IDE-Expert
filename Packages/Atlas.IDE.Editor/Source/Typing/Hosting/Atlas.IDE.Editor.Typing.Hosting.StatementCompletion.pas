@@ -50,6 +50,7 @@ uses
   System.Types,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.TextChanges,
@@ -110,7 +111,7 @@ begin
     begin
       for mFiles in mAction.Edit.Files do
       begin
-        if SameText(mFiles.FileName, ARequest.FileName) then
+        if TPathKeys.Same(mFiles.FileName, ARequest.FileName) then
         begin
           AEdits := AEdits + mFiles.Edits;
         end;

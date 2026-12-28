@@ -86,10 +86,6 @@ type
     function IsEmpty: Boolean;
     /// <summary>Erste geänderte .dproj; '' ohne.</summary>
     function ProjectFile: string;
-    /// <summary>Ohne die Änderungen an AProject (.dproj) und seiner Hauptdatei (.dpr, .dpk).</summary>
-    function WithoutProject(const AProject: string): TLspWorkspaceEdit;
-    /// <summary>Eintrag von AFileName in Encodings; False ohne.</summary>
-    function TryEncodingOf(const AFileName: string; out AEncoding: TAtlasTextFileContent): Boolean;
   end;
 
 implementation
@@ -122,39 +118,6 @@ begin
     if SameText(ExtractFileExt(mFileEdits.FileName), '.dproj') then
     begin
       Exit(mFileEdits.FileName);
-    end;
-  end;
-end;
-
-function TLspWorkspaceEdit.WithoutProject(const AProject: string): TLspWorkspaceEdit;
-var
-  mFileEdits: TLspFileEdits;
-begin
-  Result := Self;
-  Result.Files := nil;
-  for mFileEdits in Files do
-  begin
-    if not SameText(mFileEdits.FileName, AProject) and
-      not SameText(mFileEdits.FileName, ChangeFileExt(AProject, '.dpr')) and
-      not SameText(mFileEdits.FileName, ChangeFileExt(AProject, '.dpk')) then
-    begin
-      Result.Files := Result.Files + [mFileEdits];
-    end;
-  end;
-end;
-
-function TLspWorkspaceEdit.TryEncodingOf(const AFileName: string; out AEncoding: TAtlasTextFileContent): Boolean;
-var
-  mEncoding: TLspFileEncoding;
-begin
-  AEncoding := Default(TAtlasTextFileContent);
-  Result := False;
-  for mEncoding in Encodings do
-  begin
-    if SameText(mEncoding.FileName, AFileName) then
-    begin
-      AEncoding := mEncoding.Encoding;
-      Result := True;
     end;
   end;
 end;

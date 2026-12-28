@@ -257,6 +257,7 @@ implementation
 uses
   System.StrUtils,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Text.Wildcards,
   Atlas.Plugin.Projects.Version,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource;
@@ -859,7 +860,7 @@ class function TAtlasReleaseGuard.FindingsKey(const AOptions: TAtlasReleaseOptio
 var
   mItem: TAtlasReleaseFinding;
 begin
-  Result := AnsiUpperCase(AOptions.Project) + '|' + UpperCase(AOptions.Configuration) + '|' +
+  Result := TPathKeys.KeyOf(AOptions.Project) + '|' + UpperCase(AOptions.Configuration) + '|' +
     UpperCase(AOptions.Platform);
   for mItem in AFindings do
   begin
@@ -1004,7 +1005,7 @@ function TAtlasReleaseGuardParticipant.PendingIndex(const AFileName: string): In
 begin
   for Result := 0 to FPending.Count - 1 do
   begin
-    if SameText(FPending[Result].Options.Project, AFileName) then
+    if TPathKeys.Same(FPending[Result].Options.Project, AFileName) then
     begin
       Exit;
     end;

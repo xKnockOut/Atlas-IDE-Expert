@@ -224,6 +224,7 @@ uses
   System.SysUtils,
   System.Math,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Places,
@@ -381,7 +382,7 @@ begin
     FActiveKey := TAtlasFindings.UnitKey(AActive);
   end;
   // Das Formular steht für seine Unit: Angezeigt wird die .pas.
-  if FActiveKey <> AnsiLowerCase(AActive) then
+  if FActiveKey <> TPathKeys.KeyOf(AActive) then
   begin
     FActiveFile := ChangeFileExt(AActive, '.pas');
   end;
@@ -457,7 +458,7 @@ function TAtlasFindingsSorted.GroupKeyOf(const AFinding: TAtlasFinding): string;
 begin
   case FGrouping of
     TAtlasFindingGrouping.ByFile:
-      Result := 'file:' + AnsiLowerCase(AFinding.FileName);
+      Result := 'file:' + TPathKeys.KeyOf(AFinding.FileName);
     TAtlasFindingGrouping.ByRule:
       Result := RuleGroupKey(AFinding);
     TAtlasFindingGrouping.ByCategory:
@@ -1144,7 +1145,7 @@ begin
   CountKind(AFinding.Kind, ACounts);
   if AInKinds then
   begin
-    AUnits.Files.AddOrSetValue(AnsiLowerCase(AFinding.FileName), True);
+    AUnits.Files.AddOrSetValue(TPathKeys.KeyOf(AFinding.FileName), True);
   end;
 end;
 
@@ -1326,7 +1327,7 @@ begin
   for mIndex in FVisible do
   begin
     mFinding := FFindings[mIndex];
-    if SameText(mFinding.FileName, AFileName) and (ALine >= mFinding.Problem.StartLine) and
+    if TPathKeys.Same(mFinding.FileName, AFileName) and (ALine >= mFinding.Problem.StartLine) and
       (ALine <= Max(mFinding.Problem.StartLine, mFinding.Problem.EndLine)) then
     begin
       FSelectedKey := mFinding.Key;

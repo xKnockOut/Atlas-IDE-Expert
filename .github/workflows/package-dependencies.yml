@@ -166,6 +166,12 @@ jobs:
       - name: Einreihen in den Hauptthread nur über TAtlasMainThread
         shell: pwsh
         run: ./Tools/Check-MainThreadQueue.ps1
+      - name: Dateipfade nur über TPathKeys vergleichen, Selbsttest
+        shell: pwsh
+        run: ./Tools/Check-PathKeys.ps1 -SelfTest
+      - name: Dateipfade nur über TPathKeys vergleichen (#4378)
+        shell: pwsh
+        run: ./Tools/Check-PathKeys.ps1
       - name: Projektdateien für MSBuild lesbar, Selbsttest
         shell: pwsh
         run: ./Tools/Check-ProjectFiles.ps1 -SelfTest

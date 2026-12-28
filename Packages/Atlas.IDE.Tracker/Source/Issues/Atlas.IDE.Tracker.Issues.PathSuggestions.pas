@@ -66,6 +66,7 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.RegularExpressions,
+  Atlas.Text.PathKeys,
   Atlas.Text.ProjectMatching,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tracker.Issues.Projects;
@@ -76,7 +77,7 @@ const
   cGitHubHost = 'github.com';
   cGitSuffix = '.git';
   cGitDirPrefix = 'gitdir:';
-  cWorktrees = '/worktrees/';
+  cWorktrees = '\WORKTREES\';
   cOwnerRepoParts = 2;
   cIncludePattern = '<Projects\s+Include\s*=\s*"([^"]+)"';
   cRemotePattern = '^\s*\[\s*remote\s+"([^"]*)"\s*\]\s*$';
@@ -227,7 +228,7 @@ class function TAtlasTrackerPathSuggestions.CommonGitDir(const AGitDir: string):
 var
   mPosition: Integer;
 begin
-  mPosition := Pos(cWorktrees, LowerCase(AGitDir.Replace('\', '/')));
+  mPosition := Pos(cWorktrees, TPathKeys.KeyOf(AGitDir));
   Result := AGitDir;
   if mPosition > 0 then
   begin
@@ -294,7 +295,7 @@ begin
       Exit(mFolder);
     end;
     mParent := ExtractFileDir(mFolder);
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;

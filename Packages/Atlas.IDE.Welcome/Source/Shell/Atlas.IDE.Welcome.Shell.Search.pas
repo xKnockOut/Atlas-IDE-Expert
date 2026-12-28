@@ -92,7 +92,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Welcome.Shell.IdeLayout,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 type
   TBoxWatch = class(TComponent)
@@ -220,9 +221,9 @@ begin
     begin
       for mProject in TAtlasWelcomeSearch.RecentProjects(ReadProjectValues(mRegistry, mBase + '\' + mKey)) do
       begin
-        if not mSeen.ContainsKey(AnsiUpperCase(mProject)) then
+        if not mSeen.ContainsKey(TPathKeys.KeyOf(mProject)) then
         begin
-          mSeen.Add(AnsiUpperCase(mProject), True);
+          mSeen.Add(TPathKeys.KeyOf(mProject), True);
           Result := Result + [mProject];
         end;
       end;
@@ -244,7 +245,7 @@ var
     mKey: string;
   begin
     // Ein Projekt zählt einmal, egal ob als .dproj oder .dpr bekannt.
-    mKey := AnsiUpperCase(ChangeFileExt(AFileName, ''));
+    mKey := TPathKeys.KeyOf(ChangeFileExt(AFileName, ''));
     if mSeen.ContainsKey(mKey) then
     begin
       Exit;
@@ -375,9 +376,10 @@ begin
   end;
   for mEntry in AFiles do
   begin
-    if SameText(ExtractFileExt(mEntry.FileName), '.pas') and not ASeen.ContainsKey(AnsiUpperCase(mEntry.FileName)) then
+    if SameText(ExtractFileExt(mEntry.FileName), '.pas') and
+      not ASeen.ContainsKey(TPathKeys.KeyOf(mEntry.FileName)) then
     begin
-      ASeen.Add(AnsiUpperCase(mEntry.FileName), True);
+      ASeen.Add(TPathKeys.KeyOf(mEntry.FileName), True);
       Result := Result + [FileHit(AProject, mEntry.FileName)];
     end;
   end;

@@ -41,7 +41,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.PathKeys;
 
 /// <summary>Marke von AVcs, die sich mit jedem Konflikt ändert; ohne IAtlasVcsConflicts ChangeMarker.</summary>
 function MarkerOf(const AVcs: IAtlasVersionControl): string;
@@ -63,7 +64,7 @@ function IndexOfRoot(const ACopies: TArray<TAtlasConflictCopy>; const ARoot: str
 begin
   for Result := 0 to High(ACopies) do
   begin
-    if SameText(ACopies[Result].Root, ARoot) then
+    if TPathKeys.Same(ACopies[Result].Root, ARoot) then
     begin
       Exit;
     end;

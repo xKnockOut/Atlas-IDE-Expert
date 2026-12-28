@@ -242,6 +242,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.StatusLine,
@@ -852,7 +853,7 @@ end;
 
 procedure TAtlasBookmarksFrame.SetCurrentFile(const AFileName: string);
 begin
-  if SameText(FCurrentFile, AFileName) then
+  if TPathKeys.Same(FCurrentFile, AFileName) then
   begin
     Exit;
   end;

@@ -65,6 +65,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.Text.Chars,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Markdown.Contract;
 
 const
@@ -222,7 +223,7 @@ var
 begin
   for mRef in ARefs do
   begin
-    if SameText(mRef.FileName, ARef.FileName) and (mRef.Line = ARef.Line) then
+    if TPathKeys.Same(mRef.FileName, ARef.FileName) and (mRef.Line = ARef.Line) then
     begin
       Exit;
     end;
@@ -405,7 +406,7 @@ begin
       Exit;
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFileDir(mFolder));
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Exit;
     end;

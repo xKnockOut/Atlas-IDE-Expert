@@ -197,6 +197,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
@@ -884,7 +885,7 @@ begin
   if AGroup.ProjectFile <> '' then
   begin
     mFolder := IncludeTrailingPathDelimiter(ExtractFilePath(AGroup.ProjectFile));
-    if SameText(Copy(AUnit.Path, 1, Length(mFolder)), mFolder) then
+    if TPathKeys.IsInside(AUnit.Path, mFolder) then
     begin
       Result := Copy(AUnit.Path, Length(mFolder) + 1, MaxInt);
     end;

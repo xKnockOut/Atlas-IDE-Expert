@@ -82,6 +82,7 @@ uses
   Winapi.Windows,
   Vcl.Dialogs,
   System.UITypes,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
@@ -227,7 +228,7 @@ begin
     AText := TAtlasNextStatementStrings.Text(TAtlasNextStatementTextId.NotStopped);
     Exit;
   end;
-  if not SameText(mFileName, AFileName) or not TAtlasIdeFiles.SourceText(AFileName, mSource) then
+  if not TPathKeys.Same(mFileName, AFileName) or not TAtlasIdeFiles.SourceText(AFileName, mSource) then
   begin
     AText := VerdictText(TAtlasNextStatementVerdict.OutsideRoutine);
     Exit;

@@ -93,6 +93,7 @@ implementation
 uses
   System.Math,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
@@ -269,7 +270,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(AProject.FileName);
+  mKey := TPathKeys.KeyOf(AProject.FileName);
   mPrevious := -1;
   if AProject.Background and not FCheckErrors.TryGetValue(mKey, mPrevious) then
   begin

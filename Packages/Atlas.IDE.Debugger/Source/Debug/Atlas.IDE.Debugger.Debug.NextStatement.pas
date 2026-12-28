@@ -69,6 +69,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Anchors.Line,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.RunTo;
 
 type
@@ -394,7 +395,7 @@ function InRoutine(const ALineAt: TAtlasLineAtAddress; AAddress: UInt64; const A
 var
   mFileName: string;
 begin
-  Result := ALineAt(AAddress, mFileName, ALine) and SameText(mFileName, ATarget.FileName) and
+  Result := ALineAt(AAddress, mFileName, ALine) and TPathKeys.Same(mFileName, ATarget.FileName) and
     (ALine >= ATarget.FirstLine) and (ALine <= ATarget.LastLine);
 end;
 

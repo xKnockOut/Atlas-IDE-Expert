@@ -55,12 +55,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 /// <summary>Schlüssel einer Datei ohne Groß-/Kleinschreibung.</summary>
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Zeigen ARows, was unter ALine steht (jede Zeile außer der letzten)?</summary>

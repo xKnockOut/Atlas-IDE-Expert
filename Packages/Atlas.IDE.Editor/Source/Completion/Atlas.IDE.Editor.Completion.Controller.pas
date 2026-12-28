@@ -318,6 +318,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Timing,
@@ -563,7 +564,7 @@ end;
 function TAtlasCompletionController.TWordPlace.Matches(const AContext: TAtlasContext): Boolean;
 begin
   Result := (Line >= 0) and (AContext.Line = Line) and (AContext.Character - Length(AContext.Prefix) = Start) and
-    SameText(AContext.FileName, FileName);
+    TPathKeys.Same(AContext.FileName, FileName);
 end;
 
 { TAtlasCompletionController.TControllerSink }

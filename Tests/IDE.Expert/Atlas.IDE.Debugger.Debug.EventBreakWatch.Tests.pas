@@ -70,11 +70,11 @@ begin
   mWatch.Start(True, 'Unit1.pas', 10);
   Assert.AreEqual<TAtlasEventWatchPhase>(TAtlasEventWatchPhase.Watching, mWatch.Phase);
   // Noch am Start, nie gelaufen: kein neuer Halt.
-  Assert.IsFalse(mWatch.StoppedAnew('UNIT1.PAS', 10));
-  Assert.IsTrue(mWatch.StoppedAnew('Unit1.pas', 11));
-  Assert.IsTrue(mWatch.StoppedAnew('Unit2.pas', 10));
+  Assert.IsFalse(TAtlasEventBreakWatch.StoppedAnew(mWatch, 'UNIT1.PAS', 10));
+  Assert.IsTrue(TAtlasEventBreakWatch.StoppedAnew(mWatch, 'Unit1.pas', 11));
+  Assert.IsTrue(TAtlasEventBreakWatch.StoppedAnew(mWatch, 'Unit2.pas', 10));
   mWatch.Running;
-  Assert.IsTrue(mWatch.StoppedAnew('Unit1.pas', 10));
+  Assert.IsTrue(TAtlasEventBreakWatch.StoppedAnew(mWatch, 'Unit1.pas', 10));
 end;
 
 procedure TAtlasEventBreakWatchTests.StartWhileRunning;

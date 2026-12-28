@@ -424,7 +424,7 @@ var
   mSnapshot: TAtlasEditorSnapshot;
 begin
   mSnapshot := TAtlasEditorSnapshots.Get(AView);
-  Result := not SameText(FFileName, mSnapshot.FileName) or (FVersion <> mSnapshot.Version);
+  Result := not mSnapshot.Matches(FFileName, FVersion);
   if Result then
   begin
     FFileName := mSnapshot.FileName;

@@ -1203,7 +1203,7 @@ begin
   Result := False;
   mFileName := AFileName;
   // Beim Laden gesperrt: Die Liste kennt den Inhalt der Datei nicht.
-  if (mFileName = '') or SameFileName(mFileName, AList.KeptFile) then
+  if (mFileName = '') or TPathKeys.Same(mFileName, AList.KeptFile) then
   begin
     Exit;
   end;
@@ -1286,7 +1286,7 @@ begin
       Break;
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFilePath(ADir));
-    if (mParent = '') or SameText(mParent, ADir) then
+    if (mParent = '') or TPathKeys.Same(mParent, ADir) then
     begin
       Break;
     end;

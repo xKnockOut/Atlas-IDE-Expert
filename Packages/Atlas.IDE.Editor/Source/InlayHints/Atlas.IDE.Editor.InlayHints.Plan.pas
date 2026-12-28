@@ -88,6 +88,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Columns,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles;
 
 procedure AddRow(var AHints: TAtlasInlayLine; AKind: TAtlasInlayKind; const ALabels: TArray<string>);
@@ -223,7 +224,7 @@ begin
   for mIndex := 0 to High(FHits) do
   begin
     if (FHits[mIndex].Line = AHit.Line) and (FHits[mIndex].Actions = AHit.Actions) and
-      SameText(FHits[mIndex].FileName, AHit.FileName) then
+      TPathKeys.Same(FHits[mIndex].FileName, AHit.FileName) then
     begin
       FHits[mIndex] := AHit;
       Exit;
@@ -254,7 +255,7 @@ begin
   for mHit in FHits do
   begin
     // Nur, wenn die Marke noch dort steht (gleiche Datei, nicht gescrollt) und ihre Art noch an ist.
-    if SameText(mHit.FileName, AFileName) and (mHit.TopRow = ATopRow) and mHit.Rect.Contains(APoint) and
+    if TPathKeys.Same(mHit.FileName, AFileName) and (mHit.TopRow = ATopRow) and mHit.Rect.Contains(APoint) and
       AShown(mHit) then
     begin
       AHit := mHit;

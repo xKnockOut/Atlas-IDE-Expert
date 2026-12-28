@@ -178,7 +178,7 @@ var
 begin
   for mIndex := 0 to High(AOrphans) do
   begin
-    if SameText(AOrphans[mIndex].Path, APath) then
+    if TPathKeys.Same(AOrphans[mIndex].Path, APath) then
     begin
       Inc(AOrphans[mIndex].Count, ACount);
       Exit;
@@ -272,8 +272,7 @@ begin
   begin
     Exit;
   end;
-  // Wie SameText: nur ASCII ohne Groß- und Kleinschreibung.
-  mKey := UpperCase(APath);
+  mKey := TPathKeys.KeyOf(APath);
   if not FGone.TryGetValue(mKey, Result) then
   begin
     Result := not FExists(Joined(FFolder, StringReplace(APath, '/', '\', [rfReplaceAll])));

@@ -112,7 +112,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 const
   cAtlasSource = 'Atlas';
@@ -158,7 +159,7 @@ end;
 
 function TAtlasTypingHold.Find(const AFileName: string): TState;
 begin
-  if not FStates.TryGetValue(AnsiLowerCase(AFileName), Result) then
+  if not FStates.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := nil;
   end;
@@ -171,7 +172,7 @@ begin
   begin
     Result := TState.Create;
     Result.FFileName := AFileName;
-    FStates.Add(AnsiLowerCase(AFileName), Result);
+    FStates.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 
@@ -451,7 +452,7 @@ end;
 
 procedure TAtlasTypingHold.Forget(const AFileName: string);
 begin
-  FStates.Remove(AnsiLowerCase(AFileName));
+  FStates.Remove(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TAtlasTypingHold.Clear;

@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
@@ -64,7 +65,7 @@ uses
 /// <summary>Anderes Dokument im selben Fenster: neuer Ursprung am Cursor, Auswahl gilt nicht mehr.</summary>
 procedure FollowDocument(const AView: IOTAEditView; const ALines: TArray<string>);
 begin
-  if SameText(TAtlasIdeSearchSession.FileName, AView.Buffer.FileName) then
+  if TPathKeys.Same(TAtlasIdeSearchSession.FileName, AView.Buffer.FileName) then
   begin
     Exit;
   end;
@@ -501,7 +502,7 @@ begin
   end;
   // Auswahl gilt nur in der Datei, in der gesucht wurde; in anderen Dateien die ganze Unit.
   if (TAtlasIdeSearchSession.Last.Scope = TAtlasSearchScope.Selection) and
-    not SameText(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
+    not TPathKeys.Same(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
   begin
     TAtlasIdeSearchSession.Last.Scope := TAtlasSearchScope.UnitFile;
   end;
@@ -599,7 +600,7 @@ begin
   end;
   // Auswahl gilt nur in der Datei, in der gesucht wurde (wie F3); in anderen Dateien die ganze Unit.
   if (TAtlasIdeSearchSession.Last.Scope = TAtlasSearchScope.Selection) and
-    not SameText(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
+    not TPathKeys.Same(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
   begin
     TAtlasIdeSearchSession.Last.Scope := TAtlasSearchScope.UnitFile;
   end;

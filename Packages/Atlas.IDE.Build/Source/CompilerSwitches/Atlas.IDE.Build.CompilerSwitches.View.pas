@@ -66,6 +66,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 const
   cOriginKinds: array[TAtlasSwitchOriginKind] of string = ('default', 'project', 'directive', 'include');
 
@@ -190,7 +193,7 @@ end;
 
 function TAtlasSwitchFollow.Moved(const AFileName: string; ALine, ACharacter: Integer; ANow: UInt64): Boolean;
 begin
-  Result := not SameText(AFileName, FFileName) or (ALine <> FLine) or (ACharacter <> FCharacter);
+  Result := not TPathKeys.Same(AFileName, FFileName) or (ALine <> FLine) or (ACharacter <> FCharacter);
   if not Result then
   begin
     Exit;

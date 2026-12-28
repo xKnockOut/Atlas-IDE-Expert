@@ -106,6 +106,7 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Text.Columns,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
@@ -231,7 +232,7 @@ begin
   // ActiveView: auch, wenn der Fokus in einem Fenster des Debuggers liegt.
   mView := TAtlasEditorBuffer.ActiveView;
   mEditor := TAtlasIdeEditorWindows.TopEditor;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or (mEditor = nil) or
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) or (mEditor = nil) or
     not mEditor.HandleAllocated then
   begin
     Exit;
@@ -345,7 +346,7 @@ begin
   mLine := AContext.LogicalLineNum - 1;
   // Unter dem mitlaufenden Kopf ist die Zeile nicht zu sehen.
   Result := (mLine >= FCondition.Line) and (mLine <= FCondition.EndLine) and
-    SameText(AContext.FileName, FFileName) and not TAtlasDebugLineEnd.Covered(ARect, AContext);
+    TPathKeys.Same(AContext.FileName, FFileName) and not TAtlasDebugLineEnd.Covered(ARect, AContext);
 end;
 
 procedure TAtlasConditionPopup.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;

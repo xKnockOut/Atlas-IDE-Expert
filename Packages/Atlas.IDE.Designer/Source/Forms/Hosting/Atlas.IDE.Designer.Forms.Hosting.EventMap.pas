@@ -113,6 +113,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   DesignIntf,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -282,9 +283,9 @@ begin
   end;
   mFile := ChangeFileExt(mEditor.FileName, '.pas');
   mUnit := TAtlasFormsServices.CurrentText(mFile);
-  mSameForm := SameText(mFile, FFormFile);
+  mSameForm := TPathKeys.Same(mFile, FFormFile);
   // Formulartext schreiben (TWriter über alle Komponenten) nur bei Bedarf.
-  if FPulse.Due(mFile.ToLower, cFullMs) or AForce then
+  if FPulse.Due(TPathKeys.KeyOf(mFile), cFullMs) or AForce then
   begin
     mDfm := TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor));
   end

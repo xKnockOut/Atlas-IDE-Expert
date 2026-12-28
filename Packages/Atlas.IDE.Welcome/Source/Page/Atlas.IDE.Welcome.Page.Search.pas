@@ -72,6 +72,7 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Editor.SourceFiles;
 
@@ -352,9 +353,9 @@ begin
     for mPair in mValues do
     begin
       mPath := ProjectPathIn(mPair.Value);
-      if (mPath <> '') and not mSeen.ContainsKey(AnsiUpperCase(mPath)) then
+      if (mPath <> '') and not mSeen.ContainsKey(TPathKeys.KeyOf(mPath)) then
       begin
-        mSeen.Add(AnsiUpperCase(mPath), True);
+        mSeen.Add(TPathKeys.KeyOf(mPath), True);
         Result := Result + [mPath];
       end;
     end;

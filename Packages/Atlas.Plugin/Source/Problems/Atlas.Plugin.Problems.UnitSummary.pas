@@ -104,6 +104,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasUnitSummaryView }
 
 class function TAtlasUnitSummaryView.Create(const ACounts: TAtlasProblemCounts;
@@ -203,7 +206,7 @@ procedure TAtlasUnitFactsLedger.Take(const AFileName, AResultId: string; AWanted
 var
   mKey: string;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not AWanted then
   begin
     Forget(AFileName);
@@ -222,7 +225,7 @@ end;
 
 function TAtlasUnitFactsLedger.Facts(const AFileName: string): TAtlasUnitFacts;
 begin
-  if not FFacts.TryGetValue(AnsiLowerCase(AFileName), Result) then
+  if not FFacts.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := Default(TAtlasUnitFacts);
   end;
@@ -232,14 +235,14 @@ function TAtlasUnitFactsLedger.Due(const AFileName, AResultId: string): Boolean;
 var
   mAsked: string;
 begin
-  Result := TAtlasUnitSummaryPlan.Complete(AResultId) and not FFacts.ContainsKey(AnsiLowerCase(AFileName)) and
-    not (FAsked.TryGetValue(AnsiLowerCase(AFileName), mAsked) and (mAsked = AResultId));
+  Result := TAtlasUnitSummaryPlan.Complete(AResultId) and not FFacts.ContainsKey(TPathKeys.KeyOf(AFileName)) and
+    not (FAsked.TryGetValue(TPathKeys.KeyOf(AFileName), mAsked) and (mAsked = AResultId));
 end;
 
 procedure TAtlasUnitFactsLedger.Forget(const AFileName: string);
 begin
-  FFacts.Remove(AnsiLowerCase(AFileName));
-  FAsked.Remove(AnsiLowerCase(AFileName));
+  FFacts.Remove(TPathKeys.KeyOf(AFileName));
+  FAsked.Remove(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TAtlasUnitFactsLedger.Clear;
@@ -264,12 +267,12 @@ end;
 
 procedure TAtlasUnitSummaryDismissed.Dismiss(const AFileName: string);
 begin
-  FFiles.AddOrSetValue(AnsiLowerCase(AFileName), True);
+  FFiles.AddOrSetValue(TPathKeys.KeyOf(AFileName), True);
 end;
 
 function TAtlasUnitSummaryDismissed.Contains(const AFileName: string): Boolean;
 begin
-  Result := FFiles.ContainsKey(AnsiLowerCase(AFileName));
+  Result := FFiles.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TAtlasUnitSummaryDismissed.Clear;
