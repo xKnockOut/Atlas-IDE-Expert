@@ -439,7 +439,6 @@ uses
   Rules.Derived in 'Source\Features\Rules\Rules.Derived.pas',
   Rules.Trees in 'Source\Features\Rules\Rules.Trees.pas',
   Rules.Engine in 'Source\Features\Rules\Rules.Engine.pas',
-  Rules.GoldenCorpus in 'Source\Features\Rules\Rules.GoldenCorpus.pas',
   Rules.InstructionFiles in 'Source\Features\Rules\Rules.InstructionFiles.pas',
   Rules.Instructions in 'Source\Features\Rules\Rules.Instructions.pas',
   Rules.Internals.OwnershipTree in 'Source\Features\Rules\Internals\Rules.Internals.OwnershipTree.pas',

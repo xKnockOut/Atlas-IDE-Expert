@@ -446,7 +446,6 @@ contains
   Atlas.IDE.Base.Settings.Hosting.Keys in 'Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Keys.pas' {AtlasKeysPage: TFrame},
   Atlas.IDE.Base.Core.Settings in 'Source\Core\Settings\Atlas.IDE.Base.Core.Settings.pas',
   Atlas.IDE.Base.Adapters.RegistryStore in 'Source\Adapters\Atlas.IDE.Base.Adapters.RegistryStore.pas',
-  Atlas.IDE.Base.Platform.EditorSettings in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorSettings.pas',
   Atlas.IDE.Base.Core.Host in 'Source\Core\Host\Atlas.IDE.Base.Core.Host.pas',
   Atlas.IDE.Base.Platform.StartOptions in 'Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas',
   Atlas.IDE.Base.Settings.Hosting.Options in 'Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Options.pas',

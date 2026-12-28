@@ -134,7 +134,7 @@ uses
   Rules.Trees,
   Rules.Registry,
   Rules.Engine,
-  Rules.GoldenCorpus,
+  Atlas.Tests.GoldenCorpus,
   Atlas.Common.Findings.Suppressions,
   Rules.Derived,
   Atlas.Common.Pascal.SyntaxTree,

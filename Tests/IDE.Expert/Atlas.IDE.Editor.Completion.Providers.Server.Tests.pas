@@ -70,7 +70,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Editor.Completion.Composite,
-  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.Tests.FixedCompletion,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Completion.Contract,
