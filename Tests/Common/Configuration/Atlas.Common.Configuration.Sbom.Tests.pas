@@ -1,6 +1,6 @@
 ﻿unit Atlas.Common.Configuration.Sbom.Tests;
 
-// Tests des Abschnitts "sbom" von atlas.json (#3614, #3615): Atlas.Common.Configuration.Internals.SbomOptions liest
+// Tests des Abschnitts "sbom" von atlas.json (#3614, #3615): Atlas.Common.Configuration.Sections.Sbom liest
 // sbom.components, prüft die Lizenz als SPDX-Ausdruck und verlangt "match", liest die Muster von sbom.licenses.deny
 // und .review; TConfigurationParser.MergeText verbindet die Listen der Ebenen (Projekt vorn).
 
@@ -73,7 +73,7 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
   Atlas.Common.Configuration.TestSupport,
-  Atlas.Common.Configuration.Internals.SbomOptions;
+  Atlas.Common.Configuration.Sections.Sbom;
 
 const
   cOne = '{"match": "C:\\Libs\\SynEdit\\**", "name": "SynEdit", "version": "2.1.6", ' +

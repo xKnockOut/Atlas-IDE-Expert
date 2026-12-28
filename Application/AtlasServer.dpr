@@ -1205,6 +1205,7 @@ uses
   Mcp.ReportTools in 'Source\Features\Mcp\Mcp.ReportTools.pas',
   Mcp.Server in 'Source\Features\Mcp\Mcp.Server.pas',
   Mcp.Statistics in 'Source\Features\Mcp\Mcp.Statistics.pas',
+  Mcp.Settings in 'Source\Features\Mcp\Mcp.Settings.pas',
   Mcp.StatisticsHistory in 'Source\Features\Mcp\Mcp.StatisticsHistory.pas',
   Mcp.StatisticsText in 'Source\Features\Mcp\Mcp.StatisticsText.pas',
   Mcp.StatusTools in 'Source\Features\Mcp\Mcp.StatusTools.pas',

@@ -27,6 +27,9 @@ type
     function PrepareWith(const AArgs: TUpdateArguments): TUpdateStage;
     /// <summary>Alle Dateien des entpackten Pakets mit ASubject und AThumbprint signieren.</summary>
     procedure SignFiles(const ASubject, AThumbprint: string);
+    /// <summary>Signiertes Paket, das zusätzlich die Datei AEntry enthält, signiert von ASubject ('' = unsigniert).
+    /// </summary>
+    function PrepareWithFile(const AEntry, ASubject: string): TUpdateStage;
   public
     [Setup]
     procedure Setup;
@@ -48,6 +51,16 @@ type
     procedure RequiresSameSignerWhenSigned;
     [Test]
     procedure AcceptsSignedPackage;
+    /// <summary>WebView2Loader.dll behält Microsofts Signatur (#4373); die von Atlas gilt für sie ebenso.</summary>
+    [Test]
+    procedure AcceptsForeignFileOfItsPublisher;
+    [Test]
+    procedure RejectsForeignFileOfOtherPublisher;
+    [Test]
+    procedure RejectsUnsignedForeignFile;
+    /// <summary>Nur die eine Datei im Stamm darf von Microsoft kommen, nicht jede.</summary>
+    [Test]
+    procedure RejectsForeignPublisherOnOtherFiles;
     [Test]
     procedure SkipsNewModulesOnRequest;
     [Test]
@@ -94,6 +107,8 @@ const
   cUpdater = 'C:\Atlas\AtlasUpdate.exe';
   cKeyA = 'schluessel-a';
   cKeyB = 'schluessel-b';
+  cLoader = 'WebView2Loader.dll';
+  cMicrosoft = 'Microsoft Corporation';
 
 { TCommonUpdatesPrepareTests }
 
@@ -173,6 +188,18 @@ begin
   begin
     FFake.Trust.SignAs(cStaging + '\files\' + mFile, ASubject, AThumbprint);
   end;
+end;
+
+function TCommonUpdatesPrepareTests.PrepareWithFile(const AEntry, ASubject: string): TUpdateStage;
+begin
+  Release(TFakeTrust.HashOf('pkg'));
+  FFake.Archive.Add('pkg', AEntry, 'fremd');
+  FFake.Trust.Sign(cUpdater, 'Atlas');
+  // Der erste Lauf entpackt nur, damit SignFiles die Dateien findet.
+  Prepare('37.0');
+  SignFiles('Atlas', TFakeTrust.ThumbprintOf('Atlas'));
+  FFake.Trust.Sign(cStaging + '\files\' + AEntry.Replace('/', '\'), ASubject);
+  Result := Prepare('37.0');
 end;
 
 procedure TCommonUpdatesPrepareTests.Setup;
@@ -300,6 +327,40 @@ begin
   FFake.Trust.Sign(cStaging + '\files\Win32\Atlas.IDE.Search370.bpl', 'Atlas');
   mStage := Prepare('37.0');
   Assert.AreEqual<TUpdatePhase>(TUpdatePhase.Ready, mStage.Phase, mStage.Error + ' ' + mStage.Detail);
+end;
+
+procedure TCommonUpdatesPrepareTests.AcceptsForeignFileOfItsPublisher;
+var
+  mStage: TUpdateStage;
+begin
+  mStage := PrepareWithFile(cLoader, cMicrosoft);
+  Assert.AreEqual<TUpdatePhase>(TUpdatePhase.Ready, mStage.Phase, mStage.Error + ' ' + mStage.Detail);
+  mStage := PrepareWithFile(cLoader, 'Atlas');
+  Assert.AreEqual<TUpdatePhase>(TUpdatePhase.Ready, mStage.Phase, mStage.Error + ' ' + mStage.Detail);
+end;
+
+procedure TCommonUpdatesPrepareTests.RejectsForeignFileOfOtherPublisher;
+var
+  mStage: TUpdateStage;
+begin
+  mStage := PrepareWithFile(cLoader, 'Fremd');
+  Assert.AreEqual(TUpdateErrors.cSignature, mStage.Error);
+  Assert.AreEqual(cLoader, mStage.Detail);
+end;
+
+procedure TCommonUpdatesPrepareTests.RejectsUnsignedForeignFile;
+var
+  mStage: TUpdateStage;
+begin
+  mStage := PrepareWithFile(cLoader, '');
+  Assert.AreEqual(TUpdateErrors.cUnsigned, mStage.Error);
+  Assert.AreEqual(cLoader, mStage.Detail);
+end;
+
+procedure TCommonUpdatesPrepareTests.RejectsForeignPublisherOnOtherFiles;
+begin
+  Assert.AreEqual(TUpdateErrors.cSignature, PrepareWithFile('AtlasServer.exe', cMicrosoft).Error);
+  Assert.AreEqual(TUpdateErrors.cSignature, PrepareWithFile('Win32/' + cLoader, cMicrosoft).Error);
 end;
 
 procedure TCommonUpdatesPrepareTests.SkipsNewModulesOnRequest;

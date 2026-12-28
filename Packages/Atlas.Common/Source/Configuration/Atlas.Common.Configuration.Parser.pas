@@ -40,20 +40,22 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Internals.JsonTree,
-  Atlas.Common.Configuration.Internals.Reader,
-  Atlas.Common.Configuration.Internals.GeneralOptions,
-  Atlas.Common.Configuration.Internals.RuleOptions,
-  Atlas.Common.Configuration.Internals.McpOptions,
-  Atlas.Common.Configuration.Internals.EditorOptions,
-  Atlas.Common.Configuration.Internals.RefactoringOptions,
-  Atlas.Common.Configuration.Internals.WorkflowOptions,
-  Atlas.Common.Configuration.Internals.SbomOptions,
-  Atlas.Common.Configuration.Internals.CoChangeOptions,
-  Atlas.Common.Configuration.Internals.AnalysisOptions,
-  Atlas.Common.Configuration.Internals.ProjectOptions,
-  Atlas.Common.Configuration.Internals.SuggestionOptions,
-  Atlas.Common.Configuration.Internals.TestListOptions,
+  Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.Configuration.Reader,
+  Atlas.Common.Configuration.Sections,
+  Atlas.Common.Configuration.Sections.General,
+  Atlas.Common.Configuration.Sections.Rules,
+  Atlas.Common.Configuration.Sections.Assistants,
+  Atlas.Common.Configuration.Sections.Editor,
+  Atlas.Common.Configuration.Sections.Refactoring,
+  Atlas.Common.Configuration.Sections.Workflow,
+  Atlas.Common.Configuration.Sections.Sbom,
+  Atlas.Common.Configuration.Sections.CoChange,
+  Atlas.Common.Configuration.Sections.Analysis,
+  Atlas.Common.Configuration.Sections.Project,
+  Atlas.Common.Configuration.Sections.Suggestion,
+  Atlas.Common.Configuration.Sections.TestList,
+  Atlas.Common.Configuration.Internals.ScopeData,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;
 
@@ -76,12 +78,12 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Alle Abschnitte der obersten Ebene, je Thema in einer eigenen Unit.</summary>
+/// <summary>Alle Abschnitte der obersten Ebene: eigene je Thema in einer Unit, dazu die der Features.</summary>
 function AllSections: TArray<TConfigurationSection>;
 begin
-  Result := GeneralSections + RuleSections + McpSections + EditorSections + RefactoringSections + WorkflowSections +
-    AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections +
-    CoChangeSections;
+  Result := GeneralSections + RuleSections + AssistantSections + EditorSections + RefactoringSections +
+    WorkflowSections + AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections +
+    CoChangeSections + TConfigurationSections.All;
 end;
 
 /// <summary>Abschnitt zum Schlüssel AKey; False, wenn es keinen gibt.</summary>
@@ -100,6 +102,28 @@ begin
   end;
   ASection := Default(TConfigurationSection);
   Result := False;
+end;
+
+/// <summary>Gibt es den Schlüssel AKey der obersten Ebene laut Schema? Der Abschnitt eines Features, das dieses
+/// Programm nicht enthält, ist kein Tippfehler.</summary>
+function IsSchemaKey(const AKey: string): Boolean;
+
+  function Names(const APaths: array of string): Boolean;
+  var
+    mPath: string;
+  begin
+    for mPath in APaths do
+    begin
+      if (mPath = AKey) or mPath.StartsWith(AKey + '.') then
+      begin
+        Exit(True);
+      end;
+    end;
+    Result := False;
+  end;
+
+begin
+  Result := Names(cGlobalSettingPaths) or Names(cProjectSettingPaths);
 end;
 
 /// <summary>Wurzel oder nil nach gemeldetem Syntaxfehler.</summary>
@@ -128,14 +152,17 @@ begin
   for mIndex := 0 to ARoot.Count - 1 do
   begin
     mKey := ARoot.Keys[mIndex];
-    if not FindSection(mSections, mKey, mSection) then
+    if FindSection(mSections, mKey, mSection) then
+    begin
+      if Assigned(mSection.Read) then
+      begin
+        mSection.Read(AReader, ARoot[mIndex], ASettings);
+      end;
+    end
+    else if not IsSchemaKey(mKey) then
     begin
       AReader.Report(ARoot.KeyStarts[mIndex], ARoot.KeyStarts[mIndex] + Length(mKey) + 2,
         cTexts[TConfigurationParserText.UnknownSetting].Fmt([mKey]), False);
-    end
-    else if Assigned(mSection.Read) then
-    begin
-      mSection.Read(AReader, ARoot[mIndex], ASettings);
     end;
   end;
 end;

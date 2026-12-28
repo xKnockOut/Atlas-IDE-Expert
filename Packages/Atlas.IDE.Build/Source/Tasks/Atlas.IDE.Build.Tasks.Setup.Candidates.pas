@@ -6,10 +6,10 @@
 /// - Schritte der CI (.github/workflows/*.yml, *.yaml, .gitlab-ci.yml), die eins dieser Skripte oder einen Compiler
 ///   (dcc*, msbuild) aufrufen; Argumente und Name kommen aus dem Schritt. Befehle mit secrets., sudo, apt und alles,
 ///   was weder ein vorhandenes Skript noch ein Compiler ist (reine Linux-Befehle), fallen weg.
-/// Je Kandidat: Name (Dateiname ohne Endung bzw. Name des CI-Schritts), Befehl und Argumente (pwsh, python3,
-/// cmd /c), Gruppe (Check-*, Test-*, Build-* → check, test, build, sonst other) und Muster (pwsh für PowerShell,
-/// dcc bzw. msbuild, wenn der Befehl einen Compiler ruft, sonst generic). Die Dateien liest TAtlasTaskSetupFiles
-/// (in den Tests gefälscht).</remarks>
+/// Je Kandidat: Name (Dateiname ohne Endung bzw. Name des CI-Schritts), Befehl und Argumente (pwsh, python3, eine
+/// Batchdatei als Befehl selbst), Gruppe (Check-*, Test-*, Build-* → check, test, build, sonst other) und Muster
+/// (pwsh für PowerShell, dcc bzw. msbuild, wenn der Befehl einen Compiler ruft, sonst generic). Die Dateien liest
+/// TAtlasTaskSetupFiles (in den Tests gefälscht).</remarks>
 unit Atlas.IDE.Build.Tasks.Setup.Candidates;
 
 interface
@@ -345,9 +345,9 @@ begin
   end
   else
   begin
-    // cmd versteht / im Pfad nicht.
-    ACommand := 'cmd';
-    AAll := TArray<string>.Create('/c', StringReplace(ARelative, '/', '\', [rfReplaceAll])) + AArgs;
+    // Die Batchdatei selbst als Befehl: Den Weg über cmd.exe nimmt der Start der Aufgabe (#4364).
+    ACommand := StringReplace(ARelative, '/', '\', [rfReplaceAll]);
+    AAll := Copy(AArgs);
   end;
 end;
 
@@ -389,17 +389,20 @@ begin
   end;
 end;
 
+/// <summary>Zahl der Wörter vor den eigenen Argumenten: 1 für das Skript eines Interpreters (pwsh, python3), 0 bei
+/// einer Batchdatei, die selbst der Befehl ist.</summary>
+function LeadingArgCount(const ACandidate: TAtlasTaskCandidate): Integer;
+begin
+  Result := Ord(not IsScriptWord(ACandidate.Command));
+end;
+
 /// <summary>Relativer Pfad des Skripts eines Kandidaten (mit /).</summary>
 function ScriptPathOf(const ACandidate: TAtlasTaskCandidate): string;
 var
   mPath: string;
 begin
-  // Das Skript ist das erste Argument (pwsh, python3) bzw. das zweite (cmd /c).
-  if ACandidate.Command = 'cmd' then
-  begin
-    mPath := ACandidate.Args[1];
-  end
-  else
+  mPath := ACandidate.Command;
+  if LeadingArgCount(ACandidate) > 0 then
   begin
     mPath := ACandidate.Args[0];
   end;
@@ -589,7 +592,7 @@ begin
       begin
         // Dasselbe Skript: die Argumente der CI gelten (das erste Vorkommen zählt).
         if (mList[mIndex].Hint <> TAtlasTaskCandidateHint.ArgumentsDropped) and (Length(mCall.Args) > 0) and
-          (Length(mList[mIndex].Args) = 1 + Ord(mList[mIndex].Command = 'cmd')) then
+          (Length(mList[mIndex].Args) = LeadingArgCount(mList[mIndex])) then
         begin
           mCandidate := mList[mIndex];
           TakeCiArgs(mCandidate, mCall);

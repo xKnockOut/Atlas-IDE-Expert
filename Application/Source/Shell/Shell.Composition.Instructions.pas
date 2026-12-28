@@ -21,7 +21,8 @@ type
     /// <summary>Meldet den Befehl an; ins Log nur Zahlen, keine Pfade.</summary>
     class procedure Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
       const ALogger: ILogger); static;
-    /// <summary>Stand bzw. Schreiben der Anweisungsdateien unter ARoot mit den eingebauten Regeln.</summary>
+    /// <summary>Stand bzw. Schreiben der Anweisungsdateien unter ARoot mit den eingebauten Regeln, Sprache wie
+    /// die Prompts (mcp.promptLanguage).</summary>
     class function Run(const ARoot: string; const ASettings: TServerSettings;
       AWrite: Boolean): TArray<TInstructionsFile>; static;
   end;
@@ -29,6 +30,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.JSON,
   System.IOUtils,
   Atlas.Common.Documents.Uris,
@@ -88,7 +90,7 @@ var
 begin
   mInstructions := TRuleInstructionFiles.Create(ReadInstructions, WriteInstructions);
   try
-    Result := mInstructions.Run(ARoot, ASettings, BuiltinRules, AWrite);
+    Result := mInstructions.Run(ARoot, ASettings, BuiltinRules, TMcpSettings.From(ASettings).TextLanguage, AWrite);
   finally
     mInstructions.Free;
   end;

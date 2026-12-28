@@ -34,8 +34,6 @@ type
     /// Sprache ALanguage; nil = Namen der Regeln aus der Beschreibung.</summary>
     class function Section(const ARules: TArray<IRule>; const ASettings: TServerSettings;
       const ACatalog: TRuleCatalog; ALanguage: TTextLanguage): string; static;
-    /// <summary>Sprache aus mcp.promptLanguage: en englisch, sonst deutsch.</summary>
-    class function LanguageOf(const ASettings: TServerSettings): TTextLanguage; static;
     /// <summary>Vorhandener Abschnitt von der Anfangs- bis zur Schlussmarkierung, Umbrüche als #10; '' ohne
     /// vollständigen Abschnitt.</summary>
     class function Extract(const AText: string): string; static;
@@ -386,15 +384,6 @@ begin
     Result := mBuilder.ToString;
   finally
     mBuilder.Free;
-  end;
-end;
-
-class function TRuleInstructions.LanguageOf(const ASettings: TServerSettings): TTextLanguage;
-begin
-  Result := TTextLanguage.German;
-  if SameText(ASettings.McpPromptLanguage, 'en') then
-  begin
-    Result := TTextLanguage.English;
   end;
 end;
 

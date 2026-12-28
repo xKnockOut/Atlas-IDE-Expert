@@ -24,6 +24,9 @@ type
     /// <summary>Erster Lauf legt AGENTS.md mit Abschnitt an, der zweite meldet ihn als aktuell.</summary>
     [Test]
     procedure WritesThenCurrent;
+    /// <summary>mcp.promptLanguage bestimmt auch die Sprache des Abschnitts.</summary>
+    [Test]
+    procedure SectionFollowsPromptLanguage;
     /// <summary>Ohne Schreiben bleibt die Platte unberührt, der Stand ist „fehlt“.</summary>
     [Test]
     procedure ReadOnlyLeavesDisk;
@@ -35,6 +38,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
@@ -87,6 +91,19 @@ begin
   mFiles := TShellInstructions.Run(FFolder, mSettings, False);
   Assert.AreEqual(Ord(TInstructionsState.Current), Ord(mFiles[0].State), 'zweiter Lauf aktuell');
   Assert.AreEqual(0, TRuleInstructionFiles.StaleCount(mFiles));
+end;
+
+procedure TShellInstructionsTests.SectionFollowsPromptLanguage;
+var
+  mSettings: TServerSettings;
+  mMcp: TMcpSettings;
+begin
+  mSettings := TLinterSettings.Load(FFolder);
+  Assert.Contains(TShellInstructions.Run(FFolder, mSettings, False)[0].NewSection, '## Prüfregeln');
+  mMcp := TMcpSettings.From(mSettings);
+  mMcp.PromptLanguage := 'en';
+  mMcp.StoreIn(mSettings);
+  Assert.Contains(TShellInstructions.Run(FFolder, mSettings, False)[0].NewSection, '## Code rules');
 end;
 
 procedure TShellInstructionsTests.ReadOnlyLeavesDisk;

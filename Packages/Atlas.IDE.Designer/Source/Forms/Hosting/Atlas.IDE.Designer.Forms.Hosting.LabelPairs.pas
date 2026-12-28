@@ -320,7 +320,7 @@ end;
 constructor TAtlasIdeLabelPairs.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FCreated := TAtlasDesignerCreated.Create(nil);
   FBounds := TDictionary<string, TRect>.Create;
   FNotification := TNotification.Create;
@@ -603,7 +603,7 @@ begin
     Exit;
   end;
   mSettings := TAtlasSettings.Current;
-  FSnapshot.Take(mEditor.FileName, mRoot);
+  FSnapshot.Take(mRoot);
   FCreated.Clear;
   mCount := 0;
   mBitmap := TBitmap.Create;
@@ -627,6 +627,7 @@ begin
     end;
     TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   finally
+    FSnapshot.Keep;
     FBusy := False;
     mBitmap.Free;
   end;
@@ -721,7 +722,7 @@ begin
   end;
   mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
   mSettings := TAtlasSettings.Current;
-  FSnapshot.Take(mEditor.FileName, mRoot);
+  FSnapshot.Take(mRoot);
   FCreated.Clear;
   mBitmap := TBitmap.Create;
   FBusy := True;
@@ -733,6 +734,7 @@ begin
     end;
     mSurface.Modified;
   finally
+    FSnapshot.Keep;
     FBusy := False;
     mBitmap.Free;
   end;
@@ -790,6 +792,7 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mSurface: IAtlasDesignSurface;
+  mUndone: string;
 begin
   if not CanUndo or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
@@ -800,16 +803,19 @@ begin
     // Erst die erzeugten Labels löschen (nur die noch lebenden dieses Formulars), dann die Lage der übrigen
     // zurücksetzen.
     mSurface := TAtlasIdeDesignSurfaces.Wrap(TAtlasDesignerAccess.DesignerOf(mEditor));
-    if mSurface <> nil then
+    if (mSurface <> nil) and (FCreated.Undo(mSurface) > 0) then
     begin
-      FCreated.Undo(mSurface);
+      mSurface.Modified;
     end;
-    FSnapshot.Restore;
+    mUndone := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsUndone);
+    if not UndoBounds(FSnapshot, mUndone) then
+    begin
+      Say(mUndone);
+    end;
   finally
     FBusy := False;
   end;
   Remember(mRoot);
-  Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsUndone));
 end;
 
 procedure TAtlasIdeLabelPairs.Execute(ACommand: TAtlasPairsCommand);
@@ -834,7 +840,8 @@ end;
 
 function TAtlasIdeLabelPairs.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore or FCreated.Holds(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active) or
+    FCreated.Holds(TAtlasIdeDesignSurfaces.Active);
 end;
 
 class function TAtlasIdeLabelPairs.CanCreate: Boolean;

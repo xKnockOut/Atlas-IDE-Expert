@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Configuration.Internals.Reader.Tests;
+﻿unit Atlas.Common.Configuration.Reader.Tests;
 
 // Tests für den Leser von atlas.json und die Abschnittstabellen: Objekte mit
 // Wahrheitswerten, festen Werten und eigenen Gliedern, unbekannte Schlüssel
@@ -50,18 +50,18 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
-  Atlas.Common.Configuration.Internals.JsonTree,
-  Atlas.Common.Configuration.Internals.Reader,
-  Atlas.Common.Configuration.Internals.GeneralOptions,
-  Atlas.Common.Configuration.Internals.RuleOptions,
-  Atlas.Common.Configuration.Internals.McpOptions,
-  Atlas.Common.Configuration.Internals.EditorOptions,
-  Atlas.Common.Configuration.Internals.RefactoringOptions,
-  Atlas.Common.Configuration.Internals.WorkflowOptions,
-  Atlas.Common.Configuration.Internals.AnalysisOptions,
-  Atlas.Common.Configuration.Internals.ProjectOptions,
-  Atlas.Common.Configuration.Internals.SuggestionOptions,
-  Atlas.Common.Configuration.Internals.TestListOptions;
+  Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.Configuration.Reader,
+  Atlas.Common.Configuration.Sections.General,
+  Atlas.Common.Configuration.Sections.Rules,
+  Atlas.Common.Configuration.Sections.Assistants,
+  Atlas.Common.Configuration.Sections.Editor,
+  Atlas.Common.Configuration.Sections.Refactoring,
+  Atlas.Common.Configuration.Sections.Workflow,
+  Atlas.Common.Configuration.Sections.Analysis,
+  Atlas.Common.Configuration.Sections.Project,
+  Atlas.Common.Configuration.Sections.Suggestion,
+  Atlas.Common.Configuration.Sections.TestList;
 
 /// <summary>Liest das Objekt unter "x" in AText mit einem Wahrheitswert "on" und einer Auswahl "mode"
 /// (ask, always); liefert die Meldungen.</summary>
@@ -88,8 +88,8 @@ end;
 
 function AllSections: TArray<TConfigurationSection>;
 begin
-  Result := GeneralSections + RuleSections + McpSections + EditorSections + RefactoringSections + WorkflowSections +
-    AnalysisSections + ProjectSections + SuggestionSections + TestListSections;
+  Result := GeneralSections + RuleSections + AssistantSections + EditorSections + RefactoringSections +
+    WorkflowSections + AnalysisSections + ProjectSections + SuggestionSections + TestListSections;
 end;
 
 { TConfigurationReaderTests }

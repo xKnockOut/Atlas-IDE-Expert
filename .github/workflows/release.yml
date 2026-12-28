@@ -131,21 +131,41 @@ jobs:
           SIGN_CERT_BASE64: ${{ secrets.SIGN_CERT_BASE64 }}
           SIGN_CERT_PASSWORD: ${{ secrets.SIGN_CERT_PASSWORD }}
         run: |
+          # Bestandteile anderer Hersteller behalten deren Signatur; AtlasUpdate kennt ihre Herausgeber (cForeignFiles in
+          # Atlas.Common.Updates.Prepare, #4373) und lehnte ein Paket mit einer anderen oder ohne Signatur ab.
+          $foreign = @{ 'Output\Win64\Release\Bin\WebView2Loader.dll' = 'Microsoft Corporation' }
+          foreach ($file in $foreign.Keys | Where-Object { Test-Path $_ }) {
+            $signature = Get-AuthenticodeSignature $file
+            $publisher = if ($signature.SignerCertificate) { $signature.SignerCertificate.GetNameInfo('SimpleName', $false) }
+            if ($signature.Status -ne 'Valid' -or $publisher -ne $foreign[$file]) {
+              throw "$file ist nicht von $($foreign[$file]) signiert (Status $($signature.Status), Herausgeber '$publisher')"
+            }
+          }
+          $store = 'Cert:\CurrentUser\My'
+          $known = @(Get-ChildItem $store | ForEach-Object Thumbprint)
+          $imported = @()
           $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_CERT_BASE64))
           try {
+            # Über den Zertifikatspeicher statt mit /f und /p: Die Befehlszeile mit dem Kennwort läse jeder Prozess mit.
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_CERT_BASE64))
+            $password = ConvertTo-SecureString $env:SIGN_CERT_PASSWORD -AsPlainText -Force
+            $imported = @(Import-PfxCertificate -FilePath $pfx -CertStoreLocation $store -Password $password)
+            $signer = $imported | Where-Object HasPrivateKey | Select-Object -First 1
+            if (-not $signer) { throw 'SIGN_CERT_BASE64 enthält kein Zertifikat mit privatem Schlüssel' }
             # AtlasUpdate.exe zuerst mitsigniert: Signiert prüft sie jedes Update auf denselben Herausgeber (#1519).
-            # WebView2Loader.dll (Microsoft) bekommt dieselbe Signatur, sonst lehnt AtlasUpdate das Update ab.
             $files = @('Output\Win64\Release\Bin\AtlasServer.exe', 'Output\Win64\Release\Bin\AtlasUpdate.exe',
-              'Output\Win64\Release\Bin\AtlasMonitor.exe', 'Output\Win64\Release\Bin\WebView2Loader.dll') +
+              'Output\Win64\Release\Bin\AtlasMonitor.exe') +
               @(Get-ChildItem 'Output\Win32\Release\Bpl\Atlas.IDE.*.bpl', 'Output\Win64\Release\Bpl\Atlas.IDE.*.bpl' -ErrorAction SilentlyContinue | ForEach-Object FullName)
             foreach ($file in $files) {
-              signtool sign /f $pfx /p $env:SIGN_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 $file
+              signtool sign /sha1 $signer.Thumbprint /fd sha256 /tr http://timestamp.digicert.com /td sha256 $file
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             "signed=true" >> $env:GITHUB_OUTPUT
           } finally {
-            Remove-Item $pfx -Force
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+            # Nur was dieser Schritt eingetragen hat; ein dort schon vorhandenes Zertifikat bleibt.
+            $imported | Where-Object { $_.Thumbprint -notin $known } |
+              ForEach-Object { Remove-Item "$store\$($_.Thumbprint)" -DeleteKey -Force }
           }
       - name: Installationspaket packen (#495)
         shell: pwsh

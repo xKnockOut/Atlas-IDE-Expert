@@ -26,6 +26,7 @@ unit Mcp.Prompts;
 interface
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -808,7 +809,7 @@ end;
 
 procedure TMcpPrompts.UseLanguage;
 begin
-  FEnglish := SameText(FSettings().McpPromptLanguage, 'en');
+  FEnglish := TMcpSettings.From(FSettings()).TextLanguage = TTextLanguage.English;
 end;
 
 procedure TMcpPrompts.Register;
@@ -822,7 +823,7 @@ begin
   FServer.OnPromptsEnabled :=
     function: Boolean
     begin
-      Result := FSettings().McpPrompts;
+      Result := TMcpSettings.From(FSettings()).Prompts;
     end;
   FServer.AddResourceTemplate('atlas://unit/{name}', 'Unit',
     'Gliederung und interface-Teil einer Unit des Projekts als Markdown (höchstens 64 KB).', 'text/markdown',
@@ -1187,7 +1188,7 @@ var
   mPrompt: TMcpPrompt;
 begin
   Result := nil;
-  for mCustom in FSettings().McpCustomPrompts do
+  for mCustom in TMcpSettings.From(FSettings()).CustomPrompts do
   begin
     mPrompt.Name := mCustom.Name;
     mPrompt.Description := mCustom.Description;

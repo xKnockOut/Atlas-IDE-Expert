@@ -1251,6 +1251,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.ReportTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Server.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Statistics.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Settings.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatisticsHistory.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatisticsText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatusTools.pas"/>

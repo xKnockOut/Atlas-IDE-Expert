@@ -53,6 +53,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.SpaceDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
@@ -241,7 +242,7 @@ end;
 constructor TAtlasIdeInsertSpace.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
 destructor TAtlasIdeInsertSpace.Destroy;
@@ -296,8 +297,12 @@ begin
   mRun.Axis := mOptions.Axis;
   mRun.Grow := TAtlasSettings.Current.DesignerInsertSpaceGrowParent;
   mRun.Untouched := nil;
-  FSnapshot.Take(mEditor.FileName, mRun.Root);
-  ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis), mAmount, nil);
+  FSnapshot.Take(mRun.Root);
+  try
+    ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis), mAmount, nil);
+  finally
+    FSnapshot.Keep;
+  end;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSpaceDone, [mAmount, mControls[0].Parent.Name]));
   if Length(mRun.Untouched) > 0 then
@@ -308,15 +313,12 @@ end;
 
 function TAtlasIdeInsertSpace.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore;
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
 end;
 
 procedure TAtlasIdeInsertSpace.Undo;
 begin
-  if FSnapshot.Restore then
-  begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSpaceUndone));
-  end;
+  UndoBounds(FSnapshot, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSpaceUndone));
 end;
 
 end.

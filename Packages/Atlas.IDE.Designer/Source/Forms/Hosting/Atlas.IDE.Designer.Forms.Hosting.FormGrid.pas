@@ -4,12 +4,14 @@
 /// TAtlasFormGrid; Partner kommen aus FocusControl, Grundlinien aus der Schrift (TAtlasIdeNearAlign.Baseline). Die neue
 /// Lage erscheint als Umriss; Enter (OK) übernimmt, Esc verwirft. Mit designer.arrangeForm.setTabOrder bekommen die
 /// Felder ihre bisherigen TabOrder-Werte in der neuen Reihenfolge. „Raster rückgängig“ stellt Lage
-/// (TAtlasDesignerSnapshot) und TabOrder wieder her. Nur im Hauptthread.</remarks>
+/// (TAtlasDesignerSnapshot) und TabOrder wieder her, soweit sie seitdem niemand geändert hat. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.FormGrid;
 
 interface
 
 uses
+  System.Types,
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
@@ -22,6 +24,16 @@ type
     FSnapshot: TAtlasDesignerSnapshot;
     FTabNames: TArray<string>;
     FTabOrders: TArray<Integer>;
+    /// <summary>TabOrder nach dem Anordnen; nur wenn sie noch gilt, geht sie zurück.</summary>
+    FTabAfter: TArray<Integer>;
+    /// <summary>TabOrder der Steuerelemente FTabNames in ARoot; -1 für fehlende.</summary>
+    function TabsNow(ARoot: TComponent): TArray<Integer>;
+    /// <summary>Hat das Anordnen die TabOrder geändert, und steht sie noch so?</summary>
+    function TabsUntouched: Boolean;
+    /// <summary>Setzt die TabOrder vor dem Anordnen in ARoot zurück.</summary>
+    procedure RestoreTabs(ARoot: TComponent);
+    /// <summary>Setzt AControls in ARoot auf ABounds und hält den Stand für „rückgängig“ fest.</summary>
+    procedure PutToGrid(ARoot: TComponent; const AControls: TArray<TControl>; const ABounds: TArray<TRect>);
     /// <summary>Setzt die TabOrder von AControls nach AOrder und merkt die alten für Rückgängig.</summary>
     procedure SetTabOrders(ARoot: TComponent; const AControls: TArray<TControl>; const AOrder: TArray<Integer>);
   public
@@ -41,17 +53,18 @@ type
 implementation
 
 uses
-  System.Types,
   System.TypInfo,
   System.UITypes,
   Vcl.Graphics,
   Vcl.StdCtrls,
   Vcl.Dialogs,
   ToolsAPI,
+  Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.FormGrid,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.NearAlign,
   Atlas.Plugin.Settings.Access,
@@ -120,7 +133,7 @@ end;
 constructor TAtlasIdeFormGrid.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
 destructor TAtlasIdeFormGrid.Destroy;
@@ -168,6 +181,80 @@ begin
       TWinControl(mFound).TabOrder := mOrders[mIndex];
     end;
   end;
+  FTabAfter := TabsNow(ARoot);
+end;
+
+function TAtlasIdeFormGrid.TabsNow(ARoot: TComponent): TArray<Integer>;
+var
+  mIndex: Integer;
+  mFound: TComponent;
+begin
+  Result := nil;
+  SetLength(Result, Length(FTabNames));
+  for mIndex := 0 to High(FTabNames) do
+  begin
+    mFound := ARoot.FindComponent(FTabNames[mIndex]);
+    Result[mIndex] := -1;
+    if mFound is TWinControl then
+    begin
+      Result[mIndex] := TWinControl(mFound).TabOrder;
+    end;
+  end;
+end;
+
+function TAtlasIdeFormGrid.TabsUntouched: Boolean;
+var
+  mSurface: IAtlasDesignSurface;
+  mNow: TArray<Integer>;
+  mIndex: Integer;
+  mChanged: Boolean;
+begin
+  mSurface := TAtlasIdeDesignSurfaces.Active;
+  Result := FSnapshot.Matches(mSurface);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mNow := TabsNow(mSurface.Root);
+  mChanged := False;
+  for mIndex := 0 to High(mNow) do
+  begin
+    Result := Result and (mNow[mIndex] = FTabAfter[mIndex]);
+    mChanged := mChanged or (FTabOrders[mIndex] <> FTabAfter[mIndex]);
+  end;
+  Result := Result and mChanged;
+end;
+
+procedure TAtlasIdeFormGrid.RestoreTabs(ARoot: TComponent);
+var
+  mIndex: Integer;
+  mFound: TComponent;
+begin
+  // TabOrder rückwärts: Jeder Wert schiebt die anderen, also in umgekehrter Reihenfolge zurück.
+  for mIndex := High(FTabNames) downto 0 do
+  begin
+    mFound := ARoot.FindComponent(FTabNames[mIndex]);
+    if mFound is TWinControl then
+    begin
+      TWinControl(mFound).TabOrder := FTabOrders[mIndex];
+    end;
+  end;
+end;
+
+procedure TAtlasIdeFormGrid.PutToGrid(ARoot: TComponent; const AControls: TArray<TControl>;
+  const ABounds: TArray<TRect>);
+var
+  mIndex: Integer;
+begin
+  FSnapshot.Take(ARoot);
+  try
+    for mIndex := 0 to High(AControls) do
+    begin
+      AControls[mIndex].BoundsRect := ABounds[mIndex];
+    end;
+  finally
+    FSnapshot.Keep;
+  end;
 end;
 
 procedure TAtlasIdeFormGrid.Execute;
@@ -178,7 +265,6 @@ var
   mSettings: TAtlasPluginSettings;
   mResult: TAtlasGridResult;
   mBitmap: TBitmap;
-  mIndex: Integer;
   mAccepted: Boolean;
   mKept: TAtlasDesignerKept;
 begin
@@ -214,13 +300,10 @@ begin
   begin
     Exit;
   end;
-  FSnapshot.Take(mEditor.FileName, mRoot);
-  for mIndex := 0 to High(mControls) do
-  begin
-    mControls[mIndex].BoundsRect := mResult.Bounds[mIndex];
-  end;
   FTabNames := nil;
   FTabOrders := nil;
+  FTabAfter := nil;
+  PutToGrid(mRoot, mControls, mResult.Bounds);
   if mSettings.DesignerArrangeFormSetTabOrder then
   begin
     SetTabOrders(mRoot, mControls, mResult.TabOrder);
@@ -231,32 +314,34 @@ end;
 
 function TAtlasIdeFormGrid.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore;
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active) or TabsUntouched;
 end;
 
 procedure TAtlasIdeFormGrid.Undo;
 var
-  mEditor: IOTAFormEditor;
-  mRoot, mComponent: TComponent;
-  mIndex: Integer;
+  mSurface: IAtlasDesignSurface;
+  mUndone: string;
 begin
-  if not CanUndo or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  if not CanUndo then
   begin
     Exit;
   end;
-  // TabOrder rückwärts: Jeder Wert schiebt die anderen, also in umgekehrter Reihenfolge zurück.
-  for mIndex := High(FTabNames) downto 0 do
+  mSurface := TAtlasIdeDesignSurfaces.Active;
+  if TabsUntouched then
   begin
-    mComponent := mRoot.FindComponent(FTabNames[mIndex]);
-    if mComponent is TWinControl then
-    begin
-      TWinControl(mComponent).TabOrder := FTabOrders[mIndex];
-    end;
+    RestoreTabs(mSurface.Root);
+    mSurface.Modified;
   end;
   FTabNames := nil;
   FTabOrders := nil;
-  FSnapshot.Restore;
-  Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGridUndone));
+  FTabAfter := nil;
+  mUndone := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGridUndone);
+  if not UndoBounds(FSnapshot, mUndone) then
+  begin
+    // Nur die TabOrder ging zurück: Die Felder selbst hat seitdem jemand verschoben.
+    Say(mUndone);
+    SayLeftAsIs(FSnapshot);
+  end;
 end;
 
 class function TAtlasIdeFormGrid.CanArrange: Boolean;

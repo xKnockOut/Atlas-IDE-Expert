@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -457,10 +458,13 @@ end;
 
 procedure TMcpPromptsTests.EnglishInstructions;
 var
+  mMcp: TMcpSettings;
   mText: string;
   mResult: TJSONObject;
 begin
-  FSettings.McpPromptLanguage := 'en';
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.PromptLanguage := 'en';
+  mMcp.StoreIn(FSettings);
   mText := Get('unit_review', '{"unit":"UI.Auftrag"}');
   Assert.Contains(mText, 'Review the unit UI.Auftrag');
   Assert.Contains(mText, 'Project conventions');
@@ -475,6 +479,7 @@ end;
 
 procedure TMcpPromptsTests.CustomPromptReplacesPlaceholdersAndIncludes;
 var
+  mMcp: TMcpSettings;
   mCustom: TMcpCustomPrompt;
   mArgument: TMcpCustomPromptArgument;
   mText: string;
@@ -491,7 +496,9 @@ begin
   mCustom.Arguments := [mArgument];
   mCustom.Text := 'Prüfe {unit} gründlich, {unbekannt} bleibt.';
   mCustom.Include := TArray<string>.Create('diagnostics', 'metrics', 'conventions');
-  FSettings.McpCustomPrompts := [mCustom];
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.CustomPrompts := [mCustom];
+  mMcp.StoreIn(FSettings);
   Assert.Contains(ListedNames, 'check_unit,');
   mResult := FServer.ListPrompts;
   try
@@ -510,21 +517,27 @@ end;
 
 procedure TMcpPromptsTests.CustomPromptCannotShadowBuiltin;
 var
+  mMcp: TMcpSettings;
   mCustom: TMcpCustomPrompt;
 begin
   mCustom := Default(TMcpCustomPrompt);
   mCustom.Name := 'unit_review';
   mCustom.Text := 'Eigener Text';
-  FSettings.McpCustomPrompts := [mCustom];
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.CustomPrompts := [mCustom];
+  mMcp.StoreIn(FSettings);
   Assert.AreEqual('unit_review,explain_form,write_tests,fix_finding,prepare_commit,', ListedNames);
   Assert.DoesNotContain(Get('unit_review', '{"unit":"UI.Auftrag"}'), 'Eigener Text');
 end;
 
 procedure TMcpPromptsTests.PromptsOffEmptyPromptsAndTemplates;
 var
+  mMcp: TMcpSettings;
   mResult: TJSONObject;
 begin
-  FSettings.McpPrompts := False;
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.Prompts := False;
+  mMcp.StoreIn(FSettings);
   Assert.AreEqual('', ListedNames);
   mResult := FServer.ListResourceTemplates;
   try
@@ -538,7 +551,9 @@ begin
   finally
     mResult.Free;
   end;
-  FSettings.McpPrompts := True;
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.Prompts := True;
+  mMcp.StoreIn(FSettings);
   mResult := FServer.ListResourceTemplates;
   try
     Assert.AreEqual(3, Integer(mResult.GetValue<TJSONArray>('resourceTemplates').Count));
