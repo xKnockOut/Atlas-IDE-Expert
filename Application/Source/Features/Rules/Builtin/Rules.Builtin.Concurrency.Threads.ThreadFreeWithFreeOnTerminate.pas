@@ -26,6 +26,7 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
   Atlas.Common.Findings.Contract,

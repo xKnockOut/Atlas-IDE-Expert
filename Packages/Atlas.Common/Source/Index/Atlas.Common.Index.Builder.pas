@@ -285,6 +285,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   System.Diagnostics;
 
 {$SCOPEDENUMS ON}
@@ -378,7 +379,7 @@ begin
     begin
       for mInclude in mUnit.Includes do
       begin
-        if SameText(mInclude, AFileName) then
+        if TPathKeys.Same(mInclude, AFileName) then
         begin
           mList.Add(mUnit);
           Break;
@@ -494,7 +495,7 @@ procedure TIndexCacheEntries.Add(const AFileName: string; const AEntry: TIndexCa
 begin
   TMonitor.Enter(FLock);
   try
-    FEntries.AddOrSetValue(AnsiUpperCase(AFileName), AEntry);
+    FEntries.AddOrSetValue(TPathKeys.KeyOf(AFileName), AEntry);
   finally
     TMonitor.Exit(FLock);
   end;
@@ -504,7 +505,7 @@ function TIndexCacheEntries.TryGet(const AFileName: string; out AEntry: TIndexCa
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FEntries.TryGetValue(AnsiUpperCase(AFileName), AEntry);
+    Result := FEntries.TryGetValue(TPathKeys.KeyOf(AFileName), AEntry);
   finally
     TMonitor.Exit(FLock);
   end;

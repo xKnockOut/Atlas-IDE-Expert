@@ -79,6 +79,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Paths,
   Editing.TestUnits,
@@ -113,7 +114,7 @@ begin
   end;
   for mIndex := 0 to High(FFiles) do
   begin
-    if SameText(FFiles[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(FFiles[mIndex].FileName, AFileName) then
     begin
       FFiles[mIndex].Edits := FFiles[mIndex].Edits + AEdits;
       Exit;
@@ -184,7 +185,7 @@ var
 begin
   for mItem in FFiles do
   begin
-    if SameText(mItem.FileName, AFileName) then
+    if TPathKeys.Same(mItem.FileName, AFileName) then
     begin
       Exit(mItem.Edits);
     end;

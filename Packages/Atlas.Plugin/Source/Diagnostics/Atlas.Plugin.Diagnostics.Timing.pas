@@ -235,48 +235,34 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TTimingText] of string = (
-    (' | Kontext ',
-     ' | Einträge ',
-     ', sichtbar ',
-     'Quelle ',
-     'Einträge',
-     'Schritt | letzte | Mittel | Maximum | Budget',
-     '# Atlas-Diagnosemodus (#479)',
-     'Erstellt: ',
-     ', Plattform: ',
-     'Budget (#409): Kontext %d ms, Quelle %d ms, Filtern und Sortieren %d ms, Zeichnen %d ms, bis zur Liste %d ms. (!) = über dem Budget.',
-     'Enthält keinen Quelltext; Dateinamen: ',
-     '## Zeiten in ms: letzte Abfrage, Mittelwert und Maximum der letzten %d',
-     '## Abfragen, neueste zuerst',
-     'Noch keine Abfrage gemessen.',
-     '## Einstellungen'),
-    (' | Context ',
-     ' | Entries ',
-     ', visible ',
-     'Source ',
-     'Entries',
-     'Step | last | mean | maximum | budget',
-     '# Atlas diagnostic mode (#479)',
-     'Created: ',
-     ', platform: ',
-     'Budget (#409): context %d ms, source %d ms, filter and sort %d ms, draw %d ms, until the list %d ms. (!) = over budget.',
-     'Contains no source code; file names: ',
-     '## Times in ms: last query, mean and maximum of the last %d',
-     '## Queries, newest first',
-     'No query measured yet.',
-     '## Settings'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TTimingText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TTimingText] of TAtlasUiText = (
+    (De: ' | Kontext '; En: ' | Context '),
+    (De: ' | Einträge '; En: ' | Entries '),
+    (De: ', sichtbar '; En: ', visible '),
+    (De: 'Quelle '; En: 'Source '),
+    (De: 'Einträge'; En: 'Entries'),
+    (De: 'Schritt | letzte | Mittel | Maximum | Budget'; En: 'Step | last | mean | maximum | budget'),
+    (De: '# Atlas-Diagnosemodus (#479)'; En: '# Atlas diagnostic mode (#479)'),
+    (De: 'Erstellt: '; En: 'Created: '),
+    (De: ', Plattform: '; En: ', platform: '),
+    (De: 'Budget (#409): Kontext %d ms, Quelle %d ms, Filtern und Sortieren %d ms, Zeichnen %d ms, bis zur Liste %d ' +
+      'ms. (!) = über dem Budget.';
+     En: 'Budget (#409): context %d ms, source %d ms, filter and sort %d ms, draw %d ms, until the list %d ms. (!) = ' +
+      'over budget.'),
+    (De: 'Enthält keinen Quelltext; Dateinamen: '; En: 'Contains no source code; file names: '),
+    (De: '## Zeiten in ms: letzte Abfrage, Mittelwert und Maximum der letzten %d';
+     En: '## Times in ms: last query, mean and maximum of the last %d'),
+    (De: '## Abfragen, neueste zuerst'; En: '## Queries, newest first'),
+    (De: 'Noch keine Abfrage gemessen.'; En: 'No query measured yet.'),
+    (De: '## Einstellungen'; En: '## Settings'));
 
 const
-  cStepNames: array[TAtlasLanguage, TAtlasTimingStep] of string = (
-    ('Kontext', 'Quelle', 'Filtern und Sortieren', 'Zeichnen', 'Bis zur Liste'),
-    ('Context', 'Source', 'Filter and sort', 'Draw', 'Until the list'));
+  cStepNames: array[TAtlasTimingStep] of TAtlasUiText = (
+    (De: 'Kontext'; En: 'Context'),
+    (De: 'Quelle'; En: 'Source'),
+    (De: 'Filtern und Sortieren'; En: 'Filter and sort'),
+    (De: 'Zeichnen'; En: 'Draw'),
+    (De: 'Bis zur Liste'; En: 'Until the list'));
   cNoValue = '–';
 
 function Invariant: TFormatSettings;
@@ -803,7 +789,7 @@ begin
   begin
     Result := Result + ', ' + AQuery.FileName;
   end;
-  Result := Result + UiText(TTimingText.Context) + TAtlasTimingRows.Ms(AQuery.ContextMs) +
+  Result := Result + cTexts[TTimingText.Context].Text + TAtlasTimingRows.Ms(AQuery.ContextMs) +
     Mark(TAtlasTimingBudget.Exceeded(TAtlasTimingStep.Context, AQuery.ContextMs));
   for mProvider in AQuery.Providers do
   begin
@@ -813,11 +799,11 @@ begin
   end;
   for mStep in [TAtlasTimingStep.FilterSort, TAtlasTimingStep.Draw, TAtlasTimingStep.FirstVisible] do
   begin
-    Result := Result + ' | ' + cStepNames[TAtlasTextLanguage.Current, mStep] + ' ' +
+    Result := Result + ' | ' + cStepNames[mStep].Text + ' ' +
       TAtlasTimingRows.Ms(AQuery.Value(mStep)) +
       Mark(TAtlasTimingBudget.Exceeded(mStep, AQuery.Value(mStep)));
   end;
-  Result := Result + UiText(TTimingText.Entries) + IntToStr(AQuery.Count) + UiText(TTimingText.Visible) +
+  Result := Result + cTexts[TTimingText.Entries].Text + IntToStr(AQuery.Count) + cTexts[TTimingText.Visible].Text +
     IntToStr(AQuery.Shown);
 end;
 
@@ -825,11 +811,11 @@ function RowCaption(const ARow: TAtlasTimingRow): string;
 begin
   case ARow.Kind of
     TAtlasTimingRowKind.Provider:
-      Result := UiText(TTimingText.Source) + ARow.Name;
+      Result := cTexts[TTimingText.Source].Text + ARow.Name;
     TAtlasTimingRowKind.Entries:
-      Result := UiText(TTimingText.Entries2);
+      Result := cTexts[TTimingText.Entries2].Text;
   else
-    Result := cStepNames[TAtlasTextLanguage.Current, ARow.Step];
+    Result := cStepNames[ARow.Step].Text;
   end;
 end;
 
@@ -853,7 +839,7 @@ procedure AddStepTable(ALines: TStrings; const AQueries: TArray<TAtlasQueryTimin
 var
   mRow: TAtlasTimingRow;
 begin
-  ALines.Add(UiText(TTimingText.StepLastMeanMaximumBudget));
+  ALines.Add(cTexts[TTimingText.StepLastMeanMaximumBudget].Text);
   ALines.Add('--- | --- | --- | --- | ---');
   for mRow in TAtlasTimingRows.Build(AQueries) do
   begin
@@ -874,22 +860,21 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(UiText(TTimingText.AtlasDiagnosticMode479));
+    mLines.Add(cTexts[TTimingText.AtlasDiagnosticMode479].Text);
     mLines.Add('');
-    mLines.Add(UiText(TTimingText.Created) + FormatDateTime('yyyy-mm-dd hh":"nn', AInput.Created));
-    mLines.Add(Format(cVersions, [AInput.AtlasVersion, AInput.IdeVersion]) + UiText(TTimingText.Platform) +
+    mLines.Add(cTexts[TTimingText.Created].Text + FormatDateTime('yyyy-mm-dd hh":"nn', AInput.Created));
+    mLines.Add(Format(cVersions, [AInput.AtlasVersion, AInput.IdeVersion]) + cTexts[TTimingText.Platform].Text +
       AInput.Platform);
-    mLines.Add(Format(UiText(TTimingText.Budget409ContextMsSource),
-      [TAtlasTimingBudget.cContextMs, TAtlasTimingBudget.cProviderMs,
+    mLines.Add(cTexts[TTimingText.Budget409ContextMsSource].Fmt([TAtlasTimingBudget.cContextMs,
+      TAtlasTimingBudget.cProviderMs,
       TAtlasTimingBudget.cFilterSortMs, TAtlasTimingBudget.cDrawMs, TAtlasTimingBudget.cFirstVisibleMs]));
-    mLines.Add(UiText(TTimingText.ContainsNoSourceCodeFile) + BoolToStr(AInput.FileNames, True) + '.');
+    mLines.Add(cTexts[TTimingText.ContainsNoSourceCodeFile].Text + BoolToStr(AInput.FileNames, True) + '.');
     mLines.Add('');
-    mLines.Add(Format(UiText(TTimingText.TimesInMsLastQuery),
-      [Length(AQueries)]));
+    mLines.Add(cTexts[TTimingText.TimesInMsLastQuery].Fmt([Length(AQueries)]));
     mLines.Add('');
     AddStepTable(mLines, AQueries);
     mLines.Add('');
-    mLines.Add(UiText(TTimingText.QueriesNewestFirst));
+    mLines.Add(cTexts[TTimingText.QueriesNewestFirst].Text);
     mLines.Add('');
     for mIndex := High(AQueries) downto 0 do
     begin
@@ -897,14 +882,14 @@ begin
     end;
     if Length(AQueries) = 0 then
     begin
-      mLines.Add(UiText(TTimingText.NoQueryMeasuredYet));
+      mLines.Add(cTexts[TTimingText.NoQueryMeasuredYet].Text);
     end;
     mLines.Add('');
     if AInput.Plugin <> '' then
     begin
       mLines.Add(AInput.Plugin);
     end;
-    mLines.Add(UiText(TTimingText.Settings));
+    mLines.Add(cTexts[TTimingText.Settings].Text);
     mLines.Add('');
     // Pfade (Serverpfad u. a.) wie im Fehlerbericht kürzen; Benutzer- und Rechnername ersetzen.
     mSettings := TAtlasBugReport.AnonymizePaths(AInput.Settings, nil, AInput.Identity);
@@ -916,7 +901,8 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Timing', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Timing', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.Timing (cStepNames)', cStepNames);
   TAtlasQueryTimings.FShared := TAtlasQueryTimings.Create;
 
 finalization

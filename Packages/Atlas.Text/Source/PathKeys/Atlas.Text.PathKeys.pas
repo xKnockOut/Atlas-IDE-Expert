@@ -31,19 +31,80 @@ const
   /// <summary>Trenner im Schlüssel, unter jedem System.</summary>
   cSeparator = '\';
 
+/// <summary>AChar (ASCII) wie im Schlüssel: groß, „/“ als „\“.</summary>
+function PlainKey(AChar: Char): Char;
+begin
+  Result := AChar;
+  if (AChar >= 'a') and (AChar <= 'z') then
+  begin
+    Result := Char(Ord(AChar) - (Ord('a') - Ord('A')));
+  end
+  else if AChar = '/' then
+  begin
+    Result := cSeparator;
+  end;
+end;
+
+/// <summary>Letztes Zeichen von APath ab AFirst, das im Schlüssel bleibt: Leerraum und Trenner am Ende zählen nicht,
+/// außer dem einzelnen „\“ und dem hinter dem Laufwerk („C:\“).</summary>
+function LastOf(const APath: string; AFirst: Integer): Integer;
+begin
+  Result := Length(APath);
+  while (Result > AFirst) and ((APath[Result] <= ' ') or CharInSet(APath[Result], [cSeparator, '/']) and
+    (APath[Result - 1] <> ':')) do
+  begin
+    Dec(Result);
+  end;
+end;
+
+/// <summary>ASCII-Pfad als Schlüssel in einem Durchgang; False, wenn ein anderes Zeichen vorkommt. Schlüssel werden bei
+/// jeder Suche nach einer Datei gebildet, und ein Schlüssel bleibt hier ohne neuen Text er selbst.</summary>
+function AsciiKey(const APath: string; AFirst, ALast: Integer; out AKey: string): Boolean;
+var
+  mIndex: Integer;
+  mIsKey: Boolean;
+begin
+  Result := True;
+  mIsKey := (AFirst = 1) and (ALast = Length(APath));
+  for mIndex := AFirst to ALast do
+  begin
+    if APath[mIndex] > #$007E then
+    begin
+      Exit(False);
+    end;
+    mIsKey := mIsKey and (APath[mIndex] = PlainKey(APath[mIndex]));
+  end;
+  if mIsKey then
+  begin
+    AKey := APath;
+    Exit;
+  end;
+  AKey := Copy(APath, AFirst, ALast - AFirst + 1);
+  for mIndex := 1 to Length(AKey) do
+  begin
+    AKey[mIndex] := PlainKey(AKey[mIndex]);
+  end;
+end;
+
 class function TPathKeys.KeyOf(const APath: string): string;
 var
-  mLength: Integer;
+  mFirst, mLast: Integer;
 begin
-  Result := AnsiUpperCase(StringReplace(Trim(APath), '/', cSeparator, [rfReplaceAll]));
-  mLength := Length(Result);
-  // Auch Leerraum vor dem Trenner am Ende: Der Schlüssel eines Schlüssels ist er selbst.
-  while (mLength > 1) and ((Result[mLength] <= ' ') or (Result[mLength] = cSeparator) and
-    (Result[mLength - 1] <> ':')) do
+  mFirst := 1;
+  while (mFirst <= Length(APath)) and (APath[mFirst] <= ' ') do
   begin
-    Dec(mLength);
+    Inc(mFirst);
   end;
-  SetLength(Result, mLength);
+  if mFirst > Length(APath) then
+  begin
+    Exit('');
+  end;
+  // Der Schlüssel eines Schlüssels ist er selbst.
+  mLast := LastOf(APath, mFirst);
+  if not AsciiKey(APath, mFirst, mLast, Result) then
+  begin
+    Result := AnsiUpperCase(StringReplace(Copy(APath, mFirst, mLast - mFirst + 1), '/', cSeparator, [rfReplaceAll]));
+  end;
 end;
 
 /// <summary>Druckbares ASCII-Zeichen: Nur solche fallen beim Schlüssel nie am Rand weg und haben eine feste
@@ -51,16 +112,6 @@ end;
 function IsPlain(AChar: Char): Boolean;
 begin
   Result := (AChar > ' ') and (AChar < #$007F);
-end;
-
-/// <summary>AChar (ASCII) wie im Schlüssel: groß, „/“ als „\“.</summary>
-function PlainKey(AChar: Char): Char;
-begin
-  Result := UpCase(AChar);
-  if Result = '/' then
-  begin
-    Result := cSeparator;
-  end;
 end;
 
 /// <summary>Zählt das letzte Zeichen von APath im Schlüssel, und zwar als gewöhnliches Zeichen? Leerraum und Trenner am

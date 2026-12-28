@@ -50,35 +50,18 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TSchemaCheckText] of string = (
-    ('passt zu keiner erlaubten Form',
-     'Wert ',
-     ' ist nicht erlaubt',
-     'kleiner als ',
-     'größer als ',
-     'fehlt',
-     'unbekannter Schlüssel',
-     'gehört in die Einstellungen "',
-     'erwartet ',
-     'kein gültiges JSON-Objekt',
-     'Schema nicht lesbar'),
-    ('matches none of the allowed forms',
-     'Value ',
-     ' is not allowed',
-     'less than ',
-     'greater than ',
-     'missing',
-     'unknown key',
-     'belongs in the settings "',
-     'expected ',
-     'not a valid JSON object',
-     'schema not readable'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TSchemaCheckText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TSchemaCheckText] of TAtlasUiText = (
+    (De: 'passt zu keiner erlaubten Form'; En: 'matches none of the allowed forms'),
+    (De: 'Wert '; En: 'Value '),
+    (De: ' ist nicht erlaubt'; En: ' is not allowed'),
+    (De: 'kleiner als '; En: 'less than '),
+    (De: 'größer als '; En: 'greater than '),
+    (De: 'fehlt'; En: 'missing'),
+    (De: 'unbekannter Schlüssel'; En: 'unknown key'),
+    (De: 'gehört in die Einstellungen "'; En: 'belongs in the settings "'),
+    (De: 'erwartet '; En: 'expected '),
+    (De: 'kein gültiges JSON-Objekt'; En: 'not a valid JSON object'),
+    (De: 'Schema nicht lesbar'; En: 'schema not readable'));
 
 function IsText(AValue: TJSONValue): Boolean;
 begin
@@ -241,7 +224,7 @@ begin
   end;
   if mMatches <> 1 then
   begin
-    Add(AIssues, APath, UiText(TSchemaCheckText.MatchesNoneOfTheAllowed));
+    Add(AIssues, APath, cTexts[TSchemaCheckText.MatchesNoneOfTheAllowed].Text);
   end;
 end;
 
@@ -260,7 +243,7 @@ begin
       Exit;
     end;
   end;
-  Add(AIssues, APath, UiText(TSchemaCheckText.Value) + AValue.ToJSON + UiText(TSchemaCheckText.IsNotAllowed));
+  Add(AIssues, APath, cTexts[TSchemaCheckText.Value].Text + AValue.ToJSON + cTexts[TSchemaCheckText.IsNotAllowed].Text);
 end;
 
 procedure CheckRange(AValue: TJSONValue; ASchema: TJSONObject; const APath: string; var AIssues: TArray<string>);
@@ -270,12 +253,12 @@ begin
   mBound := ASchema.GetValue('minimum');
   if (mBound is TJSONNumber) and (NumberOf(AValue) < NumberOf(mBound)) then
   begin
-    Add(AIssues, APath, UiText(TSchemaCheckText.LessThan) + mBound.ToJSON);
+    Add(AIssues, APath, cTexts[TSchemaCheckText.LessThan].Text + mBound.ToJSON);
   end;
   mBound := ASchema.GetValue('maximum');
   if (mBound is TJSONNumber) and (NumberOf(AValue) > NumberOf(mBound)) then
   begin
-    Add(AIssues, APath, UiText(TSchemaCheckText.GreaterThan) + mBound.ToJSON);
+    Add(AIssues, APath, cTexts[TSchemaCheckText.GreaterThan].Text + mBound.ToJSON);
   end;
 end;
 
@@ -292,7 +275,7 @@ begin
   begin
     if IsText(mItem) and (AObject.GetValue(mItem.Value) = nil) then
     begin
-      Add(AIssues, Child(APath, mItem.Value), UiText(TSchemaCheckText.Missing));
+      Add(AIssues, Child(APath, mItem.Value), cTexts[TSchemaCheckText.Missing].Text);
     end;
   end;
 end;
@@ -320,7 +303,7 @@ begin
   end
   else if (AAdditional is TJSONBool) and not TJSONBool(AAdditional).AsBoolean then
   begin
-    Add(AIssues, mPath, UiText(TSchemaCheckText.UnknownKey));
+    Add(AIssues, mPath, cTexts[TSchemaCheckText.UnknownKey].Text);
   end;
 end;
 
@@ -378,7 +361,7 @@ begin
     end;
     if IsText(mScope) and not SameText(mScope.Value, AScope) and not SameText(mScope.Value, 'both') then
     begin
-      Add(AIssues, mName, UiText(TSchemaCheckText.BelongsInTheSettings) + mScope.Value + '"');
+      Add(AIssues, mName, cTexts[TSchemaCheckText.BelongsInTheSettings].Text + mScope.Value + '"');
     end;
   end;
 end;
@@ -397,7 +380,7 @@ begin
   try
     if mRoot = nil then
     begin
-      Add(AIssues, '', UiText(TSchemaCheckText.NotAValidJSONObject));
+      Add(AIssues, '', cTexts[TSchemaCheckText.NotAValidJSONObject].Text);
     end
     else
     begin
@@ -409,7 +392,7 @@ begin
       end
       else
       begin
-        Add(AIssues, '', UiText(TSchemaCheckText.SchemaNotReadable));
+        Add(AIssues, '', cTexts[TSchemaCheckText.SchemaNotReadable].Text);
       end;
     end;
     Result := Length(AIssues) = 0;
@@ -437,7 +420,7 @@ begin
   end;
   if not TypeMatches(AValue, ASchema.GetValue('type'), mExpected) then
   begin
-    Add(AIssues, APath, UiText(TSchemaCheckText.Expected) + mExpected);
+    Add(AIssues, APath, cTexts[TSchemaCheckText.Expected].Text + mExpected);
     Exit;
   end;
   CheckEnum(AValue, ASchema.GetValue('enum'), APath, AIssues);
@@ -456,6 +439,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.SchemaCheck', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.SchemaCheck', cTexts);
 
 end.

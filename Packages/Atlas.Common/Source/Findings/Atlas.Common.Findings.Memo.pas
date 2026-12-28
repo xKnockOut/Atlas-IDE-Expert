@@ -136,6 +136,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TRuleFindingsMemo }
 
 constructor TRuleFindingsMemo.Create;
@@ -280,7 +283,7 @@ var
   mKey: string;
   mEntry: TEntry;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   mEntry.Text := AText;
   mEntry.Findings := Copy(AFindings);
   mEntry.Epoch := AEpoch;
@@ -304,7 +307,7 @@ function TRuleFindingsMemo.TryGet(const AFileName, AText: string; out AFindings:
 begin
   System.TMonitor.Enter(FLock);
   try
-    Result := Lookup(AnsiUpperCase(AFileName), AText, AFindings);
+    Result := Lookup(TPathKeys.KeyOf(AFileName), AText, AFindings);
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -317,7 +320,7 @@ var
   mEpoch: Integer;
   mCached, mClaimed: Boolean;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   repeat
     System.TMonitor.Enter(FLock);
     try
@@ -356,7 +359,7 @@ var
   mKey, mText: string;
   mRunning: Boolean;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   repeat
     System.TMonitor.Enter(FLock);
     try

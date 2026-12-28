@@ -27,6 +27,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
   Rules.Trees,

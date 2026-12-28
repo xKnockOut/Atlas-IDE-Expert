@@ -148,6 +148,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.GroupProjects,
   Atlas.Common.Architecture.UsesGraph,
   System.Classes,
@@ -390,7 +391,7 @@ begin
   end;
   for mProjectFile in GroupProjectsOf(FRoot, FMain, FLogger) do
   begin
-    if FMain.State.Project(mInfo) and SameText(mInfo.FileName, mProjectFile) then
+    if FMain.State.Project(mInfo) and TPathKeys.Same(mInfo.FileName, mProjectFile) then
     begin
       Continue;
     end;

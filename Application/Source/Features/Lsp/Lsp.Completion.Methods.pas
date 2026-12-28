@@ -57,6 +57,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Contract;
 
 type
@@ -174,7 +175,7 @@ function SourceOf(ARequest: TCompletionRequest; const AEventType: TResolvedSymbo
 begin
   ASource := '';
   Result := True;
-  if SameText(AEventType.FileName, ARequest.FileName) then
+  if TPathKeys.Same(AEventType.FileName, ARequest.FileName) then
   begin
     ASource := ARequest.Text;
   end

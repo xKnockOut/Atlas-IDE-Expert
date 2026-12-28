@@ -58,6 +58,7 @@ uses
   Lsp.LeakSetup,
   Atlas.Common.Localization.Texts,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Core.Workspace;
 
 {$SCOPEDENUMS ON}
@@ -133,8 +134,8 @@ var
 begin
   for mWorkspace in AWorkspaces.Items do
   begin
-    if mWorkspace.State.Project(mProject) and (SameFileName(mProject.FileName, AFileName) or
-      SameFileName(mProject.MainSource, AFileName)) then
+    if mWorkspace.State.Project(mProject) and (TPathKeys.Same(mProject.FileName, AFileName) or
+      TPathKeys.Same(mProject.MainSource, AFileName)) then
     begin
       Exit(mWorkspace);
     end;
@@ -198,7 +199,8 @@ begin
   try
     mDebug := TDprojReader.Load(AProject.FileName, mOptions);
     AInput.DebugDefines := mDebug.Defines;
-    AInput.OutputFolder := TShellLeakSetup.OutputFolderOf(AProject.FileName, TProjectPaths.PropertyOf(mDebug, 'DCC_ExeOutput'));
+    AInput.OutputFolder := TShellLeakSetup.OutputFolderOf(AProject.FileName, TProjectPaths.PropertyOf(mDebug,
+      'DCC_ExeOutput'));
   except
     on E: Exception do
     begin

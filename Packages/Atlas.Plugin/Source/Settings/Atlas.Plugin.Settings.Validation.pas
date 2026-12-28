@@ -51,17 +51,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TValidationText] of string = (
-    ('Kein gültiges JSON-Objekt',
-     'Zeile %d: %s'),
-    ('Not a valid JSON object',
-     'Line %d: %s'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TValidationText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TValidationText] of TAtlasUiText = (
+    (De: 'Kein gültiges JSON-Objekt'; En: 'Not a valid JSON object'),
+    (De: 'Zeile %d: %s'; En: 'Line %d: %s'));
 
 { TAtlasSettingIssue }
 
@@ -69,7 +61,7 @@ function TAtlasSettingIssue.Text: string;
 begin
   if Line >= 0 then
   begin
-    Result := Format(UiText(TValidationText.Line), [Line + 1, Message]);
+    Result := cTexts[TValidationText.Line].Fmt([Line + 1, Message]);
   end
   else
   begin
@@ -136,7 +128,7 @@ begin
     mIssue := Default(TAtlasSettingIssue);
     mIssue.Line := -1;
     mIssue.Character := -1;
-    mIssue.Message := UiText(TValidationText.NotAValidJSONObject);
+    mIssue.Message := cTexts[TValidationText.NotAValidJSONObject].Text;
     mIssue.Error := True;
     AIssues := [mIssue];
   end;
@@ -164,6 +156,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Validation', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Validation', cTexts);
 
 end.

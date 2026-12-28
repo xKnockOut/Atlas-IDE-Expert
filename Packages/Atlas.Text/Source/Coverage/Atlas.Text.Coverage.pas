@@ -71,6 +71,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Text.Xml;
 
 type
@@ -89,8 +90,8 @@ type
     FSourceFile: string;
     FSourceLines: TArray<TCoverageLine>;
     FJacocoFiles: TArray<TCoverageFile>;
-    procedure AddFile(var AFiles: TArray<TCoverageFile>; const AName: string;
-      const ALines: TArray<TCoverageLine>);
+    class procedure AddFile(var AFiles: TArray<TCoverageFile>; const AName: string;
+      const ALines: TArray<TCoverageLine>); static;
     procedure OpenElement(const AName: string);
     procedure CloseElement(const AName: string);
     procedure ReadLine;
@@ -100,17 +101,12 @@ type
     function Read(const AXml: string): TCoverageReport;
   end;
 
-function SlashPath(const APath: string): string;
-begin
-  Result := LowerCase(Trim(APath).Replace('\', '/'));
-end;
-
 function BareName(const APath: string): string;
 var
   mSlash: Integer;
 begin
-  Result := SlashPath(APath);
-  mSlash := Result.LastIndexOf('/');
+  Result := TPathKeys.KeyOf(APath);
+  mSlash := Result.LastIndexOf('\');
   if mSlash >= 0 then
   begin
     Result := Result.Substring(mSlash + 1);
@@ -175,7 +171,7 @@ var
   mPath, mName, mBare: string;
   mIndex, mBestLength, mBareIndex, mBareCount: Integer;
 begin
-  mPath := SlashPath(APath);
+  mPath := TPathKeys.KeyOf(APath);
   mBare := BareName(APath);
   Result := -1;
   mBestLength := 0;
@@ -183,7 +179,7 @@ begin
   mBareCount := 0;
   for mIndex := 0 to High(Files) do
   begin
-    mName := SlashPath(Files[mIndex].Name);
+    mName := TPathKeys.KeyOf(Files[mIndex].Name);
     if mName = '' then
     begin
       Continue;
@@ -192,7 +188,7 @@ begin
     begin
       Exit(mIndex);
     end;
-    if mPath.EndsWith('/' + mName) and (Length(mName) > mBestLength) then
+    if mPath.EndsWith('\' + mName) and (Length(mName) > mBestLength) then
     begin
       Result := mIndex;
       mBestLength := Length(mName);
@@ -300,7 +296,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TCoverageReader.AddFile(var AFiles: TArray<TCoverageFile>; const AName: string;
+class procedure TCoverageReader.AddFile(var AFiles: TArray<TCoverageFile>; const AName: string;
   const ALines: TArray<TCoverageLine>);
 var
   mIndex: Integer;
@@ -308,7 +304,7 @@ var
 begin
   for mIndex := 0 to High(AFiles) do
   begin
-    if SameText(SlashPath(AFiles[mIndex].Name), SlashPath(AName)) then
+    if TPathKeys.Same(AFiles[mIndex].Name, AName) then
     begin
       AFiles[mIndex].Lines := TCoverage.Normalized(AFiles[mIndex].Lines + ALines);
       Exit;

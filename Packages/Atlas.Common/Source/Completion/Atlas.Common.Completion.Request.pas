@@ -131,7 +131,8 @@ implementation
 uses
   System.Math,
   System.StrUtils,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 { TCompletionRequest }
 
@@ -265,11 +266,11 @@ function CachedLines(ACache: TDictionary<string, TArray<string>>; const AFileNam
 var
   mKey, mSource: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not ACache.TryGetValue(mKey, ALines) then
   begin
     ALines := nil;
-    if SameText(AFileName, AOwnFile) then
+    if TPathKeys.Same(AFileName, AOwnFile) then
     begin
       ALines := TextLines(AText);
     end

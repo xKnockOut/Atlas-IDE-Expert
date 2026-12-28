@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   Atlas.Common.Index.NameFacts,
   System.StrUtils,
@@ -42,6 +43,7 @@ uses
   Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
@@ -748,7 +750,7 @@ var
 begin
   Result := nil;
   AFixable := False;
-  if not ((ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) or
+  if not ((ASymbol.FileName = '') or TPathKeys.Same(ASymbol.FileName, FFileName) or
     SameText(ExtractFileName(ASymbol.FileName), ExtractFileName(FFileName))) then
   begin
     Exit;

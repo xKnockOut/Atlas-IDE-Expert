@@ -71,6 +71,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Rules.Derived,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees;
@@ -208,7 +209,7 @@ var
   mText: string;
   mFormat: TFileFormat;
 begin
-  if FLines.TryGetValue(UpperCase(AFileName), Result) then
+  if FLines.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -224,7 +225,7 @@ begin
     mText := TFileEncoding.Decode(mData, mFormat);
     Result := mText.Replace(#13#10, #10).Split([#10]);
   end;
-  FLines.Add(UpperCase(AFileName), Result);
+  FLines.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TPropertyChecker.DeclarationText(const ALocation: TSymbolLocation): string;

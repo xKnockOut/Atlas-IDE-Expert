@@ -30,6 +30,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,

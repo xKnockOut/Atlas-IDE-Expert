@@ -29,11 +29,13 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
@@ -152,7 +154,7 @@ var
 begin
   Result := False;
   if ASymbol.IsParameter or (ASymbol.SymbolKind <> TIndexSymbolKind.Variable) or ((ASymbol.Kind <>
-    TResolvedKind.Local) and not SameText(ASymbol.FileName, FScope.FileName)) then
+    TResolvedKind.Local) and not TPathKeys.Same(ASymbol.FileName, FScope.FileName)) then
   begin
     Exit;
   end;

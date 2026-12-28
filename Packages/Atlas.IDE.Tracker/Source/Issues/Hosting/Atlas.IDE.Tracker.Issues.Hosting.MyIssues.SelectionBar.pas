@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Selection,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks;
 
 type
   /// <summary>Zeichenfläche der Liste, die Esc meldet.</summary>
@@ -164,6 +164,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Winapi.Windows,
   System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog,

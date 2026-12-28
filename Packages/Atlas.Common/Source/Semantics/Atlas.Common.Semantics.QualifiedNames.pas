@@ -58,6 +58,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
@@ -209,7 +210,7 @@ end;
 /// <summary>Ist ASymbol in der Datei AFileName mit dem Baum ATree deklariert?</summary>
 function InOwnFile(const ASymbol: TResolvedSymbol; ATree: TSyntaxTree; const AFileName: string): Boolean;
 begin
-  Result := (ATree <> nil) and SameText(ASymbol.FileName, AFileName);
+  Result := (ATree <> nil) and TPathKeys.Same(ASymbol.FileName, AFileName);
 end;
 
 /// <summary>Index der Unit von ASymbol: die eigene Datei frisch aus dem Baum, andere aus dem Index.</summary>

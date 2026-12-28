@@ -102,6 +102,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.MemberTransfer,
   Editing.ExtractClass.Shared;
 

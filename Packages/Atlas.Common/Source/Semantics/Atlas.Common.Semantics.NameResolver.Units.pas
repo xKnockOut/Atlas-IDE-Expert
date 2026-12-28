@@ -131,6 +131,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Diagnostics,
+  Atlas.Text.PathKeys,
   Atlas.Common.Diagnostics.RequestScope;
 
 { TResolverUnits }
@@ -217,7 +218,7 @@ begin
   begin
     FChoices := TDictionary<string, string>.Create;
   end;
-  if not SameFileName(FChoiceFile, FPlace.Current.FileName) then
+  if not TPathKeys.Same(FChoiceFile, FPlace.Current.FileName) then
   begin
     FChoices.Clear;
     FChoiceFile := FPlace.Current.FileName;
@@ -547,7 +548,7 @@ var
   mHelpers, mNested: TList<Integer>;
   mPosition: Integer;
 begin
-  mKey := UpperCase(AUnit.FileName + '|' + AUnit.UnitName);
+  mKey := TPathKeys.KeyOf(AUnit.FileName) + UpperCase('|' + AUnit.UnitName);
   if FUnitTypes.TryGetValue(mKey, Result) and (Pointer(Result.Symbols) = Pointer(AUnit.Symbols)) then
   begin
     Exit;

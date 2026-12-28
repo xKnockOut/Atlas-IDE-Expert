@@ -63,6 +63,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Licenses.TextMatch,
   Atlas.Common.Projects.Paths;
 
@@ -146,9 +147,9 @@ begin
     begin
       for mFile in AFiles.ListFiles(AFolder, mMask) do
       begin
-        if not mSeen.ContainsKey(LowerCase(mFile)) then
+        if not mSeen.ContainsKey(TPathKeys.KeyOf(mFile)) then
         begin
-          mSeen.Add(LowerCase(mFile), True);
+          mSeen.Add(TPathKeys.KeyOf(mFile), True);
           Result := Result + [mFile];
         end;
       end;

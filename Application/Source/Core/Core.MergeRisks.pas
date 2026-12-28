@@ -171,6 +171,7 @@ uses
   System.JSON,
   System.Math,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
@@ -253,7 +254,7 @@ end;
 /// ohne Zeile, die sich verschieben kann.</summary>
 function KeyOf(const AFinding: TMergeRiskFinding; const APath: string): string;
 begin
-  Result := LowerCase(APath + #9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
+  Result := TPathKeys.KeyOf(APath) + LowerCase(#9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
 end;
 
 /// <summary>Steht AItem in AItems (Groß-/Kleinschreibung zählt)?</summary>
@@ -278,7 +279,7 @@ var
   mFolder: string;
 begin
   mFolder := AFolder.Replace('\', '/').TrimRight(['/']) + '/';
-  if not SameFileName(Copy(mFolder, Length(mFolder) - Length(APrefix), MaxInt), '/' + APrefix) then
+  if not TPathKeys.Same(Copy(mFolder, Length(mFolder) - Length(APrefix), MaxInt), '/' + APrefix) then
   begin
     Exit('');
   end;

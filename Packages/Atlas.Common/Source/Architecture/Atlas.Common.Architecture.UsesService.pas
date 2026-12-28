@@ -169,6 +169,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 type
   /// <summary>Baut bzw. gleicht im Hintergrund ab, bis nichts mehr gewünscht ist.</summary>
   TUsesGraphWorker = class(TThread)
@@ -274,7 +277,7 @@ end;
 
 class function TUsesGraphService.SameOptions(const A, B: TUsesGraphOptions): Boolean;
 begin
-  Result := (A.IncludeLibrary = B.IncludeLibrary) and SameText(A.Root, B.Root) and
+  Result := (A.IncludeLibrary = B.IncludeLibrary) and TPathKeys.Same(A.Root, B.Root) and
     SameText(string.Join(#1, A.Exclude), string.Join(#1, B.Exclude)) and
     SameText(string.Join(#1, A.Namespaces), string.Join(#1, B.Namespaces));
 end;

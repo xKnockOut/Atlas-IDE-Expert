@@ -65,28 +65,17 @@ procedure AssertInBothLanguages(const AGerman, AEnglish: string; const AText: TF
 implementation
 
 uses
+  Atlas.Text.Bilingual,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Completion.Hosting.Texts;
 
-function Placeholders(const AText: string): string;
-var
-  mIndex: Integer;
-begin
-  // %d und %s in Reihenfolge, z. B. "ds".
-  Result := '';
-  for mIndex := 1 to Length(AText) - 1 do
-  begin
-    if AText[mIndex] = '%' then
-    begin
-      Result := Result + AText[mIndex + 1];
-    end;
-  end;
-end;
-
 procedure AssertTextPair(const AGerman, AEnglish: string; AIndex: Integer);
+var
+  mText: TBilingualText;
 begin
-  Assert.IsTrue((AGerman <> '') and (AEnglish <> ''), AIndex.ToString);
-  Assert.AreEqual(Placeholders(AGerman), Placeholders(AEnglish), AGerman + ' / ' + AEnglish);
+  mText.De := AGerman;
+  mText.En := AEnglish;
+  Assert.IsTrue(mText.IsComplete, AIndex.ToString + ': ' + AGerman + ' / ' + AEnglish);
 end;
 
 procedure AssertModuleName(const AGerman, AEnglish: string; const AText: TFunc<string>);
@@ -191,8 +180,7 @@ begin
       mGerman := TAtlasStrings.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
       mEnglish := TAtlasStrings.Text(mId);
-      Assert.IsTrue((mGerman <> '') and (mEnglish <> ''), Ord(mId).ToString);
-      Assert.AreEqual(Placeholders(mGerman), Placeholders(mEnglish), mGerman + ' / ' + mEnglish);
+      AssertTextPair(mGerman, mEnglish, Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;

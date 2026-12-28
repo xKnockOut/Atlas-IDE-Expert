@@ -83,6 +83,7 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.CacheHousekeeping,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 type
@@ -164,7 +165,7 @@ end;
 function TCoreWorkspaceCache.Lock(const AFiles: TCoreCacheFiles; const AOrigin: string;
   const ASettings: TServerSettings): Boolean;
 begin
-  if SameText(AFiles.ProjectFile, FCacheLockFile) and (FCacheLock <> nil) then
+  if TPathKeys.Same(AFiles.ProjectFile, FCacheLockFile) and (FCacheLock <> nil) then
   begin
     Report(AFiles.ProjectFile, TIndexProcessInfo.cStateBuilding, True, cTexts[TWorkspaceCacheText.Updating].Text);
     Exit(True);
@@ -215,7 +216,7 @@ var
 begin
   TMonitor.Enter(FLock);
   try
-    if (FProcessEntry = nil) or not SameText(FProcessEntry.CacheFile, ACacheFile) then
+    if (FProcessEntry = nil) or not TPathKeys.Same(FProcessEntry.CacheFile, ACacheFile) then
     begin
       FreeAndNil(FProcessEntry);
       mIdentity := FSetup.ProcessIdentity;

@@ -23,19 +23,17 @@ type
 implementation
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasTypingText] of string = (
-    ('Gelernte Vorschläge anzeigen …'),
-    ('Show learned suggestions …'));
+  cTexts: array[TAtlasTypingText] of TAtlasUiText = (
+    (De: 'Gelernte Vorschläge anzeigen …'; En: 'Show learned suggestions …'));
 
 { TAtlasTypingTexts }
 
 class function TAtlasTypingTexts.Text(AId: TAtlasTypingText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.Texts', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.Texts', cTexts);
 
 end.

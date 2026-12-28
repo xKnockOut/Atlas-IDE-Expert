@@ -137,6 +137,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
@@ -282,11 +283,11 @@ begin
   Result := nil;
   for mFileName in AWorkspace.State.ProjectFiles do
   begin
-    if ASeen.ContainsKey(AnsiLowerCase(mFileName)) then
+    if ASeen.ContainsKey(TPathKeys.KeyOf(mFileName)) then
     begin
       Continue;
     end;
-    ASeen.Add(AnsiLowerCase(mFileName), True);
+    ASeen.Add(TPathKeys.KeyOf(mFileName), True);
     if not (AWorkspace.Configuration.Settings.ExcludeTests and IsIndexedTestUnit(mFileName)) then
     begin
       Result := Result + [mFileName];

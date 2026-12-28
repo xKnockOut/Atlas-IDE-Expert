@@ -274,7 +274,7 @@ begin
   begin
     mFiles := FFiles[mName];
   end;
-  if (mFiles = nil) or not SameText(mFiles[High(mFiles)], AFileName) then
+  if (mFiles = nil) or not TPathKeys.Same(mFiles[High(mFiles)], AFileName) then
   begin
     FFiles.AddOrSetValue(mName, mFiles + [AFileName]);
   end;

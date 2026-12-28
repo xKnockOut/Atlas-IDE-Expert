@@ -24,6 +24,9 @@ unit Atlas.Common.Localization.Texts;
 
 interface
 
+uses
+  Atlas.Text.Bilingual;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -32,9 +35,10 @@ type
   TTextLanguage = (German, English);
 
   /// <summary>Ein Text in beiden Sprachen; Eintrag einer Texttabelle.</summary>
-  TAtlasText = record
-    De: string;
-    En: string;
+  TAtlasText = TBilingualText;
+
+  /// <summary>Zugriff auf einen Text in der aktuellen Sprache des Prozesses.</summary>
+  TAtlasTextHelper = record helper for TBilingualText
     /// <summary>Text in der aktuellen Sprache (TAtlasLocale.Language).</summary>
     function Text: string;
     /// <summary>Text in ALanguage.</summary>
@@ -79,9 +83,6 @@ type
     class procedure Add(const AName: string; const ATexts: array of TAtlasText); static;
     /// <summary>Alle angemeldeten Texttabellen in der Reihenfolge der Anmeldung.</summary>
     class function Tables: TArray<TAtlasTextTable>; static;
-    /// <summary>Platzhalter von Format in AFormat als vergleichbarer Text, z. B. "0:s 1:d" (nach Argument
-    /// geordnet, doppelte einmal); '' ohne Platzhalter.</summary>
-    class function Placeholders(const AFormat: string): string; static;
     /// <summary>Übersetzungsfehler in ATable: leere Einträge und abweichende Platzhalter, je einer als Text mit
     /// Tabelle und Position; leer ohne Fehler.</summary>
     class function Problems(const ATable: TAtlasTextTable): TArray<string>; static;
@@ -90,33 +91,23 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  System.Generics.Collections,
-  System.Generics.Defaults,
-  Atlas.Text.Chars;
+  System.SysUtils;
 
-{ TAtlasText }
+{ TAtlasTextHelper }
 
-function TAtlasText.Text: string;
+function TAtlasTextHelper.Text: string;
 begin
   Result := TextIn(TAtlasLocale.Language);
 end;
 
-function TAtlasText.TextIn(ALanguage: TTextLanguage): string;
+function TAtlasTextHelper.TextIn(ALanguage: TTextLanguage): string;
 begin
-  if ALanguage = TTextLanguage.English then
-  begin
-    Result := En;
-  end
-  else
-  begin
-    Result := De;
-  end;
+  Result := Pick(ALanguage = TTextLanguage.English);
 end;
 
-function TAtlasText.Fmt(const AArgs: array of const): string;
+function TAtlasTextHelper.Fmt(const AArgs: array of const): string;
 begin
-  Result := Format(Text, AArgs);
+  Result := PickFmt(TAtlasLocale.Language = TTextLanguage.English, AArgs);
 end;
 
 { TAtlasLocale }
@@ -204,78 +195,6 @@ begin
   Result := FTables;
 end;
 
-// Liest den Platzhalter, der an AIndex (hinter dem %) beginnt, als "n:typ" nach AItem und setzt AIndex hinter den
-// Typbuchstaben. Ein Index "n:" setzt das Argument, sonst zählt Format weiter. False am Textende.
-function ReadPlaceholder(const AFormat: string; var AIndex, AArgument: Integer; out AItem: string): Boolean;
-var
-  mStart: Integer;
-begin
-  AItem := '';
-  mStart := AIndex;
-  AIndex := TTextChars.RunEnd(AFormat, AIndex, ['0'..'9']);
-  if (AIndex <= Length(AFormat)) and (AIndex > mStart) and (AFormat[AIndex] = ':') then
-  begin
-    AArgument := StrToInt(Copy(AFormat, mStart, AIndex - mStart));
-    Inc(AIndex);
-  end
-  else
-  begin
-    AIndex := mStart;
-  end;
-  // Breite und Genauigkeit überspringen.
-  AIndex := TTextChars.RunEnd(AFormat, AIndex, ['-', '.', '0'..'9']);
-  Result := AIndex <= Length(AFormat);
-  if Result then
-  begin
-    AItem := Format('%d:%s', [AArgument, LowerCase(AFormat[AIndex])]);
-    Inc(AArgument);
-    Inc(AIndex);
-  end;
-end;
-
-class function TAtlasTextTables.Placeholders(const AFormat: string): string;
-var
-  mFound: TList<string>;
-  mIndex, mArgument: Integer;
-  mItem: string;
-begin
-  mFound := TList<string>.Create;
-  try
-    mIndex := 1;
-    mArgument := 0;
-    while mIndex <= Length(AFormat) do
-    begin
-      if AFormat[mIndex] <> '%' then
-      begin
-        Inc(mIndex);
-        Continue;
-      end;
-      Inc(mIndex);
-      if (mIndex <= Length(AFormat)) and (AFormat[mIndex] = '%') then
-      begin
-        Inc(mIndex);
-        Continue;
-      end;
-      if not ReadPlaceholder(AFormat, mIndex, mArgument, mItem) then
-      begin
-        Break;
-      end;
-      if not mFound.Contains(mItem) then
-      begin
-        mFound.Add(mItem);
-      end;
-    end;
-    mFound.Sort(TComparer<string>.Construct(
-      function(const A, B: string): Integer
-      begin
-        Result := CompareStr(A, B);
-      end));
-    Result := string.Join(' ', mFound.ToArray);
-  finally
-    mFound.Free;
-  end;
-end;
-
 class function TAtlasTextTables.Problems(const ATable: TAtlasTextTable): TArray<string>;
 var
   mIndex: Integer;
@@ -285,16 +204,12 @@ begin
   for mIndex := 0 to High(ATable.Texts) do
   begin
     mText := ATable.Texts[mIndex];
-    if (Trim(mText.De) = '') or (Trim(mText.En) = '') then
+    if not mText.IsComplete then
     begin
       // Für Entwickler im Test, nicht für Benutzer.
-      Result := Result + [Format('%s, Eintrag %d: Text fehlt (De "%s", En "%s")', // german-ok
+      Result := Result + [Format(
+        '%s, Eintrag %d: Text fehlt oder Platzhalter weichen ab (De "%s", En "%s")', // german-ok
         [ATable.Name, mIndex, mText.De, mText.En])];
-    end
-    else if Placeholders(mText.De) <> Placeholders(mText.En) then
-    begin
-      Result := Result + [Format('%s, Eintrag %d: Platzhalter "%s" gegen "%s" (%s)', // german-ok
-        [ATable.Name, mIndex, Placeholders(mText.De), Placeholders(mText.En), mText.De])];
     end;
   end;
 end;

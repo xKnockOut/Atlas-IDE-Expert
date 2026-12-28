@@ -77,6 +77,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 const
@@ -162,7 +163,7 @@ var
 begin
   for I := 0 to High(Items) do
   begin
-    if SameText(Items[I].Path, APath) then
+    if TPathKeys.Same(Items[I].Path, APath) then
     begin
       Exit(I);
     end;

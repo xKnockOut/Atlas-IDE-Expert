@@ -26,7 +26,9 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Editing.TypeAlias.Texts,
@@ -307,7 +309,7 @@ var
   mFirstSite: Integer;
 begin
   Result := '';
-  mOwn := SameText(ASource.FileName, Declaring.FileName);
+  mOwn := TPathKeys.Same(ASource.FileName, Declaring.FileName);
   if (ASource.Tree = nil) or (ASource.Offsets = nil) then
   begin
     Exit;
@@ -337,7 +339,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(Changes) do
   begin
-    if SameText(Changes[mIndex].FileName, Declaring.FileName) then
+    if TPathKeys.Same(Changes[mIndex].FileName, Declaring.FileName) then
     begin
       Result := mIndex;
     end;

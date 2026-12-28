@@ -162,6 +162,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Scip.Symbols;
 
 const
@@ -175,7 +176,7 @@ const
 
 class function TScipPaths.KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 class function TScipPaths.PositionKey(const APosition: TTextPosition): Int64;
@@ -193,7 +194,7 @@ begin
   begin
     mRoot := mRoot + '/';
   end;
-  Result := (mRoot <> '') and SameText(Copy(APath, 1, Length(mRoot)), mRoot);
+  Result := TPathKeys.IsInside(APath, mRoot);
   if Result then
   begin
     APath := Copy(APath, Length(mRoot) + 1, MaxInt);
@@ -302,7 +303,7 @@ begin
   begin
     mType := FUnit.Symbols[mPosition];
     if (mType.Kind in cOwnerKinds) and SameText(mType.QualifiedName, mSymbol.Container) and
-      SameText(mType.FileName, mSymbol.FileName) then
+      TPathKeys.Same(mType.FileName, mSymbol.FileName) then
     begin
       if mType.Range.Encloses(mSymbol.SelectionRange.StartPos) then
       begin
@@ -352,8 +353,7 @@ var
   mFound: Integer;
 begin
   Result := -1;
-  // Meist derselbe String: der Vergleich ohne Groß-/Kleinschreibung läuft sonst je Bezeichner.
-  if (AFileName = FUnit.FileName) or SameText(AFileName, FUnit.FileName) then
+  if TPathKeys.Same(AFileName, FUnit.FileName) then
   begin
     if FOwn.TryGetValue(TScipPaths.PositionKey(APosition), mFound) then
     begin
@@ -589,7 +589,7 @@ begin
   // Die meisten Ziele stehen in der eigenen Unit: ohne Sperre.
   mTable := AOwn;
   mIndex := AOwn.IndexOf(ADefinition.FileName, ADefinition.SelectionRange.StartPos, ADefinition.Container);
-  if (mIndex < 0) and not SameText(ADefinition.FileName, AOwn.UnitIndex.FileName) then
+  if (mIndex < 0) and not TPathKeys.Same(ADefinition.FileName, AOwn.UnitIndex.FileName) then
   begin
     System.TMonitor.Enter(FLock);
     try

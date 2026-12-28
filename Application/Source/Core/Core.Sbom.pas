@@ -104,6 +104,7 @@ uses
   System.DateUtils,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Localization.Texts,
@@ -417,7 +418,7 @@ begin
   end;
   for mOther in AGroup do
   begin
-    if not SameText(TPath.GetFullPath(mOther), TPath.GetFullPath(AProjectFile)) then
+    if not TPathKeys.Same(TPath.GetFullPath(mOther), TPath.GetFullPath(AProjectFile)) then
     begin
       Result.GroupProjects := Result.GroupProjects + [ReadProject(mOther)];
     end;

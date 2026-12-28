@@ -157,7 +157,8 @@ uses
   Mcp.CheckTools,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
@@ -450,21 +451,21 @@ begin
   try
     for mFileName in AGone do
     begin
-      mReplaced.AddOrSetValue(AnsiUpperCase(mFileName), True);
+      mReplaced.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     // Zuerst AUnits: Gibt es einen Unit-Namen in mehreren Dateien, gilt die zuerst aufgenommene.
     for mUnit in AUnits do
     begin
       Result.AddUnit(mUnit);
-      mReplaced.AddOrSetValue(AnsiUpperCase(mUnit.FileName), True);
+      mReplaced.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), True);
       if SavedUnit(AIndex, mUnit, mSaved) then
       begin
-        mReplaced.AddOrSetValue(AnsiUpperCase(mSaved.FileName), True);
+        mReplaced.AddOrSetValue(TPathKeys.KeyOf(mSaved.FileName), True);
       end;
     end;
     for mUnit in AIndex.Units do
     begin
-      if not mReplaced.ContainsKey(AnsiUpperCase(mUnit.FileName)) then
+      if not mReplaced.ContainsKey(TPathKeys.KeyOf(mUnit.FileName)) then
       begin
         Result.AddUnit(mUnit);
       end;

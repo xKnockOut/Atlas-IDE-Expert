@@ -65,6 +65,7 @@ uses
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.CaseCompletion,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Statements.Tokens,
   Atlas.Common.Localization.Texts,
@@ -216,7 +217,7 @@ end;
 
 function TCaseMissingEnumValueScan.OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
-  if SameText(AType.FileName, FFileName) then
+  if TPathKeys.Same(AType.FileName, FFileName) then
   begin
     AUnit := FResolver.ExtractedUnit(FContext.Tree, FFileName);
     Exit(True);

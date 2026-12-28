@@ -22,6 +22,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
@@ -93,7 +94,7 @@ begin
   end;
   for mItem in mConverted.Files do
   begin
-    if SameText(mItem.FileName, AScan.FileName) and (mItem.Edits <> nil) then
+    if TPathKeys.Same(mItem.FileName, AScan.FileName) and (mItem.Edits <> nil) then
     begin
       AFix.Title := TMethodWithoutSelf.ClassMethodTitle;
       AFix.Edits := mItem.Edits;

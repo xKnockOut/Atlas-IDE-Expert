@@ -76,6 +76,7 @@ uses
   System.Generics.Collections,
   System.StrUtils,
   Atlas.Text.Chars,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor;
 
@@ -313,9 +314,9 @@ begin
     FMissing.Add(mName);
     Exit;
   end;
-  if not FSeen.ContainsKey(UpperCase(mFound)) then
+  if not FSeen.ContainsKey(TPathKeys.KeyOf(mFound)) then
   begin
-    FSeen.Add(UpperCase(mFound), True);
+    FSeen.Add(TPathKeys.KeyOf(mFound), True);
     ScanText(mText, mFound, ADepth + 1);
   end;
 end;
@@ -367,7 +368,7 @@ function TScanRun.Run(const AText, AFileName: string): TConditionalScan;
 begin
   if AFileName <> '' then
   begin
-    FSeen.Add(UpperCase(AFileName), True);
+    FSeen.Add(TPathKeys.KeyOf(AFileName), True);
   end;
   ScanText(AText, AFileName, 0);
   Result.Sites := FSites.ToArray;

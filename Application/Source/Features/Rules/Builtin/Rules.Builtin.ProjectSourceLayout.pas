@@ -581,7 +581,7 @@ begin
     AEntry.Path));
   for mUnit in Project.Units do
   begin
-    if SameText(TProjectPaths.Normalize(mUnit.FileName), mEntryFile) and
+    if TProjectPaths.Same(mUnit.FileName, mEntryFile) and
       TProjectFileEdits.ReplaceReferenceEdit(ProjectText, mUnit.Line, ANewPath, AEntry.Form, AEntry.FormClass, mEdit)
     then
     begin

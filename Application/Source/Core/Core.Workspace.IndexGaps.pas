@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract;
 
 function IsProjectFile(const AProjectFiles: TArray<string>; const AFileName: string): Boolean;
@@ -42,7 +43,7 @@ begin
   Result := False;
   for mFileName in AProjectFiles do
   begin
-    if SameText(mFileName, AFileName) then
+    if TPathKeys.Same(mFileName, AFileName) then
     begin
       Exit(True);
     end;

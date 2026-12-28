@@ -271,6 +271,7 @@ var
 begin
   Assert.IsTrue(TScipPaths.Relative('C:\P', 'c:\p\Sub\X.pas', mPath));
   Assert.AreEqual('Sub/X.pas', mPath);
+  Assert.IsFalse(TScipPaths.Relative('C:\P', 'C:\P Alt\X.pas', mPath), 'Nachbarordner mit Leerzeichen');
   Assert.IsFalse(TScipPaths.Relative('C:\P', 'C:\Privat\X.pas', mPath), 'nur gleicher Anfang');
   Assert.AreEqual('C:/Privat/X.pas', mPath);
   Assert.IsFalse(TScipPaths.Relative('', 'X.pas', mPath));

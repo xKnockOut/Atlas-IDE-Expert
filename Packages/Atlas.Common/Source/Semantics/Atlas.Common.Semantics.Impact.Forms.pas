@@ -48,7 +48,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Dfm.FormFiles,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 /// <summary>Bindungen an ARanges der Formulardatei AFormFile mit dem Text AText.</summary>
 function BindingsIn(const AFormFile, AText: string; const ARanges: TArray<TTextRange>): TArray<TImpactFormBinding>;
@@ -97,7 +98,7 @@ function TImpactFormCache.ModelOf(const AFormFile: string; out AModel: TFormMode
 var
   mText: string;
 begin
-  if FModels.TryGetValue(UpperCase(AFormFile), AModel) then
+  if FModels.TryGetValue(TPathKeys.KeyOf(AFormFile), AModel) then
   begin
     Exit(True);
   end;
@@ -105,7 +106,7 @@ begin
   if Result then
   begin
     AModel := TFormModel.Create(mText);
-    FModels.Add(UpperCase(AFormFile), AModel);
+    FModels.Add(TPathKeys.KeyOf(AFormFile), AModel);
   end;
 end;
 

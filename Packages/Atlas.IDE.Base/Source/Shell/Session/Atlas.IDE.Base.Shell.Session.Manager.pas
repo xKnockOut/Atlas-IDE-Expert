@@ -152,17 +152,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TManagerText] of string = (
-    ('Vervollständigung: ',
-     'Gehe zu Definition: %s'),
-    ('Completion: ',
-     'Go to definition: %s'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TManagerText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TManagerText] of TAtlasUiText = (
+    (De: 'Vervollständigung: '; En: 'Completion: '),
+    (De: 'Gehe zu Definition: %s'; En: 'Go to definition: %s'));
 
 const
   // Unterscheidet sich vom gleichnamigen benutzerdefinierten LSP-Eintrag.
@@ -358,7 +350,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError(UiText(TManagerText.Completion) + E.Message);
+      ReportError(cTexts[TManagerText.Completion].Text + E.Message);
       ReportFailure(TAtlasFeature.Completion, E);
     end;
   end;
@@ -551,7 +543,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError(UiText(TManagerText.Completion) + E.Message);
+      ReportError(cTexts[TManagerText.Completion].Text + E.Message);
       ReportFailure(TAtlasFeature.Completion, E);
     end;
   end;
@@ -694,7 +686,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError(Format(UiText(TManagerText.GoToDefinitionFailed), [E.Message]));
+      ReportError(cTexts[TManagerText.GoToDefinitionFailed].Fmt([E.Message]));
       ReportFailure(TAtlasFeature.GoToDefinition, E);
       AFileName := '';
       ALineNum := 0;
@@ -739,6 +731,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Manager', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Manager', cTexts);
 
 end.

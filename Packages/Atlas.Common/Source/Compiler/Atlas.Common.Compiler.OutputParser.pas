@@ -34,6 +34,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 const
@@ -271,7 +272,7 @@ begin
   try
     for mItem in AItems do
     begin
-      mKey := LowerCase(mItem.FileName) + '|' + IntToStr(mItem.Line) + '|' + IntToStr(mItem.Column) + '|' +
+      mKey := TPathKeys.KeyOf(mItem.FileName) + '|' + IntToStr(mItem.Line) + '|' + IntToStr(mItem.Column) + '|' +
         mItem.Code + '|' + mItem.Text;
       if not mSeen.ContainsKey(mKey) then
       begin

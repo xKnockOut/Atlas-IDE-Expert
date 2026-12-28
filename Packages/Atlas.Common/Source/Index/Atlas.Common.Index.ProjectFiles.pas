@@ -48,6 +48,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Preprocessor;
 
 /// <summary>Symbole in Großschreibung, sortiert: Reihenfolge und Schreibweise ändern den Index nicht.</summary>
@@ -75,9 +76,9 @@ var
 
   procedure AddFile(const AFileName: string);
   begin
-    if (AFileName <> '') and not mSeen.ContainsKey(AnsiUpperCase(AFileName)) then
+    if (AFileName <> '') and not mSeen.ContainsKey(TPathKeys.KeyOf(AFileName)) then
     begin
-      mSeen.Add(AnsiUpperCase(AFileName), True);
+      mSeen.Add(TPathKeys.KeyOf(AFileName), True);
       mFound.Add(AFileName);
     end;
   end;
@@ -112,11 +113,11 @@ begin
   try
     for mFileName in ASkip do
     begin
-      mSeen.AddOrSetValue(AnsiUpperCase(mFileName), True);
+      mSeen.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     for mFolder in APaths do
     begin
-      mKey := AnsiUpperCase(ExcludeTrailingPathDelimiter(Trim(mFolder)));
+      mKey := TPathKeys.KeyOf(mFolder);
       if (mKey = '') or mFolders.ContainsKey(mKey) then
       begin
         Continue;
@@ -126,7 +127,7 @@ begin
       TArray.Sort<string>(mUnits);
       for mFileName in mUnits do
       begin
-        mKey := AnsiUpperCase(mFileName);
+        mKey := TPathKeys.KeyOf(mFileName);
         if mSeen.ContainsKey(mKey) then
         begin
           Continue;
@@ -162,7 +163,7 @@ end;
 
 class function TIndexProjectFiles.Signature(const AProject: TProjectInfo; const ACompilerVersion: string): string;
 begin
-  Result := AnsiUpperCase(AProject.FileName) + '|' + UpperCase(AProject.Config) + '|' +
+  Result := TPathKeys.KeyOf(AProject.FileName) + '|' + UpperCase(AProject.Config) + '|' +
     UpperCase(AProject.Platform) + '|' + ACompilerVersion + '|' + SortedKey(AProject.Defines) + '|' +
     AnsiUpperCase(String.Join(';', AProject.SearchPaths)) + '|' + UpperCase(String.Join(';', AProject.Namespaces)) +
     '|' + String.Join(';', TPascalPreprocessor.ProjectSwitches(AProject.Properties));

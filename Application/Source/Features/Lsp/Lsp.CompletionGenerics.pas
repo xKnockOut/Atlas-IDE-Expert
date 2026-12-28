@@ -82,6 +82,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Files,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Pascal.TokenCursor;
@@ -504,10 +505,10 @@ begin
   begin
     Exit;
   end;
-  if not AUnits.TryGetValue(UpperCase(AItem.SourceFile), mUnitInfo) then
+  if not AUnits.TryGetValue(TPathKeys.KeyOf(AItem.SourceFile), mUnitInfo) then
   begin
     // Die eigene Unit aus dem Baum, sie steht vielleicht noch nicht (aktuell) im Index.
-    if SameText(AItem.SourceFile, ARequest.FileName) and (ARequest.Tree <> nil) then
+    if TPathKeys.Same(AItem.SourceFile, ARequest.FileName) and (ARequest.Tree <> nil) then
     begin
       mUnitInfo := ARequest.UnitIndex;
     end
@@ -515,7 +516,7 @@ begin
     begin
       mUnitInfo := Default(TUnitIndex);
     end;
-    AUnits.Add(UpperCase(AItem.SourceFile), mUnitInfo);
+    AUnits.Add(TPathKeys.KeyOf(AItem.SourceFile), mUnitInfo);
   end;
   for mSymbol in mUnitInfo.Symbols do
   begin
@@ -653,7 +654,7 @@ var
   mParam: TGenericParam;
 begin
   Result := nil;
-  if SameText(AOwner.FileName, ARequest.FileName) then
+  if TPathKeys.Same(AOwner.FileName, ARequest.FileName) then
   begin
     Result := TCompletionGenerics.Params(ARequest.Lines, AOwner.SelectionRange.StartPos.Line,
       AOwner.SelectionRange.StartPos.Character);

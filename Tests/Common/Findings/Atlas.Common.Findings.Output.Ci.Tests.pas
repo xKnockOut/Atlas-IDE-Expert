@@ -215,6 +215,8 @@ begin
   mFile.Path := 'Teil\A.pas';
   Assert.AreEqual('Teil/A.pas', TCiOutput.RelativePath(mFile, 'D:\Anders'));
   Assert.AreEqual('Teil/A.pas', TCiOutput.RelativePath(mFile, ''));
+  mFile.FullPath := 'C:\Repo Alt\A.pas';
+  Assert.AreEqual('Teil/A.pas', TCiOutput.RelativePath(mFile, 'C:\Repo'), 'Nachbarordner mit Leerzeichen');
 end;
 
 procedure TFindingsOutputCiTests.GithubSummaryCountsAndLinks;

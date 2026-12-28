@@ -51,33 +51,23 @@ uses
   Atlas.Plugin.Localization.Language;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasGuiHandlesTextId] of string = (
-    ('Speicher: %s von %s GB · ',
-     'Speicher: %s GB · ',
-     '%s %s von %s',
-     'Speicher der IDE',
-     'Adressraum %s von %s GB, größter freier Block %s MB',
-     'Adressraum %s GB',
-     '%s (%d %%)',
-     '%s  ↑ %s seit %s',
-     'Zuwachs je Öffnen und Schließen: %s',
-     'Handles der IDE werden knapp',
-     'Die IDE belegt %s von %s %s-Objekten (%d %%). An der Grenze zeichnet sie schwarze Flächen und kann keine ' +
-     'Fenster mehr anlegen: jetzt speichern und die IDE neu starten.',
-     'Schwelle …'),
-    ('Memory: %s of %s GB · ',
-     'Memory: %s GB · ',
-     '%s %s of %s',
-     'Memory of the IDE',
-     'Address space %s of %s GB, largest free block %s MB',
-     'Address space %s GB',
-     '%s (%d %%)',
-     '%s  ↑ %s since %s',
-     'Growth per opening and closing: %s',
-     'The IDE is running out of handles',
-     'The IDE uses %s of %s %s objects (%d %%). At the limit it paints black areas and can no longer create ' +
-     'windows: save now and restart the IDE.',
-     'Threshold …'));
+  cTexts: array[TAtlasGuiHandlesTextId] of TAtlasUiText = (
+    (De: 'Speicher: %s von %s GB · '; En: 'Memory: %s of %s GB · '),
+    (De: 'Speicher: %s GB · '; En: 'Memory: %s GB · '),
+    (De: '%s %s von %s'; En: '%s %s of %s'),
+    (De: 'Speicher der IDE'; En: 'Memory of the IDE'),
+    (De: 'Adressraum %s von %s GB, größter freier Block %s MB';
+     En: 'Address space %s of %s GB, largest free block %s MB'),
+    (De: 'Adressraum %s GB'; En: 'Address space %s GB'),
+    (De: '%s (%d %%)'; En: '%s (%d %%)'),
+    (De: '%s  ↑ %s seit %s'; En: '%s  ↑ %s since %s'),
+    (De: 'Zuwachs je Öffnen und Schließen: %s'; En: 'Growth per opening and closing: %s'),
+    (De: 'Handles der IDE werden knapp'; En: 'The IDE is running out of handles'),
+    (De: 'Die IDE belegt %s von %s %s-Objekten (%d %%). An der Grenze zeichnet sie schwarze Flächen und kann keine ' +
+      'Fenster mehr anlegen: jetzt speichern und die IDE neu starten.';
+     En: 'The IDE uses %s of %s %s objects (%d %%). At the limit it paints black areas and can no longer create ' +
+      'windows: save now and restart the IDE.'),
+    (De: 'Schwelle …'; En: 'Threshold …'));
   cGdi = 'GDI';
   cUser = 'USER';
   cSeparator = ' · ';
@@ -96,7 +86,7 @@ end;
 /// <summary>Text AId mit AArgs in der Sprache der Oberfläche.</summary>
 function Fmt(AId: TAtlasGuiHandlesTextId; const AArgs: array of const): string;
 begin
-  Result := Format(cTexts[TAtlasTextLanguage.Current, AId], AArgs);
+  Result := cTexts[AId].Fmt(AArgs);
 end;
 
 /// <summary>Zahl in der Schreibweise der Oberfläche.</summary>
@@ -115,7 +105,7 @@ end;
 
 class function TAtlasGuiHandlesTexts.Caption(AId: TAtlasGuiHandlesTextId): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 class function TAtlasGuiHandlesTexts.Usage(const AName: string; AValue, ALimit: Integer): string;
@@ -231,7 +221,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.GuiHandlesTexts', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.GuiHandlesTexts', cTexts);
 
 end.

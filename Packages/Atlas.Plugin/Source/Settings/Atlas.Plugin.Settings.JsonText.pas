@@ -52,17 +52,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TJsonTextText] of string = (
-    ('atlas.json beginnt nicht mit einem Objekt',
-     'atlas.json: Objekt nicht geschlossen'),
-    ('atlas.json does not start with an object',
-     'atlas.json: object not closed'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TJsonTextText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TJsonTextText] of TAtlasUiText = (
+    (De: 'atlas.json beginnt nicht mit einem Objekt'; En: 'atlas.json does not start with an object'),
+    (De: 'atlas.json: Objekt nicht geschlossen'; En: 'atlas.json: object not closed'));
 
 type
   TMember = record
@@ -328,7 +320,7 @@ begin
   Scanner.SkipSpace(mOpen);
   if (mOpen > Length(Scanner.Text)) or (Scanner.Text[mOpen] <> '{') then
   begin
-    raise EArgumentException.Create(UiText(TJsonTextText.AtlasJsonDoesNotStart));
+    raise EArgumentException.Create(cTexts[TJsonTextText.AtlasJsonDoesNotStart].Text);
   end;
   for mIndex := 0 to High(Parts) do
   begin
@@ -374,7 +366,7 @@ var
 begin
   if AClose < 0 then
   begin
-    raise EArgumentException.Create(UiText(TJsonTextText.AtlasJsonObjectNotClosed));
+    raise EArgumentException.Create(cTexts[TJsonTextText.AtlasJsonObjectNotClosed].Text);
   end;
   if ACount > 0 then
   begin
@@ -583,6 +575,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.JsonText', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.JsonText', cTexts);
 
 end.

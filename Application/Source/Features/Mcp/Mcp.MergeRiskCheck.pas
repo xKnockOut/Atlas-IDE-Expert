@@ -43,7 +43,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 type
 {$SCOPEDENUMS ON}
@@ -115,7 +116,7 @@ begin
   begin
     for mUnit in AUnits do
     begin
-      if SameText(mUnit.FileName, mLocation.FileName) then
+      if TPathKeys.Same(mUnit.FileName, mLocation.FileName) then
       begin
         Exit(True);
       end;

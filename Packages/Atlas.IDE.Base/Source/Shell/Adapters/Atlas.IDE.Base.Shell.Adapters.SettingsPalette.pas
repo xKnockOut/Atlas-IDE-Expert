@@ -109,17 +109,14 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TPaletteText] of string = (
-    ('Einstellungen', 'Enter öffnet die Optionen · Alt+Enter schaltet einen Schnellschalter um',
-      'Einstellung nach @ eingeben, z. B. @minimap', 'Keine Einstellung gefunden.', 'an', 'aus'),
-    ('Settings', 'Enter opens the options · Alt+Enter flips a quick toggle',
-      'Type a setting after @, e.g. @minimap', 'No setting found.', 'on', 'off'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TPaletteText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TPaletteText] of TAtlasUiText = (
+    (De: 'Einstellungen'; En: 'Settings'),
+    (De: 'Enter öffnet die Optionen · Alt+Enter schaltet einen Schnellschalter um';
+     En: 'Enter opens the options · Alt+Enter flips a quick toggle'),
+    (De: 'Einstellung nach @ eingeben, z. B. @minimap'; En: 'Type a setting after @, e.g. @minimap'),
+    (De: 'Keine Einstellung gefunden.'; En: 'No setting found.'),
+    (De: 'an'; En: 'on'),
+    (De: 'aus'; En: 'off'));
 
 { TAtlasSettingsPaletteSource }
 
@@ -150,11 +147,11 @@ begin
   begin
     if FIsOn(AHit.Name) then
     begin
-      Result.Badge := UiText(TPaletteText.On);
+      Result.Badge := cTexts[TPaletteText.On].Text;
     end
     else
     begin
-      Result.Badge := UiText(TPaletteText.Off);
+      Result.Badge := cTexts[TPaletteText.Off].Text;
     end;
   end;
 end;
@@ -234,16 +231,16 @@ begin
   begin
     mItems := mItems + [ItemOf(mHit)];
   end;
-  mStatus := UiText(TPaletteText.Keys);
+  mStatus := cTexts[TPaletteText.Keys].Text;
   if mQuery = '' then
   begin
-    mStatus := UiText(TPaletteText.Prompt);
+    mStatus := cTexts[TPaletteText.Prompt].Text;
   end
   else if Length(mItems) = 0 then
   begin
-    mStatus := UiText(TPaletteText.NoHits);
+    mStatus := cTexts[TPaletteText.NoHits].Text;
   end;
-  FShow(TAtlasPaletteGroup.Create(UiText(TPaletteText.Title), mStatus, mQuery, mItems));
+  FShow(TAtlasPaletteGroup.Create(cTexts[TPaletteText.Title].Text, mStatus, mQuery, mItems));
 end;
 
 procedure TAtlasSettingsPaletteSource.Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
@@ -364,7 +361,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Adapters.SettingsPalette', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Adapters.SettingsPalette', cTexts);
 
 end.

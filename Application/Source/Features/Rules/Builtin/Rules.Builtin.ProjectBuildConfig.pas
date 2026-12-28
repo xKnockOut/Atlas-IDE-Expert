@@ -271,11 +271,7 @@ begin
     begin
       Continue;
     end;
-    mKey := UpperCase(TProjectPaths.Normalize(mFolder));
-    while (mKey <> '') and CharInSet(mKey[Length(mKey)], ['\', '/']) do
-    begin
-      Delete(mKey, Length(mKey), 1);
-    end;
+    mKey := TProjectPaths.KeyOf(mFolder);
     mGroup := 0;
     while (mGroup <= High(Result)) and (Result[mGroup].Folder <> mKey) do
     begin

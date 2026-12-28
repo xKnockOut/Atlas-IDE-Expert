@@ -152,7 +152,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.ItemList,
   Atlas.Plugin.Settings.WindowBars,
-  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Localization.Language,
   // System.Types für die Inline-Fassung von TList.Remove (H2443).
   System.Types,
   Atlas.Vcl.Controls.Menus;
@@ -161,9 +161,14 @@ type
   TControlAccess = class(TControl);
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasBarTextId] of string = (
-    ('Leiste anpassen', 'Alle zeigen', 'Statuszeile', 'Tastenzeile', 'Suchfeld', 'Gruppierung', 'Sortierung'),
-    ('Customize bar', 'Show all', 'Status line', 'Key line', 'Search field', 'Grouping', 'Sorting'));
+  cTexts: array[TAtlasBarTextId] of TAtlasUiText = (
+    (De: 'Leiste anpassen'; En: 'Customize bar'),
+    (De: 'Alle zeigen'; En: 'Show all'),
+    (De: 'Statuszeile'; En: 'Status line'),
+    (De: 'Tastenzeile'; En: 'Key line'),
+    (De: 'Suchfeld'; En: 'Search field'),
+    (De: 'Gruppierung'; En: 'Grouping'),
+    (De: 'Sortierung'; En: 'Sorting'));
 
 function DefaultStore(const AWindowId: string): TAtlasBarStore;
 begin
@@ -269,7 +274,7 @@ end;
 
 class function TAtlasBarCustomizer.Text(AId: TAtlasBarTextId): string;
 begin
-  Result := cTexts[TAtlasStrings.Language, AId];
+  Result := cTexts[AId].Text;
 end;
 
 function TAtlasBarCustomizer.IndexOf(const AId: string): Integer;
@@ -610,5 +615,8 @@ begin
   end;
   RefreshMenus(False);
 end;
+
+initialization
+  TAtlasTextLanguage.AddTable('Atlas.Vcl.Controls.BarCustomizer', cTexts);
 
 end.

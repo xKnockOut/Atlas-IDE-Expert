@@ -40,9 +40,9 @@ type
   TTextDiffText = (Line, FromLine);
 
 const
-  cTexts: array[TAtlasLanguage, TTextDiffText] of string = (
-    ('Zeile %d:', 'ab Zeile %d:'),
-    ('Line %d:', 'from line %d:'));
+  cTexts: array[TTextDiffText] of TAtlasUiText = (
+    (De: 'Zeile %d:'; En: 'Line %d:'),
+    (De: 'ab Zeile %d:'; En: 'from line %d:'));
 
 {$SCOPEDENUMS OFF}
 
@@ -52,8 +52,8 @@ class function TAtlasTextDiff.Lines(const AOld, ANew: string): TArray<string>;
 var
   mLabels: TTextDiffLabels;
 begin
-  mLabels.Line := cTexts[TAtlasTextLanguage.Current, TTextDiffText.Line];
-  mLabels.FromLine := cTexts[TAtlasTextLanguage.Current, TTextDiffText.FromLine];
+  mLabels.Line := cTexts[TTextDiffText.Line].Text;
+  mLabels.FromLine := cTexts[TTextDiffText.FromLine].Text;
   Result := TTextDiff.ChangedLines(TTextLines.SplitLines(AOld), TTextLines.SplitLines(ANew), mLabels, cMaxLines);
 end;
 
@@ -89,7 +89,7 @@ begin
       mFrom := Max(mDone, mHunk.NewStart - cContext);
       if (mIndex = 0) or (mFrom > mDone) then
       begin
-        mLines.Add(Format(cTexts[TAtlasTextLanguage.Current, TTextDiffText.FromLine], [mFrom + 1]));
+        mLines.Add(cTexts[TTextDiffText.FromLine].Fmt([mFrom + 1]));
       end;
       AppendMarked(mLines, '  ', mNew, mFrom, mHunk.NewStart);
       AppendMarked(mLines, '- ', mOld, mHunk.OldStart, mHunk.OldStart + mHunk.OldCount);
@@ -110,7 +110,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.TextDiff', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.TextDiff', cTexts);
 
 end.

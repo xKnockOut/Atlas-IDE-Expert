@@ -78,19 +78,10 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TWorkspaceEditsText] of string = (
-    ('Änderung in Zeile %d, der Text hat nur %d Zeilen',
-     'Änderung %d endet vor ihrem Anfang',
-     'Änderungen überlappen sich'),
-    ('Change in line %d, the text has only %d lines',
-     'Change %d ends before its start',
-     'Changes overlap'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TWorkspaceEditsText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TWorkspaceEditsText] of TAtlasUiText = (
+    (De: 'Änderung in Zeile %d, der Text hat nur %d Zeilen'; En: 'Change in line %d, the text has only %d lines'),
+    (De: 'Änderung %d endet vor ihrem Anfang'; En: 'Change %d ends before its start'),
+    (De: 'Änderungen überlappen sich'; En: 'Changes overlap'));
 
 { TLspFileOperation }
 
@@ -317,7 +308,7 @@ begin
   begin
     if (AEdits[mIndex].StartPos.Line > mLastLine) or (AEdits[mIndex].EndPos.Line > mLastLine) then
     begin
-      raise ELspEditError.CreateFmt(UiText(TWorkspaceEditsText.ChangeInLineTheText),
+      raise ELspEditError.CreateFmt(cTexts[TWorkspaceEditsText.ChangeInLineTheText].Text,
         [AEdits[mIndex].EndPos.Line + 1, mLastLine + 1]);
     end;
     mItems[mIndex].Range.StartOffset := TLspTextChanges.OffsetOf(mLines, AEdits[mIndex].StartPos);
@@ -326,7 +317,7 @@ begin
     mItems[mIndex].Index := mIndex;
     if mItems[mIndex].Range.EndOffset < mItems[mIndex].Range.StartOffset then
     begin
-      raise ELspEditError.CreateFmt(UiText(TWorkspaceEditsText.ChangeEndsBeforeItsStart), [mIndex + 1]);
+      raise ELspEditError.CreateFmt(cTexts[TWorkspaceEditsText.ChangeEndsBeforeItsStart].Text, [mIndex + 1]);
     end;
   end;
   TArray.Sort<TIndexedRange>(mItems, TComparer<TIndexedRange>.Construct(
@@ -343,7 +334,7 @@ begin
   begin
     if (mIndex > 0) and (mItems[mIndex].Range.StartOffset < mItems[mIndex - 1].Range.EndOffset) then
     begin
-      raise ELspEditError.Create(UiText(TWorkspaceEditsText.ChangesOverlap));
+      raise ELspEditError.Create(cTexts[TWorkspaceEditsText.ChangesOverlap].Text);
     end;
     Result[mIndex] := mItems[mIndex].Range;
   end;
@@ -389,6 +380,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.WorkspaceEdits', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.WorkspaceEdits', cTexts);
 
 end.

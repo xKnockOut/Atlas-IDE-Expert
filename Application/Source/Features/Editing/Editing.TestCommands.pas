@@ -49,6 +49,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
@@ -338,7 +339,7 @@ var
   mLines: TArray<string>;
 begin
   mLines := ASource.Lines;
-  if (AMember.FileName <> '') and not SameText(AMember.FileName, AFileName) then
+  if (AMember.FileName <> '') and not TPathKeys.Same(AMember.FileName, AFileName) then
   begin
     if not LoadText(AMember.FileName, mText) then
     begin

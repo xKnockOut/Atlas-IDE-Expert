@@ -40,59 +40,44 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TProfileText] of string = (
-    ('Tests (%d von %d Methoden getestet)',
-     'Keine Antwort des Atlas-Servers.',
-     'Die Unit ist eine Testunit; den Stand zeigt der Test-Explorer.',
-     'Keine Methoden.',
-     'Unvollständig: Der Server stieß an eine Grenze, es können Tests fehlen.',
-     'kein Test',
-     '1 Test',
-     '%d Tests',
-     'bestanden',
-     'fehlgeschlagen',
-     'nicht gelaufen',
-     'Tests der Unit ausführen'),
-    ('Tests (%d of %d methods tested)',
-     'No answer from the Atlas server.',
-     'The unit is a test unit; the Test Explorer shows its state.',
-     'No methods.',
-     'Incomplete: the server hit a limit, tests may be missing.',
-     'no test',
-     '1 test',
-     '%d tests',
-     'passed',
-     'failed',
-     'not run',
-     'Run the unit''s tests'));
-
-function Text(AId: TProfileText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TProfileText] of TAtlasUiText = (
+    (De: 'Tests (%d von %d Methoden getestet)'; En: 'Tests (%d of %d methods tested)'),
+    (De: 'Keine Antwort des Atlas-Servers.'; En: 'No answer from the Atlas server.'),
+    (De: 'Die Unit ist eine Testunit; den Stand zeigt der Test-Explorer.';
+     En: 'The unit is a test unit; the Test Explorer shows its state.'),
+    (De: 'Keine Methoden.'; En: 'No methods.'),
+    (De: 'Unvollständig: Der Server stieß an eine Grenze, es können Tests fehlen.';
+     En: 'Incomplete: the server hit a limit, tests may be missing.'),
+    (De: 'kein Test'; En: 'no test'),
+    (De: '1 Test'; En: '1 test'),
+    (De: '%d Tests'; En: '%d tests'),
+    (De: 'bestanden'; En: 'passed'),
+    (De: 'fehlgeschlagen'; En: 'failed'),
+    (De: 'nicht gelaufen'; En: 'not run'),
+    (De: 'Tests der Unit ausführen'; En: 'Run the unit''s tests'));
 
 function CountText(ATests: Integer): string;
 begin
   case TAtlasCoveredBy.CountOf(ATests) of
     TAtlasCoveredByCount.None:
-      Result := Text(TProfileText.NoTest);
+      Result := cTexts[TProfileText.NoTest].Text;
     TAtlasCoveredByCount.One:
-      Result := Text(TProfileText.OneTest);
+      Result := cTexts[TProfileText.OneTest].Text;
   else
-    Result := Format(Text(TProfileText.ManyTests), [ATests]);
+    Result := cTexts[TProfileText.ManyTests].Fmt([ATests]);
   end;
 end;
 
 function StateText(const ATally: TAtlasTestTally): string;
 begin
-  Result := Text(TProfileText.NotRun);
+  Result := cTexts[TProfileText.NotRun].Text;
   if ATally.Failed > 0 then
   begin
-    Result := Text(TProfileText.Failed);
+    Result := cTexts[TProfileText.Failed].Text;
   end
   else if (ATally.Ran > 0) and (ATally.Passed = ATally.Ran) then
   begin
-    Result := Text(TProfileText.Passed);
+    Result := cTexts[TProfileText.Passed].Text;
   end;
 end;
 
@@ -135,29 +120,29 @@ var
   mTally: TAtlasTestTally;
 begin
   Result := Default(TAtlasUnitProfileBlock);
-  Result.Title := Format(Text(TProfileText.Title), [AUnit.Tested, Length(AUnit.Methods)]);
+  Result.Title := cTexts[TProfileText.Title].Fmt([AUnit.Tested, Length(AUnit.Methods)]);
   if not AAnswered then
   begin
-    Result.Summary := Text(TProfileText.NoServer);
+    Result.Summary := cTexts[TProfileText.NoServer].Text;
     Exit;
   end;
   if AUnit.IsTestUnit then
   begin
-    Result.Summary := Text(TProfileText.TestUnit);
+    Result.Summary := cTexts[TProfileText.TestUnit].Text;
     Exit;
   end;
   if AUnit.Methods = nil then
   begin
-    Result.Summary := Text(TProfileText.NoMethods);
+    Result.Summary := cTexts[TProfileText.NoMethods].Text;
     Exit;
   end;
   if AUnit.Incomplete then
   begin
-    Result.Summary := Text(TProfileText.Incomplete);
+    Result.Summary := cTexts[TProfileText.Incomplete].Text;
   end;
   if AUnit.AllTests <> nil then
   begin
-    Result.ActionCaption := Text(TProfileText.RunAll);
+    Result.ActionCaption := cTexts[TProfileText.RunAll].Text;
   end;
   SetLength(Result.Items, Length(AUnit.Methods));
   for mIndex := 0 to High(AUnit.Methods) do
@@ -172,7 +157,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Tests.Testing.Profile', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Tests.Testing.Profile', cTexts);
 
 end.

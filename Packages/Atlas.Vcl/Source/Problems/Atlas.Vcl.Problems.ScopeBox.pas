@@ -93,9 +93,10 @@ uses
   Atlas.Plugin.Problems.Findings;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasScopeBoxText] of string = (
-    ('%s (aktiv)', 'Einzelne Projekte der Gruppe in der Bereichsliste des Fensters'),
-    ('%s (active)', 'Individual projects of the group in the window''s scope list'));
+  cTexts: array[TAtlasScopeBoxText] of TAtlasUiText = (
+    (De: '%s (aktiv)'; En: '%s (active)'),
+    (De: 'Einzelne Projekte der Gruppe in der Bereichsliste des Fensters';
+     En: 'Individual projects of the group in the window''s scope list'));
   /// <summary>Rand links im Eintrag und Zugabe der Klappliste bei 96 dpi.</summary>
   cTextIndent = 4;
   cDropExtra = 24;
@@ -192,7 +193,7 @@ end;
 
 class function TAtlasProblemsScopeBox.Text(AId: TAtlasScopeBoxText): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 function TAtlasProblemsScopeBox.Fill: Boolean;
@@ -270,7 +271,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Vcl.Problems.ScopeBox', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Vcl.Problems.ScopeBox', cTexts);
 
 end.

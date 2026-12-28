@@ -20,6 +20,7 @@ uses
   System.Generics.Collections,
   System.Math,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -463,7 +464,7 @@ begin
   end;
   for mExisting in FIncludeStack do
   begin
-    if SameText(mExisting, mFileName) then
+    if TPathKeys.Same(mExisting, mFileName) then
     begin
       AddIssue(AFileIndex, AToken, cTexts[TPreprocessorText.IncludeFileIncludesItself].Fmt([AName]),
         TPreprocessorIssueKind.IncludeCycle);

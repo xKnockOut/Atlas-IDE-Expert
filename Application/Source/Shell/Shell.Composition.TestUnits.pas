@@ -94,7 +94,8 @@ uses
   Editing.MutantCases.Protocol,
   Lsp.Mutants,
   Lsp.Branches,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Testprogramm höchstens so lange merken; ein neu angelegtes wird danach gefunden.</summary>
@@ -189,7 +190,7 @@ var
 begin
   System.TMonitor.Enter(FTestPrograms);
   try
-    Result := FTestPrograms.TryGetValue(LowerCase(ARoot), mCached) and
+    Result := FTestPrograms.TryGetValue(TPathKeys.KeyOf(ARoot), mCached) and
       (TThread.GetTickCount64 - mCached.Value < cCacheMs);
   finally
     System.TMonitor.Exit(FTestPrograms);
@@ -205,7 +206,7 @@ procedure TShellTestUnits.StoreTestProgram(const ARoot, AProgram: string);
 begin
   System.TMonitor.Enter(FTestPrograms);
   try
-    FTestPrograms.AddOrSetValue(LowerCase(ARoot), TPair<string, UInt64>.Create(AProgram, TThread.GetTickCount64));
+    FTestPrograms.AddOrSetValue(TPathKeys.KeyOf(ARoot), TPair<string, UInt64>.Create(AProgram, TThread.GetTickCount64));
   finally
     System.TMonitor.Exit(FTestPrograms);
   end;

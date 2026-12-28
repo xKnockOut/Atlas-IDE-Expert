@@ -30,6 +30,7 @@ uses
   Atlas.Text.Files,
   Atlas.Text.Json,
   Atlas.Text.Jsonc,
+  Atlas.Text.PathKeys,
   Atlas.Text.ProjectMatching,
   Atlas.Common.Documents.FileEncoding,
   Atlas.VersionControl.Repository.Contract,
@@ -123,7 +124,7 @@ begin
       Exit;
     end;
     mParent := ExtractFileDir(mFolder);
-    if (mRoot = '') or SameFileName(mFolder, mRoot) or (mParent = mFolder) then
+    if (mRoot = '') or TPathKeys.Same(mFolder, mRoot) or (mParent = mFolder) then
     begin
       Break;
     end;

@@ -68,6 +68,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TypeTexts,
   Atlas.Common.Pascal.TokenCursor,
@@ -128,7 +129,7 @@ function IsSafe(const ASite: THoverBindingSite; const AResolved: TResolvedSymbol
 var
   mBinding, mValue: string;
 begin
-  Result := (Length(ABindings) > 0) and SameText(AResolved.FileName, ASite.TargetFile) and
+  Result := (Length(ABindings) > 0) and TPathKeys.Same(AResolved.FileName, ASite.TargetFile) and
     (AResolved.SelectionRange.StartPos = ASite.TargetStart);
   for mBinding in ABindings do
   begin

@@ -160,7 +160,8 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -406,7 +407,7 @@ end;
 
 function UseKey(const ALocation: TReferenceLocation): string;
 begin
-  Result := UpperCase(ALocation.FileName) + '|' + IntToStr(ALocation.Range.StartPos.Line) + ':' +
+  Result := TPathKeys.KeyOf(ALocation.FileName) + '|' + IntToStr(ALocation.Range.StartPos.Line) + ':' +
     IntToStr(ALocation.Range.StartPos.Character);
 end;
 
@@ -596,7 +597,7 @@ function TSignatureCollector.Source(const AFileName: string): TSourceFile;
 var
   mText: string;
 begin
-  if FSources.TryGetValue(UpperCase(AFileName), Result) then
+  if FSources.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -613,12 +614,12 @@ begin
     Result.Tree := TSyntaxTreeCache.Parse(mText);
     Result.Symbols := TIndexExtractor.Extract(Result.Tree, AFileName).Symbols;
   end;
-  FSources.Add(UpperCase(AFileName), Result);
+  FSources.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TSignatureCollector.InProject(const AFileName: string): Boolean;
 begin
-  Result := SameText(AFileName, FSource.FileName) or (IndexText(AFileName, FSource.Files) >= 0);
+  Result := TPathKeys.Same(AFileName, FSource.FileName) or (IndexText(AFileName, FSource.Files) >= 0);
 end;
 
 procedure TSignatureCollector.Collect;
@@ -809,7 +810,7 @@ function TSignatureCollector.AddMember(AKind: TMemberKind; const AFileName: stri
 var
   mKey: string;
 begin
-  mKey := UpperCase(AFileName + '|' + ADecl.Container + '|' + ADecl.Name + '|' +
+  mKey := TPathKeys.KeyOf(AFileName) + UpperCase('|' + ADecl.Container + '|' + ADecl.Name + '|' +
     IntToStr(ADecl.SelectionRange.StartPos.Line));
   if FSeen.ContainsKey(mKey) then
   begin
@@ -1061,7 +1062,7 @@ var
 begin
   for mMember in Members do
   begin
-    if not SameText(mMember.FileName, AFileName) then
+    if not TPathKeys.Same(mMember.FileName, AFileName) then
     begin
       Continue;
     end;
@@ -1081,7 +1082,7 @@ var
 begin
   for mMember in Members do
   begin
-    if SameText(mMember.FileName, AFileName) and mMember.HasBody and (ATokenIndex > mMember.Body.LastToken) and
+    if TPathKeys.Same(mMember.FileName, AFileName) and mMember.HasBody and (ATokenIndex > mMember.Body.LastToken) and
       (ATokenIndex <= mMember.BodyLast) then
     begin
       Exit(True);

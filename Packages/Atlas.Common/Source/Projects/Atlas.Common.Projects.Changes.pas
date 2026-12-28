@@ -95,6 +95,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options,
@@ -657,7 +658,7 @@ begin
   Result := nil;
   for mUnit in AUnits do
   begin
-    Result := Result + [UpperCase(mUnit.FileName)];
+    Result := Result + [TPathKeys.KeyOf(mUnit.FileName)];
   end;
 end;
 

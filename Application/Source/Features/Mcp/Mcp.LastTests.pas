@@ -62,6 +62,7 @@ uses
   System.DateUtils,
   Atlas.Text.TestResults,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
   Mcp.Server,
   Atlas.Common.Localization.Texts;
@@ -161,22 +162,14 @@ var
   mName: string;
 begin
   mName := ExtractFileName(AProjectFile.Replace('\', PathDelim).Replace('/', PathDelim));
-  Result := SameText(TProjectPaths.Normalize(AProjectFile), TProjectPaths.Normalize(AWanted)) or
+  Result := TProjectPaths.Same(AProjectFile, AWanted) or
     SameText(mName, AWanted) or SameText(ChangeFileExt(mName, ''), AWanted) or
     SameText(ChangeFileExt(mName, ''), ChangeFileExt(ExtractFileName(AWanted.Replace('\', PathDelim)), ''));
 end;
 
 function Inside(const ARoot, AFileName: string): Boolean;
-var
-  mRoot, mFile: string;
 begin
-  if ARoot = '' then
-  begin
-    Exit(False);
-  end;
-  mRoot := TProjectPaths.Normalize(ARoot).Replace('\', '/');
-  mFile := TProjectPaths.Normalize(AFileName).Replace('\', '/');
-  Result := SameText(Copy(mFile, 1, Length(mRoot) + 1), mRoot + '/');
+  Result := (ARoot <> '') and TPathKeys.IsInside(TProjectPaths.Normalize(AFileName), TProjectPaths.Normalize(ARoot));
 end;
 
 /// <summary>Neuester Lauf aus ARuns, mit AOnlyInside nur unter ARoot; -1 ohne.</summary>
@@ -249,7 +242,7 @@ var
 begin
   for mFile in AFiles do
   begin
-    if SameText(TProjectPaths.Normalize(mFile), TProjectPaths.Normalize(AFileName)) then
+    if TProjectPaths.Same(mFile, AFileName) then
     begin
       Exit(True);
     end;

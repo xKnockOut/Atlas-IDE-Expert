@@ -70,19 +70,9 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TQueryMigrationText] of string = (
-    (
-     'Einstellung %s ist jetzt die Abfrage „%s“ in %s',
-     'Einstellung %s entfällt (%s gilt)'),
-    (
-     'Setting %s is now the query "%s" in %s',
-     'Setting %s is dropped (%s applies)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TQueryMigrationText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TQueryMigrationText] of TAtlasUiText = (
+    (De: 'Einstellung %s ist jetzt die Abfrage „%s“ in %s'; En: 'Setting %s is now the query "%s" in %s'),
+    (De: 'Einstellung %s entfällt (%s gilt)'; En: 'Setting %s is dropped (%s applies)'));
 
 { TAtlasSettingsQueryMigration }
 
@@ -90,12 +80,12 @@ function TAtlasSettingsQueryMigration.LogLine: string;
 begin
   if Moved then
   begin
-    Result := Format(UiText(TQueryMigrationText.Moved), [OldKey,
+    Result := cTexts[TQueryMigrationText.Moved].Fmt([OldKey,
       TAtlasSettingsQueryMigrations.cStandardName, TAtlasSettingsQueryMigrations.cPath]);
   end
   else
   begin
-    Result := Format(UiText(TQueryMigrationText.Dropped), [OldKey, TAtlasSettingsQueryMigrations.cPath]);
+    Result := cTexts[TQueryMigrationText.Dropped].Fmt([OldKey, TAtlasSettingsQueryMigrations.cPath]);
   end;
 end;
 
@@ -195,7 +185,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.QueryMigration', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.QueryMigration', cTexts);
 
 end.

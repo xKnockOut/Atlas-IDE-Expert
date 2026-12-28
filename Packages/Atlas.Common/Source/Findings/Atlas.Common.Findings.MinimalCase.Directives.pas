@@ -61,6 +61,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Defines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer;
 
@@ -338,7 +339,7 @@ begin
     mExtension := mPath.Substring(mDot);
     mPath := mPath.Substring(0, mDot);
   end;
-  Result := NameOf(FFiles, LowerCase(mPath), cFilePrefix) + mExtension;
+  Result := NameOf(FFiles, TPathKeys.KeyOf(mPath), cFilePrefix) + mExtension;
 end;
 
 function TDirectiveRenamer.NewName(const APart: TMinimalCaseDirectivePart): string;

@@ -169,25 +169,15 @@ type
   TStoreText = (Busy, NotWritten, IndexUnreadable, NoContent, NoText, NoFile);
 
 const
-  cTexts: array[TAtlasLanguage, TStoreText] of string = (
-    ('Eine andere IDE schreibt gerade in den lokalen Verlauf',
-     'Der lokale Verlauf lässt sich nicht schreiben: %s',
-     'Der Index des lokalen Verlaufs ist nicht lesbar; er bleibt unverändert',
-     'Der Inhalt fehlt im lokalen Verlauf oder ist beschädigt',
-     'Der Inhalt ist kein lesbarer Text: %s',
-     'Die Datei gab es zu diesem Zeitpunkt nicht'),
-    ('Another IDE is writing to the local history',
-     'The local history cannot be written: %s',
-     'The index of the local history cannot be read; it stays unchanged',
-     'The content is missing in the local history or damaged',
-     'The content is no readable text: %s',
-     'The file did not exist at that time'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TStoreText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TStoreText] of TAtlasUiText = (
+    (De: 'Eine andere IDE schreibt gerade in den lokalen Verlauf'; En: 'Another IDE is writing to the local history'),
+    (De: 'Der lokale Verlauf lässt sich nicht schreiben: %s'; En: 'The local history cannot be written: %s'),
+    (De: 'Der Index des lokalen Verlaufs ist nicht lesbar; er bleibt unverändert';
+     En: 'The index of the local history cannot be read; it stays unchanged'),
+    (De: 'Der Inhalt fehlt im lokalen Verlauf oder ist beschädigt';
+     En: 'The content is missing in the local history or damaged'),
+    (De: 'Der Inhalt ist kein lesbarer Text: %s'; En: 'The content is no readable text: %s'),
+    (De: 'Die Datei gab es zu diesem Zeitpunkt nicht'; En: 'The file did not exist at that time'));
 
 /// <summary>Meldung zu AE für den Benutzer.</summary>
 function ErrorText(AE: Exception): string;
@@ -195,7 +185,7 @@ begin
   Result := AE.Message;
   if not (AE is EAtlasLocalHistoryError) then
   begin
-    Result := Format(UiText(TStoreText.NotWritten), [AE.Message]);
+    Result := cTexts[TStoreText.NotWritten].Fmt([AE.Message]);
   end;
 end;
 
@@ -319,9 +309,9 @@ begin
     TTextExclusiveOpen.Opened:
       Exit;
     TTextExclusiveOpen.Locked:
-      raise EAtlasLocalHistoryError.Create(UiText(TStoreText.Busy));
+      raise EAtlasLocalHistoryError.Create(cTexts[TStoreText.Busy].Text);
   else
-    raise EAtlasLocalHistoryError.CreateFmt(UiText(TStoreText.NotWritten), [mError]);
+    raise EAtlasLocalHistoryError.CreateFmt(cTexts[TStoreText.NotWritten].Text, [mError]);
   end;
 end;
 
@@ -361,7 +351,7 @@ begin
         TAtlasDataLoad.Missing:
           Publish(TAtlasLocalHistoryModel.NewIndex(NowUtc), mStamp);
         TAtlasDataLoad.Kept:
-          raise EAtlasLocalHistoryError.Create(UiText(TStoreText.IndexUnreadable));
+          raise EAtlasLocalHistoryError.Create(cTexts[TStoreText.IndexUnreadable].Text);
       else
         RenewIndex;
       end;
@@ -535,7 +525,7 @@ begin
   Result := Default(TAtlasLocalHistoryContent);
   if AVersion.Deleted then
   begin
-    Result.Error := UiText(TStoreText.NoFile);
+    Result.Error := cTexts[TStoreText.NoFile].Text;
   end
   else if FContents.TryGet(AVersion.Hash, Result.Bytes) then
   begin
@@ -545,13 +535,13 @@ begin
       on E: Exception do
       begin
         // BOM, aber kein gültiges UTF-8, oder kein gültiger Dateiname; die Bytes stimmen trotzdem.
-        Result.Error := Format(UiText(TStoreText.NoText), [E.Message]);
+        Result.Error := cTexts[TStoreText.NoText].Fmt([E.Message]);
       end;
     end;
   end
   else
   begin
-    Result.Error := UiText(TStoreText.NoContent);
+    Result.Error := cTexts[TStoreText.NoContent].Text;
   end;
 end;
 
@@ -638,7 +628,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.LocalHistory.Providers.Store', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.LocalHistory.Providers.Store', cTexts);
 
 end.

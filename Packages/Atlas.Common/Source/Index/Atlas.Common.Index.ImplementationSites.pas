@@ -120,7 +120,8 @@ uses
   System.RegularExpressions,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
@@ -411,7 +412,7 @@ begin
   begin
     mSymbol := AFound.Body;
   end;
-  mKey := UpperCase(AFound.UnitIndex.FileName) + '|' + IntToStr(mSymbol.SelectionRange.StartPos.Line) + '|' +
+  mKey := TPathKeys.KeyOf(AFound.UnitIndex.FileName) + '|' + IntToStr(mSymbol.SelectionRange.StartPos.Line) + '|' +
     IntToStr(mSymbol.SelectionRange.StartPos.Character);
   if FSeen.ContainsKey(mKey) or (FSites.Count >= TImplementationSites.cMaxSites) then
   begin
@@ -689,7 +690,7 @@ begin
         begin
           Continue;
         end;
-        mKey := UpperCase(mLocation.FileName + '|' + mLocation.Symbol.QualifiedName);
+        mKey := TPathKeys.KeyOf(mLocation.FileName) + UpperCase('|' + mLocation.Symbol.QualifiedName);
         if mSeen.ContainsKey(mKey) then
         begin
           Continue;

@@ -82,7 +82,8 @@ uses
   System.IOUtils,
   Atlas.Text.Locked,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 { TSharedUnitListings }
 
@@ -133,7 +134,7 @@ begin
       Exit;
     end;
     mListing.Stamp := TDirectory.GetLastWriteTime(AFolder);
-    mKey := AnsiLowerCase(ExcludeTrailingPathDelimiter(AFolder)) + '|' + APattern;
+    mKey := TPathKeys.KeyOf(AFolder) + '|' + APattern;
     if Cached(mKey, mListing.Stamp, Result) then
     begin
       Exit;

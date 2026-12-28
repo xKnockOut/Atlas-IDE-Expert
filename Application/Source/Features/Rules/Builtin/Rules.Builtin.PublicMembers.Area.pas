@@ -55,7 +55,7 @@ type
     FRegisterUnknown: TList<string>;
     FFormsRead: Boolean;
     FFormUnreadable: Boolean;
-    /// <summary>Nimmt die Unit ASource des Projekts AProject auf; ASeen: Pfad (UpperCase) → Platz.</summary>
+    /// <summary>Nimmt die Unit ASource des Projekts AProject auf; ASeen: TPathKeys.KeyOf(Pfad) → Platz.</summary>
     procedure AddSource(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject; const ASource: string);
     /// <summary>Nimmt die Formulardateien von AProject auf, jede einmal.</summary>
     procedure AddForms(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject);
@@ -111,7 +111,8 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Aufrufe, die Klassen für Streaming und Objektinspektor bekannt machen.</summary>
@@ -200,7 +201,7 @@ begin
   Result := '';
   for mProject in AProjects do
   begin
-    Result := Result + UpperCase(mProject.FileName) + '|';
+    Result := Result + TPathKeys.KeyOf(mProject.FileName) + '|';
   end;
 end;
 
@@ -221,7 +222,7 @@ var
   mEntry: TSearchFile;
   mPosition: Integer;
 begin
-  if ASeen.TryGetValue(UpperCase(ASource), mPosition) then
+  if ASeen.TryGetValue(TPathKeys.KeyOf(ASource), mPosition) then
   begin
     // Gehört die Datei auch zu einem Projekt, das kein Test ist, zählt sie normal.
     if not AProject.IsTest then
@@ -240,7 +241,7 @@ begin
   begin
     mEntry.TestProject := ChangeFileExt(ExtractFileName(AProject.FileName), '');
   end;
-  ASeen.Add(UpperCase(ASource), FFiles.Count);
+  ASeen.Add(TPathKeys.KeyOf(ASource), FFiles.Count);
   FFiles.Add(mEntry);
 end;
 
@@ -251,9 +252,9 @@ begin
   // Über ASeen statt FForms.Contains: Die Liste je Formular linear zu durchsuchen war quadratisch.
   for mForm in AProject.Forms do
   begin
-    if not ASeen.ContainsKey('F|' + UpperCase(mForm)) then
+    if not ASeen.ContainsKey('F|' + TPathKeys.KeyOf(mForm)) then
     begin
-      ASeen.Add('F|' + UpperCase(mForm), FForms.Count);
+      ASeen.Add('F|' + TPathKeys.KeyOf(mForm), FForms.Count);
       FForms.Add(mForm);
     end;
   end;
@@ -329,7 +330,7 @@ begin
   mLiteral := UpperCase('''' + AName + '''');
   for mEntry in FFiles do
   begin
-    if FRunNames.InLiterals(mEntry.FileName, mLiteral) and not SameText(mEntry.FileName, AOwnFile) then
+    if FRunNames.InLiterals(mEntry.FileName, mLiteral) and not TPathKeys.Same(mEntry.FileName, AOwnFile) then
     begin
       Exit(True);
     end;
@@ -445,14 +446,14 @@ begin
   end;
   for mFile in FRegisterUnknown do
   begin
-    if not SameText(mFile, AOwnFile) then
+    if not TPathKeys.Same(mFile, AOwnFile) then
     begin
       Exit(True);
     end;
   end;
   for mEntry in FRegisterFiles do
   begin
-    if not SameText(mEntry.FileName, AOwnFile) and FileRegisters(mEntry.FileName, AShort) then
+    if not TPathKeys.Same(mEntry.FileName, AOwnFile) and FileRegisters(mEntry.FileName, AShort) then
     begin
       Exit(True);
     end;

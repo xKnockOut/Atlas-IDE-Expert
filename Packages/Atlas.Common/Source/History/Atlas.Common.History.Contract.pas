@@ -109,8 +109,6 @@ type
     TimeoutMs: Integer;
     /// <summary>Abbruch durch den Client; nil = nie.</summary>
     Cancelled: TFunc<Boolean>;
-    /// <summary>Schlüssel des Zwischenspeichers ohne Stand.</summary>
-    function Key: string;
   end;
 
   TSymbolHistoryResult = record
@@ -280,14 +278,6 @@ begin
       Exit(True);
     end;
   end;
-end;
-
-{ TSymbolHistoryRequest }
-
-function TSymbolHistoryRequest.Key: string;
-begin
-  Result := LowerCase(Symbol) + #1 + LowerCase(Path) + #1 + IntToStr(FirstLine) + #1 + IntToStr(LastLine) + #1 +
-    IntToStr(Limit) + #1 + BoolToStr(FollowMoves, True);
 end;
 
 { TSymbolHistory }

@@ -82,6 +82,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ControlFlow,
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Pascal.RoutineBody,

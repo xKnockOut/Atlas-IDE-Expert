@@ -119,6 +119,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Documents.Uris,
@@ -192,9 +193,9 @@ var
 begin
   for mCandidate in FServices.Workspaces.Items do
   begin
-    if (mCandidate.State.Project(mProject) and (SameText(mProject.FileName, AFileName) or
-      SameText(mProject.MainSource, AFileName) or SameText(ChangeFileExt(mProject.FileName, '.dproj'),
-      ChangeFileExt(AFileName, '.dproj')))) or SameText(mCandidate.Setup.ProjectFile, AFileName) then
+    if (mCandidate.State.Project(mProject) and (TPathKeys.Same(mProject.FileName, AFileName) or
+      TPathKeys.Same(mProject.MainSource, AFileName) or TPathKeys.Same(ChangeFileExt(mProject.FileName, '.dproj'),
+      ChangeFileExt(AFileName, '.dproj')))) or TPathKeys.Same(mCandidate.Setup.ProjectFile, AFileName) then
     begin
       Exit(mCandidate);
     end;
@@ -282,7 +283,7 @@ begin
   mActive := FServices.ActiveProject();
   for mCandidate in FServices.Workspaces.Items do
   begin
-    if (mCandidate.State.ProjectFileName <> '') and SameText(mCandidate.State.ProjectFileName, mActive) then
+    if (mCandidate.State.ProjectFileName <> '') and TPathKeys.Same(mCandidate.State.ProjectFileName, mActive) then
     begin
       Result := mCandidate;
     end;

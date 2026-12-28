@@ -52,22 +52,15 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TFramingText] of string = (
-    ('Servernachricht ohne Kopfende',
-     'Servernachricht mit %d Bytes über der Grenze von %d Bytes'),
-    ('Server message without end of header',
-     'Server message with %d bytes exceeds the limit of %d bytes'));
+  cTexts: array[TFramingText] of TAtlasUiText = (
+    (De: 'Servernachricht ohne Kopfende'; En: 'Server message without end of header'),
+    (De: 'Servernachricht mit %d Bytes über der Grenze von %d Bytes';
+     En: 'Server message with %d bytes exceeds the limit of %d bytes'));
 
   cHeaderEnd: array[0..3] of Byte = (13, 10, 13, 10);
   // Kopfzeile mit der Länge des Inhalts (Protokoll, nicht übersetzen).
   cContentLength = 'Content-Length:';
   cFrameHeader = cContentLength + ' %d'#13#10#13#10;
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TFramingText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 /// <summary>Index des Kopfendes (CR LF CR LF) in den ersten MaxHeaderLength Bytes, -1 ohne.</summary>
 function HeaderEndIndex(const ABuffer: TBytes): Integer;
@@ -99,7 +92,7 @@ begin
   if Length(ABuffer) >= TLspFrameReader.cMaxHeaderLength + Length(cHeaderEnd) then
   begin
     ABuffer := nil;
-    raise ELspClientError.Create(UiText(TFramingText.ServerMessageWithoutEndOf));
+    raise ELspClientError.Create(cTexts[TFramingText.ServerMessageWithoutEndOf].Text);
   end;
 end;
 
@@ -109,7 +102,7 @@ begin
   if ABodyLength > TLspFrameReader.cMaxContentLength then
   begin
     ABuffer := nil;
-    raise ELspClientError.CreateFmt(UiText(TFramingText.ServerMessageWithBytesExceeds),
+    raise ELspClientError.CreateFmt(cTexts[TFramingText.ServerMessageWithBytesExceeds].Text,
       [ABodyLength, TLspFrameReader.cMaxContentLength]);
   end;
 end;
@@ -182,6 +175,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Framing', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Framing', cTexts);
 
 end.

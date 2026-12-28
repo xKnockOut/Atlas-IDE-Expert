@@ -71,6 +71,7 @@ uses
   System.Generics.Collections,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Paths,
@@ -211,7 +212,7 @@ begin
   Result := nil;
   for mLocation in AReferences do
   begin
-    if not SameText(mLocation.FileName, AFileName) and IsSource(mLocation.FileName) and
+    if not TPathKeys.Same(mLocation.FileName, AFileName) and IsSource(mLocation.FileName) and
       (IndexText(mLocation.FileName, Result) < 0) then
     begin
       Result := Result + [mLocation.FileName];
@@ -227,7 +228,7 @@ begin
   Result := nil;
   for mLocation in AReferences do
   begin
-    if SameText(mLocation.FileName, AUser) then
+    if TPathKeys.Same(mLocation.FileName, AUser) then
     begin
       Result := Result + [mLocation.Range];
     end;
@@ -256,7 +257,7 @@ begin
     mTree := TSyntaxTreeCache.Parse(mText);
     try
       if TMoveClass.UpdateUser(mText, mTree, APlan.Names, RangesOf(AReferences, mUser),
-        not SameText(mUser, mMainSource), mEdits) then
+        not TPathKeys.Same(mUser, mMainSource), mEdits) then
       begin
         AChanges.Add(mUser, mEdits);
       end;

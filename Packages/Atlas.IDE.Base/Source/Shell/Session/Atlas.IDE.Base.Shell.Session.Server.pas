@@ -147,27 +147,17 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TSessionText] of string = (
-    ('Server nicht gefunden: %s (die eingebaute Code Insight bleibt aktiv)',
-     'Server nicht gefunden: %s',
-     'AtlasServer.exe nicht gefunden',
-     'Start fehlgeschlagen: %s',
-     'Server wird neu gestartet'),
-    ('Server not found: %s (the built-in Code Insight stays active)',
-     'Server not found: %s',
-     'AtlasServer.exe not found',
-     'Start failed: %s',
-     'Restarting the server'));
+  cTexts: array[TSessionText] of TAtlasUiText = (
+    (De: 'Server nicht gefunden: %s (die eingebaute Code Insight bleibt aktiv)';
+     En: 'Server not found: %s (the built-in Code Insight stays active)'),
+    (De: 'Server nicht gefunden: %s'; En: 'Server not found: %s'),
+    (De: 'AtlasServer.exe nicht gefunden'; En: 'AtlasServer.exe not found'),
+    (De: 'Start fehlgeschlagen: %s'; En: 'Start failed: %s'),
+    (De: 'Server wird neu gestartet'; En: 'Restarting the server'));
   /// <summary>Höchstens so oft die Projektgruppe bzw. die Projektkontexte neu lesen (den Pfad des Servers:
   /// TAtlasCodeInsightPlan.cServerCheckMs).</summary>
   cProjectsCheckMs = 2000;
   cContextsCheckMs = 1000;
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TSessionText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 { TAtlasCodeInsightSession }
 
@@ -268,8 +258,8 @@ begin
   Diagnose('Starte Server: ' + mPath);
   if not FileExists(mPath) then
   begin
-    ReportError(Format(UiText(TSessionText.ServerNotFound), [mPath]));
-    SetPhase(TAtlasServerPhase.Failed, UiText(TSessionText.AtlasServerExeNotFound));
+    ReportError(cTexts[TSessionText.ServerNotFound].Fmt([mPath]));
+    SetPhase(TAtlasServerPhase.Failed, cTexts[TSessionText.AtlasServerExeNotFound].Text);
     Exit(False);
   end;
   SetPhase(TAtlasServerPhase.Starting, '');
@@ -289,7 +279,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError(Format(UiText(TSessionText.StartFailed), [E.Message]));
+      ReportError(cTexts[TSessionText.StartFailed].Fmt([E.Message]));
       StopSession;
       SetPhase(TAtlasServerPhase.Failed, TAtlasCodeInsightPaths.WithoutPaths(E.Message));
       Result := False;
@@ -708,7 +698,7 @@ begin
     FServerFound := FileExists(mPath);
     if not FServerFound then
     begin
-      ReportError(Format(UiText(TSessionText.ServerNotFoundTheBuilt), [mPath]));
+      ReportError(cTexts[TSessionText.ServerNotFoundTheBuilt].Fmt([mPath]));
     end;
   end;
   Result := FServerFound;
@@ -734,7 +724,7 @@ end;
 
 function TAtlasCodeInsightSession.RestartServer: Boolean;
 begin
-  Report(UiText(TSessionText.Restarting));
+  Report(cTexts[TSessionText.Restarting].Text);
   AllowStart;
   StopSession;
   SetPhase(TAtlasServerPhase.Stopped, '', True);
@@ -761,6 +751,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Server', cTexts);
 
 end.

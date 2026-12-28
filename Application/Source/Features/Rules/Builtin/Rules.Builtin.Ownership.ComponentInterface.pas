@@ -49,6 +49,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -210,7 +211,7 @@ end;
 
 function SameSymbol(const A, B: TResolvedSymbol): Boolean;
 begin
-  Result := SameText(A.Name, B.Name) and SameText(A.FileName, B.FileName) and
+  Result := SameText(A.Name, B.Name) and TPathKeys.Same(A.FileName, B.FileName) and
     (A.Range.StartPos.Line = B.Range.StartPos.Line) and (A.Range.StartPos.Character = B.Range.StartPos.Character);
 end;
 

@@ -125,25 +125,15 @@ type
 const
   /// <summary>Programmierfehler beim Zusammenstecken, nie beim Benutzer.</summary>
   cNoEnvironment = 'Atlas: Sicht des Planers auf die IDE nicht eingesetzt.'; // german-ok Programmierfehler
-  cTexts: array[TAtlasLanguage, TWorkspaceEditText] of string = (
-    ('im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und Eigenschaften',
-     'schreibgeschützt',
-     'Datei nicht gefunden',
-     'Projekt hat ungespeicherte Änderungen; bitte erst speichern',
-     'beim Neuladen des Projekts verändert',
-     'inzwischen im Editor verändert'),
-    ('open in the designer; there Atlas only changes event assignments and properties',
-     'read-only',
-     'file not found',
-     'project has unsaved changes; please save first',
-     'changed when the project was reloaded',
-     'changed in the editor in the meantime'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TWorkspaceEditText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TWorkspaceEditText] of TAtlasUiText = (
+    (De: 'im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und Eigenschaften';
+     En: 'open in the designer; there Atlas only changes event assignments and properties'),
+    (De: 'schreibgeschützt'; En: 'read-only'),
+    (De: 'Datei nicht gefunden'; En: 'file not found'),
+    (De: 'Projekt hat ungespeicherte Änderungen; bitte erst speichern';
+     En: 'project has unsaved changes; please save first'),
+    (De: 'beim Neuladen des Projekts verändert'; En: 'changed when the project was reloaded'),
+    (De: 'inzwischen im Editor verändert'; En: 'changed in the editor in the meantime'));
 
 type
   /// <summary>Vorhandene Datei, fertig zum Schreiben: Puffer, Formular im Designer, Projektdatei oder Platte.</summary>
@@ -184,7 +174,7 @@ begin
   AFile.IsForm := True;
   if AEntry.HasBase then
   begin
-    Exit(UiText(TWorkspaceEditText.OpenInTheDesignerThere));
+    Exit(cTexts[TWorkspaceEditText.OpenInTheDesignerThere].Text);
   end;
   Result := TAtlasIdeForms.Check(AEntry.FileName, AEntry.Edits, AFile.FormChanges, AFile.FormProperties);
   if Result <> '' then
@@ -215,7 +205,7 @@ var
 begin
   if AFile.Buffer.IsReadOnly then
   begin
-    raise ELspEditError.Create(UiText(TWorkspaceEditText.ReadOnly));
+    raise ELspEditError.Create(cTexts[TWorkspaceEditText.ReadOnly].Text);
   end;
   AFile.Text := TAtlasEditorBuffer.Text(AFile.Buffer);
   if AEntry.HasBase then
@@ -245,12 +235,12 @@ var
 begin
   if not FileExists(AEntry.FileName) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspaceEditText.FileNotFound));
+    raise ELspEditError.Create(cTexts[TWorkspaceEditText.FileNotFound].Text);
   end;
   // Erst beim Schreiben bemerkt, wären andere Dateien schon geändert.
   if TAtlasTextFile.IsReadOnly(AEntry.FileName) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspaceEditText.ReadOnly));
+    raise ELspEditError.Create(cTexts[TWorkspaceEditText.ReadOnly].Text);
   end;
   // Vorgabe-Kodierung aus atlas.json wie beim Server (#121); binäre Formulare brechen hier ab.
   mBefore := TAtlasTextFile.Load(AEntry.FileName, TAtlasEncodingDefault.CodePageFor(AEntry.FileName));
@@ -267,7 +257,7 @@ begin
     AFile.Project := TAtlasIdeFiles.ProjectModule(AEntry.FileName);
     if (AFile.Project <> nil) and TAtlasIdeFiles.ProjectModified(AFile.Project) then
     begin
-      raise ELspEditError.Create(UiText(TWorkspaceEditText.ProjectHasUnsavedChangesPlease));
+      raise ELspEditError.Create(cTexts[TWorkspaceEditText.ProjectHasUnsavedChangesPlease].Text);
     end;
   end
   else if (AFile.Buffer = nil) and OpenUnopened(AEntry, APolicy) then
@@ -376,7 +366,7 @@ begin
   end;
   if (Result = nil) or (TAtlasEditorBuffer.Text(Result) <> APrepared.Text) then
   begin
-    raise ELspEditError.Create(UiText(cReasons[AReloaded]));
+    raise ELspEditError.Create(cTexts[cReasons[AReloaded]].Text);
   end;
 end;
 
@@ -616,7 +606,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.WorkspaceEdit', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.WorkspaceEdit', cTexts);
 
 end.

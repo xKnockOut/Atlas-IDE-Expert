@@ -45,6 +45,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   System.SysUtils,
   System.StrUtils,
   System.Math,
@@ -374,7 +375,7 @@ begin
   begin
     Exit(A.Depth > B.Depth);
   end;
-  if not SameText(A.FileName, B.FileName) then
+  if not TPathKeys.Same(A.FileName, B.FileName) then
   begin
     Exit(CompareText(A.FileName, B.FileName) < 0);
   end;

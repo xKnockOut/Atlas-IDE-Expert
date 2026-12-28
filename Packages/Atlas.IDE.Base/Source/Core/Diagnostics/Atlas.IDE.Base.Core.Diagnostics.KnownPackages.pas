@@ -120,30 +120,20 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TKnownPackagesText] of string = (
-    ('Atlas-Module fehlen in der IDE',
-     'Die Module %s stehen nicht mehr unter „Known Packages“ der IDE und werden nicht geladen.',
-     'Wieder eintragen',
-     'Atlas-Module wieder eingetragen',
-     'Die IDE lädt %s beim nächsten Start.',
-     'Eintragen fehlgeschlagen: %s'),
-    ('Atlas modules missing from the IDE',
-     'The modules %s are no longer listed under "Known Packages" of the IDE and are not loaded.',
-     'Register again',
-     'Atlas modules registered again',
-     'The IDE loads %s on its next start.',
-     'Registering failed: %s'));
+  cTexts: array[TKnownPackagesText] of TAtlasUiText = (
+    (De: 'Atlas-Module fehlen in der IDE'; En: 'Atlas modules missing from the IDE'),
+    (De: 'Die Module %s stehen nicht mehr unter „Known Packages“ der IDE und werden nicht geladen.';
+     En: 'The modules %s are no longer listed under "Known Packages" of the IDE and are not loaded.'),
+    (De: 'Wieder eintragen'; En: 'Register again'),
+    (De: 'Atlas-Module wieder eingetragen'; En: 'Atlas modules registered again'),
+    (De: 'Die IDE lädt %s beim nächsten Start.'; En: 'The IDE loads %s on its next start.'),
+    (De: 'Eintragen fehlgeschlagen: %s'; En: 'Registering failed: %s'));
 
   // Warten auf Änderungen der Liste (RegNotifyChangeKeyValue): Namen und Werte.
   cNotifyFilter = REG_NOTIFY_CHANGE_NAME or REG_NOTIFY_CHANGE_LAST_SET;
 
 var
   Instance: TAtlasIdeKnownPackages;
-
-function UiText(AId: TKnownPackagesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 function EnvironmentValue(const AName: string): string;
 begin
@@ -281,8 +271,9 @@ end;
 procedure TAtlasIdeKnownPackages.Notify;
 begin
   TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cPackages, TAtlasNotificationSeverity.Warning,
-    UiText(TKnownPackagesText.Title), Format(UiText(TKnownPackagesText.Text),
-    [TAtlasKnownPackages.Names(FState.Missing)]), [TAtlasNotificationCenter.Action(UiText(TKnownPackagesText.Restore),
+    cTexts[TKnownPackagesText.Title].Text,
+    cTexts[TKnownPackagesText.Text].Fmt([TAtlasKnownPackages.Names(FState.Missing)]),
+    [TAtlasNotificationCenter.Action(cTexts[TKnownPackagesText.Restore].Text,
     RestoreAction(KnownKey(FRegistryKey), FState.Missing))]);
 end;
 
@@ -325,12 +316,12 @@ begin
   begin
     TAtlasGuard.Log('Known Packages: Wieder eintragen fehlgeschlagen: ' + TAtlasGuard.MessageText(mError));
     TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cPackages, TAtlasNotificationSeverity.Error,
-      UiText(TKnownPackagesText.Title), Format(UiText(TKnownPackagesText.Failed), [mError]));
+      cTexts[TKnownPackagesText.Title].Text, cTexts[TKnownPackagesText.Failed].Fmt([mError]));
     Exit;
   end;
   TAtlasGuard.Log('Known Packages: wieder eingetragen: ' + mNames);
   TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cPackages, TAtlasNotificationSeverity.Info,
-    UiText(TKnownPackagesText.DoneTitle), Format(UiText(TKnownPackagesText.DoneText), [mNames]));
+    cTexts[TKnownPackagesText.DoneTitle].Text, cTexts[TKnownPackagesText.DoneText].Fmt([mNames]));
 end;
 
 class function TAtlasIdeKnownPackages.WriteMissing(const AKey: string; const AMissing: TArray<string>): Boolean;
@@ -481,7 +472,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.KnownPackages', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.KnownPackages', cTexts);
 
 end.

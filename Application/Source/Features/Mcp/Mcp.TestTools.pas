@@ -104,7 +104,8 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Text.DUnitX,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -133,7 +134,7 @@ const
 
 function SameProject(const AFileName, AWanted: string): Boolean;
 begin
-  Result := SameText(AFileName, AWanted) or SameText(TProjectPaths.BaseName(AFileName) +
+  Result := TPathKeys.Same(AFileName, AWanted) or SameText(TProjectPaths.BaseName(AFileName) +
     TProjectPaths.Extension(AFileName), AWanted) or SameText(TProjectPaths.BaseName(AFileName), AWanted) or
     SameText(TProjectPaths.BaseName(AFileName), TProjectPaths.BaseName(AWanted));
 end;

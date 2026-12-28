@@ -19,6 +19,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -26,7 +27,8 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Editing.TypeAlias.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 function ChildIndex(AParent, AChild: TSyntaxNode): Integer;
 var
@@ -598,7 +600,7 @@ begin
     mUnitName := TPascalUses.OwnName(Declaring.Tree.Tokens);
     for mOther in Others do
     begin
-      if not SameText(mOther.FileName, Declaring.FileName) and (mOther.Tree <> nil) then
+      if not TPathKeys.Same(mOther.FileName, Declaring.FileName) and (mOther.Tree <> nil) then
       begin
         AddOtherChange(mOther, mUnitName);
       end;

@@ -91,6 +91,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.FormatStrings,
@@ -411,7 +412,7 @@ begin
   // Nur die eigene Unit: Text- und Mengenwerte anderer Units stehen nicht sicher im Index.
   if (ATree = nil) or (ATree.Root = nil) or (ASymbol.SymbolKind <> TIndexSymbolKind.Constant) or
     ((ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and
-    not SameText(ASymbol.FileName, AFileName)) then
+    not TPathKeys.Same(ASymbol.FileName, AFileName)) then
   begin
     Exit;
   end;

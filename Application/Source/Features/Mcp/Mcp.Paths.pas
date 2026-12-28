@@ -71,6 +71,7 @@ uses
   Mcp.Server,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths;
 
 {$SCOPEDENUMS ON}
@@ -240,7 +241,8 @@ end;
 
 class function TMcpPathGuard.IsInside(const AFolder, APath: string): Boolean;
 begin
-  Result := (AFolder <> '') and (SameText(APath, AFolder) or StartsText(IncludeTrailingPathDelimiter(AFolder), APath));
+  Result := (AFolder <> '') and
+    (TPathKeys.Same(APath, AFolder) or TPathKeys.IsInside(APath, AFolder));
 end;
 
 class function TMcpPathGuard.Contains(const ARoot, AFileName: string): Boolean;

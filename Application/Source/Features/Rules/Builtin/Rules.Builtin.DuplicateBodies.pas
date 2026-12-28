@@ -39,6 +39,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Metrics.DuplicateBodies,
   Atlas.Common.Metrics.DuplicateCatalog,
@@ -88,9 +89,9 @@ begin
     begin
       for mSource in mProject.Sources do
       begin
-        if not mSeen.ContainsKey(UpperCase(mSource)) then
+        if not mSeen.ContainsKey(TPathKeys.KeyOf(mSource)) then
         begin
-          mSeen.Add(UpperCase(mSource), True);
+          mSeen.Add(TPathKeys.KeyOf(mSource), True);
           mList.Add(mSource);
         end;
       end;
@@ -112,7 +113,7 @@ begin
   Result := nil;
   for mMember in AIndex.Copies(AHash) do
   begin
-    if not SameText(mMember.Path, AOwnFile) then
+    if not TPathKeys.Same(mMember.Path, AOwnFile) then
     begin
       Result := Result + [mMember];
     end;

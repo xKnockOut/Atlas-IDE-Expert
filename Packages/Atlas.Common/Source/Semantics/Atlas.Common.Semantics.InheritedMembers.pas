@@ -68,6 +68,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.NameResolver.Symbols;
 
 const
@@ -139,7 +140,7 @@ begin
   Result.FileName := AUnit.FileName;
   Result.Depth := ADepth;
   Result.Library_ := AUnit.Library_;
-  mSameFile := SameText(AUnit.FileName, AOwnFile);
+  mSameFile := TPathKeys.Same(AUnit.FileName, AOwnFile);
   for mSymbol in AUnit.Symbols do
   begin
     if SameText(mSymbol.Container, AAncestor.QualifiedName) and (mSymbol.Kind in cMemberKinds) and

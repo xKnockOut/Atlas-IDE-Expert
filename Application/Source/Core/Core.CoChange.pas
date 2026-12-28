@@ -58,6 +58,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.History.CoChange;
@@ -113,7 +114,7 @@ end;
 function IndexOfFile(const AFiles: TArray<TCheckedFile>; const AFullPath: string): Integer;
 begin
   Result := High(AFiles);
-  while (Result >= 0) and not SameFileName(AFiles[Result].FullPath, AFullPath) do
+  while (Result >= 0) and not TPathKeys.Same(AFiles[Result].FullPath, AFullPath) do
   begin
     Dec(Result);
   end;

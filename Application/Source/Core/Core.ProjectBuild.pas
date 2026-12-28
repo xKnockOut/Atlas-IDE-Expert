@@ -115,7 +115,7 @@ uses
 function RelativeIn(const AFolder, APath: string; out ARelative: string): Boolean;
 begin
   ARelative := '';
-  if SameText(TProjectPaths.Normalize(AFolder), TProjectPaths.Normalize(APath)) then
+  if TProjectPaths.Same(AFolder, APath) then
   begin
     Exit(True);
   end;
@@ -201,7 +201,7 @@ var
 begin
   for mPath in APaths do
   begin
-    if SameText(TProjectPaths.Normalize(mPath), TProjectPaths.Normalize(APath)) then
+    if TProjectPaths.Same(mPath, APath) then
     begin
       Exit(True);
     end;

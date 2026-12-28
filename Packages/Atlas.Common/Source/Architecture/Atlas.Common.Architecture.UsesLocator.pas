@@ -58,6 +58,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Extractor;
 
@@ -82,7 +83,7 @@ var
   mKey, mText: string;
   mDefines: TArray<string>;
 begin
-  mKey := LowerCase(ANode.FileName) + '|' + ANode.Hash;
+  mKey := TPathKeys.KeyOf(ANode.FileName) + '|' + ANode.Hash;
   if FCache.TryGetValue(mKey, Result) then
   begin
     Exit;

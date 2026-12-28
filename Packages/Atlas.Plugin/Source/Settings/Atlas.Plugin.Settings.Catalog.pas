@@ -221,15 +221,8 @@ var
   SharedCatalog: TAtlasSettingsCatalog;
 
 const
-  cTexts: array[TAtlasLanguage, TCatalogText] of string = (
-    (': kein gültiger JSON-Wert'),
-    (': not a valid JSON value'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TCatalogText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TCatalogText] of TAtlasUiText = (
+    (De: ': kein gültiger JSON-Wert'; En: ': not a valid JSON value'));
 
 function KindOf(ASchema: TJSONObject): TAtlasSettingKind;
 var
@@ -863,7 +856,7 @@ begin
   try
     if mValue = nil then
     begin
-      AIssues := AIssues + [AEntry.Key + UiText(TCatalogText.NotAValidJSONValue)];
+      AIssues := AIssues + [AEntry.Key + cTexts[TCatalogText.NotAValidJSONValue].Text];
     end
     else if mSchema is TJSONObject then
     begin
@@ -877,7 +870,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Catalog', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Catalog', cTexts);
 
 finalization
   FreeAndNil(SharedCatalog);

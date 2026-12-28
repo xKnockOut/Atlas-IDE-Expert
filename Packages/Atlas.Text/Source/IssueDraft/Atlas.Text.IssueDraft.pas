@@ -27,15 +27,6 @@ uses
   Atlas.Text.LeakReport.Contract;
 
 type
-  /// <summary>Ein fester Text eines Entwurfs in beiden Sprachen (Atlas.Text kennt Atlas.Common nicht); auch für
-  /// den Entwurf aus einer Notiz (Atlas.Text.Notes.Handoff).</summary>
-  TIssueDraftText = record
-    De: string;
-    En: string;
-    /// <summary>En bei AEnglish, sonst De.</summary>
-    function Text(AEnglish: Boolean): string;
-  end;
-
   /// <summary>Fertiger Entwurf: Titel und Beschreibung als Markdown.</summary>
   TIssueDraft = record
     Title: string;
@@ -133,6 +124,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.Text.Bilingual,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
   Atlas.Text.Uris,
@@ -157,34 +149,18 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TIssueDraftTextId] of TIssueDraftText = (
+  cTexts: array[TIssueDraftTextId] of TBilingualText = (
     (De: 'Speicherleck: %s (%d×)'; En: 'Memory leak: %s (%d×)'),
     (De: '### Stapel (eigene Rahmen)'; En: '### Stack (own frames)'),
     (De: '### Stapel'; En: '### Stack'),
-    (De: '<details><summary>Voller Stapel (%d Rahmen)</summary>'; En: '<details><summary>Full stack (%d frames)</summary>'),
+    (De: '<details><summary>Voller Stapel (%d Rahmen)</summary>';
+     En: '<details><summary>Full stack (%d frames)</summary>'),
     (De: '… %d weitere Rahmen'; En: '… %d more frames'),
     (De: 'letzter lokaler Build'; En: 'last local build'),
     (De: 'geändert'; En: 'modified'),
     (De: '## Schritte'; En: '## Steps'),
     (De: '## Erwartet'; En: '## Expected'),
     (De: '## Tatsächlich'; En: '## Actual'));
-
-{ TIssueDraftText }
-
-function TIssueDraftText.Text(AEnglish: Boolean): string;
-begin
-  if AEnglish then
-  begin
-    Exit(En);
-  end;
-  Result := De;
-end;
-
-/// <summary>Text AId in der Sprache von AInput.</summary>
-function Say(const AInput: TIssueDraftInput; AId: TIssueDraftTextId): string;
-begin
-  Result := cTexts[AId].Text(AInput.English);
-end;
 
 { TIssueDraftInput }
 
@@ -311,7 +287,7 @@ begin
   Result := AInput.ExceptionClass;
   if AInput.LeakName <> '' then
   begin
-    Result := Format(Say(AInput, TIssueDraftTextId.Leak), [AInput.LeakName, AInput.LeakCount]);
+    Result := cTexts[TIssueDraftTextId.Leak].PickFmt(AInput.English, [AInput.LeakName, AInput.LeakCount]);
   end;
 end;
 
@@ -498,7 +474,8 @@ begin
   begin
     if mIndex >= TIssueDrafts.cMaxFrames then
     begin
-      ABuilder.AppendLine(Format(Say(AInput, TIssueDraftTextId.MoreFrames), [Length(AInput.Frames) - mIndex]));
+      ABuilder.AppendLine(cTexts[TIssueDraftTextId.MoreFrames].PickFmt(AInput.English,
+        [Length(AInput.Frames) - mIndex]));
       Break;
     end;
     ABuilder.AppendLine(FullStackLine(AInput.Frames[mIndex]));
@@ -584,18 +561,18 @@ begin
   mOwn := TIssueDrafts.OwnFrames(AInput);
   if Length(mOwn) = 0 then
   begin
-    ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Stack));
+    ABuilder.AppendLine(cTexts[TIssueDraftTextId.Stack].Pick(AInput.English));
     AppendFullStack(ABuilder, AInput);
     ABuilder.AppendLine;
     Exit;
   end;
-  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.OwnStack));
+  ABuilder.AppendLine(cTexts[TIssueDraftTextId.OwnStack].Pick(AInput.English));
   for mFrame in mOwn do
   begin
     ABuilder.AppendLine(OwnLine(AInput, mFrame));
   end;
   ABuilder.AppendLine;
-  ABuilder.AppendLine(Format(Say(AInput, TIssueDraftTextId.FullStack), [Length(AInput.Frames)])).AppendLine;
+  ABuilder.AppendLine(cTexts[TIssueDraftTextId.FullStack].PickFmt(AInput.English, [Length(AInput.Frames)])).AppendLine;
   AppendFullStack(ABuilder, AInput);
   ABuilder.AppendLine('</details>').AppendLine;
 end;
@@ -624,11 +601,11 @@ begin
   mNotes := nil;
   if AInput.LastBuild then
   begin
-    mNotes := [Say(AInput, TIssueDraftTextId.LastBuild)];
+    mNotes := [cTexts[TIssueDraftTextId.LastBuild].Pick(AInput.English)];
   end;
   if AInput.Dirty then
   begin
-    mNotes := mNotes + [Say(AInput, TIssueDraftTextId.Dirty)];
+    mNotes := mNotes + [cTexts[TIssueDraftTextId.Dirty].Pick(AInput.English)];
   end;
   if (Result <> '') and (mNotes <> nil) then
   begin
@@ -666,7 +643,7 @@ var
 begin
   mInput := Default(TIssueDraftInput);
   mInput.English := AEnglish;
-  Result := Say(mInput, cHeadings[ASection]) + sLineBreak;
+  Result := cTexts[cHeadings[ASection]].Pick(mInput.English) + sLineBreak;
   if ASection = TIssueDraftSection.Steps then
   begin
     Result := Result + '1. ' + cEllipsis + sLineBreak + '2. ' + cEllipsis + sLineBreak;

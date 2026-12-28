@@ -38,6 +38,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   System.SysUtils,
   System.StrUtils,

@@ -108,6 +108,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 const
@@ -133,11 +134,6 @@ type
   end;
 
   TScanFiles = TArray<TScanFile>;
-
-function Canon(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(TProjectPaths.Normalize(APath), '/', '\', [rfReplaceAll]));
-end;
 
 function HexOf(const ABytes: TBytes): string;
 var
@@ -187,10 +183,10 @@ begin
   begin
     Exit;
   end;
-  mKey := Canon(AFolder);
+  mKey := TProjectPaths.KeyOf(AFolder);
   for mSeen in AFolders do
   begin
-    if Canon(mSeen.Path) = mKey then
+    if TProjectPaths.KeyOf(mSeen.Path) = mKey then
     begin
       Exit;
     end;
@@ -554,9 +550,9 @@ begin
   begin
     Exit;
   end;
-  mInstall := Canon(AInstall);
-  mFolder := Canon(AFolder);
-  Result := (mFolder = mInstall) or mFolder.StartsWith(mInstall + '\');
+  mInstall := TProjectPaths.KeyOf(AInstall);
+  mFolder := TProjectPaths.KeyOf(AFolder);
+  Result := (mFolder = mInstall) or TPathKeys.IsInside(mFolder, mInstall);
 end;
 
 end.

@@ -28,6 +28,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
   Rules.Derived,
   Atlas.Common.Pascal.SyntaxTree,

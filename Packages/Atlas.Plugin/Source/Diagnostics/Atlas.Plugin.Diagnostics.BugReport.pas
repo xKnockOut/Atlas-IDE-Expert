@@ -101,37 +101,22 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TBugReportText] of string = (
-    ('- Plattform: ',
-     '- Experimentell: ',
-     'keine',
-     '### Einstellungen',
-     ', geschrieben mit Klarnamen (diagnostics.log.names)',
-     '# Atlas-Fehlerbericht',
-     'Erstellt: ',
-     ' · anonymisiert',
-     ' · mit Klarnamen (ausdrücklich gewählt)',
-     'Quelltext steht nicht in diesem Bericht. Issue anlegen: ',
-     '### Protokoll des Plugins (letzte %d Zeilen%s)',
-     '### Fehlerausgabe des Servers (stderr, letzte %d Zeilen)'),
-    ('- Platform: ',
-     '- Experimental: ',
-     'none',
-     '### Settings',
-     ', written with real names (diagnostics.log.names)',
-     '# Atlas bug report',
-     'Created: ',
-     ' · anonymized',
-     ' · with real names (explicitly chosen)',
-     'This report contains no source code. Create an issue: ',
-     '### Plugin log (last %d lines%s)',
-     '### Server error output (stderr, last %d lines)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TBugReportText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TBugReportText] of TAtlasUiText = (
+    (De: '- Plattform: '; En: '- Platform: '),
+    (De: '- Experimentell: '; En: '- Experimental: '),
+    (De: 'keine'; En: 'none'),
+    (De: '### Einstellungen'; En: '### Settings'),
+    (De: ', geschrieben mit Klarnamen (diagnostics.log.names)';
+     En: ', written with real names (diagnostics.log.names)'),
+    (De: '# Atlas-Fehlerbericht'; En: '# Atlas bug report'),
+    (De: 'Erstellt: '; En: 'Created: '),
+    (De: ' · anonymisiert'; En: ' · anonymized'),
+    (De: ' · mit Klarnamen (ausdrücklich gewählt)'; En: ' · with real names (explicitly chosen)'),
+    (De: 'Quelltext steht nicht in diesem Bericht. Issue anlegen: ';
+     En: 'This report contains no source code. Create an issue: '),
+    (De: '### Protokoll des Plugins (letzte %d Zeilen%s)'; En: '### Plugin log (last %d lines%s)'),
+    (De: '### Fehlerausgabe des Servers (stderr, letzte %d Zeilen)';
+     En: '### Server error output (stderr, last %d lines)'));
 
 const
   cAtlasItem = '- Atlas: ';
@@ -145,11 +130,11 @@ begin
   ABuilder.Append('## Plugin').Append(sLineBreak).Append(sLineBreak);
   ABuilder.Append(cAtlasItem).Append(AInput.PluginVersion).Append(sLineBreak);
   ABuilder.Append(cIdeItem).Append(AInput.IdeVersion).Append(sLineBreak);
-  ABuilder.Append(UiText(TBugReportText.Platform)).Append(AInput.Platform).Append(sLineBreak);
-  ABuilder.Append(UiText(TBugReportText.Experimental));
+  ABuilder.Append(cTexts[TBugReportText.Platform].Text).Append(AInput.Platform).Append(sLineBreak);
+  ABuilder.Append(cTexts[TBugReportText.Experimental].Text);
   if Length(AInput.Experimental) = 0 then
   begin
-    ABuilder.Append(UiText(TBugReportText.None));
+    ABuilder.Append(cTexts[TBugReportText.None].Text);
   end
   else
   begin
@@ -162,7 +147,7 @@ class procedure TAtlasBugReport.AppendSettings(ABuilder: TStringBuilder; const A
 var
   mText: string;
 begin
-  ABuilder.Append(UiText(TBugReportText.Settings)).Append(sLineBreak).Append(sLineBreak);
+  ABuilder.Append(cTexts[TBugReportText.Settings].Text).Append(sLineBreak).Append(sLineBreak);
   mText := AInput.Settings;
   if AInput.Anonymize then
   begin
@@ -245,7 +230,7 @@ begin
   Result := '';
   if AInput.PluginLogNames then
   begin
-    Result := UiText(TBugReportText.WrittenWithRealNamesDiagnostics);
+    Result := cTexts[TBugReportText.WrittenWithRealNamesDiagnostics].Text;
   end;
 end;
 
@@ -255,28 +240,29 @@ var
 begin
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.Append(UiText(TBugReportText.AtlasBugReport)).Append(sLineBreak).Append(sLineBreak);
-    mBuilder.Append(UiText(TBugReportText.Created)).Append(FormatDateTime('yyyy"-"mm"-"dd hh":"nn":"ss', AInput.Created));
+    mBuilder.Append(cTexts[TBugReportText.AtlasBugReport].Text).Append(sLineBreak).Append(sLineBreak);
+    mBuilder.Append(cTexts[TBugReportText.Created].Text).Append(FormatDateTime('yyyy"-"mm"-"dd hh":"nn":"ss',
+      AInput.Created));
     if AInput.Anonymize then
     begin
-      mBuilder.Append(UiText(TBugReportText.Anonymized));
+      mBuilder.Append(cTexts[TBugReportText.Anonymized].Text);
     end
     else
     begin
-      mBuilder.Append(UiText(TBugReportText.WithRealNamesExplicitlyChosen));
+      mBuilder.Append(cTexts[TBugReportText.WithRealNamesExplicitlyChosen].Text);
     end;
     mBuilder.Append(sLineBreak).Append(sLineBreak);
-    mBuilder.Append(UiText(TBugReportText.ThisReportContainsNoSource)).Append(cIssuesUrl);
+    mBuilder.Append(cTexts[TBugReportText.ThisReportContainsNoSource].Text).Append(cIssuesUrl);
     mBuilder.Append(sLineBreak).Append(sLineBreak);
     AppendPlugin(mBuilder, AInput);
     AppendSettings(mBuilder, AInput);
-    AppendLines(mBuilder, Format(UiText(TBugReportText.PluginLogLastLines), [Length(AInput.PluginLog),
+    AppendLines(mBuilder, cTexts[TBugReportText.PluginLogLastLines].Fmt([Length(AInput.PluginLog),
       PluginLogNote(AInput)]), AInput.PluginLog, AInput);
     // Was die Laufzeit des Servers vor einem Absturz noch ausgab; anonymisiert wie das Protokoll.
     if Length(AInput.ServerErrorOutput) > 0 then
     begin
-      AppendLines(mBuilder, Format(UiText(TBugReportText.ServerErrorOutputStderrLast),
-        [Length(AInput.ServerErrorOutput)]), AInput.ServerErrorOutput, AInput);
+      AppendLines(mBuilder, cTexts[TBugReportText.ServerErrorOutputStderrLast].Fmt([Length(AInput.ServerErrorOutput)]),
+        AInput.ServerErrorOutput, AInput);
     end;
     AppendServer(mBuilder, AInput);
     Result := mBuilder.ToString;
@@ -326,6 +312,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.BugReport', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.BugReport', cTexts);
 
 end.

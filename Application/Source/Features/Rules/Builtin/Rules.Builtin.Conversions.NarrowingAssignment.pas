@@ -30,11 +30,13 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   System.StrUtils,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
@@ -398,7 +400,7 @@ var
 
 begin
   mFound := nil;
-  if (ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) or
+  if (ASymbol.FileName = '') or TPathKeys.Same(ASymbol.FileName, FFileName) or
     SameText(ExtractFileName(ASymbol.FileName), ExtractFileName(FFileName)) then
   begin
     Search(FContext.Tree.Root);

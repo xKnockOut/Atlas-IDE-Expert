@@ -153,17 +153,10 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TIdeStatusLinesText] of string = (
-    ('%s: %d Zeichen lassen sich in ANSI nicht darstellen und werden zu „?“',
-     '%s gespeichert als %s'),
-    ('%s: %d characters cannot be represented in ANSI and become "?"',
-     '%s saved as %s'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TIdeStatusLinesText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TIdeStatusLinesText] of TAtlasUiText = (
+    (De: '%s: %d Zeichen lassen sich in ANSI nicht darstellen und werden zu „?“';
+     En: '%s: %d characters cannot be represented in ANSI and become "?"'),
+    (De: '%s gespeichert als %s'; En: '%s saved as %s'));
 
 { TAtlasIdeStatusLines }
 
@@ -523,7 +516,7 @@ begin
     FCache.Remove(Key(AFileName));
     if Assigned(FSources.Report) then
     begin
-      FSources.Report(Format(UiText(TIdeStatusLinesText.SavedAs), [ExtractFileName(AFileName), mTarget.Text]));
+      FSources.Report(cTexts[TIdeStatusLinesText.SavedAs].Fmt([ExtractFileName(AFileName), mTarget.Text]));
     end;
   end;
   if SameText(AFileName, FActiveFile) then
@@ -555,7 +548,7 @@ begin
         TAtlasFileFormats.Detect(mBytes).Encoding));
       if (mLosses > 0) and Assigned(FSources.Report) then
       begin
-        FSources.Report(System.SysUtils.Format(UiText(TIdeStatusLinesText.CharactersCannotBeRepresentedIn),
+        FSources.Report(System.SysUtils.Format(cTexts[TIdeStatusLinesText.CharactersCannotBeRepresentedIn].Text,
           [ExtractFileName(AFileName), mLosses]));
       end;
     end;
@@ -586,6 +579,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.Status.Lines', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.Status.Lines', cTexts);
 
 end.

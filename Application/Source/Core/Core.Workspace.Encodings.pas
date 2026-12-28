@@ -45,6 +45,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   System.Generics.Collections;
 
@@ -89,11 +90,11 @@ end;
 
 procedure TSurveyFiles.Add(const AFileName: string);
 begin
-  if FSeen.ContainsKey(AnsiUpperCase(AFileName)) or not FileExists(AFileName) then
+  if FSeen.ContainsKey(TPathKeys.KeyOf(AFileName)) or not FileExists(AFileName) then
   begin
     Exit;
   end;
-  FSeen.Add(AnsiUpperCase(AFileName), True);
+  FSeen.Add(TPathKeys.KeyOf(AFileName), True);
   // Über TFileEncoding: teilt Löschen, damit das Plugin die Unit währenddessen ersetzen kann.
   FSurvey.Add(TFileEncoding.ReadAllBytes(AFileName));
 end;

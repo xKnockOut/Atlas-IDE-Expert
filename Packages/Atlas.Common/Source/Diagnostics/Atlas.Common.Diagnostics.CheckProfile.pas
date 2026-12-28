@@ -163,6 +163,7 @@ uses
   System.Math,
   System.DateUtils,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -464,7 +465,7 @@ var
   mKey: string;
   mEntry: TUnitEntry;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   FLock.Enter;
   try
     if not FUnits.TryGetValue(mKey, mEntry) then

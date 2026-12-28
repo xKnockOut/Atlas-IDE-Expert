@@ -147,33 +147,18 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TKeyConflictsText] of string = (
-    ('IDE: Tastaturmakro abspielen',
-     'IDE: Tastaturmakro aufzeichnen',
-     'IDE: Code-Browsing (Deklaration suchen)',
-     'IDE: Spaltenblock nach oben markieren',
-     'IDE: Spaltenblock nach unten markieren',
-     'IDE: Referenzen suchen',
-     'IDE: To-Do-Eintrag hinzufügen',
-     'IDE: Faltung (Strg+Umschalt+K, dann U, E, A, T, O …)',
-     'IDE: Lesezeichen %d umschalten',
-     'IDE: Zu Lesezeichen %d springen'),
-    ('IDE: Play keyboard macro',
-     'IDE: Record keyboard macro',
-     'IDE: Code browsing (find declaration)',
-     'IDE: Select column block up',
-     'IDE: Select column block down',
-     'IDE: Find references',
-     'IDE: Add To-Do item',
-     'IDE: Folding (Ctrl+Shift+K, then U, E, A, T, O …)',
-     'IDE: Toggle bookmark %d',
-     'IDE: Go to bookmark %d'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TKeyConflictsText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TKeyConflictsText] of TAtlasUiText = (
+    (De: 'IDE: Tastaturmakro abspielen'; En: 'IDE: Play keyboard macro'),
+    (De: 'IDE: Tastaturmakro aufzeichnen'; En: 'IDE: Record keyboard macro'),
+    (De: 'IDE: Code-Browsing (Deklaration suchen)'; En: 'IDE: Code browsing (find declaration)'),
+    (De: 'IDE: Spaltenblock nach oben markieren'; En: 'IDE: Select column block up'),
+    (De: 'IDE: Spaltenblock nach unten markieren'; En: 'IDE: Select column block down'),
+    (De: 'IDE: Referenzen suchen'; En: 'IDE: Find references'),
+    (De: 'IDE: To-Do-Eintrag hinzufügen'; En: 'IDE: Add To-Do item'),
+    (De: 'IDE: Faltung (Strg+Umschalt+K, dann U, E, A, T, O …)';
+     En: 'IDE: Folding (Ctrl+Shift+K, then U, E, A, T, O …)'),
+    (De: 'IDE: Lesezeichen %d umschalten'; En: 'IDE: Toggle bookmark %d'),
+    (De: 'IDE: Zu Lesezeichen %d springen'; En: 'IDE: Go to bookmark %d'));
 { TAtlasKeyEntry }
 
 class function TAtlasKeyEntry.Create(AFunc: TAtlasKeyFunction; AKey: Word; APriority: Boolean): TAtlasKeyEntry;
@@ -810,25 +795,26 @@ const
 var
   mDigit: Integer;
 begin
-  Result := [TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('P'), UiText(TKeyConflictsText.IDEPlayKeyboardMacro)),
-    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('R'), UiText(TKeyConflictsText.IDERecordKeyboardMacro)),
+  Result := [TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('P'),
+    cTexts[TKeyConflictsText.IDEPlayKeyboardMacro].Text),
+    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('R'), cTexts[TKeyConflictsText.IDERecordKeyboardMacro].Text),
     // Zeilen verschieben und duplizieren (#634) nimmt diese Tasten mit Vorrang.
-    TAtlasKeyOwner.Create(cScAlt or cVkUp, UiText(TKeyConflictsText.IDECodeBrowsingFindDeclaration)),
-    TAtlasKeyOwner.Create(cScShift or cScAlt or cVkUp, UiText(TKeyConflictsText.IDESelectColumnBlockUp)),
-    TAtlasKeyOwner.Create(cScShift or cScAlt or cVkDown, UiText(TKeyConflictsText.IDESelectColumnBlockDown)),
+    TAtlasKeyOwner.Create(cScAlt or cVkUp, cTexts[TKeyConflictsText.IDECodeBrowsingFindDeclaration].Text),
+    TAtlasKeyOwner.Create(cScShift or cScAlt or cVkUp, cTexts[TKeyConflictsText.IDESelectColumnBlockUp].Text),
+    TAtlasKeyOwner.Create(cScShift or cScAlt or cVkDown, cTexts[TKeyConflictsText.IDESelectColumnBlockDown].Text),
     // Anweisung vervollständigen (#697) nimmt Strg+Umschalt+Enter mit Vorrang.
-    TAtlasKeyOwner.Create(cScCtrl or cScShift or cVkReturn, UiText(TKeyConflictsText.IDEFindReferences)),
+    TAtlasKeyOwner.Create(cScCtrl or cScShift or cVkReturn, cTexts[TKeyConflictsText.IDEFindReferences].Text),
     // Typ des markierten Ausdrucks (#689) nimmt Strg+Umschalt+T mit Vorrang.
-    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('T'), UiText(TKeyConflictsText.IDEAddToDoItem)),
+    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('T'), cTexts[TKeyConflictsText.IDEAddToDoItem].Text),
     // Schnelle Lesezeichen (#1104): erster Teil der Faltungsakkorde.
-    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('K'), UiText(TKeyConflictsText.IDEFoldingCtrlShiftK))];
+    TAtlasKeyOwner.Create(cScCtrl or cScShift or Ord('K'), cTexts[TKeyConflictsText.IDEFoldingCtrlShiftK].Text)];
   // Lesezeichen 0–9 der IDE; 0 bleibt immer bei ihr.
   for mDigit := 0 to cLastBookmarkDigit do
   begin
     Result := Result + [TAtlasKeyOwner.Create(cScCtrl or cScShift or (Ord('0') + mDigit),
-      Format(UiText(TKeyConflictsText.IDEToggleBookmark), [mDigit])),
+      cTexts[TKeyConflictsText.IDEToggleBookmark].Fmt([mDigit])),
         TAtlasKeyOwner.Create(cScCtrl or (Ord('0') + mDigit),
-      Format(UiText(TKeyConflictsText.IDEGoToBookmark), [mDigit]))];
+      cTexts[TKeyConflictsText.IDEGoToBookmark].Fmt([mDigit]))];
   end;
 end;
 
@@ -892,6 +878,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Commands.KeyConflicts', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Commands.KeyConflicts', cTexts);
 
 end.

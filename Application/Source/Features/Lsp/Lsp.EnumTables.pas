@@ -90,6 +90,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Lsp.References,
   Atlas.Common.CodeActions.Json;
@@ -595,7 +596,7 @@ end;
 function TEnumSync.ReadsCandidate(const AFileName, AOwnFile: string; out AText: string): Boolean;
 begin
   AText := '';
-  Result := not SameText(AFileName, AOwnFile) and MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr']) and
+  Result := not TPathKeys.Same(AFileName, AOwnFile) and MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr']) and
     Assigned(FContext.ReadText) and FContext.ReadText(AFileName, AText) and MentionsTarget(AText);
 end;
 

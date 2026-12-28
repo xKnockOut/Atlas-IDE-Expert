@@ -125,7 +125,9 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.RegularExpressions,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Semantics.RtlMethodReferences,
@@ -359,7 +361,7 @@ var
   mIndex: Integer;
 begin
   Result := '';
-  if not SameText(ASymbol.FileName, AScope.FileName) and (ASymbol.Kind <> TResolvedKind.Local) then
+  if not TPathKeys.Same(ASymbol.FileName, AScope.FileName) and (ASymbol.Kind <> TResolvedKind.Local) then
   begin
     Exit;
   end;
@@ -443,7 +445,7 @@ var
   mIndex: Integer;
 begin
   mName := AType.QualifiedName;
-  mKey := LowerCase(AType.FileName + '|' + mName);
+  mKey := TPathKeys.KeyOf(AType.FileName) + LowerCase('|' + mName);
   if FPlainRecords.TryGetValue(mKey, Result) then
   begin
     Exit;

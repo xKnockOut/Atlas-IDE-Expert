@@ -161,6 +161,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Implementations;
 
 {$SCOPEDENUMS ON}
@@ -199,7 +200,7 @@ const
 
 function SameTarget(const A, B: TDefinitionTarget): Boolean;
 begin
-  Result := SameText(A.FileName, B.FileName) and (A.SelectionRange.StartPos = B.SelectionRange.StartPos);
+  Result := TPathKeys.Same(A.FileName, B.FileName) and (A.SelectionRange.StartPos = B.SelectionRange.StartPos);
 end;
 
 /// <summary>Name im Kopf einer Routine: procedure Name, procedure TTyp.Name, constructor TA.TB.Create.</summary>
@@ -543,7 +544,7 @@ var
   mSymbol: TIndexSymbol;
 begin
   ASymbol := Default(TIndexSymbol);
-  if SameText(AWanted.FileName, AFileName) then
+  if TPathKeys.Same(AWanted.FileName, AFileName) then
   begin
     mOwnerUnit := AResolver.ExtractedUnit(ATree, AFileName);
   end

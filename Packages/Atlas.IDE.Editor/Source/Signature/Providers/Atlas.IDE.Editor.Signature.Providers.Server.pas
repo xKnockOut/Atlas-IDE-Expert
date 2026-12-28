@@ -98,15 +98,8 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TServerText] of string = (
-    ('Parameter-Hint (Server)'),
-    ('Parameter hint (server)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TServerText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TServerText] of TAtlasUiText = (
+    (De: 'Parameter-Hint (Server)'; En: 'Parameter hint (server)'));
 
 { TAtlasServerSignatureProvider }
 
@@ -138,7 +131,7 @@ end;
 
 class function TAtlasServerSignatureProvider.ProviderTitle: string;
 begin
-  Result := UiText(TServerText.ParameterHintServer);
+  Result := cTexts[TServerText.ParameterHintServer].Text;
 end;
 
 function DocumentationText(AValue: TJSONValue): string;
@@ -533,6 +526,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Signature.Providers.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Signature.Providers.Server', cTexts);
 
 end.

@@ -137,6 +137,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.NameFacts,
   Atlas.Common.Pascal.IncludeFiles;
 
@@ -201,7 +202,7 @@ begin
     FOwnFiles.Clear;
     for mFileName in AFiles.ProjectFiles + AFiles.SearchFiles do
     begin
-      FOwnFiles.AddOrSetValue(AnsiUpperCase(mFileName), True);
+      FOwnFiles.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
   finally
     TMonitor.Exit(FLock);
@@ -330,7 +331,7 @@ function TCoreProjectState.ContainsFile(const AFileName: string): Boolean;
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FOwnFiles.ContainsKey(AnsiUpperCase(AFileName));
+    Result := FOwnFiles.ContainsKey(TPathKeys.KeyOf(AFileName));
   finally
     TMonitor.Exit(FLock);
   end;

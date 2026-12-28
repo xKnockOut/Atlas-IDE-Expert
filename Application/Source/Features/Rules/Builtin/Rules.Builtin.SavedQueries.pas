@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Output,
   Atlas.Common.Localization.Texts;
@@ -97,7 +98,7 @@ begin
   end;
   for mRow in mResult.Rows do
   begin
-    if SameText(mRow.FileName, AContext.FileName) then
+    if TPathKeys.Same(mRow.FileName, AContext.FileName) then
     begin
       AReport.Add(mRow.Range, mResult.Message(TQueryOutput.MessageTemplate(FQuery.Message), mRow));
     end;

@@ -88,6 +88,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TreeCache,
   System.SysUtils,
   System.StrUtils,
@@ -103,7 +104,8 @@ uses
   Editing.MethodWithoutSelf.Texts,
   Editing.MethodWithoutSelf.Analysis,
   Atlas.Text.Names,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 { TMethodWithoutSelf }
 
@@ -1057,7 +1059,7 @@ begin
   ABuild.Works.Add(TFileWork.Create(ADeclaring, True));
   for mSource in AOthers do
   begin
-    if (mSource.Tree <> nil) and not SameText(mSource.FileName, ADeclaring.FileName) then
+    if (mSource.Tree <> nil) and not TPathKeys.Same(mSource.FileName, ADeclaring.FileName) then
     begin
       ABuild.Works.Add(TFileWork.Create(mSource, False));
     end;

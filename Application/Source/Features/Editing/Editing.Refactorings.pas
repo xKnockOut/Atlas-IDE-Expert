@@ -128,6 +128,7 @@ uses
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.RoutineBody,
@@ -631,7 +632,7 @@ begin
     FPlan.TypeName := mResolved.Container + '.' + FPlan.TypeName;
   end;
   FCreated.Title := cTexts[TRefactoringsText.CreateMethodIn].Fmt([FPlan.Name, FPlan.TypeName]);
-  if SameText(mOwner.FileName, FContext.FileName) then
+  if TPathKeys.Same(mOwner.FileName, FContext.FileName) then
   begin
     Result := TCreateMethod.MethodEdits(FText, FTree, FPlan, FCreated.Edits);
   end
@@ -839,7 +840,7 @@ begin
   begin
     Exit;
   end;
-  if SameText(mOwner.FileName, AContext.FileName) then
+  if TPathKeys.Same(mOwner.FileName, AContext.FileName) then
   begin
     Result := Result + MethodAction(mSource, mSource, APosition, mCall, mName, mOptions);
     Exit;

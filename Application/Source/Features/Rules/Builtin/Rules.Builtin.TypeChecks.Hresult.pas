@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Derived,
   System.SysUtils,
   System.Classes,
@@ -174,7 +175,7 @@ var
   mSymbol: TIndexSymbol;
   mList: TList<TIndexSymbol>;
 begin
-  mUnitKey := LowerCase(AUnit.UnitName) + '|' + LowerCase(AUnit.FileName);
+  mUnitKey := LowerCase(AUnit.UnitName) + '|' + TPathKeys.KeyOf(AUnit.FileName);
   if not FUnitMethods.TryGetValue(mUnitKey, mGroups) then
   begin
     mGroups := TObjectDictionary<string, TList<TIndexSymbol>>.Create([doOwnsValues]);

@@ -168,6 +168,7 @@ uses
   Atlas.Common.Semantics.RenameDocs,
   Atlas.Common.Semantics.TypeParameterRenames,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor;
 
@@ -343,7 +344,7 @@ begin
   begin
     Exit(mWinner < mLoser);
   end;
-  Result := (mWinner <> 3) or SameText(AWinner.FileName, ALoser.FileName);
+  Result := (mWinner <> 3) or TPathKeys.Same(AWinner.FileName, ALoser.FileName);
 end;
 
 /// <summary>Bezeichner ohne Punkt davor (Self.Name, Liste.Name bleiben unberührt).</summary>
@@ -386,7 +387,7 @@ var
 begin
   for mLocation in ALocations do
   begin
-    if SameText(mLocation.FileName, AFile) and (mLocation.Range.StartPos = AToken.StartPos) then
+    if TPathKeys.Same(mLocation.FileName, AFile) and (mLocation.Range.StartPos = AToken.StartPos) then
     begin
       Exit(True);
     end;
@@ -484,7 +485,7 @@ begin
   Result := AResolver.Resolve(ATree, ASearch.FileName, ASearch.Position);
   for mLocation in ALocations do
   begin
-    if (Result.Kind = TResolvedKind.None) and SameText(mLocation.FileName, ASearch.FileName) then
+    if (Result.Kind = TResolvedKind.None) and TPathKeys.Same(mLocation.FileName, ASearch.FileName) then
     begin
       Result := AResolver.Resolve(ATree, ASearch.FileName, mLocation.Range.StartPos);
     end;
@@ -622,7 +623,7 @@ begin
     Exit;
   end;
   // Die Handler stehen in der Unit des Formulars.
-  if SameText(AChecked.DeclarationFile, AScope.Search.FileName) then
+  if TPathKeys.Same(AChecked.DeclarationFile, AScope.Search.FileName) then
   begin
     Exit(HandlerLocations(AScope, AScope.Tree, AChecked.DeclarationFile, mRenames));
   end;
@@ -825,7 +826,7 @@ begin
   begin
     Result.Error := cTexts[TRenameText.IsNotKnown].Fmt([Result.Name]);
   end
-  else if not SameText(mTargets[0].FileName, AFileName) and (IndexText(mTargets[0].FileName, AFiles) < 0) then
+  else if not TPathKeys.Same(mTargets[0].FileName, AFileName) and (IndexText(mTargets[0].FileName, AFiles) < 0) then
   begin
     Result.Error := cTexts[TRenameText.IsDeclaredOutsideTheProject].Fmt([Result.Name,
       ExtractFileName(mTargets[0].FileName)]);
@@ -887,7 +888,7 @@ begin
   try
     for mEdit in AEdits do
     begin
-      if mSeen.TryAdd(AnsiLowerCase(mEdit.FileName), True) then
+      if mSeen.TryAdd(TPathKeys.KeyOf(mEdit.FileName), True) then
       begin
         Result := Result + [mEdit.FileName];
       end;

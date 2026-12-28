@@ -111,53 +111,27 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TPresentationText] of string = (
-    ('nie erreicht: ',
-     ' davor',
-     'Zirkelbezug',
-     'aktiv',
-     'gleiche Parameter',
-     'Überladung',
-     'Eigenschaft',
-     'Feld',
-     'aus ',
-     'verdeckt ',
-     'lokal',
-     'Parameter',
-     'nur ',
-     'Zweig ',
-     'als ',
-     'zuletzt',
-     'häufig',
-     'im Projekt %d×',
-     'bereits im %s-Teil',
-     'freigegeben'),
-    ('never reached: ',
-     ' before',
-     'circular reference',
-     'active',
-     'same parameters',
-     'overload',
-     'property',
-     'field',
-     'from ',
-     'hides ',
-     'local',
-     'parameter',
-     'only ',
-     'branch ',
-     'as ',
-     'recent',
-     'frequent',
-     'in project %d×',
-     'already in the %s section',
-     'freed'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TPresentationText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TPresentationText] of TAtlasUiText = (
+    (De: 'nie erreicht: '; En: 'never reached: '),
+    (De: ' davor'; En: ' before'),
+    (De: 'Zirkelbezug'; En: 'circular reference'),
+    (De: 'aktiv'; En: 'active'),
+    (De: 'gleiche Parameter'; En: 'same parameters'),
+    (De: 'Überladung'; En: 'overload'),
+    (De: 'Eigenschaft'; En: 'property'),
+    (De: 'Feld'; En: 'field'),
+    (De: 'aus '; En: 'from '),
+    (De: 'verdeckt '; En: 'hides '),
+    (De: 'lokal'; En: 'local'),
+    (De: 'Parameter'; En: 'parameter'),
+    (De: 'nur '; En: 'only '),
+    (De: 'Zweig '; En: 'branch '),
+    (De: 'als '; En: 'as '),
+    (De: 'zuletzt'; En: 'recent'),
+    (De: 'häufig'; En: 'frequent'),
+    (De: 'im Projekt %d×'; En: 'in project %d×'),
+    (De: 'bereits im %s-Teil'; En: 'already in the %s section'),
+    (De: 'freigegeben'; En: 'freed'));
 
 const
   /// <summary>Endung des Details, mit der der Server die Unit nennt, je Sprache der Servertexte (#1458).</summary>
@@ -342,7 +316,7 @@ begin
   begin
     if AItem.UsesElsewhere <> '' then
     begin
-      Exit(Format(UiText(TPresentationText.OtherUsesPart), [AItem.UsesElsewhere]));
+      Exit(cTexts[TPresentationText.OtherUsesPart].Fmt([AItem.UsesElsewhere]));
     end;
     Exit('');
   end;
@@ -475,7 +449,8 @@ begin
   // Exception-Klassen (#483): Ein früherer Zweig fängt die Klasse schon, dieser würde nie erreicht.
   if AItem.Unreachable <> '' then
   begin
-    AddFilledTag(ATags, UiText(TPresentationText.NeverReached) + AItem.Unreachable + UiText(TPresentationText.Before),
+    AddFilledTag(ATags, cTexts[TPresentationText.NeverReached].Text + AItem.Unreachable +
+      cTexts[TPresentationText.Before].Text,
       TAtlasTagKind.Warn);
   end;
   if AItem.Count > 0 then
@@ -485,12 +460,12 @@ begin
   // Zirkelbezug im uses-Abschnitt (#469).
   if AItem.UsesCycle <> '' then
   begin
-    AddIdTag(ATags, UiText(TPresentationText.CircularReference), TAtlasTagKind.Error, TAtlasTagId.Cycle);
+    AddIdTag(ATags, cTexts[TPresentationText.CircularReference].Text, TAtlasTagKind.Error, TAtlasTagId.Cycle);
   end;
   // Gleichnamige Bezeichner (#475): die Variante, die der Compiler wählt.
   if AItem.SameNameActive then
   begin
-    AddIdTag(ATags, UiText(TPresentationText.Active), TAtlasTagKind.Accent, TAtlasTagId.Active);
+    AddIdTag(ATags, cTexts[TPresentationText.Active].Text, TAtlasTagKind.Accent, TAtlasTagId.Active);
   end;
 end;
 
@@ -499,11 +474,11 @@ procedure AddInheritedTag(const AItem: TAtlasCompletionItem; var ATags: TAtlasTa
 begin
   if AItem.InheritedMatch = 'same' then
   begin
-    AddIdTag(ATags, UiText(TPresentationText.SameParameters), TAtlasTagKind.Accent, TAtlasTagId.SameParams);
+    AddIdTag(ATags, cTexts[TPresentationText.SameParameters].Text, TAtlasTagKind.Accent, TAtlasTagId.SameParams);
   end
   else if AItem.InheritedMatch = 'overload' then
   begin
-    AddIdTag(ATags, UiText(TPresentationText.Overload), TAtlasTagKind.Neutral, TAtlasTagId.Overload);
+    AddIdTag(ATags, cTexts[TPresentationText.Overload].Text, TAtlasTagKind.Neutral, TAtlasTagId.Overload);
   end
   else if (AItem.InheritedMatch = 'other') and (AItem.DeclaringClass <> '') then
   begin
@@ -541,11 +516,11 @@ procedure AddMemberTag(const AItem: TAtlasCompletionItem; var ATags: TAtlasTags)
 begin
   if AItem.Kind = TAtlasItemKind.Property_ then
   begin
-    AddTag(ATags, UiText(TPresentationText.PropertyText), TAtlasTagKind.Neutral);
+    AddTag(ATags, cTexts[TPresentationText.PropertyText].Text, TAtlasTagKind.Neutral);
   end
   else if AItem.Kind = TAtlasItemKind.Field then
   begin
-    AddTag(ATags, UiText(TPresentationText.Field), TAtlasTagKind.Neutral);
+    AddTag(ATags, cTexts[TPresentationText.Field].Text, TAtlasTagKind.Neutral);
   end
   else if AItem.DeclaringClass <> '' then
   begin
@@ -562,10 +537,10 @@ begin
   begin
     Exit;
   end;
-  AddTag(ATags, UiText(TPresentationText.From) + AItem.WithOrigin, TAtlasTagKind.Accent);
+  AddTag(ATags, cTexts[TPresentationText.From].Text + AItem.WithOrigin, TAtlasTagKind.Accent);
   for mShadow in AItem.WithShadows do
   begin
-    AddFilledTag(ATags, UiText(TPresentationText.Hides) + mShadow, TAtlasTagKind.Warn);
+    AddFilledTag(ATags, cTexts[TPresentationText.Hides].Text + mShadow, TAtlasTagKind.Warn);
   end;
 end;
 
@@ -573,8 +548,8 @@ end;
 procedure AddScopeTags(const AItem: TAtlasCompletionItem; var ATags: TAtlasTags);
 begin
   case AItem.Scope of
-    cScopeLocal: AddTag(ATags, UiText(TPresentationText.Local), TAtlasTagKind.Accent);
-    cScopeParameter: AddTag(ATags, UiText(TPresentationText.Parameter), TAtlasTagKind.Accent);
+    cScopeLocal: AddTag(ATags, cTexts[TPresentationText.Local].Text, TAtlasTagKind.Accent);
+    cScopeParameter: AddTag(ATags, cTexts[TPresentationText.Parameter].Text, TAtlasTagKind.Accent);
     cScopeSelfMember: AddMemberTag(AItem, ATags);
     cScopeOwnUnit: AddTag(ATags, 'Unit', TAtlasTagKind.Neutral);
     cScopeOtherUnit:
@@ -598,11 +573,11 @@ begin
   begin
     if AItem.Unavailable then
     begin
-      AddTag(ATags, UiText(TPresentationText.Only) + AItem.Condition, TAtlasTagKind.Warn);
+      AddTag(ATags, cTexts[TPresentationText.Only].Text + AItem.Condition, TAtlasTagKind.Warn);
     end
     else
     begin
-      AddTag(ATags, UiText(TPresentationText.Only) + AItem.Condition, TAtlasTagKind.Neutral);
+      AddTag(ATags, cTexts[TPresentationText.Only].Text + AItem.Condition, TAtlasTagKind.Neutral);
     end;
   end;
 end;
@@ -615,7 +590,7 @@ begin
   // Felder varianter Records (#846): „Zweig 0“.
   if AItem.VariantBranch <> '' then
   begin
-    mIndex := AddTag(ATags, UiText(TPresentationText.Branch) + AItem.VariantBranch, TAtlasTagKind.Neutral);
+    mIndex := AddTag(ATags, cTexts[TPresentationText.Branch].Text + AItem.VariantBranch, TAtlasTagKind.Neutral);
     ATags[mIndex].Id := TAtlasTagId.VariantBranch;
     ATags[mIndex].Arg := AItem.VariantBranch;
   end;
@@ -639,11 +614,11 @@ begin
   // Sender mit Typumwandlung (#480), Mitglied nach einer Typprüfung (#2107).
   if AItem.Sender <> '' then
   begin
-    AddTag(ATags, UiText(TPresentationText.AsText) + AItem.Sender, TAtlasTagKind.Accent);
+    AddTag(ATags, cTexts[TPresentationText.AsText].Text + AItem.Sender, TAtlasTagKind.Accent);
   end
   else if AItem.Narrowed <> '' then
   begin
-    AddTag(ATags, UiText(TPresentationText.AsText) + AItem.Narrowed, TAtlasTagKind.Accent);
+    AddTag(ATags, cTexts[TPresentationText.AsText].Text + AItem.Narrowed, TAtlasTagKind.Accent);
   end;
   // Nicht sichtbares Mitglied (#2108): Sichtbarkeit und Klasse („private · TAtlasUsage“).
   if AItem.Inaccessible <> '' then
@@ -658,7 +633,7 @@ begin
   // In der Routine schon freigegeben (#3249).
   if AItem.Released then
   begin
-    AddTag(ATags, UiText(TPresentationText.Released), TAtlasTagKind.Warn);
+    AddTag(ATags, cTexts[TPresentationText.Released].Text, TAtlasTagKind.Warn);
   end;
 end;
 
@@ -667,13 +642,14 @@ end;
 procedure AddUsageTag(const AItem: TAtlasCompletionItem; var ATags: TAtlasTags);
 begin
   case AItem.Usage of
-    TAtlasUsageMark.Recent: AddIdTag(ATags, UiText(TPresentationText.Recent), TAtlasTagKind.Accent, TAtlasTagId.Recent);
-    TAtlasUsageMark.Frequent: AddIdTag(ATags, UiText(TPresentationText.Frequent), TAtlasTagKind.Neutral,
+    TAtlasUsageMark.Recent: AddIdTag(ATags, cTexts[TPresentationText.Recent].Text, TAtlasTagKind.Accent,
+      TAtlasTagId.Recent);
+    TAtlasUsageMark.Frequent: AddIdTag(ATags, cTexts[TPresentationText.Frequent].Text, TAtlasTagKind.Neutral,
       TAtlasTagId.Frequent);
   else
     if AItem.ProjectUses > 0 then
     begin
-      AddTag(ATags, Format(UiText(TPresentationText.InProject), [AItem.ProjectUses]), TAtlasTagKind.Neutral);
+      AddTag(ATags, cTexts[TPresentationText.InProject].Fmt([AItem.ProjectUses]), TAtlasTagKind.Neutral);
     end;
   end;
 end;
@@ -832,6 +808,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.Presentation', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.Presentation', cTexts);
 
 end.

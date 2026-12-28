@@ -44,35 +44,30 @@ uses
   Atlas.Plugin.Localization.Language;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasHangGuardTextId] of string = (
-    ('%s gebremst',
-     'Hänger (%s) in „%s“: Takt von %d ms auf %d ms verlängert. Die Anzeige wird seltener aktualisiert und kann ' +
-     'veraltet sein. Beim dritten Hänger innerhalb von %d Minuten wird die Funktion für diese Sitzung ' +
-     'abgeschaltet. Es zählen Hänger ab %d ms.',
-     'Zweiter Hänger (%s) in „%s“: Takt von %d ms auf %d ms verlängert. Die Anzeige wird seltener aktualisiert und ' +
-     'kann veraltet sein. Beim nächsten Hänger wird die Funktion für diese Sitzung abgeschaltet. Es zählen Hänger ' +
-     'ab %d ms.',
-     '%s nach %d Hängern abgeschaltet',
-     'Die IDE stand %s in „%s“ (zuletzt %s). Die übrigen Atlas-Funktionen laufen weiter. Es zählen Hänger ab %d ms.',
-     'Stapel kopieren',
-     'Normaler Takt',
-     'Schwelle …',
-     'gebremst nach Hänger (%s), Takt %d → %d ms',
-     'abgeschaltet nach %d Hängern (%s)'),
-    ('%s slowed down',
-     'Hang (%s) in "%s": interval extended from %d ms to %d ms. The display updates less often and may be out of ' +
-     'date. After a third hang within %d minutes the feature is switched off for this session. Hangs of %d ms and ' +
-     'more count.',
-     'Second hang (%s) in "%s": interval extended from %d ms to %d ms. The display updates less often and may be ' +
-     'out of date. After the next hang the feature is switched off for this session. Hangs of %d ms and more count.',
-     '%s switched off after %d hangs',
-     'The IDE was stuck for %s in "%s" (last at %s). The other Atlas features keep running. Hangs of %d ms and more ' +
-     'count.',
-     'Copy stack',
-     'Normal interval',
-     'Threshold …',
-     'slowed down after a hang (%s), interval %d → %d ms',
-     'switched off after %d hangs (%s)'));
+  cTexts: array[TAtlasHangGuardTextId] of TAtlasUiText = (
+    (De: '%s gebremst'; En: '%s slowed down'),
+    (De: 'Hänger (%s) in „%s“: Takt von %d ms auf %d ms verlängert. Die Anzeige wird seltener aktualisiert und kann ' +
+      'veraltet sein. Beim dritten Hänger innerhalb von %d Minuten wird die Funktion für diese Sitzung ' +
+      'abgeschaltet. Es zählen Hänger ab %d ms.';
+     En: 'Hang (%s) in "%s": interval extended from %d ms to %d ms. The display updates less often and may be out of ' +
+      'date. After a third hang within %d minutes the feature is switched off for this session. Hangs of %d ms and ' +
+      'more count.'),
+    (De: 'Zweiter Hänger (%s) in „%s“: Takt von %d ms auf %d ms verlängert. Die Anzeige wird seltener aktualisiert ' +
+      'und ' +
+      'kann veraltet sein. Beim nächsten Hänger wird die Funktion für diese Sitzung abgeschaltet. Es zählen Hänger ' +
+      'ab %d ms.';
+     En: 'Second hang (%s) in "%s": interval extended from %d ms to %d ms. The display updates less often and may be ' +
+      'out of date. After the next hang the feature is switched off for this session. Hangs of %d ms and more count.'),
+    (De: '%s nach %d Hängern abgeschaltet'; En: '%s switched off after %d hangs'),
+    (De: 'Die IDE stand %s in „%s“ (zuletzt %s). Die übrigen Atlas-Funktionen laufen weiter. Es zählen Hänger ab %d ' +
+      'ms.';
+     En: 'The IDE was stuck for %s in "%s" (last at %s). The other Atlas features keep running. Hangs of %d ms and ' +
+      'more ' + 'count.'),
+    (De: 'Stapel kopieren'; En: 'Copy stack'),
+    (De: 'Normaler Takt'; En: 'Normal interval'),
+    (De: 'Schwelle …'; En: 'Threshold …'),
+    (De: 'gebremst nach Hänger (%s), Takt %d → %d ms'; En: 'slowed down after a hang (%s), interval %d → %d ms'),
+    (De: 'abgeschaltet nach %d Hängern (%s)'; En: 'switched off after %d hangs (%s)'));
   cLogLine = 'Hänger-Sicherung: %s %d/%d (%s in %d min) → '; // german-ok: Protokollzeile
   cLogBraked = 'gebremst, Takt %d → %d ms'; // german-ok: Protokollzeile
   cLogCounted = 'gezählt'; // german-ok: Protokollzeile
@@ -81,7 +76,7 @@ const
 /// <summary>Text AId mit AArgs in der Sprache der Oberfläche.</summary>
 function Fmt(AId: TAtlasHangGuardTextId; const AArgs: array of const): string;
 begin
-  Result := Format(cTexts[TAtlasTextLanguage.Current, AId], AArgs);
+  Result := cTexts[AId].Fmt(AArgs);
 end;
 
 /// <summary>Dauer des letzten Hängers von AVerdict.</summary>
@@ -112,7 +107,7 @@ end;
 
 class function TAtlasHangGuardTexts.Caption(AId: TAtlasHangGuardTextId): string;
 begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
+  Result := cTexts[AId].Text;
 end;
 
 class function TAtlasHangGuardTexts.Title(const AVerdict: TAtlasHangVerdict): string;
@@ -181,7 +176,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts', cTexts);
 
 end.

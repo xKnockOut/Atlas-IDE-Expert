@@ -71,7 +71,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Math,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 { TSameNamedUnits }
 
@@ -92,7 +93,7 @@ end;
 
 class function TSameNamedUnits.KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 function TSameNamedUnits.Named(const AUnitName: string): TNamedFiles;
@@ -178,10 +179,10 @@ begin
   Result := '';
   mBestCommon := -1;
   mBestCount := 0;
-  mFrom := KeyOf(AFromFile).Split(['/']);
+  mFrom := KeyOf(AFromFile).Split(['\']);
   for mFile in AFiles do
   begin
-    mParts := KeyOf(mFile).Split(['/']);
+    mParts := KeyOf(mFile).Split(['\']);
     mCommon := 0;
     while (mCommon < Min(High(mFrom), High(mParts))) and (mFrom[mCommon] = mParts[mCommon]) do
     begin

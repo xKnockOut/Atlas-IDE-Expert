@@ -25,6 +25,7 @@ implementation
 uses
   System.JSON,
   System.StrUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,

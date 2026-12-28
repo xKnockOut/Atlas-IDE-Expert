@@ -224,7 +224,8 @@ uses
   Atlas.Common.Monitor.Results,
   Atlas.Common.Monitor.Texts,
   Atlas.Windows.Monitor.System,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
 const
   cTickMs = 500;
@@ -1084,7 +1085,7 @@ begin
   end;
   for I := 0 to High(FQueue.Runs) do
   begin
-    if SameText(FQueue.Runs[I].Target, mPath) then
+    if TPathKeys.Same(FQueue.Runs[I].Target, mPath) then
     begin
       Result := I;
     end;

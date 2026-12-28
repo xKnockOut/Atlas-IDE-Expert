@@ -66,7 +66,8 @@ uses
   Platform.Server,
   Shell.Composition.Platform,
   Shell.Diagnostics,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys;
 
 { TShellStdio }
 
@@ -138,7 +139,7 @@ begin
     ATracing := TJsonRpcTracingTransport.Create(Result,
       CreateTraceStream(AOptions.TraceFile, IntToStr(TParentWatcher.CurrentProcessId), mTraceName), True);
     Result := ATracing;
-    if not SameText(mTraceName, AOptions.TraceFile) then
+    if not TPathKeys.Same(mTraceName, AOptions.TraceFile) then
     begin
       ALogger.Info(Format('Mitschnitt "%s" ist belegt, schreibe nach "%s"', [TLogMarks.Path(AOptions.TraceFile),
         TLogMarks.Path(mTraceName)]));

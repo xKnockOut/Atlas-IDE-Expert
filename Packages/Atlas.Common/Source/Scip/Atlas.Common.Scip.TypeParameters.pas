@@ -54,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
@@ -118,7 +119,7 @@ var
   mIndex: Integer;
 begin
   Result := False;
-  if not SameText(ATarget.FileName, FTable.UnitIndex.FileName) or ATarget.IsWholeUnit or
+  if not TPathKeys.Same(ATarget.FileName, FTable.UnitIndex.FileName) or ATarget.IsWholeUnit or
     (FTable.IndexOf(ATarget.FileName, ATarget.SelectionRange.StartPos, ATarget.Container) >= 0) then
   begin
     Exit;

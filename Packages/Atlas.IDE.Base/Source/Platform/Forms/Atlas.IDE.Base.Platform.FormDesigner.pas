@@ -142,23 +142,14 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TDesignerText] of string = (
-    ('%s.%s ist kein Ereignis',
-     'Methode %s fehlt in der Unit',
-     'im Designer offen, aber noch nicht an den Server gemeldet',
-     'im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und einzeilige Eigenschaften (%s)',
-     'Formular ist nicht mehr offen'),
-    ('%s.%s is not an event',
-     'method %s is missing in the unit',
-     'open in the designer, but not yet reported to the server',
-     'open in the designer; there Atlas only changes event assignments and single-line properties (%s)',
-     'form is no longer open'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TDesignerText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TDesignerText] of TAtlasUiText = (
+    (De: '%s.%s ist kein Ereignis'; En: '%s.%s is not an event'),
+    (De: 'Methode %s fehlt in der Unit'; En: 'method %s is missing in the unit'),
+    (De: 'im Designer offen, aber noch nicht an den Server gemeldet';
+     En: 'open in the designer, but not yet reported to the server'),
+    (De: 'im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und einzeilige Eigenschaften (%s)';
+     En: 'open in the designer; there Atlas only changes event assignments and single-line properties (%s)'),
+    (De: 'Formular ist nicht mehr offen'; En: 'form is no longer open'));
 
 const
   cSyncDelayMs = 500;
@@ -247,12 +238,12 @@ begin
     mPropInfo := GetPropInfo(mComponent, mChange.EventName);
     if (mPropInfo = nil) or (mPropInfo^.PropType^.Kind <> tkMethod) then
     begin
-      Exit(Format(UiText(TDesignerText.IsNotAnEvent), [mComponent.Name, mChange.EventName]));
+      Exit(cTexts[TDesignerText.IsNotAnEvent].Fmt([mComponent.Name, mChange.EventName]));
     end;
     // Die Unit ist schon geändert; der Handler muss dort unter dem neuen Namen stehen.
     if not ADesigner.MethodExists(mChange.NewHandler) then
     begin
-      Exit(Format(UiText(TDesignerText.MethodIsMissingInThe), [mChange.NewHandler]));
+      Exit(cTexts[TDesignerText.MethodIsMissingInThe].Fmt([mChange.NewHandler]));
     end;
     ATargets := ATargets + [mComponent];
     AProperties := AProperties + [mPropInfo];
@@ -586,7 +577,7 @@ begin
   // Die Positionen des Servers beziehen sich auf den Text, den Atlas zuletzt geschickt hat.
   if (FCurrent = nil) or not FCurrent.FTexts.TryGetValue(Key(AFileName), mSent) then
   begin
-    Exit(UiText(TDesignerText.OpenInTheDesignerBut));
+    Exit(cTexts[TDesignerText.OpenInTheDesignerBut].Text);
   end;
   try
     mEdited := TLspEdits.Apply(mSent, AEdits);
@@ -596,8 +587,7 @@ begin
   end;
   if not TAtlasFormChanges.Diff(mSent, mEdited, AChanges, AProperties, mReason) then
   begin
-    Exit(Format(UiText(TDesignerText.OpenInTheDesignerThere),
-      [mReason]));
+    Exit(cTexts[TDesignerText.OpenInTheDesignerThere].Fmt([mReason]));
   end;
   Result := '';
 end;
@@ -618,7 +608,7 @@ begin
   mDesigner := TAtlasIdeDesignerView.DesignerOf(mEditor);
   if (mRoot = nil) or (mDesigner = nil) then
   begin
-    Exit(UiText(TDesignerText.FormIsNoLongerOpen));
+    Exit(cTexts[TDesignerText.FormIsNoLongerOpen].Text);
   end;
   // Erst alles prüfen, dann setzen: Entweder alle Zuordnungen oder keine.
   Result := CheckEvents(mRoot, mDesigner, AChanges, mTargets, mProperties);
@@ -647,6 +637,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.FormDesigner', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.FormDesigner', cTexts);
 
 end.

@@ -93,19 +93,15 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  cTexts: array[TAtlasLanguage, TLearnedText] of string = (
-    ('gelernt aus %d Stellen', 'Vorschlag aus atlas.json',
-      'Folgt im Projekt an %d von %d Stellen (%d %%) auf „%s“.', 'Hausregel aus suggestions.patterns in atlas.json.',
-      'Tab übernimmt, Strg+→ wortweise, Esc verwirft. Klick: zu einem Beleg springen.'),
-    ('learned from %d places', 'Suggestion from atlas.json',
-      'At %d of %d places in the project (%d %%) this follows "%s".',
-      'House rule from suggestions.patterns in atlas.json.',
-      'Tab accepts, Ctrl+→ word by word, Esc discards. Click: jump to an example.'));
-
-function Text(AId: TLearnedText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
+  cTexts: array[TLearnedText] of TAtlasUiText = (
+    (De: 'gelernt aus %d Stellen'; En: 'learned from %d places'),
+    (De: 'Vorschlag aus atlas.json'; En: 'Suggestion from atlas.json'),
+    (De: 'Folgt im Projekt an %d von %d Stellen (%d %%) auf „%s“.';
+     En: 'At %d of %d places in the project (%d %%) this follows "%s".'),
+    (De: 'Hausregel aus suggestions.patterns in atlas.json.';
+     En: 'House rule from suggestions.patterns in atlas.json.'),
+    (De: 'Tab übernimmt, Strg+→ wortweise, Esc verwirft. Klick: zu einem Beleg springen.';
+     En: 'Tab accepts, Ctrl+→ word by word, Esc discards. Click: jump to an example.'));
 
 { TAtlasGhostText }
 
@@ -327,11 +323,11 @@ class function TAtlasLearnedSuggestions.StatusText(const APattern: TAtlasLearned
 begin
   if APattern.Team then
   begin
-    Result := Text(TLearnedText.StatusTeam);
+    Result := cTexts[TLearnedText.StatusTeam].Text;
   end
   else
   begin
-    Result := Format(Text(TLearnedText.StatusLearned), [APattern.Count]);
+    Result := cTexts[TLearnedText.StatusLearned].Fmt([APattern.Count]);
   end;
 end;
 
@@ -342,18 +338,18 @@ var
 begin
   if APattern.Team then
   begin
-    mLines := [Text(TLearnedText.HintTeam)];
+    mLines := [cTexts[TLearnedText.HintTeam].Text];
   end
   else
   begin
-    mLines := [Format(Text(TLearnedText.HintShare), [APattern.Count, APattern.Total, APattern.Share,
+    mLines := [cTexts[TLearnedText.HintShare].Fmt([APattern.Count, APattern.Total, APattern.Share,
       APattern.Trigger])];
   end;
   for mIndex := 0 to Min(Length(APattern.Evidence), cHintEvidence) - 1 do
   begin
     mLines := mLines + ['  ' + EvidenceText(APattern.Evidence[mIndex])];
   end;
-  mLines := mLines + [Text(TLearnedText.HintKeys)];
+  mLines := mLines + [cTexts[TLearnedText.HintKeys].Text];
   Result := string.Join(sLineBreak, mLines);
 end;
 
@@ -363,7 +359,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.LearnedSuggestions', cTexts[TAtlasLanguage.German],
-    cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.LearnedSuggestions', cTexts);
 
 end.

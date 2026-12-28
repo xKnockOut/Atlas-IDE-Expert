@@ -28,6 +28,7 @@ uses
   Rules.Derived,
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

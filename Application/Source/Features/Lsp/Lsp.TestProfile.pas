@@ -95,6 +95,7 @@ uses
   System.Diagnostics,
   Atlas.Common.Documents.Uris,
   Atlas.Text.Lines.Contract,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
@@ -185,7 +186,7 @@ end;
 
 function TProfileWalk.KeyOf(const AItem: THierarchyItem): string;
 begin
-  Result := LowerCase(AItem.FileName) + '|' + AItem.QualifiedName + '|' +
+  Result := TPathKeys.KeyOf(AItem.FileName) + '|' + AItem.QualifiedName + '|' +
     IntToStr(AItem.SelectionRange.StartPos.Line);
 end;
 
@@ -209,14 +210,14 @@ begin
   mMethod.Line := AItem.SelectionRange.StartPos.Line;
   mMethod.Character := AItem.SelectionRange.StartPos.Character;
   mMethod.Level := ALevel;
-  if not FUnitOf.TryGetValue(LowerCase(AItem.FileName), mIndex) then
+  if not FUnitOf.TryGetValue(TPathKeys.KeyOf(AItem.FileName), mIndex) then
   begin
     mUnit := Default(TTestProfileUnit);
     mUnit.UnitName := UnitNameOf(AItem);
     mUnit.FileName := AItem.FileName;
     mIndex := FUnits.Count;
     FUnits.Add(mUnit);
-    FUnitOf.Add(LowerCase(AItem.FileName), mIndex);
+    FUnitOf.Add(TPathKeys.KeyOf(AItem.FileName), mIndex);
   end;
   mUnit := FUnits[mIndex];
   mUnit.Methods := mUnit.Methods + [mMethod];
