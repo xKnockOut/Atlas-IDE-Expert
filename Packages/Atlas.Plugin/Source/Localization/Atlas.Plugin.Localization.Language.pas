@@ -12,12 +12,9 @@ unit Atlas.Plugin.Localization.Language;
 interface
 
 uses
-  Atlas.Text.Bilingual;
+  Atlas.Text.Bilingual, Atlas.Text.TestSeam;
 
 {$SCOPEDENUMS ON}
-
-uses
-  Atlas.Text.TestSeam;
 
 type
   TAtlasLanguage = (German, English);
