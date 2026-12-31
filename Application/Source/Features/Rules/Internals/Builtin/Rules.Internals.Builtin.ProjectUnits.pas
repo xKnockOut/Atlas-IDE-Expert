@@ -549,8 +549,10 @@ begin
   begin
     mFix := TRuleFix.Create(cTexts[TProjectUnitsText.AddUnit].Fmt([mReached.UnitName, SourceName, ProjectName]),
       [mUsesEdit]);
+    mOther := Default(TRuleFileEdits);
     mOther.FileName := FProjectFile;
     mOther.Edits := [mReferenceEdit];
+    mOther.BaseText := FProjectText;
     mFix.OtherFiles := [mOther];
     FReport.Add(FSource.Uses_[mReached.Entry].Range, mMessage, [mFix]);
   end
