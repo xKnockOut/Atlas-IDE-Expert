@@ -2469,9 +2469,10 @@ Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.Places.Tests
 Atlas.IDE.VersionControl.LocalHistory.EndToEnd.Tests
 Atlas.IDE.VersionControl.Shelf.Internals.Patches.Tests
+Atlas.IDE.VersionControl.Shelf.Internals.Conflict.Tests
 Atlas.IDE.VersionControl.Shelf.Store.Tests
 Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests
-Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.Shelf.Providers.Flow.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.Tests

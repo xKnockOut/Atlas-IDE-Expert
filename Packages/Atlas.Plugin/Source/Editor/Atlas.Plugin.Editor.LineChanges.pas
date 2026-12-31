@@ -33,15 +33,7 @@ type
   TAtlasLineChangeKind = Atlas.Plugin.Editor.Contract.TAtlasLineChangeKind;
   TAtlasLineChange = Atlas.Plugin.Editor.Contract.TAtlasLineChange;
   TAtlasLineChangeList = Atlas.Plugin.Editor.Contract.TAtlasLineChangeList;
-
-  /// <summary>Textänderung für Revert (0-basiert, Ende ausschließlich).</summary>
-  TAtlasLineEdit = record
-    StartLine: Integer;
-    StartCharacter: Integer;
-    EndLine: Integer;
-    EndCharacter: Integer;
-    NewText: string;
-  end;
+  TAtlasLineEdit = Atlas.Plugin.Editor.Contract.TAtlasLineEdit;
 
   TAtlasAge = record
     Unit_: TAtlasAgeUnit;

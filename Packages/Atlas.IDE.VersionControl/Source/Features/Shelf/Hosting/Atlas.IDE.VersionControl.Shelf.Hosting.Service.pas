@@ -3,10 +3,11 @@
 /// Fenster „Atlas-Beiseitegelegt“ (#898) in der IDE:
 /// - Take legt einen Block ab, den die Änderungsmarken übergeben; ein offenes Fenster zeigt ihn sofort.
 /// - ShowWindow liest die Ablage der geöffneten Projektgruppe und zeigt das Fenster.
-/// - Die Befehle des Fensters führen die Abläufe aus Atlas.IDE.VersionControl.Shelf.Hosting.Flow aus, danach liest das
-///   Fenster die Liste neu und zeigt den Hinweis in der Statuszeile.
+/// - Die Befehle des Fensters führen die Abläufe des Features (IAtlasShelfFlow) aus, danach liest das Fenster die
+///   Liste neu und zeigt den Hinweis in der Statuszeile.
 /// - Wechselt das Projekt, zeigt ein offenes Fenster dessen Ablage (TAtlasIdeOpenWatch).
-/// - Dienste reicht die Shell als TAtlasShelfServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// - Ablauf und Ablage reicht die Shell als TAtlasShelfWindowServices herein und nimmt sie beim Abmelden zurück
+///   (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
@@ -15,16 +16,29 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Editor.LineChanges.Shelf,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Flow;
+  Atlas.IDE.VersionControl.Shelf.Contract,
+  Atlas.IDE.VersionControl.Shelf.Contract.Flow;
 
 type
+  /// <summary>Was das Fenster von außen braucht.</summary>
+  TAtlasShelfWindowServices = record
+    /// <summary>Abläufe des Beiseitelegens.</summary>
+    Flow: IAtlasShelfFlow;
+    /// <summary>Ablage der geöffneten Projektgruppe.</summary>
+    Store: IAtlasShelfStore;
+    /// <summary>Datei der geöffneten Projektgruppe; '' ohne.</summary>
+    Group: TFunc<string>;
+    /// <summary>Vergleichsbasis in Worten.</summary>
+    BaseText: TFunc<string, string>;
+  end;
+
   /// <summary>Ablage „Beiseitegelegt“ in der IDE: anmelden, ablegen, zeigen, abmelden.</summary>
   TAtlasIdeShelf = class
   private class var
     FState: TObject;
   public
-    /// <summary>Meldet Fenster und Abläufe mit den Diensten AServices an.</summary>
-    class procedure Install(const AServices: TAtlasShelfServices); static;
+    /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
+    class procedure Install(const AServices: TAtlasShelfWindowServices); static;
     /// <summary>Gibt Zustand und Fenster frei; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Uninstall; static;
     /// <summary>Ist die Ablage angemeldet?</summary>
@@ -45,9 +59,9 @@ uses
   Vcl.Forms,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.ToolsApi.Windows.FrameDock,
-  Atlas.IDE.VersionControl.Shelf.Contract,
   Atlas.IDE.VersionControl.Shelf.Hosting.Frame,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Texts;
+  Atlas.IDE.VersionControl.Shelf.Hosting.Texts,
+  Atlas.IDE.VersionControl.Shelf.Hosting.View;
 
 const
   /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
@@ -57,7 +71,7 @@ type
   /// <summary>Angemeldete Ablage mit ihrem Fenster.</summary>
   TShelfWindow = class
   private
-    FFlow: TAtlasShelfFlow;
+    FServices: TAtlasShelfWindowServices;
     FDock: TAtlasFrameDock;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch für den Wechsel des Projekts.</summary>
     FProjects: Integer;
@@ -69,11 +83,11 @@ type
     procedure Refresh;
     /// <summary>Führt AAction für AEntry aus und zeigt den Hinweis.</summary>
     procedure FrameAction(ASender: TObject; AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry);
-    /// <summary>Führt AAction für AEntry aus; liefert den Hinweis für die Statuszeile.</summary>
-    function Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): string;
+    /// <summary>Führt AAction für AEntry aus; liefert den Hinweis für die Statuszeile; Refresh hat keinen.</summary>
+    function Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): TAtlasShelfNotice;
   public
     /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
-    constructor Create(const AServices: TAtlasShelfServices);
+    constructor Create(const AServices: TAtlasShelfWindowServices);
     /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Zeigt das Fenster mit der jetzigen Ablage.</summary>
@@ -86,10 +100,10 @@ type
 
 { TShelfWindow }
 
-constructor TShelfWindow.Create(const AServices: TAtlasShelfServices);
+constructor TShelfWindow.Create(const AServices: TAtlasShelfWindowServices);
 begin
   inherited Create;
-  FFlow := TAtlasShelfFlow.Create(AServices);
+  FServices := AServices;
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
     begin
@@ -114,7 +128,6 @@ begin
     mFrame.OnAction := nil;
   end;
   FDock.Free;
-  FFlow.Free;
   inherited Destroy;
 end;
 
@@ -128,10 +141,10 @@ var
   mContent: TAtlasShelfContent;
 begin
   AFrame.OnAction := FrameAction;
-  mContent.Group := FFlow.Services.Group();
-  mContent.Entries := FFlow.Services.Store.Entries;
-  mContent.CanUndo := FFlow.Services.Store.CanUndo;
-  mContent.BaseText := FFlow.Services.BaseText;
+  mContent.Group := FServices.Group();
+  mContent.Entries := FServices.Store.Entries;
+  mContent.CanUndo := FServices.Store.CanUndo;
+  mContent.BaseText := FServices.BaseText;
   AFrame.SetContent(mContent);
 end;
 
@@ -152,25 +165,23 @@ end;
 procedure TShelfWindow.Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
   const ARevert: TFunc<Boolean>);
 begin
-  FFlow.Take(AFileName, ABase, AHunk, ARevert, Refresh);
+  FServices.Flow.Take(AFileName, ABase, AHunk, ARevert, Refresh);
 end;
 
-function TShelfWindow.Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): string;
+function TShelfWindow.Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): TAtlasShelfNotice;
 begin
-  Result := '';
+  Result := Default(TAtlasShelfNotice);
   case AAction of
     TAtlasShelfAction.Apply:
-      Result := FFlow.Apply(AEntry);
+      Result := FServices.Flow.Apply(AEntry);
     TAtlasShelfAction.ShowPlace:
-      Result := FFlow.ShowPlace(AEntry);
+      Result := FServices.Flow.ShowPlace(AEntry);
     TAtlasShelfAction.Rename:
-      Result := FFlow.Rename(AEntry);
+      Result := FServices.Flow.Rename(AEntry);
     TAtlasShelfAction.Discard:
-      Result := FFlow.Discard(AEntry);
+      Result := FServices.Flow.Discard(AEntry);
     TAtlasShelfAction.Undo:
-      Result := FFlow.Undo;
-    TAtlasShelfAction.Refresh:
-      Result := '';
+      Result := FServices.Flow.Undo;
   end;
 end;
 
@@ -178,7 +189,7 @@ procedure TShelfWindow.FrameAction(ASender: TObject; AAction: TAtlasShelfAction;
 var
   mNotice: string;
 begin
-  mNotice := Execute(AAction, AEntry);
+  mNotice := TAtlasShelfView.NoticeText(Execute(AAction, AEntry));
   // Ein Dialog dazwischen kann das Fenster geschlossen haben.
   Refresh;
   if Frame <> nil then
@@ -194,7 +205,7 @@ end;
 
 { TAtlasIdeShelf }
 
-class procedure TAtlasIdeShelf.Install(const AServices: TAtlasShelfServices);
+class procedure TAtlasIdeShelf.Install(const AServices: TAtlasShelfWindowServices);
 begin
   FreeAndNil(FState);
   FState := TShelfWindow.Create(AServices);
