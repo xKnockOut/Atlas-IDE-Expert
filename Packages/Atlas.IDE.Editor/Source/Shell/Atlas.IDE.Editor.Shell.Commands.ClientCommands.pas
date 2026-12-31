@@ -15,22 +15,19 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Refactoring.OverloadsAction;
+  Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
   /// <summary>Was ein Client-Befehl vom Editor braucht.</summary>
   TAtlasClientCommandHost = record
-    /// <summary>Laufende Sitzung (Server bei Bedarf gestartet) oder nil.</summary>
-    Session: TFunc<TLspSession>;
     /// <summary>Zeile für die Meldungsansicht.</summary>
     Say: TProc<string>;
     SignatureHelp: TProc;
     UnitRelations: TProc;
     /// <summary>Dialog „Unit aufteilen“ (#2154).</summary>
     SplitUnit: TProc;
-    /// <summary>Platzhalter-Modus nach „Überladung anlegen“ in der aktiven Ansicht der Datei.</summary>
-    Placeholders: TAtlasOverloadPlaceholdersProc;
+    /// <summary>Umbauten des Features Refactoring.</summary>
+    Refactorings: IAtlasRefactoringCommands;
   end;
 
   /// <summary>Client-Befehle der Code-Aktionen.</summary>
@@ -47,28 +44,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Vcl.Clipbrd,
-  Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Editor.Settings,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.Refactoring.ChangeSignatureAction,
-  Atlas.IDE.Editor.Refactoring.MoveClassAction,
-  Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction,
-  Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction,
-  Atlas.IDE.Editor.Refactoring.MoveMemberAction,
-  Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction,
-  Atlas.IDE.Editor.Refactoring.InlineAccessorAction,
-  Atlas.IDE.Editor.Refactoring.SafeDeleteAction,
-  Atlas.IDE.Editor.Refactoring.InvertBooleanAction,
-  Atlas.IDE.Editor.Refactoring.DisableWarningAction,
-  Atlas.IDE.Editor.Refactoring.MissingUnitAction,
-  Atlas.IDE.Editor.Refactoring.PromoteVariableAction,
-  Atlas.IDE.Editor.Refactoring.AnonymousMethodAction,
-  Atlas.IDE.Editor.Refactoring.MethodKindAction,
-  Atlas.IDE.Editor.Refactoring.TypeAliasAction,
-  Atlas.IDE.Editor.Refactoring.EnumTablesAction,
-  Atlas.IDE.Editor.Refactoring.OutToResultAction,
-  Atlas.IDE.Editor.Refactoring.ChangeTypeAction,
-  Atlas.IDE.Editor.Refactoring.ExtractClassAction,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Editor.Shell.Texts;
 
@@ -80,72 +57,6 @@ const
   cShowUnitRelationsCommand = 'atlas.showUnitRelations';
   /// <summary>Code-Aktion „Unit aufteilen …“ (#2154); das Fenster gehört dem Modul Analyse.</summary>
   cSplitUnitCommand = 'atlas.splitUnit';
-
-type
-  /// <summary>Umbaudialog, der den Server selbst fragt (Signatur von Execute der Umbauten).</summary>
-  TRefactoringRun = reference to procedure(ASession: TLspSession; const AArgumentsJson: string;
-    APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
-
-  /// <summary>Client-Befehl ohne Sitzung (Signatur der Befehle von fehlender Unit und Projektwarnung).</summary>
-  TArgumentsRun = reference to procedure(const AArgumentsJson: string; const AMessage: TProc<string>);
-
-  TRefactoring = record
-    Command: string;
-    Run: TRefactoringRun;
-  end;
-
-  TArgumentsCommand = record
-    Command: string;
-    Run: TArgumentsRun;
-  end;
-
-function Refactoring(const ACommand: string; const ARun: TRefactoringRun): TRefactoring;
-begin
-  Result.Command := ACommand;
-  Result.Run := ARun;
-end;
-
-function ArgumentsCommand(const ACommand: string; const ARun: TArgumentsRun): TArgumentsCommand;
-begin
-  Result.Command := ACommand;
-  Result.Run := ARun;
-end;
-
-/// <summary>Umbaudialoge, die den Server selbst fragen, je mit ihrem Befehl.</summary>
-function Refactorings: TArray<TRefactoring>;
-begin
-  Result := [
-    Refactoring(TAtlasIdeChangeSignature.cClientCommand, TAtlasIdeChangeSignature.Execute),
-    Refactoring(TAtlasIdePropertyFromAccessors.cClientCommand, TAtlasIdePropertyFromAccessors.Execute),
-    Refactoring(TAtlasIdeInlineAccessor.cClientCommand, TAtlasIdeInlineAccessor.Execute),
-    Refactoring(TAtlasIdeSafeDelete.cClientCommand, TAtlasIdeSafeDelete.Execute),
-    Refactoring(TAtlasIdeInvertBoolean.cClientCommand, TAtlasIdeInvertBoolean.Execute),
-    Refactoring(TAtlasIdeDisableWarning.cClientCommand, TAtlasIdeDisableWarning.Execute),
-    Refactoring(TAtlasIdePromoteVariable.cClientCommand, TAtlasIdePromoteVariable.Execute),
-    Refactoring(TAtlasIdeAnonymousMethod.cClientCommand, TAtlasIdeAnonymousMethod.Execute),
-    Refactoring(TAtlasIdeMethodKind.cClientCommand, TAtlasIdeMethodKind.Execute),
-    Refactoring(TAtlasIdeTypeAlias.cClientCommand, TAtlasIdeTypeAlias.Execute),
-    Refactoring(TAtlasIdeTypeAlias.cInlineClientCommand, TAtlasIdeTypeAlias.ExecuteInline),
-    Refactoring(TAtlasIdeEnumTables.cClientCommand, TAtlasIdeEnumTables.Execute),
-    Refactoring(TAtlasIdeEnumTables.cSyncClientCommand, TAtlasIdeEnumTables.ExecuteSync),
-    Refactoring(TAtlasIdeExtractInterface.cClientCommand, TAtlasIdeExtractInterface.Execute),
-    Refactoring(TAtlasIdeExtractSuperclass.cClientCommand, TAtlasIdeExtractSuperclass.Execute),
-    Refactoring(TAtlasIdeMoveMember.cClientCommand, TAtlasIdeMoveMember.Execute),
-    Refactoring(TAtlasIdeOutToResult.cClientCommand, TAtlasIdeOutToResult.Execute),
-    Refactoring(TAtlasIdeChangeType.cClientCommand, TAtlasIdeChangeType.Execute),
-    Refactoring(TAtlasIdeExtractClass.cClientCommand, TAtlasIdeExtractClass.Execute),
-    Refactoring(TAtlasIdeMoveClass.cClientCommand, TAtlasIdeMoveClass.Execute)];
-end;
-
-/// <summary>Projektwarnung (#531) und fehlende Unit (#550), je mit ihrem Befehl.</summary>
-function ArgumentsCommands: TArray<TArgumentsCommand>;
-begin
-  Result := [
-    ArgumentsCommand(TAtlasIdeDisableWarning.cProjectCommand, TAtlasIdeDisableWarning.ExecuteProject),
-    ArgumentsCommand(TAtlasIdeMissingUnit.cSearchPathCommand, TAtlasIdeMissingUnit.AddSearchPath),
-    ArgumentsCommand(TAtlasIdeMissingUnit.cAddUnitCommand, TAtlasIdeMissingUnit.AddUnit),
-    ArgumentsCommand(TAtlasIdeMissingUnit.cInfoCommand, TAtlasIdeMissingUnit.ShowInfo)];
-end;
 
 /// <summary>Argumente als Liste; nil, wenn sie weniger als ACount Einträge hat. Der Aufrufer gibt sie frei.</summary>
 function ArgumentList(const AArgumentsJson: string; ACount: Integer; out AValue: TJSONValue): TJSONArray;
@@ -252,54 +163,12 @@ begin
   end;
 end;
 
-/// <summary>„Überladung anlegen“ (#674); danach der Platzhalter-Modus über die Composition.</summary>
-procedure RunOverloads(const AArgumentsJson: string; const AHost: TAtlasClientCommandHost);
-begin
-  TAtlasIdeOverloads.Execute(AHost.Session(), AArgumentsJson,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say, AHost.Placeholders);
-end;
-
-/// <summary>Umbaudialoge und Befehle mit Argumenten aus den Tabellen.</summary>
-function TryTableCommand(const ACommand, AArgumentsJson: string; const AHost: TAtlasClientCommandHost): Boolean;
-var
-  mRefactoring: TRefactoring;
-  mCommand: TArgumentsCommand;
-begin
-  Result := True;
-  for mRefactoring in Refactorings do
-  begin
-    if ACommand = mRefactoring.Command then
-    begin
-      mRefactoring.Run(AHost.Session(), AArgumentsJson,
-        TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say);
-      Exit;
-    end;
-  end;
-  for mCommand in ArgumentsCommands do
-  begin
-    if ACommand = mCommand.Command then
-    begin
-      mCommand.Run(AArgumentsJson, AHost.Say);
-      Exit;
-    end;
-  end;
-  Result := False;
-end;
-
 { TAtlasClientCommands }
 
 class function TAtlasClientCommands.TryRun(const ACommand, AArgumentsJson: string;
   const AHost: TAtlasClientCommandHost): Boolean;
 begin
-  Result := True;
-  if ACommand = TAtlasIdeOverloads.cClientCommand then
-  begin
-    RunOverloads(AArgumentsJson, AHost);
-  end
-  else if not TryEditorCommand(ACommand, AArgumentsJson, AHost) then
-  begin
-    Result := TryTableCommand(ACommand, AArgumentsJson, AHost);
-  end;
+  Result := TryEditorCommand(ACommand, AArgumentsJson, AHost) or AHost.Refactorings.TryRun(ACommand, AArgumentsJson);
 end;
 
 end.

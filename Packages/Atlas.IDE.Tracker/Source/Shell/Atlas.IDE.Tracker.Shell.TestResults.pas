@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   TAtlasTrackerShellTests = class
@@ -38,7 +38,7 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
-  Atlas.IDE.Tracker.Issues.IdeTestResults,
+  Atlas.IDE.Tracker.Issues.Providers.TestResults,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.TestActions,
   Atlas.IDE.Tracker.Shell.HostAdapters;

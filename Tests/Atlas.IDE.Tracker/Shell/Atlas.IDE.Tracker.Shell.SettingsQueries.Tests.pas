@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.IDE.Tracker.Shell.SettingsQueries,
   Atlas.IDE.Tracker.Shell.SettingsRows,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Seite aus Panels auf einem Formular; ohne Schlüssel, Punkte und Sperren.</summary>
@@ -126,7 +126,7 @@ uses
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
 
 type
   /// <summary>Zugriff auf die geschützten Methoden des Felds.</summary>

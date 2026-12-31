@@ -11,7 +11,7 @@
 ///   „Neue Liste …“) und im Reiter einer festen Liste „Aus … entfernen“.
 /// Die Steuerelemente gehören dem Frame und liegen unter den übrigen Leisten
 /// oben. Was eine Liste enthält und was geschieht, entscheidet die IDE-Schicht
-/// (Atlas.IDE.Tests.Testing.ListCommands) über die Ereignisse (Handlers).</remarks>
+/// (Atlas.IDE.Tests.Testing.Internals.ListCommands) über die Ereignisse (Handlers).</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.ListBar;
 
 interface

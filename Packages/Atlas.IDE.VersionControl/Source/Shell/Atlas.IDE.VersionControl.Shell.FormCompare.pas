@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
-  Atlas.IDE.VersionControl.FormCompare.Versions,
+  Atlas.IDE.VersionControl.FormCompare.Providers.Versions,
   Atlas.IDE.VersionControl.FormCompare.Hosting.View,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.Branches;
@@ -116,8 +116,10 @@ var
   mBase: TAtlasVcsBase;
   mDone: TAtlasFormVersionDone;
   mVcs: IAtlasVersionControl;
+  mVersions: IAtlasFormVersions;
   mVersion: TAtlasFormVersion;
 begin
+  mVersions := TAtlasFormVersions.Create;
   mFormFile := AFormFile;
   mBase := ABase;
   mDone := ADone;
@@ -126,7 +128,7 @@ begin
   Result := GVcs.Run(
     procedure
     begin
-      mVersion := TAtlasFormVersions.Read(mVcs, mFormFile, mBase);
+      mVersion := mVersions.Read(mVcs, mFormFile, mBase);
     end,
     procedure
     begin

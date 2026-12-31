@@ -1,8 +1,9 @@
-﻿/// <summary>Vertrag der Kosten einer Änderung im interface: der Hinweis, den die Statusleiste zeigt.</summary>
+﻿/// <summary>Vertrag der Kosten einer Änderung im interface: der Verfolger und der Hinweis, den die Statusleiste
+/// zeigt.</summary>
 /// <remarks>
 /// Vertrag der Kosten einer Änderung im interface (#2636): was die Statusleiste zeigt. Der Verfolger
-/// (Atlas.IDE.Build.ChangeCost.Tracking) füllt den Hinweis, die Texte (…Hosting.Texts) setzen ihn zu Feld und Tooltip
-/// zusammen.</remarks>
+/// (Atlas.IDE.Build.ChangeCost.Providers.Tracking) füllt den Hinweis, die Texte (…Hosting.Texts) setzen ihn zu Feld und
+/// Tooltip zusammen.</remarks>
 unit Atlas.IDE.Build.ChangeCost.Contract;
 
 interface
@@ -33,6 +34,23 @@ type
     Basis: string;
     /// <summary>Zahl der Messungen, aus denen geschätzt wurde.</summary>
     Samples: Integer;
+  end;
+
+  /// <summary>Verfolgt die geänderten interface-Teile seit dem letzten Build.</summary>
+  IAtlasChangeCostTracker = interface
+    ['{7C1E5B0A-3D42-4F0B-9E57-2B6A8C9D4E13}']
+    /// <summary>Argument für atlas.interfaceChange (ein JSON-Objekt) nach dem Speichern von AFileName.</summary>
+    function Request(const AFileName: string): string;
+    /// <summary>Antwort des Servers einlesen; False bei leerem oder unlesbarem Text.</summary>
+    function Apply(const AJson: string): Boolean;
+    /// <summary>Ein erfolgreicher Build mit Messung (ADurationMs, AUnits neu übersetzt; 0 = keine Messung).</summary>
+    procedure BuildFinished(ADurationMs: Int64; AUnits: Integer);
+    /// <summary>Der zuletzt gelesene Hinweis für die Statusleiste.</summary>
+    function Hint: TAtlasChangeHint;
+    /// <summary>Gemessene Builds als JSON; LoadMeasures liest sie wieder und ersetzt die jetzigen.</summary>
+    function MeasuresJson: string;
+    /// <summary>Ersetzt die Messwerte durch die aus dem JSON AJson; ungültiges JSON lässt sie leer.</summary>
+    procedure LoadMeasures(const AJson: string);
   end;
 
 implementation

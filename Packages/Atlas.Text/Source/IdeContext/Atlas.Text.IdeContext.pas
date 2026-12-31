@@ -18,77 +18,10 @@ unit Atlas.Text.IdeContext;
 
 interface
 
+uses
+  Atlas.Text.IdeContext.Contract;
+
 type
-  TIdeContextMessage = record
-    FileName: string;
-    /// <summary>Ab 1; 0 = ohne.</summary>
-    Line: Integer;
-    Column: Integer;
-    /// <summary>"error", "warning", "hint" oder "fatal".</summary>
-    Severity: string;
-    Code: string;
-    Text: string;
-  end;
-
-  TIdeContextEditor = record
-    Known: Boolean;
-    FileName: string;
-    /// <summary>Ab 1.</summary>
-    Line: Integer;
-    Column: Integer;
-    Modified: Boolean;
-    /// <summary>Qualifizierter Name der Methode am Cursor aus der Gliederung; '' ohne.</summary>
-    Method: string;
-  end;
-
-  TIdeContextSelection = record
-    Known: Boolean;
-    /// <summary>Ab 1.</summary>
-    StartLine: Integer;
-    StartColumn: Integer;
-    EndLine: Integer;
-    EndColumn: Integer;
-    /// <summary>Zeichen der ganzen Auswahl.</summary>
-    Length: Integer;
-    Text: string;
-    Truncated: Boolean;
-    /// <summary>Text abgeschaltet (assistants.context.selection aus).</summary>
-    TextOmitted: Boolean;
-  end;
-
-  TIdeContextProject = record
-    FileName: string;
-    Configuration: string;
-    Platform: string;
-    Group: string;
-  end;
-
-  TIdeContextBuild = record
-    Known: Boolean;
-    Project: string;
-    Kind: string;
-    Success: Boolean;
-    Errors: Integer;
-    Warnings: Integer;
-    Hints: Integer;
-    FinishedAtUtc: TDateTime;
-    /// <summary>Nur beim Lesen gesetzt: FinishedAtUtc in Ortszeit.</summary>
-    FinishedAtLocal: TDateTime;
-    Messages: TArray<TIdeContextMessage>;
-  end;
-
-  TIdeContext = record
-    Pid: Cardinal;
-    AtUtc: TDateTime;
-    /// <summary>Nur beim Lesen gesetzt: AtUtc in Ortszeit.</summary>
-    AtLocal: TDateTime;
-    Editor: TIdeContextEditor;
-    Selection: TIdeContextSelection;
-    Project: TIdeContextProject;
-    Build: TIdeContextBuild;
-    Tabs: TArray<string>;
-  end;
-
   TIdeContexts = class
   public const
     cFormat = 1;
@@ -102,6 +35,13 @@ type
     /// <summary>AText gekürzt auf AMax Zeichen (0 = kein Text); ATruncated, wenn etwas fehlt. Trennt kein
     /// Ersatzzeichenpaar.</summary>
     class function Shorten(const AText: string; AMax: Integer; out ATruncated: Boolean): string; static;
+    /// <summary>Bereich einer Auswahl von AStartLine:AStartColumn bis AEndLine:AEndColumn (ab 1), noch ohne Text.
+    /// </summary>
+    class function Range(AStartLine, AStartColumn, AEndLine, AEndColumn: Integer): TIdeContextSelection; static;
+    /// <summary>Auswahl im Bereich ARange mit AText; ohne AWithText nur der Bereich, sonst gekürzt auf AMax Zeichen.
+    /// </summary>
+    class function Selected(const ARange: TIdeContextSelection; const AText: string; AWithText: Boolean;
+      AMax: Integer): TIdeContextSelection; static;
     /// <summary>Fehler und schwere Fehler zuerst, dann Warnungen, höchstens cMaxMessages; Hinweise fallen weg.
     /// </summary>
     class function Relevant(const AMessages: TArray<TIdeContextMessage>): TArray<TIdeContextMessage>; static;
@@ -310,6 +250,28 @@ begin
   Result := Copy(AText, 1, mLength);
 end;
 
+class function TIdeContexts.Range(AStartLine, AStartColumn, AEndLine, AEndColumn: Integer): TIdeContextSelection;
+begin
+  Result := Default(TIdeContextSelection);
+  Result.StartLine := AStartLine;
+  Result.StartColumn := AStartColumn;
+  Result.EndLine := AEndLine;
+  Result.EndColumn := AEndColumn;
+end;
+
+class function TIdeContexts.Selected(const ARange: TIdeContextSelection; const AText: string;
+  AWithText: Boolean; AMax: Integer): TIdeContextSelection;
+begin
+  Result := TIdeContexts.Range(ARange.StartLine, ARange.StartColumn, ARange.EndLine, ARange.EndColumn);
+  Result.Known := True;
+  Result.Length := Length(AText);
+  Result.TextOmitted := not AWithText;
+  if AWithText then
+  begin
+    Result.Text := Shorten(AText, AMax, Result.Truncated);
+  end;
+end;
+
 class function TIdeContexts.Relevant(const AMessages: TArray<TIdeContextMessage>): TArray<TIdeContextMessage>;
 var
   mMessage: TIdeContextMessage;
@@ -340,7 +302,8 @@ var
   mTab: string;
 begin
   // Außerhalb einer Methode zählt nur die Datei; Zeile und Spalte gehen erst mit dem nächsten Wechsel mit.
-  Result := AContext.Editor.FileName + '|' + AContext.Editor.Method + #1 + Format('%d:%d-%d:%d|%d|%s', [AContext.Selection.StartLine,
+  Result := AContext.Editor.FileName + '|' + AContext.Editor.Method + #1 +
+    Format('%d:%d-%d:%d|%d|%s', [AContext.Selection.StartLine,
     AContext.Selection.StartColumn, AContext.Selection.EndLine, AContext.Selection.EndColumn,
     AContext.Selection.Length, AContext.Selection.Text]) + #1 + AContext.Project.FileName + '|' +
     AContext.Project.Configuration + '|' + AContext.Project.Platform + '|' + AContext.Project.Group + #1 +

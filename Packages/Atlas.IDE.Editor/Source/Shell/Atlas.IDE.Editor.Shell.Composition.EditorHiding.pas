@@ -27,7 +27,6 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Editor.Hide.Contract,
-  Atlas.IDE.Editor.Hide.TeamFile,
   Atlas.IDE.Editor.Hide.Composition,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.EditorElements,

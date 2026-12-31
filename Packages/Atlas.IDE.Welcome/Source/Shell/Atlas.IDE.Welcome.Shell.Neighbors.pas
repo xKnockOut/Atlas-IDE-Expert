@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.SavedPlaces.Contract,
-  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.IDE.Base.Foundation.IssueWork;
 
 type
@@ -86,13 +86,13 @@ uses
   Atlas.ToolsApi.Generate.NewFile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Shell.Texts;
+  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Page.Contract.QuickActions;
 
 function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
 var
@@ -208,7 +208,7 @@ begin
     mJob.Kind := TAtlasBuildJobKind.Build;
     mJob.Configuration := AConfiguration;
     mJob.Platform := APlatform;
-    mJob.RequestedBy := TAtlasWelcomeQuickActions.cRequestedBy;
+    mJob.RequestedBy := cAtlasQuickRequestedBy;
     AReason := '';
     Result := mJobs.Start(mJob, JobDone(ADone), AReason);
   end;

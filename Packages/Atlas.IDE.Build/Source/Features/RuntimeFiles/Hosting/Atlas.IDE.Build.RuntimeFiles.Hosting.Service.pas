@@ -132,7 +132,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   FBusy := True;
-  if not (Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AConfig, APlatform), cTimeoutMs,
       procedure(AAnswer: string)
       begin
@@ -192,7 +192,7 @@ var
   mDone: Integer;
 begin
   Result := '';
-  if not (FInstalled and Assigned(FServices.Copy) and Assigned(FServices.Logic.Copies)) then
+  if not (FInstalled and Assigned(FServices.Copy) and (FServices.Logic <> nil)) then
   begin
     Exit;
   end;

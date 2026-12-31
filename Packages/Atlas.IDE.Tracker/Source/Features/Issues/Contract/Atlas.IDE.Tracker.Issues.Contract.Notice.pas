@@ -1,7 +1,8 @@
 ﻿/// <summary>Ansicht der Issue-Meldungen: Einblendung über der IDE, Bilder der Personen und Zustand des IDE-Fensters
 /// (#1271).</summary>
 /// <remarks>
-/// Die Steuerung (Atlas.IDE.Tracker.Issues.IdeNotify) holt sie über TAtlasTrackerViews.Notice, die Shell setzt die
+/// Die Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeNotify) holt sie über TAtlasTrackerViews.Notice, die Shell
+/// setzt die
 /// VCL-Fassung aus Hosting. Wer die Meldung ausgelöst hat, zeichnet nur die Ansicht: in der Einblendung selbst, in der
 /// Benachrichtigungszentrale über das Bild aus PictureOf.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Notice;

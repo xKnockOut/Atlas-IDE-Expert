@@ -285,7 +285,6 @@ type
     procedure Show(AView: TAtlasWhatsNewView);
   end;
 
-//@TYPES
 implementation
 
 { TAtlasWelcomeCatalogEntry }
@@ -299,31 +298,4 @@ begin
   Result.Shown := AShown;
 end;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//@IMPL
 end.

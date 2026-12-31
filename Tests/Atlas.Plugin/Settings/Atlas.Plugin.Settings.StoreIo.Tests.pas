@@ -174,7 +174,7 @@ uses
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Tests.Testing.Settings,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings;

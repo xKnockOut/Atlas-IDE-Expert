@@ -65,7 +65,9 @@
         <DCCReference Include="Source\Core\Core.Bootstrap.pas"/>
         <DCCReference Include="Source\Shell\Shell.Update.pas"/>
         <DCCReference Include="Source\Shell\Shell.Update.System.pas"/>
-        <DCCReference Include="Source\Features\Update\Update.Install.pas"/>
+        <DCCReference Include="Source\Features\Update\Update.Contract.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Update.Console.pas"/>
+        <DCCReference Include="Source\Features\Update\Update.Providers.Installer.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

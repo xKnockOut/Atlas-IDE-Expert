@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 {$SCOPEDENUMS ON}
@@ -50,6 +51,46 @@ type
     AtLeast: TFunc<Cardinal, Cardinal>;
     /// <summary>Index des Servers neu aufbauen (#1291); True, wenn der Befehl angenommen wurde.</summary>
     RebuildIndex: TFunc<Boolean>;
+  end;
+
+  /// <summary>Dialoge zu „Branch anlegen“, wie sie andere über IAtlasVcsDialogs von Base erreichen. Nur im
+  /// Hauptthread.</summary>
+  IAtlasVcsBranchingDialogs = interface
+    ['{0E5B93D7-C264-4A1F-B78E-46F1D0A2C935}']
+    /// <summary>Dialog „Branch anlegen“ für das Projekt AProject; ADone nach Erfolg.</summary>
+    procedure CreateBranchFor(const AProject: string; const ADone: TProc);
+    /// <summary>Dialog „Branch anlegen“ beim Beginnen eines Issues (#765, #1288).</summary>
+    function AskBranch(const AAsk: TAtlasVcsBranchAsk; out ARequest: TAtlasVcsBranchRequest;
+      out ANeverAsk: Boolean): Boolean;
+    /// <summary>SVN-Optionen aus den Einstellungen für das Projekt AProject.</summary>
+    function SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions;
+    /// <summary>Git-Vorgaben aus den Einstellungen.</summary>
+    function GitOptions: TAtlasVcsGitBranchOptions;
+    /// <summary>Fragt nach frischem Auschecken, ob AProject im neuen Ordner AFolder geöffnet werden soll; ARoot ist die
+    /// alte Wurzel.</summary>
+    procedure OfferOpen(const AProject, ARoot, AFolder: string);
+    /// <summary>Zustand des Servers zu AOutcome in Worten.</summary>
+    function ServerState(AOutcome: TAtlasVcsOutcome): string;
+    /// <summary>Fragt nach gescheitertem Abruf, ob vom lokalen Stand abgezweigt werden soll; True mit AFallback bei
+    /// „Ja“.</summary>
+    function AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
+      const ASteps: TArray<TAtlasVcsBranchStep>; const ARun: TAtlasVcsBranchRun;
+      out AFallback: TAtlasVcsBranchRequest): Boolean;
+    /// <summary>Fragt nach AChanges offenen Änderungen: mitnehmen, beiseitelegen (AStash) oder abbrechen.</summary>
+    function AskUncommitted(AChanges: Integer; const AName: string; out AStash: Boolean): Boolean;
+    /// <summary>Projekt im neuen worktree unter ARoot zu AProject; leer, wenn nichts darunter liegt.</summary>
+    function WorktreeProject(const AProject, ARoot, AFolder: string): string;
+    /// <summary>Fragt nach dem Anlegen im worktree, ob ATarget geöffnet werden soll.</summary>
+    function OfferWorktree(const AName, AFolder, ATarget: string): Boolean;
+    /// <summary>Fragt künftig nicht mehr: „Beginnen“ legt ohne Dialog mit den Vorgaben an.</summary>
+    procedure StopAsking;
+    /// <summary>Baut den Index nach geänderten Externals neu auf und meldet das.</summary>
+    procedure RebuildIndex;
+    /// <summary>Fortschritt der Schritte für das Werkzeug AKind.</summary>
+    function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
+    /// <summary>Meldung nach einem Fehler: Schritt, Grund und schon Ausgeführtes.</summary>
+    function FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
+      const ARun: TAtlasVcsBranchRun): string;
   end;
 
 implementation

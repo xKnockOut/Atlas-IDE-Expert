@@ -64,10 +64,16 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.UnitSources.Contract,
-  Atlas.IDE.Build.UnitSources.View,
+  Atlas.IDE.Build.UnitSources.Providers.View,
   Atlas.IDE.Build.UnitSources.Hosting.Dialog,
   Atlas.Vcl.Controls.ListView,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasUnitSourcesLogic;
+begin
+  Result := TAtlasUnitSourcesReader.Create;
+end;
 
 const
   cReport =
@@ -95,7 +101,7 @@ type
 
 function Sample: TAtlasUnitSourcesReport;
 begin
-  Assert.IsTrue(TAtlasUnitSourcesReader.FromText(cReport, Result), 'Bericht lesbar');
+  Assert.IsTrue(Logic.Read(cReport, Result), 'Bericht lesbar');
 end;
 
 function HooksOf(ACalls: TCalls): TAtlasUnitSourcesDialogHooks;

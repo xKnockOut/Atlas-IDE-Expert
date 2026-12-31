@@ -1,9 +1,9 @@
 ﻿/// <summary>Fenster „Versionsinfo“: Vertrag zwischen dem Kern und der IDE-Seite.</summary>
 /// <remarks>
-/// Fenster „Versionsinfo“ (#790): Vertrag zwischen dem Kern (Atlas.IDE.Build.VersionInfo.View: Tabelle aus dem Stand
-/// der Projektoptionen, Pläne für Bearbeiten, „Für alle setzen“, „Abweichung entfernen“ und die Buildnummer) und der
-/// IDE-Seite (Hosting, Shell). Der Stand kommt live aus den Projektoptionen der IDE, je Ebene mit den Werten, die die
-/// Ebene selbst trägt; so zeigt das Fenster auch ungespeicherte Änderungen.</remarks>
+/// Fenster „Versionsinfo“ (#790): Vertrag zwischen dem Kern (Atlas.IDE.Build.VersionInfo.Providers.View: Tabelle aus
+/// dem Stand der Projektoptionen, Pläne für Bearbeiten, „Für alle setzen“, „Abweichung entfernen“ und die Buildnummer)
+/// und der IDE-Seite (Hosting, Shell). Der Stand kommt live aus den Projektoptionen der IDE, je Ebene mit den Werten,
+/// die die Ebene selbst trägt; so zeigt das Fenster auch ungespeicherte Änderungen.</remarks>
 unit Atlas.IDE.Build.VersionInfo.Contract;
 
 interface
@@ -139,38 +139,38 @@ type
     IdeCounts: Boolean;
   end;
 
-  TAtlasVersionTableFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
-
-  TAtlasVersionCheckFunc = reference to function(const ARow: TAtlasVersionRowRef; var AValue: string):
-    TAtlasVersionProblem;
-
-  TAtlasVersionPlanEditFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
-    const ASite: TAtlasVersionSite; const ARow: TAtlasVersionRowRef; const AValue: string):
-    TArray<TAtlasVersionWrite>;
-
-  TAtlasVersionPlanSetForAllFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
-    const ARow: TAtlasVersionRowRef; const AValue: string): TArray<TAtlasVersionWrite>;
-
-  TAtlasVersionPlanRemoveFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
-    const ASite: TAtlasVersionSite; const ARow: TAtlasVersionRowRef): TArray<TAtlasVersionWrite>;
-
-  TAtlasVersionApplyFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
-    const AWrites: TArray<TAtlasVersionWrite>): TAtlasVersionSnapshot;
-
-  TAtlasVersionPlanIncrementFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
-    const AConfig, APlatform: string; AMode: TAtlasVersionAutoMode; ASucceeded: Boolean): TAtlasVersionIncrement;
-
-  /// <summary>Kern für die IDE-Seite (setzt die Shell aus Atlas.IDE.Build.VersionInfo.View): Tabelle aus dem Stand,
-  /// Prüfung einer Eingabe, die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“, der Stand
+  /// <summary>Kern für die IDE-Seite (setzt die Shell aus Atlas.IDE.Build.VersionInfo.Providers.View): Tabelle aus dem
+  /// Stand, Prüfung einer Eingabe, die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“, der Stand
   /// nach den Schreibaufträgen und die Erhöhung der Buildnummer.</summary>
-  TAtlasVersionInfoLogic = record
-    Table: TAtlasVersionTableFunc;
-    Check: TAtlasVersionCheckFunc;
-    PlanEdit: TAtlasVersionPlanEditFunc;
-    PlanSetForAll: TAtlasVersionPlanSetForAllFunc;
-    PlanRemove: TAtlasVersionPlanRemoveFunc;
-    Apply: TAtlasVersionApplyFunc;
-    PlanIncrement: TAtlasVersionPlanIncrementFunc;
+  IAtlasVersionInfoLogic = interface
+    ['{C758AEAF-2AA7-4404-9B82-875C3B67263E}']
+    /// <summary>Optionen, die der Stand je Ebene trägt (Zahlen, Schalter, Sprache, Schlüsselliste).</summary>
+    function OptionNames: TArray<string>;
+    /// <summary>Tabelle aus dem Stand ASnapshot: eine Zeile je Versionsoption und je Schlüssel, eine Spalte je
+    /// Ebene.</summary>
+    function Table(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
+    /// <summary>Prüft eine Eingabe für die Zeile und bringt sie in die Schreibweise der Projektdatei (Zahlen ohne
+    /// Leerraum, Schalter als true/false).</summary>
+    function Check(const ARow: TAtlasVersionRowRef; var AValue: string): TAtlasVersionProblem;
+    /// <summary>Wert der Zelle setzen. Gleicht er dem Wirksamen, ändert sich nichts; leer wie „Abweichung
+    /// entfernen“ (bei Schlüsseln ist leer ein gültiger Wert).</summary>
+    function PlanEdit(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
+      const ARow: TAtlasVersionRowRef; const AValue: string): TArray<TAtlasVersionWrite>;
+    /// <summary>Wert in die Basis schreiben und alle Abweichungen der Zeile entfernen.</summary>
+    function PlanSetForAll(const ASnapshot: TAtlasVersionSnapshot; const ARow: TAtlasVersionRowRef;
+      const AValue: string): TArray<TAtlasVersionWrite>;
+    /// <summary>Die Zelle erbt wieder; die Basis hat nichts zu erben.</summary>
+    function PlanRemove(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
+      const ARow: TAtlasVersionRowRef): TArray<TAtlasVersionWrite>;
+    /// <summary>Stand nach den Schreibaufträgen.</summary>
+    function Apply(const ASnapshot: TAtlasVersionSnapshot; const AWrites: TArray<TAtlasVersionWrite>):
+      TAtlasVersionSnapshot;
+    /// <summary>off, release, always (Groß-/Kleinschreibung gleich); alles andere ist off.</summary>
+    function AutoModeOf(const AName: string): TAtlasVersionAutoMode;
+    /// <summary>Buildnummer nach einem Build von AConfig und APlatform erhöhen, wenn AMode es verlangt, der Build
+    /// gelungen ist, das Projekt die Versionsinfo einbindet und die IDE nicht selbst zählt (IdeCounts).</summary>
+    function PlanIncrement(const ASnapshot: TAtlasVersionSnapshot; const AConfig, APlatform: string;
+      AMode: TAtlasVersionAutoMode; ASucceeded: Boolean): TAtlasVersionIncrement;
   end;
 
   /// <summary>Stand der Versionsoptionen des Projekts AProject aus den Projektoptionen der IDE (Hauptthread); False,
@@ -190,7 +190,7 @@ type
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasVersionInfoServices = record
-    Logic: TAtlasVersionInfoLogic;
+    Logic: IAtlasVersionInfoLogic;
     Snapshot: TAtlasVersionSnapshotLoader;
     Write: TAtlasVersionWriter;
     Project: TAtlasVersionProject;

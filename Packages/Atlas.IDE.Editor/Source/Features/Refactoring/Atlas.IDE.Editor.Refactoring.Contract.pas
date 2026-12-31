@@ -1,15 +1,16 @@
 ﻿/// <summary>Vertrag der Refactorings im Editor: was die Abläufe von Fenstern, Projekten und Editor brauchen.</summary>
 /// <remarks>
-/// Vertrag der Refactorings im Editor (#3093): Was die Abläufe (Root) von Fenstern, Projekten und Editor brauchen,
-/// steht hier als Interface; die Umsetzungen mit VCL und Open Tools API liegen im Hosting des Features. Gebündelt mit
-/// den Diensten von Base in TAtlasRefactoringServices (Atlas.IDE.Editor.Refactoring.Services). Nur im Hauptthread.
-/// </remarks>
+/// Vertrag der Refactorings im Editor (#3093): Was die Abläufe (Internals) von Fenstern, Projekten und Editor
+/// brauchen, steht hier als Interface; die Umsetzungen mit VCL und Open Tools API liegen im Hosting des Features.
+/// Gebündelt mit den Diensten von Base in TAtlasRefactoringServices; die Composition setzt sie über
+/// IAtlasRefactoringServiceAccess. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Contract.Signature,
   Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
@@ -121,6 +122,26 @@ type
   /// übernimmt.</summary>
   TAtlasRefactoringPreview = reference to function(const ATitle, AHint, AApply: string;
     const AEntries: TArray<TAtlasRefactoringEntry>): Boolean;
+
+  /// <summary>Alles, was die Abläufe von außen brauchen. Felder ohne Wert: Dienst fehlt.</summary>
+  TAtlasRefactoringServices = record
+    CodeEdits: IAtlasCodeEdits;
+    Dialogs: IAtlasRefactoringDialogs;
+    Projects: IAtlasRefactoringProjects;
+    Editor: IAtlasRefactoringEditor;
+    NewTimer: TAtlasRefactoringTimerFactory;
+    ShowResults: TAtlasRefactoringShowResults;
+    Preview: TAtlasRefactoringPreview;
+    /// <summary>Meldungsansicht zeigen (#3433).</summary>
+    ShowMessages: TProc;
+  end;
+
+  /// <summary>Weg, auf dem die Composition den Abläufen ihre Dienste gibt.</summary>
+  IAtlasRefactoringServiceAccess = interface
+    ['{5B0C2E3D-7A41-4F58-9C6E-1D83A7F2B946}']
+    /// <summary>Dienste setzen (beim Start); Default nimmt sie beim Abmelden zurück.</summary>
+    procedure Use(const AServices: TAtlasRefactoringServices);
+  end;
 
 implementation
 

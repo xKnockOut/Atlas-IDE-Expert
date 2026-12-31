@@ -77,8 +77,8 @@ uses
   Core.Workspace.Setup,
   Lsp.ChangesCheck,
   Lsp.CoChange,
-  Lsp.Commands,
-  Lsp.LoadedLibraries,
+  Lsp.Adapters.Commands,
+  Lsp.Adapters.LoadedLibraries,
   Shell.Composition.Platform;
 
 const

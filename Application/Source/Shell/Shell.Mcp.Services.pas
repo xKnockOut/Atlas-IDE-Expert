@@ -91,7 +91,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Framework.Server,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Tools.Ide,
   Mcp.Tools.Architecture,
   Atlas.Common.Compiler.Contract,

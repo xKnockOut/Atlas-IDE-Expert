@@ -128,8 +128,9 @@ procedure UseIssueView(const AView: IAtlasIssueView);
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 procedure UseIssueView(const AView: IAtlasIssueView);
 var

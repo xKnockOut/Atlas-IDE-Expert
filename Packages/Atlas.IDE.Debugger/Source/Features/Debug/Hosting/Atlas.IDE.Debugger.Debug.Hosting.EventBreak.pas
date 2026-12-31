@@ -3,7 +3,7 @@
 /// <remarks>
 /// Beim nächsten Ereignis anhalten (#856) im Debugger der IDE. Welche Handler
 /// das Projekt hat, rechnet der Server (atlas.server.eventHandlers: Formulare
-/// und Zuweisungen im Code); die Auswahl trifft Atlas.IDE.Debugger.Debug.EventBreak,
+/// und Zuweisungen im Code); die Auswahl trifft Atlas.IDE.Debugger.Debug.Internals.EventBreak,
 /// Dialog und Leiste zeichnet Atlas.IDE.Debugger.Debug.Hosting.EventBreakView. Hier bleiben:
 /// - Eintrag „Beim nächsten Ereignis anhalten…“ im Menü Start (RunMenu) und
 ///   der Befehl Atlas.BreakOnNextEvent; sichtbar nach debug.breakOnNextEvent.

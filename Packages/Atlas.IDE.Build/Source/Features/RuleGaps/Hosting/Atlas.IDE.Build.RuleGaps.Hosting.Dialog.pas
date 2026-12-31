@@ -234,7 +234,7 @@ begin
   mEvents.Changed := UpdateButtons;
   mEvents.Jump := JumpSelected;
   mEvents.Remove := RemoveSelected;
-  FLists := TAtlasRuleGapLists.CreateLists(Self, FMiddle, FServices.Logic.Mark, mEvents);
+  FLists := TAtlasRuleGapLists.CreateLists(Self, FMiddle, FServices.Logic, mEvents);
   FLists.View.Sites.OnEnter := SitesEnter;
   FLists.View.Sites.OnExit := SitesExit;
   FView.Empty := TAtlasEmptyNote.Create(Self);

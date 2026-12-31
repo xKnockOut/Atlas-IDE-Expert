@@ -50,6 +50,7 @@ contains
   Atlas.Common.Logging.Providers.TransformSink in 'Source\Logging\Providers\Atlas.Common.Logging.Providers.TransformSink.pas',
   Atlas.Common.Logging.Providers.RecentSink in 'Source\Logging\Providers\Atlas.Common.Logging.Providers.RecentSink.pas',
   Atlas.Common.JsonRpc.Contract in 'Source\JsonRpc\Atlas.Common.JsonRpc.Contract.pas',
+  Atlas.Common.JsonRpc.Contract.Commands in 'Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Commands.pas',
   Atlas.Common.JsonRpc.Messages in 'Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas',
   Atlas.Common.JsonRpc.StreamTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.StreamTransport.pas',
   Atlas.Common.JsonRpc.LineTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.LineTransport.pas',

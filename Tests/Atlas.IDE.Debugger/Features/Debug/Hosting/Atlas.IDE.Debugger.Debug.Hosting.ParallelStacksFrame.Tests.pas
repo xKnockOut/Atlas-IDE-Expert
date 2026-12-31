@@ -35,9 +35,9 @@ uses
   Winapi.Windows,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.ParallelStacks,
+  Atlas.IDE.Debugger.Debug.Internals.Threads,
+  Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
+  Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
 
 function Stacks: TAtlasDebugThreadStacks;

@@ -1,7 +1,7 @@
 ﻿/// <summary>Aufgaben nach dem Speichern in der IDE: setzt den Ablauf aus Schaltern, Zustand der IDE, Aufgaben und
 /// Läufer zusammen.</summary>
 /// <remarks>
-/// Aufgaben nach dem Speichern (#2299) in der IDE: setzt TAtlasTaskSaveRuns (Atlas.IDE.Build.Tasks.SaveTrigger) mit
+/// Aufgaben nach dem Speichern (#2299) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Tasks.Providers.SaveRuns) mit
 /// dem zusammen, was nur die IDE und der Läufer wissen: Schalter (taskRunner.enabled, taskRunner.runOnSave), ob
 /// ein Build, der Debugger oder eine Compilerprüfung läuft, die Aufgaben und das Projekt des aktiven Projekts und
 /// der Start über den Läufer mit dem Auslöser. FileSaved kommt vom Speicherereignis von Base
@@ -13,14 +13,14 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.Tasks.Runner;
+  Atlas.IDE.Build.Tasks.Contract.Runner;
 
 type
   TAtlasBuildShellTaskSaves = class
   public
     /// <summary>Anlegen; AGetRunner liefert den Läufer (nil, solange der Teil Tasks nicht läuft), ASay eine leise
     /// Meldung in der Meldungsansicht.</summary>
-    class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
+    class procedure Start(const AGetRunner: TFunc<IAtlasTaskRunner>; const ASay: TProc<string>); static;
     /// <summary>Gibt den Ablauf frei.</summary>
     class procedure Stop; static;
     /// <summary>Datei gespeichert: Aufgaben mit runOn "save" vormerken.</summary>
@@ -42,11 +42,13 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.SaveTrigger,
-  Atlas.IDE.Build.Tasks.Texts;
+  Atlas.IDE.Build.Tasks.Contract.Saves,
+  Atlas.IDE.Build.Tasks.Contract.Texts,
+  Atlas.IDE.Build.Tasks.Providers.SaveRuns,
+  Atlas.IDE.Build.Tasks.Providers.Texts;
 
 var
-  GSaves: TAtlasTaskSaveRuns;
+  GSaves: IAtlasTaskSaveRuns;
 
 /// <summary>Nach dem Speichern nichts starten: Debug-Sitzung, Build oder Compilerprüfung (die Compile-Ereignisse
 /// zählen beide) läuft.</summary>
@@ -60,10 +62,10 @@ end;
 
 /// <summary>Aufgaben des aktiven Projekts, dazu seine .dproj und die geöffnete .groupproj, die es enthält.
 /// </summary>
-function ActiveTasks(const AGetRunner: TFunc<TAtlasTaskRunner>; out AProject, AGroup: string):
+function ActiveTasks(const AGetRunner: TFunc<IAtlasTaskRunner>; out AProject, AGroup: string):
   TAtlasTaskDefinitions;
 var
-  mRunner: TAtlasTaskRunner;
+  mRunner: IAtlasTaskRunner;
 begin
   Result := nil;
   AProject := '';
@@ -79,19 +81,21 @@ begin
 end;
 
 /// <summary>Aufgabe AStart über den Läufer starten, mit dem Auslöser „nach Speichern von …“.</summary>
-function StartVia(const AGetRunner: TFunc<TAtlasTaskRunner>; const AStart: TAtlasTaskSaveStart;
+function StartVia(const AGetRunner: TFunc<IAtlasTaskRunner>; const AStart: TAtlasTaskSaveStart;
   out AReason: string): Boolean;
 var
-  mRunner: TAtlasTaskRunner;
+  mRunner: IAtlasTaskRunner;
+  mTexts: IAtlasTaskTexts;
 begin
   AReason := '';
+  mTexts := TAtlasTaskShellTexts.Create;
   mRunner := AGetRunner();
   // F-13: selbst startend, also nur mit Zustimmung des Benutzers.
   Result := (mRunner <> nil) and mRunner.RunInProject(AStart.Project, AStart.Name,
-    TAtlasTaskTexts.SaveTrigger(AStart.Files), AReason, TAtlasTaskTrustKind.Save);
+    mTexts.SaveTrigger(AStart.Files), AReason, TAtlasTaskTrustKind.Save);
 end;
 
-function SaveRunsHost(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>): TAtlasTaskSaveHost;
+function SaveRunsHost(const AGetRunner: TFunc<IAtlasTaskRunner>; const ASay: TProc<string>): TAtlasTaskSaveHost;
 begin
   Result := Default(TAtlasTaskSaveHost);
   Result.Enabled :=
@@ -120,7 +124,7 @@ end;
 
 { TAtlasBuildShellTaskSaves }
 
-class procedure TAtlasBuildShellTaskSaves.Start(const AGetRunner: TFunc<TAtlasTaskRunner>;
+class procedure TAtlasBuildShellTaskSaves.Start(const AGetRunner: TFunc<IAtlasTaskRunner>;
   const ASay: TProc<string>);
 begin
   GSaves := TAtlasTaskSaveRuns.Create(SaveRunsHost(AGetRunner, ASay));
@@ -128,7 +132,7 @@ end;
 
 class procedure TAtlasBuildShellTaskSaves.Stop;
 begin
-  FreeAndNil(GSaves);
+  GSaves := nil;
 end;
 
 class procedure TAtlasBuildShellTaskSaves.FileSaved(const AFileName: string);

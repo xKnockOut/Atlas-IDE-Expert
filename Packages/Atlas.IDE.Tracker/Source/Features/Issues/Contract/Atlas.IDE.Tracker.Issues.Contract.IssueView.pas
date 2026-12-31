@@ -223,7 +223,7 @@ type
     Acceptance: Boolean;
   end;
 
-  /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>
+  /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Internals); die Steuerung setzt sie mit SetRules.</summary>
   IAtlasIssueViewRules = interface
     ['{946B8619-B5F0-41E9-833E-D994BF5BED7E}']
     /// <summary>Plaketten über der Beschreibung (Zustand, Fälligkeit, …).</summary>

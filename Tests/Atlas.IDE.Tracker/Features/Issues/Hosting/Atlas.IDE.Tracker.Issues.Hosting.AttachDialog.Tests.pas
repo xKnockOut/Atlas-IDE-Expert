@@ -83,8 +83,8 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.Attach,
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.Attach,
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
@@ -92,7 +92,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
-  Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
@@ -111,7 +111,7 @@ begin
         Result := UpperCase(AInput);
       end;
     end;
-  // Wie die IDE (Atlas.IDE.Tracker.Issues.IdeAttach): Ende der Logdatei über TAtlasAttachLog.
+  // Wie die IDE (Atlas.IDE.Tracker.Issues.Internals.IdeAttach): Ende der Logdatei über TAtlasAttachLog.
   Result.Sources.ReadLog :=
     function(const AFileName: string; ALines: Integer; out AText: string): Boolean
     begin

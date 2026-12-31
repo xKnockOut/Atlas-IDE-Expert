@@ -32,11 +32,12 @@ uses
   Vcl.Controls,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Watch,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.TitleNote,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Sections,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeWelcomeTiles = class;
@@ -153,7 +154,7 @@ type
   private
     FRegistry: IAtlasModuleRegistry;
     FProvide: TAtlasWelcomeProvide;
-    FSections: TAtlasWelcomeSections;
+    FSections: IAtlasWelcomeSections;
     FWatch: TAtlasProvidedWatch;
     FTiles: TDictionary<string, IAtlasWelcomeTile>;
     FLinks: TDictionary<string, IAtlasWelcomeTileLink>;
@@ -181,10 +182,10 @@ type
     procedure RevokeServices;
   public
     /// <summary>ARegistry darf nil sein (dann keine Kacheln); ASections: Bereiche, in Tests eigene.</summary>
-    constructor Create(const ARegistry: IAtlasModuleRegistry; ASections: TAtlasWelcomeSections); overload;
+    constructor Create(const ARegistry: IAtlasModuleRegistry; ASections: IAtlasWelcomeSections); overload;
     /// <summary>Wie oben; Board und Projekte stellt AProvide bereit (Scope des Moduls, Regel 4).</summary>
     constructor Create(const ARegistry: IAtlasModuleRegistry; const AProvide: TAtlasWelcomeProvide;
-      ASections: TAtlasWelcomeSections); overload;
+      ASections: IAtlasWelcomeSections); overload;
     destructor Destroy; override;
     /// <summary>Kacheln anmelden, auf die Registry hören, Board und Projekte bereitstellen.</summary>
     procedure Start(const AProjects: TAtlasWelcomeProjectsAccess);
@@ -519,7 +520,7 @@ end;
 
 { TAtlasIdeWelcomeTiles }
 
-constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; ASections: TAtlasWelcomeSections);
+constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; ASections: IAtlasWelcomeSections);
 var
   mRegistry: IAtlasModuleRegistry;
 begin
@@ -532,7 +533,7 @@ begin
 end;
 
 constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; const AProvide: TAtlasWelcomeProvide;
-  ASections: TAtlasWelcomeSections);
+  ASections: IAtlasWelcomeSections);
 begin
   inherited Create;
   FRegistry := ARegistry;

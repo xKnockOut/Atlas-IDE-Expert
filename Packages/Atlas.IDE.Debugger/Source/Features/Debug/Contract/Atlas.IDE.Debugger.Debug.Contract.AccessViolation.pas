@@ -3,8 +3,8 @@
 /// <remarks>
 /// Vertrag der Erklärung einer Zugriffsverletzung (#865) für das Hosting (#3093): Meldung, Prüfungen, Fragen an den
 /// Debugger und Ergebnis als Records, die Auswertung als IAtlasAvAnalysis (umgesetzt in TAtlasAvAnalysis,
-/// Atlas.IDE.Debugger.Debug.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
-/// TAtlasDebugAccessViolationLogic.</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
+/// IAtlasDebugAccessViolationLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 interface
@@ -115,44 +115,34 @@ type
     property AccessMessage: TAtlasAvMessage read GetAccessMessage;
   end;
 
-  /// <summary>Neue Auswertung der Ketten AChains zur Meldung AMessage; AAllowCalls: Glieder, die etwas aufrufen,
-  /// auswerten.</summary>
-  TAtlasAvAnalysisFactory = reference to function(const AChains: TAtlasAvChains; const AMessage: TAtlasAvMessage;
-    APointerSize: Integer; AAllowCalls: Boolean): IAtlasAvAnalysis;
-  /// <summary>Klasse EAccessViolation oder EExternalException bzw. ein Meldungstext einer Zugriffsverletzung.
-  /// </summary>
-  TAtlasAvMessageParse = reference to function(const AClassName, AMessage: string): TAtlasAvMessage;
-  /// <summary>„Datei:Zeile“ (Zeile 0-basiert); ohne Zeile nur der Name.</summary>
-  TAtlasAvStopPlace = reference to function(const AFileName: string; ALine: Integer): string;
-  /// <summary>„Klasse: Meldung (Ort)“.</summary>
-  TAtlasAvStopHeader = reference to function(const AException: TAtlasDebugException; const APlace: string): string;
-  /// <summary>Nur das Modul nennen: oberster Rahmen fehlt, ohne Quelltext oder nicht eigener Code.</summary>
-  TAtlasAvStopModuleOnly = reference to function(const AFrames: TAtlasDebugFrames): Boolean;
-  /// <summary>Ein Takt des Wartens auf den Dialog der IDE (TAtlasAvStop.WaitStep).</summary>
-  TAtlasAvStopWaitStep = reference to function(AStillStopped: Boolean; AElapsedMs, ALimitMs: UInt64;
-    AModal: Boolean; var AQuiet: Integer): TAtlasAvWaitStep;
-  /// <summary>Warum die Zerlegung AChains nichts liefert; None, wenn es Ketten gibt.</summary>
-  TAtlasAvStopFailure = reference to function(const AChains: TAtlasAvChains): TAtlasAvFailure;
-  /// <summary>Schuldiges Glied in seiner ersten Zeile aus ALines; False ohne Glied oder Zeile.</summary>
-  TAtlasAvStopUnderline = reference to function(const AVerdict: TAtlasAvVerdict; const ALines: TArray<string>;
-    out ARange: TAtlasAvUnderlineRange): Boolean;
-  /// <summary>Wert als Hexzahl ($1C).</summary>
-  TAtlasAvHexText = reference to function(AValue: UInt64): string;
-  /// <summary>Füllmuster freigegebenen Speichers ($80808080, $FEEEFEEE, je nach Zeigergröße).</summary>
-  TAtlasAvIsFreedPattern = reference to function(AValue: UInt64; APointerSize: Integer): Boolean;
-
   /// <summary>Logik der Erklärung einer Zugriffsverletzung für das Hosting.</summary>
-  TAtlasDebugAccessViolationLogic = record
-    NewAnalysis: TAtlasAvAnalysisFactory;
-    ParseMessage: TAtlasAvMessageParse;
-    StopPlace: TAtlasAvStopPlace;
-    StopHeader: TAtlasAvStopHeader;
-    StopModuleOnly: TAtlasAvStopModuleOnly;
-    StopWaitStep: TAtlasAvStopWaitStep;
-    StopFailure: TAtlasAvStopFailure;
-    StopUnderline: TAtlasAvStopUnderline;
-    HexText: TAtlasAvHexText;
-    IsFreedPattern: TAtlasAvIsFreedPattern;
+  IAtlasDebugAccessViolationLogic = interface
+    ['{B39C2A22-20FD-4DB6-8A19-20BBF3BC397B}']
+    /// <summary>Neue Auswertung der Ketten AChains zur Meldung AMessage; AAllowCalls: Glieder, die etwas aufrufen,
+    /// auswerten.</summary>
+    function NewAnalysis(const AChains: TAtlasAvChains; const AMessage: TAtlasAvMessage; APointerSize: Integer;
+      AAllowCalls: Boolean): IAtlasAvAnalysis;
+    /// <summary>Klasse EAccessViolation oder EExternalException bzw. ein Meldungstext einer Zugriffsverletzung.
+    /// </summary>
+    function ParseMessage(const AClassName, AMessage: string): TAtlasAvMessage;
+    /// <summary>„Datei:Zeile“ (Zeile 0-basiert); ohne Zeile nur der Name.</summary>
+    function StopPlace(const AFileName: string; ALine: Integer): string;
+    /// <summary>„Klasse: Meldung (Ort)“.</summary>
+    function StopHeader(const AException: TAtlasDebugException; const APlace: string): string;
+    /// <summary>Nur das Modul nennen: oberster Rahmen fehlt, ohne Quelltext oder nicht eigener Code.</summary>
+    function StopModuleOnly(const AFrames: TAtlasDebugFrames): Boolean;
+    /// <summary>Ein Takt des Wartens auf den Dialog der IDE (TAtlasAvStop.WaitStep).</summary>
+    function StopWaitStep(AStillStopped: Boolean; AElapsedMs, ALimitMs: UInt64; AModal: Boolean;
+      var AQuiet: Integer): TAtlasAvWaitStep;
+    /// <summary>Warum die Zerlegung AChains nichts liefert; None, wenn es Ketten gibt.</summary>
+    function StopFailure(const AChains: TAtlasAvChains): TAtlasAvFailure;
+    /// <summary>Schuldiges Glied in seiner ersten Zeile aus ALines; False ohne Glied oder Zeile.</summary>
+    function StopUnderline(const AVerdict: TAtlasAvVerdict; const ALines: TArray<string>;
+      out ARange: TAtlasAvUnderlineRange): Boolean;
+    /// <summary>Wert als Hexzahl ($1C).</summary>
+    function HexText(AValue: UInt64): string;
+    /// <summary>Füllmuster freigegebenen Speichers ($80808080, $FEEEFEEE, je nach Zeigergröße).</summary>
+    function IsFreedPattern(AValue: UInt64; APointerSize: Integer): Boolean;
   end;
 
 implementation

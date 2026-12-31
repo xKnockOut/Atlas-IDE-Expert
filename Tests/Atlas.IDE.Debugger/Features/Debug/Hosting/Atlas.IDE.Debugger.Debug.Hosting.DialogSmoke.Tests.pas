@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.EditValue,
+  Atlas.IDE.Debugger.Debug.Internals.EditValue,
   Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
@@ -48,8 +48,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.LaunchGroups,
-  Atlas.IDE.Debugger.Debug.Reattach,
+  Atlas.IDE.Debugger.Debug.Internals.LaunchGroups,
+  Atlas.IDE.Debugger.Debug.Internals.Reattach,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LogFilesDialog,

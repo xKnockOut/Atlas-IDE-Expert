@@ -1,13 +1,12 @@
 ﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-/// (TAtlasIdeVcsCore) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
+/// (IAtlasVcsEngine) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
 /// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
-/// Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten Dateien die Entscheidungen
-/// (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry,
-/// Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
-/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur die
-/// Shell ruft sie. Nur im Hauptthread.</remarks>
+/// Branch-Übersicht, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers) und die Dienste von Base
+/// (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den
+/// Tracker, solange er angemeldet ist. Die Commit-Nachricht und „Commits aufteilen“ haben eigene Units
+/// (Shell.CommitMessageServices, Shell.Commits). Nur die Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -16,14 +15,13 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.Repository.Service,
+  Atlas.IDE.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
-  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 type
   TAtlasVcsFeatureServices = class
@@ -36,7 +34,9 @@ type
     class function SummaryProject: string; static;
     /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
     class function RefreshSummary: TProc<string>; static;
-    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
+    /// <summary>Beginn, Ende und Zeitlimits des Dienstes der Versionsverwaltung.</summary>
+    class function Engine: IAtlasVcsEngine; static;
+    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für IAtlasVcsEngine.</summary>
     class function Backend: TAtlasIdeVcsBackend; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
     class procedure ReleaseLogins; static;
@@ -54,13 +54,12 @@ type
     /// solange sie läuft; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService; const AComparison: IAtlasLineComparison;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
-    /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
-    class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.VersionControl.Repository.Providers.Engine,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
@@ -86,7 +85,7 @@ begin
   Result :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasIdeVcsCore.AtLeast(AMinimumMs);
+      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
     end;
 end;
 
@@ -148,6 +147,11 @@ begin
         TAtlasIdeProjectSummaries.Current.Refresh(AProject);
       end;
     end;
+end;
+
+class function TAtlasVcsFeatureServices.Engine: IAtlasVcsEngine;
+begin
+  Result := TAtlasVcsEngine.Create;
 end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
@@ -258,12 +262,6 @@ begin
   Result.Shelf.Ready := TAtlasIdeShelf.Installed;
   Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
-end;
-
-class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
-begin
-  Result.Vcs := AVcs;
-  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
 end;
 
 end.

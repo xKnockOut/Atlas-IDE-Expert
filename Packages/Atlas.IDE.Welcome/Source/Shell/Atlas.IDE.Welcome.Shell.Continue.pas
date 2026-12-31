@@ -41,7 +41,7 @@
 ///   Atlas.IDE.Welcome.Shell.ContinueIssues.Link (legt die Composition an); WriteState schreibt denselben Stand
 ///   dort unter dem aktiven Issue.
 /// - Der Ablauf (Mitschreiben, Schreiben, Abfragen, Fortsetzen) liegt in
-///   Atlas.IDE.Welcome.Page.ContinueWork; die IDE erreicht er über
+///   Atlas.IDE.Welcome.Page.Providers.ContinueWork; die IDE erreicht er über
 ///   IAtlasContinueHost (Atlas.IDE.Welcome.Shell.Continue.Host, legt die
 ///   Composition an). Hier bleiben die Beobachter der IDE, der Bereich und
 ///   „Gemerkt“ (Atlas.IDE.Welcome.Shell.Continue.Saved).</remarks>
@@ -56,12 +56,10 @@ uses
   ToolsAPI,
   DockForm,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.ContinueWork,
-  Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Shell.ContinueIssues.Link,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract.Work;
 
 type
   /// <summary>Was die Komposition dem Bereich mitgibt.</summary>
@@ -124,9 +122,8 @@ type
   private
     FMessage: TAtlasMessageSink;
     FNotifiers: TNotifiers;
-    // Ablauf in Core; die Referenz hält ihn am Leben, solange eine Abfrage läuft.
-    FWork: TAtlasContinueWork;
-    FWorkRef: IInterface;
+    // Ablauf im Feature; die Referenz hält ihn am Leben, solange eine Abfrage läuft.
+    FWork: IAtlasContinueWork;
     // Reiter „Issues“ (#2052); die Referenz hält es am Leben, auch solange Frames es noch kennen.
     FIssues: IInterface;
     FHooks: TAtlasIdeContinueHooks;
@@ -187,9 +184,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.ToolsApi.Results.Commands,
@@ -197,7 +192,10 @@ uses
   Atlas.IDE.Welcome.Shell.Continue.Editor,
   Atlas.IDE.Welcome.Shell.Continue.Saved,
   Atlas.IDE.Welcome.Shell.Continue.Commit,
-  Atlas.IDE.Welcome.Page.Hosting.Continue;
+  Atlas.IDE.Welcome.Page.Hosting.Continue,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Providers.ContinueWork,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeContinue.TIdeNotifier }
 
@@ -219,7 +217,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      if not TAtlasWelcomeSearch.IsProjectFile(mName) then
+      if not TAtlasPageRules.Hits.IsProjectFile(mName) then
       begin
         if mCode = ofnFileClosing then
         begin
@@ -324,7 +322,6 @@ begin
   FNotifiers.IdeIndex := -1;
   FNotifiers.EditIndex := -1;
   FWork := TAtlasContinueWork.Create(AHost);
-  FWorkRef := FWork;
   FIssues := AIssues(AMessage, FWork.Changes, Changed);
   FWork.OnWritten :=
     procedure(ATarget: string; ASnapshot: TAtlasContinueSnapshot)
@@ -338,7 +335,6 @@ begin
   Stop;
   FIssues := nil;
   FWork := nil;
-  FWorkRef := nil;
   inherited;
 end;
 

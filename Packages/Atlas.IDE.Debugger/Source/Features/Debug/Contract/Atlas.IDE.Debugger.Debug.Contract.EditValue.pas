@@ -2,8 +2,8 @@
 /// Änderungen.</summary>
 /// <remarks>
 /// Werte ändern beim Debuggen (#868) als Vertrag zwischen Logik und Hosting (#3093): Art und Prüfung einer Eingabe,
-/// Stelle des Werts, gemerkte Änderungen (IAtlasEditChanges). Umgesetzt in Atlas.IDE.Debugger.Debug.EditValue und
-/// .EditValueFlow; das Hosting erreicht diese Logik über TAtlasDebugEditValueLogic
+/// Stelle des Werts, gemerkte Änderungen (IAtlasEditChanges). Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.EditValue
+/// und .EditValueFlow; das Hosting erreicht diese Logik über IAtlasDebugEditValueLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
@@ -90,61 +90,44 @@ type
     function Items: TAtlasEditChangeList;
   end;
 
-  /// <summary>Argumente des Befehls als JSON: [uri, line (ab 0), expression].</summary>
-  TAtlasEditArguments = reference to function(const AUri: string; ALine: Integer; const AExpression: string): string;
-  /// <summary>Antwort des Servers; bei leerem oder kaputtem Text Plain(AExpression).</summary>
-  TAtlasEditReadAnswer = reference to function(const AText, AExpression: string): TAtlasEditInfo;
-  /// <summary>Eingabe AInput für AInfo prüfen und umsetzen.</summary>
-  TAtlasEditCheckOf = reference to function(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck;
-  /// <summary>Namen einer Menge wie „[mdAuto,mdHand]“ (auch mit Präfix); leer bei „[]“.</summary>
-  TAtlasEditSetItems = reference to function(const AValue: string): TArray<string>;
-  /// <summary>„[TModus.a, TModus.b]“ aus den Namen.</summary>
-  TAtlasEditSetText = reference to function(const AInfo: TAtlasEditInfo; const ANames: TArray<string>): string;
-  /// <summary>True ↔ False; False bei einem anderen Wert.</summary>
-  TAtlasEditToggled = reference to function(const AValue: string; out ANew: string): Boolean;
-  /// <summary>Farbe aus „$000000FF“, „255“ oder „#FF0000“ (RGB); False sonst.</summary>
-  TAtlasEditColorOf = reference to function(const AValue: string; out AColor: Integer): Boolean;
-  /// <summary>„$00BBGGRR“.</summary>
-  TAtlasEditColorText = reference to function(AColor: Integer): string;
-  /// <summary>Aufruf des Setters für AValue: „K.SetBetrag(150)“ zu „K.Betrag“; '' ohne Setter.</summary>
-  TAtlasEditSetterCall = reference to function(const AInfo: TAtlasEditInfo; const AValue: string): string;
-  /// <summary>Gehört die Aktion AAction zu „Werte ändern“?</summary>
-  TAtlasEditOwnAction = reference to function(AAction: Integer): Boolean;
-  /// <summary>Zählt die Antwort zur Anfrage ARequest noch: keine neuere (ACurrent), Prozess steht (AStopped)?
-  /// </summary>
-  TAtlasEditCurrent = reference to function(ARequest, ACurrent: Integer; AStopped: Boolean): Boolean;
-  /// <summary>Zu setzender Text: ANew; bei Umschalten und Rückgängig (ADirect) wie der Dialog umgesetzt, wenn die
-  /// Prüfung ACheck gelingt.</summary>
-  TAtlasEditFinal = reference to function(const ADirect, ANew: string; const ACheck: TAtlasEditCheck): string;
-  /// <summary>Gesetzt wird ohne Dialog (ADirect) nicht, wenn die Prüfung ACheck den Wert als nur lesbar ablehnt.
-  /// </summary>
-  TAtlasEditRefused = reference to function(const ADirect: string; const ACheck: TAtlasEditCheck): Boolean;
-  /// <summary>APlace für „Rückgängig“ aus der gemerkten Änderung AChange: alter Wert als Direct.</summary>
-  TAtlasEditApplyUndo = reference to procedure(var APlace: TAtlasEditPlace; const AChange: TAtlasEditChange);
-  /// <summary>Gemerkte Änderung: ANew bzw. der Wert, den der Debugger nach dem Ändern meldet (AOutcome).</summary>
-  TAtlasEditChangeOf = reference to function(const APlace: TAtlasEditPlace; const ANew,
-    AOutcome: string): TAtlasEditChange;
-  /// <summary>Neue, leere Liste der Änderungen.</summary>
-  TAtlasEditChangesFactory = reference to function: IAtlasEditChanges;
-
   /// <summary>Logik von „Werte ändern“ für das Hosting.</summary>
-  TAtlasDebugEditValueLogic = record
-    Arguments: TAtlasEditArguments;
-    ReadAnswerText: TAtlasEditReadAnswer;
-    Check: TAtlasEditCheckOf;
-    SetItems: TAtlasEditSetItems;
-    SetText: TAtlasEditSetText;
-    Toggled: TAtlasEditToggled;
-    ColorOf: TAtlasEditColorOf;
-    ColorText: TAtlasEditColorText;
-    SetterCall: TAtlasEditSetterCall;
-    OwnAction: TAtlasEditOwnAction;
-    Current: TAtlasEditCurrent;
-    Final: TAtlasEditFinal;
-    Refused: TAtlasEditRefused;
-    ApplyUndo: TAtlasEditApplyUndo;
-    ChangeOf: TAtlasEditChangeOf;
-    NewChanges: TAtlasEditChangesFactory;
+  IAtlasDebugEditValueLogic = interface
+    ['{AA2E465D-65E4-4166-AA9A-0860C13C65D5}']
+    /// <summary>Argumente des Befehls als JSON: [uri, line (ab 0), expression].</summary>
+    function Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
+    /// <summary>Antwort des Servers; bei leerem oder kaputtem Text Plain(AExpression).</summary>
+    function ReadAnswerText(const AText, AExpression: string): TAtlasEditInfo;
+    /// <summary>Eingabe AInput für AInfo prüfen und umsetzen.</summary>
+    function Check(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck;
+    /// <summary>Namen einer Menge wie „[mdAuto,mdHand]“ (auch mit Präfix); leer bei „[]“.</summary>
+    function SetItems(const AValue: string): TArray<string>;
+    /// <summary>„[TModus.a, TModus.b]“ aus den Namen.</summary>
+    function SetText(const AInfo: TAtlasEditInfo; const ANames: TArray<string>): string;
+    /// <summary>True ↔ False; False bei einem anderen Wert.</summary>
+    function Toggled(const AValue: string; out ANew: string): Boolean;
+    /// <summary>Farbe aus „$000000FF“, „255“ oder „#FF0000“ (RGB); False sonst.</summary>
+    function ColorOf(const AValue: string; out AColor: Integer): Boolean;
+    /// <summary>„$00BBGGRR“.</summary>
+    function ColorText(AColor: Integer): string;
+    /// <summary>Aufruf des Setters für AValue: „K.SetBetrag(150)“ zu „K.Betrag“; '' ohne Setter.</summary>
+    function SetterCall(const AInfo: TAtlasEditInfo; const AValue: string): string;
+    /// <summary>Gehört die Aktion AAction zu „Werte ändern“?</summary>
+    function OwnAction(AAction: Integer): Boolean;
+    /// <summary>Zählt die Antwort zur Anfrage ARequest noch: keine neuere (ACurrent), Prozess steht (AStopped)?
+    /// </summary>
+    function Current(ARequest, ACurrent: Integer; AStopped: Boolean): Boolean;
+    /// <summary>Zu setzender Text: ANew; bei Umschalten und Rückgängig (ADirect) wie der Dialog umgesetzt, wenn die
+    /// Prüfung ACheck gelingt.</summary>
+    function Final(const ADirect, ANew: string; const ACheck: TAtlasEditCheck): string;
+    /// <summary>Gesetzt wird ohne Dialog (ADirect) nicht, wenn die Prüfung ACheck den Wert als nur lesbar ablehnt.
+    /// </summary>
+    function Refused(const ADirect: string; const ACheck: TAtlasEditCheck): Boolean;
+    /// <summary>APlace für „Rückgängig“ aus der gemerkten Änderung AChange: alter Wert als Direct.</summary>
+    procedure ApplyUndo(var APlace: TAtlasEditPlace; const AChange: TAtlasEditChange);
+    /// <summary>Gemerkte Änderung: ANew bzw. der Wert, den der Debugger nach dem Ändern meldet (AOutcome).</summary>
+    function ChangeOf(const APlace: TAtlasEditPlace; const ANew, AOutcome: string): TAtlasEditChange;
+    /// <summary>Neue, leere Liste der Änderungen.</summary>
+    function NewChanges: IAtlasEditChanges;
   end;
 
 implementation

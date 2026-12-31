@@ -5,7 +5,7 @@
 /// Sitzungsbeginn, Marken bei Halt (gedämpft), Exception (rot) und eigener
 /// Marke (Akzent mit Namen). Zeichnen, Bereichswahl und Hinweis übernimmt
 /// TAtlasDebugTimeChart; diese Ableitung liefert nur Messwerte, Marken und das
-/// Format der Werte (Bytes bzw. Zahl) aus Atlas.IDE.Debugger.Debug.MemoryTimeline.</remarks>
+/// Format der Werte (Bytes bzw. Zahl) aus Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.MemoryChart;
 
 interface

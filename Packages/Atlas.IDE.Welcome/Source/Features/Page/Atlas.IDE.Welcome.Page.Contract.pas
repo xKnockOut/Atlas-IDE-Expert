@@ -96,6 +96,10 @@ type
     Columns: Integer;
     /// <summary>Plätze in Lesereihenfolge; innerhalb einer Spalte gilt diese Reihenfolge.</summary>
     Slots: TArray<TAtlasWelcomeSlot>;
+    /// <summary>Standardanordnung (#753, mit den Bereichen #762–#766).</summary>
+    class function Atlas: TAtlasWelcomeLayout; static;
+    /// <summary>Stelle des Platzes für AId (Groß/klein egal); -1 ohne.</summary>
+    function IndexOf(const AId: string): Integer;
   end;
 
   /// <summary>Ein Reiter des Arbeitsstands.</summary>
@@ -278,9 +282,16 @@ type
 
   TAtlasProjectEntries = TArray<TAtlasProjectEntry>;
 
+  /// <summary>Zusammenfassung von AProject; False, wenn es keine gibt.</summary>
+  TAtlasProjectSummaryLoader = reference to function(const AProject: string;
+    out ASummary: TAtlasProjectSummary): Boolean;
+
   {$SCOPEDENUMS ON}
   TAtlasQuickAction = (Build, Tests, Run, Pull, Folder, Console, Tasks);
   {$SCOPEDENUMS OFF}
+
+  /// <summary>Auswahl der Schnellaktionen.</summary>
+  TAtlasQuickActions = set of TAtlasQuickAction;
 
   {$SCOPEDENUMS ON}
   /// <summary>Grund, aus dem „Pull“ gesperrt ist.</summary>
@@ -577,45 +588,6 @@ type
 
   TAtlasWhatsNewVersions = TArray<TAtlasWhatsNewVersion>;
 
-  {$SCOPEDENUMS ON}
-  /// <summary>REG_SZ, REG_EXPAND_SZ, REG_MULTI_SZ, REG_DWORD, REG_QWORD, REG_BINARY.</summary>
-  TAtlasRegKind = (Text, ExpandText, MultiText, Number, Number64, Binary);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasRegValue = record
-    Name: string;
-    Kind: TAtlasRegKind;
-    /// <summary>Text; Zahlen dezimal; Binärdaten als Hex ohne Trenner.</summary>
-    Data: string;
-    /// <summary>Nur MultiText.</summary>
-    Lines: TArray<string>;
-    /// <summary>Registry-Wert mit Name, Art und Daten, ohne Zeilen.</summary>
-    class function Create(const AName: string; AKind: TAtlasRegKind; const AData: string): TAtlasRegValue; static;
-    /// <summary>Gleicher Name (Groß/klein egal), gleiche Art, gleiche Daten und Zeilen?</summary>
-    class function Same(const ALeft, ARight: TAtlasRegValue): Boolean; static;
-  end;
-
-  /// <summary>Ein Registry-Schlüssel mit seinen Werten, ohne Unterschlüssel.</summary>
-  TAtlasRegNode = record
-    /// <summary>Pfad unter dem gelesenen Schlüssel, Teile mit „\“; '' ist der Schlüssel selbst.</summary>
-    Path: string;
-    Values: TArray<TAtlasRegValue>;
-  end;
-
-  /// <summary>Ein Schlüssel samt Unterschlüsseln: der Schlüssel selbst zuerst, jeder Unterschlüssel nach seinem
-  /// übergeordneten.</summary>
-  TAtlasRegNodes = TArray<TAtlasRegNode>;
-
-  /// <summary>Zugriff auf die Registry (HKCU) für die Sicherung des Layouts der Willkommensseite der IDE.</summary>
-  IAtlasRegistryAccess = interface
-    ['{1E0726E5-4259-4FB4-AA7A-3A1870655C39}']
-    /// <summary>Schlüssel unter APath (relativ zu HKCU) samt Unterschlüsseln; leer, wenn er fehlt.</summary>
-    function Read(const APath: string): TAtlasRegNodes;
-    /// <summary>Ersetzt den Schlüssel unter APath vollständig durch ANodes; leer löscht ihn.</summary>
-    procedure Replace(const APath: string; const ANodes: TAtlasRegNodes);
-  end;
-
-
   /// <summary>Offene Reiter in ihrer Reihenfolge mit der Cursorstelle und aktive Datei.</summary>
   TAtlasContinueSnapshot = record
     Tabs: TArray<TAtlasWorkTab>;
@@ -703,11 +675,11 @@ type
     procedure Changed;
   end;
 
-//@TYPES
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.IDE.Welcome.Foundation.Ids;
 
 const
   /// <summary>Länge der kurzen Git-Revision, wenn kein Branch bekannt ist.</summary>
@@ -787,6 +759,44 @@ class function TAtlasWelcomeCell.Create(const AId: string; ASpan: Integer): TAtl
 begin
   Result.Id := AId;
   Result.Span := ASpan;
+end;
+
+{ TAtlasWelcomeLayout }
+
+class function TAtlasWelcomeLayout.Atlas: TAtlasWelcomeLayout;
+begin
+  Result.Name := TAtlasWelcomeLayout.cDefaultName;
+  Result.Columns := 2;
+  // Testergebnisse (#763) nach dem Projektverlauf, Nicht gesichert (#762) unter der Kachel,
+  // Meine Issues (#765), Sprint (#1277), Versionen und Hilfe (#766) am Ende der rechten Spalte.
+  Result.Slots := [
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cContinue, 0),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cProjects, 0),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cHistory, 0),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cTests, 0),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cState, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cUnsaved, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cNews, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cDiscover, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cSetup, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cIssues, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cSprint, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cVersions, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cHelp, 1)];
+end;
+
+function TAtlasWelcomeLayout.IndexOf(const AId: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(Slots) do
+  begin
+    if SameText(Slots[mIndex].Id, AId) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
 end;
 
 { TAtlasWorkTab }
@@ -1104,36 +1114,4 @@ begin
   Result := Length(Rows) = 0;
 end;
 
-{ TAtlasRegValue }
-
-class function TAtlasRegValue.Create(const AName: string; AKind: TAtlasRegKind; const AData: string): TAtlasRegValue;
-begin
-  Result.Name := AName;
-  Result.Kind := AKind;
-  Result.Data := AData;
-  Result.Lines := nil;
-end;
-
-class function TAtlasRegValue.Same(const ALeft, ARight: TAtlasRegValue): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := SameText(ALeft.Name, ARight.Name) and (ALeft.Kind = ARight.Kind) and (ALeft.Data = ARight.Data) and
-    (Length(ALeft.Lines) = Length(ARight.Lines));
-  if not Result then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(ALeft.Lines) do
-  begin
-    if ALeft.Lines[mIndex] <> ARight.Lines[mIndex] then
-    begin
-      Exit(False);
-    end;
-  end;
-end;
-
-
-
-//@IMPL
 end.

@@ -91,7 +91,7 @@ uses
   Atlas.Plugin.Completion.Matching,
   Atlas.IDE.Editor.Completion.Internals.Controller,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.IDE.Editor.Completion.Composite,
+  Atlas.IDE.Editor.Completion.Providers.Composite,
   Atlas.Tests.FixedCompletion,
   Atlas.Plugin.Diagnostics.Timing,
   Atlas.Tests.Wait;

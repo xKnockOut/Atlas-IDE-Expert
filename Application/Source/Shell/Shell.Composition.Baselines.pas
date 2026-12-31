@@ -13,7 +13,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Metrics,
   Lsp.Baseline,
   Lsp.BulkFix,

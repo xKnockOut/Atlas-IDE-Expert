@@ -3,8 +3,9 @@
 /// <remarks>
 /// Anker der Haltepunkte (#865) als Datentypen für Logik und Hosting (#3093): verankerte Haltepunkte, Ergebnis des
 /// Nachziehens, Verschiebungen, Verwaiste und der Ablauf je Datei. Rechnen tun
-/// Atlas.IDE.Debugger.Debug.BreakpointAnchors und Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow; das Hosting erreicht
-/// sie über TAtlasBreakpointAnchorsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors und Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow;
+/// das Hosting erreicht sie über IAtlasBreakpointAnchorsLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 interface
@@ -83,53 +84,33 @@ type
     function LineCount: Integer;
   end;
 
-  /// <summary>Kam die Änderung von außen (Platte oder großer Sprung der Zeilenzahl)?</summary>
-  TAtlasAnchorIsExternal = reference to function(AKnown, ADiskChanged: Boolean;
-    AOldLines, ANewLines: Integer): Boolean;
-  /// <summary>Schlüssel für Datei und Zeile.</summary>
-  TAtlasAnchorKey = reference to function(const AFileName: string; ALine: Integer): string;
-  /// <summary>Anker lesen; False bei fremdem Format.</summary>
-  TAtlasAnchorParse = reference to function(const AJson: string; out AItems: TAtlasAnchoredBreakpoints): Boolean;
-  /// <summary>Hat sich die Datei seit dem letzten Blick geändert?</summary>
-  TAtlasAnchorChanged = reference to function(AKnown: Boolean; const ASeen: TAtlasAnchorFileSeen;
-    ANowHash: Integer): Boolean;
-  /// <summary>Fall einer Zeile mit Haltepunkt.</summary>
-  TAtlasAnchorCaseOf = reference to function(AHasAnchor, AHasStored, AChanged: Boolean): TAtlasAnchorCase;
-  /// <summary>Folge des Nachziehens.</summary>
-  TAtlasAnchorOutcomeOf = reference to function(AStep: TAtlasAnchorStep;
-    AExternal, AStored: Boolean): TAtlasAnchorOutcome;
-  /// <summary>Speichern fällig?</summary>
-  TAtlasAnchorSaveDue = reference to function(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean;
-  /// <summary>Bleibt ein bisher Verwaister in der Liste?</summary>
-  TAtlasAnchorKeepsOrphan = reference to function(const AOld: TAtlasAnchorOrphan;
-    const ANew: TAtlasAnchorOrphans): Boolean;
-
   /// <summary>Logik der Anker für das Hosting.</summary>
-  TAtlasBreakpointAnchorsLogic = record
+  IAtlasBreakpointAnchorsLogic = interface
+    ['{BC4B9884-373F-4878-B69A-4DBE7C628096}']
     /// <summary>Änderung von außen?</summary>
-    IsExternal: TAtlasAnchorIsExternal;
+    function IsExternal(AKnown, ADiskChanged: Boolean; AOldLines, ANewLines: Integer): Boolean;
     /// <summary>Verschiebungen in einer Reihenfolge, die sich nicht gegenseitig überschreibt.</summary>
-    Ordered: TFunc<TAtlasAnchorMoves, TAtlasAnchorMoves>;
+    function Ordered(AValue: TAtlasAnchorMoves): TAtlasAnchorMoves;
     /// <summary>Verschiebungen zurück (für „Rückgängig“).</summary>
-    Reversed: TFunc<TAtlasAnchorMoves, TAtlasAnchorMoves>;
+    function Reversed(AValue: TAtlasAnchorMoves): TAtlasAnchorMoves;
     /// <summary>Text einer Datei zerlegen.</summary>
-    NewText: TFunc<string, IAtlasAnchorText>;
+    function NewText(AValue: string): IAtlasAnchorText;
     /// <summary>Schlüssel für Datei und Zeile.</summary>
-    Key: TAtlasAnchorKey;
+    function Key(const AFileName: string; ALine: Integer): string;
     /// <summary>Anker als JSON.</summary>
-    ToJson: TFunc<TAtlasAnchoredBreakpoints, string>;
+    function ToJson(AValue: TAtlasAnchoredBreakpoints): string;
     /// <summary>Anker aus JSON.</summary>
-    Parse: TAtlasAnchorParse;
+    function Parse(const AJson: string; out AItems: TAtlasAnchoredBreakpoints): Boolean;
     /// <summary>Datei geändert?</summary>
-    Changed: TAtlasAnchorChanged;
+    function Changed(AKnown: Boolean; const ASeen: TAtlasAnchorFileSeen; ANowHash: Integer): Boolean;
     /// <summary>Fall einer Zeile.</summary>
-    CaseOf: TAtlasAnchorCaseOf;
+    function CaseOf(AHasAnchor, AHasStored, AChanged: Boolean): TAtlasAnchorCase;
     /// <summary>Folge des Nachziehens.</summary>
-    OutcomeOf: TAtlasAnchorOutcomeOf;
+    function OutcomeOf(AStep: TAtlasAnchorStep; AExternal, AStored: Boolean): TAtlasAnchorOutcome;
     /// <summary>Speichern fällig?</summary>
-    SaveDue: TAtlasAnchorSaveDue;
+    function SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean;
     /// <summary>Verwaisten behalten?</summary>
-    KeepsOrphan: TAtlasAnchorKeepsOrphan;
+    function KeepsOrphan(const AOld: TAtlasAnchorOrphan; const ANew: TAtlasAnchorOrphans): Boolean;
   end;
 
 implementation

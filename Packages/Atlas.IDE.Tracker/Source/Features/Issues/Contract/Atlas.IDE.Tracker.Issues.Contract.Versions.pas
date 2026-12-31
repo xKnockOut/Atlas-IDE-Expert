@@ -4,7 +4,8 @@
 /// - TAtlasTrackerVersion: eine Version mit Datum und Zahlen (offen, erledigt, blockiert).
 ///   TAtlasTrackerVersionSnapshot: alle nicht veröffentlichten eines Projekts samt Versionsfeld.
 /// - IAtlasTrackerVersions: lesen, offene Issues nennen, als veröffentlicht markieren; umgesetzt in
-///   Atlas.IDE.Tracker.Issues.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge, Balken)
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge,
+/// Balken)
 ///   stehen in Atlas.IDE.Tracker.Issues.Internals.VersionsPlan.
 /// - TAtlasTrackerVersionCount: Zählen über den Anbieter des Trackers; ohne ist jede Zahl aus YouTrack unbekannt.
 /// - TAtlasTrackerVersionMover: Verschieben über die Befehle des Anbieters; ohne ist es gesperrt.

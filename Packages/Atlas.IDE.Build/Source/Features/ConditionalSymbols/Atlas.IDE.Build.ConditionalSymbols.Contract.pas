@@ -1,11 +1,11 @@
 ﻿/// <summary>Vertrag der bedingten Symbole: Bericht des Servers, Zeilen des Fensters, Sprungziele und Dienste der
 /// IDE.</summary>
 /// <remarks>
-/// Bedingte Symbole (#572): Vertrag zwischen dem Kern (Atlas.IDE.Build.ConditionalSymbols.View: Antwort lesen) und der
-/// IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Symbol eine) und das Ziel des Sprungs. Den Bericht liefert der
-/// Server (atlas.server.conditionalSymbols): je Symbol des Projekts der Befund (in Ordnung, unbekannt, ungenutzt), die
-/// Zahl und die Stellen der Abfragen und woher das Symbol kommt; das Plugin liest weder die Projektdatei noch die
-/// Quelltexte.</remarks>
+/// Bedingte Symbole (#572): Vertrag zwischen dem Kern (Atlas.IDE.Build.ConditionalSymbols.Providers.View: Antwort
+/// lesen) und der IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Symbol eine) und das Ziel des Sprungs. Den
+/// Bericht liefert der Server (atlas.server.conditionalSymbols): je Symbol des Projekts der Befund (in Ordnung,
+/// unbekannt, ungenutzt), die Zahl und die Stellen der Abfragen und woher das Symbol kommt; das Plugin liest weder die
+/// Projektdatei noch die Quelltexte.</remarks>
 unit Atlas.IDE.Build.ConditionalSymbols.Contract;
 
 interface
@@ -81,25 +81,21 @@ type
   /// <summary>Projektdatei des Berichts (das aktive Projekt); '' ohne Projekt.</summary>
   TAtlasConditionalProject = reference to function: string;
 
-  /// <summary>Antwort von atlas.server.conditionalSymbols lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasConditionalRead = reference to function(const AText: string; out AReport: TAtlasConditionalReport): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array für das Projekt (immer mit allen Symbolen; das Fenster filtert).
-  /// </summary>
-  TAtlasConditionalArguments = reference to function(const AProject: string): string;
-
   /// <summary>Datei öffnen und den Cursor auf die Stelle setzen.</summary>
   TAtlasConditionalOpen = reference to procedure(const APlace: TAtlasConditionalPlace);
 
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasConditionalLogic = record
-    Read: TAtlasConditionalRead;
-    Arguments: TAtlasConditionalArguments;
+  IAtlasConditionalLogic = interface
+    ['{997B137B-4FAD-4B67-89E7-859DE5EF926D}']
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
+    function Read(const AText: string; out AReport: TAtlasConditionalReport): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: das Projekt, immer mit allen Symbolen.</summary>
+    function Arguments(const AProject: string): string;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasConditionalServices = record
-    Logic: TAtlasConditionalLogic;
+    Logic: IAtlasConditionalLogic;
     Run: TAtlasConditionalRun;
     Project: TAtlasConditionalProject;
     Open: TAtlasConditionalOpen;

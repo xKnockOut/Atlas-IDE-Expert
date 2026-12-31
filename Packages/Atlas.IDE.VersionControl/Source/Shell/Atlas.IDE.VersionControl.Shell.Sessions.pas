@@ -57,8 +57,9 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Vcl.Compile.Progress,
   Atlas.IDE.VersionControl.Sessions.Contract,
-  Atlas.IDE.VersionControl.Sessions.Flow,
-  Atlas.IDE.VersionControl.Sessions.Plan,
+  Atlas.IDE.VersionControl.Sessions.Contract.Flow,
+  Atlas.IDE.VersionControl.Sessions.Providers.Flow,
+  Atlas.IDE.VersionControl.Sessions.Providers.Plan,
   Atlas.IDE.VersionControl.Sessions.Providers.Store,
   Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch,
   Atlas.IDE.VersionControl.Sessions.Hosting.Editor,
@@ -80,7 +81,7 @@ type
     FMessage: TProc<string>;
     FEditor: TAtlasBranchSessionEditor;
     FNotice: TAtlasBranchSessionNotice;
-    FFlow: TAtlasBranchSessionFlow;
+    FFlow: IAtlasBranchSessionFlow;
     FWatch: TAtlasBranchSessionWatch;
     FTimer: TTimer;
     /// <summary>Zugänge des Ablaufs.</summary>
@@ -110,16 +111,22 @@ type
     /// <summary>Künftig ohne Rückfrage, und gleich jetzt wiederherstellen.</summary>
     procedure AlwaysRestore;
     /// <summary>Ablauf für die Befehle.</summary>
-    property Flow: TAtlasBranchSessionFlow read FFlow;
+    property Flow: IAtlasBranchSessionFlow read FFlow;
   end;
 
 var
   /// <summary>nil, solange der Teil steht.</summary>
   GRunning: TRunningSessions;
 
+/// <summary>Entscheidungen zu den Sitzungen.</summary>
+function Plan: IAtlasBranchSessionPlan;
+begin
+  Result := TAtlasBranchSessionPlanProvider.Create;
+end;
+
 function CurrentMode: TAtlasBranchSessionMode;
 begin
-  Result := TAtlasBranchSessionPlan.ModeOf(TAtlasSettings.Current.VcsSessionPerBranch);
+  Result := Plan.ModeOf(TAtlasSettings.Current.VcsSessionPerBranch);
 end;
 
 /// <summary>Liegt die IDE vorn?</summary>
@@ -165,7 +172,7 @@ begin
   FTimer.Free;
   FWatch.Free;
   FFlow.Leave;
-  FFlow.Free;
+  FFlow := nil;
   FNotice.Free;
   FEditor.Free;
   inherited Destroy;
@@ -269,7 +276,7 @@ end;
 
 function TRunningSessions.Open(ASession: TAtlasBranchSession): Integer;
 begin
-  Result := FEditor.Open(ASession, TAtlasBranchSessionPlan.Obsolete(FEditor.OpenFiles, ASession));
+  Result := FEditor.Open(ASession, Plan.Obsolete(FEditor.OpenFiles, ASession));
 end;
 
 procedure TRunningSessions.AlwaysRestore;

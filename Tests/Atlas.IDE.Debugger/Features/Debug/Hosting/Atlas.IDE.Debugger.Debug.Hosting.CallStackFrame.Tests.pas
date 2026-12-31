@@ -44,7 +44,7 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.CallStackView,
+  Atlas.IDE.Debugger.Debug.Internals.CallStackView,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 

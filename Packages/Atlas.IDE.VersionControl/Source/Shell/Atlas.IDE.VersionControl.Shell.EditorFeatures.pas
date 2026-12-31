@@ -35,12 +35,19 @@ uses
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.LineComparison;
 
+/// <summary>Leiste über erzeugten Dateien (#3855): der Dienst AVcs und die Textänderungen von Base.</summary>
+function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
+begin
+  Result.Vcs := AVcs;
+  Result.CodeEdits := TAtlasVcsFeatureServices.CodeEdits;
+end;
+
 { TAtlasVcsShellEditorFeatures }
 
 class procedure TAtlasVcsShellEditorFeatures.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
 begin
   TAtlasVcsShellLineComparison.Start(AVcs, AMessage);
-  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(AVcs));
+  TAtlasIdeGeneratedFiles.Install(GeneratedFiles(AVcs));
   TAtlasIdeConflicts.Install(ConflictServices(AVcs, AMessage));
 end;
 

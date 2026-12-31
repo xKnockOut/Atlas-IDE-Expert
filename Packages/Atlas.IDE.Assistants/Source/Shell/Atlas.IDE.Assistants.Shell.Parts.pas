@@ -4,21 +4,20 @@
 /// Teile der Feature-Tabelle des Moduls KI-Assistenten (#1888), aus Atlas.IDE.Assistants.Shell.Composition gelöst:
 /// Start und Stopp der Eingänge (Builds, Änderungen, Rückfragen, Debuggen), des KI-Protokolls, der Anzeige
 /// „KI-Assistent aktiv“ mit Pause, des IDE-Zustands, der Kopplung und der Teile mit KI-Anbieter, dazu ein
-/// TAtlasAssistantsTick je laufendem Teil. Aktivität und Protokoll gehören der Composition, die sie mit AttachParts
-/// übergibt; die Modulklasse erreicht die Teile über ModuleHooks.</remarks>
+/// TAtlasAssistantsTick je laufendem Teil. Pause, Protokoll und Randmarken (IAtlasAccessParts) gehören der Composition,
+/// die sie mit AttachParts übergibt; die Modulklasse erreicht die Teile über ModuleHooks.</remarks>
 unit Atlas.IDE.Assistants.Shell.Parts;
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Assistants.Access.Activity,
-  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Contract.Parts,
   Atlas.IDE.Assistants.Adapters.Module;
 
-/// <summary>Aktivität und Protokoll des Moduls an die Teile; beide gehören der Composition und leben länger als
-/// jeder Teil.</summary>
-procedure AttachParts(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog);
+/// <summary>Teile des Features Access (Pause, Protokoll, Randmarken und alles, was damit arbeitet); nil nach dem
+/// Stoppen aller Teile.</summary>
+procedure AttachParts(const AAccess: IAtlasAccessParts);
 /// <summary>Teile für die Feature-Tabelle von Base.</summary>
 function Parts: TArray<IAtlasFeaturePart>;
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
@@ -29,40 +28,32 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Assistants.Access.BuildInbox,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Assistants.Access.BuildIntake,
-  Atlas.IDE.Assistants.Access.EditIntake,
   Atlas.IDE.Assistants.Shell.Marks,
-  Atlas.IDE.Assistants.Access.QuestionIntake,
   Atlas.IDE.Assistants.Access.Hosting.LogWindow,
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog,
-  Atlas.IDE.Assistants.Access.LogActions,
   Atlas.IDE.Assistants.Shell.IdeAccess,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Ticks,
-  Atlas.Text.IdeContext,
+  Atlas.Text.IdeContext.Contract,
   Atlas.IDE.Assistants.Shell.HostAdapters,
   Atlas.IDE.Assistants.Shell.Debug,
-  Atlas.IDE.Assistants.Access.Banner,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
-  Atlas.IDE.Assistants.Shell.Texts,
-  Atlas.IDE.Assistants.Access.ContextExport,
-  Atlas.IDE.Assistants.Access.Link;
+  Atlas.IDE.Assistants.Shell.Texts;
 
 var
-  GActivity: TAtlasAssistantsActivity;
-  GBuildInbox: TAtlasIdeBuildInbox;
-  GEditInbox: TAtlasIdeEditInbox;
-  GBanner: TAtlasIdeAssistantsBanner;
-  GContext: TAtlasIdeContextExport;
-  GLink: TAtlasIdeLink;
-  GLog: TAtlasAssistantsLog;
-  GQuestionInbox: TAtlasIdeQuestionInbox;
+  GAccess: IAtlasAccessParts;
+  GBuildInbox: IAtlasAccessBuilds;
+  GEditInbox: IAtlasAccessPart;
+  GBanner: IAtlasAccessBanner;
+  GContext: IAtlasAccessContext;
+  GLink: IAtlasAccessLink;
+  GQuestionInbox: IAtlasAccessPart;
   GLogView: TAtlasIdeAssistantsLogView;
   GIdeAccess: TAtlasAssistantsIdeAccess;
   GBuildTick: TAtlasAssistantsTick;
@@ -71,7 +62,6 @@ var
   GBannerTick: TAtlasAssistantsTick;
   GContextTick: TAtlasAssistantsTick;
   GLinkTick: TAtlasAssistantsTick;
-
 
 { Dienste von Base und anderer Module }
 
@@ -87,13 +77,13 @@ end;
 /// Debug-Aufträge.</summary>
 procedure StartDebugPart;
 begin
-  StartDebug(GActivity.Paused);
+  StartDebug(GAccess);
 end;
 
 procedure StartBuilds;
 begin
-  GBuildInbox := TAtlasIdeBuildInbox.Create(BuildRequests, GActivity, GLog, TAtlasAssistantsIdeAccess.Services);
-  GBuildTick := TAtlasAssistantsTick.Create(TAtlasIdeBuildInbox.cTickMs,
+  GBuildInbox := GAccess.NewBuilds(BuildRequests, TAtlasAssistantsIdeAccess.Services);
+  GBuildTick := TAtlasAssistantsTick.Create(GBuildInbox.TickMs,
     procedure
     begin
       GBuildInbox.Tick;
@@ -101,19 +91,14 @@ begin
 end;
 
 procedure StopBuilds;
-var
-  mRequests: IAtlasBuildRequests;
 begin
   FreeAndNil(GBuildTick);
   // Ein laufender Build ruft danach nicht mehr in dieses Modul zurück (Regel 3, #1906).
-  mRequests := BuildRequests;
-  if mRequests <> nil then
+  if GBuildInbox <> nil then
   begin
-    mRequests.Forget(TAtlasBuildInbox.cRequestedBy);
+    GBuildInbox.Forget;
   end;
-  // Der verworfene Rückruf meldet das Ende nicht mehr; sonst bliebe „baut …“ stehen.
-  GActivity.BuildEnded;
-  FreeAndNil(GBuildInbox);
+  GBuildInbox := nil;
 end;
 
 function BuildsStarted: Boolean;
@@ -124,9 +109,8 @@ end;
 procedure StartEdits;
 begin
   // Meldungen der Änderungen als Warnung, wie bisher.
-  GEditInbox := TAtlasIdeEditInbox.Create(TAtlasAssistantsIdeAccess.EditServices, GActivity, GLog);
-  GEditInbox.OnEdited := MarksEdited;
-  GEditTick := TAtlasAssistantsTick.Create(TAtlasIdeEditInbox.cTickMs,
+  GEditInbox := GAccess.NewEdits(TAtlasAssistantsIdeAccess.EditServices, MarksEdited);
+  GEditTick := TAtlasAssistantsTick.Create(GEditInbox.TickMs,
     procedure
     begin
       GEditInbox.Tick;
@@ -136,7 +120,7 @@ end;
 procedure StopEdits;
 begin
   FreeAndNil(GEditTick);
-  FreeAndNil(GEditInbox);
+  GEditInbox := nil;
 end;
 
 function EditsStarted: Boolean;
@@ -146,9 +130,8 @@ end;
 
 procedure StartQuestions;
 begin
-  GQuestionInbox := TAtlasIdeQuestionInbox.Create(GActivity, GLog, TAtlasQuestionWindow.Factory(),
-    TAtlasIdeHost.SetStatusItem);
-  GQuestionTick := TAtlasAssistantsTick.Create(TAtlasIdeQuestionInbox.cTickMs,
+  GQuestionInbox := GAccess.NewQuestions(TAtlasQuestionWindow.Factory(), TAtlasIdeHost.SetStatusItem);
+  GQuestionTick := TAtlasAssistantsTick.Create(GQuestionInbox.TickMs,
     procedure
     begin
       GQuestionInbox.Tick;
@@ -159,7 +142,7 @@ procedure StopQuestions;
 begin
   FreeAndNil(GQuestionTick);
   // Offene Fragen bekommen „abgelehnt“; Fenster und Statusfeld gehen mit dem Eingang.
-  FreeAndNil(GQuestionInbox);
+  GQuestionInbox := nil;
 end;
 
 function QuestionsStarted: Boolean;
@@ -170,15 +153,15 @@ end;
 /// <summary>Protokoll nach den Einstellungen: aus = nichts annehmen, nichts halten.</summary>
 procedure ApplyLogSettings;
 begin
-  GLog.Enabled := TAtlasAssistantsShellSettings.Current.AssistantsLog;
-  GLog.MaxEntries := TAtlasAssistantsShellSettings.Current.AssistantsLogMax;
+  GAccess.EnableLog(TAtlasAssistantsShellSettings.Current.AssistantsLog);
+  GAccess.LimitLog(TAtlasAssistantsShellSettings.Current.AssistantsLogMax);
 end;
 
 procedure StartLog;
 begin
   ApplyLogSettings;
-  GLogView := TAtlasIdeAssistantsLogView.Create(TAtlasAssistantsLogActions.Create(GLog,
-    TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.UndoActionRevert),
+  GLogView := TAtlasIdeAssistantsLogView.Create(GAccess.LogAccess(TAtlasAssistantsIdeAccess.Services,
+    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.UndoActionRevert),
     TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogRevertDone)));
 end;
 
@@ -186,7 +169,7 @@ procedure StopLog;
 begin
   // Fenster schließt, Einträge werden freigegeben (Regel 3).
   FreeAndNil(GLogView);
-  GLog.Enabled := False;
+  GAccess.EnableLog(False);
 end;
 
 function LogStarted: Boolean;
@@ -208,8 +191,8 @@ end;
 /// <summary>Pause für KI-Assistenten ein bzw. aus (Befehl und Klick auf die Anzeige).</summary>
 procedure TogglePause;
 begin
-  GActivity.Paused := not GActivity.Paused;
-  if GActivity.Paused then
+  GAccess.SetPaused(not GAccess.Paused);
+  if GAccess.Paused then
   begin
     TAtlasIdeHost.Message(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseOn));
   end
@@ -221,13 +204,13 @@ begin
   begin
     GBanner.Refresh;
   end;
-  SetDebugPaused(GActivity.Paused);
+  SetDebugPaused(GAccess.Paused);
 end;
 
 procedure StartBanner;
 begin
-  GBanner := TAtlasIdeAssistantsBanner.Create(GActivity, TogglePause, ShowLog, TAtlasIdeHost.SetStatusItem);
-  GBannerTick := TAtlasAssistantsTick.Create(TAtlasIdeAssistantsBanner.cTickMs,
+  GBanner := GAccess.NewBanner(TogglePause, ShowLog, TAtlasIdeHost.SetStatusItem);
+  GBannerTick := TAtlasAssistantsTick.Create(GBanner.TickMs,
     procedure
     begin
       GBanner.Tick;
@@ -237,7 +220,7 @@ end;
 procedure StopBanner;
 begin
   FreeAndNil(GBannerTick);
-  FreeAndNil(GBanner);
+  GBanner := nil;
 end;
 
 function BannerStarted: Boolean;
@@ -253,8 +236,8 @@ end;
 procedure StartContext;
 begin
   GIdeAccess := TAtlasAssistantsIdeAccess.Create;
-  GContext := TAtlasIdeContextExport.Create(ReadContext);
-  GContextTick := TAtlasAssistantsTick.Create(TAtlasIdeContextExport.cTickMs,
+  GContext := GAccess.NewContext(ReadContext);
+  GContextTick := TAtlasAssistantsTick.Create(GContext.TickMs,
     procedure
     begin
       GContext.Tick;
@@ -264,7 +247,7 @@ end;
 procedure StopContext;
 begin
   FreeAndNil(GContextTick);
-  FreeAndNil(GContext);
+  GContext := nil;
   FreeAndNil(GIdeAccess);
 end;
 
@@ -275,8 +258,8 @@ end;
 
 procedure StartLink;
 begin
-  GLink := TAtlasIdeLink.Create(GActivity, TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsIdeAccess.LinkHost);
-  GLinkTick := TAtlasAssistantsTick.Create(TAtlasIdeLink.cTickMs,
+  GLink := GAccess.NewLink(TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsIdeAccess.LinkHost);
+  GLinkTick := TAtlasAssistantsTick.Create(GLink.TickMs,
     procedure
     begin
       GLink.Tick;
@@ -286,7 +269,7 @@ end;
 procedure StopLink;
 begin
   FreeAndNil(GLinkTick);
-  FreeAndNil(GLink);
+  GLink := nil;
 end;
 
 function LinkStarted: Boolean;
@@ -383,7 +366,7 @@ end;
 
 function Paused: Boolean;
 begin
-  Result := GActivity.Paused;
+  Result := GAccess.Paused;
 end;
 
 /// <summary>debug.mcp.banner, assistants.link.shareSelection und .diffPreview, assistants.log.max gelten sofort;
@@ -438,7 +421,7 @@ begin
   Result.TogglePause := TogglePause;
   Result.Paused := Paused;
   Result.ShowLog := ShowLog;
-  Result.Mention := TAtlasIdeLink.Guarded(MentionRun);
+  Result.Mention := TAtlasGuard.Wrap(TAtlasFeature.Server, MentionRun);
   Result.MentionVisible := MentionVisible;
   Result.ApplySettings := ApplyPartSettings;
   Result.ThemeChanged := ThemeChanged;
@@ -446,10 +429,9 @@ begin
   Result.Texts := ModuleTexts;
 end;
 
-procedure AttachParts(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog);
+procedure AttachParts(const AAccess: IAtlasAccessParts);
 begin
-  GActivity := AActivity;
-  GLog := ALog;
+  GAccess := AAccess;
 end;
 
 end.

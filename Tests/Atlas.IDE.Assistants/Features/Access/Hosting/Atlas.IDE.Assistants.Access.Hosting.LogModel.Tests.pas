@@ -79,8 +79,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
-  Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Log,
+  Atlas.Text.AssistantOrigin.Contract,
+  Atlas.IDE.Assistants.Access.Internals.Log,
   Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogModel;

@@ -10,7 +10,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.Contract,
   Atlas.Tests.LspRequests,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.SyntaxDiagnostics,
   Shell.Composition.Refactorings.Services;
 

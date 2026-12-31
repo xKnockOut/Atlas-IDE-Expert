@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
-/// Zeilen der Liste, der laufende Sprung und die Logik TAtlasDebugStepIntoLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
+/// Zeilen der Liste, der laufende Sprung und die Logik IAtlasDebugStepIntoLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
@@ -94,48 +94,39 @@ type
     FollowLine: Integer;
   end;
 
-  /// <summary>Argumente des Befehls für Datei (URI) und Zeile (ab 0).</summary>
-  TAtlasStepArguments = reference to function(const AUri: string; ALine: Integer): string;
-  /// <summary>Antwort des Servers lesen; False bei unlesbarer Antwort.</summary>
-  TAtlasStepReadAnswer = reference to function(AJson: TJSONValue; out AAnswer: TAtlasStepAnswer): Boolean;
-  /// <summary>Zeilen der Liste zur Antwort.</summary>
-  TAtlasStepRows = reference to function(const AAnswer: TAtlasStepAnswer; const AEvaluate: TAtlasStepEvaluate;
-    const ACanBreak: TAtlasStepCanBreak): TArray<TAtlasStepRow>;
   /// <summary>Nächste wählbare Zeile ab AFrom in Richtung ADelta; -1 ohne.</summary>
   TAtlasStepNextAvailable = reference to function(const ARows: TArray<TAtlasStepRow>; AFrom, ADelta: Integer):
     Integer;
-  /// <summary>Zeile zur Ziffer ADigit; -1 ohne.</summary>
-  TAtlasStepDigitRow = reference to function(const ARows: TArray<TAtlasStepRow>; ADigit: Integer): Integer;
-  /// <summary>Liegt AFileName unter ARoot (Bibliothek)?</summary>
-  TAtlasStepIsLibraryFile = reference to function(const AFileName, ARoot: string): Boolean;
-  /// <summary>Was die Zeilen anbieten: gewöhnliches Step Into, nichts oder die Liste.</summary>
-  TAtlasStepOfferOf = reference to function(const ARows: TArray<TAtlasStepRow>): TAtlasStepOffer;
-  /// <summary>Taste der Liste; ADigit bei Ziffern.</summary>
-  TAtlasStepKeyOf = reference to function(AKey: Word; out ADigit: Integer): TAtlasStepKey;
-  /// <summary>Kann Zeile AIndex gewählt werden?</summary>
-  TAtlasStepCanAccept = reference to function(const ARows: TArray<TAtlasStepRow>; AIndex: Integer): Boolean;
-  /// <summary>Wert der Option „Debug-DCUs verwenden“ eingeschaltet?</summary>
-  TAtlasStepDebugDcus = reference to function(const AValue: string): Boolean;
-  /// <summary>Zweiter Haltepunkt auf der Folgeanweisung von AFileName nötig?</summary>
-  TAtlasStepNeedsFollowBreak = reference to function(const AJump: TAtlasStepJump; const AFileName: string): Boolean;
-  /// <summary>Halt an AFileName/ALine während des Sprungs.</summary>
-  TAtlasStepArrivalOf = reference to function(const AJump: TAtlasStepJump; const AFileName: string; ALine: Integer;
-    const AStartFile: string; AStopped: Boolean): TAtlasStepArrival;
 
   /// <summary>Logik von „Gezielt hineinspringen“ für das Hosting.</summary>
-  TAtlasDebugStepIntoLogic = record
-    Arguments: TAtlasStepArguments;
-    ReadAnswer: TAtlasStepReadAnswer;
-    Rows: TAtlasStepRows;
-    NextAvailable: TAtlasStepNextAvailable;
-    DigitRow: TAtlasStepDigitRow;
-    IsLibraryFile: TAtlasStepIsLibraryFile;
-    Offer: TAtlasStepOfferOf;
-    KeyOf: TAtlasStepKeyOf;
-    CanAccept: TAtlasStepCanAccept;
-    DebugDcus: TAtlasStepDebugDcus;
-    NeedsFollowBreak: TAtlasStepNeedsFollowBreak;
-    Arrival: TAtlasStepArrivalOf;
+  IAtlasDebugStepIntoLogic = interface
+    ['{3DA37C0E-8E2E-4036-9DE3-1FC89C0D2885}']
+    /// <summary>Argumente des Befehls für Datei (URI) und Zeile (ab 0).</summary>
+    function Arguments(const AUri: string; ALine: Integer): string;
+    /// <summary>Antwort des Servers lesen; False bei unlesbarer Antwort.</summary>
+    function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasStepAnswer): Boolean;
+    /// <summary>Zeilen der Liste zur Antwort.</summary>
+    function Rows(const AAnswer: TAtlasStepAnswer; const AEvaluate: TAtlasStepEvaluate;
+      const ACanBreak: TAtlasStepCanBreak): TArray<TAtlasStepRow>;
+    /// <summary>Nächste wählbare Zeile ab AFrom in Richtung ADelta (±1); -1 ohne.</summary>
+    function NextAvailable(const ARows: TArray<TAtlasStepRow>; AFrom, ADelta: Integer): Integer;
+    /// <summary>Zeile zur Ziffer ADigit; -1 ohne.</summary>
+    function DigitRow(const ARows: TArray<TAtlasStepRow>; ADigit: Integer): Integer;
+    /// <summary>Liegt AFileName unter ARoot (Bibliothek)?</summary>
+    function IsLibraryFile(const AFileName, ARoot: string): Boolean;
+    /// <summary>Was die Zeilen anbieten: gewöhnliches Step Into, nichts oder die Liste.</summary>
+    function Offer(const ARows: TArray<TAtlasStepRow>): TAtlasStepOffer;
+    /// <summary>Taste der Liste; ADigit bei Ziffern.</summary>
+    function KeyOf(AKey: Word; out ADigit: Integer): TAtlasStepKey;
+    /// <summary>Kann Zeile AIndex gewählt werden?</summary>
+    function CanAccept(const ARows: TArray<TAtlasStepRow>; AIndex: Integer): Boolean;
+    /// <summary>Wert der Option „Debug-DCUs verwenden“ eingeschaltet?</summary>
+    function DebugDcus(const AValue: string): Boolean;
+    /// <summary>Zweiter Haltepunkt auf der Folgeanweisung von AFileName nötig?</summary>
+    function NeedsFollowBreak(const AJump: TAtlasStepJump; const AFileName: string): Boolean;
+    /// <summary>Halt an AFileName/ALine während des Sprungs.</summary>
+    function Arrival(const AJump: TAtlasStepJump; const AFileName: string; ALine: Integer; const AStartFile: string;
+      AStopped: Boolean): TAtlasStepArrival;
   end;
 
 implementation

@@ -37,7 +37,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.LeakCandidates,
   Shell.Composition.LeakCandidates,
   Shell.Composition.TestSupport;

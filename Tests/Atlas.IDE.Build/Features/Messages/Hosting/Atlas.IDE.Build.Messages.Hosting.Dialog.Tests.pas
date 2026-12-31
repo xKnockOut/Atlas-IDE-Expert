@@ -70,7 +70,7 @@ implementation
 uses
   System.UITypes,
   Atlas.Plugin.Build.Contract.Report,
-  Atlas.IDE.Build.Messages.View,
+  Atlas.IDE.Build.Messages.Providers.View,
   Atlas.IDE.Build.Messages.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
@@ -138,7 +138,7 @@ end;
 function TAtlasMessagesDialogTests.Services: TAtlasBuildMessagesServices;
 begin
   Result := Default(TAtlasBuildMessagesServices);
-  Result.Logic := TAtlasMessagesView.Logic;
+  Result.Logic := TAtlasMessagesView.Create;
 end;
 
 procedure TAtlasMessagesDialogTests.BuildsWithWindowAndShowsHeadersAndMessages;

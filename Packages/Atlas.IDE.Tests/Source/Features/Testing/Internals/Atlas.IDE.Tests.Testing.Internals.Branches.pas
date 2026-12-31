@@ -11,7 +11,7 @@
 ///   Durchläufe hat, die Bedingung selbst aber lief. Ziele in derselben Zeile wie die Bedingung (if … then Exit;)
 ///   bleiben ohne Marke, statt falsch zu melden. Lief die Bedingung nie, sagt das schon die rote Zeile.
 /// - Lage der Marke: halb gefüllt an der Zeile der Bedingung (if, while, repeat), hohl an der Zeile des case-Zweigs.
-/// Texte und Zeichnen liegen in der IDE-Schicht (Atlas.IDE.Tests.Testing.BranchMarks).</remarks>
+/// Texte und Zeichnen liegen in der IDE-Schicht (Atlas.IDE.Tests.Testing.Internals.BranchMarks).</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.Branches;
 
 interface

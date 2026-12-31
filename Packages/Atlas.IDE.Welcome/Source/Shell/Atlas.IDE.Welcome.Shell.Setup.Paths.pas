@@ -61,12 +61,12 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Welcome.Page.Saved,
-  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Text.Files,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 /// <summary>Projekte einer geschlossenen Gruppe aus der .groupproj (nur vorhandene .dproj).</summary>
 function ClosedGroup(const AGroup: string): TArray<string>;
@@ -78,7 +78,7 @@ begin
   begin
     Exit;
   end;
-  for mMember in TAtlasWelcomeSaved.GroupProjects(AGroup, mText) do
+  for mMember in TAtlasPageRules.Saved.GroupProjects(AGroup, mText) do
   begin
     if SameText(ExtractFileExt(mMember), '.dproj') and FileExists(mMember) then
     begin

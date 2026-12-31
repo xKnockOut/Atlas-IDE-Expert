@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;
 
 type
   /// <summary>Läufer mit Marke davor.</summary>

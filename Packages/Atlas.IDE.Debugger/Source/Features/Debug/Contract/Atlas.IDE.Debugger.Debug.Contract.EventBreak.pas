@@ -1,8 +1,8 @@
 ﻿/// <summary>Beim nächsten Ereignis anhalten als Datentypen, Verträge und Logik für das Hosting (#856,
 /// #3093).</summary>
 /// <remarks>
-/// Handler lesen, auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.EventBreak und
-/// Atlas.IDE.Debugger.Debug.EventBreakWatch; das Hosting erreicht das über TAtlasEventBreakLogic
+/// Handler lesen, auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.Internals.EventBreak
+/// und Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch; das Hosting erreicht das über IAtlasEventBreakLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventBreak;
 
@@ -86,66 +86,54 @@ type
     procedure Running;
   end;
 
-  /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
-  TAtlasEventReadAnswer = reference to function(AJson: TJSONValue; out AAnswer: TAtlasEventAnswer): Boolean;
-  /// <summary>Indizes der Handler zur Auswahl AChoice.</summary>
-  TAtlasEventSelect = reference to function(const AHandlers: TArray<TAtlasEventHandler>;
-    const AChoice: TAtlasEventChoice; const AExcluded, AVisibleForms: TArray<string>): TArray<Integer>;
-  /// <summary>Haltestellen der gewählten Handler.</summary>
-  TAtlasEventLocations = reference to function(const AHandlers: TArray<TAtlasEventHandler>;
-    const ASelected: TArray<Integer>): TArray<TAtlasEventLocation>;
-  /// <summary>Haltestelle an AFileName/ALine; -1 ohne.</summary>
-  TAtlasEventLocationAt = reference to function(const ALocations: TArray<TAtlasEventLocation>;
-    const AFileName: string; ALine: Integer): Integer;
-  /// <summary>Handler an der Haltestelle zum Absender ASenderName; -1 ohne.</summary>
-  TAtlasEventIdentify = reference to function(const AHandlers: TArray<TAtlasEventHandler>;
-    const ALocation: TAtlasEventLocation; const ASenderName: string): Integer;
-  /// <summary>Titel der Leiste zum Halt an ALocation.</summary>
-  TAtlasEventCaption = reference to function(const AHandlers: TArray<TAtlasEventHandler>;
-    const ALocation: TAtlasEventLocation; AIdentified: Integer): string;
-  /// <summary>Wie die Handler scharf geschaltet werden.</summary>
-  TAtlasEventArmWayOf = reference to function(AScope: TAtlasEventScope; AStopped: Boolean): TAtlasEventArmWay;
-  /// <summary>Ergebnis des Wartens auf den Halt vor dem Scharfschalten.</summary>
-  TAtlasEventPauseOutcomeOf = reference to function(AStopped: Boolean; AElapsedMs: UInt64;
-    ALimitMs: Integer): TAtlasEventPauseOutcome;
-  /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
-  TAtlasEventStoppedAnew = reference to function(const AWatch: TAtlasEventWatch; const AFileName: string;
-    ALine: Integer): Boolean;
-  /// <summary>Zahl der Formulare aus dem Ergebnis des Debuggers; False sonst.</summary>
-  TAtlasEventFormCount = reference to function(const AValue: string; out ACount: Integer): Boolean;
-
   /// <summary>Logik von „Beim nächsten Ereignis anhalten“ für das Hosting.</summary>
-  TAtlasEventBreakLogic = record
+  IAtlasEventBreakLogic = interface
+    ['{E41C4453-C1B3-49CC-AFDD-CA8BE4698525}']
     /// <summary>Argumente für cAtlasEventBreakCommand zur Projekt-URI.</summary>
-    Arguments: TFunc<string, string>;
-    ReadAnswer: TAtlasEventReadAnswer;
-    Select: TAtlasEventSelect;
-    Locations: TAtlasEventLocations;
-    LocationAt: TAtlasEventLocationAt;
-    Identify: TAtlasEventIdentify;
-    Caption: TAtlasEventCaption;
+    function Arguments(AValue: string): string;
+    /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
+    function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasEventAnswer): Boolean;
+    /// <summary>Indizes der Handler zur Auswahl AChoice.</summary>
+    function Select(const AHandlers: TArray<TAtlasEventHandler>; const AChoice: TAtlasEventChoice;
+      const AExcluded, AVisibleForms: TArray<string>): TArray<Integer>;
+    /// <summary>Haltestellen der gewählten Handler.</summary>
+    function Locations(const AHandlers: TArray<TAtlasEventHandler>;
+      const ASelected: TArray<Integer>): TArray<TAtlasEventLocation>;
+    /// <summary>Haltestelle an AFileName/ALine; -1 ohne.</summary>
+    function LocationAt(const ALocations: TArray<TAtlasEventLocation>; const AFileName: string;
+      ALine: Integer): Integer;
+    /// <summary>Handler an der Haltestelle zum Absender ASenderName; -1 ohne.</summary>
+    function Identify(const AHandlers: TArray<TAtlasEventHandler>; const ALocation: TAtlasEventLocation;
+      const ASenderName: string): Integer;
+    /// <summary>Titel der Leiste zum Halt an ALocation.</summary>
+    function Caption(const AHandlers: TArray<TAtlasEventHandler>; const ALocation: TAtlasEventLocation;
+      AIdentified: Integer): string;
     /// <summary>Formulare der Handler, ohne Doppel.</summary>
-    Forms: TFunc<TArray<TAtlasEventHandler>, TArray<string>>;
+    function Forms(AValue: TArray<TAtlasEventHandler>): TArray<string>;
     /// <summary>Ausdruck für die Zahl der Formulare (Screen.FormCount).</summary>
-    FormCountExpression: TFunc<string>;
+    function FormCountExpression: string;
     /// <summary>Ausdruck für die Klasse des Formulars mit dem Index.</summary>
-    FormClassExpression: TFunc<Integer, string>;
+    function FormClassExpression(AValue: Integer): string;
     /// <summary>Ausdruck für die Sichtbarkeit des Formulars mit dem Index.</summary>
-    FormVisibleExpression: TFunc<Integer, string>;
+    function FormVisibleExpression(AValue: Integer): string;
     /// <summary>Wert des Debuggers ohne Anführungszeichen.</summary>
-    Unquote: TFunc<string, string>;
-    ArmWay: TAtlasEventArmWayOf;
-    PauseOutcome: TAtlasEventPauseOutcomeOf;
-    StoppedAnew: TAtlasEventStoppedAnew;
+    function Unquote(AValue: string): string;
+    /// <summary>Wie die Handler scharf geschaltet werden.</summary>
+    function ArmWay(AScope: TAtlasEventScope; AStopped: Boolean): TAtlasEventArmWay;
+    /// <summary>Ergebnis des Wartens auf den Halt vor dem Scharfschalten.</summary>
+    function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
+    /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
+    function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
     /// <summary>Wie viele Haltestellen das Scharfschalten ergibt (leer, viele, normal).</summary>
-    ArmCount: TFunc<Integer, TAtlasEventArmCount>;
+    function ArmCount(AValue: Integer): TAtlasEventArmCount;
     /// <summary>Auswahl für die Zählung im Dialog.</summary>
-    CountChoice: TFunc<TAtlasEventChoice, TAtlasEventChoice>;
+    function CountChoice(AValue: TAtlasEventChoice): TAtlasEventChoice;
     /// <summary>Braucht die Haltestelle den Absender zur Zuordnung?</summary>
-    NeedsSender: TFunc<TAtlasEventLocation, Boolean>;
-    FormCount: TAtlasEventFormCount;
+    function NeedsSender(AValue: TAtlasEventLocation): Boolean;
+    /// <summary>Zahl der Formulare aus dem Ergebnis des Debuggers; False sonst.</summary>
+    function FormCount(const AValue: string; out ACount: Integer): Boolean;
     /// <summary>Wert des Debuggers „True“?</summary>
-    IsTrue: TFunc<string, Boolean>;
+    function IsTrue(AValue: string): Boolean;
   end;
 
 implementation

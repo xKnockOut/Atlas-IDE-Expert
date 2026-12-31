@@ -30,16 +30,20 @@ uses
   Atlas.Windows.Updates.Adapters.Network,
   Atlas.Windows.Updates.Adapters.Archive,
   Atlas.Windows.Updates.Adapters.Builder,
-  Update.Install;
+  Update.Contract,
+  Adapters.Update.Console;
 
 { TShellUpdateSystem }
 
 function NewLog(const AFiles: IUpdateFiles; const ALogFile: string): TUpdateLog;
+var
+  mConsole: IUpdateConsole;
 begin
+  mConsole := TUpdateConsole.Create;
   Result :=
     procedure(const AText: string)
     begin
-      TUpdateInstall.Say(AText);
+      mConsole.Say(AText);
       if ALogFile <> '' then
       begin
         AFiles.AppendText(ALogFile, DateToISO8601(Now, False) + ' ' + AText + #13#10);

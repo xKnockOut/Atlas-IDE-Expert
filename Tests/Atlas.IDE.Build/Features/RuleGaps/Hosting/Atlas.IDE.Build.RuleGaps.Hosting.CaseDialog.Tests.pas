@@ -40,7 +40,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Build.RuleGaps.View,
+  Atlas.IDE.Build.RuleGaps.Providers.View,
   Atlas.IDE.Build.RuleGaps.Hosting.Texts,
   Atlas.Tests.DialogSmoke;
 
@@ -68,7 +68,7 @@ begin
   mCase.Lines := 9;
   mCase.OriginalLines := 120;
   mServices := Default(TAtlasRuleGapServices);
-  mServices.Logic := TAtlasRuleGapView.Logic;
+  mServices.Logic := TAtlasRuleGapView.Create;
   mServices.CopyText :=
     procedure(AText: string)
     begin

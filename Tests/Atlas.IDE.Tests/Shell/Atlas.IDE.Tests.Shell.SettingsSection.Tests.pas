@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Tests.Shell.SettingsSection,
-  Atlas.IDE.Tests.Testing.Settings;
+  Atlas.IDE.Tests.Testing.Internals.Settings;
 
 { TTestsSettingsSectionTests }
 

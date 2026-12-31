@@ -19,7 +19,7 @@ type
 
   /// <summary>Dienst mit Dokumentspeicher, Symbolindex und optionalem Nachladen von Units (AEnsureUnit = nil:
   /// nur der Index).</summary>
-  TIndexFeature = class
+  TIndexFeature = class(TInterfacedObject)
   protected
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;

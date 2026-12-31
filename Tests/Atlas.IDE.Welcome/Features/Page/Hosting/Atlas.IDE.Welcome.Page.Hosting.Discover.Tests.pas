@@ -31,12 +31,11 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   System.DateUtils,
-  Atlas.IDE.Welcome.Page.Discover,
   Atlas.IDE.Welcome.Page.Hosting.Discover,
   System.IOUtils,
   Vcl.Imaging.pngimage,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
-
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle der Karte „Atlas entdecken“ für die Tests; merkt sich die Aufrufe.</summary>

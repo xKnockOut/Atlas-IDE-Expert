@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract,
+  Atlas.IDE.Build.StartProfiles.Contract.Edit,
   Atlas.IDE.Build.StartProfiles.Internals.Edit.Model;
 
 type
@@ -46,7 +46,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Style.Signal,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Build.StartProfiles.Edit.Texts,
+  Atlas.IDE.Build.StartProfiles.Internals.Edit.Texts,
   Atlas.IDE.Build.StartProfiles.Hosting.EditDialog;
 
 { TAtlasStartEditDialogTests }

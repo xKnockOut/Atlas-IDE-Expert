@@ -3,8 +3,8 @@
 /// <remarks>
 /// Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
 /// Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.
-/// Umgesetzt in Atlas.IDE.Debugger.Debug.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese Logik
-/// über TAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese
+/// Logik über IAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 interface
@@ -235,62 +235,36 @@ type
     property OnArrived: TProc read GetOnArrived write SetOnArrived;
   end;
 
-  /// <summary>Ausdruck unter dem Cursor; ACharacter 0-basiert.</summary>
-  TAtlasEvalExpressionAt = reference to function(const ALine: string; ACharacter: Integer): string;
-  /// <summary>Anfang (0-basiert) des Ausdrucks unter dem Cursor; -1 ohne.</summary>
-  TAtlasEvalExpressionStart = reference to function(const ALine: string; ACharacter: Integer): Integer;
-  /// <summary>Eigenschaft eines Ergebnis-Strings.</summary>
-  TAtlasEvalValueTest = reference to function(const AValue: string): Boolean;
-  /// <summary>Ausdruck für das Feld AField von AExpression.</summary>
-  TAtlasEvalFieldExpression = reference to function(const AExpression, AField: string): string;
-  /// <summary>AValue in der Ansicht AView; False, wenn sie für den Wert nicht passt.</summary>
-  TAtlasEvalRender = reference to function(const AValue: string; AView: TAtlasEvalView; out AText: string): Boolean;
-  /// <summary>Feldnamen aus der Antwort von atlas/expressionCompletion.</summary>
-  TAtlasEvalFieldsOf = reference to function(const AResponse: TJSONValue; AWithProperties: Boolean): TArray<string>;
-  /// <summary>Neue, leere Liste von Zeilen.</summary>
-  TAtlasEvalListFactory = reference to function: IAtlasEvalList;
-  /// <summary>Neue Auswertung in Zeitscheiben über AEvaluator.</summary>
-  TAtlasEvalSlicesFactory = reference to function(const AEvaluator: IAtlasDebugEvaluator;
-    ASliceMs, ATimeoutMs: Cardinal): IAtlasEvalSlices;
-  /// <summary>Felder AFields für ANode in AList übernehmen; False, wenn nichts zu tun ist.</summary>
-  TAtlasEvalAcceptFields = reference to function(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
-    const AFields: TArray<string>): Boolean;
-  /// <summary>Schlüssel aus einer Liste.</summary>
-  TAtlasEvalListKeys = reference to function(const AList: IAtlasEvalList): TArray<string>;
-  /// <summary>Etwas an einem Knoten tun.</summary>
-  TAtlasEvalNodeAction = reference to procedure(const ANode: IAtlasEvalNode);
-  /// <summary>Festgeheftete Zeilen von AList durch APinned ersetzen.</summary>
-  TAtlasEvalReplacePinned = reference to procedure(const AList: IAtlasEvalList; const APinned: TArray<string>;
-    AStopped: Boolean);
-
   /// <summary>Logik der Fenster „Auswerten“ und „Variablen“ für das Hosting.</summary>
-  TAtlasDebugEvaluateLogic = record
+  IAtlasDebugEvaluateLogic = interface
+    ['{A08A4949-7D6D-4136-8A29-F3926D7EE324}']
     /// <summary>Ausdruck unter dem Cursor (Strg+F7): Bezeichner samt Punkten und ^ davor bis zum Wortende.</summary>
-    ExpressionAt: TAtlasEvalExpressionAt;
+    function ExpressionAt(const ALine: string; ACharacter: Integer): string;
     /// <summary>Anfang (0-basiert) von ExpressionAt; -1 ohne (#3491: Stelle für die with-Variable).</summary>
-    ExpressionStartAt: TAtlasEvalExpressionStart;
+    function ExpressionStartAt(const ALine: string; ACharacter: Integer): Integer;
     /// <summary>Wert in runden Klammern mit Teilen.</summary>
-    IsStructured: TAtlasEvalValueTest;
+    function IsStructured(const AValue: string): Boolean;
     /// <summary>Zahl, String, Boolean, nil oder Aufzählungswert: nichts aufzuklappen.</summary>
-    IsSimple: TAtlasEvalValueTest;
+    function IsSimple(const AValue: string): Boolean;
     /// <summary>Ausdruck für ein Feld; Klammern um zusammengesetzte Ausdrücke.</summary>
-    FieldExpression: TAtlasEvalFieldExpression;
+    function FieldExpression(const AExpression, AField: string): string;
     /// <summary>Wert in einer Ansicht (Text, Zeilen, JSON, Hex).</summary>
-    Render: TAtlasEvalRender;
+    function Render(const AValue: string; AView: TAtlasEvalView; out AText: string): Boolean;
     /// <summary>Feldnamen aus atlas/expressionCompletion auf „Ausdruck.“.</summary>
-    FieldsOf: TAtlasEvalFieldsOf;
+    function FieldsOf(const AResponse: TJSONValue; AWithProperties: Boolean): TArray<string>;
     /// <summary>Neue Liste von Zeilen.</summary>
-    NewList: TAtlasEvalListFactory;
+    function NewList: IAtlasEvalList;
     /// <summary>Neue Auswertung in Zeitscheiben.</summary>
-    NewSlices: TAtlasEvalSlicesFactory;
+    function NewSlices(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal): IAtlasEvalSlices;
     /// <summary>Felder für einen Knoten übernehmen (ohne Felder die Teile des Werts).</summary>
-    AcceptFields: TAtlasEvalAcceptFields;
+    function AcceptFields(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
+      const AFields: TArray<string>): Boolean;
     /// <summary>Aufgeklappte Felder aus dem Index leeren; ihre Schlüssel zum Neuladen.</summary>
-    IndexFieldKeys: TAtlasEvalListKeys;
+    function IndexFieldKeys(const AList: IAtlasEvalList): TArray<string>;
     /// <summary>Knoten und seine Felder neu auswerten.</summary>
-    MarkPending: TAtlasEvalNodeAction;
+    procedure MarkPending(const ANode: IAtlasEvalNode);
     /// <summary>Festgeheftete Zeilen ersetzen; ohne angehaltenen Prozess nicht verfügbar.</summary>
-    ReplacePinned: TAtlasEvalReplacePinned;
+    procedure ReplacePinned(const AList: IAtlasEvalList; const APinned: TArray<string>; AStopped: Boolean);
   end;
 
 implementation

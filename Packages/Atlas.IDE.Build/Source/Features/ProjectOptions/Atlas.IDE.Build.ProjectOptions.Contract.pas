@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag des Fensters „Projektoptionen“ zwischen Kern und IDE-Seite: Tabelle, Ebenen, Schreibvertrag und
 /// Dienste.</summary>
 /// <remarks>
-/// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.View: Antwort lesen,
-/// filtern, Texte der Zellen) und der IDE-Seite (Hosting). Die Tabelle kommt fertig vom Server
-/// (atlas.server.projectOptions): eine Zeile je Option, eine Spalte je Konfiguration und Plattform; das Plugin
-/// liest die Projektdateien nicht selbst.</remarks>
+/// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.Providers.View: Antwort
+/// lesen, filtern, Texte der Zellen) und der IDE-Seite (Hosting). Die Tabelle kommt fertig vom Server
+/// (atlas.server.projectOptions): eine Zeile je Option, eine Spalte je Konfiguration und Plattform; das Plugin liest
+/// die Projektdateien nicht selbst.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Contract;
 
 interface
@@ -82,18 +82,14 @@ type
   /// <summary>Projektdateien der Gruppe, das aktive Projekt zuerst; leer ohne Projekt.</summary>
   TAtlasProjectOptionsProjects = reference to function: TArray<string>;
 
-  /// <summary>Antwort von atlas.server.projectOptions lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasProjectOptionsRead = reference to function(const AText: string; out AView: TAtlasProjectOptionsView): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array: die Projekte und, ob je Projekt die Spalte „Basis“ dazukommt.
-  /// </summary>
-  TAtlasProjectOptionsArguments = reference to function(const AProjects: TArray<string>;
-    AWithBase: Boolean): string;
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasProjectOptionsLogic = record
-    Read: TAtlasProjectOptionsRead;
-    Arguments: TAtlasProjectOptionsArguments;
+  IAtlasProjectOptionsLogic = interface
+    ['{2F47D119-A576-422C-B77B-1F55947CE251}']
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
+    function Read(const AText: string; out AView: TAtlasProjectOptionsView): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: die Projekte und, ob je Projekt die Spalte „Basis“ dazukommt.
+    /// </summary>
+    function Arguments(const AProjects: TArray<string>; AWithBase: Boolean): string;
   end;
 
   /// <summary>Ebene, auf der eine Option gesetzt wird (#3875): Basis des Projekts oder Konfiguration, wahlweise mit
@@ -138,7 +134,7 @@ type
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasProjectOptionsServices = record
-    Logic: TAtlasProjectOptionsLogic;
+    Logic: IAtlasProjectOptionsLogic;
     Run: TAtlasProjectOptionsRun;
     Projects: TAtlasProjectOptionsProjects;
     /// <summary>Meldung in der Meldungsansicht.</summary>

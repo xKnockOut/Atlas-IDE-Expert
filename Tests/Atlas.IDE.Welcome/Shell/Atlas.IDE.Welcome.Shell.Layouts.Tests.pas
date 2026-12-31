@@ -79,13 +79,14 @@ uses
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
-  Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Layouts,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Layouts.Arrange,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.IDE.Welcome.Page.Settings,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   /// <summary>Merkt sich, was das Kontextmenü verlangt.</summary>

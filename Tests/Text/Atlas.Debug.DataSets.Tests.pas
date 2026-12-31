@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   System.Variants,
   MidasLib,
-  Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Internals.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.Debug.DataSets;
 

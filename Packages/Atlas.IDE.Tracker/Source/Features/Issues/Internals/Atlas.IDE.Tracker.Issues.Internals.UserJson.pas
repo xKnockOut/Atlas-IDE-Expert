@@ -1,9 +1,10 @@
 ﻿/// <summary>Person eines Trackers im JSON der Zwischenspeicher: Anmeldename, Anzeigename, Bildadresse.</summary>
 /// <remarks>
-/// Gemeinsam für Details (Atlas.IDE.Tracker.Issues.IssueCache) und Liste (Atlas.IDE.Tracker.Issues.MyIssues):
+/// Gemeinsam für Details (Atlas.IDE.Tracker.Issues.Internals.IssueCache) und Liste
+/// (Atlas.IDE.Tracker.Issues.Internals.MyIssues):
 ///   "assigneeUser": {"login": "anna", "name": "Anna Berger", "avatar": "https://…?s=48"}
-/// Die Karten des Boards (Atlas.IDE.Tracker.Issues.Board) und die Werte der Feldleiste
-/// (Atlas.IDE.Tracker.Issues.FieldCache) nennen die Person selbst und nehmen nur WriteAvatar und ReadAvatar.
+/// Die Karten des Boards (Atlas.IDE.Tracker.Issues.Internals.Board) und die Werte der Feldleiste
+/// (Atlas.IDE.Tracker.Issues.Internals.FieldCache) nennen die Person selbst und nehmen nur WriteAvatar und ReadAvatar.
 /// Die Bildadresse (#2455) steht ungekürzt da; ihr Abfrageteil nennt nur Größe und Fassung des Bildes. Die Anbieter
 /// haben sie geprüft; beim Lesen gilt trotzdem nur https, weil die Datei verändert sein kann.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.UserJson;

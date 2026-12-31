@@ -43,7 +43,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Board;

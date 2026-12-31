@@ -10,18 +10,10 @@ unit Atlas.IDE.VersionControl.Shell.MergeRisks;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
-  /// <summary>IAtlasMergeRisks über TAtlasIdeMergeRisks.</summary>
-  TAtlasMergeRisksAdapter = class(TInterfacedObject, IAtlasMergeRisks)
-  public
-    /// <inheritdoc/>
-    procedure IssueEnded(const AProject: string);
-  end;
-
   /// <summary>Merge-Risiken für die Komposition des Moduls.</summary>
   TAtlasVcsMergeRisksPart = class
   public
@@ -50,14 +42,16 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
-  Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
+  Atlas.IDE.VersionControl.Adapters.MergeRisks,
+  Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>
@@ -133,23 +127,20 @@ begin
   Result.AtLeast :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasIdeVcsCore.AtLeast(AMinimumMs);
+      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
     end;
   AddIdeAnswers(Result);
-end;
-
-{ TAtlasMergeRisksAdapter }
-
-procedure TAtlasMergeRisksAdapter.IssueEnded(const AProject: string);
-begin
-  TAtlasIdeMergeRisks.IssueEnded(AProject);
 end;
 
 { TAtlasVcsMergeRisksPart }
 
 class procedure TAtlasVcsMergeRisksPart.Provide(const AScope: IAtlasModuleScope);
 begin
-  AScope.Provide(IAtlasMergeRisks, TAtlasMergeRisksAdapter.Create as IAtlasMergeRisks);
+  AScope.Provide(IAtlasMergeRisks, TAtlasMergeRisksAdapter.Create(
+    procedure(AProject: string)
+    begin
+      TAtlasIdeMergeRisks.IssueEnded(AProject);
+    end) as IAtlasMergeRisks);
 end;
 
 class procedure TAtlasVcsMergeRisksPart.Start(const AVcs: IAtlasVcsService);

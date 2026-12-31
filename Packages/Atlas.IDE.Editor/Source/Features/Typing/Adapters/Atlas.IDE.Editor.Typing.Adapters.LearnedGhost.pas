@@ -14,6 +14,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.Learned,
+  Atlas.IDE.Editor.Typing.Contract.Suggestions,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
@@ -28,6 +29,8 @@ type
     Enabled: TFunc<Boolean>;
     /// <summary>Laufende Sitzung oder nil.</summary>
     Session: TFunc<TLspSession>;
+    /// <summary>Einstellungen suggestions.* (Schwellen).</summary>
+    Suggestions: TAtlasSuggestionsFunc;
     AdjustOf: TAtlasLearnedAdjustOf;
     Accepted: TAtlasLearnedIdEvent;
     Rejected: TAtlasLearnedIdEvent;
@@ -60,7 +63,6 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
-  Atlas.IDE.Editor.Typing.Settings,
   Atlas.Plugin.Editor.Settings;
 
 { TAtlasLearnedGhostProvider }
@@ -96,7 +98,7 @@ begin
     Exit;
   end;
   mSettings := TAtlasEditorSettings.Current;
-  mSuggestions := TAtlasSuggestionsSettings.From(mSettings);
+  mSuggestions := FHost.Suggestions();
   if not FHost.AdjustOf(mSettings.SuggestionsLearnFromUsage, mRequest.Adjust) then
   begin
     Exit;

@@ -5,8 +5,7 @@
 /// Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
 /// Navigationsverlauf, Popup-Bereich, ausgeblendete Elemente der Spalte und das
 /// Projekt einer Datei (Code-Rundgänge, #2551), für die Notizen auch die
-/// Symbolsuche des Servers (#3334), dazu die Wurzeln der IDE für $(Name) in
-/// gespeicherten Pfaden (#3337). Die
+/// Symbolsuche des Servers (#3334). Die
 /// Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
 /// Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
 /// Registry.</remarks>
@@ -24,9 +23,6 @@ function BookmarksBaseServices: TAtlasMarksBase;
 /// <summary>Wie BookmarksBaseServices, dazu die Suche nach umgezogenen Methoden (#3334), deren Antwort nur kommt,
 /// solange AScope offen ist, und das Weitergeben von Notizen (#3336).</summary>
 function NotesBaseServices(const AScope: IAtlasModuleScope): TAtlasMarksBase;
-/// <summary>Gibt den Notizen und Lesezeichen die Wurzeln der laufenden IDE und ihres Bibliothekspfads (#3337); vor dem
-/// ersten Lesen aufrufen.</summary>
-procedure UseIdePathRoots;
 /// <summary>Liste im Ergebnisfenster von Base; nil, solange keiner sie anbietet.</summary>
 function BaseResultsItems: IAtlasResultsItems;
 /// <summary>Hinweis der schnellen Lesezeichen im Statusfeld entfernen.</summary>
@@ -43,11 +39,9 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Editor.Elements,
   Atlas.ToolsApi.Editor.GutterMarks,
-  Atlas.ToolsApi.Projects.Roots,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.IDE.Bookmarks.Shell.NoteChecks,
   Atlas.IDE.Bookmarks.Shell.NoteHandoffs,
   Atlas.IDE.Bookmarks.Shell.NoteMoves;
@@ -156,11 +150,6 @@ begin
   Result.InsertLines := InsertNoteLines;
   Result.Handoff := NoteTracker;
   Result.ActiveIssue := NoteActiveIssue;
-end;
-
-procedure UseIdePathRoots;
-begin
-  TAtlasMarkPaths.Use(TAtlasIdePathRoots.Read);
 end;
 
 function BaseResultsItems: IAtlasResultsItems;

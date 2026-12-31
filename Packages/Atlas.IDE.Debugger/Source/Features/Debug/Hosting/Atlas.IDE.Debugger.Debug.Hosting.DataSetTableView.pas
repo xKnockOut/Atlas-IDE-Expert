@@ -2,7 +2,7 @@
 /// <remarks>
 /// Fenster „Datenmenge als Tabelle“ (#3024), reine VCL. Öffnet der Knopf
 /// „Tabelle …“ im Fenster „Auswerten“; Inhalt liest die IDE-Schicht
-/// (Atlas.IDE.Debugger.Debug.Hosting.DataSetTable) über den Kern Atlas.IDE.Debugger.Debug.DataSetTable.
+/// (Atlas.IDE.Debugger.Debug.Hosting.DataSetTable) über den Kern Atlas.IDE.Debugger.Debug.Internals.DataSetTable.
 /// - Oben die Kopfzeile (Ausdruck, Zustand, Datensatz x von y), darunter bei
 ///   Bedarf der Hinweis zur Cursorbewegung mit „n Zeilen lesen“ und „Nur
 ///   aktueller Datensatz“ und der Tipp zur Unit Atlas.Debug.DataSets.

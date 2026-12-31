@@ -1,11 +1,11 @@
 ﻿/// <summary>Editorseite von „Issue anlegen …“: Datei, Zeile, Methode und Auswahl lesen und eine Zeile
 /// ersetzen.</summary>
 /// <remarks>
-/// Editorseite von „Issue anlegen …“ (#1268, aus Atlas.IDE.Tracker.Issues.IdeNewIssue
+/// Editorseite von „Issue anlegen …“ (#1268, aus Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue
 /// gelöst, #1455): liest Datei, Zeile, Methode und Auswahl der aktiven
 /// Editoransicht und ersetzt nach dem Anlegen eine Zeile. Ob und was geschrieben
 /// wird (TODO ergänzen bzw. nach Rückfrage Kommentar anhängen), entscheidet die
-/// Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue) über IAtlasNewIssueEditor.</remarks>
+/// Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue) über IAtlasNewIssueEditor.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace;
 
 interface

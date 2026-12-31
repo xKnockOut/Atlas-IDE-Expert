@@ -254,7 +254,7 @@ type
   end;
 
   /// <summary>Regeln des Boards, die das Fenster beim Filtern und Ziehen fragt; die Logik liegt in
-  /// Atlas.IDE.Tracker.Issues.Board.</summary>
+  /// Atlas.IDE.Tracker.Issues.Internals.Board.</summary>
   IAtlasBoardRules = interface
     ['{E63BDD48-DD16-49B8-905F-29AB840977DD}']
     /// <summary>Nummern der Karten, die nach „Nur meine“ und Suche sichtbar sind.</summary>
@@ -266,7 +266,8 @@ type
     function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
   end;
 
-  /// <summary>Inhalt des Fensters „Atlas-Board“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.IdeBoard) sieht.
+  /// <summary>Inhalt des Fensters „Atlas-Board“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeBoard)
+  /// sieht.
   /// </summary>
   IAtlasBoardView = interface
     /// <summary>Regeln der Darstellung setzen.</summary>

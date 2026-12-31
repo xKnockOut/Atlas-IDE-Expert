@@ -4,8 +4,8 @@
 /// Vertrag des Kommentar-Editors (#1278, #1443): was ein Kommentarfeld der
 /// Oberfläche von der IDE bekommt (IAtlasCommentAssist; Benutzer und Issues im
 /// Hintergrund, Werte der Platzhalter, Textbausteine, Entwurf). Umgesetzt in
-/// Atlas.IDE.Tracker.Issues.IdeCommentAssist; die Logik des Editors steht in
-/// Atlas.IDE.Tracker.Issues.CommentEditor.</remarks>
+/// Atlas.IDE.Tracker.Issues.Internals.IdeCommentAssist; die Logik des Editors steht in
+/// Atlas.IDE.Tracker.Issues.Internals.CommentEditor.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 interface

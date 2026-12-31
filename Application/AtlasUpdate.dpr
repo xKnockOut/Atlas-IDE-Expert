@@ -12,7 +12,9 @@ uses
   Core.Bootstrap in 'Source\Core\Core.Bootstrap.pas',
   Shell.Update in 'Source\Shell\Shell.Update.pas',
   Shell.Update.System in 'Source\Shell\Shell.Update.System.pas',
-  Update.Install in 'Source\Features\Update\Update.Install.pas';
+  Update.Contract in 'Source\Features\Update\Update.Contract.pas',
+  Adapters.Update.Console in 'Source\Adapters\Adapters.Update.Console.pas',
+  Update.Providers.Installer in 'Source\Features\Update\Update.Providers.Installer.pas';
 
 begin
   ExitCode := TShellUpdate.Run;

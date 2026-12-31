@@ -2,11 +2,12 @@
 /// Start über den Läufer.</summary>
 /// <remarks>
 /// Aufgaben vor dem Start und nach dem Ende des Programms (#2300) in der IDE: setzt TAtlasStartLaunch
-/// (Atlas.IDE.Build.StartProfiles.Launch) mit dem zusammen, was nur die IDE und der Läufer wissen:
+/// (Atlas.IDE.Build.StartProfiles.Providers.Launch) mit dem zusammen, was nur die IDE und der Läufer wissen:
 /// - Plan: das aktive Startprofil des aktiven Projekts mit seinen Feldern before und after; keiner, wenn die
 ///   Projektaufgaben oder taskRunner.startProfiles aus sind, ein Debug-Lauf besteht („Start“ setzt dann nur fort), das
 ///   Projekt vorübergehende Startparameter hat (Test debuggen, #585) oder kein Profil gilt.
-/// - Aufgaben prüfen und starten über den Läufer (Atlas.IDE.Build.Tasks.Runner), mit dem Auslöser in der Kopfzeile.
+/// - Aufgaben prüfen und starten über den Läufer (Atlas.IDE.Build.Tasks.Providers.Runner), mit dem Auslöser in der
+///   Kopfzeile.
 /// - Der Haken an „Start“ und „Ohne Debugger starten“ (Atlas.IDE.Build.StartProfiles.Hosting.Hook) ruft Intercept; ein
 ///   fertiger Lauf kommt von Runner.OnFinished (TaskFinished) und wird erst im nächsten Durchgang des Hauptthreads
 ///   bearbeitet, damit der Start nicht mitten in der Meldung des Läufers beginnt.
@@ -25,14 +26,14 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Runner;
+  Atlas.IDE.Build.Tasks.Contract.Runner;
 
 type
   TAtlasBuildShellStartTasks = class
   public
     /// <summary>Haken setzen; AGetRunner liefert den Läufer (nil, solange der Teil Tasks nicht läuft), ASay eine
     /// Meldung in der Meldungsansicht (Gruppe Atlas).</summary>
-    class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
+    class procedure Start(const AGetRunner: TFunc<IAtlasTaskRunner>; const ASay: TProc<string>); static;
     /// <summary>Haken lösen, Wartendes verwerfen.</summary>
     class procedure Stop; static;
     /// <summary>Ein Lauf ist fertig (Runner.OnFinished).</summary>
@@ -49,22 +50,20 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
-  Atlas.IDE.Build.RunningProgram.Plan,
-  Atlas.IDE.Build.RunningProgram.Processes,
+  Atlas.IDE.Build.RunningProgram.Contract,
+  Atlas.IDE.Build.RunningProgram.Providers.Processes,
   Atlas.IDE.Build.Shell.Settings,
-  Atlas.IDE.Build.StartProfiles.AfterWatch,
-  Atlas.IDE.Build.StartProfiles.Coordinator,
-  Atlas.IDE.Build.StartProfiles.Launch,
+  Atlas.IDE.Build.StartProfiles.Contract.Launch,
   Atlas.IDE.Build.StartProfiles.Hosting.Hook,
   Atlas.IDE.Build.StartProfiles.Hosting.FastTimer,
+  Atlas.IDE.Build.StartProfiles.Providers.Launch,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.ToolsApi.Debugger.ProcessEvents;
 
 var
-  GLaunch: TAtlasStartLaunch;
+  GLaunch: IAtlasStartLaunch;
   GHooks: TAtlasIdeStartHooks;
   GFastTimer: TAtlasIdeStartFastTimer;
   GProcessEvents: TAtlasIdeDebugProcessEvents;
@@ -104,25 +103,12 @@ end;
 
 /// <summary>Plan für das aktive Startprofil des Projekts AProject; False ohne Profil.</summary>
 function PlanOf(const AProject: IOTAProject; out APlan: TAtlasStartPlan): Boolean;
-var
-  mCoordinator: TAtlasStartProfileCoordinator;
-  mEntry: TAtlasStartProfileEntry;
-  mName: string;
 begin
-  APlan := Default(TAtlasStartPlan);
-  mCoordinator := TAtlasBuildShellStartProfiles.Coordinator;
-  mName := mCoordinator.ActiveName(AProject.FileName);
-  Result := (mName <> '') and TAtlasStartProfiles.Find(mCoordinator.Profiles(AProject.FileName), mName, mEntry);
-  if not Result then
-  begin
-    Exit;
-  end;
-  APlan.Project := AProject.FileName;
-  APlan.Profile := mEntry.Profile.Name;
-  APlan.Before := mEntry.Profile.Before;
-  APlan.After := mEntry.Profile.After;
-  APlan.ProgramName := TAtlasStartLaunch.ProgramOf(mEntry.Profile.Host, TAtlasIdeStartOptions.TargetFile(AProject),
-    AProject.FileName);
+  Result := TAtlasBuildShellStartProfiles.Coordinator.PlanOf(AProject.FileName,
+    function: string
+    begin
+      Result := TAtlasIdeStartOptions.TargetFile(AProject);
+    end, APlan);
 end;
 
 /// <summary>Plan für den Start jetzt; False: das Programm startet wie sonst.</summary>
@@ -139,9 +125,9 @@ begin
   Result := (mProject <> nil) and PlanOf(mProject, APlan);
 end;
 
-function NamesOf(const AGetRunner: TFunc<TAtlasTaskRunner>; const AProject: string): TArray<string>;
+function NamesOf(const AGetRunner: TFunc<IAtlasTaskRunner>; const AProject: string): TArray<string>;
 var
-  mRunner: TAtlasTaskRunner;
+  mRunner: IAtlasTaskRunner;
 begin
   Result := nil;
   mRunner := AGetRunner();
@@ -155,9 +141,11 @@ end;
 function PidsOf(const AProgram: string): TArray<Cardinal>;
 var
   mProcess: TAtlasRunningProcess;
+  mProcesses: IAtlasRunningProcesses;
 begin
   Result := nil;
-  for mProcess in TAtlasIdeRunningProcesses.Programs do
+  mProcesses := TAtlasIdeRunningProcesses.Create;
+  for mProcess in mProcesses.Programs do
   begin
     if SameText(mProcess.Name, AProgram) then
     begin
@@ -202,7 +190,7 @@ begin
   Result.Busy := Compiling;
 end;
 
-function LaunchHost(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>): TAtlasStartLaunchHost;
+function LaunchHost(const AGetRunner: TFunc<IAtlasTaskRunner>; const ASay: TProc<string>): TAtlasStartLaunchHost;
 begin
   Result := Default(TAtlasStartLaunchHost);
   Result.Plan := ActivePlan;
@@ -220,7 +208,7 @@ begin
   Result.RunTask :=
     function(const AProject, AName, ATrigger: string; out AReason: string): Boolean
     var
-      mRunner: TAtlasTaskRunner;
+      mRunner: IAtlasTaskRunner;
     begin
       AReason := '';
       mRunner := AGetRunner();
@@ -244,7 +232,7 @@ end;
 
 { TAtlasBuildShellStartTasks }
 
-class procedure TAtlasBuildShellStartTasks.Start(const AGetRunner: TFunc<TAtlasTaskRunner>;
+class procedure TAtlasBuildShellStartTasks.Start(const AGetRunner: TFunc<IAtlasTaskRunner>;
   const ASay: TProc<string>);
 begin
   GLaunch := TAtlasStartLaunch.Create(LaunchHost(AGetRunner, ASay));
@@ -277,7 +265,7 @@ begin
   FreeAndNil(GProcessEvents);
   FreeAndNil(GFastTimer);
   FreeAndNil(GHooks);
-  FreeAndNil(GLaunch);
+  GLaunch := nil;
 end;
 
 class procedure TAtlasBuildShellStartTasks.TaskFinished(const ARun: TAtlasTaskRun);

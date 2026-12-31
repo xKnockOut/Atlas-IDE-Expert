@@ -1,12 +1,11 @@
 ﻿/// <summary>Suchpfad-Doktor: Vertrag zwischen Kern und IDE-Seite, Zeilen des Fensters und Beschreibung von
 /// Dateien.</summary>
 /// <remarks>
-/// Suchpfad-Doktor (#2624): Vertrag zwischen dem Kern (Atlas.IDE.Build.UnitSources.View: Antwort lesen, Suchpfad
-/// umbauen) und der IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Fundort eine, die erste einer Unit
+/// Suchpfad-Doktor (#2624): Vertrag zwischen dem Kern (Atlas.IDE.Build.UnitSources.Providers.View: Antwort lesen,
+/// Suchpfad umbauen) und der IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Fundort eine, die erste einer Unit
 /// gewinnt) und die Beschreibung von Dateien („2026-10-02 09:12 · 12 KB“). Den Bericht liefert der Server
-/// (atlas.server.unitSources): je Unit des Projekts alle Fundorte in der Reihenfolge des Compilers mit Datum und
-/// Größe von .pas und .dcu und die Auffälligkeiten; das Plugin kennt weder die Unit-Suche noch die Projektdateien.
-/// </remarks>
+/// (atlas.server.unitSources): je Unit des Projekts alle Fundorte in der Reihenfolge des Compilers mit Datum und Größe
+/// von .pas und .dcu und die Auffälligkeiten; das Plugin kennt weder die Unit-Suche noch die Projektdateien. </remarks>
 unit Atlas.IDE.Build.UnitSources.Contract;
 
 interface
@@ -113,13 +112,6 @@ type
   /// <summary>Projektdatei des Berichts (das aktive Projekt); '' ohne Projekt.</summary>
   TAtlasUnitSourcesProject = reference to function: string;
 
-  /// <summary>Antwort von atlas.server.unitSources lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasUnitSourcesRead = reference to function(const AText: string; out AReport: TAtlasUnitSourcesReport): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array: das Projekt und, ob auch Units ohne Auffälligkeit kommen.
-  /// </summary>
-  TAtlasUnitSourcesArguments = reference to function(const AProject: string; AAll: Boolean): string;
-
   /// <summary>Ordner im Explorer öffnen.</summary>
   TAtlasUnitSourcesOpenFolder = reference to procedure(const AFolder: string);
 
@@ -132,14 +124,22 @@ type
   TAtlasUnitSourcesDeleteFile = reference to function(const AFileName: string): Boolean;
 
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasUnitSourcesLogic = record
-    Read: TAtlasUnitSourcesRead;
-    Arguments: TAtlasUnitSourcesArguments;
+  IAtlasUnitSourcesLogic = interface
+    ['{26B84395-4256-46AF-A615-5148706DE217}']
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
+    function Read(const AText: string; out AReport: TAtlasUnitSourcesReport): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: das Projekt und all.</summary>
+    function Arguments(const AProject: string; AAll: Boolean): string;
+    /// <summary>Baut die Einträge einer Ebene um: AResolved[i] ist AEntries[i] mit eingesetzten Makros. False, wenn
+    /// AFolder in keinem Eintrag steht oder die Liste schon so aussieht (Abgleich vorn bzw. hinten); ANew bleibt dann
+    /// gleich AEntries.</summary>
+    function ApplyPath(const AEntries, AResolved: TArray<string>; const AFolder: string;
+      AAction: TAtlasSearchPathAction; out ANew: TArray<string>): Boolean;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasUnitSourcesServices = record
-    Logic: TAtlasUnitSourcesLogic;
+    Logic: IAtlasUnitSourcesLogic;
     Run: TAtlasUnitSourcesRun;
     Project: TAtlasUnitSourcesProject;
     OpenFolder: TAtlasUnitSourcesOpenFolder;

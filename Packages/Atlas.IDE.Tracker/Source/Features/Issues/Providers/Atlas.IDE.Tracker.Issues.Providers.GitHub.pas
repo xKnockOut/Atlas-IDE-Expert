@@ -93,7 +93,7 @@
 ///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
 ///   benannten Feldern.
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
-///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.GitHubParts,
+///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.Internals.GitHubParts,
 ///   ebenso den Befehl auf mehrere Issues (#3804).
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
@@ -111,8 +111,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.GitHubParts,
-  Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParts,
+  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
@@ -248,7 +248,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubMentions,
-  Atlas.IDE.Tracker.Issues.GitHubReads,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubReads,
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Uris,
@@ -260,7 +260,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
   Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
-  Atlas.IDE.Tracker.Issues.GitHubBoards,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubBoards,
   Atlas.Text.Json;
 
 const

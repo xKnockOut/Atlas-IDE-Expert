@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Tracker.Issues.TestResults,
+  Atlas.IDE.Tracker.Issues.Internals.TestResults,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults.TestSupport,

@@ -83,7 +83,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices,
-  Atlas.IDE.Tracker.Issues.NewIssuePlan;
+  Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan;
 
 /// <summary>Formular „Fehler“ mit einem Pflichtfeld und einem mehrzeiligen Feld.</summary>
 function BugForm: TAtlasIssueForm;

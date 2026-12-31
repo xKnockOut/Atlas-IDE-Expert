@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Editor.LinkedEditing.Hosting.Editor,
   Atlas.IDE.Editor.Unwrap.Composition,
   Atlas.IDE.Editor.ExpressionType.Composition,
-  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
   Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
@@ -201,7 +201,11 @@ begin
   TAtlasExpressionTypeComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
   TAtlasEditorFeatureActions.ExpressionType := TAtlasExpressionTypeComposition.Actions;
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
-  TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
+  if TAtlasEditorFeatureActions.MethodPlacement = nil then
+  begin
+    TAtlasEditorFeatureActions.MethodPlacement := TAtlasMethodPlacementProvider.Create(TAtlasIdeHost.RunningSession,
+      TAtlasIdeMessages.Sink(), UnopenedPolicy);
+  end;
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
   TAtlasFoldsComposition.Install;
   TAtlasEditorFeatureActions.Folds := TAtlasFoldsComposition.Actions;
@@ -221,7 +225,7 @@ begin
   UninstallWheelUndo;
   TAtlasIdeBlockFolds.Uninstall;
   TAtlasFoldsComposition.Uninstall;
-  TAtlasIdeMethodPlacement.Uninstall;
+  TAtlasEditorFeatureActions.MethodPlacement := nil;
   TAtlasExpressionTypeComposition.Uninstall;
   TAtlasUnwrapComposition.Uninstall;
   TAtlasMultiCursorComposition.UninstallWrap;

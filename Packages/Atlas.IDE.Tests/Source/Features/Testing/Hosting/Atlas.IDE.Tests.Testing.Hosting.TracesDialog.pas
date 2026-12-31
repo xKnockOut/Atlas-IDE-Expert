@@ -8,7 +8,7 @@
 ///   TTestExport              | + Projektordner\Export\out.csv (angelegt)
 ///   Neue Einträge lassen sich entfernen; … Doppelklick springt zur Fixture.
 ///                                    [Zur Fixture] [Spuren entfernen …] [Schließen]
-/// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Traces (TAtlasTraceView); das Fenster zeigt sie
+/// Die Zeilen und Hinweise kommen fertig aus Testing.Internals.Traces (TAtlasTraceView); das Fenster zeigt sie
 /// nur. „Spuren entfernen …“ ruft den Haken des Aufrufers (er fragt nach, löscht und liefert die neue Sicht) und
 /// zeigt die Liste danach neu. Doppelklick, Eingabetaste und „Zur Fixture“ schließen das Fenster und nennen die
 /// gewählte Zeile; springen tut der Aufrufer (Editor erst nach dem modalen Fenster).</remarks>

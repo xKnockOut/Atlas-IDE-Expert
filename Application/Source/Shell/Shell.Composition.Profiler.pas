@@ -12,7 +12,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Profiler,
   Shell.Composition.Refactorings.Services;
 

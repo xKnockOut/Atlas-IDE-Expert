@@ -28,7 +28,7 @@ type
     FWake: TEvent;
     FOnFound: TProc<Cardinal>;
     /// <summary>Logik aus dem Hauptthread, beim Anlegen geholt: Der Thread liest den Platz nicht.</summary>
-    FLogic: TAtlasDebugReattachLogic;
+    FLogic: IAtlasDebugReattachLogic;
     /// <summary>Meldet APid im Hauptthread an OnFound.</summary>
     procedure Report(APid: Cardinal);
   protected

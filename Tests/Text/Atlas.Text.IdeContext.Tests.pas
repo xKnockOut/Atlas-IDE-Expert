@@ -21,6 +21,8 @@ type
     [Test]
     procedure ShortensSelection;
     [Test]
+    procedure SelectionHonoursSwitchAndLimit;
+    [Test]
     procedure RelevantMessagesErrorsFirst;
     [Test]
     procedure ChangeKeyIgnoresCursorInMethod;
@@ -33,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Text.IdeContext.Contract,
   Atlas.Text.IdeContext;
 
 function Message(const ASeverity, AText: string): TIdeContextMessage;
@@ -135,6 +138,21 @@ begin
   Assert.AreEqual('', TIdeContexts.Shorten('abc', 0, mTruncated), '0 = kein Text');
   Assert.IsTrue(mTruncated);
   Assert.AreEqual('a', TIdeContexts.Shorten('a' + #$D83D#$DE00, 2, mTruncated), 'kein halbes Ersatzzeichenpaar');
+end;
+
+procedure TIdeContextsTests.SelectionHonoursSwitchAndLimit;
+var
+  mSelection: TIdeContextSelection;
+begin
+  mSelection := TIdeContexts.Selected(TIdeContexts.Range(3, 1, 4, 6), 'abcdef', True, 4);
+  Assert.AreEqual('abcd', mSelection.Text);
+  Assert.IsTrue(mSelection.Truncated);
+  Assert.AreEqual(6, mSelection.Length);
+  Assert.AreEqual(4, mSelection.EndLine);
+  mSelection := TIdeContexts.Selected(TIdeContexts.Range(3, 1, 4, 6), 'abcdef', False, 4000);
+  Assert.AreEqual('', mSelection.Text);
+  Assert.IsTrue(mSelection.TextOmitted);
+  Assert.AreEqual(6, mSelection.Length);
 end;
 
 procedure TIdeContextsTests.RelevantMessagesErrorsFirst;

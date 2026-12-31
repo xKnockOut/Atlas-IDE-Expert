@@ -177,7 +177,7 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.IDE.VersionControl.LocalHistory.OwnMark,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan;
 
@@ -294,7 +294,7 @@ begin
   AServices.SetOwnMark :=
     function(ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean
     begin
-      Result := TAtlasLocalHistoryOwnMark.Ask(FAccess,
+      Result := (TAtlasLocalHistoryOwnMark.Create as IAtlasLocalHistoryOwnMark).Ask(FAccess,
         function: string
         begin
           Result := FName;

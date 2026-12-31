@@ -3,7 +3,7 @@
 /// <remarks>
 /// Offene Konsolen von „Anmelden …“ (#1287): Ein Zeitgeber im Hauptthread fragt alle 500 ms, ob der Prozess endete,
 /// und ruft dann den Rückruf (kein wartender Thread). Die Shell setzt Add als Beobachter bei
-/// TAtlasIdeVcsCore ein und gibt den Beobachter beim Stoppen frei; offene Konsolen bleiben dann offen.</remarks>
+/// IAtlasVcsEngine ein und gibt den Beobachter beim Stoppen frei; offene Konsolen bleiben dann offen.</remarks>
 unit Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch;
 
 interface

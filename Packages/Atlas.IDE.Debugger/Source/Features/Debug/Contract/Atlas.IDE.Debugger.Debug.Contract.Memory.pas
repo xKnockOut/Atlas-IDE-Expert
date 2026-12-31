@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
-/// IAtlasMemoryTimeline und die Logik TAtlasDebugMemoryLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
+/// IAtlasMemoryTimeline und die Logik IAtlasDebugMemoryLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Memory;
 
@@ -42,7 +42,6 @@ type
     function DurationMs: Int64;
   end;
 
-
   /// <summary>Verlauf der Messungen einer Sitzung mit Marken.</summary>
   IAtlasMemoryTimeline = interface
     /// <summary>Vergisst Messungen und Marken (neue Sitzung).</summary>
@@ -77,20 +76,17 @@ type
     property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
   end;
 
-  /// <summary>Neuer, leerer Verlauf.</summary>
-  TAtlasMemoryNewTimeline = reference to function: IAtlasMemoryTimeline;
-  /// <summary>Bytes lesbar (KB, MB, GB).</summary>
-  TAtlasMemoryBytesText = reference to function(AValue: Int64; const AFormat: TFormatSettings): string;
-  /// <summary>Wert einer Reihe lesbar; Signed mit Vorzeichen.</summary>
-  TAtlasMemoryValueText = reference to function(ASeries: TAtlasMemorySeries; AValue: Int64;
-    const AFormat: TFormatSettings): string;
-
   /// <summary>Logik des Speicherverlaufs für das Hosting.</summary>
-  TAtlasDebugMemoryLogic = record
-    NewTimeline: TAtlasMemoryNewTimeline;
-    Bytes: TAtlasMemoryBytesText;
-    Value: TAtlasMemoryValueText;
-    Signed: TAtlasMemoryValueText;
+  IAtlasDebugMemoryLogic = interface
+    ['{42BD0D42-8BAD-4175-A151-38910AA89D1F}']
+    /// <summary>Neuer, leerer Verlauf.</summary>
+    function NewTimeline: IAtlasMemoryTimeline;
+    /// <summary>Bytes lesbar (KB, MB, GB).</summary>
+    function Bytes(AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <summary>Wert einer Reihe lesbar; Signed mit Vorzeichen.</summary>
+    function Value(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <summary>Wert einer Reihe lesbar; Signed mit Vorzeichen.</summary>
+    function Signed(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
   end;
 
 implementation

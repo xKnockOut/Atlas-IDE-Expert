@@ -93,7 +93,7 @@ const
      Module: 'atlas.debugger';
      ModuleUnit: 'Atlas.IDE.Debugger/Source/Adapters/Atlas.IDE.Debugger.Adapters.Module.pas'),
     (Command: 'Atlas.TestExplorer';
-     CommandUnit: 'Atlas.IDE.Tests/Source/Shell/Atlas.IDE.Tests.Shell.Composition.pas';
+     CommandUnit: 'Atlas.IDE.Tests/Source/Shell/Atlas.IDE.Tests.Shell.Commands.pas';
      Module: 'atlas.tests';
      ModuleUnit: 'Atlas.IDE.Tests/Source/Adapters/Atlas.IDE.Tests.Adapters.Module.pas'),
     (Command: 'Atlas.Architecture';

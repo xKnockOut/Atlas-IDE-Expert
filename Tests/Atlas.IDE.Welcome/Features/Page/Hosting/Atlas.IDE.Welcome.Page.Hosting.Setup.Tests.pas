@@ -50,10 +50,11 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Setup,
   Atlas.Plugin.GenerateMenu.FileTemplates,
-  Atlas.IDE.Welcome.Page.Setup,
   Atlas.IDE.Welcome.Page.Hosting.Setup,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   /// <summary>Quelle des Bereichs „Projekt für Atlas einrichten“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -307,7 +308,7 @@ begin
     Assert.AreEqual('9 Units nicht gefunden, 1 Defines ohne Quelle (12 Dateien geprüft)', mFrame.PathsInfo.Caption);
     Assert.IsTrue(mFrame.Finding(0).Visible);
     Assert.Contains(mFrame.Finding(0).Caption, 'Xml.Helpers');
-    Assert.IsTrue(mFrame.Finding(TAtlasWelcomeSetup.cMaxLines - 1).Visible);
+    Assert.IsTrue(mFrame.Finding(cAtlasSetupMaxLines - 1).Visible);
     Assert.IsTrue(mFrame.MoreLabel.Visible);
     Assert.AreEqual('… und 4 weitere', mFrame.MoreLabel.Caption);
     Assert.IsTrue(mFrame.Button(TAtlasSetupButton.Options).Visible);

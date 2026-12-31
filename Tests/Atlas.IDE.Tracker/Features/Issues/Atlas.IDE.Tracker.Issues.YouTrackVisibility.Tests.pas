@@ -8,9 +8,8 @@ uses
   System.JSON,
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
@@ -210,13 +209,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.EndSteps,
+  Atlas.IDE.Tracker.Issues.Internals.EndSteps,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackComments,
-  Atlas.IDE.Tracker.Issues.YouTrackParse;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackComments,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
+  Atlas.Plugin.CiBuild.Contract;
 
 const
   /// <summary>Server der Tests.</summary>

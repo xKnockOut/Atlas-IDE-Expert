@@ -53,14 +53,15 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible,
-  Atlas.IDE.Assistants.Ai.Catalog,
-  Atlas.IDE.Assistants.Ai.TestSupport;
+  Atlas.IDE.Assistants.Ai.Internals.Catalog,
+  Atlas.IDE.Assistants.Ai.TestSupport,
+  Atlas.IDE.Assistants.Ai.Contract.Settings;
 
 function PromptOf(const AInstructions, ATask: string): TAtlasAiPrompt;
 begin

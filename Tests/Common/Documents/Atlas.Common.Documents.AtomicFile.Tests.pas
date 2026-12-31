@@ -156,15 +156,15 @@ const
     // Export über den Speichern-Dialog.
     'Atlas.IDE.Rules.FalseAlarm.Hosting.Actions.pas',
     // Bestand: Ignore-Datei der Freigaben (ohne BOM, für git).
-    'Atlas.IDE.Tests.Testing.ApprovalFiles.pas',
+    'Atlas.IDE.Tests.Testing.Internals.ApprovalFiles.pas',
     // Testliste und Ergebnisdatei eines Laufs.
-    'Atlas.IDE.Tests.Testing.ExeRun.pas',
+    'Atlas.IDE.Tests.Testing.Internals.ExeRun.pas',
     // Ergebnisse eines Mutationslaufs, jederzeit neu erzeugbar.
-    'Atlas.IDE.Tests.Testing.MutationRun.pas',
+    'Atlas.IDE.Tests.Testing.Internals.MutationRun.pas',
     // Dateien des Schattenprojekts in dessen eigenem Ordner.
-    'Atlas.IDE.Tests.Testing.ShadowProject.pas',
+    'Atlas.IDE.Tests.Testing.Internals.ShadowProject.pas',
     // Heruntergeladene Bilder eines Issues.
-    'Atlas.IDE.Tracker.Issues.IssueMedia.pas',
+    'Atlas.IDE.Tracker.Issues.Internals.IssueMedia.pas',
     // Bestand: Issue-Dateien des lokalen Trackers; Kandidat für den atomaren Weg.
     'Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
     // Kopie des Arbeitsstands im eigenen Ordner; was unvollständig blieb, schreibt der nächste Abgleich neu.

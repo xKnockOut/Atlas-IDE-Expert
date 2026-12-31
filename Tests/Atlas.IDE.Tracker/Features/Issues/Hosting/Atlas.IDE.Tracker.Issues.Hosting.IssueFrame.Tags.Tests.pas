@@ -9,7 +9,6 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
@@ -88,8 +87,9 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.IssueViewRules,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport;
+  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Tags;
 
 type
   /// <summary>Zugriff auf die Maus der Zeile.</summary>

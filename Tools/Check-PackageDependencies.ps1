@@ -439,7 +439,7 @@ $TokenAllowedLocal = @{
     'Atlas.Common.Index.Extractor.Tokens:TIndexTokenReader.PreviousCode'  = 'schließt AIndex ein'
     'Lsp.Completion.Cases:TokenAt'                           = 'sucht nach Zeile und Spalte (TTextPosition), nicht nach Offset'
     'Editing.InvertBoolean.Protocol.Places:TSourceFile.TokenAt' = 'Methode der Unit-Sicht: rechnet die Position in den Offset um und leitet an TokenExactly weiter'
-    'Lsp.SelectionRanges:TokenAt'                            = 'Token im Syntaxbaum mit out-Parameter, sucht das umschließende Token'
+    'Lsp.Adapters.SelectionRanges:TokenAt'                            = 'Token im Syntaxbaum mit out-Parameter, sucht das umschließende Token'
     'Atlas.Common.Pascal.SyntaxTree:TSyntaxTree.IdentifierAt'             = 'Methode des Baums: ein #13-Teil einer Zeichenkonstante (IsControlCharPart) gilt nicht als Bezeichner'
     'Editing.Internals.InvertBoolean:IdentifierAt'                     = 'Methodendeklaration von TSourceTokens'
     'Editing.Internals.InvertBoolean:TSourceTokens.IdentifierAt'       = 'Bezeichner, der genau bei einem Offset beginnt, nicht nach Zeile und Spalte'
@@ -520,8 +520,8 @@ $PluginLock = @(
         Folder  = 'Packages/Atlas.IDE.Tracker'
         Home    = 'TAtlasMessageSink.Say in Atlas.Plugin.Notifications.MessageSink'
         Allowed = @{
-            'Atlas.IDE.Tracker.Issues.IssuesLink:TAtlasIssuesLink.Report'      = 'meldet nur, solange der Kontext lebt (Keep)'
-            'Atlas.IDE.Tracker.Issues.IdeLinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
+            'Atlas.IDE.Tracker.Issues.Internals.IssuesLink:TAtlasIssuesLink.Report'      = 'meldet nur, solange der Kontext lebt (Keep)'
+            'Atlas.IDE.Tracker.Issues.Internals.IdeLinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
         }
     }
     [pscustomobject]@{

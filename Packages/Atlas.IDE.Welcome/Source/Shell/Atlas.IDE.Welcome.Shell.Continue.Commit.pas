@@ -11,8 +11,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeContinueCommit = record
@@ -32,7 +32,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.ToolsApi.Results.Window,
-  Atlas.IDE.Base.Core.VersionControl;
+  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Welcome.Page.Contract.Work,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 /// <summary>Einträge für „Atlas-Ergebnisse“: die Dateien des Commits, die eigenen zuerst.</summary>
 function CommitEntries(const ACommit: TAtlasContinueCommit; const AFiles: TArray<string>): TArray<TAtlasResultEntry>;
@@ -41,7 +43,7 @@ var
   mEntry: TAtlasResultEntry;
 begin
   Result := nil;
-  for mFileName in TAtlasContinueSession.OwnFirst(ACommit.Files, AFiles) do
+  for mFileName in TAtlasPageRules.Steps.OwnFirst(ACommit.Files, AFiles) do
   begin
     mEntry := TAtlasResultEntry.Create(mFileName, 0, 0);
     mEntry.Text := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueCommitFile,
@@ -75,7 +77,7 @@ var
 begin
   AFiles := nil;
   Result := TAtlasVcsOutcome.Failed;
-  if not Supports(TAtlasIdeVcs.ForFolder(ADir, TAtlasWelcomeContinue.cFetchTimeoutMs), IAtlasVcsLocalWork,
+  if not Supports(TAtlasIdeVcs.ForFolder(ADir, cAtlasContinueFetchTimeoutMs), IAtlasVcsLocalWork,
     mLocal) then
   begin
     Exit;

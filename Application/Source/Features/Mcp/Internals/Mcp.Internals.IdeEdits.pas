@@ -23,7 +23,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 type
   TMcpIdeEditOutcome = (Applied, WriteYourself, Failed, Held);

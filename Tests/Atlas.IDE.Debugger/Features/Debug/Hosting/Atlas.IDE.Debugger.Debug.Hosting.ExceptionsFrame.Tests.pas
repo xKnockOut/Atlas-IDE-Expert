@@ -46,8 +46,8 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.IgnoreList,
+  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
+  Atlas.IDE.Debugger.Debug.Internals.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 

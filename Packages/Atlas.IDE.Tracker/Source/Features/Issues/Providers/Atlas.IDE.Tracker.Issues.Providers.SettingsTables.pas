@@ -67,7 +67,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.IDE.Tracker.Issues.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Internals.SettingsTables;
 
 { TAtlasTrackerSettingsTables }
 

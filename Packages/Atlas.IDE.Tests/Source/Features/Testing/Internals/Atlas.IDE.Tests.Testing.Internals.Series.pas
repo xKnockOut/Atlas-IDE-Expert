@@ -21,7 +21,7 @@
 /// - Benchmark (#2622): Aufwärmläufe und Läufe mit denselben Namen, je Test zusätzlich die Dauer aus dem Bericht
 ///   (Millisekunden) der Läufe nach dem Aufwärmen; Median und Vergleich in Atlas.IDE.Tests.Testing.Internals.Benchmark.
 /// - Spuren (#2625): je Schritt eine Gruppe von Namen (eine Fixture bzw. alle des Laufs); zwischen den Starten nimmt
-///   Atlas.IDE.Tests.Testing.TracesRun den Stand der überwachten Orte (Atlas.IDE.Tests.Testing.Traces).</remarks>
+///   Testing.Internals.TracesRun den Stand der überwachten Orte (Testing.Internals.Traces).</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.Series;
 
 interface

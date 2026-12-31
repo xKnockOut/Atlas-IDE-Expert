@@ -12,7 +12,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Common.Leaks.Setup,
   Shell.Composition.Workspaces;
 

@@ -62,7 +62,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Mcp.Internals.IdeInbox,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeDebug,
   Mcp.Internals.IdeInbox.Tests;
 

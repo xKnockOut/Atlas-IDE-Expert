@@ -8,8 +8,8 @@
 ///   wenn dialogs.versionInfo.autoIncrement es verlangt; zählt die IDE selbst, bleibt Atlas still und weist einmal je
 ///   Projekt darauf hin.
 /// - Dienste (aktives Projekt, Stand, Schreiben, Einstellung, Meldungen) und die Logik
-///   (Atlas.IDE.Build.VersionInfo.View) reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie beim
-///   Abmelden zurück (Regel 3).
+///   (Atlas.IDE.Build.VersionInfo.Providers.View) reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie
+///   beim Abmelden zurück (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.VersionInfo.Hosting.Service;
 
@@ -168,7 +168,7 @@ var
   mSnapshot: TAtlasVersionSnapshot;
 begin
   if not FInstalled or (AProject = '') or not Assigned(FServices.AutoMode) or not Assigned(FServices.Snapshot) or
-    not Assigned(FServices.Logic.PlanIncrement) then
+    (FServices.Logic = nil) then
   begin
     Exit;
   end;

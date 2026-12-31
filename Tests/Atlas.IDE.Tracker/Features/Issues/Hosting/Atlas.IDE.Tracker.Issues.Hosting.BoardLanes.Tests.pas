@@ -37,7 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 

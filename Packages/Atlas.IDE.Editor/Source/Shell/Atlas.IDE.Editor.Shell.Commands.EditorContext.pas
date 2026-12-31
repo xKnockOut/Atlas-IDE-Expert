@@ -17,7 +17,8 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Problems.Contract;
+  Atlas.Plugin.Problems.Contract,
+  Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
   /// <summary>Platzhalter-Modus für eingesetzten Text (#88): ABefore = Puffertext vorher, AOffset = Anfang im
@@ -64,6 +65,8 @@ type
     class function Session: TLspSession; static;
     /// <summary>AText als Zeile in die Meldungsansicht schreiben.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Umbauten mit Sitzung, Meldungszeile und Platzhalter-Modus der Editorbefehle.</summary>
+    class function Refactorings: IAtlasRefactoringCommands; static;
     /// <summary>Oberste Editoransicht, ihr Text (an den Server abgeglichen) und die Auswahl als Bereich
     /// (leer am Cursor ohne Auswahl). False mit Meldung ohne Server oder Editor.</summary>
     class function Current(out AView: IOTAEditView; out AFileName: string; out ALines: TArray<string>;
@@ -113,6 +116,7 @@ uses
   Atlas.Plugin.Editor.LineTracking,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Editor.Refactoring.Providers.Commands,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
@@ -121,6 +125,22 @@ function LspPosition(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Int
 begin
   Result := TLspTextPosition.Create(ARow - 1,
     TLspSession.ColumnToIndex(TTextLines.LineAt(ALines, ARow - 1), AColumn, ATabWidth));
+end;
+
+/// <summary>Platzhalter-Modus in der aktiven Ansicht, wenn sie die Datei zeigt (nach „Überladung anlegen“).</summary>
+function PlaceholdersInFile(const APlaceholders: TAtlasPlaceholdersProc): TAtlasRefactoringPlaceholdersProc;
+begin
+  Result :=
+    procedure(const AFileName, ABefore: string; AOffset: Integer; const AExpansion: TAtlasSnippetExpansion)
+    var
+      mView: IOTAEditView;
+    begin
+      mView := TAtlasEditorBuffer.ActiveView;
+      if Assigned(APlaceholders) and TAtlasEditorBuffer.Shows(mView, AFileName) then
+      begin
+        APlaceholders(mView, ABefore, AOffset, AExpansion);
+      end;
+    end;
 end;
 
 { TAtlasEditorCommandContext }
@@ -133,6 +153,25 @@ end;
 class procedure TAtlasEditorCommandContext.Say(const AText: string);
 begin
   TAtlasMessageSink.Create(FMessage).Say(AText);
+end;
+
+class function TAtlasEditorCommandContext.Refactorings: IAtlasRefactoringCommands;
+var
+  mHost: TAtlasRefactoringCommandsHost;
+begin
+  mHost := Default(TAtlasRefactoringCommandsHost);
+  mHost.Session :=
+    function: TLspSession
+    begin
+      Result := Session;
+    end;
+  mHost.Say :=
+    procedure(AText: string)
+    begin
+      Say(AText);
+    end;
+  mHost.Placeholders := PlaceholdersInFile(FOnPlaceholders);
+  Result := TAtlasRefactoringCommands.Create(mHost);
 end;
 
 class function TAtlasEditorCommandContext.CurrentRange(const AFileName: string; const ARange: TLspRange;

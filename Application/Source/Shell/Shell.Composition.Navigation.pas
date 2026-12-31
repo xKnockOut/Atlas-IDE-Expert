@@ -21,12 +21,12 @@ uses
   Lsp.WorkspaceSymbols,
   Lsp.DocumentHighlights,
   Lsp.LinkedEditing,
-  Lsp.InlineValues,
   Lsp.CompilerSwitches,
   Lsp.DebugUnavailable,
   Lsp.References,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Semantics.Renames;
+  Atlas.Common.Semantics.Renames,
+  Atlas.Common.Semantics.Contract;
 
 type
   TShellNavigationReadText = reference to function(const AFileName: string; out AText: string): Boolean;
@@ -66,7 +66,7 @@ type
     FBookmarks: TBookmarkStore;
     FDocumentHighlights: TLspDocumentHighlights;
     FLinkedEditing: TLspLinkedEditing;
-    FInlineValues: TLspInlineValues;
+    FInlineValues: INamespaceFeature;
     FCompilerSwitches: TLspCompilerSwitches;
     FDebugUnavailable: TLspDebugUnavailable;
     FWithQualify: TWithQualifyProtocol;
@@ -105,7 +105,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Documents.Uris;
+  Atlas.Common.Documents.Uris,
+  Lsp.Adapters.InlineValues;
 
 { TShellNavigation }
 
@@ -120,7 +121,6 @@ end;
 destructor TShellNavigation.Destroy;
 begin
   FreeAndNil(FLinkedEditing);
-  FreeAndNil(FInlineValues);
   FreeAndNil(FCompilerSwitches);
   FreeAndNil(FDebugUnavailable);
   FreeAndNil(FWithQualify);

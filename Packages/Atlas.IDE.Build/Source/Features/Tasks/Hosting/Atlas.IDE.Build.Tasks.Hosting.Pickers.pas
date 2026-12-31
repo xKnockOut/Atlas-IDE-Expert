@@ -1,8 +1,8 @@
 ﻿/// <summary>Palettenfenster der Projektaufgaben: „Aufgabe ausführen …“ und Befunde je Aufgabe ein- oder ausblenden
 /// (#900).</summary>
 /// <remarks>
-/// Die Einträge und was bei einer Wahl geschieht baut der Läufer (Atlas.IDE.Build.Tasks.Runner); die Stelle über dem
-/// Statusfeld reicht die Shell. Nur im Hauptthread.</remarks>
+/// Die Einträge und was bei einer Wahl geschieht baut der Läufer (Atlas.IDE.Build.Tasks.Providers.Runner); die Stelle
+/// über dem Statusfeld reicht die Shell. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Tasks.Hosting.Pickers;
 
 interface

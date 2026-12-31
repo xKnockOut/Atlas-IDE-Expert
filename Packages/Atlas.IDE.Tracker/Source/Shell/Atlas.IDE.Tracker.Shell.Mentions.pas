@@ -1,7 +1,7 @@
 ﻿/// <summary>Teil „Offene Issues im Code“ des Moduls Tracker: Dienst, Leiste, Liste und ihre Hooks.</summary>
 /// <remarks>
 /// Teil IssueMentions (#2139) des Moduls Tracker, Rolle Shell: baut den Dienst
-/// (Atlas.IDE.Tracker.Issues.IdeMentions) über „Meine Issues“ (Tracker, Anbieter, Zustand
+/// (Atlas.IDE.Tracker.Issues.Providers.Mentions) über „Meine Issues“ (Tracker, Anbieter, Zustand
 /// je Projekt), den laufenden Server und die Versionsverwaltung, dazu die Leiste und den
 /// Befehl. Die Marken im Editor zeichnet der Teil IssueLinks mit Current. Die Einstellung
 /// issues.mentions prüft der Dienst je Takt, ein Umschalten wirkt ohne Neustart. Stop
@@ -46,23 +46,19 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Results.Model,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Results.Window,
-  Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.Vcs,
-  Atlas.IDE.Tracker.Issues.MentionLines,
-  Atlas.IDE.Tracker.Issues.IdeMentions,
-  Atlas.IDE.Tracker.Issues.IdeMentionList,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Providers.Mentions,
+  Atlas.IDE.Tracker.Issues.Providers.MentionList,
   Atlas.IDE.Tracker.Issues.Hosting.MentionBar,
   Atlas.IDE.Tracker.Shell.IssueLists,
-  Atlas.IDE.Tracker.Shell.IssuesLink;
+  Atlas.IDE.Tracker.Shell.IssuesLink,
+  Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 const
   /// <summary>Ordner der gemerkten Issues unter %LOCALAPPDATA%\Atlas.</summary>
@@ -76,34 +72,32 @@ var
   GMentions: TAtlasIdeIssueMentions;
   /// <summary>Hält GMentions.</summary>
   GMentionsRef: IAtlasIssueMentions;
-  GList: TAtlasIdeMentionList;
+  GList: IAtlasMentionListing;
   GBar: TAtlasIdeMentionBar;
 
 { Hooks des Dienstes }
 
-/// <summary>Gemerkter Stand (Verbergen) zu AProject; leer ohne „Meine Issues“.</summary>
-function StateOf(AProject: string): TAtlasIssuesState;
+/// <summary>Ist die Leiste zu AUnitName im Projekt AProject ausgeblendet? Nein ohne „Meine Issues“.</summary>
+function Hidden(AProject, AUnitName: string): Boolean;
 var
-  mSession: TAtlasIdeIssues;
+  mSession: IAtlasIssuesSession;
 begin
-  Result := TAtlasIssuesState.Empty;
   mSession := TAtlasTrackerShellLink.Session;
-  if mSession <> nil then
-  begin
-    Result := mSession.Context.StateOf(AProject);
-  end;
+  Result := (mSession <> nil) and mSession.MentionHidden(AProject, AUnitName);
 end;
 
-/// <summary>Merkt AState zu AProject.</summary>
-procedure SaveState(AProject: string; AState: TAtlasIssuesState);
+/// <summary>Blendet die Leiste zu AUnitName aus oder ein und merkt es bei „Meine Issues“.</summary>
+function Hide(const AProject, AUnitName: string; AHidden: Boolean): Boolean;
 var
-  mSession: TAtlasIdeIssues;
+  mSession: IAtlasIssuesSession;
 begin
   mSession := TAtlasTrackerShellLink.Session;
-  if mSession <> nil then
+  if mSession = nil then
   begin
-    mSession.Context.SaveState(AProject, AState);
+    // Ohne „Meine Issues“ gilt jede Unit als eingeblendet.
+    Exit(AHidden);
   end;
+  Result := mSession.HideMention(AProject, AUnitName, AHidden);
 end;
 
 /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False nach dem Stopp.</summary>
@@ -119,24 +113,10 @@ begin
     ADone);
 end;
 
-/// <summary>Leser für den Stand ACommit einer Datei in der Arbeitskopie von AProject.</summary>
+/// <summary>Leser für alte Stände der Dateien in der Arbeitskopie von AProject.</summary>
 function FilesOf(AProject: string): TAtlasMentionFileAt;
-var
-  mVcs: IAtlasVersionControl;
 begin
-  mVcs := TAtlasTrackerVcs.ForFolder(ExtractFileDir(AProject));
-  Result :=
-    function(const AFileName, ACommit: string; out AText: string): Boolean
-    var
-      mBytes: TBytes;
-    begin
-      AText := '';
-      Result := mVcs.FileAt(AFileName, ACommit, mBytes) = TAtlasVcsOutcome.Ok;
-      if Result then
-      begin
-        AText := TAtlasTextFile.Decode(mBytes).Text;
-      end;
-    end;
+  Result := TAtlasIdeIssueMentions.FilesOf(AProject);
 end;
 
 /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
@@ -167,8 +147,8 @@ begin
   Result.Provider := TAtlasTrackerShellLink.Provider;
   Result.Transport := TAtlasTrackerShellLink.Transport;
   Result.Project := ProjectNow;
-  Result.StateOf := StateOf;
-  Result.SaveState := SaveState;
+  Result.Hidden := Hidden;
+  Result.Hide := Hide;
   Result.Run := RunJob;
   Result.Ask := AskServer;
   Result.FilesOf := FilesOf;
@@ -289,7 +269,7 @@ begin
   end;
   FreeAndNil(GBar);
   TAtlasTrackerIssueLists.Use(TAtlasIssueListOwner.Mentions, nil, nil);
-  FreeAndNil(GList);
+  GList := nil;
   GMentions := nil;
   GMentionsRef := nil;
   FreeAndNil(GJobs);

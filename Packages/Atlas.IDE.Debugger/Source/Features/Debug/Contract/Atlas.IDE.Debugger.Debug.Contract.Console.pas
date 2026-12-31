@@ -1,8 +1,8 @@
 ﻿/// <summary>Konsole im Fenster als Vertrag: Zeilen, Start und Anhängen, Puffer IAtlasConsoleBuffer und Logik.</summary>
 /// <remarks>
 /// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
-/// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik TAtlasDebugConsoleLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
+/// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik IAtlasDebugConsoleLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Console;
 
@@ -94,16 +94,6 @@ type
     property Dropped: Integer read GetDropped;
   end;
 
-  /// <summary>Neuer Puffer; ACodePage für Ausgaben, die kein UTF-8 sind (0 = nur UTF-8).</summary>
-  TAtlasConsoleNewBuffer = reference to function(ACodePage, AMaxLines: Integer): IAtlasConsoleBuffer;
-  /// <summary>Art der EXE AFileName.</summary>
-  TAtlasConsoleKindOfFile = reference to function(const AFileName: string): TAtlasImageKind;
-  /// <summary>Wer startet.</summary>
-  TAtlasConsoleChoose = reference to function(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice;
-  /// <summary>Exit-Code als Text.</summary>
-  TAtlasConsoleExitCodeText = reference to function(ACode: Cardinal): string;
-  /// <summary>Nächster Schritt nach dem Anhängen.</summary>
-  TAtlasConsoleAttachNext = reference to function(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep;
   /// <summary>Farbe (TAtlasColor) für AStream auf ABackground; ADefault ist die Schrift der Liste.</summary>
   TAtlasConsoleColorFor = reference to function(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal):
     Cardinal;
@@ -112,14 +102,22 @@ type
     Boolean;
 
   /// <summary>Logik der Konsole für das Hosting.</summary>
-  TAtlasDebugConsoleLogic = record
-    NewBuffer: TAtlasConsoleNewBuffer;
-    KindOfFile: TAtlasConsoleKindOfFile;
-    Choose: TAtlasConsoleChoose;
-    ExitCodeText: TAtlasConsoleExitCodeText;
-    AttachNext: TAtlasConsoleAttachNext;
-    ColorFor: TAtlasConsoleColorFor;
-    FindLocation: TAtlasConsoleFindLocation;
+  IAtlasDebugConsoleLogic = interface
+    ['{CA9C08A3-9A80-4041-8579-58F4B8A099E2}']
+    /// <summary>Neuer Puffer; ACodePage für Ausgaben, die kein UTF-8 sind (0 = nur UTF-8).</summary>
+    function NewBuffer(ACodePage, AMaxLines: Integer): IAtlasConsoleBuffer;
+    /// <summary>Art der EXE AFileName.</summary>
+    function KindOfFile(const AFileName: string): TAtlasImageKind;
+    /// <summary>Wer startet.</summary>
+    function Choose(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice;
+    /// <summary>Exit-Code als Text.</summary>
+    function ExitCodeText(ACode: Cardinal): string;
+    /// <summary>Nächster Schritt nach dem Anhängen.</summary>
+    function AttachNext(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep;
+    /// <summary>Farbe für AStream auf ABackground; ADefault ist die Schrift der Liste (Ausgabe).</summary>
+    function ColorFor(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal;
+    /// <summary>Erste Fundstelle in AText; False ohne.</summary>
+    function FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
   end;
 
 implementation

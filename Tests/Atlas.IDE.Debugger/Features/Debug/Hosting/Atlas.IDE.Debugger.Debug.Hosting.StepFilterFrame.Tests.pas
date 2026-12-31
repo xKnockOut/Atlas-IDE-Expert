@@ -45,7 +45,7 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Debugger.Debug.StepFilter,
+  Atlas.IDE.Debugger.Debug.Internals.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 

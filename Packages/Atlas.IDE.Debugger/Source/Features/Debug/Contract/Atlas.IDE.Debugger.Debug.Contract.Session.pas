@@ -2,7 +2,7 @@
 /// <remarks>
 /// Phasen der Debug-Sitzung als Vertrag für das Hosting (#3093): Atlas.IDE.Debugger.Debug.Hosting.Session übersetzt
 /// den Notifier der IDE in die Ereignisse von IAtlasDebugPhases; umgesetzt sind sie ohne Open Tools API in
-/// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases). Das Hosting erhält sie über TAtlasDebugSessionLogic
+/// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases). Das Hosting erhält sie über IAtlasDebugSessionLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Session;
 
@@ -71,13 +71,11 @@ type
     property Clock: TAtlasDebugClock read GetClock write SetClock;
   end;
 
-  /// <summary>Neue Phasen für den Debugger ATarget.</summary>
-  TAtlasDebugPhasesFactory = reference to function(const ATarget: IAtlasDebugTarget): IAtlasDebugPhases;
-
   /// <summary>Logik der Debug-Sitzung für das Hosting.</summary>
-  TAtlasDebugSessionLogic = record
+  IAtlasDebugSessionLogic = interface
+    ['{9512F5E9-96E8-401A-BB16-DE278B510C00}']
     /// <summary>Neue Phasen (TAtlasDebugPhases).</summary>
-    NewPhases: TAtlasDebugPhasesFactory;
+    function NewPhases(const ATarget: IAtlasDebugTarget): IAtlasDebugPhases;
   end;
 
 implementation

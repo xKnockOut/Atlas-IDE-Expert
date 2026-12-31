@@ -132,7 +132,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Completion.SnippetCatalog,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Placeholders,
   Atlas.Plugin.Completion.PlaceholderPlan,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Providers.Snippets,

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Welcome.Page.Contract.Tests;
 
 // Datentypen der Willkommensseite im Vertrag: Schalter eines Bereichs, Breite eines Platzes, zuletzt bearbeiteter
-// Reiter, Projekt oder Gruppe, Vergleich von Registry-Werten, ohne Datei und ohne Windows.
+// Reiter, Projekt oder Gruppe, ohne Datei und ohne Windows.
 
 interface
 
@@ -26,10 +26,6 @@ type
     procedure LastIndexFallsBackToActiveTab;
     [Test]
     procedure EntryKnowsNameAndGroup;
-    [Test]
-    procedure RegValuesCompareNameWithoutCase;
-    [Test]
-    procedure RegValuesCompareLines;
     [Test]
     procedure WorkOrderPutsNewestFirstAndKeepsTies;
   end;
@@ -113,30 +109,6 @@ begin
   Assert.IsTrue(mEntry.IsGroup);
   mEntry.Project := 'C:\Projekte\Kasse.dproj';
   Assert.IsFalse(mEntry.IsGroup);
-end;
-
-procedure TAtlasWelcomeContractTests.RegValuesCompareNameWithoutCase;
-var
-  mLeft, mRight: TAtlasRegValue;
-begin
-  mLeft := TAtlasRegValue.Create('Columns', TAtlasRegKind.Number, '2');
-  mRight := TAtlasRegValue.Create('COLUMNS', TAtlasRegKind.Number, '2');
-  Assert.IsTrue(TAtlasRegValue.Same(mLeft, mRight));
-  mRight.Kind := TAtlasRegKind.Text;
-  Assert.IsFalse(TAtlasRegValue.Same(mLeft, mRight));
-end;
-
-procedure TAtlasWelcomeContractTests.RegValuesCompareLines;
-var
-  mLeft, mRight: TAtlasRegValue;
-begin
-  mLeft := TAtlasRegValue.Create('Plugins', TAtlasRegKind.MultiText, '');
-  mLeft.Lines := ['a', 'b'];
-  mRight := mLeft;
-  mRight.Lines := ['a', 'c'];
-  Assert.IsFalse(TAtlasRegValue.Same(mLeft, mRight));
-  mRight.Lines := ['a', 'b'];
-  Assert.IsTrue(TAtlasRegValue.Same(mLeft, mRight));
 end;
 
 procedure TAtlasWelcomeContractTests.WorkOrderPutsNewestFirstAndKeepsTies;

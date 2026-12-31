@@ -20,7 +20,7 @@ uses
   System.JSON,
   Mcp.Server,
   Mcp.IdeContext,
-  Atlas.Text.IdeContext,
+  Atlas.Text.IdeContext.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Timestamps,
   Mcp.Tools.Ide;

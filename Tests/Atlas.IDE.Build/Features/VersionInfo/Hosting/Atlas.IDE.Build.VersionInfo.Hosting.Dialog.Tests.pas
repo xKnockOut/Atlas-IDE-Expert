@@ -63,7 +63,7 @@ uses
   Vcl.Controls,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.VersionInfo.Contract,
-  Atlas.IDE.Build.VersionInfo.View,
+  Atlas.IDE.Build.VersionInfo.Providers.View,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
@@ -160,7 +160,7 @@ end;
 
 function NewDialog(const ASnapshot: TAtlasVersionSnapshot; const ARecorder: TWriteRecorder): TAtlasVersionInfoDialog;
 begin
-  Result := TAtlasVersionInfoDialog.CreateDialog(nil, 'App.dproj', ASnapshot, TAtlasVersionInfoView.Logic);
+  Result := TAtlasVersionInfoDialog.CreateDialog(nil, 'App.dproj', ASnapshot, TAtlasVersionInfoView.Create);
   Result.OnWrite :=
     function(const AWrites: TArray<TAtlasVersionWrite>): Boolean
     begin

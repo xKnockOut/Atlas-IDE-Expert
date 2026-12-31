@@ -62,9 +62,9 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
-  Atlas.IDE.Tracker.Issues.Notify,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Internals.Notify,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.TestSupport;
 
 const

@@ -22,6 +22,16 @@ type
   /// (ANames ist dann leer).</summary>
   TAtlasInternalDependentsDone = reference to procedure(AKnown: Boolean; const ANames: TArray<string>);
 
+  /// <summary>Argumente und Antwort des Serverbefehls atlas.unitRelations.</summary>
+  IAtlasInternalDependentsReader = interface
+    ['{4E9A6D21-58C7-4B3F-A1D0-93F2C7B8E645}']
+    /// <summary>[uri, {"depth": 0}] für atlas.unitRelations (alle Ebenen).</summary>
+    function Arguments(const AUri: string): string;
+    /// <summary>Namen der Units, die die Unit verwenden, alle Ebenen, je Name einmal in der Reihenfolge des Fundes;
+    /// False bei leerer oder unlesbarer Antwort oder wenn der Server die Unit nicht kennt.</summary>
+    function Read(const AJson: string; out ANames: TArray<string>): Boolean;
+  end;
+
   /// <summary>Fragt die Namen der Units, die AUnitFile (über alle Ebenen) verwenden; ADone läuft im Hauptthread. False
   /// = nicht gestartet (der Server läuft nicht).</summary>
   TAtlasInternalDependents = reference to function(const AUnitFile: string;

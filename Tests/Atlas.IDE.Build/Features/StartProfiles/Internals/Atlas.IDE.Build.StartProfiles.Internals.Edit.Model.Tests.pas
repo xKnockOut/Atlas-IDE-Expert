@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract,
+  Atlas.IDE.Build.StartProfiles.Contract.Edit,
   Atlas.IDE.Build.StartProfiles.Internals.Edit.Model;
 
 type

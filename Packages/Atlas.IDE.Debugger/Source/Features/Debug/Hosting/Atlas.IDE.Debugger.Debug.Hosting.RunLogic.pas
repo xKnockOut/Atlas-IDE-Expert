@@ -22,25 +22,25 @@ uses
 
 type
   /// <summary>Logik der Konsole im Fenster.</summary>
-  TAtlasDebugConsoleSlot = TAtlasDebugLogic<TAtlasDebugConsoleLogic>;
+  TAtlasDebugConsoleSlot = TAtlasDebugLogic<IAtlasDebugConsoleLogic>;
   /// <summary>Logik der Startverbünde.</summary>
-  TAtlasDebugLaunchSlot = TAtlasDebugLogic<TAtlasDebugLaunchLogic>;
+  TAtlasDebugLaunchSlot = TAtlasDebugLogic<IAtlasDebugLaunchLogic>;
   /// <summary>Logik von „Erneut anhängen“.</summary>
-  TAtlasDebugReattachSlot = TAtlasDebugLogic<TAtlasDebugReattachLogic>;
+  TAtlasDebugReattachSlot = TAtlasDebugLogic<IAtlasDebugReattachLogic>;
   /// <summary>Logik des Speicherverlaufs.</summary>
-  TAtlasDebugMemorySlot = TAtlasDebugLogic<TAtlasDebugMemoryLogic>;
+  TAtlasDebugMemorySlot = TAtlasDebugLogic<IAtlasDebugMemoryLogic>;
   /// <summary>Logik des Neustarts.</summary>
-  TAtlasDebugRestartSlot = TAtlasDebugLogic<TAtlasDebugRestartLogic>;
+  TAtlasDebugRestartSlot = TAtlasDebugLogic<IAtlasDebugRestartLogic>;
   /// <summary>Logik des Laufzeitberichts.</summary>
-  TAtlasDebugRuntimeReportSlot = TAtlasDebugLogic<TAtlasDebugRuntimeReportLogic>;
+  TAtlasDebugRuntimeReportSlot = TAtlasDebugLogic<IAtlasDebugRuntimeReportLogic>;
   /// <summary>Logik von „Gezielt hineinspringen“.</summary>
-  TAtlasDebugStepIntoSlot = TAtlasDebugLogic<TAtlasDebugStepIntoLogic>;
+  TAtlasDebugStepIntoSlot = TAtlasDebugLogic<IAtlasDebugStepIntoLogic>;
   /// <summary>Logik des Profilers.</summary>
-  TAtlasDebugProfilerSlot = TAtlasDebugLogic<TAtlasDebugProfilerLogic>;
+  TAtlasDebugProfilerSlot = TAtlasDebugLogic<IAtlasDebugProfilerLogic>;
   /// <summary>Logik des Schrittfilters.</summary>
-  TAtlasDebugStepFilterSlot = TAtlasDebugLogic<TAtlasDebugStepFilterLogic>;
+  TAtlasDebugStepFilterSlot = TAtlasDebugLogic<IAtlasDebugStepFilterLogic>;
   /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
-  TAtlasDebugLeaksSlot = TAtlasDebugLogic<TAtlasDebugLeaksLogic>;
+  TAtlasDebugLeaksSlot = TAtlasDebugLogic<IAtlasDebugLeaksLogic>;
 
 implementation
 

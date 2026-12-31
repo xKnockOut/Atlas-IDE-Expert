@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 type
   TMcpQuestionOutcome = (Answered, Declined, TimedOut, NoIde, NotTaken, Unreadable);

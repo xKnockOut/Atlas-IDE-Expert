@@ -11,7 +11,7 @@ unit Atlas.IDE.Welcome.Shell.Continue.Saved;
 interface
 
 uses
-  Atlas.IDE.Welcome.Page.Saved;
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeContinueSaved = class
@@ -33,18 +33,21 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Welcome.Page.IndexFiles,
+  Atlas.IDE.Welcome.Core.IndexFiles,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Welcome.Shell.Continue.Editor;
+  Atlas.IDE.Welcome.Shell.Continue.Editor,
+  Atlas.IDE.Welcome.Page.Contract.Work,
+  Atlas.IDE.Welcome.Page.Providers.WorkRules,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 /// <summary>Projekte der Projektgruppe AGroup; leer, wenn sie nicht lesbar ist.</summary>
 function MembersOf(const AGroup: string): TArray<string>;
 begin
   Result := nil;
   try
-    Result := TAtlasWelcomeSaved.GroupProjects(AGroup, TAtlasTextFile.LoadText(AGroup));
+    Result := TAtlasPageRules.Saved.GroupProjects(AGroup, TAtlasTextFile.LoadText(AGroup));
   except
     // Gruppe nicht lesbar: nur ihr eigener Ordner.
     on E: Exception do
@@ -121,7 +124,7 @@ begin
   try
     for mCache in TAtlasWelcomeIndexFiles.CacheFiles(mRoot) + TAtlasWelcomeIndexFiles.LibraryCacheFiles(mRoot) do
     begin
-      Result := TAtlasWelcomeSaved.FindUnit(TAtlasWelcomeIndexFiles.LoadUnits(mCache), AUnitName);
+      Result := TAtlasWelcomeIndexFiles.FindUnit(TAtlasWelcomeIndexFiles.LoadUnits(mCache), AUnitName);
       if (Result <> '') and FileExists(Result) then
       begin
         Break;
@@ -136,9 +139,16 @@ end;
 { TAtlasIdeContinueSaved }
 
 class function TAtlasIdeContinueSaved.Items: TAtlasSavedItems;
+var
+  mList: IAtlasSavedList;
 begin
   // Notizen (#545) und Lesezeichen (#622) vom Modul Lesezeichen (#1456), Favoriten von Base.
-  Result := TAtlasWelcomeSaved.Collect(TAtlasWelcomeNeighbors.SavedPlaces(RecentWithMembers), LoadFavorites);
+  mList := TAtlasSavedList.Create(
+    function: TArray<TAtlasFavorite>
+    begin
+      Result := LoadFavorites;
+    end);
+  Result := mList.Collect(TAtlasWelcomeNeighbors.SavedPlaces(RecentWithMembers));
 end;
 
 class function TAtlasIdeContinueSaved.FindFavorite(const AItem: TAtlasSavedItem; out AFileName: string;
@@ -149,7 +159,7 @@ begin
   Result := AFileName <> '';
   if Result then
   begin
-    ALine := TAtlasWelcomeSaved.DeclarationLine(TAtlasIdeContinueEditor.FileText(AFileName), AItem.TypeName,
+    ALine := TAtlasPageRules.Saved.DeclarationLine(TAtlasIdeContinueEditor.FileText(AFileName), AItem.TypeName,
       AItem.Member);
     if ALine < 0 then
     begin

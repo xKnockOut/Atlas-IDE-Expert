@@ -2,7 +2,7 @@
 
 // Tests des Vertrags IAtlasIssueDrafts (#2643) auf der Seite des Trackers mit einer Fälschung von „Issue anlegen“: Der
 // Entwurf geht unverändert weiter, abgeschaltet bewirkt der Aufruf nichts. Die Seite des Debuggers prüft
-// Atlas.IDE.Debugger.Debug.RuntimeIssue.Tests.
+// Atlas.IDE.Debugger.Debug.Internals.RuntimeIssue.Tests.
 
 interface
 

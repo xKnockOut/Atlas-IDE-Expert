@@ -4,7 +4,8 @@
 /// „Issue anlegen“ für Base (#1268, #1355), Rolle Adapters: TAtlasIdeIssueCreation
 /// erfüllt IAtlasIssueCreation aus Atlas.IDE.Base.Foundation.Modules, wandelt die
 /// Records des Vertrags und ruft IAtlasNewIssueEntry (Atlas.IDE.Tracker.Issues.Contract.NewIssue,
-/// in der IDE TAtlasNewIssueEntry aus Atlas.IDE.Tracker.Issues.IdeNewIssue). Anlegen nur in der Komposition des
+/// in der IDE TAtlasNewIssueEntry aus Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue). Anlegen nur in der Komposition
+/// des
 /// Moduls.</remarks>
 unit Atlas.IDE.Tracker.Adapters.NewIssue;
 

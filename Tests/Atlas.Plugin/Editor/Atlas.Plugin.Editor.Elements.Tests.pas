@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.IDE.Welcome.Page.Sections;
+  Atlas.IDE.Welcome.Foundation.Ids;
 
 { TAtlasDrawnElementsTests }
 

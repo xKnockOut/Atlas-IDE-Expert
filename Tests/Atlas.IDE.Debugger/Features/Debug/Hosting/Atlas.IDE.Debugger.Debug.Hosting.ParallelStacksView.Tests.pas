@@ -31,9 +31,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.ParallelStacks,
+  Atlas.IDE.Debugger.Debug.Internals.Threads,
+  Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
+  Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView,
   Atlas.Tests.DebugLogic;
 

@@ -29,7 +29,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Editing.ChangeSignature.Protocol,
   Editing.SafeDelete.Protocol,
   Editing.TypeAlias.Protocol,

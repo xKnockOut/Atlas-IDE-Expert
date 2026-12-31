@@ -1,8 +1,8 @@
 ﻿/// <summary>Geladene Module und das Modul eines Fehlers als Datentypen und Logik für das Hosting.</summary>
 /// <remarks>
 /// Geladene Module des Programms und das Modul eines Fehlers als Datentypen für Logik und Hosting (#3093). Was Atlas
-/// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Modules; das Hosting erreicht
-/// diese Logik über TAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Internals.Modules; das Hosting
+/// erreicht diese Logik über IAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Modules;
 
 interface
@@ -64,16 +64,13 @@ type
     OwnFrame: Integer;
   end;
 
-  /// <summary>Modul der Fehleradresse aus Meldung, Aufrufstapel (eigene Rahmen gesetzt) und Modulliste.
-  /// </summary>
-  TAtlasDebugModuleMapResolve = reference to function(const AMessage: string; const AFrames: TAtlasDebugFrames;
-    const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
-
   /// <summary>Logik der geladenen Module für das Hosting.</summary>
-  TAtlasDebugModulesLogic = record
+  IAtlasDebugModulesLogic = interface
+    ['{AF9AEB06-1127-415C-B427-9D84E9C96E2D}']
     /// <summary>Modul der Fehleradresse aus Meldung, Aufrufstapel (eigene Rahmen gesetzt) und Modulliste.
     /// </summary>
-    ResolveModule: TAtlasDebugModuleMapResolve;
+    function ResolveModule(const AMessage: string; const AFrames: TAtlasDebugFrames;
+      const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
   end;
 
 implementation

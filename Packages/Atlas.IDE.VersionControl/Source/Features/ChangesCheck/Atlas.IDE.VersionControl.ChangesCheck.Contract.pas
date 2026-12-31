@@ -2,9 +2,9 @@
 /// eingecheckten Änderungen.</summary>
 /// <remarks>
 /// Geprüft wird im laufenden Server mit atlas.server.checkChanges, in Scheiben: Nur so zählen ungespeicherte Puffer,
-/// und der Index ist schon da. Das JSON dazu steht in Atlas.IDE.VersionControl.ChangesCheck.Protocol; Zählung und die
-/// Frage, ob ein Ergebnis noch gilt, beantwortet IAtlasChangesCheckPlan (Providers.Plan). Der Ablauf (Hosting.Flow)
-/// bekommt beides aus der Shell. Nur Typen, kein Code.</remarks>
+/// und der Index ist schon da. Das JSON dazu steht in Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol; Zählung
+/// und die Frage, ob ein Ergebnis noch gilt, beantwortet IAtlasChangesCheckPlan (Providers.Plan). Der Ablauf
+/// (Hosting.Flow) bekommt beides aus der Shell. Nur Typen, kein Code.</remarks>
 unit Atlas.IDE.VersionControl.ChangesCheck.Contract;
 
 interface
@@ -143,6 +143,8 @@ type
   /// Tools API, ohne Zustand.</summary>
   IAtlasChangesCheckPlan = interface
     ['{B7D1F3A8-6C25-4E90-8A4F-35C9E2071BD6}']
+    /// <summary>Name des Serverbefehls: atlas.server.checkChanges.</summary>
+    function Command: string;
     /// <summary>Argumente von atlas.server.checkChanges zu ARequest.</summary>
     function Arguments(const ARequest: TAtlasChangesCheckRequest): string;
     /// <summary>Antwort AJson des Servers; Failed, wenn sie sich nicht lesen lässt.</summary>

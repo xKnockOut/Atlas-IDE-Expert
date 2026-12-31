@@ -3,7 +3,7 @@
 /// <remarks>
 /// Das begonnene Issue für KI-Assistenten (#2051, #3092), ohne VCL, Open Tools
 /// API und Plattenzugriff:
-/// - Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CurrentIssuePlan) schreibt
+/// - Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.Internals.CurrentIssuePlan) schreibt
 ///   &lt;gitdir&gt;/atlas-current-issue.json neben atlas-commit-prefix (bei Worktrees
 ///   der eigene Ordner des Worktrees), beim Beginnen, beim Wechsel des aktiven
 ///   Issues und sobald der Zwischenspeicher der Issue-Vorschau einen neueren

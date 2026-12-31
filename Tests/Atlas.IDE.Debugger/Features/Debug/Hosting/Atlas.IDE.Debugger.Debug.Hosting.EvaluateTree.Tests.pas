@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
   Atlas.Tests.DebugLogic;

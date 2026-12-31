@@ -63,7 +63,7 @@ begin
   mField.Name := 'Akzeptanzkriterien';
   mField.Text := '- [ ] a';
   Result.TextFields := [mField];
-  mRef.FileName := 'Atlas.IDE.Tracker.Issues.IssueStart.pas';
+  mRef.FileName := 'Atlas.IDE.Tracker.Issues.Internals.IssueStart.pas';
   mRef.Line := 212;
   mRef.Symbol := 'TAtlasIdeIssueStart.Branch';
   Result.CodeRefs := [mRef];

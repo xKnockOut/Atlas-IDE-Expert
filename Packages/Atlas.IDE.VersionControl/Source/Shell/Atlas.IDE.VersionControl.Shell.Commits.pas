@@ -45,7 +45,6 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
-  Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Shell.ChangesCheck,
   Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
@@ -126,7 +125,7 @@ var
   mTimeoutMs: Cardinal;
 begin
   mVcs := AVcs;
-  mTimeoutMs := TAtlasIdeVcsCore.TimeoutMs;
+  mTimeoutMs := AVcs.TimeoutMs;
   Result :=
     function(AFolder: string): IAtlasVcsCommitSplit
     begin

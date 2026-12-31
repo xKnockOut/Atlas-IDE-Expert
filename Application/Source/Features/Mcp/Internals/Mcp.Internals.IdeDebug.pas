@@ -29,7 +29,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeInbox;
 
 type

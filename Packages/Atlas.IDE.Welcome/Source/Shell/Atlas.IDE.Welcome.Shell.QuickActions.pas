@@ -51,13 +51,13 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   Atlas.IDE.Base.Foundation.BuildTools,
-  Atlas.IDE.Welcome.Page.QuickActions,
-  Atlas.IDE.Welcome.Page.QuickActionRuns,
   Atlas.IDE.Welcome.Page.Hosting.QuickActionKeys,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Neighbors,
-  Atlas.Plugin.Projects.Contract.Summary;
+  Atlas.Plugin.Projects.Summary,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.QuickActions;
 
 type
   /// <summary>Was die Schnellaktionen von „Projekte“ brauchen; die Composition verbindet beide.</summary>
@@ -92,7 +92,7 @@ type
     FProjects: TAtlasQuickProjects;
     FStopped: Boolean;
     /// <summary>Stand je Projekt, laufende Testläufe und Projektaufgaben dieser Sitzung.</summary>
-    FRuns: TAtlasQuickActionRuns;
+    FRuns: IAtlasQuickActionRuns;
     FInput: TInput;
     /// <summary>Lässt „Projekte“ und „Weiterarbeiten“ neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
@@ -173,7 +173,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Projects.Summary,
   Winapi.Windows,
   Winapi.ShellAPI,
   System.Classes,
@@ -182,16 +181,17 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Pull,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   /// <summary>ShellExecute meldet Erfolg mit einem Wert über 32, kleinere Werte sind Fehlercodes.</summary>
@@ -228,7 +228,8 @@ begin
   Result := ChangeFileExt(ExtractFileName(AProject), '');
 end;
 
-function IdeBusy(ARuns: TAtlasQuickActionRuns; const AHooks: TAtlasQuickActionHooks; const AProject: string): Boolean;
+function IdeBusy(const ARuns: IAtlasQuickActionRuns; const AHooks: TAtlasQuickActionHooks;
+  const AProject: string): Boolean;
 begin
   // Die IDE öffnet immer nur ein Projekt zur Zeit: eine laufende Aktion eines anderen Projekts sperrt.
   Result := ARuns.OtherUsesIde(AProject) or (Assigned(AHooks.OnIdeBusy) and AHooks.OnIdeBusy());
@@ -309,7 +310,7 @@ end;
 procedure CountUse(AKeyAt: UInt64; const AId: string);
 begin
   // Über die Taste: zählt die Beobachtung der Tastatur (#600) schon.
-  if TAtlasQuickActionSteps.ByKey(GetTickCount64, AKeyAt, TAtlasIdeQuickActions.cKeyUseMs) then
+  if TAtlasPageRules.QuickActions.ByKey(GetTickCount64, AKeyAt, TAtlasIdeQuickActions.cKeyUseMs) then
   begin
     Exit;
   end;
@@ -323,7 +324,7 @@ var
 
   function Launch(const AProgram: string): Boolean;
   begin
-    Result := TAtlasWelcomeQuickActions.ConsoleCommand(AProgram, mDir, mFileName, mParameters) and
+    Result := TAtlasPageRules.QuickActions.ConsoleCommand(AProgram, mDir, mFileName, mParameters) and
       (ShellExecute(0, 'open', PChar(mFileName), PChar(mParameters), PChar(mDir),
         SW_SHOWNORMAL) > cShellExecuteErrorLimit);
   end;
@@ -332,7 +333,7 @@ begin
   mDir := ExtractFileDir(AProject);
   Result := DirectoryExists(mDir) and Launch(AProgram);
   // Ohne Windows-Terminal: cmd.exe (nur für die Vorgabe; ein eigenes Programm meldet seinen Fehler).
-  if not Result and DirectoryExists(mDir) and TAtlasQuickActionSteps.ConsoleFallback(AProgram, mFallback) then
+  if not Result and DirectoryExists(mDir) and TAtlasPageRules.QuickActions.ConsoleFallback(AProgram, mFallback) then
   begin
     Result := Launch(mFallback);
   end;
@@ -421,13 +422,13 @@ begin
   inherited Create;
   FProjects := AProjects;
   FMessage := TAtlasMessageSink.Create(AMessage);
-  FRuns := TAtlasQuickActionRuns.Create(Key);
+  FRuns := TAtlasPageRules.NewQuickActionRuns(Key);
 end;
 
 destructor TAtlasIdeQuickActions.Destroy;
 begin
   Stop;
-  FRuns.Free;
+  FRuns := nil;
   inherited;
 end;
 
@@ -481,7 +482,7 @@ begin
       begin
         Exit;
       end;
-      case TAtlasQuickActionSteps.AfterBuild(AError, ASucceeded, mIndex, Length(mProjects)) of
+      case TAtlasPageRules.QuickActions.AfterBuild(AError, ASucceeded, mIndex, Length(mProjects)) of
         TAtlasQuickBuildStep.Refused:
           begin
             Finish(mRow, TAtlasQuickAction.Build, TAtlasQuickActionPhase.Refused, AError);
@@ -636,19 +637,19 @@ begin
   begin
     Exit;
   end;
-  mItems := TAtlasWelcomeQuickActions.ParseItems(TAtlasWelcomeSettings.Current.WelcomePageQuickActionsItems);
+  mItems := TAtlasPageRules.QuickActions.ParseItems(TAtlasWelcomeSettings.Current.WelcomePageQuickActionsItems);
   // Aufgaben des Projekts nur nachschlagen, wenn der Knopf eingestellt ist; ohne Aufgaben genügt ein Vorschlag zum
   // Einrichten (#2298).
   mShowTasks := (TAtlasQuickAction.Tasks in mItems) and TAtlasSettings.Current.TasksEnabled
     and ((Length(TaskNames(AProject)) > 0) or TaskSetupOffered(AProject));
-  mItems := TAtlasQuickActionSteps.ShownItems(mItems, TAtlasSettings.Current.TestRun, mShowTasks);
+  mItems := TAtlasPageRules.QuickActions.ShownItems(mItems, TAtlasSettings.Current.TestRun, mShowTasks);
   mVcs := FProjects.VcsOf(AProject);
-  Result := TAtlasWelcomeQuickActions.Buttons(mItems, mVcs, State(AProject).Running, IdeBusy(FRuns, Hooks,
+  Result := TAtlasPageRules.QuickActions.Buttons(mItems, mVcs, State(AProject).Running, IdeBusy(FRuns, Hooks,
     AProject));
   // vcs.externals.update = ask (#1292): „Aktualisieren ▾“ mit Auswahl.
   if AtlasVcsExternalsUpdateOf(TAtlasSettings.Current.VcsExternalsUpdate) = TAtlasVcsExternalsUpdate.Ask then
   begin
-    TAtlasWelcomeQuickActions.AskExternals(Result);
+    TAtlasPageRules.QuickActions.AskExternals(Result);
   end;
 end;
 
@@ -745,7 +746,7 @@ begin
   AConfiguration := '';
   APlatform := '';
   // Eine Gruppe baut wie in der IDE eingestellt.
-  if TAtlasWelcomeQuickActions.IsGroup(AProject) or not FileExists(AProject) then
+  if TAtlasPageRules.QuickActions.IsGroup(AProject) or not FileExists(AProject) then
   begin
     Exit;
   end;
@@ -761,11 +762,11 @@ begin
       Exit;
     end;
   end;
-  Result := TAtlasWelcomeQuickActions.ReadTargets(mText);
+  Result := TAtlasPageRules.QuickActions.ReadTargets(mText);
   // Vorgabe: zuletzt benutzt (Abschnitt "build" der Zusammenfassung), wenn das Projekt sie noch kennt.
   if TAtlasProjectSummaries.Load(TAtlasIdeProjectSummaries.Folder, AProject, mSummary) and mSummary.Build.Known then
   begin
-    TAtlasWelcomeQuickActions.ChooseTarget(Result, mSummary.Build.Configuration, mSummary.Build.Platform,
+    TAtlasPageRules.QuickActions.ChooseTarget(Result, mSummary.Build.Configuration, mSummary.Build.Platform,
       AConfiguration, APlatform);
   end;
 end;
@@ -789,7 +790,7 @@ begin
     Exit;
   end;
   mList := [AProject];
-  if TAtlasWelcomeQuickActions.IsGroup(AProject) then
+  if TAtlasPageRules.QuickActions.IsGroup(AProject) then
   begin
     mList := GroupMembers(AProject);
   end;
@@ -806,7 +807,7 @@ var
   mFound: string;
   mCandidates: TArray<string>;
 begin
-  mFound := TAtlasWelcomeQuickActions.TestProjectFor(AProject,
+  mFound := TAtlasPageRules.QuickActions.TestProjectFor(AProject,
     function(const AFileName: string): Boolean
     begin
       Result := FileExists(AFileName);
@@ -871,7 +872,7 @@ begin
   Result := nil;
   AActive := '';
   // Eine Gruppe startet ihr aktives Projekt mit dessen Auswahl (erst nach dem Öffnen bekannt).
-  if TAtlasWelcomeQuickActions.IsGroup(AProject) or not Assigned(Hooks.OnProfiles) then
+  if TAtlasPageRules.QuickActions.IsGroup(AProject) or not Assigned(Hooks.OnProfiles) then
   begin
     Exit;
   end;
@@ -891,7 +892,7 @@ begin
   if EnsureOpen(AProject, mReason) then
   begin
     mTarget := AProject;
-    if TAtlasWelcomeQuickActions.IsGroup(AProject) then
+    if TAtlasPageRules.QuickActions.IsGroup(AProject) then
     begin
       mTarget := ActiveProjectOf(AProject);
     end;
@@ -998,9 +999,9 @@ begin
     Exit;
   end;
   mVcs := FProjects.VcsOf(AProject);
-  mUpdate := TAtlasWelcomeQuickActions.IsUpdate(mVcs);
+  mUpdate := TAtlasPageRules.QuickActions.IsUpdate(mVcs);
   // Der Knopf ist dann gesperrt; aus dem Kontextmenü bzw. der Taste noch einmal prüfen.
-  if TAtlasWelcomeQuickActions.PullBlock(mVcs) = TAtlasPullBlock.LocalChanges then
+  if TAtlasPageRules.QuickActions.PullBlock(mVcs) = TAtlasPullBlock.LocalChanges then
   begin
     FMessage.Say(TAtlasStrings.Fmt(TAtlasTextId.WelcomeQuickMsgPullBlocked, [NameOf(AProject)]));
     Exit;
@@ -1017,7 +1018,7 @@ begin
     procedure
     begin
       mOutcome := TAtlasVcsPull.Pull(TAtlasIdeVcs.ForFolder(mDir,
-        TAtlasIdeVcs.AtLeast(TAtlasWelcomeQuickActions.cPullTimeoutMs)), mIgnore, mReason);
+        TAtlasIdeVcs.AtLeast(cAtlasQuickPullTimeoutMs)), mIgnore, mReason);
     end,
     procedure
     begin
@@ -1051,7 +1052,8 @@ end;
 
 function TAtlasIdeQuickActions.ConsoleProgram: string;
 begin
-  Result := TAtlasWelcomeQuickActions.NormalizedConsole(TAtlasWelcomeSettings.Current.WelcomePageQuickActionsConsole);
+  Result := TAtlasPageRules.QuickActions.NormalizedConsole(
+    TAtlasWelcomeSettings.Current.WelcomePageQuickActionsConsole);
 end;
 
 end.

@@ -101,7 +101,7 @@ end;
 class function TAtlasIdeUnitSources.Fetch(const AProject: string; AAll: Boolean;
   const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
 begin
-  Result := Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  Result := Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AAll), cTimeoutMs,
       procedure(AAnswer: string)
       var

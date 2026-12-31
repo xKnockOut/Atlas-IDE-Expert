@@ -56,7 +56,6 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 
-
 { TAtlasContinueTexts }
 
 class function TAtlasContinueTexts.TitleText(const AEntry: TAtlasContinueEntry): string;

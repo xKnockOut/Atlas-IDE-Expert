@@ -38,7 +38,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Memory,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline,
+  Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
   Atlas.Tests.DebugLogic;
 

@@ -78,16 +78,16 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.IDE.Welcome.Page.QuickActions,
+  Atlas.IDE.Welcome.Page.Internals.QuickActions,
   Atlas.IDE.Tracker.Issues.Internals.Naming,
-  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Scopes,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 { TAtlasIssueSettingsTests }

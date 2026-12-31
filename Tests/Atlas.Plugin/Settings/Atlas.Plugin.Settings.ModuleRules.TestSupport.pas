@@ -22,16 +22,16 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Bookmarks.Marks.Settings,
+  Atlas.IDE.Bookmarks.Marks.Internals.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
-  Atlas.IDE.Build.RunningProgram.Settings,
+  Atlas.IDE.Build.RunningProgram.Internals.Settings,
   Atlas.IDE.Build.Shell.Settings,
-  Atlas.IDE.Build.Tasks.Settings,
+  Atlas.IDE.Build.Tasks.Internals.Settings,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Settings,
+  Atlas.IDE.Debugger.Debug.Internals.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Folds.Hosting.Settings,
@@ -42,18 +42,18 @@ uses
   Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
-  Atlas.IDE.Editor.Typing.Settings,
+  Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Settings,
-  Atlas.IDE.Tests.Testing.Settings,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
-  Atlas.IDE.Tracker.Issues.Settings,
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Shell.Settings,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings;
 
 { TAllModuleRules }
 

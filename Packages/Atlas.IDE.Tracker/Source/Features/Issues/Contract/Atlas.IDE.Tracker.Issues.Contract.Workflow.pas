@@ -230,7 +230,7 @@ type
       const AText: string): TAtlasTrackerEndTime; static;
   end;
 
-  /// <summary>Entscheidungen des Beenden-Dialogs, die die Logik des Ablaufs trifft (Root): Änderung aus den
+  /// <summary>Entscheidungen des Beenden-Dialogs, die die Logik des Ablaufs trifft (Internals): Änderung aus den
   /// Feldern, Abschluss, Original eines Duplikats, in einer Ablehnung genanntes Feld und Fehlertexte.</summary>
   IAtlasEndRules = interface
     ['{3E7A9C14-58B2-4F06-A1D3-9C4E2B7F6A81}']

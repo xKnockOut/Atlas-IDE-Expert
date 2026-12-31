@@ -56,7 +56,7 @@ uses
   System.JSON,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Internals.Anthropic,
-  Atlas.IDE.Assistants.Ai.Catalog,
+  Atlas.IDE.Assistants.Ai.Internals.Catalog,
   Atlas.IDE.Assistants.Ai.TestSupport;
 
 function PromptOf(const AInstructions, ATask: string): TAtlasAiPrompt;

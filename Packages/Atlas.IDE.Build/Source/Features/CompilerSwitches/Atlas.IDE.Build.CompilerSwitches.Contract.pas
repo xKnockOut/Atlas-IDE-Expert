@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag des Fensters „Compiler-Schalter“ zwischen Kern und IDE-Seite: Zeilen, Ansicht, Entprellung und
 /// Logik.</summary>
 /// <remarks>
-/// Fenster „Compiler-Schalter“ (#558): Vertrag zwischen dem Kern (Atlas.IDE.Build.CompilerSwitches.View: Antwort
-/// lesen, Cursor entprellen) und der IDE-Seite (Hosting). Zeilen je Abschnitt mit Wert, Stand der .dproj,
+/// Fenster „Compiler-Schalter“ (#558): Vertrag zwischen dem Kern (Atlas.IDE.Build.CompilerSwitches.Providers.View:
+/// Antwort lesen, Cursor entprellen) und der IDE-Seite (Hosting). Zeilen je Abschnitt mit Wert, Stand der .dproj,
 /// Abweichung und Herkunft.</remarks>
 unit Atlas.IDE.Build.CompilerSwitches.Contract;
 
@@ -75,15 +75,14 @@ type
     property Character: Integer read GetCharacter;
   end;
 
-  /// <summary>Antwort von atlas/compilerSwitches lesen; False bei null oder unlesbarer Antwort. Läuft auch im
-  /// Hintergrund-Thread.</summary>
-  TAtlasCompilerSwitchesRead = reference to function(const AValue: TJSONValue;
-    out AView: TAtlasCompilerSwitchView): Boolean;
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasCompilerSwitchesLogic = record
-    Follow: IAtlasSwitchFollow;
-    Read: TAtlasCompilerSwitchesRead;
+  IAtlasCompilerSwitchesLogic = interface
+    ['{6A2942D9-60E1-464D-80EE-A82733705CC6}']
+    /// <summary>Neue Entprellung der Cursorbewegung, noch ohne Position.</summary>
+    function NewFollow: IAtlasSwitchFollow;
+    /// <summary>Antwort von atlas/compilerSwitches lesen; False bei null oder unlesbarer Antwort. Läuft auch im
+    /// Hintergrund-Thread.</summary>
+    function Read(const AValue: TJSONValue; out AView: TAtlasCompilerSwitchView): Boolean;
   end;
 
 implementation

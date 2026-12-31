@@ -83,7 +83,6 @@ type
     function HandleKey(AKey: Word; AShift: TShiftState): Boolean; virtual; abstract;
   end;
 
-
   TAtlasWelcomeFrame = class(TFrame)
   private
     FPendingUpdate: Boolean;

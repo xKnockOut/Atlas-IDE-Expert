@@ -18,10 +18,10 @@ uses
   Mcp.Server,
   Mcp.Internals.IdeDebug,
   Mcp.Internals.IdeQuestions,
-  Atlas.Text.IdeContext,
+  Atlas.Text.IdeContext.Contract,
   Mcp.Internals.IdeBuilds,
   Atlas.Common.Compiler.IdeBuild,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Contract.Workspace,
   Mcp.Contract.Process;
 
@@ -117,6 +117,7 @@ uses
   Mcp.Internals.IdeEdits,
   Mcp.Internals.IdeInbox,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.IdeContext,
   Atlas.Text.Json,
   Atlas.Text.Files,
   Atlas.Text.AppData,

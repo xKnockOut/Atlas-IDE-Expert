@@ -9,7 +9,7 @@
 ///   numberInProject,summary,customFields(name,value(name,presentation))
 ///   &amp;$top=&lt;Max&gt;. Die Abfrage ist die Suchsprache der YouTrack-Oberfläche
 ///   (Vorgabe "for: me #Unresolved", bei erkannter Sprache „Mir zugewiesen“
-///   aus Atlas.IDE.Tracker.Issues.Templates, #1263); mit Projektkürzel aus .atlas steht
+///   aus Atlas.IDE.Tracker.Issues.Internals.Templates, #1263); mit Projektkürzel aus .atlas steht
 ///   "project: &lt;Kürzel&gt;" davor, damit die Liste dieselben Issues zeigt wie die
 ///   Suche dort im Projekt.
 /// - Felder: Zustand (State, Status, Zustand), Priorität (Priority,
@@ -70,7 +70,7 @@
 ///   Issue zugeordnet hat ($type trennt sie), bei Status 400 einmal ohne die
 ///   Felder der Pull Requests, danach …/activities mit
 ///   PullRequestChangeCategory für Pull Requests und ihren Zustand; siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackDevelopment. Ohne Anbindung (404) ist die
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackDevelopment. Ohne Anbindung (404) ist die
 ///   Liste leer, kein Fehler.
 /// - Änderungen (#1271): GET &lt;url&gt;/api/issues?query=&lt;Umfang&gt; updated: &lt;Tag&gt;
 ///   .. *&amp;fields=idReadable,summary,updated über alle Projekte des Servers
@@ -85,35 +85,35 @@
 ///   {"text": …}; der Kommentar bettet die Bilder ein (![](Name)) und
 ///   verweist auf die übrigen Dateien ([Name](Name)).
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
-///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
+///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.Internals.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackOpenIssues.
 /// - Felder eines Issues (#2434, IAtlasTrackerIssueFields): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackFields.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackFields.
 /// - Verlauf eines Issues (#2451, IAtlasTrackerHistory): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackHistory.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackHistory.
 /// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
 ///   Zählen ohne Laden (#2440): erbt der Anbieter von
-///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryParts.
 /// - Befehl auf mehrere Issues (#3804, IAtlasTrackerBulkCommands): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackBulkParts.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackBulkParts.
 /// - Vom Vorfahren TAtlasYouTrackReads: der Bericht zum Sprint (#2441,
-///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.YouTrackReports,
+///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.Internals.YouTrackReports,
 ///   die eigenen Zeitbuchungen (IAtlasTrackerTimeReader), siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems, die Textfelder (#3640,
 ///   IAtlasTrackerTextFields), siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackTextFields, und von dessen Vorfahren die
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackTextFields, und von dessen Vorfahren die
 ///   Rechte (#2437, IAtlasTrackerRightsReader) aus dem Hub, siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackRights.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackRights.
 /// - Bilder von Personen (#2455, avatarUrl): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople.
 /// - Stimmen und Reaktionen (#2457, IAtlasTrackerReactions): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackReactions. Einzelheiten mit
 ///   TAtlasTrackerCall.Own fragen dafür zusätzlich nach dem eigenen
 ///   Anmeldenamen.
 /// - Sichtbarkeit von Kommentaren (#2436, IAtlasTrackerCommentGroups): Gruppen
 ///   lesen und beschränkt schreiben, siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackComments. Ohne eigene Wahl gilt bei
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackComments. Ohne eigene Wahl gilt bei
 ///   jedem Kommentar die Vorgabe des Tracker-Projekts (IAtlasCommentDefaults).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
@@ -125,10 +125,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackReads,
-  Atlas.IDE.Tracker.Issues.Sprint,
-  Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackReads,
+  Atlas.IDE.Tracker.Issues.Internals.Sprint,
+  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
@@ -276,14 +276,14 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
-  Atlas.IDE.Tracker.Issues.YouTrackChanges,
-  Atlas.IDE.Tracker.Issues.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.YouTrackBoards,
-  Atlas.IDE.Tracker.Issues.YouTrackComments,
-  Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
-  Atlas.IDE.Tracker.Issues.YouTrackFlow,
-  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
-  Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackChanges,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackBoards,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackComments,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkflow,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackFlow,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackOpenIssues,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackDevelopment;
 
 { TAtlasYouTrackTracker }
 

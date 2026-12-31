@@ -10,7 +10,7 @@
 /// Die Spalten „vorher (Median)“ und „Verlauf“ und der Filter gehören zum Vergleich mit den Läufen davor (#2398). Die
 /// Spalten „Setup“, „Ausführung“ und „TearDown“ (#2619) gibt es nur, wenn der Logger des Testprojekts sie getrennt
 /// geschrieben hat (AList.HasPhases); sonst bleibt es bei der Dauer.
-/// Die Zeilen kommen fertig aus Atlas.IDE.Tests.Testing.Durations; Doppelklick bzw.
+/// Die Zeilen kommen fertig aus Atlas.IDE.Tests.Testing.Internals.Durations; Doppelklick bzw.
 /// Eingabetaste schließt das Fenster und nennt die gewählte Zeile, springen
 /// tut der Aufrufer (Editor erst nach dem modalen Fenster).</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;

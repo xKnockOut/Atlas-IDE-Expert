@@ -63,7 +63,42 @@ type
     procedure HideTourBar;
   end;
 
+  /// <summary>Dienste von Base für einen Test: ein Projekt und ein Text für jede Datei, die letzte Meldung.</summary>
+  TTestMarksHost = class
+  public
+    /// <summary>Projekt jeder Datei.</summary>
+    Project: string;
+    /// <summary>Text jeder Datei; '' = Datei fehlt.</summary>
+    Text: string;
+    /// <summary>Letzte Meldung.</summary>
+    Said: string;
+    /// <summary>Dienste mit Project, Text und Said.</summary>
+    function Base: TAtlasMarksBase;
+  end;
+
 implementation
+
+{ TTestMarksHost }
+
+function TTestMarksHost.Base: TAtlasMarksBase;
+begin
+  Result := Default(TAtlasMarksBase);
+  Result.ProjectOf :=
+    function(const AFileName: string): string
+    begin
+      Result := Project;
+    end;
+  Result.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := Text;
+    end;
+  Result.Message :=
+    procedure(AText: string)
+    begin
+      Said := AText;
+    end;
+end;
 
 { TTestMarksIde }
 

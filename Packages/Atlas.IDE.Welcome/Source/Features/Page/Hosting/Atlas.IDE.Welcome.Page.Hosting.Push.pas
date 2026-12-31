@@ -18,7 +18,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Unsaved;
 
 type
   TAtlasPushDialog = class(TAtlasDialog)

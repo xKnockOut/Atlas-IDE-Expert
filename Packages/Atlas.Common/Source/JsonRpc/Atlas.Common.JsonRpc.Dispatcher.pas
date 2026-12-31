@@ -46,11 +46,8 @@ type
   /// (DispatchMessage), AResponse gehört dem Dispatcher.</summary>
   TJsonRpcResponseHandler = reference to procedure(const AResponse: TJSONObject);
 
-  /// <summary>Gilt die Bedingung, läuft ein normaler Handler nebenläufig (#874). Läuft in der
-  /// Nachrichtenschleife; eine Ausnahme zählt als False.</summary>
-  TJsonRpcConcurrentWhen = reference to function(const AParams: TJSONValue): Boolean;
-
-  TJsonRpcDispatcher = class
+  /// <summary>Verteiler der Nachrichten. Wer ihn anlegt, gibt ihn frei; Interface-Referenzen zählen nicht.</summary>
+  TJsonRpcDispatcher = class(TNoRefCountObject, IJsonRpcRegistrar)
   private
     FRequestHandlers: TDictionary<string, TJsonRpcRequestHandler>;
     FConcurrentHandlers: TDictionary<string, TJsonRpcConcurrentRequestHandler>;
@@ -90,7 +87,7 @@ type
     /// laufen darf; ein vorhandener Handler (auch ein normaler) wird ersetzt.
     /// </summary>
     procedure RegisterConcurrentRequest(const AMethod: string; const AHandler: TJsonRpcConcurrentRequestHandler);
-    /// <summary>Wie RegisterConcurrentRequest für einen Handler, der das Abbruchsignal nicht braucht.</summary>
+    /// <inheritdoc/>
     procedure RegisterConcurrentPlain(const AMethod: string; const AHandler: TJsonRpcRequestHandler);
     /// <summary>Registriert den Handler einer Benachrichtigung; ein vorhandener wird ersetzt.</summary>
     procedure RegisterNotification(const AMethod: string; const AHandler: TJsonRpcNotificationHandler);

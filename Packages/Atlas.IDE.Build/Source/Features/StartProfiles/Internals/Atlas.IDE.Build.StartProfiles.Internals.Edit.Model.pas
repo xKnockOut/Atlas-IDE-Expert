@@ -2,7 +2,7 @@
 /// Mängel.</summary>
 /// <remarks>
 /// Startprofile bearbeiten (#2300), Stand des Dialogs ohne VCL und Open Tools API (IAtlasStartEditModel in
-/// Atlas.IDE.Build.StartProfiles.Edit.Contract).
+/// Atlas.IDE.Build.StartProfiles.Contract.Edit).
 /// - Die Zeilen sind die Profile der Auswahl (Atlas.Plugin.StartProfiles.Store.Merge): erst die gemeinsamen aus der
 ///   .atlas, nur lesbar, dann die persönlichen. Ein persönliches Profil, das ein gemeinsames gleichen Namens verdeckt,
 ///   ist keine Zeile; Atlas.IDE.Build.StartProfiles.Internals.Flow.ReplacePersonal behält es.
@@ -20,7 +20,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract;
+  Atlas.IDE.Build.StartProfiles.Contract.Edit;
 
 type
   TAtlasStartEditModel = class(TInterfacedObject, IAtlasStartEditModel)

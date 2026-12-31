@@ -11,12 +11,9 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Continue;
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
-  TAtlasContinueSnapshot = Atlas.IDE.Welcome.Page.Contract.TAtlasContinueSnapshot;
-
   TAtlasIdeContinueEditor = class
   public
     /// <summary>Offene Reiter festhalten; AChanges (großgeschriebener Pfad → letzte Änderung) bekommt die
@@ -49,7 +46,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.ToolsApi.Results.Commands,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   /// <summary>Quelltext-Puffer der offenen Reiter (großgeschriebener Pfad) mit Reiter und Dateiname.</summary>
@@ -152,7 +150,7 @@ begin
     if AChanges.TryGetValue(mKey, mChange) then
     begin
       mText := TAtlasEditorBuffer.Text(mBuffer);
-      mChange.Method := TAtlasWelcomeContinue.MethodAt(mText, mChange.Line);
+      mChange.Method := TAtlasPageRules.Steps.MethodAt(mText, mChange.Line);
       AChanges.AddOrSetValue(mKey, mChange);
     end;
     if TPathKeys.Same(ASnapshot.Tabs[mPosition].FileName, ASnapshot.Active) then
@@ -161,7 +159,7 @@ begin
       begin
         mText := TAtlasEditorBuffer.Text(mBuffer);
       end;
-      ASnapshot.Tabs[mPosition].Method := TAtlasWelcomeContinue.MethodAt(mText, ASnapshot.Tabs[mPosition].Line);
+      ASnapshot.Tabs[mPosition].Method := TAtlasPageRules.Steps.MethodAt(mText, ASnapshot.Tabs[mPosition].Line);
     end;
   end;
 end;

@@ -43,12 +43,13 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Problems.Controller,
-  Atlas.IDE.Welcome.Page.OwnTileNumbers,
+  Atlas.IDE.Welcome.Page.Providers.OwnTileNumbers,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Text.WebAddress;
+  Atlas.Text.WebAddress,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileQueries;
 
 /// <summary>Zusammenfassung des Projekts AProject; leer ohne.</summary>
 function SummaryOf(const AProject: string): TAtlasProjectSummary;
@@ -94,10 +95,13 @@ begin
 end;
 
 class function TAtlasIdeOwnTileServices.NumbersOf(const AProject, ATestProject: string): TAtlasOwnTileNumbers;
+var
+  mCounts: IAtlasOwnTileCounts;
 begin
   Result := Default(TAtlasOwnTileNumbers);
-  TAtlasOwnTileCounts.CountFindings(TAtlasProblemsController.Current, ExtractFileDir(AProject), Result);
-  TAtlasOwnTileCounts.TakeSummaries(SummaryOf(AProject), SummaryOf(ATestProject),
+  mCounts := TAtlasOwnTileCounts.Create(TAtlasProblemsController.Current);
+  mCounts.CountFindings(ExtractFileDir(AProject), Result);
+  mCounts.TakeSummaries(SummaryOf(AProject), SummaryOf(ATestProject),
     SummaryOf(TAtlasIdeProjectSummaries.GroupOf(AProject)), Result);
 end;
 

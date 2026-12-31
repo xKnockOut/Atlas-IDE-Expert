@@ -14,7 +14,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CodeActions,
   Editing.Contract.CodeActions,
   Mcp.EditTools,

@@ -13,11 +13,11 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,
   DUnitX.TestFramework,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle der Knopfleiste für die Tests (auch für die Bereiche in Atlas.IDE.Welcome.Page.Hosting.Tests); merkt sich
@@ -112,7 +112,8 @@ uses
   Vcl.Menus,
   Vcl.ExtCtrls,
   Atlas.VersionControl.Repository.Pull,
-  Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts;
+  Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
+  Atlas.IDE.Welcome.Page.Internals.QuickActions;
 
 const
   cProjectOne = 'C:\P\Eins.dproj';

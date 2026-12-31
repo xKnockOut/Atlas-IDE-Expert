@@ -37,7 +37,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.VersionInfo.Contract,
-  Atlas.IDE.Build.VersionInfo.View,
+  Atlas.IDE.Build.VersionInfo.Providers.View,
   Atlas.IDE.Build.VersionInfo.Hosting.Service;
 
 type
@@ -109,12 +109,14 @@ end;
 /// <summary>Eigene Werte der Versionsoptionen einer Ebene.</summary>
 function LevelValues(const AProject: string; const ASite: TAtlasIdeOptionSite): TAtlasVersionLevel;
 var
+  mLogic: IAtlasVersionInfoLogic;
   mLevel: TAtlasVersionLevel;
   mOption, mValue: string;
 begin
   mLevel := Default(TAtlasVersionLevel);
   mLevel.Site := TAtlasVersionSite.Make(ASite.IsBase, ASite.Config, ASite.Platform);
-  for mOption in TAtlasVersionInfoView.OptionNames do
+  mLogic := TAtlasVersionInfoView.Create;
+  for mOption in mLogic.OptionNames do
   begin
     if TAtlasIdeOptionLevels.OwnValue(AProject, ASite.IsBase, ASite.Config, ASite.Platform, mOption, mValue) and
       (mValue <> '') then
@@ -191,11 +193,13 @@ end;
 
 class procedure TAtlasBuildShellVersionInfo.Start;
 var
+  mLogic: IAtlasVersionInfoLogic;
   mServices: TAtlasVersionInfoServices;
   mEvents: TAtlasCompileEvents;
 begin
   mServices := Default(TAtlasVersionInfoServices);
-  mServices.Logic := TAtlasVersionInfoView.Logic;
+  mLogic := TAtlasVersionInfoView.Create;
+  mServices.Logic := mLogic;
   mServices.Project :=
     function: string
     begin
@@ -206,7 +210,7 @@ begin
   mServices.AutoMode :=
     function: TAtlasVersionAutoMode
     begin
-      Result := TAtlasVersionInfoView.AutoModeOf(TAtlasBuildShellSettings.Current.DialogsVersionInfoAutoIncrement);
+      Result := mLogic.AutoModeOf(TAtlasBuildShellSettings.Current.DialogsVersionInfoAutoIncrement);
     end;
   mServices.Message := HostMessage;
   TAtlasIdeVersionInfo.Install(mServices);

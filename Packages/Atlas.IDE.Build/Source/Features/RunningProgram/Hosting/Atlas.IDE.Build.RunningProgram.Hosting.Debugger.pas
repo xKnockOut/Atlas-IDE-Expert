@@ -1,7 +1,7 @@
 ﻿/// <summary>Prozesse im Debugger der IDE; die Entscheidung lässt sie aus.</summary>
 /// <remarks>
 /// Laufendes Programm vor dem Build beenden (#551): Prozesse im Debugger der IDE. Sie bleiben unberührt; die
-/// Entscheidung (Atlas.IDE.Build.RunningProgram.Plan) lässt sie aus.</remarks>
+/// Entscheidung (Atlas.IDE.Build.RunningProgram.Internals.Plan) lässt sie aus.</remarks>
 unit Atlas.IDE.Build.RunningProgram.Hosting.Debugger;
 
 interface

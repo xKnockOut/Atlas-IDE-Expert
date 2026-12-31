@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag der Debug-Notiz: Daten des Halts, Werte, Texte und die Logik für Markdown und Dateinamen.</summary>
 /// <remarks>
 /// Vertrag der Debug-Notiz (#582) für das Hosting (#3093): Daten des Halts, Werte und Texte der Notiz; den
-/// Markdown-Text und den Dateinamen liefert TAtlasDebugNoteLogic (umgesetzt in Atlas.IDE.Debugger.Debug.Note).
-/// </remarks>
+/// Markdown-Text und den Dateinamen liefert IAtlasDebugNoteLogic (umgesetzt in
+/// Atlas.IDE.Debugger.Debug.Internals.Note).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Note;
 
 interface
@@ -81,44 +81,23 @@ type
     Events: TArray<string>;
   end;
 
-  /// <summary>Notiz als Markdown.</summary>
-  TAtlasDebugNoteMarkdown = reference to function(const AData: TAtlasDebugNoteData;
-    const ATexts: TAtlasDebugNoteTexts): string;
-
-  /// <summary>Dateiname „AStem-JJJJ-MM-TT-hhmm.md“; AStem in der Sprache der Oberfläche (debug-notiz, debug-note).
-  /// </summary>
-  TAtlasDebugNoteFileName = reference to function(const AStem: string; ATime: TDateTime): string;
-
-  /// <summary>Exception-Verlauf als Text zum Anhängen: höchstens AMax Einträge (in der Reihenfolge von
-  /// AExceptions) wie „Kopieren“ im Fenster, durch Leerzeilen getrennt, Geheimnisse ausgeblendet.</summary>
-  TAtlasDebugNoteHistoryText = reference to function(const AExceptions: TAtlasDebugExceptions; AMax: Integer): string;
-
-  /// <summary>Leere Daten (Zeile 0, nichts gelesen).</summary>
-  TAtlasDebugNoteDataEmpty = reference to function: TAtlasDebugNoteData;
-
-
-  /// <summary>Zeilen der Notiz aus den Wurzeln von AList (höchstens cMaxValues): Wert, Fehlertext bzw.
-  /// ATexts.Unavailable/Pending; Teile strukturierter Werte (TAtlasEvalText.Parts, höchstens cMaxParts) eine
-  /// Stufe tiefer.</summary>
-  TAtlasDebugNoteValuesOf = reference to function(AList: IAtlasEvalList;
-    const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
-
   /// <summary>Logik der Notiz zum Halt für das Hosting.</summary>
-  TAtlasDebugNoteLogic = record
+  IAtlasDebugNoteLogic = interface
+    ['{271BC24C-EDCA-43AD-B887-EB06C59F007A}']
     /// <summary>Notiz als Markdown.</summary>
-    NoteMarkdown: TAtlasDebugNoteMarkdown;
+    function NoteMarkdown(const AData: TAtlasDebugNoteData; const ATexts: TAtlasDebugNoteTexts): string;
     /// <summary>Dateiname „AStem-JJJJ-MM-TT-hhmm.md“; AStem in der Sprache der Oberfläche (debug-notiz, debug-note).
     /// </summary>
-    NoteFileName: TAtlasDebugNoteFileName;
+    function NoteFileName(const AStem: string; ATime: TDateTime): string;
     /// <summary>Exception-Verlauf als Text zum Anhängen: höchstens AMax Einträge (in der Reihenfolge von
     /// AExceptions) wie „Kopieren“ im Fenster, durch Leerzeilen getrennt, Geheimnisse ausgeblendet.</summary>
-    NoteHistoryText: TAtlasDebugNoteHistoryText;
+    function NoteHistoryText(const AExceptions: TAtlasDebugExceptions; AMax: Integer): string;
     /// <summary>Leere Daten (Zeile 0, nichts gelesen).</summary>
-    EmptyNoteData: TAtlasDebugNoteDataEmpty;
+    function EmptyNoteData: TAtlasDebugNoteData;
     /// <summary>Zeilen der Notiz aus den Wurzeln von AList (höchstens cMaxValues): Wert, Fehlertext bzw.
     /// ATexts.Unavailable/Pending; Teile strukturierter Werte (TAtlasEvalText.Parts, höchstens cMaxParts) eine
     /// Stufe tiefer.</summary>
-    NoteValuesOf: TAtlasDebugNoteValuesOf;
+    function NoteValuesOf(AList: IAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
   end;
 
 implementation

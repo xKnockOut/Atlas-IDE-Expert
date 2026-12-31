@@ -3,18 +3,16 @@
 /// Frage nach der Zustimmung für eine selbst startende Projektaufgabe (F-13): zeigt Titel und Text (Name,
 /// Auslöser, Befehl, Argumente, Arbeitsordner; setzt die Shell zusammen) mit „Erlauben“, „Nicht jetzt“ (Vorgabe)
 /// und „Für dieses Projekt nie“. Esc und das Kreuz gelten als „Nicht jetzt“. Was die Antwort bewirkt, entscheidet
-/// TAtlasTaskTrust (Atlas.IDE.Build.Tasks.Trust). Nur im Hauptthread.</remarks>
+/// TAtlasTaskTrust (Atlas.IDE.Build.Tasks.Providers.Trust). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Tasks.Hosting.TrustDialog;
 
 interface
 
 uses
-  Atlas.IDE.Build.Tasks.Contract;
+  Atlas.IDE.Build.Tasks.Contract,
+  Atlas.IDE.Build.Tasks.Contract.Texts;
 
 type
-  /// <summary>Beschriftungen der drei Antworten.</summary>
-  TAtlasTaskTrustCaptions = array[TAtlasTaskTrustAnswer] of string;
-
   TAtlasIdeTaskTrustDialog = class
   public
     /// <summary>Fragt mit ATitle und AText; ACaptions beschriften die Antworten.</summary>

@@ -14,7 +14,7 @@ uses
 type
   TAtlasTrackerShellWindows = class
   public
-    /// <summary>Fenster, Dialoge und Dienste bei TAtlasTrackerViews anmelden; Anfragen an den Server laufen über
+    /// <summary>Fenster, Dialoge und Dienste der Umgebung des Moduls übergeben; Anfragen an den Server laufen über
     /// AScope.</summary>
     class procedure Install(const AScope: IAtlasModuleScope); static;
     /// <summary>Nach dem Abmelden: Fenster, Dialoge und Dienste loslassen.</summary>
@@ -24,13 +24,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
   Atlas.IDE.Tracker.Issues.Hosting.BulkDialog,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
@@ -50,7 +48,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
   Atlas.IDE.Tracker.Shell.IssueServices,
-  Atlas.IDE.Tracker.Shell.Services;
+  Atlas.IDE.Tracker.Shell.Services,
+  Atlas.IDE.Tracker.Issues.Providers.CommentRules,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 /// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base.</summary>
 function IssueMouse: TAtlasIssueMouseHooks;
@@ -72,7 +73,7 @@ function WindowsFor(const AScope: IAtlasModuleScope): TAtlasTrackerWindows;
 var
   mCommentRules: IAtlasCommentRules;
 begin
-  mCommentRules := TAtlasCommentRules.Create;
+  mCommentRules := TAtlasCommentRulesProvider.Create;
   Result := Default(TAtlasTrackerWindows);
   Result.Board := TAtlasBoardWindowView.Create;
   Result.Flow := TAtlasFlowWindowView.Create;
@@ -105,12 +106,12 @@ end;
 
 class procedure TAtlasTrackerShellWindows.Install(const AScope: IAtlasModuleScope);
 begin
-  TAtlasTrackerViews.Use(WindowsFor(AScope));
+  TAtlasTrackerShellEnvironment.UseWindows(WindowsFor(AScope));
 end;
 
 class procedure TAtlasTrackerShellWindows.Uninstall;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TAtlasTrackerShellEnvironment.UseWindows(Default(TAtlasTrackerWindows));
 end;
 
 end.

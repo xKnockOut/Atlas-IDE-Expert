@@ -23,9 +23,9 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
   Atlas.Common.Testing.TestCases,
-  Atlas.Common.Testing.TestCaseTable;
+  Atlas.Common.Testing.TestCaseTable,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   /// <summary>Befehl, der Dokumente über AReadText liest.</summary>
@@ -39,10 +39,10 @@ type
     cFormNames: array[TTestCaseForm] of string = ('classic', 'valuesOnly', 'named');
   public
     /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText); static;
+    class procedure Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText); static;
     /// <summary>Meldet ACommand nebenläufig an; AExecute bekommt AReadText (auch für Grenzwerte und Mutanten).
     /// </summary>
-    class procedure AttachReading(ACommands: TLspCommands; const ACommand: string;
+    class procedure AttachReading(const ACommands: IServerCommandRegistrar; const ACommand: string;
       const AExecute: TLspTestCasesExecute; const AReadText: TDocumentReadText); static;
     /// <summary>Tabelle als JSON. Der Aufrufer übernimmt das Objekt.</summary>
     class function TableToJson(const AUri: string; const ATable: TTestCaseTable): TJSONObject; static;
@@ -121,7 +121,7 @@ end;
 
 { TLspTestCases }
 
-class procedure TLspTestCases.AttachReading(ACommands: TLspCommands; const ACommand: string;
+class procedure TLspTestCases.AttachReading(const ACommands: IServerCommandRegistrar; const ACommand: string;
   const AExecute: TLspTestCasesExecute; const AReadText: TDocumentReadText);
 var
   mExecute: TLspTestCasesExecute;
@@ -136,7 +136,7 @@ begin
     end);
 end;
 
-class procedure TLspTestCases.Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText);
+class procedure TLspTestCases.Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText);
 begin
   AttachReading(ACommands, cCommand, Execute, AReadText);
 end;

@@ -7,7 +7,6 @@ uses
   Vcl.Menus,
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu;
 
 type
@@ -53,7 +52,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.Queries;
+  Atlas.IDE.Tracker.Issues.Internals.Queries,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 /// <summary>Zwei eigene Abfragen; mit ASaved dazu eine eigene und eine geteilte Suche von YouTrack.</summary>
 function ViewWith(ASaved: Boolean): TAtlasIssuesView;

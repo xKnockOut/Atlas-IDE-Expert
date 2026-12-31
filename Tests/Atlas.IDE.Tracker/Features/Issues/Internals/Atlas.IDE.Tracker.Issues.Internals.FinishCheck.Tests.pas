@@ -117,9 +117,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Settings,
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
   System.SysUtils,
-  Atlas.Plugin.Settings.Values.Issues,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.Internals.FinishCheck;
 

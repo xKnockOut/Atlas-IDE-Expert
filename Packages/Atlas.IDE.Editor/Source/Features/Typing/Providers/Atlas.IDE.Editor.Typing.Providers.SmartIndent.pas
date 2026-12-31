@@ -1,7 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen von „Einrückung beim Tippen“ als IAtlasSmartIndentRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.SmartIndent als IAtlasSmartIndentRules für den Editorteil bereit
-/// (#1827); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.SmartIndent und .Hosting.Ghost.
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.SmartIndent als IAtlasSmartIndentRules für den
+/// Editorteil bereit (#1827); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.SmartIndent und .Hosting.Ghost.
 /// </remarks>
 unit Atlas.IDE.Editor.Typing.Providers.SmartIndent;
 
@@ -43,7 +44,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.SmartIndent;
+  Atlas.IDE.Editor.Typing.Internals.SmartIndent;
 
 { TAtlasSmartIndentRules }
 

@@ -7,7 +7,7 @@ unit Atlas.IDE.Assistants.Access.Hosting.Texts;
 interface
 
 uses
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 {$SCOPEDENUMS ON}
 

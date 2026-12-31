@@ -9,6 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Build.Tasks.Contract.Setup,
   Atlas.IDE.Build.Tasks.Setup.Fakes;
 
 type
@@ -19,6 +20,8 @@ type
     FFake: TAtlasTaskSetupFake;
     FRoot: string;
     FLanguage: TAtlasLanguage;
+    /// <summary>Einrichtung der Projektaufgaben, wie die Shell sie dem Dialog gibt.</summary>
+    function NewSetup: IAtlasTaskSetup;
   public
     [Setup]
     procedure Setup;
@@ -46,10 +49,9 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Build.Tasks.Setup.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Flow,
-  Atlas.IDE.Build.Tasks.Setup.Model,
-  Atlas.IDE.Build.Tasks.Setup.Texts,
+  Atlas.IDE.Build.Tasks.Providers.Setup,
+  Atlas.IDE.Build.Tasks.Internals.Setup.Model,
+  Atlas.IDE.Build.Tasks.Hosting.SetupTexts,
   Atlas.IDE.Build.Tasks.Hosting.SetupLayout,
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
 
@@ -141,15 +143,20 @@ begin
   FRoot := '';
 end;
 
+function TAtlasTaskSetupDialogTests.NewSetup: IAtlasTaskSetup;
+begin
+  Result := TAtlasTaskSetup.Create;
+end;
+
 procedure TAtlasTaskSetupDialogTests.BuildsWithAllControls;
 var
   mPlan: TAtlasTaskSetupPlan;
   mModel: IAtlasTaskSetupModel;
   mDialog: TAtlasTaskSetupDialog;
 begin
-  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mPlan := NewSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
-  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, NewSetup),
     'Projektaufgaben einrichten', 'Gefunden in Tools/ (4)');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
@@ -177,9 +184,9 @@ var
   mModel: IAtlasTaskSetupModel;
   mDialog: TAtlasTaskSetupDialog;
 begin
-  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mPlan := NewSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
-  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, NewSetup),
     'Projektaufgaben einrichten', 'Gefunden in Tools/ (4)');
   try
     TAtlasDialogSmoke.Realize(mDialog);
@@ -205,9 +212,9 @@ var
   mDialog: TAtlasTaskSetupDialog;
   mIndex, mSum: Integer;
 begin
-  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mPlan := NewSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
-  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, NewSetup),
     'Projektaufgaben einrichten', cLongFound);
   try
     TAtlasDialogSmoke.Realize(mDialog);
@@ -232,9 +239,9 @@ var
   mModel: IAtlasTaskSetupModel;
   mDialog: TAtlasTaskSetupDialog;
 begin
-  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mPlan := NewSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
-  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, NewSetup),
     'Projektaufgaben einrichten', cLongFound);
   try
     TAtlasDialogSmoke.Realize(mDialog);
@@ -252,9 +259,9 @@ var
   mDialog: TAtlasTaskSetupDialog;
   mPPI, mFontHeight: Integer;
 begin
-  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mPlan := NewSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
-  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, NewSetup),
     'Projektaufgaben einrichten', cLongFound);
   try
     TAtlasDialogSmoke.Realize(mDialog);

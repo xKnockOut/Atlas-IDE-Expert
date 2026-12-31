@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag des Fensters „Projektänderungen“ zwischen Kern und IDE-Seite: Änderungen, Stand davor, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// Fenster „Projektänderungen“ (#561): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectChanges.View: Antwort lesen,
-/// Argumente bauen, „Rückgängig“ als neuer Wert) und der IDE-Seite (Hosting). Die Zeilen kommen fertig vom Server
-/// (atlas.server.projectChanges): je Änderung ein Text mit Konfiguration und Plattform; das Plugin wertet die
-/// Projektdatei nicht selbst aus.</remarks>
+/// Fenster „Projektänderungen“ (#561): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectChanges.Providers.View:
+/// Antwort lesen, Argumente bauen, „Rückgängig“ als neuer Wert) und der IDE-Seite (Hosting). Die Zeilen kommen fertig
+/// vom Server (atlas.server.projectChanges): je Änderung ein Text mit Konfiguration und Plattform; das Plugin wertet
+/// die Projektdatei nicht selbst aus.</remarks>
 unit Atlas.IDE.Build.ProjectChanges.Contract;
 
 interface
@@ -97,21 +97,24 @@ type
   TAtlasProjectChangesUndo = reference to function(const AProject: string;
     const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
 
-  /// <summary>Antwort von atlas.server.projectChanges lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasProjectChangesRead = reference to function(const AText: string; out ASet: TAtlasProjectChangeSet): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array: Projektdatei und Stand davor.</summary>
-  TAtlasProjectChangesArguments = reference to function(const AProject, AOldText: string): string;
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasProjectChangesLogic = record
-    Read: TAtlasProjectChangesRead;
-    Arguments: TAtlasProjectChangesArguments;
+  IAtlasProjectChangesLogic = interface
+    ['{2D34E796-18EF-4E08-9899-C90A62773A96}']
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
+    function Read(const AText: string; out ASet: TAtlasProjectChangeSet): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: Projektdatei und Stand davor.</summary>
+    function Arguments(const AProject, AOldText: string): string;
+    /// <summary>Text einer Projektdatei aus ihren Bytes (BOM wird erkannt, sonst UTF-8).</summary>
+    function TextOfBytes(const ABytes: TBytes): string;
+    /// <summary>Neuer Wert der Option auf einer Ebene, deren eigener Wert ACurrent ist; False, wenn die Änderung
+    /// dort nichts zum Zurücknehmen findet (Eintrag nicht in der Liste) oder keine Option ist.</summary>
+    function UndoValue(const AChange: TAtlasProjectChange; const ACurrent: string;
+      out ANew: string): Boolean;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasProjectChangesServices = record
-    Logic: TAtlasProjectChangesLogic;
+    Logic: IAtlasProjectChangesLogic;
     Run: TAtlasProjectChangesRun;
     Project: TAtlasProjectChangesProject;
     Baseline: TAtlasProjectChangesBaselineLoader;

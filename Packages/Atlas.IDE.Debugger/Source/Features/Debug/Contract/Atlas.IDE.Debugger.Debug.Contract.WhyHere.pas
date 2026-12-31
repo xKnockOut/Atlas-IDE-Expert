@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag von „Warum bin ich hier?“ (#1878) und der Vorhersage (#2169) für das Hosting (#3093): Blöcke und Teile
 /// der Antwort des Servers, Texte, IAtlasWhyHere und IAtlasForecast (umgesetzt in TAtlasWhyHere bzw.
-/// TAtlasForecast) und die Logik TAtlasDebugWhyHereLogic.</remarks>
+/// TAtlasForecast) und die Logik IAtlasDebugWhyHereLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 interface
@@ -136,70 +136,38 @@ type
     function Dimmed(const AFileName: string; ALine: Integer): Boolean;
   end;
 
-  /// <summary>Neues „Warum bin ich hier?“.</summary>
-  TAtlasWhyHereFactory = reference to function: IAtlasWhyHere;
-
-  /// <summary>Neue Vorhersage.</summary>
-  TAtlasForecastFactory = reference to function: IAtlasForecast;
-
-  /// <summary>Argumente des Befehls als JSON: [uri, line, depth].</summary>
-  TAtlasWhyHereArguments = reference to function(const AUri: string; ALine, ADepth: Integer): string;
-
-  /// <summary>Wie ReadAnswer, aus dem JSON-Text der Antwort; False bei leerem oder kaputtem Text.</summary>
-  TAtlasWhyHereReadAnswerText = reference to function(const AText: string; out ABlocks: TAtlasWhyHereBlocks): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON: [uri, line, lines].</summary>
-  TAtlasForecastArguments = reference to function(const AUri: string; ALine, ALines: Integer): string;
-
-  /// <summary>Antwort des Servers lesen; je Block seine Zweige an derselben Stelle in ABranches. False ohne
-  /// format 1 bzw. bei leerem oder kaputtem Text.</summary>
-  TAtlasForecastReadAnswerText = reference to function(const AText: string; out ABlocks: TAtlasWhyHereBlocks;
-    out ABranches: TArray<TAtlasForecastBranches>): Boolean;
-
-  /// <summary>Nächster Teil zum Auswerten: erst „Warum bin ich hier?“ (AWhy), dann die Vorhersage
-  /// (AForecast, AIsForecast = True). False, wenn nichts mehr aussteht.</summary>
-  TAtlasWhyHereFlowNextOf = reference to function(const AWhy: IAtlasWhyHere; const AForecast: IAtlasForecast;
-    out ARef: TAtlasWhyHereRef; out AIsForecast: Boolean): Boolean;
-
-  /// <summary>Text am Zeilenende: „Warum bin ich hier?“, dann die Vorhersage; '' ohne beide.</summary>
-  TAtlasWhyHereFlowLineText = reference to function(const AWhyText, AForecastText: string): string;
-
-  /// <summary>Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage, wenn die Zeile eine hat.</summary>
-  TAtlasWhyHereFlowClick = reference to function(ACallCount: Integer; const AForecastText: string): TAtlasWhyHereClick;
-
   /// <summary>Zeigt etwas anderes schon das Ergebnis der Bedingung in Zeile ALine (ab 0) von AFileName? Die
   /// zerlegte Bedingung (#3927).</summary>
   TAtlasWhyHereCovered = reference to function(const AFileName: string; ALine: Integer): Boolean;
 
-  /// <summary>Hinweis AText der Vorhersage in Zeile ALine von AFileName; '', solange ACovered für sie zutrifft.
-  /// </summary>
-  TAtlasWhyHereFlowForecastText = reference to function(const AText: string; const ACovered: TAtlasWhyHereCovered;
-    const AFileName: string; ALine: Integer): string;
-
   /// <summary>Logik von „Warum bin ich hier?“ und der Vorhersage für das Hosting.</summary>
-  TAtlasDebugWhyHereLogic = record
+  IAtlasDebugWhyHereLogic = interface
+    ['{BC7FDC0C-C97F-404B-BC54-9F38E8705087}']
     /// <summary>Neues „Warum bin ich hier?“ (TAtlasWhyHere).</summary>
-    NewWhyHere: TAtlasWhyHereFactory;
+    function NewWhyHere: IAtlasWhyHere;
     /// <summary>Neue Vorhersage (TAtlasForecast).</summary>
-    NewForecast: TAtlasForecastFactory;
+    function NewForecast: IAtlasForecast;
     /// <summary>Argumente des Befehls als JSON: [uri, line, depth].</summary>
-    WhyHereArguments: TAtlasWhyHereArguments;
+    function WhyHereArguments(const AUri: string; ALine, ADepth: Integer): string;
     /// <summary>Wie ReadAnswer, aus dem JSON-Text der Antwort; False bei leerem oder kaputtem Text.</summary>
-    WhyHereReadAnswerText: TAtlasWhyHereReadAnswerText;
+    function WhyHereReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks): Boolean;
     /// <summary>Argumente des Befehls als JSON: [uri, line, lines].</summary>
-    ForecastArguments: TAtlasForecastArguments;
+    function ForecastArguments(const AUri: string; ALine, ALines: Integer): string;
     /// <summary>Antwort des Servers lesen; je Block seine Zweige an derselben Stelle in ABranches. False ohne
     /// format 1 bzw. bei leerem oder kaputtem Text.</summary>
-    ForecastReadAnswerText: TAtlasForecastReadAnswerText;
+    function ForecastReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks;
+      out ABranches: TArray<TAtlasForecastBranches>): Boolean;
     /// <summary>Nächster Teil zum Auswerten: erst „Warum bin ich hier?“ (AWhy), dann die Vorhersage
     /// (AForecast, AIsForecast = True). False, wenn nichts mehr aussteht.</summary>
-    WhyHereNextOf: TAtlasWhyHereFlowNextOf;
+    function WhyHereNextOf(const AWhy: IAtlasWhyHere; const AForecast: IAtlasForecast; out ARef: TAtlasWhyHereRef;
+      out AIsForecast: Boolean): Boolean;
     /// <summary>Text am Zeilenende: „Warum bin ich hier?“, dann die Vorhersage; '' ohne beide.</summary>
-    WhyHereLineText: TAtlasWhyHereFlowLineText;
+    function WhyHereLineText(const AWhyText, AForecastText: string): string;
     /// <summary>Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage, wenn die Zeile eine hat.</summary>
-    WhyHereClick: TAtlasWhyHereFlowClick;
+    function WhyHereClick(ACallCount: Integer; const AForecastText: string): TAtlasWhyHereClick;
     /// <summary>Hinweis der Vorhersage; '' in den Zeilen der zerlegten Bedingung.</summary>
-    WhyHereForecastText: TAtlasWhyHereFlowForecastText;
+    function WhyHereForecastText(const AText: string; const ACovered: TAtlasWhyHereCovered; const AFileName: string;
+      ALine: Integer): string;
   end;
 
 implementation

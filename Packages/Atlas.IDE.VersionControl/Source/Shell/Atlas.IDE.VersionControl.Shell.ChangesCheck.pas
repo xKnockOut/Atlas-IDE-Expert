@@ -50,7 +50,6 @@ uses
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
-  Atlas.IDE.VersionControl.ChangesCheck.Protocol,
   Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Notice,
@@ -260,8 +259,10 @@ end;
 procedure TRunningChangesCheck.AddWork(var AServices: TAtlasChangesCheckServices);
 var
   mVcs: IAtlasVcsService;
+  mCommand: string;
 begin
   mVcs := FVcs;
+  mCommand := AServices.Plan.Command;
   AServices.Marker :=
     function(AProject: string): string
     begin
@@ -270,7 +271,7 @@ begin
   AServices.Ask :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
-      Result := TAtlasVcsServerAsk.Run(FScope, TAtlasFeature.ChangesCheck, TAtlasChangesCheckProtocol.cCommand,
+      Result := TAtlasVcsServerAsk.Run(FScope, TAtlasFeature.ChangesCheck, mCommand,
         AArguments, cServerMs, ADone);
     end;
   AServices.Work :=

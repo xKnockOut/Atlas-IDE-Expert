@@ -11,15 +11,15 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
   TAtlasTrackerCodeLinkHooks = class
   public
     /// <summary>Haken für TAtlasIdeCodeLinks und TAtlasIdeBlameLinks; ASession liefert „Meine Issues“, solange es
     /// läuft (sonst nil).</summary>
-    class function Hooks(const ASession: TFunc<TAtlasIdeIssues>): TAtlasCodeLinksHooks; static;
+    class function Hooks(const ASession: TFunc<IAtlasIssuesSession>): TAtlasCodeLinksHooks; static;
   end;
 
 implementation
@@ -33,15 +33,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.CodeLinkPlan,
-  Atlas.IDE.Tracker.Issues.BlameLinks,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Issues.Providers.BlameLinks,
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.Settings,
-  Atlas.IDE.Tracker.Issues.Contract.Settings,
-  Atlas.IDE.Tracker.Issues.Providers.Settings;
+  Atlas.IDE.Tracker.Issues.Providers.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.CodeLinkRules;
 
 /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275).</summary>
 procedure AddResults(var AHooks: TAtlasCodeLinksHooks);
@@ -64,56 +61,55 @@ begin
 end;
 
 /// <summary>Tracker, Vorschau und Kurzabfrage aus „Meine Issues“.</summary>
-procedure AddLookups(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
+procedure AddLookups(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<IAtlasIssuesSession>);
 begin
   AHooks.Target :=
     function(out ATarget: TAtlasTrackerTarget): Boolean
     var
-      mIssues: TAtlasIdeIssues;
+      mIssues: IAtlasIssuesSession;
     begin
       ATarget := TAtlasTrackerTarget.Create('', '', '', '');
       mIssues := ASession();
-      Result := (mIssues <> nil) and mIssues.Commands.CodeTarget(ATarget);
+      Result := (mIssues <> nil) and mIssues.CodeTarget(ATarget);
     end;
   AHooks.Lookups :=
     function: IAtlasIssueLookups
     var
-      mIssues: TAtlasIdeIssues;
+      mIssues: IAtlasIssuesSession;
     begin
       Result := nil;
       mIssues := ASession();
-      if (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
+      if mIssues <> nil then
       begin
-        Result := TAtlasIssueLookupsAccess.Create(mIssues.Services.Preview.Parts.Lookups);
+        Result := mIssues.Lookups;
       end;
     end;
   AHooks.PreviewActive :=
     function: Boolean
     begin
-      Result := TAtlasIdeIssuePreview.Active;
+      Result := TAtlasIssuesSettingsAccess.Settings.PreviewOffered;
     end;
 end;
 
 /// <summary>Pull Requests zu einem Commit (#2588), solange issues.blame.pullRequests an ist.</summary>
-procedure AddCommitPulls(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
+procedure AddCommitPulls(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<IAtlasIssuesSession>);
 begin
   AHooks.CommitPulls :=
     function: IAtlasCommitPulls
     var
-      mIssues: TAtlasIdeIssues;
+      mIssues: IAtlasIssuesSession;
     begin
       Result := nil;
       mIssues := ASession();
-      if TAtlasTrackerShellSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and
-        (mIssues.Services.Preview <> nil) then
+      if TAtlasTrackerShellSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) then
       begin
-        Result := mIssues.Services.Preview.Parts.CommitPulls;
+        Result := mIssues.CommitPulls;
       end;
     end;
 end;
 
 /// <summary>Vorschau, Browser und „Beginnen“ wie in „Meine Issues“.</summary>
-procedure AddActions(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
+procedure AddActions(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<IAtlasIssuesSession>);
 begin
   AHooks.Show :=
     procedure(const ATarget: TAtlasTrackerTarget; const AKey: string)
@@ -142,19 +138,19 @@ begin
   AHooks.CanStart :=
     function: Boolean
     begin
-      Result := (ASession() <> nil) and ASession().Context.CanStart;
+      Result := (ASession() <> nil) and ASession().CanStart;
     end;
 end;
 
 { TAtlasTrackerCodeLinkHooks }
 
-class function TAtlasTrackerCodeLinkHooks.Hooks(const ASession: TFunc<TAtlasIdeIssues>): TAtlasCodeLinksHooks;
+class function TAtlasTrackerCodeLinkHooks.Hooks(const ASession: TFunc<IAtlasIssuesSession>): TAtlasCodeLinksHooks;
 begin
   Result := Default(TAtlasCodeLinksHooks);
   Result.CommitPattern :=
     function: string
     begin
-      Result := (TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).CommitPattern;
+      Result := TAtlasIssuesSettingsAccess.Settings.CommitPattern;
     end;
   Result.Rules := TAtlasCodeLinkRules.Create;
   Result.BlameRules := TAtlasBlameRules.Create;

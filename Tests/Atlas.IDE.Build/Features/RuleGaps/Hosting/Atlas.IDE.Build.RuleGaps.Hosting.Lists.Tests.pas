@@ -60,7 +60,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Controls,
-  Atlas.IDE.Build.RuleGaps.View,
+  Atlas.IDE.Build.RuleGaps.Providers.View,
   Atlas.IDE.Build.RuleGaps.Hosting.Layout;
 
 function SiteOf(const AFileName: string; ALine: Integer; const AMessage, ASnippet: string): TAtlasRuleGapSite;
@@ -134,6 +134,8 @@ end;
 { TAtlasRuleGapListsTests }
 
 procedure TAtlasRuleGapListsTests.Setup;
+var
+  mLogic: IAtlasRuleGapLogic;
 begin
   FChanges := 0;
   FJumps := 0;
@@ -141,7 +143,8 @@ begin
   FForm.ClientWidth := FForm.ScaleValue(560);
   FForm.ClientHeight := FForm.ScaleValue(400);
   FForm.HandleNeeded;
-  FLists := TAtlasRuleGapLists.CreateLists(FForm, FForm, TAtlasRuleGapView.Logic.Mark, Events);
+  mLogic := TAtlasRuleGapView.Create;
+  FLists := TAtlasRuleGapLists.CreateLists(FForm, FForm, mLogic, Events);
 end;
 
 procedure TAtlasRuleGapListsTests.TearDown;

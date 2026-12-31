@@ -35,7 +35,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.View,
+  Atlas.IDE.Build.ProjectOptions.Providers.View,
   Atlas.IDE.Build.ProjectOptions.Hosting.Service;
 
 var
@@ -139,7 +139,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasProjectOptionsServices);
-  mServices.Logic := TAtlasProjectOptionsReader.Logic;
+  mServices.Logic := TAtlasProjectOptionsReader.Create;
   mServices.Run := RunCommand;
   mServices.Projects := GroupProjects;
   mServices.Message := HostMessage;

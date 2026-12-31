@@ -1,8 +1,8 @@
 ﻿/// <summary>Kosten der tatsächlichen Änderung in der IDE: Verfolger, Serverbefehl beim Speichern und
 /// Statusfeld.</summary>
 /// <remarks>
-/// Kosten der tatsächlichen Änderung (#2636) in der IDE: setzt den Verfolger (Atlas.IDE.Build.ChangeCost.Tracking)
-/// mit allem zusammen, was nur die IDE und Base wissen:
+/// Kosten der tatsächlichen Änderung (#2636) in der IDE: setzt den Verfolger
+/// (Atlas.IDE.Build.ChangeCost.Providers.Tracking) mit allem zusammen, was nur die IDE und Base wissen:
 /// - Speichern einer Quelldatei (.pas, .dpr, .dpk) fragt den Server (atlas.interfaceChange, nebenläufig zu anderen
 ///   Befehlen, im Hintergrund) nach Fingerabdruck und Neuübersetzungsmenge; die Antwort setzt das Statusfeld
 ///   „Neu übersetzen: n Units (~s)“.
@@ -48,8 +48,9 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Build.ChangeCost.Tracking,
+  Atlas.IDE.Build.ChangeCost.Contract,
   Atlas.IDE.Build.ChangeCost.Hosting.Texts,
+  Atlas.IDE.Build.ChangeCost.Providers.Tracking,
   Atlas.IDE.Build.Shell.InternalActions,
   Atlas.Text.AppData;
 
@@ -65,7 +66,7 @@ const
 var
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
-  GTracker: TAtlasChangeCostTracker;
+  GTracker: IAtlasChangeCostTracker;
 
 function MeasureFile: string;
 begin
@@ -201,7 +202,7 @@ begin
   GRegistration := nil;
   TAtlasIdeHost.SetStatusExtra(cStatusId, '');
   SaveMeasures;
-  FreeAndNil(GTracker);
+  GTracker := nil;
   GScope := nil;
 end;
 

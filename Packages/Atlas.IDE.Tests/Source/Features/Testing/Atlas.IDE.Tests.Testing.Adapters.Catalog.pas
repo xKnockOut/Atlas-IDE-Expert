@@ -5,11 +5,11 @@
 ///   darüber die Ergebnisse und die hängenden Tests dieser Sitzung. Ein Lauf einzelner Tests ersetzt die Datei; was sie
 ///   vorher sagte, bleibt in dieser Sitzung bekannt.
 /// - Auswahl: die Testmethoden aller Testunits der Projektgruppe, aus dem Stand, den auch das Fenster „Atlas-Tests“
-///   nutzt (Atlas.IDE.Tests.Testing.UnitScans). Was fehlt oder sich geändert hat, liest ein Auftrag im Hintergrund von
-///   der Platte (Atlas.IDE.Tests.Testing.UnitReading); so lange füllt sich „Tests wählen“ noch, und TryAllMethods sagt
+///   nutzt (Testing.Internals.UnitScans). Was fehlt oder sich geändert hat, liest ein Auftrag im Hintergrund von
+///   der Platte (Testing.Internals.UnitReading); so lange füllt sich „Tests wählen“ noch, und TryAllMethods sagt
 ///   False. Units mit ungespeichertem Text kommen jedes Mal aus dem Editor. Mit dem Modul endet der Auftrag.
 /// - Lauf: über den Läufer des Moduls; mit „Tests ausführen“ aus nennt RunTest den Grund.
-/// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.TestCatalog. Nur im Hauptthread.</remarks>
+/// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.Internals.TestCatalog. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.Adapters.Catalog;
 
 interface
@@ -20,16 +20,15 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.TestCatalog,
-  Atlas.IDE.Tests.Testing.UnitReading,
-  Atlas.IDE.Tests.Testing.UnitScans;
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.TestCatalog,
+  Atlas.IDE.Tests.Testing.Internals.UnitReading,
+  Atlas.IDE.Tests.Testing.Internals.UnitScans;
 
 type
   /// <summary>Testliste über die offenen Testprojekte.</summary>
   TAtlasIdeTestCatalog = class(TInterfacedObject, IAtlasTestCatalog)
   private
-    FTests: TFunc<TAtlasIdeTests>;
     FStates: TAtlasNamedTestStates;
     /// <summary>Abgelegte letzte Läufe.</summary>
     FStored: TAtlasStoredTestRuns;
@@ -55,9 +54,9 @@ type
     /// <summary>Läufer, der jetzt Tests starten kann; sonst nil mit Grund.</summary>
     function Ready(out AReason: string): TAtlasIdeTests;
   public
-    /// <summary>ATests liefert den Läufer; nil, solange „Tests ausführen“ aus ist. AScans: gelesene Units, mit dem
-    /// Läufer und dem Fenster „Atlas-Tests“ geteilt.</summary>
-    constructor Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
+    /// <summary>Testliste über den Läufer und die gelesenen Units des angemeldeten Moduls; den Stand der Units teilt
+    /// sie mit Läufer und Fenster „Atlas-Tests“.</summary>
+    constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
@@ -94,14 +93,15 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
   Atlas.IDE.Tests.Testing.Internals.Hang,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.LastRunStore,
-  Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.TestNavigation,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Internals.Host,
+  Atlas.IDE.Tests.Testing.Internals.LastRunStore,
+  Atlas.IDE.Tests.Testing.Internals.Projects,
+  Atlas.IDE.Tests.Testing.Internals.Session,
+  Atlas.IDE.Tests.Testing.Internals.TestNavigation,
+  Atlas.IDE.Tests.Testing.Internals.Texts;
 
 /// <summary>Zeilen der Datei AFileName von der Platte, ohne die IDE zu fragen; False, wenn sie sich nicht lesen lässt.
 /// </summary>
@@ -163,14 +163,13 @@ end;
 
 { TAtlasIdeTestCatalog }
 
-constructor TAtlasIdeTestCatalog.Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
+constructor TAtlasIdeTestCatalog.Create;
 begin
   inherited Create;
-  FTests := ATests;
   FStates := TAtlasNamedTestStates.Create;
-  FScans := AScans;
+  FScans := CurrentScans;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Build);
-  FReading := TAtlasTestUnitReading.Create(AScans, ReadingHooks(FJobs));
+  FReading := TAtlasTestUnitReading.Create(FScans, ReadingHooks(FJobs));
   FStored := TAtlasStoredTestRuns.Create(FStates,
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -189,7 +188,6 @@ begin
   FReading.Free;
   FStored.Free;
   FStates.Free;
-  FTests := nil;
   inherited Destroy;
 end;
 
@@ -205,7 +203,7 @@ begin
   begin
     FStored.Take(TAtlasIdeTestLastRun.FileOf(mProject));
   end;
-  mTests := FTests();
+  mTests := CurrentTests;
   if mTests <> nil then
   begin
     FStates.Take(mTests.Report.Cases,
@@ -237,7 +235,7 @@ var
   mCases: TArray<TTestCaseResult>;
 begin
   mCases := nil;
-  mTests := FTests();
+  mTests := CurrentTests;
   if mTests <> nil then
   begin
     mCases := mTests.Report.LastRun;
@@ -443,7 +441,7 @@ end;
 function TAtlasIdeTestCatalog.Ready(out AReason: string): TAtlasIdeTests;
 begin
   AReason := '';
-  Result := FTests();
+  Result := CurrentTests;
   if Result = nil then
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonTestsOff);

@@ -40,7 +40,7 @@ uses
   Atlas.Common.Compiler.Contract,
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.UnitSearch;
 
 { TShellUnitSearchTests }

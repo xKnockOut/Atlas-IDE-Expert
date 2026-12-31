@@ -38,7 +38,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeQuestions;
 
 function Arguments(const AJson: string): TJSONObject;

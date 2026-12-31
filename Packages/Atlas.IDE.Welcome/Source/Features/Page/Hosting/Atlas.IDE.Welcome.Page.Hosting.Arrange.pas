@@ -27,12 +27,9 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract;
 
 type
-  TAtlasWelcomeCatalogEntry = Atlas.IDE.Welcome.Page.Contract.Sources.TAtlasWelcomeCatalogEntry;
-
 {$SCOPEDENUMS ON}
   /// <summary>Teile der gezeichneten Leisten.</summary>
   TAtlasArrangePartKind = (Text, Edit, Layout, Column, Add, Reset, Hidden);

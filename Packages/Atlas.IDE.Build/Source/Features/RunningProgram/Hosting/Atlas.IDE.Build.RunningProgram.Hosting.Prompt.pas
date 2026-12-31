@@ -7,11 +7,10 @@ unit Atlas.IDE.Build.RunningProgram.Hosting.Prompt;
 
 interface
 
-{$SCOPEDENUMS ON}
+uses
+  Atlas.IDE.Build.RunningProgram.Contract;
 
 type
-  TAtlasRunningPromptChoice = (Keep, Stop, Always);
-
   TAtlasRunningPrompt = class
   public
     /// <summary>Fragt, ob AProgram (gefunden als AProcesses) beendet werden soll.</summary>
@@ -39,19 +38,19 @@ begin
   mDialog := TTaskDialog.Create(nil);
   try
     mDialog.Caption := 'Atlas';
-    mDialog.Title := TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.Title, [AProgram]);
-    mDialog.Text := TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.Text, [AProcesses]);
+    mDialog.Title := TAtlasRunningPromptTexts.Fmt(TAtlasRunningPromptTextId.Title, [AProgram]);
+    mDialog.Text := TAtlasRunningPromptTexts.Fmt(TAtlasRunningPromptTextId.Text, [AProcesses]);
     mDialog.MainIcon := tdiWarning;
     mDialog.Flags := [tfAllowDialogCancellation];
     mButton := mDialog.Buttons.Add;
-    mButton.Caption := TAtlasRunningProgramTexts.Text(TAtlasRunningProgramTextId.Stop);
+    mButton.Caption := TAtlasRunningPromptTexts.Text(TAtlasRunningPromptTextId.Stop);
     mButton.ModalResult := cAnswerStop;
     mButton.Default := True;
     mButton := mDialog.Buttons.Add;
-    mButton.Caption := TAtlasRunningProgramTexts.Text(TAtlasRunningProgramTextId.Keep);
+    mButton.Caption := TAtlasRunningPromptTexts.Text(TAtlasRunningPromptTextId.Keep);
     mButton.ModalResult := cAnswerKeep;
     mButton := mDialog.Buttons.Add;
-    mButton.Caption := TAtlasRunningProgramTexts.Text(TAtlasRunningProgramTextId.Always);
+    mButton.Caption := TAtlasRunningPromptTexts.Text(TAtlasRunningPromptTextId.Always);
     mButton.ModalResult := cAnswerAlways;
     if not mDialog.Execute then
     begin

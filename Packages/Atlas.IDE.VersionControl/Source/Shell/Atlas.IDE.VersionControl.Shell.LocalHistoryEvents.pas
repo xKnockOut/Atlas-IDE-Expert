@@ -9,7 +9,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;
 
 type
   /// <summary>Verbindet die Ereignisse der IDE mit dem Aufzeichner.</summary>

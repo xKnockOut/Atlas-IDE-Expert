@@ -33,9 +33,15 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectChanges.Contract,
-  Atlas.IDE.Build.ProjectChanges.View,
+  Atlas.IDE.Build.ProjectChanges.Providers.View,
   Atlas.IDE.Build.ProjectChanges.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasProjectChangesLogic;
+begin
+  Result := TAtlasProjectChangesReader.Create;
+end;
 
 const
   cAnswer =
@@ -52,7 +58,7 @@ const
 
 function Sample: TAtlasProjectChangeSet;
 begin
-  Assert.IsTrue(TAtlasProjectChangesReader.FromText(cAnswer, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cAnswer, Result), 'Antwort lesbar');
 end;
 
 { TAtlasProjectChangesDialogTests }

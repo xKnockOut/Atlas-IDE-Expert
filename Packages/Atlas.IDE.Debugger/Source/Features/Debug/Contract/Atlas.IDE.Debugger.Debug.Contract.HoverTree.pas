@@ -2,8 +2,8 @@
 /// IAtlasHoverTree.</summary>
 /// <remarks>
 /// Aufklappbare Werte im Debug-Hover (#895) als Vertrag zwischen Logik und Hosting (#3093): Auswertung, Texte,
-/// IAtlasValueChanges und IAtlasHoverTree. Umgesetzt in Atlas.IDE.Debugger.Debug.HoverTree; das Hosting erreicht
-/// diese Logik über TAtlasDebugHoverTreeLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasValueChanges und IAtlasHoverTree. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.HoverTree; das Hosting
+/// erreicht diese Logik über IAtlasDebugHoverTreeLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.HoverTree;
 
 interface
@@ -78,24 +78,19 @@ type
     procedure SetAllowCalls(AValue: Boolean);
   end;
 
-  /// <summary>Neue, leere Ablage früherer Werte.</summary>
-  TAtlasValueChangesFactory = reference to function: IAtlasValueChanges;
-  /// <summary>Neuer Baum; AChanges vergleicht mit früheren Halten (nil = ohne).</summary>
-  TAtlasHoverTreeFactory = reference to function(const AChanges: IAtlasValueChanges): IAtlasHoverTree;
-  /// <summary>Parameter für atlas/expressionCompletion auf AExpression („Kunde.“) in AUri, Zeile ALine
-  /// (0-basiert).</summary>
-  TAtlasHoverTreeCompletionParams = reference to function(const AUri: string; ALine: Integer;
-    const AExpression: string): string;
-  /// <summary>Namen der Eigenschaften (ohne Felder) aus der Antwort von atlas/expressionCompletion; nil, wenn sie
-  /// fehlt oder kein JSON ist.</summary>
-  TAtlasHoverTreePropertiesOf = reference to function(const AAnswer: string): TArray<string>;
-
   /// <summary>Logik des Hover-Baums für das Hosting.</summary>
-  TAtlasDebugHoverTreeLogic = record
-    NewChanges: TAtlasValueChangesFactory;
-    NewTree: TAtlasHoverTreeFactory;
-    CompletionParams: TAtlasHoverTreeCompletionParams;
-    PropertiesOf: TAtlasHoverTreePropertiesOf;
+  IAtlasDebugHoverTreeLogic = interface
+    ['{00B8BDF2-B351-4200-BD1E-A27D379BFA41}']
+    /// <summary>Neue, leere Ablage früherer Werte.</summary>
+    function NewChanges: IAtlasValueChanges;
+    /// <summary>Neuer Baum; AChanges vergleicht mit früheren Halten (nil = ohne).</summary>
+    function NewTree(const AChanges: IAtlasValueChanges): IAtlasHoverTree;
+    /// <summary>Parameter für atlas/expressionCompletion auf AExpression („Kunde.“) in AUri, Zeile ALine
+    /// (0-basiert).</summary>
+    function CompletionParams(const AUri: string; ALine: Integer; const AExpression: string): string;
+    /// <summary>Namen der Eigenschaften (ohne Felder) aus der Antwort von atlas/expressionCompletion; nil, wenn sie
+    /// fehlt oder kein JSON ist.</summary>
+    function PropertiesOf(const AAnswer: string): TArray<string>;
   end;
 
 implementation

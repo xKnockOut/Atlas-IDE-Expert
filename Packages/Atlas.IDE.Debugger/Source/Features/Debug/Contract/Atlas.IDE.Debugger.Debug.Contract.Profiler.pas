@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Stichproben-Profiler (#2057) als Vertrag für Logik und Hosting (#3093): Befehle und Antworten des Servers, Ziel,
-/// Zeilen der Tabelle, der Knopf Start/Stopp und die Logik TAtlasDebugProfilerLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Profiler und .ProfilerFlow; das Hosting erreicht sie über TAtlasDebugProfilerSlot
+/// Zeilen der Tabelle, der Knopf Start/Stopp und die Logik IAtlasDebugProfilerLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.Profiler und .ProfilerFlow; das Hosting erreicht sie über TAtlasDebugProfilerSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
@@ -66,8 +66,6 @@ type
 
   {$SCOPEDENUMS OFF}
 
-  /// <summary>Argumente des Starts für ATarget.</summary>
-  TAtlasProfilerStartArguments = reference to function(const ATarget: TAtlasProfilerTarget): string;
   /// <summary>Antwort auf den Start lesen.</summary>
   TAtlasProfilerReadStart = reference to function(const AJson: string; out AAnswer: TAtlasProfilerStartAnswer):
     Boolean;
@@ -77,46 +75,44 @@ type
   /// <summary>Antwort auf das Stoppen lesen.</summary>
   TAtlasProfilerReadStop = reference to function(const AJson: string; out AAnswer: TAtlasProfilerStopAnswer):
     Boolean;
-  /// <summary>Zeilen je Methode; AOwnOnly ohne Bibliotheken.</summary>
-  TAtlasProfilerMethodRows = reference to function(const AProfile: TAtlasProfile; AOwnOnly: Boolean;
-    const AFormat: TFormatSettings): TArray<TAtlasProfileRow>;
-  /// <summary>Zeilen des Vergleichs zweier Läufe.</summary>
-  TAtlasProfilerCompareRows = reference to function(const ABefore, AAfter: TAtlasProfile; AOwnOnly: Boolean;
-    const AFormat: TFormatSettings): TArray<TAtlasProfileRow>;
-  /// <summary>Lauf vor ACurrent; '' ohne.</summary>
-  TAtlasProfilerPreviousRun = reference to function(const AFiles: TArray<string>; const ACurrent: string): string;
-  /// <summary>Titel eines Laufs aus dem Dateinamen.</summary>
-  TAtlasProfilerRunTitle = reference to function(const AFileName: string): string;
   /// <summary>Was der Knopf tut.</summary>
   TAtlasProfilerToggleOf = reference to function(ABusy, ARunning: Boolean; AProcessId: Cardinal):
     TAtlasProfilerToggle;
-  /// <summary>Wirkt der Befehl als Umschalter?</summary>
-  TAtlasProfilerActsAsToggle = reference to function(ABusy, ARunning: Boolean): Boolean;
-  /// <summary>Index des zu wählenden Laufs.</summary>
-  TAtlasProfilerSelectedRun = reference to function(const ARuns: TArray<string>; const ASelect: string): Integer;
-  /// <summary>Datei des Ergebnisses.</summary>
-  TAtlasProfilerResultFile = reference to function(const APath, AFileName: string): string;
-  /// <summary>Ist APath schon geladen?</summary>
-  TAtlasProfilerIsLoaded = reference to function(const ALoadedPath, APath: string): Boolean;
-  /// <summary>Zeile im Editor zur Zeile der Tabelle.</summary>
-  TAtlasProfilerEditorLine = reference to function(ALine: Integer): Integer;
 
   /// <summary>Logik des Profilers für das Hosting.</summary>
-  TAtlasDebugProfilerLogic = record
-    StartArguments: TAtlasProfilerStartArguments;
-    ReadStart: TAtlasProfilerReadStart;
-    ReadStatus: TAtlasProfilerReadStatus;
-    ReadStop: TAtlasProfilerReadStop;
-    MethodRows: TAtlasProfilerMethodRows;
-    CompareRows: TAtlasProfilerCompareRows;
-    PreviousRun: TAtlasProfilerPreviousRun;
-    RunTitle: TAtlasProfilerRunTitle;
-    Toggle: TAtlasProfilerToggleOf;
-    ActsAsToggle: TAtlasProfilerActsAsToggle;
-    SelectedRun: TAtlasProfilerSelectedRun;
-    ResultFile: TAtlasProfilerResultFile;
-    IsLoaded: TAtlasProfilerIsLoaded;
-    EditorLine: TAtlasProfilerEditorLine;
+  IAtlasDebugProfilerLogic = interface
+    ['{FF6C9A68-2C97-49E0-9D2A-1952A4A26873}']
+    /// <summary>Argumente des Starts für ATarget.</summary>
+    function StartArguments(const ATarget: TAtlasProfilerTarget): string;
+    /// <summary>False bei leerer oder kaputter Antwort.</summary>
+    function ReadStart(const AJson: string; out AAnswer: TAtlasProfilerStartAnswer): Boolean;
+    /// <summary>Liest die Antwort von atlas.server.profilerStatus; False bei ungültigem JSON.</summary>
+    function ReadStatus(const AJson: string; out AAnswer: TAtlasProfilerStatusAnswer): Boolean;
+    /// <summary>False auch ohne Datei (path und file leer).</summary>
+    function ReadStop(const AJson: string; out AAnswer: TAtlasProfilerStopAnswer): Boolean;
+    /// <summary>Zeilen je Methode; AOwnOnly ohne Bibliotheken.</summary>
+    function MethodRows(const AProfile: TAtlasProfile; AOwnOnly: Boolean;
+      const AFormat: TFormatSettings): TArray<TAtlasProfileRow>;
+    /// <summary>Zeilen des Vergleichs zweier Läufe.</summary>
+    function CompareRows(const ABefore, AAfter: TAtlasProfile; AOwnOnly: Boolean;
+      const AFormat: TFormatSettings): TArray<TAtlasProfileRow>;
+    /// <summary>Lauf vor ACurrent; '' ohne.</summary>
+    function PreviousRun(const AFiles: TArray<string>; const ACurrent: string): string;
+    /// <summary>Titel eines Laufs aus dem Dateinamen.</summary>
+    function RunTitle(const AFileName: string): string;
+    /// <summary>Was der Knopf „Messen“ gerade tut: starten, beenden oder nichts (beschäftigt bzw. ohne
+    /// Prozess).</summary>
+    function Toggle(ABusy, ARunning: Boolean; AProcessId: Cardinal): TAtlasProfilerToggle;
+    /// <summary>Wirkt der Befehl als Umschalter?</summary>
+    function ActsAsToggle(ABusy, ARunning: Boolean): Boolean;
+    /// <summary>Index des zu wählenden Laufs.</summary>
+    function SelectedRun(const ARuns: TArray<string>; const ASelect: string): Integer;
+    /// <summary>Datei des Ergebnisses.</summary>
+    function ResultFile(const APath, AFileName: string): string;
+    /// <summary>Ist APath schon geladen?</summary>
+    function IsLoaded(const ALoadedPath, APath: string): Boolean;
+    /// <summary>Zeile im Editor zur Zeile der Tabelle.</summary>
+    function EditorLine(ALine: Integer): Integer;
   end;
 
 implementation

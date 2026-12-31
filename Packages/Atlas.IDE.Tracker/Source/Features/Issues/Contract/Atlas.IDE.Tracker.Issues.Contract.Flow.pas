@@ -177,7 +177,7 @@ type
     Hidden: TProc;
   end;
 
-  /// <summary>Inhalt des Fensters „Atlas-Ablauf“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.IdeFlowMap)
+  /// <summary>Inhalt des Fensters „Atlas-Ablauf“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeFlowMap)
   /// sieht.</summary>
   IAtlasFlowView = interface
     /// <summary>Ereignisse des Inhalts setzen.</summary>

@@ -21,16 +21,16 @@ implementation
 uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
-  Atlas.IDE.Build.RunningProgram.Settings,
+  Atlas.IDE.Build.RunningProgram.Adapters.Participant,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.SettingsSection,
-  Atlas.IDE.Build.Tasks.Settings;
+  Atlas.IDE.Build.Tasks.Providers.Runner;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
 begin
   AScope.Own(TAtlasBuildOnOpenSettings.AddRule);
-  AScope.Own(TAtlasRunningProgramSettings.AddRule);
-  AScope.Own(TAtlasTasksSettings.AddRule);
+  AScope.Own(TAtlasRunningProgramParticipant.AddSettingsRule);
+  AScope.Own(TAtlasTaskRunner.AddSettingsRule);
   AScope.Own(TAtlasBuildShellSettings.AddRule);
   TAtlasBuildSettingsSection.ProvideIn(AScope);
 end;

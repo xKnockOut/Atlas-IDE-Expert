@@ -3,8 +3,8 @@
 /// <remarks>
 /// Füllt die Plätze für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
 /// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093,
-/// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic): ruft
-/// die Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+/// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic): erzeugt
+/// die Providers jedes Bereichs, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.Breakpoints;
 
 interface
@@ -17,52 +17,53 @@ procedure ReleaseBreakpointsLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointTags,
-  Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.Composition.Logpoint,
-  Atlas.IDE.Debugger.Debug.Composition.RunTo,
-  Atlas.IDE.Debugger.Debug.Composition.NextStatement,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreak,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointSets;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Providers.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Providers.Logpoint,
+  Atlas.IDE.Debugger.Debug.Providers.RunTo,
+  Atlas.IDE.Debugger.Debug.Providers.NextStatement,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreak,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.EventBreak,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointSets;
 
 procedure UseBreakpointsLogic;
 begin
-  UseBreakpointCheckLogic;
-  UseBreakpointRulesLogic;
-  UseBreakpointTagsLogic;
-  UseMethodBreakpointsLogic;
-  UseLogpointLogic;
-  UseRunToLogic;
-  UseNextStatementLogic;
-  UseDataBreakLogic;
-  UseDataBreakpointLogic;
-  UseInstanceBreakpointLogic;
-  UseEventBreakLogic;
-  UseBreakpointAnchorsLogic;
-  UseBreakpointSetsLogic;
+  TAtlasDebugBreakpointCheckSlot.Use(TAtlasBreakpointCheckLogic.Create);
+  TAtlasDebugBreakpointRulesSlot.Use(TAtlasBreakpointRulesLogic.Create);
+  TAtlasDebugBreakpointTagsSlot.Use(TAtlasBreakpointTagsLogic.Create);
+  TAtlasDebugMethodBreakpointsSlot.Use(TAtlasMethodBreakpointsLogic.Create);
+  TAtlasDebugLogpointSlot.Use(TAtlasLogpointLogic.Create);
+  TAtlasDebugRunToSlot.Use(TAtlasRunToLogic.Create);
+  TAtlasDebugNextStatementSlot.Use(TAtlasNextStatementLogic.Create);
+  TAtlasDebugDataBreakSlot.Use(TAtlasDataBreakLogic.Create);
+  TAtlasDebugDataBreakpointSlot.Use(TAtlasDataBreakpointLogic.Create);
+  TAtlasDebugInstanceBreakpointSlot.Use(TAtlasInstanceBreakpointLogic.Create);
+  TAtlasDebugEventBreakSlot.Use(TAtlasEventBreakLogic.Create);
+  TAtlasDebugBreakpointAnchorsSlot.Use(TAtlasBreakpointAnchorsLogic.Create);
+  TAtlasDebugBreakpointSetsSlot.Use(TAtlasBreakpointSetsLogic.Create);
 end;
 
 procedure ReleaseBreakpointsLogic;
 begin
-  ReleaseBreakpointSetsLogic;
-  ReleaseBreakpointAnchorsLogic;
-  ReleaseEventBreakLogic;
-  ReleaseInstanceBreakpointLogic;
-  ReleaseDataBreakpointLogic;
-  ReleaseDataBreakLogic;
-  ReleaseNextStatementLogic;
-  ReleaseRunToLogic;
-  ReleaseLogpointLogic;
-  ReleaseMethodBreakpointsLogic;
-  ReleaseBreakpointTagsLogic;
-  ReleaseBreakpointRulesLogic;
-  ReleaseBreakpointCheckLogic;
+  TAtlasDebugBreakpointSetsSlot.Release;
+  TAtlasDebugBreakpointAnchorsSlot.Release;
+  TAtlasDebugEventBreakSlot.Release;
+  TAtlasDebugInstanceBreakpointSlot.Release;
+  TAtlasDebugDataBreakpointSlot.Release;
+  TAtlasDebugDataBreakSlot.Release;
+  TAtlasDebugNextStatementSlot.Release;
+  TAtlasDebugRunToSlot.Release;
+  TAtlasDebugLogpointSlot.Release;
+  TAtlasDebugMethodBreakpointsSlot.Release;
+  TAtlasDebugBreakpointTagsSlot.Release;
+  TAtlasDebugBreakpointRulesSlot.Release;
+  TAtlasDebugBreakpointCheckSlot.Release;
 end;
 
 end.

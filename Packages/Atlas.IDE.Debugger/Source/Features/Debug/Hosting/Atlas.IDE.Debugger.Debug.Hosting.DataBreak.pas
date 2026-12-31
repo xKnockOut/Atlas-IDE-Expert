@@ -4,7 +4,7 @@
 /// Anhalten bei Datenzugriff (#870) im Debugger der IDE. Wo das Projekt auf
 /// Datenbanken und HTTP zugreift, rechnet der Server
 /// (atlas.server.dataAccessSites); Klassen, Ausdrücke und Entscheidung liegen in
-/// Atlas.IDE.Debugger.Debug.DataBreak(Watch), Dialog und Leiste in
+/// Atlas.IDE.Debugger.Debug.Internals.DataBreak(Watch), Dialog und Leiste in
 /// Atlas.IDE.Debugger.Debug.Hosting.DataBreakView. Hier bleiben:
 /// - Eintrag „Anhalten bei Datenzugriff …“ im Menü Start (RunMenu) und der
 ///   Befehl Atlas.BreakOnDataAccess; sichtbar nach debug.dataBreaks. Geht vor

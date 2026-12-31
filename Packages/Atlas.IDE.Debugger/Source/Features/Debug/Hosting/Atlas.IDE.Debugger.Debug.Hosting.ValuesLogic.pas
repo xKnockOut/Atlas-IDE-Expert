@@ -27,35 +27,35 @@ uses
 
 type
   /// <summary>Logik der Fenster „Auswerten“ und „Variablen“.</summary>
-  TAtlasDebugEvaluateSlot = TAtlasDebugLogic<TAtlasDebugEvaluateLogic>;
+  TAtlasDebugEvaluateSlot = TAtlasDebugLogic<IAtlasDebugEvaluateLogic>;
   /// <summary>Logik des Fensters „Variablen“.</summary>
-  TAtlasDebugVariablesSlot = TAtlasDebugLogic<TAtlasDebugVariablesLogic>;
+  TAtlasDebugVariablesSlot = TAtlasDebugLogic<IAtlasDebugVariablesLogic>;
   /// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke.</summary>
-  TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
+  TAtlasDebugDialogsSlot = TAtlasDebugLogic<IAtlasDebugDialogsLogic>;
   /// <summary>Logik der Visualisierer und der eigenen Wertdarstellung.</summary>
-  TAtlasDebugVisualizersSlot = TAtlasDebugLogic<TAtlasDebugVisualizersLogic>;
+  TAtlasDebugVisualizersSlot = TAtlasDebugLogic<IAtlasDebugVisualizersLogic>;
   /// <summary>Logik von „Werte ändern“.</summary>
-  TAtlasDebugEditValueSlot = TAtlasDebugLogic<TAtlasDebugEditValueLogic>;
+  TAtlasDebugEditValueSlot = TAtlasDebugLogic<IAtlasDebugEditValueLogic>;
   /// <summary>Logik der Inline-Werte.</summary>
-  TAtlasDebugInlineValuesSlot = TAtlasDebugLogic<TAtlasDebugInlineValuesLogic>;
+  TAtlasDebugInlineValuesSlot = TAtlasDebugLogic<IAtlasDebugInlineValuesLogic>;
   /// <summary>Logik der angehefteten Werte.</summary>
-  TAtlasDebugPinsSlot = TAtlasDebugLogic<TAtlasDebugPinsLogic>;
+  TAtlasDebugPinsSlot = TAtlasDebugLogic<IAtlasDebugPinsLogic>;
   /// <summary>Logik des Werteverlaufs aus Logpunkten.</summary>
-  TAtlasDebugValueSeriesSlot = TAtlasDebugLogic<TAtlasDebugValueSeriesLogic>;
+  TAtlasDebugValueSeriesSlot = TAtlasDebugLogic<IAtlasDebugValueSeriesLogic>;
   /// <summary>Logik der markierten Objekte (#839).</summary>
-  TAtlasDebugObjectMarksSlot = TAtlasDebugLogic<TAtlasDebugObjectMarksLogic>;
+  TAtlasDebugObjectMarksSlot = TAtlasDebugLogic<IAtlasDebugObjectMarksLogic>;
   /// <summary>Logik der Objektzählung (#858).</summary>
-  TAtlasDebugObjectCountSlot = TAtlasDebugLogic<TAtlasDebugObjectCountLogic>;
+  TAtlasDebugObjectCountSlot = TAtlasDebugLogic<IAtlasDebugObjectCountLogic>;
   /// <summary>Logik der Datenmenge als Tabelle (#3024).</summary>
-  TAtlasDebugDataSetTableSlot = TAtlasDebugLogic<TAtlasDebugDataSetTableLogic>;
+  TAtlasDebugDataSetTableSlot = TAtlasDebugLogic<IAtlasDebugDataSetTableLogic>;
   /// <summary>Logik des Hover-Baums (#895).</summary>
-  TAtlasDebugHoverTreeSlot = TAtlasDebugLogic<TAtlasDebugHoverTreeLogic>;
+  TAtlasDebugHoverTreeSlot = TAtlasDebugLogic<IAtlasDebugHoverTreeLogic>;
   /// <summary>Logik der Rückgabewerte (#844).</summary>
-  TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<TAtlasDebugReturnValuesLogic>;
+  TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<IAtlasDebugReturnValuesLogic>;
   /// <summary>Logik von „Parallel auswerten“ (#866).</summary>
-  TAtlasDebugParallelWatchSlot = TAtlasDebugLogic<TAtlasDebugParallelWatchLogic>;
+  TAtlasDebugParallelWatchSlot = TAtlasDebugLogic<IAtlasDebugParallelWatchLogic>;
   /// <summary>Logik von „kein Zugriff auf Wert“ (#840).</summary>
-  TAtlasDebugUnavailableSlot = TAtlasDebugLogic<TAtlasDebugUnavailableLogic>;
+  TAtlasDebugUnavailableSlot = TAtlasDebugLogic<IAtlasDebugUnavailableLogic>;
 
 implementation
 

@@ -31,13 +31,11 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.ContinueIssues,
-  Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle für „Zuletzt“ und „Gemerkt“: leer, „Gemerkt“ an.</summary>

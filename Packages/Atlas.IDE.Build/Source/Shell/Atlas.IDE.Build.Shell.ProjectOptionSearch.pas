@@ -39,7 +39,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptionsPage,
   Atlas.IDE.Build.ProjectOptionSearch.Contract,
-  Atlas.IDE.Build.ProjectOptionSearch.View,
+  Atlas.IDE.Build.ProjectOptionSearch.Providers.View,
   Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette,
   Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts,
   Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service;
@@ -65,14 +65,17 @@ begin
   Clipboard.AsText := AText;
 end;
 
-/// <summary>Projektoptionen von AProject öffnen und den Knoten wählen, den TAtlasOptionSearchPages.Score für die Seite
+/// <summary>Projektoptionen von AProject öffnen und den Knoten wählen, den die Rechnung (Score) für die Seite
 /// am besten bewertet.</summary>
 function OpenPage(const AProject: string; const ALeaves, AGroups: TArray<string>): Boolean;
+var
+  mLogic: IAtlasOptionSearchLogic;
 begin
+  mLogic := TAtlasOptionSearchReader.Create;
   Result := TAtlasIdeOptionsPage.Open(AProject,
     function(const AText: string; const AAncestors: TArray<string>): Integer
     begin
-      Result := TAtlasOptionSearchPages.Score(ALeaves, AGroups, AText, AAncestors);
+      Result := mLogic.Score(ALeaves, AGroups, AText, AAncestors);
     end);
 end;
 
@@ -84,7 +87,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasOptionSearchServices);
-  mServices.Logic := TAtlasOptionSearchReader.Logic;
+  mServices.Logic := TAtlasOptionSearchReader.Create;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string

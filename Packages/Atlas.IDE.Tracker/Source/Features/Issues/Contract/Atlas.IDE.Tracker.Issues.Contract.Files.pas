@@ -12,7 +12,7 @@
 ///   öffnen, Datei im Explorer zeigen.
 /// Die echten Umsetzungen liegen in Atlas.IDE.Tracker.Issues.Providers.LocalFiles und
 /// Atlas.IDE.Tracker.Issues.Providers.Shell; nur Atlas.IDE.Tracker.Shell.Composition (und
-/// die Tests) erzeugt sie und meldet sie bei Atlas.IDE.Tracker.Issues.Files an.</remarks>
+/// die Tests) erzeugt sie und meldet sie bei Atlas.IDE.Tracker.Issues.Internals.Files an.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Files;
 
 interface

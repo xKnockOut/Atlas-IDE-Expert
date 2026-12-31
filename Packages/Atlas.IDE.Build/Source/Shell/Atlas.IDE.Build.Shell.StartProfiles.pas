@@ -1,8 +1,8 @@
 ﻿/// <summary>Startprofile in der IDE: setzt den Ablauf mit Startoptionen, Meldungen, Fenster, Statusfeld und Takt
 /// zusammen.</summary>
 /// <remarks>
-/// Startprofile (#575) in der IDE: setzt den Ablauf (Atlas.IDE.Build.StartProfiles.Coordinator) mit dem zusammen, was
-/// nur die IDE kann: Startoptionen und .atlas aus Base, Meldungen, Fenster des Features
+/// Startprofile (#575) in der IDE: setzt den Ablauf (Atlas.IDE.Build.StartProfiles.Providers.Coordinator) mit dem
+/// zusammen, was nur die IDE kann: Startoptionen und .atlas aus Base, Meldungen, Fenster des Features
 /// (Atlas.IDE.Build.StartProfiles.Hosting.Service), Statusfeld und Takt. Den Ablauf gibt es auch ohne laufenden Teil
 /// StartProfiles (Willkommensseite, #764); er lebt bis zum Abmelden des Moduls (Release). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.StartProfiles;
@@ -10,13 +10,13 @@ unit Atlas.IDE.Build.Shell.StartProfiles;
 interface
 
 uses
-  Atlas.IDE.Build.StartProfiles.Coordinator;
+  Atlas.IDE.Build.StartProfiles.Contract;
 
 type
   TAtlasBuildShellStartProfiles = class
   public
     /// <summary>Ablauf der Startprofile; legt ihn beim ersten Aufruf an.</summary>
-    class function Coordinator: TAtlasStartProfileCoordinator; static;
+    class function Coordinator: IAtlasStartProfiles; static;
     /// <summary>Statusfeld und Takt anlegen (Teil StartProfiles der Feature-Tabelle).</summary>
     class procedure Start; static;
     /// <summary>Takt anhalten und das Statusfeld entfernen.</summary>
@@ -42,10 +42,10 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Build.Shell.Settings,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract,
-  Atlas.IDE.Build.StartProfiles.Edit.Texts,
+  Atlas.IDE.Build.StartProfiles.Contract.Edit,
   Atlas.IDE.Build.StartProfiles.Hosting.EditDialog,
   Atlas.IDE.Build.StartProfiles.Hosting.Service,
+  Atlas.IDE.Build.StartProfiles.Providers.Coordinator,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.TeamFile;
@@ -54,7 +54,7 @@ const
   cStartProfileExtra = 'startProfile';
 
 var
-  GStartProfiles: TAtlasStartProfileCoordinator;
+  GStartProfiles: IAtlasStartProfiles;
   GStartProfileTicker: TAtlasIdeStartProfileTicker;
   GTaskNames: TAtlasStartTaskNames;
 
@@ -204,9 +204,10 @@ begin
       end;
     end;
   AHost.EditProfiles :=
-    function(const AModel: IAtlasStartEditModel; const AProjectName: string): TAtlasStartEditOutcome
+    function(const AModel: IAtlasStartEditModel; const ATexts: TAtlasStartEditDialogTexts;
+      const AProjectName: string): TAtlasStartEditOutcome
     begin
-      Result := TAtlasStartEditDialog.Execute(AModel, TAtlasStartEditTexts.ForDialog, AProjectName);
+      Result := TAtlasStartEditDialog.Execute(AModel, ATexts, AProjectName);
     end;
 end;
 
@@ -236,7 +237,7 @@ end;
 
 { TAtlasBuildShellStartProfiles }
 
-class function TAtlasBuildShellStartProfiles.Coordinator: TAtlasStartProfileCoordinator;
+class function TAtlasBuildShellStartProfiles.Coordinator: IAtlasStartProfiles;
 begin
   if GStartProfiles = nil then
   begin
@@ -281,7 +282,7 @@ end;
 class procedure TAtlasBuildShellStartProfiles.Release;
 begin
   FreeAndNil(GStartProfileTicker);
-  FreeAndNil(GStartProfiles);
+  GStartProfiles := nil;
   GTaskNames := nil;
 end;
 

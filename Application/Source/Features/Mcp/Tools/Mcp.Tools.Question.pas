@@ -31,7 +31,7 @@ uses
   Mcp.Internals.IdeBuilds,
   Mcp.Internals.Confirm,
   Mcp.Contract.Workspace,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 function ToolAskUser(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 begin

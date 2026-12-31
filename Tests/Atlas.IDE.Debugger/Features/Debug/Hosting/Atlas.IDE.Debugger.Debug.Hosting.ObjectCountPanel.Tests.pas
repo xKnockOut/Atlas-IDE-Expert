@@ -38,7 +38,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Internals.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;

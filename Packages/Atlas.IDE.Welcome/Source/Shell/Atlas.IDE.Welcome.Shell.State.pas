@@ -24,9 +24,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.State,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Knöpfe der Kachel; gesetzt von der Komposition. nil = Knopf ohne Wirkung.</summary>
@@ -81,12 +80,14 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Welcome.Page.Hosting.State;
+  Atlas.IDE.Welcome.Page.Hosting.State,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 var
   // Laufende Quelle; für Arbeit, die über die Nachrichtenschleife kommt.
@@ -126,7 +127,7 @@ begin
     Exit;
   end;
   mNext := Rows;
-  mSignature := TAtlasWelcomeState.Signature(mNext);
+  mSignature := TAtlasPageRules.Cards.StateSignature(mNext);
   mShown := ShouldShow(mNext);
   if mShown <> FShown then
   begin
@@ -150,8 +151,8 @@ var
   mSettings: TAtlasWelcomeValues;
 begin
   mSettings := TAtlasWelcomeSettings.Current;
-  Result := TAtlasWelcomeState.Visible(mSettings.WelcomePageStatusTile, mSettings.WelcomePageStatusTileOnlyProblems,
-    ARows);
+  Result := TAtlasPageRules.Cards.StateVisible(mSettings.WelcomePageStatusTile,
+    mSettings.WelcomePageStatusTileOnlyProblems, ARows);
 end;
 
 class function TAtlasIdeWelcomeState.CreateForHost: TAtlasIdeWelcomeState;
@@ -200,7 +201,7 @@ begin
       Frame.Source := mKeep;
       Result := Frame;
     end);
-  FSignature := TAtlasWelcomeState.Signature(Rows);
+  FSignature := TAtlasPageRules.Cards.StateSignature(Rows);
   FShown := ShouldShow(Rows);
   TAtlasWelcomeSections.Default.Add(Section);
   if FRegistry <> nil then
@@ -275,7 +276,7 @@ begin
   Result := nil;
   if FRegistry <> nil then
   begin
-    Result := TAtlasWelcomeState.Rows(FRegistry.Items);
+    Result := TAtlasPageRules.Cards.StateRows(FRegistry.Items);
   end;
 end;
 

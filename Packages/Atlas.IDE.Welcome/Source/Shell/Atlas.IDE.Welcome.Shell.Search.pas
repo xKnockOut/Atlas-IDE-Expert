@@ -27,9 +27,9 @@ uses
   Winapi.Windows,
   Winapi.Messages,
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Welcome.Page.IndexFiles,
-  Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Welcome.Page.Hosting.SearchBox;
+  Atlas.IDE.Welcome.Core.IndexFiles,
+  Atlas.IDE.Welcome.Page.Hosting.SearchBox,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TAtlasIdeWelcomeSearch = class
@@ -85,7 +85,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
@@ -93,7 +93,8 @@ uses
   Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Welcome.Shell.IdeLayout,
   Atlas.Text.AppData,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   TBoxWatch = class(TComponent)
@@ -219,7 +220,7 @@ begin
     mRegistry.RootKey := HKEY_CURRENT_USER;
     for mKey in AKeys do
     begin
-      for mProject in TAtlasWelcomeSearch.RecentProjects(ReadProjectValues(mRegistry, mBase + '\' + mKey)) do
+      for mProject in TAtlasPageRules.Hits.RecentProjects(ReadProjectValues(mRegistry, mBase + '\' + mKey)) do
       begin
         if not mSeen.ContainsKey(TPathKeys.KeyOf(mProject)) then
         begin
@@ -498,7 +499,7 @@ begin
     begin
       mHits := Candidates(APattern, mHint);
     end);
-  Result := TAtlasWelcomeSearch.Search(APattern, mHits, mHint);
+  Result := TAtlasPageRules.Hits.Search(APattern, mHits, mHint);
 end;
 
 function ProjectOpen(const AFileName: string): Boolean;

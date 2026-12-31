@@ -134,7 +134,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   FBusy := True;
-  if not (Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(mFiles, mMessages), cTimeoutMs,
       procedure(AAnswer: string)
       begin

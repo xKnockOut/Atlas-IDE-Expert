@@ -2,7 +2,8 @@
 /// <remarks>
 /// KI-Protokoll (#2049) zwischen Protokoll und Fenster: Einträge, Zahlen, Gründe gegen das Zurücknehmen und der
 /// geänderte Zeilenblock als Datensätze, dazu der Zugang, über den das Fenster „Atlas-KI-Protokoll“ liest und handelt
-/// (Atlas.IDE.Assistants.Access.LogActions). Den Assistenten eines Eintrags nennen Client und Session.</remarks>
+/// (Atlas.IDE.Assistants.Access.Internals.LogActions). Den Assistenten eines Eintrags nennen Client und
+/// Session.</remarks>
 unit Atlas.IDE.Assistants.Access.Contract.Log;
 
 interface
@@ -82,6 +83,9 @@ type
     Discarded: Integer;
     Reverted: Integer;
   end;
+
+  /// <summary>Qualifizierter Name der Methode an ALine (ab 1) in AFileName; '' unbekannt.</summary>
+  TAtlasLogMethodAt = reference to function(const AFileName: string; ALine: Integer): string;
 
   IAtlasAssistantsLogAccess = interface
     ['{A8617E87-0B55-49B7-9F83-8549E65ABF4F}']

@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Editor.Typing.Providers.CommentContinuation,
   Atlas.IDE.Editor.Typing.Hosting.SmartIndent,
   Atlas.IDE.Editor.Typing.Providers.SmartIndent,
-  Atlas.IDE.Editor.Typing.IndentUndo,
+  Atlas.IDE.Editor.Typing.Providers.IndentUndo,
   Atlas.IDE.Editor.Typing.Hosting.PatternContinuation,
   Atlas.IDE.Editor.Typing.Providers.PatternContinuation,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,

@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.EndSteps,
+  Atlas.IDE.Tracker.Issues.Internals.EndSteps,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices,
   Atlas.IDE.Tracker.Issues.TestSupport;
 

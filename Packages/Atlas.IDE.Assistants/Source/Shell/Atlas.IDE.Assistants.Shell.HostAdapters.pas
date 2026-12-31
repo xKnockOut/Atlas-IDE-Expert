@@ -11,7 +11,8 @@ unit Atlas.IDE.Assistants.Shell.HostAdapters;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.AiText;
+  Atlas.IDE.Base.Foundation.AiText,
+  Atlas.IDE.Assistants.Ai.Contract.Services;
 
 /// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und bei Base anmelden.</summary>
 procedure StartAiGhost;
@@ -22,8 +23,8 @@ function AiGhostStarted: Boolean;
 /// <summary>Ist der Schattentext vom KI-Anbieter eingeschaltet (assistants.inlineSuggestions)?</summary>
 function AiGhostWanted: Boolean;
 /// <summary>Text vom KI-Anbieter für andere Module (#2462); ab der Anmeldung, die Komposition stellt ihn bereit.
-/// </summary>
-function StartAiText: IAtlasAiText;
+/// AAi: Dienste des Features, auch für die übrigen Teile dieser Unit bis StopAiText.</summary>
+function StartAiText(const AAi: IAtlasAiServices): IAtlasAiText;
 /// <summary>Bricht offene Anfragen ab, wartet die Threads ab und meldet den Fragenden Cancelled (Regel 3).</summary>
 procedure StopAiText;
 /// <summary>Teil „AiIdePlugin“ (#2745) soll laufen: Schalter an und eigener Anbieter eingerichtet.</summary>
@@ -51,24 +52,23 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
+  Atlas.IDE.Assistants.Ai.Contract.Settings,
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
-  Atlas.IDE.Assistants.Ai.IdeBridge,
-  Atlas.IDE.Assistants.Ai.IdeProviders,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
-  Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
-  Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
   Atlas.IDE.Assistants.Ai.Hosting.IdePlugin,
   Atlas.IDE.Assistants.Shell.AiKeys;
 
 var
+  /// <summary>Dienste des Features von StartAiText bis StopAiText.</summary>
+  GAi: IAtlasAiServices;
   GAiGhost: TAtlasIdeAiGhost;
   /// <summary>GAiTextRef hält den Dienst, GAiText stoppt ihn.</summary>
   GAiText: TAtlasIdeAiText;
@@ -113,7 +113,7 @@ end;
 
 function AiGhostWanted: Boolean;
 begin
-  Result := TAtlasAiSettings.Current.AssistantsInlineSuggestions;
+  Result := (GAi <> nil) and GAi.Settings.AssistantsInlineSuggestions;
 end;
 
 /// <summary>Eigener Transport je Anfrage: Cancel trifft nur sie.</summary>
@@ -153,11 +153,12 @@ function SourceOptions: TAtlasAiTextSourceOptions;
 begin
   Result := Default(TAtlasAiTextSourceOptions);
   Result.Source := TAtlasAssistantsShellSettings.Current.AssistantsTextSource;
-  Result.Exclude := TAtlasAiSettings.Current.AssistantsExclude;
+  Result.Exclude := GAi.Settings.AssistantsExclude;
 end;
 
-function StartAiText: IAtlasAiText;
+function StartAiText(const AAi: IAtlasAiServices): IAtlasAiText;
 begin
+  GAi := AAi;
   GAiText := TAtlasIdeAiText.Create(NewAiHttp, ReadAiKey, HasAiKey);
   GAiTextRef := GAiText;
   GIdeEngine := TAtlasIdeAiEngine.Create(IdeReplied);
@@ -198,6 +199,7 @@ begin
   GIdeEngineRef := nil;
   GAiText := nil;
   GAiTextRef := nil;
+  GAi := nil;
 end;
 
 { Eintrag „Atlas (…)“ bei Smart CodeInsight (#2745) }
@@ -213,8 +215,8 @@ var
   mLimit: Integer;
 begin
   Result := '';
-  mLimit := TAtlasAiSettings.Current.AssistantsDailyLimit;
-  if not TAtlasIdeAiDailyCount.TryTake(mLimit) then
+  mLimit := GAi.Settings.AssistantsDailyLimit;
+  if not GAi.TakeRequest(mLimit) then
   begin
     Result := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.BridgeLimit, [mLimit]);
   end;
@@ -226,7 +228,7 @@ var
   mSettings: TAtlasAiValues;
   mInput: TAtlasAssistantsProbeInput;
 begin
-  mSettings := TAtlasAiSettings.Current;
+  mSettings := GAi.Settings;
   mInput := Default(TAtlasAssistantsProbeInput);
   mInput.ProviderId := cAssistantsProviderNames[2];
   mInput.Model := mSettings.AssistantsOpenAiModel;
@@ -250,7 +252,7 @@ end;
 function ModelLister: TAtlasIdeAiModelLister;
 begin
   Result := nil;
-  if SameText(TAtlasAiSettings.Current.AssistantsProvider, cAssistantsProviderNames[2]) then
+  if SameText(GAi.Settings.AssistantsProvider, cAssistantsProviderNames[2]) then
   begin
     Result := ListOwnModels;
   end;
@@ -264,12 +266,17 @@ end;
 function PluginView: TAtlasIdePluginFrameView;
 begin
   Result := Default(TAtlasIdePluginFrameView);
+  // Eine noch offene Seite kann nach dem Stoppen fragen (Regel 3).
+  if GAi = nil then
+  begin
+    Exit;
+  end;
   if (GAiText <> nil) and GAiText.Ready then
   begin
     Result.Provider := GAiText.ProviderName;
   end;
-  Result.Today := TAtlasIdeAiDailyCount.Today;
-  Result.Limit := TAtlasAiSettings.Current.AssistantsDailyLimit;
+  Result.Today := GAi.RequestsToday;
+  Result.Limit := GAi.Settings.AssistantsDailyLimit;
 end;
 
 /// <summary>Im offenen Optionsdialog zum Knoten des Moduls springen.</summary>
@@ -297,9 +304,9 @@ begin
   mHooks := Default(TAtlasIdeAiPluginHooks);
   mHooks.View := PluginView;
   mHooks.OpenAtlas := OpenAtlasPage(ASwitch);
-  mHooks.DefaultName := TAtlasIdeAiProviders.OwnName('');
-  GIdePlugin := TAtlasIdeAiPluginHost.Create(TAtlasIdeAiBridge.Create(GAiTextRef, TakeIdeRequest, ModelLister(),
-    PostToMainThread, mTexts, nil), mHooks);
+  mHooks.DefaultName := TAtlasIdeAiProvider.OwnName('');
+  GIdePlugin := TAtlasIdeAiPluginHost.Create(GAi.NewBridge(GAiTextRef, TakeIdeRequest, ModelLister(),
+    PostToMainThread, mTexts), mHooks);
 end;
 
 procedure StopAiIdePlugin;

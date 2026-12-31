@@ -2,7 +2,7 @@
 /// #3093).</summary>
 /// <remarks>
 /// Projekte des Bereichs „Projekte“, gewähltes Projekt, Öffnen, geänderte Kacheln sowie Lesen und Schreiben der
-/// Zusammenfassung eines Projekts. Umgesetzt in der Shell (Atlas.IDE.Tracker.Shell.WelcomeLink); der Root sieht nur
+/// Zusammenfassung eines Projekts. Umgesetzt in der Shell (Atlas.IDE.Tracker.Shell.WelcomeLink); das Feature sieht nur
 /// diesen Vertrag. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Welcome;
 

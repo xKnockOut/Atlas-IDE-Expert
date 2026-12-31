@@ -3,7 +3,7 @@
 /// Vertrag der Ausgabestellen im Ereignisprotokoll (#4002) für das Hosting: Zu einer Ausgabe ohne eigenes Sprungziel
 /// nennt der Server die Aufrufe, die den Text schreiben (atlas.server.findOutputSource mit outputRoutines).
 /// IAtlasEventSites merkt sich die Antworten je Text und bündelt offene Texte zu Anfragen; umgesetzt in
-/// TAtlasEventSites (Atlas.IDE.Debugger.Debug.EventSites).</remarks>
+/// TAtlasEventSites (Atlas.IDE.Debugger.Debug.Internals.EventSites).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventSites;
 
 interface
@@ -69,13 +69,11 @@ type
     procedure Clear;
   end;
 
-  /// <summary>Neuer, leerer Zwischenspeicher.</summary>
-  TAtlasEventSitesFactory = reference to function: IAtlasEventSites;
-
   /// <summary>Logik der Ausgabestellen für das Hosting.</summary>
-  TAtlasDebugEventSitesLogic = record
+  IAtlasDebugEventSitesLogic = interface
+    ['{0494541E-6D5F-4F39-9E43-B162DC5FB3C6}']
     /// <summary>Neuer, leerer Zwischenspeicher (TAtlasEventSites).</summary>
-    NewEventSites: TAtlasEventSitesFactory;
+    function NewEventSites: IAtlasEventSites;
   end;
 
 const

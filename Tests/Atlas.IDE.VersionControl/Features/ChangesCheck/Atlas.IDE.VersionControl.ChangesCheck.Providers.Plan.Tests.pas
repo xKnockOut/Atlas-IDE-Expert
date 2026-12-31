@@ -57,6 +57,9 @@ type
     /// <summary>Nur spätere Schreibzeiten zählen; eine fehlende Datei zählt nicht.</summary>
     [Test]
     procedure WrittenSinceComparesUtc;
+    /// <summary>Der Befehl an den Server steht fest.</summary>
+    [Test]
+    procedure CommandNamesTheServerCommand;
   end;
 
 implementation
@@ -260,6 +263,11 @@ begin
   Assert.IsFalse(FPlan.WrittenSince(TPath.Combine(FFolder, 'Fehlt.pas'), 0), 'gibt es nicht');
   Assert.IsTrue(FPlan.AnyWrittenSince(mResult, IncSecond(mUtc, -1)), 'eine von zweien');
   Assert.IsFalse(FPlan.AnyWrittenSince(mResult, mUtc), 'keine');
+end;
+
+procedure TAtlasChangesCheckPlanTests.CommandNamesTheServerCommand;
+begin
+  Assert.AreEqual('atlas.server.checkChanges', FPlan.Command);
 end;
 
 initialization

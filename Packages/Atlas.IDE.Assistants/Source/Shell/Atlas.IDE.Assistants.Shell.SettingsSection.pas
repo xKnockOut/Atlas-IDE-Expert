@@ -205,11 +205,9 @@ uses
   System.Math,
   Vcl.Dialogs,
   Atlas.Vcl.Forms.HiddenQuery,
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Contract.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Assistants.Ai.Texts,
-  Atlas.IDE.Assistants.Shell.Texts,
-  Atlas.IDE.Assistants.Ai.IdeProviders;
+  Atlas.IDE.Assistants.Shell.Texts;
 
 const
   cButtonWidth = 210;
@@ -316,7 +314,7 @@ begin
   Host.AddHint(T(TAtlasAssistantsShellTextId.SettingsPrivacy), cPrivacyHeight);
   FProvider := Choice('assistants.provider', T(TAtlasAssistantsShellTextId.SettingsProvider),
     TArray<string>.Create(T(TAtlasAssistantsShellTextId.ProviderNone),
-    TAtlasAiStrings.Text(TAtlasAiTextId.ProviderAnthropic), TAtlasAiStrings.Text(TAtlasAiTextId.ProviderOpenAi)),
+    T(TAtlasAssistantsShellTextId.ProviderAnthropic), T(TAtlasAssistantsShellTextId.ProviderOpenAi)),
     TArray<string>.Create(cAssistantsProviderNames[0], cAssistantsProviderNames[1], cAssistantsProviderNames[2]));
   // Anbieterwechsel gibt Schlüsselknöpfe und Felder sofort frei, nicht erst nach Speichern und neuem Öffnen.
   FProviderChanged := FProvider.OnChange;
@@ -471,7 +469,7 @@ begin
   for mProvider in FProviders() do
   begin
     // Der eigene Eintrag steht nie zur Wahl (keine Schleife, #2745).
-    if TAtlasIdeAiProviders.IsOwn(mProvider.Name) then
+    if mProvider.IsOwn then
     begin
       Continue;
     end;
@@ -593,7 +591,7 @@ procedure TAtlasAssistantsSettingsSection.ProbeClick(Sender: TObject);
 begin
   if ProviderId = cAssistantsProviderNames[0] then
   begin
-    ShowProbe(TAtlasAiStrings.Text(TAtlasAiTextId.KeyNoProvider));
+    ShowProbe(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.KeyNoProvider));
     Exit;
   end;
   ShowProbe(T(TAtlasAssistantsShellTextId.ProbeRunning));
@@ -759,7 +757,7 @@ begin
   mKnown := mId <> cAssistantsProviderNames[0];
   if not mKnown then
   begin
-    FState.Caption := TAtlasAiStrings.Text(TAtlasAiTextId.KeyNoProvider);
+    FState.Caption := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.KeyNoProvider);
   end
   else if Assigned(FHooks.Has) and FHooks.Has(mId) then
   begin

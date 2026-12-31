@@ -32,10 +32,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Commands.Tips,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Discover,
+  Atlas.IDE.Welcome.Core.TipQueue,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeDiscover = class(TInterfacedObject, IAtlasDiscoverSource)
@@ -136,7 +136,9 @@ uses
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Welcome.Page.Hosting.Discover;
+  Atlas.IDE.Welcome.Page.Hosting.Discover,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 function English: Boolean;
 begin
@@ -515,6 +517,8 @@ var
   mCommand: TAtlasCommand;
   mAllowed, mShown: TArray<string>;
   mUsage: TAtlasCommandUsage;
+  mTotal: Integer;
+  mLastUsed: TDateTime;
 begin
   ACard := Default(TAtlasDiscoverCard);
   mId := Current;
@@ -547,7 +551,8 @@ begin
   begin
     mUsage := TAtlasIdeCommandUsage.Instance.Usage;
   end;
-  ACard.Age := TAtlasDiscover.UsageAge(mTip, mUsage, Tracking, Now);
+  mTotal := TAtlasDiscover.UsageOf(mTip, mUsage, mLastUsed);
+  ACard.Age := TAtlasPageRules.Cards.TipAge(Tracking and (mUsage <> nil), mTotal, mLastUsed, Now);
   ACard.CanTry := (SamplePath(mTip) <> '') or CanRun(mTip.TryId);
   mAllowed := AllowedIds;
   mShown := TAtlasDiscover.Effective(FQueue, mAllowed);

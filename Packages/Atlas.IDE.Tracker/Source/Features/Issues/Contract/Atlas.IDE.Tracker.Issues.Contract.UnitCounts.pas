@@ -1,6 +1,6 @@
 ﻿/// <summary>Vertrag des Hinweises „N offene Issues erwähnen diese Unit“ an der unit-Zeile.</summary>
 /// <remarks>
-/// Zwischen dem Dienst (Root) und dem Zeichner (Hosting) von
+/// Zwischen dem Dienst (Internals) und dem Zeichner (Hosting) von
 /// issues.counts.editor (#2440). Beide Methoden antworten sofort aus der Ablage;
 /// gefragt wird im Hintergrund. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.UnitCounts;

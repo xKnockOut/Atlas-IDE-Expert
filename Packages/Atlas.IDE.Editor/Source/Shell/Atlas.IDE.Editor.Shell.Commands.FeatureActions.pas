@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.IDE.Editor.LineMove.Contract,
   Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.IDE.Editor.Refactoring.Contract.Commands,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.TextUndo.Contract,
@@ -39,6 +40,7 @@ type
     FTemplates: TAtlasTemplateActions;
     FUnwrap: TAtlasUnwrapActions;
     FToolbar: TAtlasToolbarActions;
+    FMethodPlacement: IAtlasMethodPlacement;
   public
     /// <summary>Ruft AAction (einen Eintrag der Befehls-Records), wenn gesetzt.</summary>
     class procedure Run(const AAction: TProc); static;
@@ -68,6 +70,16 @@ type
     class property Templates: TAtlasTemplateActions read FTemplates write FTemplates;
     /// <summary>Umschließung entfernen (#657).</summary>
     class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
+    /// <summary>Methodenrümpfe in Deklarationsreihenfolge (#660); nil, solange das Feature nicht läuft.</summary>
+    class property MethodPlacement: IAtlasMethodPlacement read FMethodPlacement write FMethodPlacement;
+    /// <summary>Läuft MethodPlacement und ist es eingeschaltet?</summary>
+    class function MethodPlacementEnabled: Boolean; static;
+    /// <summary>MethodPlacement.Run, wenn gesetzt.</summary>
+    class procedure ArrangeMethods; static;
+    /// <summary>MethodPlacement.Dismiss, wenn gesetzt (aus EditorViewActivated).</summary>
+    class procedure MethodPlacementViewActivated; static;
+    /// <summary>MethodPlacement.EditorModified, wenn gesetzt (aus EditorViewModified).</summary>
+    class procedure MethodPlacementModified; static;
     /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
     class procedure FoldsViewActivated; static;
     /// <summary>Ruft AEvent mit der Ansicht AView (IOTAEditView als IInterface), wenn gesetzt.</summary>
@@ -116,6 +128,35 @@ begin
   FLineMove := Default(TAtlasLineMoveActions);
   FExpressionType := Default(TAtlasExpressionTypeActions);
   FFolds := Default(TAtlasRegionFoldActions);
+end;
+
+class function TAtlasEditorFeatureActions.MethodPlacementEnabled: Boolean;
+begin
+  Result := (FMethodPlacement <> nil) and FMethodPlacement.Enabled;
+end;
+
+class procedure TAtlasEditorFeatureActions.ArrangeMethods;
+begin
+  if FMethodPlacement <> nil then
+  begin
+    FMethodPlacement.Run;
+  end;
+end;
+
+class procedure TAtlasEditorFeatureActions.MethodPlacementViewActivated;
+begin
+  if FMethodPlacement <> nil then
+  begin
+    FMethodPlacement.Dismiss;
+  end;
+end;
+
+class procedure TAtlasEditorFeatureActions.MethodPlacementModified;
+begin
+  if FMethodPlacement <> nil then
+  begin
+    FMethodPlacement.EditorModified;
+  end;
 end;
 
 class procedure TAtlasEditorFeatureActions.FoldsViewActivated;

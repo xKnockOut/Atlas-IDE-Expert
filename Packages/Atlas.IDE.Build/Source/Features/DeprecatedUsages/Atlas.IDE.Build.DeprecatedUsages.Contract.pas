@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag des Fensters „Veraltete Aufrufe“ zwischen Kern und IDE-Seite: Gruppen, Verwendungen, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// Fenster „Veraltete Aufrufe“ (#568): Vertrag zwischen dem Kern (Atlas.IDE.Build.DeprecatedUsages.View: Antwort
-/// lesen, Argumente bauen) und der IDE-Seite (Hosting). Gruppen, Zahl der Verwendungen, Ersatz und die Änderung zum
-/// Ersetzen kommen fertig vom Server (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch den
-/// deprecated-Text selbst aus.</remarks>
+/// Fenster „Veraltete Aufrufe“ (#568): Vertrag zwischen dem Kern (Atlas.IDE.Build.DeprecatedUsages.Providers.View:
+/// Antwort lesen, Argumente bauen) und der IDE-Seite (Hosting). Gruppen, Zahl der Verwendungen, Ersatz und die Änderung
+/// zum Ersetzen kommen fertig vom Server (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch
+/// den deprecated-Text selbst aus.</remarks>
 unit Atlas.IDE.Build.DeprecatedUsages.Contract;
 
 interface
@@ -75,22 +75,20 @@ type
   TAtlasDeprecatedRemember = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
     const AProject: TAtlasCompileProject);
 
-  /// <summary>Antwort von atlas.server.deprecatedUsages lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasDeprecatedRead = reference to function(const AText: string; out AAnswer: TAtlasDeprecatedAnswer): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array: Dateien und Meldungen des Builds.</summary>
-  TAtlasDeprecatedArguments = reference to function(const AFiles: TArray<string>;
-    const AMessages: TArray<TAtlasCompilerMessage>): string;
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasDeprecatedLogic = record
-    Read: TAtlasDeprecatedRead;
-    Arguments: TAtlasDeprecatedArguments;
+  IAtlasDeprecatedLogic = interface
+    ['{29195A9C-9FDE-4611-A5B0-AA8BB9057DD0}']
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
+    function Read(const AText: string; out AAnswer: TAtlasDeprecatedAnswer): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array; von den Meldungen zählen nur die Nummern „veraltet“.</summary>
+    function Arguments(const AFiles: TArray<string>; const AMessages: TArray<TAtlasCompilerMessage>): string;
+    /// <summary>Ist ACode eine Meldung zu veralteten Symbolen oder Units (W1000, W1001, W1006)?</summary>
+    function IsDeprecatedCode(const ACode: string): Boolean;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasDeprecatedServices = record
-    Logic: TAtlasDeprecatedLogic;
+    Logic: IAtlasDeprecatedLogic;
     Run: TAtlasDeprecatedRun;
     /// <summary>Vor dem Befehl: den Text der offenen Dateien an den Server schicken, damit er den Stand der Puffer
     /// prüft (nil ohne).</summary>

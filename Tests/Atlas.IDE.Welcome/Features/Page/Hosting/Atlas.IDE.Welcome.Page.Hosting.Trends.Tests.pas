@@ -40,11 +40,11 @@ uses
   System.Types,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Trends,
-  Atlas.IDE.Welcome.Page.Trends,
+  Atlas.IDE.Welcome.Page.Internals.Trends,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   System.DateUtils,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
-
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle des Bereichs „Projektverlauf“ für die Tests.</summary>
