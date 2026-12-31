@@ -256,6 +256,7 @@ begin
   mFile := Default(TRuleFileEdits);
   mFile.FileName := ProjectFile;
   mFile.Edits := [TUsesUnitNotFoundRule.DiffEdit(ProjectText, mNewText)];
+  mFile.BaseText := ProjectText;
   mFix.OtherFiles := [mFile];
   Result := [mFix];
 end;

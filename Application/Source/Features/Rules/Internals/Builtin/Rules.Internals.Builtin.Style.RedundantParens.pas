@@ -94,6 +94,24 @@ begin
   Result := (mAfter <= High(ATokens)) and ParensFit(ATokens[ALead], ATokens[mAfter]);
 end;
 
+/// <summary>Edit, der die Klammer AIndex entfernt; ein Leerzeichen bleibt, wo sonst zwei Wörter zusammenwüchsen
+/// (if(A)then).</summary>
+function RemoveParen(const ATokens: TTokens; AIndex: Integer): TTextEdit;
+const
+  cWords = [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword, TPascalTokenKind.Number];
+var
+  mText: string;
+begin
+  mText := '';
+  if (ATokens[AIndex - 1].Kind in cWords) and (ATokens[AIndex + 1].Kind in cWords) and
+    (ATokens[AIndex - 1].Offset + Length(ATokens[AIndex - 1].Text) = ATokens[AIndex].Offset) and
+    (ATokens[AIndex + 1].Offset = ATokens[AIndex].Offset + 1) then
+  begin
+    mText := ' ';
+  end;
+  Result := TTextEdit.Create(RangeOf(ATokens, AIndex, AIndex), mText);
+end;
+
 procedure TRedundantParensRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mTokens: TTokens;
@@ -112,9 +130,8 @@ begin
       Continue;
     end;
     AReport.Add(RangeOf(mTokens, mOpen, mClose), cTexts[TStyleText.Parens].Text,
-      TRuleConfidence.High, [TRuleFix.Create(cTexts[TStyleText.RemoveParens].Text, [
-      TTextEdit.Create(RangeOf(mTokens, mOpen, mOpen), ''), TTextEdit.Create(RangeOf(mTokens, mClose, mClose), '')],
-      True)]);
+      TRuleConfidence.High, [TRuleFix.Create(cTexts[TStyleText.RemoveParens].Text,
+      [RemoveParen(mTokens, mOpen), RemoveParen(mTokens, mClose)], True)]);
   end;
 end;
 

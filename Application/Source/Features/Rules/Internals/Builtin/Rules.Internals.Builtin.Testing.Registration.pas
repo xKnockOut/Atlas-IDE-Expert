@@ -493,16 +493,20 @@ begin
   if (mDpr <> '') and FContext.ProjectFiles.ReadText(mDpr, mText) and
     DprEdit(mText, FContext.UnitName, RelativeTo(FContext.FileName, mDpr), mEdit) then
   begin
+    mOther := Default(TRuleFileEdits);
     mOther.FileName := mDpr;
     mOther.Edits := [mEdit];
+    mOther.BaseText := mText;
     AFix.OtherFiles := AFix.OtherFiles + [mOther];
   end;
   if SameText(ExtractFileExt(AProject.FileName), '.dproj') and
     FContext.ProjectFiles.ReadText(AProject.FileName, mText) and
     DprojEdit(mText, RelativeTo(FContext.FileName, AProject.FileName), mEdit) then
   begin
+    mOther := Default(TRuleFileEdits);
     mOther.FileName := AProject.FileName;
     mOther.Edits := [mEdit];
+    mOther.BaseText := mText;
     AFix.OtherFiles := AFix.OtherFiles + [mOther];
   end;
   Result := AFix.OtherFiles <> nil;
