@@ -1,5 +1,5 @@
 ﻿/// <summary>Tests zur Clientseite eines Serverprozesses, der ein einzelnes MCP-Werkzeug ausführt.</summary>
-unit Atlas.IDE.Base.Core.Session.ToolClient.Tests;
+unit Atlas.IDE.Base.Adapters.ServerToolClient.Tests;
 
 interface
 
@@ -8,7 +8,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Base.Foundation.ServerTools,
-  Atlas.IDE.Base.Core.Session.ToolClient;
+  Atlas.IDE.Base.Adapters.ServerToolClient;
 
 type
   /// <summary>Spielt den Server über Zeilen; ohne Prozess und ohne Thread.</summary>

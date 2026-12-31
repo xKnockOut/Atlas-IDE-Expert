@@ -23,7 +23,6 @@ Atlas.IDE.Assistants.Access.Hosting.LinkMenu
 Atlas.IDE.Assistants.Access.Hosting.LogWindow
 Atlas.IDE.Assistants.Ai.Hosting.IdePlugin
 Atlas.IDE.Assistants.Ai.Hosting.IdeProviders
-Atlas.IDE.Base.ActivityBar.Hosting.Items
 Atlas.IDE.Base.ActivityBar.Hosting.Service
 Atlas.IDE.Base.CodeTemplates.Hosting.Engine
 Atlas.IDE.Base.Commands.Hosting.Bindings
@@ -34,7 +33,6 @@ Atlas.IDE.Base.Commands.Hosting.KeyRows
 Atlas.IDE.Base.Commands.Hosting.MenuContext
 Atlas.IDE.Base.Commands.Hosting.MenuModules
 Atlas.IDE.Base.Commands.Hosting.Palette
-Atlas.IDE.Base.Commands.Hosting.PaletteRegistry
 Atlas.IDE.Base.Commands.Hosting.ProjectMenu
 Atlas.IDE.Base.Commands.Hosting.QuickOpen
 Atlas.IDE.Base.Commands.Hosting.Services
@@ -69,7 +67,6 @@ Atlas.IDE.Base.Settings.Hosting.ServerTool
 Atlas.IDE.Base.Settings.Hosting.SubPages
 Atlas.IDE.Base.Settings.Hosting.Transfer
 Atlas.IDE.Base.Setup.Hosting.Checklist
-Atlas.IDE.Base.Setup.Hosting.Environment
 Atlas.IDE.Base.UnitProfile.Hosting.Frame
 Atlas.IDE.Base.UnitProfile.Hosting.Service
 Atlas.IDE.Bookmarks.Marks.Hosting.Gutter

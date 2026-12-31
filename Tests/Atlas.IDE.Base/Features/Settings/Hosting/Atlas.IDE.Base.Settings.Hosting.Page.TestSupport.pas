@@ -53,6 +53,8 @@ function TreeNodeOf(APage: TAtlasSettingsPage; ASheet: TTabSheet): TTreeNode;
 implementation
 
 uses
+  Atlas.IDE.Base.Settings.Contract.SectionPage,
+  Atlas.IDE.Base.Settings.Adapters.SectionHost,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -182,6 +184,11 @@ begin
     function(const AIID: TGUID): TArray<IInterface>
     begin
       Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
+    end;
+  mServices.NewSectionHost :=
+    function(const APage: IAtlasSettingsSectionPage): IAtlasSettingsSectionHost
+    begin
+      Result := TAtlasSettingsSectionHost.Create(APage);
     end;
   TAtlasSettingsHost.Use(mServices);
 end;

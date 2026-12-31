@@ -1,17 +1,15 @@
-﻿/// <summary>Befehle von Base für die Editor-Funktionen: Rückgängig, Ergebnisse, Probleme, Navigation und
-/// Menü.</summary>
+﻿/// <summary>Befehle von Base für die Editor-Funktionen: Rückgängig, Ergebnisse, Probleme und
+/// Navigation.</summary>
 /// <remarks>
 /// Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
 /// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,
 /// IAtlasProblemsCommands über TAtlasIdeProblems.
 /// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
-/// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
-/// Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,
-/// IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
-/// TAtlasHoverDebugSource. So rufen
-/// Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
-/// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.Workbench;
+/// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasLineChangesLookup über TAtlasLineChangeMarks,
+/// IAtlasDebugValueLookup über TAtlasHoverDebugSource. So rufen Editormenü, Tasten, Hover und Zeichnungen diese
+/// Abläufe, ohne ihre Units einzubinden. Erzeugt nur die Kompositionswurzel
+/// (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+unit Atlas.IDE.Base.Adapters.Workbench;
 
 interface
 
@@ -23,9 +21,7 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.EditorMenu;
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
@@ -105,40 +101,6 @@ type
     function TryExitPointJump(ABackward: Boolean): Boolean;
   end;
 
-  TAtlasIdeNavigationWindows = class(TInterfacedObject, IAtlasNavigationWindows)
-  public
-    /// <inheritdoc/>
-    procedure ShowQuickOpen;
-    /// <inheritdoc/>
-    procedure PeekDefinition;
-    /// <inheritdoc/>
-    procedure PeekReferences;
-    /// <inheritdoc/>
-    procedure ShowNotifications;
-    /// <inheritdoc/>
-    procedure FocusBreadcrumbs;
-    /// <inheritdoc/>
-    procedure AppendSectionLine;
-    /// <inheritdoc/>
-    procedure ToggleCounterpart;
-  end;
-
-  TAtlasIdeEditorMenuState = class(TInterfacedObject, IAtlasEditorMenuState)
-  public
-    /// <inheritdoc/>
-    procedure Refresh;
-    /// <inheritdoc/>
-    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
-    /// <inheritdoc/>
-    function GroupShown(const AKey: string): Boolean;
-    /// <inheritdoc/>
-    function ProblemCount: Integer;
-    /// <inheritdoc/>
-    procedure CommandInvoked(const AId: string);
-    /// <inheritdoc/>
-    procedure ShowGenerate;
-  end;
-
   TAtlasIdeLineChangesLookup = class(TInterfacedObject, IAtlasLineChangesLookup)
   public
     /// <inheritdoc/>
@@ -165,16 +127,7 @@ uses
   Atlas.ToolsApi.Editor.NavHistory,
   Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.IDE.Base.Core.DebugSource,
-  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
-  Atlas.IDE.Base.Peek.Hosting.Commands,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
-  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
-  Atlas.IDE.Base.Outline.Hosting.SectionEdit,
-  Atlas.ToolsApi.Notifications.Service,
-  Atlas.IDE.Base.Core.LineChanges,
-  Atlas.IDE.Base.Commands.Hosting.MenuContext,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.ToolsApi.Generate.Commands;
+  Atlas.IDE.Base.Core.LineChanges;
 
 { TAtlasIdeUndoCommands }
 
@@ -402,80 +355,11 @@ begin
   Result := TAtlasHoverDebugSource.Details(ADetails);
 end;
 
-{ TAtlasIdeNavigationWindows }
-
-procedure TAtlasIdeNavigationWindows.ShowQuickOpen;
-begin
-  TAtlasIdeQuickOpen.Show;
-end;
-
-procedure TAtlasIdeNavigationWindows.PeekDefinition;
-begin
-  TAtlasIdePeek.PeekDefinition;
-end;
-
-procedure TAtlasIdeNavigationWindows.PeekReferences;
-begin
-  TAtlasIdePeek.PeekReferences;
-end;
-
-procedure TAtlasIdeNavigationWindows.ShowNotifications;
-begin
-  TAtlasIdeNotifications.ShowList;
-end;
-
-procedure TAtlasIdeNavigationWindows.FocusBreadcrumbs;
-begin
-  TAtlasIdeBreadcrumbs.Focus;
-end;
-
-procedure TAtlasIdeNavigationWindows.AppendSectionLine;
-begin
-  TAtlasIdeSectionEdit.AppendAtCursor;
-end;
-
-procedure TAtlasIdeNavigationWindows.ToggleCounterpart;
-begin
-  TAtlasIdeCounterpart.Toggle;
-end;
-
 { TAtlasIdeLineChangesLookup }
 
 function TAtlasIdeLineChangesLookup.Current: IAtlasLineChanges;
 begin
   Result := TAtlasLineChangeMarks.Current;
-end;
-
-{ TAtlasIdeEditorMenuState }
-
-procedure TAtlasIdeEditorMenuState.Refresh;
-begin
-  TAtlasIdeMenuContext.Refresh;
-end;
-
-function TAtlasIdeEditorMenuState.Applies(const AWhen: TAtlasMenuWhen): Boolean;
-begin
-  Result := TAtlasIdeMenuContext.Applies(AWhen);
-end;
-
-function TAtlasIdeEditorMenuState.GroupShown(const AKey: string): Boolean;
-begin
-  Result := TAtlasIdeMenuContext.GroupShown(AKey);
-end;
-
-function TAtlasIdeEditorMenuState.ProblemCount: Integer;
-begin
-  Result := TAtlasIdeMenuContext.ProblemCount;
-end;
-
-procedure TAtlasIdeEditorMenuState.CommandInvoked(const AId: string);
-begin
-  TAtlasIdeShortcutTips.Invoked(AId);
-end;
-
-procedure TAtlasIdeEditorMenuState.ShowGenerate;
-begin
-  TAtlasIdeGenerate.Show;
 end;
 
 end.

@@ -1,7 +1,8 @@
-﻿/// <summary>Einträge der Aktivitätsleisten für die IDE-eigenen Fenster wie Projekte, Struktur und
+﻿/// <summary>Eintrag der Aktivitätsleisten für ein IDE-eigenes Fenster wie Projekte, Struktur und
 /// Objektinspektor.</summary>
 /// <remarks>
-/// Einträge der Aktivitätsleisten (#3055) für die Fenster der IDE (Atlas-Fenster bauen Base und Module mit
+/// Einträge der Aktivitätsleisten (#3055) für die Fenster der IDE; welche es sind, sagt
+/// Atlas.IDE.Base.Shell.Composition.IdeWindows (Atlas-Fenster bauen Base und Module mit
 /// TAtlasActivityItem aus Atlas.IDE.Base.Core.Modules.ActivityItem):
 /// - TAtlasIdeWindowItem ist ein Fenster der IDE (Projekte, Struktur, Objektinspektor, Tool-Palette). Gezeigt wird
 ///   es über die Aktion der IDE (ViewPrjMgrCommand …), wie im Menü Ansicht: Sie legt das Fenster an, klappt
@@ -11,7 +12,7 @@
 ///   die IDE Fenster beim Desktop-Wechsel neu anlegt. DockTo legt die Form in den Dockbereich der Seite
 ///   (TAtlasIdeSideDock), wenn sie nicht schon dort liegt.
 /// Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Base.ActivityBar.Hosting.Items;
+unit Atlas.IDE.Base.Adapters.IdeWindowItem;
 
 interface
 
@@ -21,17 +22,13 @@ uses
 
 type
   TAtlasIdeWindowItem = class(TInterfacedObject, IAtlasActivityItem)
-  public const
-    cProjectsId = 'ide.projects';
-    cStructureId = 'ide.structure';
-    cObjectInspectorId = 'ide.objectInspector';
-    cToolPaletteId = 'ide.toolPalette';
   private
     FInfo: TAtlasActivityItemInfo;
     FFormName: string;
     FActionName: string;
   public
-    /// <summary>Eintrag AInfo für die IDE-Form AFormName, gezeigt über die IDE-Aktion AActionName.</summary>
+    /// <summary>Eintrag AInfo für die IDE-Form AFormName, gezeigt über die IDE-Aktion AActionName; ihre Taste wird
+    /// Info.Shortcut.</summary>
     constructor Create(const AInfo: TAtlasActivityItemInfo; const AFormName, AActionName: string);
     /// <inheritdoc/>
     function Info: TAtlasActivityItemInfo;
@@ -45,10 +42,6 @@ type
     procedure DockTo(ASide: TAtlasActivitySide);
     /// <inheritdoc/>
     function Badge: Integer;
-    /// <summary>Die vier Fenster der IDE aus der Vorgabe des Issues: links Objektinspektor und Struktur, rechts
-    /// Projekte und Tool-Palette. Die Struktur der IDE ist in jedem Kontext nur wählbar: Den Knopf „Struktur“
-    /// belegen die Module (Atlas-Struktur im Designer, Gliederung im Editor).</summary>
-    class function All: TArray<IAtlasActivityItem>; static;
     /// <summary>Aktion AName der IDE ausführen (z. B. ToolsOptionsCommand); False, wenn es sie nicht gibt.</summary>
     class function RunIdeAction(const AName: string): Boolean; static;
   end;
@@ -62,18 +55,7 @@ uses
   Vcl.ActnList,
   Vcl.Menus,
   ToolsAPI,
-  Atlas.ToolsApi.Windows.SideDock,
-  Atlas.IDE.Base.ActivityBar.Hosting.Texts;
-
-const
-  // Codepunkte in Segoe Fluent Icons / Segoe MDL2 Assets.
-  cGlyphProjects = $E8B7;
-  cGlyphStructure = $E8FD;
-  cGlyphObjectInspector = $E946;
-  cGlyphToolPalette = $E790;
-  /// <summary>Reihenfolge in der Vorgabe-Leiste; Lücken lassen Platz für Module.</summary>
-  cOrderFirst = 10;
-  cOrderSecond = 20;
+  Atlas.ToolsApi.Windows.SideDock;
 
 { TAtlasIdeWindowItem }
 
@@ -124,45 +106,13 @@ begin
   end;
 end;
 
-function NewInfo(const AId: string; ATextId: TAtlasActivityBarTextId; AGlyph: Integer; ASide: TAtlasActivitySide;
-  AOrder: Integer; const AActionName: string): TAtlasActivityItemInfo;
-begin
-  Result := Default(TAtlasActivityItemInfo);
-  Result.Id := AId;
-  Result.Caption := TAtlasActivityBarStrings.Text(ATextId);
-  Result.Glyph := AGlyph;
-  Result.DefaultSide := ASide;
-  Result.Order := AOrder;
-  Result.Shortcut := ShortcutOf(AActionName);
-end;
-
 constructor TAtlasIdeWindowItem.Create(const AInfo: TAtlasActivityItemInfo; const AFormName, AActionName: string);
 begin
   inherited Create;
   FInfo := AInfo;
   FFormName := AFormName;
   FActionName := AActionName;
-end;
-
-class function TAtlasIdeWindowItem.All: TArray<IAtlasActivityItem>;
-const
-  cLeft = TAtlasActivitySide.Left;
-  cRight = TAtlasActivitySide.Right;
-var
-  mStructure: TAtlasActivityItemInfo;
-begin
-  mStructure := NewInfo(cStructureId, TAtlasActivityBarTextId.ItemStructure, cGlyphStructure, cLeft, cOrderSecond,
-    'ViewStructureCmd');
-  mStructure.HiddenIn := [TAtlasActivityContext.Designer, TAtlasActivityContext.Editor,
-    TAtlasActivityContext.Debugger];
-  Result := TArray<IAtlasActivityItem>.Create(
-    TAtlasIdeWindowItem.Create(NewInfo(cObjectInspectorId, TAtlasActivityBarTextId.ItemObjectInspector,
-      cGlyphObjectInspector, cLeft, cOrderFirst, 'ViewObjInspCommand'), 'PropertyInspector', 'ViewObjInspCommand'),
-    TAtlasIdeWindowItem.Create(mStructure, 'StructureViewForm', 'ViewStructureCmd'),
-    TAtlasIdeWindowItem.Create(NewInfo(cProjectsId, TAtlasActivityBarTextId.ItemProjects, cGlyphProjects, cRight,
-      cOrderFirst, 'ViewPrjMgrCommand'), 'ProjectManagerForm', 'ViewPrjMgrCommand'),
-    TAtlasIdeWindowItem.Create(NewInfo(cToolPaletteId, TAtlasActivityBarTextId.ItemToolPalette, cGlyphToolPalette,
-      cRight, cOrderSecond, 'ViewToolPaletteCommand'), 'ToolForm', 'ViewToolPaletteCommand'));
+  FInfo.Shortcut := ShortcutOf(AActionName);
 end;
 
 class function TAtlasIdeWindowItem.RunIdeAction(const AName: string): Boolean;

@@ -1990,6 +1990,13 @@ Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Settings.Hosting.Experimental.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
 Atlas.IDE.Base.Adapters.ModuleContributions.Tests
+Atlas.IDE.Base.Adapters.ActivityBarSources.Tests
+Atlas.IDE.Base.Adapters.CommandRegistry.Tests
+Atlas.IDE.Base.Adapters.HelpKeys.Tests
+Atlas.IDE.Base.Adapters.KeyBindings.Tests
+Atlas.IDE.Base.Adapters.KeySink.Tests
+Atlas.IDE.Base.Adapters.RecentFiles.Tests
+Atlas.IDE.Base.Settings.Adapters.SectionHost.Tests
 Atlas.IDE.Assistants.Access.Internals.EditPlan.Tests
 Atlas.IDE.Assistants.Access.Internals.EditChange.Tests
 Atlas.IDE.Assistants.Access.Internals.Queue.Tests
@@ -2774,7 +2781,7 @@ Atlas.IDE.Editor.Typing.Internals.GuardGhost.Tests
 Atlas.IDE.Editor.Signature.Internals.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
-Atlas.IDE.Base.Core.Session.ToolClient.Tests
+Atlas.IDE.Base.Adapters.ServerToolClient.Tests
 Atlas.IDE.Base.Core.Session.ServerTools.Tests
 Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Plugin.Forms.PropertyValues.Tests

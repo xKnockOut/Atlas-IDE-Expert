@@ -11,16 +11,58 @@
 /// einem Update am alten Ort, falls er sich ändert (#3164).
 /// Erzeugt nur die Kompositionswurzel; Atlas.IDE.Base.Setup.Hosting.Checklist bekommt es über die
 /// Schnittstelle.</remarks>
-unit Atlas.IDE.Base.Setup.Hosting.Environment;
+unit Atlas.IDE.Base.Adapters.SetupEnvironment;
 
 interface
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Setup.Checklist,
-  Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.Plugin.Setup.Contract;
 
 type
+  /// <summary>Wird gerade indexiert? APercent: Fortschritt, -1 unbekannt.</summary>
+  TAtlasSetupIndexingFunc = reference to function(out APercent: Integer): Boolean;
+
+  /// <summary>Befehl des Servers im Hintergrund; ADone bekommt die Antwort ('' bei Fehler oder Zeitlimit) aus einem
+  /// beliebigen Thread. False = nicht gestartet (kein Server).</summary>
+  TAtlasSetupRunCommand = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
+
+  /// <summary>Verbindung zum Code Insight-Manager und zum Statusfeld; gesetzt von der Komposition.</summary>
+  TAtlasSetupHooks = record
+    /// <summary>Titel der Dateiauswahl für AtlasServer.exe.</summary>
+    ChooseTitle: TFunc<string>;
+    ServerInfo: TFunc<TAtlasServerInfo>;
+    Indexing: TAtlasSetupIndexingFunc;
+    /// <summary>Fortschritt eines Projekts über sein $/progress-Token (#2142); nil = nur aus dem Status.</summary>
+    IndexingOf: TAtlasSetupTokenIndexingFunc;
+    /// <summary>Letzte Antwort von atlas.server.status ('' ohne).</summary>
+    StatusJson: TFunc<string>;
+    /// <summary>Server starten (False) bzw. neu starten (True); True, wenn er läuft.</summary>
+    StartServer: TFunc<Boolean, Boolean>;
+    /// <summary>Befehl an den Server im Hintergrund abschicken (#874); False ohne Server.</summary>
+    ServerCommand: TFunc<string, Boolean>;
+    /// <summary>Befehl an den Server im Hintergrund mit Antwort, für „Ganze Liste“ der Index-Lücken (#2993); nil =
+    /// ohne Server.</summary>
+    RunServerCommand: TAtlasSetupRunCommand;
+    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen ('' ohne Haken: statt Import des
+    /// Code Insight-Managers).</summary>
+    ServerPath: TFunc<string>;
+    /// <summary>Pfad des mitgelieferten Servers, der ohne eingestellten Pfad gilt und den das Update ersetzt
+    /// (#3164).</summary>
+    DefaultServerPath: TFunc<string>;
+    /// <summary>Belegung der Atlas-Tasten aus der Tastenkürzel-Übersicht (#520); nil = keine.</summary>
+    Keys: TFunc<TArray<TAtlasSetupKey>>;
+    /// <summary>Ist Error Insight der IDE an?</summary>
+    ErrorInsight: TFunc<Boolean>;
+    /// <summary>Wurde Error Insight seit dem Start umgeschaltet (wirkt erst nach Neustart)?</summary>
+    ErrorInsightChanged: TFunc<Boolean>;
+    /// <summary>Error Insight schalten; True bei Erfolg.</summary>
+    SetErrorInsight: TFunc<Boolean, Boolean>;
+  end;
+
   /// <summary>Was die Knöpfe in der IDE tun; Snapshot sammelt den Zustand.</summary>
   TAtlasIdeSetupEnvironment = class(TInterfacedObject, IAtlasSetupEnvironment)
   private
@@ -65,7 +107,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   System.IOUtils,
   Vcl.Dialogs,
@@ -76,13 +117,15 @@ uses
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.Plugin.Processes.LoadedModules,
   Atlas.Plugin.Setup.Extensions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access;
+
+const
+  /// <summary>Tasten und geladene Module höchstens so oft neu lesen (Aktionsliste der IDE).</summary>
+  cKeysMaxAgeMs = 30000;
 
 { TAtlasIdeSetupEnvironment }
 
@@ -94,7 +137,7 @@ end;
 
 function TAtlasIdeSetupEnvironment.Keys: TArray<TAtlasSetupKey>;
 begin
-  if FKeysRead and (TThread.GetTickCount64 - FKeysAt < TAtlasIdeSetupChecklist.cKeysMaxAgeMs) then
+  if FKeysRead and (TThread.GetTickCount64 - FKeysAt < cKeysMaxAgeMs) then
   begin
     Exit(FKeys);
   end;
@@ -112,7 +155,7 @@ end;
 
 function TAtlasIdeSetupEnvironment.Modules: TArray<string>;
 begin
-  if not FModulesRead or (TThread.GetTickCount64 - FModulesAt >= TAtlasIdeSetupChecklist.cKeysMaxAgeMs) then
+  if not FModulesRead or (TThread.GetTickCount64 - FModulesAt >= cKeysMaxAgeMs) then
   begin
     FModules := TAtlasLoadedModules.Names;
     FModulesAt := TThread.GetTickCount64;
@@ -236,7 +279,10 @@ begin
   APath := '';
   mDialog := TOpenDialog.Create(nil);
   try
-    mDialog.Title := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupChooseTitle);
+    if Assigned(FHooks.ChooseTitle) then
+    begin
+      mDialog.Title := FHooks.ChooseTitle();
+    end;
     mDialog.Filter := TAtlasStrings.Text(TAtlasTextId.SettingsServerFilter);
     mDialog.Options := mDialog.Options + [ofFileMustExist];
     if Assigned(FHooks.ServerPath) then

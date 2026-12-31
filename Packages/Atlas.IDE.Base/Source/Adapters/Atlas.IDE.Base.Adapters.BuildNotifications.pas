@@ -4,7 +4,7 @@
 /// Build-Pipeline bzw. die Bewertung nur nach dem Compiler (Modul aus). Die Benachrichtigungszentrale lebt kürzer als
 /// die Compile-Ereignisse; die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.Build) reicht sie über
 /// ANotifications herein.</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.BuildNotifications;
+unit Atlas.IDE.Base.Adapters.BuildNotifications;
 
 interface
 

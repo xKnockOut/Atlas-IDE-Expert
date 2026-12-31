@@ -35,9 +35,12 @@ uses
   Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.ToolsApi.Problems.Service,
   Atlas.ToolsApi.Problems.Window,
-  Atlas.IDE.Base.ActivityBar.Hosting.Items,
+  Atlas.IDE.Base.Core.Modules.Watch,
+  Atlas.IDE.Base.Adapters.ActivityBarSources,
+  Atlas.IDE.Base.Adapters.IdeWindowItem,
   Atlas.IDE.Base.ActivityBar.Hosting.Service,
   Atlas.IDE.Base.ActivityBar.Hosting.Texts,
+  Atlas.IDE.Base.Shell.Composition.IdeWindows,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Services;
 
@@ -47,16 +50,13 @@ const
   cProblemsGlyph = $E783;
   /// <summary>Unter Struktur in der linken Leiste.</summary>
   cProblemsOrder = 60;
+  /// <summary>Aktion der IDE für Tools › Optionen.</summary>
+  cIdeOptionsAction = 'ToolsOptionsCommand';
 
 var
   GBars: TAtlasActivityBars;
   /// <summary>Beiträge an die Registry in Reihenfolge der Anmeldung.</summary>
   GRegistrations: TArray<IAtlasRegistration>;
-
-function CurrentBars: TAtlasActivityBars;
-begin
-  Result := GBars;
-end;
 
 /// <summary>Fenster „Atlas-Prüfung“ (#909) als Eintrag.</summary>
 function ProblemsItem: IAtlasActivityItem;
@@ -101,9 +101,9 @@ begin
       Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasActivityItem);
     end;
   Result.Subscribe :=
-    function(const AListener: IAtlasRegistryListener): IAtlasRegistration
+    function(const AOnChange: TAtlasRegistryChangeProc): IAtlasRegistration
     begin
-      Result := AtlasModuleRegistry.Subscribe(AListener);
+      Result := TAtlasRegistryWatch.Subscribe(AtlasModuleRegistry, AOnChange);
     end;
   Result.ServerState :=
     function: TAtlasStatusState
@@ -125,6 +125,54 @@ begin
     end;
   Result.ShowServer := ShowServerWindow;
   Result.AtlasOptions := OpenAtlasOptions;
+  Result.IdeOptions :=
+    procedure
+    begin
+      TAtlasIdeWindowItem.RunIdeAction(cIdeOptionsAction);
+    end;
+end;
+
+/// <summary>Befehl „Toggle Activity Bars“.</summary>
+function BarCommands: TArray<TAtlasModuleCommand>;
+begin
+  SetLength(Result, 1);
+  Result[0] := Default(TAtlasModuleCommand);
+  Result[0].Id := TAtlasActivityBars.cToggleCommandId;
+  Result[0].Caption := TAtlasActivityBarStrings.Text(TAtlasActivityBarTextId.ToggleCommand);
+  Result[0].Run := TAtlasActivityBars.ToggleEnabled;
+end;
+
+/// <summary>Derselbe Befehl unter Ansicht › Atlas.</summary>
+function BarMenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  SetLength(Result, 1);
+  Result[0] := Default(TAtlasMenuEntry);
+  Result[0].CommandId := TAtlasActivityBars.cToggleCommandId;
+  Result[0].Place := TAtlasMenuPlace.ViewMenu;
+  Result[0].Caption := TAtlasActivityBarStrings.Text(TAtlasActivityBarTextId.ViewMenu);
+end;
+
+/// <summary>Beiträge der laufenden Leisten; ohne Leisten tun Einstellungen und Thema nichts.</summary>
+function SourcesHooks: TAtlasActivityBarSourcesHooks;
+begin
+  Result.Commands := BarCommands;
+  Result.MenuEntries := BarMenuEntries;
+  Result.ApplySettings :=
+    procedure
+    begin
+      if GBars <> nil then
+      begin
+        GBars.ApplySettings;
+      end;
+    end;
+  Result.ThemeChanged :=
+    procedure
+    begin
+      if GBars <> nil then
+      begin
+        GBars.ThemeChanged;
+      end;
+    end;
 end;
 
 procedure Provide(const AIID: TGUID; const AObject: IInterface);
@@ -143,12 +191,12 @@ begin
     Exit;
   end;
   GBars := TAtlasActivityBars.Create(BarHooks);
-  for mItem in TAtlasIdeWindowItem.All do
+  for mItem in IdeWindowItems do
   begin
     Provide(IAtlasActivityItem, mItem);
   end;
   Provide(IAtlasActivityItem, ProblemsItem);
-  mSources := TAtlasActivityBarSources.Create(CurrentBars);
+  mSources := TAtlasActivityBarSources.Create(SourcesHooks);
   // Erst in eine Interface-Variable, damit das Objekt gezählt lebt, bevor die Registry es hält.
   mSourcesRef := mSources;
   Provide(IAtlasCommandSource, mSourcesRef);

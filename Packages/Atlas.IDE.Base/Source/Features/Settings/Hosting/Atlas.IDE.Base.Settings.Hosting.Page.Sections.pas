@@ -2,7 +2,8 @@
 /// <remarks>
 /// Abschnitte der Module auf der Optionsseite „Atlas“ (#1455): Jeder
 /// IAtlasSettingsSectionProvider der Registry liefert einen eigenen Abschnitt, den der Teil in den Reiter seiner
-/// Seite (x-page) bzw. seines Bereichs (x-area) baut (Bausteine über IAtlasSettingsSectionHost). Reiter, die erst für
+/// Seite (x-page) bzw. seines Bereichs (x-area) baut (Bausteine über IAtlasSettingsSectionHost, den die
+/// Shell aus der Sicht auf die Seite baut). Reiter, die erst für
 /// Abschnitte entstehen, folgen der Reihenfolge des Katalogs. Geht ein Modul, schließt er seinen Abschnitt; seine
 /// Werte bleiben erhalten. Registry und Anmeldung für ihre Änderungen kommen aus den Diensten der Shell
 /// (TAtlasSettingsHost, die IDE legt die Seite selbst an); ohne Registry zeigt die Seite keine Abschnitte der Module.
@@ -19,18 +20,19 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Hosting.Bindings,
   Atlas.IDE.Base.Settings.Hosting.Page.Host,
   Atlas.Plugin.Registration.Contract;
 
 type
-  /// <summary>Abschnitte der Module (#1455) mit ihrer Anmeldung und ihrem Host, gleicher Index; der letzte Teil der
-  /// Seite: lädt und speichert nach den übrigen.</summary>
+  /// <summary>Abschnitte der Module (#1455) mit ihrer Anmeldung und ihrer Sicht auf die Seite, gleicher Index; der
+  /// letzte Teil der Seite: lädt und speichert nach den übrigen.</summary>
   TAtlasSettingsSectionsPart = class(TAtlasSettingsPagePart)
   private
     FSections: TArray<IAtlasSettingsSection>;
     FProviders: TArray<IAtlasSettingsSectionProvider>;
-    FHosts: TArray<IAtlasSettingsSectionHost>;
+    FPages: TArray<IAtlasSettingsSectionPage>;
     /// <summary>Felder der Abschnitte an Plugin-Einstellungen.</summary>
     FBindings: TAtlasSettingsBindings;
     /// <summary>Reiter, die erst für einen Abschnitt entstanden sind: Bereich und Index in den Reitern der Seite.
@@ -97,44 +99,63 @@ uses
 
 const
   cSectionKeyMissing = 'Einstellung %s ist keine Plugin-Einstellung';
-  cSectionChoiceMismatch = 'Auswahl %s: Anzeige und Werte verschieden lang';
 
 type
-  /// <summary>Hosts der Abschnitte lösen sich von der Seite, wenn sie schließt (#1455).</summary>
+  /// <summary>Sichten der Abschnitte lösen sich von der Seite, wenn sie schließt (#1455).</summary>
   IAtlasSettingsDetachable = interface
     ['{816EC08A-0148-46B9-AD92-1374D8305711}']
     procedure Detach;
   end;
 
-  /// <summary>Bausteine der Seite für einen Abschnitt eines Moduls (#1455). Hält die Seite nur, solange sie lebt;
-  /// nach dem Schließen der Seite tut er nichts mehr.</summary>
-  TAtlasSettingsSectionHost = class(TInterfacedObject, IAtlasSettingsSectionHost, IAtlasSettingsDetachable)
+  /// <summary>Die Seite für einen Abschnitt eines Moduls (#1455). Hält sie nur, solange sie lebt; danach tut er nichts
+  /// mehr.</summary>
+  TAtlasSettingsSectionPage = class(TInterfacedObject, IAtlasSettingsSectionPage, IAtlasSettingsDetachable)
   private
     FPart: TAtlasSettingsSectionsPart;
     FPage: TAtlasSettingsPageHost;
-    function NameOf(const AKey: string): string;
   public
+    /// <summary>Bausteine der Seite von APart.</summary>
     constructor Create(APart: TAtlasSettingsSectionsPart);
+    /// <inheritdoc/>
     procedure Detach;
+    /// <inheritdoc/>
+    function IsOpen: Boolean;
+    /// <inheritdoc/>
     procedure AddTitle(const ACaption: string);
+    /// <inheritdoc/>
     function AddHint(const AText: string; AHeight: Integer): TComponent;
-    function AddSwitch(const AKey, ACaption: string): TComponent;
-    function AddModuleSwitch(const AKey: string): TComponent;
-    function AddNumber(const AKey, ACaption: string): TComponent;
-    function AddText(const AKey, ACaption: string): TComponent;
-    function AddChoice(const AKey, ACaption: string; const ACaptions, AValues: TArray<string>): TComponent;
-    function AddKey(const AKey, ACaption: string): TComponent;
-    function AddOwnCheck(const ACaption: string; const AKeys: TArray<string>): TComponent;
-    function AddOwnNumber(const ACaption: string; const AKeys: TArray<string>): TComponent;
-    function AddOwnText(const ACaption: string; const AKeys: TArray<string>): TComponent;
-    function AddOwnChoice(const ACaption: string; const ACaptions, AKeys: TArray<string>): TComponent;
-    procedure ShareKeys(AControl: TComponent; const AKeys: TArray<string>);
-    function AddRow(AHeight: Integer; const AKeys: TArray<string>): TComponent;
+    /// <inheritdoc/>
+    function AddCheck(const ACaption: string): TComponent;
+    /// <inheritdoc/>
+    function AddNumber(const ACaption: string): TComponent;
+    /// <inheritdoc/>
+    function AddText(const ACaption: string): TComponent;
+    /// <inheritdoc/>
+    function AddChoice(const ACaption: string; const ACaptions: TArray<string>): TComponent;
+    /// <inheritdoc/>
+    function AddKey(const ACaption: string): TComponent;
+    /// <inheritdoc/>
+    function AddRow(AHeight: Integer): TComponent;
+    /// <inheritdoc/>
+    function NameOf(const AKey: string): string;
+    /// <inheritdoc/>
+    function CaptionOf(const AName, AFallback: string): string;
+    /// <inheritdoc/>
+    procedure Bind(const AName: string; AControl: TComponent; AKind: TAtlasSettingsBindingKind;
+      const AValues: TArray<string>);
+    /// <inheritdoc/>
+    procedure Mark(AControl: TComponent; const AKeys: TArray<string>; AMark: Boolean);
+    /// <inheritdoc/>
     procedure Attach(ARow, AAnchor: TComponent);
+    /// <inheritdoc/>
     procedure Changed;
+    /// <inheritdoc/>
     procedure Allow(AControl: TComponent; AEnabled: Boolean);
+    /// <inheritdoc/>
     function ListReady(AControl: TComponent): Boolean;
+    /// <inheritdoc/>
     function Reveal(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function Shows(const AKey: string): Boolean;
   end;
 
@@ -208,27 +229,27 @@ begin
   end;
 end;
 
-{ TAtlasSettingsSectionHost }
+{ TAtlasSettingsSectionPage }
 
-constructor TAtlasSettingsSectionHost.Create(APart: TAtlasSettingsSectionsPart);
+constructor TAtlasSettingsSectionPage.Create(APart: TAtlasSettingsSectionsPart);
 begin
   inherited Create;
   FPart := APart;
   FPage := APart.FPage;
 end;
 
-function TAtlasSettingsSectionHost.NameOf(const AKey: string): string;
-begin
-  Result := FPart.NameOf(AKey);
-end;
-
-procedure TAtlasSettingsSectionHost.Detach;
+procedure TAtlasSettingsSectionPage.Detach;
 begin
   FPart := nil;
   FPage := nil;
 end;
 
-procedure TAtlasSettingsSectionHost.AddTitle(const ACaption: string);
+function TAtlasSettingsSectionPage.IsOpen: Boolean;
+begin
+  Result := FPage <> nil;
+end;
+
+procedure TAtlasSettingsSectionPage.AddTitle(const ACaption: string);
 begin
   if FPage <> nil then
   begin
@@ -236,7 +257,7 @@ begin
   end;
 end;
 
-function TAtlasSettingsSectionHost.AddHint(const AText: string; AHeight: Integer): TComponent;
+function TAtlasSettingsSectionPage.AddHint(const AText: string; AHeight: Integer): TComponent;
 begin
   Result := nil;
   if FPage <> nil then
@@ -245,171 +266,108 @@ begin
   end;
 end;
 
-function TAtlasSettingsSectionHost.AddSwitch(const AKey, ACaption: string): TComponent;
-var
-  mName: string;
+function TAtlasSettingsSectionPage.AddCheck(const ACaption: string): TComponent;
 begin
   Result := nil;
-  if FPage = nil then
+  if FPage <> nil then
   begin
-    Exit;
+    Result := FPage.AddCheck(ACaption);
   end;
-  mName := NameOf(AKey);
-  Result := FPage.AddCheck(ACaption);
-  FPart.AddBinding(mName, Result as TControl, sbkCheck, nil);
 end;
 
-function TAtlasSettingsSectionHost.AddModuleSwitch(const AKey: string): TComponent;
+function TAtlasSettingsSectionPage.AddNumber(const ACaption: string): TComponent;
+begin
+  Result := nil;
+  if FPage <> nil then
+  begin
+    Result := FPage.AddNumber(ACaption);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.AddText(const ACaption: string): TComponent;
+begin
+  Result := nil;
+  if FPage <> nil then
+  begin
+    Result := FPage.AddTextLine(ACaption);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.AddChoice(const ACaption: string;
+  const ACaptions: TArray<string>): TComponent;
+begin
+  Result := nil;
+  if FPage <> nil then
+  begin
+    Result := FPage.AddChoice(ACaption, ACaptions);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.AddKey(const ACaption: string): TComponent;
+begin
+  Result := nil;
+  if FPage <> nil then
+  begin
+    Result := FPage.AddKey(ACaption);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.AddRow(AHeight: Integer): TComponent;
+begin
+  Result := nil;
+  if FPage <> nil then
+  begin
+    Result := FPage.AddPanel(AHeight);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.NameOf(const AKey: string): string;
+begin
+  Result := '';
+  if FPart <> nil then
+  begin
+    Result := FPart.NameOf(AKey);
+  end;
+end;
+
+function TAtlasSettingsSectionPage.CaptionOf(const AName, AFallback: string): string;
 var
   mIndex: Integer;
-  mCaption: string;
 begin
-  Result := nil;
+  Result := AFallback;
   if FPage = nil then
   begin
     Exit;
   end;
-  mIndex := FPage.Catalog.IndexOfName(NameOf(AKey));
-  // Ein Schlüssel, den der Katalog nicht kennt, trägt sich selbst als Beschriftung.
-  mCaption := AKey;
+  mIndex := FPage.Catalog.IndexOfName(AName);
   if mIndex >= 0 then
   begin
-    mCaption := FPage.Catalog[mIndex].Caption;
+    Result := FPage.Catalog[mIndex].Caption;
     if TAtlasStrings.Language = TAtlasLanguage.English then
     begin
-      mCaption := FPage.Catalog[mIndex].CaptionEn;
+      Result := FPage.Catalog[mIndex].CaptionEn;
     end;
   end;
-  Result := AddSwitch(AKey, mCaption);
 end;
 
-function TAtlasSettingsSectionHost.AddNumber(const AKey, ACaption: string): TComponent;
-var
-  mName: string;
+procedure TAtlasSettingsSectionPage.Bind(const AName: string; AControl: TComponent; AKind: TAtlasSettingsBindingKind;
+  const AValues: TArray<string>);
 begin
-  Result := nil;
-  if FPage = nil then
+  if FPart <> nil then
   begin
-    Exit;
+    FPart.AddBinding(AName, AControl as TControl, AKind, AValues);
   end;
-  mName := NameOf(AKey);
-  Result := FPage.AddNumber(ACaption);
-  FPart.AddBinding(mName, Result as TControl, sbkText, nil);
 end;
 
-function TAtlasSettingsSectionHost.AddText(const AKey, ACaption: string): TComponent;
-var
-  mName: string;
+procedure TAtlasSettingsSectionPage.Mark(AControl: TComponent; const AKeys: TArray<string>; AMark: Boolean);
 begin
-  Result := nil;
-  if FPage = nil then
+  if (FPart <> nil) and (AControl <> nil) then
   begin
-    Exit;
-  end;
-  mName := NameOf(AKey);
-  Result := FPage.AddTextLine(ACaption);
-  FPart.AddBinding(mName, Result as TControl, sbkText, nil);
-end;
-
-function TAtlasSettingsSectionHost.AddChoice(const AKey, ACaption: string;
-  const ACaptions, AValues: TArray<string>): TComponent;
-var
-  mName: string;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  if Length(ACaptions) <> Length(AValues) then
-  begin
-    raise EAtlasSettingsKey.CreateFmt(cSectionChoiceMismatch, [AKey]);
-  end;
-  mName := NameOf(AKey);
-  Result := FPage.AddChoice(ACaption, ACaptions);
-  FPart.AddBinding(mName, Result as TControl, sbkChoice, AValues);
-end;
-
-function TAtlasSettingsSectionHost.AddKey(const AKey, ACaption: string): TComponent;
-var
-  mName: string;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  mName := NameOf(AKey);
-  Result := FPage.AddKey(ACaption);
-  FPart.AddBinding(mName, Result as TControl, sbkShortcut, nil);
-end;
-
-function TAtlasSettingsSectionHost.AddOwnCheck(const ACaption: string; const AKeys: TArray<string>): TComponent;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  Result := FPage.AddCheck(ACaption);
-  FPart.MarkOwn(Result as TControl, AKeys, True);
-end;
-
-function TAtlasSettingsSectionHost.AddOwnNumber(const ACaption: string; const AKeys: TArray<string>): TComponent;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  Result := FPage.AddNumber(ACaption);
-  FPart.MarkOwn(Result as TControl, AKeys, True);
-end;
-
-function TAtlasSettingsSectionHost.AddOwnText(const ACaption: string; const AKeys: TArray<string>): TComponent;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  Result := FPage.AddTextLine(ACaption);
-  FPart.MarkOwn(Result as TControl, AKeys, True);
-end;
-
-function TAtlasSettingsSectionHost.AddOwnChoice(const ACaption: string;
-  const ACaptions, AKeys: TArray<string>): TComponent;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  Result := FPage.AddChoice(ACaption, ACaptions);
-  FPart.MarkOwn(Result as TControl, AKeys, True);
-end;
-
-procedure TAtlasSettingsSectionHost.ShareKeys(AControl: TComponent; const AKeys: TArray<string>);
-begin
-  if (FPage <> nil) and (AControl <> nil) then
-  begin
-    FPart.MarkOwn(AControl as TControl, AKeys, False);
+    FPart.MarkOwn(AControl as TControl, AKeys, AMark);
   end;
 end;
 
-function TAtlasSettingsSectionHost.AddRow(AHeight: Integer; const AKeys: TArray<string>): TComponent;
-begin
-  Result := nil;
-  if FPage = nil then
-  begin
-    Exit;
-  end;
-  Result := FPage.AddPanel(AHeight);
-  // Die Bindung hängt an der Zeile der Seite, nie an Elementen des Moduls: Die gibt das Modul in Close frei.
-  FPart.MarkOwn(Result as TControl, AKeys, True);
-end;
-
-procedure TAtlasSettingsSectionHost.Attach(ARow, AAnchor: TComponent);
+procedure TAtlasSettingsSectionPage.Attach(ARow, AAnchor: TComponent);
 begin
   if FPage <> nil then
   begin
@@ -417,7 +375,7 @@ begin
   end;
 end;
 
-procedure TAtlasSettingsSectionHost.Changed;
+procedure TAtlasSettingsSectionPage.Changed;
 begin
   if FPage <> nil then
   begin
@@ -425,7 +383,7 @@ begin
   end;
 end;
 
-procedure TAtlasSettingsSectionHost.Allow(AControl: TComponent; AEnabled: Boolean);
+procedure TAtlasSettingsSectionPage.Allow(AControl: TComponent; AEnabled: Boolean);
 begin
   if (FPage <> nil) and (AControl <> nil) then
   begin
@@ -433,12 +391,12 @@ begin
   end;
 end;
 
-function TAtlasSettingsSectionHost.ListReady(AControl: TComponent): Boolean;
+function TAtlasSettingsSectionPage.ListReady(AControl: TComponent): Boolean;
 begin
   Result := (FPage <> nil) and (AControl <> nil) and FPage.ListReady(AControl as TWinControl);
 end;
 
-function TAtlasSettingsSectionHost.Reveal(const AKey: string): Boolean;
+function TAtlasSettingsSectionPage.Reveal(const AKey: string): Boolean;
 var
   mName: string;
 begin
@@ -451,7 +409,7 @@ begin
   Result := (mName <> '') and FPage.Reveal(mName);
 end;
 
-function TAtlasSettingsSectionHost.Shows(const AKey: string): Boolean;
+function TAtlasSettingsSectionPage.Shows(const AKey: string): Boolean;
 var
   mName: string;
 begin
@@ -693,8 +651,8 @@ procedure TAtlasSettingsSectionsPart.AddBuilt(const AProvider: IAtlasSettingsSec
   const ASection: IAtlasSettingsSection);
 var
   mSheet: Integer;
-  mHost: TAtlasSettingsSectionHost;
-  mHostRef: IAtlasSettingsSectionHost;
+  mPage: TAtlasSettingsSectionPage;
+  mPageRef: IAtlasSettingsSectionPage;
   mBefore: TArray<TControl>;
   mChild: TControl;
   mNode: string;
@@ -719,15 +677,15 @@ begin
   end;
   FPage.ContinueSheet(mSheet);
   mBefore := Children(FPage.Boxes[mSheet]);
-  mHost := TAtlasSettingsSectionHost.Create(Self);
-  mHostRef := mHost;
+  mPage := TAtlasSettingsSectionPage.Create(Self);
+  mPageRef := mPage;
   try
-    ASection.Build(mHostRef);
+    ASection.Build(TAtlasSettingsHost.NewSectionHost(mPageRef));
   except
     on E: Exception do
     begin
       // Ein fehlerhafter Abschnitt darf den Optionsdialog nicht verhindern; er bleibt zu und wird gemeldet.
-      mHost.Detach;
+      mPage.Detach;
       TAtlasGuard.ReportProvider('settings:' + ASection.OwnerId, E);
       ASection.Close;
       Exit;
@@ -743,7 +701,7 @@ begin
   end;
   FSections := FSections + [ASection];
   FProviders := FProviders + [AProvider];
-  FHosts := FHosts + [mHostRef];
+  FPages := FPages + [mPageRef];
 end;
 
 procedure TAtlasSettingsSectionsPart.AddBinding(const AName: string; AControl: TControl;
@@ -794,7 +752,7 @@ var
   mCurrent: TArray<IInterface>;
   mKeep: TArray<IAtlasSettingsSection>;
   mKeepProviders: TArray<IAtlasSettingsSectionProvider>;
-  mKeepHosts: TArray<IAtlasSettingsSectionHost>;
+  mKeepPages: TArray<IAtlasSettingsSectionPage>;
   mIndex: Integer;
   mItem: IInterface;
   mFound: Boolean;
@@ -808,7 +766,7 @@ begin
   end;
   mKeep := nil;
   mKeepProviders := nil;
-  mKeepHosts := nil;
+  mKeepPages := nil;
   for mIndex := 0 to High(FSections) do
   begin
     mFound := False;
@@ -823,17 +781,17 @@ begin
     begin
       mKeep := mKeep + [FSections[mIndex]];
       mKeepProviders := mKeepProviders + [FProviders[mIndex]];
-      mKeepHosts := mKeepHosts + [FHosts[mIndex]];
+      mKeepPages := mKeepPages + [FPages[mIndex]];
     end
     else
     begin
-      (FHosts[mIndex] as IAtlasSettingsDetachable).Detach;
+      (FPages[mIndex] as IAtlasSettingsDetachable).Detach;
       FSections[mIndex].Close;
     end;
   end;
   FSections := mKeep;
   FProviders := mKeepProviders;
-  FHosts := mKeepHosts;
+  FPages := mKeepPages;
 end;
 
 procedure TAtlasSettingsSectionsPart.RegistryChanged(const AChange: TAtlasRegistryChange);
@@ -856,12 +814,12 @@ begin
   FWatchRegistration := nil;
   for mIndex := 0 to High(FSections) do
   begin
-    (FHosts[mIndex] as IAtlasSettingsDetachable).Detach;
+    (FPages[mIndex] as IAtlasSettingsDetachable).Detach;
     FSections[mIndex].Close;
   end;
   FSections := nil;
   FProviders := nil;
-  FHosts := nil;
+  FPages := nil;
   if FBindings <> nil then
   begin
     FBindings.Clear;

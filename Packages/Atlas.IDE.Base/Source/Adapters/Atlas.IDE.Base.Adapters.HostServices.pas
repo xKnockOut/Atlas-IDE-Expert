@@ -4,7 +4,7 @@
 /// Dienste des Hosts, ohne Atlas.IDE.Base.Core.Host einzubinden. Antworten des Servers laufen gesichert über
 /// TAtlasFeature.Server; die Features sichern ihre Antwort selbst. Erzeugt nur die Kompositionswurzel
 /// (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.HostServices;
+unit Atlas.IDE.Base.Adapters.HostServices;
 
 interface
 

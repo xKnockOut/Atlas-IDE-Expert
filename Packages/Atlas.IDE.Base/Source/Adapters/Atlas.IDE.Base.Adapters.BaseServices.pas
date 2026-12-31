@@ -5,17 +5,22 @@
 /// Atlas.IDE.Base.Foundation.Problems) und der Sprung zur Definition (IAtlasDefinitionJump,
 /// Atlas.IDE.Base.Foundation.CodeInsight). Composition.HostAdapters legt sie an und meldet sie in der Registry an;
 /// der Manager nimmt die Anmeldungen vor seinem Abbau zurück.</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.BaseServices;
+unit Atlas.IDE.Base.Adapters.BaseServices;
 
 interface
 
 uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Shell.Session.Editors;
+  Atlas.IDE.Base.Foundation.Problems;
 
 type
+  /// <summary>Probleme in AFileName an ALine/ACharacter (0-basiert).</summary>
+  TAtlasProblemsAtFunc = reference to function(const AFileName: string; ALine, ACharacter: Integer):
+    TArray<TAtlasProblem>;
+  /// <summary>Zur Definition des Bezeichners in AFileName an ALine/ACharacter (0-basiert) springen.</summary>
+  TAtlasDefinitionJumpProc = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
+
   /// <summary>Probleme des Controllers über AProblemsAt.</summary>
   TAtlasProblemsAtAdapter = class(TInterfacedObject, IAtlasProblemsAt)
   private

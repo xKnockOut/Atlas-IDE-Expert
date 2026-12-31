@@ -29,8 +29,8 @@
 ///   Jede Änderung schreibt ui.activityBar.items bzw. ui.activityBar.enabled.
 /// - Fehler in Einträgen oder Leisten zählt die Sicherung TAtlasFeature.ActivityBar; löst sie aus, verschwinden die
 ///   Leisten.
-/// - TAtlasActivityBarSources bietet Base über die Registry den Befehl „Toggle Activity Bars“ (Palette, Ansicht ›
-///   Atlas) und hört auf Einstellungen und Thema.
+/// - Den Befehl „Toggle Activity Bars“ (Palette, Ansicht › Atlas), Einstellungen und Thema verbindet die Shell über
+///   Atlas.IDE.Base.Adapters.ActivityBarSources.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.ActivityBar.Hosting.Service;
 
@@ -51,8 +51,8 @@ uses
   Atlas.IDE.Base.ActivityBar.Hosting.Menu;
 
 type
-  /// <summary>Auf Änderungen der Registry hören, bis Revoke der Anmeldung.</summary>
-  TAtlasActivitySubscribe = reference to function(const AListener: IAtlasRegistryListener): IAtlasRegistration;
+  /// <summary>AOnChange bei jeder Änderung der Registry rufen, bis Revoke der Anmeldung.</summary>
+  TAtlasActivitySubscribe = reference to function(const AOnChange: TAtlasRegistryChangeProc): IAtlasRegistration;
 
   /// <summary>Was die Leisten von außen brauchen; jedes Feld darf fehlen.</summary>
   TAtlasActivityBarHooks = record
@@ -63,6 +63,8 @@ type
     ServerHint: TFunc<string>;
     ShowServer: TProc;
     AtlasOptions: TProc;
+    /// <summary>Optionen der IDE öffnen.</summary>
+    IdeOptions: TProc;
   end;
 
   /// <summary>Ablegen eines gezogenen Eintrags: Kennung, und ob er über einer Leiste losgelassen wurde (Seite,
@@ -97,14 +99,6 @@ type
     cTickMs = 300;
     cToggleCommandId = 'Atlas.ToggleActivityBars';
   private type
-    TListener = class(TInterfacedObject, IAtlasRegistryListener)
-    private
-      FOwner: TAtlasActivityBars;
-    public
-      /// <inheritdoc/>
-      procedure RegistryChanged(const AChange: TAtlasRegistryChange);
-    end;
-
     /// <summary>Meldet die Freigabe der Leisten durch die IDE (Elternteil freigegeben).</summary>
     TWatch = class(TComponent)
     private
@@ -116,8 +110,6 @@ type
     FCurrent: TAtlasActivityBars;
   private
     FHooks: TAtlasActivityBarHooks;
-    FListener: TListener;
-    FListenerRef: IAtlasRegistryListener;
     FSubscription: IAtlasRegistration;
     FItems: TArray<IAtlasActivityItem>;
     FDirty: Boolean;
@@ -134,6 +126,8 @@ type
     FContext: TAtlasActivityContext;
     /// <summary>Takt des Zeitgebers: frischt die Leisten auf; Fehler gehen an den Schutz des Features.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Modul oder Beitrag kam bzw. ging: Einträge sofort vergessen, im Hauptthread neu lesen.</summary>
+    procedure RegistryChanged(const AChange: TAtlasRegistryChange);
     /// <summary>Liest die Einträge neu aus den Quellen der Gastgeber.</summary>
     procedure ReadItems;
     /// <summary>Hängt die Leisten ins Hauptfenster ein, falls nötig; False, wenn das Hauptfenster oder der Rahmen
@@ -191,25 +185,6 @@ type
     class procedure ToggleEnabled; static;
   end;
 
-  /// <summary>Beiträge der Leisten für Base über die Registry: Befehl, Eintrag unter Ansicht › Atlas, Einstellungen
-  /// und Thema.</summary>
-  TAtlasActivityBarSources = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource, IAtlasAppliesSettings,
-    IAtlasFollowsTheme)
-  private
-    FBars: TFunc<TAtlasActivityBars>;
-  public
-    /// <summary>ABars liefert die laufenden Leisten (nil ohne).</summary>
-    constructor Create(const ABars: TFunc<TAtlasActivityBars>);
-    /// <inheritdoc/>
-    function Commands: TArray<TAtlasModuleCommand>;
-    /// <inheritdoc/>
-    function MenuEntries: TArray<TAtlasMenuEntry>;
-    /// <inheritdoc/>
-    procedure ApplySettings;
-    /// <inheritdoc/>
-    procedure ThemeChanged;
-  end;
-
 implementation
 
 uses
@@ -223,7 +198,6 @@ uses
   ToolsAPI,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.SideDock,
-  Atlas.IDE.Base.ActivityBar.Hosting.Items,
   Atlas.IDE.Base.ActivityBar.Hosting.Texts;
 
 const
@@ -232,7 +206,6 @@ const
   /// <summary>Tiefe, bis zu der EditWindow_0 unter PanelFrame gesucht wird (DockBottomPanel liegt dazwischen).
   /// </summary>
   cEditWindowDepth = 3;
-  cIdeOptionsAction = 'ToolsOptionsCommand';
   cLogPrefix = 'Atlas-Aktivitätsleisten: '; // german-ok Protokoll
 
 function Texts(AId: TAtlasActivityBarTextId): string;
@@ -407,29 +380,6 @@ begin
     end;
 end;
 
-{ TAtlasActivityBars.TListener }
-
-procedure TAtlasActivityBars.TListener.RegistryChanged(const AChange: TAtlasRegistryChange);
-begin
-  if FOwner = nil then
-  begin
-    Exit;
-  end;
-  // Sofort vergessen (Regel 3); neu gelesen im Hauptthread.
-  FOwner.FItems := nil;
-  FOwner.FDirty := True;
-  // Beim Beenden der IDE melden sich Module beim Entladen ab; die IDE ist dann halb abgebaut, CurrentModule
-  // greift ins Leere (Zugriffsverletzung, Delphi hing beim Schließen). Dann nichts mehr neu aufbauen.
-  if IdeClosing then
-  begin
-    Exit;
-  end;
-  if GetCurrentThreadId = MainThreadID then
-  begin
-    FOwner.Tick(nil);
-  end;
-end;
-
 { TAtlasActivityBars.TWatch }
 
 procedure TAtlasActivityBars.TWatch.Notification(AComponent: TComponent; Operation: TOperation);
@@ -445,7 +395,6 @@ end;
 
 constructor TAtlasActivityBars.Create(const AHooks: TAtlasActivityBarHooks);
 var
-  mListener: TListener;
   mOwner: TAtlasActivityBars;
 begin
   inherited Create;
@@ -462,10 +411,6 @@ begin
     begin
       mOwner.Later(AAction);
     end);
-  mListener := TListener.Create;
-  mListener.FOwner := Self;
-  FListener := mListener;
-  FListenerRef := mListener;
   FDirty := True;
   FDrops := TAtlasActivityDrops.Create(
     function(ASide: TAtlasActivitySide): TAtlasActivityDragBar
@@ -485,10 +430,27 @@ begin
   FContext := TAtlasActivityContext.Editor;
   if Assigned(FHooks.Subscribe) then
   begin
-    FSubscription := FHooks.Subscribe(FListenerRef);
+    FSubscription := FHooks.Subscribe(RegistryChanged);
   end;
   FCurrent := Self;
   ApplySettings;
+end;
+
+procedure TAtlasActivityBars.RegistryChanged(const AChange: TAtlasRegistryChange);
+begin
+  // Sofort vergessen (Regel 3); neu gelesen im Hauptthread.
+  FItems := nil;
+  FDirty := True;
+  // Beim Beenden der IDE melden sich Module beim Entladen ab; die IDE ist dann halb abgebaut, CurrentModule
+  // greift ins Leere (Zugriffsverletzung, Delphi hing beim Schließen). Dann nichts mehr neu aufbauen.
+  if IdeClosing then
+  begin
+    Exit;
+  end;
+  if GetCurrentThreadId = MainThreadID then
+  begin
+    Tick(nil);
+  end;
 end;
 
 destructor TAtlasActivityBars.Destroy;
@@ -506,12 +468,6 @@ begin
     FSubscription.Revoke;
   end;
   FSubscription := nil;
-  if FListener <> nil then
-  begin
-    FListener.FOwner := nil;
-  end;
-  FListener := nil;
-  FListenerRef := nil;
   RemoveBars;
   FItems := nil;
   FDocked := Default(TAtlasActivityDockMemory);
@@ -1123,11 +1079,7 @@ begin
   FMenu.Start;
   FMenu.AddState(nil, Texts(TAtlasActivityBarTextId.AtlasOptions), FHooks.AtlasOptions,
     Assigned(FHooks.AtlasOptions), False);
-  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.IdeOptions),
-    procedure
-    begin
-      TAtlasIdeWindowItem.RunIdeAction(cIdeOptionsAction);
-    end);
+  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.IdeOptions), FHooks.IdeOptions);
   FMenu.AddLine;
   AddCustomizeMenu;
   AddModeMenu;
@@ -1154,54 +1106,6 @@ begin
     end;
   end;
   FMenu.Popup(APoint);
-end;
-
-{ TAtlasActivityBarSources }
-
-constructor TAtlasActivityBarSources.Create(const ABars: TFunc<TAtlasActivityBars>);
-begin
-  inherited Create;
-  FBars := ABars;
-end;
-
-function TAtlasActivityBarSources.Commands: TArray<TAtlasModuleCommand>;
-begin
-  SetLength(Result, 1);
-  Result[0] := Default(TAtlasModuleCommand);
-  Result[0].Id := TAtlasActivityBars.cToggleCommandId;
-  Result[0].Caption := TAtlasActivityBarStrings.Text(TAtlasActivityBarTextId.ToggleCommand);
-  Result[0].Run := TAtlasActivityBars.ToggleEnabled;
-end;
-
-function TAtlasActivityBarSources.MenuEntries: TArray<TAtlasMenuEntry>;
-begin
-  SetLength(Result, 1);
-  Result[0] := Default(TAtlasMenuEntry);
-  Result[0].CommandId := TAtlasActivityBars.cToggleCommandId;
-  Result[0].Place := TAtlasMenuPlace.ViewMenu;
-  Result[0].Caption := TAtlasActivityBarStrings.Text(TAtlasActivityBarTextId.ViewMenu);
-end;
-
-procedure TAtlasActivityBarSources.ApplySettings;
-var
-  mBars: TAtlasActivityBars;
-begin
-  mBars := FBars();
-  if mBars <> nil then
-  begin
-    mBars.ApplySettings;
-  end;
-end;
-
-procedure TAtlasActivityBarSources.ThemeChanged;
-var
-  mBars: TAtlasActivityBars;
-begin
-  mBars := FBars();
-  if mBars <> nil then
-  begin
-    mBars.ThemeChanged;
-  end;
 end;
 
 end.

@@ -1,25 +1,28 @@
 ﻿/// <summary>Die Befehlspalette der IDE als IAtlasCommandRegistry: Features melden ihre Befehle an, ohne die Palette zu
 /// kennen.</summary>
 /// <remarks>
-/// Die Befehlspalette der IDE (TAtlasIdePalette) als IAtlasCommandRegistry (#520): Features melden ihre Befehle
-/// darüber an, ohne die Palette zu kennen. Hält die Palette nicht am Leben; sie gehört der Composition, die auch
-/// diesen Adapter erzeugt.</remarks>
-unit Atlas.IDE.Base.Commands.Hosting.PaletteRegistry;
+/// IAtlasCommandRegistry (#520) für die Befehlspalette: Features melden ihre Befehle darüber an, ohne die Palette zu
+/// kennen. Die Palette gehört der Composition; sie reicht deren Anmeldung herein und hält sie länger am Leben als
+/// diesen Adapter.</remarks>
+unit Atlas.IDE.Base.Adapters.CommandRegistry;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.Plugin.Commands.Contract;
 
 type
+  /// <summary>Befehl AId anmelden; er erscheint nur, solange AVisible True liefert (nil = immer).</summary>
+  TAtlasCommandRegisterProc = reference to procedure(const AId, ACaption, ADescription: string; const AProc: TProc;
+    const AVisible: TFunc<Boolean>);
+
   TAtlasPaletteCommandRegistry = class(TInterfacedObject, IAtlasCommandRegistry)
   private
-    FPalette: TAtlasIdePalette;
+    FRegister: TAtlasCommandRegisterProc;
   public
-    /// <summary>Adapter auf die Palette APalette, ohne sie am Leben zu halten.</summary>
-    constructor Create(APalette: TAtlasIdePalette);
+    /// <summary>Anmeldung über ARegister.</summary>
+    constructor Create(const ARegister: TAtlasCommandRegisterProc);
     /// <inheritdoc/>
     procedure RegisterCommand(const AId, ACaption, ADescription: string; const AProc: TProc); overload;
     /// <inheritdoc/>
@@ -31,22 +34,22 @@ implementation
 
 { TAtlasPaletteCommandRegistry }
 
-constructor TAtlasPaletteCommandRegistry.Create(APalette: TAtlasIdePalette);
+constructor TAtlasPaletteCommandRegistry.Create(const ARegister: TAtlasCommandRegisterProc);
 begin
   inherited Create;
-  FPalette := APalette;
+  FRegister := ARegister;
 end;
 
 procedure TAtlasPaletteCommandRegistry.RegisterCommand(const AId, ACaption, ADescription: string;
   const AProc: TProc);
 begin
-  FPalette.RegisterCommand(AId, ACaption, ADescription, AProc);
+  FRegister(AId, ACaption, ADescription, AProc, nil);
 end;
 
 procedure TAtlasPaletteCommandRegistry.RegisterCommand(const AId, ACaption, ADescription: string;
   const AProc: TProc; const AVisible: TFunc<Boolean>);
 begin
-  FPalette.RegisterCommand(AId, ACaption, ADescription, AProc, AVisible);
+  FRegister(AId, ACaption, ADescription, AProc, AVisible);
 end;
 
 end.

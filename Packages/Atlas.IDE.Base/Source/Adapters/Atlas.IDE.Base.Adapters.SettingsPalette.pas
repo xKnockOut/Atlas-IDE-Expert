@@ -8,7 +8,7 @@
 /// - TAtlasPaletteSources: Die Palette kennt nur eine Zusatzquelle. Diese Verteilung reicht jede Eingabe an die
 ///   Einstellungen und an die Quelle der Module (Issues, #1270) weiter und zeigt mit „@“ die Gruppe der
 ///   Einstellungen, sonst die der Module. Ausgeführt wird bei der Quelle, deren Gruppe gerade steht.</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.SettingsPalette;
+unit Atlas.IDE.Base.Adapters.SettingsPalette;
 
 interface
 
@@ -361,6 +361,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Adapters.SettingsPalette', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.SettingsPalette', cTexts);
 
 end.

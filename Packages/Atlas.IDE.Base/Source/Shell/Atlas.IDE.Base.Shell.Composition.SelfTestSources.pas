@@ -4,7 +4,7 @@
 /// Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt beide nur über Schnittstellen; ProvideBaseContracts
 /// meldet sie an. Die Zeilen für window.rows zählt TAtlasRowCount im sichtbaren Dockfenster
 /// (TAtlasIdeDockWindows.ShownFrame).</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.SelfTest;
+unit Atlas.IDE.Base.Shell.Composition.SelfTestSources;
 
 interface
 
@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Base.Adapters.SelfTestProblems,
   Atlas.IDE.Base.Adapters.SelfTestWindows,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Shell.Adapters.Workbench;
+  Atlas.IDE.Base.Adapters.Workbench;
 
 /// <summary>Datei des oberen Editors; '' ohne Editor.</summary>
 function TopEditorFile: string;

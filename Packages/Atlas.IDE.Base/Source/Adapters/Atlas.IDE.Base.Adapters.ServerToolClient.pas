@@ -4,7 +4,7 @@
 /// notifications/initialized und tools/call senden, notifications/progress melden, Rückfragen (elicitation/create)
 /// mit der ersten Antwort bestätigen oder ablehnen und das Ergebnis genau einmal liefern. MCP trennt Nachrichten mit
 /// Zeilenenden, anders als LSP. Die Ereignisse kommen im Lese-Thread des Prozesses.</remarks>
-unit Atlas.IDE.Base.Core.Session.ToolClient;
+unit Atlas.IDE.Base.Adapters.ServerToolClient;
 
 interface
 
@@ -13,7 +13,8 @@ uses
   System.SyncObjs,
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.IDE.Base.Foundation.ServerTools;
+  Atlas.IDE.Base.Foundation.ServerTools,
+  Atlas.IDE.Base.Core.Session.ServerTools;
 
 type
   /// <summary>Clientseite für genau einen Aufruf; der Konstruktor sendet initialize.</summary>
@@ -60,6 +61,9 @@ type
     /// <inheritdoc/>
     function IsClosed: Boolean;
   end;
+
+/// <summary>Clientseite von ACall für TAtlasServerTools; ASend schreibt an den Server.</summary>
+function NewServerToolClient(const ACall: TAtlasServerToolCall; const ASend: TLspSendProc): TAtlasToolClient;
 
 implementation
 
@@ -159,6 +163,19 @@ begin
     end;
     Result := Result + mText;
   end;
+end;
+
+function NewServerToolClient(const ACall: TAtlasServerToolCall; const ASend: TLspSendProc): TAtlasToolClient;
+var
+  mClient: TAtlasServerToolClient;
+begin
+  mClient := TAtlasServerToolClient.Create(ACall, ASend);
+  Result.Connection := mClient;
+  Result.Cancel :=
+    procedure
+    begin
+      mClient.Cancel;
+    end;
 end;
 
 { TAtlasServerToolClient }

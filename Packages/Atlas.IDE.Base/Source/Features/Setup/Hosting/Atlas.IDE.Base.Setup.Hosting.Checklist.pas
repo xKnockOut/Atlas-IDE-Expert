@@ -44,52 +44,12 @@ uses
   Atlas.Plugin.Setup.Contract;
 
 type
-  TAtlasSetupIndexingFunc = reference to function(out APercent: Integer): Boolean;
-  /// <summary>Befehl des Servers im Hintergrund; ADone bekommt die Antwort ('' bei Fehler oder Zeitlimit) aus einem
-  /// beliebigen Thread. False = nicht gestartet (kein Server).</summary>
-  TAtlasSetupRunCommand = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
-    const ADone: TProc<string>): Boolean;
-
-  /// <summary>Verbindung zum Code Insight-Manager und zum Statusfeld für Atlas.IDE.Base.Setup.Hosting.Environment;
-  /// gesetzt von der Komposition.</summary>
-  TAtlasSetupHooks = record
-    ServerInfo: TFunc<TAtlasServerInfo>;
-    Indexing: TAtlasSetupIndexingFunc;
-    /// <summary>Fortschritt eines Projekts über sein $/progress-Token (#2142); nil = nur aus dem Status.</summary>
-    IndexingOf: TAtlasSetupTokenIndexingFunc;
-    /// <summary>Letzte Antwort von atlas.server.status ('' ohne).</summary>
-    StatusJson: TFunc<string>;
-    /// <summary>Server starten (False) bzw. neu starten (True); True, wenn er läuft.</summary>
-    StartServer: TFunc<Boolean, Boolean>;
-    /// <summary>Befehl an den Server im Hintergrund abschicken (#874); False ohne Server.</summary>
-    ServerCommand: TFunc<string, Boolean>;
-    /// <summary>Befehl an den Server im Hintergrund mit Antwort, für „Ganze Liste“ der Index-Lücken (#2993); nil =
-    /// ohne Server.</summary>
-    RunServerCommand: TAtlasSetupRunCommand;
-    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen ('' ohne Haken: statt Import des
-    /// Code Insight-Managers).</summary>
-    ServerPath: TFunc<string>;
-    /// <summary>Pfad des mitgelieferten Servers, der ohne eingestellten Pfad gilt und den das Update ersetzt
-    /// (#3164).</summary>
-    DefaultServerPath: TFunc<string>;
-    /// <summary>Belegung der Atlas-Tasten aus der Tastenkürzel-Übersicht (#520); nil = keine.</summary>
-    Keys: TFunc<TArray<TAtlasSetupKey>>;
-    /// <summary>Ist Error Insight der IDE an?</summary>
-    ErrorInsight: TFunc<Boolean>;
-    /// <summary>Wurde Error Insight seit dem Start umgeschaltet (wirkt erst nach Neustart)?</summary>
-    ErrorInsightChanged: TFunc<Boolean>;
-    /// <summary>Error Insight schalten; True bei Erfolg.</summary>
-    SetErrorInsight: TFunc<Boolean, Boolean>;
-  end;
-
   TAtlasIdeSetupChecklist = class
   public const
     /// <summary>Neu prüfen, solange das Fenster offen ist oder der Start entscheidet.</summary>
     cTickMs = 2000;
     /// <summary>Sonst nur für die Zeile im Statusfeld.</summary>
     cIdleTicks = 5;
-    /// <summary>Belegung der Tasten höchstens so oft neu lesen (Aktionsliste der IDE).</summary>
-    cKeysMaxAgeMs = 30000;
   private class var
     FInstance: TAtlasIdeSetupChecklist;
   private
@@ -141,7 +101,7 @@ type
     class function TryKey: string; static;
   public
     /// <summary>AEnvironment: Knöpfe in der IDE, ASnapshot: Zustand für die Prüfungen (beide aus
-    /// Atlas.IDE.Base.Setup.Hosting.Environment, von der Kompositionswurzel); AForgetKeys lässt es die Tasten neu
+    /// Atlas.IDE.Base.Adapters.SetupEnvironment, von der Kompositionswurzel); AForgetKeys lässt es die Tasten neu
     /// lesen.</summary>
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AEnvironment: IAtlasSetupEnvironment;
       const ASnapshot: TAtlasSetupSnapshot; const AForgetKeys: TProc);

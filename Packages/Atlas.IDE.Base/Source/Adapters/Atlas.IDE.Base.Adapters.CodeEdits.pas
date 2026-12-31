@@ -3,7 +3,7 @@
 /// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
 /// So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.ToolsApi.CodeEdits.WorkspaceEdit einzubinden.
 /// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.CodeEdits;
+unit Atlas.IDE.Base.Adapters.CodeEdits;
 
 interface
 

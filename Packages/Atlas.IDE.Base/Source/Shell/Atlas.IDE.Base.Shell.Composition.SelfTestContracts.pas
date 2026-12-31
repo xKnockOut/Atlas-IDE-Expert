@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.Cycle,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Shell.Adapters.SelfTest,
+  Atlas.IDE.Base.Shell.Composition.SelfTestSources,
   Atlas.IDE.Base.Shell.Composition.HangGuard,
   Atlas.IDE.Base.Shell.Composition.Session;
 

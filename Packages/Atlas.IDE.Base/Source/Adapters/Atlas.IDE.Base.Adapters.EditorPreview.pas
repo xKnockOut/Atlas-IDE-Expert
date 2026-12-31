@@ -3,7 +3,7 @@
 /// Vorschautext im Editor (Atlas.ToolsApi.Editor.EditorPreview) als Vertrag für die Features
 /// (Atlas.IDE.Base.Foundation.EditorPreview): jede Vorschau besitzt ihren Zeichner und gibt ihn mit der letzten
 /// Referenz frei. Base meldet TAtlasEditorPreviews in der Registry an. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Base.Shell.Adapters.EditorPreview;
+unit Atlas.IDE.Base.Adapters.EditorPreview;
 
 interface
 
