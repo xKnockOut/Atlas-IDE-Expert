@@ -2929,6 +2929,8 @@ Adapters.Lsp.RuleActions.Tests
 Adapters.Lsp.SourceActions.Tests
 Adapters.Lsp.RuntimeReportFiles.Tests
 Adapters.Lsp.LeakCandidateFiles.Tests
+Adapters.Diagnostics.Requests.Tests
+Adapters.Mcp.RefactorHost.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
