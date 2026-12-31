@@ -1,24 +1,22 @@
-﻿/// <summary>Teile des Moduls Build-Werkzeuge, die auf beendete Compilerläufe hören, für die Feature-Tabelle von
-/// Base.</summary>
+﻿/// <summary>Teile des Moduls Build-Werkzeuge rund um den Compilerlauf, für die Feature-Tabelle von Base.</summary>
 /// <remarks>
-/// Teile des Moduls Build-Werkzeuge, die auf beendete Compilerläufe hören (Feature-Tabelle von Base): Error Insight
-/// vergleichen (#567), Hilfe bei internen Compilerfehlern (#566), Kosten einer Änderung im interface (#2636) und Marken
-/// an den Editor-Reitern (#563). Sie stehen hier, damit Atlas.IDE.Build.Shell.Composition nicht alle Shell-Units
-/// des Moduls einzeln einbindet. Den Scope des Moduls liefert die Composition über einen Rückruf, denn er entsteht erst
-/// bei der Anmeldung.</remarks>
-unit Atlas.IDE.Build.Shell.Parts;
+/// Error Insight vergleichen (#567), Regellücken (#3933), Hilfe bei internen Compilerfehlern (#566) und Kosten einer
+/// Änderung im interface (#2636) hören auf beendete bzw. bewertete Compilerläufe. Marken an den Editor-Reitern (#563),
+/// „Alle Kombinationen bauen“ (#553) und der Bau-Zwilling (#2303) tun das nicht; sie laufen über Zeitgeber oder auf
+/// Abruf. Die Teile stehen hier, damit Atlas.IDE.Build.Shell.Composition nicht alle Shell-Units des Moduls einzeln
+/// einbindet; die Befehle dazu reicht die Unit an Atlas.IDE.Build.Shell.Commands durch.</remarks>
+unit Atlas.IDE.Build.Shell.BuildParts;
 
 interface
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules;
 
 type
-  TAtlasBuildShellParts = class
+  TAtlasBuildShellBuildParts = class
   public
-    /// <summary>Die sechs Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
-    class function PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>; static;
+    /// <summary>Die Teile; AScope bindet ihre Hörer und die Antworten des Servers an das Modul.</summary>
+    class function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>; static;
     /// <summary>Eine Quelldatei wurde gespeichert (Kosten einer Änderung, #2636).</summary>
     class procedure FileSaved(const AFileName: string); static;
     /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
@@ -45,6 +43,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Build.Shell.ScopedStart,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.RuleGaps,
   Atlas.IDE.Build.Shell.InternalErrors,
@@ -54,149 +53,61 @@ uses
   Atlas.IDE.Build.Shell.Matrix,
   Atlas.IDE.Build.Shell.Twin;
 
-var
-  GScopeOf: TFunc<IAtlasModuleScope>;
+{ TAtlasBuildShellBuildParts }
 
-{ Error Insight vergleichen (#567) }
-
-procedure StartErrorInsight;
-begin
-  TAtlasBuildShellErrorInsight.Start(GScopeOf());
-end;
-
-procedure StopErrorInsight;
-begin
-  TAtlasBuildShellErrorInsight.Stop;
-end;
-
-{ Regellücken nach einem Bau (#3933) }
-
-procedure StartRuleGaps;
-begin
-  TAtlasBuildShellRuleGaps.Start(GScopeOf());
-end;
-
-procedure StopRuleGaps;
-begin
-  TAtlasBuildShellRuleGaps.Stop;
-end;
-
-{ Hilfe bei internen Compilerfehlern (#566) }
-
-procedure StartInternalErrors;
-begin
-  TAtlasBuildShellInternalErrors.Start(GScopeOf());
-end;
-
-procedure StopInternalErrors;
-begin
-  TAtlasBuildShellInternalErrors.Stop;
-end;
-
-{ Marken an den Editor-Reitern (#563) }
-
-procedure StartTabMarkers;
-begin
-  TAtlasBuildShellTabMarkers.Start;
-end;
-
-procedure StopTabMarkers;
-begin
-  TAtlasBuildShellTabMarkers.Stop;
-end;
-
-{ Kosten einer Änderung im interface (#2636) }
-
-procedure StartChangeCost;
-begin
-  TAtlasBuildShellChangeCost.Start(GScopeOf());
-end;
-
-procedure StopChangeCost;
-begin
-  TAtlasBuildShellChangeCost.Stop;
-end;
-
-{ Alle Kombinationen bauen (#553) }
-
-procedure StartMatrix;
-begin
-  TAtlasBuildShellMatrix.Start;
-end;
-
-procedure StopMatrix;
-begin
-  TAtlasBuildShellMatrix.Stop;
-end;
-
-{ Bau-Zwilling (#2303) }
-
-procedure StartTwin;
-begin
-  TAtlasBuildShellTwin.Start;
-end;
-
-procedure StopTwin;
-begin
-  TAtlasBuildShellTwin.Stop;
-end;
-
-{ TAtlasBuildShellParts }
-
-class procedure TAtlasBuildShellParts.FileSaved(const AFileName: string);
+class procedure TAtlasBuildShellBuildParts.FileSaved(const AFileName: string);
 begin
   TAtlasBuildShellChangeCost.FileSaved(AFileName);
   TAtlasBuildShellTwin.FileSaved;
 end;
 
-class procedure TAtlasBuildShellParts.RunMatrix;
+class procedure TAtlasBuildShellBuildParts.RunMatrix;
 begin
   TAtlasBuildShellMatrix.Run;
 end;
 
-class procedure TAtlasBuildShellParts.RunMatrixGroup;
+class procedure TAtlasBuildShellBuildParts.RunMatrixGroup;
 begin
   TAtlasBuildShellMatrix.RunGroup;
 end;
 
-class procedure TAtlasBuildShellParts.RunTwin;
+class procedure TAtlasBuildShellBuildParts.RunTwin;
 begin
   TAtlasBuildShellTwin.Run;
 end;
 
-class procedure TAtlasBuildShellParts.ShowTwin;
+class procedure TAtlasBuildShellBuildParts.ShowTwin;
 begin
   TAtlasBuildShellTwin.ShowWindow;
 end;
 
-class procedure TAtlasBuildShellParts.TwinThemeChanged;
+class procedure TAtlasBuildShellBuildParts.TwinThemeChanged;
 begin
   TAtlasBuildShellTwin.ThemeChanged;
 end;
 
-class function TAtlasBuildShellParts.TwinVisible: Boolean;
+class function TAtlasBuildShellBuildParts.TwinVisible: Boolean;
 begin
   Result := TAtlasBuildShellTwin.Started;
 end;
 
-class procedure TAtlasBuildShellParts.ShowRuleGaps;
+class procedure TAtlasBuildShellBuildParts.ShowRuleGaps;
 begin
   TAtlasBuildShellRuleGaps.Show;
 end;
 
-class function TAtlasBuildShellParts.RuleGapsVisible: Boolean;
+class function TAtlasBuildShellBuildParts.RuleGapsVisible: Boolean;
 begin
   Result := TAtlasBuildShellRuleGaps.Started;
 end;
 
-class function TAtlasBuildShellParts.MatrixVisible: Boolean;
+class function TAtlasBuildShellBuildParts.MatrixVisible: Boolean;
 begin
   Result := TAtlasBuildShellMatrix.Started;
 end;
 
-class function TAtlasBuildShellParts.PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
+class function TAtlasBuildShellBuildParts.Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 begin
-  GScopeOf := AScope;
   Result := [
     // Error Insight mit dem Compiler vergleichen (#567): Befehl auf Abruf und Statusfeld; der Teil hört auf beendete
     // Compilerläufe, solange er läuft.
@@ -204,48 +115,52 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildErrorInsightCheck;
-      end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
+      end, TAtlasBuildShellErrorInsight.Started,
+      TAtlasScopedStart.Bind(TAtlasBuildShellErrorInsight.Start, AScope), TAtlasBuildShellErrorInsight.Stop),
     // Regellücken (#3933): ein Hörer auf bewertete Bauten und der Befehl auf Abruf, solange build.ruleGaps an ist; nach
     // einem Bau gehen die Compilermeldungen an den laufenden Server.
     TAtlasFeaturePart.When('RuleGaps',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildRuleGaps;
-      end, TAtlasBuildShellRuleGaps.Started, StartRuleGaps, StopRuleGaps),
+      end, TAtlasBuildShellRuleGaps.Started,
+      TAtlasScopedStart.Bind(TAtlasBuildShellRuleGaps.Start, AScope), TAtlasBuildShellRuleGaps.Stop),
     // Hilfe bei internen Compilerfehlern (#566): ein Hörer auf beendete Compilerläufe und der Befehl auf Abruf, solange
     // build.internalErrorHelp an ist.
     TAtlasFeaturePart.When('InternalErrors',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildInternalErrorHelp;
-      end, TAtlasBuildShellInternalErrors.Started, StartInternalErrors, StopInternalErrors),
+      end, TAtlasBuildShellInternalErrors.Started,
+      TAtlasScopedStart.Bind(TAtlasBuildShellInternalErrors.Start, AScope), TAtlasBuildShellInternalErrors.Stop),
     // Kosten einer Änderung im interface (#2636): ein Hörer auf beendete Compilerläufe und das Statusfeld, solange
     // build.interfaceChangeCost an ist; gefragt wird der Server nur beim Speichern einer Quelldatei.
     TAtlasFeaturePart.When('ChangeCost',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellSettings.Current.BuildInterfaceChangeCost;
-      end, TAtlasBuildShellChangeCost.Started, StartChangeCost, StopChangeCost),
+      end, TAtlasBuildShellChangeCost.Started,
+      TAtlasScopedStart.Bind(TAtlasBuildShellChangeCost.Start, AScope), TAtlasBuildShellChangeCost.Stop),
     // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
     // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
     TAtlasFeaturePart.When('TabMarkers',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
-      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers),
+      end, TAtlasBuildShellTabMarkers.Started, TAtlasBuildShellTabMarkers.Start, TAtlasBuildShellTabMarkers.Stop),
     // Alle Kombinationen bauen (#553): nur ein Befehl auf Abruf; der Teil gibt ihn frei und räumt beim Abmelden auf.
     TAtlasFeaturePart.When('Matrix',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellMatrix.Started, StartMatrix, StopMatrix),
+      end, TAtlasBuildShellMatrix.Started, TAtlasBuildShellMatrix.Start, TAtlasBuildShellMatrix.Stop),
     // Bau-Zwilling (#2303): Befehle auf Abruf, ein Zeitgeber je Sekunde während eines Laufs und einer alle 5 s, der
     // die Auslöser prüft und das Statusfeld nachführt (in der Bau-IDE nicht); build.twin.enabled schaltet alles ab.
     TAtlasFeaturePart.When('Twin',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasBuildShellSettings.Current.BuildTwinEnabled;
-      end, TAtlasBuildShellTwin.Started, StartTwin, StopTwin)];
+      end, TAtlasBuildShellTwin.Started, TAtlasBuildShellTwin.Start, TAtlasBuildShellTwin.Stop)];
 end;
 
 end.

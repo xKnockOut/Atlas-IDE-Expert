@@ -49,8 +49,8 @@ type
     function TaskMissing(const AName: string): Boolean;
     /// <summary>Trägt eine andere Zeile als AExcept den Namen AName (ohne Groß-/Kleinschreibung)?</summary>
     function TakenBy(const AName: string; AExcept: Integer): Boolean;
-    /// <summary>Mangel der Zeile AIndex (leerer oder doppelter Name, fehlende Aufgabe); gemeinsame Zeilen haben
-    /// keinen.</summary>
+    /// <summary>Mangel der Zeile AIndex (leerer oder doppelter Name, ungültige Umgebung); gemeinsame Zeilen haben
+    /// keinen. Fehlende Aufgaben sind kein Mangel; die nennt Row als BeforeMissing und AfterMissing.</summary>
     function ProblemOf(AIndex: Integer): TAtlasStartEditProblem;
     /// <summary>ABase oder, wenn der Name vergeben ist, ABase mit der nächsten freien Nummer.</summary>
     function UniqueName(const ABase: string): string;

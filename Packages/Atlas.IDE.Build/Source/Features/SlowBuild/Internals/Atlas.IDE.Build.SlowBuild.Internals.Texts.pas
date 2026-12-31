@@ -1,6 +1,6 @@
 ﻿/// <summary>Oberflächentexte von „Build-Dauer im Blick behalten“ auf Deutsch und Englisch (#570, #1455).</summary>
 /// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
-unit Atlas.IDE.Build.SlowBuild.Hosting.Texts;
+unit Atlas.IDE.Build.SlowBuild.Internals.Texts;
 
 interface
 

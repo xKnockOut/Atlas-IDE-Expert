@@ -2,7 +2,7 @@
 /// Profils.</summary>
 /// <remarks>
 /// Bausteine des Dialogs „Startprofile bearbeiten“ (#2300): die Liste der Profile (Name, Quelle, Aufgabe vor dem
-/// Start, Aufgabe nach dem Ende) und die Felder des gewählten Profils (fünf Eingabefelder, zwei Auswahllisten mit den
+/// Start, Aufgabe nach dem Ende) und die Felder des gewählten Profils (Eingabefelder, dazu Auswahllisten mit den
 /// Projektaufgaben). Beide lesen den Stand aus IAtlasStartEditModel; die Felder schreiben Änderungen dorthin und
 /// melden sie (OnEdited), die Liste meldet die gewählte Zeile (OnPick). Den Rahmen, die Knöpfe und das Zusammenspiel
 /// baut TAtlasStartEditDialog (Atlas.IDE.Build.StartProfiles.Hosting.EditDialog).</remarks>

@@ -19,14 +19,12 @@ Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.FixCaption 12
 Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.WhyText 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.Refill 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.TEvents.ListKeyDown 14
-Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord TChordState.PassOn 14
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn TAtlasIdeQuickColumn.PaintRow 11
 Atlas.IDE.Build.ErrorInsight.Hosting.Service TAtlasIdeErrorInsight.Evaluate 11
 Atlas.IDE.Build.InternalErrors.Hosting.Service TAtlasIdeInternalErrors.Evaluate 12
 Atlas.IDE.Build.Messages.Hosting.Service TAtlasIdeBuildMessages.Execute 11
 Atlas.IDE.Build.OpenBuild.Hosting.Service TAtlasIdeOpenBuild.Tick 12
 Atlas.IDE.Build.PathEditor.Hosting.Dialog TAtlasPathEditorDialog.Perform 11
-Atlas.IDE.Build.Rebuild.Hosting.Service TAtlasRebuildService.CancelCompile 13
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps TAtlasBuildPipelineSteps.Gate 11
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation TAtlasIdeDebugAccessViolation.RunAction 12
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView TAtlasAvTexts.CheckLine 11

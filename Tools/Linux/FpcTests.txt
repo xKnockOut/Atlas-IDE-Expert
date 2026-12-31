@@ -2096,11 +2096,6 @@ Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
 Atlas.IDE.Build.Affected.Providers.View.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
-Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
-Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests
-Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests
-Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
-Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Providers.View.Tests
@@ -2344,7 +2339,6 @@ Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
 Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
 Atlas.IDE.Build.PathEditor.Providers.Folders.Tests
 Atlas.IDE.Build.PathEditor.Providers.Levels.Tests
-Atlas.IDE.Build.UnitSources.Providers.View.Tests
 Atlas.IDE.Build.UnitSources.Hosting.Texts.Tests
 Atlas.IDE.Build.ConditionalSymbols.Providers.View.Tests
 Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.Tests
@@ -3354,3 +3348,16 @@ Lsp.Adapters.EnumTableCommands.Tests
 Lsp.Providers.MissingUnitActions.Tests
 Lsp.Internals.CompilerMessages.Tests
 Lsp.Internals.OverriddenRoutine.Tests
+Atlas.IDE.Build.Snapshots.Internals.Texts.Tests
+Atlas.IDE.Build.Snapshots.Internals.Answers.Tests
+Atlas.IDE.Build.Snapshots.Providers.Service.Tests
+Atlas.IDE.Build.SlowBuild.Internals.Texts.Tests
+Atlas.IDE.Build.SlowBuild.Providers.Notes.Tests
+Atlas.IDE.Build.Rebuild.Internals.Texts.Tests
+Atlas.IDE.Build.Rebuild.Internals.Advice.Tests
+Atlas.IDE.Build.Rebuild.Adapters.Participant.Tests
+Atlas.IDE.Build.Rebuild.Providers.Service.Tests
+Atlas.IDE.Build.Shell.ScopedStart.Tests
+Atlas.IDE.Build.VersionInfo.Adapters.Participant.Tests
+Atlas.IDE.Build.UnitSources.Providers.Logic.Tests
+Atlas.IDE.Build.UnitSources.Hosting.Rows.Tests

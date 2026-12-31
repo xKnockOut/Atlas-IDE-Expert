@@ -42,7 +42,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectPaths,
   Atlas.IDE.Build.UnitSources.Contract,
-  Atlas.IDE.Build.UnitSources.Providers.View,
+  Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Service;
 
 const

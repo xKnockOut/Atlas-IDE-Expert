@@ -1,11 +1,12 @@
 ﻿/// <summary>„Was hat den Build kaputt gemacht?“ in der IDE: setzt den Ablauf zusammen und meldet den Hörer auf beendete
 /// Compilerläufe an.</summary>
 /// <remarks>
-/// „Was hat den Build kaputt gemacht?“ (#555) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Snapshots.Hosting.Service)
-/// mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts (Konfiguration und Plattform aus der IDE), den
-/// Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen Text aus dem Editorpuffer und die Anzeige des
-/// Unterschieds. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem
-/// Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.</remarks>
+/// „Was hat den Build kaputt gemacht?“ (#555) in der IDE: setzt den Ablauf
+/// (Atlas.IDE.Build.Snapshots.Providers.Service) mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts
+/// (Konfiguration und Plattform aus der IDE), den Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen
+/// Text aus dem Editorpuffer und die Anzeige des Unterschieds. Dazu meldet der Teil einen Hörer auf beendete
+/// Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Build.Shell.Snapshots;
 
 interface
@@ -47,9 +48,9 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.Shell.SlowBuild,
-  Atlas.IDE.Build.Shell.SnapshotsDialog,
+  Atlas.IDE.Build.Snapshots.Hosting.Dialog,
   Atlas.IDE.Build.Snapshots.Contract,
-  Atlas.IDE.Build.Snapshots.Hosting.Service,
+  Atlas.IDE.Build.Snapshots.Providers.Service,
   Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
 const
@@ -57,7 +58,7 @@ const
   cTimeoutMs = 30000;
 
 var
-  GService: TAtlasSnapshotService;
+  GService: IAtlasSnapshots;
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
 
@@ -172,7 +173,7 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  FreeAndNil(GService);
+  GService := nil;
   GScope := nil;
 end;
 

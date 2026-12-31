@@ -22,6 +22,7 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Atlas.IDE.Build.UnitSources.Contract,
+  Atlas.IDE.Build.UnitSources.Hosting.Rows,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 

@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests;
+﻿unit Atlas.IDE.Build.Snapshots.Internals.Texts.Tests;
 
-// Texte: Sauberer Neubau (#569). Jede Id in beiden Sprachen, gleiche Platzhalter; die Sprache folgt Base.
+// Texte: Was hat den Build kaputt gemacht? (#555). Jede Id in beiden Sprachen, gleiche Platzhalter; die Sprache
+// folgt Base.
 
 interface
 
@@ -10,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Build')]
-  TAtlasRebuildTextsTests = class
+  TAtlasSnapshotMessagesTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -23,33 +24,33 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Build.Rebuild.Hosting.Texts;
+  Atlas.IDE.Build.Snapshots.Internals.Texts;
 
-{ TAtlasRebuildTextsTests }
+{ TAtlasSnapshotMessagesTests }
 
-procedure TAtlasRebuildTextsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasSnapshotMessagesTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasRebuildTextId;
+  mId: TAtlasSnapshotMessageId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasRebuildTextId) to High(TAtlasRebuildTextId) do
+    for mId := Low(TAtlasSnapshotMessageId) to High(TAtlasSnapshotMessageId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasRebuildTexts.Text(mId);
+      mGerman := TAtlasSnapshotMessages.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasRebuildTexts.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasSnapshotMessages.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasRebuildTextsTests.FollowsLanguageOfBase;
+procedure TAtlasSnapshotMessagesTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasRebuildTextId;
+  mId: TAtlasSnapshotMessageId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -58,12 +59,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasRebuildTextId) to High(TAtlasRebuildTextId) do
+    for mId := Low(TAtlasSnapshotMessageId) to High(TAtlasSnapshotMessageId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasRebuildTexts.Text(mId);
+      mGerman := TAtlasSnapshotMessages.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasRebuildTexts.Text(mId) then
+      if mGerman <> TAtlasSnapshotMessages.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +76,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasRebuildTextsTests);
+  TDUnitX.RegisterTestFixture(TAtlasSnapshotMessagesTests);
 
 end.

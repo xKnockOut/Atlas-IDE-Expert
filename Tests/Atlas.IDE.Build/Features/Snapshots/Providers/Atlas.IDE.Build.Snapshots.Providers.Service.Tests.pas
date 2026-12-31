@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Snapshots.Hosting.Service.Tests;
+﻿unit Atlas.IDE.Build.Snapshots.Providers.Service.Tests;
 
 // „Was hat den Build kaputt gemacht?“ (#555) gegen gefälschte Dienste der IDE und einen gefälschten Server: Merken nach
 // Erfolg, Meldung nach Fehler mit den Dateien mit Fehlern vorn, Auswahl und Vergleich, Fälle, in denen nichts passiert.
@@ -66,17 +66,13 @@ type
     procedure CommandWithoutProjectIsReported;
     [Test]
     procedure MissingServerIsReportedByTheCommand;
-    [Test]
-    procedure ErrorFilesAreCollectedOnce;
-    [Test]
-    procedure SummaryShortensTheList;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.Snapshots.Hosting.Service;
+  Atlas.IDE.Build.Snapshots.Providers.Service;
 
 const
   cProject = 'C:\P\App.dproj';
@@ -220,198 +216,154 @@ end;
 
 procedure TAtlasSnapshotServiceTests.SuccessfulBuildStoresTheState;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
-    Assert.AreEqual(1, Integer(FRequests.Count));
-    Assert.AreEqual('store', ModeOf(FRequests[0]));
-    Assert.IsTrue(Pos('"keep":5', FRequests[0]) > 0);
-    Assert.IsTrue(Pos('"config":"Debug"', FRequests[0]) > 0);
-    Assert.AreEqual(0, Integer(FMessages.Count));
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+  Assert.AreEqual(1, Integer(FRequests.Count));
+  Assert.AreEqual('store', ModeOf(FRequests[0]));
+  Assert.IsTrue(Pos('"keep":5', FRequests[0]) > 0);
+  Assert.IsTrue(Pos('"config":"Debug"', FRequests[0]) > 0);
+  Assert.AreEqual(0, Integer(FMessages.Count));
 end;
 
 procedure TAtlasSnapshotServiceTests.StoreReportsWhatChangedSinceThePreviousState;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FAnswers.AddOrSetValue('store', cTwo);
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
-    Assert.AreEqual(1, FStoredCount);
-    Assert.IsTrue(FStoredKnown);
-    Assert.AreEqual(2, Integer(Length(FStoredChanges)));
-    Assert.AreEqual('C:\P\Core.pas', FStoredChanges[0].FileName);
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+  Assert.AreEqual(1, FStoredCount);
+  Assert.IsTrue(FStoredKnown);
+  Assert.AreEqual(2, Integer(Length(FStoredChanges)));
+  Assert.AreEqual('C:\P\Core.pas', FStoredChanges[0].FileName);
 end;
 
 procedure TAtlasSnapshotServiceTests.UnreachableServerReportsUnknownState;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FServer := False;
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
-    Assert.AreEqual(1, FStoredCount);
-    Assert.IsFalse(FStoredKnown);
-    Assert.AreEqual(0, Integer(Length(FStoredChanges)));
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+  Assert.AreEqual(1, FStoredCount);
+  Assert.IsFalse(FStoredKnown);
+  Assert.AreEqual(0, Integer(Length(FStoredChanges)));
 end;
 
 procedure TAtlasSnapshotServiceTests.BackgroundAndAssistantBuildsAreIgnored;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
   mProject: TAtlasCompileProject;
 begin
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mProject := Project(TAtlasCompileKind.Make);
-    mProject.Background := True;
-    mService.CompileFinished(nil, mProject, True);
-    mProject := Project(TAtlasCompileKind.Make);
-    mProject.RequestedBy := 'mcp';
-    mService.CompileFinished(nil, mProject, True);
-    mService.CompileFinished(nil, Project(TAtlasCompileKind.Check), True);
-    Assert.AreEqual(0, Integer(FRequests.Count));
-  finally
-    mService.Free;
-  end;
+  mProject := Project(TAtlasCompileKind.Make);
+  mProject.Background := True;
+  mService.CompileFinished(nil, mProject, True);
+  mProject := Project(TAtlasCompileKind.Make);
+  mProject.RequestedBy := 'mcp';
+  mService.CompileFinished(nil, mProject, True);
+  mService.CompileFinished(nil, Project(TAtlasCompileKind.Check), True);
+  Assert.AreEqual(0, Integer(FRequests.Count));
 end;
 
 procedure TAtlasSnapshotServiceTests.TurnedOffStoresAndReportsNothing;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FKeep := 0;
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
-    mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
-    Assert.AreEqual(0, Integer(FRequests.Count));
-    Assert.AreEqual(0, Integer(FMessages.Count));
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  Assert.AreEqual(0, Integer(FRequests.Count));
+  Assert.AreEqual(0, Integer(FMessages.Count));
 end;
 
 procedure TAtlasSnapshotServiceTests.FailedBuildReportsChangedFilesWithErrorsFirst;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    // Der Fehler steht in Main.pas, auch mit anderer Schreibweise und / im Pfad.
-    mService.CompileFinished(Failure('c:/p/MAIN.pas'), Project(TAtlasCompileKind.Build), False);
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.AreEqual('Atlas: Seit dem letzten erfolgreichen Build geändert (2): Main.pas (Fehler), Core.pas; ' +
-      'Befehl „Was hat den Build kaputt gemacht?“', FMessages[0]);
-  finally
-    mService.Free;
-  end;
+  // Der Fehler steht in Main.pas, auch mit anderer Schreibweise und / im Pfad.
+  mService.CompileFinished(Failure('c:/p/MAIN.pas'), Project(TAtlasCompileKind.Build), False);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.AreEqual('Atlas: Seit dem letzten erfolgreichen Build geändert (2): Main.pas (Fehler), Core.pas; ' +
+    'Befehl „Was hat den Build kaputt gemacht?“', FMessages[0]);
 end;
 
 procedure TAtlasSnapshotServiceTests.FailedBuildWithoutEarlierSnapshotIsSilent;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FAnswers.AddOrSetValue('changes', '{"known":false,"pending":false,"changes":[]}');
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
-    Assert.AreEqual(0, Integer(FMessages.Count));
-    FAnswers.AddOrSetValue('changes', '{"known":true,"pending":true,"changes":[]}');
-    mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
-    Assert.AreEqual(0, Integer(FMessages.Count));
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  Assert.AreEqual(0, Integer(FMessages.Count));
+  FAnswers.AddOrSetValue('changes', '{"known":true,"pending":true,"changes":[]}');
+  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  Assert.AreEqual(0, Integer(FMessages.Count));
 end;
 
 procedure TAtlasSnapshotServiceTests.FailedBuildWithoutChangesNamesTheEnvironment;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FAnswers.AddOrSetValue('changes', '{"known":true,"number":3,"pending":false,"changes":[]}');
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsTrue(Pos('keine Datei', FMessages[0]) > 0);
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('keine Datei', FMessages[0]) > 0);
 end;
 
 procedure TAtlasSnapshotServiceTests.CommandOffersTheFilesAndComparesTheChosen;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FChoose := 'C:\P\Main.pas';
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.CompileFinished(Failure('C:\P\Main.pas'), Project(TAtlasCompileKind.Make), False);
-    mService.Show;
-    Assert.AreEqual(2, Integer(Length(FOffered)));
-    Assert.AreEqual('C:\P\Main.pas', FOffered[0].FileName);
-    Assert.IsTrue(FOffered[0].HasError);
-    Assert.IsFalse(FOffered[1].HasError);
-    Assert.AreEqual(1, FDiffs);
-    Assert.AreEqual('C:\P\Main.pas', FDiffFile);
-    Assert.AreEqual('alt', FDiffOld);
-    Assert.AreEqual('neu:Main.pas', FDiffCurrent);
-  finally
-    mService.Free;
-  end;
+  mService.CompileFinished(Failure('C:\P\Main.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.Show;
+  Assert.AreEqual(2, Integer(Length(FOffered)));
+  Assert.AreEqual('C:\P\Main.pas', FOffered[0].FileName);
+  Assert.IsTrue(FOffered[0].HasError);
+  Assert.IsFalse(FOffered[1].HasError);
+  Assert.AreEqual(1, FDiffs);
+  Assert.AreEqual('C:\P\Main.pas', FDiffFile);
+  Assert.AreEqual('alt', FDiffOld);
+  Assert.AreEqual('neu:Main.pas', FDiffCurrent);
 end;
 
 procedure TAtlasSnapshotServiceTests.AddedFileIsComparedAgainstNothing;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FAnswers.AddOrSetValue('changes', cAdded);
   FChoose := 'C:\P\New.pas';
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.Show;
-    Assert.AreEqual(1, FDiffs);
-    Assert.AreEqual('', FDiffOld);
-    Assert.AreEqual('neu:New.pas', FDiffCurrent);
-    Assert.AreEqual(1, Integer(FRequests.Count), 'nur die Frage nach den Änderungen');
-  finally
-    mService.Free;
-  end;
+  mService.Show;
+  Assert.AreEqual(1, FDiffs);
+  Assert.AreEqual('', FDiffOld);
+  Assert.AreEqual('neu:New.pas', FDiffCurrent);
+  Assert.AreEqual(1, Integer(FRequests.Count), 'nur die Frage nach den Änderungen');
 end;
 
 procedure TAtlasSnapshotServiceTests.CommandWithoutSnapshotSaysSo;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FAnswers.AddOrSetValue('changes', '{"known":false,"pending":false,"changes":[]}');
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.Show;
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsTrue(Pos('noch kein erfolgreicher Build', FMessages[0]) > 0);
-    Assert.AreEqual(0, FDiffs);
-  finally
-    mService.Free;
-  end;
+  mService.Show;
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('noch kein erfolgreicher Build', FMessages[0]) > 0);
+  Assert.AreEqual(0, FDiffs);
 end;
 
 procedure TAtlasSnapshotServiceTests.CommandWithoutProjectIsReported;
 var
   mServices: TAtlasSnapshotServices;
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   mServices := Services;
   mServices.Active :=
@@ -420,60 +372,22 @@ begin
       Result := Default(TAtlasSnapshotTarget);
     end;
   mService := TAtlasSnapshotService.Create(mServices);
-  try
-    mService.Show;
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsTrue(Pos('kein Projekt', FMessages[0]) > 0);
-    Assert.AreEqual(0, Integer(FRequests.Count));
-  finally
-    mService.Free;
-  end;
+  mService.Show;
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('kein Projekt', FMessages[0]) > 0);
+  Assert.AreEqual(0, Integer(FRequests.Count));
 end;
 
 procedure TAtlasSnapshotServiceTests.MissingServerIsReportedByTheCommand;
 var
-  mService: TAtlasSnapshotService;
+  mService: IAtlasSnapshots;
 begin
   FServer := False;
   mService := TAtlasSnapshotService.Create(Services);
-  try
-    mService.Show;
-    mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
-    Assert.AreEqual(1, Integer(FMessages.Count), 'nur der Befehl meldet es, der Hörer bleibt still');
-    Assert.IsTrue(Pos('nicht erreichbar', FMessages[0]) > 0);
-  finally
-    mService.Free;
-  end;
-end;
-
-procedure TAtlasSnapshotServiceTests.ErrorFilesAreCollectedOnce;
-var
-  mMessages: TArray<TAtlasCompilerMessage>;
-  mFiles: TArray<string>;
-begin
-  mMessages := Failure('C:\P\Core.pas') + Failure('c:/p/core.pas');
-  mMessages[2].Severity := TAtlasCompilerSeverity.Fatal;
-  mFiles := TAtlasSnapshotService.ErrorFiles(mMessages);
-  Assert.AreEqual(1, Integer(Length(mFiles)));
-  Assert.AreEqual('C:\P\Core.pas', mFiles[0]);
-  mFiles := nil;
-  mMessages := nil;
-end;
-
-procedure TAtlasSnapshotServiceTests.SummaryShortensTheList;
-var
-  mChanges: TArray<TAtlasSnapshotChange>;
-  mIndex: Integer;
-begin
-  SetLength(mChanges, 4);
-  for mIndex := 0 to 3 do
-  begin
-    mChanges[mIndex].Kind := TAtlasSnapshotKind.Changed;
-    mChanges[mIndex].FileName := 'C:\P\U' + IntToStr(mIndex) + '.pas';
-    mChanges[mIndex].HasError := mIndex = 0;
-  end;
-  Assert.AreEqual('U0.pas (Fehler), U1.pas, … und 2 weitere', TAtlasSnapshotService.Summary(mChanges, 2));
-  mChanges := nil;
+  mService.Show;
+  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  Assert.AreEqual(1, Integer(FMessages.Count), 'nur der Befehl meldet es, der Hörer bleibt still');
+  Assert.IsTrue(Pos('nicht erreichbar', FMessages[0]) > 0);
 end;
 
 initialization

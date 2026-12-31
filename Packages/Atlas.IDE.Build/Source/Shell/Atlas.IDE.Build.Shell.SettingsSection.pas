@@ -1,8 +1,8 @@
 ﻿/// <summary>Abschnitt „Compiler“ des Moduls Build-Werkzeuge im Optionsdialog (#1456).</summary>
 /// <remarks>
-/// Modulschalter, wirksame Compiler-Schalter (#558), Startprofile (#575), laufendes Programm vor dem Build beenden
-/// (#551), Bauen beim Öffnen (build.onOpen, #1293) und Projektaufgaben aus atlas.json (#900). „Bauen beim Öffnen“
-/// fasst build.onOpen und build.onOpenKind in einer Auswahl zusammen; der Abschnitt liest und schreibt sie selbst.
+/// Modulschalter und die Einstellungen aller Teile des Moduls; ein neuer Teil mit Einstellung bekommt hier seine Zeile.
+/// Zeilen mit einem Schlüssel liest und schreibt die Basisklasse. „Bauen beim Öffnen“ (#1293) fasst build.onOpen und
+/// build.onOpenKind in einer Auswahl zusammen; diese beiden und die Ausnahmen dazu behandelt der Abschnitt selbst.
 /// </remarks>
 unit Atlas.IDE.Build.Shell.SettingsSection;
 

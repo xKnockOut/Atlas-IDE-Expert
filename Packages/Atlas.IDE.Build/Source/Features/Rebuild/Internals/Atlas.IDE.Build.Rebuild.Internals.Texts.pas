@@ -2,7 +2,7 @@
 /// <remarks>
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
 /// keine eigene Meldung.</remarks>
-unit Atlas.IDE.Build.Rebuild.Hosting.Texts;
+unit Atlas.IDE.Build.Rebuild.Internals.Texts;
 
 interface
 
@@ -39,8 +39,8 @@ const
      '%s neu',
      '%s entfernt',
      'und %d weitere',
-     'Atlas: Seit dem letzten erfolgreichen Build hat sich einiges geändert (%s); der Make der IDE würde zu wenig neu ' +
-       'übersetzen',
+     'Atlas: Seit dem letzten erfolgreichen Build hat sich einiges geändert (%s); der Make der IDE würde zu wenig ' +
+       'neu übersetzen',
      'Seit dem letzten erfolgreichen Build hat sich einiges geändert: %s. Der Make der IDE erkennt das nicht sicher. ' +
        '%s jetzt neu bauen? Dazu löscht Atlas %d .dcu in %s.',
      'Das ganze Projekt',

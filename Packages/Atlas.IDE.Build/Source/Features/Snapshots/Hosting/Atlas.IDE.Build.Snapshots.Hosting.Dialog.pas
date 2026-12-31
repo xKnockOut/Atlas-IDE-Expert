@@ -3,7 +3,7 @@
 /// Auswahl der Datei zum Vergleich (#555): die seit dem letzten erfolgreichen Build geänderten Dateien mit Art der
 /// Änderung, die mit Fehlern oben. Doppelklick und Enter vergleichen die gewählte Datei; Schließen wählt nichts.
 /// </remarks>
-unit Atlas.IDE.Build.Shell.SnapshotsDialog;
+unit Atlas.IDE.Build.Snapshots.Hosting.Dialog;
 
 interface
 
@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Build.Snapshots.Contract;
 
 type
+  /// <summary>Dialog mit der Liste der geänderten Dateien.</summary>
   TAtlasSnapshotsDialog = class(TAtlasDialog)
   private
     FChanges: TArray<TAtlasSnapshotChange>;
@@ -50,7 +51,6 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Build.Snapshots.Hosting.Service,
   Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
 const
@@ -59,6 +59,8 @@ const
   cListHeight = 220;
   cListGap = 6;
   cPartSeparator = '  –  ';
+  cKindTexts: array[TAtlasSnapshotKind] of TAtlasSnapshotTextId = (
+    TAtlasSnapshotTextId.KindChanged, TAtlasSnapshotTextId.KindAdded, TAtlasSnapshotTextId.KindRemoved);
 
 { TAtlasSnapshotsDialog }
 
@@ -95,7 +97,7 @@ var
   mFile: string;
 begin
   mFile := StringReplace(AChange.FileName, '/', '\', [rfReplaceAll]);
-  Result := ExtractFileName(mFile) + cPartSeparator + TAtlasSnapshotService.KindText(AChange.Kind);
+  Result := ExtractFileName(mFile) + cPartSeparator + TAtlasSnapshotTexts.Text(cKindTexts[AChange.Kind]);
   if AChange.HasError then
   begin
     Result := Result + ', ' + TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.ErrorMark);
