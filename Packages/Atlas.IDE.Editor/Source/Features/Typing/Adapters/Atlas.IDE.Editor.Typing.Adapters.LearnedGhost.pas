@@ -1,10 +1,8 @@
-﻿/// <summary>Gelernte Vorschläge als Anbieter des Schattentexts: fragt den Server und meldet Antworten an die
+﻿/// <summary>Gelernte Vorschläge (#1890) als Anbieter des Schattentexts: fragt den Server und meldet Antworten an die
 /// Lernzähler.</summary>
 /// <remarks>
-/// Gelernte Vorschläge (#1890) als Anbieter des Schattentexts (IAtlasGhostProvider aus
-/// Atlas.IDE.Base.Foundation.GhostSuggestions): schickt Puffer, Schwellen und Zuschläge aus den Lernzählern an
-/// den Server (atlas.server.suggestNext) und meldet angenommene und abgelehnte Vorschläge an die Lernzähler. Sitzung
-/// und Lernzähler reicht die Composition als TAtlasLearnedGhostHost herein; nur sie erzeugt den Anbieter. Prepare im
+/// Schickt Puffer, Schwellen und Zuschläge aus den Lernzählern an den Server (atlas.server.suggestNext). Sitzung und
+/// Lernzähler reicht die Composition als TAtlasLearnedGhostHost herein; nur sie erzeugt den Anbieter. Prepare im
 /// Hauptthread, die Arbeit danach im Hintergrund.</remarks>
 unit Atlas.IDE.Editor.Typing.Adapters.LearnedGhost;
 
@@ -18,12 +16,7 @@ uses
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
-  /// <summary>Zuschläge aus den Lernzählern der aktuellen Projektgruppe; False ohne Lernzähler.</summary>
-  TAtlasLearnedAdjustOf = reference to function(AFromUsage: Boolean;
-    out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean;
-  TAtlasLearnedIdEvent = reference to procedure(const AId: string);
-
-  /// <summary>Was der Anbieter vom Editorteil braucht.</summary>
+  /// <summary>Was der Anbieter von außen braucht.</summary>
   TAtlasLearnedGhostHost = record
     /// <summary>Atlas an und suggestions.learned an?</summary>
     Enabled: TFunc<Boolean>;
@@ -31,9 +24,8 @@ type
     Session: TFunc<TLspSession>;
     /// <summary>Einstellungen suggestions.* (Schwellen).</summary>
     Suggestions: TAtlasSuggestionsFunc;
-    AdjustOf: TAtlasLearnedAdjustOf;
-    Accepted: TAtlasLearnedIdEvent;
-    Rejected: TAtlasLearnedIdEvent;
+    /// <summary>Lernzähler: Zuschläge für die Anfrage, Übernahmen und Verwürfe.</summary>
+    Store: IAtlasLearnedStore;
   end;
 
   /// <summary>Vorschlag aus dem Index des Servers für den Schattentext (#1890).</summary>
@@ -41,7 +33,7 @@ type
   private
     FHost: TAtlasLearnedGhostHost;
   public
-    /// <summary>AHost bringt Sitzung, Lernzähler und Ereignisse aus der Composition.</summary>
+    /// <summary>AHost bringt Sitzung, Einstellungen und Lernzähler aus der Composition.</summary>
     constructor Create(const AHost: TAtlasLearnedGhostHost);
     /// <inheritdoc/>
     function Enabled: Boolean;
@@ -51,8 +43,6 @@ type
     procedure Accepted(const AProposal: TAtlasGhostProposal);
     /// <inheritdoc/>
     procedure Rejected(const AProposal: TAtlasGhostProposal);
-    /// <summary>Vorschlag aus der Antwort des Servers.</summary>
-    class function ProposalOf(const ASuggestion: TAtlasLearnedSuggestion): TAtlasGhostProposal; static;
   end;
 
 implementation
@@ -64,6 +54,27 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
   Atlas.Plugin.Editor.Settings;
+
+/// <summary>Vorschlag aus der Antwort des Servers.</summary>
+function ProposalOf(const ASuggestion: TAtlasLearnedSuggestion): TAtlasGhostProposal;
+var
+  mEvidence: TAtlasLearnedEvidence;
+  mLocation: TAtlasGhostLocation;
+begin
+  Result := Default(TAtlasGhostProposal);
+  Result.Id := ASuggestion.Pattern.Id;
+  Result.Lines := ASuggestion.Lines;
+  Result.CursorLine := ASuggestion.CursorLine;
+  Result.CursorCharacter := ASuggestion.CursorCharacter;
+  Result.StatusText := TAtlasLearnedSuggestions.StatusText(ASuggestion.Pattern);
+  Result.Hint := TAtlasLearnedSuggestions.HintText(ASuggestion.Pattern);
+  for mEvidence in ASuggestion.Pattern.Evidence do
+  begin
+    mLocation.FileName := mEvidence.FileName;
+    mLocation.Line := mEvidence.Line;
+    Result.Locations := Result.Locations + [mLocation];
+  end;
+end;
 
 { TAtlasLearnedGhostProvider }
 
@@ -93,16 +104,13 @@ begin
   begin
     mSession := FHost.Session();
   end;
-  if (mSession = nil) or not mSession.Initialized or not Assigned(FHost.AdjustOf) then
+  if (mSession = nil) or not mSession.Initialized or (FHost.Store = nil) then
   begin
     Exit;
   end;
   mSettings := TAtlasEditorSettings.Current;
   mSuggestions := FHost.Suggestions();
-  if not FHost.AdjustOf(mSettings.SuggestionsLearnFromUsage, mRequest.Adjust) then
-  begin
-    Exit;
-  end;
+  mRequest.Adjust := FHost.Store.AdjustList(mSettings.SuggestionsLearnFromUsage);
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(AContext.FileName, AContext.Text);
   mRequest.Uri := TLspUris.FromPath(AContext.FileName);
@@ -121,7 +129,8 @@ begin
     begin
       AProposal := Default(TAtlasGhostProposal);
       try
-        mValue := mSession.RunCommand(cAtlasLearnedSuggestCommand, mArguments, cAtlasLearnedTimeoutMs);
+        mValue := mSession.RunCommand(TAtlasLearnedSuggestions.cSuggestCommand, mArguments,
+          TAtlasLearnedSuggestions.cTimeoutMs);
       except
         // Zeitlimit oder Fehler beim Tippen: kein Vorschlag, keine Meldung.
         on ELspClientError do
@@ -141,38 +150,17 @@ end;
 
 procedure TAtlasLearnedGhostProvider.Accepted(const AProposal: TAtlasGhostProposal);
 begin
-  if Assigned(FHost.Accepted) then
+  if FHost.Store <> nil then
   begin
-    FHost.Accepted(AProposal.Id);
+    FHost.Store.Accepted(AProposal.Id);
   end;
 end;
 
 procedure TAtlasLearnedGhostProvider.Rejected(const AProposal: TAtlasGhostProposal);
 begin
-  if Assigned(FHost.Rejected) then
+  if FHost.Store <> nil then
   begin
-    FHost.Rejected(AProposal.Id);
-  end;
-end;
-
-class function TAtlasLearnedGhostProvider.ProposalOf(const ASuggestion: TAtlasLearnedSuggestion):
-  TAtlasGhostProposal;
-var
-  mEvidence: TAtlasLearnedEvidence;
-  mLocation: TAtlasGhostLocation;
-begin
-  Result := Default(TAtlasGhostProposal);
-  Result.Id := ASuggestion.Pattern.Id;
-  Result.Lines := ASuggestion.Lines;
-  Result.CursorLine := ASuggestion.CursorLine;
-  Result.CursorCharacter := ASuggestion.CursorCharacter;
-  Result.StatusText := TAtlasLearnedSuggestions.StatusText(ASuggestion.Pattern);
-  Result.Hint := TAtlasLearnedSuggestions.HintText(ASuggestion.Pattern);
-  for mEvidence in ASuggestion.Pattern.Evidence do
-  begin
-    mLocation.FileName := mEvidence.FileName;
-    mLocation.Line := mEvidence.Line;
-    Result.Locations := Result.Locations + [mLocation];
+    FHost.Store.Rejected(AProposal.Id);
   end;
 end;
 

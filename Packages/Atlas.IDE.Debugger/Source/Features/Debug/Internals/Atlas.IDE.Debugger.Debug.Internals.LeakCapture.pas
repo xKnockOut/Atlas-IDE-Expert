@@ -148,6 +148,7 @@ var
   mIndex: Integer;
 begin
   Result := Default(TAtlasLeakHistory);
+  Result.FileName := AHistory.FileName;
   SetLength(Result.Names, Length(AReport.Counts));
   SetLength(Result.Counts, Length(AReport.Counts));
   for mIndex := 0 to High(AReport.Counts) do

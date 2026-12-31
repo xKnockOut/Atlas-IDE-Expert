@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Projects.PathRoots;
 
 const

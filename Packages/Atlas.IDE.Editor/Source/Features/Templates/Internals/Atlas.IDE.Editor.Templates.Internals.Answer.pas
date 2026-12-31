@@ -4,7 +4,7 @@
 /// atlas.server.templateContext [uri, position] und das Übernehmen der Antwort
 ///   {"unitName", "className", "methodName", "testedClass", "prefixes": {"local", "field", "parameter", "constant"},
 ///    "user"}
-/// in TAtlasTemplateValues. Dazu die Kennung des begonnenen Issues ohne führendes # und das Datum.</remarks>
+/// in TAtlasTemplateValues. Dazu die Kennung des begonnenen Issues ohne führendes #.</remarks>
 unit Atlas.IDE.Editor.Templates.Internals.Answer;
 
 interface
@@ -23,8 +23,6 @@ type
     class function Read(const AAnswer: TJSONValue; var AValues: TAtlasTemplateValues): Boolean; static;
     /// <summary>"#2434" → "2434"; andere Kennungen ("ATL-12") bleiben.</summary>
     class function IssueKey(const AKey: string): string; static;
-    /// <summary>Datum als JJJJ-MM-TT.</summary>
-    class function DateText(ADate: TDateTime): string; static;
   end;
 
 implementation
@@ -88,11 +86,6 @@ begin
   begin
     Result := Copy(Result, 2, MaxInt);
   end;
-end;
-
-class function TAtlasTemplateAnswer.DateText(ADate: TDateTime): string;
-begin
-  Result := FormatDateTime('yyyy"-"mm"-"dd', ADate);
 end;
 
 end.

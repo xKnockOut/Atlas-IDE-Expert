@@ -15,7 +15,7 @@
 ///   herein); danach stehen die neuen Treffer der Zusammenfassung auf 0.
 /// - Schritt 4 „Suchpfade und Defines prüfen“: Projektkontext der aktiven
 ///   Konfiguration (#396), Dateien des Projekts und .dproj im Hintergrund
-///   (Atlas.Plugin.Projects.PathCheck); das Ergebnis kommt in den Abschnitt
+///   (Atlas.IDE.Welcome.Core.PathCheck); das Ergebnis kommt in den Abschnitt
 ///   "setup" der Projekt-Zusammenfassung. Ein Klick öffnet die Projektoptionen.
 ///   $(…) in Suchpfaden löst TAtlasIdeProjectContext.Macros auf (IDE vor
 ///   Prozess); bleibt ein Makro unbekannt, fällt der Pfad weg und die Funde

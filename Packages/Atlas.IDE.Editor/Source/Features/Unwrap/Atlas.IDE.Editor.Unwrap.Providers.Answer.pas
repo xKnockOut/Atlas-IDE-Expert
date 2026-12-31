@@ -1,8 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Unwrap.Internals.Answer als IAtlasUnwrapAnswers
 /// bereit.</summary>
-/// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Unwrap.Internals.Answer als IAtlasUnwrapAnswers für den Editorteil bereit
-/// (#657); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Unwrap.Hosting.Command.</remarks>
+/// <remarks>Die Composition reicht die Instanz beim Anmelden an Atlas.IDE.Editor.Unwrap.Hosting.Command (#657).
+/// </remarks>
 unit Atlas.IDE.Editor.Unwrap.Providers.Answer;
 
 interface

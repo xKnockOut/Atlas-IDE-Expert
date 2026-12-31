@@ -61,7 +61,7 @@ uses
   System.Classes,
   ToolsAPI,
   Atlas.WinBase.Files,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,

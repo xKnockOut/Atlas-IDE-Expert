@@ -62,7 +62,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.FolderList,
+  Atlas.IDE.Debugger.Framework.SettingLists.Folders,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Internals.CallStack;

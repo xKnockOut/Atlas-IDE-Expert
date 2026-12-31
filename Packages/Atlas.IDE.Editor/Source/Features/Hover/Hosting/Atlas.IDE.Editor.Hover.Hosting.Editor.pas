@@ -3,7 +3,7 @@
 /// Hover-Tooltip im Editor (#442) über die Code-Editor-API (ToolsAPI.Editor):
 ///   - Mausbewegung im Editor → Bezeichner unter der Maus (Zeile, Wortgrenzen).
 ///   - Nach 500 ms Verweilen auf demselben Bezeichner: textDocument/hover (im Hintergrund; die IDE wartet nie auf den
-///   Server)
+///     Server)
 ///     (TLspSession.HoverResponseAt) und Tooltip unter dem Wort (Kurzform).
 ///   - Schließen 300 ms nachdem die Maus Bezeichner und Tooltip verlassen hat;
 ///     sofort bei Taste (außer Umschalt, Strg, Alt allein), Mausklick, Scrollen,
@@ -36,13 +36,11 @@
 /// (#835) den Wert auf, sobald der Server den Typ gemeldet hat; das gilt auch
 /// unter Win64, wo die Visualisierer der IDE nicht laufen. Den Ersatztext gibt
 /// OnVisualize (die Debug-Schicht setzt es, der Tooltip kennt sie nicht).
-/// Aufklappen (#895): OnDebugTree liefert Zeilen und alten Wert, OnDebugRow
-/// klappt eine Zeile; mit der Maus über dem Tooltip wählen ↑/↓ eine Zeile,
+/// Aufklappen (#895): Zeilen und alten Wert liefert IAtlasDebugValueDetails
+/// des Moduls Debugger; mit der Maus über dem Tooltip wählen ↑/↓ eine Zeile,
 /// → klappt auf, ← zu; Rechtsklick bietet die Aktionen der Zeile an.
-/// debug.hoverValues (DebugHoverValues). Scheitert die Auswertung mit „kein
-/// Zugriff“, erklärt OnExplain die Ursache (#840; die Debug-Schicht setzt es,
-/// der Tooltip kennt sie nicht), Klicks auf ihre Korrekturen gehen an
-/// OnDebugFix.
+/// Scheitert die Auswertung mit „kein Zugriff“ (#840), kommen Ursache und
+/// Korrekturen aus derselben Quelle.
 /// Die IDE zeigt dann keinen eigenen Tooltip: GetHintText und GetHelpInsightHtml
 /// liefern '' (Manager). Bedient Atlas die Datei nicht (Hauptschalter, Server
 /// fehlt, Sicherung), übernimmt die IDE und der Atlas-Tooltip bleibt zu.
@@ -683,6 +681,7 @@ var
   mAlive: TAtlasHoverAlive;
   mAliveRef: IInterface;
   mWorker: TThread;
+  mRules: IAtlasHoverRules;
 begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mText := TAtlasEditorBuffer.Text(FView.Buffer);
@@ -697,6 +696,7 @@ begin
   mOwner := Self;
   mAlive := FAlive;
   mAliveRef := FAliveRef;
+  mRules := FRules;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -705,7 +705,7 @@ begin
     begin
       mData := Default(TAtlasHoverData);
       try
-        mData := TAtlasHoverData.FromResponse(ASession.HoverResponseAt(mFileName, mLine, mCharacter, 0));
+        mData := mRules.ReadResponse(ASession.HoverResponseAt(mFileName, mLine, mCharacter, 0));
       except
         // Server langsam oder weg: kein Tooltip, die IDE wartet nie darauf.
         on ELspClientError do
@@ -875,6 +875,9 @@ begin
   // Ohne Hide: Der Tooltip zeigt kopierte Daten, ein Neustart soll ihn nicht schließen.
   Inc(FRequest);
   FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
+  // Ebenso die Anfrage nach einem Klick auf einen Typ (#4580).
+  FHasPendingLink := False;
+  FLinkRequest.Cancel;
 end;
 
 end.

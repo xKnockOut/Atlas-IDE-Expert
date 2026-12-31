@@ -1,8 +1,6 @@
-﻿/// <summary>Mitlaufender Kopf im Editor: Gliederung, Zeichnen, Maus und Sprünge.</summary>
+﻿/// <summary>Mitlaufender Kopf im Editor (#506, experimentell): Gliederung, Zeichnen, Maus und Sprünge.</summary>
 /// <remarks>
-/// Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
-/// stehen, rechnet Atlas.IDE.Editor.Structure.Internals.StickyBlocks; hier bleiben Gliederung,
-/// Zeichnen und Klick.
+/// Welche Kopfzeilen oben stehen, rechnet Atlas.IDE.Editor.Structure.Internals.StickyBlocks.
 /// - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
 ///   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und
 ///   Brotkrumenleiste, keine eigene Serveranfrage). Ändern sich Datei oder
@@ -72,9 +70,6 @@ uses
   Atlas.IDE.Editor.Structure.Contract;
 
 type
-  /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
-  TAtlasStickyJump = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
-
   TAtlasIdeStickyScroll = class
   private class var
     FState: TObject;
@@ -151,11 +146,12 @@ const
 var
   /// <summary>Neuzeichnen eingereiht; außerhalb des Zustands, weil der Eintrag ihn nicht kennen soll.</summary>
   InvalidatePending: Boolean;
-  /// <summary>Kopf an: Der Editor soll beim Bildlauf nicht verschieben (UIOptions, #1228).</summary>
-  StickyShown: Boolean;
 
 type
   TEvents = class(TNTACodeEditorNotifier)
+  private
+    /// <summary>Kopf an: Der Editor soll beim Bildlauf nicht verschieben (UIOptions, #1228).</summary>
+    FShown: Boolean;
   protected
     function AllowedEvents: TCodeEditorEvents; override;
     function AllowedLineStages: TPaintLineStages; override;
@@ -168,7 +164,7 @@ type
   /// <summary>Stand des Kopfs: Gliederung, Zeilen, Paaranalyse und Farbschema der Datei FFileName.</summary>
   TStickyData = class
   private
-    /// <summary>Entscheidungen des Kopfs (Rechnung im Root des Features).</summary>
+    /// <summary>Entscheidungen des Kopfs (Rechnung in den Internals des Features).</summary>
     FPlan: IAtlasStickyPlan;
     /// <summary>Ausgeblendete Elemente (#628).</summary>
     FElements: IAtlasEditorElements;
@@ -297,7 +293,7 @@ end;
 function TEvents.UIOptions: TCodeEditorUIOptions;
 begin
   // Ohne Kopf verschiebt der Editor wie gewohnt (schneller).
-  if StickyShown then
+  if FShown then
   begin
     Result := [ceoDisableScrollDC];
   end
@@ -353,8 +349,8 @@ begin
   FEvents.OnEditorMouseDown := nil;
   FEvents.OnEditorMouseMove := nil;
   FEvents.OnEditorScrolled := nil;
+  FEvents.FShown := False;
   FEventsRef := nil;
-  StickyShown := False;
   if mShown then
   begin
     TAtlasIdeEditorRefresh.InvalidateCurrent;
@@ -666,7 +662,8 @@ begin
     Exit;
   end;
   mCell := APaint.Context.EditorState.GetCharacterPosPx(AGuide.Column, APaint.Context.EditorLineNum);
-  X := FPlan.GuideX(mCell.Left, mCell.Width, APaint.Width, APaint.Code.Left, APaint.Code.Right);
+  X := TAtlasGuideStroke.StrokeX(mCell.Left, mCell.Width, APaint.Width, APaint.Code.Left, APaint.Code.Right,
+    TAtlasStickyLimits.cGuideMargin);
   mLineColor := TAtlasStickyPaint.GuideColor(APaint, AGuide);
   if not mStart.FadeIn then
   begin
@@ -681,7 +678,7 @@ begin
   end
   // Oben spitz zulaufend, ab der Oberkante der letzten Kopfzeile wie die Linie eines Elements
   // mit eigener Kopfzeile. Läge die Spitze im Text dieser Zeile (z. B. procedure), zeichnen sie die Blocklinien
-  // des Editors in der Zeile darunter (TaperBelow). In Pixeln, denn der Strich wird an den Rand geschoben (GuideX).
+  // des Editors in der Zeile darunter (TaperBelow). In Pixeln, denn der Strich wird an den Rand geschoben (StrokeX).
   else if X + APaint.Width > APaint.Context.EditorState.GetCharacterPosPx(FRows[mStart.Row].Indent,
     APaint.Context.EditorLineNum).Left then
   begin
@@ -735,8 +732,6 @@ begin
   end;
 end;
 
-{ TAtlasStickySavedTools }
-
 procedure TStickyPainter.DrawHeader(ACanvas: TCanvas; ALeft, ATop: Integer; const ARow: TAtlasStickyRow;
   const AColors: TAtlasColors; ATextColor: TColor);
 var
@@ -747,7 +742,7 @@ var
 begin
   if ARow.Summary or (ARow.Text = '') then
   begin
-    // Zusammenfassung „A › B“: gedämpft wie bisher, ohne Hervorhebung.
+    // Zusammenfassung „A › B“: gedämpft, ohne Hervorhebung.
     ACanvas.Font.Color := ATextColor;
     ACanvas.TextOut(ALeft, ATop, ARow.Text);
     Exit;
@@ -938,7 +933,7 @@ begin
   mWas := FOn;
   FOn := mSettings.Enabled and mStructure.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
   FMaxLines := FPlan.ClampLines(mStructure.StickyScrollMaxLines);
-  StickyShown := FOn;
+  FEvents.FShown := FOn;
   // Paarfarben an oder aus: beim nächsten Takt neu analysieren.
   FOutline.Stamp := 0;
   FRowsTop := -1;

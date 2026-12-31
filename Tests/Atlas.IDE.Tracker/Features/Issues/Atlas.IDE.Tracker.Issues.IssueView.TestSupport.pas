@@ -10,7 +10,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Stern, Auswahl, Reiter, Kommentarfeld,
@@ -121,15 +122,14 @@ type
     function Existing: IAtlasIssueView;
   end;
 
-/// <summary>Öffnet das Fenster „Atlas-Issue“ mit dem Inhalt AView; TAtlasTrackerViews.Use mit leeren Fenstern schließt
-/// es wieder.</summary>
+/// <summary>Öffnet das Fenster „Atlas-Issue“ mit dem Inhalt AView; TTrackerTestEnvironment.Use mit leeren
+/// Fenstern schließt es wieder.</summary>
 procedure UseIssueView(const AView: IAtlasIssueView);
 
 implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 procedure UseIssueView(const AView: IAtlasIssueView);
@@ -138,7 +138,7 @@ var
 begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(AView);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 { TFakeIssueView }

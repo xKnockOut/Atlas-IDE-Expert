@@ -35,7 +35,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Status.Contract,
-  Atlas.Plugin.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Checklist,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -188,7 +188,7 @@ uses
   System.Math,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Diagnostics.GridLayout,
-  Atlas.Plugin.Setup.Extensions,
+  Atlas.IDE.Base.Framework.Setup.Extensions,
   Atlas.IDE.Base.Setup.Hosting.Texts;
 
 const

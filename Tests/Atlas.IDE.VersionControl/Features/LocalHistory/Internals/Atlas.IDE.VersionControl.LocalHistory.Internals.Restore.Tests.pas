@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.Tests.LocalHistoryFolder;
 
@@ -123,7 +123,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.LocalHistory.Filter,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Filter,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.VersionControl.LocalHistory.Internals.Restore,

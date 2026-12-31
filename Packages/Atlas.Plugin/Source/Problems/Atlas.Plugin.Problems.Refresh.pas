@@ -10,7 +10,7 @@
 ///   Fenster „Atlas-Prüfung“, Klick auf die Live-Prüfung der Statusleiste);
 ///   eine ungeändert geöffnete Datei wird einmal geprüft, damit sie nicht leer
 ///   bleibt.
-/// Eine Anforderung (TAtlasProblemsCheckRequest) gilt in jeder Art sofort. Die Bitte des Servers um neues
+/// Eine Anforderung (TAtlasProblemsCheckRequests) gilt in jeder Art sofort. Die Bitte des Servers um neues
 /// Holen (workspace/diagnostic/refresh) entscheidet TAtlasProblemsFlow selbst.
 /// Angeforderte Dateien (RequestFiles, „Mit Atlas prüfen“ in der Projektverwaltung, #1817) holt TAtlasProblemsFlow
 /// im nächsten Takt, auch ungeöffnete.
@@ -50,26 +50,26 @@ type
       ADelayMs: Integer): Boolean; static;
   end;
 
-  /// <summary>Angeforderte Prüfung der offenen Datei („Datei jetzt prüfen“); nur im Hauptthread.
-  /// TAtlasProblemsFlow holt sie im nächsten Takt ab.</summary>
-  TAtlasProblemsCheckRequest = record
-  private class var
+  /// <summary>Angeforderte Prüfungen („Datei jetzt prüfen“, „Mit Atlas prüfen“); nur im Hauptthread. Gehören
+  /// TAtlasProblemsFlow, der sie im nächsten Takt abholt.</summary>
+  TAtlasProblemsCheckRequests = class
+  private
+    /// <summary>Siehe Pending.</summary>
     FPending: Boolean;
+    /// <summary>Angeforderte Dateien, die noch keiner abgeholt hat.</summary>
     FFiles: TArray<string>;
   public
-    /// <summary>Prüfung anfordern.</summary>
-    class procedure Request; static;
-    /// <summary>Angefordert? Setzt die Anforderung zurück.</summary>
-    class function Take: Boolean; static;
-    /// <summary>Steht eine Anforderung aus (ohne zurückzusetzen)?</summary>
-    class function Pending: Boolean; static;
-    /// <summary>Anforderung verwerfen (Ende der Sitzung, Tests); angeforderte Dateien bleiben.</summary>
-    class procedure Clear; static;
+    /// <summary>Prüfung der offenen Datei anfordern.</summary>
+    procedure Request;
+    /// <summary>Anforderung der offenen Datei verwerfen; angeforderte Dateien bleiben.</summary>
+    procedure Clear;
     /// <summary>Prüfung der Dateien AFiles anfordern, auch ungeöffneter („Mit Atlas prüfen“ in der
     /// Projektverwaltung, #1817); kommt zu noch nicht abgeholten hinzu, ohne Doppelte.</summary>
-    class procedure RequestFiles(const AFiles: TArray<string>); static;
+    procedure RequestFiles(const AFiles: TArray<string>);
     /// <summary>Angeforderte Dateien; setzt sie zurück.</summary>
-    class function TakeFiles: TArray<string>; static;
+    function TakeFiles: TArray<string>;
+    /// <summary>Steht eine Anforderung der offenen Datei aus?</summary>
+    property Pending: Boolean read FPending;
   end;
 
 implementation
@@ -110,30 +110,19 @@ begin
   end;
 end;
 
-{ TAtlasProblemsCheckRequest }
+{ TAtlasProblemsCheckRequests }
 
-class procedure TAtlasProblemsCheckRequest.Request;
+procedure TAtlasProblemsCheckRequests.Request;
 begin
   FPending := True;
 end;
 
-class function TAtlasProblemsCheckRequest.Take: Boolean;
-begin
-  Result := FPending;
-  FPending := False;
-end;
-
-class function TAtlasProblemsCheckRequest.Pending: Boolean;
-begin
-  Result := FPending;
-end;
-
-class procedure TAtlasProblemsCheckRequest.Clear;
+procedure TAtlasProblemsCheckRequests.Clear;
 begin
   FPending := False;
 end;
 
-class procedure TAtlasProblemsCheckRequest.RequestFiles(const AFiles: TArray<string>);
+procedure TAtlasProblemsCheckRequests.RequestFiles(const AFiles: TArray<string>);
 var
   mFile, mHeld: string;
   mKnown: Boolean;
@@ -152,7 +141,7 @@ begin
   end;
 end;
 
-class function TAtlasProblemsCheckRequest.TakeFiles: TArray<string>;
+function TAtlasProblemsCheckRequests.TakeFiles: TArray<string>;
 begin
   Result := FFiles;
   FFiles := nil;

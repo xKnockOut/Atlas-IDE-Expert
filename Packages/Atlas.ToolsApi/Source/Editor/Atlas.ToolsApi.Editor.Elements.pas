@@ -138,8 +138,9 @@ type
     class function TakeClick(const AFileName: string; out ATargets: TArray<TAtlasHideTarget>): Boolean; static;
     /// <summary>Alle Treffer vergessen und den Editor neu zeichnen lassen (nach dem Ausblenden).</summary>
     class procedure Reset; static;
-    /// <summary>Öffnet das Menü zu überlagerten Elementen am Bildschirmpunkt.</summary>
-    class property OnOverlayMenu: TAtlasOverlayMenuProc read FOnOverlayMenu write FOnOverlayMenu;
+    /// <summary>AProc öffnet ab jetzt das Menü zu überlagerten Elementen am Bildschirmpunkt; nil nimmt es zurück.
+    /// </summary>
+    class procedure SetOverlayMenu(const AProc: TAtlasOverlayMenuProc); static;
   end;
 
 implementation
@@ -212,7 +213,7 @@ end;
 
 class function TAtlasIdeElements.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 function TAtlasIdeElements.Index: TAtlasHiddenIndex;
@@ -423,6 +424,11 @@ begin
   begin
     FInstance := TAtlasIdeElements.Create;
   end;
+end;
+
+class procedure TAtlasIdeElements.SetOverlayMenu(const AProc: TAtlasOverlayMenuProc);
+begin
+  FOnOverlayMenu := AProc;
 end;
 
 class procedure TAtlasIdeElements.Stop;

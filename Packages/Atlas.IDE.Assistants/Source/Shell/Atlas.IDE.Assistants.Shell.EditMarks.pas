@@ -16,12 +16,12 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Assistants.Access.Contract.EditMarks,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
@@ -37,6 +37,10 @@ type
     FMarks: TAtlasEditMarksSource;
     /// <summary>Marke aus dem letzten MarkAt; TAtlasIdeGutterMarks zeichnet direkt danach.</summary>
     FLast: TAtlasEditMark;
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     /// <summary>Schicht für die Marken aus AMarks.</summary>
     constructor Create(const AMarks: TAtlasEditMarksSource);
@@ -47,8 +51,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
     /// <summary>Überschrift und Text des Tooltips einer Marke.</summary>
     class procedure TipOf(const AMark: TAtlasEditMark; out ATitle, AText: string); static;
@@ -117,8 +119,8 @@ begin
   Result := (mMarks <> nil) and mMarks.MarkAt(AFileName, ALine, ALineText, AHasText, FLast);
 end;
 
-procedure TAtlasIdeEditMarks.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasIdeEditMarks.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mBar: TRect;
   mWidth: Integer;
@@ -126,9 +128,7 @@ begin
   mWidth := Max(cBarMinWidth, AIcon.Width div cBarShare);
   mBar := TRect.Create(AIcon.Left + (AIcon.Width - mWidth) div 2, AIcon.Top, 0, AIcon.Bottom);
   mBar.Right := mBar.Left + mWidth;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasAssistantColors.ColorOf(FLast.Assistant, AColors));
-  ACanvas.FillRect(mBar);
+  ACanvas.Bar(mBar, TAtlasAssistantColors.ColorOf(FLast.Assistant, AColors));
 end;
 
 class procedure TAtlasIdeEditMarks.TipOf(const AMark: TAtlasEditMark; out ATitle, AText: string);

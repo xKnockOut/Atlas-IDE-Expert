@@ -26,7 +26,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Overview;
+  Atlas.IDE.Editor.Overview.Hosting.Layout;
 
 type
   /// <summary>Maus über Zeile ALine; AMark ist die getroffene Marke (-1 ohne), APoint die Mausposition am

@@ -5,11 +5,17 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Registration.Contract;
 
 type
   [TestFixture]
   TAtlasLineChangeMarksTests = class
+  private
+    /// <summary>Anmeldung der Marken im laufenden Test; nil ohne.</summary>
+    FMarks: IAtlasRegistration;
+    /// <summary>Anmeldung der Haken im laufenden Test; nil ohne.</summary>
+    FHooks: IAtlasRegistration;
   public
     [TearDown]
     procedure TearDown;
@@ -87,8 +93,16 @@ end;
 
 procedure TAtlasLineChangeMarksTests.TearDown;
 begin
-  TAtlasLineChangeMarks.Bind(nil);
-  TAtlasLineChangeMarks.SetBlameHooks(Default(TAtlasBlameHooks));
+  if FMarks <> nil then
+  begin
+    FMarks.Revoke;
+  end;
+  FMarks := nil;
+  if FHooks <> nil then
+  begin
+    FHooks.Revoke;
+  end;
+  FHooks := nil;
 end;
 
 procedure TAtlasLineChangeMarksTests.WithoutModuleNothingHappens;
@@ -113,7 +127,7 @@ var
   mCommit: TAtlasBlameCommit;
 begin
   mFake := TFakeMarks.Create;
-  TAtlasLineChangeMarks.Bind(mFake);
+  FMarks := TAtlasLineChangeMarks.Provide(nil, mFake);
   Assert.IsTrue(TAtlasLineChangeMarks.Available);
   Assert.IsTrue(TAtlasLineChangeMarks.Current.Enabled);
   TAtlasLineChangeMarks.Current.GoToChange(False);
@@ -136,13 +150,13 @@ begin
     begin
       Result := ' · ATL-1';
     end;
-  TAtlasLineChangeMarks.SetBlameHooks(mHooks);
+  FHooks := TAtlasLineChangeMarks.ProvideBlameHooks(nil, mHooks);
   mFake := TFakeMarks.Create;
-  TAtlasLineChangeMarks.Bind(mFake);
+  FMarks := TAtlasLineChangeMarks.Provide(nil, mFake);
   Assert.AreEqual(' · ATL-1', TAtlasLineChangeMarks.BlameHooks.Suffix('x'));
   Assert.AreEqual(0, mFake.HookCalls);
-  // Neue Haken melden die Marken.
-  TAtlasLineChangeMarks.SetBlameHooks(Default(TAtlasBlameHooks));
+  // Geänderte Haken erfahren die Marken.
+  FHooks.Revoke;
   Assert.AreEqual(1, mFake.HookCalls);
   Assert.IsFalse(Assigned(TAtlasLineChangeMarks.BlameHooks.Suffix));
 end;

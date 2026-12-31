@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Bau-Zwilling“ mit TAtlasTwinFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Fenster „Atlas-Bau-Zwilling“ (#2303): verankerbar wie „Atlas Components“ (#3618) über
-/// INTAServices.CreateDockableForm, Inhalt TAtlasTwinFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame meldet
+/// INTAServices.CreateDockableForm, Inhalt TAtlasTwinFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. AOnFrame meldet
 /// einen neuen Frame, damit Atlas.IDE.Build.Shell.TwinWindow ihn verdrahtet und füllt. Die Lage stellt die IDE aus
 /// ihrem Desktop wieder her.</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Window;
@@ -15,9 +15,6 @@ uses
 type
   /// <summary>Das Fenster als Ganzes: zeigen, vorbereiten, Thema, freigeben. Nur im Hauptthread.</summary>
   TAtlasIdeTwinWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt Atlas.IDE.Build.Shell.TwinWindow.</summary>
-    OnFrame: TProc<TAtlasTwinFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasTwinFrame; static;
@@ -26,9 +23,9 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an, wenn es einen gibt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh: bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
-    /// </summary>
-    class procedure Prepare; static;
-    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
+    /// AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasTwinFrame>); static;
+    /// <summary>Vergisst AOnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
@@ -85,6 +82,8 @@ type
 var
   /// <summary>Verwaltet Form, Frame und Anmeldung bei der IDE (#879); nil vor Prepare.</summary>
   GHost: TAtlasIdeDockWindow;
+  /// <summary>Bekommt jeden neuen Frame; nil vor Prepare und nach Release.</summary>
+  GOnFrame: TProc<TAtlasTwinFrame>;
 
 { TTwinDock }
 
@@ -115,9 +114,9 @@ begin
   end;
   TAtlasIdeDockWindow.UpdateIcon(GHost);
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
-  if Assigned(TAtlasIdeTwinWindow.OnFrame) then
+  if Assigned(GOnFrame) then
   begin
-    TAtlasIdeTwinWindow.OnFrame(TAtlasTwinFrame(AFrame));
+    GOnFrame(TAtlasTwinFrame(AFrame));
   end;
 end;
 
@@ -167,11 +166,20 @@ begin
   Result := False;
 end;
 
+/// <summary>Legt die Verwaltung des Fensters an und meldet es bei der IDE an, falls noch nicht geschehen.</summary>
+procedure EnsureHost;
+begin
+  if GHost = nil then
+  begin
+    GHost := TAtlasIdeDockWindow.Create(TTwinDock.Create, True);
+  end;
+end;
+
 { TAtlasIdeTwinWindow }
 
 class function TAtlasIdeTwinWindow.Show: TAtlasTwinFrame;
 begin
-  Prepare;
+  EnsureHost;
   GHost.Present;
   Result := ExistingFrame;
 end;
@@ -197,17 +205,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(GHost);
 end;
 
-class procedure TAtlasIdeTwinWindow.Prepare;
+class procedure TAtlasIdeTwinWindow.Prepare(const AOnFrame: TProc<TAtlasTwinFrame>);
 begin
-  if GHost = nil then
-  begin
-    GHost := TAtlasIdeDockWindow.Create(TTwinDock.Create, True);
-  end;
+  GOnFrame := AOnFrame;
+  EnsureHost;
 end;
 
 class procedure TAtlasIdeTwinWindow.Release;
 begin
-  OnFrame := nil;
+  GOnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(GHost);
 end;

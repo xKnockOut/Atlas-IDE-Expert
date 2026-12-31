@@ -27,8 +27,8 @@ unit Core.Linter.Corpus;
 interface
 
 uses
-  Atlas.Common.Findings.Corpus,
-  Atlas.Common.Findings.CorpusRun,
+  Core.Linter.Corpus.List,
+  Core.Linter.Corpus.Run,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
   Core.GitCall;
@@ -86,9 +86,9 @@ uses
   Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Findings.CorpusGate,
-  Atlas.Common.Findings.CorpusRatings,
-  Atlas.Common.Findings.CorpusReport,
+  Core.Linter.Corpus.Gate,
+  Core.Linter.Corpus.Ratings,
+  Core.Linter.Corpus.Report,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,

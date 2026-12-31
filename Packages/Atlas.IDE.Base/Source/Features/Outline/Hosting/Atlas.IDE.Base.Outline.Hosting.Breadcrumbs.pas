@@ -112,6 +112,8 @@ type
     class procedure Focus; static;
     /// <summary>Ist die Leiste eingeschaltet (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Braucht die Leiste gerade die erfüllten Interface-Methoden (Interface-Marke, #1785)?</summary>
+    class function WantsInterfaces: Boolean; static;
   end;
 
 implementation
@@ -651,8 +653,6 @@ begin
     Exit;
   end;
   mView := TAtlasEditorBuffer.ActiveView;
-  // Interface-Marke (#1785): Der Cache holt die Angaben mit der Gliederung.
-  TAtlasIdeOutlineCache.WithInterfaces := TAtlasSettings.Current.BreadcrumbsInterfaces;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
   mChanged := Remember(mBar, mSnapshot);
   if not ShowsPath(mBar, mSnapshot.Status) or not CaretOf(mView, mLine, mCharacter) then
@@ -708,6 +708,11 @@ begin
   end;
   FWantsMetrics := mWants;
   FCardHooks.WantMetrics(mWants);
+end;
+
+class function TAtlasIdeBreadcrumbs.WantsInterfaces: Boolean;
+begin
+  Result := (FState <> nil) and TAtlasSettings.Current.BreadcrumbsInterfaces;
 end;
 
 class procedure TAtlasIdeBreadcrumbs.Install(const AMenuHooks: TAtlasCrumbMenuHooks;

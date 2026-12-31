@@ -557,7 +557,7 @@ end;
 
 procedure TAtlasEditorHoverDebug.DebugValueDone(const AKey: string; const AValue: TAtlasDebugValue);
 begin
-  // Nur für das Wort, auf dem die Maus noch steht; FDebug verwirft ältere Auswertungen ohnehin.
+  // Nur für das Wort, auf dem die Maus noch steht: Eine ältere Auswertung kann noch antworten.
   if AKey <> FKey then
   begin
     Exit;
@@ -919,7 +919,7 @@ var
   mSession: TLspSession;
 begin
   try
-    // Strg+Klick: wie bisher zur Deklaration im Quelltext.
+    // Strg+Klick: zur Deklaration im Quelltext.
     if AControl then
     begin
       if ARef.HasLocation then
@@ -967,8 +967,10 @@ var
   mRef: TAtlasHoverTypeRef;
   mStamp: Integer;
   mData: TAtlasHoverData;
+  mRules: IAtlasHoverRules;
 begin
   mOwner := Self;
+  mRules := FRules;
   mRef := ARef;
   mStamp := FHistory.Stamp;
   mData := Default(TAtlasHoverData);
@@ -976,8 +978,7 @@ begin
   FLinkRequest.Start(
     procedure
     begin
-      mData := TAtlasHoverData.FromResponse(ASession.HoverResponseAt(mRef.FileName, mRef.Line, mRef.Character,
-        0));
+      mData := mRules.ReadResponse(ASession.HoverResponseAt(mRef.FileName, mRef.Line, mRef.Character, 0));
     end,
     procedure(AOk: Boolean; const AError: string)
     begin

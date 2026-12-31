@@ -103,8 +103,9 @@ type
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public
-    /// <summary>AStore gehört dem Aufrufer und lebt länger als der Zeichner.</summary>
-    constructor Create(AStore: TAtlasProblemStore);
+    /// <summary>AStore gehört dem Aufrufer und lebt länger als der Zeichner. AElements: Ausblenden am Element (#628).
+    /// </summary>
+    constructor Create(AStore: TAtlasProblemStore; const AElements: TAtlasProblemsElementHooks);
     destructor Destroy; override;
     /// <summary>Oberen Editor neu zeichnen lassen.</summary>
     class procedure Invalidate; static;
@@ -142,7 +143,7 @@ end;
 
 { TAtlasProblemsPainter }
 
-constructor TAtlasProblemsPainter.Create(AStore: TAtlasProblemStore);
+constructor TAtlasProblemsPainter.Create(AStore: TAtlasProblemStore; const AElements: TAtlasProblemsElementHooks);
 var
   mServices: INTACodeEditorServices;
 begin
@@ -152,7 +153,7 @@ begin
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorPaintLine := PaintLine;
-  FLine := TAtlasProblemLinePaint.Create;
+  FLine := TAtlasProblemLinePaint.Create(AElements);
   FPath := TAtlasPathPaint.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -286,7 +287,7 @@ begin
   // Nur, wenn die Zeile im Editor der im Speicher entspricht; nicht in .atlas ausgeblendet (#628).
   Result := (TrimRight(TTextColumns.DisplayLine(mLineState.Text, ATabWidth)) =
     TrimRight(TTextColumns.DisplayLine(AText, ATabWidth))) and
-    not TAtlasProblemLinePaint.Hidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
+    not FLine.Hidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
 end;
 
 procedure TAtlasProblemsPainter.PaintStored(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
@@ -304,7 +305,7 @@ begin
   end;
   if mMarked then
   begin
-    TAtlasProblemLinePaint.PaintMarks(ARect, AContext, AProblems, ALine, mText, mTabWidth);
+    FLine.PaintMarks(ARect, AContext, AProblems, ALine, mText, mTabWidth);
     if not mBusy then
     begin
       FLine.PaintInline(ARect, AContext, AProblems, ALine, mText, mTabWidth);

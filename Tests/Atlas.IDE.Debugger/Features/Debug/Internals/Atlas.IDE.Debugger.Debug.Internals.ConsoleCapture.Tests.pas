@@ -64,7 +64,8 @@ end;
 function Header(ASubsystem: Word): TBytes;
 const
   cPe = $80;
-  cSubsystemAt = cPe + 24 + 68;
+  cOptionalAt = cPe + 24;
+  cSubsystemAt = cOptionalAt + 68;
 begin
   SetLength(Result, 512);
   FillChar(Result[0], Length(Result), 0);
@@ -73,6 +74,9 @@ begin
   Result[$3C] := cPe;
   Result[cPe] := Ord('P');
   Result[cPe + 1] := Ord('E');
+  // PE32
+  Result[cOptionalAt] := $0B;
+  Result[cOptionalAt + 1] := $01;
   Result[cSubsystemAt] := Lo(ASubsystem);
   Result[cSubsystemAt + 1] := Hi(ASubsystem);
 end;

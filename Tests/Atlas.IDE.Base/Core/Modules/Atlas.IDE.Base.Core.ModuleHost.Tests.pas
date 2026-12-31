@@ -304,7 +304,7 @@ begin
     mScope := RegisterActive(mRegistry, mLog, False);
     Assert.IsFalse(TAtlasModuleHost.AdmitTo(mRegistry, cId, ccMatch, mScope, LogSink(mLog)));
     Assert.AreEqual('', mLog.Text);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, nil, LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, TAtlasModuleRelease.Create(nil, nil), LogSink(mLog));
   finally
     mLog.Free;
   end;
@@ -321,7 +321,8 @@ begin
   try
     mRegistry := TAtlasModuleRegistry.Create;
     mScope := RegisterActive(mRegistry, mLog, False);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), nil), LogSink(mLog));
     Assert.IsNull(mScope);
     Assert.AreEqual('stop,release', mLog.Text);
     Assert.IsFalse(mRegistry.FindModule(cId, mModule));
@@ -350,8 +351,9 @@ begin
     TAtlasModuleHost.AdmitTo(mRegistry, cId, ccMatch, nil, LogSink(mLog));
     Assert.AreEqual('1 test.host 1', mLog.Text);
     mScope := RegisterActive(mRegistry, mLog, False);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, nil, LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), nil), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, TAtlasModuleRelease.Create(nil, nil), LogSink(mLog));
     Assert.AreEqual('1 test.host 1,stop,release,1 test.host 0', mLog.Text);
   finally
     TAtlasHandleEvents.OnEvent := nil;
@@ -371,7 +373,8 @@ begin
     mRegistry := TAtlasModuleRegistry.Create;
     RegisterActive(mRegistry, mLog, False);
     mScope := nil;
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), nil), LogSink(mLog));
     Assert.AreEqual('', mLog.Text);
     Assert.IsTrue(mRegistry.FindModule(cId, mModule));
     mModule := nil;
@@ -394,7 +397,8 @@ begin
     // Regel 5: Base hat das Modul schon abgemeldet und die Registry abgebaut.
     mRegistry.UnregisterModule(cId);
     mLog.Text := '';
-    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, 0,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), nil), LogSink(mLog));
     Assert.IsNull(mScope);
     Assert.AreEqual('release', mLog.Text);
   finally
@@ -412,7 +416,7 @@ begin
   try
     mRegistry := TAtlasModuleRegistry.Create;
     mScope := RegisterActive(mRegistry, mLog, True);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, nil, LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, TAtlasModuleRelease.Create(nil, nil), LogSink(mLog));
     Assert.StartsWith('stop,log:Module ' + cId + ' not unregistered cleanly: ', mLog.Text);
     Assert.Contains(mLog.Text, 'Stop gescheitert');
   finally
@@ -467,7 +471,8 @@ begin
         mRelease.WaitFor(10000);
       end));
     mSlot.Stop(20);
-    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, cInstance, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, cInstance,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), nil), LogSink(mLog));
     Assert.AreEqual('', mLog.Text, 'Ohne Scope keine Schritte 1 bis 3');
     Assert.IsFalse(TAtlasUnloadSafety.IsSafe(cInstance));
     Assert.AreEqual(1, Integer(Length(mPinned)));
@@ -500,17 +505,17 @@ var
 begin
   mLog := TLog.Create;
   try
-    TAtlasModuleHost.OnModuleReleased := ReleasedInto(mLog);
     mRegistry := TAtlasModuleRegistry.Create;
     mScope := RegisterActive(mRegistry, mLog, False);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, cInstance, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, cInstance,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), ReleasedInto(mLog)), LogSink(mLog));
     Assert.AreEqual('stop,release,base:5A5B0000', mLog.Text);
     mLog.Text := '';
     mScope := RegisterActive(mRegistry, mLog, False);
-    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0,
+      TAtlasModuleRelease.Create(Logged(mLog, 'release'), ReleasedInto(mLog)), LogSink(mLog));
     Assert.AreEqual('stop,release', mLog.Text, 'ohne Package nichts zu lösen');
   finally
-    TAtlasModuleHost.OnModuleReleased := nil;
     mLog.Free;
   end;
 end;
@@ -522,16 +527,15 @@ var
 begin
   mLog := TLog.Create;
   try
-    TAtlasModuleHost.OnModuleReleased :=
-      procedure(AInstance: NativeUInt)
-      begin
-        raise EInvalidOp.Create('Lösen gescheitert');
-      end;
     mScope := nil;
-    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, cInstance, nil, LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(nil, mScope, cId, cInstance,
+      TAtlasModuleRelease.Create(nil,
+        procedure(AInstance: NativeUInt)
+        begin
+          raise EInvalidOp.Create('Lösen gescheitert');
+        end), LogSink(mLog));
     Assert.AreEqual('log:Module $5A5B0000: releasing its callbacks in Base failed: EInvalidOp', mLog.Text);
   finally
-    TAtlasModuleHost.OnModuleReleased := nil;
     mLog.Free;
   end;
 end;
@@ -549,6 +553,16 @@ begin
     end;
 end;
 
+/// <summary>Registry, verbunden wie in der Initialisierung der Komposition.</summary>
+function ConnectedRegistry: IAtlasModuleRegistry;
+var
+  mRegistry: TAtlasModuleRegistry;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  Result := mRegistry;
+  TAtlasModuleHost.ConnectRegistry(mRegistry);
+end;
+
 procedure TModuleHostTests.UnregisterDropsQueuedEntriesOfModule;
 var
   mLog: TLog;
@@ -561,11 +575,9 @@ begin
   mProc := Marker(mRan);
   // Das Testprogramm spielt das Package des Moduls: Info.Handle = Modul des eingereihten Codes.
   mModule := TAtlasMainThread.ModuleOf(mProc);
-  // Wie die Komposition in ihrer Initialisierung.
-  TAtlasModuleHost.ConnectRegistry;
   mLog := TLog.Create;
   try
-    mRegistry := TAtlasModuleRegistry.Create;
+    mRegistry := ConnectedRegistry;
     mRegistry.RegisterModule(TFakeModule.Create(mLog, False, mModule) as IAtlasModule);
     TAtlasMainThread.ForceQueue(TAtlasFeature.Completion, mProc);
     mRegistry.UnregisterModule(cId);
@@ -577,8 +589,6 @@ begin
     Assert.IsTrue(mRan, 'nach erneutem Anmelden wieder angenommen');
     mRegistry.UnregisterModule(cId);
   finally
-    TAtlasModuleRegistry.OnModuleClosing := nil;
-    TAtlasModuleRegistry.OnModuleOpened := nil;
     TAtlasMainThread.OpenModule(mModule);
     TAtlasModuleTime.OpenModule(mModule);
     mRegistry := nil;
@@ -601,12 +611,11 @@ begin
     procedure(AModule: HMODULE)
     begin
     end);
-  TAtlasModuleHost.ConnectRegistry;
   mLog := nil;
   mRelease := TEvent.Create(nil, True, False, '');
   try
     mLog := TLog.Create;
-    mRegistry := TAtlasModuleRegistry.Create;
+    mRegistry := ConnectedRegistry;
     mRegistry.RegisterModule(TFakeModule.Create(mLog, False, cModule) as IAtlasModule);
     // Eine Quelle des Moduls steckt in nicht abbrechbarem Code; der Aufrufer hat aufgegeben.
     Assert.AreEqual<TAtlasTimedOutcome>(TAtlasTimedOutcome.TimedOut, TAtlasTimeLimit.Run(
@@ -622,8 +631,6 @@ begin
   finally
     mRelease.SetEvent;
     TAtlasOverdueThreads.SettleBeforeUnload(cModule, 2000);
-    TAtlasModuleRegistry.OnModuleClosing := nil;
-    TAtlasModuleRegistry.OnModuleOpened := nil;
     TAtlasMainThread.OpenModule(cModule);
     TAtlasModuleTime.OpenModule(cModule);
     TAtlasUnloadSafety.ResetForTests(nil);

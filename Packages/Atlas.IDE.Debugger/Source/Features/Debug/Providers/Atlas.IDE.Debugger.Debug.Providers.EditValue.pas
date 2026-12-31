@@ -4,12 +4,15 @@ unit Atlas.IDE.Debugger.Debug.Providers.EditValue;
 interface
 
 uses
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
   /// <summary>Setzt IAtlasDebugEditValueLogic um.</summary>
   TAtlasDebugEditValueLogic = class(TInterfacedObject, IAtlasDebugEditValueLogic)
   public
+    /// <inheritdoc/>
+    function CanEdit(const AValue: TAtlasDebugValue): Boolean;
     /// <inheritdoc/>
     function Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
     /// <inheritdoc/>
@@ -51,6 +54,11 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.EditValueFlow;
 
 { TAtlasDebugEditValueLogic }
+
+function TAtlasDebugEditValueLogic.CanEdit(const AValue: TAtlasDebugValue): Boolean;
+begin
+  Result := TAtlasEditValueFlow.CanEdit(AValue);
+end;
 
 function TAtlasDebugEditValueLogic.Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
 begin

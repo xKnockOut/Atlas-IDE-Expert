@@ -1,17 +1,16 @@
-﻿/// <summary>Markierung beim Tippen umschließen im Editor: Taste, Puffer und Markierung (#672).</summary>
-/// <remarks>Was mit dem Text geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Wrap aus; hier bleiben Taste,
-/// Puffer und Markierung.
-/// - Application.OnMessage fängt im Editor ein Zeichen (WM_CHAR, also auch
-///   AltGr wie { und [) nur ab, wenn Text markiert ist und das Zeichen nach
-///   editor.wrapSelection.chars umschließt; sonst tippt die IDE wie immer.
-///   Lässt sich die Markierung nicht umschließen (' in einem String, &lt; ohne
-///   Typnamen davor), geht das Zeichen ebenfalls an die IDE.
+﻿/// <summary>Markierung beim Tippen umschließen (#672) im Editor: Taste, Puffer und Markierung.</summary>
+/// <remarks>
+/// Was mit dem Text geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Wrap aus.
+/// - Application.OnMessage fängt im Editor ein Zeichen (WM_CHAR, also auch AltGr wie { und [) nur ab, wenn Text
+///   markiert ist und das Zeichen nach editor.wrapSelection.chars umschließt; sonst tippt die IDE wie immer. Lässt
+///   sich die Markierung nicht umschließen (' in einem String, &lt; ohne Typnamen davor), geht das Zeichen ebenfalls an
+///   die IDE.
 /// - Spaltenblock: jede Zeile einzeln; mehrere Einfügemarken (#589) erledigt
 ///   Atlas.IDE.Editor.MultiCursor.Hosting.Editor mit demselben Kern.
-/// - Ein Schreiber (CreateUndoableWriter), also ein Rückgängig-Schritt; danach
-///   liegt die Markierung wieder auf dem ursprünglichen Text.
-/// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren
-///   Einfügemarken oder beim Mitziehen von Bezeichnern (#658).
+/// - Ein Schreiber (CreateUndoableWriter), also ein Rückgängig-Schritt; danach liegt die Markierung wieder auf dem
+///   ursprünglichen Text.
+/// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren Einfügemarken oder beim Mitziehen von
+///   Bezeichnern (#658).
 /// - editor.wrapSelection aus: keine Wirkung.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Hosting.Wrap;
@@ -57,7 +56,6 @@ type
 implementation
 
 uses
-  System.Math,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
@@ -76,12 +74,6 @@ begin
   Result.Col := TLspSession.IndexToColumn(TTextLines.LineAt(ALines, APosition.Line), APosition.Character, ATabWidth);
 end;
 
-function PositionOf(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
-begin
-  Result := TLspTextPosition.Create(ARow - 1,
-    TLspSession.ColumnToIndex(TTextLines.LineAt(ALines, ARow - 1), AColumn, ATabWidth));
-end;
-
 /// <summary>AView hat einen beschreibbaren Puffer und eine Markierung.</summary>
 function WritableSelection(const AView: IOTAEditView): Boolean;
 var
@@ -95,33 +87,14 @@ begin
   end;
 end;
 
-/// <summary>Bereiche der Markierung ABlock in ALines: einer, im Spaltenblock je Zeile der Ausschnitt zwischen den
-/// Spalten (zu kurze Zeilen bleiben, wie sie sind).</summary>
-function BlockRanges(const ABlock: IOTAEditBlock; const ALines: TArray<string>; ATabWidth: Integer):
-  TArray<TLspRange>;
-var
-  mRow, mFirstColumn, mLastColumn: Integer;
-  mStart, mStop: TLspTextPosition;
+/// <summary>Zeilen und Spalten der Markierung ABlock.</summary>
+function BlockOf(const ABlock: IOTAEditBlock): TAtlasWrapBlock;
 begin
-  if ABlock.Style <> btColumn then
-  begin
-    mStart := PositionOf(ALines, ABlock.StartingRow, ABlock.StartingColumn, ATabWidth);
-    mStop := PositionOf(ALines, ABlock.EndingRow, ABlock.EndingColumn, ATabWidth);
-    Result := [TLspRange.Create(mStart.Line, mStart.Character, mStop.Line, mStop.Character)];
-    Exit;
-  end;
-  Result := nil;
-  mFirstColumn := Min(ABlock.StartingColumn, ABlock.EndingColumn);
-  mLastColumn := Max(ABlock.StartingColumn, ABlock.EndingColumn);
-  for mRow := ABlock.StartingRow to ABlock.EndingRow do
-  begin
-    mStart := PositionOf(ALines, mRow, mFirstColumn, ATabWidth);
-    mStop := PositionOf(ALines, mRow, mLastColumn, ATabWidth);
-    if mStart.Character < Length(TTextLines.LineAt(ALines, mRow - 1)) then
-    begin
-      Result := Result + [TLspRange.Create(mStart.Line, mStart.Character, mStop.Line, mStop.Character)];
-    end;
-  end;
+  Result.StartRow := ABlock.StartingRow;
+  Result.StartColumn := ABlock.StartingColumn;
+  Result.EndRow := ABlock.EndingRow;
+  Result.EndColumn := ABlock.EndingColumn;
+  Result.Columns := ABlock.Style = btColumn;
 end;
 
 /// <summary>Schreibt AWrapped in den Puffer von AView (Text AText) und legt die Markierung wieder auf den
@@ -242,7 +215,7 @@ var
   mLines: TArray<string>;
   mWrapped: TAtlasWrapResult;
   mTabWidth: Integer;
-  mColumn: Boolean;
+  mBlock: TAtlasWrapBlock;
 begin
   Result := False;
   mView := TAtlasEditorBuffer.ActiveView;
@@ -254,11 +227,11 @@ begin
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mLines := mText.Split([#13#10, #10]);
   mTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
-  mColumn := mView.Block.Style = btColumn;
-  Result := FRules.Wrap(mLines, BlockRanges(mView.Block, mLines, mTabWidth), AOpen, Chars, mWrapped);
+  mBlock := BlockOf(mView.Block);
+  Result := FRules.Wrap(mLines, FRules.WrapRanges(mLines, mBlock, mTabWidth), AOpen, Chars, mWrapped);
   if Result then
   begin
-    WriteWrapped(mView, mText, mWrapped, mColumn, mTabWidth);
+    WriteWrapped(mView, mText, mWrapped, mBlock.Columns, mTabWidth);
   end;
 end;
 

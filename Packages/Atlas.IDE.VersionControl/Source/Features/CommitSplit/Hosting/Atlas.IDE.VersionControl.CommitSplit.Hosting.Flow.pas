@@ -126,7 +126,7 @@ end;
 
 class procedure TAtlasIdeCommitSplit.ThemeChanged;
 begin
-  TAtlasDockFlow.ApplyTheme(FDock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 class function TAtlasIdeCommitSplit.Enabled: Boolean;

@@ -122,7 +122,7 @@ begin
   FStar := AHooks.Star;
   FAssist := TAtlasIdeQueryAssist.Create(AssistHooks);
   FAssistRef := FAssist;
-  FBulk := TAtlasIdeIssuesBulk.Create(BulkHooks(AHooks));
+  FBulk := TAtlasIdeIssuesBulk.Create(BulkHooks(AHooks), FContext.Environment);
   FBulkRef := FBulk;
 end;
 

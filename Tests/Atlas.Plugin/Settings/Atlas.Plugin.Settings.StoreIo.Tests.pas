@@ -164,7 +164,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Plugin.Notifications.Center,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,

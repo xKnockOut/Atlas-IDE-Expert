@@ -110,7 +110,7 @@ uses
   System.UITypes,
   Vcl.Graphics,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers,

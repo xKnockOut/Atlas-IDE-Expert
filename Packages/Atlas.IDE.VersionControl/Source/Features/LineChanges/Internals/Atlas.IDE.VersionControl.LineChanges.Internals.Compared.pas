@@ -24,7 +24,7 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.LineChanges.Staging;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Staging;
 
 { TAtlasLineComparer }
 

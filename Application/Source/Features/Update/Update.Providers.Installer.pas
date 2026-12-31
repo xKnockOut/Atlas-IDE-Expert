@@ -27,11 +27,9 @@ type
   /// <summary>Führt die Erstinstallation im Dialog über IUpdateConsole.</summary>
   TUpdateInstaller = class(TInterfacedObject, IUpdateInstaller)
   private
-    FConsole: IUpdateConsole;
-    FNewSystem: TUpdateSystemFactory;
+    FHost: TUpdateHostAccess;
     FSystem: TUpdateSystem;
     FArgs: TUpdateArguments;
-    FProgram: string;
     /// <summary>Leere Eingabe ist ja.</summary>
     function Agrees(const APrompt: string): Boolean;
     /// <summary>Ja nur ausdrücklich; leere Eingabe ist nein.</summary>
@@ -52,10 +50,8 @@ type
     /// <summary>Fragt, was in den Argumenten fehlt, und installiert.</summary>
     function Install: Integer;
   public
-    /// <summary>AArgs: Argumente der Befehlszeile; ANewSystem legt das Update-System an; AProgram: Pfad von
-    /// AtlasUpdate.exe im entpackten Paket.</summary>
-    constructor Create(const AArgs: TUpdateArguments; const ANewSystem: TUpdateSystemFactory;
-      const AConsole: IUpdateConsole; const AProgram: string);
+    /// <summary>AArgs: Argumente der Befehlszeile; AtlasUpdate.exe in AHost liegt im entpackten Paket.</summary>
+    constructor Create(const AArgs: TUpdateArguments; const AHost: TUpdateHostAccess);
     /// <inheritdoc/>
     function Run: Integer;
   end;
@@ -68,8 +64,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
   Atlas.Common.Updates.Ides,
-  Atlas.Common.Updates.Prepare,
-  Atlas.Common.Updates.Apply,
+  Update.Internals.Prepare,
+  Update.Internals.Apply,
   Atlas.Text.AppData;
 
 type
@@ -127,21 +123,18 @@ end;
 
 { TUpdateInstaller }
 
-constructor TUpdateInstaller.Create(const AArgs: TUpdateArguments; const ANewSystem: TUpdateSystemFactory;
-  const AConsole: IUpdateConsole; const AProgram: string);
+constructor TUpdateInstaller.Create(const AArgs: TUpdateArguments; const AHost: TUpdateHostAccess);
 begin
   inherited Create;
   FArgs := AArgs;
-  FNewSystem := ANewSystem;
-  FConsole := AConsole;
-  FProgram := AProgram;
+  FHost := AHost;
 end;
 
 function TUpdateInstaller.Agrees(const APrompt: string): Boolean;
 var
   mAnswer: string;
 begin
-  mAnswer := LowerCase(FConsole.Ask(APrompt));
+  mAnswer := LowerCase(FHost.Console.Ask(APrompt));
   Result := (mAnswer = '') or (mAnswer = 'j') or (mAnswer = 'y') or (mAnswer = 'ja') or (mAnswer = 'yes');
 end;
 
@@ -149,7 +142,7 @@ function TUpdateInstaller.Confirms(const APrompt: string): Boolean;
 var
   mAnswer: string;
 begin
-  mAnswer := LowerCase(FConsole.Ask(APrompt));
+  mAnswer := LowerCase(FHost.Console.Ask(APrompt));
   Result := (mAnswer = 'j') or (mAnswer = 'y') or (mAnswer = 'ja') or (mAnswer = 'yes');
 end;
 
@@ -165,18 +158,18 @@ begin
   mChoices := TUpdateIdes.Choices(FSystem.Registry, FSystem.Files);
   if Length(mChoices) = 0 then
   begin
-    FConsole.Say(cTexts[TInstallText.NoIde].Text);
+    FHost.Console.Say(cTexts[TInstallText.NoIde].Text);
     Exit(False);
   end;
   for mIndex := 0 to High(mChoices) do
   begin
-    FConsole.Say(Format('  %d) %s, %s', [mIndex + 1, mChoices[mIndex].Caption,
+    FHost.Console.Say(Format('  %d) %s, %s', [mIndex + 1, mChoices[mIndex].Caption,
       PlatformCaption(mChoices[mIndex].Platform)]));
   end;
   mNumber := 1;
   if Length(mChoices) > 1 then
   begin
-    mNumber := StrToIntDef(FConsole.Ask(cTexts[TInstallText.ChooseIde].Text), 0);
+    mNumber := StrToIntDef(FHost.Console.Ask(cTexts[TInstallText.ChooseIde].Text), 0);
   end;
   Result := (mNumber >= 1) and (mNumber <= Length(mChoices));
   if Result then
@@ -196,7 +189,7 @@ begin
     Exit(FArgs.Target);
   end;
   mDefault := IncludeTrailingPathDelimiter(TAppData.Local) + 'Programs\Atlas';
-  Result := FConsole.Ask(cTexts[TInstallText.Target].Fmt([mDefault]));
+  Result := FHost.Console.Ask(cTexts[TInstallText.Target].Fmt([mDefault]));
   if Result = '' then
   begin
     Result := mDefault;
@@ -208,10 +201,10 @@ var
   mCandidate: TUpdateCandidate;
 begin
   Result := nil;
-  FConsole.Say(cTexts[TInstallText.Modules].Text);
+  FHost.Console.Say(cTexts[TInstallText.Modules].Text);
   for mCandidate in ACandidates do
   begin
-    FConsole.Say('  ' + mCandidate.Name);
+    FHost.Console.Say('  ' + mCandidate.Name);
   end;
   // Alle heißt alle, auch früher abgewählte Module im Zielordner.
   if Agrees(cTexts[TInstallText.AllModules].Text) then
@@ -253,7 +246,7 @@ begin
     // Die eigene Version steht nur in der Versionsdatei ihres Kanals.
     mArgs.ManifestUrl := TUpdateChannels.UrlOf(Pos('-', mArgs.Version) > 0);
   end;
-  mPreparation := TUpdatePreparation.Create(FSystem, mArgs, FProgram);
+  mPreparation := TUpdatePreparation.Create(FSystem, mArgs, FHost.ProgramFile);
   try
     if mPreparation.Run = 0 then
     begin
@@ -266,7 +259,7 @@ end;
 
 function TUpdateInstaller.FilesDir: string;
 begin
-  Result := ExtractFileDir(FProgram);
+  Result := ExtractFileDir(FHost.ProgramFile);
   if not FSystem.Files.FileExists(TUpdateLayout.Join(TUpdateLayout.Join(Result, FArgs.Platform),
     TUpdateVersions.cBasePackage + TUpdateIdes.PackageSuffix(FArgs.Ide) + '.bpl')) then
   begin
@@ -290,11 +283,11 @@ begin
     Result := mInstallation.Run;
     if Result = 0 then
     begin
-      FConsole.Say(cTexts[TInstallText.Installed].Fmt([TProductVersion.cVersion]));
+      FHost.Console.Say(cTexts[TInstallText.Installed].Fmt([TProductVersion.cVersion]));
     end
     else
     begin
-      FConsole.Say(cTexts[TInstallText.Failed].Fmt([mInstallation.Outcome.Reason,
+      FHost.Console.Say(cTexts[TInstallText.Failed].Fmt([mInstallation.Outcome.Reason,
         mInstallation.Outcome.Detail]));
     end;
   finally
@@ -307,9 +300,9 @@ var
   mFilesDir: string;
   mCandidates: TArray<TUpdateCandidate>;
 begin
-  if not FSystem.Files.FileExists(TUpdateLayout.Join(ExtractFileDir(FProgram), TUpdateLayout.cServerExe)) then
+  if not FSystem.Files.FileExists(TUpdateLayout.Join(ExtractFileDir(FHost.ProgramFile), TUpdateLayout.cServerExe)) then
   begin
-    FConsole.Say(cTexts[TInstallText.NotUnpacked].Text);
+    FHost.Console.Say(cTexts[TInstallText.NotUnpacked].Text);
     Exit(1);
   end;
   if not ChooseIde then
@@ -319,7 +312,7 @@ begin
   FArgs.Target := ChooseTarget;
   if not FSystem.Files.CanWrite(FArgs.Target) then
   begin
-    FConsole.Say(cTexts[TInstallText.NotWritable].Fmt([FArgs.Target]));
+    FHost.Console.Say(cTexts[TInstallText.NotWritable].Fmt([FArgs.Target]));
     Exit(1);
   end;
   mFilesDir := FilesDir;
@@ -332,7 +325,7 @@ begin
   begin
     FArgs.Select := ChooseModules(mCandidates);
   end;
-  FConsole.Ask(cTexts[TInstallText.CloseIde].Text);
+  FHost.Console.Ask(cTexts[TInstallText.CloseIde].Text);
   Result := Swap(mFilesDir, mCandidates);
 end;
 
@@ -341,18 +334,18 @@ begin
   FArgs.Command := 'install';
   FArgs.Staging := TUpdateLayout.Join(UpdatesRoot, 'install');
   FArgs.NewModules := TUpdateNewModules.Install;
-  FSystem := FNewSystem(TUpdateLayout.Join(FArgs.Staging, TUpdateLayout.cLogFile));
-  FConsole.Say(cTexts[TInstallText.Welcome].Fmt([TProductVersion.cVersion]));
+  FSystem := FHost.NewSystem(TUpdateLayout.Join(FArgs.Staging, TUpdateLayout.cLogFile));
+  FHost.Console.Say(cTexts[TInstallText.Welcome].Fmt([TProductVersion.cVersion]));
   try
     Result := Install;
   except
     on mError: EUpdateError do
     begin
-      FConsole.Say(cTexts[TInstallText.Failed].Fmt([mError.Code, mError.Detail]));
+      FHost.Console.Say(cTexts[TInstallText.Failed].Fmt([mError.Code, mError.Detail]));
       Result := 1;
     end;
   end;
-  FConsole.Ask(cTexts[TInstallText.PressEnter].Text);
+  FHost.Console.Ask(cTexts[TInstallText.PressEnter].Text);
 end;
 
 initialization

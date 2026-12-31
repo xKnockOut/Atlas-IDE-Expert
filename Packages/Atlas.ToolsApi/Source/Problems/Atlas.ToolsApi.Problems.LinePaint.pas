@@ -24,7 +24,7 @@ type
   TAtlasProblemsElementPainted = reference to procedure(const ATarget: TAtlasHideTarget; const ARect: TRect;
     ATopRow, ALineHeight: Integer);
 
-  /// <summary>Ausblenden am Element (#628); setzt die Shell. Ohne gilt nichts als ausgeblendet.</summary>
+  /// <summary>Ausblenden am Element (#628). Nicht belegt: gilt nichts als ausgeblendet.</summary>
   TAtlasProblemsElementHooks = record
     Hidden: TAtlasProblemsElementHidden;
     Painted: TAtlasProblemsElementPainted;
@@ -35,25 +35,22 @@ type
   private
     // Fehlertext am Zeilenende (#509).
     FFont: TAtlasEditorFont;
+    FElements: TAtlasProblemsElementHooks;
   public
-    /// <summary>Zeichner mit kursiver Schrift des Editors.</summary>
-    constructor Create;
+    /// <summary>Zeichner mit kursiver Schrift des Editors; AElements: Ausblenden am Element (#628).</summary>
+    constructor Create(const AElements: TAtlasProblemsElementHooks);
     destructor Destroy; override;
     /// <summary>Element AElement an AAnchor in AFileName per .atlas ausgeblendet (#628); False ohne Dienst.
     /// </summary>
-    class function Hidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean; static;
+    function Hidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
     /// <summary>Gezeichnetes Element melden (#628); ohne Dienst nichts.</summary>
-    class procedure Painted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
-      static;
+    procedure Painted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
     /// <summary>Wellen, Punkte und Durchstreichungen der Probleme AProblems.</summary>
-    class procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer); static;
+    procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
     /// <summary>Text der schwersten Diagnose, die in der Zeile beginnt, hinter dem letzten Zeichen.</summary>
     procedure PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
       const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
-  public class var
-    /// <summary>Ausblenden am Element (#628); setzt die Shell ab der Unit-Initialisierung.</summary>
-    Elements: TAtlasProblemsElementHooks;
   end;
 
 implementation
@@ -79,9 +76,10 @@ uses
 
 { TAtlasProblemLinePaint }
 
-constructor TAtlasProblemLinePaint.Create;
+constructor TAtlasProblemLinePaint.Create(const AElements: TAtlasProblemsElementHooks);
 begin
   inherited Create;
+  FElements := AElements;
   FFont := TAtlasEditorFont.Create([fsItalic]);
 end;
 
@@ -91,18 +89,17 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasProblemLinePaint.Hidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
+function TAtlasProblemLinePaint.Hidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
 begin
-  Result := Assigned(Elements.Hidden) and
-    Elements.Hidden(AElement, AFileName, AAnchor);
+  Result := Assigned(FElements.Hidden) and FElements.Hidden(AElement, AFileName, AAnchor);
 end;
 
-class procedure TAtlasProblemLinePaint.Painted(const ATarget: TAtlasHideTarget; const ARect: TRect;
+procedure TAtlasProblemLinePaint.Painted(const ATarget: TAtlasHideTarget; const ARect: TRect;
   ATopRow, ALineHeight: Integer);
 begin
-  if Assigned(Elements.Painted) then
+  if Assigned(FElements.Painted) then
   begin
-    Elements.Painted(ATarget, ARect, ATopRow, ALineHeight);
+    FElements.Painted(ATarget, ARect, ATopRow, ALineHeight);
   end;
 end;
 
@@ -265,7 +262,7 @@ begin
   end;
 end;
 
-class procedure TAtlasProblemLinePaint.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+procedure TAtlasProblemLinePaint.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
   const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
 var
   mProblem: TAtlasProblem;

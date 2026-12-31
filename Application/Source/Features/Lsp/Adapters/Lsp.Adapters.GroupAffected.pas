@@ -2,7 +2,7 @@
 /// Fingerabdruck jedes Projekts in Gruppenreihenfolge.</summary>
 /// <remarks>
 /// Der Server liest die .groupproj samt Packages, fragt für jedes Projekt den Fingerabdruck
-/// (Lsp.Providers.BuildFingerprint, mode check) und wählt mit Atlas.Common.Projects.GroupAffected die betroffenen
+/// (Lsp.Providers.BuildFingerprint, mode check) und wählt mit Lsp.Internals.GroupAffected die betroffenen
 /// Projekte in Bau-Reihenfolge.
 /// Argument: [{"groupFile": Pfad oder URI, "compiler": "37.0", "projects": [{"file", "config", "platform"}]
 /// (Konfiguration und Plattform je Projekt, wie die IDE sie eingestellt hat)}]. Antwort:
@@ -17,7 +17,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Projects.GroupOrder,
-  Atlas.Common.Projects.GroupAffected,
+  Lsp.Internals.GroupAffected,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type

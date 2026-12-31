@@ -1,10 +1,8 @@
 ﻿/// <summary>Dienste der Refactorings im Editor: Fenster, Projekte, Editor, Zeitgeber und die Dienste von
 /// Base.</summary>
 /// <remarks>
-/// Dienste der Refactorings im Editor (#3093): Fenster, Projekte, Editor und Zeitgeber aus dem Hosting
-/// (Atlas.IDE.Editor.Refactoring.Contract) und die Dienste von Base (Code-Änderungen, Ergebnisfenster, Vorschau).
-/// Die Komposition setzt sie beim Start über TAtlasRefactoringHost.Use und leert sie beim Abmelden. Ohne gesetzte
-/// Dienste tun die Abläufe nichts. Nur im Hauptthread.</remarks>
+/// Die Composition setzt sie beim Start über IAtlasRefactoringServiceAccess und leert sie beim Abmelden (#3093). Ohne
+/// gesetzte Dienste tun die Abläufe nichts. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.Services;
 
 interface

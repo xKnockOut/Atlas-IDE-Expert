@@ -19,7 +19,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Parentheses,
+  Atlas.IDE.Editor.Completion.Hosting.Parentheses,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.CloseRules,
@@ -56,8 +56,8 @@ type
   TAtlasCompletionSourcesFactory = reference to function(const ASession: TAtlasSessionFunc;
     const ALog: TAtlasLogProc): TAtlasCompletionSources;
 
-  /// <summary>Eigene Code-Vorlagen (#51): Stand des Ordners, letzte Prüfung; Postfix-Vorlagen (#188) gehen an den
-  /// Server, neu nach Änderung, neuem Server oder einer Minute; Dateivorlagen (#759) für „Neu mit Atlas“.</summary>
+  /// <summary>Stand der Code-Vorlagen (#51) in Liste und Server; die Postfix-Vorlagen (#188) gehen neu an den Server
+  /// nach Änderung, neuem Server oder einer Minute.</summary>
   TAtlasEditorSnippetState = record
     /// <summary>Übernommener Stand von TAtlasIdeSnippets.Version; 0 = noch keiner.</summary>
     Version: Integer;
@@ -119,6 +119,8 @@ type
     FileName: string;
     Line: Integer;
     Character: Integer;
+    /// <summary>Merkt die Stelle; False, wenn sie schon die zuletzt gefragte ist.</summary>
+    function MoveTo(const AFileName: string; ALine, ACharacter: Integer): Boolean;
   end;
 
   /// <summary>Woher das nächste automatische Öffnen kommt (QueueInvoke): "(" hinter einem Namen (#472), Enter
@@ -202,7 +204,7 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Documentation.Layout,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Completion.Hosting.Settings;
@@ -210,6 +212,19 @@ uses
 const
   /// <summary>Takt, in dem die offene Liste Cursor, Details und Vorschau prüft.</summary>
   cTickMs = 50;
+
+{ TAtlasEditorCall }
+
+function TAtlasEditorCall.MoveTo(const AFileName: string; ALine, ACharacter: Integer): Boolean;
+begin
+  Result := (Line <> ALine) or (Character <> ACharacter) or not TPathKeys.Same(FileName, AFileName);
+  if Result then
+  begin
+    FileName := AFileName;
+    Line := ALine;
+    Character := ACharacter;
+  end;
+end;
 
 /// <summary>Gezogene Breiten (#416) und eingeklapptes Panel (#428) gelten auch beim nächsten Mal.</summary>
 procedure WireSettings(APopup: TAtlasCompletionPopup);

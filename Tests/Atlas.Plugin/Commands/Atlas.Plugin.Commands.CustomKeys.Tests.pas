@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Commands.KeyMap,
-  Atlas.Plugin.Commands.KeyScan,
+  Atlas.IDE.Base.Commands.Hosting.KeyScan,
   Atlas.Plugin.Commands.CustomKeys;
 
 const

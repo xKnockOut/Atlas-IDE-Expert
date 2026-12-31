@@ -105,7 +105,8 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.Lines;
 
 const
   cHandlerName = 'PatternContinuation';
@@ -156,17 +157,17 @@ begin
   end;
   try
     mSession.Sync(AFileName, AText);
-    mAnswer := mSession.RunCommand('atlas.server.enumValues', Format('["%s",{"line":%d,"character":%d}]',
-      [TLspSession.PathToUri(AFileName).Replace('\', '\\').Replace('"', '\"'), ALine, ACharacter]), cEnumTimeoutMs);
+    mAnswer := mSession.RunCommand(cAtlasEnumValuesCommand, FRules.EnumArguments(
+      TLspSession.PathToUri(AFileName), ALine, ACharacter), cEnumTimeoutMs);
     try
       Result := TJsonRead.Strings(mAnswer);
     finally
       mAnswer.Free;
     end;
   except
-    // Zeitlimit oder Fehler: kein Aufzählungswert, also kein Vorschlag für diese Spalte.
+    // Zeitlimit oder Fehler: kein Vorschlag für diese Spalte; nicht merken, die nächste Anfrage kann gelingen (#4580).
     on ELspClientError do
-      Result := nil;
+      Exit(nil);
   end;
   if FEnums <> nil then
   begin
@@ -282,11 +283,7 @@ var
   mLineBreak: string;
   mLines: TArray<string>;
 begin
-  mLineBreak := #10;
-  if Pos(#13#10, AText) > 0 then
-  begin
-    mLineBreak := #13#10;
-  end;
+  mLineBreak := TTextLines.LineBreakOf(AText);
   mLines := AText.Split([#13#10, #10]);
   Result := (ALine >= 0) and (ALine <= High(mLines));
   if not Result then

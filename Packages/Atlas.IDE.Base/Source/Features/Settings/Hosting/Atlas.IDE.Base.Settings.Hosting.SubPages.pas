@@ -130,7 +130,7 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Completion.LiveTemplates,
-  Atlas.Plugin.Completion.SnippetCatalog,
+  Atlas.IDE.Base.Settings.Hosting.SnippetCatalog,
   Atlas.IDE.Base.Foundation.KeyBindings,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.Plugin.Settings.Access,

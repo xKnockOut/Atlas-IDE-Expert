@@ -66,11 +66,11 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Results.Plan,
-  Atlas.Plugin.Commands.QuickOpen,
-  Atlas.Plugin.Commands.QuickOpenTarget,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpenList,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget,
   Atlas.IDE.Base.Commands.Hosting.Texts,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Theme.Style,
@@ -269,7 +269,7 @@ begin
   // Mit (): Variable liefert eine Funktion; ohne Klammern wäre es die Methode selbst.
   mVariable := mMacros.Variable();
   mSkipped := nil;
-  ASources.Folders := ASources.Folders + TAtlasPathCheck.ExpandPaths(mContext.SearchPaths, mFolder, mVariable,
+  ASources.Folders := ASources.Folders + TAtlasPathExpansion.ExpandPaths(mContext.SearchPaths, mFolder, mVariable,
     mSkipped);
   if ALibrary and (mMacros.Value('BDS') <> '') and (Length(ASources.LibraryFolders) = 0) then
   begin

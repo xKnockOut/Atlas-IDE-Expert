@@ -134,7 +134,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.News(AValue);
+        TAtlasWelcomeAreaViews.News(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -149,7 +149,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Projects(AValue, ActionsOf());
+        TAtlasWelcomeAreaViews.Projects(Views, AValue, ActionsOf());
         AValue.Start;
       end);
   end;
@@ -178,7 +178,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Trends(AValue);
+        TAtlasWelcomeAreaViews.Trends(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -193,7 +193,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Unsaved(AValue);
+        TAtlasWelcomeAreaViews.Unsaved(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -210,7 +210,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      TAtlasWelcomeAreaViews.ContinueWork(AValue, ActionsOf(),
+      TAtlasWelcomeAreaViews.ContinueWork(Views, AValue, ActionsOf(),
         function: IAtlasContinueIssuesSource
         begin
           Result := AValue.Issues.Source;
@@ -228,7 +228,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.State(AValue);
+        TAtlasWelcomeAreaViews.State(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -243,7 +243,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Discover(AValue);
+        TAtlasWelcomeAreaViews.Discover(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -258,7 +258,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Help(AValue);
+        TAtlasWelcomeAreaViews.Help(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -273,7 +273,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
-        TAtlasWelcomeAreaViews.Setup(AValue);
+        TAtlasWelcomeAreaViews.Setup(Views, AValue);
         AValue.Start;
       end);
   end;
@@ -323,48 +323,48 @@ begin
   end;
   if FWhatsNew <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cNews);
+    Views.Unregister(TAtlasWelcomeIds.cNews);
     FWhatsNew.Stop;
   end;
   if FTrends <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cHistory);
+    Views.Unregister(TAtlasWelcomeIds.cHistory);
     FTrends.Stop;
   end;
   if FProjects <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cProjects);
+    Views.Unregister(TAtlasWelcomeIds.cProjects);
     FProjects.Stop;
   end;
   if FUnsaved <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cUnsaved);
+    Views.Unregister(TAtlasWelcomeIds.cUnsaved);
     FUnsaved.Stop;
   end;
   // Schreibt den Arbeitsstand des noch offenen Projekts (Beenden der IDE).
   if FContinue <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cContinue);
+    Views.Unregister(TAtlasWelcomeIds.cContinue);
     FContinue.Stop;
   end;
   if FState <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cState);
+    Views.Unregister(TAtlasWelcomeIds.cState);
     FState.Stop;
   end;
   if FDiscover <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cDiscover);
+    Views.Unregister(TAtlasWelcomeIds.cDiscover);
     FDiscover.Stop;
   end;
   if FHelp <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cHelp);
+    Views.Unregister(TAtlasWelcomeIds.cHelp);
     FHelp.Stop;
   end;
   if FSetup <> nil then
   begin
-    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cSetup);
+    Views.Unregister(TAtlasWelcomeIds.cSetup);
     FSetup.Stop;
   end;
 end;

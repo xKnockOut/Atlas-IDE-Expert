@@ -98,6 +98,7 @@
         <DCCReference Include="vcl.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Help.Core.ProblemAtCaret.pas"/>
         <DCCReference Include="Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Links.pas"/>
         <DCCReference Include="Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Texts.pas"/>
@@ -124,7 +125,6 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Help.Core.DocInsert.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas"/>

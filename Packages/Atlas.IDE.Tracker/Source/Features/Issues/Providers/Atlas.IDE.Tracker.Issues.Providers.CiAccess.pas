@@ -45,7 +45,7 @@ type
     /// <summary>Zugang für AJob aus dem Anmeldespeicher entfernen; True, wenn es ihn gab.</summary>
     function Remove(const AJob: TAtlasCiJob): Boolean;
   public
-    /// <summary>Zugang über die Anbieter AProviders und die Teile AParts (Anmeldespeicher, Transporte,
+    /// <summary>Zugang über die Anbieter AProviders und die Teile AParts (Anmeldespeicher, Transporte, Rückfragen,
     /// Meldungen).</summary>
     constructor Create(const AProviders: TAtlasCiProviderFactory; const AParts: TAtlasAccessParts);
     /// <inheritdoc/>
@@ -59,7 +59,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.TokenWipe,
   Atlas.IDE.Tracker.Issues.Contract;
@@ -120,14 +119,14 @@ begin
   AToken := '';
   if AKind in [TAtlasCiLoginKind.Token, TAtlasCiLoginKind.PrivateToken] then
   begin
-    Result := TAtlasTrackerViews.Prompts.AskToken(
+    Result := FParts.Prompts().AskToken(
       TAtlasTestResultsMessages.Fmt(TAtlasTestResultsMessageId.CiTokenTitle, [AJob.Server]),
       TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginToken), AToken);
   end
   else
   begin
     AUser := StoredUser(AJob);
-    Result := TAtlasTrackerViews.Prompts.AskCiLogin(AJob.Server, AKind = TAtlasCiLoginKind.TokenOrUser, AUser,
+    Result := FParts.Prompts().AskCiLogin(AJob.Server, AKind = TAtlasCiLoginKind.TokenOrUser, AUser,
       AToken);
   end;
   if (AKind <> TAtlasCiLoginKind.UserAndToken) and (AUser = '') and (AToken <> '') then

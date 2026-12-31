@@ -89,8 +89,8 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 /// <summary>Zugänge zum Dienst, den ATests spielt; eigene Routine, damit nur ATests gefangen wird.</summary>
 function HooksOf(ATests: TAtlasIdeIssueStarTests): TAtlasIssueStarHooks;
@@ -128,7 +128,7 @@ begin
     function(const AProvider: string): IAtlasTrackerProvider
     begin
       Result := TAtlasYouTrackTracker.Create;
-    end, nil, '');
+    end, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FStar := TAtlasIdeIssueStar.Create(FContext, HooksOf(Self));
 end;
@@ -145,7 +145,7 @@ begin
   FToggled := '';
   FState := Default(TAtlasTrackerStarState);
   FAsked := Default(TAtlasTrackerStarAsk);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
 end;

@@ -30,9 +30,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
-  // Inline-Funktionen von TJSONArray und TJSONObject (H2443)
-  System.Generics.Collections;
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray und TJSONObject (H2443)
+  Atlas.Text.Lines,
+  Atlas.Plugin.Editor.SourceFiles;
 
 const
   cKindNames: array[TAtlasPasteAsKind] of string = ('', 'none', 'json', 'table', 'tooLarge');
@@ -41,7 +41,7 @@ const
 
 class function TAtlasPasteAs.Handles(const AFileName: string): Boolean;
 begin
-  Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk', '.inc']);
+  Result := TAtlasSourceFiles.IsPascal(AFileName);
 end;
 
 class function TAtlasPasteAs.Arguments(const ARequest: TAtlasPasteAsRequest): string;
@@ -101,11 +101,7 @@ var
   mLineBreak, mCode: string;
   mIndex, mLine: Integer;
 begin
-  mLineBreak := #10;
-  if Pos(#13#10, AText) > 0 then
-  begin
-    mLineBreak := #13#10;
-  end;
+  mLineBreak := TTextLines.LineBreakOf(AText);
   mCode := StringReplace(StringReplace(ACode, #13#10, #10, [rfReplaceAll]), #10, mLineBreak, [rfReplaceAll]);
   if (mCode <> '') and not mCode.EndsWith(mLineBreak) then
   begin

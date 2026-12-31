@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Settings.DataBreakClasses,
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
 type

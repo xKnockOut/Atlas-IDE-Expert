@@ -63,6 +63,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -80,31 +81,6 @@ begin
   if Assigned(ASay) then
   begin
     ASay(AText);
-  end;
-end;
-
-/// <summary>Aktion mit Namen AName, sonst die mit dem Tastenkürzel AShortCut; nil ohne.</summary>
-function FindAction(const AServices: INTAServices; const AName: string; AShortCut: TShortCut): TContainedAction;
-var
-  mIndex: Integer;
-  mAction: TContainedAction;
-begin
-  Result := nil;
-  for mIndex := 0 to AServices.ActionList.ActionCount - 1 do
-  begin
-    if SameText(AServices.ActionList.Actions[mIndex].Name, AName) then
-    begin
-      Result := AServices.ActionList.Actions[mIndex];
-    end;
-  end;
-  // Ersatz: die Aktion mit dem Tastenkürzel der IDE.
-  for mIndex := 0 to AServices.ActionList.ActionCount - 1 do
-  begin
-    mAction := AServices.ActionList.Actions[mIndex];
-    if (Result = nil) and (mAction is TCustomAction) and (TCustomAction(mAction).ShortCut = AShortCut) then
-    begin
-      Result := mAction;
-    end;
   end;
 end;
 
@@ -147,15 +123,10 @@ end;
 
 class function TAtlasIdeDebugUnavailableFixes.ExecuteAction(const AName: string; AShortCut: TShortCut): Boolean;
 var
-  mServices: INTAServices;
   mFound: TContainedAction;
 begin
   Result := False;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  mFound := FindAction(mServices, AName, AShortCut);
+  mFound := TAtlasIdeActions.Find(AName, AShortCut);
   if mFound = nil then
   begin
     Exit;

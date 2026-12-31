@@ -10,7 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineChanges.Shelf,
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.LineChanges,

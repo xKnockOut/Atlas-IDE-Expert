@@ -17,9 +17,10 @@ type
     WrapSelection: Boolean;
     /// <summary>Zeichen, die umschließen, aus ([{'&lt; (#672, editor.wrapSelection.chars).</summary>
     WrapSelectionChars: string;
-    /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
+    /// <summary>cMultiCursorModifierAlt oder cMultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
     MultiCursorModifier: string;
-    /// <summary>cMultiCursorBoxShortLinesEnd oder ...Skip (#2290, editor.multiCursor.boxShortLines).</summary>
+    /// <summary>cMultiCursorBoxShortLinesEnd oder cMultiCursorBoxShortLinesSkip (#2290,
+    /// editor.multiCursor.boxShortLines).</summary>
     MultiCursorBoxShortLines: string;
   end;
 

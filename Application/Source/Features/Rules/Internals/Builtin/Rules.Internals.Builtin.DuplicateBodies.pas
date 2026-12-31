@@ -42,7 +42,7 @@ uses
   Atlas.Common.Severity.Contract,
   Atlas.Text.PathKeys,
   Atlas.Common.Metrics.DuplicateBodies,
-  Atlas.Common.Metrics.DuplicateCatalog,
+  Rules.Internals.DuplicateCatalog,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract.Group,

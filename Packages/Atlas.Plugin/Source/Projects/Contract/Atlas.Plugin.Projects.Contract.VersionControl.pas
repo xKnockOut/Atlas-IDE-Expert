@@ -2,7 +2,7 @@
 /// Projekts.</summary>
 /// <remarks>
 /// Nur Daten, damit der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl) sie nennen kann; Lesen,
-/// Schreiben und Auflösen in Atlas.Plugin.Projects.VersionControl (TAtlasVcsProjects).</remarks>
+/// Schreiben und Auflösen in Atlas.IDE.VersionControl.Framework.Projects.Mappings (TAtlasVcsProjects).</remarks>
 unit Atlas.Plugin.Projects.Contract.VersionControl;
 
 interface

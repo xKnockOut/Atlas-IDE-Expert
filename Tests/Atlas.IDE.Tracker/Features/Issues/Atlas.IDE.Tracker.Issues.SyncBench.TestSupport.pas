@@ -92,7 +92,8 @@ uses
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.Wait,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TOneCommitVcs }
 
@@ -183,7 +184,7 @@ begin
     procedure(AText: string)
     begin
       FSaid := FSaid + AText + '|';
-    end);
+    end, TTrackerTestEnvironment.Current);
 end;
 
 procedure TTrackerSyncBench.Close;

@@ -40,7 +40,8 @@ uses
   Atlas.Common.Index.Files,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols,
   Atlas.Common.Pascal.Attributes,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
@@ -48,16 +49,17 @@ uses
   Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Semantics.Definitions,
   Lsp.Internals.Documentation,
-  Atlas.Common.Index.DocWiki,
+  Lsp.Internals.Hover.DocWiki,
   Lsp.Internals.WinApiDocs,
   Lsp.Internals.MessageHandlers,
   Lsp.Internals.HoverValues,
   Lsp.Internals.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
+  Atlas.Common.Index.PublishedMembersCache,
   Lsp.Internals.Hover.UnitContents,
   Lsp.Internals.Hover.Bindings,
   Lsp.Internals.Hover.EventBindings,
-  Atlas.Common.Index.MemberTable,
+  Lsp.Internals.Hover.MemberTable,
   Atlas.Common.Semantics.RaiseAnalysis,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.EventHandlers,
@@ -212,7 +214,6 @@ begin
   end;
 end;
 
-
 /// <summary>Konstruktor ASymbol steht in der Deklaration der Klasse AClass (Zeilen dazwischen).</summary>
 function IsOwnConstructor(const ASymbol, AClass: TIndexSymbol; const ALines: TArray<string>): Boolean;
 begin
@@ -310,6 +311,8 @@ type
   private
     FSource: THoverSource;
     FReads: TDictionary<string, string>;
+    /// <summary>Eigener Zwischenspeicher, wenn die Quelle keinen mitbringt; sonst nil.</summary>
+    FOwnMembers: TPublishedMembersCache;
     FTree: TSyntaxTree;
     FTreeText: string;
     FFileName: string;
@@ -370,6 +373,11 @@ begin
   FSource := ASource;
   FReads := TDictionary<string, string>.Create;
   FSource.ReadText := MemoReader(ASource.ReadText, FReads);
+  if FSource.MemberCache = nil then
+  begin
+    FOwnMembers := TPublishedMembersCache.Create;
+    FSource.MemberCache := FOwnMembers;
+  end;
   FTree := ATree;
   FTreeText := ATreeText;
   FFileName := AFileName;
@@ -382,6 +390,7 @@ begin
   FDocLines.Free;
   FSource.ReadText := nil;
   FReads.Free;
+  FOwnMembers.Free;
   inherited Destroy;
 end;
 
@@ -417,7 +426,7 @@ var
   mIntrinsic: TSystemIntrinsic;
 begin
   // Bezeichner von System ohne Quelltext (#880): Kopf und Beschreibung aus der eingebauten Liste.
-  Result := TSystemIntrinsics.NameAt(FTree, FPosition, mName);
+  Result := TSystemIntrinsicSymbols.NameAt(FTree, FPosition, mName);
   if not Result then
   begin
     Exit;
@@ -863,7 +872,7 @@ begin
   end;
   // Klasse in einer anderen Unit (oft VCL): ohne gemeinsamen Baum parst der Server die ganze Unit. Gemerkt wird
   // das Ergebnis, solange die gelesenen Dateien (die Unit und die Vorfahren) denselben Text haben.
-  Result := TPublishedMembers.CachedText(FSource.Index, 'messages|' + FTarget.FileName + '|' + AClassName,
+  Result := FSource.MemberCache.Text(FSource.Index, 'messages|' + FTarget.FileName + '|' + AClassName,
     MemberReader(FFileName, FTreeText, FSource.ReadText),
     function(AReader: TMemberReadText): string
     begin
@@ -911,8 +920,8 @@ begin
     FInfo.Constructors := AttributeConstructors(FOwner, ASymbol, FLines, mUse.ArgCount);
   end;
   mReader := MemberReader(FFileName, FTreeText, FSource.ReadText);
-  FInfo.PublishedItems := TPublishedMembers.Collect(FSource.Index, ASymbol.Name, mReader);
-  FInfo.DefaultProperty := TPublishedMembers.DefaultProperty(FSource.Index, ASymbol.Name, mReader);
+  FInfo.PublishedItems := FSource.MemberCache.Collect(FSource.Index, ASymbol.Name, mReader);
+  FInfo.DefaultProperty := FSource.MemberCache.DefaultProperty(FSource.Index, ASymbol.Name, mReader);
   FInfo.Members := TPublishedMembers.ToMarkdown(FInfo.PublishedItems, FInfo.DefaultProperty);
   FInfo.Messages := MessagesOf(ASymbol.Name);
 end;

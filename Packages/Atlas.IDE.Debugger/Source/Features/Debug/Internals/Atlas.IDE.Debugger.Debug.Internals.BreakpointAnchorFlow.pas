@@ -40,13 +40,39 @@ type
     /// <summary>Was nach Follow gilt: Verschieben und Verwaisen nur bei einer Änderung außerhalb (AExternal) oder
     /// für einen gespeicherten Anker (AStored).</summary>
     class function OutcomeOf(AStep: TAtlasAnchorStep; AExternal, AStored: Boolean): TAtlasAnchorOutcome; static;
+    /// <summary>Endet eine der Verschiebungen AMoves an ALine?</summary>
+    class function HasTarget(const AMoves: TAtlasAnchorMoves; ALine: Integer): Boolean; static;
+    /// <summary>Von den möglichen Verschiebungen AMoves einer Datei die, die die IDE schon ausgeführt hat; ALines:
+    /// Zeilen der Haltepunkte jetzt. Am Ziel steht ein Haltepunkt, und die alte Zeile ist frei oder selbst Ziel einer
+    /// anderen. Je Ziel höchstens eine.</summary>
+    class function CarriedOf(const AMoves: TAtlasAnchorMoves; const ALines: TArray<Integer>): TAtlasAnchorMoves;
+      static;
     /// <summary>Speichern fällig: Änderungen (ADirty) und mindestens AInterval ms seit dem letzten Speichern.</summary>
     class function SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean; static;
     /// <summary>Bleibt der alte Verwaiste AOld neben den neuen ANew (nicht wieder darunter)?</summary>
     class function KeepsOrphan(const AOld: TAtlasAnchorOrphan; const ANew: TAtlasAnchorOrphans): Boolean; static;
+    /// <summary>Neue Liste der Verwaisten: alte aus AOld, die nicht auch in ANew stehen und deren Haltepunkt noch
+    /// besteht (AExists), dann die neuen.</summary>
+    class function MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+      const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans; static;
   end;
 
 implementation
+
+/// <summary>Steht ALine in ALines?</summary>
+function HasLine(const ALines: TArray<Integer>; ALine: Integer): Boolean;
+var
+  mLine: Integer;
+begin
+  for mLine in ALines do
+  begin
+    if mLine = ALine then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
 
 { TAtlasBreakpointAnchorFlow }
 
@@ -93,6 +119,48 @@ begin
   end;
 end;
 
+class function TAtlasBreakpointAnchorFlow.HasTarget(const AMoves: TAtlasAnchorMoves; ALine: Integer): Boolean;
+var
+  mMove: TAtlasAnchorMove;
+begin
+  for mMove in AMoves do
+  begin
+    if mMove.ToLine = ALine then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasBreakpointAnchorFlow.CarriedOf(const AMoves: TAtlasAnchorMoves;
+  const ALines: TArray<Integer>): TAtlasAnchorMoves;
+var
+  mMove: TAtlasAnchorMove;
+  mBefore: TAtlasAnchorMoves;
+begin
+  Result := nil;
+  for mMove in AMoves do
+  begin
+    if HasLine(ALines, mMove.ToLine) and not HasTarget(Result, mMove.ToLine) then
+    begin
+      Result := Result + [mMove];
+    end;
+  end;
+  // Fällt eine weg, kann die nächste ihre Erklärung für die belegte alte Zeile verlieren: bis nichts mehr wegfällt.
+  repeat
+    mBefore := Result;
+    Result := nil;
+    for mMove in mBefore do
+    begin
+      if not HasLine(ALines, mMove.FromLine) or HasTarget(mBefore, mMove.FromLine) then
+      begin
+        Result := Result + [mMove];
+      end;
+    end;
+  until Length(Result) = Length(mBefore);
+end;
+
 class function TAtlasBreakpointAnchorFlow.SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean;
 begin
   Result := ADirty and (ANow - ASavedAt >= AInterval);
@@ -112,6 +180,22 @@ begin
     end;
   end;
   Result := True;
+end;
+
+class function TAtlasBreakpointAnchorFlow.MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+  const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans;
+var
+  mOld: TAtlasAnchorOrphan;
+begin
+  Result := nil;
+  for mOld in AOld do
+  begin
+    if KeepsOrphan(mOld, ANew) and AExists(mOld) then
+    begin
+      Result := Result + [mOld];
+    end;
+  end;
+  Result := Result + ANew;
 end;
 
 end.

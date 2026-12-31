@@ -164,18 +164,17 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.VersionRelease,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.TrackerPages,
   Atlas.Tests.Wait,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Browser, der nur mitschreibt.</summary>
@@ -313,12 +312,12 @@ begin
   FBench := TVersionBench.Create;
   FDesk := TVersionDesk.Create;
   FDeskRef := FDesk;
-  TAtlasTrackerFiles.Install(TAtlasTrackerTestFiles.Create, TVersionShell.Create(FDesk));
+  TTrackerTestEnvironment.Install(TAtlasTrackerTestFiles.Create, TVersionShell.Create(FDesk));
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Prompts := FDesk;
   mWindows.Host := FDesk;
-  TAtlasTrackerViews.Use(mWindows);
-  FVersions := TAtlasIdeVersions.Create(Hooks, FFolder);
+  TTrackerTestEnvironment.Use(mWindows);
+  FVersions := TAtlasIdeVersions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FVersionsRef := FVersions;
   FVersions.Start;
 end;
@@ -332,8 +331,8 @@ begin
   end;
   FVersions := nil;
   FVersionsRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Uninstall;
   FDesk.FEntries := nil;
   FDesk.OnRisk := nil;
   FDesk.OnWarn := nil;
@@ -426,7 +425,7 @@ begin
   mProvider := TAtlasYouTrackTracker.Create;
   mTarget := FBench.Target;
   mTarget.Query := 'offen in ' + AName;
-  FBench.Pages.Answer(mProvider.ListUrl(mTarget, TAtlasIdeVersions.cMaxOpen),
+  FBench.Pages.Answer(mProvider.ListUrl(mTarget, TAtlasTrackerVersionOpenJob.cMaxOpen),
     TTrackerPages.Items('{"idReadable":"ATL-%d","summary":"Titel"}', 1, ACount));
 end;
 

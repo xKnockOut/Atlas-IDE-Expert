@@ -22,7 +22,7 @@
                     (Unit-Namen), schrumpfende Liste wie known
 
     Dieselbe Auswertung rechnet TFeatureCycles in
-    Atlas.Common.Architecture.FeatureCycles; beide prüfen die Fallliste
+    Rules.Internals.FeatureCycles; beide prüfen die Fallliste
     Tests/Data/Architecture/feature-cycles.json (-SelfTest).
 
     Exit-Code 0: keine Befunde, 1: mindestens ein Befund.
@@ -52,7 +52,7 @@ $RuleId = 'architecture-feature-cycle'
 $TextComparer = [StringComparer]::OrdinalIgnoreCase
 
 function Sort-Texts([string[]] $Items) {
-    # Wie SortTexts in Atlas.Common.Architecture.FeatureCycles: ohne Groß-/Kleinschreibung, bei Gleichstand ordinal.
+    # Wie SortTexts in Rules.Internals.FeatureCycles: ohne Groß-/Kleinschreibung, bei Gleichstand ordinal.
     $list = [Collections.Generic.List[string]]::new()
     foreach ($item in $Items) { $list.Add($item) }
     $list.Sort([Comparison[string]] {

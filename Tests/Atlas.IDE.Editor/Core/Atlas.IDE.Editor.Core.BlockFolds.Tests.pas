@@ -30,6 +30,10 @@ type
     [Test]
     procedure RemoveRestoresText;
     [Test]
+    procedure KeepsHandWrittenRegions;
+    [Test]
+    procedure KeepsMarkersInStrings;
+    [Test]
     procedure CaptionCannotCloseMarker;
     [Test]
     procedure ParamsNameDocument;
@@ -148,9 +152,9 @@ begin
   mText := Applied(cIfElse, TAtlasBlockFolds.FoldEdits(cIfElse, IfElseBlocks));
   mLines := mText.Split([#13#10]);
   Assert.AreEqual(8, Integer(Length(mLines)), 'keine neuen Zeilen');
-  Assert.AreEqual('  if X then begin(*$REGION ''if X then''*)', mLines[2]);
-  Assert.AreEqual('  end(*$ENDREGION*) else begin(*$REGION ''else''*)', mLines[4]);
-  Assert.AreEqual('  end(*$ENDREGION*);', mLines[6]);
+  Assert.AreEqual('  if X then begin' + TAtlasBlockFolds.OpenMarker('if X then'), mLines[2]);
+  Assert.AreEqual('  end' + TAtlasBlockFolds.cClose + ' else begin' + TAtlasBlockFolds.OpenMarker('else'), mLines[4]);
+  Assert.AreEqual('  end' + TAtlasBlockFolds.cClose + ';', mLines[6]);
 end;
 
 procedure TAtlasBlockFoldsTests.FoldSkipsFoldedBlocks;
@@ -195,9 +199,31 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasBlockFolds.Markers('{$REGION ''x''}'#13#10'{$ENDREGION}'))));
 end;
 
+procedure TAtlasBlockFoldsTests.KeepsHandWrittenRegions;
+var
+  mHand, mText: string;
+begin
+  // Von Hand geschrieben, auch in derselben Zeile wie eine Marke von Atlas (#4532).
+  mHand := '(*$REGION ''Felder''*)'#13#10 +
+    cIfElse.Replace('  if X then begin', '  (*$REGION ''A''*) if X then begin') +
+    #13#10'(*$ENDREGION*)'#13#10'(*$ENDREGION*)';
+  Assert.AreEqual(0, Integer(Length(TAtlasBlockFolds.Markers(mHand))));
+  mText := Applied(mHand, TAtlasBlockFolds.FoldEdits(mHand, [Fold('if', 'if X then', 3, 33, 5, 5)]));
+  Assert.AreEqual(2, Integer(Length(TAtlasBlockFolds.Markers(mText))), 'nur die Marken von Atlas');
+  Assert.AreEqual(mHand, Applied(mText, TAtlasBlockFolds.RemoveEdits(TAtlasBlockFolds.Markers(mText))));
+end;
+
+procedure TAtlasBlockFoldsTests.KeepsMarkersInStrings;
+begin
+  // In einer Zeichenkette stehen die Hochkommas doppelt.
+  Assert.AreEqual(0, Integer(Length(TAtlasBlockFolds.Markers('S := ' +
+    (TAtlasBlockFolds.OpenMarker('x') + TAtlasBlockFolds.cClose).QuotedString + ';'))));
+end;
+
 procedure TAtlasBlockFoldsTests.CaptionCannotCloseMarker;
 begin
-  Assert.AreEqual('(*$REGION ''if S = "a* )" then''*)', TAtlasBlockFolds.OpenMarker('if S = ''a*)'' then'));
+  Assert.AreEqual('(*$REGION ''Atlas: if S = "a* )" then' + TAtlasBlockFolds.cOpenEnd,
+    TAtlasBlockFolds.OpenMarker('if S = ''a*)'' then'));
 end;
 
 procedure TAtlasBlockFoldsTests.ParamsNameDocument;

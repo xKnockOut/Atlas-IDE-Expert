@@ -11,10 +11,10 @@
 ///   - Server und IDE erreicht der Ablauf über IAtlasProblemsServer und
 ///     IAtlasProblemsEditors (Atlas.Plugin.Problems.Contract.Sync). Die Adapter
 ///     (Atlas.IDE.Base.Adapters.ProblemsServer und .Editors) setzt die
-///     Kompositionswurzel über ServerFactory und EditorsFactory ein.
+///     Kompositionswurzel im Konstruktor ein.
 /// Zähler für die Statusleiste (#509): nach jeder Änderung des Speichers gehen
 /// Fehler, Warnungen und Hinweise wie in der Liste „Atlas-Probleme“ (ohne
-/// Compilermeldungen) an OnCounts; mit problems.statusCounter aus einmal
+/// Compilermeldungen) an Counts; mit problems.statusCounter aus einmal
 /// AShow = False.
 /// Die letzte Prüfung einer Datei (Datei, Dauer, Zeitpunkt) steht in LastCheck
 /// für die Statuszeile des Fensters „Atlas-Prüfung“; Checking meldet eine
@@ -41,6 +41,7 @@ uses
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Flow,
   Atlas.Plugin.Problems.UnitSummary,
+  Atlas.ToolsApi.Problems.LinePaint,
   Atlas.ToolsApi.Problems.Painter,
   Atlas.ToolsApi.Problems.MessageList,
   Atlas.Plugin.Diagnostics.Deadline;
@@ -58,6 +59,17 @@ type
     const ADocument: TAtlasProblemsDocumentProc; const AWorkspace: TAtlasProblemsWorkspaceProc;
     const ALog: TAtlasProblemsLogProc): IAtlasProblemsServer;
   TAtlasProblemsEditorsFactory = reference to function: IAtlasProblemsEditors;
+
+  /// <summary>Was der Controller von außen braucht; Server und Editors sind Pflicht.</summary>
+  TAtlasProblemsServices = record
+    /// <summary>Legen die Adapter für Server und Editoren an.</summary>
+    Server: TAtlasProblemsServerFactory;
+    Editors: TAtlasProblemsEditorsFactory;
+    /// <summary>Empfänger der Zähler (#509); nil = keiner.</summary>
+    Counts: TAtlasProblemCountsProc;
+    /// <summary>Ausblenden am gezeichneten Element (#628).</summary>
+    Elements: TAtlasProblemsElementHooks;
+  end;
 
   TAtlasProblemsController = class
   public const
@@ -77,9 +89,7 @@ type
     // Stand des Schalters ProblemsMessageList beim letzten Aufbau der Liste.
     FListShown: Boolean;
     FListDue: TAtlasDeadline;
-    class var FOnCounts: TAtlasProblemCountsProc;
-    class var FServerFactory: TAtlasProblemsServerFactory;
-    class var FEditorsFactory: TAtlasProblemsEditorsFactory;
+    FCounts: TAtlasProblemCountsProc;
     /// <summary>Takt des Zeitgebers: holt Diagnosen nach dem Ablauf und zeigt sie; ruht, wenn die Sicherung
     /// abschaltet.</summary>
     procedure Tick(Sender: TObject);
@@ -94,7 +104,7 @@ type
     function PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
     /// <summary>Befundzahlen der Datei für die Leiste oben im Editor (#2571); beim Debuggen keine.</summary>
     function UnitSummaryOf(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
-    /// <summary>Gibt die Zähler an OnCounts, wenn sie fällig sind.</summary>
+    /// <summary>Gibt die Zähler an ihren Empfänger, wenn sie fällig sind.</summary>
     procedure PublishCounts;
     /// <summary>Übernimmt den Bericht AReport des Servers für das Dokument aus APull.</summary>
     procedure DeliverDocument(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
@@ -104,9 +114,9 @@ type
     class function GetLastCheck: TAtlasProblemsCheck; static;
   public
     /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert; AStretched verlängert den
-    /// Takt nach Hängern. Die Adapter müssen gesetzt sein.</summary>
-    constructor Create(const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc;
-      const AStretched: TFunc<Integer, Integer>);
+    /// Takt nach Hängern. EInvalidOpException ohne Server oder Editors in AServices.</summary>
+    constructor Create(const AServices: TAtlasProblemsServices; const ASession: TAtlasProblemsSessionFunc;
+      const ALog: TAtlasProblemsLogProc; const AStretched: TFunc<Integer, Integer>);
     destructor Destroy; override;
     /// <summary>Holen anhalten (Teil 1); danach die Verbindung schließen und WaitShutdown aufrufen.</summary>
     procedure BeginShutdown;
@@ -132,14 +142,13 @@ type
     /// (High(UInt64) ohne). False ohne laufenden Controller oder solange der Server keinen Stand gemeldet hat. Im
     /// Hauptthread.</summary>
     class function ProjectRun(out ARun: TLspWorkspaceRun; out AFinishedAgoMs: UInt64): Boolean; static;
+    /// <summary>Prüfung der Datei im oberen Editor anfordern; der laufende Controller holt sie im nächsten Takt nach.
+    /// Ohne Controller geschieht nichts. Im Hauptthread.</summary>
+    class procedure RequestCheck; static;
+    /// <summary>Prüfung der Dateien AFiles anfordern, auch ungeöffneter (#1817); sonst wie RequestCheck.</summary>
+    class procedure RequestFiles(const AFiles: TArray<string>); static;
     /// <summary>Letzte Prüfung einer Datei (#909) des laufenden Controllers; im Hauptthread.</summary>
     class property LastCheck: TAtlasProblemsCheck read GetLastCheck;
-    /// <summary>Empfänger der Zähler (#509); setzt die Composition, nil = keiner. Im Hauptthread.</summary>
-    class property OnCounts: TAtlasProblemCountsProc read FOnCounts write FOnCounts;
-    /// <summary>Legen die Adapter an; setzt die Kompositionswurzel vor dem ersten Controller.</summary>
-    class property ServerFactory: TAtlasProblemsServerFactory read FServerFactory write FServerFactory;
-    /// <summary>Legt die Adapter für die Editoren an; setzt die Kompositionswurzel vor dem ersten Controller.</summary>
-    class property EditorsFactory: TAtlasProblemsEditorsFactory read FEditorsFactory write FEditorsFactory;
   end;
 
 implementation
@@ -244,9 +253,9 @@ var
   mShow: Boolean;
   mCounts: TAtlasProblemCounts;
 begin
-  if Assigned(FOnCounts) and FFlow.Results.CountsDue(TAtlasSettings.Current, mShow, mCounts) then
+  if Assigned(FCounts) and FFlow.Results.CountsDue(TAtlasSettings.Current, mShow, mCounts) then
   begin
-    FOnCounts(mShow, mCounts);
+    FCounts(mShow, mCounts);
   end;
 end;
 
@@ -271,19 +280,21 @@ begin
   end;
 end;
 
-constructor TAtlasProblemsController.Create(const ASession: TAtlasProblemsSessionFunc;
-  const ALog: TAtlasProblemsLogProc; const AStretched: TFunc<Integer, Integer>);
+constructor TAtlasProblemsController.Create(const AServices: TAtlasProblemsServices;
+  const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc;
+  const AStretched: TFunc<Integer, Integer>);
 begin
   inherited Create;
-  if not (Assigned(FServerFactory) and Assigned(FEditorsFactory)) then
+  if not (Assigned(AServices.Server) and Assigned(AServices.Editors)) then
   begin
     raise EInvalidOpException.Create(cNoAdapters);
   end;
   FStretched := AStretched;
-  FServer := FServerFactory(ASession, DeliverDocument, DeliverWorkspace, ALog);
-  FFlow := TAtlasProblemsFlow.Create(FServer, FEditorsFactory(), ALog);
+  FCounts := AServices.Counts;
+  FServer := AServices.Server(ASession, DeliverDocument, DeliverWorkspace, ALog);
+  FFlow := TAtlasProblemsFlow.Create(FServer, AServices.Editors(), ALog);
   CurrentController := Self;
-  FPainter := TAtlasProblemsPainter.Create(FFlow.Results.Store);
+  FPainter := TAtlasProblemsPainter.Create(FFlow.Results.Store, AServices.Elements);
   FList := TAtlasProblemsList.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -399,6 +410,22 @@ end;
 class function TAtlasProblemsController.Checking: Boolean;
 begin
   Result := (CurrentController <> nil) and CurrentController.FFlow.Checking;
+end;
+
+class procedure TAtlasProblemsController.RequestCheck;
+begin
+  if CurrentController <> nil then
+  begin
+    CurrentController.FFlow.Requests.Request;
+  end;
+end;
+
+class procedure TAtlasProblemsController.RequestFiles(const AFiles: TArray<string>);
+begin
+  if CurrentController <> nil then
+  begin
+    CurrentController.FFlow.Requests.RequestFiles(AFiles);
+  end;
 end;
 
 class function TAtlasProblemsController.Paused: Boolean;

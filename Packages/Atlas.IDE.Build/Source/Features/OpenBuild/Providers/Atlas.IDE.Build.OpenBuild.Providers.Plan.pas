@@ -38,7 +38,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.IDE.Build.Framework.OpenBuild.Options,
   Atlas.IDE.Build.OpenBuild.Contract;
 
 type

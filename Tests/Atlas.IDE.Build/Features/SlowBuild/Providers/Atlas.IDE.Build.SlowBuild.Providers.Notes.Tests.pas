@@ -9,8 +9,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   DUnitX.TestFramework,
-  Atlas.Plugin.Build.Contract.Report,
-  Atlas.Plugin.Build.SlowBuild,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
+  Atlas.IDE.Build.Framework.BuildReport.Assessment,
   Atlas.IDE.Build.SlowBuild.Contract;
 
 type

@@ -106,7 +106,7 @@ begin
   Result.SetToolMissing :=
     procedure(AHandler: TProc<TAtlasVcsKind>)
     begin
-      TAtlasVcsNotices.OnToolMissing := AHandler;
+      TAtlasVcsNotices.Listen(AHandler);
     end;
   Result.TeamFileWanted :=
     function: Boolean

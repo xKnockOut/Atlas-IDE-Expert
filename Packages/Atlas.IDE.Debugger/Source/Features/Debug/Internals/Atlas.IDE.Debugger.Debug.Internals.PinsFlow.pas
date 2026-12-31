@@ -24,12 +24,25 @@ type
     class function OnLine(const APins: TAtlasDebugPinList; ALine: Integer): TAtlasDebugPinList; static;
     /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
     class function WantsClick(ALeft, AModifier, AVisible: Boolean): Boolean; static;
-    /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
-    class function HitAt(const AHits: TAtlasPinHits; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
-      static;
+    /// <summary>Kreuz unter APoint, wenn der Editor noch APlace zeigt; bei Überlappung gewinnt das zuletzt
+    /// gezeichnete.</summary>
+    class function HitAt(const AHits: TAtlasPinHits; const APlace: TAtlasPinPlace; const APoint: TPoint;
+      out APin: TAtlasDebugPin): Boolean; static;
+    /// <summary>Zeichnet AEditor mit der Zeile ALine über AHit? Dann steht das Feld nicht mehr dort.</summary>
+    class function Overpainted(const AHit: TAtlasPinHit; AEditor: Pointer; const ALine: TRect): Boolean; static;
   end;
 
 implementation
+
+uses
+  Atlas.Text.PathKeys;
+
+/// <summary>Zeigt der Editor bei AShown noch, was er bei ADrawn gezeichnet hat?</summary>
+function SamePlace(const ADrawn, AShown: TAtlasPinPlace): Boolean;
+begin
+  Result := (ADrawn.Editor = AShown.Editor) and (ADrawn.TopRow = AShown.TopRow) and
+    (ADrawn.LeftColumn = AShown.LeftColumn) and TPathKeys.Same(ADrawn.FileName, AShown.FileName);
+end;
 
 { TAtlasPinsFlow }
 
@@ -73,7 +86,7 @@ begin
   Result := ALeft and not AModifier and AVisible;
 end;
 
-class function TAtlasPinsFlow.HitAt(const AHits: TAtlasPinHits; const APoint: TPoint;
+class function TAtlasPinsFlow.HitAt(const AHits: TAtlasPinHits; const APlace: TAtlasPinPlace; const APoint: TPoint;
   out APin: TAtlasDebugPin): Boolean;
 var
   mHit: TAtlasPinHit;
@@ -82,12 +95,20 @@ begin
   APin := Default(TAtlasDebugPin);
   for mHit in AHits do
   begin
-    if mHit.Rect.Contains(APoint) then
+    if mHit.Rect.Contains(APoint) and SamePlace(mHit.Place, APlace) then
     begin
       APin := mHit.Pin;
       Result := True;
     end;
   end;
+end;
+
+class function TAtlasPinsFlow.Overpainted(const AHit: TAtlasPinHit; AEditor: Pointer; const ALine: TRect): Boolean;
+var
+  mMiddle: Integer;
+begin
+  mMiddle := (AHit.Rect.Top + AHit.Rect.Bottom) div 2;
+  Result := (AHit.Place.Editor = AEditor) and (mMiddle >= ALine.Top) and (mMiddle < ALine.Bottom);
 end;
 
 end.

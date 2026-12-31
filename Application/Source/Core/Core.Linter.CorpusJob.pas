@@ -100,7 +100,7 @@ uses
   System.IOUtils,
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
-  Atlas.Common.Findings.Corpus,
+  Core.Linter.Corpus.List,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Core.Linter.Corpus,

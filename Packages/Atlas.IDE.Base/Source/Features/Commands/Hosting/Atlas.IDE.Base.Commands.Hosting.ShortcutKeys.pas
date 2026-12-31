@@ -5,7 +5,7 @@
 /// Atlas.IDE.Base.Commands.Hosting.ShortcutTips. Die Tabelle entsteht aus den Atlas-Tasten, die Atlas tatsächlich hält,
 /// den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit Haupt- und Zweittasten und den Kürzeln mit zwei
 /// Schritten aus den Menübeschriftungen; sie wird nach cKeysMaxAgeMs oder nach ResetKeys neu gebaut. Tabelle und
-/// Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).</remarks>
+/// Tastenfolgen entscheidet Atlas.IDE.Base.Commands.Hosting.ShortcutTable (#1967).</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.ShortcutKeys;
 
 interface
@@ -15,7 +15,7 @@ uses
   System.Generics.Collections,
   Vcl.ActnList,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.Plugin.Commands.ShortcutTable;
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTable;
 
 type
   /// <summary>Kürzel und Beschriftungen von Aktionen der IDE und Tasten von Atlas.</summary>
@@ -96,6 +96,7 @@ uses
   System.Classes,
   Vcl.Menus,
   ToolsAPI,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Commands.ShortcutTips,
@@ -251,21 +252,13 @@ end;
 
 class function TAtlasIdeActionKeys.FindAction(const AName: string): TCustomAction;
 var
-  mServices: INTAServices;
-  mIndex: Integer;
+  mAction: TContainedAction;
 begin
   Result := nil;
-  if (AName = '') or not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
+  mAction := TAtlasIdeActions.Find(AName);
+  if mAction is TCustomAction then
   begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if (mServices.ActionList.Actions[mIndex] is TCustomAction) and
-      SameText(mServices.ActionList.Actions[mIndex].Name, AName) then
-    begin
-      Exit(TCustomAction(mServices.ActionList.Actions[mIndex]));
-    end;
+    Result := TCustomAction(mAction);
   end;
 end;
 

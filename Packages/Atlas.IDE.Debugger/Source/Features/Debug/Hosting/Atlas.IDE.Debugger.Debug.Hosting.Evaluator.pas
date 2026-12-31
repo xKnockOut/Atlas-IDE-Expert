@@ -60,8 +60,8 @@ type
         ResultAddress: TOTAAddress; ResultSize: LongWord; ReturnCode: Integer); overload;
     end;
   private
-    /// <summary>Verzögerte Auswertung (erDeferred, etwa LLDB): wartet höchstens ATimeoutMs auf das Ergebnis.
-    /// </summary>
+    /// <summary>Verzögerte Auswertung (erDeferred, etwa LLDB): wartet höchstens ATimeoutMs auf das Ergebnis. False
+    /// bei Fehler; AText ist dann die Meldung des Debuggers ('' ohne, etwa nach Ablauf der Zeit).</summary>
     class function WaitDeferred(const AThread: IOTAThread; const ADebugger: IOTADebuggerServices;
       ATimeoutMs: Integer; out AText: string): Boolean; static;
   public const
@@ -81,7 +81,8 @@ type
     /// <summary>ACount Bytes ab AAddress aus dem angehaltenen Prozess.</summary>
     class function ReadMemory(AAddress: UInt64; ACount: Integer; out ABytes: TBytes): Boolean; static;
     /// <summary>Rückrufe für TAtlasVisualizers: Alle Auswertungen zusammen haben ABudgetMs; was danach kommt,
-    /// scheitert, und der Kern lässt den Text der IDE stehen.</summary>
+    /// scheitert, und der Kern lässt den Text der IDE stehen. Bei einem Fehler liefert Eval die Meldung des Debuggers
+    /// ('' ohne): Der Grund steht so in der Tabelle der Datenmenge (#4573).</summary>
     class function Context(ABudgetMs: Integer): TAtlasVisualizerContext; static;
   end;
 
@@ -167,7 +168,7 @@ begin
     mWaiter.Detach;
   end;
   Result := mWaiter.Done and (mWaiter.ReturnCode = 0);
-  if Result then
+  if mWaiter.Done then
   begin
     AText := mWaiter.Text;
   end;
@@ -297,7 +298,8 @@ begin
     begin
       AText := '';
       Tick := GetTickCount64;
-      Result := (Tick < mDeadline) and Evaluate(AExpression, AEvaluation, Integer(mDeadline - Tick), AText);
+      Result := (Tick < mDeadline) and EvaluateIn(TAtlasIdeDebugValues.StoppedThread, AExpression,
+        TAtlasIdeEvaluatePlace.Create('', 0), AEvaluation, Integer(mDeadline - Tick), AText);
     end;
   Result.Read :=
     function(AAddress: UInt64; ACount: Integer; out ABytes: TBytes): Boolean

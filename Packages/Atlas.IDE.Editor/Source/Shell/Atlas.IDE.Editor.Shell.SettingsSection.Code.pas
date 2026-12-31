@@ -13,9 +13,10 @@ interface
 
 uses
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.Reassigned,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Core.SettingsSection;
 
@@ -59,14 +60,16 @@ type
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
     /// <summary>Zum Testen: Häkchen je Art (#712).</summary>
+    [TestSeam]
     function ReassignedTargetCheck(ATarget: TAtlasReassignedTarget): TCheckBox;
-    /// <summary>Zum Testen: Häkchen je Markierung der Übersichtsleiste.</summary>
-    function OverviewKindCheck(AKind: TAtlasOverviewKind): TCheckBox;
     /// <summary>Feld für die Farbe der Linie unter neu zugewiesenen Variablen.</summary>
+    [TestSeam]
     property ReassignedColorEdit: TEdit read FReassignedColor;
     /// <summary>Feld für das Präfix fortgesetzter Blockkommentare.</summary>
+    [TestSeam]
     property ContinueCommentsBlockPrefix: TEdit read FBlockPrefix;
     /// <summary>Auswahl, wie „Anweisung vervollständigen“ begin/end setzt.</summary>
+    [TestSeam]
     property CompleteStatementBeginEnd: TAtlasChoiceBox read FBeginEnd;
   end;
 
@@ -345,11 +348,6 @@ end;
 function TAtlasEditorCodeSection.ReassignedTargetCheck(ATarget: TAtlasReassignedTarget): TCheckBox;
 begin
   Result := FReassignedTargets[ATarget];
-end;
-
-function TAtlasEditorCodeSection.OverviewKindCheck(AKind: TAtlasOverviewKind): TCheckBox;
-begin
-  Result := FOverviewKinds[AKind];
 end;
 
 procedure TAtlasEditorCodeSection.Close;

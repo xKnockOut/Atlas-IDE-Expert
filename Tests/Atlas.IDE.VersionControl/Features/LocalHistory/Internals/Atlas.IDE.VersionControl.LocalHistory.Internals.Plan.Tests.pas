@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.Tests.LocalHistory,
   Atlas.Tests.LocalHistoryFolder;

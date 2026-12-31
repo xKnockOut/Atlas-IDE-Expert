@@ -4,7 +4,7 @@
 /// - TAtlasMinimapCode: der Code als Bitmap. Je Zeile die Balken der Wörter
 ///   (blocks) bzw. winzige Zeichen (characters) in den Farben der
 ///   Syntaxfärbung aus dem Thema (#411). Neuer Inhalt zeichnet nur die
-///   geänderten Zeilen neu, solange Maße, Faltung und Stauchung gleich bleiben.
+///   geänderten Zeilen neu, solange Maße, Faltung und Bildlauf gleich bleiben.
 /// - TAtlasMinimapOverlays: darüber die Routine am Cursor leicht hinterlegt,
 ///   Befunde und Suchtreffer als Zeilenband, Änderungen als Streifen am linken
 ///   Rand, die Überschriften und der halbtransparente Schieber.</remarks>
@@ -17,9 +17,9 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 type
@@ -74,8 +74,8 @@ type
     /// <summary>Leeres Bitmap mit der Standardbreite für Tabs.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Farbe eines Tokens aus den Farben des Themas.</summary>
-    class function TokenColor(const AColors: TAtlasColors; AKind: TAtlasTokenKind): TAtlasColor; static;
+    /// <summary>Farbe einer Strecke der Art AKind aus den Farben des Themas.</summary>
+    class function TokenColor(const AColors: TAtlasColors; AKind: TAtlasMinimapRunKind): TAtlasColor; static;
     /// <summary>Text (für „characters“) und Balken der Zeilen; ATabWidth klappt Tabulatoren aus.</summary>
     procedure SetContent(const ALines: TArray<string>; const ARuns: TAtlasMinimapLines; ATabWidth: Integer);
     /// <summary>Beim nächsten Ensure alles neu zeichnen.</summary>
@@ -93,6 +93,7 @@ type
 
   TAtlasMinimapOverlays = class
   private
+    FPlan: IAtlasMinimapPlan;
     FNodes: TAtlasOutlineNodes;
     FMarks: TAtlasOverviewMarks;
     FHeaders: TAtlasMinimapHeaders;
@@ -106,6 +107,8 @@ type
     /// <summary>Überschriften der Typen und Routinen zeichnen.</summary>
     procedure PaintHeaders(ACanvas: TCanvas; const AMap: TAtlasMinimapMap; const AFrame: TAtlasMinimapFrame);
   public
+    /// <summary>Ebenen ohne Inhalt; APlan wählt Überschriften und die Routine am Cursor.</summary>
+    constructor Create(const APlan: IAtlasMinimapPlan);
     /// <summary>AValue (bei 96 DPI) für APPI.</summary>
     class function Scaled(AValue, APPI: Integer): Integer; static;
     /// <summary>Gliederung: Überschriften und Routine am Cursor.</summary>
@@ -314,16 +317,16 @@ begin
   end;
 end;
 
-class function TAtlasMinimapCode.TokenColor(const AColors: TAtlasColors; AKind: TAtlasTokenKind): TAtlasColor;
+class function TAtlasMinimapCode.TokenColor(const AColors: TAtlasColors; AKind: TAtlasMinimapRunKind): TAtlasColor;
 begin
   case AKind of
-    TAtlasTokenKind.Keyword:
+    TAtlasMinimapRunKind.Keyword:
       Result := AColors.Keyword;
-    TAtlasTokenKind.StringLiteral:
+    TAtlasMinimapRunKind.StringLiteral:
       Result := AColors.StringLiteral;
-    TAtlasTokenKind.Comment:
+    TAtlasMinimapRunKind.Comment:
       Result := AColors.Comment;
-    TAtlasTokenKind.Number:
+    TAtlasMinimapRunKind.Number:
       Result := AColors.Accent;
   else
     // Kräftig wie in VS Code: Bezeichner sind der Großteil des Codes und müssen auf einen Blick lesbar sein.
@@ -365,8 +368,7 @@ begin
     Exit;
   end;
   FBitmap.Canvas.Brush.Style := bsSolid;
-  // Gestaucht teilen sich Zeilen ein Pixel: dann immer alles neu.
-  if mSame and not AMap.Compressed then
+  if mSame then
   begin
     RepaintDirty(AMap);
   end
@@ -384,13 +386,19 @@ end;
 
 { TAtlasMinimapOverlays }
 
+constructor TAtlasMinimapOverlays.Create(const APlan: IAtlasMinimapPlan);
+begin
+  inherited Create;
+  FPlan := APlan;
+end;
+
 procedure TAtlasMinimapOverlays.PaintMethod(ACanvas: TCanvas; const AMap: TAtlasMinimapMap;
   const AFrame: TAtlasMinimapFrame);
 var
   mFirst, mLast, mTop, mBottom: Integer;
 begin
   if not AFrame.Options.HighlightMethod or (AFrame.Viewport.Cursor < 0) or
-    not TAtlasMinimap.MethodAt(FNodes, AFrame.Viewport.Cursor, mFirst, mLast) then
+    not FPlan.MethodAt(FNodes, AFrame.Viewport.Cursor, mFirst, mLast) then
   begin
     Exit;
   end;
@@ -438,7 +446,7 @@ begin
   mLabelHeight := Scaled(cBaseLabelHeight, AFrame.PPI);
   if not FHeadersValid then
   begin
-    FHeaders := TAtlasMinimap.Headers(FNodes, AMap, mLabelHeight);
+    FHeaders := TAtlasMinimap.Headers(FPlan.Headings(FNodes), AMap, mLabelHeight);
     FHeadersValid := True;
   end;
   ACanvas.Font.Height := -Scaled(cBaseLabelFont, AFrame.PPI);
@@ -448,15 +456,15 @@ begin
     mArea := TRect.Create(Scaled(cBaseChangeWidth, AFrame.PPI) + 1, mHeader.Top, AFrame.Width,
       mHeader.Top + mLabelHeight);
     Blend(ACanvas, TRect.Create(mArea.Left, mArea.Top, Min(AFrame.Width, mArea.Left +
-      ACanvas.TextWidth(mHeader.Text) + Scaled(cBaseLabelPadding, AFrame.PPI)), mArea.Bottom), AFrame.Colors.Surface,
-        cLabelAlpha);
+      ACanvas.TextWidth(mHeader.Heading.Text) + Scaled(cBaseLabelPadding, AFrame.PPI)), mArea.Bottom),
+      AFrame.Colors.Surface, cLabelAlpha);
     ACanvas.Brush.Style := bsClear;
     ACanvas.Font.Color := TColor(AFrame.Colors.Text);
-    if mHeader.IsType then
+    if mHeader.Heading.IsType then
     begin
       ACanvas.Font.Color := TColor(AFrame.Colors.Keyword);
     end;
-    ACanvas.TextRect(mArea, mArea.Left + Scaled(2, AFrame.PPI), mArea.Top, mHeader.Text);
+    ACanvas.TextRect(mArea, mArea.Left + Scaled(2, AFrame.PPI), mArea.Top, mHeader.Heading.Text);
     ACanvas.Brush.Style := bsSolid;
   end;
 end;

@@ -23,7 +23,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Build.CheckOnSave;
+  Atlas.IDE.Base.Core.Compile.CheckSchedule;
 
 type
   /// <summary>Ob die Taste der Prüfung gilt (Konflikt mit anderen Belegungen, Vorrang); False = nicht belegen.

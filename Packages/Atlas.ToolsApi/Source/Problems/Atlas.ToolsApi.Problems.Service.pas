@@ -162,7 +162,6 @@ implementation
 uses
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Problems.FindingsCache,
-  Atlas.Plugin.Problems.Refresh,
   System.Classes,
   System.Math,
   System.Generics.Collections,
@@ -1184,6 +1183,30 @@ begin
     end);
 end;
 
+/// <summary>Meldet das Fenster bei der IDE an, falls noch nicht geschehen.</summary>
+procedure PrepareWindow;
+begin
+  TAtlasIdeProblemsWindow.Prepare(
+    procedure(AFrame: TAtlasProblemsFrame)
+    begin
+      // Neuer Frame: Stand des Schalters neu zeigen.
+      TAtlasIdeNewCode.ResetFrame;
+      Wire(AFrame);
+      Refresh(True);
+    end,
+    procedure
+    begin
+      SaveLayout(TAtlasIdeProblemsWindow.ExistingFrame);
+    end);
+end;
+
+/// <summary>Zeigt das Fenster; nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
+function OpenWindow: TAtlasProblemsFrame;
+begin
+  PrepareWindow;
+  Result := TAtlasIdeProblemsWindow.Show;
+end;
+
 { TAtlasIdeProblems }
 
 class procedure TAtlasIdeProblems.Start(const AHooks: TAtlasIdeProblemsHooks);
@@ -1194,23 +1217,10 @@ begin
   end;
   State.Hooks := AHooks;
   TAtlasIdeUnitSummary.SetActions(SummaryActions);
-  TAtlasIdeProblemsWindow.OnFrame :=
-    procedure(AFrame: TAtlasProblemsFrame)
-    begin
-      // Neuer Frame: Stand des Schalters neu zeigen.
-      TAtlasIdeNewCode.ResetFrame;
-      Wire(AFrame);
-      Refresh(True);
-    end;
-  TAtlasIdeProblemsWindow.OnSave :=
-    procedure
-    begin
-      SaveLayout(TAtlasIdeProblemsWindow.ExistingFrame);
-    end;
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
   if Enabled then
   begin
-    TAtlasIdeProblemsWindow.Prepare;
+    PrepareWindow;
   end;
 end;
 
@@ -1223,7 +1233,7 @@ begin
     TAtlasIdeProblemsWindow.Hide;
     Exit;
   end;
-  TAtlasIdeProblemsWindow.Prepare;
+  PrepareWindow;
   mFrame := TAtlasIdeProblemsWindow.ExistingFrame;
   if mFrame <> nil then
   begin
@@ -1251,7 +1261,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasIdeProblemsWindow.Show <> nil then
+  if OpenWindow <> nil then
   begin
     Refresh(True);
   end;
@@ -1285,7 +1295,7 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeProblemsWindow.Show;
+  mFrame := OpenWindow;
   if mFrame = nil then
   begin
     Exit;
@@ -1310,7 +1320,7 @@ begin
     Say(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.SummaryWindowOff));
     Exit;
   end;
-  mFrame := TAtlasIdeProblemsWindow.Show;
+  mFrame := OpenWindow;
   if mFrame = nil then
   begin
     Exit;
@@ -1384,7 +1394,7 @@ end;
 
 class procedure TAtlasIdeProblems.CheckFileNow;
 begin
-  TAtlasProblemsCheckRequest.Request;
+  TAtlasProblemsController.RequestCheck;
 end;
 
 class procedure TAtlasIdeProblems.CheckFiles(const AFiles: TArray<string>);
@@ -1393,7 +1403,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasProblemsCheckRequest.RequestFiles(AFiles);
+  TAtlasProblemsController.RequestFiles(AFiles);
   ShowWindow;
 end;
 

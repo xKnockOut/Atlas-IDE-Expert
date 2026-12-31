@@ -30,7 +30,7 @@ uses
   System.SysUtils,
   Atlas.Text.Lines,
   Atlas.Text.Timestamps,
-  Atlas.Plugin.Editor.LineChanges.Shelf;
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf;
 
 const
   /// <summary>Erste Zeile jeder Datei: Kennzeichen und Format.</summary>

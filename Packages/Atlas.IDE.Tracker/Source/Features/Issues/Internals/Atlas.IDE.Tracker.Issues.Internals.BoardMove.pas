@@ -24,7 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.BoardLoad,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIdeBoardMove = class(TInterfacedObject)
@@ -48,6 +49,8 @@ type
       end;
   private
     FLoad: TAtlasIdeBoardLoad;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FLoadRef: IInterface;
     FTransport: TAtlasTrackerTransportHook;
     /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil ohne.</summary>
@@ -71,9 +74,10 @@ type
     procedure Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
       const AResult: TAtlasTrackerWriteResult);
   public
-    /// <summary>ALoad liefert Tracker und Verbindung und lädt nach dem Verschieben neu; AWorker gehört dem
-    /// Board.</summary>
-    constructor Create(ALoad: TAtlasIdeBoardLoad; const AHooks: TAtlasBoardHooks; AWorker: TAtlasBackgroundJobs);
+    /// <summary>ALoad liefert Tracker und Verbindung und lädt nach dem Verschieben neu; AWorker gehört dem Board.
+    /// AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(ALoad: TAtlasIdeBoardLoad; const AHooks: TAtlasBoardHooks; AWorker: TAtlasBackgroundJobs;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Karte ACard nach Spalte AColumn ziehen (Ereignis des Frames).</summary>
     procedure Move(ACard, AColumn: Integer);
     /// <summary>Danach wirkungslos (auf den Worker wartet das Board).</summary>
@@ -92,15 +96,15 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Board;
 
 { TAtlasIdeBoardMove }
 
 constructor TAtlasIdeBoardMove.Create(ALoad: TAtlasIdeBoardLoad; const AHooks: TAtlasBoardHooks;
-  AWorker: TAtlasBackgroundJobs);
+  AWorker: TAtlasBackgroundJobs; const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FLoad := ALoad;
   FLoadRef := ALoad;
   FTransport := AHooks.Transport;
@@ -166,7 +170,7 @@ begin
 end;
 
 /// <summary>Rückfrage AAsk (issues.board.confirmMove) mit Kommentar; False = abgebrochen.</summary>
-function ConfirmMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string): Boolean;
+function ConfirmMove(const AViews: IAtlasTrackerViews; const AAsk: TAtlasBoardMoveAsk; out AComment: string): Boolean;
 var
   mDontAsk: Boolean;
   mNext: TAtlasTrackerIssuesValues;
@@ -174,7 +178,7 @@ var
 begin
   AComment := '';
   Result := True;
-  mWindow := TAtlasTrackerViews.Board;
+  mWindow := AViews.Board;
   if TAtlasTrackerIssuesSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
   begin
     Result := mWindow.AskMove(AAsk, AComment, mDontAsk);
@@ -198,7 +202,7 @@ begin
   begin
     mAsk.Audience := FAudience(FLoad.Target, AJob.Card.Key);
   end;
-  Result := ConfirmMove(mAsk, AJob.Comment);
+  Result := ConfirmMove(FEnvironment.Views, mAsk, AJob.Comment);
   AJob.Audience := TAtlasAudienceChoices.AudienceOf(mAsk.Audience);
 end;
 
@@ -298,7 +302,7 @@ var
   mCard: Integer;
   mGo: Boolean;
 begin
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if FStopped or (mFrame = nil) or FMoving or not Allowed(mFrame, ACard, AColumn, mJob) then
   begin
     Exit;
@@ -341,7 +345,7 @@ var
   mFrame: IAtlasBoardView;
 begin
   FMoving := False;
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if FStopped or (mFrame = nil) then
   begin
     Exit;

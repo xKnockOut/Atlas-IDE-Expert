@@ -48,6 +48,9 @@ type
       out AProcess: TAtlasReattachProcess): Boolean;
     /// <summary>Spalten der Auswahl.</summary>
     function Cells(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>;
+    /// <summary>Hat die IDE das Programm der jetzt (ANow) beginnenden Sitzung gestartet? ALaunchedAt: letzter Start
+    /// (0 = keiner), beide in ms. Ein Start, aus dem keine Sitzung wurde, zählt nur kurz.</summary>
+    function Launched(ALaunchedAt, ANow: UInt64): Boolean;
     /// <summary>Bietet das Ende einer Sitzung „Warten auf Neustart“ an?</summary>
     function OffersWait(const APath: string; AWaiting: Boolean): Boolean;
     /// <summary>Zählt eine Meldung des Wartens noch (gleiche Generation, Warten läuft)?</summary>

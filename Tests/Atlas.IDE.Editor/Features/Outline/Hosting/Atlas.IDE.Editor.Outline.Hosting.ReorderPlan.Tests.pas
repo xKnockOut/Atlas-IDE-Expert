@@ -35,6 +35,7 @@ uses
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
+  Atlas.IDE.Editor.Outline.TestSupport,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -73,6 +74,22 @@ begin
   Result := -1;
 end;
 
+/// <summary>Zeile des ersten sichtbaren Knotens AName.</summary>
+function RowNamed(const ARows: TArray<TAtlasOutlineRow>; const ANodes: TAtlasOutlineNodes;
+  const AName: string): Integer;
+begin
+  Result := RowOf(ARows, TOutlineTest.FindShown(ANodes, AName));
+end;
+
+/// <summary>Stand für das Ziehen: ANodes mit den gezeigten Zeilen ARows.</summary>
+function StateOf(const ANodes: TAtlasOutlineNodes; const ARows: TArray<TAtlasOutlineRow>): TAtlasOutlineDragState;
+begin
+  Result := Default(TAtlasOutlineDragState);
+  Result.Nodes := ANodes;
+  Result.Rows := ARows;
+  Result.Members := OutlinePlans.Members;
+end;
+
 { TAtlasOutlineReorderPlanTests }
 
 procedure TAtlasOutlineReorderPlanTests.DragOnlyInSourceOrderWithoutSearch;
@@ -94,22 +111,23 @@ begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mRows := TAtlasOutline.Rows(mNodes, TAtlasOutlineFilter.All, TAtlasOutlineSort.Source);
   mLaden := TOutlineTest.FindShown(mNodes, 'Laden');
-  Assert.IsTrue(TAtlasOutlineReorderPlan.CanStart(mNodes, mLaden));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.CanStart(mNodes, TOutlineTest.FindShown(mNodes, 'TEins')), 'Klasse');
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Speichern')),
+  Assert.IsTrue(TAtlasOutlineReorderPlan.CanStart(StateOf(mNodes, mRows), mLaden));
+  Assert.IsFalse(TAtlasOutlineReorderPlan.CanStart(StateOf(mNodes, mRows), TOutlineTest.FindShown(mNodes, 'TEins')),
+    'Klasse');
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(StateOf(mNodes, mRows), mLaden, RowNamed(mRows, mNodes, 'Speichern'),
     True, mReorder));
   Assert.AreEqual(mLaden, mReorder.Source);
   Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'Speichern'), mReorder.Target);
   Assert.IsTrue(mReorder.After);
   Assert.IsFalse(mReorder.DeclarationOnly);
   // Anderer Typ: der Server entscheidet, ob er Vorfahr oder Nachfahr ist.
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Zeichnen')),
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(StateOf(mNodes, mRows), mLaden, RowNamed(mRows, mNodes, 'Zeichnen'),
     False, mReorder));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, mLaden), False, mReorder),
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(StateOf(mNodes, mRows), mLaden, RowOf(mRows, mLaden), False, mReorder),
     'auf sich selbst');
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'TZwei')),
-    False, mReorder), 'auf den Typ');
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, Length(mRows), False, mReorder),
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(StateOf(mNodes, mRows), mLaden, RowNamed(mRows, mNodes, 'TZwei'), False,
+    mReorder), 'auf den Typ');
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(StateOf(mNodes, mRows), mLaden, Length(mRows), False, mReorder),
     'unter der Liste');
 end;
 
@@ -121,20 +139,20 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mRows := TAtlasOutline.Rows(mNodes, TAtlasOutlineFilter.All, TAtlasOutlineSort.Source);
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Laden')), False,
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(StateOf(mNodes, mRows), RowNamed(mRows, mNodes, 'Laden'), False,
     mReorder));
   Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'FWert'), mReorder.Target);
   Assert.IsFalse(mReorder.After);
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Laden')), True,
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(StateOf(mNodes, mRows), RowNamed(mRows, mNodes, 'Laden'), True,
     mReorder));
   Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'Speichern'), mReorder.Target);
   Assert.IsTrue(mReorder.After);
   // Am Ende der Klasse geht es nicht in die nächste.
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Speichern')), True,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(StateOf(mNodes, mRows), RowNamed(mRows, mNodes, 'Speichern'), True,
     mReorder));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'FWert')), False,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(StateOf(mNodes, mRows), RowNamed(mRows, mNodes, 'FWert'), False,
     mReorder));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Zeichnen')), False,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(StateOf(mNodes, mRows), RowNamed(mRows, mNodes, 'Zeichnen'), False,
     mReorder), 'einziges Mitglied');
 end;
 

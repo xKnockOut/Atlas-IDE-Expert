@@ -51,7 +51,7 @@ uses
   System.SysUtils,
   Vcl.ActnList,
   ToolsAPI,
-  Atlas.Plugin.Commands.IdeCommandKeys,
+  Atlas.IDE.Base.Commands.Hosting.IdeCommandNames,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Guard,

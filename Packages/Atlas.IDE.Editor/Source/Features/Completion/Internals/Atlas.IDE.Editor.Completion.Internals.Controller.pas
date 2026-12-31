@@ -62,7 +62,8 @@ uses
   System.Classes,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Completion.Internals.Alive,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Completion.Favorites;
 
@@ -193,21 +194,15 @@ type
   /// <summary>Ablauf der Vervollständigung; Einstellungen und Stand in den Vorfahren.</summary>
   TAtlasCompletionController = class(TAtlasCompletionState)
   private type
-    /// <summary>Lebt, solange eine Senke oder ein eingereihter Aufruf ihn hält.</summary>
-    TAliveFlag = class(TInterfacedObject)
-    public
-      Alive: Boolean;
-    end;
-
     TControllerSink = class(TInterfacedObject, IAtlasCompletionSink)
     private
       FController: TAtlasCompletionController;
-      FFlag: TAliveFlag;
+      FFlag: TAtlasAliveToken;
       FFlagRef: IInterface;
       FGeneration: Integer;
     public
       /// <summary>Senke der Abfrage AGeneration für AController; AFlag sagt, ob der Ablauf noch lebt.</summary>
-      constructor Create(AController: TAtlasCompletionController; AFlag: TAliveFlag; AGeneration: Integer);
+      constructor Create(AController: TAtlasCompletionController; AFlag: TAtlasAliveToken; AGeneration: Integer);
       /// <inheritdoc/>
       procedure AddItems(const AItems: TAtlasCompletionItems);
       /// <inheritdoc/>
@@ -231,7 +226,7 @@ type
   private
     FProvider: IAtlasCompletionProvider;
     FView: IAtlasCompletionView;
-    FFlag: TAliveFlag;
+    FFlag: TAtlasAliveToken;
     FFlagRef: IInterface;
     FGeneration: Integer;
     /// <summary>Wort der offenen Liste (#414).</summary>
@@ -325,7 +320,7 @@ uses
   System.Math,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Plugin.Completion.Sets;
+  Atlas.IDE.Editor.Framework.CompletionList.Sets;
 
 /// <summary>Art des Kontexts für den Diagnosemodus (#479); nie Text aus dem Editor.</summary>
 function TimingKind(const AContext: TAtlasContext): string;
@@ -570,7 +565,7 @@ end;
 { TAtlasCompletionController.TControllerSink }
 
 constructor TAtlasCompletionController.TControllerSink.Create(AController: TAtlasCompletionController;
-  AFlag: TAliveFlag; AGeneration: Integer);
+  AFlag: TAtlasAliveToken; AGeneration: Integer);
 begin
   inherited Create;
   FController := AController;
@@ -582,7 +577,7 @@ end;
 procedure TAtlasCompletionController.TControllerSink.AddItems(const AItems: TAtlasCompletionItems);
 var
   mController: TAtlasCompletionController;
-  mFlag: TAliveFlag;
+  mFlag: TAtlasAliveToken;
   mFlagRef: IInterface;
   mGeneration: Integer;
   mItems: TAtlasCompletionItems;
@@ -610,7 +605,7 @@ end;
 procedure TAtlasCompletionController.TControllerSink.MarkIncomplete;
 var
   mController: TAtlasCompletionController;
-  mFlag: TAliveFlag;
+  mFlag: TAtlasAliveToken;
   mFlagRef: IInterface;
   mGeneration: Integer;
 begin
@@ -635,7 +630,7 @@ end;
 procedure TAtlasCompletionController.TControllerSink.MarkSyntax(const ANotice: TAtlasSyntaxNotice);
 var
   mController: TAtlasCompletionController;
-  mFlag: TAliveFlag;
+  mFlag: TAtlasAliveToken;
   mFlagRef: IInterface;
   mGeneration: Integer;
   mNotice: TAtlasSyntaxNotice;
@@ -662,7 +657,7 @@ end;
 procedure TAtlasCompletionController.TControllerSink.Complete;
 var
   mController: TAtlasCompletionController;
-  mFlag: TAliveFlag;
+  mFlag: TAtlasAliveToken;
   mFlagRef: IInterface;
   mGeneration: Integer;
 begin
@@ -716,8 +711,7 @@ begin
   inherited Create;
   FProvider := AProvider;
   FView := AView;
-  FFlag := TAliveFlag.Create;
-  FFlag.Alive := True;
+  FFlag := TAtlasAliveToken.Create;
   FFlagRef := FFlag;
   FExpectedTypeGroups := True;
   FSelected := -1;

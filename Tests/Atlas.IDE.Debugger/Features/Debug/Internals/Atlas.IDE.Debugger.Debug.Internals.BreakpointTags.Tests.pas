@@ -38,6 +38,9 @@ type
     procedure ParseDropsBrokenEntries;
     [Test]
     procedure LoadAndSave;
+    /// <summary>Haltepunkt gewandert: Die Etiketten ziehen mit und ergänzen die an der neuen Zeile (#4570).</summary>
+    [Test]
+    procedure MoveTakesTagsAlong;
   end;
 
 implementation
@@ -182,6 +185,25 @@ begin
   Assert.AreEqual('Import', mLoaded.TagsOf(cProject, cKunde, 42)[0]);
   Assert.IsFalse(mTags.Save(''));
   Assert.AreEqual(0, Integer(Length(TAtlasBreakpointTagStore.Load('').AllTags(cProject))));
+end;
+
+procedure TAtlasBreakpointTagsTests.MoveTakesTagsAlong;
+var
+  mTags: TAtlasBreakpointTagStore;
+begin
+  mTags := NewStore;
+  mTags.SetTags(cProject, cKunde, 42, TArray<string>.Create('Import', 'Bug 4711'));
+  Assert.IsTrue(mTags.Move(cProject, 'c:/app/KUNDE.pas', 42, 44));
+  Assert.AreEqual(0, Integer(Length(mTags.TagsOf(cProject, cKunde, 42))));
+  Assert.AreEqual(2, Integer(Length(mTags.TagsOf(cProject, cKunde, 44))));
+  mTags.AddTag(cProject, cKunde, 50, 'Export');
+  mTags.AddTag(cProject, cKunde, 50, 'import');
+  Assert.IsTrue(mTags.Move(cProject, cKunde, 44, 50));
+  Assert.AreEqual('Export,import,Bug 4711', string.Join(',', mTags.TagsOf(cProject, cKunde, 50)));
+  Assert.AreEqual(1, Integer(Length(mTags.Entries)));
+  Assert.IsFalse(mTags.Move(cProject, cKunde, 7, 8), 'ohne Etiketten');
+  Assert.IsFalse(mTags.Move(cProject, cKunde, 50, 50), 'gleiche Zeile');
+  Assert.AreEqual(3, Integer(Length(mTags.TagsOf(cProject, cKunde, 50))));
 end;
 
 initialization

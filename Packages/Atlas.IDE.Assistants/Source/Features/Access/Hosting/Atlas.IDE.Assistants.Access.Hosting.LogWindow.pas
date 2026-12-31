@@ -1,6 +1,6 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-KI-Protokoll“ und seine Verdrahtung mit dem Protokoll.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-KI-Protokoll“ (#2049): verankerbar über TAtlasIdeDockWindow, Inhalt
+/// Andockbares Fenster „Atlas-KI-Protokoll“ (#2049): verankerbar über TAtlasFrameDock, Inhalt
 /// TAtlasAssistantsLogFrame, IDE-Thema, Atlas-Symbol im Titel. TAtlasIdeAssistantsLogView verdrahtet den Frame mit
 /// dem Zugang zum Protokoll (IAtlasAssistantsLogAccess), solange assistants.log an ist:
 /// - nach jeder Änderung des Protokolls (Version, alle 500 ms geprüft) neu füllen,
@@ -9,8 +9,9 @@
 /// - „Zurücknehmen“ ersetzt genau den geänderten Block wieder durch den alten Text, als ein Rückgängig-Schritt, nur
 /// wenn
 ///   er dort noch unverändert steht (über den Zugang); sonst ist der Knopf gesperrt und sagt warum.
-/// Prepare meldet das Fenster früh bei der IDE an (Desktop speichert und stellt es wieder her), Release beim Abmelden
-/// des Moduls: Danach erreicht nichts mehr das Modul (Modulregel 3 in docs/Architektur.md).</remarks>
+/// Das Fenster (NewDock) gehört der Shell und lebt länger als die Verdrahtung: Es meldet sich früh bei der IDE an
+/// (Desktop speichert und stellt es wieder her) und geht beim Abmelden des Moduls. Danach erreicht nichts mehr das
+/// Modul (Modulregel 3 in docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.LogWindow;
 
 interface
@@ -18,42 +19,23 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
+  Vcl.Forms,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Assistants.Access.Contract.Log,
-  Atlas.IDE.Assistants.Access.Hosting.LogFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.IDE.Assistants.Access.Hosting.LogFrame;
 
 type
-  TAtlasIdeAssistantsLogWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeAssistantsLogView.</summary>
-    OnFrame: TProc<TAtlasAssistantsLogFrame>;
-  public
-    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasAssistantsLogFrame; static;
-    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasAssistantsLogFrame; static;
-    /// <summary>Ist das Fenster gezeigt?</summary>
-    class function Visible: Boolean; static;
-    /// <summary>Fenster verbergen, falls es eines gibt.</summary>
-    class procedure Hide; static;
-    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
-    /// <summary>IDE-Thema an Inhalt und Symbol des Fensters geben.</summary>
-    class procedure ApplyTheme; static;
-    /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt.
-    /// </summary>
-    class procedure Prepare; static;
-    /// <summary>Fenster abmelden und freigeben.</summary>
-    class procedure Release; static;
-  end;
-
   TAtlasIdeAssistantsLogView = class
   public const
     cTickMs = 500;
   private
     FLog: IAtlasAssistantsLogAccess;
+    /// <summary>Fenster des Protokolls; gehört der Shell.</summary>
+    FDock: TAtlasFrameDock;
     FTimer: TTimer;
     FShownVersion: Integer;
+    /// <summary>Frame des Fensters; nil, solange es nicht angelegt ist.</summary>
+    function Frame: TAtlasAssistantsLogFrame;
     /// <summary>Takt: nach einer Änderung des Protokolls den Inhalt neu füllen.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Ereignisse des Frames mit den Aktionen verbinden.</summary>
@@ -71,9 +53,15 @@ type
     /// <summary>Protokoll leeren.</summary>
     procedure ClearLog;
   public
-    /// <summary>ALog: Zugang zum Protokoll (lesen, Unterschiede, Zurücknehmen).</summary>
-    constructor Create(const ALog: IAtlasAssistantsLogAccess);
+    /// <summary>ALog: Zugang zum Protokoll (lesen, Unterschiede, Zurücknehmen), ADock: Fenster aus NewDock, lebt länger
+    /// als dieses Objekt.</summary>
+    constructor Create(const ALog: IAtlasAssistantsLogAccess; ADock: TAtlasFrameDock);
     destructor Destroy; override;
+    /// <summary>Fenster „Atlas-KI-Protokoll“ bei der IDE anmelden, noch ohne es anzulegen; AOnFrame: neuer Frame.
+    /// </summary>
+    class function NewDock(const AOnFrame: TProc<TCustomFrame>): TAtlasFrameDock; static;
+    /// <summary>Neuer Frame AFrame des Fensters: verdrahten und füllen.</summary>
+    procedure FrameArrived(AFrame: TCustomFrame);
     /// <summary>Fenster zeigen und füllen.</summary>
     procedure ShowWindow;
     /// <summary>„Zurücknehmen“ für AEntry; False, wenn es nicht ging (Grund steht dann im Fenster).</summary>
@@ -83,210 +71,22 @@ type
 implementation
 
 uses
-  System.Classes,
-  System.IniFiles,
-  Vcl.Forms,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  DesignIntf,
-  ToolsAPI,
-  Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Assistants.Access.Hosting.Texts;
 
-type
-  TLogDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
-
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE.
-  Host: TAtlasIdeDockWindow;
-
-{ TLogDock }
-
-function TLogDock.GetCaption: string;
-begin
-  Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogCaption);
-end;
-
-function TLogDock.GetIdentifier: string;
-begin
-  Result := 'AtlasAssistantsLog';
-end;
-
-function TLogDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasAssistantsLogFrame;
-end;
-
-procedure TLogDock.FrameCreated(AFrame: TCustomFrame);
-begin
-  if not (AFrame is TAtlasAssistantsLogFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
-  if Assigned(TAtlasIdeAssistantsLogWindow.OnFrame) then
-  begin
-    TAtlasIdeAssistantsLogWindow.OnFrame(TAtlasAssistantsLogFrame(AFrame));
-  end;
-end;
-
-function TLogDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TLogDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TLogDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TLogDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TLogDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TLogDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TLogDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TLogDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TLogDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TLogDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TLogDock.Create, True);
-  end;
-end;
-
-{ TAtlasIdeAssistantsLogWindow }
-
-class function TAtlasIdeAssistantsLogWindow.Show: TAtlasAssistantsLogFrame;
-begin
-  EnsureHost;
-  Host.Present;
-  Result := ExistingFrame;
-end;
-
-class function TAtlasIdeAssistantsLogWindow.ExistingFrame: TAtlasAssistantsLogFrame;
-begin
-  Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasAssistantsLogFrame) then
-  begin
-    Result := TAtlasAssistantsLogFrame(Host.Frame);
-  end;
-end;
-
-class function TAtlasIdeAssistantsLogWindow.Visible: Boolean;
-begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
-end;
-
-class procedure TAtlasIdeAssistantsLogWindow.Hide;
-begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
-end;
-
-class procedure TAtlasIdeAssistantsLogWindow.DockTo(ASide: TAtlasActivitySide);
-begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
-end;
-
-class procedure TAtlasIdeAssistantsLogWindow.ApplyTheme;
-var
-  mFrame: TAtlasAssistantsLogFrame;
-begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    TAtlasIdeDockWindow.ApplyIdeTheme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeAssistantsLogWindow.Prepare;
-begin
-  EnsureHost;
-end;
-
-class procedure TAtlasIdeAssistantsLogWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
-end;
-
 { TAtlasIdeAssistantsLogView }
 
-constructor TAtlasIdeAssistantsLogView.Create(const ALog: IAtlasAssistantsLogAccess);
-var
-  mFrame: TAtlasAssistantsLogFrame;
+constructor TAtlasIdeAssistantsLogView.Create(const ALog: IAtlasAssistantsLogAccess; ADock: TAtlasFrameDock);
 begin
   inherited Create;
   FLog := ALog;
   FShownVersion := -1;
-  TAtlasIdeAssistantsLogWindow.OnFrame :=
-    procedure(AFrame: TAtlasAssistantsLogFrame)
-    begin
-      Wire(AFrame);
-      Fill(AFrame);
-    end;
+  FDock := ADock;
   // Vom Desktop wiederhergestellt: gleich verdrahten.
-  mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
-  if mFrame <> nil then
+  if Frame <> nil then
   begin
-    Wire(mFrame);
-    Fill(mFrame);
+    FrameArrived(Frame);
   end;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -299,9 +99,8 @@ var
   mFrame: TAtlasAssistantsLogFrame;
 begin
   FTimer.Free;
-  TAtlasIdeAssistantsLogWindow.OnFrame := nil;
   // Regel 3: Der Frame hält Rückrufe in dieses Objekt; sie gehen mit ihm, das Fenster schließt.
-  mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     mFrame.OnOpen := nil;
@@ -312,9 +111,33 @@ begin
     mFrame.OnClear := nil;
     mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), 0);
   end;
-  TAtlasIdeAssistantsLogWindow.Hide;
+  FDock.Hide;
   FLog := nil;
   inherited Destroy;
+end;
+
+class function TAtlasIdeAssistantsLogView.NewDock(const AOnFrame: TProc<TCustomFrame>): TAtlasFrameDock;
+begin
+  Result := TAtlasFrameDock.Create('AtlasAssistantsLog',
+    function: string
+    begin
+      Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogCaption);
+    end, TAtlasAssistantsLogFrame, AOnFrame);
+end;
+
+function TAtlasIdeAssistantsLogView.Frame: TAtlasAssistantsLogFrame;
+begin
+  Result := nil;
+  if FDock.Frame is TAtlasAssistantsLogFrame then
+  begin
+    Result := TAtlasAssistantsLogFrame(FDock.Frame);
+  end;
+end;
+
+procedure TAtlasIdeAssistantsLogView.FrameArrived(AFrame: TCustomFrame);
+begin
+  Wire(TAtlasAssistantsLogFrame(AFrame));
+  Fill(TAtlasAssistantsLogFrame(AFrame));
 end;
 
 procedure TAtlasIdeAssistantsLogView.Wire(AFrame: TAtlasAssistantsLogFrame);
@@ -345,7 +168,7 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     Fill(mFrame);
@@ -353,14 +176,11 @@ begin
 end;
 
 procedure TAtlasIdeAssistantsLogView.ShowWindow;
-var
-  mFrame: TAtlasAssistantsLogFrame;
 begin
-  mFrame := TAtlasIdeAssistantsLogWindow.Show;
-  if mFrame <> nil then
+  FDock.Show;
+  if Frame <> nil then
   begin
-    Wire(mFrame);
-    Fill(mFrame);
+    FrameArrived(Frame);
   end;
 end;
 
@@ -404,7 +224,7 @@ procedure TAtlasIdeAssistantsLogView.Selected(const AEntry: TAtlasAssistantsLogE
 var
   mFrame: TAtlasAssistantsLogFrame;
 begin
-  mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     mFrame.SetRevertState(FLog.RevertBlock(AEntry));
@@ -417,7 +237,7 @@ var
   mFrame: TAtlasAssistantsLogFrame;
 begin
   Result := FLog.Revert(AEntry, mBlock);
-  mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
+  mFrame := Frame;
   if (not Result) and (mBlock <> TAtlasLogRevertBlock.None) and (mFrame <> nil) then
   begin
     mFrame.SetRevertState(mBlock);

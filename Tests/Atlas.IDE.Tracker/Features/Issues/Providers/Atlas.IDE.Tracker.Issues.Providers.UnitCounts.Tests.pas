@@ -141,8 +141,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubCounts,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.UnitCounts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Datei mit Treffern.</summary>
@@ -246,7 +246,7 @@ begin
   TCountHost.Active := True;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Host := FHost;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FPages := TTrackerPages.Create;
   FTransport := FPages;
   FPages.Answer(PageOf('Shop.Kasse'), cTwo);
@@ -258,7 +258,7 @@ begin
   FOpened := '';
   FChanges := 0;
   Switch(True);
-  FCounts := TAtlasIdeUnitCounts.Create(Hooks);
+  FCounts := TAtlasIdeUnitCounts.Create(Hooks, TTrackerTestEnvironment.Current);
   FHold := FCounts;
   FCounts.Start;
 end;
@@ -278,7 +278,7 @@ begin
   FOpened := '';
   TCountHost.OnTick := nil;
   TAtlasGuard.Fuse.Reset(TAtlasFeature.IssueCounts);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasTicks.SetClock(nil);
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
@@ -543,7 +543,7 @@ begin
       Inc(mAsked);
       Result := nil;
     end;
-  FCounts := TAtlasIdeUnitCounts.Create(mHooks);
+  FCounts := TAtlasIdeUnitCounts.Create(mHooks, TTrackerTestEnvironment.Current);
   FHold := FCounts;
   FCounts.Start;
   Look(cFile);
@@ -618,14 +618,14 @@ var
 begin
   mBefore := TWatchedCounts.Freed;
   FCounts.Stop;
-  FCounts := TWatchedCounts.Create(Hooks);
+  FCounts := TWatchedCounts.Create(Hooks, TTrackerTestEnvironment.Current);
   FHold := FCounts;
   FCounts.Start;
   FPages.Reject(PageOf('Shop.Kasse'), 500);
   Look(cFile);
   FCounts.Stop;
   // Der nächste Dienst löst den letzten Halter.
-  FCounts := TAtlasIdeUnitCounts.Create(Hooks);
+  FCounts := TAtlasIdeUnitCounts.Create(Hooks, TTrackerTestEnvironment.Current);
   FHold := FCounts;
   Assert.AreEqual(mBefore + 1, TWatchedCounts.Freed);
 end;

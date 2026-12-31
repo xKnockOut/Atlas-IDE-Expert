@@ -101,7 +101,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Text.Lines,
   Rules.Internals.Builtin.TypeChecks.Types,
   Rules.Internals.Builtin.TypeChecks.Hresult,

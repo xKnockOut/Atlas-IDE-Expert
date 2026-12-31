@@ -14,6 +14,7 @@ uses
   System.Classes,
   System.SysUtils,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Options.ChoiceBox,
@@ -51,11 +52,14 @@ type
     property OnFavorites: TFunc<TArray<TAtlasFavorite>> read FOnFavorites write FOnFavorites;
     /// <summary>Favoriten mit diesen Schlüsseln lösen, sofort.</summary>
     property OnRemove: TProc<TArray<string>> read FOnRemove write FOnRemove;
-    /// <summary>Zum Testen.</summary>
+    /// <summary>Liste der Favoriten (zum Testen).</summary>
+    [TestSeam]
     property List: TListBox read FList;
     /// <summary>Knopf „Entfernen“.</summary>
+    [TestSeam]
     property Remove: TButton read FRemove;
     /// <summary>Knopf „Alle entfernen“.</summary>
+    [TestSeam]
     property RemoveAll: TButton read FRemoveAll;
   end;
 
@@ -118,15 +122,20 @@ type
     property Favorites: TAtlasEditorFavoriteRows read FFavoriteRows;
     /// <summary>„Verlauf zurücksetzen“ der lernenden Gewichtung (#418), sofort.</summary>
     property OnResetHistory: TProc read FOnResetHistory write FOnResetHistory;
-    /// <summary>Zum Testen.</summary>
+    /// <summary>Häkchen für die automatische Breite (zum Testen).</summary>
+    [TestSeam]
     property AutoWidth: TCheckBox read FAutoWidth;
     /// <summary>Häkchen für Favoriten.</summary>
+    [TestSeam]
     property FavoritesCheck: TCheckBox read FFavorites;
     /// <summary>Knopf „Verlauf zurücksetzen“.</summary>
+    [TestSeam]
     property ResetHistoryButton: TButton read FResetHistory;
     /// <summary>Auswahl des Listenmodus.</summary>
+    [TestSeam]
     property ListModeChoice: TAtlasChoiceBox read FListMode;
     /// <summary>Auswahl des Bereichs des Listenmodus.</summary>
+    [TestSeam]
     property ListScopeChoice: TAtlasChoiceBox read FListScope;
     /// <summary>Breite der Liste; 0 = automatisch.</summary>
     property ListWidth: Integer read FListWidth;
@@ -143,7 +152,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Completion.History,
   Atlas.Vcl.Controls.ListBox,

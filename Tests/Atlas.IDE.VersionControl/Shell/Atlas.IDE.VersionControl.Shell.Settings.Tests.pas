@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,

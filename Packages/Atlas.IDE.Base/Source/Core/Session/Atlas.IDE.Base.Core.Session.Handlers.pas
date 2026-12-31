@@ -10,7 +10,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Lsp.CrashCases,
+  Atlas.IDE.Base.Core.Session.CrashSkips,
+  Atlas.IDE.Base.Core.Session.CrashCases,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Notifications.Contract;
 

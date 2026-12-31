@@ -22,8 +22,6 @@ type
   public
     /// <summary>Die drei Vorlagen; ALanguage 'de' gibt deutsche Beschreibungen, sonst englische.</summary>
     class function All(const ALanguage: string): TArray<TAtlasTemplateFile>; static;
-    /// <summary>Kürzel der mitgelieferten Vorlagen.</summary>
-    class function Shortcuts: TArray<string>; static;
     /// <summary>Kommt 'atlas' unter den Skriptsprachen einer Vorlage vor?</summary>
     class function UsesAtlas(const AScriptLanguages: TArray<string>): Boolean; static;
     /// <summary>AText für XML maskiert (&amp;, &lt;, &gt;, &quot;).</summary>
@@ -143,18 +141,6 @@ end;
 class function TAtlasTemplateBuiltins.Escaped(const AText: string): string;
 begin
   Result := AText.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;');
-end;
-
-class function TAtlasTemplateBuiltins.Shortcuts: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(cTemplates));
-  for mIndex := 0 to High(cTemplates) do
-  begin
-    Result[mIndex] := cTemplates[mIndex].Shortcut;
-  end;
 end;
 
 class function TAtlasTemplateBuiltins.UsesAtlas(const AScriptLanguages: TArray<string>): Boolean;

@@ -1,16 +1,15 @@
 ﻿/// <summary>Andockbares Ergebnisfenster „Atlas-Ergebnisse“ in der IDE.</summary>
 /// <remarks>
-/// Andockbares Ergebnisfenster „Atlas-Ergebnisse“ (#400): ein IDE-Fenster
-/// über INTAServices.CreateDockableForm, das den Frame TAtlasResultsFrame
-/// enthält. Es entsteht beim ersten Gebrauch, folgt dem IDE-Thema und lässt
-/// sich wie die Fenster der IDE andocken. Beim Entladen des Packages gibt
-/// Release es frei. Das Fenster trägt das Atlas-Symbol (#751) zum IDE-Thema;
-/// ApplyTheme färbt nach einem Themenwechsel um, samt Symbol. Das
-/// Aufrufdiagramm (#1122) ist nur erlaubt, solange DiagramAllowed True liefert
-/// (callHierarchy.diagram); ApplySettings überträgt das nach einer Änderung.
-/// ShowDataFlow zeigt den Baum des Datenflusses (#690); OnFlowExpand und OnFlowFilter holen die nächste Ebene
-/// bzw. die erste neu. ShowIssues zeigt Issues zu einer Methode (#1275); OnIssueOpen und OnIssueCommit setzt, wer
-/// die Liste zeigt.</remarks>
+/// Andockbares Ergebnisfenster „Atlas-Ergebnisse“ (#400) mit dem Frame TAtlasResultsFrame, angedockt über
+/// TAtlasFrameDock. Es entsteht beim ersten Gebrauch, folgt dem IDE-Thema (ApplyTheme nach einem Wechsel, samt
+/// Atlas-Symbol #751) und lässt sich wie die Fenster der IDE andocken. Beim Entladen des Packages gibt Release es
+/// frei.
+/// - Öffnen, Aufrufhierarchie und Datenfluss bedient, wer das Fenster vorbereitet (Prepare). Das Aufrufdiagramm
+///   (#1122) ist nur erlaubt, solange DiagramAllowed True liefert (callHierarchy.diagram); ApplySettings überträgt
+///   das nach einer Änderung.
+/// - Listen anderer Teile bringen ihre Aktionen beim Zeigen mit: Änderungen (#721), Auswirkung (#1120), Weg zwischen
+///   Symbolen (#1117), Issues (#1275), Listen eines Moduls (#1455). Stoppt der Teil, löst er sie mit Release…
+///   (Regel 3).</remarks>
 unit Atlas.ToolsApi.Results.Window;
 
 interface
@@ -32,34 +31,37 @@ uses
   Atlas.Vcl.Results.ImpactView,
   Atlas.Vcl.Results.DataFlow,
   Atlas.Vcl.Results.Issues,
-  Atlas.Vcl.Results.Frame;
+  Atlas.Vcl.Results.Frame,
+  Atlas.ToolsApi.Windows.FrameDock;
 
 type
-  TAtlasIdeResultsWindow = class
-  public class var
-    /// <summary>Sprung zu einer Stelle (Doppelklick, Enter); setzt die Composition.</summary>
-    OnOpen: TAtlasResultsOpen;
-    /// <summary>Nächste Ebene einer Hierarchie; setzt die Composition.</summary>
-    OnExpand: TAtlasHierarchyExpand;
-    /// <summary>Liste „Atlas-Änderungen“ (#721): zurücknehmen, wiederherstellen, Unterschied.</summary>
-    OnChangeUndo: TAtlasChangeSetAction;
-    OnChangeRedo: TAtlasChangeSetAction;
-    OnChangeDiff: TAtlasChangeDiff;
-    /// <summary>Aufrufdiagramm erlaubt (#1122, callHierarchy.diagram); nil = nein. Setzt die Composition.</summary>
+  /// <summary>Was das Ergebnisfenster von den Befehlen braucht, die es füllen; ein leeres Feld lässt es aus.
+  /// </summary>
+  TAtlasResultsWindowHooks = record
+    /// <summary>Sprung zu einer Stelle (Doppelklick, Enter).</summary>
+    Open: TAtlasResultsOpen;
+    /// <summary>Nächste Ebene einer Hierarchie.</summary>
+    Expand: TAtlasHierarchyExpand;
+    /// <summary>Aufrufdiagramm erlaubt (#1122, callHierarchy.diagram); nil = nein.</summary>
     DiagramAllowed: TFunc<Boolean>;
     /// <summary>Datei gehört zu einem Projekt der Gruppe („Nur Projekt-Units“ im Diagramm); nil = alle.</summary>
     IsProjectFile: TFunc<string, Boolean>;
-    /// <summary>„In Architekturkarte zeigen“ eines Wegs zwischen Symbolen (#1117).</summary>
-    OnShowRoute: TAtlasShowRoute;
-    /// <summary>Auswirkungsanalyse (#1120): andere Tiefe, betroffene Tests ausführen.</summary>
-    OnImpactDepth: TAtlasImpactDepthChange;
-    OnImpactRunTests: TAtlasImpactRunTests;
-    /// <summary>Datenfluss (#690): nächste Ebene bzw. Filter geändert.</summary>
-    OnFlowExpand: TAtlasDataFlowExpand;
-    OnFlowFilter: TAtlasDataFlowFilter;
-    /// <summary>Issues zu einer Methode (#1275): Issue öffnen bzw. Commit zeigen.</summary>
-    OnIssueOpen: TAtlasResultsIssueAction;
-    OnIssueCommit: TAtlasResultsIssueAction;
+    /// <summary>Datenfluss (#690): nächste Ebene.</summary>
+    FlowExpand: TAtlasDataFlowExpand;
+    /// <summary>Datenfluss (#690): Filter geändert.</summary>
+    FlowFilter: TAtlasDataFlowFilter;
+  end;
+
+  TAtlasIdeResultsWindow = class
+  private
+    class var FHooks: TAtlasResultsWindowHooks;
+    class var FDock: TAtlasFrameDock;
+    /// <summary>Meldet das Fenster bei der IDE an, falls noch nicht geschehen.</summary>
+    class procedure EnsureDock; static;
+    /// <summary>Öffnen, Hierarchie und Datenfluss von AFrame an die Haken.</summary>
+    class procedure Wire(AFrame: TAtlasResultsFrame); static;
+    /// <summary>Ist das Aufrufdiagramm erlaubt?</summary>
+    class function DiagramAllowed: Boolean; static;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Frame: TAtlasResultsFrame; static;
@@ -72,29 +74,42 @@ type
       const ARoots: TArray<TAtlasHierarchyItem>; AAsDiagram: Boolean); static;
     /// <summary>Nach geänderten Einstellungen: Diagramm erlauben oder abschalten (#1122).</summary>
     class procedure ApplySettings; static;
-    /// <summary>Liste „Atlas-Änderungen“ (#721), neueste Sätze zuerst.</summary>
-    class procedure ShowChanges(const ATitle: string; const ASets: TArray<TAtlasChangeSet>); static;
+    /// <summary>Liste „Atlas-Änderungen“ (#721), neueste Sätze zuerst, mit ihren Aktionen AActions.</summary>
+    class procedure ShowChanges(const ATitle: string; const ASets: TArray<TAtlasChangeSet>;
+      const AActions: TAtlasChangeActions); static;
+    /// <summary>Aktionen der Liste „Atlas-Änderungen“ vergessen.</summary>
+    class procedure ReleaseChanges; static;
     /// <summary>Liste mit Kennungen eines Moduls (#1455, etwa die Notizen #545); die Aktionen kommen mit der
     /// Liste.</summary>
     class procedure ShowItems(const AList: TAtlasResultsItemList); static;
     /// <summary>Aktionen der Liste von AOwner vergessen (Modul stoppt, Regel 3).</summary>
     class procedure ReleaseItems(const AOwner: string); static;
-    /// <summary>Weg zwischen Symbolen (#1117) als gezeichnete Kette.</summary>
+    /// <summary>Weg zwischen Symbolen (#1117) als gezeichnete Kette; AShowRoute: „In Architekturkarte zeigen“, nil ohne
+    /// Karte.</summary>
     class procedure ShowSymbolPath(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer;
-      AMapAvailable: Boolean); static;
+      const AShowRoute: TAtlasShowRoute); static;
+    /// <summary>„In Architekturkarte zeigen“ vergessen (Modul stoppt, Regel 3).</summary>
+    class procedure ReleaseSymbolPath; static;
     /// <summary>Hinweis statt einer Kette (Suche läuft, Fehler).</summary>
     class procedure ShowSymbolPathMessage(const ATitle, AText: string); static;
-    /// <summary>Auswirkungen einer Änderung am Symbol (#1120): direkt, indirekt, Tests.</summary>
-    class procedure ShowImpact(const ATitle: string; const AImpact: TAtlasImpact); static;
+    /// <summary>Auswirkungen einer Änderung am Symbol (#1120): direkt, indirekt, Tests; AActions: andere Tiefe, Tests
+    /// ausführen.</summary>
+    class procedure ShowImpact(const ATitle: string; const AImpact: TAtlasImpact;
+      const AActions: TAtlasImpactActions); static;
     /// <summary>Baum des Datenflusses (#690) mit Tiefengrenze und den Filtern der Anfrage.</summary>
     class procedure ShowDataFlow(const ATitle: string; ADirection: TAtlasDataFlowDirection;
       const AResult: TAtlasDataFlowResult; AMaxDepth: Integer; AOnlyProject, AExcludeTests: Boolean); static;
-    /// <summary>Issues zu einer Methode bzw. Unit (#1275); AList kennzeichnet die Liste.</summary>
-    class procedure ShowIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>); static;
+    /// <summary>Issues zu einer Methode bzw. Unit (#1275); AList kennzeichnet die Liste, AActions bekommt ihre
+    /// Klicks.</summary>
+    class procedure ShowIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>;
+      const AActions: TAtlasIssueActions); static;
+    /// <summary>Klicks auf Issue-Listen vergessen (Modul stoppt, Regel 3).</summary>
+    class procedure ReleaseIssues; static;
     /// <summary>Steht die Liste AList gerade im Fenster? Legt nichts an.</summary>
     class function ShowsIssues(AList: Integer): Boolean; static;
     /// <summary>Wie ShowIssues, aber nur im vorhandenen Fenster; legt nichts an und holt nichts nach vorn.</summary>
-    class procedure FillIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>); static;
+    class procedure FillIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>;
+      const AActions: TAtlasIssueActions); static;
     /// <summary>Text eines Issues nachtragen, solange die Liste AList gezeigt wird; holt nichts nach vorn.</summary>
     class procedure SetIssueText(AList, AId: Integer; const AText: string); static;
     /// <summary>Frame, falls das Fenster schon existiert; legt nichts an und holt nichts nach vorn.</summary>
@@ -102,139 +117,36 @@ type
     /// <summary>Nach einem Themenwechsel: Inhalt im Thema der IDE, Symbol dazu.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Beim Entladen: Fenster schließen und freigeben.</summary>
+    /// (#879); AHooks bedienen es bis Release.</summary>
+    class procedure Prepare(const AHooks: TAtlasResultsWindowHooks); static;
+    /// <summary>Beim Entladen: Haken vergessen, Fenster schließen und freigeben.</summary>
     class procedure Release; static;
   end;
 
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  DesignIntf,
-  ToolsAPI,
-  Vcl.Graphics,
   Atlas.Plugin.Results.Strings,
-  Atlas.Vcl.Results.CallDiagram,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Results.CallDiagram;
 
-type
-  TResultsDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+{ TAtlasIdeResultsWindow }
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-
-{ TResultsDock }
-
-function TResultsDock.GetCaption: string;
-begin
-  Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.ResultsCaption);
-end;
-
-function TResultsDock.GetIdentifier: string;
-begin
-  Result := 'AtlasResults';
-end;
-
-function TResultsDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasResultsFrame;
-end;
-
-/// <summary>Öffnen, Änderungen (Rückgängig, Wiederholen, Unterschied) und Wege an die Ereignisse des Fensters.
-/// </summary>
-procedure WireNavigation(AFrame: TAtlasResultsFrame);
+class procedure TAtlasIdeResultsWindow.Wire(AFrame: TAtlasResultsFrame);
 begin
   AFrame.OnOpen :=
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     begin
-      if Assigned(TAtlasIdeResultsWindow.OnOpen) then
+      if Assigned(FHooks.Open) then
       begin
-        TAtlasIdeResultsWindow.OnOpen(AFileName, ALine, ACharacter);
-      end;
-    end;
-  AFrame.Changes.OnUndo :=
-    procedure(ASetId: Integer)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnChangeUndo) then
-      begin
-        TAtlasIdeResultsWindow.OnChangeUndo(ASetId);
-      end;
-    end;
-  AFrame.Changes.OnRedo :=
-    procedure(ASetId: Integer)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnChangeRedo) then
-      begin
-        TAtlasIdeResultsWindow.OnChangeRedo(ASetId);
-      end;
-    end;
-  AFrame.Changes.OnDiff :=
-    procedure(ASetId: Integer; const AFileName: string)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnChangeDiff) then
-      begin
-        TAtlasIdeResultsWindow.OnChangeDiff(ASetId, AFileName);
-      end;
-    end;
-  AFrame.Path.OnShowRoute :=
-    procedure(const AUnits: TArray<string>)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnShowRoute) then
-      begin
-        TAtlasIdeResultsWindow.OnShowRoute(AUnits);
-      end;
-    end;
-end;
-
-/// <summary>Auswirkung, Hierarchie und Datenfluss an die Ereignisse des Fensters.</summary>
-procedure WireAnalysis(AFrame: TAtlasResultsFrame);
-begin
-  AFrame.Impact.OnDepth :=
-    procedure(ADepth: Integer)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnImpactDepth) then
-      begin
-        TAtlasIdeResultsWindow.OnImpactDepth(ADepth);
-      end;
-    end;
-  AFrame.Impact.OnRunTests :=
-    procedure(const AImpact: TAtlasImpact)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnImpactRunTests) then
-      begin
-        TAtlasIdeResultsWindow.OnImpactRunTests(AImpact);
+        FHooks.Open(AFileName, ALine, ACharacter);
       end;
     end;
   AFrame.Hierarchy.OnExpand :=
     procedure(ADirection: TAtlasHierarchyDirection; const AItem: TAtlasHierarchyItem; const ADone: TAtlasCallLoaded)
     begin
-      if Assigned(TAtlasIdeResultsWindow.OnExpand) then
+      if Assigned(FHooks.Expand) then
       begin
-        TAtlasIdeResultsWindow.OnExpand(ADirection, AItem, ADone);
+        FHooks.Expand(ADirection, AItem, ADone);
       end
       else
       begin
@@ -245,9 +157,9 @@ begin
     procedure(ADirection: TAtlasDataFlowDirection; const ASource: TAtlasDataFlowSymbol;
       const APath: TArray<string>; const ADone: TAtlasDataFlowLoaded)
     begin
-      if Assigned(TAtlasIdeResultsWindow.OnFlowExpand) then
+      if Assigned(FHooks.FlowExpand) then
       begin
-        TAtlasIdeResultsWindow.OnFlowExpand(ADirection, ASource, APath, ADone);
+        FHooks.FlowExpand(ADirection, ASource, APath, ADone);
       end
       else
       begin
@@ -257,114 +169,39 @@ begin
   AFrame.Flow.OnFilter :=
     procedure(AOnlyProject, AExcludeTests: Boolean)
     begin
-      if Assigned(TAtlasIdeResultsWindow.OnFlowFilter) then
+      if Assigned(FHooks.FlowFilter) then
       begin
-        TAtlasIdeResultsWindow.OnFlowFilter(AOnlyProject, AExcludeTests);
+        FHooks.FlowFilter(AOnlyProject, AExcludeTests);
       end;
     end;
 end;
 
-/// <summary>Tracker-Einträge an die Ereignisse des Fensters.</summary>
-procedure WireIssues(AFrame: TAtlasResultsFrame);
+class procedure TAtlasIdeResultsWindow.EnsureDock;
 begin
-  AFrame.Issues.OnOpen :=
-    procedure(AList, AId: Integer)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnIssueOpen) then
-      begin
-        TAtlasIdeResultsWindow.OnIssueOpen(AList, AId);
-      end;
-    end;
-  AFrame.Issues.OnCommit :=
-    procedure(AList, AId: Integer)
-    begin
-      if Assigned(TAtlasIdeResultsWindow.OnIssueCommit) then
-      begin
-        TAtlasIdeResultsWindow.OnIssueCommit(AList, AId);
-      end;
-    end;
-end;
-
-procedure TResultsDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mResultsFrame: TAtlasResultsFrame;
-begin
-  if not (AFrame is TAtlasResultsFrame) then
+  if FDock <> nil then
   begin
     Exit;
   end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mResultsFrame := TAtlasResultsFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  WireNavigation(mResultsFrame);
-  WireAnalysis(mResultsFrame);
-  WireIssues(mResultsFrame);
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  FDock := TAtlasFrameDock.Create('AtlasResults',
+    function: string
+    begin
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.ResultsCaption);
+    end, TAtlasResultsFrame,
+    procedure(AFrame: TCustomFrame)
+    begin
+      Wire(TAtlasResultsFrame(AFrame));
+    end);
 end;
 
-function TResultsDock.GetMenuActionList: TCustomActionList;
+class function TAtlasIdeResultsWindow.DiagramAllowed: Boolean;
 begin
-  Result := nil;
+  Result := Assigned(FHooks.DiagramAllowed) and FHooks.DiagramAllowed();
 end;
-
-function TResultsDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TResultsDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TResultsDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TResultsDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TResultsDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TResultsDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TResultsDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TResultsDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TResultsDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TResultsDock.Create, True);
-  end;
-end;
-
-{ TAtlasIdeResultsWindow }
 
 class function TAtlasIdeResultsWindow.Frame: TAtlasResultsFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  EnsureDock;
+  FDock.Show;
   Result := ExistingFrame;
 end;
 
@@ -402,8 +239,8 @@ begin
   begin
     Exit;
   end;
-  mTarget.Hierarchy.DiagramAllowed := Assigned(DiagramAllowed) and DiagramAllowed();
-  mTarget.Hierarchy.IsProjectFile := IsProjectFile;
+  mTarget.Hierarchy.DiagramAllowed := DiagramAllowed;
+  mTarget.Hierarchy.IsProjectFile := FHooks.IsProjectFile;
   mTarget.Hierarchy.Show(ATitle, ADirection, ARoots, AAsDiagram);
 end;
 
@@ -414,18 +251,32 @@ begin
   mTarget := ExistingFrame;
   if mTarget <> nil then
   begin
-    mTarget.Hierarchy.DiagramAllowed := Assigned(DiagramAllowed) and DiagramAllowed();
+    mTarget.Hierarchy.DiagramAllowed := DiagramAllowed;
   end;
 end;
 
-class procedure TAtlasIdeResultsWindow.ShowChanges(const ATitle: string; const ASets: TArray<TAtlasChangeSet>);
+class procedure TAtlasIdeResultsWindow.ShowChanges(const ATitle: string; const ASets: TArray<TAtlasChangeSet>;
+  const AActions: TAtlasChangeActions);
 var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := Frame;
   if mTarget <> nil then
   begin
+    mTarget.Changes.OnUndo := AActions.Undo;
+    mTarget.Changes.OnRedo := AActions.Redo;
+    mTarget.Changes.OnDiff := AActions.Diff;
     mTarget.Changes.Show(ATitle, ASets, Now, False);
+  end;
+end;
+
+class procedure TAtlasIdeResultsWindow.ReleaseChanges;
+begin
+  if ExistingFrame <> nil then
+  begin
+    ExistingFrame.Changes.OnUndo := nil;
+    ExistingFrame.Changes.OnRedo := nil;
+    ExistingFrame.Changes.OnDiff := nil;
   end;
 end;
 
@@ -449,14 +300,23 @@ begin
 end;
 
 class procedure TAtlasIdeResultsWindow.ShowSymbolPath(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer;
-  AMapAvailable: Boolean);
+  const AShowRoute: TAtlasShowRoute);
 var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := Frame;
   if mTarget <> nil then
   begin
-    mTarget.Path.Show(ATitle, AAnswer, AMapAvailable);
+    mTarget.Path.OnShowRoute := AShowRoute;
+    mTarget.Path.Show(ATitle, AAnswer, Assigned(AShowRoute));
+  end;
+end;
+
+class procedure TAtlasIdeResultsWindow.ReleaseSymbolPath;
+begin
+  if ExistingFrame <> nil then
+  begin
+    ExistingFrame.Path.OnShowRoute := nil;
   end;
 end;
 
@@ -471,13 +331,16 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeResultsWindow.ShowImpact(const ATitle: string; const AImpact: TAtlasImpact);
+class procedure TAtlasIdeResultsWindow.ShowImpact(const ATitle: string; const AImpact: TAtlasImpact;
+  const AActions: TAtlasImpactActions);
 var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := Frame;
   if mTarget <> nil then
   begin
+    mTarget.Impact.OnDepth := AActions.Depth;
+    mTarget.Impact.OnRunTests := AActions.RunTests;
     mTarget.Impact.Show(ATitle, AImpact);
   end;
 end;
@@ -495,14 +358,25 @@ begin
 end;
 
 class procedure TAtlasIdeResultsWindow.ShowIssues(const ATitle: string; AList: Integer;
-  const AIssues: TArray<TAtlasResultIssue>);
+  const AIssues: TArray<TAtlasResultIssue>; const AActions: TAtlasIssueActions);
 var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := Frame;
   if mTarget <> nil then
   begin
+    mTarget.Issues.OnOpen := AActions.Open;
+    mTarget.Issues.OnCommit := AActions.Commit;
     mTarget.Issues.Show(ATitle, AList, AIssues);
+  end;
+end;
+
+class procedure TAtlasIdeResultsWindow.ReleaseIssues;
+begin
+  if ExistingFrame <> nil then
+  begin
+    ExistingFrame.Issues.OnOpen := nil;
+    ExistingFrame.Issues.OnCommit := nil;
   end;
 end;
 
@@ -515,13 +389,15 @@ begin
 end;
 
 class procedure TAtlasIdeResultsWindow.FillIssues(const ATitle: string; AList: Integer;
-  const AIssues: TArray<TAtlasResultIssue>);
+  const AIssues: TArray<TAtlasResultIssue>; const AActions: TAtlasIssueActions);
 var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := ExistingFrame;
   if mTarget <> nil then
   begin
+    mTarget.Issues.OnOpen := AActions.Open;
+    mTarget.Issues.OnCommit := AActions.Commit;
     mTarget.Issues.Show(ATitle, AList, AIssues);
   end;
 end;
@@ -540,45 +416,28 @@ end;
 class function TAtlasIdeResultsWindow.ExistingFrame: TAtlasResultsFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasResultsFrame) then
+  if (FDock <> nil) and (FDock.Frame is TAtlasResultsFrame) then
   begin
-    Result := TAtlasResultsFrame(Host.Frame);
+    Result := TAtlasResultsFrame(FDock.Frame);
   end;
 end;
 
 class procedure TAtlasIdeResultsWindow.ApplyTheme;
-var
-  mFrame: TAtlasResultsFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    TAtlasIdeDockWindow.ApplyIdeTheme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
-class procedure TAtlasIdeResultsWindow.Prepare;
+class procedure TAtlasIdeResultsWindow.Prepare(const AHooks: TAtlasResultsWindowHooks);
 begin
-  EnsureHost;
+  FHooks := AHooks;
+  EnsureDock;
 end;
 
 class procedure TAtlasIdeResultsWindow.Release;
 begin
-  OnOpen := nil;
-  OnExpand := nil;
-  OnChangeUndo := nil;
-  OnChangeRedo := nil;
-  OnChangeDiff := nil;
-  OnShowRoute := nil;
-  OnImpactDepth := nil;
-  OnImpactRunTests := nil;
-  OnFlowExpand := nil;
-  OnFlowFilter := nil;
-  OnIssueOpen := nil;
-  OnIssueCommit := nil;
+  FHooks := Default(TAtlasResultsWindowHooks);
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(FDock);
 end;
 
 end.

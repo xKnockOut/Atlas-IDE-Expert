@@ -118,8 +118,14 @@ type
     procedure Held(const AFileName: string; ALine: Integer);
     /// <summary>Programm läuft.</summary>
     procedure Running;
-    /// <summary>Hielt das Programm an AFileName/ALine neu (nicht nur noch dort)?</summary>
+    /// <summary>Der Benutzer löst zur Zeit ANow einen Schritt aus (F7, F8, Umschalt+F7, Umschalt+F8).</summary>
+    procedure Stepped(ANow: UInt64);
+    /// <summary>Hielt das Programm an AFileName/ALine neu (nicht nur noch dort)? Ein neuer Halt beendet den Schritt aus
+    /// Stepped.</summary>
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
+    /// <summary>Darf Atlas das Programm am neuen Halt weiterlaufen lassen? Nicht nach einem Schritt des Benutzers und
+    /// nicht an seinem eigenen Haltepunkt (AUserBreakpoint).</summary>
+    function MayResume(AUserBreakpoint: Boolean): Boolean;
   end;
 
   /// <summary>Logik von „Anhalten bei Datenzugriff“ für das Hosting.</summary>

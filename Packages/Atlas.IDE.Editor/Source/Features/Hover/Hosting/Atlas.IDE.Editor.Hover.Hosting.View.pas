@@ -7,7 +7,9 @@
 /// rechnet Atlas.IDE.Editor.Hover.Hosting.Layout.
 /// Beispiele aus dem Regelkatalog (#145): Examples hat je Problem den Katalogtext;
 /// ist seine Id gesetzt, zeigt der Satz Beschreibung und Beispiel falsch/richtig
-/// über der Aktionszeile und der Link heißt „Beispiel ausblenden“.</remarks>
+/// über der Aktionszeile und der Link heißt „Beispiel ausblenden“.
+/// Aus dem Inhalt folgen die Texte des Satzes (Art, Konfidenzen, angebotene Links), der Sprechtext und ob das Fenster
+/// die volle Breite braucht.</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.View;
 
 interface
@@ -19,7 +21,8 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Plugin.Hover.Contract.DebugValue;
+  Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 type
   {$SCOPEDENUMS ON}
@@ -122,9 +125,24 @@ type
     /// <summary>Reihenfolge der Probleme im Hover (Indizes in Problems): Fehler zuerst, sonst wie geliefert (#909).
     /// </summary>
     function ProblemOrder: TArray<Integer>;
+    /// <summary>Texte des Satzes: die der Sprache, dazu Art und Konfidenzen dieses Inhalts sowie die Links „Fehlalarm
+    /// melden …“ und „Pfad zeigen“ (problems.findingPath), wenn sie angeboten werden.</summary>
+    function Texts: TAtlasHoverTexts;
+    /// <summary>Text für die Sprachausgabe (#447): Wert im Debugger, Deklaration und Anfang der Doku.</summary>
+    function SpokenText: string;
+    /// <summary>Braucht der Inhalt die volle Breite (Doku, Kette, Fundort, Pfad, published-Mitglieder)?</summary>
+    function NeedsFullWidth: Boolean;
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Editor.Settings;
+
+const
+  /// <summary>So viele Zeichen der Doku liest die Sprachausgabe mit vor.</summary>
+  cSpokenDocChars = 300;
 
 { TAtlasHoverFalseAlarm }
 
@@ -231,6 +249,46 @@ begin
       Inc(mCount);
     end;
   end;
+end;
+
+function TAtlasHoverView.Texts: TAtlasHoverTexts;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasHoverTexts.Current;
+  Result.KindCaption := TAtlasHoverStrings.KindCaption(Data.Kind);
+  if TAtlasHoverFalseAlarm.Offered then
+  begin
+    Result.ReportFalseAlarm := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm);
+  end;
+  if TAtlasEditorSettings.CurrentRef.ProblemsFindingPath then
+  begin
+    Result.ShowPath := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowPath);
+  end;
+  SetLength(Result.Confidences, Length(Problems));
+  // Hohe Konfidenz ist der Normalfall und bekommt keine eigene Zeile (#909).
+  for mIndex := 0 to High(Problems) do
+  begin
+    if not SameText(Problems[mIndex].Confidence, 'high') then
+    begin
+      Result.Confidences[mIndex] := TAtlasStrings.Confidence(Problems[mIndex].Confidence);
+    end;
+  end;
+end;
+
+function TAtlasHoverView.SpokenText: string;
+begin
+  Result := Trim(Data.Declaration + '. ' + Copy(Data.Documentation, 1, cSpokenDocChars));
+  if DebugValue.PlainText <> '' then
+  begin
+    Result := DebugValue.PlainText + '. ' + Result;
+  end;
+end;
+
+function TAtlasHoverView.NeedsFullWidth: Boolean;
+begin
+  Result := (Data.Documentation <> '') or not Data.Doc.IsEmpty or (Length(Data.Ancestors) > 0);
+  Result := Result or Data.Location.HasLocation or Pinned or (Length(Data.Members) > 0);
 end;
 
 end.

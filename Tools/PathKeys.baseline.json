@@ -11,7 +11,7 @@
     "count": 1,
     "reason": "Fingerabdruck für GitLab; ein anderer Schlüssel meldete alle bekannten Befunde neu"
   },
-  "Atlas.Common.Monitor.Results": {
+  "Monitor.Hosting.Results": {
     "count": 1,
     "reason": "Suche nach Text im Dateinamen"
   },
@@ -27,7 +27,7 @@
     "count": 1,
     "reason": "purl verlangt Kleinschreibung"
   },
-  "Atlas.Common.Updates.Internals.SourceBuild": {
+  "Update.Internals.SourceBuild": {
     "count": 2,
     "reason": "Dateinamen ohne Ordner (.map zum Package)"
   },
@@ -43,15 +43,15 @@
     "count": 7,
     "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
   },
-  "Atlas.Plugin.Build.TwinSnapshot": {
+  "Atlas.IDE.Build.Twin.Internals.CopyFiles": {
     "count": 1,
     "reason": "Laufwerk allein (\"C:\"), keine Datei"
   },
-  "Atlas.Plugin.LocalHistory.Abandoned": {
+  "Atlas.IDE.VersionControl.LocalHistory.Internals.Abandoned": {
     "count": 1,
     "reason": "Dateiname ohne Ordner gegen festen Namen"
   },
-  "Atlas.Plugin.Settings.Transfer.Shared": {
+  "Atlas.IDE.Base.Framework.SettingsTools.Shared": {
     "count": 1,
     "reason": "Suche des Ordners in einem längeren Text, Positionen müssen passen"
   },

@@ -93,7 +93,7 @@ uses
   Winapi.Windows,
   System.Math,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
-  Atlas.Plugin.Style.FormLayout,
+  Atlas.IDE.Analysis.Framework.Dialogs.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;
 

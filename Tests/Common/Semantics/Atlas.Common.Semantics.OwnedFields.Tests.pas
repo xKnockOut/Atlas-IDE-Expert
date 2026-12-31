@@ -147,6 +147,13 @@ const
     'end;'#10 +
     'end.';
 
+procedure CheckReason(const AField: TOwnedField; AReason: TOwnedFieldReason; const AMethod, ATarget: string);
+begin
+  Assert.AreEqual<TOwnedFieldReason>(AReason, AField.Reason, AField.Name);
+  Assert.AreEqual(AMethod, AField.ReasonMethod, AField.Name);
+  Assert.AreEqual(ATarget, AField.ReasonTarget, AField.Name);
+end;
+
 { TOwnedFieldsTests }
 
 procedure TOwnedFieldsTests.CreatedAndNotFreedIsFound;
@@ -366,10 +373,10 @@ begin
   begin
     Assert.AreEqual(Ord(TOwnedFieldState.Unclear), Ord(mField.State), mField.Name);
   end;
-  Assert.AreEqual('wird von TFoo.TakeA zurückgegeben', mFields[0].Reason);
-  Assert.AreEqual('wird von TFoo.TakeB zurückgegeben', mFields[1].Reason);
-  Assert.AreEqual('wird in TFoo.Hand an AOther.Items übergeben', mFields[2].Reason);
-  Assert.AreEqual('wird in TFoo.SetD auch ohne Create zugewiesen', mFields[3].Reason);
+  CheckReason(mFields[0], TOwnedFieldReason.Returned, 'TFoo.TakeA', '');
+  CheckReason(mFields[1], TOwnedFieldReason.Returned, 'TFoo.TakeB', '');
+  CheckReason(mFields[2], TOwnedFieldReason.HandedOver, 'TFoo.Hand', 'AOther.Items');
+  CheckReason(mFields[3], TOwnedFieldReason.AssignedWithoutCreate, 'TFoo.SetD', '');
 end;
 
 procedure TOwnedFieldsTests.WritablePropertyIsUnclear;
@@ -401,7 +408,7 @@ begin
   mFields := Analyze(cText);
   Assert.AreEqual(2, Integer(Length(mFields)));
   Assert.AreEqual(Ord(TOwnedFieldState.Unclear), Ord(mFields[0].State));
-  Assert.AreEqual('kann über die Property A von außen gesetzt werden', mFields[0].Reason);
+  CheckReason(mFields[0], TOwnedFieldReason.WritableProperty, '', 'A');
   // Nur lesbare Property und nil-Zuweisung lassen das Feld eigen.
   Assert.AreEqual(Ord(TOwnedFieldState.NotFreed), Ord(mFields[1].State));
 end;
@@ -893,7 +900,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mFields)));
   Assert.AreEqual('FWatcher', mFields[0].Name);
   Assert.AreEqual(Ord(TOwnedFieldState.Unclear), Ord(mFields[0].State));
-  Assert.AreEqual('wird in TFoo.Create an AEvents.Add übergeben', mFields[0].Reason);
+  CheckReason(mFields[0], TOwnedFieldReason.HandedOver, 'TFoo.Create', 'AEvents.Add');
   Assert.AreEqual('FTemp', mFields[1].Name);
   Assert.AreEqual(Ord(TOwnedFieldState.NotFreed), Ord(mFields[1].State));
 end;
@@ -936,7 +943,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mFields)));
   Assert.AreEqual('FLoosely', mFields[0].Name);
   Assert.AreEqual(Ord(TOwnedFieldState.Unclear), Ord(mFields[0].State));
-  Assert.AreEqual('wird in TFoo.Create an FLoose.Add übergeben', mFields[0].Reason);
+  CheckReason(mFields[0], TOwnedFieldReason.HandedOver, 'TFoo.Create', 'FLoose.Add');
   Assert.AreEqual('FPlainly', mFields[1].Name);
   Assert.AreEqual(Ord(TOwnedFieldState.Unclear), Ord(mFields[1].State));
 end;

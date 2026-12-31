@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   System.Classes,
   DUnitX.TestFramework,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Tests.LocalHistoryDouble,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,

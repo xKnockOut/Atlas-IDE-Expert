@@ -1,8 +1,7 @@
-﻿/// <summary>Mehrere Einfügemarken als logische Positionen samt Anker: Bewegen, Bearbeiten, Vorkommen
+﻿/// <summary>Mehrere Einfügemarken (#589) als logische Positionen samt Anker: Bewegen, Bearbeiten, Vorkommen
 /// hinzufügen.</summary>
 /// <remarks>
-/// Mehrere Einfügemarken (#589), ohne Open Tools API: Marken als logische
-/// Positionen (Zeile, Zeichen, 0-basiert) samt Anker der Markierung.
+/// Positionen sind Zeile und Zeichen, 0-basiert; ohne Open Tools API.
 /// - [0] ist die Hauptmarke (die Einfügemarke der IDE), dahinter die
 ///   Zusatzmarken in der Reihenfolge des Hinzufügens. Merge legt gleiche und
 ///   überlappende Marken zusammen; die früheste bleibt.
@@ -93,8 +92,6 @@ type
       out ANewCarets: TAtlasCarets): Boolean; static;
     /// <summary>Zeilen von AText ohne Zeilenumbruch (CRLF oder LF); mindestens eine.</summary>
     class function Lines(const AText: string): TArray<string>; static;
-    /// <summary>CRLF, wenn AText eines enthält, sonst LF (TTextLines.LineBreakOf).</summary>
-    class function LineBreakOf(const AText: string): string; static;
   end;
 
 implementation
@@ -1177,7 +1174,7 @@ var
   mLineBreak, mWhole, mPart: string;
 begin
   mIndex := TLineIndex.Build(AText);
-  mLineBreak := LineBreakOf(AText);
+  mLineBreak := TTextLines.LineBreakOf(AText);
   mWhole := WithLineBreak(AClipboard, mLineBreak);
   mParts := PasteParts(AClipboard, Length(ACarets));
   mOrder := TextOrder(ACarets);
@@ -1383,11 +1380,6 @@ begin
   begin
     Result[mLine] := Copy(AText, mIndex.Starts[mLine] + 1, mIndex.Lengths[mLine]);
   end;
-end;
-
-class function TAtlasMultiCursor.LineBreakOf(const AText: string): string;
-begin
-  Result := TTextLines.LineBreakOf(AText);
 end;
 
 end.

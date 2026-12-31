@@ -1,8 +1,7 @@
 ﻿/// <summary>Umschließung entfernen, Fensterteil: kleine Liste an der Schreibmarke, das innerste Konstrukt
 /// zuerst.</summary>
 /// <remarks>
-/// Umschließung entfernen (#657), Fensterteil (nur VCL): kleine Liste an der
-/// Schreibmarke, das innerste Konstrukt zuerst.
+/// Aufbau (#657):
 ///   Umschließung entfernen
 ///   › try … finally … end – finally-Teil behalten   Zeile 12
 ///     try … finally … end – finally-Teil verwerfen  Zeile 12
@@ -66,8 +65,6 @@ type
     function MoveRow(ADelta: Integer): Boolean;
     /// <summary>Eintrag AIndex wählen und melden; nicht übernehmbare bleiben ohne Wirkung.</summary>
     procedure Select(AIndex: Integer);
-    /// <summary>Fläche des Links „Übernehmen“.</summary>
-    function AcceptRect: TRect;
     /// <summary>Gewählten Eintrag übernehmen (OnAccept); ohne Wahl nichts.</summary>
     procedure Accept;
     /// <summary>Gezeigte Einträge.</summary>
@@ -420,23 +417,13 @@ end;
 procedure TAtlasUnwrapWindow.ShowFor(const AEntries: TArray<TAtlasUnwrapEntry>; const APoint: TPoint);
 var
   mSize: TSize;
-  mArea: TRect;
-  mLeft, mTop: Integer;
 begin
   FEntries := AEntries;
   FCompact := FAnswers.SingleEntry(FEntries);
   FRow := FAnswers.NextAvailable(FEntries, 0, 1);
   HandleNeeded;
   mSize := Layout(False);
-  mArea := WorkAreaAt(APoint);
-  mLeft := Min(APoint.X, mArea.Right - mSize.cx);
-  mTop := APoint.Y + Scale(cGap);
-  if mTop + mSize.cy > mArea.Bottom then
-  begin
-    mTop := APoint.Y - Scale(cGap) - mSize.cy;
-  end;
-  ShowAt(Rect(Max(mLeft, mArea.Left), Max(mTop, mArea.Top), Max(mLeft, mArea.Left) + mSize.cx,
-    Max(mTop, mArea.Top) + mSize.cy));
+  ShowBelow(APoint, mSize, cGap);
   Announce(Title);
   if FRow >= 0 then
   begin
@@ -476,11 +463,6 @@ begin
   begin
     FOnSelect(FRow);
   end;
-end;
-
-function TAtlasUnwrapWindow.AcceptRect: TRect;
-begin
-  Result := FAcceptRect;
 end;
 
 procedure TAtlasUnwrapWindow.Accept;

@@ -111,9 +111,6 @@ type
     procedure ClickUndo;
     /// <summary>Fläche von „Rückgängig“ nach dem letzten Layout; leer ohne.</summary>
     function UndoRect: TRect;
-    /// <summary>Lage für AWidth × AHeight unter APoint, ganz in AWorkArea.</summary>
-    class function PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
-      const AWorkArea: TRect): TRect; static;
     /// <summary>Fette Überschrift; leer ohne.</summary>
     property Title: string read FTitle;
     /// <summary>Text unter der Überschrift.</summary>
@@ -465,7 +462,7 @@ begin
   FUndoHot := False;
   HandleNeeded;
   mSize := Layout(False);
-  ShowAt(PlaceBelow(APoint, mSize.cx, mSize.cy, Scale(cGap), WorkAreaAt(APoint)));
+  ShowBelow(APoint, mSize, cGap);
   Announce(Trim(ATitle + ' ' + ADetail));
   FTimer.Enabled := False;
   FTimer.Interval := cVisibleMs;
@@ -495,27 +492,6 @@ end;
 function TAtlasHideNoticeWindow.UndoRect: TRect;
 begin
   Result := FUndoRect;
-end;
-
-class function TAtlasHideNoticeWindow.PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
-  const AWorkArea: TRect): TRect;
-var
-  mLeft, mTop: Integer;
-begin
-  mLeft := APoint.X;
-  mTop := APoint.Y + AGap;
-  // Unten kein Platz: über die Stelle.
-  if mTop + AHeight > AWorkArea.Bottom then
-  begin
-    mTop := APoint.Y - AGap - AHeight;
-  end;
-  if mLeft + AWidth > AWorkArea.Right then
-  begin
-    mLeft := AWorkArea.Right - AWidth;
-  end;
-  mLeft := Max(mLeft, AWorkArea.Left);
-  mTop := Max(mTop, AWorkArea.Top);
-  Result := Rect(mLeft, mTop, mLeft + AWidth, mTop + AHeight);
 end;
 
 end.

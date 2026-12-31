@@ -18,6 +18,8 @@
 ///   weiter; „Nur protokollieren“ schreibt eine Zeile in die Meldungen und läuft
 ///   weiter; sonst bleibt es stehen, und die Leiste bietet „Weiter beobachten“,
 ///   „Nur protokollieren“ und „Beenden“. Hält es woanders, tut Atlas nichts.
+///   Endete dort ein Schritt (TAtlasIdeDebugTrace) oder steht dort ein eigener
+///   Haltepunkt des Benutzers, bleibt es auch ohne Treffer stehen (#4571).
 /// - Programmende oder ausgeschaltete Einstellung: Haltepunkte entfernen.
 /// - Die Wahl im Dialog gilt bis zum Neustart der IDE.
 /// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.</remarks>
@@ -74,6 +76,8 @@ type
     function CountText(const AChoice: TAtlasDataChoice): string;
     /// <summary>Setzt Halte auf die Stellen der Wahl; ohne Stellen nur eine Meldung.</summary>
     procedure Arm;
+    /// <summary>Meldet der Beobachtung die Schritte des Benutzers, bis Finish.</summary>
+    class procedure WatchSteps; static;
     /// <summary>Folgt dem Prozess: wertet Halte aus, schließt die Leiste beim Weiterlaufen und räumt nach dem Ende
     /// auf.</summary>
     procedure Step;
@@ -82,6 +86,9 @@ type
     /// <summary>Halt an der Stelle ALocation (AFileName, Zeile ALine): anhalten mit Leiste, protokollieren oder
     /// weiterlaufen.</summary>
     procedure Stopped(const AProcess: IOTAProcess; const AFileName: string; ALine, ALocation: Integer);
+    /// <summary>Ohne Treffer an AFileName, Zeile ALine: weiterlaufen lassen, bei AMayResume = False stehen lassen.
+    /// </summary>
+    procedure Pass(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer; AMayResume: Boolean);
     /// <summary>Merkt das Weiterlaufen von AFileName, Zeile ALine, und lässt AProcess laufen.</summary>
     procedure Resume(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer);
     /// <summary>Zeigt die Leiste mit Ort APlace und Einzelheit ADetail.</summary>
@@ -139,11 +146,14 @@ uses
   Atlas.ToolsApi.Editor.Caret,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu;
 
 const
   cMenuItemName = 'AtlasBreakOnDataAccessItem';
   cBreakpointGroup = 'Atlas.Datenzugriff';
+  /// <summary>Name des Empfängers für die Schritte des Benutzers.</summary>
+  cStepHandler = 'AtlasDataBreak';
 
 { TAtlasIdeDataBreak }
 
@@ -166,6 +176,7 @@ end;
 destructor TAtlasIdeDataBreak.Destroy;
 begin
   FreeAndNil(FTimer);
+  TAtlasIdeDebugTrace.RemoveHandler(cStepHandler);
   // Beim Entladen mitten in der Beobachtung: keine Haltepunkte zurücklassen.
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
   FreeAndNil(FBar);
@@ -330,7 +341,21 @@ begin
     FWatch.Start('', -1);
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakWatching, [Length(FBreaks)]));
   end;
+  WatchSteps;
   FTimer.Enabled := True;
+end;
+
+class procedure TAtlasIdeDataBreak.WatchSteps;
+begin
+  TAtlasIdeDebugTrace.AddStepHandler(cStepHandler, [TAtlasTraceKind.TraceInto, TAtlasTraceKind.TraceToSource,
+    TAtlasTraceKind.StepOver, TAtlasTraceKind.RunUntilReturn],
+    procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin)
+    begin
+      if FInstance <> nil then
+      begin
+        FInstance.FWatch.Stepped(TAtlasTicks.Now);
+      end;
+    end);
 end;
 
 procedure TAtlasIdeDataBreak.Step;
@@ -367,8 +392,13 @@ var
   mFileName: string;
   mLine, mFound: Integer;
 begin
-  if not TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine) or
-    not FWatch.StoppedAnew(mFileName, mLine, TAtlasTicks.Now) then
+  if not TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine) then
+  begin
+    // Halt ohne Quelltext: Auch dort endet ein Schritt.
+    mFileName := '';
+    mLine := -1;
+  end;
+  if not FWatch.StoppedAnew(mFileName, mLine, TAtlasTicks.Now) then
   begin
     Exit;
   end;
@@ -386,7 +416,9 @@ procedure TAtlasIdeDataBreak.Stopped(const AProcess: IOTAProcess; const AFileNam
 var
   mVerdict: TAtlasDataVerdict;
   mNotEvaluated: string;
+  mMayResume: Boolean;
 begin
+  mMayResume := FWatch.MayResume(TAtlasIdeBreakpoints.ForeignAt(AFileName, ALine, cBreakpointGroup));
   mVerdict := TAtlasDebugDataBreakSlot.Get.Judge(FChoice, FAnswer.Sites, FClasses, FLocations[ALocation],
     function(const AExpression: string; out AValue: string): Boolean
     begin
@@ -395,12 +427,12 @@ begin
   mNotEvaluated := TAtlasDataBreakStrings.Text(TAtlasDataBreakTextId.DataBreakNotEvaluated);
   case mVerdict.Outcome of
     TAtlasDataOutcome.Continue:
-      Resume(AProcess, AFileName, ALine);
+      Pass(AProcess, AFileName, ALine, mMayResume);
     TAtlasDataOutcome.Log:
       begin
         FMessage.Say(TAtlasDebugDataBreakSlot.Get.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values,
           mNotEvaluated));
-        Resume(AProcess, AFileName, ALine);
+        Pass(AProcess, AFileName, ALine, mMayResume);
       end;
   else
     FWatch.Held(AFileName, ALine);
@@ -408,6 +440,19 @@ begin
       [TAtlasDebugDataBreakSlot.Get.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated)]));
     ShowBar(TAtlasDebugDataBreakSlot.Get.Place(FAnswer.Sites[mVerdict.Site]),
       TAtlasDebugDataBreakSlot.Get.Detail(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated));
+  end;
+end;
+
+procedure TAtlasIdeDataBreak.Pass(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer;
+  AMayResume: Boolean);
+begin
+  if AMayResume then
+  begin
+    Resume(AProcess, AFileName, ALine);
+  end
+  else
+  begin
+    FWatch.Held(AFileName, ALine);
   end;
 end;
 
@@ -440,7 +485,7 @@ begin
   // Unter der Zeile mit der Schreibmarke: Die IDE setzt sie beim Halt auf den Ausführungspunkt.
   mPoint := TAtlasIdeCaret.BelowLine;
   FBar.Colors := TAtlasIdeStyle.Colors;
-  FBar.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FBar.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FBar.ShowFor(APlace, ADetail, mPoint);
 end;
 
@@ -483,6 +528,7 @@ end;
 procedure TAtlasIdeDataBreak.Finish;
 begin
   FTimer.Enabled := False;
+  TAtlasIdeDebugTrace.RemoveHandler(cStepHandler);
   FWatch := TAtlasDebugDataBreakSlot.Get.NewWatch();
   FSeenProcess := False;
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);

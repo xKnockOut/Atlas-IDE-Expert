@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.CrashCases,
+  Atlas.IDE.Base.Core.Session.CrashCases,
   Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Status.Lines,
@@ -410,7 +410,7 @@ begin
       // Im Hintergrund (#874): Der Server antwortet auch während des Indexierens sofort, das Plugin wartet nicht.
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    Warnings());
+    TAtlasIdeSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Issue anlegen“ des Moduls Tracker (#1268, #1455); False ohne laufendes Modul.</summary>

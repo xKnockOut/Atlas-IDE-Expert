@@ -393,7 +393,7 @@ end;
 
 procedure TAtlasIssuesLink.EndCurrent;
 begin
-  if (Keep <> nil) and (Context.Actions <> nil) and (Context.ActiveKey <> '') then
+  if (Keep <> nil) and (Context.Actions <> nil) and (Context.Selection.ActiveKey <> '') then
   begin
     Context.Actions.EndActive;
   end;
@@ -603,7 +603,7 @@ begin
   mProvider := Context.ProviderOf(ATarget.Provider);
   if mProvider <> nil then
   begin
-    TAtlasIdeIssuesTargets.OpenPage(mProvider.IssuePage(ATarget, AKey));
+    TAtlasIdeIssuesTargets.OpenPage(Context.Environment.Shell, mProvider.IssuePage(ATarget, AKey));
   end;
 end;
 

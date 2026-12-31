@@ -46,7 +46,7 @@ type
   end;
 
   /// <summary>Sitzung „Bezeichner live mitziehen“: schreibt den Namen in alle Vorkommen und merkt Konflikte.</summary>
-  TAtlasLinkedSession = class
+  TAtlasLinkedSession = class(TInterfacedObject, IAtlasLinkedSession)
   private
     FOnRefresh: TProc;
     FOnFinish: TProc;
@@ -90,15 +90,15 @@ type
       ASkip: Integer): TAtlasTextEdits; static;
     /// <summary>Läuft eine Sitzung (gibt es Vorkommen)?</summary>
     function Active: Boolean;
-    /// <summary>Datei der Sitzung; '' ohne.</summary>
+    /// <inheritdoc/>
     function FileName: string;
-    /// <summary>Bereich des bearbeiteten Vorkommens.</summary>
+    /// <inheritdoc/>
     function PrimaryRange: TAtlasLinkedRange;
-    /// <summary>Name im bearbeiteten Vorkommen.</summary>
+    /// <inheritdoc/>
     function PrimaryName: string;
-    /// <summary>Zeilen des bekannten Stands.</summary>
+    /// <inheritdoc/>
     function Lines: TArray<string>;
-    /// <summary>Vorkommen im bekannten Stand.</summary>
+    /// <inheritdoc/>
     function Ranges: TAtlasLinkedRanges;
     /// <summary>Sitzung auf ASurface beginnen mit der Antwort des Servers (Datei AFileName, Text AText);
     /// False, wenn sie nicht mehr zum Puffer passt oder der Cursor in keinem Vorkommen steht.</summary>
@@ -116,16 +116,12 @@ type
     procedure Restore;
     /// <summary>Beendet die Sitzung und ruft AOnFinish, wenn eine lief.</summary>
     procedure Finish;
-    /// <summary>Index des bearbeiteten Vorkommens in Ranges.</summary>
-    property Primary: Integer read FPrimary;
-    /// <summary>Name zu Beginn der Sitzung.</summary>
-    property Original: string read FOriginal;
-    /// <summary>Konflikt des neuen Namens; None ohne.</summary>
-    property Problem: TAtlasLinkedProblem read FProblem;
+    /// <inheritdoc/>
+    function Problem: TAtlasLinkedProblem;
     /// <summary>Beschreibung des sichtbaren Namens bei Problem Visible.</summary>
-    property Detail: string read FDetail;
+    function Detail: string;
     /// <summary>Schreibt die Sitzung gerade selbst in den Puffer?</summary>
-    property Writing: Boolean read FWriting;
+    function Writing: Boolean;
   end;
 
 implementation
@@ -212,6 +208,21 @@ end;
 function TAtlasLinkedSession.FileName: string;
 begin
   Result := TAtlasEditSurfaces.FileNameOf(FSurface);
+end;
+
+function TAtlasLinkedSession.Problem: TAtlasLinkedProblem;
+begin
+  Result := FProblem;
+end;
+
+function TAtlasLinkedSession.Detail: string;
+begin
+  Result := FDetail;
+end;
+
+function TAtlasLinkedSession.Writing: Boolean;
+begin
+  Result := FWriting;
 end;
 
 function TAtlasLinkedSession.PrimaryRange: TAtlasLinkedRange;

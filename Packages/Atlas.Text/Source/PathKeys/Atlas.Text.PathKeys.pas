@@ -15,6 +15,8 @@ type
     /// (außer bei „\“ und „C:\“) und ohne Leerraum am Rand, Groß-/Kleinschreibung aller Buchstaben (auch Umlaute)
     /// angeglichen. Nicht zum Anzeigen oder Öffnen gedacht.</summary>
     class function KeyOf(const APath: string): string; static;
+    /// <summary>Schlüssel der Zeile ALine in der Datei APath (KeyOf, „|“, Nummer), etwa für Haltepunkte.</summary>
+    class function LineKey(const APath: string; ALine: Integer): string; static;
     /// <summary>Meinen ALeft und ARight dieselbe Datei oder denselben Ordner?</summary>
     class function Same(const ALeft, ARight: string): Boolean; static;
     /// <summary>Liegt APath unterhalb des Ordners AFolder, gleich wie tief? False für den Ordner selbst und bei leerem
@@ -149,6 +151,11 @@ begin
     Dec(mRight);
   end;
   Result := (mLeft > 0) and (mRight > 0) and IsPlain(ALeft[mLeft]) and IsPlain(ARight[mRight]);
+end;
+
+class function TPathKeys.LineKey(const APath: string; ALine: Integer): string;
+begin
+  Result := KeyOf(APath) + '|' + IntToStr(ALine);
 end;
 
 class function TPathKeys.Same(const ALeft, ARight: string): Boolean;

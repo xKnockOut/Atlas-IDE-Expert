@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeNotifyHistory,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Alle Tracker, die abgefragt werden sollen (auch doppelte; gezählt wird je Verbindung).</summary>
@@ -99,6 +100,8 @@ type
     end;
   private
     FHooks: TAtlasIssueNotifyHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FFolder: string;
     FStarted: Boolean;
     FTicker: IInterface;
@@ -131,8 +134,6 @@ type
     procedure EnsureLoaded;
     /// <summary>Sind die Meldungen an (Stand geladen)?</summary>
     function SyncEnabled: Boolean;
-    /// <summary>Gemerkten Stand speichern; Fehler nur protokolliert.</summary>
-    procedure SaveFile;
     /// <summary>Abstand der Abfrage AId; leer ohne.</summary>
     function ScheduleOf(const AId: string): TAtlasTrackerNotifySchedule;
     /// <summary>Fällige Abfragen je Tracker; AOnDemand: alle.</summary>
@@ -148,8 +149,10 @@ type
     /// <summary>Aktion „Einstellungen“ einer Meldung.</summary>
     class function SettingsAction(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify): TProc; static;
   public
-    /// <summary>AFolder: Ordner für notify.json und notify-history.json (%LOCALAPPDATA%\Atlas\issues).</summary>
-    constructor Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string);
+    /// <summary>AFolder: Ordner für notify.json und notify-history.json (%LOCALAPPDATA%\Atlas\issues). AEnvironment:
+    /// Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Meldungen starten: Takt bei der IDE anmelden; ein zweiter Aufruf wirkt nicht.</summary>
     procedure Start;
@@ -185,6 +188,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Winapi.Windows,
   System.DateUtils,
@@ -198,9 +202,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.NotifyPlan,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.NoticeText,
-  Atlas.Plugin.Settings.IssueNotify,
+  Atlas.IDE.Tracker.Framework.Notify.Names,
   Atlas.Plugin.Diagnostics.UserIdle;
 
 const
@@ -217,13 +220,13 @@ begin
 end;
 
 /// <summary>Ist der Benutzer an der IDE aktiv (ohne Angabe von Windows: ja)?</summary>
-function UserIsActive: Boolean;
+function UserIsActive(const AViews: IAtlasTrackerViews): Boolean;
 var
   mIdle: Cardinal;
 begin
   // Ohne Angabe von Windows gilt der Benutzer als aktiv (0 ms).
   TAtlasUserIdle.IdleMs(mIdle);
-  Result := TAtlasTrackerNotify.UserActive(TAtlasTrackerViews.Notice.Minimized, mIdle);
+  Result := TAtlasTrackerNotify.UserActive(AViews.Notice.Minimized, mIdle);
 end;
 
 /// <summary>Was bei den Erwähnungen von AProvider fehlt, ins Protokoll; anonym.</summary>
@@ -240,17 +243,28 @@ begin
   end;
 end;
 
+/// <summary>AFile über AFiles in AFolder speichern; Fehler nur protokolliert.</summary>
+procedure SaveFile(const AFiles: IAtlasTrackerFiles; const AFolder: string; const AFile: TAtlasTrackerNotifyFile);
+begin
+  if not TAtlasTrackerNotify.Save(AFiles, AFolder, AFile) then
+  begin
+    TAtlasGuard.Log('Issue-Meldungen: Stand nicht gespeichert');
+  end;
+end;
+
 { TAtlasIdeIssueNotify }
 
-constructor TAtlasIdeIssueNotify.Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string);
+constructor TAtlasIdeIssueNotify.Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FFolder := AFolder;
   FFile := TAtlasTrackerNotifyFile.Empty;
   FSchedules := TDictionary<string, TAtlasTrackerNotifySchedule>.Create;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
-  FHistory := TAtlasIdeIssueNotifyHistory.Create(AFolder, nil);
+  FHistory := TAtlasIdeIssueNotifyHistory.Create(AFolder, nil, AEnvironment.Files);
 end;
 
 destructor TAtlasIdeIssueNotify.Destroy;
@@ -320,7 +334,7 @@ begin
     FSchedules.AddOrSetValue(AOutcome.Job.Id, mSchedule);
     if TAtlasNotifyPlan.KeepRejection(FFile, AOutcome.Job.Id, AOutcome.Job.Poll, NowUtc) then
     begin
-      SaveFile;
+      SaveFile(FEnvironment.Files, FFolder, FFile);
     end;
     Exit;
   end;
@@ -332,7 +346,7 @@ begin
   mNotices := TAtlasTrackerNotify.Summarize(mChanges, TAtlasNotifyPlan.NoticeLimit(FHistory.Active), mRest);
   TAtlasTrackerNotify.MarkUnseen(mConnection, Copy(mNotices, 0, TAtlasTrackerNotify.cMaxNotices));
   FFile.Put(mConnection);
-  SaveFile;
+  SaveFile(FEnvironment.Files, FFolder, FFile);
   LogMentions(AOutcome.Job.Target.Provider, AOutcome.Job.Poll);
   // Anonym: Anbieter und Anzahl.
   TAtlasGuard.Log(Format('Issue-Meldungen: %s, %d Issues geändert', [AOutcome.Job.Target.Provider,
@@ -492,7 +506,7 @@ begin
   // Eingeblendet wird nur die neueste.
   if mMode = TAtlasNotificationMode.Show then
   begin
-    TAtlasTrackerViews.Notice.ShowNotice(mContent.Title, mContent.Text, mCaption, mContent.Person, OpenAction(Self,
+    FEnvironment.Views.Notice.ShowNotice(mContent.Title, mContent.Text, mCaption, mContent.Person, OpenAction(Self,
       Self, mContent.Target, ANotices[0].Key, mContent.Anchor, mContent.Exact));
   end;
 end;
@@ -509,7 +523,7 @@ begin
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Warning,
     mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, mRun)]) = TAtlasNotificationMode.Show then
   begin
-    TAtlasTrackerViews.Notice.ShowNotice(mTitle, mText, mCaption, Default(TAtlasTrackerUser), mRun);
+    FEnvironment.Views.Notice.ShowNotice(mTitle, mText, mCaption, Default(TAtlasTrackerUser), mRun);
   end;
 end;
 
@@ -546,7 +560,7 @@ begin
     Exit;
   end;
   FLoaded := True;
-  FFile := TAtlasTrackerNotify.Load(FFolder);
+  FFile := TAtlasTrackerNotify.Load(FEnvironment.Files, FFolder);
 end;
 
 function TAtlasIdeIssueNotify.SyncEnabled: Boolean;
@@ -560,18 +574,10 @@ begin
   end;
   FSchedules.Clear;
   Inc(FGeneration);
-  SaveFile;
+  SaveFile(FEnvironment.Files, FFolder, FFile);
   if Assigned(FHooks.Changed) then
   begin
     FHooks.Changed();
-  end;
-end;
-
-procedure TAtlasIdeIssueNotify.SaveFile;
-begin
-  if not TAtlasTrackerNotify.Save(FFolder, FFile) then
-  begin
-    TAtlasGuard.Log('Issue-Meldungen: Stand nicht gespeichert');
   end;
 end;
 
@@ -627,7 +633,7 @@ begin
     Exit;
   end;
   mNowMs := GetTickCount64;
-  mActive := UserIsActive;
+  mActive := UserIsActive(FEnvironment.Views);
   mAdded := False;
   mIds := THashSet<string>.Create;
   try
@@ -668,7 +674,7 @@ begin
   end;
   if mAdded then
   begin
-    SaveFile;
+    SaveFile(FEnvironment.Files, FFolder, FFile);
   end;
 end;
 
@@ -779,15 +785,15 @@ begin
     end,
     function(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture
     begin
-      Result := TAtlasTrackerViews.Notice.PictureOf(APerson);
+      Result := mOwner.FEnvironment.Views.Notice.PictureOf(APerson);
     end);
-  TAtlasTrackerViews.Notice.WatchPictures(
+  FEnvironment.Views.Notice.WatchPictures(
     procedure
     begin
       mOwner.FHistory.PicturesChanged;
     end);
   FHistory.Apply(TAtlasTrackerIssuesSettings.Current.IssuesNotifyHistoryDays);
-  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+  FTicker := FEnvironment.Views.Host.StartTicker(cTickMs,
     procedure
     begin
       mOwner.Tick;
@@ -802,8 +808,8 @@ begin
   end;
   FStarted := False;
   FTicker := nil;
-  TAtlasTrackerViews.Notice.WatchPictures(nil);
-  TAtlasTrackerViews.Notice.CloseNotice;
+  FEnvironment.Views.Notice.WatchPictures(nil);
+  FEnvironment.Views.Notice.CloseNotice;
   FHistory.Stop;
   // Die Abfrage endet mit der Zeitgrenze des Transports; kurz warten, dann sich selbst überlassen.
   FWorker.Stop(TAtlasShutdown.cStopMs);
@@ -833,7 +839,7 @@ begin
   FSchedules.Clear;
   if TAtlasNotifyPlan.ForgetLogins(FFile) then
   begin
-    SaveFile;
+    SaveFile(FEnvironment.Files, FFolder, FFile);
   end;
 end;
 
@@ -890,7 +896,7 @@ begin
     Exit;
   end;
   FFile.Put(mConnection);
-  SaveFile;
+  SaveFile(FEnvironment.Files, FFolder, FFile);
   if Assigned(FHooks.Changed) then
   begin
     FHooks.Changed();
@@ -930,7 +936,7 @@ begin
       // Eine laufende Abfrage fragt noch ab dem Stand von vorher, vielleicht dem eines anderen Benutzers.
       Inc(FGeneration);
     end;
-    SaveFile;
+    SaveFile(FEnvironment.Files, FFolder, FFile);
   end;
 end;
 

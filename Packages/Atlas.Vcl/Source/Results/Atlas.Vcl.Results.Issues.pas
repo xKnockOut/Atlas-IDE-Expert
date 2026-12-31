@@ -16,6 +16,13 @@ type
   /// <summary>Issue bzw. Commit (#1275) der Liste AList gewählt; AId wie in TAtlasResultIssue bzw.
   /// TAtlasResultCommit.</summary>
   TAtlasResultsIssueAction = reference to procedure(AList, AId: Integer);
+  /// <summary>Was Klicks auf eine Issue-Liste (#1275) tun; ein leeres Feld lässt es aus.</summary>
+  TAtlasIssueActions = record
+    /// <summary>Issue öffnen.</summary>
+    Open: TAtlasResultsIssueAction;
+    /// <summary>Commit unter einem Issue zeigen.</summary>
+    Commit: TAtlasResultsIssueAction;
+  end;
 
   TAtlasResultsIssuesPart = class(TAtlasResultsPart)
   private type

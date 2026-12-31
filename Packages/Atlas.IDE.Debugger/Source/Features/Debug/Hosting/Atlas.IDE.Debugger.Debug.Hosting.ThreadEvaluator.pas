@@ -15,6 +15,9 @@
 ///     „Variablen“) über die Fabrik der Komposition, die
 ///     TAtlasIdeDebugThreadEvaluator erzeugt; in den Tests ersetzt durch eine
 ///     Fälschung.
+///   - TAtlasIdeInternalEvaluator: die Rückrufe von TAtlasIdeDebugEvaluator, jede
+///     Auswertung als eigene. Für alle, die mit Zeitlimit warten und Aufrufe
+///     erlauben (Datenmenge als Tabelle, eigene Wertdarstellung, #4571).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
 
@@ -23,6 +26,7 @@ interface
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
 
 type
@@ -73,10 +77,25 @@ type
       out AResult: string): Boolean;
   end;
 
+  /// <summary>Rückrufe von TAtlasIdeDebugEvaluator als eigene Auswertungen der Debug-Sitzung.</summary>
+  TAtlasIdeInternalEvaluator = class
+  public
+    /// <summary>Wie TAtlasIdeDebugEvaluator.Context (alle Auswertungen zusammen haben ABudgetMs); Zustandswechsel bei
+    /// erlaubten Aufrufen gelten nicht als Weiterlaufen. Bleibt das Programm in einem Aufruf stehen (Exception,
+    /// Haltepunkt), ist das danach ein neuer Halt.</summary>
+    class function Context(ABudgetMs: Integer): TAtlasVisualizerContext; static;
+    /// <summary>Wert von AExpression an AFileName, ALine (1-basiert) ohne Nebenwirkungen. Eine verzögerte Antwort
+    /// (LLDB) wartet er höchstens ATimeoutMs ab; kommt kein Wert, bleibt es bei Pending.</summary>
+    class function ValueAt(const AExpression, AFileName: string; ALine, ATimeoutMs: Integer): TAtlasDebugValue; static;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
+  ToolsAPI,
+  Atlas.Plugin.Settings.VisualizerKinds,
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 /// <summary>Verzögerten Wert an ADone, nachdem die eigene Auswertung von AOwner geendet hat; eigene Routine:
@@ -95,6 +114,93 @@ begin
         mDone(AValue);
       end;
     end;
+end;
+
+/// <summary>Stelle des angehaltenen Threads als Text; '' ohne.</summary>
+function StoppedPlace: string;
+var
+  mThread: IOTAThread;
+begin
+  Result := '';
+  mThread := TAtlasIdeDebugSession.StoppedThread;
+  if mThread <> nil then
+  begin
+    Result := mThread.CurrentFile + '|' + IntToStr(Int64(mThread.CurrentLine));
+  end;
+end;
+
+/// <summary>AExpression über AEval als eigene Auswertung der Sitzung; hält ein Aufruf woanders an, wird dieser Halt
+/// nachgeholt.</summary>
+function EvaluateInternal(const AEval: TAtlasVisualizerEval; const AExpression: string;
+  AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean;
+var
+  mCalls: Boolean;
+  mPlace: string;
+begin
+  mCalls := AEvaluation = TAtlasVisualizerEvaluation.Calls;
+  mPlace := '';
+  if mCalls then
+  begin
+    mPlace := StoppedPlace;
+  end;
+  TAtlasIdeDebugSession.BeginInternal;
+  try
+    Result := AEval(AExpression, AEvaluation, AText);
+  finally
+    TAtlasIdeDebugSession.EndInternal;
+  end;
+  // Ein Aufruf ohne Wert scheitert auch, ohne dass das Programm in ihm stehen bleibt: Dann steht es wieder hier.
+  if mCalls and not Result and (StoppedPlace <> mPlace) then
+  begin
+    TAtlasIdeDebugSession.CatchUpStop;
+  end;
+end;
+
+/// <summary>AEval als Rückruf über EvaluateInternal; eigene Routine: fängt nur, was sie braucht.</summary>
+function InternalEval(const AEval: TAtlasVisualizerEval): TAtlasVisualizerEval;
+var
+  mEval: TAtlasVisualizerEval;
+begin
+  mEval := AEval;
+  Result :=
+    function(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean
+    begin
+      Result := EvaluateInternal(mEval, AExpression, AEvaluation, AText);
+    end;
+end;
+
+{ TAtlasIdeInternalEvaluator }
+
+class function TAtlasIdeInternalEvaluator.Context(ABudgetMs: Integer): TAtlasVisualizerContext;
+begin
+  Result := TAtlasIdeDebugEvaluator.Context(ABudgetMs);
+  Result.Eval := InternalEval(Result.Eval);
+end;
+
+class function TAtlasIdeInternalEvaluator.ValueAt(const AExpression, AFileName: string;
+  ALine, ATimeoutMs: Integer): TAtlasDebugValue;
+var
+  mText: string;
+begin
+  TAtlasIdeDebugSession.BeginInternal;
+  try
+    Result := TAtlasIdeDebugValues.EvaluateNow(AExpression, AFileName, ALine);
+    if Result.State <> TAtlasDebugValueState.Pending then
+    begin
+      Exit;
+    end;
+    if TAtlasIdeDebugEvaluator.EvaluateIn(TAtlasIdeDebugValues.StoppedThread, AExpression,
+      TAtlasIdeEvaluatePlace.Create(AFileName, ALine), TAtlasVisualizerEvaluation.Fields, ATimeoutMs, mText) then
+    begin
+      Result := TAtlasDebugValue.Evaluated(AExpression, mText);
+    end
+    else if mText <> '' then
+    begin
+      Result := TAtlasDebugValue.Failed(AExpression, mText);
+    end;
+  finally
+    TAtlasIdeDebugSession.EndInternal;
+  end;
 end;
 
 { TAtlasIdeDebugThreadValues }

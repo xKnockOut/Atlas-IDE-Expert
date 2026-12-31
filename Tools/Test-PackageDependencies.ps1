@@ -177,7 +177,7 @@ try {
 
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
         Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @(
-            'Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
+            'Atlas.Plugin.Projects.PathMacros', 'Atlas.IDE.Base.Foundation.Rules')
         Add-KnownUnused 'Atlas.IDE.Analysis.Shell.Probe'
     }
 
@@ -295,15 +295,13 @@ try {
     }
 
     Test-Passes 'Modul nach Host-Rollen und Hosted-Features' {
-        # AtCaret bindet nur dieses Modul ein; ohne Verwender meldete die Prüfung die Unit.
         Clear-Package 'Atlas.IDE.Help'
         Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Composition',
             'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Composition' @('Atlas.IDE.Help.Topics.Links')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Contract' @()
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
-            'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher',
-            'Atlas.Plugin.Problems.AtCaret')
+            'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Hosting.Pages' @('Vcl.Forms', 'ToolsAPI', 'Atlas.IDE.Help.Topics.Contract')
     }
 

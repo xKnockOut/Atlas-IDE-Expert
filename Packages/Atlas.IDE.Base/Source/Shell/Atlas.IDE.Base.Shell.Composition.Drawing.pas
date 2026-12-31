@@ -39,6 +39,8 @@ function GutterMarksStarted: Boolean;
 procedure StartExitPoints;
 /// <summary>Austrittspunkte (#698) abmelden.</summary>
 procedure StopExitPoints;
+/// <summary>Laufen die Austrittspunkte (#698)?</summary>
+function ExitPointsStarted: Boolean;
 
 implementation
 
@@ -59,6 +61,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.ToolsApi.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.ToolsApi.Problems.Service,
@@ -385,6 +388,11 @@ end;
 procedure StopExitPoints;
 begin
   TAtlasIdeExitPoints.Uninstall;
+end;
+
+function ExitPointsStarted: Boolean;
+begin
+  Result := TAtlasIdeExitPoints.Installed;
 end;
 
 end.

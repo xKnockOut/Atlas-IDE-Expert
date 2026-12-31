@@ -12,6 +12,9 @@
 ///   Codezeile verschieben): MoveTo legt den Haltepunkt an der neuen Zeile mit
 ///   allen Eigenschaften neu an und entfernt den alten; steht dort schon einer,
 ///   bleibt der und der alte fällt weg.
+/// - Was an der Zeile eines Haltepunkts hängt (Regeln, Etiketten), erfährt über
+///   SetMoveHandler von jedem Umzug (#4570): MoveTo meldet ihn selbst, NotifyMoved
+///   den, den die IDE beim Bearbeiten ausgeführt hat.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Breakpoints;
 
@@ -19,10 +22,28 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
+  /// <summary>Eigenschaften eines Haltepunkts für PropsOf und ApplyProps.</summary>
+  TAtlasBreakpointProps = Atlas.IDE.Debugger.Debug.Contract.BreakpointSets.TAtlasBreakpointProps;
+
+  /// <summary>Haltepunkt in AFileName von AFromLine nach AToLine gezogen (Zeilen ab 0).</summary>
+  TAtlasBreakpointMoved = reference to procedure(const AFileName: string; AFromLine, AToLine: Integer);
+
   TAtlasIdeBreakpoints = class
+  private type
+    /// <summary>Angemeldeter Empfänger der Umzüge.</summary>
+    TMoveHandler = record
+      Name: string;
+      OnMoved: TAtlasBreakpointMoved;
+    end;
+  private class var
+    FMoveHandlers: TArray<TMoveHandler>;
+    /// <summary>Ruft einen Empfänger geschützt auf.</summary>
+    class procedure CallMoved(const AHandler: TAtlasBreakpointMoved; const AFileName: string; AFromLine,
+      AToLine: Integer); static;
   public
     /// <summary>Laufender oder angehaltener Prozess; nil ohne.</summary>
     class function CurrentProcess: IOTAProcess; static;
@@ -42,10 +63,22 @@ type
       static;
     /// <summary>Quelltext-Haltepunkt an AFileName/ALine (ab 0); nil ohne.</summary>
     class function Find(const AFileName: string; ALine: Integer): IOTABreakpoint; static;
+    /// <summary>Steht an AFileName/ALine (ab 0) ein aktiver Haltepunkt, der nicht zur Gruppe AGroup gehört (vom
+    /// Benutzer oder einer anderen Funktion)?</summary>
+    class function ForeignAt(const AFileName: string; ALine: Integer; const AGroup: string): Boolean; static;
     /// <summary>ABreakpoint auf ALine (ab 0) derselben Datei: neu anlegen mit Bedingung, Durchlaufzähler,
     /// Gruppe, Aktionen und Aktiv-Zustand, alten entfernen. Ergebnis: der Haltepunkt an der neuen Zeile (auch ein
-    /// schon vorhandener); nil, wenn es nicht ging (der alte bleibt dann).</summary>
+    /// schon vorhandener); nil, wenn es nicht ging (der alte bleibt dann). Meldet den Umzug (NotifyMoved).</summary>
     class function MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint; static;
+    /// <summary>Empfänger AName für Umzüge anmelden bzw. ersetzen; AHandler nil meldet ihn ab.</summary>
+    class procedure SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved); static;
+    /// <summary>Meldet den Umzug eines Haltepunkts in AFileName von AFromLine nach AToLine (ab 0) an alle Empfänger.
+    /// </summary>
+    class procedure NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer); static;
+    /// <summary>Alle Eigenschaften von ABreakpoint außer Datei und Zeile.</summary>
+    class function PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps; static;
+    /// <summary>Setzt die Eigenschaften AProps an ABreakpoint, den Aktiv-Zustand zuletzt.</summary>
+    class procedure ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps); static;
     /// <summary>Eigenschaften außer Datei und Zeile von ASource nach ATarget.</summary>
     class procedure CopyProperties(const ASource, ATarget: IOTABreakpoint); static;
     /// <summary>Entfernt die Haltepunkte in ABreakpoints und leert die Liste.</summary>
@@ -185,10 +218,35 @@ begin
   end;
 end;
 
+class function TAtlasIdeBreakpoints.ForeignAt(const AFileName: string; ALine: Integer;
+  const AGroup: string): Boolean;
+var
+  mServices: IOTADebuggerServices;
+  mIndex: Integer;
+  mExisting: IOTASourceBreakpoint;
+begin
+  Result := False;
+  mServices := TAtlasIdeDebugger.Services;
+  if mServices = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mServices.SourceBkptCount - 1 do
+  begin
+    mExisting := mServices.SourceBkpts[mIndex];
+    if (mExisting <> nil) and mExisting.Enabled and (mExisting.LineNumber = ALine + 1) and
+      TPathKeys.Same(mExisting.FileName, AFileName) and not SameText(mExisting.GroupName, AGroup) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 class function TAtlasIdeBreakpoints.MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint;
 var
   mServices: IOTADebuggerServices;
   mFileName: string;
+  mFromLine: Integer;
 begin
   Result := nil;
   mServices := TAtlasIdeDebugger.Services;
@@ -197,6 +255,7 @@ begin
     Exit;
   end;
   mFileName := ABreakpoint.FileName;
+  mFromLine := ABreakpoint.LineNumber - 1;
   if ABreakpoint.LineNumber = ALine + 1 then
   begin
     Exit(ABreakpoint);
@@ -229,25 +288,92 @@ begin
         TAtlasGuard.Log('Debugger: Haltepunkt nicht entfernt: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
       end;
     end;
+    NotifyMoved(mFileName, mFromLine, ALine);
   end;
+end;
+
+class procedure TAtlasIdeBreakpoints.SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved);
+var
+  mKept: TArray<TMoveHandler>;
+  mHandler, mNew: TMoveHandler;
+begin
+  mKept := nil;
+  for mHandler in FMoveHandlers do
+  begin
+    if mHandler.Name <> AName then
+    begin
+      mKept := mKept + [mHandler];
+    end;
+  end;
+  if Assigned(AHandler) then
+  begin
+    mNew.Name := AName;
+    mNew.OnMoved := AHandler;
+    mKept := mKept + [mNew];
+  end;
+  FMoveHandlers := mKept;
+end;
+
+class procedure TAtlasIdeBreakpoints.CallMoved(const AHandler: TAtlasBreakpointMoved; const AFileName: string;
+  AFromLine, AToLine: Integer);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Debugger,
+    procedure
+    begin
+      AHandler(AFileName, AFromLine, AToLine);
+    end);
+end;
+
+class procedure TAtlasIdeBreakpoints.NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer);
+var
+  mHandler: TMoveHandler;
+begin
+  for mHandler in FMoveHandlers do
+  begin
+    CallMoved(mHandler.OnMoved, AFileName, AFromLine, AToLine);
+  end;
+end;
+
+class function TAtlasIdeBreakpoints.PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps;
+begin
+  Result := TAtlasBreakpointProps.Default;
+  Result.Enabled := ABreakpoint.Enabled;
+  Result.Condition := ABreakpoint.Expression;
+  Result.PassCount := ABreakpoint.PassCount;
+  Result.Group := ABreakpoint.GroupName;
+  Result.DoBreak := ABreakpoint.DoBreak;
+  Result.LogMessage := ABreakpoint.LogMessage;
+  Result.EvalExpression := ABreakpoint.EvalExpression;
+  Result.LogResult := ABreakpoint.LogResult;
+  Result.EnableGroup := ABreakpoint.EnableGroup;
+  Result.DisableGroup := ABreakpoint.DisableGroup;
+  Result.HandleExceptions := ABreakpoint.DoHandleExceptions;
+  Result.IgnoreExceptions := ABreakpoint.DoIgnoreExceptions;
+  Result.StackFrames := ABreakpoint.StackFramesToLog;
+  Result.ThreadCondition := ABreakpoint.ThreadCondition;
+end;
+
+class procedure TAtlasIdeBreakpoints.ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps);
+begin
+  ABreakpoint.Expression := AProps.Condition;
+  ABreakpoint.PassCount := AProps.PassCount;
+  ABreakpoint.GroupName := AProps.Group;
+  ABreakpoint.DoBreak := AProps.DoBreak;
+  ABreakpoint.LogMessage := AProps.LogMessage;
+  ABreakpoint.EvalExpression := AProps.EvalExpression;
+  ABreakpoint.LogResult := AProps.LogResult;
+  ABreakpoint.EnableGroup := AProps.EnableGroup;
+  ABreakpoint.DisableGroup := AProps.DisableGroup;
+  ABreakpoint.DoHandleExceptions := AProps.HandleExceptions;
+  ABreakpoint.DoIgnoreExceptions := AProps.IgnoreExceptions;
+  ABreakpoint.StackFramesToLog := AProps.StackFrames;
+  ABreakpoint.ThreadCondition := AProps.ThreadCondition;
+  ABreakpoint.Enabled := AProps.Enabled;
 end;
 
 class procedure TAtlasIdeBreakpoints.CopyProperties(const ASource, ATarget: IOTABreakpoint);
 begin
-  ATarget.Expression := ASource.Expression;
-  ATarget.PassCount := ASource.PassCount;
-  ATarget.GroupName := ASource.GroupName;
-  ATarget.DoBreak := ASource.DoBreak;
-  ATarget.LogMessage := ASource.LogMessage;
-  ATarget.EvalExpression := ASource.EvalExpression;
-  ATarget.LogResult := ASource.LogResult;
-  ATarget.EnableGroup := ASource.EnableGroup;
-  ATarget.DisableGroup := ASource.DisableGroup;
-  ATarget.DoHandleExceptions := ASource.DoHandleExceptions;
-  ATarget.DoIgnoreExceptions := ASource.DoIgnoreExceptions;
-  ATarget.StackFramesToLog := ASource.StackFramesToLog;
-  ATarget.ThreadCondition := ASource.ThreadCondition;
-  ATarget.Enabled := ASource.Enabled;
+  ApplyProps(ATarget, PropsOf(ASource));
 end;
 
 /// <summary>ABreakpoint entfernen; schon vom Benutzer gelöscht ist kein Fehler.</summary>

@@ -61,9 +61,7 @@ uses
 const
   /// <summary>So viele Felder und Properties, bis „+ n weitere …“ geklickt ist.</summary>
   cFieldRows = 10;
-  /// <summary>Bei 96 dpi: Abstand der Zeilen, vor dem deklarierenden Typ und vor dem Zusatz.</summary>
-  cRowGap = 3;
-  cDeclaredGap = 8;
+  /// <summary>Bei 96 dpi: Abstand vor dem Zusatz.</summary>
   cDetailGap = 6;
 
 { TAtlasHoverTypeMembersPainter }
@@ -127,7 +125,7 @@ begin
   Result := FRight - Width(mSmallMonoFace, AMember.DeclaringType);
   AddText(Result, FY + (ARowHeight - Height(mSmallMonoFace)) div 2, AMember.DeclaringType, mSmallMonoFace,
     FColors.Muted);
-  Dec(Result, Scale(cDeclaredGap));
+  Dec(Result, Scale(cHoverDeclaredGap));
 end;
 
 procedure TAtlasHoverTypeMembersPainter.FieldRow(const AMember: TAtlasHoverTypeMember; ATypeX: Integer);
@@ -148,7 +146,7 @@ begin
     AddText(mX, FY + (Height(mMonoFace) - Height(mSmallFace)) div 2, Clipped(mSmallFace, AMember.Detail,
       mLimit - mX), mSmallFace, FColors.Muted);
   end;
-  Inc(FY, Height(mMonoFace) + Scale(cRowGap));
+  Inc(FY, Height(mMonoFace) + Scale(cHoverRowGap));
 end;
 
 procedure TAtlasHoverTypeMembersPainter.FieldRows;
@@ -207,7 +205,7 @@ begin
   begin
     mCaption := mCaption + ' ▸';
   end;
-  Inc(FY, Scale(cRowGap));
+  Inc(FY, Scale(cHoverRowGap));
   mCell := Rect(FLeft, FY, FLeft + Width(mHeadFace, mCaption), FY + Height(mHeadFace));
   mItem := NewItem(TAtlasHoverItemKind.Text, mCell, FColors.Muted);
   mItem.Text := mCaption;
@@ -226,7 +224,7 @@ begin
     mMember := FData.Facts.TypeMembers.Members[mIndex];
     mLimit := DeclaringCell(mMember, Height(mMonoFace));
     JumpCell(FLeft, Clipped(mMonoFace, mMember.Signature, mLimit - FLeft), mMonoFace, FColors.Text, mMember.Jump);
-    Inc(FY, Height(mMonoFace) + Scale(cRowGap));
+    Inc(FY, Height(mMonoFace) + Scale(cHoverRowGap));
   end;
 end;
 
@@ -236,18 +234,18 @@ var
   mText: string;
 begin
   mSmallFace := TAtlasHoverFace.Create(TAtlasHoverFont.SmallUi, False, False);
-  Inc(FY, Scale(cRowGap));
+  Inc(FY, Scale(cHoverRowGap));
   if Length(FData.Facts.TypeMembers.Interfaces) > 0 then
   begin
     mText := Format(FInput.Texts.Facts.MembersImplements, [string.Join(', ', FData.Facts.TypeMembers.Interfaces)]);
     AddText(FLeft, FY, Clipped(mSmallFace, mText, FRight - FLeft), mSmallFace, FColors.Muted);
-    Inc(FY, Height(mSmallFace) + Scale(cRowGap));
+    Inc(FY, Height(mSmallFace) + Scale(cHoverRowGap));
   end;
   if FData.Facts.TypeMembers.Omitted > 0 then
   begin
     AddText(FLeft, FY, Format(FInput.Texts.Facts.MembersOmitted, [FData.Facts.TypeMembers.Omitted]), mSmallFace,
       FColors.Muted);
-    Inc(FY, Height(mSmallFace) + Scale(cRowGap));
+    Inc(FY, Height(mSmallFace) + Scale(cHoverRowGap));
   end;
   // Komponenten: zurück zur published-Ansicht.
   if Length(FData.Members) > 0 then

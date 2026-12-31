@@ -24,10 +24,11 @@ uses
   Atlas.IDE.Editor.Hover.Contract.Rules;
 
 type
+  /// <summary>Wächter über das Help-Insight-Fenster.</summary>
   TAtlasIdeHelpInsightGuard = class
   private
     FHook: THandle;
-    FRules: IAtlasHoverRules;
+    FRules: IAtlasHelpInsightRules;
     FOwnTooltip: TFunc<Boolean>;
     FTopFile: TFunc<string>;
     FHandles: TFunc<string, Boolean>;
@@ -36,7 +37,7 @@ type
   public
     /// <summary>Haken anlegen; nur im Hauptthread. AOwnTooltip: zeigt Atlas den Tooltip selbst? ATopFile: Datei im
     /// obersten Editor ('' ohne); AHandles: bedient Atlas diese Datei? ARules entscheidet.</summary>
-    constructor Create(const ARules: IAtlasHoverRules; const AOwnTooltip: TFunc<Boolean>;
+    constructor Create(const ARules: IAtlasHelpInsightRules; const AOwnTooltip: TFunc<Boolean>;
       const ATopFile: TFunc<string>; const AHandles: TFunc<string, Boolean>);
     destructor Destroy; override;
     /// <summary>Die Maus steht im Editor mit AFileName (aus der Mausbewegung des Hovers).</summary>
@@ -91,7 +92,7 @@ end;
 
 { TAtlasIdeHelpInsightGuard }
 
-constructor TAtlasIdeHelpInsightGuard.Create(const ARules: IAtlasHoverRules; const AOwnTooltip: TFunc<Boolean>;
+constructor TAtlasIdeHelpInsightGuard.Create(const ARules: IAtlasHelpInsightRules; const AOwnTooltip: TFunc<Boolean>;
   const ATopFile: TFunc<string>; const AHandles: TFunc<string, Boolean>);
 begin
   inherited Create;

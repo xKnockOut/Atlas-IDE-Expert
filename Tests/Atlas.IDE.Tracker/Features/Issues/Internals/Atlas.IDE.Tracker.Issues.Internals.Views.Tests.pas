@@ -6,13 +6,22 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Tracker.Issues.Internals.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerViewsTests = class
+  strict private
+    /// <summary>Prüfling; gehört FViewsRef.</summary>
+    FViews: TAtlasTrackerViews;
+    /// <summary>Hält FViews.</summary>
+    FViewsRef: IAtlasTrackerViews;
   public
+    [Setup]
+    procedure Setup;
     [TearDown]
     procedure TearDown;
     [Test]
@@ -74,9 +83,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
   /// <summary>Zählt, was an die Einblendung geht.</summary>
@@ -245,19 +252,27 @@ end;
 
 { TAtlasTrackerViewsTests }
 
+procedure TAtlasTrackerViewsTests.Setup;
+begin
+  FViews := TAtlasTrackerViews.Create;
+  FViewsRef := FViews;
+end;
+
 procedure TAtlasTrackerViewsTests.TearDown;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  FViews.Use(Default(TAtlasTrackerWindows));
+  FViews := nil;
+  FViewsRef := nil;
 end;
 
 procedure TAtlasTrackerViewsTests.WithoutWindowsNothingIsOpen;
 begin
-  Assert.IsNull(TAtlasTrackerViews.Board);
-  Assert.IsNull(TAtlasTrackerViews.BoardView);
-  Assert.IsNull(TAtlasTrackerViews.Flow);
-  Assert.IsNull(TAtlasTrackerViews.FlowView);
-  Assert.IsNull(TAtlasTrackerViews.IssueView);
-  Assert.IsFalse(Assigned(TAtlasTrackerViews.Services.Registry));
+  Assert.IsNull(FViews.Board);
+  Assert.IsNull(FViews.BoardView);
+  Assert.IsNull(FViews.Flow);
+  Assert.IsNull(FViews.FlowView);
+  Assert.IsNull(FViews.IssueView);
+  Assert.IsFalse(Assigned(FViews.Services.Registry));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentPromptsAnswerNo;
@@ -265,7 +280,7 @@ var
   mPrompts: IAtlasTrackerPrompts;
   mValue, mUser, mToken: string;
 begin
-  mPrompts := TAtlasTrackerViews.Prompts;
+  mPrompts := FViews.Prompts;
   Assert.IsNotNull(mPrompts);
   mValue := 'alt';
   mUser := 'u';
@@ -285,7 +300,7 @@ procedure TAtlasTrackerViewsTests.SilentHostIsInert;
 var
   mHost: IAtlasTrackerHost;
 begin
-  mHost := TAtlasTrackerViews.Host;
+  mHost := FViews.Host;
   Assert.IsNotNull(mHost);
   Assert.IsNull(mHost.StartTicker(1000, procedure begin end), 'kein Takt');
   Assert.IsFalse(mHost.AppActive);
@@ -302,17 +317,17 @@ var
 begin
   mIndex := 5;
   Assert.AreEqual<TAtlasTimeDecision>(TAtlasTimeDecision.Later,
-    TAtlasTrackerViews.Time.Book(Default(TAtlasTimeRequest), nil, nil, mItem));
+    FViews.Time.Book(Default(TAtlasTimeRequest), nil, nil, mItem));
   Assert.AreEqual<TAtlasTimeListAction>(TAtlasTimeListAction.Close,
-    TAtlasTrackerViews.Time.ChooseOpen(nil, nil, mIndex));
+    FViews.Time.ChooseOpen(nil, nil, mIndex));
   Assert.AreEqual(-1, mIndex);
   mEntry := 5;
   mComment := 'x';
-  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskState('ATL-1', nil, nil, nil, mEntry, mComment));
+  Assert.IsFalse(FViews.Workflow.AskState('ATL-1', nil, nil, nil, mEntry, mComment));
   Assert.AreEqual(-1, mEntry);
   Assert.AreEqual('', mComment);
   mComment := 'x';
-  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskComment('Kommentar zu „Priorität“', nil, mComment));
+  Assert.IsFalse(FViews.Workflow.AskComment('Kommentar zu „Priorität“', nil, mComment));
   Assert.AreEqual('x', mComment, 'die Vorgabe bleibt');
 end;
 
@@ -324,16 +339,16 @@ var
 begin
   mTitle := 'x';
   mDescription := 'y';
-  Assert.IsFalse(TAtlasTrackerViews.Links.Subtask('ATL-1', 'ATL', mTitle, mDescription));
+  Assert.IsFalse(FViews.Links.Subtask('ATL-1', 'ATL', mTitle, mDescription));
   Assert.AreEqual('', mTitle);
   Assert.AreEqual('', mDescription);
   mOther := 'z';
-  Assert.IsFalse(TAtlasTrackerViews.Links.LinkIssue('ATL-1', Default(TAtlasLinkKeyForm), mKind, mOther));
+  Assert.IsFalse(FViews.Links.LinkIssue('ATL-1', Default(TAtlasLinkKeyForm), mKind, mOther));
   Assert.AreEqual('', mOther);
-  Assert.AreEqual<TAtlasBlockedChoice>(TAtlasBlockedChoice.Cancel, TAtlasTrackerViews.Links.AskBlocked(nil));
+  Assert.AreEqual<TAtlasBlockedChoice>(TAtlasBlockedChoice.Cancel, FViews.Links.AskBlocked(nil));
   mDontAsk := True;
   Assert.AreEqual<TAtlasSprintAnswer>(TAtlasSprintAnswer.Cancel,
-    TAtlasTrackerViews.Links.AskSprint('ATL-1', 'Titel', Default(TAtlasTrackerSprintRef), mDontAsk));
+    FViews.Links.AskSprint('ATL-1', 'Titel', Default(TAtlasTrackerSprintRef), mDontAsk));
   Assert.IsFalse(mDontAsk);
 end;
 
@@ -343,7 +358,7 @@ var
 begin
   mAnswer.Target := 3;
   mAnswer.Checked := TArray<Integer>.Create(0, 1);
-  Assert.IsFalse(TAtlasTrackerViews.Versions.AskMove(Default(TAtlasTrackerVersionMoveAsk), mAnswer));
+  Assert.IsFalse(FViews.Versions.AskMove(Default(TAtlasTrackerVersionMoveAsk), mAnswer));
   Assert.AreEqual(0, Integer(Length(mAnswer.Checked)));
 end;
 
@@ -351,15 +366,15 @@ procedure TAtlasTrackerViewsTests.SilentAttachAndReviewDoNothing;
 var
   mAnswer: TAtlasAttachAnswer;
 begin
-  Assert.AreEqual('', TAtlasTrackerViews.Attach.LaunchProject);
-  Assert.IsFalse(TAtlasTrackerViews.Attach.Ask(Default(TAtlasAttachAsk), mAnswer));
-  Assert.AreEqual(0, TAtlasTrackerViews.Attach.CopyImages(nil, 4));
-  Assert.IsNull(TAtlasTrackerViews.Review.Open(Default(TAtlasReviewAsk)), 'kein Dialog');
+  Assert.AreEqual('', FViews.Attach.LaunchProject);
+  Assert.IsFalse(FViews.Attach.Ask(Default(TAtlasAttachAsk), mAnswer));
+  Assert.AreEqual(0, FViews.Attach.CopyImages(nil, 4));
+  Assert.IsNull(FViews.Review.Open(Default(TAtlasReviewAsk)), 'kein Dialog');
 end;
 
 procedure TAtlasTrackerViewsTests.SilentFinishHasNoDialog;
 begin
-  Assert.IsNull(TAtlasTrackerViews.Finish.Open(Default(TAtlasFinishResult), Default(TAtlasFinishDialogEvents)));
+  Assert.IsNull(FViews.Finish.Open(Default(TAtlasFinishResult), Default(TAtlasFinishDialogEvents)));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentBulkKeepsTheSelection;
@@ -369,7 +384,7 @@ begin
   mRequest := Default(TAtlasBulkRequest);
   mRequest.Issues := TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-1', 'a'),
     TAtlasBulkIssue.Create('ATL-2', 'b'));
-  Assert.AreEqual('ATL-1,ATL-2', string.Join(',', TAtlasTrackerViews.Bulk.Execute(mRequest, nil).Stay));
+  Assert.AreEqual('ATL-1,ATL-2', string.Join(',', FViews.Bulk.Execute(mRequest, nil).Stay));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentNewIssueIsNotConfigured;
@@ -378,7 +393,7 @@ var
   mStartNow: Boolean;
 begin
   mStartNow := True;
-  Assert.IsFalse(TAtlasTrackerViews.NewIssue.Execute(Default(TAtlasNewIssueSetup), nil, nil, mResult, mStartNow));
+  Assert.IsFalse(FViews.NewIssue.Execute(Default(TAtlasNewIssueSetup), nil, nil, mResult, mStartNow));
   Assert.AreEqual<TAtlasNewIssueOutcome>(TAtlasNewIssueOutcome.NotConfigured, mResult.Outcome);
   Assert.IsFalse(mStartNow);
 end;
@@ -389,33 +404,33 @@ var
   mContext: TAtlasNewIssueContext;
   mLine: string;
 begin
-  Assert.IsFalse(TAtlasTrackerViews.NewIssueEditor.Capture(mPlace, mContext));
+  Assert.IsFalse(FViews.NewIssueEditor.Capture(mPlace, mContext));
   mLine := 'x';
-  Assert.IsFalse(TAtlasTrackerViews.NewIssueEditor.LineAt(mPlace, mLine));
+  Assert.IsFalse(FViews.NewIssueEditor.LineAt(mPlace, mLine));
   Assert.AreEqual('', mLine);
-  Assert.IsFalse(TAtlasTrackerViews.NewIssueEditor.WriteLine(mPlace, 'neu'));
+  Assert.IsFalse(FViews.NewIssueEditor.WriteLine(mPlace, 'neu'));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentIssueWindowHasNoContent;
 begin
-  Assert.IsNotNull(TAtlasTrackerViews.Issue);
-  TAtlasTrackerViews.Issue.Prepare(nil);
-  TAtlasTrackerViews.Issue.Release;
-  Assert.IsNull(TAtlasTrackerViews.Issue.Show);
-  Assert.IsNull(TAtlasTrackerViews.Issue.Existing);
+  Assert.IsNotNull(FViews.Issue);
+  FViews.Issue.Prepare(nil);
+  FViews.Issue.Release;
+  Assert.IsNull(FViews.Issue.Show);
+  Assert.IsNull(FViews.Issue.Existing);
 end;
 
 procedure TAtlasTrackerViewsTests.SilentNoticeIsNotMinimized;
 var
   mPicture: TAtlasNotificationPicture;
 begin
-  Assert.IsNotNull(TAtlasTrackerViews.Notice);
-  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
-  TAtlasTrackerViews.Notice.CloseNotice;
-  TAtlasTrackerViews.Notice.WatchPictures(nil);
-  mPicture := TAtlasTrackerViews.Notice.PictureOf(TAtlasTrackerUser.Create('anna', 'Anna'));
+  Assert.IsNotNull(FViews.Notice);
+  FViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
+  FViews.Notice.CloseNotice;
+  FViews.Notice.WatchPictures(nil);
+  mPicture := FViews.Notice.PictureOf(TAtlasTrackerUser.Create('anna', 'Anna'));
   Assert.IsFalse(Assigned(mPicture));
-  Assert.IsFalse(TAtlasTrackerViews.Notice.Minimized);
+  Assert.IsFalse(FViews.Notice.Minimized);
 end;
 
 procedure TAtlasTrackerViewsTests.UsedNoticeIsReturnedUntilCleared;
@@ -428,18 +443,18 @@ begin
   mRef := mNotice;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Notice := mRef;
-  TAtlasTrackerViews.Use(mWindows);
-  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
+  FViews.Use(mWindows);
+  FViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
   Assert.AreEqual(1, mNotice.Shown);
-  Assert.IsTrue(TAtlasTrackerViews.Notice.Minimized);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
-  Assert.IsFalse(TAtlasTrackerViews.Notice.Minimized, 'nach dem Leeren wieder die stille Fassung');
+  Assert.IsTrue(FViews.Notice.Minimized);
+  FViews.Use(Default(TAtlasTrackerWindows));
+  Assert.IsFalse(FViews.Notice.Minimized, 'nach dem Leeren wieder die stille Fassung');
   mRef := nil;
 end;
 
 procedure TAtlasTrackerViewsTests.RegisteredIsEmptyWithoutRegistry;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasTrackerViews.Registered(IInterface))));
+  Assert.AreEqual(0, Integer(Length(FViews.Registered(IInterface))));
 end;
 
 procedure TAtlasTrackerViewsTests.KnownErrorsChangedReachesViews;
@@ -453,7 +468,7 @@ begin
   mFirstView := mFirst;
   mSecond := TCountingKnownErrors.Create;
   mSecondView := mSecond;
-  TAtlasTrackerViews.KnownErrorsChanged;
+  FViews.KnownErrorsChanged;
   mRegistry := TFixedRegistry.Create(IAtlasKnownErrorsView, TArray<IInterface>.Create(mFirstView, mSecondView));
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Services.Registry :=
@@ -461,11 +476,11 @@ begin
     begin
       Result := mRegistry;
     end;
-  TAtlasTrackerViews.Use(mWindows);
-  TAtlasTrackerViews.KnownErrorsChanged;
+  FViews.Use(mWindows);
+  FViews.KnownErrorsChanged;
   Assert.AreEqual(1, mFirst.Changes);
   Assert.AreEqual(1, mSecond.Changes);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  FViews.Use(Default(TAtlasTrackerWindows));
   mWindows := Default(TAtlasTrackerWindows);
   mRegistry := nil;
 end;

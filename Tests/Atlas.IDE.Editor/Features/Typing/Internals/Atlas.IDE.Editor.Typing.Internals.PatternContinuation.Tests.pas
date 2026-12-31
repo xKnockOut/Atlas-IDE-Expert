@@ -60,6 +60,8 @@ type
     [Test]
     procedure ContainsWordMatchesWholeWords;
     [Test]
+    procedure BuildsEnumArguments;
+    [Test]
     [Category('Benchmark')]
     procedure LargeUnitIsFast;
   end;
@@ -312,6 +314,12 @@ begin
   Assert.AreEqual('Grid.Cells[1000, 5000] := Werte[5000]; // Zeile', mSuggestion.Text);
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 20, Format('%d ms', [mWatch.ElapsedMilliseconds]));
   mLines := nil;
+end;
+
+procedure TAtlasPatternContinuationTests.BuildsEnumArguments;
+begin
+  Assert.AreEqual('["file:///c%3A/p/A.pas",{"line":3,"character":7}]',
+    TAtlasPatternContinuation.EnumArguments('file:///c%3A/p/A.pas', 3, 7));
 end;
 
 initialization

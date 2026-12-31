@@ -8,6 +8,7 @@ interface
 
 uses
   System.Types,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.IDE.Editor.Hover.Hosting.Layout,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
   Atlas.IDE.Editor.Hover.Hosting.View,
@@ -129,7 +130,6 @@ begin
   Result.KeyUsages := 'U';
   Result.KeyCopy := 'C';
   Result.SourceAtlas := 'Atlas';
-  Result.SourceCompiler := 'dcc';
   Result.SourceInactive := 'inaktiv';
   Result.Stale := 'alt';
   Result.DebugPending := 'eval';

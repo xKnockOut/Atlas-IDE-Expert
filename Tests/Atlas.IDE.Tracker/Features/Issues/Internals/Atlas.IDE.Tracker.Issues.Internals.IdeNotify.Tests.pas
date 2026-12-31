@@ -192,18 +192,17 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IdeNotifyHistory,
   Atlas.IDE.Tracker.Issues.Internals.NotifyHistory,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.Plugin.Notifications.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Internals.Notify;
+  Atlas.IDE.Tracker.Issues.Internals.Notify,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cHistoryDays = 30;
@@ -360,7 +359,7 @@ begin
   FAskedState := 0;
   FUpdates := 0;
   FAnchor := 0;
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   TAtlasNotificationCenter.ReleaseDefault;
   TAtlasNotificationCenter.DefaultCenter.Enabled := True;
   FCenter := TAtlasNotificationCenter.Default;
@@ -372,7 +371,7 @@ begin
     begin
       FTick := ATick;
     end);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   Configure(cHistoryDays);
   Restart;
 end;
@@ -383,11 +382,11 @@ begin
   FNotify := nil;
   FNotifyRef := nil;
   FTick := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FView := nil;
   FCenter := nil;
   TAtlasNotificationCenter.ReleaseDefault;
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   FChanges := nil;
@@ -414,7 +413,7 @@ begin
   begin
     FNotify.Stop;
   end;
-  FNotify := TAtlasIdeIssueNotify.Create(Hooks, FFolder);
+  FNotify := TAtlasIdeIssueNotify.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FNotifyRef := FNotify;
   FNotify.Start;
 end;
@@ -515,7 +514,7 @@ begin
   mEntry.Title := 'anderes Fenster';
   mHistory := TAtlasNotifyHistory.Empty;
   mHistory.Add(Repository(cFirst), [mEntry]);
-  Assert.IsTrue(TAtlasTrackerFiles.Files.ReplaceText(TPath.Combine(FFolder, TAtlasNotifyHistory.cFileName),
+  Assert.IsTrue(TTrackerTestEnvironment.Files.ReplaceText(TPath.Combine(FFolder, TAtlasNotifyHistory.cFileName),
     mHistory.ToJson));
 end;
 
@@ -750,7 +749,7 @@ var
   mLock: IInterface;
 begin
   mFile := TPath.Combine(FFolder, TAtlasNotifyHistory.cFileName);
-  mLock := TAtlasTrackerFiles.Files.Lock(mFile + TAtlasIdeIssueNotifyHistory.cLockExtension, 0);
+  mLock := TTrackerTestEnvironment.Files.Lock(mFile + TAtlasIdeIssueNotifyHistory.cLockExtension, 0);
   Comment(1);
   Poll;
   Assert.AreEqual(1, Integer(Length(Items)));
@@ -897,7 +896,8 @@ begin
     Inc(mWaited, cStepMs);
   end;
   Assert.AreEqual(1, Integer(Length(Items)), 'Fehler gemeldet');
-  Assert.IsTrue(TAtlasTrackerNotify.Load(FFolder).Connections[0].MentionsSince >= mStart);
+  Assert.IsTrue(TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files,
+    FFolder).Connections[0].MentionsSince >= mStart);
 end;
 
 procedure TAtlasIdeIssueNotifyTests.OtherAccessForgetsTheUser;
@@ -936,7 +936,8 @@ begin
   end;
   Assert.AreEqual(mUpdates, FUpdates, 'zählt nicht mehr');
   Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)));
-  Assert.AreEqual('marco', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe, 'auch nach einem Neustart');
+  Assert.AreEqual('marco', TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files, FFolder).Connections[0].FormerMe,
+    'auch nach einem Neustart');
   Assert.AreEqual(1, Dots, 'noch unbekannt, wer es ist');
 
   mMe := 'anna';
@@ -965,7 +966,7 @@ begin
   Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)), 'gefragt mit dem alten Zugang');
   FNotify.KeepLogin(Repository(cFirst), 'anna', FNotify.Access);
   Assert.AreEqual('anna', FNotify.LoginOf(Repository(cFirst)));
-  Assert.AreEqual('', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe);
+  Assert.AreEqual('', TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files, FFolder).Connections[0].FormerMe);
 end;
 
 initialization

@@ -536,7 +536,7 @@ begin
       mFontSize := mEditor.EditOptions.FontSize;
     end;
     FWindow.Colors := TAtlasIdeStyle.Colors;
-    FWindow.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.CenterPoint), 1, mFontName, mFontSize);
+    FWindow.SetScaling(TAtlasAreaMonitor.PPIAt(mArea.CenterPoint), 1, mFontName, mFontSize);
     FWindow.ShowTip(TAtlasShortcutTipView.Create(AKeyText, ACaption, TAtlasSettings.Current.KeyOverview), mArea);
   end;
   FTipId := AId;

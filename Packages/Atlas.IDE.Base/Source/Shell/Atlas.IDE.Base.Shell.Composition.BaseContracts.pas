@@ -25,6 +25,7 @@ procedure RevokeBaseContracts;
 implementation
 
 uses
+  Atlas.IDE.Base.Shell.Composition.Undo,
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
@@ -104,7 +105,8 @@ begin
   if GCommands = nil then
   begin
     GCommands := [
-      AtlasModuleRegistry.Provide(IAtlasUndoCommands, TAtlasIdeUndoCommands.Create as IAtlasUndoCommands),
+      AtlasModuleRegistry.Provide(IAtlasUndoCommands,
+        TAtlasIdeUndoCommands.Create(UndoLastChange, RedoLastChange) as IAtlasUndoCommands),
       AtlasModuleRegistry.Provide(IAtlasResultsCommands, TAtlasIdeResultsCommands.Create as IAtlasResultsCommands),
       AtlasModuleRegistry.Provide(IAtlasResultsItems, TAtlasIdeResultsItems.Create as IAtlasResultsItems),
       AtlasModuleRegistry.Provide(IAtlasHostServices, TAtlasIdeHostServices.Create as IAtlasHostServices),

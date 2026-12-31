@@ -19,9 +19,10 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer.Shared;
+  Atlas.IDE.Base.Framework.SettingsTools.Shared;
 
 type
   TAtlasIdeSettingsTransfer = class
@@ -54,7 +55,7 @@ type
     /// <summary>Katalog aus den eingebauten Schemata; lebt bis Release.</summary>
     class function Catalog: TAtlasSettingsCatalog; static;
     /// <summary>Benutzerordner und -name aus der Umgebung für Pfadmakros.</summary>
-    class function Macros: TAtlasSettingsEnvironment; static;
+    class function Macros: TAtlasPathVariable; static;
     /// <summary>Befehle sichtbar (settings.exportImport).</summary>
     class function Visible: Boolean; static;
     /// <summary>Sichert ACurrent samt settings.json; AFileName = Datei der Sicherung.</summary>
@@ -94,7 +95,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Files,
-  Atlas.Plugin.Settings.Transfer,
+  Atlas.IDE.Base.Framework.SettingsTools.Transfer,
   Atlas.Text.AppData;
 
 const
@@ -324,7 +325,7 @@ begin
   Result := TAtlasSettingsCatalog.Lazy(FCatalog);
 end;
 
-class function TAtlasIdeSettingsTransfer.Macros: TAtlasSettingsEnvironment;
+class function TAtlasIdeSettingsTransfer.Macros: TAtlasPathVariable;
 begin
   Result :=
     function(const AName: string): string

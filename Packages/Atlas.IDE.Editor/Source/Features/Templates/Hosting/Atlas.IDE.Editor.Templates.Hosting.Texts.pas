@@ -1,7 +1,5 @@
 ﻿/// <summary>Texte der Code-Vorlagen mit Atlas-Platzhaltern auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte der Code-Vorlagen mit Atlas-Platzhaltern im Editor (#2656) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu (#2656).</remarks>
 unit Atlas.IDE.Editor.Templates.Hosting.Texts;
 
 interface

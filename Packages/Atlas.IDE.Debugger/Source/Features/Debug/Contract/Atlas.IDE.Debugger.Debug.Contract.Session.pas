@@ -16,6 +16,22 @@ type
   /// <summary>Uhr für die Laufzeit in Mikrosekunden (monoton).</summary>
   TAtlasDebugClock = reference to function: Int64;
 
+  /// <summary>Kennung eines Halts über Sitzungen hinweg: Die Nummer des Halts beginnt je Sitzung neu (#4573).
+  /// </summary>
+  TAtlasDebugStopId = record
+    /// <summary>IAtlasDebugPhases.SessionNumber; 0 = keiner.</summary>
+    Session: Integer;
+    /// <summary>IAtlasDebugPhases.StopCount.</summary>
+    Stop: Integer;
+    /// <summary>Halt AStop der Sitzung ASession.</summary>
+    class function Create(ASession, AStop: Integer): TAtlasDebugStopId; static;
+    /// <summary>Derselbe Halt derselben Sitzung? Ohne Sitzung nie.</summary>
+    function Same(const AOther: TAtlasDebugStopId): Boolean;
+    /// <summary>Halt, an dem ein jetzt gestarteter Schritt („Bis zum Cursor“ zählt dazu) endet: der nächste. Ohne
+    /// Prozess (AActive False) startet der Schritt das Programm, also der erste Halt der nächsten Sitzung.</summary>
+    function StepEnd(AActive: Boolean): TAtlasDebugStopId;
+  end;
+
   /// <summary>Phasen einer Debug-Sitzung: Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer.</summary>
   IAtlasDebugPhases = interface
     ['{5C0E7B2D-93A1-4F6E-B8D4-21E6A0F37C95}']
@@ -65,6 +81,10 @@ type
     function Stopped: Boolean;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden Halt); 0 vor dem ersten.</summary>
     function StopCount: Integer;
+    /// <summary>Nummer der Sitzung: zählt mit jeder neuen Sitzung und mit jedem Attach, weil Atlas davor eine
+    /// verpasst haben kann; 0 vor der ersten. Woran sich etwas je Sitzung Gemerktes erkennen lässt (#4573).
+    /// </summary>
+    function SessionNumber: Integer;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579); 0 ohne Uhr.</summary>
     function RunTimeBeforeStop: Int64;
     /// <summary>Uhr für die Laufzeit; nil = keine Messung.</summary>
@@ -79,5 +99,30 @@ type
   end;
 
 implementation
+
+{ TAtlasDebugStopId }
+
+class function TAtlasDebugStopId.Create(ASession, AStop: Integer): TAtlasDebugStopId;
+begin
+  Result.Session := ASession;
+  Result.Stop := AStop;
+end;
+
+function TAtlasDebugStopId.Same(const AOther: TAtlasDebugStopId): Boolean;
+begin
+  Result := (Session > 0) and (Session = AOther.Session) and (Stop = AOther.Stop);
+end;
+
+function TAtlasDebugStopId.StepEnd(AActive: Boolean): TAtlasDebugStopId;
+begin
+  if AActive then
+  begin
+    Result := Create(Session, Stop + 1);
+  end
+  else
+  begin
+    Result := Create(Session + 1, 1);
+  end;
+end;
 
 end.

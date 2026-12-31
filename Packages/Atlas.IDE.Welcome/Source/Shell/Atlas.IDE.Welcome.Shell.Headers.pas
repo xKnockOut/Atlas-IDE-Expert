@@ -18,6 +18,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.Welcome.Core.AccountName,
+  Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.ToolsApi.Status.Lines,
@@ -44,11 +45,18 @@ type
     FAccount: TAtlasWelcomeAccountName;
     FAreas: TAtlasIdeWelcomeAreas;
     FSearchOf: TAtlasIdeWelcomeSearchOf;
+    FWindowBoard: TFunc<TAtlasWelcomeBoardFrame>;
+    /// <summary>Tafel im Fenster „Atlas-Start“; nil ohne.</summary>
+    function WindowBoard: TAtlasWelcomeBoardFrame;
+    /// <summary>Gezeigte Köpfe: eigener Bereich und Tafel auf der Willkommensseite der IDE, Tafel im Fenster
+    /// „Atlas-Start“.</summary>
+    function Shown: TArray<TAtlasWelcomeHeaderFrame>;
   public
-    /// <summary>AAreas: Quelle von „Neu in Atlas“ (gehört der Steuerung und lebt länger); AOnAccount: der Name
-    /// des Kontos ist da (Kopf neu zeichnen).</summary>
+    /// <summary>AAreas: Quelle von „Neu in Atlas“ (gehört der Steuerung und lebt länger); AWindowBoard: Tafel im
+    /// Fenster „Atlas-Start“; AOnAccount: der Name des Kontos ist da (Kopf neu zeichnen).</summary>
     constructor Create(const AStatus: TAtlasIdeWelcomeStatusHooks; AAreas: TAtlasIdeWelcomeAreas;
-      const ASearchOf: TAtlasIdeWelcomeSearchOf; const AOnAccount: TProc);
+      const ASearchOf: TAtlasIdeWelcomeSearchOf; const AWindowBoard: TFunc<TAtlasWelcomeBoardFrame>;
+      const AOnAccount: TProc);
     destructor Destroy; override;
     /// <summary>Laufende Abfrage des Namens abwarten; ihr Abschluss erreicht danach nichts mehr.</summary>
     procedure Stop;
@@ -69,10 +77,8 @@ implementation
 uses
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
-  Atlas.IDE.Welcome.Page.Hosting.Window,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Core.IdePlugins,
   Atlas.IDE.Welcome.Foundation.Ids,
@@ -104,31 +110,6 @@ begin
   end;
 end;
 
-/// <summary>Gezeigte Köpfe: eigener Bereich und Tafel auf der Willkommensseite der IDE, Tafel im Fenster
-/// „Atlas-Start“.</summary>
-function Shown: TArray<TAtlasWelcomeHeaderFrame>;
-var
-  mHeader: TAtlasWelcomeHeaderFrame;
-  mBoard: TAtlasWelcomeBoardFrame;
-begin
-  Result := nil;
-  mHeader := IdeHeader;
-  if mHeader <> nil then
-  begin
-    Result := Result + [mHeader];
-  end;
-  mBoard := IdeBoard;
-  if mBoard <> nil then
-  begin
-    Result := Result + [mBoard.Header];
-  end;
-  mBoard := TAtlasIdeWelcomeWindow.ExistingBoard;
-  if mBoard <> nil then
-  begin
-    Result := Result + [mBoard.Header];
-  end;
-end;
-
 /// <summary>Kopfzeile ohne Gruß: Version des Plugins (die des Servers steht im Statusfeld), Phase, Index.
 /// </summary>
 function StatusInfo(const AServer: TAtlasServerInfo; AIndexing: Boolean; APercent, AUnits: Integer):
@@ -145,12 +126,14 @@ end;
 { TAtlasIdeWelcomeHeaders }
 
 constructor TAtlasIdeWelcomeHeaders.Create(const AStatus: TAtlasIdeWelcomeStatusHooks;
-  AAreas: TAtlasIdeWelcomeAreas; const ASearchOf: TAtlasIdeWelcomeSearchOf; const AOnAccount: TProc);
+  AAreas: TAtlasIdeWelcomeAreas; const ASearchOf: TAtlasIdeWelcomeSearchOf;
+  const AWindowBoard: TFunc<TAtlasWelcomeBoardFrame>; const AOnAccount: TProc);
 begin
   inherited Create;
   FStatus := AStatus;
   FAreas := AAreas;
   FSearchOf := ASearchOf;
+  FWindowBoard := AWindowBoard;
   FAccount := TAtlasWelcomeAccountName.Create(TAtlasWelcomeAccountName.WindowsLookup(), AOnAccount);
 end;
 
@@ -163,6 +146,38 @@ end;
 procedure TAtlasIdeWelcomeHeaders.Stop;
 begin
   FreeAndNil(FAccount);
+end;
+
+function TAtlasIdeWelcomeHeaders.WindowBoard: TAtlasWelcomeBoardFrame;
+begin
+  Result := nil;
+  if Assigned(FWindowBoard) then
+  begin
+    Result := FWindowBoard();
+  end;
+end;
+
+function TAtlasIdeWelcomeHeaders.Shown: TArray<TAtlasWelcomeHeaderFrame>;
+var
+  mHeader: TAtlasWelcomeHeaderFrame;
+  mBoard: TAtlasWelcomeBoardFrame;
+begin
+  Result := nil;
+  mHeader := IdeHeader;
+  if mHeader <> nil then
+  begin
+    Result := Result + [mHeader];
+  end;
+  mBoard := IdeBoard;
+  if mBoard <> nil then
+  begin
+    Result := Result + [mBoard.Header];
+  end;
+  mBoard := WindowBoard;
+  if mBoard <> nil then
+  begin
+    Result := Result + [mBoard.Header];
+  end;
 end;
 
 function TAtlasIdeWelcomeHeaders.Info: TAtlasWelcomeHeaderInfo;
@@ -270,7 +285,7 @@ begin
     mBoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;
     Fill(mBoard.Header);
   end;
-  mBoard := TAtlasIdeWelcomeWindow.ExistingBoard;
+  mBoard := WindowBoard;
   if mBoard <> nil then
   begin
     mBoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;

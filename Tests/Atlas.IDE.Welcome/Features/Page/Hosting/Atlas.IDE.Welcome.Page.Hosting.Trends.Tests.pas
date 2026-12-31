@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   System.Types,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Plugin.Projects.Trends,
+  Atlas.IDE.Base.Core.Projects.Trends,
   Atlas.IDE.Welcome.Page.Internals.Trends,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   System.DateUtils,

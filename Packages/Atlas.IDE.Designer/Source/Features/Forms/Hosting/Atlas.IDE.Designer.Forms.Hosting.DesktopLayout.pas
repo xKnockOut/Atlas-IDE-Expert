@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.DesktopSwitch,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Designer.View,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;
 
@@ -237,25 +238,6 @@ begin
     end;
   finally
     mRegistry.Free;
-  end;
-end;
-
-function FindAction(const AName: string): TContainedAction;
-var
-  mServices: INTAServices;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if SameText(mServices.ActionList.Actions[mIndex].Name, AName) then
-    begin
-      Exit(mServices.ActionList.Actions[mIndex]);
-    end;
   end;
 end;
 
@@ -471,7 +453,7 @@ class procedure TAtlasIdeDesktopLayout.SaveCurrent;
 var
   mAction: TContainedAction;
 begin
-  mAction := FindAction(cSaveAction);
+  mAction := TAtlasIdeActions.Find(cSaveAction);
   if mAction = nil then
   begin
     TAtlasGuard.Log('Designer layout: action ' + cSaveAction + ' not found');

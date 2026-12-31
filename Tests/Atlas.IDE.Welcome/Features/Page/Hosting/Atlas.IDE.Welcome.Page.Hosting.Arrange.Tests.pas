@@ -249,10 +249,10 @@ end;
 /// <summary>Tafel mit Weiterarbeiten und Projekten links, Zustandskachel rechts.</summary>
 function ArrangeBoard(AHost: TForm; const ASource: IAtlasWelcomeArrangeSource): TAtlasWelcomeBoardFrame;
 begin
-  RegisterViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   AHost.ClientWidth := 800;
   AHost.ClientHeight := 600;
   Result := TAtlasWelcomeBoardFrame.Create(AHost);
+  Result.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   Result.Parent := AHost;
   Result.Align := alClient;
   Result.Source := ASource;
@@ -315,7 +315,6 @@ begin
     Assert.IsNull(mBoard.View(TAtlasWelcomeIds.cState).TitleBar.PopupMenu);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.CtrlArrowsMoveAndSave;
@@ -350,7 +349,6 @@ begin
     Assert.AreEqual(0, Integer(Length(mSource.Calls)));
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.ToolsChangeWidthAndHide;
@@ -379,7 +377,6 @@ begin
     Assert.AreEqual('hide ' + TAtlasWelcomeIds.cState, mSource.Last);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.BarPartsReachSource;
@@ -409,7 +406,6 @@ begin
     Assert.AreEqual('edit False', mSource.Last, '„Fertig“');
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.AddMenuAndHiddenBarShowAtTarget;
@@ -453,7 +449,6 @@ begin
     Assert.AreEqual('show atlas.tests 1 ', mSource.Last);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.LayoutMenuSwitchesAndAsksNames;
@@ -512,7 +507,6 @@ begin
     Assert.AreEqual('delete', mSource.Last);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeArrangeBoardTests.SectionMenuHidesAndOpensSettings;
@@ -554,7 +548,6 @@ begin
     Assert.IsFalse(mItems[2].Visible);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 
@@ -592,7 +585,6 @@ begin
     Assert.StartsWith(mHide + '|', SectionItems(mBoard));
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 

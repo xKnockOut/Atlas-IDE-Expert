@@ -63,7 +63,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Files.Contract,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Tests.LocalHistory;
 

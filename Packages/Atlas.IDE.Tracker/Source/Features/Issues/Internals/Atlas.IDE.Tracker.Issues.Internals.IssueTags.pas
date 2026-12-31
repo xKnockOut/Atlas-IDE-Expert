@@ -97,8 +97,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.TagAccess,
   Atlas.IDE.Tracker.Issues.Contract.TagDialog,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
-  Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 type
   /// <summary>Zugriff auf die Tags eines Trackers.</summary>
@@ -329,7 +328,8 @@ begin
     Exit;
   end;
   // Während der Dialog offen ist, läuft die IDE weiter: Danach muss das Fenster noch dasselbe Issue zeigen.
-  if TAtlasTrackerViews.Tags.Choose(AskFor(FHooks.Run, mAccess, mEntry, FContext.View.State.Details.Tags), mTag) and
+  if FContext.Environment.Views.Tags.Choose(AskFor(FHooks.Run, mAccess, mEntry, FContext.View.State.Details.Tags),
+    mTag) and
     Ready(mNow) and mNow.SameAs(mEntry) then
   begin
     Change(mEntry, mTag, True);

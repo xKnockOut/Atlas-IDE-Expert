@@ -28,8 +28,6 @@ type
     [Test]
     procedure TestProgramDetected;
     [Test]
-    procedure RelativePaths;
-    [Test]
     procedure SourcePathUnderLongestRoot;
     [Test]
     procedure NamespaceAsFolders;
@@ -241,14 +239,6 @@ begin
       end;
     end);
   Assert.AreEqual('C:\P\Tests\Tests.dpr', mFound);
-end;
-
-procedure TTestUnitsTests.RelativePaths;
-begin
-  Assert.AreEqual('Kunden.Tests.pas', TTestUnits.RelativePath('C:\P\Tests\', 'C:\P\Tests\Kunden.Tests.pas'));
-  Assert.AreEqual('Unit\Kunden.Tests.pas', TTestUnits.RelativePath('C:\P\Tests', 'C:\P\Tests\Unit\Kunden.Tests.pas'));
-  Assert.AreEqual('..\Quelle\Kunden.pas', TTestUnits.RelativePath('C:\P\Tests\', 'c:\p\Quelle\Kunden.pas'));
-  Assert.AreEqual('D:\Anders\K.pas', TTestUnits.RelativePath('C:\P\Tests\', 'D:\Anders\K.pas'));
 end;
 
 /// <summary>Pfad mit \ in der Schreibweise des Systems (Tests laufen auch unter Linux).</summary>

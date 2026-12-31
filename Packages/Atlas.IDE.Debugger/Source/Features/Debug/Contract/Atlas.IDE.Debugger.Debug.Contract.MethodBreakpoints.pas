@@ -118,6 +118,9 @@ type
     function NewStore: IAtlasMethodGroupStore;
     /// <summary>Gruppe beim Öffnen des Dialogs aus der letzten ALast und dem Muster AStart.</summary>
     function StartGroup(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup;
+    /// <summary>AGroup mit dem Muster und den Schaltern der Suche AQuery, zu der die gezeigten Treffer gehören; was
+    /// danach im Dialog geändert wurde, zählt erst nach der nächsten Suche.</summary>
+    function SearchedGroup(const AGroup: TAtlasMethodGroup; const AQuery: TAtlasMethodQuery): TAtlasMethodGroup;
     /// <summary>Schon gesehene Treffer AKnown zu AGroup dazunehmen (ohne Doppelte).</summary>
     procedure MergeKnown(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);
     /// <summary>Neuer Zustand beim Umschalten: alle ein, außer alle sind schon ein.</summary>

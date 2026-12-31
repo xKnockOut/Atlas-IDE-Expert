@@ -8,8 +8,8 @@
 ///   höchstens cStopMs.
 /// - Bauen (nur, wenn IOTAProjectBuilder.ShouldBuild): BuildProject(cmOTAMake);
 ///   ein Fehler bricht ab, die Meldungen der IDE zeigen ihn.
-/// - Starten: abgeschaltete Haltepunkte wieder an (debug.restart.
-///   reenableBreakpoints), dann die Aktion „Start“ der IDE (F9) mit dem
+/// - Starten: in der laufenden Sitzung abgeschaltete Haltepunkte wieder an
+///   (debug.restart.reenableBreakpoints), dann die Aktion „Start“ der IDE (F9) mit dem
 ///   aktiven Startprofil (#575); fertig mit dem Start der Sitzung, höchstens
 ///   cStartMs.
 /// - Zurück zur Stelle: Datei und Cursor vor dem Neustart.
@@ -244,7 +244,7 @@ begin
   end;
   mPoint := TAtlasStepsBar.ActiveCorner;
   FBar.Colors := TAtlasIdeStyle.Colors;
-  FBar.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FBar.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FBar.ShowSteps(TAtlasSessionStrings.Text(TAtlasSessionTextId.RestartTitle), FRun.Text(mCaptions, cDoneMark,
     cFailedMark), mPoint);
 end;
@@ -434,7 +434,8 @@ begin
   FReenable := nil;
   if TAtlasDebuggerSettings.Current.DebugRestartReenableBreakpoints then
   begin
-    FReenable := TAtlasDebugRestartSlot.Get.ToReenable(FEnabledAtStart, BreakpointKeys(False));
+    FReenable := TAtlasDebugRestartSlot.Get.ToReenable(TAtlasIdeDebugSession.Active, FEnabledAtStart,
+      BreakpointKeys(False));
   end;
   mChanged := (mProject.ProjectBuilder <> nil) and mProject.ProjectBuilder.ShouldBuild;
   FRun := nil;

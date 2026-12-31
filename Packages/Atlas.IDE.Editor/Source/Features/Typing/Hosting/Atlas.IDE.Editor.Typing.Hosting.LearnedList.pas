@@ -1,16 +1,10 @@
-﻿/// <summary>Gelernte Vorschläge: Texte und die Liste „Gelernte Vorschläge“ als Fenster (reine VCL).</summary>
+﻿/// <summary>Liste „Gelernte Vorschläge“ (#1890) als Fenster (reine VCL).</summary>
 /// <remarks>
-/// Gelernte Vorschläge (#1890): Texte für Befehl und die Liste
-/// „Gelernte Vorschläge“, deutsch und englisch (eigene Tabelle, weil
-/// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt), und die Liste selbst,
-/// reine VCL: je Muster Auslöser, Folge, Anteil, Stellen, Herkunft (Projekt
-/// oder atlas.json) und wie oft es übernommen bzw. verworfen wurde. Das
-/// Kästchen schaltet ein Muster ab, „Vergessen“ löscht seine Lernzähler,
-/// Doppelklick bzw. „Zum Beleg“ zeigt die erste Stelle. Die Liste kennt die
-/// Ablage nicht; die IDE-Schicht reicht Zustand und Rückrufe herein.
-/// Das Fenster ist ein TAtlasDialog (Dialogschrift, IDE-Thema), ziehbar; die
-/// Liste füllt den Platz zwischen Einleitung und Knopfleiste, Spalten passen
-/// sich dem Inhalt an („Folge“ nimmt den Rest), Klick auf den Kopf sortiert.</remarks>
+/// Je Muster Auslöser, Folge, Anteil, Stellen, Herkunft (Projekt oder atlas.json) und wie oft es übernommen bzw.
+/// verworfen wurde. Das Kästchen schaltet ein Muster ab, „Vergessen“ löscht seine Lernzähler, Doppelklick bzw. „Zum
+/// Beleg“ zeigt die erste Stelle. Die Liste kennt die Ablage nicht; der Aufrufer reicht Zustand und Rückrufe herein.
+/// Das Fenster ist ein TAtlasDialog (Dialogschrift, IDE-Thema), ziehbar; die Liste füllt den Platz zwischen Einleitung
+/// und Knopfleiste, Spalten passen sich dem Inhalt an („Folge“ nimmt den Rest), Klick auf den Kopf sortiert.</remarks>
 unit Atlas.IDE.Editor.Typing.Hosting.LearnedList;
 
 interface
@@ -23,23 +17,11 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.Plugin.Localization.Language,
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasLearnedText = (Title, Intro, Empty, NoServer, ColumnTrigger, ColumnFollow, ColumnShare, ColumnCount,
-    ColumnOrigin, ColumnUsed, OriginProject, OriginTeam, Used, Forget, GoToExample, Close);
-{$SCOPEDENUMS OFF}
-
-  TAtlasLearnedTexts = class
-  public
-    /// <summary>Text AId in der Sprache von Atlas.</summary>
-    class function Text(AId: TAtlasLearnedText): string; static;
-  end;
-
   /// <summary>Zeile der Liste.</summary>
   TAtlasLearnedListItem = record
     Pattern: TAtlasLearnedPattern;
@@ -118,40 +100,8 @@ uses
   System.Types,
   System.Math,
   Vcl.Graphics,
-  Atlas.Vcl.Controls.WrapLabel;
-
-const
-  cTexts: array[TAtlasLearnedText] of TAtlasUiText = (
-    (De: 'Gelernte Vorschläge'; En: 'Learned suggestions'),
-    (De: 'Was im Projekt meist auf einen Auslöser folgt. Das Kästchen schaltet ein Muster ab, „Vergessen“ löscht, ' +
-      'wie ' + 'oft es übernommen oder verworfen wurde.';
-     En: 'What usually follows a trigger in the project. The check box turns a pattern off, "Forget" clears how ' +
-      'often ' + 'it was accepted or discarded.'),
-    (De: 'Noch keine Muster ab zwei Stellen. Atlas lernt beim Indizieren aus dem Projekt und aus ' +
-      'suggestions.patterns ' + 'in atlas.json.';
-     En: 'No patterns with two or more places yet. Atlas learns while indexing the project and from ' +
-      'suggestions.patterns in atlas.json.'),
-    (De: 'Die Liste ist nicht verfügbar: Der Atlas-Server läuft nicht oder antwortet nicht.';
-     En: 'The list is not available: the Atlas server is not running or does not answer.'),
-    (De: 'Auslöser'; En: 'Trigger'),
-    (De: 'Folge'; En: 'Follow-up'),
-    (De: 'Anteil'; En: 'Share'),
-    (De: 'Stellen'; En: 'Places'),
-    (De: 'Herkunft'; En: 'Origin'),
-    (De: 'Genutzt'; En: 'Used'),
-    (De: 'Projekt'; En: 'Project'),
-    (De: 'atlas.json'; En: 'atlas.json'),
-    (De: '%d× übernommen, %d× verworfen'; En: '%d× accepted, %d× discarded'),
-    (De: 'Vergessen'; En: 'Forget'),
-    (De: 'Zum Beleg'; En: 'Go to example'),
-    (De: 'Schließen'; En: 'Close'));
-
-{ TAtlasLearnedTexts }
-
-class function TAtlasLearnedTexts.Text(AId: TAtlasLearnedText): string;
-begin
-  Result := cTexts[AId].Text;
-end;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 function T(AId: TAtlasLearnedText): string;
 begin
@@ -438,8 +388,5 @@ begin
     mWindow.Free;
   end;
 end;
-
-initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Typing.Hosting.LearnedList', cTexts);
 
 end.

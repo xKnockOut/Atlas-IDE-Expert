@@ -3,7 +3,7 @@
 /// Schritt 4 „Suchpfade und Defines prüfen“ des Bereichs „&lt;Projekt&gt; für Atlas
 /// einrichten“ (#759): im Hauptthread Projektkontext der aktiven Konfiguration
 /// (#396), Dateien und Makros je Projekt sammeln, im Hintergrund Pfade
-/// auflösen, .dproj und Dateien lesen und prüfen (Atlas.Plugin.Projects.PathCheck).
+/// auflösen, .dproj und Dateien lesen und prüfen (Atlas.IDE.Welcome.Core.PathCheck).
 /// Dazu die Projekte einer Gruppe und das Lesen von Dateien, das beim Entladen
 /// abbricht.</remarks>
 unit Atlas.IDE.Welcome.Adapters.Setup.Internals.Paths;
@@ -12,7 +12,8 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
+  Atlas.IDE.Welcome.Core.PathCheck,
   Atlas.IDE.Welcome.Page.Contract.Work;
 
 type
@@ -225,7 +226,7 @@ begin
     begin
       Continue;
     end;
-    mOutput := TAtlasPathCheck.ExpandPath(mMatch.Groups[1].Value, ExtractFileDir(mMember), AVariable);
+    mOutput := TAtlasPathExpansion.ExpandPath(mMatch.Groups[1].Value, ExtractFileDir(mMember), AVariable);
     if InSearchPath(mOutput, AInput.SearchPaths) then
     begin
       Result := Result + [mMember];
@@ -273,8 +274,8 @@ begin
   mVariable := AJob.Macros.Variable();
   // Pfade mit unbekanntem Makro fallen weg; ihre Makros machen die Funde unsicher.
   mSkipped := nil;
-  Result.SearchPaths := TAtlasPathCheck.ExpandPaths(AJob.SearchPaths, mFolder, mVariable, mSkipped);
-  Result.LibraryPaths := TAtlasPathCheck.ExpandPaths(AJob.LibraryPaths, mFolder, mVariable, mSkipped);
+  Result.SearchPaths := TAtlasPathExpansion.ExpandPaths(AJob.SearchPaths, mFolder, mVariable, mSkipped);
+  Result.LibraryPaths := TAtlasPathExpansion.ExpandPaths(AJob.LibraryPaths, mFolder, mVariable, mSkipped);
   Result.SkippedMacros := mSkipped;
   if TAtlasIdeSetupPaths.ReadText(AJob.Project, mDproj) then
   begin

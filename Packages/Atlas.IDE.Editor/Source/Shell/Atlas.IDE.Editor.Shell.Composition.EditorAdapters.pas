@@ -1,7 +1,7 @@
 ﻿/// <summary>Adapter und Quellen der Editor-Funktionen: Fenster als Ansichten der Controller und Quellen der
 /// Features.</summary>
 /// <remarks>
-/// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der Controller
+/// Adapter und Quellen der Editor-Funktionen (#2935): Fenster als Ansichten der Controller
 /// (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung, Parameter-Hint
 /// und Eingabefeld-Vervollständigung aus dem Kern. Nur diese Unit erzeugt sie; die Features bekommen sie über Fabriken
 /// und Parameter. Die Adapter von Base legen Composition.IdeAdapters und Composition.HostAdapters an.</remarks>
@@ -46,7 +46,6 @@ uses
   System.JSON,
   Vcl.Graphics,
   Atlas.Vcl.Popup.Styled,
-  Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.IDE.Editor.Completion.Providers.Snippets,
@@ -58,6 +57,7 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.PopupView,
   Atlas.IDE.Editor.Signature.Hosting.Hint,
   Atlas.IDE.Editor.Signature.Hosting.HintView,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.IDE.Editor.Hover.Hosting.Tip,
   Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.IDE.Base.Core.Modules.Registry,

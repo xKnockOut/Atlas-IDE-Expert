@@ -2,7 +2,7 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_notes (#3335). Liest nur: die Lesezeichen-Dateien neben den
 /// Projektdateien unter --root und, mit mcp.notes, die Notizbücher unter %LOCALAPPDATA%\Atlas\Notes, deren Projekt
-/// unter --root liegt (Atlas.Common.Notes.Files). Ohne mcp.notes liest das Werkzeug die Notizbücher gar nicht. Zeilen
+/// unter --root liegt (Mcp.Internals.Notes.Files). Ohne mcp.notes liest das Werkzeug die Notizbücher gar nicht. Zeilen
 /// werden gegen den Text auf der Platte neu verankert (nur im Speicher, die Ablage bleibt unverändert) und über den
 /// Index dem innersten Typ bzw. der Routine um die Zeile zugeordnet. mcp.disabledTools schaltet das ganze Werkzeug
 /// ab. Die Lesezeichen-Dateien kommen mit dem Repository, ihre Pfade also von außen: Geöffnet wird nur, was
@@ -32,9 +32,9 @@ uses
   Atlas.Common.Semantics.EnclosingTypes,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.Notes.Contract,
-  Atlas.Common.Notes.Files,
-  Atlas.Common.Notes.Report,
+  Mcp.Internals.Notes.Types,
+  Mcp.Internals.Notes.Files,
+  Mcp.Internals.Notes.Report,
   Atlas.Common.Testing.TestProjects;
 
 type

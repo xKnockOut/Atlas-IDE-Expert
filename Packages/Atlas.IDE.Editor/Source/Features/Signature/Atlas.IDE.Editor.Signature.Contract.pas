@@ -15,6 +15,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Types,
   System.Classes;
 
 type
@@ -36,8 +37,6 @@ type
     More: Integer;
     /// <summary>Parameter ist eine Menge: eingesetzt wird [Wert].</summary>
     IsSet: Boolean;
-    Scoped: Boolean;
-    TypeName: string;
     /// <summary>Standardwert der Deklaration; '' ohne.</summary>
     DefaultValue: string;
     /// <summary>Aktiver Parameter der Antwort (0-basiert), für den die Werte gelten; -1 unbekannt.</summary>
@@ -66,8 +65,6 @@ type
     /// <summary>Ein bisheriges Argument passt nach seinem Typ nicht (#498, data.fits vom Server); False, wenn alle
     /// passen oder der Server nichts sagt.</summary>
     TypeMismatch: Boolean;
-    /// <summary>Erstes unverträgliches Argument (0-basiert), nur mit TypeMismatch.</summary>
-    MismatchArgument: Integer;
     /// <summary>Erlaubte Werte des aktiven Parameters (#2584).</summary>
     Values: TAtlasSignatureValues;
   end;
@@ -102,7 +99,6 @@ type
 
   TAtlasSignatureFormat = record
     Found: Boolean;
-    FormatParameter: Integer;
     ListParameter: Integer;
     /// <summary>Höchstes verwendetes Argument + 1; -1 bei Index "*".</summary>
     ArgumentCount: Integer;
@@ -238,11 +234,26 @@ type
     Slot: Integer;
   end;
 
+  /// <summary>Breite des Bereichs AStart bis AStop (0-basiert, Stop exklusiv) eines eingefärbten Labels.</summary>
+  TAtlasSignatureSpanWidth = reference to function(AStart, AStop: Integer): Integer;
+
+  /// <summary>Name und Beschreibung des aktiven Parameters.</summary>
+  TAtlasSignatureParameterDoc = record
+    /// <summary>Gibt es den aktiven Parameter in der Überladung?</summary>
+    Found: Boolean;
+    /// <summary>Gibt es einen &lt;param&gt;-Text? Sonst steht in Text „nicht dokumentiert“.</summary>
+    Documented: Boolean;
+    /// <summary>Name ohne Modifizierer, Typ und Standardwert.</summary>
+    Name: string;
+    /// <summary>Beschreibung in einer Zeile.</summary>
+    Text: string;
+  end;
+
   /// <summary>Ablauf des offenen Hints (TAtlasSignatureController): Signaturen, aktiver Parameter, gezeigte
   /// Überladung.</summary>
   IAtlasSignatureController = interface
-    /// <summary>Ist der Hint offen?</summary>
     ['{9295D627-0606-4145-AE59-3C47138A67DD}']
+    /// <summary>Ist der Hint offen?</summary>
     function GetActive: Boolean;
     /// <summary>Signaturen des offenen Hints.</summary>
     function GetHelp: TAtlasSignatureHelp;
@@ -267,8 +278,8 @@ type
   end;
 
   /// <summary>Entscheidungen des Parameter-Hints ohne Fenster für Editor und Hint (Hosting): Aufruf am Cursor,
-  /// Tasten, Schritte, Platzhalter-Zeile und -Farben, passende Überladungen. Die Komposition setzt die Umsetzung
-  /// aus Atlas.IDE.Editor.Signature.Providers.Rules ein.</summary>
+  /// Tasten, Schritte, Platzhalter-Zeile und -Farben, passende Überladungen, Texte und Maße. Die
+  /// Komposition setzt die Umsetzung aus Atlas.IDE.Editor.Signature.Providers.Rules ein.</summary>
   IAtlasSignatureRules = interface
     ['{E857D9EF-9CEE-4504-9F74-9CDCAC3A0EAD}']
     /// <summary>Innerster offener Aufruf vor ACaret (0-basierter Zeichenoffset in AText).</summary>
@@ -306,6 +317,25 @@ type
     /// gehören.</summary>
     function ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable, ASeparatorWidth: Integer;
       const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
+    /// <summary>Name und Beschreibung des Parameters AParameter der Überladung ASignature, mit „optional,
+    /// Standard …“ bei einem Standardwert (#441); Found = False ohne einen solchen Parameter.</summary>
+    function ParameterDoc(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer):
+      TAtlasSignatureParameterDoc;
+    /// <summary>Beschreibung der Überladung ASignature in einer Zeile (nur der erste Absatz); '' ohne.</summary>
+    function Summary(const AHelp: TAtlasSignatureHelp; ASignature: Integer): string;
+    /// <summary>Teile der Pfadzeile (#438): höchstens drei Ebenen samt dem gezeigten Aufruf, darüber „…“.</summary>
+    function CrumbParts(const AOuter: TArray<string>; const ACallName: string): TArray<string>;
+    /// <summary>Zeilen des Labels ALabel als Bereiche (0-basiert, Stop exklusiv), umbrochen hinter „; “ auf
+    /// AAvailable; Folgezeilen sind um AIndent schmaler.</summary>
+    function LabelLines(const ALabel: string; AAvailable, AIndent: Integer;
+      const AWidth: TAtlasSignatureSpanWidth): TArray<TPoint>;
+    /// <summary>Lage des Hints: unter (bzw. mit AAbove über) der Zeile AAnchor, passt er dort nicht in AArea, auf
+    /// der anderen Seite; rechts nicht über den Rand.</summary>
+    function PopupBounds(const AAnchor, AArea: TRect; AAbove: Boolean; AWidth, AHeight: Integer): TRect;
+    /// <summary>Text der Sprachausgabe: Überladung ASignature, aktiver Parameter und, wenn nicht leer,
+    /// Platzhalter-Zeile APlaceholder und Wertezeile AValues.</summary>
+    function Spoken(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer; const APlaceholder,
+      AValues: string): string;
     /// <summary>Neuer Ablauf für die Ansicht AView.</summary>
     function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
   end;

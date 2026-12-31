@@ -218,7 +218,7 @@ end;
 
 class function TDeprecatedCollector.LineKey(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 function TDeprecatedCollector.GroupFor(const ASymbol, ACode, AMessage: string): TDeprecatedGroup;

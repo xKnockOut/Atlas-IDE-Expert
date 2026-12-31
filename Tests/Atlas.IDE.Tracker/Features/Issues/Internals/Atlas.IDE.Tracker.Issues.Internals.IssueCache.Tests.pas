@@ -61,8 +61,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cNow = 46323.5;
@@ -130,13 +130,13 @@ end;
 
 procedure TAtlasTrackerIssueCacheTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasIssueCache-' + TGUID.NewGuid.ToString);
 end;
 
 procedure TAtlasTrackerIssueCacheTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -282,7 +282,7 @@ begin
   Assert.AreEqual(Integer(8), Integer(Length(TAtlasTrackerIssueCache.TrackerId(Target))));
   mOther := TAtlasTrackerTarget.Create('youtrack', 'https://andere.youtrack.cloud', 'ATL', '');
   Assert.AreNotEqual(TAtlasTrackerIssueCache.TrackerId(Target), TAtlasTrackerIssueCache.TrackerId(mOther));
-  mCache := TAtlasTrackerIssueCache.Create(FFolder);
+  mCache := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mCache.Put(Target, Sample('ATL-123', cNow));
     Assert.IsTrue(TFile.Exists(TPath.Combine(TPath.Combine(FFolder, TAtlasTrackerIssueCache.TrackerId(Target)),
@@ -297,21 +297,21 @@ var
   mCache: TAtlasTrackerIssueCache;
   mDetails: TAtlasTrackerDetails;
 begin
-  mCache := TAtlasTrackerIssueCache.Create(FFolder);
+  mCache := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mCache.Put(Target, Sample('ATL-123', cNow));
   finally
     mCache.Free;
   end;
   // Neue Sitzung: nur von der Platte.
-  mCache := TAtlasTrackerIssueCache.Create(FFolder);
+  mCache := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.IsTrue(mCache.Get(Target, 'ATL-123', cNow + TAtlasTrackerIssueCache.cMaxAgeDays - 0.1, mDetails));
     Assert.AreEqual('Tracker im Plugin', mDetails.Title);
   finally
     mCache.Free;
   end;
-  mCache := TAtlasTrackerIssueCache.Create(FFolder);
+  mCache := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.IsFalse(mCache.Get(Target, 'ATL-123', cNow + TAtlasTrackerIssueCache.cMaxAgeDays + 0.1, mDetails));
     Assert.AreEqual('', mDetails.Key);
@@ -326,7 +326,7 @@ var
   mCache: TAtlasTrackerIssueCache;
   mFolder: string;
 begin
-  mCache := TAtlasTrackerIssueCache.Create(FFolder);
+  mCache := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mCache.Put(Target, Sample('ATL-1', cNow - TAtlasTrackerIssueCache.cMaxAgeDays - 1));
     mCache.Put(Target, Sample('ATL-2', cNow));
@@ -349,7 +349,7 @@ var
   mIndex: Integer;
   mDetails: TAtlasTrackerDetails;
 begin
-  mCache := TAtlasTrackerIssueCache.Create('');
+  mCache := TAtlasTrackerIssueCache.Create('', TTrackerTestEnvironment.Files);
   try
     for mIndex := 1 to TAtlasTrackerIssueCache.cMaxMemory do
     begin
@@ -372,7 +372,7 @@ var
   mCache: TAtlasTrackerIssueCache;
   mDetails: TAtlasTrackerDetails;
 begin
-  mCache := TAtlasTrackerIssueCache.Create('');
+  mCache := TAtlasTrackerIssueCache.Create('', TTrackerTestEnvironment.Files);
   try
     mCache.Put(Target, Sample('ATL-5', cNow));
     mCache.Put(Target, Sample('', cNow));

@@ -73,7 +73,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Baseline,
+  Atlas.Plugin.Projects.Baseline,
   Atlas.IDE.Rules.Baseline.Internals.Texts,
   Atlas.IDE.Rules.Baseline.Providers.Maintenance;
 
@@ -208,7 +208,7 @@ end;
 procedure TAtlasBaselineMaintenanceTests.BaselineFileOfTheActiveProjectLiesNextToItsSettings;
 begin
   UseTool('', '');
-  Assert.AreEqual(TPath.Combine(FFolder, TAtlasBaselineInfo.cFileName),
+  Assert.AreEqual(TPath.Combine(FFolder, TAtlasProjectBaselines.cFileName),
     FMaintenance.BaselineFileOf('C:\Demo\Demo.dproj'));
 end;
 
@@ -218,7 +218,7 @@ var
 begin
   UseTool('', '');
   mOther := TPath.Combine(TPath.Combine(FFolder, 'Other'), 'Other.dproj');
-  Assert.AreEqual(TPath.Combine(TPath.Combine(FFolder, 'Other'), TAtlasBaselineInfo.cFileName),
+  Assert.AreEqual(TPath.Combine(TPath.Combine(FFolder, 'Other'), TAtlasProjectBaselines.cFileName),
     FMaintenance.BaselineFileOf(mOther));
 end;
 
@@ -229,9 +229,9 @@ begin
   UseTool('', '');
   mFolder := TPath.Combine(FFolder, 'Old');
   TDirectory.CreateDirectory(mFolder);
-  TFile.WriteAllText(TPath.Combine(mFolder, TAtlasBaselineInfo.cLegacyFileName), '{}', TEncoding.UTF8);
+  TFile.WriteAllText(TPath.Combine(mFolder, TAtlasProjectBaselines.cLegacyFileName), '{}', TEncoding.UTF8);
   mOther := TPath.Combine(mFolder, 'Old.dproj');
-  Assert.AreEqual(TPath.Combine(mFolder, TAtlasBaselineInfo.cLegacyFileName),
+  Assert.AreEqual(TPath.Combine(mFolder, TAtlasProjectBaselines.cLegacyFileName),
     FMaintenance.BaselineFileOf(mOther));
 end;
 
@@ -303,7 +303,7 @@ end;
 
 procedure TAtlasBaselineMaintenanceTests.FileNextToProjectSettings;
 begin
-  Assert.AreEqual(TPath.Combine(FFolder, TAtlasBaselineInfo.cFileName), FMaintenance.BaselineFile);
+  Assert.AreEqual(TPath.Combine(FFolder, TAtlasProjectBaselines.cFileName), FMaintenance.BaselineFile);
   Assert.AreEqual(TAtlasRulesMaintenanceStrings.Text(TAtlasRulesMaintenanceTextId.BaselineNone),
     FMaintenance.BaselineText);
 end;
@@ -312,7 +312,7 @@ procedure TAtlasBaselineMaintenanceTests.DeleteRemovesFile;
 var
   mFileName: string;
 begin
-  mFileName := TPath.Combine(FFolder, TAtlasBaselineInfo.cFileName);
+  mFileName := TPath.Combine(FFolder, TAtlasProjectBaselines.cFileName);
   TFile.WriteAllText(mFileName, '{}', TEncoding.UTF8);
   Assert.AreEqual(TAtlasRulesMaintenanceStrings.Text(TAtlasRulesMaintenanceTextId.BaselineNone),
     FMaintenance.DeleteBaseline);

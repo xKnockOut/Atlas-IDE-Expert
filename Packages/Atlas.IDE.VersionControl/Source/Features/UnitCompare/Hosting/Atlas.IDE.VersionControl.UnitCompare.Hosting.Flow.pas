@@ -199,7 +199,7 @@ end;
 
 class procedure TAtlasIdeUnitCompare.ThemeChanged;
 begin
-  TAtlasDockFlow.ApplyTheme(FDock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 class function TAtlasIdeUnitCompare.Enabled: Boolean;

@@ -8,8 +8,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   DUnitX.TestFramework,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Internals.Waiting,
   Atlas.IDE.Build.Twin.Providers.Flow;

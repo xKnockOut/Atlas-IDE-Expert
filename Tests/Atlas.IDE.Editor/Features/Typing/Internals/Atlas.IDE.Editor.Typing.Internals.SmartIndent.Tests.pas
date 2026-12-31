@@ -18,6 +18,8 @@ type
     [Test]
     procedure RejectsInvalidAnswers;
     [Test]
+    procedure SortsEditsOfAnswer;
+    [Test]
     procedure ReadsColumn;
     [Test]
     procedure DiscardsAnswerAfterTyping;
@@ -33,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Lsp.Contract,
   System.Generics.Collections,
   Atlas.IDE.Editor.Typing.Internals.SmartIndent,
   Atlas.IDE.Editor.Typing.Contract.SmartIndent;
@@ -106,6 +109,31 @@ begin
   finally
     mValue.Free;
   end;
+  mAnswer := Default(TAtlasSmartIndentAnswer);
+end;
+
+procedure TAtlasSmartIndentTests.SortsEditsOfAnswer;
+const
+  cEdit = '{"range":{"start":{"line":%d,"character":%d},"end":{"line":%0:d,"character":%1:d}},"newText":"%s"}';
+var
+  mValue: TJSONValue;
+  mAnswer: TAtlasSmartIndentAnswer;
+  mEdit: TLspTextEdit;
+  mOrder: string;
+begin
+  mValue := Parsed('{"edits":[' + Format(cEdit, [3, 0, 'd']) + ',' + Format(cEdit, [1, 4, 'b']) + ',' +
+    Format(cEdit, [1, 0, 'a']) + ',' + Format(cEdit, [1, 4, 'c']) + '],"cursor":{"line":1,"character":0}}');
+  try
+    Assert.IsTrue(TAtlasSmartIndent.ReadAnswer(mValue, mAnswer));
+  finally
+    mValue.Free;
+  end;
+  mOrder := '';
+  for mEdit in mAnswer.Edits do
+  begin
+    mOrder := mOrder + mEdit.NewText;
+  end;
+  Assert.AreEqual('abcd', mOrder, 'nach dem Anfang, bei Gleichstand wie in der Antwort');
   mAnswer := Default(TAtlasSmartIndentAnswer);
 end;
 

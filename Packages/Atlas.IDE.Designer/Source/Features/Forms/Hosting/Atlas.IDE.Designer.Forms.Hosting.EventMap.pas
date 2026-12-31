@@ -34,12 +34,11 @@ uses
   Vcl.Forms,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
-  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.EventFrame,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 type
   TAtlasIdeEventMap = class
@@ -49,9 +48,7 @@ type
     FOnMessage: TProc<string>;
     /// <summary>Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der
     /// Knopf oder der Desktop beim Laden.</summary>
-    FHost: TAtlasIdeDockWindow;
-    /// <summary>Endet mit der Karte; danach erreicht kein neuer Frame sie mehr.</summary>
-    FLife: IAtlasLifeMark;
+    FHost: TAtlasFrameDock;
     /// <summary>Takt des Fensters; schreibt den Formulartext nur nach einer Meldung des Designers.</summary>
     FPulse: TAtlasDesignerPulse;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund).</summary>
@@ -120,6 +117,7 @@ implementation
 uses
   System.TypInfo,
   Vcl.Controls,
+  Vcl.Graphics,
   Vcl.Menus,
   Vcl.Dialogs,
   ToolsAPI,
@@ -131,9 +129,9 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.EventDock,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
@@ -171,14 +169,12 @@ begin
   FPulse := APulse;
   FPulse.Beat.OnTick := Follow;
   FOnMessage := AOnMessage;
-  FLife := TAtlasLifeMark.Create;
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   EnsureHost;
 end;
 
 destructor TAtlasIdeEventMap.Destroy;
 begin
-  FLife.Finish;
   // Nach dem Abmelden darf das Zeichnen der Liste nichts mehr wecken.
   if Frame <> nil then
   begin
@@ -200,28 +196,21 @@ begin
 end;
 
 procedure TAtlasIdeEventMap.EnsureHost;
-var
-  mLife: IAtlasLifeMark;
 begin
   if FHost <> nil then
   begin
     Exit;
   end;
-  mLife := FLife;
-  FHost := TAtlasEventDock.NewHost(
-    procedure(AFrame: TCustomFrame)
+  FHost := TAtlasFrameDock.Create('AtlasEventMap',
+    function: string
     begin
-      // Die Beschreibung des Fensters in der IDE kann die Karte überleben.
-      if mLife.Alive then
-      begin
-        FrameArrived(AFrame);
-      end;
-    end);
+      Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmCaption);
+    end, TAtlasEventFrame, FrameArrived);
 end;
 
 procedure TAtlasIdeEventMap.Follow;
 begin
-  if (FHost = nil) or not FHost.Shown then
+  if not TAtlasFrameDock.IsShown(FHost) then
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen.
@@ -239,17 +228,13 @@ begin
 end;
 
 procedure TAtlasIdeEventMap.FrameArrived(AFrame: TCustomFrame);
+var
+  mFrame: TAtlasEventFrame;
 begin
-  if FHost <> nil then
-  begin
-    FHost.FrameCreated(AFrame);
-  end;
-  if Frame = nil then
-  begin
-    Exit;
-  end;
-  Wire(Frame);
-  ApplyTheme;
+  // Der Frame kann schon beim Anmelden kommen, bevor FHost steht: nicht über Frame gehen.
+  mFrame := TAtlasEventFrame(AFrame);
+  Wire(mFrame);
+  mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   FShown := True;
   FDfm := '';
   FUnit := '';
@@ -512,7 +497,7 @@ procedure TAtlasIdeEventMap.Toggle;
 var
   mCreated: Boolean;
 begin
-  if FShown and TAtlasIdeDockWindow.IsShown(FHost) then
+  if FShown and IsShown then
   begin
     FHost.Hide;
     FShown := False;
@@ -532,9 +517,9 @@ end;
 
 procedure TAtlasIdeEventMap.Present;
 begin
-  if FShown and TAtlasIdeDockWindow.IsShown(FHost) then
+  if FShown and IsShown then
   begin
-    FHost.Present;
+    FHost.Show;
   end
   else
   begin
@@ -544,7 +529,7 @@ end;
 
 function TAtlasIdeEventMap.IsShown: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(FHost);
+  Result := TAtlasFrameDock.IsShown(FHost);
 end;
 
 procedure TAtlasIdeEventMap.HideWindow;
@@ -559,7 +544,7 @@ end;
 
 procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(FHost, ASide);
+  TAtlasFrameDock.DockIfAny(FHost, ASide);
 end;
 
 procedure TAtlasIdeEventMap.ApplyTheme;
@@ -569,7 +554,8 @@ begin
   mFrame := Frame;
   if mFrame <> nil then
   begin
-    TAtlasEventDock.ApplyTheme(mFrame);
+    FHost.ApplyTheme;
+    mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   end;
 end;
 

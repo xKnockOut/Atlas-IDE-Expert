@@ -215,7 +215,6 @@ begin
   mFrame := Frame;
   FClosed := True;
   Inc(FGeneration);
-  TAtlasIdeBranchesWindow.OnFrame := nil;
   if mFrame <> nil then
   begin
     mFrame.Unbind;
@@ -682,15 +681,14 @@ end;
 /// <summary>Verbindet AState mit neuen und schon vorhandenen Frames des Fensters.</summary>
 procedure Connect(AState: TBranchOverviewState);
 begin
-  TAtlasIdeBranchesWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt.
+  TAtlasIdeBranchesWindow.Prepare(
     procedure(AFrame: TAtlasBranchOverviewFrame)
     begin
       AState.Wire(AFrame);
       // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
       TAtlasMainThread.ForceQueue(TAtlasFeature.Branches, FillRestored);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt.
-  TAtlasIdeBranchesWindow.Prepare;
+    end);
   if TAtlasIdeBranchesWindow.ExistingFrame <> nil then
   begin
     AState.Wire(TAtlasIdeBranchesWindow.ExistingFrame);

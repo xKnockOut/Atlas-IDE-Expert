@@ -86,6 +86,10 @@ type
     /// Zuordnung (AHas, AShownThread, AShownSite).</summary>
     function Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal;
       ASite: Integer): Boolean;
+    /// <summary>Halt an einer Aufrufstelle gleich fortsetzen? Nur wenn allein der Haltepunkt von Atlas (AOwn) hielt: an
+    /// der Zeile kein anderer (AForeign), dort endet kein Schritt (AAfterStep) und kein „Bis hier ausführen“
+    /// (ARunTarget).</summary>
+    function ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget: Boolean): Boolean;
     /// <summary>Wie die Herkunft gemeldet wird: gefunden oder nicht, und ob das Fenster „Aufrufstapel“ sie schon
     /// zeigt.</summary>
     function ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;

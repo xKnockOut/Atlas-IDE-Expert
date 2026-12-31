@@ -96,7 +96,7 @@ end;
 
 class function TAtlasBreakpointSetFlow.PlaceKey(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class procedure TAtlasBreakpointSetFlow.FillPlaces(APlaces: TStrings; const ASets: TAtlasBreakpointSetList;

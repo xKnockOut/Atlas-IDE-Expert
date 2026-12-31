@@ -169,7 +169,6 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.GitHubBoards,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
@@ -180,7 +179,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang (GET) bzw. Adressanfang und Textstück im Inhalt
@@ -310,12 +310,12 @@ end;
 
 procedure TAtlasTrackerBoardTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
 end;
 
 procedure TAtlasTrackerBoardTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
 end;
 
 procedure TAtlasTrackerBoardTests.ColumnOfState;
@@ -555,12 +555,13 @@ var
 begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-board-' + IntToStr(Random(1000000)));
   try
-    Assert.IsFalse(TAtlasTrackerBoard.Load(mFolder, YouTrackTarget, mBack));
+    Assert.IsFalse(TAtlasTrackerBoard.Load(TTrackerTestEnvironment.Files, mFolder, YouTrackTarget, mBack));
     mSnapshot := Sample;
-    TAtlasTrackerBoard.Save(mFolder, YouTrackTarget, mSnapshot);
-    Assert.IsTrue(TAtlasTrackerBoard.Load(mFolder, YouTrackTarget, mBack));
+    TAtlasTrackerBoard.Save(TTrackerTestEnvironment.Files, mFolder, YouTrackTarget, mSnapshot);
+    Assert.IsTrue(TAtlasTrackerBoard.Load(TTrackerTestEnvironment.Files, mFolder, YouTrackTarget, mBack));
     Assert.AreEqual(Integer(3), Integer(Length(mBack.Cards)));
-    Assert.IsFalse(TAtlasTrackerBoard.Load(mFolder, GitHubTarget, mBack), 'anderer Tracker');
+    Assert.IsFalse(TAtlasTrackerBoard.Load(TTrackerTestEnvironment.Files, mFolder, GitHubTarget, mBack),
+      'anderer Tracker');
     Assert.AreEqual('', TAtlasTrackerBoard.CacheFile('', YouTrackTarget));
   finally
     if TDirectory.Exists(mFolder) then
@@ -597,12 +598,14 @@ var
   mCurrent: string;
 begin
   mSnapshot := TAtlasBoardSnapshot.Empty;
-  Assert.IsTrue(TAtlasYouTrackBoards.ParseAgiles(TTestData.Fixture('YouTrack', 'agiles.json'), '108-1', 'ATL', mSnapshot,
+  Assert.IsTrue(TAtlasYouTrackBoards.ParseAgiles(TTestData.Fixture('YouTrack', 'agiles.json'), '108-1', 'ATL',
+    mSnapshot,
     mCurrent));
   Assert.AreEqual('108-1', mSnapshot.Board.Id);
   Assert.AreEqual('State', mSnapshot.Field);
   // Ohne passendes Projekt: das erste Board.
-  Assert.IsTrue(TAtlasYouTrackBoards.ParseAgiles(TTestData.Fixture('YouTrack', 'agiles.json'), '', 'XYZ', mSnapshot, mCurrent));
+  Assert.IsTrue(TAtlasYouTrackBoards.ParseAgiles(TTestData.Fixture('YouTrack', 'agiles.json'), '', 'XYZ', mSnapshot,
+    mCurrent));
   Assert.AreEqual('108-1', mSnapshot.Board.Id);
   Assert.IsFalse(TAtlasYouTrackBoards.ParseAgiles('[]', '', 'ATL', mSnapshot, mCurrent));
   Assert.IsFalse(TAtlasYouTrackBoards.ParseAgiles('kaputt', '', 'ATL', mSnapshot, mCurrent));
@@ -1247,7 +1250,8 @@ var
   mResult: TAtlasTrackerWriteResult;
 begin
   mSnapshot := TAtlasBoardSnapshot.Empty;
-  TAtlasGitHubBoards.ParseProject(TTestData.Fixture('GitHub', 'project-v2.json'), GitHubTarget, '', EncodeDate(2026, 10, 28),
+  TAtlasGitHubBoards.ParseProject(TTestData.Fixture('GitHub', 'project-v2.json'), GitHubTarget, '',
+    EncodeDate(2026, 10, 28),
     mSnapshot);
   mTransport := TFakeBoardTransport.Create;
   mKeep := mTransport;

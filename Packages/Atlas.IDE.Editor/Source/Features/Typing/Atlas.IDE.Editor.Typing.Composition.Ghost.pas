@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.IDE.Base.Foundation.EditorPreview;
 
@@ -35,12 +35,14 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Editor.Typing.Contract.Suggestions,
   Atlas.IDE.Editor.Typing.Providers.Ghost,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings,
   Atlas.IDE.Editor.Typing.Providers.Learned,
+  Atlas.IDE.Editor.Typing.Providers.LearnedStore,
   Atlas.IDE.Editor.Typing.Adapters.LearnedGhost,
   Atlas.IDE.Editor.Typing.Adapters.GuardGhost;
 
@@ -54,8 +56,23 @@ begin
     end;
 end;
 
-/// <summary>Anbieter der gelernten Vorschläge (#1890) mit Sitzung und Lernzählern aus dem Hosting.</summary>
-function LearnedGhostProvider: IAtlasGhostProvider;
+/// <summary>Lernzähler in ihrer Datei; die Projektgruppe nennt das Hosting.</summary>
+function LearnedStore: IAtlasLearnedStore;
+begin
+  Result := TAtlasLearnedStore.New(TAtlasLearnedStore.DefaultFileName,
+    function(out AGroup: string): Boolean
+    begin
+      Result := TAtlasIdeLearnedSuggestions.ProjectGroup(AGroup);
+    end,
+    function: Boolean
+    begin
+      Result := TAtlasEditorSettings.Current.SuggestionsLearnFromUsage;
+    end);
+end;
+
+/// <summary>Anbieter der gelernten Vorschläge (#1890) mit Sitzung und Lernzählern.</summary>
+function LearnedGhostProvider(const ASession: TFunc<TLspSession>; const AStore: IAtlasLearnedStore):
+  IAtlasGhostProvider;
 var
   mHost: TAtlasLearnedGhostHost;
 begin
@@ -64,27 +81,9 @@ begin
     begin
       Result := TAtlasIdeLearnedSuggestions.Enabled;
     end;
-  mHost.Session :=
-    function: TLspSession
-    begin
-      Result := TAtlasIdeLearnedSuggestions.Session;
-    end;
+  mHost.Session := ASession;
   mHost.Suggestions := Suggestions();
-  mHost.AdjustOf :=
-    function(AFromUsage: Boolean; out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean
-    begin
-      Result := TAtlasIdeLearnedSuggestions.AdjustOf(AFromUsage, AAdjust);
-    end;
-  mHost.Accepted :=
-    procedure(const AId: string)
-    begin
-      TAtlasIdeLearnedSuggestions.Accepted(AId);
-    end;
-  mHost.Rejected :=
-    procedure(const AId: string)
-    begin
-      TAtlasIdeLearnedSuggestions.Rejected(AId);
-    end;
+  mHost.Store := AStore;
   Result := TAtlasLearnedGhostProvider.Create(mHost);
 end;
 
@@ -93,6 +92,8 @@ end;
 class procedure TAtlasTypingGhostComposition.Install(const ASession: TFunc<TLspSession>; const AMessage: TProc<string>;
   const AProviders: TAtlasGhostProviderAccess; const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
   const APreview: IAtlasEditorPreview);
+var
+  mStore: IAtlasLearnedStore;
 begin
   // Absicherung nach .Create (#3254) zuerst: Der erste Vorschlag gewinnt.
   if (FGuard = nil) and Assigned(AProviders.Add) then
@@ -101,7 +102,9 @@ begin
     FGuard := TAtlasGuardGhostProvider.Create(ASession, Suggestions());
     FProviders.Add(FGuard);
   end;
-  TAtlasIdeLearnedSuggestions.Install(ASession, AMessage, LearnedGhostProvider, AProviders, TAtlasLearnedRules.New);
+  mStore := LearnedStore;
+  TAtlasIdeLearnedSuggestions.Install(ASession, AMessage, LearnedGhostProvider(ASession, mStore), AProviders,
+    TAtlasLearnedRules.New, mStore);
   TAtlasIdeGhostSuggestions.Install(ABusy, AStatus, AProviders, TAtlasGhostRules.New, APreview);
 end;
 

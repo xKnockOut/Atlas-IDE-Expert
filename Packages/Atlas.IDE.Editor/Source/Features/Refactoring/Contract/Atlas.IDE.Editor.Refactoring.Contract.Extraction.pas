@@ -1,9 +1,9 @@
 ﻿/// <summary>Vertrag der Eingabemaske „Mitglieder herauslösen“: Kandidaten, Ziele, Angaben aus prepare und das
 /// Modell.</summary>
 /// <remarks>
-/// Vertrag der Eingabemaske „Mitglieder herauslösen“ (#664, #713, #675, #2151): Kandidaten, Ziele, Angaben aus prepare,
-/// Fehlerarten und das Modell als Interface. Der Dialog (Hosting) arbeitet nur über IAtlasClassExtractionModel; die
-/// Umsetzung ohne VCL ist TAtlasClassExtractionModel (Root).</remarks>
+/// Für „Interface“, „Basisklasse“ und „Klasse herauslösen“ sowie „Mitglied verschieben“ (#664, #713, #2151, #675). Der
+/// Dialog (Hosting) arbeitet nur über IAtlasClassExtractionModel; umgesetzt ist es ohne VCL in
+/// TAtlasClassExtractionModel (Internals).</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
 interface
@@ -76,8 +76,8 @@ type
 
   /// <summary>Eingabe von „Mitglieder herauslösen“, wie sie der Dialog bearbeitet. Nur im Hauptthread.</summary>
   IAtlasClassExtractionModel = interface
-    /// <summary>Klasse, Units, Hinweise und Art des Aufrufs aus prepare.</summary>
     ['{B2D84E57-91C3-4A6E-8F20-5C3A7D19E6B8}']
+    /// <summary>Klasse, Units, Hinweise und Art des Aufrufs aus prepare.</summary>
     function GetSource: TAtlasExtractionSource;
     /// <summary>Name des neuen Typs.</summary>
     function GetName: string;

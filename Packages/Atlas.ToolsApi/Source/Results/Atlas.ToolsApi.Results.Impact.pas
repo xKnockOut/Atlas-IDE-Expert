@@ -17,7 +17,8 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Diagnostics.WorkerSlot;
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.Vcl.Results.ImpactView;
 
 type
   /// <summary>Testlauf: Datei aus dem Testprojekt und Namen für --run.</summary>
@@ -39,6 +40,8 @@ type
     class destructor Destroy;
     /// <summary>Fragt den Server im Hintergrund bis zur Tiefe ADepth; ohne Server eine Meldung.</summary>
     class procedure Start(ADepth: Integer); static;
+    /// <summary>Andere Tiefe und „Tests ausführen“ der gezeigten Analyse.</summary>
+    class function Actions: TAtlasImpactActions; static;
     /// <summary>Zeigt die Antwort AImpact oder den Fehler AError, wenn ARequest die jüngste Anfrage ist.</summary>
     class procedure Show(ARequest: Integer; const AImpact: TAtlasImpact; const AError: string); static;
   public
@@ -125,6 +128,31 @@ begin
   FWorkers.Start(mWorker);
 end;
 
+class function TAtlasIdeImpact.Actions: TAtlasImpactActions;
+begin
+  Result.Depth :=
+    procedure(ADepth: Integer)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Results,
+        procedure
+        begin
+          Recalculate(ADepth);
+        end);
+    end;
+  Result.RunTests :=
+    procedure(const AImpact: TAtlasImpact)
+    var
+      Impact: TAtlasImpact;
+    begin
+      Impact := AImpact;
+      TAtlasGuard.Run(TAtlasFeature.Results,
+        procedure
+        begin
+          RunTests(Impact);
+        end);
+    end;
+end;
+
 class procedure TAtlasIdeImpact.Show(ARequest: Integer; const AImpact: TAtlasImpact; const AError: string);
 begin
   // Eine neuere Anfrage läuft schon oder das Package wird entladen.
@@ -145,33 +173,12 @@ begin
     Exit;
   end;
   TAtlasIdeResultsWindow.ShowImpact(TAtlasResultsStrings.Fmt(TAtlasResultsTextId.ImpactTitle,
-    [AImpact.Symbol.Name, AImpact.Depth, Length(AImpact.Places)]), AImpact);
+    [AImpact.Symbol.Name, AImpact.Depth, Length(AImpact.Places)]), AImpact, Actions);
 end;
 
 class procedure TAtlasIdeImpact.Install(const ARunTests: TAtlasImpactTestRun);
 begin
   FRunTests := ARunTests;
-  TAtlasIdeResultsWindow.OnImpactDepth :=
-    procedure(ADepth: Integer)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Results,
-        procedure
-        begin
-          Recalculate(ADepth);
-        end);
-    end;
-  TAtlasIdeResultsWindow.OnImpactRunTests :=
-    procedure(const AImpact: TAtlasImpact)
-    var
-      Impact: TAtlasImpact;
-    begin
-      Impact := AImpact;
-      TAtlasGuard.Run(TAtlasFeature.Results,
-        procedure
-        begin
-          RunTests(Impact);
-        end);
-    end;
 end;
 
 class procedure TAtlasIdeImpact.Uninstall;

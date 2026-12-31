@@ -251,7 +251,7 @@ Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit
 - Was keinen wirksamen Wert ändert, bleibt weg und wird gezählt („3 Änderungen ohne Wirkung ausgeblendet“): umsortierte Unit-Verweise (die IDE sortiert beim Speichern um), Leerraum, Einstellungen, die dem Geerbten ohnehin entsprechen.
 - „Rückgängig“ nimmt eine Änderung in den Projektoptionen der IDE zurück, auf der Ebene, auf der die Option gesetzt ist (Projekt, Konfiguration oder Plattform); das Projekt ist geändert, aber nicht gespeichert, die Änderung lässt sich also noch prüfen. Findet sich nicht jede Ebene oder jeder Eintrag, sagt die Meldung „nur teilweise zurückgenommen“.
   - Nicht angeboten bei Units, Packages, Konfigurationen und Plattformen: Sie bleiben beim Projektmanager.
-- Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
+- Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Lsp.Internals.ProjectChanges`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
 <a id="window-atlascomponents"></a>
@@ -391,7 +391,7 @@ Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ i
   - Eine Option, die keine Konfiguration setzt, steht als „nicht gesetzt (Vorgabe des Compilers)“
 - `Enter` schließt das Fenster und öffnet die Projektoptionen auf der Seite des Treffers; `Strg+C` kopiert Name, Seite, Schalter und den Wert je Spalte; die Pfeiltasten wechseln den Treffer
 - Die Seitenwahl ist inoffiziell: Die Open Tools API öffnet die Projektoptionen ohne Seitenwahl, deshalb sucht Atlas im offenen Dialog den Seitenbaum und wählt den Knoten. Greift das in einer IDE-Version nicht, öffnet der Dialog auf der zuletzt benutzten Seite, und eine Meldung nennt die Seite
-- Der Katalog der Optionen liegt in Atlas (`Atlas.Common.Projects.OptionCatalog`): Name in der `.dproj`, Anzeigename in beiden Sprachen, Seite, Art, Compiler-Schalter und die Delphi-Versionen, die die Option anbieten (etwa DPI-Modus ab 10.4); Optionen, die die installierte IDE nicht kennt, bleiben weg, außer das Projekt setzt sie. Optionen, die Atlas nicht kennt, findet die Suche nach Name und Wert, ohne Seite
+- Der Katalog der Optionen liegt in Atlas (`Lsp.Internals.ProjectOptions.Catalog`): Name in der `.dproj`, Anzeigename in beiden Sprachen, Seite, Art, Compiler-Schalter und die Delphi-Versionen, die die Option anbieten (etwa DPI-Modus ab 10.4); Optionen, die die installierte IDE nicht kennt, bleiben weg, außer das Projekt setzt sie. Optionen, die Atlas nicht kennt, findet die Suche nach Name und Wert, ohne Seite
 - In der Befehlspalette: `option: range` listet die Treffer als Zeilen (Seite, Wert, Schalter); `Enter` öffnet die Seite, `Strg+C` kopiert
 - Befehl `Atlas.ProjectOptionSearch` (Atlas-Menü › Build › Optionen suchen …); die Treffer berechnet der Server (`atlas.server.projectOptionSearch`)
 
@@ -1524,7 +1524,7 @@ Einstellungen: `debug.noSourcePage`, `debug.noSourcePage.ignoredUnits`
 - Schritte: Beenden (nur bei laufendem Programm), Bauen (nur bei Änderungen seit dem letzten Bau), Starten, zurück an die Stelle im Editor
 - Oben rechts eine kleine Leiste ohne Fokus mit den Schritten und ihrer Dauer, etwa „Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …“
 - Scheitert ein Schritt, bricht der Ablauf ab und die Leiste nennt den Grund
-- Mit `debug.restart.reenableBreakpoints` schaltet Atlas vor dem Start Haltepunkte wieder ein, die beim Start der letzten Sitzung an waren
+- Mit `debug.restart.reenableBreakpoints` schaltet Atlas vor dem Start Haltepunkte wieder ein, die beim Start der noch laufenden Sitzung an waren
 
 Einstellungen: `debug.restart`, `debug.restart.reenableBreakpoints`
 

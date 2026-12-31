@@ -1,16 +1,8 @@
-﻿/// <summary>Gelernte Vorschläge ohne VCL und Open Tools API: Argumente, Antworten und der Schattentext.</summary>
+﻿/// <summary>Gelernte Vorschläge (#1890) ohne VCL und Open Tools API: Argumente für den Server, seine Antworten und die
+/// Texte zum Vorschlag.</summary>
 /// <remarks>
-/// Gelernte Vorschläge (#1890), Plugin-Kern ohne VCL und Open Tools API:
-/// Argumente für atlas.server.suggestNext und atlas.server.learnedPatterns
-/// bauen, die Antworten lesen und den Schattentext führen.
-/// - Der Server liefert die Zeilen für die leere Zeile nach dem Auslöser samt
-///   Einrückung und die Stelle der Schreibmarke danach (Lsp.
-///   LearnedSuggestions).
-/// - Der Editor zeichnet nur eine Zeile: Der Schattentext ist der Block in
-///   einer Zeile („try … finally X.Free; end;“), die leere Zeile des Rumpfs
-///   als „…“.
-/// - Tab schreibt den Rest des Blocks, Strg+→ das nächste Wort (TAtlasGhostText).
-///   Ist alles geschrieben, steht die Schreibmarke dort, wo der Server sie will.
+/// - Der Server liefert die Zeilen für die leere Zeile nach dem Auslöser samt Einrückung und die Stelle der
+///   Schreibmarke danach (Lsp.LearnedSuggestions).
 /// - Der Hinweis „gelernt aus N Stellen“ nennt bis zu drei Belege.</remarks>
 unit Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions;
 
@@ -22,35 +14,34 @@ uses
   Atlas.IDE.Editor.Typing.Contract.Learned;
 
 type
-
-  /// <summary>Schattentext eines Blocks, der Stück für Stück geschrieben werden kann.</summary>
-  TAtlasGhostText = record
-  private
-    FText: string;
-    FDone: Integer;
-  public
-    /// <summary>AText: ganzer Block; AWritten: so viele Zeichen stehen schon im Puffer (die Einrückung der
-    /// leeren Zeile).</summary>
-    class function Create(const AText: string; AWritten: Integer): TAtlasGhostText; static;
-    /// <summary>Was noch fehlt.</summary>
-    function Rest: string;
-    /// <summary>Der Rest in einer Zeile für die Anzeige; leere Zeilen als „…“.</summary>
-    function Display: string;
-    /// <summary>Das nächste Stück für Strg+→: Leerraum samt Zeilenumbrüchen, dann ein Wort oder eine Folge von
-    /// Satzzeichen.</summary>
-    function NextWord: string;
-    /// <summary>AText ist geschrieben.</summary>
-    procedure Advance(const AText: string);
-    /// <summary>Nichts fehlt mehr: der ganze Block ist geschrieben.</summary>
-    function Finished: Boolean;
+  /// <summary>Vorschlag für die leere Zeile Line (0-basiert).</summary>
+  TAtlasLearnedSuggestion = record
+    Pattern: TAtlasLearnedPattern;
+    Line: Integer;
+    /// <summary>Zeilen, die die leere Zeile ersetzen, mit Einrückung.</summary>
+    Lines: TArray<string>;
+    CursorLine: Integer;
+    CursorCharacter: Integer;
   end;
 
+  /// <summary>Anfrage an suggestNext.</summary>
+  TAtlasLearnedRequest = record
+    Uri: string;
+    /// <summary>Die neue, leere Zeile (0-basiert).</summary>
+    Line: Integer;
+    TabSize: Integer;
+    InsertSpaces: Boolean;
+    MinCount: Integer;
+    MinShare: Integer;
+    Adjust: TArray<TAtlasLearnedAdjust>;
+  end;
+
+  /// <summary>Argumente, Antworten und Texte der gelernten Vorschläge.</summary>
   TAtlasLearnedSuggestions = class
   public const
-    cSuggestCommand = cAtlasLearnedSuggestCommand;
-    cListCommand = cAtlasLearnedListCommand;
-    cTimeoutMs = cAtlasLearnedTimeoutMs;
-    cListTimeoutMs = cAtlasLearnedListTimeoutMs;
+    cSuggestCommand = 'atlas.server.suggestNext';
+    /// <summary>Beim Tippen: lieber kein Vorschlag als ein später.</summary>
+    cTimeoutMs = 1500;
     /// <summary>Belege im Hinweis.</summary>
     cHintEvidence = 3;
   public
@@ -63,11 +54,6 @@ type
       out ASuggestion: TAtlasLearnedSuggestion): Boolean; static;
     /// <summary>Antwort von learnedPatterns; ungültige Einträge fallen weg.</summary>
     class function ReadList(const AValue: TJSONValue): TArray<TAtlasLearnedPattern>; static;
-    /// <summary>Text, der die leere Zeile ersetzt (Zeilen mit ALineBreak verbunden).</summary>
-    class function BlockText(const ASuggestion: TAtlasLearnedSuggestion; const ALineBreak: string): string; static;
-    /// <summary>Wie viel von ABlock steht schon in der leeren Zeile ACurrent? Ihr Leerraum, wenn der Block damit
-    /// beginnt, sonst 0 (dann ersetzt das erste Schreiben ACurrent).</summary>
-    class function Written(const ABlock, ACurrent: string): Integer; static;
     /// <summary>Feld im Statusfeld: „gelernt aus N Stellen“ bzw. „aus atlas.json“.</summary>
     class function StatusText(const APattern: TAtlasLearnedPattern): string; static;
     /// <summary>Hinweis mit Anteil und bis zu drei Belegen (Datei:Zeile, 1-basiert).</summary>
@@ -81,7 +67,6 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
-  Atlas.Text.Chars,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Localization.Language;
 
@@ -102,81 +87,6 @@ const
      En: 'House rule from suggestions.patterns in atlas.json.'),
     (De: 'Tab übernimmt, Strg+→ wortweise, Esc verwirft. Klick: zu einem Beleg springen.';
      En: 'Tab accepts, Ctrl+→ word by word, Esc discards. Click: jump to an example.'));
-
-{ TAtlasGhostText }
-
-class function TAtlasGhostText.Create(const AText: string; AWritten: Integer): TAtlasGhostText;
-begin
-  Result.FText := AText;
-  Result.FDone := EnsureRange(AWritten, 0, Length(AText));
-end;
-
-function TAtlasGhostText.Rest: string;
-begin
-  Result := Copy(FText, FDone + 1, MaxInt);
-end;
-
-function TAtlasGhostText.Display: string;
-var
-  mLine: string;
-  mParts: TArray<string>;
-begin
-  mParts := nil;
-  for mLine in Rest.Split([#13#10, #10]) do
-  begin
-    if Trim(mLine) = '' then
-    begin
-      mParts := mParts + ['…'];
-    end
-    else
-    begin
-      mParts := mParts + [Trim(mLine)];
-    end;
-  end;
-  // Ein Rest, der mit dem Zeilenumbruch beginnt, zeigt nicht erst ein „…“ für die schon geschriebene Zeile.
-  if (Length(mParts) > 1) and (mParts[0] = '…') and (Rest <> '') and CharInSet(Rest[1], [#13, #10]) then
-  begin
-    Delete(mParts, 0, 1);
-  end;
-  Result := string.Join(' ', mParts);
-end;
-
-function TAtlasGhostText.NextWord: string;
-var
-  mIndex: Integer;
-begin
-  mIndex := FDone + 1;
-  while (mIndex <= Length(FText)) and CharInSet(FText[mIndex], [' ', #9, #13, #10]) do
-  begin
-    Inc(mIndex);
-  end;
-  if (mIndex <= Length(FText)) and TTextChars.IsIdentChar(FText[mIndex]) then
-  begin
-    while (mIndex <= Length(FText)) and TTextChars.IsIdentChar(FText[mIndex]) do
-    begin
-      Inc(mIndex);
-    end;
-  end
-  else
-  begin
-    while (mIndex <= Length(FText)) and not TTextChars.IsIdentChar(FText[mIndex]) and
-      not CharInSet(FText[mIndex], [' ', #9, #13, #10]) do
-    begin
-      Inc(mIndex);
-    end;
-  end;
-  Result := Copy(FText, FDone + 1, mIndex - FDone - 1);
-end;
-
-procedure TAtlasGhostText.Advance(const AText: string);
-begin
-  FDone := Min(FDone + Length(AText), Length(FText));
-end;
-
-function TAtlasGhostText.Finished: Boolean;
-begin
-  Result := FDone >= Length(FText);
-end;
 
 { TAtlasLearnedSuggestions }
 
@@ -301,21 +211,6 @@ begin
     begin
       Result := Result + [mPattern];
     end;
-  end;
-end;
-
-class function TAtlasLearnedSuggestions.BlockText(const ASuggestion: TAtlasLearnedSuggestion;
-  const ALineBreak: string): string;
-begin
-  Result := string.Join(ALineBreak, ASuggestion.Lines);
-end;
-
-class function TAtlasLearnedSuggestions.Written(const ABlock, ACurrent: string): Integer;
-begin
-  Result := 0;
-  if (Trim(ACurrent) = '') and ABlock.StartsWith(ACurrent) then
-  begin
-    Result := Length(ACurrent);
   end;
 end;
 

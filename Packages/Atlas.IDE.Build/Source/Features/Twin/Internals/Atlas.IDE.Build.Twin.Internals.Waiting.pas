@@ -8,7 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Twin;
+  Atlas.IDE.Build.Twin.Contract.Run;
 
 type
   /// <summary>Wartet auf das Ende eines Builds in der eigenen IDE.</summary>

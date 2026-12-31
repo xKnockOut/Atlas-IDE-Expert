@@ -170,13 +170,12 @@ begin
   FSymbols := ASymbols;
   FModel := AModel;
   FProject := AProject;
-  TAtlasIdeCodeQueryWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  TAtlasIdeCodeQueryWindow.Prepare(
     procedure(AFrame: TAtlasCodeQueryFrame)
     begin
       Wire(AFrame);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeCodeQueryWindow.Prepare;
+    end);
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
   if TAtlasIdeCodeQueryWindow.ExistingFrame <> nil then
   begin
@@ -191,7 +190,6 @@ begin
   // Laufende Anfragen brechen ab; Antworten, die noch unterwegs sind, fallen weg.
   Inc(TAtlasIdeCodeQuery.FCurrent);
   Inc(FCatalogRequest);
-  TAtlasIdeCodeQueryWindow.OnFrame := nil;
   mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
   if mFrame <> nil then
   begin

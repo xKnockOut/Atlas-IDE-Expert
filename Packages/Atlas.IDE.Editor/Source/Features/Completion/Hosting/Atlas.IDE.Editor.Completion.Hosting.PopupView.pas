@@ -2,8 +2,8 @@
 /// Automation.</summary>
 /// <remarks>
 /// Das Popup der Vervollständigung (TAtlasCompletionPopup) als Ansicht des Controllers (IAtlasCompletionView,
-/// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.Plugin.Completion.Contract) und als Quelle der
-/// Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
+/// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.IDE.Editor.Completion.Contract) und als Quelle
+/// der Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
 /// Selbsttest (TAtlasCompletionProbe, #3638); Controller und UI-Automation-Liste halten den Adapter, die
 /// Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.PopupView;
@@ -14,7 +14,7 @@ uses
   System.Types,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.Vcl.Popup.Contract;
 

@@ -16,7 +16,8 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.SavedQueries;
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Gemerkte Suchen aller Verbindungen.</summary>
@@ -39,6 +40,8 @@ type
   private
     /// <summary>Ordner der Datei.</summary>
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     /// <summary>Datei schon gelesen?</summary>
     FLoaded: Boolean;
     /// <summary>Kennung der Verbindung zu ihren Suchen.</summary>
@@ -50,8 +53,8 @@ type
     /// <summary>Suchen der Verbindung AId; False ohne.</summary>
     function Find(const AId: string; out AShelf: TShelf): Boolean;
   public
-    /// <summary>Ablage in AFolder; liest erst beim ersten Zugriff.</summary>
-    constructor Create(const AFolder: string);
+    /// <summary>Ablage in AFolder; liest erst beim ersten Zugriff. AFiles: Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
     /// <summary>Gibt die Ablage frei, ohne zu schreiben.</summary>
     destructor Destroy; override;
     /// <summary>Gemerkte Suchen der Verbindung von ATarget; leer ohne.</summary>
@@ -134,9 +137,10 @@ end;
 
 { TAtlasSavedQueryBook }
 
-constructor TAtlasSavedQueryBook.Create(const AFolder: string);
+constructor TAtlasSavedQueryBook.Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FFolder := AFolder;
   FShelves := TDictionary<string, TShelf>.Create;
 end;
@@ -160,7 +164,7 @@ begin
     Exit;
   end;
   FLoaded := True;
-  if not TAtlasTrackerFiles.Files.ReadText(TAtlasTrackerFiles.Join(FFolder, cFileName), mText) then
+  if not FFiles.ReadText(TAtlasTrackerFiles.Join(FFolder, cFileName), mText) then
   begin
     Exit;
   end;
@@ -198,7 +202,7 @@ begin
       mConnections.AddPair(mPair.Key, QueriesJson(mPair.Value.Queries));
     end;
   end;
-  TAtlasTrackerFiles.Files.ReplaceText(TAtlasTrackerFiles.Join(FFolder, cFileName), TJsonBuild.TextAndFree(mRoot));
+  FFiles.ReplaceText(TAtlasTrackerFiles.Join(FFolder, cFileName), TJsonBuild.TextAndFree(mRoot));
 end;
 
 function TAtlasSavedQueryBook.Find(const AId: string; out AShelf: TShelf): Boolean;

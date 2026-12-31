@@ -8,7 +8,7 @@ interface
 uses
   System.SyncObjs,
   System.Generics.Collections,
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   /// <summary>Mitschrift aller Attrappen eines Tests in der Reihenfolge der Aufrufe.</summary>

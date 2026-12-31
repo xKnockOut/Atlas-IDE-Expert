@@ -95,7 +95,7 @@ end;
 
 class procedure TAtlasIdeLocalHistory.ThemeChanged;
 begin
-  TAtlasDockFlow.ApplyTheme(FDock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 class function TAtlasIdeLocalHistory.Enabled: Boolean;

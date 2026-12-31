@@ -26,6 +26,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Nimmt die nachgelieferten Details ADetails entgegen.</summary>
   TAtlasDetailsCallback = reference to procedure(const ADetails: TAtlasItemDetails);
 
   /// <summary>Quelle, die Details zu einem ihrer Einträge nachliefern kann.</summary>
@@ -36,9 +37,10 @@ type
     function Resolve(const AItem: TAtlasCompletionItem; const ACallback: TAtlasDetailsCallback): Boolean;
   end;
 
+  /// <summary>Empfänger der Einträge eines Query; die Quelle ruft ihn aus jedem Thread.</summary>
   IAtlasCompletionSink = interface
-    /// <summary>Liefert eine Teilmenge der Einträge; beliebig oft vor Complete, aus jedem Thread.</summary>
     ['{5B0E6F3A-2C47-4D8E-9A1F-7E3C2B9D4A61}']
+    /// <summary>Liefert eine Teilmenge der Einträge; beliebig oft vor Complete, aus jedem Thread.</summary>
     procedure AddItems(const AItems: TAtlasCompletionItems);
     /// <summary>Die Liste ist gekürzt (LSP isIncomplete): Beim Weitertippen neu fragen (#431).
     /// Vor Complete aufzurufen.</summary>
@@ -49,6 +51,7 @@ type
     procedure Complete;
   end;
 
+  /// <summary>Datenquelle der Vervollständigung (#408).</summary>
   IAtlasCompletionProvider = interface
     ['{C3A8D1E4-6F2B-4B7A-8E5D-1A9F0C3E7B24}']
     /// <summary>Startet die Suche und kehrt sofort zurück; bricht einen laufenden Query ab.</summary>
@@ -59,8 +62,8 @@ type
 
   /// <summary>Quelle mit Namen (#493): Die Sicherung zählt ihre Fehler getrennt und schaltet nur sie ab.</summary>
   IAtlasNamedProvider = interface
-    /// <summary>Name der Quelle für Sicherung und Protokoll.</summary>
     ['{4E7B2C19-8D3A-4F6E-B1C5-9A0D7E3F2B68}']
+    /// <summary>Name der Quelle für Sicherung und Protokoll.</summary>
     function ProviderName: string;
   end;
 
@@ -68,7 +71,7 @@ type
 
   TAtlasChipCounts = Atlas.Plugin.Completion.Contract.TAtlasChipCounts;
 
-  /// <summary>Anzeige der Liste; umgesetzt vom Popup (Atlas.UI) bzw. von Tests.</summary>
+  /// <summary>Anzeige der Liste; umgesetzt von Atlas.IDE.Editor.Completion.Hosting.PopupView bzw. von Tests.</summary>
   IAtlasCompletionView = interface
     ['{8D2F4B61-3E9A-4C57-A1D0-6B7E2F9C3A15}']
     /// <summary>Zeigt bzw. aktualisiert die Liste. AOrder: Indizes in AItems in Anzeigereihenfolge;
@@ -107,8 +110,8 @@ type
   /// <summary>Mehrere Quellen als eine (#408, TAtlasCompletionProviders): fragt alle, je Quelle mit Zeitlimit.
   /// </summary>
   IAtlasCompletionProviders = interface(IAtlasCompletionProvider)
-    /// <summary>Meldet AProvider als weitere Quelle an.</summary>
     ['{14775F1C-46A3-4141-8CF5-B43BEDA33C39}']
+    /// <summary>Meldet AProvider als weitere Quelle an.</summary>
     procedure Add(const AProvider: IAtlasCompletionProvider);
   end;
 
@@ -129,8 +132,8 @@ type
   /// <summary>Ablauf der offenen Liste (TAtlasCompletionController) für Editor und Eingabefelder: Anfrage,
   /// Filtern beim Weitertippen, Auswahl, Chips, Favoriten und Übernehmen. Nur im Hauptthread.</summary>
   IAtlasCompletionController = interface
-    /// <summary>Lesezugriff für Active.</summary>
     ['{E54AEED2-3D0E-467C-A8B5-B10741F6AB34}']
+    /// <summary>Lesezugriff für Active.</summary>
     function GetActive: Boolean;
     /// <summary>Lesezugriff für Visible.</summary>
     function GetVisible: Boolean;
@@ -217,9 +220,9 @@ type
   /// <summary>Platzhalter-Modus nach dem Einsetzen einer Vorlage (#51, TAtlasPlaceholderSession), ohne Editor.
   /// </summary>
   IAtlasPlaceholderSession = interface
+    ['{A5166CDB-E1C0-4C95-91F8-66ABCBBD3933}']
     /// <summary>Verknüpft den weiteren Platzhalter AField außerhalb der Vorlage (#473) mit den gleich
     /// nummerierten.</summary>
-    ['{A5166CDB-E1C0-4C95-91F8-66ABCBBD3933}']
     procedure Link(const AField: TAtlasPlaceholderField);
     /// <summary>Nummer des aktuellen Platzhalters.</summary>
     function CurrentNumber: Integer;

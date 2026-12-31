@@ -188,6 +188,8 @@ begin
       begin
         Inc(FRetries);
         FPace.Timer.Enabled := FRetries <= cStackRetries;
+        // Aufgegeben: „Zurück zum eigenen Code“ endet hier, sonst liefe das Programm nach einem späteren Halt weiter.
+        FReturning := FReturning and FPace.Timer.Enabled;
       end;
     TAtlasDebugStackRead.Ready:
       begin
@@ -328,7 +330,7 @@ begin
   end;
   mPoint := TAtlasStepsBar.ActiveCorner;
   FPopup.Colors := TAtlasIdeStyle.Colors;
-  FPopup.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FPopup.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FPopup.ShowFor(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceTitle, [AFacts.Place.Routine]),
     PlaceText(AFacts),
     TAtlasNoSourcePopup.ReasonText(mReason), TAtlasDebugNoSourceSlot.Get.WaysFor(mReason, AHasOwnFrame,

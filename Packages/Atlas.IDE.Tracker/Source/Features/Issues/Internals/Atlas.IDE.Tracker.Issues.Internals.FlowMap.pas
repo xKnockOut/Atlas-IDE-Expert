@@ -31,7 +31,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Flow;
+  Atlas.IDE.Tracker.Issues.Contract.Flow,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
 
@@ -63,10 +64,12 @@ type
     /// <summary>False bei ungültigem JSON oder anderer Version.</summary>
     class function FromJson(const AJson: string; out AData: TAtlasFlowData): Boolean; static;
     /// <summary>Stand von ATarget in AFolder merken; Fehler beim Schreiben werden übergangen.</summary>
-    class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AData: TAtlasFlowData);
+    class procedure Save(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const AData: TAtlasFlowData);
       static;
     /// <summary>Letzter Stand von ATarget; False ohne (lesbare) Datei.</summary>
-    class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget; out AData: TAtlasFlowData): Boolean;
+    class function Load(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      out AData: TAtlasFlowData): Boolean;
       static;
   end;
 
@@ -761,19 +764,21 @@ begin
   end;
 end;
 
-class procedure TAtlasTrackerFlow.Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasTrackerFlow.Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const AData: TAtlasFlowData);
 begin
-  TAtlasTrackerBoard.WriteText(TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), ToJson(AData));
+  TAtlasTrackerBoard.WriteText(AFiles, TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), ToJson(AData));
 end;
 
-class function TAtlasTrackerFlow.Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasTrackerFlow.Load(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   out AData: TAtlasFlowData): Boolean;
 var
   mText: string;
 begin
   AData := TAtlasFlowData.Empty;
-  Result := TAtlasTrackerBoard.ReadText(TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), mText) and
+  Result := TAtlasTrackerBoard.ReadText(AFiles, TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), mText) and
     FromJson(mText, AData);
 end;
 

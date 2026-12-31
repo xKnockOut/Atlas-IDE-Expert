@@ -1,16 +1,14 @@
-﻿/// <summary>Eigene Schritte bei mehreren Einfügemarken für Rückgängig und Wiederholen der IDE.</summary>
+﻿/// <summary>Eigene Schritte bei mehreren Einfügemarken (#589) für Rückgängig und Wiederholen der IDE, ohne Open Tools
+/// API.</summary>
 /// <remarks>
-/// Eigene Schritte bei mehreren Einfügemarken (#589) für Rückgängig und Wiederholen der IDE, ohne Open Tools API.
 /// Jeder Schritt merkt sich Text und Marken davor und danach. Steht der Text nach Rückgängig bzw. Wiederholen der
 /// IDE auf dem Stand vor bzw. nach einem eigenen Schritt, kehren dessen Marken zurück. Ein neuer Schritt verwirft,
-/// was danach wiederholt werden könnte; gemerkt werden höchstens cLimit Schritte.
-/// Dazu die Umrechnung der Marken in Bereiche (Umschließen, #672) und zurück.</remarks>
+/// was danach wiederholt werden könnte; gemerkt werden höchstens cLimit Schritte.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps;
 
 interface
 
 uses
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
@@ -42,14 +40,6 @@ type
     function Count: Integer;
     /// <summary>Schritte, die gerade gelten (der Rest lässt sich wiederholen).</summary>
     property Index: Integer read FIndex;
-  end;
-
-  TAtlasCaretRanges = record
-  public
-    /// <summary>Bereiche der Marken (Anfang vor Ende).</summary>
-    class function RangesOf(const ACarets: TAtlasCarets): TArray<TLspRange>; static;
-    /// <summary>Marken aus Bereichen (Anker am Anfang, Cursor am Ende).</summary>
-    class function CaretsOf(const ARanges: TArray<TLspRange>): TAtlasCarets; static;
   end;
 
 implementation
@@ -101,34 +91,6 @@ end;
 function TAtlasCaretSteps.Count: Integer;
 begin
   Result := Length(FSteps);
-end;
-
-{ TAtlasCaretRanges }
-
-class function TAtlasCaretRanges.RangesOf(const ACarets: TAtlasCarets): TArray<TLspRange>;
-var
-  mIndex, mStartLine, mStartCharacter, mEndLine, mEndCharacter: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(ACarets));
-  for mIndex := 0 to High(ACarets) do
-  begin
-    ACarets[mIndex].Bounds(mStartLine, mStartCharacter, mEndLine, mEndCharacter);
-    Result[mIndex] := TLspRange.Create(mStartLine, mStartCharacter, mEndLine, mEndCharacter);
-  end;
-end;
-
-class function TAtlasCaretRanges.CaretsOf(const ARanges: TArray<TLspRange>): TAtlasCarets;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(ARanges));
-  for mIndex := 0 to High(ARanges) do
-  begin
-    Result[mIndex] := TAtlasCaret.Range(ARanges[mIndex].StartPos.Line, ARanges[mIndex].StartPos.Character,
-      ARanges[mIndex].EndPos.Line, ARanges[mIndex].EndPos.Character);
-  end;
 end;
 
 end.

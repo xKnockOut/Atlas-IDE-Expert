@@ -219,8 +219,8 @@ uses
   Atlas.Tests.CommentDraftFake,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Hilfe des Kommentarfelds: nur die Entwürfe, je Kennung im Speicher.</summary>
@@ -349,7 +349,7 @@ begin
   UseIssueView(FView);
   FOwner := TInterfacedObject.Create;
   FOwnerRef := FOwner;
-  FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '');
+  FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FComments := TAtlasIdeIssueComments.Create(FContext, Hooks,
     procedure
@@ -369,7 +369,7 @@ begin
   FView := nil;
   FSent := nil;
   FReported := '';
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FreeAndNil(FDrafts);
 end;
 
@@ -534,7 +534,7 @@ begin
   UseIssueView(FView);
   FOwner := TInterfacedObject.Create;
   FOwnerRef := FOwner;
-  FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '');
+  FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   UseHooks(Hooks(True));
 end;
@@ -553,7 +553,7 @@ begin
   FGroupsAsked := nil;
   FDefault := '';
   FAsked := '';
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TAtlasIssueAudienceTests.UseHooks(const AHooks: TAtlasIssueCommentHooks);

@@ -25,6 +25,8 @@ type
     /// <inheritdoc/>
     function Cells(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>;
     /// <inheritdoc/>
+    function Launched(ALaunchedAt, ANow: UInt64): Boolean;
+    /// <inheritdoc/>
     function OffersWait(const APath: string; AWaiting: Boolean): Boolean;
     /// <inheritdoc/>
     function Counts(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean;
@@ -80,6 +82,11 @@ function TAtlasDebugReattachLogic.Cells(const AProcess: TAtlasReattachProcess;
   const AFormat: TFormatSettings): TArray<string>;
 begin
   Result := TAtlasReattach.Cells(AProcess, AFormat);
+end;
+
+function TAtlasDebugReattachLogic.Launched(ALaunchedAt, ANow: UInt64): Boolean;
+begin
+  Result := TAtlasReattachFlow.Launched(ALaunchedAt, ANow);
 end;
 
 function TAtlasDebugReattachLogic.OffersWait(const APath: string; AWaiting: Boolean): Boolean;

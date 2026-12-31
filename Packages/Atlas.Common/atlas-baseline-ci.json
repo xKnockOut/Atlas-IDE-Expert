@@ -29,15 +29,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Index/Atlas.Common.Index.MemberTable.pas",
-      "rule": "linear-lookup-in-loop",
-      "fingerprint": "896b4859",
-      "count": 1,
-      "routine": "TMemberTable.ToMarkdown",
-      "context": "c5da6814",
-      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
       "path": "Source/Index/Atlas.Common.Index.PublishedMembers.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "b4199416",
@@ -107,15 +98,6 @@
       "count": 1,
       "routine": "TAffectedRun.ReadUses",
       "context": "1f4182da",
-      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Updates/Atlas.Common.Updates.KnownPackages.pas",
-      "rule": "linear-lookup-in-loop",
-      "fingerprint": "8c7f7b8d",
-      "count": 1,
-      "routine": "Ordered",
-      "context": "5778b42a",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     }
   ]

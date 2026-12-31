@@ -17,6 +17,15 @@ type
   TAtlasChangeSetAction = reference to procedure(ASetId: Integer);
   /// <summary>Unterschied eines Satzes zeigen; AFileName = '' für alle Dateien.</summary>
   TAtlasChangeDiff = reference to procedure(ASetId: Integer; const AFileName: string);
+  /// <summary>Was die Liste „Atlas-Änderungen“ (#721) mit einem Satz tut; ein leeres Feld lässt es aus.</summary>
+  TAtlasChangeActions = record
+    /// <summary>Zurücknehmen.</summary>
+    Undo: TAtlasChangeSetAction;
+    /// <summary>Wiederherstellen.</summary>
+    Redo: TAtlasChangeSetAction;
+    /// <summary>Unterschied zeigen.</summary>
+    Diff: TAtlasChangeDiff;
+  end;
 
   TAtlasResultsChangesPart = class(TAtlasResultsPart)
   private type

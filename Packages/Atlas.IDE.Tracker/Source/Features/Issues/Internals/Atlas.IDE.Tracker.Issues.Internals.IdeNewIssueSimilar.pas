@@ -110,7 +110,7 @@ begin
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError)
     begin
       mOwner.Answered(AAnswer, AIssues);
-    end, TAtlasIssueSearchUse.NewIssue);
+    end, TAtlasIssueSearchUse.NewIssue, mContext.Environment);
   FFetchRef := FFetch;
 end;
 

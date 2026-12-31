@@ -1,6 +1,6 @@
 ﻿/// <summary>Rekursionssymbole im Editorrand, ohne VCL und Open Tools API: Antwort lesen und Symbole je Zeile.</summary>
 /// <remarks>
-/// Rekursionssymbole im Editorrand (#623), ohne VCL und Open Tools API:
+/// Zum Feature siehe #623.
 /// - FromJson liest die Antwort von atlas.server.recursion
 ///   ({"calls": [{"line", "character", "endCharacter", "text", "chain": [{"name", "line", "character"}]}]},
 ///   Zeilen ab 0).

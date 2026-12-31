@@ -397,12 +397,11 @@ begin
   begin
     FInstance := TAtlasIdeCompilerSwitches.Create(ALogic, ASession, AStatus);
   end;
-  TAtlasIdeBuildSwitchesWindow.OnFrame :=
+  TAtlasIdeBuildSwitchesWindow.Prepare(
     procedure(AFrame: TAtlasBuildSwitchesFrame)
     begin
       WireFrame(AFrame);
-    end;
-  TAtlasIdeBuildSwitchesWindow.Prepare;
+    end);
 end;
 
 /// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an die Instanz gibt.

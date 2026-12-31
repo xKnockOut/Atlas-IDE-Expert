@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.CrashCases,
+  Atlas.IDE.Base.Core.Session.CrashCases,
   Atlas.IDE.Base.Shell.Session.Commands;
 
 type

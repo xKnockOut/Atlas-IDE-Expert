@@ -52,8 +52,6 @@ type
   TAtlasOptionsHooks = record
     /// <summary>Befehl an den Server (#492).</summary>
     Command: TAtlasServerCommand;
-    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen.</summary>
-    ServerPath: TFunc<string>;
     /// <summary>Pfad der mitgelieferten AtlasServer.exe.</summary>
     DefaultServerPath: TFunc<string>;
     /// <summary>Ordner der Live Templates der IDE (#487).</summary>
@@ -95,7 +93,6 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
   Atlas.Plugin.Settings.ModuleSwitches,
-  Atlas.IDE.Base.Settings.Hosting.ServerActions,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.SubPages,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
@@ -588,7 +585,6 @@ begin
   if (Options = nil) and Supports(BorlandIDEServices, INTAEnvironmentOptionsServices, mServices) then
   begin
     Hooks := AHooks;
-    TAtlasIdeServerActions.ServerPath := AHooks.ServerPath;
     Options := TAtlasOverviewOptions.Create;
     mServices.RegisterAddInOptions(Options);
     // Zuerst „Module“ mit Base und je Modul einem Knoten, dann Snippets, Tastenkonflikte, Server (#1903).
@@ -640,7 +636,6 @@ begin
   ServerOptions := nil;
   Options := nil;
   Hooks := Default(TAtlasOptionsHooks);
-  TAtlasIdeServerActions.ServerPath := nil;
   PendingReveal := '';
   PendingArgument := '';
   FreeAndNil(Selector);

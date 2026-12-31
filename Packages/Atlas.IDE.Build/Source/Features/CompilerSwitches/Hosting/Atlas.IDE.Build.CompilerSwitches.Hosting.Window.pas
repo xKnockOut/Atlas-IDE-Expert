@@ -3,7 +3,7 @@
 /// Andockbares Seitenfenster „Compiler-Schalter“ (#558): verankerbar wie die
 /// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
 /// TAtlasBuildSwitchesFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-/// OnFrame meldet einen neuen Frame, damit TAtlasIdeCompilerSwitches ihn
+/// AOnFrame meldet einen neuen Frame, damit TAtlasIdeCompilerSwitches ihn
 /// verdrahtet und füllt.</remarks>
 unit Atlas.IDE.Build.CompilerSwitches.Hosting.Window;
 
@@ -17,9 +17,6 @@ uses
 
 type
   TAtlasIdeBuildSwitchesWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeCompilerSwitches.</summary>
-    OnFrame: TProc<TAtlasBuildSwitchesFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasBuildSwitchesFrame; static;
@@ -32,9 +29,10 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an, wenn es einen gibt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert
-    /// und wiederherstellt (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
+    /// und wiederherstellt (#879).
+    /// AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasBuildSwitchesFrame>); static;
+    /// <summary>Vergisst AOnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
@@ -75,6 +73,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Bekommt jeden neuen Frame; nil vor Prepare und nach Release.
+  GOnFrame: TProc<TAtlasBuildSwitchesFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -113,9 +113,9 @@ begin
   mFrame := TAtlasBuildSwitchesFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeBuildSwitchesWindow.OnFrame) then
+  if Assigned(GOnFrame) then
   begin
-    TAtlasIdeBuildSwitchesWindow.OnFrame(mFrame);
+    GOnFrame(mFrame);
   end;
 end;
 
@@ -213,14 +213,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeBuildSwitchesWindow.Prepare;
+class procedure TAtlasIdeBuildSwitchesWindow.Prepare(const AOnFrame: TProc<TAtlasBuildSwitchesFrame>);
 begin
+  GOnFrame := AOnFrame;
   EnsureHost;
 end;
 
 class procedure TAtlasIdeBuildSwitchesWindow.Release;
 begin
-  OnFrame := nil;
+  GOnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;

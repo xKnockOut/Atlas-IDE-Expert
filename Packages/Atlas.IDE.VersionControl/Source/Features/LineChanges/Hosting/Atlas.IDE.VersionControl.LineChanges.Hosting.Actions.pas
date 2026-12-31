@@ -67,8 +67,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.LineChanges.Edits,
-  Atlas.Plugin.Editor.LineChanges.Shelf,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Edits,
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;

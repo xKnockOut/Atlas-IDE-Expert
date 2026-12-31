@@ -21,7 +21,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.VersionControl.GitDir.CurrentIssue;
+  Atlas.VersionControl.GitDir.CurrentIssue,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
 {$SCOPEDENUMS ON}
@@ -49,10 +50,10 @@ type
     /// <summary>Codeverweise in AText, ohne doppelte; höchstens TAtlasCurrentIssue.cMaxCodeRefs.</summary>
     class function CodeRefs(const AText: string): TArray<TAtlasCurrentIssueCodeRef>; static;
     /// <summary>&lt;gitdir&gt; der Git-Arbeitskopie, in der AFolder liegt; '' ohne.</summary>
-    class function GitDirOf(const AFolder: string): string; static;
+    class function GitDirOf(const AFiles: IAtlasTrackerFiles; const AFolder: string): string; static;
     /// <summary>Datei in AGitDir auf den Stand bringen: mit AShare und AActive AIssue schreiben (nur bei
     /// geändertem Inhalt), sonst löschen.</summary>
-    class function Sync(const AGitDir: string; AShare, AActive: Boolean;
+    class function Sync(const AFiles: IAtlasTrackerFiles; const AGitDir: string; AShare, AActive: Boolean;
       const AIssue: TAtlasCurrentIssue): TAtlasCurrentIssueSync; static;
   end;
 
@@ -374,23 +375,23 @@ begin
 end;
 
 /// <summary>&lt;gitdir&gt; direkt in AFolder; '' ohne.</summary>
-function GitDirIn(const AFolder: string): string;
+function GitDirIn(const AFiles: IAtlasTrackerFiles; const AFolder: string): string;
 var
   mEntry, mText: string;
 begin
   Result := '';
   mEntry := TAtlasTrackerFiles.Join(AFolder, cGitEntry);
-  if TAtlasTrackerFiles.Files.FolderExists(mEntry) then
+  if AFiles.FolderExists(mEntry) then
   begin
     Result := mEntry;
   end
-  else if TAtlasTrackerFiles.Files.FileExists(mEntry) and TAtlasTrackerFiles.Files.ReadText(mEntry, mText) then
+  else if AFiles.FileExists(mEntry) and AFiles.ReadText(mEntry, mText) then
   begin
     Result := TAtlasTrackerPathSuggestions.WorktreeGitDir(AFolder, mText);
   end;
 end;
 
-class function TAtlasCurrentIssuePlan.GitDirOf(const AFolder: string): string;
+class function TAtlasCurrentIssuePlan.GitDirOf(const AFiles: IAtlasTrackerFiles; const AFolder: string): string;
 var
   mFolder, mParent: string;
   mDepth: Integer;
@@ -400,7 +401,7 @@ begin
   mDepth := 0;
   while (mFolder <> '') and (mDepth < cMaxDepth) do
   begin
-    Result := GitDirIn(mFolder);
+    Result := GitDirIn(AFiles, mFolder);
     if Result <> '' then
     begin
       Exit;
@@ -415,7 +416,8 @@ begin
   end;
 end;
 
-class function TAtlasCurrentIssuePlan.Sync(const AGitDir: string; AShare, AActive: Boolean;
+class function TAtlasCurrentIssuePlan.Sync(const AFiles: IAtlasTrackerFiles; const AGitDir: string; AShare,
+  AActive: Boolean;
   const AIssue: TAtlasCurrentIssue): TAtlasCurrentIssueSync;
 var
   mFile, mOld, mNew: string;
@@ -428,24 +430,24 @@ begin
   mFile := TAtlasCurrentIssue.FileOf(AGitDir);
   if not AShare or not AActive or (Trim(AIssue.Key) = '') then
   begin
-    if not TAtlasTrackerFiles.Files.FileExists(mFile) then
+    if not AFiles.FileExists(mFile) then
     begin
       Exit;
     end;
     Result := TAtlasCurrentIssueSync.Removed;
-    if not TAtlasTrackerFiles.Files.DeleteFile(mFile) then
+    if not AFiles.DeleteFile(mFile) then
     begin
       Result := TAtlasCurrentIssueSync.Failed;
     end;
     Exit;
   end;
   mNew := AIssue.ToJson;
-  if TAtlasTrackerFiles.Files.ReadText(mFile, mOld) and (mOld = mNew) then
+  if AFiles.ReadText(mFile, mOld) and (mOld = mNew) then
   begin
     Exit;
   end;
   Result := TAtlasCurrentIssueSync.Written;
-  if not TAtlasTrackerFiles.Files.ReplaceText(mFile, mNew) then
+  if not AFiles.ReplaceText(mFile, mNew) then
   begin
     Result := TAtlasCurrentIssueSync.Failed;
   end;

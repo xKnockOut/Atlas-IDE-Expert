@@ -1,11 +1,9 @@
-﻿/// <summary>Zugang der Shell zu den Regeln und zur Liste der Bereiche des Features Page.</summary>
+﻿/// <summary>Zugang der Shell zu den Regeln des Features Page.</summary>
 /// <remarks>
 /// Die Shell nutzt die Logik der Willkommensseite nur über die Verträge Atlas.IDE.Welcome.Page.Contract.*. Hier
 /// erzeugt sie die Umsetzungen. Die Regeln (TAtlasPageRules) haben keinen Zustand, deshalb je Aufruf eine eigene. So
 /// gibt es nichts, was beim Abmelden des Moduls zu lösen wäre, und Abfragen im Hintergrund dürfen sie auch danach noch
-/// benutzen.
-/// TAtlasWelcomeSections hält die eine Liste der Bereiche (#753): Default legt sie beim ersten Zugriff an,
-/// ReleaseDefault löst sie beim Abmelden des Moduls; nur im Hauptthread.</remarks>
+/// benutzen.</remarks>
 unit Atlas.IDE.Welcome.Shell.PageAccess;
 
 interface
@@ -48,17 +46,9 @@ type
     class function Layouts: IAtlasWelcomeLayoutRules; static;
     /// <summary>Anordnung der Bereiche (Spalten, Breiten, Verschieben).</summary>
     class function Board: IAtlasWelcomeBoardRules; static;
-  end;
-
-  /// <summary>Zugang zur Liste der Bereiche.</summary>
-  TAtlasWelcomeSections = class
-  strict private
-    class var FDefault: IAtlasWelcomeSections;
-  public
-    /// <summary>Bereiche des Plugins; Tests legen eigene an.</summary>
-    class function Default: IAtlasWelcomeSections; static;
-    /// <summary>Löst die gemeinsame Liste.</summary>
-    class procedure ReleaseDefault; static;
+    /// <summary>Neue, leere Liste der Bereiche (#753). Die Composition legt je Start der Seite eine an und reicht sie
+    /// weiter.</summary>
+    class function NewSections: IAtlasWelcomeSections; static;
   end;
 
 implementation
@@ -136,20 +126,9 @@ begin
   Result := TAtlasWelcomeBoardRules.Create;
 end;
 
-{ TAtlasWelcomeSections }
-
-class function TAtlasWelcomeSections.Default: IAtlasWelcomeSections;
+class function TAtlasPageRules.NewSections: IAtlasWelcomeSections;
 begin
-  if FDefault = nil then
-  begin
-    FDefault := TAtlasWelcomeSectionList.Create;
-  end;
-  Result := FDefault;
-end;
-
-class procedure TAtlasWelcomeSections.ReleaseDefault;
-begin
-  FDefault := nil;
+  Result := TAtlasWelcomeSectionList.Create;
 end;
 
 end.

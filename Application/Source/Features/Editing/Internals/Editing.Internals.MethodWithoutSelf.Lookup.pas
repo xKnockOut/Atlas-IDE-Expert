@@ -86,7 +86,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Common.Pascal.RoutineBody,
   Editing.Internals.NestedRoutines.Shared,
   Editing.Internals.RoutineParts,

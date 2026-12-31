@@ -50,7 +50,7 @@ type
     procedure WithoutSessionCompletesEmpty;
   end;
 
-  /// <summary>XMLDoc-Tags in ///-Kommentaren (#435).</summary>
+  /// <summary>Details zu einem Eintrag für das Panel (#424).</summary>
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
   TAtlasItemDetailsTests = class
@@ -58,16 +58,6 @@ type
     /// <summary>Ein Hinweis zur Verfügbarkeit allein füllt das Panel (#476).</summary>
     [Test]
     procedure AvailabilityAloneIsNotEmpty;
-  end;
-
-  [TestFixture]
-  [Category('Atlas.IDE.Editor')]
-  TAtlasXmlDocTests = class
-  public
-    [Test]
-    procedure RecognizesTagContext;
-    [Test]
-    procedure OffersParamsOfFollowingMethod;
   end;
 
   /// <summary>Zeitbudget (#409): Filtern und Sortieren beim Weitertippen.</summary>
@@ -122,8 +112,7 @@ uses
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Plugin.Completion.Ranking,
-  Atlas.IDE.Editor.Completion.Providers.XmlDoc,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Completion.TestSupport;
@@ -624,45 +613,6 @@ begin
   Assert.IsFalse(mDetails.IsEmpty);
 end;
 
-{ TAtlasXmlDocTests }
-
-procedure TAtlasXmlDocTests.RecognizesTagContext;
-begin
-  Assert.IsTrue(TAtlasXmlDoc.IsTagContext('  /// <'));
-  Assert.IsTrue(TAtlasXmlDoc.IsTagContext('  /// Text <su'));
-  Assert.IsFalse(TAtlasXmlDoc.IsTagContext('  // <'), 'nur ///');
-  Assert.IsFalse(TAtlasXmlDoc.IsTagContext('  /// Text'));
-  Assert.IsFalse(TAtlasXmlDoc.IsTagContext('  if A < B'));
-end;
-
-procedure TAtlasXmlDocTests.OffersParamsOfFollowingMethod;
-const
-  cText = 'type'#13#10 +
-    '  TFoo = class'#13#10 +
-    '    /// <'#13#10 +
-    '    /// weiter'#13#10 +
-    '    function CalcDiscount(const Customer: TCustomer;'#13#10 +
-    '      Rate, Extra: Double): Currency;'#13#10 +
-    '  end;';
-var
-  mDeclaration, mNames: string;
-  mItem: TAtlasCompletionItem;
-begin
-  mDeclaration := TAtlasXmlDoc.FollowingDeclaration(cText, 2);
-  Assert.AreEqual('function CalcDiscount(const Customer: TCustomer; Rate, Extra: Double): Currency;', mDeclaration);
-  Assert.AreEqual('Customer,Rate,Extra', String.Join(',', TAtlasXmlDoc.ParamNames(mDeclaration)));
-  mNames := '';
-  for mItem in TAtlasXmlDoc.TagItems(mDeclaration) do
-  begin
-    mNames := mNames + mItem.Name + '|';
-  end;
-  Assert.IsTrue(mNames.StartsWith('summary|param name="Customer"|param name="Rate"|param name="Extra"|returns|'),
-    mNames);
-  Assert.AreEqual('summary>$0</summary>', TAtlasXmlDoc.TagItems(mDeclaration)[0].InsertText);
-  // Prozedur: kein returns.
-  Assert.AreNotEqual('returns', String.Join('|', [TAtlasXmlDoc.TagItems('procedure Add(A: Integer);')[2].Name]));
-end;
-
 { TAtlasMatchingBudgetTests }
 
 procedure TAtlasMatchingBudgetTests.CommitTextFixesCase;
@@ -775,7 +725,6 @@ end;
 initialization
   TDUnitX.RegisterTestFixture(TAtlasCompletionProviderTests);
   TDUnitX.RegisterTestFixture(TAtlasItemDetailsTests);
-  TDUnitX.RegisterTestFixture(TAtlasXmlDocTests);
   TDUnitX.RegisterTestFixture(TAtlasMatchingBudgetTests);
   TDUnitX.RegisterTestFixture(TAtlasWordTests);
 

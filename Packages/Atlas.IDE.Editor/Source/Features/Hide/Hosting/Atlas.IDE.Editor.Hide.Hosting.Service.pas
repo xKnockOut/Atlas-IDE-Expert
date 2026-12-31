@@ -31,28 +31,14 @@ uses
   System.Types,
   System.Classes,
   Atlas.Plugin.Editor.Hide,
-  Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Hide.Contract,
-  Atlas.IDE.Editor.Hide.Hosting.Popup;
+  Atlas.IDE.Editor.Hide.Hosting.Popup,
+  Atlas.IDE.Editor.Hide.Hosting.Steps;
 
 type
   /// <summary>Ausblenden am Element in der IDE: Menü, Ausführen und Rückgängig.</summary>
   TAtlasIdeHide = class
-  private type
-    /// <summary>Der letzte ausgeführte Schritt, für „Rückgängig“.</summary>
-    TStep = record
-      Valid: Boolean;
-      Kind: TAtlasHideKind;
-      Insert: TAtlasTextInsert;
-      FileName: string;
-      Place: TAtlasHiddenPlace;
-      Key: string;
-      OldValue: string;
-      Changed: Boolean;
-      HadSession: Boolean;
-      SessionValue: Boolean;
-    end;
   private class var
     FInstance: TAtlasIdeHide;
     FOnShowSetting: TProc<string>;
@@ -61,31 +47,35 @@ type
   private
     FMenu: TAtlasHideMenu;
     FNotice: TAtlasHideNoticeWindow;
-    FStep: TStep;
+    FSteps: TAtlasHideSteps;
+    /// <summary>Nummer des Schritts, den der Hinweis gerade zeigt; 0 ohne.</summary>
+    FNoticeStep: Integer;
     FWhere: TPoint;
     /// <summary>Führt die Wahl AChoice aus bzw. öffnet die Einstellung dazu; meldet Erfolg oder Ablehnung.</summary>
     procedure Choose(AChoice: TAtlasHideChoice);
-    /// <summary>„Rückgängig“ im Hinweis: nimmt den gemerkten Schritt zurück.</summary>
+    /// <summary>„Rückgängig“ im Hinweis: nimmt den gezeigten Schritt zurück.</summary>
     procedure NoticeUndo(Sender: TObject);
+    /// <summary>Nimmt den Schritt AId zurück und meldet das Ergebnis; schon zurückgenommen: nichts.</summary>
+    procedure UndoById(AId: Integer);
     /// <summary>Merkt AStep für „Rückgängig“ und meldet das Ausblenden mit ADetail.</summary>
-    procedure Done(const AStep: TStep; const ADetail: string);
+    procedure Done(const AStep: TAtlasHideStep; const ADetail: string);
     /// <summary>Meldet die Ablehnung AText als Benachrichtigung bzw. Hinweis; leer nichts.</summary>
     procedure Refused(const AText: string);
     /// <summary>Zeigt den Hinweis mit ATitle und ADetail in der Editorschrift an der gemerkten Stelle.</summary>
     procedure Notice(const ATitle, ADetail: string; ACanUndo: Boolean);
     /// <summary>Führt die Wahl AChoice nach dem Plan aus; AStep ist der Schritt, ADetail der Text für den
     /// Hinweis.</summary>
-    function Run(const AChoice: TAtlasHideChoice; out AStep: TStep; out ADetail: string): Boolean;
+    function Run(const AChoice: TAtlasHideChoice; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
     /// <summary>Schreibt den Unterdrückungskommentar nach APlan in den Puffer; False, wenn die Datei nicht oben oder
     /// schreibgeschützt ist.</summary>
-    function RunText(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
+    function RunText(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
     /// <summary>Trägt die Stelle aus APlan in die Teamdatei ein; ADetail nennt bei Fehlschlag den Grund.</summary>
-    class function RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
+    class function RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
       static;
     /// <summary>Schaltet die Einstellung AKey aus und merkt den alten Wert in AStep.</summary>
-    class function RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean; static;
+    class function RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean; static;
     /// <summary>Nimmt AStep zurück (Kommentar, Teameintrag oder Einstellung); False, wenn es nicht mehr geht.</summary>
-    class function UndoStep(const AStep: TStep): Boolean; static;
+    class function UndoStep(const AStep: TAtlasHideStep): Boolean; static;
     /// <summary>Text zur Ablehnung ARefusal (kein Projekt, außerhalb, schon ausgeblendet).</summary>
     class function RefusalText(ARefusal: TAtlasHideRefusal): string; static;
     /// <summary>Begründung, warum der Eintrag in die Teamdatei nicht ging.</summary>
@@ -115,8 +105,8 @@ type
     class function HideSetting(const AKey: string; const APoint: TPoint): Boolean; static;
     /// <summary>Optionsseite mit der Einstellung AKey (OnShowSetting).</summary>
     class procedure ShowSetting(const AKey: string); static;
-    /// <summary>Letzten Schritt zurücknehmen.</summary>
-    class procedure Undo; static;
+    /// <summary>Nimmt den Schritt AId zurück, sofern das nicht schon geschehen ist.</summary>
+    class procedure Undo(AId: Integer); static;
     /// <summary>Öffnet eine Einstellung auf der Optionsseite; setzt die Komposition.</summary>
     class property OnShowSetting: TProc<string> read FOnShowSetting write FOnShowSetting;
   end;
@@ -151,6 +141,7 @@ uses
 constructor TAtlasIdeHide.Create;
 begin
   inherited Create;
+  FSteps := TAtlasHideSteps.Create;
   FMenu := TAtlasHideMenu.Create(nil);
   FMenu.OnChoose :=
     procedure(AChoice: TAtlasHideChoice)
@@ -175,12 +166,13 @@ destructor TAtlasIdeHide.Destroy;
 begin
   FNotice.Free;
   FMenu.Free;
+  FSteps.Free;
   inherited Destroy;
 end;
 
 procedure TAtlasIdeHide.Choose(AChoice: TAtlasHideChoice);
 var
-  mStep: TStep;
+  mStep: TAtlasHideStep;
   mDetail: string;
 begin
   if AChoice.Settings then
@@ -199,12 +191,15 @@ begin
 end;
 
 procedure TAtlasIdeHide.NoticeUndo(Sender: TObject);
-var
-  mStep: TStep;
 begin
-  mStep := FStep;
-  FStep := Default(TStep);
-  if not mStep.Valid then
+  UndoById(FNoticeStep);
+end;
+
+procedure TAtlasIdeHide.UndoById(AId: Integer);
+var
+  mStep: TAtlasHideStep;
+begin
+  if not FSteps.Take(AId, mStep) then
   begin
     Exit;
   end;
@@ -233,17 +228,19 @@ begin
     end);
 end;
 
-procedure TAtlasIdeHide.Done(const AStep: TStep; const ADetail: string);
+procedure TAtlasIdeHide.Done(const AStep: TAtlasHideStep; const ADetail: string);
 var
   mMode: TAtlasNotificationMode;
   mAction: TAtlasNotificationAction;
+  mId: Integer;
 begin
-  FStep := AStep;
+  // Jede Meldung nimmt ihren eigenen Schritt zurück, auch wenn danach weitere kamen (#4580).
+  mId := FSteps.Add(AStep);
   mAction.Caption := TAtlasHideTexts.Text(TAtlasHideTextId.HideUndo);
   mAction.Run :=
     procedure
     begin
-      TAtlasIdeHide.Undo;
+      TAtlasIdeHide.Undo(mId);
     end;
   // Anonym: kein Dateiname, kein Quelltext.
   TAtlasGuard.Log('Element ausgeblendet (#628)');
@@ -251,6 +248,7 @@ begin
     TAtlasHideTexts.Text(TAtlasHideTextId.HideNotice), ADetail, [mAction]);
   if mMode = TAtlasNotificationMode.Show then
   begin
+    FNoticeStep := mId;
     Notice(TAtlasHideTexts.Text(TAtlasHideTextId.HideNotice), ADetail, True);
   end;
 end;
@@ -287,18 +285,18 @@ begin
     mFontSize := mEditors.EditOptions.FontSize;
   end;
   FNotice.Colors := TAtlasIdeStyle.Colors;
-  FNotice.SetScaling(TAtlasPopupWindow.MonitorPPI(FWhere), 1, mFontName, mFontSize);
+  FNotice.SetScaling(TAtlasAreaMonitor.PPIAt(FWhere), 1, mFontName, mFontSize);
   FNotice.ShowNotice(ATitle, ADetail, ACanUndo, FWhere);
 end;
 
-function TAtlasIdeHide.Run(const AChoice: TAtlasHideChoice; out AStep: TStep; out ADetail: string): Boolean;
+function TAtlasIdeHide.Run(const AChoice: TAtlasHideChoice; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
 var
   mPlan: TAtlasHidePlan;
   mRefusal: TAtlasHideRefusal;
   mText, mFolder, mTeamFile: string;
   mView: IOTAEditView;
 begin
-  AStep := Default(TStep);
+  AStep := Default(TAtlasHideStep);
   ADetail := '';
   mText := '';
   mView := TAtlasEditorBuffer.TopSourceView;
@@ -323,12 +321,13 @@ begin
   end;
 end;
 
-class function TAtlasIdeHide.RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
+class function TAtlasIdeHide.RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep;
+  out ADetail: string): Boolean;
 var
   mFileName, mError: string;
   mFailure: TAtlasHideTeamFileFailure;
 begin
-  AStep := Default(TStep);
+  AStep := Default(TAtlasHideStep);
   ADetail := '';
   Result := FTeamFile.Add(APlan.Place.Setting, APlan.Place.FileName, APlan.Place.Anchor, mFileName, mFailure, mError);
   if not Result then
@@ -337,7 +336,6 @@ begin
     Exit;
   end;
   Applied;
-  AStep.Valid := True;
   AStep.Kind := TAtlasHideKind.TeamFile;
   AStep.FileName := mFileName;
   AStep.Place := APlan.Place;
@@ -345,13 +343,13 @@ begin
     [TAtlasHideMenu.ElementName(APlan.Target.Element, False), APlan.Place.FileName]);
 end;
 
-class function TAtlasIdeHide.RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean;
+class function TAtlasIdeHide.RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
 var
   mStored: TAtlasPluginSettings;
   mValue: Boolean;
 begin
   mValue := False;
-  AStep := Default(TStep);
+  AStep := Default(TAtlasHideStep);
   AStep.Kind := TAtlasHideKind.Setting;
   AStep.Key := AKey;
   mStored := TAtlasEditorSettings.Stored;
@@ -373,7 +371,6 @@ begin
     TAtlasEditorSettings.DropSessionValue(AKey);
   end;
   Applied;
-  AStep.Valid := True;
   ADetail := TAtlasHideTexts.Fmt(TAtlasHideTextId.HideDoneSetting, [SettingCaption(AKey)]);
   Result := True;
 end;
@@ -454,14 +451,14 @@ begin
   FElements := nil;
 end;
 
-function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
+function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
 var
   mView: IOTAEditView;
   mText, mChanged: string;
   mLines: TArray<string>;
   mOffset: Integer;
 begin
-  AStep := Default(TStep);
+  AStep := Default(TAtlasHideStep);
   Result := False;
   mView := TAtlasEditorBuffer.TopSourceView;
   if (mView = nil) or not TPathKeys.Same(mView.Buffer.FileName, APlan.Target.FileName) or mView.Buffer.IsReadOnly then
@@ -472,7 +469,6 @@ begin
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mOffset := APlan.Insert.OffsetIn(mText);
   TAtlasEditorSnapshots.ReplaceText(mView.Buffer, mText, mOffset, 0, APlan.Insert.Text);
-  AStep.Valid := True;
   AStep.Kind := APlan.Kind;
   AStep.Insert := APlan.Insert;
   AStep.FileName := APlan.Target.FileName;
@@ -487,7 +483,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasIdeHide.UndoStep(const AStep: TStep): Boolean;
+class function TAtlasIdeHide.UndoStep(const AStep: TAtlasHideStep): Boolean;
 var
   mView: IOTAEditView;
   mText, mReverted: string;
@@ -593,7 +589,7 @@ end;
 
 class function TAtlasIdeHide.HideSetting(const AKey: string; const APoint: TPoint): Boolean;
 var
-  mStep: TStep;
+  mStep: TAtlasHideStep;
   mDetail: string;
 begin
   Result := False;
@@ -621,11 +617,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeHide.Undo;
+class procedure TAtlasIdeHide.Undo(AId: Integer);
 begin
   if FInstance <> nil then
   begin
-    FInstance.NoticeUndo(nil);
+    FInstance.UndoById(AId);
   end;
 end;
 

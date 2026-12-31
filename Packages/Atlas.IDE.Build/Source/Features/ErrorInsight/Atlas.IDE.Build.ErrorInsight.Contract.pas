@@ -12,7 +12,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Insight;
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict;
 
 type
   /// <summary>Anlass des Dialogs: Liste auf Abruf, einmaliges Angebot oder Fehler der Error Insight nicht lesbar.

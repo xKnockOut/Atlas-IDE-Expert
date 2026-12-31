@@ -64,7 +64,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies;
 
 /// <summary>Arbeitsbereiche zu ANote, relativ zu denen der Text die Datei nennt: Git-Wurzel, Arbeitskopie und Ordner
@@ -100,7 +99,8 @@ var
 begin
   mInput := '';
   AKey := '';
-  Result := TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewCaption),
+  Result := AContext.Environment.Views.Prompts.AskText(
+    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewCaption),
     TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewPrompt,
       [TAtlasTrackerKeys.KeyExample(ATarget.Provider)]), mInput);
   if not Result then

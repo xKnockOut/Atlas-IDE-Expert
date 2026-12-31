@@ -42,11 +42,11 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
-  Atlas.IDE.Tracker.Issues.Providers.Environment,
   Atlas.IDE.Tracker.Issues.Providers.TestResults,
   Atlas.IDE.Tracker.Adapters.WelcomeLink,
   Atlas.IDE.Tracker.Adapters.TestActions,
-  Atlas.IDE.Tracker.Shell.HostAdapters;
+  Atlas.IDE.Tracker.Shell.HostAdapters,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 var
   GWelcome: TAtlasTrackerWelcomeLink;
@@ -87,7 +87,7 @@ function ActionServices(const ACiAccess: IAtlasCiAccess;
 begin
   Result := Default(TAtlasTestActionsServices);
   Result.Access := ACiAccess;
-  Result.Environment := TAtlasTrackerEnvironment.Create;
+  Result.Environment := TAtlasTrackerShellEnvironment.Current;
   Result.Settings := ASettings;
   Result.FullNames := FullNamesOf;
   Result.JobOf := JobOf;

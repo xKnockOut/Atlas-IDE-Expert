@@ -9,7 +9,7 @@
 /// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
 /// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412),
 /// dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
-/// Teil „Commands“.</remarks>
+/// Gehört zum Teil „EditorTools“ (Composition.EditorTools).</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Editing;
 
 interface
@@ -32,9 +32,7 @@ uses
   Atlas.IDE.Editor.LineMove.Composition,
   Atlas.IDE.Editor.Shell.Composition.WheelUndo,
   Atlas.IDE.Editor.Typing.Composition,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Base.Core.GhostSuggestions,
+  Atlas.IDE.Editor.Shell.Composition.GhostProviders,
   Atlas.IDE.Editor.MultiCursor.Composition,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Composition,
@@ -50,6 +48,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.CodeEdits,
+  Atlas.IDE.Editor.Adapters.EditSurface,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.EditorCommands,
@@ -96,42 +95,6 @@ end;
 procedure LinkedEditingStatus(const AText, AHint: string);
 begin
   TAtlasIdeHost.SetStatusField('linkedEditing', AText, AHint, nil);
-end;
-
-/// <summary>Zugang zu den Anbietern des Schattentexts aus der Liste von Base; die Hosting-Units leeren ihn beim
-/// Abmelden.</summary>
-function GhostProviders: TAtlasGhostProviderAccess;
-begin
-  Result.Add :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Add(AProvider);
-    end;
-  Result.Remove :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Remove(AProvider);
-    end;
-  Result.Find :=
-    function(AProvider: Pointer): IAtlasGhostProvider
-    begin
-      Result := TAtlasGhostProviders.Find(AProvider);
-    end;
-  Result.Watch :=
-    procedure(const ARemoving: TAtlasGhostRemoving)
-    begin
-      TAtlasGhostProviders.Watch(ARemoving);
-    end;
-  Result.List :=
-    function: TArray<IAtlasGhostProvider>
-    begin
-      Result := TAtlasGhostProviders.List;
-    end;
-  Result.AnyEnabled :=
-    function: Boolean
-    begin
-      Result := TAtlasGhostProviders.AnyEnabled;
-    end;
 end;
 
 procedure GhostStatus(const AText, AHint: string; const AOnClick: TProc<TPoint>);
@@ -190,10 +153,11 @@ begin
   // Tipphilfen: nie neben Vervollständigung, Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasTypingComposition.Install(TypingHost);
   TAtlasEditorFeatureActions.Typing := TAtlasTypingComposition.Actions;
-  TAtlasMultiCursorComposition.Install(MultiCursorBusy, MultiCursorStatus);
+  TAtlasMultiCursorComposition.Install(MultiCursorBusy, MultiCursorStatus, TAtlasIdeEditSurface.Wrap);
   TAtlasEditorFeatureActions.MultiCursor := TAtlasMultiCursorComposition.Actions;
   TAtlasMultiCursorComposition.ProvideMultiCarets(AScope);
-  TAtlasLinkedEditingComposition.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus);
+  TAtlasLinkedEditingComposition.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus,
+    TAtlasIdeEditSurface.Wrap);
   TAtlasEditorFeatureActions.LinkedEditing := TAtlasLinkedEditingComposition.Actions;
   TAtlasMultiCursorComposition.InstallWrap(TypingBusy);
   TAtlasUnwrapComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasCodeEdits.Proxy);

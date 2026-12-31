@@ -17,6 +17,13 @@ type
     procedure ArmWayFollowsScopeAndState;
     [Test]
     procedure PauseStopsOrTimesOut;
+    /// <summary>Nach der eigenen Pause läuft das Programm ohne Handler bzw. nach dem Abbrechen weiter (#4571).
+    /// </summary>
+    [Test]
+    procedure OwnPauseIsResumed;
+    /// <summary>Halte des Benutzers bleiben stehen (#4571).</summary>
+    [Test]
+    procedure UserStopIsKept;
     [Test]
     procedure StoppedAnewAfterRunOrElsewhere;
     [Test]
@@ -60,6 +67,22 @@ begin
     TAtlasEventBreakWatch.PauseOutcome(False, 2999, 3000));
   Assert.AreEqual<TAtlasEventPauseOutcome>(TAtlasEventPauseOutcome.TimedOut,
     TAtlasEventBreakWatch.PauseOutcome(False, 3000, 3000));
+end;
+
+procedure TAtlasEventBreakWatchTests.OwnPauseIsResumed;
+begin
+  Assert.IsTrue(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Pausing, False));
+  Assert.IsTrue(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Resuming, False));
+end;
+
+procedure TAtlasEventBreakWatchTests.UserStopIsKept;
+begin
+  // Das Programm stand schon, als der Benutzer den Befehl wählte.
+  Assert.IsFalse(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Idle, False));
+  Assert.IsFalse(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Watching, False));
+  // Vor der Pause kam sein eigener Haltepunkt.
+  Assert.IsFalse(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Pausing, True));
+  Assert.IsFalse(TAtlasEventBreakWatch.MayResume(TAtlasEventWatchPhase.Resuming, True));
 end;
 
 procedure TAtlasEventBreakWatchTests.StoppedAnewAfterRunOrElsewhere;

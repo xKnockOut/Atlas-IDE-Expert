@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Insight,
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.IDE.Build.ErrorInsight.Contract;
 
 type

@@ -44,193 +44,77 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TExceptionsDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugExceptionsWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugExceptionsWindow.OnFrame(TAtlasDebugExceptionsFrame(AFrame));
+  end;
 end;
 
-{ TExceptionsDock }
-
-function TExceptionsDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsCaption);
 end;
 
-function TExceptionsDock.GetIdentifier: string;
-begin
-  Result := 'AtlasDebugExceptions';
-end;
-
-function TExceptionsDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugExceptionsFrame;
-end;
-
-procedure TExceptionsDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugExceptionsFrame;
-begin
-  if not (AFrame is TAtlasDebugExceptionsFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugExceptionsFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugExceptionsWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugExceptionsWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TExceptionsDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TExceptionsDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TExceptionsDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TExceptionsDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TExceptionsDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TExceptionsDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TExceptionsDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TExceptionsDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TExceptionsDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TExceptionsDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TExceptionsDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugExceptionsWindow }
+
+class procedure TAtlasIdeDebugExceptionsWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasDebugExceptions', Caption, TAtlasDebugExceptionsFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugExceptionsWindow.Show: TAtlasDebugExceptionsFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugExceptionsWindow.ExistingFrame: TAtlasDebugExceptionsFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugExceptionsFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugExceptionsFrame(Host.Frame);
+    Result := TAtlasDebugExceptionsFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugExceptionsWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugExceptionsWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugExceptionsWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugExceptionsWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugExceptionsFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    Theme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugExceptionsWindow.Prepare;
-begin
-  EnsureHost;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugExceptionsWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

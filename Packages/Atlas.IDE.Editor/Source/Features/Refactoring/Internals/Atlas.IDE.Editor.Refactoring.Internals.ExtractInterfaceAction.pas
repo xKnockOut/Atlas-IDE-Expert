@@ -1,17 +1,10 @@
 ﻿/// <summary>Code-Aktion „Interface aus … herauslösen …“: Kandidaten holen, Dialog zeigen und die Änderung
 /// übernehmen.</summary>
 /// <remarks>
-/// Code-Aktion „Interface aus … herauslösen …“ (#664) auf der Kopfzeile einer
-/// Klasse: Der Server bietet sie als Client-Befehl atlas.extractInterface
-/// mit URI und Position an. Atlas schickt die offenen Puffer, holt die Kandidaten
-/// (atlas.server.extractInterface.prepare), zeigt den Dialog „Mitglieder
-/// herauslösen“ (Name, Ziel-Unit, Mitglieder), holt das WorkspaceEdit
-/// (atlas.server.extractInterface), zeigt die Vorschau wie beim Umbenennen mit
-/// den Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
-/// die Unit mit dem Interface. Abbrüche (Name vergeben, Kreisverweis, ungültige
-/// Auswahl) meldet der Server als Fehler. Abschaltbar über
-/// refactoring.extractInterface: Dann bietet der Server die Aktion nicht an.
-/// Nur im Hauptthread.</remarks>
+/// Client-Befehl atlas.extractInterface (#664) auf der Kopfzeile einer Klasse, mit URI und Position. Den Ablauf
+/// (Kandidaten, Dialog mit Name, Ziel-Unit und Mitgliedern, Vorschau, Übernehmen, Sprung in die Unit mit dem Interface)
+/// führt TAtlasIdeClassExtraction. Abbrüche (Name vergeben, Kreisverweis, ungültige Auswahl) meldet der Server als
+/// Fehler; mit refactoring.extractInterface = false bietet er die Aktion nicht an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.ExtractInterfaceAction;
 
 interface
@@ -39,21 +32,30 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.Contract.Extraction,
-  System.JSON,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
-  Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Text.Json;
+  Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction;
 
 const
   cPrepareCommand = 'atlas.server.extractInterface.prepare';
   cApplyCommand = 'atlas.server.extractInterface';
   // Typen der Signaturen auflösen dauert; wie beim Umbenennen.
   cTimeoutMs = 60000;
+
+/// <summary>Zweiter Schritt: Befehl, Zählwert und Texte.</summary>
+function ApplyStep: TAtlasClassExtractionStep;
+begin
+  Result := Default(TAtlasClassExtractionStep);
+  Result.Command := cApplyCommand;
+  Result.TimeoutMs := cTimeoutMs;
+  Result.CountKey := 'methods';
+  Result.Failed := TAtlasRefactoringTextId.ExtractIntfFailed;
+  Result.Nothing := TAtlasRefactoringTextId.ExtractIntfNothing;
+  Result.PreviewHint := TAtlasRefactoringTextId.ExtractIntfPreviewHint;
+  Result.Apply := TAtlasRefactoringTextId.ExtractIntfApply;
+  Result.Done := TAtlasRefactoringTextId.ExtractIntfDone;
+end;
 
 { TAtlasIdeExtractInterface }
 
@@ -67,10 +69,6 @@ class procedure TAtlasIdeExtractInterface.ExecuteWith(ASession: TLspSession; con
   const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mChoice: TAtlasClassExtractionChoice;
-  mReply: TAtlasServerEditReply;
-  mTargetFile, mHint, mApply: string;
-  mMethods: Integer;
-  mOutcome: TAtlasWorkspaceEditResult;
 begin
   if ASession = nil then
   begin
@@ -86,43 +84,7 @@ begin
   begin
     Exit;
   end;
-  mTargetFile := '';
-  mMethods := 0;
-  if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mChoice.ApplyArguments,
-    cTimeoutMs, TAtlasRefactoringTextId.ExtractIntfFailed),
-    procedure(const AReply: TJSONObject)
-    begin
-      mTargetFile := TJsonRead.Text(AReply, 'file');
-      if mTargetFile <> '' then
-      begin
-        mTargetFile := TLspSession.UriToPath(mTargetFile);
-      end;
-      mMethods := TJsonRead.Int(AReply, 'methods');
-    end, AMessage, mReply) then
-  begin
-    Exit;
-  end;
-  if mReply.Edit.IsEmpty or (mMethods = 0) then
-  begin
-    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractIntfNothing));
-    Exit;
-  end;
-  // Vorschau wie beim Umbenennen (#400); Hinweise (Basisklasse, Zugriffsmethoden, Sichtbarkeit) im Hinweis.
-  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractIntfPreviewHint, [mChoice.Name,
-    mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.ExtractIntfWarning);
-  mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractIntfApply);
-  if TAtlasIdeServerEdit.Confirm(mChoice.Title, mHint, mApply, mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
-  begin
-    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractIntfDone,
-      [mChoice.Name, mOutcome.Edits, mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
-    if mTargetFile <> '' then
-    begin
-      TAtlasIdeNavigation.GoToLocation(mTargetFile, 0, 0);
-    end;
-  end;
+  TAtlasIdeClassExtraction.Complete(ASession, ApplyStep, mChoice, APolicy, AMessage);
 end;
 
 end.

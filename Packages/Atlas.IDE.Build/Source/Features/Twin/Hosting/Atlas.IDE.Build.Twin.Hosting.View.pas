@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
 type
@@ -52,7 +52,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Plugin.Build.Twin;
+  Atlas.IDE.Build.Framework.Projects.Names;
 
 /// <summary>Passt die Zeile zum Filter „Nur Auffälliges“?</summary>
 function IsNotable(const ARow: TAtlasMatrixRow): Boolean;
@@ -66,7 +66,7 @@ function Matches(const ARow: TAtlasMatrixRow; const ASearch: string): Boolean;
 var
   mMessage: TAtlasCompilerMessage;
 begin
-  Result := (ASearch = '') or TAtlasBuildTwin.ProjectTitle(ARow.Combo.Project).ToLower.Contains(ASearch) or
+  Result := (ASearch = '') or TAtlasBuildProjects.Title(ARow.Combo.Project).ToLower.Contains(ASearch) or
     (ARow.Combo.Platform + '/' + ARow.Combo.Config).ToLower.Contains(ASearch);
   if Result then
   begin

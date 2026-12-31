@@ -46,7 +46,7 @@ type
     function Moved: Integer;
   end;
 
-  /// <summary>Texte der Vorschau, aus Atlas.Plugin.Localization.Strings.</summary>
+  /// <summary>Texte der Vorschau; der Provider füllt sie aus Internals.Texts.</summary>
   TAtlasMethodPlacementTexts = record
     /// <summary>Mit %d: "↑ %d", "↓ %d".</summary>
     Up: string;

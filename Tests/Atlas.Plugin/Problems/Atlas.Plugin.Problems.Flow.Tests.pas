@@ -243,8 +243,6 @@ procedure TAtlasProblemsFlowTests.Setup;
 begin
   GNow := 100000;
   TAtlasTicks.SetClock(TestClock);
-  TAtlasProblemsCheckRequest.Clear;
-  TAtlasProblemsCheckRequest.TakeFiles;
   FFake := TAtlasProblemsServerFake.Create;
   FServer := FFake;
   FIde := TAtlasProblemsEditorsFake.Create;
@@ -275,8 +273,6 @@ begin
   FLogText := '';
   FSettings := Default(TAtlasPluginSettings);
   TAtlasTicks.SetClock(nil);
-  TAtlasProblemsCheckRequest.Clear;
-  TAtlasProblemsCheckRequest.TakeFiles;
 end;
 
 procedure TAtlasProblemsFlowTests.TypeInRoutine(const ARoutine: TAtlasLineRange; ACaretLine: Integer);
@@ -506,7 +502,7 @@ end;
 procedure TAtlasProblemsFlowTests.RequestedFilesAreSyncedAndPulled;
 begin
   FIde.Disk.Add(cFileB, 'unit B;');
-  TAtlasProblemsCheckRequest.RequestFiles(TArray<string>.Create(cFileB, 'C:\p\Liesmich.txt', 'C:\p\Fehlt.pas'));
+  FFlow.Requests.RequestFiles(TArray<string>.Create(cFileB, 'C:\p\Liesmich.txt', 'C:\p\Fehlt.pas'));
   TickAfter(0);
   Assert.AreEqual('start+workspace,sync:' + cFileB, FFake.TakeCalls, 'ohne offenen Editor; nur lesbare Quellen');
   Assert.AreEqual('B.pas+', PullText(FFake.TakePulls));
@@ -518,11 +514,11 @@ procedure TAtlasProblemsFlowTests.RequestedFilesWithoutServerAreDropped;
 begin
   FFake.Session := 0;
   FIde.Disk.Add(cFileB, 'unit B;');
-  TAtlasProblemsCheckRequest.RequestFiles(TArray<string>.Create(cFileB));
+  FFlow.Requests.RequestFiles(TArray<string>.Create(cFileB));
   TickAfter(0);
   Assert.AreEqual('', FFake.TakeCalls);
   Assert.Contains(FLogText, 'requested check dropped');
-  Assert.AreEqual(0, Integer(Length(TAtlasProblemsCheckRequest.TakeFiles)), 'verworfen, nicht aufgehoben');
+  Assert.AreEqual(0, Integer(Length(FFlow.Requests.TakeFiles)), 'verworfen, nicht aufgehoben');
 end;
 
 procedure TAtlasProblemsFlowTests.WorkspaceReportsSkipSyncedFiles;

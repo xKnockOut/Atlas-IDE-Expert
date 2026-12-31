@@ -14,8 +14,8 @@
 /// - Jede Taste läuft unter der Sicherung (#493) ihrer Funktion; Fehler einer Funktion schalten die Tasten der übrigen
 ///   nicht ab. Der Befehl läuft nach der Tastenverarbeitung (ForceQueue), nicht in der Bindung selbst.
 /// - Rückfall (AddAttemptKey): Diese Befehle laufen sofort. Ohne Treffer führt die Bindung die Aktion der IDE mit
-///   dieser Taste aus (Atlas.Plugin.Commands.KeyFallback); ohne solche Aktion geht die Taste an die nächste Bindung
-///   (krNextProc).
+///   dieser Taste aus (Atlas.IDE.Base.Commands.Hosting.KeyFallback); ohne solche Aktion geht die Taste an die nächste
+///   Bindung (krNextProc).
 /// - Tasten der Palette und der Module suchen ihren Befehl erst beim Drücken, so erreichen sie ein abgemeldetes Modul
 ///   nicht mehr.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.Bindings;
@@ -83,7 +83,7 @@ uses
   Winapi.Windows,
   Vcl.ActnList,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Commands.KeyFallback,
+  Atlas.IDE.Base.Commands.Hosting.KeyFallback,
   Atlas.Plugin.Commands.KeyStroke,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

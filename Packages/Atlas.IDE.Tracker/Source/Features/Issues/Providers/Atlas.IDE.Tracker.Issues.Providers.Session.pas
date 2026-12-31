@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
-  Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>„Meine Issues“ und „Issue anlegen“ für die Shell.</summary>
@@ -26,10 +27,11 @@ type
     FNewIssueMessage: TProc<string>;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite (lebt bis nach Stop). AHooks: was die Sitzung von der IDE
-    /// braucht. AMessage und ANewIssueMessage: Zeile in die Meldungsansicht, von „Meine Issues“ bzw. „Issue
-    /// anlegen“.</summary>
+    /// braucht. AMessage und ANewIssueMessage: Zeile in die Meldungsansicht, von „Meine Issues“ bzw. „Issue anlegen“.
+    /// AEnvironment: Fenster, Dateizugriff und Shell.</summary>
     constructor Create(const AWelcome: IAtlasTrackerWelcome;
-      const AHooks: TAtlasIdeIssuesHooks; const AMessage, ANewIssueMessage: TProc<string>);
+      const AHooks: TAtlasIdeIssuesHooks; const AMessage, ANewIssueMessage: TProc<string>;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Ordner der Zwischenspeicher zu Issues (%LOCALAPPDATA%\Atlas\issues); auch ohne Sitzung.</summary>
     class function CacheFolder: string; static;
     /// <inheritdoc/>
@@ -87,10 +89,11 @@ uses
 { TAtlasIssuesSession }
 
 constructor TAtlasIssuesSession.Create(const AWelcome: IAtlasTrackerWelcome;
-  const AHooks: TAtlasIdeIssuesHooks; const AMessage, ANewIssueMessage: TProc<string>);
+  const AHooks: TAtlasIdeIssuesHooks; const AMessage, ANewIssueMessage: TProc<string>;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
-  FIssues := TAtlasIdeIssues.Create(AWelcome, AMessage);
+  FIssues := TAtlasIdeIssues.Create(AWelcome, AMessage, AEnvironment);
   FKeep := FIssues;
   FIssues.Context.Hooks := AHooks;
   FIssues.Services.OnRightsRead := TAtlasIdeNewIssue.RightsRead;

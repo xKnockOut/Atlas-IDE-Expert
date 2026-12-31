@@ -2,8 +2,8 @@
 /// <remarks>
 /// Gemeinsames von Atlas.Common.Pascal.Preprocessor und Atlas.Common.Pascal.Preprocessor.Run: Optionen und
 /// Ergebnistypen (#3901, ohne Rückweg zur Fassade), Schalter mit
-/// langem Namen und Eigenschaft der .dproj, die Provider für Declared und die Systemnamen und die Einstellungen
-/// des $IF-Auswerters.</remarks>
+/// langem Namen und Eigenschaft der .dproj, der Provider für Declared und die Einstellungen des
+/// $IF-Auswerters.</remarks>
 unit Atlas.Common.Pascal.Preprocessor.Shared;
 
 interface
@@ -160,12 +160,9 @@ const
 var
   ProviderLock: TCriticalSection;
   DeclaredProvider: TDeclaredFunc;
-  SystemNamesProvider: TDeclaredFunc;
 
 /// <summary>Provider aus TPascalPreprocessor.SetDeclaredProvider unter ProviderLock; nil ohne.</summary>
 function CurrentDeclaredProvider: TDeclaredFunc;
-/// <summary>Provider aus TPascalPreprocessor.SetSystemNamesProvider unter ProviderLock; nil ohne.</summary>
-function CurrentSystemNamesProvider: TDeclaredFunc;
 /// <summary>Siehe TPascalPreprocessor.PlatformOf.</summary>
 function PreprocessorPlatformOf(const ADefines: TArray<string>): string;
 /// <summary>Siehe TPascalPreprocessor.CompilerVersionFromDefines.</summary>
@@ -184,7 +181,8 @@ function ExpressionSettings(const AOptions: TPreprocessorOptions;
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Pascal.SystemIntrinsics;
 
 { TPreprocessorOptions }
 
@@ -319,14 +317,10 @@ begin
   end;
 end;
 
-function CurrentSystemNamesProvider: TDeclaredFunc;
+/// <summary>Bezeichner der Unit System ohne Quelltext, für Declared.</summary>
+function IsSystemName(const AName: string): Boolean;
 begin
-  ProviderLock.Enter;
-  try
-    Result := SystemNamesProvider;
-  finally
-    ProviderLock.Leave;
-  end;
+  Result := TSystemIntrinsics.IsKnown(AName);
 end;
 
 /// <summary>Einstellungen des $IF-Auswerters aus den Optionen und den Symbolen ADefines (Schlüssel in
@@ -343,7 +337,8 @@ begin
   begin
     Result.Declared := CurrentDeclaredProvider();
   end;
-  Result.SystemNames := CurrentSystemNamesProvider();
+  // {$IF Declared(AnsiChar)} kennt die eingebauten Namen auch ohne Index (#3134).
+  Result.SystemNames := IsSystemName;
   Result.ProductName := '';
   if AOptions.CompilerVersion > 0 then
   begin
@@ -357,7 +352,6 @@ initialization
 
 finalization
   DeclaredProvider := nil;
-  SystemNamesProvider := nil;
   FreeAndNil(ProviderLock);
 
 end.

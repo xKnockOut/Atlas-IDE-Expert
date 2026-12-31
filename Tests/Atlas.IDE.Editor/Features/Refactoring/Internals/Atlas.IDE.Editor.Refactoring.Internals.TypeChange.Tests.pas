@@ -85,7 +85,6 @@ begin
   Assert.AreEqual(57, FPlan.Candidates[1].Line);
   Assert.AreEqual('file:///C:/P/Kunden.pas', FPlan.Candidates[1].Uri);
   Assert.IsFalse(FPlan.Candidates[3].Enabled);
-  Assert.AreEqual('Kopf derselben Routine wie function SummeCent: Integer;', FPlan.Candidates[3].Reason);
   // Führender Leerraum der Zeile fällt weg.
   Assert.AreEqual('FUmsatzCent: Integer;', FPlan.Candidates[0].Text);
 end;

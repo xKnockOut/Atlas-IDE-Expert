@@ -1,8 +1,6 @@
 ﻿/// <summary>Setzt die Code-Vorlagen mit Atlas-Platzhaltern zusammen und meldet sie an und ab.</summary>
-/// <remarks>
-/// Setzt die Code-Vorlagen mit Atlas-Platzhaltern (#2656) zusammen: Install meldet das Hosting mit den Rechnungen aus
-/// den Providers an und legt den Adapter der Engine an, Scripts liefert ihn (die Shell meldet ihn über den Scope an),
-/// Actions die Befehle für Palette und Einstellungen, Uninstall meldet ab.</remarks>
+/// <remarks>Install legt auch den Adapter der Engine an; Scripts liefert ihn, die Shell meldet ihn über den Scope an
+/// (#2656).</remarks>
 unit Atlas.IDE.Editor.Templates.Composition;
 
 interface

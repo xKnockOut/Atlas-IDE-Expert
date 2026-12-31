@@ -96,7 +96,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.IDE.Editor.Completion.Hosting.Texts,
   Atlas.IDE.Editor.Completion.Hosting.PopupTexts;
 

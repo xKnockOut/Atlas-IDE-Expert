@@ -15,7 +15,8 @@
 /// - Send schreibt eine Zeile (mit CRLF) in der Codepage des Programms nach
 ///   stdin; CloseInput schließt stdin (Ende der Datei für Readln).
 /// - Die Freigabe beendet den Lesethread und schließt die Handles, beendet aber nicht
-///   das Programm (läuft es im Debugger, gehört es der IDE).</remarks>
+///   das Programm (läuft es im Debugger, gehört es der IDE). Wartet es noch angehalten
+///   auf den Debugger, setzt sie es vorher fort (#4571).</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess;
 
 interface
@@ -68,7 +69,8 @@ type
   public
     /// <summary>ACodePage: Codepage, in der Send schreibt (die des Programms ohne Konsole: GetACP).</summary>
     constructor Create(ACodePage: Integer);
-    /// <summary>Beendet den Lesethread und schließt die Handles; das Programm läuft weiter.</summary>
+    /// <summary>Beendet den Lesethread und schließt die Handles; das Programm läuft weiter, auch ein noch
+    /// angehaltenes.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
     function Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
@@ -143,6 +145,8 @@ end;
 
 destructor TAtlasConsoleProcess.Destroy;
 begin
+  // Mit dem Handle ginge der einzige Weg verloren, den ersten Thread fortzusetzen (#4571).
+  ResumeMain;
   if FReader <> nil then
   begin
     FReader.Terminate;

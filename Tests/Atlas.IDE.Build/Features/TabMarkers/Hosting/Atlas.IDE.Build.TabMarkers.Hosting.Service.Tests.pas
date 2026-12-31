@@ -10,7 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.Classes,
-  Atlas.Plugin.Problems.Contract.TabMarks,
+  Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Strip.Tests;
 

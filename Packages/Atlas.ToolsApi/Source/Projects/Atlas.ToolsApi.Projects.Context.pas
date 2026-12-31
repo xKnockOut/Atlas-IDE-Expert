@@ -28,7 +28,7 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck;
+  Atlas.Plugin.Projects.PathMacros;
 
 type
   TAtlasIdeProjectContext = class

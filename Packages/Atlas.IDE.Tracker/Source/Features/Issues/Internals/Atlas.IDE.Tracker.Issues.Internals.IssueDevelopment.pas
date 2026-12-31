@@ -32,7 +32,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Development,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIssueDevelopmentProviderHook = reference to function(const ATarget: TAtlasTrackerTarget):
@@ -58,6 +59,8 @@ type
     cTrackerTimeoutMs = 10000;
   private
     FHooks: TAtlasIssueDevelopmentHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FCache: TAtlasIssueDevelopmentCache;
     FStarted: Boolean;
     FTarget: TAtlasTrackerTarget;
@@ -97,8 +100,8 @@ type
     /// <summary>Ergebnis des Wechsels melden und neu suchen.</summary>
     procedure Switched(const ABranch: TAtlasIssueBranch; AOutcome: TAtlasVcsOutcome);
   public
-    /// <summary>Steuerung mit den Haken AHooks.</summary>
-    constructor Create(const AHooks: TAtlasIssueDevelopmentHooks);
+    /// <summary>Steuerung mit den Haken AHooks. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssueDevelopmentHooks; const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Steuerung starten.</summary>
     procedure Start;
@@ -117,7 +120,7 @@ type
     /// <summary>issues.preview.development an?</summary>
     class function Active: Boolean; static;
     /// <summary>Projekte der Projektgruppe mit ihren Dateien (Hauptthread, Dienst der Shell; leer ohne).</summary>
-    class function GroupProjects: TArray<TAtlasIssueProject>; static;
+    function GroupProjects: TArray<TAtlasIssueProject>;
     /// <summary>Inhalt einer Datei im Commit bzw. davor als Text (Kodierung erkannt).</summary>
     class function ReadContent(const AHistory: IAtlasVcsHistory; const ARevision: string;
       const AFile: TAtlasVcsLogFile; ABefore: Boolean; out AText: string): TAtlasVcsOutcome; static;
@@ -142,7 +145,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
@@ -151,9 +153,11 @@ uses
 
 { TAtlasIdeIssueDevelopment }
 
-constructor TAtlasIdeIssueDevelopment.Create(const AHooks: TAtlasIssueDevelopmentHooks);
+constructor TAtlasIdeIssueDevelopment.Create(const AHooks: TAtlasIssueDevelopmentHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FCache := TAtlasIssueDevelopmentCache.Create;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
@@ -219,7 +223,9 @@ var
   mOutcome: TAtlasVcsOutcome;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   mFolder := TAtlasIdeTrackerWorkingCopies.FolderOf(ProjectFile);
   if not FStarted or (mFolder = '') then
   begin
@@ -229,12 +235,12 @@ begin
   mOutcome := TAtlasVcsOutcome.Failed;
   mKeep := Self;
   mOwner := Self;
-  TAtlasTrackerVcs.Run(
+  mAccess.Run(
     procedure
     var
       mHistory: IAtlasVcsHistory;
     begin
-      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) then
+      if Supports(mAccess.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) then
       begin
         mOutcome := CommitDiff(mHistory, mEntry, mFiles);
       end
@@ -286,7 +292,9 @@ var
   mLine: Integer;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   mFolder := TAtlasIdeTrackerWorkingCopies.FolderOf(ProjectFile);
   if not FStarted or (mFolder = '') then
   begin
@@ -307,13 +315,13 @@ begin
   mKeep := Self;
   mOwner := Self;
   // Die Zeile kommt aus dem Commit; heute kann sie verschoben sein, die Stelle stimmt dann ungefähr.
-  if not TAtlasTrackerVcs.Run(
+  if not mAccess.Run(
     procedure
     var
       mHistory: IAtlasVcsHistory;
       mBefore, mAfter: string;
     begin
-      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) and
+      if Supports(mAccess.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) and
         (ReadContent(mHistory, mEntry.Revision, mFile, True, mBefore) = TAtlasVcsOutcome.Ok) and
         (ReadContent(mHistory, mEntry.Revision, mFile, False, mAfter) = TAtlasVcsOutcome.Ok) then
       begin
@@ -353,7 +361,9 @@ var
   mChanges: Integer;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   mFolder := TAtlasIdeTrackerWorkingCopies.FolderOf(ProjectFile);
   if not FStarted or (mFolder = '') or ABranch.Current then
   begin
@@ -364,13 +374,13 @@ begin
   mKeep := Self;
   mOwner := Self;
   // Erst zählen, was lokal geändert ist; gefragt wird im Hauptthread.
-  TAtlasTrackerVcs.Run(
+  mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mList: TArray<TAtlasVcsChange>;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(mFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Changes(mList) = TAtlasVcsOutcome.Ok) then
       begin
         mChanges := Length(mList);
@@ -438,9 +448,11 @@ var
   mOutcome: TAtlasVcsOutcome;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   if TAtlasIssueDevelopmentPlan.AsksSwitch(AChanges) and
-    not TAtlasTrackerViews.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevSwitchAsk,
+    not FEnvironment.Views.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevSwitchAsk,
     [AChanges, ABranch.Name])) then
   begin
     Exit;
@@ -454,12 +466,12 @@ begin
   mOutcome := TAtlasVcsOutcome.Failed;
   mKeep := Self;
   mOwner := Self;
-  TAtlasTrackerVcs.Run(
+  mAccess.Run(
     procedure
     var
       mBranching: IAtlasVcsBranching;
     begin
-      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsBranching, mBranching) then
+      if Supports(mAccess.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsBranching, mBranching) then
       begin
         mOutcome := mBranching.SwitchBranch(mBranch.Name);
       end
@@ -587,6 +599,8 @@ end;
 type
   /// <summary>Eine Suche, wie sie in den Hintergrund geht.</summary>
   TLoadJob = record
+    /// <summary>Versionsverwaltung für den Hintergrund.</summary>
+    Vcs: TAtlasTrackerVcs;
     Generation: Integer;
     Project: string;
     /// <summary>Haupt-Arbeitskopie (#1926), im Hauptthread bestimmt.</summary>
@@ -605,7 +619,7 @@ begin
   try
     if AJob.Project <> '' then
     begin
-      TAtlasIssueDevelopmentQuery.Collect(TAtlasTrackerVcs.ForFolder(AJob.Folder,
+      TAtlasIssueDevelopmentQuery.Collect(AJob.Vcs.ForFolder(AJob.Folder,
         TAtlasIdeIssueDevelopment.cVcsTimeoutMs), AJob.Request, AResult);
     end;
   except
@@ -719,6 +733,7 @@ begin
   Inc(FGeneration);
   FShown := True;
   mJob := Default(TLoadJob);
+  mJob.Vcs := TAtlasTrackerVcs.Create(FEnvironment.Views);
   mJob.Generation := FGeneration;
   mJob.Project := ProjectFile;
   mJob.Folder := TAtlasIdeTrackerWorkingCopies.FolderOf(mJob.Project);
@@ -727,7 +742,7 @@ begin
   mJob.Request := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, FKey,
     TAtlasIssueDevelopmentPlan.Bases(TAtlasSettings.Current.IssuesBranchBase), GroupProjects);
   mJob.Request.SvnBase := TAtlasIssueDevelopmentPlan.SvnBase(TAtlasSettings.Current.IssuesBranchBase);
-  mJob.Request.Svn := TAtlasTrackerVcs.Dialogs.SvnOptions(mJob.Project);
+  mJob.Request.Svn := mJob.Vcs.Dialogs.SvnOptions(mJob.Project);
   FForce := False;
   mView.ShowLoading;
   // Der Transport entsteht hier, damit „Abbrechen“ ihn erreicht; er liest das Token ohne Dialog.
@@ -830,12 +845,12 @@ begin
   Result := TAtlasTrackerIssuesSettings.Current.IssuesPreviewDevelopment;
 end;
 
-class function TAtlasIdeIssueDevelopment.GroupProjects: TArray<TAtlasIssueProject>;
+function TAtlasIdeIssueDevelopment.GroupProjects: TArray<TAtlasIssueProject>;
 var
   mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  mServices := TAtlasTrackerViews.Services;
+  mServices := FEnvironment.Views.Services;
   if Assigned(mServices.GroupProjects) then
   begin
     Result := mServices.GroupProjects();

@@ -89,8 +89,8 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Architecture.UnitSplit.Report,
   Atlas.Common.Architecture.UnitSplit.Writer,
-  Atlas.Common.Architecture.UnitSplit.Clients,
-  Atlas.Common.Architecture.UnitSplit.Companions,
+  Editing.Internals.SplitUnit.Clients,
+  Editing.Internals.SplitUnit.Companions,
   Editing.Internals.WorkspaceChanges,
   Atlas.Common.Localization.Texts;
 

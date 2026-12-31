@@ -85,9 +85,9 @@ uses
   System.IOUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls;
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cSha = '8d10d40464e2ad3f1e0e3d6a5f5c1e8a7b9c0d11';
@@ -114,15 +114,15 @@ end;
 
 procedure TAtlasCommitPullCacheTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasCommitPulls-' + TGUID.NewGuid.ToString);
-  FCache := TAtlasCommitPullCache.Create(FFolder);
+  FCache := TAtlasCommitPullCache.Create(FFolder, TTrackerTestEnvironment.Files);
 end;
 
 procedure TAtlasCommitPullCacheTests.TearDown;
 begin
   FreeAndNil(FCache);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -142,7 +142,7 @@ end;
 procedure TAtlasCommitPullCacheTests.Restart;
 begin
   FreeAndNil(FCache);
-  FCache := TAtlasCommitPullCache.Create(FFolder);
+  FCache := TAtlasCommitPullCache.Create(FFolder, TTrackerTestEnvironment.Files);
 end;
 
 procedure TAtlasCommitPullCacheTests.UnknownCommitIsDue;
@@ -282,7 +282,7 @@ begin
   mFiles := TDirectory.GetFiles(FFolder, cSha + '.json', TSearchOption.soAllDirectories);
   Assert.AreEqual(1, Integer(Length(mFiles)));
   TFile.SetLastWriteTime(mFiles[0], Now - 200);
-  TAtlasCommitPullCache.Prune(FFolder, Now);
+  TAtlasCommitPullCache.Prune(TTrackerTestEnvironment.Files, FFolder, Now);
   Assert.IsFalse(TFile.Exists(mFiles[0]));
   mFiles := TDirectory.GetFiles(FFolder, '*.json', TSearchOption.soAllDirectories);
   Assert.AreEqual(1, Integer(Length(mFiles)));
@@ -297,10 +297,10 @@ var
   mPulls: TArray<TAtlasCommitPull>;
 begin
   FreeAndNil(FCache);
-  FCache := TAtlasCommitPullCache.Create('');
+  FCache := TAtlasCommitPullCache.Create('', TTrackerTestEnvironment.Files);
   PutOne(TAtlasTrackerPullState.Merged, cNow - 1);
   Assert.IsTrue(FCache.Get(Target, cSha, mPulls));
-  TAtlasCommitPullCache.Prune('', Now);
+  TAtlasCommitPullCache.Prune(TTrackerTestEnvironment.Files, '', Now);
 end;
 
 end.

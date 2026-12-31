@@ -52,7 +52,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineChanges.Words;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Words;
 
 const
   cRow = 20;

@@ -2,8 +2,8 @@
 /// <remarks>
 /// Umbauten hinter IAtlasRefactoringCommands: die Befehle der fehlenden Unit (#550) und der Projektwarnung (#531) sowie
 /// die Umbaudialoge (Signatur ändern #100, Klasse verschieben #103, Überladung anlegen #674, Klasse herauslösen #2151,
-/// out-Parameter zum Rückgabewert #2152, Typ ändern #2153 usw.), die den Server selbst fragen. Die Sitzung wird erst
-/// geholt, wenn ein Befehl passt: Das kann den Server starten. Die Shell erzeugt die Instanz mit Sitzung,
+/// out-Parameter zum Rückgabewert #2152, Typ ändern #2153 usw.), die den Server selbst fragen. TryRun holt die
+/// Sitzung erst, wenn ein Befehl passt: Das kann den Server starten. Die Shell erzeugt die Instanz mit Sitzung,
 /// Meldungsansicht und Platzhalter-Modus. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Providers.Commands;
 
@@ -12,13 +12,9 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Refactoring.Contract.Commands,
-  Atlas.IDE.Editor.Refactoring.Internals.OverloadsAction;
+  Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
-  /// <summary>Platzhalter-Modus in der aktiven Ansicht einer Datei starten (nach „Überladung anlegen“).</summary>
-  TAtlasRefactoringPlaceholdersProc = TAtlasOverloadPlaceholdersProc;
-
   /// <summary>Was die Umbauten von der Shell brauchen.</summary>
   TAtlasRefactoringCommandsHost = record
     /// <summary>Laufende Sitzung (Server bei Bedarf gestartet) oder nil.</summary>
@@ -75,6 +71,7 @@ uses
   Atlas.IDE.Editor.Refactoring.Internals.MoveClassAction,
   Atlas.IDE.Editor.Refactoring.Internals.MoveMemberAction,
   Atlas.IDE.Editor.Refactoring.Internals.OutToResultAction,
+  Atlas.IDE.Editor.Refactoring.Internals.OverloadsAction,
   Atlas.IDE.Editor.Refactoring.Internals.PromoteVariableAction,
   Atlas.IDE.Editor.Refactoring.Internals.PropertyFromAccessorsAction,
   Atlas.IDE.Editor.Refactoring.Internals.ReorderMemberAction,

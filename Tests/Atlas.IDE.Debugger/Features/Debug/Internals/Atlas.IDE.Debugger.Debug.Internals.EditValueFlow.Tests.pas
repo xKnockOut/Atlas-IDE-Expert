@@ -13,6 +13,9 @@ type
   [Category('Atlas.IDE.Debugger')]
   TAtlasEditValueFlowTests = class
   public
+    /// <summary>F2 bei verzögerter Antwort (Win64, LLDB) öffnet den Dialog mit leerem Wert (#4571).</summary>
+    [Test]
+    procedure PendingValueOpensDialog;
     [Test]
     procedure OwnActionsOnly;
     [Test]
@@ -30,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Internals.EditValue,
   Atlas.IDE.Debugger.Debug.Internals.EditValueFlow,
   Atlas.IDE.Debugger.Debug.Contract.EditValue;
@@ -55,6 +59,14 @@ begin
 end;
 
 { TAtlasEditValueFlowTests }
+
+procedure TAtlasEditValueFlowTests.PendingValueOpensDialog;
+begin
+  Assert.IsTrue(TAtlasEditValueFlow.CanEdit(TAtlasDebugValue.Evaluated('Betrag', '125')));
+  Assert.IsTrue(TAtlasEditValueFlow.CanEdit(TAtlasDebugValue.Pending('Betrag')));
+  Assert.IsFalse(TAtlasEditValueFlow.CanEdit(TAtlasDebugValue.Failed('Betrag', 'E2003')));
+  Assert.IsFalse(TAtlasEditValueFlow.CanEdit(Default(TAtlasDebugValue)));
+end;
 
 procedure TAtlasEditValueFlowTests.OwnActionsOnly;
 begin

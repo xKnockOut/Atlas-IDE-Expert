@@ -39,7 +39,7 @@ uses
   Vcl.Forms,
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Settings.Search,
+  Atlas.IDE.Base.Framework.SettingsTools.Search,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   Atlas.IDE.Base.Settings.Hosting.Page.Search,
@@ -124,7 +124,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Atlas.Plugin.Settings.Transfer,
+  Atlas.IDE.Base.Framework.SettingsTools.Transfer,
   Atlas.Plugin.Settings.Experimental,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Groups,

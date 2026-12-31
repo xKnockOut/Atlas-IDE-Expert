@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.IDE.Editor.MultiCursor.Internals.Session,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.Tests.EditSurfaceFake,
   Atlas.Plugin.Editor.Contract;
 
@@ -25,7 +25,7 @@ type
   private
     FFake: TAtlasEditSurfaceFake;
     FSurface: IAtlasEditSurface;
-    FSession: TAtlasMultiCursorSession;
+    FSession: IAtlasMultiCursorSession;
     FRefreshes: Integer;
     FFinishes: Integer;
     /// <summary>Drei Marken auf den x des Beispiels, je mit Markierung (Strg+D dreimal).</summary>
@@ -66,6 +66,8 @@ type
     [Test]
     procedure PlaceClampsAndMerges;
     [Test]
+    procedure PlaceWithOneCaretLeftEndsSession;
+    [Test]
     procedure ReadOnlyBufferIsLeftAlone;
     [Test]
     procedure SyncMainFollowsIdeCursor;
@@ -78,7 +80,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.MultiCursor.Contract;
+  Atlas.IDE.Editor.MultiCursor.Internals.Session;
 
 const
   cFile = 'C:\Projekt\Unit1.pas';
@@ -105,7 +107,7 @@ end;
 
 procedure TAtlasMultiCursorSessionTests.TearDown;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   FFake := nil;
   FSurface := nil;
 end;
@@ -307,6 +309,34 @@ begin
   Assert.IsFalse(FSession.Place(FSurface, [TAtlasCaret.At(0, 1)]), 'schreibgeschützt');
 end;
 
+procedure TAtlasMultiCursorSessionTests.PlaceWithOneCaretLeftEndsSession;
+var
+  mSession: IAtlasMultiCursorSession;
+  mCarets: TAtlasCarets;
+begin
+  // Wie im Editor: Bleibt nur eine Marke, beendet das Neuzeichnen die Sitzung und leert die Liste (#4533).
+  mSession := TAtlasMultiCursorSession.Create(
+    procedure
+    begin
+      Inc(FFinishes);
+    end,
+    procedure
+    begin
+      if not FSession.Active then
+      begin
+        FSession.Finish;
+      end;
+    end);
+  FSession := mSession;
+  SetLength(mCarets, 1);
+  mCarets[0] := Default(TAtlasCaret);
+  mCarets[0].Line := 1;
+  mCarets[0].AnchorLine := 1;
+  Assert.IsTrue(FSession.Place(FSurface, mCarets));
+  Assert.IsFalse(FSession.Active);
+  Assert.AreEqual(0, Integer(Length(FSession.Carets)));
+end;
+
 procedure TAtlasMultiCursorSessionTests.ReadOnlyBufferIsLeftAlone;
 begin
   FFake.ReadOnly := True;
@@ -332,7 +362,8 @@ begin
   FSession.Finish;
   FSession.Finish;
   Assert.AreEqual(1, FFinishes);
-  Assert.AreEqual('', FSession.FileName);
+  Assert.IsNull(FSession.Surface, 'Puffer vergessen');
+  Assert.IsFalse(FSession.ShowsFile(cFile));
 end;
 
 procedure TAtlasMultiCursorSessionTests.ThrowingWriteEndsCarets;

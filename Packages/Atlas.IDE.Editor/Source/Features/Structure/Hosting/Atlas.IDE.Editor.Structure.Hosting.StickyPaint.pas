@@ -1,11 +1,10 @@
-﻿/// <summary>Zeichenhilfen des mitlaufenden Kopfs im Editor: Farbschema, Kopfzeile, Text und Blocklinien.</summary>
+﻿/// <summary>Zeichenhilfen des mitlaufenden Kopfs (#506) im Editor: Farbschema, Kopfzeile, Text und
+/// Blocklinien.</summary>
 /// <remarks>
-/// Zeichenhilfen des mitlaufenden Kopfs (#506) im Editor: Farbschema des
-/// Editors aus der Registrierung lesen (#1245), Kopfzeile füllen, Text in
-/// Läufen gleicher Farbe und Schrift zeichnen, Paarfarben (#1229) und
-/// Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf
-/// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.Internals.StickyBlocks
-/// und Atlas.IDE.Editor.Structure.Internals.StickyPlan; Zustand und Ereignisse bleiben in
+/// Das Farbschema des Editors kommt aus der Registrierung (#1245). Text zeichnet die Unit in Läufen gleicher Farbe und
+/// Schrift, dazu Paarfarben (#1229) und Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf zeigt
+/// und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.Internals.StickyBlocks und
+/// Atlas.IDE.Editor.Structure.Internals.StickyPlan; Zustand und Ereignisse bleiben in
 /// Atlas.IDE.Editor.Structure.Hosting.StickyScroll. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
 
@@ -22,7 +21,7 @@ uses
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
-  Atlas.Plugin.Editor.RoutineNesting;
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting;
 
 type
   /// <summary>Darstellung eines Elements aus dem Farbschema des Editors.</summary>

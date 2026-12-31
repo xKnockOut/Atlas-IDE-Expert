@@ -3,12 +3,13 @@
 /// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), ohne Open Tools API.
 /// Der Delphi-Editor faltet keine Anweisungsblöcke und die ToolsAPI kann keine
 /// Faltbereiche anmelden. Deshalb setzt Atlas eine Region in dieselben Zeilen:
-///   if X then begin(*$REGION 'if X then'*)
+///   if X then begin(*$REGION 'Atlas: if X then'*)
 ///     …
-///   end(*$ENDREGION*);
-/// Zeilennummern und Haltepunkte bleiben, die IDE faltet die Region. Die
-/// Klammerform (*$…*) schreibt kaum jemand von Hand; daran erkennt Atlas seine
-/// Marken und nimmt sie beim Aufklappen und vor dem Speichern wieder heraus.
+///   end(*$ENDREGION 'Atlas'*);
+/// Zeilennummern und Haltepunkte bleiben, die IDE faltet die Region. Am Namen
+/// Atlas in beiden Marken erkennt Atlas seine eigenen und nimmt nur sie beim
+/// Aufklappen und vor dem Speichern wieder heraus; von Hand geschriebene
+/// Regionen und Zeichenketten mit diesem Text bleiben stehen (#4532).
 /// Die Blöcke liefert der Server (atlas/blockFolds): je Block die Stelle hinter
 /// dem öffnenden und dem schließenden Token. Zeilen 0-basiert wie im LSP.</remarks>
 unit Atlas.IDE.Editor.Core.BlockFolds;
@@ -44,7 +45,7 @@ type
     Count: Integer;
     /// <summary>Zeile (0-basiert).</summary>
     Line: Integer;
-    /// <summary>(*$REGION …*) oder (*$ENDREGION*).</summary>
+    /// <summary>Anfangsmarke (OpenMarker) oder Schlussmarke (cClose)?</summary>
     Opening: Boolean;
   end;
 
@@ -59,9 +60,9 @@ type
   TAtlasBlockFolds = class
   public const
     cMethod = 'atlas/blockFolds';
-    cOpenStart = '(*$REGION ''';
+    cOpenStart = '(*$REGION ''Atlas: ';
     cOpenEnd = '''*)';
-    cClose = '(*$ENDREGION*)';
+    cClose = '(*$ENDREGION ''Atlas''*)';
   public
     /// <summary>Parameter der Anfrage für die Datei AUri.</summary>
     class function Params(const AUri: string): string; static;
@@ -80,7 +81,8 @@ type
     class function FoldedAt(const AFolded: TArray<TAtlasFoldedBlock>; ALine: Integer): Integer; static;
     /// <summary>Anfangsmarke mit ACaption.</summary>
     class function OpenMarker(const ACaption: string): string; static;
-    /// <summary>Einfügungen für ABlocks in AText, aufsteigend; schon gefaltete Blöcke bleiben aus.</summary>
+    /// <summary>Einfügungen für ABlocks in AText, aufsteigend; Blöcke, hinter deren Anfang schon eine
+    /// Region (von Atlas oder von Hand) steht, bleiben aus.</summary>
     class function FoldEdits(const AText: string; const ABlocks: TArray<TAtlasBlockFold>): TAtlasTextEdits; static;
     /// <summary>Löschungen der Marken AMarkers, aufsteigend.</summary>
     class function RemoveEdits(const AMarkers: TArray<TAtlasBlockMarker>): TAtlasTextEdits; static;
@@ -92,6 +94,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults;
+
+const
+  // Anfang jeder Region in Klammerform, auch einer von Hand geschriebenen.
+  cAnyRegion = '(*$REGION ''';
 
 { TAtlasBlockFold }
 
@@ -343,7 +349,7 @@ begin
     begin
       mOpen := mLines.OffsetAt(mFold.OpenPos);
       mClose := mLines.OffsetAt(mFold.ClosePos);
-      if (mClose <= mOpen) or (Copy(AText, mOpen + 1, Length(cOpenStart)) = cOpenStart) then
+      if (mClose <= mOpen) or (Copy(AText, mOpen + 1, Length(cAnyRegion)) = cAnyRegion) then
       begin
         Continue;
       end;

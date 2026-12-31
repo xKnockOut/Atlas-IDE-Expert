@@ -9,6 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.MinimapView;
 
 type
@@ -18,6 +19,7 @@ type
   private
     FForm: TForm;
     FView: TAtlasMinimapView;
+    FPlan: IAtlasMinimapPlan;
     procedure Fill(ALineCount: Integer);
   public
     [Setup]
@@ -51,10 +53,10 @@ uses
   Winapi.Messages,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Style.Syntax,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
-  Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapLayers,
+  Atlas.IDE.Editor.Overview.Providers.MinimapPlan;
 
 type
   TViewAccess = class(TAtlasMinimapView);
@@ -71,7 +73,7 @@ begin
   begin
     mLines[mIndex] := '  if Value > ' + IntToStr(mIndex) + ' then // Zeile';
   end;
-  FView.SetContent(mLines, TAtlasMinimap.Runs(mLines, 120, 4), 4);
+  FView.SetContent(mLines, FPlan.Runs(mLines, 120, 4), 4);
 end;
 
 procedure TAtlasMinimapViewTests.SetUp;
@@ -79,7 +81,8 @@ begin
   FForm := TForm.CreateNew(nil);
   FForm.Width := 600;
   FForm.Height := 600;
-  FView := TAtlasMinimapView.Create(FForm);
+  FPlan := TAtlasMinimapPlanProvider.Create;
+  FView := TAtlasMinimapView.Create(FForm, FPlan);
   FView.Parent := FForm;
   FView.Align := alRight;
   FView.HandleNeeded;
@@ -90,6 +93,7 @@ begin
   FForm.Free;
   FForm := nil;
   FView := nil;
+  FPlan := nil;
 end;
 
 procedure TAtlasMinimapViewTests.WidthFollowsSetting;
@@ -218,7 +222,6 @@ begin
   FView.SetMarks([TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 5005, 1),
     TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Added, 10, 2)]);
   FView.SetFolds([TAtlasMinimapFold.Create(100, 50)]);
-  Assert.IsFalse(FView.Map.Compressed, '10 000 Zeilen werden nicht gestaucht');
   Assert.IsTrue(FView.Map.Offset > 0, 'die Minimap scrollt mit zur Mitte');
   Assert.AreEqual(9950, FView.Map.RowCount);
   FView.Repaint;
@@ -239,12 +242,12 @@ var
   mColors: TAtlasColors;
 begin
   mColors := TAtlasColors.Dark;
-  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasTokenKind.Keyword)),
-    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasTokenKind.Comment)));
-  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasTokenKind.Plain)),
-    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasTokenKind.StringLiteral)));
-  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(TAtlasColors.Light, TAtlasTokenKind.Plain)),
-    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasTokenKind.Plain)), 'helles und dunkles Thema');
+  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasMinimapRunKind.Keyword)),
+    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasMinimapRunKind.Comment)));
+  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasMinimapRunKind.Plain)),
+    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasMinimapRunKind.StringLiteral)));
+  Assert.AreNotEqual(Integer(TAtlasMinimapCode.TokenColor(TAtlasColors.Light, TAtlasMinimapRunKind.Plain)),
+    Integer(TAtlasMinimapCode.TokenColor(mColors, TAtlasMinimapRunKind.Plain)), 'helles und dunkles Thema');
 end;
 
 end.

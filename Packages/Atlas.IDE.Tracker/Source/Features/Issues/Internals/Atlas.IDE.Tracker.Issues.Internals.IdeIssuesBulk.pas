@@ -21,7 +21,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.IdeBulkSession,
   Atlas.IDE.Tracker.Issues.Internals.IdeQueryInfo,
-  Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Was „Meine Issues“ beiträgt; alle Felder sind gesetzt.</summary>
@@ -44,6 +45,8 @@ type
   private
     /// <summary>Beiträge von „Meine Issues“.</summary>
     FHooks: TAtlasIssuesBulkHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     /// <summary>Stop war da.</summary>
     FStopped: Boolean;
     /// <summary>Sitzung des offenen Dialogs; nil ohne.</summary>
@@ -51,8 +54,8 @@ type
     /// <summary>Tracker APlace zu ATarget: gleicher Wert = ein Befehl für beide; '' ohne Befehle.</summary>
     function PlaceOf(const ATarget: TAtlasTrackerTarget): string;
   public
-    /// <summary>Auswahl über AHooks.</summary>
-    constructor Create(const AHooks: TAtlasIssuesBulkHooks);
+    /// <summary>Auswahl über AHooks. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssuesBulkHooks; const AEnvironment: IAtlasTrackerEnvironment);
     { IAtlasIssuesBulk }
     /// <inheritdoc/>
     function Offered: Boolean;
@@ -78,7 +81,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Access;
 
 const
@@ -150,9 +152,11 @@ end;
 
 { TAtlasIdeIssuesBulk }
 
-constructor TAtlasIdeIssuesBulk.Create(const AHooks: TAtlasIssuesBulkHooks);
+constructor TAtlasIdeIssuesBulk.Create(const AHooks: TAtlasIssuesBulkHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
 end;
 
@@ -298,7 +302,7 @@ begin
   mKeep := mSession;
   FSession := mSession;
   try
-    Result := TAtlasTrackerViews.Bulk.Execute(mRequest, mKeep);
+    Result := FEnvironment.Views.Bulk.Execute(mRequest, mKeep);
   finally
     FSession := nil;
     mSession.Stop;

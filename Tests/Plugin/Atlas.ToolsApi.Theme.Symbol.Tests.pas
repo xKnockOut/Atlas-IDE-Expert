@@ -24,11 +24,7 @@ type
     [Test]
     procedure RegisterTwiceIsHarmless;
     [Test]
-    procedure UnregisterClearsTheThemeCallback;
-    [Test]
     procedure UnregisterWithoutRegisterIsHarmless;
-    [Test]
-    procedure ThemeCallbackIsKeptUntilUnregister;
   end;
 
 implementation
@@ -64,7 +60,7 @@ begin
   Assert.WillNotRaise(
     procedure
     begin
-      TAtlasIdeSymbol.Register('Atlas 2.5', 'Beschreibung');
+      TAtlasIdeSymbol.Register('Atlas 2.5', 'Beschreibung', nil);
     end);
   Assert.AreEqual(-1, TAtlasIdeSymbol.MenuImage);
 end;
@@ -74,20 +70,9 @@ begin
   Assert.WillNotRaise(
     procedure
     begin
-      TAtlasIdeSymbol.Register('Atlas', 'a');
-      TAtlasIdeSymbol.Register('Atlas', 'a');
+      TAtlasIdeSymbol.Register('Atlas', 'a', nil);
+      TAtlasIdeSymbol.Register('Atlas', 'a', nil);
     end);
-end;
-
-procedure TIdeSymbolTests.UnregisterClearsTheThemeCallback;
-begin
-  TAtlasIdeSymbol.OnThemeChanged :=
-    procedure
-    begin
-    end;
-  TAtlasIdeSymbol.Register('Atlas', 'a');
-  TAtlasIdeSymbol.Unregister;
-  Assert.IsFalse(Assigned(TAtlasIdeSymbol.OnThemeChanged));
 end;
 
 procedure TIdeSymbolTests.UnregisterWithoutRegisterIsHarmless;
@@ -98,16 +83,6 @@ begin
       TAtlasIdeSymbol.Unregister;
       TAtlasIdeSymbol.Unregister;
     end);
-end;
-
-procedure TIdeSymbolTests.ThemeCallbackIsKeptUntilUnregister;
-begin
-  TAtlasIdeSymbol.OnThemeChanged :=
-    procedure
-    begin
-    end;
-  TAtlasIdeSymbol.Register('Atlas', 'a');
-  Assert.IsTrue(Assigned(TAtlasIdeSymbol.OnThemeChanged), 'Anmelden lässt den Rückruf stehen');
 end;
 
 end.

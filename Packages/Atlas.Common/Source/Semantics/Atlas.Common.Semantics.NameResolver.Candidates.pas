@@ -181,7 +181,8 @@ uses
   System.StrUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Semantics.SystemIntrinsics;
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols;
 
 /// <summary>Typ einer Konstante aus ihrem Kopf: "const True = Boolean(1);" → Boolean, "const X: Extended;" →
 /// Extended; '' sonst (#3472: True/False passen zum erwarteten Boolean).</summary>
@@ -191,7 +192,7 @@ var
   mStart, mEnd: Integer;
 begin
   Result := '';
-  if AIntrinsic.Kind <> TIndexSymbolKind.Constant then
+  if AIntrinsic.Kind <> TSystemIntrinsicKind.Constant then
   begin
     Exit;
   end;
@@ -216,7 +217,7 @@ begin
   Result.Kind := TResolvedKind.Symbol;
   Result.Name := AIntrinsic.Name;
   Result.UnitName := 'System';
-  Result.SymbolKind := AIntrinsic.Kind;
+  Result.SymbolKind := TSystemIntrinsicSymbols.KindOf(AIntrinsic);
   Result.MinArgs := AIntrinsic.MinArgs;
   Result.MaxArgs := AIntrinsic.MaxArgs;
   Result.InInterface := True;

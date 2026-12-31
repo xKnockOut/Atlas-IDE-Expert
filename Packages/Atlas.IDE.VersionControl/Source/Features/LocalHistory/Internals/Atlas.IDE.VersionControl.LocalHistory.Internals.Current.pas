@@ -8,8 +8,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.LocalHistory.Contract,
-  Atlas.Plugin.LocalHistory.Capture;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Capture;
 
 type
   /// <summary>Zustand einer Datei.</summary>
@@ -46,7 +46,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.LocalHistory.Filter;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Filter;
 
 const
   /// <summary>Kennzeichen einer Datei, die es nicht gibt; die anderen beginnen mit einem Buchstaben.</summary>

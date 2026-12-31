@@ -14,8 +14,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Contract;
 
 type
@@ -99,8 +99,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Build.Twin,
-  Atlas.Plugin.Build.TwinSnapshot;
+  Atlas.IDE.Build.Framework.Projects.Names,
+  Atlas.IDE.Build.Twin.Internals.CopyFiles;
 
 /// <summary>Ist die Zeile ARow noch ohne Ergebnis?</summary>
 function IsOpen(const ARow: TAtlasMatrixRow): Boolean;
@@ -270,7 +270,7 @@ begin
   begin
     if mRow.State = TAtlasMatrixState.Building then
     begin
-      Step(TAtlasTwinPhase.Project, TAtlasBuildTwin.ProjectTitle(mRow.Combo.Project));
+      Step(TAtlasTwinPhase.Project, TAtlasBuildProjects.Title(mRow.Combo.Project));
     end;
   end;
   Notify;
@@ -344,7 +344,7 @@ begin
   SetLength(FOpen, 1);
   FOpen[0] := mRow;
   FOpen := Originals(FOpen);
-  Step(TAtlasTwinPhase.Tests, TAtlasBuildTwin.ProjectTitle(ABuilt.Combo.Project));
+  Step(TAtlasTwinPhase.Tests, TAtlasBuildProjects.Title(ABuilt.Combo.Project));
   Notify;
 end;
 

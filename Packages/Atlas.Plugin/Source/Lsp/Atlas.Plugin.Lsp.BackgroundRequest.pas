@@ -13,7 +13,9 @@
 ///   der Aufrufer fragt dann später erneut. Eine Fehlerantwort, die auf einen Fehler im Server deutet
 ///   (ELspResponseError), und alle anderen Ausnahmen meldet die Sicherung für AFeature im Hauptthread; ADone läuft
 ///   auch dann (AOk = False, bei der Fehlerantwort mit ihrer Meldung).
-/// Start, Busy und der Destruktor nur im Hauptthread.
+/// - Abbruch: Cancel wartet die laufende Anfrage ab und verwirft ihren Abschluss, etwa bevor die Sitzung freigegeben
+///   wird, die AWork benutzt; danach kann Start wieder.
+/// Start, Busy, Cancel und der Destruktor nur im Hauptthread.
 /// TAtlasBackgroundQueue reiht mehrere Anfragen hintereinander über eine TAtlasBackgroundRequest (etwa Befehle des
 /// Ergebnisfensters und das Aufklappen ihrer Bäume): Add hängt an, AddLatest ersetzt wartende AddLatest-Aufträge, und
 /// das Ergebnis eines laufenden verfällt, sobald ein neuerer AddLatest-Auftrag kommt (der jüngste Befehl zählt).
@@ -55,6 +57,9 @@ type
     function Start(const AWork: TProc; const ADone: TAtlasRequestDone): Boolean;
     /// <summary>Läuft gerade eine Anfrage?</summary>
     function Busy: Boolean;
+    /// <summary>Wartet die laufende Anfrage ab und verwirft ihren Abschluss; danach ist wieder Platz für eine.
+    /// </summary>
+    procedure Cancel;
   end;
 
   TAtlasBackgroundQueue = class
@@ -146,6 +151,15 @@ end;
 function TAtlasBackgroundRequest.Busy: Boolean;
 begin
   Result := FBusy;
+end;
+
+procedure TAtlasBackgroundRequest.Cancel;
+begin
+  FAlive.Kill;
+  FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
+  // Die nächste Anfrage bekommt eine eigene Marke; der verworfene Abschluss hält die alte.
+  FAlive := TRequestAlive.Create;
+  FBusy := False;
 end;
 
 /// <summary>Abschluss im Hauptthread: Busy zurücksetzen und ADone, solange die Instanz lebt.</summary>

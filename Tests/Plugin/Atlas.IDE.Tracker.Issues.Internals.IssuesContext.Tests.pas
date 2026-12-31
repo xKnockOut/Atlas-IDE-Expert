@@ -56,10 +56,10 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Projects,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TrackerWelcome,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cKasse = 'C:\Kasse\Kasse.dproj';
@@ -80,7 +80,7 @@ end;
 procedure TIssuesContextTests.Setup;
 begin
   FPrevious := TAtlasSettings.Source;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TIssuesContextTests.TearDown;
@@ -106,7 +106,7 @@ begin
   PutSetting(mSettings, 'IssuesWelcomeProject', AChosen);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
   FWelcome := TAtlasTrackerWelcomeFake.Create(cKasse);
-  FContext := TAtlasIdeIssuesContext.Create(FWelcome, nil);
+  FContext := TAtlasIdeIssuesContext.Create(FWelcome, nil, TTrackerTestEnvironment.Current);
   FContext.Started := True;
 end;
 

@@ -1,7 +1,5 @@
 ﻿/// <summary>IAtlasHideTeamFile über die Rechnung in Atlas.IDE.Editor.Hide.Internals.TeamFile.</summary>
-/// <remarks>
-/// IAtlasHideTeamFile über Atlas.IDE.Editor.Hide.Internals.TeamFile; die Composition des Features reicht die Instanz
-/// dem Hosting.</remarks>
+/// <remarks>Die Composition des Features reicht die Instanz dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Hide.Providers.TeamFile;
 
 interface

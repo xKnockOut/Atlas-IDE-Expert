@@ -47,7 +47,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 { TAtlasLocalHistoryEvents }
 

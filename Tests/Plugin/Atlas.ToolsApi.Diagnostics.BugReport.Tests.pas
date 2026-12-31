@@ -39,7 +39,7 @@ type
     [Test]
     procedure CollectTakesTheIdentity;
     [Test]
-    procedure CollectHasNoExperimentalKeysWithoutTheShellHook;
+    procedure CollectHasNoExperimentalKeysByDefault;
     [Test]
     procedure CollectTakesTheExperimentalKeysOfTheShell;
     [Test]
@@ -98,7 +98,6 @@ end;
 
 procedure TIdeBugReportTests.TearDown;
 begin
-  TAtlasIdeBugReport.Experimental := nil;
   TAtlasSettings.Use(FSource);
 end;
 
@@ -106,7 +105,7 @@ procedure TIdeBugReportTests.CollectTakesTheVersionAndThePlatform;
 var
   mInput: TAtlasBugReportInput;
 begin
-  mInput := TAtlasIdeBugReport.Collect;
+  mInput := TAtlasIdeBugReport.Collect(nil);
   Assert.AreEqual(string(TAtlasPluginVersion.cVersion), mInput.PluginVersion);
   {$IFDEF WIN64}
   Assert.AreEqual('Win64', mInput.Platform);
@@ -118,17 +117,17 @@ end;
 procedure TIdeBugReportTests.CollectFollowsTheAnonymizeSetting;
 begin
   UseSettings(True, False);
-  Assert.IsTrue(TAtlasIdeBugReport.Collect.Anonymize);
+  Assert.IsTrue(TAtlasIdeBugReport.Collect(nil).Anonymize);
   UseSettings(False, False);
-  Assert.IsFalse(TAtlasIdeBugReport.Collect.Anonymize);
+  Assert.IsFalse(TAtlasIdeBugReport.Collect(nil).Anonymize);
 end;
 
 procedure TIdeBugReportTests.CollectFollowsTheLogNamesSetting;
 begin
   UseSettings(True, True);
-  Assert.IsTrue(TAtlasIdeBugReport.Collect.PluginLogNames);
+  Assert.IsTrue(TAtlasIdeBugReport.Collect(nil).PluginLogNames);
   UseSettings(True, False);
-  Assert.IsFalse(TAtlasIdeBugReport.Collect.PluginLogNames);
+  Assert.IsFalse(TAtlasIdeBugReport.Collect(nil).PluginLogNames);
 end;
 
 procedure TIdeBugReportTests.CollectStampsTheCurrentTime;
@@ -136,21 +135,21 @@ var
   mBefore, mAfter, mCreated: TDateTime;
 begin
   mBefore := Now;
-  mCreated := TAtlasIdeBugReport.Collect.Created;
+  mCreated := TAtlasIdeBugReport.Collect(nil).Created;
   mAfter := Now;
   Assert.IsTrue((mCreated >= mBefore) and (mCreated <= mAfter));
 end;
 
 procedure TIdeBugReportTests.CollectHasNoRootsWithoutIde;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasIdeBugReport.Collect.Roots)));
+  Assert.AreEqual(0, Integer(Length(TAtlasIdeBugReport.Collect(nil).Roots)));
 end;
 
 procedure TIdeBugReportTests.CollectTakesTheSettingsAsJson;
 var
   mValue: TJSONValue;
 begin
-  mValue := TJSONObject.ParseJSONValue(TAtlasIdeBugReport.Collect.Settings);
+  mValue := TJSONObject.ParseJSONValue(TAtlasIdeBugReport.Collect(nil).Settings);
   try
     Assert.IsTrue(mValue is TJSONObject, 'Die Einstellungen stehen als JSON-Objekt im Bericht');
   finally
@@ -160,25 +159,19 @@ end;
 
 procedure TIdeBugReportTests.CollectTakesTheIdentity;
 begin
-  Assert.AreEqual(3, Integer(Length(TAtlasIdeBugReport.Collect.Identity)));
+  Assert.AreEqual(3, Integer(Length(TAtlasIdeBugReport.Collect(nil).Identity)));
 end;
 
-procedure TIdeBugReportTests.CollectHasNoExperimentalKeysWithoutTheShellHook;
+procedure TIdeBugReportTests.CollectHasNoExperimentalKeysByDefault;
 begin
-  TAtlasIdeBugReport.Experimental := nil;
-  Assert.AreEqual(0, Integer(Length(TAtlasIdeBugReport.Collect.Experimental)));
+  Assert.AreEqual(0, Integer(Length(TAtlasIdeBugReport.Collect(nil).Experimental)));
 end;
 
 procedure TIdeBugReportTests.CollectTakesTheExperimentalKeysOfTheShell;
 var
   mInput: TAtlasBugReportInput;
 begin
-  TAtlasIdeBugReport.Experimental :=
-    function: TArray<string>
-    begin
-      Result := TArray<string>.Create('editor.alpha', 'build.beta');
-    end;
-  mInput := TAtlasIdeBugReport.Collect;
+  mInput := TAtlasIdeBugReport.Collect(TArray<string>.Create('editor.alpha', 'build.beta'));
   Assert.AreEqual(2, Integer(Length(mInput.Experimental)));
   Assert.AreEqual('editor.alpha', mInput.Experimental[0]);
   Assert.AreEqual('build.beta', mInput.Experimental[1]);
@@ -188,7 +181,7 @@ procedure TIdeBugReportTests.CollectLimitsTheLogLines;
 var
   mInput: TAtlasBugReportInput;
 begin
-  mInput := TAtlasIdeBugReport.Collect;
+  mInput := TAtlasIdeBugReport.Collect(nil);
   Assert.IsTrue(Length(mInput.PluginLog) <= TAtlasBugReport.cLogLines);
   Assert.IsTrue(Length(mInput.ServerErrorOutput) <= TAtlasBugReport.cErrorOutputLines);
 end;
@@ -225,7 +218,7 @@ procedure TIdeBugReportTests.ReportTextWithoutAnswerNamesTheMissingServer;
 var
   mReport: string;
 begin
-  mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, nil);
+  mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), nil);
   Assert.IsTrue(mReport.Contains(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.BugReportNoServer)));
 end;
 
@@ -237,7 +230,7 @@ begin
   mAnswer := TJSONObject.Create;
   try
     mAnswer.AddPair('text', 'Bericht des Servers: alles in Ordnung');
-    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, mAnswer);
+    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), mAnswer);
   finally
     mAnswer.Free;
   end;
@@ -254,7 +247,7 @@ begin
   mAnswer := TJSONObject.Create;
   try
     mAnswer.AddPair('other', 'x');
-    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, mAnswer);
+    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), mAnswer);
   finally
     mAnswer.Free;
   end;
@@ -269,7 +262,7 @@ begin
   mAnswer := TJSONObject.Create;
   try
     mAnswer.AddPair('text', TJSONNumber.Create(7));
-    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, mAnswer);
+    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), mAnswer);
   finally
     mAnswer.Free;
   end;
@@ -283,7 +276,7 @@ var
 begin
   mAnswer := TJSONString.Create('Text');
   try
-    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, mAnswer);
+    mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), mAnswer);
   finally
     mAnswer.Free;
   end;
@@ -294,7 +287,7 @@ procedure TIdeBugReportTests.ReportTextNamesPluginVersionAndPlatform;
 var
   mReport: string;
 begin
-  mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect, nil);
+  mReport := TAtlasIdeBugReport.ReportText(TAtlasIdeBugReport.Collect(nil), nil);
   Assert.IsTrue(mReport.Contains(string(TAtlasPluginVersion.cVersion)));
 end;
 
@@ -320,7 +313,7 @@ begin
     end;
   mRaised := False;
   try
-    TAtlasIdeBugReport.Execute(mServer, mMessage);
+    TAtlasIdeBugReport.Execute(mServer, nil, mMessage);
   except
     on EAbort do
     begin
@@ -332,7 +325,7 @@ begin
   Assert.AreEqual(string(TAtlasBugReport.cServerCommand), mCommands[0]);
   mRaised := False;
   try
-    TAtlasIdeBugReport.Execute(mServer, mMessage);
+    TAtlasIdeBugReport.Execute(mServer, nil, mMessage);
   except
     on EAbort do
     begin
@@ -353,8 +346,8 @@ begin
       mCommands := mCommands + [ACommand];
       mArguments := mArguments + [AArgumentsJson];
     end;
-  TAtlasIdeBugReport.Execute(mServer, mMessage);
-  TAtlasIdeBugReport.Execute(mServer, mMessage);
+  TAtlasIdeBugReport.Execute(mServer, nil, mMessage);
+  TAtlasIdeBugReport.Execute(mServer, nil, mMessage);
   Assert.AreEqual(1, Integer(Length(mCommands)), 'Der zweite Aufruf in der Wartezeit wird verworfen');
   Assert.AreEqual(string(TAtlasBugReport.cServerCommand), mCommands[0]);
   Assert.AreEqual(1, Integer(Length(mMessages)));

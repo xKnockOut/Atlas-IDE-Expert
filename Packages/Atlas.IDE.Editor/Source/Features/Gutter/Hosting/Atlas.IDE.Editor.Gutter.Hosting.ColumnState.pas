@@ -1,10 +1,8 @@
 ﻿/// <summary>Stand der Atlas-Spalte: oberer Editor, Überschreibungen vom Server, Glühbirne der Cursorzeile,
 /// Probleme.</summary>
 /// <remarks>
-/// Stand der Atlas-Spalte (#768): oberer Editor und Tipp-Pause, die
-/// Überschreibungen vom Server (atlas.server.overrideMarks, je Datei und
-/// Textstand gemerkt), die Glühbirne der Cursorzeile und die Probleme der
-/// Datei. Fragt den Server nur, wenn er ohnehin läuft, und nach einer
+/// Überschreibungen (atlas.server.overrideMarks) merkt sie je Datei und
+/// Textstand (#768). Fragt den Server nur, wenn er ohnehin läuft, und nach einer
 /// Tipp-Pause; ist er beschäftigt oder weg, erst nach RetryMs wieder, nach
 /// jedem weiteren Fehlschlag doppelt so lange (höchstens MaxRetryMs). Die
 /// Glühbirne derselben Zeile fragt sie nach ActionTries Fehlschlägen erst
@@ -80,6 +78,8 @@ type
     function Changed(const AView: IOTAEditView): Boolean;
     /// <summary>True nach der Tipp-Pause und außerhalb der Wartezeit nach einem Fehler.</summary>
     function Settled: Boolean;
+    /// <summary>Zeigt die Spalte Befunde von AFileName aus einem älteren Stand des Problemspeichers?</summary>
+    function ProblemsStale(const AFileName: string): Boolean;
     /// <summary>True, wenn die Glühbirne der Cursorzeile neu zu erfragen ist.</summary>
     function ActionDue: Boolean;
     /// <summary>Was fehlt, beim Server erfragen: Überschreibungen, sonst die Glühbirne; eine Anfrage
@@ -373,6 +373,14 @@ begin
   FFileName := '';
 end;
 
+function TAtlasIdeGutterColumnState.ProblemsStale(const AFileName: string): Boolean;
+begin
+  // Ohne Befundsymbole liest niemand die Befunde neu ein; die Version bliebe veraltet, und jeder Takt zeichnete
+  // neu (#4579).
+  Result := FOptions.Problems and FProblemStore.Available and TPathKeys.Same(FProblemsFile, AFileName) and
+    (FProblemStore.Version <> FProblemsVersion);
+end;
+
 procedure TAtlasIdeGutterColumnState.Track(const AView: IOTAEditView);
 var
   mSession: TLspSession;
@@ -382,8 +390,7 @@ begin
     Exit;
   end;
   // Neue Diagnosen: neu zeichnen, damit die Symbole folgen.
-  if FProblemStore.Available and TPathKeys.Same(FProblemsFile, AView.Buffer.FileName) and
-    (FProblemStore.Version <> FProblemsVersion) then
+  if ProblemsStale(AView.Buffer.FileName) then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
   end;

@@ -19,7 +19,7 @@
 /// erkennen und zu melden. Neue Einstellungen kommen damit ohne feste Liste in
 /// Export, Import und Zurücksetzen (Voraussetzung für #767).
 /// Beschreibung, Synonyme (x-keywords) und Schnellschalter trägt der Katalog für die Suche über die Einstellungen
-/// (#1884, Atlas.Plugin.Settings.Search).
+/// (#1884, Atlas.IDE.Base.Framework.SettingsTools.Search).
 /// IndexOfKey und IndexOfName schlagen in einem Verzeichnis nach (#2372): Die Optionsseite fragt sie für jedes
 /// Element und jeden Hauptschalter darüber; linear durch knapp 1000 Einträge kostete das je Knoten spürbar Zeit.
 /// </remarks>

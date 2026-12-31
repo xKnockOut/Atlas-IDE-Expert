@@ -9,8 +9,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin;
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run;
 
 type
   /// <summary>Ende eines Laufs des Servers: AOutput = stdout (JSON), AExitCode, AError &lt;&gt; '' = gar nicht gelaufen

@@ -1,7 +1,5 @@
 ﻿/// <summary>Texte von „Typ des Ausdrucks“ im Editor auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte von „Ausdruckstyp“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`;
-/// jeder Aufruf liest sie neu.</remarks>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.ExpressionType.Hosting.Texts;
 
 interface

@@ -178,7 +178,7 @@ begin
     mFontName := mEditor.EditOptions.FontName;
     mFontSize := mEditor.EditOptions.FontSize;
   end;
-  mMonitorPPI := TAtlasPopupWindow.MonitorPPI(ACaret.CenterPoint);
+  mMonitorPPI := TAtlasAreaMonitor.PPIAt(ACaret.CenterPoint);
   mTextHeight := TextHeightAt(mFontName, mFontSize, mMonitorPPI);
   mZoom := TAtlasScaling.ZoomFromCaret(ACaret.Height, mTextHeight);
   AWindow.SetScaling(mMonitorPPI, mZoom, mFontName, mFontSize);

@@ -1,16 +1,14 @@
 ﻿/// <summary>Vertrag von „Bezeichner live mitziehen“: Vorkommen, Konflikte, Tasten, Sitzung und Rechnungen.</summary>
 /// <remarks>
-/// Vertrag von „Bezeichner live mitziehen“ (#658): Vorkommen, Konflikte, Tasten und die Sitzung, wie sie der
-/// Editorteil (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor, .Hosting.Query) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.LinkedEditing.Internals.Ranges, .Keys und .Session; Atlas.IDE.Editor.LinkedEditing.Providers.Rules
-/// stellt das als IAtlasLinkedEditingRules bereit.</remarks>
+/// Der Editorteil (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor, #658) bekommt Rechnungen und Sitzung
+/// (IAtlasLinkedEditingRules, Atlas.IDE.Editor.LinkedEditing.Providers.Rules) und die Anfrage an den Server
+/// (IAtlasLinkedEditingQuery, Atlas.IDE.Editor.LinkedEditing.Providers.Query) von der Composition.</remarks>
 unit Atlas.IDE.Editor.LinkedEditing.Contract;
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -42,6 +40,20 @@ type
   end;
 
   TAtlasLinkedConflicts = TArray<TAtlasLinkedConflict>;
+
+  /// <summary>Letzte Antwort des Servers und der Text, für den sie gilt.</summary>
+  TAtlasLinkedCandidate = record
+    /// <summary>Gibt es Vorkommen, und gilt die Antwort noch?</summary>
+    Valid: Boolean;
+    /// <summary>Datei, für die gefragt wurde.</summary>
+    FileName: string;
+    /// <summary>Text der Datei bei der Anfrage.</summary>
+    Text: string;
+    /// <summary>Vorkommen des Bezeichners.</summary>
+    Ranges: TAtlasLinkedRanges;
+    /// <summary>Sichtbare Namen, mit denen ein neuer Name zusammenstieße.</summary>
+    Conflicts: TAtlasLinkedConflicts;
+  end;
 
   {$SCOPEDENUMS ON}
   /// <summary>Was eine Taste (WM_KEYDOWN) auslöst.</summary>
@@ -108,17 +120,30 @@ type
   /// <summary>Rechnungen des Features für den Editorteil.</summary>
   IAtlasLinkedEditingRules = interface
     ['{B4231D71-9C44-4A5E-BB12-0E515F2F9FB3}']
-    /// <summary>Antwort des Servers lesen; False bei fremder Antwort.</summary>
-    function FromJson(const AValue: TJSONValue; out ARanges: TAtlasLinkedRanges;
-      out AConflicts: TAtlasLinkedConflicts): Boolean;
-    /// <summary>Index des Vorkommens an (ALine, ACharacter); -1 ohne.</summary>
-    function IndexAt(const ARanges: TAtlasLinkedRanges; ALine, ACharacter: Integer): Integer;
     /// <summary>Was eine Taste auslöst.</summary>
     function KeyStep(AKey: Word; AModified, AActive, AProblem: Boolean): TAtlasLinkedKeyStep;
     /// <summary>Was ein Zeichen auslöst.</summary>
     function CharStep(ATyped: Char; AHighPending: Boolean): TAtlasLinkedCharStep;
     /// <summary>Neue Sitzung; AOnRefresh nach jeder Änderung, AOnFinish an ihrem Ende.</summary>
     function NewSession(const AOnRefresh, AOnFinish: TProc): IAtlasLinkedSession;
+  end;
+
+  /// <summary>Anfrage an den Server nach den Vorkommen am ruhenden Cursor. Nur im Hauptthread.</summary>
+  IAtlasLinkedEditingQuery = interface
+    ['{783AE4D8-51B6-4E17-858D-A0B0131C4FD0}']
+    /// <summary>Takt ohne Sitzung über ASurface (nil: keine Ansicht): Ruht der Cursor auf einem Bezeichner, den
+    /// Server fragen.</summary>
+    procedure Watch(const ASurface: IAtlasEditSurface);
+    /// <summary>Letzte Antwort; ungültig ohne.</summary>
+    function Candidate: TAtlasLinkedCandidate;
+    /// <summary>Beendete Arbeiter freigeben (je Takt, auch ohne neue Anfrage).</summary>
+    procedure Prune;
+    /// <summary>Letzte Antwort verwerfen.</summary>
+    procedure Drop;
+    /// <summary>Text geändert: Antwort verwerfen, beim nächsten Ruhen neu fragen.</summary>
+    procedure Forget;
+    /// <summary>Laufende Anfragen abwarten; ihre Antworten verfallen. Danach nicht mehr verwenden.</summary>
+    procedure Shutdown;
   end;
 
   /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API

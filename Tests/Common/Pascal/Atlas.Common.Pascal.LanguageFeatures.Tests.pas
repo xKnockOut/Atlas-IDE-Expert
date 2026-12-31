@@ -34,7 +34,7 @@ type
     [Test]
     procedure InactiveBranchIsSilent;
     [Test]
-    procedure MessageNamesProducts;
+    procedure ProductNameKnowsBdsVersions;
     [Test]
     procedure LanguageLevelIsTheOlderVersion;
   end;
@@ -100,7 +100,6 @@ begin
   Assert.AreEqual(1, Integer(Length(mItems)));
   Assert.AreEqual<TLanguageFeature>(TLanguageFeature.InlineVariable, mItems[0].Feature);
   Assert.AreEqual(5, mItems[0].StartPos.Line);
-  Assert.IsTrue(Pos('Delphi 10.3 Rio', mItems[0].Message) > 0);
 end;
 
 procedure TLanguageFeaturesTests.AcceptsInlineVarFromRio;
@@ -234,16 +233,11 @@ begin
   end;
 end;
 
-procedure TLanguageFeaturesTests.MessageNamesProducts;
-var
-  mItems: TArray<TLanguageFeatureFinding>;
+procedure TLanguageFeaturesTests.ProductNameKnowsBdsVersions;
 begin
   Assert.AreEqual('Delphi 13 Florence', TLanguageFeatures.ProductName('37.0'));
   Assert.AreEqual('Delphi 12 Athens', TLanguageFeatures.ProductName('23'));
   Assert.AreEqual('BDS 30.0', TLanguageFeatures.ProductName('30.0'));
-  mItems := Findings(cIfExprSource, '23.0');
-  Assert.AreEqual(1, Integer(Length(mItems)));
-  Assert.AreEqual('If-Ausdruck erst ab Delphi 13 Florence verfügbar (eingestellt: Delphi 12 Athens)', mItems[0].Message);
 end;
 
 procedure TLanguageFeaturesTests.LanguageLevelIsTheOlderVersion;

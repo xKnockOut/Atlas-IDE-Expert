@@ -8,7 +8,7 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  Atlas.Plugin.Problems.Contract.TabMarks;
+  Atlas.IDE.Build.TabMarkers.Contract.Marks;
 
 type
   TAtlasTabMarkTextId = (Errors, Warnings);

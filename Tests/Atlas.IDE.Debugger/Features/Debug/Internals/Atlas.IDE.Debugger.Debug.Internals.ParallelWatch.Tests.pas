@@ -41,6 +41,13 @@ type
     procedure DeleteColumnRemovesCells;
     [Test]
     procedure ThreadColumnFallsBackToId;
+    /// <summary>#4572: Filter und Sortierung bleiben beim Entfernen auf ihrem Ausdruck.</summary>
+    [Test]
+    procedure ColumnFollowsItsExpression;
+    [Test]
+    procedure ColumnOfRemovedExpressionIsGone;
+    [Test]
+    procedure ColumnStaysWhenRenamed;
   end;
 
 implementation
@@ -269,6 +276,27 @@ begin
   mRows := TAtlasParallelTable.Rows([Worker(4711, ''), Worker(1, 'Haupt')], 0, Default(TAtlasDebugThreadSet));
   Assert.AreEqual('4711', mRows[0].ColumnText(TAtlasParallelWatch.cThreadColumn));
   Assert.AreEqual('Haupt', mRows[1].ColumnText(TAtlasParallelWatch.cThreadColumn));
+end;
+
+procedure TAtlasParallelWatchTests.ColumnFollowsItsExpression;
+begin
+  Assert.AreEqual(2, TAtlasParallelTable.MovedColumn(3, ['A', 'B', 'C'], ['B', 'C']), 'links entfernt');
+  Assert.AreEqual(2, TAtlasParallelTable.MovedColumn(2, ['A', 'B', 'C'], ['A', 'B']), 'rechts entfernt');
+  Assert.AreEqual(4, TAtlasParallelTable.MovedColumn(2, ['A', 'B', 'C'], ['B', 'C', 'A']), 'erneut hinzugefügt');
+  Assert.AreEqual(TAtlasParallelWatch.cPlaceColumn,
+    TAtlasParallelTable.MovedColumn(TAtlasParallelWatch.cPlaceColumn, ['A'], nil), 'Ort bleibt');
+end;
+
+procedure TAtlasParallelWatchTests.ColumnOfRemovedExpressionIsGone;
+begin
+  Assert.AreEqual(-1, TAtlasParallelTable.MovedColumn(3, ['A', 'B', 'C'], ['A', 'C']));
+  Assert.AreEqual(-1, TAtlasParallelTable.MovedColumn(2, ['A'], nil));
+  Assert.AreEqual(-1, TAtlasParallelTable.MovedColumn(-1, ['A', 'B'], ['B']), 'ohne Filter');
+end;
+
+procedure TAtlasParallelWatchTests.ColumnStaysWhenRenamed;
+begin
+  Assert.AreEqual(3, TAtlasParallelTable.MovedColumn(3, ['A', 'B', 'C'], ['A', 'B2', 'C']));
 end;
 
 initialization

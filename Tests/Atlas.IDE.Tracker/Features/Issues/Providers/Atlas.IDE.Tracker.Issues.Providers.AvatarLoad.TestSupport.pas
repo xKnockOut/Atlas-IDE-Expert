@@ -69,7 +69,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Access,
-  Atlas.Plugin.CiBuild.Contract;
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Transport von TFakeAvatarNet; schickt das Token nach derselben Regel mit wie der echte.</summary>
@@ -154,6 +155,7 @@ var
   mProviders: TAtlasTrackerProvidersFactory;
 begin
   mParts := Default(TAtlasAccessParts);
+  mParts.Prompts := TTrackerTestEnvironment.Prompts();
   mParts.Credentials := ANet;
   mParts.Transports := ANet;
   mProviders :=

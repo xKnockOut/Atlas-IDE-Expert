@@ -80,7 +80,6 @@ uses
   System.Types,
   System.IOUtils,
   System.Actions,
-  Vcl.ActnList,
   Vcl.Forms,
   Vcl.Menus,
   ToolsAPI,
@@ -94,6 +93,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Commands.ActionHook,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Text.AppData;
 
@@ -128,35 +128,10 @@ var
   Current: TOpenSearch;
 
 function FindIdeAction(AMode: TAtlasUnitSearchMode): TContainedAction;
-var
-  mServices: INTAServices;
-  mIndex: Integer;
-  mAction: TContainedAction;
-  mKey: TShortCut;
 begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    mAction := mServices.ActionList.Actions[mIndex];
-    if SameText(mAction.Name, TAtlasIdeUnitSearchActions.Logic.IdeActionName(AMode)) then
-    begin
-      Exit(mAction);
-    end;
-  end;
-  // Ersatz: die Aktion mit der Standardtaste.
-  mKey := TextToShortCut(TAtlasIdeUnitSearchActions.Logic.IdeActionKey(AMode));
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    mAction := mServices.ActionList.Actions[mIndex];
-    if (mAction is TCustomAction) and (TCustomAction(mAction).ShortCut = mKey) then
-    begin
-      Exit(mAction);
-    end;
-  end;
+  // Ersatz ohne Treffer beim Namen: die Aktion mit der Standardtaste.
+  Result := TAtlasIdeActions.Find(TAtlasIdeUnitSearchActions.Logic.IdeActionName(AMode),
+    TextToShortCut(TAtlasIdeUnitSearchActions.Logic.IdeActionKey(AMode)));
 end;
 
 /// <summary>Übernimmt Atlas die IDE-Aktion des Modus (unitSearch.replace…)?</summary>

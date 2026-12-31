@@ -99,6 +99,8 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Framework\Notify\Atlas.IDE.Tracker.Framework.Notify.Names.pas"/>
+        <DCCReference Include="Source\Framework\Notify\Contract\Atlas.IDE.Tracker.Framework.Notify.Contract.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Access.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Connections.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Environment.pas"/>

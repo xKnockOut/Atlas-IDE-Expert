@@ -14,7 +14,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.History.ChangedFiles,
-  Atlas.Common.History.ChangedLinesReport,
+  Core.ChangedLines.Report,
   Atlas.Tests.VcsChangesFake,
   Core.ChangedLines;
 

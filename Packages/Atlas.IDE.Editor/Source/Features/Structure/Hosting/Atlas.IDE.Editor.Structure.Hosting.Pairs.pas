@@ -1,34 +1,36 @@
 ﻿/// <summary>Klammer- und Blockpaare farbig, Blocklinien und Abblenden inaktiver Teile im Editor (#514).</summary>
 /// <remarks>
-/// Die Analyse (TAtlasPairs) läuft je Datei einmal, wenn sich der Puffer geändert hat; geprüft wird zu Beginn jedes
-/// Zeichnens. Gezeichnet wird über OnEditorPaintText: Enthält ein Textlauf eine Klammer oder ein Blockwort, zeichnet
-/// Atlas den Lauf selbst (Pinsel und Schrift hat die IDE vorbereitet), die Paare in der Farbe ihrer Tiefe, unpaarige
-/// in der Fehlerfarbe. Markierter Text bleibt der IDE. Strings und Kommentare zählen nicht (eigener Lexer).
-/// Abschaltbar. Blocklinien (eigene Einstellung): Nach dem Zeichnen jeder Zeile senkrechte Linien der Blöcke über
-/// mehrere Zeilen in den Paarfarben, mit Haken an Öffner und Schließer; die Strukturhervorhebung der IDE ist dann aus
-/// (Atlas.ToolsApi.Editor.StructureSwitch). Inaktive {$IFDEF}-Zweige (#615): Text darin zeichnet Atlas in einer
-/// Farbe zwischen Text und Hintergrund, ganze Zeilen und Teile von Zeilen ({$IFDEF X} a {$ENDIF}); die Direktiven
-/// selbst bleiben normal. Die Bereiche liefert der Server mit den Diagnosen (Tag Unnecessary). Hier statt in einem
-/// eigenen Notifier, damit nicht zwei Zeichner denselben Lauf übermalen. #653: Besitzer-Schlüsselwörter (if, then,
-/// else, for, do, procedure …) in der Farbe ihres Blocks und Blocklinien ab der Anweisung (Einstellung PairOwners);
-/// Linienbreite PairGuideWidth (1–3 px bei 100 %, skaliert mit Monitor und Zoom). Hell oder dunkel nach dem
-/// Hintergrund, den die IDE für den Lauf vorbereitet hat (Editor-Farbschema), nicht nach dem IDE-Thema. Ausblenden am
-/// Element (#628): Klammerfarben, Blocklinien, mitgefärbte Anweisungen und ausgegraute Zweige lassen sich je Datei
-/// über .atlas abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich je Zeile bei
-/// IAtlasEditorElements. Ungenutzte uses-Einträge (#621, DimUnusedUses) dimmen wie inaktive Zweige, mit eigenem
-/// Schalter und eigenem Element. uses-Einträge im interface, die nur die implementation braucht (#2465,
-/// HighlightMovableUses), erscheinen in einer Mischung aus Schrift- und Akzentfarbe; eigener Schalter und eigenes
-/// Element. Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine
-/// (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen lokaler
-/// Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet. Einstellungen: je Zeichnen einmal gelesen
-/// (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder. TAtlasStructureSettings.Shared liefert den ganzen
-/// Record als Kopie; je Textlauf wären das mehrere Kopien. Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine
-/// Zeile nicht zur Analyse, bleibt sie ungefärbt; danach wird der Editor einmal je Stand der Analyse neu gezeichnet.
-/// Sonst blieben z. B. per /helper eingefügte Zeilen bis zum nächsten Bildlauf ohne Paarfarben und Blocklinien. Ränder
-/// beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter fehlt),
-/// hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel (ScrollDC),
-/// wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf neu gezeichnet.
-/// </remarks>
+/// - Analyse: IAtlasPairAnalysis läuft je Datei einmal, wenn sich der Puffer geändert hat; geprüft wird zu Beginn jedes
+///   Zeichnens. Strings und Kommentare zählen nicht (eigener Lexer).
+/// - Paarfarben: Enthält ein Textlauf eine Klammer oder ein Blockwort, zeichnet Atlas den Lauf über
+///   OnEditorPaintText selbst (Pinsel und Schrift hat die IDE vorbereitet), die Paare in der Farbe ihrer Tiefe,
+///   unpaarige in der Fehlerfarbe. Markierter Text bleibt der IDE. Mit PairOwners tragen auch die Besitzer (if,
+///   then, else, for, do, procedure …) die Farbe ihres Blocks (#653).
+/// - Blocklinien (eigene Einstellung): nach dem Zeichnen jeder Zeile senkrechte Linien der Blöcke über mehrere
+///   Zeilen in den Paarfarben, mit Haken an Öffner und Schließer, mit PairOwners ab der Anweisung; Linienbreite
+///   PairGuideWidth (1–3 px bei 100 %, skaliert mit Monitor und Zoom). Die Strukturhervorhebung der IDE ist dann
+///   aus (Atlas.ToolsApi.Editor.StructureSwitch).
+/// - Hell oder dunkel nach dem Hintergrund, den die IDE für den Lauf vorbereitet hat (Editor-Farbschema), nicht nach
+///   dem IDE-Thema.
+/// - Inaktive Zweige und uses-Einträge: Was abgeblendet oder eingefärbt wird, sagt
+///   Atlas.IDE.Editor.Structure.Hosting.PairsDimming; gezeichnet wird hier, damit nicht zwei Zeichner denselben Lauf
+///   übermalen.
+/// - Ausblenden am Element (#628): Klammerfarben, Blocklinien und mitgefärbte Anweisungen lassen sich je Datei über
+///   .atlas abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich je Zeile bei
+///   IAtlasEditorElements.
+/// - Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine (TAtlasRoutineNesting),
+///   gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen lokaler Routinen nach dem Zeichnen
+///   schwach in ihrer Farbe überblendet.
+/// - Einstellungen: je Zeichnen einmal gelesen (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder.
+///   TAtlasStructureSettings.Shared liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
+/// - Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine Zeile nicht zur Analyse, bleibt sie ungefärbt;
+///   danach wird der Editor einmal je Stand der Analyse neu gezeichnet. Sonst blieben z. B. per /helper eingefügte
+///   Zeilen bis zum nächsten Bildlauf ohne Paarfarben und Blocklinien.
+/// - Ränder beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter
+///   fehlt), hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel
+///   (ScrollDC), wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf neu
+///   gezeichnet.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Structure.Hosting.Pairs;
 
 interface
@@ -37,20 +39,20 @@ uses
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   System.SysUtils,
-  System.Classes,
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Pairs,
-  Atlas.Plugin.Editor.RoutineNesting,
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Editor.Structure.Contract.PairLines,
   Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp,
+  Atlas.IDE.Editor.Structure.Hosting.PairsDimming,
   Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 type
@@ -60,15 +62,6 @@ type
     protected
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
-    end;
-    TLineTokens = TArray<TAtlasPairToken>;
-    /// <summary>Blocklinie in einer Zeile; First = Zeile des Öffners, Last = Zeile des Schließers.</summary>
-    TLineGuide = record
-      Column: Integer;
-      Depth: Integer;
-      Routine: Integer;
-      First: Boolean;
-      Last: Boolean;
     end;
     /// <summary>Ein Textlauf mit der Farbe je Zeichen, wie Atlas ihn selbst zeichnet.</summary>
     TPairRun = record
@@ -91,16 +84,12 @@ type
         const AContext: INTACodeEditorPaintContext);
       /// <summary>Alle Zeichen in AColor.</summary>
       procedure Fill(AColor: TColor);
-      /// <summary>Zeichen AIndex in der Farbe des Paars AToken.</summary>
-      procedure Mark(AIndex: Integer; const AToken: TAtlasPairToken; const APalette: TAtlasColors;
-        const ANesting: TAtlasRoutineNesting);
+      /// <summary>Zeichen AMark in der Farbe seines Paars.</summary>
+      procedure Mark(const AMark: TAtlasPairMark; const APalette: TAtlasColors; const ANesting: TAtlasRoutineNesting);
       /// <summary>Paarfarben mit zu wenig Kontrast zum Hintergrund weichen der Schriftfarbe (#1244).</summary>
       procedure KeepContrast;
       /// <summary>Ist ein Zeichen des Laufs abgeblendet?</summary>
       function AnyDimmed: Boolean;
-      /// <summary>True, wenn der Lauf im Text der Diagnosen an seiner Stelle steht (für Teile einer Zeile);
-      /// ATabWidth wie beim Abblenden.</summary>
-      function InDiagnosedLine(const AProblems: IAtlasProblemStore; ATabWidth: Integer): Boolean;
       /// <summary>Zeichen in ASpans, die nicht abgeblendet sind, in ATint (verschiebbare uses, #2465).</summary>
       procedure Tint(const ASpans: TArray<TAtlasColumnSpan>; ATint: TColor);
       /// <summary>Lauf zeichnen: Hintergrund wie vorbereitet, Zeichen in fester Zellbreite.</summary>
@@ -116,17 +105,13 @@ type
       /// <summary>Palette zum zuletzt gemerkten Hintergrund, mit den Paarfarben aus ASettings.</summary>
       function Palette(const ASettings: TAtlasPluginSettings): TAtlasColors;
     end;
-    /// <summary>Was je Zeichnen einmal gelesen wird (BeginPaint): die Einstellungen und die Tabweite für die
-    /// Bereiche aus dem Problemspeicher.</summary>
+    /// <summary>Was je Zeichnen einmal gelesen wird (BeginPaint) und was das Zeichnen von außen braucht.</summary>
     TPaintState = record
       Settings: TAtlasPluginSettings;
       // Werte des Moduls dazu.
       Structure: TAtlasStructureValues;
-      // Tabweite für inaktive Bereiche; -1 = noch nicht gelesen.
-      TabWidth: Integer;
-      // Dienste von Base aus dem Konstruktor: gezeichnete Elemente (#628), Befunde und geprüfter Text.
+      // Dienst von Base aus dem Konstruktor: gezeichnete Elemente (#628).
       Elements: IAtlasEditorElements;
-      Problems: IAtlasProblemStore;
       // Neuzeichnen nach Läufen oder Zeilen, die nicht zur Analyse passten; gilt über das Zeichnen hinaus bis zur
       // nächsten Analyse.
       CatchUp: TAtlasPairsCatchUp;
@@ -146,25 +131,16 @@ type
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FFileName: string;
-    FText: string;
     FCheck: Boolean;
-    // Je 0-basierter Zeile die Paare, Character als 1-basierte Editorspalte (Tabs aufgelöst).
-    FLines: TArray<TLineTokens>;
-    // Je 0-basierter Zeile der Text wie im Editor (Tabs aufgelöst), zum Abgleich der Läufe.
-    FDisplay: TArray<string>;
-    // Je 0-basierter Zeile die Blocklinien, die sie kreuzen.
-    FGuides: TArray<TArray<TLineGuide>>;
-    // Färbung lokaler Routinen beim letzten Refresh (#1788), ihre Bänder und je Zeile das innerste (-1 = keins).
+    FAnalysis: IAtlasPairAnalysis;
+    // Paare, Blocklinien und Bänder je Zeile von FFileName; nil vor der ersten Analyse.
+    FLines: IAtlasPairLines;
+    // Nach einem Fehler beim Zeichnen der Zeile keine Blocklinien bis zur nächsten Analyse.
+    FGuidesOff: Boolean;
+    // Färbung lokaler Routinen bei der letzten Analyse (#1788).
     FNesting: TAtlasRoutineNesting;
-    FBands: TArray<TAtlasRoutineBand>;
-    FBandOf: TArray<Integer>;
-    FTabWidth: Integer;
+    FDimming: TAtlasPairsDimming;
     FPaint: TPaintState;
-    /// <summary>Was InactiveSpans für die Zeile geliefert hat: inaktive Zweige, ungenutzte uses (#621).</summary>
-    FBranchesDimmed: Boolean;
-    FUsesDimmed: Boolean;
-    // Besitzer mitgefärbt beim letzten Refresh (#653).
-    FOwners: Boolean;
     FBackdrop: TBackdrop;
     // Texthöhe der Editorschrift bei 100 %, für die Linienbreite.
     FBaseTextHeight: Integer;
@@ -178,25 +154,16 @@ type
     /// <summary>Am Ende einer Zeile: Blocklinien und Bänder lokaler Routinen zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Analyse zu Beginn jedes Zeichnens und bei einer anderen Datei prüfen lassen (Refresh).</summary>
+    procedure EnsureAnalysis(const AContext: INTACodeEditorPaintContext);
     /// <summary>Analyse neu rechnen, wenn sich Text, Datei oder Einstellungen geändert haben.</summary>
     procedure Refresh(const AContext: INTACodeEditorPaintContext);
-    /// <summary>Paare je Zeile aus ATokens, Spalten wie in der IDE.</summary>
-    procedure AddTokens(const ALines: TArray<string>; const ATokens: TArray<TAtlasPairToken>);
-    /// <summary>Blocklinien je Zeile aus ABlocks.</summary>
-    procedure AddGuides(const ALines: TArray<string>; const ABlocks: TArray<TAtlasPairBlock>);
-    /// <summary>Inaktive Spalten der Zeile des Laufs (#615); nil ohne oder bei ausgeschalteter Einstellung.</summary>
-    function InactiveSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
-    /// <summary>Spalten verschiebbarer uses-Einträge in der Zeile des Laufs (#2465); nil ohne oder bei
-    /// ausgeschalteter Einstellung.</summary>
-    function MovableSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
-    /// <summary>Tabweite für die Spalten der Diagnosen, je Zeichnen einmal aus dem Puffer gelesen.</summary>
-    procedure EnsureDimTabWidth(const AContext: INTACodeEditorPaintContext);
-    /// <summary>Gezeichnete Abblendung der Zeile melden (#628): Zweige und uses-Einträge getrennt.</summary>
-    procedure ReportDimmed(const AContext: INTACodeEditorPaintContext; ALine: Integer; const ARect: TRect);
     /// <summary>Lauf ARun färben und zeichnen; False = die IDE zeichnet ihn.</summary>
     function ColorRun(var ARun: TPairRun): Boolean;
     /// <summary>Inaktive Teile des Laufs abblenden; True = der ganze Lauf ist inaktiv und schon gezeichnet.</summary>
     function DimRun(var ARun: TPairRun; const ASpans: TArray<TAtlasColumnSpan>): Boolean;
+    /// <summary>Verschiebbare uses-Einträge des Laufs in ASpans einfärben (#2465).</summary>
+    procedure TintMovable(var ARun: TPairRun; const ASpans: TArray<TAtlasColumnSpan>; const APalette: TAtlasColors);
     /// <summary>Klammern und Blockwörter des Laufs in ihrer Paarfarbe.</summary>
     procedure ColorPairs(var ARun: TPairRun; const APalette: TAtlasColors);
     /// <summary>Gezeichnete Elemente des Laufs melden (#628).</summary>
@@ -212,9 +179,10 @@ type
     /// <summary>True, wenn die Zeile von AContext zur Analyse passt; ACode ist ihr Codebereich.</summary>
     function LineMatches(const AContext: INTACodeEditorPaintContext; ALine: Integer; out ACode: TRect): Boolean;
   public
-    /// <summary>AElements: gezeichnete Elemente und Ausblenden (#628); AProblems: Befunde und geprüfter Text der
-    /// Dateien.</summary>
-    constructor Create(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore);
+    /// <summary>AAnalysis: Rechnung der Paare je Zeile; AElements: gezeichnete Elemente und Ausblenden (#628);
+    /// AProblems: Befunde und geprüfter Text der Dateien.</summary>
+    constructor Create(const AAnalysis: IAtlasPairAnalysis; const AElements: IAtlasEditorElements;
+      const AProblems: IAtlasProblemStore);
     destructor Destroy; override;
   end;
 
@@ -231,18 +199,14 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
-  Atlas.Text.Columns;
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 const
   /// <summary>Mindestkontrast einer Paarfarbe zum Hintergrund der Zeile (#1244); darunter die Farbe der IDE.</summary>
   cMinPairContrast = 3.0;
-  /// <summary>Pixel, die die Blocklinie vor Spalte 1 in den Rand ragen darf.</summary>
-  cGuideMargin = 4;
   /// <summary>Deckkraft des Bands lokaler Routinen (0–255, #1788): etwa 11 %, der Text bleibt lesbar.</summary>
   cBandAlpha = 28;
-  /// <summary>Anteil der Akzentfarbe an verschiebbaren uses-Einträgen (#2465), etwa wie Inlay-Hints.</summary>
-  cMovableTint = 0.7;
   /// <summary>Tabweite, wenn der Puffer keine nennt.</summary>
   cDefaultTabWidth = 8;
 
@@ -300,37 +264,6 @@ end;
 function RowIndex(const ARect: TRect): Integer;
 begin
   Result := TAtlasGuideStroke.RowIndex(ARect.Top, ARect.Height);
-end;
-
-/// <summary>Rechteck ARect zu AAlpha/255 mit AColor überblenden (#1788).</summary>
-procedure BlendRect(ADC: HDC; const ARect: TRect; AColor: TAtlasColor; AAlpha: Byte);
-var
-  mMemory: HDC;
-  mBitmap, mOld: HGDIOBJ;
-  mBlend: TBlendFunction;
-begin
-  if (ARect.Width <= 0) or (ARect.Height <= 0) then
-  begin
-    Exit;
-  end;
-  mMemory := CreateCompatibleDC(ADC);
-  try
-    mBitmap := CreateCompatibleBitmap(ADC, 1, 1);
-    mOld := SelectObject(mMemory, mBitmap);
-    try
-      SetPixel(mMemory, 0, 0, ColorToRGB(TColor(AColor)));
-      mBlend.BlendOp := AC_SRC_OVER;
-      mBlend.BlendFlags := 0;
-      mBlend.SourceConstantAlpha := AAlpha;
-      mBlend.AlphaFormat := 0;
-      Winapi.Windows.AlphaBlend(ADC, ARect.Left, ARect.Top, ARect.Width, ARect.Height, mMemory, 0, 0, 1, 1, mBlend);
-    finally
-      SelectObject(mMemory, mOld);
-      DeleteObject(mBitmap);
-    end;
-  finally
-    DeleteDC(mMemory);
-  end;
 end;
 
 /// <summary>Stift der Blocklinie: durchgezogen oder gestrichelt (lokale Routine in eigener Farbe, #1788).</summary>
@@ -413,7 +346,7 @@ begin
 end;
 
 /// <summary>Blocklinie als Strich, mit Haken an Öffner (oben) und Schließer (unten).</summary>
-procedure PaintStroke(ADC: HDC; const AStroke: TGuideStroke; const AGuide: TAtlasEditorPairs.TLineGuide;
+procedure PaintStroke(ADC: HDC; const AStroke: TGuideStroke; const AGuide: TAtlasPairLineGuide;
   ATick: Integer);
 const
   cBottomInset = 3;
@@ -453,7 +386,7 @@ begin
 end;
 
 /// <summary>Wie die Blocklinie AGuide in der Zeile von APaint endet.</summary>
-function GuideEnd(const APaint: TGuidePaint; const AGuide: TAtlasEditorPairs.TLineGuide): TAtlasGuideEnd;
+function GuideEnd(const APaint: TGuidePaint; const AGuide: TAtlasPairLineGuide): TAtlasGuideEnd;
 var
   mRow: TAtlasGuideRow;
 begin
@@ -475,7 +408,7 @@ begin
 end;
 
 /// <summary>Eine Blocklinie in der Zeile von APaint; liefert, wie sie endet.</summary>
-function PaintGuide(const APaint: TGuidePaint; const AGuide: TAtlasEditorPairs.TLineGuide): TAtlasGuideEnd;
+function PaintGuide(const APaint: TGuidePaint; const AGuide: TAtlasPairLineGuide): TAtlasGuideEnd;
 const
   cMinStroke = 3;
 var
@@ -488,7 +421,7 @@ begin
   mStroke.Back := APaint.Back;
   mStroke.HasBack := APaint.HasBack;
   mStroke.X := TAtlasGuideStroke.StrokeX(mCell.Left, mCell.Width, APaint.Width, APaint.Code.Left, APaint.Code.Right,
-    cGuideMargin);
+    TAtlasStickyLimits.cGuideMargin);
   // Deckkraft: Linie mit dem Hintergrund gemischt, damit sie zurücktritt.
   mStroke.Color := APaint.Nesting.Color(APaint.Palette, AGuide.Depth, AGuide.Routine);
   mStroke.Dashed := APaint.Nesting.OwnColor(AGuide.Routine);
@@ -549,11 +482,11 @@ begin
   end;
 end;
 
-procedure TAtlasEditorPairs.TPairRun.Mark(AIndex: Integer; const AToken: TAtlasPairToken;
-  const APalette: TAtlasColors; const ANesting: TAtlasRoutineNesting);
+procedure TAtlasEditorPairs.TPairRun.Mark(const AMark: TAtlasPairMark; const APalette: TAtlasColors;
+  const ANesting: TAtlasRoutineNesting);
 begin
   Found := True;
-  if AToken.Owner then
+  if AMark.Token.Owner then
   begin
     OwnerColored := True;
   end
@@ -561,14 +494,14 @@ begin
   begin
     Colored := True;
   end;
-  if AToken.Unpaired then
+  if AMark.Token.Unpaired then
   begin
-    Colors[AIndex] := TColor(APalette.Error);
-    Unpaired[AIndex] := True;
+    Colors[AMark.Index] := TColor(APalette.Error);
+    Unpaired[AMark.Index] := True;
   end
   else
   begin
-    Colors[AIndex] := TColor(ANesting.Color(APalette, AToken.Depth, AToken.Routine));
+    Colors[AMark.Index] := TColor(ANesting.Color(APalette, AMark.Token.Depth, AMark.Token.Routine));
   end;
 end;
 
@@ -588,15 +521,6 @@ begin
       Colors[mIndex] := Original;
     end;
   end;
-end;
-
-function TAtlasEditorPairs.TPairRun.InDiagnosedLine(const AProblems: IAtlasProblemStore;
-  ATabWidth: Integer): Boolean;
-var
-  mLineText: string;
-begin
-  Result := AProblems.LineText(Context.FileName, Line, mLineText) and
-    TTextColumns.RunMatches(TTextColumns.DisplayLine(mLineText, ATabWidth), Text, Column);
 end;
 
 procedure TAtlasEditorPairs.TPairRun.Tint(const ASpans: TArray<TAtlasColumnSpan>; ATint: TColor);
@@ -672,19 +596,20 @@ end;
 
 { TAtlasEditorPairs }
 
-constructor TAtlasEditorPairs.Create(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore);
+constructor TAtlasEditorPairs.Create(const AAnalysis: IAtlasPairAnalysis; const AElements: IAtlasEditorElements;
+  const AProblems: IAtlasProblemStore);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FAnalysis := AAnalysis;
   FPaint.Elements := AElements;
-  FPaint.Problems := AProblems;
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
-  FPaint.TabWidth := -1;
   FPaint.CatchUp := Default(TAtlasPairsCatchUp);
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
+  FDimming := TAtlasPairsDimming.Create(AElements, AProblems);
   FEvents.OnEditorBeginPaint := BeginPaint;
   FEvents.OnEditorPaintText := PaintText;
   FEvents.OnEditorPaintLine := PaintLine;
@@ -708,6 +633,7 @@ begin
   FEvents.OnEditorPaintText := nil;
   FEvents.OnEditorPaintLine := nil;
   FEventsRef := nil;
+  FDimming.Free;
   inherited Destroy;
 end;
 
@@ -723,7 +649,7 @@ begin
     // Die einzige Kopie des Einstellungsrecords je Zeichnen; Läufe und Zeilen lesen FPaint.
     FPaint.Settings := TAtlasStructureSettings.Shared;
     FPaint.Structure := TAtlasStructureSettings.Current;
-    FPaint.TabWidth := -1;
+    FDimming.BeginPaint(FPaint.Settings);
     FBaseTextHeight := 0;
   except
     on E: Exception do
@@ -782,22 +708,25 @@ begin
     // Zeichnen darf die IDE nie stören.
     on E: Exception do
     begin
-      FGuides := nil;
+      FGuidesOff := True;
       TAtlasGuard.Report(TAtlasFeature.Pairs, E);
     end;
+  end;
+end;
+
+procedure TAtlasEditorPairs.EnsureAnalysis(const AContext: INTACodeEditorPaintContext);
+begin
+  if FCheck or not TAtlasEditorBuffer.Shows(AContext.EditView, FFileName) then
+  begin
+    Refresh(AContext);
   end;
 end;
 
 procedure TAtlasEditorPairs.Refresh(const AContext: INTACodeEditorPaintContext);
 var
   mView: IOTAEditView;
-  mText: string;
-  mLines: TArray<string>;
-  mBlocks: TArray<TAtlasPairBlock>;
-  mIndex: Integer;
+  mSource: TAtlasPairSource;
   mActivity: IInterface;
-  mOwners: Boolean;
-  mNesting: TAtlasRoutineNesting;
 begin
   FCheck := False;
   mView := AContext.EditView;
@@ -805,33 +734,24 @@ begin
   begin
     Exit;
   end;
-  mText := TAtlasEditorBuffer.Text(mView.Buffer);
-  mOwners := FPaint.Settings.PairOwners and
+  mSource := Default(TAtlasPairSource);
+  mSource.Text := TAtlasEditorBuffer.Text(mView.Buffer);
+  mSource.Owners := FPaint.Settings.PairOwners and
     not FPaint.Elements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
-  mNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
-  if (mText = FText) and TAtlasEditorBuffer.Shows(mView, FFileName) and (FOwners = mOwners) and
-    (FNesting.Style = mNesting.Style) and (FNesting.Band = mNesting.Band) then
+  mSource.RoutineStyle := FPaint.Settings.NestedRoutines;
+  mSource.RoutineBand := FPaint.Settings.NestedRoutineBand;
+  if (FLines <> nil) and TAtlasEditorBuffer.Shows(mView, FFileName) and FLines.Current(mSource) then
   begin
     Exit;
   end;
-  FOwners := mOwners;
-  FNesting := mNesting;
   mActivity := TAtlasActivity.Scope('Klammerpaare');
+  FNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
   FFileName := AContext.FileName;
-  FText := mText;
   FPaint.CatchUp.Analyzed;
-  mLines := mText.Split([#10]);
-  FTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
-  FDisplay := nil;
-  SetLength(FDisplay, Length(mLines));
-  for mIndex := 0 to High(mLines) do
-  begin
-    FDisplay[mIndex] := TTextColumns.DisplayLine(mLines[mIndex], FTabWidth);
-  end;
-  AddTokens(mLines, TAtlasPairs.Analyze(mText, mBlocks));
-  AddGuides(mLines, mBlocks);
-  FBands := FNesting.Bands(mBlocks);
-  FBandOf := TAtlasRoutineNesting.BandOfLines(FBands, Length(mLines));
+  FLines := nil;
+  mSource.TabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
+  FLines := FAnalysis.Analyze(mSource);
+  FGuidesOff := False;
 end;
 
 { TAtlasEditorPairs.TBackdrop }
@@ -861,129 +781,16 @@ begin
   Result := TAtlasRoutineNesting.PairPalette(Result, ASettings);
 end;
 
-procedure TAtlasEditorPairs.AddTokens(const ALines: TArray<string>; const ATokens: TArray<TAtlasPairToken>);
-var
-  mToken: TAtlasPairToken;
-begin
-  FLines := nil;
-  SetLength(FLines, Length(ALines));
-  for mToken in ATokens do
-  begin
-    if (mToken.Line <= High(FLines)) and (FOwners or not mToken.Owner) then
-    begin
-      // Spalte der IDE statt Zeichenindex.
-      FLines[mToken.Line] := FLines[mToken.Line] + [mToken];
-      FLines[mToken.Line][High(FLines[mToken.Line])].Character :=
-        TTextColumns.ColumnOf(ALines[mToken.Line], mToken.Character, FTabWidth);
-    end;
-  end;
-end;
-
-procedure TAtlasEditorPairs.AddGuides(const ALines: TArray<string>; const ABlocks: TArray<TAtlasPairBlock>);
-var
-  mGuide: TAtlasGuide;
-  mLineGuide: TLineGuide;
-  mLine: Integer;
-begin
-  FGuides := nil;
-  SetLength(FGuides, Length(ALines));
-  for mGuide in TAtlasGuides.FromBlocks(ALines, ABlocks, FTabWidth, FOwners) do
-  begin
-    for mLine := mGuide.FirstLine to mGuide.LastLine do
-    begin
-      mLineGuide.Column := mGuide.Column;
-      mLineGuide.Depth := mGuide.Depth;
-      mLineGuide.Routine := mGuide.Routine;
-      mLineGuide.First := mLine = mGuide.FirstLine;
-      mLineGuide.Last := (mLine = mGuide.LastLine) and not mLineGuide.First;
-      FGuides[mLine] := FGuides[mLine] + [mLineGuide];
-    end;
-  end;
-end;
-
-function TAtlasEditorPairs.InactiveSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
-var
-  mBranches, mUnusedUses: Boolean;
-  mEntrySpans: TArray<TAtlasColumnSpan>;
-begin
-  Result := nil;
-  FBranchesDimmed := False;
-  FUsesDimmed := False;
-  if not FPaint.Settings.Enabled or not FPaint.Problems.Available then
-  begin
-    Exit;
-  end;
-  // Inaktive Zweige (#615) und ungenutzte uses-Einträge (#621) dimmen gleich, mit eigenem Schalter.
-  mBranches := FPaint.Settings.InactiveDim and
-    (Length(FPaint.Problems.Inactive(AContext.FileName)) > 0) and
-    not FPaint.Elements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
-  mUnusedUses := FPaint.Settings.DimUnusedUses and
-    (Length(FPaint.Problems.UnusedUses(AContext.FileName)) > 0) and
-    not FPaint.Elements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
-  if not (mBranches or mUnusedUses) then
-  begin
-    Exit;
-  end;
-  EnsureDimTabWidth(AContext);
-  if mBranches then
-  begin
-    Result := FPaint.Problems.InactiveSpans(AContext.FileName, AContext.LogicalLineNum - 1,
-      FPaint.TabWidth);
-    FBranchesDimmed := Length(Result) > 0;
-  end;
-  if mUnusedUses then
-  begin
-    mEntrySpans := FPaint.Problems.UsesSpans(AContext.FileName, AContext.LogicalLineNum - 1,
-      FPaint.TabWidth);
-    FUsesDimmed := Length(mEntrySpans) > 0;
-    Result := Result + mEntrySpans;
-  end;
-end;
-
-procedure TAtlasEditorPairs.EnsureDimTabWidth(const AContext: INTACodeEditorPaintContext);
+/// <summary>Tabweite des Puffers von AContext.</summary>
+function TabWidthOf(const AContext: INTACodeEditorPaintContext): Integer;
 var
   mView: IOTAEditView;
 begin
-  if FPaint.TabWidth >= 0 then
-  begin
-    Exit;
-  end;
+  Result := cDefaultTabWidth;
   mView := AContext.EditView;
   if (mView <> nil) and (mView.Buffer <> nil) then
   begin
-    FPaint.TabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
-  end
-  else
-  begin
-    FPaint.TabWidth := cDefaultTabWidth;
-  end;
-end;
-
-function TAtlasEditorPairs.MovableSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
-begin
-  Result := nil;
-  if not FPaint.Settings.Enabled or not FPaint.Settings.HighlightMovableUses or
-    not FPaint.Problems.Available or
-    FPaint.Elements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
-  begin
-    Exit;
-  end;
-  EnsureDimTabWidth(AContext);
-  Result := FPaint.Problems.MovableSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
-end;
-
-procedure TAtlasEditorPairs.ReportDimmed(const AContext: INTACodeEditorPaintContext; ALine: Integer;
-  const ARect: TRect);
-begin
-  if FBranchesDimmed then
-  begin
-    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.InactiveDim, AContext.FileName, ALine,
-      ''), ARect, TopRowOf(AContext), ARect.Height);
-  end;
-  if FUsesDimmed then
-  begin
-    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.UnusedUses, AContext.FileName, ALine,
-      ''), ARect, TopRowOf(AContext), ARect.Height);
+    Result := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   end;
 end;
 
@@ -995,8 +802,12 @@ var
 begin
   Result := False;
   // Inaktive {$IFDEF}-Zweige (#615): ganze Läufe gleich, Teile zeichenweise.
-  mSpans := InactiveSpans(ARun.Context);
-  mMovable := MovableSpans(ARun.Context);
+  if FDimming.NeedsTabWidth then
+  begin
+    FDimming.TabWidth := TabWidthOf(ARun.Context);
+  end;
+  mSpans := FDimming.Inactive(ARun.Context.FileName, ARun.Line);
+  mMovable := FDimming.Movable(ARun.Context.FileName, ARun.Line);
   mColorsOn := FPaint.Settings.PairColors and
     not FPaint.Elements.FileHidden(TAtlasDrawnElement.PairColors, ARun.Context.FileName);
   if (Length(mSpans) = 0) and (Length(mMovable) = 0) and not mColorsOn then
@@ -1008,13 +819,7 @@ begin
   begin
     Exit(True);
   end;
-  // Verschiebbare uses (#2465): wie beim Abblenden nur, wenn der Lauf im Text der Diagnosen an dieser Stelle steht.
-  if (Length(mMovable) > 0) and (TAtlasColumnSpan.Covers(mMovable, ARun.Column, Length(ARun.Text)) or
-    ARun.InDiagnosedLine(FPaint.Problems, FPaint.TabWidth)) then
-  begin
-    ARun.Tint(mMovable, TColor(TAtlasColorMath.Mix(mPalette.Accent, TAtlasColor(ColorToRGB(ARun.Original)),
-      cMovableTint)));
-  end;
+  TintMovable(ARun, mMovable, mPalette);
   if mColorsOn then
   begin
     ColorPairs(ARun, mPalette);
@@ -1029,24 +834,22 @@ begin
 end;
 
 function TAtlasEditorPairs.DimRun(var ARun: TPairRun; const ASpans: TArray<TAtlasColumnSpan>): Boolean;
-const
-  cDimTone = 0.45;
 var
   mDim: TColor;
   mIndex: Integer;
 begin
   Result := TAtlasColumnSpan.Covers(ASpans, ARun.Column, Length(ARun.Text));
-  mDim := TColor(TAtlasColorMath.Mix(TAtlasColor(ColorToRGB(ARun.Context.Canvas.Font.Color)),
-    TAtlasColor(ColorToRGB(ARun.Context.Canvas.Brush.Color)), cDimTone));
+  mDim := TColor(TAtlasPairsDimming.DimColor(TAtlasColor(ColorToRGB(ARun.Context.Canvas.Font.Color)),
+    TAtlasColor(ColorToRGB(ARun.Context.Canvas.Brush.Color))));
   if Result then
   begin
     ARun.Fill(mDim);
     ARun.Draw(0);
-    ReportDimmed(ARun.Context, ARun.Line, ARun.Rect);
+    FDimming.Report(ARun.Context.FileName, ARun.Line, ARun.Rect, TopRowOf(ARun.Context));
     Exit;
   end;
   // Teile einer Zeile nur, wenn der Lauf dort im Text der Diagnosen steht (wie bei den Paaren).
-  if not ARun.InDiagnosedLine(FPaint.Problems, FPaint.TabWidth) then
+  if not FDimming.InDiagnosedLine(ARun.Context.FileName, ARun.Line, ARun.Text, ARun.Column) then
   begin
     Exit;
   end;
@@ -1061,33 +864,37 @@ begin
   end;
 end;
 
+procedure TAtlasEditorPairs.TintMovable(var ARun: TPairRun; const ASpans: TArray<TAtlasColumnSpan>;
+  const APalette: TAtlasColors);
+begin
+  // Wie beim Abblenden nur, wenn der Lauf im Text der Diagnosen an dieser Stelle steht.
+  if (Length(ASpans) > 0) and (TAtlasColumnSpan.Covers(ASpans, ARun.Column, Length(ARun.Text)) or
+    FDimming.InDiagnosedLine(ARun.Context.FileName, ARun.Line, ARun.Text, ARun.Column)) then
+  begin
+    ARun.Tint(ASpans, TColor(TAtlasPairsDimming.MovableColor(APalette.Accent,
+      TAtlasColor(ColorToRGB(ARun.Original)))));
+  end;
+end;
+
 procedure TAtlasEditorPairs.ColorPairs(var ARun: TPairRun; const APalette: TAtlasColors);
 var
-  mToken: TAtlasPairToken;
-  mColumn, mIndex: Integer;
+  mMarks: TArray<TAtlasPairMark>;
+  mMark: TAtlasPairMark;
 begin
-  if FCheck or not TAtlasEditorBuffer.Shows(ARun.Context.EditView, FFileName) then
-  begin
-    Refresh(ARun.Context);
-  end;
+  EnsureAnalysis(ARun.Context);
   // Nur einfärben, wenn der Lauf in der analysierten Zeile an dieser Stelle steht. Die IDE meldet beim Neuzeichnen
   // von Teilbereichen nicht immer die Zeile des Laufs; sonst landeten Paarfarben mitten in Bezeichnern anderer
   // Zeilen.
-  if (ARun.Line < 0) or (ARun.Line > High(FLines)) or (ARun.Line > High(FDisplay)) or
-    not TTextColumns.RunMatches(FDisplay[ARun.Line], ARun.Text, ARun.Column) then
+  if (FLines = nil) or not FLines.RunMarks(ARun.Line, ARun.Text, ARun.Column, mMarks) then
   begin
     FPaint.CatchUp.Mismatched(TAtlasIdeEditorRefresh.InvalidateCurrent);
     Exit;
   end;
-  for mToken in FLines[ARun.Line] do
+  for mMark in mMarks do
   begin
-    for mColumn := mToken.Character to mToken.Character + mToken.Length - 1 do
+    if not ARun.Dimmed[mMark.Index] then
     begin
-      mIndex := mColumn - ARun.Column;
-      if (mIndex >= 0) and (mIndex < Length(ARun.Text)) and not ARun.Dimmed[mIndex] then
-      begin
-        ARun.Mark(mIndex, mToken, APalette, FNesting);
-      end;
+      ARun.Mark(mMark, APalette, FNesting);
     end;
   end;
 end;
@@ -1106,7 +913,7 @@ begin
   end;
   if (Length(ASpans) > 0) and ARun.AnyDimmed then
   begin
-    ReportDimmed(ARun.Context, ARun.Line, ARun.Rect);
+    FDimming.Report(ARun.Context.FileName, ARun.Line, ARun.Rect, TopRowOf(ARun.Context));
   end;
   if ARun.Tinted then
   begin
@@ -1126,12 +933,9 @@ begin
   begin
     Exit;
   end;
-  if FCheck or not TAtlasEditorBuffer.Shows(AContext.EditView, FFileName) then
-  begin
-    Refresh(AContext);
-  end;
+  EnsureAnalysis(AContext);
   // Unter dem mitlaufenden Kopf zeichnet der Kopf die Linien selbst, jede erst unter ihrem Element.
-  if (ALine < 0) or (ALine > High(FGuides)) or (Length(FGuides[ALine]) = 0) or
+  if FGuidesOff or (FLines = nil) or (Length(FLines.Guides(ALine)) = 0) or
     TAtlasIdeEditorCover.Covers(ARect, AContext) then
   begin
     Exit;
@@ -1147,7 +951,7 @@ procedure TAtlasEditorPairs.PaintGuides(const ARect: TRect; const AContext: INTA
   ALine: Integer; const ACode: TRect);
 var
   mPaint: TGuidePaint;
-  mGuide: TLineGuide;
+  mGuide: TAtlasPairLineGuide;
   mSaved: Integer;
   mEdge: Boolean;
 begin
@@ -1173,10 +977,10 @@ begin
     // Nicht in den Rand zeichnen; nur die Linie vor Spalte 1 darf ein paar Pixel hineinragen.
     if ACode.Right > ACode.Left then
     begin
-      IntersectClipRect(mPaint.DC, ACode.Left - cGuideMargin, ARect.Top, ARect.Right, ARect.Bottom);
+      IntersectClipRect(mPaint.DC, ACode.Left - TAtlasStickyLimits.cGuideMargin, ARect.Top, ARect.Right, ARect.Bottom);
     end;
     mEdge := False;
-    for mGuide in FGuides[ALine] do
+    for mGuide in FLines.Guides(ALine) do
     begin
       mEdge := (PaintGuide(mPaint, mGuide) <> TAtlasGuideEnd.Line) or mEdge;
     end;
@@ -1193,29 +997,25 @@ end;
 
 procedure TAtlasEditorPairs.PaintBand(const ARect: TRect; const AContext: INTACodeEditorPaintContext);
 var
-  mLine: Integer;
+  mLine, mDepth, mRoutine: Integer;
   mCode: TRect;
-  mBand: TAtlasRoutineBand;
 begin
   if not (FPaint.Settings.PairColors and FPaint.Settings.NestedRoutineBand) or
     FPaint.Elements.FileHidden(TAtlasDrawnElement.PairColors, AContext.FileName) then
   begin
     Exit;
   end;
-  if FCheck or not TAtlasEditorBuffer.Shows(AContext.EditView, FFileName) then
-  begin
-    Refresh(AContext);
-  end;
+  EnsureAnalysis(AContext);
   mLine := AContext.LogicalLineNum - 1;
   // Unter dem mitlaufenden Kopf nicht: der Kopf deckt die Zeile ab.
-  if (mLine < 0) or (mLine > High(FBandOf)) or (FBandOf[mLine] < 0) or TAtlasIdeEditorCover.Covers(ARect, AContext) or
+  if (FLines = nil) or not FLines.BandAt(mLine, mDepth, mRoutine) or TAtlasIdeEditorCover.Covers(ARect, AContext) or
     not LineMatches(AContext, mLine, mCode) then
   begin
     Exit;
   end;
-  mBand := FBands[FBandOf[mLine]];
-  BlendRect(AContext.Canvas.Handle, TRect.Create(Max(ARect.Left, mCode.Left), ARect.Top, ARect.Right, ARect.Bottom),
-    FNesting.Color(FBackdrop.Palette(FPaint.Settings), mBand.Depth, mBand.Routine), cBandAlpha);
+  TAtlasIdeStyle.Blend(AContext.Canvas.Handle, TRect.Create(Max(ARect.Left, mCode.Left), ARect.Top, ARect.Right,
+    ARect.Bottom), ColorToRGB(TColor(FNesting.Color(FBackdrop.Palette(FPaint.Settings), mDepth, mRoutine))),
+    cBandAlpha);
 end;
 
 function TAtlasEditorPairs.LineMatches(const AContext: INTACodeEditorPaintContext; ALine: Integer;
@@ -1226,8 +1026,7 @@ begin
   // Wie bei den Läufen: nur, wenn die Zeile zur Analyse passt.
   ACode := TRect.Empty;
   mState := AContext.LineState;
-  Result := (mState <> nil) and (ALine >= 0) and (ALine <= High(FDisplay)) and
-    (TrimRight(TTextColumns.DisplayLine(mState.Text, FTabWidth)) = TrimRight(FDisplay[ALine]));
+  Result := (mState <> nil) and (FLines <> nil) and FLines.LineMatches(ALine, mState.Text);
   if Result then
   begin
     ACode := mState.CodeRect;

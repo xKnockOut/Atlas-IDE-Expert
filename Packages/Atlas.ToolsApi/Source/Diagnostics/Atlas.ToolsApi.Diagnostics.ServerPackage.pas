@@ -31,8 +31,9 @@ type
       const AMessage: TProc<string>); static;
   public
     /// <summary>Holt im Hintergrund Bericht und Dateien über AServer; Meldungen an AMessage. Läuft schon einer,
-    /// nichts.</summary>
-    class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AMessage: TProc<string>); static;
+    /// nichts. AExperimental: Schlüssel der eingeschalteten experimentellen Funktionen.</summary>
+    class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AExperimental: TArray<string>;
+      const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -83,7 +84,7 @@ begin
 end;
 
 class procedure TAtlasIdeServerPackage.Execute(const AServer: TAtlasServerCommandWithArguments;
-  const AMessage: TProc<string>);
+  const AExperimental: TArray<string>; const AMessage: TProc<string>);
 var
   mInput: TAtlasBugReportInput;
   mMessage: TProc<string>;
@@ -95,7 +96,7 @@ begin
   end;
   mMessage := AMessage;
   mServer := AServer;
-  mInput := TAtlasIdeBugReport.Collect;
+  mInput := TAtlasIdeBugReport.Collect(AExperimental);
   if not Assigned(mServer) then
   begin
     Finish(TAtlasIdeBugReport.ReportText(mInput, nil), mInput.Anonymize, nil, mMessage);

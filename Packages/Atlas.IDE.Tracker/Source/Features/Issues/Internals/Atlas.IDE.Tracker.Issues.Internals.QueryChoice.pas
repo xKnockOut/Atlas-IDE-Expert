@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook,
-  Atlas.IDE.Tracker.Issues.Internals.Settings;
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Abfragen eines Projekts, ihre Wahl und der zusätzliche Filter.</summary>
@@ -29,8 +30,8 @@ type
     /// <summary>Zusätzlicher Filter in der Suchsprache des Trackers; '' ohne.</summary>
     FExtra: string;
   public
-    /// <summary>Gespeicherte Suchen liegen in AFolder.</summary>
-    constructor Create(const AFolder: string);
+    /// <summary>Gespeicherte Suchen liegen in AFolder. AFiles: Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
     /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Eigene Abfragen aus ASettings, die zu ATarget der Verbindung AConnection passen; ohne passende
@@ -66,10 +67,10 @@ uses
 
 { TAtlasQueryChoice }
 
-constructor TAtlasQueryChoice.Create(const AFolder: string);
+constructor TAtlasQueryChoice.Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
-  FSaved := TAtlasSavedQueryBook.Create(AFolder);
+  FSaved := TAtlasSavedQueryBook.Create(AFolder, AFiles);
 end;
 
 destructor TAtlasQueryChoice.Destroy;

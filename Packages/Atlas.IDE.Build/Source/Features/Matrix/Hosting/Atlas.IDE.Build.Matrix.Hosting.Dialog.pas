@@ -17,7 +17,7 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 

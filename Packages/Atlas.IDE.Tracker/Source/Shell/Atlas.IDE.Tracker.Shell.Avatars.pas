@@ -50,8 +50,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Shell.Settings,
   System.DateUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Providers.Environment;
+  Atlas.IDE.Tracker.Shell.Environment;
 
 type
   /// <summary>Was nur bei eingeschalteten Bildern lebt; Freigeben schaltet sie aus.</summary>
@@ -103,12 +102,6 @@ begin
   TAtlasAvatarPainter.Forget;
 end;
 
-/// <summary>Dateizugriff des Moduls.</summary>
-function Environment: IAtlasTrackerEnvironment;
-begin
-  Result := TAtlasTrackerEnvironment.Create;
-end;
-
 /// <summary>Jetzt in UTC.</summary>
 function UtcNow: TDateTime;
 begin
@@ -123,7 +116,7 @@ begin
   inherited Create;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
   FLoader := TAtlasAvatarLoader.Create(AAccess, ATargets, RunOn(FJobs));
-  FStore := TAtlasAvatarStore.Create(FLoader.Hooks(UtcNow), AFolder, Environment.Files);
+  FStore := TAtlasAvatarStore.Create(FLoader.Hooks(UtcNow), AFolder, TAtlasTrackerShellEnvironment.Current.Files);
   FStoreRef := FStore;
   TAtlasUiTheme.Subscribe(Self, ForgetImages);
   TAtlasAvatarPainter.Source := FStoreRef;

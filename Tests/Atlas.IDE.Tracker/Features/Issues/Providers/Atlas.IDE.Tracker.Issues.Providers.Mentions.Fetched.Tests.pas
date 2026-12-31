@@ -78,9 +78,9 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Erste Seite der offenen Issues von beispiel/Shop.</summary>
@@ -114,7 +114,7 @@ begin
   FSource := TAtlasSettings.Source;
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMentionsFetched-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   FPages := TTrackerPages.Create;
@@ -139,7 +139,7 @@ begin
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;
-  TAtlasTrackerFiles.Install(nil, nil);
+  TTrackerTestEnvironment.Install(nil, nil);
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
 end;
@@ -150,7 +150,7 @@ begin
   begin
     FService.Stop;
   end;
-  FService := TAtlasIdeIssueMentions.Create(Hooks, FFolder);
+  FService := TAtlasIdeIssueMentions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FMentions := FService;
   FService.Start;
 end;

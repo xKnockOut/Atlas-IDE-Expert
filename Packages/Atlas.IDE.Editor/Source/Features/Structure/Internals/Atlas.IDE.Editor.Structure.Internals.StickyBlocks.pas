@@ -1,32 +1,24 @@
-﻿/// <summary>Mitlaufender Kopf ohne VCL und Open Tools API: Kopfzeilen, Hervorhebung und Blocklinien.</summary>
+﻿/// <summary>Mitlaufender Kopf (#506) ohne VCL und Open Tools API: Kopfzeilen, Hervorhebung und Blocklinien.</summary>
 /// <remarks>
-/// Mitlaufender Kopf (#506), Kern ohne VCL und OTA:
-/// - Blöcke sind Klassen, Records, Interfaces und Objekte sowie Routinen mit
-///   Rumpf (Methodenrümpfe, Routinen der Unit, verschachtelte Routinen) aus
-///   der Gliederung (TAtlasOutline.FromJson). Deklarationen in Typen und im
-///   interface sind keine Blöcke.
-/// - Scopes wählt die Blöcke, deren Kopf oben aus dem Bild ist und die die
-///   erste Zeile unter dem Kopf noch umschließen, die äußeren zuerst. Im
-///   Rumpf der äußeren Routine nach inneren Routinen steht nur ihr Kopf, weil
-///   die inneren die Zeile nicht umschließen.
-/// - Rows macht daraus höchstens AMaxLines Zeilen: Bei tieferer Verschachtelung
-///   bleiben die inneren Ebenen einzeln sichtbar, die äußeren werden zu einer
-///   Zeile „A › B › C“ zusammengefasst. Mehrzeilige Köpfe kürzt Header auf eine
+/// - Blöcke sind Klassen, Records, Interfaces und Objekte sowie Routinen mit Rumpf (Methodenrümpfe, Routinen der Unit,
+///   verschachtelte Routinen) aus der Gliederung (TAtlasOutline.FromJson). Deklarationen in Typen und im interface sind
+///   keine Blöcke.
+/// - Rows wählt die Blöcke, deren Kopf oben aus dem Bild ist und die die erste Zeile unter dem Kopf noch umschließen,
+///   die äußeren zuerst. Im Rumpf der äußeren Routine nach inneren Routinen steht nur ihr Kopf, weil die inneren die
+///   Zeile nicht umschließen.
+/// - Rows macht daraus höchstens AMaxLines Zeilen: Bei tieferer Verschachtelung bleiben die inneren Ebenen einzeln
+///   sichtbar, die äußeren werden zu einer Zeile „A › B › C“ zusammengefasst. Mehrzeilige Köpfe kürzt Header auf eine
 ///   Zeile (Parameterliste „(…)“).
-/// - Zusätzliche Blöcke (#1230): große Anweisungsblöcke (aus der Paaranalyse,
-///   ausgewählt vom Aufrufer) zählen wie Routinen; ihr Kopf ist die Zeile des
-///   Besitzerworts (if, else, for …) ohne Einrückung. Alle Ebenen sind nach
-///   ihrer Kopfzeile geordnet, die äußeren zuerst.
-/// - Arten (TAtlasStickyKind): Welche Blöcke eine Kopfzeile bekommen, wählt der
-///   Aufrufer; Typen und Routinen filtert Rows, die Anweisungsblöcke ordnet
-///   OwnerKind ihrem Besitzerwort zu.
-/// - Blocklinien im Kopf (GuideStart): Eine Linie beginnt mit ihrem Haken in
-///   der Kopfzeile ihres Elements. Hat das Element keine Kopfzeile (Art aus,
-///   zu kurz oder zusammengefasst), blendet sie in der letzten Kopfzeile von
-///   oben ein (FadeWeight), statt ohne Anfang unter der Trennlinie aufzutauchen.
-/// - Hover über dem Kopf: SourceIndex ordnet ein Zeichen der Kopfzeile dem
-///   Quelltext zu, den sie zeigt; der Hover meint dann diesen statt der
-///   verdeckten Zeile darunter.</remarks>
+/// - Zusätzliche Blöcke (#1230): große Anweisungsblöcke (aus der Paaranalyse, ausgewählt vom Aufrufer) zählen wie
+///   Routinen; ihr Kopf ist die Zeile des Besitzerworts (if, else, for …) ohne Einrückung. Alle Ebenen sind nach ihrer
+///   Kopfzeile geordnet, die äußeren zuerst.
+/// - Arten (TAtlasStickyKind): Welche Blöcke eine Kopfzeile bekommen, wählt der Aufrufer; Typen und Routinen filtert
+///   Rows, die Anweisungsblöcke ordnet OwnerKind ihrem Besitzerwort zu.
+/// - Blocklinien im Kopf (GuideStart): Eine Linie beginnt mit ihrem Haken in der Kopfzeile ihres Elements. Hat das
+///   Element keine Kopfzeile (Art aus, zu kurz oder zusammengefasst), blendet sie in der letzten Kopfzeile von oben ein
+///   (FadeWeight), statt ohne Anfang unter der Trennlinie aufzutauchen.
+/// - Hover über dem Kopf: SourceIndex ordnet ein Zeichen der Kopfzeile dem Quelltext zu, den sie zeigt; der Hover meint
+///   dann diesen statt der verdeckten Zeile darunter.</remarks>
 unit Atlas.IDE.Editor.Structure.Internals.StickyBlocks;
 
 interface
@@ -38,7 +30,6 @@ uses
 type
   TAtlasStickyScroll = class
   public const
-    cMaxMaxLines = 10;
     cSeparator = ' › ';
     /// <summary>So viele Zeilen sucht Header nach der schließenden Klammer.</summary>
     cHeaderSearchLines = 30;
@@ -50,11 +41,6 @@ type
     /// <summary>Art eines Anweisungsblocks nach seinem ersten Besitzerwort (klein): if/else, for/while/repeat, try,
     /// case, with; False für andere (begin, asm, on …).</summary>
     class function OwnerKind(const AOwner: string; out AKind: TAtlasStickyKind): Boolean; static;
-    /// <summary>Blöcke, die ALine (0-basiert) umschließen und deren Kopf darüber steht; die äußeren zuerst.</summary>
-    class function Chain(const ANodes: TAtlasOutlineNodes; ALine: Integer): TArray<Integer>; static;
-    /// <summary>Blöcke für den Kopf, wenn ATopLine (0-basiert) die oberste sichtbare Zeile ist: die Blöcke der
-    /// ersten Zeile unter dem Kopf (die Zahl der Kopfzeilen höchstens AMaxLines).</summary>
-    class function Scopes(const ANodes: TAtlasOutlineNodes; ATopLine, AMaxLines: Integer): TArray<Integer>; static;
     /// <summary>Kopfzeile des Blocks ohne Einrückung; mehrzeilige Parameterlisten als „(…)“.</summary>
     class function Header(const ALines: TArray<string>; const ANode: TAtlasOutlineNode): string; static;
     /// <summary>Zeichenindex (0-basiert) in der Quellzeile ALine, den die Kopfzeile ARow an ihrem Zeichen AOffset
@@ -65,20 +51,13 @@ type
       out AIndex: Integer): Boolean; static;
     /// <summary>Breite der Einrückung in Spalten (Tabulatoren bis zum nächsten Vielfachen von ATabWidth).</summary>
     class function IndentColumns(const ALine: string; ATabWidth: Integer): Integer; static;
-    /// <summary>Zeilen des Kopfs, höchstens AMaxLines (mindestens eine).</summary>
-    class function Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ATopLine, AMaxLines,
-      ATabWidth: Integer): TAtlasStickyRows; overload; static;
-    /// <summary>Wie oben, dazu die Blöcke ABlocks (#1230) als weitere Ebenen.</summary>
-    class function Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
-      const ABlocks: TArray<TAtlasStickyBlock>; ATopLine, AMaxLines, ATabWidth: Integer): TAtlasStickyRows; overload;
-      static;
-    /// <summary>Wie oben aus ASource; von der Gliederung nur Blöcke der Arten ASource.Kinds.</summary>
+    /// <summary>Zeilen des Kopfs aus ASource, wenn ATopLine (0-basiert) die oberste sichtbare Zeile ist, höchstens
+    /// AMaxLines (mindestens eine): von der Gliederung nur Blöcke der Arten ASource.Kinds, dazu ASource.Blocks
+    /// (#1230).</summary>
     class function Rows(const ASource: TAtlasStickySource; ATopLine, AMaxLines,
-      ATabWidth: Integer): TAtlasStickyRows; overload; static;
-    /// <summary>Wie oben mit Tabulatorbreite 8.</summary>
-    class function Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ATopLine,
-      AMaxLines: Integer): TAtlasStickyRows; overload; static;
-    /// <summary>Zeilen auf AMaxLines begrenzt (mindestens 1, höchstens MaxMaxLines).</summary>
+      ATabWidth: Integer): TAtlasStickyRows; static;
+    /// <summary>Zeilen auf AMaxLines begrenzt (mindestens 1, höchstens
+    /// TAtlasStickyLimits.cMaxLines).</summary>
     class function ClampLines(AMaxLines: Integer): Integer; static;
     /// <summary>Kopfzeile in Stücke wie die Hervorhebung des Editors: reservierte Wörter und Direktiven einer
     /// Deklaration, Bezeichner, Zahlen, Strings, Zeichen (#13), Kommentare, Compilerdirektiven, Symbole. Lücken
@@ -114,7 +93,6 @@ const
   cKindFunction = 12;
   cKindObject = 19;
   cKindStruct = 23;
-  cDefaultTabWidth = 8;
 
 { TAtlasStickyScroll }
 
@@ -174,39 +152,6 @@ begin
   else
   begin
     Result := False;
-  end;
-end;
-
-class function TAtlasStickyScroll.Chain(const ANodes: TAtlasOutlineNodes; ALine: Integer): TArray<Integer>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  // Kinder stehen hinter ihren Eltern: die Reihenfolge ist schon von außen nach innen.
-  for mIndex := 0 to High(ANodes) do
-  begin
-    if IsBlock(ANodes[mIndex]) and (ANodes[mIndex].NameLine < ALine) and (ALine <= ANodes[mIndex].EndLine) then
-    begin
-      Result := Result + [mIndex];
-    end;
-  end;
-end;
-
-class function TAtlasStickyScroll.Scopes(const ANodes: TAtlasOutlineNodes; ATopLine,
-  AMaxLines: Integer): TArray<Integer>;
-var
-  mShown, mMaxLines: Integer;
-begin
-  mMaxLines := ClampLines(AMaxLines);
-  ATopLine := Max(0, ATopLine);
-  // Mit Shown Kopfzeilen ist ATopLine + Shown die erste lesbare Zeile; die kleinste Zahl, die reicht, gilt.
-  for mShown := 0 to mMaxLines do
-  begin
-    Result := Chain(ANodes, ATopLine + mShown);
-    if Min(Length(Result), mMaxLines) <= mShown then
-    begin
-      Exit;
-    end;
   end;
 end;
 
@@ -348,12 +293,6 @@ begin
   end;
 end;
 
-class function TAtlasStickyScroll.Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ATopLine,
-  AMaxLines, ATabWidth: Integer): TAtlasStickyRows;
-begin
-  Result := Rows(ANodes, ALines, nil, ATopLine, AMaxLines, ATabWidth);
-end;
-
 function HeaderRow(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ANode,
   ATabWidth: Integer): TAtlasStickyRow;
 begin
@@ -366,13 +305,6 @@ begin
     Result.Indent := TAtlasStickyScroll.IndentColumns(ALines[Result.Line], ATabWidth);
   end;
   Result.Summary := False;
-end;
-
-class function TAtlasStickyScroll.Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
-  const ABlocks: TArray<TAtlasStickyBlock>; ATopLine, AMaxLines, ATabWidth: Integer): TAtlasStickyRows;
-begin
-  Result := Rows(TAtlasStickySource.Create(ANodes, ALines, ABlocks, TAtlasStickyLimits.cOutlineKinds), ATopLine,
-    AMaxLines, ATabWidth);
 end;
 
 function CharAt(const AText: string; APos: Integer): Char;
@@ -531,15 +463,9 @@ begin
   end;
 end;
 
-class function TAtlasStickyScroll.Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ATopLine,
-  AMaxLines: Integer): TAtlasStickyRows;
-begin
-  Result := Rows(ANodes, ALines, ATopLine, AMaxLines, cDefaultTabWidth);
-end;
-
 class function TAtlasStickyScroll.ClampLines(AMaxLines: Integer): Integer;
 begin
-  Result := EnsureRange(AMaxLines, 1, cMaxMaxLines);
+  Result := EnsureRange(AMaxLines, 1, TAtlasStickyLimits.cMaxLines);
 end;
 
 class function TAtlasStickyScroll.Syntax(const AText: string): TArray<TAtlasStickyToken>;
@@ -702,8 +628,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Wie Scopes: Mit Shown Kopfzeilen ist ATopLine + Shown die erste lesbare Zeile; die Kette zur kleinsten
-/// Zahl, die reicht.</summary>
+/// <summary>Mit mShown Kopfzeilen ist ATopLine + mShown die erste lesbare Zeile; die Kette zur kleinsten Zahl, die
+/// reicht.</summary>
 function VisibleChain(const AEntries: TArray<TEntry>; ATopLine, AMaxLines: Integer): TArray<Integer>;
 var
   mShown: Integer;

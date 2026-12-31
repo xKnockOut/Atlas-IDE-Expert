@@ -9,7 +9,7 @@
 ///   Arbeitskopie), fragt nach und schreibt ihn über IAtlasCodeEdits als einen Rückgängig-Schritt in den Puffer.
 /// - „Quelle öffnen“ zeigt das Skript im Editor.
 /// Abschaltbar mit vcs.generatedFiles, gesichert über TAtlasFeature.GeneratedFiles. Was in der Leiste steht und was
-/// verworfen wird, entscheidet Atlas.Plugin.Editor.GeneratedNotice. Nur im Hauptthread.</remarks>
+/// verworfen wird, entscheidet Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
 
 interface
@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.NoticeBar,
-  Atlas.Plugin.Editor.GeneratedNotice,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice,
   Atlas.Vcl.Forms.Dialog,
   Atlas.ToolsApi.EditorBars.Notices,
   Atlas.ToolsApi.Editor.Navigation,

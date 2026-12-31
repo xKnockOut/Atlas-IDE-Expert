@@ -46,6 +46,8 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Welcome.Core.PathCheckScan in 'Source\Core\Atlas.IDE.Welcome.Core.PathCheckScan.pas',
+  Atlas.IDE.Welcome.Core.PathCheck in 'Source\Core\Atlas.IDE.Welcome.Core.PathCheck.pas',
   Atlas.IDE.Welcome.Page.Hosting.Texts in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Texts.pas',
   Atlas.IDE.Welcome.Page.Providers.Sections in 'Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.Sections.pas',
   Atlas.IDE.Welcome.Page.Internals.Layout in 'Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Layout.pas',

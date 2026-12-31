@@ -3,10 +3,10 @@
 /// <remarks>
 /// Reiter Überwachung des Fensters „Variablen“ (#853): hält die Liste der
 /// überwachten Ausdrücke und ihre Ablage je Projekt (TAtlasIdeVariablesStore)
-/// gleich. Hinzufügen und Entfernen gehen in beide; nach einem Projektwechsel
-/// kommt die Liste aus der Ablage. Ohne angehaltenes Programm sind neue Zeilen
-/// nicht verfügbar. Jede Änderung meldet OnChanged; True heißt, es gibt neue
-/// Zeilen auszuwerten.
+/// gleich. Hinzufügen und Entfernen gehen in beide, in der Ablage zum gezeigten
+/// Projekt (#4573); nach einem Projektwechsel (Sync) kommt die Liste aus der
+/// Ablage. Ohne angehaltenes Programm sind neue Zeilen nicht verfügbar. Jede
+/// Änderung meldet OnChanged; True heißt, es gibt neue Zeilen auszuwerten.
 /// Bindung an Klasse oder Unit (#2550, debug.variablesWindow.scopedWatches):
 /// Beim Halt zeigt die Liste nur die Ausdrücke, die dort gelten
 /// (TAtlasWatchArrange), passende gebundene zuerst; die übrigen stehen nicht in
@@ -28,6 +28,7 @@ type
     FStore: TAtlasIdeVariablesStore;
     FList: IAtlasEvalList;
     FOnChanged: TProc<Boolean>;
+    /// <summary>Projekt, dessen Ausdrücke die Liste zeigt.</summary>
     FProject: string;
     FPlace: TAtlasWatchPlace;
     /// <summary>FPlace gehört zu einem Halt; ohne Halt zeigt die Liste alles.</summary>
@@ -124,13 +125,18 @@ end;
 
 procedure TAtlasIdeVariablesWatches.Add(const AExpression: string; AStopped: Boolean);
 begin
+  if FProject = '' then
+  begin
+    // Beim Öffnen des Fensters war noch kein Projekt offen.
+    Sync(AStopped);
+  end;
   if not TAtlasDebugVariablesSlot.Get.CanAddWatch(FList, AExpression) then
   begin
     Exit;
   end;
-  FStore.Add(AExpression);
+  FStore.Add(FProject, AExpression);
   // Schon in der Ablage, aber hier ausgeblendet: Wer ihn hier eingibt, will ihn hier sehen.
-  FStore.SetScope(AExpression, TAtlasWatchScope.Everywhere);
+  FStore.SetScope(FProject, AExpression, TAtlasWatchScope.Everywhere);
   Arrange(AStopped);
   FOnChanged(True);
 end;
@@ -144,7 +150,7 @@ begin
   begin
     Exit;
   end;
-  FStore.Remove(ANode.Expression);
+  FStore.Remove(FProject, ANode.Expression);
   FWatches := FStore.Items(FProject);
   // Eine laufende Auswertung dieser Zeile findet ihren Knoten nicht mehr und verfällt.
   FList.Delete(mIndex);
@@ -182,7 +188,7 @@ begin
   begin
     Exit;
   end;
-  FStore.SetScope(ANode.Expression, FPlace.ScopeOf(AKind));
+  FStore.SetScope(FProject, ANode.Expression, FPlace.ScopeOf(AKind));
   Arrange(AStopped);
   FOnChanged(True);
 end;

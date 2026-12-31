@@ -38,7 +38,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Baseline,
   Atlas.Plugin.Projects.Summary;
 
 type
@@ -95,8 +94,8 @@ type
     cCommand = 'atlas.updateBaseline';
     /// <summary>Zeitlimit des Befehls: Er prüft alle Dateien des Projekts.</summary>
     cTimeoutMs = 600000;
-    cFileName = TAtlasBaselineInfo.cFileName;
-    cLegacyFileName = TAtlasBaselineInfo.cLegacyFileName;
+    cFileName = 'atlas-baseline.json';
+    cLegacyFileName = 'delphi-lsp-baseline.json';
   public
     /// <summary>AFolder\atlas-baseline.json, sonst AFolder\delphi-lsp-baseline.json, wenn nur diese existiert;
     /// '' ohne Datei.</summary>

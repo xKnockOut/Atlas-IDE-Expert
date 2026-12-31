@@ -82,7 +82,6 @@ end;
 procedure TAssistantsSettingsSectionTests.TearDown;
 begin
   RevokeAll(FRegistrations);
-  TAtlasAssistantsSettingsSection.KeyHooks := Default(TAtlasAssistantsKeyHooks);
 end;
 
 procedure TAssistantsSettingsSectionTests.OwnPageRoundTrips;
@@ -247,8 +246,7 @@ begin
       AKey := ' k1 ';
       Result := True;
     end;
-  TAtlasAssistantsSettingsSection.KeyHooks := mHooks;
-  mSection := TAtlasAssistantsSettingsSection.Create;
+  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
   mProvided := mSection;
   FRegistrations := [ProvideSection(mProvided)];
   mPage := TAtlasSettingsPage.Create(nil);
@@ -291,8 +289,7 @@ begin
     procedure(AId: string)
     begin
     end;
-  TAtlasAssistantsSettingsSection.KeyHooks := mHooks;
-  mSection := TAtlasAssistantsSettingsSection.Create;
+  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
   mProvided := mSection;
   FRegistrations := [ProvideSection(mProvided)];
   mPage := TAtlasSettingsPage.Create(nil);
@@ -395,8 +392,7 @@ begin
       Result := TArray<TAtlasIdeAiProvider>.Create(
         TAtlasIdeAiProvider.Make('OpenAI', True, [TAtlasIdeAiFeature.Chat, TAtlasIdeAiFeature.Instruction]));
     end;
-  TAtlasAssistantsSettingsSection.KeyHooks := mHooks;
-  mSection := TAtlasAssistantsSettingsSection.Create;
+  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
   mProvided := mSection;
   FRegistrations := [ProvideSection(mProvided)];
   mPage := TAtlasSettingsPage.Create(nil);
@@ -433,8 +429,7 @@ begin
           [TAtlasIdeAiFeature.Chat]);
       end;
     end;
-  TAtlasAssistantsSettingsSection.KeyHooks := mHooks;
-  mSection := TAtlasAssistantsSettingsSection.Create;
+  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
   mProvided := mSection;
   FRegistrations := [ProvideSection(mProvided)];
   mPage := TAtlasSettingsPage.Create(nil);

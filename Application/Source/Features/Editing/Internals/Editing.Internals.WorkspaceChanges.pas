@@ -157,7 +157,7 @@ begin
   end;
   if (AProject.MainSource <> '') and Assigned(AReadText) and AReadText(AProject.MainSource, mText) then
   begin
-    mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(AProject.MainSource), ANewFile);
+    mRelative := TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(AProject.MainSource), ANewFile);
     if TProjectFileEdits.UsesEntryEdit(mText, AUnitName, mRelative, '', mEdit) then
     begin
       Add(AProject.MainSource, [mEdit]);
@@ -170,7 +170,7 @@ begin
   mProjectFile := AProject.FileName;
   if Assigned(AReadText) and AReadText(mProjectFile, mText) then
   begin
-    mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(mProjectFile), ANewFile);
+    mRelative := TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(mProjectFile), ANewFile);
     if (Pos('"' + mRelative + '"', mText) = 0) and
       TProjectFileEdits.ReferenceEdit(mText, mRelative, '', '', mEdit) then
     begin

@@ -4,13 +4,7 @@
 /// Host-Rolle Shell von AtlasUpdate.exe (#1519): Befehlszeile lesen, das
 /// Update-System aus den Windows-Adaptern zusammensetzen und den Befehl
 /// ausführen.
-/// - prepare: unsichtbar aus der laufenden IDE; Stand in state.json.
-/// - apply: sichtbare Konsole nach dem Schließen der IDE; Ergebnis in
-///   result.json. Ist der Atlas-Ordner nicht beschreibbar, wird nicht erhöht
-///   neu gestartet: Ein anderes Administratorkonto hätte ein anderes
-///   HKEY_CURRENT_USER und träfe die Known Packages des Benutzers nicht. Das
-///   Ergebnis ist dann elevation, und das Plugin rät zur Installation unter
-///   %LOCALAPPDATA%\Programs\Atlas.
+/// - prepare und apply: Update aus dem Plugin (Update.Providers.Runs).
 /// - install: Erstinstallation aus dem entpackten Paket (Update.Providers.Installer).
 /// Die Adapter setzt Shell.Update.System zusammen.</remarks>
 unit Shell.Update;
@@ -32,17 +26,16 @@ uses
   Atlas.Text.UpdateRun,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Updates.Contract,
-  Atlas.Common.Updates.Prepare,
-  Atlas.Common.Updates.Apply,
   Core.Bootstrap,
   Update.Contract,
   Update.Providers.Installer,
+  Update.Providers.Runs,
   Adapters.Update.Console,
   Shell.Update.System;
 
 type
 {$SCOPEDENUMS ON}
-  TShellUpdateText = (Usage, NotReady, NotWritable, PressEnter);
+  TShellUpdateText = (Usage);
 {$SCOPEDENUMS OFF}
 
 const
@@ -54,12 +47,9 @@ const
     En: 'Usage: AtlasUpdate install | prepare | apply --name value …'#13#10 +
     '  install  install Atlas from this folder into a Delphi IDE'#13#10 +
     '  prepare  download and verify an update (started by the plugin)'#13#10 +
-    '  apply    apply an update after the IDE has closed (started by the plugin)'),
-    (De: 'Das Update ist nicht vorbereitet.'; En: 'The update has not been prepared.'),
-    (De: 'In %s darf AtlasUpdate nicht schreiben.'; En: 'AtlasUpdate may not write to %s.'),
-    (De: 'Eingabetaste schließt das Fenster.'; En: 'Press Enter to close this window.'));
+    '  apply    apply an update after the IDE has closed (started by the plugin)'));
 
-/// <summary>Update-System mit den Windows-Adaptern (für TUpdateInstaller).</summary>
+/// <summary>Update-System mit den Windows-Adaptern.</summary>
 function NewUpdateSystem(const ALogFile: string): TUpdateSystem;
 begin
   Result := TShellUpdateSystem.NewSystem(ALogFile);
@@ -74,14 +64,20 @@ begin
   mConsole.Say(AText);
 end;
 
+/// <summary>Update-System, Konsole und Programmpfad dieses Rechners für TUpdateInstaller und TUpdateRuns.</summary>
+function HostAccess: TUpdateHostAccess;
+begin
+  Result.NewSystem := NewUpdateSystem;
+  Result.Console := TUpdateConsole.Create;
+  Result.ProgramFile := ParamStr(0);
+end;
+
 /// <summary>Erstinstallation im Dialog auf der Konsole.</summary>
 function InstallPackage(const AArgs: TUpdateArguments): Integer;
 var
-  mConsole: IUpdateConsole;
   mInstaller: IUpdateInstaller;
 begin
-  mConsole := TUpdateConsole.Create;
-  mInstaller := TUpdateInstaller.Create(AArgs, NewUpdateSystem, mConsole, ParamStr(0));
+  mInstaller := TUpdateInstaller.Create(AArgs, HostAccess);
   Result := mInstaller.Run;
 end;
 
@@ -96,83 +92,10 @@ begin
   end;
 end;
 
-function Prepare(const AArgs: TUpdateArguments): Integer;
-var
-  mPreparation: TUpdatePreparation;
+/// <summary>Befehle prepare und apply mit dem Update-System dieses Rechners.</summary>
+function NewRuns(const AArgs: TUpdateArguments): IUpdateRuns;
 begin
-  mPreparation := TUpdatePreparation.Create(TShellUpdateSystem.NewSystem(TUpdateLayout.Join(AArgs.Staging,
-    TUpdateLayout.cLogFile)), AArgs, ParamStr(0));
-  try
-    Result := mPreparation.Run;
-  finally
-    mPreparation.Free;
-  end;
-end;
-
-/// <summary>Ergebnis ohne Tausch (nicht vorbereitet, keine Schreibrechte) für das Plugin festhalten.</summary>
-function Refuse(const ASystem: TUpdateSystem; const AStage: TUpdateStage; const ARootDir, AReason,
-  ADetail: string): Integer;
-var
-  mOutcome: TUpdateOutcome;
-begin
-  mOutcome := Default(TUpdateOutcome);
-  mOutcome.Kind := TUpdateOutcomeKind.Failed;
-  mOutcome.Version := AStage.Version;
-  mOutcome.Reason := AReason;
-  mOutcome.Detail := ADetail;
-  ASystem.Files.WriteText(TUpdateLayout.Join(ARootDir, TUpdateLayout.cResultFile), mOutcome.ToJson);
-  Result := 1;
-end;
-
-function Install(const ASystem: TUpdateSystem; const AArgs: TUpdateArguments; const AStage: TUpdateStage): Integer;
-var
-  mInput: TUpdateApplyInput;
-  mInstallation: TUpdateInstallation;
-begin
-  mInput := Default(TUpdateApplyInput);
-  mInput.FilesDir := TUpdateFolders.FilesDir(AArgs.Staging);
-  mInput.WorkDir := AArgs.Staging;
-  mInput.RootDir := TUpdateFolders.RootOf(AArgs.Staging);
-  mInput.Version := AStage.Version;
-  mInput.Previous := AStage.Previous;
-  mInput.Candidates := AStage.Candidates;
-  mInstallation := TUpdateInstallation.Create(ASystem, AArgs, mInput);
-  try
-    Result := mInstallation.Run;
-  finally
-    mInstallation.Free;
-  end;
-end;
-
-function Apply(const AArgs: TUpdateArguments): Integer;
-var
-  mSystem: TUpdateSystem;
-  mStage: TUpdateStage;
-begin
-  mSystem := TShellUpdateSystem.NewSystem(TUpdateLayout.Join(AArgs.Staging, TUpdateLayout.cLogFile));
-  mStage := TUpdateStage.FromJson(mSystem.Files.ReadText(TUpdateLayout.Join(AArgs.Staging,
-    TUpdateLayout.cStateFile)));
-  if mStage.Phase <> TUpdatePhase.Ready then
-  begin
-    mSystem.Log(cTexts[TShellUpdateText.NotReady].Text);
-    Exit(Refuse(mSystem, mStage, TUpdateFolders.RootOf(AArgs.Staging), TUpdateErrors.cUnexpected,
-      TUpdateLayout.cStateFile));
-  end;
-  if not mSystem.Files.CanWrite(AArgs.Target) then
-  begin
-    mSystem.Log(cTexts[TShellUpdateText.NotWritable].Fmt([AArgs.Target]));
-    Result := Refuse(mSystem, mStage, TUpdateFolders.RootOf(AArgs.Staging), TUpdateErrors.cElevation, AArgs.Target);
-  end
-  else
-  begin
-    Result := Install(mSystem, AArgs, mStage);
-  end;
-  if Result <> 0 then
-  begin
-    // Die Konsole schließt sonst sofort, und niemand liest den Grund.
-    Say(cTexts[TShellUpdateText.PressEnter].Text);
-    Readln;
-  end;
+  Result := TUpdateRuns.Create(AArgs, HostAccess);
 end;
 
 { TShellUpdate }
@@ -187,11 +110,11 @@ begin
   mArgs := TUpdateArguments.Parse(CommandArgs);
   if SameText(mArgs.Command, 'prepare') and (mArgs.Staging <> '') and (mArgs.ManifestUrl <> '') then
   begin
-    Result := Prepare(mArgs);
+    Result := NewRuns(mArgs).Prepare;
   end
   else if SameText(mArgs.Command, 'apply') and (mArgs.Staging <> '') and (mArgs.Target <> '') then
   begin
-    Result := Apply(mArgs);
+    Result := NewRuns(mArgs).Apply;
   end
   else if SameText(mArgs.Command, 'install') or (mArgs.Command = '') then
   begin

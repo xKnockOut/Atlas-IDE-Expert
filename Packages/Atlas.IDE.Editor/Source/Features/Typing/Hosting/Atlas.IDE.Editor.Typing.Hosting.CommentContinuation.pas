@@ -81,11 +81,7 @@ begin
     Exit;
   end;
   mText := TAtlasEditorBuffer.Text(mBuffer);
-  mLineBreak := #10;
-  if Pos(#13#10, mText) > 0 then
-  begin
-    mLineBreak := #13#10;
-  end;
+  mLineBreak := TTextLines.LineBreakOf(mText);
   mLines := mText.Split([#13#10, #10]);
   mTabWidth := TAtlasEditorBuffer.TabWidth(mBuffer);
   mCursor := AView.CursorPos;
@@ -108,8 +104,6 @@ begin
   AView.Paint;
   Result := True;
 end;
-
-{ TAtlasIdeCommentContinuation }
 
 class procedure TAtlasIdeCommentContinuation.Install(const ARules: IAtlasCommentContinuationRules);
 begin

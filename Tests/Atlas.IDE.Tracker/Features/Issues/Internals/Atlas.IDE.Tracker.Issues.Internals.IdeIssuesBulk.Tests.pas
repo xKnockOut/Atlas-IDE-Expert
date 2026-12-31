@@ -126,9 +126,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.Plugin.CiBuild.Contract;
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Tracker der Projekte P1 und P2.</summary>
@@ -191,11 +191,11 @@ begin
   FDialogsRef := FDialogs;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Bulk := FDialogsRef;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FLog := '';
   FRefused := False;
   FMoved := False;
-  FBulk := TAtlasIdeIssuesBulk.Create(Hooks);
+  FBulk := TAtlasIdeIssuesBulk.Create(Hooks, TTrackerTestEnvironment.Current);
   FRef := FBulk;
 end;
 
@@ -208,7 +208,7 @@ begin
   FDone := nil;
   FDialogs.FOnOpen := nil;
   FDialogs := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FDialogsRef := nil;
   FTransport := nil;
   FTransportRef := nil;

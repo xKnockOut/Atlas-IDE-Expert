@@ -107,7 +107,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources;
@@ -144,7 +144,7 @@ end;
 /// Makro unverändert.</summary>
 function Expanded(const AValue: string): string;
 begin
-  Result := TAtlasPathCheck.ExpandPath(AValue, '', EnvironmentValue);
+  Result := TAtlasPathExpansion.ExpandPath(AValue, '', EnvironmentValue);
   if Result = '' then
   begin
     Result := AValue;

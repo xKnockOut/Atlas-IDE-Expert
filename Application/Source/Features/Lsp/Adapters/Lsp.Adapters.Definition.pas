@@ -27,7 +27,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Dfm.Navigation,
+  Lsp.Internals.Definition.Forms,
   Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.Contract;
 

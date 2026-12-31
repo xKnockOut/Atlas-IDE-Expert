@@ -30,6 +30,8 @@ type
     [Test]
     procedure StartFromSelectedNumber;
     [Test]
+    procedure NumbersFromInputFields;
+    [Test]
     procedure PasteTextHasOneLinePerCaret;
   end;
 
@@ -149,6 +151,19 @@ begin
   Assert.AreEqual(Int64(7), mStart);
   Assert.IsFalse(TAtlasCaretSequence.StartOf('cChunk', mStart));
   Assert.AreEqual(Int64(0), mStart);
+end;
+
+procedure TAtlasCaretSequenceTests.NumbersFromInputFields;
+var
+  mStart, mStep: Int64;
+begin
+  Assert.IsTrue(TAtlasCaretSequence.Numbers(' 10 ', '-2', mStart, mStep));
+  Assert.AreEqual(Int64(10), mStart);
+  Assert.AreEqual(Int64(-2), mStep);
+  Assert.IsTrue(TAtlasCaretSequence.Numbers('$F', '1', mStart, mStep));
+  Assert.AreEqual(Int64(15), mStart);
+  Assert.IsFalse(TAtlasCaretSequence.Numbers('x', '1', mStart, mStep), 'Startwert');
+  Assert.IsFalse(TAtlasCaretSequence.Numbers('1', '', mStart, mStep), 'Schritt');
 end;
 
 procedure TAtlasCaretSequenceTests.PasteTextHasOneLinePerCaret;

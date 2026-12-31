@@ -44,7 +44,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Repository.Internals.SettingsCache;
 
@@ -128,7 +128,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Projects.VcsSettings,
+  Atlas.IDE.VersionControl.Repository.Internals.Settings,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.ServerCheck,

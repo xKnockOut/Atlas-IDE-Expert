@@ -23,7 +23,8 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
 
@@ -33,6 +34,8 @@ type
   TAtlasIdeIssueContext = class
   private
     FOwner: TInterfacedObject;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FProvider: TAtlasTrackerProviderHook;
     FTransport: TAtlasTrackerTransportHook;
     FCache: TAtlasTrackerIssueCache;
@@ -45,18 +48,19 @@ type
     FRecent: TAtlasRecentIssues;
     FRecentFile: string;
   public
-    /// <summary>AOwner hält die Teile; Keep liefert ihn für Rückrufe. ACacheFolder: Ordner des Zwischenspeichers
-    /// ('' = nur im Speicher).</summary>
+    /// <summary>AOwner hält die Teile; Keep liefert ihn für Rückrufe. ACacheFolder: Ordner des Zwischenspeichers ('' =
+    /// nur im Speicher). AEnvironment: Fenster, Dateizugriff und Shell.</summary>
     constructor Create(AOwner: TInterfacedObject; const AProvider: TAtlasTrackerProviderHook;
-      const ATransport: TAtlasTrackerTransportHook; const ACacheFolder: string);
+      const ATransport: TAtlasTrackerTransportHook; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Hält den Besitzer am Leben, solange ein Rückruf ihn fängt.</summary>
     function Keep: IInterface;
     /// <summary>Inhalt des Fensters, falls es existiert; sonst nil.</summary>
-    class function View: IAtlasIssueView; static;
+    function View: IAtlasIssueView;
     /// <summary>AApply mit dem Fenster und dem gezeigten Issue aufrufen; ohne Fenster oder Issue geschieht nichts.
     /// </summary>
-    class procedure Refresh(const AApply: TAtlasIssueApplyHook); static;
+    procedure Refresh(const AApply: TAtlasIssueApplyHook);
     /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
     function ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>Es gibt einen Transport-Hook.</summary>
@@ -91,6 +95,8 @@ type
     procedure Remember(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
     /// <summary>Zuletzt geöffnete Issues des Trackers ATarget.</summary>
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    property Environment: IAtlasTrackerEnvironment read FEnvironment;
     /// <summary>Zwischenspeicher der Vorschau.</summary>
     property Cache: TAtlasTrackerIssueCache read FCache;
     /// <summary>Läuft die Vorschau?</summary>
@@ -115,19 +121,20 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Tracker.Issues.Internals.Reactions,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Reactions;
 
 { TAtlasIdeIssueContext }
 
 constructor TAtlasIdeIssueContext.Create(AOwner: TInterfacedObject; const AProvider: TAtlasTrackerProviderHook;
-  const ATransport: TAtlasTrackerTransportHook; const ACacheFolder: string);
+  const ATransport: TAtlasTrackerTransportHook; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FOwner := AOwner;
   FProvider := AProvider;
   FTransport := ATransport;
-  FCache := TAtlasTrackerIssueCache.Create(ACacheFolder);
+  FCache := TAtlasTrackerIssueCache.Create(ACacheFolder, AEnvironment.Files);
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FRecent := TAtlasRecentIssues.Create;
   if ACacheFolder <> '' then
@@ -149,12 +156,12 @@ begin
   Result := FOwner;
 end;
 
-class function TAtlasIdeIssueContext.View: IAtlasIssueView;
+function TAtlasIdeIssueContext.View: IAtlasIssueView;
 begin
-  Result := TAtlasTrackerViews.IssueView;
+  Result := FEnvironment.Views.IssueView;
 end;
 
-class procedure TAtlasIdeIssueContext.Refresh(const AApply: TAtlasIssueApplyHook);
+procedure TAtlasIdeIssueContext.Refresh(const AApply: TAtlasIssueApplyHook);
 var
   mView: IAtlasIssueView;
 begin

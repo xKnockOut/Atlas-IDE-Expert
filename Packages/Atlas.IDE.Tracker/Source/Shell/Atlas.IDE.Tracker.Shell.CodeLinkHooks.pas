@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.Settings,
-  Atlas.IDE.Tracker.Issues.Providers.CodeLinkRules;
+  Atlas.IDE.Tracker.Issues.Providers.CodeLinkRules,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275).</summary>
 procedure AddResults(var AHooks: TAtlasCodeLinksHooks);
@@ -47,7 +48,7 @@ begin
   AHooks.ShowIssues :=
     procedure(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>)
     begin
-      TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
+      TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues, TAtlasTrackerIssueLists.Actions);
     end;
   AHooks.SetIssueText :=
     procedure(AList, AId: Integer; const AText: string)
@@ -162,7 +163,7 @@ begin
       Result := mSettings.CommitPattern;
     end;
   Result.Rules := TAtlasCodeLinkRules.Create;
-  Result.BlameRules := TAtlasBlameRules.Create;
+  Result.BlameRules := TAtlasBlameRules.Create(TAtlasTrackerShellEnvironment.Current.Views);
   Result.LineChanges :=
     function: IAtlasLineChanges
     begin

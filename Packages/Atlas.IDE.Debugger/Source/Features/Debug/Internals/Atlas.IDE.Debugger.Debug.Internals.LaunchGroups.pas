@@ -410,6 +410,12 @@ var
   mIndex: Integer;
 begin
   FHalted := False;
+  // Auch das Projekt, auf das gerade gewartet wird: sonst liefe seine Wartezeit weiter und hielte den Lauf an.
+  if (FCurrent >= 0) and
+    (FStates[FCurrent] in [TAtlasLaunchItemState.Starting, TAtlasLaunchItemState.Waiting]) then
+  begin
+    FStates[FCurrent] := TAtlasLaunchItemState.Skipped;
+  end;
   for mIndex := FCurrent + 1 to High(FStates) do
   begin
     FStates[mIndex] := TAtlasLaunchItemState.Skipped;

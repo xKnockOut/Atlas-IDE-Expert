@@ -6,8 +6,8 @@
 /// und einen IAtlasVcsDialogs (Branch anlegen, Arbeitskopien, Rückfragen beim
 /// Beginnen eines Issues) bereit. Base, Tracker, Welcome und Tests fragen beides
 /// nur über TAtlasIdeVcs (Atlas.IDE.Base.Core.VersionControl); das Modul setzt
-/// seine Dienste beim Start mit Bind ein und nimmt sie beim Stop mit Unbind
-/// zurück.
+/// seine Dienste beim Start mit Provide über seinen Scope ein und löst die
+/// Anmeldung beim Stop.
 /// Die Daten (Records, Aufzählungen, IAtlasVersionControl) stehen in
 /// Atlas.VersionControl.Repository.Contract und Atlas.Plugin.Projects.Contract.VersionControl;
 /// git und svn rufen nur die Umsetzungen im Modul auf.

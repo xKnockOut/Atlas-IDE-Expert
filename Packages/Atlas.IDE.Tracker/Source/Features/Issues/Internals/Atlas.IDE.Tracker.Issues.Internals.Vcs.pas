@@ -1,7 +1,8 @@
 ﻿/// <summary>Versionsverwaltung für die Steuerung des Trackers über die Dienste der Shell.</summary>
 /// <remarks>
 /// Versionsverwaltung für die Steuerung des Trackers (#1891) über die Dienste, die die Shell einsetzt
-/// (TAtlasTrackerViews.Services). Ohne Dienst: leere Arbeitskopie, kein Hintergrundlauf, keine Dialoge.</remarks>
+/// (IAtlasTrackerViews.Services). Ein Wert, den auch Hintergrundläufe halten dürfen: Er fragt den Dienst erst beim
+/// Gebrauch. Ohne Dienst: leere Arbeitskopie, kein Hintergrundlauf, keine Dialoge.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 interface
@@ -9,64 +10,87 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.Services;
 
 type
-  TAtlasTrackerVcs = class
+  TAtlasTrackerVcs = record
+  private
+    /// <summary>Fenster und Dienste; nil = ohne Dienste.</summary>
+    FViews: IAtlasTrackerViews;
   public const
     /// <summary>Zeitlimit ohne Dienst.</summary>
     cDefaultTimeoutMs = 30000;
   public
+    /// <summary>Zugang über die Dienste von AViews.</summary>
+    constructor Create(const AViews: IAtlasTrackerViews);
+    /// <summary>Dienste der Shell; leer ohne.</summary>
+    function Services: TAtlasTrackerServices;
     /// <summary>Dienst des Moduls; nil ohne.</summary>
-    class function Service: IAtlasVcsService; static;
+    function Service: IAtlasVcsService;
     /// <summary>Dialoge des Moduls; nil ohne.</summary>
-    class function Dialogs: IAtlasVcsDialogs; static;
+    function Dialogs: IAtlasVcsDialogs;
     /// <summary>Zeitlimit für Abfragen der Versionsverwaltung in Millisekunden.</summary>
-    class function TimeoutMs: Cardinal; static;
+    function TimeoutMs: Cardinal;
     /// <summary>Arbeitskopie zu AFolder; ohne Dienst eine leere (nie nil).</summary>
-    class function ForFolder(const AFolder: string): IAtlasVersionControl; overload; static;
+    function ForFolder(const AFolder: string): IAtlasVersionControl; overload;
     /// <summary>Versionsverwaltung für AFolder mit Zeitlimit ATimeoutMs; 0 nimmt das des Dienstes.</summary>
-    class function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
+    function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload;
     /// <summary>Arbeitskopie zu AFolder mit dem Zeitlimit der Einstellung, mindestens AMinimumMs.</summary>
-    class function ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl; static;
+    function ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl;
     /// <summary>Hauptbranch der Arbeitskopie von AProjectFile bzw. AGroupFile; '' ohne.</summary>
-    class function MainBranchOf(const AProjectFile, AGroupFile: string): string; static;
+    function MainBranchOf(const AProjectFile, AGroupFile: string): string;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
-    class function Run(const AWork, ADone: TProc): Boolean; static;
+    function Run(const AWork, ADone: TProc): Boolean;
   end;
 
 implementation
 
 uses
-  Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.Tracker.Issues.Contract.Services,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.VersionControl.Repository.Null;
 
-class function TAtlasTrackerVcs.Service: IAtlasVcsService;
+{ TAtlasTrackerVcs }
+
+constructor TAtlasTrackerVcs.Create(const AViews: IAtlasTrackerViews);
+begin
+  FViews := AViews;
+end;
+
+function TAtlasTrackerVcs.Services: TAtlasTrackerServices;
+begin
+  Result := Default(TAtlasTrackerServices);
+  if FViews <> nil then
+  begin
+    Result := FViews.Services;
+  end;
+end;
+
+function TAtlasTrackerVcs.Service: IAtlasVcsService;
 var
   mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  mServices := TAtlasTrackerViews.Services;
+  mServices := Services;
   if Assigned(mServices.Vcs) then
   begin
     Result := mServices.Vcs();
   end;
 end;
 
-class function TAtlasTrackerVcs.Dialogs: IAtlasVcsDialogs;
+function TAtlasTrackerVcs.Dialogs: IAtlasVcsDialogs;
 var
   mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  mServices := TAtlasTrackerViews.Services;
+  mServices := Services;
   if Assigned(mServices.VcsDialogs) then
   begin
     Result := mServices.VcsDialogs();
   end;
 end;
 
-class function TAtlasTrackerVcs.TimeoutMs: Cardinal;
+function TAtlasTrackerVcs.TimeoutMs: Cardinal;
 var
   mService: IAtlasVcsService;
 begin
@@ -78,13 +102,13 @@ begin
   end;
 end;
 
-class function TAtlasTrackerVcs.ForFolder(const AFolder: string): IAtlasVersionControl;
+function TAtlasTrackerVcs.ForFolder(const AFolder: string): IAtlasVersionControl;
 begin
   // 0: Zeitlimit des Dienstes.
   Result := ForFolder(AFolder, 0);
 end;
 
-class function TAtlasTrackerVcs.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+function TAtlasTrackerVcs.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 var
   mService: IAtlasVcsService;
 begin
@@ -100,7 +124,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerVcs.ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl;
+function TAtlasTrackerVcs.ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl;
 var
   mTimeoutMs: Cardinal;
 begin
@@ -112,7 +136,7 @@ begin
   Result := ForFolder(AFolder, mTimeoutMs);
 end;
 
-class function TAtlasTrackerVcs.MainBranchOf(const AProjectFile, AGroupFile: string): string;
+function TAtlasTrackerVcs.MainBranchOf(const AProjectFile, AGroupFile: string): string;
 var
   mService: IAtlasVcsService;
 begin
@@ -124,7 +148,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerVcs.Run(const AWork, ADone: TProc): Boolean;
+function TAtlasTrackerVcs.Run(const AWork, ADone: TProc): Boolean;
 var
   mService: IAtlasVcsService;
 begin

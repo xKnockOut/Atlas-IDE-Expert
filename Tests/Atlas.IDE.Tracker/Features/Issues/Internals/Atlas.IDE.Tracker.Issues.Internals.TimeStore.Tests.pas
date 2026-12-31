@@ -59,10 +59,10 @@ uses
   System.Classes,
   System.DateUtils,
   System.IOUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.TimeLog,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 function Issue(const AKey: string): TAtlasTimeIssue;
 begin
@@ -88,7 +88,7 @@ end;
 
 procedure TAtlasTimeStoreTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-timestore-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   FNow := At(10, 0);
@@ -102,14 +102,14 @@ begin
     procedure
     begin
       Inc(FFailures);
-    end);
+    end, TTrackerTestEnvironment.Files);
 end;
 
 procedure TAtlasTimeStoreTests.TearDown;
 begin
   FreeAndNil(FStore);
   FreeAndNil(FClock);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   if (FFolder <> '') and TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -249,7 +249,7 @@ procedure TAtlasTimeStoreTests.SelectReadsSavedTotal;
 var
   mLog: TAtlasTimeLog;
 begin
-  Assert.IsTrue(TAtlasTimeFile.Update(Path,
+  Assert.IsTrue(TAtlasTimeFile.Update(TTrackerTestEnvironment.Files, Path,
     procedure(var ALog: TAtlasTimeLog)
     begin
       ALog.Add(TAtlasTimeSpan.Create(Issue('ATL-2'), At(8, 0), At(8, 45)));

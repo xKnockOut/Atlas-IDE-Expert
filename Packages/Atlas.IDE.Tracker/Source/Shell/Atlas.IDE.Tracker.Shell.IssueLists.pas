@@ -1,16 +1,15 @@
 ﻿/// <summary>Verteilt Klicks auf Issue-Listen des Ergebnisfensters an die Teile des Moduls, die sie zeigen.</summary>
 /// <remarks>
-/// Das Ergebnisfenster kennt einen Empfänger für Klick und Doppelklick der
-/// Issue-Listen. Drei Teile des Moduls zeigen dort Listen: „Issues zu dieser Methode“
-/// (#1275, positive Nummern), „Offene Issues zu dieser Unit“ (#2139, negative) und der
-/// Hinweis an der unit-Zeile (#2440, ab cAtlasUnitCountLists abwärts). Rolle
-/// Shell. Ohne Teil hält das Fenster keinen Rückruf des Moduls (Regel 3). Nur im
-/// Hauptthread.</remarks>
+/// Drei Teile des Moduls zeigen Issue-Listen im Ergebnisfenster: „Issues zu dieser Methode“ (#1275, positive
+/// Nummern), „Offene Issues zu dieser Unit“ (#2139, negative) und der Hinweis an der unit-Zeile (#2440, ab
+/// cAtlasUnitCountLists abwärts). Jede Liste bekommt beim Zeigen die Klicks aus Actions. Rolle Shell. Ohne Teil hält
+/// das Fenster keinen Rückruf des Moduls (Regel 3). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Shell.IssueLists;
 
 interface
 
 uses
+  Atlas.Vcl.Results.Issues,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
 
 const
@@ -24,11 +23,13 @@ type
   TAtlasIssueListOwner = (Blame, Mentions, UnitCounts);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Meldet die Teile am Ergebnisfenster an.</summary>
+  /// <summary>Klicks der Issue-Listen je Teil.</summary>
   TAtlasTrackerIssueLists = class
   public
     /// <summary>Klick und Doppelklick der Listen von AOwner; beide nil löst ihn.</summary>
     class procedure Use(AOwner: TAtlasIssueListOwner; const AOpen, ACommit: TAtlasCodeLinksListAction); static;
+    /// <summary>Klick und Doppelklick für das Ergebnisfenster; gehen an den Teil, dem die Liste gehört.</summary>
+    class function Actions: TAtlasIssueActions; static;
     /// <summary>Wem die Liste mit der Nummer AList gehört.</summary>
     class function OwnerOf(AList: Integer): TAtlasIssueListOwner; static;
   end;
@@ -77,6 +78,12 @@ begin
   end;
 end;
 
+class function TAtlasTrackerIssueLists.Actions: TAtlasIssueActions;
+begin
+  Result.Open := Open;
+  Result.Commit := Commit;
+end;
+
 class procedure TAtlasTrackerIssueLists.Use(AOwner: TAtlasIssueListOwner;
   const AOpen, ACommit: TAtlasCodeLinksListAction);
 var
@@ -90,15 +97,9 @@ begin
   begin
     mUsed := mUsed or Assigned(GOpen[mOwner]);
   end;
-  if mUsed then
+  if not mUsed then
   begin
-    TAtlasIdeResultsWindow.OnIssueOpen := Open;
-    TAtlasIdeResultsWindow.OnIssueCommit := Commit;
-  end
-  else
-  begin
-    TAtlasIdeResultsWindow.OnIssueOpen := nil;
-    TAtlasIdeResultsWindow.OnIssueCommit := nil;
+    TAtlasIdeResultsWindow.ReleaseIssues;
   end;
 end;
 

@@ -1,8 +1,9 @@
 ﻿/// <summary>Darstellung der Minimap: ein Streifen neben dem Editor mit der verkleinerten Datei.</summary>
 /// <remarks>
 /// Minimap (#873, experimentell), Darstellung: ein Streifen neben dem Editor
-/// mit der verkleinerten Datei. Die Rechnung (Zeile ↔ Pixel, Faltung,
-/// Stauchung, Schieber, Überschriften, Marken) macht Atlas.IDE.Editor.Overview.Hosting.MinimapModel.
+/// mit der verkleinerten Datei. Lage und Maße (Zeile ↔ Pixel, Faltung,
+/// Schieber, Überschriften, Marken) rechnet
+/// Atlas.IDE.Editor.Overview.Hosting.MinimapModel.
 /// - Code als Bitmap und die Überlagerung darüber zeichnet
 ///   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers; den Schieber immer oder nur beim
 ///   Überfahren.
@@ -21,7 +22,8 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 
@@ -65,7 +67,8 @@ type
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Streifen; APlan wählt Überschriften und die Routine am Cursor.</summary>
+    constructor Create(AOwner: TComponent; const APlan: IAtlasMinimapPlan); reintroduce;
     destructor Destroy; override;
     /// <summary>Einstellungen übernehmen: Breite und Lage neu.</summary>
     procedure SetOptions(const AOptions: TAtlasMinimapOptions);
@@ -124,7 +127,7 @@ end;
 
 { TAtlasMinimapView }
 
-constructor TAtlasMinimapView.Create(AOwner: TComponent);
+constructor TAtlasMinimapView.Create(AOwner: TComponent; const APlan: IAtlasMinimapPlan);
 begin
   inherited Create(AOwner);
   ControlStyle := ControlStyle + [csOpaque] - [csSetCaption];
@@ -136,7 +139,7 @@ begin
   FViewport.Bottom := -1;
   FPointer.LastScroll := -1;
   FCode := TAtlasMinimapCode.Create;
-  FOverlays := TAtlasMinimapOverlays.Create;
+  FOverlays := TAtlasMinimapOverlays.Create(APlan);
   ApplyWidth(Self);
 end;
 
@@ -376,7 +379,7 @@ begin
   begin
     FMap := TAtlasMinimapMap.Create(FCode.LineCount, FFolds,
       Max(1, TAtlasMinimapOverlays.Scaled(FOptions.RowHeight, CurrentPPI)), ClientHeight);
-    // Passt der Inhalt nicht, scrollt die Minimap mit der Lage im Editor mit (wie VS Code) statt zu stauchen.
+    // Passt der Inhalt nicht, scrollt die Minimap mit der Lage im Editor mit (wie VS Code).
     FMap.Follow(FViewport.Top, Max(FViewport.Top, FViewport.Bottom));
     FMapValid := True;
   end;

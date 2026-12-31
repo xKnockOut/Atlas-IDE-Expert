@@ -2,17 +2,21 @@
 
 // Zugang zur Versionsverwaltung (#1891): Ohne Modul antwortet TAtlasIdeVcs mit
 // dem Null-Objekt (keine Arbeitskopie, nichts im Hintergrund, keine Dialoge);
-// mit Bind gehen die Aufrufe an die Dienste des Moduls, nach Unbind wieder an
+// nach Provide gehen die Aufrufe an die Dienste des Moduls, nach dem Lösen wieder an
 // das Null-Objekt.
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Registration.Contract;
 
 type
   [TestFixture]
   TAtlasIdeVcsAccessTests = class
+  private
+    /// <summary>Anmeldung des Dienstes im laufenden Test; nil ohne.</summary>
+    FBound: IAtlasRegistration;
   public
     [TearDown]
     procedure TearDown;
@@ -23,7 +27,7 @@ type
     [Test]
     procedure WithoutModuleDialogsAskNothing;
     [Test]
-    procedure BoundServiceAnswersUntilUnbind;
+    procedure BoundServiceAnswersUntilRevoked;
     [Test]
     procedure AtLeastKeepsTheLargerTimeout;
     /// <summary>Ohne Modul: Standard-Zeitlimit, keine Projekte, keine Prüfung im Hintergrund (ADone läuft nie),
@@ -46,7 +50,7 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl;
 
@@ -175,7 +179,11 @@ end;
 
 procedure TAtlasIdeVcsAccessTests.TearDown;
 begin
-  TAtlasIdeVcs.Unbind;
+  if FBound <> nil then
+  begin
+    FBound.Revoke;
+  end;
+  FBound := nil;
 end;
 
 procedure TAtlasIdeVcsAccessTests.WithoutModuleThereIsNoWorkingCopy;
@@ -223,25 +231,25 @@ begin
   Assert.AreEqual('', TAtlasIdeVcs.Dialogs.WorktreeProject('A.dproj', 'C:\', 'C:\B'));
 end;
 
-procedure TAtlasIdeVcsAccessTests.BoundServiceAnswersUntilUnbind;
+procedure TAtlasIdeVcsAccessTests.BoundServiceAnswersUntilRevoked;
 var
   mFake: TFakeVcsService;
   mService: IAtlasVcsService;
 begin
   mFake := TFakeVcsService.Create;
   mService := mFake;
-  TAtlasIdeVcs.Bind(mService, nil);
+  FBound := TAtlasIdeVcs.Provide(nil, mService, nil);
   Assert.IsTrue(TAtlasIdeVcs.Available);
   Assert.AreEqual('main', TAtlasIdeVcs.MainBranchOf('A.dproj', ''));
   Assert.IsTrue(TAtlasIdeVcs.Run(nil, nil));
   Assert.AreEqual(1, mFake.Runs);
   // Ohne Dialoge des Moduls antworten die Dialoge des Null-Objekts.
   Assert.AreEqual('', TAtlasIdeVcs.Dialogs.FailureText(TAtlasVcsKind.Git, nil, Default(TAtlasVcsBranchRun)));
-  TAtlasIdeVcs.Unbind;
+  FBound.Revoke;
   Assert.IsFalse(TAtlasIdeVcs.Available);
   Assert.AreEqual('', TAtlasIdeVcs.MainBranchOf('A.dproj', ''));
   Assert.IsFalse(TAtlasIdeVcs.Run(nil, nil));
-  Assert.AreEqual(1, mFake.Runs, 'nach Unbind erreicht nichts mehr das Modul');
+  Assert.AreEqual(1, mFake.Runs, 'nach dem Lösen erreicht nichts mehr das Modul');
 end;
 
 procedure TAtlasIdeVcsAccessTests.AtLeastKeepsTheLargerTimeout;
@@ -327,7 +335,7 @@ var
 begin
   mFake := TRecordingVcsService.Create;
   mService := mFake;
-  TAtlasIdeVcs.Bind(mService, nil);
+  FBound := TAtlasIdeVcs.Provide(nil, mService, nil);
   TAtlasIdeVcs.Report('x');
   TAtlasIdeVcs.Reload;
   Assert.AreEqual<TAtlasVcsProvider>(TAtlasVcsProvider.Svn, TAtlasIdeVcs.Provider);

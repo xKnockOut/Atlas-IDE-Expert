@@ -71,7 +71,11 @@ begin
   Assert.AreEqual(TAtlasDataBreakpoint.AddressExpression('Kunde.Name'), mLogic.AddressExpression('Kunde.Name'));
   Assert.AreEqual(TAtlasDataBreakpoint.SizeExpression('Kunde.Name'), mLogic.SizeExpression('Kunde.Name'));
   Assert.AreNotEqual(mLogic.AddressExpression('Kunde.Name'), mLogic.SizeExpression('Kunde.Name'));
-  Assert.AreEqual(TAtlasDataBreakpoint.TextExpression($1000), mLogic.TextExpression($1000));
+  mOld := TBytes.Create(2, 0);
+  Assert.AreEqual(TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, $1000, mOld),
+    mLogic.TextExpression(TAtlasDataValueKind.Text, $1000, mOld));
+  mOld := TBytes.Create(0, $10, 0, 0);
+  Assert.AreEqual(TAtlasDataBreakpoint.ElementSizeAddress(mOld), mLogic.ElementSizeAddress(mOld));
   Assert.IsTrue(mLogic.TryParseSize('4', mSize));
   Assert.AreEqual(4, mSize);
   Assert.IsFalse(mLogic.TryParseSize('vier', mSize));
@@ -108,6 +112,8 @@ begin
   Assert.AreEqual(TAtlasInstanceBreakpoint.WithoutAddress(mCondition), mLogic.WithoutAddress(mCondition));
   Assert.AreEqual(TAtlasInstanceBreakpoint.ReplaceAddress(mCondition, '$2000'),
     mLogic.ReplaceAddress(mCondition, '$2000'));
+  Assert.AreEqual(mCondition, mLogic.ResolveAddress(mCondition, TAtlasOrphanAnswer.Cancelled, ''));
+  Assert.AreEqual('A > 1', mLogic.ResolveAddress(mCondition, TAtlasOrphanAnswer.NoFields, ''));
   Assert.AreEqual(TAtlasInstanceBreakpoint.RoutineHasSelf(['procedure TKunde.Lies;', 'begin'], 1),
     mLogic.RoutineHasSelf(['procedure TKunde.Lies;', 'begin'], 1));
   Assert.AreEqual(Integer(Length(TAtlasInstanceBreakpoint.FieldChoices('(FName: ''Meier''; FAlter: 3)'))),
@@ -204,6 +210,8 @@ begin
   Assert.IsTrue(mLogic.PauseOutcome(True, 10, 1000) = TAtlasEventPauseOutcome.Stopped);
   Assert.IsTrue(mLogic.PauseOutcome(False, 5000, 1000) = TAtlasEventPauseOutcome.TimedOut);
   Assert.IsTrue(mLogic.PauseOutcome(False, 10, 1000) = TAtlasEventPauseOutcome.Waiting);
+  Assert.IsTrue(mLogic.MayResume(TAtlasEventWatchPhase.Pausing, False));
+  Assert.IsFalse(mLogic.MayResume(TAtlasEventWatchPhase.Pausing, True));
   Assert.IsTrue(mLogic.ArmCount(0) = TAtlasEventArmCount.Empty);
   Assert.IsTrue(mLogic.ArmCount(3) = TAtlasEventBreakWatch.ArmCount(3));
   Assert.AreEqual(TAtlasEventBreakWatch.CountChoice(TAtlasEventChoice.Defaults).Frequent,

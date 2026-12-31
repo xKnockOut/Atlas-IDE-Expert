@@ -13,7 +13,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
 type
@@ -53,7 +53,7 @@ uses
   Winapi.Windows,
   Vcl.Clipbrd,
   Vcl.Dialogs,
-  Atlas.Plugin.Projects.PathEditor,
+  Atlas.IDE.Build.PathEditor.Hosting.Editor,
   Atlas.IDE.Build.PathEditor.Hosting.Texts,
   Atlas.IDE.Build.PathEditor.Hosting.Dialog;
 

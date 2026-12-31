@@ -38,7 +38,7 @@ type
   TAtlasVisualizerTypes = TArray<TAtlasVisualizerType>;
 
   /// <summary>Wertet AExpression im angehaltenen Programm aus; AEvaluation sagt, was der Ausdruck braucht. False
-  /// bei Fehler oder Zeitüberschreitung.</summary>
+  /// bei Fehler oder Zeitüberschreitung; AText ist dann die Meldung des Debuggers, '' ohne.</summary>
   TAtlasVisualizerEval = reference to function(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
     out AText: string): Boolean;
   /// <summary>Liest ACount Bytes ab AAddress aus dem Programm; False, wenn es nicht geht.</summary>

@@ -2,10 +2,10 @@
 /// <remarks>
 /// Vertrag zwischen Modulen (#1905, Modulregeln 4 und 6): Änderungsmarken und Zeilenhistorie im Editor (#507).
 /// Das Modul Versionsverwaltung zeichnet sie und meldet für die Zeit, in der sein Teil läuft, ein IAtlasLineChanges bei
-/// TAtlasLineChangeMarks (Atlas.IDE.Base.Core.LineChanges) an (Bind, Bind(nil) beim Stoppen). Base fragt darüber die
+/// TAtlasLineChangeMarks (Atlas.IDE.Base.Core.LineChanges) an (Provide über seinen Scope). Base fragt darüber die
 /// Übersichtsleiste (Snapshot), die Tasten und die Palette (Enabled, GoToChange); ohne Modul antwortet ein
 /// Null-Objekt: keine Marken, Tasten ohne Wirkung. Der Tracker ergänzt die Zeilenhistorie um Issues (#1275): Er
-/// legt seine Haken mit SetBlameHooks bei Base ab (Default beim Stoppen, Regel 3); das Modul holt sie über
+/// legt seine Haken mit ProvideBlameHooks bei Base ab und löst sie beim Stoppen (Regel 3); das Modul holt sie über
 /// BlameHooks, sobald es läuft oder BlameHooksChanged kommt. So kennen sich Tracker und Versionsverwaltung nicht.
 /// Die Editor-Funktionen fragen die Marken über IAtlasLineChangesLookup, das Base bereitstellt (#2929).
 /// Nur Interfaces, Records und Methodenreferenzen; alle Aufrufe im Hauptthread.</remarks>

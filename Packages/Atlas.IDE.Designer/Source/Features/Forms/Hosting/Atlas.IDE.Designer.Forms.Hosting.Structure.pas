@@ -1,7 +1,7 @@
 ﻿/// <summary>Fenster „Atlas-Struktur“: Knopf in der Designer-Leiste und andockbares Fenster.</summary>
 /// <remarks>
 /// Fenster „Atlas-Struktur“ (#609, designer.structure): Knopf in der
-/// Designer-Leiste, der ein andockbares Fenster (TAtlasIdeDockWindow) mit
+/// Designer-Leiste, der ein andockbares Fenster (TAtlasFrameDock) mit
 /// TAtlasStructureFrame öffnet und schließt.
 /// - Inhalt: das Formular im aktiven Designer, seine Steuerelemente (nach
 ///   Parent) und seine nichtvisuellen Komponenten (ohne Elternobjekt, also
@@ -57,7 +57,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
-  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
   Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.StructureHide;
@@ -68,7 +68,7 @@ type
     cId = 'structure';
   private
     FOnMessage: TProc<string>;
-    FHost: TAtlasIdeDockWindow;
+    FDock: TAtlasFrameDock;
     /// <summary>Takt des Fensters; rechnet die Kennung nur nach einer Meldung des Designers.</summary>
     FPulse: TAtlasDesignerPulse;
     FPalette: TAtlasPaletteImages;
@@ -156,7 +156,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Model,
-  Atlas.IDE.Designer.Forms.Hosting.StructureDock,
   Atlas.IDE.Designer.Forms.Hosting.Reparent,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
@@ -354,7 +353,7 @@ begin
     // Die Symbolquelle (NodeImage dieses Objekts) gehört zu den Zeilen: leeren statt ins Leere zu zeichnen.
     mFrame.ShowNodes(nil, nil);
   end;
-  FreeAndNil(FHost);
+  FreeAndNil(FDock);
   FPulse.Free;
   FMenu.Free;
   FPalette.Free;
@@ -365,19 +364,23 @@ end;
 function TAtlasIdeStructure.Frame: TAtlasStructureFrame;
 begin
   Result := nil;
-  if (FHost <> nil) and (FHost.Frame is TAtlasStructureFrame) then
+  if (FDock <> nil) and (FDock.Frame is TAtlasStructureFrame) then
   begin
-    Result := TAtlasStructureFrame(FHost.Frame);
+    Result := TAtlasStructureFrame(FDock.Frame);
   end;
 end;
 
 procedure TAtlasIdeStructure.EnsureHost;
 begin
-  if FHost <> nil then
+  if FDock <> nil then
   begin
     Exit;
   end;
-  FHost := TAtlasStructureDock.NewHost(
+  FDock := TAtlasFrameDock.Create('AtlasStructure',
+    function: string
+    begin
+      Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StCaption);
+    end, TAtlasStructureFrame,
     procedure(AFrame: TCustomFrame)
     begin
       FrameArrived(AFrame);
@@ -386,12 +389,8 @@ end;
 
 procedure TAtlasIdeStructure.FrameArrived(AFrame: TCustomFrame);
 begin
-  FHost.FrameCreated(AFrame);
-  if Frame = nil then
-  begin
-    Exit;
-  end;
-  Wire(Frame);
+  // Der Frame kann schon beim Anmelden kommen, bevor FDock steht: nicht über Frame gehen.
+  Wire(TAtlasStructureFrame(AFrame));
   FSignature := '';
   FPulse.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
@@ -403,14 +402,14 @@ var
   mCreated: Boolean;
 begin
   EnsureHost;
-  Result := FHost.Show(mCreated) and (Frame <> nil);
+  Result := FDock.Show(mCreated) and (Frame <> nil);
   if not Result then
   begin
     Exit;
   end;
   if mCreated then
   begin
-    PlaceBesideEditor(FHost.Form);
+    PlaceBesideEditor(FDock.Form);
   end;
   Wire(Frame);
   FSignature := '';
@@ -424,9 +423,9 @@ begin
   // Jeder Takt der Leiste kommt hierher, solange die Struktur aus ist: Ein ausstehendes Einblenden der Symbole braucht
   // den Zeitgeber noch.
   FPulse.Enabled := (FHide <> nil) and FHide.Pending;
-  if TAtlasIdeDockWindow.IsShown(FHost) then
+  if IsShown then
   begin
-    FHost.Hide;
+    FDock.Hide;
   end;
 end;
 
@@ -495,12 +494,12 @@ end;
 
 procedure TAtlasIdeStructure.Follow;
 begin
-  if (FHost = nil) or not FHost.Shown then
+  if not TAtlasFrameDock.IsShown(FDock) then
   begin
     // Nicht zu sehen: ruhen, bis der Baum wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen. Ein vorgemerktes
     // Ein- oder Ausblenden hält den Takt wach.
-    SetOpen((FHost <> nil) and (FHost.Form <> nil) and FHost.Form.Visible);
+    SetOpen((FDock <> nil) and (FDock.Form <> nil) and FDock.Form.Visible);
     FHide.Apply(False);
     FPulse.Enabled := FHide.Pending;
     Exit;
@@ -518,7 +517,7 @@ procedure TAtlasIdeStructure.Rest;
 begin
   SetOpen(False);
   FHide.Apply(False);
-  FPulse.Enabled := FHide.Pending or TAtlasIdeDockWindow.IsShown(FHost);
+  FPulse.Enabled := FHide.Pending or IsShown;
 end;
 
 procedure TAtlasIdeStructure.Painted;
@@ -777,12 +776,12 @@ begin
   end;
   Result := TAtlasDesignerButton.Create(cId, TAtlasToolbarIcon.Structure,
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StHint));
-  Result.Pressed := TAtlasIdeDockWindow.IsShown(FHost);
+  Result.Pressed := IsShown;
 end;
 
 procedure TAtlasIdeStructure.Toggle;
 begin
-  if TAtlasIdeDockWindow.IsShown(FHost) then
+  if IsShown then
   begin
     CloseWindow;
   end
@@ -795,9 +794,9 @@ end;
 
 procedure TAtlasIdeStructure.Present;
 begin
-  if TAtlasIdeDockWindow.IsShown(FHost) then
+  if IsShown then
   begin
-    FHost.Present;
+    FDock.Show;
   end
   else
   begin
@@ -807,7 +806,7 @@ end;
 
 function TAtlasIdeStructure.IsShown: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(FHost);
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
 procedure TAtlasIdeStructure.HideWindow;
@@ -820,15 +819,12 @@ end;
 
 procedure TAtlasIdeStructure.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(FHost, ASide);
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
 procedure TAtlasIdeStructure.ApplyTheme;
 begin
-  if Frame <> nil then
-  begin
-    TAtlasIdeDockWindow.ApplyIdeTheme(Frame);
-  end;
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 end.

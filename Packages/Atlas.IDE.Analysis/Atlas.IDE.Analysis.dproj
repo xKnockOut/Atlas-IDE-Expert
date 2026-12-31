@@ -99,6 +99,7 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Framework\Dialogs\Atlas.IDE.Analysis.Framework.Dialogs.FormLayout.pas"/>
         <DCCReference Include="Source\Features\Architecture\Internals\Atlas.IDE.Analysis.Architecture.Internals.Model.pas"/>
         <DCCReference Include="Source\Features\Architecture\Atlas.IDE.Analysis.Architecture.Providers.Protocol.pas"/>
         <DCCReference Include="Source\Features\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.ModelView.pas"/>

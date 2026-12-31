@@ -25,6 +25,11 @@ type
     procedure ClickNeedsPlainLeft;
     [Test]
     procedure HitAtPrefersLast;
+    /// <summary>#4572: Nach Bildlauf, Dateiwechsel oder im anderen Editor trifft die alte Fläche nicht.</summary>
+    [Test]
+    procedure HitAtNeedsSamePlace;
+    [Test]
+    procedure RepaintedLineDropsHit;
   end;
 
 implementation
@@ -40,10 +45,21 @@ begin
   Result := TAtlasDebugPin.Create('P.dproj', 'Kunden.pas', ALine, AExpression);
 end;
 
+/// <summary>Ein Editor mit Kunden.pas ab Zeile ATopRow.</summary>
+function Place(ATopRow: Integer): TAtlasPinPlace;
+begin
+  Result := Default(TAtlasPinPlace);
+  Result.Editor := Pointer(1);
+  Result.FileName := 'C:\P\Kunden.pas';
+  Result.TopRow := ATopRow;
+  Result.LeftColumn := 1;
+end;
+
 function Hit(const APin: TAtlasDebugPin; ALeft, ARight: Integer): TAtlasPinHit;
 begin
   Result := Default(TAtlasPinHit);
   Result.Pin := APin;
+  Result.Place := Place(1);
   Result.Rect := TRect.Create(ALeft, 0, ARight, 10);
 end;
 
@@ -95,10 +111,43 @@ procedure TAtlasPinsFlowTests.HitAtPrefersLast;
 var
   mPin: TAtlasDebugPin;
 begin
-  Assert.IsTrue(TAtlasPinsFlow.HitAt([Hit(Pin(3, 'a'), 0, 20), Hit(Pin(3, 'b'), 10, 30)], Point(15, 5), mPin));
+  Assert.IsTrue(TAtlasPinsFlow.HitAt([Hit(Pin(3, 'a'), 0, 20), Hit(Pin(3, 'b'), 10, 30)], Place(1), Point(15, 5),
+    mPin));
   Assert.AreEqual('b', mPin.Expression);
-  Assert.IsFalse(TAtlasPinsFlow.HitAt([Hit(Pin(3, 'a'), 0, 20)], Point(25, 5), mPin));
+  Assert.IsFalse(TAtlasPinsFlow.HitAt([Hit(Pin(3, 'a'), 0, 20)], Place(1), Point(25, 5), mPin));
   Assert.AreEqual('', mPin.Expression);
+end;
+
+procedure TAtlasPinsFlowTests.HitAtNeedsSamePlace;
+var
+  mHits: TAtlasPinHits;
+  mPlace: TAtlasPinPlace;
+  mPin: TAtlasDebugPin;
+begin
+  mHits := [Hit(Pin(3, 'a'), 0, 20)];
+  mPlace := Place(1);
+  mPlace.FileName := 'c:\p\KUNDEN.pas';
+  Assert.IsTrue(TAtlasPinsFlow.HitAt(mHits, mPlace, Point(5, 5), mPin), 'Schreibweise egal');
+  Assert.IsFalse(TAtlasPinsFlow.HitAt(mHits, Place(40), Point(5, 5), mPin), 'gerollt');
+  mPlace.FileName := 'C:\P\Lager.pas';
+  Assert.IsFalse(TAtlasPinsFlow.HitAt(mHits, mPlace, Point(5, 5), mPin), 'andere Datei');
+  mPlace := Place(1);
+  mPlace.LeftColumn := 9;
+  Assert.IsFalse(TAtlasPinsFlow.HitAt(mHits, mPlace, Point(5, 5), mPin), 'waagrecht gerollt');
+  mPlace := Place(1);
+  mPlace.Editor := Pointer(2);
+  Assert.IsFalse(TAtlasPinsFlow.HitAt(mHits, mPlace, Point(5, 5), mPin), 'anderer Editor');
+  Assert.AreEqual('', mPin.Expression);
+end;
+
+procedure TAtlasPinsFlowTests.RepaintedLineDropsHit;
+var
+  mHit: TAtlasPinHit;
+begin
+  mHit := Hit(Pin(3, 'a'), 0, 20);
+  Assert.IsTrue(TAtlasPinsFlow.Overpainted(mHit, Pointer(1), TRect.Create(0, 0, 500, 10)));
+  Assert.IsFalse(TAtlasPinsFlow.Overpainted(mHit, Pointer(1), TRect.Create(0, 10, 500, 20)), 'Zeile darunter');
+  Assert.IsFalse(TAtlasPinsFlow.Overpainted(mHit, Pointer(2), TRect.Create(0, 0, 500, 10)), 'anderer Editor');
 end;
 
 initialization

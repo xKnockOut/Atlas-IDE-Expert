@@ -21,7 +21,7 @@
 /// höchstens eine Anfrage zugleich; die Antwort gilt nur für den Eintrag und
 /// die Version, für die gefragt wurde. Der Hauptthread wartet nie auf die
 /// Antwort, sonst hinge jeder Reiterwechsel bis zur Zeitgrenze.
-/// Mit WithInterfaces holt derselbe Abruf danach atlas.server.interfaceMethods
+/// Mit AWithInterfaces (Install) holt derselbe Abruf danach atlas.server.interfaceMethods
 /// (#1785, Interface-Marke der Brotkrumen); ohne Antwort (älterer Server,
 /// Zeitgrenze) bleibt die Liste leer, die Gliederung gilt trotzdem. Wird die
 /// Marke eingeschaltet, fragt der nächste Takt einmal neu.
@@ -47,7 +47,7 @@ type
     Nodes: TAtlasOutlineNodes;
     /// <summary>Text, zu dem die Knoten gehören.</summary>
     Text: string;
-    /// <summary>Erfüllte Interface-Methoden (#1785); leer ohne WithInterfaces.</summary>
+    /// <summary>Erfüllte Interface-Methoden (#1785); leer, wenn sie niemand braucht.</summary>
     Interfaces: TAtlasInterfaceMethods;
     /// <summary>Steigt bei jedem neuen Stand (über alle Dateien eindeutig).</summary>
     Stamp: Cardinal;
@@ -57,8 +57,9 @@ type
   TAtlasIdeOutlineCache = class
   public
     /// <summary>Legt Ablage, Ladeschutz und Hintergrundanfrage an (mehrfacher Aufruf schadet nicht). ASessionOf liefert
-    /// die laufende Sitzung des Servers, nil ohne.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>); static;
+    /// die laufende Sitzung des Servers, nil ohne; AWithInterfaces sagt bei jedem Abruf, ob auch die erfüllten
+    /// Interface-Methoden geholt werden (#1785).</summary>
+    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AWithInterfaces: TFunc<Boolean>); static;
     /// <summary>Wartet eine laufende Anfrage ab (ihre Antwort verfällt) und gibt den ganzen Stand frei; danach liefert
     /// Refresh nichts mehr.</summary>
     class procedure Uninstall; static;
@@ -71,8 +72,6 @@ type
     class procedure InvalidateAll; static;
     /// <summary>Pascal-Quelltext (.pas, .dpr, .dpk, .inc, .pp)?</summary>
     class function IsPascal(const AFileName: string): Boolean; static;
-    /// <summary>Auch die erfüllten Interface-Methoden holen (#1785).</summary>
-    class var WithInterfaces: Boolean;
   end;
 
 implementation
@@ -147,6 +146,7 @@ type
 
 var
   SessionOf: TFunc<TLspSession>;
+  WantsInterfaces: TFunc<Boolean>;
   Entries: TObjectDictionary<string, TEntry>;
   Guard: TAtlasOutlineLoadGuard;
   Request: TAtlasBackgroundRequest;
@@ -269,7 +269,7 @@ begin
   mAnswer.Key := Key(mFileName);
   mAnswer.Text := ASnapshot.Text;
   mAnswer.Version := ASnapshot.Version;
-  mAnswer.WithInterfaces := TAtlasIdeOutlineCache.WithInterfaces;
+  mAnswer.WithInterfaces := WantsInterfaces();
   Request.Start(
     procedure
     var
@@ -333,9 +333,11 @@ end;
 
 { TAtlasIdeOutlineCache }
 
-class procedure TAtlasIdeOutlineCache.Install(const ASessionOf: TFunc<TLspSession>);
+class procedure TAtlasIdeOutlineCache.Install(const ASessionOf: TFunc<TLspSession>;
+  const AWithInterfaces: TFunc<Boolean>);
 begin
   SessionOf := ASessionOf;
+  WantsInterfaces := AWithInterfaces;
   if Entries = nil then
   begin
     Entries := TObjectDictionary<string, TEntry>.Create([doOwnsValues]);
@@ -355,6 +357,7 @@ begin
   SessionOf := nil;
   // Laufende Anfrage abwarten; ihre Antwort verfällt.
   FreeAndNil(Request);
+  WantsInterfaces := nil;
   FreeAndNil(Entries);
   FreeAndNil(Guard);
 end;
@@ -412,7 +415,7 @@ begin
   begin
     // Marke eingeschaltet (#1785): einmal mit Interface-Methoden neu fragen.
     if (not mEntry.Loaded and (AMoment >= mEntry.RetryAt)) or
-      (mEntry.Loaded and TAtlasIdeOutlineCache.WithInterfaces and not mEntry.WithInterfaces) then
+      (mEntry.Loaded and not mEntry.WithInterfaces and WantsInterfaces()) then
     begin
       GuardedLoad(mEntry, ASnapshot);
     end;

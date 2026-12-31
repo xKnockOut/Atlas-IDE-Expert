@@ -88,8 +88,12 @@ type
     /// <summary>Anfangszustand der Regel ARule merken; fehlt ihr Auslöser (ATriggerMissing), gilt sie als scharf.
     /// </summary>
     procedure StartRule(const ARule: TAtlasBreakpointRule; ATriggerMissing: Boolean);
-    /// <summary>Soll der Haltepunkt der Regel in der IDE eingeschaltet sein?</summary>
-    function ShouldBeEnabled(const ARule: TAtlasBreakpointRule): Boolean;
+    /// <summary>Schaltet Atlas den Haltepunkt der Regel in der IDE? Nur mit Auslöser; AEnabled: ein oder aus. Sonst
+    /// gilt, was der Benutzer eingestellt hat.</summary>
+    function Switches(const ARule: TAtlasBreakpointRule; out AEnabled: Boolean): Boolean;
+    /// <summary>Wurde die Regel AOld durch ANew ohne Auslöser ersetzt, nachdem Atlas ihren Haltepunkt in dieser
+    /// Sitzung geschaltet hat? Dann gehört er wieder an.</summary>
+    function Releases(const AOld, ANew: TAtlasBreakpointRule): Boolean;
     /// <summary>Regeln mit dem Haltepunkt an AFileName/ALine als Auslöser.</summary>
     function TriggeredBy(const AFileName: string; ALine: Integer): TAtlasBreakpointRuleList;
     /// <summary>Auslöser hat gehalten: Regel scharf schalten; True, wenn sie vorher unscharf war.</summary>

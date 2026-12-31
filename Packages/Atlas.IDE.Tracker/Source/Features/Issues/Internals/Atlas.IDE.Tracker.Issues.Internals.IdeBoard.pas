@@ -42,7 +42,8 @@ uses
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Internals.BoardLoad,
   Atlas.IDE.Tracker.Issues.Internals.BoardMove,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasBoardHooks = Atlas.IDE.Tracker.Issues.Internals.BoardLoad.TAtlasBoardHooks;
@@ -50,6 +51,8 @@ type
   TAtlasIdeBoard = class(TInterfacedObject)
   private
     FHooks: TAtlasBoardHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     FWorker: TAtlasBackgroundJobs;
@@ -75,8 +78,10 @@ type
     /// <summary>Karte ACard mir zuweisen.</summary>
     procedure AssignCard(ACard: Integer);
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
-    constructor Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Fenster bei der IDE anmelden (Desktop, #879).</summary>
     procedure Start;
@@ -108,7 +113,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Board;
 
 const
@@ -117,16 +121,18 @@ const
 
 { TAtlasIdeBoard }
 
-constructor TAtlasIdeBoard.Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string);
+constructor TAtlasIdeBoard.Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FMessage := TAtlasMessageSink.Create(FHooks.Message);
   // Ein Worker für Laden und Verschieben: Stop wartet auf beide.
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FLoad := TAtlasIdeBoardLoad.Create(AHooks, ACacheFolder, FWorker);
+  FLoad := TAtlasIdeBoardLoad.Create(AHooks, ACacheFolder, FWorker, AEnvironment);
   FLoadRef := FLoad;
-  FMove := TAtlasIdeBoardMove.Create(FLoad, AHooks, FWorker);
+  FMove := TAtlasIdeBoardMove.Create(FLoad, AHooks, FWorker, AEnvironment);
   FMoveRef := FMove;
 end;
 
@@ -138,7 +144,7 @@ end;
 
 function TAtlasIdeBoard.Frame: IAtlasBoardView;
 begin
-  Result := TAtlasTrackerViews.BoardView;
+  Result := FEnvironment.Views.BoardView;
 end;
 
 procedure TAtlasIdeBoard.ReloadAll;
@@ -237,7 +243,7 @@ begin
   begin
     mPage := mProvider.IssuePage(FLoad.Target, mCard.Key);
   end;
-  TAtlasIssuePreview.Browse(TAtlasBoardPlan.BrowsePage(mCard.Key, mCard.Page, mPage));
+  TAtlasIssuePreview.Browse(FEnvironment.Shell, TAtlasBoardPlan.BrowsePage(mCard.Key, mCard.Page, mPage));
 end;
 
 procedure TAtlasIdeBoard.AssignCard(ACard: Integer);
@@ -432,7 +438,7 @@ begin
     Exit;
   end;
   FStarted := True;
-  FWindow := TAtlasTrackerViews.Board;
+  FWindow := FEnvironment.Views.Board;
   if FWindow = nil then
   begin
     Exit;

@@ -11,7 +11,7 @@ interface
 uses
   System.Classes,
   System.SysUtils,
-  Atlas.Plugin.Problems.Contract.TabMarks;
+  Atlas.IDE.Build.TabMarkers.Contract.Marks;
 
 type
   /// <summary>Steuerelement der Reiter des obersten Editorfensters; nil ohne Editorfenster.</summary>

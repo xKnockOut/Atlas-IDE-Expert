@@ -14,7 +14,7 @@ uses
 type
   TAtlasTrackerShellServices = class
   public
-    /// <summary>Alle Dienste für TAtlasTrackerViews.</summary>
+    /// <summary>Alle Dienste für IAtlasTrackerViews.Services.</summary>
     class function Services: TAtlasTrackerServices; static;
   end;
 

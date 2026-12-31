@@ -193,7 +193,7 @@ end;
 
 class function TAtlasBreakpointRules.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class function TAtlasBreakpointRules.IndexOf(const ARules: TAtlasBreakpointRuleList; const AFileName: string;
@@ -244,12 +244,21 @@ class procedure TAtlasBreakpointRules.Moved(var ARules: TAtlasBreakpointRuleList
 var
   mIndex: Integer;
 begin
-  for mIndex := 0 to High(ARules) do
+  mIndex := IndexOf(ARules, AFileName, AFromLine);
+  if (mIndex >= 0) and (AFromLine <> AToLine) then
   begin
-    if TPathKeys.Same(ARules[mIndex].FileName, AFileName) and (ARules[mIndex].Line = AFromLine) then
+    if IndexOf(ARules, AFileName, AToLine) >= 0 then
+    begin
+      // Am Ziel steht schon ein Haltepunkt mit Regel: Er bleibt, wie er ist.
+      Delete(ARules, mIndex, 1);
+    end
+    else
     begin
       ARules[mIndex].Line := AToLine;
     end;
+  end;
+  for mIndex := 0 to High(ARules) do
+  begin
     if TriggeredBy(ARules[mIndex], AFileName, AFromLine) then
     begin
       ARules[mIndex].TriggerLine := AToLine;

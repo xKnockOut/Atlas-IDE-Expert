@@ -178,13 +178,12 @@ begin
   mScenarios := TAtlasScenarioService.Create;
   GSession := TAtlasSelfTestSession.Create(mScenarios, mHost, GEnvironment);
   StartAutoRun(mEnvironment);
-  TAtlasIdeSelfTestWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  TAtlasIdeSelfTestWindow.Prepare(
     procedure(AFrame: TAtlasSelfTestFrame)
     begin
       Wire(AFrame);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeSelfTestWindow.Prepare;
+    end);
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
   if TAtlasIdeSelfTestWindow.ExistingFrame <> nil then
   begin

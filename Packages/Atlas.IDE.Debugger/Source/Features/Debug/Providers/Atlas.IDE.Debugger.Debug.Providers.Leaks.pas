@@ -57,7 +57,7 @@ type
     /// <inheritdoc/>
     function ReadHistory(const AFileName: string): TAtlasLeakHistory;
     /// <inheritdoc/>
-    procedure WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
+    procedure WriteHistory(const AHistory: TAtlasLeakHistory);
   end;
 
 implementation
@@ -187,9 +187,9 @@ begin
   Result := TAtlasLeakHistoryFile.Read(AFileName);
 end;
 
-procedure TAtlasDebugLeaksLogic.WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
+procedure TAtlasDebugLeaksLogic.WriteHistory(const AHistory: TAtlasLeakHistory);
 begin
-  TAtlasLeakHistoryFile.Write(AFileName, AHistory);
+  TAtlasLeakHistoryFile.Write(AHistory);
 end;
 
 end.

@@ -145,9 +145,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Antwort auf die Frage nach einem Issue; False ohne Verbindung.</summary>
@@ -417,7 +417,7 @@ begin
   mView.UseParts(mParts);
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TWiredIssueWindow.Create(FView);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 procedure TAtlasIssuePreviewReactionsTests.StartPreview;
@@ -443,7 +443,7 @@ begin
     begin
       FVoteCounts := FVoteCounts + AKey + '=' + IntToStr(ACount) + '|';
     end;
-  FPreview := TAtlasIdeIssuePreview.Create(mHooks, '');
+  FPreview := TAtlasIdeIssuePreview.Create(mHooks, '', TTrackerTestEnvironment.Current);
   FKeep := FKeep + [IInterface(FPreview)];
   FPreview.Start;
 end;
@@ -484,7 +484,7 @@ begin
   FRights := nil;
   FVoteCounts := '';
   FKeep := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;

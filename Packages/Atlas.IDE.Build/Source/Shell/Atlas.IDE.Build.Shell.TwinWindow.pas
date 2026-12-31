@@ -125,8 +125,7 @@ class procedure TAtlasBuildShellTwinWindow.Start(const AActions: TAtlasBuildShel
 begin
   GActions := AActions;
   GDisplay := TAtlasTwinDisplay.Create(DisplayServices);
-  TAtlasIdeTwinWindow.OnFrame := FrameMade;
-  TAtlasIdeTwinWindow.Prepare;
+  TAtlasIdeTwinWindow.Prepare(FrameMade);
 end;
 
 class procedure TAtlasBuildShellTwinWindow.Stop;

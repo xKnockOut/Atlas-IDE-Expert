@@ -77,7 +77,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View;
 

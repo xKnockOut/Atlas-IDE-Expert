@@ -182,6 +182,8 @@ begin
   Assert.IsFalse(mLogic.IsSource('C:\P\U.dcu'));
   Assert.AreEqual(TAtlasAsyncOriginFlow.Reassigns(True, 1, 2, 1, 3), mLogic.Reassigns(True, 1, 2, 1, 3));
   Assert.AreEqual(TAtlasAsyncOriginFlow.Reassigns(True, 1, 2, 1, 2), mLogic.Reassigns(True, 1, 2, 1, 2));
+  Assert.IsTrue(mLogic.ResumesAtSite(True, False, False, False));
+  Assert.IsFalse(mLogic.ResumesAtSite(True, False, True, False));
   Assert.IsTrue(mLogic.ReportOf(True, False) = TAtlasAsyncOriginFlow.ReportOf(True, False));
   Assert.IsTrue(mLogic.ReportOf(False, True) = TAtlasAsyncOriginFlow.ReportOf(False, True));
   Assert.AreEqual(TAtlasAsyncOriginFlow.FrameOf(True, '2', 4), mLogic.FrameOf(True, '2', 4));

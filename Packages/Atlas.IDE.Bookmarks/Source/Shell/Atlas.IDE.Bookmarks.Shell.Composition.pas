@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Projects.Roots,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Contract.Services,

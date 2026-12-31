@@ -17,8 +17,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Report,
-  Atlas.Plugin.Build.MessageReport,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
+  Atlas.IDE.Build.Framework.BuildReport.History,
   Atlas.IDE.Build.Messages.Contract;
 
 type
@@ -55,8 +55,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Build.RoutineStarts,
-  Atlas.Plugin.Build.SlowBuild,
+  Atlas.IDE.Build.Messages.Hosting.RoutineStarts,
+  Atlas.IDE.Build.Framework.BuildReport.Assessment,
   Atlas.IDE.Build.Messages.Hosting.Dialog,
   Atlas.IDE.Build.Messages.Hosting.Texts;
 

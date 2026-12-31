@@ -1,13 +1,20 @@
 ﻿/// <summary>Vertrag der Umbauten für die Shell: Client-Befehle der Code-Aktionen und Methodenreihenfolge.</summary>
 /// <remarks>
-/// Vertrag der Umbauten für die Shell: Menü, Tasten, Palette, Code-Aktionen und Gliederung starten die Umbauten über
-/// IAtlasRefactoringCommands und IAtlasMethodPlacement. Die Abläufe, Dialogmodelle und Serverbefehle dahinter gehören
-/// dem Feature. Nur im Hauptthread.</remarks>
+/// Menü, Tasten, Palette, Code-Aktionen und Gliederung starten die Umbauten nur hierüber; Abläufe, Dialogmodelle und
+/// Serverbefehle dahinter gehören dem Feature. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 interface
 
+uses
+  Atlas.Plugin.Completion.Contract;
+
 type
+  /// <summary>Platzhalter-Modus in der aktiven Ansicht der Datei AFileName starten (nach „Überladung anlegen“):
+  /// ABefore = Puffertext vor der Änderung, AOffset = 0, Offsets der Vorlage im ganzen Text.</summary>
+  TAtlasRefactoringPlaceholdersProc = reference to procedure(const AFileName, ABefore: string; AOffset: Integer;
+    const AExpansion: TAtlasSnippetExpansion);
+
   /// <summary>Umbauten, die ein Client-Befehl, die Gliederung oder eine Taste auslöst.</summary>
   IAtlasRefactoringCommands = interface
     ['{C1E7A95B-2D64-4B0F-8E37-90A5F6D31C28}']

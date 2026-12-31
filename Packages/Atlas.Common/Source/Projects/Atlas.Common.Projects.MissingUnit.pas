@@ -403,40 +403,11 @@ begin
 end;
 
 class function TMissingUnitSearch.RelativePath(const AProjectFile, AFolder: string): string;
-var
-  mBase, mTarget: TArray<string>;
-  mCommon, mIndex: Integer;
 begin
-  mBase := StringReplace(WithoutSeparator(TProjectPaths.DirectoryOf(AProjectFile)), '/', '\',
-    [rfReplaceAll]).Split(['\']);
-  mTarget := StringReplace(WithoutSeparator(AFolder), '/', '\', [rfReplaceAll]).Split(['\']);
-  // Anderes Laufwerk bzw. andere Wurzel: absolut lassen.
-  if (Length(mBase) = 0) or (Length(mTarget) = 0) or not TPathKeys.Same(mBase[0], mTarget[0]) then
-  begin
-    Exit(StringReplace(WithoutSeparator(AFolder), '/', '\', [rfReplaceAll]));
-  end;
-  mCommon := 0;
-  while (mCommon < Length(mBase)) and (mCommon < Length(mTarget)) and
-    TPathKeys.Same(mBase[mCommon], mTarget[mCommon]) do
-  begin
-    Inc(mCommon);
-  end;
-  Result := '';
-  for mIndex := mCommon to High(mBase) do
-  begin
-    Result := Result + '..\';
-  end;
-  for mIndex := mCommon to High(mTarget) do
-  begin
-    Result := Result + mTarget[mIndex] + '\';
-  end;
+  Result := TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(AProjectFile), WithoutSeparator(AFolder));
   if Result = '' then
   begin
     Result := '.';
-  end
-  else
-  begin
-    Delete(Result, Length(Result), 1);
   end;
 end;
 

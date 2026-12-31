@@ -47,24 +47,24 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TAtlasMentionStoreTests }
 
 procedure TAtlasMentionStoreTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMentionStore-' + TGUID.NewGuid.ToString);
-  FStore := TAtlasMentionStore.Create(FFolder);
+  FStore := TAtlasMentionStore.Create(FFolder, TTrackerTestEnvironment.Files);
 end;
 
 procedure TAtlasMentionStoreTests.TearDown;
 begin
   FreeAndNil(FStore);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FFolder);
 end;
 

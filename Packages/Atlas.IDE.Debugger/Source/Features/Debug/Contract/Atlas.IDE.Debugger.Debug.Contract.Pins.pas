@@ -29,9 +29,20 @@ type
 
   TAtlasDebugPinList = TArray<TAtlasDebugPin>;
 
+  /// <summary>Was ein Editor beim Zeichnen bzw. beim Klick zeigt: Nach Bildlauf oder Dateiwechsel ist es eine andere
+  /// Stelle.</summary>
+  TAtlasPinPlace = record
+    /// <summary>Editor nur zum Vergleichen; das Steuerelement kann schon weg sein.</summary>
+    Editor: Pointer;
+    FileName: string;
+    TopRow: Integer;
+    LeftColumn: Integer;
+  end;
+
   /// <summary>Kreuz eines gezeichneten Felds, für den Klick.</summary>
   TAtlasPinHit = record
     Pin: TAtlasDebugPin;
+    Place: TAtlasPinPlace;
     Rect: TRect;
   end;
 
@@ -83,8 +94,12 @@ type
     function Same(const A, B: TAtlasDebugPin): Boolean;
     /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
     function WantsClick(ALeft, AModifier, AVisible: Boolean): Boolean;
-    /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
-    function HitAt(const AHits: TAtlasPinHits; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
+    /// <summary>Kreuz unter APoint, wenn der Editor noch APlace zeigt; bei Überlappung gewinnt das zuletzt
+    /// gezeichnete.</summary>
+    function HitAt(const AHits: TAtlasPinHits; const APlace: TAtlasPinPlace; const APoint: TPoint;
+      out APin: TAtlasDebugPin): Boolean;
+    /// <summary>Zeichnet AEditor mit der Zeile ALine über AHit? Dann steht das Feld nicht mehr dort.</summary>
+    function Overpainted(const AHit: TAtlasPinHit; AEditor: Pointer; const ALine: TRect): Boolean;
   end;
 
 implementation

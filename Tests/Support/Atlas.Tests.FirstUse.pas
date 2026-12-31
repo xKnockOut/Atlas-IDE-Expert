@@ -43,15 +43,16 @@ uses
   MidasLib,
   Editing.Internals.SlashCommands,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Metrics.DuplicateCatalog,
+  Rules.Internals.DuplicateCatalog,
   Rules.Internals.Catalog,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Settings.Transfer,
-  Atlas.Plugin.Settings.Transfer.Shared,
+  Atlas.IDE.Base.Framework.SettingsTools.Transfer,
+  Atlas.IDE.Base.Framework.SettingsTools.Shared,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Windows.Diagnostics.StackTrace,
   Atlas.VersionControl.Repository.Contract,
@@ -69,7 +70,7 @@ var
   mCatalog: TAtlasSettingsCatalog;
   mState: TAtlasSettingsState;
   mExported: TAtlasExportResult;
-  mEnvironment: TAtlasSettingsEnvironment;
+  mEnvironment: TAtlasPathVariable;
   mIndex: Integer;
 begin
   mEnvironment :=
@@ -383,7 +384,7 @@ begin
 end;
 
 /// <summary>Verzeichnis der wortgleichen Rümpfe (TDuplicateBodyCatalog.Shared, angelegt und freigegeben von
-/// Atlas.Common.Metrics.DuplicateCatalog): Clear bringt seine Tabelle auf die kleinste Größe (TrimExcess); die
+/// Rules.Internals.DuplicateCatalog): Clear bringt seine Tabelle auf die kleinste Größe (TrimExcess); die
 /// legt der erste Aufruf an, und sie bleibt bis zur Freigabe des Verzeichnisses.</summary>
 procedure WarmUpDuplicateCatalog;
 begin

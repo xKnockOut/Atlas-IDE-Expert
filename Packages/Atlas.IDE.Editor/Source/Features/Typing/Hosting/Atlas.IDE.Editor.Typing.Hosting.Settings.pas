@@ -24,21 +24,21 @@ type
     /// <summary>Präfix in Blockkommentaren, etwa ' * '; leer = nur einrücken (#696,
     /// editor.continueComments.blockPrefix).</summary>
     ContinueCommentsBlockPrefix: string;
-    /// <summary>begin/end ergänzen: BeginEndAlways, BeginEndMultiLine, BeginEndNever (#697,
+    /// <summary>begin/end ergänzen: cBeginEndAlways, cBeginEndMultiLine, cBeginEndNever (#697,
     /// editor.completeStatement.beginEnd).</summary>
     CompleteStatementBeginEnd: string;
-    /// <summary>Gerüst nach try: TryKindFinally, TryKindExcept, TryKindAsk (#697, editor.completeStatement.tryKind).
-    /// </summary>
+    /// <summary>Gerüst nach try: cTryKindFinally, cTryKindExcept, cTryKindAsk (#697,
+    /// editor.completeStatement.tryKind).</summary>
     CompleteStatementTryKind: string;
     /// <summary>Methodenrumpf anlegen (#697, editor.completeStatement.methodBody).</summary>
     CompleteStatementMethodBody: Boolean;
-    /// <summary>JSON-Objekte beim Einfügen als Delphi-Typen: PasteAsRecord, PasteAsClass (#2558,
+    /// <summary>JSON-Objekte beim Einfügen als Delphi-Typen: cPasteAsRecord, cPasteAsClass (#2558,
     /// editor.pasteAs.objectKind).</summary>
     PasteAsObjectKind: string;
     /// <summary>Nächste Zeile eines erkannten Musters als Schattentext vorschlagen (#671, editor.continuePattern).
     /// </summary>
     ContinuePattern: Boolean;
-    /// <summary>Mindestzahl gleichförmiger Zeilen, MinPatternLines bis MaxPatternLines (#671,
+    /// <summary>Mindestzahl gleichförmiger Zeilen, cMinPatternLines bis cMaxPatternLines (#671,
     /// editor.continuePattern.minLines).</summary>
     ContinuePatternMinLines: Integer;
     /// <summary>Mehrzeilig: Kommentarzeichen in eigene Zeilen (#703).</summary>

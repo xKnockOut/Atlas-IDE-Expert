@@ -20,6 +20,7 @@ uses
   Winapi.Windows,
   Vcl.ExtCtrls,
   ToolsAPI.Editor,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.Plugin.Editor.Contract;
 
@@ -41,6 +42,7 @@ type
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
     FBusy: TFunc<Boolean>;
+    FSurfaceOf: TAtlasEditSurfaceFactory;
     FPhase: TPhase;
     FWindow: HWND;
     FDown: TPoint;
@@ -74,9 +76,9 @@ type
     function KeyStart(const ASurface: IAtlasEditSurface): TAtlasCaretBox;
   public
     /// <summary>ARules rechnet den Rahmen, ASession setzt die Marken, ABusy: Vervollständigung offen oder
-    /// Platzhalter-Modus aktiv?</summary>
+    /// Platzhalter-Modus aktiv? ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     constructor Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
-      const ABusy: TFunc<Boolean>);
+      const ABusy: TFunc<Boolean>; const ASurfaceOf: TAtlasEditSurfaceFactory);
     destructor Destroy; override;
     /// <summary>editor.multiCursor und editor.multiCursor.box an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -109,7 +111,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Editor.MultiCursor.Hosting.Settings;
@@ -199,12 +200,14 @@ end;
 { TAtlasIdeCaretBox }
 
 constructor TAtlasIdeCaretBox.Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
-  const ABusy: TFunc<Boolean>);
+  const ABusy: TFunc<Boolean>;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
   inherited Create;
   FRules := ARules;
   FSession := ASession;
   FBusy := ABusy;
+  FSurfaceOf := ASurfaceOf;
   FScroll := TTimer.Create(nil);
   FScroll.Enabled := False;
   FScroll.Interval := cScrollMs;
@@ -268,7 +271,7 @@ begin
     end;
     Exit;
   end;
-  FSurface := TAtlasIdeEditSurfaces.Wrap(TAtlasEditorBuffer.ActiveView);
+  FSurface := FSurfaceOf(TAtlasEditorBuffer.ActiveView);
   if (FSurface = nil) or not PointAt(AMsg.hwnd, PointOf(AMsg), FFileName, mLine, mColumn) then
   begin
     Exit;
@@ -462,7 +465,7 @@ var
   mCarets: TAtlasCarets;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  FSurface := TAtlasIdeEditSurfaces.Wrap(mView);
+  FSurface := FSurfaceOf(mView);
   Result := (FSurface <> nil) and Enabled and not (Assigned(FBusy) and FBusy()) and (FPhase = TPhase.Idle) and
     not FSurface.IsReadOnly;
   if not Result then

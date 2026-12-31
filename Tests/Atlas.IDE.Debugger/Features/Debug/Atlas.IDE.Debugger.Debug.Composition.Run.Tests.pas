@@ -94,7 +94,7 @@ begin
   TDirectory.CreateDirectory(mFolder);
   try
     TFile.WriteAllText(mFile, 'count:TKunde=3', TEncoding.UTF8);
-    mLogic.WriteHistory(mFile, mLogic.MarkKnown(mLogic.ReadHistory(mFile), 'TKunde', True));
+    mLogic.WriteHistory(mLogic.MarkKnown(mLogic.ReadHistory(mFile), 'TKunde', True));
     mHistory := mLogic.ReadHistory(mFile);
   finally
     TDirectory.Delete(mFolder, True);

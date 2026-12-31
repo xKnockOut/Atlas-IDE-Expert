@@ -87,12 +87,12 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Fehler des Berichts, den der Abruf nicht kennt.</summary>
@@ -243,12 +243,12 @@ end;
 
 procedure TAtlasSprintLoadTests.SetUp;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
 end;
 
 procedure TAtlasSprintLoadTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
 end;
 
 procedure TAtlasSprintLoadTests.MissingBoardFallsBackToFirst;
@@ -356,7 +356,8 @@ begin
   mState := Default(TAtlasSprintState);
   mState.Stale := True;
   mState.WithPrevious := True;
-  mState.Restore('', TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'owner/repo', ''), 'sprint',
+  mState.Restore(TTrackerTestEnvironment.Files, '',
+    TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'owner/repo', ''), 'sprint',
     'workdays');
   Assert.IsFalse(mState.HasSnapshot);
   Assert.IsFalse(mState.Stale);
@@ -547,20 +548,20 @@ var
 begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-sprint-' + TGUID.NewGuid.ToString);
   try
-    TAtlasTrackerBoard.Save(mFolder, CacheTarget, 'sprint', Answer('s3').Snapshot);
+    TAtlasTrackerBoard.Save(TTrackerTestEnvironment.Files, mFolder, CacheTarget, 'sprint', Answer('s3').Snapshot);
     mState := Default(TAtlasSprintState);
     mState.WithReport := True;
     mState.Report := ReportOf('s3');
-    mState.Restore(mFolder, CacheTarget, 'sprint', 'workdays');
+    mState.Restore(TTrackerTestEnvironment.Files, mFolder, CacheTarget, 'sprint', 'workdays');
     Assert.IsTrue(mState.HasSnapshot);
     Assert.AreEqual(0, Integer(Length(mState.Report.Points)), 'ohne Datei keiner, auch nicht der alte');
     Assert.IsFalse(mState.WithReport, 'die nächste Abfrage fragt danach');
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, ReportOf('s3'));
-    mState.Restore(mFolder, CacheTarget, 'sprint', 'workdays');
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, ReportOf('s3'));
+    mState.Restore(TTrackerTestEnvironment.Files, mFolder, CacheTarget, 'sprint', 'workdays');
     Assert.IsTrue(mState.Report.Fits('b1', 's3'));
     Assert.IsTrue(mState.Report.Outdated, 'von früher');
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, ReportOf('s2'));
-    mState.Restore(mFolder, CacheTarget, 'sprint', 'workdays');
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, ReportOf('s2'));
+    mState.Restore(TTrackerTestEnvironment.Files, mFolder, CacheTarget, 'sprint', 'workdays');
     Assert.AreEqual(0, Integer(Length(mState.Report.Points)), 'anderer Sprint');
   finally
     TTestData.DeleteFolder(mFolder);
@@ -574,14 +575,14 @@ var
 begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-sprint-' + TGUID.NewGuid.ToString);
   try
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, ReportOf('s3'));
-    Assert.IsTrue(TAtlasSprintLoad.CachedReport(mFolder, CacheTarget, mReport));
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, ReportOf('s3'));
+    Assert.IsTrue(TAtlasSprintLoad.CachedReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, mReport));
     Assert.IsTrue(mReport.Fits('b1', 's3'));
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, Default(TAtlasSprintReport));
-    Assert.IsFalse(TAtlasSprintLoad.CachedReport(mFolder, CacheTarget, mReport));
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, Default(TAtlasSprintReport));
-    TAtlasSprintLoad.SaveReport('', CacheTarget, ReportOf('s3'));
-    Assert.IsFalse(TAtlasSprintLoad.CachedReport('', CacheTarget, mReport));
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, Default(TAtlasSprintReport));
+    Assert.IsFalse(TAtlasSprintLoad.CachedReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, mReport));
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, mFolder, CacheTarget, Default(TAtlasSprintReport));
+    TAtlasSprintLoad.SaveReport(TTrackerTestEnvironment.Files, '', CacheTarget, ReportOf('s3'));
+    Assert.IsFalse(TAtlasSprintLoad.CachedReport(TTrackerTestEnvironment.Files, '', CacheTarget, mReport));
   finally
     TTestData.DeleteFolder(mFolder);
   end;

@@ -1,41 +1,99 @@
-﻿/// <summary>Anmeldung des Datei- und Shellzugriffs des Trackers; ohne Anmeldung gelten stille Fassungen.</summary>
+﻿/// <summary>Datei- und Shellzugriff des Trackers, den die Umgebung öffnet und schließt.</summary>
 /// <remarks>
-/// Anmeldung des Datei- und Shellzugriffs des Trackers (#1455 Paket 2d), ohne
-/// VCL und Open Tools API. Atlas.IDE.Tracker.Shell.Composition meldet beim Anmelden
-/// des Moduls die echten Umsetzungen an (Install) und beim Abmelden wieder ab
-/// (Uninstall); die Tests melden die lokale Umsetzung bzw. eine Attrappe an.
-/// Ohne Anmeldung (vor dem Start, nach dem Abmelden) liefern Files und Shell
-/// leere Umsetzungen: Nichts wird gelesen, geschrieben oder geöffnet, damit
-/// nach dem Abmelden nichts mehr Platte oder Shell im Namen des Moduls
-/// erreicht (Regel 3). Zugriff aus Hintergrund-Threads ist erlaubt;
-/// Files und Shell geben einen eigenen Verweis zurück.</remarks>
+/// Datei- und Shellzugriff des Trackers (#1455 Paket 2d), ohne VCL und Open Tools API. Beide Objekte gehören der
+/// Umgebung (Atlas.IDE.Tracker.Issues.Providers.Environment) und bleiben von der Anmeldung bis nach dem Abmelden
+/// dieselben; Dienste halten sie aus ihrem Konstruktor. Ohne gesetzte Umsetzung (vor dem Start, nach dem Abmelden)
+/// wird nichts gelesen, geschrieben oder geöffnet, auch wenn ein Dienst den Zugriff noch hält (Regel 3). Zugriff aus
+/// Hintergrund-Threads ist erlaubt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Files;
 
 interface
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
-  TAtlasTrackerFiles = class
+  /// <summary>Dateizugriff des Moduls: reicht an die gesetzte Umsetzung weiter, ohne eine geschieht nichts.</summary>
+  TAtlasTrackerFiles = class(TInterfacedObject, IAtlasTrackerFiles)
+  strict private
+    /// <summary>Schützt FTarget: Dienste greifen aus Hintergrund-Threads zu.</summary>
+    FLock: TCriticalSection;
+    /// <summary>Gesetzte Umsetzung; nil ohne.</summary>
+    FTarget: IAtlasTrackerFiles;
+    /// <summary>Gesetzte Umsetzung, ohne die leere (nie nil).</summary>
+    function Current: IAtlasTrackerFiles;
   public
-    /// <summary>Umsetzungen anmelden; ersetzt frühere.</summary>
-    class procedure Install(const AFiles: IAtlasTrackerFiles; const AShell: IAtlasTrackerShell); static;
-    /// <summary>Wieder abmelden; danach liefern Files und Shell die leeren Umsetzungen.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Angemeldeter Dateizugriff.</summary>
-    class function Files: IAtlasTrackerFiles; static;
-    /// <summary>Angemeldeter Shellzugriff.</summary>
-    class function Shell: IAtlasTrackerShell; static;
+    /// <summary>Ohne Umsetzung; Use setzt sie.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Umsetzung setzen; nil löst sie. Ein laufender Aufruf wird nicht unterbrochen.</summary>
+    procedure Use(const AFiles: IAtlasTrackerFiles);
+    /// <inheritdoc/>
+    function FileExists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
+    function FolderExists(const AFolder: string): Boolean;
+    /// <inheritdoc/>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
+    function ReadHead(const AFileName: string; AMaxBytes: Integer; out AData: TBytes): Boolean;
+    /// <inheritdoc/>
+    function ReadTail(const AFileName: string; AMaxBytes: Integer; out AData: TBytes; out ACut: Boolean): Boolean;
+    /// <inheritdoc/>
+    function WriteText(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
+    function ReplaceText(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
+    function WriteBytes(const AFileName: string; const AData: TBytes): Boolean;
+    /// <inheritdoc/>
+    function DeleteFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
+    function DeleteFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
+    function RemoveEmptyFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
+    function ForceFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
+    function Files(const AFolder, AMask: string): TArray<string>;
+    /// <inheritdoc/>
+    function Folders(const AFolder: string): TArray<string>;
+    /// <inheritdoc/>
+    function WriteTime(const APath: string): TDateTime;
+    /// <inheritdoc/>
+    function Lock(const AFileName: string; AWaitMs: Integer): IInterface;
+    /// <inheritdoc/>
+    function Environment(const AName: string): string;
+    /// <inheritdoc/>
+    function TempFolder: string;
     /// <summary>AName in AFolder (nur Text, ohne Plattenzugriff); ohne AFolder AName.</summary>
     class function Join(const AFolder, AName: string): string; static;
   end;
 
-implementation
+  /// <summary>Shellzugriff des Moduls: reicht an die gesetzte Umsetzung weiter, ohne eine öffnet nichts.</summary>
+  TAtlasTrackerShell = class(TInterfacedObject, IAtlasTrackerShell)
+  strict private
+    /// <summary>Schützt FTarget.</summary>
+    FLock: TCriticalSection;
+    /// <summary>Gesetzte Umsetzung; nil ohne.</summary>
+    FTarget: IAtlasTrackerShell;
+    /// <summary>Gesetzte Umsetzung, ohne die leere (nie nil).</summary>
+    function Current: IAtlasTrackerShell;
+  public
+    /// <summary>Ohne Umsetzung; Use setzt sie.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Umsetzung setzen; nil löst sie.</summary>
+    procedure Use(const AShell: IAtlasTrackerShell);
+    /// <inheritdoc/>
+    function Open(const ATarget: string): Boolean;
+    /// <inheritdoc/>
+    function OpenFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
+    function Reveal(const AFileName: string): Boolean;
+  end;
 
-uses
-  System.SyncObjs;
+implementation
 
 type
   /// <summary>Leere Umsetzung ohne Anmeldung: findet nichts, schreibt nichts.</summary>
@@ -68,11 +126,6 @@ type
     function OpenFile(const AFileName: string): Boolean;
     function Reveal(const AFileName: string): Boolean;
   end;
-
-var
-  GLock: TCriticalSection;
-  GFiles: IAtlasTrackerFiles;
-  GShell: IAtlasTrackerShell;
 
 { TAtlasTrackerNoFiles }
 
@@ -190,29 +243,35 @@ end;
 
 { TAtlasTrackerFiles }
 
-class procedure TAtlasTrackerFiles.Install(const AFiles: IAtlasTrackerFiles; const AShell: IAtlasTrackerShell);
+constructor TAtlasTrackerFiles.Create;
 begin
-  GLock.Enter;
+  inherited Create;
+  FLock := TCriticalSection.Create;
+end;
+
+destructor TAtlasTrackerFiles.Destroy;
+begin
+  FLock.Free;
+  inherited;
+end;
+
+procedure TAtlasTrackerFiles.Use(const AFiles: IAtlasTrackerFiles);
+begin
+  FLock.Enter;
   try
-    GFiles := AFiles;
-    GShell := AShell;
+    FTarget := AFiles;
   finally
-    GLock.Leave;
+    FLock.Leave;
   end;
 end;
 
-class procedure TAtlasTrackerFiles.Uninstall;
+function TAtlasTrackerFiles.Current: IAtlasTrackerFiles;
 begin
-  Install(nil, nil);
-end;
-
-class function TAtlasTrackerFiles.Files: IAtlasTrackerFiles;
-begin
-  GLock.Enter;
+  FLock.Enter;
   try
-    Result := GFiles;
+    Result := FTarget;
   finally
-    GLock.Leave;
+    FLock.Leave;
   end;
   if Result = nil then
   begin
@@ -220,18 +279,95 @@ begin
   end;
 end;
 
-class function TAtlasTrackerFiles.Shell: IAtlasTrackerShell;
+function TAtlasTrackerFiles.FileExists(const AFileName: string): Boolean;
 begin
-  GLock.Enter;
-  try
-    Result := GShell;
-  finally
-    GLock.Leave;
-  end;
-  if Result = nil then
-  begin
-    Result := TAtlasTrackerNoShell.Create;
-  end;
+  Result := Current.FileExists(AFileName);
+end;
+
+function TAtlasTrackerFiles.FolderExists(const AFolder: string): Boolean;
+begin
+  Result := Current.FolderExists(AFolder);
+end;
+
+function TAtlasTrackerFiles.ReadText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := Current.ReadText(AFileName, AText);
+end;
+
+function TAtlasTrackerFiles.ReadHead(const AFileName: string; AMaxBytes: Integer; out AData: TBytes): Boolean;
+begin
+  Result := Current.ReadHead(AFileName, AMaxBytes, AData);
+end;
+
+function TAtlasTrackerFiles.ReadTail(const AFileName: string; AMaxBytes: Integer; out AData: TBytes;
+  out ACut: Boolean): Boolean;
+begin
+  Result := Current.ReadTail(AFileName, AMaxBytes, AData, ACut);
+end;
+
+function TAtlasTrackerFiles.WriteText(const AFileName, AText: string): Boolean;
+begin
+  Result := Current.WriteText(AFileName, AText);
+end;
+
+function TAtlasTrackerFiles.ReplaceText(const AFileName, AText: string): Boolean;
+begin
+  Result := Current.ReplaceText(AFileName, AText);
+end;
+
+function TAtlasTrackerFiles.WriteBytes(const AFileName: string; const AData: TBytes): Boolean;
+begin
+  Result := Current.WriteBytes(AFileName, AData);
+end;
+
+function TAtlasTrackerFiles.DeleteFile(const AFileName: string): Boolean;
+begin
+  Result := Current.DeleteFile(AFileName);
+end;
+
+function TAtlasTrackerFiles.DeleteFolder(const AFolder: string): Boolean;
+begin
+  Result := Current.DeleteFolder(AFolder);
+end;
+
+function TAtlasTrackerFiles.RemoveEmptyFolder(const AFolder: string): Boolean;
+begin
+  Result := Current.RemoveEmptyFolder(AFolder);
+end;
+
+function TAtlasTrackerFiles.ForceFolder(const AFolder: string): Boolean;
+begin
+  Result := Current.ForceFolder(AFolder);
+end;
+
+function TAtlasTrackerFiles.Files(const AFolder, AMask: string): TArray<string>;
+begin
+  Result := Current.Files(AFolder, AMask);
+end;
+
+function TAtlasTrackerFiles.Folders(const AFolder: string): TArray<string>;
+begin
+  Result := Current.Folders(AFolder);
+end;
+
+function TAtlasTrackerFiles.WriteTime(const APath: string): TDateTime;
+begin
+  Result := Current.WriteTime(APath);
+end;
+
+function TAtlasTrackerFiles.Lock(const AFileName: string; AWaitMs: Integer): IInterface;
+begin
+  Result := Current.Lock(AFileName, AWaitMs);
+end;
+
+function TAtlasTrackerFiles.Environment(const AName: string): string;
+begin
+  Result := Current.Environment(AName);
+end;
+
+function TAtlasTrackerFiles.TempFolder: string;
+begin
+  Result := Current.TempFolder;
 end;
 
 class function TAtlasTrackerFiles.Join(const AFolder, AName: string): string;
@@ -243,11 +379,57 @@ begin
   Result := IncludeTrailingPathDelimiter(AFolder) + AName;
 end;
 
-initialization
-  GLock := TCriticalSection.Create;
+{ TAtlasTrackerShell }
 
-finalization
-  TAtlasTrackerFiles.Uninstall;
-  FreeAndNil(GLock);
+constructor TAtlasTrackerShell.Create;
+begin
+  inherited Create;
+  FLock := TCriticalSection.Create;
+end;
+
+destructor TAtlasTrackerShell.Destroy;
+begin
+  FLock.Free;
+  inherited;
+end;
+
+procedure TAtlasTrackerShell.Use(const AShell: IAtlasTrackerShell);
+begin
+  FLock.Enter;
+  try
+    FTarget := AShell;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TAtlasTrackerShell.Current: IAtlasTrackerShell;
+begin
+  FLock.Enter;
+  try
+    Result := FTarget;
+  finally
+    FLock.Leave;
+  end;
+  if Result = nil then
+  begin
+    Result := TAtlasTrackerNoShell.Create;
+  end;
+end;
+
+function TAtlasTrackerShell.Open(const ATarget: string): Boolean;
+begin
+  Result := Current.Open(ATarget);
+end;
+
+function TAtlasTrackerShell.OpenFile(const AFileName: string): Boolean;
+begin
+  Result := Current.OpenFile(AFileName);
+end;
+
+function TAtlasTrackerShell.Reveal(const AFileName: string): Boolean;
+begin
+  Result := Current.Reveal(AFileName);
+end;
 
 end.

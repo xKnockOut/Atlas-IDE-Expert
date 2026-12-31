@@ -23,6 +23,11 @@ type
   private class var
     FMarks: IAtlasLineChanges;
     FHooks: TAtlasBlameHooks;
+  private
+    /// <summary>Marken einsetzen; nil nimmt sie zurück.</summary>
+    class procedure Bind(const AMarks: IAtlasLineChanges); static;
+    /// <summary>Haken einsetzen bzw. mit Default(TAtlasBlameHooks) entfernen; meldet es den Marken.</summary>
+    class procedure SetBlameHooks(const AHooks: TAtlasBlameHooks); static;
   public
     /// <summary>Vergisst Marken und Haken beim Entladen.</summary>
     class destructor Destroy;
@@ -33,15 +38,10 @@ type
     /// Marken.</summary>
     class function ProvideBlameHooks(const AScope: IAtlasModuleScope;
       const AHooks: TAtlasBlameHooks): IAtlasRegistration; static;
-    /// <summary>Marken einsetzen; nil nimmt sie zurück. Module nehmen Provide.</summary>
-    class procedure Bind(const AMarks: IAtlasLineChanges); static;
     /// <summary>Angemeldete Marken oder ein Null-Objekt (keine Marken, keine Wirkung).</summary>
     class function Current: IAtlasLineChanges; static;
     /// <summary>True, wenn ein Modul seine Marken angemeldet hat.</summary>
     class function Available: Boolean; static;
-    /// <summary>Haken einsetzen bzw. mit Default(TAtlasBlameHooks) entfernen; meldet es den Marken. Module nehmen
-    /// ProvideBlameHooks.</summary>
-    class procedure SetBlameHooks(const AHooks: TAtlasBlameHooks); static;
     /// <summary>Abgelegte Haken des Trackers; leer ohne.</summary>
     class function BlameHooks: TAtlasBlameHooks; static;
   end;

@@ -93,8 +93,8 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Mehr als die Wartezeit nach einer Eingabe.</summary>
@@ -150,10 +150,10 @@ begin
   FHostRef := FHost;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Host := FHostRef;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FShown := 0;
   FGroup := TAtlasPaletteGroup.None;
-  FSearch := TAtlasIdeIssueSearch.Create(Hooks);
+  FSearch := TAtlasIdeIssueSearch.Create(Hooks, TTrackerTestEnvironment.Current);
   FSearchRef := FSearch;
 end;
 
@@ -163,7 +163,7 @@ begin
   FHost.OnTick := nil;
   FSearch := nil;
   FSearchRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FHost := nil;
   FHostRef := nil;
   FGroup := TAtlasPaletteGroup.None;

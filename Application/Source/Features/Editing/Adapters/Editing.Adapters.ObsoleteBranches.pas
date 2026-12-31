@@ -63,7 +63,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.VersionBranches,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.ObsoleteBranches,
+  Editing.Internals.ObsoleteBranches,
   Editing.Internals.WorkspaceChanges;
 
 {$SCOPEDENUMS ON}
