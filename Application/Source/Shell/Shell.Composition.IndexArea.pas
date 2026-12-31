@@ -16,8 +16,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Diagnostics.Anonymizer,
-  Lsp.WorkspaceFolders,
-  Lsp.IdeUnits,
+  Lsp.Adapters.WorkspaceFolders,
+  Lsp.Adapters.IdeUnits,
   Shell.Composition.Core,
   Shell.Composition.DiagnosticsArea;
 
@@ -95,8 +95,8 @@ uses
   System.StrUtils,
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.IdeIndex,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Pascal.Preprocessor,
+  Atlas.Common.Architecture.Contract,
   Core.Workspace;
 
 { TShellIndexArea }

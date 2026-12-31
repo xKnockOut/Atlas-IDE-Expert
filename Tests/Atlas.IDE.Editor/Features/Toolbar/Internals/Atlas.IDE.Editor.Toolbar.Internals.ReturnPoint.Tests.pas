@@ -41,7 +41,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint;

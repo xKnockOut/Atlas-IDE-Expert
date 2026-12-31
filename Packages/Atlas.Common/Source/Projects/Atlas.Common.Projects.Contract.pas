@@ -72,6 +72,17 @@ type
 
   EProjectError = class(Exception);
 
+  /// <summary>Eine Datei des Builds: Unit oder Include-Datei.</summary>
+  TFingerprintFile = record
+    Path: string;
+    /// <summary>Hash des Inhalts; '' = fehlt.</summary>
+    Hash: string;
+    /// <summary>Name der Unit; '' bei einer Include-Datei.</summary>
+    UnitName: string;
+    /// <summary>Include-Datei: Namen der Units, die sie einbinden.</summary>
+    UsedBy: TArray<string>;
+  end;
+
 implementation
 
 end.

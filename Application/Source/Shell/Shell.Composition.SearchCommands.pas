@@ -17,7 +17,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
-  Lsp.CoChange,
+  Lsp.Adapters.CoChange,
   Lsp.Contract.Search;
 
 type
@@ -43,12 +43,9 @@ type
   private
     /// <summary>Befehle der Suche in der Reihenfolge ihrer Anmeldung.</summary>
     FFeatures: TArray<IServerCommandFeature>;
-    /// <summary>Befehl atlas.server.coChange.</summary>
-    FCoChange: TLspCoChange;
   public
     /// <summary>Suchbefehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSearchServices);
-    destructor Destroy; override;
     /// <summary>Lesende Befehle, nebenläufig: Die Suchleiste fragt bei jedem Tastendruck, eine Frage liest beim
     /// ersten Mal alle Projekt-Units.</summary>
     procedure RegisterCommands(ACommands: TLspCommands);
@@ -77,31 +74,19 @@ begin
     TLspOutputSearch.Create(AServices.Index, AServices.ReadText, AServices.Indexing),
     TLspConstantValue.Create(AServices.Index),
     TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles),
-    TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout));
-  FCoChange := TLspCoChange.Create(AServices.CoChange);
-end;
-
-destructor TShellSearchCommands.Destroy;
-begin
-  FreeAndNil(FCoChange);
-  inherited;
+    TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout),
+    TLspCoChange.Create(AServices.CoChange));
 end;
 
 procedure TShellSearchCommands.RegisterCommands(ACommands: TLspCommands);
 var
   mFeature: IServerCommandFeature;
-  mCoChange: TLspCoChange;
 begin
   for mFeature in FFeatures do
   begin
     mFeature.RegisterCommands(ACommands);
   end;
-  mCoChange := FCoChange;
-  ACommands.RegisterConcurrent(TLspCoChange.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mCoChange.Execute(AArguments);
-    end);
+
 end;
 
 end.

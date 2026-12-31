@@ -16,8 +16,8 @@ uses
   Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.Commands,
-  Lsp.Completion,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.DocumentSymbols,
   Editing.Formatting.Protocol,
   Editing.SlashMenu.Protocol;
 

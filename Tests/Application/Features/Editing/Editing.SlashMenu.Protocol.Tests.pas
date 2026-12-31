@@ -63,7 +63,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.Completion;
+  Lsp.Adapters.Completion;
 
 const
   cFileName = 'C:\P\Foo.pas';

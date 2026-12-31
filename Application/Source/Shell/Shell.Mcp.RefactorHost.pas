@@ -15,7 +15,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Lsp.Adapters.Commands,
-  Lsp.CodeActions,
+  Lsp.Adapters.CodeActions,
   Editing.Contract.CodeActions,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,

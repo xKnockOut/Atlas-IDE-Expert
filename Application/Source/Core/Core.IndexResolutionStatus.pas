@@ -134,6 +134,7 @@ uses
   Atlas.Common.Index.Gaps,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ResolutionCoverage.Report,
+  Atlas.Common.Architecture.Contract,
   Core.Linter.FindingsKeys;
 
 type

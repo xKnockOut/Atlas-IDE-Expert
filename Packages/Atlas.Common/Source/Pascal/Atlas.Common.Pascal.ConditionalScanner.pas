@@ -9,7 +9,7 @@
 /// steht in Missing.
 ///
 /// Die Zerlegung einer einzelnen Direktive (Name der Direktive, Symbole darin, ihre Stellen im Text) steht in
-/// Split und dient auch dem Hover über Symbole (#102, Lsp.ConditionalSymbols).</remarks>
+/// Split und dient auch dem Hover über Symbole (#102, Lsp.Internals.ConditionalSymbols).</remarks>
 unit Atlas.Common.Pascal.ConditionalScanner;
 
 interface

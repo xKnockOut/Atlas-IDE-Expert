@@ -1,6 +1,6 @@
 ﻿unit Shell.Composition.Refactorings.Types.Tests;
 
-// „Typ ändern“ (#2153) über die Befehle des Servers mit dem echten Datenfluss (Lsp.DataFlow): Das Feld bekommt
+// „Typ ändern“ (#2153) über die Befehle des Servers mit dem echten Datenfluss (Lsp.Adapters.DataFlow): Das Feld bekommt
 // seinen Wert aus dem Parameter des Setters und gibt ihn an FKlein weiter; Vorbereitung und Änderung erreichen alle
 // samt Rumpf, die Einstellung schaltet die Code-Aktion. Bleibt FKlein abgewählt, meldet die Prüfung mit den Regeln
 // „Compiler vorab“ die Verengung (narrowing-assignment).

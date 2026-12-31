@@ -28,7 +28,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.LanguageFeatures,
-  Lsp.InlayHints,
+  Lsp.Adapters.InlayHints,
   Atlas.Common.Pascal.GuardFree,
   Atlas.Tests.SmallStack;
 

@@ -48,7 +48,7 @@ uses
   Lsp.Adapters.OutputSearch,
   Lsp.Adapters.ConstantValue,
   Lsp.Adapters.LoadedLibraries,
-  Lsp.CoChange,
+  Lsp.Adapters.CoChange,
   Lsp.Adapters.HistorySearch;
 
 { TShellSearchCommandsTests }

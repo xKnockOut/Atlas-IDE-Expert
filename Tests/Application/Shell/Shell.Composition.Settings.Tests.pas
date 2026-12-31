@@ -40,8 +40,7 @@ implementation
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Severity.Contract,
-  Lsp.Highlight.Settings;
+  Atlas.Common.Severity.Contract;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -123,7 +122,9 @@ begin
   Assert.AreEqual('', mRoot);
   Assert.AreEqual(Ord(TRuleSeverity.Off), Ord(mSettings.RuleSeverity('magic-number', TRuleSeverity.Warning)),
     'global und Editor gelten auch ohne Arbeitsbereich');
-  Assert.AreEqual(THighlightSettings.Default.BlockPairs, FSettings.Highlight('file:///x/a.pas').BlockPairs);
+  mSettings := FSettings.SettingsFunc()('file:///x/a.pas');
+  Assert.AreEqual(Ord(TRuleSeverity.Off), Ord(mSettings.RuleSeverity('magic-number', TRuleSeverity.Warning)),
+    'dieselben Einstellungen für das Feature Lsp');
   FSettings.StringLiteral('file:///x/a.pas', mMultiline);
   Assert.AreEqual('file:///x/a.pas', FAskedUri);
 end;

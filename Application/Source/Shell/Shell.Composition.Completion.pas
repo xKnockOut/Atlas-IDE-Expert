@@ -13,13 +13,11 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Contract,
-  Lsp.Documentation,
-  Lsp.ConditionalSymbols,
   Editing.Refactorings,
-  Lsp.Completion,
-  Lsp.Completion.Hooks,
-  Lsp.SignatureHelp,
-  Lsp.ExpressionCompletion,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Adapters.ExpressionCompletion,
+  Lsp.Contract.Editor,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Semantics.Contract;
@@ -48,12 +46,12 @@ type
     RuleIdsFor: TSlashRuleIdsFunc;
     /// <summary>Präfix der Namensvorschläge (#452).</summary>
     NamingFor: TCompletionNamingFunc;
-    /// <summary>Für completionItem/resolve (Detailpanel von Atlas, #405); Anzeige von XMLDoc (#654).</summary>
-    HintsFor: TDocHintsProvider;
+    /// <summary>Einstellungen je Datei.</summary>
+    SettingsFor: TLspSettingsFunc;
     /// <summary>„Parameter abgleichen“ in ///-Blöcken (#88) hängt an completeBlocks.docComment.</summary>
     DocCommentsFor: TCompletionEnabledFunc;
-    /// <summary>Bedingte Symbole in {$IFDEF } und Co. (#102).</summary>
-    SymbolsFor: TConditionalContextFunc;
+    /// <summary>Projekt und Symbole je Datei, für Direktiven (#102).</summary>
+    DirectivesFor: TLspDirectiveSourceFunc;
     /// <summary>Teilergebnisse (#616) als $/progress.</summary>
     Notify: TCompletionNotifyProc;
     /// <summary>Zeiten je Anfrage im Debug-Protokoll.</summary>
@@ -119,7 +117,8 @@ begin
   FCompletion := TLspCompletion.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
   WireCallbacks;
   // Ausdrücke in den Debug-Dialogen (#538) mit denselben Einträgen wie im Editor.
-  FExpressionCompletion := TLspExpressionCompletion.Create(FServices.Documents, FCompletion);
+  FExpressionCompletion := TLspExpressionCompletion.Create(FServices.Documents,
+    FCompletion.CompleteFunc());
 end;
 
 destructor TShellCompletion.Destroy;
@@ -217,9 +216,9 @@ begin
   FCompletion.Hooks.UnitFilesFor := FServices.UnitFilesFor;
   FCompletion.Hooks.LibraryNamesFor := FServices.LibraryNamesFor;
   FCompletion.Hooks.FormatRoutinesFor := FServices.FormatRoutinesFor;
-  FCompletion.Hooks.HintsFor := FServices.HintsFor;
+  FCompletion.Hooks.ServerSettingsFor := FServices.SettingsFor;
   FCompletion.Hooks.DocCommentsFor := FServices.DocCommentsFor;
-  FCompletion.Hooks.SymbolsFor := FServices.SymbolsFor;
+  FCompletion.UseDirectives(FServices.SettingsFor, FServices.DirectivesFor);
   FCompletion.Hooks.ReadText := FServices.ReadText;
   FCompletion.Hooks.Notify := FServices.Notify;
   FCompletion.Hooks.Log := FServices.Log;

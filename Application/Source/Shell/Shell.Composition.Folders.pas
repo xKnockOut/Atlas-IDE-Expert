@@ -24,7 +24,7 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Index.IdeProject,
-  Lsp.WorkspaceFolders,
+  Lsp.Adapters.WorkspaceFolders,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,

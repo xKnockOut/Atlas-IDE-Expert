@@ -133,7 +133,7 @@ uses
   Atlas.Common.Projects.GroupProjects,
   System.SysUtils,
   System.Math,
-  Lsp.WorkspaceFolders,
+  Lsp.Adapters.WorkspaceFolders,
   Core.LibrarySources,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,

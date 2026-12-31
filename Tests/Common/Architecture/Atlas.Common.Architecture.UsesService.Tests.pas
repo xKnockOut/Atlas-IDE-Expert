@@ -37,7 +37,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesService,
-  Atlas.Common.Architecture.UsesGraph.Tests;
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.Contract;
 
 const
   /// <summary>So lange wartet ein Test höchstens auf den Hintergrund.</summary>

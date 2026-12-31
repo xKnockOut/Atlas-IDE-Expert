@@ -10,7 +10,7 @@
 /// Die Meldung schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); die Korrektur ersetzt es.
 /// Still ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht
 /// lesen lassen: Was sie definieren, ist unbekannt. Die Übersicht über alle Symbole eines Projekts liefert der Befehl
-/// atlas.server.conditionalSymbols (Lsp.ConditionalOverview).
+/// atlas.server.conditionalSymbols (Lsp.Adapters.ConditionalOverview).
 /// </remarks>
 unit Rules.Internals.Builtin.UndefinedConditional;
 

@@ -56,7 +56,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Dfm.Navigation,
-  Lsp.FormFiles;
+  Lsp.Internals.FormFiles;
 
 const
   cForm =

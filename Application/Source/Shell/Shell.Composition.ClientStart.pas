@@ -26,16 +26,19 @@ implementation
 
 uses
   System.SysUtils,
-  Lsp.WorkspaceFolders,
-  Lsp.ConfigurationProtocol,
-  Lsp.Hover,
-  Lsp.Completion,
-  Lsp.Completion.Details;
+  Lsp.Adapters.WorkspaceFolders,
+  Lsp.Providers.ClientSettings,
+  Lsp.Adapters.Hover,
+  Lsp.Adapters.Completion,
+  Lsp.Contract.Editor;
 
 { TShellClientStart }
 
 class procedure TShellClientStart.ApplyClientInfo(AParts: TShellParts; const AParams: TJSONObject);
+var
+  mSettings: ILspClientSettings;
 begin
+  mSettings := TLspClientSettings.Create;
   if AParams <> nil then
   begin
     // Name des Clients für die Anmeldung am Index-Cache (#62); vor dem Anlegen der Arbeitsbereiche.
@@ -45,7 +48,7 @@ begin
       AParams.GetValue<string>('clientInfo.version', ''));
   end;
   // Sprache des Clients (#1458) vor SetEditorSettings, das die Sprache der Texte wählt.
-  AParts.Core.Settings.SetClientLocale(TLspClientLocale.FromInitialize(AParams));
+  AParts.Core.Settings.SetClientLocale(mSettings.Locale(AParams));
   // Der neue Client erfährt, was nach Abstürzen übersprungen wird.
   AParts.Protocol.CrashCases.Announce;
   // Editor-Ebene: initializationOptions.settings.atlas wie bei didChangeConfiguration, schon vor dem
@@ -54,7 +57,7 @@ begin
   if AParams <> nil then
   begin
     AParts.Core.Settings.SetEditorSettings(
-      TLspConfigurationProtocol.EditorSettingsFromParams(AParams.GetValue('initializationOptions')));
+      mSettings.EditorSettings(AParams.GetValue('initializationOptions')));
   end
   else
   begin
@@ -65,7 +68,7 @@ begin
   // Code-Vorlagen mit Platzhaltern nur an Clients mit snippetSupport (#51).
   AParts.CodeArea.Completion.Completion.Hooks.SnippetSupport := TLspCompletion.ClientSupportsSnippets(AParams);
   AParts.CodeArea.Completion.Completion.Hooks.DocumentationMarkdown :=
-    TCompletionDetails.ClientPrefersMarkdown(AParams);
+    TLspCompletion.ClientPrefersMarkdown(AParams);
 end;
 
 class procedure TShellClientStart.Initialized(AParts: TShellParts);

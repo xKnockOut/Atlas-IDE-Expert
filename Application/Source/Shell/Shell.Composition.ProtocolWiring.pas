@@ -40,7 +40,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Documents.Uris,
-  Lsp.TextDocumentSync,
+  Lsp.Adapters.TextDocumentSync,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Contract,

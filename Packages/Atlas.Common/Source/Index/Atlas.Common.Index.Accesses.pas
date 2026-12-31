@@ -1,7 +1,7 @@
 ﻿/// <summary>Art einer Verwendung aus dem Syntaxbaum (#2994): lesen, schreiben, aufrufen, Adresse oder Typverweis,
 /// gemeinsam für Index, Hervorhebung und Referenzsuche.</summary>
 /// <remarks>
-/// Gemeinsam für den Index (Extractor), das Hervorheben in der Datei (Lsp.DocumentHighlights) und die Referenzsuche
+/// Gemeinsam für den Index (Extractor), das Hervorheben in der Datei (Lsp.Adapters.DocumentHighlights) und die Referenzsuche
 /// (Semantics.References); vorher erkannte nur das Hervorheben eine Zuweisung, und das am Token danach.
 ///
 /// - Schreiben: linke Seite einer Zuweisung (auch über Index, A[I] := …), Laufvariable von for und for-in,

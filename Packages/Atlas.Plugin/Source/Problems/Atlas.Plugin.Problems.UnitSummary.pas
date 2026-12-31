@@ -41,7 +41,7 @@ type
 
   TAtlasUnitSummaryPlan = class
   public const
-    /// <summary>Endung der Ergebnis-Id eines Teilergebnisses des Servers (Lsp.PullDiagnostics).</summary>
+    /// <summary>Endung der Ergebnis-Id eines Teilergebnisses des Servers (Lsp.Adapters.PullDiagnostics).</summary>
     cPartialSuffix = ':partial';
   public
     /// <summary>Ist AResultId die einer vollständigen Prüfung (nicht leer, kein Teilergebnis)?</summary>

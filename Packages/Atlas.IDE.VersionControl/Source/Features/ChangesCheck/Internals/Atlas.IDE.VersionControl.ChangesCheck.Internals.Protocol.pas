@@ -1,6 +1,6 @@
 ﻿/// <summary>JSON von atlas.server.checkChanges (#2585): Argumente bauen, Antwort lesen.</summary>
 /// <remarks>Ohne VCL, Open Tools API und Zustand. Was die Felder bedeuten, steht im Vertrag des Features; die Form gibt
-/// der Server vor (Lsp.ChangesCheck).</remarks>
+/// der Server vor (Lsp.Adapters.ChangesCheck).</remarks>
 unit Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol;
 
 interface

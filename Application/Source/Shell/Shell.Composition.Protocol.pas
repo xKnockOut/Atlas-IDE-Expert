@@ -16,7 +16,7 @@ uses
   Atlas.Common.JsonRpc.RecentMessages,
   Atlas.Common.Documents.Contract,
   Lsp.Contract,
-  Lsp.Lifecycle,
+  Lsp.Adapters.Lifecycle,
   Core.CrashCases;
 
 type
@@ -100,6 +100,7 @@ begin
   FDispatcher.OnRequestFailed := RequestFailed;
   FLifecycle := TLspLifecycle.Create(TProductVersion.cName, TProductVersion.cVersion, FServices.Capabilities);
   FLifecycle.Attach(FDispatcher);
+  FDispatcher.Guard := FLifecycle.Guard();
   // Ändert der Client ein Dokument, sind laufende Anfragen dazu überholt (#283).
   FDispatcher.PendingRequests.AddContentChangeMethod('textDocument/didChange');
 end;

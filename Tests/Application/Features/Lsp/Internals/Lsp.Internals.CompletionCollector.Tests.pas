@@ -39,7 +39,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -48,9 +48,9 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Lsp.Internals.CompletionCollector,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.Completion.TestSupport,
   Atlas.Common.Completion.Request,
   Lsp.Internals.CompletionCollector.Conversions,
   Lsp.Internals.CompletionCollector.Imports,

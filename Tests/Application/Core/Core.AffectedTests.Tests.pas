@@ -48,7 +48,6 @@ uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Configuration.Contract,
@@ -57,7 +56,8 @@ uses
   Core.AffectedTests,
   Core.VersionControlChanges,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Testing.Settings;
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Architecture.Contract;
 
 const
   cTestProgram =

@@ -1,6 +1,6 @@
 ﻿/// <summary>Vollständige inherited-Aufrufe (#482) nach "inherited " vor den Namen der Vorfahrmethoden; die Teile ohne
 /// Namensauflösung stehen in Lsp.Internals.CompletionInherited.</summary>
-/// <remarks>Teil der Vervollständigung (Lsp.Completion).</remarks>
+/// <remarks>Teil der Vervollständigung (Lsp.Adapters.Completion).</remarks>
 unit Lsp.Internals.Completion.InheritedCalls;
 
 interface

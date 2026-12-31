@@ -60,7 +60,7 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.CancelAfter,
   Atlas.Text.Json,
-  Lsp.ChangesCheck,
+  Lsp.Adapters.ChangesCheck,
   Rules.Contract.CheckContext;
 
 const

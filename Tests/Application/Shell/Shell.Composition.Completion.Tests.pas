@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract;
 
 const

@@ -107,7 +107,7 @@ uses
   Mcp.Internals.Confirm,
   Mcp.Internals.EditTools,
   Atlas.Tests.SourceText,
-  Lsp.References;
+  Lsp.Adapters.References;
 
 const
   cKundenFile = 'C:\P\Kunden.pas';

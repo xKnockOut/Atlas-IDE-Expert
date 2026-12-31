@@ -8,7 +8,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Providers.SyntaxDiagnostics,
   Shell.Composition.Core,
   Shell.Composition.Parts,
   Shell.Composition.Workspaces,

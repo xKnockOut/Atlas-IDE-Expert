@@ -67,8 +67,8 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Lsp.PullDiagnostics,
-  Lsp.SyntaxDiagnostics;
+  Lsp.Adapters.PullDiagnostics,
+  Lsp.Providers.SyntaxDiagnostics;
 
 type
   /// <summary>Schreibt mit, was der Befund-Cache gemeldet bekommt.</summary>

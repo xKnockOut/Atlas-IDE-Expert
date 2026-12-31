@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -43,9 +43,9 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Internals.CompletionJson,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Lsp.Contract,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Settings;

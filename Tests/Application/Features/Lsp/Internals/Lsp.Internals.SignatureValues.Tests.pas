@@ -4,7 +4,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.SignatureHelp;
+  Lsp.Adapters.SignatureHelp;
 
 type
   /// <summary>Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584).</summary>
@@ -44,6 +44,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Internals.SignatureValues,
+  Lsp.Internals.SignatureHelp,
   Atlas.Tests.SourceText;
 
 const
@@ -88,7 +89,7 @@ begin
   try
     mTree := TSyntaxTreeCache.Parse(AText);
     try
-      Result := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(mResolver, mIndex, mTree, AText, cFile, nil),
+      Result := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(mResolver, mIndex, mTree, AText, cFile, nil),
         TTestSource.PositionAfter(AText, AMarker));
     finally
       mTree.Free;
@@ -158,7 +159,7 @@ var
   mJson: TJSONValue;
   mValues: TJSONObject;
 begin
-  mJson := TLspSignatureHelp.ToJson(HelpAfter(cUnit, 'Show('));
+  mJson := TSignatureHelps.ToJson(HelpAfter(cUnit, 'Show('));
   try
     mValues := (mJson as TJSONObject).GetValue<TJSONArray>('signatures').Items[0].GetValue<TJSONObject>(
       'data.values');
@@ -168,7 +169,7 @@ begin
   finally
     mJson.Free;
   end;
-  mJson := TLspSignatureHelp.ToJson(HelpAfter(cUnit, 'Provide('));
+  mJson := TSignatureHelps.ToJson(HelpAfter(cUnit, 'Provide('));
   try
     Assert.IsNull((mJson as TJSONObject).GetValue<TJSONArray>('signatures').Items[0].FindValue('data.values'));
   finally

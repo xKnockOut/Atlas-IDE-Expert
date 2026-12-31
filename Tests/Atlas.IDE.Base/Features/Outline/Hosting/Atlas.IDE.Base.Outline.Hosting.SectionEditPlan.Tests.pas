@@ -51,7 +51,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Outline.VisibilitySections,

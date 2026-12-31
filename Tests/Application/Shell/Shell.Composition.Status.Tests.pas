@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.ServerStatus,
-  Lsp.WorkspaceCheck,
+  Lsp.Contract.Diagnostics,
   Core.Workspace,
   Shell.Composition.Contract,
   Shell.Composition.Status.Contract,

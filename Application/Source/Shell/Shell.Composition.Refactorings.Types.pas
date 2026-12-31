@@ -2,7 +2,7 @@
 /// <remarks>
 /// Internals-Rolle Shell: Refactorings an Typen und Routinen: Typ-Alias einführen und auflösen, Namenstabellen zu
 /// Aufzählungen anlegen und nachziehen, Überladung anlegen, Typ ändern über den Datenfluss (#2153; die Kanten
-/// kommen aus Lsp.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).</remarks>
+/// kommen aus Lsp.Adapters.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).</remarks>
 unit Shell.Composition.Refactorings.Types;
 
 interface
@@ -12,25 +12,25 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
+  Lsp.Adapters.EnumTableCommands,
   Editing.ChangeType.Protocol,
   Shell.Composition.Refactorings.Services;
 
 type
   TShellTypeRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Befehle zu Namenstabellen von Aufzählungen; die Befehlstabelle hält sie nicht.</summary>
+    FEnumTables: IServerCommandFeature;
+    /// <summary>Code-Aktionen zu Namenstabellen von Aufzählungen.</summary>
+    FEnumTableActions: TLspEnumTableCommands;
     /// <summary>Code-Aktionen zum Typ-Alias an APosition der Datei AUri.</summary>
     function TypeAliasActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
     /// <summary>Befehl „Typ-Alias einführen“.</summary>
     function TypeAlias(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl „Typ-Alias auflösen“.</summary>
     function InlineTypeAlias(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Code-Aktionen zu Namenstabellen von Aufzählungen an APosition.</summary>
-    function EnumTableActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
-    /// <summary>Befehl „Namenstabelle anlegen“.</summary>
-    function EnumTable(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl „Namenstabellen nachziehen“.</summary>
-    function EnumTablesSync(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Code-Aktionen „Überladung anlegen“ an APosition.</summary>
     function OverloadActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
     /// <summary>Befehl „Überladung anlegen“.</summary>
@@ -44,6 +44,8 @@ type
     /// <summary>Befehl „Typ ändern“.</summary>
     function ChangeType(const AArguments: TJSONArray): TJSONValue;
   public
+    /// <summary>Teil der Refactorings mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TShellRefactoringServices);
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
   end;
@@ -62,25 +64,22 @@ uses
   Rules.Contract.CheckContext,
   Editing.TypeAlias,
   Editing.ChangeType,
-  Lsp.DataFlow,
+  Lsp.Adapters.DataFlow,
   Atlas.Common.JsonRpc.Positions,
   Editing.TypeAlias.Protocol,
-  Lsp.EnumTables,
   Editing.Overloads.Protocol,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Contract;
 
 type
 {$SCOPEDENUMS ON}
-  TTypeRefactoringText = (TypeAlias, ResolveAlias, EnumTables, UpdateTables, Overloads, ChangeType);
+  TTypeRefactoringText = (TypeAlias, ResolveAlias, Overloads, ChangeType);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TTypeRefactoringText] of TAtlasText = (
     (De: 'Typ-Alias einführen'; En: 'Introduce type alias'),
     (De: 'Alias auflösen'; En: 'Resolve alias'),
-    (De: 'Namenstabelle anlegen'; En: 'Create name table'),
-    (De: 'Tabellen nachziehen'; En: 'Update tables'),
     (De: 'Überladung anlegen'; En: 'Create overload'),
     (De: 'Typ ändern'; En: 'Change type'));
 
@@ -265,12 +264,21 @@ end;
 
 { TShellTypeRefactorings }
 
+constructor TShellTypeRefactorings.Create(const AServices: TShellRefactoringServices);
+var
+  mTables: TLspEnumTableCommands;
+begin
+  inherited Create(AServices);
+  mTables := TLspEnumTableCommands.Create(BaseServices(AServices), AServices.SettingsFor, AServices.ProjectFiles);
+  FEnumTables := mTables;
+  FEnumTableActions := mTables;
+end;
+
 procedure TShellTypeRefactorings.Register(ACommands: TLspCommands);
 begin
   ACommands.Register(TTypeAliasProtocol.cApplyCommand, TypeAlias);
   ACommands.Register(TTypeAliasProtocol.cInlineApplyCommand, InlineTypeAlias);
-  ACommands.Register(TLspEnumTables.cApplyCommand, EnumTable);
-  ACommands.Register(TLspEnumTables.cSyncApplyCommand, EnumTablesSync);
+  FEnumTables.RegisterCommands(ACommands);
   ACommands.Register(TOverloadsProtocol.cApplyCommand, CreateOverload);
   ACommands.Register(TChangeTypeProtocol.cPrepareCommand, ChangeTypePrepare);
   ACommands.Register(TChangeTypeProtocol.cApplyCommand, ChangeType);
@@ -279,7 +287,7 @@ end;
 function TShellTypeRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
 begin
   Result := TypeAliasActions(AUri, ARange.StartPos);
-  Result := Result + EnumTableActions(AUri, ARange.StartPos);
+  Result := Result + FEnumTableActions.Actions(AUri, ARange);
   Result := Result + OverloadActions(AUri, ARange.StartPos);
   Result := Result + ChangeTypeActions(AUri, ARange.StartPos);
 end;
@@ -374,82 +382,6 @@ begin
     mResolver.Free;
   end;
   Log(Format('Alias auflösen: %d Stellen, %d Dateien, %d Warnungen', [Number(mAnswer, 'places'),
-    Number(mAnswer, 'files'), Count(mAnswer, 'warnings')]));
-  Result := mAnswer;
-end;
-
-function TShellTypeRefactorings.EnumTableActions(const AUri: string;
-  const APosition: TTextPosition): TArray<TJSONObject>;
-var
-  mDocument: ITextDocument;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-begin
-  Result := nil;
-  if not TryOpen(AUri, Settings(AUri).EnumTables, ['.pas', '.dpr'], mDocument) then
-  begin
-    Exit;
-  end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
-  mResolver := NewResolver;
-  try
-    mResolver.PinTree(mShared.Tree, TDocumentUris.ToPath(AUri));
-    try
-      Result := TLspEnumTables.Actions(mResolver, Index, mShared.Tree, mDocument.Text, AUri, APosition);
-    finally
-      mResolver.UnpinTree;
-    end;
-  finally
-    mResolver.Free;
-  end;
-end;
-
-function TShellTypeRefactorings.EnumTable(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mSettings: TRefactoringSettings;
-  mDocument: ITextDocument;
-  mContext: TEnumTablesContext;
-begin
-  // Argumente: URI, Position, Name, Stelle.
-  Require(AArguments, ['uri', 'position', 'name', 'placement']);
-  mUri := AArguments.Items[0].Value;
-  mSettings := Settings(mUri);
-  mDocument := Open(mUri, mSettings.EnumTables, Disabled(cTexts[TTypeRefactoringText.EnumTables].Text,
-    'refactoring.enumTables'));
-  mContext := Default(TEnumTablesContext);
-  mContext.ResourceStrings := mSettings.EnumTablesResourceStrings;
-  Result := TLspEnumTables.Execute(TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, nil).Tree,
-    TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1])),
-    AArguments.Items[2].Value, Trim(AArguments.Items[3].Value), mContext);
-  Log('Namenstabelle angelegt');
-end;
-
-function TShellTypeRefactorings.EnumTablesSync(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mDocument: ITextDocument;
-  mResolver: TNameResolver;
-  mAnswer: TJSONObject;
-  mContext: TEnumTablesContext;
-begin
-  // Argumente: URI, Position des Typnamens.
-  Require(AArguments, ['uri', 'position']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri, Settings(mUri).EnumTables, Disabled(cTexts[TTypeRefactoringText.UpdateTables].Text,
-    'refactoring.enumTables'));
-  mContext := Default(TEnumTablesContext);
-  mContext.Index := Index;
-  mContext.Files := ProjectFiles;
-  mContext.ReadText := Reader;
-  mResolver := NewResolver;
-  try
-    mAnswer := TLspEnumTables.Sync(mResolver, TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1])), mContext);
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Tabellen nachziehen: %d Stellen, %d Dateien, %d Warnungen', [Number(mAnswer, 'places'),
     Number(mAnswer, 'files'), Count(mAnswer, 'warnings')]));
   Result := mAnswer;
 end;

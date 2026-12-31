@@ -31,8 +31,8 @@ uses
   System.SysUtils,
   System.JSON,
   Lsp.Adapters.Commands,
-  Lsp.Metrics,
-  Lsp.Todos;
+  Lsp.Adapters.Metrics,
+  Lsp.Adapters.Todos;
 
 { TShellAnalysisTests }
 

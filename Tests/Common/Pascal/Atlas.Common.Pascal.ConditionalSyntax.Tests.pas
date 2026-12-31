@@ -88,7 +88,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Rules.Internals.Checker,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Providers.SyntaxDiagnostics,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Contract;
 

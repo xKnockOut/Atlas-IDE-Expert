@@ -1,8 +1,10 @@
 ﻿/// <summary>„Erklären an der Stelle“: Befehl atlas.server.explainCompilerMessage mit sicheren Korrekturen.</summary>
 /// <remarks>
 /// Internals-Rolle Shell: „Erklären an der Stelle“ (#2618): meldet den Befehl atlas.server.explainCompilerMessage an
-/// (Lsp.CompilerExplain), dazu die sicheren Korrekturen über alle Dateien (#2631, atlas.server.fixCompilerMessages,
-/// Lsp.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des Hosts; die
+/// (Lsp.Adapters.CompilerExplain), dazu die sicheren Korrekturen über alle Dateien (#2631,
+/// atlas.server.fixCompilerMessages,
+/// Lsp.Adapters.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des
+/// Hosts; die
 /// Auswertung macht dieselbe Funktion wie das MCP-Werkzeug explain_compiler_message (TCompilerExplainer). Die
 /// Korrekturen sind die des Editors (Editing.CompilerFixes) mit dem Index der Datei: E2003 kennt die Units, die den
 /// Namen deklarieren, und ist nur mit genau einer Unit sicher.</remarks>
@@ -14,24 +16,21 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Lsp.Adapters.Commands,
-  Lsp.CompilerExplain,
-  Lsp.CompilerBulkFix,
+  Lsp.Adapters.CompilerExplain,
   Atlas.Common.Compiler.Explain,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Shell.Composition.Refactorings.Services;
 
 type
   TShellExplainRefactorings = class(TShellRefactoringPart)
   private
-    /// <summary>Der Befehl; lebt so lange wie der Teil.</summary>
-    FCommand: TLspCompilerExplain;
-    /// <summary>Der Befehl für die Korrekturen über Dateien.</summary>
-    FBulk: TLspCompilerBulkFix;
+    /// <summary>Erklären und Korrekturen über Dateien; die Befehlstabelle hält sie nicht.</summary>
+    FFeatures: TArray<IServerCommandFeature>;
     /// <summary>Korrekturen des Editors zu einer Meldung, mit den Units des Index der Datei (E2003).</summary>
     function IndexedFixes(const AText: string; const AQuery: TCompilerFixQuery): TArray<TCompilerSafeFix>;
     /// <summary>Dienste für die Erklärung: Leser, Korrekturen und Regeln.</summary>
     function Services: TLspCompilerExplainServices;
   public
-    destructor Destroy; override;
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
   end;
@@ -39,23 +38,16 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Contract,
   Editing.CompilerFixes,
-  Shell.Composition.Rules;
+  Shell.Composition.Rules,
+  Lsp.Adapters.CompilerBulkFix;
 
 { TShellExplainRefactorings }
-
-destructor TShellExplainRefactorings.Destroy;
-begin
-  FreeAndNil(FBulk);
-  FreeAndNil(FCommand);
-  inherited;
-end;
 
 function TShellExplainRefactorings.IndexedFixes(const AText: string; const AQuery: TCompilerFixQuery):
   TArray<TCompilerSafeFix>;
@@ -110,25 +102,14 @@ end;
 
 procedure TShellExplainRefactorings.Register(ACommands: TLspCommands);
 var
-  mCommand: TLspCompilerExplain;
-  mBulk: TLspCompilerBulkFix;
+  mFeature: IServerCommandFeature;
 begin
-  FreeAndNil(FBulk);
-  FreeAndNil(FCommand);
-  FCommand := TLspCompilerExplain.Create(Services);
-  FBulk := TLspCompilerBulkFix.Create(Services);
-  mCommand := FCommand;
-  mBulk := FBulk;
-  ACommands.Register(TLspCompilerExplain.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mCommand.Execute(AArguments);
-    end);
-  ACommands.Register(TLspCompilerBulkFix.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mBulk.Execute(AArguments);
-    end);
+  FFeatures := TArray<IServerCommandFeature>.Create(TLspCompilerExplain.Create(Services),
+    TLspCompilerBulkFix.Create(Services));
+  for mFeature in FFeatures do
+  begin
+    mFeature.RegisterCommands(ACommands);
+  end;
 end;
 
 function TShellExplainRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;

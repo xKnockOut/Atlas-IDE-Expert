@@ -35,7 +35,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Errors,
   Mcp.Internals.Server,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Grouping,
@@ -61,6 +60,7 @@ uses
   Atlas.Common.Pascal.DeclarationParts,
   Atlas.Text.Names,
   Atlas.Common.Architecture.Settings,
+  Atlas.Common.Architecture.Contract,
   Mcp.Internals.RefactorSession;
 
 type

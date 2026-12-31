@@ -16,7 +16,8 @@ uses
   Atlas.Common.Configuration.Workspace,
   Framework.Server,
   Shell.Composition.Workspaces,
-  Shell.Composition.Settings;
+  Shell.Composition.Settings,
+  Lsp.Contract.Editor;
 
 type
   /// <summary>Was die Einstellungsdateien von der Komposition brauchen.</summary>
@@ -34,6 +35,8 @@ type
   TShellConfiguration = class
   private
     FServices: TShellConfigurationServices;
+    /// <summary>Angaben des Clients zu seinen Einstellungen.</summary>
+    FClient: ILspClientSettings;
     FReplay: Boolean;
     FReplaySettingsFile: string;
     FGlobalSettingsFile: string;
@@ -77,7 +80,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
-  Lsp.ConfigurationProtocol,
+  Lsp.Providers.ClientSettings,
   Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Documents.Uris,
   Core.Bootstrap,
@@ -92,8 +95,9 @@ constructor TShellConfiguration.Create(const AServices: TShellConfigurationServi
 begin
   inherited Create;
   FServices := AServices;
+  FClient := TLspClientSettings.Create;
   FLooseConfiguration := TWorkspaceConfiguration.Create(FServices.Documents,
-    TLspConfigurationProtocol.Publisher(FServices.Transport),
+    TLspClientSettings.Publisher(FServices.Transport),
     function(const AFileName: string; out AText: string): Boolean
     begin
       AText := '';
@@ -132,7 +136,7 @@ procedure TShellConfiguration.DidChangeConfiguration(const AParams: TJSONValue);
 var
   mWorkspace: TCoreWorkspace;
 begin
-  FServices.Settings.SetEditorSettings(TLspConfigurationProtocol.EditorSettingsFromParams(AParams));
+  FServices.Settings.SetEditorSettings(FClient.EditorSettings(AParams));
   for mWorkspace in FServices.Workspaces.Items.ToArray do
   begin
     mWorkspace.Configuration.SetEditorSettings(FServices.Settings.EditorSettings);
@@ -141,7 +145,7 @@ end;
 
 procedure TShellConfiguration.Attach(ADispatcher: TJsonRpcDispatcher);
 begin
-  ADispatcher.RegisterNotification(TLspConfigurationProtocol.cDidChangeConfigurationMethod, DidChangeConfiguration);
+  ADispatcher.RegisterNotification(TLspClientSettings.cDidChangeConfigurationMethod, DidChangeConfiguration);
 end;
 
 procedure TShellConfiguration.UseReplaySettings(const AFileName: string);

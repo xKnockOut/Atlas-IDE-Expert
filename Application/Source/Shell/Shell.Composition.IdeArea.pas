@@ -11,7 +11,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
-  Lsp.IdeUnits,
+  Lsp.Adapters.IdeUnits,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Pascal.FormatRoutines,
   Shell.Composition.Compile,
@@ -85,13 +85,13 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Compiler.Contract,
-  Lsp.WorkspaceCheck,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.IdeProject,
   Shell.Composition.Rules,
-  Core.Workspace;
+  Core.Workspace,
+  Lsp.Contract.Diagnostics;
 
 { TShellIdeArea }
 
@@ -219,7 +219,7 @@ begin
     procedure(ARunning: Boolean)
     begin
       // Die Frist ist ein Sicherheitsnetz für ein verlorenes Ende, keine Steuerung.
-      mServices.Diagnostics().Pull.Check.Pause(TLspWorkspaceCheck.cPauseCompile, ARunning, cCompilePauseLimitMs);
+      mServices.Diagnostics().Pull.Check.Pause(TLspCheckPause.cCompile, ARunning, cCompilePauseLimitMs);
     end;
   Result.NamingChanged := RefreshLater;
   Result.TypesChanged := RefreshLater;

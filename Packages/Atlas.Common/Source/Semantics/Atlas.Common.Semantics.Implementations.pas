@@ -1,7 +1,7 @@
 ﻿/// <summary>Ziele für Gehe zu Implementierung: Rümpfe in Nachfahren und Implementierungen von Interfaces.</summary>
 /// <remarks>
 /// Ziele für Gehe zu Implementierung; die Anfrage textDocument/implementation
-/// beantwortet Lsp.Implementations:
+/// beantwortet Lsp.Adapters.Implementations:
 ///   - bei virtuellen, abstrakten und Interface-Methoden alle Rümpfe in den Nachfahren
 ///     (bei Klassenmethoden mit Rumpf auch den eigenen), samt Methodenzuordnungen und
 ///     Delegation über implements (TImplementationSites, #2635),

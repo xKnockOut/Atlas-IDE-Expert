@@ -42,7 +42,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.TestSupport;
 

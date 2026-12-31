@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.Completion.TestSupport;
+  Lsp.Adapters.Completion.TestSupport;
 
 type
   [TestFixture]

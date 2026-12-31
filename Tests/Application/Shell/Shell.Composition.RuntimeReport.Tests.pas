@@ -41,8 +41,9 @@ uses
   System.JSON,
   Atlas.Common.Documents.Uris,
   Lsp.Adapters.Commands,
-  Lsp.RuntimeReport,
+  Lsp.Adapters.RuntimeReport,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Shell.Composition.RuntimeReport;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
@@ -100,11 +101,13 @@ end;
 
 procedure TShellRuntimeReportTests.AttachRegistersConcurrent;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
 begin
   mCommands := TLspCommands.Create;
   try
-    TShellRuntimeReport.Attach(mCommands, FServices, Services(FResults));
+    mFeature := TShellRuntimeReport.NewFeature(FServices, Services(FResults));
+    mFeature.RegisterCommands(mCommands);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspRuntimeReport.cCommand));
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspRuntimeReport.cClearCommand));
   finally
@@ -134,6 +137,7 @@ end;
 
 procedure TShellRuntimeReportTests.NoProjectGivesReportWithoutDiagnostics;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
   mArguments: TJSONArray;
   mResult: TJSONValue;
@@ -142,7 +146,8 @@ begin
   mCommands := TLspCommands.Create;
   mArguments := TJSONArray.Create;
   try
-    TShellRuntimeReport.Attach(mCommands, FServices, Services(FResults));
+    mFeature := TShellRuntimeReport.NewFeature(FServices, Services(FResults));
+    mFeature.RegisterCommands(mCommands);
     mArguments.Add(TDocumentUris.FromPath(Native('C:\P\App.dproj')));
     mArguments.AddElement(TJSONObject.Create(TJSONPair.Create('text',
       'Access violation at address 00401112 in module ''App.exe''. Read of address 00000000.')));

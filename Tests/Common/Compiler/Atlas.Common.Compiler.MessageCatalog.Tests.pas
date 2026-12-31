@@ -33,7 +33,7 @@ uses
   System.JSON,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.MessageCatalog,
-  Lsp.SettingsCommands;
+  Lsp.Adapters.SettingsCommands;
 
 { TMessageCatalogTests }
 

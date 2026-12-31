@@ -61,10 +61,10 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Internals.Checker,
   Atlas.Common.Pascal.InactiveRegions,
-  Lsp.InlayHints,
+  Lsp.Adapters.InlayHints,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract,
-  Lsp.InlayHints.Settings;
+  Lsp.Internals.InlayHints.Settings;
 
 const
   cMainFile = 'C:\P\U.pas';

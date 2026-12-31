@@ -25,10 +25,10 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
-  Lsp.Lifecycle,
-  Lsp.TextDocumentSync,
-  Lsp.SyntaxDiagnostics,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.Lifecycle,
+  Lsp.Adapters.TextDocumentSync,
+  Lsp.Providers.SyntaxDiagnostics,
+  Lsp.Adapters.DocumentSymbols,
   Lsp.Adapters.FoldingRanges,
   Lsp.Adapters.SelectionRanges;
 
@@ -118,6 +118,7 @@ begin
       Result.AddPair('selectionRangeProvider', TJSONBool.Create(True));
     end);
   FLifecycle.Attach(FDispatcher);
+  FDispatcher.Guard := FLifecycle.Guard();
   FDocuments := TDocumentStore.Create;
   FTextDocumentSync := TLspTextDocumentSync.Create(FDocuments);
   FTextDocumentSync.Attach(FDispatcher);

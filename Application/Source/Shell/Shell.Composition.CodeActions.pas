@@ -15,17 +15,16 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Editing.Contract,
-  Atlas.Common.Pascal.UsesGroups,
   Editing.Contract.CodeActions,
-  Lsp.SyntaxDiagnostics,
   Rules.Contract.CheckContext,
-  Lsp.CodeActions,
+  Lsp.Adapters.CodeActions,
   Lsp.Adapters.Commands,
-  Lsp.Completion.Hooks,
-  Lsp.UnitSummary,
+  Lsp.Adapters.Completion,
+  Lsp.Contract.Diagnostics,
   Editing.DocumentLinks.Protocol,
-  Lsp.Colors,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   /// <summary>Was die Code-Aktionen vom Arbeitsbereich einer Datei brauchen; Found False ohne Arbeitsbereich.
@@ -80,9 +79,9 @@ type
   private
     FServices: TShellCodeActionServices;
     FCodeActions: TLspCodeActions;
-    FUnitSummary: TLspUnitSummary;
+    FUnitSummary: IServerCommandFeature;
     FDocumentLinks: TDocumentLinksProtocol;
-    FColors: TLspColors;
+    FColors: IJsonRpcFeature;
     /// <summary>Umgebung der Klassenaktionen für die Datei AUri.</summary>
     function ClassEnvironmentOf(const AUri: string): TEditingClassEnvironment;
     /// <summary>Einstellungen der Quelltextaktionen.</summary>
@@ -115,7 +114,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Documents.Uris,
   Atlas.Common.CodeActions.Contract,
@@ -128,9 +126,11 @@ uses
   Adapters.Lsp.RuleActions,
   Adapters.Lsp.SourceActions,
   Editing.Composition,
-  Lsp.FormFiles,
+  Lsp.Adapters.UnitSummary,
+  Lsp.Adapters.Colors,
   Atlas.Common.Semantics.UsesUsage,
   Atlas.Common.Semantics.UsesActions,
+  Atlas.Common.Pascal.UsesGroups,
   Core.Bootstrap,
   Framework.Server;
 
@@ -149,7 +149,7 @@ begin
         mAction.Title := 'Formular in Text umwandeln';
         mAction.Kind := cQuickFixKind;
         mAction.IsPreferred := True;
-        mAction.Command := TLspFormFiles.cConvertCommand;
+        mAction.Command := TLspFormCommand.cConvertBinary;
         mAction.CommandArguments := [AUri];
         Result := [mAction];
       end;
@@ -273,10 +273,8 @@ end;
 
 destructor TShellCodeActions.Destroy;
 begin
-  FreeAndNil(FUnitSummary);
   FreeAndNil(FCodeActions);
   FreeAndNil(FDocumentLinks);
-  FreeAndNil(FColors);
   inherited Destroy;
 end;
 
@@ -428,12 +426,7 @@ end;
 
 procedure TShellCodeActions.RegisterCommands(ACommands: TLspCommands);
 begin
-  // Liest nur die abgelegten Treffer; wartet so nicht hinter einem Neuladen, während die Leiste auf die Zahlen wartet.
-  ACommands.RegisterConcurrent(TLspUnitSummary.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitSummary.Execute(AArguments);
-    end);
+  FUnitSummary.RegisterCommands(ACommands);
 end;
 
 function TShellCodeActions.UsesContextOf(const AUri: string; out AContext: TUsesContext): Boolean;

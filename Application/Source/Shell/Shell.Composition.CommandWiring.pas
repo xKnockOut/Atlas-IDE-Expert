@@ -35,9 +35,9 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.JsonRpc.ServerStatus,
-  Lsp.WorkspaceCheck,
   Shell.Composition.CommandArea,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Lsp.Contract.Diagnostics;
 
 { TShellCommandWiring }
 
@@ -129,7 +129,7 @@ begin
   Server(AParts, mServices.Server);
   mServices.Editor.Documents := AParts.Documents;
   mServices.Editor.Index := AParts.Index;
-  mServices.Editor.ResourceStringWrite := AParts.EditingArea.Slash.ResourceStringWrite;
+  mServices.ResourceStringWrite := AParts.EditingArea.Slash.ResourceStringWrite;
   mServices.UnitSearch.Index := AParts.Index;
   mServices.UnitSearch.UsesContextFor :=
     function(const AUri: string; out AContext: TUsesContext): Boolean

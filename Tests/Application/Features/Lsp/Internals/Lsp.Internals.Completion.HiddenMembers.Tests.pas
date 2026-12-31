@@ -10,8 +10,8 @@ uses
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
-  Lsp.Completion,
-  Lsp.Completion.Server.TestSupport,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.Completion.Server.TestSupport,
   Atlas.Common.Completion.Settings;
 
 type

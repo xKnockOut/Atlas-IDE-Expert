@@ -75,8 +75,8 @@ uses
   Atlas.Tests.TempFolder,
   Core.Workspace,
   Core.Workspace.Setup,
-  Lsp.ChangesCheck,
-  Lsp.CoChange,
+  Lsp.Adapters.ChangesCheck,
+  Lsp.Adapters.CoChange,
   Lsp.Adapters.Commands,
   Lsp.Adapters.LoadedLibraries,
   Shell.Composition.Platform;

@@ -8,15 +8,13 @@ unit Shell.Composition.DfmPropertyRules;
 interface
 
 uses
-  System.Generics.Collections,
-  System.JSON,
   Atlas.Common.Logging.Contract,
   Rules.Contract,
-  Lsp.Adapters.Commands,
   Shell.Composition.Workspaces,
   Shell.Composition.RuleContext,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   /// <summary>Was der Befehl von der Komposition braucht.</summary>
@@ -30,11 +28,8 @@ type
   /// <summary>Wendet die Eigenschaftsregeln auf Formulardateien an.</summary>
   TShellDfmPropertyRules = class
   public
-    /// <summary>Meldet den Befehl an.</summary>
-    class procedure Attach(ACommands: TLspCommands; const AServices: TShellDfmPropertyRulesServices); static;
-    /// <summary>Argumente: URI der Unit oder Formulardatei, Bereich form (Vorgabe), project oder group.</summary>
-    class function Apply(const AServices: TShellDfmPropertyRulesServices; const AArguments: TJSONArray): TJSONValue;
-      static;
+    /// <summary>Befehl zum Anmelden; ins Log gehen nur Zahlen, keine Pfade (#647).</summary>
+    class function NewFeature(const AServices: TShellDfmPropertyRulesServices): IServerCommandFeature; static;
     /// <summary>Units im Bereich form, project oder group zur Unit AFileName.</summary>
     class function UnitsFor(const AServices: TShellDfmPropertyRulesServices; const AFileName, AScope: string):
       TArray<string>; static;
@@ -48,58 +43,61 @@ type
 implementation
 
 uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  Atlas.Common.JsonRpc.Contract,
+  System.JSON,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract.CheckContext,
   Shell.Composition.Rules,
-  Lsp.DfmPropertyRules,
+  Lsp.Adapters.DfmPropertyRules,
   Core.Workspace,
-  Atlas.Common.Localization.RequestTexts;
+  Shell.Composition.CommandLog;
+
+/// <summary>UnitsFor als Methodenreferenz (eigene Routine: kein gemeinsamer Rahmen mit dem Aufrufer).</summary>
+function UnitsOf(const AServices: TShellDfmPropertyRulesServices): TDfmRulesUnitsFunc;
+begin
+  Result :=
+    function(const AFileName, AScope: string): TArray<string>
+    begin
+      Result := TShellDfmPropertyRules.UnitsFor(AServices, AFileName, AScope);
+    end;
+end;
+
+/// <summary>FindingsFor als Methodenreferenz.</summary>
+function CheckOf(const AServices: TShellDfmPropertyRulesServices): TDfmRulesCheckFunc;
+begin
+  Result :=
+    function(const AFileName: string; out AFindings: TArray<TRuleFinding>): Boolean
+    begin
+      Result := TShellDfmPropertyRules.FindingsFor(AServices, AFileName, AFindings);
+    end;
+end;
+
+/// <summary>Protokollzeile: Zahl der Änderungen und der Formulardateien im WorkspaceEdit.</summary>
+function ProposedLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
+var
+  mChanges: TJSONArray;
+  mChange: TJSONValue;
+  mEdits: Integer;
+begin
+  mEdits := 0;
+  mChanges := AAnswer.GetValue<TJSONArray>('documentChanges');
+  for mChange in mChanges do
+  begin
+    mEdits := mEdits + mChange.GetValue<TJSONArray>('edits').Count;
+  end;
+  Result := Format('Eigenschaftsregeln: %d Änderungen in %d Formulardateien vorgeschlagen', [mEdits, mChanges.Count]);
+end;
 
 { TShellDfmPropertyRules }
 
-class procedure TShellDfmPropertyRules.Attach(ACommands: TLspCommands;
-  const AServices: TShellDfmPropertyRulesServices);
-var
-  mServices: TShellDfmPropertyRulesServices;
+class function TShellDfmPropertyRules.NewFeature(
+  const AServices: TShellDfmPropertyRulesServices): IServerCommandFeature;
 begin
-  mServices := AServices;
-  ACommands.Register(TLspDfmPropertyRules.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := Apply(mServices, AArguments);
-    end);
-end;
-
-class function TShellDfmPropertyRules.Apply(const AServices: TShellDfmPropertyRulesServices;
-  const AArguments: TJSONArray): TJSONValue;
-var
-  mServices: TShellDfmPropertyRulesServices;
-  mScope: string;
-  mFiles, mEdits: Integer;
-begin
-  if (AArguments = nil) or (AArguments.Count = 0) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, TRequestTexts.Missing(['uri']));
-  end;
-  mScope := TLspDfmPropertyRules.cScopeForm;
-  if AArguments.Count > 1 then
-  begin
-    mScope := AArguments.Items[1].Value;
-  end;
-  mServices := AServices;
-  Result := TLspDfmPropertyRules.BuildEdit(
-    UnitsFor(AServices, TLspDfmPropertyRules.UnitOf(TDocumentUris.ToPath(AArguments.Items[0].Value)), mScope),
-    function(const AFileName: string; out AFindings: TArray<TRuleFinding>): Boolean
-    begin
-      Result := FindingsFor(mServices, AFileName, AFindings);
-    end, mFiles, mEdits);
-  // Nur Zahlen ins Log, keine Pfade (#647).
-  AServices.Logger.Info(Format('Eigenschaftsregeln: %d Änderungen in %d Formulardateien vorgeschlagen',
-    [mEdits, mFiles]));
+  Result := TShellLoggedFeature.Create(TLspDfmPropertyRules.Create(UnitsOf(AServices), CheckOf(AServices)),
+    TLspDfmPropertyRules.cCommand, AServices.Logger, ProposedLine);
 end;
 
 class function TShellDfmPropertyRules.UnitsFor(const AServices: TShellDfmPropertyRulesServices;

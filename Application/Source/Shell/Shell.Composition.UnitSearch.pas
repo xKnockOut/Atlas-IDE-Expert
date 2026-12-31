@@ -14,8 +14,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Compiler.Contract,
   Lsp.Adapters.Commands,
-  Lsp.SyntaxDiagnostics,
-  Lsp.UnitSearch,
+  Lsp.Adapters.UnitSearch,
+  Lsp.Contract.Diagnostics,
   Shell.Composition.Contract,
   Atlas.Common.Semantics.Contract;
 
@@ -67,10 +67,8 @@ type
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.IOUtils,
-  System.JSON,
   Atlas.Common.Projects.Contract,
   Editing.TestUnits,
   Core.Workspace,
@@ -264,23 +262,7 @@ end;
 
 procedure TShellUnitSearch.RegisterCommands(ACommands: TLspCommands);
 begin
-  // Closures: Free Pascal bricht ab, wenn eine Methode einer Klasse aus einer anderen Unit als Referenz geht.
-  // Liste und Vorschau lesen nur (Arbeitsbereiche unter ihrer Sperre): nebenläufig.
-  ACommands.RegisterConcurrent(TUnitSearch.cUnitsCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitSearch.ExecuteUnits(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TUnitSearch.cPreviewCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitSearch.ExecutePreview(AArguments);
-    end);
-  ACommands.Register(TUnitSearch.cAddUsesCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitSearch.ExecuteAddUses(AArguments);
-    end);
+  FUnitSearch.RegisterCommands(ACommands);
 end;
 
 end.

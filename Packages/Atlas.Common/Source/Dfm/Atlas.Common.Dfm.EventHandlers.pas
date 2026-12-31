@@ -14,7 +14,7 @@
 ///   AWithCleared kommen nil-Zuweisungen als Cleared dazu (Hover, #2592).
 /// Den Rumpf sucht die Unit selbst (Klasse.Methode mit begin); fehlt er
 /// (geerbtes Formular, Handler im Vorfahren), bleibt Line -1, und die
-/// Server-Seite (Lsp.EventHandlers) sucht über den Index weiter.
+/// Server-Seite (Lsp.Adapters.EventHandlers) sucht über den Index weiter.
 /// Bei Timern steht Interval aus der Formulardatei dabei (-1 = Vorgabe 1000).</remarks>
 unit Atlas.Common.Dfm.EventHandlers;
 

@@ -1,6 +1,6 @@
 ﻿/// <summary>Vervollständigung in Deklarationen: überschreibbare Methoden (#443), fehlende Interface-Methoden (#466)
 /// und String-Literal als resourcestring auslagern (#473).</summary>
-/// <remarks>Teil der Vervollständigung (Lsp.Completion).</remarks>
+/// <remarks>Teil der Vervollständigung (Lsp.Adapters.Completion).</remarks>
 unit Lsp.Internals.Completion.Declarations;
 
 interface

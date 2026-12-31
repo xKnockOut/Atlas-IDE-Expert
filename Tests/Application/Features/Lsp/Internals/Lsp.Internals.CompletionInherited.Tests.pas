@@ -47,8 +47,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.Completion,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.Completion.TestSupport,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 

@@ -11,12 +11,11 @@ unit Shell.Composition.RuleGaps;
 interface
 
 uses
-  System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.RuleGapScan,
-  Lsp.Adapters.Commands,
-  Lsp.CompilerExplain,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Adapters.CompilerExplain,
   Shell.Composition.Baselines;
 
 type
@@ -34,10 +33,8 @@ type
 
   TShellRuleGaps = class
   public
-    /// <summary>Meldet den Befehl an.</summary>
-    class procedure Attach(ACommands: TLspCommands; const AServices: TShellRuleGapServices); static;
-    /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Run(const AServices: TShellRuleGapServices; const AArguments: TJSONArray): TJSONValue; static;
+    /// <summary>Befehl zum Anmelden; er läuft nebenläufig, ins Log gehen nur Zahlen des Abgleichs.</summary>
+    class function NewFeature(const AServices: TShellRuleGapServices): IServerCommandFeature; static;
     /// <summary>Befunde der Editor-Prüfung und Syntaxfehler in AText der Datei AFileName samt den Regeln, die für sie
     /// aus sind; False, wenn für sie keine Regeln laufen, Projekte oder Index noch laden oder sie keine Unit und kein
     /// Projekt ist.</summary>
@@ -51,7 +48,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.DateUtils,
-  System.Diagnostics,
+  System.JSON,
   Atlas.Text.Json,
   Atlas.Common.Compiler.RuleGaps,
   Atlas.Common.Documents.Uris,
@@ -61,7 +58,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract.CheckContext,
   Rules.Contract.Checks,
-  Lsp.RuleGaps,
+  Lsp.Adapters.RuleGaps,
+  Shell.Composition.CommandLog,
   Shell.Composition.Rules;
 
 {$SCOPEDENUMS ON}
@@ -123,41 +121,23 @@ begin
   end;
 end;
 
-{ TShellRuleGaps }
-
-class procedure TShellRuleGaps.Attach(ACommands: TLspCommands; const AServices: TShellRuleGapServices);
-var
-  mServices: TShellRuleGapServices;
+/// <summary>Protokollzeile des Abgleichs; nur er nennt Dateien, die übrigen Aktionen sind Klicks im Dialog.</summary>
+function CollectedLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
 begin
-  mServices := AServices;
-  ACommands.RegisterConcurrent(TLspRuleGaps.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := Run(mServices, AArguments);
-    end);
+  Result := '';
+  if TJsonRead.Int(AAnswer, 'files') > 0 then
+  begin
+    Result := cTexts[TRuleGapsHostText.Collected].Fmt([TJsonRead.Int(AAnswer, 'new'), TJsonRead.Int(AAnswer, 'count'),
+      TJsonRead.Int(AAnswer, 'next'), TJsonRead.Int(AAnswer, 'files'), Integer(AElapsedMs)]);
+  end;
 end;
 
-class function TShellRuleGaps.Run(const AServices: TShellRuleGapServices; const AArguments: TJSONArray): TJSONValue;
-var
-  mGaps: TLspRuleGaps;
-  mAnswer: TJSONObject;
-  mWatch: TStopwatch;
+{ TShellRuleGaps }
+
+class function TShellRuleGaps.NewFeature(const AServices: TShellRuleGapServices): IServerCommandFeature;
 begin
-  mWatch := TStopwatch.StartNew;
-  mGaps := TLspRuleGaps.Create(CommandServices(AServices));
-  try
-    Result := mGaps.Execute(AArguments);
-  finally
-    mGaps.Free;
-  end;
-  mAnswer := Result as TJSONObject;
-  // Nur der Abgleich nennt Dateien; die übrigen Aktionen sind Klicks im Dialog.
-  if TJsonRead.Int(mAnswer, 'files') > 0 then
-  begin
-    AServices.Logger.Info(cTexts[TRuleGapsHostText.Collected].Fmt([TJsonRead.Int(mAnswer, 'new'),
-      TJsonRead.Int(mAnswer, 'count'), TJsonRead.Int(mAnswer, 'next'), TJsonRead.Int(mAnswer, 'files'),
-      Integer(mWatch.ElapsedMilliseconds)]));
-  end;
+  Result := TShellLoggedFeature.Create(TLspRuleGaps.Create(CommandServices(AServices)), TLspRuleGaps.cCommand,
+    AServices.Logger, CollectedLine);
 end;
 
 class function TShellRuleGaps.Findings(const AServices: TShellRuleGapServices; const AFileName, AText: string;

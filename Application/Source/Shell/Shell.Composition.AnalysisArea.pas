@@ -14,9 +14,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.History.Contract,
   Atlas.Common.Findings.Output,
-  Lsp.SignatureHelp,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Contract.Diagnostics,
   Atlas.Common.Semantics.Impact,
+  Atlas.Common.JsonRpc.Contract,
   Shell.Composition.Core,
   Shell.Composition.Analysis,
   Shell.Composition.Overviews,
@@ -54,6 +55,8 @@ type
     FCore: TShellCore;
     FServices: TShellAnalysisAreaServices;
     FAnalysis: TShellAnalysis;
+    /// <summary>„Getestet von“ und Steckbrief eines Tests; der Verteiler hält sie nicht.</summary>
+    FCoveredBy: IJsonRpcFeature;
     FOverviews: TShellOverviews;
     /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607, Bedeutung #2294).</summary>
     FSearch: TShellSearchCommands;
@@ -126,10 +129,8 @@ uses
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
   Shell.Composition.ChangedLines,
-  Lsp.InlayHints.Settings,
   Atlas.Common.Semantics.References.Settings,
-  Atlas.Common.Semantics.Navigation.Settings,
-  Atlas.Common.Semantics.Hints.Settings;
+  Atlas.Common.Semantics.Navigation.Settings;
 
 { TShellAnalysisArea }
 
@@ -141,7 +142,8 @@ begin
   FAnalysis := TShellAnalysis.Create(AnalysisServices);
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
-  TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  FCoveredBy := TShellCoveredByRequest.NewFeature(AffectedTestsServices);
+  FCoveredBy.Attach(FServices.Dispatcher);
   TShellChangedLinesRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
   FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
@@ -202,17 +204,7 @@ begin
       Result := mCore.Settings.References(AUri);
     end;
   Result.ImpactOptionsFor := ImpactOptionsFor;
-  Result.HintsFor :=
-    function(const AUri: string): THintSettings
-    begin
-      Result := mCore.Settings.Hints(AUri);
-    end;
-  Result.InlayHintSettingsFor :=
-    function(const AUri: string): TInlayHintSettings
-    begin
-      Result := mCore.Settings.InlayHints(AUri);
-    end;
-  Result.CodeLensMetricsFor := mCore.Sources.CodeLensMetrics();
+  Result.SettingsFor := mCore.Settings.SettingsFunc();
   Result.MetricsSourceFor := mCore.Sources.MetricsSource();
 end;
 

@@ -1,36 +1,26 @@
 ﻿unit Shell.Composition.EditorCommands.Tests;
 
-// Befehle des Plugins am Editor: Anmeldung in beiden Gruppen und Einstellungen der Zeichenkettenliterale über den
-// Dienst der Komposition.
+// Befehle des Plugins am Editor aus dem Feature Editing: Anmeldung in beiden Gruppen.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.EditorCommands,
-  Atlas.Common.Pascal.Contract;
+  Shell.Composition.EditorCommands;
 
 type
   [TestFixture]
   TShellEditorCommandsTests = class
   private
-    FLiteralCalls: Integer;
     function NewServices: TShellEditorCommandServices;
-    function LiteralFor(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings;
   public
-    [Setup]
-    procedure Setup;
     /// <summary>Markierungs- und Textbefehle stehen in executeCommandProvider.</summary>
     [Test]
     procedure RegistersAllCommands;
-    /// <summary>Lesende Befehle laufen nebenläufig, schreibende in der Reihenfolge der Nachrichten.
+    /// <summary>Alle lesen nur und laufen nebenläufig.
     /// </summary>
     [Test]
     procedure ReadingCommandsRunConcurrently;
-    /// <summary>„Text in Literal“ fragt die Einstellungen der Datei über den Dienst ab, bevor es die Argumente
-    /// prüft.</summary>
-    [Test]
-    procedure ToLiteralAsksForSettings;
     /// <summary>atlas.server.smartIndent (#1827): falsche Argumente ergeben InvalidParams.</summary>
     [Test]
     procedure SmartIndentRejectsMissingLine;
@@ -45,17 +35,9 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Lsp.Adapters.Commands,
-  Lsp.ExitPoints,
-  Lsp.Reassigned,
-  Lsp.ExpressionType,
   Editing.MethodOrder.Protocol,
   Editing.ReorderMember.Protocol,
-  Lsp.OverrideMarks,
-  Lsp.InterfaceMethods,
   Atlas.Common.Semantics.QualifiedNames,
-  Lsp.EnumValueCommands,
-  Lsp.ResourceStringCommands,
-  Lsp.StringLiteralCommands,
   Editing.SmartIndent.Protocol,
   Editing.LearnedSuggestions.Protocol;
 
@@ -65,19 +47,6 @@ function TShellEditorCommandsTests.NewServices: TShellEditorCommandServices;
 begin
   Result := Default(TShellEditorCommandServices);
   Result.Documents := TDocumentStore.Create;
-  Result.StringLiteralFor := LiteralFor;
-end;
-
-function TShellEditorCommandsTests.LiteralFor(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings;
-begin
-  Inc(FLiteralCalls);
-  AMultiline := False;
-  Result := TStringLiteralSettings.Default;
-end;
-
-procedure TShellEditorCommandsTests.Setup;
-begin
-  FLiteralCalls := 0;
 end;
 
 procedure TShellEditorCommandsTests.RegistersAllCommands;
@@ -101,10 +70,8 @@ begin
     finally
       mCapability.Free;
     end;
-    for mName in TArray<string>.Create(TLspExitPoints.cCommand, TLspReassigned.cCommand, TLspExpressionType.cCommand,
-      TMethodOrderProtocol.cCommand, TLspOverrideMarks.cCommand, TLspInterfaceMethods.cCommand, TQualifiedNames.cCommand,
-      TEnumValueCommands.cCommand, TResourceStringCommands.cAddCommand, TStringLiteralCommands.cPlainTextCommand,
-      TStringLiteralCommands.cToLiteralCommand, TSmartIndentProtocol.cCommand, TLearnedSuggestionsProtocol.cSuggestCommand,
+    for mName in TArray<string>.Create(TMethodOrderProtocol.cCommand, TQualifiedNames.cCommand,
+      TSmartIndentProtocol.cCommand, TLearnedSuggestionsProtocol.cSuggestCommand,
       TLearnedSuggestionsProtocol.cListCommand, TLearnedSuggestionsProtocol.cContextCommand,
       TLearnedSuggestionsProtocol.cCheckCommand, TReorderMemberProtocol.cCommand) do
     begin
@@ -129,52 +96,15 @@ begin
     mCommands := TLspCommands.Create;
     mEditorCommands.RegisterMarkCommands(mCommands);
     mEditorCommands.RegisterTextCommands(mCommands);
-    for mName in TArray<string>.Create(TLspExitPoints.cCommand, TLspReassigned.cCommand,
-      TLspExpressionType.cCommand, TMethodOrderProtocol.cCommand, TLspOverrideMarks.cCommand,
-      TLspInterfaceMethods.cCommand, TQualifiedNames.cCommand, TEnumValueCommands.cCommand,
-      TStringLiteralCommands.cPlainTextCommand, TStringLiteralCommands.cToLiteralCommand, TSmartIndentProtocol.cCommand,
+    for mName in TArray<string>.Create(TMethodOrderProtocol.cCommand, TQualifiedNames.cCommand,
+      TSmartIndentProtocol.cCommand,
       TLearnedSuggestionsProtocol.cSuggestCommand, TLearnedSuggestionsProtocol.cListCommand,
       TLearnedSuggestionsProtocol.cContextCommand, TLearnedSuggestionsProtocol.cCheckCommand,
       TReorderMemberProtocol.cCommand) do
     begin
       Assert.IsTrue(mCommands.IsConcurrentCommand(mName), mName);
     end;
-    for mName in TArray<string>.Create(TResourceStringCommands.cAddCommand) do
-    begin
-      Assert.IsFalse(mCommands.IsConcurrentCommand(mName), mName);
-    end;
   finally
-    mCommands.Free;
-    mEditorCommands.Free;
-  end;
-end;
-
-procedure TShellEditorCommandsTests.ToLiteralAsksForSettings;
-var
-  mEditorCommands: TShellEditorCommands;
-  mCommands: TLspCommands;
-  mArguments: TJSONArray;
-  mResult: TJSONValue;
-begin
-  mEditorCommands := nil;
-  mCommands := nil;
-  mArguments := nil;
-  try
-    mEditorCommands := TShellEditorCommands.Create(NewServices);
-    mCommands := TLspCommands.Create;
-    mArguments := TJSONArray.Create;
-    mEditorCommands.RegisterTextCommands(mCommands);
-    mArguments.Add('file:///tmp/A.pas');
-    // Ohne Position lehnt der Befehl ab, die Einstellungen der Datei hat er da schon geholt.
-    Assert.WillRaise(
-      procedure
-      begin
-        mResult := mCommands.Execute(TStringLiteralCommands.cToLiteralCommand, mArguments);
-        mResult.Free;
-      end, EJsonRpcError);
-    Assert.AreEqual(1, FLiteralCalls);
-  finally
-    mArguments.Free;
     mCommands.Free;
     mEditorCommands.Free;
   end;

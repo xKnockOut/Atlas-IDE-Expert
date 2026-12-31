@@ -55,7 +55,7 @@ type
     procedure StoreSurvivesRuns;
     /// <summary>Der Befehl steht in den Fähigkeiten des Servers.</summary>
     [Test]
-    procedure AttachRegistersCommand;
+    procedure FeatureRegistersCommand;
   end;
 
 implementation
@@ -72,9 +72,10 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Rules.Internals.Builtin,
   Lsp.Adapters.Commands,
-  Lsp.RuleGaps,
+  Lsp.Adapters.RuleGaps,
   Shell.Composition.DfmPropertyRules,
   Atlas.Tests.TempFolder,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Rules.Internals.CheckContext;
 
 const
@@ -86,6 +87,22 @@ function OwnText(const AFileName: string; out AText: string): Boolean;
 begin
   AText := cSource;
   Result := True;
+end;
+
+/// <summary>Antwort des angemeldeten Befehls; der Aufrufer übernimmt sie.</summary>
+function Answer(const AServices: TShellRuleGapServices; const AArguments: TJSONArray): TJSONValue;
+var
+  mCommands: TLspCommands;
+  mFeature: IServerCommandFeature;
+begin
+  mCommands := TLspCommands.Create;
+  try
+    mFeature := TShellRuleGaps.NewFeature(AServices);
+    mFeature.RegisterCommands(mCommands);
+    Result := mCommands.Execute(TLspRuleGaps.cCommand, AArguments);
+  finally
+    mCommands.Free;
+  end;
 end;
 
 { TShellRuleGapsTests }
@@ -197,7 +214,7 @@ begin
   ForceDirectories(mServices.StoreFile);
   mArguments := TJsonRead.ParseArray('[{"action": "clear"}]');
   try
-    mAnswer := TShellRuleGaps.Run(mServices, mArguments) as TJSONObject;
+    mAnswer := Answer(mServices, mArguments) as TJSONObject;
     try
       Assert.Contains(TJsonRead.Text(mAnswer, 'error'), mServices.StoreFile);
     finally
@@ -210,11 +227,13 @@ end;
 
 procedure TShellRuleGapsTests.CommandRunsConcurrently;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
 begin
   mCommands := TLspCommands.Create;
   try
-    TShellRuleGaps.Attach(mCommands, Services);
+    mFeature := TShellRuleGaps.NewFeature(Services);
+    mFeature.RegisterCommands(mCommands);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspRuleGaps.cCommand));
   finally
     mCommands.Free;
@@ -229,14 +248,14 @@ begin
   mArguments := TJsonRead.ParseArray('[{"action": "collect", "messages": [' +
     '{"code": "E9999", "message": "neu", "file": "C:\\Src\\U.pas", "line": 7}]}]');
   try
-    TShellRuleGaps.Run(Services, mArguments).Free;
+    Answer(Services, mArguments).Free;
   finally
     mArguments.Free;
   end;
   mArguments := TJsonRead.ParseArray('[{"action": "list"}]');
   mAnswer := nil;
   try
-    mAnswer := TShellRuleGaps.Run(Services, mArguments) as TJSONObject;
+    mAnswer := Answer(Services, mArguments) as TJSONObject;
     Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'count'));
     Assert.AreEqual('Beep;', TJsonRead.Text(TJsonRead.Objects(TJsonRead.Objects(mAnswer, 'groups')[0], 'sites')[0],
       'snippet'));
@@ -246,15 +265,17 @@ begin
   end;
 end;
 
-procedure TShellRuleGapsTests.AttachRegistersCommand;
+procedure TShellRuleGapsTests.FeatureRegistersCommand;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
   mCapability: TJSONObject;
 begin
   mCapability := nil;
   mCommands := TLspCommands.Create;
   try
-    TShellRuleGaps.Attach(mCommands, Services);
+    mFeature := TShellRuleGaps.NewFeature(Services);
+    mFeature.RegisterCommands(mCommands);
     mCapability := mCommands.Capability;
     Assert.Contains(mCapability.ToJSON, '"' + TLspRuleGaps.cCommand + '"');
   finally

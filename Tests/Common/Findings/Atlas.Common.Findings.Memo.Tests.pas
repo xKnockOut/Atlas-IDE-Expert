@@ -81,9 +81,9 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Rules.Internals.Builtin,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Providers.SyntaxDiagnostics,
   Rules.Contract.CheckContext,
-  Lsp.CodeActions,
+  Lsp.Adapters.CodeActions,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Contract.Memo,
   Atlas.Common.Findings.Memo,
@@ -227,10 +227,12 @@ begin
   end;
   // U1 benutzt, U2 ist damit der älteste.
   Assert.IsTrue(mMemo.TryGet('C:\P\U1.pas', cText, mFound));
-  mMemo.Put('C:\P\Neu.pas', cText, nil);
+  mMemo.Put('C:\P
+eu.pas', cText, nil);
   Assert.IsTrue(mMemo.TryGet('C:\P\U1.pas', cText, mFound), 'zuletzt benutzt bleibt');
   Assert.IsFalse(mMemo.TryGet('C:\P\U2.pas', cText, mFound), 'ältester fällt heraus');
-  Assert.IsTrue(mMemo.TryGet('C:\P\Neu.pas', cText, mFound));
+  Assert.IsTrue(mMemo.TryGet('C:\P
+eu.pas', cText, mFound));
 end;
 
 /// <summary>Nur cFileName ist geöffnet.</summary>
