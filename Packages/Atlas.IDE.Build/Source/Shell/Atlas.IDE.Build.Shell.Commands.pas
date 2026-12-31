@@ -32,7 +32,6 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
@@ -50,12 +49,12 @@ uses
   Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.DcuCheck,
   Atlas.IDE.Build.Shell.Parts,
-  Atlas.IDE.Build.Tasks.Runner,
-  Atlas.IDE.Build.Tasks.Texts,
+  Atlas.IDE.Build.Tasks.Contract.Runner,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Shell.TaskSaves,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
+  Atlas.IDE.Build.StartProfiles.Contract,
   Atlas.IDE.Build.Shell.Texts;
 
 const
@@ -188,12 +187,12 @@ begin
 end;
 
 /// <summary>AProc der Projektaufgaben, abgesichert; ohne Läufer nichts.</summary>
-function TasksCommand(const AProc: TProc<TAtlasTaskRunner>): TProc;
+function TasksCommand(const AProc: TProc<IAtlasTaskRunner>): TProc;
 begin
   Result :=
     procedure
     var
-      mTasks: TAtlasTaskRunner;
+      mTasks: IAtlasTaskRunner;
     begin
       mTasks := TAtlasBuildShellTasks.Current;
       if mTasks <> nil then
@@ -210,7 +209,7 @@ end;
 function TaskMenuRun(const AName: string): TProc;
 begin
   Result := TasksCommand(
-    procedure(ATasks: TAtlasTaskRunner)
+    procedure(ATasks: IAtlasTaskRunner)
     begin
       ATasks.RunFromMenu(AName);
     end);
@@ -228,34 +227,34 @@ begin
   Result.Visible := AVisible;
 end;
 
-procedure ChooseTask(ATasks: TAtlasTaskRunner);
+procedure ChooseTask(ATasks: IAtlasTaskRunner);
 begin
   ATasks.Choose;
 end;
 
-procedure RunChecks(ATasks: TAtlasTaskRunner);
+procedure RunChecks(ATasks: IAtlasTaskRunner);
 begin
   ATasks.RunChecks;
 end;
 
-procedure RepeatTask(ATasks: TAtlasTaskRunner);
+procedure RepeatTask(ATasks: IAtlasTaskRunner);
 begin
   ATasks.RepeatLast;
 end;
 
-procedure CancelTasks(ATasks: TAtlasTaskRunner);
+procedure CancelTasks(ATasks: IAtlasTaskRunner);
 begin
   // Auch das nach dem Speichern Vorgemerkte (#2299) startet dann nicht.
   TAtlasBuildShellTaskSaves.Discard;
   ATasks.CancelAll;
 end;
 
-procedure ToggleTasksOutput(ATasks: TAtlasTaskRunner);
+procedure ToggleTasksOutput(ATasks: IAtlasTaskRunner);
 begin
   ATasks.ToggleOutput;
 end;
 
-procedure ChooseTaskFindings(ATasks: TAtlasTaskRunner);
+procedure ChooseTaskFindings(ATasks: IAtlasTaskRunner);
 begin
   ATasks.ChooseFindings;
 end;
@@ -424,7 +423,7 @@ function MenuEntries: TArray<TAtlasMenuEntry>;
 var
   mItem: TAtlasTaskMenuItem;
   mItems: TArray<TAtlasTaskMenuItem>;
-  mTasks: TAtlasTaskRunner;
+  mTasks: IAtlasTaskRunner;
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
@@ -474,7 +473,7 @@ end;
 
 procedure ApplySettings(const AStopStartProfiles: TProc);
 var
-  mTasks: TAtlasTaskRunner;
+  mTasks: IAtlasTaskRunner;
 begin
   // tasks.onlyFindings und Tasten der Projektaufgaben (#900).
   mTasks := TAtlasBuildShellTasks.Current;
@@ -504,14 +503,11 @@ end;
 
 function StartProfileNames(const AProject: string; out AActive: string): TArray<string>;
 var
-  mEntry: TAtlasStartProfileEntry;
+  mProfiles: IAtlasStartProfiles;
 begin
-  Result := nil;
-  for mEntry in TAtlasBuildShellStartProfiles.Coordinator.Profiles(AProject) do
-  begin
-    Result := Result + [mEntry.Profile.Name];
-  end;
-  AActive := TAtlasBuildShellStartProfiles.Coordinator.ActiveName(AProject);
+  mProfiles := TAtlasBuildShellStartProfiles.Coordinator;
+  Result := mProfiles.ProfileNames(AProject);
+  AActive := mProfiles.ActiveName(AProject);
 end;
 
 function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
@@ -533,7 +529,7 @@ begin
   AReason := '';
   if not TasksVisible then
   begin
-    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
+    AReason := TAtlasBuildShellTasks.Texts.TasksOff;
     Exit(False);
   end;
   Result := TAtlasBuildShellTasks.RunByHand(AProject, AName, AReason);

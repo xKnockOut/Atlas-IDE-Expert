@@ -12,14 +12,14 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Runner;
+  Atlas.IDE.Build.Tasks.Contract.Runner;
 
 type
   TAtlasBuildShellTaskFollowers = class
   public
     /// <summary>Anlegen; AGetRunner liefert den Läufer (nil, solange der Teil Tasks nicht läuft), ASay eine leise
     /// Meldung in der Meldungsansicht.</summary>
-    class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
+    class procedure Start(const AGetRunner: TFunc<IAtlasTaskRunner>; const ASay: TProc<string>); static;
     /// <summary>Hält die Aufgaben vor dem Start und nach dem Speichern an.</summary>
     class procedure Stop; static;
     /// <summary>Takt (alle 500 ms): fällige Aufgaben nach dem Speichern starten, das Ende des Programms prüfen.
@@ -37,7 +37,7 @@ uses
 
 { TAtlasBuildShellTaskFollowers }
 
-class procedure TAtlasBuildShellTaskFollowers.Start(const AGetRunner: TFunc<TAtlasTaskRunner>;
+class procedure TAtlasBuildShellTaskFollowers.Start(const AGetRunner: TFunc<IAtlasTaskRunner>;
   const ASay: TProc<string>);
 begin
   TAtlasBuildShellTaskSaves.Start(AGetRunner, ASay);

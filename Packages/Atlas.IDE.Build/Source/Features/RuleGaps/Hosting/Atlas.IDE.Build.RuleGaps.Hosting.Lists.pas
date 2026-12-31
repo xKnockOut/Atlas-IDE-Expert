@@ -43,7 +43,7 @@ type
   private
     FView: TAtlasRuleGapListControls;
     FEvents: TAtlasRuleGapListEvents;
-    FMark: TAtlasRuleGapMark;
+    FLogic: IAtlasRuleGapLogic;
     FList: TAtlasRuleGapList;
     /// <summary>Rollender Inhalt; nie niedriger als die Mindesthöhen.</summary>
     FContent: TPanel;
@@ -92,8 +92,8 @@ type
     /// <summary>Verteilt die Höhen bei neuer Größe neu.</summary>
     procedure Resize; override;
   public
-    /// <summary>Leere Fläche, die AParent füllt; AMark nennt den Teil der Quellzeile zum Markieren.</summary>
-    constructor CreateLists(AOwner: TComponent; AParent: TWinControl; const AMark: TAtlasRuleGapMark;
+    /// <summary>Leere Fläche, die AParent füllt; ALogic nennt den Teil der Quellzeile zum Markieren.</summary>
+    constructor CreateLists(AOwner: TComponent; AParent: TWinControl; const ALogic: IAtlasRuleGapLogic;
       const AEvents: TAtlasRuleGapListEvents);
     /// <summary>Zeigt AList; Gruppe und Stelle bleiben gewählt. Ist eine davon weg, folgt ihre nächste Nachbarin, ohne
     /// Auswahl die erste Zeile.</summary>
@@ -252,11 +252,11 @@ end;
 
 { TAtlasRuleGapLists }
 
-constructor TAtlasRuleGapLists.CreateLists(AOwner: TComponent; AParent: TWinControl; const AMark: TAtlasRuleGapMark;
+constructor TAtlasRuleGapLists.CreateLists(AOwner: TComponent; AParent: TWinControl; const ALogic: IAtlasRuleGapLogic;
   const AEvents: TAtlasRuleGapListEvents);
 begin
   inherited Create(AOwner);
-  FMark := AMark;
+  FLogic := ALogic;
   FEvents := AEvents;
   FSitesHeight := TAtlasRuleGapLayout.cSites;
   BorderStyle := bsNone;
@@ -500,7 +500,7 @@ begin
     Exit;
   end;
   FView.Snippet.Text := mSite.Snippet;
-  FMark(mSite, mStart, mLength);
+  FLogic.Mark(mSite, mStart, mLength);
   FView.Snippet.SelStart := mStart;
   FView.Snippet.SelLength := mLength;
 end;

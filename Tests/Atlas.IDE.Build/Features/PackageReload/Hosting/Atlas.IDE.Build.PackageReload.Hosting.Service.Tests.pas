@@ -58,7 +58,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.PackageReload.View,
+  Atlas.IDE.Build.PackageReload.Providers.View,
   Atlas.IDE.Build.PackageReload.Hosting.Service;
 
 const
@@ -107,7 +107,7 @@ end;
 function TAtlasPackageReloadServiceTests.Services: TAtlasPackageReloadServices;
 begin
   Result := Default(TAtlasPackageReloadServices);
-  Result.Logic := TAtlasPackageReloadView.Logic;
+  Result.Logic := TAtlasPackageReloadView.Create;
   Result.Files := function: TArray<string>
     var
       mIndex: Integer;

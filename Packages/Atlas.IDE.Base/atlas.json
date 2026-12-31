@@ -91,7 +91,6 @@
         "FMX"
       ],
       "allow": [
-        "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Atlas.IDE.VersionControl.Shell.* -> Atlas.IDE.VersionControl.*",
         "Shell.* -> Editing.*",

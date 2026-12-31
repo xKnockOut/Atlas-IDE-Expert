@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Build.ChangeCost.Contract,
-  Atlas.IDE.Build.ChangeCost.Tracking,
+  Atlas.IDE.Build.ChangeCost.Providers.Tracking,
   Atlas.IDE.Build.ChangeCost.Hosting.Texts;
 
 function Hint(AUnits: Integer): TAtlasChangeHint;

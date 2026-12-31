@@ -1,10 +1,11 @@
 ﻿/// <summary>Vertrag der Suche über alle Projektoptionen zwischen Kern und IDE-Seite: Treffer, Ergebnis, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// Suche über alle Projektoptionen (#792): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptionSearch.View: Antwort
-/// lesen) und der IDE-Seite (Hosting). Die Treffer kommen fertig vom Server (atlas.server.projectOptionSearch): Option
-/// mit Anzeigename, Seite in den Projektoptionen und dem wirksamen Wert je Konfiguration und Plattform samt Herkunft;
-/// das Plugin kennt weder den Katalog noch die Projektdateien.</remarks>
+/// Suche über alle Projektoptionen (#792): Vertrag zwischen dem Kern
+/// (Atlas.IDE.Build.ProjectOptionSearch.Providers.View: Antwort lesen) und der IDE-Seite (Hosting). Die Treffer kommen
+/// fertig vom Server (atlas.server.projectOptionSearch): Option mit Anzeigename, Seite in den Projektoptionen und dem
+/// wirksamen Wert je Konfiguration und Plattform samt Herkunft; das Plugin kennt weder den Katalog noch die
+/// Projektdateien.</remarks>
 unit Atlas.IDE.Build.ProjectOptionSearch.Contract;
 
 interface
@@ -76,12 +77,6 @@ type
   /// <summary>Projektdatei, deren Optionen durchsucht werden (das aktive Projekt); '' ohne Projekt.</summary>
   TAtlasOptionSearchProject = reference to function: string;
 
-  /// <summary>Antwort von atlas.server.projectOptionSearch lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasOptionSearchRead = reference to function(const AText: string; out AResult: TAtlasOptionSearchResult): Boolean;
-
-  /// <summary>Argumente des Befehls als JSON-Array: das Projekt und die Eingabe.</summary>
-  TAtlasOptionSearchArguments = reference to function(const AProject, AQuery: string): string;
-
   /// <summary>Projektoptionen des Projekts öffnen und die Seite im Baum wählen (Beschriftungen in beiden Sprachen).
   /// True, wenn die Seite gewählt wurde; sonst steht die zuletzt benutzte Seite offen. Kehrt erst zurück, wenn der
   /// Dialog der IDE geschlossen ist.</summary>
@@ -108,14 +103,21 @@ type
     const AColumns: TArray<string>);
 
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasOptionSearchLogic = record
-    Read: TAtlasOptionSearchRead;
-    Arguments: TAtlasOptionSearchArguments;
+  IAtlasOptionSearchLogic = interface
+    ['{DA1A0D1B-CEE9-42C9-8B5E-EBE5A0A6ACCB}']
+    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    function Read(const AText: string; out AResult: TAtlasOptionSearchResult): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: das Projekt und die Eingabe.</summary>
+    function Arguments(const AProject, AQuery: string): string;
+    /// <summary>Punkte des Knotens AText mit seinen Vorfahren (der unmittelbare zuerst) für die Seite, die ALeaves
+    /// und AGroups in beiden Sprachen benennen; 0 = passt nicht.</summary>
+    function Score(const ALeaves, AGroups: TArray<string>; const AText: string;
+      const AAncestors: TArray<string>): Integer;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasOptionSearchServices = record
-    Logic: TAtlasOptionSearchLogic;
+    Logic: IAtlasOptionSearchLogic;
     Run: TAtlasOptionSearchRun;
     Project: TAtlasOptionSearchProject;
     OpenPage: TAtlasOptionSearchOpenPage;

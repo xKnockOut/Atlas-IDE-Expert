@@ -72,7 +72,7 @@
   "Packages/Atlas.IDE.Debugger/Source/Features/Debug/Hosting/Atlas.IDE.Debugger.Debug.Hosting.Trace.pas": 1,
   "Packages/Atlas.IDE.Bookmarks/Source/Features/Marks/Hosting/Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn.pas": 7,
   "Packages/Atlas.IDE.Build/Source/Features/OpenBuild/Hosting/Atlas.IDE.Build.OpenBuild.Hosting.Service.pas": 1,
-  "Packages/Atlas.IDE.Build/Source/Features/Tasks/Atlas.IDE.Build.Tasks.Runner.pas": 1,
+  "Packages/Atlas.IDE.Build/Source/Features/Tasks/Providers/Atlas.IDE.Build.Tasks.Providers.Runner.pas": 1,
   "Packages/Atlas.IDE.BuildPipeline/Source/Features/Pipeline/Hosting/Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas": 1,
   "Packages/Atlas.IDE.Designer/Source/Features/Forms/Hosting/Atlas.IDE.Designer.Forms.Hosting.NonVisualAction.pas": 1,
   "Packages/Atlas.IDE.Designer/Source/Features/Forms/Internals/Atlas.IDE.Designer.Forms.Internals.PropertySearch.pas": 4,

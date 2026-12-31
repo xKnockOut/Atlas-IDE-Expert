@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag von „Bauen beim Öffnen“ zwischen Entscheidung und IDE-Seite: Ergebnis, Ziel, Dienste und
 /// IAtlasOpenBuild.</summary>
 /// <remarks>
-/// Bauen beim Öffnen (build.onOpen): Vertrag zwischen der Entscheidung (Atlas.IDE.Build.OpenBuild.Plan) und der
-/// IDE-Seite (Atlas.IDE.Build.OpenBuild.Hosting.Service). Die IDE-Seite meldet, was die IDE öffnet, schließt und
+/// Bauen beim Öffnen (build.onOpen): Vertrag zwischen der Entscheidung (Atlas.IDE.Build.OpenBuild.Providers.Plan) und
+/// der IDE-Seite (Atlas.IDE.Build.OpenBuild.Hosting.Service). Die IDE-Seite meldet, was die IDE öffnet, schließt und
 /// baut, und fragt, was fällig ist; die Entscheidung kennt weder Open Tools API noch VCL.</remarks>
 unit Atlas.IDE.Build.OpenBuild.Contract;
 

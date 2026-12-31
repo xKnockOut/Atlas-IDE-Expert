@@ -62,7 +62,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.View,
+  Atlas.IDE.Build.ProjectOptions.Providers.View,
   Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
   Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog,
@@ -70,6 +70,12 @@ uses
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts,
   Atlas.Tests.ProjectOptionsStoreDouble,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasProjectOptionsLogic;
+begin
+  Result := TAtlasProjectOptionsReader.Create;
+end;
 
 const
   cAnswer =
@@ -112,12 +118,12 @@ const
 
 function SampleView: TAtlasProjectOptionsView;
 begin
-  Assert.IsTrue(TAtlasProjectOptionsReader.FromText(cAnswer, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cAnswer, Result), 'Antwort lesbar');
 end;
 
 function TwoProjectView: TAtlasProjectOptionsView;
 begin
-  Assert.IsTrue(TAtlasProjectOptionsReader.FromText(cTwoProjects, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cTwoProjects, Result), 'Antwort lesbar');
 end;
 
 /// <summary>Double mit den Ebenen von SampleView; DCC_Optimize auf der Basis false.</summary>
@@ -556,7 +562,7 @@ var
   mValue: string;
 begin
   // Suchpfad mit Liste: dieselbe Werteart wie im Zelleneditor (Path + Liste → List), Einträge aufgeräumt.
-  Assert.IsTrue(TAtlasProjectOptionsReader.FromText(cSearchPath, mView), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cSearchPath, mView), 'Antwort lesbar');
   mStore := NewStore;
   mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), mView, mSession);

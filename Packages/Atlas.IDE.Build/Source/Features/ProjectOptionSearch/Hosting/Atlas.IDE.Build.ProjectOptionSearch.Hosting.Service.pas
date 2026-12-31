@@ -115,8 +115,7 @@ begin
   begin
     mProject := FServices.Project();
   end;
-  Result := FInstalled and (mProject <> '') and Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and
-    Assigned(FServices.Logic.Read) and
+  Result := FInstalled and (mProject <> '') and Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(mProject, AQuery), cTimeoutMs, ADone);
 end;
 

@@ -166,7 +166,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   FBusy := True;
-  if not (Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AConfig, APlatform), cTimeoutMs,
       procedure(AAnswer: string)
       begin
@@ -185,7 +185,7 @@ var
   mKey: string;
 begin
   Result := nil;
-  if (AReport.State <> 'ok') or (FSnapshots = nil) or not Assigned(FServices.Logic.Compare) then
+  if (AReport.State <> 'ok') or (FSnapshots = nil) or (FServices.Logic = nil) then
   begin
     Exit;
   end;

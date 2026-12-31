@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag des Fensters „Compilermeldungen“ zwischen Kern und IDE-Seite: Texte, Zeilen, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// Fenster „Compilermeldungen“ (#518): Vertrag zwischen dem Kern (Atlas.IDE.Build.Messages.View: Zeilen,
+/// Fenster „Compilermeldungen“ (#518): Vertrag zwischen dem Kern (Atlas.IDE.Build.Messages.Providers.View: Zeilen,
 /// Zusammenfassung und Verlauf aus dem Bericht von TAtlasBuildHistory) und der IDE-Seite (Hosting und Shell). Die Daten
 /// (Verlauf der Builds, Bericht mit neu und behoben) liegen in Atlas.Plugin.Build.Contract.Report und ...MessageReport;
-/// hier stehen die Zeilen der Listen, die Rechenschritte des Kerns (TAtlasMessagesLogic, von der Shell hereingereicht),
+/// hier stehen die Zeilen der Listen, die Rechenschritte des Kerns (IAtlasMessagesLogic, von der Shell hereingereicht),
 /// die Dienste der IDE und die Texte, die der Kern in die Zeilen setzt.</remarks>
 unit Atlas.IDE.Build.Messages.Contract;
 
@@ -99,35 +99,26 @@ type
     Hints: Integer;
   end;
 
-  /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf. AFollowUps:
-  /// wahrscheinliche Folgefehler (#560) kennzeichnen.</summary>
-  TAtlasMessagesRows = reference to function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
-    AFollowUps: Boolean): TArray<TAtlasMessageRow>;
-
-  /// <summary>Zeilen des Verlaufs, der jüngste Build zuerst; ADecimal ist das Dezimalzeichen der Dauer.</summary>
-  TAtlasMessagesHistoryRows = reference to function(const ABuilds: TArray<TAtlasBuildRecord>;
-    const ALabels: TAtlasMessagesLabels; ADecimal: Char): TArray<TAtlasHistoryRow>;
-
-  /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von …;
-  /// bei AFollowUps auch die Zahl der wahrscheinlichen Folgefehler.</summary>
-  TAtlasMessagesSummary = reference to function(const AReport: TAtlasMessageReport;
-    const ALabels: TAtlasMessagesLabels; AFollowUps: Boolean): string;
-
-  /// <summary>Hover über einer Meldung: Zeile mit Nummer und Text, Erklärung (#54), Stand gegenüber dem vorigen
-  /// Build.</summary>
-  TAtlasMessagesHover = reference to function(const ARow: TAtlasMessageRow; const AExplanation: string;
-    const ALabels: TAtlasMessagesLabels): string;
-
-  /// <summary>Name des Projekts ohne Ordner und Endung.</summary>
-  TAtlasMessagesProjectName = reference to function(const AProject: string): string;
-
   /// <summary>Rechenschritte des Kerns, die das Fenster braucht; die Shell reicht sie herein.</summary>
-  TAtlasMessagesLogic = record
-    Rows: TAtlasMessagesRows;
-    HistoryRows: TAtlasMessagesHistoryRows;
-    Summary: TAtlasMessagesSummary;
-    Hover: TAtlasMessagesHover;
-    ProjectName: TAtlasMessagesProjectName;
+  IAtlasMessagesLogic = interface
+    ['{B1DBCAFD-76E7-4147-A4B3-6FA82A61E332}']
+    /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf; mit
+    /// AFollowUps tragen wahrscheinliche Folgefehler (#560) ihren Status und den Hinweis auf die Ursache.</summary>
+    function Rows(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+      AFollowUps: Boolean): TArray<TAtlasMessageRow>;
+    /// <summary>Zeilen des Verlaufs, der jüngste Build zuerst.</summary>
+    function HistoryRows(const ABuilds: TArray<TAtlasBuildRecord>; const ALabels: TAtlasMessagesLabels;
+      ADecimal: Char): TArray<TAtlasHistoryRow>;
+    /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von …;
+    /// mit AFollowUps (#560) auch die Zahl der wahrscheinlichen Folgefehler.</summary>
+    function Summary(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+      AFollowUps: Boolean): string;
+    /// <summary>Hover über einer Meldung: Zeile mit Nummer und Text, Erklärung (#54), Stand gegenüber dem vorigen
+    /// Build.</summary>
+    function Hover(const ARow: TAtlasMessageRow; const AExplanation: string; const ALabels: TAtlasMessagesLabels):
+      string;
+    /// <summary>Name des Projekts ohne Ordner und Endung.</summary>
+    function ProjectName(const AProject: string): string;
   end;
 
   /// <summary>Zur Stelle springen; Zeile und Spalte 1-basiert wie in den Meldungen.</summary>
@@ -147,7 +138,7 @@ type
 
   /// <summary>Was nur die IDE kann bzw. der Kern rechnet; die Shell reicht es herein.</summary>
   TAtlasBuildMessagesServices = record
-    Logic: TAtlasMessagesLogic;
+    Logic: IAtlasMessagesLogic;
     Jump: TAtlasBuildMessagesJump;
     Explain: TAtlasBuildMessagesExplain;
     /// <summary>Datei des aktiven Projekts der IDE; '' ohne.</summary>

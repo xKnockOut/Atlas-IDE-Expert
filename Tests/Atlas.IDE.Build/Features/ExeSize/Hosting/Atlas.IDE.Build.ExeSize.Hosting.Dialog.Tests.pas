@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ExeSize.Contract,
-  Atlas.IDE.Build.ExeSize.View,
+  Atlas.IDE.Build.ExeSize.Providers.View,
   Atlas.IDE.Build.ExeSize.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
@@ -66,7 +66,7 @@ begin
   mChanges[0].Name := 'MainForm';
   mChanges[0].Before := 1000000;
   mChanges[0].Now := 2000000;
-  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, Sample, mChanges, TAtlasExeSizeReader.Logic, 'MainForm');
+  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, Sample, mChanges, TAtlasExeSizeReader.Create, 'MainForm');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -83,7 +83,7 @@ begin
   mReport := Sample;
   mReport.State := 'noMap';
   mReport.Units := nil;
-  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, mReport, nil, TAtlasExeSizeReader.Logic, '');
+  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, mReport, nil, TAtlasExeSizeReader.Create, '');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -95,7 +95,7 @@ procedure TAtlasExeSizeDialogTests.EmptyReportBuildsToo;
 var
   mDialog: TAtlasExeSizeDialog;
 begin
-  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, Default(TAtlasExeSizeReport), nil, TAtlasExeSizeReader.Logic, '');
+  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, Default(TAtlasExeSizeReport), nil, TAtlasExeSizeReader.Create, '');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -126,7 +126,7 @@ begin
   mReport.Units[1].Name := 'Alpha';
   mReport.Units[1].Origin := 'library';
   mReport.Units[1].Total := 4000000;
-  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, mReport, nil, TAtlasExeSizeReader.Logic, '');
+  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, mReport, nil, TAtlasExeSizeReader.Create, '');
   try
     Assert.AreEqual('Alpha', mDialog.List.Items[0].Caption, 'beim Öffnen Unit aufsteigend');
     Assert.AreEqual(0, mDialog.List.SortColumn);

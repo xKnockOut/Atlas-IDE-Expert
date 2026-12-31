@@ -337,7 +337,7 @@ Building an installed design package otherwise means restarting the IDE to get t
   - Not for Atlas' own background checks, for Code Insight and for "build on open"
   - If the IDE counts itself (`VerInfo_AutoGenVersion`), Atlas does not increase in addition and says so once per project
 - Command `Atlas.VersionInfo` (Atlas menu › Build › Version info (Atlas)…); with `dialogs.versionInfo` off the window and the increment are off; the IDE page in the project options stays as it is
-- Core without VCL and IDE: `Atlas.IDE.Build.VersionInfo.View` (table, inheritance, plans for edit, set for all, remove, increment) and `Atlas.IDE.Build.VersionInfo.Internals.Keys` (parse and compose `VerInfo_Keys`)
+- Core without VCL and IDE: `Atlas.IDE.Build.VersionInfo.Providers.View` (table, inheritance, plans for edit, set for all, remove, increment) and `Atlas.IDE.Build.VersionInfo.Internals.Keys` (parse and compose `VerInfo_Keys`)
 
 <a id="window-atlascompilermessages"></a>
 ### Group and compare compiler messages (#518)

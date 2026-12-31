@@ -1,7 +1,7 @@
 ﻿/// <summary>Projektaufgaben einrichten in der IDE: verbindet den Kern mit Platte, Projektgruppe und Dialog.</summary>
 /// <remarks>
-/// Projektaufgaben einrichten (#2298) in der IDE: verbindet den Kern (Atlas.IDE.Build.Tasks.Setup.*, ohne VCL) mit der
-/// Platte, der Projektgruppe der IDE und dem Dialog (Atlas.IDE.Build.Tasks.Hosting.SetupDialog).
+/// Projektaufgaben einrichten (#2298) in der IDE: verbindet den Kern (Atlas.IDE.Build.Tasks.Providers.Setup, ohne VCL)
+/// mit der Platte, der Projektgruppe der IDE und dem Dialog (Atlas.IDE.Build.Tasks.Hosting.SetupDialog).
 /// - Offered: Gibt es für das Projekt noch keine Aufgabe, die Suche aber Vorschläge? Die Willkommensseite fragt bei
 ///   jedem Neuaufbau; die Antwort bleibt je Projekt 30 Sekunden stehen, damit nicht jedes Mal Ordner und
 ///   CI-Dateien gelesen werden, und gilt nur bei taskRunner.suggestSetup.
@@ -37,11 +37,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Build.Tasks.Setup.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Candidates,
-  Atlas.IDE.Build.Tasks.Setup.Flow,
-  Atlas.IDE.Build.Tasks.Setup.Model,
-  Atlas.IDE.Build.Tasks.Setup.Texts,
+  Atlas.IDE.Build.Tasks.Contract.Setup,
+  Atlas.IDE.Build.Tasks.Providers.Setup,
+  Atlas.IDE.Build.Tasks.Hosting.SetupTexts,
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog,
   Atlas.IDE.Build.Shell.Tasks;
 
@@ -186,9 +184,10 @@ begin
   Result := TAtlasSettings.Current.TasksEnabled and (TAtlasBuildShellTasks.Current <> nil);
 end;
 
-function ScanOf(const AProject: string; const AFiles: TAtlasTaskSetupFiles): TAtlasTaskSetupPlan;
+function ScanOf(const ASetup: IAtlasTaskSetup; const AProject: string;
+  const AFiles: TAtlasTaskSetupFiles): TAtlasTaskSetupPlan;
 begin
-  Result := TAtlasTaskSetup.Scan(AProject, TAtlasIdeFiles.GroupOfProject(AProject),
+  Result := ASetup.Scan(AProject, TAtlasIdeFiles.GroupOfProject(AProject),
     TAtlasBuildShellTasks.Current.TaskNamesOf(AProject), AFiles);
 end;
 
@@ -225,10 +224,12 @@ end;
 function ComputeOffered(const AProject: string): Boolean;
 var
   mDisk: TDisk;
+  mSetup: IAtlasTaskSetup;
 begin
+  mSetup := TAtlasTaskSetup.Create;
   mDisk := TDisk.Create;
   try
-    Result := TAtlasTaskSetup.Offered(ScanOf(AProject, mDisk.Files));
+    Result := mSetup.Offered(ScanOf(mSetup, AProject, mDisk.Files));
   finally
     mDisk.Free;
   end;
@@ -267,6 +268,7 @@ var
   mDisk: TDisk;
   mFiles: TAtlasTaskSetupFiles;
   mPlan: TAtlasTaskSetupPlan;
+  mSetup: IAtlasTaskSetup;
   mModel: IAtlasTaskSetupModel;
   mResult: TAtlasTaskSetupResult;
   mWritten: Boolean;
@@ -284,10 +286,11 @@ begin
   end;
   mWritten := False;
   mResult := Default(TAtlasTaskSetupResult);
+  mSetup := TAtlasTaskSetup.Create;
   mDisk := TDisk.Create;
   try
     mFiles := mDisk.Files;
-    mPlan := ScanOf(AProject, mFiles);
+    mPlan := ScanOf(mSetup, AProject, mFiles);
     if Length(mPlan.Candidates) = 0 then
     begin
       AReason := TAtlasTaskSetupTexts.Fmt(TAtlasTaskSetupTextId.NoCandidates, [mPlan.Root]);
@@ -298,12 +301,12 @@ begin
       AReason := TAtlasTaskSetupTexts.Text(TAtlasTaskSetupTextId.NothingNew);
       Exit(False);
     end;
-    mModel := TAtlasTaskSetupModel.Create(mPlan);
-    if TAtlasTaskSetupDialog.Execute(mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+    mModel := mSetup.NewModel(mPlan);
+    if TAtlasTaskSetupDialog.Execute(mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets, mSetup),
       TAtlasTaskSetupTexts.Fmt(TAtlasTaskSetupTextId.Title, [ExtractFileName(mPlan.Targets[0].Beside)]),
-      TAtlasTaskSetupTexts.FoundIn(TAtlasTaskCandidateSearch.Locations(mPlan.Candidates))) then
+      TAtlasTaskSetupTexts.FoundIn(mSetup.Locations(mPlan.Candidates))) then
     begin
-      mResult := TAtlasTaskSetup.Apply(mPlan, mModel.Target, mModel.Selected, mModel.BeforeBuildWarn, mFiles);
+      mResult := mSetup.Apply(mPlan, mModel.Target, mModel.Selected, mModel.BeforeBuildWarn, mFiles);
       mWritten := True;
     end;
   finally

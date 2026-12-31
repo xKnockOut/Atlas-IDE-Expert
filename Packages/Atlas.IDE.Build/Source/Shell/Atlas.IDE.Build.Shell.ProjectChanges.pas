@@ -43,7 +43,7 @@ uses
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.ProjectChanges.Contract,
-  Atlas.IDE.Build.ProjectChanges.View,
+  Atlas.IDE.Build.ProjectChanges.Providers.View,
   Atlas.IDE.Build.ProjectChanges.Hosting.Service;
 
 var
@@ -97,13 +97,15 @@ end;
 /// <summary>Stand im Repository (Git HEAD, SVN BASE); im Hintergrund.</summary>
 function CommittedText(const AProject: string; out AText: string): Boolean;
 var
+  mLogic: IAtlasProjectChangesLogic;
   mBytes: TBytes;
 begin
   AText := '';
   Result := TAtlasIdeVcs.ForFolder(ExtractFilePath(AProject)).FileAt(AProject, '', mBytes) = TAtlasVcsOutcome.Ok;
   if Result then
   begin
-    AText := TAtlasProjectChangesReader.TextOfBytes(mBytes);
+    mLogic := TAtlasProjectChangesReader.Create;
+    AText := mLogic.TextOfBytes(mBytes);
     Result := AText <> '';
   end;
 end;
@@ -155,16 +157,18 @@ end;
 /// </summary>
 function UndoChange(const AProject: string; const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
 var
+  mLogic: IAtlasProjectChangesLogic;
   mSite: TAtlasProjectChangeSite;
   mCurrent, mNew: string;
   mDone, mFailed: Integer;
 begin
+  mLogic := TAtlasProjectChangesReader.Create;
   mDone := 0;
   mFailed := 0;
   for mSite in AChange.Sites do
   begin
     if TAtlasIdeOptionLevels.OwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
-      mCurrent) and TAtlasProjectChangeUndo.NewValue(AChange, mCurrent, mNew) and
+      mCurrent) and mLogic.UndoValue(AChange, mCurrent, mNew) and
       TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
       mNew) then
     begin
@@ -198,7 +202,7 @@ begin
   GWatch := TAtlasIdeOpenWatch.RegisterProjects(RememberOpened);
   GWatching := True;
   mServices := Default(TAtlasProjectChangesServices);
-  mServices.Logic := TAtlasProjectChangesReader.Logic;
+  mServices.Logic := TAtlasProjectChangesReader.Create;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string

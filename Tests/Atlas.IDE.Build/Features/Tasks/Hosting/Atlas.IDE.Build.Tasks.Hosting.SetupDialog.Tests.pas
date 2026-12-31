@@ -46,10 +46,10 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Build.Tasks.Setup.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Flow,
-  Atlas.IDE.Build.Tasks.Setup.Model,
-  Atlas.IDE.Build.Tasks.Setup.Texts,
+  Atlas.IDE.Build.Tasks.Contract.Setup,
+  Atlas.IDE.Build.Tasks.Providers.Setup,
+  Atlas.IDE.Build.Tasks.Internals.Setup.Model,
+  Atlas.IDE.Build.Tasks.Hosting.SetupTexts,
   Atlas.IDE.Build.Tasks.Hosting.SetupLayout,
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
 

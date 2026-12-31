@@ -43,8 +43,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Environment.Registry,
   Atlas.IDE.Build.RuleGaps.Contract,
-  Atlas.IDE.Build.RuleGaps.View,
-  Atlas.IDE.Build.RuleGaps.Compare,
+  Atlas.IDE.Build.RuleGaps.Providers.View,
+  Atlas.IDE.Build.RuleGaps.Providers.Compare,
   Atlas.IDE.Build.RuleGaps.Adapters.Listener,
   Atlas.IDE.Build.RuleGaps.Hosting.Layout,
   Atlas.IDE.Build.RuleGaps.Hosting.Service,
@@ -136,7 +136,7 @@ end;
 function DialogServices: TAtlasRuleGapServices;
 begin
   Result := Default(TAtlasRuleGapServices);
-  Result.Logic := TAtlasRuleGapView.Logic;
+  Result.Logic := TAtlasRuleGapView.Create;
   Result.Run := RunForDialog;
   Result.State := CompareState;
   Result.Jump := JumpTo;

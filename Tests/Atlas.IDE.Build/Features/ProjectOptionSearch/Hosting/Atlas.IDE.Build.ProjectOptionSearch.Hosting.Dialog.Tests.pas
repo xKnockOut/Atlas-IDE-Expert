@@ -35,9 +35,15 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectOptionSearch.Contract,
-  Atlas.IDE.Build.ProjectOptionSearch.View,
+  Atlas.IDE.Build.ProjectOptionSearch.Providers.View,
   Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasOptionSearchLogic;
+begin
+  Result := TAtlasOptionSearchReader.Create;
+end;
 
 const
   cAnswer =
@@ -55,7 +61,7 @@ const
 
 function SampleResult: TAtlasOptionSearchResult;
 begin
-  Assert.IsTrue(TAtlasOptionSearchReader.FromText(cAnswer, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cAnswer, Result), 'Antwort lesbar');
 end;
 
 { TAtlasOptionSearchDialogTests }

@@ -29,9 +29,15 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.DeprecatedUsages.Contract,
-  Atlas.IDE.Build.DeprecatedUsages.View,
+  Atlas.IDE.Build.DeprecatedUsages.Providers.View,
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasDeprecatedLogic;
+begin
+  Result := TAtlasDeprecatedUsagesReader.Create;
+end;
 
 const
   cAnswer =
@@ -44,7 +50,7 @@ const
 
 function Sample: TAtlasDeprecatedAnswer;
 begin
-  Assert.IsTrue(TAtlasDeprecatedUsagesReader.FromText(cAnswer, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cAnswer, Result), 'Antwort lesbar');
 end;
 
 { TAtlasDeprecatedDialogTests }

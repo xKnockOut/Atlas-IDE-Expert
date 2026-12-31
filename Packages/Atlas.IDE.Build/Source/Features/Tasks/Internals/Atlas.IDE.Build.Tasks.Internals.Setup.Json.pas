@@ -17,14 +17,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Contract;
+  Atlas.IDE.Build.Tasks.Contract.Setup;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Warum nichts eingefügt wurde (#1458: Text erst in der UI).</summary>
-  TAtlasTaskJsonError = (None, Syntax, NotAnObject, TasksNotAnArray);
-{$SCOPEDENUMS OFF}
-
   TAtlasTaskSetupJson = class
   public const
     cDefaultIndent = '  ';

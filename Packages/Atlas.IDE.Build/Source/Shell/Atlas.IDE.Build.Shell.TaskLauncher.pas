@@ -9,7 +9,7 @@ unit Atlas.IDE.Build.Shell.TaskLauncher;
 interface
 
 uses
-  Atlas.IDE.Build.Tasks.Launcher;
+  Atlas.IDE.Build.Tasks.Contract.Launcher;
 
 type
   TAtlasBuildShellTaskLauncher = class
@@ -23,8 +23,6 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Build.Tasks.Definitions,
-  Atlas.IDE.Build.Tasks.Projects,
   Atlas.Vcl.Diagnostics.Edition,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context;
@@ -48,8 +46,7 @@ begin
       Result := Result + [mProject.GetModule(mIndex).FileName];
     end;
   end;
-  ASearchPath := TAtlasTaskProjects.SearchPathOf(TAtlasIdeProjectContext.Read(mProject).SearchPaths,
-    ExtractFileDir(AProject));
+  ASearchPath := TAtlasIdeProjectContext.Read(mProject).SearchPaths;
 end;
 
 function VariablesOf(const AProject: string): TAtlasTaskVariables;

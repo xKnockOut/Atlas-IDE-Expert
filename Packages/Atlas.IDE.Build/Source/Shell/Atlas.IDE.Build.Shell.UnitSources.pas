@@ -42,7 +42,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectPaths,
   Atlas.IDE.Build.UnitSources.Contract,
-  Atlas.IDE.Build.UnitSources.View,
+  Atlas.IDE.Build.UnitSources.Providers.View,
   Atlas.IDE.Build.UnitSources.Hosting.Service;
 
 const
@@ -110,12 +110,14 @@ end;
 function ChangeLevel(const AProject, AFolder: string; const ABase: TAtlasProjectContext;
   const ALevel: TAtlasIdePathLevel; AAction: TAtlasSearchPathAction; out ANeeded: Boolean): Boolean;
 var
+  mLogic: IAtlasUnitSourcesLogic;
   mEntries, mNew: TArray<string>;
   mLevel: TAtlasIdePathLevel;
 begin
+  mLogic := TAtlasUnitSourcesReader.Create;
   mEntries := TAtlasPathList.Split(ALevel.Value);
   mLevel := ALevel;
-  ANeeded := TAtlasUnitSourcesPaths.Apply(mEntries, ResolvedEntries(ExtractFileDir(AProject), ABase, ALevel,
+  ANeeded := mLogic.ApplyPath(mEntries, ResolvedEntries(ExtractFileDir(AProject), ABase, ALevel,
     mEntries), AFolder, AAction, mNew);
   Result := True;
   if ANeeded then
@@ -170,7 +172,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasUnitSourcesServices);
-  mServices.Logic := TAtlasUnitSourcesReader.Logic;
+  mServices.Logic := TAtlasUnitSourcesReader.Create;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string

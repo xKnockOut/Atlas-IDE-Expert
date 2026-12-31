@@ -46,8 +46,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Build.InternalErrors.Contract,
-  Atlas.IDE.Build.InternalErrors.Dependents,
   Atlas.IDE.Build.InternalErrors.Hosting.Service,
+  Atlas.IDE.Build.InternalErrors.Providers.Dependents,
   Atlas.IDE.Build.Shell.InternalActions,
   Atlas.IDE.Build.Shell.Settings;
 
@@ -68,16 +68,19 @@ end;
 
 /// <summary>Namen der Units, die AUnitFile verwenden, vom Server (alle Ebenen); False ohne laufenden Server.</summary>
 function AskDependents(const AUnitFile: string; const ADone: TAtlasInternalDependentsDone): Boolean;
+var
+  mReader: IAtlasInternalDependentsReader;
 begin
+  mReader := TAtlasInternalDependentsReader.Create;
   Result := (TAtlasIdeHost.ActiveSession <> nil) and
     TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Build, cUnitRelations,
-      TAtlasInternalDependentsReader.Arguments(TLspSession.PathToUri(AUnitFile)), cTimeoutMs,
+      mReader.Arguments(TLspSession.PathToUri(AUnitFile)), cTimeoutMs,
       procedure(AReply: string)
       var
         mNames: TArray<string>;
         mKnown: Boolean;
       begin
-        mKnown := TAtlasInternalDependentsReader.Read(AReply, mNames);
+        mKnown := mReader.Read(AReply, mNames);
         ADone(mKnown, mNames);
       end);
 end;

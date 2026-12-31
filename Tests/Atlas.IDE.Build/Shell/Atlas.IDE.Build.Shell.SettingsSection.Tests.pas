@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
   Atlas.IDE.Build.Shell.Settings,
-  Atlas.IDE.Build.Tasks.Settings;
+  Atlas.IDE.Build.Tasks.Internals.Settings;
 
 { TBuildSettingsSectionTests }
 

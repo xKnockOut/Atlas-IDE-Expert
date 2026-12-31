@@ -18,7 +18,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract;
+  Atlas.IDE.Build.StartProfiles.Contract.Edit;
 
 type
   /// <summary>Zeile AIndex der Liste ist gewählt; -1, wenn es keine Zeile gibt.</summary>

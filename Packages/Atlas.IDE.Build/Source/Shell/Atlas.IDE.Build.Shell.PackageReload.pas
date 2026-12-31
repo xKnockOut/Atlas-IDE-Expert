@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Packages.Service,
   Atlas.IDE.Build.PackageReload.Contract,
-  Atlas.IDE.Build.PackageReload.View,
+  Atlas.IDE.Build.PackageReload.Providers.View,
   Atlas.IDE.Build.PackageReload.Hosting.Service,
   Atlas.IDE.Build.PackageReload.Hosting.Dialog,
   Atlas.IDE.Build.Shell.Settings;
@@ -47,12 +47,13 @@ type
 var
   GStarted: Boolean;
   GParticipant: TReloadParticipant;
+  GLogic: IAtlasPackageReloadLogic;
 
 /// <summary>Ein Build, der das Package neu erzeugt (Make oder Build, kein Hintergrundlauf)?</summary>
 function BuildsPackage(const AProject: TAtlasCompileProject): Boolean;
 begin
   Result := not AProject.Background and (AProject.Kind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) and
-    TAtlasPackageReloadView.IsPackage(AProject.OutputFile);
+    GLogic.IsPackage(AProject.OutputFile);
 end;
 
 function Files: TArray<string>;
@@ -105,7 +106,7 @@ end;
 procedure TReloadParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
   ADurationMs: Int64);
 begin
-  if TAtlasPackageReloadView.IsPackage(AProject.OutputFile) then
+  if GLogic.IsPackage(AProject.OutputFile) then
   begin
     TAtlasIdePackageReload.After(AProject.OutputFile, ASucceeded);
   end;
@@ -119,7 +120,8 @@ var
   mEvents: TAtlasCompileEvents;
 begin
   mServices := Default(TAtlasPackageReloadServices);
-  mServices.Logic := TAtlasPackageReloadView.Logic;
+  GLogic := TAtlasPackageReloadView.Create;
+  mServices.Logic := GLogic;
   mServices.Files := Files;
   mServices.Describe := Describe;
   mServices.Forms := Forms;
@@ -147,6 +149,7 @@ begin
     mEvents.Remove(GParticipant);
   end;
   GParticipant := nil;
+  GLogic := nil;
   TAtlasIdePackageReload.Uninstall;
   GStarted := False;
 end;
