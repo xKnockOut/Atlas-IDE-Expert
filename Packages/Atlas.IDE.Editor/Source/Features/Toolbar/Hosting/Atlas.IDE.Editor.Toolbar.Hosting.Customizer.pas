@@ -1,7 +1,7 @@
 ﻿/// <summary>Dialog „Leiste anpassen“ auf einer Belegung in der Form der Einstellungen (#1101).</summary>
 /// <remarks>
-/// Für den Befehl der Leiste und den Reiter „Editor“ der Optionen: Dort arbeitet er auf den Werten der Seite, übernommen
-/// wird erst mit OK der Optionen. Nur im Hauptthread.</remarks>
+/// Für den Befehl der Leiste und den Reiter „Editor“ der Optionen: Dort arbeitet er auf den Werten der Seite,
+/// übernommen wird erst mit OK der Optionen. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
 
 interface

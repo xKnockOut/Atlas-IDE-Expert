@@ -7,7 +7,6 @@ unit Atlas.IDE.Editor.Toolbar.Internals.Sections;
 interface
 
 uses
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.Sections,
   Atlas.IDE.Editor.Toolbar.Contract;
 

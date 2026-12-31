@@ -13,6 +13,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.Plugin.Editor.Contract,
+  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Toolbar.Contract;
 
 type
@@ -25,8 +26,8 @@ type
     FLineCounts: TDictionary<string, Integer>;
     FLastFile: string;
     FLastLine: Integer;
-    /// <summary>AText in die Meldungsansicht schreiben, wenn der Dienst gesetzt ist.</summary>
-    procedure Say(const AText: string);
+    /// <summary>Text AId mit AArgs in die Meldungsansicht schreiben, wenn der Dienst gesetzt ist.</summary>
+    procedure Say(AId: TAtlasTextId; const AArgs: array of const);
     /// <summary>Methode in Zeile ALine von AFileName aus der Gliederung; '' ohne.</summary>
     function ContextOf(const AView: IOTAEditView; const AFileName: string; ALine: Integer): string;
   public
@@ -52,8 +53,6 @@ implementation
 uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Outline.Model,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -91,11 +90,11 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeSectionJumps.Say(const AText: string);
+procedure TAtlasIdeSectionJumps.Say(AId: TAtlasTextId; const AArgs: array of const);
 begin
   if Assigned(FSay) then
   begin
-    FSay(AText);
+    FSay(TAtlasStrings.Fmt(AId, AArgs));
   end;
 end;
 
@@ -138,7 +137,7 @@ begin
   mFileName := ReadSections(mView);
   if not FParts.Sections.Target(ATarget, mLine, mCharacter, mTargetLine, mTargetCharacter) then
   begin
-    Say(Format(TAtlasStrings.Text(TAtlasTextId.EditorToolbarNoSection), [SectionCaption(ATarget)]));
+    Say(TAtlasTextId.EditorToolbarNoSection, [SectionCaption(ATarget)]);
     Exit;
   end;
   // Methode der Ausgangszeile für den Tooltip „Zurück zu Zeile 214 · TfrmKunde.btnSpeichernClick“.
@@ -169,7 +168,7 @@ begin
   mFileName := mView.Buffer.FileName;
   if not FParts.Points.Find(mFileName, mPoint) then
   begin
-    Say(TAtlasStrings.Text(TAtlasTextId.EditorToolbarNoReturn));
+    Say(TAtlasTextId.EditorToolbarNoReturn, []);
     Exit;
   end;
   // Auf das erste Zeichen der Zeile; die Spalte merkt sich der Sprung nicht.

@@ -4,11 +4,12 @@ unit Atlas.IDE.Editor.Toolbar.Providers.Sections;
 interface
 
 uses
-  Atlas.IDE.Editor.Toolbar.Contract;
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.Internals.Sections;
 
 type
   /// <summary>Erzeugt IAtlasToolbarSections.</summary>
-  TAtlasToolbarSectionsProvider = record
+  TAtlasToolbarSectionsProvider = class(TAtlasToolbarSections)
   public
     /// <summary>Abschnitte, noch ohne Datei.</summary>
     class function New: IAtlasToolbarSections; static;
@@ -16,14 +17,11 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Editor.Toolbar.Internals.Sections;
-
 { TAtlasToolbarSectionsProvider }
 
 class function TAtlasToolbarSectionsProvider.New: IAtlasToolbarSections;
 begin
-  Result := TAtlasToolbarSections.Create;
+  Result := TAtlasToolbarSectionsProvider.Create;
 end;
 
 end.

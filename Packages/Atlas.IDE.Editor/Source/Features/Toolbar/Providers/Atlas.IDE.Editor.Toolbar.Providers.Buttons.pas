@@ -4,11 +4,12 @@ unit Atlas.IDE.Editor.Toolbar.Providers.Buttons;
 interface
 
 uses
-  Atlas.IDE.Editor.Toolbar.Contract;
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.Internals.Buttons;
 
 type
   /// <summary>Erzeugt IAtlasToolbarButtons.</summary>
-  TAtlasToolbarButtonsProvider = record
+  TAtlasToolbarButtonsProvider = class(TAtlasToolbarButtons)
   public
     /// <summary>AHooks: Dienste des Moduls; ASections: Abschnitte der Datei im Editor.</summary>
     class function New(const AHooks: TAtlasToolbarHooks;
@@ -17,15 +18,12 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Editor.Toolbar.Internals.Buttons;
-
 { TAtlasToolbarButtonsProvider }
 
 class function TAtlasToolbarButtonsProvider.New(const AHooks: TAtlasToolbarHooks;
   const ASections: IAtlasToolbarSections): IAtlasToolbarButtons;
 begin
-  Result := TAtlasToolbarButtons.Create(AHooks, ASections);
+  Result := TAtlasToolbarButtonsProvider.Create(AHooks, ASections);
 end;
 
 end.

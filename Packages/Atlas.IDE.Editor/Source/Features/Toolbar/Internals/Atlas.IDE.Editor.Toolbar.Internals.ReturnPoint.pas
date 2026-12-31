@@ -35,22 +35,21 @@ type
     /// <summary>Leere Rücksprungpunkte.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Abschnittssprung in AFileName von AFromLine nach ATargetLine; der erste Ausgangspunkt bleibt.
-    /// </summary>
+    /// <inheritdoc/>
     procedure Jumped(const AFileName: string; AFromLine, ATargetLine: Integer; const AContext: string);
     /// <summary>Rücksprungpunkt von AFileName; False und leer ohne.</summary>
     function Find(const AFileName: string; out APoint: TAtlasReturnPoint): Boolean;
-    /// <summary>ADelta Zeilen an AAnchor eingefügt (positiv) oder gelöscht (negativ).</summary>
+    /// <inheritdoc/>
     procedure LinesChanged(const AFileName: string; AAnchor, ADelta: Integer);
-    /// <summary>Cursor in AFileName auf ALine; True, wenn der Rücksprung damit erledigt ist.</summary>
+    /// <inheritdoc/>
     function Caret(const AFileName: string; ALine: Integer): Boolean;
-    /// <summary>Rücksprungpunkt von AFileName vergessen.</summary>
+    /// <inheritdoc/>
     procedure Forget(const AFileName: string);
-    /// <summary>Punkte geschlossener Dateien vergessen.</summary>
+    /// <inheritdoc/>
     procedure KeepOnly(const AOpenFiles: TArray<string>);
-    /// <summary>Alle Rücksprungpunkte vergessen.</summary>
+    /// <inheritdoc/>
     procedure Clear;
-    /// <summary>Zahl der Rücksprungpunkte.</summary>
+    /// <inheritdoc/>
     function Count: Integer;
     /// <summary>Innerste Methode oder Routine, deren Bereich ALine enthält; Methodenrümpfe mit Besitzer
     /// („TFoo.Bar“). Leer außerhalb.</summary>

@@ -4,11 +4,12 @@ unit Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints;
 interface
 
 uses
-  Atlas.IDE.Editor.Toolbar.Contract;
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint;
 
 type
   /// <summary>Erzeugt IAtlasReturnPoints.</summary>
-  TAtlasReturnPointsProvider = record
+  TAtlasReturnPointsProvider = class(TAtlasReturnPoints)
   public
     /// <summary>Leere Rücksprungpunkte.</summary>
     class function New: IAtlasReturnPoints; static;
@@ -16,14 +17,11 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint;
-
 { TAtlasReturnPointsProvider }
 
 class function TAtlasReturnPointsProvider.New: IAtlasReturnPoints;
 begin
-  Result := TAtlasReturnPoints.Create;
+  Result := TAtlasReturnPointsProvider.Create;
 end;
 
 end.

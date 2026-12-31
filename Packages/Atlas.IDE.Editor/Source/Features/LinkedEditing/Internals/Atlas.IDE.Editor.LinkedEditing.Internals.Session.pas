@@ -90,15 +90,15 @@ type
       ASkip: Integer): TAtlasTextEdits; static;
     /// <summary>Läuft eine Sitzung (gibt es Vorkommen)?</summary>
     function Active: Boolean;
-    /// <summary>Datei der Sitzung; '' ohne.</summary>
+    /// <inheritdoc/>
     function FileName: string;
-    /// <summary>Bereich des bearbeiteten Vorkommens.</summary>
+    /// <inheritdoc/>
     function PrimaryRange: TAtlasLinkedRange;
-    /// <summary>Name im bearbeiteten Vorkommen.</summary>
+    /// <inheritdoc/>
     function PrimaryName: string;
-    /// <summary>Zeilen des bekannten Stands.</summary>
+    /// <inheritdoc/>
     function Lines: TArray<string>;
-    /// <summary>Vorkommen im bekannten Stand.</summary>
+    /// <inheritdoc/>
     function Ranges: TAtlasLinkedRanges;
     /// <summary>Sitzung auf ASurface beginnen mit der Antwort des Servers (Datei AFileName, Text AText);
     /// False, wenn sie nicht mehr zum Puffer passt oder der Cursor in keinem Vorkommen steht.</summary>
@@ -116,7 +116,7 @@ type
     procedure Restore;
     /// <summary>Beendet die Sitzung und ruft AOnFinish, wenn eine lief.</summary>
     procedure Finish;
-    /// <summary>Konflikt des neuen Namens; None ohne.</summary>
+    /// <inheritdoc/>
     function Problem: TAtlasLinkedProblem;
     /// <summary>Beschreibung des sichtbaren Namens bei Problem Visible.</summary>
     function Detail: string;
