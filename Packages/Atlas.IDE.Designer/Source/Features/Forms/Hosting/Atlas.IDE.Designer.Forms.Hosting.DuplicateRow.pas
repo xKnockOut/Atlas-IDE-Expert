@@ -54,7 +54,6 @@ implementation
 
 uses
   System.TypInfo,
-  Vcl.Forms,
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow,

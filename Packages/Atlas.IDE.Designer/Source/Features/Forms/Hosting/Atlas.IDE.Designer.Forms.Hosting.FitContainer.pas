@@ -47,7 +47,6 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
-  Vcl.Forms,
   Vcl.ComCtrls,
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
