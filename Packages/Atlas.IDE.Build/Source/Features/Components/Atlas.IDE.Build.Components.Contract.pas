@@ -123,8 +123,9 @@ type
     ['{5B8D2F60-9A17-4E3C-B6F4-C1E07A93D825}']
     /// <summary>Pfad der atlas.json des Projekts (AGlobal False) bzw. der globalen Datei; '' ohne.</summary>
     function SettingsFile(const AProject: string; AGlobal: Boolean): string;
-    /// <summary>Liest den Text einer Datei; '' ohne Datei.</summary>
-    function ReadText(const AFileName: string): string;
+    /// <summary>Liest den Text einer Datei in AText; '' ohne Datei. False, wenn es die Datei gibt, sie sich aber nicht
+    /// lesen lässt (gesperrt, keine Rechte): Dann ist ihr Inhalt unbekannt und darf nicht ersetzt werden.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Schreibt den Text in die Datei (Ordner anlegen, BOM beibehalten); False bei einem Fehler.</summary>
     function WriteText(const AFileName, AText: string): Boolean;
     /// <summary>Schreibt die Bytes als Datei (CSV-Export, #3886); False mit dem Grund in AError, nie eine Ausnahme

@@ -22,7 +22,7 @@ type
     /// <inheritdoc/>
     function SettingsFile(const AProject: string; AGlobal: Boolean): string;
     /// <inheritdoc/>
-    function ReadText(const AFileName: string): string;
+    function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <inheritdoc/>
     function WriteText(const AFileName, AText: string): Boolean;
     /// <inheritdoc/>
@@ -56,13 +56,14 @@ begin
   end;
 end;
 
-function TAtlasComponentsFiles.ReadText(const AFileName: string): string;
+function TAtlasComponentsFiles.ReadText(const AFileName: string; out AText: string): Boolean;
 var
   mBom: Boolean;
 begin
-  Result := '';
+  AText := '';
+  Result := True;
   try
-    Result := TAtlasTextFile.LoadIfExists(AFileName, mBom);
+    AText := TAtlasTextFile.LoadIfExists(AFileName, mBom);
   except
     on E: Exception do
     begin
@@ -70,6 +71,7 @@ begin
       begin
         raise;
       end;
+      Result := False;
     end;
   end;
 end;
