@@ -50,7 +50,7 @@ type
     function TryOpen(const AFile: TAtlasBranchSessionFile): Boolean;
     /// <summary>Schließt die Dateien AObsolete und zeigt danach AActive; scheitert das, steht es im
     /// Protokoll.</summary>
-    procedure Finish(const AObsolete: TArray<string>; const AActive: string);
+    class procedure Finish(const AObsolete: TArray<string>; const AActive: string); static;
   public
     /// <summary>Noch nichts aufgenommen; der Zeitgeber steht.</summary>
     constructor Create;
@@ -447,7 +447,7 @@ begin
   end;
 end;
 
-procedure TAtlasBranchSessionEditor.Finish(const AObsolete: TArray<string>; const AActive: string);
+class procedure TAtlasBranchSessionEditor.Finish(const AObsolete: TArray<string>; const AActive: string);
 var
   mName: string;
 begin

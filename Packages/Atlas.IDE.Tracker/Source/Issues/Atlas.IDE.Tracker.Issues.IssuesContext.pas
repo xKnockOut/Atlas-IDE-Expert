@@ -168,7 +168,7 @@ type
     /// <summary>Das in „Projekte“ gewählte, sonst das aktive der IDE, sonst das oberste der Liste; '' ohne.</summary>
     function AutomaticProject: string;
     /// <summary>Einträge der Klappliste „Tracker-Projekt“ (#1927) aus issues.projects.</summary>
-    function Choices: TArray<TAtlasTrackerChoice>;
+    class function Choices: TArray<TAtlasTrackerChoice>; static;
     /// <summary>Geltende Wahl: '' = automatisch (auch mit issues.projectPicker aus oder wenn es die Zeile nicht
     /// mehr gibt), "*" = alle (#1928, nur mit issues.allProjects), "+" = alle zusammen (#2645, nur mit
     /// issues.allTogether), sonst „projekt@verbindung“.</summary>
@@ -568,7 +568,7 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesSelection.Choices: TArray<TAtlasTrackerChoice>;
+class function TAtlasIdeIssuesSelection.Choices: TArray<TAtlasTrackerChoice>;
 var
   mSettings: TAtlasTrackerIssuesValues;
 begin

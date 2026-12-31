@@ -45,7 +45,7 @@ type
     /// <summary>Beschriftung eines neuen Reiters für AArea: Bereich aus dem Katalog, sonst Name der Seite.</summary>
     function AreaSheetCaption(const AArea: string): string;
     /// <summary>Abschnitt von AProvider; nil, wenn das Anlegen scheitert.</summary>
-    function CreateSection(const AProvider: IAtlasSettingsSectionProvider): IAtlasSettingsSection;
+    class function CreateSection(const AProvider: IAtlasSettingsSectionProvider): IAtlasSettingsSection; static;
     /// <summary>Fügt den Abschnitt ASection von AProvider in seinen Reiter oder Knoten ein.</summary>
     procedure AddBuilt(const AProvider: IAtlasSettingsSectionProvider; const ASection: IAtlasSettingsSection);
     /// <summary>Bindet AControl der Art AKind an die Einstellung AName, mit Punkt.</summary>
@@ -605,7 +605,7 @@ begin
   end;
 end;
 
-function TAtlasSettingsSectionsPart.CreateSection(
+class function TAtlasSettingsSectionsPart.CreateSection(
   const AProvider: IAtlasSettingsSectionProvider): IAtlasSettingsSection;
 begin
   Result := nil;
