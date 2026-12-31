@@ -114,6 +114,9 @@ type
     ['{2E8A51C7-0D6B-4F93-A4E2-9C17B3D85F20}']
     /// <summary>Stapel zu seiner Stelle merken; ohne Stelle nichts.</summary>
     procedure Remember(const AStack: TAtlasDebugStackView);
+    /// <summary>Wie Remember, aber nur, wenn mit ACurrent ein anderer Halt gilt als mit AShown, dem des Stapels: Der
+    /// laufende Halt ist nicht der vorige.</summary>
+    procedure RememberStop(const AStack: TAtlasDebugStackView; AShown, ACurrent: Integer);
     /// <summary>Gemerkter Stapel zur Stelle AKey; False ohne.</summary>
     function Previous(const AKey: string; out AStack: TAtlasDebugStackView): Boolean;
     /// <summary>Alle gemerkten Stapel vergessen.</summary>

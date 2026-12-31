@@ -98,6 +98,8 @@ type
     class function EvaluateParam(AFrame, AParam: Integer): string; static;
     /// <summary>Gibt den aktuellen Stapel an den Verlauf und beginnt leer.</summary>
     class procedure Remember; static;
+    /// <summary>Beginnt ohne Stapel und ohne Vergleich.</summary>
+    class procedure ClearStack; static;
     /// <summary>Programm läuft: zeigt das im Fenster und beendet laufende Schritte.</summary>
     class procedure ShowRunning; static;
     /// <summary>Füllt das Fenster mit dem Stapel, beim Vergleich gegen den Stapel des letzten Halts an derselben
@@ -195,7 +197,12 @@ class procedure TAtlasIdeDebugCallStack.Refresh;
 var
   mFrame: TAtlasDebugCallStackFrame;
 begin
-  Remember;
+  // Am selben Halt noch einmal (Befehl erneut): Er ist nicht der vorige.
+  if FHistory <> nil then
+  begin
+    FHistory.RememberStop(FStack, FStop, TAtlasIdeDebugSession.StopCount);
+  end;
+  ClearStack;
   Inc(FRequest);
   mFrame := ShownFrame;
   if (FTimer = nil) or (mFrame = nil) then
@@ -409,6 +416,11 @@ begin
   begin
     FHistory.Remember(FStack);
   end;
+  ClearStack;
+end;
+
+class procedure TAtlasIdeDebugCallStack.ClearStack;
+begin
   FStack := Default(TAtlasDebugStackView);
   FPrevious := Default(TAtlasDebugStackView);
   FHasPrevious := False;
