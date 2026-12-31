@@ -1,8 +1,8 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Layout (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Root-Units. Die Shell übergibt das Ergebnis an TAtlasLayoutLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasLayoutLogic.
 /// </remarks>
-unit Atlas.IDE.Designer.Forms.LayoutLogic;
+unit Atlas.IDE.Designer.Forms.Providers.LayoutLogic;
 
 interface
 
@@ -10,10 +10,10 @@ uses
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic;
 
 type
-  TAtlasDesignerLayoutLogics = class
+  TAtlasDesignerLayoutLogics = class(TInterfacedObject, IAtlasDesignerLayoutLogics)
   public
-    /// <summary>Schnittstellen der Gruppe Layout über die Root-Units.</summary>
-    class function New: TAtlasDesignerLayoutLogic; static;
+    /// <inheritdoc/>
+    function New: TAtlasDesignerLayoutLogic;
   end;
 
 implementation
@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Designer.Forms.Internals.Reparent,
   Atlas.IDE.Designer.Forms.Internals.Scale;
 
-class function TAtlasDesignerLayoutLogics.New: TAtlasDesignerLayoutLogic;
+function TAtlasDesignerLayoutLogics.New: TAtlasDesignerLayoutLogic;
 begin
   Result := Default(TAtlasDesignerLayoutLogic);
   Result.AnchorSuggest := TAtlasAnchorSuggest.Create;

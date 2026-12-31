@@ -61,7 +61,8 @@ implementation
 
 uses
   Vcl.StdCtrls,
-  Atlas.IDE.Designer.Forms.DesktopSwitch,
+  Atlas.IDE.Designer.Forms.Contract.StateLogic,
+  Atlas.IDE.Designer.Forms.Providers.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Shell.Texts;
 
@@ -132,7 +133,7 @@ begin
     Exit;
   end;
   mName := Trim(AValues.ReadString(cLayoutNameKey));
-  mIndex := TAtlasDesktopLayouts.IndexOf(FLayouts, mName);
+  mIndex := (TAtlasDesignerStateLogics.Create as IAtlasDesignerStateLogics).New.DesktopLayouts.IndexOf(FLayouts, mName);
   FLayoutName.Choice := mIndex;
   // Text auch bei einem Eintrag setzen: Ohne Fenster liest Save sonst einen leeren Text.
   if mIndex >= 0 then

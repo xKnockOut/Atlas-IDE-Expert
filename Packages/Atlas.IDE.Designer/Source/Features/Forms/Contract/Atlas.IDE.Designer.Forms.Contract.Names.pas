@@ -2,7 +2,7 @@
 /// das Hosting rechnet.</summary>
 /// <remarks>
 /// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Names (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
 /// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
 /// an das Hosting.
 /// </remarks>

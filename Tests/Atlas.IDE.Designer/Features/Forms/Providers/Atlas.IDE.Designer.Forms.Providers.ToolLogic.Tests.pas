@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Designer.Forms.ToolLogic.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Providers.ToolLogic.Tests;
 
 // Tests für die Logik der Gruppe Tool hinter den Contract-Schnittstellen (TAtlasDesignerToolLogics, #3093): Jeder
-// Bereich ist belegt, und die Fabriken liefern Instanzen, die an die Root-Klassen weiterreichen.
+// Bereich ist belegt, und die Fabriken liefern Instanzen, die an die Klassen in Internals weiterreichen.
 
 interface
 
@@ -30,13 +30,13 @@ uses
   Atlas.IDE.Designer.Forms.Contract.PropertyPainter,
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
   Atlas.IDE.Designer.Forms.Contract.TabOrder,
-  Atlas.IDE.Designer.Forms.ToolLogic;
+  Atlas.IDE.Designer.Forms.Providers.ToolLogic;
 
 procedure TAtlasDesignerToolLogicsTests.NewFillsEveryArea;
 var
   mLogic: TAtlasDesignerToolLogic;
 begin
-  mLogic := TAtlasDesignerToolLogics.New;
+  mLogic := (TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New;
   Assert.IsTrue(mLogic.BarItems <> nil, 'BarItems');
   Assert.IsTrue(mLogic.SelectionBar <> nil, 'SelectionBar');
   Assert.IsTrue(mLogic.CaptionLayout <> nil, 'CaptionLayout');
@@ -63,7 +63,7 @@ var
   mMemory: IAtlasPaintMemory;
   mPaths: TArray<string>;
 begin
-  mMemory := TAtlasDesignerToolLogics.New.PaintMemories.New;
+  mMemory := (TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New.PaintMemories.New;
   Assert.IsFalse(mMemory.TryGet('TButton', mPaths));
   mMemory.Put('TButton', TArray<string>.Create('Font.Name'));
   Assert.IsTrue(mMemory.TryGet('TButton', mPaths));
@@ -75,7 +75,7 @@ procedure TAtlasDesignerToolLogicsTests.NearExceptionsKeepKeys;
 var
   mExceptions: IAtlasNearExceptions;
 begin
-  mExceptions := TAtlasDesignerToolLogics.New.NearExceptionStores.New;
+  mExceptions := (TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New.NearExceptionStores.New;
   mExceptions.Add('Form1.dfm', TArray<string>.Create('Left:edtName|edtOrt'));
   Assert.AreEqual(Integer(1), Integer(Length(mExceptions.Keys('Form1.dfm'))));
   Assert.IsTrue(mExceptions.Changed);
@@ -85,7 +85,7 @@ procedure TAtlasDesignerToolLogicsTests.TabClicksStartInactive;
 var
   mClicks: IAtlasTabClicks;
 begin
-  mClicks := TAtlasDesignerToolLogics.New.TabClickStates.New;
+  mClicks := (TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New.TabClickStates.New;
   Assert.IsFalse(mClicks.Active);
   Assert.AreEqual(0, Integer(mClicks.Count));
 end;

@@ -1,8 +1,8 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Model (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Root-Units. Die Shell übergibt das Ergebnis an TAtlasModelLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasModelLogic.
 /// </remarks>
-unit Atlas.IDE.Designer.Forms.ModelLogic;
+unit Atlas.IDE.Designer.Forms.Providers.ModelLogic;
 
 interface
 
@@ -10,10 +10,10 @@ uses
   Atlas.IDE.Designer.Forms.Contract.ModelLogic;
 
 type
-  TAtlasDesignerModelLogics = class
+  TAtlasDesignerModelLogics = class(TInterfacedObject, IAtlasDesignerModelLogics)
   public
-    /// <summary>Schnittstellen der Gruppe Model über die Root-Units.</summary>
-    class function New: TAtlasDesignerModelLogic; static;
+    /// <inheritdoc/>
+    function New: TAtlasDesignerModelLogic;
   end;
 
 implementation
@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Designer.Forms.Internals.Structure,
   Atlas.IDE.Designer.Forms.Internals.Usages;
 
-class function TAtlasDesignerModelLogics.New: TAtlasDesignerModelLogic;
+function TAtlasDesignerModelLogics.New: TAtlasDesignerModelLogic;
 begin
   Result := Default(TAtlasDesignerModelLogic);
   Result.DataBindings := TAtlasDataBindings.Create;

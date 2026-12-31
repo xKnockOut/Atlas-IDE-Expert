@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Designer.Forms.ModelLogic.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Providers.ModelLogic.Tests;
 
 // Tests für die Logik der Gruppe Model hinter den Contract-Schnittstellen (TAtlasDesignerModelLogics, #3093): Jeder
 // Bereich ist belegt.
@@ -21,13 +21,13 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.Contract.ModelLogic,
-  Atlas.IDE.Designer.Forms.ModelLogic;
+  Atlas.IDE.Designer.Forms.Providers.ModelLogic;
 
 procedure TAtlasDesignerModelLogicsTests.NewFillsEveryArea;
 var
   mLogic: TAtlasDesignerModelLogic;
 begin
-  mLogic := TAtlasDesignerModelLogics.New;
+  mLogic := (TAtlasDesignerModelLogics.Create as IAtlasDesignerModelLogics).New;
   Assert.IsTrue(mLogic.DataBindings <> nil, 'DataBindings');
   Assert.IsTrue(mLogic.DesignerLink <> nil, 'DesignerLink');
   Assert.IsTrue(mLogic.DesignerNames <> nil, 'DesignerNames');

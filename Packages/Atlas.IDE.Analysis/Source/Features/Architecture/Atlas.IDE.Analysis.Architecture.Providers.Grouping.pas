@@ -2,24 +2,26 @@
 /// OTA.</summary>
 /// <remarks>
 /// Feinheit der Teilsysteme im Fenster „Atlas-Architektur“ (#1366), ohne VCL und OTA:
-/// TAtlasArchitectureGroupingSettings liest und schreibt architecture.grouping in settings.json. Den Wert
+/// TAtlasArchitectureGroupingSettings erfüllt IAtlasArchitectureGrouping; erzeugt nur die Shell. Den Wert
 /// (TAtlasArchResolution) beschreibt Atlas.IDE.Analysis.Architecture.Contract, den Wert der Antwort liest
 /// Atlas.IDE.Analysis.Architecture.Internals.Model.</remarks>
-unit Atlas.IDE.Analysis.Architecture.Grouping;
+unit Atlas.IDE.Analysis.Architecture.Providers.Grouping;
 
 interface
 
+uses
+  Atlas.IDE.Analysis.Architecture.Contract;
+
 type
-  /// <summary>architecture.grouping in settings.json (#1366): der Server liest denselben Wert.</summary>
-  TAtlasArchitectureGroupingSettings = class
-  public const
+  TAtlasArchitectureGroupingSettings = class(TInterfacedObject, IAtlasArchitectureGrouping)
+  private const
     cResolutionPath = 'architecture.grouping.resolution';
     cSliderPath = 'architecture.grouping.showResolutionSlider';
   public
-    /// <summary>Werte aus dem Text von settings.json; fehlende oder ungültige: 1 bzw. True.</summary>
-    class procedure Read(const AGlobalText: string; out AResolution: Double; out AShowSlider: Boolean); static;
-    /// <summary>Text von settings.json mit neuer Feinheit; übriger Text bleibt.</summary>
-    class function WithResolution(const AGlobalText: string; AValue: Double): string; static;
+    /// <inheritdoc/>
+    procedure Read(const AGlobalText: string; out AResolution: Double; out AShowSlider: Boolean);
+    /// <inheritdoc/>
+    function WithResolution(const AGlobalText: string; AValue: Double): string;
   end;
 
 implementation
@@ -27,12 +29,11 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Settings.JsonText,
-  Atlas.IDE.Analysis.Architecture.Contract;
+  Atlas.Plugin.Settings.JsonText;
 
 { TAtlasArchitectureGroupingSettings }
 
-class procedure TAtlasArchitectureGroupingSettings.Read(const AGlobalText: string; out AResolution: Double;
+procedure TAtlasArchitectureGroupingSettings.Read(const AGlobalText: string; out AResolution: Double;
   out AShowSlider: Boolean);
 var
   mRoot: TJSONObject;
@@ -61,7 +62,7 @@ begin
   end;
 end;
 
-class function TAtlasArchitectureGroupingSettings.WithResolution(const AGlobalText: string; AValue: Double): string;
+function TAtlasArchitectureGroupingSettings.WithResolution(const AGlobalText: string; AValue: Double): string;
 begin
   Result := TAtlasJsonText.SetValue(AGlobalText, cResolutionPath,
     TAtlasArchResolution.Text(TAtlasArchResolution.Clamp(AValue), TFormatSettings.Invariant));

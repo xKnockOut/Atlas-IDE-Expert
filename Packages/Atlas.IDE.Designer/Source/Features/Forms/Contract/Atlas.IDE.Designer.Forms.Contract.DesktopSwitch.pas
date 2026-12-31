@@ -1,10 +1,10 @@
-﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.DesktopSwitch: Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting rechnet.</summary>
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.DesktopSwitch: Datentypen und die Schnittstelle der Logik,
+/// über die das Hosting rechnet.</summary>
 /// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.DesktopSwitch (#3093): Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.DesktopSwitch (#3093): Datentypen und die Schnittstelle der Logik,
+/// über die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die
+/// Zugänge TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic
+/// (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.DesktopSwitch;
 
 interface
@@ -66,6 +66,9 @@ type
     /// (Standard-Layout); verglichen wird zuerst genau, dann ohne Leer- und Bindestriche, dann über die bekannten
     /// Übersetzungen. Leer, wenn nichts passt.</summary>
     function DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
+    /// <summary>Stelle von AName in ALayouts (ohne Groß-/Kleinschreibung, ohne Leerzeichen an den Enden); -1, wenn
+    /// AName fehlt oder leer ist. Die Auswahlliste der Optionsseite wählt damit den gespeicherten Namen.</summary>
+    function IndexOf(const ALayouts: TArray<string>; const AName: string): Integer;
   end;
 
   /// <summary>Entscheidet, wann zwischen Code- und Designer-Desktop umgeschaltet wird (Zustand eines

@@ -24,7 +24,7 @@
 ///   Augenblick des Umschaltens.
 /// - Ausgeschaltet vergisst der Schalter alles; beim Einschalten zählt die
 ///   aktuelle Ansicht wie ein frischer Wechsel.</remarks>
-unit Atlas.IDE.Designer.Forms.DesktopSwitch;
+unit Atlas.IDE.Designer.Forms.Internals.DesktopSwitch;
 
 interface
 
@@ -66,9 +66,8 @@ type
   public
     /// <summary>Gibt es AName in ALayouts (ohne Groß-/Kleinschreibung)?</summary>
     class function Contains(const ALayouts: TArray<string>; const AName: string): Boolean; static;
-    /// <summary>Stelle von AName in ALayouts (ohne Groß-/Kleinschreibung, ohne Leerzeichen an den Enden); -1, wenn
-    /// AName fehlt oder leer ist. Die Auswahlliste der Optionsseite wählt damit den gespeicherten Namen.</summary>
-    class function IndexOf(const ALayouts: TArray<string>; const AName: string): Integer; static;
+    /// <inheritdoc/>
+    function IndexOf(const ALayouts: TArray<string>; const AName: string): Integer;
     /// <inheritdoc/>
     function Usable(const AItems: TArray<string>): TArray<string>;
     /// <inheritdoc/>
@@ -121,7 +120,7 @@ begin
   end;
 end;
 
-class function TAtlasDesktopLayouts.IndexOf(const ALayouts: TArray<string>; const AName: string): Integer;
+function TAtlasDesktopLayouts.IndexOf(const ALayouts: TArray<string>; const AName: string): Integer;
 var
   mName: string;
   mIndex: Integer;

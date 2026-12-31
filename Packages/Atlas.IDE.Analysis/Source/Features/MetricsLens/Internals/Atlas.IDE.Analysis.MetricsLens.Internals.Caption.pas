@@ -4,7 +4,7 @@
 /// (Atlas.Plugin.Metrics.Values); hier entsteht der Text je Methode bzw. Aufbau, die Prüfung auf Grenzwerte und
 /// die Prüfung, ob die Zeile noch zur Methode passt. Stehen mehrere Kennzahlen des Aufbaus in einer Zeile (Member und
 /// Vererbungstiefe, #980), zeigt die Lens beide.</remarks>
-unit Atlas.IDE.Analysis.MetricsLens.Caption;
+unit Atlas.IDE.Analysis.MetricsLens.Internals.Caption;
 
 interface
 
