@@ -1,6 +1,6 @@
 ﻿/// <summary>Teil der Kompositionswurzel für das Atlas-Statusfeld (#591) und was daran hängt.</summary>
 /// <remarks>
-/// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356), Fehlerzähler (#509),
+/// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356),
 /// Benachrichtigungszentrale (#601) mit Plakette und Einträgen der Sicherung (#493) und die
 /// Schnellschalter (#604) am Feld. Immer angemeldet, auch im abgesicherten Start (#722).
 /// Meldet sich ein Modul ab, nimmt ReleaseModuleCallbacks alles mit Code seines
@@ -13,7 +13,6 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow,
   Atlas.ToolsApi.Status.Lines,
@@ -47,8 +46,6 @@ procedure RequestStatusRefresh;
 procedure SetStatusExtra(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
 /// <summary>Zusatzfeld mit Zustand und Rechtsklick setzen (#1777); ohne Feld nichts.</summary>
 procedure SetStatusItem(const AExtra: TAtlasStatusExtra);
-/// <summary>Fehlerzähler (#509) als Zusatzfeld zeigen, bei AShow False entfernen; ohne Feld nichts.</summary>
-procedure ShowProblemCounts(AShow: Boolean; const ACounts: TAtlasProblemCounts);
 /// <summary>Letzte Antwort von atlas.server.status; '' ohne Zeilen.</summary>
 function StatusJson: string;
 /// <summary>Fenster „Atlas-Server“ (#1356) zeigen; abgeschaltet nichts.</summary>
@@ -85,15 +82,10 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Status.ServerWindow,
   Atlas.ToolsApi.StatusBar.Service,
-  Atlas.ToolsApi.Problems.Service,
-  Atlas.ToolsApi.Problems.MessageList,
   Atlas.ToolsApi.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Host;
-
-const
-  cProblemCountsExtra = 'problemCounts';
 
 var
   // Atlas-Statusfeld mit Server, Index und Datei (#591).
@@ -253,43 +245,6 @@ begin
       TAtlasRuleActions.Configure(ARule);
     end;
   TAtlasIdeServerWindow.Install(mHooks);
-end;
-
-/// <summary>Klick auf den Fehlerzähler: mit dem Fenster „Atlas-Prüfung“ (#909) dorthin, sonst in die Liste.
-/// </summary>
-procedure ShowProblems;
-begin
-  if TAtlasIdeProblems.Enabled then
-  begin
-    TAtlasIdeProblems.ShowWindow;
-  end
-  else
-  begin
-    TAtlasProblemsList.ShowList;
-  end;
-end;
-
-/// <summary>Fehlerzähler (#509) als Zusatzfeld des Statusfelds; ohne AShow ausgeblendet.</summary>
-procedure ShowProblemCounts(AShow: Boolean; const ACounts: TAtlasProblemCounts);
-begin
-  if StatusFieldInstance = nil then
-  begin
-    Exit;
-  end;
-  if not AShow then
-  begin
-    SetStatusExtra(cProblemCountsExtra, '', '', nil);
-    Exit;
-  end;
-  SetStatusExtra(cProblemCountsExtra,
-    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterText,
-    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
-    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterHint,
-    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
-    procedure(APoint: TPoint)
-    begin
-      ShowProblems;
-    end);
 end;
 
 /// <summary>Zeilen des Statusfelds; Klick auf die Zeile „Server“ öffnet das Fenster „Atlas-Server“ (#1356), nur

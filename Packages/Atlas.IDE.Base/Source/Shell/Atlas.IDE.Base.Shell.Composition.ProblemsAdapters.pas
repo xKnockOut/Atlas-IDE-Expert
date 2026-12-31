@@ -31,7 +31,46 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Adapters.ProblemsEditors,
   Atlas.IDE.Base.Adapters.ProblemsServer,
-  Atlas.IDE.Base.Shell.Composition.Status;
+  Atlas.IDE.Base.Core.Session.Strings,
+  Atlas.Plugin.Problems.InlineHints,
+  Atlas.ToolsApi.Problems.Service,
+  Atlas.ToolsApi.Problems.MessageList;
+
+const
+  cProblemCountsExtra = 'problemCounts';
+
+/// <summary>Klick auf den Fehlerzähler: mit dem Fenster „Atlas-Prüfung“ (#909) dorthin, sonst in die Liste.
+/// </summary>
+procedure ShowProblems;
+begin
+  if TAtlasIdeProblems.Enabled then
+  begin
+    TAtlasIdeProblems.ShowWindow;
+  end
+  else
+  begin
+    TAtlasProblemsList.ShowList;
+  end;
+end;
+
+/// <summary>Fehlerzähler (#509) als Zusatzfeld des Statusfelds; ohne AShow ausgeblendet.</summary>
+procedure ShowProblemCounts(AShow: Boolean; const ACounts: TAtlasProblemCounts);
+begin
+  if not AShow then
+  begin
+    TAtlasIdeHost.SetStatusField(cProblemCountsExtra, '', '', nil);
+    Exit;
+  end;
+  TAtlasIdeHost.SetStatusField(cProblemCountsExtra,
+    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterText,
+    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
+    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterHint,
+    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
+    procedure(APoint: TPoint)
+    begin
+      ShowProblems;
+    end);
+end;
 
 function ProblemsServices: TAtlasProblemsServices;
 begin
