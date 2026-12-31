@@ -19,12 +19,13 @@ implementation
 uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
-  Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Shell.SettingsProvider;
+  Atlas.IDE.Tracker.Shell.SettingsProvider,
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.Settings;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
 begin
-  AScope.Own(TAtlasTrackerIssuesSettings.AddRule);
+  AScope.Own((TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).AddRule);
   AScope.Own(TAtlasIssueLinksSettings.AddRule);
   AScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeTrackerSettings.Create as IAtlasSettingsSectionProvider);
   AScope.Provide(IAtlasSettingsSectionProvider,

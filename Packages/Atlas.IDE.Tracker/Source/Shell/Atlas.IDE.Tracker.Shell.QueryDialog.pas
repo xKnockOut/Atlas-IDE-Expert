@@ -3,7 +3,7 @@
 /// Dialog „Abfrage bearbeiten“ (#1263) aus der Tabelle „Abfragen“ der Seite
 /// Issue-Tracker (#1262): Name, Verbindung, Tracker-Projekt, Abfrage, Vorlagen
 /// und der Knopf „Testen“.
-/// - Vorlagen (Atlas.IDE.Tracker.Issues.Templates) je Anbieter der gewählten
+/// - Vorlagen (IAtlasTrackerSettingsTexts) je Anbieter der gewählten
 ///   Verbindung (ohne Verbindung: aller Verbindungen), bei YouTrack in der
 ///   erkannten Sprache, sonst Deutsch und Englisch.
 /// - „Testen“ schickt die Abfrage samt Projekt einmal an den Tracker der
@@ -27,13 +27,13 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.Templates,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Templates,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 type
   /// <summary>„Testen“ im Dialog „Abfrage bearbeiten“ (#1263): ATarget (Abfrage, Projekt, Sprache) über
@@ -154,7 +154,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
 
 const
   cGap = 8;
@@ -631,7 +633,7 @@ begin
   begin
     Exit;
   end;
-  if ATemplate.Language = TAtlasTrackerTemplates.cGerman then
+  if ATemplate.Language = TAtlasTrackerTemplate.cGerman then
   begin
     Result := Result + ' (' + TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerLanguageGerman) + ')';
   end
@@ -644,6 +646,7 @@ end;
 class function TAtlasTrackerQueryDialog.TemplatesFor(const AConnections: TArray<TAtlasTrackerConnection>;
   AChoice: Integer): TArray<TAtlasTrackerTemplate>;
 var
+  mTexts: IAtlasTrackerSettingsTexts;
   mProviders: TArray<string>;
   mLanguages: TArray<string>;
   mIndex: Integer;
@@ -668,9 +671,10 @@ begin
     mProviders := TArray<string>.Create(TAtlasTrackerTarget.cYouTrack, TAtlasTrackerTarget.cGitHub);
     mLanguages := TArray<string>.Create('', '');
   end;
+  mTexts := TAtlasTrackerSettingsTexts.Create;
   for mIndex := 0 to High(mProviders) do
   begin
-    Result := Result + TAtlasTrackerTemplates.Templates(mProviders[mIndex], mLanguages[mIndex]);
+    Result := Result + mTexts.Templates(mProviders[mIndex], mLanguages[mIndex]);
   end;
 end;
 

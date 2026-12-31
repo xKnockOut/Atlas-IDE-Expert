@@ -62,7 +62,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
   Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 const
   cIssueUrl = 'https://api.github.com/repos/beispiel/atlas/issues/7';

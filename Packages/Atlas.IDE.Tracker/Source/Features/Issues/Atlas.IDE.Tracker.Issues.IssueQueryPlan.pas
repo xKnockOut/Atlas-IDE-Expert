@@ -26,8 +26,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.QueryTest;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 type
 {$SCOPEDENUMS ON}
@@ -97,7 +97,9 @@ uses
   System.Hash,
   System.Math,
   Atlas.IDE.Tracker.Issues.Queries,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.QueryTest;
 
 const
   cGapOutcomes: array[TAtlasIssueQueryGap] of TAtlasIssueQueryOutcome = (TAtlasIssueQueryOutcome.Loaded,

@@ -9,10 +9,10 @@ unit Atlas.IDE.Tracker.Issues.CommentDefaults;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
-  Atlas.IDE.Tracker.Issues.Projects;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   /// <summary>Übernommene Vorgaben.</summary>
@@ -46,7 +46,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Locked,
-  Atlas.IDE.Tracker.Issues.Settings;
+  Atlas.IDE.Tracker.Issues.Settings,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Projects;
 
 { TAtlasCommentDefaults }
 

@@ -1,7 +1,7 @@
 ﻿/// <summary>Gründe, aus denen der Läufer der Builds auf Auftrag (#261) nicht baut.</summary>
 /// <remarks>
-/// Root (Atlas.IDE.BuildPipeline.Pipeline.Plan) entscheidet, Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner)
-/// nennt den Grund.</remarks>
+/// Logik (Atlas.IDE.BuildPipeline.Pipeline.Providers.Plan) entscheidet, Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner) nennt den Grund.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner;
 
 {$SCOPEDENUMS ON}

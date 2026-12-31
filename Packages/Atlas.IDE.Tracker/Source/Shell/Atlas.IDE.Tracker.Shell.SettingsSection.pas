@@ -4,7 +4,7 @@
 /// Grundlage von TAtlasSettingsSection (Base). Die Seite von Base baut ihn über
 /// IAtlasSettingsSectionHost in den Bereich „issues“. Der Abschnitt fügt nur
 /// die Teile zusammen:
-/// - TAtlasTrackerSettingsTables (Core): Zeilen der Tabellen und ihre Regeln.
+/// - IAtlasTrackerSettingsTables (Contract): Zeilen der Tabellen und ihre Regeln.
 /// - Teile der Oberfläche: Verbindungen (#1260), Projekte (#1261), Abfragen
 ///   (#1262), Allgemein, Zustand im Tracker (#1266), Textbausteine (#1278).
 /// - TAtlasTrackerSettingsHooks: Netz, Anmeldespeicher und Projekt der IDE;
@@ -20,16 +20,16 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Core.SettingsSection,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.IDE.Tracker.Shell.SettingsRows,
   Atlas.IDE.Tracker.Shell.SettingsConnections,
   Atlas.IDE.Tracker.Shell.SettingsProjects,
   Atlas.IDE.Tracker.Shell.SettingsQueries,
   Atlas.IDE.Tracker.Shell.SettingsSnippets,
   Atlas.IDE.Tracker.Shell.SettingsWorkflow,
-  Atlas.IDE.Tracker.Shell.SettingsGeneral;
+  Atlas.IDE.Tracker.Shell.SettingsGeneral,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   TAtlasTrackerSettingsSection = class(TAtlasSettingsSection)
@@ -41,7 +41,7 @@ type
     FEnabled: TCheckBox;
     FRows: TAtlasTrackerSettingsRows;
     FHooks: TAtlasTrackerSettingsHooks;
-    FTables: TAtlasTrackerSettingsTables;
+    FTables: IAtlasTrackerSettingsTables;
     FConnections: TAtlasTrackerConnectionsPart;
     FProjects: TAtlasTrackerProjectsPart;
     FQueries: TAtlasTrackerQueriesPart;
@@ -79,7 +79,7 @@ type
     /// <summary>Haken zur IDE.</summary>
     property Hooks: TAtlasTrackerSettingsHooks read FHooks;
     /// <summary>Zeilen und Regeln der Tabellen.</summary>
-    property Tables: TAtlasTrackerSettingsTables read FTables;
+    property Tables: IAtlasTrackerSettingsTables read FTables;
     /// <summary>Teil Verbindungen.</summary>
     property Connections: TAtlasTrackerConnectionsPart read FConnections;
     /// <summary>Teil Projekte.</summary>
@@ -97,6 +97,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -113,7 +114,7 @@ end;
 destructor TAtlasTrackerSettingsSection.Destroy;
 begin
   Close;
-  FreeAndNil(FTables);
+  FTables := nil;
   inherited Destroy;
 end;
 
@@ -224,7 +225,7 @@ end;
 
 function TAtlasTrackerSettingsSection.Show(const AKey, AArgument: string): Boolean;
 begin
-  Result := Active and SameText(AKey, TAtlasTrackerSettingsTables.cProjectsKey);
+  Result := Active and SameText(AKey, TAtlasTrackerSettingsKeys.cProjectsKey);
   if Result and (AArgument <> '') then
   begin
     AssignTrackerProject(AArgument);
@@ -304,7 +305,7 @@ begin
   if Active then
   begin
     FProjects.AddMatch(AMatch);
-    FRows.Reveal(TAtlasTrackerSettingsTables.cProjectsKey);
+    FRows.Reveal(TAtlasTrackerSettingsKeys.cProjectsKey);
   end;
 end;
 

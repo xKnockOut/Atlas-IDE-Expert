@@ -5,8 +5,8 @@
 /// Pre-Link- und Post-Build-Ereignis des aktiven Projekts in der aktiven Konfiguration und Plattform mit den Befunden
 /// der Prüfung buildEvents im Meldungsfenster, ohne zu bauen. Gezeigt wird die Sicht der IDE
 /// (IOTABuildEventProvider, Atlas.ToolsApi.Build.Events); bietet die IDE sie nicht an oder scheitert das Lesen, gelten
-/// die Projektoptionen, die letzte Zeile nennt die Quelle. Entscheidungen in der Root
-/// (Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage), Texte im Hosting (….Hosting.BuildEventsTexts). Nur im
+/// die Projektoptionen, die letzte Zeile nennt die Quelle. Entscheidungen im Provider
+/// (Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage), Texte im Hosting (….Hosting.BuildEventsTexts). Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.BuildEvents;
 
@@ -34,7 +34,7 @@ uses
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents,
-  Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Shell.Checks,
@@ -44,12 +44,15 @@ uses
 /// <summary>Build-Ereignisse von AProject in der aktiven Konfiguration und Plattform aus den Projektoptionen,
 /// verglichen mit Debug bzw. in Debug mit der Release-Konfiguration; ohne IdeEvents.</summary>
 function OptionEvents(const AProject: IOTAProject): TAtlasBuildEventsInput;
+var
+  mPage: IAtlasBuildEventsPage;
 begin
+  mPage := TAtlasBuildEventsPage.Create;
   Result := Default(TAtlasBuildEventsInput);
   Result.Project := AProject.FileName;
   Result.Configuration := AProject.CurrentConfiguration;
   Result.Platform := AProject.CurrentPlatform;
-  Result.OtherConfiguration := TAtlasBuildEventsPage.OtherConfiguration(Result.Configuration,
+  Result.OtherConfiguration := mPage.OtherConfiguration(Result.Configuration,
     TAtlasPipelineChecks.ReleaseConfiguration(AProject), TAtlasIdeProjectContext.Configurations(AProject));
   Result.Events := TAtlasIdeReleaseGuard.BuildEvents(AProject, Result.Configuration, Result.Platform,
     Result.OtherConfiguration, TAtlasPipelineChecks.ProjectAccess);
@@ -130,6 +133,7 @@ var
   mRows: TArray<TAtlasBuildEventRow>;
   mRow: TAtlasBuildEventRow;
   mLine: string;
+  mPage: IAtlasBuildEventsPage;
 begin
   mProject := GetActiveProject;
   if mProject = nil then
@@ -140,8 +144,9 @@ begin
   end;
   mInput := OptionEvents(mProject);
   mInput.IdeEvents := IdeEvents(mProject, mInput);
-  mRows := TAtlasBuildEventsPage.Rows(mInput);
-  TAtlasIdeMessages.Add(TAtlasBuildEventsTexts.Headline(mInput, TAtlasBuildEventsPage.FindingCount(mRows)));
+  mPage := TAtlasBuildEventsPage.Create;
+  mRows := mPage.Rows(mInput);
+  TAtlasIdeMessages.Add(TAtlasBuildEventsTexts.Headline(mInput, mPage.FindingCount(mRows)));
   for mRow in mRows do
   begin
     for mLine in TAtlasBuildEventsTexts.RowLines(mRow) do

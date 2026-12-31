@@ -15,12 +15,12 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Steuerelemente der Tabelle Verbindungen.</summary>
@@ -54,7 +54,7 @@ type
     /// <summary>Der Teil füllt die Felder selbst: OnChange übernimmt nichts.</summary>
     FOnChanged: TAtlasTrackerTableChanged;
     /// <summary>Zeilen und Prüfungen der Verbindungen.</summary>
-    function Table: TAtlasTrackerConnectionTable;
+    function Table: IAtlasTrackerConnectionTable;
     /// <summary>Überschrift und Liste der Verbindungen anlegen.</summary>
     procedure BuildList;
     /// <summary>Felder der gewählten Verbindung (Name, Anbieter, Adresse) anlegen.</summary>
@@ -103,7 +103,7 @@ type
   public
     /// <summary>Teil über Zeilen, Haken und Tabellen; AOnChanged meldet jede Änderung der Verbindungen.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-      ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
+      const ATables: IAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
     /// <summary>Liste, Felder, Klapplisten und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Verbindungen aus der .atlas holen, Tabelle und Felder neu; meldet OnChanged.</summary>
@@ -123,7 +123,8 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Shell.Texts;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cNameColumn = 110;
@@ -141,13 +142,13 @@ type
 { TAtlasTrackerConnectionsPart }
 
 constructor TAtlasTrackerConnectionsPart.Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-  ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
+  const ATables: IAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
 begin
   inherited Create(ARows, AHooks, ATables);
   FOnChanged := AOnChanged;
 end;
 
-function TAtlasTrackerConnectionsPart.Table: TAtlasTrackerConnectionTable;
+function TAtlasTrackerConnectionsPart.Table: IAtlasTrackerConnectionTable;
 begin
   Result := FTables.Connections;
 end;
@@ -155,7 +156,7 @@ end;
 procedure TAtlasTrackerConnectionsPart.BuildList;
 begin
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesConnections));
-  FAnchor := FRows.AddKeyedPanel(TRows.cListRow, TAtlasTrackerSettingsTables.cConnectionsKey);
+  FAnchor := FRows.AddKeyedPanel(TRows.cListRow, TAtlasTrackerSettingsKeys.cConnectionsKey);
   // Die Zeilen brauchen ein Fenster: Refresh füllt sie (auch aus WindowReady).
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesConnectionName),
@@ -341,9 +342,9 @@ begin
   FView.StateField.Value := AConnection.StateField;
   FView.AssigneeField.Value := AConnection.AssigneeField;
   FView.StartState.Value := AConnection.StartState;
-  FView.EndStates.Text := TAtlasTrackerWorkflow.ListText(AConnection.EndStates);
-  FView.EndFields.Text := TAtlasTrackerWorkflow.ListText(AConnection.EndFields);
-  FView.ReviewStates.Text := TAtlasTrackerWorkflow.ListText(AConnection.ReviewStates);
+  FView.EndStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndStates);
+  FView.EndFields.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndFields);
+  FView.ReviewStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.ReviewStates);
 end;
 
 procedure TAtlasTrackerConnectionsPart.AllowFields;
@@ -386,7 +387,7 @@ begin
   mShown := True;
   if Table.HasSelection then
   begin
-    mShown := TAtlasTrackerWorkflow.UsesFields(Table.SelectedRow.Provider);
+    mShown := Table.SelectedRow.UsesFields;
   end;
   ShowAbove(FView.StateRow);
   ShowAbove(FView.AssigneeRow);
@@ -399,7 +400,7 @@ end;
 
 procedure TAtlasTrackerConnectionsPart.SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  TakeSelection(Item, Selected, Table.Select, FillFields);
+  TakeSelection(Item, Selected, Table, FillFields);
 end;
 
 procedure TAtlasTrackerConnectionsPart.NameChange(Sender: TObject);

@@ -1,7 +1,7 @@
 ﻿/// <summary>Prüfung vor dem Kompilieren in der IDE: Units, Prüfung und Meldungen; entschieden wird in der
-/// Root.</summary>
+/// Logik.</summary>
 /// <remarks>
-/// Prüfung vor dem Kompilieren in der IDE (#529); Entscheidungen in Atlas.IDE.BuildPipeline.Pipeline.Gate.
+/// Prüfung vor dem Kompilieren in der IDE (#529); Entscheidungen in Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate.
 /// - Units: die Pascal-Dateien des Projekts (.pas, .dpr, .dpk) aus der IDE. Stand eines ungespeicherten Puffers ist
 ///   eine Prüfsumme seines Texts, sonst der Zeitstempel der Datei; Vergleichszeit ist die Ausgabedatei des Projekts
 ///   (TargetName).
@@ -11,7 +11,7 @@
 /// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Treffer eine Zeile mit Datei und Position
 ///   (Doppelklick springt hin), dazu Abbruch, bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung). Fehlende
 ///   Begleitänderungen (#3921) stehen in derselben Gruppe, ohne das Fenster nach vorn zu holen. Den Teilnehmer an den
-///   Compile-Ereignissen setzt die Shell aus diesen Teilen und der Root zusammen
+///   Compile-Ereignissen setzt die Shell aus diesen Teilen und der Logik zusammen
 ///   (Atlas.IDE.BuildPipeline.Shell.Gate). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate;
 
@@ -41,7 +41,7 @@ type
     Asking: Boolean;
   end;
 
-  /// <summary>Was der Teilnehmer der Prüfung (Root) von der IDE braucht; die Shell setzt ihn damit zusammen.
+  /// <summary>Was der Teilnehmer der Prüfung (Logik) von der IDE braucht; die Shell setzt ihn damit zusammen.
   /// </summary>
   TAtlasIdeBuildGate = class
   public const

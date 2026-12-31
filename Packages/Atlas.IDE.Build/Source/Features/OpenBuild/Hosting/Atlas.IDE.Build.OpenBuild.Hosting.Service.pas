@@ -44,6 +44,7 @@ uses
   Vcl.ExtCtrls,
   PlatformAPI,
   ToolsAPI,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Build.OpenBuild.Contract;
 
@@ -86,7 +87,7 @@ type
     FCore: IAtlasOpenBuild;
     FHost: TAtlasOpenBuildHost;
     FEvents: TAtlasCompileEvents;
-    FWatcher: TWatcher;
+    FWatcher: IAtlasCompileParticipant;
     FNotifier: TIdeNotifier;
     FNotifierRef: IOTAIDENotifier;
     FNotifierIndex: Integer;
@@ -274,14 +275,16 @@ var
   mServices: IOTAServices;
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
+  mWatcher: TWatcher;
 begin
   inherited Create;
   FEvents := AEvents;
   FReport := AReport;
   FCore := ACore;
   FHost := AHost;
-  FWatcher := TWatcher.Create;
-  FWatcher.FOwner := Self;
+  mWatcher := TWatcher.Create;
+  FWatcher := mWatcher;
+  mWatcher.FOwner := Self;
   // Der Dienst übernimmt den Wächter; Destroy meldet ihn ab (danach erreicht ihn kein Ereignis mehr, #1455).
   FEvents.Add(FWatcher);
   FNotifierIndex := -1;
@@ -330,7 +333,7 @@ begin
     mServices.RemoveNotifier(FNotifierIndex);
   end;
   FNotifierRef := nil;
-  FWatcher.FOwner := nil;
+  (FWatcher as TWatcher).FOwner := nil;
   FEvents.Remove(FWatcher);
   FWatcher := nil;
   RestoreTargets;

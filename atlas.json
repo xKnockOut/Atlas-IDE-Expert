@@ -127,7 +127,6 @@
         "DockForm", "PaletteAPI", "StructureViewAPI", "PlatformAPI", "CodeTemplateAPI", "FMX"],
       "allow": [
         "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
-        "Atlas.IDE.BuildPipeline.Shell.* -> Atlas.IDE.BuildPipeline.*",
         "Atlas.IDE.Debugger.Shell.* -> Atlas.IDE.Debugger.*",
         "Atlas.IDE.Editor.Shell.* -> Atlas.IDE.Editor.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",

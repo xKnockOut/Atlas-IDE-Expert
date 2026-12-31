@@ -3,7 +3,7 @@
 /// Die Befundarten („metric-method-length (2), unused-uses (1)“), der Titel mit Zahl und Quelle, der Vermerk für das
 /// Meldungsfenster mit Grund und die Zeile für das Protokoll ohne Grund (er kann Namen enthalten). Den Dialog selbst
 /// baut Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog; was blockiert war und was der Benutzer wählt,
-/// steht in Atlas.IDE.BuildPipeline.Pipeline.GateOverride.</remarks>
+/// steht in Atlas.IDE.BuildPipeline.Pipeline.Internals.GateOverride.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride;
 
 interface

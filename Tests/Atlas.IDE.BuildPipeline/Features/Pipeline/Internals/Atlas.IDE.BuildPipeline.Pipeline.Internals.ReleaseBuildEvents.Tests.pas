@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseBuildEvents,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard;
 
 const
   cLf = #13#10;

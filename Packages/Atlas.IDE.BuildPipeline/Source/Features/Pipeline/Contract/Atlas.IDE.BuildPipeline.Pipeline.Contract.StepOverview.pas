@@ -1,12 +1,18 @@
-﻿/// <summary>Zeilen der Schrittübersicht eines Builds, die Root und Hosting teilen: Zeilen mit Zeichen und die
+﻿/// <summary>Zeilen der Schrittübersicht eines Builds, die Logik und Hosting teilen: Zeilen mit Zeichen und die
 /// Ansicht.</summary>
 /// <remarks>
-/// Zeilen der Schrittübersicht eines Builds (#2302), die Root (Atlas.IDE.BuildPipeline.Pipeline.StepOverview, die
-/// Entscheidungen) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps und .Summary, Texte und Ausgabe)
-/// teilen: die Zeilen mit ihrem Zeichen und die Ansicht, die die Shell aus den Schritten eines Builds baut.</remarks>
+/// Zeilen der Schrittübersicht eines Builds (#2302), die Logik
+/// (Atlas.IDE.BuildPipeline.Pipeline.Providers.StepOverview, die Entscheidungen) und Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps und .Summary, Texte und Ausgabe) teilen: die Zeilen mit ihrem
+/// Zeichen und die Ansicht, die die Shell aus den Schritten eines Builds baut.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 interface
+
+uses
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Steps;
+
 
 type
 {$SCOPEDENUMS ON}
@@ -33,7 +39,7 @@ type
 
   TAtlasStepRows = TArray<TAtlasStepRow>;
 
-  /// <summary>Was die Zusammenfassung vom Ablauf zeigt; Root entscheidet, Hosting schreibt.</summary>
+  /// <summary>Was die Zusammenfassung vom Ablauf zeigt; Logik entscheidet, Hosting schreibt.</summary>
   TAtlasStepView = record
     Rows: TAtlasStepRows;
     /// <summary>Zeigt die Zusammenfassung den Ablauf?</summary>
@@ -47,6 +53,16 @@ type
     /// </summary>
     Count: Integer;
     TotalMs: Int64;
+  end;
+
+  /// <summary>Ansicht des Ablaufs eines Builds aus den Schritten seiner Teilnehmer.</summary>
+  IAtlasStepOverview = interface
+    ['{262BC15B-A674-4390-8241-E4B527CD4B47}']
+    /// <summary>Ansicht für die Zusammenfassung eines bewerteten Builds (ASummary = build.summary).</summary>
+    function View(const ASteps: TAtlasBuildSteps; ASummary: Boolean;
+      const AVerdict: TAtlasBuildVerdict): TAtlasStepView;
+    /// <summary>Ansicht nach einem Abbruch vor dem Compile: immer gezeigt und offen.</summary>
+    function CancelledView(const ASteps: TAtlasBuildSteps): TAtlasStepView;
   end;
 
 implementation
