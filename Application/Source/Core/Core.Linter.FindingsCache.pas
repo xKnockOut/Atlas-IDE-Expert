@@ -25,7 +25,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Diagnostics.CheckCache,
   Core.CommandLine,
@@ -44,7 +44,7 @@ type
     InstalledVersions: TArray<string>;
     /// <summary>Zahl der geprüften Dateien (Abstand der Stichprobe).</summary>
     FileCount: Integer;
-    /// <summary>Reichweite der Regeln (Rules.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
+    /// <summary>Reichweite der Regeln (Rules.Internals.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
     ReachOf: TRuleReachOf;
   end;
 

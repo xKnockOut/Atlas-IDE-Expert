@@ -247,7 +247,7 @@ var
   mLookup: TCoreFindingsLookup;
 begin
   mLookup := ACache.Lookup(StateWith(''), 'U.pas', Path('U.pas'), cUnitText);
-  ACache.Store('U.pas', mLookup, AFindings, TFindingScopes.FromTree(nil));
+  ACache.Store('U.pas', mLookup, AFindings, TFindingScopeReader.FromTree(nil));
 end;
 
 function TCoreFindingsCacheTests.StateWith(const ASetting: string): ICoreFindingsState;
@@ -501,7 +501,7 @@ begin
   // Die Prüfung läuft; danach steht im Formular schon etwas anderes, als sie gelesen hat.
   PutFile('U.dfm', 'object F: TF Left = 1 end');
   TFile.SetLastWriteTime(Path('U.dfm'), Now + 2 / SecsPerDay);
-  mCache.Store('U.pas', mLookup, [Finding('eigen')], TFindingScopes.FromTree(nil));
+  mCache.Store('U.pas', mLookup, [Finding('eigen')], TFindingScopeReader.FromTree(nil));
   mLookup := mCache.Lookup(StateWith(''), 'U.pas', Path('U.pas'), cUnitText);
   Assert.AreEqual<TFindingsCacheHit>(TFindingsCacheHit.None, mLookup.Hit);
 end;
@@ -518,7 +518,7 @@ begin
   mLookup := mCache.Lookup(mState, 'U.pas', Path('U.pas'), cUnitText);
   Assert.IsFalse(mCache.Reuses(mLookup, cUnitText, nil, mResult));
   Assert.AreEqual('NewFile', cResults[mResult]);
-  mCache.Store('U.pas', mLookup, [Finding('eigen')], TFindingScopes.FromTree(nil));
+  mCache.Store('U.pas', mLookup, [Finding('eigen')], TFindingScopeReader.FromTree(nil));
   mLookup := mCache.Lookup(mState, 'U.pas', Path('U.pas'), cUnitText);
   Assert.IsTrue(mCache.Reuses(mLookup, cUnitText, nil, mResult));
   Assert.AreEqual('Reused', cResults[mResult]);

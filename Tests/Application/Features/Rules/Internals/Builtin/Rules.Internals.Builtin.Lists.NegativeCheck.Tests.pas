@@ -45,7 +45,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Lists.NegativeCheck,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,

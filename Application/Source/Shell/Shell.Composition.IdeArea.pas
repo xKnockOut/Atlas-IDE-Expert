@@ -90,9 +90,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.IdeProject,
-  Rules.Engine,
-  Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.FormatArgs,
+  Shell.Composition.Rules,
   Core.Workspace;
 
 { TShellIdeArea }
@@ -173,8 +171,7 @@ var
   mName: string;
 begin
   Result := TFormatRoutines.Defaults;
-  for mName in TRuleOptions.Strings(TRuleEngine.RuleOptions(cFormatArgsRuleId, FCore.Settings.SettingsFor(AUri)),
-    'formatMethods', nil) do
+  for mName in TShellRules.Settings.FormatMethods(FCore.Settings.SettingsFor(AUri)) do
   begin
     if Trim(mName) <> '' then
     begin

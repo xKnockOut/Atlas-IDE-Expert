@@ -43,6 +43,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Checks.FindingsJson,
   Atlas.Common.Severity.Contract;
@@ -176,7 +177,7 @@ var
   mObject: TJSONObject;
   mLine: Integer;
 begin
-  mScopes := TFindingScopes.FromText(cUnit);
+  mScopes := TFindingScopeReader.FromText(cUnit);
   mObject := TFindingsJson.ScopesToJson(mScopes);
   try
     mBack := TFindingsJson.ScopesOf(mObject);

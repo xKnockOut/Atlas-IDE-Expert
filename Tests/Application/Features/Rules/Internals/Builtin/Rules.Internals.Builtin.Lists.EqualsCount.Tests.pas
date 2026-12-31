@@ -39,7 +39,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Lists.EqualsCount,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

@@ -8,9 +8,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Coverage,
   Rules.Contract,
-  Rules.Checker,
   Mcp.Contract.BoundaryCases,
   Mcp.Contract.BulkFix,
   Mcp.Contract.CompilerFixes,
@@ -23,7 +21,9 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Pascal.Contract,
-  Core.ProjectFindings;
+  Core.ProjectFindings,
+  Mcp.Contract.BuildFile,
+  Mcp.Contract.Settings;
 
 type
   TMcpComposition = record
@@ -59,14 +59,16 @@ type
     /// <summary>Die eingebauten Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993).
     /// </summary>
     class function IndexRules: TArray<TIndexDependentRule>; static;
+    /// <summary>Werte des Abschnitts mcp, die der Server selbst braucht.</summary>
+    class function Settings: IMcpSettings; static;
+    /// <summary>Text der Datei mit dem letzten Build der IDE (#556).</summary>
+    class function BuildFile: IMcpBuildFile; static;
   end;
 
 implementation
 
 uses
   Rules.Contract.Api,
-  Rules.Builtin,
-  Rules.IndexDependency,
   Rules.Providers.BulkFix,
   Rules.Providers.Conventions,
   Rules.Providers.DeadCode,
@@ -74,6 +76,7 @@ uses
   Rules.Providers.RuleDocs,
   Rules.Providers.TextChecks,
   Editing.Composition,
+  Shell.Composition.Rules,
   Adapters.Mcp.BoundaryCases,
   Adapters.Mcp.BulkFix,
   Adapters.Mcp.CompilerFixes,
@@ -82,7 +85,9 @@ uses
   Adapters.Mcp.Extract,
   Adapters.Mcp.Formatting,
   Adapters.Mcp.RuleDocs,
-  Adapters.Mcp.TextChecks;
+  Adapters.Mcp.TextChecks,
+  Mcp.Providers.BuildFile,
+  Mcp.Providers.Settings;
 
 { TMcpComposition }
 
@@ -111,14 +116,14 @@ class function TMcpComposition.BulkFix(const AProject: TCheckProjectFunc;
 var
   mBulkFix: IRuleBulkFix;
 begin
-  mBulkFix := TRuleBulkFixProvider.Create(BuiltinRules, AProject, ASource);
+  mBulkFix := TRuleBulkFixProvider.Create(TShellRules.Selection.Builtin, AProject, ASource);
   Result := TMcpBulkFixAdapter.Create(mBulkFix);
 end;
 
 class function TMcpComposition.TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
   const AFindings: ICoreProjectFindings): IMcpTextChecks;
 begin
-  Result := TextChecksWith(BuiltinRules, AProject, ASource, AFindings);
+  Result := TextChecksWith(TShellRules.Selection.Builtin, AProject, ASource, AFindings);
 end;
 
 class function TMcpComposition.TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
@@ -135,7 +140,7 @@ class function TMcpComposition.DeadCode(const AIndex: ISymbolIndex; const AProje
 var
   mDeadCode: IRuleDeadCode;
 begin
-  mDeadCode := TRuleDeadCodeProvider.Create(BuiltinRules, AIndex, AProjectFiles, ANamespaces);
+  mDeadCode := TRuleDeadCodeProvider.Create(TShellRules.Selection.Builtin, AIndex, AProjectFiles, ANamespaces);
   Result := TMcpDeadCodeAdapter.Create(mDeadCode);
 end;
 
@@ -143,7 +148,7 @@ class function TMcpComposition.Conventions: IMcpConventions;
 var
   mConventions: IRuleConventions;
 begin
-  mConventions := TRuleConventionsProvider.Create(BuiltinRules);
+  mConventions := TRuleConventionsProvider.Create(TShellRules.Selection.Builtin);
   Result := TMcpConventionsAdapter.Create(mConventions);
 end;
 
@@ -165,7 +170,17 @@ end;
 
 class function TMcpComposition.IndexRules: TArray<TIndexDependentRule>;
 begin
-  Result := TRuleIndexDependencies.Collect(BuiltinRules);
+  Result := TShellRules.Selection.IndexDependent;
+end;
+
+class function TMcpComposition.Settings: IMcpSettings;
+begin
+  Result := TMcpSettingsProvider.Create;
+end;
+
+class function TMcpComposition.BuildFile: IMcpBuildFile;
+begin
+  Result := TMcpBuildFileProvider.Create;
 end;
 
 end.

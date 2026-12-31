@@ -58,9 +58,8 @@ uses
   Atlas.Common.Semantics.References,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Rules.Contract,
-  Rules.Catalog,
-  Rules.CheckContext,
+  Shell.Composition.Rules,
+  Rules.Contract.CheckContext,
   Editing.TypeAlias,
   Editing.ChangeType,
   Lsp.DataFlow,
@@ -176,22 +175,6 @@ begin
     end;
 end;
 
-/// <summary>Regeln der Gruppe „Compiler vorab“ (#1024) aus ARules.</summary>
-function CompilerRules(const ARules: TArray<IRule>): TArray<IRule>;
-var
-  mRule: IRule;
-  mEntry: TRuleCatalogEntry;
-begin
-  Result := nil;
-  for mRule in ARules do
-  begin
-    if TRuleCatalog.Shared.TryFind(mRule.Descriptor.Id, mEntry) and (mEntry.Group = TRuleGroup.Compiler) then
-    begin
-      Result := Result + [mRule];
-    end;
-  end;
-end;
-
 /// <summary>Treffer der Regeln aus AContext für AText.</summary>
 function FindingsOf(const AContext: TRuleCheckContext; const AText: string): TArray<TRuleFinding>;
 var
@@ -199,7 +182,7 @@ var
 begin
   mTree := TSyntaxTreeCache.Parse(AText);
   try
-    Result := AContext.Findings(AText, mTree);
+    Result := TShellRules.Checks.Findings(AContext, AText, TSyntaxTree.HandleOf(mTree));
   finally
     mTree.Free;
   end;
@@ -215,7 +198,7 @@ end;
 /// je Regel gelten weiter. False ohne solche Regeln.</summary>
 function NarrowToCompiler(var AContext: TRuleCheckContext): Boolean;
 begin
-  AContext.Rules := CompilerRules(AContext.Rules);
+  AContext.Rules := TShellRules.Selection.CompilerRules(AContext.Rules);
   AContext.Memo := nil;
   AContext.Settings.Profile := 'strict';
   if AContext.Settings.TestProfile <> '' then

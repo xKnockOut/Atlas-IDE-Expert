@@ -92,7 +92,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Mcp.CodeTools,
+  Mcp.Internals.CodeTools,
   Atlas.Common.Semantics.References;
 
 const

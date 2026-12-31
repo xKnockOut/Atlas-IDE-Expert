@@ -38,13 +38,13 @@ type
 implementation
 
 uses
-  Mcp.Settings,
+  Mcp.Internals.Settings,
   Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Rules.Instructions,
-  Rules.InstructionFiles,
+  Rules.Internals.Instructions,
+  Rules.Contract.Instructions,
   Core.CommandLine,
   Shell.Composition.Instructions,
   Core.Linter.Instructions,
@@ -90,7 +90,7 @@ begin
   Assert.IsTrue(TFile.ReadAllText(Agents, TEncoding.UTF8).Contains(TRuleInstructions.cEndMarker), 'Endmarke');
   mFiles := TShellInstructions.Run(FFolder, mSettings, False);
   Assert.AreEqual(Ord(TInstructionsState.Current), Ord(mFiles[0].State), 'zweiter Lauf aktuell');
-  Assert.AreEqual(0, TRuleInstructionFiles.StaleCount(mFiles));
+  Assert.AreEqual(1, Integer(Length(mFiles)));
 end;
 
 procedure TShellInstructionsTests.SectionFollowsPromptLanguage;

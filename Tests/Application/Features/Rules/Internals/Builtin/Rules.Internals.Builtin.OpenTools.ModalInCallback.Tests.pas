@@ -73,7 +73,7 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
   Rules.Contract,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.OpenTools.ModalInCallback,
   Atlas.Common.Severity.Contract;

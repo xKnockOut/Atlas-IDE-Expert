@@ -51,7 +51,7 @@ type
     /// <summary>Name einer Datei im Cache; nil = ihr Pfad. Gehört sie zu mehreren Projekten, nennt er das, mit dem sie
     /// geprüft wird: Defines und Einstellungen folgen ihm.</summary>
     NameOf: TProjectFindingsName;
-    /// <summary>Reichweite der Regeln (Rules.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
+    /// <summary>Reichweite der Regeln (Rules.Internals.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
     ReachOf: TRuleReachOf;
     Log: TProjectFindingsLog;
   end;
@@ -449,7 +449,7 @@ begin
   TCheckProfiler.CacheCounted(mResult);
   if (mLookup.Hit <> TFindingsCacheHit.Complete) and Current(mAfter) and (mAfter.State = mCurrent.State) then
   begin
-    mCurrent.Cache.Store(mName, mLookup, Result, TFindingScopes.FromTree(nil));
+    mCurrent.Cache.Store(mName, mLookup, Result, TFindingScopeReader.FromTree(nil));
   end;
 end;
 

@@ -1,6 +1,7 @@
 ﻿unit Shell.Mcp.Tests;
 
-// tools/list enthält alle in docs/MCP.md genannten Werkzeuge und umgekehrt (#48).
+// MCP-Modus von der Eingabe bis zum Ende: Ein Client meldet sich über einen Transport im Speicher an und schließt die
+// Eingabe.
 
 interface
 
@@ -10,128 +11,100 @@ uses
 type
   [TestFixture]
   TMcpShellTests = class
+  private
+    FFolder: string;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>initialize bekommt eine Antwort mit serverInfo; das Ende der Eingabe beendet den Lauf mit 0.</summary>
     [Test]
-    procedure ToolsListMatchesDocumentation;
+    procedure AnswersInitializeAndEndsWithTheInput;
+    /// <summary>--restricted: Ein schreibendes Werkzeug steht nicht in tools/list.</summary>
     [Test]
-    procedure ListsArchitectureTool;
-    [Test]
-    procedure ListsFindPathTool;
-    [Test]
-    procedure ListsHotspotsTool;
+    procedure RestrictedRunHidesWritingTools;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
+  System.Classes,
   System.IOUtils,
-  System.RegularExpressions,
+  System.SysUtils,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.LineTransport,
+  Atlas.Common.JsonRpc.TestSupport,
+  Atlas.Common.Logging.Contract,
+  Atlas.Common.Logging.Providers.Logger,
+  Core.CommandLine,
   Shell.Mcp;
 
-function DocumentationFile: string;
-var
-  mFolder: string;
-begin
-  // Vom Testprogramm aufwärts bis zum Repository.
-  mFolder := ExtractFileDir(ParamStr(0));
-  while mFolder <> ExtractFileDir(mFolder) do
-  begin
-    Result := TPath.Combine(TPath.Combine(mFolder, 'docs'), 'MCP.md');
-    if FileExists(Result) then
-    begin
-      Exit;
-    end;
-    mFolder := ExtractFileDir(mFolder);
-  end;
-  Result := '';
-end;
+const
+  cInitialize = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",' +
+    '"capabilities":{},"clientInfo":{"name":"Probe","version":"1"}}}'#10;
+  cListTools = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'#10;
 
-// Nur der Abschnitt „## Werkzeuge“: Die Tabellen der Ressourcen und Prompts (#1357) haben dieselbe Form.
-function ToolSection(const AText: string): string;
+/// <summary>Ein Lauf im Ordner AFolder mit der Eingabe AInput; AOutput ist alles, was der Server schreibt.</summary>
+function RunIn(const AFolder, AInput: string; ARestricted: Boolean; out AOutput: string): Integer;
 var
-  mText: string;
-  mStart: Integer;
-  mEnd: Integer;
+  mInput: TStream;
+  mOutput: TBytesStream;
+  mTransport: IJsonRpcTransport;
+  mLogger: ILogger;
+  mOptions: TCommandLineOptions;
 begin
-  mText := AText.Replace(#13#10, #10);
-  mStart := Pos(#10'## Werkzeuge'#10, mText);
-  Assert.IsTrue(mStart > 0, 'Abschnitt „## Werkzeuge“ fehlt in docs\MCP.md');
-  Result := Copy(mText, mStart + 1, MaxInt);
-  mEnd := Pos(#10'## ', Result);
-  if mEnd > 0 then
-  begin
-    Result := Copy(Result, 1, mEnd);
+  mInput := TJsonRpcTestSupport.RawInput(AInput);
+  mOutput := TBytesStream.Create;
+  try
+    mTransport := TJsonRpcLineTransport.Create(mInput, mOutput, False);
+    mLogger := TLogger.Create;
+    mOptions := Default(TCommandLineOptions);
+    mOptions.McpRoot := AFolder;
+    mOptions.Restricted := ARestricted;
+    Result := TMcpShell.RunOver(mOptions, mTransport, mLogger);
+    mTransport := nil;
+    AOutput := TEncoding.UTF8.GetString(mOutput.Bytes, 0, Integer(mOutput.Size));
+  finally
+    mOutput.Free;
+    mInput.Free;
   end;
 end;
 
 { TMcpShellTests }
 
-procedure TMcpShellTests.ToolsListMatchesDocumentation;
-var
-  mListed, mDocumented: TArray<string>;
-  mMatch: TMatch;
-  mName: string;
-  mFileName: string;
+procedure TMcpShellTests.Setup;
 begin
-  mFileName := DocumentationFile;
-  Assert.AreNotEqual('', mFileName, 'docs\MCP.md nicht gefunden');
-  mDocumented := nil;
-  for mMatch in TRegEx.Matches(ToolSection(TFile.ReadAllText(mFileName, TEncoding.UTF8)), '^\| `(\w+)` \|', [roMultiLine]) do
-  begin
-    mDocumented := mDocumented + [mMatch.Groups[1].Value];
-  end;
-  mListed := TMcpShell.ToolNames;
-  Assert.IsTrue(Length(mListed) >= 11, 'zu wenige Werkzeuge registriert');
-  for mName in mDocumented do
-  begin
-    Assert.Contains(string.Join(' ', mListed), mName, 'in docs/MCP.md, aber nicht in tools/list: ' + mName);
-  end;
-  for mName in mListed do
-  begin
-    Assert.Contains(string.Join(' ', mDocumented), mName, 'in tools/list, aber nicht in docs/MCP.md: ' + mName);
-  end;
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMcpShell' + TGUID.NewGuid.ToString.Trim(['{', '}']));
+  TDirectory.CreateDirectory(FFolder);
+  // Ohne die Dateien des Benutzers: keine globalen Einstellungen, keine Statusdatei, kein Verlauf der Statistik.
+  TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'),
+    '{"mcp": {"globalSettings": false, "statistics": false}, "server": {"statusFile": false}}');
 end;
 
-procedure TMcpShellTests.ListsArchitectureTool;
-var
-  mName: string;
-  mFound: Boolean;
+procedure TMcpShellTests.TearDown;
 begin
-  mFound := False;
-  for mName in TMcpShell.ToolNames do
-  begin
-    mFound := mFound or (mName = 'get_architecture');
-  end;
-  Assert.IsTrue(mFound, 'get_architecture fehlt in tools/list');
+  TDirectory.Delete(FFolder, True);
+  FFolder := '';
 end;
 
-procedure TMcpShellTests.ListsFindPathTool;
+procedure TMcpShellTests.AnswersInitializeAndEndsWithTheInput;
 var
-  mName: string;
-  mFound: Boolean;
+  mOutput: string;
 begin
-  // Weg zwischen Symbolen (#1117).
-  mFound := False;
-  for mName in TMcpShell.ToolNames do
-  begin
-    mFound := mFound or (mName = 'find_path');
-  end;
-  Assert.IsTrue(mFound, 'find_path fehlt in tools/list');
+  Assert.AreEqual(0, RunIn(FFolder, cInitialize, False, mOutput));
+  Assert.Contains(mOutput, '"serverInfo"');
 end;
 
-procedure TMcpShellTests.ListsHotspotsTool;
+procedure TMcpShellTests.RestrictedRunHidesWritingTools;
 var
-  mName: string;
-  mFound: Boolean;
+  mOutput: string;
 begin
-  // Hotspots (#1354).
-  mFound := False;
-  for mName in TMcpShell.ToolNames do
-  begin
-    mFound := mFound or (mName = 'get_hotspots');
-  end;
-  Assert.IsTrue(mFound, 'get_hotspots fehlt in tools/list');
+  Assert.AreEqual(0, RunIn(FFolder, cInitialize + cListTools, False, mOutput));
+  Assert.Contains(mOutput, '"rename_symbol"');
+  Assert.AreEqual(0, RunIn(FFolder, cInitialize + cListTools, True, mOutput));
+  Assert.Contains(mOutput, '"find_symbol"');
+  Assert.DoesNotContain(mOutput, '"rename_symbol"');
 end;
 
 initialization

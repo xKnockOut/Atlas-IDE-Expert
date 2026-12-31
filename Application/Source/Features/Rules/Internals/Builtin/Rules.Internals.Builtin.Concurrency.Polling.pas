@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel sleep-polling-loop: Schleife, die nur mit Sleep auf einen Zustand wartet.</summary>
 /// <remarks>
-/// Prüfregel sleep-polling-loop (Teil von Rules.Builtin.Concurrency, dort registriert): eine while- oder
+/// Prüfregel sleep-polling-loop (Teil von Rules.Internals.Builtin.Concurrency, dort registriert): eine while- oder
 /// repeat-Schleife, deren Rumpf nur mit Sleep wartet (optional mit Zähler oder Zeitprüfung) und deren Bedingung einen
 /// Zustand außerhalb der Routine abfragt (Feld, Eigenschaft, globale Variable, Funktion). Warten auf ein Signal
 /// (TEvent.WaitFor, TThread.WaitFor, ITask.Wait) reagiert sofort, kostet keine Rechenzeit und hängt nicht still.

@@ -3,7 +3,7 @@
 // Tests für die Sammelkorrektur über die Kommandozeile (--fix, #1352): schreibt die Datei in ihrer Kodierung,
 // lässt sie mit --fix-dry-run unberührt und gibt den Diff aus, lässt Treffer der Baseline stehen, lehnt
 // unverträgliche Modi ab und richtet den Exit-Code nach den verbliebenen Treffern (#3990). Die Prüffunktion je
-// Datei prüft Core.Linter.Parts.Tests, die Regelseite Rules.BulkFixRules.Tests.
+// Datei prüft Core.Linter.Parts.Tests, die Regelseite Rules.Internals.BulkFixRules.Tests.
 
 interface
 

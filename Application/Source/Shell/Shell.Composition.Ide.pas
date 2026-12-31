@@ -16,6 +16,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.IdeProject,
   Lsp.Providers.IdeTypes,
@@ -102,10 +103,10 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.CacheDirectory,
-  Mcp.BuildTools,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Shell.Composition.Mcp;
 
 { TShellIde }
 
@@ -179,7 +180,7 @@ begin
   try
     ForceDirectories(TIndexCacheDirectory.DefaultRoot);
     TAtomicFile.WriteText(TIndexCacheDirectory.BuildFileFor(TIndexCacheDirectory.DefaultRoot, mRoot),
-      TMcpBuildTools.ToFileText(ABuild), TEncoding.UTF8);
+      TMcpComposition.BuildFile.TextOf(ABuild), TEncoding.UTF8);
   except
     on E: Exception do
       FServices.Logger.Warning(Format('Letzter Build nicht gespeichert: %s', [TLogMarks.Text(E.Message)]));

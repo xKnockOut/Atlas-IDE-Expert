@@ -223,7 +223,11 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.SameNamedUnits.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Service.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.CompilerRules.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Scopes.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Baseline.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Memo.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.Refactorings.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.Changes.pas"/>
@@ -623,6 +627,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Rationale.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.FuzzyMatch.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.SymbolKinds.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Contract.IdeBuild.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.IdeBuild.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.MessageTexts.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.IdeProject.pas"/>
@@ -631,6 +636,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ConsideredUsed.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Adapters.GroupFiles.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.Classes.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestProjects.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCases.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCaseTable.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCaseTrivia.pas"/>

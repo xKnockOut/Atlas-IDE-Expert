@@ -80,8 +80,8 @@ implementation
 
 uses
   Rules.Contract,
-  Rules.Engine,
-  Rules.Catalog,
+  Rules.Internals.Engine,
+  Rules.Internals.Catalog,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Exclusions,

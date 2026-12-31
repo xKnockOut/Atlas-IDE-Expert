@@ -6,7 +6,7 @@
 /// CheckStored (get_diagnostics über das ganze Projekt, #3957) fragt zuerst den Befund-Cache des Hosts.
 /// CheckOver (get_merge_risks, #3637) ersetzt dabei den Index des Projekts durch eine Kopie mit einem anderen Stand
 /// und prüft auf Wunsch nur ausgewählte Regeln. Ohne Auswahl bleiben die Regeln weg, die in den Rümpfen anderer Units
-/// lesen (Reichweite Bodies, Rules.Scopes): Deren Texte kämen vom gespeicherten Stand, unused-public-member hielte ein
+/// lesen (Reichweite Bodies, Rules.Internals.Scopes): Deren Texte kämen vom gespeicherten Stand, unused-public-member hielte ein
 /// Mitglied für ungenutzt, das erst der andere Stand einer Unit verwendet.
 /// </remarks>
 unit Rules.Providers.TextChecks;
@@ -22,7 +22,7 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Rules.Contract.Api;
 
 type
@@ -56,10 +56,10 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Pascal.StringLiterals,
-  Rules.CodeActions,
-  Rules.Scopes;
+  Rules.Internals.CodeActions,
+  Rules.Internals.Scopes;
 
 /// <summary>Läuft die Regel AId über einem fremden Index? Mit AIds nur die genannten, ohne alle, die nicht in den
 /// Rümpfen anderer Units lesen.</summary>

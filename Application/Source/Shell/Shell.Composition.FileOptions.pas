@@ -72,7 +72,7 @@ type
     /// "suggestions.patterns"; die Schwellen setzt der Befehl aus den Einstellungen des Plugins.</summary>
     function LearnedOptionsFor(const AUri: string; const AEditorOptions: TJSONValue): TLearnedOptions;
     /// <summary>Präfixe neuer Namen für Refactorings: die der Namensregel, wenn sie für die Datei läuft (dieselbe
-    /// Entscheidung wie in der Prüfung, TRuleEngine.NewNames).</summary>
+    /// Entscheidung wie in der Prüfung, IRuleSettings.NewNames).</summary>
     function NewNamesFor(const AUri: string): TPascalNamePrefixes;
     /// <summary>Einfügen als Delphi-Typen (#2558): Präfixe aus NewNamesFor, Einrückung aus dem Formatstil samt
     /// Editor-Optionen; Wurzelname und Art der Objekte setzt der Befehl.</summary>
@@ -90,10 +90,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Engine,
-  Rules.Builtin,
-  Rules.Builtin.Naming,
-  Atlas.Common.Projects.Contract.Group,
+  Shell.Composition.Rules,
   Atlas.Common.Projects.EditorConfig,
   Editing.SmartIndent.Protocol,
   Atlas.Common.Pascal.TypeComments,
@@ -307,22 +304,16 @@ var
   mContext: TRuleContext;
 begin
   mContext := NamingContext(AUri, mSettings);
-  Result := TRuleEngine.NewNames(BuiltinRules, mSettings, mContext);
+  Result := TShellRules.Settings.NewNames(mSettings, mContext);
 end;
 
 function TShellFileOptions.NamingFor(const AUri: string): TPascalNamePrefixes;
 var
   mSettings: TServerSettings;
   mContext: TRuleContext;
-  mConvention: TNamingConvention;
 begin
   mContext := NamingContext(AUri, mSettings);
-  mContext.Options := TRuleEngine.RuleOptions(cNamingPrefixRuleId, mSettings);
-  mConvention := TNamingConvention.Resolve(mContext);
-  Result.LocalPrefix := mConvention.Prefixes[TProjectNamingKind.Local];
-  Result.FieldPrefix := mConvention.Prefixes[TProjectNamingKind.Field];
-  Result.ParameterPrefix := mConvention.Prefixes[TProjectNamingKind.Parameter];
-  Result.ConstantPrefix := mConvention.Prefixes[TProjectNamingKind.Constant];
+  Result := TShellRules.Settings.NamingPrefixes(mSettings, mContext);
 end;
 
 end.

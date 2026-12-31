@@ -57,7 +57,7 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Flow.NilResults,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,

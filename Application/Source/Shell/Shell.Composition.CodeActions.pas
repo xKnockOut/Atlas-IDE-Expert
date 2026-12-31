@@ -18,7 +18,7 @@ uses
   Atlas.Common.Pascal.UsesGroups,
   Editing.Contract.CodeActions,
   Lsp.SyntaxDiagnostics,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Lsp.CodeActions,
   Lsp.Adapters.Commands,
   Lsp.Completion.Hooks,

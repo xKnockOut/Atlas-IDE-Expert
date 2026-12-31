@@ -29,7 +29,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Mcp/Mcp.IndexTools.pas",
+      "path": "Source/Features/Mcp/Internals/Mcp.Internals.IndexTools.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "59054fa3",
       "count": 1,
@@ -110,7 +110,7 @@
       "reason": "Fehlalarm: FMethods hält Arrays (TArray.Create), keine Objekte (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Naming.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Naming.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "10007ce2",
       "count": 1,

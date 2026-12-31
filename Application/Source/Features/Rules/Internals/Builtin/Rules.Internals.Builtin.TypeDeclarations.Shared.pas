@@ -1,6 +1,6 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln zu Typdeklarationen.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Builtin.TypeDeclarations (#3096).
+/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.TypeDeclarations (#3096).
 /// </remarks>
 unit Rules.Internals.Builtin.TypeDeclarations.Shared;
 

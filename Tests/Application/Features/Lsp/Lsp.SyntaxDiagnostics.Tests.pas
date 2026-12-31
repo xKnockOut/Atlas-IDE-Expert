@@ -114,9 +114,9 @@ type
 implementation
 
 uses
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Atlas.Common.Findings.Baseline,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TreeCache,
@@ -127,12 +127,12 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Contract,
-  Rules.Builtin,
-  Rules.Builtin.DeadCode,
+  Rules.Internals.Builtin,
+  Rules.Internals.Builtin.DeadCode,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Compiler.Contract,
   Lsp.SyntaxDiagnostics,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Atlas.Tests.LspRules,
   Lsp.DiagnosticItems,
   Atlas.Common.Findings.Contract,

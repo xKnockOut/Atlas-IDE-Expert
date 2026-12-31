@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel queue-without-remove: Thread reiht Aufrufe ein und entfernt sie vor dem Ende nicht.</summary>
 /// <remarks>
-/// Prüfregel queue-without-remove (Teil von Rules.Builtin.Concurrency, dort registriert): Eine
+/// Prüfregel queue-without-remove (Teil von Rules.Internals.Builtin.Concurrency, dort registriert): Eine
 /// Thread-Klasse reiht mit Queue am eigenen Thread in den Hauptthread ein (Queue(…), TThread.Queue(Self, …),
 /// TThread.Queue(CurrentThread, …), ebenso ForceQueue), aber niemand entfernt die Einträge mit RemoveQueuedEvents.
 /// Was beim Anhalten noch wartet, läuft danach mit freigegebenen Objekten bzw. nach dem Entladen des Packages in

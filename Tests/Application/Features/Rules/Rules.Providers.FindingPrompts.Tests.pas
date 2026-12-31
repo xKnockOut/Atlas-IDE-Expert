@@ -27,7 +27,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
-  Rules.Prompt,
+  Rules.Internals.Prompt,
   Rules.Providers.FindingPrompts,
   Atlas.Common.Severity.Contract;
 

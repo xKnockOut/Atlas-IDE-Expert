@@ -18,7 +18,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api;
 
 type
@@ -58,17 +58,19 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.BulkFix,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Configuration.RuleOverlay,
   Atlas.Common.Localization.Texts,
   Atlas.Text.DUnitX.UnitNames,
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Rules.Contract,
-  Atlas.Common.Testing.TestUnits.Settings;
+  Atlas.Common.Testing.TestUnits.Settings,
+  Rules.Internals.CheckContext;
 
 {$SCOPEDENUMS ON}
 
@@ -212,7 +214,7 @@ begin
   try
     mBefore := mPrepared.Original.Findings(mPrepared.Text, mTree);
     mAfter := mPrepared.Overlaid.Findings(mPrepared.Text, mTree);
-    mScopes := TFindingScopes.FromTree(mTree);
+    mScopes := TFindingScopeReader.FromTree(mTree);
   finally
     mTree.Free;
   end;

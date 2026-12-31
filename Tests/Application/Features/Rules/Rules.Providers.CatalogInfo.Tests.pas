@@ -18,11 +18,18 @@ type
     procedure DescribesKnownRule;
     [Test]
     procedure StrikesOnlyDeprecations;
+    /// <summary>Erklärung zu bekannten Regeln, sonst leer.</summary>
+    [Test]
+    procedure ExplainsKnownRule;
+    /// <summary>Katalog für die Einstellungsseite mit Regeln und Pfad der settings.json.</summary>
+    [Test]
+    procedure SettingsJsonHasRulesAndFile;
   end;
 
 implementation
 
 uses
+  System.JSON,
   System.StrUtils,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
@@ -73,6 +80,30 @@ begin
   mFinding.RuleId := 'magic-number';
   mFinding.Message := 'Symbol X ist veraltet (W1000).';
   Assert.IsFalse(mCatalog.StruckThrough(mFinding));
+end;
+
+procedure TRuleCatalogInfoTests.ExplainsKnownRule;
+var
+  mCatalog: IRuleCatalogInfo;
+begin
+  mCatalog := TRuleCatalogInfo.Create;
+  Assert.AreNotEqual('', mCatalog.Explanation('magic-number'));
+  Assert.AreEqual('', mCatalog.Explanation('gibt-es-nicht'));
+end;
+
+procedure TRuleCatalogInfoTests.SettingsJsonHasRulesAndFile;
+var
+  mCatalog: IRuleCatalogInfo;
+  mJson: TJSONObject;
+begin
+  mCatalog := TRuleCatalogInfo.Create;
+  mJson := mCatalog.SettingsJson('de', 'C:\settings.json');
+  try
+    Assert.AreEqual('C:\settings.json', mJson.GetValue<string>('globalFile'));
+    Assert.IsTrue(mJson.GetValue<TJSONArray>('rules').Count > 100);
+  finally
+    mJson.Free;
+  end;
 end;
 
 initialization

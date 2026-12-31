@@ -35,7 +35,7 @@ uses
   Rules.Contract,
   Rules.Contract.Api,
   Atlas.Common.Findings.Baseline,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Providers.DocumentChecks,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Contract,

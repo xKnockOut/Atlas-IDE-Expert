@@ -194,7 +194,7 @@ uses
   Lsp.VersionCompare,
   Editing.ObsoleteBranches.Protocol,
   Core.Linter.Files,
-  Rules.SettingsCatalog,
+  Shell.Composition.Rules,
   Lsp.PullDiagnostics,
   Lsp.FormFiles,
   Framework.Server,
@@ -265,8 +265,7 @@ var
   mCatalog: TJSONObject;
 begin
   // Experimentelle Regeln (#834) markiert die Einstellungsseite (#909) aus "profiles" des Regelkatalogs (#145).
-  mCatalog := TRuleSettingsCatalog.Json(TRuleSettingsCatalog.Entries(TJsonRead.FirstText(AArguments)),
-    FServices.GlobalSettingsFile());
+  mCatalog := TShellRules.Catalog.SettingsJson(TJsonRead.FirstText(AArguments), FServices.GlobalSettingsFile());
   // Erklärungen der Compilermeldungen (#54) für Hover und „Erklären“ des Plugins.
   TLspSettingsCommands.AddMessages(mCatalog, AArguments);
   Result := mCatalog;

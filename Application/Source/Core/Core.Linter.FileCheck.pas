@@ -12,9 +12,9 @@ interface
 uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Facts,

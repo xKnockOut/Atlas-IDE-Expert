@@ -59,13 +59,10 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.CheckContext,
-  Rules.Checker,
-  Rules.Contract,
-  Rules.Engine,
-  Mcp.CompilerMessageTools,
+  Rules.Contract.CheckContext,
+  Rules.Contract.Checks,
   Lsp.RuleGaps,
-  Shell.Composition.Mcp;
+  Shell.Composition.Rules;
 
 {$SCOPEDENUMS ON}
 
@@ -99,7 +96,7 @@ begin
   Result := Default(TLspRuleGapServices);
   Result.ReadText := AServices.ReadText;
   Result.Findings := FindingsOf(AServices);
-  Result.Rules := TMcpCompilerMessageTools.RulesPort(TMcpComposition.RuleDocs);
+  Result.Rules := TShellRules.CompilerRules();
   Result.TrapsFor := AServices.TrapsFor;
   Result.Files := BaselineFiles;
   Result.StoreFile := AServices.StoreFile;
@@ -109,29 +106,6 @@ begin
       Result := TTimeZone.Local.ToUniversalTime(System.SysUtils.Now);
     end;
   Result.MaxMilliseconds := cMaxMilliseconds;
-end;
-
-/// <summary>Kennungen der Regeln aus AContext und der Syntaxprüfung, die für seine Datei nicht laufen.</summary>
-function OffRulesOf(const AContext: TRuleCheckContext): TArray<string>;
-var
-  mIds: TArray<string>;
-  mRule: IRule;
-  mId, mUnitName: string;
-begin
-  mIds := TArray<string>.Create(cSyntaxRuleId);
-  for mRule in AContext.Rules do
-  begin
-    mIds := mIds + [mRule.Descriptor.Id];
-  end;
-  Result := nil;
-  mUnitName := ChangeFileExt(ExtractFileName(AContext.FileName), '');
-  for mId in mIds do
-  begin
-    if not TRuleEngine.RuleOn(mId, AContext.Settings, AContext.RelativePath, mUnitName) then
-    begin
-      Result := Result + [mId];
-    end;
-  end;
 end;
 
 /// <summary>AFindings der Datei AFileName für den Abgleich, Zeile ab 1.</summary>
@@ -190,6 +164,7 @@ class function TShellRuleGaps.Findings(const AServices: TShellRuleGapServices; c
   out ACheck: TRuleGapCheck): Boolean;
 var
   mContext: TRuleCheckContext;
+  mChecks: IRuleChecks;
   mTree: TSyntaxTree;
 begin
   ACheck := Default(TRuleGapCheck);
@@ -200,14 +175,15 @@ begin
   begin
     Exit;
   end;
+  mChecks := TShellRules.Checks;
   mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
   try
-    ACheck.Findings := GapFindings(AFileName, TFileChecker.SyntaxFindings(mTree.Diagnostics, mContext.Settings) +
-      mContext.SharedFindings(AText, mTree, nil));
+    ACheck.Findings := GapFindings(AFileName, mChecks.SyntaxFindings(TSyntaxTree.HandleOf(mTree), mContext.Settings) +
+      mChecks.SharedFindings(mContext, AText, TSyntaxTree.HandleOf(mTree)));
   finally
     mTree.Free;
   end;
-  ACheck.OffRules := OffRulesOf(mContext);
+  ACheck.OffRules := mChecks.OffRules(mContext);
 end;
 
 initialization

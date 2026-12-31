@@ -1,17 +1,18 @@
 ﻿unit Atlas.Tests.McpProject;
 
-// Testhilfe: MCP-Server wie im MCP-Modus (ConfigureServer: alle Werkzeuge, batch, Konventionen, Nachladen vor
+// Testhilfe: MCP-Server wie im MCP-Modus (ServerHost: alle Werkzeuge, batch, Konventionen, Nachladen vor
 // jedem Aufruf) über einem kleinen Projekt in einem Temp-Ordner. Lauf.dproj mit den Units Farben (Aufzählung und
 // Klasse), Wahl (nutzt Farben) und Lager (zwei unabhängige Klassen, teilbar, ein TODO). Für die Tests der Werkzeuggruppen
-// Mcp.Tools.* und der Einrichtung in Shell.Mcp.*.
+// Mcp.Internals.Tools.* und der Einrichtung in Shell.Mcp.*.
 
 interface
 
 uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Logging.Contract,
-  Mcp.Server,
-  Shell.Mcp.Services;
+  Mcp.Internals.Server,
+  Shell.Mcp.Services,
+  Mcp.Internals.Runtime;
 
 type
   /// <summary>Projektordner mit MCP-Server. Nach Create liegen die Dateien im Ordner; Start richtet den Server ein
@@ -21,11 +22,12 @@ type
     FFolder: string;
     FLogger: ILogger;
     FServices: TMcpServices;
-    FServer: TMcpServer;
+    FRuntime: TMcpRuntime;
     FStarted: Boolean;
     FLanguage: TTextLanguage;
     /// <summary>Hält Server und Dienste an und gibt sie frei.</summary>
     procedure Stop;
+    function GetServer: TMcpServer;
   public
     constructor Create;
     destructor Destroy; override;
@@ -33,7 +35,7 @@ type
     function PathOf(const AName: string): string;
     /// <summary>Schreibt AText (UTF-8 ohne BOM) nach AName im Projektordner; Unterordner entstehen.</summary>
     procedure WriteFile(const AName, AText: string);
-    /// <summary>Dienste, Server über ConfigureServer (ARestricted), Laden der Gruppe mit den globalen Einstellungen
+    /// <summary>Dienste, Server mit ServerHost (ARestricted), Laden der Gruppe mit den globalen Einstellungen
     /// AGlobalSettings (JSON wie settings.json) und Warten auf den Index.</summary>
     procedure Start(ARestricted: Boolean = False; const AGlobalSettings: string = '');
     /// <summary>Neuer Server auf demselben Ordner samt Index-Cache, wie nach einem Neustart.</summary>
@@ -45,7 +47,7 @@ type
     /// <summary>Text der Antwort; der Aufruf muss als Fehler enden.</summary>
     function Error(const AName, AArguments: string): string;
     property Folder: string read FFolder;
-    property Server: TMcpServer read FServer;
+    property Server: TMcpServer read GetServer;
     property Services: TMcpServices read FServices;
   end;
 
@@ -60,7 +62,8 @@ uses
   Core.Workspace.Listings,
   Shell.Mcp.ServerSetup,
   Atlas.Tests.McpToolBench,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.Tests.McpRuntime;
 
 const
   cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
@@ -132,11 +135,16 @@ begin
   if FStarted then
   begin
     FServices.Group.Stop;
-    FreeAndNil(FServer);
+    FreeAndNil(FRuntime);
     FServices.Free;
     FServices := Default(TMcpServices);
     FStarted := False;
   end;
+end;
+
+function TTestMcpProject.GetServer: TMcpServer;
+begin
+  Result := FRuntime.Server;
 end;
 
 procedure TTestMcpProject.Restart;
@@ -174,27 +182,26 @@ procedure TTestMcpProject.Start(ARestricted: Boolean; const AGlobalSettings: str
 begin
   FLogger := TLogger.Create;
   FServices := TMcpServices.Create(FFolder, FLogger);
-  FServer := TMcpServer.Create('Atlas', '0');
   FStarted := True;
   FServices.Group.CacheRoot := PathOf('Cache');
-  ConfigureServer(FServer, FServices, ARestricted, FLogger, nil);
+  FRuntime := TTestMcpRuntime.Over(FServices, ServerHost(FServices, ARestricted, FLogger, nil));
   FServices.Group.Load(AGlobalSettings);
   Assert.IsTrue(FServices.Group.WaitForIndex(60000), 'Index fertig');
 end;
 
 function TTestMcpProject.Call(const AName, AArguments: string; out AIsError: Boolean): string;
 begin
-  Result := TMcpToolCalls.Call(FServer, AName, AArguments, AIsError);
+  Result := TMcpToolCalls.Call(Server, AName, AArguments, AIsError);
 end;
 
 function TTestMcpProject.Text(const AName, AArguments: string): string;
 begin
-  Result := TMcpToolCalls.Text(FServer, AName, AArguments);
+  Result := TMcpToolCalls.Text(Server, AName, AArguments);
 end;
 
 function TTestMcpProject.Error(const AName, AArguments: string): string;
 begin
-  Result := TMcpToolCalls.Error(FServer, AName, AArguments);
+  Result := TMcpToolCalls.Error(Server, AName, AArguments);
 end;
 
 end.

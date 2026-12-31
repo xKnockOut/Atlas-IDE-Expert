@@ -42,7 +42,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.CompilerTraps.Rtl,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

@@ -126,7 +126,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Diagnostics,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts;
 

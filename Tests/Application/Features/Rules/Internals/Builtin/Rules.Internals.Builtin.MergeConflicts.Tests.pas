@@ -54,11 +54,11 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Findings.Contract,
   Atlas.Tests.RuleAssert,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.MergeConflicts,
   Rules.Internals.Conflicts,
   Rules.Contract,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Severity.Contract;
 
 const

@@ -31,7 +31,7 @@ implementation
 
 uses
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.LineBreaks,
   Atlas.Tests.RuleAssert;
 

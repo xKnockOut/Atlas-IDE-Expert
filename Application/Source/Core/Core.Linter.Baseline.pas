@@ -11,6 +11,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Filter,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Core.CommandLine,
   Core.VersionControlChanges;

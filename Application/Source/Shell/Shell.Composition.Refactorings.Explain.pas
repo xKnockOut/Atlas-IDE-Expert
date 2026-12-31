@@ -46,8 +46,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Contract,
   Editing.CompilerFixes,
-  Mcp.CompilerMessageTools,
-  Shell.Composition.Mcp;
+  Shell.Composition.Rules;
 
 { TShellExplainRefactorings }
 
@@ -100,7 +99,7 @@ begin
   Result := Default(TLspCompilerExplainServices);
   Result.ReadText := Reader;
   Result.Fixes := IndexedFixes;
-  Result.Rules := TMcpCompilerMessageTools.RulesPort(TMcpComposition.RuleDocs);
+  Result.Rules := TShellRules.CompilerRules();
   Result.TrapsFor := TrapCatalogProvider;
   Result.DelphiVersionFor :=
     function(const AFileName: string): string

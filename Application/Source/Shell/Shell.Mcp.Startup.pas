@@ -34,7 +34,6 @@ function RequestFailedOf(ACrashCases: TCoreCrashCases; AWorkspace: TCoreWorkspac
 implementation
 
 uses
-  Mcp.Settings,
   System.IOUtils,
   System.JSON,
   Atlas.Common.Product.Version,
@@ -44,7 +43,8 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Framework.Server,
   Core.Bootstrap,
-  Shell.Diagnostics;
+  Shell.Diagnostics,
+  Shell.Composition.Mcp;
 
 /// <summary>Logger mit Warnungen auf stderr und der Logdatei aus --log; die Hinweise der Kommandozeile gleich darin.
 /// </summary>
@@ -81,7 +81,7 @@ end;
 function GlobalSettingsOf(const ARoot: string; const ALogger: ILogger): string;
 begin
   Result := '';
-  if TMcpSettings.From(TCoreBootstrap.ProjectSettings(ARoot)).GlobalSettings then
+  if TMcpComposition.Settings.UsesGlobalSettings(TCoreBootstrap.ProjectSettings(ARoot)) then
   begin
     Result := TCoreBootstrap.LoadGlobalSettings(ALogger);
   end

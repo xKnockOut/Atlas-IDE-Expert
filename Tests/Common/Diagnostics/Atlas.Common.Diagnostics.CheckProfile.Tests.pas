@@ -55,7 +55,7 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.CheckCache,
   Atlas.Tests.RuleAssert;

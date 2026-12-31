@@ -32,7 +32,7 @@ uses
   Rules.Contract,
   Rules.Contract.Api,
   Rules.Internals.Builtin.FreeFields,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Providers.OwnershipReport,
   Atlas.Text.Json;
 

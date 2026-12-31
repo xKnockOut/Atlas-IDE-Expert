@@ -26,8 +26,8 @@ type
 implementation
 
 uses
-  Rules.Catalog,
-  Rules.Prompt;
+  Rules.Internals.Catalog,
+  Rules.Internals.Prompt;
 
 { TRuleFindingPromptsProvider }
 

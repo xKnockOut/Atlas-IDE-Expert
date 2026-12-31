@@ -106,7 +106,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Rules.CodeActions,
+  Rules.Internals.CodeActions,
   Atlas.Common.CodeActions.Contract,
   Rules.Internals.Builtin.Calls,
   Atlas.Common.Semantics.ExpressionTypes.Contract,

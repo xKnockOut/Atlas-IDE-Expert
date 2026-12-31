@@ -1,6 +1,6 @@
 ﻿/// <summary>Gemeinsames Modell der Komponentenregeln: Klassen, Methoden, Eigenschaften und Einfügehilfen.</summary>
 /// <remarks>
-/// Gemeinsames Modell der Komponentenregeln (Rules.Builtin.Components): Klassen, Methoden und
+/// Gemeinsames Modell der Komponentenregeln (Rules.Internals.Builtin.Components): Klassen, Methoden und
 /// Eigenschaften der geprüften Datei, Vorfahrenkette und Einfügehilfen für Korrekturen; dazu die Listen bekannter
 /// VCL-Klassen und Methoden.
 /// </remarks>

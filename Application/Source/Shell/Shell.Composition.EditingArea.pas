@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Core.Workspace,
   Shell.Composition.Core,
   Shell.Composition.Editing,

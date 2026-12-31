@@ -47,7 +47,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Output,

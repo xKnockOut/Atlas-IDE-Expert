@@ -50,6 +50,10 @@ type
     function EnsureUnit(const AUnitName: string): Boolean;
     /// <summary>EnsureUnit als Methodenreferenz für Dienste, die nachladen.</summary>
     function UnitLoader: TEnsureUnitFunc;
+    /// <summary>Defines des Projekts, zu dem AFileName gehört (#1112); leer, solange keines geladen ist.</summary>
+    function DefinesOf(const AFileName: string): TArray<string>;
+    /// <summary>Include-Pfade des Hauptprojekts; Werkzeuge dürfen auch dort lesen (#99).</summary>
+    function IncludePaths: TArray<string>;
     /// <summary>Symbole und Include-Dateien zu AFileName (#860).</summary>
     function CheckSource(const AFileName: string): TPascalSource;
     /// <summary>Code-Abfragen über alle Projekte der Gruppe (#1351).</summary>

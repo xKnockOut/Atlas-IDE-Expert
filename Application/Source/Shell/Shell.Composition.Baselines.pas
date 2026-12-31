@@ -24,7 +24,7 @@ uses
   Lsp.MinimalCase,
   Lsp.CompilerBaseline,
   Lsp.SyntaxDiagnostics,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor;
 
@@ -134,7 +134,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Shell.Composition.Rules;
 
 type
 {$SCOPEDENUMS ON}
@@ -280,7 +281,7 @@ begin
   ACheck.RelativePath := mContext.RelativePath;
   mTree := TSyntaxTreeCache.ParseFile(AFileName, ACheck.Text);
   try
-    ACheck.Findings := mContext.Findings(ACheck.Text, mTree);
+    ACheck.Findings := TShellRules.Checks.Findings(mContext, ACheck.Text, TSyntaxTree.HandleOf(mTree));
   finally
     mTree.Free;
   end;

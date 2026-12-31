@@ -68,8 +68,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Tests.RuleAssert,
-  Rules.Profiles,
-  Rules.Checker,
+  Rules.Internals.Profiles,
+  Rules.Internals.Checker,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Builtin.Properties.Shared;

@@ -27,9 +27,9 @@ type
 implementation
 
 uses
-  Rules.Catalog,
-  Rules.Prompt,
-  Rules.Conventions;
+  Rules.Internals.Catalog,
+  Rules.Internals.Prompt,
+  Rules.Internals.Conventions;
 
 { TRuleConventionsProvider }
 

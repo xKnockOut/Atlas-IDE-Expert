@@ -50,8 +50,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Contract,
-  Rules.Engine,
-  Rules.Builtin,
+  Rules.Internals.Engine,
+  Rules.Internals.Builtin,
   Atlas.Common.Logging.Providers.Logger,
   Editing.SmartIndent;
 

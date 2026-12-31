@@ -24,7 +24,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.SuppressionPatterns.Features;
 

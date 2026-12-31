@@ -120,8 +120,9 @@ uses
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Suppressions,
@@ -366,7 +367,7 @@ var
 begin
   mBaseline := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5)])]);
   mRenamed := Swap(cTwoRoutines, 'procedure TFoo.A;', 'procedure TFoo.Umbenannt;');
-  mMarks := mBaseline.Classify('U.pas', mRenamed, TFindingScopes.FromText(mRenamed), [Finding('a', 5)]);
+  mMarks := mBaseline.Classify('U.pas', mRenamed, TFindingScopeReader.FromText(mRenamed), [Finding('a', 5)]);
   Assert.AreEqual<NativeInt>(1, Length(mMarks));
   Assert.AreEqual<TBaselineState>(TBaselineState.Unchanged, mMarks[0].State);
   Assert.AreEqual<TBaselineMatch>(TBaselineMatch.Renamed, mMarks[0].Match);
@@ -472,7 +473,7 @@ var
   mMarks: TArray<TBaselineMark>;
 begin
   mBaseline := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])]);
-  mMarks := mBaseline.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines),
+  mMarks := mBaseline.Classify('U.pas', cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines),
     [Finding('a', 5), Finding('c', 9)]);
   Assert.AreEqual<NativeInt>(3, Length(mMarks));
   Assert.AreEqual<TBaselineState>(TBaselineState.Unchanged, mMarks[0].State);
@@ -495,7 +496,7 @@ var
 begin
   mJson := TRuleBaseline.Build([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('a', 1)])]);
   Assert.IsTrue(Pos('"routine": "TFoo.A", "context": "' + TRuleBaseline.ContextFingerprint(cTwoRoutines,
-    TFindingScopes.FromText(cTwoRoutines), 5) + '"', mJson) > 0, mJson);
+    TFindingScopeReader.FromText(cTwoRoutines), 5) + '"', mJson) > 0, mJson);
   // Außerhalb einer Routine der Abschnitt.
   Assert.IsTrue(Pos('"routine": "interface"', mJson) > 0, mJson);
 end;
@@ -505,10 +506,10 @@ var
   mChanged: string;
 begin
   mChanged := Swap(Swap(cTwoRoutines, '  X.Free;', #9'X.Free;   '), 'procedure TFoo.A;', 'procedure TFoo.Neu;');
-  Assert.AreEqual(TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), 5),
-    TRuleBaseline.ContextFingerprint(mChanged, TFindingScopes.FromText(mChanged), 5));
-  Assert.AreNotEqual(TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), 5),
-    TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), 9));
+  Assert.AreEqual(TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), 5),
+    TRuleBaseline.ContextFingerprint(mChanged, TFindingScopeReader.FromText(mChanged), 5));
+  Assert.AreNotEqual(TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), 5),
+    TRuleBaseline.ContextFingerprint(cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), 9));
 end;
 
 procedure TRuleBaselineTests.CountersJsonListsOrphans;
@@ -636,7 +637,7 @@ begin
   mOld := TRuleBaseline.FromJson(TRuleBaseline.ReplaceCompiler(BaselineOf([Source('U.pas', cTwoRoutines,
     [Finding('a', 5)])]), [Source('U.pas', cTwoRoutines, [Finding('w1035', 5)]), Source('Alt.pas', cTwoRoutines,
     [Finding('h2164', 9)])]).Json);
-  for mMark in mOld.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), [Finding('a', 5)]) do
+  for mMark in mOld.Classify('U.pas', cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), [Finding('a', 5)]) do
   begin
     Assert.AreNotEqual<TBaselineState>(TBaselineState.Absent,
       mMark.State, 'Compilermeldung ist für die Regeln nicht verschwunden');
@@ -721,7 +722,7 @@ var
   mOutcome: TBaselineUpdate;
 begin
   mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])]);
-  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), [Finding('a', 5)]);
+  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), [Finding('a', 5)]);
   mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('U.pas', mMarks));
   Assert.AreEqual(1, mOutcome.Removed);
   Assert.AreEqual(1, mOutcome.Total);
@@ -731,7 +732,7 @@ begin
   mNew := TRuleBaseline.FromJson(mOutcome.Json);
   Assert.AreEqual(1, Integer(mNew.Count));
   // Der Eintrag zu a bleibt unverändert, einen zu b gibt es nicht mehr.
-  mMarks := mNew.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines),
+  mMarks := mNew.Classify('U.pas', cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines),
     [Finding('a', 5), Finding('b', 9)]);
   Assert.AreEqual<TBaselineState>(TBaselineState.Unchanged, mMarks[0].State);
   Assert.AreEqual<TBaselineState>(TBaselineState.New, mMarks[1].State);
@@ -762,7 +763,7 @@ var
 begin
   mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('a', 5)])]);
   Assert.AreEqual(2, Integer(mOld.Count));
-  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), [Finding('a', 5)]);
+  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopeReader.FromText(cTwoRoutines), [Finding('a', 5)]);
   mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('U.pas', mMarks));
   Assert.AreEqual(1, mOutcome.Removed);
   Assert.AreEqual(1, mOutcome.Total);

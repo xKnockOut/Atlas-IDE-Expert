@@ -53,7 +53,7 @@ Die Regeln für die Packages prüft `Tools/Check-PackageDependencies.ps1` (uses-
 Nach der Rollenregel enthält ein Framework-Package nur technische Abstraktionen. Der Fachcode des Servers liegt deshalb
 als Hosted-Features in der Anwendung: LSP-Methoden in `Lsp`, Prüfregeln in `Rules`, Refactoring- und Schnellbefehle in
 `Editing`, MCP-Werkzeuge in `Mcp` (`Application/Source/Features/<Feature>`, Units `Lsp.*`, `Rules.*`, `Editing.*` und
-`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Tools.*`). In `Atlas.Common` bleiben nur Framework-Features, darunter
+`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Internals.Tools.*`). In `Atlas.Common` bleiben nur Framework-Features, darunter
 `Semantics` (Namensauflösung, Datenfluss).
 
 Featurerichtung: `Lsp`, `Rules`, `Editing` und `Mcp` verwenden einander nie, Framework-Features verwenden nie ein

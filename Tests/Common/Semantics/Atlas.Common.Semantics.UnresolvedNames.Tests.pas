@@ -124,7 +124,7 @@ uses
   Rules.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Registry,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Builtin.Unresolved,
   Atlas.Common.Findings.Contract;
 

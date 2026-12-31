@@ -125,7 +125,7 @@ uses
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
   Core.LibraryNames,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.OwnershipReport,
   Lsp.Contract,

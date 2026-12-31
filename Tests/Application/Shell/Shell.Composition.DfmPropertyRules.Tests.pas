@@ -43,7 +43,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Lsp.DfmPropertyRules,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Findings.Contract;

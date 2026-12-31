@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes;
+  Atlas.Common.Findings.Contract.Scopes;
 
 type
   /// <summary>Wovon das Ergebnis einer Datei abhängt.</summary>
@@ -125,7 +125,8 @@ uses
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Checks.FindingsJson;
+  Atlas.Common.Checks.FindingsJson,
+  Atlas.Common.Findings.Scopes;
 
 const
   cUnits = 'units';
@@ -439,7 +440,7 @@ begin
   if not Result then
   begin
     AEntry := Default(TFindingsCacheEntry);
-    AEntry.Scopes := TFindingScopes.FromTree(nil);
+    AEntry.Scopes := TFindingScopeReader.FromTree(nil);
   end;
 end;
 

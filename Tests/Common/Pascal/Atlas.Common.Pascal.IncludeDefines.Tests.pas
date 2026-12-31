@@ -59,7 +59,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Common.Pascal.InactiveRegions,
   Lsp.InlayHints,
   Atlas.Common.Findings.Contract,

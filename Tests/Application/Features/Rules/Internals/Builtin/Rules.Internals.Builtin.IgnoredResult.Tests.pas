@@ -45,7 +45,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.PureRoutines,
   Rules.Contract,
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Rules.Internals.Builtin.IgnoredResult,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

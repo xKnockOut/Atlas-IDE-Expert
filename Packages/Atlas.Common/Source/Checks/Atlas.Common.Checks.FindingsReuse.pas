@@ -3,7 +3,7 @@
 /// <remarks>
 /// Entscheidung über Treffer im Befund-Cache (#3957), gleich für --check und die Projektprüfung des Servers. Ablage und
 /// Format in Atlas.Common.Checks.FindingsCache, die Schlüssel bildet der Host, die Reichweite der Regeln
-/// (TRuleReach) kommt von den Prüfregeln (Rules.Scopes).
+/// (TRuleReach) kommt von den Prüfregeln (Rules.Internals.Scopes).
 /// - Complete: Datei, Hülle und Projekt gleich, alle Befunde gelten.
 /// - BodiesOnly: Im Projekt haben sich nur Rümpfe geändert. Neu rechnen nur die Regeln, die fremde Rümpfe lesen
 ///   (TRuleReach.Bodies).

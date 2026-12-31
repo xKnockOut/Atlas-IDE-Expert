@@ -1,7 +1,7 @@
 ﻿/// <summary>Regeln abstract-class-instantiated und inherited-abstract-call.</summary>
 /// <remarks>
 /// Regeln abstract-class-instantiated (#999) und inherited-abstract-call (#1026) aus
-/// Rules.Builtin.Inheritance: Create auf einer Klasse mit offenen abstrakten Methoden (W1020) bzw.
+/// Rules.Internals.Builtin.Inheritance: Create auf einer Klasse mit offenen abstrakten Methoden (W1020) bzw.
 /// inherited Name(…) auf eine im Vorfahren abstrakte Methode; beides läuft in EAbstractError.
 /// </remarks>
 unit Rules.Internals.Builtin.Inheritance.Abstract;

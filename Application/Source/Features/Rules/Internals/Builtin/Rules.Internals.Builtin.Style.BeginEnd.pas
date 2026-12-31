@@ -3,7 +3,7 @@
 /// Stilregel missing-begin-end (#1025), registriert mit den übrigen Stilregeln (RegisterStyleRules):
 ///   Rumpf von if, else, for, while, with (Option statements, auch case-Zweige) ohne begin … end; else if, repeat,
 ///   case, try und asm sind schon Blöcke. Korrektur für die Stelle, die Methode oder die Datei, ; vor else richtig.
-///   Ist die Regel an, schweigt redundant-begin-end (Katalog overriddenBy, Rules.Engine).
+///   Ist die Regel an, schweigt redundant-begin-end (Katalog overriddenBy, Rules.Internals.Engine).
 /// </remarks>
 unit Rules.Internals.Builtin.Style.BeginEnd;
 

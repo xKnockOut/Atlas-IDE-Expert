@@ -125,7 +125,7 @@ uses
   Rules.Internals.Builtin.Unicode.ControlChar,
   Rules.Internals.Builtin.Unicode.ConfusableIdentifier,
   Rules.Internals.Builtin.Unicode.BidiControl,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Contract,

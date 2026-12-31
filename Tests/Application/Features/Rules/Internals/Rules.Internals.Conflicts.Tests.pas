@@ -40,8 +40,8 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin,
-  Rules.Checker,
+  Rules.Internals.Builtin,
+  Rules.Internals.Checker,
   Rules.Internals.Conflicts,
   Rules.Contract;
 

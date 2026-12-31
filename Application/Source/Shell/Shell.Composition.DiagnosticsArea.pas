@@ -124,7 +124,7 @@ uses
   System.IOUtils,
   Atlas.Common.Index.Contract,
   Rules.Contract.Api,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Providers.DocumentChecks,
   Rules.Providers.CatalogInfo,
   Adapters.Lsp.RuleDiagnostics,

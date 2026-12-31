@@ -57,6 +57,10 @@ type
     /// <inheritdoc/>
     function UnitLoader: TEnsureUnitFunc;
     /// <inheritdoc/>
+    function DefinesOf(const AFileName: string): TArray<string>;
+    /// <inheritdoc/>
+    function IncludePaths: TArray<string>;
+    /// <inheritdoc/>
     function CheckSource(const AFileName: string): TPascalSource;
     /// <inheritdoc/>
     function Queries: ICodeQueries;
@@ -156,6 +160,19 @@ end;
 function TMcpWorkspaceAdapter.UnitLoader: TEnsureUnitFunc;
 begin
   Result := FGroup.UnitLoader();
+end;
+
+function TMcpWorkspaceAdapter.DefinesOf(const AFileName: string): TArray<string>;
+begin
+  if not FGroup.WorkspaceOf(AFileName).State.Defines(Result) then
+  begin
+    Result := nil;
+  end;
+end;
+
+function TMcpWorkspaceAdapter.IncludePaths: TArray<string>;
+begin
+  Result := FGroup.Main.State.IncludePaths;
 end;
 
 function TMcpWorkspaceAdapter.CheckSource(const AFileName: string): TPascalSource;

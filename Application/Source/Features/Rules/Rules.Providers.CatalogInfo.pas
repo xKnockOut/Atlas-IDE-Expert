@@ -10,6 +10,7 @@ unit Rules.Providers.CatalogInfo;
 interface
 
 uses
+  System.JSON,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api;
 
@@ -24,13 +25,18 @@ type
     function HelpUri(const ARuleId: string): string;
     /// <inheritdoc/>
     function StruckThrough(const AFinding: TRuleFinding): Boolean;
+    /// <inheritdoc/>
+    function Explanation(const ARuleId: string): string;
+    /// <inheritdoc/>
+    function SettingsJson(const ALanguage, AGlobalFile: string): TJSONObject;
   end;
 
 implementation
 
 uses
-  Rules.Catalog,
-  Rules.Internals.Builtin.Deprecated;
+  Rules.Internals.Catalog,
+  Rules.Internals.Builtin.Deprecated,
+  Rules.Internals.SettingsCatalog;
 
 function TRuleCatalogInfo.RuleIds: TArray<string>;
 var
@@ -65,6 +71,22 @@ end;
 function TRuleCatalogInfo.StruckThrough(const AFinding: TRuleFinding): Boolean;
 begin
   Result := (AFinding.RuleId = cDeprecatedSymbolRuleId) and TDeprecatedSymbolRule.IsDeprecation(AFinding.Message);
+end;
+
+function TRuleCatalogInfo.Explanation(const ARuleId: string): string;
+var
+  mEntry: TRuleCatalogEntry;
+begin
+  Result := '';
+  if TRuleCatalog.Localized.TryFind(ARuleId, mEntry) then
+  begin
+    Result := TRuleCatalog.Explanation(mEntry, #10);
+  end;
+end;
+
+function TRuleCatalogInfo.SettingsJson(const ALanguage, AGlobalFile: string): TJSONObject;
+begin
+  Result := TRuleSettingsCatalog.Json(TRuleSettingsCatalog.Entries(ALanguage), AGlobalFile);
 end;
 
 end.

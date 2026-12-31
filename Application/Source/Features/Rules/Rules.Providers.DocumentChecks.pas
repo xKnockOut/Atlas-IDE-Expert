@@ -14,7 +14,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
-  Rules.CheckContext;
+  Rules.Contract.CheckContext;
 
 type
   TRuleDocumentChecks = class(TInterfacedObject, IRuleDocumentChecks)
@@ -59,9 +59,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Engine,
-  Rules.Checker,
-  Rules.Builtin.DeadCode;
+  Rules.Internals.Engine,
+  Rules.Internals.Checker,
+  Rules.Internals.Builtin.DeadCode,
+  Rules.Internals.CheckContext;
 
 { TRuleDocumentChecks }
 

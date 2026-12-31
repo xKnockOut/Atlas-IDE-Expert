@@ -21,7 +21,7 @@ interface
 uses
   System.JSON,
   Rules.Contract.Api,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Internals.Ownership;
 
 type
@@ -51,7 +51,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Contract;
+  Rules.Contract,
+  Rules.Internals.CheckContext;
 
 /// <summary>Nur die Regeln, deren Befunde „nie freigegeben“ bedeuten.</summary>
 function OwnershipRules(const ARules: TArray<IRule>): TArray<IRule>;

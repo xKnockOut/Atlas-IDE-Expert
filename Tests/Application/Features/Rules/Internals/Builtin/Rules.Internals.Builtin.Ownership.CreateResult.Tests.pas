@@ -43,7 +43,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.CreateWithoutAssignment,
   Rules.Internals.Builtin.Ownership.ConstInterfaceArgs,

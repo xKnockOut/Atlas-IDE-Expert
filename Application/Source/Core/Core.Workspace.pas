@@ -22,7 +22,7 @@ uses
   Atlas.Common.Configuration.Workspace,
   Atlas.Common.JsonRpc.ServerStatus,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Core.Compiler,
   Core.Workspace.Setup,
   Core.Workspace.State,

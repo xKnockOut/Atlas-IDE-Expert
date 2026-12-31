@@ -46,7 +46,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Metrics.DuplicateBodies,
   Atlas.Common.Metrics.DuplicateCatalog,
   Rules.Internals.Builtin.DuplicateBodies,

@@ -87,7 +87,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Lsp.SyntaxDiagnostics,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Contract;

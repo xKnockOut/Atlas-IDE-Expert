@@ -27,7 +27,7 @@ uses
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.Contract,
   Lsp.SyntaxDiagnostics,
-  Rules.CheckContext;
+  Rules.Contract.CheckContext;
 
 type
   /// <summary>Liste von Namen, z. B. Dateien des Projekts oder Namensräume.</summary>

@@ -111,7 +111,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.TypeMismatch,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

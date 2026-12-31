@@ -42,6 +42,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Lsp.Metrics,
   Lsp.Baseline,

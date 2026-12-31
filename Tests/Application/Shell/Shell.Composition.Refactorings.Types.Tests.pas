@@ -53,8 +53,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Tests.SourceText,
-  Rules.CheckContext,
-  Rules.Builtin,
+  Rules.Contract.CheckContext,
+  Rules.Internals.Builtin,
   Editing.ChangeType.Protocol,
   Shell.Composition.Refactorings.TestSupport,
   Atlas.Common.Configuration.Contract;
