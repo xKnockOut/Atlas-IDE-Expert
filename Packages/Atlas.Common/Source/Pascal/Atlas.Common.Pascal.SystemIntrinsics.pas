@@ -10,25 +10,22 @@
 /// indexierten Units.
 /// Die Köpfe sind für Parameter-Hinweis und Hover gedacht; generische bzw. untypisierte Parameter
 /// stehen wie in der Delphi-Hilfe ohne Typ.</remarks>
-unit Atlas.Common.Semantics.SystemIntrinsics;
+unit Atlas.Common.Pascal.SystemIntrinsics;
 
 interface
 
 {$SCOPEDENUMS ON}
 
-uses
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Contract;
-
 type
+  /// <summary>Art eines Eintrags.</summary>
+  TSystemIntrinsicKind = (Routine, BuiltinType, Constant);
+
   TSystemIntrinsic = record
     Name: string;
     /// <summary>Kopf einer Überladung, z. B. "procedure Inc(var X; N: Integer);" oder "type Integer".</summary>
     Declaration: string;
     Documentation: string;
-    /// <summary>Routine, eingebauter Typ (RecordType) oder Konstante.</summary>
-    Kind: TIndexSymbolKind;
+    Kind: TSystemIntrinsicKind;
     MinArgs: Integer;
     MaxArgs: Integer;
   end;
@@ -43,19 +40,13 @@ type
     class function IsKnown(const AName: string): Boolean; static;
     /// <summary>Ist AName ein eingebauter Typ dieser Liste (Integer, TextFile …)?</summary>
     class function IsType(const AName: string): Boolean; static;
-    /// <summary>Bezeichner an APosition (im Namen oder direkt dahinter), der ein Eintrag dieser Liste sein
-    /// kann: nicht hinter einem Punkt (Liste.Length ist ein Mitglied) und nicht mit &amp;-Escape.</summary>
-    class function NameAt(ATree: TSyntaxTree; const APosition: TTextPosition; out AName: string): Boolean; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Localization.Texts;
 
 const
   // Name|Art (R Routine, T Typ, C Konstante)|Kopf|Beschreibung
@@ -415,15 +406,15 @@ begin
     Result[mIndex].Name := mParts[0];
     if mParts[1] = 'T' then
     begin
-      Result[mIndex].Kind := TIndexSymbolKind.RecordType;
+      Result[mIndex].Kind := TSystemIntrinsicKind.BuiltinType;
     end
     else if mParts[1] = 'C' then
     begin
-      Result[mIndex].Kind := TIndexSymbolKind.Constant;
+      Result[mIndex].Kind := TSystemIntrinsicKind.Constant;
     end
     else
     begin
-      Result[mIndex].Kind := TIndexSymbolKind.Routine;
+      Result[mIndex].Kind := TSystemIntrinsicKind.Routine;
     end;
     Result[mIndex].Declaration := mParts[2];
     Result[mIndex].Documentation := mParts[3];
@@ -434,7 +425,7 @@ begin
     end;
     Result[mIndex].MinArgs := 0;
     Result[mIndex].MaxArgs := 0;
-    if Result[mIndex].Kind = TIndexSymbolKind.Routine then
+    if Result[mIndex].Kind = TSystemIntrinsicKind.Routine then
     begin
       CountArgs(mParts[2], Result[mIndex].MinArgs, Result[mIndex].MaxArgs);
     end;
@@ -484,66 +475,19 @@ var
 begin
   for mEntry in GEntries[TAtlasLocale.Language] do
   begin
-    if (mEntry.Kind = TIndexSymbolKind.RecordType) and SameText(mEntry.Name, AName) then
+    if (mEntry.Kind = TSystemIntrinsicKind.BuiltinType) and SameText(mEntry.Name, AName) then
     begin
       Exit(True);
     end;
   end;
   Result := False;
-end;
-
-/// <summary>AToken liegt in einer Zeile und deckt APosition ab.</summary>
-function TokenCovers(const AToken: TPascalToken; const APosition: TTextPosition): Boolean;
-begin
-  Result := (AToken.StartPos.Line = APosition.Line) and (AToken.StartPos.Character <= APosition.Character) and
-    (AToken.EndPos.Line = APosition.Line) and (AToken.EndPos.Character >= APosition.Character);
-end;
-
-class function TSystemIntrinsics.NameAt(ATree: TSyntaxTree; const APosition: TTextPosition;
-  out AName: string): Boolean;
-var
-  mTokens: TArray<TPascalToken>;
-  mIndex: Integer;
-begin
-  AName := '';
-  Result := False;
-  if ATree = nil then
-  begin
-    Exit;
-  end;
-  mTokens := ATree.Tokens;
-  for mIndex := 0 to High(mTokens) do
-  begin
-    if not TokenCovers(mTokens[mIndex], APosition) or (mTokens[mIndex].Kind <> TPascalTokenKind.Identifier) or
-      mTokens[mIndex].Text.StartsWith('&') then
-    begin
-      Continue;
-    end;
-    if AfterDot(mTokens, mIndex) then
-    begin
-      Exit;
-    end;
-    if IsKnown(mTokens[mIndex].Text) then
-    begin
-      AName := mTokens[mIndex].Text;
-      Exit(True);
-    end;
-  end;
-end;
-
-function IsSystemName(const AName: string): Boolean;
-begin
-  Result := TSystemIntrinsics.IsKnown(AName);
 end;
 
 initialization
   // Einmal beim Laden aufbauen: Anfragen lesen die Liste danach nur noch, auch aus Worker-Threads.
   BuildAll;
-  // {$IF Declared(AnsiChar)} kennt die eingebauten Namen auch ohne Index (#3134).
-  TPascalPreprocessor.SetSystemNamesProvider(IsSystemName);
 
 finalization
-  TPascalPreprocessor.SetSystemNamesProvider(nil);
   Finalize(GEntries);
 
 end.

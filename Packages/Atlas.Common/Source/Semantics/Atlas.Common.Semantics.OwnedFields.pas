@@ -49,6 +49,10 @@ type
   {$SCOPEDENUMS ON}
   /// <summary>Nicht freigegeben (Aktion) oder unklar, ob die Klasse das Objekt besitzt (nur Meldung).</summary>
   TOwnedFieldState = (NotFreed, Unclear);
+  /// <summary>Warum unklar ist, ob die Klasse das Objekt besitzt. TakenOver (ein Interface-Feld, der Owner oder
+  /// eine besitzende Liste übernimmt es) kommt nur während der Analyse vor: solche Felder meldet Analyze nicht.
+  /// </summary>
+  TOwnedFieldReason = (None, Returned, HandedOver, AssignedWithoutCreate, WritableProperty, TakenOver);
   {$SCOPEDENUMS OFF}
 
   TOwnedField = record
@@ -67,8 +71,12 @@ type
     /// <summary>Stelle der ersten Erzeugung in der Klasse, ab 0.</summary>
     Order: Integer;
     State: TOwnedFieldState;
-    /// <summary>Bei Unclear: warum, z. B. "wird von TFoo.Take zurückgegeben".</summary>
-    Reason: string;
+    /// <summary>Bei Unclear: warum.</summary>
+    Reason: TOwnedFieldReason;
+    /// <summary>Methode zum Grund, z. B. TFoo.Take; leer bei WritableProperty.</summary>
+    ReasonMethod: string;
+    /// <summary>Bei HandedOver das Ziel (AOther.Items), bei WritableProperty der Name der Property.</summary>
+    ReasonTarget: string;
   end;
 
   TOwnedFields = class
@@ -101,30 +109,10 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Semantics.OwnedFields.Types,
-  Atlas.Common.Localization.Texts,
   Atlas.Text.Names;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TOwnedFieldsText = (IsReturnedBy, IsPassedTo1In, IsAlsoAssignedWithoutCreate, CanBeSetFromOutside);
-
-const
-  cTexts: array[TOwnedFieldsText] of TAtlasText = (
-    (De: 'wird von %s zurückgegeben'; En: 'is returned by %s'),
-    (De: 'wird in %s an %s übergeben'; En: 'is passed to %1:s in %0:s'),
-    (De: 'wird in %s auch ohne Create zugewiesen'; En: 'is also assigned without Create in %s'),
-    (De: 'kann über die Property %s von außen gesetzt werden'; En: 'can be set from outside via the property %s'));
-
-{$SCOPEDENUMS OFF}
 
 const
   cFreeMethods: array[0..2] of string = ('Free', 'Destroy', 'DisposeOf');
-  /// <summary>Grund für Felder, die ein Interface-Feld übernimmt; sie werden nie gemeldet.</summary>
-  cInterfaceReason = 'interface';
-  /// <summary>Grund für Komponenten mit Owner und Objekte, die eine besitzende Liste übernimmt.</summary>
-  cOwnedReason = 'owned';
   /// <summary>Listen, die ihre Elemente standardmäßig freigeben (OwnsObjects = True).</summary>
   cOwningContainers: array[0..3] of string = ('TObjectList', 'TObjectStack', 'TObjectQueue', 'TComponentList');
 
@@ -381,7 +369,7 @@ type
     procedure CheckHandOver(ANode: TSyntaxNode; const AMethod: string);
     procedure CheckAssign(ANode: TSyntaxNode; const AMethod: string);
     procedure NoteCopy(ATarget: TSyntaxNode; AField: Integer; const AMethod: string);
-    procedure SetUnclear(AField: Integer; const AReason: string);
+    procedure SetUnclear(AField: Integer; AReason: TOwnedFieldReason; const AMethod, ATarget: string);
     procedure ReadField(AChild: TSyntaxNode);
     procedure ReadClass;
   public
@@ -579,7 +567,7 @@ begin
   // Komponenten mit Owner gelten als erzeugt, aber nicht als eigen.
   if mOwned then
   begin
-    FFields[mField].Reason := cOwnedReason;
+    FFields[mField].Reason := TOwnedFieldReason.TakenOver;
   end;
   if CreatedWithFalse(ANode[1]) then
   begin
@@ -704,7 +692,7 @@ begin
     if mField >= 0 then
     begin
       FFields[mField].State := TOwnedFieldState.NotFreed;
-      FFields[mField].Reason := cOwnedReason;
+      FFields[mField].Reason := TOwnedFieldReason.TakenOver;
     end;
   end;
 end;
@@ -832,7 +820,7 @@ begin
   begin
     if SameText(ANode[0].Name, 'Exit') then
     begin
-      SetUnclear(FieldRef(ANode[1]), cTexts[TOwnedFieldsText.IsReturnedBy].Fmt([AMethod]));
+      SetUnclear(FieldRef(ANode[1]), TOwnedFieldReason.Returned, AMethod, '');
     end;
   end
   else if (ANode.ChildCount >= 2) and (ANode[0].Kind = TSyntaxKind.InheritedExpr) and
@@ -858,11 +846,12 @@ begin
     if TakesOver(ANode[0][0], ANode[0].Name, mField) then
     begin
       FFields[mField].State := TOwnedFieldState.NotFreed;
-      FFields[mField].Reason := cOwnedReason;
+      FFields[mField].Reason := TOwnedFieldReason.TakenOver;
     end
     else
     begin
-      SetUnclear(mField, cTexts[TOwnedFieldsText.IsPassedTo1In].Fmt([AMethod, TFreeFieldTypes.CodeOf(FText, ANode[0])]));
+      SetUnclear(mField, TOwnedFieldReason.HandedOver, AMethod,
+        TFreeFieldTypes.CodeOf(FText, ANode[0]));
     end;
   end;
 end;
@@ -885,7 +874,7 @@ begin
   begin
     // Das Interface-Feld übernimmt das Objekt; Free wäre eine doppelte Freigabe.
     FFields[mField].State := TOwnedFieldState.NotFreed;
-    FFields[mField].Reason := cInterfaceReason;
+    FFields[mField].Reason := TOwnedFieldReason.TakenOver;
   end
   else if mField >= 0 then
   begin
@@ -894,7 +883,7 @@ begin
   mField := FieldRef(mTarget);
   if (mField >= 0) and not Creation(ANode[1], mTypeName, mOwned) and not IsNilLiteral(ANode[1]) then
   begin
-    SetUnclear(mField, cTexts[TOwnedFieldsText.IsAlsoAssignedWithoutCreate].Fmt([AMethod]));
+    SetUnclear(mField, TOwnedFieldReason.AssignedWithoutCreate, AMethod, '');
   end;
 end;
 
@@ -904,7 +893,7 @@ var
 begin
   if (ATarget.Kind = TSyntaxKind.Identifier) and SameText(ATarget.Name, 'Result') then
   begin
-    SetUnclear(AField, cTexts[TOwnedFieldsText.IsReturnedBy].Fmt([AMethod]));
+    SetUnclear(AField, TOwnedFieldReason.Returned, AMethod, '');
   end
   else if (ATarget.Kind = TSyntaxKind.Identifier) and (FieldRef(ATarget) < 0) then
   begin
@@ -915,19 +904,22 @@ begin
   end
   else if (ATarget.Kind = TSyntaxKind.MemberAccess) and (FieldRef(ATarget) < 0) then
   begin
-    SetUnclear(AField, cTexts[TOwnedFieldsText.IsPassedTo1In].Fmt([AMethod, TFreeFieldTypes.CodeOf(FText, ATarget)]));
+    SetUnclear(AField, TOwnedFieldReason.HandedOver, AMethod,
+      TFreeFieldTypes.CodeOf(FText, ATarget));
   end;
 end;
 
-procedure TClassAnalyzer.SetUnclear(AField: Integer; const AReason: string);
+procedure TClassAnalyzer.SetUnclear(AField: Integer; AReason: TOwnedFieldReason; const AMethod, ATarget: string);
 begin
   // Komponenten mit Owner und vom Interface übernommene Objekte gibt ein anderer frei,
   // gleich wohin sie die Klasse weiterreicht.
   if (AField >= 0) and (FFields[AField].State <> TOwnedFieldState.Unclear) and
-    (FFields[AField].Reason <> cInterfaceReason) and (FFields[AField].Reason <> cOwnedReason) then
+    (FFields[AField].Reason <> TOwnedFieldReason.TakenOver) then
   begin
     FFields[AField].State := TOwnedFieldState.Unclear;
     FFields[AField].Reason := AReason;
+    FFields[AField].ReasonMethod := AMethod;
+    FFields[AField].ReasonTarget := ATarget;
   end;
 end;
 
@@ -1051,13 +1043,12 @@ begin
     mWritten := WrittenField(FText, FClassNode[mIndex]);
     if mWritten <> '' then
     begin
-      SetUnclear(FieldIndex(mWritten), cTexts[TOwnedFieldsText.CanBeSetFromOutside].Fmt([FClassNode[mIndex].Name]));
+      SetUnclear(FieldIndex(mWritten), TOwnedFieldReason.WritableProperty, '', FClassNode[mIndex].Name);
     end;
   end;
   for mIndex in FCreated do
   begin
-    if not mFreed[mIndex] and (FFields[mIndex].Reason <> cOwnedReason) and
-      (FFields[mIndex].Reason <> cInterfaceReason) then
+    if not mFreed[mIndex] and (FFields[mIndex].Reason <> TOwnedFieldReason.TakenOver) then
     begin
       Result := Result + [FFields[mIndex]];
     end;
@@ -1164,8 +1155,5 @@ begin
     mTypes.Free;
   end;
 end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Semantics.OwnedFields', cTexts);
 
 end.

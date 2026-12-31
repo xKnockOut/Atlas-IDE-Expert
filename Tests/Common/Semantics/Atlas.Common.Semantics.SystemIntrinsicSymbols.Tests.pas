@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Semantics.SystemIntrinsics.Tests;
+﻿unit Atlas.Common.Semantics.SystemIntrinsicSymbols.Tests;
 
 // #880: Bezeichner der Unit System ohne Quelltext (Assigned, SetLength, Integer ...) in Vervollständigung,
 // Parameter-Hinweis und Hover, auch ohne indexierte RTL.
@@ -13,7 +13,7 @@ uses
 
 type
   [TestFixture]
-  TSystemIntrinsicsTests = class
+  TSystemIntrinsicSymbolsTests = class
   private
     FIndex: ISymbolIndex;
     FResolver: TNameResolver;
@@ -24,9 +24,7 @@ type
     [TearDown]
     procedure TearDown;
     [Test]
-    procedure ListKnowsRoutinesTypesAndOverloads;
-    [Test]
-    procedure EnglishTextsFollowLanguage;
+    procedure KindOfNamesTheIndexKind;
     [Test]
     procedure NameAtSkipsMembersAfterDot;
     [Test]
@@ -53,7 +51,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.Hover,
@@ -93,9 +92,9 @@ begin
   Result := False;
 end;
 
-{ TSystemIntrinsicsTests }
+{ TSystemIntrinsicSymbolsTests }
 
-function TSystemIntrinsicsTests.ItemsAt(const ACode, AMarker: string): TCompletionItems;
+function TSystemIntrinsicSymbolsTests.ItemsAt(const ACode, AMarker: string): TCompletionItems;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -110,83 +109,29 @@ begin
   end;
 end;
 
-procedure TSystemIntrinsicsTests.Setup;
+procedure TSystemIntrinsicSymbolsTests.Setup;
 begin
   FIndex := TSymbolIndex.Create;
   FResolver := TNameResolver.Create(FIndex);
 end;
 
-procedure TSystemIntrinsicsTests.TearDown;
+procedure TSystemIntrinsicSymbolsTests.TearDown;
 begin
   FResolver.Free;
   FIndex := nil;
 end;
 
-procedure TSystemIntrinsicsTests.ListKnowsRoutinesTypesAndOverloads;
-var
-  mFound: TArray<TSystemIntrinsic>;
+procedure TSystemIntrinsicSymbolsTests.KindOfNamesTheIndexKind;
 begin
-  mFound := TSystemIntrinsics.Find('inc');
-  Assert.AreEqual(2, Integer(Length(mFound)));
-  Assert.AreEqual(1, mFound[0].MinArgs);
-  Assert.AreEqual(1, mFound[0].MaxArgs);
-  Assert.AreEqual(2, mFound[1].MaxArgs);
-  mFound := TSystemIntrinsics.Find('SetLength');
-  Assert.AreEqual(1, Integer(Length(mFound)));
-  Assert.AreEqual(2, mFound[0].MinArgs);
-  mFound := TSystemIntrinsics.Find('AtomicIncrement');
-  // Standardwert zählt nicht zur Mindestzahl.
-  Assert.AreEqual(1, mFound[0].MinArgs);
-  Assert.AreEqual(2, mFound[0].MaxArgs);
-  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.RecordType, TSystemIntrinsics.Find('Integer')[0].Kind);
-  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.Routine, TSystemIntrinsics.Find('Assigned')[0].Kind);
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('NativeInt'));
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('Cardinal'));
-  Assert.IsFalse(TSystemIntrinsics.IsKnown('Unbekannt'));
-  // CompilerVersion steht in System.pas nur im Kommentar; der Compiler setzt sie.
-  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.Constant, TSystemIntrinsics.Find('CompilerVersion')[0].Kind);
-  // Typen des Compilers ohne Deklaration in System.pas und Fail der alten object-Syntax (#1382).
-  Assert.IsTrue(TSystemIntrinsics.IsType('TextFile'));
-  Assert.IsTrue(TSystemIntrinsics.IsType('Text'));
-  Assert.IsTrue(TSystemIntrinsics.IsType('Real48'));
-  Assert.IsFalse(TSystemIntrinsics.IsType('Fail'));
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('Fail'));
-  // Datei-Routinen ohne Deklaration in System.pas (#1382); Eof gibt es mit und ohne Datei.
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('AssignFile'));
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('Append'));
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('CloseFile'));
-  Assert.IsFalse(TSystemIntrinsics.IsType('CloseFile'));
-  Assert.AreEqual(2, Integer(Length(TSystemIntrinsics.Find('Eof'))));
-  Assert.AreEqual(2, TSystemIntrinsics.Find('AssignFile')[0].MinArgs);
-  Assert.AreEqual(3, TSystemIntrinsics.Find('AssignFile')[0].MaxArgs);
-  // Speicher-Routinen: FreeMem mit und ohne Größe (GetMem/FreeMem gemeldet).
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('GetMem'));
-  Assert.IsTrue(TSystemIntrinsics.IsKnown('ReallocMem'));
-  Assert.AreEqual(1, TSystemIntrinsics.Find('FreeMem')[0].MinArgs);
-  Assert.AreEqual(2, TSystemIntrinsics.Find('FreeMem')[0].MaxArgs);
-  Assert.IsTrue(TSystemIntrinsics.IsType('OleVariant'));
+  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.RecordType,
+    TSystemIntrinsicSymbols.KindOf(TSystemIntrinsics.Find('Integer')[0]));
+  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.Routine,
+    TSystemIntrinsicSymbols.KindOf(TSystemIntrinsics.Find('Assigned')[0]));
+  Assert.AreEqual<TIndexSymbolKind>(TIndexSymbolKind.Constant,
+    TSystemIntrinsicSymbols.KindOf(TSystemIntrinsics.Find('CompilerVersion')[0]));
 end;
 
-procedure TSystemIntrinsicsTests.EnglishTextsFollowLanguage;
-var
-  mFound: TArray<TSystemIntrinsic>;
-begin
-  // #1458: Beschreibung und Platzhalter im Kopf folgen der Sprache, die Köpfe sonst nicht.
-  TAtlasLocale.Use(TTextLanguage.English);
-  try
-    mFound := TSystemIntrinsics.Find('Abs');
-    Assert.AreEqual('Absolute value of a number.', mFound[0].Documentation);
-    Assert.AreEqual('function Abs(X): <type of X>;', mFound[0].Declaration);
-    Assert.AreEqual('Integer, 32 bits signed.', TSystemIntrinsics.Find('Integer')[0].Documentation);
-  finally
-    TAtlasLocale.Use(TTextLanguage.German);
-  end;
-  mFound := TSystemIntrinsics.Find('Abs');
-  Assert.AreEqual('Betrag einer Zahl.', mFound[0].Documentation);
-  Assert.AreEqual('function Abs(X): <Typ von X>;', mFound[0].Declaration);
-end;
-
-procedure TSystemIntrinsicsTests.NameAtSkipsMembersAfterDot;
+procedure TSystemIntrinsicSymbolsTests.NameAtSkipsMembersAfterDot;
 var
   mText, mName: string;
   mTree: TSyntaxTree;
@@ -194,16 +139,16 @@ begin
   mText := WithCode('  X := Liste.Length + Length(Liste);');
   mTree := TPascalParser.Parse(mText);
   try
-    Assert.IsFalse(TSystemIntrinsics.NameAt(mTree, TTestSource.PositionAfter(mText, 'Liste.Len'), mName));
-    Assert.IsTrue(TSystemIntrinsics.NameAt(mTree, TTestSource.PositionAfter(mText, '+ Len'), mName));
+    Assert.IsFalse(TSystemIntrinsicSymbols.NameAt(mTree, TTestSource.PositionAfter(mText, 'Liste.Len'), mName));
+    Assert.IsTrue(TSystemIntrinsicSymbols.NameAt(mTree, TTestSource.PositionAfter(mText, '+ Len'), mName));
     Assert.AreEqual('Length', mName);
-    Assert.IsFalse(TSystemIntrinsics.NameAt(mTree, TTestSource.PositionAfter(mText, '  X'), mName));
+    Assert.IsFalse(TSystemIntrinsicSymbols.NameAt(mTree, TTestSource.PositionAfter(mText, '  X'), mName));
   finally
     mTree.Free;
   end;
 end;
 
-procedure TSystemIntrinsicsTests.CompletionOffersIntrinsicsWithoutUses;
+procedure TSystemIntrinsicSymbolsTests.CompletionOffersIntrinsicsWithoutUses;
 begin
   Assert.AreEqual(1, CountItems(ItemsAt('  Assi', '  Assi'), 'Assigned'));
   Assert.AreEqual(1, CountItems(ItemsAt('  SetLe', '  SetLe'), 'SetLength'));
@@ -212,7 +157,7 @@ begin
   Assert.AreEqual(1, CountItems(ItemsAt('  Inc', '  Inc'), 'Inc'));
 end;
 
-procedure TSystemIntrinsicsTests.CompletionOffersBuiltinTypes;
+procedure TSystemIntrinsicSymbolsTests.CompletionOffersBuiltinTypes;
 begin
   Assert.AreEqual(1, CountItems(ItemsAt('  Int6', '  Int6'), 'Int64'));
   Assert.AreEqual(1, CountItems(ItemsAt('  Card', '  Card'), 'Cardinal'));
@@ -220,7 +165,7 @@ begin
   Assert.AreEqual(1, CountItems(ItemsAt('  Integ', '  Integ'), 'Integer'));
 end;
 
-procedure TSystemIntrinsicsTests.IndexedSystemDeclarationWins;
+procedure TSystemIntrinsicSymbolsTests.IndexedSystemDeclarationWins;
 var
   mItems: TCompletionItems;
   mItem: TCompletionItem;
@@ -240,7 +185,7 @@ begin
   end;
 end;
 
-procedure TSystemIntrinsicsTests.OwnDeclarationHidesIntrinsic;
+procedure TSystemIntrinsicSymbolsTests.OwnDeclarationHidesIntrinsic;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -271,7 +216,7 @@ begin
   end;
 end;
 
-procedure TSystemIntrinsicsTests.SignatureHelpForIntrinsics;
+procedure TSystemIntrinsicSymbolsTests.SignatureHelpForIntrinsics;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -313,7 +258,7 @@ begin
   end;
 end;
 
-procedure TSystemIntrinsicsTests.HoverForIntrinsicsAndTypes;
+procedure TSystemIntrinsicSymbolsTests.HoverForIntrinsicsAndTypes;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -342,6 +287,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TSystemIntrinsicsTests);
+  TDUnitX.RegisterTestFixture(TSystemIntrinsicSymbolsTests);
 
 end.

@@ -85,6 +85,7 @@ type
 implementation
 
 uses
+  Rules.Internals.OwnedFieldText,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Semantics.OwnedFields,
@@ -547,7 +548,7 @@ begin
     end;
     if mField.State = TOwnedFieldState.Unclear then
     begin
-      ASite.Message := mField.Reason;
+      ASite.Message := TOwnedFieldText.Reason(mField);
       Exit(True);
     end;
   end;

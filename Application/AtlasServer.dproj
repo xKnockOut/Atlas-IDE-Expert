@@ -1097,6 +1097,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.UsesEdits.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.LegacyListKinds.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.FreeRoutineMembers.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.OwnedFieldText.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.PostfixTemplates.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.NameSuggestions.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.AssignFields.pas"/>

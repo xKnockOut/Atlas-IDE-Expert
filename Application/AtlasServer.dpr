@@ -1052,6 +1052,7 @@ uses
   Rules.Internals.GenericLists.UsesEdits in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.UsesEdits.pas',
   Rules.Internals.LegacyListKinds in 'Source\Features\Rules\Internals\Rules.Internals.LegacyListKinds.pas',
   Rules.Internals.FreeRoutineMembers in 'Source\Features\Rules\Internals\Rules.Internals.FreeRoutineMembers.pas',
+  Rules.Internals.OwnedFieldText in 'Source\Features\Rules\Internals\Rules.Internals.OwnedFieldText.pas',
   Lsp.Internals.Completion.PostfixTemplates in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.PostfixTemplates.pas',
   Lsp.Internals.Completion.NameSuggestions in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.NameSuggestions.pas',
   Lsp.Internals.Completion.AssignFields in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.AssignFields.pas',

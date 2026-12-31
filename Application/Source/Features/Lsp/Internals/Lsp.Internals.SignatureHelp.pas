@@ -132,7 +132,8 @@ uses
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols,
   Atlas.Common.Pascal.Attributes,
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Text.Lines,
@@ -802,7 +803,7 @@ begin
   Result := nil;
   for mIntrinsic in TSystemIntrinsics.Find(AName) do
   begin
-    if mIntrinsic.Kind = TIndexSymbolKind.Routine then
+    if mIntrinsic.Kind = TSystemIntrinsicKind.Routine then
     begin
       mSignature := TSignatureHelps.ParseSignature([mIntrinsic.Declaration], 0, 0);
       if mSignature.Text = '' then
@@ -865,7 +866,7 @@ begin
   // Unbekannt: vielleicht eine Routine von System ohne Quelltext (SetLength, Inc ...; #880).
   Result := Default(TSignatureHelp);
   Result.Resolved := -1;
-  if TSystemIntrinsics.NameAt(FRequest.Tree, FSite.NamePosition, mName) then
+  if TSystemIntrinsicSymbols.NameAt(FRequest.Tree, FSite.NamePosition, mName) then
   begin
     Result.Signatures := IntrinsicSignatures(mName);
     Result.Intrinsic := True;

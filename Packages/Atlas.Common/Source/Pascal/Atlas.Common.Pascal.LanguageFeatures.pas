@@ -38,7 +38,6 @@ type
     Feature: TLanguageFeature;
     StartPos: TTextPosition;
     EndPos: TTextPosition;
-    Message: string;
   end;
 
   TLanguageFeatures = class
@@ -75,14 +74,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor;
-
-type
-  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TLanguageFeaturesText = (OnlyAvailableFromOnSet);
-
-const
-  cTexts: array[TLanguageFeaturesText] of TAtlasText = (
-    (De: '%s erst ab %s verfügbar (eingestellt: %s)'; En: '%s only available from %s on (set: %s)'));
 
 const
   cMinimums: array[TLanguageFeature] of string = ('20.0', '20.0', '21.0', '23.0', '37.0', '22.0', '22.0', '37.0',
@@ -206,15 +197,13 @@ begin
 end;
 
 procedure AddFinding(AList: TList<TLanguageFeatureFinding>; AFeature: TLanguageFeature;
-  const AStartPos, AEndPos: TTextPosition; const AVersion: string);
+  const AStartPos, AEndPos: TTextPosition);
 var
   mFinding: TLanguageFeatureFinding;
 begin
   mFinding.Feature := AFeature;
   mFinding.StartPos := AStartPos;
   mFinding.EndPos := AEndPos;
-  mFinding.Message := cTexts[TLanguageFeaturesText.OnlyAvailableFromOnSet].Fmt([cNames[AFeature].Text,
-    TLanguageFeatures.ProductName(cMinimums[AFeature]), TLanguageFeatures.ProductName(AVersion)]);
   AList.Add(mFinding);
 end;
 
@@ -237,7 +226,7 @@ begin
   end;
   if mFound and not TLanguageFeatures.IsAvailable(mFeature, AVersion) then
   begin
-    AddFinding(AList, mFeature, ANode.StartPos, ANode.EndPos, AVersion);
+    AddFinding(AList, mFeature, ANode.StartPos, ANode.EndPos);
   end;
 end;
 
@@ -263,7 +252,7 @@ procedure ReportIfMissing(AList: TList<TLanguageFeatureFinding>; const ATokens: 
 begin
   if not TLanguageFeatures.IsAvailable(AFeature, AVersion) then
   begin
-    AddFinding(AList, AFeature, ATokens[AFirst].StartPos, ATokens[ALast].EndPos, AVersion);
+    AddFinding(AList, AFeature, ATokens[AFirst].StartPos, ATokens[ALast].EndPos);
   end;
 end;
 
@@ -399,8 +388,5 @@ begin
     mList.Free;
   end;
 end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Pascal.LanguageFeatures', cTexts);
 
 end.
