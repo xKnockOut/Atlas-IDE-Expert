@@ -62,7 +62,15 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GBarStarted: Boolean;
+  // Suche und Verwendungen: von der Anmeldung bis nach dem Abmelden, weil Leiste und Menü beide benutzen und das Modul
+  // vor der Leiste stoppt.
+  GSearch: TAtlasIdePropertySearch;
+  GUsages: TAtlasIdeDesignerUsages;
+  // Vom Start bis zum Stopp des Moduls.
+  GShow: TAtlasIdeShowComponent;
+  GLayout: TAtlasIdeDesktopLayout;
+  // Designer-Leiste; nil, solange sie nicht läuft.
+  GBar: TAtlasIdeDesignerBar;
   // Takte der Leiste und ihrer Fenster (#4009); gelten bis zum Abmelden.
   GThrottles: TAtlasDesignerThrottles;
 
@@ -80,7 +88,7 @@ end;
 /// <summary>Werkzeuge und Fenster der Leiste mit ihren Takten.</summary>
 function NewDesignerCommands(AOnMessage: TProc<string>): TAtlasIdeDesignerCommands;
 begin
-  Result := TAtlasIdeDesignerCommands.Create(AOnMessage, GThrottles);
+  Result := TAtlasIdeDesignerCommands.Create(AOnMessage, GThrottles, GSearch, GUsages);
 end;
 
 procedure StartDesignerBar;
@@ -91,19 +99,24 @@ begin
   mHooks.Message := ShowMessage;
   mHooks.TickMs := DesignerBarTickMs;
   mHooks.NewCommands := NewDesignerCommands;
-  TAtlasIdeDesignerBar.Install(mHooks);
-  GBarStarted := True;
+  FreeAndNil(GBar);
+  GBar := TAtlasIdeDesignerBar.Create(mHooks);
 end;
 
 procedure StopDesignerBar;
 begin
-  GBarStarted := False;
-  TAtlasIdeDesignerBar.Uninstall;
+  FreeAndNil(GBar);
 end;
 
 function DesignerBarStarted: Boolean;
 begin
-  Result := GBarStarted;
+  Result := GBar <> nil;
+end;
+
+/// <summary>Laufende Leiste; nil, solange sie nicht läuft.</summary>
+function RunningBar: TAtlasIdeDesignerBar;
+begin
+  Result := GBar;
 end;
 
 function ModuleScope: IAtlasModuleScope;
@@ -139,7 +152,7 @@ begin
   Result :=
     function(const AFormFile, AComponentPath, APropertyPath: string): Boolean
     begin
-      Result := TAtlasIdeFormHits.Show(AFormFile, AComponentPath, APropertyPath);
+      Result := TAtlasIdeFormHits.Show(AFormFile, AComponentPath, APropertyPath, ShowMessage);
     end;
 end;
 
@@ -147,14 +160,16 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  TAtlasDesignerSettingsSection.LayoutNames := DesktopLayoutNames();
-  TAtlasDesignerSettingsSection.ProvideIn(GScope);
+  TAtlasDesignerSettingsSection.ProvideWith(GScope, DesktopLayoutNames());
 end;
 
 /// <summary>„Im Designer zeigen“ (#511), abgesichert.</summary>
 procedure ShowInDesigner;
 begin
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar, TAtlasIdeShowComponent.Run);
+  if GShow <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.DesignerBar, GShow.Run);
+  end;
 end;
 
 function ShowInDesignerVisible: Boolean;
@@ -173,7 +188,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.DesignerBar,
     procedure
     begin
-      TAtlasIdePropertySearch.Run(False);
+      GSearch.Run(False);
     end);
 end;
 
@@ -185,7 +200,7 @@ end;
 /// <summary>„Verwendungen im Code“ (#750), abgesichert.</summary>
 procedure ShowUsages;
 begin
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar, TAtlasIdeDesignerUsages.Run);
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar, GUsages.Run);
 end;
 
 function UsagesVisible: Boolean;
@@ -210,7 +225,10 @@ begin
   TAtlasGuard.Run(TAtlasFeature.DesignerBar,
     procedure
     begin
-      TAtlasIdeDesignerBar.Present(AId);
+      if GBar <> nil then
+      begin
+        GBar.Present(AId);
+      end;
     end);
 end;
 
@@ -222,7 +240,7 @@ end;
 /// <summary>Atlas-Struktur (#609): nur mit laufender Leiste und designer.structure.</summary>
 function StructureVisible: Boolean;
 begin
-  Result := TAtlasIdeDesignerBar.Running and TAtlasDesignerSettings.Current.DesignerStructure;
+  Result := DesignerBarStarted and TAtlasDesignerSettings.Current.DesignerStructure;
 end;
 
 procedure ShowEventMap;
@@ -233,34 +251,41 @@ end;
 /// <summary>Ereignis-Karte (#612): nur mit laufender Leiste und designer.eventMap.</summary>
 function EventMapVisible: Boolean;
 begin
-  Result := TAtlasIdeDesignerBar.Running and TAtlasDesignerSettings.Current.DesignerEventMap;
+  Result := DesignerBarStarted and TAtlasDesignerSettings.Current.DesignerEventMap;
 end;
 
 /// <summary>Befehle beim Start des Moduls einrichten.</summary>
 procedure StartCommands;
 begin
-  TAtlasIdeShowComponent.Install(ShowMessage);
-  TAtlasIdePropertySearch.Install(ShowMessage);
-  TAtlasIdeDesignerUsages.Install(ModuleScope, ShowMessage);
-  TAtlasIdeDesktopLayout.Install(ShowMessage);
+  FreeAndNil(GShow);
+  FreeAndNil(GLayout);
+  GShow := TAtlasIdeShowComponent.Create(ShowMessage);
+  GLayout := TAtlasIdeDesktopLayout.Create(ShowMessage);
 end;
 
+/// <summary>Räumt ab, was die Befehle zeigen: Menü, Treffer, Taste, Zähler und der Takt des Desktop-Layouts.</summary>
 procedure StopCommands;
 begin
-  TAtlasIdeShowComponent.Uninstall;
-  TAtlasIdePropertySearch.Uninstall;
-  TAtlasIdeDesignerUsages.Uninstall;
-  TAtlasIdeDesktopLayout.Uninstall;
+  FreeAndNil(GShow);
+  GSearch.Release;
+  GUsages.Release;
+  FreeAndNil(GLayout);
 end;
 
 procedure ApplyBarSettings;
 begin
-  TAtlasIdeDesignerBar.ApplySettings;
+  if GBar <> nil then
+  begin
+    GBar.ApplySettings;
+  end;
 end;
 
 procedure BarThemeChanged;
 begin
-  TAtlasIdeDesignerBar.ThemeChanged;
+  if GBar <> nil then
+  begin
+    GBar.ThemeChanged;
+  end;
 end;
 
 function MenuGroup: string;
@@ -342,6 +367,8 @@ begin
   end;
   // Logik und Dienste zuerst: Leiste und Befehle rechnen ab dem Start über sie.
   TAtlasDesignerShellServices.Provide;
+  GSearch := TAtlasIdePropertySearch.Create(ShowMessage);
+  GUsages := TAtlasIdeDesignerUsages.Create(ModuleScope, ShowMessage);
   mModule := TAtlasDesignerModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -362,7 +389,7 @@ begin
   GScope.Provide(IAtlasFormLocate, TAtlasDesignerFormLocate.Create(FormHitShow()) as IAtlasFormLocate);
   ProvideSettingsSections;
   // Atlas-Struktur und Ereignis-Karte in den Aktivitätsleisten (#3055).
-  ProvideDesignerActivities(GScope);
+  ProvideDesignerActivities(GScope, RunningBar);
   Result := True;
 end;
 
@@ -370,7 +397,8 @@ procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasDesignerModule.cModuleId, HInstance, nil);
   GThrottles := Default(TAtlasDesignerThrottles);
-  TAtlasDesignerSettingsSection.LayoutNames := nil;
+  FreeAndNil(GUsages);
+  FreeAndNil(GSearch);
   TAtlasDesignerShellSurfaces.Revoke;
   // Regel 3: nach dem Abmelden erreicht nichts mehr Logik und Dienste des Moduls.
   TAtlasDesignerShellServices.Revoke;

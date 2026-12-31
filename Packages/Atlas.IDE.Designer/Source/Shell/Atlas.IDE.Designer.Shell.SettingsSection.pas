@@ -14,6 +14,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.SettingsSection;
 
 type
@@ -23,10 +24,9 @@ type
     cAreaId = 'Editor';
     cLayoutNameKey = 'designer.layout.name';
   private
-    /// <summary>Layouts der IDE; setzt die Composition des Moduls, damit der Abschnitt die Open Tools API nicht
-    /// braucht.</summary>
-    class var FLayoutNames: TFunc<TArray<string>>;
-  private
+    /// <summary>Layouts der IDE; reicht die Composition des Moduls herein, damit der Abschnitt die Open Tools API
+    /// nicht braucht.</summary>
+    FLayoutNames: TFunc<TArray<string>>;
     /// <summary>Layout für den Designer (#2079): Auswahl aus den Layouts der IDE, freie Eingabe möglich.</summary>
     FLayoutName: TAtlasChoiceBox;
     /// <summary>Layouts der IDE in der Reihenfolge der Auswahlliste.</summary>
@@ -48,19 +48,23 @@ type
   protected
     procedure BuildRows; override;
   public
+    /// <summary>ALayoutNames liefert die Layouts der IDE für die Auswahlliste; nil = leere Liste.</summary>
+    constructor CreateWith(const ALayoutNames: TFunc<TArray<string>>);
+    /// <summary>Meldet den Abschnitt über AScope an; jede Optionsseite bekommt ihren eigenen mit ALayoutNames.
+    /// </summary>
+    class procedure ProvideWith(const AScope: IAtlasModuleScope; const ALayoutNames: TFunc<TArray<string>>); static;
     function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
-    /// <summary>Quelle der Layouts der IDE für die Auswahlliste; nil = leere Liste.</summary>
-    class property LayoutNames: TFunc<TArray<string>> read FLayoutNames write FLayoutNames;
   end;
 
 implementation
 
 uses
   Vcl.StdCtrls,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Designer.Forms.Contract.StateLogic,
   Atlas.IDE.Designer.Forms.Providers.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
@@ -73,6 +77,25 @@ begin
 end;
 
 { TAtlasDesignerSettingsSection }
+
+constructor TAtlasDesignerSettingsSection.CreateWith(const ALayoutNames: TFunc<TArray<string>>);
+begin
+  inherited Create;
+  FLayoutNames := ALayoutNames;
+end;
+
+class procedure TAtlasDesignerSettingsSection.ProvideWith(const AScope: IAtlasModuleScope;
+  const ALayoutNames: TFunc<TArray<string>>);
+var
+  mLayoutNames: TFunc<TArray<string>>;
+begin
+  mLayoutNames := ALayoutNames;
+  AScope.Provide(IAtlasSettingsSectionProvider, TAtlasSettingsSectionSource.Create(
+    function: IAtlasSettingsSection
+    begin
+      Result := TAtlasDesignerSettingsSection.CreateWith(mLayoutNames);
+    end) as IAtlasSettingsSectionProvider);
+end;
 
 procedure TAtlasDesignerSettingsSection.BuildRows;
 begin

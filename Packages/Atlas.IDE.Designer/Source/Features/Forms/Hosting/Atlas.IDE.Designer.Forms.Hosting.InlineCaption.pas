@@ -28,6 +28,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
   Atlas.IDE.Designer.Forms.Contract.InlineCaption,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.CaptionEditor,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.ToolsApi.Keys.Hook,
@@ -54,9 +55,9 @@ type
   end;
 
   TAtlasIdeInlineCaption = class(TAtlasIdeDesignerTool)
-  private class var
-    FCurrent: TAtlasIdeInlineCaption;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FKeys: TAtlasCaptionKeys;
     FEvents: TApplicationEvents;
     FEditor: TAtlasCaptionEditor;
@@ -124,7 +125,6 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -400,6 +400,7 @@ end;
 constructor TAtlasIdeInlineCaption.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FKeys := TAtlasCaptionKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
   FClickTimer := TTimer.Create(nil);
@@ -411,14 +412,13 @@ begin
   FHideTimer.OnTimer := HideTick;
   FEvents := TApplicationEvents.Create(nil);
   FEvents.OnMessage := AppMessage;
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeInlineCaption.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FEvents <> nil then
   begin
@@ -485,23 +485,14 @@ end;
 
 procedure TAtlasIdeInlineCaption.Queue(AEnd: TAtlasCaptionEnd; const AText: string);
 var
-  mSelf: TAtlasIdeInlineCaption;
   mText: string;
 begin
   // Erst nach dem Tastendruck im Eingabefeld: dann darf es sich neu öffnen.
-  mSelf := Self;
   mText := AText;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mSelf then
-      begin
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mSelf.Done(AEnd, mText);
-          end);
-      end;
+      Done(AEnd, mText);
     end);
 end;
 
