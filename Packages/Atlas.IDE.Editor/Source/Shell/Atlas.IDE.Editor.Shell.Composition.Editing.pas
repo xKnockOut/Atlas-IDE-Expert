@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Editor.LineMove.Composition,
   Atlas.IDE.Editor.Shell.Composition.WheelUndo,
   Atlas.IDE.Editor.Typing.Composition,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Editor.MultiCursor.Composition,

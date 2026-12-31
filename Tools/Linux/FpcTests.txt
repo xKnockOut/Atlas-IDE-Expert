@@ -257,12 +257,15 @@ Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.Tests
 Atlas.IDE.Editor.Typing.Internals.BlockComment.Tests
 Atlas.IDE.Editor.Typing.Internals.CommentContinuation.Tests
 Atlas.IDE.Editor.Typing.Hosting.Settings.Tests
+Atlas.IDE.Editor.Typing.Hosting.Texts.Tests
 Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions.Tests
+Atlas.IDE.Editor.Typing.Providers.LearnedStore.Tests
 Atlas.IDE.Editor.Typing.Internals.NewLine.Tests
 Atlas.IDE.Editor.Typing.Internals.PatternContinuation.Tests
 Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings.Tests
 Atlas.IDE.Editor.Typing.Internals.SmartIndent.Tests
 Atlas.IDE.Editor.Typing.Internals.StatementCompletion.Tests
+Atlas.IDE.Editor.Typing.Internals.StatementFollowUp.Tests
 Atlas.IDE.Editor.Structure.Internals.Settings.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyBlocks.Tests
 # Atlas.IDE.Help
@@ -2050,6 +2053,7 @@ Atlas.IDE.Debugger.Debug.Internals.Profiler.Tests
 Atlas.IDE.Debugger.Debug.Internals.ObjectCount.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.IDE.Editor.Typing.Internals.GhostKeys.Tests
+Atlas.IDE.Editor.Typing.Internals.GhostText.Tests
 Atlas.Plugin.Editor.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests

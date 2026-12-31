@@ -1,9 +1,7 @@
-﻿/// <summary>Zugang des Editorteils zu den Anbietern der Schattentext-Vorschläge.</summary>
-/// <remarks>
-/// Zugang des Editorteils zu den Anbietern der Schattentext-Vorschläge (#1890) aus
-/// Atlas.IDE.Base.Foundation.GhostSuggestions. Die Composition füllt ihn aus der Anbieterliste von Base;
-/// Atlas.IDE.Editor.Typing.Hosting.Ghost und .Hosting.LearnedSuggestions leeren ihn beim Abmelden.</remarks>
-unit Atlas.IDE.Editor.Typing.Hosting.GhostProviders;
+﻿/// <summary>Zugang des Editorteils zu den Anbietern der Schattentext-Vorschläge (#1890).</summary>
+/// <remarks>Die Shell füllt ihn aus der Anbieterliste von Base; Atlas.IDE.Editor.Typing.Hosting.Ghost und
+/// .Hosting.LearnedSuggestions leeren ihn beim Abmelden.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.GhostProviders;
 
 interface
 

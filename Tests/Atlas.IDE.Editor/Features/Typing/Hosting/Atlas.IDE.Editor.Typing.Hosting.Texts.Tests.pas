@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests;
+﻿unit Atlas.IDE.Editor.Typing.Hosting.Texts.Tests;
 
 // Tests für die Texte der gelernten Vorschläge (#1890): Liste in beiden Sprachen.
 
@@ -25,7 +25,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Editor.Typing.Hosting.LearnedList;
+  Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 { TAtlasLearnedTextsTests }
 

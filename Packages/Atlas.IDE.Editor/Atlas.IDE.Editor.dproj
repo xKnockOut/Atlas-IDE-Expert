@@ -106,6 +106,7 @@
         <DCCReference Include="Source\Features\ExpressionType\Internals\Atlas.IDE.Editor.ExpressionType.Internals.Answer.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.FormatLog.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.GhostKeys.pas"/>
+        <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.GhostText.pas"/>
         <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Internals\Atlas.IDE.Editor.InlayHints.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Atlas.IDE.Editor.InlayHints.Contract.pas"/>
@@ -145,6 +146,7 @@
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.PasteAs.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.SmartPaste.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.StatementCompletion.pas"/>
+        <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.StatementFollowUp.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.pas"/>
         <DCCReference Include="Source\Features\Structure\Internals\Atlas.IDE.Editor.Structure.Internals.Settings.pas"/>
         <DCCReference Include="Source\Features\Structure\Internals\Atlas.IDE.Editor.Structure.Internals.StickyPlan.pas"/>
@@ -426,8 +428,9 @@
         <DCCReference Include="Source\Features\Typing\Contract\Atlas.IDE.Editor.Typing.Contract.Suggestions.pas"/>
         <DCCReference Include="Source\Features\Typing\Providers\Atlas.IDE.Editor.Typing.Providers.Ghost.pas"/>
         <DCCReference Include="Source\Features\Typing\Providers\Atlas.IDE.Editor.Typing.Providers.Learned.pas"/>
+        <DCCReference Include="Source\Features\Typing\Providers\Atlas.IDE.Editor.Typing.Providers.LearnedStore.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.GhostProviders.pas"/>
+        <DCCReference Include="Source\Features\Typing\Contract\Atlas.IDE.Editor.Typing.Contract.GhostProviders.pas"/>
         <DCCReference Include="Source\Features\Typing\Atlas.IDE.Editor.Typing.Composition.pas"/>
         <DCCReference Include="Source\Features\Typing\Contract\Atlas.IDE.Editor.Typing.Contract.Actions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Texts.Typing.pas"/>

@@ -1,16 +1,11 @@
-﻿/// <summary>Lernzähler der gelernten Vorschläge je Projektgruppe und Muster, mit Zuschlag und JSON für die
-/// Datei.</summary>
+﻿/// <summary>Lernzähler der gelernten Vorschläge (#1890, suggestions.learnFromUsage) je Projektgruppe und Muster, mit
+/// Zuschlag und JSON für die Datei.</summary>
 /// <remarks>
-/// Lernzähler der gelernten Vorschläge (#1890, suggestions.learnFromUsage): je
-/// Projektgruppe und Muster, wie oft ein Vorschlag übernommen (Tab, Strg+→ bis
-/// zum Ende) und verworfen (Esc) wurde, und ob er in der Liste „Gelernte
-/// Vorschläge“ abgeschaltet ist. Daraus ein Zuschlag in Prozentpunkten auf den
-/// Anteil, den der Server mit minShare vergleicht: übernommen +3 (höchstens
-/// +15), verworfen −10 (höchstens −60), abgeschaltet −1000. Fünfmal Esc
-/// drückt ein Muster mit 100 % also unter die Vorgabe von 70 %.
-/// Gespeichert als JSON (%LOCALAPPDATA%\Atlas\learned-suggestions.json); Lesen
-/// und Schreiben der Datei über TAtlasDataFile macht die IDE-Schicht, hier nur
-/// der Text.</remarks>
+/// Gezählt wird, wie oft ein Vorschlag übernommen (Tab, Strg+→ bis zum Ende) und verworfen (Esc) wurde und ob er in der
+/// Liste „Gelernte Vorschläge“ abgeschaltet ist. Daraus ein Zuschlag in Prozentpunkten auf den Anteil, den der Server
+/// mit minShare vergleicht: übernommen +3 (höchstens +15), verworfen −10 (höchstens −60), abgeschaltet −1000. Fünfmal
+/// Esc drückt ein Muster mit 100 % also unter die Vorgabe von 70 %. Die Datei liest und schreibt
+/// Atlas.IDE.Editor.Typing.Providers.LearnedStore.</remarks>
 unit Atlas.IDE.Editor.Typing.Internals.LearnedUsage;
 
 interface
@@ -19,6 +14,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Editor.Typing.Contract.Learned;
 
 type
@@ -69,11 +65,13 @@ type
     procedure Forget(const AId: string);
     /// <summary>Wie oft AId in der Gruppe übernommen und verworfen wurde.</summary>
     procedure Counts(const AId: string; out AAccepted, ARejected: Integer);
-    /// <summary>Zuschlag für AId; AFromUsage False: nur der Schalter zählt.</summary>
+    /// <summary>Zuschlag für AId (für Tests); AFromUsage False: nur der Schalter zählt.</summary>
+    [TestSeam]
     function Adjust(const AId: string; AFromUsage: Boolean): Integer;
     /// <summary>Alle Zuschläge der aktuellen Gruppe ungleich 0.</summary>
     function AdjustList(AFromUsage: Boolean): TArray<TAtlasLearnedAdjust>;
-    /// <summary>Zahl der Einträge aller Gruppen.</summary>
+    /// <summary>Zahl der Einträge aller Gruppen (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
     /// <summary>Alle Zähler und Schalter aller Gruppen vergessen.</summary>
     procedure Clear;

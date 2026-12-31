@@ -1,20 +1,9 @@
-﻿/// <summary>Gelernte Vorschläge in der IDE: Sitzung und Lernzähler für den Anbieter und die Liste der Muster.</summary>
+﻿/// <summary>Gelernte Vorschläge (#1890) in der IDE: An- und Abmelden des Anbieters, die Projektgruppe und die Liste der
+/// Muster.</summary>
 /// <remarks>
-/// Gelernte Vorschläge (#1890) in der IDE: Sitzung und Lernzähler für den Anbieter der Schattentext-
-/// Vorschläge (Atlas.IDE.Editor.Typing.Adapters.LearnedGhost, angemeldet über den Anbieterzugang aus
-/// Atlas.IDE.Editor.Typing.Hosting.GhostProviders) und der Befehl „Gelernte Vorschläge anzeigen …“. Argumente,
-/// Antworten und Lernzähler rechnet IAtlasLearnedRules.
-/// - Was folgt, rechnet der Server aus dem Index (atlas.server.suggestNext);
-///   das Plugin schickt den Puffer, die Schwellen suggestions.minCount und
-///   suggestions.minShare und die Zuschläge aus den Lernzählern.
-/// - Lernzähler (IAtlasLearnedUsage) je Projektgruppe in
-///   %LOCALAPPDATA%\Atlas\learned-suggestions.json, gelesen beim Start und
-///   geschrieben nach jeder Änderung (TAtlasDataFile). Ohne
-///   suggestions.learnFromUsage zählt Atlas nicht, abgeschaltete Muster bleiben
-///   aus.
-/// - Die Liste holt atlas.server.learnedPatterns im Hintergrund und zeigt sie
-///   modal (Atlas.IDE.Editor.Typing.Hosting.LearnedList).
-/// Nur im Hauptthread, außer der Arbeit des Anbieters.</remarks>
+/// Den Vorschlag selbst liefert Atlas.IDE.Editor.Typing.Adapters.LearnedGhost, die Lernzähler führt
+/// IAtlasLearnedStore. Der Befehl „Gelernte Vorschläge anzeigen …“ holt atlas.server.learnedPatterns im Hintergrund und
+/// zeigt sie modal (Atlas.IDE.Editor.Typing.Hosting.LearnedList). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 interface
@@ -23,7 +12,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
@@ -33,115 +22,57 @@ type
     FSessionOf: TFunc<TLspSession>;
     FMessage: TProc<string>;
     FRules: IAtlasLearnedRules;
-    FUsage: IAtlasLearnedUsage;
+    FStore: IAtlasLearnedStore;
     FProvider: IAtlasGhostProvider;
     FProviders: TAtlasGhostProviderAccess;
     FListRequest: TAtlasBackgroundRequest;
-    /// <summary>Datei nicht lesbar: nicht überschreiben.</summary>
-    FKept: Boolean;
-    /// <summary>Datei der Lernzähler unter %LOCALAPPDATA%\Atlas.</summary>
-    class function UsageFile: string; static;
-    /// <summary>Lernzähler lesen; ohne gültige Datei leer, eine nicht schreibbare Datei bleibt unangetastet.</summary>
-    class procedure Load; static;
-    /// <summary>Geänderte Lernzähler schreiben, wenn die Datei geschrieben werden darf.</summary>
-    class procedure Save; static;
     /// <summary>Liste „Gelernte Vorschläge“ mit APatterns und den Lernzählern zeigen.</summary>
     class procedure ShowList(const APatterns: TArray<TAtlasLearnedPattern>); static;
   public
     /// <summary>Meldet den Anbieter AProvider (von der Composition) über AProviders an. ASessionOf liefert die
-    /// laufende Sitzung oder nil; AMessage meldet, wenn die Liste nicht verfügbar ist; ARules rechnet Argumente,
-    /// Antworten und Lernzähler.</summary>
+    /// laufende Sitzung oder nil; AMessage meldet, wenn die Liste nicht verfügbar ist; ARules rechnet Argumente und
+    /// Antworten der Liste, AStore führt die Lernzähler.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
       const AProvider: IAtlasGhostProvider; const AProviders: TAtlasGhostProviderAccess;
-      const ARules: IAtlasLearnedRules); static;
+      const ARules: IAtlasLearnedRules; const AStore: IAtlasLearnedStore); static;
     /// <summary>Meldet den Anbieter ab und gibt Anfrage, Lernzähler und Regeln frei.</summary>
     class procedure Uninstall; static;
-    /// <summary>Laufende Sitzung oder nil.</summary>
-    class function Session: TLspSession; static;
     /// <summary>Atlas an und suggestions.learned an?</summary>
     class function Enabled: Boolean; static;
-    /// <summary>Setzt die Projektgruppe und liefert die Zuschläge der Lernzähler; False vor Install.</summary>
-    class function AdjustOf(AFromUsage: Boolean; out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean; static;
-    /// <summary>Projektgruppe für die Lernzähler setzen (Pfad der .groupproj, sonst des Projekts).</summary>
-    class procedure UpdateGroup; static;
+    /// <summary>Projektgruppe für die Lernzähler: Pfad der .groupproj, sonst des Projekts, '' ohne; False, wenn die IDE
+    /// ihre Dienste nicht bereitstellt.</summary>
+    class function ProjectGroup(out AGroup: string): Boolean; static;
     /// <summary>Befehl „Gelernte Vorschläge anzeigen …“.</summary>
     class procedure ShowPatterns; static;
-    /// <summary>Übernahme von AId zählen und speichern, wenn aus der Nutzung gelernt wird.</summary>
-    class procedure Accepted(const AId: string); static;
-    /// <summary>Verwerfen von AId zählen und speichern, wenn aus der Nutzung gelernt wird.</summary>
-    class procedure Rejected(const AId: string); static;
   end;
 
 implementation
 
 uses
-  System.IOUtils,
   System.JSON,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
-  Atlas.Text.AppData;
-
-const
-  cUsageFile = 'learned-suggestions.json';
-  cUsageKind = 'Gelernte Vorschläge'; // german-ok Protokoll
+  Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 { TAtlasIdeLearnedSuggestions }
 
-class function TAtlasIdeLearnedSuggestions.UsageFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cUsageFile);
-end;
-
-class procedure TAtlasIdeLearnedSuggestions.Load;
-var
-  mLoad: TAtlasDataLoad;
-begin
-  mLoad := TAtlasDataFile.Load(UsageFile, cUsageKind,
-    function(const AText: string): Boolean
-    begin
-      Result := FUsage.FromJson(AText);
-    end);
-  FKept := not TAtlasDataFile.Writable(mLoad);
-  if mLoad <> TAtlasDataLoad.Loaded then
-  begin
-    FUsage.Clear;
-  end;
-  FUsage.MarkSaved;
-end;
-
-class procedure TAtlasIdeLearnedSuggestions.Save;
-begin
-  if (FUsage = nil) or FKept or not FUsage.Changed then
-  begin
-    Exit;
-  end;
-  try
-    TAtlasDataFile.Write(UsageFile, FUsage.ToJson);
-    FUsage.MarkSaved;
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(cUsageKind, E);
-  end;
-end;
-
 class procedure TAtlasIdeLearnedSuggestions.Install(const ASessionOf: TFunc<TLspSession>;
   const AMessage: TProc<string>; const AProvider: IAtlasGhostProvider; const AProviders: TAtlasGhostProviderAccess;
-  const ARules: IAtlasLearnedRules);
+  const ARules: IAtlasLearnedRules; const AStore: IAtlasLearnedStore);
 begin
   FSessionOf := ASessionOf;
   FMessage := AMessage;
   FRules := ARules;
   FProviders := AProviders;
-  if (FUsage = nil) and (FRules <> nil) then
+  // Der angemeldete Anbieter zählt in derselben Ablage, darum bleibt die erste.
+  if FStore = nil then
   begin
-    FUsage := FRules.NewUsage;
-    Load;
+    FStore := AStore;
   end;
   if FListRequest = nil then
   begin
@@ -163,15 +94,10 @@ begin
   FProvider := nil;
   FProviders := Default(TAtlasGhostProviderAccess);
   FreeAndNil(FListRequest);
-  FUsage := nil;
+  FStore := nil;
   FRules := nil;
   FSessionOf := nil;
   FMessage := nil;
-end;
-
-class function TAtlasIdeLearnedSuggestions.Session: TLspSession;
-begin
-  Result := TLspSession.From(FSessionOf);
 end;
 
 class function TAtlasIdeLearnedSuggestions.Enabled: Boolean;
@@ -179,42 +105,28 @@ begin
   Result := TAtlasEditorSettings.Current.Enabled and TAtlasTypingSettings.Current.SuggestionsLearned;
 end;
 
-class function TAtlasIdeLearnedSuggestions.AdjustOf(AFromUsage: Boolean;
-  out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean;
-begin
-  AAdjust := nil;
-  Result := FUsage <> nil;
-  if Result then
-  begin
-    UpdateGroup;
-    AAdjust := FUsage.AdjustList(AFromUsage);
-  end;
-end;
-
-class procedure TAtlasIdeLearnedSuggestions.UpdateGroup;
+class function TAtlasIdeLearnedSuggestions.ProjectGroup(out AGroup: string): Boolean;
 var
   mServices: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
   mProject: IOTAProject;
 begin
-  if (FUsage = nil) or not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  AGroup := '';
+  Result := Supports(BorlandIDEServices, IOTAModuleServices, mServices);
+  if not Result then
   begin
     Exit;
   end;
   mGroup := mServices.MainProjectGroup;
   if mGroup <> nil then
   begin
-    FUsage.SetGroup(mGroup.FileName);
+    AGroup := mGroup.FileName;
     Exit;
   end;
   mProject := GetActiveProject;
   if mProject <> nil then
   begin
-    FUsage.SetGroup(mProject.FileName);
-  end
-  else
-  begin
-    FUsage.SetGroup('');
+    AGroup := mProject.FileName;
   end;
 end;
 
@@ -226,9 +138,9 @@ var
   mProject: IOTAProject;
   mRules: IAtlasLearnedRules;
 begin
-  mSession := Session;
+  mSession := TLspSession.From(FSessionOf);
   if (mSession = nil) or not mSession.Initialized or (FListRequest = nil) or FListRequest.Busy or
-    (FRules = nil) then
+    (FRules = nil) or (FStore = nil) then
   begin
     if Assigned(FMessage) then
     begin
@@ -236,7 +148,7 @@ begin
     end;
     Exit;
   end;
-  UpdateGroup;
+  FStore.UpdateGroup;
   mProject := GetActiveProject;
   mArguments := '[]';
   if mProject <> nil then
@@ -270,32 +182,12 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeLearnedSuggestions.Accepted(const AId: string);
-begin
-  if (FUsage <> nil) and TAtlasEditorSettings.Current.SuggestionsLearnFromUsage then
-  begin
-    UpdateGroup;
-    FUsage.Accepted(AId);
-    Save;
-  end;
-end;
-
-class procedure TAtlasIdeLearnedSuggestions.Rejected(const AId: string);
-begin
-  if (FUsage <> nil) and TAtlasEditorSettings.Current.SuggestionsLearnFromUsage then
-  begin
-    UpdateGroup;
-    FUsage.Rejected(AId);
-    Save;
-  end;
-end;
-
-/// <summary>Zeile der Liste für APattern mit den Lernzählern aus AUsage.</summary>
-function ListItemOf(const AUsage: IAtlasLearnedUsage; const APattern: TAtlasLearnedPattern): TAtlasLearnedListItem;
+/// <summary>Zeile der Liste für APattern mit den Lernzählern aus AStore.</summary>
+function ListItemOf(const AStore: IAtlasLearnedStore; const APattern: TAtlasLearnedPattern): TAtlasLearnedListItem;
 begin
   Result.Pattern := APattern;
-  Result.On_ := not AUsage.IsOff(APattern.Id);
-  AUsage.Counts(APattern.Id, Result.Accepted, Result.Rejected);
+  Result.On_ := not AStore.IsOff(APattern.Id);
+  AStore.Counts(APattern.Id, Result.Accepted, Result.Rejected);
 end;
 
 class procedure TAtlasIdeLearnedSuggestions.ShowList(const APatterns: TArray<TAtlasLearnedPattern>);
@@ -305,28 +197,26 @@ var
   mEvents: TAtlasLearnedListEvents;
   mList: TArray<TAtlasLearnedPattern>;
 begin
-  if FUsage = nil then
+  if FStore = nil then
   begin
     Exit;
   end;
   mItems := nil;
   for mPattern in APatterns do
   begin
-    mItems := mItems + [ListItemOf(FUsage, mPattern)];
+    mItems := mItems + [ListItemOf(FStore, mPattern)];
   end;
   mList := APatterns;
   mEvents.Toggle :=
     procedure(AIndex: Integer; AOn: Boolean)
     begin
-      FUsage.SetOff(mList[AIndex].Id, not AOn);
-      Save;
+      FStore.SetOff(mList[AIndex].Id, not AOn);
     end;
   mEvents.Forget :=
     function(AIndex: Integer): TAtlasLearnedListItem
     begin
-      FUsage.Forget(mList[AIndex].Id);
-      Save;
-      Result := ListItemOf(FUsage, mList[AIndex]);
+      FStore.Forget(mList[AIndex].Id);
+      Result := ListItemOf(FStore, mList[AIndex]);
     end;
   mEvents.GoTo_ :=
     procedure(AIndex: Integer)
