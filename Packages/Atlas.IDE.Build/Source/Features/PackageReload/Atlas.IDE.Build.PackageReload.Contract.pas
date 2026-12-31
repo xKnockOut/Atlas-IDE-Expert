@@ -4,7 +4,8 @@
 /// Design-Packages nach dem Build neu laden (#534): Datentypen und Verträge des Features, ohne Open Tools API und ohne
 /// VCL. Die IDE-Schicht liefert die installierten Packages und die offenen Formulare als Funktionen (Services), die
 /// Regeln (welches Projekt ein installiertes Package baut, welche Formulare dessen Komponenten nutzen) kommen als
-/// Logic aus der View und gehen durch denselben Vertrag zum Dienst.</remarks>
+/// Logic aus Providers.View und gehen durch denselben Vertrag zum Ablauf (IAtlasPackageReload, umgesetzt in
+/// Providers.Reload).</remarks>
 unit Atlas.IDE.Build.PackageReload.Contract;
 
 interface
@@ -35,6 +36,14 @@ type
   /// <summary>Warum ein Build kein Package austauscht; None = es wird getauscht.</summary>
   TAtlasPackageReloadSkip = (None, NotPackage, NotInstalled, AtlasItself);
 
+  /// <summary>Meldungen des Ablaufs, alle mit dem Namen des Packages; SkippedForms dazu mit den Formularen,
+  /// FormNotClosed mit dem Formular, AtlasNote ganz ohne Platzhalter.</summary>
+  TAtlasPackageReloadNote = (Reloaded, ReloadedOld, ReloadFailed, UnloadFailed, SkippedForms, FormNotClosed,
+    AtlasNote);
+
+  /// <summary>Text der Meldung ANote in der jetzigen Sprache, mit Platzhaltern wie Format.</summary>
+  TAtlasPackageReloadNoteText = reference to function(ANote: TAtlasPackageReloadNote): string;
+
   TAtlasPackageReloadFilesFunc = reference to function: TArray<string>;
   TAtlasPackageReloadDescribeFunc = reference to function(AIndex: Integer; out AInfo: TAtlasPackageReloadInfo): Boolean;
   TAtlasPackageReloadFormsFunc = reference to function: TArray<TAtlasPackageReloadForm>;
@@ -43,7 +52,7 @@ type
   TAtlasPackageReloadAskFunc = reference to function(const APackage: string; const AForms: TArray<string>): Boolean;
   TAtlasPackageReloadText = reference to procedure(const AText: string);
 
-  /// <summary>Regeln der View, vom Dienst über Referenzen benutzt.</summary>
+  /// <summary>Regeln der View, vom Ablauf benutzt.</summary>
   IAtlasPackageReloadLogic = interface
     ['{18E6F891-BC9C-4EF4-A5D1-429C6D41EE20}']
     /// <summary>Endet die Ausgabedatei auf .bpl?</summary>
@@ -72,6 +81,22 @@ type
     /// <summary>Fragt den Benutzer, ob die Formulare geschlossen werden sollen; True = ja, austauschen.</summary>
     Ask: TAtlasPackageReloadAskFunc;
     Message: TAtlasPackageReloadText;
+    /// <summary>Texte der Meldungen.</summary>
+    NoteText: TAtlasPackageReloadNoteText;
+  end;
+
+  /// <summary>Entlädt ein installiertes Package vor dem Build und lädt es danach wieder. Nur im Hauptthread.</summary>
+  IAtlasPackageReload = interface
+    ['{C3A97E15-6B42-4D08-9F5E-1A7D30B8E264}']
+    /// <summary>Vor dem Compile von AOutputFile: bei Bedarf Formulare schließen und das Package entladen. AAsk = False
+    /// bei einem Auftrag ohne Benutzer: Formulare werden nie geschlossen.</summary>
+    procedure Before(const AOutputFile: string; AAsk: Boolean);
+    /// <summary>Nach dem Compile (oder einem Abbruch) von AOutputFile: das entladene Package wieder laden.</summary>
+    procedure After(const AOutputFile: string; ASucceeded: Boolean);
+    /// <summary>Teil angehalten: lädt wieder, was noch entladen ist; Before und After tun danach nichts mehr.</summary>
+    procedure Finish;
+    /// <summary>Anzahl der Packages, die gerade entladen sind.</summary>
+    function Unloaded: Integer;
   end;
 
 implementation

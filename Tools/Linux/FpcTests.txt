@@ -2321,8 +2321,9 @@ Atlas.IDE.Build.ExeSize.Providers.View.Tests
 Atlas.IDE.Build.ExeSize.Adapters.Participant.Tests
 Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests
 Atlas.IDE.Build.PackageReload.Providers.View.Tests
+Atlas.IDE.Build.PackageReload.Adapters.Participant.Tests
 Atlas.IDE.Build.PackageReload.Hosting.Texts.Tests
-Atlas.IDE.Build.PackageReload.Hosting.Service.Tests
+Atlas.IDE.Build.PackageReload.Providers.Reload.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Providers.View.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests

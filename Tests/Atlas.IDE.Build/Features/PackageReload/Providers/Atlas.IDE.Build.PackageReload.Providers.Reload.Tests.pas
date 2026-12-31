@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Build.PackageReload.Hosting.Service.Tests;
+﻿unit Atlas.IDE.Build.PackageReload.Providers.Reload.Tests;
 
-// Design-Packages neu laden (#534): Der Dienst entlädt ein installiertes Package vor dem Build und lädt es danach
+// Design-Packages neu laden (#534): Der Ablauf entlädt ein installiertes Package vor dem Build und lädt es danach
 // wieder, fragt bei offenen Formularen, lässt Atlas selbst aus und läuft ohne Benutzer nie in eine Frage.
 
 interface
@@ -12,8 +12,9 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Build')]
-  TAtlasPackageReloadServiceTests = class
+  TAtlasPackageReloadRunTests = class
   private
+    FReload: IAtlasPackageReload;
     FLoaded: TArray<Boolean>;
     FIde: TArray<Boolean>;
     FForms: TArray<TAtlasPackageReloadForm>;
@@ -51,7 +52,7 @@ type
     [Test]
     procedure AtlasItselfOnlyGetsOneNote;
     [Test]
-    procedure UninstallReloadsWhatIsStillUnloaded;
+    procedure FinishReloadsWhatIsStillUnloaded;
   end;
 
 implementation
@@ -59,7 +60,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.PackageReload.Providers.View,
-  Atlas.IDE.Build.PackageReload.Hosting.Service;
+  Atlas.IDE.Build.PackageReload.Hosting.Texts,
+  Atlas.IDE.Build.PackageReload.Providers.Reload;
 
 const
   cFiles: array[0..2] of string = ('C:\p\Tools.bpl', 'C:\p\Atlas.IDE.Base.bpl', 'C:\p\Vcl.bpl');
@@ -75,7 +77,7 @@ begin
   end;
 end;
 
-procedure TAtlasPackageReloadServiceTests.Reset;
+procedure TAtlasPackageReloadRunTests.Reset;
 begin
   FLoaded := TArray<Boolean>.Create(True, True, True);
   FIde := TArray<Boolean>.Create(False, False, True);
@@ -86,17 +88,18 @@ begin
   FAnswer := True;
   FCloseWorks := True;
   FUnloadWorks := True;
-  TAtlasIdePackageReload.Install(Services);
+  FReload := TAtlasPackageReload.Create(Services);
 end;
 
-procedure TAtlasPackageReloadServiceTests.SetUp;
+procedure TAtlasPackageReloadRunTests.SetUp;
 begin
   Reset;
 end;
 
-procedure TAtlasPackageReloadServiceTests.TearDown;
+procedure TAtlasPackageReloadRunTests.TearDown;
 begin
-  TAtlasIdePackageReload.Uninstall;
+  FReload.Finish;
+  FReload := nil;
   FLoaded := nil;
   FIde := nil;
   FForms := nil;
@@ -104,7 +107,7 @@ begin
   FMessages := nil;
 end;
 
-function TAtlasPackageReloadServiceTests.Services: TAtlasPackageReloadServices;
+function TAtlasPackageReloadRunTests.Services: TAtlasPackageReloadServices;
 begin
   Result := Default(TAtlasPackageReloadServices);
   Result.Logic := TAtlasPackageReloadView.Create;
@@ -155,129 +158,136 @@ begin
     begin
       FMessages := FMessages + [AText];
     end;
+  Result.NoteText :=
+    function(ANote: TAtlasPackageReloadNote): string
+    begin
+      Result := TAtlasPackageReloadStrings.NoteText(ANote);
+    end;
 end;
 
-procedure TAtlasPackageReloadServiceTests.UnloadsBeforeAndReloadsAfterSuccess;
+procedure TAtlasPackageReloadRunTests.UnloadsBeforeAndReloadsAfterSuccess;
 begin
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.IsFalse(FLoaded[0]);
-  Assert.AreEqual(1, TAtlasIdePackageReload.Unloaded);
-  TAtlasIdePackageReload.After('D:\out\Tools.bpl', True);
+  Assert.AreEqual(1, FReload.Unloaded);
+  FReload.After('D:\out\Tools.bpl', True);
   Assert.IsTrue(FLoaded[0]);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
+  Assert.AreEqual(0, FReload.Unloaded);
   Assert.IsTrue(Has(FMessages, 'Tools.bpl'));
   Assert.AreEqual(0, FAsked);
 end;
 
-procedure TAtlasPackageReloadServiceTests.ReloadsAfterFailedBuildWithOldVersion;
+procedure TAtlasPackageReloadRunTests.ReloadsAfterFailedBuildWithOldVersion;
 begin
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
-  TAtlasIdePackageReload.After('D:\out\Tools.bpl', False);
+  FReload.Before('D:\out\Tools.bpl', True);
+  FReload.After('D:\out\Tools.bpl', False);
   Assert.IsTrue(FLoaded[0]);
   Assert.AreEqual(1, Integer(Length(FMessages)));
 end;
 
-procedure TAtlasPackageReloadServiceTests.IgnoresOtherOutputsAndUnknownPackages;
+procedure TAtlasPackageReloadRunTests.IgnoresOtherOutputsAndUnknownPackages;
 begin
-  TAtlasIdePackageReload.Before('D:\out\App.exe', True);
-  TAtlasIdePackageReload.Before('D:\out\Unknown.bpl', True);
-  TAtlasIdePackageReload.After('D:\out\Unknown.bpl', True);
+  FReload.Before('D:\out\App.exe', True);
+  FReload.Before('D:\out\Unknown.bpl', True);
+  FReload.After('D:\out\Unknown.bpl', True);
   Assert.IsTrue(FLoaded[0] and FLoaded[1] and FLoaded[2]);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
+  Assert.AreEqual(0, FReload.Unloaded);
   Assert.AreEqual(0, Integer(Length(FMessages)));
 end;
 
-procedure TAtlasPackageReloadServiceTests.IgnoresIdePackagesAndUnloadedOnes;
+procedure TAtlasPackageReloadRunTests.IgnoresIdePackagesAndUnloadedOnes;
 begin
-  TAtlasIdePackageReload.Before('D:\out\Vcl.bpl', True);
+  FReload.Before('D:\out\Vcl.bpl', True);
   Assert.IsTrue(FLoaded[2]);
   FLoaded[0] := False;
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
-  TAtlasIdePackageReload.After('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
+  Assert.AreEqual(0, FReload.Unloaded);
+  FReload.After('D:\out\Tools.bpl', True);
   Assert.IsFalse(FLoaded[0], 'Ein Package, das der Dienst nicht entladen hat, bleibt unberührt.');
 end;
 
-procedure TAtlasPackageReloadServiceTests.AsksAndClosesFormsOnYes;
+procedure TAtlasPackageReloadRunTests.AsksAndClosesFormsOnYes;
 begin
   SetLength(FForms, 2);
   FForms[0].Name := 'A.dfm';
   FForms[0].Classes := TArray<string>.Create('TToolGrid');
   FForms[1].Name := 'B.dfm';
   FForms[1].Classes := TArray<string>.Create('TButton');
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.AreEqual(1, FAsked);
   Assert.AreEqual(1, Integer(Length(FClosed)));
   Assert.AreEqual('A.dfm', FClosed[0]);
   Assert.IsFalse(FLoaded[0]);
 end;
 
-procedure TAtlasPackageReloadServiceTests.NoAnswerSkipsTheSwap;
+procedure TAtlasPackageReloadRunTests.NoAnswerSkipsTheSwap;
 begin
   SetLength(FForms, 1);
   FForms[0].Name := 'A.dfm';
   FForms[0].Classes := TArray<string>.Create('TToolGrid');
   FAnswer := False;
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.IsTrue(FLoaded[0]);
   Assert.AreEqual(0, Integer(Length(FClosed)));
   Assert.IsTrue(Has(FMessages, 'A.dfm'));
 end;
 
-procedure TAtlasPackageReloadServiceTests.JobWithoutUserNeverAsks;
+procedure TAtlasPackageReloadRunTests.JobWithoutUserNeverAsks;
 begin
   SetLength(FForms, 1);
   FForms[0].Name := 'A.dfm';
   FForms[0].Classes := TArray<string>.Create('TToolGrid');
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', False);
+  FReload.Before('D:\out\Tools.bpl', False);
   Assert.AreEqual(0, FAsked);
   Assert.IsTrue(FLoaded[0]);
   Assert.AreEqual(0, Integer(Length(FClosed)));
 end;
 
-procedure TAtlasPackageReloadServiceTests.FormThatStaysOpenSkipsTheSwap;
+procedure TAtlasPackageReloadRunTests.FormThatStaysOpenSkipsTheSwap;
 begin
   SetLength(FForms, 1);
   FForms[0].Name := 'A.dfm';
   FForms[0].Classes := TArray<string>.Create('TToolGrid');
   FCloseWorks := False;
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.IsTrue(FLoaded[0]);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
+  Assert.AreEqual(0, FReload.Unloaded);
   Assert.IsTrue(Has(FMessages, 'A.dfm'));
 end;
 
-procedure TAtlasPackageReloadServiceTests.UnloadFailureIsReported;
+procedure TAtlasPackageReloadRunTests.UnloadFailureIsReported;
 begin
   FUnloadWorks := False;
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.IsTrue(FLoaded[0]);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
+  Assert.AreEqual(0, FReload.Unloaded);
   Assert.IsTrue(Has(FMessages, 'Tools.bpl'));
 end;
 
-procedure TAtlasPackageReloadServiceTests.AtlasItselfOnlyGetsOneNote;
+procedure TAtlasPackageReloadRunTests.AtlasItselfOnlyGetsOneNote;
 begin
-  TAtlasIdePackageReload.Before('D:\out\Atlas.IDE.Base.bpl', True);
+  FReload.Before('D:\out\Atlas.IDE.Base.bpl', True);
   Assert.IsTrue(FLoaded[1]);
-  TAtlasIdePackageReload.After('D:\out\Atlas.IDE.Base.bpl', False);
+  FReload.After('D:\out\Atlas.IDE.Base.bpl', False);
   Assert.AreEqual(0, Integer(Length(FMessages)));
-  TAtlasIdePackageReload.After('D:\out\Atlas.IDE.Base.bpl', True);
-  TAtlasIdePackageReload.After('D:\out\Atlas.IDE.Base.bpl', True);
+  FReload.After('D:\out\Atlas.IDE.Base.bpl', True);
+  FReload.After('D:\out\Atlas.IDE.Base.bpl', True);
   Assert.AreEqual(1, Integer(Length(FMessages)));
   Assert.IsTrue(FLoaded[1]);
 end;
 
-procedure TAtlasPackageReloadServiceTests.UninstallReloadsWhatIsStillUnloaded;
+procedure TAtlasPackageReloadRunTests.FinishReloadsWhatIsStillUnloaded;
 begin
-  TAtlasIdePackageReload.Before('D:\out\Tools.bpl', True);
+  FReload.Before('D:\out\Tools.bpl', True);
   Assert.IsFalse(FLoaded[0]);
-  TAtlasIdePackageReload.Uninstall;
+  FReload.Finish;
   Assert.IsTrue(FLoaded[0]);
-  Assert.AreEqual(0, TAtlasIdePackageReload.Unloaded);
+  Assert.AreEqual(0, FReload.Unloaded);
+  FReload.Before('D:\out\Tools.bpl', True);
+  Assert.IsTrue(FLoaded[0], 'Nach dem Anhalten wird nichts mehr entladen.');
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasPackageReloadServiceTests);
+  TDUnitX.RegisterTestFixture(TAtlasPackageReloadRunTests);
 
 end.
