@@ -56,7 +56,6 @@ Atlas.IDE.Designer.Forms.Hosting.Arrange TAtlasIdeDesignerArrange.RunArrange 13
 Atlas.IDE.Designer.Forms.Hosting.Bar AlignCaption 12
 Atlas.IDE.Designer.Forms.Hosting.DefaultSizes TAtlasIdeDefaultSizes.ApplyInserted 14
 Atlas.IDE.Designer.Forms.Hosting.FormPreview TAtlasFormPreviewWindow.FindingText 13
-Atlas.IDE.Designer.Forms.Hosting.InsertSpace TAtlasIdeInsertSpace.Execute 11
 Atlas.IDE.Designer.Forms.Hosting.Measure TAtlasIdeDesignerMeasure.Update 13
 Atlas.IDE.Designer.Forms.Hosting.PropertyPainter Collect 12
 Atlas.IDE.Designer.Forms.Hosting.Reparent TAtlasIdeReparent.Apply 11
