@@ -6,8 +6,7 @@
 /// die Linie (gepunktet, durchgezogen, Welle) als Strecken. Welche Namen
 /// zählen, rechnet der Server (Atlas.Common.Semantics.Reassigned); Abruf und
 /// Zeichnen stehen in Atlas.IDE.Editor.Reassigned.Hosting.Painter.
-/// Antwort: {"symbols": [{"name", "kind", "writes", "routine", "writeLines",
-///           "uses": [{"line", "character", "endCharacter", "write"}]}]}
+/// Gelesen wird aus der Antwort nur {"symbols": [{"uses": [{"line", "character", "endCharacter"}]}]}.
 /// Gefragt wird nur der sichtbare Teil mit einer Bildschirmhöhe Rand oben und
 /// unten (TAtlasReassignedRange); der Server rechnet dann nur die Routinen, die
 /// hineinreichen. Verlässt die Ansicht den Bereich, fragt das Plugin neu.</remarks>
@@ -29,12 +28,10 @@ type
     /// <summary>Die sichtbaren Zeilen AFirstVisible bis ALastVisible mit einer Bildschirmhöhe Rand oben und unten.
     /// </summary>
     class function Around(AFirstVisible, ALastVisible: Integer): TAtlasReassignedRange; static;
-    /// <summary>Argumente [uri, {targets: [...]}] für die ganze Datei als JSON-Text.</summary>
-    class function Arguments(const AUri: string; ATargets: TAtlasReassignedTargets): string; overload; static;
     /// <summary>Argumente [uri, {targets: [...], range: {start, end}}] als JSON-Text; ohne range bei der ganzen
     /// Datei.</summary>
     class function Arguments(const AUri: string; ATargets: TAtlasReassignedTargets;
-      const ARange: TAtlasReassignedRange): string; overload; static;
+      const ARange: TAtlasReassignedRange): string; static;
     /// <summary>Strecken der Linie von ALeft bis ARight auf der Grundlinie ABaseline; AUnit ist ein Pixel in der
     /// Bildschirmskalierung (Punkte und Wellen wachsen mit).</summary>
     class function Segments(AStyle: TAtlasReassignedStyle; ALeft, ARight, ABaseline,
@@ -56,16 +53,8 @@ begin
   Result.Y2 := AY2;
 end;
 
-function ReadSymbol(const AItem: TJSONObject): TAtlasReassignedSymbol;
-begin
-  Result.Name := AItem.GetValue<string>('name', '');
-  Result.Kind := AItem.GetValue<string>('kind', '');
-  Result.Writes := AItem.GetValue<Integer>('writes', 0);
-  Result.Routine := AItem.GetValue<string>('routine', '');
-end;
-
-/// <summary>Stellen des Symbols ASymbol aus AItem.uses nach AFound; ohne gültige Zeile und Spalten keine.</summary>
-procedure AddUses(const AItem: TJSONObject; ASymbol: Integer; AFound: TList<TAtlasReassignedUse>);
+/// <summary>Stellen des Namens AItem aus dessen uses nach AFound; ohne gültige Zeile und Spalten keine.</summary>
+procedure AddUses(const AItem: TJSONObject; AFound: TList<TAtlasReassignedUse>);
 var
   mUseItem: TJSONValue;
   mUse: TAtlasReassignedUse;
@@ -79,8 +68,6 @@ begin
         mUse.Line := TJSONObject(mUseItem).GetValue<Integer>('line', -1);
         mUse.Character := TJSONObject(mUseItem).GetValue<Integer>('character', 0);
         mUse.EndCharacter := TJSONObject(mUseItem).GetValue<Integer>('endCharacter', 0);
-        mUse.Write := TJSONObject(mUseItem).GetValue<Boolean>('write', False);
-        mUse.Symbol := ASymbol;
         if (mUse.Line >= 0) and (mUse.EndCharacter > mUse.Character) then
         begin
           AFound.Add(mUse);
@@ -90,7 +77,7 @@ begin
   end;
 end;
 
-/// <summary>Nach Zeile, Spalte und Symbol.</summary>
+/// <summary>Nach Zeile, Spalte und Ende.</summary>
 function UseComparer: IComparer<TAtlasReassignedUse>;
 begin
   Result := TComparer<TAtlasReassignedUse>.Construct(
@@ -103,7 +90,7 @@ begin
       end;
       if Result = 0 then
       begin
-        Result := ALeft.Symbol - ARight.Symbol;
+        Result := ALeft.EndCharacter - ARight.EndCharacter;
       end;
     end);
 end;
@@ -125,8 +112,7 @@ begin
       begin
         if mItem is TJSONObject then
         begin
-          Result.Symbols := Result.Symbols + [ReadSymbol(TJSONObject(mItem))];
-          AddUses(TJSONObject(mItem), High(Result.Symbols), mFound);
+          AddUses(TJSONObject(mItem), mFound);
         end;
       end;
       mFound.Sort(UseComparer);
@@ -152,11 +138,6 @@ begin
   mHeight := Max(1, ALastVisible - AFirstVisible + 1);
   Result.First := Max(0, AFirstVisible - mHeight);
   Result.Last := Max(Result.First, ALastVisible + mHeight);
-end;
-
-class function TAtlasReassigned.Arguments(const AUri: string; ATargets: TAtlasReassignedTargets): string;
-begin
-  Result := Arguments(AUri, ATargets, TAtlasReassignedRange.Whole);
 end;
 
 class function TAtlasReassigned.Arguments(const AUri: string; ATargets: TAtlasReassignedTargets;
