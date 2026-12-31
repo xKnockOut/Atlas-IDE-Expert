@@ -24,6 +24,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.StrUtils,
   Mcp.Contract.Errors;
 
@@ -48,7 +49,7 @@ begin
   except
     on E: ECoreStillLoading do
     begin
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
     end;
   end;
 end;
