@@ -44,6 +44,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Search.Query.Contract,
   Atlas.IDE.Search.Query.Providers.Model,
+  Atlas.IDE.Search.Query.Hosting.Parts,
   Atlas.IDE.Search.Query.Hosting.Service;
 
 const
