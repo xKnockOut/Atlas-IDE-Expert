@@ -11,7 +11,7 @@
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.Modules.Registry.pas": 7,
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas": 1,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Summary.pas": 2,
-  "Packages/Atlas.Plugin/Source/Results/Atlas.Plugin.Results.CallDiagramTemplate.pas": 5,
+  "Packages/Atlas.Plugin/Source/Results/Internals/Atlas.Plugin.Results.Internals.CallDiagramTemplate.pas": 5,
   "Packages/Atlas.Plugin/Source/Undo/Atlas.Plugin.Undo.Journal.pas": 5,
   "Packages/Atlas.Plugin/Source/Updates/Atlas.Plugin.Updates.Check.pas": 1,
   "Packages/Atlas.Plugin/Source/Updates/Atlas.Plugin.Updates.Providers.HttpSource.pas": 1,

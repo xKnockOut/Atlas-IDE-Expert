@@ -2,7 +2,7 @@
 /// <remarks>
 /// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus Aufrufdiagramm.html;
 /// nicht von Hand ändern. Vorlage des Aufrufdiagramms als HTML (#1122).</remarks>
-unit Atlas.Plugin.Results.CallDiagramTemplate;
+unit Atlas.Plugin.Results.Internals.CallDiagramTemplate;
 
 interface
 
@@ -21,7 +21,7 @@ const
     '<meta name="generator" content="Atlas (#1122)">',
     '<title>{{T_CAPTION}}: {{TITLE}}</title>',
     '<!-- Vorlage des Aufrufdiagramms als HTML (#1122), wie die Architekturkarte (#1118). Tools/Update-ArchitectureMap.ps1',
-    '     bettet sie in Atlas.Plugin.Results.CallDiagramTemplate ein; das Plugin setzt Titel, Daten (JSON, Format 1),',
+    '     bettet sie in Atlas.Plugin.Results.Internals.CallDiagramTemplate ein; das Plugin setzt Titel, Daten (JSON, Format 1),',
     '     Sprache und Texte (Platzhalter LANG und T_…) ein. Keine externen Verweise: Die Seite läuft offline. Das Layout folgt TAtlasCallDiagram.Layout. -->',
     '<style>',
     ':root {',

@@ -57,13 +57,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathCheck.Scan;
+  Atlas.Plugin.Projects.Internals.PathCheckScan;
 
 type
-  TAtlasBranchState = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasBranchState;
-  TAtlasUsedUnit = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasUsedUnit;
-  TAtlasSymbolUse = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasSymbolUse;
-  TAtlasSourceScan = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasSourceScan;
+  TAtlasBranchState = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasBranchState;
+  TAtlasUsedUnit = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasUsedUnit;
+  TAtlasSymbolUse = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasSymbolUse;
+  TAtlasSourceScan = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasSourceScan;
 
   /// <summary>Fehlende Unit oder Symbol ohne Quelle: erste Stelle und Zahl der Stellen.</summary>
   TAtlasPathFinding = record

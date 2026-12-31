@@ -274,7 +274,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Settings.KeyCodes;
+  Atlas.Plugin.Settings.Internals.KeyCodes;
 
 const
   /// <summary>Vorgabe von keys.commands: Strg+D (16452) für „Methode suchen …“ (#2938).</summary>

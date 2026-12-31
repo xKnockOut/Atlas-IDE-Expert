@@ -10,7 +10,7 @@
 /// Inhalt über 256 MB gibt ELspClientError, damit eine kaputte Verbindung nicht
 /// den Speicher füllt. Ein Kopf ohne gültiges Content-Length wird verworfen.
 /// </remarks>
-unit Atlas.Plugin.Lsp.Framing;
+unit Atlas.Plugin.Lsp.Internals.Framing;
 
 interface
 
@@ -18,8 +18,6 @@ uses
   System.SysUtils;
 
 type
-  ELspClientError = class(Exception);
-
   TLspFrameReader = class
   public const
     /// <summary>Obergrenzen der Rahmung wie im Server (Atlas.Common.JsonRpc.StreamTransport): Kopf 8 KB,
@@ -42,6 +40,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -175,6 +174,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Framing', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.Internals.Framing', cTexts);
 
 end.

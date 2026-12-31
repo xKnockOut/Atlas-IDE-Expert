@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Progress,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Lsp.Framing,
+  Atlas.Plugin.Lsp.Internals.Framing,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Lsp.TestSupport;

@@ -17,7 +17,7 @@ unit Atlas.Plugin.Outline.Conditionals;
 interface
 
 uses
-  Atlas.Plugin.Outline.Directives;
+  Atlas.Plugin.Outline.Internals.Directives;
 
 type
   /// <summary>Teil eines Bedingungsblocks (IF, ELSEIF, ELSE, ENDIF) als Sprungziel.</summary>

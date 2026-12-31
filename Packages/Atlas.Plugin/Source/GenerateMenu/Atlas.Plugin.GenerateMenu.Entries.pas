@@ -78,7 +78,7 @@ type
     /// <summary>Aus den Einstellungen: AGroups und AHidden als kommagetrennte Listen.</summary>
     class function Create(const AGroups, AHidden: string; ARecentFirst,
       AShowCommandNames: Boolean): TAtlasGenerateOptions; static;
-    /// <summary>Weiterleitungen an TAtlasGenerateLists (Atlas.Plugin.Generate.Contract).</summary>
+    /// <summary>Weiterleitungen an TAtlasGenerateLists (Atlas.Plugin.Generate.Lists).</summary>
     class function GroupName(AGroup: TAtlasGenerateGroup): string; static;
     /// <summary>Gruppe zum Namen AName (ohne Groß-/Kleinschreibung); False bei unbekanntem Namen.</summary>
     class function TryParseGroup(const AName: string; out AGroup: TAtlasGenerateGroup): Boolean; static;
@@ -169,6 +169,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Plugin.Generate.Lists,
   Atlas.Plugin.Completion.Matching;
 
 { TAtlasGenerateEntry }

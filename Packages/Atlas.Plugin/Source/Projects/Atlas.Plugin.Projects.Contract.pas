@@ -69,17 +69,6 @@ type
     /// <summary>Woher Defines, Suchpfade und Namespaces kommen (nur fürs Protokoll, nicht für den
     /// Server): cSourceConfiguration, cSourceResolved, cSourceOptions oder ''.</summary>
     Source: string;
-    /// <summary>Durch ";" getrennte Liste aus den Projektoptionen, ohne leere Einträge.</summary>
-    class function List(const AValue: string): TArray<string>; static;
-    /// <summary>Version aus dem Registry-Schlüssel der IDE, z. B. "Software\Embarcadero\BDS\23.0" → "23.0".</summary>
-    class function VersionOfRegistryKey(const AKey: string): string; static;
-    /// <summary>
-    /// Setzt in AOwn den Verweis $(AName) auf die geerbte Liste durch AParent ein, wie MSBuild es tut
-    /// ("DEBUG;$(DCC_Define)"). Leere Einträge entfallen. Ohne Verweis bleibt AOwn.
-    /// </summary>
-    class function Inherit(const AOwn, AName, AParent: string): string; static;
-    /// <summary>Hat AValue noch einen Verweis $(AName) auf sich selbst?</summary>
-    class function RefersToItself(const AValue, AName: string): Boolean; static;
     /// <summary>Eine Zeile fürs Diagnoseprotokoll.</summary>
     function Describe: string;
     /// <summary>Gleich, wenn sich für dasselbe Projekt nichts ändert, was der Server braucht; Project selbst
@@ -90,51 +79,6 @@ type
 implementation
 
 { TAtlasProjectContext }
-
-class function TAtlasProjectContext.List(const AValue: string): TArray<string>;
-var
-  mItem: string;
-begin
-  Result := nil;
-  for mItem in AValue.Split([';']) do
-  begin
-    if Trim(mItem) <> '' then
-    begin
-      Result := Result + [Trim(mItem)];
-    end;
-  end;
-end;
-
-class function TAtlasProjectContext.VersionOfRegistryKey(const AKey: string): string;
-var
-  mKey: string;
-begin
-  mKey := AKey;
-  while mKey.EndsWith('\') do
-  begin
-    mKey := Copy(mKey, 1, Length(mKey) - 1);
-  end;
-  Result := Copy(mKey, LastDelimiter('\', mKey) + 1, MaxInt);
-  // Nur eine Versionsnummer; ein eigenes Profil (-r) heißt anders.
-  if (Result = '') or not CharInSet(Result[1], ['0'..'9']) then
-  begin
-    Result := '';
-  end;
-end;
-
-class function TAtlasProjectContext.Inherit(const AOwn, AName, AParent: string): string;
-begin
-  if not RefersToItself(AOwn, AName) then
-  begin
-    Exit(AOwn);
-  end;
-  Result := string.Join(';', List(StringReplace(AOwn, '$(' + AName + ')', AParent, [rfReplaceAll, rfIgnoreCase])));
-end;
-
-class function TAtlasProjectContext.RefersToItself(const AValue, AName: string): Boolean;
-begin
-  Result := Pos(UpperCase('$(' + AName + ')'), UpperCase(AValue)) > 0;
-end;
 
 function TAtlasProjectContext.Describe: string;
 const

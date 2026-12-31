@@ -88,7 +88,7 @@ uses
   Atlas.Text.BuildEvents,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
@@ -264,7 +264,7 @@ begin
   AOptions.Project := AProject.FileName;
   AOptions.Configuration := AConfiguration;
   AOptions.Platform := APlatform;
-  AOptions.Defines := TAtlasProjectContext.List(Value('DCC_Define'));
+  AOptions.Defines := TAtlasProjectOptionValues.List(Value('DCC_Define'));
   AOptions.DebugInformation := Value('DCC_DebugInformation');
   AOptions.DebugInfoInExe := Value('DCC_DebugInfoInExe');
   AOptions.StackFrames := Value('DCC_GenerateStackFrames');

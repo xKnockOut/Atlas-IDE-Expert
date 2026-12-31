@@ -60,7 +60,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Generate.Contract,
+  Atlas.Plugin.Generate.Lists,
   Atlas.Plugin.Settings.ContextMenuGroups;
 
 { TAtlasPluginCodeActionsSettings }

@@ -91,6 +91,10 @@ type
     class function Occurrences(const ALines: TArray<string>; const ATerm: string): TArray<Integer>; static;
     /// <summary>Suchtext aus der Markierung: nur einzeilig, nicht leer, höchstens cMaxTermLength Zeichen.</summary>
     class function SearchTerm(const ASelection: string; out ATerm: string): Boolean; static;
+    /// <summary>Indizes der Marken von AKind in AMarks, nach Zeile sortiert (bei gleicher Zeile in Eingabefolge).
+    /// </summary>
+    class function IndexesOfKind(const AMarks: TAtlasOverviewMarks; AKind: TAtlasOverviewMarkKind): TArray<Integer>;
+      static;
     /// <summary>Gleiche Marken (für „nur bei Änderungen neu zeichnen“).</summary>
     class function Same(const A, B: TAtlasOverviewMarks): Boolean; static;
     /// <summary>Marke eines Befunds nach seiner Schwere (Fehler, Warnung, sonst Info), über alle seine Zeilen.
@@ -250,7 +254,7 @@ begin
     // Je Art in Zeichenreihenfolge; innerhalb der Art aufsteigend, Überlappungen zusammengefasst.
     for mKind := Low(TAtlasOverviewMarkKind) to High(TAtlasOverviewMarkKind) do
     begin
-      AddKindBars(AMarks, TAtlasOverviewMark.IndexesOfKind(AMarks, mKind), ALineCount, AHeight, AMinHeight, Result);
+      AddKindBars(AMarks, IndexesOfKind(AMarks, mKind), ALineCount, AHeight, AMinHeight, Result);
     end;
   end;
 end;
@@ -333,6 +337,30 @@ begin
   if Result then
   begin
     ATerm := ASelection;
+  end;
+end;
+
+/// <summary>Marken der Art AKind nach Zeile (Einfügen; die Listen sind meist schon sortiert).</summary>
+class function TAtlasOverview.IndexesOfKind(const AMarks: TAtlasOverviewMarks;
+  AKind: TAtlasOverviewMarkKind): TArray<Integer>;
+var
+  mIndex, mPosition, mMoved: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(AMarks) do
+  begin
+    if AMarks[mIndex].Kind = AKind then
+    begin
+      Result := Result + [mIndex];
+      mPosition := High(Result);
+      while (mPosition > 0) and (AMarks[Result[mPosition - 1]].Line > AMarks[mIndex].Line) do
+      begin
+        mMoved := Result[mPosition - 1];
+        Result[mPosition - 1] := Result[mPosition];
+        Result[mPosition] := mMoved;
+        Dec(mPosition);
+      end;
+    end;
   end;
 end;
 

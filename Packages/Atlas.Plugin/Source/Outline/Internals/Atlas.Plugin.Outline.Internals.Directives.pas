@@ -6,7 +6,7 @@
 /// Zeilen gehen. Grundlage für Bedingungszweige und Regionen in der
 /// Brotkrumenleiste.
 /// </remarks>
-unit Atlas.Plugin.Outline.Directives;
+unit Atlas.Plugin.Outline.Internals.Directives;
 
 interface
 

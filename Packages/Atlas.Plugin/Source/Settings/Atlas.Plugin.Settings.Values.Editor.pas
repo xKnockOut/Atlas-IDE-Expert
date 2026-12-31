@@ -9,7 +9,7 @@ unit Atlas.Plugin.Settings.Values.Editor;
 interface
 
 uses
-  Atlas.Plugin.Settings.KeyCodes,
+  Atlas.Plugin.Settings.Internals.KeyCodes,
   Atlas.Plugin.Settings.Exchange;
 
 const

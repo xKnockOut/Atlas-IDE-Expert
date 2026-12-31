@@ -1,6 +1,6 @@
-﻿unit Atlas.Plugin.Settings.KeyCodes.Tests;
+﻿unit Atlas.Plugin.Settings.Internals.KeyCodes.Tests;
 
-// Tastencodes der Vorgaben (Atlas.Plugin.Settings.KeyCodes): Die aus Umschalttasten und virtuellen Tasten
+// Tastencodes der Vorgaben (Atlas.Plugin.Settings.Internals.KeyCodes): Die aus Umschalttasten und virtuellen Tasten
 // zusammengesetzten Vorgaben ergeben dieselben TShortCut-Werte wie die früheren Zahlen.
 
 interface
@@ -21,7 +21,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.KeyCodes,
+  Atlas.Plugin.Settings.Internals.KeyCodes,
   Atlas.Plugin.Settings.StoreIo;
 
 { TAtlasSettingsKeyCodesTests }

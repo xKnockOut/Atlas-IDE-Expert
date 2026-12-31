@@ -56,7 +56,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.LiveTemplates,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.AppData;
 
@@ -88,7 +88,7 @@ begin
   Result := '';
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
-    Result := TAtlasLiveTemplates.Folder(TAtlasProjectContext.VersionOfRegistryKey(mServices.GetBaseRegistryKey));
+    Result := TAtlasLiveTemplates.Folder(TAtlasProjectOptionValues.VersionOfRegistryKey(mServices.GetBaseRegistryKey));
   end;
 end;
 

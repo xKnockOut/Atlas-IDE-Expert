@@ -4,7 +4,8 @@
 /// Werttypen, die der LSP-Client (TLspSession) liefert und die Features darüber verwenden: Probleme
 /// (Diagnosen, #398), Symbole der projektweiten Suche und Einträge der Typ- und Aufrufhierarchie (#400),
 /// Treffersicherheit einer Fundstelle (#1119), Ergebnis der Auswirkungsanalyse (#1120), Bezeichner für
-/// Werte beim Debuggen (#508), Inlay-Hints (#401) sowie Position, Bereich und Textänderung (#3093).
+/// Werte beim Debuggen (#508), Inlay-Hints (#401) sowie Position, Bereich und Textänderung (#3093). Dazu der Fehler,
+/// den jede Anfrage auslösen kann (ELspClientError).
 /// Sie liegen im Lsp-Feature, weil die Protokollschicht unten liegt; Atlas.Plugin.Problems.Contract und
 /// Atlas.Plugin.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
 /// </remarks>
@@ -19,6 +20,9 @@ uses
   Atlas.Text.Lines.Contract;
 
 type
+  /// <summary>Fehler des LSP-Clients: Rahmung, Fehlerantwort, Zeitlimit, Abbruch oder beendete Verbindung.</summary>
+  ELspClientError = class(Exception);
+
   /// <summary>Derselbe Typ wie beim Server (Zeile und Zeichen 0-basiert, Compare wie CompareText).</summary>
   TLspTextPosition = TTextPosition;
 
@@ -215,14 +219,6 @@ type
   /// Server oder abgeschaltet).</summary>
   TAtlasAccess = (None, Unknown, Read, Write, Call, Address, TypeRef);
 {$SCOPEDENUMS OFF}
-
-  TAtlasAccesses = record
-    /// <summary>Art zum Namen des Servers ("read", "write", "call", "address", "type", "unknown"); None bei leerem
-    /// oder fremdem Namen.</summary>
-    class function Parse(const AName: string): TAtlasAccess; static;
-    /// <summary>Aus dem Feld atlasAccess von AItem; None ohne das Feld.</summary>
-    class function FromJson(const AItem: TJSONValue): TAtlasAccess; static;
-  end;
 
 {$SCOPEDENUMS ON}
   /// <summary>Richtung einer Hierarchie: Aufrufer, Aufgerufene, Vorfahren, Nachfahren.</summary>
@@ -542,38 +538,6 @@ begin
   begin
     Result.Reason := TJSONObject(mValue).GetValue<string>('reason', '');
     Result.Explanation := TJSONObject(mValue).GetValue<string>('detail', '');
-  end;
-end;
-
-{ TAtlasAccesses }
-
-class function TAtlasAccesses.Parse(const AName: string): TAtlasAccess;
-const
-  cNames: array[TAtlasAccess] of string = ('', 'unknown', 'read', 'write', 'call', 'address', 'type');
-var
-  mAccess: TAtlasAccess;
-begin
-  Result := TAtlasAccess.None;
-  if AName = '' then
-  begin
-    Exit;
-  end;
-  for mAccess := Succ(TAtlasAccess.None) to High(TAtlasAccess) do
-  begin
-    if SameText(cNames[mAccess], AName) then
-    begin
-      Result := mAccess;
-      Exit;
-    end;
-  end;
-end;
-
-class function TAtlasAccesses.FromJson(const AItem: TJSONValue): TAtlasAccess;
-begin
-  Result := TAtlasAccess.None;
-  if AItem is TJSONObject then
-  begin
-    Result := Parse(TJSONObject(AItem).GetValue<string>('atlasAccess', ''));
   end;
 end;
 

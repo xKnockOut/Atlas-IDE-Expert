@@ -5,7 +5,7 @@
 /// noch System.UITypes einbindet (unter FPC fehlen dort die vk-Konstanten). Buchstaben und Ziffern als Ord('A')
 /// bzw. Ord('1').
 /// </remarks>
-unit Atlas.Plugin.Settings.KeyCodes;
+unit Atlas.Plugin.Settings.Internals.KeyCodes;
 
 interface
 

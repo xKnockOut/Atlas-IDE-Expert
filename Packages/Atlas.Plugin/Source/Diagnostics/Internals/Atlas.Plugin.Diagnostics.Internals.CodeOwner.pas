@@ -9,7 +9,7 @@
 /// der Hauptthread-Zeit je Modul (TAtlasModuleTime, #3925) und TAtlasLateCalls
 /// (Aufrufe nach dem Abmelden, #3926).
 /// </remarks>
-unit Atlas.Plugin.Diagnostics.CodeOwner;
+unit Atlas.Plugin.Diagnostics.Internals.CodeOwner;
 
 interface
 

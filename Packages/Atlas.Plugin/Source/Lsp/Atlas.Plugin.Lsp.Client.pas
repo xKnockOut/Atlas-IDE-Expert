@@ -1,10 +1,10 @@
 ﻿/// <summary>Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten zu Anfragen und Warten mit
 /// Zeitlimit.</summary>
 /// <remarks>
-/// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert:
-/// Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in beliebigen
-/// Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
-/// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread, z. B.
+/// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Internals.Framing (TLspFrameReader). Der Transport ist
+/// ausgelagert: Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
+/// beliebigen Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create)
+/// beantwortet der Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread, z. B.
 /// workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
 /// beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt einen
 /// partialResultToken mit; $/progress zu diesem Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an
@@ -29,7 +29,7 @@ uses
   System.Diagnostics,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Lsp.Framing;
+  Atlas.Plugin.Lsp.Internals.Framing;
 
 type
   /// <summary>Anfrage oder Benachrichtigung des Servers; läuft im Lese-Thread, AParams gehört dem Client.</summary>
@@ -42,7 +42,7 @@ type
     AId: TJSONValue): Boolean;
 
   /// <summary>Fehler des Clients (Rahmung, Fehlerantwort, Zeitlimit, Abbruch, beendete Verbindung).</summary>
-  ELspClientError = Atlas.Plugin.Lsp.Framing.ELspClientError;
+  ELspClientError = Atlas.Plugin.Lsp.Contract.ELspClientError;
   /// <summary>Keine Antwort innerhalb des Zeitlimits.</summary>
   ELspTimeoutError = class(ELspClientError);
   /// <summary>Der Aufrufer oder der Server hat die Anfrage abgebrochen, oder ihr Stand ist veraltet.</summary>

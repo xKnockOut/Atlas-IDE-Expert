@@ -286,6 +286,7 @@ implementation
 uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Documentation.Signature,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
@@ -622,7 +623,7 @@ begin
   begin
     mDoc := TAtlasDoc.FromText(FView.Data.Documentation);
   end;
-  mContent := TAtlasDocContent.Create(mDoc, TAtlasDocSignature.Parse(FView.Data.Declaration),
+  mContent := TAtlasDocContent.Create(mDoc, TAtlasDocSignatures.Parse(FView.Data.Declaration),
     TAtlasDocExpandState.Initial(FView.Display.Expand, TAtlasDocSurface.Tooltip));
   mContent.OpenSignature := FOptions.SignatureParams;
   // Ohne Doku nur mit offener Signatur (#1919): Parameter und Rückgabe aus der Deklaration.

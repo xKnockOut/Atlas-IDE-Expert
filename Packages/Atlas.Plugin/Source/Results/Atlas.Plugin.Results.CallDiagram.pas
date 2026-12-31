@@ -194,7 +194,7 @@ uses
   System.Math,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Results.CallDiagramTemplate,
+  Atlas.Plugin.Results.Internals.CallDiagramTemplate,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Entities,
   Atlas.Text.PathKeys;

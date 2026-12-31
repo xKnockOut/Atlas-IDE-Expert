@@ -56,7 +56,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Settings.KeyCodes;
+  Atlas.Plugin.Settings.Internals.KeyCodes;
 
 { TAtlasPluginBookmarksSettings }
 

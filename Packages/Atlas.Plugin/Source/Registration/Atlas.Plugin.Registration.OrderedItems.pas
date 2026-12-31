@@ -9,7 +9,7 @@
 /// Gesperrt wird mit Acquire/Release statt mit den inline-Fassungen Enter/Leave: Generische Rümpfe werden in den
 /// Units der Module ausgeprägt, die System.SyncObjs nicht einbinden (H2443).
 /// </remarks>
-unit Atlas.Plugin.Notifications.OrderedItems;
+unit Atlas.Plugin.Registration.OrderedItems;
 
 interface
 

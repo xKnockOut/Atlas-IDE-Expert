@@ -7,7 +7,7 @@
 /// werden mit den gegebenen Symbolen ausgewertet. Die Prüfung selbst steht in
 /// Atlas.Plugin.Projects.PathCheck, die die Typen unter gleichem Namen weitergibt.
 /// </remarks>
-unit Atlas.Plugin.Projects.PathCheck.Scan;
+unit Atlas.Plugin.Projects.Internals.PathCheckScan;
 
 interface
 
