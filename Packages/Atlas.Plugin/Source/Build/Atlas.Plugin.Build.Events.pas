@@ -53,22 +53,19 @@ type
   /// leer.</summary>
   TAtlasCompileParticipant = class(TInterfacedObject, IAtlasCompileParticipant)
   public
-    /// <summary>Ein Gruppenlauf der Art AKind beginnt.</summary>
+    /// <inheritdoc/>
     procedure GroupStarted(AKind: TAtlasCompileKind); virtual;
-    /// <summary>Ein Gruppenlauf ist zu Ende: ASucceeded und Dauer ADurationMs.</summary>
+    /// <inheritdoc/>
     procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64); virtual;
-    /// <summary>True bricht den Compile ab; AReason erscheint im Meldungsfenster.</summary>
+    /// <inheritdoc/>
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; virtual;
-    /// <summary>Ein Teilnehmer hat den Compile von AProject abgebrochen; AReason wie im Meldungsfenster.</summary>
+    /// <inheritdoc/>
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); virtual;
-    /// <summary>Der Compile von AProject beginnt.</summary>
+    /// <inheritdoc/>
     procedure ProjectStarted(const AProject: TAtlasCompileProject); virtual;
-    /// <summary>Der Compile von AProject ist zu Ende: ASucceeded und Dauer ADurationMs.</summary>
+    /// <inheritdoc/>
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64); virtual;
-    /// <summary>Schritt dieses Teilnehmers im Ablauf des Builds von AProject (#2302): True mit AStep, wenn er einen
-    /// meldet. ARan = True kurz nach seinem CancelCompile (Ergebnis Passed oder Finding; die Dauer misst der Dienst,
-    /// wenn AStep.DurationMs kleiner null ist), False, wenn ein Teilnehmer davor abgebrochen hat und er nicht
-    /// lief (der Dienst setzt Skipped). Ohne Rückmeldung erscheint er nicht.</summary>
+    /// <inheritdoc/>
     function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
       virtual;
   end;
