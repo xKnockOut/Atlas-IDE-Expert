@@ -260,15 +260,15 @@ begin
     Exit;
   end;
   FFileName := mView.Buffer.FileName;
-  FLine := mView.CursorPos.Line - 1;
-  FColumn := mView.CursorPos.Col - 1;
+  FLine := mView.CursorPos.Line;
+  FColumn := mView.CursorPos.Col;
 end;
 
 class procedure TAtlasIdeDebugRestart.ReturnToPlace;
 begin
   if FFileName <> '' then
   begin
-    TAtlasIdeNavigation.GoToLocation(FFileName, FLine, FColumn);
+    TAtlasIdeNavigation.GoToEditorPlace(FFileName, FLine, FColumn);
   end;
 end;
 

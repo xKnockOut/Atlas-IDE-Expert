@@ -39,6 +39,8 @@ type
     /// <summary>Einträge von AEntries, die von AOrigin stammen (unbekannte Herkunft: die ohne Angaben).</summary>
     class function OfAssistant(const AEntries: TArray<TAtlasAssistantsLogEntry>;
       const AOrigin: TAtlasAssistantOrigin): TArray<TAtlasAssistantsLogEntry>; static;
+    /// <summary>Zeile des Eintrags mit der Kennung AId; -1, wenn er nicht dabei ist.</summary>
+    class function RowOf(const AEntries: TArray<TAtlasAssistantsLogEntry>; AId: Integer): Integer; static;
   end;
 
   /// <summary>Auswahl „Alle Assistenten“ oder einer davon über dem KI-Protokoll (#2616), ohne Steuerelement:
@@ -194,6 +196,21 @@ begin
     end;
   end;
   SetLength(Result, mCount);
+end;
+
+class function TAtlasLogFilter.RowOf(const AEntries: TArray<TAtlasAssistantsLogEntry>; AId: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AEntries) do
+  begin
+    if AEntries[mIndex].Id = AId then
+    begin
+      Result := mIndex;
+      Break;
+    end;
+  end;
 end;
 
 class function TAtlasLogFilter.AssistantsIn(
