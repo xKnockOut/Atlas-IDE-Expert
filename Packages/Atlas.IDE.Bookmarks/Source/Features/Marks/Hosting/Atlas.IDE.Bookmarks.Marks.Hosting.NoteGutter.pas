@@ -51,7 +51,8 @@ begin
   mLine := TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetLineMix);
   ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(AIcon.Left, AIcon.Top),
     TPoint.Create(AIcon.Right - mFold, AIcon.Top), TPoint.Create(AIcon.Right, AIcon.Top + mFold),
-    TPoint.Create(AIcon.Right, AIcon.Bottom), TPoint.Create(AIcon.Left, AIcon.Bottom)), TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetFillMix), mLine);
+    TPoint.Create(AIcon.Right, AIcon.Bottom), TPoint.Create(AIcon.Left, AIcon.Bottom)),
+    TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetFillMix), mLine);
   ACanvas.Lines(TArray<TPoint>.Create(TPoint.Create(AIcon.Right - mFold, AIcon.Top),
     TPoint.Create(AIcon.Right - mFold, AIcon.Top + mFold), TPoint.Create(AIcon.Right, AIcon.Top + mFold)), mLine);
   mStep := Max(2, AIcon.Height div cLineStepShareOf);
