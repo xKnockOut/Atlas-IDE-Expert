@@ -247,7 +247,7 @@ var
 begin
   mNodes := TDocFolders.Build(TArray<TDocFolderUnit>.Create(
     UnitOf('Atlas.IDE.Debugger.Debug.Composition', 'P/Debug/A.pas', 1, 1),
-    UnitOf('Atlas.IDE.Debugger.Debug.Internals.Profiler', 'P/Debug/B.pas', 1, 1),
+    UnitOf('Atlas.IDE.Debugger.Debug.Profiler', 'P/Debug/B.pas', 1, 1),
     UnitOf('Atlas.IDE.Debugger.Shell.Module', 'P/Shell/C.pas', 1, 1),
     UnitOf('Atlas.IDE.Debugger.Shell.Texts', 'P/Shell/D.pas', 1, 1)), False);
   Assert.AreEqual('Atlas.IDE.Debugger.Debug.Composition', mNodes[1].Name, 'voller Name bleibt');
