@@ -109,7 +109,7 @@ type
     FOffset: Int64;
     FAtEnd: Boolean;
     /// <summary>Bewegt den Cursor um ADistance; AMoved ist die tatsächliche Strecke. False, wenn die Auswertung
-    /// scheitert.</summary>
+    /// scheitert; der Grund steht dann in FProblem (ein früherer bleibt).</summary>
     function MoveBy(const AContext: TAtlasVisualizerContext; ADistance: Int64; out AMoved: Int64): Boolean;
     /// <summary>Liest alle Felder des aktuellen Datensatzes: ein Ausdruck, bei Fehlern Feld für Feld.</summary>
     function ReadCurrent(const AContext: TAtlasVisualizerContext; out ARow: TAtlasDataSetRow): Boolean;
@@ -200,6 +200,17 @@ begin
     TAtlasVisualizerFormat.ParseInteger(mText, AValue);
 end;
 
+/// <summary>Grund für eine gescheiterte Auswertung von AExpression: die Meldung AText des Debuggers, sonst (Zeitgrenze,
+/// Debugger beschäftigt) der Ausdruck. Nie leer: Sonst sähe ein abgebrochenes Lesen vollständig aus (#4573).</summary>
+function Reason(const AText, AExpression: string): string;
+begin
+  Result := Trim(AText);
+  if Result = '' then
+  begin
+    Result := AExpression;
+  end;
+end;
+
 /// <summary>Zelle der Hilfs-Unit entschlüsseln: \t, \r, \n, \\.</summary>
 function Unescape(const AText: string): string;
 var
@@ -259,7 +270,7 @@ begin
   end;
 end;
 
-/// <summary>Feldnamen und Typen; False, wenn kein Feld lesbar ist.</summary>
+/// <summary>Feldnamen und Typen; False mit AInfo.Problem, wenn kein Feld lesbar ist.</summary>
 function ProbeFields(const AExpression: string; const AContext: TAtlasVisualizerContext;
   var AInfo: TAtlasDataSetInfo): Boolean;
 var
@@ -267,10 +278,17 @@ var
   mIndex: Integer;
   mField, mText: string;
 begin
-  Result := EvalInt(AContext, AExpression + '.FieldCount', TAtlasVisualizerEvaluation.Properties, mCount) and
-    (mCount > 0);
+  mField := AExpression + '.FieldCount';
+  Result := EvalText(AContext, mField, TAtlasVisualizerEvaluation.Properties, mText);
   if not Result then
   begin
+    AInfo.Problem := Reason(mText, mField);
+    Exit;
+  end;
+  Result := TAtlasVisualizerFormat.ParseInteger(mText, mCount) and (mCount > 0);
+  if not Result then
+  begin
+    AInfo.Problem := mField + ' = ' + Trim(mText);
     Exit;
   end;
   for mIndex := 0 to Integer(Min(mCount, Int64(MaxInt))) - 1 do
@@ -288,6 +306,10 @@ begin
     AInfo.Types := AInfo.Types + [mText];
   end;
   Result := AInfo.Names <> nil;
+  if not Result then
+  begin
+    AInfo.Problem := Reason(mText, AExpression + '.Fields[0].FieldName');
+  end;
 end;
 
 class function TAtlasDataSetTable.Probe(const AExpression: string;
@@ -301,7 +323,7 @@ begin
   if not EvalText(AContext, mExpression + '.State', TAtlasVisualizerEvaluation.Properties, Result.State) and
     not EvalText(AContext, mExpression + '.FState', TAtlasVisualizerEvaluation.Fields, Result.State) then
   begin
-    Result.Problem := Result.State;
+    Result.Problem := Reason(Result.State, mExpression + '.State');
     Result.State := '';
     Exit;
   end;
@@ -843,13 +865,21 @@ end;
 
 function TAtlasDataSetReader.MoveBy(const AContext: TAtlasVisualizerContext; ADistance: Int64;
   out AMoved: Int64): Boolean;
+var
+  mExpression, mText: string;
 begin
-  Result := EvalInt(AContext, TAtlasDataSetTable.MoveByExpression(FExpression, ADistance),
-    TAtlasVisualizerEvaluation.Calls, AMoved);
+  AMoved := 0;
+  mExpression := TAtlasDataSetTable.MoveByExpression(FExpression, ADistance);
+  Result := EvalText(AContext, mExpression, TAtlasVisualizerEvaluation.Calls, mText) and
+    TAtlasVisualizerFormat.ParseInteger(mText, AMoved);
   if Result then
   begin
     Inc(FOffset, AMoved);
     Inc(FPosition, AMoved);
+  end
+  else if FProblem = '' then
+  begin
+    FProblem := Reason(mText, mExpression);
   end;
 end;
 
@@ -887,7 +917,7 @@ begin
   end;
   if not Result then
   begin
-    FProblem := mText;
+    FProblem := Reason(mText, TAtlasDataSetTable.CellExpression(FExpression, FInfo.FieldCount - 1));
   end;
 end;
 
@@ -905,7 +935,7 @@ begin
   EvalText(AContext, FExpression + '.DisableControls', TAtlasVisualizerEvaluation.Calls, mText);
   if not MoveBy(AContext, FFirst - FInfo.RecNo, mMoved) then
   begin
-    Fail(mText);
+    Fail(FProblem);
   end
   else if mMoved <> FFirst - FInfo.RecNo then
   begin
@@ -917,16 +947,15 @@ end;
 
 procedure TAtlasDataSetReader.StepHelper(const AContext: TAtlasVisualizerContext);
 var
-  mText: string;
+  mExpression, mText: string;
   mRows: TArray<TAtlasDataSetRow>;
-  mFirst: Int64;
 begin
-  mFirst := FFirst + Length(FRows);
-  if not EvalText(AContext, TAtlasDataSetTable.HelperRowsExpression(FInfo.HelperPrefix, FExpression, mFirst,
-    FCount - Length(FRows)), TAtlasVisualizerEvaluation.Calls, mText) or
+  mExpression := TAtlasDataSetTable.HelperRowsExpression(FInfo.HelperPrefix, FExpression, FFirst + Length(FRows),
+    FCount - Length(FRows));
+  if not EvalText(AContext, mExpression, TAtlasVisualizerEvaluation.Calls, mText) or
     not TAtlasDataSetTable.ParseHelperRows(TAtlasDataSetTable.Decode(mText), FInfo.FieldCount, mRows) then
   begin
-    Fail(mText);
+    Fail(Reason(mText, mExpression));
     Exit;
   end;
   FRows := FRows + mRows;
@@ -955,7 +984,7 @@ begin
   end;
   if not MoveBy(AContext, 1, mMoved) then
   begin
-    Fail('');
+    Fail(FProblem);
   end
   else if mMoved = 0 then
   begin
@@ -970,9 +999,10 @@ var
   mText: string;
 begin
   FPhase := TPhase.Finished;
-  if (FOffset <> 0) and not MoveBy(AContext, -FOffset, mMoved) and (FProblem = '') then
+  if FOffset <> 0 then
   begin
-    FProblem := TAtlasDataSetTable.MoveByExpression(FExpression, -FOffset);
+    // Scheitert es, steht der Grund in FProblem.
+    MoveBy(AContext, -FOffset, mMoved);
   end;
   EvalText(AContext, FExpression + '.EnableControls', TAtlasVisualizerEvaluation.Calls, mText);
 end;

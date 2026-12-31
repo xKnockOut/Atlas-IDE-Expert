@@ -461,8 +461,9 @@ begin
     FForm.SetReading(False);
     FForm.SetRows(FRows, FInfo.RecNo, (mReader.Way <> TAtlasDataSetWay.CurrentOnly) and not mReader.AtEnd,
       FInfo.CanMoveCursor);
-    // Den Grund aus ShowConsentFor (kein Cursorweg möglich) stehen lassen.
-    if (mReader.Way = TAtlasDataSetWay.CurrentOnly) and not FInfo.CanMoveCursor and not FInfo.HasHelper then
+    // Den Grund aus ShowConsentFor (kein Cursorweg möglich) stehen lassen, außer das Lesen ist gescheitert.
+    if (mReader.Way = TAtlasDataSetWay.CurrentOnly) and not FInfo.CanMoveCursor and not FInfo.HasHelper and
+      (mReader.Problem = '') then
     begin
       Exit;
     end;

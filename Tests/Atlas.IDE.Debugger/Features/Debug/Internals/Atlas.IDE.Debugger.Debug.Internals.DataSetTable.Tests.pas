@@ -51,6 +51,12 @@ type
     [Test]
     procedure CurrentOnlyReadsOneRow;
     [Test]
+    procedure FailedReadNamesDebuggerMessage;
+    [Test]
+    procedure FailedReadWithoutMessageNamesExpression;
+    [Test]
+    procedure FailedProbeAlwaysHasReason;
+    [Test]
     procedure MoveToMovesAndReturnsWhenShort;
     [Test]
     procedure EditCellByCursorPostsAndReturns;
@@ -92,6 +98,9 @@ type
     Helper: Boolean;
     HelperPrefix: string;
     RowExpressionFails: Boolean;
+    /// <summary>Nur diese Zahl von Auswertungen gelingt noch, dann scheitert jede mit FailText; -1 = alle.</summary>
+    AnswersLeft: Integer;
+    FailText: string;
     ModifyFails: Boolean;
     ModifyRefusesProperty: Boolean;
     SetterGivesNoValue: Boolean;
@@ -129,6 +138,7 @@ begin
   RecNo := 3;
   State := 'dsBrowse';
   PendingField := -1;
+  AnswersLeft := -1;
 end;
 
 function HelperEscaped(const AText: string): string;
@@ -289,6 +299,12 @@ function TFakeDataSet.Answer(const AExpression: string; AEvaluation: TAtlasVisua
   out AText: string): Boolean;
 begin
   AText := '';
+  if AnswersLeft = 0 then
+  begin
+    AText := FailText;
+    Exit(False);
+  end;
+  Dec(AnswersLeft);
   if AExpression = TAtlasDataSetTable.RowExpression(cDs, Length(Names)) then
   begin
     Result := not RowExpressionFails;
@@ -737,6 +753,73 @@ begin
       mReader.Free;
     end;
     Assert.AreEqual(0, mFake.Moves);
+  finally
+    mFake.Free;
+  end;
+end;
+
+/// <summary>Grund, mit dem das Lesen auf dem Weg AWay endet, wenn nach AAnswers Auswertungen jede scheitert.</summary>
+function ProblemAfter(AWay: TAtlasDataSetWay; AAnswers: Integer; const AFailText: string): string;
+var
+  mFake: TFakeDataSet;
+  mReader: TAtlasDataSetReader;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mFake.Helper := AWay = TAtlasDataSetWay.Helper;
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), AWay, 1, 5);
+    try
+      mFake.AnswersLeft := AAnswers;
+      mFake.FailText := AFailText;
+      ReadAll(mReader, ContextOf(mFake));
+      Result := mReader.Problem;
+    finally
+      mReader.Free;
+    end;
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.FailedReadNamesDebuggerMessage;
+const
+  cMessage = 'Zugriff verletzt';
+begin
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Helper, 1, cMessage), 'zweite Antwort der Hilfs-Unit');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 1, cMessage), 'erste Bewegung');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 2, cMessage), 'erste Zeile');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 3, cMessage), 'zweite Bewegung');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.CurrentOnly, 0, cMessage), 'aktueller Datensatz');
+end;
+
+procedure TAtlasDataSetTableTests.FailedReadWithoutMessageNamesExpression;
+begin
+  // Zeitgrenze oder beschäftigter Debugger: ohne Meldung, das Lesen darf trotzdem nicht vollständig aussehen.
+  Assert.AreEqual('AtlasDataSetRows(DS, 3, 3, 2000)', ProblemAfter(TAtlasDataSetWay.Helper, 1, ''));
+  Assert.AreEqual('DS.MoveBy(-2)', ProblemAfter(TAtlasDataSetWay.Cursor, 1, ''));
+  Assert.AreEqual('DS.Fields[1].DisplayText', ProblemAfter(TAtlasDataSetWay.Cursor, 2, ''));
+  Assert.AreEqual('DS.MoveBy(1)', ProblemAfter(TAtlasDataSetWay.Cursor, 3, ''));
+  Assert.AreEqual('DS.Fields[1].DisplayText', ProblemAfter(TAtlasDataSetWay.CurrentOnly, 0, ''));
+end;
+
+procedure TAtlasDataSetTableTests.FailedProbeAlwaysHasReason;
+var
+  mFake: TFakeDataSet;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mFake.AnswersLeft := 0;
+    Assert.AreEqual('DS.State', Probe(mFake).Problem, 'ohne Meldung');
+    mFake.FailText := 'Undeklarierter Bezeichner: ''DS''';
+    Assert.AreEqual(mFake.FailText, Probe(mFake).Problem, 'Meldung des Debuggers');
+    mFake.AnswersLeft := 4;
+    Assert.AreEqual(mFake.FailText, Probe(mFake).Problem, 'Feldzahl nicht lesbar');
+    mFake.AnswersLeft := 4;
+    mFake.FailText := '';
+    Assert.AreEqual('DS.FieldCount', Probe(mFake).Problem);
+    mFake.AnswersLeft := -1;
+    mFake.Names := nil;
+    Assert.AreEqual('DS.FieldCount = 0', Probe(mFake).Problem, 'keine Felder');
   finally
     mFake.Free;
   end;
