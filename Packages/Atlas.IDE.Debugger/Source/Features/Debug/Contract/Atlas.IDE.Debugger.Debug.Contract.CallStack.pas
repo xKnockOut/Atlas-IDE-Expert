@@ -122,11 +122,25 @@ type
     function Count: Integer;
   end;
 
+  /// <summary>Gemerkte Suche nach den Quelltexten der Rahmen, auch erfolglose (#4573).</summary>
+  IAtlasDebugSourceCache = interface
+    ['{7D41B6E8-52C9-4A3F-9E07-B1F8C6A2D354}']
+    /// <summary>Ergebnis der Suche nach AFileName; APath = '': gesucht und nicht gefunden. False, wenn noch nicht
+    /// gesucht wurde.</summary>
+    function TryGet(const AFileName: string; out APath: string): Boolean;
+    /// <summary>Merkt das Ergebnis der Suche nach AFileName; APath = '': nicht gefunden.</summary>
+    procedure Put(const AFileName, APath: string);
+    /// <summary>Vergisst alle Ergebnisse.</summary>
+    procedure Clear;
+  end;
+
   /// <summary>Logik des Aufrufstapels für das Hosting.</summary>
   IAtlasDebugCallStackLogic = interface
     ['{530E3D72-2B79-4D7E-8877-AD07EC3B204D}']
     /// <summary>Neue, leere Stapelhistorie (TAtlasDebugStackHistory).</summary>
     function NewStackHistory: IAtlasDebugStackHistory;
+    /// <summary>Neuer, leerer Speicher für gesuchte Quelltexte (TAtlasDebugSourceCache).</summary>
+    function NewSourceCache: IAtlasDebugSourceCache;
     /// <summary>Routine aus der Kopfzeile („Unit1.TForm1.Button1Click(Self=$02A3F2C0)“ →
     /// „Unit1.TForm1.Button1Click“).</summary>
     function RoutineOf(const AHeader: string): string;

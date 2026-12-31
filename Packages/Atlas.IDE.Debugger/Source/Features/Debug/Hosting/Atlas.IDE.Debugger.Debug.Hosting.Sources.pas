@@ -3,7 +3,8 @@
 /// Quelltexte der Rahmen eines Aufrufstapels (#517, #578):
 ///   - Resolve: Die IDE nennt im Stapel oft nur den Dateinamen. Atlas nimmt
 ///     einen vorhandenen absoluten Pfad, sonst die gleichnamige Datei aus den
-///     Dateien der Projektgruppe; Ergebnisse je Sitzung zwischengespeichert.
+///     Dateien der Projektgruppe; Ergebnisse, auch „nicht gefunden“, je Sitzung
+///     zwischengespeichert.
 ///   - OwnCode: Ordner der Projekte der Gruppe und debug.ownCodeFolders.
 ///   - MarkFrames: Pfad auflösen und Own setzen.
 /// Clear zu Beginn einer Debug-Sitzung und nach geänderten Einstellungen.
@@ -13,13 +14,12 @@ unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
 interface
 
 uses
-  System.Classes,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugSources = class
   private class var
-    FCache: TStringList;
+    FCache: IAtlasDebugSourceCache;
     FOwnCode: TAtlasDebugOwnCode;
     FOwnCodeReady: Boolean;
   public
@@ -42,6 +42,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   ToolsAPI;
 
@@ -151,15 +152,13 @@ begin
   end;
   if FCache = nil then
   begin
-    FCache := TStringList.Create;
-    FCache.CaseSensitive := False;
+    FCache := TAtlasDebugCallStackSlot.Get.NewSourceCache;
   end;
-  if FCache.IndexOfName(AFileName) >= 0 then
+  if not FCache.TryGet(AFileName, Result) then
   begin
-    Exit(FCache.Values[AFileName]);
+    Result := FindInGroup(ExtractFileName(AFileName));
+    FCache.Put(AFileName, Result);
   end;
-  Result := FindInGroup(ExtractFileName(AFileName));
-  FCache.Values[AFileName] := Result;
 end;
 
 class procedure TAtlasIdeDebugSources.Clear;
@@ -174,7 +173,7 @@ end;
 
 class procedure TAtlasIdeDebugSources.Release;
 begin
-  FreeAndNil(FCache);
+  FCache := nil;
   FOwnCodeReady := False;
   FOwnCode.Folders := nil;
 end;
