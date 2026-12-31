@@ -11,7 +11,7 @@
 ///   je VMT gilt der erste, dessen Selbstzeiger passt.
 /// - TAtlasObjectCountCompare stellt zwei Zählungen gegenüber: Zuwächse oben, Filter nach Teil des Namens.
 /// Gelesen wird über IAtlasProcessMemory (Atlas.IDE.Debugger.Debug.Contract, in der IDE
-/// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter), gezeigt in
+/// Atlas.IDE.Debugger.Debug.Internals.ProcessMemory), gezeigt in
 /// Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.ObjectCount;
 

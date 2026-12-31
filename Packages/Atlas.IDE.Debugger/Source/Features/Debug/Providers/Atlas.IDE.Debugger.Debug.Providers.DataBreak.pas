@@ -1,4 +1,4 @@
-﻿/// <summary>Logik des Anhaltens bei Datenänderung für das Hosting, umgesetzt mit den Internals des Features
+﻿/// <summary>Logik von „Anhalten bei Datenzugriff“ (#870) für das Hosting, umgesetzt mit den Internals des Features
 /// (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.DataBreak;
 

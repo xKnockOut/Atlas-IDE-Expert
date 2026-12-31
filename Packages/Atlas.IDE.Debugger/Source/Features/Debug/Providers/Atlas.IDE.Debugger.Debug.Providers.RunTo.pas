@@ -29,13 +29,14 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
   Atlas.IDE.Debugger.Debug.Internals.RunTo;
 
 { TAtlasRunToLogic }
 
 function TAtlasRunToLogic.CodeLine(const AText: string; ALine: Integer): Boolean;
 begin
-  Result := TAtlasRunTo.CodeLine(AText, ALine);
+  Result := TAtlasCodeBlocks.CodeLine(AText, ALine);
 end;
 
 function TAtlasRunToLogic.CodeOf(AValue: string): IAtlasRunToCode;

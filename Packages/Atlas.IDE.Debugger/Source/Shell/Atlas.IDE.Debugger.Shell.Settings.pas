@@ -44,9 +44,6 @@ type
     /// <summary>debug.callStackWindow (#843): Fenster „Aufrufstapel“ des aktuellen Threads mit lesbaren Parametern,
     /// zugeklappten Bibliotheksrahmen, Suche, Kopieren und Vergleich mit dem letzten Halt.</summary>
     DebugCallStackWindow: Boolean;
-    /// <summary>debug.threadsInSource (#852): beim Halt im Rand jeder Zeile, an der andere Threads stehen, ein
-    /// Zeichen mit Anzahl; Threads markieren.</summary>
-    DebugThreadsInSource: Boolean;
     /// <summary>debug.asyncOrigin (#859, experimentell): Herkunft von TThread.Queue, Synchronize und TTask merken und
     /// beim Halt in der eingereihten Methode zeigen.</summary>
     DebugAsyncOrigin: Boolean;
@@ -74,7 +71,6 @@ begin
   AIo.Flag('DebugLeakReport', AValues.DebugLeakReport);
   AIo.Flag('DebugParallelStacks', AValues.DebugParallelStacks);
   AIo.Flag('DebugCallStackWindow', AValues.DebugCallStackWindow);
-  AIo.Flag('DebugThreadsInSource', AValues.DebugThreadsInSource);
   AIo.Flag('DebugAsyncOrigin', AValues.DebugAsyncOrigin);
 end;
 

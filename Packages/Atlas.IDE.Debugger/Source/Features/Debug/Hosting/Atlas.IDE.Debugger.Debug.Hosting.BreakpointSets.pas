@@ -43,18 +43,19 @@ type
     FBusy: Boolean;
     FActiveName: string;
     FBranch: string;
-    // Stellen der Sätze für SetNamesAt: Schlüssel Datei|Zeile, Wert die Namen mit Zeilenumbruch getrennt.
+    /// <summary>Stellen der Sätze für SetNamesAt; Aufbau siehe IAtlasBreakpointSetsLogic.FillPlaces.</summary>
     FPlaces: TStringList;
     FPlacesAt: UInt64;
     /// <summary>Liest die Orte der Haltepunkte der Sätze im Projektordner neu.</summary>
     class procedure ReadPlaces; static;
     /// <summary>Ordner des aktiven Projekts in AFolder; False ohne Projekt.</summary>
     class function ProjectFolder(out AFolder: string): Boolean; static;
-    /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert.</summary>
+    /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert; meldet unbrauchbare Dateien.</summary>
     class function LoadSets(const AFolder: string): TAtlasBreakpointSetList; static;
     /// <summary>Alle Quelltext-Haltepunkte mit Anker in AEntries; False ohne Haltepunkte.</summary>
     class function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean; static;
-    /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive entfernt zuvor alle übrigen Haltepunkte.</summary>
+    /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive schaltet die Haltepunkte anderer Sätze
+    /// aus.</summary>
     class procedure Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer; AExclusive: Boolean;
       const APrefix: string); static;
     /// <summary>Name und Branch im Dialog erfragen; False bei Abbrechen oder unbrauchbarem Namen.</summary>
@@ -93,12 +94,9 @@ type
 implementation
 
 uses
-  System.IOUtils,
-  System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Files.DataFile,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Switches,
   Atlas.ToolsApi.Files.Service,
@@ -245,32 +243,13 @@ end;
 
 class function TAtlasIdeBreakpointSets.LoadSets(const AFolder: string): TAtlasBreakpointSetList;
 var
-  mFiles: TArray<string>;
-  mFile, mJson: string;
-  mSet: TAtlasBreakpointSet;
+  mUnusable: TArray<string>;
+  mName: string;
 begin
-  Result := nil;
-  if not TDirectory.Exists(TAtlasDebugBreakpointSetsSlot.Get.Folder(AFolder)) then
+  Result := TAtlasDebugBreakpointSetsSlot.Get.NewStore(AFolder).Load(mUnusable);
+  for mName in mUnusable do
   begin
-    Exit;
-  end;
-  mFiles := TDirectory.GetFiles(TAtlasDebugBreakpointSetsSlot.Get.Folder(AFolder), '*.json');
-  TArray.Sort<string>(mFiles);
-  for mFile in mFiles do
-  begin
-    if not TAtlasDataFile.TryRead(mFile, mJson) then
-    begin
-      Continue;
-    end;
-    if TAtlasDebugBreakpointSetsSlot.Get.Parse(mJson, AFolder, TPath.GetFileNameWithoutExtension(mFile), mSet) then
-    begin
-      Result := Result + [mSet];
-    end
-    else
-    begin
-      FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetUnreadable,
-        [TPath.GetFileNameWithoutExtension(mFile)]));
-    end;
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetUnreadable, [mName]));
   end;
 end;
 
@@ -320,19 +299,12 @@ end;
 
 class function TAtlasIdeBreakpointSets.WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean;
 var
-  mFile: string;
+  mError: string;
 begin
-  mFile := TAtlasDebugBreakpointSetsSlot.Get.FileFor(AFolder, ASet.Name);
-  try
-    ForceDirectories(ExtractFileDir(mFile));
-    TAtlasDataFile.Write(mFile, TAtlasDebugBreakpointSetsSlot.Get.ToJson(ASet, AFolder));
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [ASet.Name, E.Message]));
-      Result := False;
-    end;
+  Result := TAtlasDebugBreakpointSetsSlot.Get.NewStore(AFolder).Save(ASet, mError);
+  if not Result then
+  begin
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [ASet.Name, mError]));
   end;
 end;
 
@@ -562,8 +534,6 @@ begin
   end;
 end;
 
-{ Branch-Wechsel }
-
 class procedure TAtlasIdeBreakpointSets.SwitchSet;
 var
   mFolder: string;
@@ -593,22 +563,17 @@ var
   mFolder: string;
   mSets: TAtlasBreakpointSetList;
   mIndex: Integer;
-  mFile: string;
+  mError: string;
 begin
   if not Choose(TAtlasBreakpointSetMode.Delete, mFolder, mSets, mIndex) then
   begin
     Exit;
   end;
-  mFile := TAtlasDebugBreakpointSetsSlot.Get.FileFor(mFolder, mSets[mIndex].Name);
-  try
-    TFile.Delete(mFile);
-  except
-    on E: Exception do
-    begin
-      FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [mSets[mIndex].Name,
-        E.Message]));
-      Exit;
-    end;
+  if not TAtlasDebugBreakpointSetsSlot.Get.NewStore(mFolder).Delete(mSets[mIndex].Name, mError) then
+  begin
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [mSets[mIndex].Name,
+      mError]));
+    Exit;
   end;
   if SameText(FActiveName, mSets[mIndex].Name) then
   begin

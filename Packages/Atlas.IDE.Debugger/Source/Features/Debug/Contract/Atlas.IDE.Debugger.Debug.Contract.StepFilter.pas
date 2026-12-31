@@ -4,7 +4,7 @@
 /// Schrittfilter beim Hineinspringen (#850) als Vertrag für Logik und Hosting (#3093): Routine, Urteil, Optionen,
 /// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik IAtlasDebugStepFilterLogic. Gerechnet
 /// wird in Atlas.IDE.Debugger.Debug.Internals.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
-/// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 interface
@@ -119,8 +119,8 @@ type
 
   /// <summary>Antworten des Servers je Datei und Zeile, für eine Debug-Sitzung.</summary>
   IAtlasStepRoutineCache = interface
-    /// <summary>Gemerkte Routine an AFileName, Zeile ALine; False ohne.</summary>
     ['{E06B8C14-27D5-4A9F-B3E1-58C2D90F4A73}']
+    /// <summary>Gemerkte Routine an AFileName, Zeile ALine; False ohne.</summary>
     function TryGet(const AFileName: string; ALine: Integer; out ARoutine: TAtlasStepRoutine): Boolean;
     /// <summary>Merkt ARoutine für AFileName und ALine.</summary>
     procedure Add(const AFileName: string; ALine: Integer; const ARoutine: TAtlasStepRoutine);
@@ -129,10 +129,6 @@ type
     /// <summary>Anzahl der gemerkten Routinen.</summary>
     function Count: Integer;
   end;
-
-  /// <summary>Optionen aus den Einstellungen debug.stepFilters, .kinds und .patterns.</summary>
-  TAtlasStepOptionsOf = reference to function(AEnabled: Boolean; const AKinds, APatterns: string):
-    TAtlasStepFilterOptions;
 
   /// <summary>Logik des Schrittfilters für das Hosting.</summary>
   IAtlasDebugStepFilterLogic = interface

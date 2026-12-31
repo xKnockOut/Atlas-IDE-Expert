@@ -144,8 +144,7 @@ type
     procedure ListDblClick(Sender: TObject);
     /// <summary>Enter springt, Strg+C kopiert.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
-    /// steht.</summary>
+    /// <summary>Zeichnet die Zeile in der Farbe ihrer Art.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
     /// <summary>Zeichnet eine Teilzelle in der Farbe ihrer Art.</summary>

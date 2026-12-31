@@ -8,7 +8,7 @@
 /// Bedienelemente in weitere Zeilen um, statt rechts abgeschnitten zu werden;
 /// Knöpfe und Chips sind so breit wie ihr Text.
 /// Die Liste zeigt, was die IDE-Schicht mit SetRows liefert; Suche, Chips und
-/// Gruppierung wendet der Frame selbst an (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel).
+/// Gruppierung wendet der Frame selbst an (IAtlasBreakpointListLogic).
 /// Befehle gehen mit den gewählten Zeilen an die IDE-Schicht (On…), die die
 /// Haltepunkte der IDE ändert und danach SetRows mit dem neuen Stand ruft.
 /// Tasten in der Liste: Enter Eigenschaften der IDE, Leertaste ein/aus, Entf
@@ -28,7 +28,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 
 type
@@ -187,6 +188,7 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.FilterBar,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 {$R *.dfm}
@@ -937,7 +939,7 @@ begin
   end;
   mGrouping := CurrentGrouping;
   mShown := ShownRows;
-  mGroups := TAtlasBreakpointView.Group(FState.Rows, mShown, mGrouping);
+  mGroups := TAtlasDebugBreakpointTagsSlot.Get.List.Group(FState.Rows, mShown, mGrouping);
   FState.Filling := True;
   FControls.List.Items.BeginUpdate;
   try
@@ -1114,7 +1116,7 @@ end;
 
 function TAtlasDebugBreakpointsFrame.ShownRows: TArray<Integer>;
 begin
-  Result := TAtlasBreakpointView.Filter(FState.Rows, FControls.Search.Text, CurrentFilters);
+  Result := TAtlasDebugBreakpointTagsSlot.Get.List.Filter(FState.Rows, FControls.Search.Text, CurrentFilters);
 end;
 
 function TAtlasDebugBreakpointsFrame.CurrentGrouping: TAtlasBreakpointGrouping;

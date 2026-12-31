@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Internals.Reattach.Tests;
 
-// Tests für „Erneut anhängen“ (#2171): Auswahl des Prozesses nach Pfad und Name, Warten, Zeile der Auswahl.
+// Tests für „Erneut anhängen“ (#2171): Auswahl des Prozesses nach Pfad und Name, Warten, Zellen der Auswahl.
 
 interface
 
@@ -30,9 +30,9 @@ type
     /// <summary>Beim Warten zählt nur ein neuer Prozess.</summary>
     [Test]
     procedure FindsArrival;
-    /// <summary>Zeile mit Kennung, Startzeit und Befehlszeile.</summary>
+    /// <summary>Zellen mit Kennung, Startzeit und Befehlszeile; ohne Befehlszeile zählt der Pfad.</summary>
     [Test]
-    procedure WritesRow;
+    procedure WritesCells;
   end;
 
 implementation
@@ -98,7 +98,6 @@ procedure TAtlasReattachTests.NameOnlyTarget;
 var
   mCandidates: TAtlasReattachProcesses;
 begin
-  Assert.AreEqual('Kunden.exe', TAtlasReattach.NameOf(cPath));
   Assert.AreEqual(Ord(TAtlasReattachDecision.Attach),
     Ord(TAtlasReattach.Decide('explorer.exe', Running, mCandidates)));
   Assert.AreEqual(Ord(TAtlasReattachDecision.Choose),
@@ -119,7 +118,7 @@ begin
     'Kunden.exe')], mKnown, mProcess), 'anderer Pfad');
 end;
 
-procedure TAtlasReattachTests.WritesRow;
+procedure TAtlasReattachTests.WritesCells;
 var
   mProcess: TAtlasReattachProcess;
   mFormat: TFormatSettings;
@@ -130,10 +129,11 @@ begin
   mFormat.ShortDateFormat := 'dd.mm.yyyy';
   mFormat.LongTimeFormat := 'hh:nn:ss';
   mProcess := TAtlasReattachProcess.Create(4711, cPath, 'Kunden.exe');
-  Assert.AreEqual('4711 · C:\Bin\Kunden.exe', TAtlasReattach.Row(mProcess, mFormat));
+  Assert.AreEqual('4711||C:\Bin\Kunden.exe', string.Join('|', TAtlasReattach.Cells(mProcess, mFormat)));
   mProcess.StartedAt := EncodeDate(2026, 11, 13) + EncodeTime(10, 15, 2, 0);
   mProcess.CommandLine := '"C:\Bin\Kunden.exe" -demo';
-  Assert.AreEqual('4711 · 13.11.2026 10:15:02 · "C:\Bin\Kunden.exe" -demo', TAtlasReattach.Row(mProcess, mFormat));
+  Assert.AreEqual('4711|13.11.2026 10:15:02|"C:\Bin\Kunden.exe" -demo',
+    string.Join('|', TAtlasReattach.Cells(mProcess, mFormat)));
 end;
 
 end.

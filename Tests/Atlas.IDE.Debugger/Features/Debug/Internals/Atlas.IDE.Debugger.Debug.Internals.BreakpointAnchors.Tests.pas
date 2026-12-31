@@ -96,7 +96,7 @@ procedure TAtlasBreakpointAnchorsTests.UnchangedTextKeeps;
 var
   mResult: TAtlasAnchorResult;
 begin
-  mResult := TAtlasBreakpointAnchors.Follow(cSource, Item(cSource, cWriteLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(cSource), Item(cSource, cWriteLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Keep), Ord(mResult.Step));
   Assert.AreEqual(cWriteLine, mResult.Line);
 end;
@@ -107,7 +107,7 @@ var
   mResult: TAtlasAnchorResult;
 begin
   mText := StringReplace(cSource, 'implementation' + #10, 'implementation' + #10 + Blank(cInserted), []);
-  mResult := TAtlasBreakpointAnchors.Follow(mText, Item(cSource, cWriteLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(mText), Item(cSource, cWriteLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Move), Ord(mResult.Step));
   Assert.AreEqual(cWriteLine + cInserted, mResult.Line);
 end;
@@ -119,7 +119,7 @@ var
 begin
   mText := StringReplace(cSource, 'procedure Speichere;', 'procedure Sichere;', []);
   mText := StringReplace(mText, 'implementation' + #10, 'implementation' + #10 + Blank(2), []);
-  mResult := TAtlasBreakpointAnchors.Follow(mText, Item(cSource, cWriteLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(mText), Item(cSource, cWriteLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Move), Ord(mResult.Step));
   Assert.AreEqual(cWriteLine + 2, mResult.Line);
 end;
@@ -132,7 +132,7 @@ begin
   // Eine zweite Routine mit derselben Zeile „Lies;“ davor: Der Haltepunkt bleibt in Lade.
   mText := StringReplace(cSource, 'procedure Lade;',
     'procedure Vorher;' + #10 + 'begin' + #10 + '  Lies;' + #10 + 'end;' + #10 + #10 + 'procedure Lade;', []);
-  mResult := TAtlasBreakpointAnchors.Follow(mText, Item(cSource, cReadLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(mText), Item(cSource, cReadLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Move), Ord(mResult.Step));
   Assert.AreEqual(cReadLine + 5, mResult.Line);
 end;
@@ -144,7 +144,7 @@ var
 begin
   mText := StringReplace(cSource, '  Schreibe;' + #10, '', []);
   mText := StringReplace(mText, 'implementation' + #10, 'implementation' + #10 + Blank(3), []);
-  mResult := TAtlasBreakpointAnchors.Follow(mText, Item(cSource, cWriteLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(mText), Item(cSource, cWriteLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Orphan), Ord(mResult.Step));
   // Vorschlag: gleicher Abstand im Rumpf von Speichere (jetzt die Zeile „end;“).
   Assert.AreEqual(cWriteLine + 3, mResult.Line);
@@ -156,7 +156,7 @@ var
   mResult: TAtlasAnchorResult;
 begin
   mText := StringReplace(cSource, '  Schreibe;', '  Schreibe(True);', []);
-  mResult := TAtlasBreakpointAnchors.Follow(mText, Item(cSource, cWriteLine));
+  mResult := TAtlasBreakpointAnchors.Follow(TAtlasMethodAnchorText.Create(mText), Item(cSource, cWriteLine));
   Assert.AreEqual(Ord(TAtlasAnchorStep.Keep), Ord(mResult.Step));
   Assert.AreEqual(cWriteLine, mResult.Line);
 end;

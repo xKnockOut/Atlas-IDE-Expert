@@ -1,7 +1,7 @@
 ﻿/// <summary>„Nächste Anweisung hier“ als Datentypen, Verträge und Logik für das Hosting (#871, #3093).</summary>
 /// <remarks>
 /// Prüfen, Folge und Zieladresse rechnet Atlas.IDE.Debugger.Debug.Internals.NextStatement; das Hosting erreicht das
-/// über IAtlasNextStatementLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// über IAtlasNextStatementLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
 interface

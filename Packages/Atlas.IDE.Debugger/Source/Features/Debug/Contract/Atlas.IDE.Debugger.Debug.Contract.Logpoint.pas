@@ -1,9 +1,10 @@
-﻿/// <summary>Logpunkte als Datentypen, Verträge und Logik: Vorlage lesen, Haltepunkt planen, Meldungen
-/// zusammenführen.</summary>
+﻿/// <summary>Logpunkte als Datentypen und Verträge für das Hosting: Vorlage, Haltepunkt, Eingaben, Meldungen.
+/// </summary>
 /// <remarks>
 /// Logpunkte (#583) als Datentypen und Verträge für Logik und Hosting (#3093). Vorlage lesen, Haltepunkt planen und
-/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Internals.Logpoint; das Hosting erreicht das über
-/// IAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Internals.Logpoint, die Eingaben je Zeile merkt
+/// Atlas.IDE.Debugger.Debug.Internals.LogpointInputs; das Hosting erreicht das über
+/// IAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 interface
@@ -53,6 +54,33 @@ type
     PassCount: Integer;
   end;
 
+  /// <summary>Eingabe eines Logpunkts, wie der Dialog sie nimmt.</summary>
+  TAtlasLogpointInput = record
+    Text: string;
+    Condition: string;
+    PassCount: Integer;
+    /// <summary>Werte als Zahlenreihe aufzeichnen (#2552).</summary>
+    RecordValues: Boolean;
+    /// <summary>Name der Reihe; '' = Text des Logpunkts.</summary>
+    SeriesName: string;
+  end;
+
+  /// <summary>Gemerkte Eingaben der Logpunkte je Datei und Zeile (0-basiert), solange die IDE läuft.</summary>
+  IAtlasLogpointInputs = interface
+    ['{3DCE7538-E626-443B-984A-CFCEC9CCB239}']
+    /// <summary>Merkt AInput für AFileName, Zeile ALine; ersetzt eine frühere Eingabe.</summary>
+    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
+    /// <summary>Vergisst die Eingabe zu AFileName, Zeile ALine.</summary>
+    procedure Remove(const AFileName: string; ALine: Integer);
+    /// <summary>Vergisst alle Eingaben.</summary>
+    procedure Clear;
+    /// <summary>Eingabe zu AFileName, Zeile ALine; False ohne.</summary>
+    function TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+    /// <summary>Eingabe des Logpunkts am Ort APlace („Unit1.pas:12“, wie in der Ausgabe), wenn er Werte
+    /// aufzeichnet (#2552); False sonst. Bei gleichnamigen Dateien gilt der erste.</summary>
+    function TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
+  end;
+
   /// <summary>Führt Meldung und ausgewerteten Wert eines Logpunkts zu einer Zeile zusammen.</summary>
   IAtlasLogpointMerger = interface
     ['{2F7A9C41-6B0E-4D35-8E12-C4A6B9D3E057}']
@@ -73,6 +101,12 @@ type
     /// <summary>Eigenschaften des Haltepunkts zu ATemplate; APlace z. B. "Unit1.pas:12".</summary>
     function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
       APassCount: Integer): TAtlasLogpointPlan;
+    /// <summary>Ort für Meldung und Titel zu ALine (0-basiert): "Unit1.pas:12".</summary>
+    function PlaceOf(const AFileName: string; ALine: Integer): string;
+    /// <summary>Text der Vorlage aus Meldung und Ausdruck eines Haltepunkts, Gegenstück zu Build.</summary>
+    function TemplateOf(const AMessage, AExpression, APrefix: string): string;
+    /// <summary>Leerer Speicher für die Eingaben.</summary>
+    function NewInputs: IAtlasLogpointInputs;
     /// <summary>Neues Zusammenführen für das Präfix.</summary>
     function NewMerger(AValue: string): IAtlasLogpointMerger;
   end;
