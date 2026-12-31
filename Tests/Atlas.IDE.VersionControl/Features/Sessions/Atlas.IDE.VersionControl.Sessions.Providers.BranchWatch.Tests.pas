@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.Tests;
+﻿unit Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch.Tests;
 
 // Beobachtung des Branchs für die Arbeitssitzung (#513): eine Frage je Takt, Wechsel und losgelöster HEAD, ohne
 // Arbeitskopie, andere Projektgruppe, Antwort nach der Freigabe. Die Versionsverwaltung ist eine Attrappe.
@@ -9,14 +9,14 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch;
+  Atlas.IDE.VersionControl.Sessions.Contract.BranchWatch;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
   TAtlasBranchSessionWatchTests = class
   private
-    FWatch: TAtlasBranchSessionWatch;
+    FWatch: IAtlasBranchSessionWatch;
     FVcs: TObject;
     FVcsRef: IAtlasVersionControl;
     FGroup: string;
@@ -102,6 +102,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.VersionControl.Repository.Null,
+  Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch,
   Atlas.Tests.Files;
 
 type
@@ -187,7 +188,7 @@ end;
 
 procedure TAtlasBranchSessionWatchTests.TearDown;
 begin
-  FreeAndNil(FWatch);
+  FWatch := nil;
   FWork := nil;
   FDone := nil;
   FVcsRef := nil;
@@ -422,7 +423,7 @@ procedure TAtlasBranchSessionWatchTests.AnswerAfterFreeIsDropped;
 begin
   FWatch.Tick;
   TakeLog;
-  FreeAndNil(FWatch);
+  FWatch := nil;
   Answer;
   Assert.AreEqual('', TakeLog);
 end;

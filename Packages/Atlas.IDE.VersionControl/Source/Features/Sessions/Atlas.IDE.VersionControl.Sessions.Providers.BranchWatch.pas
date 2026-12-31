@@ -12,39 +12,18 @@
 /// - Ohne Arbeitskopie meldet der erste Takt das einmal; danach ruht er bis zur nächsten Projektgruppe oder bis Reset,
 ///   etwa nach geänderten Einstellungen der Versionsverwaltung.
 /// Eine Antwort nach der Freigabe zählt nicht (Modulregel 3 in docs/Architektur.md). Nur im Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch;
+unit Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch;
 
 interface
 
 uses
-  System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Switches;
+  Atlas.VersionControl.Repository.Switches,
+  Atlas.IDE.VersionControl.Sessions.Contract.BranchWatch;
 
 type
-  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
-  TAtlasBranchWatchRun = reference to function(const AWork, ADone: TProc): Boolean;
-  /// <summary>Antwort zur Projektgruppe AGroup: Branch ABranch, '' ohne; AHasRepository: Gibt es eine
-  /// Arbeitskopie?</summary>
-  TAtlasBranchWatchFound = reference to procedure(const AGroup: string; AHasRepository: Boolean;
-    const ABranch: string);
-
-  /// <summary>Zugänge der Beobachtung zur IDE, zur Versionsverwaltung und zum Ablauf.</summary>
-  TAtlasBranchWatchServices = record
-    /// <summary>Datei der geöffneten Projektgruppe bzw. des Projekts; '' ohne.</summary>
-    Group: TFunc<string>;
-    /// <summary>Versionsverwaltung zu einem Ordner; nil, solange der Dienst noch nicht läuft.</summary>
-    VcsFor: TFunc<string, IAtlasVersionControl>;
-    /// <summary>Läuft im Hintergrund.</summary>
-    Run: TAtlasBranchWatchRun;
-    /// <summary>Vor jeder Frage: Stand des Editors zur Projektgruppe aufnehmen.</summary>
-    Look: TProc<string>;
-    /// <summary>Antwort auf die Frage.</summary>
-    Found: TAtlasBranchWatchFound;
-  end;
-
   /// <summary>Beobachtet den Branch der geöffneten Projektgruppe.</summary>
-  TAtlasBranchSessionWatch = class
+  TAtlasBranchSessionWatch = class(TInterfacedObject, IAtlasBranchSessionWatch)
   private type
     /// <summary>Fragen an eine Arbeitskopie; lebt, bis auch die letzte Antwort da ist.</summary>
     TQuestion = class(TInterfacedObject)
@@ -97,16 +76,16 @@ type
     constructor Create(const AServices: TAtlasBranchWatchServices);
     /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Ein Takt.</summary>
+    /// <inheritdoc/>
     procedure Tick;
-    /// <summary>Die Einstellungen der Versionsverwaltung haben sich geändert: Der nächste Takt sucht die Arbeitskopie
-    /// der Projektgruppe neu. Die Projektgruppe selbst bleibt, der Ablauf behält seinen Stand.</summary>
+    /// <inheritdoc/>
     procedure Reset;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Text.Uris;
 
 /// <summary>Name der Sitzung zu AHead: Git der Branch, SVN der ganze Pfad im Repository. Der Branch allein nennt

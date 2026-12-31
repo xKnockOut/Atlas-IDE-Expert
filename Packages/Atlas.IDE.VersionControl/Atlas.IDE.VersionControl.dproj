@@ -138,6 +138,7 @@
         <DCCReference Include="Source\Features\Sessions\Internals\Atlas.IDE.VersionControl.Sessions.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Contract.pas"/>
         <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Contract.Flow.pas"/>
+        <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Contract.BranchWatch.pas"/>
         <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Store.pas"/>
         <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Flow.pas"/>
         <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Plan.pas"/>
@@ -145,7 +146,7 @@
         <DCCReference Include="Source\Features\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles.pas"/>
         <DCCReference Include="Source\Features\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Notice.pas"/>
-        <DCCReference Include="Source\Features\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.pas"/>
+        <DCCReference Include="Source\Features\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch.pas"/>
         <DCCReference Include="Source\Features\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\Branching\Atlas.IDE.VersionControl.Branching.Providers.Plan.pas"/>
         <DCCReference Include="Source\Features\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Settings.pas"/>

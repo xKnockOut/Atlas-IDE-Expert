@@ -2773,7 +2773,7 @@ Atlas.IDE.VersionControl.Sessions.Store.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Folds.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Texts.Tests
-Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.Tests
+Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.InterfaceCost.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.Model.Tests
