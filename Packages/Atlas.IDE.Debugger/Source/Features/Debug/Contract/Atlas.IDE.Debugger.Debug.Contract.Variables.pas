@@ -5,7 +5,7 @@
 /// Hosting (#3093): Reiter, Antwort des Servers, Bindungen, die Suche (IAtlasVariableSearch) und die Ablage der
 /// Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Variables, .VariablesFlow,
 /// .WatchScopes und .WatchStore; das Hosting erreicht diese Logik über IAtlasDebugVariablesLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 interface
@@ -94,8 +94,8 @@ type
 
   /// <summary>Suche im Fenster „Variablen“ nach Name oder Wert, auf Wunsch auch in Unterelementen.</summary>
   IAtlasVariableSearch = interface
-    /// <summary>Lesezugriff für Text.</summary>
     ['{2EFB1A3B-7B41-437B-85D5-D27739FDBF58}']
+    /// <summary>Lesezugriff für Text.</summary>
     function GetText: string;
     /// <summary>Lesezugriff für Mode.</summary>
     function GetMode: TAtlasVariableSearchMode;
@@ -145,8 +145,8 @@ type
 
   /// <summary>Überwachte Ausdrücke je Projekt samt Bindung.</summary>
   IAtlasWatchStore = interface
-    /// <summary>Lesezugriff für Limit.</summary>
     ['{DC2248FA-10CF-4734-BBE4-9BF45BE75F28}']
+    /// <summary>Lesezugriff für Limit.</summary>
     function GetLimit: Integer;
     /// <summary>AExpression (getrimmt) mit AScope vorn; schon da: unverändert. True, wenn er neu ist.</summary>
     function Add(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;

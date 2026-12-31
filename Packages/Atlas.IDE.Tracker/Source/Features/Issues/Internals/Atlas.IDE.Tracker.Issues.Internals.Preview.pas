@@ -1,15 +1,15 @@
-﻿/// <summary>Entscheidungen des Fensters „Atlas-Issue“ ohne VCL: Verlauf, Abzeichen, Bilder, Zeiten und
-/// Behebungen.</summary>
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Issue“ ohne VCL: Verlauf, Abzeichen, Kommentare, Bilder,
+/// Behebungen, Laden und Öffnen.</summary>
 /// <remarks>
 /// Entscheidungen des Fensters „Atlas-Issue“ (#1264) ohne VCL und Open Tools
 /// API, damit sie ohne Fenster testbar sind:
 /// - TAtlasIssueHistory: Verlauf Zurück/Vor (Alt+Links/Alt+Rechts), höchstens
-///   MaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge, eine neue
+///   cMaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge, eine neue
 ///   Kennung (Projektwechsel, #2434) benennt die Einträge des Issues um.
 /// - TAtlasIssuePreview.Badges: Felder als Abzeichen in fester Reihenfolge
 ///   (Zustand, Priorität, Typ, Zuständig, Sprint/Meilenstein, Labels, erstellt,
 ///   aktualisiert).
-/// - Kommentare: neueste unten, die ShownComments neuesten offen, ältere
+/// - Kommentare: neueste unten, die cShownComments neuesten offen, ältere
 ///   eingeklappt („12 ältere Kommentare“). Aus einer Meldung (#1271) öffnet
 ///   das Fenster am ersten neuen Kommentar (CommentAt); liegt er bei den
 ///   eingeklappten, klappen sie auf.
@@ -83,7 +83,7 @@ type
     class function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>; static;
     /// <summary>Anzahl eingeklappter älterer Kommentare (0, wenn AExpanded).</summary>
     class function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer; static;
-    /// <summary>Kommentar zum Anker einer Meldung (#1271, UTC): der erste, der höchstens AnchorSlackMs vor AAnchor
+    /// <summary>Kommentar zum Anker einer Meldung (#1271, UTC): der erste, der höchstens cAnchorSlackMs vor AAnchor
     /// angelegt wurde (Aktivität und Kommentar tragen nicht immer dieselbe Millisekunde); ohne passenden der
     /// letzte. -1 ohne Kommentare oder ohne Anker.</summary>
     class function CommentAt(const AComments: TArray<TAtlasTrackerComment>; AAnchor: TDateTime): Integer; static;

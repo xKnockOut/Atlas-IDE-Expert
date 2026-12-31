@@ -361,7 +361,7 @@ begin
     cPullsPart + '/' + IntToStr(APull.Number) + '/requested_reviewers', mBody, mIgnored, mFailure);
 end;
 
-/// <summary>Offenen Pull Request mit Kopf AHead suchen: False mit APull (Existing bzw. Fehler), wenn nichts
+/// <summary>Offenen Pull Request unter der Adresse AUrl suchen: False mit APull (Existing bzw. Fehler), wenn nichts
 /// anzulegen ist.</summary>
 function NoneOpen(const ACall: TAtlasTrackerCall; const AUrl: string; out APull: TAtlasTrackerPullResult): Boolean;
 var

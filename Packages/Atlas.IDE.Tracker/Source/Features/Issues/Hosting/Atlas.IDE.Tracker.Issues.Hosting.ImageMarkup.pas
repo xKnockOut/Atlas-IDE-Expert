@@ -2,7 +2,7 @@
 /// <remarks>
 ///   [Rechteck] [Pfeil] [Schwärzen] [Rückgängig]            [Übernehmen] [Abbrechen]
 ///   Bild, auf Fenstergröße verkleinert; Ziehen mit der Maus legt eine Form an.
-/// - Rechteck und Pfeil in Rot (LineWidth Pixel), Schwärzen füllt deckend
+/// - Rechteck und Pfeil in Rot (cLineWidth Pixel), Schwärzen füllt deckend
 ///   schwarz (für vertrauliche Daten); im Bild selbst, nicht als Ebene, damit
 ///   nichts Geschwärztes mitgesendet wird.
 /// - Formen in Bildkoordinaten (TAtlasMarkupShape); Apply zeichnet sie erst bei
@@ -114,7 +114,8 @@ uses
   Atlas.Vcl.Controls.PaintSurface,
   System.Math,
   System.UITypes,
-  Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const

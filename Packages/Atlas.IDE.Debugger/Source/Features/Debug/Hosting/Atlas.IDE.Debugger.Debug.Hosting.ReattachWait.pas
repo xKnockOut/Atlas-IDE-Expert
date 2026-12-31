@@ -3,7 +3,7 @@
 /// <remarks>
 /// Erneut anhängen (#2171): Warten auf den Start eines Programms in einem
 /// Hintergrundthread. Fragt alle AIntervalMs die Prozesse mit dem Namen der
-/// EXE ab (TAtlasIdeDebugProcesses.Named, nur Pfade) und meldet den ersten
+/// EXE ab (IAtlasDebugReattachLogic.Named, nur Pfade) und meldet den ersten
 /// neuen mit passendem Pfad (TAtlasReattach.Arrival) über TAtlasMainThread an
 /// AOnFound; danach endet der Thread. Prozesse, die beim Anlegen schon liefen,
 /// zählen nicht. Terminate weckt ihn sofort; der Besitzer gibt ihn mit Free
@@ -45,8 +45,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Processes;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 { TAtlasIdeReattachWaiter }
 
@@ -60,7 +59,7 @@ begin
   FOnFound := AOnFound;
   FWake := TEvent.Create(nil, True, False, '');
   // Stand beim Beginn: Diese Prozesse laufen schon und zählen nicht als Start.
-  FKnown := FLogic.Pids(TAtlasIdeDebugProcesses.Named(FName, False));
+  FKnown := FLogic.Pids(FLogic.Named(FName, False));
   inherited Create(False);
 end;
 
@@ -79,7 +78,7 @@ begin
   try
     while not Terminated do
     begin
-      if FLogic.Arrival(FTarget, TAtlasIdeDebugProcesses.Named(FName, False), FKnown, mProcess) then
+      if FLogic.Arrival(FTarget, FLogic.Named(FName, False), FKnown, mProcess) then
       begin
         Report(mProcess.Pid);
         Exit;

@@ -1,8 +1,8 @@
 ﻿/// <summary>Rückfragen und Zwischenablage für die Steuerung des Trackers; ohne Fenster antwortet eine stille
 /// Fassung.</summary>
 /// <remarks>
-/// Rückfragen und Zwischenablage für die Steuerung des Trackers (#3093): Die Logik fragt über IAtlasTrackerPrompts,
-/// das Fenster (Hosting) zeigt die Abfrage. Ohne Fenster (Tests) antwortet eine stille Fassung mit „Nein“.</remarks>
+/// Die Logik fragt über IAtlasTrackerPrompts (#3093), das Fenster (Hosting) zeigt die Abfrage. Ohne Fenster (Tests)
+/// lautet die Antwort „Nein“.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Prompts;
 
 interface

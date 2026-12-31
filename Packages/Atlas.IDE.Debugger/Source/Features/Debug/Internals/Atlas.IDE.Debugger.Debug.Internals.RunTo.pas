@@ -1,19 +1,17 @@
-﻿/// <summary>Bis hier ausführen per Klick, Kern ohne IDE: Codezeilen erkennen und Haltepunkte zwischenzeitlich
-/// abschalten.</summary>
+﻿/// <summary>Bis hier ausführen per Klick, Kern ohne IDE: Haltepunkte zwischenzeitlich abschalten und
+/// zurücksetzen.</summary>
 /// <remarks>
 /// Bis hier ausführen per Klick (#851), Kern ohne IDE:
-/// - CodeLine: Steht an einer Zeile ausführbarer Code? Näherung aus dem Text:
-///   nur zwischen begin (bzw. asm) und end des Rumpfs einer Routine oder einer
-///   lokalen Routine, ohne Leer- und Kommentarzeilen und ohne Zeilen, die nur
-///   aus begin, end, try, finally, except, else, repeat, then oder do
-///   bestehen. begin und end eines Rumpfs selbst zählen (dort setzt auch die
-///   IDE ihre blauen Punkte).
+/// - Codezeilen: Ob an einer Zeile ausführbarer Code steht, liest
+///   Atlas.IDE.Debugger.Debug.Internals.CodeBlocks; TAtlasRunToCode merkt dafür
+///   den zerlegten Text.
 /// - Haltepunkte überspringen: ToDisable nennt die aktiven Haltepunkte außer
 ///   am Ziel. Was Atlas für einen Lauf ändert (Ziel angelegt oder
 ///   eingeschaltet, andere ausgeschaltet), hält TAtlasRunToState fest; als JSON
 ///   (ToJson/Parse) übersteht es einen Absturz der IDE und wird beim nächsten
 ///   Start zurückgesetzt.
-/// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe cOnceGroup.</remarks>
+/// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe
+///   cAtlasRunToOnceGroup.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.RunTo;
 
 interface
@@ -25,20 +23,12 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
 type
+  /// <summary>Regeln für „Bis hier ausführen“ und der gemerkte Zustand der Haltepunkte; hält selbst keinen
+  /// Zustand.</summary>
   TAtlasRunTo = class
   public const
-    /// <summary>Gruppe der einmaligen Haltepunkte (in der Haltepunktliste der IDE sichtbar).</summary>
-    cOnceGroup = cAtlasRunToOnceGroup;
     cFormat = 1;
   public
-    /// <summary>Ausführbarer Code an ALine (ab 0)? ALines: Zeilen des Textes, APlaces: seine Routinen.</summary>
-    class function CodeLine(const ALines: TArray<string>; const APlaces: TArray<TAtlasMethodPlace>;
-      ALine: Integer): Boolean; overload; static;
-    /// <summary>Steht an ALine (ab 0) ausführbarer Code im Rumpf einer Routine? Näherung aus dem Text.</summary>
-    class function CodeLine(const AText: string; ALine: Integer): Boolean; overload; static;
-    /// <summary>Wörter der Zeilen AFirst..ALast, je Zeile: klein, ohne Kommentare und ohne Inhalt von Strings;
-    /// Namen nach einem Punkt und &amp;Namen zählen nicht. Für „Nächste Anweisung hier“ (#871).</summary>
-    class function CodeWords(const ALines: TArray<string>; AFirst, ALast: Integer): TArray<TArray<string>>; static;
     /// <summary>Gleiche Stelle: Datei ohne Groß-/Kleinschreibung, gleiche Zeile.</summary>
     class function SamePlace(const AFileA: string; ALineA: Integer; const AFileB: string; ALineB: Integer): Boolean;
       static;
@@ -69,264 +59,13 @@ implementation
 
 uses
   System.Math,
-  System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Text.Anchors.Line,
-  Atlas.Text.PathKeys;
-
-{ Code ohne Kommentare }
-
-type
-  {$SCOPEDENUMS ON}
-  TScanState = (Code, Brace, Paren);
-  {$SCOPEDENUMS OFF}
-
-function At(const ALine: string; AIndex: Integer; const APair: string): Boolean;
-begin
-  Result := Copy(ALine, AIndex, Length(APair)) = APair;
-end;
-
-/// <summary>Ende des offenen Blockkommentars ab AIndex suchen; AIndex steht danach dahinter bzw. hinter der Zeile.
-/// </summary>
-procedure SkipComment(const ALine: string; var AIndex: Integer; var AState: TScanState);
-var
-  mClose: string;
-  mEnd: Integer;
-begin
-  mClose := '}';
-  if AState = TScanState.Paren then
-  begin
-    mClose := '*)';
-  end;
-  mEnd := Pos(mClose, ALine, AIndex);
-  if mEnd = 0 then
-  begin
-    AIndex := Length(ALine) + 1;
-    Exit;
-  end;
-  AIndex := mEnd + Length(mClose);
-  AState := TScanState.Code;
-end;
-
-/// <summary>String ab AIndex (auf dem Hochkomma) an AResult hängen; AIndex steht danach dahinter.</summary>
-procedure TakeString(const ALine: string; var AIndex: Integer; var AResult: string);
-var
-  mEnd: Integer;
-begin
-  mEnd := Pos('''', ALine, AIndex + 1);
-  if mEnd = 0 then
-  begin
-    mEnd := Length(ALine);
-  end;
-  AResult := AResult + Copy(ALine, AIndex, mEnd - AIndex + 1);
-  AIndex := mEnd + 1;
-end;
-
-/// <summary>Code von ALine ohne Kommentare; AState trägt offene Blockkommentare in die nächste Zeile.</summary>
-function StripComments(const ALine: string; var AState: TScanState): string;
-var
-  mIndex: Integer;
-begin
-  Result := '';
-  mIndex := 1;
-  while mIndex <= Length(ALine) do
-  begin
-    if AState <> TScanState.Code then
-    begin
-      SkipComment(ALine, mIndex, AState);
-    end
-    else if ALine[mIndex] = '''' then
-    begin
-      TakeString(ALine, mIndex, Result);
-    end
-    else if At(ALine, mIndex, '//') then
-    begin
-      Break;
-    end
-    else if At(ALine, mIndex, '(*') then
-    begin
-      AState := TScanState.Paren;
-      Inc(mIndex, 2);
-    end
-    else
-    begin
-      if ALine[mIndex] = '{' then
-      begin
-        AState := TScanState.Brace;
-      end
-      else
-      begin
-        Result := Result + ALine[mIndex];
-      end;
-      Inc(mIndex);
-    end;
-  end;
-  Result := Trim(Result);
-end;
-
-/// <summary>Nur ein Schlüsselwort ohne Anweisung (begin, end;, try …)?</summary>
-function IsBareKeyword(const ACode: string): Boolean;
-var
-  mCode: string;
-begin
-  mCode := LowerCase(ACode);
-  if mCode.EndsWith(';') then
-  begin
-    mCode := Trim(Copy(mCode, 1, Length(mCode) - 1));
-  end;
-  Result := (mCode = 'begin') or (mCode = 'end') or (mCode = 'try') or (mCode = 'finally') or (mCode = 'except') or
-    (mCode = 'else') or (mCode = 'repeat') or (mCode = 'then') or (mCode = 'do') or (mCode = 'otherwise');
-end;
-
-/// <summary>Wörter von ACode (ohne Inhalt von Strings), klein.</summary>
-function WordsOf(const ACode: string): TArray<string>;
-var
-  mIndex, mStart: Integer;
-  mInString: Boolean;
-begin
-  Result := nil;
-  mInString := False;
-  mIndex := 1;
-  while mIndex <= Length(ACode) do
-  begin
-    if ACode[mIndex] = '''' then
-    begin
-      mInString := not mInString;
-      Inc(mIndex);
-    end
-    else if not mInString and CharInSet(ACode[mIndex], ['A'..'Z', 'a'..'z', '_']) and
-      ((mIndex = 1) or not CharInSet(ACode[mIndex - 1], ['.', '&', '#', '$'])) then
-    begin
-      mStart := mIndex;
-      while (mIndex <= Length(ACode)) and CharInSet(ACode[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
-      begin
-        Inc(mIndex);
-      end;
-      Result := Result + [LowerCase(Copy(ACode, mStart, mIndex - mStart))];
-    end
-    else
-    begin
-      Inc(mIndex);
-    end;
-  end;
-end;
-
-type
-  /// <summary>Blöcke beim Lesen einer Routine, Zeile für Zeile. Rümpfe öffnen begin und asm auf oberster Ebene
-  /// (Routine und lokale Routinen); record, case und try zählen nur für die Tiefe.</summary>
-  TBlockScan = record
-    Depth: Integer;
-    /// <summary>Zeile, in der der offene Rumpf begann; -1 außerhalb eines Rumpfs.</summary>
-    Open: Integer;
-    /// <summary>Hat die zuletzt gelesene Zeile einen Rumpf geöffnet oder geschlossen?</summary>
-    Edge: Boolean;
-    /// <summary>Je offenem Block: Ist es ein Record? Der variante Teil eines Records (case … of) öffnet keinen
-    /// eigenen Block, er endet mit dem end des Records.</summary>
-    Records: TArray<Boolean>;
-    procedure Feed(const ACode: string; ALine: Integer);
-    procedure Enter(const AWord: string; ALine: Integer);
-    procedure Leave;
-    function InRecord: Boolean;
-  end;
-
-{ TBlockScan }
-
-procedure TBlockScan.Feed(const ACode: string; ALine: Integer);
-var
-  mWord: string;
-begin
-  Edge := False;
-  for mWord in WordsOf(ACode) do
-  begin
-    if MatchStr(mWord, ['begin', 'asm', 'try', 'record']) or ((mWord = 'case') and not InRecord) then
-    begin
-      Enter(mWord, ALine);
-    end
-    else if (mWord = 'end') and (Depth > 0) then
-    begin
-      Leave;
-    end;
-  end;
-end;
-
-procedure TBlockScan.Enter(const AWord: string; ALine: Integer);
-begin
-  if (Depth = 0) and ((AWord = 'begin') or (AWord = 'asm')) then
-  begin
-    Open := ALine;
-    Edge := True;
-  end;
-  Inc(Depth);
-  SetLength(Records, Depth);
-  Records[Depth - 1] := AWord = 'record';
-end;
-
-procedure TBlockScan.Leave;
-begin
-  Dec(Depth);
-  SetLength(Records, Depth);
-  Edge := Edge or ((Depth = 0) and (Open >= 0));
-  if Depth = 0 then
-  begin
-    Open := -1;
-  end;
-end;
-
-function TBlockScan.InRecord: Boolean;
-begin
-  Result := (Depth > 0) and Records[Depth - 1];
-end;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks;
 
 { TAtlasRunTo }
-
-class function TAtlasRunTo.CodeLine(const ALines: TArray<string>; const APlaces: TArray<TAtlasMethodPlace>;
-  ALine: Integer): Boolean;
-var
-  mPlace: TAtlasMethodPlace;
-  mState: TScanState;
-  mScan: TBlockScan;
-  mIndex: Integer;
-  mCode: string;
-  mInside: Boolean;
-begin
-  Result := False;
-  if (ALine < 0) or (ALine > High(ALines)) or not TAtlasMethodToggle.BodyAt(APlaces, ALine, mPlace) then
-  begin
-    Exit;
-  end;
-  mState := TScanState.Code;
-  mScan := Default(TBlockScan);
-  mScan.Open := -1;
-  mCode := '';
-  mInside := False;
-  for mIndex := mPlace.FirstLine + 1 to ALine do
-  begin
-    mCode := StripComments(ALines[mIndex], mState);
-    mInside := mScan.Open >= 0;
-    mScan.Feed(mCode, mIndex);
-  end;
-  Result := (mInside or mScan.Edge) and (mCode <> '') and (mScan.Edge or not IsBareKeyword(mCode));
-end;
-
-class function TAtlasRunTo.CodeLine(const AText: string; ALine: Integer): Boolean;
-begin
-  Result := CodeLine(TAtlasLineAnchors.Lines(AText), TAtlasMethodToggle.Places(AText), ALine);
-end;
-
-class function TAtlasRunTo.CodeWords(const ALines: TArray<string>; AFirst, ALast: Integer): TArray<TArray<string>>;
-var
-  mState: TScanState;
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Max(0, ALast - AFirst + 1));
-  mState := TScanState.Code;
-  for mIndex := AFirst to ALast do
-  begin
-    Result[mIndex - AFirst] := WordsOf(StripComments(ALines[mIndex], mState));
-  end;
-end;
 
 class function TAtlasRunTo.SamePlace(const AFileA: string; ALineA: Integer; const AFileB: string;
   ALineB: Integer): Boolean;
@@ -459,7 +198,7 @@ end;
 
 function TAtlasRunToCode.IsCode(ALine: Integer): Boolean;
 begin
-  Result := TAtlasRunTo.CodeLine(FLines, FPlaces, ALine);
+  Result := TAtlasCodeBlocks.CodeLine(FLines, FPlaces, ALine);
 end;
 
 end.

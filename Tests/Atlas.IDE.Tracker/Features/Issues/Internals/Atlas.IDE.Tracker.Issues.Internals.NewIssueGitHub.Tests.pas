@@ -193,6 +193,10 @@ begin
   Assert.IsTrue(TAtlasGitHubNewIssue.ParseContent(cContent, mText));
   Assert.IsTrue(mText.StartsWith('name: Frage' + #10 + 'body:'));
   Assert.IsTrue(mText.EndsWith('label: Ä' + #10), 'UTF-8');
+  // „name: gr“ $FC „n“: kein UTF-8, als ANSI gelesen (#4595); TEncoding.UTF8 wirft dabei in Delphi.
+  Assert.IsTrue(TAtlasGitHubNewIssue.ParseContent('{"encoding":"base64","content":"bmFtZTogZ3L8bg=="}', mText));
+  Assert.IsTrue(mText.StartsWith('name: gr'));
+  Assert.AreEqual(0, Pos(#$FFFD, mText), 'lesbar');
   Assert.IsFalse(TAtlasGitHubNewIssue.ParseContent('{"encoding":"none","content":"x"}', mText));
   Assert.IsFalse(TAtlasGitHubNewIssue.ParseContent('{"encoding":"base64","content":"%%"}', mText));
 end;

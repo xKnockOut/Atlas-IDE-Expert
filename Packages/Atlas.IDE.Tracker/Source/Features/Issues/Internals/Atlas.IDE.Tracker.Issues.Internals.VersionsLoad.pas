@@ -1,8 +1,8 @@
 ﻿/// <summary>Abfrage der Versionen, ohne IDE prüfbar: Lauf im Hintergrund, Stand, Zwischenspeicher und Zeitpunkt der
 /// nächsten Abfrage.</summary>
 /// <remarks>
-/// Die Steuerung in der IDE (Atlas.IDE.Tracker.Issues.Internals.IdeVersions) ruft nur noch Hintergrundarbeiter und
-/// Oberfläche:
+/// Den Hintergrundarbeiter ruft Atlas.IDE.Tracker.Issues.Internals.VersionsQuery, die Oberfläche
+/// Atlas.IDE.Tracker.Issues.Internals.IdeVersions. Hier steht:
 /// - TAtlasTrackerVersionJob: eine Abfrage im Hintergrund, höchstens cTimeoutMs für alles zusammen.
 /// - TAtlasTrackerVersionState: Stand eines Trackers aus der Datei, nach Antwort bzw. Fehler.
 /// - TAtlasTrackerVersionLoad: Zugriff zum Anbieter, Fälligkeit und Datei.
@@ -17,7 +17,8 @@ interface
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Ergebnis einer Abfrage im Hintergrund.</summary>

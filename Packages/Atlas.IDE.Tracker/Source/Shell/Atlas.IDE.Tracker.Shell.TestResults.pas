@@ -9,13 +9,16 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 type
   TAtlasTrackerShellTests = class
   public
-    /// <summary>Startet den Teil mit dem Scope des Moduls und dem Zugang zum Build-Server.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess); static;
+    /// <summary>Startet den Teil mit dem Scope des Moduls, dem Zugang zum Build-Server und den Einstellungen des
+    /// Features.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess;
+      const ASettings: IAtlasIssuesSettings); static;
     /// <summary>Löst zuerst Kachel und Zuhörer, dann die Abfrage (wartet kurz auf den Build-Server).</summary>
     class procedure Stop; static;
     /// <summary>Läuft der Teil?</summary>
@@ -40,7 +43,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.IDE.Tracker.Issues.Providers.Environment,
-  Atlas.IDE.Tracker.Issues.Providers.Settings,
   Atlas.IDE.Tracker.Issues.Providers.TestResults,
   Atlas.IDE.Tracker.Adapters.WelcomeLink,
   Atlas.IDE.Tracker.Adapters.TestActions,
@@ -78,26 +80,29 @@ begin
   Result := TAtlasIdeTestResults.JobOfProject(ACi, ADefaultProvider, AProject);
 end;
 
-/// <summary>Dienste des Features für die Aktionen der Kachel, mit dem Zugang ACiAccess.</summary>
-function ActionServices(const ACiAccess: IAtlasCiAccess): TAtlasTestActionsServices;
+/// <summary>Dienste des Features für die Aktionen der Kachel, mit dem Zugang ACiAccess und den Einstellungen ASettings.
+/// </summary>
+function ActionServices(const ACiAccess: IAtlasCiAccess;
+  const ASettings: IAtlasIssuesSettings): TAtlasTestActionsServices;
 begin
   Result := Default(TAtlasTestActionsServices);
   Result.Access := ACiAccess;
   Result.Environment := TAtlasTrackerEnvironment.Create;
-  Result.Settings := TAtlasIssuesSettingsAccess.Settings;
+  Result.Settings := ASettings;
   Result.FullNames := FullNamesOf;
   Result.JobOf := JobOf;
 end;
 
 { TAtlasTrackerShellTests }
 
-class procedure TAtlasTrackerShellTests.Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess);
+class procedure TAtlasTrackerShellTests.Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess;
+  const ASettings: IAtlasIssuesSettings);
 var
   mServices: TAtlasTestResultsServices;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome;
-  GActions := TAtlasTestResultsActions.Create(GWelcome, ActionServices(ACiAccess), TestsMessage);
+  GActions := TAtlasTestResultsActions.Create(GWelcome, ActionServices(ACiAccess, ASettings), TestsMessage);
   GActionsRef := GActions;
   mServices := Default(TAtlasTestResultsServices);
   mServices.Welcome := GWelcomeRef;

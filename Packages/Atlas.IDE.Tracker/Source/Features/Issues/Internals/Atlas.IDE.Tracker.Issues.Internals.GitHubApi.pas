@@ -1,12 +1,9 @@
-﻿/// <summary>Adressen und Anfragen der GitHub-REST-API ohne Netz (github.com und GitHub Enterprise).</summary>
+﻿/// <summary>Adressen, Inhalte und Senden von Anfragen der GitHub-REST-API (github.com und GitHub Enterprise).</summary>
 /// <remarks>
-/// Adressen und Anfragen der GitHub-REST-API (#765, #1268), ohne Netz und daher
-/// testbar: github.com → https://api.github.com, GitHub Enterprise →
-/// &lt;Server&gt;/api/v3. Der Anbieter (Providers.GitHub), sein Board
-/// (GitHubBoards) und „Issue anlegen“ (NewIssue) bauen ihre Adressen
-/// alle hierauf, damit Enterprise überall gleich behandelt wird. Dazu die
-/// Inhalte schreibender Anfragen (Kommentar, Beschreibung, Labels und
-/// Zuständige) und die Zuordnung von HTTP-Status zu Fehlern.</remarks>
+/// github.com → https://api.github.com, GitHub Enterprise → &lt;Server&gt;/api/v3 (#765, #1268). Alle Units des
+/// Anbieters bauen ihre Adressen hierauf, damit Enterprise überall gleich behandelt wird. Dazu die Inhalte schreibender
+/// Anfragen (Kommentar, Beschreibung, Labels und Zuständige) und die Zuordnung von HTTP-Status zu Fehlern. Gesendet
+/// wird nur über den hereingereichten Transport (IAtlasCiTransport); alles ist daher ohne Netz testbar.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
 
 interface

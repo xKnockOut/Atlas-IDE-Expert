@@ -36,6 +36,9 @@ type
     procedure HistoryUsesRepositoryLines;
     [Test]
     procedure BlameRevisionsAreDistinctAndCommitted;
+    /// <summary>Die ganzen Nachrichten kommen zu den Revisionen aus blame; ohne Versionsverwaltung keine.</summary>
+    [Test]
+    procedure MessagesOfBlameRevisions;
     [Test]
     procedure ShortRevisionAndSubject;
     /// <summary>Ohne bekannte Versionsverwaltung bleibt die Revision unverändert.</summary>
@@ -419,7 +422,7 @@ begin
   mLines[0].Revision := '7';
   mLines[1].Revision := '7';
   mLines[2].Revision := '4';
-  Assert.AreEqual(2, Integer(Length(mRules.BlameRevisions(mLines))));
+  Assert.AreEqual(0, Integer(Length(mRules.Messages(nil, 'a.pas', mLines))), 'ohne Versionsverwaltung');
   Assert.AreEqual('r42', mRules.ShortRevision(TAtlasVcsKind.Svn, '42'));
   Assert.AreEqual('Betreff', mRules.Subject(#10'Betreff'#10'Rest'));
 end;
@@ -505,6 +508,28 @@ begin
     mXml.Free;
     mDiff.Free;
   end;
+end;
+
+procedure TAtlasBlameLinksTests.MessagesOfBlameRevisions;
+var
+  mRunner: TBenchRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mMessages: TArray<TAtlasVcsRevisionMessage>;
+begin
+  mRunner := TBenchRunner.Create;
+  mRunnerRef := mRunner;
+  FillHistory(mRunner, 1);
+  mVcs := TAtlasSvnVersionControl.Create(GetCurrentDir, mRunnerRef, 'svn.exe', 5000, '');
+  SetLength(mLines, 2);
+  mLines[0].Revision := '5000';
+  mLines[1].Revision := '5000';
+  mMessages := TAtlasBlameLinks.Messages(mVcs, IncludeTrailingPathDelimiter(GetCurrentDir) + 'Kunde.pas', mLines);
+  Assert.AreEqual(1, Integer(Length(mMessages)));
+  Assert.AreEqual('5000', mMessages[0].Revision);
+  Assert.IsTrue(mMessages[0].Message.StartsWith('ATL-'), mMessages[0].Message);
+  Assert.AreEqual(0, Integer(Length(TAtlasBlameLinks.Messages(nil, 'Kunde.pas', mLines))));
 end;
 
 procedure TAtlasBlameLinksTests.SvnHistoryOf200RevisionsIsFast;

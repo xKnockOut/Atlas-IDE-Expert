@@ -5,6 +5,7 @@ unit Atlas.IDE.Debugger.Debug.Providers.BreakpointTags;
 interface
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 
 type
@@ -13,12 +14,14 @@ type
   public
     /// <inheritdoc/>
     function Load(AValue: string): IAtlasBreakpointTagStore;
+    /// <inheritdoc/>
+    function List: IAtlasBreakpointListLogic;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointList,
   Atlas.IDE.Debugger.Debug.Internals.BreakpointTags;
 
 { TAtlasBreakpointTagsLogic }
@@ -26,6 +29,11 @@ uses
 function TAtlasBreakpointTagsLogic.Load(AValue: string): IAtlasBreakpointTagStore;
 begin
   Result := TAtlasBreakpointTagStore.Load(AValue);
+end;
+
+function TAtlasBreakpointTagsLogic.List: IAtlasBreakpointListLogic;
+begin
+  Result := TAtlasBreakpointListLogic.Create;
 end;
 
 end.

@@ -216,6 +216,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackComments,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Plugin.CiBuild.Contract;
 
 const

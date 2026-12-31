@@ -193,19 +193,17 @@ begin
   end;
 end;
 
-const
-  cGroupingMembers: array[0..3] of TConfigurationMember<TArchitectureSettings> =
-    ((Key: 'resolution'; Read: ReadResolution),
-    (Key: 'maxShare'; Read: ReadMaxShare), (Key: 'minCohesion'; Read: ReadMinCohesion),
-    (Key: 'foundations'; Read: ReadFoundations));
-
 /// <summary>architecture.grouping: Gruppierung der Teilsysteme (#1366, #1364, #1365, #1367).</summary>
 procedure ReadGrouping(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var AValues: TArchitectureSettings);
 begin
   TConfigurationPart<TArchitectureSettings>.Read(AReader, AValue, 'architecture.grouping',
     [TFlagOption.Create('showResolutionSlider', AValues.GroupingShowResolutionSlider),
-    TFlagOption.Create('keepPrevious', AValues.GroupingKeepPrevious)], [], cGroupingMembers, AValues);
+    TFlagOption.Create('keepPrevious', AValues.GroupingKeepPrevious)], [],
+    [TConfigurationMember<TArchitectureSettings>.Create('resolution', ReadResolution),
+    TConfigurationMember<TArchitectureSettings>.Create('maxShare', ReadMaxShare),
+    TConfigurationMember<TArchitectureSettings>.Create('minCohesion', ReadMinCohesion),
+    TConfigurationMember<TArchitectureSettings>.Create('foundations', ReadFoundations)], AValues);
 end;
 
 /// <summary>Glied "scope".</summary>
@@ -289,11 +287,6 @@ begin
   end;
 end;
 
-const
-  cArchitectureMembers: array[0..5] of TConfigurationMember<TArchitectureSettings> = ((Key: 'scope'; Read: ReadScope),
-    (Key: 'centralUnits'; Read: ReadCentralUnits), (Key: 'exclude'; Read: ReadArchitectureExclude),
-    (Key: 'baseline'; Read: ReadBaseline), (Key: 'failOn'; Read: ReadFailOn), (Key: 'grouping'; Read: ReadGrouping));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadArchitecture(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -303,7 +296,13 @@ begin
   TConfigurationPart<TArchitectureSettings>.Read(AReader, ANode, cSection,
     [TFlagOption.Create('enabled', mValues.Enabled),
     TFlagOption.Create('includeLibraryUnits', mValues.IncludeLibraryUnits),
-    TFlagOption.Create('explainAssignment', mValues.ExplainAssignment)], [], cArchitectureMembers, mValues);
+    TFlagOption.Create('explainAssignment', mValues.ExplainAssignment)], [],
+    [TConfigurationMember<TArchitectureSettings>.Create('scope', ReadScope),
+    TConfigurationMember<TArchitectureSettings>.Create('centralUnits', ReadCentralUnits),
+    TConfigurationMember<TArchitectureSettings>.Create('exclude', ReadArchitectureExclude),
+    TConfigurationMember<TArchitectureSettings>.Create('baseline', ReadBaseline),
+    TConfigurationMember<TArchitectureSettings>.Create('failOn', ReadFailOn),
+    TConfigurationMember<TArchitectureSettings>.Create('grouping', ReadGrouping)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

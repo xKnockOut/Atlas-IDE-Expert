@@ -51,13 +51,13 @@ uses
   System.DateUtils,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.Text.Durations;
 
 const
   /// <summary>Beispiel für eine Kommazahl, neutral geschrieben.</summary>
   cSampleDecimal = '1.5';
-  /// <summary>Zeitraum von null Minuten; TAtlasTimeRounding hat dafür keinen Text.</summary>
+  /// <summary>Zeitraum von null Minuten; TTextDurations hat dafür keinen Text.</summary>
   cNoMinutes = '0m';
   /// <summary>Mittag als Teil eines Tages.</summary>
   cNoon = 0.5;
@@ -138,7 +138,7 @@ begin
   begin
     Result := Result + Format('%dd ', [Days]);
   end;
-  Result := Trim(Result + TAtlasTimeRounding.Presentation(Minutes));
+  Result := Trim(Result + TTextDurations.Presentation(Minutes));
 end;
 
 /// <summary>Zahl ab AIndex lesen, AIndex dahinter und hinter den Leerraum setzen.</summary>
@@ -196,7 +196,7 @@ begin
   mPeriod := Default(TPeriod);
   if Pos(':', mText) > 0 then
   begin
-    Result := TAtlasTimeRounding.ParseDuration(mText, mMinutes);
+    Result := TTextDurations.ParseDuration(mText, mMinutes);
     mPeriod.Minutes := mMinutes;
   end
   else
@@ -345,7 +345,7 @@ begin
     Result := AField.Raw;
     if TryStrToInt(AField.Raw, mMinutes) and (mMinutes > 0) then
     begin
-      Result := TAtlasTimeRounding.DurationText(mMinutes);
+      Result := TTextDurations.DurationText(mMinutes);
     end;
   end;
 end;
@@ -366,7 +366,7 @@ begin
     end
     else if mMinutes > 0 then
     begin
-      Result := TAtlasTimeRounding.Presentation(mMinutes);
+      Result := TTextDurations.Presentation(mMinutes);
     end
     else
     begin

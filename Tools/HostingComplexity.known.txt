@@ -53,7 +53,6 @@ Atlas.IDE.Debugger.Debug.Hosting.Trace TAtlasIdeDebugTrace.FindAction 11
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable TAtlasIdeDebugUnavailable.Describe 12
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts KeyAction 11
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts TAtlasVariablesRowActions.Run 12
-Atlas.IDE.Debugger.Debug.Hosting.Visualizers TAtlasIdeVisualizers.HoverText 13
 Atlas.IDE.Debugger.Debug.Hosting.WhyHere TAtlasIdeDebugWhyHere.PaintLine 11
 Atlas.IDE.Designer.Forms.Hosting.Anchors TAtlasIdeAnchors.Execute 12
 Atlas.IDE.Designer.Forms.Hosting.Arrange TAtlasIdeDesignerArrange.AddFormItems 11

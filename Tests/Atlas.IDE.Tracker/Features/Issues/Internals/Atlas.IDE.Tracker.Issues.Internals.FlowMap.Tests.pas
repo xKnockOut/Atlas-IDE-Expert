@@ -37,6 +37,9 @@ type
     /// <summary>Ohne Antwort auf die erste Abfrage keine Daten, der Fehler aus dem Status.</summary>
     [Test]
     procedure LoadFlowFailsWithoutAccess;
+    /// <summary>Volle Seite mit einem Issue ohne Zustand: Die nächste Seite kommt trotzdem (#4595).</summary>
+    [Test]
+    procedure LoadFlowReadsPageAfterIssueWithoutState;
     /// <summary>Übergänge mit Anzahl, Rückweg im Hauptweg, Anordnung.</summary>
     [Test]
     procedure BuildTransitions;
@@ -158,6 +161,7 @@ function FixtureData: TAtlasFlowData;
 var
   mPage: TAtlasYouTrackFlowPage;
   mKeys: TArray<string>;
+  mDelivered: Integer;
   mIndex: Integer;
 begin
   Result := TAtlasFlowData.Empty;
@@ -168,7 +172,7 @@ begin
   Result.Resolved := mPage.Resolved;
   Assert.IsTrue(TAtlasYouTrackFlow.ParsePage(Fixture('flow-activities-2.json'), '', mPage));
   Result.Changes := Result.Changes + mPage.Changes;
-  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), '', Result.Open));
+  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), '', Result.Open, mDelivered));
   Assert.IsTrue(TAtlasYouTrackFlow.ParseKeys(Fixture('flow-mine.json'), mKeys));
   for mIndex := 0 to High(Result.Open) do
   begin
@@ -267,8 +271,9 @@ end;
 procedure TAtlasTrackerFlowMapTests.ParseOpenIssues;
 var
   mIssues: TArray<TAtlasFlowIssue>;
+  mDelivered: Integer;
 begin
-  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), '', mIssues));
+  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), '', mIssues, mDelivered));
   Assert.AreEqual(Integer(4), Integer(Length(mIssues)));
   Assert.AreEqual('ATL-2', mIssues[0].Key);
   Assert.AreEqual('Zur Prüfung', mIssues[0].State);
@@ -278,9 +283,9 @@ begin
   // StateMachineIssueCustomField zählt als Zustandsfeld.
   Assert.AreEqual('Zurückgestellt', mIssues[2].State);
   // Der Name aus der Einstellung geht vor; passt er zu keinem Feld, entscheidet der Typ.
-  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), 'Priority', mIssues));
+  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), 'Priority', mIssues, mDelivered));
   Assert.AreEqual('Normal', mIssues[0].State);
-  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), 'State', mIssues));
+  Assert.IsTrue(TAtlasYouTrackFlow.ParseOpen(Fixture('flow-open.json'), 'State', mIssues, mDelivered));
   Assert.AreEqual(Integer(4), Integer(Length(mIssues)));
   Assert.AreEqual('Zur Prüfung', mIssues[0].State);
 end;
@@ -334,6 +339,42 @@ begin
   Assert.IsFalse(mData.Truncated);
   // Offene Issues, meine, zwei Seiten Wechsel.
   Assert.AreEqual(Integer(4), Integer(Length(mTransport.Calls)));
+end;
+
+/// <summary>Volle Seite offener Issues ATL-1 bis ATL-500; das erste hat keinen Zustand.</summary>
+function FullOpenPage: string;
+var
+  mNumber: Integer;
+begin
+  Result := '[{"idReadable":"ATL-1","summary":"ohne Zustand","customFields":[]}';
+  for mNumber := 2 to TAtlasYouTrackFlow.cOpenPage do
+  begin
+    Result := Result + Format(',{"idReadable":"ATL-%d","summary":"x","customFields":[{"$type":"StateIssueCustomField",' +
+      '"name":"State","value":{"name":"Open"}}]}', [mNumber]);
+  end;
+  Result := Result + ']';
+end;
+
+procedure TAtlasTrackerFlowMapTests.LoadFlowReadsPageAfterIssueWithoutState;
+var
+  mTransport: TFakeFlowTransport;
+  mKeep: IAtlasCiTransport;
+  mFlow: IAtlasTrackerFlow;
+  mData: TAtlasFlowData;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeFlowTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('/api/activitiesPage', 200, Fixture('flow-activities-2.json'));
+  mTransport.Answer('for%3A%20me', 200, Fixture('flow-mine.json'));
+  mTransport.Answer('$skip=500&', 200, '[{"idReadable":"ATL-501","summary":"x","customFields":[' +
+    '{"$type":"StateIssueCustomField","name":"State","value":{"name":"Open"}}]}]');
+  mTransport.Answer('$skip=0&', 200, FullOpenPage);
+  mFlow := TAtlasYouTrackFlow.Create;
+  Assert.IsTrue(mFlow.LoadFlow(TAtlasFlowRequest.Create(Target, mKeep, '', Day(1, 1), 10000), mData, mError));
+  Assert.AreEqual(Integer(500), Integer(Length(mData.Open)), '499 der ersten Seite und eines der zweiten');
+  Assert.AreEqual('ATL-501', mData.Open[High(mData.Open)].Key);
+  Assert.IsFalse(mData.Truncated);
 end;
 
 procedure TAtlasTrackerFlowMapTests.LoadFlowFailsWithoutAccess;

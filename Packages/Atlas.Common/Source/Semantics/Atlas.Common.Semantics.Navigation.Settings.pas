@@ -98,11 +98,6 @@ begin
   end;
 end;
 
-const
-  cNavigationMembers: array[0..1] of TConfigurationMember<TNavigationSettings> = (
-    (Key: 'impactDepth'; Read: ReadImpactDepth),
-    (Key: 'meaningSynonyms'; Read: ReadMeaningSynonyms));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadNavigation(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -111,7 +106,8 @@ begin
   mValues := TNavigationSettings.From(ASettings);
   TConfigurationPart<TNavigationSettings>.Read(AReader, ANode, cSection,
     [TFlagOption.Create('symbolPath', mValues.SymbolPath), TFlagOption.Create('impact', mValues.Impact)], [],
-    cNavigationMembers, mValues);
+    [TConfigurationMember<TNavigationSettings>.Create('impactDepth', ReadImpactDepth),
+    TConfigurationMember<TNavigationSettings>.Create('meaningSynonyms', ReadMeaningSynonyms)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

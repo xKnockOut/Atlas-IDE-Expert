@@ -25,6 +25,9 @@ type
     procedure AssignedFreeWithNilBecomesFreeAndNil;
     [Test]
     procedure AssignedFreeOtherShapesSilent;
+    /// <summary>#4524: Kommentar oder Direktive im ersetzten Bereich, dann nur melden.</summary>
+    [Test]
+    procedure AssignedFreeWithTriviaHasNoFix;
     [Test]
     procedure RaiseInFinallyReported;
     [Test]
@@ -33,8 +36,20 @@ type
     procedure RedundantParensOnlyWhenEnabled;
     [Test]
     procedure RedundantParensFix;
+    /// <summary>#4588: Klammern ohne Leerzeichen zwischen zwei Wörtern.</summary>
+    [Test]
+    procedure RedundantParensFixKeepsWordsApart;
     [Test]
     procedure RedundantBeginEndFix;
+    /// <summary>#4525: Kommentare im Block bleiben stehen.</summary>
+    [Test]
+    procedure RedundantBeginEndFixKeepsComments;
+    /// <summary>#4525: Ein Zeilenkommentar am Ende verschluckt nicht, was hinter end steht.</summary>
+    [Test]
+    procedure RedundantBeginEndFixAfterLineComment;
+    /// <summary>#4525: Direktive im Block, dann nur melden.</summary>
+    [Test]
+    procedure RedundantBeginEndWithDirectiveHasNoFix;
     [Test]
     procedure RedundantBeginEndKeepsDanglingElse;
     [Test]
@@ -269,6 +284,29 @@ begin
     '  if Assigned(FOnChange) then FOnChange(Self);'));
 end;
 
+procedure TStyleRulesTests.AssignedFreeWithTriviaHasNoFix;
+const
+  cBodies: array[0..3] of string = (
+    '  if Assigned(L) then // Besitzer ist das Formular'#10'    L.Free;',
+    '  if Assigned(L) then {$IFDEF DEBUG} {$ENDIF} L.Free;',
+    '  if Assigned(L) then'#10'  begin'#10'    // vor dem Formular'#10'    L.Free;'#10'    L := nil;'#10'  end;',
+    '  if Assigned(L) then'#10'  begin'#10'    L.Free;'#10'    L := nil; { Neuanlage in Load }'#10'  end;');
+var
+  mBody: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  for mBody in cBodies do
+  begin
+    mFindings := TRuleAssert.Findings(TRedundantAssignedFreeRule.Create, InRoutine('  L: TObject;', mBody));
+    Assert.AreEqual(1, Integer(Length(mFindings)), mBody);
+    Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)), mBody);
+  end;
+  // Ein Kommentar hinter der Anweisung bleibt unberührt.
+  mBody := InRoutine('  L: TObject;', '  if Assigned(L) then L.Free; // fertig');
+  Assert.AreEqual(InRoutine('  L: TObject;', '  L.Free; // fertig'),
+    Fixed(mBody, TRuleAssert.Findings(TRedundantAssignedFreeRule.Create, mBody)));
+end;
+
 procedure TStyleRulesTests.RaiseInFinallyReported;
 var
   mFindings: TArray<TRuleFinding>;
@@ -305,6 +343,65 @@ begin
   mSource := InRoutine('  X: Integer;', '  while (X > 0) do Dec(X);'#10'  X := (A + B);');
   Assert.AreEqual(InRoutine('  X: Integer;', '  while X > 0 do Dec(X);'#10'  X := (A + B);'),
     Fixed(mSource, TRuleAssert.Findings(TRedundantParensRule.Create, mSource, cParensOn)));
+end;
+
+procedure TStyleRulesTests.RedundantParensFixKeepsWordsApart;
+var
+  mSource: string;
+begin
+  mSource := InRoutine('  X: Integer;', '  if(A)then Save;');
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then Save;'),
+    Fixed(mSource, TRuleAssert.Findings(TRedundantParensRule.Create, mSource, cParensOn)));
+  mSource := InRoutine('  X: Integer;', '  while (X > $F)do Dec(X);');
+  Assert.AreEqual(InRoutine('  X: Integer;', '  while X > $F do Dec(X);'),
+    Fixed(mSource, TRuleAssert.Findings(TRedundantParensRule.Create, mSource, cParensOn)));
+  mSource := InRoutine('  X: Integer;', '  X:=(A);');
+  Assert.AreEqual(InRoutine('  X: Integer;', '  X:=A;'),
+    Fixed(mSource, TRuleAssert.Findings(TRedundantParensRule.Create, mSource, cParensOn)));
+end;
+
+/// <summary>ABody nach der Korrektur von redundant-begin-end.</summary>
+function WithoutBeginEnd(const ABody: string): string;
+var
+  mSource: string;
+begin
+  mSource := InRoutine('  X: Integer;', ABody);
+  Result := Fixed(mSource, TRuleAssert.Findings(TRedundantBeginEndRule.Create, mSource, cBeginEndOn));
+end;
+
+procedure TStyleRulesTests.RedundantBeginEndFixKeepsComments;
+begin
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  // Grund'#10'    Save(X);'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    // Grund'#10'    Save(X);'#10'  end;'));
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X, { leer } 0);'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X, { leer } 0);'#10'  end;'));
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X); // Grund'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X); // Grund'#10'  end;'));
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then Save(X) { Grund } else Load;'),
+    WithoutBeginEnd('  if A then begin Save(X); { Grund } end else Load;'));
+end;
+
+procedure TStyleRulesTests.RedundantBeginEndFixAfterLineComment;
+begin
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X) // Grund'#10' else Load;'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X); // Grund'#10'  end else Load;'));
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X) // Grund'#10'  else Load;'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X); // Grund'#10'  end'#10'  else Load;'));
+  // Ohne Semikolon hinter der Anweisung bleibt das hinter end.
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X) // Grund'#10';'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X) // Grund'#10'  end;'));
+  Assert.AreEqual(InRoutine('  X: Integer;', '  if A then'#10'  Save(X); // Grund'#10' Load;'),
+    WithoutBeginEnd('  if A then'#10'  begin'#10'    Save(X); // Grund'#10'  end; Load;'));
+end;
+
+procedure TStyleRulesTests.RedundantBeginEndWithDirectiveHasNoFix;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TRedundantBeginEndRule.Create, InRoutine('  X: Integer;',
+    '  if A then'#10'  begin'#10'    {$IFDEF DEBUG}'#10'    Save(X);'#10'    {$ENDIF}'#10'  end;'), cBeginEndOn);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
 end;
 
 procedure TStyleRulesTests.RedundantBeginEndFix;

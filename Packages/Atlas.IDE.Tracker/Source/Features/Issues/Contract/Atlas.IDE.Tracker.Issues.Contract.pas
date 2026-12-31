@@ -88,6 +88,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Contract.IssueNotify;
 
@@ -859,19 +860,6 @@ type
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
   end;
 
-  /// <summary>Übergang einer Zustandsmaschine (Workflow von YouTrack, #1569, #2122): Ereignis mit Kennung und
-  /// Anzeigename.</summary>
-  TAtlasTrackerTransition = record
-    /// <summary>Kennung des Ereignisses ("in-progress"); '' = kein Übergang.</summary>
-    Id: string;
-    /// <summary>Anzeigename ("In Progress", "Beginnen").</summary>
-    Name: string;
-    /// <summary>Übergang mit Kennung AId und Namen AName.</summary>
-    class function Create(const AId, AName: string): TAtlasTrackerTransition; static;
-    /// <summary>Anzeigename, ohne Namen die Kennung.</summary>
-    function Caption: string;
-  end;
-
   /// <summary>Sprint eines Boards, in den „Beginnen“ das Issue aufnimmt (#2128): Namen wie im Befehl des Trackers
   /// (YouTrack „Board“, Name des Boards, Name des Sprints).</summary>
   TAtlasTrackerSprintRef = record
@@ -885,20 +873,6 @@ type
     class function None: TAtlasTrackerSprintRef; static;
     /// <summary>Board und Sprint sind gesetzt.</summary>
     function IsSet: Boolean;
-  end;
-
-  /// <summary>Regeln des Zustandsfeldes eines Issues (#1569, #2122). Steuert eine Zustandsmaschine das Feld
-  /// (YouTrack „StateMachineIssueCustomField“), sind ab dem aktuellen Wert nur die Übergänge in Transitions
-  /// erlaubt.</summary>
-  TAtlasTrackerStateRules = record
-    /// <summary>Das Feld steht unter einer Zustandsmaschine.</summary>
-    StateMachine: Boolean;
-    /// <summary>ID des Feldes am Issue ("82-11"), um einen Übergang auszulösen; '' unbekannt.</summary>
-    FieldId: string;
-    /// <summary>Aktueller Wert des Feldes; '' unbekannt.</summary>
-    Current: string;
-    /// <summary>Übergänge ab dem aktuellen Wert.</summary>
-    Transitions: TArray<TAtlasTrackerTransition>;
   end;
 
   /// <summary>Wo GitHub den Zustand führt (#2134, issues.github.*): ToProject = im Projektfeld „Status“ (Projects
@@ -1553,23 +1527,6 @@ end;
 function TAtlasTrackerWrite.Closes: Boolean;
 begin
   Result := Close in [TAtlasTrackerClose.Completed, TAtlasTrackerClose.NotPlanned, TAtlasTrackerClose.Duplicate];
-end;
-
-{ TAtlasTrackerTransition }
-
-class function TAtlasTrackerTransition.Create(const AId, AName: string): TAtlasTrackerTransition;
-begin
-  Result.Id := AId;
-  Result.Name := AName;
-end;
-
-function TAtlasTrackerTransition.Caption: string;
-begin
-  Result := Name;
-  if Result = '' then
-  begin
-    Result := Id;
-  end;
 end;
 
 { TAtlasTrackerSprintRef }

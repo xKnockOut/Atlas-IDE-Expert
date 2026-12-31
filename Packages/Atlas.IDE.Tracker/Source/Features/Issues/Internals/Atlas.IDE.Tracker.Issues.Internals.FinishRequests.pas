@@ -3,8 +3,10 @@
 /// <remarks>
 /// Prüfung beim Beenden eines Issues (#2053), ohne VCL und Open Tools API: Parameter der Anfragen
 /// atlas/affectedTests und textDocument/diagnostic, ihre Antworten und das Zählen der letzten Testergebnisse.
-/// Gestellt werden die Anfragen in Atlas.IDE.Tracker.Issues.Internals.FinishRun; atlas/changedLines baut und liest
-/// TAtlasChangedLines (Atlas.Plugin.Problems.NewCode).</remarks>
+/// Gestellt werden die Anfragen in Atlas.IDE.Tracker.Issues.Internals.FinishRun (betroffene Tests) und
+/// Atlas.IDE.Tracker.Issues.Internals.FinishFiles (Befunde), die Antwort zu den Tests liest
+/// Atlas.IDE.Tracker.Issues.Internals.FinishTests; atlas/changedLines baut und liest TAtlasChangedLines
+/// (Atlas.Plugin.Problems.NewCode).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.FinishRequests;
 
 interface

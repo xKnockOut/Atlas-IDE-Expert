@@ -46,6 +46,9 @@ type
     /// <summary>#3488: absoluter Pfad hinter in, Korrektur mit ..\.</summary>
     [Test]
     procedure AbsolutePathRelativeFix;
+    /// <summary>#4588: Die Korrektur in der .dproj nennt den Text, auf den sie sich bezieht.</summary>
+    [Test]
+    procedure PathFixInProjectKeepsBaseText;
     [Test]
     procedure AbsolutePathOtherDriveWithoutFix;
     [Test]
@@ -293,6 +296,36 @@ begin
   mFindings := Layout(StringReplace(cLayoutGood, '''Haupt.pas''', '''C:\P\Forms\Haupt.pas''', []));
   Assert.AreEqual('''Forms\Haupt.pas''', mFindings[0].Fixes[0].Edits[0].NewText, 'Unterordner');
   mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.PathFixInProjectKeepsBaseText;
+const
+  cProject = '<Project>'#13#10'    <PropertyGroup>'#13#10'        <MainSource>Kasse.dpr</MainSource>'#13#10 +
+    '    </PropertyGroup>'#13#10'    <ItemGroup>'#13#10 +
+    '        <DCCReference Include="C:\Shared\Hilfen.pas"/>'#13#10'    </ItemGroup>'#13#10'</Project>';
+var
+  mContext: TRuleContext;
+  mFindings: TArray<TRuleFinding>;
+  mOthers: TArray<TRuleFileEdits>;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := cDprFile;
+  mContext.RelativePath := ExtractFileName(cDprFile);
+  mContext.Text := StringReplace(cLayoutGood, '{frmHaupt};', '{frmHaupt},'#13#10 +
+    '  Hilfen in ''C:\Shared\Hilfen.pas'';', []);
+  mContext.ReadFile :=
+    function(const AName: string; out AData: TBytes): Boolean
+    begin
+      Result := SameText(AName, 'Kasse.dproj');
+      AData := TEncoding.UTF8.GetBytes(cProject);
+    end;
+  mFindings := TRuleAssert.ContextFindings(TProjectSourceLayoutRule.Create, mContext, '');
+  mContext := Default(TRuleContext);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  mOthers := mFindings[0].Fixes[0].OtherFiles;
+  Assert.AreEqual(1, Integer(Length(mOthers)));
+  Assert.AreEqual('C:\P\Kasse.dproj', mOthers[0].FileName);
+  Assert.AreEqual(cProject, mOthers[0].BaseText);
 end;
 
 procedure TProjectSourceLayoutTests.AbsolutePathOtherDriveWithoutFix;

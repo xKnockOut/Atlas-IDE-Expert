@@ -86,6 +86,7 @@ uses
   Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
   Editing.Internals.Completion.CreateMethod,
+  Editing.Internals.NestedRoutines.Shared,
   Atlas.Common.Completion.Request,
   Atlas.Common.Semantics.Contract;
 
@@ -453,13 +454,13 @@ var
   mDone: string;
   mOff: TRefactoringContext;
 begin
-  mDone := Applied(cText, TNestedRoutines.ToUnitRoutineTitle, 10, 4);
+  mDone := Applied(cText, ToUnitRoutineTitle, 10, 4);
   Assert.IsTrue(Pos('procedure Lies(var N: Integer; const P: TPunkt);'#10'begin'#10'  N := P.X;', mDone) > 0, mDone);
   Assert.IsTrue(Pos('  Lies(N, P);'#10, mDone) > 0, mDone);
-  Assert.IsTrue(Pos(TNestedRoutines.ToUnitRoutineTitle + '|', Titles(cText, 10, 4, Context)) > 0);
+  Assert.IsTrue(Pos(ToUnitRoutineTitle + '|', Titles(cText, 10, 4, Context)) > 0);
   mOff := Context;
   mOff.Settings.NestedRoutine := False;
-  Assert.AreEqual(0, Pos(TNestedRoutines.ToUnitRoutineTitle, Titles(cText, 10, 4, mOff)));
+  Assert.AreEqual(0, Pos(ToUnitRoutineTitle, Titles(cText, 10, 4, mOff)));
 end;
 
 procedure TEditingRefactoringsTests.CompletionOffersWithItem;

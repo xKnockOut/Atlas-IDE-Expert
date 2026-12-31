@@ -126,7 +126,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
@@ -244,7 +244,7 @@ begin
   FQueue.Clear;
   FPins.NewStop;
   FStop := TAtlasIdeDebugSession.StopCount;
-  FProject := TAtlasIdeEvaluateStore.CurrentProject;
+  FProject := TAtlasIdeDebugCurrentProject.FileName;
   FVisible := Enabled;
   if not FVisible then
   begin
@@ -560,7 +560,7 @@ class procedure TAtlasIdeDebugPins.Act(const AValue: TAtlasDebugValue; const AFi
 begin
   if (FInstance <> nil) and (AAction = cPinAction) then
   begin
-    FInstance.Pin(TAtlasDebugPin.Create(TAtlasIdeEvaluateStore.CurrentProject, AFileName, ALine,
+    FInstance.Pin(TAtlasDebugPin.Create(TAtlasIdeDebugCurrentProject.FileName, AFileName, ALine,
       AValue.Expression));
   end;
 end;

@@ -9,8 +9,10 @@
 /// - TAtlasBlockedPrompt: Rückfrage beim Beginnen „ATL-129 blockiert dieses
 ///   Issue und ist noch offen“ mit „Trotzdem beginnen“, „ATL-129 ansehen“ und
 ///   Abbrechen.
-/// Die Suche nach Issues (#1270) ersetzt später das Kennungsfeld; bis dahin
-/// nimmt es Kennung oder Adresse wie „Issue anzeigen …“.</remarks>
+/// - TAtlasLinkDialogs: diese Dialoge und die Rückfrage zum Sprint
+///   (Hosting.SprintDialog) hinter IAtlasLinkDialogs.
+/// Das Kennungsfeld nimmt Kennung oder Adresse wie „Issue anzeigen …“; was
+/// gültig ist, sagt TAtlasLinkKeyForm.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
 
 interface
@@ -70,7 +72,7 @@ type
   TAtlasIssueLinkDialog = class(TAtlasDialog)
   private
     FKey: string;
-    FProvider: string;
+    FForm: TAtlasLinkKeyForm;
     FDependsOn: TRadioButton;
     FBlocks: TRadioButton;
     FOtherLabel: TLabel;
@@ -86,14 +88,14 @@ type
     /// <summary>Abbrechen.</summary>
     procedure CancelClick(Sender: TObject);
   public
-    /// <summary>AKey: das gezeigte Issue; AProvider: "github" bzw. "youtrack" (Form der Kennung).</summary>
-    constructor CreateDialog(AOwner: TComponent; const AKey, AProvider: string);
+    /// <summary>AKey: das gezeigte Issue; AForm: Beispiel und Lesen der anderen Kennung.</summary>
+    constructor CreateDialog(AOwner: TComponent; const AKey: string; const AForm: TAtlasLinkKeyForm);
     /// <summary>Kennung des anderen Issues; '' ungültig oder das Issue selbst.</summary>
     function OtherKey: string;
     /// <summary>DependsOn oder Blocks.</summary>
     function Kind: TAtlasTrackerLinkKind;
     /// <summary>Zeigt den Dialog modal; True mit Art und Kennung.</summary>
-    class function Execute(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    class function Execute(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean; static;
     /// <summary>Wahl „hängt ab von“.</summary>
     property DependsOnButton: TRadioButton read FDependsOn;
@@ -120,7 +122,7 @@ type
     /// <inheritdoc/>
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
     /// <inheritdoc/>
-    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
     /// <inheritdoc/>
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
@@ -138,8 +140,7 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.SprintDialog,
-  Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Contract.Keys;
+  Atlas.Vcl.Theme.Scaling;
 
 const
   cGap = 8;
@@ -318,7 +319,7 @@ end;
 
 { TAtlasIssueLinkDialog }
 
-constructor TAtlasIssueLinkDialog.CreateDialog(AOwner: TComponent; const AKey, AProvider: string);
+constructor TAtlasIssueLinkDialog.CreateDialog(AOwner: TComponent; const AKey: string; const AForm: TAtlasLinkKeyForm);
 const
   // Reihenfolge der oben ausgerichteten Steuerelemente über ihr Top beim Anlegen.
   cBlocksTop = 100;
@@ -330,7 +331,7 @@ begin
   inherited CreateDialog(AOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkTitle, [AKey]), cDialogWidth);
   BorderIcons := [biSystemMenu];
   FKey := AKey;
-  FProvider := AProvider;
+  FForm := AForm;
 
   FDependsOn := TRadioButton.Create(Self);
   FDependsOn.Parent := Self;
@@ -356,8 +357,7 @@ begin
   TAtlasControlScaling.SetMargins(FOtherLabel, cGap, cGap, cGap, cGap div 2);
   FOtherLabel.Top := FOtherLabel.ScaleValue(cOtherLabelTop);
   FOtherLabel.ShowAccelChar := False;
-  FOtherLabel.Caption := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkKey,
-    [TAtlasTrackerKeys.KeyExample(AProvider)]);
+  FOtherLabel.Caption := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkKey, [AForm.Example]);
 
   FOther := TEdit.Create(Self);
   FOther.Parent := Self;
@@ -412,7 +412,7 @@ end;
 
 function TAtlasIssueLinkDialog.OtherKey: string;
 begin
-  Result := TAtlasTrackerKeys.KeyOf(FProvider, FOther.Text);
+  Result := FForm.KeyOf(FOther.Text);
   if SameText(Result, FKey) then
   begin
     Result := '';
@@ -431,14 +431,14 @@ begin
   end;
 end;
 
-class function TAtlasIssueLinkDialog.Execute(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
-  out AOtherKey: string): Boolean;
+class function TAtlasIssueLinkDialog.Execute(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
 var
   mDialog: TAtlasIssueLinkDialog;
 begin
   AKind := TAtlasTrackerLinkKind.DependsOn;
   AOtherKey := '';
-  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, AKey, AProvider);
+  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, AKey, AForm);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then
@@ -515,10 +515,10 @@ begin
   Result := TAtlasSubtaskDialog.Execute(AParentKey, AProject, ATitle, ADescription);
 end;
 
-function TAtlasLinkDialogs.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
-  out AOtherKey: string): Boolean;
+function TAtlasLinkDialogs.LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
 begin
-  Result := TAtlasIssueLinkDialog.Execute(AKey, AProvider, AKind, AOtherKey);
+  Result := TAtlasIssueLinkDialog.Execute(AKey, AForm, AKind, AOtherKey);
 end;
 
 function TAtlasLinkDialogs.AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;

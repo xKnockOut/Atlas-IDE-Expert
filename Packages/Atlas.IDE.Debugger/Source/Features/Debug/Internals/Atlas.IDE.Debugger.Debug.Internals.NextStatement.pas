@@ -2,8 +2,8 @@
 /// <remarks>
 /// Ausführungspfeil ziehen bzw. „Nächste Anweisung hier“ (#871), Kern ohne IDE:
 /// - Check: Darf die nächste Anweisung von Zeile AFrom auf Zeile ATo (ab 0) gesetzt werden? Erlaubt sind nur Zeilen
-///   mit ausführbarem Code (TAtlasRunTo.CodeLine) im selben innersten Rumpf einer Routine, im selben Teil derselben
-///   try-Blöcke (nicht in einen try-, finally- oder except-Teil hinein oder heraus), nicht in den Rumpf einer
+///   mit ausführbarem Code (TAtlasCodeBlocks.CodeLine) im selben innersten Rumpf einer Routine, im selben Teil
+///   derselben try-Blöcke (nicht in einen try-, finally- oder except-Teil hinein oder heraus), nicht in den Rumpf einer
 ///   anonymen Methode hinein oder heraus und nicht in den Kopf einer for-Schleife mit Zähler (to/downto).
 /// - Effect: Welche Zeilen laufen erneut (Ziel davor) bzw. werden übersprungen (Ziel dahinter)?
 /// - FindAddress: Adresse der Zielzeile nahe beim Befehlszähler; die IDE beantwortet nur „welche Zeile hat diese
@@ -70,7 +70,7 @@ uses
   System.StrUtils,
   Atlas.Text.Anchors.Line,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.Internals.RunTo;
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks;
 
 type
   {$SCOPEDENUMS ON}
@@ -281,7 +281,7 @@ begin
   SetLength(FBlocks, APlace.LastLine - APlace.FirstLine + 1);
   FForHeads := nil;
   SetLength(FForHeads, Length(FBlocks));
-  mWords := Flatten(TAtlasRunTo.CodeWords(FLines, APlace.FirstLine, APlace.LastLine), APlace.FirstLine);
+  mWords := Flatten(TAtlasCodeBlocks.Words(FLines, APlace.FirstLine, APlace.LastLine), APlace.FirstLine);
   mScan := Default(TBodyScan);
   mLine := APlace.FirstLine;
   mDepth := -1;
@@ -334,7 +334,7 @@ begin
   begin
     Result := TAtlasNextStatementVerdict.OutsideRoutine;
   end
-  else if not TAtlasRunTo.CodeLine(FLines, FPlaces, ATo) then
+  else if not TAtlasCodeBlocks.CodeLine(FLines, FPlaces, ATo) then
   begin
     Result := TAtlasNextStatementVerdict.NoCode;
   end

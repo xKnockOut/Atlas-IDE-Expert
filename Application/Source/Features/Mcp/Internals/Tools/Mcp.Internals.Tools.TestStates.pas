@@ -1,6 +1,7 @@
 ﻿/// <summary>Probe, Abbruch und geschätzte Dauer für Werkzeuge, die mehrere Stände bauen und testen.</summary>
 /// <remarks>
-/// Hosted-Feature Mcp: Was find_breaking_commit (#3932) je Aufruf braucht, um Stände zu bauen und zu testen: das
+/// Hosted-Feature Mcp: Was find_breaking_commit und find_breaking_change (#3932) je Aufruf brauchen, um Stände zu
+/// bauen und zu testen: das
 /// Testprojekt, die Probe (Mcp.Internals.TestStates) über Kommandozeile oder laufende IDE, der Abbruchwunsch des Aufrufs
 /// (notifications/cancelled oder geschlossene Eingabe: Der Client ist fort) und die Dauer eines Baus als Schätzung.
 ///
@@ -75,7 +76,7 @@ uses
   Mcp.Internals.TestRuns,
   Mcp.Internals.TestStates,
   Mcp.Internals.TestTools,
-  Mcp.Internals.Tools.Ide,
+  Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.Question;
 
 type

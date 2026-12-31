@@ -1,8 +1,8 @@
 ﻿/// <summary>Meldet die Werkzeuge für Builds und Tests in der Reihenfolge von tools/list an.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), meldet die Werkzeuge für Builds und Tests in der Reihenfolge von
-/// tools/list an; die Werkzeuge selbst stehen in Mcp.Internals.Tools.Build, Mcp.Internals.Tools.TestRun und
-/// Mcp.Internals.Tools.TestDesign.</remarks>
+/// tools/list an; die Werkzeuge selbst stehen in Mcp.Internals.Tools.Build, .TestRun, .TestDesign und
+/// .SelfTest.</remarks>
 unit Mcp.Internals.Tools.BuildTest;
 
 interface

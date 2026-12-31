@@ -1,9 +1,8 @@
 ﻿/// <summary>Entscheidungen der Meldungen zu meinen Issues, ohne IDE prüfbar.</summary>
 /// <remarks>
 /// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
-/// (Atlas.IDE.Tracker.Issues.Internals.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale
-/// und
-/// Einblendung:
+/// (Atlas.IDE.Tracker.Issues.Internals.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter,
+/// Benachrichtigungszentrale und Einblendung:
 /// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung und
 ///   Zugang, ob ein Fehler gemeldet wird.
 /// - Stand nach einer Abfrage: allgemein und eigens für Erwähnungen (#2461); was beide Abfragen nennen, meldet sich

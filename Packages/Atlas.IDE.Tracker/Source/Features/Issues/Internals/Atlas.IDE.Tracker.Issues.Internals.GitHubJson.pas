@@ -1,9 +1,7 @@
 ﻿/// <summary>Einzelne Werte aus Antworten der GitHub-API lesen, ohne Netz.</summary>
 /// <remarks>
-/// Einzelne Werte aus Antworten der GitHub-API (#765) lesen, ohne Netz und
-/// daher testbar. Gemeinsam für den Anbieter (Providers.GitHub), sein Board
-/// (GitHubBoards) und das Lesen der Antworten (GitHubParse).
-/// Personen mit Bild liest GitHubParse; Verlauf und Felder bekommen das als TAtlasGitHubUserReader.</remarks>
+/// Gemeinsam für alle Units, die Antworten von GitHub lesen (#765). Personen mit Bild liest GitHubParse; Verlauf und
+/// Felder bekommen das als TAtlasGitHubUserReader.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
 
 interface

@@ -8,7 +8,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Zählbaustein mit festen Antworten je Abfrage; eine unbekannte Abfrage lehnt er ab wie der Server.

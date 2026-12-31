@@ -12,6 +12,7 @@ unit Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
 interface
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
@@ -24,7 +25,7 @@ type
   private
     FWatches: IAtlasWatchStore;
     FLoaded: Boolean;
-    FWritable: Boolean;
+    FFile: IAtlasDebugUserFile;
     FProject: string;
     /// <summary>Lädt die Ablage beim ersten Aufruf.</summary>
     procedure Load;
@@ -50,7 +51,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
@@ -66,10 +67,12 @@ constructor TAtlasIdeVariablesStore.Create;
 begin
   inherited Create;
   FWatches := TAtlasDebugVariablesSlot.Get.NewWatchStore(cLimit);
+  FFile := TAtlasDebugDialogsSlot.Get.NewUserFile(cFileName);
 end;
 
 destructor TAtlasIdeVariablesStore.Destroy;
 begin
+  FFile := nil;
   FWatches := nil;
   FProject := '';
   inherited Destroy;
@@ -82,7 +85,7 @@ begin
     Exit;
   end;
   FLoaded := True;
-  FWritable := TAtlasIdeEvaluateStore.LoadText(cFileName, What,
+  FFile.Load(What,
     function(const AText: string): Boolean
     begin
       Result := FWatches.LoadFromText(AText);
@@ -91,16 +94,16 @@ end;
 
 procedure TAtlasIdeVariablesStore.Save;
 begin
-  if FWritable then
+  if FFile.Writable then
   begin
-    TAtlasIdeEvaluateStore.SaveText(cFileName, What, FWatches.ToText, FWritable);
+    FFile.Save(What, FWatches.ToText);
   end;
 end;
 
 function TAtlasIdeVariablesStore.SwitchProject(out AProject: string): Boolean;
 begin
   Load;
-  AProject := TAtlasIdeEvaluateStore.CurrentProject;
+  AProject := TAtlasIdeDebugCurrentProject.FileName;
   Result := not SameText(AProject, FProject) or (FProject = '');
   FProject := AProject;
 end;
@@ -114,7 +117,7 @@ end;
 procedure TAtlasIdeVariablesStore.Add(const AExpression: string);
 begin
   Load;
-  if FWatches.Add(TAtlasIdeEvaluateStore.CurrentProject, AExpression, TAtlasWatchScope.Everywhere) then
+  if FWatches.Add(TAtlasIdeDebugCurrentProject.FileName, AExpression, TAtlasWatchScope.Everywhere) then
   begin
     Save;
   end;
@@ -123,7 +126,7 @@ end;
 procedure TAtlasIdeVariablesStore.Remove(const AExpression: string);
 begin
   Load;
-  if FWatches.Remove(TAtlasIdeEvaluateStore.CurrentProject, AExpression) then
+  if FWatches.Remove(TAtlasIdeDebugCurrentProject.FileName, AExpression) then
   begin
     Save;
   end;
@@ -132,7 +135,7 @@ end;
 procedure TAtlasIdeVariablesStore.SetScope(const AExpression: string; const AScope: TAtlasWatchScope);
 begin
   Load;
-  if FWatches.SetScope(TAtlasIdeEvaluateStore.CurrentProject, AExpression, AScope) then
+  if FWatches.SetScope(TAtlasIdeDebugCurrentProject.FileName, AExpression, AScope) then
   begin
     Save;
   end;

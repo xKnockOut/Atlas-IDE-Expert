@@ -26,12 +26,9 @@ uses
 type
   TAtlasDataBreak = class
   public const
-    cCommand = cAtlasDataBreakCommand;
     cKindNames: array[TAtlasDataKind] of string = ('sql', 'http');
     /// <summary>Mehr SQL-Parameter wertet Atlas nicht aus.</summary>
     cMaxParams = 20;
-    /// <summary>Ab so vielen Haltepunkten weist Atlas auf die Laufzeit hin.</summary>
-    cManyBreakpoints = cAtlasDataBreakManyBreakpoints;
   private
     /// <summary>Eingebaute Klasse AName (Groß-/Kleinschreibung egal) mit ihren Ausdrücken; False für
     /// unbekannte.</summary>
@@ -46,8 +43,6 @@ type
     /// Empfänger.</summary>
     class function Fill(const ATemplate, AReceiver: string; AIndex: Integer): string; static;
   public
-    /// <summary>Alle bekannten Klassen in der Reihenfolge der Vorgabe.</summary>
-    class function KnownClasses: TArray<TAtlasDataClass>; static;
     /// <summary>Klassen aus den Einträgen der Einstellung; unbekannte ohne Art landen in ASkipped.</summary>
     class function Classes(const AEntries: TArray<TAtlasDataBreakClassEntry>;
       out ASkipped: TArray<string>): TArray<TAtlasDataClass>; static;
@@ -246,17 +241,6 @@ begin
   end;
   AKind := TAtlasDataKind.Sql;
   Result := False;
-end;
-
-class function TAtlasDataBreak.KnownClasses: TArray<TAtlasDataClass>;
-var
-  mKnown: TKnownClass;
-begin
-  Result := nil;
-  for mKnown in cKnown do
-  begin
-    Result := Result + [FromKnown(mKnown)];
-  end;
 end;
 
 class function TAtlasDataBreak.Classes(const AEntries: TArray<TAtlasDataBreakClassEntry>;

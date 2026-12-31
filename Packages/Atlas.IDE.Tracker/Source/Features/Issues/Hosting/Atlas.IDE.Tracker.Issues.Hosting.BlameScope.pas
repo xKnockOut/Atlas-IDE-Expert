@@ -1,8 +1,7 @@
 ﻿/// <summary>„Issues zu dieser Methode“: Issues aus den Commits der Methode am Cursor im Ergebnisfenster.</summary>
 /// <remarks>
-/// „Issues zu dieser Methode“ (#1275): listet im Ergebnisfenster alle Issues,
-/// deren Commits die Methode am Cursor (außerhalb einer Methode die Unit)
-/// geändert haben; Klick öffnet die Vorschau, Doppelklick zeigt den Commit.
+/// Listet alle Issues (#1275), deren Commits die Methode am Cursor (außerhalb einer Methode die Unit) geändert haben;
+/// Klick öffnet die Vorschau, Doppelklick zeigt den Commit.
 /// - Teil der Issues in der Zeilenhistorie (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks); von
 ///   hier kommen auch die gemeinsamen Abfragen (Schalter, Muster, Vorschau,
 ///   Zeilen des Puffers).

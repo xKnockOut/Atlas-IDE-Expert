@@ -82,7 +82,8 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 
@@ -321,7 +322,7 @@ type
     Sent: Boolean;
   end;
 
-  TAtlasTrackerEndDialog = class(TAtlasDialog, IAtlasEndView)
+  TAtlasTrackerEndDialog = class(TAtlasDialog)
   private
     FRows: TAtlasEndStepRows;
     FParts: TAtlasEndDialogParts;
@@ -337,7 +338,6 @@ type
     /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
     /// <summary>Senden.</summary>
-
     procedure SendClick(Sender: TObject);
     /// <summary>Name eingetragen: übergeben.</summary>
     procedure AssigneeChange(Sender: TObject);
@@ -367,10 +367,61 @@ type
     procedure SetRules(const ARules: TAtlasTrackerStateRules);
     /// <summary>Benutzer vom Tracker für „Zuständigkeit übergeben an“.</summary>
     procedure SetUsers(const AUsers: TArray<string>);
-    /// <summary>Namen der Feldzeilen (IAtlasEndView).</summary>
+    /// <summary>Namen der Feldzeilen.</summary>
+    function FieldNames: TArray<string>;
+    /// <summary>Zeigt der Dialog den Abschnitt „Zeit“?</summary>
+    function ShowsTime: Boolean;
+    /// <summary>Werte vom Tracker für die Zeile des Feldes AName.</summary>
+    procedure SetFieldValues(const AName: string; const AValues: TArray<string>);
+    /// <summary>Felder des Projekts, damit eine Ablehnung „Feld hinzufügen“ anbieten kann.</summary>
+    procedure SetKnownFields(const ANames: TArray<string>);
+    /// <summary>Arbeitstypen vom Tracker für die Zeile „Zeit“.</summary>
+    procedure SetWorkTypes(const ATypes: TArray<string>);
+    /// <summary>Zeiterfassung im Projekt aus: „Zeit“ abgewählt und gesperrt.</summary>
+    procedure SetTimeOff;
+    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf binden; nil = einfaches Feld.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
+    /// <summary>Abschnitte nach geänderten Rechten sperren bzw. freigeben (#2437).</summary>
+    procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+    /// <summary>Änderung nach den Feldern, auch den gesperrten; ohne sie: Plan.</summary>
+    function Change: TAtlasTrackerWrite;
+    /// <summary>Modal zeigen; True, wenn nach „Senden“ alles geschrieben ist. AOutcome trägt Plan und Fortschritt
+    /// auch nach Abbrechen. ARules: Entscheidungen des Kommentarfelds. APrepare (darf nil sein) bekommt die Ansicht
+    /// vor dem Zeigen und kann Werte nachladen (SetUsers, SetFieldValues, SetWorkTypes).</summary>
+    class function Execute(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
+      const ARules: IAtlasCommentRules; const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome):
+      Boolean; static;
+    /// <summary>Meldet das Senden.</summary>
+    property OnSend: TAtlasTrackerEndSendEvent read FOnSend write FOnSend;
+    /// <summary>Abschnitte „Zeit“ und Felder (#2123).</summary>
+    property Rows: TAtlasEndStepRows read FRows;
+    /// <summary>Senden war erfolgreich.</summary>
+    property Sent: Boolean read FRun.Sent;
+    /// <summary>Wird gesendet?</summary>
+    property Sending: Boolean read FRun.Sending;
+    /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
+    property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
+    /// <summary>Steuerelemente.</summary>
+    property Parts: TAtlasEndDialogParts read FParts;
+  end;
+
+  /// <summary>Der Dialog als IAtlasEndView: nach Forget wirkungslos.</summary>
+  TAtlasEndDialogView = class(TInterfacedObject, IAtlasEndView)
+  private
+    FDialog: TAtlasTrackerEndDialog;
+  public
+    /// <summary>Ansicht des Dialogs ADialog.</summary>
+    constructor Create(ADialog: TAtlasTrackerEndDialog);
+    /// <inheritdoc/>
     function FieldNames: TArray<string>;
     /// <inheritdoc/>
     function ShowsTime: Boolean;
+    /// <inheritdoc/>
+    procedure SetUsers(const AUsers: TArray<string>);
+    /// <inheritdoc/>
+    procedure SetStates(const AStates: TArray<string>);
+    /// <inheritdoc/>
+    procedure SetRules(const ARules: TAtlasTrackerStateRules);
     /// <inheritdoc/>
     procedure SetFieldValues(const AName: string; const AValues: TArray<string>);
     /// <inheritdoc/>
@@ -379,30 +430,12 @@ type
     procedure SetWorkTypes(const ATypes: TArray<string>);
     /// <inheritdoc/>
     procedure SetTimeOff;
-    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf binden; nil = einfaches Feld.</summary>
+    /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
-    /// <summary>Änderung nach den Feldern, auch den gesperrten; ohne sie: Plan.</summary>
-    function Change: TAtlasTrackerWrite;
-    /// <summary>Modal zeigen; True, wenn nach „Senden“ alles geschrieben ist. AOutcome trägt Plan und Fortschritt
-    /// auch nach Abbrechen. APrepare (darf nil sein) passt das Fenster vorher an und kann Werte nachladen
-    /// (SetUsers, SetFieldValues, SetWorkTypes).</summary>
-    class function Execute(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
-      const APrepare: TProc<TAtlasTrackerEndDialog>; out AOutcome: TAtlasTrackerEndOutcome): Boolean; static;
-    /// <summary>Meldet das Senden.</summary>
-    property OnSend: TAtlasTrackerEndSendEvent read FOnSend write FOnSend;
-    /// <summary>Abschnitte „Zeit“ und Felder (#2123).</summary>
-    property Rows: TAtlasEndStepRows read FRows;
-    /// <summary>Senden war erfolgreich.</summary>
-    property Sent: Boolean read FRun.Sent;
-    /// <summary>Wird gesendet?</summary>
-
-    property Sending: Boolean read FRun.Sending;
-    /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
-    property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
-    /// <summary>Steuerelemente.</summary>
-    property Parts: TAtlasEndDialogParts read FParts;
+    /// <summary>Den Dialog vergessen, bevor er freigegeben wird: Werte und Rechte können danach noch kommen.</summary>
+    procedure Forget;
   end;
 
   /// <summary>Beenden- und Zustandsdialog als Fenster (IAtlasWorkflowDialogs).</summary>
@@ -439,7 +472,7 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.Text.Durations;
 
 const
   cGap = 8;
@@ -536,7 +569,7 @@ begin
   mDialog.FParts.Duration.Left := mDialog.ScaleValue(cFieldLeft);
   mDialog.FParts.Duration.Top := 0;
   mDialog.FParts.Duration.Width := mDialog.ScaleValue(cDurationWidth);
-  mDialog.FParts.Duration.Text := TAtlasTimeRounding.ClockText(Int64(TAtlasTimeRounding.Minutes(FTime.Seconds,
+  mDialog.FParts.Duration.Text := TTextDurations.ClockText(Int64(TTextDurations.Minutes(FTime.Seconds,
     FTime.Rounding)) * SecsPerMin);
   mDialog.FParts.WorkType := TAtlasValueBox.Create(mDialog);
   mDialog.FParts.WorkType.Parent := mRow;
@@ -673,7 +706,7 @@ begin
   end
   else if (mParts.BookTime <> nil) and mParts.BookTime.Checked and mParts.BookTime.Enabled then
   begin
-    Result := TAtlasTimeRounding.ParseDuration(mParts.Duration.Text, mMinutes) and (mMinutes > 0);
+    Result := TTextDurations.ParseDuration(mParts.Duration.Text, mMinutes) and (mMinutes > 0);
     APlan.Time := TAtlasTrackerWorkItem.Create(mMinutes, FTime.Date, mParts.WorkType.Value, FTime.Text);
   end;
   for mRow in mParts.Fields do
@@ -1535,20 +1568,29 @@ begin
 end;
 
 class function TAtlasTrackerEndDialog.Execute(const ARequest: TAtlasTrackerEndRequest;
-  const AOnSend: TAtlasTrackerEndSendEvent; const APrepare: TProc<TAtlasTrackerEndDialog>;
+  const AOnSend: TAtlasTrackerEndSendEvent; const ARules: IAtlasCommentRules; const APrepare: TAtlasEndPrepared;
   out AOutcome: TAtlasTrackerEndOutcome): Boolean;
 var
   mDialog: TAtlasTrackerEndDialog;
+  mView: TAtlasEndDialogView;
+  mHold: IAtlasEndView;
   mShow: Boolean;
 begin
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, ARequest);
   try
     mDialog.OnSend := AOnSend;
-    if Assigned(APrepare) then
-    begin
-      APrepare(mDialog);
+    mDialog.FParts.Editor.Rules := ARules;
+    mView := TAtlasEndDialogView.Create(mDialog);
+    mHold := mView;
+    try
+      if Assigned(APrepare) then
+      begin
+        APrepare(mHold);
+      end;
+      Result := (mDialog.ShowModal = mrOk) and mDialog.Sent;
+    finally
+      mView.Forget;
     end;
-    Result := (mDialog.ShowModal = mrOk) and mDialog.Sent;
     AOutcome.Plan := mDialog.FRun.Plan;
     AOutcome.Progress := mDialog.FRun.Progress;
     AOutcome.Finished := Result;
@@ -1621,6 +1663,109 @@ begin
   end;
 end;
 
+{ TAtlasEndDialogView }
+
+constructor TAtlasEndDialogView.Create(ADialog: TAtlasTrackerEndDialog);
+begin
+  inherited Create;
+  FDialog := ADialog;
+end;
+
+procedure TAtlasEndDialogView.Forget;
+begin
+  FDialog := nil;
+end;
+
+function TAtlasEndDialogView.FieldNames: TArray<string>;
+begin
+  Result := nil;
+  if FDialog <> nil then
+  begin
+    Result := FDialog.FieldNames;
+  end;
+end;
+
+function TAtlasEndDialogView.ShowsTime: Boolean;
+begin
+  Result := False;
+  if FDialog <> nil then
+  begin
+    Result := FDialog.ShowsTime;
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetUsers(const AUsers: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetUsers(AUsers);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetStates(const AStates: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetStates(AStates);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetRules(const ARules: TAtlasTrackerStateRules);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetRules(ARules);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetFieldValues(const AName: string; const AValues: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetFieldValues(AName, AValues);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetKnownFields(const ANames: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetKnownFields(ANames);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetWorkTypes(const ATypes: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.Rows.SetWorkTypes(ATypes);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetTimeOff;
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetTimeOff;
+  end;
+end;
+
+procedure TAtlasEndDialogView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.BindComment(AAssist, AAudience);
+  end;
+end;
+
+procedure TAtlasEndDialogView.SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetLocks(ALocks);
+  end;
+end;
+
 { TAtlasWorkflowDialogs }
 
 constructor TAtlasWorkflowDialogs.Create(const ACommentRules: IAtlasCommentRules);
@@ -1629,30 +1774,11 @@ begin
   FCommentRules := ACommentRules;
 end;
 
-/// <summary>Dialog vorbereiten: Regeln des Kommentarfelds, dann APrepare der Steuerung. Eigene Routine, damit die
-/// Methodenreferenz nur ihre Parameter hält.</summary>
-function EndPrepare(const ARules: IAtlasCommentRules; const APrepare: TAtlasEndPrepared):
-  TProc<TAtlasTrackerEndDialog>;
-begin
-  Result :=
-    procedure(ADialog: TAtlasTrackerEndDialog)
-    begin
-      ADialog.Parts.Editor.Rules := ARules;
-      if Assigned(APrepare) then
-      begin
-        APrepare(ADialog);
-      end;
-    end;
-end;
-
 function TAtlasWorkflowDialogs.EndIssue(const ARequest: TAtlasTrackerEndRequest;
   const AOnSend: TAtlasTrackerEndSendEvent; const APrepare: TAtlasEndPrepared;
   out AOutcome: TAtlasTrackerEndOutcome): Boolean;
-var
-  mPrepare: TProc<TAtlasTrackerEndDialog>;
 begin
-  mPrepare := EndPrepare(FCommentRules, APrepare);
-  Result := TAtlasTrackerEndDialog.Execute(ARequest, AOnSend, mPrepare, AOutcome);
+  Result := TAtlasTrackerEndDialog.Execute(ARequest, AOnSend, FCommentRules, APrepare, AOutcome);
 end;
 
 function TAtlasWorkflowDialogs.NewStateDialog(const AKey: string; const ACaptions: TArray<string>;

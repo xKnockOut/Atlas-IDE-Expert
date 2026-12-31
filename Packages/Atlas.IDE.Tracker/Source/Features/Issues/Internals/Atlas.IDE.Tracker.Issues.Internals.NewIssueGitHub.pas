@@ -57,7 +57,7 @@ type
     class function ContentsUrl(const ATarget: TAtlasTrackerTarget; const APath: string): string; static;
     /// <summary>Namen der Dateien einer Ordnerliste von …/contents.</summary>
     class function ParseListing(const AText: string): TArray<string>; static;
-    /// <summary>Inhalt einer Datei von …/contents (base64, UTF-8); False ohne.</summary>
+    /// <summary>Inhalt einer Datei von …/contents (base64; UTF-8, sonst ANSI); False ohne.</summary>
     class function ParseContent(const AText: string; out AContent: string): Boolean; static;
     /// <summary>Adresse der offenen Meilensteine; '' ohne Repository.</summary>
     class function MilestonesUrl(const ATarget: TAtlasTrackerTarget): string; static;
@@ -103,6 +103,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
   Atlas.IDE.Tracker.Issues.Internals.IssueForms;
@@ -282,7 +283,9 @@ begin
     begin
       Exit;
     end;
-    AContent := TEncoding.UTF8.GetString(mBytes);
+    // Kein UTF-8: als ANSI, wie eine Vorlage aus der Arbeitskopie. TEncoding.UTF8 wirft dabei in Delphi, und alle
+    // Vorlagen fehlten (#4595).
+    AContent := TAtlasTextFile.Decode(mBytes).Text;
     Result := True;
   finally
     mRoot.Free;

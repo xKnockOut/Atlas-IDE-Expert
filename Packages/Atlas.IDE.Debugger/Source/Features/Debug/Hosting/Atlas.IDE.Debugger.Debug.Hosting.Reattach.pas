@@ -144,7 +144,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
@@ -183,7 +182,7 @@ begin
   mProcess := TAtlasIdeDebugSession.Process;
   if mProcess <> nil then
   begin
-    FAttachedPath := TAtlasIdeDebugProcesses.PathOf(mProcess.ProcessId);
+    FAttachedPath := TAtlasDebugReattachSlot.Get.PathOf(mProcess.ProcessId);
   end;
   HideStatus;
   Remember(FAttachedPath);
@@ -491,7 +490,7 @@ begin
     Exit;
   end;
   case TAtlasDebugReattachSlot.Get.Decide(mTarget,
-    TAtlasIdeDebugProcesses.Named(TAtlasDebugReattachSlot.Get.NameOf(mTarget), True), mCandidates) of
+    TAtlasDebugReattachSlot.Get.Named(TAtlasDebugReattachSlot.Get.NameOf(mTarget), True), mCandidates) of
     TAtlasReattachDecision.Attach:
       AttachTo(mCandidates[0].Pid, mCandidates[0].Name);
     TAtlasReattachDecision.Choose:

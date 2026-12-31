@@ -18,6 +18,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
   Atlas.Plugin.Results.Model;
@@ -32,7 +33,7 @@ type
     /// <summary>Anbieter zum Namen.</summary>
     Provider: TFunc<string, IAtlasTrackerProvider>;
     /// <summary>Transport mit Token (im Hintergrund).</summary>
-    Transport: TAtlasMentionTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasMentionRunHook;
     /// <summary>Zustand von „Meine Issues“.</summary>
@@ -77,7 +78,7 @@ type
     /// <summary>Kennung je Zeile der letzten Liste.</summary>
     FKeys: TArray<string>;
     /// <summary>Im Hintergrund: offene Issues, die AUnit erwähnen.</summary>
-    class function Fetch(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasMentionTransportHook;
+    class function Fetch(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasTrackerTransportHook;
       const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer; static;
     /// <summary>Nimmt „Meine Issues“ einen Filter für ATarget an?</summary>
     function Fits(const ATarget: TAtlasTrackerTarget): Boolean;
@@ -116,7 +117,7 @@ end;
 procedure TAtlasIdeUnitIssues.Show(const ATarget: TAtlasTrackerTarget; const AUnit: string);
 var
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasMentionTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mUnit, mRunning: string;
   mSearch: Integer;
@@ -165,7 +166,7 @@ begin
 end;
 
 class function TAtlasIdeUnitIssues.Fetch(const AProvider: IAtlasTrackerProvider;
-  const ATransport: TAtlasMentionTransportHook; const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer;
+  const ATransport: TAtlasTrackerTransportHook; const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer;
 var
   mCounts: IAtlasTrackerIssueCounts;
 begin
