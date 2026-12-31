@@ -30,9 +30,9 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes,
   System.Types,
   Vcl.Menus,
+  Atlas.IDE.Debugger.Debug.Hosting.Pace,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,

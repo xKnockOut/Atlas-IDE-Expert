@@ -19,6 +19,8 @@ type
     [Test]
     procedure PredefinedForMobile;
     [Test]
+    procedure PredefinedForWindowsOnArm;
+    [Test]
     procedure CompilerVersionOfBds;
     [Test]
     procedure KnowsCompilerSymbols;
@@ -84,6 +86,16 @@ begin
   Assert.IsTrue(Has(TTextDefines.Predefined('iOSSimARM64', 37.0), 'IOSSIMULATOR'));
   Assert.IsTrue(Has(TTextDefines.Predefined('OSXARM64', 37.0), 'CPUARM64'));
   Assert.IsFalse(Has(TTextDefines.Predefined('OSXARM64', 37.0), 'CPUX64'));
+  Assert.IsTrue(Has(TTextDefines.Predefined('iOSDevice32', 37.0), 'CPUARM32'));
+  Assert.IsTrue(Has(TTextDefines.Predefined('iOSSimulator', 37.0), 'IOSSIMULATOR'));
+  Assert.IsTrue(Has(TTextDefines.Predefined('OSX32', 37.0), 'MACOS32'));
+end;
+
+procedure TTextDefinesTests.PredefinedForWindowsOnArm;
+begin
+  Assert.IsTrue(Has(TTextDefines.Predefined('WinARM64EC', 37.0), 'MSWINDOWS'));
+  Assert.IsTrue(Has(TTextDefines.Predefined('WinARM64EC', 37.0), 'ARM64EC'));
+  Assert.IsFalse(Has(TTextDefines.Predefined('WinARM64EC', 37.0), 'CPUX64'));
 end;
 
 procedure TTextDefinesTests.CompilerVersionOfBds;

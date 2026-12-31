@@ -2,7 +2,7 @@
 /// Server, Arbeitskopie und Editor und startet daneben den lokalen Verlauf (#4005).</summary>
 /// <remarks>
 /// Die ersten drei fragen den laufenden Server nebenläufig zu anderen Befehlen; die Antwort kommt nur bei offenem
-/// Scope des Moduls. Nachricht und Aufteilung laufen dort als Auftrag, den Shell.ServerJob zu Ende führt. Commits und
+/// Scope des Moduls. Nachricht und Aufteilung laufen dort als Auftrag, den Core.ServerJob zu Ende führt. Commits und
 /// Änderungslisten legt der Verteiler der Arbeitskopie (IAtlasVcsCommitSplit) im Hintergrund an, mit großzügigem
 /// Zeitlimit, weil Git dabei die Hooks des Projekts ausführen kann. „Änderungen prüfen“ setzt
 /// Shell.ChangesCheck zusammen, den Verlauf Shell.LocalHistory. Nur die Komposition ruft sie. Nur im
@@ -40,7 +40,6 @@ uses
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.DirtyExport,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session,
@@ -49,8 +48,8 @@ uses
   Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
-  Atlas.IDE.VersionControl.Shell.ServerAsk,
-  Atlas.IDE.VersionControl.Shell.ServerJob;
+  Atlas.IDE.VersionControl.Core.ServerAsk,
+  Atlas.IDE.VersionControl.Core.ServerJob;
 
 const
   /// <summary>Befehl für den Vorschlag der Commit-Nachricht.</summary>
@@ -195,7 +194,7 @@ class procedure TAtlasVcsShellCommits.ApplySettings;
 begin
   TAtlasIdeCommitMessage.ApplySettings;
   TAtlasIdeCommitSplit.ApplySettings;
-  TAtlasIdeChangesCheck.ApplySettings;
+  TAtlasVcsShellChangesCheck.ApplySettings;
   TAtlasVcsShellLocalHistory.ApplySettings;
 end;
 
@@ -207,7 +206,7 @@ end;
 
 class procedure TAtlasVcsShellCommits.FileSaved(const AFileName: string);
 begin
-  TAtlasIdeChangesCheck.FileSaved(AFileName);
+  TAtlasVcsShellChangesCheck.FileSaved(AFileName);
 end;
 
 end.

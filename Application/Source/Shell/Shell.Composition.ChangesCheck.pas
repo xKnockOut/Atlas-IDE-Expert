@@ -14,7 +14,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
@@ -47,8 +46,6 @@ type
     /// <summary>Prüfung mit den Diensten AServices, ohne Läufe.</summary>
     constructor Create(const AServices: TShellChangesCheckServices);
     destructor Destroy; override;
-    /// <summary>Texte der offenen Dokumente ADocuments.</summary>
-    class function TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>; static;
     /// <summary>Meldet den Befehl an.</summary>
     procedure RegisterCommand(const ACommands: IServerCommandRegistrar);
   end;
@@ -56,6 +53,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Checks.Contract.Changes,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Checks.Contract,
   Atlas.Common.Documents.Uris,
@@ -113,21 +111,6 @@ begin
   inherited Destroy;
 end;
 
-class function TShellChangesCheck.TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>;
-var
-  mDocuments: TArray<ITextDocument>;
-  mIndex: Integer;
-begin
-  mDocuments := ADocuments.Documents;
-  Result := nil;
-  SetLength(Result, Length(mDocuments));
-  for mIndex := 0 to High(mDocuments) do
-  begin
-    Result[mIndex].FileName := TDocumentUris.ToPath(mDocuments[mIndex].Uri);
-    Result[mIndex].Text := mDocuments[mIndex].Text;
-  end;
-end;
-
 function TShellChangesCheck.CheckServices: TChangesCheckServices;
 begin
   Result := Default(TChangesCheckServices);
@@ -156,7 +139,7 @@ begin
   Result.OpenTexts :=
     function: TArray<TChangesCheckText>
     begin
-      Result := TextsOf(FServices.Documents);
+      Result := TCoreChangesCheck.TextsOf(FServices.Documents);
     end;
   Result.IndexPending := FServices.IndexPending;
 end;

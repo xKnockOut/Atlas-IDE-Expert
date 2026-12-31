@@ -13,9 +13,9 @@
 /// WithoutAtlas nimmt alle Atlas-Kennungen aus Raster und Liste der
 /// ausgeblendeten und lässt leere Zeilen zusammenrücken. TAtlasWelcomeRetire
 /// räumt damit auf, solange Atlas nicht auf der Willkommensseite der IDE
-/// stehen soll (welcomePage.ideWelcomePage aus, #761; bis dahin #1114): Gibt es
-/// die Sicherung von „Atlas-Layout anwenden“, gilt sie, sonst das Raster ohne
-/// Atlas.</remarks>
+/// stehen soll (welcomePage.ideWelcomePage aus, #761): Gibt es die Sicherung
+/// von „Atlas-Layout anwenden“, gilt sie, sonst das Raster ohne Atlas.
+/// TAtlasIdePageSteps sagt, was nach einem Umschalten in den Optionen zu tun ist.</remarks>
 unit Atlas.IDE.Welcome.Core.HostLayout;
 
 interface
@@ -116,8 +116,6 @@ begin
   Result.RowSpan := ARowSpan;
   Result.ColumnSpan := AColumnSpan;
 end;
-
-{ TAtlasHostLayout }
 
 function NumberOf(AKey: TAtlasRegKey; const AName: string; ADefault: Integer): Integer;
 var

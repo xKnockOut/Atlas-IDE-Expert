@@ -21,6 +21,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Checks.Contract.Changes,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
   Core.ChangesCheck.Run;
 
@@ -57,6 +58,8 @@ type
     /// <summary>Beantwortet ARequest; ein Abbruch über ACancellation (nil = nie) kommt als Ausnahme.</summary>
     function Check(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken):
       TChangesCheckAnswer;
+    /// <summary>Texte der offenen Dokumente ADocuments.</summary>
+    class function TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>; static;
   end;
 
 implementation
@@ -64,6 +67,7 @@ implementation
 uses
   System.Classes,
   Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Files,
@@ -237,6 +241,21 @@ begin
       end;
       Result := FailureOf(TChangesCheckError.Failed, E.Message);
     end;
+  end;
+end;
+
+class function TCoreChangesCheck.TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>;
+var
+  mDocuments: TArray<ITextDocument>;
+  mIndex: Integer;
+begin
+  mDocuments := ADocuments.Documents;
+  Result := nil;
+  SetLength(Result, Length(mDocuments));
+  for mIndex := 0 to High(mDocuments) do
+  begin
+    Result[mIndex].FileName := TDocumentUris.ToPath(mDocuments[mIndex].Uri);
+    Result[mIndex].Text := mDocuments[mIndex].Text;
   end;
 end;
 

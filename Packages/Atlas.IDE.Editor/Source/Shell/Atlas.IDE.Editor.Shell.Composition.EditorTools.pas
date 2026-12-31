@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.Overview.Contract,
   Atlas.IDE.Editor.Overview.Composition,
-  Atlas.IDE.Base.Commands.Hosting.KeyMap,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.Adapters.CodeEdits,
@@ -118,7 +118,7 @@ begin
   mHooks.ShortCuts :=
     function: TFunc<string, string>
     begin
-      Result := TAtlasIdeKeyMap.AtlasShortCuts();
+      Result := TAtlasBaseServices.KeyBindings.CommandShortCuts();
     end;
   mHooks.FindingsOf := FindingsOf;
   mHooks.CanGoBack := CanGoBack;

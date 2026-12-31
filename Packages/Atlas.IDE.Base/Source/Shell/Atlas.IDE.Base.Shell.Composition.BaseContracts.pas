@@ -8,7 +8,8 @@
 /// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands),
 /// die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte (IAtlasDebugValueLookup), für alle Module die
 /// Dienste des Hosts (IAtlasHostServices, #3093) und den Vorschautext im Editor (IAtlasEditorPreviews), dazu die
-/// Verträge von Navigation und Menü (Atlas.IDE.Base.Shell.Composition.NavigationContracts) und des Selbsttests
+/// Verträge von Navigation, Menü und Befehlsnutzung (Atlas.IDE.Base.Shell.Composition.NavigationContracts), der
+/// Einstellungen (Atlas.IDE.Base.Shell.Composition.SettingsContracts) und des Selbsttests
 /// (Atlas.IDE.Base.Shell.Composition.SelfTestContracts).
 /// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 /// RevokeBaseContracts nach dem Abbau der Editor-Funktionen.</remarks>
@@ -50,6 +51,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Commands,
   Atlas.IDE.Base.Shell.Composition.NavigationContracts,
   Atlas.IDE.Base.Shell.Composition.SelfTestContracts,
+  Atlas.IDE.Base.Shell.Composition.SettingsContracts,
   Atlas.IDE.Base.Shell.Composition.SettingsSource;
 
 var
@@ -114,7 +116,8 @@ begin
       AtlasModuleRegistry.Provide(IAtlasLineChangesLookup,
         TAtlasIdeLineChangesLookup.Create as IAtlasLineChangesLookup),
       AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup)];
-    GCommands := GCommands + ProvideNavigationContracts + ProvideSelfTestContracts;
+    GCommands := GCommands + ProvideNavigationContracts + ProvideSettingsContracts +
+      ProvideSelfTestContracts;
   end;
   // Dienste der Befehle und die Verträge Tasten/F1 (#3093) brauchen IAtlasModuleContributions von oben.
   InstallCommandsServices;

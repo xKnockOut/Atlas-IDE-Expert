@@ -31,6 +31,8 @@ type
     procedure LockedFileKeepsContentWithoutAppend;
     [Test]
     procedure FallbackNameInsertsTagBeforeExtension;
+    [Test]
+    procedure WritesAgainAfterFailedRotation;
   end;
 
 implementation
@@ -52,6 +54,32 @@ end;
 function ReadText(const AFileName: string): string;
 begin
   Result := TEncoding.UTF8.GetString(TFile.ReadAllBytes(AFileName));
+end;
+
+/// <summary>Sorgt dafür, dass AFileName nach dem Schließen weder umbenannt noch neu angelegt werden kann. Unter
+/// Linux darf der Superuser auch schreibgeschützte Dateien öffnen, dort verschwindet der Ordner.</summary>
+procedure BlockFile(const AFileName, AFolder: string);
+begin
+{$IFDEF MSWINDOWS}
+  TFile.WriteAllText(AFileName + '.1', '');
+  FileSetReadOnly(AFileName + '.1', True);
+  FileSetReadOnly(AFileName, True);
+{$ELSE}
+  TDirectory.Delete(AFolder, True);
+{$ENDIF}
+end;
+
+/// <summary>Nimmt BlockFile zurück und entfernt die Dateien.</summary>
+procedure UnblockFile(const AFileName, AFolder: string);
+begin
+{$IFDEF MSWINDOWS}
+  FileSetReadOnly(AFileName + '.1', False);
+  FileSetReadOnly(AFileName, False);
+  TFile.Delete(AFileName + '.1');
+  TFile.Delete(AFileName);
+{$ELSE}
+  TDirectory.CreateDirectory(AFolder);
+{$ENDIF}
 end;
 
 { TRotatingFileStreamTests }
@@ -184,6 +212,33 @@ end;
 procedure TRotatingFileStreamTests.FallbackNameInsertsTagBeforeExtension;
 begin
   Assert.AreEqual('C:\Logs\server.42.log', TRotatingFileStream.FallbackName('C:\Logs\server.log', '42'));
+end;
+
+procedure TRotatingFileStreamTests.WritesAgainAfterFailedRotation;
+var
+  mFolder, mName: string;
+  mStream: TStream;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas.Tests.' + TGUID.NewGuid.ToString);
+  mName := TPath.Combine(mFolder, 'server.log');
+  mStream := TRotatingFileStream.Create(mName, False, '', 8);
+  try
+    WriteText(mStream, '12345678');
+    BlockFile(mName, mFolder);
+    Assert.WillRaiseDescendant(
+      procedure
+      begin
+        WriteText(mStream, 'weg');
+      end, EStreamError, 'die neue Datei lässt sich nicht anlegen');
+    Assert.AreEqual<Int64>(0, mStream.Size, 'ohne Datei keine Größe');
+    UnblockFile(mName, mFolder);
+    WriteText(mStream, 'neu');
+    Assert.IsTrue(mStream.Size > 0);
+  finally
+    mStream.Free;
+  end;
+  Assert.AreEqual('neu', ReadText(mName));
+  TDirectory.Delete(mFolder, True);
 end;
 
 initialization

@@ -14,6 +14,9 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasVersionInfoViewTests = class
   public
+    /// <summary>Spalten sind die Basis und je Konfiguration ihre Plattformen; ohne Plattformen sie selbst.</summary>
+    [Test]
+    procedure ColumnsAreTheBaseAndTheDeepestLevelOfEachConfiguration;
     [Test]
     procedure ChainRunsFromBaseToPlatformLevel;
     [Test]
@@ -176,6 +179,21 @@ begin
 end;
 
 { TAtlasVersionInfoViewTests }
+
+procedure TAtlasVersionInfoViewTests.ColumnsAreTheBaseAndTheDeepestLevelOfEachConfiguration;
+var
+  mColumns: TArray<TAtlasVersionColumn>;
+begin
+  mColumns := Logic.ColumnsOf([TAtlasVersionSite.Make(True, '', ''), TAtlasVersionSite.Make(True, '', 'Win32'),
+    TAtlasVersionSite.Make(False, 'Debug', ''), TAtlasVersionSite.Make(False, 'Release', ''),
+    TAtlasVersionSite.Make(False, 'release', 'Win32'), TAtlasVersionSite.Make(False, 'Release', 'Win64')]);
+  Assert.AreEqual(4, Integer(Length(mColumns)));
+  Assert.AreEqual('B|', mColumns[0].Site.Key, 'die Basis, nicht ihre Plattformebene');
+  Assert.AreEqual('debug|', mColumns[1].Site.Key, 'ohne Plattformen die Konfiguration selbst');
+  Assert.AreEqual('release|win32', mColumns[2].Site.Key);
+  Assert.AreEqual('release|win64', mColumns[3].Site.Key);
+  Assert.AreEqual(0, Integer(Length(Logic.ColumnsOf(nil))));
+end;
 
 procedure TAtlasVersionInfoViewTests.ChainRunsFromBaseToPlatformLevel;
 var

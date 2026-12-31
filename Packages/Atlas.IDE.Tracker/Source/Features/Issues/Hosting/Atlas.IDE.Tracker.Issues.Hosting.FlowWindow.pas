@@ -1,10 +1,8 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Ablauf“ in der IDE.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-Ablauf“ (#2125): verankerbar wie „Atlas-Board“
-/// (#1272) über TAtlasIdeDockWindow, Inhalt TAtlasFlowFrame, IDE-Thema,
-/// Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop
-/// (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeFlowMap ihn
-/// verdrahtet und füllt.</remarks>
+/// Verankerbar wie „Atlas-Board“ (#1272, #2125) über TAtlasIdeDockWindow, Inhalt TAtlasFlowFrame, IDE-Thema,
+/// Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop (#879). OnFrame meldet einen neuen Frame; die
+/// Steuerung setzt es über IAtlasFlowWindow.SetOnView und füllt ihn.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
 
 interface

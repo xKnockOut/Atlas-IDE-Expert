@@ -132,6 +132,9 @@ type
     procedure TaskExceptionIssueExample;
     [Test]
     procedure TaskExceptionVariants;
+    /// <summary>Fehlen beide Units und die uses-Klausel, entsteht genau eine (#4587).</summary>
+    [Test]
+    procedure TaskExceptionFixAddsOneUsesClause;
     [Test]
     procedure TaskExceptionSilentCases;
     [Test]
@@ -1101,6 +1104,21 @@ begin
     mTree.Free;
   end;
   TRuleAssert.Silent(TTaskExceptionUnobservedRule.Create, mFixed);
+end;
+
+procedure TConcurrencyPatternRulesTests.TaskExceptionFixAddsOneUsesClause;
+var
+  mSource, mFixed: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mSource := TaskUnit('  TTask.Run('#10'    procedure'#10'    begin'#10'      Laden;'#10'    end);'#10)
+    .Replace('interface'#10, 'interface'#10'uses'#10'  System.Threading;'#10)
+    .Replace('implementation'#10'uses'#10'  System.SysUtils, System.Threading;'#10, 'implementation'#10);
+  mFindings := TRuleAssert.Findings(TTaskExceptionUnobservedRule.Create, mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  mFixed := TTextChanges.Apply(mSource, mFindings[0].Fixes[0].Edits);
+  Assert.IsTrue(Pos('implementation'#10#10'uses'#10'  System.SysUtils, Vcl.Dialogs;'#10'procedure', mFixed) > 0,
+    mFixed);
 end;
 
 procedure TConcurrencyPatternRulesTests.TaskExceptionVariants;

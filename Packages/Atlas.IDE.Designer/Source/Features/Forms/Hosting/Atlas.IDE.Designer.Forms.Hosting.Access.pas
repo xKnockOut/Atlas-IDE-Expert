@@ -28,6 +28,9 @@ type
     class function DesignerOf(const AEditor: IOTAFormEditor): IDesigner; static;
     /// <summary>Formular-Editor des Moduls zur Datei AFileName (Unit oder Formular); nil ohne Formular.</summary>
     class function FormEditorOf(const AFileName: string): IOTAFormEditor; static;
+    /// <summary>AComponent im Designer von AEditor zeigen (Register „Design“, Registerseiten auf dem Weg) und als
+    /// einzige auswählen; False ohne Designer.</summary>
+    class function Show(const AEditor: IOTAFormEditor; AComponent: TComponent): Boolean; static;
     /// <summary>Units (.pas) des aktiven Projekts, mit AWholeGroup aller Projekte der Gruppe; AFormsOnly nur die
     /// mit Formular (#524, #750).</summary>
     class function ProjectUnits(AWholeGroup, AFormsOnly: Boolean): TArray<string>; static;
@@ -93,6 +96,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Forms.Text,
   Atlas.IDE.Designer.Forms.Hosting.ClassProps,
+  Atlas.IDE.Designer.Forms.Hosting.Reveal,
   Atlas.ToolsApi.Designer.View;
 
 const
@@ -106,6 +110,32 @@ const
 class function TAtlasDesignerAccess.DesignerOf(const AEditor: IOTAFormEditor): IDesigner;
 begin
   Result := TAtlasIdeDesignerView.DesignerOf(AEditor);
+end;
+
+class function TAtlasDesignerAccess.Show(const AEditor: IOTAFormEditor; AComponent: TComponent): Boolean;
+var
+  mDesigner: IDesigner;
+  mRoot: TComponent;
+begin
+  Result := False;
+  if (AEditor = nil) or (AComponent = nil) then
+  begin
+    Exit;
+  end;
+  // Register „Design“; der Designer entsteht erst dabei.
+  AEditor.Show;
+  mDesigner := DesignerOf(AEditor);
+  mRoot := TAtlasIdeDesignerView.RootOf(AEditor);
+  if (mDesigner = nil) or (mRoot = nil) then
+  begin
+    Exit;
+  end;
+  if TAtlasDesignerReveal.Reveal(AComponent) then
+  begin
+    mDesigner.Modified;
+  end;
+  mDesigner.SelectComponent(AComponent);
+  Result := True;
 end;
 
 class function TAtlasDesignerAccess.FormEditorOf(const AFileName: string): IOTAFormEditor;

@@ -24,8 +24,6 @@ type
     /// <summary>Kurztext (#3957): '' ohne Typen, unabhängig von der Reihenfolge, anders bei anderen Typen.</summary>
     [Test]
     procedure FingerprintFollowsTheTypes;
-    [Test]
-    procedure NotificationReplacesAndReports;
   end;
 
 implementation
@@ -33,7 +31,6 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.JsonRpc.Dispatcher,
   Lsp.Providers.IdeTypes,
   Atlas.Common.Completion.Contract;
 
@@ -152,40 +149,6 @@ begin
     Assert.AreEqual(0, Integer(mCatalog.Count));
   finally
     mCatalog.Free;
-  end;
-end;
-
-procedure TIdeTypeCatalogTests.NotificationReplacesAndReports;
-var
-  mTypes: TLspIdeTypes;
-  mDispatcher: TJsonRpcDispatcher;
-  mMessage: TJSONObject;
-  mReported: Integer;
-begin
-  mReported := -1;
-  mTypes := nil;
-  mDispatcher := nil;
-  try
-    mTypes := TLspIdeTypes.Create;
-    mDispatcher := TJsonRpcDispatcher.Create;
-    mTypes.OnChanged :=
-      procedure(ACount: Integer)
-      begin
-        mReported := ACount;
-      end;
-    mTypes.Attach(mDispatcher);
-    mMessage := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","method":"' + TLspIdeTypes.cMethod + '","params":' +
-      cSample + '}') as TJSONObject;
-    try
-      mDispatcher.DispatchMessage(mMessage).Free;
-    finally
-      mMessage.Free;
-    end;
-    Assert.AreEqual(3, mReported);
-    Assert.AreEqual('Vendor.Grid', mTypes.Catalog.UnitsOf('TVendorColumn')[0]);
-  finally
-    mDispatcher.Free;
-    mTypes.Free;
   end;
 end;
 

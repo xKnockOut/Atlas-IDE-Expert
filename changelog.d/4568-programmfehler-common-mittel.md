@@ -1,0 +1,15 @@
+### Behoben
+- Architektur: Eine beschädigte Baseline ergibt eine Meldung statt eines Abbruchs, und gleichnamige Units behalten ihre Abhängigkeiten, wenn eine von ihnen entfernt wird. Umbenannte Units gelten in den Hotspots nicht mehr als neu, und die Stückliste nennt eigene Units nicht mehr als fremdes Package (#4568).
+- Eine geänderte Projektoption für Assertions löst einen Neubau aus. Projekte mit gemeinsamem DCU-Ordner und verschiedener Einstellung werden gemeldet; fehlt eine Option, gilt dabei die Vorgabe des Compilers (#4569).
+- Leckberichte lösen Rahmen fremder Module nicht mehr mit der Map der eigenen EXE auf (#4570).
+- Anonymisierte Texte ersetzen auch geschützte Namen mit Umlauten, und das Protokoll schreibt weiter, nachdem ein Dateiwechsel gescheitert ist (#4577).
+- Parameter in SQL-Blockkommentaren gelten nicht mehr als Parameter. Geerbte published-Mitglieder erscheinen, sobald der Index sie kennt, auch bei Zwischenklassen gleichen Namens. `indent_size` als Zahl hat in der `.editorconfig` Vorrang vor `tab_width` (#4579).
+- Einstellungen: Dieselbe Regel in anderer Schreibweise oder unter ihrem früheren Namen gilt in globaler Datei und Projekt als eine Regel. Kommentare und Kommas am Ende verwerfen die Optionen einer Regel nicht mehr, Meldungen einer gelöschten `atlas.json` verschwinden, und die Statusseite startet ohne `server.statusPort` nicht auf einem zufälligen Port (#4582).
+- Ein installiertes Update gilt als installiert, auch wenn das Aufräumen danach scheitert (#4584).
+- Scheitert das Schreiben mehrerer Dateien, nennt die Meldung die Dateien, die sich nicht zurücksetzen ließen (#4585).
+- Projektänderungen zeigen Units in Ordnern mit Umlauten nicht mehr als neu und entfernt, geerbte Projektoptionen nennen die Konfiguration, in der sie stehen, und Ordner nur mit einer alten `.dcu` werden nicht mehr als Suchpfad vorgeschlagen (#4586).
+- `{ lsp-ignore: regel }` vor einer Anweisung wirkt auf diese Zeile (#4587).
+- Beim Aufteilen einer Unit wandern Direktiven wie `{$SCOPEDENUMS ON}` mit. Die Sammelkorrektur behandelt eine Datei auch bei verschieden geschriebenem Pfad nur einmal, und eine Compilererklärung mit mehreren Korrekturen gilt nicht als sicher (#4589).
+- Die TODO-Liste liest Ziffern wie in „3D-Ansicht“ oder „2024-10-01“ nicht mehr als Priorität (#4592).
+- Die Tabelle der Testfälle liest leere Werte richtig (#4593).
+- Parameter mit Attributen wie `[Ref]` gelten nicht mehr als optional, die Suche nach Implementierungen findet alle Überladungen, und Bibliothekstypen nach `TFoo<T>=class` fehlen nicht mehr (#4596).

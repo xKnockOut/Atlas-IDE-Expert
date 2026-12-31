@@ -29,6 +29,9 @@ type
     procedure ReadsPackageBase;
     [Test]
     procedure RoutineWithoutLinesHasNoLine;
+    /// <summary>Ohne Zeilenangaben kommt der Name der Unit aus der Segmentliste, auch mit Punkten (#4578).</summary>
+    [Test]
+    procedure UnitWithoutLinesKeepsItsDots;
     [Test]
     procedure ReadsFileLineByLine;
   end;
@@ -211,6 +214,30 @@ begin
     Assert.AreEqual<UInt64>($1000, mMap.CodeStart);
     Assert.AreEqual<UInt64>(0, mMap.EntryPoint);
     Assert.AreEqual(503, mMap.ResolveAddress($50001124, mMap.ImageBase).Line);
+  finally
+    mMap.Free;
+  end;
+end;
+
+procedure TMapFileTests.UnitWithoutLinesKeepsItsDots;
+const
+  cSegment = ' 0001:%s 00000040 C=CODE     S=.text    G=(none)   M=%s ACBP=A9'#13#10;
+  cPublic = ' 0001:%s       %s'#13#10;
+  cSegments = 'Detailed map of segments'#13#10#13#10;
+  cPublics = 'Publics by Value'#13#10#13#10;
+var
+  mMap: TMapFile;
+begin
+  mMap := TMapFile.Create(cSampleMap.Replace(cSegments, cSegments + Format(cSegment, ['00000200', 'Vcl.Forms']) +
+    Format(cSegment, ['00000240', 'Vcl'])).Replace(cPublics, cPublics +
+    Format(cPublic, ['00000200', 'Vcl.Forms.TApplication.Run']) +
+    Format(cPublic, ['00000240', 'Vcl.Forms.TList<System.Classes.TComponent>.Add']) +
+    Format(cPublic, ['00000280', 'Unbekannt.TKlasse.Lauf'])));
+  try
+    Assert.AreEqual('Vcl.Forms.TApplication.Run', mMap.Resolve($1204).Routine);
+    Assert.AreEqual('Vcl.Forms', mMap.Resolve($1204).UnitName, 'längster passender Name');
+    Assert.AreEqual('Vcl.Forms', mMap.Resolve($1244).UnitName, 'Typargumente zählen nicht');
+    Assert.AreEqual('Unbekannt', mMap.Resolve($1284).UnitName, 'nicht in der Segmentliste');
   finally
     mMap.Free;
   end;

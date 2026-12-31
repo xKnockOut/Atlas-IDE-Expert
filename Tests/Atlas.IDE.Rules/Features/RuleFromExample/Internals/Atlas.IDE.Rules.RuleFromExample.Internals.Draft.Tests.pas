@@ -186,6 +186,8 @@ begin
   Assert.IsFalse(mDraft.IsUsable, 'Namensraum fehlt');
   mDraft.Units := 'A.*; B.*';
   Assert.IsFalse(mDraft.IsUsable, 'eine Schicht gilt für einen Namensraum');
+  mDraft.Units := '!A.*';
+  Assert.IsFalse(mDraft.IsUsable, 'eine Schicht kennt kein Ausschließen');
   mDraft := UsesDraft;
   mDraft.Name := '';
   Assert.IsFalse(mDraft.IsUsable, 'verbotene Unit fehlt');

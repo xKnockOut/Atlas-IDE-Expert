@@ -29,8 +29,8 @@ type
     class procedure Stop; static;
     /// <summary>Die laufende Seite; nil vor Start und nach Stop.</summary>
     class function Current: TAtlasIdeWelcome; static;
-    /// <summary>Quellen der Bereiche der laufenden Seite; nil vor Start und nach Stop. Seit #1443 hat die Seite
-    /// selbst nur die abstrakte Sicht.</summary>
+    /// <summary>Quellen der Bereiche der laufenden Seite; nil vor Start und nach Stop. Die Seite selbst hat
+    /// nur die Sicht Atlas.IDE.Welcome.Shell.Areas.</summary>
     class function Areas: TAtlasIdeWelcomeSources; static;
   end;
 
@@ -44,17 +44,17 @@ uses
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Shell.Layouts,
+  Atlas.IDE.Welcome.Shell.Composition.IdeLayout,
   Atlas.IDE.Welcome.Shell.Composition.Sources,
   Atlas.IDE.Welcome.Shell.Composition.TileProjects,
   Atlas.IDE.Welcome.Adapters.Arrange,
   Atlas.IDE.Welcome.Shell.OwnTileEditing,
   Atlas.IDE.Welcome.Shell.OwnTiles.Host,
-  Atlas.IDE.Welcome.Adapters.Registry,
   Atlas.IDE.Welcome.Adapters.Continue.Issues,
   Atlas.IDE.Welcome.Adapters.Projects,
   Atlas.IDE.Welcome.Shell.Tiles,
@@ -116,7 +116,7 @@ var
 begin
   mParts := Default(TAtlasIdeWelcomeParts);
   mParts.Areas := GAreas;
-  mParts.Registry := TAtlasIdeRegistryAccess.Create;
+  mParts.IdeLayout := TAtlasIdeLayoutParts.Host(TAtlasWelcomeSourcesBuild.Warn);
   mParts.Arrange := Arrange;
   Result := TAtlasIdeWelcome.Create(
     function: TAtlasServerInfo
@@ -130,7 +130,7 @@ begin
     function: Integer
     begin
       Result := TAtlasIdeHost.IndexedUnits;
-    end, TAtlasWelcomeSourcesBuild.Warn, mParts);
+    end, mParts);
 end;
 
 function HideSetting(AKey: string; APoint: TPoint): Boolean;
@@ -143,7 +143,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasOptionsRegistration.ShowSetting(AKey);
+      TAtlasBaseServices.SettingsPages.ShowSetting(AKey, '');
     end);
 end;
 

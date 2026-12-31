@@ -22,6 +22,14 @@ type
   /// <summary>Prüft AFileName wie der Editor; False, wenn die Datei nicht lesbar ist.</summary>
   TLspBaselineCheckFunc = reference to function(const AFileName: string; out ACheck: TLspBaselineCheck): Boolean;
 
+  /// <summary>Prüfung einzelner Dateien für die Befehle zur Baseline; setzt der Host um.</summary>
+  ILspBaselineCheckSource = interface
+    ['{A41D7C0E-5B83-4F26-9E1A-73C8D05B62F9}']
+    /// <summary>Prüft AFileName wie der Editor; False, wenn die Datei nicht lesbar ist oder zu keinem Ordner
+    /// gehört.</summary>
+    function CheckFor(const AFileName: string; out ACheck: TLspBaselineCheck): Boolean;
+  end;
+
   TLspBaselineExists = reference to function(const AFileName: string): Boolean;
 
   TLspBaselineRead = reference to function(const AFileName: string; out AText: string): Boolean;

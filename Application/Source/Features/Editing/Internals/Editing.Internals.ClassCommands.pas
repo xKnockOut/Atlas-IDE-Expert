@@ -20,10 +20,10 @@ unit Editing.Internals.ClassCommands;
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ClassBodies,
-  Editing.Contract;
+  Editing.Contract,
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Klassenbefehle über ARegister ein.</summary>
 procedure RegisterClassCommands(const ARegister: TSlashRegister);
@@ -37,10 +37,6 @@ function MessageRecord(const AMessage: string): string;
 function RoutineSignature(const ADeclaration: string): string;
 /// <summary>Parameternamen aus dem Kopf, kommagetrennt.</summary>
 function ParameterNames(const ASignature: string): string;
-/// <summary>Text in ARange aus ALines, Zeilen mit Leerzeichen verbunden.</summary>
-function RangeText(const ALines: TArray<string>; const ARange: TTextRange): string;
-/// <summary>Liest AFileName in ihrer Kodierung; False, wenn die Datei fehlt oder sich nicht öffnen lässt.</summary>
-function LoadText(const AFileName: string; out AText: string): Boolean;
 /// <summary>Felder der Klasse um die Befehlszeile, die /ctor als Parameter nimmt (#719); leer außerhalb.</summary>
 function CtorFields(const AContext: TSlashContext): TArray<string>;
 /// <summary>Virtuelle Methoden der Vorfahren (Datei, dann Index), die die Klasse um die Befehlszeile noch nicht
@@ -59,7 +55,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Classes,
-  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
@@ -710,27 +706,6 @@ begin
   end;
 end;
 
-/// <summary>Datei einer anderen Unit; der Index kennt keine Parameterlisten.</summary>
-function LoadText(const AFileName: string; out AText: string): Boolean;
-var
-  mFormat: TFileFormat;
-begin
-  try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
-    Result := True;
-  except
-    on EInOutError do
-      Result := False;
-    on EFOpenError do
-      Result := False;
-  end;
-end;
-
-function RangeText(const ALines: TArray<string>; const ARange: TTextRange): string;
-begin
-  Result := ARange.TextIn(ALines);
-end;
-
 /// <summary>Unit der Klasse AClassName aus einer anderen Unit über den Index; False ohne.</summary>
 function FindClassUnit(const AIndex: ISymbolIndex; const AClassName: string; out AUnit: TUnitIndex): Boolean;
 var
@@ -759,7 +734,7 @@ type
 
 function HeaderOf(const ALines: TArray<string>; const AMethod: TIndexSymbol): TVirtualHeader;
 begin
-  Result.Signature := RoutineSignature(RangeText(ALines, AMethod.Range));
+  Result.Signature := RoutineSignature(AMethod.Range.TextIn(ALines));
   Result.Visibility := AMethod.Visibility;
 end;
 
@@ -783,7 +758,7 @@ begin
   if (AAncestor = '') and FindClassUnit(AIndex, AClassName, mUnit) and
     FindInUnit(mUnit, AClassName, AName, mMethod, AAncestor) then
   begin
-    Result := LoadText(mUnit.FileName, mText);
+    Result := ASource.ReadFile(mUnit.FileName, mText);
     AAncestor := '';
     if Result then
     begin
@@ -1191,7 +1166,7 @@ begin
   begin
     ALines := ATarget.Source.Lines;
   end
-  else if LoadText(AMember.FileName, mText) then
+  else if ATarget.Source.ReadFile(AMember.FileName, mText) then
   begin
     ALines := mText.Replace(#13, '').Split([#10]);
     Result := True;

@@ -1,6 +1,6 @@
 ﻿/// <summary>Testunits des Servers: Arbeitsbereiche für Editing und Anmeldung der Befehle.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Testunit anlegen und wechseln (#274, #189). Die Logik liegt in Editing
+/// Host-Rolle Shell: Testunit anlegen und wechseln (#274, #189). Die Logik liegt in Editing
 /// (Editing.Contract.TestUnits); hier stehen der Arbeitsbereich zur Datei und die Befehle aus Editing und Lsp. Die
 /// Komposition reicht Dokumente, Index, Quelltext und die Arbeitsbereiche (unter ihrer Sperre) als Dienste herein.
 /// </remarks>
@@ -16,7 +16,7 @@ uses
   Lsp.Adapters.Commands,
   Editing.Contract.TestUnits,
   Core.Workspace,
-  Shell.Composition.Contract;
+  Core.Workspace.Visits;
 
 type
   TShellTestUnitReadText = TDocumentReadText;
@@ -30,7 +30,7 @@ type
     Index: ISymbolIndex;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TShellTestUnitReadText;
-    VisitWorkspaces: TShellVisitWorkspacesProc;
+    VisitWorkspaces: TCoreVisitWorkspacesProc;
     PickWorkspace: TShellTestUnitPickFunc;
   end;
 

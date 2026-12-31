@@ -13,8 +13,8 @@ type
   /// <summary>Ablage der Zustimmungen je Benutzer. AProject ist der Schlüssel des Projekts (.dproj, '' ohne).
   /// </summary>
   IAtlasTaskTrustStore = interface
-    /// <summary>Hat der Benutzer die Aufgabe mit dem Fingerabdruck AFingerprint im Projekt AProject erlaubt?</summary>
     ['{6E0B3C55-2B7F-4C63-9C0E-7A3F2D1B9E41}']
+    /// <summary>Hat der Benutzer die Aufgabe mit dem Fingerabdruck AFingerprint im Projekt AProject erlaubt?</summary>
     function Allowed(const AProject, AFingerprint: string): Boolean;
     /// <summary>Hat der Benutzer selbst startende Aufgaben im Projekt AProject abgelehnt?</summary>
     function Refused(const AProject: string): Boolean;

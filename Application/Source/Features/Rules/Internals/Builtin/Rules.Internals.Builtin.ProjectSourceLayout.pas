@@ -588,6 +588,7 @@ begin
       mFile := Default(TRuleFileEdits);
       mFile.FileName := ProjectFile;
       mFile.Edits := [mEdit];
+      mFile.BaseText := ProjectText;
       Result.Title := cTexts[TSourceLayoutText.AlsoProject].Fmt([ATitle, ExtractFileName(ProjectFile)]);
       Result.OtherFiles := [mFile];
       Exit;

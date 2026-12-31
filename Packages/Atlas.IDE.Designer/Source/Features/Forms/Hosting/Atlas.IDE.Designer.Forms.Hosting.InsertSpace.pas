@@ -136,7 +136,9 @@ begin
   end;
 end;
 
-procedure ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl);
+/// <summary>Verschiebt in AParent ab der Linie ALine um AAmount; liefert den tatsächlichen Betrag (Entfernen ist auf
+/// den freien Platz begrenzt).</summary>
+function ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl): Integer;
   forward;
 
 /// <summary>AContainer entlang der Achse um AGrow vergrößern; geht nach oben weiter.</summary>
@@ -186,7 +188,7 @@ begin
   ApplyLevel(ARun, AContainer.Parent, mOldHi, AGrow, AContainer);
 end;
 
-procedure ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl);
+function ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl): Integer;
 var
   mControls: TArray<TControl>;
   mItems: TArray<TAtlasSpaceItem>;
@@ -201,6 +203,7 @@ begin
       StretchOf(mControls[mIndex], ARun.Axis))];
   end;
   mResult := TAtlasLayoutLogic.InsertSpace.Apply(mItems, ARun.Axis, ALine, AAmount, AParent.ClientRect, ARun.Grow);
+  Result := mResult.Amount;
   if mResult.Grow <> 0 then
   begin
     GrowContainer(ARun, AParent, mResult.Grow);
@@ -234,6 +237,21 @@ begin
     begin
       Result := Min(Result, mControl.Left);
     end;
+  end;
+end;
+
+/// <summary>Gewünschter Betrag, auf Wunsch am Raster; negativ beim Entfernen.</summary>
+function AmountOf(const AOptions: TAtlasSpaceOptions; ARemove: Boolean): Integer;
+begin
+  Result := AOptions.Amount;
+  if AOptions.Snap then
+  begin
+    Result := Max(TAtlasLayoutLogic.GridSnap.Snap(Result,
+      TAtlasDesignerAccess.GridSize(AOptions.Axis = TAtlasSpaceAxis.Rows)), 1);
+  end;
+  if ARemove then
+  begin
+    Result := -Result;
   end;
 end;
 
@@ -275,33 +293,24 @@ begin
   mOptions.Axis := TAtlasSpaceAxis.Rows;
   mOptions.Amount := cDefaultGrid * cDefaultSteps;
   mOptions.Snap := True;
-  if not TAtlasSpaceDialog.Execute(ARemove, mOptions) or (mOptions.Amount = 0) then
+  if not TAtlasSpaceDialog.Execute(ARemove, mOptions) or (mOptions.Amount = 0) or not mKept.Reported(OnMessage) then
   begin
     Exit;
-  end;
-  if not mKept.Holds then
-  begin
-    Say(TAtlasDesignerKept.LostText);
-    Exit;
-  end;
-  mAmount := mOptions.Amount;
-  if mOptions.Snap then
-  begin
-    mAmount := Max(TAtlasLayoutLogic.GridSnap.Snap(mAmount,
-      TAtlasDesignerAccess.GridSize(mOptions.Axis = TAtlasSpaceAxis.Rows)), 1);
-  end;
-  if ARemove then
-  begin
-    mAmount := -mAmount;
   end;
   mRun.Axis := mOptions.Axis;
   mRun.Grow := TAtlasDesignerSettings.Current.DesignerInsertSpaceGrowParent;
   mRun.Untouched := nil;
   FSnapshot.Take(mRun.Root);
   try
-    ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis), mAmount, nil);
+    mAmount := ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis),
+      AmountOf(mOptions, ARemove), nil);
   finally
     FSnapshot.Keep;
+  end;
+  if mAmount = 0 then
+  begin
+    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSpaceNothing));
+    Exit;
   end;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSpaceDone, [mAmount, mControls[0].Parent.Name]));

@@ -30,6 +30,8 @@ type
     [Test]
     procedure ForOverStaticArrayBoundsRunsAtLeastOnce;
     [Test]
+    procedure ForOverArrayWithItsOwnBoundIsUnknown;
+    [Test]
     procedure ExitWithValueSetsResult;
     [Test]
     procedure BreakLeavesLoop;
@@ -817,6 +819,37 @@ begin
     Assert.AreEqual<TFlowAnswer>(TFlowAnswer.Yes, F.Graph.IsReachable(NodeNamed(F, 'Result')));
   finally
     F.Free;
+  end;
+end;
+
+procedure TControlFlowTests.ForOverArrayWithItsOwnBoundIsUnknown;
+var
+  mFixture: TFlowFixture;
+  mFrom, mTo: Int64;
+begin
+  // #4541: Beim Tippen bezieht sich die Grenze vorübergehend auf das Array selbst, auch über ein zweites.
+  mFixture := FlowWith('var'#13#10'  A: array[0..High(A)] of Integer;'#13#10,
+    '  for I := 0 to High(A) do'#13#10'    Y := I;');
+  try
+    Assert.IsFalse(TFlowStatements.LiteralBounds(FindKind(mFixture.Tree.Root, TSyntaxKind.ForStatement), mFrom, mTo));
+  finally
+    mFixture.Free;
+  end;
+  mFixture := FlowWith('var'#13#10'  A: array[0..High(B)] of Integer;'#13#10'  B: array[0..High(A)] of Integer;'#13#10,
+    '  for I := 0 to High(A) do'#13#10'    Y := I;');
+  try
+    Assert.IsFalse(TFlowStatements.LiteralBounds(FindKind(mFixture.Tree.Root, TSyntaxKind.ForStatement), mFrom, mTo));
+  finally
+    mFixture.Free;
+  end;
+  // Eine Kette von Arrays bleibt bekannt.
+  mFixture := FlowWith('var'#13#10'  A: array[0..3] of Integer;'#13#10'  B: array[0..High(A)] of Integer;'#13#10,
+    '  for I := 0 to High(B) do'#13#10'    Y := I;');
+  try
+    Assert.IsTrue(TFlowStatements.LiteralBounds(FindKind(mFixture.Tree.Root, TSyntaxKind.ForStatement), mFrom, mTo));
+    Assert.AreEqual(Int64(3), mTo);
+  finally
+    mFixture.Free;
   end;
 end;
 

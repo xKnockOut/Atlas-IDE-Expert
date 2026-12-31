@@ -12,7 +12,8 @@
 ///   Atlas die Funktion, bei Erweiterungen der Package-Name). Doppelte
 ///   Belegungen innerhalb der IDE sind ihre eigene Sache und kein Konflikt.
 /// - Wer gewinnt, entscheidet der Kontext, in dem sich die Belegungen treffen:
-///   auf der Willkommensseite das Suchfeld von Atlas; im Editor eine
+///   auf der Willkommensseite das Suchfeld von Atlas; im Designer die Tasten,
+///   die Atlas im Formularfenster abfängt; im Editor eine
 ///   Tastaturbelegung vor einem Menübefehl, unter mehreren die wirksame
 ///   (zuletzt angemeldete); Atlas mit Vorrang vor der fremden Belegung; ohne
 ///   Vorrang überlässt Atlas die Taste (#494); unter Aktionen die erste der
@@ -174,9 +175,11 @@ type
     cModifierMask = cScShift or cScCtrl or cScAlt;
   public
     /// <summary>Kontext einer Atlas-Taste: das Suchfeld auf der Willkommensseite, Strg+F12 für „Units suchen“
-    /// global (Aktion der IDE), alle übrigen im Editor (Tastaturbelegungen wirken nur dort).</summary>
+    /// global (Aktion der IDE), Tasten des Formularfensters im Designer, alle übrigen im Editor
+    /// (Tastaturbelegungen wirken nur dort).</summary>
     class function ContextOf(AFunc: TAtlasKeyFunction): TAtlasKeyContext; static;
-    /// <summary>Window für das Suchfeld, Action für Strg+F12 (#777), sonst Binding.</summary>
+    /// <summary>Window für das Suchfeld und die Tasten des Formularfensters, Action für Strg+F12 (#777), sonst
+    /// Binding.</summary>
     class function SourceOf(AFunc: TAtlasKeyFunction): TAtlasKeySource; static;
     /// <summary>Befehl der Befehlspalette (#502) zu einer Atlas-Taste; '' ohne. Mehrere Tasten können denselben
     /// Befehl haben (beide Tasten von Deklaration ⇄ Implementierung, eigene Taste und Strg+F12 für „Units
@@ -399,6 +402,10 @@ begin
       Result := TAtlasKeyContext.WelcomePage;
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeyContext.Global;
+    TAtlasKeyFunction.DesignerSearch, TAtlasKeyFunction.DesignerSelectionSetsSave,
+      TAtlasKeyFunction.DesignerInlineCaption, TAtlasKeyFunction.DesignerSelectionBar,
+      TAtlasKeyFunction.DesignerMagnifier, TAtlasKeyFunction.DesignerUsages:
+      Result := TAtlasKeyContext.Designer;
     // Festhalten (#2292) und alle Treffer markieren (#2284): nur in der Suchleiste.
     TAtlasKeyFunction.SearchKeepResults, TAtlasKeyFunction.SearchSelectAll:
       Result := TAtlasKeyContext.SearchBar;
@@ -414,6 +421,11 @@ begin
       Result := TAtlasKeySource.Window;
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeySource.Action;
+    // Tasten des Designers: Atlas fängt sie im Formularfenster ab, keine Bindung des Editors.
+    TAtlasKeyFunction.DesignerSearch, TAtlasKeyFunction.DesignerSelectionSetsSave,
+      TAtlasKeyFunction.DesignerInlineCaption, TAtlasKeyFunction.DesignerSelectionBar,
+      TAtlasKeyFunction.DesignerMagnifier, TAtlasKeyFunction.DesignerUsages:
+      Result := TAtlasKeySource.Window;
     // Überspringen (#589): nur nach Strg+K, solange mehrere Einfügemarken aktiv sind; keine Bindung der IDE.
     TAtlasKeyFunction.MultiCursorSkip, TAtlasKeyFunction.SearchKeepResults, TAtlasKeyFunction.SearchSelectAll:
       Result := TAtlasKeySource.Window;
@@ -748,8 +760,8 @@ begin
   end;
 end;
 
-/// <summary>Willkommensseite: Das Suchfeld von Atlas nimmt die Taste, solange die Seite aktiv ist; -1 ohne.
-/// </summary>
+/// <summary>Willkommensseite, Designer und Suchleiste: Atlas nimmt die Taste in seinem Fenster selbst, solange es
+/// aktiv ist; -1 ohne.</summary>
 function WindowWinner(const AItems: TArray<TAtlasKeyItem>; const ACandidates: TArray<Integer>): Integer;
 var
   mCandidate: Integer;
@@ -905,7 +917,7 @@ procedure Decide(const AItems: TArray<TAtlasKeyItem>; const ACandidates: TArray<
 begin
   AWinner := -1;
   AReason := TAtlasKeyReason.NoneActive;
-  if AClash in [TAtlasKeyContext.WelcomePage, TAtlasKeyContext.SearchBar] then
+  if AClash in [TAtlasKeyContext.Designer, TAtlasKeyContext.WelcomePage, TAtlasKeyContext.SearchBar] then
   begin
     AWinner := WindowWinner(AItems, ACandidates);
   end;

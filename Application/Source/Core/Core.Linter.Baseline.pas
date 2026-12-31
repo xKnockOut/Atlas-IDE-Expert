@@ -50,6 +50,9 @@ type
     class procedure ReportUpdate(const AUpdate: TBaselineUpdate; const APath: string); static;
     /// <summary>Zähler nach --prune-baseline auf stderr.</summary>
     class procedure ReportPrune(const AUpdate: TBaselineUpdate; const APath: string); static;
+    /// <summary>Meldet, dass APath stehen bleibt, weil sich nicht alle Dateien lesen ließen: Ohne deren Treffer
+    /// verlöre die Baseline Einträge.</summary>
+    class procedure ReportKept(const APath: string); static;
     /// <summary>Voller Pfad eines Eintrags (mit "/") unter ARoot.</summary>
     class function EntryFile(const ARoot, APath: string): string; static;
   end;
@@ -68,7 +71,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TLinterBaselineText = (Unreadable, NotFound, Orphans, Written, Completed, Pruned);
+  TLinterBaselineText = (Unreadable, NotFound, Orphans, Written, Completed, Pruned, Kept);
 {$SCOPEDENUMS OFF}
 
 const
@@ -82,7 +85,9 @@ const
     (De: '%d Einträge der älteren Baseline um die Routine ergänzt';
     En: '%d entries of the older baseline completed with the routine'),
     (De: 'Baseline gekürzt: %s (%d Einträge ohne Treffer entfernt, %d in %d Dateien bleiben)';
-    En: 'Baseline pruned: %s (%d entries without a finding removed, %d remain in %d files)'));
+    En: 'Baseline pruned: %s (%d entries without a finding removed, %d remain in %d files)'),
+    (De: 'Baseline nicht geschrieben, weil Dateien nicht lesbar waren: %s';
+     En: 'Baseline not written because files were not readable: %s'));
 
 { TLinterBaseline }
 
@@ -247,6 +252,11 @@ begin
   begin
     TLinterOutput.Error(cTexts[TLinterBaselineText.Completed].Fmt([AUpdate.Completed]));
   end;
+end;
+
+class procedure TLinterBaseline.ReportKept(const APath: string);
+begin
+  TLinterOutput.Error(cTexts[TLinterBaselineText.Kept].Fmt([APath]));
 end;
 
 class procedure TLinterBaseline.ReportPrune(const AUpdate: TBaselineUpdate; const APath: string);

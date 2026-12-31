@@ -31,8 +31,8 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
-  Shell.Composition.StatusPage,
-  Shell.Mcp.Loading,
+  Core.StatusPage,
+  Core.BackgroundLoading,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
@@ -46,7 +46,8 @@ uses
   Atlas.Common.Architecture.Settings,
   Atlas.Common.Hotspots.Settings,
   Atlas.Common.Query.Settings,
-  Shell.Composition.Mcp;
+  Shell.Composition.Mcp,
+  Shell.Composition.StatusPage;
 
 type
 {$SCOPEDENUMS ON}
@@ -169,7 +170,7 @@ begin
       begin
         Exit;
       end;
-      Result := TMcpLoading.WaitIndex(
+      Result := TCoreBackgroundLoading.WaitIndex(
         function: Boolean
         begin
           Result := mServices.Index.UnitCount > 0;
@@ -177,18 +178,18 @@ begin
         function(out AReason: string): Boolean
         begin
           Result := mServices.Group.Ready(AReason);
-        end, TMcpLoading.cIndexWaitMs);
+        end, TCoreBackgroundLoading.cIndexWaitMs);
     end;
 end;
 
 procedure FollowStatusSettings(const AServices: TMcpServices; const ALogger: ILogger);
 var
-  mPage: TShellStatusPage;
-  mReport: TShellStatusPageReport;
+  mPage: TCoreStatusPage;
+  mReport: TCoreStatusPageReport;
 begin
   // Hier und nicht erst im Ereignis: Es läuft im Ladethread, und Shared legt die Seite ohne Sperre an.
   mPage := TShellStatusPage.Shared;
-  mReport := TShellStatusPage.LogReport(ALogger);
+  mReport := TCoreStatusPage.LogReport(ALogger);
   AServices.Workspace.Events.OnSettingsChanged :=
     procedure(ASettings: TServerSettings)
     begin

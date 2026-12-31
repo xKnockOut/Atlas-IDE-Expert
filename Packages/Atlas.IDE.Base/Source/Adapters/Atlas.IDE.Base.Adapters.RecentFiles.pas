@@ -2,7 +2,7 @@
 /// <remarks>
 /// IAtlasRecentFiles (#2288) über den Verlauf von „Schnell öffnen“: So liest „Units suchen“ zuletzt geöffnete
 /// Dateien und entfernt Einträge. Den Verlauf führt das Hosting der Befehle; die Shell reicht seine Aufrufe herein.
-/// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+/// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.NavigationContracts).</remarks>
 unit Atlas.IDE.Base.Adapters.RecentFiles;
 
 interface

@@ -1,7 +1,7 @@
-﻿/// <summary>Texte von „Typ-Alias einführen“ in beiden Sprachen.</summary>
+﻿/// <summary>Texte von „Typ-Alias einführen“ und „Typ-Alias auflösen“ in beiden Sprachen.</summary>
 /// <remarks>
-/// Texte von „Typalias einführen“ in beiden Sprachen (#1458). Eigene Unit, damit Editing.Internals.TypeAlias
-/// unter der Grenze von metric-unit-length bleibt.</remarks>
+/// Eigene Unit (#1458), weil Editing.Internals.TypeAlias, .Shared, .Introduction und .Inlining sie gemeinsam
+/// brauchen.</remarks>
 unit Editing.Internals.TypeAlias.Texts;
 
 interface

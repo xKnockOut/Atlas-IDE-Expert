@@ -1,12 +1,10 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Issue“ in der IDE.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-Issue“ (#1264): verankerbar wie „Lesezeichen“
-/// (#622) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
-/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
-/// Desktop (#879). OnFrame meldet einen neuen Frame, damit
-/// TAtlasIdeIssuePreview ihn verdrahtet und füllt. Schließen (die Dockform
-/// selbst ist versteckt, nicht nur ihr Reiter verdeckt) kommt als Ereignis
-/// Closed des Frames (#2436).</remarks>
+/// Verankerbar wie „Lesezeichen“ (#622, #1264) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop (#879). TAtlasIssueWindowView
+/// (IAtlasIssueWindow) reicht einen neuen Frame an die Steuerung, die ihn verdrahtet und füllt, und meldet Maustasten.
+/// Schließen (die Dockform selbst ist versteckt, nicht nur ihr Reiter verdeckt) kommt als Ereignis Closed des Frames
+/// (#2436).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
 
 interface
@@ -15,6 +13,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -22,17 +21,13 @@ uses
 type
   TAtlasIdeIssueWindow = class
   public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeIssuePreview.</summary>
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIssueWindowView.Prepare.</summary>
     OnFrame: TProc<TAtlasIssueFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasIssueFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasIssueFrame; static;
-    /// <summary>Ist das Fenster sichtbar?</summary>
-    class function Visible: Boolean; static;
-    /// <summary>Fenster ausblenden, sofern vorhanden.</summary>
-    class procedure Hide; static;
     /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
@@ -42,24 +37,21 @@ type
     class procedure Release; static;
   end;
 
-  /// <summary>Maustasten Zurück/Vor (#1889): Anmelden liefert die Nummer fürs Abmelden; die Shell reicht die
+  /// <summary>Maustasten Zurück/Vor (#1889) anmelden; Lösen des Ergebnisses meldet sie ab. Die Shell reicht die
   /// Fassung von Base herein.</summary>
-  TAtlasIssueMouseHooks = record
-    Register: TFunc<TAtlasMouseHistoryHandler, Integer>;
-    Unregister: TProc<Integer>;
-  end;
+  TAtlasIssueMouseRegister = TFunc<TAtlasMouseHistoryHandler, IAtlasRegistration>;
 
   /// <summary>Das Fenster als IAtlasIssueWindow: setzt Farben und Editorschrift jedes neuen Inhalts und meldet die
   /// Maustasten Zurück/Vor über dem Fenster als Events.Back bzw. Events.Forward.</summary>
   TAtlasIssueWindowView = class(TInterfacedObject, IAtlasIssueWindow)
   private
-    FMouse: TAtlasIssueMouseHooks;
-    FMouseId: Integer;
+    FRegisterMouse: TAtlasIssueMouseRegister;
+    FMouse: IAtlasRegistration;
     /// <summary>Zurück bzw. mit AForward vor, wenn AWindow im Fenster liegt.</summary>
     function MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
   public
-    /// <summary>Ansicht mit den Maus-Hooks AMouse für Zurück und Vor.</summary>
-    constructor Create(const AMouse: TAtlasIssueMouseHooks);
+    /// <summary>Ansicht, die Zurück und Vor der Maus über ARegisterMouse anmeldet.</summary>
+    constructor Create(const ARegisterMouse: TAtlasIssueMouseRegister);
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
@@ -243,16 +235,6 @@ begin
   end;
 end;
 
-class function TAtlasIdeIssueWindow.Visible: Boolean;
-begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
-end;
-
-class procedure TAtlasIdeIssueWindow.Hide;
-begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
-end;
-
 class procedure TAtlasIdeIssueWindow.ApplyTheme;
 var
   mFrame: TAtlasIssueFrame;
@@ -316,11 +298,10 @@ end;
 
 { TAtlasIssueWindowView }
 
-constructor TAtlasIssueWindowView.Create(const AMouse: TAtlasIssueMouseHooks);
+constructor TAtlasIssueWindowView.Create(const ARegisterMouse: TAtlasIssueMouseRegister);
 begin
   inherited Create;
-  FMouse := AMouse;
-  FMouseId := -1;
+  FRegisterMouse := ARegisterMouse;
 end;
 
 destructor TAtlasIssueWindowView.Destroy;
@@ -360,9 +341,9 @@ begin
   TAtlasIdeIssueWindow.OnFrame := FrameHandler(AOnView);
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
   TAtlasIdeIssueWindow.Prepare;
-  if (FMouseId < 0) and Assigned(FMouse.Register) then
+  if (FMouse = nil) and Assigned(FRegisterMouse) then
   begin
-    FMouseId := FMouse.Register(
+    FMouse := FRegisterMouse(
       function(AWindow: THandle; AForward: Boolean): Boolean
       begin
         Result := mOwner.MouseStep(AWindow, AForward);
@@ -372,11 +353,11 @@ end;
 
 procedure TAtlasIssueWindowView.Release;
 begin
-  if (FMouseId >= 0) and Assigned(FMouse.Unregister) then
+  if FMouse <> nil then
   begin
-    FMouse.Unregister(FMouseId);
+    FMouse.Revoke;
+    FMouse := nil;
   end;
-  FMouseId := -1;
   TAtlasIdeIssueWindow.Release;
 end;
 

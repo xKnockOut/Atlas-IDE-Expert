@@ -35,6 +35,18 @@ type
     procedure LockedFileKeepsSpansAndReportsOnce;
     [Test]
     procedure SubtractAndSetTotal;
+    /// <summary>Gebucht bei gesperrter Datei: Der Abzug zählt sofort und steht nach dem nächsten Schreiben in der
+    /// Datei (#4535).</summary>
+    [Test]
+    procedure SubtractSurvivesLockedFile;
+    /// <summary>Korrektur bei gesperrter Datei: Sie gilt nach der Reihenfolge der Eingaben, spätere Arbeit kommt dazu
+    /// (#4535).</summary>
+    [Test]
+    procedure SetTotalSurvivesLockedFile;
+    /// <summary>Lesbare, aber nicht beschreibbare Datei: Gebuchte Zeit wird nicht noch einmal angeboten (#4535).
+    /// </summary>
+    [Test]
+    procedure ReadCountsOutstandingChanges;
     /// <summary>Wechsel auf ein Issue mit Zeit aus einer früheren Sitzung: Die Summe kommt aus der Datei.</summary>
     [Test]
     procedure SelectReadsSavedTotal;
@@ -161,6 +173,76 @@ begin
   FStore.SetTotal(Issue('ATL-1'), 90 * 60, At(11, 0));
   Assert.AreEqual(90 * 60, Integer(FStore.SavedTotal(Issue('ATL-1'))));
   Assert.AreEqual(90 * 60, Integer(FStore.CurrentTotal));
+end;
+
+procedure TAtlasTimeStoreTests.SubtractSurvivesLockedFile;
+var
+  mLock: TStream;
+begin
+  FClock.SetIssue(Issue('ATL-1'));
+  FClock.Activity(At(10, 0));
+  FClock.Activity(At(10, 40));
+  FNow := At(10, 40);
+  FStore.Flush;
+  mLock := TFileStream.Create(Path + TAtlasTimeFile.cLockExtension, fmCreate or fmShareExclusive);
+  try
+    FStore.Subtract(Issue('ATL-1'), 25 * 60);
+    Assert.AreEqual(15 * 60, Integer(FStore.CurrentTotal), 'sofort abgezogen');
+  finally
+    mLock.Free;
+  end;
+  FStore.Flush;
+  Assert.AreEqual(15 * 60, Integer(FStore.SavedTotal(Issue('ATL-1'))), 'nachgeholt');
+  FStore.Flush;
+  Assert.AreEqual(15 * 60, Integer(FStore.SavedTotal(Issue('ATL-1'))), 'nur einmal');
+  Assert.AreEqual(15 * 60, Integer(FStore.CurrentTotal));
+end;
+
+procedure TAtlasTimeStoreTests.SetTotalSurvivesLockedFile;
+var
+  mLock: TStream;
+begin
+  FClock.SetIssue(Issue('ATL-1'));
+  FClock.Activity(At(10, 0));
+  FClock.Activity(At(10, 20));
+  FNow := At(10, 20);
+  mLock := TFileStream.Create(Path + TAtlasTimeFile.cLockExtension, fmCreate or fmShareExclusive);
+  try
+    FStore.Flush;
+    FStore.SetTotal(Issue('ATL-1'), 90 * 60, At(10, 20));
+    Assert.AreEqual(90 * 60, Integer(FStore.CurrentTotal), 'gilt sofort');
+    FClock.Activity(At(10, 30));
+    FNow := At(10, 30);
+    FStore.Flush;
+    Assert.AreEqual(100 * 60, Integer(FStore.CurrentTotal), 'spätere Arbeit kommt dazu');
+  finally
+    mLock.Free;
+  end;
+  FStore.Flush;
+  Assert.AreEqual(100 * 60, Integer(FStore.SavedTotal(Issue('ATL-1'))));
+  Assert.AreEqual(100 * 60, Integer(FStore.CurrentTotal));
+end;
+
+procedure TAtlasTimeStoreTests.ReadCountsOutstandingChanges;
+var
+  mLock: TStream;
+  mLog: TAtlasTimeLog;
+begin
+  FClock.SetIssue(Issue('ATL-1'));
+  FClock.Activity(At(10, 0));
+  FClock.Activity(At(10, 40));
+  FNow := At(10, 40);
+  FStore.Flush;
+  mLock := TFileStream.Create(Path + TAtlasTimeFile.cLockExtension, fmCreate or fmShareExclusive);
+  try
+    FStore.Subtract(Issue('ATL-1'), 40 * 60);
+  finally
+    mLock.Free;
+  end;
+  // Ohne Schreiben dazwischen gelesen.
+  Assert.AreEqual(0, Integer(FStore.SavedTotal(Issue('ATL-1'))));
+  Assert.IsTrue(FStore.Read(mLog));
+  Assert.AreEqual(0, Integer(Length(mLog.Open)), 'keine offene Zeitbuchung');
 end;
 
 procedure TAtlasTimeStoreTests.SelectReadsSavedTotal;

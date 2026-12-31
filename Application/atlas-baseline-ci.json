@@ -173,11 +173,11 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Shell/Shell.Composition.ChangedLines.pas",
+      "path": "Source/Adapters/Adapters.JsonRpc.ChangedLines.pas",
       "rule": "unused-parameter",
       "fingerprint": "8b880e97",
       "count": 1,
-      "routine": "TShellChangedLinesRequest.Handle",
+      "routine": "TChangedLinesRequest.Handle",
       "context": "ed95161b",
       "reason": "Signatur des Anfrage-Handlers ist vorgegeben (Abbruch-Token aller Handler) (#119)"
     }

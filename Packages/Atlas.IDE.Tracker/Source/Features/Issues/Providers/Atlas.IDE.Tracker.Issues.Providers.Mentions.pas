@@ -118,6 +118,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
@@ -397,7 +398,7 @@ end;
 procedure TAtlasIdeIssueMentions.Fetch;
 var
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasMentionTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mFolder: string;
   mComments: Boolean;

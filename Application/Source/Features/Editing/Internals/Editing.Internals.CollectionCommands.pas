@@ -14,7 +14,7 @@ unit Editing.Internals.CollectionCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Sammlungsbefehle über ARegister ein.</summary>
 procedure RegisterCollectionCommands(const ARegister: TSlashRegister);
@@ -43,7 +43,8 @@ uses
   Editing.Internals.ClassMembers,
   Editing.Internals.TypeCommands,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Editing.Internals.Modernizer;
 
 {$SCOPEDENUMS ON}
 
@@ -499,7 +500,7 @@ begin
   for mIndex := mRoutine.StartPos.Line to ASource.Line - 1 do
   begin
     mLine := ASource.Lines[mIndex];
-    mStart := Pos(LowerCase(AName), LowerCase(mLine));
+    mStart := TModernizer.WordPos(AName, mLine);
     if mStart = 0 then
     begin
       Continue;

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Seite Versionsverwaltung in Tools › Optionen › Atlas › Module › Versionsverwaltung (#1285, #1286, #1287; seit
 /// #1905 im Modul): Für jede Optionsseite legt TAtlasVcsOptions.NewSection einen TAtlasVcsSettingsSection mit den
-/// Haken dazu an; die Composition meldet das über TAtlasSettingsSectionSource an. Fundort ohne Prozess,
+/// Haken dazu an; Shell.SettingsParts meldet das über TAtlasSettingsSectionSource an. Fundort ohne Prozess,
 /// „Prüfen“ und „Aktuelles Projekt“ über TAtlasIdeVcs im Hintergrund, Serverzugang prüfen und anmelden. Ein
 /// Ergebnis geht nur an den Abschnitt, für den es bestellt wurde, solange er offen ist (Alive).</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsHooks;

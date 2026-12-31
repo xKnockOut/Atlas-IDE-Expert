@@ -340,8 +340,7 @@ begin
     Exit;
   end;
   FFields.AddOrSetValue(mAddress, SelfFields);
-  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.RestrictToObject(mBreakpoint.Expression, mAddress,
-    TAtlasInstanceStyle.Pointer);
+  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.RestrictToObject(mBreakpoint.Expression, mAddress);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceRestricted, [Place(mBreakpoint),
     mBreakpoint.LineNumber, TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mAddress)]));
 end;

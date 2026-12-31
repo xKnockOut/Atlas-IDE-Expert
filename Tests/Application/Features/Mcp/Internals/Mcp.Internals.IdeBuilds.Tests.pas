@@ -66,6 +66,9 @@ type
     /// <summary>#2616: Läuft ein Build eines anderen Assistenten, nennt die Ablehnung ihn.</summary>
     [Test]
     procedure RefusalNamesAssistantOfRunningBuild;
+    /// <summary>Ein Punkt im Projektnamen ist keine Endung: Atlas.Tests meint nicht Atlas (#4585).</summary>
+    [Test]
+    procedure PickKeepsDottedProjectName;
   end;
 
 implementation
@@ -480,6 +483,16 @@ begin
   // Beantwortet: läuft nicht mehr.
   TFile.WriteAllText(TPath.Combine(FInbox, 'laufend.result.json'), '{"ok":true}', TEncoding.UTF8);
   Assert.IsFalse(TMcpIdeBuilds.RunningFor(FInbox, mOrigin));
+end;
+
+procedure TMcpIdeBuildsTests.PickKeepsDottedProjectName;
+var
+  mPid: Cardinal;
+  mProject, mReason: string;
+begin
+  Assert.IsTrue(TMcpIdeBuilds.Pick([Ide(7, ['C:\P\Atlas.dproj', 'C:\P\Atlas.Tests.dproj'], '')], 'C:\P',
+    'Atlas.Tests', mPid, mProject, mReason), mReason);
+  Assert.AreEqual('C:\P\Atlas.Tests.dproj', mProject);
 end;
 
 initialization

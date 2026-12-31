@@ -1,12 +1,15 @@
 ﻿/// <summary>Modul Build-Pipeline: setzt Läufer, Prüfung, Wächter und Bewertung zusammen und meldet das Modul
 /// an.</summary>
 /// <remarks>
-/// Modul Build-Pipeline (#1455): einzige Unit, die den Läufer der Builds auf Auftrag (#261), die Prüfung vor dem
-/// Kompilieren (#529), den Release-Build-Wächter (#533) und die Bewertung mit Zusammenfassung (#530) erzeugt. Sie
-/// meldet in ihrer Initialisierung das Modul „atlas.buildpipeline“ (Modulschalter buildPipeline) bei der Registry von
-/// Base an und stellt über dessen Scope bereit:
+/// Modul Build-Pipeline (#1455): ruft die Teile Shell.* in fester Reihenfolge auf; sie erzeugen den Teilnehmer für den
+/// Quelltextstand (#2628, Shell.SourceInfo), den Release-Build-Wächter (#533, Shell.Checks), die Prüfung von SDK und
+/// Bereitstellung (#2659, Shell.Delivery), die Prüfung vor dem Kompilieren (#529, Shell.Gate), den Läufer der Builds
+/// auf Auftrag (#261) und die Bewertung mit Zusammenfassung (#530, beide Shell.Builds). Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.buildpipeline“ (Modulschalter buildPipeline) bei der Registry von Base an und
+/// stellt über dessen Scope bereit:
 /// - die Teile der Feature-Tabelle (BuildPipeline: Läufer, Wächter und Prüfung an den Compile-Ereignissen),
-/// - den Befehl „Release-Build prüfen“ (Palette),
+/// - die Befehle „Release-Build prüfen“, „Auslieferung prüfen“, „BuildInfo.inc anlegen“ und „Build-Ereignisse
+///   anzeigen“ (Palette),
 /// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers
 ///   (Atlas.IDE.Base.Core.BuildPipeline); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
 ///   IAtlasBuildVerdictListener,

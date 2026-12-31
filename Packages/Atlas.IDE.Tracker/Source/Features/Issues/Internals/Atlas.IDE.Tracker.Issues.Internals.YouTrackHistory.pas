@@ -60,10 +60,10 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackFieldsParse,
-  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
+  Atlas.Text.Durations;
 
 type
   /// <summary>Kategorie von YouTrack und die Art ihrer Einträge.</summary>
@@ -139,7 +139,7 @@ begin
         Result := DateToStr(mTime, FormatSettings) + ' ' + FormatDateTime(cTimeFormat, mTime, FormatSettings);
       end;
     TAtlasIssueFieldType.Period:
-      Result := TAtlasTimeRounding.Presentation(Integer(EnsureRange(mNumber, 0, MaxInt)));
+      Result := TTextDurations.Presentation(Integer(EnsureRange(mNumber, 0, MaxInt)));
   else
     Result := ANumber.Value;
   end;

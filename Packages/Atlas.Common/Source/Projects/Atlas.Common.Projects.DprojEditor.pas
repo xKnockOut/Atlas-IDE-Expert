@@ -45,21 +45,8 @@ type
 implementation
 
 uses
-  Atlas.Text.Lines;
-
-function EscapeXml(const AValue: string): string;
-begin
-  Result := StringReplace(AValue, '&', '&amp;', [rfReplaceAll]);
-  Result := StringReplace(Result, '<', '&lt;', [rfReplaceAll]);
-  Result := StringReplace(Result, '>', '&gt;', [rfReplaceAll]);
-end;
-
-function UnescapeXml(const AValue: string): string;
-begin
-  Result := StringReplace(AValue, '&lt;', '<', [rfReplaceAll]);
-  Result := StringReplace(Result, '&gt;', '>', [rfReplaceAll]);
-  Result := StringReplace(Result, '&amp;', '&', [rfReplaceAll]);
-end;
+  Atlas.Text.Lines,
+  Atlas.Common.Projects.Internals.Xml;
 
 /// <summary>Position (ab 1) von ANeedle in AText ab AFrom, ohne Groß-/Kleinschreibung; 0 wenn nicht da.</summary>
 function FindText(const ANeedle, AText: string; AFrom: Integer): Integer;
@@ -180,7 +167,7 @@ var
   mRest: string;
   mSeparator: Integer;
 begin
-  mRest := UnescapeXml(AList) + ';';
+  mRest := TXmlValues.Unescape(AList) + ';';
   mSeparator := Pos(';', mRest);
   while mSeparator > 0 do
   begin
@@ -251,7 +238,7 @@ begin
   begin
     mSeparator := '';
   end;
-  ANewText := Copy(AText, 1, mValueStart - 1) + EscapeXml(AValue) + mSeparator + Copy(AText, mValueStart, MaxInt);
+  ANewText := Copy(AText, 1, mValueStart - 1) + TXmlValues.Escape(AValue) + mSeparator + Copy(AText, mValueStart, MaxInt);
   Result := TDprojEditResult.Added;
 end;
 
@@ -296,7 +283,7 @@ begin
   end
   else
   begin
-    Result := AddLine(AText, AProperty, EscapeXml(AValue) + ';$(' + AProperty + ')', mSpan, ANewText);
+    Result := AddLine(AText, AProperty, TXmlValues.Escape(AValue) + ';$(' + AProperty + ')', mSpan, ANewText);
   end;
   if Result <> TDprojEditResult.Added then
   begin
@@ -328,7 +315,7 @@ begin
     begin
       mStop := AStop;
     end;
-    mRemove := (mStop > mStart) and AScan.Matches(UnescapeXml(Copy(ALine, mStart, mStop - mStart)));
+    mRemove := (mStop > mStart) and AScan.Matches(TXmlValues.Unescape(Copy(ALine, mStart, mStop - mStart)));
     if mRemove then
     begin
       Inc(AScan.Count);
@@ -385,18 +372,18 @@ begin
   end;
   if not FindValue(AText, AProperty, mSpan, mStart, mStop) then
   begin
-    Result := AddLine(AText, AProperty, EscapeXml(AValue), mSpan, ANewText);
+    Result := AddLine(AText, AProperty, TXmlValues.Escape(AValue), mSpan, ANewText);
     if Result <> TDprojEditResult.Added then
     begin
       ANewText := AText;
     end;
     Exit;
   end;
-  if UnescapeXml(Copy(AText, mStart, mStop - mStart)) = AValue then
+  if TXmlValues.Unescape(Copy(AText, mStart, mStop - mStart)) = AValue then
   begin
     Exit(TDprojEditResult.Present);
   end;
-  ANewText := Copy(AText, 1, mStart - 1) + EscapeXml(AValue) + Copy(AText, mStop, MaxInt);
+  ANewText := Copy(AText, 1, mStart - 1) + TXmlValues.Escape(AValue) + Copy(AText, mStop, MaxInt);
   Result := TDprojEditResult.Added;
 end;
 
@@ -409,7 +396,7 @@ begin
   Result := FindGroup(AText, AKey, mSpan) and FindValue(AText, AProperty, mSpan, mStart, mStop);
   if Result then
   begin
-    AValue := UnescapeXml(Copy(AText, mStart, mStop - mStart));
+    AValue := TXmlValues.Unescape(Copy(AText, mStart, mStop - mStart));
   end;
 end;
 

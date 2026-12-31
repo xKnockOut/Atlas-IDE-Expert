@@ -1,6 +1,6 @@
 ﻿/// <summary>Navigation im Quelltext: Definition, Hover, Symbolsuche, Hervorhebungen und weitere.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
+/// Host-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
 /// Hervorhebungen, verknüpftes Bearbeiten (#658), Werte beim Debuggen (#508), Compilerschalter, nicht debugbare
 /// Stellen, Referenzen und Umbenennen. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und die
 /// Einstellungen der Arbeitsbereiche als Dienste herein.</remarks>
@@ -61,7 +61,7 @@ type
     FInlineValues: INamespaceFeature;
     FCompilerSwitches: IJsonRpcFeature;
     FDebugUnavailable: IJsonRpcFeature;
-    FWithQualify: IJsonRpcFeature;
+    FWithQualify: INamespaceFeature;
     FReferences: INamespaceFeature;
     FRename: INamespaceFeature;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
@@ -224,6 +224,7 @@ begin
   FInlineValues.Namespaces := ANamespaces;
   FReferences.Namespaces := ANamespaces;
   FRename.Namespaces := ANamespaces;
+  FWithQualify.Namespaces := ANamespaces;
 end;
 
 end.

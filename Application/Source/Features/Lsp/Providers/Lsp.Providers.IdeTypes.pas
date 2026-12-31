@@ -8,9 +8,10 @@
 ///   {"units": [{"unit": "Vendor.Grid", "types": [{"name": "TVendorGrid", "parent": "Vcl.Controls.TCustomControl"},
 ///     "TVendorKind", ...]}, ...]}
 /// Ein Typ ist ein Name oder ein Objekt mit Namen und, bei Klassen, dem direkten Vorfahren samt Unit (parent).
-/// Jede Meldung ersetzt den ganzen Stand. TIdeTypeCatalog hält ihn threadsicher und beantwortet über
-/// ILspIdeTypes, in welchen Units die IDE einen Typ kennt: für die Vervollständigung und, über den Host-Adapter
-/// Adapters.Checks.IdeTypes, für die Prüfregeln. Ohne Plugin (Linter, MCP) bleibt der Katalog leer.</remarks>
+/// Jede Meldung (Lsp.Adapters.IdeTypes) ersetzt den ganzen Stand. TIdeTypeCatalog hält ihn threadsicher und
+/// beantwortet über ILspIdeTypes, in welchen Units die IDE einen Typ kennt: für die Vervollständigung und, über den
+/// Host-Adapter Adapters.Checks.IdeTypes, für die Prüfregeln. Ohne Plugin (Linter, MCP) bleibt der Katalog
+/// leer.</remarks>
 unit Lsp.Providers.IdeTypes;
 
 interface
@@ -18,13 +19,12 @@ interface
 uses
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.JsonRpc.Dispatcher,
   Lsp.Contract,
   Atlas.Common.Completion.Contract;
 
 type
   /// <summary>Typen der laufenden IDE; threadsicher. Inhalt ersetzt Replace.</summary>
-  TIdeTypeCatalog = class(TInterfacedObject, ILspIdeTypes)
+  TIdeTypeCatalog = class(TInterfacedObject, ILspIdeTypes, ILspIdeTypeCatalog)
   private
     FLock: TObject;
     // Typname (groß) → Units, in denen die IDE ihn kennt.
@@ -35,47 +35,19 @@ type
     /// <summary>Leerer Katalog mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
-    { ILspIdeTypes }
+    { ILspIdeTypeCatalog }
     /// <inheritdoc/>
     function UnitsOf(const ATypeName: string): TArray<string>;
-    /// <summary>Ersetzt den Stand durch die Einträge aus AParams (Format oben); Einträge ohne Unit oder Namen,
-    /// generische Instanzen (mit &lt;) und Namen mit Punkt entfallen. Ergebnis: Zahl der Typen.</summary>
+    /// <inheritdoc/>
     function Replace(const AParams: TJSONValue): Integer;
-    /// <summary>Alle Typen mit Unit, in der Reihenfolge der Meldung (geteilter Schnappschuss, nur lesen).</summary>
+    /// <inheritdoc/>
     function Entries: TArray<TIdeTypeEntry>;
     /// <summary>Zahl der gemeldeten Typen.</summary>
     function Count: Integer;
-    /// <summary>Hash über alle Typen, unabhängig von der Reihenfolge der Meldung; '' ohne Typen (Laufschlüssel des
-    /// Befund-Caches, #3957).</summary>
+    /// <inheritdoc/>
     function Fingerprint: string;
     /// <summary>Einträge aus AParams ohne Doppelte; nil bei ungültigen Parametern.</summary>
     class function Parse(const AParams: TJSONValue): TArray<TIdeTypeEntry>; static;
-  end;
-
-  TIdeTypesChangedEvent = reference to procedure(ACount: Integer);
-
-  /// <summary>Nimmt atlas/ideTypes an und hält den Katalog.</summary>
-  TLspIdeTypes = class
-  public const
-    cMethod = 'atlas/ideTypes';
-  private
-    FCatalog: TIdeTypeCatalog;
-    // Hält FCatalog am Leben, solange andere ihn über ILspIdeTypes teilen.
-    FCatalogRef: ILspIdeTypes;
-    FOnChanged: TIdeTypesChangedEvent;
-    /// <summary>Ersetzt den Katalog durch die Meldung atlas/ideTypes und meldet die Zahl der Typen an
-    /// OnChanged.</summary>
-    procedure HandleNotification(const AParams: TJSONValue);
-  public
-    /// <summary>Leerer Katalog; die Klasse hält ihn auch über die Schnittstelle am Leben.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Registriert die Benachrichtigung atlas/ideTypes am Dispatcher.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
-    /// <summary>Katalog der IDE-Typen; gehört dieser Klasse, andere teilen ihn über ILspIdeTypes.</summary>
-    property Catalog: TIdeTypeCatalog read FCatalog;
-    /// <summary>Nach jeder Meldung mit der neuen Zahl der Typen (Thread des Dispatchers).</summary>
-    property OnChanged: TIdeTypesChangedEvent read FOnChanged write FOnChanged;
   end;
 
 implementation
@@ -274,38 +246,6 @@ begin
   finally
     mSeen.Free;
   end;
-end;
-
-{ TLspIdeTypes }
-
-constructor TLspIdeTypes.Create;
-begin
-  inherited Create;
-  FCatalog := TIdeTypeCatalog.Create;
-  FCatalogRef := FCatalog;
-end;
-
-destructor TLspIdeTypes.Destroy;
-begin
-  FCatalog := nil;
-  FCatalogRef := nil;
-  inherited Destroy;
-end;
-
-procedure TLspIdeTypes.HandleNotification(const AParams: TJSONValue);
-var
-  mCount: Integer;
-begin
-  mCount := FCatalog.Replace(AParams);
-  if Assigned(FOnChanged) then
-  begin
-    FOnChanged(mCount);
-  end;
-end;
-
-procedure TLspIdeTypes.Attach(ADispatcher: TJsonRpcDispatcher);
-begin
-  ADispatcher.RegisterNotification(cMethod, HandleNotification);
 end;
 
 end.

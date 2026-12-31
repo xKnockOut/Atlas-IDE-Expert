@@ -154,10 +154,18 @@ type
   /// <summary>Sammelt die Vorkommen eines Parameters zu einer Zusammenfassung.</summary>
   TParamScan = record
     Routine: TSyntaxNode;
+    Body: TSyntaxNode;
+    ByReference: Boolean;
     Unclear: Boolean;
     Kept: Boolean;
     Freed: Boolean;
     Forwards: TArray<TParamForward>;
+    /// <summary>Der Parameter bezeichnet ab ReplacedAt (hinter der Zuweisung) ein anderes Objekt.</summary>
+    Replaced: Boolean;
+    ReplacedAt: Integer;
+    /// <summary>Neue Belegung durch AAssignment: Danach zählt kein Vorkommen mehr. In einem Zweig oder bei einem
+    /// var-Parameter bleibt die Wirkung unklar.</summary>
+    procedure Replace(AAssignment: TSyntaxNode);
     procedure Add(AOccurrence: TSyntaxNode);
     procedure AddForward(const AUse: TObjectUse);
     function Summary: TParamSummary;
@@ -178,10 +186,29 @@ begin
   Forwards[High(Forwards)] := mForward;
 end;
 
+procedure TParamScan.Replace(AAssignment: TSyntaxNode);
+var
+  mOuter: TSyntaxNode;
+begin
+  Replaced := True;
+  ReplacedAt := AAssignment.EndOffset;
+  // Nur Blöcke bis zum Rumpf: Die Zuweisung läuft in jedem Fall.
+  mOuter := AAssignment.Parent;
+  while (mOuter <> nil) and (mOuter <> Body) and (mOuter.Kind = TSyntaxKind.Block) do
+  begin
+    mOuter := mOuter.Parent;
+  end;
+  Unclear := Unclear or ByReference or (mOuter <> Body);
+end;
+
 procedure TParamScan.Add(AOccurrence: TSyntaxNode);
 var
   mUse: TObjectUse;
 begin
+  if Replaced and (AOccurrence.StartOffset >= ReplacedAt) then
+  begin
+    Exit;
+  end;
   if TSyntaxNodes.Enclosing(AOccurrence, [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod], Routine) <> nil
     then
   begin
@@ -191,7 +218,7 @@ begin
   mUse := TObjectUses.Classify(AOccurrence);
   case mUse.Kind of
     TObjectUseKind.Assigned:
-      Unclear := True;
+      Replace(mUse.Node);
     TObjectUseKind.Release:
       Freed := True;
     TObjectUseKind.Escape:
@@ -210,7 +237,6 @@ end;
 function TParamScan.Summary: TParamSummary;
 begin
   Result := Default(TParamSummary);
-  // Neu belegt: Was danach freigegeben wird, ist nicht mehr das übergebene Objekt.
   if Unclear and not Kept and not Freed then
   begin
     Result.Effect := TParamEffect.Unknown;
@@ -237,10 +263,24 @@ begin
     TSyntaxNodes.ContainsKind(ANode, TSyntaxKind.WithStatement);
 end;
 
+/// <summary>Alle Vorkommen des Parameters AName in ABody.</summary>
+function ScanOf(ARoutine, ABody, AParam: TSyntaxNode; const AName: string): TParamScan;
+var
+  mOccurrence: TSyntaxNode;
+begin
+  Result := Default(TParamScan);
+  Result.Routine := ARoutine;
+  Result.Body := ABody;
+  Result.ByReference := AParam.Modifier in [TParameterModifier.VarParam, TParameterModifier.OutParam];
+  for mOccurrence in TSyntaxNode.IdentifierUses(ABody, AName) do
+  begin
+    Result.Add(mOccurrence);
+  end;
+end;
+
 function SummaryOf(ARoutine, ABody, AParam: TSyntaxNode; const AName: string): TParamSummary;
 var
   mScan: TParamScan;
-  mOccurrence: TSyntaxNode;
 begin
   Result := Default(TParamSummary);
   if IsNoObjectType(AParam) then
@@ -250,13 +290,9 @@ begin
     if IsInterfaceType(AParam) and (AParam.Modifier in [TParameterModifier.None, TParameterModifier.ConstParam,
       TParameterModifier.ConstRefParam]) then
     begin
-      mScan := Default(TParamScan);
-      mScan.Routine := ARoutine;
-      for mOccurrence in TSyntaxNode.IdentifierUses(ABody, AName) do
-      begin
-        mScan.Add(mOccurrence);
-      end;
-      Result.OnlyRead := not mScan.Unclear and not mScan.Kept and not mScan.Freed and (mScan.Forwards = nil);
+      mScan := ScanOf(ARoutine, ABody, AParam, AName);
+      Result.OnlyRead := not mScan.Unclear and not mScan.Replaced and not mScan.Kept and not mScan.Freed and
+        (mScan.Forwards = nil);
     end;
     Exit;
   end;
@@ -265,12 +301,7 @@ begin
     Result.Effect := TParamEffect.Unknown;
     Exit;
   end;
-  mScan := Default(TParamScan);
-  mScan.Routine := ARoutine;
-  for mOccurrence in TSyntaxNode.IdentifierUses(ABody, AName) do
-  begin
-    mScan.Add(mOccurrence);
-  end;
+  mScan := ScanOf(ARoutine, ABody, AParam, AName);
   Result := mScan.Summary;
 end;
 

@@ -5,7 +5,7 @@
 /// nur die IDE kann: Register „Atlas-Aufgaben“ (Atlas.IDE.Build.Tasks.Hosting.Output), Starter mit Prozess
 /// (Atlas.IDE.Build.Tasks.Providers.Launcher, Atlas.IDE.Build.Tasks.Providers.Process), Projektdateien, Suchpfad und
 /// Variablen aus der Open Tools API, Meldungen (Gruppe Atlas), Speichern geänderter Dateien, Tasten
-/// (TAtlasIdeKeyBinding), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den Compile-Ereignissen
+/// (IAtlasKeyBindings), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den Compile-Ereignissen
 /// (tasks.beforeBuild). Den Neubau nach bestandener Prüfung und das Ende einer Aufgabe für andere Module übernimmt
 /// Atlas.IDE.Build.Shell.TaskModules. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.Tasks;
@@ -45,12 +45,11 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Contract.Trust,
   Atlas.IDE.Build.Tasks.Adapters.Participant,
-  Atlas.IDE.Build.Tasks.Providers.Launcher,
-  Atlas.IDE.Build.Tasks.Providers.Process,
   Atlas.IDE.Build.Tasks.Providers.Runner,
   Atlas.IDE.Build.Tasks.Providers.Texts,
   Atlas.IDE.Build.Tasks.Providers.Trust,
@@ -62,7 +61,8 @@ uses
   Atlas.IDE.Build.Shell.TaskLauncher,
   Atlas.IDE.Build.Shell.TaskModules,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
+  Atlas.IDE.Base.Foundation.KeyBindings,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.Files.Service;
 
@@ -136,18 +136,29 @@ begin
   end;
 end;
 
+type
+  /// <summary>Hält die Taste einer Aufgabe; Freigeben meldet sie ab.</summary>
+  TTaskKey = class
+  private
+    FBinding: IAtlasKeyBinding;
+  public
+    /// <summary>Hält ABinding.</summary>
+    constructor Create(const ABinding: IAtlasKeyBinding);
+  end;
+
+constructor TTaskKey.Create(const ABinding: IAtlasKeyBinding);
+begin
+  inherited Create;
+  FBinding := ABinding;
+end;
+
 function BindKey(const AId, AWhat: string; AKey: Word; const AAction: TProc): TObject;
 var
-  mBinding: TAtlasIdeKeyBinding;
+  mBinding: IAtlasKeyBinding;
 begin
-  mBinding := TAtlasIdeKeyBinding.Create(AId, AWhat, TAtlasFeature.Tasks, AAction);
-  try
-    mBinding.Rebind(AKey, False, AWhat);
-  except
-    mBinding.Free;
-    raise;
-  end;
-  Result := mBinding;
+  mBinding := TAtlasBaseServices.KeyBindings.NewBinding(AId, AWhat, TAtlasGuard.Wrap(TAtlasFeature.Tasks, AAction));
+  mBinding.Rebind(AKey, False, AWhat);
+  Result := TTaskKey.Create(mBinding);
 end;
 
 /// <summary>Frage nach der Zustimmung für eine selbst startende Aufgabe (F-13).</summary>
@@ -165,13 +176,10 @@ begin
 end;
 
 function RunnerHost: TAtlasTaskRunnerHost;
-var
-  mProcess: IAtlasTaskProcess;
 begin
   Result := Default(TAtlasTaskRunnerHost);
   Result.Output := TAtlasIdeTaskOutput.Create(TAtlasBuildShellTasks.Texts.Output);
-  mProcess := TAtlasTaskProcess.Create;
-  Result.NewLauncher := TAtlasTaskThreadLauncher.Factory(mProcess, TAtlasBuildShellTaskLauncher.Host);
+  Result.NewLauncher := TAtlasBuildShellTaskLauncher.Factory();
   Result.BindKey := BindKey;
   Result.ShowPalette :=
     procedure(const ACommands: TArray<TAtlasCommand>; const APrompt: string; const APick: TProc<string>)
@@ -219,7 +227,7 @@ var
   mEvents: TAtlasCompileEvents;
   mRunner: TAtlasTaskRunner;
 begin
-  GTrust := TAtlasTaskTrust.ForUser(AskTrust());
+  GTrust := TAtlasTaskTrust.Create(AskTrust());
   mRunner := TAtlasTaskRunner.Create(RunnerHost);
   mRunner.OnRebuild := TAtlasBuildShellTaskModules.Rebuild;
   mRunner.OnFinished := TaskEnded;

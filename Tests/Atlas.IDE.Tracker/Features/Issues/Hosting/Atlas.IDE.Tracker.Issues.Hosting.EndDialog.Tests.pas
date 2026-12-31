@@ -134,6 +134,9 @@ type
     /// zweiten Senden geht er mit seinem Fortschritt mit.</summary>
     [Test]
     procedure WrittenCommentLeavesHandOverOpen;
+    /// <summary>#4594: Nachgeladene Werte kommen auch nach dem Schließen.</summary>
+    [Test]
+    procedure ViewSurvivesTheDialog;
   end;
 
 implementation
@@ -160,11 +163,14 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.Text.Lists,
   Atlas.Tests.CommentDraftFake;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
-  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '').WithEnd(AEndStates, '');
+  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '').WithEnd(
+    TTextLists.Parse(AEndStates), '');
 end;
 
 /// <summary>ARequest mit den Regeln des Roots (wie in der IDE).</summary>
@@ -449,7 +455,7 @@ end;
 function EndRequest(ASeconds: Int64): TAtlasTrackerEndRequest;
 begin
   Result := TAtlasTrackerEndRequest.Create('ATL-2052',
-    Options('Erledigt').WithEndSteps('Behoben in Version, Ursache', True), 'Fertig');
+    Options('Erledigt').WithEndSteps(['Behoben in Version', 'Ursache'], True), 'Fertig');
   Result.Time := TAtlasTrackerEndTime.Create(ASeconds, 1, EncodeDate(2026, 11, 12), 'abc1234 Fix');
   Result.Rules := TAtlasEndRules.Create;
 end;
@@ -1533,6 +1539,36 @@ begin
     mDialog.Free;
   end;
   mPending := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.ViewSurvivesTheDialog;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mView: TAtlasEndDialogView;
+  mHold: IAtlasEndView;
+begin
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
+  try
+    mView := TAtlasEndDialogView.Create(mDialog);
+    mHold := mView;
+    Assert.IsTrue(mHold.ShowsTime, 'solange er offen ist, geht alles durch');
+    mView.Forget;
+  finally
+    mDialog.Free;
+  end;
+  Assert.IsFalse(mHold.ShowsTime);
+  Assert.AreEqual(0, Integer(Length(mHold.FieldNames)));
+  mHold.SetUsers(nil);
+  mHold.SetStates(nil);
+  mHold.SetRules(Default(TAtlasTrackerStateRules));
+  mHold.SetFieldValues('Typ', nil);
+  mHold.SetKnownFields(nil);
+  mHold.SetWorkTypes(nil);
+  mHold.SetTimeOff;
+  mHold.BindComment(nil, nil);
+  mHold.SetLocks(Default(TAtlasTrackerWriteLocks));
+  Assert.IsTrue(TAtlasTrackerEndDialog.GetInterfaceEntry(IAtlasEndView) = nil,
+    'nie das Formular selbst herausgeben');
 end;
 
 initialization

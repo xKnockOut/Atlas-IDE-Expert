@@ -1,6 +1,6 @@
 ﻿/// <summary>Übersichten des Servers: Architektur, Code-Abfragen, Hotspots, Unit-Beziehungen und weitere.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Übersichten des Servers. Architektur (#1118), Code-Abfragen (#1351), Hotspots (#1354),
+/// Host-Rolle Shell: Übersichten des Servers. Architektur (#1118), Code-Abfragen (#1351), Hotspots (#1354),
 /// Unit-Beziehungen (#593), Weg zwischen Symbolen (#1117), Wertdarstellungen (#854), Ereignisbehandlungen,
 /// Aufrufstellen von Datenzugriffen (#870) und Rekursionssymbole (#623). Die Komposition reicht Index, Quelltext,
 /// Defines und die Datenquellen der

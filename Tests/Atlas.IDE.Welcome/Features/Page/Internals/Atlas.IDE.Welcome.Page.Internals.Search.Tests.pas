@@ -70,6 +70,10 @@ type
     [Test]
     procedure RowsWithHeadersHintAndMore;
     [Test]
+    procedure FirstRowKeepsSelectionVisible;
+    [Test]
+    procedure FirstRowShowsHeaderAndMore;
+    [Test]
     procedure RecentProjectsInOrderWithoutDuplicates;
   end;
 
@@ -669,6 +673,60 @@ begin
   Assert.AreEqual('Hinweis', mRows[7].Text);
   Assert.AreEqual<TAtlasWelcomeRowKind>(TAtlasWelcomeRowKind.Hit, mRows[9].Kind);
   Assert.AreEqual(4, mRows[9].Index);
+end;
+
+/// <summary>Zeilen mit vier vollen Gruppen: je Kopf, vier Treffer und „weitere“, zusammen 24.</summary>
+function FullRows: TArray<TAtlasWelcomeSearchRow>;
+var
+  mGroup: TAtlasWelcomeSearchGroup;
+  mHits: TArray<TAtlasWelcomeHit>;
+  mIndex: Integer;
+begin
+  mHits := nil;
+  for mGroup := Low(TAtlasWelcomeSearchGroup) to High(TAtlasWelcomeSearchGroup) do
+  begin
+    for mIndex := 1 to TAtlasWelcomeSearch.cGroupLimit + 1 do
+    begin
+      mHits := mHits + [TAtlasWelcomeHit.Create(mGroup, 'Welcome' + IntToStr(mIndex), '', '')];
+    end;
+  end;
+  Result := TAtlasWelcomeSearch.Rows(TAtlasWelcomeSearch.Search('wel', mHits, ''));
+end;
+
+procedure TAtlasWelcomeSearchTests.FirstRowKeepsSelectionVisible;
+var
+  mRows: TArray<TAtlasWelcomeSearchRow>;
+  mIndex, mFirst: Integer;
+begin
+  mRows := FullRows;
+  Assert.AreEqual(24, Integer(Length(mRows)));
+  mFirst := 0;
+  // Einmal ganz nach unten und zurück: Die gewählte Zeile liegt immer im sichtbaren Teil.
+  for mIndex := 1 to High(mRows) - 1 do
+  begin
+    mFirst := TAtlasWelcomeSearch.FirstRow(mRows, mIndex, mFirst, 10);
+    Assert.IsTrue((mFirst <= mIndex) and (mIndex < mFirst + 10), 'abwärts ' + IntToStr(mIndex));
+  end;
+  Assert.AreEqual(14, mFirst);
+  for mIndex := High(mRows) - 1 downto 1 do
+  begin
+    mFirst := TAtlasWelcomeSearch.FirstRow(mRows, mIndex, mFirst, 10);
+    Assert.IsTrue((mFirst <= mIndex) and (mIndex < mFirst + 10), 'aufwärts ' + IntToStr(mIndex));
+  end;
+  Assert.AreEqual(0, mFirst);
+end;
+
+procedure TAtlasWelcomeSearchTests.FirstRowShowsHeaderAndMore;
+var
+  mRows: TArray<TAtlasWelcomeSearchRow>;
+begin
+  mRows := FullRows;
+  Assert.AreEqual(5, TAtlasWelcomeSearch.FirstRow(mRows, 13, 5, 10), 'schon sichtbar: bleibt stehen');
+  Assert.AreEqual(6, TAtlasWelcomeSearch.FirstRow(mRows, 7, 12, 10), 'erster Treffer: mit Kopf der Gruppe');
+  Assert.AreEqual(8, TAtlasWelcomeSearch.FirstRow(mRows, 16, 0, 10), 'letzter Treffer: mit „weitere“');
+  Assert.AreEqual(0, TAtlasWelcomeSearch.FirstRow(mRows, 1, 14, 24), 'alles passt');
+  Assert.AreEqual(4, TAtlasWelcomeSearch.FirstRow(mRows, 4, 0, 1), 'eine Zeile: der Treffer selbst');
+  Assert.AreEqual(0, TAtlasWelcomeSearch.FirstRow(nil, -1, 3, 10), 'ohne Zeilen');
 end;
 
 procedure TAtlasWelcomeSearchTests.RecentProjectsInOrderWithoutDuplicates;

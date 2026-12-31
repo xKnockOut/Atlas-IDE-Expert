@@ -1,6 +1,6 @@
 ﻿/// <summary>Anweisungsdateien für KI-Assistenten: Befehl atlas.server.assistantInstructions.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Anweisungsdateien für KI-Assistenten (#2615). Befehl atlas.server.assistantInstructions
+/// Host-Rolle Shell: Anweisungsdateien für KI-Assistenten (#2615). Befehl atlas.server.assistantInstructions
 /// für das Plugin (Stand prüfen bzw. schreiben, Arbeitsbereich zur URI, sonst der einzige) und das Lesen und
 /// atomare Schreiben auf der Platte, das auch die Kommandozeile nutzt. Logik in Rules.Providers.InstructionFiles.</remarks>
 unit Shell.Composition.Instructions;
@@ -13,13 +13,13 @@ uses
   Atlas.Common.Configuration.Contract,
   Lsp.Adapters.Commands,
   Rules.Contract.Instructions,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   TShellInstructions = class
   public
     /// <summary>Meldet den Befehl an; ins Log nur Zahlen, keine Pfade.</summary>
-    class procedure Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
+    class procedure Attach(ACommands: TLspCommands; AWorkspaces: TCoreWorkspaceRegistry;
       const ALogger: ILogger); static;
     /// <summary>Stand bzw. Schreiben der Anweisungsdateien unter ARoot mit den eingebauten Regeln, Sprache wie
     /// die Prompts (mcp.promptLanguage).</summary>
@@ -60,7 +60,7 @@ end;
 
 /// <summary>Ordner der atlas.json und Einstellungen des Arbeitsbereichs zu AUri (sonst des einzigen); False ohne.
 /// </summary>
-function TryWorkspace(AWorkspaces: TShellWorkspaceRegistry; const AUri: string; out ARoot: string;
+function TryWorkspace(AWorkspaces: TCoreWorkspaceRegistry; const AUri: string; out ARoot: string;
   out ASettings: TServerSettings): Boolean;
 var
   mWorkspace: TCoreWorkspace;
@@ -95,7 +95,7 @@ begin
   Result := InstructionFiles.Run(ARoot, ASettings, TMcpComposition.Settings.PromptLanguage(ASettings), AWrite);
 end;
 
-class procedure TShellInstructions.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
+class procedure TShellInstructions.Attach(ACommands: TLspCommands; AWorkspaces: TCoreWorkspaceRegistry;
   const ALogger: ILogger);
 var
   mLogger: ILogger;

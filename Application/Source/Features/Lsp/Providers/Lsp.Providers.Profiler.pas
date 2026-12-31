@@ -186,13 +186,19 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TProfilerText.ProcessIdMissing].Text);
   end;
   mSampler := StartedSampler(mParams, mProcessId);
-  BeginProfile(mParams, mSampler, mProcessId);
   mMapFile := TJsonRead.Text(mParams, 'mapFile');
   if mMapFile = '' then
   begin
     mMapFile := ChangeFileExt(mSampler.MainFileName, '.map');
   end;
-  LoadMap(mMapFile);
+  try
+    LoadMap(mMapFile);
+  except
+    // Etwa weil der Linker die Map gerade schreibt: ohne Lauf darf auch die Abtastung nicht weiterlaufen.
+    mSampler.Stop;
+    raise;
+  end;
+  BeginProfile(mParams, mSampler, mProcessId);
   Result := StartResult(mMapFile);
 end;
 

@@ -72,7 +72,8 @@ uses
   Lsp.Internals.CompletionJson,
   Lsp.Adapters.SignatureHelp,
   Lsp.Internals.SignatureHelp,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Lsp.Internals.Completion.Postfix;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

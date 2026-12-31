@@ -21,7 +21,7 @@
 ///   Sortiert wird älteste zuerst.
 /// - Abfrage (Probe): nur im Hintergrund, über IAtlasVersionControl und
 ///   IAtlasVcsLocalWork (#571), ohne fetch und ohne Netzzugriff; nach
-///   TimeLimitMs je Projekt startet sie keinen weiteren Aufruf. Was nicht mehr
+///   cTimeLimitMs je Projekt startet sie keinen weiteren Aufruf. Was nicht mehr
 ///   abgefragt wurde, übernimmt Merge aus dem gespeicherten Stand.
 /// - Gespeichert wird im Abschnitt "unsaved" der Projekt-Zusammenfassung
 ///   (#592), damit die Seite sofort den letzten Stand zeigt:
@@ -394,7 +394,7 @@ end;
 
 type
   /// <summary>Branches einer Abfrage: nicht gepushte Commits und Branches ohne Upstream, mit höchstens
-  /// MaxOutgoingCalls git log.</summary>
+  /// cMaxOutgoingCalls git log.</summary>
   TBranchScan = record
     Local: IAtlasVcsLocalWork;
     Expired: TAtlasUnsavedExpired;
@@ -1002,7 +1002,8 @@ var
   mKind: TAtlasUnsavedKind;
 begin
   AItem := TAtlasUnsavedItem.Create(TAtlasUnsavedKind.Changes, 0);
-  Result := (AElement is TJSONObject) and TAtlasWelcomeUnsaved.KindOf(TJsonRead.Text(TJSONObject(AElement), 'kind'), mKind);
+  Result := (AElement is TJSONObject) and
+    TAtlasWelcomeUnsaved.KindOf(TJsonRead.Text(TJSONObject(AElement), 'kind'), mKind);
   if not Result then
   begin
     Exit;

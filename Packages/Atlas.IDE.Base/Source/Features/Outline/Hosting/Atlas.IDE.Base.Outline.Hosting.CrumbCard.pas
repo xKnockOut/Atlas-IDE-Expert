@@ -1,11 +1,10 @@
 ﻿/// <summary>Kennzahlen-Karte der Brotkrumenleiste als Tooltip, gebaut aus Gliederung, Zeilen und Metriken der
 /// Datei.</summary>
 /// <remarks>
-/// Kennzahlen-Karte der Brotkrumenleiste (#1787): baut aus Gliederung, Zeilen
-/// und Metriken der Datei die Karte (TAtlasCrumbCards) und zeigt sie als
-/// Tooltip (TAtlasCrumbCardTip). Die Metriken kommen über einen Haken aus dem
-/// Abruf von Base; die Karte fragt nichts selbst. Abgetrennt vom Stand der
-/// Brotkrumen (TBreadcrumbsState). Nur im Hauptthread.</remarks>
+/// Kennzahlen-Karte der Brotkrumenleiste (#1787): baut aus Gliederung, Zeilen und Metriken der Datei die Karte
+/// (TAtlasCrumbCards) und zeigt sie als Tooltip (TAtlasCrumbCardTip). Die Metriken kommen über einen Haken aus dem
+/// Abruf von Base; die Karte fragt nichts selbst. Der Stand der Brotkrumen liegt in TBreadcrumbsState. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.CrumbCard;
 
 interface

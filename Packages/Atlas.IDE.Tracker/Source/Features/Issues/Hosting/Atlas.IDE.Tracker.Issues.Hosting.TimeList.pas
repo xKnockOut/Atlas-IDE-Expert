@@ -105,6 +105,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.Helpers,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Text.Durations,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -321,7 +322,7 @@ begin
     mDays := mDays + ' – ' + DateToStr(AItem.LastDay, FormatSettings);
   end;
   Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeOpenRow, [AItem.Issue.Key,
-    TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(AItem.Seconds, 1)), mDays]);
+    TTextDurations.DurationText(TTextDurations.Minutes(AItem.Seconds, 1)), mDays]);
 end;
 
 class function TAtlasTrackerTimeListDialog.Execute(const AItems: TArray<TAtlasTimeOpen>;

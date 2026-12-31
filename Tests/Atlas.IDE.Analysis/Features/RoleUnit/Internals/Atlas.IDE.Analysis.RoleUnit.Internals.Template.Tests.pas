@@ -94,9 +94,9 @@ begin
   TAtlasRoleUnit.Imports(TAtlasArchitectureRole.Providers, mOwn, mForeign);
   Assert.AreEqual('Contract, Internals, Root', TAtlasRoleUnit.RoleList(mOwn, 'Root'));
   TAtlasRoleUnit.Imports(TAtlasArchitectureRole.Composition, mOwn, mForeign);
-  Assert.AreEqual('Contract, Providers, Adapters, Root, Composition', TAtlasRoleUnit.RoleList(mOwn, 'Root'));
+  Assert.AreEqual('Contract, Providers, Adapters, Root, Composition, Hosting', TAtlasRoleUnit.RoleList(mOwn, 'Root'));
   TAtlasRoleUnit.Imports(TAtlasArchitectureRole.Hosting, mOwn, mForeign);
-  Assert.AreEqual(6, Integer(Length(mOwn)));
+  Assert.AreEqual('Contract, Hosting', TAtlasRoleUnit.RoleList(mOwn, 'Root'));
 end;
 
 procedure TAtlasRoleUnitTests.TextUsesOwnContract;

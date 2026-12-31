@@ -81,6 +81,9 @@ type
     /// <summary>Der Scanner allein: mehrzeilige Strings und (*$…*) wie im Projekt.</summary>
     [Test]
     procedure ScanUnitReadsMultilineStringsAndParenDirectives;
+    /// <summary>Namen in Zweigen ohne Komma dazwischen: beide zählen, die Liste geht weiter (#4586).</summary>
+    [Test]
+    procedure AlternativeNamesInBranches;
   end;
 
 implementation
@@ -900,6 +903,17 @@ begin
   Assert.AreEqual('Y', mScan.Defined[0]);
   Assert.AreEqual<TAtlasBranchState>(TAtlasBranchState.Active,
     TAtlasPathScan.Evaluate('defined(X) and not defined(Y)', ['x']));
+end;
+
+procedure TAtlasPathCheckTests.AlternativeNamesInBranches;
+var
+  mScan: TAtlasSourceScan;
+begin
+  mScan := TAtlasPathCheck.Scan('unit U; interface uses A,' + sLineBreak +
+    '  {$IFDEF DEBUG} B {$ELSE} C.D {$ENDIF}, E;' + sLineBreak +
+    'implementation end.', ['DEBUG']);
+  Assert.AreEqual('A|B|C.D|E', UnitNames(mScan));
+  Assert.AreEqual('aaia', StateNames(mScan));
 end;
 
 initialization

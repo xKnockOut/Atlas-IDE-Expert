@@ -50,6 +50,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Names;
 
@@ -69,20 +70,29 @@ begin
   Result := False;
 end;
 
-/// <summary>Sucht die Klasse AName erst in ALocal, dann im Index.</summary>
-function FindClass(const ALocal: TUnitIndex; const AIndex: ISymbolIndex; const AName: string;
+/// <summary>Nennt APrefix ("Vcl.StdCtrls", auch kurz "StdCtrls") die Unit AUnitName?</summary>
+function IsUnitPrefix(const APrefix, AUnitName: string): Boolean;
+begin
+  Result := SameText(APrefix, AUnitName) or EndsText('.' + APrefix, AUnitName);
+end;
+
+/// <summary>Sucht die Klasse AName erst in ALocal, dann im Index; mit APrefix nur in der Unit dieses Namens.</summary>
+function FindIn(const ALocal: TUnitIndex; const AIndex: ISymbolIndex; const APrefix, AName: string;
   out AUnit: TUnitIndex; out ASymbol: TIndexSymbol): Boolean;
 var
   mSymbol: TIndexSymbol;
   mLocation: TSymbolLocation;
 begin
-  for mSymbol in ALocal.Symbols do
+  if (APrefix = '') or IsUnitPrefix(APrefix, ALocal.UnitName) then
   begin
-    if (mSymbol.Kind in TTypeMembers.cClassKinds) and SameText(mSymbol.Name, AName) then
+    for mSymbol in ALocal.Symbols do
     begin
-      AUnit := ALocal;
-      ASymbol := mSymbol;
-      Exit(True);
+      if (mSymbol.Kind in TTypeMembers.cClassKinds) and SameText(mSymbol.Name, AName) then
+      begin
+        AUnit := ALocal;
+        ASymbol := mSymbol;
+        Exit(True);
+      end;
     end;
   end;
   Result := False;
@@ -92,12 +102,27 @@ begin
   end;
   for mLocation in AIndex.FindSymbols(AName) do
   begin
-    if (mLocation.Symbol.Kind in TTypeMembers.cClassKinds) and AIndex.FindUnit(mLocation.UnitName, AUnit) then
+    if (mLocation.Symbol.Kind in TTypeMembers.cClassKinds) and
+      ((APrefix = '') or IsUnitPrefix(APrefix, mLocation.UnitName)) and AIndex.FindUnit(mLocation.UnitName, AUnit) then
     begin
       ASymbol := mLocation.Symbol;
       Exit(True);
     end;
   end;
+end;
+
+/// <summary>Sucht den Vorfahren AAncestor, wie er in der Klassendeklaration steht. Ein Unit-Präfix entscheidet
+/// zwischen Klassen gleichen Namens (TButton = class(Vcl.StdCtrls.TButton)); nennt es keine bekannte Unit, etwa
+/// weil es die umgebende Klasse ist, zählt nur der Name.</summary>
+function FindAncestor(const ALocal: TUnitIndex; const AIndex: ISymbolIndex; const AAncestor: string;
+  out AUnit: TUnitIndex; out ASymbol: TIndexSymbol): Boolean;
+var
+  mPrefix, mName: string;
+begin
+  mName := TTextNames.BareTypeName(AAncestor);
+  mPrefix := TTextNames.ContainerOf(TTextNames.WithoutGenerics(AAncestor));
+  Result := ((mPrefix <> '') and FindIn(ALocal, AIndex, mPrefix, mName, AUnit, ASymbol)) or
+    FindIn(ALocal, AIndex, '', mName, AUnit, ASymbol);
 end;
 
 class function TTypeMembers.Collect(const ALocal: TUnitIndex; const AIndex: ISymbolIndex; const AType: TIndexSymbol;
@@ -155,9 +180,9 @@ begin
       mAncestor := '';
       if Length(mCurrent.Ancestors) > 0 then
       begin
-        mAncestor := TTextNames.BareTypeName(mCurrent.Ancestors[0]);
+        mAncestor := mCurrent.Ancestors[0];
       end;
-      if (mAncestor = '') or SameText(mAncestor, 'TObject') then
+      if (mAncestor = '') or SameText(TTextNames.BareTypeName(mAncestor), 'TObject') then
       begin
         for mName in cObjectMembers do
         begin
@@ -165,7 +190,7 @@ begin
         end;
         Exit(True);
       end;
-      if not FindClass(ALocal, AIndex, mAncestor, mOwner, mCurrent) then
+      if not FindAncestor(ALocal, AIndex, mAncestor, mOwner, mCurrent) then
       begin
         Exit(False);
       end;

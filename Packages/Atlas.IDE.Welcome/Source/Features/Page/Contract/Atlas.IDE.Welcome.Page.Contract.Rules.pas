@@ -12,9 +12,15 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Tasten, die die Seite scrollen: Bild auf/ab, Pos1 (Top), Ende (Bottom).</summary>
+  TAtlasWelcomeScrollKey = (None, PageUp, PageDown, Top, Bottom);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Anordnung der Bereiche (Spalten, Breiten, Verschieben).</summary>
   IAtlasWelcomeBoardRules = interface
     ['{2C9DA6DD-9419-4D2E-8FD0-BA0FDBEE2D71}']
@@ -102,6 +108,9 @@ type
     function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>;
     /// <summary>Zeilen der Ergebnisliste: Gruppenköpfe und Treffer.</summary>
     function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
+    /// <summary>Erste sichtbare Zeile, damit ASelected im Ausschnitt von AVisible Zeilen liegt; AFirst bleibt, wenn das
+    /// schon so ist.</summary>
+    function FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>; ASelected, AFirst, AVisible: Integer): Integer;
   end;
 
   /// <summary>Karte „Projekt einrichten“.</summary>
@@ -144,6 +153,33 @@ type
     function NewsText(const AItem: TAtlasWhatsNewItem; AEnglish: Boolean): string;
   end;
 
+  /// <summary>Scrollen der Seite: Mausrad, Tasten und Ziehen am Rand.</summary>
+  IAtlasWelcomeScrollRules = interface
+    ['{966494E1-3094-4593-A424-CADA2AAE7401}']
+    /// <summary>Höchste Position: Inhalt AContent in einer Fläche der Höhe APage; 0, wenn alles passt.</summary>
+    function MaxPosition(AContent, APage: Integer): Integer;
+    /// <summary>APosition auf 0..AMax begrenzt.</summary>
+    function Clamp(APosition, AMax: Integer): Integer;
+    /// <summary>Kann eine Fläche an APosition (0..AMax) mit dem Mausrad ADelta (positiv = nach oben) noch
+    /// scrollen?</summary>
+    function CanScroll(APosition, AMax, ADelta: Integer): Boolean;
+    /// <summary>Pixel für ADelta (positiv = nach oben, also negative Pixel): ALines Zeilen je Raster zu je
+    /// ALineHeight Pixeln; ALines außerhalb 1..100 (WHEEL_PAGESCROLL) = eine Seite APage je Raster. ARest
+    /// sammelt Bruchteile feiner Räder (Touchpad), damit kleine Schritte nicht verloren gehen.</summary>
+    function WheelPixels(var ARest: Integer; ADelta, ALines, ALineHeight, APage: Integer): Integer;
+    /// <summary>Ganze Zeilen für ADelta (positiv = nach oben, also negativ) bei ALines Zeilen je Raster; ARest wie
+    /// bei WheelPixels. Für Listen, die zeilenweise scrollen.</summary>
+    function WheelLines(var ARest: Integer; ADelta, ALines: Integer): Integer;
+    /// <summary>Neue Position nach AKey: eine Seite APage (abzüglich einer Zeile ALineHeight als Überlappung)
+    /// bzw. Anfang/Ende.</summary>
+    function KeyPosition(AKey: TAtlasWelcomeScrollKey; APosition, AMax, APage, ALineHeight: Integer): Integer;
+
+    /// <summary>Schritt beim Ziehen am Rand: AY ist die Mausposition in einer Fläche der Höhe AHeight; im
+    /// Randstreifen AEdge negativ (oben) bzw. positiv (unten), umso größer, je näher am Rand, höchstens AMaxStep;
+    /// außerhalb der Fläche AMaxStep. 0 = kein Scrollen.</summary>
+    function EdgeScroll(AY, AHeight, AEdge, AMaxStep: Integer): Integer;
+  end;
+
   /// <summary>Alle Regeln zusammen, wie die Shell sie an die Ansichten reicht.</summary>
   TAtlasWelcomeRuleSet = record
     Board: IAtlasWelcomeBoardRules;
@@ -154,6 +190,8 @@ type
     Search: IAtlasWelcomeSearchRules;
     Setup: IAtlasWelcomeSetupRules;
     Status: IAtlasWelcomeStatusRules;
+    Scroll: IAtlasWelcomeScrollRules;
+    OwnTiles: IAtlasOwnTileInputRules;
   end;
 
 implementation

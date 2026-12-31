@@ -34,6 +34,11 @@ type
     procedure CastsTruncateLikeDelphi;
     [Test]
     procedure RangeCountWithoutOverflow;
+    [Test]
+    procedure NotOnBooleans;
+    /// <summary>Typ einer Zahl: der erste, in den ihr Wert passt (#4590).</summary>
+    [Test]
+    procedure NumberTypeGrowsWithValue;
   end;
 
 implementation
@@ -54,6 +59,21 @@ var
   mValue: Int64;
 begin
   Assert.IsFalse(TOrdinalConstants.Evaluate(AText, nil, mValue), AText);
+end;
+
+/// <summary>Kennt cEins (1) und cSieben (7).</summary>
+function Lookup: TOrdinalNameLookup;
+begin
+  Result :=
+    function(const ANames: TArray<string>; ATokenIndex: Integer; out AValue: Int64): Boolean
+    begin
+      AValue := 1;
+      if ANames[0] = 'cSieben' then
+      begin
+        AValue := 7;
+      end;
+      Result := (ANames[0] = 'cEins') or (ANames[0] = 'cSieben');
+    end;
 end;
 
 { TOrdinalConstantsTests }
@@ -243,6 +263,38 @@ begin
   Assert.AreEqual(Int64(100), TOrdinalConstants.RangeCount(Low(Int64), High(Int64), 100));
   Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(Low(Int64), -1, High(Int64)));
   Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(Low(Int64) + 1, 0, High(Int64)));
+end;
+
+procedure TOrdinalConstantsTests.NotOnBooleans;
+var
+  mValue: Int64;
+begin
+  // #4596: not verneint einen Boolean logisch, eine Ganzzahl bitweise.
+  Assert.AreEqual(Int64(0), ValueOf('not True'));
+  Assert.AreEqual(Int64(1), ValueOf('not False'));
+  Assert.AreEqual(Int64(1), ValueOf('not (True and False)'));
+  Assert.AreEqual(Int64(-2), ValueOf('not 1'));
+  Assert.AreEqual(Int64(-3), ValueOf('not (1 + 1)'));
+  // Der Wert 0 oder 1 einer Konstanten sagt nicht, ob sie ein Boolean ist.
+  Assert.IsFalse(TOrdinalConstants.Evaluate('not cEins', Lookup, mValue));
+  Assert.IsTrue(TOrdinalConstants.Evaluate('not cSieben', Lookup, mValue));
+  Assert.AreEqual(Int64(-8), mValue);
+end;
+
+procedure TOrdinalConstantsTests.NumberTypeGrowsWithValue;
+begin
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('2147483647'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('2147483648', True));
+  Assert.AreEqual('Cardinal', TOrdinalConstants.NumberType('2147483648'));
+  Assert.AreEqual('Cardinal', TOrdinalConstants.NumberType('$FFFF_FFFF'));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('4294967296'));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('4294967295', True));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('9223372036854775808', True));
+  Assert.AreEqual('UInt64', TOrdinalConstants.NumberType('$8000000000000000'));
+  Assert.AreEqual('Extended', TOrdinalConstants.NumberType('1.5'));
+  Assert.AreEqual('Extended', TOrdinalConstants.NumberType('1e3'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$1E3'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$'));
 end;
 
 initialization

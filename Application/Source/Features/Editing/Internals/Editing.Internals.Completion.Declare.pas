@@ -131,7 +131,8 @@ begin
   Result := TDeclareUnknown.Shape(mTokens, ASlot.ValueFirst, ASlot.ValueLast, mTermFirst, mTermLast);
   if (Result = '') and (mTermFirst >= 0) and (mTermFirst = mTermLast) then
   begin
-    Result := TDeclareUnknown.LiteralType(mTokens[mTermFirst]);
+    Result := TDeclareUnknown.LiteralType(mTokens[mTermFirst],
+      (mTermFirst > ASlot.ValueFirst) and mTokens[ASlot.ValueFirst].IsSymbol('-'));
   end;
   if (Result = '') and (mTermFirst >= 0) then
   begin

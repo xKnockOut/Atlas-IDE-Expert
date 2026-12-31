@@ -162,7 +162,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.DevelopmentPlan,
   Atlas.IDE.Tracker.Issues.Internals.HistoryText,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 /// <summary>AFirst und ASecond sind dieselbe Änderung (der Tracker liefert keine Kennung).</summary>
 function SameActivity(const AFirst, ASecond: TAtlasIssueActivity): Boolean;

@@ -58,6 +58,16 @@ type
     class function Parse(const AText: string): TXmlElement; static;
   end;
 
+  /// <summary>Werte für Text und Attribute beim Ändern von Projektdateien als Text (#4545, #4546).</summary>
+  TXmlValues = class
+  public
+    /// <summary>AValue mit &amp;amp;, &amp;lt; und &amp;gt;; Anführungszeichen bleiben wie in den Dateien der IDE.
+    /// </summary>
+    class function Escape(const AValue: string): string; static;
+    /// <summary>AValue mit aufgelösten Standard-Entities; anderes bleibt stehen.</summary>
+    class function Unescape(const AValue: string): string; static;
+  end;
+
 implementation
 
 uses
@@ -560,6 +570,24 @@ begin
   finally
     mParser.Free;
   end;
+end;
+
+{ TXmlValues }
+
+class function TXmlValues.Escape(const AValue: string): string;
+begin
+  Result := StringReplace(AValue, '&', '&amp;', [rfReplaceAll]);
+  Result := StringReplace(Result, '<', '&lt;', [rfReplaceAll]);
+  Result := StringReplace(Result, '>', '&gt;', [rfReplaceAll]);
+end;
+
+class function TXmlValues.Unescape(const AValue: string): string;
+begin
+  Result := StringReplace(AValue, '&lt;', '<', [rfReplaceAll]);
+  Result := StringReplace(Result, '&gt;', '>', [rfReplaceAll]);
+  Result := StringReplace(Result, '&quot;', '"', [rfReplaceAll]);
+  Result := StringReplace(Result, '&apos;', '''', [rfReplaceAll]);
+  Result := StringReplace(Result, '&amp;', '&', [rfReplaceAll]);
 end;
 
 initialization

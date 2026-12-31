@@ -4,7 +4,7 @@
 /// Leckbericht am Ende einer Debug-Sitzung (#1875):
 ///   - Beim Start merkt Atlas Zeit, Prozess und EXE. Solange das Programm läuft,
 ///     sieht ein Zeitgeber (cIntervalMs) nach Dialogfenstern des Prozesses und
-///     liest ihre Texte (Fenster und Kindfenster über GetWindowText, kein Klick).
+///     liest ihre Texte (IAtlasDebugLeaksLogic.WindowTexts, kein Klick).
 ///     Steht darin ein Leckbericht (Meldungsfenster von
 ///     ReportMemoryLeaksOnShutdown), merkt Atlas ihn.
 ///   - Am Ende liest Atlas die FastMM-Logdatei neben der EXE, wenn sie nach dem
@@ -104,8 +104,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  System.Math,
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.LeakReport,
@@ -119,94 +117,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
-
-const
-  cDialogClass = '#32770';
-  cMaxText = 8192;
-  // Fehlt in Delphis Winapi.Windows (FPC kennt sie): selbst deklariert.
-  cPROCESS_QUERY_LIMITED_INFORMATION = $1000;
-
-function QueryFullProcessImageNameW(AProcess: THandle; AFlags: DWORD; AExeName: PWideChar;
-  var ASize: DWORD): BOOL; stdcall; external kernel32 name 'QueryFullProcessImageNameW';
-
-type
-  /// <summary>Sammelt die Texte der Dialogfenster eines Prozesses.</summary>
-  TWindowTexts = record
-    ProcessId: Cardinal;
-    Texts: TArray<string>;
-  end;
-  PWindowTexts = ^TWindowTexts;
-
-function WindowText(AWindow: HWND): string;
-var
-  mLength: Integer;
-begin
-  mLength := GetWindowTextLength(AWindow);
-  if mLength <= 0 then
-  begin
-    Exit('');
-  end;
-  SetLength(Result, Min(mLength, cMaxText) + 1);
-  SetLength(Result, GetWindowText(AWindow, PChar(Result), Length(Result)));
-end;
-
-function CollectChild(AWindow: HWND; AData: LPARAM): BOOL; stdcall;
-var
-  mText: string;
-begin
-  mText := WindowText(AWindow);
-  if mText <> '' then
-  begin
-    PWindowTexts(AData).Texts := PWindowTexts(AData).Texts + [mText];
-  end;
-  Result := True;
-end;
-
-function CollectWindow(AWindow: HWND; AData: LPARAM): BOOL; stdcall;
-var
-  mProcessId: DWORD;
-  mClass: array[0..255] of Char;
-begin
-  Result := True;
-  mProcessId := 0;
-  GetWindowThreadProcessId(AWindow, @mProcessId);
-  if (mProcessId <> PWindowTexts(AData).ProcessId) or not IsWindowVisible(AWindow) then
-  begin
-    Exit;
-  end;
-  GetClassName(AWindow, mClass, Length(mClass));
-  if string(mClass) = cDialogClass then
-  begin
-    EnumChildWindows(AWindow, @CollectChild, AData);
-  end;
-end;
-
-function ExeOfProcess(AProcessId: Cardinal): string;
-var
-  mProcess: THandle;
-  mSize: DWORD;
-begin
-  Result := '';
-  mProcess := OpenProcess(cPROCESS_QUERY_LIMITED_INFORMATION, False, AProcessId);
-  if mProcess = 0 then
-  begin
-    Exit;
-  end;
-  try
-    mSize := MAX_PATH;
-    SetLength(Result, mSize);
-    if QueryFullProcessImageNameW(mProcess, 0, PWideChar(Result), mSize) then
-    begin
-      SetLength(Result, mSize);
-    end
-    else
-    begin
-      Result := '';
-    end;
-  finally
-    CloseHandle(mProcess);
-  end;
-end;
 
 /// <summary>Datei mit dem Namen AFileName (ohne Pfad) im Projekt AProject; '' ohne.</summary>
 function ProjectFileNamed(const AProject, AFileName: string): string;
@@ -263,7 +173,7 @@ begin
   if mProcess <> nil then
   begin
     FProcessId := mProcess.ProcessId;
-    FExeFile := ExeOfProcess(FProcessId);
+    FExeFile := TAtlasDebugReattachSlot.Get.PathOf(FProcessId);
   end;
   FProject := TAtlasIdeDebugSession.LaunchProject;
   FConfiguration := TAtlasIdeDebugSession.LaunchConfiguration;
@@ -289,17 +199,13 @@ end;
 
 class procedure TAtlasIdeDebugLeaks.ScanWindows;
 var
-  mTexts: TWindowTexts;
   mCapture: TAtlasLeakCapture;
 begin
   if FProcessId = 0 then
   begin
     Exit;
   end;
-  mTexts := Default(TWindowTexts);
-  mTexts.ProcessId := FProcessId;
-  EnumWindows(@CollectWindow, LPARAM(@mTexts));
-  if TAtlasDebugLeaksSlot.Get.FromWindowTexts(mTexts.Texts, mCapture) then
+  if TAtlasDebugLeaksSlot.Get.FromWindowTexts(TAtlasDebugLeaksSlot.Get.WindowTexts(FProcessId), mCapture) then
   begin
     FBox := mCapture;
   end;
@@ -411,57 +317,15 @@ begin
   end;
 end;
 
-function ReadHistory(const AFileName: string): TAtlasLeakHistory;
-begin
-  Result := Default(TAtlasLeakHistory);
-  if (AFileName <> '') and FileExists(AFileName) then
-  begin
-    try
-      Result := TAtlasDebugLeaksSlot.Get.HistoryFromText(TFile.ReadAllText(AFileName, TEncoding.UTF8));
-    except
-      on EInOutError do
-      begin
-        Result := Default(TAtlasLeakHistory);
-      end;
-      on EFileStreamError do
-      begin
-        Result := Default(TAtlasLeakHistory);
-      end;
-    end;
-  end;
-end;
-
-procedure WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
-begin
-  if AFileName = '' then
-  begin
-    Exit;
-  end;
-  try
-    ForceDirectories(ExtractFileDir(AFileName));
-    TFile.WriteAllText(AFileName, TAtlasDebugLeaksSlot.Get.HistoryToText(AHistory), TEncoding.UTF8);
-  except
-    // Ohne schreibbaren Ordner gibt es keinen Vergleich; der Bericht bleibt sichtbar.
-    on EInOutError do
-    begin
-      Exit;
-    end;
-    on EFileStreamError do
-    begin
-      Exit;
-    end;
-  end;
-end;
-
 class procedure TAtlasIdeDebugLeaks.Present;
 var
   mPrevious: TAtlasLeakHistory;
 begin
-  mPrevious := ReadHistory(HistoryFile);
+  mPrevious := TAtlasDebugLeaksSlot.Get.ReadHistory(HistoryFile);
   FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasDebuggerSettings.Current.DebugLeakReportCompare);
   FEntries := TAtlasDebugLeaksSlot.Get.Compare(FCapture.Report, FHistory);
   FHistory := TAtlasDebugLeaksSlot.Get.NextHistory(FCapture.Report, mPrevious);
-  WriteHistory(HistoryFile, FHistory);
+  TAtlasDebugLeaksSlot.Get.WriteHistory(HistoryFile, FHistory);
   FPlaces := nil;
   FStatus := TAtlasLeakTexts.Summary(FCapture);
   if Assigned(FMessage) then
@@ -487,7 +351,7 @@ end;
 class procedure TAtlasIdeDebugLeaks.ToggleKnown(const AName: string);
 begin
   FHistory := TAtlasDebugLeaksSlot.Get.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
-  WriteHistory(HistoryFile, FHistory);
+  TAtlasDebugLeaksSlot.Get.WriteHistory(HistoryFile, FHistory);
   TAtlasDebugLeaksSlot.Get.ApplyKnown(FEntries, FHistory);
   Refresh;
 end;

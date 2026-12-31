@@ -5,26 +5,27 @@
 ///   ohne Wahl des Nutzers nur im Kontext Designer zu sehen: So zeigt der Knopf „Struktur“ im Designer die
 ///   Atlas-Struktur, im Editor die Gliederung, ohne dass Base eines der Module kennt.
 /// - Ereignis-Karte (designer.eventMap) ist in jedem Kontext nur wählbar.
-/// Beide laufen über TAtlasIdeDesignerBar: Ohne laufende Designer-Leiste sind sie ausgeblendet und ein Klick tut
-/// nichts.</remarks>
+/// Beide laufen über TAtlasIdeDesignerBar: Ohne laufende Leiste sind sie ausgeblendet und
+/// ein Klick tut nichts.</remarks>
 unit Atlas.IDE.Designer.Shell.Activity;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Designer.Forms.Hosting.Bar;
 
-/// <summary>Atlas-Struktur und Ereignis-Karte als Einträge der Aktivitätsleisten über AScope anmelden.</summary>
-procedure ProvideDesignerActivities(const AScope: IAtlasModuleScope);
+/// <summary>Atlas-Struktur und Ereignis-Karte als Einträge der Aktivitätsleisten über AScope anmelden;
+/// ARunning liefert die laufende Designer-Leiste, nil ohne.</summary>
+procedure ProvideDesignerActivities(const AScope: IAtlasModuleScope; const ARunning: TFunc<TAtlasIdeDesignerBar>);
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Designer.Forms.Hosting.Bar,
   Atlas.IDE.Designer.Forms.Hosting.Structure,
   Atlas.IDE.Designer.Forms.Hosting.EventMap,
   Atlas.IDE.Designer.Shell.Texts;
@@ -49,51 +50,63 @@ begin
 end;
 
 /// <summary>Eintrag AInfo für das andockbare Fenster AViewId der Designer-Leiste.</summary>
-function ViewItem(const AViewId: string; const AInfo: TAtlasActivityItemInfo): IAtlasActivityItem;
+function ViewItem(const ARunning: TFunc<TAtlasIdeDesignerBar>; const AViewId: string;
+  const AInfo: TAtlasActivityItemInfo): IAtlasActivityItem;
 var
+  mRunning: TFunc<TAtlasIdeDesignerBar>;
   mParts: TAtlasActivityItemParts;
   mViewId: string;
 begin
+  mRunning := ARunning;
   mViewId := AViewId;
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := AInfo;
   mParts.IsShown :=
     function: Boolean
     begin
-      Result := TAtlasIdeDesignerBar.ViewShown(mViewId);
+      Result := (mRunning() <> nil) and mRunning().ViewShown(mViewId);
     end;
   mParts.Show :=
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-        procedure
-        begin
-          TAtlasIdeDesignerBar.Present(mViewId);
-        end);
+      if mRunning() <> nil then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
+          procedure
+          begin
+            mRunning().Present(mViewId);
+          end);
+      end;
     end;
   mParts.Hide :=
     procedure
     begin
-      TAtlasIdeDesignerBar.HideView(mViewId);
+      if mRunning() <> nil then
+      begin
+        mRunning().HideView(mViewId);
+      end;
     end;
   mParts.DockTo :=
     procedure(ASide: TAtlasActivitySide)
     begin
-      TAtlasIdeDesignerBar.DockView(mViewId, ASide);
+      if mRunning() <> nil then
+      begin
+        mRunning().DockView(mViewId, ASide);
+      end;
     end;
   Result := TAtlasActivityItem.Create(mParts);
 end;
 
-procedure ProvideDesignerActivities(const AScope: IAtlasModuleScope);
+procedure ProvideDesignerActivities(const AScope: IAtlasModuleScope; const ARunning: TFunc<TAtlasIdeDesignerBar>);
 var
   mItem: IAtlasActivityItem;
 begin
-  mItem := ViewItem(TAtlasIdeStructure.cId,
+  mItem := ViewItem(ARunning, TAtlasIdeStructure.cId,
     ViewInfo('designer.structure', TAtlasDesignerShellTextId.ActivityStructure,
     cGlyphStructure, TAtlasActivitySide.Left, cOrderStructure,
     [TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]));
   AScope.Provide(IAtlasActivityItem, mItem);
-  mItem := ViewItem(TAtlasIdeEventMap.cId,
+  mItem := ViewItem(ARunning, TAtlasIdeEventMap.cId,
     ViewInfo('designer.eventMap', TAtlasDesignerShellTextId.ActivityEventMap,
     cGlyphEventMap, TAtlasActivitySide.Right, cOrderEventMap,
     [TAtlasActivityContext.Designer, TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]));

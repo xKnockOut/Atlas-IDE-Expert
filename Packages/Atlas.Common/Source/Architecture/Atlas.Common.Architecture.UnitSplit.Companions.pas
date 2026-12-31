@@ -43,6 +43,10 @@ uses
   Atlas.Text.Chars,
   Atlas.Text.Lines;
 
+const
+  cReferenceOpen = '<DCCReference ';
+  cReferenceClose = '</DCCReference>';
+
 function IsNameChar(AChar: Char): Boolean;
 begin
   Result := TTextChars.IsIdentChar(AChar);
@@ -135,13 +139,57 @@ begin
   end;
 end;
 
+/// <summary>Zeile ohne das Formular der Ausgangsunit, das ihr allein gehört: "Unit in 'Datei' {Formular}" ohne den
+/// Kommentar, ein DCCReference mit Inhalt als Element ohne Inhalt.</summary>
+function WithoutForm(const ALine: string): string;
+var
+  mOpen, mClose: Integer;
+begin
+  Result := ALine;
+  mOpen := Pos(cReferenceOpen, ALine);
+  if mOpen > 0 then
+  begin
+    mClose := PosEx('>', ALine, mOpen);
+    if (mClose > 0) and (ALine[mClose - 1] <> '/') then
+    begin
+      Result := Copy(ALine, 1, mClose - 1) + '/>';
+    end;
+    Exit;
+  end;
+  mOpen := Pos('{', ALine);
+  mClose := PosEx('}', ALine, mOpen + 1);
+  if ContainsText(ALine, ' in ''') and (mOpen > 0) and (mClose > 0) then
+  begin
+    Result := TrimRight(Copy(ALine, 1, mOpen - 1)) + Copy(ALine, mClose + 1, MaxInt);
+  end;
+end;
+
+/// <summary>Letzte Zeile des Eintrags, der in der Zeile AFirst beginnt: bei einem DCCReference mit Inhalt die mit
+/// dem schließenden Tag, sonst AFirst.</summary>
+function EntryEnd(const ALines: TArray<string>; AFirst: Integer): Integer;
+var
+  mOpen, mClose: Integer;
+begin
+  Result := AFirst;
+  mOpen := Pos(cReferenceOpen, ALines[AFirst]);
+  mClose := PosEx('>', ALines[AFirst], mOpen + 1);
+  if (mOpen = 0) or ((mClose > 1) and (ALines[AFirst][mClose - 1] = '/')) then
+  begin
+    Exit;
+  end;
+  while (Result < High(ALines)) and (Pos(cReferenceClose, ALines[Result]) = 0) do
+  begin
+    Inc(Result);
+  end;
+end;
+
 /// <summary>Kopie der Zeile für AName; endet die Vorlage mit ";" (ASemicolon), wird es außer beim letzten
 /// Namen (ALast) zu ",".</summary>
 function CopyOf(const ALine, AUnitName, AName: string; ASemicolon, ALast: Boolean): string;
 var
   mTrimmed: string;
 begin
-  Result := ReplaceWord(ALine, AUnitName, AName);
+  Result := ReplaceWord(WithoutForm(ALine), AUnitName, AName);
   if ASemicolon and not ALast then
   begin
     mTrimmed := Result.TrimRight;
@@ -169,37 +217,40 @@ begin
   end;
 end;
 
-/// <summary>Edit, der hinter der Zeile ALine (Nummer ALineNo) die Kopien für ANewUnits einfügt.</summary>
-function LineEdit(const ALine: string; ALineNo: Integer; const AUnitName, ABreak: string;
+/// <summary>Edit, der hinter dem Eintrag in der Zeile ALineNo die Kopien für ANewUnits einfügt.</summary>
+function LineEdit(const ALines: TArray<string>; ALineNo: Integer; const AUnitName, ABreak: string;
   const ANewUnits: TArray<string>): TTextEdit;
 var
-  mCopies: string;
-  mIndex, mKept: Integer;
+  mLine, mCopies: string;
+  mIndex, mKept, mLast: Integer;
   mSemicolon: Boolean;
 begin
-  mSemicolon := ALine.TrimRight.EndsWith(';');
+  mLine := ALines[ALineNo];
+  mSemicolon := mLine.TrimRight.EndsWith(';');
   mCopies := '';
   for mIndex := 0 to High(ANewUnits) do
   begin
-    mCopies := mCopies + ABreak + CopyOf(ALine, AUnitName, ANewUnits[mIndex], mSemicolon, mIndex = High(ANewUnits));
+    mCopies := mCopies + ABreak + CopyOf(mLine, AUnitName, ANewUnits[mIndex], mSemicolon, mIndex = High(ANewUnits));
   end;
   if mSemicolon then
   begin
     // Die Vorlage gibt das ";" an die letzte Kopie ab und endet selbst auf ",".
-    mKept := Length(ALine.TrimRight);
+    mKept := Length(mLine.TrimRight);
     Result := TTextEdit.Create(TTextRange.Create(ALineNo, mKept - 1, ALineNo, mKept), ',' + mCopies);
   end
   else
   begin
-    Result := TTextEdit.Create(TTextRange.Create(ALineNo, Length(ALine), ALineNo, Length(ALine)), mCopies);
+    mLast := EntryEnd(ALines, ALineNo);
+    Result := TTextEdit.Create(TTextRange.Create(mLast, Length(ALines[mLast]), mLast, Length(ALines[mLast])), mCopies);
   end;
 end;
 
 class function TUnitSplitCompanions.Edits(const AFileName, AText, AUnitName: string;
   const ANewUnits: TArray<string>; out AEdits: TArray<TTextEdit>): Boolean;
 var
-  mBreak, mLine, mNew: string;
-  mStart, mEnd, mLineNo, mLength: Integer;
+  mLines: TArray<string>;
+  mBreak, mNew: string;
+  mLineNo: Integer;
 begin
   AEdits := nil;
   Result := False;
@@ -215,27 +266,13 @@ begin
     end;
   end;
   mBreak := TTextLines.LineBreakOf(AText);
-  mStart := 1;
-  mLineNo := 0;
-  while mStart <= Length(AText) do
+  mLines := TTextLines.SplitLines(AText);
+  for mLineNo := 0 to High(mLines) do
   begin
-    mEnd := PosEx(#10, AText, mStart);
-    if mEnd = 0 then
+    if IsEntry(AFileName, mLines[mLineNo], AUnitName) then
     begin
-      mEnd := Length(AText) + 1;
+      AEdits := AEdits + [LineEdit(mLines, mLineNo, AUnitName, mBreak, ANewUnits)];
     end;
-    mLength := mEnd - mStart;
-    if (mLength > 0) and (AText[mStart + mLength - 1] = #13) then
-    begin
-      Dec(mLength);
-    end;
-    mLine := Copy(AText, mStart, mLength);
-    if IsEntry(AFileName, mLine, AUnitName) then
-    begin
-      AEdits := AEdits + [LineEdit(mLine, mLineNo, AUnitName, mBreak, ANewUnits)];
-    end;
-    Inc(mLineNo);
-    mStart := mEnd + 1;
   end;
   Result := Length(AEdits) > 0;
 end;

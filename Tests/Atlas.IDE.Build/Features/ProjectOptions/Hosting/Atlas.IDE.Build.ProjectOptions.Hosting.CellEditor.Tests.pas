@@ -29,9 +29,16 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.StdCtrls,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
+  Atlas.IDE.Build.ProjectOptions.Contract,
+  Atlas.IDE.Build.ProjectOptions.Providers.Editing,
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Bearbeiten der Zellen über seinen Vertrag, wie die Shell es hereinreicht.</summary>
+function Editing: IAtlasProjectOptionsEditing;
+begin
+  Result := TAtlasProjectOptionsEditing.Create;
+end;
 
 { TAtlasProjectOptionCellEditorTests }
 
@@ -39,8 +46,8 @@ procedure TAtlasProjectOptionCellEditorTests.YesNoShowsComboWithTwoEntries;
 var
   mEditor: TAtlasProjectOptionCellEditor;
 begin
-  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, TAtlasOptionValueKind.YesNo, 'DCC_Optimize', 'TRUE',
-    TArray<string>.Create('true', 'false'));
+  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, Editing, TAtlasOptionValueKind.YesNo,
+    'DCC_Optimize', 'TRUE', TArray<string>.Create('true', 'false'));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mEditor) > 1);
     Assert.IsTrue(mEditor.ValueControl is TComboBox);
@@ -55,8 +62,8 @@ procedure TAtlasProjectOptionCellEditorTests.ChoiceShowsTableValues;
 var
   mEditor: TAtlasProjectOptionCellEditor;
 begin
-  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, TAtlasOptionValueKind.Choice, 'DCC_Alignment', '8',
-    TAtlasProjectOptionValues.Choices('DCC_Alignment'));
+  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, Editing, TAtlasOptionValueKind.Choice,
+    'DCC_Alignment', '8', Editing.Choices('DCC_Alignment'));
   try
     TAtlasDialogSmoke.Realize(mEditor);
     Assert.AreEqual(5, (mEditor.ValueControl as TComboBox).Items.Count);
@@ -70,7 +77,8 @@ procedure TAtlasProjectOptionCellEditorTests.ListShowsOneEntryPerLine;
 var
   mEditor: TAtlasProjectOptionCellEditor;
 begin
-  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, TAtlasOptionValueKind.List, 'DCC_Define', 'a;b;c', nil);
+  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, Editing, TAtlasOptionValueKind.List,
+    'DCC_Define', 'a;b;c', nil);
   try
     TAtlasDialogSmoke.Realize(mEditor);
     Assert.IsTrue(mEditor.ValueControl is TMemo);
@@ -86,8 +94,8 @@ procedure TAtlasProjectOptionCellEditorTests.InvalidChoiceKeepsDialogOpen;
 var
   mEditor: TAtlasProjectOptionCellEditor;
 begin
-  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, TAtlasOptionValueKind.Choice, 'DCC_Alignment', '8',
-    TAtlasProjectOptionValues.Choices('DCC_Alignment'));
+  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, Editing, TAtlasOptionValueKind.Choice,
+    'DCC_Alignment', '8', Editing.Choices('DCC_Alignment'));
   try
     TAtlasDialogSmoke.Realize(mEditor);
     mEditor.Value := '3';

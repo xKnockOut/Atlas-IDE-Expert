@@ -1,6 +1,6 @@
 ﻿/// <summary>Vervollständigung im Editor und in den Debug-Dialogen samt ihren Rückfragen.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Vervollständigung im Editor und in den Debug-Dialogen (#538) samt der Rückfragen, die nur
+/// Host-Rolle Shell: Vervollständigung im Editor und in den Debug-Dialogen (#538) samt der Rückfragen, die nur
 /// sie stellt: Abgleich, Postfix-Vorlagen (#188), with auflösen (#50) und Methode aus Aufruf anlegen (#472). Die
 /// Komposition reicht Dokumente, Index, Quelltext und die Einstellungen der Arbeitsbereiche als Dienste herein.
 /// </remarks>
@@ -18,6 +18,7 @@ uses
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.ExpressionCompletion,
+  Lsp.Contract.Completion,
   Lsp.Contract.Editor,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract,
@@ -26,9 +27,6 @@ uses
 type
   TShellCompletionRefactoringFunc = reference to function(const AUri: string): TRefactoringSettings;
   TShellLanguageLevelFunc = reference to function(const AUri: string): string;
-
-  /// <summary>Typen aus der IDE (atlas/ideTypes); derselbe Typ wie in den Hooks, nur ohne deren Unit.</summary>
-  TShellCompletionIdeTypesFunc = TCompletionIdeTypesFunc;
 
   /// <summary>Was die Vervollständigung von der Komposition braucht.</summary>
   TShellCompletionServices = record
@@ -76,8 +74,8 @@ type
     FWithEdits: TEditingWithEditsFunc;
     /// <summary>Abgleich der Vervollständigung für die Datei AUri.</summary>
     function MatchingFor(const AUri: string): TCompletionMatching;
-    /// <summary>Optionen der Postfix-Vorlagen für die Datei AUri nach Einstellung und Sprachversion.</summary>
-    function PostfixOptionsFor(const AUri: string): TPostfixOptions;
+    /// <summary>Postfix-Vorlagen für die Datei AUri nach Einstellung und Sprachversion.</summary>
+    function PostfixSettingsFor(const AUri: string): TCompletionPostfixSettings;
     /// <summary>Änderungen für „with auflösen“ zu ARequest in AEdits; False ohne.</summary>
     function WithEdits(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean;
     /// <summary>Setzt die Rückfragen der Vervollständigung.</summary>
@@ -127,11 +125,10 @@ begin
   Result := FServices.CompletionSettingsFor(AUri).Matching;
 end;
 
-function TShellCompletion.PostfixOptionsFor(const AUri: string): TPostfixOptions;
+function TShellCompletion.PostfixSettingsFor(const AUri: string): TCompletionPostfixSettings;
 begin
   // Postfix-Vorlagen (#188): abschaltbar mit completion.postfixTemplates; for var und var Name := nur, wenn die
   // Sprachversion Inline-Variablen kennt und refactoring.inlineVar sie nicht abschaltet.
-  Result := TPostfixOptions.Default;
   Result.Enabled := FServices.CompletionSettingsFor(AUri).PostfixTemplates;
   Result.InlineVar := FServices.RefactoringSettingsFor(AUri).InlineVar and
     TLanguageFeatures.IsAvailable(TLanguageFeature.InlineVariable, FServices.LanguageLevelFor(AUri));
@@ -164,7 +161,7 @@ begin
   mSlash.RuleIdsAt := FServices.RuleIdsFor;
   mSlash.CatalogIds := CatalogIds(mCatalog);
   TEditingCompletionComposition.AddSources(FCompletion.Sources, FServices.Editing, mSlash);
-  FCompletion.Hooks.PostfixFor := PostfixOptionsFor;
+  FCompletion.Hooks.PostfixFor := PostfixSettingsFor;
   // with auflösen über Strg+Leer auf with (#50), abschaltbar mit refactoring.resolveWith.
   FCompletion.Hooks.WithFor := WithEdits;
   FCompletion.Hooks.NamingFor := FServices.NamingFor;

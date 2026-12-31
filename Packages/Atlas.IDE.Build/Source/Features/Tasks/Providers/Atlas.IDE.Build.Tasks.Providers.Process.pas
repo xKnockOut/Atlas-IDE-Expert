@@ -9,8 +9,10 @@
 ///   und nennt es (#4364).
 /// - Run startet unsichtbar (CREATE_NO_WINDOW), stdin ist NUL, stdout und
 ///   stderr gehen in eine gemeinsame Pipe (Reihenfolge wie in der Konsole).
-///   Gelesen wird im Takt von 10 ms; jede fertige Zeile geht sofort an
-///   AOnLine (TAtlasOutputLines aus Base: UTF-8, sonst OEM-Codepage).
+///   Jede fertige Zeile geht sofort an AOnLine (TAtlasOutputLines aus
+///   Base: UTF-8, sonst OEM-Codepage). Takt, Abbruch und Zeitlimit:
+///   Atlas.IDE.Build.Tasks.Internals.Watch; sie wirken auch bei endloser
+///   Ausgabe (#4557).
 /// - Der Prozess läuft in einem Job-Objekt mit „beim Schließen beenden“:
 ///   Zeitlimit, Abbruch (ACancelled, Ende des Threads) und Entladen beenden
 ///   so auch Kindprozesse (pwsh startet dcc, msbuild startet Knoten).
@@ -27,8 +29,6 @@ type
   /// <summary>Prozess einer Aufgabe (IAtlasTaskProcess); erzeugt nur die Komposition, die Läufe bekommen ihn über
   /// das Interface.</summary>
   TAtlasTaskProcess = class(TInterfacedObject, IAtlasTaskProcess)
-  public const
-    cSliceMs = 10;
   public
     /// <summary>Führt die (mit Variablen eingesetzte) Aufgabe aus, nicht im Hauptthread. ACancelled wird im Takt
     /// gefragt; ACodePage für Ausgaben, die kein UTF-8 sind (0 = GetOEMCP).</summary>
@@ -45,6 +45,7 @@ uses
   Atlas.IDE.Build.Tasks.Internals.Matchers,
   Atlas.Plugin.Processes.OutputLines,
   Atlas.IDE.Build.Tasks.Internals.Commands,
+  Atlas.IDE.Build.Tasks.Internals.Watch,
   Atlas.IDE.Build.Tasks.Internals.Texts;
 
 type
@@ -85,7 +86,6 @@ const
   cJobExtendedLimitClass = 9;
   // So lange auf das Ende eines beendeten Prozesses warten.
   cKillWaitMs = 1000;
-  cMsPerSecond = 1000;
   // Größe eines Lesevorgangs aus der Ausgabe.
   cChunkSize = 16384;
 
@@ -287,29 +287,6 @@ begin
     (Assigned(ACancelled) and ACancelled());
 end;
 
-/// <summary>Alles Verfügbare aus der Pipe lesen und fertige Zeilen weitergeben.</summary>
-procedure Drain(AOutRead: THandle; ALines: TAtlasOutputLines; var AChunk: TBytes; const AOnLine: TAtlasTaskLineProc);
-var
-  mAvailable, mBytesRead: DWORD;
-  mText: string;
-begin
-  while PeekNamedPipe(AOutRead, nil, 0, nil, @mAvailable, nil) and (mAvailable > 0) do
-  begin
-    if mAvailable > DWORD(Length(AChunk)) then
-    begin
-      mAvailable := Length(AChunk);
-    end;
-    if not ReadFile(AOutRead, AChunk[0], mAvailable, mBytesRead, nil) or (mBytesRead = 0) then
-    begin
-      Exit;
-    end;
-    for mText in ALines.Feed(AChunk, Integer(mBytesRead)) do
-    begin
-      AOnLine(mText);
-    end;
-  end;
-end;
-
 /// <summary>Prozessbaum beenden: Job schließen beendet den ganzen Baum; ohne Job wenigstens den Prozess.</summary>
 procedure StopProcess(var AHandles: THandles);
 begin
@@ -325,49 +302,113 @@ begin
   WaitForSingleObject(AHandles.Process.hProcess, cKillWaitMs);
 end;
 
-function DeadlineOf(ATimeoutSec: Integer): UInt64;
+type
+  /// <summary>Beobachtung über Pipe und Prozess eines Laufs.</summary>
+  TProcessWatch = class(TAtlasTaskWatch)
+  private
+    FHandles: THandles;
+    FLines: TAtlasOutputLines;
+    FCancelled: TFunc<Boolean>;
+    FOnLine: TAtlasTaskLineProc;
+    FChunk: TBytes;
+    /// <summary>Gibt fertige Zeilen weiter.</summary>
+    procedure Emit(const ALines: TArray<string>);
+  protected
+    function ReadBlock: Boolean; override;
+    function Ended(AWaitMs: Cardinal): Boolean; override;
+    function Cancelled: Boolean; override;
+    procedure Stop; override;
+  public
+    /// <summary>Beobachtet den gestarteten Prozess in AHandles; die Zeilen aus ALines gehen an AOnLine.</summary>
+    constructor Create(const AHandles: THandles; ALines: TAtlasOutputLines; const ACancelled: TFunc<Boolean>;
+      const AOnLine: TAtlasTaskLineProc);
+    /// <summary>Gibt nach dem Lauf die letzte, nicht abgeschlossene Zeile weiter.</summary>
+    procedure Flush;
+    /// <summary>Handles nach dem Lauf; ein beendeter Job ist nicht mehr dabei.</summary>
+    property Handles: THandles read FHandles;
+  end;
+
+constructor TProcessWatch.Create(const AHandles: THandles; ALines: TAtlasOutputLines;
+  const ACancelled: TFunc<Boolean>; const AOnLine: TAtlasTaskLineProc);
 begin
-  Result := High(UInt64);
-  if ATimeoutSec > 0 then
+  inherited Create;
+  FHandles := AHandles;
+  FLines := ALines;
+  FCancelled := ACancelled;
+  FOnLine := AOnLine;
+  SetLength(FChunk, cChunkSize);
+end;
+
+procedure TProcessWatch.Emit(const ALines: TArray<string>);
+var
+  mLine: string;
+begin
+  for mLine in ALines do
   begin
-    Result := TThread.GetTickCount64 + UInt64(ATimeoutSec) * cMsPerSecond;
+    FOnLine(mLine);
   end;
 end;
 
-/// <summary>Im Takt lesen, bis der Prozess endet, abgebrochen wird oder die Zeit abläuft; danach den Rest.</summary>
+function TProcessWatch.ReadBlock: Boolean;
+var
+  mAvailable, mBytesRead: DWORD;
+begin
+  mAvailable := 0;
+  mBytesRead := 0;
+  Result := PeekNamedPipe(FHandles.OutRead, nil, 0, nil, @mAvailable, nil) and (mAvailable > 0);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if mAvailable > DWORD(Length(FChunk)) then
+  begin
+    mAvailable := Length(FChunk);
+  end;
+  Result := ReadFile(FHandles.OutRead, FChunk[0], mAvailable, mBytesRead, nil) and (mBytesRead > 0);
+  if Result then
+  begin
+    Emit(FLines.Feed(FChunk, Integer(mBytesRead)));
+  end;
+end;
+
+function TProcessWatch.Ended(AWaitMs: Cardinal): Boolean;
+begin
+  Result := WaitForSingleObject(FHandles.Process.hProcess, AWaitMs) = WAIT_OBJECT_0;
+end;
+
+function TProcessWatch.Cancelled: Boolean;
+begin
+  Result := IsCancelled(FCancelled);
+end;
+
+procedure TProcessWatch.Stop;
+begin
+  StopProcess(FHandles);
+end;
+
+procedure TProcessWatch.Flush;
+begin
+  Emit(FLines.Flush);
+end;
+
+/// <summary>Beobachtet den Prozess bis zum Ende, zum Abbruch oder zum Zeitlimit und gibt seine Ausgabe
+/// weiter.</summary>
 function Watch(ATimeoutSec: Integer; var AHandles: THandles; ALines: TAtlasOutputLines;
   const ACancelled: TFunc<Boolean>; const AOnLine: TAtlasTaskLineProc): TAtlasTaskOutcome;
 var
-  mChunk: TBytes;
-  mDeadline: UInt64;
-  mLine: string;
+  mWatch: TProcessWatch;
 begin
-  SetLength(mChunk, cChunkSize);
-  Result := TAtlasTaskOutcome.Finished;
-  mDeadline := DeadlineOf(ATimeoutSec);
-  repeat
-    Drain(AHandles.OutRead, ALines, mChunk, AOnLine);
-    if WaitForSingleObject(AHandles.Process.hProcess, TAtlasTaskProcess.cSliceMs) = WAIT_OBJECT_0 then
-    begin
-      Break;
+  mWatch := TProcessWatch.Create(AHandles, ALines, ACancelled, AOnLine);
+  try
+    try
+      Result := mWatch.Run(ATimeoutSec);
+      mWatch.Flush;
+    finally
+      // Auch nach einer Ausnahme: Ein schon geschlossener Job wird nicht noch einmal geschlossen.
+      AHandles := mWatch.Handles;
     end;
-    if IsCancelled(ACancelled) then
-    begin
-      Result := TAtlasTaskOutcome.Cancelled;
-    end
-    else if TThread.GetTickCount64 >= mDeadline then
-    begin
-      Result := TAtlasTaskOutcome.TimedOut;
-    end;
-  until Result <> TAtlasTaskOutcome.Finished;
-  if Result <> TAtlasTaskOutcome.Finished then
-  begin
-    StopProcess(AHandles);
-  end;
-  Drain(AHandles.OutRead, ALines, mChunk, AOnLine);
-  for mLine in ALines.Flush do
-  begin
-    AOnLine(mLine);
+  finally
+    mWatch.Free;
   end;
 end;
 

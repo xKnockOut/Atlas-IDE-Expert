@@ -80,6 +80,8 @@ type
     [Test]
     [Category('Benchmark')]
     procedure FiveThousandCommitsThousandUnits;
+    [Test]
+    procedure RenameBeforeShortPeriodKeepsTheTrend;
   end;
 
 /// <summary>Unit AName mit einer Prozedur Run aus AIfs if-Anweisungen (kognitiv AIfs).</summary>
@@ -793,6 +795,47 @@ begin
     Assert.IsTrue(Length(mResult.Units) > 900);
     Assert.AreEqual(50, Integer(Length(mResult.Methods)));
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 30000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  finally
+    mService.Free;
+    mTexts.Free;
+  end;
+end;
+
+procedure THotspotServiceTests.RenameBeforeShortPeriodKeepsTheTrend;
+var
+  mIndex: ISymbolIndex;
+  mTexts: TTexts;
+  mService: THotspotService;
+  mVcs: THotspotFakeVcs;
+  mVcsRef: IHotspotVcs;
+  mRequest: THotspotRequest;
+  mResult: THotspotResult;
+  mCommit: THotspotCommit;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UsesUnit('App.Neu', nil, nil));
+  mTexts := TTexts.Create;
+  mVcs := THotspotFakeVcs.Create(THotspotVcsKind.Git, 'C:\Projekt');
+  mVcsRef := mVcs;
+  mService := NewService(mIndex, mTexts);
+  try
+    mTexts.Put('App.Neu', 6);
+    mVcs.AddCommit('c2', 'anna', Day(5), [PathOf('App.Neu')]);
+    mCommit := Default(THotspotCommit);
+    mCommit.Revision := 'c1';
+    mCommit.Author := 'anna';
+    mCommit.Date := Day(50);
+    mCommit.Files := [THotspotFileChange.Make(PathOf('App.Neu'), PathOf('App.Alt'), THotspotChangeKind.Renamed, 0, 0)];
+    mVcs.AddCommit(mCommit);
+    mVcs.SetPast(PathOf('App.Alt'), HotspotUnitText('App.Alt', 2));
+    // Zeitraum ein Monat, der Trend vergleicht mit dem Stand vor drei Monaten.
+    mRequest := NewRequest;
+    mRequest.Options.Months := 1;
+    mResult := mService.Analyze(mRequest, mVcsRef, HotspotNow);
+    Assert.AreEqual(1, mResult.Commits, 'gezählt wird nur der Zeitraum');
+    Assert.AreEqual(1, mResult.Units[0].Changes.Changes);
+    Assert.AreEqual(PathOf('App.Alt'), mVcs.Texts[0], 'Stand unter dem damaligen Namen');
+    Assert.AreEqual(2, mResult.Units[0].PastComplexity);
   finally
     mService.Free;
     mTexts.Free;

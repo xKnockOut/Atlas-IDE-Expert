@@ -23,6 +23,8 @@ type
     procedure GenericNames;
     [Test]
     procedure NamesFromTypes;
+    [Test]
+    procedure SubstitutesInOnePass;
   end;
 
 implementation
@@ -84,6 +86,14 @@ begin
   Assert.AreEqual('Text', TPascalTypeTexts.NameFromType('string'));
   Assert.AreEqual('Value', TPascalTypeTexts.NameFromType('Integer'));
   Assert.AreEqual('Value', TPascalTypeTexts.NameFromType('{Typ}'));
+end;
+
+procedure TPascalTypeTextsTests.SubstitutesInOnePass;
+begin
+  // #4596: Eine Ersetzung trifft nicht das Ergebnis einer anderen.
+  Assert.AreEqual('TPair<V,K>', TPascalTypeTexts.SubstituteWords('TPair<K,V>', TArray<string>.Create('K=V', 'V=K')));
+  Assert.AreEqual('TPair<TValue,TKey>', TPascalTypeTexts.SubstituteWords('TPair<TKey,TValue>',
+    TArray<string>.Create('TKey=TValue', 'TValue=TKey')));
 end;
 
 initialization

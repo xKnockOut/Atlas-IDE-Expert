@@ -3,8 +3,8 @@
 /// <remarks>
 /// Host-Adapter zwischen Editing und Lsp: textDocument/codeAction zeigt die Aktionen an Klasse, Anweisung, uses und
 /// Deklarationen (#42) über ILspSourceActions; erzeugt werden sie über IEditingCodeActions. Erzeugt nur in
-/// Shell.Composition.*; kennt nur die beiden Contracts und die gemeinsame Stelle
-/// TCodeActionSite (Semantics.Contract).</remarks>
+/// Shell.*; kennt nur die beiden Contracts und die gemeinsame Stelle TCodeActionSite
+/// (Atlas.Common.Semantics.Contract).</remarks>
 unit Adapters.Lsp.SourceActions;
 
 interface

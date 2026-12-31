@@ -26,6 +26,9 @@ type
     /// <summary>Zeigt AFileName (öffnet sie nur, wenn sie noch nicht offen ist) und setzt den Cursor auf
     /// ALine/ACharacter (0-basiert).</summary>
     class procedure GoToLocation(const AFileName: string; ALine, ACharacter: Integer); static;
+    /// <summary>Wie GoToLocation, aber mit einer Stelle, die aus der Schreibmarke des Editors stammt: ALine und
+    /// AColumn 1-basiert wie IOTAEditView.CursorPos, Tabs zählen mit ihrer Breite.</summary>
+    class procedure GoToEditorPlace(const AFileName: string; ALine, AColumn: Integer); static;
     /// <summary>Zeigt die Formulardatei AFileName als Text und setzt den Cursor an den Anfang von ALine (0-basiert).
     /// Anders als GoToLocation bittet es die IDE auch dann darum, wenn nur ihre Unit offen ist. False, wenn die IDE
     /// keinen Texteditor für sie öffnet.</summary>
@@ -68,11 +71,13 @@ type
 implementation
 
 uses
+  System.Math,
   Winapi.Windows,
   Vcl.ExtCtrls,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.IdeMembers,
-  Atlas.Plugin.Lsp.Session;
+  Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.Editor.Buffer;
 
 type
   /// <summary>Ein wartender Klick; der Takt prüft, ob die Maustaste oben ist.</summary>
@@ -294,11 +299,27 @@ begin
   end;
 end;
 
+/// <summary>Editorposition zu ALine/ACharacter (0-basiert) in AView: Die Schreibmarke zählt Spalten, ein Tab belegt
+/// mehrere davon.</summary>
+function CursorAt(const AView: IOTAEditView; ALine, ACharacter: Integer): TOTAEditPos;
+begin
+  Result.Line := ALine + 1;
+  Result.Col := TLspSession.IndexToColumn(TAtlasEditorBuffer.LineText(AView, ALine + 1), ACharacter,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer));
+end;
+
+/// <summary>Setzt die Schreibmarke von AView auf APosition und zeigt die Stelle.</summary>
+procedure PlaceCursor(const AView: IOTAEditView; const APosition: TOTAEditPos);
+begin
+  AView.CursorPos := APosition;
+  AView.MoveViewToCursor;
+  AView.Paint;
+end;
+
 /// <summary>AEditor nach vorn holen und den Cursor auf ALine/ACharacter (0-basiert) setzen.</summary>
 procedure ShowAt(const AEditor: IOTASourceEditor; ALine, ACharacter: Integer);
 var
   mView: IOTAEditView;
-  mCursor: TOTAEditPos;
 begin
   AEditor.Show;
   if AEditor.EditViewCount = 0 then
@@ -306,11 +327,7 @@ begin
     Exit;
   end;
   mView := AEditor.EditViews[0];
-  mCursor.Line := ALine + 1;
-  mCursor.Col := ACharacter + 1;
-  mView.CursorPos := mCursor;
-  mView.MoveViewToCursor;
-  mView.Paint;
+  PlaceCursor(mView, CursorAt(mView, ALine, ACharacter));
 end;
 
 { TAtlasIdeNavigation }
@@ -333,6 +350,21 @@ begin
     Exit;
   end;
   ShowAt(mEditor, ALine, ACharacter);
+end;
+
+class procedure TAtlasIdeNavigation.GoToEditorPlace(const AFileName: string; ALine, AColumn: Integer);
+var
+  mView: IOTAEditView;
+  mCursor: TOTAEditPos;
+begin
+  mCursor.Line := Max(1, ALine);
+  mCursor.Col := Max(1, AColumn);
+  GoToLocation(AFileName, mCursor.Line - 1, 0);
+  mView := TAtlasEditorBuffer.ActiveView;
+  if TAtlasEditorBuffer.Shows(mView, AFileName) then
+  begin
+    PlaceCursor(mView, mCursor);
+  end;
 end;
 
 class function TAtlasIdeNavigation.ShowFormText(const AFileName: string; ALine: Integer): Boolean;
@@ -440,7 +472,6 @@ class procedure TAtlasIdeNavigation.GoToPosition(ALine, ACharacter: Integer);
 var
   mEditors: IOTAEditorServices;
   mView: IOTAEditView;
-  mCursor: TOTAEditPos;
 begin
   if not Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
   begin
@@ -451,11 +482,7 @@ begin
   begin
     Exit;
   end;
-  mCursor.Line := ALine + 1;
-  mCursor.Col := ACharacter + 1;
-  mView.CursorPos := mCursor;
-  mView.MoveViewToCursor;
-  mView.Paint;
+  PlaceCursor(mView, CursorAt(mView, ALine, ACharacter));
 end;
 
 class procedure TAtlasIdeNavigation.MarkLine(const AFileName: string; ALine: Integer);

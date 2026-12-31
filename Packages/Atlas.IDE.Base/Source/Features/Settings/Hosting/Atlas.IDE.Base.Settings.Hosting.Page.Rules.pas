@@ -193,7 +193,7 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsUnitSummary)));
   FProblemsUnitSummaryMin := BindText('ProblemsUnitSummaryMin',
     AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsUnitSummaryMin)));
-  // Liste „Atlas-Probleme“ im Meldungsfenster (#398), seit #909 nur noch zusätzlich zum Fenster.
+  // Liste „Atlas-Probleme“ im Meldungsfenster (#398), zusätzlich zum Fenster.
   BindCheck('ProblemsMessageList', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsList)));
   // Fehler der IDE (Error Insight) neben die Atlas-Befunde (#1819).
   FProblemsIdeErrors := AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsIdeErrors));

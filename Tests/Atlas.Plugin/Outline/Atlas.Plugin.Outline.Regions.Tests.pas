@@ -20,6 +20,9 @@ type
     procedure PathShowsRegionBehindUnitAndSection;
     [Test]
     procedure PathWithoutSettingIsUnchanged;
+    /// <summary>Direktiven in mehrzeiligen Strings zählen nicht, dahinter wieder (#4581).</summary>
+    [Test]
+    procedure DirectivesInMultiLineStringsDoNotCount;
   end;
 
 implementation
@@ -133,6 +136,17 @@ procedure TAtlasRegionsTests.PathWithoutSettingIsUnchanged;
 begin
   Assert.AreEqual('uKunden › TKunde › Speichern', Path(5, 6, []));
   Assert.AreEqual('uKunden › cMax', Path(9, 4, [TAtlasCrumbPart.Regions]), 'außerhalb jeder Region');
+end;
+
+procedure TAtlasRegionsTests.DirectivesInMultiLineStringsDoNotCount;
+var
+  mDirectives: TAtlasDirectives;
+begin
+  mDirectives := TAtlasDirectiveScanner.Scan(TArray<string>.Create('S := '#39#39#39, '  {$REGION '#39'Falsch'#39'}',
+    '  { offen', '  '#39#39#39'; {$IFDEF A}', '{$ENDIF}'));
+  Assert.AreEqual(2, Integer(Length(mDirectives)));
+  Assert.AreEqual('IFDEF', mDirectives[0].Name);
+  Assert.AreEqual(3, mDirectives[0].Line);
 end;
 
 initialization

@@ -16,22 +16,18 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.Vcl.Options.ChoiceBox;
+  Atlas.Vcl.Options.ChoiceBox,
+  Atlas.Vcl.Options.RowButton;
 
 const
   // Linke Kante der Eingabefelder; Platz für die längste Beschriftung („Breite der Blocklinien …“).
   cFieldLeft = 280;
-  /// <summary>Oberkante der Knöpfe in einer Zeile der Seite.</summary>
-  cRowButtonTop = 3;
   /// <summary>Höhe einer Zeile mit Beschriftung links und Eingabefeld rechts.</summary>
   cFieldRowHeight = 26;
   /// <summary>Oberkante der Beschriftung in einer Feldzeile: auf Höhe des Textes im Feld.</summary>
   cFieldCaptionTop = 5;
   /// <summary>Höhe einer Zeile mit Knöpfen.</summary>
-  cButtonRowHeight = 32;
-  /// <summary>Breite eines Knopfs in einer Knopfzeile und sein Abstand zum nächsten (Breite und Lücke).</summary>
-  cRowButtonWidth = 150;
-  cRowButtonStep = 160;
+  cButtonRowHeight = TAtlasSettingsRowButton.cRowHeight;
   /// <summary>Breite einer Auswahlliste in einer Feldzeile.</summary>
   cChoiceWidth = 180;
   /// <summary>Höhe einer Kopfzeile über einem Feld oder einer Liste und Oberkante ihres Textes.</summary>
@@ -93,7 +89,7 @@ type
     /// <summary>Knopf in AParent; ALeft und AWidth in logischen Pixeln (96 dpi).</summary>
     function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
       AClick: TNotifyEvent): TButton;
-    /// <summary>Knopf der Breite cRowButtonWidth in der Spalte AColumn (ab 0) einer Knopfzeile.</summary>
+    /// <summary>Knopf fester Breite in der Spalte AColumn (ab 0) einer Knopfzeile.</summary>
     function AddColumnButton(AParent: TWinControl; AColumn: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
     /// <summary>Zeile der Höhe cFieldRowHeight mit der Beschriftung ACaption links; Felder an cFieldLeft. Eine
@@ -101,10 +97,6 @@ type
     function AddCaptionRow(const ACaption: string): TWinControl;
     /// <summary>Wie AddCaptionRow, Felder ab AColumn (logische Pixel, 96 dpi).</summary>
     function AddColumnRow(const ACaption: string; AColumn: Integer): TWinControl;
-    /// <summary>Knopf mit Besitzer AOwner in AParent; ALeft und AWidth in logischen Pixeln (96 dpi). Auch für die
-    /// Abschnitte der Module, die die Seite nicht selbst bauen.</summary>
-    class function NewRowButton(AOwner: TComponent; AParent: TWinControl; ALeft, AWidth: Integer;
-      const ACaption: string; AClick: TNotifyEvent): TButton; static;
     /// <summary>Zeile oben in AParent (alTop, Höhe AHeight in logischen Pixeln) unter die vorigen; ANextTop zählt
     /// die Stapelfolge. Für Seiten ohne Reiter (Tasten, Server).</summary>
     class function NewTopPanel(AParent: TWinControl; AHeight: Integer; var ANextTop: Integer): TPanel; static;
@@ -315,25 +307,14 @@ end;
 function TAtlasSettingsPageSheets.AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
   AClick: TNotifyEvent): TButton;
 begin
-  Result := NewRowButton(Self, AParent, ALeft, AWidth, TAtlasStrings.Text(AId), AClick);
-end;
-
-class function TAtlasSettingsPageSheets.NewRowButton(AOwner: TComponent; AParent: TWinControl; ALeft,
-  AWidth: Integer; const ACaption: string; AClick: TNotifyEvent): TButton;
-begin
-  Result := TButton.Create(AOwner);
-  Result.Parent := AParent;
-  Result.Caption := ACaption;
-  Result.Left := Result.ScaleValue(ALeft);
-  Result.Top := Result.ScaleValue(cRowButtonTop);
-  Result.Width := Result.ScaleValue(AWidth);
-  Result.OnClick := AClick;
+  Result := TAtlasSettingsRowButton.New(Self, AParent, ALeft, AWidth, TAtlasStrings.Text(AId), AClick);
 end;
 
 function TAtlasSettingsPageSheets.AddColumnButton(AParent: TWinControl; AColumn: Integer; const ACaption: string;
   AClick: TNotifyEvent): TButton;
 begin
-  Result := NewRowButton(Self, AParent, AColumn * cRowButtonStep, cRowButtonWidth, ACaption, AClick);
+  Result := TAtlasSettingsRowButton.New(Self, AParent, AColumn * TAtlasSettingsRowButton.cStep,
+    TAtlasSettingsRowButton.cWidth, ACaption, AClick);
 end;
 
 class function TAtlasSettingsPageSheets.NewTopPanel(AParent: TWinControl; AHeight: Integer;

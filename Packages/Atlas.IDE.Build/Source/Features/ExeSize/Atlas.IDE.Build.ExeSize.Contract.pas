@@ -65,6 +65,9 @@ type
   /// <summary>Aktives Projekt mit Konfiguration und Plattform; Project = '' ohne.</summary>
   TAtlasExeSizeTarget = reference to procedure(out AProject, AConfig, APlatform: string);
 
+  /// <summary>Meldet nach einem erfolgreichen Build die Größe des Programms.</summary>
+  TAtlasExeSizeAfterBuild = reference to procedure(const AProject, AConfig, APlatform: string);
+
   /// <summary>Eine Zeile der Liste im Dialog, wie sie angezeigt wird; Index ist die Stelle in Report.Units.
   /// </summary>
   TAtlasExeSizeRow = record

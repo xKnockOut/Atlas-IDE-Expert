@@ -25,6 +25,9 @@ type
     /// Typ; auch mit dem Cursor am Anfang des Namens. Ohne Index keine.</summary>
     [Test]
     procedure UnknownsOfferDeclarations;
+    /// <summary>Ob eine Eigenschaft nur lesbar ist, sagt der Stand im Editor, nicht der auf der Platte (#4590).</summary>
+    [Test]
+    procedure SwapReadsPropertyFromOpenDocument;
   end;
 
 implementation
@@ -38,7 +41,10 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Extractor,
   Editing.Contract.CodeActions,
+  Atlas.Tests.SlashHost,
   Editing.Composition;
 
 const
@@ -106,6 +112,19 @@ begin
   Result.Style := TFormatStyle.Default;
   Result.Refactoring := TRefactoringSettings.Default;
   Result.WantsEditing := True;
+end;
+
+/// <summary>Umgebung der Klassen-Aktionen: für jede Datei AEnvironment.</summary>
+function EnvironmentOf(const AEnvironment: TEditingClassEnvironment): TEditingClassEnvironmentFunc;
+var
+  mEnvironment: TEditingClassEnvironment;
+begin
+  mEnvironment := AEnvironment;
+  Result :=
+    function(const AUri: string): TEditingClassEnvironment
+    begin
+      Result := mEnvironment;
+    end;
 end;
 
 /// <summary>Umfeld, in dem Declaring die Unit Aus.Index nennt und mit ASuggesting Suggesting Aus.Bibliothek.</summary>
@@ -261,6 +280,52 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TEditingCodeActionsProviderTests.SwapReadsPropertyFromOpenDocument;
+const
+  cListe = 'unit Liste;'#10'interface'#10'type'#10'  TListe = class'#10'  public'#10 +
+    '    property Count: Integer read FCount;'#10'  end;'#10'implementation'#10'end.';
+  cFileName = 'C:\Fehlt\Liste.pas';
+  cText = 'unit Haupt;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  A := B;'#10 +
+    '  N := Liste.Count;'#10'end;'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mHost: TRecordingSlashHost;
+  mSettings: TEditingCodeActionSettings;
+  mEnvironment: TEditingClassEnvironment;
+  mTree: TSyntaxTree;
+  mSite: TCodeActionSite;
+  mAction: TCodeAction;
+  mEdit: TTextEdit;
+  mNew: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cListe, cFileName, nil));
+  mHost := TRecordingSlashHost.Create;
+  mEnvironment := Default(TEditingClassEnvironment);
+  mEnvironment.Host := mHost;
+  mHost.Files := [cFileName + '=' + cListe];
+  mSettings := Default(TEditingCodeActionSettings);
+  mSettings.ClassEnvironmentFor := EnvironmentOf(mEnvironment);
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    mSite := SiteAt(cText, mTree, 5);
+    mSite.Index := mIndex;
+    mSite.Range := TTextRange.Create(5, 0, 7, 0);
+    mNew := '';
+    for mAction in TEditingComposition.CodeActions(mSettings).Statements(mSite) do
+    begin
+      for mEdit in mAction.Edits do
+      begin
+        mNew := mNew + mEdit.NewText + #10;
+      end;
+    end;
+  finally
+    mTree.Free;
+  end;
+  Assert.AreEqual(0, Integer(Pos('Liste.Count := N', mNew)), mNew);
+  Assert.IsTrue(Pos('// nicht umkehrbar', mNew) > 0, mNew);
 end;
 
 initialization

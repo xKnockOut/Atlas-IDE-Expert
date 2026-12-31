@@ -9,7 +9,7 @@
 ///   Kasse mit Testdaten  Team         Testdatenbank …      Protokolle …
 ///   Kasse Demo           Persönlich   Mock-Server starten  Protokolle …
 ///   [Neu] [Kopieren] [Löschen]                 ([Team-Datei öffnen …] bei einem gemeinsamen Profil)
-///   Name / Parameter / Arbeitsordner / Host-Anwendung / Umgebung       Eingabefelder
+///   Name / Parameter / Arbeitsordner / Host-Anwendung / Umgebung / Logdateien   Eingabefelder
 ///   Vor dem Start [Aufgabe v]   Nach dem Ende [Aufgabe v]
 ///   Hinweis oder Fehler zum gewählten Profil
 ///   [Speichern] [Abbrechen]

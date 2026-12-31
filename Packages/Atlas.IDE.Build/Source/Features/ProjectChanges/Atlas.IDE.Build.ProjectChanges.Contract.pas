@@ -85,17 +85,53 @@ type
   /// <summary>Die aktive Projektdatei; '' ohne Projekt.</summary>
   TAtlasProjectChangesProject = reference to function: string;
 
-  /// <summary>Stand von AProject davor holen (Versionsverwaltung, sonst Stand beim Öffnen); ADone läuft im
-  /// Hauptthread.</summary>
-  TAtlasProjectChangesBaselineLoader = reference to procedure(const AProject: string;
-    const ADone: TProc<TAtlasProjectBaseline>);
+  /// <summary>Stand der Projektdateien davor. Nur im Hauptthread.</summary>
+  IAtlasProjectBaselines = interface
+    ['{3FA6B81D-07C9-4E52-B4D8-92E1C75A6F30}']
+    /// <summary>Hält den Text jedes offenen Projekts fest, das noch nicht bekannt ist.</summary>
+    procedure RememberOpened;
+    /// <summary>Stand von AProject davor holen (Versionsverwaltung, sonst Stand beim Öffnen); ADone läuft im
+    /// Hauptthread, ohne Versionsverwaltung noch im Aufruf.</summary>
+    procedure Load(const AProject: string; const ADone: TProc<TAtlasProjectBaseline>);
+  end;
+
+  /// <summary>Text der Projektdatei, wie die IDE ihn jetzt hat; False, wenn sie ihn nicht liefert.</summary>
+  TAtlasProjectText = reference to function(const AProject: string; out AText: string): Boolean;
+
+  /// <summary>Bytes der Projektdatei im letzten Commit; läuft im Hintergrund. False ohne.</summary>
+  TAtlasProjectCommittedBytes = reference to function(const AProject: string; out ABytes: TBytes): Boolean;
+
+  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn es keine Versionsverwaltung gibt (dann
+  /// läuft keins von beiden).</summary>
+  TAtlasProjectBackground = reference to function(const AWork, ADone: TProc): Boolean;
+
+  /// <summary>Was IAtlasProjectBaselines von der IDE braucht.</summary>
+  TAtlasProjectBaselineAccess = record
+    /// <summary>Die offenen Projektdateien.</summary>
+    Projects: TFunc<TArray<string>>;
+    Text: TAtlasProjectText;
+    Committed: TAtlasProjectCommittedBytes;
+    Background: TAtlasProjectBackground;
+  end;
 
   /// <summary>Hat das Projekt in der IDE ungespeicherte Änderungen?</summary>
   TAtlasProjectChangesModified = reference to function(const AProject: string): Boolean;
 
-  /// <summary>Nimmt AChange in den Projektoptionen der IDE zurück (Hauptthread).</summary>
-  TAtlasProjectChangesUndo = reference to function(const AProject: string;
-    const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
+  /// <summary>„Rückgängig“ in den Projektoptionen der IDE. Nur im Hauptthread.</summary>
+  IAtlasProjectUndo = interface
+    ['{A94C2E75-D18B-4F06-8E3A-5B70F6C1D928}']
+    /// <summary>Nimmt AChange auf jeder Ebene zurück, auf der die Option in den betroffenen Spalten gesetzt
+    /// wird.</summary>
+    function Undo(const AProject: string; const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
+  end;
+
+  /// <summary>Eigener Wert der Option auf der Ebene ASite; False, wenn es die Ebene nicht gibt.</summary>
+  TAtlasProjectOwnValue = reference to function(const AProject: string; const ASite: TAtlasProjectChangeSite;
+    const AOption: string; out AValue: string): Boolean;
+
+  /// <summary>Setzt den eigenen Wert der Option auf der Ebene ASite; False, wenn es die Ebene nicht gibt.</summary>
+  TAtlasProjectSetOwnValue = reference to function(const AProject: string; const ASite: TAtlasProjectChangeSite;
+    const AOption, AValue: string): Boolean;
 
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasProjectChangesLogic = interface
@@ -117,9 +153,9 @@ type
     Logic: IAtlasProjectChangesLogic;
     Run: TAtlasProjectChangesRun;
     Project: TAtlasProjectChangesProject;
-    Baseline: TAtlasProjectChangesBaselineLoader;
+    Baselines: IAtlasProjectBaselines;
     Modified: TAtlasProjectChangesModified;
-    Undo: TAtlasProjectChangesUndo;
+    Undo: IAtlasProjectUndo;
     /// <summary>Meldung in der Meldungsansicht.</summary>
     Message: TProc<string>;
   end;

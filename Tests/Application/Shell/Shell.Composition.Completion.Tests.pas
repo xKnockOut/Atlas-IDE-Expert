@@ -44,6 +44,7 @@ implementation
 
 uses
   Lsp.Adapters.Completion,
+  Lsp.Contract.Completion,
   Atlas.Common.Completion.Contract;
 
 const
@@ -103,7 +104,7 @@ end;
 procedure TShellCompletionTests.PostfixInlineVarFromLevel20;
 var
   mCompletion: TShellCompletion;
-  mOptions: TPostfixOptions;
+  mOptions: TCompletionPostfixSettings;
 begin
   FLevel := '20.0';
   mCompletion := TShellCompletion.Create(NewServices);
@@ -119,7 +120,7 @@ end;
 procedure TShellCompletionTests.PostfixWithoutInlineVarBeforeLevel20;
 var
   mCompletion: TShellCompletion;
-  mOptions: TPostfixOptions;
+  mOptions: TCompletionPostfixSettings;
 begin
   FLevel := '19.0';
   mCompletion := TShellCompletion.Create(NewServices);

@@ -89,7 +89,7 @@ uses
   Rules.Internals.Builtin,
   Mcp.Contract.Errors,
   Mcp.Internals.Server,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Rules.Internals.Builtin.MergeConflicts,
   Mcp.Contract.Formatting,
   Shell.Composition.Mcp,

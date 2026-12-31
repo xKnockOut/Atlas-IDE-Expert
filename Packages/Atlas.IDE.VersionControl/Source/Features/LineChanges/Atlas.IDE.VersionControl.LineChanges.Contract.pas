@@ -1,9 +1,10 @@
-﻿/// <summary>Vertrag der Änderungsmarken: Entscheidungen als IAtlasLineChangesPlan und die Dienste des
-/// Hostings.</summary>
+﻿/// <summary>Vertrag der Änderungsmarken: Entscheidungen als IAtlasLineChangesPlan und die Marken für andere als
+/// IAtlasLineMarks.</summary>
 /// <remarks>
 /// Vertrag des Features Änderungsmarken (#507, #1905): die Entscheidungen als IAtlasLineChangesPlan (Rechnung in
-/// Atlas.IDE.VersionControl.LineChanges.Internals.Plan, bereitgestellt von Providers.Plan); die Shell setzt sie beim
-/// Start zusammen mit den Diensten von Base ein (TAtlasLineChangesServices im Hosting).</remarks>
+/// Atlas.IDE.VersionControl.LineChanges.Internals.Plan, bereitgestellt von Providers.Plan) und die Marken samt
+/// Zeilenhistorie, wie andere sie erreichen, als IAtlasLineMarks (Hosting.Marks). Die Shell setzt die Entscheidungen
+/// beim Start zusammen mit den Diensten von Base ein (TAtlasLineChangesServices in Hosting.Services).</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Contract;
 
 interface

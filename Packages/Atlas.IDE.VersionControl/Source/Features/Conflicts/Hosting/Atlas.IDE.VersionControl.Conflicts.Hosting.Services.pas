@@ -2,7 +2,7 @@
 /// <remarks>
 /// Dienste der Merge-Konflikte (#1892): Entscheidungen und Suche (Providers), Versionsverwaltung, Code-Änderungen und
 /// die Zugänge von Base (Meldungsansicht, Statusfeld, geöffnete Dateien, Compile-Ereignisse). Die Shell
-/// (Atlas.IDE.VersionControl.Shell.FeatureServices) setzt sie zusammen; das Hosting kennt Base sonst nicht.</remarks>
+/// (Atlas.IDE.VersionControl.Shell.ConflictServices) setzt sie zusammen; das Hosting kennt Base sonst nicht.</remarks>
 unit Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 interface

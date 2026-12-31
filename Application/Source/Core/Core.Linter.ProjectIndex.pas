@@ -1,4 +1,4 @@
-﻿/// <summary>Index der Dateien eines Ziels für --doc-coverage und --doc-serve.</summary>
+﻿/// <summary>Index der Dateien eines Ziels für --doc-coverage, --doc-serve und --export-scip.</summary>
 /// <remarks>
 /// Host-Rolle Core: Index der Dateien eines Ziels (Package, Ordner oder Unit wie bei --check) für --doc-coverage
 /// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener

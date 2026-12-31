@@ -225,6 +225,7 @@ uses
   Atlas.Plugin.Style.Palette,
   System.Math,
   System.StrUtils,
+  Atlas.Text.Chars,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Outline.Conditionals,
   Atlas.Plugin.Outline.MemberBlocks,
@@ -299,21 +300,44 @@ begin
   end;
 end;
 
+type
+  /// <summary>Was am Zeilenende offen bleibt.</summary>
+  TLineState = record
+    /// <summary>Offener Kommentar: '{' oder '(' für (* *); #0 = keiner.</summary>
+    Comment: Char;
+    /// <summary>Hochkommas des offenen mehrzeiligen Strings; 0 = keiner.</summary>
+    Quotes: Integer;
+    /// <summary>Weder Kommentar noch String offen: Die nächste Zeile beginnt mit Code.</summary>
+    function InCode: Boolean;
+  end;
+
+{ TLineState }
+
+function TLineState.InCode: Boolean;
+begin
+  Result := (Comment = #0) and (Quotes = 0);
+end;
+
 /// <summary>Zeichen an APos im Code: öffnet String oder Kommentar, merkt ein Semikolon. False bei //, dann zählt
 /// der Rest der Zeile nicht.</summary>
-function CodeChar(const ALine: string; var APos: Integer; var AComment: Char; var AInString: Boolean;
+function CodeChar(const ALine: string; var APos: Integer; var AState: TLineState; var AInString: Boolean;
   var ASemicolon: Boolean): Boolean;
 begin
   Result := True;
   case ALine[APos] of
     '''':
-      AInString := True;
+      begin
+        AState.Quotes := TTextChars.MultiLineQuotes(ALine, APos);
+        AInString := AState.Quotes = 0;
+        // Hinter der Öffnung eines mehrzeiligen Strings steht in der Zeile nichts mehr.
+        Result := AInString;
+      end;
     '{':
-      AComment := '{';
+      AState.Comment := '{';
     '(':
       if NextIs(ALine, APos, '*') then
       begin
-        AComment := '(';
+        AState.Comment := '(';
         Inc(APos);
       end;
     '/':
@@ -323,9 +347,9 @@ begin
   end;
 end;
 
-/// <summary>Kommentare über Zeilen (AComment, #0 = keiner) mitführen; ASemicolon: ein Semikolon außerhalb von
+/// <summary>Kommentare und mehrzeilige Strings über Zeilen (AState) mitführen; ASemicolon: ein Semikolon außerhalb von
 /// Kommentaren und Strings.</summary>
-procedure ScanLine(const ALine: string; var AComment: Char; out ASemicolon: Boolean);
+procedure ScanLine(const ALine: string; var AState: TLineState; out ASemicolon: Boolean);
 var
   mPos: Integer;
   mInString: Boolean;
@@ -333,17 +357,26 @@ begin
   ASemicolon := False;
   mInString := False;
   mPos := 1;
+  if AState.Quotes > 0 then
+  begin
+    mPos := TTextChars.MultiLineEnd(ALine, 1, AState.Quotes);
+    if mPos = 0 then
+    begin
+      Exit;
+    end;
+    AState.Quotes := 0;
+  end;
   while mPos <= Length(ALine) do
   begin
-    if AComment <> #0 then
+    if AState.Comment <> #0 then
     begin
-      CloseComment(ALine, mPos, AComment);
+      CloseComment(ALine, mPos, AState.Comment);
     end
     else if mInString then
     begin
       mInString := ALine[mPos] <> '''';
     end
-    else if not CodeChar(ALine, mPos, AComment, mInString, ASemicolon) then
+    else if not CodeChar(ALine, mPos, AState, mInString, ASemicolon) then
     begin
       Break;
     end;
@@ -359,17 +392,16 @@ var
   mLine, mWord: string;
   mBeforeUses: TAtlasCodeSection;
   mInUses, mSemicolon: Boolean;
-  mComment: Char;
+  mState: TLineState;
 begin
   Result := TAtlasCodeSection.None;
   mBeforeUses := TAtlasCodeSection.None;
   mInUses := False;
-  // Offener Kommentar über Zeilen: '{' oder '(' für (* *); #0 = keiner.
-  mComment := #0;
+  mState := Default(TLineState);
   for mIndex := 0 to Min(ALine, High(ALines)) do
   begin
     mLine := ALines[mIndex];
-    if (mComment = #0) and not mInUses then
+    if mState.InCode and not mInUses then
     begin
       mWord := LeadingWord(mLine);
       mInUses := mWord = 'uses';
@@ -383,7 +415,7 @@ begin
         Result := SectionOfWord(mWord, mLine, Result);
       end;
     end;
-    ScanLine(mLine, mComment, mSemicolon);
+    ScanLine(mLine, mState, mSemicolon);
     if mInUses and mSemicolon then
     begin
       mInUses := False;
@@ -402,7 +434,7 @@ var
   mLine, mWord: string;
   mCurrent, mBeforeUses: TAtlasCodeSection;
   mInUses, mSemicolon: Boolean;
-  mComment: Char;
+  mState: TLineState;
 begin
   // Derselbe Lauf wie SectionAt, aber das Ergebnis jeder Zeile gemerkt: Die Zeile mit dem Semikolon von uses
   // gehört noch zu uses, erst die folgenden Zeilen fallen auf den Abschnitt davor zurück.
@@ -410,11 +442,11 @@ begin
   mCurrent := TAtlasCodeSection.None;
   mBeforeUses := TAtlasCodeSection.None;
   mInUses := False;
-  mComment := #0;
+  mState := Default(TLineState);
   for mIndex := 0 to High(ALines) do
   begin
     mLine := ALines[mIndex];
-    if (mComment = #0) and not mInUses then
+    if mState.InCode and not mInUses then
     begin
       mWord := LeadingWord(mLine);
       mInUses := mWord = 'uses';
@@ -428,7 +460,7 @@ begin
         mCurrent := SectionOfWord(mWord, mLine, mCurrent);
       end;
     end;
-    ScanLine(mLine, mComment, mSemicolon);
+    ScanLine(mLine, mState, mSemicolon);
     Result[mIndex] := mCurrent;
     if mInUses and mSemicolon then
     begin

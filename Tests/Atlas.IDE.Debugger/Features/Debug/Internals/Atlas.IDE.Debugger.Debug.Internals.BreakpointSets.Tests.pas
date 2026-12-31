@@ -2,7 +2,7 @@
 
 // Tests für Haltepunkt-Sätze (#586) ohne IDE: Namen und Ablage, Speichern und
 // Laden (Pfade relativ zum Projektordner, Eigenschaften), Wiederfinden der
-// Zeile nach eingefügten Zeilen, Zusammenführen, Branch, Plan für Wechseln
+// Zeile nach eingefügten Zeilen, Branch, Plan für Wechseln
 // und Hinzufügen.
 
 interface
@@ -40,8 +40,6 @@ type
     procedure ResolveFollowsInsertedLines;
     [Test]
     procedure ResolveReportsUnreadableAndMissing;
-    [Test]
-    procedure MergeSkipsSameLine;
     [Test]
     procedure BranchLookup;
     /// <summary>Akzeptanzkriterium: zwei Sätze, wechseln: nur die des aktiven sind an.</summary>
@@ -207,21 +205,6 @@ begin
   Assert.IsFalse(mResolved[0].Found, 'Datei nicht lesbar');
   Assert.IsFalse(mResolved[1].Found, 'Zeile entfernt');
   Assert.AreEqual(12, mResolved[1].Line, 'letzte bekannte Zeile');
-end;
-
-procedure TAtlasBreakpointSetsTests.MergeSkipsSameLine;
-var
-  mA, mB, mMerged: TAtlasBreakpointSet;
-begin
-  mA := Default(TAtlasBreakpointSet);
-  mA.Name := 'A';
-  mA.Entries := [Entry(6)];
-  mB := Default(TAtlasBreakpointSet);
-  mB.Entries := [Entry(6), Entry(12)];
-  mMerged := TAtlasBreakpointSets.Merge(mA, mB);
-  Assert.AreEqual('A', mMerged.Name);
-  Assert.AreEqual(2, Integer(Length(mMerged.Entries)));
-  Assert.AreEqual(1, Integer(Length(mA.Entries)), 'Ziel bleibt unverändert');
 end;
 
 procedure TAtlasBreakpointSetsTests.BranchLookup;

@@ -20,8 +20,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.Contract,
-  Editing.Internals.CommandSource;
+  Editing.Internals.CommandSource,
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Typbefehle über ARegister ein.</summary>
 procedure RegisterTypeCommands(const ARegister: TSlashRegister);
@@ -58,12 +58,13 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.UsesEdits,
-  Atlas.Common.Pascal.UsesClauses,
+  Editing.Contract,
   Editing.Internals.ClassMembers,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Text.Names;
 
 {$SCOPEDENUMS ON}
 
@@ -168,11 +169,6 @@ begin
   begin
     Result := LowerCase(Copy(ATypeName, 1, 1));
   end;
-end;
-
-function Capitalize(const AText: string): string;
-begin
-  Result := UpperCase(Copy(AText, 1, 1)) + Copy(AText, 2, MaxInt);
 end;
 
 function InTypeSectionAt(ATree: TSyntaxTree; ALine: Integer): Boolean;
@@ -320,7 +316,7 @@ begin
     end;
     if APrefixed then
     begin
-      Result := Result + mPrefix + Capitalize(mValue);
+      Result := Result + mPrefix + TTextNames.Capitalized(mValue);
     end
     else
     begin
@@ -631,20 +627,6 @@ begin
   Result := [TypeDeclaration(ASource, AInTypeSection, mLines), ASource.AddBody(AHelperName, Join(ASource, mBody))];
 end;
 
-/// <summary>Trägt AUnitName ins uses ein, wenn sie dort fehlt; der Eintrag gilt für die Stelle in Zeile
-/// ALine.</summary>
-procedure AddMissingUses(ASource: TCommandSource; const AContext: TSlashContext; const AUnitName: string;
-  ALine: Integer; var AEdits: TArray<TTextEdit>);
-var
-  mUsesEdit: TTextEdit;
-begin
-  if not TPascalUses.IsUsed(TPascalUses.UsedUnits(ASource.Tree.Tokens), AUnitName, AContext.Namespaces) and
-    TPascalUsesEdits.AddUnit(ASource.Tree.Tokens, ASource.Offset(ALine), AUnitName, ASource.LineBreak, mUsesEdit) then
-  begin
-    AEdits := AEdits + [mUsesEdit];
-  end;
-end;
-
 /// <summary>Ist die Einstellung AKey eingeschaltet? Ohne Host gilt sie als an.</summary>
 function SettingOn(const AContext: TSlashContext; const AKey: string): Boolean;
 begin
@@ -714,7 +696,7 @@ begin
       AEdits := SetHelper(mSource, AContext, mInTypeSection, mTypeName, mHelperName, mElement);
       if not EnumMembers(mSource, AContext.Index, mElement, mValues) then
       begin
-        AddMissingUses(mSource, AContext, 'System.TypInfo', mSource.Line, AEdits);
+        AddUses(mSource, AContext, mSource.Line, ['System.TypInfo'], AEdits);
       end;
     end
     // #875: Aufzählungen bekommen Namen, ToString und FromString (abschaltbar).
@@ -722,7 +704,7 @@ begin
       EnumMembers(mSource, AContext.Index, mTypeName, mValues) then
     begin
       AEdits := EnumHelper(mSource, mInTypeSection, mTypeName, mHelperName, mValues);
-      AddMissingUses(mSource, AContext, 'System.SysUtils', mSource.Line, AEdits);
+      AddUses(mSource, AContext, mSource.Line, ['System.SysUtils'], AEdits);
     end
     else
     begin
@@ -947,22 +929,87 @@ begin
   Result := (mBefore >= 0) and SameText(ATokens[mBefore].Text, 'Self');
 end;
 
+/// <summary>Deklariert ANode lokal den Namen AName (Parameter, Variable, Konstante, Inline-Variable, for var,
+/// Ausnahme, verschachtelte Routine)?</summary>
+function DeclaresLocally(const ATokens: TArray<TPascalToken>; ANode: TSyntaxNode; const AName: string): Boolean;
+const
+  cLoops = [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement];
+var
+  mName: string;
+begin
+  Result := False;
+  if (ANode.Kind in cLoops) and not TRoutineLocals.IsInlineFor(ATokens, ANode) then
+  begin
+    Exit;
+  end;
+  if ANode.Kind in [TSyntaxKind.Parameter, TSyntaxKind.VarDecl, TSyntaxKind.ConstDecl, TSyntaxKind.InlineVar,
+    TSyntaxKind.InlineConst, TSyntaxKind.ExceptionHandler, TSyntaxKind.RoutineDecl] + cLoops then
+  begin
+    // "A, B: T" ist ein Knoten.
+    for mName in ANode.Name.Split([',']) do
+    begin
+      Result := Result or SameText(Trim(mName), AName);
+    end;
+  end;
+end;
+
+/// <summary>Bereiche der Routinen und anonymen Methoden der Datei, die AName selbst deklarieren: Dort meint der Name
+/// allein nicht das Feld (#4530).</summary>
+function ShadowingRanges(ASource: TCommandSource; const AName: string): TArray<TTextRange>;
+var
+  mFound: TList<TTextRange>;
+begin
+  mFound := TList<TTextRange>.Create;
+  try
+    ASource.Tree.Root.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      var
+        mScope: TSyntaxNode;
+      begin
+        Result := True;
+        if not DeclaresLocally(ASource.Tree.Tokens, ANode, AName) then
+        begin
+          Exit;
+        end;
+        mScope := ANode.Parent;
+        while (mScope <> nil) and not (mScope.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod]) do
+        begin
+          mScope := mScope.Parent;
+        end;
+        if mScope <> nil then
+        begin
+          mFound.Add(TTextRange.Create(mScope.StartPos, mScope.EndPos));
+        end;
+      end);
+    Result := mFound.ToArray;
+  finally
+    mFound.Free;
+  end;
+end;
+
 /// <summary>Benennt in den Methodenrümpfen von AClassName das Feld AOld in ANew um: der Name allein
-/// oder hinter "Self.", nicht hinter einem anderen Ausdruck mit Punkt.</summary>
+/// oder hinter "Self.", nicht hinter einem anderen Ausdruck mit Punkt. Wo eine lokale Deklaration gleichen Namens
+/// gilt, nur hinter "Self.".</summary>
 function RenameInMethods(ASource: TCommandSource; const AClassName, AOld, ANew: string): TArray<TTextEdit>;
 var
   mTokens: TArray<TPascalToken>;
-  mRanges: TArray<TTextRange>;
-  mIndex: Integer;
+  mRanges, mShadowed: TArray<TTextRange>;
+  mIndex, mBefore: Integer;
 begin
   Result := nil;
   mRanges := MethodRanges(ASource, AClassName);
+  mShadowed := ShadowingRanges(ASource, AOld);
   mTokens := TPascalLexer.Tokenize(ASource.Text);
   for mIndex := 0 to High(mTokens) do
   begin
     if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(mTokens[mIndex].Text, AOld) and
       InMethodBody(mTokens[mIndex].StartPos.Line, mRanges) and IsOwnAccess(mTokens, mIndex) then
     begin
+      mBefore := PreviousCode(mTokens, mIndex);
+      if not mTokens[mBefore].IsSymbol('.') and TTextRange.AnyContains(mShadowed, mTokens[mIndex].StartPos) then
+      begin
+        Continue;
+      end;
       Result := Result + [TTextEdit.Create(TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos),
         ANew)];
     end;
@@ -1218,7 +1265,7 @@ begin
       AEdits := AddToClass(mSource, mTypeSymbol, ['public', 'function ToJson: TJSONObject;',
         Format('class function FromJson(AJson: TJSONObject): %s; static;', [mTypeSymbol.Name])],
         JsonBodies(mSource, mTypeSymbol)) + [mSource.RemoveCommand];
-      AddMissingUses(mSource, AContext, 'System.JSON', mTypeSymbol.Range.StartPos.Line, AEdits);
+      AddUses(mSource, AContext, mTypeSymbol.Range.StartPos.Line, ['System.JSON'], AEdits);
     end;
   finally
     mSource.Free;
@@ -1288,7 +1335,7 @@ begin
       cTexts[TTypeCommandsText.IfNobodyWaitsForThe].Text,
       '  while not Terminated do', '  begin',
       cTexts[TTypeCommandsText.ShowResultsInTheMain].Text, '  end;', 'end;']))];
-    AddMissingUses(mSource, AContext, 'System.Classes', mSource.Line, AEdits);
+    AddUses(mSource, AContext, mSource.Line, ['System.Classes'], AEdits);
     Result := True;
   finally
     mSource.Free;

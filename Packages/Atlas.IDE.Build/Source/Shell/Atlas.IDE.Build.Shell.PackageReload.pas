@@ -2,10 +2,9 @@
 /// den Compile-Ereignissen ein.</summary>
 /// <remarks>
 /// Design-Packages nach dem Build neu laden (#534) in der IDE: setzt die Dienste von
-/// Atlas.IDE.Build.PackageReload.Hosting.Service mit allem zusammen, was nur die IDE kann (installierte Packages und
-/// offene Formulare über die Open Tools API, die Rückfrage, die Meldungsansicht), und trägt einen Teilnehmer an den
-/// Compile-Ereignissen ein: Vor dem Build eines installierten Packages entlädt er es (build.reloadPackages), nach
-/// dem Ende oder einem Abbruch lädt er es wieder. Nur im Hauptthread.</remarks>
+/// Atlas.IDE.Build.PackageReload.Providers.Reload mit allem zusammen, was nur die IDE kann (installierte Packages und
+/// offene Formulare über die Open Tools API, die Rückfrage, die Meldungsansicht), und trägt den Teilnehmer
+/// an den Compile-Ereignissen ein (Atlas.IDE.Build.PackageReload.Adapters.Participant). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.PackageReload;
 
 interface
@@ -25,36 +24,22 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Packages.Service,
   Atlas.IDE.Build.PackageReload.Contract,
+  Atlas.IDE.Build.PackageReload.Adapters.Participant,
   Atlas.IDE.Build.PackageReload.Providers.View,
-  Atlas.IDE.Build.PackageReload.Hosting.Service,
+  Atlas.IDE.Build.PackageReload.Providers.Reload,
   Atlas.IDE.Build.PackageReload.Hosting.Dialog,
+  Atlas.IDE.Build.PackageReload.Hosting.Texts,
   Atlas.IDE.Build.Shell.Settings;
-
-type
-  /// <summary>Package vor dem Build entladen und danach wieder laden.</summary>
-  TReloadParticipant = class(TAtlasCompileParticipant)
-  public
-    function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
-    procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
-    procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
-      override;
-  end;
 
 var
   GStarted: Boolean;
-  GParticipant: TReloadParticipant;
-  GLogic: IAtlasPackageReloadLogic;
-
-/// <summary>Ein Build, der das Package neu erzeugt (Make oder Build, kein Hintergrundlauf)?</summary>
-function BuildsPackage(const AProject: TAtlasCompileProject): Boolean;
-begin
-  Result := not AProject.Background and (AProject.Kind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) and
-    GLogic.IsPackage(AProject.OutputFile);
-end;
+  GReload: IAtlasPackageReload;
+  GParticipant: IAtlasCompileParticipant;
 
 function Files: TArray<string>;
 begin
@@ -86,30 +71,10 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-{ TReloadParticipant }
-
-function TReloadParticipant.CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+/// <summary>Einstellung build.reloadPackages.</summary>
+function ReloadWanted: Boolean;
 begin
-  AReason := '';
-  Result := False;
-  if TAtlasBuildShellSettings.Current.BuildReloadPackages and BuildsPackage(AProject) then
-  begin
-    TAtlasIdePackageReload.Before(AProject.OutputFile, AProject.RequestedBy = '');
-  end;
-end;
-
-procedure TReloadParticipant.CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string);
-begin
-  TAtlasIdePackageReload.After(AProject.OutputFile, False);
-end;
-
-procedure TReloadParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
-  ADurationMs: Int64);
-begin
-  if GLogic.IsPackage(AProject.OutputFile) then
-  begin
-    TAtlasIdePackageReload.After(AProject.OutputFile, ASucceeded);
-  end;
+  Result := TAtlasBuildShellSettings.Current.BuildReloadPackages;
 end;
 
 { TAtlasBuildShellPackageReload }
@@ -117,11 +82,12 @@ end;
 class procedure TAtlasBuildShellPackageReload.Start;
 var
   mServices: TAtlasPackageReloadServices;
+  mLogic: IAtlasPackageReloadLogic;
   mEvents: TAtlasCompileEvents;
 begin
   mServices := Default(TAtlasPackageReloadServices);
-  GLogic := TAtlasPackageReloadView.Create;
-  mServices.Logic := GLogic;
+  mLogic := TAtlasPackageReloadView.Create;
+  mServices.Logic := mLogic;
   mServices.Files := Files;
   mServices.Describe := Describe;
   mServices.Forms := Forms;
@@ -129,11 +95,12 @@ begin
   mServices.SetLoaded := TAtlasIdePackages.SetLoaded;
   mServices.Ask := TAtlasPackageReloadDialog.Ask;
   mServices.Message := HostMessage;
-  TAtlasIdePackageReload.Install(mServices);
+  mServices.NoteText := TAtlasPackageReloadStrings.NoteText;
+  GReload := TAtlasPackageReload.Create(mServices);
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TReloadParticipant.Create;
+    GParticipant := TAtlasPackageReloadParticipant.Create(GReload, mLogic, ReloadWanted);
     mEvents.Add(GParticipant);
   end;
   GStarted := True;
@@ -149,8 +116,11 @@ begin
     mEvents.Remove(GParticipant);
   end;
   GParticipant := nil;
-  GLogic := nil;
-  TAtlasIdePackageReload.Uninstall;
+  if GReload <> nil then
+  begin
+    GReload.Finish;
+    GReload := nil;
+  end;
   GStarted := False;
 end;
 

@@ -467,23 +467,31 @@ end;
 procedure TDataFlowSources.IndirectWrite(const ASymbol: TDataFlowSymbol; ATree: TSyntaxTree;
   const ALocation: TReferenceLocation; ANode: TSyntaxNode; const AUnsafeReason: string);
 var
-  mParent: TSyntaxNode;
+  mNode, mParent: TSyntaxNode;
   mPosition: TTextPosition;
 begin
-  mParent := ANode.Parent;
+  // Ein Element (mWerte[I]) und das Ziel eines Zeigers (mZeiger^) gehören zur Variablen.
+  mNode := ANode;
+  mParent := mNode.Parent;
+  while (mParent <> nil) and (mParent.Kind in [TSyntaxKind.IndexAccess, TSyntaxKind.Dereference]) and
+    (mParent[0] = mNode) do
+  begin
+    mNode := mParent;
+    mParent := mNode.Parent;
+  end;
   if mParent = nil then
   begin
     Exit;
   end;
   mPosition := ALocation.Range.StartPos;
-  if (mParent.Kind = TSyntaxKind.VarDecl) and mParent.IsAbsolute and (mParent[0] <> ANode) then
+  if (mParent.Kind = TSyntaxKind.VarDecl) and mParent.IsAbsolute and (mParent[0] <> mNode) then
   begin
     AbsoluteWrite(ATree, ALocation, mParent);
   end
-  else if (mParent.Kind = TSyntaxKind.Call) and (mParent[0] <> ANode) then
+  else if (mParent.Kind = TSyntaxKind.Call) and (mParent[0] <> mNode) then
   begin
     ArgumentWrite(ASymbol, TDataFlowCallSite.Create(ATree, ALocation.FileName, mParent,
-      TDataFlowSyntax.ChildIndex(mParent, ANode) - 1, mPosition, AUnsafeReason));
+      TDataFlowSyntax.ChildIndex(mParent, mNode) - 1, mPosition, AUnsafeReason));
   end
   else if mParent.Kind = TSyntaxKind.AddressOf then
   begin

@@ -24,6 +24,8 @@ type
     procedure DecodeReadsEachParameter;
     [Test]
     procedure InterfaceParametersReadOnly;
+    [Test]
+    procedure ReassignedParameterIsNotFreed;
   end;
 
 implementation
@@ -76,7 +78,8 @@ begin
   // Aufruf über ein anderes Objekt: nicht über den Namen auffindbar.
   Assert.AreEqual('?;f', Summary('procedure P(A: TStrings; B: TObject);', '  FListe.Add(A);'#10'  B.Free;'));
   Assert.AreEqual('?;f', Summary('procedure P(out A: TStrings; B: TObject);', '  A := nil;'#10'  B.Free;'));
-  Assert.AreEqual('?;f', Summary('procedure P(A: TStrings; B: TObject);', '  A := nil;'#10'  B.Free;'));
+  // Neu belegter Wertparameter (#4587): Das übergebene Objekt bleibt beim Aufrufer.
+  Assert.AreEqual('b;f', Summary('procedure P(A: TStrings; B: TObject);', '  A := nil;'#10'  B.Free;'));
   Assert.AreEqual('?;f', Summary('procedure P(A: TStrings; B: TObject);', '  TThread.Queue(nil,'#10 +
     '    procedure'#10'    begin'#10'      A.Free;'#10'    end);'#10'  B.Free;'));
   // with: Namen im Rumpf nicht sicher zuzuordnen, also nichts zu sagen.
@@ -132,6 +135,19 @@ begin
   Assert.IsTrue(TParamOwnership.Decode('b>Fuellen', 0, mSummary));
   Assert.AreEqual(Ord(TParamEffect.Unknown), Ord(mSummary.Effect));
   mSummary := Default(TParamSummary);
+end;
+
+procedure TParamOwnershipTests.ReassignedParameterIsNotFreed;
+begin
+  // #4587: Freigegeben wird das neue Objekt, das übergebene leiht die Routine nur.
+  Assert.AreEqual('b', Summary('procedure P(A: TFoo);', '  A := TFoo.Create;'#10'  A.Free;'));
+  Assert.AreEqual('b', Summary('procedure P(A: TFoo);', '  A.Lies;'#10'  A := TFoo.Create;'#10'  FFeld := A;'));
+  // Vorher freigegeben oder behalten zählt weiter.
+  Assert.AreEqual('f', Summary('procedure P(A: TFoo);', '  A.Free;'#10'  A := TFoo.Create;'#10'  A.Free;'));
+  Assert.AreEqual('k', Summary('procedure P(A: TFoo);', '  FFeld := A;'#10'  A := TFoo.Create;'));
+  // Nur in einem Zweig neu belegt oder als var-Parameter: keine Aussage.
+  Assert.AreEqual('', Summary('procedure P(A: TFoo);', '  if A = nil then'#10'    A := TFoo.Create;'#10'  A.Free;'));
+  Assert.AreEqual('', Summary('procedure P(var A: TFoo);', '  A := TFoo.Create;'#10'  A.Free;'));
 end;
 
 end.

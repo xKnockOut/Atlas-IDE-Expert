@@ -15,7 +15,8 @@ procedure InstallUiTheme;
 /// <summary>Themendienst beim Entladen wieder lösen.</summary>
 procedure UninstallUiTheme;
 /// <summary>Geänderte Einstellungen an Fenster und Leisten: Prüfung (#909), Aufrufdiagramm (#1122), Server
-/// (#1356), Brotkrumen (#590), Statusleiste (#1155) und Änderungen (#507).</summary>
+/// (#1356), Brotkrumen (#590), Gegenstück (#2564), Statusleiste (#1155) und angepasste Fensterleisten
+/// (#3546).</summary>
 procedure ApplyWindowSettings;
 
 implementation

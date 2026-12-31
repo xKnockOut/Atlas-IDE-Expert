@@ -32,6 +32,16 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 
 type
+  /// <summary>Zustand einer Regel in der laufenden Sitzung.</summary>
+  TAtlasRuleState = record
+    Hits: Integer;
+    /// <summary>Abhängiger Haltepunkt scharf (der auslösende hat gehalten)?</summary>
+    Armed: Boolean;
+    /// <summary>Anfangszustand für ARule: noch nicht ausgelöst, Zähler auf null.</summary>
+    class function Start(const ARule: TAtlasBreakpointRule): TAtlasRuleState; static;
+  end;
+
+  /// <summary>Entscheidungen, Suche und Ablageformat der Regeln; hält keinen Zustand.</summary>
   TAtlasBreakpointRules = class
   public const
     cFormat = 1;
@@ -73,12 +83,6 @@ type
     /// <summary>Haltepunkt verschoben (#841): Regel und Verweise als Auslöser ziehen mit.</summary>
     class procedure Moved(var ARules: TAtlasBreakpointRuleList; const AFileName: string; AFromLine, AToLine: Integer);
       static;
-    /// <summary>Name der Trefferbedingung AMode in der Ablage.</summary>
-    class function HitName(AMode: TAtlasHitMode): string; static;
-    /// <summary>Name des Thread-Filters AFilter in der Ablage.</summary>
-    class function ThreadName(AFilter: TAtlasThreadFilter): string; static;
-    /// <summary>Name der Abhängigkeit AMode in der Ablage.</summary>
-    class function DependName(AMode: TAtlasDependMode): string; static;
   end;
 
 implementation
@@ -96,6 +100,14 @@ const
   cHitNames: array[TAtlasHitMode] of string = ('any', 'exactly', 'atLeast', 'everyNth');
   cThreadNames: array[TAtlasThreadFilter] of string = ('any', 'nameContains', 'threadId', 'mainThread');
   cDependNames: array[TAtlasDependMode] of string = ('none', 'untilEnd', 'once');
+
+{ TAtlasRuleState }
+
+class function TAtlasRuleState.Start(const ARule: TAtlasBreakpointRule): TAtlasRuleState;
+begin
+  Result.Hits := 0;
+  Result.Armed := not ARule.HasTrigger;
+end;
 
 { TAtlasBreakpointRules }
 
@@ -380,21 +392,6 @@ begin
   finally
     mValue.Free;
   end;
-end;
-
-class function TAtlasBreakpointRules.HitName(AMode: TAtlasHitMode): string;
-begin
-  Result := cHitNames[AMode];
-end;
-
-class function TAtlasBreakpointRules.ThreadName(AFilter: TAtlasThreadFilter): string;
-begin
-  Result := cThreadNames[AFilter];
-end;
-
-class function TAtlasBreakpointRules.DependName(AMode: TAtlasDependMode): string;
-begin
-  Result := cDependNames[AMode];
 end;
 
 end.

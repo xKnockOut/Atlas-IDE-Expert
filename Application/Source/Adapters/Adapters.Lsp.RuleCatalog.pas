@@ -1,8 +1,8 @@
 ﻿/// <summary>Adapter zwischen Rules und Lsp: Angaben aus dem Regelkatalog für Befunde und Vervollständigung.</summary>
 /// <remarks>
 /// Host-Adapter zwischen Rules und Lsp: Befunde und Vervollständigung des Sprachservers fragen ILspRuleCatalog; die
-/// Angaben liefert der Regelkatalog über IRuleCatalogInfo. Erzeugt nur in Shell.Composition.*; kennt nur die beiden
-/// Contracts.</remarks>
+/// Angaben liefert der Regelkatalog über IRuleCatalogInfo. Erzeugt nur in
+/// Adapters.Lsp.RuleDiagnostics; kennt nur die beiden Contracts.</remarks>
 unit Adapters.Lsp.RuleCatalog;
 
 interface

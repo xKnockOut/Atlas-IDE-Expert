@@ -5,31 +5,54 @@
 /// (Vertrag Atlas.IDE.Base.Foundation.MouseHistory), damit die Zurück-/Vor-Taste
 /// der Maus in ihnen deren Verlauf blättert statt im Code. Base fragt die
 /// Angemeldeten der Reihe nach mit dem Fenster unter der Maus; wer True
-/// antwortet, hat die Taste übernommen. Abmelden mit der Nummer aus Register beim
-/// Stoppen (Modulregel 3). Nur im Hauptthread.</remarks>
+/// antwortet, hat die Taste übernommen. Die Anmeldung aus Provide gehört dem Scope des
+/// Moduls, das sie beim Stoppen löst (Modulregeln 3 und 4). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Core.MouseHistory;
 
 interface
 
 uses
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.MouseHistory;
 
 type
   TAtlasMouseHistory = class
   private class var
     FHandlers: TArray<TAtlasMouseHistoryHandler>;
-  public
-    /// <summary>Fenster mit eigenem Verlauf anmelden; Ergebnis für Unregister.</summary>
+  private
+    /// <summary>AHandler auf den ersten freien Platz setzen; Ergebnis für Unregister.</summary>
     class function Register(const AHandler: TAtlasMouseHistoryHandler): Integer; static;
     /// <summary>Platz AId freigeben; freie Plätze am Ende fallen weg.</summary>
     class procedure Unregister(AId: Integer); static;
+  public
+    /// <summary>Fenster mit eigenem Verlauf anmelden; die Anmeldung gehört AScope, Lösen gibt den Platz frei.
+    /// </summary>
+    class function Provide(const AScope: IAtlasModuleScope;
+      const AHandler: TAtlasMouseHistoryHandler): IAtlasRegistration; static;
     /// <summary>Hat ein angemeldetes Fenster die Taste übernommen?</summary>
     class function Route(AWindow: THandle; AForward: Boolean): Boolean; static;
   end;
 
 implementation
 
+uses
+  Atlas.IDE.Base.Core.Modules.Hook;
+
 { TAtlasMouseHistory }
+
+class function TAtlasMouseHistory.Provide(const AScope: IAtlasModuleScope;
+  const AHandler: TAtlasMouseHistoryHandler): IAtlasRegistration;
+var
+  mId: Integer;
+begin
+  mId := Register(AHandler);
+  Result := TAtlasModuleHook.Own(AScope,
+    procedure
+    begin
+      Unregister(mId);
+    end);
+end;
 
 class function TAtlasMouseHistory.Register(const AHandler: TAtlasMouseHistoryHandler): Integer;
 begin

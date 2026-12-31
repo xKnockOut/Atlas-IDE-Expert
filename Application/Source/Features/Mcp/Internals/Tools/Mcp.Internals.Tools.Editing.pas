@@ -17,6 +17,7 @@ procedure RegisterEditingTools(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Internals.Arguments,
   Mcp.Internals.Settings,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
@@ -24,7 +25,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Errors,
   Mcp.Internals.Server,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.Formatting,
   Mcp.Contract.TextChecks,
   Atlas.Common.Documents.Contract,

@@ -39,7 +39,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Welcome.Adapters.Continue.Issues,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.QuickActions,
@@ -86,7 +86,7 @@ begin
   Result.CountUse :=
     procedure(AId: string)
     begin
-      TAtlasIdeShortcutTips.Invoked(AId);
+      TAtlasBaseServices.EditorMenuState.CommandInvoked(AId);
     end;
   Result.LocalChangesText :=
     function: string
@@ -118,7 +118,7 @@ begin
   Result.Confirm :=
     function(const AConfigName, AProjectName, ATemplate, AText: string): Boolean
     begin
-      Result := TAtlasSetupPreviewDialog.Confirm(AConfigName, AProjectName, ATemplate, AText, nil);
+      Result := TAtlasSetupPreviewDialog.Confirm(AConfigName, AProjectName, ATemplate, AText);
     end;
 end;
 

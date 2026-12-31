@@ -31,11 +31,11 @@ type
     cScoreTypo = 100;
     cNoMatch = -1;
   public
-    /// <summary>Punktzahl von AText für APattern; NoMatch, wenn er nicht passt. Leeres Muster passt nie.</summary>
+    /// <summary>Punktzahl von AText für APattern; cNoMatch, wenn er nicht passt. Leeres Muster passt nie.</summary>
     class function Score(const APattern, AText: string): Integer; static;
     /// <summary>Punktzahl eines Treffers (Caption und Alias).</summary>
     class function ScoreHit(const APattern: string; const AHit: TAtlasWelcomeHit): Integer; static;
-    /// <summary>Gruppen in fester Reihenfolge, je höchstens GroupLimit Treffer; Gruppen ohne Treffer fehlen,
+    /// <summary>Gruppen in fester Reihenfolge, je höchstens cGroupLimit Treffer; Gruppen ohne Treffer fehlen,
     /// außer Symbole mit ASymbolHint.</summary>
     class function Search(const APattern: string; const ACandidates: TArray<TAtlasWelcomeHit>;
       const ASymbolHint: string): TArray<TAtlasWelcomeSearchResult>; overload; static;
@@ -46,6 +46,10 @@ type
     class function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>; static;
     /// <summary>Zeilen der Anzeige: je Gruppe Kopf, Treffer, Hinweis und „weitere“.</summary>
     class function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>; static;
+    /// <summary>Erste sichtbare Zeile, damit ASelected im Ausschnitt von AVisible Zeilen liegt; AFirst bleibt, wenn das
+    /// schon so ist. Der Kopf der Gruppe bzw. „weitere“ neben dem Treffer kommt mit, soweit Platz ist.</summary>
+    class function FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>;
+      ASelected, AFirst, AVisible: Integer): Integer; static;
     /// <summary>Projektdateien aus den Werten von „Closed Projects“ (Name, Text), zuletzt geöffnete zuerst,
     /// ohne Duplikate.</summary>
     class function RecentProjects(const AValues: TArray<TPair<string, string>>): TArray<string>; static;
@@ -65,8 +69,6 @@ uses
 const
   /// <summary>Länge der Wurzel eines Laufwerkspfads („C:\“).</summary>
   cDriveRootLength = 3;
-
-{ TAtlasWelcomeSearch }
 
 function StartsWord(const AText: string; AIndex: Integer): Boolean;
 begin
@@ -266,6 +268,31 @@ begin
       Result := Result + [Row(TAtlasWelcomeRowKind.More, mEntry.Group, mEntry.More, '')];
     end;
   end;
+end;
+
+class function TAtlasWelcomeSearch.FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>;
+  ASelected, AFirst, AVisible: Integer): Integer;
+var
+  mTop, mBottom: Integer;
+begin
+  Result := AFirst;
+  if (ASelected >= 0) and (ASelected <= High(ARows)) then
+  begin
+    mTop := ASelected;
+    if (mTop > 0) and (ARows[mTop - 1].Kind = TAtlasWelcomeRowKind.Group) then
+    begin
+      Dec(mTop);
+    end;
+    mBottom := ASelected;
+    if (mBottom < High(ARows)) and (ARows[mBottom + 1].Kind = TAtlasWelcomeRowKind.More) then
+    begin
+      Inc(mBottom);
+    end;
+    Result := Min(Max(Result, mBottom - AVisible + 1), mTop);
+    // Bei sehr wenigen Zeilen hat der Treffer selbst Vorrang vor seinem Kopf.
+    Result := Max(Result, ASelected - AVisible + 1);
+  end;
+  Result := EnsureRange(Result, 0, Max(0, Length(ARows) - AVisible));
 end;
 
 class function TAtlasWelcomeSearch.IsProjectFile(const AFileName: string): Boolean;

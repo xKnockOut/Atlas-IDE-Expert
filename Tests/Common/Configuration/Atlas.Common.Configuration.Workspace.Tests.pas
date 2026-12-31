@@ -70,6 +70,12 @@ type
     /// <summary>Meldungen über den Index (#309) kommen über ExtraIssues und nach Revalidate erneut.</summary>
     [Test]
     procedure ExtraIssuesAndRevalidate;
+    [Test]
+    procedure DeletedFileLosesItsIssues;
+    [Test]
+    procedure LegacyFileLosesItsIssuesToNewFile;
+    [Test]
+    procedure ClosedFileWithoutDiskLosesItsIssues;
   end;
 
 implementation
@@ -389,6 +395,40 @@ begin
   Assert.AreEqual(2, Integer(Length(FPublished)));
   Assert.AreEqual(0, Integer(Length(FPublished[1].Issues)));
   FConfiguration.ExtraIssues := nil;
+end;
+
+procedure TWorkspaceConfigurationTests.DeletedFileLosesItsIssues;
+begin
+  FDiskText := '{"unbekannt": 1}';
+  FConfiguration.LoadWorkspace(cRoot);
+  Assert.AreEqual(1, Integer(Length(FPublished[High(FPublished)].Issues)));
+  FDiskText := '';
+  Assert.IsTrue(FConfiguration.FileChanged(cRoot + '\' + cConfigurationFileName));
+  Assert.AreEqual(cConfigUri, FPublished[High(FPublished)].Uri);
+  Assert.AreEqual(0, Integer(Length(FPublished[High(FPublished)].Issues)));
+end;
+
+procedure TWorkspaceConfigurationTests.LegacyFileLosesItsIssuesToNewFile;
+begin
+  FLegacyText := '{"unbekannt": 1}';
+  FConfiguration.LoadWorkspace(cRoot);
+  Assert.AreEqual(1, Integer(Length(FPublished)));
+  FDiskText := '{"platform": "Win64"}';
+  Assert.IsTrue(FConfiguration.FileChanged(cRoot + '\' + cConfigurationFileName));
+  Assert.AreEqual(3, Integer(Length(FPublished)));
+  Assert.AreEqual(cLegacyConfigUri, FPublished[1].Uri);
+  Assert.AreEqual(0, Integer(Length(FPublished[1].Issues)));
+  Assert.AreEqual(cConfigUri, FPublished[2].Uri);
+end;
+
+procedure TWorkspaceConfigurationTests.ClosedFileWithoutDiskLosesItsIssues;
+begin
+  FConfiguration.LoadWorkspace(cRoot);
+  FStore.Open(cConfigUri, 'json', 1, '{"unbekannt": 1}');
+  Assert.AreEqual(1, Integer(Length(FPublished[High(FPublished)].Issues)));
+  // Nie gespeichert: Nach dem Schließen gibt es keine Datei, zu der die Meldung gehört.
+  FStore.Close(cConfigUri);
+  Assert.AreEqual(0, Integer(Length(FPublished[High(FPublished)].Issues)));
 end;
 
 initialization

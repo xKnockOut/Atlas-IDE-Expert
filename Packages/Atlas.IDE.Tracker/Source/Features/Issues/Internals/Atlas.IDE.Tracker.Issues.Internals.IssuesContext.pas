@@ -40,7 +40,7 @@ type
     class function Empty: TAtlasIssuesCachedTarget; static;
   end;
 
-  /// <summary>Hinweis unter der Liste, nur für AProject.</summary>
+  /// <summary>Hinweis unter der Liste, nur für Project.</summary>
   TAtlasIssuesNotice = record
     Project: string;
     Text: string;

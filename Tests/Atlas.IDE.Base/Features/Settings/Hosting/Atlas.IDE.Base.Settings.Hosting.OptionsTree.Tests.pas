@@ -26,11 +26,16 @@ type
     /// <summary>Kein Baum hat den Pfad: False, Describe nennt die Kinder von Atlas.</summary>
     [Test]
     procedure LocateFailsWithoutPath;
+    /// <summary>Aus der Beschriftung einer angemeldeten Seite der Pfad unter „Atlas“; Punkte im Namen bleiben.
+    /// </summary>
+    [Test]
+    procedure PathOfCaption;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.Classes,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -41,6 +46,14 @@ uses
 type
   /// <summary>Eigene Ableitung wie der Baum des Optionsdialogs in Delphi 13.</summary>
   TDialogTree = class(TCustomTreeView);
+
+procedure TAtlasOptionsTreeTests.PathOfCaption;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasOptionsTree.PathOf('Atlas'))), 'Übersicht');
+  Assert.AreEqual('Module', string.Join('|', TAtlasOptionsTree.PathOf('Atlas.Module')));
+  Assert.AreEqual('Module|Base', string.Join('|', TAtlasOptionsTree.PathOf('Atlas.Module.Base')));
+  Assert.AreEqual('Module|A.B', string.Join('|', TAtlasOptionsTree.PathOf('Atlas.Module.A.B')));
+end;
 
 procedure TAtlasOptionsTreeTests.DialogTreeBeforePageTree;
 var

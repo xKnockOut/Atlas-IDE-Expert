@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.MergeRiskCheck,
   Mcp.Internals.WorkspaceTools;
 

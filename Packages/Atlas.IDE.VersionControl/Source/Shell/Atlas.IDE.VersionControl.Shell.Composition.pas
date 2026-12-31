@@ -23,8 +23,8 @@
 /// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7). Die Modulklasse
-/// (Adapters.Module), den Dienst (Repository.Adapters.Service) und die Dialoge (Adapters.Dialogs) erzeugt sie
-/// nur.</remarks>
+/// (Adapters.Module) und die Dialoge (Adapters.Dialogs) erzeugt sie nur; den einen Dienst hält
+/// Shell.Engine.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Composition;
 
 interface
@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -49,14 +50,13 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Dialogs,
-  Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
+  Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.Comparisons,
-  Atlas.IDE.VersionControl.Repository.Adapters.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Adapters.Dialogs,
   Atlas.IDE.VersionControl.Adapters.Module,
@@ -69,6 +69,8 @@ const
 var
   GScope: IAtlasModuleScope;
   GStarted: Boolean;
+  /// <summary>Dienste des Moduls bei Base.</summary>
+  GVcsHook: IAtlasRegistration;
 
 { Dienste von Base }
 
@@ -91,13 +93,18 @@ end;
 
 { Teil der Feature-Tabelle }
 
-/// <summary>Dialoge des Moduls für Base.</summary>
-function NewDialogs: IAtlasVcsDialogs;
+/// <summary>Dialoge des Moduls für Base über den Dienst AVcs.</summary>
+function NewDialogs(const AVcs: IAtlasVcsService): IAtlasVcsDialogs;
+var
+  mBranching: IAtlasVcsBranchingDialogs;
+  mCopies: TAtlasVcsWorkingCopiesServices;
 begin
-  Result := TAtlasVcsDialogsAdapter.Create(TAtlasVcsBranchingDialogs.Create as IAtlasVcsBranchingDialogs,
+  mBranching := TAtlasVcsBranchingDialogs.Create(TAtlasVcsFeatureServices.Branching(AVcs, RebuildIndex()));
+  mCopies := TAtlasVcsFeatureServices.WorkingCopies(AVcs);
+  Result := TAtlasVcsDialogsAdapter.Create(mBranching,
     procedure(const AProject: string; const ADone: TProc)
     begin
-      TAtlasIdeWorkingCopies.ShowFor(AProject, ADone);
+      TAtlasIdeWorkingCopies.ShowFor(mCopies, AProject, ADone);
     end);
 end;
 
@@ -106,12 +113,10 @@ var
   mVcs: IAtlasVcsService;
 begin
   // Aufrufe im Hintergrund; fehlt git bzw. svn, einmal eine Zeile (#571).
-  TAtlasVcsFeatureServices.Engine.Start(TAtlasIdeHost.Messages(), TAtlasVcsFeatureServices.Backend);
-  mVcs := TAtlasVcsServiceAdapter.Create;
-  TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
-  TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
+  TAtlasVcsShellEngine.Engine.Start(TAtlasIdeHost.Messages());
+  mVcs := TAtlasVcsShellEngine.Service;
   TAtlasVcsMergeRisksPart.Start(mVcs);
-  TAtlasIdeVcs.Bind(mVcs, NewDialogs());
+  GVcsHook := TAtlasIdeVcs.Provide(GScope, mVcs, NewDialogs(mVcs));
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
@@ -119,7 +124,7 @@ begin
   // Fenster „Atlas-Vergleich“ (#2055) und „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellComparisons.Start(GScope, mVcs);
   // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
-  TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
+  TAtlasVcsShellEditorFeatures.Start(GScope, mVcs, TAtlasIdeHost.Messages());
   GStarted := True;
 end;
 
@@ -131,12 +136,14 @@ begin
   TAtlasVcsShellComparisons.Stop;
   TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
-  TAtlasIdeVcs.Unbind;
+  if GVcsHook <> nil then
+  begin
+    GVcsHook.Revoke;
+    GVcsHook := nil;
+  end;
   TAtlasVcsMergeRisksPart.Stop;
-  TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
-  TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
-  TAtlasVcsFeatureServices.Engine.Stop;
-  TAtlasVcsFeatureServices.ReleaseLogins;
+  TAtlasVcsShellEngine.Engine.Stop;
+  TAtlasVcsShellEngine.ReleaseLogins;
 end;
 
 function VcsStarted: Boolean;
@@ -147,7 +154,7 @@ end;
 /// <summary>Betrachter „Atlas (Struktur)“ (#3954) und sein Fenster anmelden.</summary>
 procedure StartStructureView;
 begin
-  TAtlasVcsShellStructureView.Start(GScope, TAtlasVcsServiceAdapter.Create);
+  TAtlasVcsShellStructureView.Start(GScope, TAtlasVcsShellEngine.Service);
 end;
 
 /// <summary>Betrachter und Fenster abmelden.</summary>
@@ -161,7 +168,7 @@ procedure StartShelf;
 var
   mVcs: IAtlasVcsService;
 begin
-  mVcs := TAtlasVcsServiceAdapter.Create;
+  mVcs := TAtlasVcsShellEngine.Service;
   TAtlasVcsShellShelf.Start(mVcs, TAtlasIdeHost.Messages());
 end;
 
@@ -174,7 +181,7 @@ end;
 /// <summary>Arbeitssitzung je Branch (#513) beginnen.</summary>
 procedure StartSessions;
 begin
-  TAtlasVcsShellSessions.Start(TAtlasVcsServiceAdapter.Create, TAtlasIdeHost.Messages());
+  TAtlasVcsShellSessions.Start(TAtlasVcsShellEngine.Service, TAtlasIdeHost.Messages());
 end;
 
 /// <summary>Letzten Stand speichern und die Beobachtung beenden.</summary>
@@ -280,7 +287,7 @@ begin
   end;
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
-  GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
+  GScope.Provide(IAtlasVcsService, TAtlasVcsShellEngine.Service);
   // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
   TAtlasVcsMergeRisksPart.Provide(GScope);
   // Befehle des Moduls (#1905, #2583, #2585, #2586, #2587, #898, #513, #1892, #3637) mit ihren Menüeinträgen.

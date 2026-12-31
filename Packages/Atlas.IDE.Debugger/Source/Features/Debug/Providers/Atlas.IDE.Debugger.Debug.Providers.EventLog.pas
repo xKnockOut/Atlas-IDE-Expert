@@ -63,6 +63,8 @@ type
   public
     /// <inheritdoc/>
     function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail;
+    /// <inheritdoc/>
+    function NewReaders: IAtlasLogReaders;
   end;
 
 implementation
@@ -72,6 +74,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.EventLog,
   Atlas.IDE.Debugger.Debug.Internals.EventLogFlow,
   Atlas.IDE.Debugger.Debug.Internals.EventSites,
+  Atlas.IDE.Debugger.Debug.Internals.LogReader,
   Atlas.IDE.Debugger.Debug.Internals.LogTail;
 
 { TAtlasDebugEventLogLogic }
@@ -176,6 +179,11 @@ function TAtlasDebugLogTailLogic.NewLogTail(const AFileName: string; const AOpen
   ACodePage: Integer): IAtlasLogTail;
 begin
   Result := TAtlasLogTail.Create(AFileName, AOpen, ACodePage);
+end;
+
+function TAtlasDebugLogTailLogic.NewReaders: IAtlasLogReaders;
+begin
+  Result := TAtlasLogReaders.Create;
 end;
 
 end.

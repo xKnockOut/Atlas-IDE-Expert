@@ -10,6 +10,7 @@ unit Atlas.IDE.Base.Settings.Hosting.Page.EditorCode;
 interface
 
 uses
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -27,7 +28,8 @@ type
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
-    /// <summary>Zum Testen: Fehlertext am Zeilenende, Zähler und Sprungtasten (#509).</summary>
+    /// <summary>Auswahl für den Fehlertext am Zeilenende (#509, für Tests).</summary>
+    [TestSeam]
     property InlineDiagnostics: TAtlasChoiceBox read FInlineDiagnostics;
   end;
 

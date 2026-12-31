@@ -28,7 +28,7 @@ uses
   Shell.Composition.IdeArea,
   Shell.Composition.EditingArea,
   Shell.Composition.IndexArea,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Atlas.Common.Semantics.Contract;
 
 type
@@ -78,7 +78,7 @@ type
     Core: TShellCore;
     CompilerProcess: ICompilerProcess;
     /// <summary>Compilerläufe (#40, #261): höchstens ein Lauf zugleich, ein weiterer wird vorgemerkt.</summary>
-    Compile: TShellCompileHost;
+    Compile: TCoreCompileHost;
     /// <summary>Diagnosen des zuletzt eingefügten Leck- oder Absturzberichts (#74); die Syntaxprüfung liest sie
     /// wie die Compilermeldungen.</summary>
     RuntimeReports: TCompilerResults;

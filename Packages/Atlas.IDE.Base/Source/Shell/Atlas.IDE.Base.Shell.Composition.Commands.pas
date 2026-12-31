@@ -4,7 +4,7 @@
 /// herein (TAtlasCommandsServices: Registry, Meldungsansicht, Palette, Fläche für Popups, Projekteinstellungen) und
 /// meldet die Tastenbelegung für andere Features und Module als IAtlasKeyBindings in der Registry an. Für F1 in
 /// Atlas-Fenstern (ElementHelp) setzt sie die laufenden Hilfe-Anbieter und meldet IAtlasHelpKeys an.
-/// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft InstallCommandsServices ab der Unit-Initialisierung und
+/// Atlas.IDE.Base.Shell.Composition.BaseContracts ruft InstallCommandsServices ab der Unit-Initialisierung und
 /// RevokeCommandsServices beim Abbau.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Commands;
 
@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.IDE.Base.Adapters.KeyBindings,
@@ -153,6 +154,11 @@ begin
   Result.Owner := TAtlasIdeKeys.Owner;
   Result.Decide := TAtlasIdeKeys.Decide;
   Result.ForeignCompletions := TAtlasIdeKeys.ForeignCompletions;
+  Result.CommandShortCuts :=
+    function: TFunc<string, string>
+    begin
+      Result := TAtlasIdeKeyMap.AtlasShortCuts();
+    end;
 end;
 
 /// <summary>F1 über die Tasten von ElementHelp.</summary>

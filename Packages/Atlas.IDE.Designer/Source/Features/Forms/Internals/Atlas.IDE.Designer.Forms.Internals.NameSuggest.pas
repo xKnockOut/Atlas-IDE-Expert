@@ -72,6 +72,7 @@ uses
   System.StrUtils,
   System.Character,
   Atlas.Text.Chars,
+  Atlas.Text.PascalScan,
   Atlas.IDE.Designer.Forms.Internals.FitText,
   Atlas.IDE.Designer.Forms.Internals.Names;
 
@@ -267,12 +268,20 @@ begin
   end;
 end;
 
+/// <summary>Beginnt AHandler mit dem Komponentennamen AName? Eine Ziffer danach gehört zu einem längeren Namen
+/// (Button10Click ist der Handler von Button10, nicht von Button1).</summary>
+function StartsWithName(const AHandler, AName: string): Boolean;
+begin
+  Result := (AName <> '') and StartsText(AName, AHandler) and
+    ((Length(AHandler) = Length(AName)) or not CharInSet(AHandler[Length(AName) + 1], ['0'..'9']));
+end;
+
 class function TAtlasNameSuggest.HandlerWord(const AHandler, AComponent: string): string;
 var
   mAffix: string;
 begin
   Result := AHandler;
-  if (Result = '') or ((AComponent <> '') and StartsText(AComponent, Result)) then
+  if (Result = '') or StartsWithName(Result, AComponent) then
   begin
     Exit('');
   end;
@@ -461,95 +470,32 @@ end;
 function TAtlasNameSuggest.HandlerName(const AHandler, AOldName, ANewName: string): string;
 begin
   Result := '';
-  if (AOldName <> '') and StartsText(AOldName, AHandler) and (Length(AHandler) > Length(AOldName)) then
+  if StartsWithName(AHandler, AOldName) and (Length(AHandler) > Length(AOldName)) then
   begin
     Result := ANewName + AHandler.Substring(Length(AOldName));
   end;
 end;
 
-/// <summary>Von AIndex (auf dem öffnenden Zeichen) bis hinter ACloser; zählt die Zeilen weiter.</summary>
-procedure SkipComment(const AText, ACloser: string; var AIndex, ALine, ALineStart: Integer);
+/// <summary>Zeilenende, Zeichenkette (auch mehrzeilig) oder Kommentar ab AIndex überspringen und die Zeilen
+/// weiterzählen; False, wenn dort Code steht.</summary>
+function SkipNonCode(const AText: string; var AIndex, ALine, ALineStart: Integer): Boolean;
+var
+  mStop: Integer;
 begin
-  Inc(AIndex);
-  while AIndex <= Length(AText) do
+  mStop := TPascalScan.SkipNoise(AText, AIndex);
+  if AText[AIndex] = #10 then
   begin
-    if Copy(AText, AIndex, Length(ACloser)) = ACloser then
-    begin
-      Inc(AIndex, Length(ACloser));
-      Exit;
-    end;
+    mStop := AIndex + 1;
+  end;
+  Result := mStop > AIndex;
+  while AIndex < mStop do
+  begin
     if AText[AIndex] = #10 then
     begin
       Inc(ALine);
       ALineStart := AIndex + 1;
     end;
     Inc(AIndex);
-  end;
-end;
-
-/// <summary>Zeichenkette ab AIndex (auf dem Hochkomma) bis hinter das schließende Hochkomma ('' ist ein Hochkomma
-/// darin) oder bis zum Zeilenende.</summary>
-procedure SkipString(const AText: string; var AIndex: Integer);
-begin
-  Inc(AIndex);
-  while (AIndex <= Length(AText)) and (AText[AIndex] <> '''') and (AText[AIndex] <> #10) do
-  begin
-    Inc(AIndex);
-  end;
-  if (AIndex <= Length(AText)) and (AText[AIndex] = '''') then
-  begin
-    Inc(AIndex);
-  end;
-end;
-
-/// <summary>Zeilenkommentar ab AIndex bis vor das Zeilenende.</summary>
-procedure SkipLineComment(const AText: string; var AIndex: Integer);
-begin
-  while (AIndex <= Length(AText)) and (AText[AIndex] <> #10) do
-  begin
-    Inc(AIndex);
-  end;
-end;
-
-/// <summary>Folgt auf AIndex das Zeichen AChar?</summary>
-function NextIs(const AText: string; AIndex: Integer; AChar: Char): Boolean;
-begin
-  Result := (AIndex < Length(AText)) and (AText[AIndex + 1] = AChar);
-end;
-
-/// <summary>Zeilenende, Zeichenkette oder Kommentar ab AIndex überspringen; False, wenn dort Code steht.</summary>
-function SkipNonCode(const AText: string; var AIndex, ALine, ALineStart: Integer): Boolean;
-var
-  mChar: Char;
-begin
-  Result := True;
-  mChar := AText[AIndex];
-  if mChar = #10 then
-  begin
-    Inc(ALine);
-    ALineStart := AIndex + 1;
-    Inc(AIndex);
-  end
-  else if mChar = '''' then
-  begin
-    SkipString(AText, AIndex);
-  end
-  else if (mChar = '/') and NextIs(AText, AIndex, '/') then
-  begin
-    SkipLineComment(AText, AIndex);
-  end
-  else if mChar = '{' then
-  begin
-    SkipComment(AText, '}', AIndex, ALine, ALineStart);
-  end
-  else if (mChar = '(') and NextIs(AText, AIndex, '*') then
-  begin
-    Inc(AIndex);
-    SkipComment(AText, '*)', AIndex, ALine, ALineStart);
-  end
-  else
-  begin
-    Result := False;
   end;
 end;
 

@@ -2,11 +2,12 @@
 /// bekommt.</summary>
 /// <remarks>
 /// Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
-/// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald die Shell
-/// sie über den Hook Adapt freigibt.
+/// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald
+/// Atlas.IDE.Tracker.Issues.Internals.IssuesHooks den Hook Adapt setzt.
 /// - Benutzer für "@": über IAtlasTrackerPeople des Anbieters (YouTrack
-///   /api/users, GitHub zuweisbare Benutzer), höchstens MaxSuggestions, im
-///   Hintergrund mit TimeoutMs; dieselbe Anfrage binnen CacheMs ohne Netz.
+///   /api/users, GitHub zuweisbare Benutzer), höchstens
+///   TAtlasCommentEditing.cMaxSuggestions, im Hintergrund mit cTimeoutMs; dieselbe
+///   Anfrage binnen TAtlasCommentPlan.cCacheMs ohne Netz.
 /// - Issues für "#…" bzw. "ATL-…": wie die Befehlspalette (#1270, Search bzw.
 ///   Lookup); "ATL-" ohne Text zeigt die zuletzt geöffneten ohne Netz.
 /// - Platzhalter: {issue} = Kennung, {branch}/{commit} aus der
@@ -33,6 +34,7 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -42,17 +44,13 @@ uses
 type
   TAtlasIdeCommentAssist = class;
 
-  TAtlasCommentProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token. Ohne Dialog.</summary>
-  TAtlasCommentTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   TAtlasCommentRecentHook = reference to function(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
   /// <summary>Macht aus der Hilfe eines Felds die Schnittstelle für den Editor; nil = keine Hilfe.</summary>
   TAtlasCommentAssistAdapt = reference to function(AAssist: TAtlasIdeCommentAssist): IAtlasCommentAssist;
 
   TAtlasCommentAssistHooks = record
-    Provider: TAtlasCommentProviderHook;
-    Transport: TAtlasCommentTransportHook;
+    Provider: TAtlasTrackerProviderHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Zuletzt in der Vorschau geöffnete Issues.</summary>
     Recent: TAtlasCommentRecentHook;
     /// <summary>Ordner des Projekts für {branch} und {commit}; '' ohne Projekt.</summary>

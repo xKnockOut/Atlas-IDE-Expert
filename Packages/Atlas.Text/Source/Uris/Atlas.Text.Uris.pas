@@ -41,6 +41,7 @@ type
 implementation
 
 uses
+  System.Character,
   Atlas.Text.Encoding;
 
 const
@@ -68,7 +69,7 @@ const
 class function TTextUris.PercentDecode(const AValue: string): string;
 var
   mBytes, mChunk: TBytes;
-  mCount, mIndex, mCode: Integer;
+  mCount, mIndex, mCode, mLength: Integer;
 begin
   if Pos('%', AValue) = 0 then
   begin
@@ -91,15 +92,22 @@ begin
         Continue;
       end;
     end;
-    mChunk := TEncoding.UTF8.GetBytes(AValue[mIndex]);
+    // Ein Surrogatpaar nur zusammen kodieren, eine Hälfte allein hat keine Bytes.
+    mLength := 1;
+    if AValue[mIndex].IsHighSurrogate then
+    begin
+      mLength := 2;
+    end;
+    mChunk := TEncoding.UTF8.GetBytes(Copy(AValue, mIndex, mLength));
     if Length(mChunk) > 0 then
     begin
       Move(mChunk[0], mBytes[mCount], Length(mChunk));
     end;
     Inc(mCount, Length(mChunk));
-    Inc(mIndex);
+    Inc(mIndex, mLength);
   end;
-  Result := TEncoding.UTF8.GetString(mBytes, 0, mCount);
+  // TEncoding.UTF8 wirft unter Delphi bei ungültigen Folgen; manche Programme kodieren in Windows-1252.
+  Result := TTextEncodingProbe.DecodeMixedLines(Copy(mBytes, 0, mCount));
 end;
 
 class function TTextUris.PercentEncode(const AValue: string): string;

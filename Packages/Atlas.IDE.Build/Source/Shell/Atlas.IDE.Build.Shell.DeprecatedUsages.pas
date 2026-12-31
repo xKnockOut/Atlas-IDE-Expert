@@ -4,9 +4,9 @@
 /// Veraltete Aufrufe ersetzen (#568) in der IDE: setzt die Dienste des Fensters „Veraltete Aufrufe“
 /// (Atlas.IDE.Build.DeprecatedUsages.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 /// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Quelltexte des aktiven
-/// Projekts, die Meldungen des letzten Builds (Hörer auf bewertete Builds über den Scope des Moduls), Vorschau und
-/// Anwenden der Änderung über IAtlasCodeEdits von Base (ein Rückgängig-Schritt je Datei), den Sprung zur Stelle und die
-/// Meldungsansicht. Nur im Hauptthread.</remarks>
+/// Projekts, die Meldungen des letzten Builds (Hörer auf bewertete Builds über den Scope des Moduls, gemerkt in
+/// Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory), Vorschau und Anwenden der Änderung über IAtlasCodeEdits von
+/// Base (ein Rückgängig-Schritt je Datei), den Sprung zur Stelle und die Meldungsansicht. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.DeprecatedUsages;
 
 interface
@@ -30,12 +30,10 @@ type
 implementation
 
 uses
-  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   System.JSON,
   System.Math,
-  System.Generics.Collections,
   ToolsAPI,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Registration.Contract,
@@ -49,6 +47,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.DeprecatedUsages.Contract,
+  Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory,
   Atlas.IDE.Build.DeprecatedUsages.Providers.View,
   Atlas.IDE.Build.DeprecatedUsages.Adapters.Listener,
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts,
@@ -58,8 +57,8 @@ var
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
   GStarted: Boolean;
-  /// <summary>Meldungen zu veralteten Symbolen des letzten Builds je Projektdatei in Kleinschreibung.</summary>
-  GBuilds: TDictionary<string, TArray<TAtlasCompilerMessage>>;
+  /// <summary>Meldungen zu veralteten Symbolen des letzten Builds je Projekt.</summary>
+  GMemory: IAtlasDeprecatedBuildMemory;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -180,35 +179,21 @@ begin
   AddExisting(Result, ChangeFileExt(mProject.FileName, '.dpk'));
 end;
 
-/// <summary>Merkt die Meldungen zu veralteten Symbolen des Builds; ein neuer Build ersetzt die des Projekts.</summary>
+/// <summary>Reicht die Meldungen des Builds an das Gedächtnis; nach dem Abmelden ohne Wirkung.</summary>
 procedure RememberBuild(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
-var
-  mLogic: IAtlasDeprecatedLogic;
-  mKept: TArray<TAtlasCompilerMessage>;
-  mItem: TAtlasCompilerMessage;
 begin
-  if (GBuilds = nil) or AProject.Background then
+  if GMemory <> nil then
   begin
-    Exit;
+    GMemory.Remember(AMessages, AProject);
   end;
-  mLogic := TAtlasDeprecatedUsagesReader.Create;
-  mKept := nil;
-  for mItem in AMessages do
-  begin
-    if mLogic.IsDeprecatedCode(mItem.Code) then
-    begin
-      mKept := mKept + [mItem];
-    end;
-  end;
-  GBuilds.AddOrSetValue(TPathKeys.KeyOf(AProject.FileName), mKept);
 end;
 
 function LastBuildMessages: TArray<TAtlasCompilerMessage>;
 begin
   Result := nil;
-  if (GBuilds <> nil) and not GBuilds.TryGetValue(TPathKeys.KeyOf(TAtlasIdeFiles.ActiveProjectFile), Result) then
+  if GMemory <> nil then
   begin
-    Result := nil;
+    Result := GMemory.MessagesOf(TAtlasIdeFiles.ActiveProjectFile);
   end;
 end;
 
@@ -221,9 +206,9 @@ var
   mListener: IAtlasBuildVerdictListener;
 begin
   GScope := AScope;
-  GBuilds := TDictionary<string, TArray<TAtlasCompilerMessage>>.Create;
   mServices := Default(TAtlasDeprecatedServices);
   mServices.Logic := TAtlasDeprecatedUsagesReader.Create;
+  GMemory := TAtlasDeprecatedBuildMemory.Create(mServices.Logic);
   mServices.Run := RunCommand;
   mServices.Prepare := SyncBuffers;
   mServices.Files := ProjectSources;
@@ -252,7 +237,7 @@ begin
   end;
   GRegistration := nil;
   TAtlasIdeDeprecatedUsages.Uninstall;
-  FreeAndNil(GBuilds);
+  GMemory := nil;
   GScope := nil;
   GStarted := False;
 end;

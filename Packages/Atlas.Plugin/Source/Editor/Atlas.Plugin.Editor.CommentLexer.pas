@@ -2,7 +2,8 @@
 /// API.</summary>
 /// <remarks>
 /// Kommentare, Direktiven und Strings in Pascal-Quelltext, ohne VCL und Open Tools API: zerlegt den Text in
-/// Kommentare ({ … }, (* … *), //), Direktiven ({$…}, (*$…*), nie ein Kommentar), Strings und Wörter bzw. Zeichen.
+/// Kommentare ({ … }, (* … *), //), Direktiven ({$…}, (*$…*), nie ein Kommentar), Strings (auch mehrzeilige, Delphi
+/// 12) und Wörter bzw. Zeichen.
 /// Gemeinsam für „Blockkommentar umschalten“ (#703), „Neue Zeile ober- oder unterhalb“ (#700) und „Markierung
 /// umschließen“ (#672).
 /// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.
@@ -66,6 +67,8 @@ type
     FInside: Boolean;
     FClose: string;
     FOpen: TAtlasCommentSpan;
+    /// <summary>Hochkommas eines offenen mehrzeiligen Strings; 0 = keiner. Seinen Anfang hält FOpen.</summary>
+    FQuotes: Integer;
     function CharAt(AIndex: Integer): Char;
     procedure AddSpan(AKind: TAtlasCommentSpanKind; AStartLine, AStartChar, AEndLine, AEndChar: Integer);
     procedure AddToken(const AText: string; AIsWord: Boolean; AStart, AStop: Integer);
@@ -74,6 +77,8 @@ type
     procedure LexBrace;
     procedure LexSlash;
     procedure LexParen;
+    /// <summary>Am Zeilenanfang im mehrzeiligen String: Ende suchen, sonst gehört die Zeile ganz dazu.</summary>
+    procedure ScanMultiLine;
     procedure LexString;
     procedure LexOther;
     procedure Step;
@@ -181,11 +186,41 @@ begin
   end;
 end;
 
+procedure TCommentLexer.ScanMultiLine;
+var
+  mStop: Integer;
+  mToken: TAtlasCodeToken;
+begin
+  mStop := TTextChars.MultiLineEnd(FText, 1, FQuotes);
+  if mStop = 0 then
+  begin
+    FIndex := FCount + 1;
+    Exit;
+  end;
+  AddSpan(FOpen.Kind, FOpen.StartPos.Line, FOpen.StartPos.Character, FLine, mStop - 1);
+  // Der Text des Tokens sind nur die Hochkommas: Den Inhalt über Zeilen braucht kein Nutzer.
+  mToken.Text := StringOfChar('''', FQuotes);
+  mToken.IsWord := False;
+  mToken.StartPos := FOpen.StartPos;
+  mToken.EndPos := TLspTextPosition.Create(FLine, mStop - 1);
+  FTokens := FTokens + [mToken];
+  FQuotes := 0;
+  FIndex := mStop;
+end;
+
 procedure TCommentLexer.LexString;
 var
   mStart: Integer;
   mDone: Boolean;
 begin
+  FQuotes := TTextChars.MultiLineQuotes(FText, FIndex);
+  if FQuotes > 0 then
+  begin
+    FOpen.Kind := TAtlasCommentSpanKind.StringLiteral;
+    FOpen.StartPos := TLspTextPosition.Create(FLine, FIndex - 1);
+    FIndex := FCount + 1;
+    Exit;
+  end;
   mStart := FIndex;
   Inc(FIndex);
   mDone := False;
@@ -266,6 +301,7 @@ begin
   FSpans := nil;
   FTokens := nil;
   FInside := False;
+  FQuotes := 0;
   FClose := '';
   FOpen := Default(TAtlasCommentSpan);
   for mLine := 0 to High(ALines) do
@@ -274,6 +310,10 @@ begin
     FText := ALines[mLine];
     FCount := Length(FText);
     FIndex := 1;
+    if FQuotes > 0 then
+    begin
+      ScanMultiLine;
+    end;
     while FIndex <= FCount do
     begin
       if FInside then
@@ -287,7 +327,7 @@ begin
     end;
   end;
   // Nicht geschlossen: bis zum Textende.
-  if FInside and (Length(ALines) > 0) then
+  if (FInside or (FQuotes > 0)) and (Length(ALines) > 0) then
   begin
     AddSpan(FOpen.Kind, FOpen.StartPos.Line, FOpen.StartPos.Character, High(ALines), Length(ALines[High(ALines)]));
   end;

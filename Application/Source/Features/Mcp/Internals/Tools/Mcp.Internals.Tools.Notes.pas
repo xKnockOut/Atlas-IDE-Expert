@@ -20,13 +20,13 @@ procedure RegisterNotesTool(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Internals.Arguments,
   Mcp.Internals.Settings,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
   Mcp.Internals.Paths,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
   Atlas.Text.Json,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.EnclosingTypes,

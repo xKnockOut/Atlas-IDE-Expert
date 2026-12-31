@@ -22,6 +22,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.FeatureTable,
   Atlas.Plugin.Registration.Contract;
@@ -97,8 +98,9 @@ type
     /// <summary>Nach jeder Änderung der Tabelle durch ein spätes An- oder Abmelden: Base startet dann, was gewünscht
     /// ist (StartWanted mit der Stufe der Sitzung).</summary>
     property OnChanged: TProc read FOnChanged write FOnChanged;
-    /// <summary>Fehler beim Stoppen zurückgezogener Teile als „Name: Klasse: Meldung“ seit dem letzten Abholen.
-    /// </summary>
+    /// <summary>Fehler beim Stoppen zurückgezogener Teile als „Name: Klasse: Meldung“ seit dem letzten Abholen
+    /// (für Tests); gemeldet werden sie über TReporting.</summary>
+    [TestSeam]
     function TakeFailures: TArray<string>;
   end;
 
@@ -124,7 +126,7 @@ begin
         FOnChanged();
       end;
   else
-    // Bereitstellungen und die Liste bekannter Module ändern die Tabelle nicht.
+    // Die Liste bekannter Module ändert die Tabelle nicht.
   end;
 end;
 

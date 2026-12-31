@@ -5,8 +5,7 @@
 /// Projektaufgaben (Build-Werkzeuge) und die Baseline (Prüfregeln) erreicht
 /// die Seite nur über deren Verträge in Base (Atlas.IDE.Base.Foundation.*) und fragt bei
 /// jedem Aufruf neu (Regel 2): Fehlt ein Modul oder ist es aus, meldet die
-/// Schnellaktion den Grund, statt etwas zu tun. Vorher klebte die
-/// Kompositionswurzel diese Verbindungen. Die Einrichtung (#759) bekommt hier
+/// Schnellaktion den Grund, statt etwas zu tun. Die Einrichtung (#759) bekommt hier
 /// die Baseline und „Neu mit Atlas“ (Dateivorlagen von Base). Notizen,
 /// Lesezeichen und Issues von „Weiterarbeiten“ holt
 /// Atlas.IDE.Welcome.Core.Neighbors.</remarks>
@@ -50,63 +49,23 @@ uses
   System.SysUtils;
 
 function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
-var
-  mItem: IInterface;
 begin
-  AJobs := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBuildJobs) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasBuildJobs, AJobs);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildJobs, AJobs);
 end;
 
 function TestsSource(out ATests: IAtlasTestsSource): Boolean;
-var
-  mItem: IInterface;
 begin
-  ATests := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestsSource) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasTestsSource, ATests);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestsSource, ATests);
 end;
 
 function BuildTools(out ATools: IAtlasBuildToolsSource): Boolean;
-var
-  mItem: IInterface;
 begin
-  ATools := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBuildToolsSource) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasBuildToolsSource, ATools);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildToolsSource, ATools);
 end;
 
 function Baseline(out ASource: IAtlasBaselineSource): Boolean;
-var
-  mItem: IInterface;
 begin
-  ASource := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBaselineSource) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasBaselineSource, ASource);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBaselineSource, ASource);
 end;
 
 /// <summary>Ergebnis an die Einrichtung (#759); eigene Routine, weil die beiden gleich gebauten

@@ -10,7 +10,7 @@
 /// „Issues zu dieser Methode“ zeigt TAtlasIdeBlameScope
 /// (Atlas.IDE.Tracker.Issues.Hosting.BlameScope) im Ergebnisfenster.
 /// - Der Editor kennt den Tracker nicht: LineHooks liefert die Haken für
-///   TAtlasLineChangeMarks.SetBlameHooks (Base, #1905), die Komposition setzt sie.
+///   TAtlasLineChangeMarks.ProvideBlameHooks (Base, #1905), die Komposition setzt sie.
 /// - Muster, Vorschau und „Issue anzeigen“ wie bei den Kennungen im Code
 ///   (TAtlasCodeLinksHooks aus „Meine Issues“).
 /// - Die ganzen Nachrichten lädt die Zeilenhistorie nach jedem blame im
@@ -118,7 +118,7 @@ type
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>
     constructor Create(const AHooks: TAtlasCodeLinksHooks);
     destructor Destroy; override;
-    /// <summary>Haken für TAtlasLineChangeMarks.SetBlameHooks.</summary>
+    /// <summary>Haken für TAtlasLineChangeMarks.ProvideBlameHooks.</summary>
     function LineHooks: TAtlasBlameHooks;
     /// <summary>Befehl „Issues zu dieser Methode“ für die Cursorzeile des Editors vorn.</summary>
     procedure ShowScope;
@@ -156,24 +156,6 @@ type
     Rules: IAtlasBlameRules;
     Pattern: TAtlasIssueKeyPattern;
   end;
-
-/// <summary>Messages-Haken der Zeilenhistorie (Hintergrund): ganze Nachrichten zu den Revisionen aus blame.</summary>
-function LoadMessages(const ARules: IAtlasBlameRules; const AVcs: IAtlasVersionControl; const AFileName: string;
-  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
-var
-  mHistory: IAtlasVcsLineHistory;
-begin
-  Result := nil;
-  if (AVcs = nil) or not Supports(AVcs, IAtlasVcsLineHistory, mHistory) then
-  begin
-    Exit;
-  end;
-  // Gescheitert: Die Randanzeige bleibt wie bisher (Betreff aus blame).
-  if mHistory.Messages(AFileName, ARules.BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
-  begin
-    Result := nil;
-  end;
-end;
 
 { TAtlasIdeBlameLinks }
 
@@ -762,7 +744,7 @@ begin
       Result := nil;
       if mRules <> nil then
       begin
-        Result := LoadMessages(mRules, AVcs, AFileName, ALines);
+        Result := mRules.Messages(AVcs, AFileName, ALines);
       end;
     end;
   Result.Suffix :=

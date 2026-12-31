@@ -30,6 +30,8 @@ type
     /// <summary>Konstruktoren einer Klasse und Art der Routine am Cursor.</summary>
     [Test]
     procedure FindsConstructorsAndRoutineWord;
+    [Test]
+    procedure FreeAndNilOfMembers;
   end;
 
 implementation
@@ -191,6 +193,16 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TRoutineFlowTests.FreeAndNilOfMembers;
+const
+  cText = cHead + 'procedure TK.P;'#13#10'begin'#13#10'  FList := TList.Create;'#13#10 +
+    '  FreeAndNil(Self.FList);'#13#10'  FreeAndNil(Obj.FList);'#13#10'  FList := ;'#13#10'end;'#13#10'end.';
+begin
+  // #4587: Self.FList ist FList; bei Obj.FList wird nicht Obj freigegeben.
+  Assert.AreEqual('FList:create! FList:release! Obj:use! FList:assign!', EventText(cText,
+    'FreeAndNil(Obj.FList);'#13#10'  FList := '));
 end;
 
 initialization

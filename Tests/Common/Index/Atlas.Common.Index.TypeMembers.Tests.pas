@@ -20,6 +20,8 @@ type
     procedure RecordHasNoAncestors;
     [Test]
     procedure ShortName;
+    [Test]
+    procedure AncestorOfSameNameInOtherUnit;
   end;
 
 implementation
@@ -129,6 +131,25 @@ procedure TTypeMembersTests.ShortName;
 begin
   Assert.AreEqual('TList', TTextNames.BareTypeName('System.Generics.Collections.TList<T>'));
   Assert.AreEqual('TKunde', TTextNames.BareTypeName('TKunde'));
+end;
+
+procedure TTypeMembersTests.AncestorOfSameNameInOtherUnit;
+const
+  cEigen = 'unit Eigen;'#10'interface'#10'uses Vcl.StdCtrls;'#10'type'#10 +
+    '  TButton = class(Vcl.StdCtrls.TButton)'#10'    Eigenes: Integer;'#10'  end;'#10'implementation'#10'end.';
+  cVcl = 'unit Vcl.StdCtrls;'#10'interface'#10'type'#10'  TButton = class'#10'    Caption: string;'#10'  end;'#10 +
+    'implementation'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mLocal: TUnitIndex;
+  mMembers: TArray<TTypeMember>;
+begin
+  mIndex := TSymbolIndex.Create;
+  mLocal := TIndexExtractor.ExtractText(cEigen, 'Eigen.pas', nil);
+  mIndex.AddUnit(mLocal);
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cVcl, 'Vcl.StdCtrls.pas', nil));
+  Assert.IsTrue(TTypeMembers.Collect(mLocal, mIndex, TypeOf(mLocal, 'TButton'), mMembers));
+  Assert.IsTrue(Names(mMembers).StartsWith('Eigenes:0 Caption:1 '), Names(mMembers));
 end;
 
 initialization

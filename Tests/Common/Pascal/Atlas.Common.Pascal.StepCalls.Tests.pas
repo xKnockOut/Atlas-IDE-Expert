@@ -41,6 +41,8 @@ type
     procedure FollowLineFinally;
     [Test]
     procedure NamePositionOfMember;
+    [Test]
+    procedure FollowLineSkipsOtherBranch;
   end;
 
 implementation
@@ -239,6 +241,24 @@ begin
   Assert.IsTrue(TStepCalls.NamePosition(mStatement.Sites[1].Callee, mPosition));
   Assert.AreEqual(5, mPosition.Line);
   Assert.AreEqual(8, mPosition.Character);
+end;
+
+procedure TSemanticsStepCallsTests.FollowLineSkipsOtherBranch;
+var
+  mStatement: TStepStatement;
+begin
+  // #4570: Der else-Zweig folgt nicht auf den then-Zweig, die Handler nicht auf den try-Teil.
+  SitesAt(cBody + '  if A then'#10 + '    B'#10 + '  else'#10 + '    C;'#10 + '  D;'#10 + 'end;'#10 + 'end.', 6, mStatement);
+  Assert.AreEqual(9, mStatement.FollowLine, 'then');
+  SitesAt(cBody + '  if A then'#10 + '  begin'#10 + '    B;'#10 + '  end'#10 + '  else'#10 + '    C;'#10 + '  D;'#10 +
+    'end;'#10 + 'end.', 7, mStatement);
+  Assert.AreEqual(11, mStatement.FollowLine, 'Block im then-Zweig');
+  SitesAt(cBody + '  case A of'#10 + '    1: B;'#10 + '    2: C;'#10 + '  else'#10 + '    E;'#10 + '  end;'#10 +
+    '  D;'#10 + 'end;'#10 + 'end.', 6, mStatement);
+  Assert.AreEqual(11, mStatement.FollowLine, 'case-Zweig');
+  SitesAt(cBody + '  try'#10 + '    B;'#10 + '  except'#10 + '    C;'#10 + '  end;'#10 + '  D;'#10 + 'end;'#10 +
+    'end.', 6, mStatement);
+  Assert.AreEqual(10, mStatement.FollowLine, 'try-Teil');
 end;
 
 initialization

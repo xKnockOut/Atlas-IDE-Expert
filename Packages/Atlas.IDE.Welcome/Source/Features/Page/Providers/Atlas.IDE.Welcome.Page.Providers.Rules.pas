@@ -10,7 +10,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.Plugin.OwnTiles.Contract,
   Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
@@ -92,6 +94,8 @@ type
     function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>;
     /// <inheritdoc/>
     function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
+    /// <inheritdoc/>
+    function FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>; ASelected, AFirst, AVisible: Integer): Integer;
   end;
 
   TAtlasWelcomeSetupRules = class(TInterfacedObject, IAtlasWelcomeSetupRules)
@@ -132,6 +136,39 @@ type
     function NewsText(const AItem: TAtlasWhatsNewItem; AEnglish: Boolean): string;
   end;
 
+  TAtlasWelcomeScrollRules = class(TInterfacedObject, IAtlasWelcomeScrollRules)
+  public
+    /// <inheritdoc/>
+    function MaxPosition(AContent, APage: Integer): Integer;
+    /// <inheritdoc/>
+    function Clamp(APosition, AMax: Integer): Integer;
+    /// <inheritdoc/>
+    function CanScroll(APosition, AMax, ADelta: Integer): Boolean;
+    /// <inheritdoc/>
+    function WheelPixels(var ARest: Integer; ADelta, ALines, ALineHeight, APage: Integer): Integer;
+    /// <inheritdoc/>
+    function WheelLines(var ARest: Integer; ADelta, ALines: Integer): Integer;
+    /// <inheritdoc/>
+    function KeyPosition(AKey: TAtlasWelcomeScrollKey; APosition, AMax, APage, ALineHeight: Integer): Integer;
+    /// <inheritdoc/>
+    function EdgeScroll(AY, AHeight, AEdge, AMaxStep: Integer): Integer;
+  end;
+
+  TAtlasOwnTileInputRules = class(TInterfacedObject, IAtlasOwnTileInputRules)
+  public
+    /// <inheritdoc/>
+    function Missing(const ATile: TAtlasOwnTile): TAtlasOwnTileMissing;
+    /// <inheritdoc/>
+    function ForDialog(const ATile: TAtlasOwnTile): TAtlasOwnTile;
+    /// <inheritdoc/>
+    function Clean(const ATile: TAtlasOwnTile): TAtlasOwnTile;
+    /// <inheritdoc/>
+    function RefreshMinutes(ACurrent: Integer): TArray<Integer>;
+    /// <inheritdoc/>
+    function NewLinkList(const ALinks: TArray<TAtlasOwnTileLink>;
+      const ACommands: TArray<TAtlasOwnTileCommand>): IAtlasOwnTileLinkList;
+  end;
+
   TAtlasWelcomeRuleProviders = class
   public
     /// <summary>Alle Regeln der Willkommensseite.</summary>
@@ -141,6 +178,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Welcome.Page.Internals.OwnTileInput,
+  Atlas.IDE.Welcome.Page.Internals.Scroll,
   Atlas.Text.PortablePaths,
   Atlas.IDE.Welcome.Page.Internals.Continue,
   Atlas.IDE.Welcome.Page.Internals.Saved,
@@ -310,6 +349,12 @@ begin
   Result := TAtlasWelcomeSearch.Rows(AResults);
 end;
 
+function TAtlasWelcomeSearchRules.FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>;
+  ASelected, AFirst, AVisible: Integer): Integer;
+begin
+  Result := TAtlasWelcomeSearch.FirstRow(ARows, ASelected, AFirst, AVisible);
+end;
+
 { TAtlasWelcomeSetupRules }
 
 function TAtlasWelcomeSetupRules.Elapsed(AStarted, ANow: UInt64): Integer;
@@ -391,6 +436,72 @@ begin
   Result := AItem.TextFor(AEnglish);
 end;
 
+{ TAtlasWelcomeScrollRules }
+
+function TAtlasWelcomeScrollRules.MaxPosition(AContent, APage: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.MaxPosition(AContent, APage);
+end;
+
+function TAtlasWelcomeScrollRules.Clamp(APosition, AMax: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.Clamp(APosition, AMax);
+end;
+
+function TAtlasWelcomeScrollRules.CanScroll(APosition, AMax, ADelta: Integer): Boolean;
+begin
+  Result := TAtlasWelcomeScroll.CanScroll(APosition, AMax, ADelta);
+end;
+
+function TAtlasWelcomeScrollRules.WheelPixels(var ARest: Integer; ADelta, ALines, ALineHeight, APage: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.WheelPixels(ARest, ADelta, ALines, ALineHeight, APage);
+end;
+
+function TAtlasWelcomeScrollRules.WheelLines(var ARest: Integer; ADelta, ALines: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.WheelLines(ARest, ADelta, ALines);
+end;
+
+function TAtlasWelcomeScrollRules.KeyPosition(AKey: TAtlasWelcomeScrollKey;
+  APosition, AMax, APage, ALineHeight: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.KeyPosition(AKey, APosition, AMax, APage, ALineHeight);
+end;
+
+function TAtlasWelcomeScrollRules.EdgeScroll(AY, AHeight, AEdge, AMaxStep: Integer): Integer;
+begin
+  Result := TAtlasWelcomeScroll.EdgeScroll(AY, AHeight, AEdge, AMaxStep);
+end;
+
+{ TAtlasOwnTileInputRules }
+
+function TAtlasOwnTileInputRules.Missing(const ATile: TAtlasOwnTile): TAtlasOwnTileMissing;
+begin
+  Result := TAtlasOwnTileInput.Missing(ATile);
+end;
+
+function TAtlasOwnTileInputRules.ForDialog(const ATile: TAtlasOwnTile): TAtlasOwnTile;
+begin
+  Result := TAtlasOwnTileInput.ForDialog(ATile);
+end;
+
+function TAtlasOwnTileInputRules.Clean(const ATile: TAtlasOwnTile): TAtlasOwnTile;
+begin
+  Result := TAtlasOwnTileInput.Clean(ATile);
+end;
+
+function TAtlasOwnTileInputRules.RefreshMinutes(ACurrent: Integer): TArray<Integer>;
+begin
+  Result := TAtlasOwnTileInput.RefreshMinutes(ACurrent);
+end;
+
+function TAtlasOwnTileInputRules.NewLinkList(const ALinks: TArray<TAtlasOwnTileLink>;
+  const ACommands: TArray<TAtlasOwnTileCommand>): IAtlasOwnTileLinkList;
+begin
+  Result := TAtlasOwnTileLinkList.Create(ALinks, ACommands);
+end;
+
 { TAtlasWelcomeRuleProviders }
 
 class function TAtlasWelcomeRuleProviders.All: TAtlasWelcomeRuleSet;
@@ -403,6 +514,8 @@ begin
   Result.Search := TAtlasWelcomeSearchRules.Create;
   Result.Setup := TAtlasWelcomeSetupRules.Create;
   Result.Status := TAtlasWelcomeStatusRules.Create;
+  Result.Scroll := TAtlasWelcomeScrollRules.Create;
+  Result.OwnTiles := TAtlasOwnTileInputRules.Create;
 end;
 
 end.

@@ -88,18 +88,15 @@ begin
   end;
 end;
 
-const
-  cDeadCodeMembers: array[0..1] of TConfigurationMember<TDeadCodeSettings> =
-    ((Key: 'keepAttributes'; Read: ReadKeepList),
-    (Key: 'keepPatterns'; Read: ReadKeepList));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadDeadCode(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TDeadCodeSettings;
 begin
   mValues := TDeadCodeSettings.From(ASettings);
-  TConfigurationPart<TDeadCodeSettings>.Read(AReader, ANode, cSection, [], [], cDeadCodeMembers, mValues);
+  TConfigurationPart<TDeadCodeSettings>.Read(AReader, ANode, cSection, [], [],
+    [TConfigurationMember<TDeadCodeSettings>.Create('keepAttributes', ReadKeepList),
+    TConfigurationMember<TDeadCodeSettings>.Create('keepPatterns', ReadKeepList)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

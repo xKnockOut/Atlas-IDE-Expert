@@ -411,6 +411,64 @@ begin
   end;
 end;
 
+/// <summary>Wert einer Marke: der einfache Name eines Aufzählungswerts (TArt.Rot → Rot), sonst der Wert selbst; der
+/// Punkt in '.' ist kein Trenner (#4593).</summary>
+function LabelValue(const AConst: TConstant): string;
+begin
+  Result := AConst.Value;
+  if AConst.Kind in [TConstKind.Name, TConstKind.Logical] then
+  begin
+    Result := BareName(Result);
+  end;
+end;
+
+/// <summary>Ist ATypeName ein Zeichentyp? Seine Werte sind genau ein Zeichen lang.</summary>
+function IsCharType(const ATypeName: string): Boolean;
+begin
+  Result := MatchText(BareName(ATypeName), ['Char', 'WideChar', 'AnsiChar']);
+end;
+
+/// <summary>Zeichen neben dem Zeichen AText.</summary>
+function NextChar(const AText: string): string;
+begin
+  if AText[1] < '~' then
+  begin
+    Result := Char(Ord(AText[1]) + 1);
+  end
+  else
+  begin
+    Result := Char(Ord(AText[1]) - 1);
+  end;
+end;
+
+/// <summary>Ein Wert, den AHits nicht enthält: "x", "xx" … bzw. bei einem Zeichentyp der erste freie Buchstabe ab x;
+/// sind alle Buchstaben vergeben, x.</summary>
+function NoMatchValue(const AHits: TArray<string>; AIsChar: Boolean): string;
+const
+  cLetters = 26;
+var
+  mTries: Integer;
+begin
+  Result := cNoMatch;
+  mTries := 0;
+  while MatchText(Result, AHits) and (not AIsChar or (mTries < cLetters)) do
+  begin
+    Inc(mTries);
+    if not AIsChar then
+    begin
+      Result := Result + cNoMatch;
+    end
+    else if Result = 'z' then
+    begin
+      Result := 'a';
+    end
+    else
+    begin
+      Result := NextChar(Result);
+    end;
+  end;
+end;
+
 { TBoundaryAssign }
 
 constructor TBoundaryAssign.Create(AParameter: Integer; const AValue: string);
@@ -460,6 +518,11 @@ procedure TCollector.Add(AParam: Integer; const AValue, AReason: string; ALine: 
 var
   mCase: TBoundaryCase;
 begin
+  // Ein leerer oder längerer Wert übersetzt für einen Char-Parameter nicht (#4593).
+  if IsCharType(Found.Parameters[AParam].TypeName) and (Length(AValue) <> 1) then
+  begin
+    Exit;
+  end;
   for mCase in Found.Cases do
   begin
     if (mCase.Parameter = AParam) and (mCase.Value = AValue) then
@@ -877,14 +940,14 @@ begin
     begin
       Continue;
     end;
-    Add(AParam, BareName(mLow.Value), Reason(mText, ConstText(mLow)), ALine);
+    Add(AParam, LabelValue(mLow), Reason(mText, ConstText(mLow)), ALine);
     if mHigh.Value <> mLow.Value then
     begin
-      Add(AParam, BareName(mHigh.Value), Reason(mText, ConstText(mLow) + '..' + ConstText(mHigh)), ALine);
+      Add(AParam, LabelValue(mHigh), Reason(mText, ConstText(mLow) + '..' + ConstText(mHigh)), ALine);
     end;
     if mLow.Kind = TConstKind.Name then
     begin
-      mNames := mNames + [BareName(mLow.Value)];
+      mNames := mNames + [LabelValue(mLow)];
     end
     else if mHigh.Kind = TConstKind.Int then
     begin
@@ -980,12 +1043,13 @@ begin
     begin
       Add(mParam, mValue, Reason(TBoundaryText.OtherCase, QuotedStr(mHits[mBase])), -1);
     end;
-    Add(mParam, mHits[mBase] + ' ', Reason(TBoundaryText.NearMiss, QuotedStr(mHits[mBase])), -1);
-    mValue := cNoMatch;
-    while MatchText(mValue, mHits) do
+    mValue := mHits[mBase] + ' ';
+    if IsCharType(Found.Parameters[mParam].TypeName) then
     begin
-      mValue := mValue + cNoMatch;
+      mValue := NextChar(mHits[mBase]);
     end;
+    Add(mParam, mValue, Reason(TBoundaryText.NearMiss, QuotedStr(mHits[mBase])), -1);
+    mValue := NoMatchValue(mHits, IsCharType(Found.Parameters[mParam].TypeName));
     Add(mParam, mValue, cTexts[TBoundaryText.NoMatch].Text, -1);
   end;
 end;
@@ -1034,6 +1098,10 @@ begin
         Found.Parameters[mIndex].Neutral := EnumNeutral(mIndex);
     else
       Found.Parameters[mIndex].Neutral := '';
+      if IsCharType(Found.Parameters[mIndex].TypeName) then
+      begin
+        Found.Parameters[mIndex].Neutral := NoMatchValue(TextHits[mIndex], True);
+      end;
     end;
   end;
 end;

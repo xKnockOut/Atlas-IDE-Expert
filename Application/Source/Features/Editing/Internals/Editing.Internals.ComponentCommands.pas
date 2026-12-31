@@ -15,7 +15,7 @@ unit Editing.Internals.ComponentCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /notify, /changed, /loaded, /notification und /event über ARegister ein.</summary>
 procedure RegisterComponentCommands(const ARegister: TSlashRegister);
@@ -35,6 +35,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ComponentRoots,
   Atlas.Common.Semantics.ClassCompletion,
+  Editing.Contract,
   Editing.Internals.ClassCommands,
   Atlas.Text.Lines,
   Editing.Internals.ClassMembers,
@@ -152,14 +153,14 @@ begin
   begin
     if SameText(mSymbol.Name, ATypeName) and (mSymbol.Container = '') then
     begin
-      Result := RangeText(ASource.Lines, mSymbol.Range);
+      Result := mSymbol.Range.TextIn(ASource.Lines);
     end;
   end;
 end;
 
 /// <summary>Typdeklaration ATypeName aus dem Index: der Kopf der Deklaration (#492), sonst der Text der Datei;
 /// '' ohne.</summary>
-function IndexedTypeText(const AIndex: ISymbolIndex; const ATypeName: string): string;
+function IndexedTypeText(ASource: TCommandSource; const AIndex: ISymbolIndex; const ATypeName: string): string;
 var
   mLocation: TSymbolLocation;
   mFileText: string;
@@ -175,9 +176,9 @@ begin
     begin
       Exit(mLocation.Symbol.Signature);
     end;
-    if LoadText(mLocation.FileName, mFileText) then
+    if ASource.ReadFile(mLocation.FileName, mFileText) then
     begin
-      Exit(RangeText(mFileText.Replace(#13#10, #10).Split([#10]), mLocation.Symbol.Range));
+      Exit(mLocation.Symbol.Range.TextIn(mFileText.Replace(#13#10, #10).Split([#10])));
     end;
   end;
 end;
@@ -201,7 +202,7 @@ begin
   mText := LocalTypeText(ASource, ATypeName);
   if mText = '' then
   begin
-    mText := IndexedTypeText(AIndex, ATypeName);
+    mText := IndexedTypeText(ASource, AIndex, ATypeName);
   end;
   mOpen := Pos('(', mText);
   mClose := LastDelimiter(')', mText);
@@ -393,7 +394,7 @@ begin
   begin
     Exit(Fail(cTexts[TComponentCommandsText.HasNoProperty].Fmt([ClassSymbol.Name, Name]), AReason));
   end;
-  Declaration := RangeText(Source.Lines, Prop.Range);
+  Declaration := Prop.Range.TextIn(Source.Lines);
   Result := True;
 end;
 
@@ -621,7 +622,7 @@ var
   mRoutine, mBlock: TSyntaxNode;
 begin
   Result := nil;
-  mDeclaration := RangeText(ASource.Lines, AProp.Range);
+  mDeclaration := AProp.Range.TextIn(ASource.Lines);
   mField := Accessor(mDeclaration, 'read');
   mSetter := Accessor(mDeclaration, 'write');
   if (IndexText(mField, AFields) < 0) or (mSetter = '') or SameText(mSetter, mField) then
@@ -735,16 +736,6 @@ begin
     end;
   end;
   Result := AClass.Range.EndPos.Line;
-end;
-
-/// <summary>Einrückung der Zeile ALine in ALines.</summary>
-function LineIndent(const ALines: TArray<string>; ALine: Integer): string;
-begin
-  Result := '';
-  if (ALine >= 0) and (ALine <= High(ALines)) then
-  begin
-    Result := Copy(ALines[ALine], 1, Length(ALines[ALine]) - Length(TrimLeft(ALines[ALine])));
-  end;
 end;
 
 /// <summary>"/event Komponente.OnX" bzw. "/event OnX" zerlegen; False bei falscher Form.</summary>
@@ -994,7 +985,8 @@ begin
         mLine := mProp.ValueRange.EndPos.Line;
       end;
     end;
-    Insert(LineIndent(mLines, mTarget.Range.StartPos.Line) + '  ' + Event + ' = ' + Handler, mLines, mLine + 1);
+    Insert(TTextLines.IndentOf(TTextLines.LineAt(mLines, mTarget.Range.StartPos.Line)) + '  ' + Event + ' = ' + Handler,
+      mLines, mLine + 1);
     NewForm := TTextLines.JoinLines(mLines, mLB);
   finally
     mDocument.Free;

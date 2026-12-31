@@ -2,8 +2,9 @@
 /// <remarks>
 /// Host-Rolle Shell: MCP-Modus (--mcp, #48), Umbauten für das Werkzeug refactor (#2150). Legt dieselben Code-Aktionen
 /// (TLspCodeActions) und Refactorings des Servers (TShellRefactorings samt ihrer Befehle) wie die Komposition an,
-/// aber über den Diensten des MCP-Laufs und über dem Dokumentspeicher von AServices: Der MCP-Dienst öffnet die Datei für einen
-/// Aufruf und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).</remarks>
+/// aber über die Dienste des MCP-Laufs und den Dokumentspeicher von AServices: Der MCP-Dienst öffnet die Datei für
+/// einen Aufruf und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne
+/// Regelkontext).</remarks>
 unit Shell.Mcp.RefactorActions;
 
 interface

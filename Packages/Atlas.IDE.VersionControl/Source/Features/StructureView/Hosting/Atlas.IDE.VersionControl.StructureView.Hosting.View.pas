@@ -1,12 +1,12 @@
-﻿/// <summary>Strukturvergleich ohne VCL: Antwort des Servers lesen, Zeilen und Texte der Liste, Zeilenunterschied des
-/// gewählten Elements.</summary>
+﻿/// <summary>Darstellung des Strukturvergleichs ohne VCL: Zeilen und Texte der Liste, Zeilenunterschied des gewählten
+/// Elements.</summary>
 /// <remarks>
-/// Fenster „Atlas-Strukturvergleich“ (#3954) ohne VCL: Argumente und Antwort von atlas.server.compareUnits, die Zeilen
-/// der Liste und ihre Texte, darunter die Einzelheiten.
+/// Fenster „Atlas-Strukturvergleich“ (#3954) ohne VCL: die Zeilen der Liste und ihre Texte, darunter die Einzelheiten.
+/// Den Austausch mit dem Server übernimmt IAtlasStructureComparison.
 /// - Einzelheiten eines Elements: nur seine Zeilen, entfallene mit „-“, neue mit „+“; lange gleiche Strecken stehen
 ///   als Zahl. Bei einem überall ersetzten Bezeichner stehen dort die Stellen mit Zeilennummer.
 /// - WholeDiff ist der gewohnte Zeilenvergleich der ganzen Datei, wenn sich nicht nach Struktur vergleichen lässt.
-/// Die Unit liegt in der Rolle Hosting: Frame und Dienst nutzen sie, Hosting darf kein Root importieren.</remarks>
+/// </remarks>
 unit Atlas.IDE.VersionControl.StructureView.Hosting.View;
 
 interface
@@ -15,19 +15,12 @@ uses
   Atlas.IDE.VersionControl.StructureView.Contract;
 
 type
-  /// <summary>Zeilen, Texte und Argumente des Strukturvergleichs.</summary>
+  /// <summary>Zeilen und Texte des Strukturvergleichs.</summary>
   TAtlasStructureCompareView = class
   public const
-    /// <summary>Serverbefehl für den Vergleich.</summary>
-    cCommand = 'atlas.server.compareUnits';
     /// <summary>So viele gleiche Zeilen stehen um eine Änderung herum.</summary>
     cContext = 3;
   public
-    /// <summary>Argumente des Befehls als JSON-Text; AUnits: andere Units derselben Änderung.</summary>
-    class function Arguments(const AVersions: TAtlasStructureVersions;
-      const AUnits: TArray<TAtlasStructureUnit>): string; static;
-    /// <summary>Liest die Antwort; False bei unlesbarer Antwort oder Fehler.</summary>
-    class function Parse(const AText: string; out AAnswer: TAtlasStructureAnswer): Boolean; static;
     /// <summary>Lassen sich beide Stände nach Struktur vergleichen (Delphi-Quelltext)?</summary>
     class function CanCompare(const AVersions: TAtlasStructureVersions): Boolean; static;
     /// <summary>Änderungen, in deren Namen oder Text ASearch vorkommt ('' = alle).</summary>
@@ -58,26 +51,16 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Math,
   System.Generics.Collections,
-  System.JSON,
-  System.NetEncoding,
   Atlas.Text.Chars,
   Atlas.Text.Diff,
-  Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Text.Names,
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts;
 
 const
-  /// <summary>Namen der Änderungsarten in der Antwort des Servers.</summary>
-  cKinds: array[TAtlasStructureChangeKind] of string = ('changed', 'added', 'removed', 'moved', 'movedToUnit',
-    'renamed', 'identifierRenamed');
   /// <summary>Zeichen vor dem Namen.</summary>
   cMarks: array[TAtlasStructureChangeKind] of string = ('~', '+', '−', '↕', '→', '✎', '✎');
-  /// <summary>Alter und neuer Stand: Texte in den Argumenten, Zeilen in der Antwort.</summary>
-  cOld = 'old';
-  cNew = 'new';
   cArrow = ' → ';
   cDot = ' · ';
   cEqualMark = '  ';
@@ -375,113 +358,7 @@ begin
   end;
 end;
 
-{ Protokoll }
-
-/// <summary>Zeilenblöcke aus dem Feld AName: [von, bis, …].</summary>
-function LinesFrom(AItem: TJSONObject; const AName: string): TArray<TAtlasStructureLines>;
-var
-  mItems: TArray<Integer>;
-  mIndex: Integer;
-begin
-  mItems := TJsonRead.Ints(AItem, AName);
-  Result := nil;
-  SetLength(Result, Length(mItems) div 2);
-  for mIndex := 0 to High(Result) do
-  begin
-    Result[mIndex].First := mItems[2 * mIndex];
-    Result[mIndex].Last := mItems[2 * mIndex + 1];
-  end;
-end;
-
-/// <summary>Eine Änderung aus der Antwort; eine unbekannte Art zählt als geändert.</summary>
-function ChangeFrom(AItem: TJSONObject): TAtlasStructureChange;
-begin
-  Result := Default(TAtlasStructureChange);
-  Result.Kind := TAtlasStructureChangeKind(Max(0, IndexStr(TJsonRead.Text(AItem, 'kind'), cKinds)));
-  Result.Name := TJsonRead.Text(AItem, 'name');
-  Result.OldName := TJsonRead.Text(AItem, 'oldName');
-  Result.NewName := TJsonRead.Text(AItem, 'newName');
-  Result.AddedLines := TJsonRead.IntOr(AItem, 'added', 0);
-  Result.RemovedLines := TJsonRead.IntOr(AItem, 'removed', 0);
-  Result.Relocated := TJsonRead.Flag(AItem, 'relocated');
-  Result.Place := TJsonRead.Text(AItem, 'place');
-  Result.OldPlace := TJsonRead.Text(AItem, 'oldPlace');
-  Result.TargetUnit := TJsonRead.Text(AItem, 'targetUnit');
-  Result.TargetName := TJsonRead.Text(AItem, 'targetName');
-  Result.TargetLine := TJsonRead.IntOr(AItem, 'targetLine', 0);
-  Result.BodyChanged := TJsonRead.Flag(AItem, 'bodyChanged');
-  Result.Places := TJsonRead.IntOr(AItem, 'places', 0);
-  Result.OldLines := LinesFrom(AItem, cOld);
-  Result.NewLines := LinesFrom(AItem, cNew);
-  Result.OldLine := TJsonRead.IntOr(AItem, 'oldFrom', 0);
-  Result.NewLine := TJsonRead.IntOr(AItem, 'newFrom', 0);
-end;
-
-/// <summary>Beide Fassungen als Base64 in AItem; mit BOM, damit der Server Umlaute nicht in der ANSI-Codepage liest.
-/// </summary>
-procedure AddTexts(AItem: TJSONObject; const AOld, ANew: string);
-var
-  mBase64: TBase64Encoding;
-begin
-  // Ohne Zeilenumbrüche: TNetEncoding.Base64 bricht nach 76 Zeichen um.
-  mBase64 := TBase64Encoding.Create(0);
-  try
-    AItem.AddPair(cOld, mBase64.EncodeBytesToString(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(AOld)));
-    AItem.AddPair(cNew, mBase64.EncodeBytesToString(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(ANew)));
-  finally
-    mBase64.Free;
-  end;
-end;
-
 { TAtlasStructureCompareView }
-
-class function TAtlasStructureCompareView.Arguments(const AVersions: TAtlasStructureVersions;
-  const AUnits: TArray<TAtlasStructureUnit>): string;
-var
-  mList: TJSONArray;
-  mItem: TJSONObject;
-  mUnits: TJSONArray;
-  mUnitItem: TJSONObject;
-  mUnit: TAtlasStructureUnit;
-begin
-  mList := TJSONArray.Create;
-  mItem := TJSONObject.Create;
-  mList.AddElement(mItem);
-  AddTexts(mItem, AVersions.Old.Text, AVersions.New.Text);
-  mUnits := TJSONArray.Create;
-  mItem.AddPair('units', mUnits);
-  for mUnit in AUnits do
-  begin
-    mUnitItem := TJSONObject.Create;
-    mUnits.AddElement(mUnitItem);
-    mUnitItem.AddPair('file', mUnit.FileName);
-    AddTexts(mUnitItem, mUnit.OldText, mUnit.NewText);
-  end;
-  Result := TJsonBuild.TextAndFree(mList);
-end;
-
-class function TAtlasStructureCompareView.Parse(const AText: string; out AAnswer: TAtlasStructureAnswer): Boolean;
-var
-  mAnswer: TJSONObject;
-  mItems: TArray<TJSONObject>;
-  mIndex: Integer;
-begin
-  AAnswer := Default(TAtlasStructureAnswer);
-  mAnswer := TJsonRead.ParseObject(AText);
-  try
-    Result := TJsonRead.Items(mAnswer, 'changes') <> nil;
-    AAnswer.Parsed := TJsonRead.Flag(mAnswer, 'parsed');
-    AAnswer.Unchanged := TJsonRead.IntOr(mAnswer, 'unchanged', 0);
-    mItems := TJsonRead.Objects(mAnswer, 'changes');
-    SetLength(AAnswer.Changes, Length(mItems));
-    for mIndex := 0 to High(mItems) do
-    begin
-      AAnswer.Changes[mIndex] := ChangeFrom(mItems[mIndex]);
-    end;
-  finally
-    mAnswer.Free;
-  end;
-end;
 
 class function TAtlasStructureCompareView.CanCompare(const AVersions: TAtlasStructureVersions): Boolean;
 begin
@@ -520,7 +397,7 @@ end;
 class function TAtlasStructureCompareView.Key(const AChange: TAtlasStructureChange): string;
 begin
   // Zwei generische Typen können gleich heißen: Die Lage unterscheidet sie.
-  Result := string.Join('|', TArray<string>.Create(cKinds[AChange.Kind], NameText(AChange),
+  Result := string.Join('|', TArray<string>.Create(IntToStr(Ord(AChange.Kind)), NameText(AChange),
     AChange.OldLine.ToString, AChange.NewLine.ToString));
 end;
 

@@ -10,6 +10,7 @@ uses
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Undo.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.Tests.LocalHistoryFolder;
 
@@ -38,7 +39,9 @@ type
     /// <summary>Was AEdit ändern wird, wie Base es vorher meldet (IAtlasCodeEditsListener).</summary>
     function ChangesOf(const AEdit: TLspWorkspaceEdit): TArray<TAtlasFileChange>;
     /// <summary>Trägt in AServices ein, was der Editor beantwortet.</summary>
-    procedure AddTo(var AServices: TAtlasLocalHistoryWindowServices);
+    procedure AddTo(var AServices: TAtlasLocalHistoryWindowServices); overload;
+    /// <summary>Dasselbe für den Ablauf einer Rücknahme.</summary>
+    procedure AddTo(var AServices: TAtlasLocalHistoryRestoreServices); overload;
     /// <summary>Alle offenen Puffer.</summary>
     property Buffers: TArray<TAtlasLocalHistoryBuffer> read FBuffers;
   end;
@@ -172,6 +175,15 @@ begin
     begin
       Result := FBuffers;
     end;
+  AServices.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := CurrentText(AFileName);
+    end;
+end;
+
+procedure TLocalHistoryEditor.AddTo(var AServices: TAtlasLocalHistoryRestoreServices);
+begin
   AServices.CurrentText :=
     function(AFileName: string): string
     begin

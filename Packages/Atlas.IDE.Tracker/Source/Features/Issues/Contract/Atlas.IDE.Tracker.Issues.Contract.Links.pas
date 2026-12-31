@@ -1,13 +1,16 @@
-﻿/// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen, ohne VCL.</summary>
+﻿/// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen sowie Gruppen und Zeichen des
+/// Verknüpfungsbaums, ohne VCL.</summary>
 /// <remarks>
-/// Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen (#1279, #2128) für die Steuerung, ohne VCL:
-/// In der IDE liefert sie das Hosting (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still.
+/// Dialoge (#1279, #2128) für die Steuerung: In der IDE liefert sie das Hosting
+/// (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still. TAtlasTrackerLinkGroup und
+/// TAtlasTrackerLinkMark beschreiben den Baum der Verknüpfungen im Fenster „Atlas-Issue“.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Links;
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
@@ -18,12 +21,21 @@ type
   TAtlasSprintAnswer = (Cancel, Without, Add);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Wie die Kennung eines Issues beim Tracker aussieht.</summary>
+  TAtlasLinkKeyForm = record
+    /// <summary>Beispiel für die Eingabe ("#753", "ATL-123").</summary>
+    Example: string;
+    /// <summary>Kennung aus einer Eingabe (Kennung oder Adresse); '' ungültig.</summary>
+    KeyOf: TFunc<string, string>;
+  end;
+
   IAtlasLinkDialogs = interface
     ['{5A9D3E71-2C84-4B6F-8E15-C07B4A2D9F36}']
     /// <summary>„Unteraufgabe zu AParentKey anlegen“ modal; True mit Titel und Beschreibung.</summary>
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
-    /// <summary>„AKey verknüpfen“ modal; True mit Art und Kennung des anderen Issues.</summary>
-    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    /// <summary>„AKey verknüpfen“ modal; True mit Art und Kennung des anderen Issues. AForm liest die
+    /// Kennung.</summary>
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
     /// <summary>Rückfrage zu offenen Blockern beim Beginnen; Cancel ohne Blocker.</summary>
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;

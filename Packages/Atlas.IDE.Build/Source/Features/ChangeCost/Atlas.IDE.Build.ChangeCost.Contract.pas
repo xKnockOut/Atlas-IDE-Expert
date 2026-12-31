@@ -1,12 +1,16 @@
-﻿/// <summary>Vertrag der Kosten einer Änderung im interface: der Verfolger und der Hinweis, den die Statusleiste
-/// zeigt.</summary>
+﻿/// <summary>Vertrag der Kosten einer Änderung im interface: Verfolger, Auswertung der Compilerläufe, Ablage der
+/// Messungen und der Hinweis, den die Statusleiste zeigt.</summary>
 /// <remarks>
 /// Vertrag der Kosten einer Änderung im interface (#2636): was die Statusleiste zeigt. Der Verfolger
 /// (Atlas.IDE.Build.ChangeCost.Providers.Tracking) füllt den Hinweis, die Texte (…Hosting.Texts) setzen ihn zu Feld und
-/// Tooltip zusammen.</remarks>
+/// Tooltip zusammen. Welche Läufe zählen und was sie gekostet haben, bestimmt …Providers.Runs; die Messungen liegen in
+/// der Datei von …Providers.MeasureFile.</remarks>
 unit Atlas.IDE.Build.ChangeCost.Contract;
 
 interface
+
+uses
+  Atlas.Plugin.Build.Contract;
 
 type
   TAtlasChangeHint = record
@@ -51,6 +55,38 @@ type
     function MeasuresJson: string;
     /// <summary>Ersetzt die Messwerte durch die aus dem JSON AJson; ungültiges JSON lässt sie leer.</summary>
     procedure LoadMeasures(const AJson: string);
+  end;
+
+  /// <summary>Messung eines Laufs: Dauer und neu übersetzte Units.</summary>
+  TAtlasChangeMeasure = record
+    DurationMs: Int64;
+    Units: Integer;
+  end;
+
+  /// <summary>.dcu-Dateien (Pfade) im Ausgabeordner von AProject.</summary>
+  TAtlasChangeCostDcus = reference to function(const AProject: TAtlasCompileProject): TArray<string>;
+
+  /// <summary>Regeln der Compilerläufe und gespeicherten Dateien.</summary>
+  IAtlasChangeCostRuns = interface
+    ['{2F6B9D74-81C3-4E5A-B0D2-7A94C6E13F58}']
+    /// <summary>Ist AFileName ein Quelltext (.pas, .dpr, .dpk), nach dessen Speichern der Server gefragt wird?
+    /// </summary>
+    function IsSource(const AFileName: string): Boolean;
+    /// <summary>Zählt der Lauf als Build (Make oder Build des Benutzers)? Hintergrundprüfungen, Bereinigen und Linken
+    /// zählen nicht.</summary>
+    function CountsAsBuild(const AProject: TAtlasCompileProject): Boolean;
+    /// <summary>Messung des gerade beendeten Laufs: seine Dauer (ohne die des Projekts die der Gruppe) und die
+    /// .dcu-Dateien, die er geschrieben hat.</summary>
+    function Measure(const AProject: TAtlasCompileProject): TAtlasChangeMeasure;
+  end;
+
+  /// <summary>Ablage der gemessenen Builds (JSON-Text des Verfolgers) über die Sitzung hinaus.</summary>
+  IAtlasChangeCostMeasureFile = interface
+    ['{E3A5C017-6D48-4B92-8F1C-05B7D29E4A6F}']
+    /// <summary>Gespeicherter Text; False ohne lesbare Datei.</summary>
+    function TryRead(out AJson: string): Boolean;
+    /// <summary>Speichert AJson; ein Schreibfehler steht nur im Protokoll.</summary>
+    procedure Write(const AJson: string);
   end;
 
 implementation

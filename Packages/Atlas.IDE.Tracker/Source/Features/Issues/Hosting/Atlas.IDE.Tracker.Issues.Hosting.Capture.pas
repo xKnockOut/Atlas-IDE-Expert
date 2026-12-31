@@ -103,7 +103,7 @@ uses
   Winapi.Dwmapi,
   Vcl.Imaging.pngimage,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Hosting.AttachSize;
 
 const
   // Fehlt in älteren Winapi.Windows: auch Inhalte von DirectX und WinUI zeichnen (ab Windows 8.1).

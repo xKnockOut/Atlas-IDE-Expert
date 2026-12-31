@@ -5,8 +5,8 @@
 /// als Erstes in seinem Register über GetProcAddress ab, nicht über einen
 /// Import: Passt die Binärschnittstelle nicht, liefe ein Aufruf über die
 /// Methodentabellen ins Leere (Delphi prüft das zwischen Packages nicht). Bei
-/// Abweichung meldet sich das Modul nicht an und zeigt seinen Hinweis
-/// „Atlas-Kern passt nicht zu diesem Modul“ (Text im Modul).
+/// Abweichung meldet sich das Modul nicht an;
+/// TAtlasModuleHost.AdmitTo schreibt eine Zeile ins Protokoll.
 /// Dazu die Produktversion (#2372): Die Vertragsversion steigt höchstens einmal
 /// je Release und bei Patch-Versionen gar nicht, Klassen von Base, die Module
 /// benutzen, ändern sich aber auch dort. Ein Modul eines anderen Baus (z. B.

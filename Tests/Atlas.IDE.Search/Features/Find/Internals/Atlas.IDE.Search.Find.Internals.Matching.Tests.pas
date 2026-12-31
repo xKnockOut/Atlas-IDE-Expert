@@ -380,6 +380,12 @@ begin
   mLast.Options := TAtlasSearchOptions.Create(True, False, False);
   TAtlasSearchResults.FollowSelection(mLast, 'open', mChanged);
   Assert.IsTrue(mChanged);
+  // Nach einer Wertsuche ist ein markierter Name Text, eine markierte Zahl weiter ein Wert.
+  mLast.Options.Value := True;
+  mQuery := TAtlasSearchResults.FollowSelection(mLast, 'TFormMain', mChanged);
+  Assert.IsFalse(mQuery.Options.Value, 'Name');
+  mQuery := TAtlasSearchResults.FollowSelection(mLast, '$F0F0F0', mChanged);
+  Assert.IsTrue(mQuery.Options.Value, 'Zahl');
   // Leer oder mehrzeilig: nichts.
   TAtlasSearchResults.FollowSelection(mLast, '', mChanged);
   Assert.IsFalse(mChanged);

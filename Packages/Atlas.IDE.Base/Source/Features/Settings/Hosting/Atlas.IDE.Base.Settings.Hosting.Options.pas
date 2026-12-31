@@ -25,9 +25,8 @@
 /// Speichern (#2372): Jeder Knoten (Base, je Modul, Tastenkonflikte) trägt beim
 /// Schließen nur seine Änderungen in einen gemeinsamen Stapel ein. Gespeichert
 /// und gemeldet (OnChanged: Tasten, Module, Startseite …) wird einmal, nachdem
-/// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. Vorher speicherte
-/// und meldete jeder angesehene Knoten selbst: Mit vielen Knoten stand die IDE
-/// nach OK lange und legte je Knoten einen Einstellungsstand an.
+/// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. So entsteht je
+/// Dialog nur ein Einstellungsstand.
 /// Öffnen (#3502): Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens
 /// an, auch ungesehener. Base und jedes Modul bekommen deshalb einen leeren
 /// Rahmen (TAtlasSettingsNodeFrame); die Seite entsteht und lädt erst, wenn der
@@ -100,6 +99,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.SubPages,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
+  Atlas.IDE.Base.Settings.Hosting.OptionsTree,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
   Atlas.IDE.Base.Settings.Hosting.PageOptions,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
@@ -129,7 +129,7 @@ type
     procedure Run(const ACommand: string; const AText: TFunc<TJSONValue, string>);
     /// <summary>Seite im Rahmen AHost anlegen, verbinden und laden (#3502: erst beim ersten Zeigen).</summary>
     procedure BuildPage(AHost: TAtlasSettingsNodeFrame);
-    /// <summary>Verbindet und lädt die neue Seite APage (vorher FrameCreated).</summary>
+    /// <summary>Verbindet und lädt die neue Seite APage.</summary>
     procedure LoadPage(APage: TAtlasSettingsPage);
   public
     constructor Create(const AScope: TAtlasSettingsNodeScope; const ACaption, ATitle: string);
@@ -143,7 +143,7 @@ type
     function IncludeInIDEInsight: Boolean;
   end;
 
-  /// <summary>Übersicht „Atlas“ (#1903): Hauptschalter, Stand der Packages, Suche.</summary>
+  /// <summary>Übersicht „Atlas“ (#1903): Stand der Packages und Suche.</summary>
   TAtlasOverviewOptions = class(TInterfacedObject, INTAAddInOptions)
   private
     FPage: TAtlasSettingsOverview;
@@ -358,7 +358,7 @@ begin
     begin
       mPage := TAtlasSettingsPage.Create(AHost);
       LoadPage(mPage);
-      // Erst geladen einhängen, wie bisher die IDE: Das Fenster (CreateWnd) folgt nach FrameCreated.
+      // Erst geladen einhängen: Das Fenster (CreateWnd) entsteht dann mit den Werten.
       AHost.Attach(mPage);
     end) then
   begin
@@ -671,11 +671,14 @@ begin
 end;
 
 class procedure TAtlasOptionsRegistration.ShowSetting(const AKey: string);
+var
+  mCaption: string;
 begin
   if Options = nil then
   begin
     Exit;
   end;
+  mCaption := NodeOfSetting(AKey).GetCaption;
   PendingReveal := AKey;
   if Selector = nil then
   begin
@@ -685,12 +688,15 @@ begin
         Result := PendingReveal <> '';
       end);
   end;
-  // Der Dialog ist modal: Der Zeitgeber wählt die Seite, während er offen ist (nur noch Rückfall).
-  Selector.Start;
   try
     // Offizieller Weg: Dialog gleich auf der Seite „Atlas“ unter „Fremdhersteller“ (leere Area). Die Seite zeigt
     // beim Anlegen PendingReveal. Der Baum von Delphi 13 ist kein TTreeView mehr; die Suche darin fand nichts.
-    TAtlasIdeOptionsDialog.Open(NodeOfSetting(AKey).GetCaption);
+    // Rückfall über den Menüpunkt: Der Dialog ist modal, der Zeitgeber wählt darin denselben Knoten.
+    TAtlasIdeOptionsDialog.Open(mCaption,
+      procedure
+      begin
+        Selector.Start(TAtlasOptionsTree.PathOf(mCaption));
+      end);
   finally
     // Modal: Hier ist der Dialog wieder zu. Nicht gefunden oder geschlossen: nichts mehr vormerken.
     if Selector <> nil then

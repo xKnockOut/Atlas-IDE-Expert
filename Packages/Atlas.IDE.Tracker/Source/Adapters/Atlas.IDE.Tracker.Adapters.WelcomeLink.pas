@@ -2,7 +2,7 @@
 /// Komposition.</summary>
 /// <remarks>
 /// Verbindung der Kacheln des Trackers zur Willkommensseite (#1455,
-/// Modulregeln 2 und 6), Umsetzung von IAtlasTrackerWelcome (#3093) in der Shell,
+/// Modulregeln 2 und 6), Umsetzung von IAtlasTrackerWelcome (#3093),
 /// über Atlas.IDE.Base.Foundation.WelcomeTiles: Projekte und gewähltes
 /// Projekt (IAtlasWelcomeProjects), geänderte Kacheln (IAtlasWelcomeBoard).
 /// Beide fragt die Verbindung bei jedem Gebrauch neu über die Haken der

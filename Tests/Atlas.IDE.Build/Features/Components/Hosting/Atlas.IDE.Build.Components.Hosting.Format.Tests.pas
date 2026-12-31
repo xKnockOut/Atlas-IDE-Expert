@@ -37,6 +37,8 @@ type
     [Test]
     procedure StatusWithoutMapHasNoMapPart;
     [Test]
+    procedure ShortNameKeepsFileOnly;
+    [Test]
     procedure TextsExistInBothLanguages;
   end;
 
@@ -191,6 +193,13 @@ begin
       Assert.AreNotEqual('', TAtlasComponentsStrings.Text(mId), Format('Text %d', [Ord(mId)]));
     end;
   end;
+end;
+
+procedure TAtlasComponentsFormatTests.ShortNameKeepsFileOnly;
+begin
+  Assert.AreEqual('Kasse.map', TAtlasComponentsFormat.ShortName('C:\P\Win64\Kasse.map'));
+  Assert.AreEqual('Kasse.map', TAtlasComponentsFormat.ShortName('C:/P/Win64/Kasse.map'));
+  Assert.AreEqual('', TAtlasComponentsFormat.ShortName(''));
 end;
 
 initialization

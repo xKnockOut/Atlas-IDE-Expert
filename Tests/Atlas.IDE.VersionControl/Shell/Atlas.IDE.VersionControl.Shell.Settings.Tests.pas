@@ -67,6 +67,7 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsKind,
   Atlas.IDE.VersionControl.Shell.SettingsProject,
   Atlas.IDE.VersionControl.Shell.SettingsProjects,
+  Atlas.IDE.VersionControl.Shell.SettingsServers,
   Atlas.IDE.VersionControl.Shell.SettingsTools,
   Atlas.IDE.VersionControl.Shell.SettingsSection,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Settings,

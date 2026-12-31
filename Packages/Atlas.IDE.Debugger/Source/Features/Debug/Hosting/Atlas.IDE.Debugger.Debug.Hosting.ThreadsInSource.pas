@@ -3,10 +3,11 @@
 /// <remarks>
 /// Threads im Quelltext (#852): Bei jedem Halt liest Atlas die Stapel aller Threads und merkt je Zeile, welche
 /// anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.Internals.ThreadMarks). Die
-/// Schicht der Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
+/// Schicht der Rinne (Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den
+/// Tooltip.
 ///   - Markieren: Die Markierung gilt für die Sitzung und folgt der Thread-ID; markierte Threads stehen in Tooltip,
 ///     Auswahllisten und den parallelen Aufrufstapeln (#837) oben und tragen ⚑.
-///   - Einfrieren (debug.threadFreeze, experimentell): über TAtlasIdeDebugThreadFreeze; die Statusleiste von Atlas
+///   - Einfrieren (debug.threadFreeze, experimentell): über IAtlasDebugThreadFreeze; die Statusleiste von Atlas
 ///     zeigt „2 Threads eingefroren“, solange das gilt. Ende der Sitzung und Abschalten tauen alle auf.
 ///   - Befehle im Kontextmenü des Editors gelten für die Threads an der Zeile des letzten Rechtsklicks in die Rinne
 ///     (sonst der Schreibmarke); stehen dort mehrere, wählt man über eine Auswahlliste. Ohne Thread an der Zeile gilt
@@ -57,6 +58,8 @@ type
       procedure Pick(Sender: TObject);
     end;
   private class var
+    /// <summary>Eingefrorene Threads; von Start bis Release.</summary>
+    FFreeze: IAtlasDebugThreadFreeze;
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
@@ -122,6 +125,8 @@ type
     class function FreezeAvailable: Boolean; static;
     /// <summary>Ist ein Thread eingefroren?</summary>
     class function AnyFrozen: Boolean; static;
+    /// <summary>Eingefrorene Threads; leer, solange der Teil nicht gestartet ist.</summary>
+    class function Frozen: TAtlasDebugThreadSet; static;
   end;
 
 implementation
@@ -135,7 +140,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 
@@ -169,7 +173,7 @@ begin
     procedure
     begin
       // Ende der Sitzung: alle auftauen, Markierungen vergessen (die Thread-IDs gelten nicht mehr).
-      TAtlasIdeDebugThreadFreeze.ThawAll;
+      TAtlasIdeDebugThreadsInSource.FFreeze.ThawAll;
       TAtlasIdeDebugThreadsInSource.FFlagged.Clear;
       TAtlasIdeDebugThreadsInSource.Clear;
       TAtlasIdeDebugThreadsInSource.UpdateStatus;
@@ -270,7 +274,7 @@ begin
   begin
     Exit;
   end;
-  mCount := TAtlasIdeDebugThreadFreeze.Count;
+  mCount := Frozen.Count;
   if mCount = 0 then
   begin
     if FStatusRef <> nil then
@@ -400,7 +404,7 @@ begin
       ToggleFlag(mStack);
     TAtlasThreadAction.Freeze:
       begin
-        if TAtlasIdeDebugThreadFreeze.Freeze(mStack.ThreadId) then
+        if FFreeze.Freeze(mStack.ThreadId) then
         begin
           Say(TAtlasThreadsTextId.ThreadMarksFrozenOn, mStack);
         end
@@ -413,7 +417,7 @@ begin
       end;
     TAtlasThreadAction.Thaw:
       begin
-        if TAtlasIdeDebugThreadFreeze.Thaw(mStack.ThreadId) then
+        if FFreeze.Thaw(mStack.ThreadId) then
         begin
           Say(TAtlasThreadsTextId.ThreadMarksThawed, mStack);
         end;
@@ -428,6 +432,10 @@ class procedure TAtlasIdeDebugThreadsInSource.Start(const AMessage: TProc<string
 begin
   FMessage := AMessage;
   FRegistry := ARegistry;
+  if FFreeze = nil then
+  begin
+    FFreeze := TAtlasDebugThreadsSlot.Get.NewFreeze;
+  end;
   if FTicker = nil then
   begin
     FTicker := TTicker.Create;
@@ -454,7 +462,8 @@ begin
     TAtlasIdeDebugSession.RemoveListener(FListener);
   end;
   FListener := nil;
-  TAtlasIdeDebugThreadFreeze.Release;
+  // Die Freigabe taut alle Threads auf.
+  FFreeze := nil;
   FFlagged.Clear;
   if (FRegistry <> nil) and (FStatusRef <> nil) then
   begin
@@ -542,11 +551,11 @@ end;
 
 class procedure TAtlasIdeDebugThreadsInSource.ThawAll;
 begin
-  if TAtlasIdeDebugThreadFreeze.Count = 0 then
+  if not AnyFrozen then
   begin
     Exit;
   end;
-  TAtlasIdeDebugThreadFreeze.ThawAll;
+  FFreeze.ThawAll;
   if Assigned(FMessage) then
   begin
     FMessage(TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ThreadMarksThawedAll));
@@ -562,7 +571,16 @@ end;
 
 class function TAtlasIdeDebugThreadsInSource.AnyFrozen: Boolean;
 begin
-  Result := TAtlasIdeDebugThreadFreeze.Count > 0;
+  Result := Frozen.Count > 0;
+end;
+
+class function TAtlasIdeDebugThreadsInSource.Frozen: TAtlasDebugThreadSet;
+begin
+  Result := Default(TAtlasDebugThreadSet);
+  if FFreeze <> nil then
+  begin
+    Result := FFreeze.Frozen;
+  end;
 end;
 
 end.

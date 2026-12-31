@@ -36,6 +36,9 @@ type
     procedure ReportsFailuresWithFileAndLine;
     [Test]
     procedure ReportsMissingXmlReport;
+    /// <summary>Ein Punkt im Projektnamen ist keine Endung: Atlas.Tests meint nicht Atlas (#4585).</summary>
+    [Test]
+    procedure PickKeepsDottedProjectName;
   end;
 
 implementation
@@ -46,6 +49,7 @@ uses
   System.JSON,
   Atlas.Common.Projects.Contract,
   Mcp.Internals.TestTools,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.TestResults;
 
 const
@@ -186,10 +190,10 @@ begin
   mInfo.MainSource := 'C:\Projekt\Rechner.Tests.dpr';
   mInfo.Properties := [TPair<string, string>.Create('DCC_ExeOutput', '.\Win32\Debug'),
     TPair<string, string>.Create('DCC_ExeOutput', '.\Win64\Debug')];
-  Assert.AreEqual('.\Win64\Debug', TMcpTestTools.PropertyOf(mInfo, 'dcc_exeoutput'), 'letzte Zuweisung');
-  Assert.AreEqual('C:\Projekt\Win64\Debug\Rechner.Tests.exe', TMcpTestTools.ExecutableOf(mInfo));
+  Assert.AreEqual('.\Win64\Debug', TProjectPaths.PropertyOf(mInfo, 'dcc_exeoutput'), 'letzte Zuweisung');
+  Assert.AreEqual('C:\Projekt\Win64\Debug\Rechner.Tests.exe', TProjectPaths.ExecutableOf(mInfo));
   mInfo.Properties := nil;
-  Assert.AreEqual('C:\Projekt\Rechner.Tests.exe', TMcpTestTools.ExecutableOf(mInfo), 'ohne Ausgabeordner');
+  Assert.AreEqual('C:\Projekt\Rechner.Tests.exe', TProjectPaths.ExecutableOf(mInfo), 'ohne Ausgabeordner');
 end;
 
 procedure TMcpTestToolsTests.TestsFromListOrText;
@@ -357,6 +361,19 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TMcpTestToolsTests.PickKeepsDottedProjectName;
+var
+  mProject, mReason: string;
+begin
+  Assert.IsTrue(TMcpTestTools.PickProject(['C:\P\Atlas.dproj', 'C:\P\Atlas.Tests.dproj'], 'Atlas.Tests', nil,
+    mProject, mReason), mReason);
+  Assert.AreEqual('C:\P\Atlas.Tests.dproj', mProject);
+  // Mit einer Projektendung zählt der Name davor.
+  Assert.IsTrue(TMcpTestTools.PickProject(['C:\P\Atlas.dproj', 'C:\P\Atlas.Tests.dproj'], 'Atlas.Tests.dpr', nil,
+    mProject, mReason), mReason);
+  Assert.AreEqual('C:\P\Atlas.Tests.dproj', mProject);
 end;
 
 initialization

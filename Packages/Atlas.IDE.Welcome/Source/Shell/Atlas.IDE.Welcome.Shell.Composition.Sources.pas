@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Welcome.Adapters.WhatsNew,
   Atlas.IDE.Welcome.Adapters.Projects,
   Atlas.IDE.Welcome.Adapters.Trends,
@@ -96,7 +96,7 @@ end;
 
 procedure ShowVcsServer(AFolder: string);
 begin
-  TAtlasOptionsRegistration.ShowVcsServer(AFolder);
+  TAtlasBaseServices.SettingsPages.ShowVcsServer(AFolder);
 end;
 
 /// <summary>Schnellaktionen (#764) mit dem Stand aus „Projekte“ und den Diensten anderer Module.</summary>
@@ -201,8 +201,8 @@ begin
   AStep('Discover',
     procedure
     begin
-      AAreas.Discover := TAtlasIdeDiscover.Create(mPage, TAtlasWelcomeDiscoverUsage.All, PaletteCommands,
-        TryCommand, Warn);
+      AAreas.Discover := TAtlasIdeDiscover.Create(mPage, TAtlasWelcomeDiscoverUsage.Source(),
+        TAtlasWelcomeDiscoverUsage.TitleText(), PaletteCommands, TryCommand, Warn);
     end);
   AStep('Help',
     procedure

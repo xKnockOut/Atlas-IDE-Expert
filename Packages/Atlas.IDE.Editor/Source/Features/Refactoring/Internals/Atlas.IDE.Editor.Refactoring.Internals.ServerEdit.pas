@@ -70,6 +70,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Notifications.RenameReport,
   Atlas.IDE.Editor.Refactoring.Contract,

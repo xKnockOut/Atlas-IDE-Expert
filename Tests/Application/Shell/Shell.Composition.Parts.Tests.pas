@@ -54,7 +54,7 @@ uses
   Editing.Contract,
   Editing.Contract.TestUnits,
   Shell.Composition.ProtocolWiring,
-  Shell.Composition.Status,
+  Core.StatusReports,
   Atlas.Common.Semantics.Contract;
 
 type
@@ -244,7 +244,7 @@ begin
     FParts.Index.AddUnit(TIndexExtractor.ExtractText(cText, cFile, nil));
     FParts.Documents.Open(TDocumentUris.FromPath(cFile), 'delphi', 1, cText);
     mArguments.AddElement(TJSONObject.Create.AddPair('section', 'resolution'));
-    FParts.CommandArea.Commands.Execute(TShellStatusReports.cIndexCoverageCommand, mArguments).Free;
+    FParts.CommandArea.Commands.Execute(TCoreStatusReports.cIndexCoverageCommand, mArguments).Free;
     Assert.IsTrue(mWatch.Started, 'Zählung läuft');
     FreeAndNil(FParts);
     Assert.IsFalse(mWatch.Lost, 'Anbieter fehlte während der Zählung');

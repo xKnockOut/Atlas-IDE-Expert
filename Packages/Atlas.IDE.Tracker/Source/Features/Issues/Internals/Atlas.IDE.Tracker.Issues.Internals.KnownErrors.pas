@@ -3,7 +3,8 @@
 /// <remarks>
 /// Bekannte Fehler beim Exception-Halt (#2460), Teil des Trackers, ohne VCL und
 /// Open Tools API. Der Debugger meldet den Halt über den Vertrag
-/// Atlas.Plugin.KnownErrors.Contract; hier steht, was der Tracker daraus macht:
+/// Atlas.IDE.Base.Foundation.KnownErrors (Records in
+/// Atlas.Plugin.KnownErrors.Contract); hier steht, was der Tracker daraus macht:
 /// - Signatur: Exception-Klasse, Meldung ohne Zahlen, Adressen, Pfade und
 ///   Anführungsinhalte, oberste eigene Methode ohne Unit ("TFoo.Bar").
 /// - Suche: bis zu drei Freitextsuchen beim Tracker in der Rangfolge Klasse und
@@ -13,9 +14,9 @@
 ///   höchstens cMaxErrors; erledigt nach Zustand wie beim Arbeitsstand (#2052).
 /// - Zwischenspeicher je Signatur für die Sitzung der IDE: Eine Signatur wird
 ///   einmal gesucht, auch ohne Netz (dann ohne Treffer).
-/// - Text für „Als Kommentar anhängen“ und „Neues Issue …“ (Markdown) mit
-///   Klasse, Meldung, Ort, eigenen Rahmen und Branch; die Beschriftungen kommen
-///   vom Aufrufer (Modultexte).</remarks>
+/// - Text für „Als Kommentar anhängen“ (Markdown) mit Klasse, Meldung, Ort,
+///   eigenen Rahmen und Branch; die Beschriftungen kommen vom Aufrufer
+///   (Modultexte).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.KnownErrors;
 
 interface
@@ -46,7 +47,7 @@ type
     function Words: TArray<string>;
   end;
 
-  /// <summary>Beschriftungen des Kommentars bzw. des neuen Issues (Modultexte, Sprache der IDE).</summary>
+  /// <summary>Beschriftungen des Kommentars (Modultexte, Sprache der IDE).</summary>
   TAtlasKnownErrorLabels = record
     /// <summary>Erste Zeile des Kommentars („Wieder aufgetreten beim Debuggen“).</summary>
     Again: string;

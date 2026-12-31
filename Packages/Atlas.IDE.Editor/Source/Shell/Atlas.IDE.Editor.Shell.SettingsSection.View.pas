@@ -81,7 +81,7 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Editor.RoutineNesting,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Editor.Shell.Texts;
 
 const
@@ -212,7 +212,7 @@ begin
   FToolbarItems := OwnText(Txt(TAtlasEditorTextId.SettingsEditorToolbarItems),
     TArray<string>.Create(cToolbarItemsKey));
   mRow := Host.AddRow(cCustomizeRowHeight, nil) as TWinControl;
-  FToolbarCustomize := TAtlasSettingsPageSheets.NewRowButton(FOwner, mRow, 0, cCustomizeWidth,
+  FToolbarCustomize := TAtlasSettingsRowButton.New(FOwner, mRow, 0, cCustomizeWidth,
     Txt(TAtlasEditorTextId.SettingsEditorToolbarCustomize), ToolbarCustomizeClick);
   Host.Attach(mRow, FToolbarItems);
   Switch('editor.toolbar.returnButton', Txt(TAtlasEditorTextId.SettingsEditorToolbarReturnButton));

@@ -3,7 +3,8 @@
 /// <remarks>
 /// Vertrag des Formularvergleichs (#2583): die Änderungen, die der Server zwischen zwei Fassungen einer Formulardatei
 /// findet (atlas.server.compareForms), die Zeilen der Liste mit zusammengefassten Positionen und die Dienste, die die
-/// Shell hereinreicht (Serverbefehl, aktuelles Formular, Fassung aus der Versionsverwaltung, Auswahl im Designer).
+/// Shell hereinreicht (Austausch mit dem Server, Serverbefehl, aktuelles Formular, Fassung aus der
+/// Versionsverwaltung, Auswahl im Designer).
 /// </remarks>
 unit Atlas.IDE.VersionControl.FormCompare.Contract;
 
@@ -95,6 +96,25 @@ type
       const ABase: TAtlasVcsBase): TAtlasFormVersion;
   end;
 
+  /// <summary>Austausch mit atlas.server.compareForms und Lesen der Fassungen; reine Rechnung ohne IDE.</summary>
+  IAtlasFormComparison = interface
+    ['{A3F7D258-16B9-4C0E-8E42-9D5B60C71FA4}']
+    /// <summary>Serverbefehl für den Vergleich.</summary>
+    function Command: string;
+    /// <summary>Argumente des Befehls als JSON-Text; leere Fassung = es gibt sie nicht.</summary>
+    function Arguments(const AOld, ANew: TBytes): string;
+    /// <summary>Liest die Antwort; False bei unlesbarer Antwort oder Fehler.</summary>
+    function Parse(const AText: string; out AChanges: TAtlasFormChanges): Boolean;
+    /// <summary>Sagt die Antwort, dass sich eine Fassung nicht als Formular lesen lässt?</summary>
+    function IsUnreadable(const AText: string): Boolean;
+    /// <summary>Pfad der Komponente von AChange im Designer ('' = das Formular selbst); False für eine entfernte: Im
+    /// Designer träfe ihr Name höchstens eine andere, gleichnamige.</summary>
+    function DesignerPath(const AChange: TAtlasFormChange; out APath: string): Boolean;
+    /// <summary>Fassung AContent als Text; binäre Formulare werden umgewandelt. False mit dem Grund AReason bei
+    /// beschädigten Daten.</summary>
+    function TryText(const AContent: TBytes; out AText, AReason: string): Boolean;
+  end;
+
   /// <summary>Nimmt die geladene Fassung im Hauptthread entgegen.</summary>
   TAtlasFormVersionDone = reference to procedure(const AVersion: TAtlasFormVersion);
 
@@ -111,11 +131,13 @@ type
   /// <summary>Wählt AComponent (AProperty: Eigenschaft oder '') im Designer; False, wenn es nicht ging.</summary>
   TAtlasFormSelect = reference to function(const AFormFile, AComponent, AProperty: string): Boolean;
   /// <summary>Zeigt beide Fassungen als Textvergleich.</summary>
-  TAtlasFormTextCompare = reference to procedure(const ATitle: string; const AOld, ANew: TBytes);
+  TAtlasFormTextCompare = reference to procedure(const ATitle, AOldText, ANewText: string);
 
   /// <summary>Dienste der IDE für das Fenster; die Shell reicht sie herein und nimmt sie beim Abmelden zurück.
   /// </summary>
   TAtlasFormCompareServices = record
+    /// <summary>Argumente und Antwort des Servers, Fassungen als Text.</summary>
+    Comparison: IAtlasFormComparison;
     Run: TAtlasFormCompareRun;
     /// <summary>Formulardatei (.dfm/.fmx) zur Datei im Editor bzw. im Designer; '' ohne.</summary>
     CurrentForm: TFunc<string>;

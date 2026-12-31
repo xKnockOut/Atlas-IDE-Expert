@@ -10,11 +10,12 @@ unit Atlas.IDE.Assistants.Shell.HostAdapters;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Assistants.Ai.Contract.Services;
 
-/// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und bei Base anmelden.</summary>
-procedure StartAiGhost;
+/// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und über AScope bei Base anmelden.</summary>
+procedure StartAiGhost(const AScope: IAtlasModuleScope);
 /// <summary>Bricht die laufende Anfrage ab und meldet den Anbieter bei Base ab (Regel 3).</summary>
 procedure StopAiGhost;
 /// <summary>Teil „AiGhostText“ läuft.</summary>
@@ -41,6 +42,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.Plugin.Lsp.Session,
@@ -54,9 +56,8 @@ uses
   Atlas.IDE.Assistants.Ai.Contract.Settings,
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
-  Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
-  Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
-  Atlas.IDE.Base.Settings.Hosting.Texts,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
+  Atlas.IDE.Base.Core.Modules.Hook,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts,
@@ -69,6 +70,10 @@ var
   /// <summary>Dienste des Features von StartAiText bis StopAiText.</summary>
   GAi: IAtlasAiServices;
   GAiGhost: TAtlasIdeAiGhost;
+  /// <summary>Anmeldung des Schattentext-Anbieters bei Base.</summary>
+  GAiGhostHook: IAtlasRegistration;
+  /// <summary>Abbruch der laufenden Anfrage; nach GAiGhostHook angemeldet, der Scope löst ihn also zuerst.</summary>
+  GAiGhostCancel: IAtlasRegistration;
   /// <summary>GAiTextRef hält den Dienst, GAiText stoppt ihn.</summary>
   GAiText: TAtlasIdeAiText;
   GAiTextRef: IAtlasAiText;
@@ -83,7 +88,7 @@ var
   /// <summary>Eintrag „Atlas (…)“ bei Smart CodeInsight (#2745).</summary>
   GIdePlugin: TAtlasIdeAiPluginHost;
 
-procedure StartAiGhost;
+procedure StartAiGhost(const AScope: IAtlasModuleScope);
 begin
   GAiGhost := TAtlasIdeAiGhost.Create(
     function: TLspSession
@@ -91,7 +96,16 @@ begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasAiHttpClient.Create, ReadAiKey,
     TAtlasIdeHost.Warnings());
-  TAtlasGhostProviders.Add(GAiGhost.Provider);
+  GAiGhostHook := TAtlasGhostProviders.Provide(AScope, GAiGhost.Provider);
+  // Das Abmelden wartet auf die laufende Anfrage (Regel 3). Der Scope löst rückwärts: erst abbrechen, dann abmelden.
+  GAiGhostCancel := TAtlasModuleHook.Own(AScope,
+    procedure
+    begin
+      if GAiGhost <> nil then
+      begin
+        GAiGhost.Cancel;
+      end;
+    end);
 end;
 
 procedure StopAiGhost;
@@ -99,8 +113,10 @@ begin
   if GAiGhost <> nil then
   begin
     // Erst die laufende Anfrage abbrechen, dann abmelden: Base wartet die Arbeit ab (Regel 3).
-    GAiGhost.Cancel;
-    TAtlasGhostProviders.Remove(GAiGhost.Provider);
+    GAiGhostCancel.Revoke;
+    GAiGhostCancel := nil;
+    GAiGhostHook.Revoke;
+    GAiGhostHook := nil;
   end;
   FreeAndNil(GAiGhost);
 end;
@@ -284,8 +300,7 @@ begin
   Result :=
     procedure
     begin
-      if not TAtlasIdeOptionsDialog.SelectNode([TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsModulesNode),
-        TAtlasModuleNodes.NameOfSwitch(ASwitch)]) then
+      if not TAtlasBaseServices.SettingsPages.ShowModulePage(ASwitch) then
       begin
         TAtlasGuard.Log('Smart CodeInsight: Seite des Moduls KI-Assistenten nicht gefunden'); // german-ok Protokoll
       end;

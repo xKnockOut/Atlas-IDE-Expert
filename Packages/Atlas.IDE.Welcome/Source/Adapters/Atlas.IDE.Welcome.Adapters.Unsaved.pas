@@ -339,7 +339,7 @@ var
   mStarted: UInt64;
   mKnown: Boolean;
 begin
-  // Eine Abfrage, die nicht binnen QueryLimitMs zurückkam, gilt als beendet.
+  // Eine Abfrage, die nicht binnen cQueryLimitMs zurückkam, gilt als beendet.
   mKnown := FQuerying.TryGetValue(AKey, mStarted);
   Result := FPage.Unsaved.Running(mKnown, mStarted, GetTickCount64);
   if not Result then
@@ -658,7 +658,7 @@ begin
   end;
 end;
 
-/// <summary>Dateien der Stashes (höchstens MaxStashes) für „Ansehen“.</summary>
+/// <summary>Dateien der Stashes (höchstens cMaxStashes) für „Ansehen“.</summary>
 function StashEntries(const ALocal: IAtlasVcsLocalWork; const ARules: IAtlasUnsavedRules;
   out AEntries: TArray<TAtlasResultEntry>): TAtlasVcsOutcome;
 var

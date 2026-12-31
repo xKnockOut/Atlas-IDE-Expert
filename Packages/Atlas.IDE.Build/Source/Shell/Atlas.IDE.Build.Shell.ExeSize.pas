@@ -4,8 +4,8 @@
 /// Größe der exe nach Units (#559) in der IDE: setzt die Dienste des Fensters „Größe der exe“
 /// (Atlas.IDE.Build.ExeSize.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 /// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform und die
-/// Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen Build des Benutzers
-/// (build.analyzeExeSize) meldet er in einer Zeile die Größe und die größte Zunahme. Nur im Hauptthread.</remarks>
+/// Meldungsansicht. Dazu der Teilnehmer an den Compile-Ereignissen (Atlas.IDE.Build.ExeSize.Adapters.Participant), der
+/// nach einem Build des Benutzers die Größe meldet. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.ExeSize;
 
 interface
@@ -32,26 +32,20 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.ExeSize.Contract,
+  Atlas.IDE.Build.ExeSize.Adapters.Participant,
   Atlas.IDE.Build.ExeSize.Providers.View,
   Atlas.IDE.Build.ExeSize.Hosting.Service,
   Atlas.IDE.Build.Shell.Settings;
 
-type
-  /// <summary>Nach einem erfolgreichen Build des Benutzers die Größe der exe melden.</summary>
-  TBuildParticipant = class(TAtlasCompileParticipant)
-  public
-    procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
-      override;
-  end;
-
 var
   GScope: IAtlasModuleScope;
   GStarted: Boolean;
-  GParticipant: TBuildParticipant;
+  GParticipant: IAtlasCompileParticipant;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -65,22 +59,10 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-/// <summary>Ein Build des Benutzers (kein Hintergrundlauf, kein Auftrag), der das Programm neu erzeugt?</summary>
-function IsUserBuild(const AProject: TAtlasCompileProject): Boolean;
+/// <summary>Einstellung build.analyzeExeSize.</summary>
+function AnalyzeWanted: Boolean;
 begin
-  Result := not AProject.Background and (AProject.RequestedBy = '') and
-    (AProject.Kind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]);
-end;
-
-{ TBuildParticipant }
-
-procedure TBuildParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
-  ADurationMs: Int64);
-begin
-  if ASucceeded and TAtlasBuildShellSettings.Current.BuildAnalyzeExeSize and IsUserBuild(AProject) then
-  begin
-    TAtlasIdeExeSize.AfterBuild(AProject.FileName, AProject.Configuration, AProject.Platform);
-  end;
+  Result := TAtlasBuildShellSettings.Current.BuildAnalyzeExeSize;
 end;
 
 { TAtlasBuildShellExeSize }
@@ -100,7 +82,7 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TBuildParticipant.Create;
+    GParticipant := TAtlasExeSizeParticipant.Create(AnalyzeWanted, TAtlasIdeExeSize.AfterBuild);
     mEvents.Add(GParticipant);
   end;
   GStarted := True;

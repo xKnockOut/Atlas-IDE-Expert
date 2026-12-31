@@ -2,7 +2,7 @@
 /// <remarks>
 /// Bilder und Anhänge im Fenster „Atlas-Issue“ (#1264):
 /// - Bilder: nur vom Server des Tokens (TAtlasIssuePreview.MayLoad), im
-///   Hintergrund über IAtlasCiDownload, höchstens MaxImages je Issue.
+///   Hintergrund über IAtlasCiDownload, höchstens cMaxImages je Issue.
 /// - Anhänge: Doppelklick lädt nach %TEMP%\Atlas\issues\&lt;Kennung&gt;\ und öffnet
 ///   mit dem zugeordneten Programm; ausführbare Dateien zeigt Atlas nur im
 ///   Explorer. Dateien anderer Server (GitHub) öffnen im Browser.</remarks>
@@ -52,13 +52,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
   /// <summary>Anhänge laden länger als eine Abfrage: das Zeitlimit der Vorschau mal diesen Faktor.</summary>
   cDownloadTimeoutFactor = 3;
 
-/// <summary>Höchstens MaxImages Adressen vom Server des Tokens, ohne Doppelte.</summary>
+/// <summary>Höchstens cMaxImages Adressen vom Server des Tokens, ohne Doppelte.</summary>
 function LoadableUrls(const AUrls: TArray<string>; const AServer: string): TArray<string>;
 var
   mUrl: string;

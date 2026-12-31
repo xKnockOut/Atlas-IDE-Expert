@@ -126,20 +126,6 @@ begin
   end;
 end;
 
-/// <summary>Ereignis-Handler und Komponentennamen AName in einer Formulardatei, über das
-/// Formularmodell (#267).</summary>
-function InForm(const AFormText, AName: string): TArray<TTextRange>;
-var
-  mModel: TFormModel;
-begin
-  mModel := TFormModel.Create(AFormText);
-  try
-    Result := mModel.Occurrences(AName);
-  finally
-    mModel.Free;
-  end;
-end;
-
 /// <summary>Stellen in ATree mit dem Namen AName, je eingestuft (#1119): Bezeichner über AClassifier.Classify,
 /// String-Literale über TextMatch. AInactive: inaktive Bereiche der Datei.</summary>
 function HitsInTree(AClassifier: TReferenceClassifier; ATree: TSyntaxTree; const AFileName, AName: string;
@@ -208,7 +194,6 @@ begin
   Result := Find(AResolver, AIndex, ATree, ASearch, TReferenceSettings.SureOnly, ACancellation);
 end;
 
-
 type
   /// <summary>Ein Lauf der Referenzsuche: Fundstellen und schon durchsuchte Dateien.</summary>
   TReferenceRun = class
@@ -224,6 +209,8 @@ type
     /// </summary>
     FKind: TIndexSymbolKind;
     FHasKind: Boolean;
+    /// <summary>Klasse des gesuchten Mitglieds; '' ohne (Typ, Routine, lokaler Name).</summary>
+    FContainer: string;
     // Listen statt Result := Result + [...]; bei vielen Treffern quadratisch.
     FLocations: TList<TReferenceLocation>;
     FSearched: TDictionary<string, Boolean>;
@@ -234,6 +221,11 @@ type
     procedure AddRanges(const AFile: string; const ARanges: TArray<TTextRange>);
     procedure AddHits(const AFile: string; const AHits: TArray<TReferenceHit>);
     procedure SearchFile(const AFileName: string);
+    /// <summary>Gehört das gesuchte Mitglied zur Formularklasse AFormClass oder einem ihrer Vorfahren (#4540)?</summary>
+    function IsFormMember(const AFormClass: string): Boolean;
+    /// <summary>Stellen im Formular AFormText (Komponenten und Handler), wenn das gesuchte Mitglied dorthin gehört.
+    /// </summary>
+    function InForm(const AFormText: string): TArray<TTextRange>;
     /// <summary>Gibt es im Index genau eine Klasse (nicht verschachtelt) namens FName?</summary>
     function UniqueClass: Boolean;
     /// <summary>Klasse FName im Kopf der Objekte (object/inherited/inline Name: TKlasse) der Formulardatei
@@ -437,6 +429,7 @@ begin
   // Deklaration, ohne erschlossene Treffer genügt das Ziel.
   FHasKind := TReferenceClassifier.SymbolOf(FResolver, FIndex, ATree, FSearch.FileName, AWanted, mSymbol);
   FKind := mSymbol.Kind;
+  FContainer := TTextNames.WithoutGenerics(mSymbol.Container);
   if FSettings.Inferred and FHasKind then
   begin
     FClassifier := TReferenceClassifier.Create(FResolver, FIndex, AWanted, mSymbol, AName, FSettings);
@@ -472,6 +465,62 @@ begin
   end;
 end;
 
+/// <summary>Erster Vorfahr der Klasse AClass im Index; '' ohne.</summary>
+function ParentClass(const AIndex: ISymbolIndex; const AClass: string): string;
+var
+  mLocation: TSymbolLocation;
+begin
+  for mLocation in AIndex.FindSymbols(AClass) do
+  begin
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (mLocation.Symbol.Ancestors <> nil) then
+    begin
+      Exit(TTextNames.WithoutGenerics(mLocation.Symbol.Ancestors[0]));
+    end;
+  end;
+  Result := '';
+end;
+
+function TReferenceRun.IsFormMember(const AFormClass: string): Boolean;
+const
+  cMaxAncestors = 32;
+var
+  mClass: string;
+  mStep: Integer;
+begin
+  Result := False;
+  mClass := AFormClass;
+  mStep := 0;
+  while not Result and (mClass <> '') and (FContainer <> '') and (mStep < cMaxAncestors) do
+  begin
+    Result := SameText(mClass, FContainer);
+    mClass := ParentClass(FIndex, mClass);
+    Inc(mStep);
+  end;
+end;
+
+function TReferenceRun.InForm(const AFormText: string): TArray<TTextRange>;
+var
+  mModel: TFormModel;
+begin
+  Result := nil;
+  // Über das Formularmodell (#267).
+  mModel := TFormModel.Create(AFormText);
+  try
+    if IsFormMember(mModel.FormClass) then
+    begin
+      Result := mModel.Occurrences(FName);
+    end
+    // Die Variable des Formulars (Form1: TForm1) heißt wie das Formular selbst.
+    else if FHasKind and (FKind = TIndexSymbolKind.Variable) and (FContainer = '') and (mModel.Document <> nil) and
+      (mModel.Document.Root <> nil) and SameText(mModel.Document.Root.Name, FName) then
+    begin
+      Result := [mModel.Document.Root.NameRange];
+    end;
+  finally
+    mModel.Free;
+  end;
+end;
+
 procedure TReferenceRun.SearchForms(const AWanted: TDefinitionTarget);
 var
   mText, mDfmName: string;
@@ -488,7 +537,7 @@ begin
   begin
     if FSearch.ReadText(mDfmName, mText) then
     begin
-      AddRanges(mDfmName, InForm(mText, FName));
+      AddRanges(mDfmName, InForm(mText));
       AddFormClass(mDfmName, mText);
     end;
   end;

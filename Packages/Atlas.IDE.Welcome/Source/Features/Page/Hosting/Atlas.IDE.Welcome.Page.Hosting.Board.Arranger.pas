@@ -1,7 +1,7 @@
 ﻿/// <summary>„Seite anpassen“ der Tafel: Leisten, Einfügelinie, Griffe und Werkzeuge der Bereiche und das
 /// Ziehen.</summary>
 /// <remarks>
-/// „Seite anpassen“ der Tafel (#767, #3096 aus Board gelöst): Leiste unter dem
+/// „Seite anpassen“ der Tafel (#767, #3096): Leiste unter dem
 /// Kopf (Stift, Layout, Spalten, „Bereich hinzufügen“, „Zurücksetzen“), Leiste
 /// „Ausgeblendet“, Einfügelinie, Griffe und Werkzeuge der Bereiche und das
 /// Ziehen. Die Ziele rechnet TAtlasWelcomeFlow.</remarks>
@@ -80,11 +80,11 @@ type
     procedure SetTarget(AColumn: Integer; const ABefore: string);
     /// <summary>Ziel der Einfügelinie.</summary>
     procedure Target(out AColumn: Integer; out ABefore: string);
-    /// <summary>Beim Ziehen: Zeiger an AScreen; setzt die EinfÃ¼gelinie und scrollt am Rand.</summary>
+    /// <summary>Beim Ziehen: Zeiger an AScreen; setzt die Einfügelinie und scrollt am Rand.</summary>
     procedure DragMove(const AScreen: TPoint);
     /// <summary>Gezogener Bereich; '' = keiner.</summary>
     function DraggedId: string;
-    /// <summary>Ziel der EinfÃ¼gelinie zurÃ¼ck auf die Vorgabe, wenn sein Bereich verschwunden ist.</summary>
+    /// <summary>Ziel der Einfügelinie zurück auf die Vorgabe, wenn sein Bereich verschwunden ist.</summary>
     procedure ForgetVanishedTarget;
     /// <summary>Leiste unter dem Kopf.</summary>
     property Bar: TAtlasArrangeStrip read FBar;

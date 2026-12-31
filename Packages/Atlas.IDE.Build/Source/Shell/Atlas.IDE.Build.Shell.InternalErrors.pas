@@ -5,9 +5,11 @@
 /// (Atlas.IDE.Build.InternalErrors.Hosting.Service) mit allem zusammen, was nur die IDE kann:
 /// - abhängige Units über den Serverbefehl atlas.unitRelations (alle Ebenen, im Hintergrund, gebunden an den Scope des
 ///   Moduls),
-/// - .dcu-Dateien, Löschen, Neubau, Neustart der IDE und Ordner für den Fehlerbericht (Shell.InternalActions),
-/// - das Gedächtnis der Schritte je Projekt in %LOCALAPPDATA%\Atlas\internal-fixes.txt, die Einstellung
-///   build.internalErrorHelp und die Meldungsansicht.
+/// - .dcu-Dateien und Löschen (Shell.DcuFiles), Neubau (Shell.BuildJobs) und Neustart der IDE
+///   (Atlas.IDE.Build.InternalErrors.Hosting.Restart),
+/// - Fehlerbericht und Gedächtnis der Schritte je Projekt in %LOCALAPPDATA%\Atlas
+///   (Atlas.IDE.Build.InternalErrors.Providers.Files), der Bericht im Explorer geöffnet,
+/// - die Einstellung build.internalErrorHelp und die Meldungsansicht.
 /// Dazu meldet der Teil den Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder
 /// gelöst (Regel 4). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.InternalErrors;
@@ -35,25 +37,31 @@ type
 implementation
 
 uses
+  Winapi.Windows,
+  Winapi.ShellAPI,
   System.SysUtils,
+  System.IOUtils,
+  ToolsAPI,
+  Atlas.Text.AppData,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Registration.Contract,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Build.InternalErrors.Contract,
+  Atlas.IDE.Build.InternalErrors.Hosting.Restart,
   Atlas.IDE.Build.InternalErrors.Hosting.Service,
   Atlas.IDE.Build.InternalErrors.Providers.Dependents,
-  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.InternalErrors.Providers.Files,
+  Atlas.IDE.Build.Shell.BuildJobs,
+  Atlas.IDE.Build.Shell.DcuFiles,
   Atlas.IDE.Build.Shell.Settings;
 
 const
-  /// <summary>Name der Funktion im Protokoll.</summary>
-  cProtocolName = 'Hilfe bei internen Compilerfehlern'; // german-ok Protokoll
   cUnitRelations = 'atlas.unitRelations';
   cTimeoutMs = 20000;
 
@@ -85,22 +93,63 @@ begin
       end);
 end;
 
-function LoadMemory: string;
+/// <summary>Neubau als Schritt der Hilfe: Der Auftraggeber sagt dem Hörer, dass bei einem Fehler kein neuer Dialog
+/// kommen soll.</summary>
+function RebuildStep(const AProject: TAtlasCompileProject; AClean: Boolean; out AReason: string): Boolean;
 begin
-  if not TAtlasDataFile.TryRead(TAtlasBuildShellInternalActions.MemoryFile, Result) then
+  Result := TAtlasBuildShellJobs.Rebuild(AProject, AClean, cAtlasInternalFixRequestedBy, AReason);
+end;
+
+procedure OpenFolder(const AFolder: string);
+begin
+  ShellExecute(0, 'open', 'explorer.exe', PChar('"' + AFolder + '"'), nil, SW_SHOWNORMAL);
+end;
+
+/// <summary>Hat ein geöffnetes Modul ungespeicherte Änderungen?</summary>
+function AnyModified(const AServices: IOTAModuleServices): Boolean;
+var
+  mIndex, mFile: Integer;
+  mModule: IOTAModule;
+begin
+  Result := False;
+  for mIndex := 0 to AServices.ModuleCount - 1 do
   begin
-    Result := '';
+    mModule := AServices.Modules[mIndex];
+    for mFile := 0 to mModule.ModuleFileCount - 1 do
+    begin
+      Result := Result or mModule.ModuleFileEditors[mFile].Modified;
+    end;
   end;
 end;
 
-procedure SaveMemory(AText: string);
+/// <summary>Schritt „IDE neu starten“ mit den geöffneten Dateien der IDE; False auch ohne die Dienste der IDE.
+/// </summary>
+function RestartIde(const AProject: string): Boolean;
+var
+  mModules: IOTAModuleServices;
+  mFiles: TAtlasInternalOpenFiles;
 begin
-  try
-    TAtlasDataFile.Write(TAtlasBuildShellInternalActions.MemoryFile, AText);
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(cProtocolName, E);
+  Result := False;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    Exit;
   end;
+  mFiles.AnyModified :=
+    function: Boolean
+    begin
+      Result := AnyModified(mModules);
+    end;
+  mFiles.SaveAll :=
+    procedure
+    begin
+      mModules.SaveAll;
+    end;
+  mFiles.GroupFile :=
+    function: string
+    begin
+      Result := TAtlasIdeFiles.GroupFile;
+    end;
+  Result := TAtlasInternalRestarter.Restart(AProject, mFiles);
 end;
 
 { TAtlasBuildShellInternalErrors }
@@ -115,11 +164,11 @@ begin
   GScope := AScope;
   mServices := Default(TAtlasInternalErrorServices);
   mServices.Dependents := AskDependents;
-  mServices.ListDcus := TAtlasBuildShellInternalActions.ListDcus;
-  mServices.DeleteFile := TAtlasBuildShellInternalActions.RemoveFile;
-  mServices.Rebuild := TAtlasBuildShellInternalActions.Rebuild;
-  mServices.Restart := TAtlasBuildShellInternalActions.Restart;
-  mServices.MakeReport := TAtlasBuildShellInternalActions.MakeReport;
+  mServices.ListDcus := TAtlasBuildShellDcuFiles.ListDcus;
+  mServices.DeleteFile := TAtlasBuildShellDcuFiles.RemoveFile;
+  mServices.Rebuild := RebuildStep;
+  mServices.Restart := RestartIde;
+  mServices.Files := TAtlasInternalFiles.Create(TPath.Combine(TAppData.Local, 'Atlas'), OpenFolder);
   mServices.CompilerVersion :=
     function: string
     begin
@@ -130,8 +179,6 @@ begin
     begin
       Result := TAtlasBuildShellSettings.Current.BuildInternalErrorHelp;
     end;
-  mServices.LoadMemory := LoadMemory;
-  mServices.SaveMemory := SaveMemory;
   mServices.Message := HostMessage;
   TAtlasIdeInternalErrors.Install(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.

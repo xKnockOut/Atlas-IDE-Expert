@@ -4,6 +4,10 @@ unit Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 interface
 
+uses
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
+
 type
 {$SCOPEDENUMS ON}
   /// <summary>Warum ein Ordner vorgeschlagen wird.</summary>
@@ -25,23 +29,34 @@ type
     Checked: Boolean;
   end;
 
-  /// <summary>Regeln für „Vorschlagen …“: Funde sammeln, Gruppen und Repositorys lesen; ohne eigenen Zustand.
-  /// </summary>
+  /// <summary>Arbeitskopie zu einem Ordner; nil ohne. Läuft im Hintergrund.</summary>
+  TAtlasTrackerVcsLookup = reference to function(const AFolder: string): IAtlasVersionControl;
+
+  /// <summary>Was „Prüfen“ zu einem Ordner meldet.</summary>
+  TAtlasTrackerPathState = record
+    /// <summary>Geprüfter Ordner.</summary>
+    Folder: string;
+    /// <summary>Art der Versionsverwaltung; None = keine Arbeitskopie.</summary>
+    Kind: TAtlasVcsKind;
+    /// <summary>Branch, ohne Branch die kurze Revision; '' unbekannt.</summary>
+    Branch: string;
+  end;
+
+  /// <summary>„Prüfen“ und „Vorschlagen …“ für die Ordner einer Projektzuordnung; ohne eigenen Zustand, daher auch im
+  /// Hintergrund. Die Versionsverwaltung und die Liste „Wieder öffnen“ bringt der Aufrufer mit.</summary>
   IAtlasTrackerPathSuggestions = interface
-    ['{E2E703CB-F1CE-45B6-B4C8-69FE519199E2}']
+    ['{8C1E6F0B-2D54-4B7E-9A43-6E0F7B1D25C9}']
     /// <summary>Gilt AProject (Tracker-Projekt der Zeile) als GitHub "owner/repo"?</summary>
     function IsOwnerRepo(const AProject: string): Boolean;
     /// <summary>Pfad einer .dproj bzw. .groupproj aus einem Wert der Liste „Wieder öffnen“ der IDE; '' ohne.</summary>
     function RecentProjectOf(const AValue: string): string;
-    /// <summary>Projekte aus dem Text AText der Gruppe AGroupFile, absolut zu deren Ordner.</summary>
-    function GroupProjects(const AGroupFile, AText: string): TArray<string>;
-    /// <summary>Ordner AFolder mit Art, Grund und Beleg anhängen, wenn er weder schon in AList noch in AKnown
-    /// (schon hinterlegt) steht.</summary>
-    procedure Add(var AList: TArray<TAtlasTrackerPathSuggestion>; const AFolder, AKind: string;
-      AReason: TAtlasTrackerPathReason; const ADetail: string; const AKnown: TArray<string>);
-    /// <summary>Git-Arbeitskopie des Projekts AProject anhängen, wenn deren origin auf AOwnerRepo zeigt.</summary>
-    procedure AddOrigin(var AList: TArray<TAtlasTrackerPathSuggestion>; const AProject, AOwnerRepo, AKind: string;
-      const AKnown: TArray<string>);
+    /// <summary>„Prüfen“: Art und Branch der Arbeitskopie AFolder.</summary>
+    function Check(const AFolder: string; const AVcs: TAtlasTrackerVcsLookup): TAtlasTrackerPathState;
+    /// <summary>„Vorschlagen …“: Funde zur Zeile AMapping an AFound anhängen, ohne die schon hinterlegten Ordner.
+    /// ARecent: zuletzt geöffnete Projekte, nur bei "owner/repo" gefragt. Bricht eine unlesbare Datei die Suche ab,
+    /// steht in AFound, was bis dahin gefunden wurde.</summary>
+    procedure Search(const AMapping: TAtlasTrackerProjectMapping; const ARecent: TArray<string>;
+      const AVcs: TAtlasTrackerVcsLookup; var AFound: TArray<TAtlasTrackerPathSuggestion>);
   end;
 
 implementation

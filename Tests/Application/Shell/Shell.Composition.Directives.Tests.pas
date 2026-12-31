@@ -6,14 +6,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.Directives;
 
 type
   [TestFixture]
   TShellDirectivesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FDirectives: TShellDirectives;
   public
     [Setup]
@@ -63,14 +63,14 @@ end;
 
 procedure TShellDirectivesTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
   FDirectives := TShellDirectives.Create(FRegistry);
 end;
 

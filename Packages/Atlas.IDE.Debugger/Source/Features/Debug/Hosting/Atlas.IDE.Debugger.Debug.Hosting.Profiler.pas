@@ -5,7 +5,7 @@
 /// die Läufe:
 ///   - „Mit Profil ausführen“ (RunWithProfile): aktives Projekt bei Bedarf
 ///     übersetzen, ohne Debugger mit seinen Startoptionen starten
-///     (TAtlasIdeLaunchProcesses) und atlas.server.profilerStart mit der Kennung.
+///     (IAtlasDebugLaunchLogic.StartProgram) und atlas.server.profilerStart mit der Kennung.
 ///   - „Profil starten/beenden“ (Toggle): während eines Laufs
 ///     atlas.server.profilerStop, sonst atlas.server.profilerStart für das gerade debuggte
 ///     Programm.
@@ -135,7 +135,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
   Atlas.Plugin.Calls.Optional,
@@ -350,8 +349,8 @@ begin
   begin
     mOptions := Default(TAtlasStartOptions);
   end;
-  ATarget.ProcessId := TAtlasIdeLaunchProcesses.Start(ATarget.ProgramName, mOptions.Parameters, mOptions.WorkingDir,
-    TAtlasStartProfiles.DecodeEnvironment(mOptions.Environment));
+  ATarget.ProcessId := TAtlasDebugLaunchSlot.Get.StartProgram(ATarget.ProgramName, mOptions.Parameters,
+    mOptions.WorkingDir, mOptions.Environment);
   Result := ATarget.ProcessId <> 0;
   if not Result then
   begin

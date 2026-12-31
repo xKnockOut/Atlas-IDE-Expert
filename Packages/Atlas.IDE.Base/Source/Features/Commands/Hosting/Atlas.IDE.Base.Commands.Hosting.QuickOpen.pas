@@ -252,11 +252,11 @@ begin
     begin
       Continue;
     end;
-    ASources.ProjectFiles := ASources.ProjectFiles + [mInfo.FileName];
-    if mInfo.FormName <> '' then
-    begin
-      ASources.ProjectFiles := ASources.ProjectFiles + [ChangeFileExt(mInfo.FileName, '.dfm')];
-    end;
+    ASources.ProjectFiles := ASources.ProjectFiles + TAtlasQuickOpen.ModuleFiles(mInfo.FileName, mInfo.FormName,
+      function(AFileName: string): Boolean
+      begin
+        Result := FileExists(AFileName);
+      end);
     ASources.Folders := ASources.Folders + [ExtractFileDir(mInfo.FileName)];
   end;
   ASources.Folders := ASources.Folders + [mFolder];

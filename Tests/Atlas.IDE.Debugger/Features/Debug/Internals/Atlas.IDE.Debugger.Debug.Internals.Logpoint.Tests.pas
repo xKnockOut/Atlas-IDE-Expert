@@ -39,6 +39,12 @@ type
     /// <summary>Meldung und Wert werden eine Zeile; fremde Zeilen bleiben.</summary>
     [Test]
     procedure MergesMessageAndValue;
+    /// <summary>Meldung und Ausdruck werden wieder zur Vorlage, ohne Präfix und Ort, Klammern verdoppelt.</summary>
+    [Test]
+    procedure TemplateFromBreakpoint;
+    /// <summary>Ort aus Dateiname ohne Ordner und Zeile ab 1.</summary>
+    [Test]
+    procedure PlaceShowsFileAndLine;
     /// <summary>Wert aus der Ausdruckszeile der IDE.</summary>
     [Test]
     procedure ReadsValue;
@@ -176,6 +182,23 @@ begin
   finally
     mMerger.Free;
   end;
+end;
+
+procedure TAtlasLogpointTests.TemplateFromBreakpoint;
+var
+  mPlan: TAtlasLogpointPlan;
+begin
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('Kunde {{neu}}: {Kunde.Name}!'), '[LOG]', 'Kunde.pas:12', '', 0);
+  Assert.AreEqual('Kunde {{neu}}: {Kunde.Name}!',
+    TAtlasLogpoints.TemplateOf(mPlan.LogMessage, mPlan.EvalExpression, '[LOG]'));
+  Assert.AreEqual('Start', TAtlasLogpoints.TemplateOf('[log] Start · Kunde.pas:12', '', '[LOG]'));
+  Assert.AreEqual('Wert {{0}}', TAtlasLogpoints.TemplateOf('Wert {0}', '', ''), 'ohne Ausdruck nur Text');
+  Assert.AreEqual('Wert', TAtlasLogpoints.TemplateOf('Wert', 'Summe', ''), 'ohne Platz für den Wert');
+end;
+
+procedure TAtlasLogpointTests.PlaceShowsFileAndLine;
+begin
+  Assert.AreEqual('Kunde.pas:12', TAtlasLogpoints.PlaceOf('Src' + PathDelim + 'Kunde.pas', 11));
 end;
 
 procedure TAtlasLogpointTests.ReadsValue;

@@ -1,7 +1,8 @@
 ﻿/// <summary>Prüfungen der Seite Issue-Tracker: Verbindung, Werte vom Tracker und Testabfrage.</summary>
 /// <remarks>
-/// Setzt IAtlasTrackerSettingsPlan um; das Rechnen liegt in Verbindungen, Ablauf und
-/// Testabfrage des Features.</remarks>
+/// Setzt IAtlasTrackerSettingsPlan um: Verbindung prüfen, Werte laden und Abfrage testen über Verbindungen, Ablauf und
+/// Testabfrage des Features. Tokenstand, Tracker für die Werte und Protokollzeilen bestimmt diese Unit
+/// selbst.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.SettingsPlan;
 
 interface
@@ -10,6 +11,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryTest,
   Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
@@ -27,6 +29,9 @@ type
     /// <inheritdoc/>
     function ValuesTarget(const ATarget: TAtlasTrackerTarget; ATeamConfigured: Boolean;
       const ATeam: TAtlasTrackerTarget): TAtlasTrackerTarget;
+    /// <inheritdoc/>
+    function QueryTarget(const AConnections: TArray<TAtlasTrackerConnection>; const AQuery: TAtlasTrackerQuery;
+      out ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     function TeamName(const AProject: string): string;
     /// <inheritdoc/>
@@ -57,6 +62,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
+  Atlas.IDE.Tracker.Issues.Internals.Queries,
   Atlas.IDE.Tracker.Issues.Internals.QueryTest,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Workflow;
@@ -103,6 +109,12 @@ begin
   begin
     Result := ATeam;
   end;
+end;
+
+function TAtlasTrackerSettingsPlan.QueryTarget(const AConnections: TArray<TAtlasTrackerConnection>;
+  const AQuery: TAtlasTrackerQuery; out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := TAtlasTrackerQueries.TargetOf(AConnections, AQuery, ATarget);
 end;
 
 function TAtlasTrackerSettingsPlan.TeamName(const AProject: string): string;

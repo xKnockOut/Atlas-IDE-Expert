@@ -446,7 +446,7 @@ $TokenAllowedLocal = @{
 $AllowedJsonFormLocal = @{
     'Atlas.IDE.Search.Query.Internals.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
-    'Mcp.Internals.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
+    'Mcp.Internals.Arguments:TMcpArgs.OptionalString'                 = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Atlas.Common.Semantics.DocumentCommands:TDocumentCommands.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
     'Atlas.Common.Semantics.DocumentCommands:TDocumentCommands.Count'  = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
     'Lsp.Providers.Baseline.Tests:NumberAt'                           = 'Pfad mit Punkten (FindValue), prüft den Typ mit Assert'
@@ -922,6 +922,8 @@ function Test-RoleImport($Source, $Target) {
     }
     if ($Source.Role -eq 'Host') {
         $kind = (Get-TargetView $Target 1).Kind
+        # Hosted-Features von Base sieht ein Modul nie; seine Verträge mit Base liegen in Base.Foundation.
+        if ($Target.Hosted -and $Target.Package -ne $Source.Package) { return $false }
         if ($Target.Hosted) { return $HostedAllowed[$Source.HostRole] -contains $kind }
         return $HostAllowed[$Source.HostRole] -contains $kind
     }
@@ -941,7 +943,8 @@ function Get-RoleDescription($Source, $Target) {
     if ($Target.Package -ne '' -and -not ($Source.Package -ne '' -and (Test-SameHost $Source $Target))) {
         return "Fachcode-Package $($Target.PackageName) aus $(Get-RoleName $Source)"
     }
-    if ($Target.Hosted -and $Source.Role -ne 'Host' -and -not ($Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature)) {
+    $foreignHost = $Source.Role -eq 'Host' -and $Target.Package -ne $Source.Package
+    if ($Target.Hosted -and ($Source.Role -ne 'Host' -or $foreignHost) -and -not ($Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature)) {
         return "fremdes Hosted-Feature $($Target.Display) aus $(Get-RoleName $Source)"
     }
     $kind = 'fremde'
@@ -1660,8 +1663,8 @@ foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages') -Recurse -Fil
 # Rollen Adapters und Providers (#1443): Wer ein Interface eines anderen Features implementiert, ist ein Adapter
 # und nimmt es aus dessen Contract; Providers implementieren den eigenen Contract. Verträge zwischen Modulen
 # (Atlas.IDE.Base.Foundation.*) zählen als fremder Contract jedes Moduls, auch für die Composition: Modulklassen stehen in
-# Atlas.IDE.<Modul>.Adapters.Module. Hosting und Host-Units (Shell, Foundation …) setzen zusammen und sind
-# ausgenommen, Regel 4 (Interface im Contract) gilt auch für sie.
+# Atlas.IDE.<Modul>.Adapters.Module. Hosting und Host-Units der Packages (Shell, Foundation …) setzen zusammen und sind
+# ausgenommen, Regel 4 (Interface im Contract) gilt auch für sie. Die Shell der Anwendung ist nicht ausgenommen.
 # Bekannte Altfälle stehen in Tools/AdapterRoles.known.txt; neue sind Fehler, behobene müssen dort raus.
 $AdapterRolesFile = Join-Path $Root 'Tools/AdapterRoles.known.txt'
 
@@ -1787,6 +1790,10 @@ function Get-AdapterRoleFindings([string] $BaseDir) {
             elseif ($own.Role -in @('Root', 'Internals', 'Contract', 'Composition') -and -not $same) {
                 $findings += [pscustomobject]@{ Key = "adapter-name $suffix"
                     Text = "${where}: $what – fremdes Feature, gehört in eine Unit $ownFeature.Adapters.*" }
+            }
+            elseif ($unit.Name -match '^(?i)Shell(\.|$)' -and (Test-ContractUnit $item.Home)) {
+                $findings += [pscustomobject]@{ Key = "shell-adapter $suffix"
+                    Text = "${where}: $what – die Shell setzt nur zusammen, gehört in einen Host-Adapter Adapters.*" }
             }
         }
     }

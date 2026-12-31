@@ -23,7 +23,8 @@ type
     function Text: string;
     /// <summary>Zeile „implementation“; ohne sie Length(Lines).</summary>
     function ImplementationLine: Integer;
-    /// <summary>Zeilen der Klassendeklaration AFormClass: von „= class“ bis „end;“.</summary>
+    /// <summary>Zeilen der Klassendeklaration AFormClass: von „= class“ bis „end;“, ohne Vorwärtsdeklaration
+    /// „= class;“.</summary>
     function FindClass(const AFormClass: string; out AFirst, ALast: Integer): Boolean;
     /// <summary>Zeilen der Methode AFormClass.AName im Implementierungsteil ohne Leerzeilen am Ende.</summary>
     function FindBody(const AFormClass, AName: string; out AFirst, ALast: Integer): Boolean;
@@ -31,6 +32,9 @@ type
     /// in der Reihenfolge der Unit. Für viele Namen statt FindBody je Name (das läuft jedes Mal über die ganze
     /// Unit).</summary>
     function Bodies(const AFormClass: string): TArray<TAtlasFormBody>;
+    /// <summary>Letzte Zeile des Kopfs oder der Deklaration, die in AFirst beginnt: die mit dem „;“ hinter der
+    /// Parameterliste. Ohne Abschluss AFirst.</summary>
+    function HeadEnd(AFirst: Integer): Integer;
     /// <summary>Feld „edtName: TEdit;“ bzw. Methode „procedure X(...);“: Name; sonst ''.</summary>
     class function MemberName(const ALine: string; out AIsMethod: Boolean): string; static;
     /// <summary>Beginnt hier etwas Neues auf oberster Ebene (Methode, Abschnitt, „{ TKlasse }“)?</summary>
@@ -43,7 +47,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PascalScan;
 
 const
   cCrLf = #13#10;
@@ -82,7 +87,8 @@ begin
   ALast := -1;
   for mIndex := 0 to ImplementationLine - 1 do
   begin
-    if (AFirst < 0) and StartsText(AFormClass + ' = class', Lines[mIndex].Trim) then
+    if (AFirst < 0) and StartsText(AFormClass + ' = class', Lines[mIndex].Trim) and
+      not StartsText(AFormClass + ' = class;', Lines[mIndex].Trim) then
     begin
       AFirst := mIndex;
     end
@@ -215,6 +221,51 @@ begin
   finally
     mList.Free;
   end;
+end;
+
+/// <summary>Steht in ALine ein „;“ außerhalb von Klammern? ADepth ist die Klammertiefe davor bzw. danach.</summary>
+function EndsHead(const ALine: string; var ADepth: Integer): Boolean;
+var
+  mIndex, mNext: Integer;
+begin
+  mIndex := 1;
+  while mIndex <= Length(ALine) do
+  begin
+    mNext := TPascalScan.SkipNoise(ALine, mIndex);
+    if mNext > mIndex then
+    begin
+      mIndex := mNext;
+      Continue;
+    end;
+    case ALine[mIndex] of
+      '(', '[':
+        Inc(ADepth);
+      ')', ']':
+        Dec(ADepth);
+      ';':
+        if ADepth <= 0 then
+        begin
+          Exit(True);
+        end;
+    end;
+    Inc(mIndex);
+  end;
+  Result := False;
+end;
+
+function TAtlasFormUnit.HeadEnd(AFirst: Integer): Integer;
+var
+  mIndex, mDepth: Integer;
+begin
+  mDepth := 0;
+  for mIndex := AFirst to High(Lines) do
+  begin
+    if EndsHead(Lines[mIndex], mDepth) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := AFirst;
 end;
 
 class function TAtlasFormUnit.MemberName(const ALine: string; out AIsMethod: Boolean): string;

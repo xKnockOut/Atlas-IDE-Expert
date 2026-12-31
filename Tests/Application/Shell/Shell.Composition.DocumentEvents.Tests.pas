@@ -42,7 +42,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
   Core.CrashCases,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.FileChanges;
 
 const
@@ -68,7 +68,7 @@ begin
   Result := nil;
 end;
 
-function NoCompile: TShellCompileHost;
+function NoCompile: TCoreCompileHost;
 begin
   Result := nil;
 end;

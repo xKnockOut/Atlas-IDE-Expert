@@ -1,26 +1,21 @@
 ﻿unit Shell.Composition.Sources.Tests;
 
-// Datenquellen der Übersichten: ohne Arbeitsbereich keine Quelle, mit einem Arbeitsbereich Wurzel und Titel des
-// Ordners für Metriken, Architektur, Abfragen und Unit-Beziehungen.
+// Datenquellen als Funktionen der Features: Jede reicht das Ergebnis aus Core.Workspace.Sources durch, ohne
+// Arbeitsbereich keine Quelle, sonst Wurzel und Titel des Ordners.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Core.Workspace,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Atlas.Tests.WorkspaceSources,
   Shell.Composition.Sources;
 
 type
   [TestFixture]
   TShellSourcesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FBench: TWorkspaceSourcesBench;
     FSources: TShellSources;
-    FRoot: string;
-    procedure AddWorkspace;
   public
     [Setup]
     procedure Setup;
@@ -33,12 +28,6 @@ type
     /// <summary>Ein Arbeitsbereich ohne geladenes Projekt: Wurzel und Name des Ordners.</summary>
     [Test]
     procedure SingleWorkspaceMetrics;
-    /// <summary>Architektur im Umfang „project“ übernimmt Wurzel, Titel und Umfang.</summary>
-    [Test]
-    procedure SingleWorkspaceArchitecture;
-    /// <summary>Abfragen und Unit-Beziehungen nehmen den einzigen Arbeitsbereich.</summary>
-    [Test]
-    procedure SingleWorkspaceQueryAndRelations;
     /// <summary>Begründungen und Code Lens ohne Arbeitsbereich: Einstellungen ohne Ordner bzw. Vorgaben.</summary>
     [Test]
     procedure DefaultsWithoutWorkspace;
@@ -48,11 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
-  System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Hotspots.Service,
@@ -60,83 +45,20 @@ uses
   Atlas.Common.Query.Contract,
   Lsp.Contract.Metrics,
   Atlas.Common.Semantics.Rationale,
-  Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.Providers.StreamTransport,
-  Atlas.Common.Architecture.Contract,
-  Core.Workspace.Setup,
-  Shell.Composition.Platform;
-
-function NoText(const AFileName: string; out AText: string): Boolean;
-begin
-  AText := '';
-  Result := False;
-end;
-
-function NoSelection(const AOrigin: string): string;
-begin
-  Result := '';
-end;
-
-function NoActive: string;
-begin
-  Result := '';
-end;
-
-function NoLanguageLevel(const AUri: string): string;
-begin
-  Result := '';
-end;
-
-function NoUnit(const AUnitName: string): Boolean;
-begin
-  Result := False;
-end;
+  Atlas.Common.Architecture.Contract;
 
 { TShellSourcesTests }
 
-procedure TShellSourcesTests.AddWorkspace;
-begin
-  FRegistry.Add(TCoreWorkspace.Create(FRoot, 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
-    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories)));
-end;
-
 procedure TShellSourcesTests.Setup;
-var
-  mRegistry: TShellWorkspaceRegistryServices;
-  mServices: TShellSourcesServices;
-  mIndex: ISymbolIndex;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
-  mRegistry.Logger := TLogger.Create;
-  mRegistry.SelectedProject := NoSelection;
-  mRegistry.ActiveProject := NoActive;
-  mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
-  mIndex := TSymbolIndex.Create;
-  mServices := Default(TShellSourcesServices);
-  mServices.Workspaces := FRegistry;
-  mServices.Settings := FSettings;
-  mServices.Index :=
-    function: ISymbolIndex
-    begin
-      Result := mIndex;
-    end;
-  mServices.EnsureUnit := NoUnit;
-  mServices.ReadText := NoText;
-  mServices.ActiveProject := NoActive;
-  FSources := TShellSources.Create(mServices);
-  FRoot := TPath.Combine(TPath.GetTempPath, 'AtlasSources');
+  FBench := TWorkspaceSourcesBench.Create;
+  FSources := TShellSources.Create(FBench.Services);
 end;
 
 procedure TShellSourcesTests.TearDown;
 begin
   FreeAndNil(FSources);
-  FreeAndNil(FSettings);
-  FreeAndNil(FRegistry);
-  FRoot := '';
+  FreeAndNil(FBench);
 end;
 
 procedure TShellSourcesTests.NoWorkspaceNoSource;
@@ -171,35 +93,12 @@ var
   mSettings: TServerSettings;
   mRoot: string;
 begin
-  AddWorkspace;
+  FBench.AddWorkspace;
   Assert.IsTrue(FSources.MetricsSource()('', False, mMetrics));
-  Assert.AreEqual(FRoot, mMetrics.Root);
+  Assert.AreEqual(FBench.Root, mMetrics.Root);
   Assert.AreEqual('Ordner', mMetrics.Title);
   Assert.IsTrue(FSources.QuerySettings()('', mSettings, mRoot));
-  Assert.AreEqual(FRoot, mRoot);
-end;
-
-procedure TShellSourcesTests.SingleWorkspaceArchitecture;
-var
-  mArchitecture: TArchitectureRequest;
-  mSettings: TServerSettings;
-begin
-  AddWorkspace;
-  Assert.IsTrue(FSources.ArchitectureSource()('', 'project', mArchitecture, mSettings));
-  Assert.AreEqual('project', mArchitecture.Scope);
-  Assert.AreEqual(FRoot, mArchitecture.Root);
-  Assert.AreEqual('Ordner', mArchitecture.Title);
-end;
-
-procedure TShellSourcesTests.SingleWorkspaceQueryAndRelations;
-var
-  mQuery: TQuerySource;
-  mRelations: TUsesGraphOptions;
-begin
-  AddWorkspace;
-  Assert.IsTrue(FSources.QuerySource()(mQuery));
-  mRelations := FSources.UnitRelationsOptions()(TPath.Combine(FRoot, 'A.pas'));
-  Assert.AreEqual(FRoot, mRelations.Root);
+  Assert.AreEqual(FBench.Root, mRoot);
 end;
 
 procedure TShellSourcesTests.DefaultsWithoutWorkspace;
@@ -207,7 +106,7 @@ var
   mRationale: TRationaleOptions;
 begin
   mRationale := FSources.RationaleOptions()('file:///C:/A.pas');
-  Assert.AreEqual(TRationaleOptions.FromSettings(FSettings.Loose, '').Enabled, mRationale.Enabled);
+  Assert.AreEqual(TRationaleOptions.FromSettings(FBench.Settings.Loose, '').Enabled, mRationale.Enabled);
   Assert.AreEqual('', mRationale.AdrFolder);
 end;
 

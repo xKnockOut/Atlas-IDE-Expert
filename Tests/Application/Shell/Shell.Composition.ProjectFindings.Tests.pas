@@ -12,7 +12,7 @@ uses
   Atlas.Common.Index.Contract,
   Adapters.Checks.ProjectFindings,
   Core.Workspace,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   /// <summary>Server mit eigenem Index über die Projekte im Ordner AFolder.</summary>
@@ -20,7 +20,7 @@ type
   private
     FFolder: string;
     FIndex: ISymbolIndex;
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FIdeTypes: string;
     FSelected: string;
     /// <summary>Zahl der fertigen Indexaufbauten.</summary>
@@ -130,7 +130,8 @@ uses
   Shell.Composition.Platform,
   Shell.Composition.ProjectFindings,
   Atlas.Tests.TempFolder,
-  Atlas.Tests.Wait;
+  Atlas.Tests.Wait,
+  Core.ProjectFindings.Sources;
 
 const
   cIndexMs = 10000;
@@ -177,17 +178,17 @@ end;
 
 constructor TFindingsServer.Create(const AFolder: string);
 var
-  mServices: TShellWorkspaceRegistryServices;
+  mServices: TCoreWorkspaceRegistryServices;
 begin
   inherited Create;
   FFolder := AFolder;
   FIndex := TSymbolIndex.Create;
-  mServices := Default(TShellWorkspaceRegistryServices);
+  mServices := Default(TCoreWorkspaceRegistryServices);
   mServices.Logger := TLogger.Create;
   mServices.SelectedProject := SelectedProject;
   mServices.ActiveProject := NoActive;
   mServices.ReadText := ReadFromDisk;
-  FRegistry := TShellWorkspaceRegistry.Create(mServices);
+  FRegistry := TCoreWorkspaceRegistry.Create(mServices);
 end;
 
 destructor TFindingsServer.Destroy;
@@ -229,11 +230,11 @@ end;
 
 function TFindingsServer.NewStore: IProjectFindingsCache;
 var
-  mServices: TShellProjectFindingsServices;
+  mServices: TCoreProjectFindingsServices;
 begin
-  mServices := Default(TShellProjectFindingsServices);
+  mServices := Default(TCoreProjectFindingsServices);
   mServices.Logger := TLogger.Create;
-  mServices.Source := TShellProjectFindingsSource.OfRegistry(FRegistry);
+  mServices.Source := TCoreProjectFindingsSource.OfRegistry(FRegistry);
   mServices.Index :=
     function: ISymbolIndex
     begin

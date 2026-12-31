@@ -24,6 +24,10 @@ type
     procedure RemovesKeyWithItsComma;
     [Test]
     procedure RemovesFirstAndOnlyKey;
+    /// <summary>Entfernt ein mittleres Glied hinter einem Zeilenkommentar: Das Komma bleibt vor dem Kommentar
+    /// (#4548).</summary>
+    [Test]
+    procedure RemovesMiddleKeyBehindLineComment;
     [Test]
     procedure ReadsValuesThroughComments;
     [Test]
@@ -111,6 +115,22 @@ procedure TAtlasJsonTextTests.RemovesFirstAndOnlyKey;
 begin
   Assert.AreEqual('{ "b": 2 }', TAtlasJsonText.Remove('{ "a": 1, "b": 2 }', 'a'));
   Assert.AreEqual('{}', TAtlasJsonText.Remove('{ "a": 1 }', 'a'));
+end;
+
+procedure TAtlasJsonTextTests.RemovesMiddleKeyBehindLineComment;
+const
+  cBefore = '{' + cLB + '  "a": 1,' + cLB + '  // zu b' + cLB + '  "b": 2,' + cLB + '  "c": 3' + cLB + '}' + cLB;
+  cBeside = '{' + cLB + '  "a": 1, // zu a' + cLB + '  "b": 2,' + cLB + '  "c": 3' + cLB + '}' + cLB;
+  cLast = '{' + cLB + '  "a": 1, // zu a' + cLB + '  "b": 2' + cLB + '}' + cLB;
+begin
+  Assert.AreEqual(cBefore.Replace(cLB + '  "b": 2,', ''), TAtlasJsonText.Remove(cBefore, 'b'));
+  Assert.AreEqual(cBeside.Replace(cLB + '  "b": 2,', ''), TAtlasJsonText.Remove(cBeside, 'b'));
+  // Folgt in derselben Zeile noch etwas, bleibt der Umbruch, sonst geriete es in den Kommentar davor.
+  Assert.AreEqual('{ "a": 1, // x' + cLB + '  "c": 3 }',
+    TAtlasJsonText.Remove('{ "a": 1, // x' + cLB + '  "b": 2, "c": 3 }', 'b'));
+  Assert.AreEqual('{ "a": 1 // x' + cLB + '  }', TAtlasJsonText.Remove('{ "a": 1, // x' + cLB + '  "b": 2 }', 'b'));
+  // Letztes Glied: Dann fällt das Komma des Vorgängers weg.
+  Assert.AreEqual(cLast.Replace('1,', '1').Replace(cLB + '  "b": 2', ''), TAtlasJsonText.Remove(cLast, 'b'));
 end;
 
 procedure TAtlasJsonTextTests.ReadsValuesThroughComments;

@@ -177,6 +177,21 @@ begin
   Result := mPrevious[Length(B)];
 end;
 
+/// <summary>Folgt auf den Kommentar AIndex noch Code in seiner letzten Zeile? Weitere Kommentare zählen nicht.
+/// </summary>
+function CodeFollows(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+var
+  mNext: Integer;
+begin
+  mNext := AIndex + 1;
+  while (mNext <= High(ATokens)) and (ATokens[mNext].Kind = TPascalTokenKind.Comment) and
+    (ATokens[mNext].StartPos.Line = ATokens[AIndex].EndPos.Line) do
+  begin
+    Inc(mNext);
+  end;
+  Result := (mNext <= High(ATokens)) and (ATokens[mNext].StartPos.Line = ATokens[AIndex].EndPos.Line);
+end;
+
 { TSuppressions }
 
 constructor TSuppressions.Create(const ATokens: TArray<TPascalToken>);
@@ -214,6 +229,10 @@ begin
       if mLastCodeLine = ATokens[I].StartPos.Line then
       begin
         mEntry.TargetLine := ATokens[I].StartPos.Line;
+      end
+      else if CodeFollows(ATokens, I) then
+      begin
+        mEntry.TargetLine := ATokens[I].EndPos.Line;
       end
       else
       begin

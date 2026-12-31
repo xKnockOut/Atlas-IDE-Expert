@@ -16,7 +16,7 @@
 ///   einer Datei: die erste gilt.
 /// - Ungültige Einträge (ohne name oder command, falscher Typ) fallen weg; der
 ///   Grund steht in Issues als Art mit Stelle und Wert; den Text in der Sprache
-///   der Oberfläche setzt Atlas.IDE.Build.Tasks.Hosting.Texts (#1458). Die genaue Prüfung
+///   der Oberfläche setzt Atlas.IDE.Build.Tasks.Internals.Texts (#1458). Die genaue Prüfung
 ///   der Datei macht der Server.
 /// - Variablen in command, args, cwd und env: ${projectDir}, ${groupDir},
 ///   ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}; unbekannte bleiben

@@ -138,7 +138,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Base.Shell.Session.Queries,
+  Atlas.IDE.Base.Core.Session.Queries,
   Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Modules.Registry,

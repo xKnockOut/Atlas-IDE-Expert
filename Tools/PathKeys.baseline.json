@@ -31,7 +31,7 @@
     "count": 2,
     "reason": "Dateinamen ohne Ordner (.map zum Package)"
   },
-  "Atlas.IDE.Build.Twin.Hosting.Snapshot": {
+  "Atlas.IDE.Build.Twin.Internals.Snapshot": {
     "count": 1,
     "reason": "Blieb der Pfad beim Kürzen unverändert? Kein Vergleich zweier Dateien"
   },
@@ -42,10 +42,6 @@
   "Atlas.IDE.Tests.Testing.Internals.Traces": {
     "count": 7,
     "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
-  },
-  "Atlas.IDE.Welcome.Core.RegistryBackup": {
-    "count": 3,
-    "reason": "Pfade in der Registry, keine Dateien"
   },
   "Atlas.Plugin.Build.TwinSnapshot": {
     "count": 1,

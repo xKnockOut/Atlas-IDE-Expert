@@ -1,16 +1,26 @@
-﻿/// <summary>Vertrag der Sprint-Kachel: was die Kachel vom Sprint zeigt.</summary>
+﻿/// <summary>Vertrag der Sprint-Kachel: was die Kachel vom Sprint zeigt und woher die Arbeitstage kommen.</summary>
 /// <remarks>
-/// Vertrag der Sprint-Kachel (#1277, #1443): TAtlasSprintView, was die Kachel
-/// vom Sprint zeigt. Berechnet in Atlas.IDE.Tracker.Issues.Internals.Sprint, gezeigt über
-/// Atlas.IDE.Tracker.Issues.Contract.SprintView.</remarks>
+/// TAtlasSprintView (#1277, #1443) berechnet Atlas.IDE.Tracker.Issues.Internals.Sprint; gezeigt wird es über
+/// Atlas.IDE.Tracker.Issues.Contract.SprintView. IAtlasTrackerWorkDays setzt um, wer die Arbeitstage kennt
+/// (YouTrack).</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci;
 
 type
+  /// <summary>Arbeitstage des Trackers (#1277); optional neben IAtlasTrackerBoards, im Hintergrund.</summary>
+  IAtlasTrackerWorkDays = interface
+    ['{6B1E4D27-3A8C-4F95-B7D2-1C9E5A3F8B64}']
+    /// <summary>Arbeitstage 1 = Montag … 7 = Sonntag; False ohne Antwort (dann gilt Montag bis Freitag).</summary>
+    function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
+      out ADays: TArray<Integer>): Boolean;
+  end;
+
+  /// <summary>Was die Kachel vom Sprint zeigt.</summary>
   TAtlasSprintView = record
     /// <summary>Ein Sprint mit Zeitraum ist da.</summary>
     Known: Boolean;

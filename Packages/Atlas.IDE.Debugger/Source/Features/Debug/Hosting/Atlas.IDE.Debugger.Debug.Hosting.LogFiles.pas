@@ -2,7 +2,7 @@
 /// </summary>
 /// <remarks>
 /// Logdateien des Startprofils im Ereignisprotokoll (#4002): Beim Start der Sitzung liest je Datei des aktiven Profils
-/// ein Thread (TAtlasIdeLogReader) ab ihrem Ende mit, nach dem Ende der Sitzung noch den Rest. Makros wie in den
+/// ein Thread (IAtlasLogReaders) ab ihrem Ende mit, nach dem Ende der Sitzung noch den Rest. Makros wie in den
 /// Projektoptionen, dazu OUTPUTDIR und OUTPUTPATH der Ausgabedatei. Ohne eingetragene Datei läuft nichts. Ein
 /// Startverbund kündigt jedes Programm mit Projekt und Profil an (Announce); die Dateien des zweiten und jedes weiteren
 /// kommen zur laufenden Sitzung dazu. Nur im Hauptthread verwenden.</remarks>
@@ -12,16 +12,15 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Plugin.StartProfiles.LogFiles,
-  Atlas.IDE.Debugger.Debug.Hosting.LogReader;
+  Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 type
   /// <summary>Liest die Logdateien des Startprofils während der Debug-Sitzung mit.</summary>
   TAtlasIdeDebugLogFiles = class
   private class var
     /// <summary>Lesende Threads: je Datei dieser Sitzung einer und frühere, die ihren Rest noch lesen.</summary>
-    FReaders: TObjectList<TAtlasIdeLogReader>;
+    FReaders: IAtlasLogReaders;
     /// <summary>Programme dieser Sitzung und angekündigte.</summary>
     FPrograms: TAtlasStartLogPrograms;
     /// <summary>Liest die Logdateien von AProgram mit, außer denen, die schon jemand liest; je Datei eine Meldung.
@@ -64,7 +63,6 @@ uses
   Atlas.WinBase.Files,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Debugger.Debug.Contract.LogTail,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.IDE.Debugger.Debug.Hosting.LogFilesDialog,
@@ -205,7 +203,7 @@ begin
   Result := nil;
   if FReaders = nil then
   begin
-    FReaders := TObjectList<TAtlasIdeLogReader>.Create(True);
+    FReaders := TAtlasDebugLogTailSlot.Get.NewReaders;
   end;
   for mFile in TAtlasStartLogFiles.Resolve(ListOf(AProgram), MacrosOf(AProgram.Project)) do
   begin
@@ -216,54 +214,31 @@ begin
     else if FPrograms.AddFile(mFile.FileName) then
     begin
       Result := Result + [StartText(mFile)];
-      FReaders.Add(TAtlasIdeLogReader.Create(NewTail(mFile.FileName)));
+      FReaders.Add(NewTail(mFile.FileName));
     end;
   end;
 end;
 
 class procedure TAtlasIdeDebugLogFiles.EndSession;
-var
-  mReader: TAtlasIdeLogReader;
 begin
   if FReaders <> nil then
   begin
-    for mReader in FReaders do
-    begin
-      mReader.Finish;
-    end;
+    FReaders.Finish;
   end;
 end;
 
 class function TAtlasIdeDebugLogFiles.NewLines: TArray<string>;
-var
-  mIndex: Integer;
-  mEnded: Boolean;
 begin
   Result := nil;
-  if FReaders = nil then
+  if FReaders <> nil then
   begin
-    Exit;
-  end;
-  mIndex := 0;
-  while mIndex < FReaders.Count do
-  begin
-    // Vor dem Abholen gefragt: Ist der Thread zu Ende, kommt nach diesen Zeilen nichts mehr.
-    mEnded := FReaders[mIndex].Finished;
-    Result := Result + FReaders[mIndex].TakeLines;
-    if mEnded then
-    begin
-      FReaders.Delete(mIndex);
-    end
-    else
-    begin
-      Inc(mIndex);
-    end;
+    Result := FReaders.TakeLines;
   end;
 end;
 
 class function TAtlasIdeDebugLogFiles.Busy: Boolean;
 begin
-  Result := (FReaders <> nil) and (FReaders.Count > 0);
+  Result := (FReaders <> nil) and FReaders.Busy;
 end;
 
 class function TAtlasIdeDebugLogFiles.Edit(const AMessage: TProc<string>): Boolean;
@@ -298,19 +273,13 @@ begin
 end;
 
 class procedure TAtlasIdeDebugLogFiles.Release;
-var
-  mReaders: TArray<TAtlasIdeLogReader>;
 begin
   FPrograms := Default(TAtlasStartLogPrograms);
-  if FReaders = nil then
+  if FReaders <> nil then
   begin
-    Exit;
+    FReaders.StopAll(HInstance);
+    FReaders := nil;
   end;
-  // Ab hier gibt StopAll die Threads frei, auch einen, dessen Dateizugriff noch hängt.
-  mReaders := FReaders.ToArray;
-  FReaders.OwnsObjects := False;
-  FreeAndNil(FReaders);
-  TAtlasIdeLogReader.StopAll(mReaders, HInstance);
 end;
 
 end.

@@ -66,7 +66,7 @@ type
     Folder: string;
     Issue: TAtlasTrackerIssue;
     /// <summary>Plan, lokale Änderungen, Stand, Wahl im Dialog, gemerkter Branch (#2127); die Entscheidungen
-    /// darüber stehen in Core (TAtlasIssueStartState).</summary>
+    /// darüber stehen in Atlas.IDE.Tracker.Issues.Internals.StartPlan (TAtlasIssueStartState).</summary>
     State: TAtlasIssueStartState;
     Outcome: TAtlasIssueStartResult;
     /// <summary>In diesen Sprint aufnehmen (#2128); nicht gesetzt = keiner.</summary>

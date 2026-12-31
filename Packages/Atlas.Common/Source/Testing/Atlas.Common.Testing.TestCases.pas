@@ -36,6 +36,9 @@ type
     /// TestCase('Werte', 'Trenner') sein können; sonst nil und HasOldReading False.</summary>
     OldValues: TArray<string>;
     HasOldReading: Boolean;
+    /// <summary>Wechselt zur alten Lesart, wenn nur sie AParamCount Werte ergibt: Welche DUnitX-Fassung gilt, sagt
+    /// der Quelltext nicht, also zählt die passende.</summary>
+    procedure FitTo(AParamCount: Integer);
   end;
 
   /// <summary>Ein Parameter einer Testmethode.</summary>
@@ -202,6 +205,23 @@ function LiteralText(ANode: TSyntaxNode; out AText: string): Boolean;
 begin
   AText := '';
   Result := (ANode.Kind = TSyntaxKind.Literal) and TDUnitXTestCases.Decode(ANode.Name, AText);
+end;
+
+{ TDUnitXTestCase }
+
+procedure TDUnitXTestCase.FitTo(AParamCount: Integer);
+begin
+  if not HasOldReading or (Length(Values) = AParamCount) or (Length(OldValues) <> AParamCount) then
+  begin
+    Exit;
+  end;
+  Values := OldValues;
+  Separator := ',';
+  ValuesAt := 1;
+  if not LiteralText(TDUnitXClasses.Arguments(Item)[0], CaseName) then
+  begin
+    CaseName := '';
+  end;
 end;
 
 /// <summary>Stelle des Werte-Arguments: 0 bei der neuen Form TestCase('Werte'[, 'Trenner'[, Trim]]) (ein

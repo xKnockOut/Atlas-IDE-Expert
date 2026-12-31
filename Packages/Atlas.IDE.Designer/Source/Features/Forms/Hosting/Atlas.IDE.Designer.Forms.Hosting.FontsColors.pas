@@ -255,10 +255,23 @@ begin
     SetFlag(mComponent, 'ParentFont', True);
     Exit;
   end;
-  mFont.Name := AChange.Font.Name;
-  mFont.Height := TAtlasModelLogic.FontsColors.HeightOf(AChange.Font.Size, APixelsPerInch);
-  mFont.Style := TFontStyles(Byte(AChange.Font.Style));
-  mFont.Color := StringToColor(AChange.Font.Color);
+  if TAtlasFontPart.Name in AChange.Parts then
+  begin
+    mFont.Name := AChange.Font.Name;
+  end;
+  // Nur auf Wunsch: Die Größe ist gerundet, der Rückweg zur Höhe träfe Height -14 (96 dpi) nicht mehr.
+  if TAtlasFontPart.Size in AChange.Parts then
+  begin
+    mFont.Height := TAtlasModelLogic.FontsColors.HeightOf(AChange.Font.Size, APixelsPerInch);
+  end;
+  if TAtlasFontPart.Style in AChange.Parts then
+  begin
+    mFont.Style := TFontStyles(Byte(AChange.Font.Style));
+  end;
+  if TAtlasFontPart.Color in AChange.Parts then
+  begin
+    mFont.Color := StringToColor(AChange.Font.Color);
+  end;
 end;
 
 procedure ApplyColor(ARoot: TComponent; const AChange: TAtlasColorChange);

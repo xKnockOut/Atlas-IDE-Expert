@@ -177,8 +177,8 @@ type
     // Sitzung, für die das Holen bereitsteht; 0 = keine.
     FSession: Integer;
     FRefreshSeen: Integer;
-    // Zuletzt dem Server gemeldete Debug-Pause (#1247).
-    FDebugPauseSent: Boolean;
+    // Sitzung, der die Debug-Pause gemeldet ist (#1247); 0 = keine. Eine neue Sitzung weiß davon nichts.
+    FPausedSession: Integer;
     // Zuletzt aktiver Editor: beim Wechsel seinen Stand sofort an den Server (#492).
     FLastFile: string;
     FChangedAt: UInt64;
@@ -594,17 +594,20 @@ end;
 class function TAtlasProblemsResults.CountsOf(AStore: TAtlasProblemStore): TAtlasProblemCounts;
 var
   mFileName: string;
-  mAll: TArray<TAtlasProblem>;
+  mCounts: TAtlasProblemCounts;
 begin
-  mAll := nil;
-  if AStore <> nil then
+  Result := Default(TAtlasProblemCounts);
+  if AStore = nil then
   begin
-    for mFileName in AStore.Files do
-    begin
-      mAll := mAll + AStore.ForFile(mFileName);
-    end;
+    Exit;
   end;
-  Result := TAtlasInlineDiagnostics.Counts(mAll);
+  for mFileName in AStore.Files do
+  begin
+    mCounts := TAtlasInlineDiagnostics.Counts(AStore.ForFile(mFileName));
+    Inc(Result.Errors, mCounts.Errors);
+    Inc(Result.Warnings, mCounts.Warnings);
+    Inc(Result.Hints, mCounts.Hints);
+  end;
 end;
 
 { TAtlasProblemsFlow }
@@ -639,13 +642,28 @@ begin
 end;
 
 procedure TAtlasProblemsFlow.ReportDebugPause(APaused: Boolean);
+var
+  mSession: Integer;
 begin
-  if (FDebugPauseSent = APaused) or (FServer.Connect(False) = 0) then
+  if not APaused and (FPausedSession = 0) then
   begin
     Exit;
   end;
-  FServer.PauseProjectCheck(APaused);
-  FDebugPauseSent := APaused;
+  mSession := FServer.Connect(False);
+  if (mSession = 0) or (APaused and (FPausedSession = mSession)) then
+  begin
+    Exit;
+  end;
+  // Das Ende der Pause nur der Sitzung melden, die von ihr weiß.
+  if APaused or (FPausedSession = mSession) then
+  begin
+    FServer.PauseProjectCheck(APaused);
+  end;
+  FPausedSession := 0;
+  if APaused then
+  begin
+    FPausedSession := mSession;
+  end;
 end;
 
 procedure TAtlasProblemsFlow.CheckProjectsRemoved;

@@ -34,6 +34,7 @@ type
     procedure Close; virtual; abstract;
   end;
 
+  /// <summary>Hülle eines Abschnitts im Vertrag der Optionsseite; sie besitzt den Inhalt.</summary>
   TAtlasIdeWelcomeSettingsSection = class(TInterfacedObject, IAtlasSettingsSection)
   private
     FSection: TAtlasWelcomeSettingsBody;

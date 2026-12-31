@@ -1,7 +1,9 @@
-﻿/// <summary>Teilwurzel Analyse der Komposition: Analysen, Übersichten, Baselines und betroffene Tests.</summary>
+﻿/// <summary>Teilwurzel Analyse der Komposition: Analysen, Übersichten, Suche, Baselines, Prüfung der
+/// Änderungen, Doku-Browser und betroffene Tests.</summary>
 /// <remarks>
 /// Teilwurzel Analyse der Komposition: Analysen (Signaturhilfe, Hierarchien, Auswirkungen, Metriken …), Übersichten
-/// (Architektur, Code-Abfragen, Hotspots …), Baselines und betroffene Tests. Sie bekommt den Kern und die wenigen
+/// (Architektur, Code-Abfragen, Hotspots …), Suchbefehle, Baselines, Prüfung der Änderungen, geänderte Zeilen,
+/// Doku-Browser, „Getestet von“ und betroffene Tests. Sie bekommt den Kern und die wenigen
 /// Dienste, die nur die Komposition kennt.</remarks>
 unit Shell.Composition.AnalysisArea;
 
@@ -25,8 +27,11 @@ uses
   Shell.Composition.SearchCommands,
   Shell.Composition.Baselines,
   Shell.Composition.ChangesCheck,
-  Shell.Composition.AffectedTests,
-  Shell.Composition.DocBrowser;
+  Core.DocBrowser.Server,
+  Core.DocBrowser.Source,
+  Core.DocBrowser.Tree,
+  Lsp.Contract,
+  Adapters.JsonRpc.AffectedTests;
 
 type
   /// <summary>Zeitlimit einer Anfrage in Millisekunden; kann sich mit den Einstellungen ändern.</summary>
@@ -47,7 +52,7 @@ type
     TestProgramOf: TEditingTestProgramFunc;
     RequestTimeout: TShellAnalysisTimeoutFunc;
     /// <summary>Wartet auf das Ende der Prüfung offener Dateien (atlas/coveredBy); nil = nicht warten.</summary>
-    AwaitBackground: TShellAwaitBackground;
+    AwaitBackground: TLspAwaitBackground;
   end;
 
   /// <summary>Hält Analysen, Übersichten und Baselines; meldet sie und die betroffenen Tests am Verteiler an.</summary>
@@ -64,8 +69,8 @@ type
     FBaselines: TShellBaselines;
     /// <summary>Prüfung der Änderungen vor dem Commit (#2585).</summary>
     FChangesCheck: TShellChangesCheck;
-    FDocServer: TShellDocServer;
-    FDocTree: TShellDocTree;
+    FDocServer: TCoreDocServer;
+    FDocTree: TCoreDocTree;
     /// <summary>Liest den Text von AFileName wie der Kern (offener Puffer oder Datei).</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Dateien der geladenen Projekte.</summary>
@@ -95,12 +100,13 @@ type
     /// <summary>Dienste für die Prüfung der Änderungen.</summary>
     function ChangesCheckServices: TShellChangesCheckServices;
     /// <summary>Dienste für die betroffenen Tests.</summary>
-    function AffectedTestsServices: TShellAffectedTestsServices;
+    function AffectedTestsServices: TAffectedTestsServices;
+    /// <summary>Quelle des Doku-Browsers.</summary>
+    function DocSource: TCoreDocSource;
   public
-    /// <summary>Legt die drei Teile an und meldet sie an AServices.Dispatcher an; ACore muss bestehen.</summary>
+    /// <summary>Legt die Teile an und meldet sie an AServices.Dispatcher an; ACore muss bestehen.</summary>
     constructor Create(ACore: TShellCore; const AServices: TShellAnalysisAreaServices);
-    /// <summary>Gibt Analysen, Übersichten, Baselines und die Webseiten des Doku-Browsers in dieser Reihenfolge frei.
-    /// </summary>
+    /// <summary>Gibt die Teile frei, die Webseiten und den Baum des Doku-Browsers zuletzt.</summary>
     destructor Destroy; override;
     /// <summary>Optionen der Auswirkungsanalyse: Tiefe und Verweise aus den Einstellungen, vier Fünftel des
     /// Zeitlimits, Testunits aus dem Testprogramm.</summary>
@@ -128,29 +134,37 @@ uses
   Core.CoChange,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
-  Shell.Composition.ChangedLines,
+  Adapters.JsonRpc.ChangedLines,
+  Adapters.JsonRpc.DocBrowser,
+  Core.VersionControlChanges,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Semantics.Navigation.Settings;
 
 { TShellAnalysisArea }
 
 constructor TShellAnalysisArea.Create(ACore: TShellCore; const AServices: TShellAnalysisAreaServices);
+var
+  // Die Handler am Verteiler halten nur die Dienste, nicht das Feature.
+  mFeature: IJsonRpcFeature;
 begin
   inherited Create;
   FCore := ACore;
   FServices := AServices;
   FAnalysis := TShellAnalysis.Create(AnalysisServices);
   FAnalysis.Attach(FServices.Dispatcher);
-  TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  mFeature := TAffectedTestsRequest.Create(AffectedTestsServices);
+  mFeature.Attach(FServices.Dispatcher);
   FCoveredBy := TShellCoveredByRequest.NewFeature(AffectedTestsServices);
   FCoveredBy.Attach(FServices.Dispatcher);
-  TShellChangedLinesRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  mFeature := TChangedLinesRequest.Create(AffectedTestsServices);
+  mFeature.Attach(FServices.Dispatcher);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
-  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
+  FDocServer := TCoreDocServer.Create(DocSource, TShellPlatformAdapters.HttpListeners(),
     FServices.Logger);
   // Baum des Doku-Fensters im Hintergrund: Die Abdeckung großer Projektgruppen dauert länger als eine Anfrage darf.
-  FDocTree := TShellDocTree.Create(AffectedTestsServices);
-  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocTree, FDocServer);
+  FDocTree := TCoreDocTree.Create(DocSource);
+  mFeature := TDocBrowserRequest.Create(DocSource, FDocTree, FDocServer);
+  mFeature.Attach(FServices.Dispatcher);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
   FSearch := TShellSearchCommands.Create(SearchServices);
@@ -204,7 +218,7 @@ begin
       Result := mCore.Settings.References(AUri);
     end;
   Result.ImpactOptionsFor := ImpactOptionsFor;
-  Result.SettingsFor := mCore.Settings.SettingsFunc();
+  Result.SettingsFor := mCore.LspSettings();
   Result.MetricsSourceFor := mCore.Sources.MetricsSource();
 end;
 
@@ -329,9 +343,9 @@ begin
     end;
 end;
 
-function TShellAnalysisArea.AffectedTestsServices: TShellAffectedTestsServices;
+function TShellAnalysisArea.AffectedTestsServices: TAffectedTestsServices;
 begin
-  Result := Default(TShellAffectedTestsServices);
+  Result := Default(TAffectedTestsServices);
   Result.Workspaces := FCore.Workspaces;
   Result.Settings := FCore.Settings;
   Result.Index := FServices.Index;
@@ -343,6 +357,21 @@ begin
   Result.TestProgramOf := FServices.TestProgramOf;
   Result.ImpactOptions := ImpactOptionsFor;
   Result.AwaitBackground := FServices.AwaitBackground;
+  Result.VcsAccess :=
+    function: TCoreVcsAccess
+    begin
+      Result := TShellPlatformAdapters.VcsAccess;
+    end;
+end;
+
+function TShellAnalysisArea.DocSource: TCoreDocSource;
+begin
+  Result := Default(TCoreDocSource);
+  Result.Workspaces := FCore.Workspaces;
+  Result.Settings := FCore.Settings;
+  Result.Index := FServices.Index;
+  Result.ProjectFiles := ProjectFiles;
+  Result.ReadText := ReadText;
 end;
 
 function TShellAnalysisArea.ImpactOptionsFor(const AUri: string): TImpactOptions;

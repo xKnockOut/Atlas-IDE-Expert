@@ -38,6 +38,8 @@ type
     procedure JsonHasFormatAndSites;
     [Test]
     procedure EmptyReportSaysSo;
+    [Test]
+    procedure MapResolvesOnlyFramesOfItsModule;
   end;
 
 implementation
@@ -131,7 +133,7 @@ procedure TLeakGapsTests.ReadsStacksWithGroupsAndCounts;
 var
   mReport: TLeakReport;
 begin
-  mReport := TLeakReportReader.Parse(cReport, nil);
+  mReport := TLeakReportReader.Parse(cReport);
   Assert.AreEqual(2, Integer(Length(mReport.Stacks)));
   Assert.AreEqual<Int64>(96, mReport.Stacks[0].Bytes);
   Assert.AreEqual(2, mReport.Stacks[0].Blocks);
@@ -151,7 +153,7 @@ procedure TLeakGapsTests.ReadsGrownStackAndSkipsOtherLines;
 var
   mReport: TLeakReport;
 begin
-  mReport := TLeakReportReader.Parse(cReport, nil);
+  mReport := TLeakReportReader.Parse(cReport);
   Assert.IsFalse(mReport.Stacks[0].Grown);
   Assert.IsTrue(mReport.Stacks[1].Grown);
   Assert.AreEqual(1, Integer(Length(mReport.Stacks[1].Frames)));
@@ -166,7 +168,7 @@ begin
   mMap := TMapFile.Create(cMap);
   try
     mReport := TLeakReportReader.Parse('16 Bytes in 1 Blöcken angelegt bei:'#13#10 + 'Atlas.Tests.exe+$1108'#13#10,
-      mMap);
+      mMap, 'Atlas.Tests');
   finally
     mMap.Free;
   end;
@@ -206,7 +208,7 @@ var
   mReport: TLeakReport;
   mResult: TLeakGapResult;
 begin
-  mReport := TLeakReportReader.Parse(cReport, nil);
+  mReport := TLeakReportReader.Parse(cReport);
   mResult := TLeakGaps.Analyze(mReport, TArray<string>.Create('C:\Src\Atlas.Core.Search.Cache.pas'), nil);
   Assert.AreEqual(2, mResult.Stacks);
   Assert.AreEqual(1, mResult.UnmatchedStacks);
@@ -275,7 +277,7 @@ procedure TLeakGapsTests.TextNamesGapsAndCounts;
 var
   mText: string;
 begin
-  mText := TLeakGaps.Text(TLeakGaps.Analyze(TLeakReportReader.Parse(cReport, nil), ExportFiles,
+  mText := TLeakGaps.Text(TLeakGaps.Analyze(TLeakReportReader.Parse(cReport), ExportFiles,
     TArray<TLeakGapFinding>.Create(Finding('Atlas.Core.Search.Cache.pas', 88, 'field-not-freed'))));
   Assert.IsTrue(mText.Contains('2'), 'Zahl der Stellen');
   Assert.IsTrue(mText.Contains('Atlas.Core.Tracker.Export.pas:212'), 'Stelle der Lücke');
@@ -307,6 +309,24 @@ end;
 procedure TLeakGapsTests.EmptyReportSaysSo;
 begin
   Assert.IsTrue(TLeakGaps.Text(TLeakGaps.Analyze(Default(TLeakReport), nil, nil)).Length > 0);
+end;
+
+procedure TLeakGapsTests.MapResolvesOnlyFramesOfItsModule;
+var
+  mMap: TMapFile;
+  mReport: TLeakReport;
+begin
+  mMap := TMapFile.Create(cMap);
+  try
+    mReport := TLeakReportReader.Parse('16 Bytes in 1 Blöcken angelegt bei:'#13#10 + 'ntdll.dll+$1108'#13#10 +
+      'atlas.tests.EXE+$1108'#13#10'Atlas.Tests370.bpl+$1108'#13#10, mMap, 'Atlas.Tests');
+  finally
+    mMap.Free;
+  end;
+  Assert.AreEqual('', mReport.Stacks[0].Frames[0].Routine, 'fremdes Modul');
+  Assert.AreEqual(0, mReport.Stacks[0].Frames[0].Line);
+  Assert.AreEqual(501, mReport.Stacks[0].Frames[1].Line);
+  Assert.AreEqual(501, mReport.Stacks[0].Frames[2].Line, 'Package mit Versionsendung');
 end;
 
 initialization

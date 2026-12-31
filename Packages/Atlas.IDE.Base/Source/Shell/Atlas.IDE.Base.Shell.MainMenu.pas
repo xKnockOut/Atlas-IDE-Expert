@@ -6,8 +6,8 @@
 /// das die Seite Atlas unter Tools &gt; Optionen öffnet. Die Schalter ändern die
 /// Plugin-Einstellungen wie die Optionsseite (Speichern, Strukturhervorhebung
 /// und Help Insight der IDE abgleichen); ihre Häkchen werden beim Öffnen des
-/// Menüs aus den aktuellen Einstellungen gesetzt. Seit #604 gehen sie über die
-/// Schnellschalter: gleicher Zustand wie im Fenster (Sitzung, Projekt) und bei
+/// Menüs aus den aktuellen Einstellungen gesetzt. Sie gehen über die
+/// Schnellschalter (#604): gleicher Zustand wie im Fenster (Sitzung, Projekt) und bei
 /// Werten aus atlas.json dieselbe Nachfrage.
 /// Index des Servers (#492): Der Titel zeigt eine laufende Indizierung
 /// ("Atlas – Index 45 %"), wenn IndexProgressPlace sie nicht ins Statusfeld legt; „Index-Status“ schreibt die
@@ -24,7 +24,7 @@
 /// Referenzen, Implementierungen, Symbolsuche und Hierarchien öffnen das
 /// Ergebnisfenster (#400).
 /// Code-Aktionen, Auswahl erweitern/verkleinern, Typdefinition und
-/// qualifizierter Name (#399) gehen an TAtlasIdeEditorCommands.
+/// qualifizierter Name (#399) gehen an IAtlasEditorMenu aus der Registry.
 /// Letzte Atlas-Änderung zurücknehmen bzw. wiederherstellen und die Liste
 /// „Atlas-Änderungen“ (#721) gehen an TAtlasIdeUndo.
 /// Einträge der Module (#1455, etwa Notizen und Lesezeichen) baut
@@ -49,8 +49,6 @@
 /// Atlas-Fenster: von Base Prüfung, Ergebnisse, Gliederung und Atlas-Server,
 /// dazu die Fenster der Module (TAtlasMenuPlace.ViewMenu), in Untermenüs nach
 /// ihrer Section (etwa Debuggen, Designer).
-/// „Architekturübersicht“ (#1118) öffnet das Fenster „Atlas-Architektur“, auch
-/// unter Ansicht › Atlas › Architektur; sichtbar nur bei architecture.enabled.
 /// Unter Navigation die Abschnittssprünge, der Rücksprung und „Methode suchen“
 /// der Editorleiste (#1101); sie arbeiten auch ohne die Leiste.
 /// Einträge der Module (#1455): Jedes Modul nennt sie über IAtlasMenuSource
@@ -285,8 +283,6 @@ const
   cToolsMenu = 'ToolsMenu';
   // Menü „Ansicht“ der IDE; dort steht das Untermenü „Atlas“ (#909, #1455).
   cViewsMenu = 'ViewsMenu';
-  /// <summary>Befehl „Ergebnisfenster“ in TAtlasMenuActions.RunResults.</summary>
-  cResultsWindowTag = 7;
   cToggleTexts: array[TAtlasToggle] of TAtlasTextId = (TAtlasTextId.MenuToggleEnabled, TAtlasTextId.MenuToggleHover,
     TAtlasTextId.MenuTogglePairs, TAtlasTextId.MenuToggleGuides, TAtlasTextId.MenuToggleOwners,
     TAtlasTextId.MenuToggleProblems, TAtlasTextId.MenuToggleInactive, TAtlasTextId.MenuToggleInlayHints);
@@ -536,7 +532,7 @@ begin
   FDataFlowItems := [AddItem(TAtlasTextId.MenuDataFlowSources, TAtlasMenuActions.cResultsDataFlowSources, ResultsClick),
     AddItem(TAtlasTextId.MenuDataFlowTargets, TAtlasMenuActions.cResultsDataFlowTargets, ResultsClick)];
   FParent.Add(NewLine);
-  AddItem(TAtlasTextId.MenuResultsWindow, cResultsWindowTag, ResultsClick);
+  AddItem(TAtlasTextId.MenuResultsWindow, TAtlasMenuActions.cResultsWindow, ResultsClick);
   AddGroup(TAtlasTextId.MenuGroupCopy);
   AddItem(TAtlasTextId.EditorCopyQualified, Ord(TAtlasEditorMenuCommand.CopyQualified), EditorClick);
   AddItem(TAtlasTextId.EditorCopyQualifiedParams, Ord(TAtlasEditorMenuCommand.CopyQualifiedParams), EditorClick);
@@ -626,7 +622,8 @@ begin
   FViews[TAtlasViewItem.Problems] := AddViewItem(
     TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemsViewMenuWindow), 0,
     ProblemsClick);
-  AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuResults), cResultsWindowTag, ResultsClick);
+  AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuResults), TAtlasMenuActions.cResultsWindow,
+    ResultsClick);
   FViews[TAtlasViewItem.Outline] := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuOutline),
     Ord(TAtlasEditorMenuCommand.Outline), EditorClick);
   FViews[TAtlasViewItem.Server] := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuServer), 0,

@@ -53,7 +53,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.ToolsApi.EditorLines.MetricsSource,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.ToolsApi.Problems.Files,
   Atlas.ToolsApi.Generate.NewFile,
   Atlas.IDE.Analysis.MetricsLens.Providers.Captions,
@@ -135,7 +136,7 @@ var
   mRoot: TJSONObject;
   mRules: TJSONValue;
 begin
-  mRoot := TAtlasProjectSettings.ReadProject;
+  mRoot := TAtlasJsonText.Parse(TAtlasBaseServices.ProjectSettings.Text);
   try
     mRules := TJsonRead.Value(mRoot, 'rules');
     Result := '';

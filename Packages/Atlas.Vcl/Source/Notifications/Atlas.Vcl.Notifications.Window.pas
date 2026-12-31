@@ -120,6 +120,8 @@ type
       MenuOpen: Boolean;
       /// <summary>Linke untere Ecke beim Zeigen (Bildschirm).</summary>
       Anchor: TPoint;
+      /// <summary>Bruchteil einer Raste des Mausrads, der noch nicht geblättert ist (Touchpad).</summary>
+      WheelRest: Integer;
     end;
   private
     /// <summary>Zentrale, deren Einträge die Liste zeigt; nil zeigt nichts.</summary>
@@ -219,6 +221,7 @@ uses
   System.UITypes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Vcl.Popup.Draw,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Style.Signal,
@@ -1011,7 +1014,8 @@ var
   mGeometry: TNotificationsGeometry;
 begin
   mGeometry := TNotificationsGeometry.Create(Self);
-  FRows.ScrollTo(FRows.Scroll - (WheelDelta div WHEEL_DELTA) * cWheelLines * mGeometry.Line, mGeometry.VisibleHeight);
+  FRows.ScrollTo(FRows.Scroll + TAtlasGridLayout.WheelPixels(FState.WheelRest, WheelDelta, cWheelLines,
+    mGeometry.Line, mGeometry.VisibleHeight), mGeometry.VisibleHeight);
   Invalidate;
   Result := True;
 end;

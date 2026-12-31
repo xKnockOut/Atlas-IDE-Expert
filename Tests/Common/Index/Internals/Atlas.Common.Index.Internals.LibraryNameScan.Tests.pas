@@ -89,6 +89,8 @@ type
     /// <summary>Klammern im Wert einer typisierten Konstanten beenden sie nicht.</summary>
     [Test]
     procedure TypedConstantsWithParentheses;
+    [Test]
+    procedure GenericTypeWithoutSpaceBeforeEquals;
   end;
 
 implementation
@@ -357,6 +359,13 @@ begin
   Assert.AreEqual('const:cPunkt,const:cListe,var:GDanach',
     NamesOf('const cPunkt: TPunkt = (X: 1; Y: 2);'#13#10'cListe: array[0..1] of string = (''a'', ''b'');'#13#10 +
     'var GDanach: Integer;'));
+end;
+
+procedure TLibraryNameScanTests.GenericTypeWithoutSpaceBeforeEquals;
+begin
+  Assert.AreEqual('class:TFoo,class:TBar,routine:Los',
+    NamesOf('type'#13#10'  TFoo<T>=class'#13#10'    A: T;'#13#10'  end;'#13#10 +
+    '  TBar<T: IList<Integer>>=class end;'#13#10'procedure Los;'));
 end;
 
 end.

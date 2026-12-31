@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests;
 
-// Formularvergleich (#2583) ohne VCL: Antwort des Servers lesen, Positionen je Komponente zusammenfassen und
-// aufklappen, suchen, Zellen, Statuszeile und Einzelheiten.
+// Formularvergleich (#2583) ohne VCL: Positionen je Komponente zusammenfassen und aufklappen, suchen, Zellen,
+// Statuszeile und Einzelheiten.
 
 interface
 
@@ -20,12 +20,6 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure ArgumentsCarryBothVersionsAsBase64;
-    [Test]
-    procedure ReadsChangesOfTheServer;
-    [Test]
-    procedure BrokenAnswerIsNoResult;
     [Test]
     procedure JoinsPositionsPerComponent;
     [Test]
@@ -64,9 +58,6 @@ type
     /// <summary>Unter der Überschrift stehen nur die gefundenen Positionen.</summary>
     [Test]
     procedure DetailsMatchTheSearch;
-    /// <summary>Eine entfernte Komponente hat keinen Pfad im Designer, das Formular einen leeren.</summary>
-    [Test]
-    procedure RemovedComponentsAreNotInTheDesigner;
     /// <summary>Text und binäres Formular als Text; ein abgeschnittenes nennt Größe und Grund.</summary>
     [Test]
     procedure VersionTextReadsBinaryAndBrokenForms;
@@ -89,28 +80,20 @@ uses
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Contract,
   Atlas.IDE.VersionControl.FormCompare.Hosting.View,
+  Atlas.IDE.VersionControl.FormCompare.Providers.Comparison,
+  Atlas.IDE.VersionControl.FormCompare.Providers.Comparison.Tests,
   Lsp.Adapters.VersionCompare;
 
-const
-  cAnswer = '{"changes":[' +
-    '{"kind":"added","component":"btnErneut","type":"TButton","object":"object","parent":"KundenFrame"},' +
-    '{"kind":"propertyChanged","component":"lvKunden","type":"TListView","object":"object","parent":"KundenFrame",' +
-    '"property":"OnSelectItem","old":"lvKundenClick","new":"lvKundenSelectItem","event":true},' +
-    '{"kind":"propertyChanged","component":"pnlOben","type":"TPanel","object":"inherited","parent":"KundenFrame",' +
-    '"property":"Left","old":"8","new":"16","position":true},' +
-    '{"kind":"propertyChanged","component":"pnlOben","type":"TPanel","object":"inherited","parent":"KundenFrame",' +
-    '"property":"Caption","old":"''Oben''","new":"''Kopf''"},' +
-    '{"kind":"propertyAdded","component":"pnlOben","type":"TPanel","object":"inherited","parent":"KundenFrame",' +
-    '"property":"Width","new":"200","position":true},' +
-    '{"kind":"propertyChanged","component":"edtName","type":"TEdit","object":"object","parent":"pnlOben",' +
-    '"property":"Top","old":"3","new":"5","position":true},' +
-    '{"kind":"propertyChanged","component":"imgLogo","type":"TImage","object":"object","parent":"pnlOben",' +
-    '"property":"Picture.Data","data":true,"oldSize":12288,"newSize":9216},' +
-    '{"kind":"removed","component":"lblAlt","type":"TLabel","object":"object","parent":"KundenFrame"}]}';
+/// <summary>Austausch mit dem Server, wie ihn die Shell hereinreicht.</summary>
+function Comparison: IAtlasFormComparison;
+begin
+  Result := TAtlasFormComparison.Create;
+end;
 
+/// <summary>Änderungen der Beispielantwort.</summary>
 function Changes: TAtlasFormChanges;
 begin
-  Assert.IsTrue(TAtlasFormCompareView.Parse(cAnswer, Result));
+  Assert.IsTrue(Comparison.Parse(cFormComparisonAnswer, Result));
 end;
 
 /// <summary>Änderungen, die der Server zwischen den Formularen AOld und ANew findet.</summary>
@@ -118,10 +101,10 @@ function ServerChanges(const AOld, ANew: string): TAtlasFormChanges;
 var
   mArguments: TJSONArray;
 begin
-  mArguments := TJsonRead.ParseArray(TAtlasFormCompareView.Arguments(TEncoding.UTF8.GetBytes(AOld),
+  mArguments := TJsonRead.ParseArray(Comparison.Arguments(TEncoding.UTF8.GetBytes(AOld),
     TEncoding.UTF8.GetBytes(ANew)));
   try
-    Assert.IsTrue(TAtlasFormCompareView.Parse(TJsonBuild.TextAndFree(TLspVersionCompare.Forms(mArguments)), Result));
+    Assert.IsTrue(Comparison.Parse(TJsonBuild.TextAndFree(TLspVersionCompare.Forms(mArguments)), Result));
   finally
     mArguments.Free;
   end;
@@ -190,42 +173,6 @@ end;
 procedure TAtlasFormCompareViewTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
-end;
-
-procedure TAtlasFormCompareViewTests.ArgumentsCarryBothVersionsAsBase64;
-begin
-  Assert.AreEqual('[{"old":"QWx0","new":""}]', TAtlasFormCompareView.Arguments(TBytes.Create($41, $6C, $74), nil));
-  // Länger als eine Zeile von MIME: trotzdem ohne Umbruch.
-  Assert.IsFalse(TAtlasFormCompareView.Arguments(TEncoding.ASCII.GetBytes(StringOfChar(Char('a'), 200)), nil).Contains(
-    '\n'));
-end;
-
-procedure TAtlasFormCompareViewTests.ReadsChangesOfTheServer;
-var
-  mChanges: TAtlasFormChanges;
-begin
-  mChanges := Changes;
-  Assert.AreEqual(8, Integer(Length(mChanges)));
-  Assert.IsTrue(mChanges[0].Kind = TAtlasFormChangeKind.Added);
-  Assert.AreEqual('KundenFrame', mChanges[0].Parent);
-  Assert.IsTrue(mChanges[1].IsEvent);
-  Assert.IsTrue(mChanges[2].IsPosition and mChanges[2].IsInherited);
-  Assert.IsTrue(mChanges[4].Kind = TAtlasFormChangeKind.PropertyAdded);
-  Assert.AreEqual(Int64(12288), mChanges[6].OldSize);
-  Assert.IsTrue(mChanges[7].Kind = TAtlasFormChangeKind.Removed);
-end;
-
-procedure TAtlasFormCompareViewTests.BrokenAnswerIsNoResult;
-var
-  mChanges: TAtlasFormChanges;
-begin
-  Assert.IsFalse(TAtlasFormCompareView.Parse('', mChanges));
-  Assert.IsFalse(TAtlasFormCompareView.Parse('{"error":"x"}', mChanges));
-  Assert.IsTrue(TAtlasFormCompareView.Parse('{"changes":[]}', mChanges));
-  Assert.IsFalse(TAtlasFormCompareView.IsUnreadable('{"changes":[]}'));
-  Assert.IsFalse(TAtlasFormCompareView.IsUnreadable(''));
-  Assert.IsTrue(TAtlasFormCompareView.IsUnreadable('{"changes":[],"unreadable":true}'));
-  Assert.AreEqual(0, Integer(Length(mChanges)));
 end;
 
 procedure TAtlasFormCompareViewTests.JoinsPositionsPerComponent;
@@ -454,19 +401,6 @@ begin
     TAtlasFormCompareView.Details(TAtlasFormCompareView.Rows(mChanges, nil, 'Explicit')[0]));
 end;
 
-procedure TAtlasFormCompareViewTests.RemovedComponentsAreNotInTheDesigner;
-var
-  mChange: TAtlasFormChange;
-  mPath: string;
-begin
-  Assert.IsFalse(TAtlasFormCompareView.DesignerPath(Changes[7], mPath), 'lblAlt ist entfernt');
-  Assert.IsTrue(TAtlasFormCompareView.DesignerPath(Changes[0], mPath));
-  Assert.AreEqual('btnErneut', mPath);
-  mChange := PropertyChange('Caption', '1', '2');
-  Assert.IsTrue(TAtlasFormCompareView.DesignerPath(mChange, mPath), 'Formular ohne Eltern');
-  Assert.AreEqual('', mPath);
-end;
-
 procedure TAtlasFormCompareViewTests.VersionTextReadsBinaryAndBrokenForms;
 const
   cBinary = 'TPF0'#6'TForm1'#5'Form1'#7'Caption'#6#3'Alt'#0#0;
@@ -474,11 +408,12 @@ var
   mBytes: TBytes;
   mText: string;
 begin
-  Assert.AreEqual('object Form1', TAtlasFormCompareView.VersionText(TEncoding.UTF8.GetBytes('object Form1')));
-  Assert.AreEqual('', TAtlasFormCompareView.VersionText(nil));
+  Assert.AreEqual('object Form1',
+    TAtlasFormCompareView.VersionText(Comparison, TEncoding.UTF8.GetBytes('object Form1')));
+  Assert.AreEqual('', TAtlasFormCompareView.VersionText(Comparison, nil));
   mBytes := TEncoding.ASCII.GetBytes(cBinary);
-  Assert.IsTrue(TAtlasFormCompareView.VersionText(mBytes).Contains('Caption = ''Alt'''));
-  mText := TAtlasFormCompareView.VersionText(Copy(mBytes, 0, 20));
+  Assert.IsTrue(TAtlasFormCompareView.VersionText(Comparison, mBytes).Contains('Caption = ''Alt'''));
+  mText := TAtlasFormCompareView.VersionText(Comparison, Copy(mBytes, 0, 20));
   Assert.IsTrue(mText.StartsWith('Die binäre Fassung (20 B) lässt sich nicht in Text umwandeln: '), mText);
 end;
 

@@ -744,6 +744,7 @@ end;
 
 procedure TAtlasEditorCompletion.TrackAutoParen(const AView: IOTAEditView);
 var
+  mLineText: string;
   mRemoveAt: Integer;
 begin
   if AView.CursorPos.Line <> FAutoParen.Line then
@@ -751,7 +752,9 @@ begin
     FAutoParen.Stop;
     Exit;
   end;
-  FAutoParen.Update(TAtlasEditorBuffer.LineText(AView, FAutoParen.Line), mRemoveAt);
+  mLineText := TAtlasEditorBuffer.LineText(AView, FAutoParen.Line);
+  FAutoParen.Update(mLineText, TLspSession.ColumnToIndex(mLineText, AView.CursorPos.Col,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer)), mRemoveAt);
   if mRemoveAt >= 0 then
   begin
     SkipAutoParen(AView, mRemoveAt);

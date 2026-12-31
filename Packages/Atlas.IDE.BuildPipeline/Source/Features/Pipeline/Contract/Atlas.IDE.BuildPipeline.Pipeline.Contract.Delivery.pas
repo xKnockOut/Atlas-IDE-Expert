@@ -1,9 +1,9 @@
 ﻿/// <summary>Daten der Prüfung von SDK und Bereitstellung, die Logik und Hosting teilen.</summary>
 /// <remarks>
-/// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Logik (Atlas.IDE.BuildPipeline.Pipeline.
-/// Delivery) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery) teilen: was die IDE über SDK,
-/// Bereitstellung und Ausgabeordner weiß, die Bibliotheken und Pflichtdateien des Servers, die Befunde und das Ergebnis
-/// eines Laufs.</remarks>
+/// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Logik
+/// (Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery) und Hosting (….Pipeline.Hosting.Delivery) teilen: was die IDE
+/// über SDK, Bereitstellung und Ausgabeordner weiß, die Bibliotheken und Pflichtdateien des Servers, die Befunde und
+/// das Ergebnis eines Laufs.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
 interface
@@ -142,6 +142,19 @@ type
     /// <summary>Befunde des Teils APart zu den Angaben AInput; Dateien neben der EXE sucht die Prüfung auf der
     /// Platte.</summary>
     function Evaluate(APart: TAtlasDeliveryPart; const AInput: TAtlasDeliveryInput): TAtlasDeliveryFindings;
+    /// <summary>Lokale Namen der Dateien, die die .dproj AProjectFile für AConfiguration und APlatform bereitstellt;
+    /// False ohne lesbare Datei oder ohne Abschnitt Deployment.</summary>
+    function ReadDeployed(const AProjectFile, AConfiguration, APlatform: string;
+      out ADeployed: TArray<string>): Boolean;
+  end;
+
+  /// <summary>Frage nach Bibliotheken und Pflichtdateien eines Projekts an den laufenden Server.</summary>
+  IAtlasDeliveryServer = interface
+    ['{0EC33644-F54C-47EF-BE3E-C2AF930D1FCA}']
+    /// <summary>Fragt nach dem Projekt AProject (.dproj) mit seinen Quelltexten ASources und den Symbolen ADefines;
+    /// False ohne Sitzung, bei Zeitlimit, Fehler oder unlesbarer Antwort.</summary>
+    function Query(const AProject, APlatform: string; const ASources, ADefines: TArray<string>;
+      out AFiles: TAtlasDeliveryFiles): Boolean;
   end;
 
 implementation

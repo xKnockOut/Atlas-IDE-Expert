@@ -6,8 +6,9 @@
 /// Teilnehmer in ihrer Reihenfolge an den Compile-Ereignissen an. Den Wächter setzt die Unit selbst aus den Adaptern
 /// des Features (Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard) und dem Hosting (….Hosting.ReleaseGuard)
 /// zusammen und reicht hinein, was nur Base kennt: Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen
-/// (#592), Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem
-/// Abbruch vor dem Compile den Ablauf zeigt (#2302). Nur im Hauptthread.</remarks>
+/// (#592), Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Teilnehmer, der nach
+/// einem Abbruch vor dem Compile den Ablauf zeigt (#2302, ….Pipeline.Adapters.StepOverview). Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Checks;
 
 interface
@@ -21,9 +22,9 @@ uses
 type
   TAtlasPipelineChecks = class
   public
-    /// <summary>Release-Build-Wächter und Prüfung bei AEvents anmelden (Teil BuildPipeline).</summary>
+    /// <summary>Alle Teilnehmer bei AEvents anmelden (Teil BuildPipeline).</summary>
     class procedure Start(AEvents: TAtlasCompileEvents); static;
-    /// <summary>Beide Teilnehmer abmelden (AEvents nil = Base hat die Ereignisse schon abgebaut).</summary>
+    /// <summary>Alle Teilnehmer abmelden (AEvents nil = Base hat die Ereignisse schon abgebaut).</summary>
     class procedure Stop(AEvents: TAtlasCompileEvents); static;
     /// <summary>Befehl „Release-Build prüfen“: aktives Projekt ohne Build prüfen.</summary>
     class procedure CheckRelease; static;
@@ -57,6 +58,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.Delivery,
@@ -96,6 +98,16 @@ begin
     begin
       Result := mOverview.CancelledView(
         TAtlasBuildPipelineSteps.Localized(AEvents.StepsOf(AProject.FileName), AProject));
+    end;
+end;
+
+/// <summary>Ausgabe des Ablaufs ins Meldungsfenster.</summary>
+function ShowCancelled: TAtlasStepShowProc;
+begin
+  Result :=
+    procedure(const AView: TAtlasStepView)
+    begin
+      TAtlasIdeBuildSummary.ReportCancelled(AView);
     end;
 end;
 
@@ -314,7 +326,8 @@ var
   mGuard: TAtlasReleaseGuardParticipant;
 begin
   mFolder := TAtlasIdeProjectSummaries.Folder;
-  // Einmaliges Übersteuern (#2639): Beide Teilnehmer teilen die Erlaubnisse und fragen nach dem Abbruch.
+  // Einmaliges Übersteuern (#2639): Wächter, SDK, Bereitstellung und Prüfung teilen die Erlaubnisse und fragen nach
+  // dem Abbruch.
   TAtlasPipelineGateOverride.Start;
   // Release-Build-Wächter (#533): prüft vor make und build in einer Release-Konfiguration, auch für Aufträge des
   // Läufers (#261, #764); mit build.gate = block bricht er ab.
@@ -331,7 +344,7 @@ begin
   GGate := TAtlasPipelineGate.NewParticipant;
   AEvents.Add(GGate);
   // Ablauf nach einem Abbruch (#2302): zuletzt, damit er die Schritte aller Teilnehmer vorfindet.
-  GSteps := TAtlasIdeBuildStepsWatcher.Create(CancelledViewOf(AEvents));
+  GSteps := TAtlasStepOverviewParticipant.Create(CancelledViewOf(AEvents), ShowCancelled());
   AEvents.Add(GSteps);
 end;
 

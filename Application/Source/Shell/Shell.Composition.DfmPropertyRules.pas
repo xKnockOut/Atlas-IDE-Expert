@@ -10,8 +10,8 @@ interface
 uses
   Atlas.Common.Logging.Contract,
   Rules.Contract,
-  Shell.Composition.Workspaces,
-  Shell.Composition.RuleContext,
+  Core.Workspace.Registry,
+  Rules.Contract.CheckContext,
   Atlas.Common.Semantics.References,
   Atlas.Common.Findings.Contract,
   Atlas.Common.JsonRpc.Contract.Commands;
@@ -20,8 +20,8 @@ type
   /// <summary>Was der Befehl von der Komposition braucht.</summary>
   TShellDfmPropertyRulesServices = record
     Logger: ILogger;
-    Workspaces: TShellWorkspaceRegistry;
-    RuleContext: TShellRuleContext;
+    Workspaces: TCoreWorkspaceRegistry;
+    RuleContext: IRuleContextSource;
     ReadText: TReferenceReadText;
   end;
 
@@ -49,7 +49,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Contract.CheckContext,
   Shell.Composition.Rules,
   Lsp.Adapters.DfmPropertyRules,
   Core.Workspace,

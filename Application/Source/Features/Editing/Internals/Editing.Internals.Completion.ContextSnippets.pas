@@ -28,8 +28,8 @@ uses
   System.Math,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Completion.FuzzyMatch,
-  Editing.Contract,
-  Editing.Internals.ContextSnippets;
+  Editing.Internals.ContextSnippets,
+  Editing.Internals.SlashContext;
 
 /// <summary>Getipptes Wort vor dem Cursor in ALineText; AStart ist die Spalte davor.</summary>
 function WordBefore(const ALineText: string; ACharacter: Integer; out AStart: Integer): string;

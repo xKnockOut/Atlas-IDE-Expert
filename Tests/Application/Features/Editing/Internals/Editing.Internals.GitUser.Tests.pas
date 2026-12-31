@@ -21,6 +21,8 @@ type
     procedure NameForFallsBackToHome;
     [Test]
     procedure NameForWithoutConfig;
+    [Test]
+    procedure NameOrLoginPrefersConfig;
   end;
 
 implementation
@@ -78,6 +80,20 @@ begin
   // Repository ohne Namen: die globale Angabe zählt.
   Assert.AreEqual('Global', TGitUser.NameFor('C:\Repo\Src', 'C:\Users\m',
     Reader(['C:\Repo\.git\config=[core]', 'C:\Users\m\.gitconfig=[user]'#10'name = Global'])));
+end;
+
+procedure TGitUserTests.NameOrLoginPrefersConfig;
+var
+  mLogin: string;
+begin
+  Assert.AreEqual('Projekt', TGitUser.NameOrLogin('/repo/src',
+    Reader(['/repo/.git/config=[user]'#10'name = Projekt'])));
+  mLogin := GetEnvironmentVariable('USERNAME');
+  if mLogin = '' then
+  begin
+    mLogin := GetEnvironmentVariable('USER');
+  end;
+  Assert.AreEqual(mLogin, TGitUser.NameOrLogin('/repo/src', Reader(nil)));
 end;
 
 procedure TGitUserTests.NameForWithoutConfig;

@@ -2,7 +2,9 @@
 /// Shell.</summary>
 /// <remarks>
 /// Verträge des Fensters „Atlas Components“ (#3618): die Stückliste des aktiven Projekts, wie der Server sie liefert
-/// (atlas.server.sbomComponents), und die Dienste, die die Shell dem Fenster reicht. Reine Daten, ohne VCL.</remarks>
+/// (atlas.server.sbomComponents), und die Dienste, die die Shell dem Fenster reicht. Dazu
+/// das Lesen der Antworten und Filtern (IAtlasComponentsLogic) und die Dateien (IAtlasComponentsFiles). Ohne
+/// VCL.</remarks>
 unit Atlas.IDE.Build.Components.Contract;
 
 interface
@@ -37,6 +39,10 @@ type
     MissingLicense: Boolean;
     /// <summary>Zahl der Units des Projekts, die eine Unit der Komponente einbinden.</summary>
     UsedBy: Integer;
+    /// <summary>Fehlt der Komponente Version oder Lizenz?</summary>
+    function IsMissing: Boolean;
+    /// <summary>Lassen sich die Angaben der Komponente ergänzen (Bibliothek mit Ordner)?</summary>
+    function CanComplete: Boolean;
   end;
   TAtlasComponentRows = TArray<TAtlasComponentRow>;
 
@@ -52,6 +58,8 @@ type
     /// <summary>Zeitpunkt der Map-Datei (UTC); 0 = unbekannt.</summary>
     MapStamp: TDateTime;
     Rows: TAtlasComponentRows;
+    /// <summary>Zahl der Komponenten, denen Version oder Lizenz fehlt.</summary>
+    function MissingCount: Integer;
   end;
 
   /// <summary>Filter der Liste: Gruppe (HasOrigin), nur fehlende Angaben, Suchtext (Name, Version, Lizenz, Lieferant).
@@ -109,20 +117,57 @@ type
   /// Antwort (leer bei Fehler oder Zeitlimit).</summary>
   TAtlasComponentsRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
-  /// <summary>Pfad der atlas.json des Projekts (AGlobal False) bzw. der globalen Datei; '' ohne.</summary>
-  TAtlasComponentsSettingsFile = reference to function(const AProject: string; AGlobal: Boolean): string;
-  /// <summary>Schreibt den Text in die Datei; False bei einem Fehler.</summary>
-  TAtlasComponentsWriteText = reference to function(const AFileName, AText: string): Boolean;
-  /// <summary>Liest den Text einer Datei; '' ohne Datei.</summary>
-  TAtlasComponentsReadText = reference to function(const AFileName: string): string;
-  /// <summary>Schreibt die Bytes als Datei (CSV-Export, #3886); False mit dem Grund in AError, nie eine Ausnahme.
-  /// </summary>
-  TAtlasComponentsWriteFile = reference to function(const AFileName: string; const ABytes: TBytes;
-    out AError: string): Boolean;
+
+  /// <summary>Dateien des Fensters: Einstellungsdateien und CSV-Export.</summary>
+  IAtlasComponentsFiles = interface
+    ['{5B8D2F60-9A17-4E3C-B6F4-C1E07A93D825}']
+    /// <summary>Pfad der atlas.json des Projekts (AGlobal False) bzw. der globalen Datei; '' ohne.</summary>
+    function SettingsFile(const AProject: string; AGlobal: Boolean): string;
+    /// <summary>Liest den Text einer Datei in AText; '' ohne Datei. False, wenn es die Datei gibt, sie sich aber nicht
+    /// lesen lässt (gesperrt, keine Rechte): Dann ist ihr Inhalt unbekannt und darf nicht ersetzt werden.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Schreibt den Text in die Datei (Ordner anlegen, BOM beibehalten); False bei einem Fehler.</summary>
+    function WriteText(const AFileName, AText: string): Boolean;
+    /// <summary>Schreibt die Bytes als Datei (CSV-Export, #3886); False mit dem Grund in AError, nie eine Ausnahme
+    /// bei einem Dateifehler.</summary>
+    function WriteFile(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
+  end;
+
+  /// <summary>Kern des Fensters ohne VCL: Argumente der Befehle, Antworten des Servers, Filter und Zähler.</summary>
+  IAtlasComponentsLogic = interface
+    ['{84E6C1A9-3D72-4F5B-9C08-2B7FD50A61E3}']
+    /// <summary>Antwort "pending" von sbomComponents: Der Server ermittelt die Komponenten noch.</summary>
+    function IsPending(const AText: string): Boolean;
+    /// <summary>Liest die Antwort von atlas.server.sbomComponents in ASet; False bei ungültigem JSON oder "error".
+    /// </summary>
+    function ParseSetText(const AText: string; out ASet: TAtlasComponentsSet): Boolean;
+    /// <summary>Antwort von sbomDetails lesen; False bei unlesbarer Antwort.</summary>
+    function ParseDetails(const AText: string; out AAnswer: TAtlasDetailsAnswer): Boolean;
+    /// <summary>Datei und Zahl der Komponenten aus der Antwort von atlas.server.sbom; False, wenn nichts geschrieben
+    /// wurde.</summary>
+    function ParseSbom(const AText: string; out AFile: string; out AComponents: Integer): Boolean;
+    /// <summary>Argumente von atlas.server.sbomComponents als JSON-Text; leere Konfiguration oder Plattform bleiben
+    /// weg.</summary>
+    function ComponentsArguments(const AProject, AConfiguration, APlatform: string): string;
+    /// <summary>Argumente von atlas.server.sbom (schreiben, im Hintergrund) für Projekt, Konfiguration, Plattform und
+    /// Format; Leeres bleibt weg.</summary>
+    function SbomArguments(const AProject, AConfiguration, APlatform, AFormat: string): string;
+    /// <summary>Argumente von atlas.server.sbomDetails: die Angaben ADetails und der bisherige Text AText der
+    /// Einstellungsdatei.</summary>
+    function DetailsArguments(const ADetails: TAtlasComponentDetails; const AText: string): string;
+    /// <summary>Indizes der Zeilen, die der Filter zeigt, in der Reihenfolge der Gruppen (Installation,
+    /// Bibliotheken, Projektgruppe, Laufzeitdateien), darin nach Name.</summary>
+    function Shown(const ARows: TAtlasComponentRows; const AFilter: TAtlasComponentFilter): TArray<Integer>;
+    /// <summary>Zahl der Zeilen der Gruppe unter den gezeigten (AShown: Indizes aus Shown).</summary>
+    function CountIn(const ARows: TAtlasComponentRows; const AShown: TArray<Integer>;
+      AOrigin: TAtlasComponentOrigin): Integer;
+  end;
 
   /// <summary>Dienste der IDE für das Fenster (die Shell reicht sie herein und nimmt sie beim Abmelden zurück).
   /// </summary>
   TAtlasComponentsServices = record
+    /// <summary>Argumente, Antworten und Filter.</summary>
+    Logic: IAtlasComponentsLogic;
     Run: TAtlasComponentsRun;
     /// <summary>Aktive Projektdatei (.dproj); '' ohne Projekt.</summary>
     Project: TFunc<string>;
@@ -131,12 +176,8 @@ type
     Platform: TFunc<string>;
     /// <summary>Format der Stückliste (build.sbomFormat): cyclonedx oder spdx.</summary>
     Format: TFunc<string>;
-    SettingsFile: TAtlasComponentsSettingsFile;
-    /// <summary>Text einer Datei lesen und schreiben (Ordner anlegen, BOM beibehalten).</summary>
-    ReadText: TAtlasComponentsReadText;
-    WriteText: TAtlasComponentsWriteText;
-    /// <summary>Datei des CSV-Exports schreiben (#3886).</summary>
-    WriteFile: TAtlasComponentsWriteFile;
+    /// <summary>Einstellungsdateien und Datei des CSV-Exports; nil = Ergänzen und Export gehen nicht.</summary>
+    Files: IAtlasComponentsFiles;
     /// <summary>Trennzeichen des CSV-Exports aus den Einstellungen (build.componentsCsvSeparator); '' =
     /// Listentrennzeichen des Systems.</summary>
     CsvSeparator: TFunc<string>;
@@ -147,6 +188,34 @@ type
   end;
 
 implementation
+
+{ TAtlasComponentRow }
+
+function TAtlasComponentRow.IsMissing: Boolean;
+begin
+  Result := MissingVersion or MissingLicense;
+end;
+
+function TAtlasComponentRow.CanComplete: Boolean;
+begin
+  Result := (Origin = TAtlasComponentOrigin.ThirdParty) and (Trim(Folder) <> '');
+end;
+
+{ TAtlasComponentsSet }
+
+function TAtlasComponentsSet.MissingCount: Integer;
+var
+  mRow: TAtlasComponentRow;
+begin
+  Result := 0;
+  for mRow in Rows do
+  begin
+    if mRow.IsMissing then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
 
 { TAtlasComponentsSaveOutcome }
 

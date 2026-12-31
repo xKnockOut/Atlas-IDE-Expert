@@ -1,10 +1,9 @@
-﻿/// <summary>Zeilen „Hinweise“ unter der Beschreibung im Dialog „Issue anlegen“, je Hinweis mit Knopf.</summary>
+﻿/// <summary>Zeilen „Hinweise“ unter der Beschreibung im Dialog „Issue anlegen“ (#2646), je Hinweis mit Knopf.</summary>
 /// <remarks>
-/// Zeilen „Hinweise“ unter der Beschreibung im Dialog „Issue anlegen“ (#2646): je Hinweis eine Zeile mit Zeichen
-/// (⚠ bzw. ✓), Text und Knopf.
+/// Eine Zeile hat Zeichen (⚠ bzw. ✓), Text und Knopf.
 /// - Die Zeilen folgen der Eingabe verzögert: Restart startet eine Uhr neu, nach cDelayMs ohne weitere Eingabe kommt
-///   OnDue, und der Dialog gibt die neuen Hinweise an ShowHints. Neu gebaut werden sie nur, wenn sich etwas ändert, und
-///   nie aus dem Klick heraus (der gedrückte Knopf ginge sonst in seinem eigenen Ereignis).
+///   OnDue, und der Dialog gibt die neuen Hinweise an Accept und baut sie mit Rebuild. Neu gebaut werden sie nur, wenn
+///   sich etwas ändert, und nie aus dem Klick heraus (der gedrückte Knopf ginge sonst in seinem eigenen Ereignis).
 /// - Ein Knopf meldet nur seinen Hinweis (OnFix); was er tut, entscheidet der Dialog.
 /// - Ohne Hinweise ist die Zeile 0 hoch.
 /// TAtlasUndoableText ersetzt den Text eines Eingabefelds so, dass Strg+Z ihn zurückholt.</remarks>

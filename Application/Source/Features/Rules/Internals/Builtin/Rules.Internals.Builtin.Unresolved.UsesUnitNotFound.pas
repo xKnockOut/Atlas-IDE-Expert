@@ -528,6 +528,7 @@ begin
     mFix := TRuleFix.Create(cTexts[TUnresolvedText.AddSearchPath].Fmt([AFolder]),
       [TUsesUnitNotFoundRule.DiffEdit(mProjectText, mNewText)]);
     mFix.FileName := mProjectFile;
+    mFix.FileBaseText := mProjectText;
     AFixes := [mFix] + AFixes;
   end;
 end;

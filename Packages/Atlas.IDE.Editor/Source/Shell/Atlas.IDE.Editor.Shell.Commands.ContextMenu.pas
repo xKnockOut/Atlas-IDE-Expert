@@ -165,7 +165,7 @@ uses
   System.Math,
   Winapi.Windows,
   ToolsAPI,
-  Atlas.IDE.Base.Commands.Hosting.MenuRules,
+  Atlas.Plugin.Commands.MenuLines,
   Atlas.IDE.Editor.Shell.Commands.ContextSubmenus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -270,7 +270,7 @@ begin
     if (FEntries[mIndex].Kind = TEntryKind.ekGroup) and Assigned(FEntries[mIndex].Count) and
       (ActionOf(mIndex) <> nil) then
     begin
-      ActionOf(mIndex).Caption := TAtlasMenuContextRules.CountedCaption(FEntries[mIndex].Caption,
+      ActionOf(mIndex).Caption := TAtlasMenuLines.CountedCaption(FEntries[mIndex].Caption,
         FEntries[mIndex].Count());
     end;
   end;
@@ -292,7 +292,7 @@ begin
       mVisible := mVisible + [ActionOf(mIndex).Visible];
     end;
   end;
-  mShown := TAtlasMenuContextRules.Separators(mIsLine, mVisible);
+  mShown := TAtlasMenuLines.Separators(mIsLine, mVisible);
   for mAt := 0 to High(mIndexes) do
   begin
     if mIsLine[mAt] then

@@ -23,6 +23,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Commands.ShortcutTips,
   Atlas.Vcl.Popup.Window;
 
@@ -61,7 +62,7 @@ type
     procedure PutCap(const AText: string);
     /// <summary>Alle Schritte des Kürzels als Tastenkappen.</summary>
     procedure PutKeys;
-    /// <summary>Befehlsname, höchstens MaxCommandWidth breit.</summary>
+    /// <summary>Befehlsname, höchstens cMaxCommandWidth breit.</summary>
     procedure PutCommand;
     /// <summary>Maus verlässt den Tipp: hebt die Markierung des Links auf.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
@@ -77,17 +78,23 @@ type
     procedure ShowTip(const AView: TAtlasShortcutTipView; const AArea: TRect);
     /// <summary>Ausblenden (nächste Taste, Zeit abgelaufen, Link geklickt).</summary>
     procedure Dismiss;
-    /// <summary>Link an der Stelle (Client-Koordinaten).</summary>
+    /// <summary>Link an der Stelle in Client-Koordinaten (für Tests).</summary>
+    [TestSeam]
     function LinkAt(AX, AY: Integer): TAtlasShortcutTipLink;
-    /// <summary>Fläche eines Links; leer, wenn er fehlt.</summary>
+    /// <summary>Fläche eines Links; leer, wenn er fehlt (für Tests).</summary>
+    [TestSeam]
     function LinkRect(ALink: TAtlasShortcutTipLink): TRect;
-    /// <summary>Wie ein Klick auf den Link: Ereignis, dann ausblenden.</summary>
+    /// <summary>Wie ein Klick auf den Link: Ereignis, dann ausblenden (für Tests).</summary>
+    [TestSeam]
     procedure ClickLink(ALink: TAtlasShortcutTipLink);
-    /// <summary>Text für die Sprachausgabe: „Tipp: Strg+Umschalt+C für Klasse vervollständigen“.</summary>
+    /// <summary>Text für die Sprachausgabe: „Tipp: Strg+Umschalt+C für Klasse vervollständigen“ (für Tests).</summary>
+    [TestSeam]
     function SpokenText: string;
-    /// <summary>Gezeigter Inhalt des Tipps.</summary>
+    /// <summary>Gezeigter Inhalt des Tipps (für Tests).</summary>
+    [TestSeam]
     property View: TAtlasShortcutTipView read FView;
-    /// <summary>Zeitgeber, nach dem der Tipp verschwindet.</summary>
+    /// <summary>Zeitgeber, nach dem der Tipp verschwindet (für Tests).</summary>
+    [TestSeam]
     property Timer: TTimer read FTimer;
     /// <summary>Klick auf „Nicht mehr zeigen“.</summary>
     property OnNever: TNotifyEvent read FOnNever write FOnNever;

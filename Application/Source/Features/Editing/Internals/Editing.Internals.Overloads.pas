@@ -972,8 +972,7 @@ begin
   end;
 end;
 
-/// <summary>" overload;" für das Original: hinter dem Kopf, ohne weitere Direktiven in derselben Einfügung wie
-/// die Kopie (feste Reihenfolge).</summary>
+/// <summary>True, wenn dem Original noch die Direktive overload fehlt.</summary>
 function NeedsOverload(const AHeader: TSignatureHeader): Boolean;
 begin
   Result := not AHeader.HasDirective('overload');

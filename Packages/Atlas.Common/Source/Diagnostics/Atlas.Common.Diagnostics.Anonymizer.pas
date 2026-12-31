@@ -75,6 +75,8 @@ type
     FIds: TDiagnosticIds;
     FPaths: TDictionary<string, Integer>;
     FNames: TDictionary<string, Integer>;
+    /// <summary>Namen mit Leerzeichen, Bindestrich o. Ä. (klein), lange zuerst.</summary>
+    FComposed: TArray<string>;
     FValues: TDictionary<string, Integer>;
     FIdentity: TArray<string>;
     // Muster einmal je Instanz übersetzt, nicht je Logzeile. TRegEx ist
@@ -97,6 +99,10 @@ type
     function MarkLabel(AKind: TLogMarkKind; const AValue: string): string;
     /// <summary>"wert#N" für AValue; gleicher Wert, gleiche Nummer.</summary>
     function ValueLabel(const AValue: string): string;
+    /// <summary>Nimmt den Namen AKey, den das Wortmuster nicht als Ganzes erfasst, nach FComposed auf.</summary>
+    procedure AddComposed(const AKey: string);
+    /// <summary>AText mit den Kennungen der Namen aus FComposed, nur wo sie als ganze Namen stehen.</summary>
+    function HideComposed(const AText: string): string;
     /// <summary>Merkt AName als zu verbergenden Namen; Namen unter drei Zeichen zählen nicht. Unter FLock.</summary>
     procedure AddNameLocked(const AName: string);
   public
@@ -374,7 +380,7 @@ const
   cPathPattern = 'file:[^\s"''<>]+|(?:\b[A-Za-z]:|\\\\)[\\/][^\s"''<>|,;()\[\]]*';
   // Rest eines Pfads mit Leerzeichen: jedes Wort mit "\".
   cBackslashPattern = '[^\s"''<>]*\\[^\s"''<>]*';
-  cWordPattern = '[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*';
+  cWordPattern = '[\p{L}_][\p{L}\p{N}_]*(?:\.[\p{L}_][\p{L}\p{N}_]*)*';
   // Bleibt stehen: Zahlen, Zeiten, Größen.
   cNumberPattern = '^[0-9.,:%+\s-]*$';
   // LSP-Methoden wie textDocument/hover oder $/progress.
@@ -597,6 +603,48 @@ begin
   Result := 'wert#' + IntToStr(mNumber);
 end;
 
+procedure TLogAnonymizer.AddComposed(const AKey: string);
+var
+  mIndex: Integer;
+begin
+  // Lange zuerst: "Große Kasse Nord" vor "Große Kasse".
+  mIndex := 0;
+  while (mIndex < Length(FComposed)) and (Length(FComposed[mIndex]) >= Length(AKey)) do
+  begin
+    Inc(mIndex);
+  end;
+  Insert([AKey], FComposed, mIndex);
+end;
+
+function TLogAnonymizer.HideComposed(const AText: string): string;
+var
+  mKey, mLower, mLabel: string;
+  mPos: Integer;
+begin
+  Result := AText;
+  for mKey in FComposed do
+  begin
+    mLower := AnsiLowerCase(Result);
+    mPos := Pos(mKey, mLower);
+    if mPos > 0 then
+    begin
+      mLabel := NameLabel(mKey);
+    end;
+    while mPos > 0 do
+    begin
+      if TTextChars.IsIdentChar(TTextChars.CharAt(mLower, mPos - 1)) or
+        TTextChars.IsIdentChar(TTextChars.CharAt(mLower, mPos + Length(mKey))) then
+      begin
+        mPos := Pos(mKey, mLower, mPos + 1);
+        Continue;
+      end;
+      Result := Copy(Result, 1, mPos - 1) + mLabel + Copy(Result, mPos + Length(mKey), MaxInt);
+      mLower := Copy(mLower, 1, mPos - 1) + mLabel + Copy(mLower, mPos + Length(mKey), MaxInt);
+      mPos := Pos(mKey, mLower, mPos + Length(mLabel));
+    end;
+  end;
+end;
+
 procedure TLogAnonymizer.AddNameLocked(const AName: string);
 var
   mKey: string;
@@ -608,6 +656,11 @@ begin
     Exit;
   end;
   FNames.Add(mKey, FNames.Count + 1);
+  // Leerzeichen, Bindestrich o. Ä. im Namen: Das Wortmuster fände nur seine Teile.
+  if FWord.Match(mKey).Value <> mKey then
+  begin
+    AddComposed(mKey);
+  end;
 end;
 
 function TLogAnonymizer.Anonymize(const AText: string): string;
@@ -644,6 +697,7 @@ begin
       begin
         Result := PathLabel(AMatch);
       end);
+    Result := HideComposed(Result);
     Result := ReplaceMatches(Result, FWord,
       function(const AMatch: string): string
       begin

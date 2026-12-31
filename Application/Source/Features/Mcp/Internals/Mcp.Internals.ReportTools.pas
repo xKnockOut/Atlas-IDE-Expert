@@ -10,8 +10,8 @@
 ///   betroffene Stelle mit Datei im Projekt. Dazu das Diagnosepaket von „Problem melden“ (ZIP) und das Protokoll
 ///   des Plugins mit Hängern (#3636): gruppiert nach Ursache, je Gruppe ein Urteil (neu, bekannt, behoben in
 ///   Version x, nicht Atlas) nach known-hangs.json; die Auswertung selbst steht in Atlas.Text.HangReport.*.
-/// Dateien liest die Shell (Map, EXE, Bericht); hier nur Auswertung und Ausgabe, damit es ohne Dateisystem
-/// testbar bleibt.</remarks>
+/// Dateien liest Mcp.Internals.Tools.Report (Map, EXE, Bericht); hier nur Auswertung und Ausgabe, damit es ohne
+/// Dateisystem testbar bleibt.</remarks>
 unit Mcp.Internals.ReportTools;
 
 interface

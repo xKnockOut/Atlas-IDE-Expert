@@ -1,10 +1,8 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Board“ in der IDE.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-Board“ (#1272): verankerbar wie „Atlas-Issue“
-/// (#1264) über INTAServices.CreateDockableForm, Inhalt TAtlasBoardFrame,
-/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
-/// Desktop (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeBoard ihn
-/// verdrahtet und füllt.</remarks>
+/// Verankerbar wie „Atlas-Issue“ (#1264, #1272) über INTAServices.CreateDockableForm, Inhalt TAtlasBoardFrame,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop (#879). TAtlasBoardWindowView reicht
+/// einen neuen Frame an die Steuerung, die ihn verdrahtet und füllt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
 
 interface
@@ -20,7 +18,7 @@ uses
 type
   TAtlasIdeBoardWindow = class
   public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeBoard.</summary>
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasBoardWindowView.SetOnView.</summary>
     OnFrame: TProc<TAtlasBoardFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>

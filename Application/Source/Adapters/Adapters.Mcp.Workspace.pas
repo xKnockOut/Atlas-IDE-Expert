@@ -3,7 +3,7 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen den Arbeitsbereich über IMcpWorkspace, der Host
 /// hält ihn in der Arbeitsbereichsgruppe (TCoreWorkspaceGroup). Erzeugt nur in Shell.*; kennt nur den Contract und
-/// die Gruppe.</remarks>
+/// Core.</remarks>
 unit Adapters.Mcp.Workspace;
 
 interface

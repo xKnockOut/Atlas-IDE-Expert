@@ -237,7 +237,7 @@ begin
   end;
   Result := TProjectPaths.Same(AProjectFile, AWanted) or
     SameText(mName, AWanted) or SameText(TProjectPaths.BaseName(AProjectFile), AWanted) or
-    SameText(TProjectPaths.BaseName(AProjectFile), TProjectPaths.BaseName(AWanted));
+    SameText(TProjectPaths.BaseName(AProjectFile), TProjectPaths.ProjectName(AWanted));
 end;
 
 function Inside(const ARoot, AFileName: string): Boolean;

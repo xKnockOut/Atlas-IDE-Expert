@@ -3,7 +3,7 @@
 /// <remarks>
 /// Aufklappbare Werte im Debug-Hover (#895) als Vertrag zwischen Logik und Hosting (#3093): Auswertung, Texte,
 /// IAtlasValueChanges und IAtlasHoverTree. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.HoverTree; das Hosting
-/// erreicht diese Logik über IAtlasDebugHoverTreeLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// erreicht diese Logik über IAtlasDebugHoverTreeLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.HoverTree;
 
 interface

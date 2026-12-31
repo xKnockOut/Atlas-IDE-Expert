@@ -29,6 +29,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Navigate,
   Atlas.IDE.Designer.Forms.Contract.Throttles,
   Atlas.IDE.Designer.Forms.Hosting.Tools,
+  Atlas.IDE.Designer.Forms.Hosting.PropertySearch,
+  Atlas.IDE.Designer.Forms.Hosting.Usages,
   Atlas.IDE.Designer.Forms.Hosting.Views;
 
 type
@@ -43,8 +45,10 @@ type
     FTools: TAtlasIdeDesignerTools;
     FViews: TAtlasIdeDesignerViews;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottles: Takte der andockbaren Fenster.</summary>
-    constructor Create(const AOnMessage: TProc<string>; const AThrottles: TAtlasDesignerThrottles);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottles: Takte der andockbaren Fenster. ASearch
+    /// und AUsages gehören dem Aufrufer und leben länger als die Befehle.</summary>
+    constructor Create(const AOnMessage: TProc<string>; const AThrottles: TAtlasDesignerThrottles;
+      ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
     destructor Destroy; override;
     /// <summary>Menüknöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -83,13 +87,13 @@ uses
 { TAtlasIdeDesignerCommands }
 
 constructor TAtlasIdeDesignerCommands.Create(const AOnMessage: TProc<string>;
-  const AThrottles: TAtlasDesignerThrottles);
+  const AThrottles: TAtlasDesignerThrottles; ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
 begin
   inherited Create;
   FSelect := TAtlasIdeDesignerSelect.Create(AOnMessage);
   FArrange := TAtlasIdeDesignerArrange.Create(AOnMessage);
   FNavigate := TAtlasIdeDesignerNavigate.Create;
-  FTools := TAtlasIdeDesignerTools.Create(AOnMessage, FArrange.Painter);
+  FTools := TAtlasIdeDesignerTools.Create(AOnMessage, FArrange.Painter, ASearch, AUsages);
   FViews := TAtlasIdeDesignerViews.Create(AOnMessage, AThrottles);
 end;
 

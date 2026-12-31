@@ -45,6 +45,9 @@ type
     class procedure ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport); static;
     /// <summary>Holt den Bericht für AProject neu und setzt ihn in den offenen Dialog.</summary>
     class procedure Reload(const AProject: string); static;
+    /// <summary>Setzt den neuen Bericht der Anfrage ARequest in den offenen Dialog; eine unlesbare Antwort (leerer
+    /// Bericht) zeigt er als Fehler.</summary>
+    class procedure Reloaded(ARequest: Integer; const AReport: TAtlasConditionalReport); static;
   public
     /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasConditionalServices); static;
@@ -97,15 +100,19 @@ end;
 
 class function TAtlasIdeConditionalSymbols.Fetch(const AProject: string;
   const ADone: TProc<TAtlasConditionalReport>): Boolean;
+var
+  mLogic: IAtlasConditionalLogic;
 begin
-  Result := Assigned(FServices.Run) and (FServices.Logic <> nil) and
-    FServices.Run(cCommand, FServices.Logic.Arguments(AProject), cTimeoutMs,
+  // Für den Rückruf festhalten: Kommt die Antwort erst nach Uninstall, sind die Dienste schon leer.
+  mLogic := FServices.Logic;
+  Result := Assigned(FServices.Run) and (mLogic <> nil) and
+    FServices.Run(cCommand, mLogic.Arguments(AProject), cTimeoutMs,
       procedure(AAnswer: string)
       var
         mReport: TAtlasConditionalReport;
       begin
         // Eine unlesbare Antwort kommt als leerer Bericht ohne Projekt.
-        if not FServices.Logic.Read(AAnswer, mReport) then
+        if not mLogic.Read(AAnswer, mReport) then
         begin
           mReport := Default(TAtlasConditionalReport);
         end;
@@ -178,14 +185,28 @@ var
 begin
   Inc(FRequest);
   mRequest := FRequest;
-  Fetch(AProject,
+  if not Fetch(AProject,
     procedure(AReport: TAtlasConditionalReport)
     begin
-      if FInstalled and (mRequest = FRequest) and (FDialog <> nil) and (AReport.Project <> '') then
-      begin
-        FDialog.SetReport(AReport);
-      end;
-    end);
+      Reloaded(mRequest, AReport);
+    end) and (FDialog <> nil) then
+  begin
+    FDialog.ShowError(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoServer));
+  end;
+end;
+
+class procedure TAtlasIdeConditionalSymbols.Reloaded(ARequest: Integer; const AReport: TAtlasConditionalReport);
+begin
+  if not FInstalled or (ARequest <> FRequest) or (FDialog = nil) then
+  begin
+    Exit;
+  end;
+  if AReport.Project = '' then
+  begin
+    FDialog.ShowError(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoAnswer));
+    Exit;
+  end;
+  FDialog.SetReport(AReport);
 end;
 
 class procedure TAtlasIdeConditionalSymbols.ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport);

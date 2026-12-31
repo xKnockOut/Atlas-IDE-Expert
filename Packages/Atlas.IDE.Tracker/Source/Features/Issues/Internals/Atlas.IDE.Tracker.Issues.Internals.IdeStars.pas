@@ -106,6 +106,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -136,7 +137,7 @@ begin
 end;
 
 /// <summary>Im Hintergrund: Stern von AAsk über ATransport schreiben; eine Ausnahme gilt als Netzfehler.</summary>
-function SendStar(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasRightsTransportHook;
+function SendStar(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasTrackerTransportHook;
   const AAsk: TAtlasTrackerStarAsk; AStarred: Boolean): TAtlasTrackerWriteResult;
 var
   mTransport: IAtlasCiTransport;
@@ -280,7 +281,7 @@ function TAtlasIdeStars.Send(const AAsk: TAtlasTrackerStarAsk; AStarred: Boolean
 var
   mKeep: IInterface;
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasRightsTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mAsk: TAtlasTrackerStarAsk;
   mStarred: Boolean;
   mDone: TAtlasTrackerSendDone;

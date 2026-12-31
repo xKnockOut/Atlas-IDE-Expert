@@ -6,7 +6,7 @@
 /// - Projekt: das im Bereich „Projekte“ (#592) gewählte; ohne Auswahl (oder
 ///   wenn es nicht mehr in der Liste steht) das oberste.
 /// - Reihen: welcomePage.trends.series (Liste der Namen aus
-///   cTrendSeriesNames, Vorgabe alle fünf), immer in der
+///   TAtlasProjectSummaries.cTrendKeys, Vorgabe alle fünf), immer in der
 ///   Reihenfolge der Kacheln; unbekannte Namen fallen weg.
 /// - Punkte: die gespeicherten Messpunkte, höchstens welcomePage.trends.points
 ///   (die neuesten). Werte kommen unverändert aus der Datei; hier wird nur die

@@ -28,6 +28,9 @@ type
     procedure OutsideWithBodyStays;
     [Test]
     procedure LeadingNameOfExpressions;
+    /// <summary>„with K, Adresse do“: Adresse gehört zu K, ihre Mitglieder also zu K.Adresse (#4591).</summary>
+    [Test]
+    procedure LaterElementGetsPrefix;
   end;
 
 implementation
@@ -40,7 +43,22 @@ uses
   Editing.Internals.WithQualify,
   Atlas.Tests.SourceText;
 
-/// <summary>Innerste with-Anweisung, in deren Rumpf AOffset liegt; nil ohne.</summary>
+/// <summary>Liegt AOffset in einem Element von AWith hinter dem ersten?</summary>
+function InLaterElement(ATree: TSyntaxTree; AWith: TSyntaxNode; AOffset: Integer): Boolean;
+var
+  mElements: TArray<TSyntaxNode>;
+  mIndex: Integer;
+begin
+  Result := False;
+  mElements := TWithResolution.Elements(ATree, AWith);
+  for mIndex := 1 to High(mElements) do
+  begin
+    Result := Result or ((AOffset >= mElements[mIndex].StartOffset) and (AOffset < mElements[mIndex].EndOffset));
+  end;
+end;
+
+/// <summary>Innerste with-Anweisung, in deren Rumpf oder hinter deren erstem Element AOffset liegt; nil ohne.
+/// </summary>
 function WithAround(ATree: TSyntaxTree; const AText: string; AOffset: Integer): TSyntaxNode;
 var
   mBody: TSyntaxNode;
@@ -49,7 +67,8 @@ begin
   while Result <> nil do
   begin
     mBody := TWithResolution.BodyOf(ATree, Result);
-    if (mBody <> nil) and (AOffset >= mBody.StartOffset) and (AOffset < mBody.EndOffset) then
+    if InLaterElement(ATree, Result, AOffset) or
+      ((mBody <> nil) and (AOffset >= mBody.StartOffset) and (AOffset < mBody.EndOffset)) then
     begin
       Exit;
     end;
@@ -198,6 +217,22 @@ begin
   Assert.AreEqual('', TWithQualify.LeadingName('(A + B)'));
   Assert.AreEqual('', TWithQualify.LeadingName('@Wert'));
   Assert.AreEqual('', TWithQualify.LeadingName(''));
+end;
+
+procedure TWithQualifyTests.LaterElementGetsPrefix;
+begin
+  Assert.AreEqual('K.Adresse', Qualify(TTestSource.Lines([
+    'procedure Zeige;',
+    'begin',
+    '  with K, |Adresse do',
+    '    ShowMessage(Ort);',
+    'end;']), 'Adresse', 'Adresse=0,Ort=1'));
+  Assert.AreEqual('K.Adresse.Ort', Qualify(TTestSource.Lines([
+    'procedure Zeige;',
+    'begin',
+    '  with K, Adresse do',
+    '    ShowMessage(|Ort);',
+    'end;']), 'Ort', 'Adresse=0,Ort=1'));
 end;
 
 end.

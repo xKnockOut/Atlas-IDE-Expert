@@ -256,11 +256,6 @@ begin
   end;
 end;
 
-const
-  cHintMembers: array[0..4] of TConfigurationMember<THintSettings> = ((Key: 'xmlDocMaxLines'; Read: ReadXmlDocMaxLines),
-    (Key: 'rationaleMarkers'; Read: ReadRationaleMarkers), (Key: 'adrFolder'; Read: ReadAdrFolder),
-    (Key: 'unitContents'; Read: ReadUnitContents), (Key: 'raisesDepth'; Read: ReadRaisesDepth));
-
 /// <summary>Liest den Abschnitt ANode in AValues; Ungültiges meldet es und lässt es weg.</summary>
 procedure ReadHintsValues(AReader: TConfigurationReader; ANode: TJsonNode; var AValues: THintSettings);
 var
@@ -293,7 +288,12 @@ begin
       ReadXmlDocFull(AReader, ANode, mIndex, mExpandSet, AValues);
     end
     else if not AReader.ReadFlag(ANode, mIndex, mFlags) and
-      not TConfigurationPart<THintSettings>.ReadMember(AReader, ANode, mIndex, cHintMembers, AValues) then
+      not TConfigurationPart<THintSettings>.ReadMember(AReader, ANode, mIndex,
+      [TConfigurationMember<THintSettings>.Create('xmlDocMaxLines', ReadXmlDocMaxLines),
+      TConfigurationMember<THintSettings>.Create('rationaleMarkers', ReadRationaleMarkers),
+      TConfigurationMember<THintSettings>.Create('adrFolder', ReadAdrFolder),
+      TConfigurationMember<THintSettings>.Create('unitContents', ReadUnitContents),
+      TConfigurationMember<THintSettings>.Create('raisesDepth', ReadRaisesDepth)], AValues) then
     begin
       AReader.ReportUnknown(ANode, mIndex, 'hints');
     end;

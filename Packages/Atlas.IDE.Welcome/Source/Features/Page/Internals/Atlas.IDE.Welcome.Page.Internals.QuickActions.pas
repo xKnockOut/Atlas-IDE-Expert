@@ -13,7 +13,7 @@
 ///   „Erst lokale Änderungen sichern“, ohne Arbeitskopie und solange auf dem
 ///   Projekt schon eine Aktion läuft. Unbekannter Stand sperrt nicht: Pull
 ///   prüft vor dem Holen die ganze Arbeitskopie noch einmal (TAtlasVcsPull in
-///   Atlas.VersionControl.Repository.Pull, Base). Bei SVN
+///   Atlas.VersionControl.Repository.Pull). Bei SVN
 ///   heißt der Knopf „Aktualisieren“. vcs.externals.update (#1292) wählt bei
 ///   SVN mit Externals bzw. ohne (--ignore-externals); „fragen“ gibt dem Knopf
 ///   die Auswahl „mit Externals“/„ohne Externals“ (AskExternals).
@@ -31,7 +31,7 @@
 ///   Arbeitsordner; ohne Windows-Terminal nimmt die IDE-Schicht cmd.exe.
 /// - Tastatur: Pfeiltasten wählen Zeile und Knopf, Strg+B baut, Strg+T testet
 ///   (Tasten einstellbar, #399).
-/// - Stand je Projekt: läuft seit …, Ergebnis.</remarks>
+/// Den Stand je Projekt (läuft seit …, Ergebnis) hält Atlas.IDE.Welcome.Page.Providers.QuickActionRuns.</remarks>
 unit Atlas.IDE.Welcome.Page.Internals.QuickActions;
 
 interface
@@ -44,14 +44,6 @@ uses
   Atlas.IDE.Welcome.Page.Contract.QuickActions;
 
 type
-  /// <summary>Logik zu TAtlasProjectTargets (der Record steht im Vertrag).</summary>
-  TAtlasProjectTargetsHelper = record helper for TAtlasProjectTargets
-    /// <summary>Kennt das Projekt die Konfiguration AName?</summary>
-    function HasConfiguration(const AName: string): Boolean;
-    /// <summary>Kennt das Projekt die Plattform AName?</summary>
-    function HasPlatform(const AName: string): Boolean;
-  end;
-
   TAtlasWelcomeQuickActions = class
   public const
     cNames: array[TAtlasQuickAction] of string = ('build', 'tests', 'run', 'pull', 'folder', 'console', 'tasks');
@@ -861,18 +853,6 @@ begin
   begin
     AFallback := TAtlasWelcomeQuickActions.cFallbackConsole;
   end;
-end;
-
-{ TAtlasProjectTargetsHelper }
-
-function TAtlasProjectTargetsHelper.HasConfiguration(const AName: string): Boolean;
-begin
-  Result := (AName <> '') and ContainsText(Configurations, AName);
-end;
-
-function TAtlasProjectTargetsHelper.HasPlatform(const AName: string): Boolean;
-begin
-  Result := (AName <> '') and ContainsText(Platforms, AName);
 end;
 
 end.

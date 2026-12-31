@@ -22,6 +22,9 @@ type
     procedure ListAtIndentOfItsKey;
     [Test]
     procedure QuotedValuesAndComments;
+    /// <summary>#4594: Anführungszeichen zählen nur am Anfang eines Werts.</summary>
+    [Test]
+    procedure ApostropheInWordAndComment;
     [Test]
     procedure LiteralAndFoldedBlocks;
     [Test]
@@ -209,6 +212,32 @@ begin
     mAttributes := Obj(Obj(mBody.Items[1]).Values['attributes']);
     Assert.AreEqual('Delphi 13 (64-Bit-IDE)', Str(Arr(mAttributes.Values['options']).Items[1]));
     Assert.IsTrue(IsFlag(Obj(Obj(mBody.Items[1]).Values['validations']).Values['required'], True));
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TAtlasFormYamlTests.ApostropheInWordAndComment;
+var
+  mRoot: TJSONValue;
+  mLabels: TJSONArray;
+begin
+  mRoot := TAtlasFormYaml.ToJson(TTestSource.Lines(['title: "Fehler: " # don''t',
+    'labels: [won''t fix, bug] # it''s',
+    'map: {a: it''s, "b":''x''''y''}', 'multi: [eins, # don''t', '  ''zw]ei'', a#b]', 'next: x']));
+  try
+    Assert.AreEqual('Fehler: ', Str(Obj(mRoot).Values['title']));
+    mLabels := Arr(Obj(mRoot).Values['labels']);
+    Assert.AreEqual(2, Integer(mLabels.Count));
+    Assert.AreEqual('won''t fix', Str(mLabels.Items[0]));
+    Assert.AreEqual('bug', Str(mLabels.Items[1]));
+    Assert.AreEqual('it''s', Str(Obj(Obj(mRoot).Values['map']).Values['a']));
+    Assert.AreEqual('x''y', Str(Obj(Obj(mRoot).Values['map']).Values['b']));
+    mLabels := Arr(Obj(mRoot).Values['multi']);
+    Assert.AreEqual(3, Integer(mLabels.Count));
+    Assert.AreEqual('zw]ei', Str(mLabels.Items[1]));
+    Assert.AreEqual('a#b', Str(mLabels.Items[2]));
+    Assert.AreEqual('x', Str(Obj(mRoot).Values['next']));
   finally
     mRoot.Free;
   end;

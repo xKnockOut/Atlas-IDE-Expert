@@ -1,7 +1,8 @@
 ﻿/// <summary>Arbeitssitzung je Branch in der IDE starten und anhalten: Takt, Ablage, Editor, Hinweis und
 /// Versionsverwaltung.</summary>
 /// <remarks>
-/// Arbeitssitzung je Branch (#513): setzt Ablauf (Sessions.Flow), Beobachtung des Branchs, Editor und Hinweis zusammen.
+/// Arbeitssitzung je Branch (#513): setzt Ablauf (Sessions.Providers.Flow), Beobachtung des Branchs, Editor und
+/// Hinweis zusammen.
 /// - Alle fünf Sekunden nimmt Atlas den Stand des Editors auf und fragt im Hintergrund nach dem Branch; ein Prozess
 ///   läuft nur, wenn sich an den Verwaltungsdaten von Git oder SVN etwas geändert hat.
 /// - Die Sitzungen liegen unter %LOCALAPPDATA%\Atlas\Sessions, nie im Repository.
@@ -57,11 +58,12 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Vcl.Compile.Progress,
   Atlas.IDE.VersionControl.Sessions.Contract,
+  Atlas.IDE.VersionControl.Sessions.Contract.BranchWatch,
   Atlas.IDE.VersionControl.Sessions.Contract.Flow,
   Atlas.IDE.VersionControl.Sessions.Providers.Flow,
   Atlas.IDE.VersionControl.Sessions.Providers.Plan,
   Atlas.IDE.VersionControl.Sessions.Providers.Store,
-  Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch,
+  Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch,
   Atlas.IDE.VersionControl.Sessions.Hosting.Editor,
   Atlas.IDE.VersionControl.Sessions.Hosting.Notice,
   Atlas.IDE.VersionControl.Sessions.Hosting.Texts,
@@ -70,8 +72,6 @@ uses
 const
   /// <summary>Takt in Millisekunden.</summary>
   cTickMs = 5000;
-  /// <summary>Wert von vcs.sessionPerBranch für „Immer automatisch“.</summary>
-  cModeAuto = 'auto';
 
 type
   /// <summary>Laufende Sitzungen mit allen Teilen; gehört dem Teil der Feature-Tabelle.</summary>
@@ -82,7 +82,7 @@ type
     FEditor: TAtlasBranchSessionEditor;
     FNotice: TAtlasBranchSessionNotice;
     FFlow: IAtlasBranchSessionFlow;
-    FWatch: TAtlasBranchSessionWatch;
+    FWatch: IAtlasBranchSessionWatch;
     FTimer: TTimer;
     /// <summary>Zugänge des Ablaufs.</summary>
     function FlowServices: TAtlasBranchSessionServices;
@@ -170,7 +170,7 @@ destructor TRunningSessions.Destroy;
 begin
   // Zuerst Takt und Beobachtung: Danach kommt keine Antwort mehr (Regel 3).
   FTimer.Free;
-  FWatch.Free;
+  FWatch := nil;
   FFlow.Leave;
   FFlow := nil;
   FNotice.Free;
@@ -284,7 +284,7 @@ var
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
-  mNext.VcsSessionPerBranch := cModeAuto;
+  mNext.VcsSessionPerBranch := Plan.TextOf(TAtlasBranchSessionMode.Auto);
   TAtlasSettings.Update(mNext);
   FFlow.RestoreNow;
 end;

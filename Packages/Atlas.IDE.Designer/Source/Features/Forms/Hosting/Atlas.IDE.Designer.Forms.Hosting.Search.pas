@@ -269,6 +269,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Chars,
   System.Math,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
@@ -1418,7 +1419,7 @@ end;
 
 procedure TAtlasComponentSearchWindow.KeyPress(var Key: Char);
 begin
-  if Key >= ' ' then
+  if TTextChars.IsTyped(Key) then
   begin
     SetPattern(FState.Pattern + Key);
   end;

@@ -79,7 +79,8 @@ begin
     Exit;
   end;
   mName := FileName;
-  // Keine Exception an die IDE (#493); die Dateien beobachtet die Willkommensseite (Projektübersichten).
+  // Keine Exception an die IDE (#493); beobachtet wird für die Projekt-Zusammenfassungen und die
+  // Merge-Konflikte des Moduls Versionsverwaltung.
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin

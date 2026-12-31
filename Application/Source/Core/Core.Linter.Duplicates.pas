@@ -57,6 +57,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Text.Json,
+  Core.Linter.Baseline,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
@@ -120,14 +121,35 @@ begin
   end;
 end;
 
-/// <summary>Rümpfe aller Quelltexte von AFiles, die weder atlas.json noch AExclude ausschließt.</summary>
+/// <summary>Text der Datei AFileName; False mit Meldung auf stderr, wenn sie nicht lesbar ist.</summary>
+function TryReadText(const AFileName: string; out AText: string): Boolean;
+var
+  mFormat: TFileFormat;
+begin
+  AText := '';
+  try
+    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      TLinterOutput.Error(Format('%s: %s', [AFileName, E.Message]));
+      Result := False;
+    end;
+  end;
+end;
+
+/// <summary>Rümpfe aller Quelltexte von AFiles, die weder atlas.json noch AExclude ausschließt; AReadFailed, wenn
+/// einer davon nicht lesbar war.</summary>
 function UnitsOf(const AFiles: TArray<string>; const ARoot, AConfigRoot: string; const ASettings: TServerSettings;
-  const AFilter: TFindingFilter; const AExclude: TArray<string>; AShapes: Boolean): TArray<TDuplicateBodyUnit>;
+  const AFilter: TFindingFilter; const AExclude: TArray<string>; AShapes: Boolean;
+  out AReadFailed: Boolean): TArray<TDuplicateBodyUnit>;
 var
   mIndex: Integer;
   mRelative, mRulePath, mText: string;
 begin
   Result := nil;
+  AReadFailed := False;
   for mIndex := 0 to High(AFiles) do
   begin
     TServerActivity.Shared.SetProgress(mIndex, Length(AFiles));
@@ -136,9 +158,13 @@ begin
     mRulePath := StringReplace(TLinterFiles.RulePathOf(AConfigRoot, AFiles[mIndex], mRelative), '\', '/',
       [rfReplaceAll]);
     if TExclusions.Contains(ASettings.Exclude, mRulePath) or TExclusions.Contains(AExclude, mRulePath) or
-      not AFilter.AcceptsFile(mRelative) or
-      not TLinterFiles.ReadText(AFiles[mIndex], mText) then
+      not AFilter.AcceptsFile(mRelative) then
     begin
+      Continue;
+    end;
+    if not TryReadText(AFiles[mIndex], mText) then
+    begin
+      AReadFailed := True;
       Continue;
     end;
     Result := Result + [TDuplicateBodyUnit.Create(mRelative, TDuplicateBodies.ForText(mText, AShapes))];
@@ -394,6 +420,8 @@ type
     MinLines: Integer;
     MinTokens: Integer;
     BaselinePath: string;
+    /// <summary>Eine Datei war nicht lesbar: Die Gruppen sind unvollständig, die Baseline bleibt stehen.</summary>
+    ReadFailed: Boolean;
     function Structure: Boolean;
   end;
 
@@ -423,7 +451,7 @@ begin
   mFiles := TLinterFiles.Collect(AOptions.CheckTarget, mSettings, AHost.InstalledVersions, mRoot, mSources);
   mUnits := UnitsOf(mFiles, mRoot, TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), mSettings,
     TLinterSettings.FilterOf(AOptions), TRuleOptions.Strings(mRuleOptions, 'exclude', nil),
-    AOptions.DuplicatesStructure);
+    AOptions.DuplicatesStructure, Result.ReadFailed);
   Result.Units := Length(mUnits);
   Result.Groups := TDuplicateBodies.Find(mUnits, Result.MinLines);
   Result.Shapes := -1;
@@ -474,6 +502,11 @@ var
   mComparison: TDuplicateComparison;
 begin
   mFound := FindAll(AOptions, ATarget, AHost);
+  if AOptions.UpdateBaseline and mFound.ReadFailed then
+  begin
+    TLinterBaseline.ReportKept(mFound.BaselinePath);
+    Exit(TFindingsOutput.cExitFailure);
+  end;
   if AOptions.UpdateBaseline then
   begin
     Exit(WriteBaseline(mFound));
@@ -497,7 +530,11 @@ begin
     TLinterOutput.Write(AOptions, TLinterDuplicates.RenderText(mComparison, Length(mFound.Groups), mFound.Shapes));
   end;
   Result := TFindingsOutput.cExitClean;
-  if not mComparison.Clean then
+  if mFound.ReadFailed then
+  begin
+    Result := TFindingsOutput.cExitFailure;
+  end
+  else if not mComparison.Clean then
   begin
     Result := TFindingsOutput.cExitFindings;
   end;
