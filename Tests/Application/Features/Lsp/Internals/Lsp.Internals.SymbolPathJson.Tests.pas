@@ -23,53 +23,14 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Architecture.SymbolPath.Search,
+  Atlas.Tests.SymbolPathSamples,
   Lsp.Internals.SymbolPathJson;
-
-function UnitNode(const AName, AFileName: string): TSymbolPathNode;
-begin
-  Result := Default(TSymbolPathNode);
-  Result.IsUnit := True;
-  Result.UnitName := AName;
-  Result.FileName := AFileName;
-end;
-
-function Step(AKind: TSymbolPathEdgeKind; const AFileName: string; ALine: Integer;
-  AInferred: Boolean): TSymbolPathStep;
-begin
-  Result := Default(TSymbolPathStep);
-  Result.Kind := AKind;
-  Result.Reverse := AInferred;
-  Result.Inferred := AInferred;
-  Result.FileName := AFileName;
-  Result.Position.Line := ALine;
-end;
-
-/// <summary>Ergebnis mit einem Weg aus zwei Schritten: Methode ruft Interface-Methode, deren Umsetzung im Ziel
-/// liegt.</summary>
-function Sample: TSymbolPathResult;
-var
-  mRoute: TSymbolPathRoute;
-begin
-  Result := Default(TSymbolPathResult);
-  Result.Status := TSymbolPathStatus.Found;
-  Result.From := 'uForm';
-  Result.To_ := 'uRepo';
-  mRoute := Default(TSymbolPathRoute);
-  mRoute.Nodes := [UnitNode('uForm', 'C:\P\uForm.pas'), UnitNode('uDienst', 'C:\P\uDienst.pas'),
-    UnitNode('uRepo', 'D:\Lib\uRepo.pas')];
-  mRoute.Steps := [Step(TSymbolPathEdgeKind.Calls, 'C:\P\uForm.pas', 12, False),
-    Step(TSymbolPathEdgeKind.Implements, 'D:\Lib\uRepo.pas', 6, True)];
-  Result.Routes := [mRoute];
-  Result.RouteCount := 1;
-  Result.Visited := 7;
-  Result.Target := UnitNode('uRepo', 'D:\Lib\uRepo.pas');
-end;
 
 procedure TSymbolPathJsonTests.CarriesRouteAndTarget;
 var
   mJson, mRoute, mStep: TJSONObject;
 begin
-  mJson := TSymbolPathJson.ToJson(Sample);
+  mJson := TSymbolPathJson.ToJson(TSymbolPathSamples.Found);
   try
     Assert.AreEqual('found', mJson.GetValue<string>('status'));
     Assert.AreEqual(7, mJson.GetValue<Integer>('visited'));
@@ -94,7 +55,7 @@ begin
   mFound := Default(TSymbolPathResult);
   mFound.Status := TSymbolPathStatus.Ambiguous;
   mFound.Subject := 'Laden';
-  mFound.Candidates := [UnitNode('uRepo', 'C:\P\uRepo.pas')];
+  mFound.Candidates := [TSymbolPathSamples.UnitNode('uRepo', 'C:\P\uRepo.pas')];
   mJson := TSymbolPathJson.ToJson(mFound);
   try
     Assert.AreEqual('ambiguous', mJson.GetValue<string>('status'));

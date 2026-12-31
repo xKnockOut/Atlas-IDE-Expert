@@ -55,19 +55,6 @@ const
     (De: '[erschlossen] '; En: '[inferred] '),
     (De: 'Weg %d:'; En: 'Path %d:'));
 
-/// <summary>AWhenTrue, wenn ACondition gilt, sonst AWhenFalse.</summary>
-function Either(ACondition: Boolean; const AWhenTrue, AWhenFalse: string): string;
-begin
-  if ACondition then
-  begin
-    Result := AWhenTrue;
-  end
-  else
-  begin
-    Result := AWhenFalse;
-  end;
-end;
-
 function RelativePath(const AFileName, ARoot: string): string;
 var
   mRoot: string;
@@ -149,8 +136,14 @@ begin
   begin
     mSteps := Length(AResult.Routes[0].Steps);
   end;
-  Result := Either(mSteps = 1, cTexts[TSymbolPathMcpText.ShortestPath1Step].Text,
-    cTexts[TSymbolPathMcpText.ShortestPathSteps].Fmt([mSteps]));
+  if mSteps = 1 then
+  begin
+    Result := cTexts[TSymbolPathMcpText.ShortestPath1Step].Text;
+  end
+  else
+  begin
+    Result := cTexts[TSymbolPathMcpText.ShortestPathSteps].Fmt([mSteps]);
+  end;
   if AResult.MoreRoutes then
   begin
     Result := Result + cTexts[TSymbolPathMcpText.MoreThanPathsOfEqual].Fmt([AResult.RouteCount]);

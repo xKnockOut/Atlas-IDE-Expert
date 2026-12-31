@@ -11,8 +11,6 @@ uses
 type
   [TestFixture]
   TRaisedExceptionsTests = class
-  private
-    function Sample: TRaisedExceptions;
   public
     [Test]
     procedure PathRunsFromRaiserToTarget;
@@ -22,33 +20,14 @@ type
 
 implementation
 
-function Item(const AClassName: string; AOrigin: TRaiseOrigin; const APath: TArray<string>;
-  const AFileName: string; ALine: Integer): TRaisedException;
-begin
-  Result := Default(TRaisedException);
-  Result.ClassName := AClassName;
-  Result.Origin := AOrigin;
-  Result.Path := APath;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-end;
-
-function TRaisedExceptionsTests.Sample: TRaisedExceptions;
-begin
-  Result := Default(TRaisedExceptions);
-  Result.Target := 'Load';
-  Result.Depth := 3;
-  Result.Items := [Item('EFOpenError', TRaiseOrigin.Library_, TArray<string>.Create('ReadText',
-    'TFileStream.Create'), 'C:\P\Config.pas', 20), Item('EAtlasConfig', TRaiseOrigin.Statement, nil,
-    'C:\P\Parser.pas', 411)];
-  Result.Virtuals := 2;
-end;
+uses
+  Atlas.Tests.RaisedSamples;
 
 procedure TRaisedExceptionsTests.PathRunsFromRaiserToTarget;
 var
   mRaises: TRaisedExceptions;
 begin
-  mRaises := Sample;
+  mRaises := TRaisedSamples.Load;
   Assert.AreEqual('TFileStream.Create ← ReadText ← Load', mRaises.PathText(mRaises.Items[0]));
   Assert.AreEqual('', mRaises.PathText(mRaises.Items[1]));
 end;
