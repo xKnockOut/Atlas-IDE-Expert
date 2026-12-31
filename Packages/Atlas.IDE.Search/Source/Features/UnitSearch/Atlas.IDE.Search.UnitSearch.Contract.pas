@@ -3,7 +3,7 @@
 /// Vertrag des Features „Units suchen“ (#777, #786): Einträge, Anfrage, Zeilen, Vorschau, Abschnitte und „Unit
 /// verwenden“ als reine Daten; die Logik, die Fenster und Befehle (Hosting) brauchen, als IAtlasUnitSearchLogic, der
 /// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Zuletzt benutzte Units (#2288) kommen aus dem Verlauf von
-/// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Logic) erzeugt
+/// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Providers.Logic) erzeugt
 /// die Shell und reicht sie über TAtlasIdeUnitSearch.Install hinein.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Contract;
 

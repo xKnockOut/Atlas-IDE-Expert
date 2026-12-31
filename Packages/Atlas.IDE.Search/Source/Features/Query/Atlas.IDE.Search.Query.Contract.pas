@@ -1,14 +1,16 @@
 ﻿/// <summary>Vertrag der Atlas-Abfrage: Antwort, Katalog und die Logik für das Fenster.</summary>
 /// <remarks>
 /// Vertrag des Features Atlas-Abfrage (#1351): Antwort und Katalog als reine Daten und die Logik, die das Fenster
-/// (Hosting) braucht, als IAtlasQueryModel. Die Umsetzung (Atlas.IDE.Search.Query.Model) erzeugt die Shell und
-/// reicht sie über TAtlasIdeCodeQuery.Install hinein.</remarks>
+/// (Hosting) braucht, als IAtlasQueryModel. Die Umsetzung
+/// (Atlas.IDE.Search.Query.Providers.Model) erzeugt die Shell und reicht sie über
+/// TAtlasIdeCodeQuery.Install hinein.</remarks>
 unit Atlas.IDE.Search.Query.Contract;
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Contract;
 
 const
   /// <summary>Anfrage einer Abfrage und des Katalogs an den Server.</summary>
@@ -142,6 +144,9 @@ type
     /// </summary>
     function SymbolPredicate(const AText: string; ACursor: Integer; out AStart: Integer;
       out APrefix, APredicate: string): Boolean;
+    /// <summary>Namen aus der Symbolsuche (workspace/symbol), die hinter APredicate passen; Namen nur aus dem
+    /// Namensindex der Bibliothek fallen weg.</summary>
+    function SymbolNames(const APredicate: string; const ASymbols: TArray<TAtlasSymbol>): TArray<string>;
     /// <summary>Gültiger Name einer gespeicherten Abfrage.</summary>
     function ValidName(const AName: string): Boolean;
     /// <summary>Neue Liste queries für atlas.json als JSON-Text mit AQuery.</summary>

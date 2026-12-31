@@ -2,10 +2,10 @@
 /// <remarks>
 /// Die Shell holt die Änderungen am Code (IAtlasCodeEdits), die Dienste des Hosts (IAtlasHostServices) und die Listen
 /// im Ergebnisfenster (IAtlasResultsItems) aus der Registry von Base, reicht die laufende Serversitzung weiter, legt
-/// Leerlauf-Wächter des Compilers über TAtlasIdeBuildIdleGate an und reicht den Papierkorb des Änderungsprotokolls
-/// weiter (TAtlasFormsServices). Dazu reicht sie die Logik aus Root an die Zugänge des Hostings (TAtlasLayoutLogic,
-/// TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic). Die Composition ruft Provide beim Anmelden und Revoke beim
-/// Abmelden (Modulregel 3).</remarks>
+/// Leerlauf-Wächter des Compilers über TAtlasIdeDesignerIdleGate an und reicht den Papierkorb des Änderungsprotokolls
+/// weiter (TAtlasFormsServices). Dazu reicht sie die Logik aus Internals an die Zugänge des Hostings
+/// (TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic). Die Composition ruft Provide beim Anmelden
+/// und Revoke beim Abmelden (Modulregel 3).</remarks>
 unit Atlas.IDE.Designer.Shell.Services;
 
 interface
@@ -29,7 +29,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.HostServices,
@@ -37,58 +36,20 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Designer.Forms.Contract.Services,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.ToolsApi.Compile.IdleGate,
   Atlas.ToolsApi.Undo.Changes,
+  Atlas.IDE.Designer.Adapters.IdleGate,
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
-  Atlas.IDE.Designer.Forms.LayoutLogic,
+  Atlas.IDE.Designer.Forms.Providers.LayoutLogic,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
   Atlas.IDE.Designer.Forms.Contract.ToolLogic,
-  Atlas.IDE.Designer.Forms.ToolLogic,
+  Atlas.IDE.Designer.Forms.Providers.ToolLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.IDE.Designer.Forms.Contract.ModelLogic,
-  Atlas.IDE.Designer.Forms.ModelLogic,
+  Atlas.IDE.Designer.Forms.Providers.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Contract.StateLogic,
-  Atlas.IDE.Designer.Forms.StateLogic,
+  Atlas.IDE.Designer.Forms.Providers.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;
-
-type
-  /// <summary>Leerlauf-Wächter von Base für das Hosting; Aufträge laufen unter dem Feature der Designer-Leiste.
-  /// </summary>
-  TAtlasDesignerIdleGateAdapter = class(TInterfacedObject, IAtlasDesignerIdleGate)
-  private
-    FGate: TAtlasIdeBuildIdleGate;
-  public
-    constructor Create;
-    destructor Destroy; override;
-    procedure Run(const AProc: TProc);
-    function Idle: Boolean;
-  end;
-
-{ TAtlasDesignerIdleGateAdapter }
-
-constructor TAtlasDesignerIdleGateAdapter.Create;
-begin
-  inherited Create;
-  FGate := TAtlasIdeBuildIdleGate.Create(TAtlasFeature.DesignerBar);
-end;
-
-destructor TAtlasDesignerIdleGateAdapter.Destroy;
-begin
-  // Der Wächter verwirft zurückgehaltene Aufträge samt Zeitgeber.
-  FGate.Free;
-  inherited Destroy;
-end;
-
-procedure TAtlasDesignerIdleGateAdapter.Run(const AProc: TProc);
-begin
-  FGate.Run(AProc);
-end;
-
-function TAtlasDesignerIdleGateAdapter.Idle: Boolean;
-begin
-  Result := FGate.Idle;
-end;
 
 /// <summary>Erster Anbieter von AService in der Registry von Base; nil ohne Anmeldung.</summary>
 function FindService(const AService: TGUID): IInterface;
@@ -128,7 +89,7 @@ end;
 
 function NewGate: IAtlasDesignerIdleGate;
 begin
-  Result := TAtlasDesignerIdleGateAdapter.Create;
+  Result := TAtlasIdeDesignerIdleGate.Create;
 end;
 
 procedure RecycleFile(const AFileName: string);
@@ -151,10 +112,10 @@ end;
 
 class procedure TAtlasDesignerShellServices.Provide;
 begin
-  TAtlasLayoutLogic.Use(TAtlasDesignerLayoutLogics.New);
-  TAtlasToolLogic.Use(TAtlasDesignerToolLogics.New);
-  TAtlasModelLogic.Use(TAtlasDesignerModelLogics.New);
-  TAtlasStateLogic.Use(TAtlasDesignerStateLogics.New);
+  TAtlasLayoutLogic.Use((TAtlasDesignerLayoutLogics.Create as IAtlasDesignerLayoutLogics).New);
+  TAtlasToolLogic.Use((TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New);
+  TAtlasModelLogic.Use((TAtlasDesignerModelLogics.Create as IAtlasDesignerModelLogics).New);
+  TAtlasStateLogic.Use((TAtlasDesignerStateLogics.Create as IAtlasDesignerStateLogics).New);
   TAtlasFormsServices.Use(New);
 end;
 

@@ -33,28 +33,18 @@ uses
   System.Types,
   System.SysUtils,
   ToolsAPI.Editor,
-  Atlas.Plugin.Metrics.Values,
-  Atlas.IDE.Base.Foundation.EditorElements;
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Analysis.MetricsLens.Contract;
 
 type
-  /// <summary>Zuletzt abgerufene Werte: Datei und Kennzahlen; False ohne.</summary>
-  TAtlasMetricsLensFetch = reference to function(out AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean;
-
-  /// <summary>Beschriftung der Lens in Zeile ALine (0-basiert): Name des Elements, Text und ob ein Wert über dem
-  /// Grenzwert liegt; False ohne Lens.</summary>
-  TAtlasMetricsLensAt = reference to function(const AMetrics: TAtlasFileMetrics; ALine: Integer;
-    out AName, AText: string; out AOver: Boolean): Boolean;
-
   /// <summary>Teile der Lens, die die Shell füllt.</summary>
   TAtlasMetricsLensParts = record
     /// <summary>Bedarf beim Abruf: True zeigen, False keiner.</summary>
     Want: TProc<Boolean>;
     /// <summary>Stand des Abrufs; ändert er sich, liest die Lens die Werte neu.</summary>
     Version: TFunc<Cardinal>;
-    Fetched: TAtlasMetricsLensFetch;
-    LensAt: TAtlasMetricsLensAt;
-    /// <summary>Trägt die Zeile (erstes Argument) noch den Namen (zweites)?</summary>
-    LineMatches: TFunc<string, string, Boolean>;
+    /// <summary>Abgerufene Werte und Beschriftung je Zeile.</summary>
+    Captions: IAtlasMetricsLensCaptions;
     Elements: IAtlasEditorElements;
   end;
 
@@ -71,10 +61,9 @@ type
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FWanted: Boolean;
-    /// <summary>Stand des Abrufs, zu dem FFileName und FMetrics gehören.</summary>
+    /// <summary>Stand des Abrufs, zu dem FFileName gehört.</summary>
     FVersion: Cardinal;
     FFileName: string;
-    FMetrics: TAtlasFileMetrics;
     procedure Refresh;
     /// <summary>True, wenn die Lens zeigen soll: gewünscht, Datei bekannt, Metriken an und Werte vorhanden.</summary>
     function Showing: Boolean;
@@ -178,7 +167,7 @@ begin
     Exit;
   end;
   FVersion := FParts.Version();
-  if not FParts.Fetched(FFileName, FMetrics) then
+  if not FParts.Captions.Read(FFileName) then
   begin
     FFileName := '';
   end;
@@ -186,8 +175,7 @@ end;
 
 function TAtlasAnalysisMetricsLens.Showing: Boolean;
 begin
-  Result := FWanted and (FFileName <> '') and FMetrics.Enabled and
-    ((Length(FMetrics.Methods) > 0) or (Length(FMetrics.Structures) > 0));
+  Result := FWanted and (FFileName <> '') and FParts.Captions.Available;
 end;
 
 procedure TAtlasAnalysisMetricsLens.PaintPill(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
@@ -242,8 +230,8 @@ begin
     end;
     mLine := Context.LineState.Text;
     // Nur, wenn die Zeile noch den Namen trägt (Text kann seit dem Abruf verschoben sein).
-    if not FParts.LensAt(FMetrics, Context.LogicalLineNum - 1, mName, mText, mOver) or
-      not FParts.LineMatches(mLine, mName) or Hidden(Context.FileName, mName) then
+    if not FParts.Captions.LensAt(Context.LogicalLineNum - 1, mName, mText, mOver) or
+      not FParts.Captions.LineMatches(mLine, mName) or Hidden(Context.FileName, mName) then
     begin
       Exit;
     end;

@@ -10,26 +10,26 @@ unit Atlas.IDE.Designer.Adapters.Surface;
 interface
 
 uses
-  System.SysUtils,
   System.Classes,
   System.TypInfo,
   ToolsAPI,
   DesignIntf,
-  Atlas.IDE.Designer.Forms.Contract;
+  Atlas.IDE.Designer.Forms.Contract,
+  Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
 
 type
   TAtlasIdeDesignSurface = class(TInterfacedObject, IAtlasDesignSurface)
   private
     FDesigner: IDesigner;
     FEditor: IOTAFormEditor;
-    FPlaceIn: TProc<TComponent, TComponent>;
+    FDuplicateRow: IAtlasDuplicateRow;
     /// <summary>Formular-Editor zum Formular dieses Designers; nil, wenn er nicht im aktiven Fenster steht.</summary>
     function Editor: IOTAFormEditor;
   public
-    /// <summary>AEditor darf nil sein: Dann sucht Delete den Editor im aktiven Fenster. APlaceIn hängt eine
-    /// neue Komponente in das verlangte Elternelement.</summary>
+    /// <summary>AEditor darf nil sein: Dann sucht Delete den Editor im aktiven Fenster. ADuplicateRow
+    /// hängt eine neue Komponente in das verlangte Elternelement (PlaceIn).</summary>
     constructor Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor;
-      const APlaceIn: TProc<TComponent, TComponent>);
+      const ADuplicateRow: IAtlasDuplicateRow);
     /// <inheritdoc/>
     function Root: TComponent;
     /// <inheritdoc/>
@@ -54,12 +54,12 @@ uses
 { TAtlasIdeDesignSurface }
 
 constructor TAtlasIdeDesignSurface.Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor;
-  const APlaceIn: TProc<TComponent, TComponent>);
+  const ADuplicateRow: IAtlasDuplicateRow);
 begin
   inherited Create;
   FDesigner := ADesigner;
   FEditor := AEditor;
-  FPlaceIn := APlaceIn;
+  FDuplicateRow := ADuplicateRow;
 end;
 
 function TAtlasIdeDesignSurface.Editor: IOTAFormEditor;
@@ -104,7 +104,7 @@ begin
   Result := FDesigner.CreateComponent(AClass, AParent, 0, 0, 0, 0);
   // Der Designer legt Steuerelemente nicht immer im verlangten Elternelement an, sondern z. B. auf dem Formular; das
   // gilt für jedes Werkzeug (In Reihe duplizieren, Einpacken, Beschriftungen, Rückgängig).
-  FPlaceIn(Result, AParent);
+  FDuplicateRow.PlaceIn(Result, AParent);
 end;
 
 function TAtlasIdeDesignSurface.MethodExists(const AName: string): Boolean;
