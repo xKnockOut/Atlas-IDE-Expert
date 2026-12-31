@@ -39,9 +39,9 @@ uses
   System.SysUtils,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Sbom.CycloneDx,
-  Atlas.Common.Sbom.JsonWriter,
-  Atlas.Common.Sbom.Spdx,
+  Atlas.Common.Sbom.Internals.CycloneDx,
+  Atlas.Common.Sbom.Internals.JsonWriter,
+  Atlas.Common.Sbom.Internals.Spdx,
   Atlas.Common.Sbom.Vulnerabilities;
 
 {$SCOPEDENUMS ON}

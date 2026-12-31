@@ -43,9 +43,9 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
-  Atlas.Common.Index.ActiveProjects,
-  Atlas.Common.Index.Memory,
-  Atlas.Common.Index.UsageCounts;
+  Atlas.Common.Index.Internals.ActiveProjects,
+  Atlas.Common.Index.Internals.Memory,
+  Atlas.Common.Index.Internals.UsageCounts;
 
 type
   /// <summary>Nachschlagetabellen des Symbolindex: je Name und je Vorfahr Verweise auf Platz der Unit und Position

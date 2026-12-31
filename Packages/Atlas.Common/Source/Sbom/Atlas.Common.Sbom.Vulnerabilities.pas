@@ -12,7 +12,7 @@
 ///     Beleg für Sicherheit)
 ///   Geprüft: 2 von 9 Komponenten (7 ohne Paketkennung)
 ///
-/// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.KnownLibraries); hinaus gehen nur Paketkennung
+/// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.Internals.KnownLibraries); hinaus gehen nur Paketkennung
 /// und Version. Eine Komponente kann mehrere Abfragen haben (Repository und Bitnami): Ihre Treffer gelten zusammen,
 /// dieselbe Schwachstelle zählt einmal. Geprüft ist sie erst, wenn jede Abfrage eine Antwort hat; fehlt eine, stehen
 /// die Treffer der übrigen trotzdem im Bericht, mit dem Hinweis, dass der Abgleich unvollständig ist. Gemerkt wird je
@@ -24,14 +24,14 @@
 /// „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
 /// nicht zu jedem Tag alle Schwachstellen, die es kennt. Der Text sagt das und nennt Tag bzw. Package-URL, nach denen
 /// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nicht
-/// beantworten kann (Atlas.Common.Sbom.PackageUrl), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
+/// beantworten kann (Atlas.Common.Sbom.Internals.PackageUrl), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
 unit Atlas.Common.Sbom.Vulnerabilities;
 
 interface
 
 uses
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.JsonWriter;
+  Atlas.Common.Sbom.Internals.JsonWriter;
 
 type
   TSbomVulnerabilities = class
@@ -74,9 +74,9 @@ uses
   System.StrUtils,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Sbom.KnownLibraries,
-  Atlas.Common.Sbom.Osv,
-  Atlas.Common.Sbom.PackageUrl;
+  Atlas.Common.Sbom.Internals.KnownLibraries,
+  Atlas.Common.Sbom.Internals.Osv,
+  Atlas.Common.Sbom.Internals.PackageUrl;
 
 {$SCOPEDENUMS ON}
 

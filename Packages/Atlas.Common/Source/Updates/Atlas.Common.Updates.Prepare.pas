@@ -115,11 +115,11 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Updates.Ides,
-  Atlas.Common.Updates.Archive,
-  Atlas.Common.Updates.SourceBuild,
+  Atlas.Common.Updates.Internals.Archive,
+  Atlas.Common.Updates.Internals.SourceBuild,
   Atlas.Common.Updates.KnownPackages,
   Atlas.Common.Updates.ManifestSignature,
-  Atlas.Common.Updates.Selection;
+  Atlas.Common.Updates.Internals.Selection;
 
 type
 {$SCOPEDENUMS ON}

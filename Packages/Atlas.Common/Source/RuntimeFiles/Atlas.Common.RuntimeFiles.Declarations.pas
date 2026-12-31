@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.RuntimeFiles.SystemFiles;
+  Atlas.Common.RuntimeFiles.Internals.SystemFiles;
 
 const
   cExternal = 'external';

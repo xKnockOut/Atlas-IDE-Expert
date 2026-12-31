@@ -126,7 +126,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclarationParts,
-  Atlas.Common.Architecture.Louvain,
+  Atlas.Common.Architecture.Internals.Louvain,
   Atlas.Text.Names;
 
 type

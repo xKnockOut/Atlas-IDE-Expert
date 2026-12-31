@@ -20,7 +20,7 @@
 /// Pfade aus Git sind relativ zur Wurzel des Repositorys und mit "/" getrennt.
 /// Pfade mit Sonderzeichen gibt Git in Anführungszeichen mit Oktalfolgen für
 /// die UTF-8-Bytes aus (core.quotepath); UnquotePath macht daraus wieder Text.
-/// Dateikopf und Abschnitte eines Unterschieds liest TDiffReader (Atlas.Common.History.DiffReader).</remarks>
+/// Dateikopf und Abschnitte eines Unterschieds liest TDiffReader (Atlas.Common.History.Internals.DiffReader).</remarks>
 unit Atlas.Common.History.ChangedFiles;
 
 interface
@@ -123,7 +123,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Text.Uris,
-  Atlas.Common.History.DiffReader;
+  Atlas.Common.History.Internals.DiffReader;
 
 { TChangedLines }
 

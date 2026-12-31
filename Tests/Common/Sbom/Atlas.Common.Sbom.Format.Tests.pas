@@ -114,13 +114,13 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Licenses.TextSamples,
+  Atlas.Common.Licenses.Internals.TextSamples,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.CycloneDx,
-  Atlas.Common.Sbom.JsonWriter,
+  Atlas.Common.Sbom.Internals.CycloneDx,
+  Atlas.Common.Sbom.Internals.JsonWriter,
   Atlas.Common.Sbom.Report,
   Atlas.Common.Sbom.Root,
-  Atlas.Common.Sbom.Spdx,
+  Atlas.Common.Sbom.Internals.Spdx,
   Atlas.Text.Json,
   Atlas.Tests.Files;
 

@@ -64,7 +64,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Meaning.Terms,
+  Atlas.Common.Index.Internals.Meaning.Terms,
   Atlas.Common.Index.Meaning.Documents,
   Atlas.Common.Index.Meaning.Report,
   Atlas.Common.Pascal.SyntaxTree,

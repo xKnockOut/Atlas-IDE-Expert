@@ -91,7 +91,7 @@ uses
   Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.SuppressionPatterns,
-  Atlas.Common.Findings.SuppressionPatterns.Features,
+  Atlas.Common.Findings.Internals.SuppressionPatterns.Features,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Tests.SourceText;

@@ -41,9 +41,9 @@ uses
   Atlas.Common.RuntimeFiles.Contract,
   Atlas.Common.RuntimeFiles.Finder,
   Atlas.Common.RuntimeFiles.PeVersion,
-  Atlas.Common.Sbom.Components,
+  Atlas.Common.Sbom.Internals.Components,
   Atlas.Common.Sbom.Hull,
-  Atlas.Common.Sbom.MapUnits,
+  Atlas.Common.Sbom.Internals.MapUnits,
   Atlas.Common.Sbom.Roots;
 
 const

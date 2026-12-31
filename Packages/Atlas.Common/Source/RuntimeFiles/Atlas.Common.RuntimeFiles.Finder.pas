@@ -45,7 +45,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Projects.Paths,
   Atlas.Common.RuntimeFiles.PeVersion,
-  Atlas.Common.RuntimeFiles.SystemFiles;
+  Atlas.Common.RuntimeFiles.Internals.SystemFiles;
 
 const
   cNextToExe = 'next to the exe';

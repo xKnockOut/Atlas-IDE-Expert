@@ -45,9 +45,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Sbom.Builder,
-  Atlas.Common.Sbom.CycloneDx,
+  Atlas.Common.Sbom.Internals.CycloneDx,
   Atlas.Common.Sbom.Report,
-  Atlas.Common.Sbom.Spdx;
+  Atlas.Common.Sbom.Internals.Spdx;
 
 { TSbom }
 

@@ -19,7 +19,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Meaning.Terms;
+  Atlas.Common.Index.Internals.Meaning.Terms;
 
 type
   /// <summary>Liest eine Datei; derselbe Typ wie bei den Dokumenten, damit Delphi 12 ihn annimmt.</summary>

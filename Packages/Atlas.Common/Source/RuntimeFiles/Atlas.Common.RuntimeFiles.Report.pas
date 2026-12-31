@@ -30,7 +30,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.RuntimeFiles.Finder,
   Atlas.Common.RuntimeFiles.Locator,
-  Atlas.Common.RuntimeFiles.SystemFiles;
+  Atlas.Common.RuntimeFiles.Internals.SystemFiles;
 
 function ItemOf(const AFiles: IRuntimeFileSystem; const AKnown: TRuntimeFile; const ASearch: TRuntimeSearch):
   TRuntimeReportItem;

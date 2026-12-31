@@ -68,7 +68,7 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
-  Atlas.Common.Index.ActiveProjects,
+  Atlas.Common.Index.Internals.ActiveProjects,
   Atlas.Common.Index.Cache;
 
 type

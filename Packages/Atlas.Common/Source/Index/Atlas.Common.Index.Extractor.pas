@@ -25,7 +25,7 @@
 /// Gehe zu Definition die Vorwärtsdeklaration (ohne Vorfahren) statt des Typs.
 ///
 /// Tokens liest Atlas.Common.Index.Extractor.Tokens, Typtexte Atlas.Common.Index.Extractor.TypeText, bedingte
-/// Kompilierung Atlas.Common.Index.Extractor.Conditions, inline-Rümpfe Atlas.Common.Index.Extractor.InlineRefs und
+/// Kompilierung Atlas.Common.Index.Internals.Extractor.Conditions, inline-Rümpfe Atlas.Common.Index.Extractor.InlineRefs und
 /// Besitz je Parameter Atlas.Common.Index.Extractor.ParamOwnership.</remarks>
 unit Atlas.Common.Index.Extractor;
 
@@ -168,8 +168,8 @@ uses
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Rationale.Scanner,
   Atlas.Common.Index.Extractor.TypeText,
-  Atlas.Common.Index.Extractor.Conditions,
-  Atlas.Common.Index.Extractor.InactiveUses,
+  Atlas.Common.Index.Internals.Extractor.Conditions,
+  Atlas.Common.Index.Internals.Extractor.InactiveUses,
   Atlas.Common.Index.Extractor.InlineRefs,
   Atlas.Common.Index.Extractor.ParamOwnership,
   Atlas.Common.Index.Extractor.Patterns,

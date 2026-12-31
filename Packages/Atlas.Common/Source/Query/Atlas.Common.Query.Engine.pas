@@ -66,11 +66,11 @@ uses
   Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Query.Catalog,
   Atlas.Common.Query.Language,
-  Atlas.Common.Query.Engine.Units,
+  Atlas.Common.Query.Internals.Engine.Units,
   Atlas.Common.Query.Engine.Plan,
-  Atlas.Common.Query.Engine.Sorting,
-  Atlas.Common.Query.Engine.Usages,
-  Atlas.Common.Query.Engine.Grouping,
+  Atlas.Common.Query.Internals.Engine.Sorting,
+  Atlas.Common.Query.Internals.Engine.Usages,
+  Atlas.Common.Query.Internals.Engine.Grouping,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Architecture.Contract;
 

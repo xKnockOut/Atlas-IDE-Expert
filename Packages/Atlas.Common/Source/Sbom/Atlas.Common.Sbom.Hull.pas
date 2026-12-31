@@ -52,8 +52,8 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.UnitResolver,
   Atlas.Common.RuntimeFiles.Declarations,
-  Atlas.Common.Sbom.Compiled,
-  Atlas.Common.Sbom.Groups;
+  Atlas.Common.Sbom.Internals.CompiledUnits,
+  Atlas.Common.Sbom.Internals.Groups;
 
 type
   TQueued = record

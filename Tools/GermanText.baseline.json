@@ -1,5 +1,5 @@
 {
-  "Packages/Atlas.Common/Source/Architecture/Atlas.Common.Architecture.MapTemplate.pas": 69,
+  "Packages/Atlas.Common/Source/Architecture/Internals/Atlas.Common.Architecture.Internals.MapTemplate.pas": 69,
   "Packages/Atlas.Common/Source/Compiler/Atlas.Common.Compiler.Edition.pas": 4,
   "Packages/Atlas.Common/Source/Diagnostics/Atlas.Common.Diagnostics.CrashCase.pas": 1,
   "Packages/Atlas.Common/Source/JsonRpc/Atlas.Common.JsonRpc.Contract.pas": 1,

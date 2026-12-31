@@ -122,10 +122,10 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Architecture.Louvain,
-  Atlas.Common.Architecture.Overview.Foundations,
-  Atlas.Common.Architecture.Overview.Naming,
-  Atlas.Common.Architecture.Overview.Splitting,
+  Atlas.Common.Architecture.Internals.Louvain,
+  Atlas.Common.Architecture.Internals.Overview.Foundations,
+  Atlas.Common.Architecture.Internals.Overview.Naming,
+  Atlas.Common.Architecture.Internals.Overview.Splitting,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays;
 
