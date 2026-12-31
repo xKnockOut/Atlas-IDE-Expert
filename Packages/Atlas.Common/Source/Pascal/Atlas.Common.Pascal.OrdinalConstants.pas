@@ -86,6 +86,11 @@ begin
 end;
 
 type
+  {$SCOPEDENUMS ON}
+  /// <summary>Was der zuletzt gelesene Operand ist: Zahl, Boolean oder Name mit unbekanntem Typ.</summary>
+  TOperandKind = (Number, Boolean_, Named);
+  {$SCOPEDENUMS OFF}
+
   TEvaluator = class
   private
     FTokens: TArray<TPascalToken>;
@@ -95,6 +100,7 @@ type
     FFailed: Boolean;
     FStatus: TOrdinalStatus;
     FDepth: Integer;
+    FKind: TOperandKind;
     // Ein Operand könnte UInt64 sein (Name, Umwandlung, Low/High eines vorzeichenlosen 64-Bit-Typs): Dann rechnet
     // Delphi bis High(UInt64), ein Überlauf über High(Int64) ist kein sicherer Fehler (#1372).
     FMaybeUnsigned: Boolean;
@@ -111,6 +117,11 @@ type
     function Expression: Int64;
     function Term: Int64;
     function Factor: Int64;
+    /// <summary>not AValue: bei einem Boolean logisch, sonst bitweise. Der Wert 0 oder 1 einer Konstanten mit
+    /// unbekanntem Typ lässt offen, welches von beiden gilt.</summary>
+    function Negated(AValue: Int64): Int64;
+    /// <summary>Art des Ergebnisses von ALeft und dem zuletzt gelesenen Operanden bei and, or und xor.</summary>
+    procedure CombineKind(ALeft: TOperandKind);
     function Primary: Int64;
     /// <summary>Wert des Tokens AToken am Anfang eines Operanden.</summary>
     function TokenValue(const AToken: TPascalToken): Int64;
@@ -328,11 +339,21 @@ begin
   Result := True;
 end;
 
+procedure TEvaluator.CombineKind(ALeft: TOperandKind);
+begin
+  if (ALeft = TOperandKind.Boolean_) or (FKind = TOperandKind.Named) then
+  begin
+    FKind := ALeft;
+  end;
+end;
+
 function TEvaluator.Expression: Int64;
 var
   mRight: Int64;
+  mLeftKind: TOperandKind;
 begin
   Result := Term;
+  mLeftKind := FKind;
   while not FFailed and (IsSym('+') or IsSym('-') or IsWord('or') or IsWord('xor')) do
   begin
     if IsSym('+') then
@@ -344,6 +365,7 @@ begin
         Exit;
       end;
       Result := Arith('+', Result, mRight);
+      FKind := TOperandKind.Number;
     end
     else if IsSym('-') then
     begin
@@ -354,19 +376,23 @@ begin
         Exit;
       end;
       Result := Arith('-', Result, mRight);
+      FKind := TOperandKind.Number;
     end
     else if IsWord('or') then
     begin
       Advance;
       mRight := Term;
       Result := Result or mRight;
+      CombineKind(mLeftKind);
     end
     else
     begin
       Advance;
       mRight := Term;
       Result := Result xor mRight;
+      CombineKind(mLeftKind);
     end;
+    mLeftKind := FKind;
   end;
 end;
 
@@ -378,10 +404,12 @@ function TEvaluator.Term: Int64;
 var
   mRight: Int64;
   mOperation: string;
+  mLeftKind: TOperandKind;
 begin
   Result := Factor;
   while not FFailed and AtTermOperator do
   begin
+    mLeftKind := FKind;
     mOperation := LowerCase(Current.Text);
     Advance;
     mRight := Factor;
@@ -390,6 +418,27 @@ begin
       Exit;
     end;
     Result := ApplyTerm(mOperation, Result, mRight);
+    if mOperation = 'and' then
+    begin
+      CombineKind(mLeftKind);
+    end
+    else
+    begin
+      FKind := TOperandKind.Number;
+    end;
+  end;
+end;
+
+function TEvaluator.Negated(AValue: Int64): Int64;
+begin
+  Result := not AValue;
+  if FKind = TOperandKind.Boolean_ then
+  begin
+    Result := 1 - AValue;
+  end
+  else if (FKind = TOperandKind.Named) and (AValue in [0, 1]) then
+  begin
+    Fail;
   end;
 end;
 
@@ -408,7 +457,7 @@ begin
   else if IsWord('not') then
   begin
     Advance;
-    Result := not Factor;
+    Result := Negated(Factor);
   end
   else
   begin
@@ -549,6 +598,7 @@ begin
   else if IndexText(AName, cOrdinalCasts) >= 0 then
   begin
     Result := Cast(AName, Arguments);
+    FKind := TOperandKind.Number;
   end
   else
   begin
@@ -587,6 +637,7 @@ end;
 function TEvaluator.TokenValue(const AToken: TPascalToken): Int64;
 begin
   Result := 0;
+  FKind := TOperandKind.Number;
   case AToken.Kind of
     TPascalTokenKind.Number:
       begin
@@ -690,23 +741,15 @@ begin
   Advance;
 end;
 
-/// <summary>Wert der eingebauten Namen True und False und der Konstanten aus System mit festem Wert auf allen
-/// Plattformen (#1083); False bei anderen Namen.</summary>
+/// <summary>Wert der Konstanten aus System mit festem Wert auf allen Plattformen (#1083); False bei anderen Namen.
+/// </summary>
 function BuiltinValue(const AName: string; out AValue: Int64): Boolean;
 begin
-  Result := True;
   AValue := 0;
-  if SameText(AName, 'True') then
-  begin
-    AValue := 1;
-  end
-  else if MatchText(AName, ['MaxInt', 'MaxLongint']) then
+  Result := MatchText(AName, ['MaxInt', 'MaxLongint']);
+  if Result then
   begin
     AValue := 2147483647;
-  end
-  else
-  begin
-    Result := SameText(AName, 'False');
   end;
 end;
 
@@ -731,6 +774,12 @@ begin
   begin
     // Der Typ einer Konstanten ist unbekannt; sie könnte UInt64 sein.
     FMaybeUnsigned := True;
+    FKind := TOperandKind.Named;
+  end
+  else if (Length(mNames) = 1) and MatchText(AName, ['True', 'False']) then
+  begin
+    Result := Ord(SameText(AName, 'True'));
+    FKind := TOperandKind.Boolean_;
   end
   else if (Length(mNames) <> 1) or not BuiltinValue(AName, Result) then
   begin

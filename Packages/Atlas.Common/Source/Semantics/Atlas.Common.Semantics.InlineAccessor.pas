@@ -101,9 +101,9 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Arrays,
-  Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
   Atlas.Common.Pascal.ClassLayout.Edits;
@@ -350,7 +350,7 @@ end;
 
 function SameType(const A, B: string): Boolean;
 begin
-  Result := (A <> '') and SameText(TTextLines.CollapseSpace(A), TTextLines.CollapseSpace(B));
+  Result := (A <> '') and (TRoutineSignatures.TypeKey(A) = TRoutineSignatures.TypeKey(B));
 end;
 
 { TInlineAccessor }

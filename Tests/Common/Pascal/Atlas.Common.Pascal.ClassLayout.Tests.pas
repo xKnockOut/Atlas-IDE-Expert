@@ -42,6 +42,8 @@ type
     procedure CopiesBodyWithOtherClass;
     [Test]
     procedure DiffGivesLineEdits;
+    [Test]
+    procedure FindsBodyDespiteSpaceInTypeArguments;
   end;
 
 implementation
@@ -382,6 +384,21 @@ begin
     Without([0], 'type'#10'  TKunde = class'#10'  private FA: Integer;'#10'    procedure A;'#10'  end;'#10));
   Assert.AreEqual('type'#10'  TKunde = class'#10'    FA: Integer;'#10'    end;'#10,
     Without([1], 'type'#10'  TKunde = class'#10'    FA: Integer;'#10'    FB: Integer; end;'#10));
+end;
+
+procedure TClassLayoutTests.FindsBodyDespiteSpaceInTypeArguments;
+begin
+  // #4589: Leerraum in Typargumenten unterscheidet keine Überladungen.
+  WithLayout('unit A;'#10'interface'#10'type'#10'  TKunde = class'#10 +
+    '    procedure Setze(AWerte: TDictionary<string,Integer>); overload;'#10 +
+    '    procedure Setze(AWert: Integer); overload;'#10'  end;'#10'implementation'#10 +
+    'procedure TKunde.Setze(AWerte: TDictionary<string, Integer>);'#10'begin'#10'end;'#10 +
+    'procedure TKunde.Setze(AWert: Integer);'#10'begin'#10'end;'#10'end.',
+    procedure(ALayout: TClassLayout)
+    begin
+      Assert.AreEqual(8, ALayout.Members[0].BodyFirstLine);
+      Assert.AreEqual(11, ALayout.Members[1].BodyFirstLine);
+    end);
 end;
 
 initialization

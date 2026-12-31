@@ -46,6 +46,8 @@ type
     procedure NoActionForSingleCondition;
     [Test]
     procedure ConvertibleConditionsCounts;
+    [Test]
+    procedure EqualConstantValuesAreNotConverted;
   end;
 
 implementation
@@ -346,6 +348,15 @@ begin
     mResolver.Free;
     mTree.Free;
   end;
+end;
+
+procedure TIfCaseTests.EqualConstantValuesAreNotConverted;
+begin
+  // #4589: Limit ist 5, das case hätte zweimal dieselbe Marke (E2030).
+  NoCase(Source('  A, B: Integer;'#10,
+    '  if A = Limit then'#10'    B := 1'#10'  else if A = 5 then'#10'    B := 2;'#10), 'if A');
+  NoCase(Source('  A, B: Integer;'#10,
+    '  if A in [1..9] then'#10'    B := 1'#10'  else if A = Limit then'#10'    B := 2;'#10), 'if A');
 end;
 
 initialization

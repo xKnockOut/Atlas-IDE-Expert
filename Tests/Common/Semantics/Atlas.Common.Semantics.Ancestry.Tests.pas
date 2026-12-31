@@ -23,7 +23,7 @@ type
     procedure ClassOfOwnUnitWinsOverUsedUnit;
     /// <summary>TKnopf = class(uA.TKnopf) in uB: Die Klasse wird nicht ihr eigener Vorfahr.</summary>
     [Test]
-    procedure ClassWithNameOfItsAncestorIsNotItsOwnAncestor;
+    procedure AncestorWithTheSameNameComesFromAnotherUnit;
     /// <summary>Ein Vorfahr, der nicht im Index steht, zählt mit seinem Namen; dahinter endet die Kette.</summary>
     [Test]
     procedure MissingAncestorCountsByName;
@@ -35,6 +35,10 @@ type
     /// sichtbar.</summary>
     [Test]
     procedure ClassFromIncludeFileKeepsItsMembers;
+    [Test]
+    procedure LocalClassWithTheNameOfItsAncestor;
+    [Test]
+    procedure GenericNamesakeHasItsOwnMembers;
   end;
 
 implementation
@@ -132,11 +136,12 @@ begin
   end;
 end;
 
-procedure TInheritanceAncestryTests.ClassWithNameOfItsAncestorIsNotItsOwnAncestor;
+procedure TInheritanceAncestryTests.AncestorWithTheSameNameComesFromAnotherUnit;
 var
   mIndex: ISymbolIndex;
   mAncestry: TAncestry;
   mType: TSymbolLocation;
+  mChain: TArray<TSymbolLocation>;
   mComplete, mObjectMissing: Boolean;
 begin
   mIndex := TSymbolIndex.Create;
@@ -146,7 +151,9 @@ begin
   try
     Assert.IsTrue(mAncestry.FindClass('TKnopf', mType));
     Assert.AreEqual('uB.pas', mType.FileName);
-    Assert.AreEqual<NativeInt>(0, Length(mAncestry.Ancestors(mType, mComplete, mObjectMissing)), 'Kette endet');
+    mChain := mAncestry.Ancestors(mType, mComplete, mObjectMissing);
+    Assert.AreEqual(1, Integer(Length(mChain)), 'nur uA.TKnopf');
+    Assert.AreEqual('uA.pas', mChain[0].FileName);
     Assert.IsFalse(mComplete, 'Kette unvollständig');
     Assert.IsFalse(mAncestry.IsReferenceCounted('TKnopf'));
   finally
@@ -209,6 +216,49 @@ begin
     Assert.IsTrue(mAncestry.FindClass('TListe', mType), 'Klasse');
     Assert.AreEqual('uI', mType.UnitName, 'Klasse der verwendeten Unit');
     Assert.AreEqual(1, Integer(Length(mAncestry.Members(mType))), 'Zahl der Mitglieder');
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+procedure TInheritanceAncestryTests.LocalClassWithTheNameOfItsAncestor;
+var
+  mIndex: ISymbolIndex;
+  mAncestry: TAncestry;
+  mChain: TArray<TSymbolLocation>;
+  mComplete, mObjectMissing: Boolean;
+begin
+  // #4597: Auch in der eigenen Datei ist nicht die Klasse selbst gemeint.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UnitOf('uA', '', 'type TKnopf = class'#10'public'#10'procedure Klick;'#10'end;'));
+  mAncestry := TAncestry.Create(mIndex, UnitOf('uC', 'uses uA;', 'type TKnopf = class(uA.TKnopf) end;'));
+  try
+    mChain := mAncestry.Ancestors('TKnopf', mComplete, mObjectMissing);
+    Assert.AreEqual(1, Integer(Length(mChain)));
+    Assert.AreEqual('uA.pas', mChain[0].FileName);
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+procedure TInheritanceAncestryTests.GenericNamesakeHasItsOwnMembers;
+var
+  mIndex: ISymbolIndex;
+  mAncestry: TAncestry;
+  mType: TSymbolLocation;
+  mMember: TIndexSymbol;
+  mUnresolved: string;
+  mOwners: TArray<string>;
+begin
+  // #4596: TFoo erbt von TFoo<Integer>; Mitglieder und offene abstrakte Methoden kommen aus der richtigen Klasse.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UnitOf('uA', '', 'type'#10'TFoo = class'#10'end;'#10'TFoo<T> = class'#10'public'#10'Wert: T;'#10 +
+    'procedure Mach; virtual; abstract;'#10'end;'#10'TBar = class(TFoo<Integer>)'#10'end;'));
+  mAncestry := TAncestry.Create(mIndex, UnitOf('uC', 'uses uA;', ''));
+  try
+    Assert.IsTrue(mAncestry.FindMember('TBar', 'Wert', mMember, mUnresolved), 'Feld aus TFoo<T>');
+    Assert.IsTrue(mAncestry.FindClass('TFoo<T>', mType));
+    Assert.AreEqual(1, Integer(Length(mAncestry.OpenAbstractMethods(mType, mOwners))));
   finally
     mAncestry.Free;
   end;

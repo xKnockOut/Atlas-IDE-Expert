@@ -19,6 +19,8 @@ type
     procedure FindsLastSection;
     [Test]
     procedure MergesInsertions;
+    [Test]
+    procedure DefaultValuesWithSeparators;
   end;
 
 implementation
@@ -106,6 +108,18 @@ begin
   Assert.AreEqual('Rumpf', mMerged[1].NewText);
   // Ohne Abschnitt, wenn der letzte schon passt.
   Assert.AreEqual(2, Integer(Length(TInterfaceStubs.ClassEdits(mFlush, 6, '  ', 'public', False, #10))));
+end;
+
+procedure TInterfaceStubsTests.DefaultValuesWithSeparators;
+var
+  mStub: TInterfaceStub;
+begin
+  // #4589: ";" und ")" in einem Standardwert beenden ihn nicht.
+  Assert.IsTrue(TInterfaceStubs.Make('IExporter', 'TJson',
+    'function Add(const ASep: string = '';''; const AEnd: string = '')''; ACount: Integer = Ord(''a'')): string;', #10,
+    mStub));
+  Assert.AreEqual('function TJson.Add(const ASep: string; const AEnd: string; ACount: Integer): string;'#10'begin'#10 +
+    '  Result := Default(string);'#10'end;', mStub.Body);
 end;
 
 end.

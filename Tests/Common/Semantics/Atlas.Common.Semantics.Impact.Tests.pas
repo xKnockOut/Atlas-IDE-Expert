@@ -72,6 +72,8 @@ type
     [Test]
     [Category('Benchmark')]
     procedure TestScopeWithManyUnitsStaysFast;
+    [Test]
+    procedure InheritedInterfaceMethodFound;
   end;
 
 implementation
@@ -96,6 +98,7 @@ const
   cHauptForm = 'C:\P\Haupt.dfm';
   cTestFile = 'C:\P\Werkzeug.Tests.pas';
   cAbseitsFile = 'C:\P\Abseits.pas';
+  cMessFile = 'C:\P\Mess.pas';
 
   cUnitWerkzeug =
     'unit Werkzeug;'#10 +
@@ -201,6 +204,29 @@ const
     'end;'#10 +
     'end.';
 
+  cUnitMess =
+    'unit Mess;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  IGrob = interface'#10 +
+    '    procedure Messe;'#10 +
+    '  end;'#10 +
+    '  IFein = interface(IGrob)'#10 +
+    '  end;'#10 +
+    '  TMesser = class(TInterfacedObject, IFein)'#10 +
+    '    procedure Messe;'#10 +
+    '  end;'#10 +
+    'procedure Nutze(AGrob: IGrob);'#10 +
+    'implementation'#10 +
+    'procedure TMesser.Messe;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure Nutze(AGrob: IGrob);'#10 +
+    'begin'#10 +
+    '  AGrob.Messe;'#10 +
+    'end;'#10 +
+    'end.';
+
 function TextOf(const AFileName: string): string;
 begin
   if SameText(AFileName, cWerkzeugFile) then
@@ -223,6 +249,10 @@ begin
   begin
     Result := cUnitAbseits;
   end
+  else if SameText(AFileName, cMessFile) then
+  begin
+    Result := cUnitMess;
+  end
   else
   begin
     Result := '';
@@ -237,7 +267,7 @@ end;
 
 function ProjectFiles: TArray<string>;
 begin
-  Result := TArray<string>.Create(cWerkzeugFile, cHauptFile, cTestFile, cAbseitsFile);
+  Result := TArray<string>.Create(cWerkzeugFile, cHauptFile, cTestFile, cAbseitsFile, cMessFile);
 end;
 
 function PositionOf(const AText, AMarker, AName: string): TTextPosition;
@@ -333,6 +363,7 @@ begin
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitHaupt, cHauptFile, nil, nil, True));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitTests, cTestFile, nil, nil, True));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitAbseits, cAbseitsFile, nil, nil, True));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMess, cMessFile, nil, nil, True));
   FResolver := TNameResolver.Create(FIndex);
 end;
 
@@ -818,6 +849,27 @@ begin
   mWatch.Stop;
   Assert.AreEqual(cLookups div 2, mHits);
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
+procedure TImpactAnalysisTests.InheritedInterfaceMethodFound;
+var
+  mFound: TImpactResult;
+  mPlace: TImpactPlace;
+  mMethods: Integer;
+begin
+  // #4577: IFein erbt Messe von IGrob; TMesser nennt nur IFein.
+  mFound := Analyze(ItemAt(cMessFile, 'procedure TMesser.Messe;', 'Messe'), 2);
+  mMethods := 0;
+  for mPlace in mFound.Places do
+  begin
+    if mPlace.Edge = TImpactEdge.InterfaceMethod then
+    begin
+      Assert.AreEqual('IGrob', mPlace.Item.Container, Describe(mFound));
+      Inc(mMethods);
+    end;
+  end;
+  Assert.AreEqual(1, mMethods, Describe(mFound));
+  Assert.IsTrue(PlaceNamed(mFound, 'Nutze') >= 0, 'Aufruf über das Interface');
 end;
 
 initialization

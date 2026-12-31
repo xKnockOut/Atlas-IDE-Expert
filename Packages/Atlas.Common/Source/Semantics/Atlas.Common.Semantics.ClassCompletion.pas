@@ -462,13 +462,31 @@ begin
 end;
 
 /// <summary>Einfügung in einen vorhandenen private-Abschnitt (nicht strict private) direkt im Typ.</summary>
-function PrivateSectionEdit(const ALines: TArray<string>; const AType: TIndexSymbol;
+/// <summary>Letzte Zeile des in AType verschachtelten Typs, der in Zeile ALine beginnt; sonst ALine.</summary>
+function NestedTypeEnd(const AUnit: TUnitIndex; const AType: TIndexSymbol; ALine: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := ALine;
+  for mIndex := 0 to High(AUnit.Symbols) do
+  begin
+    if (AUnit.Symbols[mIndex].Kind in TMethodMatching.cTypeKinds) and
+      (AUnit.Symbols[mIndex].Range.StartPos.Line = ALine) and
+      SameText(AUnit.Symbols[mIndex].Container, AType.QualifiedName) then
+    begin
+      Result := AUnit.Symbols[mIndex].Range.EndPos.Line;
+    end;
+  end;
+end;
+
+function PrivateSectionEdit(const ALines: TArray<string>; const AUnit: TUnitIndex; const AType: TIndexSymbol;
   const ADeclaration, ALineBreak: string; out AEdit: TTextEdit): Boolean;
 var
   mLine: Integer;
 begin
   AEdit := Default(TTextEdit);
-  for mLine := AType.Range.StartPos.Line + 1 to AType.Range.EndPos.Line - 1 do
+  mLine := AType.Range.StartPos.Line + 1;
+  while mLine < AType.Range.EndPos.Line do
   begin
     if SameText(Trim(ALines[mLine]), 'private') then
     begin
@@ -476,6 +494,8 @@ begin
         ALineBreak + TTextLines.IndentOf(ALines[mLine]) + '  ' + ADeclaration);
       Exit(True);
     end;
+    // „private“ eines verschachtelten Typs gehört nicht zu AType.
+    mLine := NestedTypeEnd(AUnit, AType, mLine) + 1;
   end;
   Result := False;
 end;
@@ -1158,8 +1178,8 @@ begin
     Exit(False);
   end;
   mDeclaration := DeclarationOfBody(FMatching, mType, AMethod);
-  Result := (mDeclaration <> '') and (PrivateSectionEdit(mLines, mType, mDeclaration, FLineBreak, AEdit) or
-    NewSectionEdit(mLines, mType, mDeclaration, FLineBreak, AEdit));
+  Result := (mDeclaration <> '') and (PrivateSectionEdit(mLines, FMatching.UnitIndex, mType, mDeclaration, FLineBreak,
+    AEdit) or NewSectionEdit(mLines, mType, mDeclaration, FLineBreak, AEdit));
 end;
 
 /// <summary>Innerster Typ in Zeile ALine; False ohne.</summary>

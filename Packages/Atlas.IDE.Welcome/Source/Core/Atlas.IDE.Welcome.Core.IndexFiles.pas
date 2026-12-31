@@ -57,7 +57,7 @@ type
     // 41: Art je Verwendung (#2994). 42: Besitz-Zusammenfassung mit Kennzeichen r (#3324). 43: Units nur in
     // inaktiven Zweigen und Zeile des ersten Parserfehlers im Unit-Kopf (#2993). 44: Defines-Schlüssel im
     // Unit-Kopf (#3983).
-    cFormatVersion = 44;
+    cFormatVersion = 45;
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
   private

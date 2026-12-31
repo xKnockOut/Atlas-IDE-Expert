@@ -48,13 +48,15 @@ type
     class function QualifierMask(const AHead, AName: string): string; static;
     /// <summary>Text AText ohne Leerraum in Kleinbuchstaben, z. B. für Typen ("arrayofptypeinfo").</summary>
     class function TypeKey(const AText: string): string; static;
-    /// <summary>Teile von AText an ADelimiter außerhalb von runden, eckigen und spitzen Klammern und außerhalb von
-    /// Zeichenketten, z. B. Parametergruppen an ";" oder Name und Standardwert an "=". Eine schließende Klammer
+    /// <summary>Teile von AText an ADelimiter außerhalb von runden, eckigen und spitzen Klammern, Zeichenketten und
+    /// Kommentaren, z. B. Parametergruppen an ";" oder Name und Standardwert an "=". Eine schließende Klammer
     /// ohne öffnende (Vergleich mit ">" im Standardwert) trennt weiter.</summary>
     class function SplitTopLevel(const AText: string; ADelimiter: Char): TArray<string>; static;
     /// <summary>Klammertiefe ADepth zum Zeichen AChar eines Kopfs nachführen; ASkipping: innerhalb eines
     /// Standardwerts (ab "=" auf Tiefe 1 bis zum nächsten ";" bzw. zur schließenden Klammer).</summary>
     class procedure TrackDefault(AChar: Char; var ADepth: Integer; var ASkipping: Boolean); static;
+    /// <summary>Kopf AHead ohne die Standardwerte der Parameter, wie ihn der Rumpf braucht.</summary>
+    class function WithoutDefaults(const AHead: string): string; static;
     /// <summary>Kurzform eines Routinenkopfs ohne Parameterliste und ohne Ergebnistyp (function Foo;).</summary>
     class function IsShortForm(AHeader: TSyntaxNode): Boolean; static;
     /// <summary>class constructor bzw. class destructor; ATokens sind die Token des Baums.</summary>
@@ -81,6 +83,94 @@ uses
 
 const
   cModifiers: array[0..3] of string = ('const', 'var', 'out', 'constref');
+
+/// <summary>Letztes Zeichen der Zeichenkette oder des Kommentars (//, { }, (* *)), der an AIndex beginnt; 0, wenn dort
+/// keins von beiden beginnt.</summary>
+function SpanEnd(const AText: string; AIndex: Integer; out AIsComment: Boolean): Integer;
+var
+  mStart: string;
+begin
+  mStart := Copy(AText, AIndex, 2);
+  AIsComment := True;
+  if AText[AIndex] = '''' then
+  begin
+    AIsComment := False;
+    Result := PosEx('''', AText, AIndex + 1);
+  end
+  else if mStart = '//' then
+  begin
+    Result := PosEx(#10, AText, AIndex);
+  end
+  else if AText[AIndex] = '{' then
+  begin
+    Result := PosEx('}', AText, AIndex);
+  end
+  else if mStart = '(*' then
+  begin
+    Result := PosEx('*)', AText, AIndex + 2);
+    if Result > 0 then
+    begin
+      Inc(Result);
+    end;
+  end
+  else
+  begin
+    AIsComment := False;
+    Exit(0);
+  end;
+  if Result = 0 then
+  begin
+    Result := Length(AText);
+  end;
+end;
+
+/// <summary>AText zum Zählen von Klammern und Trennzeichen: gleich lang, der Inhalt von Zeichenketten und Kommentaren
+/// durch Leerzeichen ersetzt.</summary>
+function Masked(const AText: string): string;
+var
+  mIndex, mStop: Integer;
+  mIsComment: Boolean;
+begin
+  Result := AText;
+  mIndex := 1;
+  while mIndex <= Length(AText) do
+  begin
+    mStop := SpanEnd(AText, mIndex, mIsComment);
+    if mStop > mIndex then
+    begin
+      Result := Copy(Result, 1, mIndex - 1) + StringOfChar(' ', mStop - mIndex + 1) + Copy(Result, mStop + 1, MaxInt);
+      mIndex := mStop;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>AText ohne Kommentare (//, { }, (* *)); Zeichenketten und Compilerdirektiven bleiben.</summary>
+function WithoutComments(const AText: string): string;
+var
+  mIndex, mStop: Integer;
+  mIsComment: Boolean;
+begin
+  Result := '';
+  mIndex := 1;
+  while mIndex <= Length(AText) do
+  begin
+    mStop := SpanEnd(AText, mIndex, mIsComment);
+    if mStop < mIndex then
+    begin
+      mStop := mIndex;
+    end;
+    if mIsComment and (Copy(AText, mIndex, 2) <> '{$') then
+    begin
+      Result := Result + ' ';
+    end
+    else
+    begin
+      Result := Result + Copy(AText, mIndex, mStop - mIndex + 1);
+    end;
+    mIndex := mStop + 1;
+  end;
+end;
 
 /// <summary>Schneidet einen führenden Modifizierer (const, var, out …) von ANames ab und liefert ihn klein.</summary>
 function TakeModifier(var ANames: string): string;
@@ -205,68 +295,18 @@ end;
 
 { TRoutineSignatures }
 
-/// <summary>AText ohne Kommentare (//, { }, (* *)); Zeichenketten und Compilerdirektiven bleiben.</summary>
-function WithoutComments(const AText: string): string;
-var
-  mIndex, mStop: Integer;
-begin
-  Result := '';
-  mIndex := 1;
-  while mIndex <= Length(AText) do
-  begin
-    mStop := mIndex;
-    if AText[mIndex] = '''' then
-    begin
-      mStop := PosEx('''', AText, mIndex + 1);
-      if mStop = 0 then
-      begin
-        mStop := Length(AText);
-      end;
-      Result := Result + Copy(AText, mIndex, mStop - mIndex + 1);
-    end
-    else if Copy(AText, mIndex, 2) = '//' then
-    begin
-      mStop := PosEx(#10, AText, mIndex);
-      if mStop = 0 then
-      begin
-        mStop := Length(AText);
-      end;
-      Result := Result + ' ';
-    end
-    else if (Copy(AText, mIndex, 2) = '(*') or ((AText[mIndex] = '{') and (Copy(AText, mIndex, 2) <> '{$')) then
-    begin
-      if AText[mIndex] = '{' then
-      begin
-        mStop := PosEx('}', AText, mIndex);
-      end
-      else
-      begin
-        mStop := PosEx('*)', AText, mIndex + 2) + 1;
-      end;
-      if mStop <= 1 then
-      begin
-        mStop := Length(AText);
-      end;
-      Result := Result + ' ';
-    end
-    else
-    begin
-      Result := Result + AText[mIndex];
-    end;
-    mIndex := mStop + 1;
-  end;
-end;
-
 class function TRoutineSignatures.Head(const AText: string; out ARest: string): string;
 var
   mIndex, mDepth, mAngles: Integer;
+  mMask: string;
 begin
+  mMask := Masked(AText);
   mDepth := 0;
   mAngles := 0;
   mIndex := 1;
   while mIndex <= Length(AText) do
   begin
-    case AText[mIndex] of
+    case mMask[mIndex] of
       '(', '[':
         Inc(mDepth);
       ')', ']':
@@ -320,10 +360,12 @@ end;
 class function TRoutineSignatures.ResultKey(const AHead: string): string;
 var
   mIndex, mDepth: Integer;
+  mMask: string;
 begin
+  mMask := Masked(AHead);
   mDepth := 0;
   for mIndex := 1 to Length(AHead) do
-    case AHead[mIndex] of
+    case mMask[mIndex] of
       '(', '[', '<':
         Inc(mDepth);
       ')', ']', '>':
@@ -411,37 +453,51 @@ end;
 class function TRoutineSignatures.SplitTopLevel(const AText: string; ADelimiter: Char): TArray<string>;
 var
   mIndex, mDepth, mStart: Integer;
-  mQuoted: Boolean;
+  mMask: string;
 begin
   Result := nil;
   mDepth := 0;
-  mQuoted := False;
+  mMask := Masked(AText);
   mStart := 1;
   for mIndex := 1 to Length(AText) do
   begin
-    if AText[mIndex] = '''' then
-    begin
-      mQuoted := not mQuoted;
-    end
-    else if mQuoted then
-    begin
-      Continue;
-    end
-    else if CharInSet(AText[mIndex], ['(', '[', '<']) then
+    if CharInSet(mMask[mIndex], ['(', '[', '<']) then
     begin
       Inc(mDepth);
     end
-    else if CharInSet(AText[mIndex], [')', ']', '>']) then
+    else if CharInSet(mMask[mIndex], [')', ']', '>']) then
     begin
       Dec(mDepth);
     end
-    else if (mDepth <= 0) and (AText[mIndex] = ADelimiter) then
+    else if (mDepth <= 0) and (mMask[mIndex] = ADelimiter) then
     begin
       Result := Result + [Copy(AText, mStart, mIndex - mStart)];
       mStart := mIndex + 1;
     end;
   end;
   Result := Result + [Copy(AText, mStart, MaxInt)];
+end;
+
+class function TRoutineSignatures.WithoutDefaults(const AHead: string): string;
+var
+  mIndex, mDepth: Integer;
+  mSkipping: Boolean;
+  mMask: string;
+begin
+  Result := '';
+  mDepth := 0;
+  mSkipping := False;
+  mMask := Masked(AHead);
+  for mIndex := 1 to Length(AHead) do
+  begin
+    TrackDefault(mMask[mIndex], mDepth, mSkipping);
+    if not mSkipping then
+    begin
+      Result := Result + AHead[mIndex];
+    end;
+  end;
+  Result := StringReplace(Result, ' ;', ';', [rfReplaceAll]);
+  Result := StringReplace(Result, ' )', ')', [rfReplaceAll]);
 end;
 
 class function TRoutineSignatures.TypeKey(const AText: string): string;

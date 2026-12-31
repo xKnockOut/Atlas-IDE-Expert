@@ -28,11 +28,19 @@ type
   /// <summary>Klassen aus &lt;exception cref&gt; der Routine ASymbol; nil ohne.</summary>
   TRaiseDocLookup = reference to function(const ASymbol: TResolvedSymbol): TArray<string>;
 
-  /// <summary>Ein except-Teil um eine Stelle: was er fängt und nicht weiterreicht.</summary>
+  /// <summary>Handler „on E: ClassName do“ (Klasse ohne Unit).</summary>
+  TRaiseHandler = record
+    ClassName: string;
+    /// <summary>Wirft die Ausnahme erneut (raise;).</summary>
+    PassesOn: Boolean;
+  end;
+
+  /// <summary>Ein except-Teil um eine Stelle.</summary>
   TRaiseCatchLayer = record
+    /// <summary>Fängt alles, was keiner der Handler annimmt.</summary>
     All: Boolean;
-    /// <summary>Klassen der Handler ohne Unit.</summary>
-    Classes: TArray<string>;
+    /// <summary>In der Reihenfolge des Quelltexts: Der erste passende entscheidet.</summary>
+    Handlers: TArray<TRaiseHandler>;
   end;
 
   TRaiseCatchLayers = TArray<TRaiseCatchLayer>;
@@ -178,11 +186,12 @@ begin
   end;
 end;
 
-/// <summary>Was das except AExcept fängt und nicht weiterreicht.</summary>
+/// <summary>Was das except AExcept fängt und was es weiterreicht.</summary>
 function LayerOf(AExcept: TSyntaxNode): TRaiseCatchLayer;
 var
   mIndex: Integer;
   mChild: TSyntaxNode;
+  mHandler: TRaiseHandler;
   mHandlers, mElsePassesOn, mHasElse: Boolean;
 begin
   Result := Default(TRaiseCatchLayer);
@@ -195,10 +204,9 @@ begin
     if mChild.Kind = TSyntaxKind.ExceptionHandler then
     begin
       mHandlers := True;
-      if not PassesOn(mChild, mChild.Name) then
-      begin
-        Result.Classes := Result.Classes + [HandlerClass(mChild)];
-      end;
+      mHandler.ClassName := HandlerClass(mChild);
+      mHandler.PassesOn := PassesOn(mChild, mChild.Name);
+      Result.Handlers := Result.Handlers + [mHandler];
     end
     else
     begin
@@ -546,25 +554,32 @@ begin
   Result := SameText(AHandler, 'Exception') and not SameText(AChain[High(AChain)], 'TObject');
 end;
 
+/// <summary>Endet die Ausnahme mit den Vorfahren AChain in ALayer?</summary>
+function StopsIn(const ALayer: TRaiseCatchLayer; const AChain: TArray<string>): Boolean;
+var
+  mHandler: TRaiseHandler;
+begin
+  for mHandler in ALayer.Handlers do
+  begin
+    if Catches(mHandler.ClassName, AChain) then
+    begin
+      Exit(not mHandler.PassesOn);
+    end;
+  end;
+  Result := ALayer.All;
+end;
+
 function TRaiseRun.Caught(const AClassName: string; const ALayers: TRaiseCatchLayers): Boolean;
 var
   mLayer: TRaiseCatchLayer;
-  mHandler: string;
   mChain: TArray<string>;
 begin
   mChain := ChainOf(AClassName);
   for mLayer in ALayers do
   begin
-    if mLayer.All then
+    if StopsIn(mLayer, mChain) then
     begin
       Exit(True);
-    end;
-    for mHandler in mLayer.Classes do
-    begin
-      if Catches(mHandler, mChain) then
-      begin
-        Exit(True);
-      end;
     end;
   end;
   Result := False;
@@ -656,11 +671,16 @@ end;
 function StepKey(const AStep: TRaiseStep): string;
 var
   mLayer: TRaiseCatchLayer;
+  mHandler: TRaiseHandler;
 begin
   Result := TRoutineBodies.RoutineKey(AStep.Symbol);
   for mLayer in AStep.Layers do
   begin
-    Result := Result + '|' + BoolToStr(mLayer.All, True) + ':' + UpperCase(string.Join(',', mLayer.Classes));
+    Result := Result + '|' + BoolToStr(mLayer.All, True) + ':';
+    for mHandler in mLayer.Handlers do
+    begin
+      Result := Result + UpperCase(mHandler.ClassName) + BoolToStr(mHandler.PassesOn, True) + ',';
+    end;
   end;
 end;
 
