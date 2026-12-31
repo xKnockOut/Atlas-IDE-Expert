@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Welcome.Shell.OwnTiles.Sources.Tests;
 
-// Tests zu den Quellen der eigenen Kacheln (#3807), die nicht bei jeder Frage neu gelesen werden: Beschriftungen der
-// Befehlspalette, Kacheln der .atlas des aktiven Projekts, seine Zahlen und die Liste der persönlichen Kacheln.
+// Tests zu den Quellen der eigenen Kacheln (#3807), die nicht bei jeder Frage neu gelesen werden: Kacheln der .atlas
+// des aktiven Projekts, seine Zahlen und die Liste der persönlichen Kacheln.
 
 interface
 
@@ -13,15 +13,6 @@ type
   [Category('Atlas.IDE.Welcome')]
   TAtlasOwnTileSourcesTests = class
   public
-    /// <summary>Tastenmarken und der Vorsatz „Atlas: “ gehören nicht auf den Knopf.</summary>
-    [Test]
-    procedure CaptionIsCleaned;
-    /// <summary>Ein Befehl, den die Palette nicht kennt, hat keine Beschriftung; der Knopf ist dann gesperrt.</summary>
-    [Test]
-    procedure UnknownCommandHasNoCaption;
-    /// <summary>Die Liste der Palette ist teuer: höchstens alle fünf Sekunden neu.</summary>
-    [Test]
-    procedure PaletteIsReadOnlyWhenOld;
     /// <summary>Die .atlas wird nur bei anderem Projekt oder neuem Stand gelesen.</summary>
     [Test]
     procedure TeamTextIsReadOncePerState;
@@ -42,97 +33,11 @@ type
 implementation
 
 uses
-  System.DateUtils,
   System.SysUtils,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
-  Atlas.IDE.Welcome.Shell.OwnTiles.Sources,
-  Atlas.Plugin.Commands.Contract;
-
-/// <summary>Befehl AId mit der Beschriftung ACaption.</summary>
-function NewCommand(const AId, ACaption: string): TAtlasCommand;
-begin
-  Result := Default(TAtlasCommand);
-  Result.Id := AId;
-  Result.Caption := ACaption;
-end;
+  Atlas.IDE.Welcome.Shell.OwnTiles.Sources;
 
 { TAtlasOwnTileSourcesTests }
-
-procedure TAtlasOwnTileSourcesTests.CaptionIsCleaned;
-var
-  mCommands: TAtlasOwnTileCommandCaptions;
-begin
-  mCommands := TAtlasOwnTileCommandCaptions.Create(
-    function: TArray<TAtlasCommand>
-    begin
-      Result := TArray<TAtlasCommand>.Create(NewCommand('Atlas.Tests', 'Atlas: &Tests ausführen'),
-        NewCommand('ProjectBuildCommand', '&Build Projekt'));
-    end,
-    function: TDateTime
-    begin
-      Result := EncodeDate(2026, 10, 1);
-    end);
-  try
-    Assert.AreEqual('Tests ausführen', mCommands.CaptionOf('atlas.tests'));
-    Assert.AreEqual('Build Projekt', mCommands.CaptionOf('ProjectBuildCommand'));
-  finally
-    mCommands.Free;
-  end;
-end;
-
-procedure TAtlasOwnTileSourcesTests.UnknownCommandHasNoCaption;
-var
-  mCommands: TAtlasOwnTileCommandCaptions;
-begin
-  mCommands := TAtlasOwnTileCommandCaptions.Create(
-    function: TArray<TAtlasCommand>
-    begin
-      Result := TArray<TAtlasCommand>.Create(NewCommand('', 'Ohne Kennung'));
-    end,
-    function: TDateTime
-    begin
-      Result := EncodeDate(2026, 10, 1);
-    end);
-  try
-    Assert.AreEqual('', mCommands.CaptionOf('Weg'));
-    Assert.AreEqual('', mCommands.CaptionOf(''), 'leere Kennung');
-  finally
-    mCommands.Free;
-  end;
-end;
-
-procedure TAtlasOwnTileSourcesTests.PaletteIsReadOnlyWhenOld;
-var
-  mCommands: TAtlasOwnTileCommandCaptions;
-  mNow: TDateTime;
-  mReads: Integer;
-begin
-  mNow := EncodeDate(2026, 10, 1);
-  mReads := 0;
-  mCommands := TAtlasOwnTileCommandCaptions.Create(
-    function: TArray<TAtlasCommand>
-    begin
-      Inc(mReads);
-      Result := TArray<TAtlasCommand>.Create(NewCommand('A', 'Stand ' + mReads.ToString));
-    end,
-    function: TDateTime
-    begin
-      Result := mNow;
-    end);
-  try
-    Assert.AreEqual('Stand 1', mCommands.CaptionOf('A'));
-    mNow := IncSecond(mNow, 4);
-    Assert.AreEqual('Stand 1', mCommands.CaptionOf('A'), 'noch frisch');
-    Assert.AreEqual('', mCommands.CaptionOf('B'), 'unbekannt liest nicht neu');
-    Assert.AreEqual(1, mReads);
-    mNow := IncSecond(mNow, 2);
-    Assert.AreEqual('Stand 2', mCommands.CaptionOf('A'), 'alt');
-    mNow := IncHour(mNow, -3);
-    Assert.AreEqual('Stand 3', mCommands.CaptionOf('A'), 'Uhr zurückgestellt');
-  finally
-    mCommands.Free;
-  end;
-end;
 
 procedure TAtlasOwnTileSourcesTests.TeamTextIsReadOncePerState;
 var

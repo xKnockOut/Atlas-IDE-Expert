@@ -30,7 +30,8 @@ uses
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Welcome.Page.Contract.OwnTileQueries;
+  Atlas.IDE.Welcome.Page.Contract.OwnTileQueries,
+  Atlas.IDE.Welcome.Adapters.OwnTiles;
 
 type
   /// <summary>Meldet eine Kachel bei der Seite an.</summary>
@@ -93,75 +94,6 @@ type
     procedure Cut;
   end;
 
-  /// <summary>Eine eigene Kachel für die Seite und für ihre Ansichten. Nach Cut leer und wirkungslos.</summary>
-  TAtlasIdeOwnTile = class(TInterfacedObject, IAtlasWelcomeTile, IAtlasOwnTileSource)
-  private type
-    /// <summary>Eine hängende Ansicht.</summary>
-    TView = record
-      /// <summary>Nummer für ViewGone.</summary>
-      Id: Integer;
-      /// <summary>Ist sie zu sehen?</summary>
-      Visible: TAtlasOwnTileVisible;
-    end;
-  private
-    FOwner: TAtlasIdeOwnTiles;
-    FId: string;
-    FTile: TAtlasOwnTile;
-    FTitle: string;
-    FShown: Boolean;
-    FOrder: Integer;
-    FStamp: string;
-    FViews: TArray<TView>;
-    FLastView: Integer;
-    /// <summary>Hängt die Ansicht AView? Stelle in FViews, sonst -1.</summary>
-    function IndexOfView(AView: Integer): Integer;
-  public
-    /// <summary>Kachel AId der Verwaltung AOwner.</summary>
-    constructor Create(AOwner: TAtlasIdeOwnTiles; const AId: string);
-    /// <summary>Verwaltung vergessen; danach erreicht die Kachel nichts mehr.</summary>
-    procedure Cut;
-    /// <summary>Hängt eine Ansicht an der Seite?</summary>
-    function HasViews: Boolean;
-    /// <summary>Ist eine Ansicht zu sehen?</summary>
-    function IsVisible: Boolean;
-    { IAtlasWelcomeTile }
-    /// <inheritdoc/>
-    function Info: TAtlasWelcomeTileInfo;
-    /// <inheritdoc/>
-    function Enabled: Boolean;
-    /// <inheritdoc/>
-    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
-    { IAtlasOwnTileSource }
-    /// <inheritdoc/>
-    function Tile: TAtlasOwnTile;
-    /// <inheritdoc/>
-    function Hits: TAtlasOwnTileHits;
-    /// <inheritdoc/>
-    function Numbers: TAtlasOwnTileNumbers;
-    /// <inheritdoc/>
-    function Buttons: TArray<TAtlasOwnTileButtonInfo>;
-    /// <inheritdoc/>
-    function NowUtc: TDateTime;
-    /// <inheritdoc/>
-    function CanEdit: Boolean;
-    /// <inheritdoc/>
-    procedure Edit;
-    /// <inheritdoc/>
-    procedure Refresh;
-    /// <inheritdoc/>
-    procedure OpenIssue(const AKey: string);
-    /// <inheritdoc/>
-    procedure PressButton(AIndex: Integer);
-    /// <inheritdoc/>
-    procedure OpenWeb(const AUrl: string);
-    /// <inheritdoc/>
-    procedure ToggleTask(ATask: Integer; const AText: string);
-    /// <inheritdoc/>
-    function ViewPlaced(const AVisible: TAtlasOwnTileVisible): Integer;
-    /// <inheritdoc/>
-    procedure ViewGone(AView: Integer);
-  end;
-
   /// <summary>Alle eigenen Kacheln der Willkommensseite.</summary>
   TAtlasIdeOwnTiles = class
   private type
@@ -184,6 +116,8 @@ type
     FEntries: TList<TEntry>;
     FQueries: IAtlasOwnTileQueries;
     FLink: IAtlasOwnTilesLink;
+    // Was die Kacheln von der Verwaltung brauchen.
+    FTileOwner: TAtlasOwnTileOwner;
     FOnEdit: TAtlasOwnTileEdit;
     FProject: string;
     FPersonals: TAtlasOwnTilePersonals;
@@ -215,8 +149,6 @@ type
     function StampOf(ATile: TAtlasIdeOwnTile): string;
     /// <summary>Der Seite melden, wenn die Kachel ATile jetzt anders aussieht.</summary>
     procedure Compare(ATile: TAtlasIdeOwnTile);
-    /// <summary>Zahlen des aktiven Projekts, gezählt nur bei neuen Befunden.</summary>
-    function CurrentNumbers: TAtlasOwnTileNumbers;
     /// <summary>Knopf ALink ausführen, wenn es sein Ziel gibt.</summary>
     procedure Press(const ALink: TAtlasOwnTileLink);
     /// <summary>Dialog der Kachel AId zeigen und ihr Ergebnis speichern.</summary>
@@ -279,6 +211,44 @@ type
     procedure Cut;
   end;
 
+  /// <summary>Zugang der Kacheln zu ihrer Verwaltung.</summary>
+  TTileOwner = class(TAtlasOwnTileOwner)
+  private
+    FTiles: TAtlasIdeOwnTiles;
+  public
+    /// <summary>Zugang zu ATiles; lebt nicht länger als sie.</summary>
+    constructor Create(ATiles: TAtlasIdeOwnTiles);
+    /// <inheritdoc/>
+    function DescriptionOf(const ATile: TAtlasOwnTile): string; override;
+    /// <inheritdoc/>
+    function NewView(const ASource: IAtlasOwnTileSource; const AHost: IAtlasWelcomeTileHost):
+      IAtlasWelcomeTileView; override;
+    /// <inheritdoc/>
+    function HitsOf(const AId: string): TAtlasOwnTileHits; override;
+    /// <inheritdoc/>
+    function CurrentNumbers: TAtlasOwnTileNumbers; override;
+    /// <inheritdoc/>
+    function ButtonsOf(const ATile: TAtlasOwnTile): TArray<TAtlasOwnTileButtonInfo>; override;
+    /// <inheritdoc/>
+    function NowUtc: TDateTime; override;
+    /// <inheritdoc/>
+    function CanEdit: Boolean; override;
+    /// <inheritdoc/>
+    procedure EditTile(const AId: string); override;
+    /// <inheritdoc/>
+    procedure RefreshTile(const AId: string); override;
+    /// <inheritdoc/>
+    procedure OpenIssueLater(const AId, AKey: string); override;
+    /// <inheritdoc/>
+    procedure PressLater(const ALink: TAtlasOwnTileLink); override;
+    /// <inheritdoc/>
+    procedure ToggleLater(const AId: string; ATask: Integer; const AText: string); override;
+    /// <inheritdoc/>
+    procedure ViewAdded; override;
+    /// <inheritdoc/>
+    procedure ViewRemoved; override;
+  end;
+
 /// <summary>Bleibt der Inhalt von AOld in ANew gleich (Titel und Schalter ausgenommen)?</summary>
 function SameContent(const AOld, ANew: TAtlasOwnTile): Boolean;
 var
@@ -304,7 +274,7 @@ begin
 end;
 
 /// <summary>Knöpfe von ATile, wie sie mit den Zugängen AAccess gezeigt werden.</summary>
-function ButtonsOf(const ATile: TAtlasOwnTile; const AAccess: TAtlasOwnTilesAccess): TArray<TAtlasOwnTileButtonInfo>;
+function ButtonsWith(const ATile: TAtlasOwnTile; const AAccess: TAtlasOwnTilesAccess): TArray<TAtlasOwnTileButtonInfo>;
 var
   mLink: TAtlasOwnTileLink;
   mCommand: string;
@@ -351,239 +321,6 @@ begin
     end;
 end;
 
-{ TAtlasIdeOwnTile }
-
-constructor TAtlasIdeOwnTile.Create(AOwner: TAtlasIdeOwnTiles; const AId: string);
-begin
-  inherited Create;
-  FOwner := AOwner;
-  FId := AId;
-end;
-
-procedure TAtlasIdeOwnTile.Cut;
-begin
-  FOwner := nil;
-  FShown := False;
-  FViews := nil;
-end;
-
-function TAtlasIdeOwnTile.IndexOfView(AView: Integer): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(FViews) do
-  begin
-    if FViews[mIndex].Id = AView then
-    begin
-      Result := mIndex;
-    end;
-  end;
-end;
-
-function TAtlasIdeOwnTile.HasViews: Boolean;
-begin
-  Result := FViews <> nil;
-end;
-
-function TAtlasIdeOwnTile.IsVisible: Boolean;
-var
-  mView: TView;
-begin
-  Result := False;
-  for mView in FViews do
-  begin
-    Result := Result or (Assigned(mView.Visible) and mView.Visible());
-  end;
-end;
-
-function TAtlasIdeOwnTile.Info: TAtlasWelcomeTileInfo;
-begin
-  Result := Default(TAtlasWelcomeTileInfo);
-  Result.Id := FId;
-  Result.Title := FTitle;
-  Result.Description := TAtlasOwnTileLines.Description(FTile);
-  Result.Order := FOrder;
-end;
-
-function TAtlasIdeOwnTile.Enabled: Boolean;
-begin
-  Result := FShown;
-end;
-
-function TAtlasIdeOwnTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
-begin
-  Result := nil;
-  if (FOwner <> nil) and Assigned(FOwner.FAccess.NewView) then
-  begin
-    Result := FOwner.FAccess.NewView(Self, AHost);
-  end;
-end;
-
-function TAtlasIdeOwnTile.Tile: TAtlasOwnTile;
-begin
-  Result := FTile;
-end;
-
-function TAtlasIdeOwnTile.Hits: TAtlasOwnTileHits;
-begin
-  Result := Default(TAtlasOwnTileHits);
-  if FOwner <> nil then
-  begin
-    Result := FOwner.FQueries.HitsOf(FId);
-  end;
-end;
-
-function TAtlasIdeOwnTile.Numbers: TAtlasOwnTileNumbers;
-begin
-  Result := Default(TAtlasOwnTileNumbers);
-  if FOwner <> nil then
-  begin
-    Result := FOwner.CurrentNumbers;
-  end;
-end;
-
-function TAtlasIdeOwnTile.Buttons: TArray<TAtlasOwnTileButtonInfo>;
-begin
-  Result := nil;
-  if FOwner <> nil then
-  begin
-    Result := ButtonsOf(FTile, FOwner.FAccess);
-  end;
-end;
-
-function TAtlasIdeOwnTile.NowUtc: TDateTime;
-begin
-  Result := 0;
-  if FOwner <> nil then
-  begin
-    Result := FOwner.FAccess.NowUtc();
-  end;
-end;
-
-function TAtlasIdeOwnTile.CanEdit: Boolean;
-begin
-  Result := (FOwner <> nil) and Assigned(FOwner.FOnEdit);
-end;
-
-procedure TAtlasIdeOwnTile.Edit;
-begin
-  if FOwner <> nil then
-  begin
-    FOwner.EditTile(FId);
-  end;
-end;
-
-procedure TAtlasIdeOwnTile.Refresh;
-begin
-  if FOwner <> nil then
-  begin
-    FOwner.RefreshTile(FId);
-  end;
-end;
-
-procedure TAtlasIdeOwnTile.OpenIssue(const AKey: string);
-var
-  mId, mKey: string;
-begin
-  if FOwner = nil then
-  begin
-    Exit;
-  end;
-  mId := FId;
-  mKey := AKey;
-  FOwner.Later(
-    procedure(AOwner: TAtlasIdeOwnTiles)
-    begin
-      AOwner.FQueries.OpenIssue(mId, mKey);
-    end);
-end;
-
-procedure TAtlasIdeOwnTile.PressButton(AIndex: Integer);
-var
-  mLink: TAtlasOwnTileLink;
-begin
-  if (FOwner = nil) or (AIndex < 0) or (AIndex > High(FTile.Links)) then
-  begin
-    Exit;
-  end;
-  // Den Knopf merken, nicht seine Stelle: Bis er wirkt, kann sich die Reihe geändert haben.
-  mLink := FTile.Links[AIndex];
-  FOwner.Later(
-    procedure(AOwner: TAtlasIdeOwnTiles)
-    begin
-      AOwner.Press(mLink);
-    end);
-end;
-
-procedure TAtlasIdeOwnTile.OpenWeb(const AUrl: string);
-var
-  mLink: TAtlasOwnTileLink;
-begin
-  if FOwner = nil then
-  begin
-    Exit;
-  end;
-  mLink := TAtlasOwnTileLink.Create(TAtlasOwnTileLinkKind.Url, '', AUrl);
-  FOwner.Later(
-    procedure(AOwner: TAtlasIdeOwnTiles)
-    begin
-      AOwner.Press(mLink);
-    end);
-end;
-
-procedure TAtlasIdeOwnTile.ToggleTask(ATask: Integer; const AText: string);
-var
-  mId, mText: string;
-begin
-  if FOwner = nil then
-  begin
-    Exit;
-  end;
-  mId := FId;
-  mText := AText;
-  FOwner.Later(
-    procedure(AOwner: TAtlasIdeOwnTiles)
-    begin
-      AOwner.RunToggle(mId, ATask, mText);
-    end);
-end;
-
-function TAtlasIdeOwnTile.ViewPlaced(const AVisible: TAtlasOwnTileVisible): Integer;
-var
-  mView: TView;
-begin
-  Result := 0;
-  if FOwner = nil then
-  begin
-    Exit;
-  end;
-  Inc(FLastView);
-  mView.Id := FLastView;
-  mView.Visible := AVisible;
-  SetLength(FViews, Length(FViews) + 1);
-  FViews[High(FViews)] := mView;
-  FOwner.UpdateTicking;
-  FOwner.LaterTick;
-  Result := FLastView;
-end;
-
-procedure TAtlasIdeOwnTile.ViewGone(AView: Integer);
-var
-  mIndex: Integer;
-begin
-  mIndex := IndexOfView(AView);
-  if mIndex < 0 then
-  begin
-    Exit;
-  end;
-  Delete(FViews, mIndex, 1);
-  if FOwner <> nil then
-  begin
-    FOwner.UpdateTicking;
-  end;
-end;
-
 { TLink }
 
 constructor TLink.Create(AOwner: TAtlasIdeOwnTiles);
@@ -602,6 +339,114 @@ begin
   FOwner := nil;
 end;
 
+{ TTileOwner }
+
+constructor TTileOwner.Create(ATiles: TAtlasIdeOwnTiles);
+begin
+  inherited Create;
+  FTiles := ATiles;
+end;
+
+function TTileOwner.DescriptionOf(const ATile: TAtlasOwnTile): string;
+begin
+  Result := TAtlasOwnTileLines.Description(ATile);
+end;
+
+function TTileOwner.NewView(const ASource: IAtlasOwnTileSource; const AHost: IAtlasWelcomeTileHost):
+  IAtlasWelcomeTileView;
+begin
+  Result := nil;
+  if Assigned(FTiles.FAccess.NewView) then
+  begin
+    Result := FTiles.FAccess.NewView(ASource, AHost);
+  end;
+end;
+
+function TTileOwner.HitsOf(const AId: string): TAtlasOwnTileHits;
+begin
+  Result := FTiles.FQueries.HitsOf(AId);
+end;
+
+function TTileOwner.CurrentNumbers: TAtlasOwnTileNumbers;
+begin
+  Result := FTiles.FNumbers.OfProject(FTiles.FProject);
+  Result.Project := NameOfProject(FTiles.FProject);
+end;
+
+function TTileOwner.ButtonsOf(const ATile: TAtlasOwnTile): TArray<TAtlasOwnTileButtonInfo>;
+begin
+  Result := ButtonsWith(ATile, FTiles.FAccess);
+end;
+
+function TTileOwner.NowUtc: TDateTime;
+begin
+  Result := FTiles.FAccess.NowUtc();
+end;
+
+function TTileOwner.CanEdit: Boolean;
+begin
+  Result := Assigned(FTiles.FOnEdit);
+end;
+
+procedure TTileOwner.EditTile(const AId: string);
+begin
+  FTiles.EditTile(AId);
+end;
+
+procedure TTileOwner.RefreshTile(const AId: string);
+begin
+  FTiles.RefreshTile(AId);
+end;
+
+procedure TTileOwner.OpenIssueLater(const AId, AKey: string);
+var
+  mId, mKey: string;
+begin
+  mId := AId;
+  mKey := AKey;
+  FTiles.Later(
+    procedure(AOwner: TAtlasIdeOwnTiles)
+    begin
+      AOwner.FQueries.OpenIssue(mId, mKey);
+    end);
+end;
+
+procedure TTileOwner.PressLater(const ALink: TAtlasOwnTileLink);
+var
+  mLink: TAtlasOwnTileLink;
+begin
+  mLink := ALink;
+  FTiles.Later(
+    procedure(AOwner: TAtlasIdeOwnTiles)
+    begin
+      AOwner.Press(mLink);
+    end);
+end;
+
+procedure TTileOwner.ToggleLater(const AId: string; ATask: Integer; const AText: string);
+var
+  mId, mText: string;
+begin
+  mId := AId;
+  mText := AText;
+  FTiles.Later(
+    procedure(AOwner: TAtlasIdeOwnTiles)
+    begin
+      AOwner.RunToggle(mId, ATask, mText);
+    end);
+end;
+
+procedure TTileOwner.ViewAdded;
+begin
+  FTiles.UpdateTicking;
+  FTiles.LaterTick;
+end;
+
+procedure TTileOwner.ViewRemoved;
+begin
+  FTiles.UpdateTicking;
+end;
+
 { TAtlasIdeOwnTiles }
 
 constructor TAtlasIdeOwnTiles.Create(const AAccess: TAtlasOwnTilesAccess);
@@ -611,6 +456,7 @@ begin
   inherited Create;
   FAccess := AAccess;
   FLink := TLink.Create(Self);
+  FTileOwner := TTileOwner.Create(Self);
   FEntries := TList<TEntry>.Create;
   FPersonals := TAtlasOwnTilePersonals.Create;
   FNumbers := TAtlasOwnTileNumberCount.Create(AAccess.NumbersVersion, AAccess.Numbers);
@@ -642,6 +488,7 @@ begin
   FNumbers.Free;
   FPersonals.Free;
   FEntries.Free;
+  FTileOwner.Free;
   inherited Destroy;
 end;
 
@@ -785,22 +632,22 @@ begin
   end
   else
   begin
-    mEntry.Tile := TAtlasIdeOwnTile.Create(Self, mEntry.Id);
+    mEntry.Tile := TAtlasIdeOwnTile.Create(FTileOwner, mEntry.Id);
     mEntry.Life := mEntry.Tile;
   end;
   // Plätze wachsen mit der Reihenfolge; wer schon richtig steht, behält seinen, sonst gälte jede folgende Kachel nach
   // dem Löschen einer als geändert.
-  if mEntry.Tile.FOrder >= AOrder then
+  if mEntry.Tile.Order >= AOrder then
   begin
-    AOrder := mEntry.Tile.FOrder;
+    AOrder := mEntry.Tile.Order;
   end;
   mTitle := TAtlasOwnTileLines.Title(ATile, NameOfProject(FProject));
-  mHead := (mEntry.Tile.FTitle <> mTitle) or (mEntry.Tile.FShown <> AShown) or (mEntry.Tile.FOrder <> AOrder);
-  mContent := not SameContent(mEntry.Tile.FTile, ATile);
-  mEntry.Tile.FTile := ATile;
-  mEntry.Tile.FTitle := mTitle;
-  mEntry.Tile.FShown := AShown;
-  mEntry.Tile.FOrder := AOrder;
+  mHead := (mEntry.Tile.Title <> mTitle) or (mEntry.Tile.Shown <> AShown) or (mEntry.Tile.Order <> AOrder);
+  mContent := not SameContent(mEntry.Tile.Content, ATile);
+  mEntry.Tile.Content := ATile;
+  mEntry.Tile.Title := mTitle;
+  mEntry.Tile.Shown := AShown;
+  mEntry.Tile.Order := AOrder;
   Inc(AOrder);
   if AShown and (ATile.Kind = TAtlasOwnTileKind.Query) then
   begin
@@ -824,7 +671,7 @@ begin
   end;
   if mContent then
   begin
-    mEntry.Tile.FStamp := StampOf(mEntry.Tile);
+    mEntry.Tile.Stamp := StampOf(mEntry.Tile);
     FAccess.TileChanged(mEntry.Id);
   end
   else if mEntry.Tile.HasViews then
@@ -874,7 +721,7 @@ begin
   mNeeded := False;
   for mEntry in FEntries do
   begin
-    mNeeded := mNeeded or (mEntry.Tile.HasViews and (mEntry.Tile.FTile.Kind <> TAtlasOwnTileKind.Note));
+    mNeeded := mNeeded or (mEntry.Tile.HasViews and (mEntry.Tile.Content.Kind <> TAtlasOwnTileKind.Note));
   end;
   if mNeeded <> FTicking then
   begin
@@ -890,23 +737,23 @@ var
   mButton: TAtlasOwnTileButtonInfo;
 begin
   Result := '';
-  case ATile.FTile.Kind of
+  case ATile.Content.Kind of
     TAtlasOwnTileKind.Query:
       begin
-        mHits := FQueries.HitsOf(ATile.FId);
+        mHits := FQueries.HitsOf(ATile.Id);
         Result := Format('%d|%.8f|%s|%s', [Ord(mHits.Phase), mHits.LoadedAt, mHits.ErrorText,
           TAtlasOwnTileLines.QueryNote(mHits, FAccess.NowUtc())], TFormatSettings.Invariant);
       end;
     TAtlasOwnTileKind.Links:
       begin
-        for mButton in ButtonsOf(ATile.FTile, FAccess) do
+        for mButton in FTileOwner.ButtonsOf(ATile.Content) do
         begin
           Result := Result + mButton.Caption + '|' + mButton.Target + '|' + BoolToStr(mButton.Known) + '|';
         end;
       end;
     TAtlasOwnTileKind.Numbers:
       begin
-        mNumbers := CurrentNumbers;
+        mNumbers := FTileOwner.CurrentNumbers;
         Result := Format('%s|%d %d %d|%d %d %d|%d %d', [mNumbers.Project, Ord(mNumbers.FindingsKnown),
           mNumbers.Errors, mNumbers.Warnings, Ord(mNumbers.TestsKnown), mNumbers.TestsPassed, mNumbers.TestsTotal,
           Ord(mNumbers.TodosKnown), mNumbers.Todos]);
@@ -922,10 +769,10 @@ var
   mStamp: string;
 begin
   mStamp := StampOf(ATile);
-  if mStamp <> ATile.FStamp then
+  if mStamp <> ATile.Stamp then
   begin
-    ATile.FStamp := mStamp;
-    FAccess.TileChanged(ATile.FId);
+    ATile.Stamp := mStamp;
+    FAccess.TileChanged(ATile.Id);
   end;
 end;
 
@@ -948,7 +795,7 @@ begin
   begin
     if mEntry.Tile.IsVisible then
     begin
-      if mEntry.Tile.FTile.Kind = TAtlasOwnTileKind.Query then
+      if mEntry.Tile.Content.Kind = TAtlasOwnTileKind.Query then
       begin
         FQueries.LoadIfDue(mEntry.Id);
       end;
@@ -967,12 +814,6 @@ procedure TAtlasIdeOwnTiles.NumbersChanged;
 begin
   FNumbers.Forget;
   LaterTick;
-end;
-
-function TAtlasIdeOwnTiles.CurrentNumbers: TAtlasOwnTileNumbers;
-begin
-  Result := FNumbers.OfProject(FProject);
-  Result.Project := NameOfProject(FProject);
 end;
 
 procedure TAtlasIdeOwnTiles.Press(const ALink: TAtlasOwnTileLink);
@@ -1004,7 +845,7 @@ begin
   begin
     Include(Result, TAtlasOwnTileAction.Edit);
   end;
-  if FEntries[mIndex].Tile.FTile.Kind in [TAtlasOwnTileKind.Query, TAtlasOwnTileKind.Numbers] then
+  if FEntries[mIndex].Tile.Content.Kind in [TAtlasOwnTileKind.Query, TAtlasOwnTileKind.Numbers] then
   begin
     Include(Result, TAtlasOwnTileAction.Refresh);
   end;
@@ -1034,7 +875,7 @@ begin
   begin
     Exit;
   end;
-  mTile := FEntries[mIndex].Tile.FTile;
+  mTile := FEntries[mIndex].Tile.Content;
   mTile.Links := Copy(mTile.Links);
   mEdit := FOnEdit;
   mLink := FLink;
@@ -1068,7 +909,7 @@ var
 begin
   FQueries.LoadNow(AId);
   mIndex := IndexOf(AId);
-  if (mIndex >= 0) and (FEntries[mIndex].Tile.FTile.Kind = TAtlasOwnTileKind.Numbers) then
+  if (mIndex >= 0) and (FEntries[mIndex].Tile.Content.Kind = TAtlasOwnTileKind.Numbers) then
   begin
     FNumbers.Forget;
     Compare(FEntries[mIndex].Tile);

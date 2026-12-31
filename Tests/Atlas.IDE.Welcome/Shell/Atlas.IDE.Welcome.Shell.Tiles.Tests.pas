@@ -63,6 +63,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.OwnTiles.TestSupport,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
+  Atlas.IDE.Welcome.Adapters.Tiles,
   Atlas.IDE.Welcome.Shell.Tiles,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract,

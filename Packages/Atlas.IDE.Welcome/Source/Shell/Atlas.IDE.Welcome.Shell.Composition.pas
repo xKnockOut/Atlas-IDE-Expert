@@ -14,7 +14,7 @@
 ///   zum Modul Tracker,
 /// - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
 /// - Einstellungen und Thema an die laufende Seite,
-/// - den Abschnitt der Optionsseite (Atlas.IDE.Welcome.Shell.SettingsSection.Provider).
+/// - den Abschnitt der Optionsseite (Atlas.IDE.Welcome.Shell.SettingsSection.Build).
 /// Modulklasse, Befehle und Menüeinträge stehen in Atlas.IDE.Welcome.Adapters.Module.
 /// Andere Module erreicht die Seite nur über Verträge (TAtlasWelcomeNeighbors,
 /// Kacheln über Atlas.IDE.Base.Foundation.WelcomeTiles). Abmelden in der
@@ -34,19 +34,19 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Provider,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
-  Atlas.IDE.Welcome.Shell.Discover,
-  Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Shell.Setup,
+  Atlas.IDE.Welcome.Shell.SettingsSection.Build,
+  Atlas.IDE.Welcome.Adapters.SettingsSection,
+  Atlas.IDE.Welcome.Adapters.Discover,
   Atlas.IDE.Welcome.Shell.Composition.Startup,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Core.Texts,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.IDE.Welcome.Page.Hosting.Rules,
-  Atlas.IDE.Welcome.Adapters.Module;
+  Atlas.IDE.Welcome.Adapters.Module,
+  Atlas.IDE.Welcome.Foundation.Settings,
+  Atlas.IDE.Welcome.Shell.DiscoverUsage;
 
 var
   GScope: IAtlasModuleScope;
@@ -131,7 +131,7 @@ end;
 
 function SetupActive: Boolean;
 begin
-  Result := TAtlasIdeSetup.Active;
+  Result := TAtlasWelcomeSettings.PageEnabled and TAtlasWelcomeSettings.Current.WelcomePageProjectSetup;
 end;
 
 function AskSetup: Boolean;
@@ -156,15 +156,15 @@ function Caption(AId: string): string;
 begin
   if AId = TAtlasWelcomeModule.cStartId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeStart);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.MenuWelcomeStart);
   end
   else if AId = TAtlasWelcomeModule.cApplyId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeApply);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.MenuWelcomeApply);
   end
   else if AId = TAtlasWelcomeModule.cResetId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeReset);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.MenuWelcomeReset);
   end
   else if AId = TAtlasWelcomeModule.cCustomizeId then
   begin
@@ -176,19 +176,19 @@ begin
   end
   else if AId = TAtlasWelcomeModule.cAllNewsId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeNewsShowAllCommand);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeNewsShowAllCommand);
   end
   else if AId = TAtlasWelcomeModule.cSetupId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSetupCommand);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeSetupCommand);
   end
   else if AId = TAtlasWelcomeModule.cContinueId then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueCommand);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeContinueCommand);
   end
   else
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuGroupWelcome);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.MenuGroupWelcome);
   end;
 end;
 
@@ -214,15 +214,23 @@ end;
 
 { Optionsdialog }
 
-function WrapSettings(ASection: TAtlasWelcomeSettingsSection): IAtlasSettingsSection;
-begin
-  Result := TAtlasIdeWelcomeSettingsSection.Create(ASection);
-end;
-
 /// <summary>„Gesperrte Tipps wieder zeigen“ (#757).</summary>
 procedure UnblockTips;
+var
+  mDiscover: TAtlasIdeDiscover;
 begin
-  TAtlasIdeDiscover.UnblockAll;
+  mDiscover := nil;
+  if TAtlasIdeWelcomeStartup.Areas <> nil then
+  begin
+    mDiscover := TAtlasIdeWelcomeStartup.Areas.Discover;
+  end;
+  TAtlasWelcomeDiscoverUsage.UnblockAll(mDiscover);
+end;
+
+/// <summary>Neuer Abschnitt „Willkommensseite“ für eine Optionsseite.</summary>
+function NewSettings: TAtlasWelcomeSettingsBody;
+begin
+  Result := TAtlasWelcomeSettingsBuild.NewSection(UnblockTips);
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -254,7 +262,7 @@ begin
   end;
   // Die Ansichten entscheiden und formatieren nach den Regeln des Features; beim Abmelden zurück (ReleaseRules).
   TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
-  mModule := TAtlasWelcomeModule.Create(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.ModuleName),
+  mModule := TAtlasWelcomeModule.Create(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.ModuleName),
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -268,7 +276,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Ab der Anmeldung: Die Seite lässt sich auch bei ausgeschaltetem Modul einstellen.
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeWelcomeSettings.Create(WrapSettings, UnblockTips) as
+  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeWelcomeSettings.Create(NewSettings) as
     IAtlasSettingsSectionProvider);
   Result := True;
 end;

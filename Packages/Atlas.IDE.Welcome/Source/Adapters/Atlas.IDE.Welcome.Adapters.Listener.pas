@@ -5,7 +5,7 @@
 /// Projektaufgabe (#900, Modul Build-Werkzeuge) und eines Testlaufs (#69,
 /// Modul Tests) an die Schnellaktionen (#764), zurückgesetzte Befehlsnutzung
 /// an „Atlas entdecken“ (#757); entsperrte Tipps meldet der eigene Abschnitt
-/// der Einstellungen direkt (Atlas.IDE.Welcome.Shell.SettingsSection.Provider). Das Modul stellt den
+/// der Einstellungen direkt (Atlas.IDE.Welcome.Shell.SettingsSection.Build). Das Modul stellt den
 /// Hörer über seinen Scope bereit. Wohin die Ereignisse gehen, gibt die Composition mit; sie fragt die laufende
 /// Seite bei jedem Aufruf neu und tut ohne sie nichts.</remarks>
 unit Atlas.IDE.Welcome.Adapters.Listener;

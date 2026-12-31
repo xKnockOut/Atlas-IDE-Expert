@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileDialog,
-  Atlas.IDE.Welcome.Shell.OwnTileChoices,
+  Atlas.IDE.Welcome.Adapters.OwnTileChoices,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Files.Service;
