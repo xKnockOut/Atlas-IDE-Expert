@@ -290,19 +290,13 @@ Jedes Plugin-Package (`Packages/Atlas.IDE.*`) hat eine eigene `atlas.json` und `
 
 Auch über implementation-uses bilden die Units unter `Packages/` und `Application/` keinen Zyklus: `AtlasServer --check . --units 'Packages/**,Application/**' --rules uses-cycle` meldet nichts. Eine Unit eines Zyklus ließe sich weder allein testen noch austauschen. Die Muster dafür:
 
-- Gemeinsame Typen eines Features stehen in seiner Contract-Unit. `Editing.Contract` trägt die Typen der Schnellbefehle (`TSlashContext`, `TSlashCommand`, `ISlashHost`, `TSlashSettings` …) und den Kontext der uses-Aktionen (`TUsesContext`). Die Befehls-Units (`*Commands`) binden nur den Contract ein und melden ihre Befehle über `TSlashRegister`; nur das Register `Editing.Internals.SlashCommands` bindet alle Befehls-Units ein. Es bleibt eine Root-Unit, weil Lsp, Rules und `ClassActions` es nutzen (eine Composition dürften sie nach der Matrix nicht einbinden).
+- Gemeinsame Typen eines Features stehen in seiner Contract-Unit. `Editing.Contract` trägt die Typen der Schnellbefehle (`TSlashContext`, `TSlashCommand`, `ISlashHost`, `TSlashSettings` …) und den Kontext der uses-Aktionen (`TUsesContext`). Die Befehls-Units (`*Commands`) binden nur den Contract ein und melden ihre Befehle über `TSlashRegister`; nur das Register `Editing.Internals.SlashCommands` bindet alle Befehls-Units ein.
 - Was zwei Units gemeinsam brauchen, kommt in eine tiefere Unit: `TLspSymbolKind` in `Lsp.Contract`, die Formularprüfung in `Editing.Internals.FormMentions`, JSON-Strings schreiben und JSON nachsichtig lesen in `Atlas.Text.Json`, Dateiadressen des Plugins in `Atlas.Plugin.Lsp.Uris`, die Steuerelemente `Atlas.Vcl.Options.ChoiceBox` und `Atlas.IDE.Tracker.Issues.Hosting.DocBox`.
 - Eine Funktion gehört zu ihren Daten: Die Nutzung je Befehl fragt `TAtlasIdeCommandUsage.UsageOf`, nicht die Tastenkürzel-Tipps; der Rückruf „Testen“ des Abfragedialogs (`TAtlasQueryTestEvent`) steht beim Dialog, nicht auf der Seite, die ihn öffnet.
 
-### Bestand der Rollenmatrix
-
-Eine Regel der Matrix hält der vorhandene Code noch nicht überall ein: Die Shell importiert den Root vieler Hosted-Features. Diese Importe stehen in `Tools/RoleImports.known.txt` (je Zeile `Unit -> Unit`). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile, die nicht mehr vorkommt; die Liste wird nur kürzer (`pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports` schreibt sie nach einem Umbau neu).
-
-Der Linter kennt die Liste nicht. Damit er die bekannten Importe nicht meldet, enthält `allow` je Bereich einen Übergangseintrag (`Atlas.IDE.Help.Shell.* -> Atlas.IDE.Help.*`). Das Skript behandelt ihn nicht als Ausnahme: Es verlangt zu jedem Import eine Zeile im Bestand und meldet den Übergangseintrag, sobald keine Zeile mehr dazugehört.
-
 ### Genehmigte Ausnahmen
 
-Die Liste steht einmal in `atlas.json` (`allow` der beiden Regeln) und gilt für Skript und Linter. Übergangseinträge für den [Bestand](#bestand-der-rollenmatrix) sind keine Ausnahmen und stehen hier nicht. JSON kennt keine Kommentare, darum die Begründungen hier. Platzhalter nennen immer die Rolle des Ziels (`Atlas.Plugin.*.Providers.*`), und keine Ausnahme gibt Internals frei, auch nicht die einer Struktur: Beide Prüfungen melden einen solchen Import trotz passendem Eintrag.
+Die Liste steht einmal in `atlas.json` (`allow` der beiden Regeln) und gilt für Skript und Linter. JSON kennt keine Kommentare, darum die Begründungen hier. Platzhalter nennen immer die Rolle des Ziels (`Atlas.Plugin.*.Providers.*`), und keine Ausnahme gibt Internals frei, auch nicht die einer Struktur: Beide Prüfungen melden einen solchen Import trotz passendem Eintrag.
 
 Ausnahmen von der Rollenmatrix gibt es keine, auch keine framework-bezogenen Importe eines Contract (siehe [Automatische Prüfung](#automatische-prüfung)). Vom Inhalt eines Contract weicht eine Stelle ab:
 
