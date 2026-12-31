@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Atlas.IDE.Debugger.Debug.Hosting.Pace,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,

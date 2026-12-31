@@ -295,6 +295,7 @@ contains
   Atlas.IDE.Debugger.Debug.Internals.OwnCode in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.OwnCode.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Sources in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Sources.pas',
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.OwnCode.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.Pace in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pace.pas',
   Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.pas',
   Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.pas',
