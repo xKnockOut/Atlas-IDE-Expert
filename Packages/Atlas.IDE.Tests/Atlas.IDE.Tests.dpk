@@ -216,6 +216,7 @@ contains
   Atlas.IDE.Tests.Shell.SettingsParts in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsParts.pas',
   Atlas.IDE.Tests.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas',
   Atlas.IDE.Tests.Testing.Internals.Host in 'Source\Features\Testing\Internals\Atlas.IDE.Tests.Testing.Internals.Host.pas',
+  Atlas.IDE.Tests.Shell.IdeServices in 'Source\Shell\Atlas.IDE.Tests.Shell.IdeServices.pas',
   Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas',
   Atlas.IDE.Tests.Testing.Contract.Ide in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Ide.pas',
   Atlas.IDE.Tests.Testing.Hosting.Ide in 'Source\Features\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Ide.pas',

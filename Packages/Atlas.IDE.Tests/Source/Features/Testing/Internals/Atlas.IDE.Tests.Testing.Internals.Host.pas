@@ -114,6 +114,12 @@ type
     class function Dialogs: IAtlasTestsDialogs; static;
     /// <summary>Fenster „Atlas-Tests“; ohne Dienste eins, das nie da ist.</summary>
     class function ExplorerWindow: IAtlasTestsExplorerWindow; static;
+  end;
+
+  /// <summary>Dienste für die Teile, die mit dem Testläufer leben: Fenster der Suchen, Marken, Prozesse, Spuren.
+  /// </summary>
+  TAtlasTestsRunHost = class
+  public
     /// <summary>Fenster der Suchen nach Commit und Block; nil ohne Dienste.</summary>
     class function BreakingWindows: IAtlasBreakingWindows; static;
     /// <summary>Marken AModels hinter dem Zeilenende zeichnen.</summary>
@@ -748,35 +754,37 @@ begin
   end;
 end;
 
-class function TAtlasTestsHost.BreakingWindows: IAtlasBreakingWindows;
+{ TAtlasTestsRunHost }
+
+class function TAtlasTestsRunHost.BreakingWindows: IAtlasBreakingWindows;
 begin
-  Result := FServices.BreakingWindows;
+  Result := TAtlasTestsHost.FServices.BreakingWindows;
 end;
 
-class procedure TAtlasTestsHost.ShowLenses(const AModels: TAtlasTestsLensModels);
+class procedure TAtlasTestsRunHost.ShowLenses(const AModels: TAtlasTestsLensModels);
 begin
-  if Assigned(FServices.ShowLenses) then
+  if Assigned(TAtlasTestsHost.FServices.ShowLenses) then
   begin
-    FServices.ShowLenses(AModels);
+    TAtlasTestsHost.FServices.ShowLenses(AModels);
   end;
 end;
 
-class procedure TAtlasTestsHost.HideLenses;
+class procedure TAtlasTestsRunHost.HideLenses;
 begin
-  if Assigned(FServices.HideLenses) then
+  if Assigned(TAtlasTestsHost.FServices.HideLenses) then
   begin
-    FServices.HideLenses();
+    TAtlasTestsHost.FServices.HideLenses();
   end;
 end;
 
-class function TAtlasTestsHost.RunnerFactory: TAtlasTestsRunnerFactory;
+class function TAtlasTestsRunHost.RunnerFactory: TAtlasTestsRunnerFactory;
 begin
-  Result := FServices.NewRunner;
+  Result := TAtlasTestsHost.FServices.NewRunner;
 end;
 
-class function TAtlasTestsHost.NewRegistryTraces: IAtlasTraceSource;
+class function TAtlasTestsRunHost.NewRegistryTraces: IAtlasTraceSource;
 begin
-  Result := Ask<IAtlasTraceSource>(FServices.NewRegistryTraces, nil);
+  Result := TAtlasTestsHost.Ask<IAtlasTraceSource>(TAtlasTestsHost.FServices.NewRegistryTraces, nil);
 end;
 
 end.

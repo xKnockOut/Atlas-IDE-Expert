@@ -134,7 +134,7 @@ var
   mKeep: IInterface;
 begin
   // Die Fabrik jetzt merken: Läufe fragen sie aus ihrem Thread.
-  mFactory := TAtlasTestsHost.RunnerFactory();
+  mFactory := TAtlasTestsRunHost.RunnerFactory();
   mStop := AStop;
   mKeep := AStop;
   Result :=
@@ -228,7 +228,7 @@ begin
   mCoveredBy := TAtlasTestsCoveredByMarks.Create(GTests, ModuleScope, StaleKeys(), Repainter());
   mModels.CoveredBy := mCoveredBy;
   mModels.Untested := mCoveredBy.UntestedModel;
-  TAtlasTestsHost.ShowLenses(mModels);
+  TAtlasTestsRunHost.ShowLenses(mModels);
 end;
 
 { Lebensdauer }
@@ -294,7 +294,7 @@ begin
     GOutput.OnEnded := nil;
   end;
   StopExplorer;
-  TAtlasTestsHost.HideLenses;
+  TAtlasTestsRunHost.HideLenses;
   // Spuren (#2625), Benchmark (#2622) und Serie (#1782) nach Fenster und Lens, die auf sie zeigen; die Messungen vor
   // der Serie, die ihr Ende meldet; beide vor dem Läufer, dessen Ende sie erwarten.
   StopMeasuring;

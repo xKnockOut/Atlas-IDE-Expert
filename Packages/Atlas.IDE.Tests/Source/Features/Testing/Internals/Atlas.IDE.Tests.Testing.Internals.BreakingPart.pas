@@ -195,7 +195,7 @@ begin
   GScope := AScope;
   GTests := ATests;
   GDebugger := ADebugger;
-  GWindows := TAtlasTestsHost.BreakingWindows;
+  GWindows := TAtlasTestsRunHost.BreakingWindows;
   GCommit := TAtlasIdeBreakingCommit.Create(CommitHooks);
   GSearch := TAtlasIdeBreakingSearch.Create(SearchHooks);
 end;

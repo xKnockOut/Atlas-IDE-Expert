@@ -85,6 +85,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Tests.Wait,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -143,16 +144,6 @@ begin
   SetLength(Result, 2);
   Result[0] := TInterfacedObject.Create;
   Result[1] := TTestContribution.Create;
-end;
-
-/// <summary>Auskunft, die immer Ja sagt.</summary>
-function Yes: TFunc<Boolean>;
-begin
-  Result :=
-    function: Boolean
-    begin
-      Result := True;
-    end;
 end;
 
 { TAtlasTestsHostTests }
@@ -384,8 +375,8 @@ var
   mServices: TAtlasTestsHostServices;
 begin
   mServices := Default(TAtlasTestsHostServices);
-  mServices.ServerReady := Yes();
-  mServices.Compiling := Yes();
+  mServices.ServerReady := TTestCondition.Always();
+  mServices.Compiling := TTestCondition.Always();
   mServices.ServerPath :=
     function: string
     begin
@@ -402,12 +393,12 @@ var
   mFactory: TAtlasTestsRunnerFactory;
 begin
   TearDown;
-  mFactory := TAtlasTestsHost.RunnerFactory();
+  mFactory := TAtlasTestsRunHost.RunnerFactory();
   Assert.IsFalse(Assigned(mFactory));
   Assert.IsNull(TAtlasTestsHost.Scope);
   Assert.IsNull(TAtlasTestsHost.AffectedTests);
-  Assert.IsNull(TAtlasTestsHost.NewRegistryTraces);
-  Assert.IsNull(TAtlasTestsHost.BreakingWindows);
+  Assert.IsNull(TAtlasTestsRunHost.NewRegistryTraces);
+  Assert.IsNull(TAtlasTestsRunHost.BreakingWindows);
   Assert.AreEqual(0, Integer(Length(TAtlasTestsHost.Contributions(ITestContribution))));
 end;
 
@@ -432,9 +423,9 @@ begin
       Note(Format('%s %d', [AProject, ATests.Passed]));
     end;
   TAtlasTestsHost.Use(mServices);
-  TAtlasTestsHost.ShowLenses(Default(TAtlasTestsLensModels));
+  TAtlasTestsRunHost.ShowLenses(Default(TAtlasTestsLensModels));
   TAtlasTestsHost.RecordTests(cProject, Default(TAtlasProjectTests));
-  TAtlasTestsHost.HideLenses;
+  TAtlasTestsRunHost.HideLenses;
   Assert.AreEqual('Marken;Demo.dproj 0;keine Marken;', FLog);
 end;
 

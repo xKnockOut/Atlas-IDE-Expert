@@ -275,6 +275,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\Testing\Internals\Atlas.IDE.Tests.Testing.Internals.Host.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.IdeServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Services.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Ide.pas"/>
         <DCCReference Include="Source\Features\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Ide.pas"/>

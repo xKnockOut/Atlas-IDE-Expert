@@ -49,7 +49,8 @@ type
   /// Servers kommen als Exception.</summary>
   IAtlasTestsAffectedQuery = interface
     ['{2F9A4C61-7B3D-4E58-A0C6-D81B5E7F3A92}']
-    /// <summary>Betroffene Tests aller Änderungen im Arbeitsbereich von AFileName gegenüber der Vorgabe-Basis.</summary>
+    /// <summary>Betroffene Tests aller Änderungen im Arbeitsbereich von AFileName gegenüber der Vorgabe-Basis.
+    /// </summary>
     function OfWorkspace(const AFileName: string): TAtlasAffectedTests;
     /// <summary>Betroffene Tests nur der Dateien AFiles (nicht leer) seit dem letzten Commit (#1775).</summary>
     function OfFiles(const AFiles: TArray<string>): TAtlasAffectedTests;

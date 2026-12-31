@@ -111,7 +111,7 @@ begin
   GBenchmark := TAtlasIdeTestBenchmark.Create(ATests, GSeries);
   // Spuren (#2625): Dateien und Registry vor und nach jedem Test; die Registry-Quelle gibt es nur unter Windows.
   GTraces := TAtlasIdeTestTraces.Create(ATests, GSeries,
-    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTestsHost.NewRegistryTraces));
+    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTestsRunHost.NewRegistryTraces));
   // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400): stille Läufe mit demselben Abbruchwunsch.
   StartBisect(ATests, AOutput, MeasuringStop, ADebugger);
   // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen: in einem Serverprozess.
