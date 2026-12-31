@@ -19,7 +19,6 @@ Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.FixCaption 12
 Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.WhyText 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.Refill 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.TEvents.ListKeyDown 14
-Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord TChordState.PassOn 14
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn TAtlasIdeQuickColumn.PaintRow 11
 Atlas.IDE.Build.ErrorInsight.Hosting.Service TAtlasIdeErrorInsight.Evaluate 11
 Atlas.IDE.Build.InternalErrors.Hosting.Service TAtlasIdeInternalErrors.Evaluate 12

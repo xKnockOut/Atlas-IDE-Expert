@@ -2,13 +2,13 @@
 /// Schnittstellen.</summary>
 /// <remarks>
 /// Vertrag des Features Marks (Notizen #545, benannte #622 und schnelle Lesezeichen #1104) zwischen der Logik
-/// (Root), der Oberfläche (Hosting) und der Shell:
+/// (Internals), der Oberfläche (Hosting) und der Shell:
 /// - gemeinsame Datentypen: Kennungen der Texte, Art eines Lesezeichens, Wahl im Notizdialog, IDE-Lesezeichen,
 ///   Ansichten eines Lesezeichens bzw. einer Notiz für Fenster, Rinne und Spalte, Einträge der Palette;
 /// - TAtlasMarksBase: Dienste von Base, die die Shell zusammenstellt;
 /// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es), auch Leiste und Eingaben der
 ///   Code-Rundgänge (#2551);
-/// - IAtlasMarksAccess: was die Oberfläche von der Logik braucht (Providers erfüllt es).
+/// - IAtlasMarksAccess: was die Oberfläche von der Logik braucht (Internals.Access erfüllt es).
 /// Nur Typen, kein Ablauf.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Contract;
 
@@ -274,7 +274,7 @@ type
     /// <summary>Fokus in den Filter des Seitenfensters.</summary>
     procedure FocusWindow;
     // Code-Rundgänge (#2551)
-    /// <summary>Mehrzeiligen Text (Name oder Erklärtext) erfragen, vorbelegt mit AText; False bei Abbruch.</summary>
+    /// <summary>Text (Name oder Erklärtext) erfragen, vorbelegt mit AText; False bei Abbruch.</summary>
     function AskText(const ATitle: string; var AText: string): Boolean;
     /// <summary>Leiste des Rundgangs im Editor zeigen bzw. auffrischen; AOnButton nimmt Klicks und Esc.</summary>
     procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);

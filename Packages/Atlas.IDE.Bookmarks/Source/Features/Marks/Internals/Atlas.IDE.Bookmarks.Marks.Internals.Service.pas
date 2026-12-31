@@ -19,20 +19,13 @@
 /// Datei = „nicht gefunden“); Track tut das für die Datei im oberen Editor
 /// nach jeder Tipp-Pause, damit die Lesezeichen Änderungen folgen. Das Projekt
 /// einer Datei ist das Projekt der Projektgruppe, das sie enthält, sonst das
-/// aktive Projekt. Mit bookmarks.named aus ruht alles; die nummerierten
-/// Lesezeichen der IDE bleiben unberührt. Meldungen nur als Zeile in der
-/// Meldungsansicht.
-/// Schnelle Lesezeichen (#1104, bookmarks.quick) liegen in derselben Liste
-/// (Art quick bzw. mit Nummer, TAtlasQuickBookmarks): Strg+Umschalt+K
-/// (QuickToggle), Strg+Umschalt+1…9 (QuickSetNumber), Strg+1…9 (QuickJump,
-/// projektweit oder nur in der Datei; Hinweise im Statusfeld), nächstes und
-/// voriges Lesezeichen (Step), die Befehle der Spalte links der Zeilennummern
-/// (Column…) und die Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen
-/// einer Datei (ImportIde). Die Schicht der benannten Lesezeichen in der Rinne
-/// zeigt nur benannte ohne Nummer, solange die Spalte sichtbar ist (NamedAt).
-/// Fenster und Wiederfinden laufen, solange eine der beiden Arten an ist. Die
-/// Befehle der schnellen Lesezeichen stehen in Atlas.IDE.Bookmarks.Marks.Internals.QuickService;
-/// sie nutzen die öffentlichen Bausteine dieses Dienstes (Liste, Commit, Status).
+/// aktive Projekt. Die nummerierten Lesezeichen der IDE bleiben unberührt.
+/// Meldungen nur als Zeile in der Meldungsansicht.
+/// Schnelle Lesezeichen (#1104, bookmarks.quick) liegen in derselben Liste (Art quick bzw. mit Nummer); ihre Befehle
+/// stehen in Atlas.IDE.Bookmarks.Marks.Internals.QuickService und nutzen die öffentlichen Bausteine dieses Dienstes
+/// (Liste, Commit, Status). Fenster und Wiederfinden laufen, solange eine der beiden Arten an ist. Die Schicht der
+/// benannten Lesezeichen in der Rinne (BookmarksAt) zeigt nur benannte ohne Nummer, solange die Spalte der schnellen
+/// sichtbar ist (TAtlasBookmarksPlan.InNamedGutter).
 /// Dienste von Base (TAtlasMarksBase) und der IDE (IAtlasMarksIde) setzt Start,
 /// Release nimmt sie zurück. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Internals.Service;

@@ -11,7 +11,7 @@
 /// Zeile zum Methodenanfang (Kopfzeile) und den Zeilentext samt je zwei
 /// Nachbarzeilen; Erfassen und Wiederfinden teilt es mit den Haltepunkten
 /// (Atlas.Text.Anchors.Method). Find sucht es im aktuellen Text wieder:
-///   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Core.Editor.
+///   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Text.PascalScan.
 ///      MethodToggle, gleicher Name; bei Überladungen zuerst gleiche
 ///      Parametertypen), dann den Zeilentext in ihrem Rumpf, am nächsten zur
 ///      Zeile Methodenanfang + Abstand. Fehlt die Methode oder der Text in
