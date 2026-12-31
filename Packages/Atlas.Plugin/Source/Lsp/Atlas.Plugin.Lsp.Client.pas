@@ -4,9 +4,9 @@
 /// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Internals.Framing (TLspFrameReader). Der Transport ist
 /// ausgelagert: Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
 /// beliebigen Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create)
-/// beantwortet der Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread, z. B.
-/// workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
-/// beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt einen
+/// beantwortet der Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread,
+/// z. B. workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit,
+/// #397), beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt einen
 /// partialResultToken mit; $/progress zu diesem Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an
 /// OnServerMessage. Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal (TAtlasShutdown, #493),
 /// damit beim Entladen kein Thread im Zeitlimit hängt. Für das Statusfeld (#591) merkt sich der Client die

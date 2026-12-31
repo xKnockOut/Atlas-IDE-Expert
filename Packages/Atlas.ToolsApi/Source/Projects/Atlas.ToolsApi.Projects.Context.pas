@@ -28,7 +28,6 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathCheck;
 
 type
@@ -69,6 +68,7 @@ uses
   System.Win.Registry,
   Winapi.Windows,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.Version,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.Plugin.Projects.Macros,
