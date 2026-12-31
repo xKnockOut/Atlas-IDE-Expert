@@ -94,8 +94,8 @@ type
 
   /// <summary>Letzte Antworten je Datei und Tiefe.</summary>
   IAtlasUnitRelationsCache = interface
-    /// <summary>Merkt die Antwort AJson zu Datei und Tiefe; die älteste fällt bei vollem Speicher weg.</summary>
     ['{0B7E4C21-5A3D-4F96-9C1E-8D2A6B3F7E40}']
+    /// <summary>Merkt die Antwort AJson zu Datei und Tiefe; die älteste fällt bei vollem Speicher weg.</summary>
     procedure Put(const AFileName: string; AAllLevels: Boolean; const AJson: string);
     /// <summary>Gemerkte Antwort zu Datei und Tiefe; False ohne.</summary>
     function TryGet(const AFileName: string; AAllLevels: Boolean; out AJson: string): Boolean;

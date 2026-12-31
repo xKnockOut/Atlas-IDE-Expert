@@ -9,8 +9,8 @@
 ///   Code-Stil, Konfiguration, Plattform und Ausschlüsse.
 /// Filter entfernt aus einem Text die Schlüssel des anderen Orts und meldet sie
 /// als Warnung; ein Schlüssel am falschen Ort wirkt also nicht, auch nicht als
-/// Überschreibung. Gemischte Objekte (index, completion) werden je Glied
-/// gefiltert. Ausnahmen mit x-scope "both" (rules, excludeTests, tasks, format):
+/// Überschreibung. Gemischte Objekte (z. B. index, completion) werden je Glied
+/// gefiltert. Ausnahmen mit x-scope "both" (z. B. rules, tasks, format; alle in ScopeData):
 /// Sie gelten global für alle Projekte, atlas.json übersteuert je Glied (Effective
 /// führt Objekte je Glied zusammen). Bei format liegt .editorconfig zwischen den
 /// Ebenen: Settings trennt die Werte aus atlas.json (TFormatStyle.Given) von den
@@ -21,7 +21,7 @@
 /// global.
 /// atlas.json liegt im Repository und gilt für alle im Team: Filter für den
 /// Projekt-Ort entfernt zusätzlich Zugangsdaten und absolute Pfade und meldet
-/// sie (#486, Internals.Forbidden); dieselbe Sperre gilt im Plugin für die
+/// sie (#486, Configuration.Forbidden); dieselbe Sperre gilt im Plugin für die
 /// Projektdatei .atlas.
 /// Experimentelle Schlüssel (x-experimental, #834) wirken nur mit dem
 /// Hauptschalter experimental.enabled; ohne ihn entfernt Effective sie aus dem

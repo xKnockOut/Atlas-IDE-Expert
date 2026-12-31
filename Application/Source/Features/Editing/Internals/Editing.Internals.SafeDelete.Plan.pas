@@ -171,7 +171,7 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Dfm.FormFiles,
   Atlas.Common.Semantics.InlineAccessor,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts,

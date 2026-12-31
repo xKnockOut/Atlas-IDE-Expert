@@ -61,6 +61,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Names,
   Atlas.Text.Json;
 
 {$SCOPEDENUMS ON}

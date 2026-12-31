@@ -86,7 +86,7 @@ uses
   Atlas.Common.JsonRpc.Connection,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.JsonRpc.PendingRequests,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.JsonRpc.Watchdog,
   Atlas.Common.JsonRpc.TestSupport;
 

@@ -78,7 +78,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Semantics.InlineAccessor,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.JsonRpc.Positions,
   Editing.Internals.WorkspaceChanges,
   Atlas.Common.Localization.Texts,

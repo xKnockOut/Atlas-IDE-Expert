@@ -1,6 +1,6 @@
 ﻿/// <summary>„Verwendungen im Code“ aus dem Designer.</summary>
 /// <remarks>
-/// „Verwendungen im Code“ aus dem Designer (#750, designer.usages):
+/// Einstellung designer.usages (#750):
 /// - Knopf der Designer-Leiste, Befehl im Atlas-Menü und Taste
 ///   designer.usages.key (Vorgabe Umschalt+Alt+F7), solange der Designer den
 ///   Fokus hat. Für jede markierte Komponente fragt Atlas die Referenzsuche an
@@ -193,15 +193,6 @@ begin
   end;
 end;
 
-function LineOf(const ALines: TArray<string>; ALine: Integer): string;
-begin
-  Result := '';
-  if (ALine >= 0) and (ALine <= High(ALines)) then
-  begin
-    Result := ALines[ALine];
-  end;
-end;
-
 /// <summary>Felddeklaration von AComponent in der Unit des Formulars; False ohne Feld.</summary>
 function TargetOf(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent; ACache: TLineCache;
   out ATarget: TTarget): Boolean;
@@ -221,8 +212,6 @@ function UsagesOf(const ATarget: TTarget; const ALocations: TArray<TLspLocation>
   AScope: TAtlasUsageScope; const AProjectFiles: TArray<string>): TArray<TAtlasUsage>;
 var
   mLocation: TLspLocation;
-  mUsage: TAtlasUsage;
-  mLines: TArray<string>;
 begin
   Result := nil;
   for mLocation in ALocations do
@@ -231,16 +220,8 @@ begin
     begin
       Continue;
     end;
-    mLines := ACache.Lines(mLocation.FileName);
-    mUsage := Default(TAtlasUsage);
-    mUsage.Component := ATarget.Component.Name;
-    mUsage.FileName := mLocation.FileName;
-    mUsage.Line := mLocation.Line;
-    mUsage.Character := mLocation.Character;
-    mUsage.Kind := TAtlasModelLogic.DesignerUsages.KindAt(LineOf(mLines, mLocation.Line), mLocation.Character);
-    mUsage.Method := TAtlasModelLogic.DesignerLink.MethodAt(mLines, mLocation.Line);
-    mUsage.Preview := Trim(LineOf(mLines, mLocation.Line));
-    Result := Result + [mUsage];
+    Result := Result + [TAtlasModelLogic.DesignerUsages.UsageAt(ATarget.Component.Name, mLocation.FileName,
+      ACache.Lines(mLocation.FileName), mLocation.Line, mLocation.Character)];
   end;
 end;
 
@@ -256,31 +237,22 @@ end;
 /// <summary>Gruppen je Komponente, Unit und Methode.</summary>
 procedure AddUsageGroups(var AList: TAtlasResultsItemList; const AUsages: TArray<TAtlasUsage>);
 var
+  mUsages: TAtlasUsageGroup;
   mGroup: TAtlasResultsItemGroup;
   mUsage: TAtlasUsage;
-  mCaption: string;
 begin
-  mGroup := Default(TAtlasResultsItemGroup);
-  for mUsage in TAtlasModelLogic.DesignerUsages.Sorted(AUsages) do
+  for mUsages in TAtlasModelLogic.DesignerUsages.Groups(AUsages,
+    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesOutside)) do
   begin
-    mCaption := TAtlasModelLogic.DesignerUsages.GroupCaption(mUsage,
-      TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesOutside));
-    if mCaption <> mGroup.Caption then
+    mGroup := Default(TAtlasResultsItemGroup);
+    mGroup.Caption := mUsages.Caption;
+    mGroup.FileName := mUsages.FileName;
+    for mUsage in mUsages.Usages do
     begin
-      if mGroup.Items <> nil then
-      begin
-        AList.Groups := AList.Groups + [mGroup];
-      end;
-      mGroup := Default(TAtlasResultsItemGroup);
-      mGroup.Caption := mCaption;
-      mGroup.FileName := mUsage.FileName;
+      mGroup.Items := mGroup.Items + [Item(mUsage.FileName + ':' + IntToStr(mUsage.Line),
+        IntToStr(mUsage.Line + 1) + ': [' + KindText(mUsage.Kind) + '] ' + mUsage.Preview, mUsage.FileName,
+        mUsage.Line)];
     end;
-    mGroup.Items := mGroup.Items + [Item(mUsage.FileName + ':' + IntToStr(mUsage.Line),
-      IntToStr(mUsage.Line + 1) + ': [' + KindText(mUsage.Kind) + '] ' + mUsage.Preview, mUsage.FileName,
-      mUsage.Line)];
-  end;
-  if mGroup.Items <> nil then
-  begin
     AList.Groups := AList.Groups + [mGroup];
   end;
 end;
@@ -477,31 +449,17 @@ end;
 
 /// <summary>„1 Verwendung, 2 Ereignisse, 3 Bindungen“ bzw. „keine Verwendung, keine Ereignisse“.</summary>
 function CountText(AUsages, AEvents, ABindings: Integer): string;
+var
+  mWords: TAtlasUsageWords;
 begin
-  if (AUsages = 0) and (AEvents = 0) and (ABindings = 0) then
-  begin
-    Exit(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesNone));
-  end;
-  if TAtlasModelLogic.DesignerUsages.FormOf(AUsages) = TAtlasUsageForm.One then
-  begin
-    Result := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesOne);
-  end
-  else
-  begin
-    Result := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesMany, [AUsages]);
-  end;
-  case TAtlasModelLogic.DesignerUsages.FormOf(AEvents) of
-    TAtlasUsageForm.One:
-      Result := Result + ', ' + TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesEventOne);
-    TAtlasUsageForm.Many:
-      Result := Result + ', ' + TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesEventMany, [AEvents]);
-  end;
-  case TAtlasModelLogic.DesignerUsages.FormOf(ABindings) of
-    TAtlasUsageForm.One:
-      Result := Result + ', ' + TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingOne);
-    TAtlasUsageForm.Many:
-      Result := Result + ', ' + TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesBindingMany, [ABindings]);
-  end;
+  mWords.Nothing := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesNone);
+  mWords.UsageOne := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesOne);
+  mWords.UsageMany := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesMany);
+  mWords.EventOne := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesEventOne);
+  mWords.EventMany := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesEventMany);
+  mWords.BindingOne := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingOne);
+  mWords.BindingMany := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingMany);
+  Result := TAtlasModelLogic.DesignerUsages.CountText(AUsages, AEvents, ABindings, mWords);
 end;
 
 procedure StatusClicked(APoint: TPoint);

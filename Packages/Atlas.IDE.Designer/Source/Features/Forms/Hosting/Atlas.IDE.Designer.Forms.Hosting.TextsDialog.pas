@@ -152,7 +152,7 @@ begin
   mPanel.BevelOuter := bvNone;
   mPanel.AlignWithMargins := True;
   mPanel.Margins.SetBounds(Gap, Gap, Gap, 0);
-  // Filterleiste: Enter und Esc gehen wie bisher an den Dialog.
+  // Filterleiste: Enter und Esc gehen an den Dialog.
   mFilterBar := TAtlasFilterBar.Create(Self);
   mFilterBar.Parent := mPanel;
   mFilterBar.Align := alLeft;

@@ -60,7 +60,7 @@ uses
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.ClassCompletion,
-  Atlas.Common.Semantics.ClassCompletion.Signatures;
+  Atlas.Common.Semantics.Internals.ClassCompletion.Signatures;
 
 const
   cLeer =

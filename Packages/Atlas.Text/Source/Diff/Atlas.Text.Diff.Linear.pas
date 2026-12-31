@@ -1,7 +1,8 @@
 ﻿/// <summary>Zeilenvergleich ohne Flächengrenze (Server und Plugin).</summary>
 /// <remarks>
-/// TTextDiff.Hunks rechnet mit einer Tabelle alt × neu und nimmt über TTextDiff.cMaxCells alles zwischen der ersten und
-/// der letzten Änderung als einen Block. Hier läuft der Vergleich wie bei git nach Myers („An O(ND) Difference
+/// TTextDiff.Hunks rechnet mit einer Tabelle alt × neu, vergleicht über TTextDiff.cMaxCells stückweise zwischen Zeilen,
+/// die auf beiden Seiten genau einmal vorkommen, und nimmt ein großes Stück ohne solche Zeilen als einen Block. Hier
+/// läuft der Vergleich wie bei git nach Myers („An O(ND) Difference
 /// Algorithm“) von beiden Enden aufeinander zu und braucht nur so viel Speicher, wie es Zeilen gibt: Zeilen ohne
 /// Gegenstück gelten vorab als geändert, die übrigen teilt der Vergleich an der Stelle, an der sich beide Wege treffen.
 /// Nach cMaxCost Unterschieden teilt er wie git an der weitesten erreichten Stelle, damit auch zwei ganz verschiedene

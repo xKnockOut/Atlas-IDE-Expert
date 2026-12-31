@@ -47,9 +47,9 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Configuration.RuleOptions,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Defaults,
@@ -57,8 +57,6 @@ uses
   Atlas.Text.Fuzzy,
   Atlas.Common.Projects.DprojEditor,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.SystemIntrinsics,
-  Atlas.Common.Semantics.UnresolvedNames,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
@@ -67,6 +65,43 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Severity.Contract;
+
+/// <summary>Beginnt der Quelltext mit "package"? contains und requires gibt es nur dort. In einer Unit sind es
+/// Bezeichner, etwa Felder eines Records ("Requires: TArray&lt;TPackageEntry&gt;;" nach einem Semikolon).
+/// </summary>
+function IsPackageSource(const ATokens: TArray<TPascalToken>): Boolean;
+var
+  mToken: TPascalToken;
+begin
+  for mToken in ATokens do
+  begin
+    if IsCode(mToken) then
+    begin
+      Exit(SameText(mToken.Text, 'package'));
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Quelle der Suche aus der Option searchPaths: project (Vorgabe), atlas oder both.</summary>
+function SourcesOf(const AOptions: string): TUnitSources;
+var
+  mValue: string;
+begin
+  mValue := TRuleOptions.Text(AOptions, 'searchPaths', 'project');
+  if SameText(mValue, 'atlas') then
+  begin
+    Result := [TUnitSource.Atlas];
+  end
+  else if SameText(mValue, 'both') then
+  begin
+    Result := [TUnitSource.Project, TUnitSource.Atlas];
+  end
+  else
+  begin
+    Result := [TUnitSource.Project];
+  end;
+end;
 
 { TUsesUnitNotFoundRule }
 function TUsesUnitNotFoundRule.Descriptor: TRuleDescriptor;

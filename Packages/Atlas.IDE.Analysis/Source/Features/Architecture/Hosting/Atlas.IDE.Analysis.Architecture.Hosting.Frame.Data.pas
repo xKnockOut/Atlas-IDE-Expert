@@ -19,6 +19,7 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
   Atlas.IDE.Analysis.Architecture.Hosting.Slider,
   Atlas.Vcl.Controls.BarCustomizer;

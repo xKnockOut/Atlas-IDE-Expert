@@ -15,7 +15,8 @@ uses
   System.Types,
   Atlas.Vcl.Controls.EditorBar,
   Atlas.IDE.Assistants.Access.Contract.DebugBar,
-  Atlas.IDE.Assistants.Access.Hosting.DebugBarModel;
+  Atlas.IDE.Assistants.Access.Hosting.DebugBarModel,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasAssistantDebugBar = class(TAtlasEditorBar)
@@ -36,9 +37,12 @@ type
   public
     /// <summary>Stand AView übernehmen, neu anordnen und neu zeichnen.</summary>
     procedure SetView(const AView: TAtlasAssistantDebugView);
-    /// <summary>Fläche eines Knopfs (Client); leer, wenn er fehlt.</summary>
+    /// <summary>Fläche eines Knopfs (Client; für Tests); leer, wenn er fehlt.</summary>
+    [TestSeam]
     function ButtonRect(AButton: TAtlasAssistantDebugButton): TRect;
-    /// <summary>Wie ein Klick auf den Knopf am Punkt (Client): meldet OnButton, wenn dort einer ist.</summary>
+    /// <summary>Wie ein Klick auf den Knopf am Punkt (Client): meldet OnButton, wenn dort einer ist (für
+    /// Tests).</summary>
+    [TestSeam]
     procedure ClickAt(AX, AY: Integer);
     /// <summary>Angezeigter Stand.</summary>
     property View: TAtlasAssistantDebugView read FView;

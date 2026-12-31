@@ -131,6 +131,7 @@ uses
   Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.EffectAnalysis,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Rationale.Entries,
   Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}

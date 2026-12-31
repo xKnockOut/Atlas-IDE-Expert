@@ -314,7 +314,7 @@ const
   cPropertySpecifiers: array[0..7] of string = ('read', 'write', 'index', 'stored', 'default', 'nodefault',
     'implements', 'dispid');
 
-/// <summary>Token AIndex ist ein Spezifizierer einer Property (read, write, …).</summary>
+/// <summary>AToken ist ein Spezifizierer einer Property (read, write, …).</summary>
 function IsSpecifier(const AToken: TPascalToken): Boolean;
 begin
   Result := (AToken.Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and

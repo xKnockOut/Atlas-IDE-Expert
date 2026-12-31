@@ -1,9 +1,7 @@
 ﻿/// <summary>Maßlinien im Designer, ohne VCL und Windows: Abstände zu Nachbarn und zum Innenrand des Parents.</summary>
 /// <remarks>
-/// Maßlinien im Designer (#605), ohne VCL und Windows: Abstände einer
-/// Komponente zu ihren Nachbarn im selben Parent und zum Innenrand des
-/// Parents, alles auf Rechtecken in einem gemeinsamen Koordinatensystem (der
-/// Aufrufer rechnet vorher in die Designgröße der DFM um).
+/// Rechnet auf Rechtecken in einem gemeinsamen Koordinatensystem (#605); der
+/// Aufrufer rechnet vorher in die Designgröße der DFM um.
 /// - Nachbar in einer Richtung: Geschwister, die quer zur Richtung mit dem
 ///   Bezug überlappen und ganz jenseits seiner Kante liegen; der nächste
 ///   gewinnt. Ohne Nachbarn misst die Linie bis zum Innenrand (Client minus
@@ -15,7 +13,8 @@
 /// - Größe: Breite und Höhe des Bezugs, dazu Geschwister mit gleicher Breite
 ///   bzw. Höhe.
 /// - Zwischen zwei Rechtecken (Alt-Taste): waagrechter und senkrechter Abstand
-///   von Kante zu Kante; liegt eines im anderen, die vier Abstände zum Rand.</remarks>
+///   von Kante zu Kante; enthält ATarget das andere (AFrom), die vier
+///   Abstände zum Rand.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.Measure;
 
 interface

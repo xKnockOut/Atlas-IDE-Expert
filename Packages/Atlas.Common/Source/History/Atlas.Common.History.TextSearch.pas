@@ -130,8 +130,8 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.History.Commits,
-  Atlas.Common.History.DiffReader,
-  Atlas.Common.History.GitRegex,
+  Atlas.Common.History.Internals.DiffReader,
+  Atlas.Common.History.Internals.GitRegex,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

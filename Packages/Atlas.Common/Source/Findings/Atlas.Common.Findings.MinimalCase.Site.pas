@@ -61,8 +61,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Findings.MinimalCase.Directives,
-  Atlas.Common.Findings.MinimalCase.Neutralizer,
+  Atlas.Common.Findings.Internals.MinimalCase.Directives,
+  Atlas.Common.Findings.Internals.MinimalCase.Neutralizer,
   Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes;
 

@@ -43,7 +43,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Internals.Derived,
-  Rules.Internals.Builtin.Naming,
   Rules.Internals.Builtin.Inheritance.Ancestry,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,

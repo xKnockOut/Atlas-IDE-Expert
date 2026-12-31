@@ -1,17 +1,15 @@
 ﻿/// <summary>Regel boolean-assign-if: if, das nur True oder False zuweist.</summary>
 /// <remarks>
-/// Regel boolean-assign-if aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// if B then X := True else X := False bzw. if B then Exit(True); Exit(False); (#935). Korrektur: X := B, X := not B
+/// bzw. Exit(B).
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.BooleanAssignIf;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TBooleanAssignIfRule = class(TInterfacedObject, IRule)
@@ -25,9 +23,7 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
-  System.Math,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,

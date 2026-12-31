@@ -68,7 +68,7 @@ type
   public const
     cCommand = 'atlas.server.stepFilter';
     cCountsCommand = 'atlas.server.stepFilterCounts';
-    /// <summary>Höchstens so viele Dateien zählt CountsCommand.</summary>
+    /// <summary>Höchstens so viele Dateien zählt cCountsCommand.</summary>
     cMaxFiles = 5000;
   private
     /// <summary>Erstes Schlüsselwort des Kopfs AHeader (class, procedure, function, constructor, operator …) aus dem
@@ -122,15 +122,15 @@ type
       var ACounts: TLspStepFilterCounts); static;
     /// <summary>Leere Zählung mit je einem Zähler für jedes Muster aus APatterns.</summary>
     class function NewCounts(const APatterns: TArray<string>): TLspStepFilterCounts; static;
-    /// <summary>Antwort (format 1) mit found und, wenn gefunden, Name, Container, Unit und Arten der Routine; der
+    /// <summary>Antwort (format 1) mit found und, wenn gefunden, Name, Container, Zeilen und Arten der Routine; der
     /// Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(AFound: Boolean; const ARoutine: TLspStepRoutine): TJSONObject; static;
     /// <summary>Antwort der Zählung (format 1) mit den Zahlen je Art und je Muster und truncated; der Aufrufer
     /// übernimmt das Objekt.</summary>
     class function CountsToJson(const ACounts: TLspStepFilterCounts): TJSONObject; static;
-    /// <summary>Der Befehl Command für eine Datei: Antwort als JSON (format 1).</summary>
+    /// <summary>Der Befehl cCommand für eine Datei: Antwort als JSON (format 1).</summary>
     class function Execute(ATree: TSyntaxTree; const AText: string; ALine: Integer): TJSONObject; static;
-    /// <summary>Muster aus dem ersten Argument von CountsCommand (Array von Strings); ungültige fallen weg.</summary>
+    /// <summary>Muster aus dem ersten Argument von cCountsCommand (Array von Strings); ungültige fallen weg.</summary>
     class function ReadPatterns(AArguments: TJSONArray): TArray<string>; static;
   end;
 

@@ -21,7 +21,7 @@ uses
   System.Generics.Collections,
   Mcp.Contract.Errors,
   Mcp.Internals.LastSelfTest,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Localization.Texts;
 

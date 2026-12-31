@@ -37,7 +37,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.TypeImports,
+  Editing.Internals.Completion.TypeImports,
   Editing.Internals.SlashCommands,
   Editing.Internals.SlashContext,
   Editing.Internals.SlashMenu,

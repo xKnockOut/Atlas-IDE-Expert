@@ -23,8 +23,6 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <inheritdoc/>
     function Decides(const AContext: TRuleContext; ALine: Integer): Boolean;
-    /// <summary>Zieltyp aus "TPluginKlasse = class of TPlugin"; '' ohne class of.</summary>
-    class function ClassRefTarget(const ASignature: string): string; static;
   end;
 
 implementation
@@ -193,11 +191,6 @@ begin
   finally
     mCheck.Free;
   end;
-end;
-
-class function TClassReferenceNonvirtualConstructorRule.ClassRefTarget(const ASignature: string): string;
-begin
-  Result := TResolverText.ClassRefTarget(ASignature);
 end;
 
 { TClassRefCheck }
@@ -373,7 +366,7 @@ begin
   begin
     Exit;
   end;
-  mTarget := TClassReferenceNonvirtualConstructorRule.ClassRefTarget(mRefType.Signature);
+  mTarget := TResolverText.ClassRefTarget(mRefType.Signature);
   Result := (mTarget <> '') and Certain(mSymbol.FileName, mSymbol.Condition, mSymbol.SelectionRange.StartPos,
     AAccess) and
     Certain(mRefType.FileName, mRefType.Condition, mRefType.SelectionRange.StartPos, AAccess);
@@ -489,7 +482,7 @@ begin
   begin
     Exit(True);
   end;
-  mTarget := TClassReferenceNonvirtualConstructorRule.ClassRefTarget(mRefType.Signature);
+  mTarget := TResolverText.ClassRefTarget(mRefType.Signature);
   if mTarget = '' then
   begin
     Exit(True);

@@ -8,7 +8,8 @@
 /// wenn die geprüfte Stelle in demselben Zweig steht (Pascal.ConditionalBranches),
 /// sonst bleibt der Ausdruck unbekannt. Dazu die Wertebereiche der eingebauten
 /// ganzzahligen Typen und die Werte einer Aufzählung in ihrer Reihenfolge
-/// (#1011, #1015). Nutzer sind unter anderem duplicate-case-label und die Namensauflösung.</remarks>
+/// (#1011, #1015). Nutzer sind Prüfregeln (unter anderem
+/// duplicate-case-label), Lsp und in diesem Feature ConstantTexts und ExpressionTypes.</remarks>
 unit Atlas.Common.Semantics.ConstantValues;
 
 interface
@@ -18,7 +19,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Pascal.OrdinalConstants;
 
 type
   /// <summary>Werte konstanter Ausdrücke einer Unit; ATree, AIndex und AResolver gehören dem Aufrufer und müssen
@@ -433,7 +434,6 @@ begin
   ALast := TokenFrom(FTokens, ANode.EndOffset) - 1;
   Result := ALast >= AFirst;
 end;
-
 
 function TConstantValues.EnumMembers(const AEnum: TResolvedSymbol; out ANames: TArray<string>): Boolean;
 var

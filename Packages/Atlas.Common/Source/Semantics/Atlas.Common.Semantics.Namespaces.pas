@@ -1,10 +1,9 @@
-﻿/// <summary>Namespaces der LSP-Features, beim Laden eines Projekts ersetzt und unter einer gemeinsamen Sperre
-/// gelesen.</summary>
+﻿/// <summary>Liest und ersetzt die Namespaces eines Dienstes unter einer gemeinsamen Sperre.</summary>
 /// <remarks>
-/// Namespaces der LSP-Features: Die Komposition ersetzt sie
+/// Die Namespaces hält jeder Dienst selbst als Feld. Die Komposition ersetzt sie
 /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads. Die Zuweisung
 /// eines dynamischen Arrays ist nicht atomar (Referenzzähler); deshalb lesen und
-/// schreiben alle Features unter einer kurzen gemeinsamen Sperre.</remarks>
+/// schreiben alle Dienste unter einer kurzen gemeinsamen Sperre.</remarks>
 unit Atlas.Common.Semantics.Namespaces;
 
 interface

@@ -68,6 +68,7 @@ uses
   System.Win.Registry,
   Winapi.Windows,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.Version,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.Plugin.Projects.Macros,
@@ -129,18 +130,18 @@ var
   mParent: IOTABuildConfiguration;
 begin
   Result := ABuild.GetValue(AName, True);
-  if not TAtlasProjectContext.RefersToItself(Result, AName) then
+  if not TAtlasProjectOptionValues.RefersToItself(Result, AName) then
   begin
     Exit;
   end;
   mParent := ABuild.Parent;
   if (mParent = nil) or (ADepth > cMaxDepth) then
   begin
-    Result := TAtlasProjectContext.Inherit(Result, AName, '');
+    Result := TAtlasProjectOptionValues.Inherit(Result, AName, '');
   end
   else
   begin
-    Result := TAtlasProjectContext.Inherit(Result, AName, ConfigValue(mParent, AName, ADepth + 1, AResolved));
+    Result := TAtlasProjectOptionValues.Inherit(Result, AName, ConfigValue(mParent, AName, ADepth + 1, AResolved));
   end;
   AResolved := True;
 end;
@@ -148,7 +149,7 @@ end;
 function OptionValue(const AProject: IOTAProject; const AName: string): string;
 begin
   try
-    Result := TAtlasProjectContext.Inherit(VarToStr(AProject.ProjectOptions.Values[AName]), AName, '');
+    Result := TAtlasProjectOptionValues.Inherit(VarToStr(AProject.ProjectOptions.Values[AName]), AName, '');
   except
     on E: Exception do
     begin
@@ -168,9 +169,9 @@ begin
     mBuild := BuildConfiguration(AProject, AContext.Platform);
     if mBuild <> nil then
     begin
-      AContext.Defines := TAtlasProjectContext.List(ConfigValue(mBuild, 'DCC_Define', 0, mResolved));
-      AContext.SearchPaths := TAtlasProjectContext.List(ConfigValue(mBuild, 'DCC_UnitSearchPath', 0, mResolved));
-      AContext.Namespaces := TAtlasProjectContext.List(ConfigValue(mBuild, 'DCC_Namespace', 0, mResolved));
+      AContext.Defines := TAtlasProjectOptionValues.List(ConfigValue(mBuild, 'DCC_Define', 0, mResolved));
+      AContext.SearchPaths := TAtlasProjectOptionValues.List(ConfigValue(mBuild, 'DCC_UnitSearchPath', 0, mResolved));
+      AContext.Namespaces := TAtlasProjectOptionValues.List(ConfigValue(mBuild, 'DCC_Namespace', 0, mResolved));
       AContext.Source := TAtlasProjectContext.cSourceConfiguration;
       if mResolved then
       begin
@@ -189,9 +190,9 @@ begin
   begin
     Exit;
   end;
-  AContext.Defines := TAtlasProjectContext.List(OptionValue(AProject, 'DCC_Define'));
-  AContext.SearchPaths := TAtlasProjectContext.List(OptionValue(AProject, 'DCC_UnitSearchPath'));
-  AContext.Namespaces := TAtlasProjectContext.List(OptionValue(AProject, 'DCC_Namespace'));
+  AContext.Defines := TAtlasProjectOptionValues.List(OptionValue(AProject, 'DCC_Define'));
+  AContext.SearchPaths := TAtlasProjectOptionValues.List(OptionValue(AProject, 'DCC_UnitSearchPath'));
+  AContext.Namespaces := TAtlasProjectOptionValues.List(OptionValue(AProject, 'DCC_Namespace'));
   AContext.Source := TAtlasProjectContext.cSourceOptions;
 end;
 
@@ -209,7 +210,7 @@ begin
     mRegistry.RootKey := HKEY_CURRENT_USER;
     if mRegistry.OpenKeyReadOnly(ABaseKey + '\Library\' + APlatform) and mRegistry.ValueExists('Search Path') then
     begin
-      Result := TAtlasProjectContext.List(mRegistry.ReadString('Search Path'));
+      Result := TAtlasProjectOptionValues.List(mRegistry.ReadString('Search Path'));
     end;
   finally
     mRegistry.Free;
@@ -261,7 +262,7 @@ begin
   Result.Configuration := AProject.CurrentConfiguration;
   Result.Platform := AProject.CurrentPlatform;
   mBaseKey := TAtlasIdeRegistry.BaseKey;
-  Result.BdsVersion := TAtlasProjectContext.VersionOfRegistryKey(mBaseKey);
+  Result.BdsVersion := TAtlasProjectOptionValues.VersionOfRegistryKey(mBaseKey);
   ReadOptions(AProject, Result);
   Result.LibraryPaths := LibraryPaths(mBaseKey, Result.Platform);
   ReadNaming(Result);

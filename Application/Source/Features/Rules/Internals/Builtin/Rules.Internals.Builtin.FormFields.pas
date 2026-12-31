@@ -11,7 +11,7 @@
 ///                               Assigned/nil-Vergleich, eigener Zuweisung, CreateForm und lokalen Namen.
 ///
 /// Die Formulardatei neben der Unit kommt über TRuleContext.FormText; ohne sie
-/// prüfen die Regeln nichts. Geerbte Objekte (inherited) gehören zu Feldern des
+/// prüfen die Regeln form-field-… und form-object-… nichts. Geerbte Objekte (inherited) gehören zu Feldern des
 /// Vorfahren, Objekte in inline-Frames zur Frame-Klasse, Komponenten ohne Namen
 /// und Collection-Einträge haben kein Feld; sie werden nicht gemeldet. Felder
 /// außerhalb von published zählen nicht als fehlende Objekte. Kennt der
@@ -76,7 +76,6 @@ uses
   Atlas.Common.Dfm.Parser,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineBody,
   Rules.Internals.Derived,

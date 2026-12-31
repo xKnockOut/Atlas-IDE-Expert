@@ -20,7 +20,7 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
-  /// <summary>Regelkatalog in der Sprache ALanguage ('' = Sprache des Servers) als neues JSON-Objekt; der Aufrufer
+  /// <summary>Regelkatalog in der Sprache ALanguage ('' = Englisch) als neues JSON-Objekt; der Aufrufer
   /// übernimmt es.</summary>
   TLspSettingsCatalogFunc = reference to function(const ALanguage: string): TJSONObject;
 

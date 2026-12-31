@@ -67,7 +67,7 @@ uses
   Shell.Mcp.Services,
   Core.Workspace.Listings,
   Atlas.Common.Severity.Contract,
-  Atlas.Common.History.CoChange.Settings,
+  Atlas.Common.History.Internals.CoChange.Settings,
   Atlas.Tests.McpRuntime,
   Mcp.Internals.Runtime;
 

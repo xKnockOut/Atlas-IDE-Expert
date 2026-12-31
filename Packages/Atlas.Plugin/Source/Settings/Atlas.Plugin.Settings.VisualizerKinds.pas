@@ -3,9 +3,9 @@
 /// Arten und Grenzen der Visualisierer (#835) für debug.visualizers.*: Namen
 /// der Arten (types), Auswertungsstufe (evaluation), Namensfelder (nameFields)
 /// und die Grenzen von maxLength, timeoutMs und maxImagePixels. Liegt bei den
-/// Einstellungen, damit der Parser ohne den Debug-Kern auskommt (sonst
-/// Feature-Zyklus Settings -&gt; Debug -&gt; Files/Hover/Lsp -&gt; Settings); die
-/// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Internals.Visualizers.
+/// Einstellungen, weil Atlas.Plugin.Settings.Values.Debug Arten und Höchstlänge
+/// damit bereinigt; die übrigen Werte liest nur das Modul Debugger. Ersatztexte und
+/// Ansichten rechnet Atlas.IDE.Debugger.Debug.Internals.Visualizers.
 /// </remarks>
 unit Atlas.Plugin.Settings.VisualizerKinds;
 

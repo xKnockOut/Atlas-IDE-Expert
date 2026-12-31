@@ -30,7 +30,7 @@ uses
   System.SyncObjs,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Notifications.Listeners,
-  Atlas.Plugin.Notifications.OrderedItems;
+  Atlas.Plugin.Registration.OrderedItems;
 
 type
   /// <summary>Zeile, deren Rückrufe einem anderen Modul gehören können als ihr Code (TAtlasStatusLine).</summary>

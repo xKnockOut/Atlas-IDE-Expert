@@ -23,7 +23,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Lsp.Adapters.LogMessageSink,
   Atlas.Common.JsonRpc.TestSupport;
 

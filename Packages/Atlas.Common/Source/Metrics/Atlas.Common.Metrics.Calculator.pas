@@ -18,7 +18,7 @@
 /// Der Baum wird iterativ durchlaufen: Lange Ausdrucksketten ergeben sehr
 /// tiefe Bäume. Structure liefert die Kennzahlen des Aufbaus (#939): Member je
 /// Klasse samt den freien Routinen der Unit, die auf ihre nicht öffentlichen
-/// Mitglieder zugreifen (Atlas.Common.Metrics.UnitRoutines), Zeilen der Unit
+/// Mitglieder zugreifen (Atlas.Common.Metrics.Internals.UnitRoutines), Zeilen der Unit
 /// und Units im uses. Conditions liefert die
 /// Bedingungen mit ihren Operanden für metric-boolean-operands (#980).</remarks>
 unit Atlas.Common.Metrics.Calculator;
@@ -72,7 +72,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.RoutineLocals,
-  Atlas.Common.Metrics.UnitRoutines,
+  Atlas.Common.Metrics.Internals.UnitRoutines,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.SyntaxNodes;
 

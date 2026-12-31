@@ -90,7 +90,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TInlineAccessorProtocolText = (ReplaceAllTrivialAccessorsOf, ReplaceAllTrivialAccessorsOf2, ThereIsNoTrivialAccessor,
     StaysItIsStillCalled, NoTrivialAccessorFound, AfterTheChangeNoLonger, ReplaceAccessorWithField, AccessorsFiles,
-    UnknownScope);
+    UnknownScope, ReplaceTwoAccessors, ReplaceOneAccessor);
 
 const
   cTexts: array[TInlineAccessorProtocolText] of TAtlasText = (
@@ -105,7 +105,9 @@ const
      En: 'After the change %s no longer parses without errors (line %d: %s).'),
     (De: 'Zugriffsmethode durch Feld ersetzen'; En: 'Replace accessor with field'),
     (De: '%d Zugriffsmethoden, %d Dateien'; En: '%d accessors, %d files'),
-    (De: 'Unbekannter Bereich "%s".'; En: 'Unknown scope "%s".'));
+    (De: 'Unbekannter Bereich "%s".'; En: 'Unknown scope "%s".'),
+    (De: 'Zugriffsmethoden %s und %s durch Feld ersetzen'; En: 'Replace accessors %s and %s with the field'),
+    (De: 'Zugriffsmethode %s durch Feld %s ersetzen'; En: 'Replace accessor %s with field %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -120,6 +122,21 @@ type
     constructor Create;
     destructor Destroy; override;
   end;
+
+/// <summary>Titel der Code-Aktion für die Zugriffsmethoden AAccessors (eine oder zwei).</summary>
+function AccessorTitle(const AAccessors: TArray<TTrivialAccessor>): string;
+begin
+  if Length(AAccessors) = 1 then
+  begin
+    Result := cTexts[TInlineAccessorProtocolText.ReplaceOneAccessor].Fmt([AAccessors[0].Name,
+      AAccessors[0].Field]);
+  end
+  else
+  begin
+    Result := cTexts[TInlineAccessorProtocolText.ReplaceTwoAccessors].Fmt([AAccessors[0].Name,
+      AAccessors[1].Name]);
+  end;
+end;
 
 { TAccessorUnit }
 
@@ -250,7 +267,7 @@ begin
   end;
   if mFound <> nil then
   begin
-    Result := Result + [Action(TInlineAccessor.Title(mFound), AUri, APosition, cScopeHere)];
+    Result := Result + [Action(AccessorTitle(mFound), AUri, APosition, cScopeHere)];
   end;
   mCount := 0;
   if AOffer.Bulk and ((mFound <> nil) or mOnHeader) then

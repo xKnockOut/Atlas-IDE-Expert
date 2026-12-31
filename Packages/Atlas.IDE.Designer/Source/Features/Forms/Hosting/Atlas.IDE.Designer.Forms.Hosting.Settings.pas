@@ -361,7 +361,7 @@ const
   cMaxButtonBarSpace = 100;
   /// <summary>Höchste Toleranz von designer.nearAlignment in Pixel.</summary>
   cMaxNearTolerance = 10;
-  /// <summary>Stufen der Designer-Lupe (wie TAtlasMagnifier.NormalizeZoom im Designer-Modul); ab
+  /// <summary>Stufen der Designer-Lupe (wie TAtlasMagnifier.NormalizeZoom); ab
   /// cMagnifierZoomHighFrom gilt die höchste Stufe.</summary>
   cMagnifierZoomLow = 2;
   cMagnifierZoomMiddle = 4;

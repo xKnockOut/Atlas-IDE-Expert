@@ -12,10 +12,8 @@
 ///   Komponente zeigen (PopupMenu, Menu, Images, DataSource …).
 /// - InScope filtert nach Suchbereich: Unit des Formulars, Projekt,
 ///   Projektgruppe; ScopeOf liest ihn aus der Einstellung, CountInScope zählt.
-/// - GroupCaption, HandlerOf, BindingOwner und FormOf bauen die Einträge des
-///   Ergebnisfensters und den Text des Zählers.
-/// - TAtlasUsageWatch entprellt den Zähler im Statusfeld nach einem
-///   Auswahlwechsel.</remarks>
+/// - UsageAt, Groups, HandlerOf und BindingOwner bauen die Einträge des
+///   Ergebnisfensters, CountText den Text des Zählers.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.Usages;
 
 interface
@@ -38,7 +36,15 @@ type
     function InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
       const AProjectFiles: TArray<string>): Boolean;
     /// <inheritdoc/>
-    function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
+    function UsageAt(const AComponent, AFileName: string; const ALines: TArray<string>;
+      ALine, ACharacter: Integer): TAtlasUsage;
+    /// <summary>Nach Komponente, Datei und Zeile geordnet.</summary>
+    class function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>; static;
+    /// <summary>Überschrift der Gruppe „Komponente · Datei · Methode“; AOutside für Fundorte außerhalb einer
+    /// Methode.</summary>
+    class function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string; static;
+    /// <inheritdoc/>
+    function Groups(const AUsages: TArray<TAtlasUsage>; const AOutside: string): TArray<TAtlasUsageGroup>;
     /// <inheritdoc/>
     function Bindings(ARoot, ATarget: TComponent): TArray<string>;
     /// <inheritdoc/>
@@ -47,13 +53,11 @@ type
     function CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>; const AFormUnit: string;
       const AProjectFiles: TArray<string>): Integer;
     /// <inheritdoc/>
-    function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
-    /// <inheritdoc/>
     function HandlerOf(const AEvent: string): string;
     /// <inheritdoc/>
     function BindingOwner(const ABinding: string): string;
     /// <inheritdoc/>
-    function FormOf(ACount: Integer): TAtlasUsageForm;
+    function CountText(AUsages, AEvents, ABindings: Integer; const AWords: TAtlasUsageWords): string;
   end;
 
 implementation
@@ -65,7 +69,9 @@ uses
   System.Generics.Collections,
   System.TypInfo,
   Atlas.Text.Chars,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Designer.Forms.Contract.CodeLink,
+  Atlas.IDE.Designer.Forms.Internals.CodeLink;
 
 const
   /// <summary>Vorsilbe eines Ereignisnamens.</summary>
@@ -316,7 +322,7 @@ begin
   Result := False;
 end;
 
-function TAtlasDesignerUsages.Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
+class function TAtlasDesignerUsages.Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
 begin
   Result := Copy(AUsages);
   TArray.Sort<TAtlasUsage>(Result, TComparer<TAtlasUsage>.Construct(
@@ -436,7 +442,63 @@ begin
   end;
 end;
 
-function TAtlasDesignerUsages.GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
+/// <summary>Zeile ALine (0-basiert); '' außerhalb.</summary>
+function LineOf(const ALines: TArray<string>; ALine: Integer): string;
+begin
+  Result := '';
+  if (ALine >= 0) and (ALine <= High(ALines)) then
+  begin
+    Result := ALines[ALine];
+  end;
+end;
+
+function TAtlasDesignerUsages.UsageAt(const AComponent, AFileName: string; const ALines: TArray<string>;
+  ALine, ACharacter: Integer): TAtlasUsage;
+var
+  mLink: IAtlasDesignerLink;
+begin
+  mLink := TAtlasDesignerLink.Create;
+  Result := Default(TAtlasUsage);
+  Result.Component := AComponent;
+  Result.FileName := AFileName;
+  Result.Line := ALine;
+  Result.Character := ACharacter;
+  Result.Kind := KindAt(LineOf(ALines, ALine), ACharacter);
+  Result.Method := mLink.MethodAt(ALines, ALine);
+  Result.Preview := Trim(LineOf(ALines, ALine));
+end;
+
+function TAtlasDesignerUsages.Groups(const AUsages: TArray<TAtlasUsage>; const AOutside: string):
+  TArray<TAtlasUsageGroup>;
+var
+  mGroup: TAtlasUsageGroup;
+  mUsage: TAtlasUsage;
+  mCaption: string;
+begin
+  Result := nil;
+  mGroup := Default(TAtlasUsageGroup);
+  for mUsage in Sorted(AUsages) do
+  begin
+    mCaption := GroupCaption(mUsage, AOutside);
+    if mCaption <> mGroup.Caption then
+    begin
+      if mGroup.Usages <> nil then
+      begin
+        Result := Result + [mGroup];
+      end;
+      mGroup := Default(TAtlasUsageGroup);
+      mGroup.Caption := mCaption;
+      mGroup.FileName := mUsage.FileName;
+    end;
+    mGroup.Usages := mGroup.Usages + [mUsage];
+  end;
+  if mGroup.Usages <> nil then
+  begin
+    Result := Result + [mGroup];
+  end;
+end;
+
+class function TAtlasDesignerUsages.GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
 var
   mMethod: string;
 begin
@@ -458,19 +520,33 @@ begin
   Result := Copy(ABinding, 1, Pos('.', ABinding) - 1);
 end;
 
-function TAtlasDesignerUsages.FormOf(ACount: Integer): TAtlasUsageForm;
+/// <summary>AOne bei genau einem, sonst AMany mit der Zahl ACount.</summary>
+function Counted(ACount: Integer; const AOne, AMany: string): string;
 begin
   if ACount = 1 then
   begin
-    Result := TAtlasUsageForm.One;
-  end
-  else if ACount > 1 then
-  begin
-    Result := TAtlasUsageForm.Many;
+    Result := AOne;
   end
   else
   begin
-    Result := TAtlasUsageForm.None;
+    Result := Format(AMany, [ACount]);
+  end;
+end;
+
+function TAtlasDesignerUsages.CountText(AUsages, AEvents, ABindings: Integer; const AWords: TAtlasUsageWords): string;
+begin
+  if (AUsages = 0) and (AEvents = 0) and (ABindings = 0) then
+  begin
+    Exit(AWords.Nothing);
+  end;
+  Result := Counted(AUsages, AWords.UsageOne, AWords.UsageMany);
+  if AEvents > 0 then
+  begin
+    Result := Result + ', ' + Counted(AEvents, AWords.EventOne, AWords.EventMany);
+  end;
+  if ABindings > 0 then
+  begin
+    Result := Result + ', ' + Counted(ABindings, AWords.BindingOne, AWords.BindingMany);
   end;
 end;
 

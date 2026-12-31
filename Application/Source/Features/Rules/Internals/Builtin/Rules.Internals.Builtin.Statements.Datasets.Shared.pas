@@ -1,6 +1,7 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln für Datenmengen und Transaktionen.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Statements.Datasets (#3096).
+/// Texte der Regeln unter Statements.Datasets, die diese Unit anmeldet, und die Frage, ob ein Empfänger eine
+/// Datenmenge sein kann.
 /// </remarks>
 unit Rules.Internals.Builtin.Statements.Datasets.Shared;
 
@@ -70,7 +71,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   Rules.Internals.Builtin.Generics.Shared,
   Rules.Internals.Builtin.Generics.GenericConstraintViolated,
   Rules.Internals.Trees,
@@ -213,5 +213,8 @@ begin
   Result := (IndexText('TDataSet', mNames) >= 0) or
     (not mComplete and not SameText(mNames[High(mNames)], 'TObject'));
 end;
+
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Statements.Datasets.Shared', cTexts);
 
 end.

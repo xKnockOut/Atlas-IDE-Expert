@@ -5,7 +5,9 @@
 /// - Ob ein Klick zur freigebenden Zeile springt.
 /// - Gemerkte Marken: welche eine neue ersetzt und wann alle verfallen
 ///   (gescrollt).
-/// - Überfahren: Tooltip zeigen, offen lassen oder schließen.</remarks>
+/// - Überfahren: Tooltip zeigen, offen lassen oder schließen.
+/// - Wann der Server neu zu fragen ist: bei einer anderen Datei und nach jeder
+///   neuen Prüfung dieser Datei (kein eigener Zeitgeber).</remarks>
 unit Atlas.IDE.Rules.Ownership.Internals.Plan;
 
 {$SCOPEDENUMS ON}

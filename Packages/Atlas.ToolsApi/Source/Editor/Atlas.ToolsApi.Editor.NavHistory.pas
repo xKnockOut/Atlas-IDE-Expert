@@ -43,7 +43,7 @@ type
     class procedure GoLastEdit; static;
     /// <summary>Verlauf als Liste wie die Befehlspalette.</summary>
     class procedure ShowList; static;
-    /// <summary>Verlauf der Sitzung (für Tests und Diagnose); nil vor Install.</summary>
+    /// <summary>Verlauf der Sitzung, etwa für die Frage, ob es ein Zurück oder Vor gibt; nil vor Install.</summary>
     class function History: TAtlasNavHistory; static;
   end;
 

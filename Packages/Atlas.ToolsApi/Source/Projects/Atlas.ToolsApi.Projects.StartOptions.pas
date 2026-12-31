@@ -1,12 +1,11 @@
 ﻿/// <summary>Startoptionen eines Projekts in der IDE: Parameter, Arbeitsordner, Host-Anwendung und Umgebung.</summary>
 /// <remarks>
-/// Startoptionen eines Projekts in der IDE (#575, #585, #1455): Base kapselt
-/// das Lesen und Schreiben von Parametern, Arbeitsordner, Host-Anwendung und
-/// Umgebung der aktiven Konfiguration für die aktive Plattform (wie Start ›
-/// Parameter, #396) und das Auslösen von „Start“ bzw. „Ohne Debugger
-/// starten“. Zwei Module nutzen das: die Startprofile (Modul Build, #575) und
-/// „Test debuggen“ (Modul Tests, #585). Deshalb liegt es in Base und nicht in
-/// einem der beiden; ein Modul kennt das andere nicht (Modulregel 9).
+/// Liest und schreibt Parameter, Arbeitsordner, Host-Anwendung und Umgebung
+/// der aktiven Konfiguration für die aktive Plattform (wie Start › Parameter,
+/// #396) und löst „Start“ bzw. „Ohne Debugger starten“ aus (#575, #585,
+/// #1455). Gemeinsam für mehrere Module (etwa Startprofile und „Test
+/// debuggen“), weil ein Modul das andere nicht kennt; dazu gehört das Finden,
+/// Öffnen und Aktivieren von Projekten.
 /// - Vorübergehende Startparameter (Test debuggen, #585): RunTemporary merkt
 ///   die Startoptionen in der lokalen Datei der Startprofile ("temporary"),
 ///   schreibt die neuen Parameter, macht das Projekt aktiv und löst „Start“

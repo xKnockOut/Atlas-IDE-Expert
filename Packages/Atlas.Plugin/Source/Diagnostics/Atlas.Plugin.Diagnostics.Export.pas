@@ -32,7 +32,7 @@ type
     /// insgesamt).</summary>
     class function Preview(const AFiles: TArray<string>; AMaxLines: Integer): string; overload;
       static;
-    /// <summary>Wie oben mit AMaxLines = PreviewLines.</summary>
+    /// <summary>Wie oben mit AMaxLines = cPreviewLines.</summary>
     class function Preview(const AFiles: TArray<string>): string; overload; static;
     /// <summary>Wie oben, davor AInfo als atlas-info.txt.</summary>
     class function Preview(const AFiles: TArray<string>; const AInfo: string): string; overload; static;

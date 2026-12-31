@@ -1,8 +1,9 @@
 ﻿/// <summary>Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Symbolindex, ergänzt um die
 /// Ersatz-Units der IDE (Lsp.Adapters.IdeUnits) als Rückfall.</summary>
 /// <remarks>
-/// Gefragt wird immer zuerst der gemeinsame Index; eine Ersatz-Unit zählt nur, wenn er die Unit nicht kennt. Ändern
-/// (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.</remarks>
+/// Gefragt wird immer zuerst der gemeinsame Index; bei FindUnit und FindFile zählt eine Ersatz-Unit nur,
+/// wenn er die Unit nicht kennt. Listen (FindSymbols, Descendants, Units) und Zähler enthalten die Ersatz-Units immer.
+/// Ändern (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.</remarks>
 unit Lsp.Adapters.IdeIndex;
 
 interface
@@ -75,7 +76,7 @@ implementation
 uses
   Atlas.Common.Index.NameIndex;
 
-/// <summary>AFirst, dann ASecond; ohne ASecond AFirst selbst (keine Kopie).</summary>
+/// <summary>AFirst, dann ASecond; ohne ASecond eine Kopie von AFirst.</summary>
 function Joined(const AFirst, ASecond: TArray<TSymbolLocation>): TArray<TSymbolLocation>;
 var
   mIndex: Integer;

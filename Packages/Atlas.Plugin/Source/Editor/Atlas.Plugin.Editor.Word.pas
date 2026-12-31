@@ -1,4 +1,4 @@
-﻿/// <summary>Wortgrenzen in einer Editorzeile für die Vervollständigung.</summary>
+﻿/// <summary>Wortgrenzen in einer Editorzeile: Anfang und Ende des Bezeichners am Cursor.</summary>
 /// <remarks>
 /// Anfang des Bezeichners vor dem Cursor (Präfix) und sein Ende hinter dem Cursor. Beim Übernehmen mitten im Wort wird
 /// das ganze Wort ersetzt, sonst bliebe der Rest stehen ("TStringL|ist" + TStringList → "TStringListist").</remarks>

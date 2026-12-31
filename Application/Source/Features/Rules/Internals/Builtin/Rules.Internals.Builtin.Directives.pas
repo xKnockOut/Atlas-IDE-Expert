@@ -34,7 +34,7 @@
 ///                                     (E1026), Include-Datei, die sich über
 ///                                     unbedingte {$I} selbst einbindet (E2245).
 ///
-/// Die Regel liest die Direktiven-Token des ganzen Textes, auch in inaktiven
+/// conditional-directive-unbalanced liest die Direktiven-Token des ganzen Textes, auch in inaktiven
 /// Zweigen; dort zählt Delphi die Verschachtelung ebenfalls. Unbekannte Namen prüft sie nicht in Zweigen, deren
 /// Bedingung FPC abfragt ({$IFDEF FPC}{$MODE DELPHI}{$ENDIF}), in Programmen mit {$MODE} außerhalb jedes bedingten
 /// Zweigs (nur für Free Pascal) und in Zweigen, die unter den Defines des Projekts
@@ -73,7 +73,6 @@ procedure RegisterDirectiveRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Directives.Unbalanced,
   Rules.Internals.Builtin.Directives.Typo,

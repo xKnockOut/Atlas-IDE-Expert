@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel synchronize-in-destructor: Synchronize im Destruktor eines Threads.</summary>
 /// <remarks>
-/// Regel synchronize-in-destructor aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// Regel synchronize-in-destructor aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.SynchronizeInDestructor;
 
@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TSynchronizeInDestructorRule = class(TInterfacedObject, IRule)
@@ -23,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Severity.Contract,

@@ -11,7 +11,13 @@
 ///                              (#1380, Cm.E2037), wenn der Name eindeutig ist,
 ///                              ohne overload und external, und der Rumpf nicht
 ///                              die Kurzform ohne Parameter und Ergebnis hat
-///   interface-not-implemented  Klasse nennt ein Interface, dem Methoden fehlen
+///   interface-not-implemented  Klasse nennt ein Interface, dem Methoden fehlen,
+///                              bzw. Zuordnung IFoo.Bar = Baz für ein nicht
+///                              genanntes Interface (wie E2265). Geerbte
+///                              Methoden, Zuordnungen und implements zählen;
+///                              bricht die Kette der Vorfahrklassen ab, bleibt
+///                              die Regel still (TNameResolver.Queries.
+///                              MissingInterfaceMembers mit AComplete)
 ///   field-after-method         Feld nach Methode oder Property im selben
 ///                              Abschnitt (#986, wie E2169); Korrektur:
 ///                              Feld an den Anfang verschieben oder var davor
@@ -23,12 +29,7 @@
 ///                              (#988, wie E2004): Parameter und lokale
 ///                              Deklarationen, Mitglieder eines Typs, die Unit
 ///                              über interface und implementation, uses
-///                              (#1000, wie E2291), bzw. Zuordnung IFoo.Bar = Baz
-///                              für ein nicht genanntes Interface (wie E2265).
-///                              Geerbte Methoden, Zuordnungen und implements
-///                              zählen; bricht die Kette der Vorfahrklassen ab,
-///                              bleibt die Regel still (TNameResolver.Queries.
-///                              MissingInterfaceMembers mit AComplete)
+///                              (#1000, wie E2291)
 ///   variant-record-managed-field
 ///                              Verwalteter Typ im varianten Teil eines Records
 ///                              (#1071): String, dynamisches Array, Interface,
@@ -319,9 +320,6 @@ begin
   end;
 end;
 
-/// <summary>Klassenvervollständigung der Datei aus dem Ableitungscache: Die drei Regeln declared-not-implemented,
-/// implemented-not-declared und signature-mismatch ordnen Deklarationen und Rümpfe nur einmal je Lauf zu (#1477).
-/// ACache in einer lokalen Variablen halten, solange das Ergebnis benutzt wird.</summary>
 type
   /// <summary>Hält die Zuordnung im Ableitungscache, der nur Objekte kennt.</summary>
   TCompletionScanHolder = class
@@ -340,6 +338,9 @@ begin
   end;
 end;
 
+/// <summary>Klassenvervollständigung der Datei aus dem Ableitungscache: Die drei Regeln declared-not-implemented,
+/// implemented-not-declared und signature-mismatch ordnen Deklarationen und Rümpfe nur einmal je Lauf zu (#1477).
+/// ACache in einer lokalen Variablen halten, solange das Ergebnis benutzt wird.</summary>
 function CompletionScan(const ACache: IRuleDerivedCache; const AContext: TRuleContext): ICheckClassCompletionScan;
 var
   mContext: TRuleContext;

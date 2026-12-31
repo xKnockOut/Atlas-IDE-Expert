@@ -30,7 +30,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,

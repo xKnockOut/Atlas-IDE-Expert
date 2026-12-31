@@ -1,11 +1,10 @@
-﻿/// <summary>Modul Analyse: einzige Unit, die die Fenster und Dialoge der Analyse einbindet und das Modul
-/// anmeldet.</summary>
+﻿/// <summary>Kompositions-Unit des Moduls Analyse: meldet das Modul an und setzt seine Teile zusammen.</summary>
 /// <remarks>
-/// Modul Analyse (#1455): einzige Unit, die die Fenster
+/// Modul Analyse (#1455): setzt die Fenster
 /// „Atlas-Architektur“ (#1118, teuerste Units #554), „Unit-Beziehungen“ (#593,
 /// Kosten einer interface-Änderung #554), „Atlas-Hotspots“ (#1354) und den Weg
 /// zwischen Symbolen (#1117), den Dialog „Unit aufteilen“ (#2154) und die Code Lens mit Code-Metriken (#66, #1756)
-/// einbindet. Sie meldet in ihrer Initialisierung das
+/// zusammen. Sie meldet in ihrer Initialisierung das
 /// Modul „atlas.analysis“ (Modulschalter analysis, #1454) bei der Registry von
 /// Base an und stellt über dessen Scope bereit:
 /// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath, UnitSplit
@@ -23,11 +22,11 @@
 /// TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 /// gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
 /// angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-/// (Atlas.Vcl.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
-/// zeigt; das Modell dazu im Framework (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
+/// (Atlas.Vcl.Results.Internals.PathChain) und das Modell dazu (Atlas.Plugin.SymbolPath.Model)
+/// liegen in Framework-Packages. Die Werte der Metrik-Lens holt ebenfalls eines
 /// (Atlas.ToolsApi.EditorLines.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 /// liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
-/// Base über die Befehls-Id Atlas.UnitDependencies.
+/// das Modul Editor über die Befehls-Id Atlas.UnitDependencies.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
 /// Die Modulklasse steht in Atlas.IDE.Analysis.Adapters.Module, Befehle und
@@ -280,7 +279,7 @@ end;
 
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  // Wie bisher mit den Editorbefehlen ab dem abgesicherten Start; ihre Einstellungen prüfen die Teile selbst.
+  // Mit den Editorbefehlen ab dem abgesicherten Start; ihre Einstellungen prüfen die Teile selbst.
   Result := [
     TAtlasFeaturePart.AtLevel('Architecture', TAtlasSafeLevel.Safe, ArchitectureStarted, StartArchitecture,
       StopArchitecture),

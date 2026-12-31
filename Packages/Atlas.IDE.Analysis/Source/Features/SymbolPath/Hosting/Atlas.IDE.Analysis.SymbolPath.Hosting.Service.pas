@@ -9,9 +9,9 @@
 /// - Vorschläge im Dialog aus der Symbolsuche des Servers (workspace/symbol
 ///   mit kurzem Zeitlimit, wie „Symbol suchen“), als „Container.Name“.
 /// - Die Suche geht als Befehl atlas.symbolPath für das aktive Projekt im
-///   Hintergrund an den Server (ARun wie beim Fenster „Atlas-Architektur“);
-///   die Antwort liest TAtlasSymbolPathAnswer noch im Hintergrund, gezeigt wird
-///   im Hauptthread im Ergebnisfenster als gezeichnete Kette. Eine ältere
+///   Hintergrund an den Server (Run wie beim Fenster „Atlas-Architektur“);
+///   die Antwort liest TAtlasSymbolPathAnswer, gezeigt wird
+///   sie im Ergebnisfenster als gezeichnete Kette. Eine ältere
 ///   Antwort nach einer neueren Anfrage fällt weg.
 /// - „In Architekturkarte zeigen“ öffnet das Fenster „Atlas-Architektur“
 ///   (#1118) mit den Units des Wegs markiert; das verbindet die Shell.

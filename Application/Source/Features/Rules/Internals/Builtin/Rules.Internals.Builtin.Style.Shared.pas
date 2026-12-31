@@ -1,6 +1,7 @@
 ﻿/// <summary>Gemeinsame Teile der Stilregeln.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Style (#3096).
+/// Texte der Stilregeln in beiden Sprachen (angemeldet in Rules.Internals.Builtin.Style) und Fragen zu Stellen im Baum:
+/// Liegt eine Stelle in Anweisungen, welches Token steht dort (#3096).
 /// </remarks>
 unit Rules.Internals.Builtin.Style.Shared;
 
@@ -62,10 +63,6 @@ function InStatements(ANode: TSyntaxNode; const APosition: TTextPosition): Boole
 function TokenIndexAt(const ATokens: TTokens; const APosition: TTextPosition): Integer;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
 
 function Before(const A, B: TTextPosition): Boolean;
 begin

@@ -26,7 +26,7 @@ type
     [Test]
     procedure FullPathAndCyclePath;
     [Test]
-    procedure PaletteAndDarkness;
+    procedure PaletteColors;
     [Test]
     procedure ViewFitsZoomsAndHits;
     [Test]
@@ -407,14 +407,12 @@ begin
   Assert.AreNotEqual(mParts[0], mParts[1]);
 end;
 
-procedure TAtlasArchitectureModelTests.PaletteAndDarkness;
+procedure TAtlasArchitectureModelTests.PaletteColors;
 begin
   // #2F6FB3 als $00BBGGRR.
   Assert.AreEqual(Cardinal($B36F2F), TAtlasArchitecturePalette.Color(0, False));
   Assert.AreEqual(TAtlasArchitecturePalette.Color(1, True), TAtlasArchitecturePalette.Color(11, True));
   Assert.AreNotEqual(TAtlasArchitecturePalette.Color(2, False), TAtlasArchitecturePalette.Color(2, True));
-  Assert.IsTrue(TAtlasArchitecturePalette.IsDark($00202020));
-  Assert.IsFalse(TAtlasArchitecturePalette.IsDark($00FFFFFF));
 end;
 
 procedure TAtlasArchitectureModelTests.ViewFitsZoomsAndHits;

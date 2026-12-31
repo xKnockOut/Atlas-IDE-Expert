@@ -50,7 +50,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Internals.SvnMerge,
-  Atlas.VersionControl.Repository.Internals.SvnParser;
+  Atlas.VersionControl.Repository.Internals.SvnParser,
+  Atlas.VersionControl.Repository.Internals.Text;
 
 /// <summary>Pfad APath in einem Eintrag; AFile = False ist ein Ordner mit geänderten Eigenschaften.</summary>
 function PathXml(const APath: string; AFile: Boolean): string;

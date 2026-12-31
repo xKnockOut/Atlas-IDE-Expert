@@ -36,9 +36,9 @@ uses
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Vcl.Diagnostics.PluginParts,
   Atlas.Vcl.Diagnostics.MainThreadPage,
-  Atlas.Vcl.Diagnostics.ModulePage,
+  Atlas.Vcl.Diagnostics.Internals.ModulePage,
   Atlas.Vcl.Diagnostics.StabilityPage,
-  Atlas.Vcl.Diagnostics.TimingFrame;
+  Atlas.Vcl.Diagnostics.Internals.TimingFrame;
 
 type
   TAtlasDiagnosticsFrame = class(TFrame)
@@ -117,7 +117,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.PluginReport,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Vcl.Diagnostics.PluginRows,
+  Atlas.Vcl.Diagnostics.Internals.PluginRows,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
 

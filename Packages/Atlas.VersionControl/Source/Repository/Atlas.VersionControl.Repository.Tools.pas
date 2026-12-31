@@ -15,7 +15,8 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasVcsPathExists = reference to function(const APath: string): Boolean;
@@ -58,10 +59,12 @@ type
     class function Find(AKind: TAtlasVcsKind): string; static;
     /// <summary>Vergessen, was Find gefunden hat (Tests, nach Installation); eigene Pfade bleiben.</summary>
     class procedure Forget; static;
-    /// <summary>Für Tests: Ergebnis von Find vorgeben ('' = nicht installiert).</summary>
+    /// <summary>Ergebnis von Find vorgeben ('' = nicht installiert; für Tests).</summary>
+    [TestSeam]
     class procedure Preset(AKind: TAtlasVcsKind; const AExecutable: string); static;
-    /// <summary>Für Tests: gemerkten Fundort setzen, etwa den vorher mit Where geholten nach Preset oder Configure
-    /// wiederherstellen. Anders als Forget legt der nächste Aufruf von Find dann nichts neu an.</summary>
+    /// <summary>Gemerkten Fundort setzen, etwa den vorher mit Where geholten nach Preset oder Configure
+    /// wiederherstellen (für Tests). Anders als Forget legt der nächste Aufruf von Find dann nichts neu an.</summary>
+    [TestSeam]
     class procedure Remember(AKind: TAtlasVcsKind; const ALocation: TAtlasVcsToolLocation); static;
   end;
 

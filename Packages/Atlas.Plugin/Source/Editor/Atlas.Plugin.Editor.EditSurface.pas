@@ -1,10 +1,8 @@
-﻿/// <summary>Der Editorpuffer für Bearbeitungssitzungen, die Tasten abfangen und den Puffer selbst
-/// umschreiben.</summary>
+﻿/// <summary>Alias der Textersetzungen (TAtlasTextEdit, TAtlasTextEdits) und Dateiname eines
+/// Editorpuffers.</summary>
 /// <remarks>
-/// Der Editorpuffer, wie ihn eine Bearbeitungssitzung braucht, die Tasten
-/// abfängt und den Puffer selbst umschreibt (Bezeichner live mitziehen,
-/// mehrere Einfügemarken): Datei, Text, Cursor und Markierung, Schreiben als
-/// ein Rückgängig-Schritt, Rückgängig und Wiederholen. Der Vertrag (IAtlasEditSurface) steht in
+/// Für Bearbeitungssitzungen, die Tasten abfangen und den Puffer selbst umschreiben (Bezeichner live
+/// mitziehen, mehrere Einfügemarken). Den Editorpuffer selbst beschreibt der Vertrag IAtlasEditSurface in
 /// Atlas.Plugin.Editor.Contract; die IDE setzt ihn über IOTAEditView um
 /// (Atlas.IDE.Base.Adapters.EditSurface), die Tests über einen Text mit
 /// Rückgängig-Stapel (Atlas.Tests.EditSurfaceFake).

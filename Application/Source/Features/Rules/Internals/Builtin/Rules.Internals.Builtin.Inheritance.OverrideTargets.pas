@@ -31,7 +31,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Internals.Derived,
-  Rules.Internals.Builtin.Naming,
   Atlas.Text.Fuzzy,
   Rules.Internals.Builtin.Inheritance.Ancestry,
   Atlas.Common.Semantics.Ancestry,

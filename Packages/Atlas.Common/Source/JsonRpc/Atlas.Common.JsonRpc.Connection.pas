@@ -122,7 +122,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.JsonRpc.PendingRequests,
-  Atlas.Common.JsonRpc.WorkerPool,
+  Atlas.Common.JsonRpc.Internals.WorkerPool,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -477,7 +477,7 @@ begin
   end;
 end;
 
-// Eigene Arbeitsthreads statt TTask.Run (Begründung in Atlas.Common.JsonRpc.WorkerPool): Wartende Anfragen
+// Eigene Arbeitsthreads statt TTask.Run (Begründung in Atlas.Common.JsonRpc.Internals.WorkerPool): Wartende Anfragen
 // belegten dort die Plätze des Standard-Threadpools, und kurze Anfragen standen dahinter an.
 function PoolScheduler(const APool: IJsonRpcWorkerPool): TJsonRpcScheduler;
 var

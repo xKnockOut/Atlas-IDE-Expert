@@ -36,19 +36,10 @@ type
     /// <summary>Assistent „Eigene Prüfregel“ (#1821).</summary>
     class function CustomRule: TAtlasCustomRuleServices; static;
     /// <summary>„Regel daraus …“ (#2609) ohne die Teile mit Befehlen an den Server (Ask, NewRun, Show), die
-    /// Atlas.IDE.Rules.Shell.ServerServices ergänzt.</summary>
+    /// Atlas.IDE.Rules.Shell.RuleFromExample ergänzt.</summary>
     class function RuleFromExample: TAtlasRuleFromExampleServices; static;
     /// <summary>Änderungen am Code von Base; nil, solange Base sie nicht anbietet.</summary>
     class function CodeEdits: IAtlasCodeEdits; static;
-    /// <summary>Regel-Vorschau „Folgen prüfen“ (#2602) für den Regel-Editor bereitstellen; Befehle über AScope.
-    /// </summary>
-    class procedure InstallRulePreview(const AScope: IAtlasModuleScope); static;
-    /// <summary>Regel-Vorschau zurücknehmen (beim Abmelden des Moduls).</summary>
-    class procedure UninstallRulePreview; static;
-    /// <summary>„Regel daraus …“ (#2609) für Kontextmenü und Palette bereitstellen; Befehle über AScope.</summary>
-    class procedure InstallRuleFromExample(const AScope: IAtlasModuleScope); static;
-    /// <summary>„Regel daraus …“ zurücknehmen (beim Abmelden des Moduls).</summary>
-    class procedure UninstallRuleFromExample; static;
     /// <summary>„Fehlalarm melden …“ (#2604) für Base, mit den Diensten dieses Moduls (Befehle über AScope).</summary>
     class function FalseAlarmReporter(const AScope: IAtlasModuleScope): IAtlasFalseAlarmReporter; static;
   end;
@@ -74,7 +65,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Rules.Baseline.Providers.Maintenance,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
-  Atlas.IDE.Rules.Shell.RulePreviewServices,
   Atlas.IDE.Rules.Shell.ServerServices,
   Atlas.IDE.Rules.CustomRule.Providers.Command;
 
@@ -327,26 +317,6 @@ begin
     mEdits := nil;
   end;
   Result := mEdits;
-end;
-
-class procedure TAtlasRulesServices.InstallRulePreview(const AScope: IAtlasModuleScope);
-begin
-  TAtlasRulePreviewWiring.Install(AScope);
-end;
-
-class procedure TAtlasRulesServices.UninstallRulePreview;
-begin
-  TAtlasRulePreviewWiring.Uninstall;
-end;
-
-class procedure TAtlasRulesServices.InstallRuleFromExample(const AScope: IAtlasModuleScope);
-begin
-  TAtlasRuleExampleWiring.Install(AScope, RuleFromExample);
-end;
-
-class procedure TAtlasRulesServices.UninstallRuleFromExample;
-begin
-  TAtlasRuleExampleWiring.Uninstall;
 end;
 
 class function TAtlasRulesServices.FalseAlarmReporter(const AScope: IAtlasModuleScope): IAtlasFalseAlarmReporter;

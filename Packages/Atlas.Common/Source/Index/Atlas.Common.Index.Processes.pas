@@ -31,7 +31,7 @@ type
     cKindCheck = 'Check';
   public
     Pid: Cardinal;
-    /// <summary>KindLsp, KindMcp oder KindCheck.</summary>
+    /// <summary>cKindLsp, cKindMcp oder cKindCheck.</summary>
     Kind: string;
     /// <summary>Name des Clients aus initialize (z. B. "Atlas IDE Expert"); '' = unbekannt.</summary>
     Client: string;
@@ -44,7 +44,8 @@ type
     /// <summary>Hält die Cache-Sperre und schreibt den Cache.</summary>
     Writer: Boolean;
     Started: TDateTime;
-    /// <summary>Letzte Ereignisse, älteste zuerst, höchstens TIndexProcessEntry.cMaxEvents (Adapter).</summary>
+    /// <summary>Letzte Ereignisse, älteste zuerst, höchstens TIndexProcessEntry.cMaxEvents
+    /// (Atlas.Common.Index.ProcessFiles).</summary>
     Events: TArray<TIndexProcessEvent>;
     /// <summary>Anmeldung als neues JSON-Objekt (gehört dem Aufrufer) mit pid, kind, client, Zustand, Sperre, Start und
     /// Ereignissen.</summary>

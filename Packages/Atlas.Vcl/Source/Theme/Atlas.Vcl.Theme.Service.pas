@@ -3,8 +3,7 @@
 /// <remarks>
 /// Themendienst der Atlas-Fenster (#2061): Farben, Dialogschrift und
 /// Themenwechsel an einer Stelle, statt dass jedes Fenster sie selbst holt
-/// (39 Units setzten die Schrift von Hand, 36 Dialoge hatten gar kein Thema,
-/// der mitlaufende Kopf hörte nicht auf den Wechsel, #2058).
+/// (#2058).
 /// Die Schicht UI kennt die Open Tools API nicht. Die IDE-Schicht von Base
 /// setzt deshalb mit Install die Quelle der Farben (TAtlasIdeStyle.Colors) und
 /// das Anwenden des IDE-Themas auf ein Fenster (ApplyIdeTheme) und meldet mit

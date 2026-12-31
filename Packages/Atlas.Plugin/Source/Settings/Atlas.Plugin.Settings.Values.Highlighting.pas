@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Hervorhebung (highlight.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Hervorhebung (highlight.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Highlighting;
@@ -17,8 +17,7 @@ const
   cMaxSelectionMatchLength = 100;
   cMinSelectionMatches = 1;
   cMaxSelectionMatches = 100000;
-  /// <summary>Vorgaben: Deckkraft der Blocklinien in Prozent, Mindestlänge und Höchstzahl der Treffer der
-  /// Auswahl.</summary>
+  /// <summary>Vorgaben: Mindestlänge und Höchstzahl der Treffer der Auswahl.</summary>
   cDefaultSelectionMatchLength = 3;
   cDefaultSelectionMatches = 1000;
 
@@ -47,8 +46,7 @@ type
     NestedRoutineColorDark: string;
     /// <summary>Gleichen Text wie die Markierung hervorheben (#709, highlight.selectionMatches).</summary>
     SelectionMatches: Boolean;
-    /// <summary>Mindestlänge der Markierung, MinMinLength bis MaxMinLength von TAtlasSelectionMatches (#709).
-    /// </summary>
+    /// <summary>Mindestlänge der Markierung, cMinSelectionMatchLength bis cMaxSelectionMatchLength (#709).</summary>
     SelectionMatchesMinLength: Integer;
     /// <summary>Groß-/Kleinschreibung beachten (#709).</summary>
     SelectionMatchesCaseSensitive: Boolean;

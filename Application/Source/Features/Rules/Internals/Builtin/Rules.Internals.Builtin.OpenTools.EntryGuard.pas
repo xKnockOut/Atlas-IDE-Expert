@@ -9,8 +9,8 @@
 ///   - die public- und published-Methoden einer Klasse, die (auch über Vorfahren) ein Interface aus der Option
 ///     "interfaces" implementiert (Vorgabe IOTA*Notifier*, INTA*Notifier*, IOTA*Wizard*, IOTAKeyboardBinding …),
 ///   - Methoden, die eine solche Klasse an AddKeyBinding bzw. AddMenuCommand übergibt (gebundene Tasten),
-///   - in Units eines Packages Methoden, die als OnClick bzw. OnExecute eines TMenuItem oder TAction zugewiesen
-///     werden, das die Routine anlegt oder nennt.
+///   - in Units eines Packages, die Einträge in Menüs der IDE hängen (HooksIdeMenu), Methoden, die als OnClick bzw.
+///     OnExecute eines TMenuItem oder TAction zugewiesen werden, das die Routine anlegt oder nennt.
 ///
 /// Gemeldet wird ein Rumpf, der werfen kann (Aufruf, raise, Umwandlung mit as), außerhalb eines try … except, das
 /// alle Ausnahmen fängt, und außerhalb einer Schutzroutine aus "guards". Nicht als Wurf zählen eingebaute und

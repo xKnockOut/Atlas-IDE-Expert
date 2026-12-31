@@ -32,7 +32,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.TreeCache,

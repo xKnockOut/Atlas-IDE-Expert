@@ -46,12 +46,12 @@ uses
   Atlas.Common.Compiler.RuleGapReport,
   Mcp.Internals.IndexTools,
   Mcp.Internals.Paths,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.TrapCatalog,
   Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.Question,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Compiler.Settings;
+  Atlas.Common.Compiler.Settings,
+  Atlas.Common.DelphiVersions.BdsVersions;
 
 type
 {$SCOPEDENUMS ON}

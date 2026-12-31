@@ -2,11 +2,11 @@
 /// Beschriftung.</summary>
 /// <remarks>
 /// Fehlertext am Zeilenende (#509), ohne VCL und Open Tools API:
-/// - Mode: editor.inlineDiagnostics (off, errors, errorsAndWarnings, all).
+/// - ModeOf: editor.inlineDiagnostics (off, errors, errorsAndWarnings, all).
 /// - Pick: je Zeile die schwerste Diagnose, die mit ihrer ersten Zeile hier
 ///   beginnt und zum Modus passt; die übrigen passenden zählen als „(+n)“.
 ///   Abblendungen (inaktive Zweige, uses-Hinweise) sind keine Befunde.
-/// - Caption: erste Zeile der Meldung, auf MaxChars gekürzt („…“), dahinter
+/// - Caption: erste Zeile der Meldung, auf cMaxChars gekürzt („…“), dahinter
 ///   „(+n)“. Ein fehlgeschlagener Test mit Details (Quelle DUnitX, an der
 ///   Assert-Zeile, #1771) zeigt stattdessen den kurzen Text daraus
 ///   („erwartet 4, erhalten 3“).
@@ -18,7 +18,7 @@
 ///   Liste „Atlas-Probleme“ (ohne Compilermeldungen) für die Statusleiste.
 /// - Next: nächster bzw. vorheriger Befund in der Datei ab der Cursorstelle,
 ///   am Ende wieder von vorn.
-/// - TypingPause: In der Cursorzeile erscheint der Text erst eine Sekunde nach
+/// - PauseOver, StillTyping: In der Cursorzeile erscheint der Text erst eine Sekunde nach
 ///   dem letzten Tastendruck.
 /// </remarks>
 unit Atlas.Plugin.Problems.InlineHints;

@@ -16,7 +16,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Findings.Contract,
-  Rules.Contract,
   Rules.Internals.Catalog;
 
 type

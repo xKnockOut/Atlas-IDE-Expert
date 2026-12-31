@@ -29,7 +29,8 @@ uses
   Atlas.Common.Mutation.Report,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Mutation.Operators;
 
 type
 {$SCOPEDENUMS ON}

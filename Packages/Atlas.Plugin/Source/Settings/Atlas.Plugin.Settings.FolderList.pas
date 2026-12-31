@@ -3,8 +3,9 @@
 /// Ordnerliste als Wert einer Einstellung (#1455), etwa debug.ownCode.folders:
 /// Ordner durch „;“ oder Zeilenumbruch getrennt, ohne Leerraum, mit „\“, ohne
 /// Trenner am Ende, jeder einmal (Groß-/Kleinschreibung egal, der erste
-/// gewinnt). Der Optionsdialog (Base) bereinigt den Text beim Speichern, die
-/// Module lesen die Liste mit Parse; keiner muss den anderen kennen.
+/// gewinnt). Verwendet nur vom Modul Debugger: Beim Speichern bereinigt sein
+/// Abschnitt der Optionsseite den Text (Atlas.IDE.Debugger.Shell.SettingsSection),
+/// Parse liest die Liste (Atlas.IDE.Debugger.Debug.Internals.OwnCode).
 /// </remarks>
 unit Atlas.Plugin.Settings.FolderList;
 

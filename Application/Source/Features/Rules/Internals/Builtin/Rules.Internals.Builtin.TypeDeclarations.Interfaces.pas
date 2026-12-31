@@ -8,8 +8,7 @@ unit Rules.Internals.Builtin.TypeDeclarations.Interfaces;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.General;
+  Rules.Contract;
 
 const
   cInterfaceDeclarationInvalidRuleId = 'interface-declaration-invalid';
@@ -34,7 +33,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,

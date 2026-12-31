@@ -1,9 +1,8 @@
 ﻿/// <summary>Echte Transparenz eines Symbols aus zwei Bildern auf Schwarz und auf Weiß.</summary>
 /// <remarks>
-/// Echte Transparenz eines Symbols, das nur auf einen deckenden Grund gemalt werden kann (Palettensymbole der IDE über
-/// INTAPalettePaintIcon). Dasselbe Symbol einmal auf Schwarz und einmal auf Weiß gemalt: Der Unterschied je Pixel ist
-/// die Durchsicht, das Bild auf Schwarz die mit der Deckkraft gewichtete Farbe. Vorher wurde auf Magenta gemalt und nur
-/// reines Magenta ausgeschnitten; halbtransparente Kanten behielten einen Pinkstich.
+/// Für Symbole, die sich nur auf einen deckenden Grund malen lassen (Palettensymbole der IDE über
+/// INTAPalettePaintIcon). Der Unterschied je Pixel ist die Durchsicht, das Bild auf Schwarz die mit der Deckkraft
+/// gewichtete Farbe. Ein Ausschneiden über eine Schlüsselfarbe ließe an halbtransparenten Kanten einen Farbstich.
 /// Pixel als BGRA in einem Cardinal (Byte 0 Blau, 1 Grün, 2 Rot, 3 Alpha), wie in einer 32-Bit-Bitmap.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.IconAlpha;
 

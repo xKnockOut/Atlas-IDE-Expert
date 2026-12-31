@@ -83,6 +83,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Common.Hotspots.Keys,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.Entities;
@@ -664,7 +665,7 @@ begin
   ABuilder.Append(cTexts[THotspotsReportText.TextX14YClass].Fmt([(cTop + cHeight - cBottom) div 2, (cTop +
     cHeight - cBottom) div 2,
     mMaxComplexity])).Append(cLineBreak);
-  // Größte Blasen zuerst, damit kleine darüber sichtbar bleiben.
+  // Vom letzten Rang zum ersten, damit die wichtigsten Klassen obenauf liegen.
   for mIndex := mCount - 1 downto 0 do
   begin
     mEntry := AEntries[mIndex];

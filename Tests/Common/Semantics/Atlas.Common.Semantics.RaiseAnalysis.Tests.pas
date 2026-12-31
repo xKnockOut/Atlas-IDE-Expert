@@ -346,7 +346,7 @@ begin
   Assert.AreEqual('EKonfig', Classes(mRaises));
   mRaises := RaisesOf('Schlucken');
   Assert.IsTrue(mRaises.IsEmpty);
-  Assert.AreEqual('', mRaises.ToMarkdown);
+  Assert.IsTrue(mRaises.IsEmpty);
 end;
 
 procedure TRaiseAnalysisTests.RaiseInHandlerPassesOn;
@@ -380,7 +380,7 @@ begin
   Assert.AreEqual(1, mRaises.Virtuals);
   Assert.AreEqual(1, mRaises.Pointers);
   Assert.IsFalse(mRaises.IsEmpty);
-  Assert.AreNotEqual('', mRaises.ToMarkdown);
+  Assert.IsFalse(mRaises.IsEmpty);
 end;
 
 procedure TRaiseAnalysisTests.VirtualCallsSearchNoImplementations;

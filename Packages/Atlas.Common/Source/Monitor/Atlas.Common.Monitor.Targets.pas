@@ -21,7 +21,7 @@ type
   TMonitorTarget = record
     Path: string;
     Enabled: Boolean;
-    /// <summary>Art nach der Endung; ohne Endung ein Ordner.</summary>
+    /// <summary>Art nach der Endung; ohne bekannte Endung ein Ordner.</summary>
     function Kind: TMonitorTargetKind;
     /// <summary>Art (Ordner, Projekt, Projektgruppe, Datei) in der aktuellen Sprache.</summary>
     function KindText: string;

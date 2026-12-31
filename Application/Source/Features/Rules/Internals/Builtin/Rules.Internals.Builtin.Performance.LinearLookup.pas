@@ -10,8 +10,8 @@
 ///   Rumpfs vor der Suche; in einem Zweig zählt sie nicht, #3869) und wenn die Größe der Liste selbst begrenzt ist
 ///   (&lt;Liste>.Count &lt; Konstante in der Bedingung des umschließenden if oder while, die Suche im Bedingungs- oder
 ///   then-Teil; Konstanten der Unit oder der Klasse). Die Laufvariable der wachsenden for-Schleife begrenzt ebenso,
-///   wenn die Schleife höchstens ein Add je Runde macht und die Grenze eine benannte Konstante oder ein Literal bis
-///   1000 ist (#3869); andere Zähler bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
+///   wenn die Schleife höchstens ein Add je Runde macht und die Grenze eine benannte Konstante oder ein Literal mit
+///   einem Wert bis 1000 ist (#3869; Konstanten ohne auswertbaren Wert zählen immer); andere Zähler bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
 ///   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
 /// </remarks>
 unit Rules.Internals.Builtin.Performance.LinearLookup;
@@ -259,7 +259,8 @@ end;
 
 // Grenze für den Schleifenindex (#3869): Eine Konstante, die mindestens so groß ist wie die Zahl der Runden,
 // begrenzt nichts (mZahl < 1000000). Die Zahl der Runden ist unbekannt; als Begrenzung zählen daher nur benannte
-// Konstanten (cTopCount, ausdrücklich als Obergrenze gedacht) und Literale bis cSmallIndexBound.
+// Konstanten (cTopCount, ausdrücklich als Obergrenze gedacht) und Literale mit einem Wert bis cSmallIndexBound;
+// Konstanten ohne auswertbaren Wert zählen immer.
 function TLinearLookupCheck.IsSmallConstant(ANode: TSyntaxNode): Boolean;
 var
   mValue: Int64;

@@ -15,7 +15,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Editing.Contract.EditorCommands,
-  Editing.Internals.EditorOptions;
+  Editing.Internals.EditorOptions,
+  Editing.Internals.QualifiedNames.Protocol;
 
 type
   /// <summary>Was die Befehle am Editor vom Host brauchen.</summary>
@@ -56,6 +57,9 @@ type
   /// <summary>Textbefehle: qualifizierte Namen, Einrückung beim Tippen, gelernte Vorschläge, Einfügen als
   /// Delphi-Typen.</summary>
   TEditingTextCommands = class(TEditingEditorCommandsBase)
+  public const
+    /// <summary>Befehl qualifizierte Namen, für executeCommandProvider.</summary>
+    cQualifiedNameCommand = TQualifiedNamesProtocol.cCommand;
   private
     /// <summary>Befehl qualifizierte Namen.</summary>
     function RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
@@ -80,7 +84,6 @@ implementation
 
 uses
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Semantics.QualifiedNames,
   Editing.Internals.LearnedSuggestions,
   Editing.Internals.LearnedSuggestions.Protocol,
   Editing.Internals.MethodOrder,
@@ -165,8 +168,8 @@ end;
 
 function TEditingTextCommands.RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TQualifiedNames.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit, FServices.Namespaces(),
-    AArguments);
+  Result := TQualifiedNamesProtocol.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit,
+    FServices.Namespaces(), AArguments);
 end;
 
 function TEditingTextCommands.RunSmartIndent(const AArguments: TJSONArray): TJSONValue;
@@ -210,7 +213,7 @@ end;
 
 procedure TEditingTextCommands.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
 begin
-  ARegistrar.RegisterConcurrent(TQualifiedNames.cCommand, RunQualifiedNames);
+  ARegistrar.RegisterConcurrent(TQualifiedNamesProtocol.cCommand, RunQualifiedNames);
   ARegistrar.RegisterConcurrent(TSmartIndentProtocol.cCommand, Checked(RunSmartIndent));
   ARegistrar.RegisterConcurrent(TLearnedSuggestionsProtocol.cSuggestCommand, Checked(RunSuggestNext));
   ARegistrar.RegisterConcurrent(TLearnedSuggestionsProtocol.cListCommand, RunLearnedPatterns);

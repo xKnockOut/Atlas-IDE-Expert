@@ -32,7 +32,7 @@
 /// Ohne Projektdateien (Projekt noch nicht geladen) schreibt der Befehl nichts
 /// und antwortet mit einem Fehler, damit keine leere Baseline entsteht.
 /// Der Arbeitsbereich liest die neue Datei beim nächsten Prüfen selbst
-/// (Zeitstempel); OnWritten stößt die Neuprüfung der offenen Dokumente an.
+/// (Zeitstempel); Written stößt die Neuprüfung der offenen Dokumente an.
 /// Dateizugriffe und Prüfung kommen von außen (Tests ohne Platte und Server).</remarks>
 unit Lsp.Providers.Baseline;
 

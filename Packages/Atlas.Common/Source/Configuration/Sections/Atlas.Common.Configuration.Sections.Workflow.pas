@@ -1,5 +1,5 @@
-﻿/// <summary>Leser der Abschnitte von atlas.json zum Arbeitsablauf (tasks, issues, vcs, build); der Server prüft und
-/// reicht sie als Text weiter.</summary>
+﻿/// <summary>Leser der Abschnitte von atlas.json zum Arbeitsablauf (tasks, issues, vcs, build, deployment); der Server
+/// prüft und reicht sie als Text weiter.</summary>
 /// <remarks>
 /// Abschnitte von atlas.json zum Arbeitsablauf: tasks (Aufgaben mit Muster),
 /// issues (Tracker-Verbindungen, Zuordnungen, Abfragen), vcs

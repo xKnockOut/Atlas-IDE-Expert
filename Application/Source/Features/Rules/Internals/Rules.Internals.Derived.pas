@@ -123,6 +123,7 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.TextDocument,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.UnitNames,
   Rules.Internals.Trees;
 
 const
@@ -273,7 +274,7 @@ begin
     mIndex := TIndexExtractor.Extract(AContext.Tree, '');
     // Namenstabelle (wird erst beim ersten SymbolsNamed gebaut): Ohne sie sucht jede Regel je Name linear über
     // alle Symbole der Datei, je Methode also quadratisch.
-    mIndex.PrepareNames;
+    TUnitNames.Prepare(mIndex);
   end;
   ACache.Put(cKeyUnitIndex, TRuleDerivedValue<TUnitIndex>.Create(mIndex));
   Result := mIndex;

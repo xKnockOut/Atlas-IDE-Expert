@@ -38,6 +38,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Names,
   Atlas.Common.Projects.Paths;
 
 type

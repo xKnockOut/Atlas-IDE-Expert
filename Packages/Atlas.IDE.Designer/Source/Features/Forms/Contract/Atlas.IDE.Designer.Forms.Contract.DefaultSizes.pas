@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.DefaultSizes: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.DefaultSizes (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.DefaultSizes;
 
 interface
@@ -67,8 +64,8 @@ type
 
   /// <summary>Logik von TAtlasDefaultSizes für das Hosting.</summary>
   IAtlasDefaultSizes = interface
-    /// <summary>Tabelle aus dem Text; unbrauchbare Einträge fallen weg.</summary>
     ['{BC4A773C-A297-4BF2-8A25-E45706FF0E2B}']
+    /// <summary>Tabelle aus dem Text; unbrauchbare Einträge fallen weg.</summary>
     function Parse(const AText: string): TArray<TAtlasSizeEntry>;
     /// <summary>Tabelle AEntries als Text „Klasse=Breite,Höhe; …“.</summary>
     function ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
@@ -81,13 +78,14 @@ type
     function Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
     /// <summary>Häufigste Größe je Klasse, Klassen in der Reihenfolge des ersten Auftretens.</summary>
     function Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
+    /// <summary>AOld mit den Einträgen von ANew; Klassen aus ANew ersetzen die alten.</summary>
+    function Merge(const AOld, ANew: TArray<TAtlasSizeEntry>): TArray<TAtlasSizeEntry>;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  System.Math;
+  System.SysUtils;
 
 
 { TAtlasSizeValue }

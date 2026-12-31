@@ -10,7 +10,7 @@
 ///   - ClassEdits: Abschnitt, Kommentar "{ IExporter }" und Deklaration vor dem "end" der Klasse. Alle Einfügungen
 ///     eines Interfaces stehen an derselben Stelle; Merge fasst sie zu einer Änderung zusammen und lässt
 ///     doppelte Abschnitte und Kommentare weg.
-///   - DeclarationOf, HeaderAncestors, SubstituteWords, GenericName: Deklarationstext, Vorfahrenliste aus dem
+///   - DeclarationOf, HeaderAncestors: Deklarationstext, Vorfahrenliste aus dem
 ///     Quelltext und Typargumente generischer Interfaces, für Vervollständigung und /intf gleich.</remarks>
 unit Atlas.Common.Pascal.InterfaceStubs;
 
@@ -54,7 +54,7 @@ type
     /// <summary>Fasst Änderungen mit gleichem Bereich zusammen: Texte in der Reihenfolge des ersten Auftretens,
     /// gleiche Texte nur einmal. Bereiche bleiben in der Reihenfolge ihres ersten Auftretens.</summary>
     class function Merge(const AEdits: TArray<TTextEdit>): TArray<TTextEdit>; static;
-    /// <summary>Deklaration von ARange; über mehr als MaxLines Zeilen (Klassen, Records) nur die erste.</summary>
+    /// <summary>Deklaration von ARange; über mehr als cMaxLines Zeilen (Klassen, Records) nur die erste.</summary>
     class function DeclarationOf(const ALines: TArray<string>; const ARange: TTextRange): string; static;
     /// <summary>Vorfahrenliste der Klasse ab Zeile AStartLine wie im Quelltext, samt Typargumenten
     /// ("TInterfacedObject", "IComparer&lt;TKunde&gt;"); nil, wenn kein "class(" folgt (#466).</summary>

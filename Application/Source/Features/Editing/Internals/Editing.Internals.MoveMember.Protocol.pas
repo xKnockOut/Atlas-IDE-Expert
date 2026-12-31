@@ -84,7 +84,7 @@ uses
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.MoveMember,
   Editing.Internals.MoveClass,
   Atlas.Common.JsonRpc.Positions,

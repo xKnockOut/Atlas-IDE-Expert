@@ -261,13 +261,10 @@ type
     UsagesOffloaded: Boolean;
     /// <summary>Folgemuster der Unit (#1890); nur Projekt-Units, Bibliotheken bleiben leer.</summary>
     Patterns: TArray<TIndexFollowPattern>;
-    /// <summary>Nachschlagetabelle der Namen; nil, solange PrepareNames nicht lief.</summary>
+    /// <summary>Nachschlagetabelle der Namen; nil, solange TUnitNames.Prepare nicht lief.</summary>
     NameTable: IUnitNameTable;
     /// <summary>Datei, in der ASymbol steht: seine Include-Datei (#500), sonst FileName.</summary>
     function SymbolFile(const ASymbol: TIndexSymbol): string;
-    /// <summary>Legt die Nachschlagetabelle für die aktuellen Symbols an (aufgebaut wird sie beim ersten
-    /// SymbolsNamed); nach jeder Änderung an Symbols erneut aufrufen.</summary>
-    procedure PrepareNames;
     /// <summary>Positionen der Symbole mit dem Namen AName in Symbols, aufsteigend; ohne passende
     /// Tabelle linear gesucht.</summary>
     function SymbolsNamed(const AName: string): TArray<Integer>;
@@ -520,9 +517,6 @@ type
     procedure Leave;
   end;
 
-/// <summary>Schlüsselwort der Sichtbarkeit: "public", "published", "strict protected" …</summary>
-function VisibilityKeyword(AVisibility: TIndexVisibility): string;
-
 implementation
 
 { TIndexDependentRule }
@@ -540,124 +534,6 @@ begin
   Result.State := AState;
   Result.Units := AUnits;
   Result.Names := ANames;
-end;
-
-
-function VisibilityKeyword(AVisibility: TIndexVisibility): string;
-begin
-  case AVisibility of
-    TIndexVisibility.Published:
-      Result := 'published';
-    TIndexVisibility.Protected:
-      Result := 'protected';
-    TIndexVisibility.StrictProtected:
-      Result := 'strict protected';
-    TIndexVisibility.Private:
-      Result := 'private';
-    TIndexVisibility.StrictPrivate:
-      Result := 'strict private';
-  else
-    Result := 'public';
-  end;
-end;
-
-type
-  TUnitNameTable = class(TInterfacedObject, IUnitNameTable)
-  private
-    FSymbols: TArray<TIndexSymbol>;
-    // Name (groß) → erste Stelle; FNext verkettet die weiteren Stellen gleichen Namens
-    // aufsteigend (-1 = Ende). Spart je Name ein eigenes Array.
-    FFirst: TDictionary<string, Integer>;
-    FNext: TArray<Integer>;
-    procedure Build;
-  public
-    constructor Create(const ASymbols: TArray<TIndexSymbol>);
-    destructor Destroy; override;
-    function Positions(const ASymbols: TArray<TIndexSymbol>; const AName: string;
-      out APositions: TArray<Integer>): Boolean;
-  end;
-
-{ TUnitNameTable }
-
-constructor TUnitNameTable.Create(const ASymbols: TArray<TIndexSymbol>);
-begin
-  inherited Create;
-  FSymbols := ASymbols;
-end;
-
-destructor TUnitNameTable.Destroy;
-begin
-  FFirst.Free;
-  inherited;
-end;
-
-procedure TUnitNameTable.Build;
-var
-  mFirst: TDictionary<string, Integer>;
-  mPosition, mHead: Integer;
-  mKey: string;
-begin
-  mFirst := TDictionary<string, Integer>.Create;
-  SetLength(FNext, Length(FSymbols));
-  // Von hinten verketten, damit die Kette aufsteigend läuft; Zugriff über den Index, damit
-  // die Symbol-Records nicht kopiert werden.
-  for mPosition := High(FSymbols) downto 0 do
-  begin
-    mKey := UpperCase(FSymbols[mPosition].Name);
-    if not mFirst.TryGetValue(mKey, mHead) then
-    begin
-      mHead := -1;
-    end;
-    FNext[mPosition] := mHead;
-    mFirst.AddOrSetValue(mKey, mPosition);
-  end;
-  mFirst.TrimExcess;
-  FFirst := mFirst;
-end;
-
-function TUnitNameTable.Positions(const ASymbols: TArray<TIndexSymbol>; const AName: string;
-  out APositions: TArray<Integer>): Boolean;
-var
-  mPosition, mCurrent, mCount: Integer;
-begin
-  APositions := nil;
-  if Pointer(ASymbols) <> Pointer(FSymbols) then
-  begin
-    Exit(False);
-  end;
-  if FFirst = nil then
-  begin
-    TMonitor.Enter(Self);
-    try
-      if FFirst = nil then
-      begin
-        Build;
-      end;
-    finally
-      TMonitor.Exit(Self);
-    end;
-  end;
-  Result := True;
-  if not FFirst.TryGetValue(UpperCase(AName), mPosition) then
-  begin
-    Exit;
-  end;
-  mCount := 0;
-  mCurrent := mPosition;
-  while mCurrent >= 0 do
-  begin
-    Inc(mCount);
-    mCurrent := FNext[mCurrent];
-  end;
-  SetLength(APositions, mCount);
-  mCount := 0;
-  mCurrent := mPosition;
-  while mCurrent >= 0 do
-  begin
-    APositions[mCount] := mCurrent;
-    Inc(mCount);
-    mCurrent := FNext[mCurrent];
-  end;
 end;
 
 { TIndexUsage }
@@ -716,11 +592,6 @@ begin
   begin
     Result := FileName;
   end;
-end;
-
-procedure TUnitIndex.PrepareNames;
-begin
-  NameTable := TUnitNameTable.Create(Symbols);
 end;
 
 function TUnitIndex.SymbolsNamed(const AName: string): TArray<Integer>;

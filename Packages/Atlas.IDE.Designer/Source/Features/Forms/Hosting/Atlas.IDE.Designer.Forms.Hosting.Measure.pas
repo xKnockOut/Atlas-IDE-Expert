@@ -57,7 +57,8 @@ type
     procedure Hide;
     /// <summary>Zeigt AMarks über ARoot.</summary>
     procedure Show(ARoot: TWinControl; const AMarks: TArray<TAtlasMeasureMark>);
-    /// <summary>Linien beim Ziehen: Abstand zum Anfang des Zugs.</summary>
+    /// <summary>Linien beim Ziehen: Abstände zu den Nachbarn und zum Innenrand, bei Größenänderung dazu
+    /// die Größe.</summary>
     function DragMarks(ARoot: TWinControl; const AControls: TArray<TControl>; ALeftDown: Boolean;
       out AMarks: TArray<TAtlasMeasureMark>): Boolean;
     /// <summary>Linien mit Alt: Abstände zum Steuerelement unter der Maus.</summary>
@@ -68,7 +69,7 @@ type
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn beide Anzeigen aus sind.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
-    /// <summary>Klick auf den Knopf: Anzeige für die Sitzung an bzw. aus.</summary>
+    /// <summary>Klick auf den Knopf: Anzeige an bzw. aus, auch über Neustarts hinweg.</summary>
     procedure Toggle;
     /// <summary>Übernimmt die Farben des IDE-Themas.</summary>
     procedure ApplyTheme;
@@ -192,7 +193,7 @@ begin
   end;
 end;
 
-/// <summary>Marke „B × H“ unter dem Bezug, mit gleicher Breite bzw. Höhe eines Nachbarn.</summary>
+/// <summary>Marke „B × H“ in der Mitte des Bezugs, mit gleicher Breite bzw. Höhe eines Nachbarn.</summary>
 function SizeMark(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
   const AScale: TAtlasDesignScale): TAtlasMeasureMark;
 var

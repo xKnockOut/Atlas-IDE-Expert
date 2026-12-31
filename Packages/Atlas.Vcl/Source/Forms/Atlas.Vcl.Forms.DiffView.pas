@@ -17,7 +17,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasUndoDiffView = class(TAtlasDialog)
@@ -40,9 +41,11 @@ type
     /// <summary>Rollt zur Zeile ALine (0-basiert) mit einigen Zeilen davor und markiert sie; ohne die Zeile bleibt
     /// der Anfang stehen.</summary>
     procedure ShowLine(ALine: Integer);
-    /// <summary>Schreibgeschütztes Feld mit den Zeilen des Unterschieds; gehört dem Fenster.</summary>
+    /// <summary>Schreibgeschütztes Feld mit den Zeilen des Unterschieds (für Tests); gehört dem Fenster.</summary>
+    [TestSeam]
     property Lines: TMemo read FLines;
-    /// <summary>Knopf „Schließen“; gehört dem Fenster.</summary>
+    /// <summary>Knopf „Schließen“ (für Tests); gehört dem Fenster.</summary>
+    [TestSeam]
     property CloseButton: TButton read FClose;
   end;
 

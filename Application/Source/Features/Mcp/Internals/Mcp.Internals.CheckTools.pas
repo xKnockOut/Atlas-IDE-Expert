@@ -74,6 +74,7 @@ uses
   Atlas.Common.Todos.Keywords,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Names,
   Atlas.Text.Names;
 
 {$SCOPEDENUMS ON}

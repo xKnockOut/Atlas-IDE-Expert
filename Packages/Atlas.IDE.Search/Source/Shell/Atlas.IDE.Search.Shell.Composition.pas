@@ -1,8 +1,8 @@
 ﻿/// <summary>Komposition des Moduls Suche: meldet das Modul an und stellt seine Teile über den Scope bereit.</summary>
 /// <remarks>
-/// Modul Suche (#1455): einzige Unit, die die Atlas-Suche (#877,
+/// Modul Suche (#1455): setzt die Atlas-Suche (#877,
 /// #878, Ersetzen #893), „Units suchen“ (#777, Unit verwenden und Formulare
-/// #786) und das Fenster „Atlas-Abfrage“ (#1351) einbindet. Sie meldet in ihrer
+/// #786) und das Fenster „Atlas-Abfrage“ (#1351) zusammen (Teile in Atlas.IDE.Search.Shell.*). Sie meldet in ihrer
 /// Initialisierung das Modul „atlas.search“ (Modulschalter search, #1454) bei
 /// der Registry von Base an und stellt über dessen Scope bereit:
 /// - die Teile Search, UnitSearch und Query der Feature-Tabelle,
@@ -33,7 +33,6 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Search.Find.Hosting.Settings,
-  Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.SettingsSection,
   Atlas.IDE.Search.Shell.Texts,
   Atlas.Text.Product.Version,
@@ -43,7 +42,6 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
-  System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   System.JSON,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Editor.ExitPoints,
@@ -60,19 +58,10 @@ uses
   Atlas.IDE.Search.Shell.OutputSource,
   Atlas.IDE.Search.UnitSearch.Hosting.Settings;
 
-const
-  /// <summary>Werte der Suchleiste (#2607): beim Tippen lieber kein Treffer als die IDE aufhalten; der Server
-  /// rechnet je Text nur Millisekunden.</summary>
-  cValueTimeoutMs = 2000;
-  cValueCommand = 'atlas.server.findValue';
-
 var
   GScope: IAtlasModuleScope;
   GSearchStarted: Boolean;
   GUnitSearchStarted: Boolean;
-  /// <summary>search.valueSystemColors (#2607), im Hauptthread gelesen: Die Suche über Dateien fragt aus ihrem
-  /// eigenen Thread und liest die Einstellungen dort nicht.</summary>
-  GValueSystemColors: Boolean;
 
 { Gemeinsam }
 
@@ -98,35 +87,21 @@ begin
   Result := TAtlasIdeExitPoints.TryJump(ABackward);
 end;
 
-/// <summary>atlas.server.findValue (#2607) am laufenden Server (startet keinen); '' ohne Server oder Antwort. Aus
-/// jedem Thread: Die Suche über Dateien fragt aus ihrem eigenen.</summary>
-function ValueAnswer(const AValue, AText: string; AWithText: Boolean): string;
+/// <summary>Befehl für die Suche nach Werten (#2607) am laufenden Server (startet keinen); '' ohne Server oder
+/// Antwort. Aus jedem Thread: Die Suche über Dateien fragt aus ihrem eigenen.</summary>
+function ValueAnswer(const ACommand: string; AArguments: TJSONArray; ATimeoutMs: Cardinal): string;
 var
   mSession: TLspSession;
-  mArgument: TJSONObject;
-  mArguments: TJSONArray;
   mAnswer: TJSONValue;
 begin
   Result := '';
-  if TThread.CurrentThread.ThreadID = MainThreadID then
-  begin
-    GValueSystemColors := TAtlasSearchShellSettings.Current.SearchValueSystemColors;
-  end;
   mSession := TAtlasIdeHost.RunningSession;
   if (mSession = nil) or not mSession.Initialized then
   begin
+    AArguments.Free;
     Exit;
   end;
-  mArgument := TJSONObject.Create;
-  mArgument.AddPair('value', AValue);
-  mArgument.AddPair('systemColors', TJSONBool.Create(GValueSystemColors));
-  if AWithText then
-  begin
-    mArgument.AddPair('text', AText);
-  end;
-  mArguments := TJSONArray.Create;
-  mArguments.AddElement(mArgument);
-  mAnswer := mSession.ExecuteCommand(cValueCommand, mArguments, cValueTimeoutMs);
+  mAnswer := mSession.ExecuteCommand(ACommand, AArguments, ATimeoutMs);
   try
     if mAnswer <> nil then
     begin
@@ -289,7 +264,7 @@ begin
   TAtlasIdeSearch.ThemeChanged;
 end;
 
-/// <summary>Was die Modulklasse von den Features aufruft.</summary>
+/// <summary>Beschriftungen der Befehle und Menüs für die Modulklasse.</summary>
 function ModuleCaptions: TAtlasSearchModuleCaptions;
 begin
   Result := Default(TAtlasSearchModuleCaptions);
@@ -307,6 +282,7 @@ begin
   Result.OutputCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.OutputCommand);
 end;
 
+/// <summary>Was die Modulklasse von den Features aufruft.</summary>
 function ModuleParts: TAtlasSearchModuleParts;
 begin
   Result := Default(TAtlasSearchModuleParts);
@@ -342,7 +318,7 @@ end;
 
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  // Wie bisher mit den Editorbefehlen ab dem abgesicherten Start; ihre Einstellungen prüfen die Teile selbst.
+  // Mit den Editorbefehlen ab dem abgesicherten Start; ihre Einstellungen prüfen die Teile selbst.
   Result := [
     TAtlasFeaturePart.AtLevel('Search', TAtlasSafeLevel.Safe, SearchStarted, StartSearch, StopSearch),
     TAtlasFeaturePart.AtLevel('UnitSearch', TAtlasSafeLevel.Safe, UnitSearchStarted, StartUnitSearch,

@@ -7,11 +7,12 @@
 ///   for … in (Variable, Sammlung), case (Selektor und gewählter Zweig) und with
 ///   (nur als Hinweis).
 /// Argumente: [uri, line, depth] (Zeile ab 0, depth 1–10, Vorgabe 3).
-/// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "character": 2,
-///   "branch": "else", "parts": [{"kind": "and", "operator": "and", "text": "A and B",
+/// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "startLine": 11,
+///   "character": 2, "branch": "else", "parts": [{"kind": "and", "operator": "and", "text": "A and B",
 ///   "parent": -1, "call": false, "line": 12, "character": 5}, …]}]}
 /// line ist die Zeile, an deren Ende das Plugin die Werte zeigt: das Ende der
 /// Bedingung (bei repeat die until-Zeile, bei for die Zeile mit do).
+/// startLine und character sind der Anfang der Anweisung; descending ist nur bei for … downto true.
 /// parts ist der Baum der Bedingung in Vorordnung (parent -1 = Wurzel):
 ///   and, or, xor (Glieder gleicher Art zusammengefasst), not, compare
 ///   (=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=, in, not in, is, is not; die beiden Seiten als
@@ -134,7 +135,7 @@ type
     class function PartToJson(const APart: TLspConditionPart): TJSONObject; static;
     /// <summary>Antwort (format 1) mit den Blöcken und ihren Teilen; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const ABlocks: TLspEnclosingBlocks): TJSONObject; static;
-    /// <summary>ADepth auf 1–MaxDepth begrenzt; 0 und weniger = DefaultDepth.</summary>
+    /// <summary>ADepth auf 1–cMaxDepth begrenzt; 0 und weniger = cDefaultDepth.</summary>
     class function ClampDepth(ADepth: Integer): Integer; static;
   end;
 

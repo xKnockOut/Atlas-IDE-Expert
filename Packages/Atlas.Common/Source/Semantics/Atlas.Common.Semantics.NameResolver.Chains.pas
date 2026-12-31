@@ -138,7 +138,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Pascal.Lexer,
   Atlas.Text.Names;
 

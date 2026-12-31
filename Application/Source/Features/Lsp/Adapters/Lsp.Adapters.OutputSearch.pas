@@ -37,7 +37,7 @@ type
     Sites: Boolean;
     /// <summary>Eigene Ausgabe-Routinen aus outputRoutines, getrimmt, ohne leere.</summary>
     OutputRoutines: TArray<string>;
-    /// <summary>Anfrage aus dem ersten Argument (Objekt mit text, line, limit, outputRoutines); limit fehlt oder
+    /// <summary>Anfrage aus dem ersten Argument (Objekt mit text, limit, outputRoutines); limit fehlt oder
     /// kleiner 1 ergibt cDefaultLimit, höchstens cMaxLimit.</summary>
     class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
   end;

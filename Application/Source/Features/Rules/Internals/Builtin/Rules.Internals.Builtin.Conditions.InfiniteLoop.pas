@@ -24,7 +24,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Rules.Internals.Derived,
   System.SysUtils,
   System.Generics.Collections,

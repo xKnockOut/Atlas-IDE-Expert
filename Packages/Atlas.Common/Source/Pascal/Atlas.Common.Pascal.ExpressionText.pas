@@ -86,7 +86,7 @@ type
     /// <summary>Mindestvorrang, den ein Ersatz für ANode an seiner Stelle braucht, damit er ohne Klammern
     /// dasselbe bedeutet (siehe TExpressionPart.AtLeast): Operand eines Operators, Empfänger eines Aufrufs,
     /// Indexzugriffs oder Mitglieds, Bedingung oder Wert vor else eines Bedingungsausdrucks; sonst (Bedingung einer
-    /// Anweisung, Argument, Klammer, Wert nach else) PrecedenceIfExpr.</summary>
+    /// Anweisung, Argument, Klammer, Wert nach else) cPrecedenceIfExpr.</summary>
     class function ContextPrecedence(ANode: TSyntaxNode): Integer; static;
   end;
 

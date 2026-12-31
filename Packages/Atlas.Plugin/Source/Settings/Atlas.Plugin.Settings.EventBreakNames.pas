@@ -1,10 +1,10 @@
 ﻿/// <summary>Häufige Ereignisse für debug.breakOnNextEvent.excluded: Vorgabe, Zerlegen und Normalisieren.</summary>
 /// <remarks>
 /// Liste der häufigen Ereignisse für debug.breakOnNextEvent.excluded (#856):
-/// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
-/// der Parser ohne den Debug-Kern auskommt (wie
-/// Atlas.Plugin.Settings.VisualizerKinds); die Auswahl der Handler rechnet
-/// Atlas.IDE.Debugger.Debug.Internals.EventBreak.
+/// Vorgabe, Zerlegen und Normalisieren. Verwendet nur vom Modul Debugger:
+/// Bereinigt wird die Liste beim Laden (Atlas.IDE.Debugger.Debug.Hosting.Settings)
+/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Shell.SettingsSection);
+/// die Auswahl der Handler rechnet Atlas.IDE.Debugger.Debug.Internals.EventBreak.
 /// </remarks>
 unit Atlas.Plugin.Settings.EventBreakNames;
 

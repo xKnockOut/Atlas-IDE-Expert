@@ -21,14 +21,16 @@ unit Atlas.Linux.Documents.AtomicReplace;
 interface
 
 uses
-  Atlas.Common.Documents.AtomicFile;
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Text.TestSeam;
 
 type
   TLinuxAtomicReplace = record
   public
     /// <summary>Trägt Keep in TAtomicFile.Keeper ein.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt es wieder heraus.</summary>
+    /// <summary>Nimmt es wieder heraus (für Tests).</summary>
+    [TestSeam]
     class procedure Uninstall; static;
     /// <summary>Überträgt Modus, Besitzer, Gruppe und erweiterte Attribute von ATarget auf ASource und sagt, wie
     /// ATarget zu ersetzen ist; ohne ATarget Replaceable.</summary>

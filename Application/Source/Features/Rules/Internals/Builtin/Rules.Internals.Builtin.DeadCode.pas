@@ -150,6 +150,7 @@ procedure RegisterDeadCodeRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Rules.Internals.ProjectKinds,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,

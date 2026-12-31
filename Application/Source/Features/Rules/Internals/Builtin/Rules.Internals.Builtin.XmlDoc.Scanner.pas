@@ -1,6 +1,6 @@
-﻿/// <summary>Strenger XML-Scanner der Regel xmldoc-mismatch für ///-Blöcke.</summary>
+﻿/// <summary>Strenger XML-Scanner der Regeln xmldoc-mismatch und xmldoc-inheritdoc für ///-Blöcke.</summary>
 /// <remarks>
-/// Strenger XML-Scanner der Regel xmldoc-mismatch (#979): zerlegt das XML eines
+/// Strenger XML-Scanner der Regeln xmldoc-mismatch (#979) und xmldoc-inheritdoc: zerlegt das XML eines
 /// ///-Blocks nach XML 1.0 in Elemente und meldet Verstöße mit Korrektur
 /// ("&lt;" und "&amp;" ohne gültiges Tag bzw. Entität, unbekannte Entität, Attributwert
 /// ohne Anführungszeichen, nicht geschlossene und überzählige Endtags). Nach

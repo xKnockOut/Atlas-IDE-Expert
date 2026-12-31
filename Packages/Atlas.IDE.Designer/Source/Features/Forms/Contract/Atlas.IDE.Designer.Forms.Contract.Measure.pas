@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Measure: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Measure (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Measure;
 
 interface
@@ -47,9 +44,9 @@ type
 
   /// <summary>Logik von TAtlasMeasure für das Hosting.</summary>
   IAtlasMeasure = interface
+    ['{D595AA47-77A0-4243-B812-72086EB0B6B4}']
     /// <summary>Bis zu vier Linien von ASubject zu den nächsten Nachbarn in ASiblings (ohne den Bezug selbst) bzw. zum
     /// Innenrand AInner. Linien mit negativem Abstand (Überlappung) entfallen.</summary>
-    ['{D595AA47-77A0-4243-B812-72086EB0B6B4}']
     function Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
       const AInner: TRect): TArray<TAtlasMeasureLine>;
     /// <summary>Breite, Höhe und Geschwister gleicher Größe.</summary>
@@ -64,11 +61,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasMeasureItem }
 

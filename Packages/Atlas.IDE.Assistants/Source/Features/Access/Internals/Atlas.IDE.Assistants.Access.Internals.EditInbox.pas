@@ -15,7 +15,7 @@
 ///   &lt;id&gt;.result.json  {"applied": true|false, "reason": "...", "notOpen": true, "held": true}
 /// Gegenstück im MCP-Server: Mcp.Internals.IdeEdits. Welche Dateien offen
 /// sind, steht unter "open" in editor-dirty-&lt;pid&gt;.json (TAtlasDirtyExport).
-/// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
+/// Finden, Übernehmen und Antworten teilt er mit den anderen Eingängen
 /// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Internals.Inbox).</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.EditInbox;
 

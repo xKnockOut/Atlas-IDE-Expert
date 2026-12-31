@@ -14,9 +14,9 @@
 /// Namens im interface einer Unit, deren Typ dieselbe Unit als Klasse deklariert (Sicherheit mittel).
 /// Still bei Verweisen auf das eigene Formular, auf eigene Komponenten (eingebettete Rahmen: Frame11.Button1)
 /// und auf Module, deren Unit weder .dpr noch Index kennen. Gemeldet wird in der Unit am Feld der
-/// Komponente, die den Verweis hält, sonst an der Formularklasse; die Zeile der Formulardatei steht als
-/// weitere Stelle dabei. Korrektur: die Unit ins implementation-uses aufnehmen, wie es die IDE anbietet.
-/// Angemeldet wird die Regel mit den übrigen Formularregeln in RegisterFormRules (Builtin.Forms).
+/// Komponente, die den Verweis hält, sonst an der Formularklasse; bei hoher Sicherheit steht die Zeile der
+/// Formulardatei als weitere Stelle dabei. Korrektur: die Unit ins implementation-uses aufnehmen, wie es die IDE
+/// anbietet. Angemeldet wird die Regel mit den übrigen Formularregeln in RegisterFormRules (Builtin.Forms).
 /// </remarks>
 unit Rules.Internals.Builtin.FormReferences;
 

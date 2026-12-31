@@ -3,7 +3,7 @@
 /// <remarks>
 /// Rückrufe und Schalter der Vervollständigung, die die Komposition setzt (Einstellungen je Dokument, Lesen von
 /// Dateien, Benachrichtigungen, Angebote aus anderen Teilen des Servers). Teil der Vervollständigung
-/// (Lsp.Adapters.Completion); die Fälle der Vervollständigung lesen sie über TCompletionAnswer.Hooks.</remarks>
+/// (Lsp.Adapters.Completion); die Fälle der Vervollständigung lesen sie über TLspCompletionAnswer.Hooks.</remarks>
 unit Lsp.Internals.Completion.Hooks;
 
 interface
@@ -15,7 +15,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Pascal.PostfixTemplates,
+  Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.ConditionalSymbols,
   Atlas.Common.Completion.Request,
   Lsp.Internals.Completion.Names,

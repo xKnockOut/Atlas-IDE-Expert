@@ -53,6 +53,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Mutation.Operators,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TreeCache;

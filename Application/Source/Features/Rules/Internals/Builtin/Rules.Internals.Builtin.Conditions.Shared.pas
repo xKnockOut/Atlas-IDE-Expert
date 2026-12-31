@@ -105,10 +105,10 @@ function OwnReceiver(ANode: TSyntaxNode): Boolean;
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Common.Pascal.SyntaxNodes,
   Rules.Internals.Builtin.Conditions.Values,
   Rules.Internals.Builtin.Conditions.Jumps,
   System.Generics.Collections;
@@ -294,31 +294,6 @@ begin
   end;
 end;
 
-/// <summary>Kommt im Teilbaum ARoot der Bezeichner AName vor?</summary>
-function MentionsName(ARoot: TSyntaxNode; const AName: string): Boolean;
-var
-  mAt: Integer;
-  mInner: TSyntaxNode;
-  mStack: TStack<TSyntaxNode>;
-begin
-  Result := False;
-  mStack := TStack<TSyntaxNode>.Create;
-  try
-    mStack.Push(ARoot);
-    while (mStack.Count > 0) and not Result do
-    begin
-      mInner := mStack.Pop;
-      Result := (mInner.Kind = TSyntaxKind.Identifier) and SameText(mInner.Name, AName);
-      for mAt := 0 to mInner.ChildCount - 1 do
-      begin
-        mStack.Push(mInner[mAt]);
-      end;
-    end;
-  finally
-    mStack.Free;
-  end;
-end;
-
 /// <summary>Bedingung von if, case, while, repeat und Bedingungsausdruck; nil bei anderen Knoten.</summary>
 function BranchCondition(ANode: TSyntaxNode): TSyntaxNode;
 begin
@@ -357,7 +332,7 @@ begin
     begin
       mNode := mPending.Pop;
       mCondition := BranchCondition(mNode);
-      Result := (mCondition = nil) or not MentionsName(mCondition, ALoop.Name);
+      Result := (mCondition = nil) or not TSyntaxNodes.Mentions(mCondition, ALoop.Name);
       for mIndex := mNode.ChildCount - 1 downto 0 do
       begin
         mPending.Push(mNode[mIndex]);

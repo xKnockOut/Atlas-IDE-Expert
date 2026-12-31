@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.Constants.TypedConstants;
+  Rules.Contract;
 
 const
   cDefaultParameterInvalidRuleId = 'default-parameter-invalid';
@@ -26,7 +25,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   System.Generics.Collections,
   Rules.Internals.Derived,
@@ -34,7 +32,6 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.RoutineSignatures,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Findings.Contract,

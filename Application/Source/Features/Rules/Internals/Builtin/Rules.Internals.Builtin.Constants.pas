@@ -43,7 +43,8 @@
 ///                              aus einer mit {$I} eingebundenen Datei zählt
 ///                              mit (#1328), eine unlesbare macht den Stand
 ///                              unbekannt. Dazu 0
-///                              als Wert einer Zeigerkonstante (W1013).
+///                              als Wert einer Zeigerkonstante oder
+///                              einer initialisierten Zeigervariable (W1013).
 ///                              Korrekturen: globale Konstante in eine
 ///                              Variable mit Initialwert umwandeln; nil
 ///                              statt 0.
@@ -67,7 +68,6 @@ procedure RegisterConstantRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Documents.FileEncoding,
   Rules.Internals.Builtin.Constants.TypedConstants,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Constants.ConstantExpressionError,

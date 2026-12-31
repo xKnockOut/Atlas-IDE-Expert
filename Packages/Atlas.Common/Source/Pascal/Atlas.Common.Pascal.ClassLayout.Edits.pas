@@ -33,6 +33,9 @@ type
     /// <summary>Mehrere Mitglieder löschen; Namen derselben Feldgruppe werden zusammengefasst.</summary>
     class function DeleteMembers(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
       ABodies: Boolean): TArray<TTextEdit>; static;
+    /// <summary>Löschungen der Abschnittsköpfe, deren Mitglieder alle in ARemoved stehen.</summary>
+    class function EmptiedSections(ALayout: TClassLayoutData; const ARemoved: TArray<Integer>): TArray<TTextEdit>;
+      static;
     /// <summary>ADeclarations (ohne Einrückung, je Eintrag eine oder mehrere Zeilen mit #10) in den Abschnitt
     /// AVisibility von ALayout einfügen. Felder (AFields) kommen vor die erste Methode bzw. Property des letzten
     /// solchen Abschnitts, sonst ans Ende des letzten solchen Abschnitts; ohne einen ein neuer Abschnitt vor dem
@@ -68,6 +71,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Text.Arrays,
   Atlas.Text.Lines;
 
 { TClassEdits }
@@ -329,6 +333,38 @@ begin
     end;
   end;
   Inc(Result);
+end;
+
+/// <summary>Stehen alle Werte aus AItems in AList?</summary>
+function ContainsAll(const AItems, AList: TArray<Integer>): Boolean;
+var
+  mItem: Integer;
+begin
+  for mItem in AItems do
+  begin
+    if not TTextArrays.ContainsInteger(AList, mItem) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
+class function TClassEdits.EmptiedSections(ALayout: TClassLayoutData;
+  const ARemoved: TArray<Integer>): TArray<TTextEdit>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(ALayout.Sections) do
+  begin
+    if (ALayout.Sections[mIndex].HeadLine >= 0) and (ALayout.Sections[mIndex].Members <> nil) and
+      ContainsAll(ALayout.Sections[mIndex].Members, ARemoved) then
+    begin
+      Result := Result + [TTextEdit.Create(TTextRange.Create(ALayout.Sections[mIndex].HeadLine, 0,
+        ALayout.Sections[mIndex].HeadLine + 1, 0), '')];
+    end;
+  end;
 end;
 
 class function TClassEdits.InsertMembers(ALayout: TClassLayoutData; AVisibility: TClassVisibility; AFields: Boolean;

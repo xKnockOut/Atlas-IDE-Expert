@@ -1,11 +1,9 @@
 ﻿/// <summary>Zeile der Optionsseite mit gemessener, umbrechender Beschriftung links und Eingabefeld ab einer festen
 /// Spalte.</summary>
 /// <remarks>
-/// Zeile der Optionsseite mit Beschriftung links und Eingabefeld ab einer festen Spalte (Zahl, Auswahl, Taste).
-/// Vorher stand das Feld immer an der Spalte, die Beschriftung wurde weder gemessen noch umbrochen: War sie länger
-/// als die Spalte, lag das Feld darüber (#3554). Jetzt misst die Zeile die Beschriftung; passt sie nicht vor die
-/// Spalte, bricht sie innerhalb der Spalte um und die Zeile wird so hoch wie nötig. Die Felder setzt die Seite
-/// selbst an die Spalte (Column); die Zeile fasst sie nicht an.
+/// Für Zahl, Auswahl und Taste. Die Zeile misst die Beschriftung; passt sie nicht vor die Spalte, bricht sie innerhalb
+/// der Spalte um und die Zeile wird so hoch wie nötig, sonst läge das Feld darüber (#3554). Die Felder setzt die Seite
+/// selbst an die Spalte; die Zeile fasst sie nicht an.
 /// Die Höhe hängt nur von Text, Schrift und Spalte ab, nicht von der Breite der Zeile: Sie ändert sich beim Aufbau,
 /// bei neuer Schrift und beim Skalieren, nie mitten im Ausrichten der Seite (die VCL verwürfe die
 /// Nachforderung).</remarks>
@@ -17,7 +15,8 @@ uses
   System.Classes,
   Winapi.Messages,
   Vcl.Controls,
-  Atlas.Vcl.Controls.WrapLabel;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasSettingsCaptionRow = class(TWinControl)
@@ -50,11 +49,14 @@ type
     procedure SetCaption(const ACaption: string; AColumn: Integer);
     /// <summary>Beschriftung messen, bei Bedarf in der Spalte umbrechen, Höhe setzen.</summary>
     procedure Arrange;
-    /// <summary>Umbrechende Beschriftung links in der Zeile; gehört der Zeile.</summary>
+    /// <summary>Umbrechende Beschriftung links in der Zeile (für Tests); gehört der Zeile.</summary>
+    [TestSeam]
     property CaptionLabel: TAtlasWrapLabel read FCaption;
-    /// <summary>Linke Kante der Felder in Pixeln.</summary>
+    /// <summary>Linke Kante der Felder in Pixeln (für Tests).</summary>
+    [TestSeam]
     property Column: Integer read FColumn;
-    /// <summary>Beschriftung passte nicht vor die Spalte und ist umbrochen.</summary>
+    /// <summary>Beschriftung passte nicht vor die Spalte und ist umbrochen (für Tests).</summary>
+    [TestSeam]
     property Wrapped: Boolean read FWrapped;
   end;
 

@@ -22,7 +22,8 @@ unit Atlas.Text.CrashReport;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
 {$SCOPEDENUMS ON}
@@ -83,9 +84,11 @@ type
   public
     /// <summary>Bericht aus einem eingefügten Text; Kind = None, wenn keiner darin steht.</summary>
     class function Parse(const AText: string): TCrashReport; static;
-    /// <summary>Stapelzeile von madExcept; False bei anderem Text.</summary>
+    /// <summary>Stapelzeile von madExcept (für Tests); False bei anderem Text.</summary>
+    [TestSeam]
     class function ParseMadExceptFrame(const ALine: string; out AFrame: TCrashFrame): Boolean; static;
-    /// <summary>Stapelzeile von JclDebug; False bei anderem Text.</summary>
+    /// <summary>Stapelzeile von JclDebug (für Tests); False bei anderem Text.</summary>
+    [TestSeam]
     class function ParseJclFrame(const ALine: string; out AFrame: TCrashFrame): Boolean; static;
     /// <summary>Unit der RTL, VCL, FMX, Windows-API oder eines Werkzeugs zur Fehlersuche?</summary>
     class function IsLibraryUnit(const AUnitName: string): Boolean; static;

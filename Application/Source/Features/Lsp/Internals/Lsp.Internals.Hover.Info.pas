@@ -142,7 +142,7 @@ type
     /// <summary>Hover als Markdown: Deklaration als Pascal-Block, dann die übrigen Abschnitte (Typargumente, Doku,
     /// Werte, Handler …) durch Linien getrennt.</summary>
     function ToMarkdown: string;
-    /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
+    /// <summary>Text ohne Markdown-Auszeichnung; ohne Windows-API, Formularwerte und Konstruktoren.</summary>
     function ToPlainText: string;
     /// <summary>Teile für den Atlas-Tooltip (#442): Doku strukturiert in documentation (#654) und als Klartext in
     /// documentationText, Hinweis als Klartext. Der Aufrufer übernimmt das Objekt.</summary>
@@ -156,7 +156,8 @@ uses
   System.Generics.Collections,
   System.RegularExpressions,
   Atlas.Text.Json,
-  Atlas.Common.Semantics.Rationale,
+  Lsp.Internals.Hover.Raises,
+  Lsp.Internals.Hover.Rationale,
   Lsp.Internals.IdeUnits.Source;
 
 // Entfernt nur die Auszeichnung, die der Hover selbst erzeugt: **fett** (Veraltet,
@@ -220,7 +221,7 @@ begin
     mDocumentation.AddPair('sections', TJSONArray.Create);
     AObject.AddPair('documentation', mDocumentation);
   end;
-  TRationaleSelection.AddSections(TJSONArray(mDocumentation.GetValue('sections')), AInfo.Rationale, AInfo.AdrFiles);
+  THoverRationale.AddSections(TJSONArray(mDocumentation.GetValue('sections')), AInfo.Rationale, AInfo.AdrFiles);
   // Inhalt der Unit (#1921) als eigene Abschnitte hinter den Begründungen.
   AInfo.UnitContents.AddSections(TJSONArray(mDocumentation.GetValue('sections')));
 end;
@@ -374,7 +375,7 @@ begin
   end;
   if Length(Rationale) > 0 then
   begin
-    Result := Result + #10#10 + TRationaleSelection.ToMarkdown(Rationale);
+    Result := Result + #10#10 + THoverRationale.ToMarkdown(Rationale);
   end;
   if UnitName <> '' then
   begin
@@ -401,7 +402,7 @@ begin
   Result := WithPart(Result, cRule, Messages);
   Result := WithPart(Result, cRule, FormValues);
   Result := WithPart(Result, cRule, EventBindings.ToMarkdown);
-  Result := WithPart(Result, cRule, Raises.ToMarkdown);
+  Result := WithPart(Result, cRule, THoverRaises.ToMarkdown(Raises));
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';
@@ -435,7 +436,7 @@ begin
   end;
   if Length(Rationale) > 0 then
   begin
-    Result := Result + #10#10 + TRationaleSelection.ToPlainText(Rationale);
+    Result := Result + #10#10 + THoverRationale.ToPlainText(Rationale);
   end;
   if UnitName <> '' then
   begin
@@ -465,7 +466,7 @@ begin
   begin
     Result := Result + #10#10 + EventBindings.ToPlainText;
   end;
-  Result := WithPart(Result, #10#10, StripMarkdown(Raises.ToMarkdown));
+  Result := WithPart(Result, #10#10, StripMarkdown(THoverRaises.ToMarkdown(Raises)));
 end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
@@ -517,7 +518,7 @@ begin
   begin
     Result.AddPair('eventBindings', mEvents);
   end;
-  mRaises := Raises.ToJson;
+  mRaises := THoverRaises.ToJson(Raises);
   if mRaises <> nil then
   begin
     Result.AddPair('raises', mRaises);

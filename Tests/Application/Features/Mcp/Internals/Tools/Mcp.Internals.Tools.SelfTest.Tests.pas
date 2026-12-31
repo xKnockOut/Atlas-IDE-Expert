@@ -40,7 +40,7 @@ uses
   System.DateUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Mcp.Internals.Tools.SelfTest;
 
 procedure TMcpToolsSelfTestTests.Setup;

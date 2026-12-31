@@ -84,7 +84,7 @@ uses
   System.StrUtils,
   Atlas.Text.MapFile,
   Atlas.Common.Diagnostics.CrashAddress,
-  Atlas.Text.PeImage,
+  Atlas.Text.MapFile.PeImage,
   Atlas.Text.LeakReport,
   Atlas.Text.CrashReport,
   Atlas.Text.HangReport.Contract,

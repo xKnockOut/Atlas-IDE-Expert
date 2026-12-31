@@ -1,6 +1,7 @@
 ﻿/// <summary>Einstellungen zu Anbieter, Modell und Grenzen der Assistenten, die nur dieses Modul liest.</summary>
 /// <remarks>
-/// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
+/// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema. Ein leeres Modell und
+/// eine leere Adresse ersetzt diese Unit durch ihre Vorgaben.
 /// </remarks>
 unit Atlas.IDE.Assistants.Ai.Internals.Settings;
 
@@ -28,10 +29,10 @@ uses
   System.SysUtils;
 
 const
-  /// <summary>Grenzen und Vorgabe für assistants.contextLines.</summary>
+  /// <summary>Grenzen für assistants.contextLines.</summary>
   cMinAssistantsContextLines = 10;
   cMaxAssistantsContextLines = 200;
-  /// <summary>Grenzen und Vorgabe für assistants.dailyLimit.</summary>
+  /// <summary>Grenzen für assistants.dailyLimit.</summary>
   cMinAssistantsDailyLimit = 1;
   cMaxAssistantsDailyLimit = 100000;
   /// <summary>Vorgabe für assistants.model: kleines, schnelles Modell des ersten Anbieters.</summary>

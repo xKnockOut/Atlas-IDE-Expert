@@ -5,8 +5,8 @@
 /// Units ins implementation-uses verschieben und fehlende Units vorschlagen.
 ///
 /// - Eine Unit gilt als benutzt, wenn ein Bezeichner außerhalb der uses-Listen
-///   einem ihrer interface-Symbole (auch Mitgliedern) oder dem letzten Teil
-///   ihres Namens gleicht. Das ist großzügig: lieber eine Unit stehen lassen
+///   einem ihrer interface-Symbole (auch Mitgliedern) oder, vor einem Punkt,
+///   dem letzten Teil ihres Namens gleicht. Das ist großzügig: lieber eine Unit stehen lassen
 ///   als eine benötigte entfernen.
 /// - Mit einer Nutzung aus der Namensauflösung (TUsesResolution, #1925) zählt
 ///   ein aufgelöster Bezeichner nur für die Unit seiner Deklaration, und nur,
@@ -16,7 +16,7 @@
 ///   Mitglieder einer Klasse erreicht man ohne deren Unit im uses.
 /// - Nie entfernt werden Units, die der Index nicht kennt, Units mit
 ///   initialization/finalization (Registrierungen, Treiber, Testfixtures),
-///   Units aus "usesKeep" und Einträge in Listen mit {$IFDEF} oder Kommentaren.
+///   Units aus "usesKeep" und Einträge in Listen mit {$IFDEF}.
 /// - Verschoben wird eine interface-Unit, deren Symbole nur im implementation-
 ///   Teil vorkommen, sofern das implementation-uses schlicht ist.
 /// - Entries (#621) nennt je Eintrag, warum er im Editor auffällt: ungenutzt
@@ -151,7 +151,7 @@ type
     /// <summary>Wie oben mit der Nutzung AResolution aus der Namensauflösung (#1925).</summary>
     class function MovableUnits(const ATokens: TArray<TPascalToken>; const AInfo: TUsesUnitInfoFunc;
       const AResolution: TUsesResolution): TArray<string>; overload; static;
-    /// <summary>Edits, die AUnits aus allen schlichten Listen streichen.</summary>
+    /// <summary>Edits, die AUnits aus allen Listen ohne Direktiven streichen.</summary>
     class function RemoveUnits(const ATokens: TArray<TPascalToken>; const AText: string;
       const AUnits: TArray<string>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean; static;
     /// <summary>Edits, die AUnits aus dem interface- ins implementation-uses verschieben.</summary>
@@ -841,7 +841,7 @@ begin
   Result := True;
 end;
 
-/// <summary>Namen der schlichten Listen ohne Doppelte, auf Wunsch nur die des interface-Teils.</summary>
+/// <summary>Namen der schlichten Listen, auf Wunsch nur die des interface-Teils.</summary>
 function PlainNames(const AClauses: TArray<TUsesClauseInfo>; AInterfaceOnly: Boolean): TArray<string>;
 var
   mClause: TUsesClauseInfo;
@@ -946,7 +946,7 @@ begin
   mClauses := TPascalUses.Clauses(ATokens);
   mNames := TDictionary<string, Boolean>.Create;
   try
-    // Qualifizierter Zugriff wie uKunde.TKunde zählt wie in UsageOf.
+    // Qualifizierter Zugriff wie uKunde.TKunde zählt; anders als in UsageOf auch ohne Punkt dahinter.
     mNames.AddOrSetValue(LowerCase(Copy(AUnitName, LastDelimiter('.', AUnitName) + 1, MaxInt)), True);
     for mName in ANames do
     begin

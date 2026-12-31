@@ -18,8 +18,9 @@ type
   TSbomBuilder = class
   public
     /// <summary>Bildet die Stückliste aus den Eingaben: uses-Hülle mit Bibliothekswurzeln, optional mit der Map-Datei
-    /// abgeglichen, dazu die Laufzeitdateien im Ausgabeordner und daraus Komponenten und Abhängigkeiten. Liest nur über
-    /// AInputs.Files; ohne Zeitbezug außer AInputs.Timestamp.</summary>
+    /// abgeglichen, dazu die Laufzeitdateien im Ausgabeordner und daraus Komponenten und Abhängigkeiten. Liest über
+    /// AInputs.Files und fragt AInputs.Repository nach der Versionsverwaltung; ohne Zeitbezug außer
+    /// AInputs.Timestamp.</summary>
     class function Build(const AInputs: TSbomInputs): TSbomDocument; static;
     /// <summary>Ordner, in dem die exe des Projekts entsteht (DCC_ExeOutput) bzw. das .bpl eines Packages
     /// (DCC_BplOutput, sonst DCC_ExeOutput); ohne Angabe der Ordner der Projektdatei.</summary>
@@ -41,9 +42,9 @@ uses
   Atlas.Common.RuntimeFiles.Contract,
   Atlas.Common.RuntimeFiles.Finder,
   Atlas.Common.RuntimeFiles.PeVersion,
-  Atlas.Common.Sbom.Components,
+  Atlas.Common.Sbom.Internals.Components,
   Atlas.Common.Sbom.Hull,
-  Atlas.Common.Sbom.MapUnits,
+  Atlas.Common.Sbom.Internals.MapUnits,
   Atlas.Common.Sbom.Roots;
 
 const

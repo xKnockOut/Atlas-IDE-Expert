@@ -8,7 +8,8 @@
 /// - Rümpfe von Methoden (TFoo.Bar) und Rümpfe von Routinen, die im interface
 ///   deklariert sind, sind verborgen: Sie gehören zu ihrer Deklaration (Body),
 ///   und der Cursor in ihnen hebt die Deklaration hervor (NodeAt). Lokale
-///   Routinen und Typen in Rümpfen erscheinen nicht.
+///   Routinen stehen unter ihrer Methode bzw. Routine; Typen und übrige
+///   Deklarationen in Rümpfen erscheinen nicht.
 /// - Rows filtert unscharf nach Namen, nach Sichtbarkeit, nach Art und nach
 ///   einer Auswahl von Knoten (#2576) und sortiert in Quelltextreihenfolge oder
 ///   alphabetisch. Eltern von Treffern bleiben als Rahmen stehen. Die Ordnung
@@ -382,7 +383,7 @@ begin
       not AInType));
     mNode.Hidden := mNode.InBody;
     mIndex := FNodes.Add(mNode);
-    // Lokale Routinen und Typen in Rümpfen: nur für NodeAt, nie in der Liste.
+    // Inhalt von Rümpfen: verborgen; lokale Routinen zeigt Rows unter ihrer Routine.
     Add(mEntry.GetValue('children'), mIndex, ADepth + 1, IsTypeKind(mNode.Kind) and (mNode.Kind <> cKindEnum));
   end;
 end;

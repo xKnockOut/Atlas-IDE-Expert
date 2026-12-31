@@ -20,7 +20,7 @@ type
   public
     /// <summary>Auswahl des Umfangs nach State.ScopeValue.</summary>
     class procedure Scope(AFrame: TAtlasArchFrameData); static;
-    /// <summary>Karte, Listen, Statuszeile und Menü „Teilsysteme ▾“.</summary>
+    /// <summary>Leiste der Teilsysteme mit Erklärung, Listen, Statuszeile und Angaben zur Unit.</summary>
     class procedure All(AFrame: TAtlasArchFrameData); static;
     /// <summary>Tabelle „Zentrale Units“ nach Filter und Sortierung.</summary>
     class procedure Central(AFrame: TAtlasArchFrameData); static;
@@ -587,8 +587,6 @@ begin
 end;
 
 { Text der Listen }
-
-/// <summary>Überschrift der Teile eines nachgeteilten Teilsystems (#1364), nicht wählbar.</summary>
 
 function NodesText(ATree: TTreeView): TArray<string>;
 var

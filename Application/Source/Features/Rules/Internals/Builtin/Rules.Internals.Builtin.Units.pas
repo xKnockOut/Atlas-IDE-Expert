@@ -26,9 +26,11 @@
 ///                       in uses (#1082; dcc 13 meldet kein W1040); experimentell, also nur
 ///                       eingeschaltet aktiv.
 ///
-/// Die Regeln lesen nur den Text der Datei und, für "in '…'", die genannte
-/// Datei über TRuleContext.ReadFile. Ohne Dateinamen, ohne lesbare Datei und
-/// für Einträge in {$IF…}-Zweigen schweigen sie. text-after-final-end sucht
+/// Die Regeln lesen den Text der Datei und, für "in '…'", die genannte Datei
+/// über TRuleContext.ReadFile; ohne Dateinamen, ohne lesbare Datei und für
+/// solche Einträge in {$IF…}-Zweigen schweigen sie. unit-name-conflict fragt
+/// außerdem die Unit-Suche (TRuleContext.Units) und meldet reservierte Wörter
+/// in uses auch in {$IF…}-Zweigen. text-after-final-end sucht
 /// das abschließende end. hinter dem letzten Abschnitt des Syntaxbaums und
 /// schweigt, wenn der Parser Fehler meldet oder end. in einem {$IF…}-Zweig
 /// steht. exports-invalid löst Namen nur gegen globale Deklarationen der
@@ -173,7 +175,6 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.DirectiveNames,
-  Rules.Internals.Builtin.Unresolved,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,

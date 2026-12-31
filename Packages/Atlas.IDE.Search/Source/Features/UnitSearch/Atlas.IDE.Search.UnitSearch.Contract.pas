@@ -21,8 +21,8 @@ const
   cAtlasUnitFormsFilter = 't:form|frame|dm';
   /// <summary>Schlüssel der Gruppe „Zuletzt“ (#2288); kein Projekt- oder Ordnername sieht so aus.</summary>
   cAtlasUnitRecentGroup = '<recent>';
-  /// <summary>Name der Ablage des Zustands im Protokoll (TAtlasDataFile); hier, damit Hosting ihn ohne die
-  /// Root-Unit State kennt (Rollenmatrix).</summary>
+  /// <summary>Name der Ablage des Zustands im Protokoll (TAtlasDataFile); hier, damit Hosting ihn ohne
+  /// Internals.State kennt (Rollenmatrix).</summary>
   cUnitSearchStateKind = 'Zustand von Units suchen';
 
 type
@@ -194,8 +194,8 @@ type
   /// <summary>Gemerkter Zustand des Fensters (Lage, Vorschau, je Gruppe Filter und eingeklappte Gruppen).
   /// </summary>
   IAtlasUnitSearchState = interface
-    /// <summary>Linker Rand des Fensters.</summary>
     ['{0FDB124B-6B40-4CE4-B90C-00ADFFFFA847}']
+    /// <summary>Linker Rand des Fensters.</summary>
     function GetLeft: Integer;
     /// <summary>Setzt den linken Rand des Fensters.</summary>
     procedure SetLeft(AValue: Integer);
@@ -257,8 +257,8 @@ type
 
   /// <summary>Logik von „Unit verwenden“ (TAtlasUseUnit) für Fenster und Befehle.</summary>
   IAtlasUseUnitLogic = interface
-    /// <summary>[uri] für atlas.useUnitInfo.</summary>
     ['{7834CA87-16D3-4E20-9E07-6D1EB6B04FF4}']
+    /// <summary>[uri] für atlas.useUnitInfo.</summary>
     function UseUnitArguments(const AUri: string): string;
     /// <summary>Liest die Antwort von atlas.useUnitInfo; False bei leerer oder unlesbarer Antwort.</summary>
     function ParseUseUnit(const AJson: string; out AInfo: TAtlasUseUnitInfo): Boolean;

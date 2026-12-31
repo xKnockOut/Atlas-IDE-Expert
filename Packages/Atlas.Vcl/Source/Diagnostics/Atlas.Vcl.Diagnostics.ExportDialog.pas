@@ -21,7 +21,7 @@ uses
   Atlas.Vcl.Forms.Dialog;
 
 type
-  /// <summary>Vorbereitung vor dem Zeigen, etwa das Thema der IDE (die UI-Schicht kennt es nicht).</summary>
+  /// <summary>Vorbereitung vor dem Zeigen; das Thema der IDE setzt TAtlasDialog auch ohne sie.</summary>
   TAtlasExportDialogPrepare = reference to procedure(AControl: TWinControl);
 
   /// <summary>Texte und Datei des Dialogs: Titel, Hinweis, Vorschau, vorgeschlagener Name, Filter, Endung.</summary>

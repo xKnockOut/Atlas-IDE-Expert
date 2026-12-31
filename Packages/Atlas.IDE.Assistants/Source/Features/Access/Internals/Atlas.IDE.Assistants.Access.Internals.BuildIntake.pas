@@ -68,9 +68,9 @@ type
     procedure Clean;
   public
     /// <summary>ARequests liefert die Builds des Moduls Build-Pipeline (nil ohne Modul). AActivity: Pause und
-    /// Anzeige „KI-Assistent aktiv“ (#1906), gehört der Composition und lebt länger als jeder Build-Rückruf.
-    /// ALog: KI-Protokoll (#2049), gehört wie AActivity der Composition, darf nil sein. AServices: Zeile für die
-    /// Meldungsansicht (Warning) und Öffnen des Projekts eines Auftrags.</summary>
+    /// Anzeige „KI-Assistent aktiv“ (#1906), gehört TAtlasAccessParts und lebt länger als jeder
+    /// Build-Rückruf. ALog: KI-Protokoll (#2049), gehört wie AActivity TAtlasAccessParts, darf nil sein. AServices:
+    /// Zeile für die Meldungsansicht (Warning) und Öffnen des Projekts eines Auftrags.</summary>
     constructor Create(const ARequests: TFunc<IAtlasBuildRequests>; AActivity: TAtlasAssistantsActivity;
       ALog: TAtlasAssistantsLog; const AServices: TAtlasAccessServices);
     /// <inheritdoc/>
@@ -229,8 +229,8 @@ begin
   end;
 end;
 
-/// <summary>Antwort nach dem Build in AFolder und Meldung über AOnMessage; hält nur Werte und die Anzeige der
-/// Composition (AActivity, ALog), nicht den Briefkasten.</summary>
+/// <summary>Antwort nach dem Build in AFolder und Meldung über AOnMessage; hält nur Werte sowie AActivity und
+/// ALog von TAtlasAccessParts, nicht den Briefkasten.</summary>
 function BuildDone(const AFolder: string; const ARequest: TAtlasBuildRequest; const AOrigin: TAtlasAssistantOrigin;
   AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc):
   TAtlasBuildDoneProc;

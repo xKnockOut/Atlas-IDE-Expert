@@ -5,9 +5,9 @@
 ///   Unit1.pas(12,5) Warning: W1036 Variable 'Y' might not have been initialized
 ///   [dcc32 Fehler] Unit1.pas(12): E2003 Undeklarierter Bezeichner: 'X'
 ///   [dcc64 Fatal Error] Projekt.dpr(5): F2613 Unit 'Foo' not found.
-/// Der Schweregrad kommt aus dem Anfangsbuchstaben der Meldungsnummer (E, W, H,
-/// F); das funktioniert unabhängig von der Sprache des Compilers. Zeilen ohne
-/// Meldungsnummer (Fortschritt, Statistik) werden übergangen.</remarks>
+/// Der Schweregrad kommt aus dem Anfangsbuchstaben der Meldungsnummer (E, W, H, F; X zählt als Warnung); das
+/// funktioniert unabhängig von der Sprache des Compilers. Zeilen ohne Meldungsnummer (Fortschritt, Statistik) werden
+/// übergangen.</remarks>
 unit Atlas.Common.Compiler.OutputParser;
 
 interface

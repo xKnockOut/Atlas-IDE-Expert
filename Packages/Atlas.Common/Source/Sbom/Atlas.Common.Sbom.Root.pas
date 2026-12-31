@@ -2,7 +2,7 @@
 /// Server und MCP.</summary>
 /// <remarks>
 /// Wurzel des Framework-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
-/// zusammenfassen. Hosted-Features (Server, MCP) binden nur diese Unit und den Contract ein.</remarks>
+/// zusammenfassen. Einstieg für alle, die eine ganze Stückliste brauchen.</remarks>
 unit Atlas.Common.Sbom.Root;
 
 interface
@@ -45,9 +45,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Sbom.Builder,
-  Atlas.Common.Sbom.CycloneDx,
+  Atlas.Common.Sbom.Internals.CycloneDx,
   Atlas.Common.Sbom.Report,
-  Atlas.Common.Sbom.Spdx;
+  Atlas.Common.Sbom.Internals.Spdx;
 
 { TSbom }
 

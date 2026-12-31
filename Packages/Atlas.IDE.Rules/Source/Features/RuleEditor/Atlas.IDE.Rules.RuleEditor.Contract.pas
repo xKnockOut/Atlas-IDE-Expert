@@ -32,8 +32,8 @@ type
   /// <summary>Option einer Regel aus dem Katalog; Werte als JSON-Text.</summary>
   TAtlasRuleOption = record
     Name: string;
-    /// <summary>"integer", "string", "string-list", "number-list" (#937), "object-list" (#1133) oder "json".
-    /// </summary>
+    /// <summary>"integer", "boolean", "string", "string-list", "number-list" (#937), "object-list" (#1133) oder
+    /// "json".</summary>
     Kind: string;
     /// <summary>Nur "object-list": Spalten der Tabelle.</summary>
     Columns: TArray<TAtlasRuleColumn>;

@@ -1,4 +1,5 @@
-﻿/// <summary>Kleiner XML-Leser für Projektdateien ohne MSXML, unter Windows und Linux gleich.</summary>
+﻿/// <summary>Kleiner XML-Leser für Projektdateien und die Ausgabe von dcc ohne MSXML, unter Windows und Linux
+/// gleich.</summary>
 /// <remarks>
 /// Kleiner XML-Leser für Projektdateien (.dproj, .groupproj). Xml.XMLDoc
 /// setzt unter Windows auf MSXML und darf in Atlas.Common nicht verwendet

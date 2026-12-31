@@ -8,7 +8,8 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings;
+  Atlas.Plugin.Settings.ModuleSettings,
+  Atlas.IDE.Help.DocBrowser.Contract.Outline;
 
 type
   /// <summary>Einstellungen: Dokumentationsfenster.</summary>
@@ -34,10 +35,10 @@ type
   public const
     /// <summary>Werte von help.docBrowser.visibility (#2430): kleinste Sichtbarkeit im Fenster „Atlas-Doku“.
     /// </summary>
-    cDocVisibilityPublished = 'published';
-    cDocVisibilityPublic = 'public';
-    cDocVisibilityProtected = 'protected';
-    cDocVisibilityAll = 'all';
+    cDocVisibilityPublished = cAtlasDocVisibilityPublished;
+    cDocVisibilityPublic = cAtlasDocVisibilityPublic;
+    cDocVisibilityProtected = cAtlasDocVisibilityProtected;
+    cDocVisibilityAll = cAtlasDocVisibilityAll;
   public
     /// <inheritdoc/>
     class procedure Exchange(var AValues: TAtlasDocBrowserValues; const AIo: TAtlasSettingsExchange); override;

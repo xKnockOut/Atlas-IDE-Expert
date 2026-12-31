@@ -40,7 +40,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context,
@@ -108,7 +108,7 @@ begin
   begin
     Exit;
   end;
-  mDefines := TAtlasProjectContext.List(TAtlasIdeProjectContext.ConfigurationValue(AIdeProject,
+  mDefines := TAtlasProjectOptionValues.List(TAtlasIdeProjectContext.ConfigurationValue(AIdeProject,
     AProject.Configuration, AProject.Platform, 'DCC_Define'));
   Result := TAtlasIdeDeliveryServer.Query(TAtlasIdeHost.RunningSession, AProject.FileName, AProject.Platform,
     TAtlasIdeBuildGate.SourceFiles(AIdeProject, AIsPascal), mDefines, AFiles);

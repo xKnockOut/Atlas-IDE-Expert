@@ -9,10 +9,10 @@
 /// - TAtlasServerExits.Line ist die Zeile für atlas.log: Ursache, Laufzeit,
 ///   letzte Anfrage, beim Ende noch offene Anfragen und Zeilen auf stderr.
 /// - stderr des Servers geht nach server-stderr.log im Protokollordner statt
-///   nach NUL (StderrFileName); ab StderrMaxBytes beim Start nach
+///   nach NUL (StderrFileName); ab cStderrMaxBytes beim Start nach
 ///   server-stderr.1.log verschoben.
 /// - TAtlasServerCrashes: Endet der Server zweimal mit demselben Code innerhalb
-///   von WindowMinutes, startet Atlas ihn nicht mehr still neu, sondern hält an
+///   von cWindowMinutes, startet Atlas ihn nicht mehr still neu, sondern hält an
 ///   und bietet Neustart und Fehlerbericht an. Ein Neustart von Hand (Reset)
 ///   hebt das auf. Threadsicher: Crashed läuft im Lese-Thread der Sitzung.
 /// </remarks>
@@ -62,7 +62,7 @@ type
     constructor Create(const AClock: TFunc<TDateTime>);
     destructor Destroy; override;
     /// <summary>Der Server endete von selbst mit ACode. True: wie bisher neu starten; False: zweimal derselbe
-    /// Code innerhalb von WindowMinutes, Atlas hält an (Held).</summary>
+    /// Code innerhalb von cWindowMinutes, Atlas hält an (Held).</summary>
     function Crashed(ACode: Cardinal): Boolean;
     /// <summary>Neustart von Hand: wieder automatisch starten, Zählung von vorn.</summary>
     procedure Reset;
@@ -128,7 +128,7 @@ const
      En: 'security abort (stack buffer overrun or fast fail)'),
     (De: 'Assertion fehlgeschlagen'; En: 'assertion failed'));
 
-/// <summary>Name eines bekannten Codes aus NamedExitCodes; False für andere.</summary>
+/// <summary>Name eines bekannten Codes aus cNamedExitCodes; False für andere.</summary>
 function NamedExitText(ACode: Cardinal; out AText: string): Boolean;
 var
   mIndex: Integer;

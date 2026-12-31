@@ -5,8 +5,8 @@
 /// ihre Texte, dazu die virtuelle Liste mit Spalten (Reihenfolge, Breite, Sichtbarkeit für
 /// problems.window.columns), Zellen, Gruppen- und Trennzeilen und dem Zeichnen offener und nicht geöffneter
 /// Units (#1108) und den Unterzeilen mit weiteren Stellen eines Befunds (#2569: Pfeil vor der Meldung, eingerückte
-/// Zeilen mit Beschriftung und Stelle). Aufbau, Leiste, Tasten und Menü stehen in
-/// Atlas.Vcl.Problems.Frame.</remarks>
+/// Zeilen mit Beschriftung und Stelle). Die Leiste steht in Atlas.Vcl.Problems.FrameBar, das Menü in
+/// Atlas.Vcl.Problems.FrameMenu, Aufbau und Tasten in Atlas.Vcl.Problems.Frame.</remarks>
 unit Atlas.Vcl.Problems.FrameList;
 
 interface
@@ -161,7 +161,7 @@ type
     property CategoryBox: TComboBox read FCategory;
     /// <summary>Klappfeld der Gruppierung.</summary>
     property GroupingBox: TComboBox read FGrouping;
-    /// <summary>Umschalter, ob der erste Befund gleich geöffnet wird.</summary>
+    /// <summary>Umschalter „Offene zuerst“ (#1108): geöffnete Units stehen oben.</summary>
     property OpenFirstButton: TSpeedButton read FOpenFirst;
     /// <summary>Textfilter.</summary>
     property FilterEdit: TEdit read FFilter;
