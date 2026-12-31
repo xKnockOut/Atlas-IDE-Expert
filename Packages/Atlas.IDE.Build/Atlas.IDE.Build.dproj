@@ -244,6 +244,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Components.pas"/>
         <DCCReference Include="Source\Features\DeprecatedUsages\Atlas.IDE.Build.DeprecatedUsages.Contract.pas"/>
         <DCCReference Include="Source\Features\DeprecatedUsages\Providers\Atlas.IDE.Build.DeprecatedUsages.Providers.View.pas"/>
+        <DCCReference Include="Source\Features\DeprecatedUsages\Providers\Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory.pas"/>
         <DCCReference Include="Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Service.pas"/>

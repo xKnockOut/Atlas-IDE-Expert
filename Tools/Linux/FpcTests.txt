@@ -2310,6 +2310,7 @@ Atlas.IDE.Build.Components.Hosting.Format.Tests
 Atlas.IDE.Build.Components.Hosting.Csv.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.DeprecatedUsages.Providers.View.Tests
+Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory.Tests
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
 Atlas.IDE.Build.RuleGaps.Providers.View.Tests
 Atlas.IDE.Build.RuleGaps.Internals.Steps.Tests

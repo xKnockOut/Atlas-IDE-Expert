@@ -209,6 +209,7 @@ contains
   Atlas.IDE.Build.Shell.Components in 'Source\Shell\Atlas.IDE.Build.Shell.Components.pas',
   Atlas.IDE.Build.DeprecatedUsages.Contract in 'Source\Features\DeprecatedUsages\Atlas.IDE.Build.DeprecatedUsages.Contract.pas',
   Atlas.IDE.Build.DeprecatedUsages.Providers.View in 'Source\Features\DeprecatedUsages\Providers\Atlas.IDE.Build.DeprecatedUsages.Providers.View.pas',
+  Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory in 'Source\Features\DeprecatedUsages\Providers\Atlas.IDE.Build.DeprecatedUsages.Providers.BuildMemory.pas',
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts in 'Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.pas',
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog in 'Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog.pas',
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Service in 'Source\Features\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Service.pas',
