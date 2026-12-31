@@ -1,16 +1,10 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.PropertyPainter: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.PropertyPainter (#3093): Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die
-/// Zugänge TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic
-/// (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.PropertyPainter;
 
 interface
-
-uses
-  System.Generics.Collections;
 
 type
 {$SCOPEDENUMS ON}
@@ -40,8 +34,8 @@ type
 
   /// <summary>Logik von TAtlasPropertyPainter für das Hosting.</summary>
   IAtlasPropertyPainter = interface
-    /// <summary>Gruppen aus „font, colors, …“; unbekannte Namen fallen weg.</summary>
     ['{4301E064-836F-4FF3-80F7-5869CA1FAAA9}']
+    /// <summary>Gruppen aus „font, colors, …“; unbekannte Namen fallen weg.</summary>
     function ParseGroups(const AText: string): TAtlasPaintGroups;
     /// <summary>Zeilen für den Dialog in Gruppenreihenfolge.</summary>
     function Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>;
@@ -50,15 +44,15 @@ type
       const ARemembered: TArray<string>; AHasRemembered: Boolean): TArray<Boolean>;
     /// <summary>Gewählte Eigenschaften: Blätter mit Häkchen oder unter einem Knoten mit Häkchen.</summary>
     function Chosen(const ARows: TArray<TAtlasPaintRow>; const AChecked: TArray<Boolean>): TArray<string>;
-    /// <summary>Pfade aus AChosen, die AQuelle und das Ziel mit gleichem Typ haben; ASkipped: die übrigen.</summary>
+    /// <summary>Pfade aus AChosen, die ASource und das Ziel mit gleichem Typ haben; ASkipped: die übrigen.</summary>
     function Match(const ASource: TArray<TAtlasPaintProperty>; const AChosen: TArray<string>;
       const ATarget: TArray<TAtlasPaintProperty>; out ASkipped: TArray<string>): TArray<string>;
   end;
 
   /// <summary>Zuletzt übertragene Eigenschaften je Klasse mit Speicherform als JSON.</summary>
   IAtlasPaintMemory = interface
-    /// <summary>Gemerkte Pfade für AClass; False ohne Eintrag.</summary>
     ['{D14E87F3-C550-43FC-A0C1-561F2A3A16A2}']
+    /// <summary>Gemerkte Pfade für AClass; False ohne Eintrag.</summary>
     function TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
     /// <summary>Merkt die gewählten Pfade APaths für die Klasse AClass.</summary>
     procedure Put(const AClass: string; const APaths: TArray<string>);
@@ -70,18 +64,12 @@ type
 
   /// <summary>Legt Gedächtnisse des Eigenschaftspinsels an.</summary>
   IAtlasPaintMemories = interface
-    /// <summary>Neuer, leerer Speicher der gewählten Eigenschaften.</summary>
     ['{7C222EB6-A7DE-4D1E-B4B2-2B45234E15DA}']
+    /// <summary>Neuer, leerer Speicher der gewählten Eigenschaften.</summary>
     function New: IAtlasPaintMemory;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.JSON,
-  System.StrUtils;
-
 
 { TAtlasPaintProperty }
 

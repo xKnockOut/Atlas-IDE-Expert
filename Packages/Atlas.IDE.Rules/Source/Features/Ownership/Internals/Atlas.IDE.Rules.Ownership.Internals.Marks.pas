@@ -4,7 +4,7 @@
 /// Marke „Wer gibt das frei?“ (#1877) ohne VCL und Open Tools API: Antwort des
 /// Befehls atlas.server.ownership lesen, Ton und Beschriftung je Stelle, Filter
 /// „nur Problemfälle“ (editor.ownershipHints.onlyProblems), Marke einer Zeile
-/// samt Sprungziel und Tooltip, und wann neu zu fragen ist.
+/// samt Sprungziel und Tooltip.
 /// - Die Einstufung rechnet der Server (Rules.Internals.Ownership) mit den
 ///   Befunden der Leck-Regeln desselben Textes: Rot steht nur, wo eine Regel
 ///   meldet.
@@ -13,9 +13,7 @@
 ///   Rückgabe, Weitergabe, Freigabe oder Übernahme durch eine gerufene Routine,
 ///   Leihgabe und unklar; rot (Never) bei „nie freigegeben“.
 /// - Eine Marke zählt nur, solange ihre Zeile noch so lautet wie beim Abruf
-///   (lineText), damit sie nach dem Tippen nicht an fremden Zeilen steht.
-/// - Neu fragen: bei einer anderen Datei und nach jeder neuen Prüfung dieser
-///   Datei (kein eigener Zeitgeber).</remarks>
+///   (lineText), damit sie nach dem Tippen nicht an fremden Zeilen steht.</remarks>
 unit Atlas.IDE.Rules.Ownership.Internals.Marks;
 
 interface
@@ -29,7 +27,6 @@ uses
 type
   TAtlasOwnershipMarks = class
   public const
-    cCommand = cAtlasOwnershipCommand;
     cKindNames: array[TAtlasOwnershipKind] of string = ('destroy', 'finally', 'freed', 'owner', 'ownedList',
       'interface', 'returned', 'passed', 'unknown', 'never', 'freedBy', 'takenBy', 'lent');
     cContainerNames: array[TAtlasOwnershipContainer] of string = ('', 'ownsElements', 'elementsOwned');

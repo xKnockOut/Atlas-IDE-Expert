@@ -1,7 +1,6 @@
 ﻿/// <summary>Regel thread-loop-without-terminated: Schleife in Execute, die Terminated nicht prüft.</summary>
 /// <remarks>
-/// Regel thread-loop-without-terminated aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird sie
-/// dort.
+/// Regel thread-loop-without-terminated aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated;
 
@@ -9,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TThreadLoopWithoutTerminatedRule = class(TInterfacedObject, IRule)
@@ -24,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -257,7 +254,7 @@ begin
   Result := False;
 end;
 
-// Meldet die Schleife ANode, wenn sie Terminated nicht prüft und endlos oder eine Warteschleife ist.
+// Verlässt ein Break oder Exit die Schleife ALoop selbst (nicht nur eine innere oder eine anonyme Methode)?
 class function TThreadLoopWithoutTerminatedScan.HasOwnExit(ALoop: TSyntaxNode): Boolean;
 var
   mNode, mParent: TSyntaxNode;
@@ -286,6 +283,7 @@ begin
   Result := False;
 end;
 
+// Meldet die Schleife ANode, wenn sie Terminated nicht prüft und endlos oder eine Warteschleife ist.
 procedure TThreadLoopWithoutTerminatedScan.CheckLoop(ANode: TSyntaxNode);
 var
   mInfinite: Boolean;

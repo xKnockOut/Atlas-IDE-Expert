@@ -8,7 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

@@ -42,8 +42,6 @@ function SameRoutine(const AName, ATableName: string): Boolean;
 function HandlePath(ANode: TSyntaxNode): string;
 /// <summary>Schließt ARoot das Handle (CloseHandle(PI.hProcess), ReleaseDC(Wnd, DC))?</summary>
 function ClosesHandle(const AText: string; ARoot: TSyntaxNode; const AHandle: TOpenedHandle): Boolean;
-/// <summary>Kommt das Handle (oder seine Wurzel) unter ARoot vor?</summary>
-function MentionsHandle(ARoot: TSyntaxNode; const AHandle: TOpenedHandle): Boolean;
 /// <summary>Gibt ARoot das Handle weiter: Zuweisung an ein anderes Ziel, Exit(H), Übergabe an eine unbekannte
 /// Routine, with, anonyme Methode? ALocals: lokale Variablen der Routine.</summary>
 function PassesOn(const AText: string; ARoot: TSyntaxNode; const AHandle: TOpenedHandle; AOpenCall: TSyntaxNode;
@@ -338,6 +336,7 @@ begin
     (Pos('.', AHandle.Path) = 0));
 end;
 
+/// <summary>Kommt das Handle (oder seine Wurzel) unter ARoot vor?</summary>
 function MentionsHandle(ARoot: TSyntaxNode; const AHandle: TOpenedHandle): Boolean;
 var
   mHandle: TOpenedHandle;

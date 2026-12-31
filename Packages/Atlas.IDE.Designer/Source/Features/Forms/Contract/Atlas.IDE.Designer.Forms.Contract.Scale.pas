@@ -1,11 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Scale: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Scale (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.
-/// </remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Scale;
 
 interface
@@ -70,8 +66,8 @@ type
 
   /// <summary>Logik von TAtlasFormScale für das Hosting.</summary>
   IAtlasFormScale = interface
-    /// <summary>AValue von ADesignPpi auf APpi, gerundet wie MulDiv.</summary>
     ['{A9B3FD55-5ED6-4C61-A44B-B1D3852AFF86}']
+    /// <summary>AValue von ADesignPpi auf APpi, gerundet wie MulDiv.</summary>
     function Value(AValue, ADesignPpi, APpi: Integer): Integer;
     /// <summary>Prozentwerte aus „100, 125, 150“ (50 bis 400); Unbrauchbares entfällt, leer ergibt [100].</summary>
     function ParseLevels(const AText: string): TArray<Integer>;

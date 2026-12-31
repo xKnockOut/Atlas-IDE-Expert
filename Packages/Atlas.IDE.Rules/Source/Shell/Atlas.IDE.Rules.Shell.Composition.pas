@@ -1,6 +1,8 @@
-﻿/// <summary>Modul Prüfregeln (#1455): einzige Unit, die die Werkzeuge der Prüfregeln in der IDE einbindet.</summary>
+﻿/// <summary>Kompositions-Unit des Moduls Prüfregeln (#1455): meldet das Modul an und stellt seine Beiträge
+/// bereit.</summary>
 /// <remarks>Baseline des Projekts aktualisieren (#97) und Compilermeldungen in die Baseline (#530)
-/// (Atlas.IDE.Rules.Shell.BaselineUpdate), Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply)
+/// (Atlas.IDE.Rules.Baseline.Providers.Update), Eigenschaftsregeln anwenden (#309,
+/// Atlas.IDE.Rules.DfmRules.Hosting.Apply)
 /// und die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und „Fehlalarm melden …“
 /// (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und „Muster erkennen …“ auf der Seite Prüfregeln (#2614,
 /// Atlas.IDE.Rules.Patterns.Providers.Runner) und die Ansicht „Baseline“ (#2606,
@@ -12,9 +14,8 @@
 /// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
 ///   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
 /// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
-///   Abmelden (TAtlasRulesServices),
-/// - „Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609): ebenso (TAtlasRulesServices,
-///   Atlas.IDE.Rules.Shell.RuleFromExample),
+///   Abmelden (Atlas.IDE.Rules.Shell.RulePreviewServices),
+/// - „Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609, Atlas.IDE.Rules.Shell.RuleFromExample),
 /// - Regel einstellen, unterdrücken und abschalten am Befund
 ///   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 /// - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
@@ -57,31 +58,32 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Foundation.UnitProfile,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Rules.UnitProfile.Adapters.Section,
+  Atlas.IDE.Rules.Baseline.Contract,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions,
   Atlas.IDE.Rules.Adapters.IdeErrors,
-  Atlas.IDE.Rules.Shell.BaselineUpdate,
+  Atlas.IDE.Rules.Shell.Baseline,
   Atlas.IDE.Rules.Shell.BaselineViewServices,
   Atlas.IDE.Rules.Shell.Commands,
   Atlas.IDE.Rules.Shell.OwnershipHints,
+  Atlas.IDE.Rules.Shell.RuleFromExample,
+  Atlas.IDE.Rules.Shell.RulePreviewServices,
   Atlas.IDE.Rules.Shell.ServerServices,
   Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.SettingsProvider,
   Atlas.IDE.Rules.Adapters.DialogProvider,
   Atlas.IDE.Rules.Shell.SettingsDialog,
   Atlas.IDE.Rules.Shell.SettingsSection,
+  Atlas.IDE.Rules.Shell.UnitProfile,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Rules.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
+  /// <summary>Befehle zur Baseline, solange das Modul angemeldet ist.</summary>
+  GBaseline: IAtlasBaselineCommands;
 
 /// <summary>Marke „Wer gibt das frei?“ (#1877) mit dem Scope des Moduls starten.</summary>
 procedure StartOwnershipHints;
@@ -101,22 +103,28 @@ begin
   TAtlasRulesBaselineViewServices.ThemeChanged;
 end;
 
+/// <summary>„Regel daraus …“ (#2609) an der Stelle des Cursors.</summary>
+procedure RuleFromExample;
+begin
+  TAtlasRuleFromExampleHost.Run(GScope);
+end;
+
 /// <summary>Befehle des Moduls in der Sprache der IDE.</summary>
 function RulesCommands: TArray<TAtlasModuleCommand>;
+var
+  mHost: TAtlasRulesCommandHost;
 begin
-  Result := TAtlasRulesCommands.All(OpenBaselineView);
+  mHost := Default(TAtlasRulesCommandHost);
+  mHost.OpenBaselineView := OpenBaselineView;
+  mHost.RuleFromExample := RuleFromExample;
+  mHost.Baseline := GBaseline;
+  Result := TAtlasRulesCommands.All(mHost);
 end;
 
 /// <summary>Einträge im Atlas-Menü und unter Ansicht.</summary>
 function RulesMenu: TArray<TAtlasMenuEntry>;
 begin
   Result := TAtlasRulesCommands.MenuEntries;
-end;
-
-/// <summary>Baseline von AProject aktualisieren (IAtlasBaselineSource, #759).</summary>
-function StartBaselineUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
-begin
-  Result := TAtlasIdeRulesBaseline.StartUpdate(AProject, ADone);
 end;
 
 /// <summary>Neuer Abschnitt „Prüfregeln“ mit den Diensten von „Fehlalarm melden …“.</summary>
@@ -132,32 +140,6 @@ begin
   GScope.Provide(IAtlasSettingsSectionProvider,
     TAtlasSettingsSectionSource.Create(NewChecksSection) as IAtlasSettingsSectionProvider);
   TAtlasRulesEditorSection.ProvideIn(GScope);
-end;
-
-{ Reiter „Atlas“ (#2654) }
-
-/// <summary>Problemspeicher von Base; nil ohne.</summary>
-function ProblemStore: IAtlasProblemStore;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemStore, mItem) then
-  begin
-    Supports(mItem, IAtlasProblemStore, Result);
-  end;
-end;
-
-/// <summary>Befehle des Fensters „Atlas-Prüfung“; nil ohne.</summary>
-function ProblemsCommands: IAtlasProblemsCommands;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemsCommands, mItem) then
-  begin
-    Supports(mItem, IAtlasProblemsCommands, Result);
-  end;
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -177,17 +159,16 @@ begin
     Exit;
   end;
   mModule := TAtlasRulesModule.Create(TAtlasRulesCommands.ModuleName,
-    RulesCommands, RulesMenu, StartBaselineUpdate, TAtlasRulesOwnershipHints.ApplySettings,
+    RulesCommands, RulesMenu, TAtlasRulesOwnershipHints.ApplySettings,
     ApplyBaselineViewTheme);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  TAtlasIdeRulesBaseline.Install(GScope);
+  GBaseline := TAtlasRulesBaseline.Commands(GScope);
   TAtlasRulesServices.UseMaintenance;
-  TAtlasRulesServices.InstallRulePreview(GScope);
-  TAtlasRulesServices.InstallRuleFromExample(GScope);
+  TAtlasRulePreviewWiring.Install(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
-  GScope.Provide(IAtlasBaselineSource, mRef);
+  TAtlasRulesBaseline.ProvideIn(GScope, GBaseline);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Das Fenster früh bei der IDE anmelden, damit der Desktop es speichert und wiederherstellt (#879).
@@ -204,8 +185,7 @@ begin
   GScope.Provide(IAtlasIdeErrors, TAtlasIdeRulesIdeErrors.Create as IAtlasIdeErrors);
   GScope.Provide(IAtlasSettingsDialogProvider, TAtlasRulesDialogProvider.Create(TAtlasRulesSettingsDialog)
     as IAtlasSettingsDialogProvider);
-  GScope.Provide(IAtlasUnitProfileSection, TAtlasRulesFindingsSection.Create(ProblemStore, ProblemsCommands)
-    as IAtlasUnitProfileSection);
+  TAtlasRulesUnitProfile.ProvideIn(GScope);
   ProvideSettingsSections;
   Result := True;
 end;
@@ -216,9 +196,8 @@ begin
   TAtlasRulesOwnershipHints.Stop;
   TAtlasRulesBaselineViewServices.Release;
   TAtlasRulesServices.ReleaseMaintenance;
-  TAtlasRulesServices.UninstallRuleFromExample;
-  TAtlasRulesServices.UninstallRulePreview;
-  TAtlasIdeRulesBaseline.Uninstall;
+  TAtlasRulePreviewWiring.Uninstall;
+  GBaseline := nil;
 end;
 
 procedure UnregisterModule;

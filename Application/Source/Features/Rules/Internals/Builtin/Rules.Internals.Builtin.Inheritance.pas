@@ -48,8 +48,9 @@
 ///
 /// Vorfahren werden zuerst in der Datei, dann im Symbolindex gesucht (auch RTL
 /// und VCL, soweit eingelesen). Ist ein Vorfahr nicht auflösbar oder mehrdeutig,
-/// endet die Suche ohne Treffer. Mit reintroduce oder override schweigen alle
-/// Regeln; eine Überladung (overload) mit anderer Signatur ebenso.
+/// endet die Suche ohne Treffer. Mit reintroduce oder override schweigen die
+/// Regeln zum Verdecken (hides-virtual, virtual-instead-of-override und
+/// member-hides-ancestor); eine Überladung (overload) mit anderer Signatur ebenso.
 /// </remarks>
 unit Rules.Internals.Builtin.Inheritance;
 
@@ -144,7 +145,6 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Internals.Builtin.Naming,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Findings.Contract,

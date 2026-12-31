@@ -1,8 +1,8 @@
 ﻿/// <summary>Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…).</summary>
 /// <remarks>
 /// Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
-/// Konfiguration und Plattform. Im Kern, weil Einstellungen und Optionsdialog sie ohne das Modul Build lesen und
-/// schreiben (#1455); der Lauf selbst (`Atlas.IDE.Build.OpenBuild.Providers.Plan`) gehört zum Modul.
+/// Konfiguration und Plattform. Die Einstellungsseite des Moduls Build (Atlas.IDE.Build.Shell.SettingsSection) liest
+/// und schreibt sie, den Lauf plant Atlas.IDE.Build.OpenBuild.Providers.Plan.
 /// </remarks>
 unit Atlas.Plugin.Build.OpenBuildSettings;
 
@@ -51,8 +51,6 @@ uses
   System.SysUtils,
   System.Character,
   System.Generics.Collections;
-
-{ TAtlasOpenBuildSettings }
 
 // Vergleichsschlüssel: nur Buchstaben und Ziffern, damit „Win 64“ oder „win-64“ die Plattform Win64 treffen.
 function TargetKey(const AName: string): string;

@@ -1,16 +1,16 @@
-﻿/// <summary>Letzten Testlauf für KI-Assistenten im Format von Atlas.Text.TestRunFile zusammensetzen.</summary>
+﻿/// <summary>Letzten Testlauf für KI-Assistenten im Format von Atlas.Text.TestResults.RunFile zusammensetzen.</summary>
 /// <remarks>
 /// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun), ohne VCL und Open Tools API, auch unter FPC
 /// prüfbar: Aus Ziel, Bericht, Fundstellen, Protokoll je Test (#2168) und dem Verlauf der wackelnden Tests (#1773)
-/// entsteht der Lauf im Format von Atlas.Text.TestRunFile; neu rot bzw. wieder grün kommt aus dem Vergleich mit der
-/// Datei des Laufs davor. Schreiben und die Daten der IDE holt Testing.Internals.LastRunStore.</remarks>
+/// entsteht der Lauf im Format von Atlas.Text.TestResults.RunFile; neu rot bzw. wieder grün kommt aus dem Vergleich mit
+/// der Datei des Laufs davor. Schreiben und die Daten der IDE holt Testing.Internals.LastRunStore.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.LastRun;
 
 interface
 
 uses
   Atlas.Text.TestResults,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.IDE.Tests.Testing.Internals.Log;
 
 type

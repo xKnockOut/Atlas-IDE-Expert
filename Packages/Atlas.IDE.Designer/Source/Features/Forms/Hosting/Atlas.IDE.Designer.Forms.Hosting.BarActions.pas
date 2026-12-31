@@ -42,31 +42,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
-/// <summary>Steuerelemente der Auswahl mit demselben Elternelement wie das erste: Lagen in verschiedenen
-/// Elternelementen sind nicht vergleichbar.</summary>
-function SiblingControls(const ASelected: TArray<TComponent>; out AParent: TWinControl): TArray<TControl>;
-var
-  mComponent: TComponent;
-begin
-  Result := nil;
-  AParent := nil;
-  for mComponent in ASelected do
-  begin
-    if not (mComponent is TControl) then
-    begin
-      Continue;
-    end;
-    if AParent = nil then
-    begin
-      AParent := TControl(mComponent).Parent;
-    end;
-    if TControl(mComponent).Parent = AParent then
-    begin
-      Result := Result + [TControl(mComponent)];
-    end;
-  end;
-end;
-
 /// <summary>Auswahl ohne das Formular selbst und ohne AComponent, dahinter AComponent (#539).</summary>
 function SelectionPlus(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent): TArray<TComponent>;
 var
@@ -118,7 +93,6 @@ var
   mDesigner: IDesigner;
   mControls: TArray<TControl>;
   mRects, mNew: TArray<TRect>;
-  mParent: TWinControl;
   mIndex: Integer;
 begin
   if not TAtlasDesignerSettings.Current.DesignerAlign or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
@@ -130,8 +104,9 @@ begin
   begin
     Exit;
   end;
-  mControls := SiblingControls(TAtlasDesignerAccess.Selection(mEditor, mRoot), mParent);
-  if (mParent = nil) or not TAtlasLayoutLogic.DesignerAlign.Applicable(AKind, Length(mControls)) then
+  // Nur Geschwister: Lagen in verschiedenen Elternelementen sind nicht vergleichbar.
+  mControls := TAtlasDesignerAccess.SelectedSiblings(mEditor, mRoot);
+  if (Length(mControls) = 0) or not TAtlasLayoutLogic.DesignerAlign.Applicable(AKind, Length(mControls)) then
   begin
     ASay(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarAlignNeeds));
     Exit;
@@ -141,7 +116,7 @@ begin
   begin
     mRects[mIndex] := mControls[mIndex].BoundsRect;
   end;
-  mNew := TAtlasLayoutLogic.DesignerAlign.Apply(AKind, mRects, mParent.ClientRect);
+  mNew := TAtlasLayoutLogic.DesignerAlign.Apply(AKind, mRects, mControls[0].Parent.ClientRect);
   for mIndex := 0 to High(mControls) do
   begin
     if mNew[mIndex] <> mRects[mIndex] then

@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.ExtractInterface;
 
 type
@@ -659,7 +659,6 @@ begin
   Result := AReason = '';
 end;
 
-
 type
   /// <summary>Gewählte Mitglieder: alle, die verschobenen und die abstrakten.</summary>
   TSuperclassChoice = record
@@ -1169,7 +1168,7 @@ var
 begin
   // Abschnitte, deren Mitglieder alle wandern, fallen weg.
   Result := TClassEdits.DeleteMembers(FLayout, FChoice.Moved, True) +
-    TMemberTransfer.EmptiedSections(FLayout, FChoice.Moved);
+    TClassEdits.EmptiedSections(FLayout, FChoice.Moved);
   for mId in FChoice.Abstracts do
   begin
     Result := Result + TMemberTransfer.OverrideEdits(FLayout, FLayout.Members[mId].Node, True);

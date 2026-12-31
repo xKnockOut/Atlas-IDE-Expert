@@ -198,7 +198,6 @@ end;
 
 procedure TAtlasUseUnitTests.BuildsArguments;
 begin
-  Assert.AreEqual('atlas.useUnitInfo', TAtlasUseUnit.cCommand);
   Assert.AreEqual('["file:///C:/P/A.pas"]', TAtlasUseUnit.Arguments('file:///C:/P/A.pas'));
   Assert.AreEqual('["file:///C:/P/A.pas",["B","C"],{"section":"implementation"}]',
     TAtlasUseUnit.AddUsesArguments('file:///C:/P/A.pas', TArray<string>.Create('B', 'C'),
@@ -206,7 +205,7 @@ begin
   Assert.AreEqual('interface', TAtlasUseUnit.SectionText(TAtlasUseUnitSection.Interface_));
   Assert.IsTrue(TAtlasUnitKind.DataModule in TAtlasUseUnit.FormKinds);
   Assert.IsFalse(TAtlasUnitKind.Unit_ in TAtlasUseUnit.FormKinds);
-  Assert.AreEqual('t:form|frame|dm', TAtlasUseUnit.cFormsFilter);
+  Assert.AreEqual('t:form|frame|dm', cAtlasUnitFormsFilter);
 end;
 
 initialization

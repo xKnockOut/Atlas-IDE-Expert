@@ -29,7 +29,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.LanguageFeatures,
   Lsp.Adapters.InlayHints,
-  Atlas.Common.Pascal.GuardFree,
+  Atlas.Common.Pascal.LocalVariables,
   Atlas.Tests.SmallStack;
 
 const
@@ -83,8 +83,8 @@ begin
         mFeatures := Length(TLanguageFeatures.Check(mTree, '19.0'));
         mRunning := 'TLspInlayHints.EndMarkers';
         mMarkers := Length(TLspInlayHints.EndMarkers(mTree, TTextRange.Create(0, 0, 100, 0), 1));
-        mRunning := 'TGuardFree.LocalVariableType';
-        mIsLocal := TGuardFree.LocalVariableType(mTree, mText, 'X', cChainLine, mLocalType);
+        mRunning := 'TLocalVariables.TypeOf';
+        mIsLocal := TLocalVariables.TypeOf(mTree, mText, 'X', cChainLine, mLocalType);
         mRunning := '';
       end);
   finally

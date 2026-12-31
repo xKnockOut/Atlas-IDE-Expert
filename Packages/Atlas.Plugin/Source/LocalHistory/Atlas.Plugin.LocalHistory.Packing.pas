@@ -1,7 +1,7 @@
 ﻿/// <summary>Inhalte des lokalen Verlaufs: Packen und geprüftes Entpacken.</summary>
 /// <remarks>
 /// Inhalte des lokalen Verlaufs (#4005): Der Name eines Inhalts ist sein SHA-256, die Datei ein zlib-Strom (RFC 1950).
-/// Gepackt wird mit der RTL (Delphi System.ZLib, Free Pascal ZStream), entpackt mit Atlas.Text.Inflate, das unter
+/// Gepackt wird mit der RTL (Delphi System.ZLib, Free Pascal ZStream), entpackt mit Atlas.Text.Zip.Inflate, das unter
 /// beiden Compilern gleich ist und nie eine Ausnahme auslöst. Statt der Prüfsumme des Stroms zählt der Hash: Er erkennt
 /// auch einen Inhalt unter falschem Namen.</remarks>
 unit Atlas.Plugin.LocalHistory.Packing;
@@ -28,7 +28,7 @@ uses
   System.Classes,
   System.ZLib,
   Atlas.Text.Hashes,
-  Atlas.Text.Inflate;
+  Atlas.Text.Zip.Inflate;
 
 const
   /// <summary>Kopf vor und Prüfsumme hinter dem Deflate-Strom (RFC 1950).</summary>

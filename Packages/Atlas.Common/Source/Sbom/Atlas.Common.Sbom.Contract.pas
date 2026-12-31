@@ -123,9 +123,6 @@ type
     cSeveralLicenses = 'several license files, no choice made (%s)';
     /// <summary>Format: Namen der Lizenzdateien, deren Text keiner bekannten Lizenz entspricht.</summary>
     cLicenseNotRecognised = 'license text not recognised (%s)';
-    /// <summary>Name der Datei, aus der die Lizenz erkannt wurde (cLicenseFromFile); '' ohne so einen Hinweis.
-    /// </summary>
-    class function LicenseFileOf(const ANotes: TArray<string>): string; static;
   end;
 
   /// <summary>Stand einer Arbeitskopie (nur lesen): wo der ausgecheckte Stand einer Bibliothek herkommt.</summary>
@@ -657,23 +654,6 @@ begin
       Inc(Result);
     end;
   end;
-end;
-
-{ TSbomNotes }
-
-class function TSbomNotes.LicenseFileOf(const ANotes: TArray<string>): string;
-var
-  mNote: string;
-begin
-  for mNote in ANotes do
-  begin
-    if mNote.StartsWith(cLicenseFromFilePrefix) and mNote.EndsWith(cLicenseFromFileSuffix) then
-    begin
-      Exit(Copy(mNote, Length(cLicenseFromFilePrefix) + 1,
-        Length(mNote) - Length(cLicenseFromFilePrefix) - Length(cLicenseFromFileSuffix)));
-    end;
-  end;
-  Result := '';
 end;
 
 end.

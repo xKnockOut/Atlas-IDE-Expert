@@ -247,8 +247,6 @@ begin
   end;
 end;
 
-// Innerster Knoten unter ANode, der AOffset enthält.
-
 function Positive(const ACondition, AName: string): Boolean;
 var
   mStart: Integer;

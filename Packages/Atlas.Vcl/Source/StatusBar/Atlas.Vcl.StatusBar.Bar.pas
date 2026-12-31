@@ -67,7 +67,7 @@ type
     Clickable: Boolean;
     /// <summary>Punkt vor dem Text in der Farbe des Zustands; Neutral = ohne Punkt (#1777).</summary>
     State: TAtlasStatusState;
-    /// <summary>Rechtsklick ruft OnExtraContext statt des Menüs „Leiste anpassen“.</summary>
+    /// <summary>Rechtsklick ruft OnExtra mit AContext = True statt des Menüs „Leiste anpassen“.</summary>
     HasContext: Boolean;
   end;
 

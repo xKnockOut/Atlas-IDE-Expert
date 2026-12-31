@@ -1,8 +1,8 @@
-﻿/// <summary>Code-Vorlagen der IDE als Feature von Base: mitgelieferte, Live Templates, eigene und die des
+﻿/// <summary>Code-Vorlagen in der IDE (#51, #2935): mitgelieferte, Live Templates, eigene und die des
 /// Projekts.</summary>
 /// <remarks>
-/// Code-Vorlagen der IDE (#51) als eigenes Feature von Base (#2935): mitgelieferte, Live Templates der IDE
-/// (abschaltbar, ImportIdeTemplates), eigene aus %APPDATA%\Atlas\Snippets und die des Projekts aus der Projektdatei
+/// Live Templates der IDE sind abschaltbar (ImportIdeTemplates), eigene Vorlagen kommen aus
+/// %APPDATA%\Atlas\Snippets und die des Projekts aus der Projektdatei
 /// .atlas (#486); neu gelesen, wenn sich ein Ordner ändert (höchstens alle 3 s). Vervollständigung, Erzeugen-Menü
 /// (#719) und „Neu mit Atlas“ (#759) lesen hier. Nur im Hauptthread.</remarks>
 unit Atlas.ToolsApi.Editor.Snippets;
@@ -56,7 +56,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.LiveTemplates,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.AppData;
 
@@ -88,7 +88,7 @@ begin
   Result := '';
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
-    Result := TAtlasLiveTemplates.Folder(TAtlasProjectContext.VersionOfRegistryKey(mServices.GetBaseRegistryKey));
+    Result := TAtlasLiveTemplates.Folder(TAtlasProjectOptionValues.VersionOfRegistryKey(mServices.GetBaseRegistryKey));
   end;
 end;
 

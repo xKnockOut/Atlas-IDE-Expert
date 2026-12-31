@@ -7,8 +7,8 @@
 /// jeder Änderung als atlas/projectContext. Die Werte bleiben roh, wie sie in
 /// den Projektoptionen stehen ($(Platform), $(BDS), relative Pfade): Der Server
 /// löst sie mit den Variablen der Installation auf.
-/// Liegt im Feature Lsp, weil die Sitzung ihn verschickt (Lsp verwendet kein
-/// anderes Feature darüber); die IDE-Schicht füllt ihn über diesen Vertrag.
+/// Liegt im Feature Projects; die Sitzung (Lsp) verschickt ihn und bindet von
+/// Projects nur diesen Vertrag und ContextJson ein.
 /// Präfixe (#452): Gibt die Projektdatei .atlas (#486) unter "naming" Präfixe für
 /// Felder, Parameter oder lokale Variablen vor, gehen sie unter "naming" mit; sie
 /// gelten für die Namensvorschläge vor der Zählung im Projekt.
@@ -67,19 +67,8 @@ type
     /// <summary>Aktives Projekt der Projektgruppe (#46).</summary>
     Active: Boolean;
     /// <summary>Woher Defines, Suchpfade und Namespaces kommen (nur fürs Protokoll, nicht für den
-    /// Server): SourceConfiguration, SourceResolved, SourceOptions oder ''.</summary>
+    /// Server): cSourceConfiguration, cSourceResolved, cSourceOptions oder ''.</summary>
     Source: string;
-    /// <summary>Durch ";" getrennte Liste aus den Projektoptionen, ohne leere Einträge.</summary>
-    class function List(const AValue: string): TArray<string>; static;
-    /// <summary>Version aus dem Registry-Schlüssel der IDE, z. B. "Software\Embarcadero\BDS\23.0" → "23.0".</summary>
-    class function VersionOfRegistryKey(const AKey: string): string; static;
-    /// <summary>
-    /// Setzt in AOwn den Verweis $(AName) auf die geerbte Liste durch AParent ein, wie MSBuild es tut
-    /// ("DEBUG;$(DCC_Define)"). Leere Einträge entfallen. Ohne Verweis bleibt AOwn.
-    /// </summary>
-    class function Inherit(const AOwn, AName, AParent: string): string; static;
-    /// <summary>Hat AValue noch einen Verweis $(AName) auf sich selbst?</summary>
-    class function RefersToItself(const AValue, AName: string): Boolean; static;
     /// <summary>Eine Zeile fürs Diagnoseprotokoll.</summary>
     function Describe: string;
     /// <summary>Gleich, wenn sich für dasselbe Projekt nichts ändert, was der Server braucht; Project selbst
@@ -90,51 +79,6 @@ type
 implementation
 
 { TAtlasProjectContext }
-
-class function TAtlasProjectContext.List(const AValue: string): TArray<string>;
-var
-  mItem: string;
-begin
-  Result := nil;
-  for mItem in AValue.Split([';']) do
-  begin
-    if Trim(mItem) <> '' then
-    begin
-      Result := Result + [Trim(mItem)];
-    end;
-  end;
-end;
-
-class function TAtlasProjectContext.VersionOfRegistryKey(const AKey: string): string;
-var
-  mKey: string;
-begin
-  mKey := AKey;
-  while mKey.EndsWith('\') do
-  begin
-    mKey := Copy(mKey, 1, Length(mKey) - 1);
-  end;
-  Result := Copy(mKey, LastDelimiter('\', mKey) + 1, MaxInt);
-  // Nur eine Versionsnummer; ein eigenes Profil (-r) heißt anders.
-  if (Result = '') or not CharInSet(Result[1], ['0'..'9']) then
-  begin
-    Result := '';
-  end;
-end;
-
-class function TAtlasProjectContext.Inherit(const AOwn, AName, AParent: string): string;
-begin
-  if not RefersToItself(AOwn, AName) then
-  begin
-    Exit(AOwn);
-  end;
-  Result := string.Join(';', List(StringReplace(AOwn, '$(' + AName + ')', AParent, [rfReplaceAll, rfIgnoreCase])));
-end;
-
-class function TAtlasProjectContext.RefersToItself(const AValue, AName: string): Boolean;
-begin
-  Result := Pos(UpperCase('$(' + AName + ')'), UpperCase(AValue)) > 0;
-end;
 
 function TAtlasProjectContext.Describe: string;
 const

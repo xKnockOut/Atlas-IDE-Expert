@@ -2,9 +2,8 @@
 /// <remarks>
 /// Regel duplicate-declaration aus Rules.Internals.Builtin.Declarations (#988, wie E2004): Bezeichner im
 /// selben Bereich zweimal deklariert (Parameter und lokale Deklarationen, Mitglieder eines Typs, die Unit über
-/// interface und implementation, uses (#1000, wie E2291), Zuordnung IFoo.Bar = Baz für ein nicht genanntes
-/// Interface (wie E2265)), Werte eines Aufzählungstyps (#1345, wie E2004). Der Befund trägt die erste Deklaration
-/// als weitere Stelle (#2569).
+/// interface und implementation, uses (#1000, wie E2291)), Werte eines Aufzählungstyps (#1345, wie E2004). Der Befund
+/// trägt die erste Deklaration als weitere Stelle (#2569).
 /// </remarks>
 unit Rules.Internals.Builtin.Declarations.Duplicates;
 
@@ -38,7 +37,6 @@ uses
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.Internals.ManagedTypes,
   Rules.Internals.Builtin.Declarations.Shared,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,

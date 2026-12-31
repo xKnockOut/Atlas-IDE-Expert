@@ -82,7 +82,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.ConditionalBranches,
-  Rules.Internals.Builtin.General,
   Rules.Internals.Trees;
 
 const

@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer;
+  Editing.Internals.MemberTransfer;
 
 type
   /// <summary>Texte der beteiligten Dateien: der Stand vorher und der aktuelle.</summary>
@@ -745,7 +745,7 @@ var
   mId: Integer;
 begin
   // Schritt 1: Klasse ändern.
-  mEdits := TClassEdits.DeleteMembers(Source, Moved, True) + TMemberTransfer.EmptiedSections(Source, Moved);
+  mEdits := TClassEdits.DeleteMembers(Source, Moved, True) + TClassEdits.EmptiedSections(Source, Moved);
   for mId in Abstracts do
   begin
     mEdits := mEdits + TMemberTransfer.OverrideEdits(Source, Source.Members[mId].Node, True);
@@ -996,7 +996,7 @@ var
   mId: Integer;
 begin
   // Schritt 1: Vorfahr ändern.
-  mEdits := TClassEdits.DeleteMembers(Source, Moved, True) + TMemberTransfer.EmptiedSections(Source, Moved);
+  mEdits := TClassEdits.DeleteMembers(Source, Moved, True) + TClassEdits.EmptiedSections(Source, Moved);
   for mId in Kept do
   begin
     mEdits := mEdits + AbstractEdits(mId);

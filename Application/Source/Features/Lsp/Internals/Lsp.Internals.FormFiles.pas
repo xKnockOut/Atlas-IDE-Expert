@@ -1,5 +1,5 @@
-﻿/// <summary>Formulardateien im LSP (#44): Gliederung und Faltbereiche aus dem Baum einer Text-DFM bzw. -FMX; Objekte
-/// erscheinen als "Name: TKlasse".</summary>
+﻿/// <summary>Formulardateien im LSP (#44): Gliederung, Faltbereiche und Diagnosen aus dem Baum einer Text-DFM bzw.
+/// -FMX; binäre Formulare bekommen einen Hinweis (#122).</summary>
 /// <remarks>
 /// Formulardateien im LSP (#44): Gliederung (documentSymbol) und Faltbereiche
 /// aus dem Baum einer Text-DFM bzw. -FMX. Objekte erscheinen als

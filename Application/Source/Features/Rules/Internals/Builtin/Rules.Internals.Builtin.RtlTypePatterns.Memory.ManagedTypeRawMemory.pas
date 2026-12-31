@@ -1,6 +1,9 @@
 ﻿/// <summary>Regel managed-type-raw-memory: FillChar, Move oder GetMem auf verwaltete Typen.</summary>
 /// <remarks>
-/// Regel managed-type-raw-memory aus Rules.Internals.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// FillChar, ZeroMemory, Move, CopyMemory, GetMem oder FreeMem auf Variablen, deren Typ Strings, Interfaces,
+/// dynamische Arrays oder Variants enthält (#921). Records und Aliasse werden in der Datei und im Index aufgelöst.
+/// Still bleibt FillChar(P^, …, 0) direkt nach New(P) bzw. GetMem(P, …): Das ist frischer Speicher.
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Memory.ManagedTypeRawMemory;
 
@@ -23,7 +26,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,

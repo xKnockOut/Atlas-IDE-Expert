@@ -24,7 +24,8 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.GenerateMenu.Entries,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasGenerateChoicesFunc = reference to function(const AEntry: TAtlasGenerateEntry): TArray<string>;
@@ -135,11 +136,14 @@ type
     property OnExecute: TAtlasGenerateExecuteProc read FEvents.Execute write FEvents.Execute;
     /// <summary>Entf: Eintrag dauerhaft ausblenden (Einstellung speichern).</summary>
     property OnHide: TAtlasGenerateHideProc read FEvents.Hide write FEvents.Hide;
-    /// <summary>Zum Testen: Zeilen der Liste und gewählte Zeile.</summary>
+    /// <summary>Zeilen der Liste und gewählte Zeile (für Tests).</summary>
+    [TestSeam]
     property Rows: TArray<TAtlasGenerateRow> read FRows;
-    /// <summary>Gewählte Zeile.</summary>
+    /// <summary>Gewählte Zeile (für Tests).</summary>
+    [TestSeam]
     property Selected: Integer read FSelected;
-    /// <summary>True, solange ein Schritt läuft.</summary>
+    /// <summary>True, solange ein Schritt läuft (für Tests).</summary>
+    [TestSeam]
     property InStep: Boolean read FStep.Active;
   end;
 

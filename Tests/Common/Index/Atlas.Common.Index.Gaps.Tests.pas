@@ -109,7 +109,7 @@ implementation
 uses
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Index.Extractor.InactiveUses,
+  Atlas.Common.Index.Internals.Extractor.InactiveUses,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Builder,
   Atlas.Common.Index.Service;

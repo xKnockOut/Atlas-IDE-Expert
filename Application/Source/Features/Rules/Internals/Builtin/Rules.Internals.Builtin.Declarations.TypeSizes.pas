@@ -32,9 +32,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.ManagedTypes,
-  Atlas.Common.Semantics.OrdinalConstants,
-  Rules.Internals.Builtin.Declarations.Shared,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Trees;
 

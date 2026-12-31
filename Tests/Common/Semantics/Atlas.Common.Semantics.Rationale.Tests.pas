@@ -20,10 +20,6 @@ type
     [Test]
     procedure ListsAdrFiles;
     [Test]
-    procedure KeepsAdrWithoutFileAsText;
-    [Test]
-    procedure WritesUrlsAsLinks;
-    [Test]
     procedure CollectsDeclarationAndImplementationOfOverload;
   end;
 
@@ -33,7 +29,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Generics.Collections,
-  System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Index.Contract,
@@ -127,40 +122,6 @@ begin
     Assert.AreEqual(0, Integer(Length(TRationaleSelection.AdrFiles(TPath.Combine(mFolder, 'fehlt')))));
   finally
     TDirectory.Delete(mFolder, True);
-  end;
-end;
-
-procedure TRationaleSelectionTests.KeepsAdrWithoutFileAsText;
-var
-  mSections: TJSONArray;
-  mRuns: TJSONArray;
-begin
-  mSections := TJSONArray.Create;
-  try
-    TRationaleSelection.AddSections(mSections, [TRationaleEntry.Create('WHY', 'Siehe ADR 9', 0)], ['C:\adr\0007-a.md']);
-    mRuns := mSections.Items[0].GetValue<TJSONArray>('runs');
-    Assert.AreEqual(2, Integer(mRuns.Count));
-    Assert.AreEqual('text', mRuns.Items[1].GetValue<string>('kind'));
-    Assert.AreEqual('ADR 9', mRuns.Items[1].GetValue<string>('text'));
-  finally
-    mSections.Free;
-  end;
-end;
-
-procedure TRationaleSelectionTests.WritesUrlsAsLinks;
-var
-  mSections: TJSONArray;
-  mRuns: TJSONArray;
-begin
-  mSections := TJSONArray.Create;
-  try
-    TRationaleSelection.AddSections(mSections, [TRationaleEntry.Create('HACK', 'https://example.org/qc/1', 0)], nil);
-    mRuns := mSections.Items[0].GetValue<TJSONArray>('runs');
-    Assert.AreEqual(1, Integer(mRuns.Count));
-    Assert.AreEqual('link', mRuns.Items[0].GetValue<string>('kind'));
-    Assert.AreEqual('https://example.org/qc/1', mRuns.Items[0].GetValue<string>('target'));
-  finally
-    mSections.Free;
   end;
 end;
 

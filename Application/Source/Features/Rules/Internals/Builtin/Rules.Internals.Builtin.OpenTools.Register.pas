@@ -26,11 +26,6 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
-/// <summary>Passt das Aufrufziel ATarget (Quelltext ohne Leerraum, z. B. TTask.Run oder mForm.ShowModal) zum
-/// Muster APattern? Mit Punkt gilt das ganze Ziel, sonst nur der letzte Namensteil; * und ? als Platzhalter.
-/// </summary>
-function MatchesCallPattern(const ATarget, APattern: string): Boolean;
-
 implementation
 
 uses
@@ -43,6 +38,7 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.Ancestry,
   Rules.Internals.Builtin.Concurrency.Syntax,
+  Rules.Internals.Builtin.OpenTools.ThrowRisk,
   Rules.Internals.Builtin.Unused.Shared,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Trees;
@@ -71,18 +67,6 @@ const
   cConstructors: array[0..3] of string = ('Create', 'CreateNew', 'CreateParented', 'CreateFmt');
   /// <summary>Wie oft die Suche nach Hilfsroutinen höchstens nachläuft.</summary>
   cMaxRounds = 16;
-
-function MatchesCallPattern(const ATarget, APattern: string): Boolean;
-begin
-  if Pos('.', APattern) > 0 then
-  begin
-    Result := MatchesWildcard(ATarget, APattern);
-  end
-  else
-  begin
-    Result := MatchesWildcard(Copy(ATarget, LastDelimiter('.', ATarget) + 1, MaxInt), APattern);
-  end;
-end;
 
 /// <summary>Vorgabe der Option workCalls.</summary>
 function DefaultCalls: TArray<string>;

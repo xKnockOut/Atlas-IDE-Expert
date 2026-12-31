@@ -4,9 +4,8 @@
 /// Dienst „gilt als verwendet“ (#1102, beschrieben in #64): Mitglieder, die der
 /// Compiler, die Sprache, das Streaming oder ein Framework aufruft, ohne dass
 /// der Name im Code steht. Regeln für ungenutzten Code fragen hier, statt eigene
-/// Ausnahmelisten zu führen; unused-public-member nutzt ihn ganz, toter Code
-/// (#64), Sichtbarkeit verkleinern (#155) und Sicher löschen (#716) sollen ihn
-/// unverändert übernehmen.
+/// Ausnahmelisten zu führen: ungenutzte öffentliche Mitglieder, toter Code (#64),
+/// Sichtbarkeit verkleinern (#155), dazu die Abfragen über den Code.
 ///
 /// Gilt als verwendet:
 /// - message, virtual, dynamic, abstract, override, reintroduce;
@@ -100,7 +99,7 @@ type
     destructor Destroy; override;
     /// <summary>Warum ASymbol (aus AUnit) als verwendet gilt; None = nur Verwendungen im Code zählen.</summary>
     function Reason(const ASymbol: TIndexSymbol): TConsideredUsedReason;
-    /// <summary>Kurzer Text zum Grund für Hover und Protokoll, z. B. "überschreibt oder ist virtuell".</summary>
+    /// <summary>Kurzer Text zum Grund, z. B. "virtuell, überschrieben oder Message-Handler".</summary>
     class function Explain(AReason: TConsideredUsedReason): string; static;
     /// <summary>Passt AName auf das Muster APattern (* beliebig viele, ? genau ein Zeichen, ohne Groß-/
     /// Kleinschreibung)?</summary>

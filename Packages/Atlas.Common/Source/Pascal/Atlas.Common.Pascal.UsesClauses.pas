@@ -2,7 +2,7 @@
 /// <remarks>
 /// uses-, contains- und requires-Listen lesen: Namen, Positionen, Abschnitt,
 /// Name der eigenen Unit, Testframework. Nur Lesen über den Token; Ändern der
-/// Listen (Eintragen, Aufräumen, Sortieren) liegt bei den Befehlen, die es brauchen.</remarks>
+/// Listen (Eintragen, Aufräumen, Sortieren) liegt in Atlas.Common.Pascal.UsesEdits.</remarks>
 unit Atlas.Common.Pascal.UsesClauses;
 
 interface
@@ -231,7 +231,6 @@ begin
   end;
   Result := -1;
 end;
-
 
 class function TPascalUses.InClause(const ATokens: TArray<TPascalToken>;
   const AClauses: TArray<TUsesClauseInfo>; AOffset: Integer): Boolean;

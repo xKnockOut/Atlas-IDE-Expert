@@ -25,7 +25,7 @@
 /// Lange Operatorketten (#1094): a + b + c ist linksassoziativ und wird als
 /// ((a + b) + c) gebaut. Erzeugte Units verketten aber Tausende Strings mit +;
 /// der Baum wäre dann so tief wie die Kette lang, und rekursive Auswertungen
-/// (Prüfregeln, Index) sprengten den Stapel. Ab BalancedRunFrom rechten
+/// (Prüfregeln, Index) sprengten den Stapel. Ab cBalancedRunFrom rechten
 /// Operanden desselben assoziativen Operators (+, and, or, xor) entsteht
 /// deshalb A + Ausgeglichen(x1 … xn) mit Tiefe log2(n). Reihenfolge der
 /// Operanden und Bereiche der Knoten bleiben; kürzere Ketten und - * / div mod
@@ -33,15 +33,13 @@
 /// Das Ausgleichen ist nur ein Netz: Prüfregeln, LSP und
 /// Editing laufen iterativ (TSyntaxNode.Walk, Search oder eigener Stapel) und
 /// vertragen auch linkslastige Ketten aus - und *. Rekursiv bleiben Läufer über
-/// Deklarationen und Typen, deren Tiefe MaxNesting begrenzt, und das Ausgeben
+/// Deklarationen und Typen, deren Tiefe cMaxNesting begrenzt, und das Ausgeben
 /// in „Boolean umkehren“, das nur Teilausdrücken mit dem Namen folgt.
 ///
 /// Mit Dateiname und Include-Resolver in den Optionen (#860) wirken $DEFINE aus
 /// {$I datei.inc}; der Präprozessor-Lauf geht an den Aufrufer zurück, damit
-/// Abblenden und Hinweise ihn nicht wiederholen. Den Inhalt von Include-Dateien
-/// liest der Parser nicht mit (außer {$I} an der Stelle eines Werts): Bringt
-/// ein aktives {$I} Code (unit X; {$I win.inc} end.), fallen die Syntaxfehler ab
-/// dort weg, weil dem Baum ein Teil der Unit fehlt.</remarks>
+/// Abblenden und Hinweise ihn nicht wiederholen. Ohne Resolver oder ohne Fund
+/// fehlt der Code der Datei im Baum.</remarks>
 unit Atlas.Common.Pascal.Parser;
 
 interface
@@ -880,7 +878,7 @@ var
   mEmpty: TSyntaxNode;
 begin
   // else if-Ketten in einer Schleife statt rekursiv (#849): Jedes "else if" wird wie bisher ein
-  // IfStatement im else-Zweig des vorigen, zählt aber nicht als weitere Ebene für MaxNesting.
+  // IfStatement im else-Zweig des vorigen, zählt aber nicht als weitere Ebene für cMaxNesting.
   mNodes := TList<TSyntaxNode>.Create;
   mStarts := TList<Integer>.Create;
   try
@@ -1289,7 +1287,6 @@ begin
   end;
 end;
 
-
 class function TPascalParser.Parse(const AText: string): TSyntaxTree;
 begin
   Result := Parse(AText, nil);
@@ -1303,7 +1300,6 @@ begin
   Result := ParseActive(AText, TPascalPreprocessor.EditorOptions(ADefines), ACancellation, mProcessed);
   AConditionals := TPascalPreprocessor.MainConditionals(mProcessed);
 end;
-
 
 class function TPascalParser.ParseActive(const AText: string; const ADefines: TArray<string>): TSyntaxTree;
 var

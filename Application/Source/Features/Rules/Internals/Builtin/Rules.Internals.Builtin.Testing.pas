@@ -77,7 +77,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Internals.Builtin.Testing.AreEqual,
   Rules.Internals.Builtin.Testing.AssertPass,

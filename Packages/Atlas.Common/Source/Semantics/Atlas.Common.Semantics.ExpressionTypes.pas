@@ -148,7 +148,7 @@ uses
   Atlas.Common.Semantics.ConstantTexts,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Semantics.ExpressionTypes.RecordSizes,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Pascal.TokenCursor;
 
@@ -238,8 +238,6 @@ begin
   Result := Result + '<' + string.Join(', ', mValues) + '>';
 end;
 
-
-
 function SameType(const A, B: string): Boolean;
 begin
   // Eingebaute Aliase (LongInt = Integer, Real = Double …) und Unit-Präfixe wie überall (#1324).
@@ -264,7 +262,7 @@ begin
   Result := Copy(AText, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
 end;
 
-/// <summary>Text von ANode in einer Zeile, auf MaxExpressionLength gekürzt.</summary>
+/// <summary>Text von ANode in einer Zeile, auf cMaxExpressionLength gekürzt.</summary>
 function ShortText(const AText: string; ANode: TSyntaxNode): string;
 var
   mIndex: Integer;

@@ -12,7 +12,7 @@
 ///     Routinen, Typen und globalen Variablen; kein Bezeichner hinter einem
 ///     Punkt und keiner vor „(“ (Aufruf, Typumwandlung). So wertet der Client
 ///     nie einen Ausdruck mit Funktionsaufruf aus.
-///   - Je Zeile jeder Name einmal, höchstens MaxValues Einträge.
+///   - Je Zeile jeder Name einmal, höchstens cMaxValues Einträge.
 /// Antwort: InlineValueVariableLookup (range, variableName,
 /// caseSensitiveLookup = false), sortiert nach Position; dazu "atlasType" mit
 /// dem deklarierten Typ, damit der Client etwa TDateTime als Datum zeigt.</remarks>

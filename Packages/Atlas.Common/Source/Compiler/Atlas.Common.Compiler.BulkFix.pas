@@ -107,7 +107,7 @@ begin
     (AEdit.Range.StartPos.Character = AEdit.Range.EndPos.Character);
 end;
 
-/// <summary>Bereiche überlappen, ohne dass einer vor dem Ende des anderen endet; Einfügungen an derselben Stelle
+/// <summary>Die Bereiche haben gemeinsame Zeichen; aneinandergrenzende Bereiche und Einfügungen an derselben Stelle
 /// zählen nicht.</summary>
 function Overlaps(const ALeft, ARight: TTextRange): Boolean;
 begin

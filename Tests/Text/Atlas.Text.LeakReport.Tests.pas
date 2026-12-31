@@ -230,10 +230,10 @@ begin
   mFrames[1].UnitName := 'System';
   mFrames[2].UnitName := 'System.Classes';
   mFrames[3].UnitName := 'Main';
-  Assert.AreEqual(3, TLeakReports.SiteOf(mFrames));
+  Assert.AreEqual(3, TLeakGroup.SiteOf(mFrames));
   SetLength(mFrames, 3);
-  Assert.AreEqual(-1, TLeakReports.SiteOf(mFrames));
-  Assert.AreEqual(-1, TLeakReports.SiteOf(nil));
+  Assert.AreEqual(-1, TLeakGroup.SiteOf(mFrames));
+  Assert.AreEqual(-1, TLeakGroup.SiteOf(nil));
 end;
 
 procedure TLeakReportTests.KindsOfNames;

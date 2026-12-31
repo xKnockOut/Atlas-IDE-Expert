@@ -16,7 +16,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Contract.EditMarks,
-  Atlas.IDE.Assistants.Access.Internals.Sessions;
+  Atlas.IDE.Assistants.Access.Internals.Sessions,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Uhr in Millisekunden (fortlaufend).</summary>
@@ -43,12 +44,12 @@ type
     FClock: TAtlasEditMarksClock;
     /// <summary>Stand der Datei AFileName; nil, wenn sie keinen hat.</summary>
     function StateOf(const AFileName: string): TFileState;
-    /// <summary>Schlüssel einer Datei im Verzeichnis: Name in Kleinbuchstaben.</summary>
+    /// <summary>Schlüssel einer Datei im Verzeichnis (TPathKeys.KeyOf).</summary>
     class function KeyOf(const AFileName: string): string; static;
     /// <summary>Marken von AState an den neuen Text ANewText anpassen: Zeilen nach dem geänderten Block
     /// verschieben.</summary>
     class procedure Shift(AState: TFileState; const ANewText: string); static;
-    /// <summary>Zeilen des neuen Blocks von AChange in AAfter mit AMark (Herkunft, Zeit) markieren.</summary>
+    /// <summary>Zeilen des neuen Blocks ab AFirstLine in AAfter mit AMark (Herkunft, Zeit) markieren.</summary>
     class procedure MarkBlock(AState: TFileState; AFirstLine, AAdded, ARemoved: Integer; const AAfter: string;
       AMark: TAtlasEditMark); static;
   public
@@ -67,9 +68,11 @@ type
     /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string; AHasText: Boolean;
       out AMark: TAtlasEditMark): Boolean;
-    /// <summary>Zahl der Marken in AFileName.</summary>
+    /// <summary>Zahl der Marken in AFileName (für Tests).</summary>
+    [TestSeam]
     function CountIn(const AFileName: string): Integer;
-    /// <summary>Alle Marken aller Dateien entfernen.</summary>
+    /// <summary>Alle Marken aller Dateien entfernen (für Tests).</summary>
+    [TestSeam]
     procedure Clear;
   end;
 

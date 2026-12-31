@@ -32,7 +32,7 @@ uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Index.Memory,
+  Atlas.Common.Index.Internals.Memory,
   Atlas.Common.Index.Extractor;
 
 const

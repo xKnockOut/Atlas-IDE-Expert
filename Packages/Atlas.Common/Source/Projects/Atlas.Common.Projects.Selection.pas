@@ -155,7 +155,7 @@ var
 begin
   for mPair in AProjects do
   begin
-    // TJSONNumber erbt von TJSONString.
+    // TJSONNumber erbt bis Delphi 12 und unter FPC von TJSONString.
     if (mPair.JsonValue is TJSONString) and not (mPair.JsonValue is TJSONNumber) and
       (mPair.JsonValue.Value <> '') then
     begin

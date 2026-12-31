@@ -4,7 +4,7 @@
 /// Weg zwischen Symbolen (#1117) im Plugin, Kern ohne VCL und OTA:
 /// - TAtlasSymbolPathAnswer.Parse liest die Antwort des Befehls
 ///   atlas.symbolPath ({"enabled", "status", "routes": [{"nodes", "steps"}],
-///   "candidates", …} aus TSymbolPathSearch.ToJson). Zeilen und Spalten
+///   "candidates", …} aus TSymbolPathJson.ToJson). Zeilen und Spalten
 ///   bleiben 0-basiert wie im Server.
 /// - TAtlasSymbolPathRoute.UnitNames: die Units des Wegs in Reihenfolge, ohne
 ///   direkte Wiederholung, für „In Architekturkarte zeigen“ (#1118).

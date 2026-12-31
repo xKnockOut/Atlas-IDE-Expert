@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.PropertySearch: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.PropertySearch (#3093): Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die
-/// Zugänge TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic
-/// (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.PropertySearch;
 
 interface
@@ -44,8 +41,8 @@ type
 
   /// <summary>Logik von TAtlasPropertySearch für das Hosting.</summary>
   IAtlasPropertySearch = interface
-    /// <summary>Abfrage aus dem Text des Suchfelds; Invalid nennt den Teil, der sich nicht lesen ließ.</summary>
     ['{6CD531D8-3075-4FD9-80D8-FEDFA8DE7B21}']
+    /// <summary>Abfrage aus dem Text des Suchfelds; Invalid nennt den Teil, der sich nicht lesen ließ.</summary>
     function ParseQuery(const AText: string): TAtlasPropertyQuery;
     /// <summary>Treffer in einem Formular; AChain[0] ist das Formular, danach seine Vorfahren
     /// (Formularmodell).</summary>
@@ -53,13 +50,11 @@ type
       const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
     /// <summary>Vorfahrklasse von AClassName im Quelltext AUnitText („TfrmA = class(TfrmBasis)“); '' ohne.</summary>
     function AncestorOf(const AUnitText, AClassName: string): string;
+    /// <summary>Verlauf AHistory mit AQuery vorn, ohne Doppelte (Groß/klein egal), höchstens AMax Einträge.</summary>
+    function Remember(const AQuery: string; const AHistory: TArray<string>; AMax: Integer): TArray<string>;
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasPropertyQuery }
 

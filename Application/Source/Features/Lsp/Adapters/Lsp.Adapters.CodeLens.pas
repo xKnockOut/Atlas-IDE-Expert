@@ -586,7 +586,7 @@ begin
   Result.AddPair('command', mCommand);
 end;
 
-/// <summary>Stelle APrefix.line/APrefix.character in data der Linse.</summary>
+/// <summary>Stelle aus den Feldern ALine und ACharacter in data der Linse.</summary>
 function DataPosition(AParams: TJSONObject; const ALine, ACharacter: string; out APosition: TTextPosition): Boolean;
 var
   mLine, mCharacter: Integer;

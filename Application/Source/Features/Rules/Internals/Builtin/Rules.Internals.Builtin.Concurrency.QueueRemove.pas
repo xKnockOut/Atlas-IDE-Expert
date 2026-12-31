@@ -40,7 +40,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Destructors,
-  Rules.Internals.Builtin.Inheritance.Ancestry,
   Rules.Internals.Builtin.Concurrency.Syntax,
   Rules.Internals.Builtin.Concurrency.ThreadExecute,
   Rules.Internals.Builtin.Flow.Shared,

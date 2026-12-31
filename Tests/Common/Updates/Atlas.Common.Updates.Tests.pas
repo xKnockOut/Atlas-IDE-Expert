@@ -69,10 +69,10 @@ uses
   Atlas.Common.Updates.Contract,
   Atlas.Common.Updates.Ides,
   Atlas.Common.Updates.KnownPackages,
-  Atlas.Common.Updates.Selection,
-  Atlas.Common.Updates.Archive,
-  Atlas.Common.Updates.SourceBuild,
-  Atlas.Common.Updates.FileSwap;
+  Atlas.Common.Updates.Internals.Selection,
+  Atlas.Common.Updates.Internals.Archive,
+  Atlas.Common.Updates.Internals.SourceBuild,
+  Atlas.Common.Updates.Internals.FileSwap;
 
 const
   cKey = 'Software\Embarcadero\BDS\37.0';

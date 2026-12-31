@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.DuplicateRow: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.DuplicateRow (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
 
 interface
@@ -40,14 +37,14 @@ type
     Bad: TArray<Boolean>;
     /// <summary>Übrige Steuerelemente nach dem Verschieben (wie Others ohne Push).</summary>
     Others: TArray<TRect>;
-    /// <summary>Liegt eine der Kopien außerhalb des Clients?</summary>
+    /// <summary>Ragt eine der Kopien heraus oder überdeckt sie ein anderes Steuerelement?</summary>
     function AnyBad: Boolean;
   end;
 
   /// <summary>Logik von TAtlasDuplicateRow für das Hosting.</summary>
   IAtlasDuplicateRow = interface
-    /// <summary>Einträge der Liste, getrimmt, leere fallen weg.</summary>
     ['{36D76EB9-83E4-422C-9873-C0D8154C7B87}']
+    /// <summary>Einträge der Liste, getrimmt, leere fallen weg.</summary>
     function ParseList(const AText: string): TArray<string>;
     /// <summary>Anzahl der Kopien: Länge der Liste, sonst ACount (mindestens 1).</summary>
     function CopyCount(const AList: TArray<string>; ACount: Integer): Integer;
@@ -57,8 +54,8 @@ type
     /// keiner.</summary>
     function DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
       ADirection: TAtlasDuplicateDirection): Integer;
-    /// <summary>Lage der Kopien und der verschobenen übrigen Steuerelemente zur Anfrage ARequest; Bad markiert Kopien
-    /// außerhalb des Clients.</summary>
+    /// <summary>Lage der Kopien und der verschobenen übrigen Steuerelemente zur Anfrage ARequest; Bad markiert Kopien,
+    /// die aus dem Client ragen oder ein anderes Steuerelement überdecken.</summary>
     function Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
     /// <summary>Listeneintrag als Bezeichner: Wörter groß beginnend zusammen, Umlaute umschrieben.</summary>
     function Identifier(const AEntry: string): string;
@@ -92,11 +89,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasDuplicateLayout }
 

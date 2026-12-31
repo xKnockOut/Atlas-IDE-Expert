@@ -41,6 +41,8 @@ type
     function Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
     /// <inheritdoc/>
     function Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
+    /// <inheritdoc/>
+    function Merge(const AOld, ANew: TArray<TAtlasSizeEntry>): TArray<TAtlasSizeEntry>;
   end;
 
 implementation
@@ -48,12 +50,6 @@ implementation
 uses
   System.SysUtils,
   System.Math;
-
-{ TAtlasSizeEntry }
-
-{ TAtlasSizeSample }
-
-{ TAtlasDefaultSizes }
 
 /// <summary>Ein Wert der Tabelle; False bei unbrauchbarem Text. AAllowText: „text“ erlaubt.</summary>
 function ParseValue(const AText: string; AAllowText: Boolean; out AValue: TAtlasSizeValue): Boolean;
@@ -383,6 +379,27 @@ begin
     Result := Result + [TAtlasSizeEntry.Create(mClass, TAtlasSizeValue.Fixed(mCounts[mBest].Size.cx),
       TAtlasSizeValue.Fixed(mCounts[mBest].Size.cy))];
   end;
+end;
+
+function TAtlasDefaultSizes.Merge(const AOld, ANew: TArray<TAtlasSizeEntry>): TArray<TAtlasSizeEntry>;
+var
+  mOld, mNew: TAtlasSizeEntry;
+  mReplaced: Boolean;
+begin
+  Result := nil;
+  for mOld in AOld do
+  begin
+    mReplaced := False;
+    for mNew in ANew do
+    begin
+      mReplaced := mReplaced or SameText(mOld.ClassName, mNew.ClassName);
+    end;
+    if not mReplaced then
+    begin
+      Result := Result + [mOld];
+    end;
+  end;
+  Result := Result + ANew;
 end;
 
 end.

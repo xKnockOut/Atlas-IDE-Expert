@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
-/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den Server nach Werten (#2607), ACommand
+/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den laufenden Server nach Werten (#2607),
+/// ACommand
 /// führt Serverbefehle im Hintergrund aus (Suche im Verlauf, #2289).</summary>
 function SearchFindServices(const AValueRequest: TAtlasValueRequest; const ACommand: TAtlasFindServerCommand):
   TAtlasFindServices;
@@ -44,7 +45,8 @@ uses
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
-  Atlas.IDE.Search.UnitSearch.Providers.Logic;
+  Atlas.IDE.Search.UnitSearch.Providers.Logic,
+  Atlas.IDE.Search.Shell.Settings;
 
 /// <summary>Änderungen der Suche in die Puffer bzw. Dateien (#397, #721); '' oder der Fehler.</summary>
 function ApplySearchEdit(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
@@ -89,6 +91,12 @@ begin
   end;
 end;
 
+/// <summary>search.valueSystemColors (#2607).</summary>
+function ValueSystemColors: Boolean;
+begin
+  Result := TAtlasSearchShellSettings.Current.SearchValueSystemColors;
+end;
+
 function SearchFindServices(const AValueRequest: TAtlasValueRequest; const ACommand: TAtlasFindServerCommand):
   TAtlasFindServices;
 var
@@ -98,7 +106,7 @@ var
   mKept: IAtlasSearchKeptLists;
   mHistory: IAtlasFindVcsHistory;
 begin
-  mValues := TAtlasValueHits.Create(AValueRequest);
+  mValues := TAtlasValueHits.Create(AValueRequest, ValueSystemColors);
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit, mValues);
   mKept := TAtlasSearchKeptLists.Create;
   Result := Default(TAtlasFindServices);

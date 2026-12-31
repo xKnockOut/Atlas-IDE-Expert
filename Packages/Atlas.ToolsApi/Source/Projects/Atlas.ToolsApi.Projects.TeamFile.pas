@@ -1,6 +1,6 @@
 ﻿/// <summary>Projektdatei .atlas des aktiven Projekts für alle Teile des Plugins, geprüft im Takt (#486).</summary>
 /// <remarks>
-/// Foundation: nur Open Tools API, VCL-Zeitgeber und Atlas.Core; Lesen und Prüfen in Atlas.Plugin.Settings.TeamFile.
+/// Nur Open Tools API, VCL-Zeitgeber und Atlas.Plugin; Lesen und Prüfen in Atlas.Plugin.Settings.TeamFile.
 /// - Current: gelesener Stand für das aktive Projekt; ohne Projekt, ohne Datei,
 ///   mit ausgeschalteter Einstellung TeamFile oder vor Start leer (Empty). Eine
 ///   fehlerhafte Datei ergibt Valid = False: Es gelten die persönlichen

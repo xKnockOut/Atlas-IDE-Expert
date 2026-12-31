@@ -24,7 +24,7 @@ type
     FLines: TDictionary<string, TArray<string>>;
     FTests: TDictionary<string, Boolean>;
   public
-    /// <summary>ATree gehört dem Aufrufer und steht für AFileName.</summary>
+    /// <summary>ARequest.Tree gehört dem Aufrufer und steht für ARequest.FileName.</summary>
     constructor Create(const ARequest: TDataFlowRequest);
     destructor Destroy; override;
     /// <summary>Geparster Baum der Datei; nil, wenn sie sich nicht lesen lässt.</summary>

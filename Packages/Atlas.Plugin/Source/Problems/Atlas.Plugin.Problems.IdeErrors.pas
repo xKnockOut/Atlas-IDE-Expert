@@ -87,7 +87,7 @@ type
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Zeilen fürs Protokoll aus den abgeglichenen Befunden AMerged der Datei AFileName (Ergebnis
-    /// von Merge), ohne Namen: „Error Insight: nur Atlas, Regel unresolved-identifier, Fehler, Zeile 12“.</summary>
+    /// von Merge), ohne Namen: „Error Insight: Atlas only, rule unresolved-identifier, error, line 12“.</summary>
     function NewLines(const AFileName: string; const AMerged: TArray<TAtlasProblem>): TArray<string>;
     /// <summary>Gemerkte Stellen vergessen (Speicher geleert).</summary>
     procedure Clear;

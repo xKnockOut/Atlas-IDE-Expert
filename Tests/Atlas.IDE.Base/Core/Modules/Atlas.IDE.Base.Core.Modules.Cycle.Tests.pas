@@ -103,7 +103,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner,
   Atlas.Plugin.Diagnostics.Contract.LateCalls,
   Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.IDE.Base.Core.Modules.Cycle,

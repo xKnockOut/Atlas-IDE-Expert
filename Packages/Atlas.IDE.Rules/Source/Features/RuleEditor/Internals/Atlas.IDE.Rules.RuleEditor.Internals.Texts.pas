@@ -1,4 +1,5 @@
-﻿/// <summary>Oberflächentexte zu Widersprüchen von Regeloptionen mit Einstellungen auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte zu Widersprüchen von Regeloptionen mit Einstellungen und zu den Regel-Aktionen am
+/// Befund auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Widersprüche von Regeloptionen mit
 /// Einstellungen (#2612) und Regel-Aktionen am Befund (#909). Die Sprache bestimmt Base (`TAtlasStrings.Language`);

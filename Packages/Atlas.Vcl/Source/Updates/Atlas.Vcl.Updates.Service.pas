@@ -40,8 +40,8 @@ uses
   Atlas.Plugin.Updates.Contract,
   Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Updates.Install,
-  Atlas.Vcl.Updates.Consent,
-  Atlas.Vcl.Updates.Install;
+  Atlas.Vcl.Updates.Internals.Consent,
+  Atlas.Vcl.Updates.Internals.Install;
 
 type
   /// <summary>Was das Update von der IDE braucht; setzt die Shell vor Start.</summary>
@@ -125,8 +125,8 @@ type
     procedure ShowStatus(const ARegistry: IAtlasStatusRegistry);
     /// <summary>Gefundenes Update, das noch nicht installiert ist.</summary>
     function UpdateReady(out ARelease: TAtlasRelease): Boolean;
-    /// <summary>„Jetzt aktualisieren“ (#754): Änderungen und Download des Updates im Browser öffnen (Ablauf aus
-    /// #495); ohne Update nichts.</summary>
+    /// <summary>„Jetzt aktualisieren“ (#754): bietet das Update zur Installation an; in den Browser geht es nur, wenn
+    /// Atlas nicht selbst installiert oder gerade eins vorbereitet. Ohne Update nichts.</summary>
     procedure OpenUpdate;
     /// <summary>Gemerkter Stand der Prüfung.</summary>
     property State: TAtlasUpdateState read FState;
@@ -150,8 +150,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Updates.Strings,
-  Atlas.Vcl.Updates.Offer,
-  Atlas.Vcl.Updates.Selection,
+  Atlas.Vcl.Updates.Internals.Offer,
+  Atlas.Vcl.Updates.Internals.Selection,
   Atlas.Plugin.Updates.Texts,
   Atlas.Text.UpdateRun,
   Atlas.Plugin.Settings.Access,

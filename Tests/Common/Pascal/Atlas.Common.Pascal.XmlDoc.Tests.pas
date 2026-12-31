@@ -70,7 +70,7 @@ type
     procedure ParseLeavesBodyLineUnset;
     [Test]
     procedure InheritKeepsBodyOrigin;
-    /// <summary>Reine Hilfen aus Atlas.Common.Pascal.XmlDoc.Shared (#3901).</summary>
+    /// <summary>Reine Hilfen aus Atlas.Common.Pascal.Internals.XmlDoc.Shared (#3901).</summary>
     [Test]
     procedure SharedHelpersWithoutFacade;
   end;
@@ -98,10 +98,10 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
   Lsp.Internals.Completion.Details,
-  Atlas.Common.Pascal.XmlDoc.Parser,
-  Atlas.Common.Pascal.XmlDoc.PasDoc,
-  Atlas.Common.Pascal.XmlDoc.Text,
-  Atlas.Common.Pascal.XmlDoc.Shared;
+  Atlas.Common.Pascal.Internals.XmlDoc.Parser,
+  Atlas.Common.Pascal.Internals.XmlDoc.PasDoc,
+  Atlas.Common.Pascal.Internals.XmlDoc.Text,
+  Atlas.Common.Pascal.Internals.XmlDoc.Shared;
 
 const
   cListeFile = 'C:\P\Liste.pas';

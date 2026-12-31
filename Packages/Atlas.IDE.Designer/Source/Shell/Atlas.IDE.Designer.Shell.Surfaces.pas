@@ -8,7 +8,7 @@ unit Atlas.IDE.Designer.Shell.Surfaces;
 interface
 
 type
-  /// <summary>Meldet die Surface des Formular-Designers bei Base an.</summary>
+  /// <summary>Reicht dem Hosting die Fabrik für die Surface des Formular-Designers.</summary>
   TAtlasDesignerShellSurfaces = class
   public
     /// <summary>Stellt TAtlasIdeDesignSurfaces die Fabrik der Surface zur Verfügung.</summary>

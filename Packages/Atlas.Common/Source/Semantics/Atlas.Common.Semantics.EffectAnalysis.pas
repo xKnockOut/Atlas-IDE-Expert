@@ -120,7 +120,7 @@ uses
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Atlas.Common.Semantics.StepCalls,
+  Atlas.Common.Pascal.StepCalls,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.TypeKinds,
   Atlas.Text.Arrays,

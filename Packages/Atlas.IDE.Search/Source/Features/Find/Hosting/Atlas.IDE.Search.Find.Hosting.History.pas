@@ -189,7 +189,7 @@ begin
   mLoaded := nil;
   for mElement in TJSONArray(AValue) do
   begin
-    // TJSONNumber erbt von TJSONString; Zahlen sind keine Einträge.
+    // Unter Delphi 12 und FPC erbt TJSONNumber von TJSONString; Zahlen sind keine Einträge.
     if (mElement is TJSONString) and not (mElement is TJSONNumber) and (mElement.Value <> '') then
     begin
       mLoaded := mLoaded + [mElement.Value];

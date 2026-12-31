@@ -3,9 +3,9 @@
 /// Das Plugin liest die gesetzten Eigenschaften der Quelle als Pfade („Font.Style“) mit Typnamen; hier stehen die
 /// Regeln:
 /// - Gruppen: Schrift, Farben, Größe, Position, Layout, Text, Verhalten,
-///   Ereignisse, Übrige. Vorausgewählt sind die Gruppen aus
-///   designer.propertyPainter.defaultGroups, sonst die für die Quellklasse
-///   gemerkten Pfade.
+///   Ereignisse, Übrige. Vorausgewählt sind die für die Quellklasse
+///   gemerkten Pfade, ohne sie die Gruppen aus
+///   designer.propertyPainter.defaultGroups.
 /// - Zeilen für den Dialog: je Gruppe eine Überschrift, verschachtelte
 ///   Eigenschaften unter ihrem Knoten („Font“), der alle Kinder umfasst.
 /// - Übertragen wird, was das Ziel unter demselben Pfad mit demselben Typ
@@ -18,6 +18,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Designer.Forms.Contract.PropertyPainter;
 
 type
@@ -25,7 +26,8 @@ type
   public
     /// <summary>Gruppe der Eigenschaft AProperty (Schrift, Farben, Größe, …, Ereignisse, Übrige).</summary>
     class function GroupOf(const AProperty: TAtlasPaintProperty): TAtlasPaintGroup; static;
-    /// <summary>Name der Gruppe AGroup.</summary>
+    /// <summary>Name der Gruppe AGroup (für Tests).</summary>
+    [TestSeam]
     class function GroupName(AGroup: TAtlasPaintGroup): string; static;
     /// <inheritdoc/>
     function ParseGroups(const AText: string): TAtlasPaintGroups;

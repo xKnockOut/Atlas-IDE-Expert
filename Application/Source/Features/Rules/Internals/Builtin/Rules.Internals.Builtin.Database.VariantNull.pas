@@ -51,7 +51,6 @@ uses
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Internals.Builtin.Expressions,
   Rules.Internals.Builtin.Expressions.NullCompare,
   Rules.Internals.Builtin.MemberSources,
   Rules.Internals.Builtin.RoutineScans,
@@ -433,8 +432,8 @@ begin
   end;
 end;
 
-/// <summary>Stand derselbe Ausdruck schon vorher in der Routine in einer Prüfung auf Null (X.IsNull, VarIsNull(X.Value),
-/// VarIsClear, VarIsEmpty, X.Value = Null, X.Value &lt;&gt; Unassigned)?</summary>
+/// <summary>Stand derselbe Ausdruck schon vorher in der Routine in einer Prüfung auf Null (X.IsNull,
+/// VarIsNull(X.Value), VarIsClear, VarIsEmpty, X.Value = Null, X.Value &lt;&gt; Unassigned)?</summary>
 function TVariantNullCheck.GuardedBefore(ASource: TSyntaxNode; AKind: TSourceKind): Boolean;
 var
   mKey, mValueKey: string;

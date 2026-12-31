@@ -1,12 +1,11 @@
 ﻿/// <summary>Rückgängig im Formular-Designer, Teil ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Rückgängig im Formular-Designer (#1887, experimentell), Teil ohne VCL und
-/// Open Tools API. Nach jeder Änderung im Designer merkt sich Atlas den
+/// Experimentell (#1887). Nach jeder Änderung im Designer merkt sich Atlas den
 /// Formulartext (wie beim Speichern) in TAtlasFormUndoHistory, höchstens
 /// designer.undoSteps Schritte je Formular, nur im Speicher.
 /// - Zurückladen: Die ToolsAPI kann keinen Formulartext in einen offenen
 ///   Designer laden. TAtlasFormUndo.Plan vergleicht darum den aktuellen mit
-///   dem gewünschten Stand und plant die Schritte für die IDE-Schicht:
+///   dem gewünschten Stand und plant die Schritte für TAtlasDesignerUndoApply:
 ///   Komponenten löschen, umbenennen und neu anlegen (je Objekt mit Klasse,
 ///   Elternelement und eigenen Werten, Eltern vor Kindern), dann je
 ///   Komponente Werte setzen (als kleiner Formulartext „object … end“ für

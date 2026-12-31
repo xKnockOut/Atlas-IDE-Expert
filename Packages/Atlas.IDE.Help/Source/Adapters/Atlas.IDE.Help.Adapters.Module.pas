@@ -76,7 +76,8 @@ type
     procedure ThemeChanged;
     /// <inheritdoc/>
     procedure FileSaved(const AFileName: string);
-    /// <summary>Teile freigeben (beim Abmelden, Regel 3): danach erreicht kein Aufruf mehr die Shell.</summary>
+    /// <summary>Teile freigeben (beim Abmelden, Regel 3): danach erreichen Themenwechsel und gespeicherte
+    /// Dateien die Shell nicht mehr. Die Hilfeseiten löst die Shell selbst.</summary>
     procedure ReleaseParts;
   end;
 

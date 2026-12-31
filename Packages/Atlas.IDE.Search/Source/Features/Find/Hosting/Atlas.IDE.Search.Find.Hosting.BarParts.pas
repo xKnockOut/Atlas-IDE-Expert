@@ -8,8 +8,8 @@
 /// hält TAtlasSearchBarFields, die Leiste selbst ist TAtlasSearchBar.
 /// Die Suchzeile besteht aus Gruppen (TAtlasSearchBarGroup, #3552), die als Ganzes umbrechen: Suchfeld mit ↑, ↓
 /// und Zähler; Optionen als Umschalter (Aa, ab, Id, .*, Wert); Bereich mit Masken und Stufe; Knöpfe. Lage,
-/// Trennstriche und Schließen setzt TAtlasSearchBarArrange (…Hosting.BarArrange); Beschriftungen gibt es nicht
-/// mehr, die Felder tragen Hinweistexte.</remarks>
+/// Trennstriche und Schließen setzt TAtlasSearchBarArrange (…Hosting.BarArrange); statt
+/// Beschriftungen tragen die Felder Hinweistexte.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.BarParts;
 
 interface
@@ -755,7 +755,7 @@ begin
   FParts.TextFrame := AddPanel(mGroup, cTextBoxWidth + 2);
   FParts.TextFrame.Padding.SetBounds(1, 1, 1, 1);
   FParts.TextFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
-  // Eigene Farbe statt Stil, damit der Rahmen rot werden kann (#3755: fehlte, der Rahmen blieb im Stil).
+  // Eigene Farbe statt Stil, damit der Rahmen rot werden kann (#3755).
   PrepareFrame(FParts.TextFrame);
   FParts.TextEdit :=AddCombo(FParts.TextFrame, csDropDown);
   FParts.TextEdit.Align := alClient;

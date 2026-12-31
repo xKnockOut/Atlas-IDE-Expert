@@ -14,7 +14,8 @@ const
   cDeclarationKinds = [TSyntaxKind.UnitFile, TSyntaxKind.ProgramFile, TSyntaxKind.LibraryFile,
     TSyntaxKind.PackageFile, TSyntaxKind.InterfaceSection, TSyntaxKind.ImplementationSection,
     TSyntaxKind.TypeSection, TSyntaxKind.TypeDecl, TSyntaxKind.ClassType, TSyntaxKind.Visibility];
-  // Aufrufkonventionen, die ein implements-Getter nicht haben darf (E2262).
+  // Aufrufkonventionen außer register, verboten an implements-Gettern (E2262) und an Mitgliedern, die register
+  // verlangen (calling-convention-required).
   cForeignConventions: array[0..4] of string = ('cdecl', 'stdcall', 'pascal', 'safecall', 'winapi');
 
 /// <summary>Name des Typs ANode innerhalb von AOwner (TAussen.TInnen); bei anderen Knoten AOwner.</summary>

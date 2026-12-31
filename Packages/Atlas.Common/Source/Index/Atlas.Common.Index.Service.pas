@@ -302,7 +302,7 @@ uses
   System.SyncObjs,
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
-  Atlas.Common.Index.ActiveProjects,
+  Atlas.Common.Index.Internals.ActiveProjects,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Reporting;
 

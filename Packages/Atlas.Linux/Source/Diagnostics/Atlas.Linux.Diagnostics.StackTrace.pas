@@ -12,7 +12,8 @@ unit Atlas.Linux.Diagnostics.StackTrace;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   TStackTrace = record
@@ -20,11 +21,15 @@ type
     /// <summary>Merkt nur, dass Aufrufstapel gewünscht sind: Free Pascal sammelt die Adressen ohnehin. Gegenstück zur
     /// gleichnamigen Methode unter Windows.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt die Markierung von Install zurück; an den gesammelten Adressen ändert das nichts.</summary>
+    /// <summary>Nimmt die Markierung von Install zurück (für Tests); an den gesammelten Adressen ändert das
+    /// nichts.</summary>
+    [TestSeam]
     class procedure Uninstall; static;
-    /// <summary>Wurde Install ohne folgendes Uninstall aufgerufen?</summary>
+    /// <summary>Wurde Install ohne folgendes Uninstall aufgerufen? (für Tests)</summary>
+    [TestSeam]
     class function Installed: Boolean; static;
-    /// <summary>Aktuelle Aufrufkette, eine Zeile je Rücksprungadresse.</summary>
+    /// <summary>Aktuelle Aufrufkette, eine Zeile je Rücksprungadresse (für Tests).</summary>
+    [TestSeam]
     class function Current: string; static;
     /// <summary>Aufrufkette der gerade behandelten Exception AError bis zum raise; '' außerhalb des
     /// except-Blocks dieser Exception.</summary>

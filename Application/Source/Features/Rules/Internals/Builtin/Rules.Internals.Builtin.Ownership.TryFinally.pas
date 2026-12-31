@@ -2,7 +2,8 @@
 /// freigeben.</summary>
 /// <remarks>
 /// Korrektur der Besitzregeln (#948, #1047): eine Anweisung vor ein try setzen, die folgenden Anweisungen ihres
-/// Blocks einrücken und im finally freigeben. Gemeinsam für create-without-assignment und raw-memory-leak.
+/// Blocks einrücken und im finally freigeben. Gemeinsam für create-without-assignment,
+/// local-object-not-freed und raw-memory-leak.
 /// </remarks>
 unit Rules.Internals.Builtin.Ownership.TryFinally;
 

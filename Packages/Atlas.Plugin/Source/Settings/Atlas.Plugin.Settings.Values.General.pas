@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Allgemein (Statusfeld, Server, Index, Robustheit).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Allgemein (Statusfeld, Server, Index, Robustheit) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.General;
@@ -15,7 +15,7 @@ const
   cMinHangThreshold = 100;
   cMaxHangThreshold = 10000;
   cDefaultHangThreshold = 500;
-  /// <summary>Wie TAtlasTimeLimit.cMinMs/MaxMs (#493).</summary>
+  /// <summary>Wie TAtlasTimeLimit.cMinMs/cMaxMs (#493).</summary>
   cMinProviderTimeLimit = 50;
   cMaxProviderTimeLimit = 5000;
   cDefaultProviderTimeLimit = 200;
@@ -23,7 +23,8 @@ const
   cDefaultMemoryBudgetMb = 768;
   /// <summary>Vorgabe der Threads für Prüfläufe (#2952, checkThreads): 1 = ein Thread wie bisher.</summary>
   cDefaultCheckThreads = 1;
-  /// <summary>Grenzen und Vorgabe für diagnostic.slowMs: ab so vielen ms gilt ein Aufruf als langsam.</summary>
+  /// <summary>Grenzen und Vorgabe für diagnosticMode.slowThresholdMs: ab so vielen ms gilt ein Aufruf als
+  /// langsam.</summary>
   cMinDiagnosticSlowMs = 1;
   cMaxDiagnosticSlowMs = 1000;
   cDefaultDiagnosticSlowMs = 16;
@@ -64,7 +65,7 @@ const
   /// übrigen Packages und Projekt, #874) und Zahl der aufbewahrten Einstellungsstände.</summary>
   cDefaultSafeStartupTimeout = 30000;
   cDefaultSafeSettingsHistory = 5;
-  /// <summary>Grenzen für notifications.maxEntries (#601); wie TAtlasNotificationCenter.cMinEntries/MaxMaxEntries
+  /// <summary>Grenzen für notifications.maxEntries (#601); wie TAtlasNotificationCenter.cMinEntries/cMaxMaxEntries
   /// (Test prüft Gleichheit).</summary>
   cMinNotificationEntries = 10;
   cMaxNotificationEntries = 1000;

@@ -1,7 +1,6 @@
-﻿/// <summary>Liest Berichte der Testabdeckung von DelphiCodeCoverage (#275) für Server und Plugin.</summary>
+﻿/// <summary>Liest Berichte der Testabdeckung von DelphiCodeCoverage (#275) für das Modul Tests.</summary>
 /// <remarks>
-/// Liest Berichte der Testabdeckung (#275) von DelphiCodeCoverage, gemeinsam
-/// für Server und Plugin:
+/// Gelesen werden zwei Formen:
 ///   - CodeCoverage_Summary.xml mit -xmllines:
 ///     &lt;report&gt;&lt;data&gt;&lt;linehits&gt;&lt;file name="X.pas"&gt;10=1;11=0&lt;/file&gt;&lt;/linehits&gt;
 ///     Je Zeile mit Code die Zahl der Durchläufe.
@@ -12,6 +11,9 @@
 unit Atlas.Text.Coverage;
 
 interface
+
+uses
+  Atlas.Text.TestSeam;
 
 {$SCOPEDENUMS ON}
 
@@ -58,8 +60,9 @@ type
     /// <summary>Liest einen Bericht von DelphiCodeCoverage (Summary mit -xmllines) oder im JaCoCo-Format; was nicht
     /// taugt, steht in Problem.</summary>
     class function Parse(const AXml: string): TCoverageReport; static;
-    /// <summary>Zeilen aus "10=1;11=0" (Inhalt von linehits/file), aufsteigend, doppelte zusammengezählt;
+    /// <summary>Zeilen aus "10=1;11=0" (Inhalt von linehits/file; für Tests), aufsteigend, doppelte zusammengezählt;
     /// Kaputtes wird übersprungen.</summary>
+    [TestSeam]
     class function ParseLineHits(const AText: string): TArray<TCoverageLine>; static;
     /// <summary>ALines aufsteigend, gleiche Zeilen zusammengezählt.</summary>
     class function Normalized(const ALines: TArray<TCoverageLine>): TArray<TCoverageLine>; static;

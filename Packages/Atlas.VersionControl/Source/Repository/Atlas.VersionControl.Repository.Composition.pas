@@ -18,7 +18,8 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasVcsLocate = reference to function(AKind: TAtlasVcsKind): string;
@@ -37,7 +38,8 @@ type
     /// <summary>git bzw. svn fehlt: ruft OnToolMissing beim ersten Mal je Art, aus dem aufrufenden Thread;
     /// True, wenn es diesmal gemeldet wurde.</summary>
     class function ToolMissing(AKind: TAtlasVcsKind): Boolean; static;
-    /// <summary>Für Tests und nach dem Entladen: wieder melden.</summary>
+    /// <summary>Meldet fehlende Programme erneut (für Tests).</summary>
+    [TestSeam]
     class procedure Reset; static;
     /// <summary>Meldung „git bzw. svn fehlt“; ToolMissing ruft sie einmal je Art; nil = keine.</summary>
     class property OnToolMissing: TProc<TAtlasVcsKind> read FOnToolMissing write FOnToolMissing;

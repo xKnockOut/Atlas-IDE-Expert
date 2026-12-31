@@ -28,8 +28,6 @@ uses
   Atlas.IDE.Designer.Forms.Contract.ExtractFrame;
 
 type
-  /// <summary>Kennungen der Hinweise; die Texte setzt die Oberfläche ein (Text|Arg1|Arg2).</summary>
-
   TAtlasExtractFrame = class(TInterfacedObject, IAtlasExtractFrame)
   public
     /// <inheritdoc/>

@@ -30,6 +30,8 @@ type
     procedure EdgeDistance;
     [Test]
     procedure SuggestsForHosting;
+    [Test]
+    procedure FillClassesMatchAncestors;
   end;
 
 implementation
@@ -159,6 +161,17 @@ begin
   Assert.AreEqual(AnchorSuggestLogic.Text(mResult[0].Anchors), mSuggest.Text(mResult[0].Anchors));
   Assert.AreEqual('[L T R B]', '[' + mSuggest.Text([TAtlasAnchorSide.Left, TAtlasAnchorSide.Top,
     TAtlasAnchorSide.Right, TAtlasAnchorSide.Bottom]) + ']');
+end;
+
+procedure TAtlasAnchorSuggestTests.FillClassesMatchAncestors;
+const
+  cFill = 'TMemo, TStringGrid; TCustomTreeView';
+begin
+  Assert.IsTrue(AnchorSuggestLogic.IsFill(['TMyMemo', 'TMemo', 'TCustomMemo'], cFill), 'Vorfahr');
+  Assert.IsTrue(AnchorSuggestLogic.IsFill(['tstringgrid'], cFill), 'ohne Großschreibung');
+  Assert.IsTrue(AnchorSuggestLogic.IsFill(['TTreeView', 'TCustomTreeView'], cFill), 'Semikolon trennt');
+  Assert.IsFalse(AnchorSuggestLogic.IsFill(['TEdit', 'TCustomEdit'], cFill));
+  Assert.IsFalse(AnchorSuggestLogic.IsFill(['TMemo'], ''), 'ohne Klassen');
 end;
 
 end.

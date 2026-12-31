@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.FitContainer: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.FitContainer (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.FitContainer;
 
 interface
@@ -66,8 +63,8 @@ type
 
   /// <summary>Logik von TAtlasFitContainer für das Hosting.</summary>
   IAtlasFitContainer = interface
-    /// <summary>Neue Lage des Containers ABox und seiner Kinder AChildren nach den Optionen.</summary>
     ['{898BF429-B514-478E-BD90-9833918C0A37}']
+    /// <summary>Neue Lage des Containers ABox und seiner Kinder AChildren nach den Optionen.</summary>
     function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
       const AOptions: TAtlasFitOptions): TAtlasFitResult;
     /// <summary>Größte Außenbreite der Ergebnisse.</summary>
@@ -75,10 +72,6 @@ type
   end;
 
 implementation
-
-uses
-  System.Math;
-
 
 { TAtlasFitChild }
 

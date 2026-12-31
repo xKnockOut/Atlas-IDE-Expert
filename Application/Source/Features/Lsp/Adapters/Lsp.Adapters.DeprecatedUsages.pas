@@ -39,7 +39,7 @@ type
     /// <summary>Meldet den Befehl an; er läuft in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Befehl atlas.server.deprecatedUsages; der Aufrufer übernimmt das Ergebnis. EJsonRpcError
-    /// (InvalidParams) ohne Argumente oder ohne Dateien und Meldungen.</summary>
+    /// (InvalidParams) ohne Argumente oder ohne Dateien.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
   end;
 

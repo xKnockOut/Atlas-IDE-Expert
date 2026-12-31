@@ -179,7 +179,7 @@ end;
 /// <summary>Liefert den getrimmten Text von AValue, wenn es eine Zeichenkette (keine Zahl) ist.</summary>
 function PrefixOf(const AValue: TJSONValue; out APrefix: string): Boolean;
 begin
-  // TJSONNumber erbt von TJSONString.
+  // TJSONNumber erbt bis Delphi 12 und unter FPC von TJSONString.
   Result := (AValue is TJSONString) and not (AValue is TJSONNumber);
   APrefix := '';
   if Result then

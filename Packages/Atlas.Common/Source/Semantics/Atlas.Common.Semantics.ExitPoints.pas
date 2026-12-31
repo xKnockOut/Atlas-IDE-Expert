@@ -115,7 +115,7 @@ type
 
   TExitPoints = class
   public const
-    /// <summary>RTL-Routinen, die immer auslösen bzw. das Programm beenden.</summary>
+    /// <summary>RTL-Routinen, die immer eine Ausnahme auslösen.</summary>
     cRaisingRoutines: array[0..3] of string = ('RaiseLastOSError', 'RaiseLastWin32Error', 'OutOfMemoryError',
       'Abort');
   public

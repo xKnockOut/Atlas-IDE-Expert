@@ -154,6 +154,7 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.Vcl.Controls.ListView;
 
 {$R *.dfm}

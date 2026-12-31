@@ -4,7 +4,7 @@
 /// Sicherheitsnetz nach Abstürzen (#1355), ausdrücklich zusätzlich zur
 /// Behebung der Ursache, nicht statt ihr: Merkt sich je (Methode, Datei,
 /// Prüfsumme des Inhalts) die Abstürze. Ab dem zweiten Absturz derselben
-/// Kombination (Threshold) beantwortet der Server diese Anfrage für diese Datei
+/// Kombination (cThreshold) beantwortet der Server diese Anfrage für diese Datei
 /// mit „Übersprungen nach Absturz“, bis sich der Inhalt der Datei ändert
 /// (andere Prüfsumme) oder der Benutzer „Erneut versuchen“ wählt (Retry).
 /// Den Fall zum Absturz (TCrashCases) nennt der Eintrag, damit Log, Statusleiste
@@ -33,7 +33,7 @@ type
     /// <summary>Ordner des letzten Falls; '' ohne.</summary>
     CaseFolder: string;
     ExceptionClass: string;
-    /// <summary>Wird übersprungen (Crashes &gt;= Threshold)?</summary>
+    /// <summary>Wird übersprungen (Crashes &gt;= TCrashSkips.cThreshold)?</summary>
     function Skipping: Boolean;
   end;
 
@@ -387,7 +387,6 @@ begin
 end;
 
 // FNV-1a rechnet modulo 2^64: die Überlaufprüfung ist nur hier aus, danach wie vorher (#972, #1980).
-// Die Klammer stand versehentlich um IndexOf, sodass der Debug-Build hier „Integerüberlauf“ meldete.
 {$IFOPT Q+}{$DEFINE ATLAS_HASH_UEBERLAUF}{$Q-}{$ENDIF}
 class function TCrashSkips.Checksum(const AText: string): string;
 var

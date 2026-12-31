@@ -1,10 +1,11 @@
 ﻿/// <summary>Beobachtete Klassen für debug.dataBreaks.classes: Vorgabe, Zerlegen und Normalisieren.</summary>
 /// <remarks>
 /// Liste der beobachteten Klassen für debug.dataBreaks.classes (#870):
-/// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
-/// der Parser ohne den Debug-Kern auskommt (wie
-/// Atlas.Plugin.Settings.EventBreakNames); welche Methoden und Ausdrücke zu einer
-/// Klasse gehören, weiß Atlas.IDE.Debugger.Debug.Internals.DataBreak.
+/// Vorgabe, Zerlegen und Normalisieren. Verwendet nur vom Modul Debugger:
+/// Bereinigt wird die Liste beim Laden (Atlas.IDE.Debugger.Debug.Hosting.Settings)
+/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Shell.SettingsSection);
+/// welche Methoden und Ausdrücke zu einer Klasse gehören, weiß
+/// Atlas.IDE.Debugger.Debug.Internals.DataBreak.
 /// Ein Eintrag ist ein Klassenname (TFDQuery) oder ein Klassenname mit Art
 /// (TMeineAbfrage=sql, TMeinClient=http) für Klassen, die der Kern nicht kennt.
 /// Getrennt wird an Komma, Semikolon und Zeilenumbruch.

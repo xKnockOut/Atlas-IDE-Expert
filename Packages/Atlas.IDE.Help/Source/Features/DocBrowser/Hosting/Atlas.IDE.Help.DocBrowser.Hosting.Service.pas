@@ -15,7 +15,7 @@
 ///   über SUBST/UNC oder eine Verknüpfung geöffnet ist), und fragt langsamer weiter, bis der Baum passt.
 /// - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
 /// - „Nach Ordnern“ (#3885, gemerkt in ui.docBrowserByFolder) zeigt dazwischen die Ordner der Dateien mit summierter
-///   Abdeckung (TAtlasDocOutline.FolderLayout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
+///   Abdeckung (IAtlasDocOutline.Layout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
 /// - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
 ///   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
 ///   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
@@ -34,7 +34,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Help.DocBrowser.Contract;
+  Atlas.IDE.Help.DocBrowser.Contract,
+  Atlas.IDE.Help.DocBrowser.Contract.Outline;
 
 type
   /// <summary>Anfrage an den laufenden Server; ADone bekommt die Antwort ('' bei Fehler) im Hauptthread, nur
@@ -49,6 +50,8 @@ type
   TAtlasDocBrowserServices = record
     Request: TAtlasDocBrowserRequest;
     Protocol: IAtlasDocBrowserProtocol;
+    /// <summary>Leerer Baum für diese Anmeldung.</summary>
+    Outline: IAtlasDocOutline;
     /// <summary>Schreibmarke des oberen Editors.</summary>
     Caret: TFunc<TAtlasActiveEditorPos>;
     Insert: TAtlasDocBrowserInsert;
@@ -98,7 +101,6 @@ uses
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.History,
-  Atlas.IDE.Help.DocBrowser.Hosting.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.Sheet,
   Atlas.IDE.Help.DocBrowser.Hosting.Frame,
   Atlas.IDE.Help.DocBrowser.Hosting.Window,
@@ -171,7 +173,7 @@ type
     FServices: TAtlasDocBrowserServices;
     FGeneration: Integer;
     FHistory: TAtlasDocHistory;
-    FOutline: TAtlasDocOutline;
+    FOutline: IAtlasDocOutline;
     FHasTree: Boolean;
     FTreePending: Boolean;
     /// <summary>Gezeigte Seite.</summary>
@@ -267,7 +269,7 @@ end;
 
 /// <summary>Units in den Baum, in einer Projektgruppe unter ihren Projekten, in der Ordneransicht (#3885) unter
 /// ihren Ordnern; nicht, solange eine Suche läuft.</summary>
-procedure FillUnits(AOutline: TAtlasDocOutline);
+procedure FillUnits(const AOutline: IAtlasDocOutline);
 begin
   if (CurrentFrame = nil) or (CurrentFrame.SearchText <> '') then
   begin
@@ -287,7 +289,7 @@ begin
 end;
 
 /// <summary>Baum aus den geladenen Seiten neu füllen (Filter geändert, Suche geleert).</summary>
-procedure RefreshChildren(AOutline: TAtlasDocOutline);
+procedure RefreshChildren(const AOutline: IAtlasDocOutline);
 var
   mAddress: TAtlasDocAddress;
 begin
@@ -314,7 +316,7 @@ begin
 end;
 
 /// <summary>Kennzahlen in die Statuszeile.</summary>
-procedure UpdateStatus(AOutline: TAtlasDocOutline);
+procedure UpdateStatus(const AOutline: IAtlasDocOutline);
 var
   mStatus: TAtlasDocOutlineStatus;
 begin
@@ -705,7 +707,7 @@ begin
   FServices := AServices;
   FGeneration := AGeneration;
   FHistory := TAtlasDocHistory.Create;
-  FOutline := TAtlasDocOutline.Create;
+  FOutline := AServices.Outline;
   FOutline.Visibility := CurrentVisibility;
   FLink := TDocBrowserLink.Create(AServices.Caret, CaretMoved(Self));
   FTreePoll := TDocTreePoll.Create(TreeDue(Self), ProjectsMoved(Self));
@@ -725,7 +727,6 @@ begin
   FLink.Free;
   TAtlasIdeDocBrowserWindow.OnFrame := nil;
   UnwireFrame;
-  FOutline.Free;
   FHistory.Free;
   inherited Destroy;
 end;
@@ -763,7 +764,7 @@ begin
   AFrame.SetHandlers(mHandlers);
   FLink.SetEnabled(AFrame.LinkWithEditor);
   UpdateCommands(AFrame);
-  // Vom Desktop wiederhergestellt: laden, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
+  // Vom Desktop wiederhergestellt: gleich laden, sonst erst beim Zeigen.
   FHasTree := False;
   if TAtlasIdeDocBrowserWindow.Visible then
   begin
@@ -1167,7 +1168,7 @@ begin
   begin
     Exit;
   end;
-  // Mitglied ohne eigene Seite (etwa ein Feld): die Seite darüber.
+  // Der geladene Baum kennt die Unit nicht (etwa aus einem anderen Projekt): Seite behalten.
   if FHasTree and not FOutline.KnowsUnit(mAddress.UnitName) then
   begin
     Exit;

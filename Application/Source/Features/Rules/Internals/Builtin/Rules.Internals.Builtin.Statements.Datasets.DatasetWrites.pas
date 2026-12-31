@@ -1,9 +1,17 @@
 ﻿/// <summary>Regeln dataset-edit-without-post und transaction-without-rollback: Edit ohne Post, Transaktion ohne
 /// Rollback.</summary>
 /// <remarks>
-/// Regel dataset-edit-without-post aus Rules.Internals.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
-/// Regel transaction-without-rollback aus Rules.Internals.Builtin.Statements.Datasets (#3096); angemeldet wird sie
-/// dort.
+///   dataset-edit-without-post
+///                     Q.Edit, Q.Append bzw. Q.Insert ohne folgendes Post, Cancel oder CheckBrowseMode in der Routine
+///                     (#964); still, wenn eine andere Routine der Unit Q postet oder Q weitergegeben wird, und wenn
+///                     Q sicher nicht von TDataSet abstammt (#1326: Insert und Edit eines ActiveRecord, eines Records
+///                     oder einer Liste); ein Typparameter hat den Typ seiner Klassen-Einschränkung
+///                     (TMVCRepository&lt;T: TMVCActiveRecord>).
+///   transaction-without-rollback
+///                     StartTransaction (BeginTransaction, BeginTrans) ohne Rollback im except des unmittelbar
+///                     folgenden try (#965); still auch, wenn eine andere Routine der Unit den Rollback ruft. Paare
+///                     aus der Option pairs (start, commit, rollback) ersetzen die eingebauten.
+/// Gehören zu Rules.Internals.Builtin.Statements; angemeldet werden sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Statements.Datasets.DatasetWrites;
 
@@ -668,7 +676,7 @@ begin
   end;
 end;
 
-// Commit und Rollback in einer anderen Routine der Unit (Transaktion über mehrere Ereignisse).
+// Rollback in einer anderen Routine der Unit (Transaktion über mehrere Ereignisse).
 function TTransactionWithoutRollbackScan.RolledBackElsewhere(ARoutine: TSyntaxNode; const AReceiver,
   ARollback: string): Boolean;
 var

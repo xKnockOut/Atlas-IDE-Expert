@@ -25,14 +25,12 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   System.Generics.Collections,
   Rules.Internals.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Builtin.Constants.Types,
@@ -98,22 +96,11 @@ var
     Result := Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
   end;
 
-  procedure EnsureResolver;
-  begin
-    if mResolver = nil then
-    begin
-      // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
-      mCache := TRuleDerived.Open(AContext);
-      mResolver := TRuleDerived.Resolver(mCache, AContext);
-      mResolver.PinTree(AContext.Tree, mFileName);
-    end;
-  end;
-
   /// <summary>Typen beider Operanden von ANode; False, wenn einer nicht sicher bekannt ist oder beide dasselbe
   /// Vorzeichen haben.</summary>
   function OperandKinds(ANode: TSyntaxNode; out AKinds: TOperandKinds; out ATypes: TOperandTypes): Boolean;
   begin
-    EnsureResolver;
+    TRuleDerived.EnsurePinnedResolver(mCache, mResolver, AContext, mFileName);
     Result := OperandKind(mResolver, AContext.Tree, mFileName, ANode[0], AKinds[0], ATypes[0]) and
       OperandKind(mResolver, AContext.Tree, mFileName, ANode[1], AKinds[1], ATypes[1]) and
       (AKinds[0].Signed <> AKinds[1].Signed);

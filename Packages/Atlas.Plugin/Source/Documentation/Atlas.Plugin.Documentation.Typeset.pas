@@ -4,8 +4,9 @@
 /// (Atlas.Plugin.Documentation.Layout, dort Typen und Abfragen). TLayoutBuilder
 /// (Atlas.Plugin.Documentation.Typeset.Layout) setzt Läufe mit Umbruch, Codeblöcken, Listen und Spalten; TDocSections
 /// ordnet die Abschnitte in fester Reihenfolge (PARAMETER, TYPPARAMETER, RÜCKGABE, WERT, AUSNAHMEN, HINWEISE,
-/// BEISPIEL, SIEHE AUCH, BEGRÜNDUNG) und setzt den Schalter „Mehr/Weniger anzeigen“. Der Inhalt einer Unit (#1921)
-/// steht zuletzt und immer offen: je Überschrift des Servers die Gruppen als Zeilen mit Gruppenname und Namen.
+/// BEISPIEL, ANMERKUNG ZUR UMSETZUNG, SIEHE AUCH, BEGRÜNDUNG) und setzt den Schalter „Mehr/Weniger anzeigen“. Der
+/// Inhalt einer Unit (#1921) steht zuletzt und immer offen: je Überschrift des Servers die Gruppen als Zeilen mit
+/// Gruppenname und Namen.
 ///
 /// Mit offener Signatur (#1919, hover.signatureParams) stehen PARAMETER und RÜCKGABE aus der Deklaration auch
 /// zugeklappt und ohne XMLDoc unter der Beschreibung, wie bei Help Insight; der Schalter verbirgt dann nur den Rest.
@@ -32,6 +33,9 @@ type
     OpenSignature: Boolean;
     /// <summary>Inhalt aus Doku ADoc, Signatur ASignature und aufgeklappt nach AExpanded.</summary>
     class function Create(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature;
+      AExpanded: Boolean): TAtlasDocContent; static;
+    /// <summary>Wie Create, die Signatur steht im Text der Deklaration ADeclaration.</summary>
+    class function OfDeclaration(const ADoc: TAtlasDoc; const ADeclaration: string;
       AExpanded: Boolean): TAtlasDocContent; static;
     /// <summary>Offene Signatur mit Parametern oder Rückgabe: Diese Abschnitte stehen auch zugeklappt da.</summary>
     function SignatureShown: Boolean;
@@ -61,6 +65,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Plugin.Documentation.Signature,
   Atlas.Plugin.Documentation.Typeset.Layout;
 
 type
@@ -122,7 +127,7 @@ var
   mSection: TAtlasDocSection;
   mRationale: Integer;
 begin
-  // Begründungen sind zugeklappt sichtbar, nur über MaxRationale hinaus nicht.
+  // Begründungen sind zugeklappt sichtbar, nur über cMaxRationale hinaus nicht.
   mRationale := 0;
   for mSection in ADoc.Sections do
   begin
@@ -649,7 +654,7 @@ var
   mSections: TArray<TAtlasDocSection>;
   mShown: Integer;
 begin
-  // BEGRÜNDUNG (#1123) nach der XMLDoc; zugeklappt die ersten MaxRationale.
+  // BEGRÜNDUNG (#1123) nach der XMLDoc; zugeklappt die ersten cMaxRationale.
   mSections := SectionsOf(FDoc, TAtlasDocSectionKind.Rationale);
   if Length(mSections) = 0 then
   begin
@@ -729,6 +734,12 @@ begin
   Result.Signature := ASignature;
   Result.Expanded := AExpanded;
   Result.OpenSignature := False;
+end;
+
+class function TAtlasDocContent.OfDeclaration(const ADoc: TAtlasDoc; const ADeclaration: string;
+  AExpanded: Boolean): TAtlasDocContent;
+begin
+  Result := Create(ADoc, TAtlasDocSignatures.Parse(ADeclaration), AExpanded);
 end;
 
 function TAtlasDocContent.SignatureShown: Boolean;

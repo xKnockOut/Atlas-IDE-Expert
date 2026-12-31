@@ -2,8 +2,7 @@
 /// <remarks>
 /// Anbieter, Pfade zu git und svn, Zeitlimit und Zuordnung Projekt → Arbeitskopie. Aus dem Text der Datei gelesen,
 /// ohne IDE testbar (#1967); Atlas.IDE.VersionControl.Repository.Internals.Service lädt die Datei und merkt sich das
-/// Ergebnis. Liegt im Framework-Feature Projects, weil Atlas.Core.VersionControl.* auch der Server übersetzt und dort
-/// keine Einstellungsunits verwenden darf.</remarks>
+/// Ergebnis.</remarks>
 unit Atlas.Plugin.Projects.VcsSettings;
 
 interface

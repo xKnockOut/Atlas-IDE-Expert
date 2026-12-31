@@ -22,8 +22,8 @@
 /// Signatur (W1207, W1208): &lt;param> zu einem Parameter, den es nicht gibt;
 /// fehlende &lt;param>, wenn der Block überhaupt Parameter beschreibt (wie
 /// W1208 „but other parameters do“); &lt;returns> an einer Routine ohne Ergebnis
-/// und fehlendes &lt;returns> an einer Funktion, deren Block Parameter beschreibt
-/// (beides nur mit checkReturns). Mit &lt;inheritdoc/> fehlt nichts. Korrektur:
+/// (nur mit checkReturns) und fehlendes &lt;returns> an einer Funktion (nur mit
+/// checkReturns und requirePublic). Mit &lt;inheritdoc/> fehlt nichts. Korrektur:
 /// unbekannte &lt;param> der Reihe nach auf die fehlenden umbenennen, weitere
 /// fehlende als leere Zeilen in Signaturreihenfolge ergänzen, überzählige und
 /// &lt;returns> an Prozeduren entfernen, &lt;returns> ergänzen.
@@ -67,6 +67,7 @@ procedure RegisterXmlDocRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Rules.Internals.IncludeConfidence,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -157,7 +158,6 @@ begin
   end;
 end;
 
-
 /// <summary>Edits nach Anfang sortiert (stabil), wie Clients und Tests sie von hinten anwenden.</summary>
 function Sorted(const AEdits: TArray<TTextEdit>): TArray<TTextEdit>;
 var
@@ -205,7 +205,6 @@ begin
     end;
   end;
 end;
-
 
 /// <summary>Lassen sich cref-Ziele prüfen: Index vorhanden und alle Units aus uses bekannt?</summary>
 function CrefsKnown(const AContext: TRuleContext; const ATokens: TArray<TPascalToken>): Boolean;

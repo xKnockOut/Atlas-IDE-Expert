@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel thread-resume-suspend: veraltete Aufrufe Resume und Suspend.</summary>
 /// <remarks>
-/// Regel thread-resume-suspend aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// Regel thread-resume-suspend aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.ThreadResumeSuspend;
 
@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TThreadResumeSuspendRule = class(TInterfacedObject, IRule)
@@ -23,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,

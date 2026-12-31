@@ -49,9 +49,9 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
 {$IFDEF FPC}
-  Masks,
-  Atlas.Text.PathKeys;
+  Masks;
 {$ELSE}
   System.Masks;
 {$ENDIF}

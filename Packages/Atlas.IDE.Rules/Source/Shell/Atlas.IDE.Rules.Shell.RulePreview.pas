@@ -31,8 +31,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.RuleEditor.Hosting.Settings,
-  Atlas.IDE.Rules.RulePreview.Providers.Previews;
+  Atlas.IDE.Rules.RulePreview.Providers.Previews,
+  Atlas.IDE.Rules.Shell.Settings;
 
 { TAtlasRulePreviewHost }
 
@@ -43,7 +43,7 @@ end;
 
 class function TAtlasRulePreviewHost.Available: Boolean;
 begin
-  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasRuleEditorSettings.Current.RulesPreview;
+  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasRulesShellSettings.Current.RulesPreview;
 end;
 
 class procedure TAtlasRulePreviewHost.Review(const ARule, AEntryJson: string; const AEnable: TProc);

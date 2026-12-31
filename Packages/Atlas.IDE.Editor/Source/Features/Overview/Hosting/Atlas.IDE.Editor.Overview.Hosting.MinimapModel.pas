@@ -312,7 +312,7 @@ var
   mBar: TAtlasOverviewBar;
 begin
   mLast := -1;
-  for mIndex in TAtlasOverviewMark.IndexesOfKind(AMarks, AKind) do
+  for mIndex in TAtlasOverview.IndexesOfKind(AMarks, AKind) do
   begin
     mSpan := MarkSpan(AMarks[mIndex], AMap, AMinHeight);
     if (mLast >= 0) and (mSpan.Top <= ABars[mLast].Bottom) then

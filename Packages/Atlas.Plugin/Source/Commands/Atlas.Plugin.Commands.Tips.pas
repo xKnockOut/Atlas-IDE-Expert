@@ -20,8 +20,8 @@
 ///     "line": 12, "column": 5}]}              Stelle darin ab 1
 /// Pflicht sind title und command oder id. Unbekannte Felder werden
 /// übergangen; doppelte Kennungen zählen einmal (die erste).
-/// Bilder: Die Karte zeigt sie in ImageWidth × ImageHeight (logische Pixel);
-/// breiter als ImageWidth Pixel (ab 125 % Skalierung) nimmt sie die Datei mit
+/// Bilder: Die Karte zeigt sie in cImageWidth × cImageHeight (logische Pixel);
+/// breiter als cImageWidth Pixel (ab 125 % Skalierung) nimmt sie die Datei mit
 /// @2x, wenn es sie gibt (ImageFor). Erzeugt werden beide aus HTML-Vorlagen
 /// mit Tools/Tipps/Render-Tips.mjs.
 /// </remarks>
@@ -89,7 +89,7 @@ type
     /// <summary>Name der Datei mit doppelter Auflösung: „…\a.png“ → „…\a@2x.png“; '' bei leerem Namen.
     /// </summary>
     class function HighDpiName(const AFileName: string): string; static;
-    /// <summary>Bild für eine Anzeigebreite von AShownWidth Pixeln: breiter als ImageWidth die Datei mit @2x,
+    /// <summary>Bild für eine Anzeigebreite von AShownWidth Pixeln: breiter als cImageWidth die Datei mit @2x,
     /// wenn es sie gibt, sonst AFileName.</summary>
     class function ImageFor(const AFileName: string; AShownWidth: Integer): string; static;
   end;

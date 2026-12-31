@@ -33,7 +33,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
-  Atlas.Common.Semantics.SymbolPath.Search,
+  Atlas.Common.Architecture.SymbolPath.Search,
   Lsp.Adapters.SymbolPath;
 
 const

@@ -1,8 +1,7 @@
-﻿/// <summary>Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50), Muster
-/// fortsetzen (#671) und „Alle Felder zuweisen“ (#491).</summary>
+﻿/// <summary>Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50) und
+/// „Alle Felder zuweisen“ (#491).</summary>
 /// <remarks>
-/// Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50), Muster
-/// fortsetzen (#671) und „Alle Felder zuweisen“ (#491); unbekannte Namen deklariert Editing (#471). Die
+/// Unbekannte Namen deklariert Editing (#471), Muster (#671) setzt Lsp.Internals.EnumValueCommands fort. Die
 /// Aufzählungstypen selbst löst Atlas.Common.Semantics.EnumTypes auf.
 /// Teil der Vervollständigung (Lsp.Adapters.Completion).</remarks>
 unit Lsp.Internals.Completion.Values;
@@ -52,7 +51,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.CaseCompletion,
-  Atlas.Common.Semantics.AssignFields,
+  Lsp.Internals.Completion.AssignFields,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Pascal.EnumSlots,
   Lsp.Internals.Completion.Context,

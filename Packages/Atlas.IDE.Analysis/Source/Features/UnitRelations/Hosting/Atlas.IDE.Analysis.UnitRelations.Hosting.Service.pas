@@ -6,8 +6,8 @@
 ///   Befehlspalette Atlas.UnitRelations). Solange es sichtbar ist, folgt ein
 ///   Zeitgeber der aktiven Quelltextdatei wie die Gliederung (#537).
 /// - Beim Dateiwechsel zeigt das Fenster sofort den gemerkten Stand
-///   (TAtlasUnitRelationsCache, je Datei und Tiefe) und fragt den Server im
-///   Hintergrund mit atlas.unitRelations; danach fragt es alle RefreshMs nach
+///   (IAtlasUnitRelationsCache, je Datei und Tiefe) und fragt den Server im
+///   Hintergrund mit atlas.unitRelations; danach fragt es alle cRefreshMs nach
 ///   (Index und Text ändern sich beim Tippen) und baut den Baum nur neu, wenn
 ///   sich die Antwort geändert hat. Ältere Antworten fallen weg.
 /// - ShowFor (Strg+Doppelklick in der Architekturkarte, #1118) zeigt eine
@@ -27,16 +27,16 @@
 ///   Statusleiste über SetCostHandler „interface-Änderung: N Units werden neu
 ///   kompiliert“, der Hinweis nennt die ersten Units. Der Wert kommt im
 ///   Hintergrund von atlas.interfaceCost, beim Dateiwechsel sofort und dann
-///   alle CostRefreshMs, solange die Marke im interface steht (so folgen
+///   alle cCostRefreshMs, solange die Marke im interface steht (so folgen
 ///   geänderte uses); die Abschnitte liest TAtlasSectionScanner aus dem
 ///   Editortext, nur wenn er sich geändert hat. Im implementation-Teil, bei
 ///   0 Units und außerhalb von Units kein Feld. Baut der Server den
 ///   Uses-Graphen des Projekts noch auf (#3075), steht „wird berechnet …“ (ein
-///   bekannter Wert derselben Datei bleibt stehen), und nach CostPendingMs
+///   bekannter Wert derselben Datei bleibt stehen), und nach cCostPendingMs
 ///   kommt die nächste Frage.
 /// - Abschaltbar mit architecture.enabled (derselbe Uses-Graph); aus schließt
 ///   das Fenster und nimmt das Feld weg.
-/// Den Server erreicht der Dienst über ARun (Install). Nur im Hauptthread.</remarks>
+/// Den Server erreicht der Dienst über TAtlasUnitRelationsServices.Run. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Analysis.UnitRelations.Hosting.Service;
 
 interface
@@ -308,7 +308,7 @@ begin
   if not FRun(cAtlasInterfaceCostCommand, Rules.CostArguments(TLspSession.PathToUri(FFile)),
     cTimeoutMs, AnswerHandler(FRequest)) then
   begin
-    // Kein Server: in CostRefreshMs noch einmal.
+    // Kein Server: in cCostRefreshMs noch einmal.
     FPending := False;
   end;
 end;

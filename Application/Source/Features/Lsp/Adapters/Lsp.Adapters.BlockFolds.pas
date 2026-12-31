@@ -40,7 +40,7 @@ type
   private
     FStore: IDocumentStore;
     /// <summary>Beantwortet atlas/blockFolds (Arbeitsthread): die Blöcke des Dokuments aus AParams, für unbekannte
-    /// Dokumente JSON-null.</summary>
+    /// Dokumente eine leere Liste.</summary>
     function HandleBlockFolds(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>

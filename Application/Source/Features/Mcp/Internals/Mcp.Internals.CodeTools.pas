@@ -424,7 +424,7 @@ var
   mSaved: TUnitIndex;
   mLibrary: Boolean;
 begin
-  mSource := TPascalSources.ForFile(FCheckSource, AFileName);
+  mSource := TPascalPreprocessor.SourceFor(FCheckSource, AFileName);
   mLibrary := FIndex.FindFile(AFileName, mSaved) and mSaved.Library_;
   Result := TIndexExtractor.ExtractText(AText, AFileName, mSource.Defines, mSource.ResolveInclude, not mLibrary,
     not mLibrary);
@@ -486,7 +486,7 @@ begin
   begin
     Exit(nil);
   end;
-  Result := UnresolvedOf(AFileName, AText, TPascalSources.ForFile(FCheckSource, AFileName));
+  Result := UnresolvedOf(AFileName, AText, TPascalPreprocessor.SourceFor(FCheckSource, AFileName));
 end;
 
 function TMcpCodeTools.UnresolvedOf(const AFileName, AText: string;

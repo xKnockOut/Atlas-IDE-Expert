@@ -20,6 +20,11 @@ uses
   Atlas.IDE.Analysis.Architecture.Contract;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Spalten der Tabellen, nach denen sich sortieren lässt.</summary>
+  TAtlasArchColumn = (Name, Subsystem, Direct, Total, Uses_, Role);
+{$SCOPEDENUMS OFF}
+
   TAtlasArchitectureModelView = record helper for TAtlasArchitectureModel
   public
     /// <summary>Absoluter Pfad zu einem Pfad relativ zu Root; absolute Pfade bleiben.</summary>
@@ -28,7 +33,7 @@ type
     function OutlierOf(AUnit: Integer): Integer;
     /// <summary>Jedes Wort aus AFilter kommt im Namen vor (ohne Groß-/Kleinschreibung); leer passt immer.</summary>
     function Matches(AUnit: Integer; const AFilter: string): Boolean;
-    /// <summary>AUnits nach ASpalte, stabil: bei Gleichstand nach Name, dann Nummer.</summary>
+    /// <summary>AUnits nach AColumn, stabil: bei Gleichstand nach Name, dann Nummer.</summary>
     function Sorted(const AUnits: TArray<Integer>; AColumn: TAtlasArchColumn; ADescending: Boolean): TArray<Integer>;
     /// <summary>Name des Teilsystems, '' bei ungültiger Nummer.</summary>
     function SubsystemName(ASubsystem: Integer): string;
@@ -85,9 +90,9 @@ uses
   Atlas.IDE.Analysis.Architecture.Hosting.Palette;
 
 const
-  // Knotenradius in logischen Pixeln: Mindestmaß plus Zuwachs je Wurzel der Zeilenzahl.
+  // Knotenradius in logischen Pixeln: Mindestmaß plus Zuwachs je Wurzel der abhängigen Units (gesamt).
   cMinNodeRadius = 5;
-  cNodeRadiusPerRootLine = 1.8;
+  cNodeRadiusPerRootTotal = 1.8;
   // "YYYY-MM-DD HH:MM" aus einem ISO-Zeitstempel.
   cMinuteTextLength = 16;
 
@@ -227,7 +232,7 @@ begin
   begin
     Exit(cMinNodeRadius);
   end;
-  Result := cMinNodeRadius + Sqrt(Max(0, Units[AUnit].Total)) * cNodeRadiusPerRootLine;
+  Result := cMinNodeRadius + Sqrt(Max(0, Units[AUnit].Total)) * cNodeRadiusPerRootTotal;
 end;
 
 function TAtlasArchitectureModelView.PathText(AFrom: Integer; const AEdges: TArray<Integer>): string;

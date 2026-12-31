@@ -6,9 +6,7 @@
 /// „Auswahl umkehren“.
 /// - Bereich: ganzes Formular oder nur das Elternelement des Bezugs.
 /// - Ist der Bezug ein Steuerelement, zählen nur Steuerelemente; ist er
-///   nichtvisuell, auch die nichtvisuellen.
-/// - Merge setzt das Ergebnis an die Stelle der Auswahl oder ergänzt sie
-///   (Umschalt).</remarks>
+///   nichtvisuell, auch die nichtvisuellen.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.Similar;
 
 interface
@@ -27,9 +25,6 @@ type
     function Find(const AItems: TArray<TAtlasSimilarItem>; const AQuery: TAtlasSimilarQuery): TArray<Integer>;
     /// <inheritdoc/>
     function OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
-    /// <summary>Neue Auswahl: AHits allein oder, mit AExtend, die bisherige Auswahl samt AHits.</summary>
-    class function Merge(const AItems: TArray<TAtlasSimilarItem>; const AHits: TArray<Integer>;
-      AExtend: Boolean): TArray<Integer>; static;
   end;
 
 implementation
@@ -37,8 +32,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Internals.Names;
-
-{ TAtlasSimilarQuery }
 
 function ClassOf(const AItem: TAtlasSimilarItem): string;
 begin
@@ -225,34 +218,6 @@ begin
     if not mLayout then
     begin
       Result := Result + [mValue];
-    end;
-  end;
-end;
-
-class function TAtlasSimilar.Merge(const AItems: TArray<TAtlasSimilarItem>; const AHits: TArray<Integer>;
-  AExtend: Boolean): TArray<Integer>;
-var
-  mWanted: TArray<Boolean>;
-  mIndex: Integer;
-begin
-  SetLength(mWanted, Length(AItems));
-  for mIndex := 0 to High(AItems) do
-  begin
-    mWanted[mIndex] := AExtend and AItems[mIndex].Selected;
-  end;
-  for mIndex in AHits do
-  begin
-    if (mIndex >= 0) and (mIndex <= High(AItems)) then
-    begin
-      mWanted[mIndex] := True;
-    end;
-  end;
-  Result := nil;
-  for mIndex := 0 to High(AItems) do
-  begin
-    if mWanted[mIndex] then
-    begin
-      Result := Result + [mIndex];
     end;
   end;
 end;

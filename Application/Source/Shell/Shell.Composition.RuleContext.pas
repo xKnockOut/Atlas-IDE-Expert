@@ -15,7 +15,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Checks.Contract,
   Rules.Contract.CheckContext,
   Core.Workspace,

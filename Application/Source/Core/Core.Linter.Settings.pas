@@ -65,6 +65,7 @@ uses
   System.IOUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Checks.OrderedRun,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
   Atlas.Common.Diagnostics.ServerActivity,

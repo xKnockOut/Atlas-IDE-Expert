@@ -1,17 +1,18 @@
 ﻿/// <summary>Regel magic-number: Zahl ohne Namen im Code.</summary>
 /// <remarks>
-/// Regel magic-number aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// Zahlenliteral in Anweisungen außerhalb von const, Typen und Array-Grenzen, nicht in der Option "allowed" (#937;
+/// Standard aus, niedrige Konfidenz). Korrektur: „Konstante einführen“ (#50). Still bei Zahlen, die für sich sprechen:
+/// DPI-Basis 96 in MulDiv, volle Bitmasken ($FF, $FFFF, $FFFFFFFF), Zeiteinheiten 24, 60, 1000, 3600 in *, /, div, mod
+/// und Argumente von Aufrufen in einem Array-Literal, deren Argumente alle Zahlen sind (Punktlisten wie
+/// [P(3.5, 1.5), P(9.5, 1.5)]).
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.MagicNumber;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TMagicNumberRule = class(TInterfacedObject, IRule)
@@ -27,7 +28,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   System.Math,

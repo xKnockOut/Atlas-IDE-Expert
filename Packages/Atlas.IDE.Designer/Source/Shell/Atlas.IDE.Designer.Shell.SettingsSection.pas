@@ -23,8 +23,8 @@ type
     cAreaId = 'Editor';
     cLayoutNameKey = 'designer.layout.name';
   private
-    /// <summary>Layouts der IDE; setzt die Composition des Moduls (Atlas.UI kennt die Open Tools API nicht).
-    /// </summary>
+    /// <summary>Layouts der IDE; setzt die Composition des Moduls, damit der Abschnitt die Open Tools API nicht
+    /// braucht.</summary>
     class var FLayoutNames: TFunc<TArray<string>>;
   private
     /// <summary>Layout für den Designer (#2079): Auswahl aus den Layouts der IDE, freie Eingabe möglich.</summary>

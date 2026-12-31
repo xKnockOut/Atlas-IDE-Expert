@@ -57,13 +57,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathCheck.Scan;
+  Atlas.Plugin.Projects.Internals.PathCheckScan;
 
 type
-  TAtlasBranchState = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasBranchState;
-  TAtlasUsedUnit = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasUsedUnit;
-  TAtlasSymbolUse = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasSymbolUse;
-  TAtlasSourceScan = Atlas.Plugin.Projects.PathCheck.Scan.TAtlasSourceScan;
+  TAtlasBranchState = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasBranchState;
+  TAtlasUsedUnit = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasUsedUnit;
+  TAtlasSymbolUse = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasSymbolUse;
+  TAtlasSourceScan = Atlas.Plugin.Projects.Internals.PathCheckScan.TAtlasSourceScan;
 
   /// <summary>Fehlende Unit oder Symbol ohne Quelle: erste Stelle und Zahl der Stellen.</summary>
   TAtlasPathFinding = record
@@ -145,7 +145,7 @@ type
     procedure Add(const AName, AValue: string);
     /// <summary>Wie Add, aber nur, wenn AName noch keinen Wert hat.</summary>
     procedure AddDefault(const AName, AValue: string);
-    /// <summary>BDS und, wo noch kein Wert steht, BDSLIB, BDSBIN und BDSINCLUDE darunter.</summary>
+    /// <summary>BDS und darunter BDSLIB, BDSBIN und BDSINCLUDE, jeweils nur, wo noch kein Wert steht.</summary>
     procedure AddBds(const ABdsDir: string);
     /// <summary>Platform, Config, ProjectDir, ProjectName, ProjectFilename, ProjectPath und die
     /// MSBuild-Namen (MSBuildProjectDirectory, MSBuildProjectName, MSBuildProjectFullPath,
@@ -156,7 +156,8 @@ type
     procedure AddOutput(const ATarget: string);
     /// <summary>Gesetzter Wert, sonst der der Umgebung; '' = unbekannt.</summary>
     function Value(const AName: string): string;
-    /// <summary>Value als Funktion für ExpandPath (mit einer Kopie der Werte).</summary>
+    /// <summary>Value als Funktion für ExpandPath; erst nach dem letzten Add holen, die Werte sind mit dem Record
+    /// geteilt.</summary>
     function Variable: TAtlasPathVariable;
   end;
 
@@ -180,7 +181,7 @@ type
     class function ExpandPath(const APath, ABaseDir: string; const AVariable: TAtlasPathVariable): string;
       overload; static;
     /// <summary>Wie oben; AUnknown = Name des ersten unbekannten Makros ('' sonst). Werte dürfen selbst $(…)
-    /// enthalten; nach MaxExpansions Ersetzungen gilt das Makro als unbekannt (Schleife).</summary>
+    /// enthalten; nach cMaxExpansions Ersetzungen gilt das Makro als unbekannt (Schleife).</summary>
     class function ExpandPath(const APath, ABaseDir: string; const AVariable: TAtlasPathVariable;
       out AUnknown: string): string; overload; static;
     /// <summary>Alle Pfade aus ARaw über ExpandPath; Pfade mit unbekanntem Makro fallen weg, ihre Makros kommen

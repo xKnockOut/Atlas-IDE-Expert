@@ -1,7 +1,8 @@
 ﻿/// <summary>Werttypen der Auswertung des Diagnosepakets (#3636) für Verträge (#3093): Hänger aus dem Protokoll des
 /// Plugins, bekannte Ursachen aus known-hangs.json, Gruppen mit Urteil und das Ergebnis. Die Logik steht in
 /// Atlas.Text.HangReport.Log (Lesen), .Known (bekannte Ursachen), .Analysis (Gruppieren, Urteile),
-/// .Render (Text) und .Package (Diagnosepaket als ZIP oder Einzeldatei).</summary>
+/// .MainThread (Hauptthread-Zeit je Modul), .Render (Text) und .Package (Diagnosepaket als ZIP oder
+/// Einzeldatei).</summary>
 unit Atlas.Text.HangReport.Contract;
 
 interface
@@ -24,7 +25,7 @@ type
   THangEntry = record
     /// <summary>Tag aus dem Protokoll (yyyy-mm-dd); '' im Bericht der Plugin-Zeiten.</summary>
     Day: string;
-    /// <summary>Uhrzeit (hh:nn:ss, im Bericht mit .zzz).</summary>
+    /// <summary>Uhrzeit (hh:nn:ss).</summary>
     Time: string;
     DurationMs: Integer;
     /// <summary>Aktion von Atlas, wie das Protokoll sie nennt; '' ohne.</summary>
@@ -102,7 +103,7 @@ type
     MainThread: string;
     /// <summary>Die Eingabe war eine ZIP-Datei.</summary>
     IsZip: Boolean;
-    /// <summary>Namen der gelesenen Dateien (in der ZIP mit Ordner), sonst '(Datei)'.</summary>
+    /// <summary>Namen der gelesenen Dateien (in der ZIP mit Ordner); bei einer einzelnen Datei 'text'.</summary>
     Sources: TArray<string>;
     /// <summary>Warum nichts auszuwerten ist (kaputte ZIP, keine bekannte Datei, kein Hänger-Text); '' sonst.
     /// </summary>
@@ -131,7 +132,7 @@ type
     Count: Integer;
     TotalMs: Int64;
     MaxMs: Integer;
-    /// <summary>Uhrzeiten der ersten Hänger (höchstens fünf).</summary>
+    /// <summary>Uhrzeiten der ersten Hänger (höchstens sechs).</summary>
     Times: TArray<string>;
     /// <summary>Atlas genannt (Aktion oder Stapel), aber kein Atlas-Rahmen im Protokoll.</summary>
     NoAtlasCaller: Boolean;

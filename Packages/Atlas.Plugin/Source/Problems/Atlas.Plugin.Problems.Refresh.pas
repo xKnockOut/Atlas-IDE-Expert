@@ -11,9 +11,9 @@
 ///   eine ungeändert geöffnete Datei wird einmal geprüft, damit sie nicht leer
 ///   bleibt.
 /// Eine Anforderung (TAtlasProblemsCheckRequest) gilt in jeder Art sofort. Die Bitte des Servers um neues
-/// Holen (workspace/diagnostic/refresh) entscheidet der Controller selbst.
-/// Angeforderte Dateien (RequestFiles, „Mit Atlas prüfen“ in der Projektverwaltung, #1817) holt der Controller im
-/// nächsten Takt, auch ungeöffnete.
+/// Holen (workspace/diagnostic/refresh) entscheidet TAtlasProblemsFlow selbst.
+/// Angeforderte Dateien (RequestFiles, „Mit Atlas prüfen“ in der Projektverwaltung, #1817) holt TAtlasProblemsFlow
+/// im nächsten Takt, auch ungeöffnete.
 /// Die Werte der Einstellungen stehen in Atlas.Plugin.Settings.ProblemsUpdate.
 /// </remarks>
 unit Atlas.Plugin.Problems.Refresh;
@@ -50,8 +50,8 @@ type
       ADelayMs: Integer): Boolean; static;
   end;
 
-  /// <summary>Angeforderte Prüfung der offenen Datei („Datei jetzt prüfen“); nur im Hauptthread. Der Controller
-  /// holt sie im nächsten Takt ab.</summary>
+  /// <summary>Angeforderte Prüfung der offenen Datei („Datei jetzt prüfen“); nur im Hauptthread.
+  /// TAtlasProblemsFlow holt sie im nächsten Takt ab.</summary>
   TAtlasProblemsCheckRequest = record
   private class var
     FPending: Boolean;

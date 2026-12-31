@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Shell.Session;
 

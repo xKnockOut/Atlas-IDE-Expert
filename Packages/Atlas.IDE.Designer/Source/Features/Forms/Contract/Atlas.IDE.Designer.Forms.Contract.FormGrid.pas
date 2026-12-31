@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.FormGrid: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.FormGrid (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.FormGrid;
 
 interface
@@ -48,18 +45,13 @@ type
 
   /// <summary>Logik von TAtlasFormGrid für das Hosting.</summary>
   IAtlasFormGrid = interface
-    /// <summary>Neue Lage der Steuerelemente AItems als Raster aus Label-Feld-Einträgen.</summary>
     ['{C2BA4182-A50D-49A5-97C1-59E1DBA411BB}']
+    /// <summary>Neue Lage der Steuerelemente AItems als Raster aus Label-Feld-Einträgen.</summary>
     function Arrange(const AItems: TArray<TAtlasGridItem>;
       const AOptions: TAtlasGridOptions): TAtlasGridResult;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasGridItem }
 

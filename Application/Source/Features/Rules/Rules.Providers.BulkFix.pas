@@ -14,6 +14,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Rules.Internals.BoundProvider,
   Rules.Internals.Checker,
   Rules.Contract.CheckContext,
   Rules.Contract.Api,

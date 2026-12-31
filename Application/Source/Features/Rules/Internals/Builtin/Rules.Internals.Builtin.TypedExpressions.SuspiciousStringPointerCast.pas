@@ -8,8 +8,7 @@ unit Rules.Internals.Builtin.TypedExpressions.SuspiciousStringPointerCast;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Constants;
+  Rules.Contract;
 
 const
   cSuspiciousStringPointerCastRuleId = 'suspicious-string-pointer-cast';
@@ -30,7 +29,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
@@ -41,7 +39,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.TypedScope,
-  Atlas.Common.Pascal.EnumTables,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,

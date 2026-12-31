@@ -61,7 +61,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Semantics.Attributes;
+  Atlas.Common.Pascal.Attributes;
 
 /// <summary>Einträge eines Attribut-Knotens ([Test, TestCase('a', '1')] → zwei).</summary>
 function ItemsOf(AAttribute: TSyntaxNode): TArray<TSyntaxNode>;

@@ -33,7 +33,7 @@ type
     /// <summary>So viele Zeichen je Datei zeigt die Vorschau; die ZIP enthält alles.</summary>
     cPreviewChars = 65536;
   public
-    /// <summary>Argumente für Command: [{"anonymize": …, "traceMinutes": 5}].</summary>
+    /// <summary>Argumente für cCommand: [{"anonymize": …, "traceMinutes": 5}].</summary>
     class function ServerArguments(AAnonymize: Boolean): string; static;
     /// <summary>Dateien aus der Antwort {"files":[{"name","content"}]}; Namen außerhalb von server/ oder mit
     /// „..“, Laufwerk oder „\“ fallen weg. Leer ohne Antwort.</summary>
@@ -43,7 +43,7 @@ type
     /// <summary>Bericht zuerst, dann die Dateien des Servers.</summary>
     class function Build(const AReport: string; const AServerFiles: TAtlasPackageFiles): TAtlasPackageFiles; static;
     /// <summary>Vorschau: zuerst die Liste der Dateien mit Größe (#1478), dann je Datei „== Name (Größe) ==“ und
-    /// Inhalt, gekürzt auf PreviewChars mit ACutNote.</summary>
+    /// Inhalt, gekürzt auf cPreviewChars mit ACutNote.</summary>
     class function Preview(const AFiles: TAtlasPackageFiles; const ACutNote: string): string; static;
     /// <summary>Atlas-Server-Diagnose-2026-10-29-1430.zip.</summary>
     class function ZipName(ANow: TDateTime): string; static;
@@ -97,7 +97,7 @@ begin
     end;
     mName := TJSONObject(mItem).GetValue('name');
     mContent := TJSONObject(mItem).GetValue('content');
-    // TJSONNumber leitet von TJSONString ab; Zahlen sind weder Name noch Inhalt.
+    // TJSONNumber leitet bis Delphi 12 von TJSONString ab; Zahlen sind weder Name noch Inhalt.
     if not (mName is TJSONString) or not (mContent is TJSONString) or (mName is TJSONNumber) or
       (mContent is TJSONNumber) then
     begin

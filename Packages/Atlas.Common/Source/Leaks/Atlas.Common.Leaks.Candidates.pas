@@ -191,7 +191,7 @@ begin
   Result := nil;
   for mFile in AFiles do
   begin
-    // Dateien ohne einen der Namen nicht zerlegen.
+    // Dateien ohne einen Konstruktoraufruf nicht zerlegen.
     if Pos('create', LowerCase(mFile.Text)) > 0 then
     begin
       Result := Result + InFile(mFile, AClassNames);

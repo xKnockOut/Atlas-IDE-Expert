@@ -1,8 +1,8 @@
 ﻿/// <summary>Regel raw-memory-leak: GetMem oder New ohne Freigabe.</summary>
 /// <remarks>
 /// Regel von Rules.Internals.Builtin.Ownership in eigener Unit (Länge der Unit):
-///   raw-memory-leak   lokaler Zeiger aus GetMem, AllocMem, ReallocMem, GetMemory, New, StrAlloc oder StrNew, den
-///                     die Routine nie freigibt und der sie nicht verlässt (#1047): Jedes Vorkommen wird im
+///   raw-memory-leak   lokaler Zeiger aus GetMem, AllocMem, ReallocMem, GetMemory, New, StrAlloc, AnsiStrAlloc oder
+///                     StrNew, den die Routine nie freigibt und der sie nicht verlässt (#1047): Jedes Vorkommen wird im
 ///                     Syntaxbaum nach oben eingeordnet (Belegung, Freigabe, Zugriff, Weitergabe als Ergebnis,
 ///                     Zuweisung, @P, Add/Insert…, anonyme Methode, lokale Routine). Lesen und Füllen über ein
 ///                     Argument ist erlaubt; Routinen mit Free, Frei, Release, Dispose, Destroy oder Dealloc im Namen
@@ -42,7 +42,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Rules.Internals.Builtin.Inheritance,
   Rules.Internals.Builtin.Ownership.TryFinally,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -313,8 +312,6 @@ begin
     mPending.Free;
   end;
 end;
-
-// Steht ANode in einer anonymen Methode der Routine (die Variable wird eingefangen)?
 
 // Die Anweisung, die das Vorkommen ANode enthält.
 function StatementOf(ANode: TSyntaxNode): TSyntaxNode;

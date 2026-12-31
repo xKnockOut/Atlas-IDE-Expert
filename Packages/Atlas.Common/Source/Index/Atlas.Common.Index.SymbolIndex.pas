@@ -43,9 +43,9 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
-  Atlas.Common.Index.ActiveProjects,
-  Atlas.Common.Index.Memory,
-  Atlas.Common.Index.UsageCounts;
+  Atlas.Common.Index.Internals.ActiveProjects,
+  Atlas.Common.Index.Internals.Memory,
+  Atlas.Common.Index.Internals.UsageCounts;
 
 type
   /// <summary>Nachschlagetabellen des Symbolindex: je Name und je Vorfahr Verweise auf Platz der Unit und Position
@@ -249,7 +249,8 @@ uses
   System.StrUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Projects.UnitAliases,
-  Atlas.Common.Index.NameIndex;
+  Atlas.Common.Index.NameIndex,
+  Atlas.Common.Index.UnitNames;
 
 var
   // Jeder Index beginnt mit eigener Generation, damit ein neuer Index an derselben Adresse
@@ -318,7 +319,7 @@ begin
   // Jede abgelegte Fassung bekommt ihre eigene Namenstabelle; FindUnit und
   // FindFile geben sie mit, die Namensauflösung sucht darüber statt linear.
   mStored := AUnit;
-  mStored.PrepareNames;
+  TUnitNames.Prepare(mStored);
   FFiles.Add(AKey, mStored);
   FUnitsSnapshot := nil;
   if Length(AUnit.Unavailable) > 0 then

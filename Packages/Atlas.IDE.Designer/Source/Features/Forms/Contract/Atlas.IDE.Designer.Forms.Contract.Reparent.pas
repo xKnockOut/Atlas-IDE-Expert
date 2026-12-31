@@ -1,9 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Reparent: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Reparent (#2565): Datentypen und die Schnittstelle der Logik, mit der
-/// das Hosting markierte Steuerelemente in einen vorhandenen Container umhängt. Die Logik selbst steht in Internals;
-/// die Shell reicht sie über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das Hosting.</remarks>
+/// die das Hosting rechnet (#2565).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Reparent;
 
 interface
@@ -21,7 +19,8 @@ type
   TAtlasReparentNoteKind = (AnchorRight, AnchorBottom, SecondClient);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Steuerelement, das umgehängt wird oder schon im Ziel liegt. Lage im Client der Wurzel.</summary>
+  /// <summary>Steuerelement, das umgehängt wird oder schon im Ziel liegt. Alle Lagen in
+  /// einem gemeinsamen Koordinatensystem.</summary>
   TAtlasReparentItem = record
     Name: string;
     Bounds: TRect;
@@ -50,8 +49,8 @@ type
 
   /// <summary>Logik von TAtlasReparent für das Hosting.</summary>
   IAtlasReparent = interface
-    /// <summary>Darf AMoving nach ATargetChain[0] (ATargetChain: Ziel, dann seine Eltern)?</summary>
     ['{6B0E2F55-3C1D-4E8A-9A57-1B7F0C3D9E21}']
+    /// <summary>Darf AMoving nach ATargetChain[0] (ATargetChain: Ziel, dann seine Eltern)?</summary>
     function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
     /// <summary>Plan für das Umhängen von AMoving in den Client ATargetClient neben AExisting; gesperrt bei zwei
     /// Steuerelementen mit Align Client.</summary>

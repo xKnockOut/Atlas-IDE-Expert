@@ -24,6 +24,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Builtin.Inheritance.ClassReferences,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
@@ -32,9 +33,8 @@ uses
 
 procedure TInheritanceClassReferencesTests.ClassRefTargets;
 begin
-  Assert.AreEqual('TPlugin',
-    TClassReferenceNonvirtualConstructorRule.ClassRefTarget('TPluginKlasse = class of TPlugin'));
-  Assert.AreEqual('', TClassReferenceNonvirtualConstructorRule.ClassRefTarget('TPlugin = class'));
+  Assert.AreEqual('TPlugin', TResolverText.ClassRefTarget('TPluginKlasse = class of TPlugin'));
+  Assert.AreEqual('', TResolverText.ClassRefTarget('TPlugin = class'));
 end;
 
 procedure TInheritanceClassReferencesTests.NonvirtualConstructorIsReported;

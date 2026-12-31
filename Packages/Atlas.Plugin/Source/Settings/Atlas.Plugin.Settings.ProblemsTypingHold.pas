@@ -4,7 +4,7 @@
 /// Werte der Einstellungen problems.typingHoldMs (0 = aus, bis 30000 ms) und problems.typingHoldSeverity (#2573):
 /// Wie lange neue Befunde in der gerade getippten Routine zurückgehalten werden und welche (nur Hinweise oder
 /// Hinweise und Warnungen; Fehler nie). Ohne VCL und Open Tools API; wann etwas zurückgehalten wird, entscheidet
-/// Atlas.Plugin.Problems.TypingHold.
+/// Atlas.Plugin.Problems.Internals.TypingHold.
 /// </remarks>
 unit Atlas.Plugin.Settings.ProblemsTypingHold;
 

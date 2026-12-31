@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.Licenses.Tests;
 
 // Tests der Lizenzerkennung der Stückliste (#3614): SPDX-Ausdrücke (Atlas.Common.Licenses.SpdxExpression mit den
-// Listen aus Atlas.Common.Licenses.SpdxIds) und Lizenztexte (Atlas.Common.Licenses.TextMatch mit den Fingerabdrücken aus
-// Atlas.Common.Licenses.TextSamples). Die Texte stehen in Tests\Data\Licenses; der Test der Fingerabdrücke rechnet
+// Listen aus Atlas.Common.Licenses.Internals.SpdxIds) und Lizenztexte (Atlas.Common.Licenses.TextMatch mit den Fingerabdrücken aus
+// Atlas.Common.Licenses.Internals.TextSamples). Die Texte stehen in Tests\Data\Licenses; der Test der Fingerabdrücke rechnet
 // die Tabelle aus ihnen nach und merkt, wenn Tools\Update-LicenseData.ps1 nicht gelaufen ist.
 
 interface
@@ -71,9 +71,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.StrUtils,
-  Atlas.Common.Licenses.TextSamples,
+  Atlas.Common.Licenses.Internals.TextSamples,
   Atlas.Common.Licenses.TextMatch,
-  Atlas.Common.Licenses.SpdxIds,
+  Atlas.Common.Licenses.Internals.SpdxIds,
   Atlas.Common.Licenses.SpdxExpression,
   Atlas.Tests.Files;
 

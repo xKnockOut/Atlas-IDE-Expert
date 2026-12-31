@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Rolle Core: Abgleich der Stückliste mit OSV.dev (#3616), gemeinsam für --sbom, get_sbom, atlas.server.sbom und
 /// die Regel component-known-vulnerability. Er läuft nur mit sbom.vulnerabilities osv (oder --vulnerabilities osv);
-/// sonst entsteht weder ein Netzzugriff noch ein Zwischenspeicher. Was hinausgeht, steht in Atlas.Common.Sbom.Osv.
+/// sonst entsteht weder ein Netzzugriff noch ein Zwischenspeicher. Was hinausgeht, steht in Atlas.Common.Sbom.Internals.Osv.
 /// </remarks>
 unit Core.Sbom.Vulnerabilities;
 

@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.SelectionBar: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.SelectionBar (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.SelectionBar;
 
 interface
@@ -96,8 +93,8 @@ type
 
   /// <summary>Logik von TAtlasBarItems für das Hosting.</summary>
   IAtlasBarItems = interface
-    /// <summary>Pfad der Eigenschaft wie Font.Size; leer bei transfer.</summary>
     ['{4482DD6B-5F86-44D6-8402-0B2AD5246E8E}']
+    /// <summary>Pfad der Eigenschaft wie Font.Size; leer bei transfer.</summary>
     function PathOf(AItem: TAtlasBarItem): string;
     /// <summary>Verlangter Typ der Eigenschaft; leer = jeder (TCheckBox.Alignment ist kein TAlignment).</summary>
     function PropTypeOf(AItem: TAtlasBarItem): string;
@@ -114,8 +111,8 @@ type
 
   /// <summary>Logik von TAtlasSelectionBar für das Hosting.</summary>
   IAtlasSelectionBar = interface
-    /// <summary>Knöpfe aus „fontSmaller, bold, …“ in dieser Reihenfolge, ohne Doppelte und Unbekanntes.</summary>
     ['{ACD92477-B244-42E1-8871-249ACF6FE82C}']
+    /// <summary>Knöpfe aus „fontSmaller, bold, …“ in dieser Reihenfolge, ohne Doppelte und Unbekanntes.</summary>
     function ParseItems(const AText: string): TArray<TAtlasBarItem>;
     /// <summary>Gruppe des Knopfs (Schrift, Zustand, Layout, Text, Weitere): Trennstrich bei Wechsel.</summary>
     function GroupOf(AItem: TAtlasBarItem): Integer;
@@ -148,11 +145,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasBarProp }
 

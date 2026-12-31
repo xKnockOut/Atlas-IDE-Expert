@@ -20,7 +20,7 @@ uses
   Atlas.Plugin.Diagnostics.StabilityModel,
   Atlas.Text.Stability.Contract,
   Atlas.Text.TestSeam,
-  Atlas.Vcl.Diagnostics.StabilityPanes;
+  Atlas.Vcl.Diagnostics.Internals.StabilityPanes;
 
 type
   /// <summary>Was der Reiter auslöst; nicht Zugewiesenes tut nichts.</summary>
@@ -112,10 +112,10 @@ uses
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Diagnostics.Grid,
-  Atlas.Vcl.Diagnostics.KeyGrid,
-  Atlas.Vcl.Diagnostics.StabilityFilter,
-  Atlas.Vcl.Diagnostics.StabilityRows;
+  Atlas.Vcl.Diagnostics.Internals.Grid,
+  Atlas.Vcl.Diagnostics.Internals.KeyGrid,
+  Atlas.Vcl.Diagnostics.Internals.StabilityFilter,
+  Atlas.Vcl.Diagnostics.Internals.StabilityRows;
 
 /// <summary>Zeile, in der AEvent in AEvents steht; -1 ohne.</summary>
 function IndexOfEvent(const AEvents: TArray<TStabilityEvent>; const AEvent: TStabilityEvent): Integer;

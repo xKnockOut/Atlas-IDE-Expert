@@ -6,8 +6,7 @@
 /// läuft vor dem Aufruf ein Zeitgeber, der im offenen Dialog (aktives Fenster des Threads) den Baum der Seiten sucht
 /// (Fensterklasse SysTreeView32), jeden Knoten mit seinen Vorfahren bewerten lässt und den besten wählt. Das ist
 /// inoffiziell: Findet sich kein Baum oder kein passender Knoten, bleibt es bei der zuletzt benutzten Seite, und der
-/// Aufrufer nennt die Seite in einem Hinweis. Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open
-/// Tools API und Windows. Nur im Hauptthread.</remarks>
+/// Aufrufer nennt die Seite in einem Hinweis. Nur im Hauptthread.</remarks>
 unit Atlas.ToolsApi.Files.ProjectOptionsPage;
 
 interface

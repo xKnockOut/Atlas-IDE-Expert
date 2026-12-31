@@ -1,7 +1,10 @@
 ﻿/// <summary>Regel delimited-text-without-strict: DelimitedText ohne StrictDelimiter.</summary>
 /// <remarks>
-/// Regel delimited-text-without-strict aus Rules.Internals.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird
-/// sie dort.
+/// Liste.DelimitedText := … nach Liste.Delimiter := … in derselben Routine, ohne dass StrictDelimiter gesetzt wird
+/// (#952): DelimitedText trennt dann auch an Leerzeichen. StrictDelimiter zählt in der Routine (bei Feldern in der
+/// ganzen Unit), auch über with und Typumwandlung. Still bei Parametern und Listen, die die Routine nicht selbst
+/// erzeugt. Korrektur: StrictDelimiter := True; davor.
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Collections.DelimitedTextWithoutStrict;
 
@@ -24,7 +27,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
@@ -34,7 +36,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.ManagedTypes,
   Rules.Internals.Builtin.RtlTypePatterns.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,

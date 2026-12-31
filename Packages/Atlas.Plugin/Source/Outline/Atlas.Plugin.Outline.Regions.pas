@@ -13,7 +13,7 @@ unit Atlas.Plugin.Outline.Regions;
 interface
 
 uses
-  Atlas.Plugin.Outline.Directives;
+  Atlas.Plugin.Outline.Internals.Directives;
 
 type
   TAtlasRegionMark = record

@@ -1,16 +1,10 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.ExtractFrame: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.ExtractFrame (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ExtractFrame;
 
 interface
-
-uses
-  System.Types;
 
 type
   TAtlasExtractOptions = record
@@ -39,6 +33,8 @@ type
     Error: string;
   end;
 
+  /// <summary>Kennungen der Hinweise und Fehler in Notes und Error („Kennung|Argument“); die Texte setzt die
+  /// Oberfläche ein.</summary>
   TAtlasExtractNote = record
   public const
     cKept = 'kept';
@@ -53,8 +49,8 @@ type
 
   /// <summary>Logik von TAtlasExtractFrame für das Hosting.</summary>
   IAtlasExtractFrame = interface
-    /// <summary>Alle Änderungen für AOptions; AFormClass ist die Klasse des Formulars (TfrmKunden).</summary>
     ['{6DB242EC-660D-48A7-B966-BA51D62B154D}']
+    /// <summary>Alle Änderungen für AOptions; AFormClass ist die Klasse des Formulars (TfrmKunden).</summary>
     function Run(const AFormDfm, AFormUnit, AFormClass: string; const AOptions: TAtlasExtractOptions)
       : TAtlasExtractResult;
     /// <summary>Vorschlag für den Frame-Namen aus der ersten Komponente (pnlAdresse → Adresse).</summary>

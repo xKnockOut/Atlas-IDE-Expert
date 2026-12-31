@@ -22,7 +22,8 @@ type
     function SavedFile(const AAnswer: string): string;
     /// <summary>True, wenn der Server noch rechnet ("pending").</summary>
     function IsPending(const AAnswer: string): Boolean;
-    /// <summary>Spalte (1-basiert) des Namens AName in der Zeile ALineText; zum Springen an die Methode.</summary>
+    /// <summary>Spalte (ab 0, −1 ohne Fund) des Namens AName in der Zeile ALineText; zum Springen an die
+    /// Methode.</summary>
     function NameColumn(const ALineText, AName: string): Integer;
     /// <summary>Liest die Antwort von atlas.hotspots samt ausgeschaltet, ohne Versionsverwaltung und Meldung.</summary>
     function Parse(const AAnswer: string; out AModel: TAtlasHotspotModel; out AEnabled, AHasVcs: Boolean;

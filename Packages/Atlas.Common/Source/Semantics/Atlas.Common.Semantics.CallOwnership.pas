@@ -57,7 +57,7 @@ type
     /// <summary>Namensauflöser für die gerufenen Units, beim ersten Aufruf angelegt; gehört dem Objekt.</summary>
     function ForwardResolver: TNameResolver;
     /// <summary>Wirkung der Routine ASymbol auf ihr Argument Nummer AArgument; reicht sie es nur weiter, werden die
-    /// Weitergaben bis zur Tiefengrenze verfolgt (dann Unknown). Gemerkt je Symbol und Argument.</summary>
+    /// Weitergaben bis zur Tiefengrenze verfolgt (dann Unknown).</summary>
     function SymbolEffect(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; AArgument, ADepth: Integer):
       TCallEffect;
     /// <summary>Wirkung einer Weitergabe AForward: löst das gerufene Ziel auf (zuerst Methoden der eigenen Klasse) und
