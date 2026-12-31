@@ -91,12 +91,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 const
   cDefaultName = 'Mir zugewiesen';

@@ -18,8 +18,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.CommitPullCache;
+  Atlas.IDE.Tracker.Issues.CommitPullCache,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Womit der Hintergrund fragt.</summary>

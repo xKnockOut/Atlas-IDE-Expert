@@ -344,7 +344,7 @@ $AllowedLocal = @{
     'Lsp.Documentation:TLspDocumentation.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
     'Atlas.Common.History.Commits:IsWordChar'                           = 'Issue-Kennungen in Commit-Nachrichten: Buchstaben ab #128 gehören zum Wort, Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Atlas.Common.Dfm.DataFieldNames:IsWordChar'                    = 'SQL-Bezeichner mit $, @ und #, keine Pascal-Regel'
-    'Atlas.IDE.Search.Query.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
+    'Atlas.IDE.Search.Query.Internals.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
     'Atlas.IDE.Tracker.Issues.Internals.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Rules.Internals.Builtin.Unused:IsWordChar'                      = 'verschachtelt mit Index; folgt mit Block Rules'
     'Atlas.IDE.Editor.InlayHints.Internals.Store:TAtlasInlayHintStore.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
@@ -368,7 +368,7 @@ $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:TSnapshotReader.ArrayOf' = 'falscher Typ ist ein Fehler im Stand (EArchitectureSnapshot), keine Vorgabe'
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
     'Atlas.IDE.Tracker.Issues.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
-    'Atlas.IDE.Search.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
+    'Atlas.IDE.Search.Query.Internals.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
 }
@@ -454,7 +454,7 @@ $TokenAllowedLocal = @{
 # Kopien-Sperre für JSON-Lesehelfer nach Form (#1969): erlaubte eigene Fassungen ("Unit:Routine") mit Grund.
 # Die Liste soll nur schrumpfen.
 $AllowedJsonFormLocal = @{
-    'Atlas.IDE.Search.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
+    'Atlas.IDE.Search.Query.Internals.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
     'Mcp.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'

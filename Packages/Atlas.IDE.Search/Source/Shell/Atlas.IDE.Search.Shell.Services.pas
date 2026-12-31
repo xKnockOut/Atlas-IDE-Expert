@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
-  Atlas.IDE.Search.Find.ValueHits,
+  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
 /// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den Server nach Werten (#2607), ACommand
@@ -33,18 +33,18 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Contract.FormPlaces,
-  Atlas.IDE.Search.Find.Logic,
-  Atlas.IDE.Search.Find.RegexSnippets,
-  Atlas.IDE.Search.Find.FormPlaces,
-  Atlas.IDE.Search.Find.KeptLists,
+  Atlas.IDE.Search.Find.Providers.Logic,
+  Atlas.IDE.Search.Find.Providers.RegexSnippets,
+  Atlas.IDE.Search.Find.Providers.ValueHits,
+  Atlas.IDE.Search.Find.Providers.FormPlaces,
+  Atlas.IDE.Search.Find.Providers.KeptLists,
   Atlas.IDE.Search.Find.Contract.VcsHistory,
-  Atlas.IDE.Search.Find.VcsHistory,
+  Atlas.IDE.Search.Find.Providers.VcsHistory,
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
-  Atlas.IDE.Search.UnitSearch.Logic;
+  Atlas.IDE.Search.UnitSearch.Providers.Logic;
 
 /// <summary>Änderungen der Suche in die Puffer bzw. Dateien (#397, #721); '' oder der Fehler.</summary>
 function ApplySearchEdit(const AEdit: TLspWorkspaceEdit; const AAction: string): string;

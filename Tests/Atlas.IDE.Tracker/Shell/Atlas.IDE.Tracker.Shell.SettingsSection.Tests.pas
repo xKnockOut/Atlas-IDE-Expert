@@ -71,7 +71,6 @@ uses
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
@@ -81,7 +80,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
 
 type
   /// <summary>Anbieter der Tests: liefert den vorbereiteten Abschnitt.</summary>

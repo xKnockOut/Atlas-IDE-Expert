@@ -43,9 +43,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Tracker.Shell.Texts;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 { TAtlasTrackerBranchSection }
 
@@ -54,8 +54,8 @@ begin
   Choice('issues.start', TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesStart),
     TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesStartBranch),
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesStartRemember)),
-    TArray<string>.Create(TAtlasTrackerIssuesSettings.cIssuesStartBranch,
-      TAtlasTrackerIssuesSettings.cIssuesStartRemember));
+    TArray<string>.Create(TAtlasIssuesOptionNames.cIssuesStartBranch,
+      TAtlasIssuesOptionNames.cIssuesStartRemember));
   Line('issues.branchPattern', TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesBranchPattern));
   Line('issues.branchBase', TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesBranchBase));
   FCommitPattern := Line(cCommitPatternKey, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCommitPattern));

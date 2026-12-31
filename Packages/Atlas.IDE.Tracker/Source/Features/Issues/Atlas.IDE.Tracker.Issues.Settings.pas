@@ -344,24 +344,12 @@ type
     /// <summary>Anhänge, Zeit, Meldungen und Willkommensseite in ihre Grenzen bringen.</summary>
     class procedure NormalizeLimits(var AValues: TAtlasTrackerIssuesValues); static;
   public const
-    /// <summary>Werte von issues.start (#765); wie TAtlasMyIssues.StartName.</summary>
-    cIssuesStartBranch = 'branch';
-    cIssuesStartRemember = 'remember';
     /// <summary>Höchstlänge der Kommentarvorlagen und der Liste der Zielzustände (#1266).</summary>
     cMaxIssuesTemplate = 2000;
     /// <summary>Grenzen und Vorgabe von issues.finishCheck.timeoutSeconds (#2053); wie TAtlasFinishOptions (Test prüft
     /// Gleichheit).</summary>
     cMinIssuesFinishCheckSeconds = 5;
     cMaxIssuesFinishCheckSeconds = 120;
-    /// <summary>Werte von issues.sprintOnStart (#2128): fragen, ohne Frage aufnehmen, nie.</summary>
-    cIssuesSprintAsk = 'ask';
-    cIssuesSprintAlways = 'always';
-    cIssuesSprintNever = 'never';
-    /// <summary>Werte von issues.mentions.minimumKind (#2139): jede Nennung der Unit, Klassen und Methoden, nur
-    /// genannte Zeilen.</summary>
-    cIssuesMentionUnit = 'unit';
-    cIssuesMentionSymbol = 'symbol';
-    cIssuesMentionLine = 'line';
     /// <summary>Werte von issues.github.stateTarget (#2134): Projektfeld „Status“ (sonst Label) oder immer Label.
     /// </summary>
     cIssuesGitHubStateProject = 'project';
@@ -394,7 +382,8 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.IssueNotify;
+  Atlas.Plugin.Settings.IssueNotify,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 const
   /// <summary>Grenzen und Vorgabe von issues.attach.maxImageWidth (#1276), wie TAtlasAttachImage.</summary>
@@ -598,7 +587,8 @@ end;
 class procedure TAtlasTrackerIssuesSettings.NormalizeConnections(var AValues: TAtlasTrackerIssuesValues);
 begin
   AValues.IssuesTracker := Choice(AValues.IssuesTracker, ['', 'github', 'youtrack']);
-  AValues.IssuesStart := Choice(AValues.IssuesStart, [cIssuesStartBranch, cIssuesStartRemember]);
+  AValues.IssuesStart := Choice(AValues.IssuesStart, [TAtlasIssuesOptionNames.cIssuesStartBranch,
+    TAtlasIssuesOptionNames.cIssuesStartRemember]);
   AValues.IssuesBranchPattern := NormalizedIssuesText(AValues.IssuesBranchPattern, True);
   // Leerraum am Ende gehört zum Muster ("{kennung} ").
   AValues.IssuesCommitPattern := NormalizedIssuesText(AValues.IssuesCommitPattern, False);
@@ -670,13 +660,14 @@ begin
   AValues.IssuesAiSummaryMinComments := EnsureRange(AValues.IssuesAiSummaryMinComments, cMinIssuesAiSummaryComments,
     cMaxIssuesAiSummaryComments);
   AValues.IssuesNotifyScope := TAtlasIssueNotifyNames.Normalize(AValues.IssuesNotifyScope);
-  AValues.IssuesSprintOnStart := Choice(AValues.IssuesSprintOnStart, [cIssuesSprintAsk, cIssuesSprintAlways,
-    cIssuesSprintNever]);
+  AValues.IssuesSprintOnStart := Choice(AValues.IssuesSprintOnStart, [TAtlasIssuesOptionNames.cIssuesSprintAsk,
+    TAtlasIssuesOptionNames.cIssuesSprintAlways, TAtlasIssuesOptionNames.cIssuesSprintNever]);
   AValues.IssuesFinishCheckTimeoutSeconds := EnsureRange(AValues.IssuesFinishCheckTimeoutSeconds,
     cMinIssuesFinishCheckSeconds, cMaxIssuesFinishCheckSeconds);
-  AValues.IssuesMentionsMinimumKind := Choice(AValues.IssuesMentionsMinimumKind, [cIssuesMentionSymbol,
-    cIssuesMentionUnit,
-    cIssuesMentionLine]);
+  AValues.IssuesMentionsMinimumKind := Choice(AValues.IssuesMentionsMinimumKind,
+    [TAtlasIssuesOptionNames.cIssuesMentionSymbol,
+    TAtlasIssuesOptionNames.cIssuesMentionUnit,
+    TAtlasIssuesOptionNames.cIssuesMentionLine]);
   AValues.IssuesFlowMapDays := EnsureRange(AValues.IssuesFlowMapDays, cMinIssuesFlowMapDays, cMaxIssuesFlowMapDays);
   AValues.IssuesFlowMapStuckDays := EnsureRange(AValues.IssuesFlowMapStuckDays, cMinIssuesFlowMapStuckDays,
     cMaxIssuesFlowMapStuckDays);

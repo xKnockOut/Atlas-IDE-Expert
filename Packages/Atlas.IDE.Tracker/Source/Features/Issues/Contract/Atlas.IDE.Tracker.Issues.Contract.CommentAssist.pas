@@ -29,7 +29,13 @@ type
     class function Create(const AIssue, ABranch, ACommit, AVersion: string): TAtlasCommentValues; static;
   end;
 
+  /// <summary>Textbaustein für Kommentare (#1278).</summary>
   TAtlasCommentSnippet = record
+  public const
+    /// <summary>Höchstlängen von Name und Text.</summary>
+    cMaxName = 80;
+    cMaxText = 4000;
+  public
     Name: string;
     Text: string;
     /// <summary>Textbaustein mit Namen AName und Text AText.</summary>

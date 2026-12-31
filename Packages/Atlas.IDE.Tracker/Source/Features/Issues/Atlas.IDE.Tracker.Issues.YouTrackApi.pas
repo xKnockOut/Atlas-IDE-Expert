@@ -224,7 +224,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Templates;
 
 const
   /// <summary>Zeichen darunter sind ASCII.</summary>
@@ -684,7 +685,7 @@ begin
   if Trim(AMe) = '' then
   begin
     Result := 'me';
-    if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplates.cGerman then
+    if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplate.cGerman then
     begin
       Result := 'meine';
     end;
@@ -713,7 +714,7 @@ begin
   // Systemsprache Deutsch: „for“ gibt es dort nicht, „assignee“ und die Operatoren in Großbuchstaben schon (an
   // einem deutschen YouTrack geprüft). Der Anmeldename statt „me“ macht den Wert unabhängig von der Sprache.
   mAssignee := 'for';
-  if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplates.cGerman then
+  if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplate.cGerman then
   begin
     mAssignee := 'assignee';
   end;
@@ -738,7 +739,7 @@ var
   mUpdated: string;
 begin
   mUpdated := 'updated';
-  if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplates.cGerman then
+  if TAtlasTrackerTemplates.NormalLanguage(ALanguage) = TAtlasTrackerTemplate.cGerman then
   begin
     mUpdated := 'Aktualisiert';
   end;
@@ -763,13 +764,13 @@ end;
 
 class function TAtlasYouTrackApi.QueryLanguages(const AKnown: string): TArray<string>;
 begin
-  if TAtlasTrackerTemplates.NormalLanguage(AKnown) = TAtlasTrackerTemplates.cGerman then
+  if TAtlasTrackerTemplates.NormalLanguage(AKnown) = TAtlasTrackerTemplate.cGerman then
   begin
-    Result := TArray<string>.Create(TAtlasTrackerTemplates.cGerman, TAtlasTrackerTemplates.cEnglish);
+    Result := TArray<string>.Create(TAtlasTrackerTemplate.cGerman, TAtlasTrackerTemplate.cEnglish);
   end
   else
   begin
-    Result := TArray<string>.Create(TAtlasTrackerTemplates.cEnglish, TAtlasTrackerTemplates.cGerman);
+    Result := TArray<string>.Create(TAtlasTrackerTemplate.cEnglish, TAtlasTrackerTemplate.cGerman);
   end;
 end;
 

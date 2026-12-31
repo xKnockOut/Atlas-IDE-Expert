@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Search.Query.Contract,
-  Atlas.IDE.Search.Query.Model,
+  Atlas.IDE.Search.Query.Providers.Model,
   Atlas.IDE.Search.Query.Hosting.Service;
 
 const
@@ -67,11 +67,10 @@ begin
     end;
 end;
 
-/// <summary>Symbolnamen hinter APredicate für die Vervollständigung der Abfrage; nur mit laufendem Server.</summary>
-function QuerySymbols(const APredicate, APrefix: string): TArray<string>;
+/// <summary>Symbole zu APrefix aus der Symbolsuche; leer ohne laufenden Server.</summary>
+function SymbolsOf(const APrefix: string): TArray<TAtlasSymbol>;
 var
   mSession: TLspSession;
-  mSymbols: TArray<TAtlasSymbol>;
 begin
   mSession := TAtlasIdeHost.RunningSession;
   if mSession = nil then
@@ -79,12 +78,22 @@ begin
     Exit(nil);
   end;
   try
-    mSymbols := mSession.WorkspaceSymbols(APrefix, cQuerySymbolTimeoutMs);
+    Result := mSession.WorkspaceSymbols(APrefix, cQuerySymbolTimeoutMs);
   except
     on ELspClientError do
-      mSymbols := nil;
+      Result := nil;
   end;
-  Result := TAtlasQueryCompletion.SymbolNames(APredicate, mSymbols);
+end;
+
+/// <summary>Symbolnamen für die Vervollständigung der Abfrage; welche hinter das Wort passen, entscheidet AModel.
+/// </summary>
+function QuerySymbols(const AModel: IAtlasQueryModel): TAtlasCodeQuerySymbols;
+begin
+  Result :=
+    function(const APredicate, APrefix: string): TArray<string>
+    begin
+      Result := AModel.SymbolNames(APredicate, SymbolsOf(APrefix));
+    end;
 end;
 
 /// <summary>Bisherige Liste queries der atlas.json des Projekts als JSON; '' ohne.</summary>
@@ -134,7 +143,7 @@ var
   mModel: IAtlasQueryModel;
 begin
   mModel := TAtlasQueryModel.Create;
-  TAtlasIdeCodeQuery.Install(Requester(AScope), QuerySymbols, mModel, QueryProjectFile);
+  TAtlasIdeCodeQuery.Install(Requester(AScope), QuerySymbols(mModel), mModel, QueryProjectFile);
   GStarted := True;
 end;
 

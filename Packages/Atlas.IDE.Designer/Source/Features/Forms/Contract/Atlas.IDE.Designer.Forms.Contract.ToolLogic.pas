@@ -1,8 +1,9 @@
 ﻿/// <summary>Vertrag der Logik des Features Forms für das Hosting, Gruppe Tool: je Bereich die Schnittstelle.</summary>
 /// <remarks>
 /// Logik des Features Forms für das Hosting, Gruppe Tool (Werkzeuge der Leiste; #3093): je Bereich die Schnittstelle
-/// aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.ToolLogic), die Shell reicht ihn beim Anmelden an
-/// TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) und nimmt ihn beim Abmelden zurück.</remarks>
+/// aus dem Contract. Ein Provider füllt den Record (Atlas.IDE.Designer.Forms.Providers.ToolLogic), die Shell reicht ihn
+/// beim Anmelden an TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) und nimmt ihn beim Abmelden
+/// zurück.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ToolLogic;
 
 interface
@@ -42,6 +43,13 @@ type
     IconAlpha: IAtlasIconAlpha;
     PropertyPainter: IAtlasPropertyPainter;
     PaintMemories: IAtlasPaintMemories;
+  end;
+
+  /// <summary>Stellt die Logik der Gruppe Tool zusammen.</summary>
+  IAtlasDesignerToolLogics = interface
+    ['{8A41F6C3-2B7D-4E58-93AC-D60E1B95F274}']
+    /// <summary>Neue Schnittstellen aller Bereiche der Gruppe.</summary>
+    function New: TAtlasDesignerToolLogic;
   end;
 
 implementation

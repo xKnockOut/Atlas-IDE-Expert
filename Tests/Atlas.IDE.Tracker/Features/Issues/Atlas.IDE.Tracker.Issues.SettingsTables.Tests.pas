@@ -76,7 +76,11 @@ uses
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.SettingsTables,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
 
 const
   cTwoConnections = '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.firma.local"},' +
@@ -368,7 +372,7 @@ begin
     mTable.SetText('Hallo'#13#10'Welt');
     Assert.AreEqual('Gruß', mTable.Items[0].Name);
     Assert.AreEqual('Hallo'#10'Welt', mTable.Items[0].Text);
-    mLine := TAtlasTrackerSnippetTable.Line(mTable.Items[0].Text);
+    mLine := mTable.Line(mTable.Items[0].Text);
     Assert.IsFalse(mLine.Contains(#10), mLine);
     Assert.IsTrue(mLine.StartsWith('Hallo ') and mLine.EndsWith(' Welt'), mLine);
     mTable.Load('[]');
@@ -410,16 +414,16 @@ end;
 
 procedure TAtlasTrackerSettingsTablesTests.TablesLoadSaveAndRename;
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cConnectionsKey, cTwoConnections);
-  mValues.WriteString(TAtlasTrackerSettingsTables.cProjectsKey,
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cConnectionsKey, cTwoConnections);
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cProjectsKey,
     '[{"match": "C:\\A.dproj", "connection": "Firma", "project": "KASSE"}]');
-  mValues.WriteString(TAtlasTrackerSettingsTables.cQueriesKey,
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cQueriesKey,
     '[{"name": "Offen", "query": "#Unresolved", "connection": "Firma"}]');
-  mValues.WriteString(TAtlasTrackerSettingsTables.cSnippetsKey, '[{"name": "Gruß", "text": "Hallo"}]');
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cSnippetsKey, '[{"name": "Gruß", "text": "Hallo"}]');
   mTables := TAtlasTrackerSettingsTables.Create;
   try
     mTables.Load(
@@ -440,11 +444,11 @@ begin
       begin
         mValues.WriteString(AKey, AValue);
       end);
-    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cProjectsKey).Contains('Lager'));
-    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cQueriesKey).Contains('Lager'));
-    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cConnectionsKey).Contains('Lager'));
+    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsKeys.cProjectsKey).Contains('Lager'));
+    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsKeys.cQueriesKey).Contains('Lager'));
+    Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsKeys.cConnectionsKey).Contains('Lager'));
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 
@@ -460,12 +464,12 @@ begin
 end;
 
 /// <summary>Tabellen mit den Verbindungen „Firma“ und „GitHub“ aus AValues.</summary>
-function LoadedTables(const AValues: IAtlasSettingsValues): TAtlasTrackerSettingsTables;
+function LoadedTables(const AValues: IAtlasSettingsValues): IAtlasTrackerSettingsTables;
 var
   mValues: IAtlasSettingsValues;
 begin
   mValues := AValues;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cConnectionsKey, cTwoConnections);
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cConnectionsKey, cTwoConnections);
   Result := TAtlasTrackerSettingsTables.Create;
   Result.Load(
     function(const AKey: string): string
@@ -475,7 +479,7 @@ begin
 end;
 
 /// <summary>Kacheln von ATables in AValues speichern.</summary>
-procedure SaveTiles(ATables: TAtlasTrackerSettingsTables; const AValues: IAtlasSettingsValues);
+procedure SaveTiles(const ATables: IAtlasTrackerSettingsTables; const AValues: IAtlasSettingsValues);
 var
   mValues: IAtlasSettingsValues;
 begin
@@ -493,31 +497,31 @@ end;
 
 procedure TAtlasTrackerSettingsTablesTests.RenameReachesOwnTiles;
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, TilesJson('firma', 'GitHub'));
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('firma', 'GitHub'));
   mTables := LoadedTables(mValues);
   try
     mTables.ConnectionRenamed('Firma', 'Lager');
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
     // „Übernehmen“ und danach OK: Der zweite Durchgang ändert nichts mehr.
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 
 procedure TAtlasTrackerSettingsTablesTests.RenameInStepsAndSwapped;
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, TilesJson('Firma', 'GitHub'));
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('Firma', 'GitHub'));
   mTables := LoadedTables(mValues);
   try
     mTables.ConnectionRenamed('Firma', 'Firm');
@@ -525,9 +529,9 @@ begin
     mTables.ConnectionRenamed('GitHub', 'Firma');
     mTables.ConnectionRenamed('X', 'GitHub');
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(TilesJson('GitHub', 'Firma'), mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(TilesJson('GitHub', 'Firma'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 
@@ -535,23 +539,23 @@ procedure TAtlasTrackerSettingsTablesTests.OwnTilesStayAsTheyAre;
 const
   cForeign = '[ {"id":"neu","type":"chart"}, {"id":"b","type":"query","query":"Bugs","connection":"GitHub"} ]';
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, cForeign);
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, cForeign);
   mTables := LoadedTables(mValues);
   try
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(cForeign, mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(cForeign, mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
     // Umbenannt und wieder zurück bzw. eine Verbindung ohne Kachel.
     mTables.ConnectionRenamed('GitHub', 'Git');
     mTables.ConnectionRenamed('Git', 'GitHub');
     mTables.ConnectionRenamed('Firma', 'Lager');
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(cForeign, mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(cForeign, mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 
@@ -562,49 +566,49 @@ const
     '{"caption":"W","url":"wiki.example.com"}]}]';
   cBroken = '[{"id":"b","type":"query","query":"Bugs","connection":"Firma"';
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, cForeign);
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, cForeign);
   mTables := LoadedTables(mValues);
   try
     mTables.ConnectionRenamed('Firma', 'Lager');
     SaveTiles(mTables, mValues);
     Assert.AreEqual(cForeign.Replace('"Firma","color"', '"Lager","color"'),
-      mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
-    mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, cBroken);
+      mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
+    mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, cBroken);
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(cBroken, mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey), 'kein JSON');
+    Assert.AreEqual(cBroken, mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey), 'kein JSON');
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 
 procedure TAtlasTrackerSettingsTablesTests.RenameTakesTilesAtSave;
 var
-  mTables: TAtlasTrackerSettingsTables;
+  mTables: IAtlasTrackerSettingsTables;
   mValues: IAtlasSettingsValues;
 begin
   mValues := TFakeSettingsValues.Create;
-  mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, TilesJson('Firma', 'Firma'));
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('Firma', 'Firma'));
   mTables := LoadedTables(mValues);
   try
     mTables.ConnectionRenamed('Firma', 'Lager');
-    mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, TilesJson('Firma', 'GitHub'));
+    mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('Firma', 'GitHub'));
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(TilesJson('Lager', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
     // Neu geladen: Die alten Umbenennungen gelten nicht mehr.
     mTables.Load(
       function(const AKey: string): string
       begin
         Result := '';
       end);
-    mValues.WriteString(TAtlasTrackerSettingsTables.cTilesKey, TilesJson('Firma', 'GitHub'));
+    mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('Firma', 'GitHub'));
     SaveTiles(mTables, mValues);
-    Assert.AreEqual(TilesJson('Firma', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsTables.cTilesKey));
+    Assert.AreEqual(TilesJson('Firma', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
   finally
-    mTables.Free;
+    mTables := nil;
   end;
 end;
 

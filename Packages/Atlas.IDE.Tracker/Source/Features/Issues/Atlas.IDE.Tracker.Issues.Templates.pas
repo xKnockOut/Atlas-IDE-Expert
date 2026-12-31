@@ -11,28 +11,11 @@ unit Atlas.IDE.Tracker.Issues.Templates;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Templates;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Art einer Vorlage; der Name kommt aus Atlas.Plugin.Localization.Strings.</summary>
-  TAtlasTrackerTemplateKind = (AssignedToMe, CurrentSprint, CreatedByMe, RecentlyChanged, Watched,
-    Mentioned);
-{$SCOPEDENUMS OFF}
-
-  TAtlasTrackerTemplate = record
-    Kind: TAtlasTrackerTemplateKind;
-    /// <summary>"youtrack" oder "github".</summary>
-    Provider: string;
-    /// <summary>"de" oder "en".</summary>
-    Language: string;
-    Query: string;
-  end;
-
   TAtlasTrackerTemplates = class
-  public const
-    cGerman = 'de';
-    cEnglish = 'en';
   public
     /// <summary>"de", "de_DE", "de-AT" → "de"; "en…" → "en"; sonst ''.</summary>
     class function NormalLanguage(const AText: string): string; static;
@@ -82,13 +65,13 @@ var
   mText: string;
 begin
   mText := LowerCase(Trim(AText));
-  if mText.StartsWith(cGerman) then
+  if mText.StartsWith(TAtlasTrackerTemplate.cGerman) then
   begin
-    Result := cGerman;
+    Result := TAtlasTrackerTemplate.cGerman;
   end
-  else if mText.StartsWith(cEnglish) then
+  else if mText.StartsWith(TAtlasTrackerTemplate.cEnglish) then
   begin
-    Result := cEnglish;
+    Result := TAtlasTrackerTemplate.cEnglish;
   end
   else
   begin
@@ -126,19 +109,19 @@ begin
   mLanguage := NormalLanguage(ALanguage);
   if mProvider = 'github' then
   begin
-    Exit(Add(Result, mProvider, cEnglish, cGitHubQueries));
+    Exit(Add(Result, mProvider, TAtlasTrackerTemplate.cEnglish, cGitHubQueries));
   end;
   if mProvider <> 'youtrack' then
   begin
     Exit;
   end;
-  if mLanguage <> cEnglish then
+  if mLanguage <> TAtlasTrackerTemplate.cEnglish then
   begin
-    Result := Add(Result, mProvider, cGerman, cYouTrackGerman);
+    Result := Add(Result, mProvider, TAtlasTrackerTemplate.cGerman, cYouTrackGerman);
   end;
-  if mLanguage <> cGerman then
+  if mLanguage <> TAtlasTrackerTemplate.cGerman then
   begin
-    Result := Add(Result, mProvider, cEnglish, cYouTrackEnglish);
+    Result := Add(Result, mProvider, TAtlasTrackerTemplate.cEnglish, cYouTrackEnglish);
   end;
 end;
 

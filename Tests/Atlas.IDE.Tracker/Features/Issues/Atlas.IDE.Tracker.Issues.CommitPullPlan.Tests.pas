@@ -60,8 +60,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.CommitPullPlan;
+  Atlas.IDE.Tracker.Issues.CommitPullPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 const
   cOrigin = 'https://github.com/beispiel/atlas.git';

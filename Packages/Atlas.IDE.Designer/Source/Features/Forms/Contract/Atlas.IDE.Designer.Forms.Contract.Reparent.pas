@@ -2,8 +2,8 @@
 /// die das Hosting rechnet.</summary>
 /// <remarks>
 /// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Reparent (#2565): Datentypen und die Schnittstelle der Logik, mit der
-/// das Hosting markierte Steuerelemente in einen vorhandenen Container umhängt. Die Logik selbst steht in Root; die
-/// Shell reicht sie über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das Hosting.</remarks>
+/// das Hosting markierte Steuerelemente in einen vorhandenen Container umhängt. Die Logik selbst steht in Internals;
+/// die Shell reicht sie über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Reparent;
 
 interface

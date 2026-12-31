@@ -5,10 +5,10 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Zugang ohne Anbieter; merkt sich, wonach gefragt wurde.</summary>

@@ -396,6 +396,10 @@ const
   cAtlasSearchSelectAllLimit = 500;
 
 type
+  /// <summary>Antwort von atlas.server.findValue als JSON-Text für den Wert AValue im Text AText (AWithText False:
+  /// nur die Eingabe prüfen); '' ohne Server oder ohne Antwort. Aus jedem Thread aufrufbar.</summary>
+  TAtlasValueRequest = reference to function(const AValue, AText: string; AWithText: Boolean): string;
+
   /// <summary>Suche nach Werten (#2607, TAtlasValueHits): Treffer eines Werts in allen Schreibweisen über den
   /// Server. Threadsicher.</summary>
   IAtlasValueSearch = interface

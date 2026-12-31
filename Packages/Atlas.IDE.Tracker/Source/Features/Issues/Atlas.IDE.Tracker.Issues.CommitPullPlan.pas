@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Tracker.Issues.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Repository und Kennungen zu den Pull Requests eines Commits.</summary>
