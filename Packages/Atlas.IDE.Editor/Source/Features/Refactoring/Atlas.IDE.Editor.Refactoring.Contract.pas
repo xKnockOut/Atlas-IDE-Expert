@@ -1,8 +1,7 @@
 ﻿/// <summary>Vertrag der Refactorings im Editor: was die Abläufe von Fenstern, Projekten und Editor brauchen.</summary>
 /// <remarks>
-/// Vertrag der Refactorings im Editor (#3093): Was die Abläufe (Internals) von Fenstern, Projekten und Editor
-/// brauchen, steht hier als Interface; die Umsetzungen mit VCL und Open Tools API liegen im Hosting des Features.
-/// Gebündelt mit den Diensten von Base in TAtlasRefactoringServices; die Composition setzt sie über
+/// Die Abläufe (Internals) kommen ohne VCL und Open Tools API aus (#3093); umgesetzt sind die Interfaces im Hosting des
+/// Features. TAtlasRefactoringServices bündelt sie mit den Diensten von Base; die Composition setzt sie über
 /// IAtlasRefactoringServiceAccess. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract;
 

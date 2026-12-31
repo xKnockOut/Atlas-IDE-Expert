@@ -1,8 +1,7 @@
 ﻿/// <summary>Vertrag der Umbauten für die Shell: Client-Befehle der Code-Aktionen und Methodenreihenfolge.</summary>
 /// <remarks>
-/// Vertrag der Umbauten für die Shell: Menü, Tasten, Palette, Code-Aktionen und Gliederung starten die Umbauten über
-/// IAtlasRefactoringCommands und IAtlasMethodPlacement. Die Abläufe, Dialogmodelle und Serverbefehle dahinter gehören
-/// dem Feature. Nur im Hauptthread.</remarks>
+/// Menü, Tasten, Palette, Code-Aktionen und Gliederung starten die Umbauten nur hierüber; Abläufe, Dialogmodelle und
+/// Serverbefehle dahinter gehören dem Feature. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 interface

@@ -1,10 +1,10 @@
 ﻿/// <summary>Code-Aktionen „in Vorfahr verschieben …“ und „in Nachfahren verschieben …“ für ein Mitglied.</summary>
 /// <remarks>
-/// Client-Befehl atlas.moveMember (#675) auf einem Mitglied der Klassendeklaration, mit URI, Position und Richtung. Der
-/// Dialog zeigt Ziel bzw. Nachfahren und Mitglieder, nach oben wahlweise abstrakt, nach unten „abstrakt im Vorfahren
-/// lassen“; den Ablauf bis zum Sprung in die Zielklasse führt TAtlasIdeClassExtraction. Abbrüche (Name im Ziel
-/// vergeben, Nutzung über den Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler; mit refactoring.moveMember = false
-/// bietet er die Aktionen nicht an. Nur im Hauptthread.</remarks>
+/// Client-Befehl atlas.moveMember (#675) auf einem Mitglied der Klassendeklaration, mit URI, Position und Richtung.
+/// Der Dialog zeigt Ziel bzw. Nachfahren und Mitglieder, nach oben wahlweise abstrakt, nach unten „abstrakt im
+/// Vorfahren lassen“; den Ablauf bis zum Sprung in die Zielklasse führt TAtlasIdeClassExtraction. Abbrüche (Name im
+/// Ziel vergeben, Nutzung über den Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler; mit
+/// refactoring.moveMember = false bietet er die Aktionen nicht an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.MoveMemberAction;
 
 interface

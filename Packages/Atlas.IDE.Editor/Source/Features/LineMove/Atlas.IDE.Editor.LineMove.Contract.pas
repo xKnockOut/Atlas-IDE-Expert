@@ -1,7 +1,5 @@
 ﻿/// <summary>Vertrag von „Zeilen verschieben und duplizieren“: die Befehle für Tasten und Befehlspalette.</summary>
-/// <remarks>
-/// Vertrag des Features Zeilen verschieben und duplizieren (#634): die Befehle als Methodenreferenzen für Tasten und
-/// Befehlspalette (TAtlasLineMoveActions). Die Composition des Features füllt sie aus dem Hosting.</remarks>
+/// <remarks>Für #634; die Composition des Features füllt TAtlasLineMoveActions aus dem Hosting.</remarks>
 unit Atlas.IDE.Editor.LineMove.Contract;
 
 interface
