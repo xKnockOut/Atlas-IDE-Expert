@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.UnitProfile,
-  Atlas.IDE.Tests.Testing.CoveredBy;
+  Atlas.IDE.Tests.Testing.Internals.CoveredBy;
 
 type
   /// <summary>atlas/coveredBy für AFileName; ADone mit der Antwort ('' ohne). False, wenn die Anfrage nicht abging.
@@ -52,8 +52,8 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Profile;
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.Profile;
 
 { TAtlasTestsProfileSection }
 

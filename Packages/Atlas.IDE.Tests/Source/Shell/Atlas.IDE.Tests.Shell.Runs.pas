@@ -12,11 +12,11 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Adapters.Runs,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.OnSaveRuns,
-  Atlas.IDE.Tests.Testing.UnitScans;
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.SeriesRun,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.OnSaveRuns,
+  Atlas.IDE.Tests.Testing.Internals.UnitScans;
 
 type
   /// <summary>Teile der Composition; Läufer, Debugger-Teil und Tests beim Speichern sind nil, solange der Teil
@@ -54,7 +54,7 @@ uses
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Testing.Adapters.Catalog,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Internals.Texts;
 
 function BuildEvaluatedHook(const AParts: TAtlasTestsRunParts): TAtlasTestsBuildEvaluatedProc;
 begin

@@ -10,7 +10,7 @@ unit Atlas.IDE.Tests.Shell.Services;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.UnitScans;
+  Atlas.IDE.Tests.Testing.Internals.UnitScans;
 
 type
   TAtlasTestsShellServices = class
@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Editor.GutterMarks,
-  Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Hosting.Ide,
   Atlas.IDE.Tests.Testing.Hosting.Dialogs,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow;

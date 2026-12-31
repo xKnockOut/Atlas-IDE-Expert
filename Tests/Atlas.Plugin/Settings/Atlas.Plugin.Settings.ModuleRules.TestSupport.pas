@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Settings,
-  Atlas.IDE.Tests.Testing.Settings,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,

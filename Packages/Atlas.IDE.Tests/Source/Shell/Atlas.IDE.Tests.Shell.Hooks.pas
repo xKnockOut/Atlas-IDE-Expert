@@ -24,9 +24,9 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Affected;
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Affected;
 
 /// <summary>Vor den Tests bauen: über die Builds auf Auftrag (#261) der Build-Pipeline, Auftraggeber "tests".
 /// </summary>
@@ -43,7 +43,7 @@ procedure ClearProblems;
 procedure ResolveTestTarget(ATests: TAtlasIdeTests; const AThen: TAtlasAffectedTargetProc);
 /// <summary>Meldung „Tests ausführen ist aus“ in der Meldungsansicht.</summary>
 procedure WarnTestsOff;
-/// <summary>Leckprüfung des aktiven Projekts einrichten (#1880, Atlas.IDE.Tests.Testing.LeakSetupCommand).</summary>
+/// <summary>Leckprüfung des aktiven Projekts einrichten (#1880, Testing.Internals.LeakSetupCommand).</summary>
 procedure SetUpLeakCheck(const AScope: IAtlasModuleScope);
 /// <summary>Pfad des Atlas-Servers (Betroffene Tests, #1353).</summary>
 function ServerPath: string;
@@ -61,14 +61,14 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.ToolsApi.Problems.Controller,
-  Atlas.IDE.Tests.Testing.LeakSetupCommand,
+  Atlas.IDE.Tests.Testing.Internals.LeakSetupCommand,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Localization.Strings;
 

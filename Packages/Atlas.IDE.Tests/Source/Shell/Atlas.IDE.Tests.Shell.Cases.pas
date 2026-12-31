@@ -15,10 +15,10 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.CoveredByMarks;
+  Atlas.IDE.Tests.Testing.Internals.Output,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.CoveredByMarks;
 
 /// <summary>Tabelle, Grenzfälle und ungetestete Methoden anlegen; nach dem Setzen der übrigen Haken von
 /// OnReported rufen. AOutput lebt länger.</summary>
@@ -65,18 +65,18 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.PatchCommand,
-  Atlas.IDE.Tests.Testing.PatchTexts,
+  Atlas.IDE.Tests.Testing.Internals.PatchCommand,
+  Atlas.IDE.Tests.Testing.Internals.PatchTexts,
   Atlas.IDE.Tests.Shell.Coverage,
-  Atlas.IDE.Tests.Testing.TestProfileCommand,
-  Atlas.IDE.Tests.Testing.TestProfileTexts,
-  Atlas.IDE.Tests.Testing.CaseTableCommand,
-  Atlas.IDE.Tests.Testing.BoundaryCasesCommand,
-  Atlas.IDE.Tests.Testing.MutantSuggestCommand,
-  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
-  Atlas.IDE.Tests.Testing.UntestedProject,
-  Atlas.IDE.Tests.Testing.FromDebugStopCommand,
-  Atlas.IDE.Tests.Testing.UnitCommands;
+  Atlas.IDE.Tests.Testing.Internals.TestProfileCommand,
+  Atlas.IDE.Tests.Testing.Internals.TestProfileTexts,
+  Atlas.IDE.Tests.Testing.Internals.CaseTableCommand,
+  Atlas.IDE.Tests.Testing.Internals.BoundaryCasesCommand,
+  Atlas.IDE.Tests.Testing.Internals.MutantSuggestCommand,
+  Atlas.IDE.Tests.Testing.Internals.MutantSuggestTexts,
+  Atlas.IDE.Tests.Testing.Internals.UntestedProject,
+  Atlas.IDE.Tests.Testing.Internals.FromDebugStopCommand,
+  Atlas.IDE.Tests.Testing.Internals.UnitCommands;
 
 var
   GCaseTable: TAtlasIdeTestCaseTable;

@@ -13,14 +13,14 @@ unit Atlas.IDE.Tests.Shell.Results;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.BisectRun,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.SeriesRun,
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.BisectRun,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.Output,
+  Atlas.IDE.Tests.Testing.Internals.SeriesRun,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.Runner;
+  Atlas.IDE.Tests.Testing.Internals.Runner;
 
 /// <summary>Kette der Auswertungen für ATests anlegen (ATests lebt länger); nach den wackelnden Tests, deren
 /// Verlauf der letzte Testlauf abfragt.</summary>
@@ -77,13 +77,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.BisectRuns,
-  Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.StaleTracker,
-  Atlas.IDE.Tests.Testing.LastRunStore,
-  Atlas.IDE.Tests.Testing.Slowest,
+  Atlas.IDE.Tests.Testing.Internals.BisectRuns,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
+  Atlas.IDE.Tests.Testing.Internals.StaleTracker,
+  Atlas.IDE.Tests.Testing.Internals.LastRunStore,
+  Atlas.IDE.Tests.Testing.Internals.Slowest,
   Atlas.IDE.Tests.Shell.Explorer,
-  Atlas.IDE.Tests.Testing.CompareCommand,
+  Atlas.IDE.Tests.Testing.Internals.CompareCommand,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Adapters.Values;
 

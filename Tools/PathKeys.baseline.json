@@ -39,7 +39,7 @@
     "count": 1,
     "reason": "Suche des Dateinamens in einer Zeile des Aufrufstapels"
   },
-  "Atlas.IDE.Tests.Testing.Traces": {
+  "Atlas.IDE.Tests.Testing.Internals.Traces": {
     "count": 7,
     "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
   },

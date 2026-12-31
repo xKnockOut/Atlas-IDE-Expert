@@ -23,7 +23,7 @@
 ///   dazugehört. DUnitX vergleicht in älteren Fassungen nur den Textanfang, in
 ///   neueren den Anfang bis zu einem Punkt; die Bedingung gilt für beide.
 /// - Ablage: Listen „im Projekt“ stehen in atlas.json unter "testLists", Listen
-///   „nur für mich“ in einer Datei des Plugins (Atlas.IDE.Tests.Testing.ListCommands). Parse
+///   „nur für mich“ in einer Datei des Plugins (Atlas.IDE.Tests.Testing.Internals.ListCommands). Parse
 ///   und ToJson lesen bzw. schreiben das Array der Listen einer Ablage:
 ///     [{"name": "Vor dem Commit",
 ///       "rules": [{"category": "Benchmark", "exclude": true},

@@ -1,7 +1,7 @@
 ﻿/// <summary>Ergebnis der Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags für das Fenster.</summary>
 /// <remarks>
 /// Ergebnis der Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400) für das Fenster; Texte und
-/// Namen bereitet der Ablauf vor (Atlas.IDE.Tests.Testing.BisectRun), das Fenster zeigt sie nur.</remarks>
+/// Namen bereitet der Ablauf vor (Atlas.IDE.Tests.Testing.Internals.BisectRun), das Fenster zeigt sie nur.</remarks>
 unit Atlas.IDE.Tests.Testing.Contract.Bisect;
 
 interface

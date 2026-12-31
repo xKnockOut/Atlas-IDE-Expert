@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.Runner;
+  Atlas.IDE.Tests.Testing.Internals.Runner;
 
 /// <summary>Abschnitt „Tests“ über AScope anmelden; ATests: laufender Testlauf, nil ohne.</summary>
 procedure ProvideUnitProfileSection(const AScope: IAtlasModuleScope; const ATests: TFunc<TAtlasIdeTests>);
@@ -27,11 +27,11 @@ uses
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.CoveredBy,
+  Atlas.IDE.Tests.Testing.Internals.Host,
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.CoveredBy,
   Atlas.IDE.Tests.Testing.Adapters.Profile,
-  Atlas.IDE.Tests.Testing.Settings;
+  Atlas.IDE.Tests.Testing.Internals.Settings;
 
 const
   cTimeoutMs = 8000;

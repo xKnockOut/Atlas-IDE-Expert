@@ -18,7 +18,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.FromDebugStopCommand,
+  Atlas.IDE.Tests.Testing.Internals.FromDebugStopCommand,
   Atlas.IDE.Tests.Shell.Texts;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;

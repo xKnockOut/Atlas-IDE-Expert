@@ -46,12 +46,12 @@ const
 implementation
 
 uses
-  Atlas.IDE.Tests.Testing.BreakingTexts,
-  Atlas.IDE.Tests.Testing.PatchTexts,
-  Atlas.IDE.Tests.Testing.BranchTexts,
-  Atlas.IDE.Tests.Testing.TestProfileTexts,
-  Atlas.IDE.Tests.Testing.MutationReachTexts,
-  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
+  Atlas.IDE.Tests.Testing.Internals.BreakingTexts,
+  Atlas.IDE.Tests.Testing.Internals.PatchTexts,
+  Atlas.IDE.Tests.Testing.Internals.BranchTexts,
+  Atlas.IDE.Tests.Testing.Internals.TestProfileTexts,
+  Atlas.IDE.Tests.Testing.Internals.MutationReachTexts,
+  Atlas.IDE.Tests.Testing.Internals.MutantSuggestTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }

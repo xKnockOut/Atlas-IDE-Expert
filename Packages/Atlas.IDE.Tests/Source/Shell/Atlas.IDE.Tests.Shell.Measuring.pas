@@ -3,7 +3,7 @@
 /// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625), aus Atlas.IDE.Tests.Shell.Composition gelöst; die
 /// Composition startet und stoppt sie mit dem Läufer:
 /// - der Abbruchwunsch der Serien, den der Prozessläufer liest, und die Serien, Messungen und Spuren selbst,
-/// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerSeries),
+/// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.Internals.ExplorerSeries),
 /// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
 ///   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“, „Tests mit Spurensuche ausführen“ und
 ///   „Verursacher des Fehlschlags suchen“ (#2400) mit ihrer Sichtbarkeit; die Suche selbst legt
@@ -16,12 +16,12 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.ExplorerSeries;
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Output,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.SeriesRun,
+  Atlas.IDE.Tests.Testing.Internals.ExplorerSeries;
 
 /// <summary>Abbruchwunsch der Serien für den Prozessläufer (TAtlasTestsShellRuns.Process); beim ersten Aufruf
 /// angelegt, vor StartMeasuring. Der Läufer hält ihn, solange er lebt.</summary>
@@ -70,12 +70,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.BenchmarkRun,
+  Atlas.IDE.Tests.Testing.Internals.BenchmarkRun,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
-  Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.Traces,
-  Atlas.IDE.Tests.Testing.TracesRun,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
+  Atlas.IDE.Tests.Testing.Internals.Traces,
+  Atlas.IDE.Tests.Testing.Internals.TracesRun,
   Atlas.IDE.Tests.Shell.Breaking,
   Atlas.IDE.Tests.Shell.Results;
 

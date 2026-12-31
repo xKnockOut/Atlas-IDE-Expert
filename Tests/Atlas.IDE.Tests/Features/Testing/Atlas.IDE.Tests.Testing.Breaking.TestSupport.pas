@@ -7,7 +7,7 @@ uses
   System.Classes,
   System.SysUtils,
   Atlas.IDE.Base.Foundation.ServerTools,
-  Atlas.IDE.Tests.Testing.BreakingProgress,
+  Atlas.IDE.Tests.Testing.Internals.BreakingProgress,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
   Atlas.IDE.Tests.Testing.Contract.Ide;
 
@@ -72,7 +72,7 @@ implementation
 uses
   System.Types,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Tests.Testing.Host;
+  Atlas.IDE.Tests.Testing.Internals.Host;
 
 type
   /// <summary>Zeitgeber, dessen Takt der Test auslöst.</summary>

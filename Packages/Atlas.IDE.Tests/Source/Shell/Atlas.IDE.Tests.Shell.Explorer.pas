@@ -18,12 +18,12 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Durations,
-  Atlas.IDE.Tests.Testing.LastRun,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.ExplorerSeries;
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.Durations,
+  Atlas.IDE.Tests.Testing.Internals.LastRun,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.ExplorerSeries;
 
 /// <summary>Wackelnde Tests, Testlisten, Fenster und Teststand anlegen; das Fenster hängt sich als OnReported an
 /// ATests und reicht jeden Lauf an die wackelnden Tests, die an ANext. Veraltete Tests nach AStaleKeys. ATests,
@@ -79,15 +79,15 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
-  Atlas.IDE.Tests.Testing.ExplorerController,
-  Atlas.IDE.Tests.Testing.PropertyCasesCommand,
-  Atlas.IDE.Tests.Testing.FlakyRuns,
-  Atlas.IDE.Tests.Testing.ListCommands,
-  Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.StatusItem,
+  Atlas.IDE.Tests.Testing.Internals.ExplorerController,
+  Atlas.IDE.Tests.Testing.Internals.PropertyCasesCommand,
+  Atlas.IDE.Tests.Testing.Internals.FlakyRuns,
+  Atlas.IDE.Tests.Testing.Internals.ListCommands,
+  Atlas.IDE.Tests.Testing.Internals.Settings,
+  Atlas.IDE.Tests.Testing.Internals.StatusItem,
   Atlas.IDE.Tests.Shell.Texts;
 
 var

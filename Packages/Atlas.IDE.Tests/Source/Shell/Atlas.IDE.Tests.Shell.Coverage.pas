@@ -13,9 +13,9 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.BranchMarks,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.Runner;
+  Atlas.IDE.Tests.Testing.Internals.BranchMarks,
+  Atlas.IDE.Tests.Testing.Internals.Output,
+  Atlas.IDE.Tests.Testing.Internals.Runner;
 
 /// <summary>Teil „TestCoverage“ der Feature-Tabelle: nur im normalen Start und mit tests.coverage.</summary>
 function CoveragePart: IAtlasFeaturePart;
@@ -57,19 +57,19 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Tests.Testing.MutationPlan,
+  Atlas.IDE.Tests.Testing.Internals.MutationPlan,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Shell.Hooks,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.CoverageMarks,
+  Atlas.IDE.Tests.Testing.Internals.CoverageMarks,
   Atlas.IDE.Tests.Testing.Contract,
-  Atlas.IDE.Tests.Testing.MutationRun,
-  Atlas.IDE.Tests.Testing.MutationMarks,
+  Atlas.IDE.Tests.Testing.Internals.MutationRun,
+  Atlas.IDE.Tests.Testing.Internals.MutationMarks,
   Atlas.IDE.Tests.Shell.GutterMarks,
-  Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.ShadowProjectState,
-  Atlas.IDE.Tests.Testing.ShadowProject;
+  Atlas.IDE.Tests.Testing.Internals.Settings,
+  Atlas.IDE.Tests.Testing.Internals.ShadowProjectState,
+  Atlas.IDE.Tests.Testing.Internals.ShadowProject;
 
 var
   GMutation: TAtlasIdeMutationRun;

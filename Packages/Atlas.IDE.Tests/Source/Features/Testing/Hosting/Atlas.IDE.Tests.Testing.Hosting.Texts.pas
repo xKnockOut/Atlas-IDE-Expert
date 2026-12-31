@@ -67,7 +67,7 @@ type
     // Langsamer gewordene Tests in „Langsamste Tests“ (#2398).
     TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint,
     // Suche nach dem Verursacher (#2400): Befehl, Fenster (Titel), Knöpfe; die Aussage im Fenster bereitet der Ablauf
-    // vor (Atlas.IDE.Tests.Testing.Texts).
+    // vor (Atlas.IDE.Tests.Testing.Internals.Texts).
     BisectCommand, BisectTitle, BisectJump, BisectDebug,
     // Spalten von „Langsamste Tests“ für Setup, Ausführung und TearDown (#2619).
     TestsSlowestSetup, TestsSlowestRun, TestsSlowestTearDown,

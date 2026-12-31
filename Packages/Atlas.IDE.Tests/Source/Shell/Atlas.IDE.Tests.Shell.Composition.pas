@@ -10,14 +10,14 @@
 /// - Befehle (Palette), die Einträge „Betroffene Tests ausführen“,
 ///   „Veraltete Tests ausführen“ (#1770), „Erwartet und erhalten
 ///   vergleichen“ (#1779), „Langsamste Tests zeigen“ (#1772), „Wackelnde
-///   Tests zeigen“ (#1773, Atlas.IDE.Tests.Testing.FlakyRuns) und
+///   Tests zeigen“ (#1773, Atlas.IDE.Tests.Testing.Internals.FlakyRuns) und
 ///   „Liegengebliebene .received-Dateien löschen“ (#1881) im Atlas-Menü,
 ///   „TestCase-Tabelle bearbeiten …“ (#1879) in der Palette und im
 ///   Kontextmenü einer Testunit, das Fenster „Atlas-Tests“ (#1776, Ansicht,
-///   Atlas-Menü, Palette; Atlas.IDE.Tests.Testing.ExplorerController) mit Testlisten (#2167,
-///   Atlas.IDE.Tests.Testing.ListCommands; „Testliste ausführen: &lt;Name&gt;“ in der Palette, Taste
+///   Atlas-Menü, Palette; Atlas.IDE.Tests.Testing.Internals.ExplorerController) mit Testlisten (#2167,
+///   Atlas.IDE.Tests.Testing.Internals.ListCommands; „Testliste ausführen: &lt;Name&gt;“ in der Palette, Taste
 ///   tests.lists.runKey für die zuletzt benutzte), der Teststand in der
-///   Statusleiste (#1777, Atlas.IDE.Tests.Testing.StatusItem), „Test ausführen“/„Test debuggen“ im
+///   Statusleiste (#1777, Atlas.IDE.Tests.Testing.Internals.StatusItem), „Test ausführen“/„Test debuggen“ im
 ///   Kontextmenü und „Tests dieser Unit ausführen“ im Kontextmenü der
 ///   Projektverwaltung (#1817: Testunits der gewählten Units nach Namen in der
 ///   Projektgruppe, nur solche
@@ -26,26 +26,26 @@
 ///   (#1821: Unit der Projektgruppe wählen, die Unit im Editor vorgewählt;
 ///   angelegt wie „Zur Testunit wechseln“ von Base), „Leckprüfung
 ///   einrichten …“ im Kontextmenü der Projektverwaltung und in der Palette
-///   (#1880, Atlas.IDE.Tests.Testing.LeakSetupCommand über Composition.Hooks) und „Test aus
+///   (#1880, Atlas.IDE.Tests.Testing.Internals.LeakSetupCommand über Composition.Hooks) und „Test aus
 ///   dem Debug-Halt anlegen …“ (#1873, über Atlas.IDE.Tests.Shell.Cases; Palette,
 ///   Kontextmenü beim Debuggen, Knopf der Exception-Leiste über die Kennung),
 ///   „Test am Cursor N-mal ausführen …“, „Tests der Klasse in zufälliger
 ///   Reihenfolge ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und
-///   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
+///   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.Internals.SeriesRun; Kontextmenü einer
 ///   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
-///   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
+///   Testing.Internals.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
 ///   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
-///   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen)
-///   und „Verursacher des Fehlschlags suchen …“ (#2400, Atlas.IDE.Tests.Testing.BisectRun; stille Läufe, tests.bisect;
+///   Testing.Internals.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen)
+///   und „Verursacher des Fehlschlags suchen …“ (#2400, Testing.Internals.BisectRun; stille Läufe, tests.bisect;
 ///   derselbe Abbruch),
 /// - die Marke „getestet von“ an Methoden normaler Units (#1778),
-/// - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
+/// - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Testing.Internals.LastRunStore),
 /// - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
 ///   und „Testabdeckung ausblenden“; ihr Zustand ist ein eigener Teil der Feature-Tabelle (läuft auch ohne
 ///   tests.run, solange tests.coverage an ist),
-/// - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
+/// - den Mutationslauf (#1460, tests.mutation; Testing.Internals.MutationRun) mit den Befehlen „Mutationen der
 ///   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü,
-///   Kontextmenü normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
+///   Kontextmenü normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.Internals.MutationMarks),
 /// - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
 ///   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),
 /// - IAtlasTestRunner (Base: Auswirkungsanalyse #1120, Willkommensseite) und
@@ -82,16 +82,16 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.OnSaveRuns,
+  Atlas.IDE.Tests.Testing.Internals.Output,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.OnSaveRuns,
   Atlas.IDE.Tests.Shell.Hooks,
   Atlas.IDE.Tests.Shell.Services,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
   Atlas.IDE.Tests.Shell.Lenses,
   Atlas.IDE.Tests.Shell.Profile,
   Atlas.IDE.Tests.Shell.Cases,
-  Atlas.IDE.Tests.Testing.Affected,
+  Atlas.IDE.Tests.Testing.Internals.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
   Atlas.IDE.Tests.Shell.Breaking,
   Atlas.IDE.Tests.Shell.Measuring,

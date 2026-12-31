@@ -2,7 +2,7 @@
 /// <remarks>
 /// „Verursachenden Commit suchen“ (#3932) und „Ursache unter meinen Änderungen suchen“ (#4003); Atlas.IDE.Tests.Shell.
 /// Measuring startet und stoppt sie mit den Serien:
-/// - verbindet Atlas.IDE.Tests.Testing.BreakingRun mit Läufer, Debugger-Teil (Test am Cursor), gemerkten Läufen,
+/// - verbindet Testing.Internals.BreakingRun mit Läufer, Debugger-Teil (Test am Cursor), gemerkten Läufen,
 ///   Serverwerkzeugen von Base, Statusleiste, Fenster „Atlas-Tests“ und den Dialogen,
 /// - zeigt den gefundenen Commit in „Atlas-Ergebnisse“ und seine Unterschiede (Atlas.IDE.Tests.Testing.
 ///   BreakingCommit),
@@ -13,9 +13,9 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.BreakingRun;
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.BreakingRun;
 
 /// <summary>Suchen anlegen; AScope, ATests und ADebugger leben länger.</summary>
 procedure StartBreaking(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger);
@@ -48,12 +48,12 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.ServerTools,
   Atlas.ToolsApi.Results.Window,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Host,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
   Atlas.IDE.Tests.Testing.Contract.Ide,
-  Atlas.IDE.Tests.Testing.BreakingCommit,
-  Atlas.IDE.Tests.Testing.BreakingResult,
+  Atlas.IDE.Tests.Testing.Internals.BreakingCommit,
+  Atlas.IDE.Tests.Testing.Internals.BreakingResult,
   Atlas.IDE.Tests.Testing.Hosting.BreakingWindows,
   Atlas.IDE.Tests.Shell.Explorer,
   Atlas.IDE.Tests.Shell.Results;

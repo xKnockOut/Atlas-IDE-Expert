@@ -5,11 +5,11 @@
 ///   darüber die Ergebnisse und die hängenden Tests dieser Sitzung. Ein Lauf einzelner Tests ersetzt die Datei; was sie
 ///   vorher sagte, bleibt in dieser Sitzung bekannt.
 /// - Auswahl: die Testmethoden aller Testunits der Projektgruppe, aus dem Stand, den auch das Fenster „Atlas-Tests“
-///   nutzt (Atlas.IDE.Tests.Testing.UnitScans). Was fehlt oder sich geändert hat, liest ein Auftrag im Hintergrund von
-///   der Platte (Atlas.IDE.Tests.Testing.UnitReading); so lange füllt sich „Tests wählen“ noch, und TryAllMethods sagt
+///   nutzt (Testing.Internals.UnitScans). Was fehlt oder sich geändert hat, liest ein Auftrag im Hintergrund von
+///   der Platte (Testing.Internals.UnitReading); so lange füllt sich „Tests wählen“ noch, und TryAllMethods sagt
 ///   False. Units mit ungespeichertem Text kommen jedes Mal aus dem Editor. Mit dem Modul endet der Auftrag.
 /// - Lauf: über den Läufer des Moduls; mit „Tests ausführen“ aus nennt RunTest den Grund.
-/// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.TestCatalog. Nur im Hauptthread.</remarks>
+/// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.Internals.TestCatalog. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.Adapters.Catalog;
 
 interface
@@ -20,10 +20,10 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.TestCatalog,
-  Atlas.IDE.Tests.Testing.UnitReading,
-  Atlas.IDE.Tests.Testing.UnitScans;
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.TestCatalog,
+  Atlas.IDE.Tests.Testing.Internals.UnitReading,
+  Atlas.IDE.Tests.Testing.Internals.UnitScans;
 
 type
   /// <summary>Testliste über die offenen Testprojekte.</summary>
@@ -94,14 +94,14 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
   Atlas.IDE.Tests.Testing.Internals.Hang,
-  Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.LastRunStore,
-  Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.TestNavigation,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Internals.Host,
+  Atlas.IDE.Tests.Testing.Internals.LastRunStore,
+  Atlas.IDE.Tests.Testing.Internals.Projects,
+  Atlas.IDE.Tests.Testing.Internals.TestNavigation,
+  Atlas.IDE.Tests.Testing.Internals.Texts;
 
 /// <summary>Zeilen der Datei AFileName von der Platte, ohne die IDE zu fragen; False, wenn sie sich nicht lesen lässt.
 /// </summary>

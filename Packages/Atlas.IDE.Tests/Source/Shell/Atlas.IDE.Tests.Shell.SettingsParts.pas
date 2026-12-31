@@ -21,7 +21,7 @@ implementation
 uses
   Atlas.IDE.Tests.Shell.Settings,
   Atlas.IDE.Tests.Shell.SettingsSection,
-  Atlas.IDE.Tests.Testing.Settings;
+  Atlas.IDE.Tests.Testing.Internals.Settings;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
 begin

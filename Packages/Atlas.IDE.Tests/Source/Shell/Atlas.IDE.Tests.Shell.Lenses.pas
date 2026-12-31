@@ -9,12 +9,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.LensMarks,
-  Atlas.IDE.Tests.Testing.CoveredByMarks;
+  Atlas.IDE.Tests.Testing.Internals.Debug,
+  Atlas.IDE.Tests.Testing.Internals.Run,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Debugger,
+  Atlas.IDE.Tests.Testing.Internals.LensMarks,
+  Atlas.IDE.Tests.Testing.Internals.CoveredByMarks;
 
 type
   /// <summary>Was die Marken aus der Composition brauchen: Queries, Compare und OnTable für die Test-Lens, ScopeOf
