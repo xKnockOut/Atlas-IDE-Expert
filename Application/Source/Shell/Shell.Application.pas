@@ -25,7 +25,6 @@ uses
   System.SyncObjs,
   Atlas.Common.Diagnostics.ShutdownLeaks,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Diagnostics.StatusFile,
   Core.StatusHeartbeat,
@@ -276,8 +275,6 @@ begin
     // Sprache der Texte (#1458) für alle Modi: --locale, sonst language aus settings.json, sonst Englisch. Der
     // LSP-Server wählt nach initialize mit der Sprache des Clients neu.
     TCoreBootstrap.UseTextLanguage(mOptions.Locale);
-    // Liste der published-Mitglieder je Klasse merken (Hover auf VCL-Klassen kostet sonst jedes Mal rund 1 s).
-    TPublishedMembers.UseCache(True);
     mHeartbeat := StartHeartbeat(mOptions);
     try
       Result := TFindingsOutput.cExitFailure;
