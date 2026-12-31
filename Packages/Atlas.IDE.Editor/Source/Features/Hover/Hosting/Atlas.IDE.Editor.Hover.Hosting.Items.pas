@@ -12,12 +12,12 @@ interface
 
 uses
   System.Types,
-  Atlas.Plugin.Style.Color,
-  Atlas.IDE.Editor.Hover.Contract;
+  Atlas.Plugin.Style.Color;
 
 type
   {$SCOPEDENUMS ON}
-  TAtlasHoverFont = Atlas.IDE.Editor.Hover.Contract.TAtlasHoverFont;
+  /// <summary>Schriften des Tooltips: UI, Editorschrift, beide verkleinert, Badge.</summary>
+  TAtlasHoverFont = (Ui, Mono, SmallUi, SmallMono, Badge);
   /// <summary>DebugFix: Korrektur unter „kein Zugriff“ (#840), Index in View.DebugValue.Note.Fixes.
   /// DebugAction: Aktion unter dem Wert (Anheften #526), Index in View.DebugValue.Actions.
   /// DebugRow: Zeile des aufgeklappten Werts (#895), Index in View.DebugValue.Rows, -1 der Wert selbst.
@@ -33,7 +33,14 @@ type
   TAtlasHoverItemKind = (Fill, Line, Text, CenterText, Frame, RoundFill, Block, Styled, Doc);
   {$SCOPEDENUMS OFF}
 
-  TAtlasHoverFace = Atlas.IDE.Editor.Hover.Contract.TAtlasHoverFace;
+  /// <summary>Schrift mit Schnitt für ein Textstück des Tooltips.</summary>
+  TAtlasHoverFace = record
+    Font: TAtlasHoverFont;
+    Bold: Boolean;
+    Underline: Boolean;
+    /// <summary>Schrift AFont, fett mit ABold, unterstrichen mit AUnderline.</summary>
+    class function Create(AFont: TAtlasHoverFont; ABold, AUnderline: Boolean): TAtlasHoverFace; static;
+  end;
 
   TAtlasHoverItem = record
     Kind: TAtlasHoverItemKind;
@@ -105,10 +112,34 @@ type
     function MaxScroll: Integer;
   end;
 
+  /// <summary>Messen in der Oberfläche; der Satz (TAtlasHoverLayout.Build) ruft nur diese Funktionen.</summary>
+  IAtlasHoverMeasure = interface
+    ['{96C7EBD2-5C83-4DC6-8E88-88DB86BCD6D5}']
+    /// <summary>Breite von AText in der Schrift AFace.</summary>
+    function TextWidth(const AFace: TAtlasHoverFace; const AText: string): Integer;
+    /// <summary>Zeilenhöhe der Schrift (Höhe von „Wg“).</summary>
+    function TextHeight(const AFace: TAtlasHoverFace): Integer;
+    /// <summary>Höhe von AText in der UI-Schrift, umbrochen an Wortgrenzen auf AWidth.</summary>
+    function BlockHeight(const AText: string; AWidth: Integer): Integer;
+    /// <summary>Breite der eingefärbten Deklaration [AFrom, ATill) in der Editorschrift.</summary>
+    function DeclarationWidth(AFrom, ATill: Integer): Integer;
+    /// <summary>Zeilen der eingefärbten Deklaration bei Umbruch an Leerzeichen.</summary>
+    function DeclarationLines(AWidth, AIndent: Integer): TArray<TPoint>;
+  end;
+
 implementation
 
 uses
   System.Math;
+
+{ TAtlasHoverFace }
+
+class function TAtlasHoverFace.Create(AFont: TAtlasHoverFont; ABold, AUnderline: Boolean): TAtlasHoverFace;
+begin
+  Result.Font := AFont;
+  Result.Bold := ABold;
+  Result.Underline := AUnderline;
+end;
 
 { TAtlasHoverScroll }
 

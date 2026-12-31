@@ -183,6 +183,7 @@
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Features\Hover\Internals\Atlas.IDE.Editor.Hover.Internals.Plan.pas"/>
+        <DCCReference Include="Source\Features\Hover\Internals\Atlas.IDE.Editor.Hover.Internals.Response.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.View.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas"/>

@@ -44,6 +44,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
+  Atlas.IDE.Editor.Hover.Internals.Response,
   Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.IDE.Editor.Hover.Hosting.Layout,
   Atlas.IDE.Editor.Hover.Hosting.View,
@@ -70,7 +71,7 @@ begin
   mJson := TJSONObject.ParseJSONValue('{"contents":"x","atlas":{"declaration":"type TFoo = class"' + AFields +
     '}}');
   try
-    Result := TAtlasHoverData.FromHover(mJson);
+    Result := TAtlasHoverResponse.FromHover(mJson);
   finally
     mJson.Free;
   end;
@@ -122,8 +123,6 @@ begin
   mData := DataOf(',' + cMembers);
   Assert.IsTrue(mData.Facts.TypeMembers.Found);
   Assert.AreEqual('TFoo', mData.Facts.TypeMembers.TypeName);
-  Assert.AreEqual('class', mData.Facts.TypeMembers.TypeKind);
-  Assert.IsFalse(mData.Facts.TypeMembers.PublishedFirst);
   Assert.AreEqual(2, mData.Facts.TypeMembers.Omitted);
   Assert.AreEqual('IFoo', mData.Facts.TypeMembers.Interfaces[0]);
   Assert.AreEqual(4, Integer(Length(mData.Facts.TypeMembers.Members)));

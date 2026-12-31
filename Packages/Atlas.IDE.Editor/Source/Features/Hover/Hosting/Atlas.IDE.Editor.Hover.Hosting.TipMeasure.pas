@@ -1,7 +1,6 @@
 ﻿/// <summary>Zeichenfläche des Hover-Tooltips als Messung für den Satz.</summary>
 /// <remarks>
-/// Die Zeichenfläche des Tooltips als Messung für den Satz (IAtlasHoverMeasure aus
-/// Atlas.IDE.Editor.Hover.Contract): Textbreiten und -höhen in den Schriften des Tooltips, Absatzhöhe in der
+/// Umsetzung von IAtlasHoverMeasure (Atlas.IDE.Editor.Hover.Hosting.Items): Textbreiten und -höhen in den Schriften des Tooltips, Absatzhöhe in der
 /// UI-Schrift, Breite und Umbruch der eingefärbten Deklaration in der Editorschrift. Die Kompositionswurzel setzt
 /// ihn über TAtlasHoverMeasures.Factory ein; der Tooltip legt ihn je Satz an.</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.TipMeasure;
@@ -12,9 +11,10 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Vcl.Popup.Styled,
-  Atlas.IDE.Editor.Hover.Contract;
+  Atlas.IDE.Editor.Hover.Hosting.Items;
 
 type
+  /// <summary>Messung über die Zeichenfläche des Tooltips.</summary>
   TAtlasHoverTipMeasure = class(TInterfacedObject, IAtlasHoverMeasure)
   private
     FCanvas: TCanvas;

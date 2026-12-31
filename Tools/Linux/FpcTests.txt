@@ -242,6 +242,7 @@ Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
 Atlas.IDE.Editor.Core.FormatLog.Tests
 Atlas.IDE.Editor.Hover.Internals.Declaration.Tests
+Atlas.IDE.Editor.Hover.Internals.Response.Tests
 Atlas.IDE.Editor.Hover.Hosting.Items.Tests
 Atlas.IDE.Editor.Hover.Tests
 Atlas.IDE.Editor.MultiCursor.Hosting.Settings.Tests

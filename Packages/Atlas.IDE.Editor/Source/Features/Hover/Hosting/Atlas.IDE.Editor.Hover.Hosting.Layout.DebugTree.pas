@@ -14,8 +14,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
-  Atlas.IDE.Editor.Hover.Hosting.Layout.Members,
-  Atlas.IDE.Editor.Hover.Contract;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Members;
 
 type
   /// <summary>Satzstufe für den aufgeklappten Debug-Wert.</summary>

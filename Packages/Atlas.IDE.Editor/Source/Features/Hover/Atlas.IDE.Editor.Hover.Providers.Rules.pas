@@ -9,6 +9,7 @@ interface
 
 uses
   System.Classes,
+  System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Hover.Contract.DebugValue;
@@ -16,6 +17,8 @@ uses
 type
   TAtlasHoverRules = class(TInterfacedObject, IAtlasHoverRules)
   public
+    /// <inheritdoc/>
+    function ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
     /// <inheritdoc/>
     function WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
     /// <inheritdoc/>
@@ -72,9 +75,15 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.IDE.Editor.Hover.Internals.History,
   Atlas.IDE.Editor.Hover.Internals.IdeHelpInsight,
-  Atlas.IDE.Editor.Hover.Internals.Plan;
+  Atlas.IDE.Editor.Hover.Internals.Plan,
+  Atlas.IDE.Editor.Hover.Internals.Response;
 
 { TAtlasHoverRules }
+
+function TAtlasHoverRules.ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
+begin
+  Result := TAtlasHoverResponse.FromResponse(AResponse);
+end;
 
 function TAtlasHoverRules.WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
 begin

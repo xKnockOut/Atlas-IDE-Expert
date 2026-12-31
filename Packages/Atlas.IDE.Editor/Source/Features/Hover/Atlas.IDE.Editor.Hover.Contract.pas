@@ -1,31 +1,16 @@
-﻿/// <summary>Inhalt des Hover-Tooltips aus dem Objekt "atlas" der Hover-Antwort, dazu Schriften und Messen.</summary>
+﻿/// <summary>Inhalt des Hover-Tooltips (#442, #588): Deklaration, Doku, Fundort, Kette, Mitglieder und
+/// Zusatzabschnitte.</summary>
 /// <remarks>
-/// Inhalt des Hover-Tooltips (#442, #588) aus dem Objekt "atlas" der Hover-
-/// Antwort: Deklaration, Unit, Doku (Klartext und strukturiert samt
-/// Anzeige-Einstellungen), Wert, Veraltung, dazu Art und Herkunft für
-/// die Kopfzeile, Fundort, Typnamen in der Deklaration als Links und die
-/// Vererbungskette. Ohne "atlas" (fremder Server, Direktiven, Schlüsselwörter)
-/// wird der Klartext wie bisher in Deklaration und Doku geteilt.
-/// Bei Komponentenklassen (#110) kommen die published-Properties und Ereignisse
-/// samt geerbter aus "atlas.published", dazu die Standard-Property.
-/// Neu zugewiesene Variablen (#712) aus "atlas.reassigned": Art, Zahl der
-/// Zuweisungen und ihre Zeilen.
-/// Weitere Abschnitte (TAtlasHoverFacts): eingesetzte Typargumente bei Mitgliedern generischer Typen (#2566,
-/// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings"), die
-/// Wirkungen einer Routine (#3928, "atlas.effects") und die Ausnahmen, die sie auslösen kann (#2598,
-/// "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf eines Handlers, Fundstelle einer Wirkung oder
-/// Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1 ohne Fundort). Ist ein Abschnitt
-/// auf dem Server abgeschaltet, fehlt sein Feld.
-/// Mitglieder von Records, Klassen und Interfaces (#3076, "atlas.members", Facts.TypeMembers): je Deklaration Name,
-/// Art, Typ, Zugriff, Zweig des varianten Teils und deklarierender Typ, nur was an der Hover-Stelle sichtbar ist.
-/// </remarks>
+/// Gelesen wird der Inhalt aus der Antwort des Servers über IAtlasHoverRules.ReadResponse
+/// (Atlas.IDE.Editor.Hover.Contract.Rules); die Methoden der Records rechnen nur auf den eigenen Daten.
+/// Anklickbares in den Zusatzabschnitten (TAtlasHoverFacts: Typ einer Bindung, Rumpf eines Handlers, Fundstelle einer
+/// Wirkung oder Ausnahme, Deklaration eines Mitglieds) steht einmal in Facts.Jumps; die Einträge tragen den Index
+/// darin (-1 ohne Fundort).</remarks>
 unit Atlas.IDE.Editor.Hover.Contract;
 
 interface
 
 uses
-  System.Types,
-  System.JSON,
   Atlas.Plugin.Documentation.Contract;
 
 type
@@ -40,8 +25,8 @@ type
     function HasLocation: Boolean;
     /// <summary>Dieselbe Stelle wie AOther? Beide aus derselben Antwort: Dateiname, Zeile und Spalte genügen.</summary>
     function IsAt(const AOther: TAtlasHoverTypeRef): Boolean;
-    /// <summary>Typ aus dem JSON-Objekt AObject; leer ohne Objekt.</summary>
-    class function FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef; static;
+    /// <summary>„Datei.pas:89“ (Zeile ab 1).</summary>
+    function PlaceText: string;
   end;
 
   /// <summary>Vorgabe eines published-Mitglieds (#110): keine Angabe, default Wert, implizit (False, 0, erster
@@ -139,7 +124,6 @@ type
     Name: string;
     /// <summary>field, property, method, constructor, destructor oder operator.</summary>
     Kind: string;
-    Visibility: string;
     /// <summary>Kopf der Deklaration in einer Zeile.</summary>
     Signature: string;
     /// <summary>Typ des Felds bzw. der Property, Ergebnis einer Funktion; '' sonst.</summary>
@@ -163,10 +147,6 @@ type
   /// <summary>Mitgliedertabelle eines Typs (#3076).</summary>
   TAtlasHoverTypeMembers = record
     TypeName: string;
-    /// <summary>record, class, interface oder object.</summary>
-    TypeKind: string;
-    /// <summary>Der Server zeigt zuerst die published-Ansicht (Komponenten).</summary>
-    PublishedFirst: Boolean;
     Interfaces: TArray<string>;
     Members: TArray<TAtlasHoverTypeMember>;
     /// <summary>Mitglieder, die der Server nicht mehr geschickt hat.</summary>
@@ -181,6 +161,7 @@ type
     function Text(AInherited: Boolean): string;
   end;
 
+  /// <summary>Zusatzabschnitte des Tooltips: Typargumente, Handler, Wirkungen, Ausnahmen und Mitglieder.</summary>
   TAtlasHoverFacts = record
   public const
     /// <summary>So viele Ausnahmen zeigt der Tooltip, der Rest steht als „und n weitere“.</summary>
@@ -218,10 +199,9 @@ type
     /// <summary>„unvollständig: 2 virtuelle Aufrufe nicht verfolgt, Grenze erreicht“ aus den Formaten; '' wenn
     /// vollständig.</summary>
     function RaisesLimits(const AIncomplete, AVirtuals, APointers, ALimit: string): string;
-    /// <summary>Abschnitte aus dem Objekt "atlas" der Hover-Antwort.</summary>
-    class function FromJson(AAtlas: TJSONObject): TAtlasHoverFacts; static;
   end;
 
+  /// <summary>Inhalt des Tooltips zu einem Bezeichner.</summary>
   TAtlasHoverData = record
   public const
     cKindClassRef = 'classref';
@@ -266,7 +246,7 @@ type
     Facts: TAtlasHoverFacts;
     /// <summary>Hat der Hover eine Deklaration?</summary>
     function Found: Boolean;
-    /// <summary>Zeile „Neu zugewiesen: …“ (#712) mit 1-basierten Zeilen, höchstens MaxReassignedLines, dann
+    /// <summary>Zeile „Neu zugewiesen: …“ (#712) mit 1-basierten Zeilen, höchstens cMaxReassignedLines, dann
     /// „…“; AOne mit %s für die Zeile, ACount mit %d und %s. '' ohne Angabe.</summary>
     function ReassignedText(const AOne, ACount: string): string;
     /// <summary>ReassignedText ohne die Zeilenliste, für Zeilen als Verweise (#3331): Text davor und danach.
@@ -289,52 +269,22 @@ type
     function Badge: string;
     /// <summary>"Datei.pas : 20" (1-basiert) bzw. die Unit; '' ohne beides.</summary>
     function LocationText: string;
-    /// <summary>Indizes der anzuzeigenden Kettenglieder; -1 steht für "…" (mehr als MaxChainShown).</summary>
+    /// <summary>Indizes der anzuzeigenden Kettenglieder; -1 steht für "…" (mehr als cMaxChainShown).</summary>
     function VisibleChain: TArray<Integer>;
-    /// <summary>Index des Links an der Textstelle AIndex (0-basiert); -1 ohne.</summary>
-    function LinkAt(AIndex: Integer): Integer;
-    /// <summary>Inhalt aus dem Objekt "atlas" der Hover-Antwort AHover; leer ohne.</summary>
-    class function FromHover(const AHover: TJSONValue): TAtlasHoverData; static;
-    /// <summary>Wie FromHover; gibt AResponse danach frei (Antwort von TLspSession.HoverResponseAt).</summary>
-    class function FromResponse(AResponse: TJSONValue): TAtlasHoverData; static;
-  end;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Schriften des Tooltips: UI, Editorschrift, beide verkleinert, Badge.</summary>
-  TAtlasHoverFont = (Ui, Mono, SmallUi, SmallMono, Badge);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Schrift mit Schnitt für ein Textstück des Tooltips.</summary>
-  TAtlasHoverFace = record
-    Font: TAtlasHoverFont;
-    Bold: Boolean;
-    Underline: Boolean;
-    /// <summary>Schrift AFont, fett mit ABold, unterstrichen mit AUnderline.</summary>
-    class function Create(AFont: TAtlasHoverFont; ABold, AUnderline: Boolean): TAtlasHoverFace; static;
-  end;
-
-  /// <summary>Messen in der Oberfläche; Build ruft nur diese Funktionen.</summary>
-  IAtlasHoverMeasure = interface
-    /// <summary>Breite von AText in der Schrift AFace.</summary>
-    ['{96C7EBD2-5C83-4DC6-8E88-88DB86BCD6D5}']
-    function TextWidth(const AFace: TAtlasHoverFace; const AText: string): Integer;
-    /// <summary>Zeilenhöhe der Schrift (Höhe von „Wg“).</summary>
-    function TextHeight(const AFace: TAtlasHoverFace): Integer;
-    /// <summary>Höhe von AText in der UI-Schrift, umbrochen an Wortgrenzen auf AWidth.</summary>
-    function BlockHeight(const AText: string; AWidth: Integer): Integer;
-    /// <summary>Breite der eingefärbten Deklaration [AFrom, ATill) in der Editorschrift.</summary>
-    function DeclarationWidth(AFrom, ATill: Integer): Integer;
-    /// <summary>Zeilen der eingefärbten Deklaration bei Umbruch an Leerzeichen.</summary>
-    function DeclarationLines(AWidth, AIndent: Integer): TArray<TPoint>;
   end;
 
 implementation
 
 uses
-  System.Generics.Collections,
   System.SysUtils,
   System.StrUtils,
   System.Math;
+
+/// <summary>„Datei.pas:89“ aus Pfad und Zeile ab 0.</summary>
+function PlaceOf(const AFileName: string; ALine: Integer): string;
+begin
+  Result := ExtractFileName(AFileName.Replace('/', PathDelim)) + ':' + IntToStr(ALine + 1);
+end;
 
 { TAtlasHoverTypeRef }
 
@@ -349,18 +299,9 @@ begin
     (Line = AOther.Line) and (Character = AOther.Character);
 end;
 
-class function TAtlasHoverTypeRef.FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef;
+function TAtlasHoverTypeRef.PlaceText: string;
 begin
-  Result := Default(TAtlasHoverTypeRef);
-  if AObject = nil then
-  begin
-    Exit;
-  end;
-  Result.Name := AObject.GetValue<string>('name', '');
-  Result.UnitName := AObject.GetValue<string>('unit', '');
-  Result.FileName := AObject.GetValue<string>('file', '');
-  Result.Line := AObject.GetValue<Integer>('line', 0);
-  Result.Character := AObject.GetValue<Integer>('character', 0);
+  Result := PlaceOf(FileName, Line);
 end;
 
 { TAtlasHoverMember }
@@ -621,213 +562,7 @@ begin
   Result := Result + [-1, High(Ancestors)];
 end;
 
-function TAtlasHoverData.LinkAt(AIndex: Integer): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Links) do
-  begin
-    if (AIndex >= Links[mIndex].Start) and (AIndex < Links[mIndex].Start + Links[mIndex].Length) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-function PlainText(const AHover: TJSONValue): string;
-var
-  mContents: TJSONValue;
-begin
-  Result := '';
-  if not (AHover is TJSONObject) then
-  begin
-    Exit;
-  end;
-  mContents := TJSONObject(AHover).GetValue('contents');
-  if mContents is TJSONString then
-  begin
-    Result := mContents.Value;
-  end
-  else if mContents is TJSONObject then
-  begin
-    Result := TJSONObject(mContents).GetValue<string>('value', '');
-  end;
-end;
-
-function MemberFromJson(AObject: TJSONObject): TAtlasHoverMember;
-var
-  mKind: string;
-begin
-  Result := Default(TAtlasHoverMember);
-  Result.Name := AObject.GetValue<string>('name', '');
-  Result.TypeName := AObject.GetValue<string>('type', '');
-  Result.DefaultValue := AObject.GetValue<string>('default', '');
-  mKind := AObject.GetValue<string>('defaultKind', '');
-  if mKind = 'explicit' then
-  begin
-    Result.DefaultKind := hdExplicit;
-  end
-  else if mKind = 'implicit' then
-  begin
-    Result.DefaultKind := hdImplicit;
-  end
-  else if mKind = 'nodefault' then
-  begin
-    Result.DefaultKind := hdNoDefault;
-  end;
-  Result.Stored := AObject.GetValue<string>('stored', '');
-  Result.DeclaringClass := AObject.GetValue<string>('declaringClass', '');
-  Result.IsEvent := AObject.GetValue<Boolean>('event', False);
-end;
-
-/// <summary>Rückfall ohne "atlas": erster Absatz Deklaration, der Rest Doku; Markdown-Zäune entfernen.</summary>
-procedure ReadPlain(var AData: TAtlasHoverData; const AHover: TJSONValue);
-var
-  mText: string;
-  mSplit: Integer;
-begin
-  mText := StringReplace(PlainText(AHover), '```pascal', '', [rfReplaceAll]);
-  mText := Trim(StringReplace(mText, '```', '', [rfReplaceAll]));
-  mSplit := Pos(#10#10, mText);
-  if mSplit = 0 then
-  begin
-    AData.Declaration := mText;
-  end
-  else
-  begin
-    AData.Declaration := Trim(Copy(mText, 1, mSplit - 1));
-    AData.Documentation := Trim(Copy(mText, mSplit + 2, MaxInt));
-  end;
-end;
-
-/// <summary>Doku als Klartext und strukturiert (#654) samt Anzeige laut Server.</summary>
-procedure ReadDocumentation(var AData: TAtlasHoverData; AAtlas: TJSONObject);
-begin
-  // Seit #654 ist "documentation" strukturiert, der Klartext steht in "documentationText".
-  if not AAtlas.TryGetValue<string>('documentationText', AData.Documentation) and
-    (AAtlas.GetValue('documentation') is TJSONString) then
-  begin
-    AData.Documentation := AAtlas.GetValue('documentation').Value;
-  end;
-  AData.Doc := TAtlasDoc.FromJson(AAtlas.GetValue('documentation'));
-  // Nur Begründungen (#1123) bzw. der Inhalt einer Unit (#1921) strukturiert: die Doku als Klartext davor, sonst
-  // fiele sie weg (beim Unit-Namen der Dateipfad).
-  if (AData.Documentation <> '') and not AData.Doc.IsEmpty and
-    (Length(AData.Doc.Sections) = Length(AData.Doc.SectionsOf(TAtlasDocSectionKind.Rationale)) +
-    Length(AData.Doc.SectionsOf(TAtlasDocSectionKind.UnitContents))) then
-  begin
-    AData.Doc.Sections := TAtlasDoc.FromText(AData.Documentation).Sections + AData.Doc.Sections;
-  end;
-  AData.Display := TAtlasDocDisplay.FromJson(AAtlas.GetValue('xmlDoc'),
-    TAtlasDocDisplay.Create(TAtlasDocExpand.Last, 0));
-end;
-
-function LinksFromJson(AAtlas: TJSONObject): TArray<TAtlasHoverLink>;
-var
-  mList: TJSONArray;
-  mValue: TJSONValue;
-  mItem: TJSONObject;
-  mLink: TAtlasHoverLink;
-begin
-  Result := nil;
-  if not AAtlas.TryGetValue<TJSONArray>('links', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      mItem := TJSONObject(mValue);
-      mLink.Start := mItem.GetValue<Integer>('start', 0);
-      mLink.Length := mItem.GetValue<Integer>('length', 0);
-      mLink.Target := TAtlasHoverTypeRef.FromJson(mItem);
-      if mLink.Length > 0 then
-      begin
-        Result := Result + [mLink];
-      end;
-    end;
-  end;
-end;
-
-function AncestorsFromJson(AAtlas: TJSONObject): TArray<TAtlasHoverTypeRef>;
-var
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  Result := nil;
-  if not AAtlas.TryGetValue<TJSONArray>('ancestors', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      Result := Result + [TAtlasHoverTypeRef.FromJson(TJSONObject(mValue))];
-    end;
-  end;
-end;
-
-/// <summary>published-Properties und Ereignisse (#110).</summary>
-procedure ReadPublished(var AData: TAtlasHoverData; AAtlas: TJSONObject);
-var
-  mItem: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('published', mItem) then
-  begin
-    Exit;
-  end;
-  AData.DefaultProperty := mItem.GetValue<string>('defaultProperty', '');
-  if not mItem.TryGetValue<TJSONArray>('members', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      AData.Members := AData.Members + [MemberFromJson(TJSONObject(mValue))];
-    end;
-  end;
-end;
-
-/// <summary>Neu zugewiesene Variablen (#712).</summary>
-procedure ReadReassigned(var AData: TAtlasHoverData; AAtlas: TJSONObject);
-var
-  mItem: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('reassigned', mItem) then
-  begin
-    Exit;
-  end;
-  AData.ReassignedTarget := mItem.GetValue<string>('target', '');
-  AData.ReassignedWrites := mItem.GetValue<Integer>('writes', 0);
-  if not mItem.TryGetValue<TJSONArray>('lines', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONNumber then
-    begin
-      AData.ReassignedLines := AData.ReassignedLines + [TJSONNumber(mValue).AsInt];
-    end;
-  end;
-end;
-
 { TAtlasHoverEventBinding }
-
-/// <summary>„Datei.pas:89“ aus Pfad und Zeile ab 0.</summary>
-function PlaceOf(const AFileName: string; ALine: Integer): string;
-begin
-  Result := ExtractFileName(AFileName.Replace('/', PathDelim)) + ':' + IntToStr(ALine + 1);
-end;
 
 function TAtlasHoverEventBinding.PlaceText: string;
 begin
@@ -905,170 +640,6 @@ begin
   end;
 end;
 
-/// <summary>Sprungziel aus file/line/character von AObject anhängen; Index in AJumps bzw. -1 ohne Datei.</summary>
-function AddJump(var AJumps: TArray<TAtlasHoverTypeRef>; AObject: TJSONObject; const AName: string): Integer;
-var
-  mRef: TAtlasHoverTypeRef;
-begin
-  Result := -1;
-  mRef := TAtlasHoverTypeRef.FromJson(AObject);
-  if not mRef.HasLocation then
-  begin
-    Exit;
-  end;
-  mRef.Name := AName;
-  Result := Length(AJumps);
-  SetLength(AJumps, Result + 1);
-  AJumps[Result] := mRef;
-end;
-
-procedure ReadBindings(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
-var
-  mObject, mItem: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-  mBinding: TAtlasHoverBinding;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('bindings', mObject) then
-  begin
-    Exit;
-  end;
-  AFacts.BindingsOrigin := mObject.GetValue<string>('origin', '');
-  if not mObject.TryGetValue<TJSONArray>('items', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      mItem := TJSONObject(mValue);
-      mBinding.Name := mItem.GetValue<string>('name', '');
-      mBinding.TypeName := mItem.GetValue<string>('type', '');
-      mBinding.Jump := AddJump(AFacts.Jumps, mItem, mBinding.TypeName);
-      AFacts.Bindings := AFacts.Bindings + [mBinding];
-    end;
-  end;
-end;
-
-procedure ReadEventBindings(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
-var
-  mObject, mItem: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-  mBinding: TAtlasHoverEventBinding;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('eventBindings', mObject) then
-  begin
-    Exit;
-  end;
-  AFacts.Event := mObject.GetValue<string>('event', '');
-  AFacts.EventsOmitted := mObject.GetValue<Integer>('omitted', 0);
-  if not mObject.TryGetValue<TJSONArray>('items', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      mItem := TJSONObject(mValue);
-      mBinding.FromForm := SameText(mItem.GetValue<string>('origin', ''), 'form');
-      mBinding.Component := mItem.GetValue<string>('component', '');
-      mBinding.Handler := mItem.GetValue<string>('handler', '');
-      mBinding.Cleared := mItem.GetValue<Boolean>('cleared', False);
-      mBinding.SourceFile := mItem.GetValue<string>('source', '');
-      mBinding.SourceLine := mItem.GetValue<Integer>('sourceLine', 0);
-      mBinding.Jump := AddJump(AFacts.Jumps, mItem, mBinding.Handler);
-      AFacts.EventBindings := AFacts.EventBindings + [mBinding];
-    end;
-  end;
-end;
-
-/// <summary>Zeile „Wirkungen“ (#3928): Text des Servers und die Stelle sites[lead].</summary>
-procedure ReadEffects(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
-var
-  mObject, mSite: TJSONObject;
-  mList: TJSONArray;
-  mLead: Integer;
-begin
-  AFacts.Effects.Jump := -1;
-  if not AAtlas.TryGetValue<TJSONObject>('effects', mObject) then
-  begin
-    Exit;
-  end;
-  AFacts.Effects.Summary := mObject.GetValue<string>('summary', '');
-  mLead := mObject.GetValue<Integer>('lead', 0);
-  if not mObject.TryGetValue<TJSONArray>('sites', mList) or (mLead < 0) or (mLead >= mList.Count) or
-    not (mList.Items[mLead] is TJSONObject) then
-  begin
-    Exit;
-  end;
-  mSite := TJSONObject(mList.Items[mLead]);
-  AFacts.Effects.Jump := AddJump(AFacts.Jumps, mSite, mSite.GetValue<string>('call', ''));
-  if AFacts.Effects.Jump >= 0 then
-  begin
-    AFacts.Effects.Place := PlaceOf(AFacts.Jumps[AFacts.Effects.Jump].FileName,
-      AFacts.Jumps[AFacts.Effects.Jump].Line);
-  end;
-end;
-
-function RaiseFromJson(var AJumps: TArray<TAtlasHoverTypeRef>; AItem: TJSONObject): TAtlasHoverRaise;
-var
-  mOrigin: string;
-  mPath: TJSONArray;
-  mValue: TJSONValue;
-begin
-  Result := Default(TAtlasHoverRaise);
-  Result.ExceptionClass := AItem.GetValue<string>('class', '');
-  mOrigin := AItem.GetValue<string>('origin', '');
-  if SameText(mOrigin, 'xmlDoc') then
-  begin
-    Result.Origin := TAtlasHoverRaiseOrigin.XmlDoc;
-  end
-  else if SameText(mOrigin, 'library') then
-  begin
-    Result.Origin := TAtlasHoverRaiseOrigin.Library_;
-  end;
-  if AItem.TryGetValue<TJSONArray>('path', mPath) then
-  begin
-    for mValue in mPath do
-    begin
-      Result.Path := Result.Path + [mValue.Value];
-    end;
-  end;
-  Result.FileName := AItem.GetValue<string>('file', '');
-  Result.Line := AItem.GetValue<Integer>('line', 0);
-  Result.Jump := AddJump(AJumps, AItem, Result.ExceptionClass);
-end;
-
-procedure ReadRaises(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
-var
-  mObject: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('raises', mObject) then
-  begin
-    Exit;
-  end;
-  AFacts.RaisesDepth := Max(1, mObject.GetValue<Integer>('depth', 1));
-  AFacts.VirtualCalls := mObject.GetValue<Integer>('virtualCalls', 0);
-  AFacts.MethodPointers := mObject.GetValue<Integer>('methodPointers', 0);
-  AFacts.Truncated := mObject.GetValue<Boolean>('truncated', False);
-  if not mObject.TryGetValue<TJSONArray>('items', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      AFacts.Raises := AFacts.Raises + [RaiseFromJson(AFacts.Jumps, TJSONObject(mValue))];
-    end;
-  end;
-end;
-
 { TAtlasHoverTypeMember }
 
 function TAtlasHoverTypeMember.IsRoutine: Boolean;
@@ -1129,137 +700,6 @@ begin
       Result := Result + sLineBreak + Members[mIndex].Signature + #9 + Members[mIndex].DeclaringType;
     end;
   end;
-end;
-
-function MemberRowFromJson(var AJumps: TArray<TAtlasHoverTypeRef>; AItem: TJSONObject): TAtlasHoverTypeMember;
-var
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  Result := Default(TAtlasHoverTypeMember);
-  Result.Name := AItem.GetValue<string>('name', '');
-  Result.Kind := AItem.GetValue<string>('kind', '');
-  Result.Visibility := AItem.GetValue<string>('visibility', '');
-  Result.Signature := AItem.GetValue<string>('signature', Result.Name);
-  Result.TypeName := AItem.GetValue<string>('type', '');
-  Result.IsClass := AItem.GetValue<Boolean>('class', False);
-  Result.Access := AItem.GetValue<string>('access', '');
-  Result.VariantBranch := AItem.GetValue<string>('variant', '');
-  Result.DeclaringType := AItem.GetValue<string>('declaringType', '');
-  if AItem.TryGetValue<TJSONArray>('directives', mList) then
-  begin
-    for mValue in mList do
-    begin
-      Result.Directives := Trim(Result.Directives + ' ' + mValue.Value);
-    end;
-  end;
-  Result.Jump := AddJump(AJumps, AItem, Result.Name);
-end;
-
-procedure ReadTypeMembers(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
-var
-  mObject: TJSONObject;
-  mList: TJSONArray;
-  mValue: TJSONValue;
-begin
-  if not AAtlas.TryGetValue<TJSONObject>('members', mObject) then
-  begin
-    Exit;
-  end;
-  AFacts.TypeMembers.TypeName := mObject.GetValue<string>('type', '');
-  AFacts.TypeMembers.TypeKind := mObject.GetValue<string>('kind', '');
-  AFacts.TypeMembers.PublishedFirst := SameText(mObject.GetValue<string>('view', ''), 'published');
-  AFacts.TypeMembers.Omitted := mObject.GetValue<Integer>('omitted', 0);
-  if mObject.TryGetValue<TJSONArray>('interfaces', mList) then
-  begin
-    for mValue in mList do
-    begin
-      AFacts.TypeMembers.Interfaces := AFacts.TypeMembers.Interfaces + [mValue.Value];
-    end;
-  end;
-  if not mObject.TryGetValue<TJSONArray>('members', mList) then
-  begin
-    Exit;
-  end;
-  for mValue in mList do
-  begin
-    if mValue is TJSONObject then
-    begin
-      AFacts.TypeMembers.Members := AFacts.TypeMembers.Members + [MemberRowFromJson(AFacts.Jumps,
-        TJSONObject(mValue))];
-    end;
-  end;
-end;
-
-class function TAtlasHoverFacts.FromJson(AAtlas: TJSONObject): TAtlasHoverFacts;
-begin
-  Result := Default(TAtlasHoverFacts);
-  if AAtlas = nil then
-  begin
-    Exit;
-  end;
-  ReadBindings(Result, AAtlas);
-  ReadEventBindings(Result, AAtlas);
-  ReadEffects(Result, AAtlas);
-  ReadRaises(Result, AAtlas);
-  ReadTypeMembers(Result, AAtlas);
-end;
-
-class function TAtlasHoverData.FromResponse(AResponse: TJSONValue): TAtlasHoverData;
-begin
-  try
-    Result := FromHover(AResponse);
-  finally
-    AResponse.Free;
-  end;
-end;
-
-class function TAtlasHoverData.FromHover(const AHover: TJSONValue): TAtlasHoverData;
-var
-  mAtlas: TJSONObject;
-begin
-  Result := Default(TAtlasHoverData);
-  mAtlas := nil;
-  if AHover is TJSONObject then
-  begin
-    mAtlas := TJSONObject(AHover).GetValue('atlas') as TJSONObject;
-  end;
-  if mAtlas = nil then
-  begin
-    ReadPlain(Result, AHover);
-    Exit;
-  end;
-  Result.Declaration := mAtlas.GetValue<string>('declaration', '');
-  Result.UnitName := mAtlas.GetValue<string>('unit', '');
-  ReadDocumentation(Result, mAtlas);
-  Result.Value := mAtlas.GetValue<string>('value', '');
-  Result.Deprecation := mAtlas.GetValue<string>('deprecation', '');
-  Result.Kind := mAtlas.GetValue<string>('kind', '');
-  Result.Origin := mAtlas.GetValue<string>('origin', '');
-  Result.DocWiki := mAtlas.GetValue<string>('docWiki', '');
-  Result.Location := TAtlasHoverTypeRef.FromJson(mAtlas);
-  Result.Location.Name := '';
-  Result.Location.UnitName := Result.UnitName;
-  Result.ChainOf := mAtlas.GetValue<string>('chainOf', '');
-  Result.Links := LinksFromJson(mAtlas);
-  Result.Ancestors := AncestorsFromJson(mAtlas);
-  ReadPublished(Result, mAtlas);
-  ReadReassigned(Result, mAtlas);
-  Result.Facts := TAtlasHoverFacts.FromJson(mAtlas);
-  // Der angezeigte Typ selbst: erstes Kettenglied mit demselben Fundort.
-  if (Length(Result.Ancestors) > 0) and Result.Ancestors[0].IsAt(Result.Location) then
-  begin
-    Result.Location.Name := Result.Ancestors[0].Name;
-  end;
-end;
-
-{ TAtlasHoverFace }
-
-class function TAtlasHoverFace.Create(AFont: TAtlasHoverFont; ABold, AUnderline: Boolean): TAtlasHoverFace;
-begin
-  Result.Font := AFont;
-  Result.Bold := ABold;
-  Result.Underline := AUnderline;
 end;
 
 end.

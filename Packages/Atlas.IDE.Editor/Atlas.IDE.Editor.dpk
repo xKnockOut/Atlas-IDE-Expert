@@ -133,6 +133,7 @@ contains
   Atlas.IDE.Editor.Hover.Hosting.Layout.Painter in 'Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas',
   Atlas.IDE.Editor.Hover.Hosting.Layout in 'Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Layout.pas',
   Atlas.IDE.Editor.Hover.Internals.Plan in 'Source\Features\Hover\Internals\Atlas.IDE.Editor.Hover.Internals.Plan.pas',
+  Atlas.IDE.Editor.Hover.Internals.Response in 'Source\Features\Hover\Internals\Atlas.IDE.Editor.Hover.Internals.Response.pas',
   Atlas.IDE.Editor.Hover.Hosting.Settings in 'Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Settings.pas',
   Atlas.IDE.Editor.Hover.Hosting.View in 'Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.View.pas',
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue in 'Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas',

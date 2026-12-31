@@ -10,6 +10,7 @@ interface
 
 uses
   System.Classes,
+  System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue;
 
@@ -95,8 +96,8 @@ type
 
   /// <summary>Verlauf im Tooltip (#588, TAtlasHoverHistory).</summary>
   IAtlasHoverHistory = interface
-    /// <summary>Lesezugriff für Current.</summary>
     ['{CF2B8B1A-CC70-47D3-92B9-7EE49CC56C9F}']
+    /// <summary>Lesezugriff für Current.</summary>
     function GetCurrent: TAtlasHoverData;
     /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
@@ -139,6 +140,9 @@ type
   /// (TAtlasIdeHelpInsight).</summary>
   IAtlasHoverRules = interface
     ['{93E059CC-2B54-4F51-B475-EB9D205B9CA8}']
+    /// <summary>Inhalt aus der Hover-Antwort AResponse (TLspSession.HoverResponseAt), die danach freigegeben ist;
+    /// leer mit nil. Auch aus Hintergrund-Threads.</summary>
+    function ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
     /// <summary>Bezeichner an AIndex (0-basiert) in AText: Anfang und Ende (exklusiv).</summary>
     function WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
     /// <summary>Schlüssel des Bezeichners ab AStart in Zeile ALine (1-basiert).</summary>
