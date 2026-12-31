@@ -39,14 +39,12 @@ uses
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   System.SysUtils,
-  System.Classes,
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Contract.Pairs,
   Atlas.Plugin.Editor.RoutineNesting,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values,
@@ -86,9 +84,8 @@ type
         const AContext: INTACodeEditorPaintContext);
       /// <summary>Alle Zeichen in AColor.</summary>
       procedure Fill(AColor: TColor);
-      /// <summary>Zeichen AIndex in der Farbe des Paars AToken.</summary>
-      procedure Mark(AIndex: Integer; const AToken: TAtlasPairToken; const APalette: TAtlasColors;
-        const ANesting: TAtlasRoutineNesting);
+      /// <summary>Zeichen AMark in der Farbe seines Paars.</summary>
+      procedure Mark(const AMark: TAtlasPairMark; const APalette: TAtlasColors; const ANesting: TAtlasRoutineNesting);
       /// <summary>Paarfarben mit zu wenig Kontrast zum Hintergrund weichen der Schriftfarbe (#1244).</summary>
       procedure KeepContrast;
       /// <summary>Ist ein Zeichen des Laufs abgeblendet?</summary>
@@ -485,11 +482,11 @@ begin
   end;
 end;
 
-procedure TAtlasEditorPairs.TPairRun.Mark(AIndex: Integer; const AToken: TAtlasPairToken;
-  const APalette: TAtlasColors; const ANesting: TAtlasRoutineNesting);
+procedure TAtlasEditorPairs.TPairRun.Mark(const AMark: TAtlasPairMark; const APalette: TAtlasColors;
+  const ANesting: TAtlasRoutineNesting);
 begin
   Found := True;
-  if AToken.Owner then
+  if AMark.Token.Owner then
   begin
     OwnerColored := True;
   end
@@ -497,14 +494,14 @@ begin
   begin
     Colored := True;
   end;
-  if AToken.Unpaired then
+  if AMark.Token.Unpaired then
   begin
-    Colors[AIndex] := TColor(APalette.Error);
-    Unpaired[AIndex] := True;
+    Colors[AMark.Index] := TColor(APalette.Error);
+    Unpaired[AMark.Index] := True;
   end
   else
   begin
-    Colors[AIndex] := TColor(ANesting.Color(APalette, AToken.Depth, AToken.Routine));
+    Colors[AMark.Index] := TColor(ANesting.Color(APalette, AMark.Token.Depth, AMark.Token.Routine));
   end;
 end;
 
@@ -607,12 +604,12 @@ begin
   inherited Create;
   FAnalysis := AAnalysis;
   FPaint.Elements := AElements;
-  FDimming := TAtlasPairsDimming.Create(AElements, AProblems);
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
   FPaint.CatchUp := Default(TAtlasPairsCatchUp);
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
+  FDimming := TAtlasPairsDimming.Create(AElements, AProblems);
   FEvents.OnEditorBeginPaint := BeginPaint;
   FEvents.OnEditorPaintText := PaintText;
   FEvents.OnEditorPaintLine := PaintLine;
@@ -897,7 +894,7 @@ begin
   begin
     if not ARun.Dimmed[mMark.Index] then
     begin
-      ARun.Mark(mMark.Index, mMark.Token, APalette, FNesting);
+      ARun.Mark(mMark, APalette, FNesting);
     end;
   end;
 end;
