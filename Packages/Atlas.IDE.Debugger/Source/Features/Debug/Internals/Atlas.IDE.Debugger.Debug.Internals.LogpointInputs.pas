@@ -2,7 +2,8 @@
 /// <remarks>
 /// Logpunkte (#583): Der Haltepunkt der IDE trägt nur Meldung und Ausdruck; den Text mit Platzhaltern, „Zahl
 /// aufzeichnen“ (#2552) und den Namen der Reihe merkt diese Unit, solange die IDE läuft. Dateien vergleichen wie
-/// TPathKeys, Zeilen sind 0-basiert.</remarks>
+/// TPathKeys, Zeilen sind 0-basiert. Gefunden wird die Eingabe über Meldung und Ausdruck, nicht über die Zeile: Sie
+/// kann sich nach dem Setzen verschoben haben.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.LogpointInputs;
 
 interface
@@ -20,23 +21,29 @@ type
       FileKey: string;
       Line: Integer;
       Input: TAtlasLogpointInput;
+      /// <summary>Meldung und Ausdruck des Haltepunkts beim Setzen.</summary>
+      Message: string;
+      Expression: string;
     end;
   private
     FEntries: TDictionary<string, TEntry>;
     /// <summary>Schlüssel aus Datei und Zeile.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>Schlüssel des Eintrags zum Haltepunkt mit AMessage und AExpression; '' ohne.</summary>
+    function KeyOfPlan(const AFileName, AMessage, AExpression: string): string;
   public
     /// <summary>Legt den leeren Speicher an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
-    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
+    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
+      const APlan: TAtlasLogpointPlan);
     /// <inheritdoc/>
-    procedure Remove(const AFileName: string; ALine: Integer);
+    procedure Remove(const AFileName, AMessage, AExpression: string);
     /// <inheritdoc/>
     procedure Clear;
     /// <inheritdoc/>
-    function TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+    function TryGet(const AFileName, AMessage, AExpression: string; out AInput: TAtlasLogpointInput): Boolean;
     /// <inheritdoc/>
     function TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
   end;
@@ -67,19 +74,39 @@ begin
   Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
-procedure TAtlasLogpointInputs.Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
+function TAtlasLogpointInputs.KeyOfPlan(const AFileName, AMessage, AExpression: string): string;
+var
+  mFileKey: string;
+  mPair: TPair<string, TEntry>;
+begin
+  Result := '';
+  mFileKey := TPathKeys.KeyOf(AFileName);
+  for mPair in FEntries do
+  begin
+    if (mPair.Value.FileKey = mFileKey) and (Trim(mPair.Value.Message) = Trim(AMessage)) and
+      (Trim(mPair.Value.Expression) = Trim(AExpression)) then
+    begin
+      Exit(mPair.Key);
+    end;
+  end;
+end;
+
+procedure TAtlasLogpointInputs.Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
+  const APlan: TAtlasLogpointPlan);
 var
   mEntry: TEntry;
 begin
   mEntry.FileKey := TPathKeys.KeyOf(AFileName);
   mEntry.Line := ALine;
   mEntry.Input := AInput;
+  mEntry.Message := APlan.LogMessage;
+  mEntry.Expression := APlan.EvalExpression;
   FEntries.AddOrSetValue(KeyOf(AFileName, ALine), mEntry);
 end;
 
-procedure TAtlasLogpointInputs.Remove(const AFileName: string; ALine: Integer);
+procedure TAtlasLogpointInputs.Remove(const AFileName, AMessage, AExpression: string);
 begin
-  FEntries.Remove(KeyOf(AFileName, ALine));
+  FEntries.Remove(KeyOfPlan(AFileName, AMessage, AExpression));
 end;
 
 procedure TAtlasLogpointInputs.Clear;
@@ -87,12 +114,13 @@ begin
   FEntries.Clear;
 end;
 
-function TAtlasLogpointInputs.TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+function TAtlasLogpointInputs.TryGet(const AFileName, AMessage, AExpression: string;
+  out AInput: TAtlasLogpointInput): Boolean;
 var
   mEntry: TEntry;
 begin
   AInput := Default(TAtlasLogpointInput);
-  Result := FEntries.TryGetValue(KeyOf(AFileName, ALine), mEntry);
+  Result := FEntries.TryGetValue(KeyOfPlan(AFileName, AMessage, AExpression), mEntry);
   if Result then
   begin
     AInput := mEntry.Input;

@@ -11,8 +11,8 @@
 ///   (TAtlasLogpointDialog) setzt, ändert oder entfernt. Ein gewöhnlicher
 ///   Haltepunkt an der Zeile wird zum Logpunkt.
 /// - Den Text mit Platzhaltern merkt Atlas je Datei und Zeile, solange die IDE
-///   läuft; sonst wird er aus Meldung und Ausdruck des Haltepunkts
-///   zurückgewonnen.
+///   läuft, und findet ihn über Meldung und Ausdruck des Haltepunkts (die
+///   Zeile wandert beim Bearbeiten); sonst wird er aus beiden zurückgewonnen.
 /// - Alle aus, an, löschen: nur Haltepunkte der Gruppe cGroup.
 /// - „Zahl aufzeichnen“ (#2552) steht in der gemerkten Eingabe; RecordedInput
 ///   findet sie zum Ort der Ausgabe für den Logpunkt-Verlauf.
@@ -52,13 +52,13 @@ type
     FRefreshedAt: UInt64;
     /// <summary>Datei und Zeile der Schreibmarke im aktiven Editor; False ohne Editor.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
-    /// <summary>Eingaben des Logpunkts ABreakpoint in Zeile ALine; leer, wenn es keiner ist.</summary>
-    class function InputOf(const ABreakpoint: IOTABreakpoint; ALine: Integer): TAtlasLogpointInput; static;
+    /// <summary>Eingaben des Logpunkts ABreakpoint; leer, wenn es keiner ist.</summary>
+    class function InputOf(const ABreakpoint: IOTABreakpoint): TAtlasLogpointInput; static;
     /// <summary>Setzt oder ändert den Logpunkt in AFileName, Zeile ALine; False, wenn das nicht ging.</summary>
     class function Apply(const AFileName: string; ALine: Integer; const AExisting: IOTABreakpoint;
       const AInput: TAtlasLogpointInput): Boolean; static;
-    /// <summary>Entfernt den Logpunkt ABreakpoint in AFileName, Zeile ALine.</summary>
-    class procedure Remove(const AFileName: string; ALine: Integer; const ABreakpoint: IOTABreakpoint); static;
+    /// <summary>Entfernt den Logpunkt ABreakpoint in AFileName.</summary>
+    class procedure Remove(const AFileName: string; const ABreakpoint: IOTABreakpoint); static;
     /// <summary>Alle Logpunkte von Atlas.</summary>
     class function Own: TArray<IOTABreakpoint>; static;
     /// <summary>Gibt AText an die Meldungsausgabe.</summary>
@@ -133,14 +133,15 @@ begin
   Result := ALine >= 0;
 end;
 
-class function TAtlasIdeLogpoints.InputOf(const ABreakpoint: IOTABreakpoint; ALine: Integer): TAtlasLogpointInput;
+class function TAtlasIdeLogpoints.InputOf(const ABreakpoint: IOTABreakpoint): TAtlasLogpointInput;
 begin
   Result := Default(TAtlasLogpointInput);
   if not IsLogpoint(ABreakpoint) then
   begin
     Exit;
   end;
-  if FInputs.TryGet(ABreakpoint.FileName, ALine, Result) then
+  // Nicht über die Zeile: Dort kann nach dem Einfügen von Zeilen die Eingabe eines anderen Logpunkts stehen.
+  if FInputs.TryGet(ABreakpoint.FileName, ABreakpoint.LogMessage, ABreakpoint.EvalExpression, Result) then
   begin
     Exit;
   end;
@@ -177,18 +178,21 @@ begin
   mBreakpoint.Expression := mPlan.Condition;
   mBreakpoint.PassCount := mPlan.PassCount;
   mBreakpoint.Enabled := True;
-  FInputs.Put(AFileName, ALine, AInput);
+  FInputs.Put(AFileName, ALine, AInput, mPlan);
   Result := True;
 end;
 
-class procedure TAtlasIdeLogpoints.Remove(const AFileName: string; ALine: Integer;
-  const ABreakpoint: IOTABreakpoint);
+class procedure TAtlasIdeLogpoints.Remove(const AFileName: string; const ABreakpoint: IOTABreakpoint);
 var
   mServices: IOTADebuggerServices;
 begin
-  FInputs.Remove(AFileName, ALine);
+  if ABreakpoint = nil then
+  begin
+    Exit;
+  end;
+  FInputs.Remove(AFileName, ABreakpoint.LogMessage, ABreakpoint.EvalExpression);
   mServices := TAtlasIdeDebugger.Services;
-  if (mServices <> nil) and (ABreakpoint <> nil) then
+  if mServices <> nil then
   begin
     mServices.RemoveBreakpoint(ABreakpoint);
   end;
@@ -282,7 +286,7 @@ begin
     Exit;
   end;
   mExisting := TAtlasIdeBreakpoints.Find(mFileName, mLine);
-  mInput := InputOf(mExisting, mLine);
+  mInput := InputOf(mExisting);
   mPlace := TAtlasDebugLogpointSlot.Get.PlaceOf(mFileName, mLine);
   case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting),
     TAtlasDebuggerSettings.Current.DebugLogpointsRecordValues,
@@ -298,7 +302,7 @@ begin
       end;
     TAtlasLogpointChoice.Remove:
       begin
-        Remove(mFileName, mLine, mExisting);
+        Remove(mFileName, mExisting);
         Say(TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.LogpointSaidRemoved));
       end;
   else
@@ -387,7 +391,7 @@ begin
     mMark := Default(TAtlasIdeLogpointMark);
     mMark.Line := mSource.LineNumber - 1;
     mMark.Enabled := mSource.Enabled;
-    mMark.Input := InputOf(mSource, mMark.Line);
+    mMark.Input := InputOf(mSource);
     mKey := TPathKeys.KeyOf(mSource.FileName);
     mList := nil;
     FMarks.TryGetValue(mKey, mList);
