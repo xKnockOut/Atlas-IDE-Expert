@@ -17,8 +17,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
@@ -39,6 +37,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   Atlas.Text.PathKeys,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Refactoring.Internals.ServerPlaceholders,
   Atlas.Plugin.Localization.Strings,
