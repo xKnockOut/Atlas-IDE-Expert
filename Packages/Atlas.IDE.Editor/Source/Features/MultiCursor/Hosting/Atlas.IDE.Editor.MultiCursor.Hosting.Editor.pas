@@ -58,8 +58,7 @@ uses
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
-  Atlas.Plugin.Editor.Contract;
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence;
 
 type
   /// <summary>Statusfeld setzen; AText '' entfernt es.</summary>
@@ -167,6 +166,7 @@ uses
   Vcl.Forms,
   Vcl.Graphics,
   Vcl.Clipbrd,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
