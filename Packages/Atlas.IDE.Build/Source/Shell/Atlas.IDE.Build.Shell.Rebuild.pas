@@ -40,11 +40,9 @@ uses
   Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Build.Rebuild.Contract,
   Atlas.IDE.Build.Rebuild.Adapters.Participant,
@@ -53,6 +51,7 @@ uses
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.Shell.BuildJobs,
   Atlas.IDE.Build.Shell.DcuFiles,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Shell.Settings;
 
 const
@@ -109,15 +108,7 @@ begin
   Result.Start := StartMake;
   Result.Confirm := Confirm;
   Result.Message := HostMessage;
-  Result.Defer :=
-    procedure(AAction: TProc)
-    begin
-      TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-        procedure
-        begin
-          AAction();
-        end);
-    end;
+  Result.Defer := TAtlasScopedPart.Deferral(GScope);
 end;
 
 /// <summary>AProject mit Konfiguration und Plattform der IDE, wo das Ereignis sie nicht nennt: Der Schlüssel des
@@ -210,16 +201,12 @@ end;
 
 class function TAtlasBuildShellRebuild.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
-  Result := TAtlasFeaturePart.When('Rebuild',
+  Result := TAtlasScopedPart.When('Rebuild',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil) and
         (Mode <> TAtlasRebuildMode.Never);
-    end, Started,
-    procedure
-    begin
-      Start(AScope);
-    end, Stop);
+    end, Started, Start, Stop, AScope);
 end;
 
 end.

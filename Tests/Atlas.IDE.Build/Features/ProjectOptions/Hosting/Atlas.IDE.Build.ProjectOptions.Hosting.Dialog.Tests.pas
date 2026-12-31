@@ -55,12 +55,20 @@ type
     procedure RunEditOfSearchPathNormalizesAsList;
     [Test]
     procedure UninstallLeavesOpenDialogReadOnly;
+    /// <summary>Unter der letzten Zeile gibt es kein Menü, auch nicht zur zuvor angeklickten Zelle; über die Tastatur
+    /// gilt danach wieder die markierte Zeile (#4586).</summary>
+    [Test]
+    procedure EmptyAreaHasNoContextMenu;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
+  System.UITypes,
+  Vcl.ComCtrls,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.Providers.View,
   Atlas.IDE.Build.ProjectOptions.Providers.Editing,
@@ -370,6 +378,67 @@ begin
     mDialog.Grid.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.TakeFromOther, '');
     Assert.AreEqual('true', mDialog.Grid.Shown[0].Cells[0].Value);
     Assert.IsTrue(mDialog.Grid.Shown[0].Cells[0].Pending);
+  finally
+    mDialog.Free;
+    mSession := nil;
+    mStore.Free;
+  end;
+end;
+
+/// <summary>Die Tabelle des Dialogs.</summary>
+function ListOf(ADialog: TAtlasProjectOptionsDialog): TAtlasListView;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to ADialog.ComponentCount - 1 do
+  begin
+    if ADialog.Components[mIndex] is TAtlasListView then
+    begin
+      Result := TAtlasListView(ADialog.Components[mIndex]);
+    end;
+  end;
+  Assert.IsNotNull(Result, 'Tabelle');
+end;
+
+/// <summary>Zeigt die Tabelle nach einem Aufruf des Kontextmenüs bei APoint ein Menü?</summary>
+function OpensMenu(AList: TAtlasListView; const APoint: TPoint): Boolean;
+var
+  mHandled: Boolean;
+begin
+  mHandled := False;
+  AList.OnContextPopup(AList, APoint, mHandled);
+  Result := not mHandled;
+end;
+
+procedure TAtlasProjectOptionsDialogTests.EmptyAreaHasNoContextMenu;
+var
+  mStore: TAtlasProjectOptionsStoreDouble;
+  mSession: IAtlasProjectOptionsSession;
+  mDialog: TAtlasProjectOptionsDialog;
+  mList: TAtlasListView;
+  mCell, mEmpty: TPoint;
+  mRow: TRect;
+begin
+  mStore := NewStore;
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := ListOf(mDialog);
+    // Mitte der Zelle Debug · Win32 und ein Punkt weit unter der letzten Zeile.
+    mRow := mList.Items[cOptimizeRow].DisplayRect(drBounds);
+    mCell := TPoint.Create(mList.Columns[0].Width + mList.Columns[1].Width + mList.Columns[2].Width div 2,
+      (mRow.Top + mRow.Bottom) div 2);
+    mEmpty := TPoint.Create(mCell.X, mCell.Y + 10 * mRow.Height);
+    Assert.IsTrue(OpensMenu(mList, mCell), 'auf der Zelle');
+    Assert.IsFalse(OpensMenu(mList, mEmpty), 'unter den Zeilen');
+    Assert.IsTrue(OpensMenu(mList, mCell), 'wieder auf der Zelle');
+    mList.OnMouseDown(mList, mbLeft, [], mEmpty.X, mEmpty.Y);
+    mList.Selected := nil;
+    Assert.IsFalse(OpensMenu(mList, TPoint.Create(-1, -1)), 'Tastatur ohne markierte Zeile');
+    mList.SelectRow(cOptimizeRow);
+    Assert.IsTrue(OpensMenu(mList, TPoint.Create(-1, -1)), 'Tastatur mit markierter Zeile');
   finally
     mDialog.Free;
     mSession := nil;

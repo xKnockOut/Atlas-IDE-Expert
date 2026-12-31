@@ -77,6 +77,9 @@ type
       const AHooks: TAtlasConditionalDialogHooks);
     /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
     procedure SetReport(const AReport: TAtlasConditionalReport);
+    /// <summary>Zeigt den Fehler AText (misslungenes „Aktualisieren“) statt „wird gelesen“; die Zeilen bleiben
+    /// stehen.</summary>
+    procedure ShowError(const AText: string);
     /// <summary>Zeile AIndex wählen.</summary>
     procedure SelectRow(AIndex: Integer);
     /// <summary>Zur ersten Abfrage der gewählten Zeile springen, sonst zur ersten Definition (Doppelklick).</summary>
@@ -308,6 +311,11 @@ begin
   FNote.ShowNote('', TAtlasSignalKind.Info);
   ShowSummary;
   UpdateButtons;
+end;
+
+procedure TAtlasConditionalDialog.ShowError(const AText: string);
+begin
+  FNote.ShowNote(AText, TAtlasSignalKind.Error);
 end;
 
 procedure TAtlasConditionalDialog.SelectRow(AIndex: Integer);

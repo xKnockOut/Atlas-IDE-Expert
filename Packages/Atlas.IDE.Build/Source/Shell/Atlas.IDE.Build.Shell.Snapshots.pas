@@ -39,15 +39,14 @@ uses
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextDiff,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.Shell.SlowBuild,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Snapshots.Hosting.Dialog,
   Atlas.IDE.Build.Snapshots.Contract,
   Atlas.IDE.Build.Snapshots.Providers.Service,
@@ -123,15 +122,7 @@ begin
     begin
       TAtlasIdeHost.Message(AText);
     end;
-  Result.Defer :=
-    procedure(AAction: TProc)
-    begin
-      TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-        procedure
-        begin
-          AAction();
-        end);
-    end;
+  Result.Defer := TAtlasScopedPart.Deferral(GScope);
 end;
 
 function FinishedSink: TAtlasCompileFinishedSink;
@@ -184,15 +175,11 @@ end;
 
 class function TAtlasBuildShellSnapshots.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
-  Result := TAtlasFeaturePart.When('Snapshots',
+  Result := TAtlasScopedPart.When('Snapshots',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := ALevel = TAtlasSafeLevel.Normal;
-    end, Started,
-    procedure
-    begin
-      Start(AScope);
-    end, Stop);
+    end, Started, Start, Stop, AScope);
 end;
 
 class procedure TAtlasBuildShellSnapshots.Show;

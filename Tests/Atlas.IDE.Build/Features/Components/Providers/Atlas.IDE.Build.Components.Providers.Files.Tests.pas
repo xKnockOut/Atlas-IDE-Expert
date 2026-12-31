@@ -16,6 +16,8 @@ type
   private
     FFolder: string;
     FFiles: IAtlasComponentsFiles;
+    /// <summary>Text der Datei AFileName; das Lesen muss gelingen.</summary>
+    function TextOf(const AFileName: string): string;
   public
     [Setup]
     procedure SetUp;
@@ -25,6 +27,10 @@ type
     procedure SettingsFileOfProjectAndGlobal;
     [Test]
     procedure MissingFileReadsEmpty;
+    /// <summary>Eine gesperrte Datei gilt nicht als leer: Sonst schriebe das Fenster sie nur mit der neuen Angabe
+    /// zurück (#4554).</summary>
+    [Test]
+    procedure LockedFileIsNotReadAsEmpty;
     [Test]
     procedure WritesIntoANewFolderWithoutBom;
     [Test]
@@ -41,6 +47,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.IDE.Build.Components.Providers.Files;
 
@@ -63,6 +70,11 @@ begin
   FFolder := '';
 end;
 
+function TAtlasComponentsFilesTests.TextOf(const AFileName: string): string;
+begin
+  Assert.IsTrue(FFiles.ReadText(AFileName, Result), 'lesbar: ' + AFileName);
+end;
+
 procedure TAtlasComponentsFilesTests.SettingsFileOfProjectAndGlobal;
 var
   mProject, mGlobal: string;
@@ -76,7 +88,23 @@ end;
 
 procedure TAtlasComponentsFilesTests.MissingFileReadsEmpty;
 begin
-  Assert.AreEqual('', FFiles.ReadText(TPath.Combine(FFolder, 'fehlt.json')));
+  Assert.AreEqual('', TextOf(TPath.Combine(FFolder, 'fehlt.json')));
+end;
+
+procedure TAtlasComponentsFilesTests.LockedFileIsNotReadAsEmpty;
+var
+  mFile, mText: string;
+  mLock: TFileStream;
+begin
+  mFile := TPath.Combine(FFolder, 'atlas.json');
+  Assert.IsTrue(FFiles.WriteText(mFile, '{"a":1}'));
+  mLock := TFileStream.Create(mFile, fmOpenRead or fmShareExclusive);
+  try
+    Assert.IsFalse(FFiles.ReadText(mFile, mText), 'Inhalt unbekannt');
+  finally
+    mLock.Free;
+  end;
+  Assert.AreEqual('{"a":1}', TextOf(mFile), 'nach der Sperre wieder lesbar');
 end;
 
 procedure TAtlasComponentsFilesTests.WritesIntoANewFolderWithoutBom;
@@ -86,7 +114,7 @@ var
 begin
   mFile := TPath.Combine(TPath.Combine(FFolder, 'neu'), 'atlas.json');
   Assert.IsTrue(FFiles.WriteText(mFile, '{"a":"ä"}'));
-  Assert.AreEqual('{"a":"ä"}', FFiles.ReadText(mFile));
+  Assert.AreEqual('{"a":"ä"}', TextOf(mFile));
   mBytes := TFile.ReadAllBytes(mFile);
   Assert.AreEqual(Ord('{'), Integer(mBytes[0]));
 end;
@@ -102,7 +130,7 @@ begin
   mBytes := TFile.ReadAllBytes(mFile);
   Assert.AreEqual(10, Integer(Length(mBytes)), 'BOM und 7 Zeichen');
   Assert.AreEqual($EF, Integer(mBytes[0]));
-  Assert.AreEqual('{"b":1}', FFiles.ReadText(mFile));
+  Assert.AreEqual('{"b":1}', TextOf(mFile));
 end;
 
 procedure TAtlasComponentsFilesTests.EmptyNameWritesNothing;

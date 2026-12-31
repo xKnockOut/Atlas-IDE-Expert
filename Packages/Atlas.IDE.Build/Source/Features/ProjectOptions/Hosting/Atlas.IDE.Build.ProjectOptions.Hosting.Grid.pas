@@ -47,7 +47,8 @@ type
     FMenu: TPopupMenu;
     /// <summary>Zelle unter der Maus.</summary>
     FHover: TCell;
-    /// <summary>Zuletzt angeklickte Zelle für F2, Doppelklick und Menü.</summary>
+    /// <summary>Zuletzt angeklickte Zelle für F2, Doppelklick und Menü; nach einem Klick neben die Zeilen ohne Zeile.
+    /// </summary>
     FCell: TCell;
     FOnlyDifferences: Boolean;
     FQuery: string;
@@ -62,7 +63,10 @@ type
     /// <summary>Zeichnet abweichende und ungespeicherte Zellen hervorgehoben.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
-    /// <summary>Merkt die Zelle unter der Maus als aktuelle Zelle.</summary>
+    /// <summary>Tastatur: Die markierte Zeile wird die aktuelle, die Spalte bleibt die zuletzt angeklickte.</summary>
+    procedure TakeSelectedRow;
+    /// <summary>Merkt die Zelle unter der Maus als aktuelle Zelle. Liegt dort keine, gibt es keine aktuelle Zeile; die
+    /// Spalte bleibt für die Tastatur.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
     /// <summary>Doppelklick bearbeitet die aktuelle Zelle.</summary>
     procedure ListDblClick(Sender: TObject);
@@ -489,18 +493,31 @@ begin
   begin
     FCell.Row := mRow;
     FCell.Column := mColumn;
+  end
+  else
+  begin
+    FCell.Row := cNoSelection;
+  end;
+end;
+
+procedure TAtlasProjectOptionsGrid.TakeSelectedRow;
+begin
+  if FList.Selected <> nil then
+  begin
+    FCell.Row := FList.SelectedRow;
   end;
 end;
 
 procedure TAtlasProjectOptionsGrid.ListContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
-var
-  mRow, mColumn: Integer;
 begin
-  // Mit der Maus gilt die Zelle unter dem Zeiger; über die Tastatur (MousePos -1, -1) die zuletzt gewählte.
-  if (MousePos.X >= 0) and CellAt(FList, MousePos.X, MousePos.Y, mRow, mColumn) then
+  // Mit der Maus gilt die Zelle unter dem Zeiger; über die Tastatur (MousePos -1, -1) die markierte Zeile.
+  if MousePos.X >= 0 then
   begin
-    FCell.Row := mRow;
-    FCell.Column := mColumn;
+    ListMouseDown(Sender, mbRight, [], MousePos.X, MousePos.Y);
+  end
+  else
+  begin
+    TakeSelectedRow;
   end;
   Handled := Length(MenuActions(FCell.Row, FCell.Column)) = 0;
 end;
@@ -515,11 +532,7 @@ begin
   if (Key = VK_F2) and (Shift = []) then
   begin
     Key := 0;
-    // Mit der Tastatur gilt die markierte Zeile und die zuletzt angeklickte Spalte.
-    if FList.Selected <> nil then
-    begin
-      FCell.Row := FList.SelectedRow;
-    end;
+    TakeSelectedRow;
     EditCell(FCell.Row, FCell.Column);
   end;
 end;

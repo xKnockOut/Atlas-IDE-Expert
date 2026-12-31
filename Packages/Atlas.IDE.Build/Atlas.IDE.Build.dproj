@@ -124,6 +124,7 @@
         <DCCReference Include="Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.PreBuild.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Steps.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Watch.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Reports.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Runs.pas"/>
@@ -296,7 +297,7 @@
         <DCCReference Include="Source\Features\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ScopedStart.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ScopedPart.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Texts.pas"/>

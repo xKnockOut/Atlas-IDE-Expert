@@ -20,6 +20,7 @@ type
     FRequests: TList<string>;
     FAnswers: TList<string>;
     FWritten: string;
+    FWrittenFile: string;
     FConfirm: Boolean;
     FAsked: Integer;
     FGroup: string;
@@ -54,6 +55,10 @@ type
     procedure MissingServerReturnsMinusOne;
     [Test]
     procedure FailedWriteIsReported;
+    /// <summary>Öffnet und baut der Benutzer vor der Antwort eine andere Gruppe, bleibt die Korrektur bei der
+    /// Gruppe, die gefragt hat (#4555).</summary>
+    [Test]
+    procedure FixGoesToTheCheckedGroupAfterASwitch;
     [Test]
     procedure OutputDirsAreRequestedOnlyWhenEnabled;
     [Test]
@@ -72,6 +77,7 @@ uses
 
 const
   cGroupFile = 'C:\Work\Grp\Grp.groupproj';
+  cOtherGroup = 'C:\Work\Neu\Neu.groupproj';
   cClean = '{"group":"x","members":[],"findings":[],"applied":0}';
   cWrong = '{"findings":[{"kind":"wrongOrder","projectName":"Windows","packageName":"Common",' +
     '"projectInclude":"Windows.dproj","packageInclude":"Common.dproj","cycle":[]}]}';
@@ -91,6 +97,7 @@ begin
   FRequests := TList<string>.Create;
   FAnswers := TList<string>.Create;
   FWritten := '';
+  FWrittenFile := '';
   FConfirm := True;
   FAsked := 0;
   FGroup := cGroupFile;
@@ -104,6 +111,7 @@ begin
   FreeAndNil(FRequests);
   FreeAndNil(FMessages);
   FWritten := '';
+  FWrittenFile := '';
   FGroup := '';
 end;
 
@@ -138,6 +146,7 @@ begin
     function(AFileName, AText: string): Boolean
     begin
       mTest.FWritten := AText;
+      mTest.FWrittenFile := AFileName;
       Result := AText <> '';
     end;
   Result.Message :=
@@ -272,6 +281,39 @@ begin
   Check(True);
   Assert.AreEqual('', FWritten);
   Assert.AreEqual(2, Integer(FMessages.Count));
+end;
+
+procedure TAtlasGroupOrderServiceTests.FixGoesToTheCheckedGroupAfterASwitch;
+var
+  mServices: TAtlasGroupOrderServices;
+  mService: TAtlasGroupOrderService;
+  mPending: TList<TProc<string>>;
+begin
+  mPending := TList<TProc<string>>.Create;
+  mServices := Services;
+  mServices.Run :=
+    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    begin
+      FRequests.Add(AArguments);
+      mPending.Add(ADone);
+      Result := True;
+    end;
+  mService := TAtlasGroupOrderService.Create(mServices);
+  try
+    mService.Check(True);
+    // Vor der Antwort: Die andere Gruppe wird gebaut und dabei geprüft.
+    FGroup := cOtherGroup;
+    mService.Check(False);
+    mPending[0](cWrong);
+    mService.Check(False);
+    mPending[2](cFixed);
+    Assert.IsTrue(Pos('Grp.groupproj', FRequests[2]) > 0, FRequests[2]);
+    Assert.AreEqual(cGroupFile, FWrittenFile);
+    Assert.IsTrue(Pos('Grp.groupproj', FMessages[1]) > 0, FMessages[1]);
+  finally
+    mService.Free;
+    mPending.Free;
+  end;
 end;
 
 procedure TAtlasGroupOrderServiceTests.OutputDirsAreRequestedOnlyWhenEnabled;

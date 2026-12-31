@@ -16,7 +16,8 @@
 ///   und im Meldungsfenster.
 /// - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
 ///   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
-///   (Projekt oder globale Datei); danach liest das Fenster neu.
+///   in dieselbe Datei (Projekt oder globale Datei); danach liest das Fenster neu. Lässt sich die Datei nicht lesen,
+///   bricht das Speichern mit einem Hinweis ab, statt sie mit nur der neuen Angabe zu ersetzen.
 /// - Dienste (Antworten und Filter, Befehl im Hintergrund, Projekt, Dateien, Ordner öffnen, Meldungen) reicht die
 ///   Shell als TAtlasComponentsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
 /// Nur im Hauptthread.</remarks>
@@ -96,8 +97,9 @@ type
     procedure CompleteClick(Sender: TObject);
     procedure OpenFolderClick(Sender: TObject);
     procedure SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
-    procedure DetailsArrived(const ADetails: TAtlasComponentDetails; const AAnswer: string;
-      const ADone: TAtlasComponentsSaveDone);
+    /// <summary>Schreibt den neuen Text aus AAnswer in AFileName, die Datei, deren Text der Server bekommen
+    /// hat.</summary>
+    procedure DetailsArrived(const AFileName, AAnswer: string; const ADone: TAtlasComponentsSaveDone);
     procedure ShowDetailsDialog(const ARow: TAtlasComponentRow);
   public
     constructor Create(const AServices: TAtlasComponentsServices);
@@ -470,7 +472,7 @@ end;
 
 procedure TComponentsState.SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
 var
-  mFile: string;
+  mFile, mText: string;
   mStarted: Boolean;
 begin
   mFile := '';
@@ -483,11 +485,16 @@ begin
     ADone(Fail(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogNoFile)));
     Exit;
   end;
+  if not FServices.Files.ReadText(mFile, mText) then
+  begin
+    ADone(Fail(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogReadFailed, [mFile])));
+    Exit;
+  end;
   mStarted := Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cDetailsCommand,
-    FServices.Logic.DetailsArguments(ADetails, FServices.Files.ReadText(mFile)), cDetailsTimeoutMs,
+    FServices.Logic.DetailsArguments(ADetails, mText), cDetailsTimeoutMs,
     procedure(AAnswer: string)
     begin
-      DetailsArrived(ADetails, AAnswer, ADone);
+      DetailsArrived(mFile, AAnswer, ADone);
     end);
   if not mStarted then
   begin
@@ -495,11 +502,9 @@ begin
   end;
 end;
 
-procedure TComponentsState.DetailsArrived(const ADetails: TAtlasComponentDetails; const AAnswer: string;
-  const ADone: TAtlasComponentsSaveDone);
+procedure TComponentsState.DetailsArrived(const AFileName, AAnswer: string; const ADone: TAtlasComponentsSaveDone);
 var
   mAnswer: TAtlasDetailsAnswer;
-  mFile: string;
   mOutcome: TAtlasComponentsSaveOutcome;
 begin
   if not FActive then
@@ -516,10 +521,9 @@ begin
     ADone(TAtlasComponentsSaveOutcome.Failure(mAnswer.Field, mAnswer.Message, mAnswer.Suggestion));
     Exit;
   end;
-  mFile := FServices.Files.SettingsFile(ProjectFile, not ADetails.InProject);
-  if not FServices.Files.WriteText(mFile, mAnswer.Text) then
+  if not FServices.Files.WriteText(AFileName, mAnswer.Text) then
   begin
-    ADone(Fail(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogWriteFailed, [mFile])));
+    ADone(Fail(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogWriteFailed, [AFileName])));
     Exit;
   end;
   mOutcome := Default(TAtlasComponentsSaveOutcome);

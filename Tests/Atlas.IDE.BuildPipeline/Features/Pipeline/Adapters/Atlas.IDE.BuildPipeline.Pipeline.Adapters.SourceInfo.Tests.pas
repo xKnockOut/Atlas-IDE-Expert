@@ -23,6 +23,20 @@ type
     procedure VersionKeyIsSetForTheBuildAndRestored;
     [Test]
     procedure IncrementRaisesTheBuildNumber;
+    /// <summary>#4569: Bricht eine spätere Prüfung den Build ab, stehen Versionsschlüssel und Build-Nummer wieder wie
+    /// vorher.</summary>
+    [Test]
+    procedure CancelledBuildRestoresKeyAndBuildNumber;
+    /// <summary>#4569: Bleibt ein Build ohne Ende, sichert der nächste nicht den geänderten Wert als alten.</summary>
+    [Test]
+    procedure SavedKeyIsNeverReplacedByAChangedOne;
+    /// <summary>#4569: Ein späterer Abbruch nimmt die Build-Nummer eines fertigen Builds nicht zurück.</summary>
+    [Test]
+    procedure CancelKeepsTheNumberOfAFinishedBuild;
+    /// <summary>#4569: Ein Abbruch ohne eigene Änderung schreibt nichts, auch keine leeren
+    /// Projektoptionen.</summary>
+    [Test]
+    procedure CancelWithoutChangeWritesNothing;
     [Test]
     procedure UnreadableStateWritesNothing;
   end;
@@ -244,6 +258,92 @@ begin
     mFake.Readable := False;
     Assert.IsFalse(mParticipant.CancelCompile(Project, mReason));
     Assert.AreEqual(0, mFake.Writes);
+  finally
+    mParticipant.Free;
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasSourceInfoParticipantTests.CancelledBuildRestoresKeyAndBuildNumber;
+var
+  mFake: TFake;
+  mParticipant: TAtlasSourceInfoParticipant;
+  mReason: string;
+begin
+  mFake := TFake.Create;
+  mParticipant := mFake.Participant;
+  try
+    mFake.Settings.VersionKey := 'Comments';
+    mFake.Settings.Increment := True;
+    mFake.Options.Add('VerInfo_Keys', 'FileVersion=1.0.0.0');
+    mFake.Options.Add('VerInfo_Build', '41');
+    mParticipant.CancelCompile(Project, mReason);
+    Assert.AreEqual('42', mFake.Options['VerInfo_Build'], 'erhöht');
+    mParticipant.CompileCancelled(Project, 'andere Prüfung');
+    Assert.AreEqual('FileVersion=1.0.0.0', mFake.Options['VerInfo_Keys']);
+    Assert.AreEqual('41', mFake.Options['VerInfo_Build']);
+  finally
+    mParticipant.Free;
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasSourceInfoParticipantTests.SavedKeyIsNeverReplacedByAChangedOne;
+var
+  mFake: TFake;
+  mParticipant: TAtlasSourceInfoParticipant;
+  mReason: string;
+begin
+  mFake := TFake.Create;
+  mParticipant := mFake.Participant;
+  try
+    mFake.Settings.VersionKey := 'Comments';
+    mFake.Options.Add('VerInfo_Keys', 'FileVersion=1.0.0.0');
+    mParticipant.CancelCompile(Project, mReason);
+    mFake.Current.Commit := 'def5678';
+    mParticipant.CancelCompile(Project, mReason);
+    Assert.AreEqual('FileVersion=1.0.0.0;Comments=main def5678', mFake.Options['VerInfo_Keys'], 'neuer Stand');
+    mParticipant.ProjectFinished(Project, True, 10);
+    Assert.AreEqual('FileVersion=1.0.0.0', mFake.Options['VerInfo_Keys']);
+  finally
+    mParticipant.Free;
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasSourceInfoParticipantTests.CancelKeepsTheNumberOfAFinishedBuild;
+var
+  mFake: TFake;
+  mParticipant: TAtlasSourceInfoParticipant;
+  mReason: string;
+begin
+  mFake := TFake.Create;
+  mParticipant := mFake.Participant;
+  try
+    mFake.Settings.Increment := True;
+    mFake.Options.Add('VerInfo_Build', '41');
+    mParticipant.CancelCompile(Project, mReason);
+    mParticipant.ProjectFinished(Project, True, 10);
+    mParticipant.CompileCancelled(Project, 'andere Prüfung');
+    Assert.AreEqual('42', mFake.Options['VerInfo_Build']);
+  finally
+    mParticipant.Free;
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasSourceInfoParticipantTests.CancelWithoutChangeWritesNothing;
+var
+  mFake: TFake;
+  mParticipant: TAtlasSourceInfoParticipant;
+  mReason: string;
+begin
+  mFake := TFake.Create;
+  mParticipant := mFake.Participant;
+  try
+    mParticipant.CancelCompile(Project, mReason);
+    mParticipant.CompileCancelled(Project, 'andere Prüfung');
+    Assert.AreEqual(0, Integer(mFake.Options.Count));
   finally
     mParticipant.Free;
     mFake.Free;

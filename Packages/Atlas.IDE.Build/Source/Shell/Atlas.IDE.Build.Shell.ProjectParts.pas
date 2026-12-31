@@ -67,7 +67,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Build.Shell.ScopedStart,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.RuntimeFiles,
@@ -85,15 +85,28 @@ uses
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.ObsoleteBranches;
 
-/// <summary>Teil ab Stufe Safe; AEnabled = nil: immer, sonst solange der Schalter an ist.</summary>
-function SafePart(const AName: string; const AEnabled: TFunc<Boolean>; const AStarted: TFunc<Boolean>;
-  const AStart, AStop: TProc): IAtlasFeaturePart;
+/// <summary>Bedingung ab Stufe Safe; AEnabled = nil: immer, sonst solange der Schalter an ist.</summary>
+function SafeWanted(const AEnabled: TFunc<Boolean>): TAtlasFeatureWanted;
 begin
-  Result := TAtlasFeaturePart.When(AName,
+  Result :=
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := (ALevel <> TAtlasSafeLevel.Minimal) and (not Assigned(AEnabled) or AEnabled());
-    end, AStarted, AStart, AStop);
+    end;
+end;
+
+/// <summary>Teil nach SafeWanted, der ohne den Server auskommt.</summary>
+function SafePart(const AName: string; const AEnabled: TFunc<Boolean>; const AStarted: TFunc<Boolean>;
+  const AStart, AStop: TProc): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.When(AName, SafeWanted(AEnabled), AStarted, AStart, AStop);
+end;
+
+/// <summary>Teil nach SafeWanted mit eigenem Scope unter AScope: Mit ihm enden seine Serverantworten.</summary>
+function ScopedPart(const AName: string; const AEnabled: TFunc<Boolean>; const AStarted: TFunc<Boolean>;
+  const AStart: TAtlasScopeStart; const AStop: TProc; const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasScopedPart.When(AName, SafeWanted(AEnabled), AStarted, AStart, AStop, AScope);
 end;
 
 /// <summary>Teile ohne Schalter: Befehle auf Abruf, teils mit einem Teilnehmer an den Compile-Ereignissen.</summary>
@@ -101,19 +114,19 @@ function PlainParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 begin
   Result := [
     // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Schalter nötig.
-    SafePart('ProjectOptions', nil, TAtlasBuildShellProjectOptions.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellProjectOptions.Start, AScope), TAtlasBuildShellProjectOptions.Stop),
+    ScopedPart('ProjectOptions', nil, TAtlasBuildShellProjectOptions.Started,
+      TAtlasBuildShellProjectOptions.Start, TAtlasBuildShellProjectOptions.Stop, AScope),
     // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
-    SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellProjectChanges.Start, AScope), TAtlasBuildShellProjectChanges.Stop),
+    ScopedPart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started,
+      TAtlasBuildShellProjectChanges.Start, TAtlasBuildShellProjectChanges.Stop, AScope),
     // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
     // build.runtimeFilesAfterRelease bei jedem Build.
-    SafePart('RuntimeFiles', nil, TAtlasBuildShellRuntimeFiles.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellRuntimeFiles.Start, AScope), TAtlasBuildShellRuntimeFiles.Stop),
+    ScopedPart('RuntimeFiles', nil, TAtlasBuildShellRuntimeFiles.Started,
+      TAtlasBuildShellRuntimeFiles.Start, TAtlasBuildShellRuntimeFiles.Stop, AScope),
     // Größe der exe nach Units (#559): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die
     // Einstellung build.analyzeExeSize bei jedem Build.
-    SafePart('ExeSize', nil, TAtlasBuildShellExeSize.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellExeSize.Start, AScope), TAtlasBuildShellExeSize.Stop),
+    ScopedPart('ExeSize', nil, TAtlasBuildShellExeSize.Started,
+      TAtlasBuildShellExeSize.Start, TAtlasBuildShellExeSize.Stop, AScope),
     // Design-Packages beim Bauen neu laden (#534): der Teilnehmer prüft die Einstellung build.reloadPackages bei
     // jedem Build.
     SafePart('PackageReload', nil, TAtlasBuildShellPackageReload.Started, TAtlasBuildShellPackageReload.Start,
@@ -125,21 +138,21 @@ function SwitchedParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePar
 begin
   Result := [
     // Fenster „Atlas Components“ (#3618): Stückliste des aktiven Projekts, solange build.componentsWindow an ist.
-    SafePart('Components',
+    ScopedPart('Components',
       function: Boolean
       begin
         Result := TAtlasBuildShellSettings.Current.BuildComponentsWindow;
       end, TAtlasBuildShellComponents.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellComponents.Start, AScope), TAtlasBuildShellComponents.Stop),
+      TAtlasBuildShellComponents.Start, TAtlasBuildShellComponents.Stop, AScope),
     // Optionssuche (#792): Befehl auf Abruf und Präfix „option:“ der Palette, solange dialogs.projectOptionsSearch an
     // ist; kein Zeitgeber, nur die Dienste.
-    SafePart('ProjectOptionSearch',
+    ScopedPart('ProjectOptionSearch',
       function: Boolean
       begin
         Result := TAtlasBuildShellSettings.Current.DialogsProjectOptionsSearch;
       end, TAtlasBuildShellProjectOptionSearch.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellProjectOptionSearch.Start, AScope),
-      TAtlasBuildShellProjectOptionSearch.Stop),
+      TAtlasBuildShellProjectOptionSearch.Start,
+      TAtlasBuildShellProjectOptionSearch.Stop, AScope),
     // Pfad-Editor (#781): zwei Befehle auf Abruf, solange dialogs.pathEditor an ist; kein Zeitgeber, nur die Dienste.
     SafePart('PathEditor',
       function: Boolean
@@ -149,21 +162,21 @@ begin
       TAtlasBuildShellPathEditor.Stop),
     // Suchpfad-Doktor (#2624): Befehl auf Abruf, solange build.searchPathDoctor an ist; kein Zeitgeber, nur die
     // Dienste.
-    SafePart('UnitSources',
+    ScopedPart('UnitSources',
       function: Boolean
       begin
         Result := TAtlasBuildShellSettings.Current.BuildSearchPathDoctor;
       end, TAtlasBuildShellUnitSources.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellUnitSources.Start, AScope), TAtlasBuildShellUnitSources.Stop),
+      TAtlasBuildShellUnitSources.Start, TAtlasBuildShellUnitSources.Stop, AScope),
     // Bedingte Symbole (#572): Befehl auf Abruf, solange build.conditionalSymbols an ist; kein Zeitgeber, nur die
     // Dienste.
-    SafePart('ConditionalSymbols',
+    ScopedPart('ConditionalSymbols',
       function: Boolean
       begin
         Result := TAtlasBuildShellSettings.Current.BuildConditionalSymbols;
       end, TAtlasBuildShellConditionalSymbols.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellConditionalSymbols.Start, AScope),
-      TAtlasBuildShellConditionalSymbols.Stop),
+      TAtlasBuildShellConditionalSymbols.Start,
+      TAtlasBuildShellConditionalSymbols.Stop, AScope),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean
@@ -172,12 +185,12 @@ begin
       end, TAtlasBuildShellVersionInfo.Started, TAtlasBuildShellVersionInfo.Start,
       TAtlasBuildShellVersionInfo.Stop),
     // Veraltete Versionszweige (#574): Befehl, solange build.obsoleteBranches an ist.
-    SafePart('ObsoleteBranches',
+    ScopedPart('ObsoleteBranches',
       function: Boolean
       begin
         Result := TAtlasBuildShellSettings.Current.BuildObsoleteBranches;
       end, TAtlasBuildShellObsoleteBranches.Started,
-      TAtlasScopedStart.Bind(TAtlasBuildShellObsoleteBranches.Start, AScope), TAtlasBuildShellObsoleteBranches.Stop)];
+      TAtlasBuildShellObsoleteBranches.Start, TAtlasBuildShellObsoleteBranches.Stop, AScope)];
 end;
 
 { TAtlasBuildShellProjectParts }
