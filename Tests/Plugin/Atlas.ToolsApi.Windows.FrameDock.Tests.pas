@@ -34,6 +34,9 @@ type
     procedure NewFrameIsRememberedAndReported;
     [Test]
     procedure OtherFramesAreIgnored;
+    /// <summary>Ohne Form gibt es nichts anzudocken und keine neue Form.</summary>
+    [Test]
+    procedure WithoutFormDockingDoesNothing;
     [Test]
     procedure HideKeepsTheFrame;
     [Test]
@@ -45,6 +48,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.Vcl.Diagnostics.PluginFrame;
 
 const
@@ -127,6 +131,16 @@ begin
   finally
     mFrame.Free;
   end;
+end;
+
+procedure TAtlasFrameDockTests.WithoutFormDockingDoesNothing;
+var
+  mCreated: Boolean;
+begin
+  FDock.DockTo(TAtlasActivitySide.Left);
+  Assert.IsNull(FDock.Form);
+  Assert.IsFalse(FDock.Show(mCreated));
+  Assert.IsFalse(mCreated);
 end;
 
 procedure TAtlasFrameDockTests.HideKeepsTheFrame;

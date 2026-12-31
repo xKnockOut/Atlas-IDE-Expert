@@ -40,8 +40,8 @@ const
 
 { TAtlasNotesGutterPainter }
 
-class procedure TAtlasNotesGutterPainter.PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+class procedure TAtlasNotesGutterPainter.PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mFold, mStep, mLineTop: Integer;
   mLine: TAtlasColor;

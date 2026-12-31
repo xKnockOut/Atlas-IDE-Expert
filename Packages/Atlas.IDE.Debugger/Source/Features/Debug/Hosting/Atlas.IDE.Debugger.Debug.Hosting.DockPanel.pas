@@ -1,5 +1,6 @@
 ﻿/// <summary>Gemeinsamer Gastgeber für andockbare Fenster des Debuggers.</summary>
-/// <remarks>Verankerbar über TAtlasFrameDock, das erst Show oder Prepare anlegt: So setzt der Besitzer vorher OnFrame. Inhalt ein Frame der übergebenen Klasse,
+/// <remarks>Verankerbar über TAtlasFrameDock, das erst Show oder Prepare anlegt: So setzt der Besitzer vorher OnFrame.
+/// Inhalt ein Frame der übergebenen Klasse,
 /// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn
 /// verdrahtet und füllt. Ein Objekt je Fenster; Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt
 /// einer weiteren Kopie der Fenster-Units.</remarks>
