@@ -7,7 +7,7 @@
 /// selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds auseinander), sofort, wenn keine Schnappschüsse
 /// gemerkt werden. Der Text nennt Dauer, Median und was sich seit dem letzten normalen Build geändert hat: geänderte,
 /// neue und entfernte Units oder einen Neubau durch Atlas. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Build.SlowBuild.Hosting.Service;
+unit Atlas.IDE.Build.SlowBuild.Providers.Notes;
 
 interface
 
@@ -18,7 +18,8 @@ uses
   Atlas.IDE.Build.SlowBuild.Contract;
 
 type
-  TAtlasSlowBuildNotes = class
+  /// <summary>Hinweis auf langsame Builds: hält Urteil und Änderungen, bis beides zusammenpasst.</summary>
+  TAtlasSlowBuildNotes = class(TInterfacedObject, IAtlasSlowBuildNotes)
   public const
     /// <summary>So weit dürfen der Build und das Merken seines Stands auseinanderliegen.</summary>
     cPairSeconds = 10;
@@ -43,9 +44,9 @@ type
   public
     /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasSlowBuildServices);
-    /// <summary>Ein Build war langsamer als der Median der Vergleichsbuilds.</summary>
+    /// <inheritdoc/>
     procedure Slow(const ABuild: TAtlasBuildRecord; const AVerdict: TAtlasSlowBuildVerdict);
-    /// <summary>Der Server nannte die Änderungen seit dem vorigen Stand.</summary>
+    /// <inheritdoc/>
     procedure Delta(const ADelta: TAtlasSlowBuildDelta);
     /// <summary>Was sich geändert hat, als Satzteil: „3 Unit(s) geändert (A.pas, B.pas, …), 1 neu“.</summary>
     class function CauseText(const AChanges: TArray<TAtlasSlowBuildChange>; AKnown: Boolean;
@@ -57,7 +58,7 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.Build.MessageReport,
-  Atlas.IDE.Build.SlowBuild.Hosting.Texts;
+  Atlas.IDE.Build.SlowBuild.Internals.Texts;
 
 const
   cInternalFix = 'internal-fix';

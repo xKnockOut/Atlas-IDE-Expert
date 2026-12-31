@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests;
+﻿unit Atlas.IDE.Build.SlowBuild.Providers.Notes.Tests;
 
 // Hinweis auf langsame Builds (#570): Der Hinweis erscheint, sobald Urteil und Quelltextänderungen desselben Builds da
 // sind, in beliebiger Reihenfolge; ohne Schnappschüsse sofort; mit Ursachen aus geänderten, neuen und entfernten Units.
@@ -53,7 +53,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.SlowBuild.Hosting.Service;
+  Atlas.IDE.Build.SlowBuild.Providers.Notes;
 
 function Change(AKind: TAtlasSlowBuildChangeKind; const AName: string): TAtlasSlowBuildChange;
 begin
@@ -127,71 +127,55 @@ end;
 
 procedure TAtlasSlowBuildNotesTests.HintWaitsForTheChangesWhenTheVerdictComesFirst;
 var
-  mNotes: TAtlasSlowBuildNotes;
+  mNotes: IAtlasSlowBuildNotes;
 begin
   mNotes := TAtlasSlowBuildNotes.Create(Services);
-  try
-    mNotes.Slow(Build, Verdict);
-    Assert.AreEqual(0, Integer(FMessages.Count));
-    mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.AreEqual('Atlas: Der Build von App dauerte 25,0 s, der Median der letzten 20 vergleichbaren Builds ' +
-      'liegt bei 10,0 s (250 %). Seit dem letzten Build: 1 Unit(s) geändert (Core.pas).', FMessages[0]);
-  finally
-    mNotes.Free;
-  end;
+  mNotes.Slow(Build, Verdict);
+  Assert.AreEqual(0, Integer(FMessages.Count));
+  mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.AreEqual('Atlas: Der Build von App dauerte 25,0 s, der Median der letzten 20 vergleichbaren Builds ' +
+    'liegt bei 10,0 s (250 %). Seit dem letzten Build: 1 Unit(s) geändert (Core.pas).', FMessages[0]);
 end;
 
 procedure TAtlasSlowBuildNotesTests.HintWaitsForTheVerdictWhenTheChangesComeFirst;
 var
-  mNotes: TAtlasSlowBuildNotes;
+  mNotes: IAtlasSlowBuildNotes;
 begin
   mNotes := TAtlasSlowBuildNotes.Create(Services);
-  try
-    mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
-    Assert.AreEqual(0, Integer(FMessages.Count));
-    mNotes.Slow(Build, Verdict);
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsTrue(Pos('Core.pas', FMessages[0]) > 0);
-  finally
-    mNotes.Free;
-  end;
+  mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
+  Assert.AreEqual(0, Integer(FMessages.Count));
+  mNotes.Slow(Build, Verdict);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('Core.pas', FMessages[0]) > 0);
 end;
 
 procedure TAtlasSlowBuildNotesTests.WithoutSnapshotsTheHintComesAtOnce;
 var
-  mNotes: TAtlasSlowBuildNotes;
+  mNotes: IAtlasSlowBuildNotes;
 begin
   FCauses := False;
   mNotes := TAtlasSlowBuildNotes.Create(Services);
-  try
-    mNotes.Slow(Build, Verdict);
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsFalse(Pos('Seit dem letzten Build', FMessages[0]) > 0);
-  finally
-    mNotes.Free;
-  end;
+  mNotes.Slow(Build, Verdict);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsFalse(Pos('Seit dem letzten Build', FMessages[0]) > 0);
 end;
 
 procedure TAtlasSlowBuildNotesTests.ChangesOfAnotherBuildAreNotPaired;
 var
-  mNotes: TAtlasSlowBuildNotes;
+  mNotes: IAtlasSlowBuildNotes;
   mOld: TAtlasSlowBuildDelta;
 begin
   mNotes := TAtlasSlowBuildNotes.Create(Services);
-  try
-    mOld := Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Alt.pas')]);
-    mOld.Time := Now - 1 / 24;
-    mNotes.Delta(mOld);
-    mNotes.Slow(Build, Verdict);
-    Assert.AreEqual(0, Integer(FMessages.Count), 'wartet auf die Änderungen des eigenen Builds');
-    mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Neu.pas')]));
-    Assert.AreEqual(1, Integer(FMessages.Count));
-    Assert.IsTrue(Pos('Neu.pas', FMessages[0]) > 0);
-    Assert.IsFalse(Pos('Alt.pas', FMessages[0]) > 0);
-  finally
-    mNotes.Free;
-  end;
+  mOld := Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Alt.pas')]);
+  mOld.Time := Now - 1 / 24;
+  mNotes.Delta(mOld);
+  mNotes.Slow(Build, Verdict);
+  Assert.AreEqual(0, Integer(FMessages.Count), 'wartet auf die Änderungen des eigenen Builds');
+  mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Neu.pas')]));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('Neu.pas', FMessages[0]) > 0);
+  Assert.IsFalse(Pos('Alt.pas', FMessages[0]) > 0);
 end;
 
 procedure TAtlasSlowBuildNotesTests.NoChangeNamesOptionsAndEnvironment;
@@ -206,16 +190,12 @@ end;
 
 procedure TAtlasSlowBuildNotesTests.RebuildByAtlasIsNamed;
 var
-  mNotes: TAtlasSlowBuildNotes;
+  mNotes: IAtlasSlowBuildNotes;
 begin
   mNotes := TAtlasSlowBuildNotes.Create(Services);
-  try
-    mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
-    mNotes.Slow(Build('internal-fix'), Verdict);
-    Assert.IsTrue(Pos('Neubau durch Atlas', FMessages[0]) > 0);
-  finally
-    mNotes.Free;
-  end;
+  mNotes.Delta(Delta(True, [Change(TAtlasSlowBuildChangeKind.Changed, 'Core.pas')]));
+  mNotes.Slow(Build('internal-fix'), Verdict);
+  Assert.IsTrue(Pos('Neubau durch Atlas', FMessages[0]) > 0);
 end;
 
 procedure TAtlasSlowBuildNotesTests.CauseTextCountsChangedAddedAndRemovedUnits;

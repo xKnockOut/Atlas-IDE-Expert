@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests;
+﻿unit Atlas.IDE.Build.SlowBuild.Internals.Texts.Tests;
 
 // Texte: Build-Dauer im Blick behalten (#570). Jede Id in beiden Sprachen, gleiche Platzhalter; die Sprache
 // folgt Base.
@@ -24,7 +24,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Build.SlowBuild.Hosting.Texts;
+  Atlas.IDE.Build.SlowBuild.Internals.Texts;
 
 { TAtlasSlowBuildTextsTests }
 

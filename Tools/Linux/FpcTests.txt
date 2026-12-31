@@ -2094,8 +2094,8 @@ Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
-Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests
-Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests
+Atlas.IDE.Build.SlowBuild.Internals.Texts.Tests
+Atlas.IDE.Build.SlowBuild.Providers.Notes.Tests
 Atlas.IDE.Build.Rebuild.Internals.Texts.Tests
 Atlas.IDE.Build.Rebuild.Internals.Advice.Tests
 Atlas.IDE.Build.Rebuild.Adapters.Participant.Tests

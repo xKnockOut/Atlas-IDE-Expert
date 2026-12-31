@@ -1,6 +1,6 @@
 ﻿/// <summary>Hinweis auf langsame Builds in der IDE: hält den Ablauf, solange der Meldungsverlauf läuft.</summary>
 /// <remarks>
-/// Hinweis auf langsame Builds (#570) in der IDE: hält den Ablauf (Atlas.IDE.Build.SlowBuild.Hosting.Service), solange
+/// Hinweis auf langsame Builds (#570) in der IDE: hält den Ablauf (Atlas.IDE.Build.SlowBuild.Providers.Notes), solange
 /// der Meldungsverlauf läuft (Shell.Messages startet und stoppt ihn mit), und nimmt zwei Meldungen entgegen: das Urteil
 /// des Verlaufs (Hint) und die Quelltextänderungen aus dem Merken des Stands (Delta, Shell.Snapshots). Nur im
 /// Hauptthread.</remarks>
@@ -37,10 +37,10 @@ uses
   Atlas.IDE.Build.Messages.Hosting.Texts,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.SlowBuild.Contract,
-  Atlas.IDE.Build.SlowBuild.Hosting.Service;
+  Atlas.IDE.Build.SlowBuild.Providers.Notes;
 
 var
-  GNotes: TAtlasSlowBuildNotes;
+  GNotes: IAtlasSlowBuildNotes;
 
 function Services: TAtlasSlowBuildServices;
 begin
@@ -67,7 +67,7 @@ end;
 
 class procedure TAtlasBuildShellSlowBuild.Stop;
 begin
-  FreeAndNil(GNotes);
+  GNotes := nil;
 end;
 
 class function TAtlasBuildShellSlowBuild.Percent: Integer;
