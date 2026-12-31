@@ -20,7 +20,7 @@
 /// - Ende der Sitzung: abhängige Haltepunkte wieder an, wie der Benutzer sie
 ///   gesetzt hat.
 /// - Regeln liegen in %LOCALAPPDATA%\Atlas\breakpoint-rules.json und ziehen
-///   mit, wenn #841 einen Haltepunkt verschiebt (Moved). Bestand, Zählung und
+///   mit, wenn ein Haltepunkt umzieht (Moved, gemeldet von TAtlasIdeBreakpoints). Bestand, Zählung und
 ///   Scharfschaltung führt IAtlasBreakpointRuleSession.
 /// Ein Teil der Feature-Tabelle. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
@@ -47,6 +47,7 @@ type
     end;
   private const
     cAtlasFolder = 'Atlas';
+    cMoveHandler = 'BreakpointRules';
   private class var
     FListener: IAtlasDebugListener;
     FMessage: TAtlasMessageSink;
@@ -75,6 +76,8 @@ type
     /// <summary>Routinen des Stapels von AThread (die des Halts zuerst); False, wenn er nicht lesbar ist.
     /// </summary>
     class function ReadRoutines(const AThread: IOTAThread; out ARoutines: TArray<string>): Boolean; static;
+    /// <summary>Haltepunkt umgezogen (#841, #4570): Regeln ziehen mit.</summary>
+    class procedure Moved(const AFileName: string; AFromLine, AToLine: Integer); static;
     /// <summary>Sitzung zu Ende: abhängige Haltepunkte wieder einschalten, Zustände vergessen.</summary>
     class procedure SessionEnded; static;
   public
@@ -89,8 +92,6 @@ type
     class function Enabled: Boolean; static;
     /// <summary>Befehl „Haltepunkt-Regeln …“.</summary>
     class procedure Edit; static;
-    /// <summary>Haltepunkt verschoben (#841): Regeln ziehen mit.</summary>
-    class procedure Moved(const AFileName: string; AFromLine, AToLine: Integer); static;
     /// <summary>Regel des Haltepunkts an AFileName/ALine (ab 0); False ohne (für das Haltepunktfenster #863).
     /// </summary>
     class function RuleAt(const AFileName: string; ALine: Integer; out ARule: TAtlasBreakpointRule): Boolean;
@@ -318,6 +319,7 @@ begin
     FRules := TAtlasDebugBreakpointRulesSlot.Get.NewSession(TPath.Combine(TAppData.Local, cAtlasFolder));
     FRules.Load;
     FListener := TListener.Create;
+    TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, Moved);
     TAtlasIdeDebugSession.AddListener(FListener);
     TAtlasIdeDebugSession.Start;
   end;
@@ -327,6 +329,7 @@ class procedure TAtlasIdeBreakpointRules.Release;
 begin
   if FListener <> nil then
   begin
+    TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, nil);
     TAtlasIdeDebugSession.RemoveListener(FListener);
     // Abhängige Haltepunkte nicht ausgeschaltet zurücklassen.
     SessionEnded;

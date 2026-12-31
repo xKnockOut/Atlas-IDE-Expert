@@ -169,8 +169,24 @@ begin
 end;
 
 procedure TAtlasBreakpointRuleSession.Move(const AFileName: string; AFromLine, AToLine: Integer);
+var
+  mFrom, mTo: string;
+  mState: TAtlasRuleState;
+  mOccupied: Boolean;
 begin
+  mOccupied := TAtlasBreakpointRules.IndexOf(FRules, AFileName, AToLine) >= 0;
   TAtlasBreakpointRules.Moved(FRules, AFileName, AFromLine, AToLine);
+  // Treffer und Scharfschaltung hängen an der Zeile; eine Regel am Ziel behält ihren Zustand.
+  mFrom := TAtlasBreakpointRules.Key(AFileName, AFromLine);
+  mTo := TAtlasBreakpointRules.Key(AFileName, AToLine);
+  if (mFrom <> mTo) and FStates.TryGetValue(mFrom, mState) then
+  begin
+    FStates.Remove(mFrom);
+    if not mOccupied then
+    begin
+      FStates.AddOrSetValue(mTo, mState);
+    end;
+  end;
 end;
 
 function TAtlasBreakpointRuleSession.StateOf(const ARule: TAtlasBreakpointRule): TAtlasRuleState;

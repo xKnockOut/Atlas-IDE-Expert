@@ -51,6 +51,10 @@ type
     /// nicht.</summary>
     [Test]
     procedure DroppedTriggerReleasesBreakpoint;
+    /// <summary>Verschieben während der Sitzung: Treffer zählen weiter; eine Regel am Ziel bleibt die einzige
+    /// (#4570).</summary>
+    [Test]
+    procedure MoveKeepsHitsAndTargetRule;
   end;
 
 implementation
@@ -289,6 +293,31 @@ begin
   Assert.IsFalse(FSession.Releases(mRule, mRule), 'Auslöser bleibt');
   FSession.EndSession;
   Assert.IsFalse(FSession.Releases(mRule, mOther), 'Sitzung zu Ende');
+end;
+
+procedure TAtlasBreakpointRuleSessionTests.MoveKeepsHitsAndTargetRule;
+var
+  mRule, mOther: TAtlasBreakpointRule;
+  mWarn: Boolean;
+begin
+  mRule := Default(TAtlasBreakpointRule);
+  mRule.FileName := cKunde;
+  mRule.Line := 5;
+  mRule.Hit := TAtlasHitMode.Exactly;
+  mRule.HitCount := 2;
+  FSession.Put(mRule);
+  Assert.IsTrue(FSession.Decide(mRule, MainThread, mWarn) = TAtlasRuleDecision.Continue);
+  FSession.Move(cKunde, 5, 9);
+  Assert.IsTrue(FSession.RuleAt(cKunde, 9, mRule));
+  Assert.IsTrue(FSession.Decide(mRule, MainThread, mWarn) = TAtlasRuleDecision.Stop, 'zweiter Treffer');
+  mOther := mRule;
+  mOther.Line := 12;
+  mOther.HitCount := 7;
+  FSession.Put(mOther);
+  FSession.Move(cKunde, 9, 12);
+  Assert.AreEqual(1, Integer(Length(FSession.Rules)));
+  Assert.IsTrue(FSession.RuleAt(cKunde, 12, mRule));
+  Assert.AreEqual(7, mRule.HitCount, 'die Regel am Ziel bleibt');
 end;
 
 initialization

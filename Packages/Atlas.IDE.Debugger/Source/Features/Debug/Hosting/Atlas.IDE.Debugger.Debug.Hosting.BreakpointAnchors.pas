@@ -96,7 +96,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
@@ -231,8 +230,6 @@ begin
       Continue;
     end;
     Inc(Result);
-    // Regeln (#864) hängen an der Zeile: mitziehen.
-    TAtlasIdeBreakpointRules.Moved(mMove.FileName, mMove.FromLine, mMove.ToLine);
     if ARelocate then
     begin
       Relocate(mMove.FileName, mMove.FromLine, mMove.ToLine);
@@ -282,7 +279,6 @@ begin
   Result := TAtlasIdeBreakpoints.MoveTo(mBreakpoint, AOrphan.Suggestion) <> nil;
   if Result then
   begin
-    TAtlasIdeBreakpointRules.Moved(AOrphan.Item.FileName, AOrphan.Item.Line, AOrphan.Suggestion);
     Relocate(AOrphan.Item.FileName, AOrphan.Item.Line, AOrphan.Suggestion);
   end;
 end;
