@@ -75,6 +75,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Layout,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,
@@ -319,11 +320,12 @@ begin
         FContext.Messages.Say(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewNoTracker));
         Exit;
       end;
-      // Das aktuelle Issue vorwählen, wenn es zum selben Tracker gehört.
+      // Das aktuelle Issue vorwählen, wenn es zum selben Projekt desselben Trackers gehört: Eine Nummer wie „#12“ gibt
+      // es in jedem Repository.
       mKey := '';
       mData := FContext.Actions.ViewOf(FContext.Selection.CurrentProject);
       if mData.Active.Active and
-        SameText(FContext.TargetOf(FContext.Selection.CurrentProject).Provider, mTarget.Provider) then
+        TAtlasNewIssuePlan.SameTracker(FContext.TargetOf(FContext.Selection.CurrentProject), mTarget) then
       begin
         mKey := mData.Active.Key;
       end;
