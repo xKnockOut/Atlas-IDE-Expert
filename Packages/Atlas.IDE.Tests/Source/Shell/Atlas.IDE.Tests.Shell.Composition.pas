@@ -94,7 +94,7 @@ uses
   Atlas.IDE.Tests.Testing.Adapters.Profile,
   Atlas.IDE.Tests.Shell.Commands,
   Atlas.IDE.Tests.Shell.Explorer,
-  Atlas.IDE.Tests.Shell.GutterMarks,
+  Atlas.IDE.Tests.Adapters.GutterMarks,
   Atlas.IDE.Tests.Shell.Menus,
   Atlas.IDE.Tests.Shell.Services,
   Atlas.IDE.Tests.Shell.SettingsParts;

@@ -16,11 +16,11 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.IDE.Bookmarks.Marks.Contract.Services;
 
@@ -30,6 +30,10 @@ type
   private
     /// <summary>Dienst der Notizen.</summary>
     FNotes: IAtlasNotes;
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     /// <summary>ANotes: Dienst der Notizen.</summary>
     constructor Create(const ANotes: IAtlasNotes);
@@ -40,8 +44,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
     function TipCode(const AFileName: string; ALine: Integer): Boolean; override;
   end;
@@ -51,6 +53,10 @@ type
   private
     /// <summary>Dienst der benannten Lesezeichen.</summary>
     FBookmarks: IAtlasBookmarks;
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     /// <summary>ABookmarks: Dienst der benannten Lesezeichen.</summary>
     constructor Create(const ABookmarks: IAtlasBookmarks);
@@ -61,8 +67,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
     function TipCode(const AFileName: string; ALine: Integer): Boolean; override;
   end;
@@ -116,8 +120,8 @@ begin
   Result := FNotes.MarkAt(AFileName, ALine, ALineText, AHasText);
 end;
 
-procedure TAtlasNotesGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasNotesGutterLayer.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 begin
   TAtlasNotesGutterPainter.PaintIcon(ACanvas, AIcon, AColors, ABack);
 end;
@@ -175,8 +179,8 @@ begin
   Result := FBookmarks.MarkAt(AFileName, ALine, ALineText, AHasText);
 end;
 
-procedure TAtlasBookmarksGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasBookmarksGutterLayer.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 begin
   TAtlasBookmarksGutterPainter.PaintIcon(ACanvas, AIcon, AColors, ABack);
 end;

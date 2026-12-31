@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValues,

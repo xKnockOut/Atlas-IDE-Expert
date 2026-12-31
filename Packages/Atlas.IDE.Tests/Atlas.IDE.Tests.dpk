@@ -239,7 +239,7 @@ contains
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.BreakingSearch.pas',
   Atlas.IDE.Tests.Testing.Contract.Explorer in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas',
   Atlas.IDE.Tests.Testing.Contract.Marks in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas',
-  Atlas.IDE.Tests.Shell.GutterMarks in 'Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas',
+  Atlas.IDE.Tests.Adapters.GutterMarks in 'Source\Adapters\Atlas.IDE.Tests.Adapters.GutterMarks.pas',
   Atlas.IDE.Tests.Testing.Contract.Lens in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Lens.pas',
   Atlas.IDE.Tests.Testing.Contract.Host in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Host.pas',
   Atlas.IDE.Tests.Testing.Contract.Service in 'Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Service.pas',

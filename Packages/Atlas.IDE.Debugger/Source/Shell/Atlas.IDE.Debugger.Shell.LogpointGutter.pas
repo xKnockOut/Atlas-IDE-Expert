@@ -12,15 +12,19 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
   TAtlasIdeLogpointGutter = class(TAtlasGutterLayer)
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;
@@ -29,8 +33,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
   end;
 
@@ -82,19 +84,16 @@ begin
   Result := TAtlasIdeLogpoints.TryMark(AFileName, ALine, mMark);
 end;
 
-procedure TAtlasIdeLogpointGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasIdeLogpointGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mMiddle: TPoint;
 begin
   // Raute; die Farbe für „aus“ kennt die Schicht hier nicht, deshalb zeichnet sie immer im Akzent.
   mMiddle := AIcon.CenterPoint;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(AColors.Accent, ABack, cFillShare));
-  ACanvas.Pen.Color := TColor(AColors.Accent);
-  ACanvas.Pen.Width := 1;
-  ACanvas.Polygon([Point(mMiddle.X, AIcon.Top), Point(AIcon.Right - 1, mMiddle.Y), Point(mMiddle.X, AIcon.Bottom - 1),
-    Point(AIcon.Left, mMiddle.Y)]);
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(mMiddle.X, AIcon.Top), TPoint.Create(AIcon.Right - 1, mMiddle.Y),
+    TPoint.Create(mMiddle.X, AIcon.Bottom - 1), TPoint.Create(AIcon.Left, mMiddle.Y)),
+    TAtlasColorMath.Mix(AColors.Accent, ABack, cFillShare), AColors.Accent);
 end;
 
 function TAtlasIdeLogpointGutter.TipText(const AFileName: string; ALine: Integer;

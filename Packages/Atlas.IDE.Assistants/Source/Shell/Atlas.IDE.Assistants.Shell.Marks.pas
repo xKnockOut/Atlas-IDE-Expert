@@ -26,6 +26,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.IDE.Assistants.Adapters.EditMarkSaves,
   Atlas.IDE.Assistants.Shell.EditMarks,

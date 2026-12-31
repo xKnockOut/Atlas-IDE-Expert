@@ -11,11 +11,11 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
@@ -27,6 +27,10 @@ type
     /// <summary>Anzahl und Zustand der Marke aus dem letzten MarkAt; PaintIcon folgt unmittelbar.</summary>
     FCount: Integer;
     FAllFrozen: Boolean;
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;
@@ -35,8 +39,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>; override;
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer); override;
@@ -127,13 +129,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugThreadsGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasIdeDebugThreadsGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mFill: TAtlasColor;
   mText: string;
-  mOldFont: TFont;
-  mSize: TSize;
 begin
   // Plakette mit der Zahl der Threads, im Akzent; grau, wenn alle eingefroren sind.
   if FAllFrozen then
@@ -144,30 +144,13 @@ begin
   begin
     mFill := AColors.Accent;
   end;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(mFill);
-  ACanvas.Pen.Color := TColor(TAtlasColorMath.Mix(mFill, ABack, cBorderMix));
-  ACanvas.Pen.Width := 1;
-  ACanvas.RoundRect(AIcon.Left, AIcon.Top, AIcon.Right, AIcon.Bottom, cCorner, cCorner);
+  ACanvas.Badge(AIcon, cCorner, mFill, TAtlasColorMath.Mix(mFill, ABack, cBorderMix));
   mText := IntToStr(Min(FCount, cMaxShown));
   if FCount > cMaxShown then
   begin
     mText := mText + '+';
   end;
-  mOldFont := TFont.Create;
-  try
-    mOldFont.Assign(ACanvas.Font);
-    ACanvas.Font.Height := -Max(cMinFont, AIcon.Height - cFontInset);
-    ACanvas.Font.Style := [fsBold];
-    ACanvas.Font.Color := TColor(ABack);
-    ACanvas.Brush.Style := bsClear;
-    mSize := ACanvas.TextExtent(mText);
-    ACanvas.TextOut(AIcon.Left + (AIcon.Width - mSize.cx) div 2, AIcon.Top + (AIcon.Height - mSize.cy) div 2,
-      mText);
-  finally
-    ACanvas.Font.Assign(mOldFont);
-    mOldFont.Free;
-  end;
+  ACanvas.Caption(AIcon, mText, Max(cMinFont, AIcon.Height - cFontInset), ABack);
 end;
 
 function TAtlasIdeDebugThreadsGutter.TipText(const AFileName: string; ALine: Integer;

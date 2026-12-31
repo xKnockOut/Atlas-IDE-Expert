@@ -75,7 +75,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Deadlocks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch,
-  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Shell.Settings,

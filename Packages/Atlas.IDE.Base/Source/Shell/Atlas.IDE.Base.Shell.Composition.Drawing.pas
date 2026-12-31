@@ -59,6 +59,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.ToolsApi.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.ToolsApi.Problems.Service,
