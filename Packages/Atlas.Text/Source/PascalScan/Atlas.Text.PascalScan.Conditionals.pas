@@ -8,8 +8,8 @@
 /// ({$IFDEF MSWINDOWS} begin … end; {$ELSE} begin … end; {$ENDIF}), geriet der
 /// Aufbau durcheinander und der Methodenwechsel fand ab dort keine Routine mehr.
 /// $IF versteht Defined(X), Declared(X), CompilerVersion, RTLVersion, Zahlen,
-/// Vergleiche, not, and, or und Klammern; Unbekanntes gilt als wahr, $IFOPT als
-/// falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
+/// Vergleiche, not, and, or und Klammern; Unbekanntes zählt als 1, ist allein
+/// stehend also wahr, $IFOPT als falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
 /// Reine Logik ohne VCL und OTA; die Symbole bringt der Aufrufer mit
 /// (TTextDefines.Predefined und die Defines des Projekts).
 /// </remarks>

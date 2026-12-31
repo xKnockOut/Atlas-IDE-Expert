@@ -83,7 +83,7 @@ uses
   Atlas.Plugin.Diagnostics.ModuleLoad,
   Atlas.Plugin.Diagnostics.ModuleLoadView,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Vcl.Diagnostics.ModulePage,
+  Atlas.Vcl.Diagnostics.Internals.ModulePage,
   Atlas.Vcl.Diagnostics.PluginParts,
   Atlas.Vcl.Diagnostics.PluginFrame;
 

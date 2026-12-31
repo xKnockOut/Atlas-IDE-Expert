@@ -36,7 +36,7 @@ type
     class function Cached(AVariant: TAtlasSymbolVariant; ALogicalSize, APixelsPerInch: Integer): TWICImage; static;
     /// <summary>32-Bit-DIB mit vormultipliziertem Alpha; 0 ohne Ressource. Der Empfänger besitzt das Handle.</summary>
     class function Bitmap(AVariant: TAtlasSymbolVariant; ALogicalSize, APixelsPerInch: Integer): HBITMAP; static;
-    /// <summary>Beide Varianten in allen Größen (LightName, DarkName).</summary>
+    /// <summary>Beide Varianten in allen Größen (cLightName, cDarkName).</summary>
     class function Collection(AOwner: TComponent): TImageCollection; static;
     /// <summary>Fenstersymbol aus der ICO-Ressource (alle Größen); Aufrufer gibt es frei.</summary>
     class function Icon(AVariant: TAtlasSymbolVariant): TIcon; static;

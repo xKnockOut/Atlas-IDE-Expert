@@ -78,7 +78,7 @@ uses
   Atlas.IDE.Assistants.Ai.Internals.Texts;
 
 const
-  /// <summary>Zeitlimit einer Anfrage, wenn der Anbieter keins aus den Einstellungen hat.</summary>
+  /// <summary>Festes Zeitlimit einer Anfrage; es geht dem aus den Einstellungen vor.</summary>
   cTimeoutMs = 60000;
 
 function ResultWith(AStatus: TAtlasAiTextStatus; const AError: string): TAtlasAiTextResult;

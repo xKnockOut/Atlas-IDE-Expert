@@ -8,7 +8,8 @@ unit Atlas.IDE.Help.DocBrowser.Hosting.History;
 interface
 
 uses
-  Atlas.IDE.Help.DocBrowser.Contract;
+  Atlas.IDE.Help.DocBrowser.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasDocHistory = class
@@ -30,11 +31,13 @@ type
     function GoBack(out AAddress: TAtlasDocAddress): Boolean;
     /// <summary>Eine Seite vor; False am Ende.</summary>
     function GoForward(out AAddress: TAtlasDocAddress): Boolean;
-    /// <summary>Aktuelle Seite; leer ohne.</summary>
+    /// <summary>Aktuelle Seite (für Tests); leer ohne.</summary>
+    [TestSeam]
     function Current: TAtlasDocAddress;
     /// <summary>Verwirft alle Einträge (neuer Baum).</summary>
     procedure Clear;
-    /// <summary>Anzahl der Einträge, höchstens cMaxEntries.</summary>
+    /// <summary>Anzahl der Einträge, höchstens cMaxEntries (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
   end;
 

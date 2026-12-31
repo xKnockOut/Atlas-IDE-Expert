@@ -95,7 +95,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling,
-  Atlas.Vcl.Controls.ListView.Groups,
+  Atlas.Vcl.Controls.Internals.ListViewGroups,
   Atlas.Vcl.Controls.ListView.Rows;
 
 type

@@ -4,7 +4,8 @@
 /// Zurückgenommen wird genau der geänderte Block, als ein Rückgängig-Schritt im Editorpuffer und nur, wenn er dort
 /// noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); nicht offene Dateien öffnet erst das Zurücknehmen,
 /// bis dahin gilt der Plan gegen den Text, den die IDE kennt. War der Puffer vorher gespeichert, wird danach
-/// gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit nur über TAtlasAccessServices.</remarks>
+/// gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit über TAtlasAccessServices, nur das
+/// Öffnen einer Datei über TAtlasIdeNavigation.</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.LogActions;
 
 interface
@@ -25,7 +26,7 @@ type
     /// geändert.</summary>
     function CurrentText(const AFileName: string; out AText: string; out AModified: Boolean): Boolean;
   public
-    /// <summary>ALog gehört der Composition und lebt länger; ARevertName: Name des Rückgängig-Schritts; ARevertDone:
+    /// <summary>ALog gehört TAtlasAccessParts und lebt länger; ARevertName: Name des Rückgängig-Schritts; ARevertDone:
     /// Meldung nach dem Zurücknehmen mit %s für den Dateinamen.</summary>
     constructor Create(ALog: TAtlasAssistantsLog; const AServices: TAtlasAccessServices;
       const ARevertName, ARevertDone: string);

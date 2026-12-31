@@ -59,8 +59,8 @@ type
     /// <summary>Anzeige der Fragen anlegen, falls es sie noch nicht gibt.</summary>
     procedure EnsureView;
   public
-    /// <summary>AActivity: Pause für KI-Assistenten; ALog: KI-Protokoll, darf nil sein; beide gehören der
-    /// Composition und leben länger als der Eingang. ANewView legt das Fenster an, AStatusItem setzt das
+    /// <summary>AActivity: Pause für KI-Assistenten; ALog: KI-Protokoll, darf nil sein; beide gehören
+    /// TAtlasAccessParts und leben länger als der Eingang. ANewView legt das Fenster an, AStatusItem setzt das
     /// Statusfeld.</summary>
     constructor Create(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog;
       const ANewView: TAtlasQuestionViewFactory; const AStatusItem: TAtlasAccessStatusItem);

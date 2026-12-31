@@ -1,8 +1,8 @@
 ﻿/// <summary>Branch-Namen ohne VCL, Open Tools API und Netz: Gültigkeit nach git check-ref-format und Basen eines neuen
 /// Branchs (#1455).</summary>
 /// <remarks>
-/// Liegt in Base, weil „Branch anlegen“ (#1288, Versionsverwaltung) beides braucht, auch ohne das Modul Tracker;
-/// „Beginnen“ (#765) im Tracker nutzt dieselben Regeln.
+/// Gemeinsam für „Branch anlegen“ (#1288, Versionsverwaltung) und „Beginnen“ (#765, Tracker), damit beide Module ohne
+/// einander auskommen.
 /// - Basen (#1286): issues.branchBase, sonst der Hauptbranch des Projekts
 ///   (vcs.projects bzw. Abschnitt vcs der .atlas), sonst geraten (Git main,
 ///   dann master; SVN trunk).</remarks>

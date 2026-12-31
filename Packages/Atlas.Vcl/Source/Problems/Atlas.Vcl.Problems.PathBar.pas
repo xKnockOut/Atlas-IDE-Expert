@@ -3,7 +3,7 @@
 /// Leiste des Wegs zu einem Datenflussbefund (#2574) im Editorfenster: links „Schritt n von m“ und die Beschriftung
 /// des Schritts, rechts ◀ (voriger Schritt), ▶ (nächster) und ✕ (ausblenden). Gezeichnet wie die übrigen
 /// Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
-/// Atlas.ToolsApi.Problems.PathBarHost.</remarks>
+/// Atlas.ToolsApi.Problems.Internals.PathBarHost.</remarks>
 unit Atlas.Vcl.Problems.PathBar;
 
 interface

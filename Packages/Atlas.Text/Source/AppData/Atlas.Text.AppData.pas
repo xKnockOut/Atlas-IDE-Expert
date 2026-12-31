@@ -11,6 +11,9 @@ unit Atlas.Text.AppData;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TAppData = class
   public
@@ -18,9 +21,10 @@ type
     class function Local: string; static;
     /// <summary>%APPDATA%; ohne die Variable der absolute Rückfall (siehe Kopf der Unit).</summary>
     class function Roaming: string; static;
-    /// <summary>AValue, wenn nicht leer (unverändert); sonst der erste absolute Eintrag aus AFallbacks (leere und
-    /// relative zählen nicht), ohne ihn der Temp-Ordner ohne Trenner am Ende. Das Ergebnis ist ohne AValue immer
-    /// absolut.</summary>
+    /// <summary>AValue, wenn nicht leer (unverändert; für Tests); sonst der erste absolute Eintrag aus AFallbacks
+    /// (leere und relative zählen nicht), ohne ihn der Temp-Ordner ohne Trenner am Ende. Das Ergebnis ist ohne AValue
+    /// immer absolut.</summary>
+    [TestSeam]
     class function Choose(const AValue: string; const AFallbacks: array of string): string; static;
   end;
 

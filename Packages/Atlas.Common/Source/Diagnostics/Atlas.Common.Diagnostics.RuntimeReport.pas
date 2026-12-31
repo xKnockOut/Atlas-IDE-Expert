@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Text.MapFile,
-  Atlas.Text.PeImage,
+  Atlas.Text.MapFile.PeImage,
   Atlas.Common.Diagnostics.Contract,
   Atlas.Text.LeakReport,
   Atlas.Text.CrashReport;

@@ -19,7 +19,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Projects.Contract;
+  Atlas.Common.Projects.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TDelphiInstallation = class(TInterfacedObject, ILibraryPathProvider)
@@ -39,7 +40,8 @@ type
   public
     /// <summary>Installierte Versionen (z. B. "37.0"), aufsteigend sortiert.</summary>
     class function Versions: TArray<string>; static;
-    /// <summary>Neueste Installation oder nil, wenn keine gefunden wurde.</summary>
+    /// <summary>Neueste Installation oder nil, wenn keine gefunden wurde (für Tests).</summary>
+    [TestSeam]
     class function Latest: ILibraryPathProvider; static;
     /// <summary>EProjectError, wenn die Version nicht installiert ist.</summary>
     constructor Create(const AVersion: string);

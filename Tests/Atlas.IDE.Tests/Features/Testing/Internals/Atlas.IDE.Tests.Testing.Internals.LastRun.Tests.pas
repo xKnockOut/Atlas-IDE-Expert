@@ -29,7 +29,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Text.TestResults,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.IDE.Tests.Testing.Internals.Log,
   Atlas.IDE.Tests.Testing.Internals.LastRun;
 

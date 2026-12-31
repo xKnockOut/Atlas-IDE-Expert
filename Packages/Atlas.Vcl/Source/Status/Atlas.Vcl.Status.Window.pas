@@ -27,7 +27,8 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Status.Contract,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasStatusWindow = class(TAtlasPopupForm)
@@ -78,9 +79,11 @@ type
     procedure ShowAbove(const AAnchor: TPoint);
     /// <summary>Gezeigte Zeilen.</summary>
     property Items: TArray<IAtlasStatusItem> read FItems;
-    /// <summary>Zum Testen: die Knöpfe.</summary>
+    /// <summary>Knopf „Protokoll öffnen“ (für Tests).</summary>
+    [TestSeam]
     property LogButton: TButton read FLogButton;
-    /// <summary>Knopf zum Neustart des Servers.</summary>
+    /// <summary>Knopf zum Neustart des Servers (für Tests).</summary>
+    [TestSeam]
     property RestartButton: TButton read FRestartButton;
     /// <summary>Aktionen; laufen nach dem Schließen des Fensters.</summary>
     property OnOpenLog: TProc read FOnOpenLog write FOnOpenLog;

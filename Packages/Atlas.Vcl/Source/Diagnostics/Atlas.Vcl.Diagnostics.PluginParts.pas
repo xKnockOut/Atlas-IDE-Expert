@@ -31,7 +31,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.PluginTimings,
-  Atlas.Vcl.Diagnostics.Grid,
+  Atlas.Vcl.Diagnostics.Internals.Grid,
   Atlas.Plugin.Diagnostics.Strings;
 
 type

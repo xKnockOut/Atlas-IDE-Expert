@@ -21,8 +21,8 @@
 /// Zeilen und Spalten sind 1-basiert, Info-Meldungen bleiben weg.
 /// Gegenstück im MCP-Server: Mcp.Internals.IdeBuilds. Die Gründe einer
 /// Ablehnung kommen in der Sprache der Oberfläche als TAtlasBuildInboxTexts
-/// herein (#1458; Core kennt die Texttabellen nicht).
-/// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
+/// herein (#1458), so bleibt das Protokoll ohne Sprachtabelle testbar.
+/// Finden, Übernehmen und Antworten teilt er mit den anderen Eingängen
 /// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Internals.Inbox).</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.BuildInbox;
 
@@ -33,7 +33,8 @@ uses
   System.JSON,
   Atlas.Plugin.Build.Events,
   Atlas.Text.AssistantOrigin.Contract,
-  Atlas.Plugin.Build.Contract.Requests;
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Gründe, aus denen ein Auftrag nicht lesbar ist, in der Sprache der Oberfläche.</summary>
@@ -57,10 +58,11 @@ type
     class function ParseRequest(const AText: string; const ATexts: TAtlasBuildInboxTexts;
       out ARequest: TAtlasBuildRequest; out AReason: string): Boolean; static;
     /// <summary>Übernimmt den Auftrag AFileName und liest ihn. False, wenn ihn schon jemand hat (AReason = '') oder
-    /// er unlesbar ist (dann ist er mit Grund beantwortet).</summary>
+    /// er unlesbar ist (dann ist er mit Grund beantwortet). Ohne den Assistenten (für Tests).</summary>
+    [TestSeam]
     class function Take(const AFileName: string; const ATexts: TAtlasBuildInboxTexts;
       out ARequest: TAtlasBuildRequest; out AReason: string): Boolean; overload; static;
-    /// <summary>Wie oben, dazu der Assistent des Auftrags (#2616; leer bei älteren Servern).</summary>
+    /// <summary>Wie Take ohne AOrigin, dazu der Assistent des Auftrags (#2616; leer bei älteren Servern).</summary>
     class function Take(const AFileName: string; const ATexts: TAtlasBuildInboxTexts;
       out ARequest: TAtlasBuildRequest; out AOrigin: TAtlasAssistantOrigin; out AReason: string): Boolean; overload;
       static;

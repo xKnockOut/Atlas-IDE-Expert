@@ -10,7 +10,7 @@
 ///   und unter dem Fenster des Editorfensters liegt. Verglichen wird über die
 ///   Fenster von Windows, nicht über Parent der VCL: Der eingebettete Designer
 ///   hängt das Formular nicht als VCL-Kind ein, GetParentForm der Wurzel ist
-///   das Formular selbst (Fehler der ersten Fassung). Im Code-Reiter ist die
+///   das Formular selbst. Im Code-Reiter ist die
 ///   Designfläche verborgen und damit auch die Wurzel.
 /// - Datenmodul (Wurzel ohne Fenster): Der aktuelle Editor des aktuellen
 ///   Moduls (IOTAModuleServices.CurrentModule.CurrentEditor) ist der
