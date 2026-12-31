@@ -37,6 +37,13 @@ type
     procedure GrantLetsExactlyOneBuildRun;
     [Test]
     procedure RemembersVersionAfterSuccess;
+    /// <summary>#4569: Bricht ein anderer Teilnehmer den geprüften Release-Build ab, gilt der nächste Debug-Build
+    /// nicht als Release.</summary>
+    [Test]
+    procedure CancelledReleaseIsForgotten;
+    /// <summary>#4569: Ebenso, wenn der Release-Build ohne Ende und ohne Abbruch-Meldung blieb.</summary>
+    [Test]
+    procedure DebugBuildForgetsAnUnfinishedRelease;
     [Test]
     procedure DebugBuildIsNotRead;
     /// <summary>build.gateByBranch (#2634): Dieselbe Stufe wie bei der Prüfung vor dem Compile; der Bericht nennt
@@ -235,7 +242,72 @@ begin
   end;
 end;
 
+type
+  /// <summary>Teilnehmer nach dem Wächter, der jeden Build abbricht, solange Active gilt.</summary>
+  TCancelling = class(TAtlasCompileParticipant)
+  public
+    Active: Boolean;
+    function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
+  end;
+
+function TCancelling.CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+begin
+  AReason := 'andere Prüfung';
+  Result := Active;
+end;
+
+/// <summary>Was der Wächter nach einem geprüften, nicht beendeten Release-Build und einem erfolgreichen Debug-Build
+/// merkt. ACancelled: Ein anderer Teilnehmer bricht den Release-Build ab.</summary>
+function RememberedAfterDebug(ACancelled: Boolean): string;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mOther: TCancelling;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Gate := 'block';
+    mEvents := mRun.Make;
+    try
+      mOther := TCancelling.Create;
+      mOther.Active := ACancelled;
+      mEvents.Add(mOther);
+      Assert.AreEqual(ACancelled, mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+      Assert.AreEqual('passed: ', mRun.Reported);
+      mOther.Active := False;
+      if ACancelled then
+      begin
+        // Ohne neue Prüfung: Schon die Meldung des Abbruchs muss den Build vergessen.
+        mEvents.ProjectStarted(Project('Debug', TAtlasCompileKind.Build));
+      end
+      else
+      begin
+        Assert.IsFalse(mEvents.BeforeCompile(Project('Debug', TAtlasCompileKind.Build), False, mReason));
+        mEvents.ProjectStarted(Project('Debug', TAtlasCompileKind.Build));
+      end;
+      mEvents.ProjectFinished('C:\P\Kasse.dproj', True);
+      Result := mRun.Remembered;
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
 { TAtlasReleaseGuardParticipantTests }
+
+procedure TAtlasReleaseGuardParticipantTests.CancelledReleaseIsForgotten;
+begin
+  Assert.AreEqual('', RememberedAfterDebug(True));
+end;
+
+procedure TAtlasReleaseGuardParticipantTests.DebugBuildForgetsAnUnfinishedRelease;
+begin
+  Assert.AreEqual('', RememberedAfterDebug(False));
+end;
 
 procedure TAtlasReleaseGuardParticipantTests.GateBlocksBuild;
 var

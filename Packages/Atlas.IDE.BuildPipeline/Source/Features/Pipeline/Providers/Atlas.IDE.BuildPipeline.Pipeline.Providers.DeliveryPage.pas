@@ -308,10 +308,12 @@ begin
   end;
 end;
 
-/// <summary>Nur ein Hinweis, kein Verstoß: eine unveränderte Version, ein Programm ohne DPI-Unterstützung.</summary>
-function IsHint(AIssue: TAtlasReleaseIssue): Boolean;
+/// <summary>Nur ein Hinweis, kein Verstoß: eine unveränderte Version, ein Programm ohne DPI-Unterstützung und alles,
+/// was der Wächter nie blockiert (keine Antwort zur Stückliste oder zu Schwachstellen, #4569).</summary>
+function IsHint(const AFinding: TAtlasReleaseFinding): Boolean;
 begin
-  Result := AIssue in [TAtlasReleaseIssue.VersionUnchanged, TAtlasReleaseIssue.DpiUnaware];
+  Result := (AFinding.Issue in [TAtlasReleaseIssue.VersionUnchanged, TAtlasReleaseIssue.DpiUnaware]) or
+    (Length(TAtlasReleaseGuard.Blocking([AFinding])) = 0);
 end;
 
 /// <summary>Ampel nach Zahl der Befunde und Zahl der Hinweise darunter: ohne Befund grün, nur Hinweise gelb, sonst
@@ -345,7 +347,7 @@ begin
     if PointOf(mFinding.Issue) = APoint then
     begin
       Inc(mCount);
-      Inc(mHints, Ord(IsHint(mFinding.Issue)));
+      Inc(mHints, Ord(IsHint(mFinding)));
     end;
   end;
   Result := Row(APoint, LightOf(mCount, mHints), mCount, '');

@@ -45,6 +45,12 @@ type
     procedure VersionFindingsStayInTheVersionRow;
     [Test]
     procedure UnchangedVersionIsYellow;
+    /// <summary>#4569: Keine Antwort zur Stückliste oder zu Schwachstellen hält den Build nie an: gelb.</summary>
+    [Test]
+    procedure UncheckedBillOfMaterialsIsYellow;
+    /// <summary>#4569: Verstöße der Stückliste bleiben rot, auch neben einem Hinweis.</summary>
+    [Test]
+    procedure SbomViolationsStayRed;
     [Test]
     procedure DpiUnawareIsAManifestFinding;
     [Test]
@@ -126,6 +132,13 @@ function FindingOf(AIssue: TAtlasReleaseIssue): TAtlasReleaseFinding;
 begin
   Result := Default(TAtlasReleaseFinding);
   Result.Issue := AIssue;
+end;
+
+/// <summary>Befund der Stückliste der Art AKind.</summary>
+function SbomFinding(AKind: TAtlasReleaseSbomKind): TAtlasReleaseFinding;
+begin
+  Result := FindingOf(TAtlasReleaseIssue.Sbom);
+  Result.SbomKind := AKind;
 end;
 
 function RowOf(const ARows: TAtlasDeliveryRows; APoint: TAtlasDeliveryPoint): TAtlasDeliveryRow;
@@ -278,6 +291,31 @@ begin
   mInput.Release := [FindingOf(TAtlasReleaseIssue.VersionUnchanged)];
   Assert.AreEqual(Ord(TAtlasDeliveryLight.Yellow),
     Ord(RowOf(Page.Evaluate(mInput), TAtlasDeliveryPoint.Version).Light));
+end;
+
+procedure TAtlasDeliveryPageTests.UncheckedBillOfMaterialsIsYellow;
+var
+  mInput: TAtlasDeliveryPageInput;
+  mRow: TAtlasDeliveryRow;
+begin
+  mInput := Everything;
+  mInput.Release := [SbomFinding(TAtlasReleaseSbomKind.NotChecked)];
+  mRow := RowOf(Page.Evaluate(mInput), TAtlasDeliveryPoint.Release);
+  Assert.AreEqual(Ord(TAtlasDeliveryLight.Yellow), Ord(mRow.Light), 'NotChecked');
+  Assert.AreEqual(1, Integer(mRow.Count));
+  mInput.Release := [SbomFinding(TAtlasReleaseSbomKind.VulnerabilitiesUnchecked)];
+  mRow := RowOf(Page.Evaluate(mInput), TAtlasDeliveryPoint.Release);
+  Assert.AreEqual(Ord(TAtlasDeliveryLight.Yellow), Ord(mRow.Light), 'VulnerabilitiesUnchecked');
+end;
+
+procedure TAtlasDeliveryPageTests.SbomViolationsStayRed;
+var
+  mInput: TAtlasDeliveryPageInput;
+begin
+  mInput := Everything;
+  mInput.Release := [SbomFinding(TAtlasReleaseSbomKind.NotChecked), SbomFinding(TAtlasReleaseSbomKind.LicenseDenied)];
+  Assert.AreEqual(Ord(TAtlasDeliveryLight.Red),
+    Ord(RowOf(Page.Evaluate(mInput), TAtlasDeliveryPoint.Release).Light));
 end;
 
 procedure TAtlasDeliveryPageTests.DpiUnawareIsAManifestFinding;

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Build.Tasks.Providers.Process.Tests;
 
 // Tests für den Prozess einer Projektaufgabe mit echten Batchdateien (#4364): Was cmd.exe aus einer Befehlszeile
-// macht, zeigt nur cmd.exe selbst. Läuft nur unter Windows.
+// macht, zeigt nur cmd.exe selbst. Dazu das Zeitlimit bei endloser Ausgabe (#4557). Läuft nur unter Windows.
 
 interface
 
@@ -37,6 +37,9 @@ type
     /// <summary>Freie Befehlszeile für cmd: Ein &amp; aus einem Dateinamen startet sie nicht.</summary>
     [Test]
     procedure InsertedAmpersandInAShellLineIsRefused;
+    /// <summary>#4557: Das Zeitlimit beendet auch eine Batchdatei, die ohne Pause schreibt.</summary>
+    [Test]
+    procedure TimeoutEndsEndlessOutput;
   end;
 
 implementation
@@ -163,6 +166,20 @@ begin
   mResult := RunTask(mTask, mLines);
   Assert.AreEqual<TAtlasTaskOutcome>(TAtlasTaskOutcome.StartFailed, mResult.Outcome);
   Assert.AreEqual('', mLines);
+end;
+
+procedure TAtlasTaskProcessTests.TimeoutEndsEndlessOutput;
+const
+  cLoop = '@echo off'#13#10':again'#13#10'echo x'#13#10'goto again'#13#10;
+var
+  mTask: TAtlasTaskDefinition;
+  mLines: string;
+begin
+  TFile.WriteAllText(TPath.Combine(FFolder, 'loop.cmd'), cLoop, TEncoding.ASCII);
+  mTask := Task('loop.cmd', nil);
+  mTask.TimeoutSec := 1;
+  Assert.AreEqual<TAtlasTaskOutcome>(TAtlasTaskOutcome.TimedOut, RunTask(mTask, mLines).Outcome);
+  Assert.StartsWith('x|', mLines);
 end;
 
 initialization
