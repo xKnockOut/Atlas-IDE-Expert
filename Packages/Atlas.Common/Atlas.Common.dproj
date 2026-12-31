@@ -144,7 +144,6 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Options.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalSymbols.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalOverview.pas"/>
-        <DCCReference Include="Source\Projects\Atlas.Common.Projects.ObsoleteBranches.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalReport.pas"/>
         <DCCReference Include="Source\CodeActions\Atlas.Common.CodeActions.Contract.pas"/>
         <DCCReference Include="Source\CodeActions\Atlas.Common.CodeActions.Json.pas"/>
@@ -311,9 +310,6 @@
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Contract.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Scanner.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Report.pas"/>
-        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Contract.pas"/>
-        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Files.pas"/>
-        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Report.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas"/>
         <DCCReference Include="Source\DocBrowser\Atlas.Common.DocBrowser.Model.pas"/>
@@ -392,10 +388,6 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Report.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.pas"/>
-        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.pas"/>
-        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Companions.pas"/>
-        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Roles.pas"/>
-        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Batch.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.SymbolPath.Search.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.SymbolPath.Request.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.SymbolPath.Nodes.pas"/>
@@ -438,7 +430,6 @@
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Text.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Commits.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Service.pas"/>
-        <DCCReference Include="Source\History\Atlas.Common.History.Report.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TypeComments.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TypeTexts.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ClassBodies.pas"/>
@@ -645,7 +636,7 @@
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Settings.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.SettingsEdits.pas"/>
         <DCCReference Include="Source\History\Internals\Atlas.Common.History.Internals.CoChange.Settings.pas"/>
-        <DCCReference Include="Source\History\Internals\Atlas.Common.History.Internals.Keys.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.Keys.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.Settings.pas"/>
         <DCCReference Include="Source\Configuration\Sections\Atlas.Common.Configuration.Sections.General.pas"/>
         <DCCReference Include="Source\Configuration\Sections\Atlas.Common.Configuration.Sections.Rules.pas"/>
@@ -705,23 +696,9 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LocalVariables.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Contract.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Ides.pas"/>
-        <DCCReference Include="Source\Updates\Atlas.Common.Updates.KnownPackages.pas"/>
-        <DCCReference Include="Source\Updates\Internals\Atlas.Common.Updates.Internals.Selection.pas"/>
-        <DCCReference Include="Source\Updates\Internals\Atlas.Common.Updates.Internals.Archive.pas"/>
-        <DCCReference Include="Source\Updates\Internals\Atlas.Common.Updates.Internals.SourceBuild.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.ManifestSignature.pas"/>
-        <DCCReference Include="Source\Updates\Atlas.Common.Updates.Prepare.pas"/>
-        <DCCReference Include="Source\Updates\Internals\Atlas.Common.Updates.Internals.FileSwap.pas"/>
-        <DCCReference Include="Source\Updates\Atlas.Common.Updates.Apply.pas"/>
         <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Servers.pas"/>
         <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.StatusPage.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Assistants.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Settings.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Texts.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Commands.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Results.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Runs.pas"/>
-        <DCCReference Include="Source\Monitor\Atlas.Common.Monitor.Targets.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

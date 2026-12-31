@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Monitor.Settings,
+  Monitor.Hosting.Settings,
   Atlas.Windows.Monitor.System,
   Core.Bootstrap,
   Monitor.Hosting.MainForm,

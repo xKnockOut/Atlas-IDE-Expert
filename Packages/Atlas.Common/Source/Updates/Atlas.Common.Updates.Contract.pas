@@ -4,7 +4,7 @@
 /// Framework-Feature "Updates" (#1519), Contract: alles, was AtlasUpdate.exe vom
 /// System braucht (Registry des Benutzers, Dateien, laufende Prozesse,
 /// Prüfsummen und Signaturen, Netz, ZIP, Compiler), als Schnittstellen. Die
-/// Logik in Atlas.Common.Updates.* kennt weder Windows noch Netz und ist so
+/// Logik in Update.Internals.* kennt weder Windows noch Netz und ist so
 /// mit Attrappen testbar; die echten Umsetzungen stehen in
 /// Atlas.Windows.Updates.Adapters.*. Pfade sind Windows-Pfade.</remarks>
 unit Atlas.Common.Updates.Contract;
@@ -93,7 +93,7 @@ type
     Valid: Boolean;
     /// <summary>Name des Herausgebers aus dem Zertifikat; '' ohne Signatur. Zur Anzeige: Gleiche Namen kann jedes
     /// Zertifikat tragen. Einzige Prüfung über den Namen sind die mitgelieferten Dateien anderer Hersteller
-    /// (cForeignFiles in Atlas.Common.Updates.Prepare).</summary>
+    /// (cForeignFiles in Update.Internals.Prepare).</summary>
     Subject: string;
     /// <summary>SHA-256 des öffentlichen Schlüssels des Herausgebers (64 kleine Hexziffern); '' ohne Signatur.
     /// Daran wird der Herausgeber erkannt; ein erneuertes Zertifikat mit demselben Schlüssel bleibt gleich.

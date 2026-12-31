@@ -614,14 +614,14 @@ begin
   if (mMainSource <> '') and AContext.Host.ReadFile(mMainSource, mMainText) then
   begin
     if not TProjectFileEdits.UsesEntryEdit(mMainText, AName,
-      TTestUnits.RelativePath(TProjectPaths.DirectoryOf(mMainSource), AFileName), '', mEdit) then
+      TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(mMainSource), AFileName), '', mEdit) then
     begin
       Exit(cTexts[TProjectCommandsText.HasNoUsesOrContains].Fmt([ExtractFileName(mMainSource), AName]));
     end;
     AFiles := AFiles + [TSlashFile.Create(mMainSource, TTextChanges.Apply(mMainText, TArray<TTextEdit>.Create(mEdit)), False)];
   end;
   if TUnitTemplates.ProjectEdit(AProject.Text,
-    TTestUnits.RelativePath(TProjectPaths.DirectoryOf(AProject.Info.FileName), AFileName), '', TFormKind.Form,
+    TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(AProject.Info.FileName), AFileName), '', TFormKind.Form,
     False, mEdit) then
   begin
     AFiles := AFiles + [TSlashFile.Create(AProject.Info.FileName, TTextChanges.Apply(AProject.Text, TArray<TTextEdit>.Create(mEdit)), False)];
@@ -1008,7 +1008,7 @@ begin
   begin
     Exit;
   end;
-  mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(ATarget.TestProgram), ATarget.FileName);
+  mRelative := TProjectPaths.RelativePath(TProjectPaths.DirectoryOf(ATarget.TestProgram), ATarget.FileName);
   if AContext.Host.ReadFile(ATarget.TestProgram, mMainText) and
     TProjectFileEdits.UsesEntryEdit(mMainText, ATarget.UnitName, mRelative, '', mEdit) then
   begin

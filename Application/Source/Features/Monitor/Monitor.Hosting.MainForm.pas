@@ -7,7 +7,7 @@
 /// Warnung bei laufendem Profil-Lauf, Protokoll öffnen), dem Reiter „KI-Assistenten“ (Aufrufstatistik der
 /// MCP-Prozesse, Monitor.Hosting.AssistantsPage, #2611) und Symbol im Infobereich mit Zustandspunkt (ruht, arbeitet,
 /// hängt) und Kontextmenü. Die Liste kommt alle 2 s neu aus TServerStatusFile.List; Regeln und Texte stehen in
-/// Atlas.Common.Monitor.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich schließt das Kreuz nur das
+/// Monitor.Hosting.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich schließt das Kreuz nur das
 /// Fenster (Knopf in der Taskleiste nur bei offenem oder minimiertem Fenster); „Beenden“ beendet das Programm. Ohne
 /// Symbol beendet das Schließen das Programm.</remarks>
 unit Monitor.Hosting.MainForm;
@@ -28,7 +28,7 @@ uses
   Vcl.Menus,
   Atlas.Common.Diagnostics.StatusFile,
   Atlas.Common.Monitor.Servers,
-  Atlas.Common.Monitor.Settings,
+  Monitor.Hosting.Settings,
   Monitor.Hosting.AssistantsPage,
   Monitor.Hosting.CheckPage;
 
@@ -164,7 +164,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Monitor.Texts,
+  Monitor.Hosting.Texts,
   Atlas.Windows.Monitor.System,
   Atlas.Text.AppData;
 

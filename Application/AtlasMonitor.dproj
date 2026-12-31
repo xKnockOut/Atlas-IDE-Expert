@@ -72,6 +72,13 @@
         <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.CheckPage.pas"/>
         <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.ReportPage.pas"/>
         <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.AssistantsPage.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Assistants.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Commands.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Results.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Runs.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Settings.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Targets.pas"/>
+        <DCCReference Include="Source\Features\Monitor\Monitor.Hosting.Texts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

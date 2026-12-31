@@ -1505,6 +1505,15 @@
         <DCCReference Include="Source\Framework\Framework.Server.pas"/>
         <DCCReference Include="Source\Framework\Framework.WorkspaceFolders.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.UnitSplit.Batch.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.UnitSplit.Roles.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SplitUnit.Clients.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SplitUnit.Companions.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.HistoryReport.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Notes.Types.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Notes.Files.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Notes.Report.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.ObsoleteBranches.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

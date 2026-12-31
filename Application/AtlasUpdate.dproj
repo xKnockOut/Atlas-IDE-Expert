@@ -68,6 +68,14 @@
         <DCCReference Include="Source\Features\Update\Update.Contract.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Update.Console.pas"/>
         <DCCReference Include="Source\Features\Update\Update.Providers.Installer.pas"/>
+        <DCCReference Include="Source\Features\Update\Update.Providers.Runs.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.Apply.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.Prepare.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.KnownPackages.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.Archive.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.FileSwap.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.Selection.pas"/>
+        <DCCReference Include="Source\Features\Update\Internals\Update.Internals.SourceBuild.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

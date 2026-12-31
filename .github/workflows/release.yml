@@ -140,7 +140,7 @@ jobs:
           SIGN_CERT_PASSWORD: ${{ secrets.SIGN_CERT_PASSWORD }}
         run: |
           # Bestandteile anderer Hersteller behalten deren Signatur; AtlasUpdate kennt ihre Herausgeber (cForeignFiles in
-          # Atlas.Common.Updates.Prepare, #4373) und lehnte ein Paket mit einer anderen oder ohne Signatur ab.
+          # Update.Internals.Prepare, #4373) und lehnte ein Paket mit einer anderen oder ohne Signatur ab.
           $foreign = @{ 'Output\Win64\Release\Bin\WebView2Loader.dll' = 'Microsoft Corporation' }
           foreach ($file in $foreign.Keys | Where-Object { Test-Path $_ }) {
             $signature = Get-AuthenticodeSignature $file

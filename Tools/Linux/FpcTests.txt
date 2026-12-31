@@ -1872,7 +1872,6 @@ Atlas.Common.Todos.Scanner.Tests
 Update.Internals.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
 Update.Internals.Prepare.Tests
-Atlas.Common.Updates.Tests
 Atlas.Windows.Updates.Adapters.Builder.Tests
 
 # Plugin-Kern
@@ -3514,3 +3513,11 @@ Atlas.Common.JsonRpc.Internals.BufferedTransport.Tests
 Lsp.Internals.SymbolPathJson.Tests
 Mcp.Internals.SymbolPathText.Tests
 Atlas.IDE.Base.Core.Session.WorkSignal.Tests
+Atlas.Common.Projects.Paths.Tests
+Atlas.Common.Updates.Ides.Tests
+Update.Providers.Runs.Tests
+Update.Internals.Archive.Tests
+Update.Internals.FileSwap.Tests
+Update.Internals.KnownPackages.Tests
+Update.Internals.Selection.Tests
+Update.Internals.SourceBuild.Tests

@@ -99,15 +99,6 @@
       "routine": "TAffectedRun.ReadUses",
       "context": "1f4182da",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Updates/Atlas.Common.Updates.KnownPackages.pas",
-      "rule": "linear-lookup-in-loop",
-      "fingerprint": "8c7f7b8d",
-      "count": 1,
-      "routine": "Ordered",
-      "context": "5778b42a",
-      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     }
   ]
 }

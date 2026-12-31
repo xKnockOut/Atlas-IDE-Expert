@@ -7,7 +7,7 @@
 /// Text des Befehls; HTML-Seiten zeigt der Reiter „Bericht“. Je Ziel startet ein unsichtbarer Kindprozess
 /// (TMonitorChildProcess), einer nach dem anderen; Abbrechen beendet ihn, beim Schließen läuft keiner weiter. Den
 /// Fortschritt liest der Reiter aus der Statusdatei des Kindprozesses (#1901). Regeln, Aufrufe und Ergebnisse stehen
-/// in Atlas.Common.Monitor.*.</remarks>
+/// in den übrigen Units Monitor.Hosting.*.</remarks>
 unit Monitor.Hosting.CheckPage;
 
 interface
@@ -21,9 +21,9 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Common.Monitor.Commands,
-  Atlas.Common.Monitor.Targets,
-  Atlas.Common.Monitor.Runs,
+  Monitor.Hosting.Commands,
+  Monitor.Hosting.Targets,
+  Monitor.Hosting.Runs,
   Atlas.Windows.Monitor.ChildProcess,
   Monitor.Hosting.CheckOptions,
   Monitor.Hosting.ReportPage;
@@ -221,8 +221,8 @@ uses
   Vcl.Clipbrd,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Diagnostics.StatusFile,
-  Atlas.Common.Monitor.Results,
-  Atlas.Common.Monitor.Texts,
+  Monitor.Hosting.Results,
+  Monitor.Hosting.Texts,
   Atlas.Windows.Monitor.System,
   Atlas.Text.Files,
   Atlas.Text.PathKeys;

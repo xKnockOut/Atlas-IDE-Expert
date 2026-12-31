@@ -1458,7 +1458,16 @@ uses
   Framework.Server in 'Source\Framework\Framework.Server.pas',
   Framework.WorkspaceFolders in 'Source\Framework\Framework.WorkspaceFolders.pas',
   Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
-  Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';
+  Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas',
+  Mcp.Internals.UnitSplit.Batch in 'Source\Features\Mcp\Internals\Mcp.Internals.UnitSplit.Batch.pas',
+  Mcp.Internals.UnitSplit.Roles in 'Source\Features\Mcp\Internals\Mcp.Internals.UnitSplit.Roles.pas',
+  Editing.Internals.SplitUnit.Clients in 'Source\Features\Editing\Internals\Editing.Internals.SplitUnit.Clients.pas',
+  Editing.Internals.SplitUnit.Companions in 'Source\Features\Editing\Internals\Editing.Internals.SplitUnit.Companions.pas',
+  Mcp.Internals.HistoryReport in 'Source\Features\Mcp\Internals\Mcp.Internals.HistoryReport.pas',
+  Mcp.Internals.Notes.Types in 'Source\Features\Mcp\Internals\Mcp.Internals.Notes.Types.pas',
+  Mcp.Internals.Notes.Files in 'Source\Features\Mcp\Internals\Mcp.Internals.Notes.Files.pas',
+  Mcp.Internals.Notes.Report in 'Source\Features\Mcp\Internals\Mcp.Internals.Notes.Report.pas',
+  Editing.Internals.ObsoleteBranches in 'Source\Features\Editing\Internals\Editing.Internals.ObsoleteBranches.pas';
 
 // Atlas-Symbol (#751) als Programmsymbol (MAINICON).
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Icon.res'}

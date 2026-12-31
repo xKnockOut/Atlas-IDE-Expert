@@ -189,6 +189,15 @@
       "routine": "TChangedLinesRequest.Handle",
       "context": "ed95161b",
       "reason": "Signatur des Anfrage-Handlers ist vorgegeben (Abbruch-Token aller Handler) (#119)"
+    },
+    {
+      "path": "Source/Features/Update/Internals/Update.Internals.KnownPackages.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "8c7f7b8d",
+      "count": 1,
+      "routine": "Ordered",
+      "context": "5778b42a",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     }
   ]
 }
