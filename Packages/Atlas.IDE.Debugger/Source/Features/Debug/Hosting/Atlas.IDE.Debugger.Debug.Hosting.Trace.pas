@@ -97,6 +97,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Menus,
+  ToolsAPI,
   Atlas.ToolsApi.Commands.IdeActions,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
