@@ -7,101 +7,38 @@
 ///   wenn alle Zeilen beider Bereiche hinzugefügt sind, geändert, wenn mindestens eine hinzugefügt oder geändert ist
 ///   oder innerhalb gelöscht wurde. Ein Typ trägt die Marke für alles in seinem Bereich und die Rümpfe seiner
 ///   Mitglieder.
-/// - Gelöschte Zeilen im Bereich eines Typs außerhalb seiner Mitglieder zählen beim innersten Typ; Rows hängt dafür
-///   nach seinen eigenen Mitgliedern die Zeile „Zeilen gelöscht (n)“ an. Löschungen zwischen Rümpfen im
-///   implementation-Teil gehören zu keinem Eintrag.
+/// - Gelöschte Zeilen im Bereich eines Typs außerhalb seiner Mitglieder zählen beim innersten Typ.
+///   Löschungen zwischen Rümpfen im implementation-Teil gehören zu keinem Eintrag.
 /// - Grenzt eine Löschung an eine geänderte Zeile, meldet der Vergleich einen geänderten Block mit mehr früheren als
 ///   neuen Zeilen. Was zu viel ist, zählt ebenso beim Typ, außer der Block liegt ganz in einem mehrzeiligen Mitglied.
 /// - Aligned rückt die Blöcke vorher an die Grenzen der Methoden: Ein Zeilenvergleich darf eine neue Methode auch
 ///   vom „end;“ der Methode darüber bis zu ihrem „begin“ melden, dann wären beide geändert statt eine neu. Dasselbe
 ///   gilt, wenn er sie mit einer geänderten Zeile davor zu einem Block verbindet.
-/// - TAtlasOutlineChangeFollower fragt den Vergleich im Takt der Gliederung, weil es keine Meldung über einen neuen
-///   gibt, und sagt, wann er sich geändert hat.
 /// - Own nennt die Treffer für den Filter „Nur geänderte“: bei Typen nur, was nicht schon ein Mitglied zeigt.</remarks>
-unit Atlas.IDE.Editor.Outline.Hosting.ChangePlan;
+unit Atlas.IDE.Editor.Outline.Internals.ChangePlan;
 
 interface
 
 uses
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
+  Atlas.Plugin.Outline.Contract,
+  Atlas.IDE.Editor.Outline.Contract.Changes;
 
 type
-  /// <summary>Änderungen einer Gliederung, je Knoten; alle Felder leer ohne Vergleichsstand.</summary>
-  TAtlasOutlineChangeSet = record
-    /// <summary>Punkt vor dem Namen.</summary>
-    Marks: TArray<TAtlasOutlineChange>;
-    /// <summary>Selbst geändert: Treffer des Filters „Nur geänderte“.</summary>
-    Own: TArray<Boolean>;
-    /// <summary>Je Typ: gelöschte Zeilen außerhalb seiner Mitglieder; sonst 0.</summary>
-    Deleted: TArray<Integer>;
-  end;
-
-  /// <summary>Zuordnung der geänderten Zeilen zu den Einträgen der Gliederung und ihre Zeilen in der Liste.</summary>
-  TAtlasOutlineChangePlan = class
+  /// <summary>Rechnung der geänderten Mitglieder; ohne Zustand.</summary>
+  TAtlasOutlineChangePlan = class(TInterfacedObject, IAtlasOutlineChangePlan)
   public
-    /// <summary>AChanges mit hinzugefügten und gelöschten Blöcken so weit unten, wie derselbe Vergleich es zulässt;
-    /// ein geänderter Block gibt dabei seine überzähligen Zeilen ab, wenn sie sich verschieben lassen. ALines sind
-    /// die Zeilen des Puffers.</summary>
-    class function Aligned(const AChanges: TAtlasLineChangeList; const ALines: TArray<string>):
-      TAtlasLineChangeList; static;
-    /// <summary>Änderungen AChanges (Zeilen des Puffers) auf die Knoten ANodes verteilt.</summary>
-    class function Build(const ANodes: TAtlasOutlineNodes; const AChanges: TAtlasLineChangeList):
-      TAtlasOutlineChangeSet; static;
-    /// <summary>Trägt die Marken aus ASet in die Einträge der Zeilen ARows ein; Verweise und Zeilen ohne Knoten
-    /// bleiben ohne Punkt.</summary>
-    class procedure Mark(const ARows: TArray<TAtlasOutlineRow>; const ASet: TAtlasOutlineChangeSet); static;
-    /// <summary>ARows mit Marken und den Zeilen „Zeilen gelöscht (n)“ unter ihren Typen; deren Beschreibungen kommen
-    /// zu AExtras dazu.</summary>
-    class function Rows(const ARows: TArray<TAtlasOutlineRow>; const ASet: TAtlasOutlineChangeSet;
-      var AExtras: TAtlasOutlineExtraRows): TArray<TAtlasOutlineRow>; static;
-    /// <summary>Zeigt die Liste mit beiden Ständen dieselben Zeilen, höchstens mit anderen Punkten? AOnlyChanged: Der
-    /// Filter „Nur geänderte“ gilt.</summary>
-    class function SameRows(const ALeft, ARight: TAtlasOutlineChangeSet; AOnlyChanged: Boolean): Boolean; static;
-  end;
-
-  /// <summary>Letzter Vergleichsstand der gezeigten Datei; leer (Default) ohne.</summary>
-  TAtlasOutlineChangeFollower = record
-  private
-    FFileName: string;
-    FKnown: Boolean;
-    /// <summary>Änderungen, wie zuletzt geliefert; nur zum Vergleich mit dem nächsten Takt.</summary>
-    FDelivered: TAtlasLineChangeList;
-    /// <summary>Text, an dem FChanges ausgerichtet ist.</summary>
-    FText: string;
-    FChanges: TAtlasLineChangeList;
-    /// <summary>Im letzten Takt fehlten die Änderungen zum ersten Mal.</summary>
-    FGone: Boolean;
-    /// <summary>Vergisst den Stand; True, wenn es einen gab.</summary>
-    function Forget: Boolean;
-    /// <summary>Übernimmt AKnown und die gelieferten Änderungen ADelivered für den Text AText mit den Zeilen
-    /// ALines.</summary>
-    procedure Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList; const AText: string;
-      const ALines: TArray<string>);
-  public
-    /// <summary>Ein Takt: fragt ASource nach dem Vergleich zu AFileName; AText ist der Text, zu dem die Knoten gehören.
-    /// True, wenn sich der Stand geändert hat. Ohne ASource (Marken aus) und bei einer anderen Datei verfällt der
-    /// alte sofort. Leere und fehlende Änderungen gelten erst beim zweiten Takt in Folge, weil der Vergleich beim
-    /// Laden der Vergleichsbasis kurz leer ist; Änderungen zu einem Text mit anderer Zeilenzahl warten. Ein neuer
-    /// Text richtet auch dieselben Änderungen neu aus: Der Vergleich ist oft vor den Knoten fertig.</summary>
-    function Follow(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
-    /// <summary>Gibt es einen Vergleich, auch ohne Unterschied?</summary>
-    property Known: Boolean read FKnown;
-    /// <summary>Änderungen für TAtlasOutlineChangePlan.Build (Aligned).</summary>
-    property Changes: TAtlasLineChangeList read FChanges;
+    /// <inheritdoc/>
+    function Aligned(const AChanges: TAtlasLineChangeList; const ALines: TArray<string>): TAtlasLineChangeList;
+    /// <inheritdoc/>
+    function Build(const ANodes: TAtlasOutlineNodes; const AChanges: TAtlasLineChangeList): TAtlasOutlineChangeSet;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.Math,
-  System.Generics.Collections,
-  Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
-  Atlas.IDE.Editor.Outline.Hosting.Texts;
+  Atlas.Plugin.Outline.Model;
 
 const
   /// <summary>Zeile bzw. Fuge ohne umgebenden Typ oder innerhalb eines Mitglieds.</summary>
@@ -122,7 +59,7 @@ type
     /// <summary>Summen über die ersten ACount Zeilen; Änderungen dahinter entfallen.</summary>
     class function From(const AChanges: TAtlasLineChangeList; ACount: Integer): TChangedLines; static;
     /// <summary>Marke der Zeilen AFirst bis ALast (einschließlich); eine Löschung vor AFirst liegt davor.</summary>
-    function MarkOf(AFirst, ALast: Integer): TAtlasOutlineChange;
+    function MarkOf(AFirst, ALast: Integer): TAtlasOutlineNodeChange;
   end;
 
 /// <summary>Letzte Zeile des Knotens ANode (Ende ist ausschließlich).</summary>
@@ -150,12 +87,12 @@ begin
 end;
 
 /// <summary>Gemeinsame Marke zweier Bereiche: neu nur, wenn beide neu sind.</summary>
-function Combined(ALeft, ARight: TAtlasOutlineChange): TAtlasOutlineChange;
+function Combined(ALeft, ARight: TAtlasOutlineNodeChange): TAtlasOutlineNodeChange;
 begin
   Result := ALeft;
   if ALeft <> ARight then
   begin
-    Result := TAtlasOutlineChange.Modified;
+    Result := TAtlasOutlineNodeChange.Modified;
   end;
 end;
 
@@ -198,21 +135,21 @@ begin
   SumUp(Result.FDeleted);
 end;
 
-function TChangedLines.MarkOf(AFirst, ALast: Integer): TAtlasOutlineChange;
+function TChangedLines.MarkOf(AFirst, ALast: Integer): TAtlasOutlineNodeChange;
 var
   mAdded, mTouched, mDeleted: Integer;
 begin
   mAdded := FAdded[ALast + 1] - FAdded[AFirst];
   mTouched := FTouched[ALast + 1] - FTouched[AFirst];
   mDeleted := FDeleted[ALast + 1] - FDeleted[AFirst + 1];
-  Result := TAtlasOutlineChange.Modified;
+  Result := TAtlasOutlineNodeChange.Modified;
   if (mTouched = 0) and (mDeleted = 0) then
   begin
-    Result := TAtlasOutlineChange.None;
+    Result := TAtlasOutlineNodeChange.None;
   end
   else if (mAdded = ALast - AFirst + 1) and (mDeleted = 0) then
   begin
-    Result := TAtlasOutlineChange.Added;
+    Result := TAtlasOutlineNodeChange.Added;
   end;
 end;
 
@@ -229,7 +166,7 @@ type
     /// Typen.</summary>
     FGapOwner: TArray<Integer>;
     /// <summary>Marke des Bereichs von ANode.</summary>
-    function RangeMark(ANode: Integer): TAtlasOutlineChange;
+    function RangeMark(ANode: Integer): TAtlasOutlineNodeChange;
     /// <summary>Marken der Einträge aus Deklaration und Rumpf.</summary>
     procedure MarkNodes;
     /// <summary>Rümpfe der Mitglieder zählen bei ihren Typen mit; deren Deklarationen liegen schon darin.</summary>
@@ -278,7 +215,7 @@ begin
   end;
 end;
 
-function TChangeSetBuilder.RangeMark(ANode: Integer): TAtlasOutlineChange;
+function TChangeSetBuilder.RangeMark(ANode: Integer): TAtlasOutlineNodeChange;
 begin
   Result := FLines.MarkOf(FNodes[ANode].StartLine, LastLine(FNodes[ANode]));
 end;
@@ -302,11 +239,11 @@ begin
     begin
       // Der Kopf des Typs gehört ihm, auch wenn Mitglieder in derselben Zeile stehen.
       FSet.Own[mIndex] := FLines.MarkOf(FNodes[mIndex].StartLine, FNodes[mIndex].StartLine) <>
-        TAtlasOutlineChange.None;
+        TAtlasOutlineNodeChange.None;
     end
     else
     begin
-      FSet.Own[mIndex] := FSet.Marks[mIndex] <> TAtlasOutlineChange.None;
+      FSet.Own[mIndex] := FSet.Marks[mIndex] <> TAtlasOutlineNodeChange.None;
     end;
   end;
 end;
@@ -468,7 +405,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineChangePlan.Aligned(const AChanges: TAtlasLineChangeList;
+function TAtlasOutlineChangePlan.Aligned(const AChanges: TAtlasLineChangeList;
   const ALines: TArray<string>): TAtlasLineChangeList;
 var
   mTail: TAtlasLineChange;
@@ -494,7 +431,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineChangePlan.Build(const ANodes: TAtlasOutlineNodes; const AChanges: TAtlasLineChangeList):
+function TAtlasOutlineChangePlan.Build(const ANodes: TAtlasOutlineNodes; const AChanges: TAtlasLineChangeList):
   TAtlasOutlineChangeSet;
 var
   mBuilder: TChangeSetBuilder;
@@ -504,196 +441,6 @@ begin
     Result := mBuilder.ChangeSet;
   finally
     mBuilder.Free;
-  end;
-end;
-
-class procedure TAtlasOutlineChangePlan.Mark(const ARows: TArray<TAtlasOutlineRow>;
-  const ASet: TAtlasOutlineChangeSet);
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ARows) do
-  begin
-    ARows[mIndex].Change := TAtlasOutlineChange.None;
-    if (ARows[mIndex].Kind = TAtlasOutlineRowKind.Node) and (ARows[mIndex].Node <= High(ASet.Marks)) then
-    begin
-      ARows[mIndex].Change := ASet.Marks[ARows[mIndex].Node];
-    end;
-  end;
-end;
-
-/// <summary>Beschreibung der Zeile „Zeilen gelöscht (n)“ unter dem Typ ATypeNode.</summary>
-function DeletedExtra(ATypeNode, ACount: Integer): TAtlasOutlineExtraRow;
-begin
-  Result := Default(TAtlasOutlineExtraRow);
-  Result.Style := TAtlasOutlineExtraStyle.Deleted;
-  Result.Text := TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineDeletedLines, [ACount]);
-  Result.TypeNode := ATypeNode;
-end;
-
-/// <summary>Stelle hinter den eigenen Mitgliedern des Typs in Zeile AIndex, vor seinen geerbten Zeilen.</summary>
-function BehindMembers(ARows: TList<TAtlasOutlineRow>; AIndex: Integer): Integer;
-begin
-  Result := AIndex + 1;
-  while (Result < ARows.Count) and (ARows[Result].Depth > ARows[AIndex].Depth) and
-    not ((ARows[Result].Kind = TAtlasOutlineRowKind.Extra) and (ARows[Result].Node = ARows[AIndex].Node)) do
-  begin
-    Inc(Result);
-  end;
-end;
-
-class function TAtlasOutlineChangePlan.Rows(const ARows: TArray<TAtlasOutlineRow>;
-  const ASet: TAtlasOutlineChangeSet; var AExtras: TAtlasOutlineExtraRows): TArray<TAtlasOutlineRow>;
-var
-  mRows: TList<TAtlasOutlineRow>;
-  mRow: TAtlasOutlineRow;
-  mIndex: Integer;
-begin
-  mRows := TList<TAtlasOutlineRow>.Create;
-  try
-    mRows.AddRange(ARows);
-    // Von unten: Ein verschachtelter Typ am Ende seines Typs bekommt seinen Hinweis vor diesem.
-    for mIndex := High(ARows) downto 0 do
-    begin
-      mRow := ARows[mIndex];
-      if (mRow.Kind <> TAtlasOutlineRowKind.Node) or (mRow.Node > High(ASet.Deleted)) or
-        (ASet.Deleted[mRow.Node] = 0) then
-      begin
-        Continue;
-      end;
-      AExtras := AExtras + [DeletedExtra(mRow.Node, ASet.Deleted[mRow.Node])];
-      mRow.Kind := TAtlasOutlineRowKind.Extra;
-      mRow.Extra := High(AExtras);
-      mRow.Depth := mRow.Depth + 1;
-      mRow.Matched := True;
-      mRows.Insert(BehindMembers(mRows, mIndex), mRow);
-    end;
-    Result := mRows.ToArray;
-  finally
-    mRows.Free;
-  end;
-  Mark(Result, ASet);
-end;
-
-class function TAtlasOutlineChangePlan.SameRows(const ALeft, ARight: TAtlasOutlineChangeSet;
-  AOnlyChanged: Boolean): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := Length(ALeft.Marks) = Length(ARight.Marks);
-  mIndex := 0;
-  while Result and (mIndex <= High(ALeft.Marks)) do
-  begin
-    Result := (ALeft.Deleted[mIndex] = ARight.Deleted[mIndex]) and (not AOnlyChanged or
-      (ALeft.Own[mIndex] = ARight.Own[mIndex]));
-    Inc(mIndex);
-  end;
-end;
-
-{ TAtlasOutlineChangeFollower }
-
-/// <summary>Sind es dieselben Zeilen?</summary>
-function SameLines(const ALeft, ARight: TArray<string>): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := Length(ALeft) = Length(ARight);
-  mIndex := 0;
-  while Result and (mIndex <= High(ALeft)) do
-  begin
-    Result := ALeft[mIndex] = ARight[mIndex];
-    Inc(mIndex);
-  end;
-end;
-
-/// <summary>Nennen beide Listen dieselben Blöcke?</summary>
-function SameChanges(const ALeft, ARight: TAtlasLineChangeList): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := Length(ALeft) = Length(ARight);
-  mIndex := 0;
-  while Result and (mIndex <= High(ALeft)) do
-  begin
-    Result := (ALeft[mIndex].Kind = ARight[mIndex].Kind) and (ALeft[mIndex].Line = ARight[mIndex].Line) and
-      (ALeft[mIndex].Count = ARight[mIndex].Count) and (ALeft[mIndex].OldLine = ARight[mIndex].OldLine) and
-      SameLines(ALeft[mIndex].OldLines, ARight[mIndex].OldLines);
-    Inc(mIndex);
-  end;
-end;
-
-/// <summary>Vergleich von ASource zu AFileName; False ohne angemeldete Marken oder ohne Vergleich, AChanges ist dann
-/// leer.</summary>
-function Ask(const ASource: IAtlasLineChangesLookup; const AFileName: string; out AChanges: TAtlasLineChangeList;
-  out ALineCount: Integer): Boolean;
-var
-  mMarks: IAtlasLineChanges;
-begin
-  AChanges := nil;
-  ALineCount := 0;
-  mMarks := ASource.Current;
-  Result := (mMarks <> nil) and mMarks.Snapshot(AFileName, AChanges, ALineCount);
-  if not Result then
-  begin
-    AChanges := nil;
-  end;
-end;
-
-function TAtlasOutlineChangeFollower.Forget: Boolean;
-begin
-  Result := FKnown;
-  Self := Default(TAtlasOutlineChangeFollower);
-end;
-
-procedure TAtlasOutlineChangeFollower.Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList;
-  const AText: string; const ALines: TArray<string>);
-begin
-  FKnown := AKnown;
-  FDelivered := ADelivered;
-  FText := AText;
-  FChanges := TAtlasOutlineChangePlan.Aligned(ADelivered, ALines);
-end;
-
-function TAtlasOutlineChangeFollower.Follow(const ASource: IAtlasLineChangesLookup; const AFileName,
-  AText: string): Boolean;
-var
-  mChanges: TAtlasLineChangeList;
-  mLines: TArray<string>;
-  mCount: Integer;
-  mKnown, mGone, mReady: Boolean;
-begin
-  Result := False;
-  if (ASource = nil) or not TPathKeys.Same(AFileName, FFileName) then
-  begin
-    Result := Forget;
-    FFileName := AFileName;
-  end;
-  if ASource = nil then
-  begin
-    Exit;
-  end;
-  mKnown := Ask(ASource, AFileName, mChanges, mCount);
-  mGone := FGone;
-  FGone := False;
-  if (mKnown = FKnown) and SameChanges(mChanges, FDelivered) and ((mChanges = nil) or (AText = FText)) then
-  begin
-    Exit;
-  end;
-  mLines := nil;
-  if mChanges = nil then
-  begin
-    FGone := not mGone;
-    mReady := mGone;
-  end
-  else
-  begin
-    mLines := TTextLines.SplitLines(AText);
-    mReady := Length(mLines) = mCount;
-  end;
-  if mReady then
-  begin
-    Take(mKnown, mChanges, AText, mLines);
-    Result := True;
   end;
 end;
 

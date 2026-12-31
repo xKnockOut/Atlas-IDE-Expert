@@ -10,12 +10,19 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
+  Atlas.IDE.Editor.Outline.Contract.Members,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,
   Atlas.IDE.Editor.Outline.Hosting.DragGesture,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies;
 
 type
+  /// <summary>Umbauten, die der Server für die Mitglieder AMembers anbietet.</summary>
+  TAtlasOutlineMemberActionsFunc = reference to function(const AMembers: TAtlasOutlineMembers):
+    TAtlasOutlineRefactorActions;
+  /// <summary>Umbau AAction für die Mitglieder AMembers starten.</summary>
+  TAtlasOutlineRefactorProc = reference to procedure(const AAction: TAtlasOutlineRefactorAction;
+    const AMembers: TAtlasOutlineMembers);
+
   /// <summary>Mehrfachauswahl von Mitgliedern einer Klasse und ihre Umbauten im Kontextmenü (#2578); Umordnen durch
   /// Ziehen und Strg+Alt+↑/↓ (#2373).</summary>
   TAtlasOutlineFrameMembers = class(TAtlasOutlineFrameBodies)
@@ -93,6 +100,7 @@ function TAtlasOutlineFrameMembers.DragState: TAtlasOutlineDragState;
 begin
   Result.Nodes := FNodes;
   Result.Rows := FRows;
+  Result.Members := Plans.Members;
   Result.CanReorder := FCanDragMembers and Assigned(FOnReorder) and TAtlasOutlineReorderPlan.CanDrag(FSort,
     FFilter.Text);
 end;
@@ -152,7 +160,7 @@ begin
   end;
   // Strg+Alt+↑/↓ gehört dem Umordnen, auch wenn es gerade nicht geht.
   Result := ((AKey = VK_UP) or (AKey = VK_DOWN)) and (AShift * [ssCtrl, ssAlt, ssShift] = [ssCtrl, ssAlt]);
-  if Result and Assigned(FOnReorder) and DragState.CanReorder and TAtlasOutlineReorderPlan.Step(FNodes, FRows,
+  if Result and Assigned(FOnReorder) and DragState.CanReorder and TAtlasOutlineReorderPlan.Step(DragState,
     FList.ItemIndex, AKey = VK_DOWN, mReorder) then
   begin
     FOnReorder(mReorder);
@@ -204,13 +212,13 @@ begin
   if mAnchor < 0 then
   begin
     // Schreibmarke auf einer abgewählten Zeile: das erste gewählte Mitglied ist der Anker.
-    Result := TAtlasOutlineMemberPlan.Members(FNodes, SelectedNodes);
+    Result := Plans.Members.Members(FNodes, SelectedNodes);
     if Result <> nil then
     begin
       mAnchor := Result[0].Node;
     end;
   end;
-  Result := TAtlasOutlineMemberPlan.Members(FNodes, TAtlasOutlineMemberPlan.Restrict(FNodes, mAnchor,
+  Result := Plans.Members.Members(FNodes, Plans.Members.Restrict(FNodes, mAnchor,
     SelectedNodes));
 end;
 
@@ -232,13 +240,13 @@ begin
   mKeep := nil;
   if FRows[mCaret].Kind = TAtlasOutlineRowKind.Node then
   begin
-    mKeep := TAtlasOutlineMemberPlan.Restrict(FNodes, FRows[mCaret].Node, SelectedNodes);
+    mKeep := Plans.Members.Restrict(FNodes, FRows[mCaret].Node, SelectedNodes);
   end;
   for mIndex := 0 to High(FRows) do
   begin
     // Verweise, Kopfzeilen und Geerbtes gehen nie mit; ist die Schreibmarke dort, nur sie.
     mKeepRow := (mIndex = mCaret) or ((FRows[mIndex].Kind = TAtlasOutlineRowKind.Node) and
-      TAtlasOutlineMemberPlan.Contains(mKeep, FRows[mIndex].Node));
+      Plans.Members.Contains(mKeep, FRows[mIndex].Node));
     if not mKeepRow and RowSelected(mIndex) then
     begin
       FList.Selected[mIndex] := False;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Internals.MemberPlan.Tests;
 
 // Mehrfachauswahl und Umbauten in der Gliederung (#2578): Auswahl bleibt in einer Klasse, Mitglieder mit Stelle
 // des Namens, Umbauten aus den Code-Aktionen des Servers in der Reihenfolge des Menüs, Argumente für „Sicher
@@ -35,7 +35,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
+  Atlas.IDE.Editor.Outline.Contract.Members,
+  Atlas.IDE.Editor.Outline.Internals.MemberPlan,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -73,6 +74,12 @@ begin
   end;
 end;
 
+/// <summary>Der geprüfte Plan über seinen Vertrag.</summary>
+function Plan: IAtlasOutlineMemberPlan;
+begin
+  Result := TAtlasOutlineMemberPlan.Create;
+end;
+
 { TAtlasOutlineMemberPlanTests }
 
 procedure TAtlasOutlineMemberPlanTests.RestrictKeepsOneClass;
@@ -80,11 +87,12 @@ var
   mNodes: TAtlasOutlineNodes;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  Assert.AreEqual('Laden|Speichern|Wert|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes,
-    TOutlineTest.FindShown(mNodes, 'Wert'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern'),
+  Assert.AreEqual('Laden|Speichern|Wert|', NamesOf(mNodes, Plan.Restrict(mNodes,
+    TOutlineTest.FindShown(mNodes, 'Wert'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes,
+    'Speichern'),
     TOutlineTest.FindShown(mNodes, 'Wert')])));
   // Die Klasse selbst zählt nicht als Mitglied.
-  Assert.AreEqual('Laden|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'Laden'),
+  Assert.AreEqual('Laden|', NamesOf(mNodes, Plan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'Laden'),
     [TOutlineTest.FindShown(mNodes, 'TEins'), TOutlineTest.FindShown(mNodes, 'Laden')])));
 end;
 
@@ -94,12 +102,13 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Strg+Klick auf Zeichnen nach Laden und Speichern: neue Auswahl in TZwei.
-  Assert.AreEqual('Zeichnen|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes,
-    TOutlineTest.FindShown(mNodes, 'Zeichnen'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern'),
+  Assert.AreEqual('Zeichnen|', NamesOf(mNodes, Plan.Restrict(mNodes,
+    TOutlineTest.FindShown(mNodes, 'Zeichnen'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes,
+    'Speichern'),
     TOutlineTest.FindShown(mNodes, 'Zeichnen')])));
-  Assert.AreEqual(0, Integer(Length(TAtlasOutlineMemberPlan.Restrict(mNodes, -1, [TOutlineTest.FindShown(mNodes, 'Laden')]))));
-  Assert.IsTrue(TAtlasOutlineMemberPlan.Contains([3, 5], 5));
-  Assert.IsFalse(TAtlasOutlineMemberPlan.Contains([3, 5], 4));
+  Assert.AreEqual(0, Integer(Length(Plan.Restrict(mNodes, -1, [TOutlineTest.FindShown(mNodes, 'Laden')]))));
+  Assert.IsTrue(Plan.Contains([3, 5], 5));
+  Assert.IsFalse(Plan.Contains([3, 5], 4));
 end;
 
 procedure TAtlasOutlineMemberPlanTests.RestrictSingleForNonMembers;
@@ -108,10 +117,11 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Feld eines Records und Typen: nur die geklickte Zeile.
-  Assert.AreEqual('X|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'X'),
+  Assert.AreEqual('X|', NamesOf(mNodes, Plan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'X'),
     [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'X')])));
-  Assert.AreEqual(-1, TAtlasOutlineMemberPlan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes, 'TZwei')));
-  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'TZwei'), TAtlasOutlineMemberPlan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes, 'Zeichnen')));
+  Assert.AreEqual(-1, Plan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes, 'TZwei')));
+  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'TZwei'), Plan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes,
+    'Zeichnen')));
 end;
 
 procedure TAtlasOutlineMemberPlanTests.MembersWithNamePosition;
@@ -120,29 +130,30 @@ var
   mMembers: TAtlasOutlineMembers;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'TEins'), TOutlineTest.FindShown(mNodes, 'Speichern')]);
+  mMembers := Plan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'TEins'), TOutlineTest.FindShown(mNodes,
+    'Speichern')]);
   Assert.AreEqual(1, Integer(Length(mMembers)));
   Assert.AreEqual('Speichern', mMembers[0].Name);
   Assert.AreEqual(6, mMembers[0].Line);
   Assert.AreEqual(14, mMembers[0].Character);
-  Assert.AreEqual('Speichern', string.Join(',', TAtlasOutlineMemberPlan.Names(mMembers)));
+  Assert.AreEqual('Speichern', string.Join(',', Plan.Names(mMembers)));
 end;
 
 procedure TAtlasOutlineMemberPlanTests.RecognizesRefactorings;
 var
   mAction: TAtlasOutlineRefactorAction;
 begin
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.moveMember', '["file:///a.pas", {"line": 5}, "down"]',
+  Assert.IsTrue(Plan.ActionOf('atlas.moveMember', '["file:///a.pas", {"line": 5}, "down"]',
     mAction));
   Assert.AreEqual(Integer(Ord(TAtlasOutlineRefactoring.MoveDown)), Integer(Ord(mAction.Refactoring)), 'nach unten');
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.moveMember', '["file:///a.pas", {"line": 5}, "up"]',
+  Assert.IsTrue(Plan.ActionOf('atlas.moveMember', '["file:///a.pas", {"line": 5}, "up"]',
     mAction));
   Assert.AreEqual(Integer(Ord(TAtlasOutlineRefactoring.MoveUp)), Integer(Ord(mAction.Refactoring)), 'nach oben');
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.safeDelete', '[]', mAction));
+  Assert.IsTrue(Plan.ActionOf('atlas.safeDelete', '[]', mAction));
   Assert.AreEqual(Integer(Ord(TAtlasOutlineRefactoring.SafeDelete)), Integer(Ord(mAction.Refactoring)), 'löschen');
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.extractSuperclass', '[]', mAction));
-  Assert.IsFalse(TAtlasOutlineMemberPlan.ActionOf('atlas.rename', '[]', mAction));
-  Assert.IsFalse(TAtlasOutlineMemberPlan.ActionOf('atlas.moveMember', '["file:///a.pas"]', mAction),
+  Assert.IsTrue(Plan.ActionOf('atlas.extractSuperclass', '[]', mAction));
+  Assert.IsFalse(Plan.ActionOf('atlas.rename', '[]', mAction));
+  Assert.IsFalse(Plan.ActionOf('atlas.moveMember', '["file:///a.pas"]', mAction),
     'ohne Richtung');
 end;
 
@@ -152,15 +163,15 @@ var
   mAction: TAtlasOutlineRefactorAction;
 begin
   mActions := nil;
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.safeDelete', '[1]', mAction));
+  Assert.IsTrue(Plan.ActionOf('atlas.safeDelete', '[1]', mAction));
   mActions := mActions + [mAction];
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.extractInterface', '[2]', mAction));
+  Assert.IsTrue(Plan.ActionOf('atlas.extractInterface', '[2]', mAction));
   mActions := mActions + [mAction];
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.safeDelete', '[3]', mAction));
+  Assert.IsTrue(Plan.ActionOf('atlas.safeDelete', '[3]', mAction));
   mActions := mActions + [mAction];
-  Assert.IsTrue(TAtlasOutlineMemberPlan.ActionOf('atlas.moveMember', '["u", {}, "up"]', mAction));
+  Assert.IsTrue(Plan.ActionOf('atlas.moveMember', '["u", {}, "up"]', mAction));
   mActions := mActions + [mAction];
-  mActions := TAtlasOutlineMemberPlan.Ordered(mActions);
+  mActions := Plan.Ordered(mActions);
   Assert.AreEqual(3, Integer(Length(mActions)));
   Assert.AreEqual('atlas.moveMember', mActions[0].Command);
   Assert.AreEqual('atlas.extractInterface', mActions[1].Command);
@@ -173,10 +184,11 @@ var
   mMembers: TAtlasOutlineMembers;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern')]);
+  mMembers := Plan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes,
+    'Speichern')]);
   Assert.AreEqual('["file:///a.pas",[{"line":5,"character":14},{"line":6,"character":14}]]',
-    TAtlasOutlineMemberPlan.SafeDeleteArguments('["file:///a.pas", {"line": 5, "character": 14}]', mMembers));
-  Assert.AreEqual('{}', TAtlasOutlineMemberPlan.SafeDeleteArguments('{}', mMembers), 'kein Array');
+    Plan.SafeDeleteArguments('["file:///a.pas", {"line": 5, "character": 14}]', mMembers));
+  Assert.AreEqual('{}', Plan.SafeDeleteArguments('{}', mMembers), 'kein Array');
 end;
 
 initialization

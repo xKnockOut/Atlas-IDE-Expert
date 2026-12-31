@@ -60,10 +60,11 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
-  Atlas.IDE.Editor.Outline.Hosting.CallPlan,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
+  Atlas.IDE.Editor.Outline.Contract.Bodies,
+  Atlas.IDE.Editor.Outline.Contract.Calls,
+  Atlas.IDE.Editor.Outline.Contract.Ancestors,
   Atlas.Vcl.Controls.ListBox,
+  Atlas.IDE.Editor.Outline.TestSupport,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -143,6 +144,7 @@ begin
   FForm.Width := 400;
   FForm.Height := 600;
   FFrame := TAtlasOutlineFrame.Create(FForm);
+  FFrame.Plans := OutlinePlans;
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
   FFrame.SetNodes(Nodes);
@@ -378,7 +380,7 @@ var
   mText, mFile: string;
   mIndex, mLine: Integer;
 begin
-  Assert.IsTrue(TAtlasOutlineInheritedPlan.FromJson('TForm1', cAnswer, mItem));
+  Assert.IsTrue(FFrame.Plans.Inheritance.FromJson('TForm1', cAnswer, mItem));
   FFrame.SetInherited([mItem]);
   // Ohne Schalter keine geerbten Zeilen.
   for mIndex := 0 to High(FFrame.Rows) do

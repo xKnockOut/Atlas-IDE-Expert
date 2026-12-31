@@ -14,7 +14,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Parts;
 
 type

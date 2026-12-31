@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Internals.BodyPlan.Tests;
 
-// Fehlende Rümpfe aus der Gliederung (#2577): Auswahl der Einträge (einzeln, Typ, gemischte Auswahl, nichts offen,
-// abstrakt), Bereich für den Server und Sprungziel im neuen Rumpf.
+// Fehlende Rümpfe aus der Gliederung (#2577): Einträge (einzeln, Typ, nichts offen, abstrakt), Bereich für
+// den Server und Sprungziel im neuen Rumpf.
 
 interface
 
@@ -20,11 +20,7 @@ type
     [Test]
     procedure TypeRequestsAllMissing;
     [Test]
-    procedure SelectionSpansChosenMembers;
-    [Test]
     procedure NothingOpenGivesEmptyRequest;
-    [Test]
-    procedure SelectionAcrossTypesIsEmpty;
     [Test]
     procedure OverloadsAreSeparate;
     [Test]
@@ -37,7 +33,8 @@ implementation
 
 uses
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
+  Atlas.IDE.Editor.Outline.Contract.Bodies,
+  Atlas.IDE.Editor.Outline.Internals.BodyPlan,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -68,6 +65,12 @@ const
     'end;'#13#10 +                                        // 23
     'end.';                                               // 24
 
+/// <summary>Der geprüfte Plan über seinen Vertrag.</summary>
+function Plan: IAtlasOutlineBodyPlan;
+begin
+  Result := TAtlasOutlineBodyPlan.Create;
+end;
+
 { TAtlasOutlineBodyPlanTests }
 
 procedure TAtlasOutlineBodyPlanTests.MissingSkipsAbstractAndImplemented;
@@ -75,12 +78,12 @@ var
   mNodes: TAtlasOutlineNodes;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.Missing(mNodes, TOutlineTest.NodeAt(mNodes, 'Eins', 4)));
-  Assert.IsFalse(TAtlasOutlineBodyPlan.Missing(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5)));
-  Assert.IsFalse(TAtlasOutlineBodyPlan.Missing(mNodes, TOutlineTest.NodeAt(mNodes, 'Vier', 7)));
-  Assert.IsFalse(TAtlasOutlineBodyPlan.Missing(mNodes, TOutlineTest.Find(mNodes, 'TFoo')));
+  Assert.IsFalse(Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Eins', 4)).IsEmpty);
+  Assert.IsTrue(Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5)).IsEmpty);
+  Assert.IsTrue(Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Vier', 7)).IsEmpty);
+  Assert.IsTrue(Plan.ForMember(mNodes, TOutlineTest.Find(mNodes, 'TFoo')).IsEmpty);
   Assert.AreEqual('Eins,Drei,Lade', TOutlineTest.NamesOf(mNodes,
-    TAtlasOutlineBodyPlan.MissingOfType(mNodes, TOutlineTest.Find(mNodes, 'TFoo'))));
+    Plan.ForType(mNodes, TOutlineTest.Find(mNodes, 'TFoo')).Nodes));
 end;
 
 procedure TAtlasOutlineBodyPlanTests.MemberRequestsItsDeclaration;
@@ -89,14 +92,14 @@ var
   mRequest: TAtlasOutlineBodyRequest;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  mRequest := TAtlasOutlineBodyPlan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Drei', 6));
+  mRequest := Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Drei', 6));
   Assert.AreEqual(1, Integer(Length(mRequest.Nodes)));
   Assert.AreEqual(6, mRequest.StartLine);
   Assert.AreEqual(14, mRequest.StartCharacter);
   Assert.AreEqual(6, mRequest.EndLine);
   Assert.AreEqual(TOutlineTest.Find(mNodes, 'TFoo'), mRequest.TypeNode);
   // Mit Rumpf: nichts.
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5)).IsEmpty);
+  Assert.IsTrue(Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5)).IsEmpty);
 end;
 
 procedure TAtlasOutlineBodyPlanTests.TypeRequestsAllMissing;
@@ -106,35 +109,10 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Am Typ und an einem seiner Mitglieder: alle fehlenden des Typs, Bereich am Namen des Typs.
-  mRequest := TAtlasOutlineBodyPlan.ForType(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5));
+  mRequest := Plan.ForType(mNodes, TOutlineTest.NodeAt(mNodes, 'Zwei', 5));
   Assert.AreEqual('Eins,Drei,Lade', TOutlineTest.NamesOf(mNodes, mRequest.Nodes));
   Assert.AreEqual(3, mRequest.StartLine);
   Assert.AreEqual(3, mRequest.EndLine);
-  mRequest := TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.Find(mNodes, 'TFoo')]);
-  Assert.AreEqual(3, Integer(Length(mRequest.Nodes)));
-end;
-
-procedure TAtlasOutlineBodyPlanTests.SelectionSpansChosenMembers;
-var
-  mNodes: TAtlasOutlineNodes;
-  mRequest: TAtlasOutlineBodyRequest;
-begin
-  mNodes := TOutlineTest.NodesOf(cCode);
-  // Drei und Lade (zweite Überladung): von Zeile 6 bis 9.
-  mRequest := TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.NodeAt(mNodes, 'Lade', 9),
-    TOutlineTest.NodeAt(mNodes, 'Drei', 6)]);
-  Assert.AreEqual('Drei,Lade', TOutlineTest.NamesOf(mNodes, mRequest.Nodes));
-  Assert.AreEqual(6, mRequest.StartLine);
-  Assert.AreEqual(9, mRequest.EndLine);
-  // Mit Mitgliedern ohne fehlenden Rumpf in der Auswahl: nur der eine fehlende.
-  mRequest := TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.NodeAt(mNodes, 'Zwei', 5),
-    TOutlineTest.NodeAt(mNodes, 'Drei', 6)]);
-  Assert.AreEqual('Drei', TOutlineTest.NamesOf(mNodes, mRequest.Nodes));
-  Assert.AreEqual(6, mRequest.EndLine);
-  // Eins und Lade: Drei liegt dazwischen und entsteht mit.
-  mRequest := TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.NodeAt(mNodes, 'Eins', 4),
-    TOutlineTest.NodeAt(mNodes, 'Lade', 9)]);
-  Assert.AreEqual('Eins,Drei,Lade', TOutlineTest.NamesOf(mNodes, mRequest.Nodes));
 end;
 
 procedure TAtlasOutlineBodyPlanTests.NothingOpenGivesEmptyRequest;
@@ -142,20 +120,8 @@ var
   mNodes: TAtlasOutlineNodes;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForType(mNodes, TOutlineTest.Find(mNodes, 'TBar')).IsEmpty);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.NodeAt(mNodes, 'Zwei', 5),
-    TOutlineTest.NodeAt(mNodes, 'Vier', 7)]).IsEmpty);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForSelection(mNodes, nil).IsEmpty);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForMember(mNodes, -1).IsEmpty);
-end;
-
-procedure TAtlasOutlineBodyPlanTests.SelectionAcrossTypesIsEmpty;
-var
-  mNodes: TAtlasOutlineNodes;
-begin
-  mNodes := TOutlineTest.NodesOf(cCode);
-  Assert.IsTrue(TAtlasOutlineBodyPlan.ForSelection(mNodes, [TOutlineTest.NodeAt(mNodes, 'Eins', 4),
-    TOutlineTest.NodeAt(mNodes, 'Fertig', 12)]).IsEmpty);
+  Assert.IsTrue(Plan.ForType(mNodes, TOutlineTest.Find(mNodes, 'TBar')).IsEmpty);
+  Assert.IsTrue(Plan.ForMember(mNodes, -1).IsEmpty);
 end;
 
 procedure TAtlasOutlineBodyPlanTests.OverloadsAreSeparate;
@@ -165,8 +131,8 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Die erste Überladung hat ihren Rumpf, die zweite nicht.
-  Assert.IsFalse(TAtlasOutlineBodyPlan.Missing(mNodes, TOutlineTest.NodeAt(mNodes, 'Lade', 8)));
-  mRequest := TAtlasOutlineBodyPlan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Lade', 9));
+  Assert.IsTrue(Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Lade', 8)).IsEmpty);
+  mRequest := Plan.ForMember(mNodes, TOutlineTest.NodeAt(mNodes, 'Lade', 9));
   Assert.AreEqual(9, mRequest.StartLine);
 end;
 
@@ -174,16 +140,16 @@ procedure TAtlasOutlineBodyPlanTests.CursorAfterFirstBegin;
 var
   mLine, mCharacter: Integer;
 begin
-  Assert.IsTrue(TAtlasOutlineBodyPlan.BodyCursor(20, #13#10'procedure TFoo.Eins;'#13#10'begin'#13#10#13#10 +
+  Assert.IsTrue(Plan.BodyCursor(20, #13#10'procedure TFoo.Eins;'#13#10'begin'#13#10#13#10 +
     'end;'#13#10#13#10'procedure TFoo.Drei;'#13#10'begin'#13#10#13#10'end;'#13#10, mLine, mCharacter));
   Assert.AreEqual(23, mLine);
   Assert.AreEqual(2, mCharacter);
   // Vorbefüllt: Einzug der Zeile nach begin.
-  Assert.IsTrue(TAtlasOutlineBodyPlan.BodyCursor(0, 'constructor TFoo.Create;'#10'begin'#10'    inherited;'#10 +
+  Assert.IsTrue(Plan.BodyCursor(0, 'constructor TFoo.Create;'#10'begin'#10'    inherited;'#10 +
     'end;', mLine, mCharacter));
   Assert.AreEqual(2, mLine);
   Assert.AreEqual(4, mCharacter);
-  Assert.IsFalse(TAtlasOutlineBodyPlan.BodyCursor(0, 'nichts', mLine, mCharacter));
+  Assert.IsFalse(Plan.BodyCursor(0, 'nichts', mLine, mCharacter));
 end;
 
 procedure TAtlasOutlineBodyPlanTests.FindsBodyByHeader;
@@ -194,10 +160,10 @@ begin
   mLines := TArray<string>.Create('implementation', 'procedure TFoo.Einsatz;', 'begin', 'end;',
     'procedure TFoo.Eins;', 'begin', '', 'end;');
   // TFoo.Einsatz ist nicht TFoo.Eins.
-  Assert.IsTrue(TAtlasOutlineBodyPlan.FindBody(mLines, 'TFoo.Eins', 0, mLine, mCharacter));
+  Assert.IsTrue(Plan.FindBody(mLines, 'TFoo.Eins', 0, mLine, mCharacter));
   Assert.AreEqual(6, mLine);
   Assert.AreEqual(2, mCharacter);
-  Assert.IsFalse(TAtlasOutlineBodyPlan.FindBody(mLines, 'TFoo.Drei', 0, mLine, mCharacter));
+  Assert.IsFalse(Plan.FindBody(mLines, 'TFoo.Drei', 0, mLine, mCharacter));
 end;
 
 end.

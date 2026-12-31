@@ -2,7 +2,8 @@
 /// <remarks>
 /// Setzt das Feature Übersichtsleiste und Minimap zusammen: Die Lesezeichen der Module (#1455) reicht die Shell
 /// des Moduls als Methodenreferenz herein (sie fragt die Modul-Registry von Base); sie gehen an das Einsammeln der
-/// Marken. Leiste und Minimap starten danach und stoppen in umgekehrter Reihenfolge.</remarks>
+/// Marken. Die Minimap bekommt ihre Rechnung aus Providers. Leiste und Minimap starten danach und stoppen in
+/// umgekehrter Reihenfolge.</remarks>
 unit Atlas.IDE.Editor.Overview.Composition;
 
 interface
@@ -30,18 +31,23 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.Marks,
   Atlas.IDE.Editor.Overview.Hosting.Ruler,
-  Atlas.IDE.Editor.Overview.Hosting.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.Minimap,
+  Atlas.IDE.Editor.Overview.Providers.MinimapPlan;
 
 { TAtlasOverviewComposition }
 
 class procedure TAtlasOverviewComposition.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks;
   const AProblems: IAtlasProblemStore; const ALineChanges: IAtlasLineChangesLookup);
+var
+  mPlan: IAtlasMinimapPlan;
 begin
+  mPlan := TAtlasMinimapPlanProvider.Create;
   TAtlasIdeOverviewMarks.Install(AModuleBookmarks, AProblems, ALineChanges);
   TAtlasIdeOverviewRuler.Install;
-  TAtlasIdeMinimap.Install;
+  TAtlasIdeMinimap.Install(mPlan);
 end;
 
 class procedure TAtlasOverviewComposition.Uninstall;

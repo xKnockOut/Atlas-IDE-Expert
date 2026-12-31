@@ -1,11 +1,10 @@
 ﻿/// <summary>Marken der Übersichtsleiste und der Minimap aus der IDE einsammeln: Befunde, Suchtreffer,
 /// Änderungen.</summary>
 /// <remarks>
-/// Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
-/// IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
-/// IAtlasLineChangesLookup (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
-/// #1455, Quelle aus der Composition des Features) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit,
-/// damit Atlas.IDE.Editor.Overview.Hosting.Ruler nur Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
+/// Gemeinsam für Übersichtsleiste (#519) und Minimap (#873): Befunde aus IAtlasProblemStore (ohne inaktive Zweige
+/// und uses-Einträge), Treffer eines Suchtexts, Änderungen aus IAtlasLineChangesLookup (#507), Haltepunkte des
+/// Debuggers, Lesezeichen eines Moduls (#1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Die Quellen setzt
+/// die Composition des Features. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Editor.Overview.Hosting.Marks;
 

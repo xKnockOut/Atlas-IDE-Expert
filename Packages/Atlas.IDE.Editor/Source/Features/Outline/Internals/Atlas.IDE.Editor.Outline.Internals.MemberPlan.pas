@@ -12,75 +12,35 @@
 ///   abgeschaltete Umbauten bietet der Server gar nicht an.
 /// - SafeDeleteArguments ersetzt in den Argumenten von atlas.safeDelete die
 ///   Position durch die Liste aller gewählten Mitglieder (ein Durchgang).</remarks>
-unit Atlas.IDE.Editor.Outline.Hosting.MemberPlan;
+unit Atlas.IDE.Editor.Outline.Internals.MemberPlan;
 
 interface
 
 uses
-  Atlas.Plugin.Outline.Contract;
+  Atlas.Plugin.Outline.Contract,
+  Atlas.IDE.Editor.Outline.Contract.Members;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Umbauten im Kontextmenü, in der Reihenfolge des Menüs.</summary>
-  TAtlasOutlineRefactoring = (MoveUp, MoveDown, ExtractInterface, ExtractSuperclass, SafeDelete);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Gewähltes Mitglied: Knoten, Name und Anfang des Namens (0-basiert).</summary>
-  TAtlasOutlineMember = record
-    Node: Integer;
-    Name: string;
-    Line: Integer;
-    Character: Integer;
-  end;
-
-  TAtlasOutlineMembers = TArray<TAtlasOutlineMember>;
-
-  /// <summary>Umbau, den der Server für die Auswahl anbietet: Client-Befehl und seine Argumente.</summary>
-  TAtlasOutlineRefactorAction = record
-    Refactoring: TAtlasOutlineRefactoring;
-    Command: string;
-    ArgumentsJson: string;
-  end;
-
-  TAtlasOutlineRefactorActions = TArray<TAtlasOutlineRefactorAction>;
-
-  /// <summary>Umbauten, die der Server für die Mitglieder AMembers anbietet.</summary>
-  TAtlasOutlineMemberActionsFunc = reference to function(const AMembers: TAtlasOutlineMembers):
-    TAtlasOutlineRefactorActions;
-  /// <summary>Umbau AAction für die Mitglieder AMembers starten.</summary>
-  TAtlasOutlineRefactorProc = reference to procedure(const AAction: TAtlasOutlineRefactorAction;
-    const AMembers: TAtlasOutlineMembers);
-
-  TAtlasOutlineMemberPlan = class
-  public const
-    cMoveCommand = 'atlas.moveMember';
-    cExtractInterfaceCommand = 'atlas.extractInterface';
-    cExtractSuperclassCommand = 'atlas.extractSuperclass';
-    cSafeDeleteCommand = 'atlas.safeDelete';
+  /// <summary>Rechnung zur Mehrfachauswahl; ohne Zustand.</summary>
+  TAtlasOutlineMemberPlan = class(TInterfacedObject, IAtlasOutlineMemberPlan)
   public
-    /// <summary>Typ des Mitglieds ANode (Feld, Methode oder Property einer Klasse); -1 sonst.</summary>
-    class function OwnerOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer; static;
-    /// <summary>Gewählte Knoten ASelected, beschränkt auf Mitglieder der Klasse des Ankers AAnchor (zuletzt
-    /// geklickt); ist der Anker kein Mitglied, nur er selbst (oder nichts bei -1).</summary>
-    class function Restrict(const ANodes: TAtlasOutlineNodes; AAnchor: Integer;
-      const ASelected: TArray<Integer>): TArray<Integer>; static;
-    /// <summary>Steht ANode in ANodes?</summary>
-    class function Contains(const ANodes: TArray<Integer>; ANode: Integer): Boolean; static;
-    /// <summary>Mitglieder zu den Knoten ASelected; Knoten, die keine Mitglieder sind, fallen weg.</summary>
-    class function Members(const ANodes: TAtlasOutlineNodes; const ASelected: TArray<Integer>): TAtlasOutlineMembers;
-      static;
-    /// <summary>Namen der Mitglieder (für die Vorauswahl der Dialoge).</summary>
-    class function Names(const AMembers: TAtlasOutlineMembers): TArray<string>; static;
-    /// <summary>Umbau zum Client-Befehl ACommand mit den Argumenten AArgumentsJson; False bei anderen Befehlen.
-    /// </summary>
-    class function ActionOf(const ACommand, AArgumentsJson: string; out AAction: TAtlasOutlineRefactorAction): Boolean;
-      static;
-    /// <summary>AActions in der Reihenfolge des Menüs, je Umbau einmal.</summary>
-    class function Ordered(const AActions: TAtlasOutlineRefactorActions): TAtlasOutlineRefactorActions; static;
-    /// <summary>Argumente von atlas.safeDelete ([uri, position]) mit allen Mitgliedern statt der Position;
-    /// unverändert, wenn sie kein Array mit URI sind.</summary>
-    class function SafeDeleteArguments(const AArgumentsJson: string; const AMembers: TAtlasOutlineMembers): string;
-      static;
+    /// <inheritdoc/>
+    function OwnerOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer;
+    /// <inheritdoc/>
+    function Restrict(const ANodes: TAtlasOutlineNodes; AAnchor: Integer;
+      const ASelected: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
+    function Contains(const ANodes: TArray<Integer>; ANode: Integer): Boolean;
+    /// <inheritdoc/>
+    function Members(const ANodes: TAtlasOutlineNodes; const ASelected: TArray<Integer>): TAtlasOutlineMembers;
+    /// <inheritdoc/>
+    function Names(const AMembers: TAtlasOutlineMembers): TArray<string>;
+    /// <inheritdoc/>
+    function ActionOf(const ACommand, AArgumentsJson: string; out AAction: TAtlasOutlineRefactorAction): Boolean;
+    /// <inheritdoc/>
+    function Ordered(const AActions: TAtlasOutlineRefactorActions): TAtlasOutlineRefactorActions;
+    /// <inheritdoc/>
+    function SafeDeleteArguments(const AArgumentsJson: string; const AMembers: TAtlasOutlineMembers): string;
   end;
 
 implementation
@@ -93,10 +53,16 @@ uses
 const
   /// <summary>Art des Typs, dessen Mitglieder sich umbauen lassen.</summary>
   cClassDetail = 'class';
+  cMoveCommand = 'atlas.moveMember';
+  cExtractInterfaceCommand = 'atlas.extractInterface';
+  cExtractSuperclassCommand = 'atlas.extractSuperclass';
+  cSafeDeleteCommand = 'atlas.safeDelete';
   cUp = 'up';
   cDown = 'down';
 
-class function TAtlasOutlineMemberPlan.OwnerOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer;
+{ TAtlasOutlineMemberPlan }
+
+function TAtlasOutlineMemberPlan.OwnerOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer;
 var
   mParent: Integer;
 begin
@@ -114,7 +80,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineMemberPlan.Restrict(const ANodes: TAtlasOutlineNodes; AAnchor: Integer;
+function TAtlasOutlineMemberPlan.Restrict(const ANodes: TAtlasOutlineNodes; AAnchor: Integer;
   const ASelected: TArray<Integer>): TArray<Integer>;
 var
   mOwner, mNode: Integer;
@@ -143,7 +109,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineMemberPlan.Contains(const ANodes: TArray<Integer>; ANode: Integer): Boolean;
+function TAtlasOutlineMemberPlan.Contains(const ANodes: TArray<Integer>; ANode: Integer): Boolean;
 var
   mNode: Integer;
 begin
@@ -157,7 +123,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasOutlineMemberPlan.Members(const ANodes: TAtlasOutlineNodes;
+function TAtlasOutlineMemberPlan.Members(const ANodes: TAtlasOutlineNodes;
   const ASelected: TArray<Integer>): TAtlasOutlineMembers;
 var
   mNode: Integer;
@@ -178,7 +144,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineMemberPlan.Names(const AMembers: TAtlasOutlineMembers): TArray<string>;
+function TAtlasOutlineMemberPlan.Names(const AMembers: TAtlasOutlineMembers): TArray<string>;
 var
   mMember: TAtlasOutlineMember;
 begin
@@ -206,7 +172,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineMemberPlan.ActionOf(const ACommand, AArgumentsJson: string;
+function TAtlasOutlineMemberPlan.ActionOf(const ACommand, AArgumentsJson: string;
   out AAction: TAtlasOutlineRefactorAction): Boolean;
 var
   mDirection: string;
@@ -246,7 +212,7 @@ begin
   end;
 end;
 
-class function TAtlasOutlineMemberPlan.Ordered(
+function TAtlasOutlineMemberPlan.Ordered(
   const AActions: TAtlasOutlineRefactorActions): TAtlasOutlineRefactorActions;
 var
   mKind: TAtlasOutlineRefactoring;
@@ -274,7 +240,7 @@ begin
   Result.AddPair('character', TJSONNumber.Create(AMember.Character));
 end;
 
-class function TAtlasOutlineMemberPlan.SafeDeleteArguments(const AArgumentsJson: string;
+function TAtlasOutlineMemberPlan.SafeDeleteArguments(const AArgumentsJson: string;
   const AMembers: TAtlasOutlineMembers): string;
 var
   mValue: TJSONValue;

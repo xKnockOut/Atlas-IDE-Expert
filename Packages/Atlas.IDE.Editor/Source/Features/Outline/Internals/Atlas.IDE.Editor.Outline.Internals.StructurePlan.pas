@@ -10,67 +10,18 @@
 ///   inaktive Bereiche ({$IFDEF}) zählen nicht. Ohne AFindings bleibt es bei null.
 /// - ItemAt sucht für die Einfügemarke den innersten Eintrag; im Rumpf einer Methode ist es ihre Deklaration.
 /// - Provide entscheidet nach outline.structureView (replace, fallback, off), ob Atlas den Kontext setzt.</remarks>
-unit Atlas.IDE.Editor.Outline.Hosting.StructurePlan;
+unit Atlas.IDE.Editor.Outline.Internals.StructurePlan;
 
 interface
 
 uses
-  Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Outline.Model;
+  Atlas.IDE.Editor.Outline.Contract.Structure;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Werte von outline.structureView: Off wie ohne Atlas, Fallback nur ohne Struktur der IDE, Replace
-  /// immer für Pascal-Units.</summary>
-  TAtlasStructureMode = (Off, Fallback, Replace);
-  TAtlasStructureKind = (Section, UsesClause, UsedUnit, TypeDecl, Member, Routine, Region, Other);
-{$SCOPEDENUMS OFF}
-
-  TAtlasStructureItem = record
-    Caption: string;
-    /// <summary>Name ohne Zusatz (Befunde, Art des Typs).</summary>
-    Name: string;
-    Kind: TAtlasStructureKind;
-    /// <summary>Sprungziel, 0-basiert.</summary>
-    Line: Integer;
-    Character: Integer;
-    /// <summary>Bereich der Deklaration, 0-basiert, Ende exklusiv.</summary>
-    StartLine: Integer;
-    StartCharacter: Integer;
-    EndLine: Integer;
-    EndCharacter: Integer;
-    /// <summary>Rumpf einer Methode; BodyLine -1 ohne.</summary>
-    BodyLine: Integer;
-    BodyCharacter: Integer;
-    BodyEndLine: Integer;
-    BodyEndCharacter: Integer;
-    Parent: Integer;
-    Children: TArray<Integer>;
-    Depth: Integer;
-    /// <summary>Knoten der Gliederung; -1 bei uses und Regionen.</summary>
-    Node: Integer;
-    Findings: Integer;
-    /// <summary>Schwerste Stufe der Befunde; nur gültig bei Findings > 0.</summary>
-    Worst: TAtlasProblemSeverity;
-    /// <summary>Anfangs aufgeklappt (Regionen und Units der uses-Klausel nicht).</summary>
-    Expanded: Boolean;
-  end;
-
-  TAtlasStructureTree = record
-    Items: TArray<TAtlasStructureItem>;
-    Roots: TArray<Integer>;
-  end;
-
-  TAtlasStructureInput = record
-    Nodes: TAtlasOutlineNodes;
-    Lines: TArray<string>;
-    Problems: TArray<TAtlasProblem>;
-    /// <summary>outline.structureView.findings und Modul der Probleme vorhanden.</summary>
-    Findings: Boolean;
-  end;
-
-  TAtlasStructurePlan = class
+  /// <summary>Rechnung der Strukturansicht; ohne Zustand.</summary>
+  TAtlasStructurePlan = class(TInterfacedObject, IAtlasStructurePlan)
   public const
+    /// <summary>Werte von outline.structureView.</summary>
     cModeNames: array[TAtlasStructureMode] of string = ('off', 'fallback', 'replace');
     /// <summary>Zeichen vor der Befundzahl.</summary>
     cBadge = #$25B2;
@@ -78,18 +29,17 @@ type
     /// Öffnen erst nach und nach.</summary>
     cFallbackWaitMs = 2000;
   public
-    /// <summary>Wert von outline.structureView; unbekannt gilt fallback.</summary>
-    class function ModeOf(const AText: string): TAtlasStructureMode; static;
-    /// <summary>Setzt Atlas den Kontext? AIdeRoots: Wurzelknoten des Kontexts der IDE für die Unit; AEmptyMs: so
-    /// lange ist er schon leer.</summary>
-    class function Provide(AMode: TAtlasStructureMode; AIsPascal: Boolean; AIdeRoots: Integer; AEmptyMs: UInt64):
-      Boolean; static;
-    /// <summary>Baum der Strukturansicht aus AInput.</summary>
-    class function Build(const AInput: TAtlasStructureInput): TAtlasStructureTree; static;
-    /// <summary>Innerster Eintrag an der Stelle (0-basiert); -1 außerhalb.</summary>
-    class function ItemAt(const ATree: TAtlasStructureTree; ALine, ACharacter: Integer): Integer; static;
-    /// <summary>„▲2“ bei Befunden, sonst leer.</summary>
-    class function Badge(const AItem: TAtlasStructureItem): string; static;
+    /// <inheritdoc/>
+    function ModeOf(const AText: string): TAtlasStructureMode;
+    /// <inheritdoc/>
+    function Provide(AMode: TAtlasStructureMode; AIsPascal: Boolean; AIdeRoots: Integer; AEmptyMs: UInt64):
+      Boolean;
+    /// <inheritdoc/>
+    function Build(const AInput: TAtlasStructureInput): TAtlasStructureTree;
+    /// <inheritdoc/>
+    function ItemAt(const ATree: TAtlasStructureTree; ALine, ACharacter: Integer): Integer;
+    /// <inheritdoc/>
+    function Badge(const AItem: TAtlasStructureItem): string;
   end;
 
 implementation
@@ -98,6 +48,9 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Outline.Contract,
+  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Regions,
   Atlas.Plugin.Editor.Sections;
 
@@ -579,7 +532,7 @@ end;
 
 { TAtlasStructurePlan }
 
-class function TAtlasStructurePlan.ModeOf(const AText: string): TAtlasStructureMode;
+function TAtlasStructurePlan.ModeOf(const AText: string): TAtlasStructureMode;
 var
   mMode: TAtlasStructureMode;
 begin
@@ -593,7 +546,7 @@ begin
   Result := TAtlasStructureMode.Fallback;
 end;
 
-class function TAtlasStructurePlan.Provide(AMode: TAtlasStructureMode; AIsPascal: Boolean; AIdeRoots: Integer;
+function TAtlasStructurePlan.Provide(AMode: TAtlasStructureMode; AIsPascal: Boolean; AIdeRoots: Integer;
   AEmptyMs: UInt64): Boolean;
 begin
   case AMode of
@@ -606,7 +559,7 @@ begin
   end;
 end;
 
-class function TAtlasStructurePlan.Build(const AInput: TAtlasStructureInput): TAtlasStructureTree;
+function TAtlasStructurePlan.Build(const AInput: TAtlasStructureInput): TAtlasStructureTree;
 var
   mBuilder: TStructureBuilder;
 begin
@@ -619,7 +572,7 @@ begin
   SetDepths(Result);
 end;
 
-class function TAtlasStructurePlan.ItemAt(const ATree: TAtlasStructureTree; ALine, ACharacter: Integer): Integer;
+function TAtlasStructurePlan.ItemAt(const ATree: TAtlasStructureTree; ALine, ACharacter: Integer): Integer;
 var
   mIndex: Integer;
 begin
@@ -634,7 +587,7 @@ begin
   end;
 end;
 
-class function TAtlasStructurePlan.Badge(const AItem: TAtlasStructureItem): string;
+function TAtlasStructurePlan.Badge(const AItem: TAtlasStructureItem): string;
 begin
   Result := '';
   if AItem.Findings > 0 then

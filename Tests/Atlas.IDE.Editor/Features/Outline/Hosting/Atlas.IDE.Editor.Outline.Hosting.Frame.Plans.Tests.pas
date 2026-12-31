@@ -77,7 +77,7 @@ uses
   System.UITypes,
   Vcl.Controls,
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
+  Atlas.IDE.Editor.Outline.Contract.Ancestors,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Plugin.Outline.TestSupport;
 
@@ -152,6 +152,7 @@ begin
   FForm.Width := 400;
   FForm.Height := 600;
   FFrame := TAtlasOutlineFrame.Create(FForm);
+  FFrame.Plans := OutlinePlans;
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
 end;
@@ -261,7 +262,7 @@ var
   mInherited: TAtlasOutlineInherited;
 begin
   ShowFile(cFile, BeforeLeeren);
-  Assert.IsTrue(TAtlasOutlineInheritedPlan.FromJson('TKasse', '{"found": true, "missing": "", "ancestors": [{"name":' +
+  Assert.IsTrue(FFrame.Plans.Inheritance.FromJson('TKasse', '{"found": true, "missing": "", "ancestors": [{"name":' +
     ' "TBasis", "unit": "B", "uri": "file:///C:/B.pas", "depth": 1, "library": false, "members": []}]}', mInherited));
   FFrame.SetInherited([mInherited]);
   FFrame.ShowInherited := True;

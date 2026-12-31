@@ -6,11 +6,11 @@
 ///   seiner Scrollleiste) einen Streifen (TAtlasOverviewRuler, alRight im
 ///   Eltern-Steuerelement des Editors „Editor“). Fenster, die später aufgehen,
 ///   bekommen ihn beim nächsten Takt.
-/// - Ein Zeitgeber (200 ms) sammelt für die Ansicht vorn die Marken: Befunde
-///   aus TAtlasProblemsController (#398; Fehler, Warnungen, Hinweise, ohne
+/// - Ein Zeitgeber (200 ms) sammelt für die Ansicht vorn die Marken über
+///   TAtlasIdeOverviewMarks: Befunde aus IAtlasProblemStore (#398; Fehler, Warnungen, Hinweise, ohne
 ///   inaktive Zweige und uses-Einträge), Treffer des markierten Texts (nach
 ///   einer Suche ist der Treffer markiert), Änderungen aus
-///   TAtlasLineChangeMarks (#507, Modul Versionsverwaltung), Haltepunkte des Debuggers, die
+///   IAtlasLineChangesLookup (#507, Modul Versionsverwaltung), Haltepunkte des Debuggers, die
 ///   Lesezeichen 0–9 der IDE (mit schnellen Lesezeichen, #1104, statt dessen
 ///   die Lesezeichen eines Moduls über IAtlasOverviewBookmarks, #1455) und den Cursor. Die Treffer sucht er erst nach
 ///   einer Tipp-Pause neu; der Streifen zeichnet nur bei geänderten Marken.
@@ -24,15 +24,10 @@
 ///   IDE, Ausblenden bei ausgelöster Sicherung und Abbau übernimmt
 ///   TAtlasEditorBarHost (#1248).
 /// Minimap der IDE: Die Open Tools API bietet für sie keine Zeichen-Ereignisse,
-/// deshalb ein eigener Streifen (docs/architektur/Plugin-Editor.md). Die Minimap (#873)
-/// sammelt ihre Marken über CollectMarks (Atlas.IDE.Editor.Overview.Hosting.Marks). Nur im Hauptthread.</remarks>
+/// deshalb ein eigener Streifen (docs/architektur/Plugin-Editor.md). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Overview.Hosting.Ruler;
 
 interface
-
-uses
-  ToolsAPI,
-  Atlas.Plugin.Editor.Overview;
 
 type
   TAtlasIdeOverviewRuler = class
@@ -47,10 +42,6 @@ type
     class procedure ApplySettings; static;
     /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
-    /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>
-    class function CollectMarks(const AView: IOTAEditView; ALineCount: Integer; AKinds: TAtlasOverviewKinds;
-      const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks; static;
   end;
 
 implementation
@@ -62,9 +53,11 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Editor.Overview,
   Atlas.Plugin.Editor.SelectionMatches,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Texts,
@@ -298,7 +291,7 @@ end;
 
 function TOverviewState.Collect(const AView: IOTAEditView; ALineCount: Integer): TAtlasOverviewMarks;
 begin
-  Result := TAtlasIdeOverviewRuler.CollectMarks(AView, ALineCount, FKinds, FSearchTerm, FSearchLines);
+  Result := TAtlasIdeOverviewMarks.Collect(AView, ALineCount, FKinds, FSearchTerm, FSearchLines);
 end;
 
 procedure TOverviewState.Jump(ARuler: TAtlasOverviewRuler; ALine: Integer);
@@ -506,12 +499,6 @@ begin
   begin
     TOverviewState(FState).ApplyTheme;
   end;
-end;
-
-class function TAtlasIdeOverviewRuler.CollectMarks(const AView: IOTAEditView; ALineCount: Integer;
-  AKinds: TAtlasOverviewKinds; const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks;
-begin
-  Result := TAtlasIdeOverviewMarks.Collect(AView, ALineCount, AKinds, ASearchTerm, ASearchLines);
 end;
 
 end.

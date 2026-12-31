@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests;
 
 // Minimap (#873): Auswertung der Einstellungen, Umrechnung Mausposition ↔
-// Zeile mit Faltung und Stauchung, Lage und Höhe des Schiebers, Ziel beim
-// Ziehen und Klicken, Abschnittsüberschriften, aktuelle Methode, Zuordnung der
-// Marken, Balken je Wort, geänderte Zeilen, Erkennen gefalteter Bereiche.
+// Zeile mit Faltung und Mitscrollen, Lage und Höhe des Schiebers, Ziel beim
+// Ziehen und Klicken, Lage der Überschriften, Zuordnung der Marken, geänderte
+// Zeilen, Erkennen gefalteter Bereiche.
 
 interface
 
@@ -22,21 +22,20 @@ type
     [Test]
     procedure LinesAndRowsWithFolds;
     [Test]
-    procedure PixelsWithoutCompression;
+    procedure PixelsPerLine;
     [Test]
     procedure LongFilesScrollWithEditor;
     [Test]
     procedure SliderPositionAndHeight;
     [Test]
     procedure DragAndClickTargets;
+    /// <summary>Überschriften stehen an ihrer Zeile; überdeckte und unten abgeschnittene fallen weg.</summary>
     [Test]
-    procedure SectionHeadersFromOutline;
-    [Test]
-    procedure CurrentMethodRange;
+    procedure HeadersStandAtTheirLine;
     [Test]
     procedure MarkersMapToRows;
     [Test]
-    procedure RunsPerWord;
+    procedure TabsExpandToColumns;
     [Test]
     procedure ChangedLinesOnly;
     [Test]
@@ -50,15 +49,10 @@ type
     /// <summary>Ohne Zeilen oder ohne Höhe rechnet die Karte überall mit 0 statt mit ungültigen Bereichen.</summary>
     [Test]
     procedure EmptyMapAnswersZero;
-    /// <summary>Am unteren Rand rücken Schieber und Marke mit Mindesthöhe nach oben, statt über die Karte zu ragen.</summary>
+    /// <summary>Am unteren Rand rücken Schieber und Marke mit Mindesthöhe nach oben, statt über die Karte zu
+    /// ragen.</summary>
     [Test]
     procedure MinimumHeightStaysInsideMap;
-    /// <summary>Überschriften stehen nach Anfangszeile, auch wenn die Gliederung sie anders liefert.</summary>
-    [Test]
-    procedure SectionHeadersSortedByLine;
-    /// <summary>Zwei Routinen mit gleichem Anfang: die mit dem kürzeren Ende ist die aktuelle.</summary>
-    [Test]
-    procedure CurrentMethodWithSameStartIsShorter;
   end;
 
 implementation
@@ -67,24 +61,25 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.Plugin.Style.Syntax,
-  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
-function Node(const AName: string; AKind: Integer; ACategory: TAtlasOutlineCategory;
-  AStart, AStop, AParent: Integer): TAtlasOutlineNode;
+/// <summary>Überschrift AText in Zeile ALine.</summary>
+function Heading(const AText: string; ALine: Integer): TAtlasMinimapHeading;
 begin
-  Result := Default(TAtlasOutlineNode);
-  Result.Name := AName;
-  Result.Kind := AKind;
-  Result.Category := ACategory;
-  Result.StartLine := AStart;
-  Result.NameLine := AStart;
-  Result.EndLine := AStop;
-  Result.Parent := AParent;
-  Result.Declaration := -1;
-  Result.Body := -1;
+  Result.Text := AText;
+  Result.Line := ALine;
+  Result.IsType := False;
+end;
+
+/// <summary>Zeile mit einer Strecke ab Spalte 0 bis AStop.</summary>
+function Line(AStop: Integer): TAtlasMinimapLine;
+begin
+  SetLength(Result, 1);
+  Result[0].Start := 0;
+  Result[0].Stop := AStop;
+  Result[0].Kind := TAtlasMinimapRunKind.Plain;
 end;
 
 function Fold(ALine, AHidden: Integer): TAtlasMinimapFold;
@@ -204,13 +199,12 @@ begin
   Assert.AreEqual(3, mMap.VisibleRows(10, 17), 'gefaltete Zeilen zählen einmal');
 end;
 
-procedure TAtlasMinimapTests.PixelsWithoutCompression;
+procedure TAtlasMinimapTests.PixelsPerLine;
 var
   mMap: TAtlasMinimapMap;
 begin
   mMap := TAtlasMinimapMap.Create(100, [Fold(10, 5)], 2, 500);
-  Assert.IsFalse(mMap.Compressed);
-  Assert.AreEqual(190, mMap.ContentHeight);
+  Assert.AreEqual(Int64(190), mMap.TotalHeight);
   Assert.AreEqual(20, mMap.PixelOfLine(10));
   Assert.AreEqual(20, mMap.PixelOfLine(13));
   Assert.AreEqual(22, mMap.PixelOfLine(16));
@@ -225,10 +219,8 @@ procedure TAtlasMinimapTests.LongFilesScrollWithEditor;
 var
   mMap: TAtlasMinimapMap;
 begin
-  // 10 000 Zeilen mit 2 Pixeln brauchen 20 000 Pixel; 500 sind da. Nicht gestaucht: Die Minimap scrollt mit.
+  // 10 000 Zeilen mit 2 Pixeln brauchen 20 000 Pixel; 500 sind da: Die Minimap scrollt mit.
   mMap := TAtlasMinimapMap.Create(10000, nil, 2, 500);
-  Assert.IsFalse(mMap.Compressed);
-  Assert.AreEqual(500, mMap.ContentHeight);
   Assert.AreEqual(0, mMap.Offset, 'oben: Anfang');
   // Mitte: Offset anteilig, 19 500 × 5000 / 9950.
   Assert.IsTrue(mMap.Follow(5000, 5049));
@@ -308,70 +300,6 @@ begin
   Assert.AreEqual(9950, mMap.DragTop(499, 0, 50));
 end;
 
-procedure TAtlasMinimapTests.SectionHeadersFromOutline;
-var
-  mNodes: TAtlasOutlineNodes;
-  mMap: TAtlasMinimapMap;
-  mHeaders: TAtlasMinimapHeaders;
-  mLocal: TAtlasOutlineNode;
-begin
-  mNodes := [
-    Node('TFoo', 5, TAtlasOutlineCategory.TypeDecl, 5, 20, -1),
-    Node('Bar', 6, TAtlasOutlineCategory.Method, 7, 7, 0),
-    Node('TKind', 10, TAtlasOutlineCategory.TypeDecl, 22, 22, -1),
-    Node('TFoo.Bar', 6, TAtlasOutlineCategory.Routine, 30, 40, -1),
-    Node('Helper', 12, TAtlasOutlineCategory.Routine, 31, 33, -1),
-    Node('Free', 12, TAtlasOutlineCategory.Routine, 50, 60, -1)];
-  mLocal := Node('Inner', 12, TAtlasOutlineCategory.Routine, 52, 54, 5);
-  mLocal.InBody := True;
-  mNodes := mNodes + [mLocal];
-  mNodes[3].Hidden := True;
-  mMap := TAtlasMinimapMap.Create(100, nil, 2, 500);
-  mHeaders := TAtlasMinimap.Headers(mNodes, mMap, 8);
-  Assert.AreEqual(3, Integer(Length(mHeaders)), 'Methodendeklaration, Aufzählung, lokale und überdeckte fallen weg');
-  Assert.AreEqual('TFoo', mHeaders[0].Text);
-  Assert.IsTrue(mHeaders[0].IsType);
-  Assert.AreEqual(10, mHeaders[0].Top);
-  Assert.AreEqual('TFoo.Bar', mHeaders[1].Text);
-  Assert.IsFalse(mHeaders[1].IsType);
-  Assert.AreEqual(60, mHeaders[1].Top);
-  Assert.AreEqual(3, mHeaders[1].Node);
-  Assert.AreEqual('Free', mHeaders[2].Text);
-  Assert.AreEqual(50, mHeaders[2].Line);
-  // Unten ohne Platz für die Beschriftung: weg.
-  mMap := TAtlasMinimapMap.Create(100, nil, 2, 200);
-  mHeaders := TAtlasMinimap.Headers(mNodes + [Node('Last', 12, TAtlasOutlineCategory.Routine, 97, 99, -1)], mMap, 8);
-  Assert.AreEqual(3, Integer(Length(mHeaders)));
-  // In einer Faltung: an der Kopfzeile.
-  mMap := TAtlasMinimapMap.Create(100, [Fold(25, 10)], 2, 500);
-  mHeaders := TAtlasMinimap.Headers(mNodes, mMap, 8);
-  Assert.AreEqual(50, mHeaders[1].Top);
-end;
-
-procedure TAtlasMinimapTests.CurrentMethodRange;
-var
-  mNodes: TAtlasOutlineNodes;
-  mLocal: TAtlasOutlineNode;
-  mFirst, mLast: Integer;
-begin
-  mNodes := [
-    Node('TFoo', 5, TAtlasOutlineCategory.TypeDecl, 5, 20, -1),
-    Node('Bar', 6, TAtlasOutlineCategory.Method, 7, 7, 0),
-    Node('TFoo.Bar', 6, TAtlasOutlineCategory.Routine, 30, 40, -1)];
-  mLocal := Node('Inner', 12, TAtlasOutlineCategory.Routine, 32, 35, 2);
-  mLocal.InBody := True;
-  mNodes := mNodes + [mLocal];
-  Assert.IsTrue(TAtlasMinimap.MethodAt(mNodes, 33, mFirst, mLast));
-  Assert.AreEqual(32, mFirst, 'die innerste');
-  Assert.AreEqual(35, mLast);
-  Assert.IsTrue(TAtlasMinimap.MethodAt(mNodes, 38, mFirst, mLast));
-  Assert.AreEqual(30, mFirst);
-  Assert.AreEqual(40, mLast);
-  Assert.IsFalse(TAtlasMinimap.MethodAt(mNodes, 7, mFirst, mLast), 'Deklaration in der Klasse');
-  Assert.IsFalse(TAtlasMinimap.MethodAt(mNodes, 50, mFirst, mLast));
-  Assert.AreEqual(-1, mFirst);
-end;
-
 procedure TAtlasMinimapTests.MarkersMapToRows;
 var
   mMarks: TAtlasOverviewMarks;
@@ -415,44 +343,12 @@ begin
     TAtlasOverviewKind.Changes], TAtlasMinimap.MarkerKinds);
 end;
 
-procedure TAtlasMinimapTests.RunsPerWord;
-var
-  mLine: TAtlasMinimapLine;
-  mLines: TAtlasMinimapLines;
+procedure TAtlasMinimapTests.TabsExpandToColumns;
 begin
-  mLines := TAtlasMinimap.Runs(['  if Foo then // x', #9'a', 'abcdefgh', '{ offen', 'zu }', ''], 5, 4);
-  Assert.AreEqual(6, Integer(Length(mLines)));
-  mLines := TAtlasMinimap.Runs(['  if Foo then // x'], 120, 4);
-  mLine := mLines[0];
-  Assert.AreEqual(5, Integer(Length(mLine)));
-  Assert.AreEqual(2, mLine[0].Start);
-  Assert.AreEqual(4, mLine[0].Stop);
-  Assert.AreEqual(Ord(TAtlasTokenKind.Keyword), Ord(mLine[0].Kind));
-  Assert.AreEqual(5, mLine[1].Start);
-  Assert.AreEqual(8, mLine[1].Stop);
-  Assert.AreEqual(Ord(TAtlasTokenKind.Plain), Ord(mLine[1].Kind));
-  Assert.AreEqual(Ord(TAtlasTokenKind.Keyword), Ord(mLine[2].Kind));
-  Assert.AreEqual(Ord(TAtlasTokenKind.Comment), Ord(mLine[3].Kind));
-  Assert.AreEqual(14, mLine[3].Start);
-  Assert.AreEqual(17, mLine[4].Start);
-  Assert.AreEqual(Ord(TAtlasTokenKind.Comment), Ord(mLine[4].Kind));
-  // Tabulator klappt auf die nächste Stufe aus.
-  mLines := TAtlasMinimap.Runs([#9'a', ' '#9'b'], 120, 4);
-  Assert.AreEqual(4, mLines[0][0].Start);
-  Assert.AreEqual(4, mLines[1][0].Start);
-  // Höchste Spalte schneidet ab.
-  mLines := TAtlasMinimap.Runs(['abcdefgh', '      xy'], 5, 4);
-  Assert.AreEqual(1, Integer(Length(mLines[0])));
-  Assert.AreEqual(5, mLines[0][0].Stop);
-  Assert.AreEqual(0, Integer(Length(mLines[1])), 'erst nach der höchsten Spalte');
-  // Ausgeklappt für die Darstellung „characters“.
   Assert.AreEqual('    a', TAtlasMinimap.Expand(#9'a', 120, 4));
   Assert.AreEqual('x   b', TAtlasMinimap.Expand('x'#9'b', 120, 4));
   Assert.AreEqual('abc', TAtlasMinimap.Expand('abcdef', 3, 4));
   Assert.AreEqual('a ', TAtlasMinimap.Expand('a'#9'b', 2, 4), 'Tabulator am Rand geklemmt');
-  // Mehrzeiliger Kommentar bleibt Kommentar.
-  mLines := TAtlasMinimap.Runs(['{ offen', 'zu }'], 120, 4);
-  Assert.AreEqual(Ord(TAtlasTokenKind.Comment), Ord(mLines[1][0].Kind));
 end;
 
 procedure TAtlasMinimapTests.ChangedLinesOnly;
@@ -460,15 +356,46 @@ var
   mOld, mNew: TAtlasMinimapLines;
   mChanged: TArray<Integer>;
 begin
-  mOld := TAtlasMinimap.Runs(['a := 1;', 'b := 2;', 'c := 3;'], 120, 4);
-  mNew := TAtlasMinimap.Runs(['a := 1;', 'bb := 2;', 'c := 3;', 'd;'], 120, 4);
+  mOld := [Line(1), Line(2), Line(3)];
+  mNew := [Line(1), Line(5), Line(3), Line(4)];
   mChanged := TAtlasMinimap.ChangedLines(mOld, mNew);
   Assert.AreEqual(2, Integer(Length(mChanged)));
   Assert.AreEqual(1, mChanged[0]);
-  Assert.AreEqual(3, mChanged[1]);
+  Assert.AreEqual(3, mChanged[1], 'neue Zeile am Ende');
   Assert.AreEqual(0, Integer(Length(TAtlasMinimap.ChangedLines(mOld, mOld))));
   Assert.IsTrue(TAtlasMinimap.SameLine(mOld[0], mNew[0]));
   Assert.IsFalse(TAtlasMinimap.SameLine(mOld[1], mNew[1]));
+  mNew[0][0].Kind := TAtlasMinimapRunKind.Comment;
+  Assert.IsFalse(TAtlasMinimap.SameLine(mOld[0], mNew[0]), 'andere Art, andere Farbe');
+end;
+
+procedure TAtlasMinimapTests.HeadersStandAtTheirLine;
+var
+  mHeadings: TAtlasMinimapHeadings;
+  mMap: TAtlasMinimapMap;
+  mHeaders: TAtlasMinimapHeaders;
+begin
+  mHeadings := [Heading('TFoo', 5), Heading('TFoo.Bar', 30), Heading('Helper', 31), Heading('Free', 50)];
+  mMap := TAtlasMinimapMap.Create(100, nil, 2, 500);
+  mHeaders := TAtlasMinimap.Headers(mHeadings, mMap, 8);
+  Assert.AreEqual(3, Integer(Length(mHeaders)), 'die überdeckte fällt weg');
+  Assert.AreEqual('TFoo', mHeaders[0].Heading.Text);
+  Assert.AreEqual(10, mHeaders[0].Top);
+  Assert.AreEqual('TFoo.Bar', mHeaders[1].Heading.Text);
+  Assert.AreEqual(60, mHeaders[1].Top);
+  Assert.AreEqual('Free', mHeaders[2].Heading.Text);
+  // Unten ohne Platz für die Beschriftung: weg.
+  mMap := TAtlasMinimapMap.Create(100, nil, 2, 200);
+  mHeaders := TAtlasMinimap.Headers(mHeadings + [Heading('Last', 97)], mMap, 8);
+  Assert.AreEqual(3, Integer(Length(mHeaders)));
+  // In einer Faltung: an der Kopfzeile.
+  mMap := TAtlasMinimapMap.Create(100, [Fold(25, 10)], 2, 500);
+  mHeaders := TAtlasMinimap.Headers(mHeadings, mMap, 8);
+  Assert.AreEqual(50, mHeaders[1].Top);
+  // Gleiche Zeile: Die erste Überschrift gewinnt.
+  mHeaders := TAtlasMinimap.Headers([Heading('Load', 30), Heading('Save', 30)], mMap, 8);
+  Assert.AreEqual(1, Integer(Length(mHeaders)));
+  Assert.AreEqual('Load', mHeaders[0].Heading.Text);
 end;
 
 procedure TAtlasMinimapTests.GlyphHeights;
@@ -577,41 +504,6 @@ begin
   mBars := TAtlasMinimap.MarkerBars([TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 249, 1)], mMap, 1000);
   Assert.AreEqual(0, mBars[0].Top, 'Mindesthöhe über der Karte: ab oben');
   Assert.AreEqual(500, mBars[0].Bottom, 'Mindesthöhe über der Karte: bis unten');
-end;
-
-procedure TAtlasMinimapTests.SectionHeadersSortedByLine;
-var
-  mHeaders: TAtlasMinimapHeaders;
-begin
-  mHeaders := TAtlasMinimap.Headers([
-    Node('Free', 12, TAtlasOutlineCategory.Routine, 50, 60, -1),
-    Node('Load', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
-    Node('TFoo', 5, TAtlasOutlineCategory.TypeDecl, 5, 20, -1)], TAtlasMinimapMap.Create(100, nil, 2, 500), 8);
-  Assert.AreEqual(3, Integer(Length(mHeaders)));
-  Assert.AreEqual('TFoo', mHeaders[0].Text, 'erste Zeile zuerst');
-  Assert.AreEqual(2, mHeaders[0].Node, 'Knoten der Gliederung bleibt erhalten');
-  Assert.AreEqual('Load', mHeaders[1].Text);
-  Assert.AreEqual(1, mHeaders[1].Node);
-  Assert.AreEqual('Free', mHeaders[2].Text);
-  Assert.AreEqual(0, mHeaders[2].Node);
-  // Gleiche Anfangszeile: Die Reihenfolge der Gliederung bleibt, die erste Überschrift gewinnt.
-  mHeaders := TAtlasMinimap.Headers([
-    Node('Load', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
-    Node('Save', 12, TAtlasOutlineCategory.Routine, 30, 35, -1)], TAtlasMinimapMap.Create(100, nil, 2, 500), 8);
-  Assert.AreEqual(1, Integer(Length(mHeaders)), 'die zweite überdeckt die erste');
-  Assert.AreEqual('Load', mHeaders[0].Text, 'stabil sortiert');
-end;
-
-procedure TAtlasMinimapTests.CurrentMethodWithSameStartIsShorter;
-var
-  mFirst, mLast: Integer;
-begin
-  Assert.IsTrue(TAtlasMinimap.MethodAt([
-    Node('Outer', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
-    Node('Inner', 12, TAtlasOutlineCategory.Routine, 30, 35, -1),
-    Node('Late', 12, TAtlasOutlineCategory.Routine, 30, 38, -1)], 33, mFirst, mLast));
-  Assert.AreEqual(30, mFirst);
-  Assert.AreEqual(35, mLast, 'kürzestes Ende, unabhängig von der Reihenfolge');
 end;
 
 end.
