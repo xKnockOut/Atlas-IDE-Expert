@@ -87,7 +87,8 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 { TAtlasIssueSettingsTests }
 
@@ -602,8 +603,8 @@ begin
   Assert.IsTrue(FlagSetting(ASettings, 'IssuesAttachRaiseProgram'), 'Programm nach vorn holen an');
   // Die Einstellungen kennen den Bereich nicht: dieselben Werte wie dort.
   Assert.AreEqual(TAtlasTrackerNaming.cCommitPattern, TextSetting(ASettings, 'IssuesCommitPattern'));
-  Assert.AreEqual(TAtlasTrackerIssuesSettings.cIssuesStartBranch, TAtlasMyIssues.StartName(TAtlasIssueStart.Branch));
-  Assert.AreEqual(TAtlasTrackerIssuesSettings.cIssuesStartRemember,
+  Assert.AreEqual(TAtlasIssuesOptionNames.cIssuesStartBranch, TAtlasMyIssues.StartName(TAtlasIssueStart.Branch));
+  Assert.AreEqual(TAtlasIssuesOptionNames.cIssuesStartRemember,
     TAtlasMyIssues.StartName(TAtlasIssueStart.Remember));
 end;
 /// <summary>Checkliste samt Tests (#2644) und Prüfung beim Beenden (#2053): Vorgaben.</summary>

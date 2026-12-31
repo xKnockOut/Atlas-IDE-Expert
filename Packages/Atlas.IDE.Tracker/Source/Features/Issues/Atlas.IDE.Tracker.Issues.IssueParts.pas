@@ -274,10 +274,11 @@ begin
       Result := TAtlasIdeIssueContext.NowUtc;
     end;
   mHooks.Connections :=
-    function: TArray<TAtlasTrackerConnection>
+    TAtlasTrackerConnections.Reader(
+    function: string
     begin
-      Result := TAtlasTrackerConnections.Read(TAtlasTrackerIssuesSettings.Current.IssuesConnections);
-    end;
+      Result := TAtlasTrackerIssuesSettings.Current.IssuesConnections;
+    end);
   mHooks.Origin :=
     function(AFolder: string): string
     begin

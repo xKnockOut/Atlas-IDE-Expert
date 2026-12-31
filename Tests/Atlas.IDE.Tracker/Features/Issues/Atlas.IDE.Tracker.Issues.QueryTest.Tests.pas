@@ -59,7 +59,10 @@ uses
   Atlas.IDE.Tracker.Issues.QueryTest,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Templates,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang (erster Treffer gilt); merkt die Adressen.</summary>

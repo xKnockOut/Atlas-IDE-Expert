@@ -69,7 +69,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Text.ProjectMatching,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tracker.Issues.Projects;
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 const
   cGitEntry = '.git';
@@ -127,7 +127,7 @@ begin
     end;
     mParts := mParts + [mPart];
   end;
-  Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(mPrefix + string.Join('\', mParts));
+  Result := TAtlasTrackerProjectMapping.WithoutTrailingDelimiter(mPrefix + string.Join('\', mParts));
 end;
 
 { TAtlasTrackerPathSuggestions }
@@ -357,7 +357,7 @@ end;
 class function TAtlasTrackerPathSuggestions.Suggestion(const AFolder, AKind: string; AReason: TAtlasTrackerPathReason;
   const ADetail: string): TAtlasTrackerPathSuggestion;
 begin
-  Result.Folder := TAtlasTrackerProjects.WithoutTrailingDelimiter(AFolder);
+  Result.Folder := TAtlasTrackerProjectMapping.WithoutTrailingDelimiter(AFolder);
   Result.Kind := AKind;
   Result.Reason := AReason;
   Result.Detail := ADetail;

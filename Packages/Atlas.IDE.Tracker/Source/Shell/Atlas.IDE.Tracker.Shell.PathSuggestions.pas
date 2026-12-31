@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Projects;
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   TAtlasIdeTrackerPathSuggestions = class
@@ -44,11 +44,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Paths;
+  Atlas.IDE.Tracker.Issues.Contract.Paths,
+  Atlas.IDE.Tracker.Issues.Providers.PathSuggestions;
 
 const
   cClosedProjects = '\Closed Projects';
@@ -57,6 +57,12 @@ const
 
 type
   TFound = TArray<TAtlasTrackerPathSuggestion>;
+
+/// <summary>Regeln der Vorschläge; ohne eigenen Zustand, daher auch im Hintergrund.</summary>
+function Suggestions: IAtlasTrackerPathSuggestions;
+begin
+  Result := TAtlasTrackerPathSuggester.Create;
+end;
 
 /// <summary>Arbeitskopie zu AFolder; nil ohne (nur im Hintergrund).</summary>
 function VcsOf(const AFolder: string): IAtlasVersionControl;
@@ -113,8 +119,7 @@ begin
     Exit;
   end;
   mRoot := mVcs.WorkingCopy.Root;
-  TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot, cKindNames[mVcs.Kind], AReason,
-    ADetail), AKnown);
+  Suggestions.Add(AList, mRoot, cKindNames[mVcs.Kind], AReason, ADetail, AKnown);
   if not AWithNested then
   begin
     Exit;
@@ -131,8 +136,7 @@ begin
     begin
       mReason := TAtlasTrackerPathReason.Submodule;
     end;
-    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRow.Folder, cKindNames[mVcs.Kind],
-      mReason, mRoot), AKnown);
+    Suggestions.Add(AList, mRow.Folder, cKindNames[mVcs.Kind], mReason, mRoot, AKnown);
   end;
 end;
 
@@ -145,7 +149,7 @@ begin
   begin
     Exit;
   end;
-  for mProject in TAtlasTrackerPathSuggestions.GroupProjects(AGroupFile,
+  for mProject in Suggestions.GroupProjects(AGroupFile,
     TFile.ReadAllText(AGroupFile, TEncoding.UTF8)) do
   begin
     AddWorkingCopy(AList, ExtractFileDir(mProject), TAtlasTrackerPathReason.Group, ExtractFileName(AGroupFile),
@@ -156,29 +160,11 @@ end;
 /// <summary>Zuletzt geöffnete Projekte, deren origin auf AOwnerRepo zeigt.</summary>
 procedure AddRecent(var AList: TFound; const AOwnerRepo: string; const ARecent, AKnown: TArray<string>);
 var
-  mProject, mRoot, mUrl: string;
-  mWorktree: Boolean;
-  mReason: TAtlasTrackerPathReason;
+  mProject: string;
 begin
   for mProject in ARecent do
   begin
-    mRoot := TAtlasTrackerPathSuggestions.GitRootOf(ExtractFileDir(mProject));
-    if mRoot = '' then
-    begin
-      Continue;
-    end;
-    mUrl := TAtlasTrackerPathSuggestions.OriginOf(mRoot, mWorktree);
-    if not SameText(TAtlasTrackerPathSuggestions.OwnerRepo(mUrl), AOwnerRepo) then
-    begin
-      Continue;
-    end;
-    mReason := TAtlasTrackerPathReason.Remote;
-    if mWorktree then
-    begin
-      mReason := TAtlasTrackerPathReason.Worktree;
-    end;
-    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot,
-      cKindNames[TAtlasVcsKind.Git], mReason, mUrl), AKnown);
+    Suggestions.AddOrigin(AList, mProject, AOwnerRepo, cKindNames[TAtlasVcsKind.Git], AKnown);
   end;
 end;
 
@@ -209,7 +195,7 @@ begin
       mProject := '';
       if mRegistry.GetDataType(mName) in [rdString, rdExpandString] then
       begin
-        mProject := TAtlasTrackerPathSuggestions.RecentProjectOf(mRegistry.ReadString(mName));
+        mProject := Suggestions.RecentProjectOf(mRegistry.ReadString(mName));
       end;
       if (mProject <> '') and (Length(Result) < TAtlasIdeTrackerPathSuggestions.cMaxRecent) then
       begin
@@ -229,7 +215,7 @@ begin
   AddWorkingCopy(Result, AMapping.MatchFolder, TAtlasTrackerPathReason.Project, ExtractFileName(AMapping.Match),
     AMapping.Paths, True);
   AddGroup(Result, AMapping.Match, AMapping.Paths);
-  if TAtlasTrackerPathSuggestions.IsOwnerRepo(AMapping.Project) then
+  if Suggestions.IsOwnerRepo(AMapping.Project) then
   begin
     AddRecent(Result, Trim(AMapping.Project), ARecent, AMapping.Paths);
   end;
@@ -278,7 +264,7 @@ var
 begin
   mMapping := AMapping;
   mRecent := nil;
-  if TAtlasTrackerPathSuggestions.IsOwnerRepo(AMapping.Project) then
+  if Suggestions.IsOwnerRepo(AMapping.Project) then
   begin
     mRecent := RecentProjects;
   end;

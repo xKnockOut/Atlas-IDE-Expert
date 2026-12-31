@@ -25,28 +25,15 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Herkunft einer Zeile der Tabelle Projekte, wie die Spalte „Quelle“ sie zeigt.</summary>
-  TAtlasTrackerProjectSource = (Personal, Covered, Team);
-  /// <summary>Hinweis unter der Tabelle Projekte zur gewählten Zeile.</summary>
-  TAtlasTrackerProjectNote = (None, ReadOnly, NoConnection, ConnectionMissing, Covered);
-  /// <summary>Hinweis unter der Tabelle Abfragen zur gewählten Zeile.</summary>
-  TAtlasTrackerQueryNote = (None, Empty, ConnectionMissing, NoRows);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Liest den gespeicherten Text zu einem Schlüssel.</summary>
-  TAtlasTrackerReadValue = reference to function(const AKey: string): string;
-  /// <summary>Schreibt den Text zu einem Schlüssel.</summary>
-  TAtlasTrackerWriteValue = reference to procedure(const AKey, AValue: string);
-
-  /// <summary>Verbindungen der Seite: persönliche (gespeichert) und die aus der .atlas.</summary>
-  TAtlasTrackerConnectionTable = class
+  /// <inheritdoc/>
+  TAtlasTrackerConnectionTable = class(TInterfacedObject, IAtlasTrackerConnectionTable)
   private
     FItems: TArray<TAtlasTrackerConnection>;
     FTeam: TArray<TAtlasTrackerConnection>;
@@ -57,68 +44,75 @@ type
     FChecking: TArray<string>;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
+    /// <inheritdoc/>
+    function GetItems: TArray<TAtlasTrackerConnection>;
+    /// <summary>Liefert Selected.</summary>
+    function GetSelected: Integer;
+    /// <inheritdoc/>
+    function GetProviderCaptions: TArray<string>;
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
-    /// <summary>Zeilen aus issues.connections; die erste ist gewählt.</summary>
+    /// <inheritdoc/>
     procedure Load(const AJson: string);
-    /// <summary>Gespeicherte Form: nur mit Name, Anbieter und gültiger Adresse, Namen eindeutig.</summary>
+    /// <inheritdoc/>
     function ToJson: string;
-    /// <summary>Persönliche, dann die aus der .atlas.</summary>
+    /// <inheritdoc/>
     function Rows: TArray<TAtlasTrackerConnection>;
-    /// <summary>Verbindungen ATeam aus der .atlas setzen.</summary>
+    /// <inheritdoc/>
     procedure SetTeam(const ATeam: TArray<TAtlasTrackerConnection>);
-    /// <summary>Anbieter der Auswahl; False (unverändert) bei leerer oder ungleich langer Liste.</summary>
+    /// <inheritdoc/>
     function SetProviders(const ANames, ACaptions: TArray<string>): Boolean;
-    /// <summary>Anzeigename des Anbieters AName; ohne Treffer AName selbst.</summary>
+    /// <inheritdoc/>
     function ProviderCaption(const AName: string): string;
-    /// <summary>Stelle von AName in den Anbietern; -1 ohne.</summary>
+    /// <inheritdoc/>
     function ProviderIndex(const AName: string): Integer;
-    /// <summary>Zeile AIndex wählen.</summary>
+    /// <inheritdoc/>
     procedure Select(AIndex: Integer);
-    /// <summary>Ist eine vorhandene Zeile gewählt?</summary>
+    /// <inheritdoc/>
     function HasSelection: Boolean;
-    /// <summary>Gewählt und persönlich (nicht aus der .atlas).</summary>
+    /// <inheritdoc/>
     function Editable: Boolean;
-    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Verbindung.</summary>
+    /// <inheritdoc/>
     function SelectedRow: TAtlasTrackerConnection;
-    /// <summary>Namen der persönlichen Verbindungen, eindeutig: die Auswahl in Projekten und Abfragen.</summary>
+    /// <inheritdoc/>
     function Names: TArray<string>;
-    /// <summary>Trägt eine andere Zeile bereits den Namen AName?</summary>
+    /// <inheritdoc/>
     function NameTaken(const AName: string): Boolean;
-    /// <summary>Benennt die gewählte Zeile um; liefert den alten Namen.</summary>
+    /// <inheritdoc/>
+    function UsesFields(const AName: string): Boolean;
+    /// <inheritdoc/>
     function Rename(const AName: string): string;
-    /// <summary>Anbieter der gewählten Zeile; False bei ungültiger Wahl.</summary>
+    /// <inheritdoc/>
     function SetProvider(AChoice: Integer): Boolean;
-    /// <summary>Prüft AUrl; nur eine gültige Adresse wird übernommen (Werte der Verbindung bleiben).</summary>
+    /// <inheritdoc/>
     function SetUrl(const AUrl: string): TAtlasTrackerUrlCheck;
-    /// <summary>Zustand und Zuständigkeit der gewählten Zeile (#1266); AEndStates wie eingegeben.</summary>
+    /// <inheritdoc/>
     procedure SetWorkflow(const AStateField, AAssigneeField, AStartState, AEndStates, AEndFields: string);
-    /// <summary>Prüfzustände der gewählten Zeile (#2126); AReviewStates wie eingegeben.</summary>
+    /// <inheritdoc/>
     procedure SetReviewStates(const AReviewStates: string);
-    /// <summary>Neue Zeile ohne Adresse (gespeichert erst mit Adresse) mit freiem Namen nach ABaseName.</summary>
+    /// <inheritdoc/>
     procedure Add(const ABaseName: string);
-    /// <summary>Entfernt die gewählte persönliche Zeile und liefert sie.</summary>
+    /// <inheritdoc/>
     function Remove: TAtlasTrackerConnection;
-    /// <summary>Wird die Verbindung AConnection gerade geprüft?</summary>
+    /// <inheritdoc/>
     function Checking(const AConnection: TAtlasTrackerConnection): Boolean;
-    /// <summary>Prüfung der gewählten Zeile beginnt; False, wenn sie keinen Server hat oder schon läuft.</summary>
+    /// <inheritdoc/>
     function StartCheck(out AConnection: TAtlasTrackerConnection): Boolean;
-    /// <summary>Prüfung fertig; ALanguage (erkannte Sprache, #1263) an die Zeilen zum selben Server.</summary>
+    /// <inheritdoc/>
     procedure CheckDone(const AConnection: TAtlasTrackerConnection; const ALanguage: string);
-    /// <summary>Verbindung für „Werte vom Tracker laden“: die gewählte mit Server, sonst die erste mit Server.
-    /// </summary>
+    /// <inheritdoc/>
     function ValuesConnection(out AConnection: TAtlasTrackerConnection): Boolean;
-    /// <summary>Eigene Verbindungen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerConnection> read FItems;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
-    /// <summary>Anzeigenamen der Anbieter.</summary>
+    /// <inheritdoc/>
     property ProviderCaptions: TArray<string> read FProviderCaptions;
   end;
 
-  /// <summary>Zuordnung Delphi-Projekt → Tracker-Projekt (#1261).</summary>
-  TAtlasTrackerProjectTable = class
+  /// <inheritdoc/>
+  TAtlasTrackerProjectTable = class(TInterfacedObject, IAtlasTrackerProjectTable)
   private
     FItems: TArray<TAtlasTrackerProjectMapping>;
     FContext: TAtlasTrackerProjectContext;
@@ -126,215 +120,181 @@ type
     FSelected: Integer;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
+    /// <inheritdoc/>
+    function GetItems: TArray<TAtlasTrackerProjectMapping>;
+    /// <inheritdoc/>
+    function GetContext: TAtlasTrackerProjectContext;
+    /// <inheritdoc/>
+    function GetChoices: TArray<string>;
+    /// <summary>Liefert Selected.</summary>
+    function GetSelected: Integer;
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
-    /// <summary>Zuordnungen aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
+    /// <inheritdoc/>
     procedure Load(const AJson: string);
-    /// <summary>Gespeicherte Form: nur mit Pfad und Verbindung, Pfade eindeutig.</summary>
+    /// <inheritdoc/>
     function ToJson: string;
-    /// <summary>Persönliche, dann die aus der .atlas.</summary>
+    /// <inheritdoc/>
     function Rows: TArray<TAtlasTrackerProjectMapping>;
-    /// <summary>Projektkontext AContext setzen.</summary>
+    /// <inheritdoc/>
     procedure SetContext(const AContext: TAtlasTrackerProjectContext);
-    /// <summary>Namen der Verbindungen zur Auswahl.</summary>
+    /// <inheritdoc/>
     procedure SetChoices(const ANames: TArray<string>);
-    /// <summary>Zeile AIndex wählen.</summary>
+    /// <inheritdoc/>
     procedure Select(AIndex: Integer);
-    /// <summary>Ist eine vorhandene Zeile gewählt?</summary>
+    /// <inheritdoc/>
     function HasSelection: Boolean;
-    /// <summary>Ist eine eigene Zuordnung gewählt?</summary>
+    /// <inheritdoc/>
     function Editable: Boolean;
-    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Zuordnung.</summary>
+    /// <inheritdoc/>
     function SelectedRow: TAtlasTrackerProjectMapping;
-    /// <summary>Gilt die Zuordnung AMapping für das aktuelle Projekt oder die Gruppe?</summary>
+    /// <inheritdoc/>
     function Covered(const AMapping: TAtlasTrackerProjectMapping): Boolean;
-    /// <summary>Herkunft der Zuordnung AMapping (eigene oder aus der .atlas).</summary>
+    /// <inheritdoc/>
     function SourceOf(const AMapping: TAtlasTrackerProjectMapping): TAtlasTrackerProjectSource;
-    /// <summary>Hinweis zur Zuordnung AMapping: nur lesbar, keine oder fehlende Verbindung.</summary>
+    /// <inheritdoc/>
     function NoteOf(const AMapping: TAtlasTrackerProjectMapping): TAtlasTrackerProjectNote;
-    /// <summary>Stelle von AConnection in der Auswahl; -1 ohne.</summary>
+    /// <inheritdoc/>
     function ChoiceOf(const AConnection: string): Integer;
-    /// <summary>Ein Pfad hat höchstens eine persönliche Zeile: False, wenn eine andere AMatch schon hat.</summary>
+    /// <inheritdoc/>
     function SetMatch(const AMatch: string): Boolean;
-    /// <summary>Verbindung AChoice der Auswahlliste für die gewählte Zeile setzen; False ohne eigene Zeile.</summary>
+    /// <inheritdoc/>
     function SetConnection(AChoice: Integer): Boolean;
-    /// <summary>Projekt AProject der gewählten Zeile setzen.</summary>
+    /// <inheritdoc/>
     procedure SetProject(const AProject: string);
-    /// <summary>Arbeitskopien der gewählten Zeile (#1926); nur persönliche Zeilen.</summary>
+    /// <inheritdoc/>
     procedure SetPaths(const APaths: TArray<string>);
-    /// <summary>Gruppe, die neue Kommentare im Tracker-Projekt der gewählten Zeile sieht (#2436); '' = alle. Nur
-    /// persönliche Zeilen.</summary>
+    /// <inheritdoc/>
     procedure SetCommentVisibility(const AGroup: string);
-    /// <summary>Versionsfeld der gewählten Zeile; '' = automatisch. Nur persönliche Zeilen.</summary>
+    /// <inheritdoc/>
     procedure SetVersionField(const AField: string);
-    /// <summary>Zeile für AMatch wählen bzw. anlegen (mit der ersten Verbindung); False bei leerem Pfad.</summary>
+    /// <inheritdoc/>
     function Add(const AMatch: string): Boolean;
-    /// <summary>Gewählte eigene Zeile entfernen.</summary>
+    /// <inheritdoc/>
     procedure Remove;
-    /// <summary>Verweise auf die Verbindung AOld auf ANew umstellen.</summary>
+    /// <inheritdoc/>
     procedure RenameConnection(const AOld, ANew: string);
-    /// <summary>Die geöffnete .groupproj, sonst die aktive .dproj; '' ohne Projekt.</summary>
+    /// <inheritdoc/>
     function CurrentMatch: string;
-    /// <summary>Eigene Zuordnungen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerProjectMapping> read FItems;
-    /// <summary>Aktueller Projektkontext.</summary>
+    /// <inheritdoc/>
     property Context: TAtlasTrackerProjectContext read FContext;
-    /// <summary>Namen der wählbaren Verbindungen.</summary>
+    /// <inheritdoc/>
     property Choices: TArray<string> read FChoices;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
   end;
 
-  /// <summary>Benannte Abfragen (#1262). Auswahl der Verbindung: 0 = „(alle)“, dann die Namen.</summary>
-  TAtlasTrackerQueryTable = class
+  /// <inheritdoc/>
+  TAtlasTrackerQueryTable = class(TInterfacedObject, IAtlasTrackerQueryTable)
   private
     FItems: TArray<TAtlasTrackerQuery>;
     FChoices: TArray<string>;
     FSelected: Integer;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
+    /// <inheritdoc/>
+    function GetItems: TArray<TAtlasTrackerQuery>;
+    /// <inheritdoc/>
+    function GetChoices: TArray<string>;
+    /// <summary>Liefert Selected.</summary>
+    function GetSelected: Integer;
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
-    /// <summary>Abfragen aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
+    /// <inheritdoc/>
     procedure Load(const AJson: string);
-    /// <summary>Gespeicherte Form: nur mit Name und Abfrage, Namen eindeutig.</summary>
+    /// <inheritdoc/>
     function ToJson: string;
-    /// <summary>Namen ANames der wählbaren Verbindungen setzen.</summary>
+    /// <inheritdoc/>
     procedure SetChoices(const ANames: TArray<string>);
-    /// <summary>Zeile AIndex wählen.</summary>
+    /// <inheritdoc/>
     procedure Select(AIndex: Integer);
-    /// <summary>Ist eine Zeile gewählt?</summary>
+    /// <inheritdoc/>
     function Editable: Boolean;
-    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Abfrage.</summary>
+    /// <inheritdoc/>
     function SelectedRow: TAtlasTrackerQuery;
-    /// <summary>0 für „(alle)“, sonst Stelle + 1; -1, wenn es die Verbindung nicht gibt.</summary>
+    /// <inheritdoc/>
     function ChoiceOf(const AConnection: string): Integer;
-    /// <summary>Hinweis zur Abfrage AQuery, etwa ohne Suchtext.</summary>
+    /// <inheritdoc/>
     function NoteOf(const AQuery: TAtlasTrackerQuery): TAtlasTrackerQueryNote;
-    /// <summary>False bei leerem oder vergebenem Namen.</summary>
+    /// <inheritdoc/>
     function SetName(const AName: string): Boolean;
-    /// <summary>Suchtext AQuery der gewählten Zeile setzen, einzeilig.</summary>
+    /// <inheritdoc/>
     procedure SetQuery(const AQuery: string);
-    /// <summary>Verbindung AChoice setzen; 0 heißt keine, sonst Eintrag AChoice - 1 der Auswahlliste.</summary>
+    /// <inheritdoc/>
     function SetConnection(AChoice: Integer): Boolean;
-    /// <summary>Projekt AProject der gewählten Zeile setzen.</summary>
+    /// <inheritdoc/>
     procedure SetProject(const AProject: string);
-    /// <summary>Gewählte Zeile durch AQuery ersetzen.</summary>
+    /// <inheritdoc/>
     procedure Replace(const AQuery: TAtlasTrackerQuery);
-    /// <summary>Neue Zeile ohne Abfrage mit freiem Namen ABaseName, ABaseName 2 …</summary>
+    /// <inheritdoc/>
     procedure Add(const ABaseName: string);
-    /// <summary>Gewählte Zeile entfernen.</summary>
+    /// <inheritdoc/>
     procedure Remove;
-    /// <summary>Namen der übrigen Zeilen (für den Dialog).</summary>
+    /// <inheritdoc/>
     function Taken: TArray<string>;
-    /// <summary>Verweise auf die Verbindung AOld auf ANew umstellen.</summary>
+    /// <inheritdoc/>
     procedure RenameConnection(const AOld, ANew: string);
-    /// <summary>Abfragen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerQuery> read FItems;
-    /// <summary>Namen der wählbaren Verbindungen.</summary>
+    /// <inheritdoc/>
     property Choices: TArray<string> read FChoices;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
   end;
 
   /// <summary>Textbausteine für Kommentare (#1278). English: Sprache der Oberfläche für die Vorgaben (#1458).
   /// </summary>
-  TAtlasTrackerSnippetTable = class
+  TAtlasTrackerSnippetTable = class(TInterfacedObject, IAtlasTrackerSnippetTable)
   private
     FItems: TArray<TAtlasCommentSnippet>;
     FSelected: Integer;
     FEnglish: Boolean;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
+    /// <inheritdoc/>
+    function GetItems: TArray<TAtlasCommentSnippet>;
+    /// <summary>Liefert Selected.</summary>
+    function GetSelected: Integer;
+    /// <inheritdoc/>
+    function GetEnglish: Boolean;
+    /// <inheritdoc/>
+    procedure SetEnglish(AValue: Boolean);
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
-    /// <summary>Bausteine aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
+    /// <inheritdoc/>
     procedure Load(const AJson: string);
-    /// <summary>Bausteine als JSON-Text.</summary>
+    /// <inheritdoc/>
     function ToJson: string;
-    /// <summary>Zeile AIndex wählen.</summary>
+    /// <inheritdoc/>
     procedure Select(AIndex: Integer);
-    /// <summary>Ist eine Zeile gewählt?</summary>
+    /// <inheritdoc/>
     function Editable: Boolean;
-    /// <summary>Ist noch Platz für einen weiteren Baustein?</summary>
+    /// <inheritdoc/>
     function CanAdd: Boolean;
-    /// <summary>Baustein AName anhängen, solange Platz ist.</summary>
+    /// <inheritdoc/>
     procedure Add(const AName: string);
-    /// <summary>Gewählte Zeile entfernen.</summary>
+    /// <inheritdoc/>
     procedure Remove;
-    /// <summary>Vorgegebene Bausteine in der Sprache der Oberfläche laden.</summary>
+    /// <inheritdoc/>
     procedure Defaults;
-    /// <summary>Namen AName der gewählten Zeile setzen.</summary>
+    /// <inheritdoc/>
     procedure SetName(const AName: string);
-    /// <summary>Text wie im Kommentar: Zeilen mit #10.</summary>
+    /// <inheritdoc/>
     procedure SetText(const AText: string);
-    /// <summary>Eine Zeile in der Tabelle; Umbrüche als „⏎“.</summary>
-    class function Line(const AText: string): string; static;
-    /// <summary>Bausteine.</summary>
+    /// <inheritdoc/>
+    function Line(const AText: string): string;
+    /// <inheritdoc/>
     property Items: TArray<TAtlasCommentSnippet> read FItems;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
-    /// <summary>Vorgaben auf Englisch statt Deutsch.</summary>
+    /// <inheritdoc/>
     property English: Boolean read FEnglish write FEnglish;
   end;
-
-  /// <summary>Umbenannte Verbindung.</summary>
-  TAtlasTrackerConnectionRename = record
-    /// <summary>Name beim Laden.</summary>
-    Before: string;
-    /// <summary>Name jetzt.</summary>
-    Now: string;
-  end;
-
-  /// <summary>Die vier Tabellen der Seite; Load und Save über die Schlüssel der Einstellungen.</summary>
-  TAtlasTrackerSettingsTables = class
-  public const
-    cConnectionsKey = 'issues.connections';
-    cProjectsKey = 'issues.projects';
-    cQueriesKey = 'issues.queries';
-    cSnippetsKey = 'issues.commentSnippets';
-    /// <summary>Eigene Kacheln der Willkommensseite (#3807); hier nur die Namen der Verbindungen darin.</summary>
-    cTilesKey = 'welcomePage.widgets.items';
-  private
-    FConnections: TAtlasTrackerConnectionTable;
-    FProjects: TAtlasTrackerProjectTable;
-    FQueries: TAtlasTrackerQueryTable;
-    FSnippets: TAtlasTrackerSnippetTable;
-    /// <summary>Seit Load umbenannte Verbindungen, für die eigenen Kacheln.</summary>
-    FRenames: TArray<TAtlasTrackerConnectionRename>;
-    /// <summary>AOld heißt jetzt ANew; Zwischennamen beim Tippen fallen weg.</summary>
-    procedure NoteRename(const AOld, ANew: string);
-    /// <summary>Jetziger Name der Verbindung, die beim Laden AName hieß.</summary>
-    function CurrentName(const AName: string): string;
-  public
-    /// <summary>Alle vier Tabellen anlegen.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Tabellen über ARead aus den Einstellungen lesen.</summary>
-    procedure Load(const ARead: TAtlasTrackerReadValue);
-    /// <summary>Tabellen über AWrite in die Einstellungen schreiben.</summary>
-    procedure Save(const AWrite: TAtlasTrackerWriteValue);
-    /// <summary>Umbenannte Verbindungen in den eigenen Kacheln der Willkommensseite nachziehen: gelesen über ARead
-    /// beim Speichern, geschrieben über AWrite nur, wenn eine Kachel betroffen ist.</summary>
-    procedure SaveTiles(const ARead: TAtlasTrackerReadValue; const AWrite: TAtlasTrackerWriteValue);
-    /// <summary>Verbindungsnamen an Projekte und Abfragen (Auswahl der Zeilen).</summary>
-    procedure ShareNames;
-    /// <summary>Verbindung umbenannt: Verweise in Projekten und Abfragen ziehen nach, die in den eigenen Kacheln bei
-    /// SaveTiles.</summary>
-    procedure ConnectionRenamed(const AOld, ANew: string);
-    /// <summary>Verbindungen.</summary>
-    property Connections: TAtlasTrackerConnectionTable read FConnections;
-    /// <summary>Zuordnungen der Projekte.</summary>
-    property Projects: TAtlasTrackerProjectTable read FProjects;
-    /// <summary>Abfragen.</summary>
-    property Queries: TAtlasTrackerQueryTable read FQueries;
-    /// <summary>Textbausteine für Kommentare.</summary>
-    property Snippets: TAtlasTrackerSnippetTable read FSnippets;
-  end;
-
 implementation
 
 uses
@@ -344,8 +304,8 @@ uses
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Projects;
 
 const
   cNoRow = -1;
@@ -365,6 +325,21 @@ begin
 end;
 
 { TAtlasTrackerConnectionTable }
+
+function TAtlasTrackerConnectionTable.GetItems: TArray<TAtlasTrackerConnection>;
+begin
+  Result := FItems;
+end;
+
+function TAtlasTrackerConnectionTable.GetSelected: Integer;
+begin
+  Result := FSelected;
+end;
+
+function TAtlasTrackerConnectionTable.GetProviderCaptions: TArray<string>;
+begin
+  Result := FProviderCaptions;
+end;
 
 constructor TAtlasTrackerConnectionTable.Create;
 begin
@@ -494,6 +469,14 @@ end;
 function TAtlasTrackerConnectionTable.NameTaken(const AName: string): Boolean;
 begin
   Result := TAtlasTrackerConnections.NameTaken(FItems, AName, FSelected);
+end;
+
+function TAtlasTrackerConnectionTable.UsesFields(const AName: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := TAtlasTrackerConnections.IndexOfName(FItems, AName);
+  Result := (mIndex < 0) or FItems[mIndex].UsesFields;
 end;
 
 function TAtlasTrackerConnectionTable.Rename(const AName: string): string;
@@ -630,6 +613,26 @@ begin
 end;
 
 { TAtlasTrackerProjectTable }
+
+function TAtlasTrackerProjectTable.GetItems: TArray<TAtlasTrackerProjectMapping>;
+begin
+  Result := FItems;
+end;
+
+function TAtlasTrackerProjectTable.GetContext: TAtlasTrackerProjectContext;
+begin
+  Result := FContext;
+end;
+
+function TAtlasTrackerProjectTable.GetChoices: TArray<string>;
+begin
+  Result := FChoices;
+end;
+
+function TAtlasTrackerProjectTable.GetSelected: Integer;
+begin
+  Result := FSelected;
+end;
 
 constructor TAtlasTrackerProjectTable.Create;
 begin
@@ -876,6 +879,21 @@ end;
 
 { TAtlasTrackerQueryTable }
 
+function TAtlasTrackerQueryTable.GetItems: TArray<TAtlasTrackerQuery>;
+begin
+  Result := FItems;
+end;
+
+function TAtlasTrackerQueryTable.GetChoices: TArray<string>;
+begin
+  Result := FChoices;
+end;
+
+function TAtlasTrackerQueryTable.GetSelected: Integer;
+begin
+  Result := FSelected;
+end;
+
 constructor TAtlasTrackerQueryTable.Create;
 begin
   inherited Create;
@@ -1066,6 +1084,26 @@ end;
 
 { TAtlasTrackerSnippetTable }
 
+function TAtlasTrackerSnippetTable.GetItems: TArray<TAtlasCommentSnippet>;
+begin
+  Result := FItems;
+end;
+
+function TAtlasTrackerSnippetTable.GetSelected: Integer;
+begin
+  Result := FSelected;
+end;
+
+function TAtlasTrackerSnippetTable.GetEnglish: Boolean;
+begin
+  Result := FEnglish;
+end;
+
+procedure TAtlasTrackerSnippetTable.SetEnglish(AValue: Boolean);
+begin
+  FEnglish := AValue;
+end;
+
 constructor TAtlasTrackerSnippetTable.Create;
 begin
   inherited Create;
@@ -1145,119 +1183,7 @@ begin
   end;
 end;
 
-{ TAtlasTrackerSettingsTables }
-
-constructor TAtlasTrackerSettingsTables.Create;
-begin
-  inherited Create;
-  FConnections := TAtlasTrackerConnectionTable.Create;
-  FProjects := TAtlasTrackerProjectTable.Create;
-  FQueries := TAtlasTrackerQueryTable.Create;
-  FSnippets := TAtlasTrackerSnippetTable.Create;
-end;
-
-destructor TAtlasTrackerSettingsTables.Destroy;
-begin
-  FSnippets.Free;
-  FQueries.Free;
-  FProjects.Free;
-  FConnections.Free;
-  inherited Destroy;
-end;
-
-procedure TAtlasTrackerSettingsTables.Load(const ARead: TAtlasTrackerReadValue);
-begin
-  FConnections.Load(ARead(cConnectionsKey));
-  FProjects.Load(ARead(cProjectsKey));
-  FQueries.Load(ARead(cQueriesKey));
-  FSnippets.Load(ARead(cSnippetsKey));
-  FRenames := nil;
-  ShareNames;
-end;
-
-procedure TAtlasTrackerSettingsTables.Save(const AWrite: TAtlasTrackerWriteValue);
-begin
-  AWrite(cConnectionsKey, FConnections.ToJson);
-  AWrite(cProjectsKey, FProjects.ToJson);
-  AWrite(cQueriesKey, FQueries.ToJson);
-  AWrite(cSnippetsKey, FSnippets.ToJson);
-end;
-
-procedure TAtlasTrackerSettingsTables.SaveTiles(const ARead: TAtlasTrackerReadValue;
-  const AWrite: TAtlasTrackerWriteValue);
-var
-  mStored: string;
-  mTiles: TArray<TAtlasOwnTile>;
-  mIndex: Integer;
-  mName: string;
-  mChanged: Boolean;
-begin
-  mStored := ARead(cTilesKey);
-  mTiles := TAtlasOwnTiles.Read(mStored, TAtlasOwnTileSource.Personal);
-  mChanged := False;
-  for mIndex := 0 to High(mTiles) do
-  begin
-    mName := CurrentName(mTiles[mIndex].Connection);
-    mChanged := mChanged or (mName <> mTiles[mIndex].Connection);
-    mTiles[mIndex].Connection := mName;
-  end;
-  // Die Kacheln gehören einer anderen Seite: nur schreiben, wenn eine betroffen ist, und dann nur den Namen.
-  if mChanged then
-  begin
-    AWrite(cTilesKey, TAtlasOwnTiles.Rewrite(mStored, mTiles));
-  end;
-end;
-
-procedure TAtlasTrackerSettingsTables.NoteRename(const AOld, ANew: string);
-var
-  mRename: TAtlasTrackerConnectionRename;
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(FRenames) do
-  begin
-    if SameText(FRenames[mIndex].Now, AOld) then
-    begin
-      FRenames[mIndex].Now := ANew;
-      Exit;
-    end;
-  end;
-  mRename.Before := AOld;
-  mRename.Now := ANew;
-  FRenames := FRenames + [mRename];
-end;
-
-function TAtlasTrackerSettingsTables.CurrentName(const AName: string): string;
-var
-  mRename: TAtlasTrackerConnectionRename;
-begin
-  Result := AName;
-  for mRename in FRenames do
-  begin
-    if (AName <> '') and SameText(mRename.Before, AName) then
-    begin
-      Exit(mRename.Now);
-    end;
-  end;
-end;
-
-procedure TAtlasTrackerSettingsTables.ShareNames;
-var
-  mNames: TArray<string>;
-begin
-  mNames := FConnections.Names;
-  FProjects.SetChoices(mNames);
-  FQueries.SetChoices(mNames);
-end;
-
-procedure TAtlasTrackerSettingsTables.ConnectionRenamed(const AOld, ANew: string);
-begin
-  FProjects.RenameConnection(AOld, ANew);
-  FQueries.RenameConnection(AOld, ANew);
-  NoteRename(AOld, ANew);
-  ShareNames;
-end;
-
-class function TAtlasTrackerSnippetTable.Line(const AText: string): string;
+function TAtlasTrackerSnippetTable.Line(const AText: string): string;
 begin
   Result := StringReplace(StringReplace(AText, #13#10, #10, [rfReplaceAll]), #10, cLineBreak, [rfReplaceAll]);
 end;

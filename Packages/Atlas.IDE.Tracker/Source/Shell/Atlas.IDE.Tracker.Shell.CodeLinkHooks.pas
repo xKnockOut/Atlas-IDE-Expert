@@ -37,10 +37,11 @@ uses
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuePreview,
-  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.Mentions,
-  Atlas.IDE.Tracker.Shell.Settings;
+  Atlas.IDE.Tracker.Shell.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.Settings;
 
 /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275).</summary>
 procedure AddResults(var AHooks: TAtlasCodeLinksHooks);
@@ -153,7 +154,7 @@ begin
   Result.CommitPattern :=
     function: string
     begin
-      Result := TAtlasTrackerIssuesSettings.Current.IssuesCommitPattern;
+      Result := (TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).CommitPattern;
     end;
   Result.Rules := TAtlasCodeLinkRules.Create;
   Result.BlameRules := TAtlasBlameRules.Create;

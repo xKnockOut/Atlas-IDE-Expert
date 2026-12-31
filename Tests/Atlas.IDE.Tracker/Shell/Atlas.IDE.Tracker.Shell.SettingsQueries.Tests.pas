@@ -16,9 +16,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.IDE.Tracker.Shell.SettingsQueries,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
 
 type
   /// <summary>Seite aus Panels auf einem Formular; ohne Schlüssel, Punkte und Sperren.</summary>
@@ -82,7 +82,7 @@ type
     /// <summary>Formular der Seite.</summary>
     FForm: TForm;
     /// <summary>Tabellen der Seite.</summary>
-    FTables: TAtlasTrackerSettingsTables;
+    FTables: IAtlasTrackerSettingsTables;
     /// <summary>Haken der Seite.</summary>
     FHooks: TAtlasTrackerSettingsHooks;
     /// <summary>Zeilen der Seite.</summary>
@@ -125,7 +125,8 @@ uses
   Winapi.Windows,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.Vcl.Options.ChoiceBox;
+  Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Zugriff auf die geschützten Methoden des Felds.</summary>
@@ -258,12 +259,12 @@ begin
     function(const AKey: string): string
     begin
       Result := '';
-      if AKey = TAtlasTrackerSettingsTables.cConnectionsKey then
+      if AKey = TAtlasTrackerSettingsKeys.cConnectionsKey then
       begin
         Result := '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.local"},' +
           ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
       end
-      else if AKey = TAtlasTrackerSettingsTables.cQueriesKey then
+      else if AKey = TAtlasTrackerSettingsKeys.cQueriesKey then
       begin
         Result := '[{"name": "A", "query": "#Offen", "connection": "Firma", "project": "ATL"},' +
           ' {"name": "B", "query": "state: op", "connection": "GitHub", "project": "a/b"}]';
@@ -283,7 +284,7 @@ begin
   FreeAndNil(FPart);
   FreeAndNil(FRows);
   FreeAndNil(FHooks);
-  FreeAndNil(FTables);
+  FTables := nil;
   FreeAndNil(FForm);
   FFake := nil;
   FFakeRef := nil;

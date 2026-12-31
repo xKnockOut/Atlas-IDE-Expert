@@ -28,9 +28,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Wofür eine übernommene Abfrage gilt.</summary>
@@ -94,7 +94,8 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Connections;
 
 /// <summary>Zeigt AConnection auf Anbieter und Server von ATarget?</summary>
 function SameServer(const AConnection: TAtlasTrackerConnection; const ATarget: TAtlasTrackerTarget): Boolean;

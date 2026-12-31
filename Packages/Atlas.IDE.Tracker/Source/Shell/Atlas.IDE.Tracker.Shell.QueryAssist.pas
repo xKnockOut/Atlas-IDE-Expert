@@ -10,11 +10,11 @@ unit Atlas.IDE.Tracker.Shell.QueryAssist;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.IdeQueryAssist;
+  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Liefert den Eingabefeldern die Hilfe und das Ziel der Fragen.</summary>

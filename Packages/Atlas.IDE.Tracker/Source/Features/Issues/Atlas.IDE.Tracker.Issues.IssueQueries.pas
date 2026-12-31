@@ -84,7 +84,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.QueryTest;
+  Atlas.IDE.Tracker.Issues.QueryTest,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 const
   // Protokoll ohne Adresse, Projekt und Abfrage.

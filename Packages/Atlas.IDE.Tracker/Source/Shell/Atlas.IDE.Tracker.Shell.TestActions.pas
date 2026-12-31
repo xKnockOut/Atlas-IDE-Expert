@@ -81,7 +81,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
@@ -91,7 +90,9 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Results.Commands,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.Settings;
 
 const
   cHttps = 'https://';
@@ -337,7 +338,7 @@ end;
 function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
 begin
   Result := TAtlasTestFetchPlan.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
-    TAtlasTrackerIssuesSettings.Current.WelcomePageTestsCiProvider, '', AProject);
+    (TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).CiProvider, '', AProject);
 end;
 
 end.

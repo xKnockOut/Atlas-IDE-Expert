@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.SettingsPlan.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests;
 
 // Tests des Abschnitts „Issue-Tracker“ ohne IDE (#1967): Stand einer Verbindung, Ziel für „Werte vom Tracker
 // laden“, Name der Verbindung aus der .atlas und anonymes Protokoll.
@@ -28,9 +28,16 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.SettingsPlan;
+  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
+
+/// <summary>Prüfungen über den Vertrag, wie die Seite sie nutzt.</summary>
+function Plan: IAtlasTrackerSettingsPlan;
+begin
+  Result := TAtlasTrackerSettingsPlan.Create;
+end;
 
 procedure TAtlasTrackerSettingsPlanTests.StateNeedsTokenThenKnownResult;
 var
@@ -38,11 +45,11 @@ var
 begin
   mKnown := TAtlasTrackerTokenStatus.Create(TAtlasTrackerTokenState.Verified, 1, 200);
   Assert.AreEqual(Integer(Ord(TAtlasTrackerTokenState.Missing)),
-    Integer(Ord(TAtlasTrackerSettingsPlan.StateOf(False, True, mKnown).State)), 'ohne Token');
+    Integer(Ord(Plan.StateOf(False, True, mKnown).State)), 'ohne Token');
   Assert.AreEqual(Integer(Ord(TAtlasTrackerTokenState.Verified)),
-    Integer(Ord(TAtlasTrackerSettingsPlan.StateOf(True, True, mKnown).State)));
+    Integer(Ord(Plan.StateOf(True, True, mKnown).State)));
   Assert.AreEqual(Integer(Ord(TAtlasTrackerTokenState.Saved)),
-    Integer(Ord(TAtlasTrackerSettingsPlan.StateOf(True, False, mKnown).State)), 'noch nicht geprüft');
+    Integer(Ord(Plan.StateOf(True, False, mKnown).State)), 'noch nicht geprüft');
 end;
 
 procedure TAtlasTrackerSettingsPlanTests.ValuesTargetFromTeamFileOnSameServer;
@@ -51,21 +58,21 @@ var
 begin
   mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com', '', '');
   mTeam := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://GitHub.com', 'a/b', '');
-  Assert.AreEqual('a/b', TAtlasTrackerSettingsPlan.ValuesTarget(mTarget, True, mTeam).Project);
-  Assert.AreEqual('', TAtlasTrackerSettingsPlan.ValuesTarget(mTarget, False, mTeam).Project, 'ohne .atlas');
+  Assert.AreEqual('a/b', Plan.ValuesTarget(mTarget, True, mTeam).Project);
+  Assert.AreEqual('', Plan.ValuesTarget(mTarget, False, mTeam).Project, 'ohne .atlas');
   mTeam := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://github.com', 'ATL', '');
-  Assert.AreEqual('', TAtlasTrackerSettingsPlan.ValuesTarget(mTarget, True, mTeam).Project, 'anderer Anbieter');
+  Assert.AreEqual('', Plan.ValuesTarget(mTarget, True, mTeam).Project, 'anderer Anbieter');
   mTeam := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://git.firma.local', 'a/b', '');
-  Assert.AreEqual('', TAtlasTrackerSettingsPlan.ValuesTarget(mTarget, True, mTeam).Project, 'anderer Server');
+  Assert.AreEqual('', Plan.ValuesTarget(mTarget, True, mTeam).Project, 'anderer Server');
 end;
 
 procedure TAtlasTrackerSettingsPlanTests.TeamNameAndKeys;
 var
   mTarget: TAtlasTrackerTarget;
 begin
-  Assert.AreEqual('App', TAtlasTrackerSettingsPlan.TeamName('C:\Src\App.dproj'));
+  Assert.AreEqual('App', Plan.TeamName('C:\Src\App.dproj'));
   mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://GitHub.com', 'a/b', '');
-  Assert.AreEqual(TAtlasTrackerSettingsPlan.StateKey(mTarget), TAtlasTrackerSettingsPlan.StateKey(
+  Assert.AreEqual(Plan.StateKey(mTarget), Plan.StateKey(
     TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com', 'a/b', '')), 'klein');
   Assert.AreEqual('verified', TAtlasTrackerSettingsPlan.TokenStateKey(TAtlasTrackerTokenState.Verified));
   Assert.AreEqual('unexpected', TAtlasTrackerSettingsPlan.TokenStateKey(TAtlasTrackerTokenState.Unexpected));
@@ -76,11 +83,11 @@ end;
 procedure TAtlasTrackerSettingsPlanTests.LogIsAnonymous;
 begin
   Assert.AreEqual('Issue-Tracker: Verbindung geprüft (rejected)',
-    TAtlasTrackerSettingsPlan.CheckedLog(TAtlasTrackerTokenState.Rejected));
+    Plan.CheckedLog(TAtlasTrackerTokenState.Rejected));
   Assert.AreEqual('Issue-Tracker: Abfrage getestet (GitHub, empty)',
-    TAtlasTrackerSettingsPlan.QueryLog('GitHub', TAtlasTrackerQueryOutcome.Empty));
+    Plan.QueryLog('GitHub', TAtlasTrackerQueryOutcome.Empty));
   Assert.AreEqual('Issue-Tracker: Werte geladen (' + TAtlasCiBuild.ErrorKey(TAtlasCiFetchError.None) +
-    ', 3 Zustände)', TAtlasTrackerSettingsPlan.ValuesLog(TAtlasCiFetchError.None, 3));
+    ', 3 Zustände)', Plan.ValuesLog(TAtlasCiFetchError.None, 3));
 end;
 
 initialization
