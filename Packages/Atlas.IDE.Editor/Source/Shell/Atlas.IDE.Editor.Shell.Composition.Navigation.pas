@@ -26,6 +26,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.ToolsApi.Editor.Snippets,
   Atlas.IDE.Base.Foundation.Snippets,
@@ -54,17 +55,6 @@ const
   cUnitDependenciesCommandId = 'Atlas.UnitDependencies';
   /// <summary>Befehl des Moduls Analyse: Dialog „Unit aufteilen“ (#2154).</summary>
   cSplitUnitCommandId = 'Atlas.SplitUnit';
-  cRelatedTag = 'related:';
-  /// <summary>Regel-Aktionen im Tooltip (TAtlasEditorHoverActions.TipProblemAction).</summary>
-  cConfigureTag = 'rule.configure';
-  cSuppressLineTag = 'rule.suppressLine';
-  cReportFalseAlarmTag = 'rule.reportFalseAlarm';
-  /// <summary>„Erklären“ im Tooltip (#54): Dialog mit Erklärung, Ursache und Beispiel.</summary>
-  cExplainTag = 'problem.explain';
-  /// <summary>„Vergleichen“ im Tooltip (#1779): erwartet und erhalten des fehlgeschlagenen Tests.</summary>
-  cCompareTag = 'test.compare';
-  /// <summary>„Pfad zeigen“ im Tooltip (#2574): Weg zu einem Datenflussbefund im Editor.</summary>
-  cShowPathTag = 'path.show';
 
 procedure SwitchTestUnit;
 begin
@@ -76,7 +66,7 @@ procedure GoToRelated(const AProblem: TAtlasProblem; const ATag: string);
 var
   mItem: Integer;
 begin
-  mItem := StrToIntDef(Copy(ATag, Length(cRelatedTag) + 1, MaxInt), -1);
+  mItem := StrToIntDef(Copy(ATag, Length(TAtlasHoverActionTags.cRelated) + 1, MaxInt), -1);
   if (mItem >= 0) and (mItem <= High(AProblem.Related)) then
   begin
     TAtlasIdeNavigation.GoToLocation(TLspSession.UriToPath(AProblem.Related[mItem].Uri),
@@ -110,37 +100,37 @@ end;
 /// „Graph zeigen“ zeigt die Unit-Beziehungen der Unit im Editor.</summary>
 procedure ProblemAction(const AProblem: TAtlasProblem; const ATag: string);
 begin
-  if ATag = cConfigureTag then
+  if ATag = TAtlasHoverActionTags.cConfigure then
   begin
     TAtlasRuleActions.Configure(AProblem.Code);
   end
-  else if ATag = cExplainTag then
+  else if ATag = TAtlasHoverActionTags.cExplain then
   begin
     TAtlasIdeProblems.Explain(AProblem);
   end
-  else if ATag = cCompareTag then
+  else if ATag = TAtlasHoverActionTags.cCompare then
   begin
     CompareTestValues(AProblem);
   end
-  else if ATag = cShowPathTag then
+  else if ATag = TAtlasHoverActionTags.cShowPath then
   begin
     TAtlasIdeProblems.ShowPath(AProblem);
   end
-  else if ATag = cSuppressLineTag then
+  else if ATag = TAtlasHoverActionTags.cSuppressLine then
   begin
     // Der Befund steht im oberen Editor: ohne Datei, kein Sprung.
     TAtlasRuleActions.Suppress(TAtlasRuleActions.Place('', AProblem));
   end
-  else if ATag = cReportFalseAlarmTag then
+  else if ATag = TAtlasHoverActionTags.cReportFalseAlarm then
   begin
     // Der Befund steht im oberen Editor: ohne Datei, das Modul nimmt die des oberen Editors.
     TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('', AProblem));
   end
-  else if StartsStr(cRelatedTag, ATag) then
+  else if StartsStr(TAtlasHoverActionTags.cRelated, ATag) then
   begin
     GoToRelated(AProblem, ATag);
   end
-  else if ATag = 'cycle.showGraph' then
+  else if ATag = TAtlasHoverActionTags.cShowGraph then
   begin
     TAtlasIdeHost.ExecuteCommand(cUnitDependenciesCommandId);
   end

@@ -28,6 +28,8 @@ const
   cHoverWrapGap = 4;
   /// <summary>Abstand der Zeilen von Tabellen und Werten.</summary>
   cHoverRowGap = 3;
+  /// <summary>Abstand vor der Spalte mit dem deklarierenden Typ.</summary>
+  cHoverDeclaredGap = 8;
   /// <summary>Abstand unter einer Kopf- oder Abschnittszeile.</summary>
   cHoverHeadGap = 5;
   /// <summary>Abstand unter einem Textblock, einer Zeile kleiner Links und über bzw. unter der Aktionsleiste.

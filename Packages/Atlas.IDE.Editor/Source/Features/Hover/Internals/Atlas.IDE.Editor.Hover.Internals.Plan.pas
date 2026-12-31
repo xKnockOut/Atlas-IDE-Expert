@@ -18,8 +18,7 @@ uses
   System.Classes,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Editor.Hover.Contract.Rules,
-  Atlas.Plugin.Problems.Explanation;
+  Atlas.IDE.Editor.Hover.Contract.Rules;
 
 type
   /// <summary>Inhalt und Aktionen des Tooltips.</summary>
@@ -46,10 +45,9 @@ type
     /// <summary>Wert, auf den die Aktionen wirken: die gewählte Zeile ARow des aufgeklappten Werts (#895), sonst
     /// AValue. Ausstehende Zeilen und nicht ausgewertete Getter gelten als ausstehend.</summary>
     class function Subject(const AValue: TAtlasDebugValue; ARow: Integer): TAtlasDebugValue; static;
-    /// <summary>Aufzuklappendes Beispiel (#145): ohne Katalogeintrag mit der Regel als Kennung, damit der Tooltip
+    /// <summary>Kennung des aufzuklappenden Beispiels (#145): ohne Katalogeintrag (AId leer) die Regel, damit der Tooltip
     /// sagt, dass der Katalog nichts zur Regel hat.</summary>
-    class function ExampleOf(const ARule: string; const AExplanation: TAtlasRuleExplanation):
-      TAtlasRuleExplanation; static;
+    class function ExampleId(const ARule, AId: string): string; static;
     /// <summary>Quelle für Strg+C.</summary>
     class function CopySource(AHasSelection: Boolean; AMemberCount: Integer): TAtlasHoverCopySource; static;
     /// <summary>Kennung der Code-Aktion unter einem Problem (#621); bei Related mit der Stelle AItem (#896). ''
@@ -106,9 +104,11 @@ const
   // Explain (#54) öffnet den Dialog „Erklären“; DocWiki öffnet der Tooltip selbst; Example (#145) bleibt im
   // Tooltip und hat keine Kennung; Compare (#1779) zeigt erwartet und erhalten des Tests; ShowPath (#2574) zeigt
   // den Weg zum Befund im Editor; ReportFalseAlarm (#2604) übernimmt das Modul Prüfregeln.
-  cProblemActionTags: array[TAtlasHoverProblemAction] of string = ('uses.remove', 'uses.removeAll', 'uses.move',
-    'rule.fix', 'rule.suppressLine', 'rule.configure', 'related:', 'cycle.showGraph', 'problem.explain', '', '',
-    'test.compare', 'path.show', 'rule.reportFalseAlarm');
+  cProblemActionTags: array[TAtlasHoverProblemAction] of string = (TAtlasHoverActionTags.cRemoveUses,
+    TAtlasHoverActionTags.cRemoveAllUses, TAtlasHoverActionTags.cMoveUses, TAtlasHoverActionTags.cFix,
+    TAtlasHoverActionTags.cSuppressLine, TAtlasHoverActionTags.cConfigure, TAtlasHoverActionTags.cRelated,
+    TAtlasHoverActionTags.cShowGraph, TAtlasHoverActionTags.cExplain, '', '', TAtlasHoverActionTags.cCompare,
+    TAtlasHoverActionTags.cShowPath, TAtlasHoverActionTags.cReportFalseAlarm);
 
 { TAtlasHoverPlan }
 
@@ -203,13 +203,12 @@ begin
   end;
 end;
 
-class function TAtlasHoverPlan.ExampleOf(const ARule: string; const AExplanation: TAtlasRuleExplanation):
-  TAtlasRuleExplanation;
+class function TAtlasHoverPlan.ExampleId(const ARule, AId: string): string;
 begin
-  Result := AExplanation;
-  if Result.Id = '' then
+  Result := AId;
+  if Result = '' then
   begin
-    Result.Id := ARule;
+    Result := ARule;
   end;
 end;
 

@@ -43,12 +43,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Style.Color;
+  Atlas.Plugin.Style.Color,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Painter;
 
 const
-  /// <summary>Einzug je Ebene und Abstand der Zeilen bei 96 dpi.</summary>
+  /// <summary>Einzug je Ebene bei 96 dpi.</summary>
   cIndent = 12;
-  cRowGap = 3;
   cGlyphClosed = '▸ ';
   cGlyphOpen = '▾ ';
   cOldArrow = '← ';
@@ -98,7 +98,7 @@ begin
     Inc(mX, Width(mFace, mText + ' '));
     AddText(mX, FY + Scale(1), Clipped(mOldFace, cOldArrow + ARow.OldText, FRight - mX), mOldFace, FColors.Muted);
   end;
-  Inc(FY, Height(mFace) + Scale(cRowGap));
+  Inc(FY, Height(mFace) + Scale(cHoverRowGap));
   RowBack(mTop, mFirst, AIndex + 1 = FInput.DebugSelectedRow, ARow.OldText <> '');
   AddHit(TAtlasHoverHitKind.DebugRow, AIndex, Rect(FLeft, mTop, FRight, FY));
 end;
@@ -146,7 +146,7 @@ begin
   end;
   mFace := TAtlasHoverFace.Create(TAtlasHoverFont.SmallMono, False, False);
   AddText(FLeft, FY, Clipped(mFace, cOldArrow + AOldText, FRight - FLeft), mFace, FColors.Muted);
-  Inc(FY, Height(mFace) + Scale(cRowGap));
+  Inc(FY, Height(mFace) + Scale(cHoverRowGap));
 end;
 
 procedure TAtlasHoverDebugPainter.DebugRows(const AValue: TAtlasDebugValue);

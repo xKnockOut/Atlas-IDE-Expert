@@ -15,6 +15,7 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue;
 
 type
+  /// <summary>Entscheidungen und Verlauf des Tooltips.</summary>
   TAtlasHoverRules = class(TInterfacedObject, IAtlasHoverRules)
   public
     /// <inheritdoc/>
@@ -72,7 +73,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Problems.Explanation,
   Atlas.IDE.Editor.Hover.Internals.History,
   Atlas.IDE.Editor.Hover.Internals.IdeHelpInsight,
   Atlas.IDE.Editor.Hover.Internals.Plan,
@@ -131,12 +131,8 @@ begin
 end;
 
 function TAtlasHoverRules.ExampleId(const ARule, AId: string): string;
-var
-  mExplanation: TAtlasRuleExplanation;
 begin
-  mExplanation := Default(TAtlasRuleExplanation);
-  mExplanation.Id := AId;
-  Result := TAtlasHoverPlan.ExampleOf(ARule, mExplanation).Id;
+  Result := TAtlasHoverPlan.ExampleId(ARule, AId);
 end;
 
 function TAtlasHoverRules.CopySource(AHasSelection: Boolean; AMemberCount: Integer): TAtlasHoverCopySource;

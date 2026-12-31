@@ -12,8 +12,6 @@ type
   [Category('Atlas.IDE.Editor')]
   TAtlasHoverStringsTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
     procedure EveryTextExistsInBothLanguages;
     [Test]
@@ -22,26 +20,22 @@ type
     procedure FactTextsCarryTheirOwnId;
     [Test]
     procedure FmtFillsPlaceholders;
+    /// <summary>Art des Servers als Wort der Oberfläche; unbekannte Arten bleiben leer.</summary>
     [Test]
-    procedure ShowPathTextFollowsSetting;
+    procedure KindCaptionNamesServerKinds;
+    /// <summary>Stichproben je Gruppe: Kopf, Probleme, published-Mitglieder und Zusatzabschnitte.</summary>
+    [Test]
+    procedure CurrentFillsEveryGroup;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 { TAtlasHoverStringsTests }
-
-procedure TAtlasHoverStringsTests.TearDown;
-begin
-  // Die Kopie der Einstellungen (Standardwerte mit ihren Zeichenketten) verwerfen, die ein Test beim Lesen anlegt.
-  TAtlasSettings.Use(TAtlasSettings.Source);
-end;
 
 procedure TAtlasHoverStringsTests.EveryTextExistsInBothLanguages;
 var
@@ -142,20 +136,31 @@ begin
   end;
 end;
 
-procedure TAtlasHoverStringsTests.ShowPathTextFollowsSetting;
-var
-  mSaved: Boolean;
+procedure TAtlasHoverStringsTests.KindCaptionNamesServerKinds;
 begin
-  mSaved := TAtlasEditorSettings.CurrentRef.ProblemsFindingPath;
-  try
-    TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := True;
-    Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowPath), TAtlasHoverStrings.ShowPathText,
-      'mit Schalter an der Text');
-    TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := False;
-    Assert.AreEqual('', TAtlasHoverStrings.ShowPathText, 'mit Schalter aus leer');
-  finally
-    TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := mSaved;
-  end;
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.KindClass), TAtlasHoverStrings.KindCaption('class'));
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.KindClassRef), TAtlasHoverStrings.KindCaption('classref'));
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.KindEnumMember), TAtlasHoverStrings.KindCaption('enumMember'));
+  Assert.AreEqual('', TAtlasHoverStrings.KindCaption('keyword'), 'unbekannt');
+  Assert.AreEqual('', TAtlasHoverStrings.KindCaption(''), 'ohne Art');
+end;
+
+procedure TAtlasHoverStringsTests.CurrentFillsEveryGroup;
+var
+  mTexts: TAtlasHoverTexts;
+begin
+  mTexts := TAtlasHoverTexts.Current;
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverPinned), mTexts.Pinned, 'Pinned');
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverKeyCopy), mTexts.KeyCopy, 'KeyCopy');
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceUses), mTexts.SourceUses, 'SourceUses');
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.ProblemsExplainGood), mTexts.ExampleGood, 'ExampleGood');
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedVclNote), mTexts.PublishedVclNote, 'VclNote');
+  Assert.AreEqual(TAtlasHoverFactTexts.Current.Wired, mTexts.Facts.Wired, 'Facts');
+  // Was vom Inhalt abhängt, setzt die Ansicht (TAtlasHoverView.Texts).
+  Assert.AreEqual('', mTexts.KindCaption, 'KindCaption');
+  Assert.AreEqual('', mTexts.ReportFalseAlarm, 'ReportFalseAlarm');
+  Assert.AreEqual('', mTexts.ShowPath, 'ShowPath');
+  Assert.AreEqual(0, Integer(Length(mTexts.Confidences)), 'Confidences');
 end;
 
 initialization

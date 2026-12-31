@@ -6,7 +6,7 @@
 /// (Atlas.IDE.Editor.Hover.Hosting.Tip) zeichnet nur noch die Bausteine in Reihenfolge. Gebaut wird je Inhalt, Breite
 /// und Doku-Höhe, nicht je Paint oder Mausbewegung. Der Hot-Zustand (Maus über Link, Kette, Pfad, Aktion) ändert nur
 /// Farben, Unterstreichung und Linienstärke; dafür trägt ein Baustein Art und Index der Klickfläche.
-/// Aufbau wie bisher: Pfadzeile (angeheftet), Wert im Debugger (#891), Probleme, Kopfzeile, Deklaration mit
+/// Aufbau: Pfadzeile (angeheftet), Wert im Debugger (#891), Probleme, Kopfzeile, Deklaration mit
 /// Verweisen, Beschreibung mit Platz für die XMLDoc, Vererbung bzw. Zieltyp und Aktionsleiste auf Randflächen; die
 /// letzte Randfläche sitzt beim Zeichnen am unteren Fensterrand (Anchor).
 /// Unter dem Wert im Debugger stehen seine Aktionen (Anheften #526) als Links mit der Klickfläche DebugAction.
@@ -1154,10 +1154,6 @@ end;
 function TBuilder.HasDescription(const AReassigned: string): Boolean;
 begin
   Result := (FData.Value <> '') or (FData.Deprecation <> '') or (AReassigned <> '') or FInput.HasDoc;
-  if not Result then
-  begin
-    Result := (FData.LocationText = '') and (FData.UnitName <> '');
-  end;
 end;
 
 procedure TBuilder.ReassignedLinks;
@@ -1202,10 +1198,6 @@ begin
   end;
   HorizontalLine(FY);
   Inc(FY, Scale(cHoverLineGap));
-  if FData.LocationText = '' then
-  begin
-    Block(FData.UnitName, FColors.Muted, 0);
-  end;
   if FData.Value <> '' then
   begin
     Block('= ' + FData.Value, FColors.Muted, 0);

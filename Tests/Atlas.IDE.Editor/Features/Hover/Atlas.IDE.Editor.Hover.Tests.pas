@@ -196,7 +196,6 @@ begin
       Assert.IsTrue(Open(mHistory, Ref('T' + IntToStr(mIndex), mIndex)));
     end;
     Assert.AreEqual(TAtlasHoverHistory.cMaxSteps, mHistory.Count);
-    Assert.AreEqual('T2', mHistory.Items[0].Location.Name);
     Assert.AreEqual('T11', mHistory.Current.Location.Name);
     mPath := mHistory.Path;
     Assert.AreEqual('…', mPath[0].Caption, 'Pfad beginnt mit …');
@@ -204,6 +203,8 @@ begin
     Assert.AreEqual(TAtlasHoverHistory.cMaxPathShown, Integer(Length(mPath)));
     Assert.AreEqual('T11', mPath[High(mPath)].Caption);
     Assert.AreEqual(mHistory.Count - 1, mPath[High(mPath)].Index);
+    Assert.IsTrue(mHistory.JumpTo(0));
+    Assert.AreEqual('T2', mHistory.Current.Location.Name, 'ältester Eintrag');
   finally
     mHistory.Free;
   end;
