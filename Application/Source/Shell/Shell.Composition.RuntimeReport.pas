@@ -27,111 +27,36 @@ type
     /// <summary>Beide Befehle zum Anmelden; die Meldungen bleiben in AServices.Results.</summary>
     class function NewFeature(const ALeakServices: TShellLeakSetupServices;
       const AServices: TShellRuntimeReportServices): IServerCommandFeature; static;
-    /// <summary>Datei aus AFiles zu Unit bzw. Dateiname (ohne Ordner, Groß-/Kleinschreibung egal); '' ohne.</summary>
-    class function FileOf(const AFiles: TArray<string>; const AUnitName, AFileName: string): string; static;
-    /// <summary>Ausgabedatei zum Hauptquelltext: .bpl für Packages, sonst .exe, im Ordner AOutputFolder.</summary>
-    class function ExecutableOf(const AOutputFolder, AMainSource: string): string; static;
   end;
 
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  System.SysUtils,
-  System.JSON,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Leaks.Setup,
-  Lsp.Contract,
-  Atlas.Common.Diagnostics.Contract;
-
-type
-  /// <summary>Projekt und Map aus den Arbeitsbereichen.</summary>
-  TShellRuntimeReportFiles = class(TInterfacedObject, IRuntimeReportFiles)
-  private
-    FServices: TShellLeakSetupServices;
-  public
-    constructor Create(const AServices: TShellLeakSetupServices);
-    function ExecutableOf(const AUri: string): string;
-    function UnitFileOf(const AUri: string): TReportUnitFileFunc;
-  end;
-
-{ TShellRuntimeReportFiles }
-
-constructor TShellRuntimeReportFiles.Create(const AServices: TShellLeakSetupServices);
-begin
-  inherited Create;
-  FServices := AServices;
-end;
-
-function TShellRuntimeReportFiles.ExecutableOf(const AUri: string): string;
-var
-  mReason: string;
-  mInput: TLeakSetupInput;
-begin
-  Result := '';
-  if TShellLeakSetup.InputFor(FServices, AUri, mInput, mReason) and (mInput.OutputFolder <> '') then
-  begin
-    Result := TShellRuntimeReport.ExecutableOf(mInput.OutputFolder, mInput.MainSource);
-  end;
-end;
-
-function TShellRuntimeReportFiles.UnitFileOf(const AUri: string): TReportUnitFileFunc;
-var
-  mMainSource: string;
-  mFiles: TArray<string>;
-begin
-  mFiles := nil;
-  if not TShellLeakSetup.ProjectFilesOf(FServices, TDocumentUris.ToPath(AUri), mMainSource, mFiles) then
-  begin
-    mFiles := nil;
-  end;
-  Result :=
-    function(const AUnitName, AFileName: string): string
-    begin
-      Result := TShellRuntimeReport.FileOf(mFiles, AUnitName, AFileName);
-    end;
-end;
+  Adapters.Lsp.RuntimeReportFiles,
+  Lsp.Contract;
 
 { TShellRuntimeReport }
-
-class function TShellRuntimeReport.FileOf(const AFiles: TArray<string>; const AUnitName, AFileName: string): string;
-var
-  mFile, mName, mBareName: string;
-begin
-  // Berichte nennen Dateien mit Windows-Trennern, auch unter Linux.
-  mBareName := ExtractFileName(StringReplace(AFileName, '\', PathDelim, [rfReplaceAll]));
-  for mFile in AFiles do
-  begin
-    mName := ExtractFileName(mFile);
-    if ((mBareName <> '') and SameText(mName, mBareName)) or
-      ((AUnitName <> '') and SameText(ChangeFileExt(mName, ''), AUnitName) and
-      SameText(ExtractFileExt(mName), '.pas')) then
-    begin
-      Exit(mFile);
-    end;
-  end;
-  Result := '';
-end;
-
-class function TShellRuntimeReport.ExecutableOf(const AOutputFolder, AMainSource: string): string;
-var
-  mExtension: string;
-begin
-  mExtension := '.exe';
-  if SameText(ExtractFileExt(AMainSource), '.dpk') then
-  begin
-    mExtension := '.bpl';
-  end;
-  Result := IncludeTrailingPathDelimiter(AOutputFolder) + ChangeFileExt(ExtractFileName(AMainSource), mExtension);
-end;
 
 class function TShellRuntimeReport.NewFeature(const ALeakServices: TShellLeakSetupServices;
   const AServices: TShellRuntimeReportServices): IServerCommandFeature;
 var
   mFiles: IRuntimeReportFiles;
+  mServices: TShellLeakSetupServices;
 begin
+  mServices := ALeakServices;
   // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
-  mFiles := TShellRuntimeReportFiles.Create(ALeakServices);
+  mFiles := TRuntimeReportFilesAdapter.Create(
+    function(const AUri: string; out AInput: TLeakSetupInput): Boolean
+    var
+      mReason: string;
+    begin
+      Result := TShellLeakSetup.InputFor(mServices, AUri, AInput, mReason);
+    end,
+    function(const AFileName: string; out AMainSource: string; out AFiles: TArray<string>): Boolean
+    begin
+      Result := TShellLeakSetup.ProjectFilesOf(mServices, AFileName, AMainSource, AFiles);
+    end);
   Result := TLspRuntimeReport.Create(mFiles, AServices.Results, AServices.Publish);
 end;
 

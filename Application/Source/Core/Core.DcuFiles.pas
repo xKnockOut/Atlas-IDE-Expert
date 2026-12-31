@@ -4,7 +4,7 @@
 /// Host-Adapter für atlas.server.dcuCheck (#552): die Dateizugriffe der Prüfung auf der Platte, nämlich die .dcu- und
 /// .pas-Dateien eines Ordners mit ihrem Änderungsdatum und die ersten Bytes einer Datei (Kopf der .dcu). Erzeugt nur in
 /// Shell.Composition.*; kennt nur Atlas.Common.</remarks>
-unit Adapters.Lsp.DcuFiles;
+unit Core.DcuFiles;
 
 interface
 
@@ -13,7 +13,7 @@ uses
   Atlas.Common.Projects.DcuCheck;
 
 type
-  TLspDcuFiles = class
+  TCoreDcuFiles = class
   public
     /// <summary>Die .dcu- und .pas-Dateien in AFolder (ohne Unterordner); leer, wenn der Ordner fehlt oder sich nicht
     /// lesen lässt.</summary>
@@ -32,7 +32,7 @@ uses
 const
   cMasks: array[0..1] of string = ('*.dcu', '*.pas');
 
-class function TLspDcuFiles.ListFolder(const AFolder: string): TArray<TDcuListing>;
+class function TCoreDcuFiles.ListFolder(const AFolder: string): TArray<TDcuListing>;
 var
   mMask, mFile: string;
   mListing: TDcuListing;
@@ -65,7 +65,7 @@ begin
   end;
 end;
 
-class function TLspDcuFiles.ReadHeader(const AFileName: string; ACount: Integer): TBytes;
+class function TCoreDcuFiles.ReadHeader(const AFileName: string; ACount: Integer): TBytes;
 var
   mStream: TFileStream;
 begin

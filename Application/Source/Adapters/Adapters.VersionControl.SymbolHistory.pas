@@ -1,7 +1,7 @@
 ﻿/// <summary>Versionsverwaltung der Symbolgeschichte: ISymbolHistoryVcs mit git bzw. svn.</summary>
 /// <remarks>
 /// Host-Rolle Core: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
-/// auf derselben Grundlage wie die Hotspots (TCoreHotspotVcs: Wahl der Arbeitskopie, Programm, Zeitlimit).
+/// auf derselben Grundlage wie die Hotspots (THotspotVcsTool: Wahl der Arbeitskopie, Programm, Zeitlimit).
 ///
 ///   Zeilen:   git log --format=… --max-count=N mit TSymbolCommits.PatchOptions und
 ///             -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt; &lt;Stand&gt;; SVN nur im heutigen Stand
@@ -13,7 +13,7 @@
 ///             mit LC_ALL=C für ANSI-Units; nur Git
 ///
 /// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
-unit Core.SymbolHistory;
+unit Adapters.VersionControl.SymbolHistory;
 
 interface
 
@@ -25,10 +25,10 @@ uses
   Atlas.Common.History.TextScan,
   Core.GitCall,
   Core.VersionControlChanges,
-  Core.Hotspots;
+  Adapters.VersionControl.Hotspots;
 
 type
-  TCoreSymbolHistoryVcs = class(TCoreHotspotVcs, ISymbolHistoryVcs, ITextHistoryVcs)
+  TSymbolHistoryVcsTool = class(THotspotVcsTool, ISymbolHistoryVcs, ITextHistoryVcs)
   private
     /// <summary>Commits, die die Zeilen AFirstLine bis ALastLine von APath bis ARevision ändern, aus git log
     /// -L.</summary>
@@ -66,7 +66,7 @@ type
     /// <summary>Suche im Verlauf (#2289); ohne Zeitgrenze in AQuery gilt vcs.timeoutSeconds. False mit SVN.</summary>
     function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
     /// <summary>Versionsverwaltung für AFolder nach vcs.* in ASettings; False mit AError wie
-    /// TCoreHotspotVcs.Detect.</summary>
+    /// THotspotVcsTool.Detect.</summary>
     class function DetectHistory(const AAccess: TCoreVcsAccess; const AFolder: string;
       const ASettings: TServerSettings; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean; static;
   end;
@@ -114,24 +114,24 @@ begin
   end;
 end;
 
-{ TCoreSymbolHistoryVcs }
+{ TSymbolHistoryVcsTool }
 
-class function TCoreSymbolHistoryVcs.DetectHistory(const AAccess: TCoreVcsAccess; const AFolder: string;
+class function TSymbolHistoryVcsTool.DetectHistory(const AAccess: TCoreVcsAccess; const AFolder: string;
   const ASettings: TServerSettings; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean;
 var
   mVcs: IHotspotVcs;
 begin
   AVcs := nil;
-  Result := TCoreSymbolHistoryVcs.Detect(AAccess, AFolder, ASettings, mVcs, AError) and Supports(mVcs, ISymbolHistoryVcs,
+  Result := TSymbolHistoryVcsTool.Detect(AAccess, AFolder, ASettings, mVcs, AError) and Supports(mVcs, ISymbolHistoryVcs,
     AVcs);
 end;
 
-function TCoreSymbolHistoryVcs.FullPath(const APath: string): string;
+function TSymbolHistoryVcsTool.FullPath(const APath: string): string;
 begin
   Result := IncludeTrailingPathDelimiter(FRoot) + APath.Replace('/', PathDelim);
 end;
 
-function TCoreSymbolHistoryVcs.GitLineLog(const APath, ARevision: string; AFirstLine, ALastLine,
+function TSymbolHistoryVcsTool.GitLineLog(const APath, ARevision: string; AFirstLine, ALastLine,
   AMaxCount: Integer; out ACommits: TArray<TSymbolLineCommit>): Boolean;
 var
   mRevision, mText, mError: string;
@@ -151,7 +151,7 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.SvnLineLog(const APath: string; AFirstLine, ALastLine, AMaxCount: Integer;
+function TSymbolHistoryVcsTool.SvnLineLog(const APath: string; AFirstLine, ALastLine, AMaxCount: Integer;
   out ACommits: TArray<TSymbolLineCommit>): Boolean;
 var
   mCommits: TArray<TAtlasVcsLineCommit>;
@@ -165,7 +165,7 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.SymbolLineLog(const APath, ARevision: string; AFirstLine, ALastLine,
+function TSymbolHistoryVcsTool.SymbolLineLog(const APath, ARevision: string; AFirstLine, ALastLine,
   AMaxCount: Integer; out ACommits: TArray<TSymbolLineCommit>): Boolean;
 begin
   ACommits := nil;
@@ -183,7 +183,7 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
+function TSymbolHistoryVcsTool.CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
 var
   mText, mError: string;
 begin
@@ -196,7 +196,7 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.SymbolTextAt(const APath, ARevision: string; ABefore: Boolean;
+function TSymbolHistoryVcsTool.SymbolTextAt(const APath, ARevision: string; ABefore: Boolean;
   out AText: string): THotspotTextState;
 var
   mRevision: string;
@@ -266,7 +266,7 @@ begin
   end;
 end;
 
-class function TCoreSymbolHistoryVcs.TextOutcome(const AResult: TToolResult;
+class function TSymbolHistoryVcsTool.TextOutcome(const AResult: TToolResult;
   out AText: string): TTextHistoryRunOutcome;
 begin
   AText := '';
@@ -290,19 +290,19 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+function TSymbolHistoryVcsTool.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
   out AText: string): TTextHistoryRunOutcome;
 begin
   Result := TextOutcome(RunTool(AArguments, ATimeoutMs), AText);
 end;
 
-function TCoreSymbolHistoryVcs.RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+function TSymbolHistoryVcsTool.RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
   out AText: string): TTextHistoryRunOutcome;
 begin
   Result := TextOutcome(RunTool(AArguments, ATimeoutMs, True), AText);
 end;
 
-function TCoreSymbolHistoryVcs.SpelledPath(const APath: string): string;
+function TSymbolHistoryVcsTool.SpelledPath(const APath: string): string;
 var
   mListing, mError: string;
 begin
@@ -313,7 +313,7 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
+function TSymbolHistoryVcsTool.TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
 var
   mHost: TTextHistoryHost;
   mQuery: TTextHistoryQuery;

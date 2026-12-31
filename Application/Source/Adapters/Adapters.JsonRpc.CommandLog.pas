@@ -1,7 +1,7 @@
 ﻿/// <summary>Schreibt zu Befehlen des Servers eine Zeile mit Zahlen und Dauer ins Protokoll; die Features dahinter
 /// melden ihre
 /// Befehle an, ohne davon zu wissen.</summary>
-unit Shell.Composition.CommandLog;
+unit Adapters.JsonRpc.CommandLog;
 
 interface
 
@@ -21,7 +21,7 @@ type
   /// die übrigen gehen unverändert weiter.</summary>
   /// <remarks>Wird nur zum Anmelden gebraucht und danach freigegeben; die Handler halten keinen Verweis
   /// darauf.</remarks>
-  TShellCommandLog = class(TNoRefCountObject, IServerCommandRegistrar)
+  TServerCommandLog = class(TNoRefCountObject, IServerCommandRegistrar)
   private
     FTarget: IServerCommandRegistrar;
     FLogger: ILogger;
@@ -51,7 +51,7 @@ type
   end;
 
   /// <summary>Feature mit einer Protokollzeile für einen seiner Befehle.</summary>
-  TShellLoggedFeature = class(TInterfacedObject, IServerCommandFeature)
+  TLoggedServerFeature = class(TInterfacedObject, IServerCommandFeature)
   private
     FFeature: IServerCommandFeature;
     FCommand: string;
@@ -87,9 +87,9 @@ begin
   end;
 end;
 
-{ TShellCommandLog }
+{ TServerCommandLog }
 
-constructor TShellCommandLog.Create(const ATarget: IServerCommandRegistrar; const ALogger: ILogger);
+constructor TServerCommandLog.Create(const ATarget: IServerCommandRegistrar; const ALogger: ILogger);
 begin
   inherited Create;
   FTarget := ATarget;
@@ -97,18 +97,18 @@ begin
   FTexts := TDictionary<string, TShellCommandText>.Create;
 end;
 
-destructor TShellCommandLog.Destroy;
+destructor TServerCommandLog.Destroy;
 begin
   FTexts.Free;
   inherited Destroy;
 end;
 
-procedure TShellCommandLog.Describe(const ACommand: string; const AText: TShellCommandText);
+procedure TServerCommandLog.Describe(const ACommand: string; const AText: TShellCommandText);
 begin
   FTexts.AddOrSetValue(ACommand, AText);
 end;
 
-procedure TShellCommandLog.Add(const AFeatures: TArray<IServerCommandFeature>);
+procedure TServerCommandLog.Add(const AFeatures: TArray<IServerCommandFeature>);
 var
   mFeature: IServerCommandFeature;
 begin
@@ -118,7 +118,7 @@ begin
   end;
 end;
 
-function TShellCommandLog.Logged(const ACommand: string; const AHandler: TServerCommandHandler): TServerCommandHandler;
+function TServerCommandLog.Logged(const ACommand: string; const AHandler: TServerCommandHandler): TServerCommandHandler;
 var
   mText: TShellCommandText;
   mHandler: TServerCommandHandler;
@@ -142,7 +142,7 @@ begin
     end;
 end;
 
-function TShellCommandLog.LoggedCancellable(const ACommand: string;
+function TServerCommandLog.LoggedCancellable(const ACommand: string;
   const AHandler: TServerCancellableCommandHandler): TServerCancellableCommandHandler;
 var
   mText: TShellCommandText;
@@ -167,31 +167,31 @@ begin
     end;
 end;
 
-procedure TShellCommandLog.Register(const ACommand: string; const AHandler: TServerCommandHandler);
+procedure TServerCommandLog.Register(const ACommand: string; const AHandler: TServerCommandHandler);
 begin
   FTarget.Register(ACommand, Logged(ACommand, AHandler));
 end;
 
-procedure TShellCommandLog.RegisterConcurrent(const ACommand: string; const AHandler: TServerCommandHandler);
+procedure TServerCommandLog.RegisterConcurrent(const ACommand: string; const AHandler: TServerCommandHandler);
 begin
   FTarget.RegisterConcurrent(ACommand, Logged(ACommand, AHandler));
 end;
 
-procedure TShellCommandLog.RegisterCancellable(const ACommand: string;
+procedure TServerCommandLog.RegisterCancellable(const ACommand: string;
   const AHandler: TServerCancellableCommandHandler);
 begin
   FTarget.RegisterCancellable(ACommand, LoggedCancellable(ACommand, AHandler));
 end;
 
-procedure TShellCommandLog.RegisterConcurrentCancellable(const ACommand: string;
+procedure TServerCommandLog.RegisterConcurrentCancellable(const ACommand: string;
   const AHandler: TServerCancellableCommandHandler);
 begin
   FTarget.RegisterConcurrentCancellable(ACommand, LoggedCancellable(ACommand, AHandler));
 end;
 
-{ TShellLoggedFeature }
+{ TLoggedServerFeature }
 
-constructor TShellLoggedFeature.Create(const AFeature: IServerCommandFeature; const ACommand: string;
+constructor TLoggedServerFeature.Create(const AFeature: IServerCommandFeature; const ACommand: string;
   const ALogger: ILogger; const AText: TShellCommandText);
 begin
   inherited Create;
@@ -201,11 +201,11 @@ begin
   FText := AText;
 end;
 
-procedure TShellLoggedFeature.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+procedure TLoggedServerFeature.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
 var
-  mLog: TShellCommandLog;
+  mLog: TServerCommandLog;
 begin
-  mLog := TShellCommandLog.Create(ARegistrar, FLogger);
+  mLog := TServerCommandLog.Create(ARegistrar, FLogger);
   try
     mLog.Describe(FCommand, FText);
     mLog.Add(TArray<IServerCommandFeature>.Create(FFeature));

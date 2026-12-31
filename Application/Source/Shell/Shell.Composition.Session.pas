@@ -45,9 +45,8 @@ type
     /// <summary>clientInfo.name aus initialize, für „Prozesse am Projekt“ (#62).</summary>
     FClientName: string;
     FParentWatcher: TParentWatcher;
-    /// <summary>Anonymisiertes Diagnoselog (#647); FDiagnosticsRef hält die Instanz am Leben.</summary>
+    /// <summary>Anonymisiertes Diagnoselog (#647).</summary>
     FDiagnostics: TShellDiagnostics;
-    FDiagnosticsRef: IJsonRpcRequestObserver;
     /// <summary>Grund für die Endzeile des Diagnoselogs; InputClosed, solange nichts anderes gemeldet ist.</summary>
     FEndReason: TDiagnosticEndReason;
     /// <summary>Zuletzt gesetztes Zeitlimit für Anfragen, für die Einordnung als timeout.</summary>
@@ -111,18 +110,17 @@ begin
   FRequestTimeout := ARequestTimeoutMs;
   FDiagnostics := TShellDiagnostics.Create(TShellDiagnostics.DefaultFolder, IntToStr(TServerPlatform.CurrentProcessId),
     FServices.Documents, FServices.Index);
-  FDiagnosticsRef := FDiagnostics;
-  FDiagnostics.TimeoutMs := CurrentRequestTimeout;
-  FDiagnostics.IndexLoading := IndexLoading;
+  FDiagnostics.Requests.TimeoutMs := CurrentRequestTimeout;
+  FDiagnostics.Requests.IndexLoading := IndexLoading;
   // Laufende Anfragen für die Statusdatei (#1901); der Beobachter reicht alles an das Diagnoselog weiter.
-  FServices.Dispatcher.Observer := TServerActivityObserver.Create(TServerActivity.Shared, FDiagnosticsRef);
+  FServices.Dispatcher.Observer := TServerActivityObserver.Create(TServerActivity.Shared, FDiagnostics.Observer);
 end;
 
 destructor TShellSession.Destroy;
 begin
   StopWatchingParent;
-  FDiagnostics := nil;
-  FDiagnosticsRef := nil;
+  // Der Verteiler darf den Beobachter noch halten; er schreibt danach nichts mehr.
+  FreeAndNil(FDiagnostics);
   FServices := Default(TShellSessionServices);
   inherited;
 end;

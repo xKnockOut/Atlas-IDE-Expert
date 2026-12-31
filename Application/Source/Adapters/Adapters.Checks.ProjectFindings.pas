@@ -1,7 +1,7 @@
 ﻿/// <summary>Befund-Cache der Projektprüfung im Server: Nach einem Neustart übernimmt sie die Befunde unveränderter
 /// Dateien aus dem letzten Lauf.</summary>
 /// <remarks>
-/// Host-Rolle Core: Ablauf des Befund-Caches in der Projektprüfung (#3957). Laufschlüssel, Stand und Treffer wie bei
+/// Host-Adapter: Ablauf des Befund-Caches in der Projektprüfung (#3957). Laufschlüssel, Stand und Treffer wie bei
 /// --check in Core.FindingsCache; hier die Lebensdauer im Server, in dem sich das Projekt während eines Laufs ändert:
 /// - Den Stand bildet der Prüfthread vor der ersten Datei eines Laufs (Prepare), nicht der Lauf selbst: Er dauert bei
 ///   großen Projekten Sekunden und zählt so nicht zur Frist der Datei. Ohne fertigen Index gibt es keinen Stand; die
@@ -16,7 +16,7 @@
 ///   jeder seiner Läufe alles neu.
 /// Dieselbe Klasse dient get_diagnostics im MCP-Modus: Jeder Aufruf ohne Datei ist dort ein ganzer Lauf.
 /// Offene Dateien gehören nicht hierher: Der Aufrufer prüft sie immer.</remarks>
-unit Core.ProjectFindings;
+unit Adapters.Checks.ProjectFindings;
 
 interface
 
@@ -57,7 +57,7 @@ type
   end;
 
   /// <summary>Befund-Cache der Projektprüfung. Threadsicher.</summary>
-  ICoreProjectFindings = interface(IFindingsStore)
+  IProjectFindingsCache = interface(IFindingsStore)
     ['{0C5E7A92-6B1D-4F38-A2C4-91D7E3B86F05}']
     /// <summary>Der ganze Lauf ARun beginnt: Vor seiner ersten Datei entsteht der Stand neu.</summary>
     procedure BeginRun(ARun: Integer);
@@ -80,7 +80,7 @@ type
   end;
 
   /// <summary>Befund-Cache der Projektprüfung über die Rückrufe des Servers.</summary>
-  TCoreProjectFindings = class(TInterfacedObject, IFindingsStore, ICoreProjectFindings)
+  TProjectFindingsCache = class(TInterfacedObject, IFindingsStore, IProjectFindingsCache)
   public const
     /// <summary>Nach einem Aufbau des Stands vergeht mindestens das Neunfache seiner Dauer bis zum nächsten im selben
     /// Lauf: Wer während des Laufs laufend speichert, verliert so höchstens ein Zehntel der Zeit.</summary>
@@ -186,9 +186,9 @@ const
 
 {$SCOPEDENUMS OFF}
 
-{ TCoreProjectFindings }
+{ TProjectFindingsCache }
 
-constructor TCoreProjectFindings.Create(const AHooks: TProjectFindingsHooks);
+constructor TProjectFindingsCache.Create(const AHooks: TProjectFindingsHooks);
 begin
   inherited Create;
   FHooks := AHooks;
@@ -197,14 +197,14 @@ begin
   FClock := TStopwatch.StartNew;
 end;
 
-destructor TCoreProjectFindings.Destroy;
+destructor TProjectFindingsCache.Destroy;
 begin
   FLock.Free;
   FBuildLock.Free;
   inherited Destroy;
 end;
 
-procedure TCoreProjectFindings.Log(const AMessage: string);
+procedure TProjectFindingsCache.Log(const AMessage: string);
 begin
   if Assigned(FHooks.Log) then
   begin
@@ -212,7 +212,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.NameOf(const AFileName: string): string;
+function TProjectFindingsCache.NameOf(const AFileName: string): string;
 begin
   Result := AFileName;
   if Assigned(FHooks.NameOf) then
@@ -221,7 +221,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.IsClosed: Boolean;
+function TProjectFindingsCache.IsClosed: Boolean;
 begin
   TMonitor.Enter(FLock);
   try
@@ -231,7 +231,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.Current(out ACurrent: TCurrent): Boolean;
+function TProjectFindingsCache.Current(out ACurrent: TCurrent): Boolean;
 var
   mStamp: string;
 begin
@@ -271,7 +271,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.NeedsBuild: Boolean;
+function TProjectFindingsCache.NeedsBuild: Boolean;
 var
   mCurrent: TCurrent;
 begin
@@ -284,7 +284,7 @@ begin
   Result := Result and not Current(mCurrent) and (FHooks.Stamp() <> '');
 end;
 
-function TCoreProjectFindings.CacheFor(const ARunKey, AFileName: string; AWrites: Boolean): ICoreFindingsCache;
+function TProjectFindingsCache.CacheFor(const ARunKey, AFileName: string; AWrites: Boolean): ICoreFindingsCache;
 var
   mForget: Boolean;
 begin
@@ -318,7 +318,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.RunStart: Integer;
+function TProjectFindingsCache.RunStart: Integer;
 begin
   TMonitor.Enter(FLock);
   try
@@ -328,7 +328,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.PauseBuilds(ARunStart: Integer; ANextBuild: Int64);
+procedure TProjectFindingsCache.PauseBuilds(ARunStart: Integer; ANextBuild: Int64);
 begin
   TMonitor.Enter(FLock);
   try
@@ -341,7 +341,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Build;
+procedure TProjectFindingsCache.Build;
 var
   mNew: TCurrent;
   mFileName: string;
@@ -389,7 +389,7 @@ begin
   PauseBuilds(mRunStart, mNext);
 end;
 
-procedure TCoreProjectFindings.Prepare;
+procedure TProjectFindingsCache.Prepare;
 var
   mRunStart: Integer;
 begin
@@ -422,7 +422,7 @@ begin
   end;
 end;
 
-function TCoreProjectFindings.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+function TProjectFindingsCache.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
 var
   mCurrent, mAfter: TCurrent;
   mLookup: TCoreFindingsLookup;
@@ -453,7 +453,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.BeginRun(ARun: Integer);
+procedure TProjectFindingsCache.BeginRun(ARun: Integer);
 begin
   TMonitor.Enter(FLock);
   try
@@ -469,7 +469,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Invalidate;
+procedure TProjectFindingsCache.Invalidate;
 begin
   TMonitor.Enter(FLock);
   try
@@ -480,7 +480,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Finish(AKeep: Boolean);
+procedure TProjectFindingsCache.Finish(AKeep: Boolean);
 var
   mLoaded: TLoaded;
 begin
@@ -502,7 +502,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.EndRun(ARun: Integer);
+procedure TProjectFindingsCache.EndRun(ARun: Integer);
 var
   mEnds: Boolean;
 begin
@@ -524,7 +524,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Forget;
+procedure TProjectFindingsCache.Forget;
 begin
   TMonitor.Enter(FLock);
   try
@@ -534,7 +534,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Cancel;
+procedure TProjectFindingsCache.Cancel;
 begin
   TMonitor.Enter(FLock);
   try
@@ -544,7 +544,7 @@ begin
   end;
 end;
 
-procedure TCoreProjectFindings.Close;
+procedure TProjectFindingsCache.Close;
 begin
   Cancel;
   TMonitor.Enter(FBuildLock);
@@ -556,6 +556,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Core.ProjectFindings', cTexts);
+  TAtlasTextTables.Add('Adapters.Checks.ProjectFindings', cTexts);
 
 end.

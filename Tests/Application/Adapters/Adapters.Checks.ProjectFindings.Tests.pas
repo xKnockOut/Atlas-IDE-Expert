@@ -1,4 +1,4 @@
-﻿unit Core.ProjectFindings.Tests;
+﻿unit Adapters.Checks.ProjectFindings.Tests;
 
 // Tests des Befund-Caches der Projektprüfung (#3957) mit einem Stand aus festen Texten: Ein neuer Prozess
 // übernimmt die Befunde des letzten Laufs, geänderte Dateien rechnen neu, und was zu keinem Stand gehört (Index nicht
@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   System.Classes,
   DUnitX.TestFramework,
-  Core.ProjectFindings;
+  Adapters.Checks.ProjectFindings;
 
 type
   /// <summary>Server zum Test: Stand, Einstellungen und Cache-Datei stellt der Test ein.</summary>
@@ -45,12 +45,12 @@ type
     FRuns: Integer;
     /// <summary>Wird während der Prüfung gerufen, wenn gesetzt.</summary>
     FDuring: TProc;
-    function NewStore: ICoreProjectFindings;
+    function NewStore: IProjectFindingsCache;
     /// <summary>Prüft die Datei AFileName mit dem Inhalt AText über AStore; Ergebnis: ihr Befundtext.</summary>
-    function Check(const AStore: ICoreProjectFindings; const AFileName, AText: string): string;
+    function Check(const AStore: IProjectFindingsCache; const AFileName, AText: string): string;
     /// <summary>Prüft zwei Dateien und ruft AAction während des ersten Aufbaus, der danach mit AError scheitert ('' =
     /// gelingt); Ergebnis: Zahl der Aufbauten.</summary>
-    function BuildsWithInterruption(const AStore: ICoreProjectFindings; const AAction: TProc;
+    function BuildsWithInterruption(const AStore: IProjectFindingsCache; const AAction: TProc;
       const AError: string): Integer;
     /// <summary>Ganzer Lauf über eine Datei mit dem Inhalt AText in einem neuen Prozess; Ergebnis: Zahl der ganzen
     /// Prüfungen.</summary>
@@ -266,12 +266,12 @@ begin
   FFolder := '';
 end;
 
-function TProjectFindingsTests.NewStore: ICoreProjectFindings;
+function TProjectFindingsTests.NewStore: IProjectFindingsCache;
 begin
-  Result := TCoreProjectFindings.Create(FServer.Hooks);
+  Result := TProjectFindingsCache.Create(FServer.Hooks);
 end;
 
-function TProjectFindingsTests.Check(const AStore: ICoreProjectFindings; const AFileName, AText: string): string;
+function TProjectFindingsTests.Check(const AStore: IProjectFindingsCache; const AFileName, AText: string): string;
 var
   mFindings: TArray<TRuleFinding>;
   mRun: TFindingsRun;
@@ -300,7 +300,7 @@ end;
 
 function TProjectFindingsTests.RunOnce(const AText: string): Integer;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   FRuns := 0;
   mStore := NewStore;
@@ -310,7 +310,7 @@ begin
   Result := FRuns;
 end;
 
-function TProjectFindingsTests.BuildsWithInterruption(const AStore: ICoreProjectFindings; const AAction: TProc;
+function TProjectFindingsTests.BuildsWithInterruption(const AStore: IProjectFindingsCache; const AAction: TProc;
   const AError: string): Integer;
 begin
   FServer.Building :=
@@ -367,7 +367,7 @@ end;
 
 procedure TProjectFindingsTests.WithoutLockTheProcessKeepsFindings;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   FServer.Writes := False;
   mStore := NewStore;
@@ -386,7 +386,7 @@ end;
 
 procedure TProjectFindingsTests.WithLockTheNextRunReadsTheFile;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -442,7 +442,7 @@ end;
 
 procedure TProjectFindingsTests.LoadedLibraryKeepsState;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -457,7 +457,7 @@ end;
 
 procedure TProjectFindingsTests.ForgetChecksEverythingOnce;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   RunOnce(cText);
   FRuns := 0;
@@ -475,7 +475,7 @@ end;
 
 procedure TProjectFindingsTests.FailedBuildChecksWithoutCache;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   FServer.Error := 'kein Zugriff';
   mStore := NewStore;
@@ -491,7 +491,7 @@ end;
 
 procedure TProjectFindingsTests.InvalidateDropsState;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
   mRun: TFindingsRun;
 begin
   mStore := NewStore;
@@ -510,7 +510,7 @@ end;
 
 procedure TProjectFindingsTests.OlderRunDoesNotEndNewerOne;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -526,7 +526,7 @@ end;
 
 procedure TProjectFindingsTests.DeletedFileLeavesTheCache;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
   mOld, mKept: string;
 begin
   mOld := TPath.Combine(FFolder, 'Alt.pas');
@@ -549,7 +549,7 @@ end;
 
 procedure TProjectFindingsTests.CloseWritesInterruptedRun;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -560,7 +560,7 @@ end;
 
 procedure TProjectFindingsTests.BuildsOncePerRun;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -575,7 +575,7 @@ end;
 
 procedure TProjectFindingsTests.AfterRunFilesAreCheckedWithoutCache;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -588,7 +588,7 @@ end;
 
 procedure TProjectFindingsTests.CancelStopsBuild;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   FServer.Building :=
@@ -613,7 +613,7 @@ end;
 
 procedure TProjectFindingsTests.LateStartOfOlderRunKeepsNewerOne;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(2);
@@ -627,7 +627,7 @@ end;
 
 procedure TProjectFindingsTests.CancelPreventsBuild;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -642,7 +642,7 @@ procedure TProjectFindingsTests.CancelDuringCheckIsNotKept;
 const
   cEarlier = '/projekt/V.pas';
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   mStore.BeginRun(1);
@@ -670,7 +670,7 @@ end;
 
 procedure TProjectFindingsTests.RestartDuringBuildBuildsAgain;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   Assert.AreEqual(2, BuildsWithInterruption(mStore,
@@ -684,7 +684,7 @@ end;
 
 procedure TProjectFindingsTests.RestartDuringFailedBuildBuildsAgain;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   Assert.AreEqual(2, BuildsWithInterruption(mStore,
@@ -698,7 +698,7 @@ end;
 
 procedure TProjectFindingsTests.InvalidateDuringBuildKeepsThePause;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   mStore := NewStore;
   Assert.AreEqual(1, BuildsWithInterruption(mStore,

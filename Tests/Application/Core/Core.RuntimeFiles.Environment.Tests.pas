@@ -1,4 +1,4 @@
-﻿unit Adapters.RuntimeFiles.Environment.Tests;
+﻿unit Core.RuntimeFiles.Environment.Tests;
 
 // Tests der Suchordner für Laufzeitdateien (#573): Systemordner je Plattform (SysWOW64 für 32 Bit auf 64-Bit-Windows),
 // PATH ohne leere Einträge und Anführungszeichen, ohne Windows-Ordner keine Systemordner.
@@ -31,7 +31,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.RuntimeFiles.Contract,
-  Adapters.RuntimeFiles.Environment;
+  Core.RuntimeFiles.Environment;
 
 function Exists(const AFolders: array of string): TFunc<string, Boolean>;
 var

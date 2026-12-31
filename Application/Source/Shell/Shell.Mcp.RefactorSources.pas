@@ -1,7 +1,7 @@
 ﻿/// <summary>MCP-Modus: Anbindung des Werkzeugs refactor an die Projektgruppe.</summary>
 /// <remarks>
 /// Host-Rolle Shell: MCP-Modus (--mcp, #48), Anbindung des Werkzeugs refactor (#2150) an die Projektgruppe: Dienste
-/// des TMcpRefactorHost aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche.</remarks>
+/// des TMcpRefactorActions aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche.</remarks>
 unit Shell.Mcp.RefactorSources;
 
 interface
@@ -34,7 +34,11 @@ uses
   Shell.Composition.Rules,
   Core.Workspace,
   Shell.Composition.Refactorings.Services,
-  Shell.Mcp.RefactorHost,
+  Shell.Mcp.RefactorActions,
+  Adapters.Mcp.RefactorHost,
+  Atlas.Common.Documents.Providers.DocumentStore,
+  Adapters.Mcp.RefactorHost,
+  Atlas.Common.Documents.Providers.DocumentStore,
   Mcp.Contract.Formatting,
   Shell.Composition.Mcp,
   Core.Bootstrap;
@@ -97,7 +101,7 @@ begin
 end;
 
 /// <summary>Namensräume, Units und Dateien der Gruppe.</summary>
-procedure AddGroupAccess(var AServices: TMcpRefactorHostServices; AGroup: TCoreWorkspaceGroup);
+procedure AddGroupAccess(var AServices: TMcpRefactorActionsServices; AGroup: TCoreWorkspaceGroup);
 begin
   AServices.EnsureUnit := AGroup.UnitLoader();
   AServices.Namespaces :=
@@ -130,9 +134,11 @@ end;
 
 function NewHost(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup; const ALogger: ILogger): IMcpRefactorHost;
 var
-  mServices: TMcpRefactorHostServices;
+  mServices: TMcpRefactorActionsServices;
+  mActions: IMcpRefactorActions;
 begin
-  mServices := Default(TMcpRefactorHostServices);
+  mServices := Default(TMcpRefactorActionsServices);
+  mServices.Documents := TDocumentStore.Create;
   mServices.Logger := ALogger;
   mServices.Index := AIndex;
   AddGroupAccess(mServices, AGroup);
@@ -142,7 +148,9 @@ begin
   mServices.DelphiVersionFor := DelphiVersionOf(AGroup);
   mServices.NewNamesFor := NewNamesOf(AGroup);
   mServices.ProjectFor := RefactorProjectOf(AGroup);
-  Result := TMcpRefactorHost.Create(mServices);
+  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
+  mActions := TMcpRefactorActions.Create(mServices);
+  Result := TMcpRefactorHostAdapter.Create(mServices.Documents, mActions);
 end;
 
 { TMcpRefactorSources }

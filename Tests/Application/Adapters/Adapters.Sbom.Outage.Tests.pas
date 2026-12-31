@@ -1,7 +1,7 @@
 ﻿/// <summary>Tests der Hülle, die sich einen Ausfall von OSV.dev merkt.</summary>
-unit Core.Sbom.Outage.Tests;
+unit Adapters.Sbom.Outage.Tests;
 
-// Tests von Core.Sbom.Outage (#3616): Nach einem vergeblichen Versuch fragt eine Minute lang niemand mehr, der nicht
+// Tests von Adapters.Sbom.Outage (#3616): Nach einem vergeblichen Versuch fragt eine Minute lang niemand mehr, der nicht
 // länger warten darf; danach, nach einer Antwort und mit mehr Zeit wird wieder gefragt. Netz und Uhr sind gespielt.
 
 interface
@@ -62,7 +62,7 @@ implementation
 
 uses
   System.SysUtils,
-  Core.Sbom.Outage;
+  Adapters.Sbom.Outage;
 
 const
   cUrl = 'https://api.osv.dev/v1/query';

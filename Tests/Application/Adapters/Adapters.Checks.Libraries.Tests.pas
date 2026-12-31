@@ -1,6 +1,6 @@
-﻿unit Core.Sbom.Libraries.Tests;
+﻿unit Adapters.Checks.Libraries.Tests;
 
-// Tests von Core.Sbom.Libraries (#3614, #3615): Der Dienst für sbom-component-incomplete nennt die Bibliotheken des
+// Tests von Adapters.Checks.Libraries (#3614, #3615): Der Dienst für sbom-component-incomplete nennt die Bibliotheken des
 // Projekts, denen Version oder Lizenz fehlt (erkannt oder in sbom.components eingetragen), mit Ordner, Zahl der
 // Units und der Datei, aus der die Lizenz erkannt wurde; für license-not-allowed und license-review nennt er alle
 // Bibliotheken mit der Stufe, die sbom.licenses ihrer Lizenz gibt.
@@ -97,7 +97,7 @@ uses
   Atlas.Common.Sbom.Contract,
   Atlas.Tests.FakeOsv,
   Adapters.Sbom.Files,
-  Core.Sbom.Libraries,
+  Adapters.Checks.Libraries,
   Core.Sbom.Vulnerabilities,
   Atlas.Common.Sbom.Settings;
 
@@ -126,7 +126,7 @@ function TCoreSbomLibrariesTests.IncompleteWith(const ASettings: TServerSettings
 var
   mLibraries: ICheckLibraries;
 begin
-  mLibraries := TCoreSbomLibraries.Create(ASettings, Host);
+  mLibraries := TSbomCheckLibraries.Create(ASettings, Host);
   Result := mLibraries.Incomplete(FProject.SourceFile);
 end;
 
@@ -184,7 +184,7 @@ function TCoreSbomLibrariesTests.UsedWith(const ASettings: TServerSettings): TAr
 var
   mLibraries: ICheckLibraries;
 begin
-  mLibraries := TCoreSbomLibraries.Create(ASettings, Host);
+  mLibraries := TSbomCheckLibraries.Create(ASettings, Host);
   Result := mLibraries.Used(FProject.SourceFile);
 end;
 
@@ -203,7 +203,7 @@ var
   mLibrary: TCheckLibrary;
   mUnits: Integer;
 begin
-  mLibraries := TCoreSbomLibraries.Create(TServerSettings.Default, Host);
+  mLibraries := TSbomCheckLibraries.Create(TServerSettings.Default, Host);
   Assert.IsTrue(SpringOf(mLibraries.Incomplete(FProject.SourceFile), mLibrary), 'Spring fehlt in der Liste');
   mUnits := mLibrary.UnitCount;
   FProject.Add('Kasse/MainForm.pas', 'unit MainForm; interface uses Spring.Neu; implementation end.'#13#10);
@@ -275,27 +275,27 @@ var
   mPlain: string;
 begin
   mBase := FProject.SpringSettings('2.0.1', 'MIT');
-  mPlain := (TCoreSbomLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint;
-  Assert.AreEqual(mPlain, (TCoreSbomLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint, 'gleich bleibt gleich');
+  mPlain := (TSbomCheckLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint;
+  Assert.AreEqual(mPlain, (TSbomCheckLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint, 'gleich bleibt gleich');
   mOther := FProject.SpringSettings('2.0.2', 'MIT');
-  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'Version');
+  Assert.AreNotEqual(mPlain, (TSbomCheckLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'Version');
   mOther := mBase;
   mSbom := TSbomSettings.From(mOther);
   mSbom.LicenseDeny := ['GPL-*'];
   mSbom.StoreIn(mOther);
-  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'deny');
+  Assert.AreNotEqual(mPlain, (TSbomCheckLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'deny');
   mOther := mBase;
   mSbom := TSbomSettings.From(mOther);
   mSbom.LicenseReview := ['MPL-*'];
   mSbom.StoreIn(mOther);
-  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'review');
+  Assert.AreNotEqual(mPlain, (TSbomCheckLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'review');
 end;
 
 procedure TCoreSbomLibrariesTests.UnknownProjectGivesNothing;
 var
   mLibraries: ICheckLibraries;
 begin
-  mLibraries := TCoreSbomLibraries.Create(TServerSettings.Default, Host);
+  mLibraries := TSbomCheckLibraries.Create(TServerSettings.Default, Host);
   Assert.AreEqual(0, Integer(Length(mLibraries.Incomplete(FProject.Path('gibt-es-nicht.dpr')))));
 end;
 
@@ -311,7 +311,7 @@ begin
   mHttp := TRecordingHttp.Create;
   mHold := mHttp;
   mSettings := TFakeOsv.SpringSettings(FProject);
-  mLibraries := TCoreSbomLibraries.Create(mSettings, TFakeOsv.Host(mHold));
+  mLibraries := TSbomCheckLibraries.Create(mSettings, TFakeOsv.Host(mHold));
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ohne Treffer');
   mHttp.Say('spring', TFakeOsv.cSpringHit);
   mFound := mLibraries.Vulnerable(FProject.SourceFile);
@@ -322,7 +322,7 @@ begin
   mSbom := TSbomSettings.From(mSettings);
   mSbom.Vulnerabilities := TSbomVulnerabilitySource.Off;
   mSbom.StoreIn(mSettings);
-  mLibraries := TCoreSbomLibraries.Create(mSettings, TFakeOsv.Host(mHold));
+  mLibraries := TSbomCheckLibraries.Create(mSettings, TFakeOsv.Host(mHold));
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ausgeschaltet');
   Assert.AreEqual(2, Integer(mHttp.Timeouts.Count));
   mFound := nil;
@@ -338,7 +338,7 @@ begin
   mHttp := TRecordingHttp.Create;
   mHold := mHttp;
   mHttp.SayReal('Bitnami', 'sqlite-3.45.1-bitnami.json');
-  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(FProject),
+  mLibraries := TSbomCheckLibraries.Create(TFakeOsv.SpringSettings(FProject),
     TFakeOsv.Host(mHold, TMemoryVulnerabilityCache.Create));
   Result := '';
   for mCheck in mLibraries.Vulnerable(FProject.SourceFile) do
@@ -393,7 +393,7 @@ begin
   mSink := TRecentLogSink.Create;
   mSinkHold := mSink;
   mLoggerObject.AddSink(mSinkHold, TLogLevel.Warning);
-  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(AProject), TFakeOsv.Host(AHttp, ACache), mLogger);
+  mLibraries := TSbomCheckLibraries.Create(TFakeOsv.SpringSettings(AProject), TFakeOsv.Host(AHttp, ACache), mLogger);
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(AProject.SourceFile))));
   Result := string.Join(#10, mSink.Lines);
 end;

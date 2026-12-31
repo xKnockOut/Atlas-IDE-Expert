@@ -656,7 +656,7 @@ Core.CommandLine.Tests
 Core.Commands.Tests
 Core.Compiler.Tests
 Core.CrashCases.Tests
-Core.Hotspots.Tests
+Adapters.VersionControl.Hotspots.Tests
 Core.Linter.Parts.Tests
 Core.Linter.Fix.Tests
 Core.Linter.AffectedTests.Tests
@@ -1234,6 +1234,7 @@ Atlas.Common.JsonRpc.Messages.Tests
 Atlas.Common.JsonRpc.PendingRequests.Tests
 Atlas.Common.JsonRpc.Outgoing.Tests
 Atlas.Common.JsonRpc.StreamTransport.Tests
+Atlas.Common.JsonRpc.SilentTransport.Tests
 Atlas.Common.JsonRpc.TracingTransport.Tests
 Atlas.Common.JsonRpc.WorkerPool.Tests
 Atlas.Common.Leaks.Setup.Tests
@@ -1415,7 +1416,7 @@ Mcp.Internals.Statistics.Tests
 Mcp.Internals.StatisticsHistory.Tests
 Mcp.Internals.StatisticsText.Tests
 Mcp.Internals.HistoryTools.Tests
-Core.SymbolHistory.Tests
+Adapters.VersionControl.SymbolHistory.Tests
 Core.ChangedLines.Tests
 Core.CoChange.Tests
 Core.ChangesCheck.Tests
@@ -1452,9 +1453,9 @@ Mcp.Internals.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.BackgroundBuild.Tests
-Core.Sbom.Libraries.Tests
+Adapters.Checks.Libraries.Tests
 Core.Sbom.Vulnerabilities.Tests
-Core.Sbom.Outage.Tests
+Adapters.Sbom.Outage.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.Build.Tests
 Core.Linter.FileFormat.Tests
@@ -1501,7 +1502,7 @@ Core.Linter.FindingsCache.Tests
 Core.FindingsCache.Tests
 Core.FindingsCache.Libraries.Tests
 Core.FindingsCache.Stamps.Tests
-Core.ProjectFindings.Tests
+Adapters.Checks.ProjectFindings.Tests
 Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
 Core.LibraryNames.Tests
@@ -2920,12 +2921,14 @@ Editing.Providers.ClassCompletion.Tests
 Editing.Providers.MethodOrder.Tests
 Editing.Providers.SlashCommands.Tests
 Adapters.Lsp.InheritanceDepths.Tests
-Adapters.Lsp.DcuFiles.Tests
-Adapters.Lsp.CompanionFiles.Tests
+Core.DcuFiles.Tests
+Core.CompanionFiles.Tests
 Adapters.Lsp.OwnershipReport.Tests
 Adapters.Lsp.RuleDiagnostics.Tests
 Adapters.Lsp.RuleActions.Tests
 Adapters.Lsp.SourceActions.Tests
+Adapters.Lsp.RuntimeReportFiles.Tests
+Adapters.Lsp.LeakCandidateFiles.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
@@ -2939,7 +2942,7 @@ Atlas.IDE.Designer.Forms.Internals.Names.Tests
 Atlas.IDE.Designer.Forms.Internals.FormStore.Tests
 Atlas.IDE.Designer.Forms.Internals.GridSnap.Tests
 Rules.Internals.Builtin.ForbiddenSymbols.Tests
-Shell.Mcp.RefactorHost.Tests
+Shell.Mcp.RefactorActions.Tests
 Mcp.Internals.SourceFiles.Tests
 Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Editing.Tests
@@ -3067,7 +3070,7 @@ Atlas.Common.RuntimeFiles.Locations.Tests
 Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests
-Adapters.RuntimeFiles.Environment.Tests
+Core.RuntimeFiles.Environment.Tests
 Shell.Composition.RuntimeFiles.Tests
 Atlas.Common.ExeSize.Tests
 Core.ExeSize.Tests
@@ -3258,7 +3261,7 @@ Lsp.Adapters.InterfaceChange.Tests
 Lsp.Internals.WorkspaceCheck.Tests
 Lsp.Adapters.Completion.Tests
 Lsp.Adapters.LeakSetup.Tests
-Shell.Composition.CommandLog.Tests
+Adapters.JsonRpc.CommandLog.Tests
 Lsp.Adapters.Stepping.Tests
 Lsp.Adapters.MethodBreakpoints.Tests
 Lsp.Adapters.WorkspaceSymbols.Tests

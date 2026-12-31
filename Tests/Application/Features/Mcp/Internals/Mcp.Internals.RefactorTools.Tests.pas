@@ -2,7 +2,7 @@
 
 // Tests für das MCP-Werkzeug refactor (#2150): Auflisten der Umbauten einer Stelle, Auswahl über kind, title und
 // Argumente, Vorbereitung mit Mitgliedern, Vorschau und Schreiben samt neuer und gelöschter Dateien. Die Code-Aktionen
-// und Befehle kommen von einem Server-Ersatz; die echten Umbauten prüft Shell.Mcp.RefactorHost.Tests.
+// und Befehle kommen von einem Server-Ersatz; die echten Umbauten prüft Shell.Mcp.RefactorActions.Tests.
 
 interface
 

@@ -64,7 +64,7 @@ uses
   Core.VersionControlChanges,
   Shell.Composition.LinterRules,
   Shell.Composition.Platform,
-  Shell.Composition.CommandLog,
+  Adapters.JsonRpc.CommandLog,
   Lsp.Adapters.ChangesCheck;
 
 /// <summary>Zeile fürs Log zur Antwort AAnswer nach AElapsedMs.</summary>
@@ -98,7 +98,7 @@ begin
   inherited Create;
   FServices := AServices;
   FCheck := TCoreChangesCheck.Create(CheckServices);
-  FCommand := TShellLoggedFeature.Create(TLspChangesCheck.Create(
+  FCommand := TLoggedServerFeature.Create(TLspChangesCheck.Create(
     function(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken):
       TChangesCheckAnswer
     begin

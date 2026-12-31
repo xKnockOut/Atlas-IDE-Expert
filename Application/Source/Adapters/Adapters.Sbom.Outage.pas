@@ -5,7 +5,7 @@
 /// viele Projekte ohne Netz bei jedem Projekt von vorn. Wer mehr Zeit hat (--sbom nach dem Release-Wächter), versucht es
 /// selbst. Eine Antwort beendet den Ausfall. Ein Objekt gilt für alle Projekte und Threads eines Laufs bzw. einer
 /// Sitzung des Servers; die Shell legt es in TCoreSbomHost.Http.</remarks>
-unit Core.Sbom.Outage;
+unit Adapters.Sbom.Outage;
 
 interface
 

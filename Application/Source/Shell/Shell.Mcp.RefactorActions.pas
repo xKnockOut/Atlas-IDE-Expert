@@ -1,10 +1,10 @@
-﻿/// <summary>MCP-Modus: Quelle des Werkzeugs refactor mit den Code-Aktionen und Refactorings des Servers.</summary>
+﻿/// <summary>MCP-Modus: Umbauten für das Werkzeug refactor mit den Code-Aktionen und Refactorings des Servers.</summary>
 /// <remarks>
-/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Quelle des Werkzeugs refactor (#2150). Legt dieselben Code-Aktionen
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Umbauten für das Werkzeug refactor (#2150). Legt dieselben Code-Aktionen
 /// (TLspCodeActions) und Refactorings des Servers (TShellRefactorings samt ihrer Befehle) wie die Komposition an,
-/// aber über den Diensten des MCP-Laufs und mit eigenem Dokumentspeicher: Der MCP-Dienst öffnet die Datei für einen
+/// aber über den Diensten des MCP-Laufs und über dem Dokumentspeicher von AServices: Der MCP-Dienst öffnet die Datei für einen
 /// Aufruf und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).</remarks>
-unit Shell.Mcp.RefactorHost;
+unit Shell.Mcp.RefactorActions;
 
 interface
 
@@ -22,15 +22,17 @@ uses
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.Contract,
   System.JSON,
-  Mcp.Contract.Refactor;
+  Adapters.Mcp.RefactorHost;
 
 type
   /// <summary>Einstellungen der Datei (atlas.json ihres Arbeitsbereichs).</summary>
   TMcpRefactorSettingsFunc = reference to function(const AFileName: string): TServerSettings;
 
   /// <summary>Was refactor vom MCP-Lauf braucht.</summary>
-  TMcpRefactorHostServices = record
+  TMcpRefactorActionsServices = record
     Logger: ILogger;
+    /// <summary>Dokumente des Laufs; derselbe Speicher wie beim Adapter.</summary>
+    Documents: IDocumentStore;
     Index: ISymbolIndex;
     EnsureUnit: TEnsureUnitFunc;
     Namespaces: TShellNamesFunc;
@@ -44,10 +46,10 @@ type
     ProjectFor: TShellProjectFunc;
   end;
 
-  /// <summary>refactor über den Code-Aktionen des Servers; lebt so lange wie die Werkzeuge, die es halten.</summary>
-  TMcpRefactorHost = class(TInterfacedObject, IMcpRefactorHost)
+  /// <summary>Code-Aktionen und Refactorings des Servers für refactor; lebt so lange wie der Adapter, der es hält.</summary>
+  TMcpRefactorActions = class(TInterfacedObject, IMcpRefactorActions)
   private
-    FServices: TMcpRefactorHostServices;
+    FServices: TMcpRefactorActionsServices;
     FDocuments: IDocumentStore;
     FCommands: TLspCommands;
     FRefactorings: TShellRefactorings;
@@ -66,15 +68,11 @@ type
     /// <summary>Setzt die Rückfragen der Code-Aktionen.</summary>
     procedure ConfigureCodeActions;
   public
-    /// <summary>Quelle mit den Diensten AServices und eigenem Dokumentspeicher.</summary>
-    constructor Create(const AServices: TMcpRefactorHostServices);
+    /// <summary>Quelle mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TMcpRefactorActionsServices);
     destructor Destroy; override;
     /// <inheritdoc/>
-    procedure Open(const AFileName, AText: string);
-    /// <inheritdoc/>
-    procedure Close(const AFileName: string);
-    /// <inheritdoc/>
-    function Actions(const AFileName: string; const ARange: TTextRange): TJSONArray;
+    function ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
     /// <inheritdoc/>
     function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
   end;
@@ -84,10 +82,9 @@ implementation
 uses
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Metrics.Limits,
-  Adapters.Lsp.CompanionFiles,
+  Core.CompanionFiles,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Contract.Api,
   Rules.Providers.DocumentActions,
@@ -97,15 +94,15 @@ uses
   Atlas.Common.Semantics.Refactoring.Settings,
   Atlas.Common.Semantics.ClassCompletion.Settings;
 
-{ TMcpRefactorHost }
+{ TMcpRefactorActions }
 
-constructor TMcpRefactorHost.Create(const AServices: TMcpRefactorHostServices);
+constructor TMcpRefactorActions.Create(const AServices: TMcpRefactorActionsServices);
 var
   mRules: IRuleCodeActions;
 begin
   inherited Create;
   FServices := AServices;
-  FDocuments := TDocumentStore.Create;
+  FDocuments := FServices.Documents;
   FCommands := TLspCommands.Create;
   FCommands.ReadText := ReadText;
   FRefactorings := TShellRefactorings.Create(RefactoringServices);
@@ -116,7 +113,7 @@ begin
   ConfigureCodeActions;
 end;
 
-destructor TMcpRefactorHost.Destroy;
+destructor TMcpRefactorActions.Destroy;
 begin
   FreeAndNil(FCodeActions);
   if FRefactorings <> nil then
@@ -129,7 +126,7 @@ begin
   inherited;
 end;
 
-function TMcpRefactorHost.ReadText(const AFileName: string; out AText: string): Boolean;
+function TMcpRefactorActions.ReadText(const AFileName: string; out AText: string): Boolean;
 var
   mDocument: ITextDocument;
 begin
@@ -143,7 +140,7 @@ end;
 
 /// <summary>Einstellungen der Umbauten; die Zielgröße von „Unit aufteilen“ ist wie im Editor die Grenze der
 /// Längenmetrik (sonst bietet refactor das Aufteilen nie an, #3851).</summary>
-function TMcpRefactorHost.Refactoring(const AUri: string): TRefactoringSettings;
+function TMcpRefactorActions.Refactoring(const AUri: string): TRefactoringSettings;
 var
   mSettings: TServerSettings;
 begin
@@ -152,17 +149,17 @@ begin
   Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
 end;
 
-function TMcpRefactorHost.Settings(const AUri: string): TServerSettings;
+function TMcpRefactorActions.Settings(const AUri: string): TServerSettings;
 begin
   Result := FServices.SettingsFor(TDocumentUris.ToPath(AUri));
 end;
 
-function TMcpRefactorHost.LanguageLevel(const AUri: string): string;
+function TMcpRefactorActions.LanguageLevel(const AUri: string): string;
 begin
   Result := TLanguageFeatures.LanguageLevel(FServices.DelphiVersionFor(AUri), Settings(AUri).MinDelphiVersion);
 end;
 
-function TMcpRefactorHost.RefactoringServices: TShellRefactoringServices;
+function TMcpRefactorActions.RefactoringServices: TShellRefactoringServices;
 begin
   Result := Default(TShellRefactoringServices);
   Result.Logger := FServices.Logger;
@@ -171,7 +168,7 @@ begin
   Result.EnsureUnit := FServices.EnsureUnit;
   Result.Namespaces := FServices.Namespaces;
   Result.ProjectFiles := FServices.ProjectFiles;
-  Result.CompanionFilesFor := TLspCompanionFiles.Provider();
+  Result.CompanionFilesFor := TCoreCompanionFiles.Provider();
   Result.ReadText := ReadText;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
@@ -202,7 +199,7 @@ begin
   Result.NewNamesFor := FServices.NewNamesFor;
 end;
 
-function TMcpRefactorHost.SourceActionSettings: TEditingCodeActionSettings;
+function TMcpRefactorActions.SourceActionSettings: TEditingCodeActionSettings;
 begin
   Result := Default(TEditingCodeActionSettings);
   Result.ClassEnvironmentFor :=
@@ -215,7 +212,7 @@ begin
     end;
 end;
 
-procedure TMcpRefactorHost.ConfigureCodeActions;
+procedure TMcpRefactorActions.ConfigureCodeActions;
 begin
   FCodeActions.ReadText := ReadText;
   FCodeActions.FormatStyleFor := FServices.FormatStyleFor;
@@ -234,22 +231,12 @@ begin
     end;
 end;
 
-procedure TMcpRefactorHost.Open(const AFileName, AText: string);
+function TMcpRefactorActions.ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
 begin
-  FDocuments.Open(TDocumentUris.FromPath(AFileName), 'pascal', 1, AText);
+  Result := FCodeActions.ActionsAt(AUri, ARange);
 end;
 
-procedure TMcpRefactorHost.Close(const AFileName: string);
-begin
-  FDocuments.Close(TDocumentUris.FromPath(AFileName));
-end;
-
-function TMcpRefactorHost.Actions(const AFileName: string; const ARange: TTextRange): TJSONArray;
-begin
-  Result := FCodeActions.ActionsAt(TDocumentUris.FromPath(AFileName), ARange);
-end;
-
-function TMcpRefactorHost.Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+function TMcpRefactorActions.Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
 begin
   Result := FCommands.Execute(ACommand, AArguments);
 end;

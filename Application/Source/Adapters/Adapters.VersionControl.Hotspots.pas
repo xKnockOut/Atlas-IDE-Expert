@@ -1,6 +1,6 @@
 ﻿/// <summary>Versionsverwaltung für die Hotspots: IHotspotVcs mit git bzw. svn.</summary>
 /// <remarks>
-/// Host-Rolle Core: Versionsverwaltung für die Hotspots (#1354). Setzt
+/// Host-Adapter: Versionsverwaltung für die Hotspots (#1354). Setzt
 /// IHotspotVcs mit git bzw. svn über IAtlasVcsRunner um (wie die
 /// Zeilenhistorie im Plugin, Atlas.Core.VersionControl.*); die Ausgaben zerlegt
 /// THotspotHistory.
@@ -16,7 +16,7 @@
 ///
 /// Alle Aufrufe über den gemeinsamen Zugang (TGitCalls), ohne Rückfrage und mit
 /// Zeitlimit; der Server ist kein Fenster und darf auch im Hauptthread warten.</remarks>
-unit Core.Hotspots;
+unit Adapters.VersionControl.Hotspots;
 
 interface
 
@@ -29,7 +29,7 @@ uses
   Core.VersionControlChanges;
 
 type
-  TCoreHotspotVcs = class(TInterfacedObject, IHotspotVcs)
+  THotspotVcsTool = class(TInterfacedObject, IHotspotVcs)
   public const
     /// <summary>Höchstens so viele Commits je Methode (git log -L --max-count, SVN durchsuchte Revisionen).</summary>
     cMaxLineRevisions = 200;
@@ -110,9 +110,9 @@ const
   /// <summary>Der Verlauf eines Jahres großer Repositorys braucht mehr als die üblichen Abfragen.</summary>
   cLogTimeoutMs = 300000;
 
-{ TCoreHotspotVcs }
+{ THotspotVcsTool }
 
-constructor TCoreHotspotVcs.Create(AKind: THotspotVcsKind; const ARoot, AExecutable: string;
+constructor THotspotVcsTool.Create(AKind: THotspotVcsKind; const ARoot, AExecutable: string;
   const ARunner: IAtlasVcsRunner; const ALines: IAtlasVcsLineHistory; ATimeoutMs: Cardinal);
 begin
   inherited Create;
@@ -160,7 +160,7 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal; ABytes: Boolean):
+function THotspotVcsTool.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal; ABytes: Boolean):
   TToolResult;
 var
   mBytes: IAtlasVcsBytesRunner;
@@ -180,7 +180,7 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+function THotspotVcsTool.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
   out AText, AError: string): Boolean;
 var
   mResult: TToolResult;
@@ -204,12 +204,12 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.SvnRoot: string;
+function THotspotVcsTool.SvnRoot: string;
 begin
   Result := FRoot + '@';
 end;
 
-function TCoreHotspotVcs.SvnPrefix(out APrefix, AError: string): Boolean;
+function THotspotVcsTool.SvnPrefix(out APrefix, AError: string): Boolean;
 var
   mText: string;
 begin
@@ -239,7 +239,7 @@ begin
   APrefix := mText;
 end;
 
-function TCoreHotspotVcs.GitTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
+function THotspotVcsTool.GitTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
 var
   mRevision, mError: string;
   mResult: TToolResult;
@@ -265,7 +265,7 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.SvnTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
+function THotspotVcsTool.SvnTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
 var
   mError, mPrefix: string;
   mResult: TToolResult;
@@ -296,7 +296,7 @@ begin
   end;
 end;
 
-class function TCoreHotspotVcs.Detect(const AAccess: TCoreVcsAccess; const AFolder: string;
+class function THotspotVcsTool.Detect(const AAccess: TCoreVcsAccess; const AFolder: string;
   const ASettings: TServerSettings; out AVcs: IHotspotVcs; out AError: string): Boolean;
 var
   mProvider: TAtlasVcsProvider;
@@ -345,17 +345,17 @@ begin
   Result := True;
 end;
 
-function TCoreHotspotVcs.Kind: THotspotVcsKind;
+function THotspotVcsTool.Kind: THotspotVcsKind;
 begin
   Result := FKind;
 end;
 
-function TCoreHotspotVcs.Root: string;
+function THotspotVcsTool.Root: string;
 begin
   Result := FRoot;
 end;
 
-function TCoreHotspotVcs.Head: string;
+function THotspotVcsTool.Head: string;
 var
   mText, mError: string;
 begin
@@ -374,7 +374,7 @@ begin
   Result := Trim(mText);
 end;
 
-function TCoreHotspotVcs.Log(ASince: TDateTime; out ACommits: TArray<THotspotCommit>; out AError: string): Boolean;
+function THotspotVcsTool.Log(ASince: TDateTime; out ACommits: TArray<THotspotCommit>; out AError: string): Boolean;
 var
   mText, mPrefix: string;
 begin
@@ -398,7 +398,7 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.LineLog(const AFileName: string; AFirstLine, ALastLine: Integer; ASince: TDateTime;
+function THotspotVcsTool.LineLog(const AFileName: string; AFirstLine, ALastLine: Integer; ASince: TDateTime;
   out ACommits: TArray<THotspotLineCommit>): Boolean;
 var
   mCommits: TArray<TAtlasVcsLineCommit>;
@@ -435,7 +435,7 @@ begin
   end;
 end;
 
-function TCoreHotspotVcs.TextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
+function THotspotVcsTool.TextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
 begin
   AText := '';
   if (AFileName = '') or StartsStr('-', AFileName) then
@@ -457,6 +457,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Core.Hotspots', cTexts);
+  TAtlasTextTables.Add('Adapters.VersionControl.Hotspots', cTexts);
 
 end.

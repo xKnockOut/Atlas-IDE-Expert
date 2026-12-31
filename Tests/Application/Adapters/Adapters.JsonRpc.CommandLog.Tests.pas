@@ -1,5 +1,5 @@
 ﻿/// <summary>Tests zum Protokoll der Serverbefehle.</summary>
-unit Shell.Composition.CommandLog.Tests;
+unit Adapters.JsonRpc.CommandLog.Tests;
 
 interface
 
@@ -34,7 +34,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
-  Shell.Composition.CommandLog;
+  Adapters.JsonRpc.CommandLog;
 
 type
   /// <summary>Meldet je Art des Anmeldens einen Befehl an.</summary>
@@ -101,7 +101,7 @@ end;
 function TShellCommandLogTests.LogOf(const ACommand: string): string;
 var
   mCommands: TLspCommands;
-  mLog: TShellCommandLog;
+  mLog: TServerCommandLog;
   mFeature: IServerCommandFeature;
   mLines: TLines;
   mSink: ILogSink;
@@ -117,7 +117,7 @@ begin
   mLogger.AddSink(mSink, TLogLevel.Debug);
   mCommands := TLspCommands.Create;
   try
-    mLog := TShellCommandLog.Create(mCommands, mLoggerRef);
+    mLog := TServerCommandLog.Create(mCommands, mLoggerRef);
     try
       for mName in TArray<string>.Create('plain', 'concurrent', 'cancellable', 'concurrentCancellable', 'nothing') do
       begin

@@ -4,7 +4,7 @@
 /// (andere Projektdateien, Listen, Doku). Gesucht wird unter der Wurzel des Repositories (nächster Ordner nach
 /// oben mit .git, sonst der Ordner der Datei), ohne Build-Ausgaben, Werkzeugordner und Changelogs. Erzeugt nur in
 /// Shell.Composition.*; kennt nur die RTL.</remarks>
-unit Adapters.Lsp.CompanionFiles;
+unit Core.CompanionFiles;
 
 interface
 
@@ -12,7 +12,7 @@ uses
   System.SysUtils;
 
 type
-  TLspCompanionFiles = class
+  TCoreCompanionFiles = class
   public const
     /// <summary>Obergrenze der besuchten Einträge, damit ein riesiger Baum die Anfrage nicht aufhält.</summary>
     cMaxEntries = 20000;
@@ -88,7 +88,7 @@ begin
   for mEntry in TDirectory.GetDirectories(AFolder) do
   begin
     Inc(AVisited);
-    if (AVisited > TLspCompanionFiles.cMaxEntries) or MatchText(ExtractFileName(mEntry), cSkippedFolders) then
+    if (AVisited > TCoreCompanionFiles.cMaxEntries) or MatchText(ExtractFileName(mEntry), cSkippedFolders) then
     begin
       Continue;
     end;
@@ -97,14 +97,14 @@ begin
   for mEntry in TDirectory.GetFiles(AFolder) do
   begin
     Inc(AVisited);
-    if (AVisited <= TLspCompanionFiles.cMaxEntries) and IsCompanion(mEntry) then
+    if (AVisited <= TCoreCompanionFiles.cMaxEntries) and IsCompanion(mEntry) then
     begin
       AFiles.Add(mEntry);
     end;
   end;
 end;
 
-class function TLspCompanionFiles.Provider: TFunc<string, TArray<string>>;
+class function TCoreCompanionFiles.Provider: TFunc<string, TArray<string>>;
 begin
   Result :=
     function(AFileName: string): TArray<string>
@@ -113,7 +113,7 @@ begin
     end;
 end;
 
-class function TLspCompanionFiles.Find(const AFileName: string): TArray<string>;
+class function TCoreCompanionFiles.Find(const AFileName: string): TArray<string>;
 var
   mFiles: TList<string>;
   mVisited: Integer;

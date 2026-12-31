@@ -1,4 +1,4 @@
-﻿unit Core.SymbolHistory.Tests;
+﻿unit Adapters.VersionControl.SymbolHistory.Tests;
 
 // Symbolgeschichte mit echtem git (#2641): Ein temporäres Repository mit vier Commits (Routine eingeführt, geändert,
 // in eine neue Unit verschoben und dabei umbenannt, wieder geändert; Dateien mit BOM). Geprüft werden Zeilen,
@@ -69,7 +69,7 @@ uses
   Shell.Composition.Platform,
   Core.VersionControlChanges,
   Core.VersionControl.TestSupport,
-  Core.SymbolHistory;
+  Adapters.VersionControl.SymbolHistory;
 
 function NewFolder: string;
 begin
@@ -133,7 +133,7 @@ var
 begin
   mFolder := NewFolder;
   try
-    Assert.IsFalse(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError));
+    Assert.IsFalse(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError));
     Assert.IsNull(mVcs);
     Assert.AreNotEqual('', mError);
   finally
@@ -177,7 +177,7 @@ begin
   mFolder := NewFolder;
   try
     CommitSteps(mRunner, mGit, mFolder);
-    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError), mError);
+    Assert.IsTrue(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError), mError);
     mRequest := Default(TSymbolHistoryRequest);
     mRequest.Symbol := 'TFoo.Summiere';
     mRequest.Path := 'Src/Neu.pas';
@@ -258,7 +258,7 @@ begin
   mFolder := NewFolder;
   try
     CommitSteps(TShellPlatformAdapters.CreateVcsRunner(True, nil), mGit, mFolder);
-    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+    Assert.IsTrue(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
       TServerSettings.Default, mVcs, mError), mError);
     AssertTextLog(mVcs);
   finally
@@ -274,7 +274,7 @@ var
   mTexts: ITextHistoryVcs;
   mError: string;
 begin
-  Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, AFolder,
+  Assert.IsTrue(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, AFolder,
     TServerSettings.Default, mVcs, mError), mError);
   Assert.IsTrue(Supports(mVcs, ITextHistoryVcs, mTexts));
   Assert.IsTrue(mTexts.TextLog(AQuery, Result));
@@ -417,7 +417,7 @@ begin
     Exec(mRunner, mGit, ['config', 'diff.noprefix', 'true'], mFolder);
     Exec(mRunner, mGit, ['config', 'diff.renames', 'false'], mFolder);
     Exec(mRunner, mGit, ['config', 'color.ui', 'always'], mFolder);
-    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+    Assert.IsTrue(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
       TServerSettings.Default, mVcs, mError), mError);
     AssertTextLog(mVcs);
     AssertLineLog(mVcs);
@@ -688,7 +688,7 @@ begin
   try
     PutUnit(mFolder, 'Alt', 'Ausgabe(1);'#10);
     Commit(mRunner, mGit, mFolder, 'Eingeführt');
-    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+    Assert.IsTrue(TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
       TServerSettings.Default, mVcs, mError), mError);
     Assert.IsTrue(Supports(mVcs, ITextHistoryVcs, mTexts));
     mQuery := TextQuery;

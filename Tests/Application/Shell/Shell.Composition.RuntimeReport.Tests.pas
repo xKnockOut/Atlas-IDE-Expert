@@ -1,7 +1,7 @@
 ﻿unit Shell.Composition.RuntimeReport.Tests;
 
-// Befehle atlas.server.runtimeReport und .clear der Komposition (#74): angemeldet und nebenläufig, Datei im
-// Projekt über Unit- oder Dateiname, Ausgabedatei zum Hauptquelltext, ohne Projekt ein Bericht ohne Diagnosen.
+// Befehle atlas.server.runtimeReport und .clear der Komposition (#74): angemeldet und nebenläufig, ohne
+// Projekt ein Bericht ohne Diagnosen.
 
 interface
 
@@ -25,10 +25,6 @@ type
     procedure TearDown;
     [Test]
     procedure AttachRegistersConcurrent;
-    [Test]
-    procedure FileOfByUnitOrFileName;
-    [Test]
-    procedure ExecutableOfProgramAndPackage;
     [Test]
     procedure NoProjectGivesReportWithoutDiagnostics;
   end;
@@ -113,26 +109,6 @@ begin
   finally
     mCommands.Free;
   end;
-end;
-
-procedure TShellRuntimeReportTests.FileOfByUnitOrFileName;
-var
-  mFiles: TArray<string>;
-begin
-  mFiles := TArray<string>.Create(Native('C:\P\Kunden.Liste.pas'), Native('C:\P\Main.pas'),
-    Native('C:\P\Main.dfm'));
-  Assert.AreEqual(Native('C:\P\Kunden.Liste.pas'), TShellRuntimeReport.FileOf(mFiles, 'kunden.liste', ''));
-  Assert.AreEqual(Native('C:\P\Main.pas'), TShellRuntimeReport.FileOf(mFiles, '', 'D:\Build\Src\MAIN.PAS'));
-  Assert.AreEqual('', TShellRuntimeReport.FileOf(mFiles, 'System.SysUtils', 'System.SysUtils.pas'));
-  Assert.AreEqual('', TShellRuntimeReport.FileOf(nil, 'Main', ''));
-end;
-
-procedure TShellRuntimeReportTests.ExecutableOfProgramAndPackage;
-begin
-  Assert.AreEqual(Native('C:\P\Win32\Debug\') + 'Kunden.exe',
-    TShellRuntimeReport.ExecutableOf(Native('C:\P\Win32\Debug'), Native('C:\P\Kunden.dpr')));
-  Assert.AreEqual(Native('C:\P\Out\') + 'KundenPkg.bpl',
-    TShellRuntimeReport.ExecutableOf(Native('C:\P\Out\'), Native('C:\P\KundenPkg.dpk')));
 end;
 
 procedure TShellRuntimeReportTests.NoProjectGivesReportWithoutDiagnostics;

@@ -37,12 +37,12 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.RuntimeFiles.Contract,
   Adapters.Lsp.RuntimeFiles,
-  Adapters.RuntimeFiles.Environment,
+  Core.RuntimeFiles.Environment,
   Core.Workspace,
   Lsp.Contract,
   Lsp.Adapters.RuntimeFiles,
   Shell.Composition.Platform,
-  Shell.Composition.CommandLog;
+  Adapters.JsonRpc.CommandLog;
 
 {$SCOPEDENUMS ON}
 
@@ -115,7 +115,7 @@ end;
 class function TShellRuntimeFiles.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
   const ALogger: ILogger): IServerCommandFeature;
 begin
-  Result := TShellLoggedFeature.Create(TLspRuntimeFiles.Create(FilesOf(AWorkspaces)), TLspRuntimeFiles.cCommand,
+  Result := TLoggedServerFeature.Create(TLspRuntimeFiles.Create(FilesOf(AWorkspaces)), TLspRuntimeFiles.cCommand,
     ALogger, DoneLine);
 end;
 

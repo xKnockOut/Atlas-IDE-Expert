@@ -1,4 +1,4 @@
-﻿unit Core.Hotspots.Tests;
+﻿unit Adapters.VersionControl.Hotspots.Tests;
 
 // Hotspots mit echtem git und svn (#1354): Die Tests legen eine
 // Git-Arbeitskopie bzw. ein SVN-Repository unter file:/// mit demselben
@@ -52,7 +52,7 @@ uses
   Shell.Composition.Platform,
   Core.VersionControlChanges,
   Core.VersionControl.TestSupport,
-  Core.Hotspots;
+  Adapters.VersionControl.Hotspots;
 
 function NewFolder(const AName: string): string;
 begin
@@ -166,12 +166,12 @@ var
 begin
   mFolder := NewFolder('ohne');
   try
-    Assert.IsFalse(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError));
+    Assert.IsFalse(THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, mFolder, TServerSettings.Default, mVcs, mError));
     Assert.IsNull(mVcs);
     Assert.IsTrue(mError.Contains('weder in einem Git-Repository noch in einer SVN-Arbeitskopie'), mError);
     mSettings := TServerSettings.Default;
     mSettings.VcsProvider := 'off';
-    Assert.IsFalse(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mFolder, mSettings, mVcs, mError));
+    Assert.IsFalse(THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, mFolder, mSettings, mVcs, mError));
     Assert.IsTrue(mError.Contains('vcs.provider = off'), mError);
   finally
     RemoveFolder(mFolder);
@@ -261,7 +261,7 @@ begin
   try
     InitGit(mRunner, mGit, mFolder, 'Atlas Test');
     CommitGitSteps(mRunner, mGit, mFolder);
-    Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, TPath.Combine(mFolder, 'Src'), TServerSettings.Default, mVcs, mError),
+    Assert.IsTrue(THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, TPath.Combine(mFolder, 'Src'), TServerSettings.Default, mVcs, mError),
       mError);
     AssertGitHistory(mVcs, mRunner, mGit, mFolder);
 
@@ -383,8 +383,8 @@ begin
     CreateProject(mRunner, mSvn, mFolder, AProject, mWorkingCopy);
     CommitBothSteps(mRunner, mGit, mSvn, mGitFolder, mWorkingCopy);
     Exec(mRunner, mSvn, ['update', '-q', '--non-interactive'], mWorkingCopy);
-    Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mGitFolder, TServerSettings.Default, mGitVcs, mError), mError);
-    Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mWorkingCopy, TServerSettings.Default, mSvnVcs, mError), mError);
+    Assert.IsTrue(THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, mGitFolder, TServerSettings.Default, mGitVcs, mError), mError);
+    Assert.IsTrue(THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, mWorkingCopy, TServerSettings.Default, mSvnVcs, mError), mError);
     Assert.AreEqual<THotspotVcsKind>(THotspotVcsKind.Svn, mSvnVcs.Kind);
     Assert.AreEqual(AHead, mSvnVcs.Head, 'Ablage = r1, fünf Schritte');
     mGitResult := Analyze(mGitFolder, mGitVcs);

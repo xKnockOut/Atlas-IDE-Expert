@@ -4,7 +4,7 @@
 /// Ordner des Programms, im Systemordner und in den Ordnern aus PATH; hier stehen die beiden letzten. Ein
 /// 32-Bit-Programm sieht auf einem 64-Bit-Windows SysWOW64 statt System32. Unter Linux gibt es keine; die Listen
 /// sind dann leer.</remarks>
-unit Adapters.RuntimeFiles.Environment;
+unit Core.RuntimeFiles.Environment;
 
 interface
 

@@ -54,6 +54,7 @@ contains
   Atlas.Common.JsonRpc.Messages in 'Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas',
   Atlas.Common.JsonRpc.StreamTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.StreamTransport.pas',
   Atlas.Common.JsonRpc.LineTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.LineTransport.pas',
+  Atlas.Common.JsonRpc.SilentTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.SilentTransport.pas',
   Atlas.Common.JsonRpc.TracingTransport in 'Source\JsonRpc\Atlas.Common.JsonRpc.TracingTransport.pas',
   Atlas.Common.JsonRpc.PendingRequests in 'Source\JsonRpc\Atlas.Common.JsonRpc.PendingRequests.pas',
   Atlas.Common.JsonRpc.Outgoing in 'Source\JsonRpc\Atlas.Common.JsonRpc.Outgoing.pas',

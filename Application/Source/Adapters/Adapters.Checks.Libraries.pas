@@ -11,7 +11,7 @@
 /// nicht. Ein Objekt gehört zu einer Prüfung und bildet die Stückliste je Projekt nur einmal, auch wenn mehrere Regeln
 /// fragen; die nächste Prüfung legt ein neues an und sieht so geänderte Dateien. Die Regeln selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über
 /// TCheckServices.Libraries an sie weiter.</remarks>
-unit Core.Sbom.Libraries;
+unit Adapters.Checks.Libraries;
 
 interface
 
@@ -25,7 +25,7 @@ uses
 
 type
   /// <summary>Bibliotheken eines Projekts nach seiner Stückliste.</summary>
-  TCoreSbomLibraries = class(TInterfacedObject, ICheckLibraries)
+  TSbomCheckLibraries = class(TInterfacedObject, ICheckLibraries)
   private
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
@@ -80,9 +80,9 @@ const
     (De: '%s: %d Komponente(n) nur mit einer alten Antwort von OSV.dev abgeglichen: %s';
      En: '%s: %d component(s) only compared with an old answer of OSV.dev: %s'));
 
-{ TCoreSbomLibraries }
+{ TSbomCheckLibraries }
 
-constructor TCoreSbomLibraries.Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost;
+constructor TSbomCheckLibraries.Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost;
   const ALogger: ILogger);
 begin
   inherited Create;
@@ -104,7 +104,7 @@ begin
   Result.Verdict := TLicensePolicy.Decide(AComponent.LicenseId, ADeny, AReview);
 end;
 
-function TCoreSbomLibraries.TryBuild(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
+function TSbomCheckLibraries.TryBuild(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
 var
   mRequest: TCoreSbomRequest;
   mEntries: TArray<TCoreSbomEntry>;
@@ -121,7 +121,7 @@ begin
   end;
 end;
 
-function TCoreSbomLibraries.TryEntry(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
+function TSbomCheckLibraries.TryEntry(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
 begin
   if (FBuiltSource = '') or (FBuiltSource <> AMainSource) then
   begin
@@ -132,7 +132,7 @@ begin
   Result := FBuiltValid;
 end;
 
-function TCoreSbomLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
+function TSbomCheckLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
 var
   mEntry: TCoreSbomEntry;
   mComponent: TSbomComponent;
@@ -152,7 +152,7 @@ begin
   end;
 end;
 
-function TCoreSbomLibraries.Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
+function TSbomCheckLibraries.Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
 var
   mLibrary: TCheckLibrary;
 begin
@@ -166,7 +166,7 @@ begin
   end;
 end;
 
-procedure TCoreSbomLibraries.WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
+procedure TSbomCheckLibraries.WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
 var
   mText: TCoreSbomLibrariesText;
   mCount: Integer;
@@ -186,7 +186,7 @@ begin
   end;
 end;
 
-function TCoreSbomLibraries.Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
+function TSbomCheckLibraries.Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
 var
   mEntry: TCoreSbomEntry;
   mReport: TSbomVulnerabilityReport;
@@ -205,7 +205,7 @@ begin
   Result := TSbomVulnerabilities.Findings(mReport);
 end;
 
-function TCoreSbomLibraries.Fingerprint: string;
+function TSbomCheckLibraries.Fingerprint: string;
 var
   mComponent: TSbomComponentSetting;
 begin
@@ -220,6 +220,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Core.Sbom.Libraries', cTexts);
+  TAtlasTextTables.Add('Adapters.Checks.Libraries', cTexts);
 
 end.

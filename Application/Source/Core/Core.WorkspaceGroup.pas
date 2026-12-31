@@ -149,10 +149,10 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
+  Atlas.Common.JsonRpc.SilentTransport,
   Atlas.Common.Projects.GroupProjects,
   System.Classes,
   System.Diagnostics,
-  System.JSON,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.SymbolIndex,
@@ -162,26 +162,6 @@ uses
   Core.Bootstrap,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Architecture.Contract;
-
-type
-  /// <summary>Nimmt die LSP-Benachrichtigungen der Arbeitsbereiche (Fortschritt, logMessage) auf und verwirft
-  /// sie; ohne LSP-Client gibt es niemanden, der sie liest.</summary>
-  TSilentTransport = class(TInterfacedObject, IJsonRpcTransport)
-  public
-    function ReadMessage: TJSONObject;
-    procedure WriteMessage(const AMessage: TJSONObject);
-  end;
-
-{ TSilentTransport }
-
-function TSilentTransport.ReadMessage: TJSONObject;
-begin
-  raise EJsonRpcTransportClosed.Create('Kein LSP-Client');
-end;
-
-procedure TSilentTransport.WriteMessage(const AMessage: TJSONObject);
-begin
-end;
 
 /// <summary>Projekte der Gruppe von AWorkspace: die .groupproj in ARoot, sonst die nächste darüber, die das Projekt
 /// von AWorkspace enthält (#1895).</summary>
@@ -222,7 +202,7 @@ begin
   FReadText := AReadText;
   FMainFacts := TCoreMainSourceFacts.Create;
   FFactories := AFactories;
-  FTransport := TSilentTransport.Create;
+  FTransport := TJsonRpcSilentTransport.Create;
   FLock := TObject.Create;
   FIndexWait.Finished := TList<TCoreWorkspace>.Create;
   FIndexWait.Event := TEvent.Create(nil, False, False, '');

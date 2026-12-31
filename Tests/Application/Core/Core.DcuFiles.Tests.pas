@@ -1,4 +1,4 @@
-﻿unit Adapters.Lsp.DcuFiles.Tests;
+﻿unit Core.DcuFiles.Tests;
 
 // Tests für die Dateizugriffe der .dcu-Prüfung (#552) auf einem echten Ordner.
 
@@ -39,7 +39,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Common.Projects.DcuCheck,
-  Adapters.Lsp.DcuFiles;
+  Core.DcuFiles;
 
 function Bytes(const AValues: array of Byte): TBytes;
 begin
@@ -79,7 +79,7 @@ begin
   Write('A.pas', Bytes([1]));
   Write('A.txt', Bytes([1]));
   mNames := '';
-  for mListing in TLspDcuFiles.ListFolder(FFolder) do
+  for mListing in TCoreDcuFiles.ListFolder(FFolder) do
   begin
     mNames := mNames + '|' + LowerCase(mListing.Name);
   end;
@@ -93,14 +93,14 @@ var
   mListings: TArray<TDcuListing>;
 begin
   Write('A.dcu', Bytes([1, 2, 3, 4, 5]));
-  mListings := TLspDcuFiles.ListFolder(FFolder);
+  mListings := TCoreDcuFiles.ListFolder(FFolder);
   Assert.AreEqual(1, Integer(Length(mListings)));
   Assert.IsTrue(Abs(mListings[0].Stamp - Now) < 1, 'frisch geschrieben');
 end;
 
 procedure TLspDcuFilesTests.MissingFolderIsEmpty;
 begin
-  Assert.AreEqual(0, Integer(Length(TLspDcuFiles.ListFolder(TPath.Combine(FFolder, 'gibt-es-nicht')))));
+  Assert.AreEqual(0, Integer(Length(TCoreDcuFiles.ListFolder(TPath.Combine(FFolder, 'gibt-es-nicht')))));
 end;
 
 procedure TLspDcuFilesTests.ReadsTheFirstBytes;
@@ -108,7 +108,7 @@ var
   mHeader: TBytes;
 begin
   Write('A.dcu', Bytes([9, 8, 7, 6, 5, 4]));
-  mHeader := TLspDcuFiles.ReadHeader(TPath.Combine(FFolder, 'A.dcu'), 4);
+  mHeader := TCoreDcuFiles.ReadHeader(TPath.Combine(FFolder, 'A.dcu'), 4);
   Assert.AreEqual(4, Integer(Length(mHeader)));
   Assert.AreEqual(9, Integer(mHeader[0]));
   Assert.AreEqual(6, Integer(mHeader[3]));
@@ -117,12 +117,12 @@ end;
 procedure TLspDcuFilesTests.ShortFileHasNoHeader;
 begin
   Write('A.dcu', Bytes([1, 2]));
-  Assert.AreEqual(0, Integer(Length(TLspDcuFiles.ReadHeader(TPath.Combine(FFolder, 'A.dcu'), 4))));
+  Assert.AreEqual(0, Integer(Length(TCoreDcuFiles.ReadHeader(TPath.Combine(FFolder, 'A.dcu'), 4))));
 end;
 
 procedure TLspDcuFilesTests.MissingFileHasNoHeader;
 begin
-  Assert.AreEqual(0, Integer(Length(TLspDcuFiles.ReadHeader(TPath.Combine(FFolder, 'weg.dcu'), 4))));
+  Assert.AreEqual(0, Integer(Length(TCoreDcuFiles.ReadHeader(TPath.Combine(FFolder, 'weg.dcu'), 4))));
 end;
 
 initialization

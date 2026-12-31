@@ -1,4 +1,4 @@
-﻿unit Adapters.Lsp.CompanionFiles.Tests;
+﻿unit Core.CompanionFiles.Tests;
 
 // Tests für die Suche nach Begleitdateien von „Unit aufteilen“ (#3851) auf einem echten Ordnerbaum.
 
@@ -35,7 +35,7 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  Adapters.Lsp.CompanionFiles;
+  Core.CompanionFiles;
 
 procedure TLspCompanionFilesTests.SetUp;
 begin
@@ -82,7 +82,7 @@ begin
   Write('Tests/Tests.dproj');
   Write('Tools/Liste.txt');
   Write('docs/Architektur.md');
-  mNames := Names(TLspCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
+  mNames := Names(TCoreCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
   Assert.AreEqual('|Tests/Tests.dpr|Tests/Tests.dproj|Tools/Liste.txt|docs/Architektur.md|', mNames);
 end;
 
@@ -96,7 +96,7 @@ begin
   Write('node_modules/y/readme.md');
   Write('Win64/Debug/z.dproj');
   Write('Doku/a.md');
-  mNames := Names(TLspCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
+  mNames := Names(TCoreCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
   Assert.AreEqual('|Doku/a.md|', mNames);
 end;
 
@@ -110,7 +110,7 @@ begin
   Write('CHANGELOG.md');
   Write('changelog.d/eintrag.md');
   Write('README.md');
-  mNames := Names(TLspCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
+  mNames := Names(TCoreCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
   Assert.AreEqual('|README.md|', mNames);
 end;
 
@@ -121,7 +121,7 @@ begin
   Write('Src/Lager.pas');
   Write('Src/Liste.txt');
   Write('Anderswo/b.txt');
-  mNames := Names(TLspCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
+  mNames := Names(TCoreCompanionFiles.Find(TPath.Combine(FRoot, 'Src' + PathDelim + 'Lager.pas')));
   Assert.AreEqual('|Src/Liste.txt|', mNames);
 end;
 

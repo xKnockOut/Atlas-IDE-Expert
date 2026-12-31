@@ -1,4 +1,4 @@
-﻿unit Shell.Mcp.RefactorHost.Tests;
+﻿unit Shell.Mcp.RefactorActions.Tests;
 
 // Werkzeug refactor im MCP-Modus (#2150) mit den echten Code-Aktionen und Befehlen des Servers: Jede Art steht in
 // der Liste ihrer Stelle und liefert eine Vorschau, ohne zu schreiben; dryRun=false schreibt und legt neue Units an.
