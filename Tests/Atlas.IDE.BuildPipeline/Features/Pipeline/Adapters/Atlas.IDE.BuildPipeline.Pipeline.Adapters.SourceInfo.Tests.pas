@@ -35,30 +35,15 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo,
   Atlas.IDE.BuildPipeline.Pipeline.Internals.SourceInfo,
-  Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo;
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo,
+  Atlas.Tests.PipelineSamples;
 
 const
   cProject = 'C:\Work\App\App.dproj';
 
-function Values(const ACommit: string = 'abc1234'; ADirty: Boolean = False): TAtlasSourceInfoValues;
-begin
-  Result := Default(TAtlasSourceInfoValues);
-  Result.Vcs := 'git';
-  Result.Commit := ACommit;
-  Result.Branch := 'main';
-  Result.Dirty := ADirty;
-  Result.Date := '2026-12-09 08:00:00';
-  Result.Configuration := 'Release';
-  Result.Platform := 'Win64';
-end;
-
 function Project(AKind: TAtlasCompileKind = TAtlasCompileKind.Build): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := cProject;
-  Result.Kind := AKind;
-  Result.Configuration := 'Release';
-  Result.Platform := 'Win64';
+  Result := CompileProject(cProject, 'Release', 'Win64', AKind);
 end;
 
 function DefaultSettings: TAtlasSourceInfoSettings;
@@ -88,7 +73,7 @@ begin
   Files := TDictionary<string, string>.Create;
   Options := TDictionary<string, string>.Create;
   Settings := DefaultSettings;
-  Current := Values;
+  Current := SourceValues;
   Readable := True;
 end;
 

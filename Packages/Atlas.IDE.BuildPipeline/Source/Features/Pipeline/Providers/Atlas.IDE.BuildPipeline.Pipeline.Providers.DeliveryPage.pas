@@ -31,14 +31,11 @@ type
     /// <summary>Ressourcen eines .rc-Texts, die mit gleichem Typ und Namen mehrfach stehen, als "TYP NAME" (Name in
     /// Großschreibung), jede einmal.</summary>
     class function DuplicateResources(const AText: string): TArray<string>; static;
-    /// <summary>Eingeschaltete Punkte aus buildPipeline.delivery.checks: Namen durch Komma schalten ein, "-Name" aus;
-    /// leer = alle. Namen: release, version, manifest, icon, resources, deployment (Groß-/Kleinschreibung egal);
-    /// nennt die Liste nur Namen, gelten genau diese.</summary>
+    /// <inheritdoc/>
     function ParseChecks(const AText: string): TAtlasDeliveryPoints;
-    /// <summary>Zeilen der Seite, eine je Punkt.</summary>
+    /// <inheritdoc/>
     function Evaluate(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRows;
-    /// <summary>Schlimmste Ampel der Zeilen, ohne abgeschaltete und unbekannte; Off, wenn nichts eingeschaltet ist,
-    /// Unknown, wenn alles unbekannt ist.</summary>
+    /// <inheritdoc/>
     function Overall(const ARows: TAtlasDeliveryRows): TAtlasDeliveryLight;
   end;
 

@@ -57,7 +57,7 @@ type
     /// Auftretens.</summary>
     class function UniqueKeys(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>; static;
   public
-    /// <summary>make oder build; '' für alles andere (Prüfen, Aufräumen, Linken, einzelne Unit).</summary>
+    /// <inheritdoc/>
     function KindOf(AKind: TAtlasCompileKind): string;
     /// <summary>Schlüssel einer Warnung oder eines Hinweises: Art, Code, Dateiname ohne Ordner (klein) und Text;
     /// Zeile und Spalte zählen nicht, damit verschobener Code nichts Neues ist. Fehler und Infos haben keinen
@@ -66,10 +66,10 @@ type
     /// <summary>Ist ANow gegenüber ABefore um mindestens APercent Prozent gestiegen? Nie ohne Vorher-Wert und nie bei
     /// Abnahme.</summary>
     class function Hot(ANow, ABefore: Int64; APercent: Integer): Boolean; static;
-    /// <summary>Was die Zusammenfassung gegenüber dem gemerkten Stand zeigt.</summary>
+    /// <inheritdoc/>
     function View(const ABuild: TAtlasProjectBuild; const ACurrent: TAtlasCompareCurrent;
       const ALimits: TAtlasCompareLimits): TAtlasCompareView;
-    /// <summary>Der Stand zum Merken nach einem erfolgreichen Build; Meldungsschlüssel nur bei build.</summary>
+    /// <inheritdoc/>
     function Reference(const ACurrent: TAtlasCompareCurrent; AAt: TDateTime): TAtlasProjectBuildReference;
   end;
 

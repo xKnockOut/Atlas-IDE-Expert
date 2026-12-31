@@ -12,13 +12,12 @@ type
   /// <summary>Setzt IAtlasReleaseGuard mit den Entscheidungen des Features um.</summary>
   TAtlasReleaseGuardDecisions = class(TInterfacedObject, IAtlasReleaseGuard)
   public
-    /// <summary>Gilt AConfiguration mit den Einstellungen AConfig als Release?</summary>
+    /// <inheritdoc/>
     function IsRelease(const AConfig: TAtlasReleaseConfig; const AConfiguration: string): Boolean;
-    /// <summary>Alle Verstöße der in AConfig eingeschalteten Prüfungen.</summary>
+    /// <inheritdoc/>
     function Evaluate(const AConfig: TAtlasReleaseConfig; const AOptions: TAtlasReleaseOptions):
       TAtlasReleaseFindings;
-    /// <summary>Ausgabeordner mit eingesetztem $(Platform) und $(Config), ohne „.\“ vorn und „\“ hinten; "." für den
-    /// Projektordner.</summary>
+    /// <inheritdoc/>
     function ResolveFolder(const AFolder, AConfiguration, APlatform: string): string;
   end;
 

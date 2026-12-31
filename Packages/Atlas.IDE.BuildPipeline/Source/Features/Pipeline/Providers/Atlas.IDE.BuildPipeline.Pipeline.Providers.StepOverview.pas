@@ -27,10 +27,10 @@ type
     /// <summary>Offen (die Zeilen stehen im Meldungsfenster) bei Befund oder Abbruch eines Schritts, auch des
     /// Compiles, sonst eingeklappt unter einer Kopfzeile.</summary>
     class function Open(const ASteps: TAtlasBuildSteps): Boolean; static;
-    /// <summary>Ansicht für die Zusammenfassung eines bewerteten Builds (ASummary = build.summary).</summary>
+    /// <inheritdoc/>
     function View(const ASteps: TAtlasBuildSteps; ASummary: Boolean;
       const AVerdict: TAtlasBuildVerdict): TAtlasStepView;
-    /// <summary>Ansicht nach einem Abbruch vor dem Compile: immer gezeigt und offen.</summary>
+    /// <inheritdoc/>
     function CancelledView(const ASteps: TAtlasBuildSteps): TAtlasStepView;
   end;
 

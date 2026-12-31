@@ -19,14 +19,13 @@ uses
 type
   TAtlasBuildPipelinePlan = class(TInterfacedObject, IAtlasBuildPipelinePlan)
   public
-    /// <summary>Grund der Ablehnung in dieser Reihenfolge: eigener Auftrag, fremder Build, Debugger, Art.</summary>
+    /// <inheritdoc/>
     function Refusal(ABusy, AForeignBuild, ADebugging: Boolean; AKind: TAtlasCompileKind): TAtlasBuildRefusal;
-    /// <summary>Zählt der Wächter AFileName als Quelltext (.pas, .dpr, .dpk)?</summary>
+    /// <inheritdoc/>
     function IsPascalFile(const AFileName: string): Boolean;
-    /// <summary>ARules ohne Doppelte, in der Reihenfolge des ersten Auftretens.</summary>
+    /// <inheritdoc/>
     function UniqueRules(const ARules: TArray<string>): TArray<string>;
-    /// <summary>Konfiguration für „Release prüfen“: ACurrent, wenn Release (AIsRelease); sonst AReleaseName unter
-    /// AConfigurations, sonst die erste Release-Konfiguration; '' ohne.</summary>
+    /// <inheritdoc/>
     function CheckConfiguration(const ACurrent: string; const AConfigurations: TArray<string>;
       const AReleaseName: string; const AIsRelease: TFunc<string, Boolean>): string;
   end;

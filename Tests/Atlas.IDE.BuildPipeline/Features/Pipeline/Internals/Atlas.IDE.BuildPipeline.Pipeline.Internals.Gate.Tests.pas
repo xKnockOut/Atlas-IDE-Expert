@@ -40,7 +40,8 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate,
+  Atlas.Tests.PipelineSamples;
 
 const
   cProjectFile = 'C:\P\Kasse.dproj';
@@ -50,11 +51,7 @@ const
 
 function Project(AKind: TAtlasCompileKind): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := cProjectFile;
-  Result.Kind := AKind;
-  Result.Configuration := 'Debug';
-  Result.Platform := 'Win32';
+  Result := CompileProject(cProjectFile, 'Debug', 'Win32', AKind);
 end;
 
 function UnitOf(const AFileName, AStamp: string; AModifiedAt: TDateTime): TAtlasGateUnit;
@@ -62,16 +59,6 @@ begin
   Result.FileName := AFileName;
   Result.Stamp := AStamp;
   Result.ModifiedAt := AModifiedAt;
-end;
-
-function Problem(ASeverity: TAtlasProblemSeverity; const ACode, ASource: string; ALine: Integer): TAtlasProblem;
-begin
-  Result := Default(TAtlasProblem);
-  Result.Severity := ASeverity;
-  Result.Code := ACode;
-  Result.Source := ASource;
-  Result.StartLine := ALine;
-  Result.Message := ACode;
 end;
 
 { TAtlasBuildGateTests }

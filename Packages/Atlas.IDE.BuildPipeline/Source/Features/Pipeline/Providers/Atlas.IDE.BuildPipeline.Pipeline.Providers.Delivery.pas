@@ -12,12 +12,11 @@ type
   /// <summary>Setzt IAtlasDeliveryChecks mit den Entscheidungen des Features um.</summary>
   TAtlasDeliveryChecks = class(TInterfacedObject, IAtlasDeliveryChecks)
   public
-    /// <summary>Ist APlatform eine Windows-Plattform (Win32, Win64 …)?</summary>
+    /// <inheritdoc/>
     function IsWindows(const APlatform: string): Boolean;
-    /// <summary>Braucht die Plattform ein SDK? Jede außer Windows; ohne Plattform nein.</summary>
+    /// <inheritdoc/>
     function NeedsSdk(const APlatform: string): Boolean;
-    /// <summary>Befunde des Teils APart zu den Angaben AInput; Dateien neben der EXE sucht die Prüfung auf der
-    /// Platte.</summary>
+    /// <inheritdoc/>
     function Evaluate(APart: TAtlasDeliveryPart; const AInput: TAtlasDeliveryInput): TAtlasDeliveryFindings;
   end;
 

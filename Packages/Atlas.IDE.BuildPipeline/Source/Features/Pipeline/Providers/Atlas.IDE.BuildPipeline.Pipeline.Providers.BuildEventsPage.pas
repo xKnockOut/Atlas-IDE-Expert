@@ -14,16 +14,14 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents;
 
 type
-  /// <summary>Zeilen und Vergleichskonfiguration des Abschnitts „Build-Ereignisse“.</summary>
+  /// <inheritdoc/>
   TAtlasBuildEventsPage = class(TInterfacedObject, IAtlasBuildEventsPage)
   public
-    /// <summary>Konfiguration, mit der AActive verglichen wird: Debug, wenn das Projekt sie hat (AAll); in Debug
-    /// selbst ARelease (die Konfiguration, die der Release-Wächter prüft, '' = keine). '' = kein Vergleich.
-    /// </summary>
+    /// <inheritdoc/>
     function OtherConfiguration(const AActive, ARelease: string; const AAll: TArray<string>): string;
-    /// <summary>Eine Zeile je Ereignis von AInput in derselben Reihenfolge, auch ohne Befehl.</summary>
+    /// <inheritdoc/>
     function Rows(const AInput: TAtlasBuildEventsInput): TArray<TAtlasBuildEventRow>;
-    /// <summary>Zahl der Befunde aller Zeilen.</summary>
+    /// <inheritdoc/>
     function FindingCount(const ARows: TArray<TAtlasBuildEventRow>): Integer;
   end;
 

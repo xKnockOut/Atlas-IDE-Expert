@@ -43,30 +43,15 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo,
-  Atlas.IDE.BuildPipeline.Pipeline.Internals.SourceInfo;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.SourceInfo,
+  Atlas.Tests.PipelineSamples;
 
 const
   cProject = 'C:\Work\App\App.dproj';
 
-function Values(const ACommit: string = 'abc1234'; ADirty: Boolean = False): TAtlasSourceInfoValues;
-begin
-  Result := Default(TAtlasSourceInfoValues);
-  Result.Vcs := 'git';
-  Result.Commit := ACommit;
-  Result.Branch := 'main';
-  Result.Dirty := ADirty;
-  Result.Date := '2026-12-09 08:00:00';
-  Result.Configuration := 'Release';
-  Result.Platform := 'Win64';
-end;
-
 function Project(AKind: TAtlasCompileKind = TAtlasCompileKind.Build): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := cProject;
-  Result.Kind := AKind;
-  Result.Configuration := 'Release';
-  Result.Platform := 'Win64';
+  Result := CompileProject(cProject, 'Release', 'Win64', AKind);
 end;
 
 function DefaultSettings: TAtlasSourceInfoSettings;
@@ -81,7 +66,7 @@ procedure TAtlasSourceInfoTests.TextHoldsTheConstants;
 var
   mText: string;
 begin
-  mText := TAtlasSourceInfo.Text(Values('abc1234', True));
+  mText := TAtlasSourceInfo.Text(SourceValues('abc1234', True));
   Assert.IsTrue(mText.Contains('cBuildCommit = ''abc1234'';'), 'commit');
   Assert.IsTrue(mText.Contains('cBuildBranch = ''main'';'), 'branch');
   Assert.IsTrue(mText.Contains('cBuildDirty = True;'), 'dirty');
@@ -96,7 +81,7 @@ procedure TAtlasSourceInfoTests.QuotesInValuesAreDoubled;
 var
   mValues: TAtlasSourceInfoValues;
 begin
-  mValues := Values;
+  mValues := SourceValues;
   mValues.Branch := 'it''s';
   Assert.IsTrue(TAtlasSourceInfo.Text(mValues).Contains('cBuildBranch = ''it''''s'';'));
 end;
@@ -116,8 +101,8 @@ var
   mOld: TAtlasSourceInfoValues;
   mNew: TAtlasSourceInfoValues;
 begin
-  mOld := Values;
-  mNew := Values;
+  mOld := SourceValues;
+  mNew := SourceValues;
   mNew.Date := '2026-12-09 09:30:00';
   Assert.IsFalse(TAtlasSourceInfo.NeedsWrite(TAtlasSourceInfo.Text(mOld), TAtlasSourceInfo.Text(mNew),
     TAtlasCompileKind.Make));
@@ -131,8 +116,8 @@ var
   mOld: TAtlasSourceInfoValues;
   mNew: TAtlasSourceInfoValues;
 begin
-  mOld := Values;
-  mNew := Values;
+  mOld := SourceValues;
+  mNew := SourceValues;
   mNew.Date := '2026-12-09 09:30:00';
   Assert.IsTrue(TAtlasSourceInfo.NeedsWrite(TAtlasSourceInfo.Text(mOld), TAtlasSourceInfo.Text(mNew),
     TAtlasCompileKind.Build));
@@ -142,8 +127,8 @@ end;
 
 procedure TAtlasSourceInfoTests.MissingOrChangedFileIsWritten;
 begin
-  Assert.IsTrue(TAtlasSourceInfo.NeedsWrite('', TAtlasSourceInfo.Text(Values), TAtlasCompileKind.Make), 'missing');
-  Assert.IsTrue(TAtlasSourceInfo.NeedsWrite('const x = 1;', TAtlasSourceInfo.Text(Values), TAtlasCompileKind.Make),
+  Assert.IsTrue(TAtlasSourceInfo.NeedsWrite('', TAtlasSourceInfo.Text(SourceValues), TAtlasCompileKind.Make), 'missing');
+  Assert.IsTrue(TAtlasSourceInfo.NeedsWrite('const x = 1;', TAtlasSourceInfo.Text(SourceValues), TAtlasCompileKind.Make),
     'foreign');
 end;
 
@@ -160,8 +145,8 @@ end;
 
 procedure TAtlasSourceInfoTests.KeyValueNamesBranchCommitAndDirtyMark;
 begin
-  Assert.AreEqual('main abc1234', TAtlasSourceInfo.KeyValue(Values));
-  Assert.AreEqual('main abc1234 *', TAtlasSourceInfo.KeyValue(Values('abc1234', True)));
+  Assert.AreEqual('main abc1234', TAtlasSourceInfo.KeyValue(SourceValues));
+  Assert.AreEqual('main abc1234 *', TAtlasSourceInfo.KeyValue(SourceValues('abc1234', True)));
   Assert.AreEqual('', TAtlasSourceInfo.KeyValue(Default(TAtlasSourceInfoValues)));
 end;
 

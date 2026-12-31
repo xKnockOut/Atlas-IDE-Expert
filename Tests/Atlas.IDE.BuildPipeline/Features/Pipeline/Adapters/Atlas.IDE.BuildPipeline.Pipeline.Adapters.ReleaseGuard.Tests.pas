@@ -64,66 +64,12 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.GateOverride,
-  Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard;
-
-const
-  cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents';
-  /// <summary>Text von build.releaseChecks vor #2301: ohne die vier neuen Prüfungen.</summary>
-  cOldChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'memoryLeaks,versionInfo,outputFolder';
-  /// <summary>Vorlage der IDE für das Manifest; der DPI-Modus steht dann in AppDPIAwarenessMode.</summary>
-  cDefaultManifest = '$(BDS)\bin\default_app.manifest';
-  cCleanSource = 'program Kasse;'#13#10#13#10'uses'#13#10'  Vcl.Forms;'#13#10#13#10'begin'#13#10 +
-    '  Application.Initialize;'#13#10'  Application.Run;'#13#10'end.'#13#10;
-
-/// <summary>Optionen eines sauberen Release-Builds.</summary>
-function GoodOptions: TAtlasReleaseOptions;
-begin
-  Result := Default(TAtlasReleaseOptions);
-  Result.Project := 'C:\P\Kasse.dproj';
-  Result.Configuration := 'Release';
-  Result.Platform := 'Win64';
-  Result.Defines := ['RELEASE'];
-  Result.DebugInformation := '0';
-  Result.DebugInfoInExe := 'false';
-  Result.StackFrames := 'false';
-  Result.Assertions := 'false';
-  Result.IncludeVersionInfo := 'true';
-  Result.VersionKeys := 'CompanyName=Firma;FileVersion=1.2.0.0;ProductVersion=1.2';
-  Result.OutputFolder := '.\$(Platform)\$(Config)';
-  Result.MapFile := '3';
-  Result.DpiMode := 'PerMonitorV2';
-  Result.ManifestFile := cDefaultManifest;
-  Result.HasDebugConfiguration := True;
-  Result.DebugOutputFolder := '.\$(Platform)\$(Config)';
-  Result.SourceFile := 'C:\P\Kasse.dpr';
-  Result.Source := cCleanSource;
-  Result.LastVersion := '1.1.0.0';
-end;
-
-function Issues(const AFindings: TAtlasReleaseFindings): string;
-var
-  mItem: TAtlasReleaseFinding;
-begin
-  Result := '';
-  for mItem in AFindings do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + TAtlasReleaseGuard.cOptionNames[mItem.Issue];
-  end;
-end;
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard,
+  Atlas.Tests.PipelineSamples;
 
 function Project(const AConfiguration: string; AKind: TAtlasCompileKind): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := 'C:\P\Kasse.dproj';
-  Result.Kind := AKind;
-  Result.Configuration := AConfiguration;
-  Result.Platform := 'Win64';
+  Result := CompileProject('C:\P\Kasse.dproj', AConfiguration, 'Win64', AKind);
 end;
 
 const

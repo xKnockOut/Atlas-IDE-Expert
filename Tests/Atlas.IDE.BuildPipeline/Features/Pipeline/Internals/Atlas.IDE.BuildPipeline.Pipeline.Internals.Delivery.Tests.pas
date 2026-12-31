@@ -47,20 +47,11 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
-  Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery,
+  Atlas.Tests.PipelineSamples;
 
 const
   cProject = 'C:\P\Kasse.dproj';
-
-function Linux64Sdk(APresent, AAssigned: Boolean): TAtlasDeliverySdk;
-begin
-  Result := Default(TAtlasDeliverySdk);
-  Result.Needed := True;
-  Result.Known := True;
-  Result.Profile := 'ubuntu-build';
-  Result.Present := APresent;
-  Result.Assigned := AAssigned;
-end;
 
 function SdkInput(const APlatform: string; const ASdk: TAtlasDeliverySdk): TAtlasDeliveryInput;
 begin
@@ -69,16 +60,6 @@ begin
   Result.Configuration := 'Release';
   Result.Platform := APlatform;
   Result.Sdk := ASdk;
-end;
-
-function LibraryFile(const AName: string; AOrigin: TAtlasDeliveryOrigin; const AFileName: string;
-  ALine: Integer): TAtlasDeliveryFile;
-begin
-  Result := Default(TAtlasDeliveryFile);
-  Result.Name := AName;
-  Result.Origin := AOrigin;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
 end;
 
 function FilesInput(const APlatform: string; const AFiles: TAtlasDeliveryFiles): TAtlasDeliveryInput;
@@ -92,11 +73,7 @@ end;
 
 function Project(const APlatform: string; AKind: TAtlasCompileKind): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := cProject;
-  Result.Kind := AKind;
-  Result.Configuration := 'Release';
-  Result.Platform := APlatform;
+  Result := CompileProject(cProject, 'Release', APlatform, AKind);
 end;
 
 { TAtlasDeliveryTests }

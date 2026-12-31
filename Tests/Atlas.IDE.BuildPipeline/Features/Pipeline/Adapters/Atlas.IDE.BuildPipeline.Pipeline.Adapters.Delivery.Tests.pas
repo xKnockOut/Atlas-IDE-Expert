@@ -48,38 +48,15 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Internals.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.GateOverride,
-  Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery;
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery,
+  Atlas.Tests.PipelineSamples;
 
 const
   cProject = 'C:\P\Kasse.dproj';
 
-function Linux64Sdk(APresent, AAssigned: Boolean): TAtlasDeliverySdk;
-begin
-  Result := Default(TAtlasDeliverySdk);
-  Result.Needed := True;
-  Result.Known := True;
-  Result.Profile := 'ubuntu-build';
-  Result.Present := APresent;
-  Result.Assigned := AAssigned;
-end;
-
-function LibraryFile(const AName: string; AOrigin: TAtlasDeliveryOrigin; const AFileName: string;
-  ALine: Integer): TAtlasDeliveryFile;
-begin
-  Result := Default(TAtlasDeliveryFile);
-  Result.Name := AName;
-  Result.Origin := AOrigin;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-end;
-
 function Project(const APlatform: string; AKind: TAtlasCompileKind): TAtlasCompileProject;
 begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := cProject;
-  Result.Kind := AKind;
-  Result.Configuration := 'Release';
-  Result.Platform := APlatform;
+  Result := CompileProject(cProject, 'Release', APlatform, AKind);
 end;
 
 type

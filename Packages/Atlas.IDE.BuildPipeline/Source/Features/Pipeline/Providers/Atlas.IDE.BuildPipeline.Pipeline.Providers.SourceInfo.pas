@@ -12,10 +12,9 @@ type
   /// <summary>Setzt IAtlasSourceInfoFile mit den Entscheidungen des Features um.</summary>
   TAtlasSourceInfoFile = class(TInterfacedObject, IAtlasSourceInfoFile)
   public
-    /// <summary>Pfad der Datei: ASetting (relativ zum Ordner des Projekts oder vollständig), leer = Vorgabe.
-    /// </summary>
+    /// <inheritdoc/>
     function FileNameFor(const AProject, ASetting: string): string;
-    /// <summary>Inhalt der Include-Datei für AValues.</summary>
+    /// <inheritdoc/>
     function Text(const AValues: TAtlasSourceInfoValues): string;
   end;
 

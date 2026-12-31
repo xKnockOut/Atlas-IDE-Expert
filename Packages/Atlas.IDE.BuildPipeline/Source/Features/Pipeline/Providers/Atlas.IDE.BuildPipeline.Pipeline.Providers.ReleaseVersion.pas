@@ -21,10 +21,9 @@ uses
 type
   TAtlasReleaseVersion = class(TInterfacedObject, IAtlasReleaseVersions)
   public
-    /// <summary>Löst ASource (build.releaseVersionSource) mit ALookups auf; leer = NoSource.</summary>
+    /// <inheritdoc/>
     function Resolve(const ASource: string; const ALookups: TAtlasVersionLookups): TAtlasResolvedVersion;
-    /// <summary>Tag am Stand AVcs der Versionsverwaltung: bei Git der beste der Tags am HEAD (PickTag), bei SVN der Tag
-    /// im Pfad der Arbeitskopie (SvnTag); '' ohne Arbeitskopie oder Tag.</summary>
+    /// <inheritdoc/>
     function TagOf(const AVcs: TAtlasProjectVcs): string;
     /// <summary>Tag eines SVN-Pfads wie "tags/2.2.1"; '' bei trunk, Branch und allem anderen.</summary>
     class function SvnTag(const ABranch: string): string; static;

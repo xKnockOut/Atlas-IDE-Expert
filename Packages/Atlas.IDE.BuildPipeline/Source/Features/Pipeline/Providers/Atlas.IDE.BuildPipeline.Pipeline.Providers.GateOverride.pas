@@ -29,13 +29,13 @@ type
     /// <summary>AClock nil = Uhr des Systems (ms).</summary>
     constructor Create(const AClock: TAtlasClockFunc);
     destructor Destroy; override;
-    /// <summary>Der nächste Build von AProjectFile darf trotz block laufen.</summary>
+    /// <inheritdoc/>
     procedure Grant(const AProjectFile: string);
-    /// <summary>Gilt die Erlaubnis für AProjectFile noch?</summary>
+    /// <inheritdoc/>
     function Active(const AProjectFile: string): Boolean;
-    /// <summary>Erlaubnis zurücknehmen (Build zu Ende, abgebrochen oder nicht gestartet).</summary>
+    /// <inheritdoc/>
     procedure Revoke(const AProjectFile: string);
-    /// <summary>Vermerk der Entscheidung für die Projekt-Zusammenfassung; der Grund steht in einer Zeile.</summary>
+    /// <inheritdoc/>
     function Entry(ASource: TAtlasGateOverrideSource; AAtUtc: TDateTime; const ABranch, ACommit: string;
       const AKinds: TArray<TAtlasProjectGateKind>; const AReason: string): TAtlasProjectGateOverride;
   end;
