@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Revision.Tests;
+﻿unit Atlas.IDE.Build.Twin.Internals.Revision.Tests;
 
 // Tests der Frage nach Branch und Revision für die Auslöser des Bau-Zwillings (#2303) mit gefälschter
 // Versionsverwaltung und von Hand zugestellten Antworten.
@@ -10,8 +10,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Build.Twin.Hosting.Auto,
-  Atlas.IDE.Build.Twin.Hosting.Revision;
+  Atlas.IDE.Build.Twin.Internals.Auto,
+  Atlas.IDE.Build.Twin.Internals.Revision;
 
 type
   /// <summary>Was die gefälschte Versionsverwaltung antwortet.</summary>

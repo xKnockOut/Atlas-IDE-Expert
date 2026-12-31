@@ -1,14 +1,14 @@
 ﻿/// <summary>Stand eines Laufs des Bau-Zwillings: Schritt, Zählung und Zeilen.</summary>
 /// <remarks>
 /// Stand eines Laufs des Bau-Zwillings (#2303) ohne VCL und Open Tools API: Der Ablauf
-/// (Atlas.IDE.Build.Twin.Hosting.Service) meldet jeden Schritt hierher, Statusfeld und Fenster bekommen nach jeder
+/// (Atlas.IDE.Build.Twin.Providers.Flow) meldet jeden Schritt hierher, Statusfeld und Fenster bekommen nach jeder
 /// Änderung den ganzen Stand (TAtlasTwinRunState).
-/// - Solange ein Ziel läuft, stehen seine Projekte aus dem Fortschritt des Skripts in der Tabelle; das Ergebnis des
-///   Ziels ersetzt sie. Ein älteres Skript meldet keinen Fortschritt, dann zählen nur die Ziele.
+/// - Solange ein Ziel läuft, stehen seine Projekte aus dem Fortschritt des Servers in der Tabelle; das Ergebnis des
+///   Ziels ersetzt sie. Ohne gemeldeten Fortschritt zählen nur die Ziele.
 /// - Projekte zählen über alle Ziele: Die übrigen Ziele bauen dieselben Projekte wie das laufende.
 /// - Zeilen nennen immer die Dateien des Originals, auch wenn aus einer Kopie gebaut wird.
 /// - Bricht der Lauf ab, bleiben die fertigen Projekte stehen, die offenen gelten als abgebrochen.</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Status;
+unit Atlas.IDE.Build.Twin.Internals.Status;
 
 interface
 

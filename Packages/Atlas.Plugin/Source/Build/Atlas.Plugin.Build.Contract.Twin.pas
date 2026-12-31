@@ -2,12 +2,14 @@
 /// <remarks>
 /// Verträge des Bau-Zwillings (#2303): auf welchem Weg der Server baut und was er währenddessen meldet
 /// (Atlas.Plugin.Build.Twin liest es), dazu die Sperre der Kopie des Arbeitsstands
-/// (Atlas.Plugin.Build.TwinCopyLock).</remarks>
+/// (Atlas.Plugin.Build.TwinCopyLock) und die ungespeicherten Dateien, die mit hinein sollen
+/// (Atlas.Plugin.Build.TwinSnapshot).</remarks>
 unit Atlas.Plugin.Build.Contract.Twin;
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Build.Contract.Matrix;
 
 {$SCOPEDENUMS ON}
@@ -29,6 +31,14 @@ type
     Error: string;
     /// <summary>Letzte Zeile, die kein Fortschritt ist: erklärt ein Ende ohne Ergebnis und ohne Grund.</summary>
     Text: string;
+  end;
+
+  /// <summary>Ungespeicherter Text einer Datei, fertig in der Kodierung der Datei.</summary>
+  TAtlasTwinBuffer = record
+    /// <summary>Datei des Originals.</summary>
+    FileName: string;
+    /// <summary>Inhalt in der Kodierung der Datei.</summary>
+    Content: TBytes;
   end;
 
   /// <summary>Sperre der Kopie des Arbeitsstands: Solange sie besteht, gehört die Kopie einem Lauf. Mit der letzten

@@ -1,8 +1,8 @@
-﻿/// <summary>Vertrag des Bau-Zwillings: was der Ablauf von der IDE braucht, als Methodenreferenzen.</summary>
+﻿/// <summary>Vertrag des Bau-Zwillings: der Ablauf und was er von außen braucht.</summary>
 /// <remarks>
-/// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen, und der Stand eines
-/// Laufs für Statusfeld und Fenster. Die Shell setzt den Prozess (AtlasServer --build), das Statusfeld und das Fenster
-/// zusammen, Tests nehmen Fälschungen.</remarks>
+/// Vertrag des Bau-Zwillings (#2303): der Ablauf (IAtlasTwinFlow), was er von außen braucht, als Methodenreferenzen,
+/// und der Stand eines Laufs für Statusfeld und Fenster. Die Shell setzt den Prozess (AtlasServer --build), das
+/// Statusfeld und das Fenster zusammen, Tests nehmen Fälschungen.</remarks>
 unit Atlas.IDE.Build.Twin.Contract;
 
 interface
@@ -141,6 +141,28 @@ type
     Clock: TFunc<TDateTime>;
     /// <summary>Zeile in die Gruppe Atlas des Meldungsfensters.</summary>
     Message: TProc<string>;
+  end;
+
+  /// <summary>Ablauf des Bau-Zwillings: ein Lauf über alle Ziele, höchstens einer zur selben Zeit. Mit der letzten
+  /// Referenz endet auch ein laufender Lauf. Nur im Hauptthread.</summary>
+  IAtlasTwinFlow = interface
+    ['{5B0E7C1D-94A2-4F36-8D17-C2E6A03B9F54}']
+    /// <summary>Lauf über alle Ziele beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon etwas
+    /// läuft.</summary>
+    function Start: Boolean;
+    /// <summary>Prozess samt allem, was er gestartet hat, beenden (nichts, wenn nichts läuft).</summary>
+    procedure Cancel;
+    /// <summary>Automatischer Auslöser: Lauf beginnen; läuft schon einer, ihn abbrechen und danach neu beginnen.
+    /// </summary>
+    procedure Retrigger;
+    /// <summary>Takt der Anzeige: Wartet ein Ziel auf den eigenen Build, startet es, sobald er fertig ist.</summary>
+    procedure Tick;
+    /// <summary>Fortschritt AText, den der Server seit seinem Start auf stderr geschrieben hat.</summary>
+    procedure TakeProgress(const AText: string);
+    /// <summary>Läuft der Zwilling?</summary>
+    function Running: Boolean;
+    /// <summary>Stand des laufenden bzw. letzten Laufs.</summary>
+    function State: TAtlasTwinRunState;
   end;
 
 implementation

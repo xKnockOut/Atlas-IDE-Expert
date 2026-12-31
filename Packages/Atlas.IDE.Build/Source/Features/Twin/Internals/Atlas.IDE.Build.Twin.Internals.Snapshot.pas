@@ -9,11 +9,10 @@
 ///   Vor Version 2.27 nannte git den Inhalt nicht; ein solcher Ordner fehlt dann in der Kopie.
 /// - Nennt das Projekt einen Pfad, der in der Kopie nicht gilt (relativ aus der Wurzel hinaus oder fest in sie hinein),
 ///   baut der Zwilling im Arbeitsordner und sagt das: In der Kopie fände der Compiler die Dateien nicht oder schriebe
-///   seine Ausgaben in den Arbeitsordner.
+///   seine Ausgaben in den Arbeitsordner. Ebenso, wenn die Wurzel ohne Versionsverwaltung ein ganzes Laufwerk wäre.
 /// - Feste Ausgabeordner außerhalb der Wurzel hindern den Bau aus der Kopie nicht; die Zeile über den Abgleich nennt
 ///   sie, weil Zwilling und eigene IDE dort dieselben Dateien schreiben.
-/// - Ebenso, wenn die Wurzel ohne Versionsverwaltung ein ganzes Laufwerk wäre. Ein Projekt ohne Datei (die
-///   Vorgabegruppe der IDE) startet nicht.
+/// - Ein Projekt ohne Datei (die Vorgabegruppe der IDE) startet nicht.
 /// - Dazu nennt sie Revision, geänderte und ungespeicherte Dateien des Stands, aus dem gebaut wird (für das Fenster).
 ///   Ungespeicherte Dateien außerhalb der Wurzel (etwa eine Bibliothek mit festem Suchpfad) gehören nicht dazu: Der
 ///   Compiler liest sie von der Platte. Ihre Zahl steht in der Zeile über den Abgleich.
@@ -21,13 +20,13 @@
 ///   Ende des Laufs. Hat ein anderer Lauf sie (zweite IDE mit derselben Arbeitskopie), bleibt die Kopie unberührt.
 /// - Lässt sich der Stand nicht kopieren, startet der Lauf nicht: Ein Ergebnis aus einem halben Stand wäre falsch.
 /// Nur aus einem Hintergrund-Thread aufrufen (Dateien, Prozess der Versionsverwaltung).</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Snapshot;
+unit Atlas.IDE.Build.Twin.Internals.Snapshot;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.TwinSnapshot,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
@@ -65,9 +64,9 @@ uses
   System.Generics.Collections,
   Atlas.Text.Files,
   Atlas.Text.Names,
-  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.TwinCopyLock,
-  Atlas.IDE.Build.Twin.Hosting.Texts;
+  Atlas.Plugin.Build.TwinSnapshot,
+  Atlas.IDE.Build.Twin.Internals.Texts;
 
 /// <summary>Liegt die Datei AFileName in einem der ignorierten Ordner AIgnored unter ARoot?</summary>
 function LiesInIgnored(const AFileName, ARoot: string; const AIgnored: TArray<string>): Boolean;

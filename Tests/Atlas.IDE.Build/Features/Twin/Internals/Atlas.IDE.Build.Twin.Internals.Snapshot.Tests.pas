@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests;
+﻿unit Atlas.IDE.Build.Twin.Internals.Snapshot.Tests;
 
 // Tests der Vorbereitung des Bau-Zwillings (#2303): Kopie auf echten Dateien im Temp-Ordner, Versionsverwaltung mit
 // gefälschtem Prozess, einmal mit echtem git; fehlt es, endet der Test damit ohne Prüfung.
@@ -11,7 +11,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Contract,
-  Atlas.IDE.Build.Twin.Hosting.Snapshot;
+  Atlas.IDE.Build.Twin.Internals.Snapshot;
 
 type
   /// <summary>git, das auf status eine eigene und sonst immer dieselbe Antwort gibt.</summary>
@@ -107,6 +107,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.VersionControl.Repository.Providers.Git,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.TwinSnapshot,
   Atlas.Tests.Files,
   Core.VersionControl.TestSupport,

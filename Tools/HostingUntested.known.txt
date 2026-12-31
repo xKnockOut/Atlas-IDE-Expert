@@ -101,7 +101,6 @@ Atlas.IDE.Build.Tasks.Hosting.Output
 Atlas.IDE.Build.Tasks.Hosting.Pickers
 Atlas.IDE.Build.Tasks.Hosting.Ticker
 Atlas.IDE.Build.Tasks.Hosting.TrustDialog
-Atlas.IDE.Build.Twin.Hosting.Texts
 Atlas.IDE.Build.Twin.Hosting.Window
 Atlas.IDE.Build.Twin.Hosting.WindowTexts
 Atlas.IDE.Build.UnitSources.Hosting.Service

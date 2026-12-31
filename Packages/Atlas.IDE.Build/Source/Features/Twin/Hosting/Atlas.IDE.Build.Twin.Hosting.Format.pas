@@ -498,7 +498,7 @@ end;
 
 class function TAtlasTwinFormat.FileCell(const AMessage: TAtlasCompilerMessage): string;
 begin
-  // Das Skript nennt Pfade auch mit „/“; ExtractFileName trennt unter Windows an beiden nicht.
+  // Der Server nennt Pfade auch mit „/“; ExtractFileName trennt unter Windows nur an „\“ und „:“.
   Result := ExtractFileName(AMessage.FileName.Replace('/', PathDelim));
 end;
 

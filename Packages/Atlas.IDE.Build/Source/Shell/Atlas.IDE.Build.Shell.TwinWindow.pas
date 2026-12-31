@@ -1,9 +1,9 @@
-﻿/// <summary>Anzeige des Bau-Zwillings in der IDE: Fenster und Statusfeld aus dem Stand des Laufs.</summary>
+﻿/// <summary>Verbindet die Anzeige des Bau-Zwillings mit Fenster und Statusfeld der IDE.</summary>
 /// <remarks>
-/// Anzeige des Bau-Zwillings (#2303): merkt den letzten Stand des Laufs, zeigt ihn im Statusfeld der Atlas-Leiste (ein
-/// Klick öffnet das Fenster) und im Fenster „Atlas-Bau-Zwilling“, sofern es offen ist, und verdrahtet dessen Befehle:
-/// bauen und abbrechen über den Ablauf (Atlas.IDE.Build.Shell.Twin), Optionen und Sprünge über die IDE. Refresh führt
-/// Alter und laufende Dauern nach. Nur im Hauptthread.</remarks>
+/// Anzeige des Bau-Zwillings (#2303): Den Stand führt Atlas.IDE.Build.Twin.Hosting.Display. Diese Unit reicht ihr das
+/// Statusfeld der Atlas-Leiste (ein Klick öffnet das Fenster) und das Fenster „Atlas-Bau-Zwilling“ und verdrahtet
+/// dessen Befehle: bauen und abbrechen über den Ablauf (Atlas.IDE.Build.Shell.Twin), Optionen und Sprünge über die
+/// IDE. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.TwinWindow;
 
 interface
@@ -48,7 +48,8 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Build.Twin.Hosting.Format,
+  Atlas.IDE.Build.Twin.Contract.Display,
+  Atlas.IDE.Build.Twin.Hosting.Display,
   Atlas.IDE.Build.Twin.Hosting.Frame,
   Atlas.IDE.Build.Twin.Hosting.Window;
 
@@ -59,29 +60,18 @@ const
 var
   /// <summary>Befehle des Ablaufs.</summary>
   GActions: TAtlasBuildShellTwinActions;
-  /// <summary>Letzter Stand.</summary>
-  GState: TAtlasTwinRunState;
-  /// <summary>Gezeigter Text des Statusfelds; '' = kein Feld.</summary>
-  GField: string;
+  /// <summary>Stand für Statusfeld und Fenster; nil, solange der Bau-Zwilling aus ist.</summary>
+  GDisplay: TAtlasTwinDisplay;
 
-/// <summary>Setzt das Statusfeld, wenn sich sein Text geändert hat; True, wenn das so war.</summary>
-function UpdateField: Boolean;
-var
-  mText: string;
+/// <summary>Setzt das Statusfeld; AText '' nimmt es weg.</summary>
+procedure ShowField(const AText, AHint: string);
 begin
-  mText := TAtlasTwinFormat.Field(GState, Now);
-  Result := mText <> GField;
-  if not Result then
-  begin
-    Exit;
-  end;
-  GField := mText;
-  if mText = '' then
+  if AText = '' then
   begin
     TAtlasIdeHost.SetStatusExtra(cStatusId, '');
     Exit;
   end;
-  TAtlasIdeHost.SetStatusField(cStatusId, mText, TAtlasTwinFormat.FieldHint(GState, Now),
+  TAtlasIdeHost.SetStatusField(cStatusId, AText, AHint,
     procedure(APoint: TPoint)
     begin
       TAtlasBuildShellTwinWindow.Show;
@@ -89,15 +79,24 @@ begin
 end;
 
 /// <summary>Zeigt den Stand im Fenster, sofern es eines gibt.</summary>
-procedure UpdateFrame;
+procedure ShowState(const AState: TAtlasTwinRunState; ANow: TDateTime);
 var
   mFrame: TAtlasTwinFrame;
 begin
   mFrame := TAtlasIdeTwinWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.ShowState(GState, Now);
+    mFrame.ShowState(AState, ANow);
   end;
+end;
+
+/// <summary>Was die Anzeige von der IDE braucht.</summary>
+function DisplayServices: TAtlasTwinDisplayServices;
+begin
+  Result := Default(TAtlasTwinDisplayServices);
+  Result.Project := GActions.Project;
+  Result.ShowField := ShowField;
+  Result.ShowState := ShowState;
 end;
 
 /// <summary>Springt in der eigenen IDE zur Stelle der Meldung AMessage.</summary>
@@ -113,7 +112,11 @@ begin
   AFrame.OnCancel := GActions.Cancel;
   AFrame.OnOptions := TAtlasIdeHost.OpenOptions;
   AFrame.OnOpen := OpenPlace;
-  AFrame.ShowState(GState, Now);
+  // Nicht über Present: Das Fenster kennt seinen neuen Frame noch nicht.
+  if GDisplay <> nil then
+  begin
+    AFrame.ShowState(GDisplay.State, Now);
+  end;
 end;
 
 { TAtlasBuildShellTwinWindow }
@@ -121,8 +124,7 @@ end;
 class procedure TAtlasBuildShellTwinWindow.Start(const AActions: TAtlasBuildShellTwinActions);
 begin
   GActions := AActions;
-  GState := Default(TAtlasTwinRunState);
-  GState.Project := GActions.Project();
+  GDisplay := TAtlasTwinDisplay.Create(DisplayServices);
   TAtlasIdeTwinWindow.OnFrame := FrameMade;
   TAtlasIdeTwinWindow.Prepare;
 end;
@@ -130,50 +132,33 @@ end;
 class procedure TAtlasBuildShellTwinWindow.Stop;
 begin
   TAtlasIdeTwinWindow.Release;
+  FreeAndNil(GDisplay);
   GActions := Default(TAtlasBuildShellTwinActions);
-  GState := Default(TAtlasTwinRunState);
-  GField := '';
   TAtlasIdeHost.SetStatusExtra(cStatusId, '');
 end;
 
 class procedure TAtlasBuildShellTwinWindow.Show;
 begin
   TAtlasIdeTwinWindow.Show;
-  UpdateFrame;
+  if GDisplay <> nil then
+  begin
+    GDisplay.Present;
+  end;
 end;
 
 class procedure TAtlasBuildShellTwinWindow.Update(const AState: TAtlasTwinRunState);
 begin
-  GState := AState;
-  if GState.StartedAt = 0 then
+  if GDisplay <> nil then
   begin
-    // Ein abgelehnter Start vor dem ersten Lauf kennt kein Projekt.
-    GState.Project := GActions.Project();
+    GDisplay.Update(AState);
   end;
-  UpdateField;
-  UpdateFrame;
 end;
 
 class procedure TAtlasBuildShellTwinWindow.Refresh;
-var
-  mProject: string;
-  mChanged: Boolean;
 begin
-  if not Assigned(GActions.Project) then
+  if GDisplay <> nil then
   begin
-    Exit;
-  end;
-  mChanged := GState.Phase <> TAtlasTwinPhase.Idle;
-  if GState.StartedAt = 0 then
-  begin
-    mProject := GActions.Project();
-    mChanged := mProject <> GState.Project;
-    GState.Project := mProject;
-  end;
-  mChanged := UpdateField or mChanged;
-  if mChanged then
-  begin
-    UpdateFrame;
+    GDisplay.Refresh;
   end;
 end;
 
