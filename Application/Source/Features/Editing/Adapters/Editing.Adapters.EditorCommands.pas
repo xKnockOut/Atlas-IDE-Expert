@@ -14,7 +14,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
-  Editing.Internals.EditorOptions;
+  Editing.Internals.EditorOptions,
+  Editing.Internals.QualifiedNames.Protocol;
 
 type
   /// <summary>Quellen der Optionen je Datei.</summary>
@@ -85,7 +86,6 @@ implementation
 
 uses
   Atlas.Common.JsonRpc.Contract,
-  Editing.Internals.QualifiedNames.Protocol,
   Editing.Internals.LearnedSuggestions,
   Editing.Internals.LearnedSuggestions.Protocol,
   Editing.Internals.MethodOrder,

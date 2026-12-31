@@ -35,7 +35,8 @@ uses
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.SignatureChanges,
   Atlas.Common.Semantics.Renames,
-  Editing.Internals.ChangeSignature.Collector;
+  Editing.Internals.ChangeSignature.Collector,
+  Editing.Internals.ChangeSignature.Edits;
 
 type
   {$SCOPEDENUMS ON}
@@ -427,7 +428,7 @@ begin
   mModified := TTextChanges.Apply(AText, ToTextEdits(AInner));
   mTokens := TPascalLexer.Tokenize(mModified);
   mToken := IdentifierAt(mTokens, AEdit.NamePos);
-  if (mToken >= 0) and TChangeSignature.CallEdit(mModified, mTokens, mToken,
+  if (mToken >= 0) and TChangeSignatureEdits.CallEdit(mModified, mTokens, mToken,
     TCallChange.Create(AOld, AChanges, AEdit.Values), mRebuilt) then
   begin
     AEdit.NewText := mRebuilt.NewText;
@@ -681,7 +682,7 @@ procedure TSignatureEditor.CheckRestrictions;
 var
   mError: string;
 begin
-  mError := TChangeSignature.Validate(FRoot.Decl.Parameters, FRequest.Changes);
+  mError := TChangeSignatureEdits.Validate(FRoot.Decl.Parameters, FRequest.Changes);
   if (mError = '') and ChangesTypes then
   begin
     if FCollector.EventFixed then
@@ -745,7 +746,7 @@ var
   mSymbol: TIndexSymbol;
 begin
   // Kollision mit einer vorhandenen Überladung.
-  mNewTypes := ParameterTypes(TChangeSignature.NewParameters(FRoot.Decl.Parameters, FRequest.Changes, FRootNames,
+  mNewTypes := ParameterTypes(TChangeSignatureEdits.NewParameters(FRoot.Decl.Parameters, FRequest.Changes, FRootNames,
     True));
   for mSymbol in FCollector.Source(FRoot.FileName).Symbols do
   begin
@@ -764,9 +765,9 @@ var
   mText: string;
   mEdit: TFileEdit;
 begin
-  mText := TPascalSignatures.ParameterList(TChangeSignature.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
+  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
     FRootNames, True), True);
-  mEdit := MakeEdit(TEditKind.Header, TChangeSignature.HeaderEdit(AUnit.Tokens, AMember.Decl, mText).Range, mText);
+  mEdit := MakeEdit(TEditKind.Header, TChangeSignatureEdits.HeaderEdit(AUnit.Tokens, AMember.Decl, mText).Range, mText);
   if mText <> TPascalSignatures.ParameterList(AMember.Decl.Parameters, True) then
   begin
     AddEdit(FEdits, AMember.FileName, mEdit);
@@ -775,9 +776,9 @@ begin
   begin
     Exit;
   end;
-  mText := TPascalSignatures.ParameterList(TChangeSignature.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
+  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
     FRootNames, False), False);
-  mEdit := MakeEdit(TEditKind.Header, TChangeSignature.HeaderEdit(AUnit.Tokens, AMember.Body, mText).Range, mText);
+  mEdit := MakeEdit(TEditKind.Header, TChangeSignatureEdits.HeaderEdit(AUnit.Tokens, AMember.Body, mText).Range, mText);
   if ((AMember.Body.OpenToken < 0) or (mText <> TPascalSignatures.ParameterList(AMember.Body.Parameters, False))) and
     ((mText <> '') or (AMember.Body.OpenToken >= 0)) then
   begin
@@ -791,7 +792,7 @@ var
   mToken: Integer;
 begin
   mOldName := AMember.Decl.Parameters[AChange.Origin].Name;
-  mNewName := TChangeSignature.NewParameters(AMember.Decl.Parameters, [AChange], FRootNames, False)[0].Name;
+  mNewName := TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, [AChange], FRootNames, False)[0].Name;
   if SameStr(mOldName, mNewName) then
   begin
     Exit;
@@ -819,7 +820,7 @@ begin
       Continue;
     end;
     mChange.Origin := mRequested.Origin;
-    mChange.Name := TChangeSignature.NewParameters(AMember.Decl.Parameters, [mRequested], FRootNames, False)[0].Name;
+    mChange.Name := TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, [mRequested], FRootNames, False)[0].Name;
     mChanges := mChanges + [mChange];
   end;
   if TDocComments.ChangeParams(AUnit.Text, AUnit.Tokens[AHeader.StartToken].StartPos.Line,
@@ -950,7 +951,7 @@ begin
   begin
     mValues := InheritedValues(FRequest.Changes);
   end;
-  if TChangeSignature.CallEdit(mUnit.Text, mUnit.Tokens, IdentifierAt(mUnit.Tokens, ASite.NamePos),
+  if TChangeSignatureEdits.CallEdit(mUnit.Text, mUnit.Tokens, IdentifierAt(mUnit.Tokens, ASite.NamePos),
     TCallChange.Create(FRoot.Decl.Parameters, FRequest.Changes, mValues), mRebuilt) then
   begin
     mEdit := MakeEdit(TEditKind.Call, mRebuilt.Range, mRebuilt.NewText);

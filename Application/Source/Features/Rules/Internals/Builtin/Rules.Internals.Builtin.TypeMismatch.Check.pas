@@ -16,7 +16,7 @@ uses
   Rules.Internals.TypedScope,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.ExpressionTypes,
-  Atlas.Common.Semantics.TypeCompatibility,
+  Rules.Internals.TypeCompatibility,
   Rules.Internals.Builtin.TypeMismatch.ProcShapes;
 
 type

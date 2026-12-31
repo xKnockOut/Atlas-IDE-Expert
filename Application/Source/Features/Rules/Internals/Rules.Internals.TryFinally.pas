@@ -39,7 +39,7 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.GuardFree,
+  Atlas.Common.Pascal.LocalVariables,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts;
 
@@ -281,7 +281,7 @@ function TTryFinallyPlan.FindDeclaredType: Boolean;
 begin
   // Feld, globale Variable oder Parameter: Wem das Objekt gehört, sieht man hier nicht.
   Result := (FStatement.Kind = TSyntaxKind.InlineVar) or FIsResult or
-    TGuardFree.LocalVariableType(FTree, FText, FTarget, FStatement.StartPos.Line, FDeclaredType);
+    TLocalVariables.TypeOf(FTree, FText, FTarget, FStatement.StartPos.Line, FDeclaredType);
 end;
 
 function TTryFinallyPlan.FindBlock(const ARange: TTextRange): Boolean;

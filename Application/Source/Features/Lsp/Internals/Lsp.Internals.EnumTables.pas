@@ -92,7 +92,9 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.CodeActions.Json,
-  Atlas.Common.Pascal.EnumTables;
+  Atlas.Common.Pascal.EnumTables,
+  Atlas.Common.Pascal.EnumTables.Shared,
+  Lsp.Internals.EnumTables.Creation;
 
 {$SCOPEDENUMS ON}
 
@@ -149,7 +151,7 @@ begin
   mArguments := TJSONArray.Create;
   mArguments.Add(AUri);
   mArguments.AddElement(TLspPositions.PositionToJson(ATarget.NamePosition));
-  mArguments.Add(TEnumTables.TableName(ATarget.TypeName));
+  mArguments.Add(TEnumTableNames.TableName(ATarget.TypeName));
   mArguments.Add(APlacement);
   Result := CommandAction(Format(ATitle, [ATarget.TypeName]), TLspEnumTables.cCreateKind,
     TLspEnumTables.cClientCommand, mArguments);
@@ -254,22 +256,22 @@ var
 begin
   Result := nil;
   mFileName := TDocumentUris.ToPath(AUri);
-  if TEnumTables.Target(ATree, APosition, mTarget, mReason) then
+  if TEnumTableCreation.Target(ATree, APosition, mTarget, mReason) then
   begin
-    Result := Result + [CreateAction(TEnumTables.CreateTitle, AUri, mTarget, cAfterTypeName)];
+    Result := Result + [CreateAction(TEnumTableCreation.CreateTitle, AUri, mTarget, cAfterTypeName)];
     if mTarget.InInterface then
     begin
-      Result := Result + [CreateAction(TEnumTables.CreateImplementationTitle, AUri, mTarget, cImplementationName)];
+      Result := Result + [CreateAction(TEnumTableCreation.CreateImplementationTitle, AUri, mTarget, cImplementationName)];
     end;
     mArguments := TJSONArray.Create;
     mArguments.Add(AUri);
     mArguments.AddElement(TLspPositions.PositionToJson(mTarget.NamePosition));
-    Result := Result + [CommandAction(Format(TEnumTables.SyncTitle, [mTarget.TypeName]), cCreateKind,
+    Result := Result + [CommandAction(Format(TEnumTableCreation.SyncTitle, [mTarget.TypeName]), cCreateKind,
       cSyncClientCommand, mArguments)];
     Exit;
   end;
   mSource := TEnumSource.Create(AResolver, ATree, mFileName);
-  if not TEnumTables.TableAt(ATree, APosition, mTable) or not IndexNames(mSource, AIndex, mTable, mNames, mUnitName) or
+  if not TEnumTableCreation.TableAt(ATree, APosition, mTable) or not IndexNames(mSource, AIndex, mTable, mNames, mUnitName) or
     not TEnumTables.Repair(AText, ATree, mTable.Value, mNames, ValuesOf(mSource, mTable), mRepair) then
   begin
     Exit;
@@ -370,8 +372,8 @@ var
   mFiles: TArray<TFileEdits>;
 begin
   mPlacement := PlacementOf(APlacement);
-  if not TEnumTables.Target(ADocument.Tree, ADocument.Position, mTarget, mReason) or
-    not TEnumTables.CreateTable(ADocument.Text, ADocument.Tree, ADocument.Position,
+  if not TEnumTableCreation.Target(ADocument.Tree, ADocument.Position, mTarget, mReason) or
+    not TEnumTableCreation.CreateTable(ADocument.Text, ADocument.Tree, ADocument.Position,
     TEnumTableRequest.Create(Trim(AName), mPlacement, AContext.ResourceStrings), mEdits, mReason) then
   begin
     raise Fail(cTexts[TLspEnumTablesText.NameTableNotPossible].Text + mReason);
@@ -379,7 +381,7 @@ begin
   SetLength(mFiles, 1);
   mFiles[0].FileName := ADocument.FileName;
   mFiles[0].Edits := mEdits;
-  Result := AnswerJson(mFiles, nil, 1, Format(TEnumTables.CreateTitle, [mTarget.TypeName]),
+  Result := AnswerJson(mFiles, nil, 1, Format(TEnumTableCreation.CreateTitle, [mTarget.TypeName]),
     cTexts[TLspEnumTablesText.WithEntries].Fmt([mTarget.TypeName, Trim(AName), Length(mTarget.Names)]));
 end;
 
@@ -616,7 +618,7 @@ var
   mWhere: string;
 begin
   mSource := TEnumSource.Create(FResolver, AFile.Tree, AFile.FileName);
-  for mTable in TEnumTables.Tables(AFile.Tree) do
+  for mTable in TEnumTableCreation.Tables(AFile.Tree) do
   begin
     // Die Elemente aus dem Baum der eigenen Unit: Er ist neuer als der Index.
     if not BelongsToTarget(mSource, mTable) or not TEnumTables.Repair(AFile.Text, AFile.Tree, mTable.Value,
@@ -630,7 +632,7 @@ begin
     FPreview := FPreview + [Format('%s: %s: %s', [mWhere, mTable.Decl.Name, mRepair.Title])];
     if mRepair.Uncertain then
     begin
-      FWarnings := FWarnings + [Format('%s: %s', [mWhere, TEnumTables.UncertainNote])];
+      FWarnings := FWarnings + [Format('%s: %s', [mWhere, TEnumTableCreation.UncertainNote])];
     end;
   end;
 end;
@@ -699,7 +701,7 @@ end;
 
 function TEnumSync.Answer: TJSONObject;
 begin
-  Result := AnswerJson(FEdits, FWarnings, FPlaces, Format(TEnumTables.SyncTitle, [FTarget.TypeName]),
+  Result := AnswerJson(FEdits, FWarnings, FPlaces, Format(TEnumTableCreation.SyncTitle, [FTarget.TypeName]),
     cTexts[TLspEnumTablesText.TablesAndCaseStatementsIn].Fmt([FTarget.TypeName, FTableCount, FCaseCount,
     Length(FEdits)]) + sLineBreak + string.Join(sLineBreak, FPreview));
 end;
@@ -711,7 +713,7 @@ var
   mReason: string;
   mSync: TEnumSync;
 begin
-  if not TEnumTables.Target(ADocument.Tree, ADocument.Position, mTarget, mReason) then
+  if not TEnumTableCreation.Target(ADocument.Tree, ADocument.Position, mTarget, mReason) then
   begin
     raise Fail(cTexts[TLspEnumTablesText.UpdateNotPossible].Text + mReason);
   end;

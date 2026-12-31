@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Semantics.TypeCompatibility.Tests;
+﻿unit Rules.Internals.TypeCompatibility.Tests;
 
 // Tests der Verträglichkeit sicher bekannter Typen (#1369): Zuweisung je Art
 // (eingebaut, Klasse, Aufzählung, statisches Array, offen), Operatoren (nicht
@@ -38,7 +38,7 @@ implementation
 
 uses
   Atlas.Common.Semantics.ExpressionTypes.Contract,
-  Atlas.Common.Semantics.TypeCompatibility;
+  Rules.Internals.TypeCompatibility;
 
 function B(const AName: string): TValueType;
 begin

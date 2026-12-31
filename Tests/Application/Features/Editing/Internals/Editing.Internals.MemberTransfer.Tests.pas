@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Pascal.MemberTransfer.Tests;
+﻿unit Editing.Internals.MemberTransfer.Tests;
 
 // Tests für die gemeinsamen Schritte von #713 und #675: Kandidaten samt
 // Abhängigkeiten, wann ein privates Mitglied gehoben wird, neu geschriebene
@@ -39,7 +39,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Tests.SourceText;
 
 const

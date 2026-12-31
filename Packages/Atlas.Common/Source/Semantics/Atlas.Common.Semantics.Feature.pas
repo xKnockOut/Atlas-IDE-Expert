@@ -41,26 +41,7 @@ type
       const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
   end;
 
-/// <summary>Unit der Datei AFileName: ACurrent (Stand aus dem Editor), wenn sie es ist, sonst aus AIndex.</summary>
-function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
-  out AUnit: TUnitIndex): Boolean;
-
 implementation
-
-uses
-  System.SysUtils,
-  Atlas.Text.PathKeys;
-
-function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
-  out AUnit: TUnitIndex): Boolean;
-begin
-  if TPathKeys.Same(AFileName, ACurrent.FileName) then
-  begin
-    AUnit := ACurrent;
-    Exit(True);
-  end;
-  Result := AIndex.FindFile(AFileName, AUnit);
-end;
 
 { TIndexFeature }
 

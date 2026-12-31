@@ -998,6 +998,7 @@
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MutantCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MutantCases.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.BoundaryTests.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.ChangeSignature.Edits.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.PropertyCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SuggestConst.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.VarBlock.pas"/>
@@ -1057,6 +1058,10 @@
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.DataAccessCalls.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.Completion.DeclareUnknown.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.Completion.TypeImports.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MemberTransfer.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.QualifiedNames.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.TypeCompatibility.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.GuardFree.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.References.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Completion.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.Context.pas"/>
@@ -1270,7 +1275,11 @@
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.DebugVariables.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.DebugScope.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.EnumTables.Creation.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Hover.Raises.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Hover.Rationale.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.RoutineParameters.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.SymbolPathJson.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.UpcomingConditions.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.BatchTool.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.BuildTools.pas"/>
@@ -1352,6 +1361,7 @@
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.StatisticsHistory.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.StatisticsText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.StatusTools.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.SymbolPathText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.TestTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.TestRuns.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.TestStates.pas"/>

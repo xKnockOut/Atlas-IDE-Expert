@@ -1115,7 +1115,7 @@ Atlas.Common.Semantics.CallOwnership.Tests
 Editing.Internals.FreeFields.Tests
 Rules.Internals.GenericLists.Parts.Tests
 Editing.Internals.GitUser.Tests
-Atlas.Common.Pascal.GuardFree.Tests
+Lsp.Internals.Completion.GuardFree.Tests
 Rules.Internals.TryFinally.Tests
 Atlas.Common.Pascal.InactiveSyntax.Tests
 Atlas.Common.Semantics.InlineAccessor.Tests
@@ -1127,7 +1127,7 @@ Atlas.Common.Pascal.InterfaceStubs.Tests
 Editing.Internals.InvertBoolean.Tests
 Editing.Internals.MemberOrder.Tests
 Editing.Internals.MemberOrder.Settings.Tests
-Atlas.Common.Pascal.MemberTransfer.Tests
+Editing.Internals.MemberTransfer.Tests
 Atlas.Common.Semantics.Internals.MethodMatching.Tests
 Atlas.Common.Pascal.MethodText.Tests
 Editing.Internals.MethodOrder.Tests
@@ -1867,7 +1867,7 @@ Atlas.Common.Semantics.Reassigned.Tests
 Atlas.Common.Pascal.RtlMethodReferences.Tests
 Atlas.Common.Pascal.StepCalls.Tests
 Lsp.Internals.DataAccessCalls.Tests
-Atlas.Common.Semantics.TypeCompatibility.Tests
+Rules.Internals.TypeCompatibility.Tests
 Atlas.Common.Semantics.TypeKinds.Tests
 Atlas.Common.Semantics.InferredTypes.Tests
 Atlas.Common.Semantics.UnresolvedNames.Tests
@@ -3189,6 +3189,7 @@ Atlas.Common.Documents.Providers.DocumentStore.Tests
 Atlas.Common.Index.Builder.Tests
 Atlas.Common.Index.CacheHousekeeping.Tests
 Atlas.Common.Pascal.IncludeFiles.Tests
+Atlas.Common.Pascal.LocalVariables.Tests
 Atlas.Plugin.Build.Messages.Tests
 Atlas.Plugin.Files.WatchedChanges.Tests
 Atlas.Common.Pascal.Parser.Robustness.Tests
@@ -3307,6 +3308,8 @@ Lsp.Internals.ResourceStringCommands.Tests
 Lsp.Internals.RoutineParameters.Tests
 Lsp.Adapters.SettingsCommands.Tests
 Core.StatusHeartbeat.Tests
+Editing.Internals.ChangeSignature.Edits.Tests
+Editing.Internals.QualifiedNames.Protocol.Tests
 Lsp.Internals.StringLiteralCommands.Tests
 Lsp.Adapters.TestCases.Tests
 Lsp.Adapters.Mutants.Tests
@@ -3330,6 +3333,14 @@ Lsp.Providers.SyntaxDiagnostics.Tests
 Lsp.Adapters.WatchedFiles.Tests
 Lsp.Adapters.CoveredBy.Tests
 Lsp.Adapters.EnumTableCommands.Tests
+Lsp.Adapters.Hierarchies.Tests
+Lsp.Adapters.Impact.Tests
+Lsp.Adapters.Rename.Tests
 Lsp.Providers.MissingUnitActions.Tests
 Lsp.Internals.CompilerMessages.Tests
+Lsp.Internals.EnumTables.Creation.Tests
+Lsp.Internals.Hover.Raises.Tests
+Lsp.Internals.Hover.Rationale.Tests
 Lsp.Internals.OverriddenRoutine.Tests
+Lsp.Internals.SymbolPathJson.Tests
+Mcp.Internals.SymbolPathText.Tests

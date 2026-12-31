@@ -66,7 +66,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.Implementations,
   Lsp.Internals.OverriddenRoutine;
 
@@ -122,7 +121,7 @@ begin
     begin
       Break;
     end;
-    if UnitOfFile(AIndex, ACurrent, mLocation.FileName, mOwner) and
+    if TOverriddenRoutine.UnitOfFile(AIndex, ACurrent, mLocation.FileName, mOwner) and
       OverridingBody(mOwner, mLocation.Symbol.QualifiedName, AName, mBody) then
     begin
       Result := Result + [MarkTarget(mLocation.Symbol.Name + '.' + AName, mOwner.FileName, mBody.SelectionRange)];

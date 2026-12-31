@@ -18,7 +18,7 @@
 ///   - VarParamDiffers: Typ eines var-Arguments ist ein anderer als der des
 ///     Parameters (wie E2033); Typen, die je Plattform anders sind (NativeInt,
 ///     Extended …), bleiben offen.</remarks>
-unit Atlas.Common.Semantics.TypeCompatibility;
+unit Rules.Internals.TypeCompatibility;
 
 interface
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Pascal.GuardFree.Tests;
+﻿unit Lsp.Internals.Completion.GuardFree.Tests;
 
 // Tests für „Freigabe absichern“ (#489).
 
@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Atlas.Common.Pascal.GuardFree,
+  Lsp.Internals.Completion.GuardFree,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract;
 

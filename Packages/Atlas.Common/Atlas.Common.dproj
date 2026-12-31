@@ -497,7 +497,6 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Reader.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Edits.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Destructors.pas"/>
-        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.MemberTransfer.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.InlineAccessor.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.InterfaceStubs.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.DocWiki.pas"/>
@@ -509,7 +508,6 @@
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.FormValues.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.FormCompare.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.DataFieldNames.pas"/>
-        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.GuardFree.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.UnresolvedNames.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.InlineCallees.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.CallOwnership.pas"/>
@@ -578,7 +576,6 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SystemIntrinsics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeIdentity.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeKinds.pas"/>
-        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeCompatibility.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.StepCalls.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Contract.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TreeUnits.pas"/>
@@ -726,6 +723,7 @@
         <DCCReference Include="Source\Pascal\Internals\Atlas.Common.Pascal.Internals.XmlDoc.Parser.pas"/>
         <DCCReference Include="Source\Pascal\Internals\Atlas.Common.Pascal.Internals.XmlDoc.Shared.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CompilerSwitches.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LocalVariables.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Contract.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Ides.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.KnownPackages.pas"/>

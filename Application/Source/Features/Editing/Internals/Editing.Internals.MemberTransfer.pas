@@ -17,7 +17,7 @@
 ///     (Felder vor Methoden) und Rümpfe hinter die Rümpfe der Klasse.
 ///
 /// Alles arbeitet auf Text: Änderungen anwenden, neu parsen, weiter.</remarks>
-unit Atlas.Common.Pascal.MemberTransfer;
+unit Editing.Internals.MemberTransfer;
 
 interface
 
@@ -122,9 +122,6 @@ type
     /// <summary>Parst AText und liest die Klasse AName; nil (und ATree nil) ohne sie. Der Aufrufer gibt beides
     /// frei.</summary>
     class function ParseLayout(const AText, AName: string; out ATree: TSyntaxTree): TClassLayout; static;
-    /// <summary>Löschungen der Abschnittsköpfe, deren Mitglieder alle in ARemoved stehen.</summary>
-    class function EmptiedSections(ALayout: TClassLayout; const ARemoved: TArray<Integer>): TArray<TTextEdit>;
-      static;
     /// <summary>Setzt die Mitglieder AMembers (aus einem früheren Stand) der Klasse AClassName in AText in den
     /// Abschnitt AVisibility um; leere Abschnitte fallen weg. False ohne die Klasse.</summary>
     class function Relocate(var AText: string; const AClassName: string; const AMembers: TArray<TClassMember>;
@@ -682,23 +679,6 @@ begin
   Result := TClassLayout.Read(ATree, AText, mDecl);
 end;
 
-class function TMemberTransfer.EmptiedSections(ALayout: TClassLayout;
-  const ARemoved: TArray<Integer>): TArray<TTextEdit>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to High(ALayout.Sections) do
-  begin
-    if (ALayout.Sections[mIndex].HeadLine >= 0) and (ALayout.Sections[mIndex].Members <> nil) and
-      HasAll(ALayout.Sections[mIndex].Members, ARemoved) then
-    begin
-      Result := Result + [TTextEdit.Create(LinesRange(ALayout.Sections[mIndex].HeadLine,
-        ALayout.Sections[mIndex].HeadLine), '')];
-    end;
-  end;
-end;
-
 class function TMemberTransfer.Relocate(var AText: string; const AClassName: string;
   const AMembers: TArray<TClassMember>; AVisibility: TClassVisibility): Boolean;
 var
@@ -739,7 +719,7 @@ begin
     begin
       Exit(True);
     end;
-    mEdits := TClassEdits.DeleteMembers(mLayout, mChosen, False) + EmptiedSections(mLayout, mChosen);
+    mEdits := TClassEdits.DeleteMembers(mLayout, mChosen, False) + TClassEdits.EmptiedSections(mLayout, mChosen);
     AText := TTextChanges.Apply(AText, mEdits);
   finally
     mLayout.Free;
@@ -901,6 +881,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Pascal.MemberTransfer', cTexts);
+  TAtlasTextTables.Add('Editing.Internals.MemberTransfer', cTexts);
 
 end.

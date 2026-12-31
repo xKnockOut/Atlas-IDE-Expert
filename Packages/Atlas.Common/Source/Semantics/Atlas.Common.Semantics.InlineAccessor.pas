@@ -90,8 +90,6 @@ type
     class function IndexInterfaces(const AIndex: ISymbolIndex): TInterfaceDeclares; static;
     /// <summary>Ist AMethod im Rumpf der Klasse einer Interface-Methode zugeordnet (IFoo.Bar = AMethod)?</summary>
     class function IsResolution(ALayout: TClassLayout; const AMethod: string): Boolean; static;
-    /// <summary>Titel der Code-Aktionen.</summary>
-    class function Title(const AAccessors: TArray<TTrivialAccessor>): string; static;
   end;
 
 implementation
@@ -100,9 +98,9 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.MemberTransfer,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Text.Arrays,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
@@ -112,15 +110,14 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TEditingInlineAccessorText = (IsBothGetterAndSetter, IsNotAnOrdinaryMethod, IsVirtualVirtualDynamicOverride,
+  TInlineAccessorText = (IsBothGetterAndSetter, IsNotAnOrdinaryMethod, IsVirtualVirtualDynamicOverride,
     IsAClassMethod, IsOverloadedOrGeneric, PropertyHasAnIndexNeeds, PropertyIsAnArrayClass,
     ThePropertiesOfHaveDifferent, DoesNotFitAsGetter, DoesNotFitAsSetter, TheBodyOfIsNot, IsNotAFieldOf,
     HasADifferentTypeThan, ImplementsAMethodOf, WhetherImplementsAMethodOf, IsMappedToAnInterface, IsUsedInTheClass,
-    TheNameOfCannotBe, ReplaceAccessorsAndWithThe, PropertyAlsoNamesForStored, DoesMoreThanReadOr,
-    ReplaceAccessorWithField);
+    TheNameOfCannotBe, PropertyAlsoNamesForStored, DoesMoreThanReadOr);
 
 const
-  cTexts: array[TEditingInlineAccessorText] of TAtlasText = (
+  cTexts: array[TInlineAccessorText] of TAtlasText = (
     (De: '%s ist zugleich Getter und Setter.'; En: '%s is both getter and setter.'),
     (De: '%s ist keine gewöhnliche Methode.'; En: '%s is not an ordinary method.'),
     (De: '%s ist virtuell (virtual, dynamic, override oder abstract).';
@@ -143,10 +140,8 @@ const
     (De: '%s ist einer Interface-Methode zugeordnet.'; En: '%s is mapped to an interface method.'),
     (De: '%s wird in der Klasse benutzt (%s).'; En: '%s is used in the class (%s).'),
     (De: 'Der Name von %s ist nicht zu finden.'; En: 'The name of %s cannot be found.'),
-    (De: 'Zugriffsmethoden %s und %s durch Feld ersetzen'; En: 'Replace accessors %s and %s with the field'),
     (De: 'Property %s nennt %s auch bei stored.'; En: 'Property %s also names %s for stored.'),
-    (De: '%s tut mehr, als ein Feld zu lesen bzw. zu setzen.'; En: '%s does more than read or set a field.'),
-    (De: 'Zugriffsmethode %s durch Feld %s ersetzen'; En: 'Replace accessor %s with field %s'));
+    (De: '%s tut mehr, als ein Feld zu lesen bzw. zu setzen.'; En: '%s does more than read or set a field.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -412,23 +407,23 @@ begin
   Result := '';
   if ABoth then
   begin
-    Result := cTexts[TEditingInlineAccessorText.IsBothGetterAndSetter].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.IsBothGetterAndSetter].Fmt([AMember.Name]);
   end
   else if AMember.Kind <> TClassMemberKind.Method then
   begin
-    Result := cTexts[TEditingInlineAccessorText.IsNotAnOrdinaryMethod].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.IsNotAnOrdinaryMethod].Fmt([AMember.Name]);
   end
   else if AMember.IsVirtual or AMember.HasDirective('message') then
   begin
-    Result := cTexts[TEditingInlineAccessorText.IsVirtualVirtualDynamicOverride].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.IsVirtualVirtualDynamicOverride].Fmt([AMember.Name]);
   end
   else if AMember.IsClassMember then
   begin
-    Result := cTexts[TEditingInlineAccessorText.IsAClassMethod].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.IsAClassMethod].Fmt([AMember.Name]);
   end
   else if AMember.IsGeneric or (Length(ALayout.Find(AMember.Name)) > 1) then
   begin
-    Result := cTexts[TEditingInlineAccessorText.IsOverloadedOrGeneric].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.IsOverloadedOrGeneric].Fmt([AMember.Name]);
   end;
 end;
 
@@ -439,15 +434,15 @@ begin
   Result := '';
   if AProp.IndexSpecifier <> '' then
   begin
-    Result := cTexts[TEditingInlineAccessorText.PropertyHasAnIndexNeeds].Fmt([AProp.Name, AMethod]);
+    Result := cTexts[TInlineAccessorText.PropertyHasAnIndexNeeds].Fmt([AProp.Name, AMethod]);
   end
   else if (AProp.Parameters <> '') or AProp.IsClassMember or AProp.IsRedeclaration then
   begin
-    Result := cTexts[TEditingInlineAccessorText.PropertyIsAnArrayClass].Fmt([AProp.Name]);
+    Result := cTexts[TInlineAccessorText.PropertyIsAnArrayClass].Fmt([AProp.Name]);
   end
   else if SameText(AProp.StoredSpecifier, AMethod) then
   begin
-    Result := cTexts[TEditingInlineAccessorText.PropertyAlsoNamesForStored].Fmt([AProp.Name, AMethod]);
+    Result := cTexts[TInlineAccessorText.PropertyAlsoNamesForStored].Fmt([AProp.Name, AMethod]);
   end;
 end;
 
@@ -465,7 +460,7 @@ begin
     Result := PropertyIssue(mProp, AMethod);
     if (Result = '') and (AType <> '') and not SameType(AType, mProp.TypeName) then
     begin
-      Result := cTexts[TEditingInlineAccessorText.ThePropertiesOfHaveDifferent].Fmt([AMethod]);
+      Result := cTexts[TInlineAccessorText.ThePropertiesOfHaveDifferent].Fmt([AMethod]);
     end;
     if Result <> '' then
     begin
@@ -484,14 +479,14 @@ begin
   begin
     if not AMember.IsFunction or (AMember.Parameters <> '') or not SameType(AMember.TypeName, AType) then
     begin
-      Result := cTexts[TEditingInlineAccessorText.DoesNotFitAsGetter].Fmt([AMember.Name]);
+      Result := cTexts[TInlineAccessorText.DoesNotFitAsGetter].Fmt([AMember.Name]);
     end;
   end
   else if AMember.IsFunction or (Length(AMember.ParameterTypes) <> 1) or
     not SameType(AMember.ParameterTypes[0], AType) or StartsText('var ', AMember.Parameters) or
     StartsText('out ', AMember.Parameters) then
   begin
-    Result := cTexts[TEditingInlineAccessorText.DoesNotFitAsSetter].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.DoesNotFitAsSetter].Fmt([AMember.Name]);
   end;
 end;
 
@@ -512,22 +507,22 @@ begin
   AFieldName := '';
   if AMember.Body = nil then
   begin
-    Result := cTexts[TEditingInlineAccessorText.TheBodyOfIsNot].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.TheBodyOfIsNot].Fmt([AMember.Name]);
   end
   else if AField = '' then
   begin
-    Result := cTexts[TEditingInlineAccessorText.DoesMoreThanReadOr].Fmt([AMember.Name]);
+    Result := cTexts[TInlineAccessorText.DoesMoreThanReadOr].Fmt([AMember.Name]);
   end
   else
   begin
     mFields := ALayout.Find(AField);
     if (Length(mFields) <> 1) or not IsInstanceField(ALayout.Members[mFields[0]]) then
     begin
-      Result := cTexts[TEditingInlineAccessorText.IsNotAFieldOf].Fmt([AField, ALayout.Name]);
+      Result := cTexts[TInlineAccessorText.IsNotAFieldOf].Fmt([AField, ALayout.Name]);
     end
     else if not SameType(ALayout.Members[mFields[0]].TypeName, AType) then
     begin
-      Result := cTexts[TEditingInlineAccessorText.HasADifferentTypeThan].Fmt([AField]);
+      Result := cTexts[TInlineAccessorText.HasADifferentTypeThan].Fmt([AField]);
     end
     else
     begin
@@ -550,12 +545,12 @@ begin
   end;
   if mAnswer = TInterfaceAnswer.Yes then
   begin
-    Result := cTexts[TEditingInlineAccessorText.ImplementsAMethodOf].Fmt([AMethod, ALayout.Ancestors[AIndex]]);
+    Result := cTexts[TInlineAccessorText.ImplementsAMethodOf].Fmt([AMethod, ALayout.Ancestors[AIndex]]);
   end
   // Nur der erste Eintrag kann eine Klasse sein; ein unbekanntes Interface schließt aus.
   else if (mAnswer = TInterfaceAnswer.Unknown) and (AIndex > 0) then
   begin
-    Result := cTexts[TEditingInlineAccessorText.WhetherImplementsAMethodOf].Fmt([AMethod,
+    Result := cTexts[TInlineAccessorText.WhetherImplementsAMethodOf].Fmt([AMethod,
       ALayout.Ancestors[AIndex]]);
   end;
 end;
@@ -568,7 +563,7 @@ var
 begin
   if HasResolution(ALayout, AMethod) then
   begin
-    Exit(cTexts[TEditingInlineAccessorText.IsMappedToAnInterface].Fmt([AMethod]));
+    Exit(cTexts[TInlineAccessorText.IsMappedToAnInterface].Fmt([AMethod]));
   end;
   for mIndex := 0 to High(ALayout.Ancestors) do
   begin
@@ -588,9 +583,9 @@ var
 begin
   for mUser in ALayout.UsersOf(AMember) do
   begin
-    if not TMemberTransfer.Has(AProperties, mUser) then
+    if not TTextArrays.ContainsInteger(AProperties, mUser) then
     begin
-      Exit(cTexts[TEditingInlineAccessorText.IsUsedInTheClass].Fmt([ALayout.Members[AMember].Name,
+      Exit(cTexts[TInlineAccessorText.IsUsedInTheClass].Fmt([ALayout.Members[AMember].Name,
         ALayout.Members[mUser].Name]));
     end;
   end;
@@ -658,7 +653,7 @@ begin
   end;
   if (AReason = '') and not NameRangeIn(ALayout, mMember.Node, mMember.Name, AAccessor.NameRange) then
   begin
-    AReason := cTexts[TEditingInlineAccessorText.TheNameOfCannotBe].Fmt([mMember.Name]);
+    AReason := cTexts[TInlineAccessorText.TheNameOfCannotBe].Fmt([mMember.Name]);
   end;
   Result := AReason = '';
   if Result then
@@ -695,7 +690,7 @@ begin
     mRemoved := mRemoved + [mAccessor.Member];
   end;
   Result := Result + TClassEdits.DeleteMembers(ALayout, mRemoved, True) +
-    TMemberTransfer.EmptiedSections(ALayout, mRemoved);
+    TClassEdits.EmptiedSections(ALayout, mRemoved);
 end;
 
 /// <summary>Mitglied in Zeile ALine bzw. Methode, in deren Rumpf ALine liegt; -1 ohne.</summary>
@@ -975,20 +970,6 @@ end;
 class function TInlineAccessor.IsResolution(ALayout: TClassLayout; const AMethod: string): Boolean;
 begin
   Result := HasResolution(ALayout, AMethod);
-end;
-
-class function TInlineAccessor.Title(const AAccessors: TArray<TTrivialAccessor>): string;
-begin
-  if Length(AAccessors) = 1 then
-  begin
-    Result := cTexts[TEditingInlineAccessorText.ReplaceAccessorWithField].Fmt([AAccessors[0].Name,
-      AAccessors[0].Field]);
-  end
-  else
-  begin
-    Result := cTexts[TEditingInlineAccessorText.ReplaceAccessorsAndWithThe].Fmt([AAccessors[0].Name,
-      AAccessors[1].Name]);
-  end;
 end;
 
 initialization
