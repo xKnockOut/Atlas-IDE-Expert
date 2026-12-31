@@ -35,7 +35,7 @@ uses
   System.Classes,
   Vcl.Forms,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.TestResults,
+  Atlas.IDE.Tracker.Issues.Internals.TestResults,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults.Choices,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text,

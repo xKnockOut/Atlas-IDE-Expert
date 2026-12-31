@@ -1,6 +1,6 @@
 ﻿/// <summary>Fenster „Atlas-Board“ für Tests ohne VCL: Inhalt und Fenster im Speicher, dazu eine Prüfbank mit der echten
 /// Steuerung und einem Tracker mit festen Antworten.</summary>
-/// <remarks>Den echten Inhalt prüft Atlas.IDE.Tracker.Issues.IdeBoard.Tests (nur unter Windows).</remarks>
+/// <remarks>Den echten Inhalt prüft Atlas.IDE.Tracker.Issues.Internals.IdeBoard.Tests (nur unter Windows).</remarks>
 unit Atlas.IDE.Tracker.Issues.BoardBench.TestSupport;
 
 interface
@@ -13,9 +13,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.IdeBoard,
+  Atlas.IDE.Tracker.Issues.Internals.IdeBoard,
   Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport;
 
 type
@@ -192,13 +191,15 @@ uses
   System.IOUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
-  Atlas.Tests.Wait;
+  Atlas.Tests.Wait,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Browser, der Adressen nur in der Prüfbank notiert.</summary>

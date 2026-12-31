@@ -73,9 +73,9 @@ uses
   Vcl.Graphics,
   Atlas.Tests.CommentDraftFake,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Internals.CommentRules;
 
 { TAtlasCommentLockTests }
 

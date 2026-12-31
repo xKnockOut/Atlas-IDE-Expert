@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen des Dialogs „ATL-123 beenden“ ohne Fenster: Zielzustand, Abschluss, Sperren und
 /// Meldungen.</summary>
 /// <remarks>Der Dialog (Hosting.EndDialog) liest seine Felder, fragt hier und zeigt die Antwort (#4382). Was gesendet
-/// wird, entscheidet weiter der Root über IAtlasEndRules.</remarks>
+/// wird, entscheidet weiter das Feature über IAtlasEndRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices;
 
 interface

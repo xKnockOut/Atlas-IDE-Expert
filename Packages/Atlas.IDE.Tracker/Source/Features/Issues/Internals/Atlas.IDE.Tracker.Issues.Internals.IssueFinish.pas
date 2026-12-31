@@ -6,9 +6,10 @@
 /// „Trotzdem beenden“ und „Ohne Prüfung beenden“ rufen das eigentliche Beenden, Abbrechen lässt alles, wie es ist.
 /// Offen ist höchstens ein Dialog: Dasselbe Issue holt ihn nach vorn, ein anderes ersetzt ihn. Nach Stop erreicht
 /// kein Rückruf mehr den Ablauf (Regel 3). Fenster und Befehle reicht TAtlasIdeIssueFinish herein
-/// (Atlas.IDE.Tracker.Issues.IdeFinish). TAtlasIssueEndFlow entscheidet zwischen Prüfung und Beenden: ob noch gefragt
+/// (Atlas.IDE.Tracker.Issues.Internals.IdeFinish). TAtlasIssueEndFlow entscheidet zwischen Prüfung und Beenden: ob noch
+/// gefragt
 /// wird und ob das geprüfte Issue noch das begonnene ist; das Beenden selbst liegt bei TAtlasIdeIssueStart
-/// (Atlas.IDE.Tracker.Issues.IssueStart). Hauptthread.</remarks>
+/// (Atlas.IDE.Tracker.Issues.Internals.IssueStart). Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueFinish;
 
 interface

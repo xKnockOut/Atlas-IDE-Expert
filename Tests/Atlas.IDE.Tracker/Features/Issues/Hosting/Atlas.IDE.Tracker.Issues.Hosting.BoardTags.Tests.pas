@@ -10,8 +10,6 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
 
 type
@@ -133,12 +131,14 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Palette,
   Atlas.Tests.FixedSettings,
-  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
-  Atlas.IDE.Tracker.Issues.Hosting.TagChips;
+  Atlas.IDE.Tracker.Issues.Hosting.TagChips,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardTags;
 
 type
   /// <summary>Zugriff auf Maus und Leinwand der Zeichenfläche.</summary>

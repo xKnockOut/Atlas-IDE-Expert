@@ -92,7 +92,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
-  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.Vcl.Controls.ControlLocks;
 
 const

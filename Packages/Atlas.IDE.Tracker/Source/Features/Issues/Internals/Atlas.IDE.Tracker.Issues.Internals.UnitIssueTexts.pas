@@ -1,7 +1,7 @@
 ﻿/// <summary>Titel zu den Issues, die eine Unit erwähnen: Filter in „Meine Issues“ und Ergebnisfenster.</summary>
 /// <remarks>
 /// Für den Klick auf den Hinweis aus issues.counts.editor (#2440). Eigene kleine
-/// Unit; Atlas.IDE.Tracker.Issues.Texts ist voll.</remarks>
+/// Unit; Atlas.IDE.Tracker.Issues.Internals.Texts ist voll.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.UnitIssueTexts;
 
 interface

@@ -12,7 +12,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
   TAtlasTrackerShellMyIssues = class
@@ -25,7 +25,7 @@ type
     /// <summary>Löst zuerst Kacheln und „Issue anlegen“, dann die Sitzung (wartet auf laufende Anfragen).</summary>
     class procedure Stop; static;
     /// <summary>Die laufende Sitzung; nil ohne „Meine Issues“.</summary>
-    class function Session: TAtlasIdeIssues; static;
+    class function Session: IAtlasIssuesSession; static;
     /// <summary>Eingetragene Tracker: die des gezeigten und des aktiven Projekts (auch aus der .atlas), dazu
     /// Tracker-Projekte und Verbindungen aus den Einstellungen; leer ohne „Meine Issues“.</summary>
     class function Trackers: TArray<TAtlasTrackerTarget>; static;
@@ -47,8 +47,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Options,
-  Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
@@ -58,7 +56,8 @@ uses
   Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.IssueTests,
   Atlas.IDE.Tracker.Shell.IssueTile,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Tracker.Issues.Providers.Session;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -72,8 +71,7 @@ var
   GWelcome: TAtlasTrackerWelcomeLink;
   /// <summary>Hält GWelcome am Leben.</summary>
   GWelcomeRef: IInterface;
-  GIssues: TAtlasIdeIssues;
-  GIssuesRef: IInterface;
+  GSession: IAtlasIssuesSession;
   /// <summary>Kacheln der Willkommensseite und „Issue anlegen“ für Base, solange MyIssues läuft.</summary>
   GTiles: TArray<IAtlasRegistration>;
 
@@ -147,48 +145,43 @@ begin
   TAtlasTrackerShellIssueCounts.Expire;
 end;
 
-function CreateIssues: TAtlasIdeIssues;
-var
-  mHooks: TAtlasIdeIssuesHooks;
+/// <summary>Haken der Sitzung über die Dienste der IDE.</summary>
+function SessionHooks: TAtlasIdeIssuesHooks;
 begin
-  Result := TAtlasIdeIssues.Create(GWelcome, IssuesMessage);
-  mHooks := Default(TAtlasIdeIssuesHooks);
-  mHooks.Provider := ProviderOf;
-  mHooks.Transport := TAtlasTrackerShellLink.Transport;
-  mHooks.Credentials := CredentialsOf;
-  mHooks.TimeStatus := TimeStatus;
-  mHooks.Settings := ShowTrackerSettings;
-  mHooks.AssignProject := AssignProject;
-  mHooks.EditQueries := EditQueries;
-  mHooks.CommentAssist := TAtlasTrackerAdapters.CommentAssist();
-  mHooks.Requeried := RequeryMentions;
-  mHooks.RightsRead := TAtlasIdeNewIssue.RightsRead;
-  mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
-  mHooks.FilterTag := TAtlasTrackerShellIssueTile.FilterTag;
-  Result.Context.Hooks := mHooks;
+  Result := Default(TAtlasIdeIssuesHooks);
+  Result.Provider := ProviderOf;
+  Result.Transport := TAtlasTrackerShellLink.Transport;
+  Result.Credentials := CredentialsOf;
+  Result.TimeStatus := TimeStatus;
+  Result.Settings := ShowTrackerSettings;
+  Result.AssignProject := AssignProject;
+  Result.EditQueries := EditQueries;
+  Result.Requeried := RequeryMentions;
+  Result.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
+  Result.FilterTag := TAtlasTrackerShellIssueTile.FilterTag;
 end;
 
 procedure StartIssues(const AScope: IAtlasModuleScope);
+var
+  mOffers: IAtlasIssuesOffers;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome as IInterface;
-  GIssues := CreateIssues;
-  GIssuesRef := GIssues as IInterface;
-  TAtlasTrackerShellLink.UseSession(GIssues);
-  GIssues.Start;
-  // „Issue anlegen …“ (#1268): Tracker, Transport und „Beginnen“ wie „Meine Issues“.
-  TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
-  GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
-  TAtlasTrackerShellIssueOffers.Start(AScope, GIssues);
+  GSession := TAtlasIssuesSession.Create(GWelcome, SessionHooks, IssuesMessage, NewIssueMessage);
+  TAtlasTrackerShellLink.UseSession(GSession);
+  // Dazu „Issue anlegen …“ (#1268).
+  GSession.Start;
+  mOffers := GSession.NewOffers;
+  GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GSession.Tiles, mOffers.NewIssue);
+  TAtlasTrackerShellIssueOffers.Start(AScope, mOffers);
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
-  if GIssues.Services.Tracking.Review <> nil then
+  if GSession.Tests.Review <> nil then
   begin
-    GTiles := GTiles + [TAtlasTrackerAdapters.ProvideReview(AScope, GIssues.Services.Tracking.Review)];
+    GTiles := GTiles + [TAtlasTrackerAdapters.ProvideReview(AScope, GSession.Tests.Review)];
   end;
   // Tests zu den Punkten der Checkliste (#2644) und Prüfung beim Beenden (#2053): Ende der Läufe, Kommen und Gehen
   // des Moduls Tests.
-  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Parts.Tests,
-    GIssues.Services.Finish.TestsFinished);
+  TAtlasTrackerShellIssueTests.Start(AScope, GSession.Tests);
 end;
 
 procedure StopIssues;
@@ -203,15 +196,13 @@ begin
   end;
   GTiles := nil;
   TAtlasTrackerShellIssueOffers.Stop;
-  // Vor „Meine Issues“: wartet auf laufende Anfragen.
-  TAtlasIdeNewIssue.Stop;
-  if GIssues <> nil then
+  // Wartet auf laufende Anfragen.
+  if GSession <> nil then
   begin
-    GIssues.Stop;
+    GSession.Stop;
   end;
   TAtlasTrackerShellLink.UseSession(nil);
-  GIssues := nil;
-  GIssuesRef := nil;
+  GSession := nil;
   if GWelcome <> nil then
   begin
     GWelcome.Detach;
@@ -240,15 +231,15 @@ end;
 
 class procedure TAtlasTrackerShellMyIssues.AccessChanged;
 begin
-  if Session <> nil then
+  if GSession <> nil then
   begin
-    Session.Services.AccessChanged;
+    GSession.AccessChanged;
   end;
 end;
 
-class function TAtlasTrackerShellMyIssues.Session: TAtlasIdeIssues;
+class function TAtlasTrackerShellMyIssues.Session: IAtlasIssuesSession;
 begin
-  Result := GIssues;
+  Result := GSession;
 end;
 
 class function TAtlasTrackerShellMyIssues.Trackers: TArray<TAtlasTrackerTarget>;
@@ -256,12 +247,12 @@ var
   mActive: TAtlasTrackerTarget;
 begin
   Result := nil;
-  if GIssues = nil then
+  if GSession = nil then
   begin
     Exit;
   end;
-  Result := GIssues.Services.LinkTargets;
-  if GIssues.Commands.CodeTarget(mActive) then
+  Result := GSession.LinkTargets;
+  if GSession.CodeTarget(mActive) then
   begin
     Result := Result + [mActive];
   end;
@@ -269,15 +260,15 @@ end;
 
 class function TAtlasTrackerShellMyIssues.CacheFolder: string;
 begin
-  Result := TAtlasIdeIssuesTargets.IssuesFolder;
+  Result := TAtlasIssuesSession.CacheFolder;
 end;
 
 class procedure TAtlasTrackerShellMyIssues.TokenEntered;
 begin
   AccessChanged;
-  if GIssues <> nil then
+  if GSession <> nil then
   begin
-    GIssues.QueryNow;
+    GSession.QueryNow;
   end
   else
   begin

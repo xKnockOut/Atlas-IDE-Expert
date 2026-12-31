@@ -13,7 +13,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
@@ -21,9 +20,7 @@ type
   TAtlasTrackerShellQueryAssist = class
   private
     /// <summary>Gemeinsame Hilfe; nil ohne Zugang.</summary>
-    class var FAssist: TAtlasIdeQueryAssist;
-    /// <summary>Hält FAssist.</summary>
-    class var FAssistRef: IAtlasQueryAssist;
+    class var FAssist: IAtlasQueryAssistSource;
     /// <summary>Haken der Hilfe über AAccess.</summary>
     class function Hooks(const AAccess: IAtlasTrackerAccess): TAtlasQueryAssistHooks; static;
   public
@@ -42,7 +39,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci;
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Providers.QueryAssist;
 
 { TAtlasTrackerShellQueryAssist }
 
@@ -71,17 +69,19 @@ begin
     FAssist.Stop;
   end;
   FAssist := nil;
-  FAssistRef := nil;
   if AAccess <> nil then
   begin
-    FAssist := TAtlasIdeQueryAssist.Create(Hooks(AAccess));
-    FAssistRef := FAssist;
+    FAssist := TAtlasQueryAssistSource.Create(Hooks(AAccess));
   end;
 end;
 
 class function TAtlasTrackerShellQueryAssist.Current: IAtlasQueryAssist;
 begin
-  Result := TAtlasIdeQueryAssist.Offered(FAssistRef);
+  Result := nil;
+  if FAssist <> nil then
+  begin
+    Result := FAssist.Offered;
+  end;
 end;
 
 class function TAtlasTrackerShellQueryAssist.TargetOf(const AConnections: TArray<TAtlasTrackerConnection>;

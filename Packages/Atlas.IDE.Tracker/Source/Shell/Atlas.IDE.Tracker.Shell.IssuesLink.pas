@@ -12,7 +12,7 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
   /// <summary>Haken über Sitzung und Zugang.</summary>
@@ -21,14 +21,14 @@ type
     /// <summary>Zugang zum Tracker; der Transport liest ihn im Hintergrund.</summary>
     class var FAccess: IAtlasTrackerAccess;
     /// <summary>„Meine Issues“; nil, solange der Teil nicht läuft.</summary>
-    class var FSession: TAtlasIdeIssues;
+    class var FSession: IAtlasIssuesSession;
   public
     /// <summary>Setzt den Zugang; nil löst ihn.</summary>
     class procedure UseAccess(const AAccess: IAtlasTrackerAccess); static;
     /// <summary>Setzt die laufende Sitzung; nil, bevor sie frei wird.</summary>
-    class procedure UseSession(ASession: TAtlasIdeIssues); static;
+    class procedure UseSession(const ASession: IAtlasIssuesSession); static;
     /// <summary>„Meine Issues“; nil, solange der Teil nicht läuft.</summary>
-    class function Session: TAtlasIdeIssues; static;
+    class function Session: IAtlasIssuesSession; static;
     /// <summary>Tracker des aktiven Projekts; False ohne.</summary>
     class function Target(out ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>Anbieter AName; nil, wenn es ihn nicht gibt.</summary>
@@ -47,7 +47,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.TrackerAccess;
+  Atlas.IDE.Tracker.Issues.Providers.TrackerAccess;
 
 { TAtlasTrackerShellLink }
 
@@ -56,12 +56,12 @@ begin
   FAccess := AAccess;
 end;
 
-class procedure TAtlasTrackerShellLink.UseSession(ASession: TAtlasIdeIssues);
+class procedure TAtlasTrackerShellLink.UseSession(const ASession: IAtlasIssuesSession);
 begin
   FSession := ASession;
 end;
 
-class function TAtlasTrackerShellLink.Session: TAtlasIdeIssues;
+class function TAtlasTrackerShellLink.Session: IAtlasIssuesSession;
 begin
   Result := FSession;
 end;
@@ -69,7 +69,7 @@ end;
 class function TAtlasTrackerShellLink.Target(out ATarget: TAtlasTrackerTarget): Boolean;
 begin
   ATarget := TAtlasTrackerTarget.Create('', '', '', '');
-  Result := (FSession <> nil) and FSession.Commands.CodeTarget(ATarget);
+  Result := (FSession <> nil) and FSession.CodeTarget(ATarget);
 end;
 
 class function TAtlasTrackerShellLink.Provider(AName: string): IAtlasTrackerProvider;

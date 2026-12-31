@@ -61,7 +61,8 @@ end;
 
 procedure THostTests.Pump(AMs: Integer);
 begin
-  // Die Bedingung wird nie wahr: TTestWait fragt sie bis zum Ablauf ab, jede Abfrage lässt den Timer des Prüflings laufen.
+  // Die Bedingung wird nie wahr: TTestWait fragt sie bis zum Ablauf ab, jede Abfrage lässt den Timer des Prüflings
+  // laufen.
   TTestWait.Reached(
     function: Boolean
     begin

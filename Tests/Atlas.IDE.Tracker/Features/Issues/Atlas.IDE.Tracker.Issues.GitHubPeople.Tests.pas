@@ -85,7 +85,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.History,
-  Atlas.IDE.Tracker.Issues.GitHubBoards,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubBoards,
   Atlas.IDE.Tracker.Issues.Internals.GitHubMentions,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory,

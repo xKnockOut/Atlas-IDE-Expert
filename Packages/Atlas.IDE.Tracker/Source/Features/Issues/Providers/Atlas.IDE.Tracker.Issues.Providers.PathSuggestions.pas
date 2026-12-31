@@ -30,7 +30,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.PathSuggestions;
+  Atlas.IDE.Tracker.Issues.Internals.PathSuggestions;
 
 { TAtlasTrackerPathSuggester }
 

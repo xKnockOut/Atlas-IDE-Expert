@@ -8,7 +8,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.AvatarLoad.TestSupport;
+  Atlas.IDE.Tracker.Issues.Providers.AvatarLoad.TestSupport;
 
 type
   /// <summary>Tests von TAtlasTrackerShellAvatars mit nachgestelltem Netz und ohne Ordner.</summary>

@@ -1,7 +1,7 @@
 ﻿/// <summary>Was der Vertrag „Notiz an ein Issue weitergeben“ (Base) vom Tracker braucht.</summary>
 /// <remarks>
 /// Notiz an ein Issue weitergeben (#3336): was der Vertrag Atlas.IDE.Base.Foundation.IssueHandoff vom Tracker braucht.
-/// Umgesetzt in Atlas.IDE.Tracker.Issues.IssueHandoff, für Base erfüllt von
+/// Umgesetzt in Atlas.IDE.Tracker.Issues.Internals.IssueHandoff, für Base erfüllt von
 /// Atlas.IDE.Tracker.Adapters.IssueHandoff.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.IssueHandoff;
 

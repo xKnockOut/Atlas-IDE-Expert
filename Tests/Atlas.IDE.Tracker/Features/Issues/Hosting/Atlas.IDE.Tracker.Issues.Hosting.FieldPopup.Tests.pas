@@ -167,14 +167,13 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
-  Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
+  Atlas.IDE.Tracker.Issues.Internals.IssueFields.TestSupport;
 
 type
   /// <summary>Zugriff auf die Tasten- und Mausereignisse der Steuerelemente.</summary>

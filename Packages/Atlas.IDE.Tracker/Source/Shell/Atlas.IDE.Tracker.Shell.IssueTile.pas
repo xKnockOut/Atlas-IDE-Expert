@@ -31,7 +31,6 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Shell.IssuesLink;
 
 const
@@ -45,7 +44,7 @@ var
   mBoard: IAtlasWelcomeBoard;
 begin
   Result := (TAtlasTrackerShellLink.Session <> nil) and TAtlasSettings.Current.WelcomePage and
-    TAtlasIdeIssuesTargets.Active and
+    TAtlasTrackerShellLink.Session.Tiles.IssuesActive and
     TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasWelcomeBoard, mBoard);
 end;
 
@@ -56,7 +55,7 @@ end;
 
 class function TAtlasTrackerShellIssueTile.FilterTag(ATarget: TAtlasTrackerTarget; ATag: TAtlasIssueTag): Boolean;
 begin
-  Result := Shown and TAtlasTrackerShellLink.Session.Tools.FilterTag(ATarget, ATag);
+  Result := Shown and TAtlasTrackerShellLink.Session.Commands.FilterTag(ATarget, ATag);
   if Result then
   begin
     Open;

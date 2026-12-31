@@ -2,7 +2,7 @@
 /// </summary>
 /// <remarks>Die Kennung liest TAtlasTrackerNaming.KeyOfBranch wie beim aktiven Issue; Titel und Zustand liefert der
 /// Aufrufer (Liste „Meine Issues“, Zwischenspeicher der Vorschau). Umgesetzt für Base in
-/// Atlas.IDE.Tracker.Issues.IssueWorkStatus.</remarks>
+/// Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.BranchIssues;
 
 interface

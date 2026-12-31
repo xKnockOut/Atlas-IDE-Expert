@@ -56,8 +56,8 @@
 ///   geht nicht hinaus, auch wenn die Rechte erst nach dem Öffnen eintreffen. „Senden“ bleibt frei: Ist nichts mehr
 ///   zu schreiben, endet das Issue ohne Schreiben. Ein nicht gesendeter Kommentar bleibt im Entwurf.
 /// Was der Dialog zeigt und sperrt, entscheidet Hosting.EndDialog.Choices ohne Fenster (#4382); Änderung,
-/// Abschluss und Fehlertexte kommen über IAtlasEndRules aus dem Root; die Zusammenfassung nach dem Beenden
-/// bildet der Root.</remarks>
+/// Abschluss und Fehlertexte kommen über IAtlasEndRules aus dem Feature; die Zusammenfassung nach dem Beenden
+/// bildet das Feature.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
 
 interface

@@ -8,7 +8,7 @@ unit Atlas.IDE.Tracker.Shell.TrackerProviders;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   /// <summary>Legt die Anbieter des Issue-Trackers an.</summary>
@@ -24,7 +24,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
-  Atlas.IDE.Tracker.Issues.CommentDefaults,
+  Atlas.IDE.Tracker.Issues.Providers.CommentDefaults,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 

@@ -76,7 +76,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.TestSupport;
 

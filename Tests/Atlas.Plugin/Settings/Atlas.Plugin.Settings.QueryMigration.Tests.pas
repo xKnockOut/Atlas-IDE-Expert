@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.QueryMigration,
-  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Internals.Queries,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.TestSupport;

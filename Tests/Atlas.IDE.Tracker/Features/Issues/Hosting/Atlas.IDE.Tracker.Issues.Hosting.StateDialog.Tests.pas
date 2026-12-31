@@ -44,7 +44,7 @@ uses
   Vcl.Forms,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,

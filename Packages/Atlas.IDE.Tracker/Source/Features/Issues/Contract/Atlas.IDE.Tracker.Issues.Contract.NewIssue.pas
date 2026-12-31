@@ -1,8 +1,9 @@
 ﻿/// <summary>Vertrag von „Issue anlegen“ zwischen Steuerung, Logik und IDE, ohne VCL: Vorschlag, Listen, Entwurf,
 /// Ergebnis, Dialog.</summary>
 /// <remarks>
-/// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue), Logik
-/// (Atlas.IDE.Tracker.Issues.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem Editor,
+/// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue), Logik
+/// (Atlas.IDE.Tracker.Issues.Internals.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem
+/// Editor,
 /// Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und der
 /// Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne
 /// Fenster still).</remarks>

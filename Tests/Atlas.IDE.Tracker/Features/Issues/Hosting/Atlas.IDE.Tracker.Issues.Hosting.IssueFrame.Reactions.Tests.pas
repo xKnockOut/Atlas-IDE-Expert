@@ -147,8 +147,8 @@ uses
   Winapi.Windows,
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.IssueViewRules,
-  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules,
+  Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.ChipBar.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport;

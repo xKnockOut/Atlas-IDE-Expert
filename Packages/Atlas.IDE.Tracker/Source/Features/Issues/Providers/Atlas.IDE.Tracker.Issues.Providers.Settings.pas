@@ -40,7 +40,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Settings;
+  Atlas.IDE.Tracker.Issues.Internals.Settings;
 
 { TAtlasIssuesSettingsAccess }
 

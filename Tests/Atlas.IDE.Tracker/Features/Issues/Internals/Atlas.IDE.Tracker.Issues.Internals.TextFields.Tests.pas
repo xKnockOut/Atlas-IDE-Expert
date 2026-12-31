@@ -57,12 +57,11 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.TextFields,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.YouTrackTextFields;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackTextFields;
 
 const
   /// <summary>Issue mit zwei Textfeldern, einem leeren und einem Auswahlfeld.</summary>

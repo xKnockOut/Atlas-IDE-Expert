@@ -59,7 +59,7 @@ begin
 end;
 
 /// <summary>Gehört die mitgetragene Einstellung AName der Willkommensseite? Testergebnisse, Sprint und Versionen
-/// liest nur der Tracker (Atlas.IDE.Tracker.Issues.Settings).</summary>
+/// liest nur der Tracker (Atlas.IDE.Tracker.Issues.Internals.Settings).</summary>
 function IsOwn(const AName: string): Boolean;
 begin
   Result := (AName = 'WhatsNewSeen') or (StartsStr('WelcomePage', AName) and

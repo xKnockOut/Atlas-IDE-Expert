@@ -1,7 +1,7 @@
 ﻿/// <summary>Was der Vertrag „Abfragen des Issue-Trackers“ (Base) vom Tracker braucht.</summary>
 /// <remarks>
 /// Abfragen für eigene Kacheln der Willkommensseite (#3807): was der Vertrag Atlas.IDE.Base.Foundation.IssueQueries
-/// vom Tracker braucht. Umgesetzt in Atlas.IDE.Tracker.Issues.IssueQueries, für Base erfüllt von
+/// vom Tracker braucht. Umgesetzt in Atlas.IDE.Tracker.Issues.Internals.IssueQueries, für Base erfüllt von
 /// Atlas.IDE.Tracker.Adapters.IssueQueries.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.IssueQueries;
 

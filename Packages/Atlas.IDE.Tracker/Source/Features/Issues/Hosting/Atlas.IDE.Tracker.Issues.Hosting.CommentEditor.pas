@@ -27,7 +27,7 @@
 /// Die Liste (TAtlasCommentSuggestList, Benutzer mit Bild bzw. Initialen, #2455)
 /// liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten wird; das
 /// Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
-/// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules, Root),
+/// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules),
 /// die setzt, wer das Feld anlegt; Tasten, Formatieren und Textbausteine führt
 /// TAtlasCommentCommands aus.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
@@ -46,7 +46,6 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
-  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,

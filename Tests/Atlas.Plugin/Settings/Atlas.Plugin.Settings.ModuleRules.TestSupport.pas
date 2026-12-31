@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Search.UnitSearch.Hosting.Settings,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
-  Atlas.IDE.Tracker.Issues.Settings,
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Shell.Settings,

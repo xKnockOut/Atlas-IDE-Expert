@@ -56,10 +56,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Internals.Connections,
+  Atlas.IDE.Tracker.Issues.Internals.QueryTest,
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.Workflow;
 
 const
   // Protokoll: anonym, nur Anbieter, Zustand und Anzahl.

@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen des Dialogs „Issue anlegen“ ohne Fenster: Ziel, Vorlage, Entwurf, Adresse und was vor dem
 /// Senden fehlt.</summary>
 /// <remarks>Der Dialog (Hosting.NewIssueDialog) liest seine Felder, fragt hier und zeigt die Antwort (#4382). Wie eine
-/// Vorlage gelesen und der Text gebaut wird, entscheidet weiter der Root über IAtlasNewIssueRules.</remarks>
+/// Vorlage gelesen und der Text gebaut wird, entscheidet weiter das Feature über IAtlasNewIssueRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices;
 
 interface

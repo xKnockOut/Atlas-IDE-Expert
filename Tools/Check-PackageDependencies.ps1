@@ -520,8 +520,8 @@ $PluginLock = @(
         Folder  = 'Packages/Atlas.IDE.Tracker'
         Home    = 'TAtlasMessageSink.Say in Atlas.Plugin.Notifications.MessageSink'
         Allowed = @{
-            'Atlas.IDE.Tracker.Issues.IssuesLink:TAtlasIssuesLink.Report'      = 'meldet nur, solange der Kontext lebt (Keep)'
-            'Atlas.IDE.Tracker.Issues.IdeLinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
+            'Atlas.IDE.Tracker.Issues.Internals.IssuesLink:TAtlasIssuesLink.Report'      = 'meldet nur, solange der Kontext lebt (Keep)'
+            'Atlas.IDE.Tracker.Issues.Internals.IdeLinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
         }
     }
     [pscustomobject]@{

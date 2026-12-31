@@ -4,7 +4,7 @@
 /// Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche (#765, #1443): was
 /// die Kachel auslöst (IAtlasIssuesSource), die Aktionen an einer Zeile und die
 /// Regeln, die die Ansicht zum Zeichnen braucht (IAtlasMyIssuesRules, #3093). Die
-/// Quelle setzt Atlas.IDE.Tracker.Issues.IdeMyIssues um, gezeichnet wird in
+/// Quelle setzt Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues um, gezeichnet wird in
 /// Atlas.IDE.Tracker.Issues.Hosting.MyIssues.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
@@ -28,7 +28,7 @@ type
   TAtlasIssueAction = (Continue, Dismiss, Reason, Review, Star);
   {$SCOPEDENUMS OFF}
 
-  /// <summary>Regeln für die Ansicht „Meine Issues“, berechnet im Root.</summary>
+  /// <summary>Regeln für die Ansicht „Meine Issues“, berechnet im Feature.</summary>
   IAtlasMyIssuesRules = interface
     ['{7E2A5C93-4B1D-4F86-9C3A-1D8B6E40F27C}']
     /// <summary>Zeile AIssue bietet „Prüfen …“ statt „Beginnen“ (#2126).</summary>

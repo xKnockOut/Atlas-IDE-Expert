@@ -83,11 +83,10 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.StdCtrls,
-  Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.Contract.Development,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 function Root: string;
 begin

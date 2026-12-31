@@ -241,7 +241,7 @@ uses
   System.TypInfo,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.Tests.Files;
 
 { TNotFoundTransport }

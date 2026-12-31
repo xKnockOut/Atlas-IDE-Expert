@@ -4,7 +4,7 @@
 /// Hinweise zu einem Fehlerbericht im Dialog „Issue anlegen“ (#2646): Der Dialog gibt, was gerade in den Feldern steht
 /// (TAtlasNewIssueHintInput), an IAtlasNewIssueHintRules und zeigt die Hinweise mit ihren Knöpfen; ein Knopf liefert
 /// dieselbe Eingabe mit geändertem Text zurück. Die Prüfungen selbst stehen in Atlas.Text.IssueDraft.BugCheck, die
-/// Logik dazwischen in Atlas.IDE.Tracker.Issues.NewIssueHints. Hinweise sperren nie etwas.</remarks>
+/// Logik dazwischen in Atlas.IDE.Tracker.Issues.Internals.NewIssueHints. Hinweise sperren nie etwas.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.NewIssueHints;
 
 interface

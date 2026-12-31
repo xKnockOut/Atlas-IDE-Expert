@@ -31,9 +31,8 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Internals.SprintStart,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 function NowUtc: TDateTime;

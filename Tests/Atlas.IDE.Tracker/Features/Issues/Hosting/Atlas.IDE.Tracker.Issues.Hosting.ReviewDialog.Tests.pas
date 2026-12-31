@@ -83,8 +83,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Review,
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Review,
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.Review,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;

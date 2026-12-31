@@ -31,8 +31,8 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Access,
-  Atlas.Plugin.Commands.Contract;
+  Atlas.Plugin.Commands.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   TAtlasTrackerParts = class
@@ -73,8 +73,6 @@ uses
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -87,7 +85,8 @@ uses
   Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues,
-  Atlas.IDE.Tracker.Issues.Providers.Settings;
+  Atlas.IDE.Tracker.Issues.Providers.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 var
   GScope: IAtlasModuleScope;
@@ -98,7 +97,7 @@ var
 
 { „Meine Issues“ }
 
-function ActiveIssues: TAtlasIdeIssues;
+function ActiveIssues: IAtlasIssuesSession;
 begin
   Result := TAtlasTrackerShellMyIssues.Session;
 end;
@@ -109,10 +108,10 @@ begin
 end;
 
 /// <summary>„Meine Issues“, solange es läuft; nil sonst.</summary>
-function IssuesSession: TFunc<TAtlasIdeIssues>;
+function IssuesSession: TFunc<IAtlasIssuesSession>;
 begin
   Result :=
-    function: TAtlasIdeIssues
+    function: IAtlasIssuesSession
     begin
       Result := TAtlasTrackerShellMyIssues.Session;
     end;
@@ -204,7 +203,7 @@ procedure EnterCredentials;
 begin
   if SessionAvailable then
   begin
-    ActiveIssues.Query.EnterCredentialsForActive;
+    ActiveIssues.Commands.EnterCredentials;
   end;
 end;
 
@@ -215,9 +214,9 @@ end;
 
 procedure CreateIssueNow;
 begin
-  if SessionAvailable and TAtlasIdeNewIssue.Enabled then
+  if SessionAvailable and ActiveIssues.Commands.CanCreateIssue then
   begin
-    TAtlasIdeNewIssue.FromEditor;
+    ActiveIssues.Commands.CreateIssue;
   end;
 end;
 
@@ -229,7 +228,7 @@ end;
 
 function CreateIssueVisible: Boolean;
 begin
-  Result := SessionAvailable and TAtlasIdeNewIssue.Enabled;
+  Result := SessionAvailable and ActiveIssues.Commands.CanCreateIssue;
 end;
 
 function CreateIssueKey: Integer;
@@ -267,7 +266,7 @@ procedure ShowTimeOpen;
 begin
   if SessionAvailable then
   begin
-    ActiveIssues.Services.Tracking.ShowTimeOpen;
+    ActiveIssues.Commands.ShowTimeOpen;
   end;
 end;
 
@@ -278,9 +277,9 @@ end;
 
 procedure ShowBoard;
 begin
-  if SessionAvailable and (ActiveIssues.Services.Board <> nil) then
+  if SessionAvailable then
   begin
-    ActiveIssues.Services.Board.Show;
+    ActiveIssues.Commands.ShowBoard;
   end;
 end;
 
@@ -291,9 +290,9 @@ end;
 
 procedure ShowFlowMap;
 begin
-  if SessionAvailable and (ActiveIssues.Services.FlowMap <> nil) then
+  if SessionAvailable then
   begin
-    ActiveIssues.Services.FlowMap.Show;
+    ActiveIssues.Commands.ShowFlowMap;
   end;
 end;
 
@@ -473,7 +472,7 @@ begin
   Result := nil;
   if SessionAvailable then
   begin
-    Result := TAtlasTrackerAdapters.PaletteSource(ActiveIssues);
+    Result := TAtlasTrackerAdapters.PaletteSource(ActiveIssues.PaletteSearch);
   end;
 end;
 
