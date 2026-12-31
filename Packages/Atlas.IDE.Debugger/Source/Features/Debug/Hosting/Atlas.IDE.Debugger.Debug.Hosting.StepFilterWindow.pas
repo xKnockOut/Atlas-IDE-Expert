@@ -92,31 +92,22 @@ end;
 
 class function TAtlasIdeDebugStepFilterWindow.Visible: Boolean;
 begin
-  Result := (Dock <> nil) and Dock.Visible;
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.Hide;
 begin
-  if Dock <> nil then
-  begin
-    Dock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Dock <> nil then
-  begin
-    Dock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.ApplyTheme;
 begin
-  if Dock <> nil then
-  begin
-    Dock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.Release;

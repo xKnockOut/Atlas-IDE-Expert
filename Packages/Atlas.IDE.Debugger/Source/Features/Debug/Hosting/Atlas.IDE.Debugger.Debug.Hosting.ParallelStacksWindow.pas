@@ -93,31 +93,22 @@ end;
 
 class function TAtlasIdeDebugParallelStacksWindow.Visible: Boolean;
 begin
-  Result := (Dock <> nil) and Dock.Visible;
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.Hide;
 begin
-  if Dock <> nil then
-  begin
-    Dock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Dock <> nil then
-  begin
-    Dock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.ApplyTheme;
 begin
-  if Dock <> nil then
-  begin
-    Dock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.Release;

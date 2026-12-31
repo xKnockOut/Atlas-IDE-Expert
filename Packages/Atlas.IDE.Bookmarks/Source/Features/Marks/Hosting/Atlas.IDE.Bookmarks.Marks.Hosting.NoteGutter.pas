@@ -49,8 +49,8 @@ begin
   // Notizblatt mit umgeknickter Ecke und zwei Textzeilen, im Akzent.
   mFold := Max(2, AIcon.Width div cFoldShareOf);
   mLine := TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetLineMix);
-  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(AIcon.Left, AIcon.Top), TPoint.Create(AIcon.Right - mFold, AIcon.Top),
-    TPoint.Create(AIcon.Right, AIcon.Top + mFold), TPoint.Create(AIcon.Right, AIcon.Bottom),
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(AIcon.Left, AIcon.Top),
+    TPoint.Create(AIcon.Right - mFold, AIcon.Top), TPoint.Create(AIcon.Right, AIcon.Top + mFold), TPoint.Create(AIcon.Right, AIcon.Bottom),
     TPoint.Create(AIcon.Left, AIcon.Bottom)), TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetFillMix), mLine);
   ACanvas.Lines(TArray<TPoint>.Create(TPoint.Create(AIcon.Right - mFold, AIcon.Top),
     TPoint.Create(AIcon.Right - mFold, AIcon.Top + mFold), TPoint.Create(AIcon.Right, AIcon.Top + mFold)), mLine);

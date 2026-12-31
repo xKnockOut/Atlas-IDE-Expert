@@ -37,6 +37,9 @@ type
     /// <summary>Ohne Form gibt es nichts anzudocken und keine neue Form.</summary>
     [Test]
     procedure WithoutFormDockingDoesNothing;
+    /// <summary>Die Fassungen für „falls es ein Fenster gibt“ nehmen nil an.</summary>
+    [Test]
+    procedure CallsWithoutDockDoNothing;
     [Test]
     procedure HideKeepsTheFrame;
     [Test]
@@ -141,6 +144,14 @@ begin
   Assert.IsNull(FDock.Form);
   Assert.IsFalse(FDock.Show(mCreated));
   Assert.IsFalse(mCreated);
+end;
+
+procedure TAtlasFrameDockTests.CallsWithoutDockDoNothing;
+begin
+  TAtlasFrameDock.HideIfAny(nil);
+  TAtlasFrameDock.DockIfAny(nil, TAtlasActivitySide.Right);
+  TAtlasFrameDock.ThemeIfAny(nil);
+  Assert.IsFalse(TAtlasFrameDock.IsShown(nil));
 end;
 
 procedure TAtlasFrameDockTests.HideKeepsTheFrame;

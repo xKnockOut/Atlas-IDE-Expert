@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Seitenfenster „Ereignisprotokoll“ mit TAtlasDebugEventLogFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Seitenfenster „Ereignisprotokoll“ (#580): verankerbar wie der
-/// Exception-Verlauf über TAtlasIdeDockWindow, Inhalt
+/// Exception-Verlauf über TAtlasFrameDock, Inhalt
 /// TAtlasDebugEventLogFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame
 /// meldet einen neuen Frame, damit TAtlasIdeDebugEventLog ihn verdrahtet und
 /// füllt.</remarks>
@@ -92,31 +92,22 @@ end;
 
 class function TAtlasIdeDebugEventLogWindow.Visible: Boolean;
 begin
-  Result := (Dock <> nil) and Dock.Visible;
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.Hide;
 begin
-  if Dock <> nil then
-  begin
-    Dock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Dock <> nil then
-  begin
-    Dock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.ApplyTheme;
 begin
-  if Dock <> nil then
-  begin
-    Dock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.Release;

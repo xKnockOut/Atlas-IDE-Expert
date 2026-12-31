@@ -92,31 +92,22 @@ end;
 
 class function TAtlasIdeDebugMemoryWindow.Visible: Boolean;
 begin
-  Result := (Dock <> nil) and Dock.Visible;
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.Hide;
 begin
-  if Dock <> nil then
-  begin
-    Dock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Dock <> nil then
-  begin
-    Dock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.ApplyTheme;
 begin
-  if Dock <> nil then
-  begin
-    Dock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.Release;

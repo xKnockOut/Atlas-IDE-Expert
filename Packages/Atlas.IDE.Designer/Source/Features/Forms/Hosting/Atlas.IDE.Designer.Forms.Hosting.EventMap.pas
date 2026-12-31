@@ -220,7 +220,7 @@ end;
 
 procedure TAtlasIdeEventMap.Follow;
 begin
-  if (Host = nil) or not Host.Visible then
+  if not TAtlasFrameDock.IsShown(Host) then
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen.
@@ -542,7 +542,7 @@ end;
 
 class function TAtlasIdeEventMap.IsShown: Boolean;
 begin
-  Result := (Host <> nil) and Host.Visible;
+  Result := TAtlasFrameDock.IsShown(Host);
 end;
 
 procedure TAtlasIdeEventMap.HideWindow;
@@ -557,10 +557,7 @@ end;
 
 class procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Host <> nil then
-  begin
-    Host.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Host, ASide);
 end;
 
 procedure TAtlasIdeEventMap.ApplyTheme;

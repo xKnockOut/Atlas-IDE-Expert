@@ -58,6 +58,14 @@ type
     procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>IDE-Thema und Symbol neu setzen (nach einem Themenwechsel).</summary>
     procedure ApplyTheme;
+    /// <summary>Wie Visible; ohne ADock False.</summary>
+    class function IsShown(ADock: TAtlasFrameDock): Boolean; static;
+    /// <summary>Wie Hide; nichts ohne ADock.</summary>
+    class procedure HideIfAny(ADock: TAtlasFrameDock); static;
+    /// <summary>Wie DockTo; nichts ohne ADock.</summary>
+    class procedure DockIfAny(ADock: TAtlasFrameDock; ASide: TAtlasActivitySide); static;
+    /// <summary>Wie ApplyTheme; nichts ohne ADock.</summary>
+    class procedure ThemeIfAny(ADock: TAtlasFrameDock); static;
     /// <summary>Fenster, wie die IDE es sieht (für Tests).</summary>
     [TestSeam]
     property Dock: INTACustomDockableForm read FDock;
@@ -296,6 +304,35 @@ begin
     TAtlasIdeDockWindow.ApplyIdeTheme(FHost.Frame);
   end;
   TAtlasIdeDockWindow.UpdateIcon(FHost);
+end;
+
+class function TAtlasFrameDock.IsShown(ADock: TAtlasFrameDock): Boolean;
+begin
+  Result := (ADock <> nil) and ADock.Visible;
+end;
+
+class procedure TAtlasFrameDock.HideIfAny(ADock: TAtlasFrameDock);
+begin
+  if ADock <> nil then
+  begin
+    ADock.Hide;
+  end;
+end;
+
+class procedure TAtlasFrameDock.DockIfAny(ADock: TAtlasFrameDock; ASide: TAtlasActivitySide);
+begin
+  if ADock <> nil then
+  begin
+    ADock.DockTo(ASide);
+  end;
+end;
+
+class procedure TAtlasFrameDock.ThemeIfAny(ADock: TAtlasFrameDock);
+begin
+  if ADock <> nil then
+  begin
+    ADock.ApplyTheme;
+  end;
 end;
 
 end.

@@ -1,8 +1,7 @@
 ﻿/// <summary>Gemeinsamer Gastgeber für andockbare Fenster des Debuggers.</summary>
 /// <remarks>Verankerbar über TAtlasFrameDock, das erst Show oder Prepare anlegt: So setzt der Besitzer vorher OnFrame.
-/// Inhalt ein Frame der übergebenen Klasse,
-/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn
-/// verdrahtet und füllt. Ein Objekt je Fenster; Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt
+/// Inhalt ein Frame der übergebenen Klasse, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen
+/// neuen Frame, damit die IDE-Schicht ihn verdrahtet und füllt. Ein Objekt je Fenster; Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt
 /// einer weiteren Kopie der Fenster-Units.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.DockPanel;
 
@@ -104,23 +103,17 @@ end;
 
 function TAtlasIdeDebugDockPanel.Visible: Boolean;
 begin
-  Result := (FDock <> nil) and FDock.Visible;
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
 procedure TAtlasIdeDebugDockPanel.Hide;
 begin
-  if FDock <> nil then
-  begin
-    FDock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(FDock);
 end;
 
 procedure TAtlasIdeDebugDockPanel.ApplyTheme;
 begin
-  if FDock <> nil then
-  begin
-    FDock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 procedure TAtlasIdeDebugDockPanel.Prepare;

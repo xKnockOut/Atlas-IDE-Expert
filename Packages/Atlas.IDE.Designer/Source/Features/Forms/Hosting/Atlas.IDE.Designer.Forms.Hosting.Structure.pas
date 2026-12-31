@@ -495,7 +495,7 @@ end;
 
 procedure TAtlasIdeStructure.Follow;
 begin
-  if (FDock = nil) or not FDock.Visible then
+  if not TAtlasFrameDock.IsShown(FDock) then
   begin
     // Nicht zu sehen: ruhen, bis der Baum wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen. Ein vorgemerktes
@@ -807,7 +807,7 @@ end;
 
 function TAtlasIdeStructure.IsShown: Boolean;
 begin
-  Result := (FDock <> nil) and FDock.Visible;
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
 procedure TAtlasIdeStructure.HideWindow;
@@ -820,18 +820,12 @@ end;
 
 procedure TAtlasIdeStructure.DockTo(ASide: TAtlasActivitySide);
 begin
-  if FDock <> nil then
-  begin
-    FDock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
 procedure TAtlasIdeStructure.ApplyTheme;
 begin
-  if FDock <> nil then
-  begin
-    FDock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
 end.

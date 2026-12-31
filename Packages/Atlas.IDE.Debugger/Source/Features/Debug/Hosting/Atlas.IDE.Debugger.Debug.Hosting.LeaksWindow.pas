@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Seitenfenster „Atlas-Lecks“ mit TAtlasDebugLeaksFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Seitenfenster „Atlas-Lecks“ (#1875): verankerbar wie die
-/// Lesezeichen (#622) über TAtlasIdeDockWindow, Inhalt TAtlasDebugLeaksFrame,
+/// Lesezeichen (#622) über TAtlasFrameDock, Inhalt TAtlasDebugLeaksFrame,
 /// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen
 /// Frame, damit TAtlasIdeDebugLeaks ihn verdrahtet und füllt.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow;
@@ -91,31 +91,22 @@ end;
 
 class function TAtlasIdeDebugLeaksWindow.Visible: Boolean;
 begin
-  Result := (Dock <> nil) and Dock.Visible;
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugLeaksWindow.Hide;
 begin
-  if Dock <> nil then
-  begin
-    Dock.Hide;
-  end;
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugLeaksWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  if Dock <> nil then
-  begin
-    Dock.DockTo(ASide);
-  end;
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugLeaksWindow.ApplyTheme;
 begin
-  if Dock <> nil then
-  begin
-    Dock.ApplyTheme;
-  end;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugLeaksWindow.Release;
