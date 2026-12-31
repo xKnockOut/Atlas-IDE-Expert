@@ -7,7 +7,7 @@ unit Atlas.IDE.Tests.Testing.PatchTexts;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.PatchCoverage;
+  Atlas.IDE.Tests.Testing.Internals.PatchCoverage;
 
 {$SCOPEDENUMS ON}
 

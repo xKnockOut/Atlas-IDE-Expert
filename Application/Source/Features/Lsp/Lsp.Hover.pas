@@ -9,7 +9,7 @@
 /// bekommen denselben Inhalt als Klartext (#175).
 ///
 /// Für den Atlas-Tooltip (#588) kommen Art, Herkunft, Fundort, Typverweise in der
-/// Deklaration und die Vererbungskette dazu (Lsp.HoverTypes). Ist die
+/// Deklaration und die Vererbungskette dazu (Lsp.Internals.HoverTypes). Ist die
 /// Datei nicht geöffnet, liest der Hover sie selbst: So fragt das Plugin einen
 /// angeklickten Typ über seinen Fundort ab.
 ///
@@ -174,8 +174,8 @@ uses
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Lsp.CompilerDirectives,
-  Lsp.KeywordReference,
+  Lsp.Internals.CompilerDirectives,
+  Lsp.Internals.KeywordReference,
   Lsp.Hover.Lookup,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Semantics.RequestCancellation,

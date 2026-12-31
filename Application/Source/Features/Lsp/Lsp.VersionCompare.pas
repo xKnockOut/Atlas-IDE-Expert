@@ -26,7 +26,7 @@
 ///   umbenannten Bezeichner, "oldName" auch bei renamed und bei anderen Parametern, "old" und "new": alle Zeilenblöcke
 ///   [von, bis, …] ab 1, "oldFrom"/"oldTo" und "newFrom"/"newTo": der Block, an dem man den Eintrag liest (bei einer
 ///   Routine der Rumpf)}]}; leere Texte, 0 und false fehlen.
-///   Mit "tree": true (#2055) stattdessen {"tree": alle Einträge beider Stände, siehe Lsp.VersionTree}.
+///   Mit "tree": true (#2055) stattdessen {"tree": alle Einträge beider Stände, siehe Lsp.Internals.VersionTree}.
 ///   Beide Formen stammen aus demselben Vergleich (TStructuredTree).
 /// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
@@ -66,7 +66,7 @@ uses
   Atlas.Common.History.StructuredTargets,
   Atlas.Common.History.StructuredTree,
   Atlas.Common.Localization.Texts,
-  Lsp.VersionTree;
+  Lsp.Internals.VersionTree;
 
 {$SCOPEDENUMS ON}
 

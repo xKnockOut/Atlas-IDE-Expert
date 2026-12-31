@@ -20,7 +20,7 @@
 /// der Selektor ein einziger Teil der Art value.
 ///   - expression: der ganze Ausdruck in einer Zeile, ohne Kommentare, Direktiven und inaktive Zweige; text ist
 ///     dasselbe, gekürzt auf TLspEnclosingConditions.cMaxText Zeichen.
-///   - safe, reason: Lsp.ConditionSafety, für den Teil samt allen Unterteilen.
+///   - safe, reason: Lsp.Internals.ConditionSafety, für den Teil samt allen Unterteilen.
 ///   - constant: ein Teil der Art value, dessen Wert schon im Quelltext steht (Literal, Konstante, Aufzählungswert,
 ///     Menge daraus, Typname).
 /// fullEval: Am Halt gilt {$B+}, alle Teile laufen.</remarks>
@@ -36,7 +36,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.ConditionSafety,
+  Lsp.Internals.ConditionSafety,
   Lsp.EnclosingConditions;
 
 type
@@ -375,7 +375,7 @@ var
   mIndex: Integer;
 begin
   mParts := nil;
-  // Aufrufe meldet hier Lsp.ConditionSafety, der Zerleger braucht keine Aufrufstellen.
+  // Aufrufe meldet hier Lsp.Internals.ConditionSafety, der Zerleger braucht keine Aufrufstellen.
   mSplitter := TLspEnclosingConditions.Create(FShared.Tree, FText, nil);
   try
     if ACandidate.Kind = 'case' then

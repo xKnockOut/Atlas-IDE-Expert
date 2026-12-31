@@ -1,6 +1,6 @@
 ﻿/// <summary>Stellt Tasten, Schattentext und Prüfungen des Schattentexts als IAtlasGhostRules bereit.</summary>
 /// <remarks>
-/// Stellt Tasten, Schattentext und Prüfungen aus Atlas.IDE.Editor.Typing.GhostKeys, .LearnedSuggestions und
+/// Stellt Tasten, Schattentext und Prüfungen aus Atlas.IDE.Editor.Typing.Internals.GhostKeys, .LearnedSuggestions und
 /// .SmartIndent als IAtlasGhostRules für den Editorteil bereit (#1890); die Composition reicht sie beim Anmelden an
 /// Atlas.IDE.Editor.Typing.Hosting.Ghost.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.Ghost;
@@ -34,8 +34,8 @@ implementation
 
 uses
   Atlas.IDE.Editor.Typing.Contract.Learned,
-  Atlas.IDE.Editor.Typing.GhostKeys,
-  Atlas.IDE.Editor.Typing.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Internals.GhostKeys,
+  Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.SmartIndent;
 
 type

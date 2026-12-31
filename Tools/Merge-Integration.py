@@ -59,10 +59,10 @@ ABGELEITET = [
     ('Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas', 'config'),
     ('Packages/Atlas.Common/Source/Configuration/Internals/Atlas.Common.Configuration.Internals.ScopeData.pas',
      'config'),
-    ('Application/Source/Features/Mcp/Mcp.DocsIndexData.pas', 'config'),
+    ('Application/Source/Features/Mcp/Internals/Mcp.Internals.DocsIndexData.pas', 'config'),
     ('docs/Regeln.md', 'rules'),
     ('docs/en/Rules.md', 'rules'),
-    ('Application/Source/Features/Rules/Rules.Catalog.Data*.pas', 'rules'),
+    ('Application/Source/Features/Rules/Rules.Internals.Catalog.Data*.pas', 'rules'),
     ('Tests/Atlas.Tests.dpr', 'tests'),
     ('Tests/Atlas.Tests.dproj', 'tests'),
     ('Tests/Atlas.Plugin.Tests.dpr', 'tests'),
@@ -338,7 +338,7 @@ def selbsttest():
             print(f'Kopien-Fall {nr}: {erhalten} Befunde statt {soll}')
             fehler += 1
     for pfad, soll in [('docs/Einstellungen.md', 'config'),
-                       ('Application/Source/Features/Rules/Rules.Catalog.Data.De.Architecture.pas', 'rules'),
+                       ('Application/Source/Features/Rules/Internals/Rules.Internals.Catalog.Data.De.Architecture.pas', 'rules'),
                        ('Tests/Atlas.Tests.dproj', 'tests'),
                        ('atlas-duplicates.json', 'duplicates'),
                        ('README.md', None)]:

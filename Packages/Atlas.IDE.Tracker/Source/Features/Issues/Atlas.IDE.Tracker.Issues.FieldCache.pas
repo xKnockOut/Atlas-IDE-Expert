@@ -57,7 +57,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Tracker.Issues.UserJson,
+  Atlas.IDE.Tracker.Issues.Internals.UserJson,
   Atlas.Text.Json;
 
 const

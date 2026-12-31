@@ -65,7 +65,7 @@ uses
   Atlas.Text.ConflictMarkers,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.IDE.VersionControl.Conflicts.Rows;
+  Atlas.IDE.VersionControl.Conflicts.Internals.Rows;
 
 /// <summary>Index von AFileName in AFiles (Groß/klein egal); -1 ohne.</summary>
 function IndexOfFile(const AFiles: TArray<TAtlasConflictFile>; const AFileName: string): Integer;

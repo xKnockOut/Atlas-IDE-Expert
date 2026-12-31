@@ -16,7 +16,7 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.UnitScans;
 
 type
@@ -106,7 +106,7 @@ uses
   System.SysUtils,
   Atlas.Text.TestRunFile,
   Atlas.Text.Uris,
-  Atlas.IDE.Tests.Testing.CaseMatch;
+  Atlas.IDE.Tests.Testing.Internals.CaseMatch;
 
 /// <summary>Schlüssel eines vollen Namens: Die Schreibweise zählt nicht.</summary>
 function KeyOf(const AFullName: string): string;

@@ -2,7 +2,7 @@
 /// <remarks>
 /// Testlisten (#2167) im Baum des Fensters „Atlas-Tests“, ohne VCL und Open
 /// Tools API: verbindet das Baummodell (Atlas.IDE.Tests.Testing.Explorer) mit den
-/// Listen (Atlas.IDE.Tests.Testing.Lists).
+/// Listen (Atlas.IDE.Tests.Testing.Internals.Lists).
 /// - Items: die Blätter des Baums als Einträge der Listen, mit dem Stand aus
 ///   den Läufen dieser Sitzung (fehlgeschlagen, nicht gelaufen, veraltet) und
 ///   dem Knoten.
@@ -19,7 +19,7 @@ interface
 uses
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Internals.Lists;
 
 type
   TAtlasTestListView = class

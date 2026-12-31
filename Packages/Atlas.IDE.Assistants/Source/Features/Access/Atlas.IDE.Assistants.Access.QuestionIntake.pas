@@ -2,9 +2,9 @@
 /// zurückgeben.</summary>
 /// <remarks>
 /// Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
-/// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms
-/// abgefragt, aufgelistet nur nach einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das
-/// Plugin
+/// Atlas.IDE.Assistants.Access.Internals.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell
+/// alle 100 ms abgefragt, aufgelistet nur nach einem Signal oder alle zwei Sekunden, wie die anderen Eingänge),
+/// übernimmt das Plugin
 /// eine Frage, meldet sie in der Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster
 /// „KI-Assistent fragt“. Weitere Fragen warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das
 /// Statusfeld zeigt „KI: n Fragen offen“, ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab,
@@ -19,11 +19,11 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Assistants.Access.Activity,
-  Atlas.IDE.Assistants.Access.InboxPace,
+  Atlas.IDE.Assistants.Access.Internals.InboxPace,
   Atlas.IDE.Assistants.Access.Contract.Questions,
-  Atlas.IDE.Assistants.Access.Questions,
+  Atlas.IDE.Assistants.Access.Internals.Questions,
   Atlas.IDE.Assistants.Access.Log,
-  Atlas.IDE.Assistants.Access.FolderSignal,
+  Atlas.IDE.Assistants.Access.Internals.FolderSignal,
   Atlas.IDE.Assistants.Access.Services;
 
 type
@@ -93,7 +93,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.IDE.Assistants.Access.Inbox,
+  Atlas.IDE.Assistants.Access.Internals.Inbox,
   Atlas.IDE.Assistants.Access.HeldOffers,
   Atlas.IDE.Assistants.Access.Texts,
   Atlas.IDE.Assistants.Access.Contract.Log,

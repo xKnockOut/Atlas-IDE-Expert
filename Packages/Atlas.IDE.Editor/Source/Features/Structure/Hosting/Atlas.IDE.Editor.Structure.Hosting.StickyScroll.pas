@@ -1,7 +1,7 @@
 ﻿/// <summary>Mitlaufender Kopf im Editor: Gliederung, Zeichnen, Maus und Sprünge.</summary>
 /// <remarks>
 /// Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
-/// stehen, rechnet Atlas.IDE.Editor.Structure.StickyBlocks; hier bleiben Gliederung,
+/// stehen, rechnet Atlas.IDE.Editor.Structure.Internals.StickyBlocks; hier bleiben Gliederung,
 /// Zeichnen und Klick.
 /// - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
 ///   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und

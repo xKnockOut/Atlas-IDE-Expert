@@ -11,7 +11,7 @@ interface
 uses
   Atlas.Text.TestResults,
   Atlas.Text.TestRunFile,
-  Atlas.IDE.Tests.Testing.Log;
+  Atlas.IDE.Tests.Testing.Internals.Log;
 
 type
   /// <summary>Fundstelle eines Tests: Datei und Zeile (0-basiert; -1 ohne).</summary>

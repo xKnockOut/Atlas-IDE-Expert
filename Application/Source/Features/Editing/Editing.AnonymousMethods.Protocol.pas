@@ -26,7 +26,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.AnonymousMethods,
+  Editing.Internals.AnonymousMethods,
   Atlas.Common.Semantics.References;
 
 type
@@ -69,8 +69,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Pascal.RoutineBody,
-  Editing.NestedRoutines,
-  Editing.PromoteVariable,
+  Editing.Internals.NestedRoutines,
+  Editing.Internals.PromoteVariable,
   Atlas.Common.JsonRpc.Positions,
   Editing.PromoteVariable.Protocol,
   Atlas.Common.Localization.Texts,

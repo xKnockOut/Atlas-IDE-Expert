@@ -89,7 +89,7 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.KnownErrors,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 /// <summary>Namen, unter denen Tracker Fehler führen (Typ, Label, Vorlage).</summary>

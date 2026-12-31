@@ -1,7 +1,7 @@
-﻿/// <summary>IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Regions.</summary>
+﻿/// <summary>IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Internals.Regions.</summary>
 /// <remarks>
-/// IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Regions; die Composition des Features reicht die
-/// Instanz dem Hosting.</remarks>
+/// IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Internals.Regions; die Composition des Features reicht
+/// die Instanz dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Folds.Providers.Regions;
 
 interface
@@ -28,7 +28,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Folds.Regions;
+  Atlas.IDE.Editor.Folds.Internals.Regions;
 
 { TAtlasRegionFoldsProvider }
 

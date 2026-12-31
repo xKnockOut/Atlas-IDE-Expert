@@ -65,7 +65,7 @@ uses
   Rules.Contract,
   Rules.Checker,
   Rules.Builtin,
-  Rules.Builtin.FormFields,
+  Rules.Internals.Builtin.FormFields,
   Atlas.Tests.GoldenCorpus,
   Rules.Catalog,
   Atlas.Common.Projects.PackageReader,

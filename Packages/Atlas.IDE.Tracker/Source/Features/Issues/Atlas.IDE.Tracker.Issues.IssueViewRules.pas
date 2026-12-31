@@ -82,14 +82,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.TextFields,
+  Atlas.IDE.Tracker.Issues.Internals.TextFields,
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.Markdown.Checklist,
-  Atlas.IDE.Tracker.Issues.ChecklistTestChips,
-  Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestChips,
+  Atlas.IDE.Tracker.Issues.Internals.Links,
   Atlas.IDE.Tracker.Issues.Reactions,
-  Atlas.IDE.Tracker.Issues.AiSummary,
-  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.Internals.AiSummary,
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.CommentEditor;
 
 constructor TAtlasIssueViewRules.Create;

@@ -116,7 +116,7 @@ uses
   Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Editor.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Internals.Controller,
   Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Plugin.Style.Palette,

@@ -50,16 +50,16 @@ interface
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.MethodOrder.Types;
+  Editing.Internals.MethodOrder.Types;
 
 type
-  // Gemeinsame Typen liegen in Editing.MethodOrder.Types (die Teile der Fassade nutzen sie ohne Zyklus).
-  TMethodPlacement = Editing.MethodOrder.Types.TMethodPlacement;
-  TMethodStayReason = Editing.MethodOrder.Types.TMethodStayReason;
-  TMethodMove = Editing.MethodOrder.Types.TMethodMove;
-  TMethodOrderOptions = Editing.MethodOrder.Types.TMethodOrderOptions;
-  TMethodOrderResult = Editing.MethodOrder.Types.TMethodOrderResult;
-  TMethodTypeReview = Editing.MethodOrder.Types.TMethodTypeReview;
+  // Gemeinsame Typen liegen in Editing.Internals.MethodOrder.Types (die Teile der Fassade nutzen sie ohne Zyklus).
+  TMethodPlacement = Editing.Internals.MethodOrder.Types.TMethodPlacement;
+  TMethodStayReason = Editing.Internals.MethodOrder.Types.TMethodStayReason;
+  TMethodMove = Editing.Internals.MethodOrder.Types.TMethodMove;
+  TMethodOrderOptions = Editing.Internals.MethodOrder.Types.TMethodOrderOptions;
+  TMethodOrderResult = Editing.Internals.MethodOrder.Types.TMethodOrderResult;
+  TMethodTypeReview = Editing.Internals.MethodOrder.Types.TMethodTypeReview;
 
   TMethodOrder = class
   public
@@ -101,11 +101,11 @@ uses
   Atlas.Common.Semantics.ClassBodies,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Common.Pascal.BodySpacing,
-  Editing.MethodOrder.Blocks,
-  Editing.MethodOrder.Headers,
-  Editing.MethodOrder.Arrangement,
-  Editing.MethodOrder.Placement,
-  Editing.MethodOrder.Review,
+  Editing.Internals.MethodOrder.Blocks,
+  Editing.Internals.MethodOrder.Headers,
+  Editing.Internals.MethodOrder.Arrangement,
+  Editing.Internals.MethodOrder.Placement,
+  Editing.Internals.MethodOrder.Review,
   Atlas.Common.Documents.Contract;
 
 

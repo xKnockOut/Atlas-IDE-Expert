@@ -44,7 +44,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Configuration.Contract,
-  Editing.Formatter;
+  Editing.Internals.Formatter;
 
 const
   /// <summary>Fester Startwert der CI; derselbe Wert gibt in jeder Delphi-Fassung dieselben Fälle.</summary>

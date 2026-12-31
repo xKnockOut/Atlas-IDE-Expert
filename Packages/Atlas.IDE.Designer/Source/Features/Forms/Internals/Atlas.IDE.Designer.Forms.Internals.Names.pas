@@ -1,0 +1,106 @@
+﻿/// <summary>Namen und Komponentenlisten der Designer-Werkzeuge, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Suche in Namenslisten (ohne Groß-/Kleinschreibung, wie Delphi Bezeichner vergleicht), Suche nach Namen in Listen
+/// beliebiger Einträge, Namen einer Komponentenliste, Ereignis-Zuweisungen im Formulartext prüfen (Bezeichner aus
+/// ASCII-Zeichen: TTextNames.IsAsciiIdentifier). Die Werkzeuge brauchen das alle und nutzen diese eine Fassung.
+/// </remarks>
+unit Atlas.IDE.Designer.Forms.Internals.Names;
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Atlas.IDE.Designer.Forms.Contract.Names;
+
+type
+  TAtlasDesignerNames = class(TInterfacedObject, IAtlasDesignerNames)
+  public
+    /// <summary>Index des ersten Eintrags von ANames gleich AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
+    class function IndexOf(const ANames: TArray<string>; const AName: string): Integer; static;
+    /// <inheritdoc/>
+    function Contains(const ANames: TArray<string>; const AName: string): Boolean;
+    /// <summary>Index des ersten Eintrags von AItems, dessen Name (über ANameOf) AName ist; -1 ohne.</summary>
+    class function IndexOfName<T>(const AItems: TArray<T>; const AName: string;
+      const ANameOf: TFunc<T, string>): Integer; static;
+    /// <inheritdoc/>
+    function ContainsComponent(const AComponents: TArray<TComponent>; AComponent: TComponent): Boolean;
+    /// <inheritdoc/>
+    function NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
+    /// <summary>Weist die Zeile „APath = AValue“ des Formulartexts einem Ereignis einen Handler zu (OnClick =
+    /// btnOkClick)?</summary>
+    class function IsEventAssignment(const APath, AValue: string): Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.StrUtils,
+  Atlas.Text.Names;
+
+const
+  /// <summary>Beginn der Namen von Ereignis-Eigenschaften (OnClick).</summary>
+  cEventPrefix = 'On';
+
+{ TAtlasDesignerNames }
+
+class function TAtlasDesignerNames.IndexOf(const ANames: TArray<string>; const AName: string): Integer;
+begin
+  Result := IndexText(AName, ANames);
+end;
+
+function TAtlasDesignerNames.Contains(const ANames: TArray<string>; const AName: string): Boolean;
+begin
+  Result := IndexOf(ANames, AName) >= 0;
+end;
+
+class function TAtlasDesignerNames.IndexOfName<T>(const AItems: TArray<T>; const AName: string;
+  const ANameOf: TFunc<T, string>): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AItems) do
+  begin
+    if SameText(ANameOf(AItems[mIndex]), AName) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TAtlasDesignerNames.ContainsComponent(const AComponents: TArray<TComponent>;
+  AComponent: TComponent): Boolean;
+var
+  mItem: TComponent;
+begin
+  for mItem in AComponents do
+  begin
+    if mItem = AComponent then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TAtlasDesignerNames.NamesOf(const AComponents: TArray<TComponent>): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AComponents));
+  for mIndex := 0 to High(AComponents) do
+  begin
+    Result[mIndex] := AComponents[mIndex].Name;
+  end;
+end;
+
+class function TAtlasDesignerNames.IsEventAssignment(const APath, AValue: string): Boolean;
+begin
+  Result := (Length(APath) > Length(cEventPrefix)) and APath.StartsWith(cEventPrefix) and
+    CharInSet(APath[Length(cEventPrefix) + 1], ['A'..'Z']) and TTextNames.IsAsciiIdentifier(APath) and
+    TTextNames.IsAsciiIdentifier(AValue);
+end;
+
+end.

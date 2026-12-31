@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.MutationReach,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 /// <summary>Mutant „&lt; → &lt;=“ in Zeile 14 der Routine Slowest.</summary>
 function SampleJob: TAtlasMutationJob;

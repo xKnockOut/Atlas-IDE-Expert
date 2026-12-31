@@ -62,7 +62,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.TreeCache,
   Editing.ChangeSignature.Protocol,
-  Editing.OutToResult,
+  Editing.Internals.OutToResult,
   Editing.VarBlock,
   Editing.WorkspaceChanges,
   Atlas.Common.Localization.Texts;

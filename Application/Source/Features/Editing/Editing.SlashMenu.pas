@@ -142,10 +142,10 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Editing.CommandSource,
-  Editing.ClassCommands,
-  Editing.CollectionCommands,
-  Editing.RecordCommands,
+  Editing.Internals.CommandSource,
+  Editing.Internals.ClassCommands,
+  Editing.Internals.CollectionCommands,
+  Editing.Internals.RecordCommands,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

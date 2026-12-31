@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.TextLinks;
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks;
 
 type
   /// <summary>Zustände zu Kennungen, mit Nachladen im Hintergrund.</summary>

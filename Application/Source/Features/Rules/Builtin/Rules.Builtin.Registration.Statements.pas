@@ -11,7 +11,7 @@ unit Rules.Builtin.Registration.Statements;
 interface
 
 uses
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 /// <summary>Meldet die Regeln für Anweisungen und Ausdrücke in ARegistry an.</summary>
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
@@ -19,24 +19,24 @@ procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Builtin.Flow,
-  Rules.Builtin.Flow.NilResults,
-  Rules.Builtin.Capture,
-  Rules.Builtin.Performance,
-  Rules.Builtin.Recursion,
-  Rules.Builtin.Expressions,
-  Rules.Builtin.Statements,
-  Rules.Builtin.Calls,
-  Rules.Builtin.Jumps,
-  Rules.Builtin.Loops,
-  Rules.Builtin.IgnoredResult,
-  Rules.Builtin.Conditions,
-  Rules.Builtin.Idioms,
-  Rules.Builtin.Inlining,
+  Rules.Internals.Builtin.Flow,
+  Rules.Internals.Builtin.Flow.NilResults,
+  Rules.Internals.Builtin.Capture,
+  Rules.Internals.Builtin.Performance,
+  Rules.Internals.Builtin.Recursion,
+  Rules.Internals.Builtin.Expressions,
+  Rules.Internals.Builtin.Statements,
+  Rules.Internals.Builtin.Calls,
+  Rules.Internals.Builtin.Jumps,
+  Rules.Internals.Builtin.Loops,
+  Rules.Internals.Builtin.IgnoredResult,
+  Rules.Internals.Builtin.Conditions,
+  Rules.Internals.Builtin.Idioms,
+  Rules.Internals.Builtin.Inlining,
   Rules.Builtin.FormatArgs,
-  Rules.Builtin.PowerArguments,
-  Rules.Builtin.Lists,
-  Rules.Builtin.Texts.Concat;
+  Rules.Internals.Builtin.PowerArguments,
+  Rules.Internals.Builtin.Lists,
+  Rules.Internals.Builtin.Texts.Concat;
 
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
 begin

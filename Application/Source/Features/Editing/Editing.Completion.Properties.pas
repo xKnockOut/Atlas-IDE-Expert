@@ -40,9 +40,9 @@ uses
   Atlas.Common.Pascal.TypeConversions,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Completion.SymbolKinds,
-  Editing.CommandSource,
+  Editing.Internals.CommandSource,
   Atlas.Common.ClassActions.Contract,
-  Editing.AccessorCreation,
+  Editing.Internals.AccessorCreation,
   Atlas.Common.Localization.Texts;
 
 type

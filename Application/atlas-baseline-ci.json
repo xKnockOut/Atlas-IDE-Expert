@@ -11,7 +11,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Reader.pas",
+      "path": "Source/Features/Editing/Internals/Editing.Internals.PropertyFromAccessors.Reader.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "c45eac49",
       "count": 1,
@@ -47,7 +47,7 @@
       "reason": "Winapi.Windows bleibt vorn im interface-Teil, hinter Vcl.Graphics verdeckte es TBitmap (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Capture.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Capture.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "b3247757",
       "count": 1,
@@ -56,7 +56,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Collections.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Collections.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "4da16537",
       "count": 1,
@@ -65,7 +65,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Collections.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Collections.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "0b150c99",
       "count": 1,
@@ -74,7 +74,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Collections.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Collections.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "4c7bd877",
       "count": 1,
@@ -83,7 +83,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.DataBinding.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.DataBinding.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "3d4afdaf",
       "count": 1,
@@ -92,7 +92,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Deprecated.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Deprecated.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "79f4a917",
       "count": 1,
@@ -101,7 +101,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Flow.FieldOverwrittenWithoutFree.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Flow.FieldOverwrittenWithoutFree.pas",
       "rule": "container-items-not-freed",
       "fingerprint": "e496c540",
       "count": 1,
@@ -119,7 +119,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Ownership.Interfaces.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Ownership.Interfaces.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "255c1134",
       "count": 1,
@@ -128,7 +128,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.PublicMembers.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.PublicMembers.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "b1eb30cc",
       "count": 1,
@@ -137,7 +137,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.TypedExpressions.TypedConstants.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.TypedExpressions.TypedConstants.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "90f91177",
       "count": 1,
@@ -146,7 +146,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Unicode.Runs.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Unicode.Runs.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "a8fb61f8",
       "count": 1,
@@ -155,7 +155,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Unresolved.UnresolvedAttribute.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Unresolved.UnresolvedAttribute.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "daed824c",
       "count": 1,
@@ -164,7 +164,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Unresolved.UnresolvedType.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Unresolved.UnresolvedType.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "ce6417a5",
       "count": 1,

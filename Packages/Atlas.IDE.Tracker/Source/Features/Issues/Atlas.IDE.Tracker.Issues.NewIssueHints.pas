@@ -38,8 +38,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.BugDraft,
-  Atlas.IDE.Tracker.Issues.IssueForms,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub;
+  Atlas.IDE.Tracker.Issues.Internals.IssueForms,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub;
 
 const
   /// <summary>Repository von Atlas: Dort gehört die Version von Atlas in den Bericht.</summary>

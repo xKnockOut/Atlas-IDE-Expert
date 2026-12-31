@@ -15,7 +15,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.LinkedStart,
+  Atlas.IDE.Tracker.Issues.Internals.LinkedStart,
   Atlas.IDE.Tracker.Issues.IssuesContext;
 
 type

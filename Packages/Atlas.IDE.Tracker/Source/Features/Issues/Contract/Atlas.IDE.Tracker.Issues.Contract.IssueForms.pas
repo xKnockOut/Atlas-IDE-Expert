@@ -1,8 +1,9 @@
 ﻿/// <summary>Issue-Vorlagen von GitHub als Datentypen: Formular, Felder, Antworten, Vorbelegung und Adresse für den
 /// Browser.</summary>
 /// <remarks>
-/// Issue-Vorlagen von GitHub (#2137) als Datentypen zwischen Logik (Atlas.IDE.Tracker.Issues.IssueForms) und dem
-/// Dialog „Issue anlegen“: Formular, Felder, Antworten, Vorbelegung und Adresse für „Im Browser fortsetzen“.</remarks>
+/// Issue-Vorlagen von GitHub (#2137) als Datentypen zwischen Logik (Atlas.IDE.Tracker.Issues.Internals.IssueForms) und
+/// dem Dialog „Issue anlegen“: Formular, Felder, Antworten, Vorbelegung und Adresse für „Im Browser
+/// fortsetzen“.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 interface

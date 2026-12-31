@@ -19,20 +19,20 @@ type
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.CodeLink,
-  Atlas.IDE.Designer.Forms.Components,
-  Atlas.IDE.Designer.Forms.DataBindings,
-  Atlas.IDE.Designer.Forms.EventMap,
-  Atlas.IDE.Designer.Forms.ExtractFrame,
-  Atlas.IDE.Designer.Forms.FontsColors,
-  Atlas.IDE.Designer.Forms.FormModel,
-  Atlas.IDE.Designer.Forms.FormTexts,
-  Atlas.IDE.Designer.Forms.NameSuggest,
-  Atlas.IDE.Designer.Forms.Names,
-  Atlas.IDE.Designer.Forms.PropertySearch,
-  Atlas.IDE.Designer.Forms.Similar,
-  Atlas.IDE.Designer.Forms.Structure,
-  Atlas.IDE.Designer.Forms.Usages;
+  Atlas.IDE.Designer.Forms.Internals.CodeLink,
+  Atlas.IDE.Designer.Forms.Internals.Components,
+  Atlas.IDE.Designer.Forms.Internals.DataBindings,
+  Atlas.IDE.Designer.Forms.Internals.EventMap,
+  Atlas.IDE.Designer.Forms.Internals.ExtractFrame,
+  Atlas.IDE.Designer.Forms.Internals.FontsColors,
+  Atlas.IDE.Designer.Forms.Internals.FormModel,
+  Atlas.IDE.Designer.Forms.Internals.FormTexts,
+  Atlas.IDE.Designer.Forms.Internals.NameSuggest,
+  Atlas.IDE.Designer.Forms.Internals.Names,
+  Atlas.IDE.Designer.Forms.Internals.PropertySearch,
+  Atlas.IDE.Designer.Forms.Internals.Similar,
+  Atlas.IDE.Designer.Forms.Internals.Structure,
+  Atlas.IDE.Designer.Forms.Internals.Usages;
 
 class function TAtlasDesignerModelLogics.New: TAtlasDesignerModelLogic;
 begin

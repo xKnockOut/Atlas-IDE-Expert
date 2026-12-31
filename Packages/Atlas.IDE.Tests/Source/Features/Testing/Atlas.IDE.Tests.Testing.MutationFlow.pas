@@ -36,7 +36,7 @@ interface
 uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Contract,
-  Atlas.IDE.Tests.Testing.MutationResults,
+  Atlas.IDE.Tests.Testing.Internals.MutationResults,
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.MutationReach;
 
@@ -185,7 +185,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tests.Testing.Mutants;
+  Atlas.IDE.Tests.Testing.Internals.Mutants;
 
 /// <summary>Rückruf des Builds an AFlow für den Lauf ARun; eigene Routine: fängt nur, was sie braucht.</summary>
 function BuiltProc(AFlow: TAtlasMutationFlow; ARun: Integer): TAtlasMutationBuilt;

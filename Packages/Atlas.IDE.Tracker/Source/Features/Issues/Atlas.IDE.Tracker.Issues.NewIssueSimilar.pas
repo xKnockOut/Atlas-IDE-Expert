@@ -13,7 +13,7 @@
 /// - Rangfolge: offene vor erledigten, darin nach gemeinsamen Wortstämmen mit dem Titel des Treffers; seltene zählen
 ///   mehr. Ein Treffer nur in der Beschreibung bekommt keine Punkte und steht damit hinter Treffern im Titel.
 /// - TAtlasNewIssueSimilarWatch sucht nur, wenn sich Begriffe oder Ziel ändern.
-/// Gefragt wird über Atlas.IDE.Tracker.Issues.SearchRun.</remarks>
+/// Gefragt wird über Atlas.IDE.Tracker.Issues.Internals.SearchRun.</remarks>
 unit Atlas.IDE.Tracker.Issues.NewIssueSimilar;
 
 interface
@@ -114,7 +114,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Lines,
   Atlas.Text.Words,
-  Atlas.IDE.Tracker.Issues.IssueWork,
+  Atlas.IDE.Tracker.Issues.Internals.IssueWork,
   Atlas.IDE.Tracker.Issues.KnownErrors,
   Atlas.IDE.Tracker.Issues.NewIssuePlan;
 

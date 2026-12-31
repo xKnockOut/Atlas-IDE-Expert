@@ -5,7 +5,7 @@
 interface
 
 uses
-  Atlas.IDE.Search.Find.Matching,
+  Atlas.IDE.Search.Find.Internals.Matching,
   Atlas.IDE.Search.Find.Contract;
 
 /// <summary>"Zeile:Zeichen+Länge" je Treffer, durch Leerzeichen getrennt.</summary>
@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Search.Find.Replace;
+  Atlas.IDE.Search.Find.Internals.Replace;
 
 function Describe(const AHits: TArray<TAtlasSearchHit>): string;
 var

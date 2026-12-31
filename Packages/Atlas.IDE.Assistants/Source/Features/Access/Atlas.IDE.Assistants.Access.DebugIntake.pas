@@ -1,9 +1,9 @@
 ﻿/// <summary>Eingang für Debug-Aufträge von KI-Assistenten: übernimmt Aufträge, prüft Pause und Rechte und steuert den
 /// Debugger.</summary>
 /// <remarks>
-/// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald
-/// der Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal,
-/// bei
+/// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in
+/// Atlas.IDE.Assistants.Access.Internals.DebugInbox): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell
+/// alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei
 /// liegen gebliebenen Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der
 /// MCP-Werkzeuge debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den
 /// Vertrag IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2).
@@ -22,11 +22,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Assistants.Access.InboxPace,
-  Atlas.IDE.Assistants.Access.DebugInbox,
+  Atlas.IDE.Assistants.Access.Internals.InboxPace,
+  Atlas.IDE.Assistants.Access.Internals.DebugInbox,
   Atlas.IDE.Assistants.Access.DebugGate,
   Atlas.IDE.Base.Foundation.DebugControl,
-  Atlas.IDE.Assistants.Access.FolderSignal;
+  Atlas.IDE.Assistants.Access.Internals.FolderSignal;
 
 type
   TAtlasDebugInboxProc = reference to procedure(const AMessage: string);
@@ -110,7 +110,7 @@ uses
   System.JSON,
   Atlas.Plugin.DebugControl.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Assistants.Access.Inbox,
+  Atlas.IDE.Assistants.Access.Internals.Inbox,
   Atlas.IDE.Assistants.Access.Texts,
   Atlas.Text.AppData;
 

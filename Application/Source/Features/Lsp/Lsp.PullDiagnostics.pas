@@ -57,7 +57,7 @@ uses
   Atlas.Common.Documents.Contract,
   Lsp.SyntaxDiagnostics,
   Lsp.WorkspaceCheck,
-  Lsp.PullDiagnostics.Cache;
+  Lsp.Internals.PullDiagnostics.Cache;
 
 type
   /// <summary>Dateien, deren Befunde workspace/diagnostic meldet.</summary>
@@ -287,7 +287,7 @@ uses
   System.Classes,
   System.Diagnostics,
   Lsp.Contract,
-  Lsp.CompactJson,
+  Lsp.Internals.CompactJson,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Uris,

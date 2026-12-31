@@ -84,7 +84,7 @@ uses
   Rules.Contract.Api,
   Rules.Providers.InheritanceDepths,
   Adapters.Lsp.InheritanceDepths,
-  Lsp.MessageHandlers;
+  Lsp.Internals.MessageHandlers;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

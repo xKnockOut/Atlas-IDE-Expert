@@ -2,7 +2,7 @@
 /// <remarks>
 /// Muster fortsetzen (#671) im Editor: Nach Enter am Ende einer Zeile schlägt
 /// Atlas die nächste Zeile eines erkannten Musters als Schattentext vor. Was
-/// vorgeschlagen wird, rechnet Atlas.IDE.Editor.Typing.PatternContinuation aus; hier
+/// vorgeschlagen wird, rechnet Atlas.IDE.Editor.Typing.Internals.PatternContinuation aus; hier
 /// bleiben Auslöser, Anzeige, Tab und Puffer.
 /// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch (nach „Kommentar fortsetzen“).
 ///   Kein Vorschlag, solange die Vervollständigung offen ist.

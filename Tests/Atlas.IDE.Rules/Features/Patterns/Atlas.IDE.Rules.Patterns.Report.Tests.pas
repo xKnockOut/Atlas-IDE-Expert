@@ -74,7 +74,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Rules.Patterns.Hosting.Texts,
-  Atlas.IDE.Rules.Patterns.Texts;
+  Atlas.IDE.Rules.Patterns.Internals.Texts;
 
 const
   cRulesJson = '{"catch-all-without-raise":{"severity":"warning","allowed":[1,2],"exclude":["Tests/**"]},' +

@@ -41,7 +41,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.CodeActions.Contract,
-  Editing.CodeActions,
+  Editing.Internals.CodeActions,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Pascal.Contract;
 

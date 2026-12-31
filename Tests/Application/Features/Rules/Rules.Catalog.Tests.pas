@@ -113,7 +113,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Pitfalls,
   Rules.Catalog,
-  Rules.Catalog.Data,
+  Rules.Internals.Catalog.Data,
   Atlas.Common.Findings.Suppressions,
   Atlas.Common.Severity.Contract;
 

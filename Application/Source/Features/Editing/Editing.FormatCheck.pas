@@ -55,7 +55,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Editing.Formatter,
+  Editing.Internals.Formatter,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts;
 

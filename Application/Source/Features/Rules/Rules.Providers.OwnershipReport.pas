@@ -2,7 +2,7 @@
 /// <remarks>
 /// Anbieter von IRuleOwnershipReport (Rules.Contract.Api) für den Befehl atlas.server.ownership
 /// [uri] (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) der Unit, für die Marke am Zeilenende im
-/// Plugin. Die Einstufung kommt aus Rules.Ownership; „nie freigegeben“ nur dort, wo die Leck-Regeln
+/// Plugin. Die Einstufung kommt aus Rules.Internals.Ownership; „nie freigegeben“ nur dort, wo die Leck-Regeln
 /// (TOwnershipSites.cRuleIds) mit den Einstellungen der Datei einen Befund melden, damit Marke und Problem nie
 /// auseinanderlaufen. Text und Umfeld der Regeln liefert die Komposition (TRuleOwnershipInput).
 ///
@@ -22,7 +22,7 @@ uses
   System.JSON,
   Rules.Contract.Api,
   Rules.CheckContext,
-  Rules.Ownership;
+  Rules.Internals.Ownership;
 
 type
   /// <summary>Text der Datei (geöffnet vor Platte) und Umfeld der Prüfregeln zu AUri; False ohne Text.</summary>

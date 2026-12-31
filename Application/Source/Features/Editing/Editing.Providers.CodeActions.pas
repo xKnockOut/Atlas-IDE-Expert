@@ -51,10 +51,10 @@ uses
   Atlas.Common.Completion.Request,
   Editing.Completion.Declare,
   Editing.ClassActions,
-  Editing.FreeFields,
-  Editing.CodeActions,
-  Editing.AssignmentSwap,
-  Editing.MemberOrder,
+  Editing.Internals.FreeFields,
+  Editing.Internals.CodeActions,
+  Editing.Internals.AssignmentSwap,
+  Editing.Internals.MemberOrder,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.MentionBook,
+  Atlas.IDE.Tracker.Issues.Internals.MentionBook,
   Atlas.IDE.Tracker.Issues.MentionList;
 
 const

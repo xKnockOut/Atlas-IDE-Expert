@@ -10,7 +10,7 @@ interface
 uses
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller;
+  Atlas.IDE.Editor.Completion.Internals.Controller;
 
 type
   TAtlasCompletionControllerProvider = class(TInterfacedObject, IAtlasCompletionController)

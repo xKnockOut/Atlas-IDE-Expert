@@ -58,9 +58,9 @@ uses
   Atlas.Text.Files,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Contract.Faults,
-  Atlas.IDE.SelfTest.Scenarios.Conditions,
-  Atlas.IDE.SelfTest.Scenarios.HangMeter,
-  Atlas.IDE.SelfTest.Scenarios.Keys;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.Internals.HangMeter,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Keys;
 
 type
   /// <summary>Fehler in einem Szenario; der Text wird sein Grund (Invalid).</summary>

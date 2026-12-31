@@ -1,8 +1,9 @@
 ﻿/// <summary>Stellt die Rechnung der Editorleiste als IAtlasToolbarPlan und die Rücksprungpunkte als IAtlasReturnPoints
 /// bereit.</summary>
 /// <remarks>
-/// IAtlasToolbarPlan über Atlas.IDE.Editor.Toolbar.Plan und IAtlasReturnPoints über
-/// Atlas.IDE.Editor.Toolbar.ReturnPoint; die Composition des Features reicht die Instanzen dem Hosting.</remarks>
+/// IAtlasToolbarPlan über Atlas.IDE.Editor.Toolbar.Internals.Plan und IAtlasReturnPoints über
+/// Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint; die Composition des Features reicht die Instanzen dem
+/// Hosting.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Providers.Plan;
 
 interface
@@ -11,7 +12,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Outline.Contract,
   Atlas.IDE.Editor.Toolbar.Contract,
-  Atlas.IDE.Editor.Toolbar.ReturnPoint;
+  Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint;
 
 type
   TAtlasToolbarPlanProvider = class(TInterfacedObject, IAtlasToolbarPlan)
@@ -73,7 +74,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Toolbar.Plan;
+  Atlas.IDE.Editor.Toolbar.Internals.Plan;
 
 { TAtlasToolbarPlanProvider }
 

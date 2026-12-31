@@ -4,8 +4,8 @@
 /// Editors aus der Registrierung lesen (#1245), Kopfzeile füllen, Text in
 /// Läufen gleicher Farbe und Schrift zeichnen, Paarfarben (#1229) und
 /// Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf
-/// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.StickyBlocks
-/// und Atlas.IDE.Editor.Structure.StickyPlan; Zustand und Ereignisse bleiben in
+/// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.Internals.StickyBlocks
+/// und Atlas.IDE.Editor.Structure.Internals.StickyPlan; Zustand und Ereignisse bleiben in
 /// Atlas.IDE.Editor.Structure.Hosting.StickyScroll. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
 

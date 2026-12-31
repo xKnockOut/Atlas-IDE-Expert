@@ -22,7 +22,7 @@ type
     /// der Server liest denselben Wert (--affected-tests, get_affected_tests).</summary>
     TestsAffected: Boolean;
     /// <summary>Vor jedem git commit die betroffenen Tests anbieten (#1353): Atlas legt dafür einen
-    /// pre-commit-Hook an (Atlas.IDE.Tests.Testing.AffectedHook).</summary>
+    /// pre-commit-Hook an (Atlas.IDE.Tests.Testing.Internals.AffectedHook).</summary>
     TestsAffectedBeforeCommit: Boolean;
     /// <summary>Veraltete Testergebnisse (#1770, tests.stale): Wurde der Rumpf eines Tests seit dem Lauf geändert
     /// (ohne Leerraum und Kommentare), zeigt die Code Lens den alten Stand grau „(veraltet)“ und die Zählung nimmt ihn

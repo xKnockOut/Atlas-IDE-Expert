@@ -8,8 +8,8 @@
     "Label erzeugte-dateien-ok (docs/Zusammenfuehren.md)."
   ],
   "files": [
-    { "path": "Application/Source/Features/Mcp/Mcp.DocsIndexData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
-    { "path": "Application/Source/Features/Rules/Rules.Catalog.Data*.pas", "script": "Tools/Update-RuleCatalog.ps1" },
+    { "path": "Application/Source/Features/Mcp/Internals/Mcp.Internals.DocsIndexData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "Application/Source/Features/Rules/Internals/Rules.Internals.Catalog.Data*.pas", "script": "Tools/Update-RuleCatalog.ps1" },
     { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.SchemaData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
     { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.PluginSchemaData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
     { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas", "script": "Tools/Update-ConfigDoc.ps1" },

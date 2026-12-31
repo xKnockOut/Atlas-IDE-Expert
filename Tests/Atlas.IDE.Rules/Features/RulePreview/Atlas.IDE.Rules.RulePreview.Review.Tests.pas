@@ -39,7 +39,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.RulePreview.Texts,
+  Atlas.IDE.Rules.RulePreview.Internals.Texts,
   Atlas.IDE.Rules.RulePreview.Contract,
   Atlas.IDE.Rules.RulePreview.Run,
   Atlas.IDE.Rules.RulePreview.Review;

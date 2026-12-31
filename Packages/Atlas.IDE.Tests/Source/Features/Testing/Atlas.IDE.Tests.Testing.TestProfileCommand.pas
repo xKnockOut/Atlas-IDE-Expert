@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tests.Testing.TestProfile,
+  Atlas.IDE.Tests.Testing.Internals.TestProfile,
   Atlas.IDE.Tests.Testing.OutputCommand;
 
 type

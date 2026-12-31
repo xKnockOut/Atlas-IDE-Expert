@@ -83,7 +83,7 @@ uses
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.RoutineBody,
-  Editing.DisableWarning,
+  Editing.Internals.DisableWarning,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes;
 

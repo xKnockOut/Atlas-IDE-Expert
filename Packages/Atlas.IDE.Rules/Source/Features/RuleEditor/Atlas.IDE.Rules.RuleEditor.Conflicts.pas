@@ -34,7 +34,7 @@ implementation
 uses
   Atlas.Text.Json,
   Atlas.Plugin.Settings.Schema,
-  Atlas.IDE.Rules.RuleEditor.Texts;
+  Atlas.IDE.Rules.RuleEditor.Internals.Texts;
 
 type
   /// <summary>Ein bekannter Widerspruch: Option der Regel und Einstellung müssen denselben Wert haben.</summary>

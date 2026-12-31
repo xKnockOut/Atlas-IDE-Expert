@@ -2,8 +2,8 @@
 /// Base.</summary>
 /// <remarks>
 /// Vertrag des Assistenten „Unit nach Architekturrolle“ (#1821): Angaben, Rollen und Fehler, die der Dialog und
-/// die Regeln (Atlas.IDE.Analysis.RoleUnit.Template) teilen, dazu die Regeln als Interface für das Hosting und die
-/// Dienste von Base, die die Shell hineinreicht.</remarks>
+/// die Regeln (Atlas.IDE.Analysis.RoleUnit.Internals.Template) teilen, dazu die Regeln als Interface für das Hosting
+/// und die Dienste von Base, die die Shell hineinreicht.</remarks>
 unit Atlas.IDE.Analysis.RoleUnit.Contract;
 
 interface

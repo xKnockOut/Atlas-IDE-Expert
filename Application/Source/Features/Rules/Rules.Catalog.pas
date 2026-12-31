@@ -164,7 +164,7 @@ implementation
 uses
   System.JSON,
   System.SyncObjs,
-  Rules.Catalog.Data,
+  Rules.Internals.Catalog.Data,
   Atlas.Text.Json;
 
 {$SCOPEDENUMS ON}

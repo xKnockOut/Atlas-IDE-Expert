@@ -110,11 +110,11 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Uris,
-  Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Internals.Links,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.YouTrackPeople,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
   Atlas.Text.Json;
 
 { TAtlasYouTrackBoards }

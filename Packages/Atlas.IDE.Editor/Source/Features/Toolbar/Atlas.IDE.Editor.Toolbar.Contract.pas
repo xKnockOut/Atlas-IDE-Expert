@@ -3,8 +3,8 @@
 /// Vertrag des Features Editorleiste (#1101): Typen der Entscheidungen, die Rechnung (IAtlasToolbarPlan) und die
 /// Rücksprungpunkte (IAtlasReturnPoints) als Interfaces für das Hosting, die Dienste des Moduls für die Leiste
 /// (TAtlasToolbarHooks) und die Befehle als Methodenreferenzen für Menü, Tasten und Befehlspalette
-/// (TAtlasToolbarActions). Die Rechnung steht in Atlas.IDE.Editor.Toolbar.Plan und .ReturnPoint; die Composition des
-/// Features reicht sie dem Hosting.</remarks>
+/// (TAtlasToolbarActions). Die Rechnung steht in Atlas.IDE.Editor.Toolbar.Internals.Plan und .ReturnPoint; die
+/// Composition des Features reicht sie dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Contract;
 
 interface

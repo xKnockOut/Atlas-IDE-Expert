@@ -12,9 +12,9 @@
 /// trägt das Ergebnis in data.fits und data.mismatch (erstes unverträgliches Argument, -1); vorgewählt wird die
 /// erste verträgliche mit genug Parametern.
 /// Formatroutinen (#451): Ist die Routine Format oder eine andere Formatroutine (Pascal.FormatRoutines, dazu eigene
-/// aus FormatRoutinesFor), steht unter "format" die Zuordnung Platzhalter → Argument (Lsp.SignatureFormat).
+/// aus FormatRoutinesFor), steht unter "format" die Zuordnung Platzhalter → Argument (Lsp.Internals.SignatureFormat).
 /// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, stehen seine
-/// Werte und der Standardwert der Deklaration in data.values der Signatur (Lsp.SignatureValues).</remarks>
+/// Werte und der Standardwert der Deklaration in data.values der Signatur (Lsp.Internals.SignatureValues).</remarks>
 unit Lsp.SignatureHelp;
 
 interface
@@ -31,8 +31,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.FormatRoutines,
-  Lsp.SignatureFormat,
-  Lsp.SignatureValues,
+  Lsp.Internals.SignatureFormat,
+  Lsp.Internals.SignatureValues,
   Lsp.Hover,
   Lsp.Documentation,
   Atlas.Common.Semantics.Feature;

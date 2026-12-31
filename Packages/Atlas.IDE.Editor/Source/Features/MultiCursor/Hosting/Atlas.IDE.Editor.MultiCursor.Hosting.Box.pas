@@ -5,7 +5,7 @@
 /// - Ohne Ziehen setzt bzw. entfernt er beim Loslassen eine Marke (#589).
 /// - Ab SM_CXDRAG/SM_CYDRAG Bewegung zieht er einen Rahmen (editor.multiCursor.box). Solange gezogen wird, zeichnet
 ///   PaintLine den Rahmen und die künftigen Marken; außerhalb des Editors oben bzw. unten läuft der Editor im Takt
-///   mit. Beim Loslassen werden die Marken gesetzt (Atlas.IDE.Editor.MultiCursor.Box rechnet sie aus).
+///   mit. Beim Loslassen werden die Marken gesetzt (Atlas.IDE.Editor.MultiCursor.Internals.Box rechnet sie aus).
 /// - Tasten keys.multiCursor.box*: Rahmen ab dem Cursor erweitern bzw. verkleinern; die Marken folgen bei jedem
 ///   Druck. Ein neuer Rahmen beginnt, sobald der Cursor nicht mehr an der Hauptmarke des letzten steht.
 /// Ein einfacher Klick ohne Taste beendet die Zusatzmarken; der Klick selbst gehört der IDE. Nur im Hauptthread.

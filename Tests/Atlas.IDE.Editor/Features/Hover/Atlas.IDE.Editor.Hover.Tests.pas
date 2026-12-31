@@ -68,7 +68,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
-  Atlas.IDE.Editor.Hover.History;
+  Atlas.IDE.Editor.Hover.Internals.History;
 
 const
   // TGalleryFrameClass = class of TBFrame; TBFrame = class(TFrame) in Gallery.Types.pas.

@@ -6,7 +6,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Mentions;
+  Atlas.IDE.Tracker.Issues.Internals.Mentions;
 
 type
   /// <summary>Zeile in einem alten Stand → Methode.</summary>

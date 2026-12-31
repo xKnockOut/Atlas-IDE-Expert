@@ -35,7 +35,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Tests.Files,
   Atlas.IDE.SelfTest.Scenarios.Paths,
-  Atlas.IDE.SelfTest.Scenarios.Places,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Places,
   Atlas.IDE.SelfTest.Scenarios.Reader;
 
 { TAtlasTestSets }

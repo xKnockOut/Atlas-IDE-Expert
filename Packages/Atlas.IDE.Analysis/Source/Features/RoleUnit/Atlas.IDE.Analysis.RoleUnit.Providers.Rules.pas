@@ -1,7 +1,7 @@
 ﻿/// <summary>Regeln des Assistenten „Unit nach Architekturrolle“ als IAtlasRoleUnitRules über TAtlasRoleUnit.</summary>
 /// <remarks>
 /// Regeln des Assistenten „Unit nach Architekturrolle“ (#1821) als IAtlasRoleUnitRules für Dialog und Befehl;
-/// rechnet über TAtlasRoleUnit (Atlas.IDE.Analysis.RoleUnit.Template).</remarks>
+/// rechnet über TAtlasRoleUnit (Atlas.IDE.Analysis.RoleUnit.Internals.Template).</remarks>
 unit Atlas.IDE.Analysis.RoleUnit.Providers.Rules;
 
 interface
@@ -41,7 +41,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.RoleUnit.Template;
+  Atlas.IDE.Analysis.RoleUnit.Internals.Template;
 
 { TAtlasRoleUnitRules }
 

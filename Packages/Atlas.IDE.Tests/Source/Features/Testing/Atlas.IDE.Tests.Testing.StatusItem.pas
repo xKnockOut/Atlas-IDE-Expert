@@ -6,7 +6,7 @@
 ///   (Testunit: ihr Testprojekt; sonst wie „Tests ausführen“ das aktive bzw.
 ///   das erste der Projektgruppe, ohne Rückfrage) und setzt das Zusatzfeld
 ///   „Tests 41/42“ mit Ampelpunkt über TAtlasTestsHost.SetStatusItem; Text,
-///   Ampel und Tooltip aus Atlas.IDE.Tests.Testing.StatusField, die Ergebnisse aus dem
+///   Ampel und Tooltip aus Atlas.IDE.Tests.Testing.Internals.StatusField, die Ergebnisse aus dem
 ///   Fenster „Atlas-Tests“ (TAtlasIdeTestExplorer.StatusInput). Ohne
 ///   Testprojekt kein Feld.
 /// - Klick: fehlgeschlagene Tests dieses Testprojekts erneut ausführen, sind
@@ -25,7 +25,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Tests.Testing.Contract.Ide,
-  Atlas.IDE.Tests.Testing.StatusField,
+  Atlas.IDE.Tests.Testing.Internals.StatusField,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.ExplorerController;
 

@@ -16,7 +16,7 @@ type
 implementation
 
 uses
-  Editing.BoundaryCases.Report;
+  Editing.Internals.BoundaryCases.Report;
 
 { TEditingBoundaryCasesProvider }
 

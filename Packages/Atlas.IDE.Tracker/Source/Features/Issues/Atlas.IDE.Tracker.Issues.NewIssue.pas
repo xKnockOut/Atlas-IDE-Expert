@@ -17,7 +17,7 @@
 /// - GitHub: POST /repos/&lt;owner&gt;/&lt;repo&gt;/issues (title, body, labels,
 ///   assignees); Typ und Priorität sind Labels (GET /labels), Zuständige aus
 ///   GET /assignees. Dazu Issue-Vorlagen, Meilenstein, Issue-Typ und
-///   Issue-Felder (#2137, Atlas.IDE.Tracker.Issues.NewIssueGitHub): Hat das
+///   Issue-Felder (#2137, Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub): Hat das
 ///   Repository Issue-Typen, ist „Typ“ der Issue-Typ statt eines Labels.
 /// - Eigener Benutzer für „mir zuweisen“ über IAtlasTrackerProvider.ProbeUrl.
 /// Geschrieben wird nur über IAtlasCiSend (nur mit Token, nur https, ohne
@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type

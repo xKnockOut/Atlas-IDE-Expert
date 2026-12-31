@@ -52,8 +52,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Mutants,
-  Atlas.IDE.Tests.Testing.MutationResults,
+  Atlas.IDE.Tests.Testing.Internals.Mutants,
+  Atlas.IDE.Tests.Testing.Internals.MutationResults,
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.Mutation.TestSupport;
 

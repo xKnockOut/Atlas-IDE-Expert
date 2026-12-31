@@ -65,14 +65,14 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Inheritance,
   Atlas.Text.Lines,
-  Rules.Builtin.Components.Model,
+  Rules.Internals.Builtin.Components.Model,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

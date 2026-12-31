@@ -20,7 +20,7 @@
 ///     Unit, ergänzt es dort die uses für die benutzten Namen (interface für
 ///     Deklarationen, implementation für Rümpfe); Kreisverweise und Namen, die
 ///     nur im implementation-Teil der Quelle stehen, brechen ab.
-/// Die Logik liegt in Editing.MoveMember.</remarks>
+/// Die Logik liegt in Editing.Internals.MoveMember.</remarks>
 unit Editing.MoveMember.Protocol;
 
 interface
@@ -85,8 +85,8 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.MemberTransfer,
-  Editing.MoveMember,
-  Editing.MoveClass,
+  Editing.Internals.MoveMember,
+  Editing.Internals.MoveClass,
   Atlas.Common.JsonRpc.Positions,
   Editing.MoveClass.Protocol,
   Editing.WorkspaceChanges,

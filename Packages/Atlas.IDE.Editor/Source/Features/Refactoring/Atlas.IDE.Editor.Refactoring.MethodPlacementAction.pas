@@ -2,8 +2,8 @@
 /// (#660).</summary>
 /// <remarks>
 /// Ordnen und Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente, Antwort und die eine Änderung
-/// Atlas.IDE.Editor.Refactoring.MethodPlacement; hier bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer,
-/// Zeitgeber und Vorschau selbst kommen über TAtlasRefactoringHost.Services.
+/// Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement; hier bleiben Ablauf von Zeitgeber, Vorschau und Schreiben;
+/// Puffer, Zeitgeber und Vorschau selbst kommen über TAtlasRefactoringHost.Services.
 /// - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
 ///   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
 ///   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie
@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Editor.Refactoring.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Notifications.MessageSink;
 
@@ -109,7 +109,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.IDE.Base.Foundation.CodeEdits;
 

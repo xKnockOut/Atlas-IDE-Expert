@@ -118,7 +118,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.IDE.Tracker.Issues.IssueWork,
+  Atlas.IDE.Tracker.Issues.Internals.IssueWork,
   Atlas.Text.Json;
 
 { TAtlasTrackerDoneStates }

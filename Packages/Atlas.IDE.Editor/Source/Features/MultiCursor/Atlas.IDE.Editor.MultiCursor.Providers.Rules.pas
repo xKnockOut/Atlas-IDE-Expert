@@ -1,9 +1,9 @@
 ﻿/// <summary>Stellt die Rechnungen und die Sitzung der Mehrfachmarken als IAtlasMultiCursorRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap, .Box und .Sequence und die Sitzung
-/// (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
-/// bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
-/// .Hosting.Wrap.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Internals.Keys, .Wrap, .Box und .Sequence und die Sitzung
+/// (Atlas.IDE.Editor.MultiCursor.Internals.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den
+/// Editorteil bereit (#589, #672); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.MultiCursor.Hosting.Editor und .Hosting.Wrap.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
 interface
@@ -55,11 +55,11 @@ implementation
 
 uses
   Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Editor.MultiCursor.Keys,
-  Atlas.IDE.Editor.MultiCursor.Wrap,
-  Atlas.IDE.Editor.MultiCursor.Box,
-  Atlas.IDE.Editor.MultiCursor.Sequence,
-  Atlas.IDE.Editor.MultiCursor.Session;
+  Atlas.IDE.Editor.MultiCursor.Internals.Keys,
+  Atlas.IDE.Editor.MultiCursor.Internals.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Internals.Box,
+  Atlas.IDE.Editor.MultiCursor.Internals.Sequence,
+  Atlas.IDE.Editor.MultiCursor.Internals.Session;
 
 type
   /// <summary>Sitzung als Vertrag; besitzt die Sitzung der Root.</summary>

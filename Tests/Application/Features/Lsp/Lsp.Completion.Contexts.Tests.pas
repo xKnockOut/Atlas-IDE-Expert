@@ -61,7 +61,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Lsp.Completion.TestSupport,
-  Lsp.Completion.Declarations,
+  Lsp.Internals.Completion.Declarations,
   Lsp.Completion.Details,
   Atlas.Tests.SourceText;
 

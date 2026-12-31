@@ -33,8 +33,8 @@ uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Lsp.SignatureHelp,
-  Lsp.CompletionGenerics,
-  Lsp.CompletionAttributes,
+  Lsp.Internals.CompletionGenerics,
+  Lsp.Internals.CompletionAttributes,
   Lsp.CompletionExceptions,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names;

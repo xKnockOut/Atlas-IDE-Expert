@@ -48,7 +48,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Steps,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.Tasks.PreBuild,
+  Atlas.IDE.Build.Tasks.Internals.PreBuild,
   Atlas.IDE.Build.Tasks.Steps;
 
 procedure TAtlasTaskStepsTests.SetUp;

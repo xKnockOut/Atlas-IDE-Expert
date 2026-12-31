@@ -47,7 +47,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Lsp.Hover,
   Lsp.Completion.Lists,
-  Lsp.IdeUnits.Source,
+  Lsp.Internals.IdeUnits.Source,
   Lsp.IdeUnits,
   Lsp.Adapters.IdeIndex,
   Atlas.Common.Index.NameIndex,

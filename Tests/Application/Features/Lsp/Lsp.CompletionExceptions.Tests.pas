@@ -75,7 +75,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
-  Lsp.CompletionCollector,
+  Lsp.Internals.CompletionCollector,
   Lsp.CompletionExceptions,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Request;

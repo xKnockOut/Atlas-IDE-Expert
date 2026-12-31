@@ -34,7 +34,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.IDE.Editor.Refactoring.Texts;
+  Atlas.IDE.Editor.Refactoring.Internals.Texts;
 
 const
   cApplyCommand = 'atlas.server.methodKind';

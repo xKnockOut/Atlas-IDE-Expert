@@ -52,7 +52,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Rules.Registry,
+  Rules.Internals.Registry,
   Atlas.Common.Projects.Contract.Group;
 
 const
@@ -108,14 +108,14 @@ uses
   Atlas.Common.Pascal.EventAssignments,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.Unused.Shared,
+  Rules.Internals.Builtin.Unused.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

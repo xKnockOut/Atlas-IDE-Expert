@@ -144,12 +144,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.MyIssuesMerge,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesMerge,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.YouTrackQueryText;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText;
 
 const
   /// <summary>Damit nennt eine Abfrage bei GitHub selbst ein Repository.</summary>

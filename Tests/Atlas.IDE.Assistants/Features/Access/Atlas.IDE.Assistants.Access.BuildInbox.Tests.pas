@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Build.Messages,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.BuildInbox,
-  Atlas.IDE.Assistants.Access.Inbox;
+  Atlas.IDE.Assistants.Access.Internals.Inbox;
 
 /// <summary>Gründe wie in der UI; der Test prüft, dass ParseRequest sie verwendet.</summary>
 function Texts: TAtlasBuildInboxTexts;

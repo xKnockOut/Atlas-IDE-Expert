@@ -26,7 +26,7 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 type
   TEmptyExceptRule = class(TInterfacedObject, IRule)
@@ -113,8 +113,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Texts.Shared,
-  Rules.Trees,
+  Rules.Internals.Builtin.Texts.Shared,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

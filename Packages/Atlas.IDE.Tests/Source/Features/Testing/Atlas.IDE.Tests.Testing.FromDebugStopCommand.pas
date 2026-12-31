@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Tests.Testing.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Internals.FromDebugStop,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Settings,

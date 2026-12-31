@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Build.Tasks.Setup.Contract,
   Atlas.IDE.Build.Tasks.Setup.Candidates,
   Atlas.IDE.Build.Tasks.Setup.Flow,
-  Atlas.IDE.Build.Tasks.Setup.Json,
+  Atlas.IDE.Build.Tasks.Internals.Setup.Json,
   Atlas.IDE.Build.Tasks.Setup.Model,
   Atlas.IDE.Build.Tasks.Setup.Texts;
 

@@ -30,12 +30,12 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Rules.Contract,
-  Rules.Registry,
+  Rules.Internals.Registry,
   Rules.Builtin,
   Rules.Builtin.Registration.Declarations,
   Rules.Builtin.Registration.Statements,
   Rules.Builtin.Registration.Types,
-  Rules.Builtin.Registration.Compiler,
+  Rules.Internals.Builtin.Registration.Compiler,
   Rules.Builtin.Registration.Frameworks,
   Rules.Builtin.Registration.Ownership;
 

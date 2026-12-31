@@ -218,11 +218,11 @@ const
 
 const
   /// <summary>Anfänge der Unit-Namen (klein) unter Features/Rules, deren Zugriffe der Wächter nicht den Regeln
-  /// zurechnet: Vertrag, Katalog und Dienste nennen sie nur; Rules.Derived fragt den ganzen Index allein nach
+  /// zurechnet: Vertrag, Katalog und Dienste nennen sie nur; Rules.Internals.Derived fragt den ganzen Index allein nach
   /// Routinen mit noreturn, und die stehen im Schlüssel jeder Unit (TLinterFindingsKeys).</summary>
-  cFramework: array[0..10] of string = ('rules.contract', 'rules.catalog', 'rules.providers.', 'rules.derived',
-    'rules.engine', 'rules.checker', 'rules.checkcontext', 'rules.scopes', 'rules.goldencorpus', 'rules.registry',
-    'rules.codeactions');
+  cFramework: array[0..10] of string = ('rules.contract', 'rules.catalog', 'rules.providers.', 'rules.internals.derived',
+    'rules.engine', 'rules.checker', 'rules.checkcontext', 'rules.scopes', 'rules.goldencorpus',
+    'rules.internals.registry', 'rules.codeactions');
 
 type
   /// <summary>Quelltexte der Regeln und ihrer Hilfs-Units unter Application/Source/Features/Rules.</summary>
@@ -266,6 +266,7 @@ begin
     AddFolder(mRoot);
     AddFolder(TPath.Combine(mRoot, 'Builtin'));
     AddFolder(TPath.Combine(mRoot, 'Internals'));
+    AddFolder(TPath.Combine(TPath.Combine(mRoot, 'Internals'), 'Builtin'));
   end;
 end;
 

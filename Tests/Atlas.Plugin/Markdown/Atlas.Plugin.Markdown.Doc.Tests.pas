@@ -55,8 +55,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.ChecklistTestChips,
-  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestChips,
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.Markdown.Internals.Spans,
   Atlas.Plugin.Markdown.Contract;

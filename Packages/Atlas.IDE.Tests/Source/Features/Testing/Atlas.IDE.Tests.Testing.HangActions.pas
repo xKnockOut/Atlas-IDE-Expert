@@ -2,7 +2,8 @@
 /// <remarks>
 /// Aktionen zum hängenden Test (#2397) im Fenster „Atlas-Tests“, aus dem Controller gelöst
 /// (Atlas.IDE.Tests.Testing.ExplorerController):
-/// - RunRest führt alle Tests ohne den bzw. die hängenden aus (Atlas.IDE.Tests.Testing.RestRun), über den Läufer.
+/// - RunRest führt alle Tests ohne den bzw. die hängenden aus (Atlas.IDE.Tests.Testing.Internals.RestRun), über den
+/// Läufer.
 /// - DebugHung startet den gewählten hängenden Test (sonst den ersten) erneut im Debugger; er hält nach der Zeitgrenze
 ///   an.
 /// - HasHung sagt, ob im gewählten Testprojekt ein Test hängt (Kontextmenü des Baums).
@@ -54,8 +55,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.DUnitX,
-  Atlas.IDE.Tests.Testing.Hang,
-  Atlas.IDE.Tests.Testing.RestRun,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
+  Atlas.IDE.Tests.Testing.Internals.RestRun,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;

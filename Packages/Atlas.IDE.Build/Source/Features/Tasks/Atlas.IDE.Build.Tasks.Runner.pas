@@ -230,10 +230,10 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Plan,
-  Atlas.IDE.Build.Tasks.PreBuild,
+  Atlas.IDE.Build.Tasks.Internals.PreBuild,
   Atlas.IDE.Build.Tasks.Settings,
   Atlas.IDE.Build.Tasks.Steps,
-  Atlas.IDE.Build.Tasks.Reports,
+  Atlas.IDE.Build.Tasks.Internals.Reports,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.Plugin.Settings.Access;
 

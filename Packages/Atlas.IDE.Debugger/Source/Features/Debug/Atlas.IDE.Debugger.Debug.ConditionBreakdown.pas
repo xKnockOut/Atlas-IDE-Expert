@@ -21,7 +21,7 @@ interface
 uses
   System.JSON,
   Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
-  Atlas.IDE.Debugger.Debug.ConditionLogic;
+  Atlas.IDE.Debugger.Debug.Internals.ConditionLogic;
 
 type
   TAtlasConditionBreakdown = class(TInterfacedObject, IAtlasConditionBreakdown)

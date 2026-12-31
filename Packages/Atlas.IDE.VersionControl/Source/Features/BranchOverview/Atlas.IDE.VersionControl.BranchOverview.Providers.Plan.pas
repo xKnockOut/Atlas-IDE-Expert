@@ -59,7 +59,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.BranchOverview.Plan;
+  Atlas.IDE.VersionControl.BranchOverview.Internals.Plan;
 
 { TAtlasBranchOverviewPlanProvider }
 

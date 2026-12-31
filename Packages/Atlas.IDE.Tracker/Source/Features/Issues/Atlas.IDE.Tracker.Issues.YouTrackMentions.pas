@@ -9,7 +9,7 @@
 /// - Der Anmeldename statt „me“: Einen deutschen Server lässt „me“ die Abfrage ablehnen (400), „mentions“ versteht
 ///   er.
 /// - issueQuery grenzt nur die Issues ein. Ob die Aktivität selbst mich erwähnt, entscheidet
-///   Atlas.IDE.Tracker.Issues.UserMentions am Text; bei bearbeiteten Texten nur, wenn die Erwähnung neu ist.
+///   Atlas.IDE.Tracker.Issues.Internals.UserMentions am Text; bei bearbeiteten Texten nur, wenn die Erwähnung neu ist.
 /// - „added“ und „removed“ sind bei Kommentaren eine Liste, bei bearbeiteten Texten der ganze Text.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackMentions;
 
@@ -64,9 +64,9 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
-  Atlas.IDE.Tracker.Issues.UserMentions,
+  Atlas.IDE.Tracker.Issues.Internals.UserMentions,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackPeople;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople;
 
 const
   cComments = 'CommentsCategory';

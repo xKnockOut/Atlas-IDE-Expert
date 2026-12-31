@@ -60,9 +60,9 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Uris,
-  Atlas.IDE.Assistants.Instructions.Protocol,
-  Atlas.IDE.Assistants.Instructions.Settings,
-  Atlas.IDE.Assistants.Instructions.Texts;
+  Atlas.IDE.Assistants.Instructions.Internals.Protocol,
+  Atlas.IDE.Assistants.Instructions.Internals.Settings,
+  Atlas.IDE.Assistants.Instructions.Internals.Texts;
 
 /// <summary>Meldet eine Datei nach dem Schreiben: geschrieben mit Vergleich, aktuell oder Fehler.</summary>
 procedure ReportWritten(const AFile: TAtlasInstructionsFile; const ASay: TProc<string>);

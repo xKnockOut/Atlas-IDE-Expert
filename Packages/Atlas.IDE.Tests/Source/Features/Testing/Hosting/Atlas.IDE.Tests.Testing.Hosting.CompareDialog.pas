@@ -1,7 +1,7 @@
 ﻿/// <summary>Fenster „Erwartet und erhalten vergleichen“: zwei Spalten mit hervorgehobenen Abweichungen.</summary>
 /// <remarks>
 /// Fenster „Erwartet und erhalten vergleichen“ (#1779): zwei Spalten in
-/// Festbreitenschrift, Zeilen nach Atlas.IDE.Tests.Testing.Compare einander
+/// Festbreitenschrift, Zeilen nach Atlas.IDE.Tests.Testing.Internals.Compare einander
 /// zugeordnet. Abweichende Zeichen rot (erwartet) bzw. grün (erhalten)
 /// hinterlegt, Zeilen nur einer Seite ganz, gegenüber eine graue Lücke;
 /// sichtbarer Leerraum (·, →, ↵, ␍) gedämpft. Über den Spalten „Erwartet“ und

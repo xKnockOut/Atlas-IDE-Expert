@@ -1,7 +1,7 @@
 ﻿/// <summary>Testwerte zu einer überlebenden Mutante (#2406) für das Plugin.</summary>
 /// <remarks>
-/// Logik in Editing.MutantCases, Bericht wie bei den Grenzfällen (Editing.BoundaryCases.Report); den Text (offenes
-/// Dokument vor der Platte) liefert die Shell.
+/// Logik in Editing.Internals.MutantCases, Bericht wie bei den Grenzfällen (Editing.Internals.BoundaryCases.Report);
+/// den Text (offenes Dokument vor der Platte) liefert die Shell.
 ///
 /// Befehl atlas.server.mutantCases [uri, mutante]; mutante ist ein Objekt mit
 ///   operator     Kennung des Operators wie im Mutationslauf ("boundary", "equality", …)
@@ -48,8 +48,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Editing.BoundaryCases.Report,
-  Editing.MutantCases;
+  Editing.Internals.BoundaryCases.Report,
+  Editing.Internals.MutantCases;
 
 {$SCOPEDENUMS ON}
 

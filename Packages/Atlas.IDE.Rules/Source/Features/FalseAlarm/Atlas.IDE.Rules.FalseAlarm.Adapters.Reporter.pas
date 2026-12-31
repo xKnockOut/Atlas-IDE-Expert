@@ -54,7 +54,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Rules.FalseAlarm.Report,
-  Atlas.IDE.Rules.FalseAlarm.Texts;
+  Atlas.IDE.Rules.FalseAlarm.Internals.Texts;
 
 const
   /// <summary>Der Server prüft die Regel viele Male; das dauert länger als ein Befehl sonst.</summary>

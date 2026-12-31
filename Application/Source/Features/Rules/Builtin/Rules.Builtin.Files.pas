@@ -36,7 +36,7 @@ interface
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 const
   cPathConcatWithoutDelimiterRuleId = 'path-concat-without-delimiter';
@@ -105,7 +105,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.StringLiterals,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Profiles,
   Atlas.Common.Pascal.UsesEdits,
@@ -115,7 +115,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

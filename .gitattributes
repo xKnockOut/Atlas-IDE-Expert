@@ -31,4 +31,4 @@ Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.SchemaData.pas lingu
 Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.PluginSchemaData.pas linguist-generated=true
 Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas linguist-generated=true
 Packages/Atlas.Common/Source/Configuration/Internals/Atlas.Common.Configuration.Internals.ScopeData.pas linguist-generated=true
-Packages/Atlas.Common/Source/Rules/Atlas.Common.Rules.Catalog.Data*.pas linguist-generated=true
+Application/Source/Features/Rules/Internals/Rules.Internals.Catalog.Data*.pas linguist-generated=true

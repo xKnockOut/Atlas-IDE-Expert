@@ -15,7 +15,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Contract.IssueHandoff,
-  Atlas.IDE.Tracker.Issues.HandoffPlan,
+  Atlas.IDE.Tracker.Issues.Internals.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices;
 

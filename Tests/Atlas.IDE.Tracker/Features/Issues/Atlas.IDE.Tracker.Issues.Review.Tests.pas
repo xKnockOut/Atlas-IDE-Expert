@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.Plugin.Localization.Strings,

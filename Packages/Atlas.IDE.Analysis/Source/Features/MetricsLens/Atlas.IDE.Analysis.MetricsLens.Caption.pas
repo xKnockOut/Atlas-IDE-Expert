@@ -56,7 +56,7 @@ uses
   System.SysUtils,
   Atlas.Text.Chars,
   Atlas.Text.Names,
-  Atlas.IDE.Analysis.MetricsLens.Texts;
+  Atlas.IDE.Analysis.MetricsLens.Internals.Texts;
 
 { TAtlasMetricsLens }
 

@@ -9,8 +9,8 @@
 ///   - atlas.disableWarningProject: nach Rückfrage DCC_&lt;Bezeichner&gt; = false in
 ///     die Basiskonfiguration des Projekts der Datei; das Projekt gilt danach
 ///     als geändert.
-/// Argumente in Atlas.IDE.Editor.Refactoring.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt über
-/// IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.</remarks>
+/// Argumente in Atlas.IDE.Editor.Refactoring.Internals.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt
+/// über IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.DisableWarningAction;
 
 interface
@@ -39,10 +39,10 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Editor.Refactoring.DisableWarning,
+  Atlas.IDE.Editor.Refactoring.Internals.DisableWarning,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Services,

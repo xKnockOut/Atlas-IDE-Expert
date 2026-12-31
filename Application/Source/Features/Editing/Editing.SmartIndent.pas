@@ -133,7 +133,7 @@ uses
   Atlas.Text.PascalScan,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Editing.Formatter.Indent;
+  Editing.Internals.Formatter.Indent;
 
 const
   /// <summary>Steht für die Rechnung in einer leeren neuen Zeile.</summary>

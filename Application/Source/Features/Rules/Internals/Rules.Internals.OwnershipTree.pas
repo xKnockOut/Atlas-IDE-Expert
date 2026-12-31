@@ -1,7 +1,7 @@
 ﻿/// <summary>Zustandslose Hilfen über dem Syntaxbaum für „Wer gibt das frei?“: Routinen, Variablen, Felder und
 /// Freigaben.</summary>
 /// <remarks>
-/// Hilfen über dem Syntaxbaum für „Wer gibt das frei?“ (#1877, Rules.Ownership): Routine und Klasse um
+/// Hilfen über dem Syntaxbaum für „Wer gibt das frei?“ (#1877, Rules.Internals.Ownership): Routine und Klasse um
 /// eine Stelle, lokale Variablen und Parameter, Felder einer Klasse, Vorkommen eines Namens, Freigaben und
 /// finally-Blöcke. Ohne Zustand.
 /// </remarks>

@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Favorites,
-  Atlas.IDE.Editor.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Internals.Controller,
   Atlas.Plugin.Files.DataFile,
   Atlas.Tests.FixedCompletion,
   Atlas.Tests.Wait,

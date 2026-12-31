@@ -53,7 +53,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Lsp.HoverValues;
+  Lsp.Internals.HoverValues;
 
 {$SCOPEDENUMS ON}
 

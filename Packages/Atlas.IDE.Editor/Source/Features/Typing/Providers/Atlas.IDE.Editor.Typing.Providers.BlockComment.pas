@@ -1,7 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen von „Blockkommentar umschalten“ als IAtlasBlockCommentRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.BlockComment als IAtlasBlockCommentRules für den Editorteil bereit
-/// (#703); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.BlockComment.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.BlockComment als IAtlasBlockCommentRules für den
+/// Editorteil bereit (#703); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.BlockComment.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.BlockComment;
 
 interface
@@ -30,7 +31,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.BlockComment;
+  Atlas.IDE.Editor.Typing.Internals.BlockComment;
 
 { TAtlasBlockCommentRules }
 

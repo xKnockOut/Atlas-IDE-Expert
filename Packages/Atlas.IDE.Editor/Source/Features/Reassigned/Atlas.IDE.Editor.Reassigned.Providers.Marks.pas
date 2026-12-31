@@ -1,7 +1,8 @@
-﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Marks als IAtlasReassignedMarks bereit.</summary>
+﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Internals.Marks als IAtlasReassignedMarks
+/// bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Marks als IAtlasReassignedMarks für den Editorteil bereit
-/// (#712); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Reassigned.Hosting.Painter.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Internals.Marks als IAtlasReassignedMarks für den Editorteil
+/// bereit (#712); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Reassigned.Hosting.Painter.</remarks>
 unit Atlas.IDE.Editor.Reassigned.Providers.Marks;
 
 interface
@@ -31,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Reassigned.Marks;
+  Atlas.IDE.Editor.Reassigned.Internals.Marks;
 
 { TAtlasReassignedMarks }
 

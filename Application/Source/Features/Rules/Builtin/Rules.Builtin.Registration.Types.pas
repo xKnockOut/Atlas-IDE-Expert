@@ -11,7 +11,7 @@ unit Rules.Builtin.Registration.Types;
 interface
 
 uses
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 /// <summary>Meldet die Regeln für Typen in Ausdrücken in ARegistry an.</summary>
 procedure RegisterBuiltinTypeRules(const ARegistry: TRuleRegistry);
@@ -19,15 +19,15 @@ procedure RegisterBuiltinTypeRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Builtin.TypeChecks,
-  Rules.Builtin.TypeKinds,
-  Rules.Builtin.TypeMismatch,
-  Rules.Builtin.TypedExpressions,
+  Rules.Internals.Builtin.TypeChecks,
+  Rules.Internals.Builtin.TypeKinds,
+  Rules.Internals.Builtin.TypeMismatch,
+  Rules.Internals.Builtin.TypedExpressions,
   Rules.Builtin.TypeRestrictions,
-  Rules.Builtin.Casts,
-  Rules.Builtin.Conversions,
-  Rules.Builtin.StringConversions,
-  Rules.Builtin.StringAddress;
+  Rules.Internals.Builtin.Casts,
+  Rules.Internals.Builtin.Conversions,
+  Rules.Internals.Builtin.StringConversions,
+  Rules.Internals.Builtin.StringAddress;
 
 procedure RegisterBuiltinTypeRules(const ARegistry: TRuleRegistry);
 begin

@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Rules.Baseline.Texts,
-  Atlas.IDE.Rules.BulkFix.Settings,
+  Atlas.IDE.Rules.BulkFix.Internals.Settings,
   Atlas.IDE.Rules.Ownership.Hosting.Settings,
   Atlas.IDE.Rules.RuleEditor.Hosting.Settings,
   Atlas.IDE.Rules.Shell.Settings;

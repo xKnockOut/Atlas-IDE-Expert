@@ -1,8 +1,9 @@
 ﻿/// <summary>Stellt die Rechnungen der Code-Vorlagen (#2656) als IAtlasTemplateRules für den Editorteil
 /// bereit.</summary>
 /// <remarks>
-/// Ausdrücke (Atlas.IDE.Editor.Templates.Expressions), Abfrage beim Server (.Answer) und mitgelieferte Vorlagen
-/// (.Builtins). Die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
+/// Ausdrücke (Atlas.IDE.Editor.Templates.Internals.Expressions), Abfrage beim Server (.Answer) und mitgelieferte
+/// Vorlagen (.Builtins). Die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
 unit Atlas.IDE.Editor.Templates.Providers.Rules;
 
 interface
@@ -35,9 +36,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Templates.Expressions,
-  Atlas.IDE.Editor.Templates.Answer,
-  Atlas.IDE.Editor.Templates.Builtins;
+  Atlas.IDE.Editor.Templates.Internals.Expressions,
+  Atlas.IDE.Editor.Templates.Internals.Answer,
+  Atlas.IDE.Editor.Templates.Internals.Builtins;
 
 { TAtlasTemplateRules }
 

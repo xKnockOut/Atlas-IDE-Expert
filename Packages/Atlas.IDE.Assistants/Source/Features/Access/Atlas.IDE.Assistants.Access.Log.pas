@@ -102,7 +102,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Assistants.Access.EditChange;
+  Atlas.IDE.Assistants.Access.Internals.EditChange;
 
 { TAtlasAssistantsLog }
 

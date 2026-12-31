@@ -53,9 +53,9 @@ uses
   Lsp.Internals.FormCache,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Answer,
-  Lsp.CompletionCollector,
+  Lsp.Internals.CompletionCollector,
   Lsp.Completion.Names,
-  Lsp.Completion.Postfix,
+  Lsp.Internals.Completion.Postfix,
   Lsp.Completion.Hooks,
   Lsp.Completion.Cases,
   Atlas.Common.Completion.Contract;
@@ -63,7 +63,7 @@ uses
 type
   // Typen der Teil-Units der Vervollständigung; hier weiter unter ihrem Namen, damit Aufrufer ohne Änderung
   // übersetzen. Die gemeinsamen Werte (Eintrag, Kontext, Anfrage) stehen in Atlas.Common.Completion.
-  TPostfixOptions = Lsp.Completion.Postfix.TPostfixOptions;
+  TPostfixOptions = Lsp.Internals.Completion.Postfix.TPostfixOptions;
   TCompletionNamingFunc = Lsp.Completion.Names.TCompletionNamingFunc;
   TCompletionNotifyProc = Lsp.Completion.Hooks.TCompletionNotifyProc;
   TCompletionLogProc = Lsp.Completion.Hooks.TCompletionLogProc;
@@ -167,13 +167,13 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxTree,
-  Lsp.Completion.Declarations,
+  Lsp.Internals.Completion.Declarations,
   Lsp.Documentation,
-  Lsp.CompletionJson,
-  Lsp.CompletionSyntax,
+  Lsp.Internals.CompletionJson,
+  Lsp.Internals.CompletionSyntax,
   Atlas.Common.Semantics.RequestCancellation,
   Lsp.Completion.Details,
-  Lsp.Completion.HiddenMembers,
+  Lsp.Internals.Completion.HiddenMembers,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,

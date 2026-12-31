@@ -27,21 +27,21 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.TypeAlias.Shared;
+  Editing.Internals.TypeAlias.Shared;
 
 type
-  // Typen liegen in Editing.TypeAlias.Shared (#3901); hier bleiben sie für Aufrufer erreichbar.
-  TTypeAliasScope = Editing.TypeAlias.Shared.TTypeAliasScope;
-  TTypeKeyFunc = Editing.TypeAlias.Shared.TTypeKeyFunc;
-  TTypeNameTakenFunc = Editing.TypeAlias.Shared.TTypeNameTakenFunc;
-  TTypeUnitFunc = Editing.TypeAlias.Shared.TTypeUnitFunc;
-  TTypeAliasLookup = Editing.TypeAlias.Shared.TTypeAliasLookup;
-  TTypeAliasTarget = Editing.TypeAlias.Shared.TTypeAliasTarget;
-  TTypeAliasSource = Editing.TypeAlias.Shared.TTypeAliasSource;
-  TTypeAliasFileEdits = Editing.TypeAlias.Shared.TTypeAliasFileEdits;
-  TTypeAliasResult = Editing.TypeAlias.Shared.TTypeAliasResult;
-  TInlineAliasTarget = Editing.TypeAlias.Shared.TInlineAliasTarget;
-  TTypeAliasRequest = Editing.TypeAlias.Shared.TTypeAliasRequest;
+  // Typen liegen in Editing.Internals.TypeAlias.Shared (#3901); hier bleiben sie für Aufrufer erreichbar.
+  TTypeAliasScope = Editing.Internals.TypeAlias.Shared.TTypeAliasScope;
+  TTypeKeyFunc = Editing.Internals.TypeAlias.Shared.TTypeKeyFunc;
+  TTypeNameTakenFunc = Editing.Internals.TypeAlias.Shared.TTypeNameTakenFunc;
+  TTypeUnitFunc = Editing.Internals.TypeAlias.Shared.TTypeUnitFunc;
+  TTypeAliasLookup = Editing.Internals.TypeAlias.Shared.TTypeAliasLookup;
+  TTypeAliasTarget = Editing.Internals.TypeAlias.Shared.TTypeAliasTarget;
+  TTypeAliasSource = Editing.Internals.TypeAlias.Shared.TTypeAliasSource;
+  TTypeAliasFileEdits = Editing.Internals.TypeAlias.Shared.TTypeAliasFileEdits;
+  TTypeAliasResult = Editing.Internals.TypeAlias.Shared.TTypeAliasResult;
+  TInlineAliasTarget = Editing.Internals.TypeAlias.Shared.TInlineAliasTarget;
+  TTypeAliasRequest = Editing.Internals.TypeAlias.Shared.TTypeAliasRequest;
 
   TTypeAlias = class
   public
@@ -83,9 +83,9 @@ implementation
 
 uses
   System.SysUtils,
-  Editing.TypeAlias.Texts,
-  Editing.TypeAlias.Introduction,
-  Editing.TypeAlias.Inlining,
+  Editing.Internals.TypeAlias.Texts,
+  Editing.Internals.TypeAlias.Introduction,
+  Editing.Internals.TypeAlias.Inlining,
   Atlas.Common.Localization.Texts;
 
 { TTypeAlias }

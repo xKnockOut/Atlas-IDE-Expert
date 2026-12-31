@@ -117,7 +117,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Settings.JsonText,
   Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.IDE.Debugger.Debug.RoutinePattern,
+  Atlas.IDE.Debugger.Debug.Internals.RoutinePattern,
   System.RegularExpressionsCore,
   Atlas.IDE.Debugger.Debug.CallStack;
 

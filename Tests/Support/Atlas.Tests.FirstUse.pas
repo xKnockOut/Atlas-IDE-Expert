@@ -569,9 +569,9 @@ begin
   end;
 end;
 
-/// <summary>Ungültige Dateimaske (Atlas.IDE.Search.Find.FileMasks, #2287): MatchesMask löst EMaskException aus; die RTL lädt
-/// dabei den Ressourcentext der Meldung (SInvalidMask) und behält ihn bis zum Programmende. Das träfe sonst den ersten
-/// Test mit einer ungültigen Maske.</summary>
+/// <summary>Ungültige Dateimaske (Atlas.IDE.Search.Find.Internals.FileMasks, #2287): MatchesMask löst EMaskException
+/// aus; die RTL lädt dabei den Ressourcentext der Meldung (SInvalidMask) und behält ihn bis zum Programmende. Das träfe
+/// sonst den ersten Test mit einer ungültigen Maske.</summary>
 procedure WarmUpMaskErrors;
 begin
   try

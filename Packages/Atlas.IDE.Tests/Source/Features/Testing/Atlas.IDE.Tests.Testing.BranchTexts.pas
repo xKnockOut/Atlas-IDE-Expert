@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.Branches;
+  Atlas.IDE.Tests.Testing.Internals.Branches;
 
 {$SCOPEDENUMS ON}
 

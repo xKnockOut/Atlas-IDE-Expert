@@ -48,8 +48,8 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.IDE.VersionControl.UnitCompare.Lines,
-  Atlas.IDE.VersionControl.UnitCompare.Rows;
+  Atlas.IDE.VersionControl.UnitCompare.Internals.Lines,
+  Atlas.IDE.VersionControl.UnitCompare.Internals.Rows;
 
 const
   /// <summary>Namen der Zustände in der Antwort des Servers.</summary>

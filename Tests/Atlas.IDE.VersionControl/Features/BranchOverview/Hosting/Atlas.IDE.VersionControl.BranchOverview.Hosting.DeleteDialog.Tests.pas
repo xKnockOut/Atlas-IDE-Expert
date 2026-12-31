@@ -58,7 +58,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
-  Atlas.IDE.VersionControl.BranchOverview.Plan.Tests;
+  Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests;
 
 /// <summary>Ein gemergter Branch in SVN.</summary>
 function SvnBranches: TAtlasBranchOverviewData;

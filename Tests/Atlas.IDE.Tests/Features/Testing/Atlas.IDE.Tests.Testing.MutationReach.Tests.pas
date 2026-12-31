@@ -50,7 +50,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.CoveredBy,
-  Atlas.IDE.Tests.Testing.Mutants,
+  Atlas.IDE.Tests.Testing.Internals.Mutants,
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.MutationReach;
 

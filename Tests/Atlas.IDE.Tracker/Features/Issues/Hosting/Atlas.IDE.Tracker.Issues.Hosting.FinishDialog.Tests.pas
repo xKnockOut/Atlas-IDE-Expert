@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.FinishCheck,
+  Atlas.IDE.Tracker.Issues.Internals.FinishCheck,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.Hosting.FinishDialog;
 

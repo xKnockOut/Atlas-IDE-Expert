@@ -58,8 +58,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
-  Editing.MethodWithoutSelf,
-  Editing.MethodWithoutSelf.Lookup,
+  Editing.Internals.MethodWithoutSelf,
+  Editing.Internals.MethodWithoutSelf.Lookup,
   Editing.MethodWithoutSelf.Protocol,
   Atlas.Common.JsonRpc.TestSupport;
 

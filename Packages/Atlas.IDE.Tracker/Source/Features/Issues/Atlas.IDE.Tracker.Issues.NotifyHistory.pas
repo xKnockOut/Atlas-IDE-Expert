@@ -151,7 +151,7 @@ uses
   System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.UserJson;
+  Atlas.IDE.Tracker.Issues.Internals.UserJson;
 
 const
   cVersionName = 'version';

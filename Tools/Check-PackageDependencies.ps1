@@ -109,7 +109,7 @@
     architecture-contract-content in atlas.json (eine Liste für Skript und
     Linter). Eine Ausnahme, die keinen Verstoß mehr abdeckt, ist selbst ein
     Verstoß: Sie wird gestrichen, sobald ein Umbau ihren Anlass beseitigt. Die Matrix muss TArchitectureMatrix in
-    Rules.Builtin.Architecture entsprechen; beide prüfen die
+    Rules.Internals.Builtin.Architecture entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
     Ordner nach Rollen: In der Anwendung und in jedem Fachcode-Package liegt eine Unit unter Source im Ordner
@@ -345,15 +345,15 @@ $AllowedLocal = @{
     'Atlas.Common.History.Commits:IsWordChar'                           = 'Issue-Kennungen in Commit-Nachrichten: Buchstaben ab #128 gehören zum Wort, Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Atlas.Common.Dfm.DataFieldNames:IsWordChar'                    = 'SQL-Bezeichner mit $, @ und #, keine Pascal-Regel'
     'Atlas.IDE.Search.Query.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
-    'Atlas.IDE.Tracker.Issues.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
-    'Rules.Builtin.Unused:IsWordChar'                      = 'verschachtelt mit Index; folgt mit Block Rules'
-    'Atlas.IDE.Editor.InlayHints.Store:TAtlasInlayHintStore.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
+    'Atlas.IDE.Tracker.Issues.Internals.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
+    'Rules.Internals.Builtin.Unused:IsWordChar'                      = 'verschachtelt mit Index; folgt mit Block Rules'
+    'Atlas.IDE.Editor.InlayHints.Internals.Store:TAtlasInlayHintStore.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.IsUtf8'                 = 'Fassade, leitet an TTextEncodingProbe weiter'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.LineBreakOf'            = 'Fassade mit eigenem Typ TAtlasLineBreak'
     'Atlas.Plugin.Files.TextFile:TAtlasTextFile.IsUtf8'                  = 'Fassade, leitet an TTextEncodingProbe weiter'
     'Atlas.Plugin.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
     'Atlas.Plugin.Completion.SnippetFormat:TAtlasSnippets.IndentOf'    = 'öffentliche Weiterleitung an TTextLines.IndentOf'
-    'Atlas.IDE.Editor.MultiCursor.Carets:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
+    'Atlas.IDE.Editor.MultiCursor.Internals.Carets:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
     'Atlas.Plugin.Outline.Overloads:Collapse'                          = 'TTextLines.CollapseSpace und dazu kein Leerraum innen an Klammern'
     'Atlas.Common.Documents.Uris:TDocumentUris.SameFile'               = 'vergleicht file-URIs: Pfade ohne Laufwerk behalten die Schreibweise'
     'Atlas.Common.Testing.AffectedTests:TAffectedTests.Collapse'       = 'fasst Tests zusammen, kein Leerraum'
@@ -369,7 +369,7 @@ $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
     'Atlas.IDE.Tracker.Issues.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
     'Atlas.IDE.Search.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
 }
 
@@ -419,43 +419,43 @@ $TokenLockHomes = @('Atlas.Common.Pascal.TokenCursor', 'Atlas.Common.Pascal.Rout
 
 # Erlaubte abweichende Fassungen ("Unit:Routine") mit Grund. Die Liste soll nur schrumpfen.
 $TokenAllowedLocal = @{
-    'Editing.Formatter.Indent:PreviousSignificant'           = 'Methodendeklaration von TIndentTokens'
-    'Editing.Formatter.Indent:TIndentTokens.PreviousSignificant' = 'Methode über die eigenen Token des Formatierers, leitet an PreviousCode weiter'
-    'Editing.Formatter.Indent:NextSignificant'               = 'Methodendeklaration von TIndentTokens'
-    'Editing.Formatter.Indent:TIndentTokens.NextSignificant' = 'Methode über die eigenen Token des Formatierers, leitet an NextCodeAfter weiter'
-    'Editing.Unwrap:IsCode'                                  = 'Methodendeklaration von TBuilder'
-    'Editing.Unwrap:TBuilder.IsCode'                         = 'Token-Index statt Token, außerhalb des Arrays False'
-    'Rules.Builtin.Capture:NextToken'                        = 'sucht ab einem Offset über den Regelkontext und liefert das Token mit out-Parameter'
-    'Editing.SafeDelete:PreviousSolid'                       = 'schließt AIndex ein'
-    'Editing.Unwrap:PrevCode'                                = 'Offset im Text statt Token-Index'
-    'Editing.Unwrap:TBuilder.PrevCode'                       = 'Offset im Text statt Token-Index'
+    'Editing.Internals.Formatter.Indent:PreviousSignificant'           = 'Methodendeklaration von TIndentTokens'
+    'Editing.Internals.Formatter.Indent:TIndentTokens.PreviousSignificant' = 'Methode über die eigenen Token des Formatierers, leitet an PreviousCode weiter'
+    'Editing.Internals.Formatter.Indent:NextSignificant'               = 'Methodendeklaration von TIndentTokens'
+    'Editing.Internals.Formatter.Indent:TIndentTokens.NextSignificant' = 'Methode über die eigenen Token des Formatierers, leitet an NextCodeAfter weiter'
+    'Editing.Internals.Unwrap:IsCode'                                  = 'Methodendeklaration von TBuilder'
+    'Editing.Internals.Unwrap:TBuilder.IsCode'                         = 'Token-Index statt Token, außerhalb des Arrays False'
+    'Rules.Internals.Builtin.Capture:NextToken'                        = 'sucht ab einem Offset über den Regelkontext und liefert das Token mit out-Parameter'
+    'Editing.Internals.SafeDelete:PreviousSolid'                       = 'schließt AIndex ein'
+    'Editing.Internals.Unwrap:PrevCode'                                = 'Offset im Text statt Token-Index'
+    'Editing.Internals.Unwrap:TBuilder.PrevCode'                       = 'Offset im Text statt Token-Index'
     'Lsp.Completion.TypeGuards:Prev'                         = 'Methodendeklaration von TGuardScan'
     'Lsp.Completion.TypeGuards:TGuardScan.Prev'              = 'Methode über die eigenen Token, leitet an PreviousCode weiter'
     'Lsp.SignatureHelp:PreviousCodeToken'                    = 'überspringt nach IsSkipped der Unit'
     'Atlas.Common.Pascal.RoutineBody:TRoutineBody.TokenAt'               = 'öffentliche Weiterleitung an TSyntaxTree.FirstTokenOf'
-    'Editing.Unwrap:NextCode'                                = 'Offset im Text statt Token-Index'
-    'Editing.Unwrap:TBuilder.NextCode'                       = 'Offset im Text statt Token-Index'
+    'Editing.Internals.Unwrap:NextCode'                                = 'Offset im Text statt Token-Index'
+    'Editing.Internals.Unwrap:TBuilder.NextCode'                       = 'Offset im Text statt Token-Index'
     'Atlas.Common.Index.Extractor.Tokens:TIndexTokenReader.NextCode'      = 'Methode des Lesers über seinen eigenen Token-Ausschnitt'
     'Atlas.Common.Index.Extractor.Tokens:TIndexTokenReader.PreviousCode'  = 'schließt AIndex ein'
     'Lsp.Completion.Cases:TokenAt'                           = 'sucht nach Zeile und Spalte (TTextPosition), nicht nach Offset'
     'Editing.InvertBoolean.Protocol.Places:TSourceFile.TokenAt' = 'Methode der Unit-Sicht: rechnet die Position in den Offset um und leitet an TokenExactly weiter'
     'Lsp.SelectionRanges:TokenAt'                            = 'Token im Syntaxbaum mit out-Parameter, sucht das umschließende Token'
     'Atlas.Common.Pascal.SyntaxTree:TSyntaxTree.IdentifierAt'             = 'Methode des Baums: ein #13-Teil einer Zeichenkonstante (IsControlCharPart) gilt nicht als Bezeichner'
-    'Editing.InvertBoolean:IdentifierAt'                     = 'Methodendeklaration von TSourceTokens'
-    'Editing.InvertBoolean:TSourceTokens.IdentifierAt'       = 'Bezeichner, der genau bei einem Offset beginnt, nicht nach Zeile und Spalte'
+    'Editing.Internals.InvertBoolean:IdentifierAt'                     = 'Methodendeklaration von TSourceTokens'
+    'Editing.Internals.InvertBoolean:TSourceTokens.IdentifierAt'       = 'Bezeichner, der genau bei einem Offset beginnt, nicht nach Zeile und Spalte'
     'Atlas.Common.Pascal.SyntaxChecks:NextCode'                           = 'Methodendeklaration von TTreeChecker'
     'Atlas.Common.Pascal.SyntaxChecks:TTreeChecker.NextCode'              = 'überspringt zusätzlich Token außerhalb aktiver Zweige'
-    'Rules.Builtin.Database.Sql:TSqlBuild.TokenAt'          = 'Token eines SQL-Stücks, nicht Token-Index der Unit'
-    'Rules.Builtin.Inheritance.Ancestry:TokenAt'             = 'liefert das Token mit out-Parameter über den Regelkontext'
-    'Rules.Builtin.Visibility:TokenAt'                       = 'Methodendeklaration von TInaccessibleMemberCheck'
-    'Rules.Builtin.Visibility:TInaccessibleMemberCheck.TokenAt' = 'liefert High statt Length ohne Treffer'
+    'Rules.Internals.Builtin.Database.Sql:TSqlBuild.TokenAt'          = 'Token eines SQL-Stücks, nicht Token-Index der Unit'
+    'Rules.Internals.Builtin.Inheritance.Ancestry:TokenAt'             = 'liefert das Token mit out-Parameter über den Regelkontext'
+    'Rules.Internals.Builtin.Visibility:TokenAt'                       = 'Methodendeklaration von TInaccessibleMemberCheck'
+    'Rules.Internals.Builtin.Visibility:TInaccessibleMemberCheck.TokenAt' = 'liefert High statt Length ohne Treffer'
 }
 
 # Kopien-Sperre für JSON-Lesehelfer nach Form (#1969): erlaubte eigene Fassungen ("Unit:Routine") mit Grund.
 # Die Liste soll nur schrumpfen.
 $AllowedJsonFormLocal = @{
     'Atlas.IDE.Search.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
     'Mcp.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Count'  = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
@@ -536,9 +536,9 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'Pending'
         Folder  = 'Packages/Atlas.IDE.Assistants'
-        Home    = 'TAtlasFileInbox.Pending in Atlas.IDE.Assistants.Access.Inbox'
+        Home    = 'TAtlasFileInbox.Pending in Atlas.IDE.Assistants.Access.Internals.Inbox'
         Allowed = @{
-            'Atlas.IDE.Assistants.Access.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
+            'Atlas.IDE.Assistants.Access.Internals.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
         }
     }
     # Dateiname für die Namensauflösung der Prüfregeln: nur TRuleContext.ResolverFileName.
@@ -648,7 +648,7 @@ $PluginLock = @(
 $ModuleHostCalls = @('\.UnregisterModule\s*\(', '\bTAtlasContractHandshake\.Check\s*\(')
 $ModuleHostHomes = @('Atlas.IDE.Base.Core.ModuleHost', 'Atlas.IDE.Base.Core.Modules.Registry', 'Atlas.IDE.Base.Core.Modules.Handshake')
 
-# Rollenmatrix. Muss TArchitectureMatrix in Rules.Builtin.Architecture
+# Rollenmatrix. Muss TArchitectureMatrix in Rules.Internals.Builtin.Architecture
 # entsprechen; beide prüfen Tests/Data/Architecture/role-imports.json. Präfixe und Hosted-Features stehen gleich in
 # "prefixes" und "hostedFeatures" beider Architekturregeln in atlas.json (wird geprüft); Fachcode-Packages und
 # Frameworks liest das Skript von dort.

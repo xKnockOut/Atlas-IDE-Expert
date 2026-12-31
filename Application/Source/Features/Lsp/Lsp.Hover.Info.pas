@@ -15,7 +15,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.XmlDoc,
   Lsp.Documentation,
-  Lsp.HoverTypes,
+  Lsp.Internals.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Index.MemberTable,
   Atlas.Common.Semantics.RaisedExceptions,
@@ -23,8 +23,8 @@ uses
   Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.EffectAnalysis,
   Lsp.Hover.UnitContents,
-  Lsp.Hover.Bindings,
-  Lsp.Hover.EventBindings,
+  Lsp.Internals.Hover.Bindings,
+  Lsp.Internals.Hover.EventBindings,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Documents.Contract;
 

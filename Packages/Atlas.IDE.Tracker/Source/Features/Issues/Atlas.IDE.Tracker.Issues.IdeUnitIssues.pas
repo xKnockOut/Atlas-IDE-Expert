@@ -110,7 +110,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.UnitIssueTexts;
+  Atlas.IDE.Tracker.Issues.Internals.UnitIssueTexts;
 
 { TAtlasIdeUnitIssues }
 

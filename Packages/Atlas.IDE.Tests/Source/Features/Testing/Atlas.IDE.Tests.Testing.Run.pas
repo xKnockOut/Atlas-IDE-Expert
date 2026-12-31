@@ -14,12 +14,12 @@
 ///   run_tests und #154).
 /// - Daraus Probleme im Editor (Quelle "DUnitX", erwarteter und tatsächlicher
 ///   Wert; mit tests.failureAtAssert an der Assert-Zeile, #1771,
-///   Atlas.IDE.Tests.Testing.AssertLine, und mit tests.failureInline dahinter kurz
+///   Atlas.IDE.Tests.Testing.Internals.AssertLine, und mit tests.failureInline dahinter kurz
 ///   „erwartet 4, erhalten 3“ in Details), den Abschnitt "tests" der
 ///   Projekt-Zusammenfassung (#592, Karte
 ///   Tests #763, mit den langsamsten Tests #1772) und den Stand je Test für die
 ///   Code Lens samt Dauer (#1772); veraltete Ergebnisse (#1770,
-///   Atlas.IDE.Tests.Testing.Stale) zählt die Marke nicht als bestanden.
+///   Atlas.IDE.Tests.Testing.Internals.Stale) zählt die Marke nicht als bestanden.
 /// Dateien liest der Aufrufer (Puffer der IDE oder Platte); Zeilen sind hier
 /// 0-basiert, in der Zusammenfassung 1-basiert.</remarks>
 unit Atlas.IDE.Tests.Testing.Run;
@@ -34,8 +34,8 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Stale,
-  Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Internals.Stale,
+  Atlas.IDE.Tests.Testing.Internals.Flaky,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Contract.Durations;
 
@@ -94,19 +94,19 @@ type
   end;
 
   /// <summary>Ist das Ergebnis des Tests AMethod (der Fixture der Marke) veraltet (#1770)?</summary>
-  TAtlasTestStaleFunc = Atlas.IDE.Tests.Testing.Stale.TAtlasTestStaleFunc;
+  TAtlasTestStaleFunc = Atlas.IDE.Tests.Testing.Internals.Stale.TAtlasTestStaleFunc;
   /// <summary>Tests einer Unit mit veraltetem Ergebnis (#1770).</summary>
-  TAtlasTestStaleKeys = Atlas.IDE.Tests.Testing.Stale.TAtlasTestStaleKeys;
+  TAtlasTestStaleKeys = Atlas.IDE.Tests.Testing.Internals.Stale.TAtlasTestStaleKeys;
   /// <summary>Stand der Tests einer Unit und seine Abfragen (#1770, #1773); deklariert in
-  /// Atlas.IDE.Tests.Testing.Flaky.</summary>
-  TAtlasTestUnitState = Atlas.IDE.Tests.Testing.Flaky.TAtlasTestUnitState;
-  TAtlasTestStateQueries = Atlas.IDE.Tests.Testing.Flaky.TAtlasTestStateQueries;
+  /// Atlas.IDE.Tests.Testing.Internals.Flaky.</summary>
+  TAtlasTestUnitState = Atlas.IDE.Tests.Testing.Internals.Flaky.TAtlasTestUnitState;
+  TAtlasTestStateQueries = Atlas.IDE.Tests.Testing.Internals.Flaky.TAtlasTestStateQueries;
 
-  /// <summary>Datei der Unit AUnitName im Testprojekt; '' ohne. Deklariert in Atlas.IDE.Tests.Testing.Stale (ohne
-  /// Windows-Abhängigkeiten, auch unter FPC prüfbar).</summary>
-  TAtlasTestUnitFile = Atlas.IDE.Tests.Testing.Stale.TAtlasTestUnitFile;
+  /// <summary>Datei der Unit AUnitName im Testprojekt; '' ohne. Deklariert in Atlas.IDE.Tests.Testing.Internals.Stale
+  /// (ohne Windows-Abhängigkeiten, auch unter FPC prüfbar).</summary>
+  TAtlasTestUnitFile = Atlas.IDE.Tests.Testing.Internals.Stale.TAtlasTestUnitFile;
   /// <summary>Zeilen einer Datei (ohne Zeilenende); False, wenn sie nicht lesbar ist.</summary>
-  TAtlasTestReadLines = Atlas.IDE.Tests.Testing.Stale.TAtlasTestReadLines;
+  TAtlasTestReadLines = Atlas.IDE.Tests.Testing.Internals.Stale.TAtlasTestReadLines;
 
   /// <summary>Was läuft: Testprojekt, Ziel und Filter.</summary>
   TAtlasTestTarget = record
@@ -254,8 +254,8 @@ uses
   Atlas.Text.Files,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Tests.Testing.AssertLine,
-  Atlas.IDE.Tests.Testing.CaseMatch,
+  Atlas.IDE.Tests.Testing.Internals.AssertLine,
+  Atlas.IDE.Tests.Testing.Internals.CaseMatch,
   Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.Settings;
 

@@ -94,7 +94,7 @@ uses
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
   Atlas.Text.Json,
-  Mcp.IdeBuilds,
+  Mcp.Internals.IdeBuilds,
   Mcp.Tools.Ide,
   Mcp.Tools.TestStates;
 

@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von „Muster fortsetzen“ als IAtlasPatternContinuationRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PatternContinuation als IAtlasPatternContinuationRules für den
-/// Editorteil bereit (#671); die Composition reicht sie beim Anmelden an
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.PatternContinuation als IAtlasPatternContinuationRules
+/// für den Editorteil bereit (#671); die Composition reicht sie beim Anmelden an
 /// Atlas.IDE.Editor.Typing.Hosting.PatternContinuation.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.PatternContinuation;
 
@@ -28,7 +28,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.PatternContinuation;
+  Atlas.IDE.Editor.Typing.Internals.PatternContinuation;
 
 { TAtlasPatternContinuationRules }
 

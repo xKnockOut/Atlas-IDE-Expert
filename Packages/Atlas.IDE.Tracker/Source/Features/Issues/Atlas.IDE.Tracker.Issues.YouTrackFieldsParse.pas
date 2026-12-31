@@ -6,7 +6,8 @@
 ///   bekannten Feldtyp entscheidet „$type“ des Felds am Issue. Eine Zustandsmaschine verrät nur „$type“.
 /// - Zeiträume tragen Minuten, wenn YouTrack sie nennt (die Länge von Tag und Woche ist dort eingestellt), sonst seine
 ///   Schreibweise.
-/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft Atlas.IDE.Tracker.Issues.YouTrackPeople.
+/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft
+/// Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople.
 /// - Ein Board ohne Sprints führt YouTrack in der API als Board mit einem einzigen Sprint: Als Wert steht dann der Name
 ///   des Boards ohne Gruppe.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackFieldsParse;
@@ -53,7 +54,7 @@ uses
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackPeople,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 type

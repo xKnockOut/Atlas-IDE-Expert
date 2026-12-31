@@ -16,9 +16,9 @@
 /// - RunNames: Namen für --run einer Mehrfachauswahl; ein Knoten, dessen
 ///   Vorfahr mit ausgewählt ist, kommt nicht doppelt.
 /// - StackLines: Zeilen eines Stacktraces mit Datei und Zeile, wenn sie eine
-///   Unit des Testprojekts nennen (Formate wie Atlas.IDE.Tests.Testing.AssertLine).
+///   Unit des Testprojekts nennen (Formate wie Atlas.IDE.Tests.Testing.Internals.AssertLine).
 /// - FlakyOf, FlakyLines: Verlauf eines wackelnden Tests (#1773,
-///   Atlas.IDE.Tests.Testing.Flaky) in den Einzelheiten.
+///   Atlas.IDE.Tests.Testing.Internals.Flaky) in den Einzelheiten.
 /// Zeilen sind 0-basiert.</remarks>
 unit Atlas.IDE.Tests.Testing.Explorer;
 
@@ -28,10 +28,10 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Flaky,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Flaky,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Internals.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
@@ -240,12 +240,12 @@ uses
   System.Math,
   System.Generics.Defaults,
   System.Generics.Collections,
-  Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Internals.Benchmark,
   Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Durations,
-  Atlas.IDE.Tests.Testing.Slowdown,
-  Atlas.IDE.Tests.Testing.AssertLine,
-  Atlas.IDE.Tests.Testing.Stale,
+  Atlas.IDE.Tests.Testing.Internals.Slowdown,
+  Atlas.IDE.Tests.Testing.Internals.AssertLine,
+  Atlas.IDE.Tests.Testing.Internals.Stale,
   Atlas.Text.Arrays,
   Atlas.Text.DUnitX.CommandLine;
 

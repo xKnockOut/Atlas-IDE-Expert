@@ -66,7 +66,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Setup.Flow,
-  Atlas.IDE.Build.Tasks.Setup.Json;
+  Atlas.IDE.Build.Tasks.Internals.Setup.Json;
 
 procedure TAtlasTaskSetupFlowTests.Setup;
 begin

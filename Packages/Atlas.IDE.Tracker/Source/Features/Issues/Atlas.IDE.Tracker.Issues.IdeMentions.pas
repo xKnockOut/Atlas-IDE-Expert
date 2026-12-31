@@ -164,9 +164,9 @@ uses
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.MentionNames,
+  Atlas.IDE.Tracker.Issues.Internals.MentionNames,
   Atlas.IDE.Tracker.Issues.MentionStore,
-  Atlas.IDE.Tracker.Issues.MentionBook,
+  Atlas.IDE.Tracker.Issues.Internals.MentionBook,
   Atlas.IDE.Tracker.Issues.MentionList;
 
 const

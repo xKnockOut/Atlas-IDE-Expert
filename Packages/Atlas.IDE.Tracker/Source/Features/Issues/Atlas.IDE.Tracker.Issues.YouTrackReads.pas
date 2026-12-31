@@ -40,7 +40,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.YouTrackReports,
   Atlas.IDE.Tracker.Issues.YouTrackTextFields,
-  Atlas.IDE.Tracker.Issues.YouTrackWorkItems;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems;
 
 { TAtlasYouTrackReads }
 

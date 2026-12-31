@@ -60,8 +60,8 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.IDE.Assistants.Ai.Anthropic,
-  Atlas.IDE.Assistants.Ai.OpenAiCompatible;
+  Atlas.IDE.Assistants.Ai.Internals.Anthropic,
+  Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible;
 
 { TAtlasAiProviders }
 

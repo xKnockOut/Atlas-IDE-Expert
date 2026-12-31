@@ -109,7 +109,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.TimeWeek,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.YouTrackWorkItems,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.Wait;
 

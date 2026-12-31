@@ -4,7 +4,7 @@
 /// position (erstes Zeichen des Ausdrucks, Zeile und Zeichen ab 0) und
 /// expression. Antwort {"expression": …}: der Ausdruck mit vorangestellter
 /// with-Variable bzw. unverändert, wenn er zu keiner gehört, es nicht eindeutig
-/// ist oder das Dokument fehlt. Die Logik liegt in Editing.WithQualify, ob ein
+/// ist oder das Dokument fehlt. Die Logik liegt in Editing.Internals.WithQualify, ob ein
 /// Name zu einem with gehört, sagt die Namensauflösung.</remarks>
 unit Editing.WithQualify.Protocol;
 
@@ -18,7 +18,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Feature,
-  Editing.WithQualify;
+  Editing.Internals.WithQualify;
 
 type
   TWithQualifyProtocol = class(TIndexFeature)
@@ -51,7 +51,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Localization.Texts,
-  Editing.WithResolution;
+  Editing.Internals.WithResolution;
 
 {$SCOPEDENUMS ON}
 

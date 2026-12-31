@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
-  Atlas.IDE.Debugger.Debug.ConditionLogic;
+  Atlas.IDE.Debugger.Debug.Internals.ConditionLogic;
 
 type
   TAtlasWhyHereState = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereState;

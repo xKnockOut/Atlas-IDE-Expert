@@ -30,7 +30,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Approval,
+  Atlas.IDE.Tests.Testing.Internals.Approval,
   Atlas.IDE.Tests.Testing.Runner;
 
 type
@@ -105,7 +105,7 @@ uses
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.ApprovalFiles,
-  Atlas.IDE.Tests.Testing.Compare,
+  Atlas.IDE.Tests.Testing.Internals.Compare,
   Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;

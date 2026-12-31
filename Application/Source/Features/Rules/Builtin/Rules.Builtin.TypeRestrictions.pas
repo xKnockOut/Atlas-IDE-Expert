@@ -14,7 +14,7 @@ unit Rules.Builtin.TypeRestrictions;
 interface
 
 uses
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 /// <summary>Trägt die 5 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterTypeRestrictionRules(const ARegistry: TRuleRegistry);
@@ -24,7 +24,7 @@ implementation
 uses
   Rules.Builtin.TypeRestrictions.Operators,
   Rules.Builtin.TypeRestrictions.Generics,
-  Rules.Builtin.TypeRestrictions.Records,
+  Rules.Internals.Builtin.TypeRestrictions.Records,
   Rules.Builtin.TypeRestrictions.Attributes,
   Rules.Builtin.TypeRestrictions.TypeInfo;
 

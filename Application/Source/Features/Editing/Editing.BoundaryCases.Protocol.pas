@@ -1,6 +1,7 @@
 ﻿/// <summary>Grenzfälle als Testfälle (#2173) für das Plugin.</summary>
 /// <remarks>
-/// Logik und Bericht in Editing.BoundaryCases(.Report); den Text (offenes Dokument vor der Platte) liefert die Shell.
+/// Logik und Bericht in Editing.Internals.BoundaryCases(.Report); den Text (offenes Dokument vor der Platte) liefert
+/// die Shell.
 ///
 /// Befehl atlas.server.boundaryCases [uri, zeile, max?]: zeile 0-basiert irgendwo in der Routine (bei
 /// verschachtelten gewinnt die innerste), max 1 bis 200 (Vorgabe 20).
@@ -34,7 +35,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
   Atlas.Common.JsonRpc.Contract,
-  Editing.BoundaryCases.Report,
+  Editing.Internals.BoundaryCases.Report,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

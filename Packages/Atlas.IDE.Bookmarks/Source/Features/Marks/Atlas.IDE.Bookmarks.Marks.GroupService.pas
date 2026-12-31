@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Groups,
-  Atlas.IDE.Bookmarks.Marks.GroupPlan,
+  Atlas.IDE.Bookmarks.Marks.Internals.GroupPlan,
   Atlas.IDE.Bookmarks.Marks.Texts,
   Atlas.IDE.Bookmarks.Marks.Service;
 

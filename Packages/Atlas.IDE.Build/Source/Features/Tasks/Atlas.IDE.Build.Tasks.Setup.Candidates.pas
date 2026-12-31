@@ -53,7 +53,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   System.StrUtils,
-  Atlas.IDE.Build.Tasks.Setup.Workflows;
+  Atlas.IDE.Build.Tasks.Internals.Setup.Workflows;
 
 type
   /// <summary>Ein Aufruf aus der CI, ausgewertet.</summary>

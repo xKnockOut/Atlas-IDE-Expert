@@ -11,7 +11,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Editing.InvertBoolean.Protocol.Shared,
+  Editing.Internals.InvertBoolean.Protocol.Shared,
   Editing.InvertBoolean.Protocol.Places;
 
 type
@@ -63,7 +63,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.TextChanges,
-  Editing.InvertBoolean,
+  Editing.Internals.InvertBoolean,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.TokenCursor;
 

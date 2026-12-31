@@ -368,10 +368,10 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.VersionControl.Repository.BranchNames,
-  Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.Internals.Naming,
   Atlas.IDE.Tracker.Issues.Internals.StarJson,
-  Atlas.IDE.Tracker.Issues.TagJson,
-  Atlas.IDE.Tracker.Issues.UserJson,
+  Atlas.IDE.Tracker.Issues.Internals.TagJson,
+  Atlas.IDE.Tracker.Issues.Internals.UserJson,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.VersionControl.Repository.BranchPlan;

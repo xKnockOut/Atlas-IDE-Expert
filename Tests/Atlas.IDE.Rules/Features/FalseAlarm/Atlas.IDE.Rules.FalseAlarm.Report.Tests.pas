@@ -70,7 +70,7 @@ uses
   System.JSON,
   Atlas.Text.Uris,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Texts,
-  Atlas.IDE.Rules.FalseAlarm.Texts;
+  Atlas.IDE.Rules.FalseAlarm.Internals.Texts;
 
 const
   cBase = 'https://example.org/owner/repo/issues/new';

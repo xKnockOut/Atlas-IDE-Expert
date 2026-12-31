@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Runs,
-  Atlas.IDE.Build.Tasks.PreBuild;
+  Atlas.IDE.Build.Tasks.Internals.PreBuild;
 
 type
   /// <summary>Projekt eines Laufs: Datei für den Starter ('' ohne Projekt) und Schlüssel für Verlauf und

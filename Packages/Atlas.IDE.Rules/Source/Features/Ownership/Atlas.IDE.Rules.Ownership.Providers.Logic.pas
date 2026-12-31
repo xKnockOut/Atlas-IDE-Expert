@@ -1,7 +1,7 @@
-﻿/// <summary>IAtlasOwnershipLogic über Atlas.IDE.Rules.Ownership.Marks und .Plan.</summary>
+﻿/// <summary>IAtlasOwnershipLogic über Atlas.IDE.Rules.Ownership.Internals.Marks und .Plan.</summary>
 /// <remarks>
-/// IAtlasOwnershipLogic (Atlas.IDE.Rules.Ownership.Contract) über Atlas.IDE.Rules.Ownership.Marks und .Plan. Die
-/// Shell des Moduls erzeugt sie und reicht sie der Marke im Editor (#1877).</remarks>
+/// IAtlasOwnershipLogic (Atlas.IDE.Rules.Ownership.Contract) über Atlas.IDE.Rules.Ownership.Internals.Marks und .Plan.
+/// Die Shell des Moduls erzeugt sie und reicht sie der Marke im Editor (#1877).</remarks>
 unit Atlas.IDE.Rules.Ownership.Providers.Logic;
 
 interface
@@ -53,8 +53,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.Ownership.Marks,
-  Atlas.IDE.Rules.Ownership.Plan;
+  Atlas.IDE.Rules.Ownership.Internals.Marks,
+  Atlas.IDE.Rules.Ownership.Internals.Plan;
 
 { TAtlasOwnershipLogic }
 

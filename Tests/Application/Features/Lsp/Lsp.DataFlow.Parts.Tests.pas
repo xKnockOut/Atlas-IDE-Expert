@@ -44,12 +44,12 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.DataFlow.Types,
-  Lsp.DataFlow.Syntax,
-  Lsp.DataFlow.Files,
-  Lsp.DataFlow.Base,
-  Lsp.DataFlow.Sources,
-  Lsp.DataFlow.Targets;
+  Lsp.Internals.DataFlow.Types,
+  Lsp.Internals.DataFlow.Syntax,
+  Lsp.Internals.DataFlow.Files,
+  Lsp.Internals.DataFlow.Base,
+  Lsp.Internals.DataFlow.Sources,
+  Lsp.Internals.DataFlow.Targets;
 
 const
   cFile = 'C:\P\Teile.pas';

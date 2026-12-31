@@ -97,7 +97,7 @@ implementation
 uses
   System.Math,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.DataBreakPatterns,
+  Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns,
   Atlas.IDE.Debugger.Debug.DataBreak;
 
 { TAtlasDataWatch }

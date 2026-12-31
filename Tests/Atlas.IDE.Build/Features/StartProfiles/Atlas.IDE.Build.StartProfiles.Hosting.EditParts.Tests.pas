@@ -10,7 +10,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Build.StartProfiles.Edit.Contract,
-  Atlas.IDE.Build.StartProfiles.Edit.Model;
+  Atlas.IDE.Build.StartProfiles.Internals.Edit.Model;
 
 type
   [TestFixture]

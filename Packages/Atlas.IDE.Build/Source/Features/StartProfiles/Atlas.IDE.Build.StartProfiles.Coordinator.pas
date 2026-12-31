@@ -4,14 +4,15 @@
 /// Startprofile in der IDE (#575), Ablauf ohne VCL und Open Tools API: Auswahl, Setzen der Startoptionen des
 /// Projekts, Statusfeld und Start für die Willkommensseite (#764). Lesen, Zusammenführen und die lokale Datei in
 /// Atlas.Plugin.StartProfiles.Store, Profil setzen, zurücksetzen und speichern in
-/// Atlas.IDE.Build.StartProfiles.Flow; diese Unit verbindet beides mit der IDE und macht aus den Ergebnissen
+/// Atlas.IDE.Build.StartProfiles.Internals.Flow; diese Unit verbindet beides mit der IDE und macht aus den Ergebnissen
 /// Meldungen und Einträge der Auswahl.
 /// - Was die IDE kann (Projekte, Startoptionen, „Start“, Meldungsansicht, Auswahlfenster, Namensabfrage), reicht
 ///   die Shell als TAtlasStartProfileHost herein: Base (Atlas.ToolsApi.Projects.StartOptions, .TeamFile) und
 ///   Atlas.IDE.Build.StartProfiles.Hosting.Service.
 /// - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
 ///   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, der Dialog „Startprofile bearbeiten …“
-///   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Edit.Model), „Aktuelle Startoptionen als persönliches Profil
+///   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Internals.Edit.Model), „Aktuelle Startoptionen als persönliches
+/// Profil
 ///   speichern …“ und die Dateien zum Bearbeiten.
 /// - Setzen: Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen in die aktive Konfiguration für die
 ///   aktive Plattform (wie Start › Parameter, #396). Die Startoptionen von vor dem ersten Profil merkt sich die
@@ -32,10 +33,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Build.StartProfiles.Flow,
+  Atlas.IDE.Build.StartProfiles.Internals.Flow,
   Atlas.IDE.Build.StartProfiles.Edit.Contract,
-  Atlas.IDE.Build.StartProfiles.Edit.Model,
-  Atlas.IDE.Build.StartProfiles.Texts;
+  Atlas.IDE.Build.StartProfiles.Internals.Edit.Model,
+  Atlas.IDE.Build.StartProfiles.Internals.Texts;
 
 type
   /// <summary>Aktives Projekt der IDE; FileName '' = keins.</summary>
@@ -178,7 +179,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Build.StartProfiles.Edit.Texts,
-  Atlas.IDE.Build.StartProfiles.Picker;
+  Atlas.IDE.Build.StartProfiles.Internals.Picker;
 
 { TAtlasStartProfileCoordinator }
 

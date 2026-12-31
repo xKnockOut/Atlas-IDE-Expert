@@ -10,7 +10,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.TextStates;
 
 type

@@ -45,11 +45,11 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.ClassBodies,
   Editing.MethodOrder,
-  Editing.MethodOrder.Blocks,
-  Editing.MethodOrder.Headers,
-  Editing.MethodOrder.Arrangement,
-  Editing.MethodOrder.Placement,
-  Editing.MethodOrder.Review;
+  Editing.Internals.MethodOrder.Blocks,
+  Editing.Internals.MethodOrder.Headers,
+  Editing.Internals.MethodOrder.Arrangement,
+  Editing.Internals.MethodOrder.Placement,
+  Editing.Internals.MethodOrder.Review;
 
 const
   cHead =

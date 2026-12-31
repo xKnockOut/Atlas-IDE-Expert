@@ -150,7 +150,7 @@ uses
   Rules.Builtin,
   Atlas.Common.Pascal.Contract,
   Shell.Composition.CheckRefactorings,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 /// <summary>Leerer Regelkontext mit den Refactorings des Hosts, damit Korrekturen wie im Betrieb entstehen.</summary>

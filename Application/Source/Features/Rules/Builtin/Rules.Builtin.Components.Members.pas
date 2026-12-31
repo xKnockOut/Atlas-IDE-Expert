@@ -41,16 +41,16 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Builtin.Inheritance,
   Atlas.Text.Lines,
-  Rules.Builtin.Components.Model,
+  Rules.Internals.Builtin.Components.Model,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.UnitRelations.Profile;
+  Atlas.IDE.Analysis.UnitRelations.Internals.Profile;
 
 { TAtlasRelationsProfileSection }
 

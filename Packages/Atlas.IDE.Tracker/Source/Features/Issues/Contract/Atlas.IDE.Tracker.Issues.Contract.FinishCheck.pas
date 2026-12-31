@@ -2,8 +2,8 @@
 /// <remarks>
 /// Verträge der Prüfung beim Beenden eines Issues (#2053): das Ergebnis mit seinen drei festen Abschnitten und der
 /// Einschätzung des KI-Anbieters, der Befund in einer geänderten Zeile und der Dialog, der alles zeigt. Bewertet wird
-/// in Atlas.IDE.Tracker.Issues.FinishCheck, gesammelt in Atlas.IDE.Tracker.Issues.FinishRun, gezeigt in
-/// Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.</remarks>
+/// in Atlas.IDE.Tracker.Issues.Internals.FinishCheck, gesammelt in Atlas.IDE.Tracker.Issues.Internals.FinishRun,
+/// gezeigt in Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.FinishCheck;
 
 interface

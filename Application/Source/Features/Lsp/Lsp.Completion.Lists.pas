@@ -17,7 +17,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
-  Lsp.Completion.Postfix,
+  Lsp.Internals.Completion.Postfix,
   Atlas.Common.Completion.Contract;
 
 type
@@ -47,17 +47,17 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Diagnostics.RequestScope,
-  Lsp.CompletionCollector,
-  Lsp.Completion.Flow,
+  Lsp.Internals.CompletionCollector,
+  Lsp.Internals.Completion.Flow,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionUses,
-  Lsp.CompletionGenerics,
-  Lsp.CompletionAttributes,
+  Lsp.Internals.CompletionUses,
+  Lsp.Internals.CompletionGenerics,
+  Lsp.Internals.CompletionAttributes,
   Lsp.CompletionExceptions,
   Lsp.Completion.Context,
-  Lsp.Completion.InheritedCalls,
-  Lsp.Completion.HiddenMembers,
-  Lsp.Completion.ProjectFrequency;
+  Lsp.Internals.Completion.InheritedCalls,
+  Lsp.Internals.Completion.HiddenMembers,
+  Lsp.Internals.Completion.ProjectFrequency;
 
 const
   /// <summary>Art der Stelle im Diagnoselog (#647).</summary>

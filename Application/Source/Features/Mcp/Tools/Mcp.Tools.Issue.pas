@@ -33,7 +33,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.VersionControl.GitDir.Files,
   Atlas.VersionControl.GitDir.CurrentIssue,
-  Mcp.Tools.IssueText,
+  Mcp.Internals.Tools.IssueText,
   Atlas.Common.Localization.RequestTexts;
 
 type

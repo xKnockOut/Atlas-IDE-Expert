@@ -2,9 +2,9 @@
 /// Liste.</summary>
 /// <remarks>
 /// Ortsstapel (#2563), Ablauf ohne VCL und Open Tools API: „Stelle merken“ (keys.placeStack.push) legt die Stelle der
-/// Schreibmarke mit umgebender Methode auf den Stapel (Atlas.IDE.Bookmarks.Marks.PlaceStack), „Zurück zur gemerkten
-/// Stelle“ (keys.placeStack.pop) nimmt die oberste und springt hin, auch in geschlossene Dateien; der Sprung landet
-/// wie jeder Sprung im Navigationsverlauf. Die Zeile sucht der Stapel im aktuellen Text wieder. Fehlt die Datei,
+/// Schreibmarke mit umgebender Methode auf den Stapel (Atlas.IDE.Bookmarks.Marks.Internals.PlaceStack), „Zurück zur
+/// gemerkten Stelle“ (keys.placeStack.pop) nimmt die oberste und springt hin, auch in geschlossene Dateien; der Sprung
+/// landet wie jeder Sprung im Navigationsverlauf. Die Zeile sucht der Stapel im aktuellen Text wieder. Fehlt die Datei,
 /// fällt die Stelle mit Meldung weg. Das Feld „⤒ 2 gemerkt“ im Atlas-Statusfeld steht nur bei nicht leerem
 /// Stapel; ein Klick zeigt die Liste (Palette, oberste zuerst), ein Eintrag springt hin und nimmt alles darüber vom
 /// Stapel. Der Stapel lebt nur in der Sitzung. Dienste von Base (TAtlasMarksBase) und IDE (IAtlasMarksIde) setzt
@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Bookmarks.Marks.Texts,
   Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Bookmarks.Marks.PlaceStack;
+  Atlas.IDE.Bookmarks.Marks.Internals.PlaceStack;
 
 var
   GStack: TArray<TAtlasPlace>;

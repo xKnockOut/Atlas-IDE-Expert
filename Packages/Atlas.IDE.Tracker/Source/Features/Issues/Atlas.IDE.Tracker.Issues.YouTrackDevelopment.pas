@@ -61,7 +61,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.PullLinks;
+  Atlas.IDE.Tracker.Issues.Internals.PullLinks;
 
 type
   /// <summary>Pull Request mit der internen Kennung von YouTrack, zum Zusammenführen.</summary>

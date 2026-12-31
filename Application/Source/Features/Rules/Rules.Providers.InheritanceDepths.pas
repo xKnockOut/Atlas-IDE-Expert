@@ -25,7 +25,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Rules.Builtin.Metrics;
+  Rules.Internals.Builtin.Metrics;
 
 { TRuleInheritanceDepths }
 

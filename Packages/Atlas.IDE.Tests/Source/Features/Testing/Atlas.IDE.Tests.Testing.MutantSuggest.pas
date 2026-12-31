@@ -15,7 +15,7 @@ interface
 
 uses
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 type
   TAtlasMutantSuggest = class
@@ -42,7 +42,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.IDE.Tests.Testing.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Internals.BoundaryCases,
   Atlas.IDE.Tests.Testing.MutantSuggestTexts;
 
 { TAtlasMutantSuggest }

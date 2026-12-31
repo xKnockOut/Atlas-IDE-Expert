@@ -74,7 +74,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Internals.IssuePages,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
-  Atlas.IDE.Tracker.Issues.VersionsPlan,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackParse;

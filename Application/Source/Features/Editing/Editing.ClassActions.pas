@@ -83,10 +83,10 @@ implementation
 uses
   System.SysUtils,
   System.RegularExpressions,
-  Editing.AccessorCreation,
-  Editing.ClassCommands,
-  Editing.ClassMembers,
-  Editing.CommandSource,
+  Editing.Internals.AccessorCreation,
+  Editing.Internals.ClassCommands,
+  Editing.Internals.ClassMembers,
+  Editing.Internals.CommandSource,
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Text.Lines,
@@ -479,7 +479,7 @@ class function TClassActions.MissingBodies(const AText: string; ATree: TSyntaxTr
   const AContext: TClassActionContext; out AAction: TCodeAction): Boolean;
 begin
   Result := TClassCompletion.MissingBodiesIn(ATree, AText, ARange,
-    Editing.ClassCommands.ClassBodyOptionsOf(AContext.Host, AContext.Uri, AContext.Style), AAction);
+    Editing.Internals.ClassCommands.ClassBodyOptionsOf(AContext.Host, AContext.Uri, AContext.Style), AAction);
 end;
 
 class function TClassActions.OverrideCandidates(const AText: string; ALine: Integer;
@@ -488,7 +488,7 @@ var
   mPhantom: string;
 begin
   mPhantom := PhantomText(AText, ALine, '/override');
-  Result := Editing.ClassCommands.OverrideCandidates(SlashContext(mPhantom, ALine + 1, AContext));
+  Result := Editing.Internals.ClassCommands.OverrideCandidates(SlashContext(mPhantom, ALine + 1, AContext));
 end;
 
 initialization

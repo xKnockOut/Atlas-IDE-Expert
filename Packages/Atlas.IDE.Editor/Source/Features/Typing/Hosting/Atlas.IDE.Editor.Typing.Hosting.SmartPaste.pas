@@ -1,7 +1,7 @@
 ﻿/// <summary>Einfügen mit uses-Ergänzung im Editor: Puffer, Tasten und die Anfrage an den Server.</summary>
 /// <remarks>
 /// Einfügen mit uses-Ergänzung (#515, experimentell) im Editor. Erkennen,
-/// Einrücken und die Antwort lesen rechnet Atlas.IDE.Editor.Typing.SmartPaste, das
+/// Einrücken und die Antwort lesen rechnet Atlas.IDE.Editor.Typing.Internals.SmartPaste, das
 /// Fenster zeichnet Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow; hier bleiben Puffer, Tasten
 /// und die Anfrage an den Server.
 /// - Nach jeder Änderung im Editor (EditorViewModified) prüft ein kurzer

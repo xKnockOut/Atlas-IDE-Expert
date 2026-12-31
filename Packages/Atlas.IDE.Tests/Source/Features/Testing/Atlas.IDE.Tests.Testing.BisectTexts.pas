@@ -1,8 +1,8 @@
 ﻿/// <summary>Zeilen der Meldungsansicht und Angaben für das Fenster der Suche nach dem Verursacher.</summary>
 /// <remarks>
 /// Zeilen und Fenster der Suche nach dem Verursacher (#2400), ohne VCL, Windows und Open Tools API, auch unter FPC
-/// prüfbar: Aus dem Stand der Suche (Atlas.IDE.Tests.Testing.Bisect) entstehen die Zeilen der Meldungsansicht (Beginn,
-/// je Lauf eine, Ergebnis) und, bei einem Verursacher oder einer Gruppe, die Angaben für das Fenster
+/// prüfbar: Aus dem Stand der Suche (Atlas.IDE.Tests.Testing.Internals.Bisect) entstehen die Zeilen der Meldungsansicht
+/// (Beginn, je Lauf eine, Ergebnis) und, bei einem Verursacher oder einer Gruppe, die Angaben für das Fenster
 /// (Atlas.IDE.Tests.Testing.Contract.Bisect). Der Ablauf in der IDE (Atlas.IDE.Tests.Testing.BisectRun) schreibt sie
 /// nur
 /// noch hin.</remarks>
@@ -11,7 +11,7 @@ unit Atlas.IDE.Tests.Testing.BisectTexts;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Bisect,
+  Atlas.IDE.Tests.Testing.Internals.Bisect,
   Atlas.IDE.Tests.Testing.Contract.Bisect;
 
 type
@@ -48,7 +48,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.BisectGroup,
+  Atlas.IDE.Tests.Testing.Internals.BisectGroup,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasBisectTexts }

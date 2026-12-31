@@ -92,7 +92,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Rules.Engine,
   Atlas.Common.Architecture.Adapters.GroupFiles,
   Atlas.Common.Documents.TextChanges,
@@ -102,7 +102,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Severity.Contract,
-  Rules.DeadCode.Settings;
+  Rules.Internals.DeadCode.Settings;
 
 const
   cAppFile = 'C:\P\App.dpr';

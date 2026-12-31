@@ -10,9 +10,10 @@
 ///   Zeilen der Ausgabe und den Leckbericht am Programmende (FastMM, Datei neben der EXE, bzw. die Ausgabe) und löscht
 ///   die Temp-Dateien.
 /// - Protokoll je Test (tests.log, #2168): Die leere Seitendatei neben dem Bericht legt der Lauf vor dem Start an
-///   (Atlas.IDE.Tests.Testing.Log); ist der Atlas-Logger im Testprojekt eingetragen, schreibt er hinein.
+///   (Atlas.IDE.Tests.Testing.Internals.Log); ist der Atlas-Logger im Testprojekt eingetragen, schreibt er hinein.
 /// - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt eine Wache die Seitendatei im Takt
-///   ab (Atlas.IDE.Tests.Testing.Hang). Ist derselbe Test länger offen als die Grenze, beendet der Lauf die EXE; der
+///   ab (Atlas.IDE.Tests.Testing.Internals.Hang). Ist derselbe Test länger offen als die Grenze, beendet der Lauf die
+/// EXE; der
 ///   Hänger steht in der Ausgabe.
 /// - Abbruch von außen (ACancel, z. B. „Rest abbrechen“ bei „Zuletzt rote zuerst“, #2401): Der Lauf beendet die EXE,
 ///   sobald ACancel True liefert; Hung bleibt False.</remarks>
@@ -24,7 +25,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Hang;
+  Atlas.IDE.Tests.Testing.Internals.Hang;
 
 type
   /// <summary>Neuer Prozessläufer; ACancelled bricht ab.</summary>
@@ -61,8 +62,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Text.Files,
-  Atlas.IDE.Tests.Testing.Leaks,
-  Atlas.IDE.Tests.Testing.Log;
+  Atlas.IDE.Tests.Testing.Internals.Leaks,
+  Atlas.IDE.Tests.Testing.Internals.Log;
 
 const
   /// <summary>So viele letzte Zeilen der Ausgabe zeigt die Meldung „kein Bericht“.</summary>

@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   System.RegularExpressions,
-  Atlas.IDE.Search.Find.Matching,
+  Atlas.IDE.Search.Find.Internals.Matching,
   Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.Find.Contract;
 

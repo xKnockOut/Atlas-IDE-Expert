@@ -76,7 +76,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.FileEncoding,
   Rules.Catalog,
-  Rules.Catalog.Data;
+  Rules.Internals.Catalog.Data;
 
 const
   cStateNames: array[TInstructionsState] of string = ('current', 'stale', 'missing');

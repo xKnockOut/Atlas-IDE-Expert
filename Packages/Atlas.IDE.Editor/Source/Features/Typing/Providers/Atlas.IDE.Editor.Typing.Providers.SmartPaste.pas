@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von „Einfügen mit uses-Ergänzung“ als IAtlasSmartPasteRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.SmartPaste als IAtlasSmartPasteRules für den Editorteil bereit
-/// (#515); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.SmartPaste.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.SmartPaste als IAtlasSmartPasteRules für den Editorteil
+/// bereit (#515); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.SmartPaste.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.SmartPaste;
 
 interface
@@ -53,7 +53,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.SmartPaste;
+  Atlas.IDE.Editor.Typing.Internals.SmartPaste;
 
 { TAtlasSmartPasteRules }
 

@@ -10,7 +10,7 @@ unit Rules.Builtin.Registration.Declarations;
 interface
 
 uses
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 /// <summary>Meldet die Regeln für Deklarationen und Aufbau in ARegistry an.</summary>
 procedure RegisterBuiltinDeclarationRules(const ARegistry: TRuleRegistry);
@@ -18,37 +18,37 @@ procedure RegisterBuiltinDeclarationRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Builtin.Architecture,
-  Rules.Builtin.Unused,
-  Rules.Builtin.Declarations,
+  Rules.Internals.Builtin.Architecture,
+  Rules.Internals.Builtin.Unused,
+  Rules.Internals.Builtin.Declarations,
   Rules.Builtin.Inheritance,
   Rules.Builtin.General,
-  Rules.Builtin.Style,
-  Rules.Builtin.Unresolved,
-  Rules.Builtin.Metrics,
-  Rules.Builtin.Metrics.RoutineSpan,
-  Rules.Builtin.Todos,
-  Rules.Builtin.DebugDisplay,
-  Rules.Builtin.Deprecated,
-  Rules.Builtin.ForwardDeclarations,
-  Rules.Builtin.TrivialAccessor,
-  Rules.Builtin.Directives,
-  Rules.Builtin.Properties,
-  Rules.Builtin.Generics,
-  Rules.Builtin.Constants,
-  Rules.Builtin.MethodDirectives,
-  Rules.Builtin.InvalidDeclarations,
-  Rules.Builtin.Published,
-  Rules.Builtin.Visibility,
+  Rules.Internals.Builtin.Style,
+  Rules.Internals.Builtin.Unresolved,
+  Rules.Internals.Builtin.Metrics,
+  Rules.Internals.Builtin.Metrics.RoutineSpan,
+  Rules.Internals.Builtin.Todos,
+  Rules.Internals.Builtin.DebugDisplay,
+  Rules.Internals.Builtin.Deprecated,
+  Rules.Internals.Builtin.ForwardDeclarations,
+  Rules.Internals.Builtin.TrivialAccessor,
+  Rules.Internals.Builtin.Directives,
+  Rules.Internals.Builtin.Properties,
+  Rules.Internals.Builtin.Generics,
+  Rules.Internals.Builtin.Constants,
+  Rules.Internals.Builtin.MethodDirectives,
+  Rules.Internals.Builtin.InvalidDeclarations,
+  Rules.Internals.Builtin.Published,
+  Rules.Internals.Builtin.Visibility,
   Rules.Builtin.TypeDeclarations,
-  Rules.Builtin.Units,
-  Rules.Builtin.PublicMembers,
-  Rules.Builtin.DuplicateBodies,
+  Rules.Internals.Builtin.Units,
+  Rules.Internals.Builtin.PublicMembers,
+  Rules.Internals.Builtin.DuplicateBodies,
   Rules.Builtin.DeadCode,
-  Rules.Builtin.XmlDoc,
-  Rules.Builtin.XmlDoc.Inherit,
+  Rules.Internals.Builtin.XmlDoc,
+  Rules.Internals.Builtin.XmlDoc.Inherit,
   Rules.Builtin.Naming,
-  Rules.Builtin.MethodWithoutSelf;
+  Rules.Internals.Builtin.MethodWithoutSelf;
 
 procedure RegisterBuiltinDeclarationRules(const ARegistry: TRuleRegistry);
 begin

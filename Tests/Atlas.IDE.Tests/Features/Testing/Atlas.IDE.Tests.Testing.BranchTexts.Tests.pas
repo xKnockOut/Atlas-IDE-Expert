@@ -26,7 +26,7 @@ implementation
 
 uses
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.Branches,
+  Atlas.IDE.Tests.Testing.Internals.Branches,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tests.Testing.BranchTexts;

@@ -85,7 +85,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Ai.Ghost;
+  Atlas.IDE.Assistants.Ai.Internals.Ghost;
 
 { TAtlasAiTextSource }
 

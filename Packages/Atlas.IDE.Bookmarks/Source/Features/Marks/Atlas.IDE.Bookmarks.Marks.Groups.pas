@@ -4,7 +4,8 @@
 /// Lesezeichengruppen (#2557) in der Liste eines Projekts, ohne VCL und Open Tools API: Gruppe aus Fundstellen
 /// anlegen (ein Lesezeichen ohne Namen je Stelle, verankert wie jedes Lesezeichen), abhaken, abgehakte entfernen,
 /// Gruppe löschen und Stellen automatisch abhaken, an denen der gesuchte Text nicht mehr steht. Die Entscheidungen über
-/// den Ansichten (Fortschritt, nächstes offenes) stehen in Atlas.IDE.Bookmarks.Marks.GroupPlan. Nicht threadsicher.
+/// den Ansichten (Fortschritt, nächstes offenes) stehen in Atlas.IDE.Bookmarks.Marks.Internals.GroupPlan. Nicht
+/// threadsicher.
 /// </remarks>
 unit Atlas.IDE.Bookmarks.Marks.Groups;
 
@@ -42,8 +43,8 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.IDE.Bookmarks.Marks.Ids,
-  Atlas.IDE.Bookmarks.Marks.GroupPlan;
+  Atlas.IDE.Bookmarks.Marks.Internals.Ids,
+  Atlas.IDE.Bookmarks.Marks.Internals.GroupPlan;
 
 /// <summary>Zeilen von APlaces in AFileName, ohne doppelte, in der Reihenfolge der Stellen.</summary>
 function LinesOf(const APlaces: TArray<TAtlasBookmarkGroupPlace>; const AFileName: string): TArray<Integer>;

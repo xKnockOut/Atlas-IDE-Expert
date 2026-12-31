@@ -28,8 +28,8 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Registry,
-  Rules.Builtin.Unresolved,
+  Rules.Internals.Registry,
+  Rules.Internals.Builtin.Unresolved,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,

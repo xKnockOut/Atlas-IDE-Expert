@@ -42,7 +42,7 @@ uses
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.CompletionJson,
+  Lsp.Internals.CompletionJson,
   Lsp.Completion,
   Lsp.Contract,
   Lsp.DocumentSymbols,

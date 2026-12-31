@@ -105,7 +105,7 @@
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.SavedPlaces.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.Settings.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.Store.pas"/>
-        <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.Ids.pas"/>
+        <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.Ids.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.NoteMoves.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.NoteActions.pas"/>
@@ -120,13 +120,13 @@
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups.pas"/>
         <DCCReference Include="Source\Features\Marks\Adapters\Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces.pas"/>
-        <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.GroupPlan.pas"/>
+        <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.GroupPlan.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.Groups.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.GroupService.pas"/>
         <DCCReference Include="Source\Features\Marks\Adapters\Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview.pas"/>
-        <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.PlaceStack.pas"/>
+        <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.PlaceStack.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.Paths.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.PlaceService.pas"/>
         <DCCReference Include="Source\Features\Marks\Atlas.IDE.Bookmarks.Marks.NoteRemind.pas"/>

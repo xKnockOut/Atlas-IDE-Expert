@@ -31,7 +31,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Contract.Api,
-  Rules.Builtin.FreeFields,
+  Rules.Internals.Builtin.FreeFields,
   Rules.CheckContext,
   Rules.Providers.OwnershipReport,
   Atlas.Text.Json;

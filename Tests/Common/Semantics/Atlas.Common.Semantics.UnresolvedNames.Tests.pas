@@ -122,10 +122,10 @@ uses
   Atlas.Common.Semantics.UnresolvedNames,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Trees,
-  Rules.Registry,
+  Rules.Internals.Trees,
+  Rules.Internals.Registry,
   Rules.Engine,
-  Rules.Builtin.Unresolved,
+  Rules.Internals.Builtin.Unresolved,
   Atlas.Common.Findings.Contract;
 
 const

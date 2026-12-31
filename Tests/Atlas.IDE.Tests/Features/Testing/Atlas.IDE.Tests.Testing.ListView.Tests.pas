@@ -34,7 +34,7 @@ uses
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.IDE.Tests.Testing.Internals.Lists,
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.IDE.Tests.Testing.Contract.Lists,
   Atlas.IDE.Tests.Testing.Contract.Explorer;

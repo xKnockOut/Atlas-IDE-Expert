@@ -4,7 +4,7 @@
 /// (Sprint 42), bei GitHub die Schreibweise der Suche (label:bug, -label:,
 /// assignee:, milestone:). Der Anbieter prüft ihn, ohne etwas zu ändern, und
 /// schreibt ihn an ein Issue. Den Lauf über mehrere Issues macht
-/// Atlas.IDE.Tracker.Issues.BulkRun; die Rückfrage stellt immer der Aufrufer.
+/// Atlas.IDE.Tracker.Issues.Internals.BulkRun; die Rückfrage stellt immer der Aufrufer.
 /// Der Vertrag kennt kein Fenster, damit ihn auch „Versionen und Releases“
 /// (#2453) benutzen kann.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.BulkCommands;

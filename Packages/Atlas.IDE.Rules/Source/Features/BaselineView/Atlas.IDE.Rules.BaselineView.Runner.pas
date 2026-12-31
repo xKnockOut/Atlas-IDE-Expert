@@ -76,8 +76,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Rules.BaselineView.Report,
-  Atlas.IDE.Rules.BaselineView.Texts;
+  Atlas.IDE.Rules.BaselineView.Internals.Report,
+  Atlas.IDE.Rules.BaselineView.Internals.Texts;
 
 type
   TTexts = TAtlasRulesBaselineViewStrings;

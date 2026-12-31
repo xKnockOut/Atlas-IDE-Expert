@@ -3,7 +3,8 @@
 /// „Einfügen als Delphi-Typen …“ (#2558) im Editor: liest die Zwischenablage, fragt nach dem Namen des Wurzeltyps
 /// (vorbelegt TRoot bzw. der zuletzt gewählte), lässt den Server JSON oder Tabelle in Typen übersetzen und setzt den
 /// Code an den Anfang der Zeile der Einfügemarke, als einen Rückgängig-Schritt. Nichts erkannt, zu groß oder kein
-/// Server: eine Meldung, kein Einfügen. Gerechnet wird in Atlas.IDE.Editor.Typing.PasteAs. Nur im Hauptthread.
+/// Server: eine Meldung, kein Einfügen. Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.PasteAs. Nur im
+/// Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Editor.Typing.Hosting.PasteAs;
 

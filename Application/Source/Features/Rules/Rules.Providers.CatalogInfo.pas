@@ -30,7 +30,7 @@ implementation
 
 uses
   Rules.Catalog,
-  Rules.Builtin.Deprecated;
+  Rules.Internals.Builtin.Deprecated;
 
 function TRuleCatalogInfo.RuleIds: TArray<string>;
 var

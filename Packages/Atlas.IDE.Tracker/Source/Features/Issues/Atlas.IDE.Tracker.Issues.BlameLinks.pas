@@ -2,7 +2,7 @@
 /// (#1275).</summary>
 /// <remarks>
 /// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
-///   Quelltext, Atlas.IDE.Tracker.Issues.CodeLinks) für die Randanzeige
+///   Quelltext, Atlas.IDE.Tracker.Issues.Internals.CodeLinks) für die Randanzeige
 ///   „anna, vor 3 Mon. · ATL-97“. Git-blame liefert nur die erste Zeile, SVN gar
 ///   keine Nachricht; die ganzen Nachrichten holt die Zeilenhistorie einmal je
 ///   blame (IAtlasVcsLineHistory.Messages, BlameRevisions).
@@ -119,7 +119,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Text.PascalScan.MethodToggle,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
   Atlas.IDE.Tracker.Issues.BlamePlan,
   Atlas.IDE.Tracker.Issues.Vcs;
 

@@ -12,7 +12,7 @@ uses
   Atlas.Common.Compiler.LimitedRun,
   Atlas.Common.Projects.Contract,
   Atlas.Text.TestResults,
-  Mcp.TestTools;
+  Mcp.Internals.TestTools;
 
 type
   /// <summary>Was laufen soll.</summary>

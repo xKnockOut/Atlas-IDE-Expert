@@ -2,7 +2,7 @@
 /// <remarks>
 /// Die Schritte aus Atlas.IDE.Tracker.Issues.MentionProgress ohne IDE (#2139);
 /// Atlas.IDE.Tracker.Issues.IdeMentions ruft sie in einem Hintergrund-Thread. Vom
-/// Text der Issues bleibt nur der Auszug (Atlas.IDE.Tracker.Issues.Mentions).</remarks>
+/// Text der Issues bleibt nur der Auszug (Atlas.IDE.Tracker.Issues.Internals.Mentions).</remarks>
 unit Atlas.IDE.Tracker.Issues.MentionLoad;
 
 interface
@@ -52,9 +52,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Mentions,
-  Atlas.IDE.Tracker.Issues.MentionNames,
-  Atlas.IDE.Tracker.Issues.MentionBook;
+  Atlas.IDE.Tracker.Issues.Internals.Mentions,
+  Atlas.IDE.Tracker.Issues.Internals.MentionNames,
+  Atlas.IDE.Tracker.Issues.Internals.MentionBook;
 
 { TAtlasMentionFetch }
 

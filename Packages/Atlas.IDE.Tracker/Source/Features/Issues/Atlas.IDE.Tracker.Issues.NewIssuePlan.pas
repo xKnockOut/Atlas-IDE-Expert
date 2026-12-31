@@ -116,9 +116,9 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.BugDraft,
-  Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Texts;

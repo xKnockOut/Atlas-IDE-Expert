@@ -6,7 +6,7 @@
 ///   solche Projekt der Projektgruppe. Gibt es mehrere Kandidaten (die
 ///   Testunit steht in mehreren Testprojekten, oder die Gruppe hat mehrere),
 ///   fragt Atlas einmal in einem Palettenfenster und merkt sich die Wahl für
-///   genau diese Kandidaten (Atlas.IDE.Tests.Testing.ProjectChoice, #585).
+///   genau diese Kandidaten (Atlas.IDE.Tests.Testing.Internals.ProjectChoice, #585).
 ///   Konfiguration, Plattform und Test-EXE (Zielname) kommen aus dem
 ///   Testprojekt; Atlas nimmt nicht Win32 an.
 /// - Mit „Vor den Tests bauen“ (TestsBuildFirst) baut der Haken OnBuild das
@@ -109,8 +109,8 @@ type
     destructor Destroy; override;
     /// <summary>Alle Tests des Testprojekts.</summary>
     procedure RunAll;
-    /// <summary>Die Tests ANames (Namen für --run, Atlas.IDE.Tests.Testing.RestRun) im Testprojekt AProject ohne
-    /// die hängenden (#2397).</summary>
+    /// <summary>Die Tests ANames (Namen für --run, Atlas.IDE.Tests.Testing.Internals.RestRun) im Testprojekt AProject
+    /// ohne die hängenden (#2397).</summary>
     procedure RunRest(const AProject: string; const ANames: TArray<string>);
     /// <summary>Die fehlgeschlagenen Tests des letzten Laufs (auch nach einem Neustart über Report.OnLastFailed).
     /// </summary>

@@ -157,7 +157,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Build.StartProfiles.Texts;
+  Atlas.IDE.Build.StartProfiles.Internals.Texts;
 
 { TAtlasStartRunEnd }
 

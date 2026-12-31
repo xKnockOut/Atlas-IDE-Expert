@@ -20,7 +20,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Durations,
-  Atlas.IDE.Tests.Testing.Phases,
+  Atlas.IDE.Tests.Testing.Internals.Phases,
   Atlas.IDE.Tests.Testing.Runner;
 
 type

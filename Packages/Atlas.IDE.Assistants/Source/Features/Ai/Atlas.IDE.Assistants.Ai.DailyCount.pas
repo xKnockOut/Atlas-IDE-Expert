@@ -26,7 +26,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Assistants.Ai.Ghost,
+  Atlas.IDE.Assistants.Ai.Internals.Ghost,
   Atlas.Text.AppData;
 
 const

@@ -3,10 +3,10 @@
 /// <remarks>
 /// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Palette, ohne VCL und Open Tools API: fragt den
 /// Server (atlas.server.ruleExample) nach dem Symbol oder der uses-Klausel an der Stelle des Cursors, macht daraus
-/// einen Entwurf (Atlas.IDE.Rules.RuleFromExample.Draft), zeigt den Dialog mit dem Probelauf des Entwurfs und trägt ihn
-/// in "rules" der Projektdatei ein, ohne Projekt in die globale Datei (mit Hinweis). Auf Wunsch öffnet sich danach der
-/// Regel-Editor bei der Regel. Server, Dateien, Dialog und Meldungsansicht reicht die Shell des Moduls herein
-/// (TAtlasRuleFromExampleServices).</remarks>
+/// einen Entwurf (Atlas.IDE.Rules.RuleFromExample.Internals.Draft), zeigt den Dialog mit dem Probelauf des Entwurfs und
+/// trägt ihn in "rules" der Projektdatei ein, ohne Projekt in die globale Datei (mit Hinweis). Auf Wunsch öffnet sich
+/// danach der Regel-Editor bei der Regel. Server, Dateien, Dialog und Meldungsansicht reicht die Shell des Moduls
+/// herein (TAtlasRuleFromExampleServices).</remarks>
 unit Atlas.IDE.Rules.RuleFromExample.Command;
 
 interface
@@ -38,8 +38,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.IDE.Rules.RuleFromExample.Draft,
-  Atlas.IDE.Rules.RuleFromExample.Texts;
+  Atlas.IDE.Rules.RuleFromExample.Internals.Draft,
+  Atlas.IDE.Rules.RuleFromExample.Internals.Texts;
 
 const
   cKinds: array[TAtlasRuleExampleKind] of string = ('none', 'symbol', 'uses');

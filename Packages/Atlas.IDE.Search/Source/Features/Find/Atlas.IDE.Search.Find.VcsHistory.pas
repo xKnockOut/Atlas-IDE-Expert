@@ -49,7 +49,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Text.Json,
   Atlas.Text.Timestamps,
-  Atlas.IDE.Search.Find.Scopes;
+  Atlas.IDE.Search.Find.Internals.Scopes;
 
 const
   /// <summary>Abstand zwischen den Angaben einer Zeile der Liste.</summary>

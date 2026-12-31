@@ -159,7 +159,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.DevelopmentPlan,
+  Atlas.IDE.Tracker.Issues.Internals.DevelopmentPlan,
   Atlas.IDE.Tracker.Issues.HistoryText,
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;

@@ -33,7 +33,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.UnitMatch,
+  Atlas.IDE.Tests.Testing.Internals.UnitMatch,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Base.Foundation.EditorCommands,

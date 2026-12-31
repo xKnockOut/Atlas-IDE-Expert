@@ -102,8 +102,8 @@ uses
   System.StrUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
-  Atlas.IDE.Debugger.Debug.DataBreakPatterns,
-  Atlas.IDE.Debugger.Debug.BreakLocations;
+  Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns,
+  Atlas.IDE.Debugger.Debug.Internals.BreakLocations;
 
 type
   TKnownClass = record

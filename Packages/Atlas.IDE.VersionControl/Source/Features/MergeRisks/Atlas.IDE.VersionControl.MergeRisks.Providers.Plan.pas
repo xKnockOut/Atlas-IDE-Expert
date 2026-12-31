@@ -1,8 +1,9 @@
 ﻿/// <summary>Stellt Prüflauf und Entscheidungen der Merge-Risiken als IAtlasMergeRisksPlan für das Hosting
 /// bereit.</summary>
 /// <remarks>
-/// Stellt Atlas.IDE.VersionControl.MergeRisks.Plan und das Zusammenführen aus Atlas.VersionControl.Repository.Merge
-/// (#3637) als IAtlasMergeRisksPlan für das Hosting bereit; reicht nur weiter.</remarks>
+/// Stellt Atlas.IDE.VersionControl.MergeRisks.Internals.Plan und das Zusammenführen aus
+/// Atlas.VersionControl.Repository.Merge (#3637) als IAtlasMergeRisksPlan für das Hosting bereit; reicht nur
+/// weiter.</remarks>
 unit Atlas.IDE.VersionControl.MergeRisks.Providers.Plan;
 
 interface
@@ -31,7 +32,7 @@ implementation
 
 uses
   Atlas.VersionControl.Repository.Merge,
-  Atlas.IDE.VersionControl.MergeRisks.Plan;
+  Atlas.IDE.VersionControl.MergeRisks.Internals.Plan;
 
 { TAtlasMergeRisksPlanProvider }
 

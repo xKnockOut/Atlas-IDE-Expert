@@ -54,7 +54,7 @@ type
 
   /// <summary>Ableitungen einer Prüfung, die alle Regeln eines Laufs teilen.
   /// Besitzt die abgelegten Objekte. Nicht threadsicher: ein Cache gehört genau einem Lauf.
-  /// Zugriff typisiert über TRuleDerived (Rules.Derived).</summary>
+  /// Zugriff typisiert über TRuleDerived (Rules.Internals.Derived).</summary>
   IRuleDerivedCache = interface
     /// <summary>Sucht den abgelegten Wert zu AKey; False und AValue = nil, wenn es keinen gibt. Der Cache bleibt
     /// Besitzer.</summary>
@@ -74,7 +74,7 @@ type
     UnitName: string;
     Text: string;
     /// <summary>Syntaxbaum des Textes als Handle (TSyntaxTree.HandleOf); der Baum gehört dem Aufrufer. Regeln lesen
-    /// und setzen ihn als TSyntaxTree über den Helfer in Rules.Trees (AContext.Tree).</summary>
+    /// und setzen ihn als TSyntaxTree über den Helfer in Rules.Internals.Trees (AContext.Tree).</summary>
     TreeHandle: IPascalSyntaxTree;
     /// <summary>Optionen der Regel aus atlas.json als JSON-Text, sonst ''.</summary>
     Options: string;
@@ -270,7 +270,7 @@ type
     procedure AddRelated(const ARange: TTextRange; const AMessage, ADetails: string; ASeverity: TRuleSeverity;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
     /// <summary>Treffer mit Konfidenz wie IRuleReport.Add und weiteren Stellen (#2569); die Konfidenz begrenzt den
-    /// Schweregrad wie dort. Regeln melden darüber Rules.Related.TRuleRelatedPlaces.Add.</summary>
+    /// Schweregrad wie dort. Regeln melden darüber Rules.Internals.Related.TRuleRelatedPlaces.Add.</summary>
     procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
     /// <summary>Wie AddWithRelated, dazu der Weg zum Befund (#2574, TRuleFinding.Path).</summary>

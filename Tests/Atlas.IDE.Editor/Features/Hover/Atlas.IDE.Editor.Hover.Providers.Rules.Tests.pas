@@ -56,7 +56,7 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
-  Atlas.IDE.Editor.Hover.Plan,
+  Atlas.IDE.Editor.Hover.Internals.Plan,
   Atlas.IDE.Editor.Hover.Providers.Rules;
 
 function Rules: IAtlasHoverRules;

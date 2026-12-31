@@ -72,7 +72,7 @@ uses
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Tracker.Issues.ChecklistTestLinks;
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks;
 
 { TAtlasChecklistTestStore }
 

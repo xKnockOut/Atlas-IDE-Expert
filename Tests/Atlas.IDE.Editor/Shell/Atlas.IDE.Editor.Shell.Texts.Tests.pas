@@ -37,7 +37,7 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
   Atlas.IDE.Editor.MultiCursor.Hosting.Texts,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Selection.Hosting.Texts,
   Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.IDE.Editor.Unwrap.Hosting.Texts;

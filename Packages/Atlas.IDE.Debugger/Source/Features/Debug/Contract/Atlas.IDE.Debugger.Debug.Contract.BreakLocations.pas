@@ -1,7 +1,8 @@
 ﻿/// <summary>Haltestellen vorübergehender Haltepunkte (#856, #870) als Datentyp für Logik und Hosting
 /// (#3093).</summary>
 /// <remarks>
-/// Datei, Zeile und die Einträge an dieser Stelle. Suchen und Anlegen rechnet Atlas.IDE.Debugger.Debug.BreakLocations.
+/// Datei, Zeile und die Einträge an dieser Stelle. Suchen und Anlegen rechnet
+/// Atlas.IDE.Debugger.Debug.Internals.BreakLocations.
 /// </remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakLocations;
 

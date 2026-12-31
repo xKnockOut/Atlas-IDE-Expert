@@ -1,6 +1,6 @@
 ﻿unit Rules.Builtin.DefaultProperty.Tests;
 
-// Tests der Regel default-property-invalid (#1073) aus Rules.Builtin.Properties:
+// Tests der Regel default-property-invalid (#1073) aus Rules.Internals.Builtin.Properties:
 // default an einer Property ohne Index (E2132), zwei default-Properties mit
 // denselben Indextypen oder verschiedenen Namen (E2131, Cm.E2131, #1380),
 // Obj[I] auf einer Klasse ohne default-Property
@@ -43,8 +43,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Rules.Builtin.Properties,
-  Rules.Builtin.Properties.DefaultPropertyInvalid,
+  Rules.Internals.Builtin.Properties,
+  Rules.Internals.Builtin.Properties.DefaultPropertyInvalid,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;

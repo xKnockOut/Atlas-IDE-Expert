@@ -7,13 +7,14 @@
 ///   Zusammenfassung (Haken OnFinished, #592, #763, mit den langsamsten Tests #1772) und der Stand je Test für die Code
 ///   Lens (Atlas.IDE.Tests.Testing.ResultBook).
 /// - Der Standard-Logger von DUnitX nennt keine Unit: RunOf ergänzt sie gleich nach dem Lesen aus den Testunits des
-///   Testprojekts (Atlas.IDE.Tests.Testing.CaseMatch); alles Weitere rechnet mit vollen Namen.
+///   Testprojekts (Atlas.IDE.Tests.Testing.Internals.CaseMatch); alles Weitere rechnet mit vollen Namen.
 /// - Nach jedem gemeldeten Lauf ruft der Bericht den Haken OnReported (Stand der Tests für veraltete Ergebnisse, #1770,
 ///   Atlas.IDE.Tests.Testing.StaleTracker).
 /// - Das Ende jedes Laufs mit Bericht, ohne Bericht oder nach der Zeitgrenze geht an die Ausgabe (Ended, #2467: Fenster
 ///   „Atlas-Tests“ bei Fehlschlägen).
 /// - Lecks je Test (tests.leaks, #1774): Ein Test, den der Bericht nur wegen eines Lecks als fehlgeschlagen nennt, gilt
-///   als bestanden mit Leck (Atlas.IDE.Tests.Testing.Leaks); Warnung am Methodenkopf und eine Zeile mit Anzahl und
+///   als bestanden mit Leck (Atlas.IDE.Tests.Testing.Internals.Leaks); Warnung am Methodenkopf und eine Zeile mit
+/// Anzahl und
 ///   Bytes in der Meldungsansicht. Lecks am Programmende aus dem Bericht von FastMM bzw. der Ausgabe des Programms:
 ///   eine Zeile mit Namen und Anzahl.
 /// - Zeitgrenze je Test (#2397): Ein Lauf, in dem ein Test die Grenze überschritt, meldet die Ergebnisse vor dem Hänger
@@ -39,7 +40,7 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.FailedFirst,
   Atlas.IDE.Tests.Testing.ExeRun,
   Atlas.IDE.Tests.Testing.Output,
@@ -161,10 +162,10 @@ implementation
 uses
   System.DateUtils,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Tests.Testing.CaseMatch,
+  Atlas.IDE.Tests.Testing.Internals.CaseMatch,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Leaks,
+  Atlas.IDE.Tests.Testing.Internals.Leaks,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.TestCatalog,
   Atlas.IDE.Tests.Testing.Host;

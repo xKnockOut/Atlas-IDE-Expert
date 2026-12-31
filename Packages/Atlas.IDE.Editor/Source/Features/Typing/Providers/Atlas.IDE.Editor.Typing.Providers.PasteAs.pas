@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von „Einfügen als Delphi-Typen“ als IAtlasPasteAsRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PasteAs als IAtlasPasteAsRules für den Editorteil bereit (#2558);
-/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.PasteAs.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.PasteAs als IAtlasPasteAsRules für den Editorteil bereit
+/// (#2558); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.PasteAs.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.PasteAs;
 
 interface
@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.PasteAs;
+  Atlas.IDE.Editor.Typing.Internals.PasteAs;
 
 { TAtlasPasteAsRules }
 

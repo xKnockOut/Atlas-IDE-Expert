@@ -13,7 +13,7 @@
 ///   die Zeilen verschoben sein können.
 /// - Ändert sich der Bericht auf der Platte (neuer Lauf), liest die Schicht
 ///   ihn beim nächsten Verankern neu und zeichnet die Rinne neu.
-/// Den Zustand hält Atlas.IDE.Tests.Testing.Coverage. Abschaltbar über tests.coverage.
+/// Den Zustand hält Atlas.IDE.Tests.Testing.Internals.Coverage. Abschaltbar über tests.coverage.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.CoverageMarks;
 
@@ -22,7 +22,7 @@ interface
 uses
   Atlas.Text.Coverage,
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.Coverage;
+  Atlas.IDE.Tests.Testing.Internals.Coverage;
 
 type
   TAtlasTestsCoverageMarks = class(TInterfacedObject, IAtlasTestsMarks)

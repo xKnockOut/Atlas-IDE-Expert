@@ -34,7 +34,7 @@ uses
   System.DateUtils,
   System.Math,
   Atlas.Text.Lines,
-  Atlas.IDE.Tracker.Issues.MentionHeads,
+  Atlas.IDE.Tracker.Issues.Internals.MentionHeads,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const

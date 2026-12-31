@@ -34,8 +34,8 @@ implementation
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Editing.Extract.Shared,
-  Editing.Extract;
+  Editing.Internals.Extract.Shared,
+  Editing.Internals.Extract;
 
 type
   /// <summary>Hält den Extraktor für alle Literale auf dem Baum des Aufrufers.</summary>

@@ -2,8 +2,8 @@
 /// <remarks>
 /// Vertrag der Schattentext-Vorschläge (#1890) für den Editorteil (Atlas.IDE.Editor.Typing.Hosting.Ghost): Tasten, der
 /// Schattentext, der Stück für Stück geschrieben wird, und die Rechnungen dazu. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.GhostKeys, .LearnedSuggestions und .SmartIndent; Atlas.IDE.Editor.Typing.Providers.Ghost
-/// stellt das als IAtlasGhostRules bereit. Den Zugang zu den Anbietern führt
+/// Atlas.IDE.Editor.Typing.Internals.GhostKeys, .LearnedSuggestions und .SmartIndent;
+/// Atlas.IDE.Editor.Typing.Providers.Ghost stellt das als IAtlasGhostRules bereit. Den Zugang zu den Anbietern führt
 /// Atlas.IDE.Editor.Typing.Hosting.GhostProviders.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.Ghost;
 

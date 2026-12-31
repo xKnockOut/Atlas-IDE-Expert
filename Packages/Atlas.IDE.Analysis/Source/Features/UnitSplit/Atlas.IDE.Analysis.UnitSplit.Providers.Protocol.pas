@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.UnitSplit.Model;
+  Atlas.IDE.Analysis.UnitSplit.Internals.Model;
 
 { TAtlasUnitSplitProtocol }
 

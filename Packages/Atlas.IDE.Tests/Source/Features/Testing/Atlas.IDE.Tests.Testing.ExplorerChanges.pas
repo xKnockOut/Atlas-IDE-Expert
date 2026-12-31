@@ -38,7 +38,7 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Internals.RunChanges,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 

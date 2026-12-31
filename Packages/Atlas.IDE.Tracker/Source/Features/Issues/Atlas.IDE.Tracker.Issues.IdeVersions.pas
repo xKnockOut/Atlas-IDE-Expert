@@ -179,7 +179,7 @@ uses
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.VersionMover,
   Atlas.IDE.Tracker.Issues.VersionsLoad,
-  Atlas.IDE.Tracker.Issues.VersionsPlan,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views;
 
 type

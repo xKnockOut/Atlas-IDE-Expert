@@ -2,8 +2,8 @@
 /// <remarks>
 /// Bezeichner live mitziehen (#658, experimentell) im Editor. Was eine Taste
 /// aus dem Namen macht und wie er in alle Vorkommen kommt, rechnet
-/// Atlas.IDE.Editor.LinkedEditing.Ranges; den Ablauf der Sitzung im Puffer führt
-/// Atlas.IDE.Editor.LinkedEditing.Session über Atlas.ToolsApi.Editor.Surfaces. Hier
+/// Atlas.IDE.Editor.LinkedEditing.Internals.Ranges; den Ablauf der Sitzung im Puffer führt
+/// Atlas.IDE.Editor.LinkedEditing.Internals.Session über Atlas.ToolsApi.Editor.Surfaces. Hier
 /// bleiben Anfrage, Tasten, Takt, Statusfeld und Zeichnen.
 /// - Ruht der Cursor auf einem Bezeichner, fragt Atlas im Hintergrund den
 ///   Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Nur

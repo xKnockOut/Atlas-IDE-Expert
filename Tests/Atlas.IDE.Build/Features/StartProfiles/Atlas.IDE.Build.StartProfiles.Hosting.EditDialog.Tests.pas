@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Build.StartProfiles.Edit.Contract,
-  Atlas.IDE.Build.StartProfiles.Edit.Model;
+  Atlas.IDE.Build.StartProfiles.Internals.Edit.Model;
 
 type
   [TestFixture]

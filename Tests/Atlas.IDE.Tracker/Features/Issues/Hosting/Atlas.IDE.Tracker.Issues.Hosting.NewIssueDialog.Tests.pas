@@ -207,7 +207,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
-  Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.NewIssueSimilar,
   Atlas.IDE.Tracker.Issues.Texts,

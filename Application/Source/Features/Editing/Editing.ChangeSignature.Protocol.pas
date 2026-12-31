@@ -35,7 +35,7 @@ uses
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.SignatureChanges,
   Atlas.Common.Semantics.Renames,
-  Editing.ChangeSignature.Collector;
+  Editing.Internals.ChangeSignature.Collector;
 
 type
   {$SCOPEDENUMS ON}

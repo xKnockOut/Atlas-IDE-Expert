@@ -211,7 +211,7 @@ uses
   System.Generics.Defaults,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Bookmarks.Marks.Ids,
+  Atlas.IDE.Bookmarks.Marks.Internals.Ids,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Text.Json,

@@ -56,7 +56,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.RulePreview.Texts,
+  Atlas.IDE.Rules.RulePreview.Internals.Texts,
   Atlas.IDE.Rules.RulePreview.Contract,
   Atlas.IDE.Rules.RulePreview.Run;
 

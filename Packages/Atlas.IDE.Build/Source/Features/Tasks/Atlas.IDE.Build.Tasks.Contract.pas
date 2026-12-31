@@ -81,7 +81,7 @@ type
     /// <summary>runOn (#2299): Vorgabe Manual.</summary>
     RunOn: TAtlasTaskRunOn;
     /// <summary>files (#2299): Masken wie geschrieben, relativ zum Ordner der Datei, aus der die Aufgabe stammt;
-    /// ein vorangestelltes ! schließt aus; leer = die Vorgabe (Atlas.IDE.Build.Tasks.Masks).</summary>
+    /// ein vorangestelltes ! schließt aus; leer = die Vorgabe (Atlas.IDE.Build.Tasks.Internals.Masks).</summary>
     Files: TArray<string>;
     /// <summary>Verhalten vor dem Build: eigenes beforeBuild, sonst AGlobal für Gruppe check, sonst Off.</summary>
     function BeforeBuildFor(AGlobal: TAtlasTaskBeforeBuild): TAtlasTaskBeforeBuild;

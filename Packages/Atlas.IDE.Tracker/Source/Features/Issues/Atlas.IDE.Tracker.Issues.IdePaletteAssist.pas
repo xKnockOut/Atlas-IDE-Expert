@@ -2,7 +2,7 @@
 /// <remarks>
 /// Fragt zum Suchtext der Palette nach Vorschlägen und Fehlerstellen und
 /// ergänzt damit die Gruppe „Issues“. Wann gefragt wird und was daraus steht,
-/// entscheidet Atlas.IDE.Tracker.Issues.PaletteAssistPlan.
+/// entscheidet Atlas.IDE.Tracker.Issues.Internals.PaletteAssistPlan.
 /// - Suche und Hilfe laufen unabhängig; jede Ankunft zeigt die Gruppe neu.
 /// - Die Palette hat keine bewegliche Einfügemarke: Sie steht am Ende.
 /// - Jede Eingabe verwirft die Antwort und bricht die laufende Frage ab.</remarks>
@@ -49,7 +49,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.PaletteAssistPlan,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteAssistPlan,
   Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasIdePaletteAssist }

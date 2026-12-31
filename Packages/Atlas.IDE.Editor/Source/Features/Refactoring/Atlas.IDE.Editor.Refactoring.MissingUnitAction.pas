@@ -6,7 +6,7 @@
 ///     Konfiguration bzw. der Basis; das Projekt gilt danach als geändert.
 ///   - atlas.addUnitToProject: Datei ins Projekt aufnehmen.
 ///   - atlas.showInfo: Hinweis im Dialog und in der Meldungsansicht.
-/// Argumente und neue Liste in Atlas.IDE.Editor.Refactoring.MissingUnit. Nur im
+/// Argumente und neue Liste in Atlas.IDE.Editor.Refactoring.Internals.MissingUnit. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.MissingUnitAction;
 
@@ -33,8 +33,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Refactoring.Texts,
-  Atlas.IDE.Editor.Refactoring.MissingUnit,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.MissingUnit,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Services;
 

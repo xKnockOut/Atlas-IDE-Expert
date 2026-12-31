@@ -52,7 +52,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
-  Atlas.IDE.VersionControl.Sessions.Model,
+  Atlas.IDE.VersionControl.Sessions.Internals.Model,
   Atlas.IDE.VersionControl.Sessions.Providers.Store;
 
 const

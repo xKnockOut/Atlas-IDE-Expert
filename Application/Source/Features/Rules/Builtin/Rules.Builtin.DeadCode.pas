@@ -83,7 +83,7 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 const
   cUsesCycleRuleId = 'uses-cycle';
@@ -169,17 +169,17 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.UsesUsage,
   Atlas.Common.Semantics.NameResolver,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.ConsideredUsed,
-  Rules.Builtin.Units,
+  Rules.Internals.Builtin.Units,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

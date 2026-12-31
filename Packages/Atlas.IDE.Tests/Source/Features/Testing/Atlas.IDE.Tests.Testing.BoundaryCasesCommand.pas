@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Internals.BoundaryCases,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
@@ -113,7 +113,7 @@ uses
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.MutantSuggest,
   Atlas.IDE.Tests.Testing.MutantSuggestTexts,
-  Atlas.IDE.Tests.Testing.CaseTable;
+  Atlas.IDE.Tests.Testing.Internals.CaseTable;
 
 { TAtlasIdeBoundaryCases }
 

@@ -42,7 +42,7 @@ uses
   System.SysUtils,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.TextFields,
+  Atlas.IDE.Tracker.Issues.Internals.TextFields,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 /// <summary>Inhalt des Textfelds AField; '' bei null.</summary>

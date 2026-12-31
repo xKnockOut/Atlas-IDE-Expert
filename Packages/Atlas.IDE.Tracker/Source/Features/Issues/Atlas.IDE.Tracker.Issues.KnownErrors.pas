@@ -112,7 +112,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Chars,
-  Atlas.IDE.Tracker.Issues.IssueWork,
+  Atlas.IDE.Tracker.Issues.Internals.IssueWork,
   Atlas.IDE.Tracker.Issues.Rights;
 
 const

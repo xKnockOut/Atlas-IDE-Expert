@@ -7,7 +7,7 @@
 ///   abbrechen“ (Kontextmenü einer Testunit, Palette); dieselben Einträge im
 ///   Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerController).
 /// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei
-///   mehreren einmal), dann die Starts der Serie (Atlas.IDE.Tests.Testing.Series)
+///   mehreren einmal), dann die Starts der Serie (Atlas.IDE.Tests.Testing.Internals.Series)
 ///   nacheinander als Läufe im Hintergrund (TAtlasIdeTests.RunQuiet): Der
 ///   erste baut wie mit „Vor den Tests bauen“, die übrigen nehmen die
 ///   vorhandene EXE. Jeder Lauf meldet sich wie sonst (Probleme, Code Lens,
@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Internals.Series,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Output;
 

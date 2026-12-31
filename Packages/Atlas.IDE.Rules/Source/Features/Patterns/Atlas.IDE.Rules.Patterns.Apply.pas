@@ -58,7 +58,7 @@ implementation
 
 uses
   Atlas.IDE.Rules.Patterns.Report,
-  Atlas.IDE.Rules.Patterns.Texts;
+  Atlas.IDE.Rules.Patterns.Internals.Texts;
 
 /// <summary>Die neuen "rules" nach dem Vorschlag der Gruppe; '' wenn der Vorschlag keine Option und keine Ausnahme
 /// ist.</summary>

@@ -97,7 +97,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings,
-  Atlas.IDE.Editor.Structure.Settings,
+  Atlas.IDE.Editor.Structure.Internals.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings;
 
 { TEditorViewSectionTests }

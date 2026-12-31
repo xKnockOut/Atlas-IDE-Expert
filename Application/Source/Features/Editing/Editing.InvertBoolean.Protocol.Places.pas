@@ -14,11 +14,11 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Editing.InvertBoolean,
+  Editing.Internals.InvertBoolean,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.References,
   Editing.ChangeSignature.Protocol,
-  Editing.InvertBoolean.Protocol.Shared;
+  Editing.Internals.InvertBoolean.Protocol.Shared;
 
 type
   TSourceFile = class(TParsedFile)
@@ -119,7 +119,7 @@ uses
   Atlas.Text.Names,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys,
-  Editing.InvertBoolean.Protocol.Target;
+  Editing.Internals.InvertBoolean.Protocol.Target;
 
 /// <summary>Ansatz für TChangeSignatureProtocol.Family an APosition, ohne Abbruch.</summary>
 function FamilySource(AResolver: TNameResolver; const AContext: TInvertBooleanContext; ATree: TSyntaxTree;

@@ -51,7 +51,7 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Mcp.Server,
-  Mcp.DocsIndex,
+  Mcp.Internals.DocsIndex,
   Mcp.DocsTools,
   Shell.Composition.Mcp,
   Atlas.Common.Severity.Contract;

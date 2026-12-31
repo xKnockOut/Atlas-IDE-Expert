@@ -51,7 +51,7 @@
 /// - Verknüpfungen (#1279): TAtlasTrackerLink.Kind (hängt ab von, blockiert,
 ///   Unteraufgabe, übergeordnet, Duplikat, bezieht sich auf, Erwähnung) mit
 ///   Zustand des verknüpften Issues; Baum, Fortschritt und „blockiert“ in
-///   Atlas.IDE.Tracker.Issues.Links. IAtlasTrackerLinkWriter (optional, über
+///   Atlas.IDE.Tracker.Issues.Internals.Links. IAtlasTrackerLinkWriter (optional, über
 ///   Supports) legt Unteraufgaben an und verknüpft Issues über IAtlasCiSend.
 /// - Search und Lookup (#1270): Suche der Befehlspalette, je eine Abfrage ohne
 ///   Pull Requests und Ampeln; Lookup liest ein Issue zur Kennung.
@@ -69,7 +69,7 @@
 ///   verknüpfte VCS-Änderungen (YouTrack);
 ///   IAtlasTrackerProvider.Development liest es. Branches und Commits kommen
 ///   nicht vom Tracker, sondern aus der Versionsverwaltung
-///   (Atlas.IDE.Tracker.Issues.Development).
+///   (Atlas.IDE.Tracker.Issues.Internals.Development).
 /// - TAtlasTrackerChange (#1271): eine Änderung an einem Issue (neuer
 ///   Kommentar, Zuweisung, Zustand) seit dem letzten Stand;
 ///   IAtlasTrackerProvider.Changes liest sie für die Meldungen in der

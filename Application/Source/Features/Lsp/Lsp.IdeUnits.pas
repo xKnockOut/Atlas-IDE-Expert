@@ -4,7 +4,7 @@
 /// - Ist der Index aufgebaut (oder kommen neue Typen über atlas/ideTypes), fragt der Server mit
 ///   atlas/ideMembersWanted {"units": [...]} nach den Units des Typkatalogs, die nicht im Index stehen.
 /// - Das Plugin antwortet mit atlas/ideMembers {"units": [{"unit": ..., "types": [...]}]} (Format in
-///   Lsp.IdeUnits.Source).
+///   Lsp.Internals.IdeUnits.Source).
 /// - TIdeUnits erzeugt daraus je Unit einen Pascal-Text unter dem Pfad "atlas-ide:&lt;Unit&gt;.pas", liest ihn wie
 ///   jede Unit ein und hält ihn in einem eigenen Index.
 /// Den gemeinsamen Index berührt das nicht: Prüfregeln, Referenzen und Umbenennen sehen die Ersatz-Units nie.
@@ -69,7 +69,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.IdeUnits.Source;
+  Lsp.Internals.IdeUnits.Source;
 
 { TIdeUnits }
 

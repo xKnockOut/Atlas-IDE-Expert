@@ -108,16 +108,16 @@ uses
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Stale,
-  Atlas.IDE.Tests.Testing.Flaky,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Stale,
+  Atlas.IDE.Tests.Testing.Internals.Flaky,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Internals.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
-  Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Internals.RunChanges,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 const

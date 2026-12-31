@@ -21,7 +21,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
-  Lsp.CompletionCollector,
+  Lsp.Internals.CompletionCollector,
   Atlas.Common.Completion.Contract;
 
 type
@@ -80,7 +80,7 @@ uses
   Atlas.Common.Semantics.KnownRaises,
   Lsp.Documentation,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionGenerics,
+  Lsp.Internals.CompletionGenerics,
   Atlas.Common.Documents.Contract;
 
 function IsWord(const AToken: TPascalToken; const AWord: string): Boolean;

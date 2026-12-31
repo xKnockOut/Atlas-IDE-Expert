@@ -26,7 +26,7 @@
 ///                     Konfiguration Debug, off und on gelten fest
 ///     memoryLeaks     ReportMemoryLeaksOnShutdown := True im Projektquelltext
 ///                     außerhalb von {$IFDEF DEBUG} bzw. {$IF DEFINED(DEBUG)}
-///                     (Klammern siehe Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource)
+///                     (Klammern siehe Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseSource)
 ///     debugUnits      Units nur zum Entwickeln in der uses der .dpr außerhalb
 ///                     von {$IFDEF DEBUG}: die Masken von build.releaseDebugUnits
 ///                     (Vorgabe TestInsight.*) und FastMM4, wenn FullDebugMode in
@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseBuildEvents,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
@@ -260,7 +260,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Text.Wildcards,
   Atlas.Plugin.Projects.Version,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseSource;
 
 const
   cCurrentFolder = '.\';

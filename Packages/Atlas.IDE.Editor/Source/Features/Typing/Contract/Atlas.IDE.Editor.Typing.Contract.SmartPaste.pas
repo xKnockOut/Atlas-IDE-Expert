@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag von „Einfügen mit uses-Ergänzung“ (#515): Modus, Einrückung, Analyse und die Rechnungen, die der Editorteil
 /// (Atlas.IDE.Editor.Typing.Hosting.SmartPaste, .Hosting.SmartPasteWindow) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.SmartPaste; Atlas.IDE.Editor.Typing.Providers.SmartPaste stellt das als
+/// Atlas.IDE.Editor.Typing.Internals.SmartPaste; Atlas.IDE.Editor.Typing.Providers.SmartPaste stellt das als
 /// IAtlasSmartPasteRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.SmartPaste;
 

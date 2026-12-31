@@ -46,12 +46,12 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ConditionalBranches,
   Rules.Builtin.Inheritance,
-  Rules.Builtin.TypeRestrictions.Heads,
-  Rules.Builtin.TypeRestrictions.Symbols,
+  Rules.Internals.Builtin.TypeRestrictions.Heads,
+  Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.Attributes,
-  Rules.Trees;
+  Rules.Internals.Trees;
 
 {$SCOPEDENUMS ON}
 

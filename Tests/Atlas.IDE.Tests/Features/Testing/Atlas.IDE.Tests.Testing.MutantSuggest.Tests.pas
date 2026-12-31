@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.MutantSuggest,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 const
   cValues = '{"uri":"file:///C:/P/Rabatt.pas","routine":"Rabatt","resultType":"Integer","line":3,' +

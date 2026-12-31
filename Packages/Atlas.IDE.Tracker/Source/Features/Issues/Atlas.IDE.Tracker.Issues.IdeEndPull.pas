@@ -42,7 +42,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.EndPull,
+  Atlas.IDE.Tracker.Issues.Internals.EndPull,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.PathSuggestions;
 

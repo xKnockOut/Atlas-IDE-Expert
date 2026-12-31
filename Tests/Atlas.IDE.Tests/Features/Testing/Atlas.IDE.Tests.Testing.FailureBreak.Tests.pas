@@ -73,7 +73,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Lens,
-  Atlas.IDE.Tests.Testing.Stale;
+  Atlas.IDE.Tests.Testing.Internals.Stale;
 
 const
   cFile = 'C:\Projekt\Tests\Rechner.Tests.pas';

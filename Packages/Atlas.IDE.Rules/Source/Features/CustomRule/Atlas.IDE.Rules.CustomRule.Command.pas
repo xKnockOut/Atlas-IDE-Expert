@@ -40,7 +40,7 @@ implementation
 
 uses
   Atlas.IDE.Rules.CustomRule.Layer,
-  Atlas.IDE.Rules.CustomRule.Texts;
+  Atlas.IDE.Rules.CustomRule.Internals.Texts;
 
 class procedure TAtlasCustomRuleCommand.Run(const AServices: TAtlasCustomRuleServices);
 var

@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
-  Atlas.IDE.Tracker.Issues.YouTrackPeople;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople;
 
 type
   /// <summary>Kategorie von YouTrack und die Art ihrer Einträge.</summary>

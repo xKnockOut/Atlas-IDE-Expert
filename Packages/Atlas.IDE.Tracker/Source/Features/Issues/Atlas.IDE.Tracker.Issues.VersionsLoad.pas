@@ -123,7 +123,7 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintLoad,
-  Atlas.IDE.Tracker.Issues.GitHubVersions,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubVersions,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackVersions;
 

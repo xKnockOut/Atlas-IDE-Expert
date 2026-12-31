@@ -8,7 +8,7 @@
 /// - Knopf in der Werkzeugleiste ab issues.aiSummary.minComments Kommentaren,
 ///   im Kontextmenü immer. Nur auf Knopfdruck; vor dem ersten Senden je
 ///   Tracker-Verbindung ein Hinweis, dass die Inhalte an den Anbieter gehen.
-/// - Eingabe, Anweisung und Antwort: Atlas.IDE.Tracker.Issues.AiSummary. Units nur,
+/// - Eingabe, Anweisung und Antwort: Atlas.IDE.Tracker.Issues.Internals.AiSummary. Units nur,
 ///   wenn sie in den Projekten der offenen Gruppe liegen; Klick öffnet sie.
 /// - Zwischenspeicher je Tracker und Issue in &lt;Zwischenspeicher&gt;\summaries.json;
 ///   hat sich das Issue seitdem geändert, steht die Karte mit „veraltet“ da.
@@ -23,7 +23,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.AiSummary,
+  Atlas.IDE.Tracker.Issues.Internals.AiSummary,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.Preview,

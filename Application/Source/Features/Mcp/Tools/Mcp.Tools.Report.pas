@@ -25,7 +25,7 @@ uses
   Mcp.Server,
   Mcp.Paths,
   Mcp.ReportTools,
-  Mcp.TestTools,
+  Mcp.Internals.TestTools,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,

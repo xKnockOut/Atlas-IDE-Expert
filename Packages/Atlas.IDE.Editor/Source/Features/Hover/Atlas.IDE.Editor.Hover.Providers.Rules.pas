@@ -70,9 +70,9 @@ implementation
 
 uses
   Atlas.Plugin.Problems.Explanation,
-  Atlas.IDE.Editor.Hover.History,
-  Atlas.IDE.Editor.Hover.IdeHelpInsight,
-  Atlas.IDE.Editor.Hover.Plan;
+  Atlas.IDE.Editor.Hover.Internals.History,
+  Atlas.IDE.Editor.Hover.Internals.IdeHelpInsight,
+  Atlas.IDE.Editor.Hover.Internals.Plan;
 
 { TAtlasHoverRules }
 

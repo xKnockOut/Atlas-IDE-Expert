@@ -358,7 +358,7 @@ const
   // Referenzen und Umbenennen dürfen nie auf Namen aus nicht eingebundenen Units bauen.
   cAllowed: array[0..11] of string = ('Atlas.Common.Index.Contract.pas', 'Atlas.Common.Index.LibraryNames.pas',
     'Atlas.Common.Index.LibraryNameStore.pas', 'Atlas.Common.Completion.Request.pas', 'Lsp.Completion.pas',
-    'Lsp.Completion.Hooks.pas', 'Lsp.CompletionCollector.Imports.pas', 'Lsp.WorkspaceSymbols.pas',
+    'Lsp.Completion.Hooks.pas', 'Lsp.Internals.CompletionCollector.Imports.pas', 'Lsp.WorkspaceSymbols.pas',
     'Shell.Composition.LibraryNames.pas', 'Shell.Composition.CodeArea.pas', 'Shell.Composition.CodeActions.pas',
     'Shell.Composition.Navigation.pas');
 var

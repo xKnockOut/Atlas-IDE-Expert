@@ -1,7 +1,7 @@
 ﻿/// <summary>Prüfung beim Beenden in der IDE: Einstellungen, Quellen, Dialog und Befehle zum Ablauf.</summary>
 /// <remarks>
-/// Prüfung beim Beenden eines Issues (#2053) in der IDE. Der Ablauf (Atlas.IDE.Tracker.Issues.IssueFinish) kennt
-/// weder IDE noch Tracker; von hier bekommt er
+/// Prüfung beim Beenden eines Issues (#2053) in der IDE. Der Ablauf (Atlas.IDE.Tracker.Issues.Internals.IssueFinish)
+/// kennt weder IDE noch Tracker; von hier bekommt er
 /// - die Einstellungen issues.finishCheck*,
 /// - die Quellen: Beschreibung über die Vorschau, Testliste aus dem Kontext (TAtlasIdeIssuesHooks), Anfragen an den
 ///   Server (TAtlasTrackerViews.Services) und den Takt der IDE,
@@ -20,10 +20,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.FinishCheck,
-  Atlas.IDE.Tracker.Issues.FinishGuessRun,
-  Atlas.IDE.Tracker.Issues.FinishRun,
-  Atlas.IDE.Tracker.Issues.IssueFinish,
+  Atlas.IDE.Tracker.Issues.Internals.FinishCheck,
+  Atlas.IDE.Tracker.Issues.Internals.FinishGuessRun,
+  Atlas.IDE.Tracker.Issues.Internals.FinishRun,
+  Atlas.IDE.Tracker.Issues.Internals.IssueFinish,
   Atlas.IDE.Tracker.Issues.IssuesContext;
 
 type

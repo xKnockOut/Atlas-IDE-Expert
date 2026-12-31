@@ -20,10 +20,10 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.DesktopSwitch,
-  Atlas.IDE.Designer.Forms.Groups,
-  Atlas.IDE.Designer.Forms.SelectionSets,
-  Atlas.IDE.Designer.Forms.StoredButtons,
-  Atlas.IDE.Designer.Forms.UndoFlow;
+  Atlas.IDE.Designer.Forms.Internals.Groups,
+  Atlas.IDE.Designer.Forms.Internals.SelectionSets,
+  Atlas.IDE.Designer.Forms.Internals.StoredButtons,
+  Atlas.IDE.Designer.Forms.Internals.UndoFlow;
 
 class function TAtlasDesignerStateLogics.New: TAtlasDesignerStateLogic;
 begin

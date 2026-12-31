@@ -13,7 +13,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Mentions;
+  Atlas.IDE.Tracker.Issues.Internals.Mentions;
 
 type
   /// <summary>Text von AFileName im Stand ACommit; False, wenn es ihn nicht gibt.</summary>
@@ -39,7 +39,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Tracker.Issues.MentionHeads;
+  Atlas.IDE.Tracker.Issues.Internals.MentionHeads;
 
 { TAtlasMentionLines }
 

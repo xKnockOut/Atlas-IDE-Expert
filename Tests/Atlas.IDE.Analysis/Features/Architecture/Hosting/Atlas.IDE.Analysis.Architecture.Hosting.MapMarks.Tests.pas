@@ -26,9 +26,9 @@ implementation
 uses
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
-  Atlas.IDE.Analysis.Architecture.Model,
+  Atlas.IDE.Analysis.Architecture.Internals.Model,
   Atlas.IDE.Analysis.Architecture.Hosting.MapMarks,
-  Atlas.IDE.Analysis.Architecture.Model.Tests;
+  Atlas.IDE.Analysis.Architecture.Internals.Model.Tests;
 
 function ModelOf(const AAnswer: string): TAtlasArchitectureModel;
 var

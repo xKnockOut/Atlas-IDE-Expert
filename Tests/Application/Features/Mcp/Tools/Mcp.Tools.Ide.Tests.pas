@@ -73,7 +73,7 @@ uses
   Atlas.Text.AssistantOrigin,
   Atlas.Text.IdeContext,
   Mcp.EditTools,
-  Mcp.IdeDebug,
+  Mcp.Internals.IdeDebug,
   Mcp.Server;
 
 const

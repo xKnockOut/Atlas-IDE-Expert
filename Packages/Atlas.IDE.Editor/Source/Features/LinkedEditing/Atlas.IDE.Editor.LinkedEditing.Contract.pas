@@ -2,8 +2,8 @@
 /// <remarks>
 /// Vertrag von „Bezeichner live mitziehen“ (#658): Vorkommen, Konflikte, Tasten und die Sitzung, wie sie der
 /// Editorteil (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor, .Hosting.Query) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.LinkedEditing.Ranges, .Keys und .Session; Atlas.IDE.Editor.LinkedEditing.Providers.Rules stellt
-/// das als IAtlasLinkedEditingRules bereit.</remarks>
+/// Atlas.IDE.Editor.LinkedEditing.Internals.Ranges, .Keys und .Session; Atlas.IDE.Editor.LinkedEditing.Providers.Rules
+/// stellt das als IAtlasLinkedEditingRules bereit.</remarks>
 unit Atlas.IDE.Editor.LinkedEditing.Contract;
 
 interface

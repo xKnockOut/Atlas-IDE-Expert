@@ -84,7 +84,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Uris,
-  Atlas.IDE.Rules.FalseAlarm.Texts;
+  Atlas.IDE.Rules.FalseAlarm.Internals.Texts;
 
 const
   cMinFence = 3;

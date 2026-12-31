@@ -14,7 +14,7 @@ uses
   Atlas.Plugin.Undo.Contract,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.VersionControl.LocalHistory.Marks,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Marks,
   Atlas.IDE.VersionControl.LocalHistory.Recorder;
 
 type

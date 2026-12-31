@@ -15,13 +15,13 @@
 /// Hat ein Schritt die IDE gestört (#3926, #4013), stellt der Ablauf sie am Ende zurück, wie immer das Szenario endet:
 /// vor dem Blick ins Protokoll, damit eine Ausnahme beim Wieder-Anmelden auffällt. Nach einer Taste geht es erst im
 /// nächsten Takt weiter, weil die IDE sie in ihrer Nachrichtenschleife verarbeitet. Was die Schritte tun, steht in
-/// Atlas.IDE.SelfTest.Scenarios.Actions. Ohne VCL.</remarks>
+/// Atlas.IDE.SelfTest.Scenarios.Internals.Actions. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Stepper;
 
 interface
 
 uses
-  Atlas.IDE.SelfTest.Scenarios.Actions,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Actions,
   Atlas.IDE.SelfTest.Scenarios.Contract;
 
 type
@@ -130,10 +130,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.SelfTest,
-  Atlas.IDE.SelfTest.Scenarios.Conditions,
-  Atlas.IDE.SelfTest.Scenarios.Failures,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Failures,
   Atlas.IDE.SelfTest.Scenarios.Paths,
-  Atlas.IDE.SelfTest.Scenarios.Places;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Places;
 
 const
   cNotReady = 'Atlas is not ready: %s';

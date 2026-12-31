@@ -125,7 +125,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const

@@ -85,7 +85,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackQueryText,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 const

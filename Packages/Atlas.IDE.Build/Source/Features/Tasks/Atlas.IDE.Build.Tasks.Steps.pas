@@ -1,15 +1,15 @@
 ﻿/// <summary>Schritt „Aufgaben vor dem Build“ der Schrittübersicht (#2302), ohne Open Tools API.</summary>
 /// <remarks>
-/// Aus der Entscheidung vor dem Compile (Atlas.IDE.Build.Tasks.PreBuild) wird der Schritt mit Name, Ergebnis, Kurztext
-/// und Stufe. Die Aufgaben selbst laufen im Hintergrund; der Schritt meldet, was der Build daraufhin tat, nicht ihr
-/// Ergebnis (das steht im Register „Atlas-Aufgaben“). Ohne Aufgaben meldet der Teilnehmer nichts.</remarks>
+/// Aus der Entscheidung vor dem Compile (Atlas.IDE.Build.Tasks.Internals.PreBuild) wird der Schritt mit Name, Ergebnis,
+/// Kurztext und Stufe. Die Aufgaben selbst laufen im Hintergrund; der Schritt meldet, was der Build daraufhin tat,
+/// nicht ihr Ergebnis (das steht im Register „Atlas-Aufgaben“). Ohne Aufgaben meldet der Teilnehmer nichts.</remarks>
 unit Atlas.IDE.Build.Tasks.Steps;
 
 interface
 
 uses
   Atlas.Plugin.Build.Steps,
-  Atlas.IDE.Build.Tasks.PreBuild;
+  Atlas.IDE.Build.Tasks.Internals.PreBuild;
 
 type
   TAtlasTaskSteps = class

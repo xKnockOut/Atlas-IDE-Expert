@@ -6,8 +6,8 @@
     Einzige Quelle ist Packages/Atlas.Common/Katalog/regelkatalog.json mit den
     Übersetzungen regelkatalog.<sprache>.json (#145). Daraus entstehen:
 
-    - Application/Source/Features/Rules/Rules.Catalog.Data.pas und die Teil-Units
-      Rules.Catalog.Data.<Sprache>.<Gruppe>.pas (je Regelgruppe, compiler je Stufe)
+    - Application/Source/Features/Rules/Internals/Rules.Internals.Catalog.Data.pas und die Teil-Units
+      Rules.Internals.Catalog.Data.<Sprache>.<Gruppe>.pas (je Regelgruppe, compiler je Stufe)
     - docs/Regeln.md und docs/en/Rules.md (#1458)
     - die Regelzahlen in README.md, README_DE.md und den Seiten Code-Analyse (docs/features)
 
@@ -42,7 +42,7 @@ $ErrorActionPreference = 'Stop'
 
 $CatalogDir = Join-Path $Root 'Packages/Atlas.Common/Katalog'
 $SourceDir = Join-Path $Root 'Application/Source/Features'
-$UnitPath = Join-Path $SourceDir 'Rules/Rules.Catalog.Data.pas'
+$UnitPath = Join-Path $SourceDir 'Rules/Internals/Rules.Internals.Catalog.Data.pas'
 $DocPath = Join-Path $Root 'docs/Regeln.md'
 $DocPathEn = Join-Path $Root 'docs/en/Rules.md'
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
@@ -259,12 +259,12 @@ foreach ($Language in $Overlays.Keys) {
 # Eingebettete Units. Je Katalog konstante Arrays mit einer JSON-Zeile je Element, zur Laufzeit mit #10 verbunden.
 # Ein einziger Ausdruck aus über 5000 mit + verketteten Literalen je Katalog lässt den Compiler
 # der IDE (32 Bit) aus dem Speicher laufen (F2046 „Zu wenig Arbeitsspeicher“). Die Regeln stehen deshalb in Teil-Units je
-# Gruppe der Einstellungsseite (#909), Rules.Catalog.Data.<Sprache>.<Gruppe>, die Gruppe compiler
+# Gruppe der Einstellungsseite (#909), Rules.Internals.Catalog.Data.<Sprache>.<Gruppe>, die Gruppe compiler
 # zusätzlich nach Stufe geteilt (CompilerSyntax, CompilerNames, CompilerTypes). So bleibt jede Unit unter der Grenze
-# von metric-unit-length (2000), und der Name sagt, welche Regeln sie enthält. Rules.Catalog.Data fügt
-# über Rules.Catalog.Data.<Sprache> die Teile in der Reihenfolge der Gruppen zusammen; innerhalb einer Gruppe gilt die Reihenfolge des Katalogs.
+# von metric-unit-length (2000), und der Name sagt, welche Regeln sie enthält. Rules.Internals.Catalog.Data fügt
+# über Rules.Internals.Catalog.Data.<Sprache> die Teile in der Reihenfolge der Gruppen zusammen; innerhalb einer Gruppe gilt die Reihenfolge des Katalogs.
 $PartLimit = 1900
-$PartPrefix = 'Rules.Catalog.Data.'
+$PartPrefix = 'Rules.Internals.Catalog.Data.'
 $CompilerLevelParts = [ordered]@{ 'A' = 'CompilerSyntax'; 'B' = 'CompilerNames'; 'T' = 'CompilerTypes' }
 # Kennungen der Regeln, die find-bugs im Teil Ownership abgibt (Wortteile der Kennung, getrennt durch -).
 $OwnershipPattern = '(^|-)(free|freed|leak|leaked|owned|owner|destroy|destructor|dangling)(-|$)'
@@ -398,7 +398,7 @@ foreach ($Key in $Catalogs.Keys) {
     $PartConsts[$Key] = $Consts
 }
 
-# Je Sprache eine Unit Rules.Catalog.Data.<Sprache>, die ihre Teile zum JSON zusammenfügt; so bindet
+# Je Sprache eine Unit Rules.Internals.Catalog.Data.<Sprache>, die ihre Teile zum JSON zusammenfügt; so bindet
 # keine Unit mehr als 30 Units ein (metric-uses-count).
 function New-LanguageUnit([string] $Key, [string] $Source) {
     $Name = "$PartPrefix$Key"
@@ -423,7 +423,7 @@ foreach ($Key in $Catalogs.Keys) {
 
 $Unit = New-Object System.Text.StringBuilder
 $UnitSummary = 'Eingebetteter Regelkatalog: Grundkatalog und Übersetzungen als JSON.'
-[void]$Unit.Append((Unit-Head 'Rules.Catalog.Data' $UnitSummary @(
+[void]$Unit.Append((Unit-Head 'Rules.Internals.Catalog.Data' $UnitSummary @(
     'Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog*.json.',
     "Nicht von Hand ändern. Je Sprache eine Unit $PartPrefix* (etwa ${PartPrefix}De),",
     'die Regeln je Gruppe in deren Teil-Units.')))
@@ -580,11 +580,11 @@ function Sync-File([string] $Path, [string] $Content) {
 
 Sync-File $UnitPath $UnitText
 foreach ($Name in $PartUnits.Keys) {
-    Sync-File (Join-Path $SourceDir "Rules/$Name.pas") $PartUnits[$Name]
+    Sync-File (Join-Path $SourceDir "Rules/Internals/$Name.pas") $PartUnits[$Name]
 }
 # Teil-Units, die der Katalog nicht mehr braucht, und Teile, die im Package fehlen.
-foreach ($File in Get-ChildItem (Join-Path $SourceDir 'Rules') -Filter "$PartPrefix*.pas") {
-    if (($File.BaseName -match '^Rules\.Catalog\.Data\.[\w.]+$') -and -not $PartUnits.Contains($File.BaseName)) {
+foreach ($File in Get-ChildItem (Join-Path $SourceDir 'Rules/Internals') -Filter "$PartPrefix*.pas") {
+    if (($File.BaseName -match '^Rules\.Internals\.Catalog\.Data\.[\w.]+$') -and -not $PartUnits.Contains($File.BaseName)) {
         if ($Check) {
             $Problems.Add("$($File.Name) gehört nicht mehr zum Katalog; pwsh Tools/Update-RuleCatalog.ps1 ausführen")
         }
@@ -597,10 +597,10 @@ $ProgramDir = Join-Path $Root 'Application'
 $Dpk = Read-Text (Join-Path $ProgramDir 'AtlasServer.dpr')
 $Dproj = Read-Text (Join-Path $ProgramDir 'AtlasServer.dproj')
 foreach ($Name in $PartUnits.Keys) {
-    if (-not $Dpk.Contains("$Name in 'Source\Features\Rules\$Name.pas'")) {
+    if (-not $Dpk.Contains("$Name in 'Source\Features\Rules\Internals\$Name.pas'")) {
         $Problems.Add("$Name fehlt in AtlasServer.dpr")
     }
-    if (-not $Dproj.Contains("Source\Features\Rules\$Name.pas")) {
+    if (-not $Dproj.Contains("Source\Features\Rules\Internals\$Name.pas")) {
         $Problems.Add("$Name fehlt in AtlasServer.dproj (DCCReference)")
     }
 }

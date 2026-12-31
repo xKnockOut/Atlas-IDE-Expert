@@ -92,7 +92,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.BulkRun,
+  Atlas.IDE.Tracker.Issues.Internals.BulkRun,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.GitHubCommandRun,
   Atlas.IDE.Tracker.Issues.Providers.GitHub;

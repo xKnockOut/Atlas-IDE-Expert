@@ -86,8 +86,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
-  Atlas.IDE.Tracker.Issues.GitHubMentions,
-  Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubMentions,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory,
   Atlas.IDE.Tracker.Issues.Providers.GitHub;
 

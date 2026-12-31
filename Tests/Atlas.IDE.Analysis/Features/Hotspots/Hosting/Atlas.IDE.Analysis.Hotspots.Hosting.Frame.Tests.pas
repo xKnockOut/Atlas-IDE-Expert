@@ -52,8 +52,8 @@ uses
   Vcl.Controls,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.IDE.Analysis.Hotspots.Contract,
-  Atlas.IDE.Analysis.Hotspots.Model,
-  Atlas.IDE.Analysis.Hotspots.Model.Tests;
+  Atlas.IDE.Analysis.Hotspots.Internals.Model,
+  Atlas.IDE.Analysis.Hotspots.Internals.Model.Tests;
 
 { TAtlasHotspotsFrameTests }
 

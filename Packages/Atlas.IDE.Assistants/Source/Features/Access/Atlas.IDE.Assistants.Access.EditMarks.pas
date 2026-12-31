@@ -97,7 +97,7 @@ uses
   System.Math,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Assistants.Access.EditChange,
+  Atlas.IDE.Assistants.Access.Internals.EditChange,
   Atlas.IDE.Assistants.Access.Contract.Log;
 
 { TAtlasEditMarks.TFileState }

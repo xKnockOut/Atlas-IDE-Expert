@@ -2,7 +2,7 @@
 /// <remarks>
 /// Code-Aktionen aus #50 mit Namensauflösung: Extrahieren (Methode, Variable,
 /// Konstante), „case vervollständigen“ und „with auflösen“. Die Logik liegt in
-/// Editing.Extract, .CaseCompletion und .WithResolution; hier
+/// Editing.Internals.Extract, .CaseCompletion und .WithResolution; hier
 /// kommen Typen, Aufzählungswerte und die Herkunft der Bezeichner im
 /// with-Rumpf dazu:
 ///   - Typen eines Ausdrucks über einen Probetext mit "var AtlasProbe := …"
@@ -19,7 +19,7 @@
 /// Bibliotheken).
 /// Dazu „In case umwandeln“ und „In if-Kette umwandeln“ (#646): Typ des
 /// verglichenen Ausdrucks und Konstanten über TIfCaseLookup.FromResolver.
-/// Dazu die Umformungen von Bedingungen (#656) aus Editing.Conditions,
+/// Dazu die Umformungen von Bedingungen (#656) aus Editing.Internals.Conditions,
 /// ohne Namensauflösung.
 /// Dazu if-Anweisung und Bedingungsausdruck ineinander umwandeln und IfThen
 /// ersetzen (#684): Typen der Werte und Herkunft von IfThen über
@@ -42,9 +42,9 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.CodeActions.Contract,
-  Editing.Extract,
-  Editing.WithResolution,
-  Editing.Inlining,
+  Editing.Internals.Extract,
+  Editing.Internals.WithResolution,
+  Editing.Internals.Inlining,
   Atlas.Common.Semantics.Contract;
 
 type
@@ -135,13 +135,13 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Editing.CreateMethod,
+  Editing.Internals.CreateMethod,
   Atlas.Common.Pascal.CaseCompletion,
   Atlas.Common.Pascal.StatementText,
   Atlas.Common.Semantics.IfCase,
-  Editing.Conditions,
+  Editing.Internals.Conditions,
   Atlas.Common.Semantics.ConditionalExpression,
-  Editing.NestedRoutines,
+  Editing.Internals.NestedRoutines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.InferredTypes,
   Atlas.Common.Pascal.TypeTexts;

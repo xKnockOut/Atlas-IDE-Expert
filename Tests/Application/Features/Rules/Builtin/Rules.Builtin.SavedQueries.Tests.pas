@@ -35,7 +35,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Rules.Engine,
   Atlas.Common.Findings.Baseline,
   Rules.Builtin.SavedQueries,

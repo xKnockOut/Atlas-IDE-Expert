@@ -2,10 +2,10 @@
 /// und Server (#43).</summary>
 /// <remarks>
 /// Die Einstellungen kommen in drei Ebenen: die FormattingOptions des Editors, darüber .editorconfig und darüber
-/// ausdrücklich gesetzte Werte aus "format" in atlas.json. Die Logik liegt in Editing.Formatter. Mit format.sortUses
-/// sortiert das Formatieren der ganzen Datei auch die uses wie /sortuses, streicht aber nichts; Formatierungen
-/// innerhalb der neu geschriebenen uses-Listen entfallen dann. Enthält die Datei noch Marken eines Merge-Konflikts,
-/// ändern beide nichts, und ein Hinweis nennt den Grund.
+/// ausdrücklich gesetzte Werte aus "format" in atlas.json. Die Logik liegt in Editing.Internals.Formatter. Mit
+/// format.sortUses sortiert das Formatieren der ganzen Datei auch die uses wie /sortuses, streicht aber nichts;
+/// Formatierungen innerhalb der neu geschriebenen uses-Listen entfallen dann. Enthält die Datei noch Marken eines
+/// Merge-Konflikts, ändern beide nichts, und ein Hinweis nennt den Grund.
 ///
 /// textDocument/onTypeFormatting führt nach Enter Schnellbefehle wie "/uses Unit"
 /// über das Register aus (#293, "slashCommands"; #254 "usesCommand" bleibt Alias).
@@ -120,7 +120,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
-  Editing.Formatter,
+  Editing.Internals.Formatter,
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts;
 

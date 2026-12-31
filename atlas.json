@@ -47,7 +47,7 @@
     },
     "unit-without-test": {
       "severity": "warning",
-      "exclude": ["**/Rules.Catalog.Data.*"],
+      "exclude": ["**/Rules.Internals.Catalog.Data.*"],
       "sources": [
         "Packages/Atlas.Text/**", "Packages/Atlas.WinBase/**", "Packages/Atlas.Common/Source/**", "Packages/Atlas.Windows/Source/**",
         "Packages/Atlas.Plugin/Source/**", "Application/Source/**", "Packages/Atlas.IDE.*/Source/Core/**"
@@ -75,7 +75,7 @@
         {"unit": "Atlas.Plugin.Updates.Providers.HttpSource", "reason": "HTTP-Zugriff; die Auswertung testet Atlas.Plugin.Updates.Check"},
         {"unit": "Atlas.Plugin.Credentials.Providers.Windows", "reason": "Anmeldeinformationsverwaltung von Windows"},
         {"unit": "Atlas.IDE.Assistants.Ai.Providers.Http", "reason": "HTTP-Zugriff; die Anbieter testen Atlas.IDE.Assistants.Ai.*"},
-        {"unit": "Atlas.IDE.Build.Tasks.Providers.Process", "reason": "Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Commands"},
+        {"unit": "Atlas.IDE.Build.Tasks.Providers.Process", "reason": "Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Internals.Commands"},
         {"unit": "Atlas.IDE.Tracker.Issues.Providers.Shell", "reason": "ShellExecute; die Aufrufer prüfen Adressen und Dateien selbst"},
         {"unit": "Shell.Application", "reason": "Einstieg des Servers (Prozessstart, Konsole)"},
         {"unit": "Atlas.Windows.Updates.Adapters.Registry", "reason": "Registry des Benutzers; die Planung testet Atlas.Common.Updates.KnownPackages"},
@@ -100,7 +100,7 @@
     "generic-exception-raised": {"exclude": ["Tests/**"]},
     "format-without-settings": {"exclude": ["Tests/**"]},
     "security-insecure-http": {"exclude": ["Tests/**"]},
-    "security-hardcoded-credential": {"exclude": ["Tests/**", "**/Rules.Catalog.Data.*"]},
+    "security-hardcoded-credential": {"exclude": ["Tests/**", "**/Rules.Internals.Catalog.Data.*"]},
     "control-fixed-bounds": {"exclude": ["Tests/**"]},
     "hardcoded-path": {"exclude": ["Tests/**"]},
     "sql-select-star": {"exclude": ["Tests/**"]},

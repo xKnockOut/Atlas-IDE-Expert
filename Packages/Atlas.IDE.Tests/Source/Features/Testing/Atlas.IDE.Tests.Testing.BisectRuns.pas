@@ -10,7 +10,7 @@
 ///   mit dem Zieltest verdrängen den Gesamtlauf nicht, in dem die Vorgänger standen.
 /// Die Reihenfolge im Bericht ist nicht verbürgt die des Laufs (DUnitX schreibt den Bericht fixtureweise); darum nennt
 /// Find auch die Tests nach dem Zieltest, mit denen die Suche notfalls verbreitert
-/// (Atlas.IDE.Tests.Testing.Bisect).</remarks>
+/// (Atlas.IDE.Tests.Testing.Internals.Bisect).</remarks>
 unit Atlas.IDE.Tests.Testing.BisectRuns;
 
 interface

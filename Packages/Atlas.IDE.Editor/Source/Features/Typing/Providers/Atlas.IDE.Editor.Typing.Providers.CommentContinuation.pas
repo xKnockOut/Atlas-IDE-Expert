@@ -1,8 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen von „Kommentar beim Enter fortsetzen“ als IAtlasCommentContinuationRules
 /// bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.CommentContinuation als IAtlasCommentContinuationRules für den
-/// Editorteil bereit (#696); die Composition reicht sie beim Anmelden an
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.CommentContinuation als IAtlasCommentContinuationRules
+/// für den Editorteil bereit (#696); die Composition reicht sie beim Anmelden an
 /// Atlas.IDE.Editor.Typing.Hosting.CommentContinuation.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.CommentContinuation;
 
@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.CommentContinuation;
+  Atlas.IDE.Editor.Typing.Internals.CommentContinuation;
 
 { TAtlasCommentContinuationRules }
 

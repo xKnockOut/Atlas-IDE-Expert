@@ -41,8 +41,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
-  Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches;
 
 /// <summary>AServer ist GitHub und origin (AOrigin) liegt dort: ATarget mit dem Repository von origin.</summary>

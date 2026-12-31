@@ -38,7 +38,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.IDE.Editor.Refactoring.MoveMemberAction,

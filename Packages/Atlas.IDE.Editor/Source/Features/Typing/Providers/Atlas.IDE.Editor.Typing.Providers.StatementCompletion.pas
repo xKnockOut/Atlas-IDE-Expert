@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von „Anweisung vervollständigen“ als IAtlasStatementCompletionRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.StatementCompletion als IAtlasStatementCompletionRules für den
-/// Editorteil bereit (#697); die Composition reicht sie beim Anmelden an
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.StatementCompletion als IAtlasStatementCompletionRules
+/// für den Editorteil bereit (#697); die Composition reicht sie beim Anmelden an
 /// Atlas.IDE.Editor.Typing.Hosting.StatementCompletion.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.StatementCompletion;
 
@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.StatementCompletion;
+  Atlas.IDE.Editor.Typing.Internals.StatementCompletion;
 
 { TAtlasStatementCompletionRules }
 
