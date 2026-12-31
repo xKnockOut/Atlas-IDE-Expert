@@ -51,7 +51,7 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Conversions.Shared,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Severity.Contract;
 

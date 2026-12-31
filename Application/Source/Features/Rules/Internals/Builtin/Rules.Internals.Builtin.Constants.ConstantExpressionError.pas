@@ -54,7 +54,7 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Constants.Shared,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.ConstantValues,
   Rules.Internals.TypedScope;
 

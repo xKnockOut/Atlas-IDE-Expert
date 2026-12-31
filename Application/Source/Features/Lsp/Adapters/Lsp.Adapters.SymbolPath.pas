@@ -8,7 +8,7 @@
 ///           "to": Name wie bei find_symbol oder Unit, "via": ["uses",
 ///           "calls", …, "library"] (Vorgabe alle Kantenarten, Bibliothek
 ///           kein Durchgang), "maxSteps": 1–16 (Vorgabe 8), "all": bool}
-///   Antwort {"enabled": true, …} mit den Feldern aus TSymbolPathSearch.ToJson
+///   Antwort {"enabled": true, …} mit den Feldern aus TSymbolPathJson.ToJson
 ///   (Zeilen und Spalten ab 0, Dateien als Pfad), {"enabled": false} bei
 ///   navigation.symbolPath = false.
 /// Befehl atlas.symbolPath (für das Plugin): Argumente [uri, Optionen] mit
@@ -29,7 +29,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
-  Atlas.Common.Semantics.SymbolPath.Search,
+  Atlas.Common.Architecture.SymbolPath.Search,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
@@ -68,10 +68,11 @@ type
 implementation
 
 uses
+  Lsp.Internals.SymbolPathJson,
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.CurrentRequest,
-  Atlas.Common.Semantics.SymbolPath.Request,
+  Atlas.Common.Architecture.SymbolPath.Request,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Common.Semantics.Navigation.Settings,
@@ -225,7 +226,7 @@ begin
         begin
           Result := (mToken <> nil) and mToken.IsCancellationRequested;
         end);
-      mData := TSymbolPathSearch.ToJson(mFound);
+      mData := TSymbolPathJson.ToJson(mFound);
       try
         for mPair in mData do
         begin

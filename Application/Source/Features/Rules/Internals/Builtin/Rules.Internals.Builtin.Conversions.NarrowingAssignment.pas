@@ -45,7 +45,7 @@ uses
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Conversions.Shared,
   System.Generics.Collections,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Rules.Internals.Builtin.Constants.Types,
   Atlas.Common.Severity.Contract;
 

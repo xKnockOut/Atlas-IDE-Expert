@@ -85,7 +85,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
@@ -863,7 +863,7 @@ begin
   end;
   mLayout := TClassLayout.Read(Tree, Text, mDecl);
   try
-    Result := TClassEdits.DeleteMembers(mLayout, mIndexes, True) + TMemberTransfer.EmptiedSections(mLayout, mIndexes);
+    Result := TClassEdits.DeleteMembers(mLayout, mIndexes, True) + TClassEdits.EmptiedSections(mLayout, mIndexes);
   finally
     mLayout.Free;
   end;

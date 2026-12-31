@@ -6,8 +6,9 @@
 /// Prozentzeichen. Wie FormatBuf der RTL zählt ein Index die folgenden
 /// Platzhalter ab dieser Stelle weiter. Typbuchstaben: d u e f g n m p s x,
 /// ohne Groß-/Kleinschreibung. Dazu der Wert eines Pascal-Stringliterals aus
-/// Teilen in Hochkommas und Zeichencodes (#13, #$0A). Gemeinsamer Baustein von
-/// format-args und format-without-settings.</remarks>
+/// Teilen in Hochkommas und Zeichencodes (#13, #$0A) sowie die Klasse eines Arguments
+/// (TFormatArgumentClass) und ob sie zum Typbuchstaben passt. Gemeinsamer Baustein der
+/// Prüfregeln zu Format und der Dienste des Sprachservers.</remarks>
 unit Atlas.Common.Pascal.FormatStrings;
 
 interface
@@ -108,7 +109,6 @@ const
     'RawByteString', 'UTF8String', 'PChar', 'PAnsiChar', 'PWideChar', 'TCaption');
   cCharTypes: array[0..2] of string = ('Char', 'AnsiChar', 'WideChar');
   cBoolTypes: array[0..3] of string = ('Boolean', 'ByteBool', 'WordBool', 'LongBool');
-
 
 function LowerChar(AChar: Char): Char;
 begin

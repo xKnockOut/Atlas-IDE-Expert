@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

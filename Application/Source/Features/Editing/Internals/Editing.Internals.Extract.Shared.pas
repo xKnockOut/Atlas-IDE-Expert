@@ -193,7 +193,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Pascal.DeclareUnknown,
+  Editing.Internals.Completion.DeclareUnknown,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Localization.Texts;

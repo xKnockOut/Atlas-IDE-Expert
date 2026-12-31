@@ -340,7 +340,7 @@ end;
 
 class function TFileChecker.SourceOf(const ASource: TPascalSourceFunc; const AFileName: string): TPascalSource;
 begin
-  Result := TPascalSources.ForFile(ASource, AFileName);
+  Result := TPascalPreprocessor.SourceFor(ASource, AFileName);
 end;
 
 class function TFileChecker.ProjectOf(const AProject: TCheckProjectFunc; const AFileName: string): TCheckProject;

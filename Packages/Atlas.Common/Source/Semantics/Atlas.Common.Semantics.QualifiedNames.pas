@@ -1,10 +1,9 @@
 ﻿/// <summary>Voll qualifizierter Name des Symbols unter dem Cursor.</summary>
 /// <remarks>
 /// Voll qualifizierter Name des Symbols unter dem Cursor (#128), z. B. für
-/// Dokumentation, Commit-Nachrichten oder Anfragen an KI-Assistenten. LSP hat
-/// keinen Zugriff auf die Zwischenablage: Der Befehl atlas.server.qualifiedName
-/// liefert den Namen als String, das Kopieren übernimmt der Client. Dasselbe gibt
-/// es als MCP-Werkzeug qualified_name.
+/// Dokumentation, Commit-Nachrichten oder Anfragen an KI-Assistenten. Den Befehl
+/// atlas.server.qualifiedName beantwortet Editing.Internals.QualifiedNames.Protocol,
+/// das MCP-Werkzeug qualified_name Mcp.Internals.CodeTools.
 ///
 /// Format:
 ///   Vcl.Controls.TControl.Paint                       Unit-Namen bleiben vollständig
@@ -18,7 +17,6 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
@@ -37,8 +35,6 @@ type
   end;
 
   TQualifiedNames = class
-  public const
-    cCommand = 'atlas.server.qualifiedName';
   public
     /// <summary>Qualifizierter Name von ASymbol. ATree und AFileName gehören zur Datei, in der gesucht wurde;
     /// sie liefern die umgebenden Routinen lokaler Symbole.</summary>
@@ -48,23 +44,14 @@ type
     /// </summary>
     class function At(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ARequest: TQualifiedNameRequest; out AName, AError: string): Boolean; static;
-    /// <summary>Befehl atlas.server.qualifiedName mit den Argumenten URI, Position {line, character} und
-    /// optional true für Parametertypen. Ergebnis ist der Name als String; EJsonRpcError ohne Symbol.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-      const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
-      static;
   end;
 
 implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.JsonRpc.Positions,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts;
 
@@ -72,13 +59,11 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TQualifiedNamesText = (ThereIsNoKnownSymbol, URIAndPositionExpected, DocumentIsNotOpen);
+  TQualifiedNamesText = (ThereIsNoKnownSymbol);
 
 const
   cTexts: array[TQualifiedNamesText] of TAtlasText = (
-    (De: 'An Zeile %d, Spalte %d steht kein bekanntes Symbol'; En: 'There is no known symbol at line %d, column %d'),
-    (De: 'Erwartet werden URI und Position'; En: 'URI and position expected'),
-    (De: 'Dokument ist nicht geöffnet: '; En: 'Document is not open: '));
+    (De: 'An Zeile %d, Spalte %d steht kein bekanntes Symbol'; En: 'There is no known symbol at line %d, column %d'));
 
 {$SCOPEDENUMS OFF}
 
@@ -377,43 +362,6 @@ begin
     AError := cTexts[TQualifiedNamesText.ThereIsNoKnownSymbol].Fmt([ARequest.Position.Line + 1,
       ARequest.Position.Character + 1]);
   end;
-end;
-
-class function TQualifiedNames.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
-var
-  mUri, mName, mError: string;
-  mDocument: ITextDocument;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-  mWithParameters: Boolean;
-begin
-  if (AArguments = nil) or (AArguments.Count < 2) or not (AArguments.Items[0] is TJSONString) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[TQualifiedNamesText.URIAndPositionExpected].Text);
-  end;
-  mUri := AArguments.Items[0].Value;
-  mWithParameters := (AArguments.Count > 2) and (AArguments.Items[2] is TJSONBool) and
-    TJSONBool(AArguments.Items[2]).AsBoolean;
-  if not AStore.TryGet(mUri, mDocument) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TQualifiedNamesText.DocumentIsNotOpen].Text +
-      mUri);
-  end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
-  mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
-  try
-    mResolver.Namespaces := ANamespaces;
-    if not At(mResolver, AIndex, mShared.Tree, TQualifiedNameRequest.Create(TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(AArguments.Items[1]), mWithParameters), mName, mError) then
-    begin
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
-    end;
-  finally
-    mResolver.Free;
-  end;
-  Result := TJSONString.Create(mName);
 end;
 
 initialization

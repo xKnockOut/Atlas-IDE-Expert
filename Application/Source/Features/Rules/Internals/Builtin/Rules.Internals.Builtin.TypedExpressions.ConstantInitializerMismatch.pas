@@ -41,7 +41,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Pascal.EnumTables,
   Atlas.Text.Numbers,
   Atlas.Text.PathKeys,

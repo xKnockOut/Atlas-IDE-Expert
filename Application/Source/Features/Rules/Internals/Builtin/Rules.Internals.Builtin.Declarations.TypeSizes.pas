@@ -33,7 +33,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Internals.ManagedTypes,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Rules.Internals.Builtin.Declarations.Shared,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Trees;

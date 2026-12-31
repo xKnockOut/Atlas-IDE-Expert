@@ -33,7 +33,7 @@ type
     LanguageLevelFor: TFormattingVersionFunc;
     DocCommentsFor: TFormattingEnabledFunc;
     /// <summary>Quelltext für die Standardsichtbarkeit published über die Vorfahren (#537).</summary>
-    ReadText: TTypeInfoReadText;
+    ReadText: TDocumentReadText;
   end;
 
   /// <summary>Gliederung, Falt- und Auswahlbereiche, Formatieren und Erzeugen-Menü.</summary>

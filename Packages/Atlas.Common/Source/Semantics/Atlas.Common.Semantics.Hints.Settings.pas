@@ -26,8 +26,8 @@ type
     cUnitContentsUsedFirst = 'usedFirst';
     cUnitContentsAll = 'all';
   public
-    /// <summary>XMLDoc beim Öffnen (#770): ExpandCollapsed nur Summary mit „Mehr anzeigen“, ExpandLast wie
-    /// zuletzt in der Sitzung, ExpandExpanded alle Abschnitte. Ersetzt xmlDocFull aus #654.</summary>
+    /// <summary>XMLDoc beim Öffnen (#770): cExpandCollapsed nur Summary mit „Mehr anzeigen“, cExpandLast wie
+    /// zuletzt in der Sitzung, cExpandExpanded alle Abschnitte. Ersetzt xmlDocFull aus #654.</summary>
     XmlDocExpand: string;
     /// <summary>Doku-Zeilen, ab denen der Inhalt scrollt; 0 = unbegrenzt.</summary>
     XmlDocMaxLines: Integer;
@@ -60,7 +60,7 @@ type
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
     /// (TRationale.cDefaultAdrFolder).</summary>
     AdrFolder: string;
-    /// <summary>Vorgaben: XMLDoc mit dem letzten Abschnitt aufgeklappt und ohne Zeilengrenze, Doku am Rumpf zählt,
+    /// <summary>Vorgaben: XMLDoc aufgeklappt wie zuletzt in der Sitzung und ohne Zeilengrenze, Doku am Rumpf zählt,
     /// published-Mitglieder, Unit-Inhalt "usedFirst", Begründungen, Bindungen, Typmitglieder, Effekte und Ausnahmen bis
     /// Tiefe 3 an; keine eigenen Begründungsmarken, kein ADR-Ordner.</summary>
     class function Default: THintSettings; static;

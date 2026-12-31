@@ -15,7 +15,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Pascal.PostfixTemplates,
+  Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.ConditionalSymbols,
   Atlas.Common.Completion.Request,
   Lsp.Internals.Completion.Names,

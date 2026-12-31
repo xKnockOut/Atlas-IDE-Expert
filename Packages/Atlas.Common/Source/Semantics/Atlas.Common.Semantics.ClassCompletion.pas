@@ -47,7 +47,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.ClassBodies,
-  Atlas.Common.Semantics.MethodMatching;
+  Atlas.Common.Semantics.Internals.MethodMatching;
 
 type
   /// <summary>Deklarierte Methode eines Typs mit ihrem Rumpf (#660).</summary>
@@ -183,7 +183,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Pascal.BodySpacing,
-  Atlas.Common.Semantics.ClassCompletion.Signatures,
+  Atlas.Common.Semantics.Internals.ClassCompletion.Signatures,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

@@ -36,6 +36,7 @@ uses
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UnresolvedNames,
@@ -279,7 +280,7 @@ begin
     Exit;
   end;
   for mReference in TUsesLocator.UsesReferences(AUnit.Text,
-    TPascalSources.ForFile(ATools.CheckSource, AUnit.FileName).Defines) do
+    TPascalPreprocessor.SourceFor(ATools.CheckSource, AUnit.FileName).Defines) do
   begin
     if MeansGoneUnit(mReference.Name, AGone, ATools.Namespaces) and not ATools.KnowsUnit(mReference.Name) then
     begin

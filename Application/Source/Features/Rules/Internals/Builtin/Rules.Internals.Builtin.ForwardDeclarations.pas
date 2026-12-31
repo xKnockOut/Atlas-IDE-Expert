@@ -82,7 +82,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.ConditionalBranches,
-  Atlas.Common.Pascal.ForwardDeclarations,
+  Rules.Internals.ForwardDeclarations,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,

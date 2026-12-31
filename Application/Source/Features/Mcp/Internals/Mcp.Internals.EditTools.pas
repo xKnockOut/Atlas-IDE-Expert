@@ -54,6 +54,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.CodeActions.Contract,
   Mcp.Contract,
@@ -1420,7 +1421,7 @@ var
   mOutcome: TMcpFormatOutcome;
 begin
   mOutcome := FormatOrFail(FFormatting, AStyle, AFileName, AText, ALines,
-    TPascalSources.ForFile(FCheckSource, AFileName));
+    TPascalPreprocessor.SourceFor(FCheckSource, AFileName));
   if not mOutcome.Changed then
   begin
     Exit(cTexts[TEditToolsText.NoDeviationFromTheFormat].Text);
@@ -1442,7 +1443,7 @@ begin
     raise EMcpToolError.CreateFmt(cTexts[TEditToolsText.IsNotReadable].Text, [AFileName]);
   end;
   mOutcome := FormatOrFail(FFormatting, AStyle, AFileName, mText, ALines,
-    TPascalSources.ForFile(FCheckSource, AFileName));
+    TPascalPreprocessor.SourceFor(FCheckSource, AFileName));
   if not mOutcome.Changed then
   begin
     Exit(cTexts[TEditToolsText.NoDeviationFromTheFormat2].Fmt([ExtractFileName(AFileName)]));

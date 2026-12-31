@@ -149,7 +149,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ExpressionText,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Semantics.StepCalls,
+  Atlas.Common.Pascal.StepCalls,
   Atlas.Common.Semantics.TypeKinds;
 
 type

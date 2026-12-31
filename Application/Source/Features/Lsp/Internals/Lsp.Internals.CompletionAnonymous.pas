@@ -10,7 +10,7 @@
 /// - Typparameter werden durch die Typargumente des erwarteten Typs ersetzt (TPredicate&lt;TKunde&gt; → Arg1: TKunde).
 /// - Fehlt die Deklaration im Index, gelten die von System.SysUtils (TProc, TProc&lt;…&gt;, TFunc&lt;…&gt;,
 ///   TPredicate&lt;T&gt;;
-///   Atlas.Common.Semantics.RtlMethodReferences).
+///   Atlas.Common.Pascal.RtlMethodReferences).
 /// - Parameter Arg1, Arg2 … der generischen RTL-Typen heißen um (#452): allein Value, sonst nach dem Typ
 ///   (Kunde) bzw. Value1, Value2; dazu const und das Präfix der Parameter im Projekt. Eigene Namen bleiben.
 /// - Gerüst: begin/end eine Ebene tiefer als die Zeile, Caret im Rumpf, bei Funktionen "Result := ".</remarks>
@@ -69,7 +69,7 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Semantics.NameSuggestions,
+  Lsp.Internals.Completion.NameSuggestions,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Snippets;
 

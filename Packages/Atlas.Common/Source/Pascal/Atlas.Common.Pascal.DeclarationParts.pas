@@ -26,8 +26,8 @@ type
 {$SCOPEDENUMS OFF}
 
   TDeclarationPart = record
-    /// <summary>Name auf oberster Ebene (TFoo bei TFoo.Bar), bei initialization/finalization das Schlüsselwort.
-    /// </summary>
+    /// <summary>Name auf oberster Ebene (TFoo bei TFoo.Bar), bei initialization und finalization
+    /// 'initialization'.</summary>
     Owner: string;
     /// <summary>Name des Teils wie deklariert (TFoo, TFoo.Bar, Bar, cX), Typparameter entfernt.</summary>
     Name: string;
