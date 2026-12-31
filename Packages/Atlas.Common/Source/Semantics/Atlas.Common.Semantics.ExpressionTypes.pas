@@ -95,8 +95,6 @@ type
     /// <summary>Typ aus dem Typtext ATypeText ohne Unit-Präfixe; deklarierte Typen werden aus der Unit von AOwner
     /// aufgelöst (samt Alias-Basis).</summary>
     function FromText(const ATypeText: string; const AOwner: TResolvedSymbol): TTyped;
-    /// <summary>Typ zum Symbol ASymbol: Typ selbst, Klasse eines Konstruktors, Aufzählung eines Werts, sonst sein
-    /// Typtext; Fehler NoResult bei Prozeduren.</summary>
     /// <summary>Typ der untypisierten Konstanten ASymbol einer anderen Unit aus ihrer Signatur („Max = True“); False,
     /// wenn er nur aus dem Wert folgt.</summary>
     function ForeignConstant(const ASymbol: TResolvedSymbol; ADepth: Integer; out ATyped: TTyped): Boolean;
@@ -104,6 +102,8 @@ type
     /// Literal oder Name.</summary>
     function ConstantRange(const AUnit: TUnitIndex; const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer;
       ADepth: Integer; out ATyped: TTyped): Boolean;
+    /// <summary>Typ zum Symbol ASymbol: Typ selbst, Klasse eines Konstruktors, Aufzählung eines Werts, sonst sein
+    /// Typtext; Fehler NoResult bei Prozeduren.</summary>
     function FromSymbol(const ASymbol, AType: TResolvedSymbol; ATypeFound: Boolean): TTyped;
     /// <summary>Merkt bei mehreren Überladungen den Kopf der gewählten und die Umwandlungen der Argumente in die
     /// Parametertypen.</summary>
@@ -934,13 +934,12 @@ begin
   Result := (mLast > 1) and mTokens[1].IsSymbol('=') and ConstantRange(mUnit, mTokens, 2, mLast, ADepth, ATyped);
 end;
 
-function TExpressionTypes.ConstantRange(const AUnit: TUnitIndex; const ATokens: TArray<TPascalToken>;
-  AFirst, ALast: Integer; ADepth: Integer; out ATyped: TTyped): Boolean;
+/// <summary>Erster Vergleich oder erstes and, or, xor außerhalb von Klammern in den Token AFirst..ALast; -1 ohne.
+/// </summary>
+function FirstLogicalOperator(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer): Integer;
 var
   mIndex, mParens: Integer;
-  mSymbol: TResolvedSymbol;
 begin
-  ATyped := Default(TTyped);
   mParens := 0;
   for mIndex := AFirst to ALast do
   begin
@@ -952,17 +951,33 @@ begin
     begin
       Dec(mParens);
     end
-    else if (mParens = 0) and MatchText(ATokens[mIndex].Text, cComparisonOperators) then
+    else if (mParens = 0) and (MatchText(ATokens[mIndex].Text, cComparisonOperators) or
+      MatchText(ATokens[mIndex].Text, ['and', 'or', 'xor'])) then
     begin
-      ATyped := TExpressionOperators.Typed('Boolean');
-      Exit(True);
-    end
-    else if (mParens = 0) and MatchText(ATokens[mIndex].Text, ['and', 'or', 'xor']) then
-    begin
-      // Boolean and Boolean; bei Zahlen folgt der Typ aus dem Wert.
-      Exit(ConstantRange(AUnit, ATokens, AFirst, mIndex - 1, ADepth, ATyped) and
-        SameText(ATyped.Name, 'Boolean'));
+      Exit(mIndex);
     end;
+  end;
+  Result := -1;
+end;
+
+function TExpressionTypes.ConstantRange(const AUnit: TUnitIndex; const ATokens: TArray<TPascalToken>;
+  AFirst, ALast: Integer; ADepth: Integer; out ATyped: TTyped): Boolean;
+var
+  mOperator: Integer;
+  mSymbol: TResolvedSymbol;
+begin
+  ATyped := Default(TTyped);
+  mOperator := FirstLogicalOperator(ATokens, AFirst, ALast);
+  if (mOperator >= 0) and MatchText(ATokens[mOperator].Text, cComparisonOperators) then
+  begin
+    ATyped := TExpressionOperators.Typed('Boolean');
+    Exit(True);
+  end;
+  if mOperator >= 0 then
+  begin
+    // Boolean and Boolean; bei Zahlen folgt der Typ aus dem Wert.
+    Exit(ConstantRange(AUnit, ATokens, AFirst, mOperator - 1, ADepth, ATyped) and
+      SameText(ATyped.Name, 'Boolean'));
   end;
   while (AFirst < ALast) and ATokens[AFirst].IsKeyword('not') do
   begin

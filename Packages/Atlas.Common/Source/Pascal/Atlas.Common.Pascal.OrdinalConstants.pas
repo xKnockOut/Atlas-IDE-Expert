@@ -436,7 +436,7 @@ begin
   begin
     Result := 1 - AValue;
   end
-  else if (FKind = TOperandKind.Named) and (AValue in [0, 1]) then
+  else if (FKind = TOperandKind.Named) and ((AValue = 0) or (AValue = 1)) then
   begin
     Fail;
   end;

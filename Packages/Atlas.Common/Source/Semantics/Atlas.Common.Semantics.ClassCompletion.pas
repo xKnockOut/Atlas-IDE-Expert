@@ -461,7 +461,6 @@ begin
   end;
 end;
 
-/// <summary>Einfügung in einen vorhandenen private-Abschnitt (nicht strict private) direkt im Typ.</summary>
 /// <summary>Letzte Zeile des in AType verschachtelten Typs, der in Zeile ALine beginnt; sonst ALine.</summary>
 function NestedTypeEnd(const AUnit: TUnitIndex; const AType: TIndexSymbol; ALine: Integer): Integer;
 var
@@ -479,6 +478,7 @@ begin
   end;
 end;
 
+/// <summary>Einfügung in einen vorhandenen private-Abschnitt (nicht strict private) direkt im Typ.</summary>
 function PrivateSectionEdit(const ALines: TArray<string>; const AUnit: TUnitIndex; const AType: TIndexSymbol;
   const ADeclaration, ALineBreak: string; out AEdit: TTextEdit): Boolean;
 var

@@ -128,7 +128,7 @@ end;
 /// durch Leerzeichen ersetzt.</summary>
 function Masked(const AText: string): string;
 var
-  mIndex, mStop: Integer;
+  mIndex, mStop, mBlank: Integer;
   mIsComment: Boolean;
 begin
   Result := AText;
@@ -138,7 +138,10 @@ begin
     mStop := SpanEnd(AText, mIndex, mIsComment);
     if mStop > mIndex then
     begin
-      Result := Copy(Result, 1, mIndex - 1) + StringOfChar(' ', mStop - mIndex + 1) + Copy(Result, mStop + 1, MaxInt);
+      for mBlank := mIndex to mStop do
+      begin
+        Result[mBlank] := ' ';
+      end;
       mIndex := mStop;
     end;
     Inc(mIndex);

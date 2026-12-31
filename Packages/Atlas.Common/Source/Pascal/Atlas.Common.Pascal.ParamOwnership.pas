@@ -291,7 +291,8 @@ begin
       TParameterModifier.ConstRefParam]) then
     begin
       mScan := ScanOf(ARoutine, ABody, AParam, AName);
-      Result.OnlyRead := not mScan.Unclear and not mScan.Replaced and not mScan.Kept and not mScan.Freed and (mScan.Forwards = nil);
+      Result.OnlyRead := not mScan.Unclear and not mScan.Replaced and not mScan.Kept and not mScan.Freed and
+        (mScan.Forwards = nil);
     end;
     Exit;
   end;

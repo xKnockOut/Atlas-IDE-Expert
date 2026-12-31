@@ -202,7 +202,8 @@ var
   mHigh: Boolean;
 begin
   AValue := 0;
-  Result := (ADepth < cMaxBoundDepth) and (ACall.ChildCount = 2) and (ACall.Children[0].Kind = TSyntaxKind.Identifier) and
+  Result := (ADepth < cMaxBoundDepth) and (ACall.ChildCount = 2) and
+    (ACall.Children[0].Kind = TSyntaxKind.Identifier) and
     (ACall.Children[1].Kind = TSyntaxKind.Identifier);
   if not Result then
   begin

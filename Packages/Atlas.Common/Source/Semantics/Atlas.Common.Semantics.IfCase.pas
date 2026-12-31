@@ -582,13 +582,13 @@ begin
   Result.ConstantValue :=
     function(ANode: TSyntaxNode; out AValue: Int64): Boolean
     var
-      Values: TConstantValues;
+      mConstants: TConstantValues;
     begin
-      Values := TConstantValues.Create(ATree, mFileName, AResolver.Index, AResolver);
+      mConstants := TConstantValues.Create(ATree, mFileName, AResolver.Index, AResolver);
       try
-        Result := Values.EvaluateNode(ANode, AValue);
+        Result := mConstants.EvaluateNode(ANode, AValue);
       finally
-        Values.Free;
+        mConstants.Free;
       end;
     end;
 end;
