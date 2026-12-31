@@ -176,24 +176,50 @@ type
     function ProjectUnknown: Boolean;
   end;
 
+  /// <summary>Andockbares Fenster „Atlas-Doku“.</summary>
+  TDocBrowserWindow = class
+  private
+    FDock: TAtlasFrameDock;
+  public
+    destructor Destroy; override;
+    /// <summary>Bei der IDE anmelden, damit sie das Fenster im Desktop speichert und wiederherstellt (#879);
+    /// ACreated bekommt jeden neuen Frame, womöglich schon beim Anmelden.</summary>
+    procedure Install(const ACreated: TProc<TCustomFrame>);
+    /// <summary>Frame des Fensters; nil, solange es nicht angelegt ist.</summary>
+    function Frame: TAtlasDocBrowserFrame;
+    /// <summary>Ist das Fenster zu sehen?</summary>
+    function Shown: Boolean;
+    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
+    function Present: TAtlasDocBrowserFrame;
+    /// <summary>Fenster ausblenden, ohne es freizugeben.</summary>
+    procedure Hide;
+    /// <summary>IDE-Thema an Symbol und Inhalt des Fensters geben.</summary>
+    procedure ApplyTheme;
+  end;
+
+  /// <summary>Was der Dienst schon geladen hat.</summary>
+  TDocBrowserLoaded = record
+    Tree: Boolean;
+    /// <summary>Baum angefragt, Antwort steht aus.</summary>
+    TreePending: Boolean;
+    Page: Boolean;
+  end;
+
   TDocBrowserState = class
   private
     FServices: TAtlasDocBrowserServices;
     FGeneration: Integer;
     FHistory: TAtlasDocHistory;
     FOutline: IAtlasDocOutline;
-    FHasTree: Boolean;
-    FTreePending: Boolean;
+    FLoaded: TDocBrowserLoaded;
     /// <summary>Gezeigte Seite.</summary>
     FPage: TAtlasDocPage;
-    FHasPage: Boolean;
     /// <summary>Nummer der letzten Seitenanfrage zum Zeigen; ältere Antworten zeigen nichts.</summary>
     FShowRequest: Integer;
     FSearchRequest: Integer;
     FLink: TDocBrowserLink;
     FTreePoll: TDocTreePoll;
-    /// <summary>Andockbares Fenster „Atlas-Doku“.</summary>
-    FDock: TAtlasFrameDock;
+    FWindow: TDocBrowserWindow;
     procedure Ask(const AMethod, AParams: string; const ADone: TProc<string>);
     procedure LoadPage(const AAddress: TAtlasDocAddress; AUse: TPageUse; const AFallback: TAtlasDocTarget);
     procedure PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse; const APage: TAtlasDocPage);
@@ -210,16 +236,6 @@ type
     procedure LoadTree(AAgain: Boolean);
     /// <summary>Antwort AAnswer von atlas/docTree übernehmen; rechnet der Server noch, später neu fragen.</summary>
     procedure TreeLoaded(const AAnswer: string);
-    /// <summary>Frame des Fensters; nil, solange es nicht angelegt ist.</summary>
-    function CurrentFrame: TAtlasDocBrowserFrame;
-    /// <summary>Ist das Fenster zu sehen?</summary>
-    function Shown: Boolean;
-    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    function Present: TAtlasDocBrowserFrame;
-    /// <summary>Fenster ausblenden, ohne es freizugeben.</summary>
-    procedure Hide;
-    /// <summary>IDE-Thema an Symbol und Inhalt des Fensters geben.</summary>
-    procedure ApplyTheme;
     /// <summary>Fenster AFrame an den Dienst hängen; vom Desktop wiederhergestellt lädt es gleich.</summary>
     procedure Attach(AFrame: TAtlasDocBrowserFrame);
     /// <summary>Seite AAddress zeigen; AVisit trägt sie in den Verlauf ein.</summary>
@@ -241,6 +257,8 @@ type
     procedure Reload;
     /// <summary>Andere Projekte offen: alles zum vorigen Projekt verwerfen, Baum neu laden.</summary>
     procedure ProjectsChanged;
+    /// <summary>Andockbares Fenster des Diensts.</summary>
+    property Window: TDocBrowserWindow read FWindow;
   end;
 
 function Active: Boolean;
@@ -515,9 +533,9 @@ begin
       begin
         GoToSource(AFallback.FileName, AFallback.Line + 1);
       end
-      else if AState.CurrentFrame <> nil then
+      else if AState.Window.Frame <> nil then
       begin
-        AState.CurrentFrame.ShowEmpty(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoPage));
+        AState.Window.Frame.ShowEmpty(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoPage));
       end;
     end;
 end;
@@ -537,9 +555,9 @@ begin
       end;
       if not AProtocol.ParseServeUrl(AAnswer, mUrl) then
       begin
-        if AState.CurrentFrame <> nil then
+        if AState.Window.Frame <> nil then
         begin
-          AState.CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoBrowser));
+          AState.Window.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoBrowser));
         end;
         Exit;
       end;
@@ -557,14 +575,14 @@ begin
       mNodes: TArray<TAtlasDocNode>;
       mIndex: Integer;
     begin
-      if not AState.Current or (ARequest <> AState.FSearchRequest) or (AState.CurrentFrame = nil) or
-        (AState.CurrentFrame.SearchText <> AQuery) then
+      if not AState.Current or (ARequest <> AState.FSearchRequest) or (AState.Window.Frame = nil) or
+        (AState.Window.Frame.SearchText <> AQuery) then
       begin
         Exit;
       end;
       if not AState.FServices.Protocol.ParseSearch(AAnswer, mResult) then
       begin
-        AState.CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
+        AState.Window.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
         Exit;
       end;
       SetLength(mNodes, Length(mResult.Hits));
@@ -578,18 +596,18 @@ begin
         mNodes[mIndex].Documented := mResult.Hits[mIndex].Summary <> '';
         mNodes[mIndex].Line := mResult.Hits[mIndex].Line;
       end;
-      AState.CurrentFrame.ShowHits(mNodes);
+      AState.Window.Frame.ShowHits(mNodes);
       if Length(mNodes) = 0 then
       begin
-        AState.CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoHits));
+        AState.Window.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoHits));
       end
       else if mResult.More then
       begin
-        AState.CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.SearchMore));
+        AState.Window.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.SearchMore));
       end
       else
       begin
-        AState.CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.SearchResults, [AQuery]));
+        AState.Window.Frame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.SearchResults, [AQuery]));
       end;
     end;
 end;
@@ -717,6 +735,65 @@ begin
   FOnDue();
 end;
 
+{ TDocBrowserWindow }
+
+destructor TDocBrowserWindow.Destroy;
+begin
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FDock);
+  inherited Destroy;
+end;
+
+procedure TDocBrowserWindow.Install(const ACreated: TProc<TCustomFrame>);
+begin
+  FDock := TAtlasFrameDock.Create('AtlasDocBrowser',
+    function: string
+    begin
+      Result := TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Caption);
+    end, TAtlasDocBrowserFrame, ACreated);
+end;
+
+function TDocBrowserWindow.Frame: TAtlasDocBrowserFrame;
+begin
+  Result := nil;
+  if (FDock <> nil) and (FDock.Frame is TAtlasDocBrowserFrame) then
+  begin
+    Result := TAtlasDocBrowserFrame(FDock.Frame);
+  end;
+end;
+
+function TDocBrowserWindow.Shown: Boolean;
+begin
+  Result := TAtlasFrameDock.IsShown(FDock);
+end;
+
+function TDocBrowserWindow.Present: TAtlasDocBrowserFrame;
+var
+  mNext: TAtlasDocBrowserValues;
+begin
+  if FDock.PresentBesideProjectManager(TAtlasDocBrowserSettings.Stored.DocBrowserWindowPlaced) then
+  begin
+    mNext := TAtlasDocBrowserSettings.Stored;
+    mNext.DocBrowserWindowPlaced := True;
+    TAtlasDocBrowserSettings.Update(mNext);
+  end;
+  Result := Frame;
+end;
+
+procedure TDocBrowserWindow.Hide;
+begin
+  FDock.Hide;
+end;
+
+procedure TDocBrowserWindow.ApplyTheme;
+begin
+  FDock.ApplyTheme;
+  if Frame <> nil then
+  begin
+    Frame.ApplyTheme;
+  end;
+end;
+
 { TDocBrowserState }
 
 constructor TDocBrowserState.Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
@@ -727,18 +804,14 @@ begin
   FHistory := TAtlasDocHistory.Create;
   FOutline := AServices.Outline;
   FOutline.Visibility := CurrentVisibility;
-  FLink := TDocBrowserLink.Create(AServices.Caret, Shown, CaretMoved(Self));
+  FWindow := TDocBrowserWindow.Create;
+  FLink := TDocBrowserLink.Create(AServices.Caret, FWindow.Shown, CaretMoved(Self));
   FTreePoll := TDocTreePoll.Create(TreeDue(Self), ProjectsMoved(Self));
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  FDock := TAtlasFrameDock.Create('AtlasDocBrowser',
-    function: string
-    begin
-      Result := TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Caption);
-    end, TAtlasDocBrowserFrame, FrameCreated(Self));
+  FWindow.Install(FrameCreated(Self));
   // Kam der Frame schon beim Anmelden, kannte Attach das Fenster noch nicht: jetzt laden, falls es zu sehen ist.
-  if CurrentFrame <> nil then
+  if FWindow.Frame <> nil then
   begin
-    Attach(CurrentFrame);
+    Attach(FWindow.Frame);
   end;
 end;
 
@@ -747,9 +820,8 @@ begin
   // Nach dem Abmelden fragt kein Takt mehr nach dem Baum und kein Projektwechsel erreicht den Dienst (Regel 3).
   FTreePoll.Free;
   FLink.Free;
-  UnwireFrame(CurrentFrame);
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(FDock);
+  UnwireFrame(FWindow.Frame);
+  FWindow.Free;
   FHistory.Free;
   inherited Destroy;
 end;
@@ -759,56 +831,15 @@ begin
   Result := (TAtlasIdeDocBrowser.FState = Self) and (TAtlasIdeDocBrowser.FGeneration = FGeneration);
 end;
 
-function TDocBrowserState.CurrentFrame: TAtlasDocBrowserFrame;
-begin
-  Result := nil;
-  if (FDock <> nil) and (FDock.Frame is TAtlasDocBrowserFrame) then
-  begin
-    Result := TAtlasDocBrowserFrame(FDock.Frame);
-  end;
-end;
-
-function TDocBrowserState.Shown: Boolean;
-begin
-  Result := TAtlasFrameDock.IsShown(FDock);
-end;
-
-function TDocBrowserState.Present: TAtlasDocBrowserFrame;
-var
-  mNext: TAtlasDocBrowserValues;
-begin
-  if FDock.PresentBesideProjectManager(TAtlasDocBrowserSettings.Stored.DocBrowserWindowPlaced) then
-  begin
-    mNext := TAtlasDocBrowserSettings.Stored;
-    mNext.DocBrowserWindowPlaced := True;
-    TAtlasDocBrowserSettings.Update(mNext);
-  end;
-  Result := CurrentFrame;
-end;
-
-procedure TDocBrowserState.Hide;
-begin
-  FDock.Hide;
-end;
-
-procedure TDocBrowserState.ApplyTheme;
-begin
-  FDock.ApplyTheme;
-  if CurrentFrame <> nil then
-  begin
-    CurrentFrame.ApplyTheme;
-  end;
-end;
-
 procedure TDocBrowserState.Ask(const AMethod, AParams: string; const ADone: TProc<string>);
 begin
   if not Assigned(FServices.Request) or not FServices.Request(AMethod, AParams, ADone) then
   begin
-    if CurrentFrame <> nil then
+    if FWindow.Frame <> nil then
     begin
-      CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoServer));
+      FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoServer));
     end;
-    FTreePending := False;
+    FLoaded.TreePending := False;
   end;
 end;
 
@@ -829,8 +860,8 @@ begin
   FLink.SetEnabled(AFrame.LinkWithEditor);
   UpdateCommands(AFrame);
   // Vom Desktop wiederhergestellt: gleich laden, sonst erst beim Zeigen.
-  FHasTree := False;
-  if Shown then
+  FLoaded.Tree := False;
+  if FWindow.Shown then
   begin
     LoadTree(False);
   end;
@@ -838,19 +869,19 @@ end;
 
 procedure TDocBrowserState.LoadTree(AAgain: Boolean);
 begin
-  if (CurrentFrame = nil) or (not AAgain and (FHasTree or FTreePending)) then
+  if (FWindow.Frame = nil) or (not AAgain and (FLoaded.Tree or FLoaded.TreePending)) then
   begin
     Exit;
   end;
   if TAtlasIdeFiles.ActiveProjectFile = '' then
   begin
-    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoProject));
+    FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoProject));
     Exit;
   end;
-  FTreePending := True;
+  FLoaded.TreePending := True;
   if not FTreePoll.ProjectUnknown then
   begin
-    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
+    FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
   end;
   Ask(cAtlasDocTreeMethod, FServices.Protocol.TreeParams(CurrentVisibility, ExpectedProject),
     TreeAnswer(Self));
@@ -866,14 +897,14 @@ begin
   begin
     Exit;
   end;
-  FTreePending := False;
-  if CurrentFrame = nil then
+  FLoaded.TreePending := False;
+  if FWindow.Frame = nil then
   begin
     Exit;
   end;
   if not FServices.Protocol.ParseTree(AAnswer, mTree) then
   begin
-    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
+    FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
     Exit;
   end;
   // Der Server rechnet noch oder liefert den Baum der vorigen Projekte (er kennt den Wechsel noch nicht): „Doku
@@ -882,35 +913,34 @@ begin
   // nicht kennt, und das Fenster fragt langsamer.
   mStep := FTreePoll.Step(mTree, FServices.Protocol.Covers(mTree, ExpectedProject));
   mWait := mStep <> TAtlasDocTreeWaitStep.Show;
-  if (mStep = TAtlasDocTreeWaitStep.Unknown) and not FHasTree then
+  if (mStep = TAtlasDocTreeWaitStep.Unknown) and not FLoaded.Tree then
   begin
-    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.UnknownProject,
+    FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.UnknownProject,
       [TAtlasIdeFiles.ActiveProjectFile]));
   end;
   if mWait or mTree.Stale then
   begin
-    FTreePending := True;
+    FLoaded.TreePending := True;
     FTreePoll.Later(mStep = TAtlasDocTreeWaitStep.Unknown);
-    if mWait or FHasTree then
-
+    if mWait or FLoaded.Tree then
     begin
       Exit;
     end;
   end;
-  FHasTree := True;
+  FLoaded.Tree := True;
   FOutline.SetTree(mTree);
-  CurrentFrame.SetMessage('');
-  CurrentFrame.ForgetChildren;
-  FillUnits(CurrentFrame, FOutline);
-  UpdateStatus(CurrentFrame, FOutline);
+  FWindow.Frame.SetMessage('');
+  FWindow.Frame.ForgetChildren;
+  FillUnits(FWindow.Frame, FOutline);
+  UpdateStatus(FWindow.Frame, FOutline);
   // Die gezeigte Seite neu laden (nach dem Speichern bzw. mit anderer Sichtbarkeit).
-  if FHasPage and not mTree.Stale then
+  if FLoaded.Page and not mTree.Stale then
   begin
     LoadPage(FPage.Address, TPageUse.Show, NoTarget);
   end
   else
   begin
-    UpdateCommands(CurrentFrame);
+    UpdateCommands(FWindow.Frame);
   end;
 end;
 
@@ -925,21 +955,21 @@ begin
   Inc(FSearchRequest);
   FHistory.Clear;
   FPage := Default(TAtlasDocPage);
-  FHasPage := False;
-  FHasTree := False;
+  FLoaded.Page := False;
+  FLoaded.Tree := False;
   FOutline.SetTree
 (Default(TAtlasDocTreeInfo));
   FLink.Forget;
 
-  if CurrentFrame <> nil then
+  if FWindow.Frame <> nil then
   begin
-    CurrentFrame.ForgetChildren;
-    CurrentFrame.ShowLayout(Default(TAtlasDocLayout));
-    CurrentFrame.ShowEmpty('');
-    CurrentFrame.SetStatus('');
-    UpdateCommands(CurrentFrame);
+    FWindow.Frame.ForgetChildren;
+    FWindow.Frame.ShowLayout(Default(TAtlasDocLayout));
+    FWindow.Frame.ShowEmpty('');
+    FWindow.Frame.SetStatus('');
+    UpdateCommands(FWindow.Frame);
   end;
-  if Shown then
+  if FWindow.Shown then
   begin
     LoadTree(True);
   end;
@@ -952,8 +982,8 @@ begin
     Exit;
   end;
   // „Im Browser öffnen“ braucht nur den Server, nicht den Baum: Die Webseiten rechnen ihre Übersicht selbst.
-  AFrame.SetCommands(FHistory.CanGoBack, FHistory.CanGoForward, FHasPage and (FPage.FileName <> ''),
-    FHasPage and FPage.Skeleton.Exists and Assigned(FServices.Insert), True);
+  AFrame.SetCommands(FHistory.CanGoBack, FHistory.CanGoForward, FLoaded.Page and (FPage.FileName <> ''),
+    FLoaded.Page and FPage.Skeleton.Exists and Assigned(FServices.Insert), True);
 end;
 
 { Seiten }
@@ -974,9 +1004,9 @@ begin
     PageLoaded(AAddress, AUse, mPage);
     Exit;
   end;
-  if (AUse = TPageUse.Show) and (CurrentFrame <> nil) then
+  if (AUse = TPageUse.Show) and (FWindow.Frame <> nil) then
   begin
-    CurrentFrame.ShowEmpty(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
+    FWindow.Frame.ShowEmpty(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
   end;
   Ask(cAtlasDocPageMethod, FServices.Protocol.PageParams(AAddress, CurrentVisibility),
     PageAnswer(Self, AAddress, AUse, mRequest, AFallback));
@@ -985,7 +1015,7 @@ end;
 procedure TDocBrowserState.PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse;
   const APage: TAtlasDocPage);
 begin
-  if CurrentFrame = nil then
+  if FWindow.Frame = nil then
   begin
     Exit;
   end;
@@ -996,31 +1026,31 @@ begin
         SelectInTree(APage.Address);
       end;
     TPageUse.Expand:
-      CurrentFrame.SetChildren(AAddress, FOutline.Children(AAddress), True);
+      FWindow.Frame.SetChildren(AAddress, FOutline.Children(AAddress), True);
     TPageUse.Silent:
       begin
-        CurrentFrame.SetChildren(AAddress, FOutline.Children(AAddress), False);
+        FWindow.Frame.SetChildren(AAddress, FOutline.Children(AAddress), False);
         // Weg zur gezeigten Seite vollständig: jetzt wählen.
-        if FHasPage then
+        if FLoaded.Page then
         begin
           SelectInTree(FPage.Address);
         end;
       end;
   end;
-  UpdateStatus(CurrentFrame, FOutline);
+  UpdateStatus(FWindow.Frame, FOutline);
 end;
 
 procedure TDocBrowserState.ShowPage(const APage: TAtlasDocPage);
 begin
   FPage := APage;
-  FHasPage := True;
-  CurrentFrame.ShowDoc(TAtlasDocSheet.Compose(APage), TAtlasDocSheet.Signature(APage));
+  FLoaded.Page := True;
+  FWindow.Frame.ShowDoc(TAtlasDocSheet.Compose(APage), TAtlasDocSheet.Signature(APage));
   // Kinder der Unit bzw. des Typs sind mit der Seite da.
   if APage.IsUnit or (Length(APage.Members) > 0) then
   begin
-    CurrentFrame.SetChildren(APage.Address, FOutline.Children(APage.Address), False);
+    FWindow.Frame.SetChildren(APage.Address, FOutline.Children(APage.Address), False);
   end;
-  UpdateCommands(CurrentFrame);
+  UpdateCommands(FWindow.Frame);
 end;
 
 procedure TDocBrowserState.SelectInTree(const AAddress: TAtlasDocAddress);
@@ -1028,7 +1058,7 @@ var
   mPath: TArray<TAtlasDocAddress>;
   mIndex: Integer;
 begin
-  if (CurrentFrame = nil) or (CurrentFrame.SearchText <> '') then
+  if (FWindow.Frame = nil) or (FWindow.Frame.SearchText <> '') then
   begin
     Exit;
   end;
@@ -1042,7 +1072,7 @@ begin
       Exit;
     end;
   end;
-  CurrentFrame.SelectAddress(mPath);
+  FWindow.Frame.SelectAddress(mPath);
 end;
 
 procedure TDocBrowserState.Navigate(const AAddress: TAtlasDocAddress; AVisit: Boolean);
@@ -1056,7 +1086,7 @@ begin
     FHistory.Visit(AAddress);
   end;
   LoadPage(AAddress, TPageUse.Show, NoTarget);
-  UpdateCommands(CurrentFrame);
+  UpdateCommands(FWindow.Frame);
 end;
 
 procedure TDocBrowserState.Step(AForward: Boolean);
@@ -1099,7 +1129,7 @@ begin
   end;
   FHistory.Visit(mAddress);
   LoadPage(mAddress, TPageUse.Show, ATarget);
-  UpdateCommands(CurrentFrame);
+  UpdateCommands(FWindow.Frame);
 end;
 
 { Befehle }
@@ -1124,17 +1154,17 @@ var
   mError: string;
   mFile: string;
 begin
-  if not FHasPage or not FPage.Skeleton.Exists or not Assigned(FServices.Insert) or (CurrentFrame = nil) then
+  if not FLoaded.Page or not FPage.Skeleton.Exists or not Assigned(FServices.Insert) or (FWindow.Frame = nil) then
   begin
     Exit;
   end;
   mFile := AbsoluteFile(FPage.FileName);
   if not FServices.Insert(mFile, FPage.Skeleton.Line, FPage.Skeleton.Lines, mError) then
   begin
-    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.DocNotCreated, [mError]));
+    FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.DocNotCreated, [mError]));
     Exit;
   end;
-  CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.DocCreated, [FPage.Address.Path]));
+  FWindow.Frame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.DocCreated, [FPage.Address.Path]));
   // Zur Stelle, damit der Text gleich geschrieben werden kann.
   GoToSource(FPage.FileName, FPage.Skeleton.Line);
 end;
@@ -1144,7 +1174,7 @@ var
   mAddress: TAtlasDocAddress;
 begin
   mAddress := Default(TAtlasDocAddress);
-  if FHasPage then
+  if FLoaded.Page then
   begin
     mAddress := FPage.Address;
   end;
@@ -1155,15 +1185,15 @@ end;
 procedure TDocBrowserState.Search(const AQuery: string);
 begin
   Inc(FSearchRequest);
-  if CurrentFrame = nil then
+  if FWindow.Frame = nil then
   begin
     Exit;
   end;
   if AQuery = '' then
   begin
-    CurrentFrame.SetMessage('');
-    RefreshChildren(CurrentFrame, FOutline);
-    if FHasPage then
+    FWindow.Frame.SetMessage('');
+    RefreshChildren(FWindow.Frame, FOutline);
+    if FLoaded.Page then
     begin
       SelectInTree(FPage.Address);
     end;
@@ -1175,18 +1205,18 @@ end;
 
 procedure TDocBrowserState.FilterChanged;
 begin
-  if CurrentFrame = nil then
+  if FWindow.Frame = nil then
   begin
     Exit;
   end;
-  FOutline.OnlyUndocumented := CurrentFrame.OnlyUndocumented;
-  if FOutline.ByFolder <> CurrentFrame.ByFolder then
+  FOutline.OnlyUndocumented := FWindow.Frame.OnlyUndocumented;
+  if FOutline.ByFolder <> FWindow.Frame.ByFolder then
   begin
-    FOutline.ByFolder := CurrentFrame.ByFolder;
+    FOutline.ByFolder := FWindow.Frame.ByFolder;
     StoreByFolder(FOutline.ByFolder);
   end;
-  RefreshChildren(CurrentFrame, FOutline);
-  if FHasPage then
+  RefreshChildren(FWindow.Frame, FOutline);
+  if FLoaded.Page then
   begin
     SelectInTree(FPage.Address);
   end;
@@ -1196,16 +1226,16 @@ procedure TDocBrowserState.LinkChanged;
 var
   mNext: TAtlasDocBrowserValues;
 begin
-  if CurrentFrame = nil then
+  if FWindow.Frame = nil then
   begin
     Exit;
   end;
   mNext := TAtlasDocBrowserSettings.Stored;
-  mNext.HelpDocBrowserLinkWithEditor := CurrentFrame.LinkWithEditor;
+  mNext.HelpDocBrowserLinkWithEditor := FWindow.Frame.LinkWithEditor;
   TAtlasDocBrowserSettings.Update(mNext);
   FLink.Forget;
-  FLink.SetEnabled(CurrentFrame.LinkWithEditor);
-  if CurrentFrame.LinkWithEditor then
+  FLink.SetEnabled(FWindow.Frame.LinkWithEditor);
+  if FWindow.Frame.LinkWithEditor then
   begin
     ShowCaretPage;
   end;
@@ -1228,12 +1258,12 @@ begin
   end;
   FLink.Remember(mCaret.FileName, mCaret.Line);
   mAddress := FServices.Protocol.AddressAt(mLines, mCaret.Line, mCaret.FileName);
-  if mAddress.IsEmpty or (FHasPage and FPage.Address.SameAs(mAddress)) then
+  if mAddress.IsEmpty or (FLoaded.Page and FPage.Address.SameAs(mAddress)) then
   begin
     Exit;
   end;
   // Der geladene Baum kennt die Unit nicht (etwa aus einem anderen Projekt): Seite behalten.
-  if FHasTree and not FOutline.KnowsUnit(mAddress.UnitName) then
+  if FLoaded.Tree and not FOutline.KnowsUnit(mAddress.UnitName) then
   begin
     Exit;
   end;
@@ -1247,20 +1277,20 @@ begin
     FOutline.Visibility := CurrentVisibility;
     Reload;
   end;
-  if CurrentFrame <> nil then
+  if FWindow.Frame <> nil then
   begin
-    CurrentFrame.SetOptions(CurrentFrame.OnlyUndocumented,
+    FWindow.Frame.SetOptions(FWindow.Frame.OnlyUndocumented,
       TAtlasDocBrowserSettings.Current.HelpDocBrowserLinkWithEditor,
-      CurrentFrame.ByFolder);
-    FLink.SetEnabled(CurrentFrame.LinkWithEditor);
+      FWindow.Frame.ByFolder);
+    FLink.SetEnabled(FWindow.Frame.LinkWithEditor);
   end;
 end;
 
 procedure TDocBrowserState.Reload;
 begin
   FOutline.ClearPages;
-  FHasTree := False;
-  if Shown then
+  FLoaded.Tree := False;
+  if FWindow.Shown then
   begin
     LoadTree(True);
   end;
@@ -1289,7 +1319,7 @@ begin
   begin
     Exit;
   end;
-  mFrame := TDocBrowserState(FState).Present;
+  mFrame := TDocBrowserState(FState).Window.Present;
   if mFrame = nil then
   begin
     Exit;
@@ -1304,7 +1334,7 @@ end;
 class procedure TAtlasIdeDocBrowser.ShowHere;
 begin
   ShowWindow;
-  if (FState <> nil) and Active and (TDocBrowserState(FState).CurrentFrame <> nil) then
+  if (FState <> nil) and Active and (TDocBrowserState(FState).Window.Frame <> nil) then
   begin
     TDocBrowserState(FState).ShowCaretPage;
   end;
@@ -1318,7 +1348,7 @@ begin
   end;
   if not Active then
   begin
-    TDocBrowserState(FState).Hide;
+    TDocBrowserState(FState).Window.Hide;
     Exit;
   end;
   TDocBrowserState(FState).ApplySettings;
@@ -1328,13 +1358,13 @@ class procedure TAtlasIdeDocBrowser.ThemeChanged;
 begin
   if FState <> nil then
   begin
-    TDocBrowserState(FState).ApplyTheme;
+    TDocBrowserState(FState).Window.ApplyTheme;
   end;
 end;
 
 class procedure TAtlasIdeDocBrowser.FileSaved(const AFileName: string);
 begin
-  if (FState = nil) or not Active or not TDocBrowserState(FState).Shown then
+  if (FState = nil) or not Active or not TDocBrowserState(FState).Window.Shown then
   begin
     Exit;
   end;
