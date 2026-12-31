@@ -6,7 +6,6 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.DocumentCommands,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Internals.MethodBreakpoints;
@@ -32,7 +31,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Documents.Contract;
 
 { TLspMethodBreakpointCommands }
 

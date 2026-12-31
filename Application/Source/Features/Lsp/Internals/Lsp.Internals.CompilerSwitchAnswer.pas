@@ -51,8 +51,7 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
-  Atlas.Common.Localization.Texts;
+  System.Generics.Collections;
 
 const
   cOriginKinds: array[TSwitchOriginKind] of string = ('default', 'project', 'directive', 'include');

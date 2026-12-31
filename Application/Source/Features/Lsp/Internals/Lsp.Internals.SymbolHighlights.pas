@@ -51,7 +51,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Pascal.Contract,
-  Lsp.Internals.KeywordHighlights,
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Index.Accesses,
   Atlas.Common.Localization.Texts,

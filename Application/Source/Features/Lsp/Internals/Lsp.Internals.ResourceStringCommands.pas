@@ -21,7 +21,7 @@ uses
   Lsp.Contract.Editor;
 
 type
-  TResourceStringRead = reference to function(const AFileName: string; out AText: string): Boolean;
+  TResourceStringRead = TDocumentReadText;
 
   TResourceStringCommands = class
   public const

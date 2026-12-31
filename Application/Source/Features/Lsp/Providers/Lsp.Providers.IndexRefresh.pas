@@ -40,9 +40,9 @@ type
     constructor Create(ADelayMs: Cardinal; const AApply: TIndexTextApply);
     /// <summary>Verwirft Geplantes und wartet auf eine laufende Übernahme.</summary>
     destructor Destroy; override;
-    /// <summary>Text einer Pascal-Quelle hat sich geändert; andere Dateien werden ignoriert.</summary>
+    /// <inheritdoc/>
     procedure Changed(const AFileName, AText: string);
-    /// <summary>Verwirft ein geplantes Neueinlesen für die geschlossene Datei AFileName.</summary>
+    /// <inheritdoc/>
     procedure Closed(const AFileName: string);
     /// <summary>Gehört AFileName zu den Units, die beim Tippen neu eingelesen werden?</summary>
     class function Applies(const AFileName: string): Boolean; static;
@@ -61,10 +61,9 @@ type
     /// <summary>Leere Tabelle der uses-Signaturen mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Haben sich die uses-Listen von AFileName gegenüber dem letzten Aufruf geändert? Beim ersten
-    /// Aufruf je Datei True (der Stand davor ist unbekannt).</summary>
+    /// <inheritdoc/>
     function Changed(const AFileName, AText: string): Boolean;
-    /// <summary>Datei geschlossen: Der nächste Changed gilt wieder als erster.</summary>
+    /// <inheritdoc/>
     procedure Forget(const AFileName: string);
     /// <summary>Abschnitt und Name jedes uses-Eintrags in Reihenfolge, z. B. "I:SYSUTILS|M:UKUNDE".</summary>
     class function Signature(const AText: string): string; static;

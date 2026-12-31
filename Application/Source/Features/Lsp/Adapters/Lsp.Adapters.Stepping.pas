@@ -12,7 +12,6 @@ interface
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.DocumentCommands,
@@ -82,7 +81,8 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
