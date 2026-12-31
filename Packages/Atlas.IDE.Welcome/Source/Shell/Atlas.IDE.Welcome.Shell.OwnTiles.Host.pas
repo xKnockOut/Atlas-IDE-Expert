@@ -283,6 +283,11 @@ begin
     begin
       Result := TAtlasIdeOwnTileServices.FindingsVersion;
     end;
+  AAccess.IssueUrl :=
+    function(const AKey: string): string
+    begin
+      Result := TAtlasIdeOwnTileServices.IssueUrl(AKey);
+    end;
   AAccess.CommandCaption :=
     function(AId: string): string
     begin

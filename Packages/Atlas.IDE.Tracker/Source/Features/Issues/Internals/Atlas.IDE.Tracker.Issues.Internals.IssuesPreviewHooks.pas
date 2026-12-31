@@ -89,7 +89,7 @@ begin
     end;
 end;
 
-/// <summary>„Anhängen …“ und die Tracker für Kennungen im Text.</summary>
+/// <summary>„Anhängen …“, die Tracker für Kennungen und die Adressen der Issue-Links im Text.</summary>
 procedure PreviewAttachHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
 var
   mLink: TAtlasIssuesLink;
@@ -109,6 +109,15 @@ begin
     function: TArray<TAtlasTrackerTarget>
     begin
       Result := mLink.LinkTargets;
+    end;
+  AHooks.IssueUrl :=
+    function(const AKey: string): string
+    begin
+      Result := '';
+      if mLink.Keep <> nil then
+      begin
+        Result := mLink.Context.Selection.IssueUrl(AKey);
+      end;
     end;
 end;
 

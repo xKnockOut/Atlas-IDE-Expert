@@ -102,6 +102,8 @@ type
     /// <inheritdoc/>
     procedure PressButton(AIndex: Integer);
     /// <inheritdoc/>
+    function IssueUrl(const AKey: string): string;
+    /// <inheritdoc/>
     procedure OpenWeb(const AUrl: string);
     /// <inheritdoc/>
     procedure ToggleTask(ATask: Integer; const AText: string);
@@ -285,6 +287,11 @@ end;
 procedure TFakeOwnTile.PressButton(AIndex: Integer);
 begin
   Note('Knopf ' + IntToStr(AIndex));
+end;
+
+function TFakeOwnTile.IssueUrl(const AKey: string): string;
+begin
+  Result := 'https://tracker.example.com/' + AKey;
 end;
 
 procedure TFakeOwnTile.OpenWeb(const AUrl: string);

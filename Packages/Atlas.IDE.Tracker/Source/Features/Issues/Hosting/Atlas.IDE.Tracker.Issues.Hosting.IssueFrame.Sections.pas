@@ -233,9 +233,10 @@ function TAtlasIssueSections.AddDocBox(const ASegment: TAtlasMarkdownSegment): T
 begin
   Result := TAtlasIssueDocBox.Create(FLayout.Owner);
   FLayout.Place(Result);
+  // Vor dem Text: Er fragt die Regeln nach den Adressen der Issue-Links.
+  Result.Rules := FRules;
   Result.SetDoc(ASegment.Doc, FLayout.ContentColors, FLayout.Mono);
   Result.OnLink := FClicks.Link;
-  Result.Rules := FRules;
   FContent.Docs.Add(Result);
 end;
 

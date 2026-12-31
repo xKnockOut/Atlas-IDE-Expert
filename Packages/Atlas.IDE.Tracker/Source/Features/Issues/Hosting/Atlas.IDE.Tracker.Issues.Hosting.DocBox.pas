@@ -89,7 +89,8 @@ type
     property View: TAtlasDocView read FView;
     /// <summary>Klick auf einen Link.</summary>
     property OnLink: TProc<string> read FOnLink write FOnLink;
-    /// <summary>Erkennt die Kästchen der Checkliste; ohne gibt es keine.</summary>
+    /// <summary>Erkennt die Kästchen der Checkliste und nennt die Adressen der Links „issue:312“ (#1123); ohne gibt es
+    /// keine. Vor SetDoc setzen.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;
     /// <summary>Tooltips über Kästchen und Marken.</summary>
     property Hints: TAtlasIssueTaskHints read FHints write FHints;
@@ -120,6 +121,25 @@ const
 function ToColor(AColor: TAtlasColor): TColor;
 begin
   Result := TColor(AColor);
+end;
+
+/// <summary>Adressen der Links „issue:312“ aus ARules; nil ohne. Eigene Routine, damit die Methodenreferenz nur die
+/// Regeln hält.</summary>
+function IssueUrlOf(const ARules: IAtlasIssueViewRules): TAtlasDocIssueUrl;
+var
+  mRules: IAtlasIssueViewRules;
+begin
+  Result := nil;
+  if ARules = nil then
+  begin
+    Exit;
+  end;
+  mRules := ARules;
+  Result :=
+    function(const AKey: string): string
+    begin
+      Result := mRules.IssueUrl(AKey);
+    end;
 end;
 
 { TAtlasIssueDocBox }
@@ -334,6 +354,7 @@ end;
 procedure TAtlasIssueDocBox.Rebuild;
 var
   mHeight: Integer;
+  mContent: TAtlasDocContent;
 begin
   if not HandleAllocated or (ClientWidth <= 0) or (ClientWidth = FBuiltWidth) then
   begin
@@ -341,7 +362,9 @@ begin
   end;
   FBuiltWidth := ClientWidth;
   Canvas.Font := Font;
-  FView.Build(Canvas, TAtlasDocContent.Create(FDoc, Default(TAtlasDocSignature), True), ClientWidth,
+  mContent := TAtlasDocContent.Create(FDoc, Default(TAtlasDocSignature), True);
+  mContent.IssueUrl := IssueUrlOf(FRules);
+  FView.Build(Canvas, mContent, ClientWidth,
     TAtlasDocFonts.Create(FMono, Font, CurrentPPI), TAtlasDocLabels.German);
   mHeight := Max(FView.Height, 1);
   if Height <> mHeight then

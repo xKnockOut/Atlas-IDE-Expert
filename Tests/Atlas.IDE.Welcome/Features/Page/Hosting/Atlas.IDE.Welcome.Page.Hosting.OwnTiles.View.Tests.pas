@@ -52,6 +52,9 @@ type
     procedure UnknownNumberTellsWhy;
     [Test]
     procedure NoteFollowsTasksAndLinks;
+    /// <summary>Ein Link „issue:312“ (#1123) nennt im Hinweis die Seite des Issues im Tracker.</summary>
+    [Test]
+    procedure NoteLinksIssues;
     [Test]
     procedure OtherKindReplacesTheContent;
     [Test]
@@ -294,6 +297,33 @@ begin
   FView.UpdateContent;
   Assert.AreNotEqual('', FView.Panel.Message.Text);
   Assert.AreEqual('Note', FView.TitleNote);
+end;
+
+/// <summary>Erster Hinweis auf eine Webadresse in APanel, Punkt für Punkt gesucht; '' ohne.</summary>
+function FirstWebHint(APanel: TAtlasOwnTilePanel): string;
+var
+  mX, mY: Integer;
+begin
+  for mY := 0 to APanel.Height div 2 do
+  begin
+    for mX := 0 to APanel.Width div 4 do
+    begin
+      Result := TPanelAccess(APanel).HintAt(mX * 4, mY * 2);
+      if Result.StartsWith('https://') then
+      begin
+        Exit;
+      end;
+    end;
+  end;
+  Result := '';
+end;
+
+procedure TAtlasOwnTileViewTests.NoteLinksIssues;
+begin
+  FFake.Tile_.Kind := TAtlasOwnTileKind.Note;
+  FFake.Tile_.Text := '[Issue 312](issue:312)';
+  Show(400);
+  Assert.AreEqual('https://tracker.example.com/312', FirstWebHint(FView.Panel));
 end;
 
 procedure TAtlasOwnTileViewTests.OtherKindReplacesTheContent;

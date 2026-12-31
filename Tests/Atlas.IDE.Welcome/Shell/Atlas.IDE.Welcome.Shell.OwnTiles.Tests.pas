@@ -90,6 +90,9 @@ type
     procedure ButtonsKnowTheirTargets;
     [Test]
     procedure OnlyWebAddressesAreOpened;
+    /// <summary>„issue:312“ in Notizen (#1123): Adresse aus dem Zugang, nach dem Ende keine.</summary>
+    [Test]
+    procedure IssueLinksAskTheTracker;
     [Test]
     procedure EditReplacesThePersonalTile;
     [Test]
@@ -182,6 +185,11 @@ begin
     function: IAtlasIssueQueries
     begin
       Result := ATest.FTracker;
+    end;
+  AAccess.IssueUrl :=
+    function(const AKey: string): string
+    begin
+      Result := 'https://tracker.example.com/' + AKey;
     end;
   AAccess.NowUtc :=
     function: TDateTime
@@ -630,6 +638,16 @@ begin
   Source(cTeamBugs).OpenWeb('https://example.com/a');
   RunLater;
   Assert.AreEqual('Web https://example.com/a', TakeLog);
+end;
+
+procedure TAtlasIdeOwnTilesTests.IssueLinksAskTheTracker;
+var
+  mSource: IAtlasOwnTileSource;
+begin
+  mSource := Source(cTeamBugs);
+  Assert.AreEqual('https://tracker.example.com/312', mSource.IssueUrl('312'));
+  FreeAndNil(FTiles);
+  Assert.AreEqual('', mSource.IssueUrl('312'));
 end;
 
 procedure TAtlasIdeOwnTilesTests.EditReplacesThePersonalTile;

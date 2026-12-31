@@ -167,6 +167,9 @@ type
     function StartProjectOf(const ATarget: TAtlasTrackerTarget; const ADialogProject: string): string;
     /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Adresse des Issues AKey im Tracker des aktuellen Projekts (#1123); '' ohne Tracker. Ohne Netz.
+    /// </summary>
+    function IssueUrl(const AKey: string): string;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
     function ActiveKeyOf(const AProject: string): string;
     /// <summary>Kennung des aktuellen Issues im Projekt des Bereichs; '' ohne.</summary>
@@ -676,6 +679,24 @@ begin
   if Result then
   begin
     Focus(mProject);
+  end;
+end;
+
+function TAtlasIdeIssuesSelection.IssueUrl(const AKey: string): string;
+var
+  mTarget: TAtlasTrackerTarget;
+  mProvider: IAtlasTrackerProvider;
+begin
+  Result := '';
+  if not FOwner.Started or (AKey = '') then
+  begin
+    Exit;
+  end;
+  mTarget := FOwner.TargetOf(CurrentProject);
+  mProvider := FOwner.ProviderOf(mTarget.Provider);
+  if mProvider <> nil then
+  begin
+    Result := mProvider.IssuePage(mTarget, AKey);
   end;
 end;
 

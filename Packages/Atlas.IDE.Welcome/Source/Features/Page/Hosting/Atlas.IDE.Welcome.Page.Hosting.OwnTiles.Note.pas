@@ -3,8 +3,8 @@
 /// Ansicht der Art Note (#3807). Der Text wird mit dem Markdown-Baustein gesetzt (TAtlasMarkdown, TAtlasDocView), in
 /// voller Höhe. Kästchen einer persönlichen Notiz lassen sich abhaken; die Quelle speichert nur, wenn der Text noch
 /// der gezeigte ist. Eine Notiz der .atlas zeigt die Kästchen nur an. Links öffnen im Browser, wenn sie http- oder
-/// https-Adressen sind (prüft die Quelle); der Hinweis nennt das Ziel. Bilder erscheinen als Link: Die Kachel lädt
-/// nichts aus dem Netz.</remarks>
+/// https-Adressen sind (prüft die Quelle); der Hinweis nennt das Ziel. „issue:312“ führt
+/// zum Tracker, ohne ihn bleibt es Text. Bilder erscheinen als Link: Die Kachel lädt nichts aus dem Netz.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Note;
 
 interface
@@ -52,6 +52,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Texts,
   Atlas.Plugin.Documentation.Layout,
@@ -60,6 +61,20 @@ uses
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Vcl.Theme.Service;
+
+/// <summary>Adressen der Links „issue:312“ aus ASource. Eigene Routine, damit die Methodenreferenz nur die Quelle
+/// hält.</summary>
+function IssueUrlOf(const ASource: IAtlasOwnTileSource): TAtlasDocIssueUrl;
+var
+  mSource: IAtlasOwnTileSource;
+begin
+  mSource := ASource;
+  Result :=
+    function(const AKey: string): string
+    begin
+      Result := mSource.IssueUrl(AKey);
+    end;
+end;
 
 { TAtlasOwnTileNotePanel }
 
@@ -101,6 +116,7 @@ end;
 function TAtlasOwnTileNotePanel.PlaceContent(ACanvas: TCanvas; ATop: Integer): Integer;
 var
   mWidth: Integer;
+  mContent: TAtlasDocContent;
 begin
   FTop := ATop;
   mWidth := Max(1, Width - 2 * ScaleValue(cIndent));
@@ -111,7 +127,9 @@ begin
     FBuiltHeight := Font.Height;
     FCodeFont.Assign(Font);
     FCodeFont.Name := cCodeFont;
-    FView.Build(ACanvas, TAtlasDocContent.Create(FDoc, Default(TAtlasDocSignature), True), mWidth,
+    mContent := TAtlasDocContent.Create(FDoc, Default(TAtlasDocSignature), True);
+    mContent.IssueUrl := IssueUrlOf(Source);
+    FView.Build(ACanvas, mContent, mWidth,
       TAtlasDocFonts.Create(FCodeFont, Font, CurrentPPI), TAtlasDocLabelTexts.Current);
   end;
   Result := ATop;

@@ -57,6 +57,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueParts,
   Atlas.IDE.Tracker.Issues.Internals.IssueReactions,
   Atlas.IDE.Tracker.Issues.Internals.IssueLoad,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -111,6 +112,8 @@ type
     CanAttach: TFunc<Boolean>;
     /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
+    /// <summary>Adressen der Links „issue:312“ im Text (#1123); nil = sie bleiben Text.</summary>
+    IssueUrl: TAtlasDocIssueUrl;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
     /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434) und an eigenen Reaktionen (#2457); nil bzw.
@@ -675,7 +678,7 @@ var
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
-  AView.SetRules(TAtlasIssueViewRules.Create(TextLinker(Self, FParts.TextLinks)));
+  AView.SetRules(TAtlasIssueViewRules.Create(TextLinker(Self, FParts.TextLinks), FHooks.IssueUrl));
   mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);

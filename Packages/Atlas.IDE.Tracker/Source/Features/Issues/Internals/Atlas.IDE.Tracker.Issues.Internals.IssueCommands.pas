@@ -90,21 +90,8 @@ begin
 end;
 
 function TAtlasIdeIssueCommands.IssueUrl(const AKey: string): string;
-var
-  mTarget: TAtlasTrackerTarget;
-  mProvider: IAtlasTrackerProvider;
 begin
-  Result := '';
-  if not FContext.Started or (AKey = '') then
-  begin
-    Exit;
-  end;
-  mTarget := FContext.TargetOf(FContext.Selection.CurrentProject);
-  mProvider := FContext.ProviderOf(mTarget.Provider);
-  if mProvider <> nil then
-  begin
-    Result := mProvider.IssuePage(mTarget, AKey);
-  end;
+  Result := FContext.Selection.IssueUrl(AKey);
 end;
 
 procedure TAtlasIdeIssueCommands.ShowPreviewPrompt;
