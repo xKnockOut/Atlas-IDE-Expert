@@ -12,6 +12,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Assistants.Access.Contract.Parts,
   Atlas.IDE.Assistants.Adapters.Module;
 
@@ -20,6 +21,14 @@ uses
 procedure AttachParts(const AAccess: IAtlasAccessParts);
 /// <summary>Teile für die Feature-Tabelle von Base; Haken bei Base melden sie über AScope an.</summary>
 function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+/// <summary>Fenster „Atlas-KI-Protokoll“ (#2049) früh bei der IDE anmelden, damit der Desktop es wiederherstellt.
+/// </summary>
+procedure PrepareLog;
+/// <summary>Fenster „Atlas-KI-Protokoll“ abmelden und freigeben.</summary>
+procedure ReleaseLog;
+/// <summary>Fenster „Atlas-KI-Protokoll“ für die Aktivitätsleisten (#3055): zu sehen, ausblenden, andocken; die übrigen
+/// Felder bleiben leer.</summary>
+function LogActivity: TAtlasActivityItemParts;
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
 function ModuleHooks: TAtlasAssistantsModuleHooks;
 
@@ -27,14 +36,17 @@ implementation
 
 uses
   System.SysUtils,
+  Vcl.Forms,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Assistants.Shell.Marks,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Assistants.Access.Hosting.LogWindow,
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog,
   Atlas.IDE.Assistants.Core.IdeState,
@@ -57,6 +69,8 @@ var
   GContext: IAtlasAccessContext;
   GLink: IAtlasAccessLink;
   GQuestionInbox: IAtlasAccessPart;
+  /// <summary>Fenster „Atlas-KI-Protokoll“ von PrepareLog bis ReleaseLog; lebt länger als GLogView.</summary>
+  GLogDock: TAtlasFrameDock;
   GLogView: TAtlasIdeAssistantsLogView;
   GIdeState: TAtlasAssistantsIdeState;
   GBuildTick: TAtlasAssistantsTick;
@@ -160,12 +174,53 @@ begin
   GAccess.LimitLog(TAtlasAssistantsShellSettings.Current.AssistantsLogMax);
 end;
 
+procedure PrepareLog;
+begin
+  if GLogDock <> nil then
+  begin
+    Exit;
+  end;
+  GLogDock := TAtlasIdeAssistantsLogView.NewDock(
+    procedure(AFrame: TCustomFrame)
+    begin
+      if GLogView <> nil then
+      begin
+        GLogView.FrameArrived(AFrame);
+      end;
+    end);
+end;
+
+procedure ReleaseLog;
+begin
+  FreeAndNil(GLogDock);
+end;
+
+function LogActivity: TAtlasActivityItemParts;
+begin
+  Result := Default(TAtlasActivityItemParts);
+  Result.IsShown :=
+    function: Boolean
+    begin
+      Result := TAtlasFrameDock.IsShown(GLogDock);
+    end;
+  Result.Hide :=
+    procedure
+    begin
+      TAtlasFrameDock.HideIfAny(GLogDock);
+    end;
+  Result.DockTo :=
+    procedure(ASide: TAtlasActivitySide)
+    begin
+      TAtlasFrameDock.DockIfAny(GLogDock, ASide);
+    end;
+end;
+
 procedure StartLog;
 begin
   ApplyLogSettings;
   GLogView := TAtlasIdeAssistantsLogView.Create(GAccess.LogAccess(TAtlasAssistantsIdeAccess.Services,
     TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.UndoActionRevert),
-    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogRevertDone)));
+    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogRevertDone)), GLogDock);
 end;
 
 procedure StopLog;
@@ -398,7 +453,7 @@ end;
 procedure ThemeChanged;
 begin
   DebugThemeChanged;
-  TAtlasIdeAssistantsLogWindow.ApplyTheme;
+  TAtlasFrameDock.ThemeIfAny(GLogDock);
 end;
 
 /// <summary>Letzter Build für den IDE-Zustand (#2050); ohne laufenden Teil nichts.</summary>

@@ -8,8 +8,8 @@
 /// (assistants.instructionsHint, #2615); verbundene IDE für Kommandozeilen-Assistenten (assistants.link mit Auswahl,
 /// Vergleich und Taste, #2377).
 /// KI-Schattentext (#1922): Schalter, Anbieter, Modell, Zeilen, Ausnahmen, Tagesgrenze und der Schlüssel des
-/// gewählten Anbieters. Der Schlüssel wird nie angezeigt; hinterlegen und entfernen gehen über KeyHooks, die die
-/// Komposition setzt (Anmeldespeicher von Windows).
+/// gewählten Anbieters. Der Schlüssel wird nie angezeigt; hinterlegen und entfernen gehen über die Zugriffe, die die
+/// Komposition dem Konstruktor gibt (Anmeldespeicher von Windows).
 /// OpenAI-kompatibler Anbieter (#2056): Adresse, Modell mit „Modelle abrufen“ (Auswahl aus /models), Zeitlimit und
 /// „Verbindung testen“ für jeden Anbieter. Beides läuft über die Haken im Hintergrund und nimmt die Werte, wie sie
 /// gerade auf der Seite stehen; eine Antwort nach dem Schließen der Seite verfällt.
@@ -139,9 +139,8 @@ type
   public const
     cOwnerId = 'atlas.assistants';
     cAreaId = 'KI-Assistenten';
-  private class var
-    FKeyHooks: TAtlasAssistantsKeyHooks;
   private
+    FKeyHooks: TAtlasAssistantsKeyHooks;
     /// <summary>Besitzer der eigenen Elemente; die Zeilen gehören der Seite.</summary>
     FControls: TComponent;
     FProvider: TAtlasChoiceBox;
@@ -185,13 +184,14 @@ type
   protected
     procedure BuildRows; override;
   public
+    /// <summary>Abschnitt mit den Zugriffen AHooks auf Anmeldespeicher und Anbieter; was fehlt, sperrt seine Knöpfe.
+    /// </summary>
+    constructor Create(const AHooks: TAtlasAssistantsKeyHooks); reintroduce; overload;
     destructor Destroy; override;
     function OwnerId: string; override;
     function AreaId: string; override;
     procedure WindowReady; override;
     procedure Close; override;
-    /// <summary>Setzt die Komposition beim Anmelden und löst sie beim Abmelden (Default).</summary>
-    class property KeyHooks: TAtlasAssistantsKeyHooks read FKeyHooks write FKeyHooks;
     /// <summary>Zeilen des Schlüssels.</summary>
     property KeyRows: TAtlasAssistantsKeyRows read FKeys;
     /// <summary>Auswahl des Anbieters.</summary>
@@ -266,6 +266,12 @@ begin
 end;
 
 { TAtlasAssistantsSettingsSection }
+
+constructor TAtlasAssistantsSettingsSection.Create(const AHooks: TAtlasAssistantsKeyHooks);
+begin
+  inherited Create;
+  FKeyHooks := AHooks;
+end;
 
 destructor TAtlasAssistantsSettingsSection.Destroy;
 begin

@@ -78,7 +78,7 @@ const
     (Name: 'Atlas.DocBrowserHere';
      UnitFile: 'Atlas.IDE.Help/Source/Shell/Atlas.IDE.Help.Shell.Composition.pas'),
     (Name: 'AtlasDocBrowser';
-     UnitFile: 'Atlas.IDE.Help/Source/Features/DocBrowser/Hosting/Atlas.IDE.Help.DocBrowser.Hosting.Window.pas'),
+     UnitFile: 'Atlas.IDE.Help/Source/Features/DocBrowser/Hosting/Atlas.IDE.Help.DocBrowser.Hosting.Service.pas'),
     (Name: 'Atlas.DesignerStructure';
      UnitFile: 'Atlas.IDE.Designer/Source/Adapters/Atlas.IDE.Designer.Adapters.Module.pas'),
     (Name: cStructure;

@@ -46,6 +46,10 @@ type
     function Show: TCustomFrame; overload;
     /// <summary>Wie Show; ACreated: Die Form ist eben erst entstanden. False ohne Frame.</summary>
     function Show(out ACreated: Boolean): Boolean; overload;
+    /// <summary>Wie Show; ein neu angelegtes, schwebendes Fenster dockt einmal als Reiter neben die Projektverwaltung
+    /// der IDE (Vorgabeplatz rechts; APlaced: schon einmal so angedockt). True, wenn es jetzt angedockt hat; der
+    /// Aufrufer merkt sich das.</summary>
+    function PresentBesideProjectManager(APlaced: Boolean): Boolean;
     /// <summary>Lebende Form des Fensters oder nil; legt nichts an.</summary>
     function Form: TCustomForm;
     /// <summary>Lebender Frame oder nil; legt nichts an.</summary>
@@ -270,6 +274,11 @@ end;
 function TAtlasFrameDock.Show(out ACreated: Boolean): Boolean;
 begin
   Result := FHost.Show(ACreated);
+end;
+
+function TAtlasFrameDock.PresentBesideProjectManager(APlaced: Boolean): Boolean;
+begin
+  Result := FHost.PresentBesideProjectManager(APlaced);
 end;
 
 function TAtlasFrameDock.Form: TCustomForm;
