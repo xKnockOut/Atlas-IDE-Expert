@@ -12,7 +12,7 @@ interface
 uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Contract.Log;
 
 type

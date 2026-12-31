@@ -1,8 +1,8 @@
 ﻿/// <summary>Liest Notizbücher und Lesezeichen-Dateien des Plugins nur lesend und verankert ihre Zeilen im Speicher
 /// neu (get_notes, #3335).</summary>
 /// <remarks>
-/// Hosted-Feature Notes: Die Formate legt das Plugin fest (Atlas.IDE.Bookmarks.Marks.NoteStore, Format 1, und
-/// Atlas.IDE.Bookmarks.Marks.Store, Format 2); diese Unit liest davon nur, was get_notes zeigt. Eine Datei mit
+/// Hosted-Feature Notes: Die Formate legt das Plugin fest (Atlas.IDE.Bookmarks.Marks.Internals.NoteStore, Format 1, und
+/// Atlas.IDE.Bookmarks.Marks.Internals.Store, Format 2); diese Unit liest davon nur, was get_notes zeigt. Eine Datei mit
 /// höherem Format oder kaputtem Inhalt wird übergangen und nie beiseitegelegt oder geändert: Der Server schreibt die
 /// Ablage nie. Anker und Neuverankern teilen Plugin und Server (Atlas.Text.Anchors), Pfade mit $(BDS) löst
 /// TPortablePaths auf (#3337). Die Lesezeichen-Dateien kommen mit dem Repository: Von den übrigen Umgebungsvariablen

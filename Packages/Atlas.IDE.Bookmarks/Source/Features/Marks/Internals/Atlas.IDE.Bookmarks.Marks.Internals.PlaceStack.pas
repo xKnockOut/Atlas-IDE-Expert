@@ -6,7 +6,8 @@
 /// dieselbe Zeile wie oben ersetzt nur die Spalte), Zurück nimmt die oberste, ein Eintrag aus der Liste nimmt ihn und
 /// alles darüber. Jede Stelle merkt ihre Zeile mit Umfeld (TAtlasLineAnchors) und findet sie beim Sprung im
 /// aktuellen Text wieder; ist die Zeile nicht mehr zuzuordnen, bleibt die gemerkte Zeile (auf den Text begrenzt).
-/// Der Ablauf mit IDE, Statusfeld und Liste steht in Atlas.IDE.Bookmarks.Marks.PlaceService. Nicht threadsicher.
+/// Der Ablauf mit IDE, Statusfeld und Liste steht in Atlas.IDE.Bookmarks.Marks.Internals.PlaceService. Nicht
+/// threadsicher.
 /// </remarks>
 unit Atlas.IDE.Bookmarks.Marks.Internals.PlaceStack;
 

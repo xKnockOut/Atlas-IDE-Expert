@@ -13,11 +13,18 @@ unit Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces;
 interface
 
 uses
-  Atlas.Plugin.SavedPlaces.Contract;
+  Atlas.Plugin.SavedPlaces.Contract,
+  Atlas.IDE.Bookmarks.Marks.Contract.Services;
 
 type
+  /// <summary>Gemerkte Stellen für andere Module.</summary>
   TAtlasIdeSavedPlaces = class(TInterfacedObject, IAtlasSavedPlacesSource)
+  private
+    /// <summary>Dienst, der zu einem Lesezeichen springt.</summary>
+    FBookmarks: IAtlasBookmarks;
   public
+    /// <summary>ABookmarks: Dienst, der zu einem Lesezeichen springt.</summary>
+    constructor Create(const ABookmarks: IAtlasBookmarks);
     /// <summary>Notizen aus dem Ordner der Notizen und Lesezeichen der Projekte AProjects als gemerkte
     /// Stellen.</summary>
     function Places(const AProjects: TArray<string>): TAtlasSavedPlaces;
@@ -32,12 +39,11 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.IDE.Bookmarks.Marks.NoteStore,
-  Atlas.IDE.Bookmarks.Marks.Settings,
-  Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Bookmarks.Marks.SavedPlaces,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Bookmarks.Marks.Service;
+  Atlas.IDE.Bookmarks.Marks.Internals.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Internals.Settings,
+  Atlas.IDE.Bookmarks.Marks.Internals.Store,
+  Atlas.IDE.Bookmarks.Marks.Internals.SavedPlaces,
+  Atlas.Plugin.Settings.Access;
 
 function LoadNotes: TArray<TAtlasNoteBook>;
 begin
@@ -96,6 +102,12 @@ end;
 
 { TAtlasIdeSavedPlaces }
 
+constructor TAtlasIdeSavedPlaces.Create(const ABookmarks: IAtlasBookmarks);
+begin
+  inherited Create;
+  FBookmarks := ABookmarks;
+end;
+
 function TAtlasIdeSavedPlaces.Places(const AProjects: TArray<string>): TAtlasSavedPlaces;
 begin
   Result := TAtlasBookmarksSavedPlaces.FromNotes(LoadNotes) +
@@ -107,7 +119,7 @@ begin
   Result := TAtlasSettings.Current.BookmarksNamed;
   if Result then
   begin
-    TAtlasIdeBookmarks.OpenBookmark(AProject, AId);
+    FBookmarks.OpenBookmark(AProject, AId);
   end;
 end;
 

@@ -3,7 +3,7 @@ unit Mcp.Internals.IdeBuilds.Tests;
 
 // Tests für build_project über die laufende IDE (#261). Die Rolle des Plugins
 // spielt der Warte-Rückruf: Er übernimmt den Auftrag und antwortet im Format
-// von Atlas.IDE.Assistants.Access.BuildInbox.
+// von Atlas.IDE.Assistants.Access.Internals.BuildInbox.
 
 interface
 
@@ -81,7 +81,7 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.IdeBuild,
   Mcp.BuildTools,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeInbox,
   Mcp.Internals.IdeBuilds,
   Mcp.Internals.Confirm,

@@ -3,8 +3,8 @@
 /// Schichten der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks) für die
 /// persönlichen Notizen (#545) und die benannten Lesezeichen (#622):
 /// - Wiederfinden bzw. Verankern (neue Datei vorn, nach einer Tipp-Pause),
-///   Abfrage und Ankervergleich über die Wurzel (TAtlasIdeNotes,
-///   TAtlasIdeBookmarks),
+///   Abfrage und Ankervergleich über die Dienste (IAtlasNotes,
+///   IAtlasBookmarks),
 /// - Symbol über die Maler im Hosting (TAtlasNotesGutterPainter,
 ///   TAtlasBookmarksGutterPainter), Tooltip über TAtlasMarksTipTexts.
 /// - Codevorschau im Tooltip (#2560), abschaltbar über bookmarks.hoverPreview.
@@ -21,11 +21,18 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.ToolsApi.Editor.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.IDE.Bookmarks.Marks.Contract.Services;
 
 type
+  /// <summary>Schicht der persönlichen Notizen.</summary>
   TAtlasNotesGutterLayer = class(TAtlasGutterLayer)
+  private
+    /// <summary>Dienst der Notizen.</summary>
+    FNotes: IAtlasNotes;
   public
+    /// <summary>ANotes: Dienst der Notizen.</summary>
+    constructor Create(const ANotes: IAtlasNotes);
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;
     function Wanted: Boolean; override;
@@ -39,8 +46,14 @@ type
     function TipCode(const AFileName: string; ALine: Integer): Boolean; override;
   end;
 
+  /// <summary>Schicht der benannten Lesezeichen.</summary>
   TAtlasBookmarksGutterLayer = class(TAtlasGutterLayer)
+  private
+    /// <summary>Dienst der benannten Lesezeichen.</summary>
+    FBookmarks: IAtlasBookmarks;
   public
+    /// <summary>ABookmarks: Dienst der benannten Lesezeichen.</summary>
+    constructor Create(const ABookmarks: IAtlasBookmarks);
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;
     function Wanted: Boolean; override;
@@ -60,13 +73,17 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Hosting.Settings,
-  Atlas.IDE.Bookmarks.Marks.NoteService,
-  Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter,
   Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts,
   Atlas.IDE.Bookmarks.Marks.Hosting.Gutter;
 
 { TAtlasNotesGutterLayer }
+
+constructor TAtlasNotesGutterLayer.Create(const ANotes: IAtlasNotes);
+begin
+  inherited Create;
+  FNotes := ANotes;
+end;
 
 function TAtlasNotesGutterLayer.Feature: TAtlasFeature;
 begin
@@ -85,18 +102,18 @@ end;
 
 procedure TAtlasNotesGutterLayer.Track(const AFileName, AText: string; AOpened: Boolean);
 begin
-  TAtlasIdeNotes.Track(AFileName, AText);
+  FNotes.Track(AFileName, AText);
 end;
 
 function TAtlasNotesGutterLayer.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeNotes.HasNotes(AFileName);
+  Result := FNotes.HasNotes(AFileName);
 end;
 
 function TAtlasNotesGutterLayer.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
   AHasText: Boolean): Boolean;
 begin
-  Result := TAtlasIdeNotes.MarkAt(AFileName, ALine, ALineText, AHasText);
+  Result := FNotes.MarkAt(AFileName, ALine, ALineText, AHasText);
 end;
 
 procedure TAtlasNotesGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
@@ -109,7 +126,7 @@ function TAtlasNotesGutterLayer.TipText(const AFileName: string; ALine: Integer;
 var
   mNotes: TArray<TAtlasNoteView>;
 begin
-  mNotes := TAtlasIdeNotes.NotesAt(AFileName, ALine);
+  mNotes := FNotes.NotesAt(AFileName, ALine);
   TAtlasMarksTipTexts.Notes(mNotes, ATitle, AText);
   Result := Length(mNotes) > 0;
 end;
@@ -120,6 +137,12 @@ begin
 end;
 
 { TAtlasBookmarksGutterLayer }
+
+constructor TAtlasBookmarksGutterLayer.Create(const ABookmarks: IAtlasBookmarks);
+begin
+  inherited Create;
+  FBookmarks := ABookmarks;
+end;
 
 function TAtlasBookmarksGutterLayer.Feature: TAtlasFeature;
 begin
@@ -138,18 +161,18 @@ end;
 
 procedure TAtlasBookmarksGutterLayer.Track(const AFileName, AText: string; AOpened: Boolean);
 begin
-  TAtlasIdeBookmarks.Track(AFileName, AText);
+  FBookmarks.Track(AFileName, AText);
 end;
 
 function TAtlasBookmarksGutterLayer.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeBookmarks.HasBookmarks(AFileName);
+  Result := FBookmarks.HasBookmarks(AFileName);
 end;
 
 function TAtlasBookmarksGutterLayer.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
   AHasText: Boolean): Boolean;
 begin
-  Result := TAtlasIdeBookmarks.MarkAt(AFileName, ALine, ALineText, AHasText);
+  Result := FBookmarks.MarkAt(AFileName, ALine, ALineText, AHasText);
 end;
 
 procedure TAtlasBookmarksGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
@@ -163,7 +186,7 @@ function TAtlasBookmarksGutterLayer.TipText(const AFileName: string; ALine: Inte
 var
   mMarks: TArray<TAtlasBookmarkView>;
 begin
-  mMarks := TAtlasIdeBookmarks.BookmarksAt(AFileName, ALine);
+  mMarks := FBookmarks.BookmarksAt(AFileName, ALine);
   TAtlasMarksTipTexts.Bookmarks(mMarks, ATitle, AText);
   Result := Length(mMarks) > 0;
 end;

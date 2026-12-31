@@ -4,7 +4,7 @@
 /// Assistenten-Kopplung (#2377), Vertrag zwischen dem Protokoll (Atlas.IDE.Assistants.Access.Internals.LinkProtocol)
 /// und der IDE: was die IDE dem verbundenen Assistenten liefert und für ihn tut (IAtlasLinkIde), der Ausgang einer
 /// Verbindung (IAtlasLinkPeer) und die Records dazwischen. Zeilen und Zeichen sind 0-basiert wie im LSP.
-/// Dazu, was die Kopplung (Atlas.IDE.Assistants.Access.Link) von der IDE braucht: Editor (IAtlasLinkEditor),
+/// Dazu, was die Kopplung (Atlas.IDE.Assistants.Access.Internals.Link) von der IDE braucht: Editor (IAtlasLinkEditor),
 /// Vergleichsfenster der Vorschläge (IAtlasLinkDiffWindow) und das Menü des Statusfelds (IAtlasLinkMenu); die Shell
 /// gibt sie ihr als TAtlasLinkHost.</remarks>
 unit Atlas.IDE.Assistants.Access.Contract.Link;

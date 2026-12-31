@@ -20,7 +20,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Assistants.Ai.Contract,
-  Atlas.IDE.Assistants.Ai.Catalog,
+  Atlas.IDE.Assistants.Ai.Internals.Catalog,
   Atlas.IDE.Base.Foundation.AiText;
 
 type
@@ -73,9 +73,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible,
-  Atlas.IDE.Assistants.Ai.Errors,
-  Atlas.IDE.Assistants.Ai.Settings,
-  Atlas.IDE.Assistants.Ai.Texts;
+  Atlas.IDE.Assistants.Ai.Internals.Errors,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Texts;
 
 const
   /// <summary>Zeitlimit einer Anfrage, wenn der Anbieter keins aus den Einstellungen hat.</summary>

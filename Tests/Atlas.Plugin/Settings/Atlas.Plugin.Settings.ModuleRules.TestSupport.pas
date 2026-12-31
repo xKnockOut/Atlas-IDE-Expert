@@ -22,9 +22,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Bookmarks.Marks.Settings,
+  Atlas.IDE.Bookmarks.Marks.Internals.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
   Atlas.IDE.Build.RunningProgram.Settings,
   Atlas.IDE.Build.Shell.Settings,

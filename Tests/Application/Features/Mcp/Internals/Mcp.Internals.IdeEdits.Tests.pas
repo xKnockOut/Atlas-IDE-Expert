@@ -47,7 +47,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeEdits,
   Mcp.Internals.IdeInbox.Tests;
 

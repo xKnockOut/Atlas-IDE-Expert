@@ -87,7 +87,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Ai.IdeProviders;
+  Atlas.IDE.Assistants.Ai.Internals.IdeProviders;
 
 function ResultWith(AStatus: TAtlasAiTextStatus; const AText, AError: string): TAtlasAiTextResult;
 begin

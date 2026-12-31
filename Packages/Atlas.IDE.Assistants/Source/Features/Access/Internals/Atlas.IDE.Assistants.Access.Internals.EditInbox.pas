@@ -23,7 +23,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 type
   TAtlasEditRequest = record

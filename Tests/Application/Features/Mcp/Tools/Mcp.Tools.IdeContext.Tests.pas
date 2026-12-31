@@ -32,6 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Text.IdeContext.Contract,
   Atlas.Text.IdeContext,
   Mcp.Tools.IdeContext;
 

@@ -91,8 +91,6 @@
         "FMX"
       ],
       "allow": [
-        "Atlas.IDE.Assistants.Shell.* -> Atlas.IDE.Assistants.*",
-        "Atlas.IDE.Bookmarks.Shell.* -> Atlas.IDE.Bookmarks.*",
         "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Atlas.IDE.Tracker.Shell.* -> Atlas.IDE.Tracker.*",

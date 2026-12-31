@@ -76,7 +76,7 @@ uses
   System.JSON,
   System.Math,
   System.IOUtils,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 { TAtlasQuestionInbox }
 

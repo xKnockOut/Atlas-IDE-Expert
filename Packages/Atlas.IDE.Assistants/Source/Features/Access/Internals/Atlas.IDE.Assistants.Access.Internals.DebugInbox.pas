@@ -6,7 +6,7 @@
 ///   %LOCALAPPDATA%\Atlas\ide-debug\&lt;pid&gt;\&lt;id&gt;.json
 ///   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
 /// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (TAtlasFileInbox, im Eingang
-/// Atlas.IDE.Assistants.Access.DebugIntake) und antwortet mit &lt;id&gt;.result.json:
+/// Atlas.IDE.Assistants.Access.Internals.DebugIntake) und antwortet mit &lt;id&gt;.result.json:
 ///   {"ok": true, "result": {…}}  bzw.  {"ok": false, "reason": "…"}
 /// "result" je Befehl: Zustand der Sitzung (debug_start, debug_stop, debug_continue, debug_step, debug_state), der
 /// gesetzte Haltepunkt (set_breakpoint), die Zahl der entfernten (remove_breakpoint) bzw. Wert und Typ
@@ -102,7 +102,7 @@ uses
   // Inline-Funktionen von TJSONObject (H2443).
   System.Generics.Collections,
   System.IOUtils,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin.Contract;
 
 { TAtlasDebugInbox }
 

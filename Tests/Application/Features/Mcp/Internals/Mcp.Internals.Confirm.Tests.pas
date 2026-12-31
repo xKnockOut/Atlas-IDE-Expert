@@ -41,7 +41,7 @@ uses
   Atlas.Common.JsonRpc.Outgoing,
   Atlas.Tests.OutgoingFake,
   Mcp.Internals.IdeQuestions,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.Confirm;
 
 /// <summary>Fragefunktion, die AOutcome mit AAnswer liefert und ACalls hochzählt.</summary>

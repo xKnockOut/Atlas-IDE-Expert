@@ -59,7 +59,7 @@ uses
   Atlas.Text.IndexCache,
   Atlas.Common.Index.Meaning.Terms,
   Atlas.IDE.Base.Core.Modules.Entries,
-  Atlas.IDE.Bookmarks.Marks.Paths,
+  Atlas.IDE.Bookmarks.Marks.Internals.Paths,
   Atlas.Tests.FirstUse.Vcl;
 
 /// <summary>Katalog, Export und Import der Einstellungen (#723) einmal durchlaufen: Was dabei beim ersten

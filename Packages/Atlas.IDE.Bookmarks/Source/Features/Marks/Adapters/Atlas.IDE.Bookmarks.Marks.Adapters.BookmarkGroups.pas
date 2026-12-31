@@ -9,11 +9,18 @@ unit Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.BookmarkGroups;
+  Atlas.IDE.Base.Foundation.BookmarkGroups,
+  Atlas.IDE.Bookmarks.Marks.Contract.Services;
 
 type
+  /// <summary>Treffer einer Suche als Lesezeichengruppe.</summary>
   TAtlasBookmarkGroupsAdapter = class(TInterfacedObject, IAtlasBookmarkGroups)
+  private
+    /// <summary>Dienst, der die Gruppen anlegt.</summary>
+    FGroups: IAtlasMarkGroups;
   public
+    /// <summary>AGroups: Dienst, der die Gruppen anlegt.</summary>
+    constructor Create(const AGroups: IAtlasMarkGroups);
     /// <summary>True, wenn Lesezeichengruppen gerade angelegt werden können.</summary>
     function Available: Boolean;
     /// <summary>Legt aus den Fundstellen APlaces eine Gruppe AName an (abgesichert); Anzahl der angelegten
@@ -24,14 +31,19 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Bookmarks.Marks.GroupService;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasBookmarkGroupsAdapter }
 
+constructor TAtlasBookmarkGroupsAdapter.Create(const AGroups: IAtlasMarkGroups);
+begin
+  inherited Create;
+  FGroups := AGroups;
+end;
+
 function TAtlasBookmarkGroupsAdapter.Available: Boolean;
 begin
-  Result := TAtlasIdeBookmarkGroups.Available;
+  Result := FGroups.Available;
 end;
 
 function TAtlasBookmarkGroupsAdapter.AddGroup(const AName, ASearchText: string;
@@ -48,7 +60,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Bookmarks,
     procedure
     begin
-      mCount := TAtlasIdeBookmarkGroups.AddGroup(mName, mSearch, mPlaces);
+      mCount := FGroups.AddGroup(mName, mSearch, mPlaces);
     end);
   Result := mCount;
 end;

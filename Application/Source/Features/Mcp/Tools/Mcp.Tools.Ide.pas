@@ -18,10 +18,11 @@ uses
   Mcp.Server,
   Mcp.Internals.IdeDebug,
   Mcp.Internals.IdeQuestions,
+  Atlas.Text.IdeContext.Contract,
   Atlas.Text.IdeContext,
   Mcp.Internals.IdeBuilds,
   Atlas.Common.Compiler.IdeBuild,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Contract.Workspace,
   Mcp.Contract.Process;
 

@@ -43,7 +43,7 @@ uses
   System.DateUtils,
   Atlas.Common.Localization.Texts,
   Mcp.Server,
-  Atlas.Text.IdeContext,
+  Atlas.Text.IdeContext.Contract,
   Mcp.IdeContext;
 
 function Now_: TDateTime;
