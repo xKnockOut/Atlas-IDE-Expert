@@ -451,7 +451,8 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mDesigner: IDesigner;
-  mCleared, mDecl, mFirst, mLast: Integer;
+  mCleared: Integer;
+  mLines: TAtlasHandlerLines;
   mFile: TLspFileEdits;
   mWorkspace: TLspWorkspaceEdit;
   mResult: TAtlasWorkspaceEditResult;
@@ -464,8 +465,7 @@ begin
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
   mText := TAtlasFormsServices.CurrentText(FFormFile);
-  if (mDesigner = nil) or not TAtlasModelLogic.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mDecl, mFirst,
-    mLast) then
+  if (mDesigner = nil) or not TAtlasModelLogic.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mLines) then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EmNoBody, [ARow.Handler]));
     Exit;
@@ -478,7 +478,7 @@ begin
   end;
   mFile := Default(TLspFileEdits);
   mFile.FileName := FFormFile;
-  mFile.Edits := [DeleteLines(mFirst, mLast), DeleteLines(mDecl, mDecl)];
+  mFile.Edits := [DeleteLines(mLines.First, mLines.Last), DeleteLines(mLines.Decl, mLines.DeclLast)];
   mWorkspace := Default(TLspWorkspaceEdit);
   mWorkspace.Files := [mFile];
   mResult := TAtlasFormsServices.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,

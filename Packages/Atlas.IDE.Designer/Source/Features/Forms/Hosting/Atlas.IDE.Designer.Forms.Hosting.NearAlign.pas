@@ -74,6 +74,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
+  Atlas.IDE.Designer.Forms.Hosting.ExceptionFile,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.Text.Numbers,
@@ -177,22 +178,11 @@ begin
   Result := TPath.Combine(ExtractFilePath(AFileName), TAtlasIdeNearAlign.cFileName);
 end;
 
-/// <summary>Ausnahmen aus der Datei neben AFileName; leer ohne Datei oder bei unbrauchbarem Inhalt.</summary>
-function LoadExceptions(const AFileName: string): IAtlasNearExceptions;
+/// <summary>Ausnahmen aus der Datei neben AFileName; leer ohne lesbare Datei.</summary>
+function LoadExceptions(const AFileName: string): TAtlasExceptionFile;
 begin
-  Result := TAtlasToolLogic.NearExceptionStores.New;
-  if not FileExists(ExceptionsPath(AFileName)) then
-  begin
-    Exit;
-  end;
-  try
-    Result.LoadJson(TFile.ReadAllText(ExceptionsPath(AFileName), TEncoding.UTF8));
-  except
-    on EInOutError do
-      Result.LoadJson('');
-    on EFileStreamError do
-      Result.LoadJson('');
-  end;
+  Result := TAtlasExceptionFile.Open(ExceptionsPath(AFileName),
+    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearKind), TAtlasToolLogic.NearExceptionStores.New);
 end;
 
 /// <summary>Alle Parents des aktiven Formulars mit ihren Funden; False ohne Formular mit Fenster.</summary>
@@ -226,7 +216,7 @@ begin
       mParents := mParents + [TWinControl(mRoot.Components[mIndex])];
     end;
   end;
-  mExceptions := LoadExceptions(AScan.FormFile);
+  mExceptions := LoadExceptions(AScan.FormFile).Items;
   mBitmap := Vcl.Graphics.TBitmap.Create;
   try
     for mParent in mParents do
@@ -445,8 +435,9 @@ end;
 procedure TAtlasIdeNearAlign.DoMark(AAdd: Boolean);
 var
   mScan: TNearScan;
-  mExceptions: IAtlasNearExceptions;
-  mForm: string;
+  mFile: TAtlasExceptionFile;
+  mText: TAtlasDesignerTextId;
+  mForm, mReason: string;
   mCount: Integer;
 begin
   HideOutlines;
@@ -455,38 +446,25 @@ begin
     Exit;
   end;
   mForm := ExtractFileName(mScan.FormFile);
-  mExceptions := LoadExceptions(mScan.FormFile);
-  try
-    try
-      if AAdd then
-      begin
-        mCount := Length(KeysOf(mScan, Selected(mScan)));
-        mExceptions.Add(mForm, KeysOf(mScan, Selected(mScan)));
-      end
-      else
-      begin
-        mCount := mExceptions.RemoveNames(mForm, Selected(mScan));
-      end;
-      if mExceptions.Changed then
-      begin
-        TFile.WriteAllText(ExceptionsPath(mScan.FormFile), mExceptions.ToJson, TEncoding.UTF8);
-      end;
-      if AAdd then
-      begin
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearExcepted, [mCount]));
-      end
-      else
-      begin
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearRemoved, [mCount]));
-      end;
-    except
-      on mError: EInOutError do
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearSaveFailed, [mError.Message]));
-      on mError: EFileStreamError do
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearSaveFailed, [mError.Message]));
-    end;
-  finally
-    mExceptions := nil;
+  mFile := LoadExceptions(mScan.FormFile);
+  if AAdd then
+  begin
+    mText := TAtlasDesignerTextId.DesignerNearExcepted;
+    mCount := Length(KeysOf(mScan, Selected(mScan)));
+    mFile.Items.Add(mForm, KeysOf(mScan, Selected(mScan)));
+  end
+  else
+  begin
+    mText := TAtlasDesignerTextId.DesignerNearRemoved;
+    mCount := mFile.Items.RemoveNames(mForm, Selected(mScan));
+  end;
+  if mFile.Save(mReason) then
+  begin
+    Say(TAtlasDesignerStrings.Fmt(mText, [mCount]));
+  end
+  else
+  begin
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearSaveFailed, [mReason]));
   end;
 end;
 

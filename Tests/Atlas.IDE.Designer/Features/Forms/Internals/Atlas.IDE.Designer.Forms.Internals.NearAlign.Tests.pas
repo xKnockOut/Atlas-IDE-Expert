@@ -41,6 +41,10 @@ type
     [Test]
     procedure ExceptionsRemoveNames;
     [Test]
+    procedure PlainNamesAreRemoved;
+    [Test]
+    procedure RenamedNameKeepsItsKeys;
+    [Test]
     procedure BaselineAloneMovesControl;
     [Test]
     procedure FindsAndFixesForHosting;
@@ -328,6 +332,31 @@ begin
   Assert.IsFalse(mLoaded.Changed);
   Assert.IsFalse(mLoaded.LoadJson('[]'));
   Assert.AreEqual(0, Integer(Length(mLoaded.Keys('Form1.dfm'))));
+end;
+
+procedure TAtlasNearAlignTests.PlainNamesAreRemoved;
+var
+  mExceptions: IAtlasNearExceptions;
+begin
+  // Gelöste Label-Paare stehen als reiner Name in derselben Liste.
+  mExceptions := TAtlasNearExceptions.Create;
+  mExceptions.Add('Form1.dfm', ['lblFax', 'lblFaxNr']);
+  Assert.AreEqual(1, mExceptions.RemoveNames('Form1.dfm', ['LBLFAX']));
+  Assert.AreEqual('lblFaxNr', string.Join(',', mExceptions.Keys('Form1.dfm')));
+end;
+
+procedure TAtlasNearAlignTests.RenamedNameKeepsItsKeys;
+var
+  mExceptions: IAtlasNearExceptions;
+begin
+  mExceptions := TAtlasNearExceptions.Create;
+  mExceptions.Add('Form1.dfm', ['lblFax', 'lblFax.left', 'lblFaxNr']);
+  mExceptions.Changed := False;
+  mExceptions.RenameName('Form1.dfm', 'btnOk', 'btnSave');
+  Assert.IsFalse(mExceptions.Changed);
+  mExceptions.RenameName('Form1.dfm', 'lblFax', 'lblTelefax');
+  Assert.IsTrue(mExceptions.Changed);
+  Assert.AreEqual('lblTelefax,lblTelefax.left,lblFaxNr', string.Join(',', mExceptions.Keys('Form1.dfm')));
 end;
 
 end.

@@ -103,7 +103,8 @@ type
     DesignerReparentNoSelection, DesignerReparentInvalid, DesignerReparentDone, DesignerReparentSecondClient,
     DesignerReparentAnchorRight, DesignerReparentAnchorBottom,
     // Suchtreffer in Formulardateien (#2291).
-    DesignerFormHitProperty);
+    DesignerFormHitProperty, DesignerNearKind, DesignerPairsKind, DesignerExceptionsKept,
+    DesignerWrapLocked);
 
   TAtlasDesignerStrings = class
   public
@@ -531,7 +532,11 @@ const
      '%s hat Align = alClient, und %s hat schon ein solches Steuerelement: nicht verschoben.',
      '%s ist rechts verankert, passt aber nicht in die Breite von %s.',
      '%s ist unten verankert, passt aber nicht in die Höhe von %s.',
-     'Suchtreffer in %s: Eigenschaft %s'),
+     'Suchtreffer in %s: Eigenschaft %s',
+     'Ausnahmen der Ausrichtung',
+     'Gelöste Label-Paare',
+     'Die Datei ist nicht lesbar und bleibt unverändert.',
+     '%s lässt sich nicht löschen (geerbt oder gesperrt) und bleibt unverändert.'),
     ('Show or hide non-visual components (Ctrl+H of the IDE)',
      'The IDE offers no showing and hiding of non-visual components here.',
      'Select parent',
@@ -938,7 +943,11 @@ const
      '%s has Align = alClient, and %s already has such a control: not moved.',
      '%s is anchored right but does not fit the width of %s.',
      '%s is anchored bottom but does not fit the height of %s.',
-     'Search hit in %s: property %s'));
+     'Search hit in %s: property %s',
+     'Alignment exceptions',
+     'Released label pairs',
+     'The file cannot be read and stays unchanged.',
+     '%s cannot be deleted (inherited or locked) and stays unchanged.'));
 
 { TAtlasDesignerStrings }
 
