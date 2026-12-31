@@ -2297,6 +2297,10 @@ Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Settings.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.Providers.View.Tests
+Atlas.IDE.Build.ProjectOptions.Internals.Session.Tests
+Atlas.IDE.Build.ProjectOptions.Internals.Actions.Tests
+Atlas.IDE.Build.ProjectOptions.Internals.Values.Tests
+Atlas.IDE.Build.ProjectOptions.Providers.Editing.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
 Atlas.IDE.Build.VersionInfo.Providers.View.Tests

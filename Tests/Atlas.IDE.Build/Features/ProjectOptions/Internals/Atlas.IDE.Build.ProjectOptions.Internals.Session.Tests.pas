@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit.Tests;
+﻿unit Atlas.IDE.Build.ProjectOptions.Internals.Session.Tests;
 
 // Projektoptionen bearbeiten (#3875), Kern: Ebene einer Spalte, Schreiben genau auf dieser Ebene, Zurücksetzen,
 // Überlagerung der Serverantwort mit den Werten aus der IDE, fehlende Ebene, Verwerfen über das Journal, Speichern.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
+  Atlas.IDE.Build.ProjectOptions.Internals.Session,
   Atlas.Tests.ProjectOptionsStoreDouble;
 
 type
@@ -17,7 +17,7 @@ type
   TAtlasProjectOptionsEditTests = class
   strict private
     FDouble: TAtlasProjectOptionsStoreDouble;
-    FSession: TAtlasProjectOptionsSession;
+    FSession: IAtlasProjectOptionsSession;
     function Release32: TAtlasProjectOptionSite;
     function Column(const AConfig, APlatform: string; AIsBase: Boolean): TAtlasProjectOptionColumn;
     function ServerView(const AValue: string): TAtlasProjectOptionsView;
@@ -86,7 +86,7 @@ end;
 
 procedure TAtlasProjectOptionsEditTests.TearDown;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   FreeAndNil(FDouble);
 end;
 
@@ -130,7 +130,7 @@ procedure TAtlasProjectOptionsEditTests.SiteOfColumnTakesConfigAndPlatform;
 var
   mSite: TAtlasProjectOptionSite;
 begin
-  mSite := TAtlasProjectOptionsSession.SiteOf(Column('Release', 'Win32', False));
+  mSite := Column('Release', 'Win32', False).Site;
   Assert.IsFalse(mSite.IsBase);
   Assert.AreEqual('Release', mSite.Config);
   Assert.AreEqual('Win32', mSite.Platform);
@@ -141,7 +141,7 @@ procedure TAtlasProjectOptionsEditTests.SiteOfBaseColumnIsBase;
 var
   mSite: TAtlasProjectOptionSite;
 begin
-  mSite := TAtlasProjectOptionsSession.SiteOf(Column('Basis', '', True));
+  mSite := Column('Basis', '', True).Site;
   Assert.IsTrue(mSite.IsBase);
   Assert.AreEqual('', mSite.Config);
   Assert.AreEqual('', mSite.Platform);
@@ -293,7 +293,7 @@ end;
 
 procedure TAtlasProjectOptionsEditTests.OverlayWithoutStoreReturnsUnchangedCopy;
 var
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mView: TAtlasProjectOptionsView;
 begin
   mSession := TAtlasProjectOptionsSession.Create(Default(TAtlasProjectOptionsStore));
@@ -303,7 +303,7 @@ begin
     Assert.AreEqual('out', mView.Rows[0].Cells[1].Value);
     Assert.IsFalse(mView.Rows[0].Cells[1].Pending);
   finally
-    mSession.Free;
+    mSession := nil;
   end;
 end;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions.Tests;
+﻿unit Atlas.IDE.Build.ProjectOptions.Internals.Actions.Tests;
 
 // Projektoptionen bearbeiten (#3875), Kern: Aktionen einer Zelle und ihre Schreibschritte. Tabelle mit den Spalten
 // Basis, Debug · Win32, Debug · Win64, Release · Win32, Release · Win64; Schreibvertrag als Wörterbuch-Double.
@@ -8,8 +8,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
+  Atlas.IDE.Build.ProjectOptions.Internals.Session,
+  Atlas.IDE.Build.ProjectOptions.Internals.Actions,
   Atlas.Tests.ProjectOptionsStoreDouble;
 
 type
@@ -18,7 +18,7 @@ type
   TAtlasProjectOptionActionsTests = class
   strict private
     FDouble: TAtlasProjectOptionsStoreDouble;
-    FSession: TAtlasProjectOptionsSession;
+    FSession: IAtlasProjectOptionsSession;
     class function Column(const AProject, AConfig, APlatform: string; AIsBase: Boolean): TAtlasProjectOptionColumn;
       static;
     class function Cell(const AValue: string): TAtlasProjectOptionCell; static;
@@ -97,7 +97,7 @@ end;
 
 procedure TAtlasProjectOptionActionsTests.TearDown;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   FreeAndNil(FDouble);
 end;
 

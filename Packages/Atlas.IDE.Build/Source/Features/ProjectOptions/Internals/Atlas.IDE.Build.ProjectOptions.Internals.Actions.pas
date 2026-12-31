@@ -5,20 +5,15 @@
 /// auf Basis übernehmen, in alle Spalten übernehmen, auf geerbten Wert zurücksetzen, Wert aus dem anderen Projekt
 /// übernehmen) und ihre Schreibschritte über die Sitzung. Welche Aktion angeboten wird, folgt aus der Tabelle und,
 /// wenn eine Sitzung da ist, aus den Ebenen in der IDE.</remarks>
-unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions;
+unit Atlas.IDE.Build.ProjectOptions.Internals.Actions;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
+  Atlas.IDE.Build.ProjectOptions.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasProjectOptionAction = (Edit, MoveToBase, CopyToAll, ResetToInherited, TakeFromOther);
-  {$SCOPEDENUMS OFF}
-
   TAtlasProjectOptionActions = class
   strict private
     /// <summary>Zelle in Zeile ARow und Spalte AColumn in ACell; False, wenn es sie nicht gibt oder sie leer
@@ -34,13 +29,13 @@ type
     /// weil nur die IDE weiß, ob der Wert auf der Ebene eigen gesetzt ist; mit Sitzung bietet eine Spalte ohne
     /// Ebene im Projekt nichts an.</summary>
     class function Available(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer;
-      ASession: TAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>; static;
+      const ASession: IAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>; static;
     /// <summary>True, wenn AAction unter AActions steht.</summary>
     class function Offers(const AActions: TArray<TAtlasProjectOptionAction>;
       AAction: TAtlasProjectOptionAction): Boolean; static;
     /// <summary>Aktion ausführen; AValue nur für Edit (bereits normalisiert). False, wenn sie nicht angeboten
     /// ist oder ein Schreibschritt scheitert.</summary>
-    class function Apply(ASession: TAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
+    class function Apply(const ASession: IAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
       ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction; const AValue: string): Boolean; static;
   end;
 
@@ -97,7 +92,7 @@ begin
 end;
 
 class function TAtlasProjectOptionActions.Available(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer;
-  ASession: TAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>;
+  const ASession: IAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>;
 var
   mCell, mOtherCell: TAtlasProjectOptionCell;
   mPresent, mOwn: Boolean;
@@ -109,7 +104,7 @@ begin
   begin
     Exit;
   end;
-  mSite := TAtlasProjectOptionsSession.SiteOf(AView.Columns[AColumn]);
+  mSite := AView.Columns[AColumn].Site;
   if (ASession <> nil) and not ASession.HasSite(mSite) then
   begin
     Exit;
@@ -155,7 +150,7 @@ end;
 /// <summary>Wert auf jede Nicht-Basis-Spalte desselben Projekts schreiben; False, wenn einer scheitert. Die
 /// Ausgangsspalte nur, wenn der Wert dort bisher geerbt ist: Ein eigener hat ihn schon, ein zweites Schreiben
 /// legte nur einen überflüssigen Journaleintrag an.</summary>
-function CopyToAllColumns(ASession: TAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
+function CopyToAllColumns(const ASession: IAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
   ASource: Integer; const AProject, AOption, AValue: string): Boolean;
 var
   mIndex: Integer;
@@ -169,18 +164,18 @@ begin
     begin
       Continue;
     end;
-    if (mIndex = ASource) and ASession.IsOwn(TAtlasProjectOptionsSession.SiteOf(mColumn), AOption) then
+    if (mIndex = ASource) and ASession.IsOwn(mColumn.Site, AOption) then
     begin
       Continue;
     end;
-    if not ASession.SetValue(TAtlasProjectOptionsSession.SiteOf(mColumn), AOption, AValue) then
+    if not ASession.SetValue(mColumn.Site, AOption, AValue) then
     begin
       Result := False;
     end;
   end;
 end;
 
-class function TAtlasProjectOptionActions.Apply(ASession: TAtlasProjectOptionsSession;
+class function TAtlasProjectOptionActions.Apply(const ASession: IAtlasProjectOptionsSession;
   const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction;
   const AValue: string): Boolean;
 var
@@ -193,7 +188,7 @@ begin
   begin
     Exit;
   end;
-  mSite := TAtlasProjectOptionsSession.SiteOf(AView.Columns[AColumn]);
+  mSite := AView.Columns[AColumn].Site;
   mOption := AView.Rows[ARow].Name;
   CellAt(AView, ARow, AColumn, mCell);
   case AAction of
@@ -207,7 +202,7 @@ begin
         mSite.Config := '';
         mSite.Platform := '';
         Result := ASession.SetValue(mSite, mOption, mCell.Value)
-          and ASession.ResetValue(TAtlasProjectOptionsSession.SiteOf(AView.Columns[AColumn]), mOption);
+          and ASession.ResetValue(AView.Columns[AColumn].Site, mOption);
       end;
     TAtlasProjectOptionAction.CopyToAll:
       Result := CopyToAllColumns(ASession, AView, AColumn, mSite.Project, mOption, mCell.Value);

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Values.Tests;
+﻿unit Atlas.IDE.Build.ProjectOptions.Internals.Values.Tests;
 
 // Projektoptionen bearbeiten (#3875), Kern: Werteart einer Option, Normalisieren und Prüfen der Eingabe.
 
@@ -46,7 +46,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Values;
+  Atlas.IDE.Build.ProjectOptions.Contract,
+  Atlas.IDE.Build.ProjectOptions.Internals.Values;
 
 { TAtlasProjectOptionValuesTests }
 

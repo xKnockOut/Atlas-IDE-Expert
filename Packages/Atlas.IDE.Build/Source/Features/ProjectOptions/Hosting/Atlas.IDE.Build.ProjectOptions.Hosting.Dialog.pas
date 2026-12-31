@@ -7,7 +7,7 @@
 /// - Eine Tabelle: eine Zeile je Option (Gruppe, Name), eine Spalte je Konfiguration und Plattform; abweichende Zellen
 ///   stehen fett in der Warnfarbe. Über einer Zelle erscheinen Wert und Herkunft (Hover und Hinweiszeile).
 /// - Bearbeiten (#3875) mit Sitzung: Doppelklick oder F2 öffnet den Eingabedialog der Zelle, das Kontextmenü bietet
-///   die Aktionen des Kerns (TAtlasProjectOptionActions). Geschrieben wird über den Schreibvertrag in die IDE;
+///   die Aktionen des Kerns (IAtlasProjectOptionsEditing). Geschrieben wird über den Schreibvertrag in die IDE;
 ///   ungespeicherte Zellen stehen kursiv, „Speichern“ speichert die Projekte, „Verwerfen“ stellt die Originalwerte
 ///   wieder her. Ohne Sitzung oder ohne Schreibvertrag bleibt das Fenster nur lesend.
 /// Die Tabelle holt der Server (atlas.server.projectOptions); beim Wechsel des Projekts oder der Basisspalte ruft der
@@ -24,7 +24,6 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
   Atlas.IDE.Build.ProjectOptions.Hosting.Grid,
   Atlas.Vcl.Forms.Dialog;
 
@@ -35,8 +34,8 @@ type
   TAtlasProjectOptionsDialog = class(TAtlasDialog)
   private
     FProjects: TArray<string>;
-    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen. Gehört nicht dem Dialog.</summary>
-    FSession: TAtlasProjectOptionsSession;
+    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen.</summary>
+    FSession: IAtlasProjectOptionsSession;
     FGrid: TAtlasProjectOptionsGrid;
     FOnLoad: TAtlasProjectOptionsLoad;
     FProjectBox: TComboBox;
@@ -68,9 +67,10 @@ type
     /// <summary>Verwirft die offenen Änderungen.</summary>
     procedure DiscardClick(Sender: TObject);
   public
-    /// <summary>ASession nil: nur lesen.</summary>
+    /// <summary>AEditing bearbeitet die Zellen über ASession; ASession nil: nur lesen.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
-      const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession); overload;
+      const AView: TAtlasProjectOptionsView; const AEditing: IAtlasProjectOptionsEditing;
+      const ASession: IAtlasProjectOptionsSession); overload;
     /// <summary>Nur lesen (ohne Sitzung).</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
       const AView: TAtlasProjectOptionsView); overload;
@@ -150,14 +150,15 @@ end;
 { TAtlasProjectOptionsDialog }
 
 constructor TAtlasProjectOptionsDialog.CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
-  const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession);
+  const AView: TAtlasProjectOptionsView; const AEditing: IAtlasProjectOptionsEditing;
+  const ASession: IAtlasProjectOptionsSession);
 var
   mList: TPanel;
   mListView: TAtlasListView;
 begin
   FProjects := Copy(AProjects);
   FSession := ASession;
-  FGrid := TAtlasProjectOptionsGrid.Create(AView, ASession, UpdateButtons);
+  FGrid := TAtlasProjectOptionsGrid.Create(AView, AEditing, ASession, UpdateButtons);
   inherited CreateDialog(AOwner, TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.Title,
     [TAtlasProjectOptionsView.ProjectName(FProjects[0])]), cDialogWidth);
   BuildTop(AddRow(cTopHeight));
@@ -188,7 +189,7 @@ end;
 constructor TAtlasProjectOptionsDialog.CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
   const AView: TAtlasProjectOptionsView);
 begin
-  CreateDialog(AOwner, AProjects, AView, nil);
+  CreateDialog(AOwner, AProjects, AView, nil, nil);
 end;
 
 destructor TAtlasProjectOptionsDialog.Destroy;

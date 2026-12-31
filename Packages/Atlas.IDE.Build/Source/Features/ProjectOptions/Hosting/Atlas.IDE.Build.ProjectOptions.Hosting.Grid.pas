@@ -4,7 +4,7 @@
 /// Tabelle des Dialogs „Projektoptionen“ (#525, #3875), aus dem Dialog ausgelagert: füllt die Liste (eine Zeile je
 /// Option, eine Spalte je Konfiguration und Plattform), zeichnet Abweichungen und ungespeicherte Zellen, zeigt Wert
 /// und Herkunft über einer Zelle und bietet mit Sitzung Bearbeiten (F2, Doppelklick) und das Kontextmenü mit den
-/// Aktionen des Kerns (TAtlasProjectOptionActions). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
+/// Aktionen des Kerns (IAtlasProjectOptionsEditing). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
 /// der Dialog seine Knöpfe nachzieht.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Hosting.Grid;
 
@@ -18,8 +18,6 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 
@@ -32,8 +30,10 @@ type
     /// <summary>Letzte Antwort des Servers; FView ist sie mit den Werten der Sitzung überlagert.</summary>
     FServerView: TAtlasProjectOptionsView;
     FView: TAtlasProjectOptionsView;
-    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen. Gehört nicht der Tabelle.</summary>
-    FSession: TAtlasProjectOptionsSession;
+    /// <summary>Bearbeiten der Zellen; nur mit Sitzung benutzt.</summary>
+    FEditing: IAtlasProjectOptionsEditing;
+    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen.</summary>
+    FSession: IAtlasProjectOptionsSession;
     FShown: TAtlasProjectOptionRows;
     FOnChanged: TAtlasProjectOptionsGridChanged;
     FList: TAtlasListView;
@@ -71,9 +71,9 @@ type
     /// <summary>Führt die gewählte Aktion des Kontextmenüs aus.</summary>
     procedure MenuClick(Sender: TObject);
   public
-    /// <summary>ASession nil: nur lesen. AOnChanged darf nil sein.</summary>
-    constructor Create(const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession;
-      AOnChanged: TAtlasProjectOptionsGridChanged);
+    /// <summary>ASession nil: nur lesen, AEditing darf dann auch nil sein. AOnChanged darf nil sein.</summary>
+    constructor Create(const AView: TAtlasProjectOptionsView; const AEditing: IAtlasProjectOptionsEditing;
+      const ASession: IAtlasProjectOptionsSession; AOnChanged: TAtlasProjectOptionsGridChanged);
     /// <summary>Hängt die Ereignisse von Liste und Menü ab; die Steuerelemente gehören dem Dialog.</summary>
     destructor Destroy; override;
     /// <summary>Liste und Hinweiszeile des Dialogs anbinden; das Kontextmenü gehört AOwner.</summary>
@@ -115,7 +115,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor,
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts;
 
@@ -135,9 +134,10 @@ const
     TAtlasProjectOptionsTextId.GroupOther);
 
 /// <summary>Werteart einer Zeile mit dem Wert der Zelle; Pfadlisten gelten als Liste.</summary>
-function CellKind(const ARow: TAtlasProjectOptionRow; ACell: Integer): TAtlasOptionValueKind;
+function CellKind(const AEditing: IAtlasProjectOptionsEditing; const ARow: TAtlasProjectOptionRow;
+  ACell: Integer): TAtlasOptionValueKind;
 begin
-  Result := TAtlasProjectOptionValues.KindOf(ARow.Name, ARow.IsList, ARow.Cells[ACell].Value);
+  Result := AEditing.KindOf(ARow.Name, ARow.IsList, ARow.Cells[ACell].Value);
   // Pfadlisten (Suchpfade) bekommen die Listeneingabe: ein Eintrag je Zeile.
   if (Result = TAtlasOptionValueKind.Path) and ARow.IsList then
   begin
@@ -186,9 +186,11 @@ end;
 { TAtlasProjectOptionsGrid }
 
 constructor TAtlasProjectOptionsGrid.Create(const AView: TAtlasProjectOptionsView;
-  ASession: TAtlasProjectOptionsSession; AOnChanged: TAtlasProjectOptionsGridChanged);
+  const AEditing: IAtlasProjectOptionsEditing; const ASession: IAtlasProjectOptionsSession;
+  AOnChanged: TAtlasProjectOptionsGridChanged);
 begin
   inherited Create;
+  FEditing := AEditing;
   FSession := ASession;
   FOnChanged := AOnChanged;
   FServerView := AView;
@@ -371,7 +373,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasProjectOptionActions.Available(FView, ViewRow(ARow), mCell, FSession);
+  Result := FEditing.Available(FView, ViewRow(ARow), mCell, FSession);
 end;
 
 procedure TAtlasProjectOptionsGrid.RunAction(ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction;
@@ -391,7 +393,7 @@ begin
     Exit;
   end;
   mColumn := FView.Columns[mCell];
-  if not FSession.HasSite(TAtlasProjectOptionsSession.SiteOf(mColumn)) then
+  if not FSession.HasSite(mColumn.Site) then
   begin
     FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.MissingSite,
       [mColumn.Caption, TAtlasProjectOptionsView.ProjectName(mColumn.Project)]), TAtlasSignalKind.Error);
@@ -400,9 +402,9 @@ begin
   mValue := AValue;
   if AAction = TAtlasProjectOptionAction.Edit then
   begin
-    mValue := TAtlasProjectOptionValues.Normalize(CellKind(FView.Rows[mRow], mCell), AValue, FView.Rows[mRow].Name);
+    mValue := FEditing.Normalize(CellKind(FEditing, FView.Rows[mRow], mCell), AValue, FView.Rows[mRow].Name);
   end;
-  if not TAtlasProjectOptionActions.Apply(FSession, FView, mRow, mCell, AAction, mValue) then
+  if not FEditing.Apply(FSession, FView, mRow, mCell, AAction, mValue) then
   begin
     Refresh;
     FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.WriteFailed, [FView.Rows[mRow].Name]),
@@ -419,7 +421,7 @@ var
   mChoices: TArray<string>;
   mName, mResult: string;
 begin
-  if not TAtlasProjectOptionActions.Offers(MenuActions(ARow, AColumn), TAtlasProjectOptionAction.Edit)
+  if (FSession = nil) or not FEditing.Offers(MenuActions(ARow, AColumn), TAtlasProjectOptionAction.Edit)
     or not ValidCell(ARow, AColumn, mCell) then
   begin
     Exit;
@@ -430,13 +432,14 @@ begin
     Exit;
   end;
   mName := FView.Rows[mRow].Name;
-  mKind := CellKind(FView.Rows[mRow], mCell);
-  mChoices := TAtlasProjectOptionValues.Choices(mName);
+  mKind := CellKind(FEditing, FView.Rows[mRow], mCell);
+  mChoices := FEditing.Choices(mName);
   if mKind = TAtlasOptionValueKind.YesNo then
   begin
     mChoices := TArray<string>.Create('true', 'false');
   end;
-  if TAtlasProjectOptionCellEditor.Edit(mKind, mName, FView.Rows[mRow].Cells[mCell].Value, mChoices, mResult) then
+  if TAtlasProjectOptionCellEditor.Edit(FEditing, mKind, mName, FView.Rows[mRow].Cells[mCell].Value, mChoices,
+    mResult) then
   begin
     RunAction(ARow, AColumn, TAtlasProjectOptionAction.Edit, mResult);
   end;

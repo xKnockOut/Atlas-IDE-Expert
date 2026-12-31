@@ -1,11 +1,11 @@
-﻿/// <summary>Bearbeiten der Projektoptionen ohne Open Tools API und VCL: Ebene einer Spalte, Schreiben, Journal zum
-/// Verwerfen und Überlagerung der Serverantwort.</summary>
+﻿/// <summary>Bearbeitungssitzung der Projektoptionen ohne Open Tools API und VCL: Schreiben, Journal zum Verwerfen und
+/// Überlagerung der Serverantwort.</summary>
 /// <remarks>
-/// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Ebene einer Spalte, Schreiben über
-/// den Schreibvertrag, Journal der Originalwerte (Verwerfen) und Überlagerung der Serverantwort. Der Server liest
+/// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Schreiben über den
+/// Schreibvertrag, Journal der Originalwerte (Verwerfen) und Überlagerung der Serverantwort. Der Server liest
 /// die .dproj von der Platte und liefert bis zum Speichern den alten Stand; darum legt die Sitzung über jede
 /// Antwort die Werte, die sie über den Vertrag aus der IDE zurückliest.</remarks>
-unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
+unit Atlas.IDE.Build.ProjectOptions.Internals.Session;
 
 interface
 
@@ -25,7 +25,7 @@ type
 
   /// <summary>Bearbeitungssitzung des Fensters: schreibt über den Vertrag und merkt sich, was ungespeichert ist.
   /// </summary>
-  TAtlasProjectOptionsSession = class
+  TAtlasProjectOptionsSession = class(TInterfacedObject, IAtlasProjectOptionsSession)
   strict private
     FStore: TAtlasProjectOptionsStore;
     FJournal: TList<TAtlasProjectOptionJournalEntry>;
@@ -53,29 +53,25 @@ type
     /// <summary>Merkt den Schreibvertrag AStore und legt das leere Journal an.</summary>
     constructor Create(const AStore: TAtlasProjectOptionsStore);
     destructor Destroy; override;
-    /// <summary>Ebene, für die die Spalte steht.</summary>
-    class function SiteOf(const AColumn: TAtlasProjectOptionColumn): TAtlasProjectOptionSite; static;
     /// <summary>Gleiche Ebene (Projekt ohne Beachtung der Groß- und Kleinschreibung)?</summary>
     class function SameSite(const A, B: TAtlasProjectOptionSite): Boolean; static;
-    /// <summary>Vertrag gesetzt und Ebene im Projekt vorhanden?</summary>
+    /// <inheritdoc/>
     function HasSite(const ASite: TAtlasProjectOptionSite): Boolean;
-    /// <summary>Ist die Option auf genau dieser Ebene eigen gesetzt (auch auf '')?</summary>
+    /// <inheritdoc/>
     function IsOwn(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
-    /// <summary>Wert genau auf der Ebene setzen; False ohne Ebene oder wenn das Schreiben scheitert.</summary>
+    /// <inheritdoc/>
     function SetValue(const ASite: TAtlasProjectOptionSite; const AOption, AValue: string): Boolean;
-    /// <summary>Eigenen Wert der Ebene entfernen; danach gilt der geerbte.</summary>
+    /// <inheritdoc/>
     function ResetValue(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
-    /// <summary>Antwort des Servers mit den Werten aus der IDE für alle ungespeicherten Zellen.</summary>
+    /// <inheritdoc/>
     function Overlay(const AView: TAtlasProjectOptionsView): TAtlasProjectOptionsView;
-    /// <summary>Gibt es ungespeicherte Änderungen?</summary>
+    /// <inheritdoc/>
     function HasPending: Boolean;
-    /// <summary>Projekte mit ungespeicherten Änderungen, ohne Doppelte.</summary>
+    /// <inheritdoc/>
     function PendingProjects: TArray<string>;
-    /// <summary>Jedes geänderte Projekt einmal speichern; Einträge gespeicherter Projekte kommen aus dem Journal.
-    /// </summary>
+    /// <inheritdoc/>
     function Save: Boolean;
-    /// <summary>Journal rückwärts: Originalwert zurückschreiben bzw. neuen eigenen Wert entfernen; nur erfolgreich
-    /// zurückgeschriebene Einträge kommen aus dem Journal.</summary>
+    /// <inheritdoc/>
     function Discard: Boolean;
   end;
 
@@ -94,18 +90,6 @@ destructor TAtlasProjectOptionsSession.Destroy;
 begin
   FJournal.Free;
   inherited Destroy;
-end;
-
-class function TAtlasProjectOptionsSession.SiteOf(const AColumn: TAtlasProjectOptionColumn): TAtlasProjectOptionSite;
-begin
-  Result := Default(TAtlasProjectOptionSite);
-  Result.Project := AColumn.Project;
-  Result.IsBase := AColumn.IsBase;
-  if not AColumn.IsBase then
-  begin
-    Result.Config := AColumn.Config;
-    Result.Platform := AColumn.Platform;
-  end;
 end;
 
 class function TAtlasProjectOptionsSession.SameSite(const A, B: TAtlasProjectOptionSite): Boolean;
@@ -295,7 +279,7 @@ begin
   mRow := FindRow(AView, AEntry.Option);
   for mColumn := 0 to High(AView.Columns) do
   begin
-    if OverlaysColumn(SiteOf(AView.Columns[mColumn]), AEntry) then
+    if OverlaysColumn(AView.Columns[mColumn].Site, AEntry) then
     begin
       OverlayCell(AView, mRow, mColumn, AEntry);
     end;
@@ -334,7 +318,7 @@ var
   mValue: string;
   mFound: Boolean;
 begin
-  mSite := SiteOf(AView.Columns[AColumn]);
+  mSite := AView.Columns[AColumn].Site;
   // Nirgends gesetzt ist etwas anderes als auf '' gesetzt: Die Zelle ist dann nicht vorhanden.
   mValue := '';
   mFound := FStore.Effective(mSite, AEntry.Option, mValue);
