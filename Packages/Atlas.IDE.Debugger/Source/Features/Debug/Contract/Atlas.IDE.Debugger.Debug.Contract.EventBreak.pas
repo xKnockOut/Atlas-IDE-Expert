@@ -65,7 +65,9 @@ type
   TAtlasEventLocation = TAtlasBreakLocation;
 
   {$SCOPEDENUMS ON}
-  TAtlasEventWatchPhase = (Idle, Pausing, Watching);
+  /// <summary>Resuming: abgebrochen, während Atlas auf den Halt seiner Pause wartete; kommt er noch, läuft das
+  /// Programm weiter.</summary>
+  TAtlasEventWatchPhase = (Idle, Pausing, Watching, Resuming);
   /// <summary>Wie Atlas die Haltepunkte setzt: gleich (alle bzw. ein Formular), nach den sichtbaren Formularen
   /// des stehenden Programms, oder das laufende Programm erst anhalten.</summary>
   TAtlasEventArmWay = (Direct, VisibleNow, PauseFirst);
@@ -122,6 +124,9 @@ type
     function ArmWay(AScope: TAtlasEventScope; AStopped: Boolean): TAtlasEventArmWay;
     /// <summary>Ergebnis des Wartens auf den Halt vor dem Scharfschalten.</summary>
     function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
+    /// <summary>Darf Atlas ein selbst angehaltenes Programm fortsetzen, wenn doch nichts zu beobachten ist: nur nach
+    /// seiner eigenen Pause (APhase) und nicht, wenn es an einem Haltepunkt des Benutzers steht?</summary>
+    function MayResume(APhase: TAtlasEventWatchPhase; AUserBreakpoint: Boolean): Boolean;
     /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
     function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
     /// <summary>Wie viele Haltestellen das Scharfschalten ergibt (leer, viele, normal).</summary>
