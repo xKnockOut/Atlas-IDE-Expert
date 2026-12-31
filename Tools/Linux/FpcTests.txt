@@ -2300,6 +2300,7 @@ Atlas.IDE.Build.CompilerSwitches.Hosting.Settings.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.Providers.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.Adapters.Participant.Tests
 Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
 Atlas.IDE.Build.VersionInfo.Providers.View.Tests
 Atlas.IDE.Build.VersionInfo.Internals.Keys.Tests

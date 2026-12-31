@@ -252,6 +252,7 @@ contains
   Atlas.IDE.Build.VersionInfo.Internals.Keys in 'Source\Features\VersionInfo\Internals\Atlas.IDE.Build.VersionInfo.Internals.Keys.pas',
   Atlas.IDE.Build.VersionInfo.Contract in 'Source\Features\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas',
   Atlas.IDE.Build.VersionInfo.Providers.View in 'Source\Features\VersionInfo\Providers\Atlas.IDE.Build.VersionInfo.Providers.View.pas',
+  Atlas.IDE.Build.VersionInfo.Adapters.Participant in 'Source\Features\VersionInfo\Adapters\Atlas.IDE.Build.VersionInfo.Adapters.Participant.pas',
   Atlas.IDE.Build.VersionInfo.Hosting.Texts in 'Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Texts.pas',
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog in 'Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Dialog.pas',
   Atlas.IDE.Build.VersionInfo.Hosting.Service in 'Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas',
