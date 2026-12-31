@@ -76,30 +76,54 @@ type
     FText: string;
     FContext: TSafeDeleteContext;
     FTrees: TObjectList<TSyntaxTree>;
+    /// <summary>Text von AFileName; für die Datei des Ziels der übergebene Stand. False, wenn sie nicht lesbar
+    /// ist.</summary>
     function ReadFile(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Zeile ALine von AFileName ohne Leerraum am Rand; leer, wenn es sie nicht gibt.</summary>
     function LineText(const AFileName: string; ALine: Integer): string;
+    /// <summary>Verwendungen des Symbols an APosition der eigenen Datei im ganzen Projekt, ohne die
+    /// Deklaration.</summary>
     function References(const APosition: TTextPosition): TArray<TReferenceLocation>;
+    /// <summary>True, wenn die Stelle in den Zeilen liegt, die mit den Zielen wegfallen.</summary>
     function IsOwn(const AFileName: string; const APosition: TTextPosition): Boolean;
+    /// <summary>Verwendung merken, je Zeile nur eine; AKind form ersetzt eine schon gemerkte.</summary>
     procedure AddUsage(const AFileName: string; const APosition: TTextPosition; const AText, AKind: string);
+    /// <summary>Verwendungen des Ziels außerhalb der eigenen Zeilen sammeln.</summary>
     procedure FindReferences;
+    /// <summary>Interfaces suchen, deren Methode das Ziel implementiert; Unklares wird zur Warnung.</summary>
     procedure FindInterfaces(ALayout: TClassLayout);
+    /// <summary>Formulardateien der Unit nach dem Ziel durchsuchen; binär gespeicherte werden zur Warnung.</summary>
     procedure FindForms(ALayout: TClassLayout);
+    /// <summary>Überschreibungen des Ziels in allen Nachfahren sammeln; nur bei virtuellen Methoden.</summary>
     procedure FindOverrides(ALayout: TClassLayout);
+    /// <summary>Mitglieder bestimmen, die nach dem Löschen aller Ziele frei sind.</summary>
     procedure FindCascade(ALayout: TClassLayout);
     /// <summary>Getter und Setter der Property AProperty, die nur sie benutzt.</summary>
     procedure FreeAccessors(ALayout: TClassLayout; AProperty: Integer; const ADeleted: TArray<Integer>);
+    /// <summary>Dateien suchen, die die Unit einbinden: nur uses-Eintrag oder echte Verwendung.</summary>
     procedure FindUnitUsers;
+    /// <summary>Freigewordene Mitglieder als Löschziele.</summary>
     function CascadeTargets: TArray<TSafeDeleteTarget>;
+    /// <summary>uses-Einträge, die erst mit dem Text ANewText unbenutzt sind.</summary>
     function NewlyUnused(const ANewText: string): TArray<string>;
+    /// <summary>Änderungen, die AUnits aus den uses-Klauseln von AText entfernen; False, wenn das nicht
+    /// gelingt.</summary>
     function UnitEdits(const AText: string; AFileTree: TSyntaxTree; const AUnits: TArray<string>;
       out AEdits: TArray<TTextEdit>): Boolean;
     /// <summary>Baum von AFileName: der eigene oder ein neu gelesener, den der Plan freigibt.</summary>
     function FileTreeOf(const AFileName, AText: string): TSyntaxTree;
     /// <summary>True, wenn das Mitglied AIndex außerhalb der gelöschten Zeilen verwendet wird.</summary>
     function UsedElsewhere(ALayout: TClassLayout; AIndex: Integer): Boolean;
+    /// <summary>Unit samt Formulardateien löschen und ihre uses-Einträge in UsesFiles entfernen.</summary>
     procedure DeleteUnit(AChanges: TWorkspaceChanges);
+    /// <summary>Überschreibungen in den übrigen Dateien löschen; die in der Datei des Ziels übernimmt
+    /// NewText.</summary>
     procedure DeleteOverrides(AChanges: TWorkspaceChanges);
+    /// <summary>Ziele an APositions bestimmen; EJsonRpcError, wenn dort nichts oder nicht dieselbe Klasse
+    /// steht.</summary>
     procedure FindTargets(const APositions: TArray<TTextPosition>);
+    /// <summary>Das gerade gesetzte Target prüfen: Verwendungen, Warnungen, Interfaces, Formulare,
+    /// Überschreibungen.</summary>
     procedure AnalyzeTarget;
   public
     /// <summary>Das erste Ziel; während der Prüfung das gerade geprüfte.</summary>
@@ -116,6 +140,7 @@ type
     /// <summary>Beim Löschen einer Unit: Dateien, aus deren uses sie wegfällt.</summary>
     UsesFiles: TArray<string>;
     Warnings: TArray<string>;
+    /// <summary>Plan für die Datei AFileName mit dem Text AText; AResolver und ATree bleiben beim Aufrufer.</summary>
     constructor Create(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const AContext: TSafeDeleteContext);
     destructor Destroy; override;

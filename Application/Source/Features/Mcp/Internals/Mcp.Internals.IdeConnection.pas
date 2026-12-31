@@ -41,7 +41,9 @@ type
   /// (#1874).</summary>
   IMcpIdeDebugSession = interface
     ['{5B0C7E1D-93F4-4A62-8D27-C1A4E6F03B58}']
+    /// <summary>Lesezugriff von Pid.</summary>
     function GetPid: Cardinal;
+    /// <summary>Schreibzugriff von Pid.</summary>
     procedure SetPid(AValue: Cardinal);
     /// <summary>Prozess der IDE des letzten erfolgreichen debug_start; 0 ohne.</summary>
     property Pid: Cardinal read GetPid write SetPid;
