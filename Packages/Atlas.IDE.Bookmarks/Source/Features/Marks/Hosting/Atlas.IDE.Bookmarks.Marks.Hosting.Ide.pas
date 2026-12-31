@@ -390,8 +390,7 @@ end;
 
 procedure TAtlasMarksIde.PrepareWindow;
 begin
-  TAtlasIdeBookmarksWindow.OnFrame := FrameHandler(FAccess);
-  TAtlasIdeBookmarksWindow.Prepare;
+  TAtlasIdeBookmarksWindow.Prepare(FrameHandler(FAccess));
 end;
 
 procedure TAtlasMarksIde.ReleaseWindow;

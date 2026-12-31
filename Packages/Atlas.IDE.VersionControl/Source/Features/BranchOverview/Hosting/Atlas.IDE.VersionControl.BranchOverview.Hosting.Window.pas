@@ -1,6 +1,6 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Branches“ mit TAtlasBranchOverviewFrame, IDE-Thema und Atlas-Symbol.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-Branches“ (#2586), wie die übrigen Fenster von Atlas über TAtlasIdeDockWindow. OnFrame
+/// Andockbares Fenster „Atlas-Branches“ (#2586), wie die übrigen Fenster von Atlas über TAtlasIdeDockWindow. AOnFrame
 /// meldet einen neuen Frame, damit der Ablauf (Hosting.Flow) ihn verdrahtet und füllt. Beim allerersten Anlegen dockt
 /// das Fenster als Reiter neben der Projektverwaltung an, gemerkt in BranchesWindowPlaced; danach stellt die IDE die
 /// Lage aus ihrem Desktop wieder her.</remarks>
@@ -16,9 +16,6 @@ uses
 
 type
   TAtlasIdeBranchesWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt der Ablauf.</summary>
-    OnFrame: TProc<TAtlasBranchOverviewFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasBranchOverviewFrame; static;
@@ -31,9 +28,10 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
+    /// (#879).
+    /// AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasBranchOverviewFrame>); static;
+    /// <summary>Löst AOnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
@@ -76,6 +74,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Bekommt jeden neuen Frame; nil vor Prepare und nach Release.
+  GOnFrame: TProc<TAtlasBranchOverviewFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -114,9 +114,9 @@ begin
   mFrame := TAtlasBranchOverviewFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeBranchesWindow.OnFrame) then
+  if Assigned(GOnFrame) then
   begin
-    TAtlasIdeBranchesWindow.OnFrame(mFrame);
+    GOnFrame(mFrame);
   end;
 end;
 
@@ -222,14 +222,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeBranchesWindow.Prepare;
+class procedure TAtlasIdeBranchesWindow.Prepare(const AOnFrame: TProc<TAtlasBranchOverviewFrame>);
 begin
+  GOnFrame := AOnFrame;
   EnsureHost;
 end;
 
 class procedure TAtlasIdeBranchesWindow.Release;
 begin
-  OnFrame := nil;
+  GOnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;
