@@ -25,8 +25,7 @@ type
 implementation
 
 uses
-  System.UITypes,
-  // TColor
+  System.UITypes, // TColor
   System.Classes,
   Winapi.Windows,
   System.SysUtils,

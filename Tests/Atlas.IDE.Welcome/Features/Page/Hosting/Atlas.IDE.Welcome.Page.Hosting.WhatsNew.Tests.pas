@@ -41,6 +41,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Internals.Layout,
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Page.Contract;
 
