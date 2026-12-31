@@ -93,7 +93,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.MemberTransfer;
+  Editing.Internals.MemberTransfer;
 
 function Fail(const AReason: string; out AOut: string): Boolean;
 begin

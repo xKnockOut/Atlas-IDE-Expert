@@ -32,7 +32,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   System.StrUtils,
   Shell.Composition.CommandWiring,
   Shell.Composition.TestSupport;

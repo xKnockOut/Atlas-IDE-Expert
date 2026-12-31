@@ -1,9 +1,8 @@
 ﻿/// <summary>Zählt offene Formular-Designer, damit Takte des Designer-Moduls nur laufen, solange es einen
 /// gibt.</summary>
 /// <remarks>
-/// Zählt offene Formular-Designer (IDesignNotification), damit Takte des
-/// Designer-Moduls nur laufen, solange es einen gibt: Designer-Leiste (200 ms)
-/// und Desktop-Layout (100 ms) liefen vorher auch auf der Willkommensseite.
+/// Zählt über IDesignNotification. Sonst liefen Designer-Leiste (200 ms) und
+/// Desktop-Layout (100 ms) auch ohne Designer, etwa auf der Willkommensseite.
 /// - Beim Anlegen zählt die Unit schon offene Formulare (Plugin nach dem
 ///   Projekt geladen), danach DesignerOpened/DesignerClosed.
 /// - AOnChange kommt, wenn sich „mindestens einer offen“ ändert; der Besitzer

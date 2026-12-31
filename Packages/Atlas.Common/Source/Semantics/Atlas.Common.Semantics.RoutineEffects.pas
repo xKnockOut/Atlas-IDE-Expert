@@ -300,7 +300,7 @@ begin
   Result := string.Join(' → ', ASite.Path + [ASite.Call]);
 end;
 
-/// <summary>„Datei-IO: Sleep“ bzw. „Datei-IO über LoadIndex → TFile.ReadAllBytes“.</summary>
+/// <summary>„Warten: Sleep“ bzw. „Datei-IO über LoadIndex → TFile.ReadAllBytes“.</summary>
 function BlockingText(const ASite: TEffectSite): string;
 var
   mKind: string;

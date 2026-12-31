@@ -1,6 +1,6 @@
 ﻿/// <summary>Auswahl und Ausgabe von get_notes (#3335) als Markdown und JSON.</summary>
 /// <remarks>
-/// Hosted-Feature Notes: Auswahl nach Unit, Datei, Symbol, Art und verwaisten Einträgen, sortiert nach Datei und
+/// Framework-Feature Notes: Auswahl nach Unit, Datei, Symbol, Art und verwaisten Einträgen, sortiert nach Datei und
 /// Zeile. Notizen tragen den Hinweis „nur für den Benutzer, nicht im Quelltext“; ohne Ablage oder mit
 /// abgeschalteten Notizen (mcp.notes) steht ein Satz statt einer leeren Liste.
 ///

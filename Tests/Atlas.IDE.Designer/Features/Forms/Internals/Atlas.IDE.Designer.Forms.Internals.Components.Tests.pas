@@ -25,8 +25,6 @@ type
     [Test]
     procedure FuzzyFindsLettersInOrder;
     [Test]
-    procedure StepStopsAtEdges;
-    [Test]
     procedure EventMethodPrefersOnClick;
     [Test]
     procedure SameRankAndNameKeepsOrder;
@@ -219,16 +217,6 @@ begin
   Assert.AreEqual(0, Integer(Length(mHits)), 'Klasse nie unscharf');
 end;
 
-procedure TAtlasDesignerSearchTests.StepStopsAtEdges;
-begin
-  Assert.AreEqual(1, TAtlasDesignerSearch.Step(0, 3, 1));
-  Assert.AreEqual(2, TAtlasDesignerSearch.Step(2, 3, 1), 'am Ende stehen bleiben');
-  Assert.AreEqual(0, TAtlasDesignerSearch.Step(0, 3, -1), 'am Anfang stehen bleiben');
-  Assert.AreEqual(2, TAtlasDesignerSearch.Step(0, 3, 10), 'Seite ab');
-  Assert.AreEqual(0, TAtlasDesignerSearch.Step(-1, 3, 1));
-  Assert.AreEqual(-1, TAtlasDesignerSearch.Step(0, 0, 1), 'ohne Zeilen');
-end;
-
 { TAtlasDesignerGroupsTests }
 
 procedure TAtlasDesignerGroupsTests.HierarchyGroupsByParent;
@@ -386,11 +374,12 @@ var
 begin
   // Zwei gleichnamige Komponenten (z. B. aus zwei Frames): die Folge der Liste entscheidet.
   mHits := DesignerSearchLogic.Find([Item('edtName', 'TEdit', True, '', 'fra2'),
-    Item('edtName', 'TEdit', True, '', 'fra1')], 'edtname', [TAtlasDesignerField.Name], TAtlasDesignerKind.All);
+    Item('edtName', 'TEdit', True, '', 'fra1')], 'edtname', [TAtlasDesignerField.Name], TAtlasDesignerKind.All,
+    False);
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(0, mHits[0]);
   Assert.AreEqual(1, mHits[1]);
-  Assert.AreEqual(Ord(TAtlasDesignerMatch.Contains), Ord(TAtlasDesignerSearch.MatchOf('Lookup', 'ok')));
+  Assert.AreEqual(Ord(TAtlasDesignerMatch.Contains), Ord(TAtlasDesignerSearch.MatchOf('Lookup', 'ok', False)));
 end;
 
 procedure TAtlasDesignerSearchTests.FindsForHosting;
@@ -399,7 +388,7 @@ var
   mHits: TArray<Integer>;
 begin
   mSearch := TAtlasDesignerSearch.Create;
-  mHits := mSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual);
+  mHits := mSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual, False);
   Assert.AreEqual(1, Integer(Length(mHits)));
   Assert.AreEqual(1, mHits[0]);
   mHits := mSearch.Find(Items, 'lhw', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, True);

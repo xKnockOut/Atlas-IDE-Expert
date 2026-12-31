@@ -150,8 +150,8 @@ uses
   Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Texts,
-  Atlas.ToolsApi.Problems.PathTrace,
-  Atlas.ToolsApi.Problems.UnitSummary,
+  Atlas.ToolsApi.Problems.Internals.PathTrace,
+  Atlas.ToolsApi.Problems.Internals.UnitSummary,
   Atlas.Plugin.Settings.Access;
 
 const

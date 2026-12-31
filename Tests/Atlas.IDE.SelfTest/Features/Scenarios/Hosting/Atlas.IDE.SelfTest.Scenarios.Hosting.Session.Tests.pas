@@ -60,7 +60,7 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   Atlas.Tests.TempFolder,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.View,

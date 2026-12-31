@@ -1,5 +1,5 @@
 {
-  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Rules.Internals.Builtin.Architecture, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks).",
+  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Rules.Internals.Builtin.Architecture.Matrix, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks).",
   "prefixes": [
     "Atlas.Text",
     "Atlas.WinBase",

@@ -1,17 +1,14 @@
 ﻿/// <summary>Regel bool-compare: Boolean mit True oder False verglichen.</summary>
 /// <remarks>
-/// Regel bool-compare aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// X = True bzw. X = False bei Boolean (nicht LongBool, WordBool, ByteBool).
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.BoolCompare;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TBoolCompareRule = class(TInterfacedObject, IRule)
@@ -25,7 +22,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   System.Math,

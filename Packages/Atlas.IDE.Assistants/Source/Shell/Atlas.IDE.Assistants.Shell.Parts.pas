@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Assistants.Shell.Marks,
   Atlas.IDE.Assistants.Access.Hosting.LogWindow,
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog,
+  Atlas.IDE.Assistants.Core.IdeState,
   Atlas.IDE.Assistants.Shell.IdeAccess,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Ticks,
@@ -57,7 +58,7 @@ var
   GLink: IAtlasAccessLink;
   GQuestionInbox: IAtlasAccessPart;
   GLogView: TAtlasIdeAssistantsLogView;
-  GIdeAccess: TAtlasAssistantsIdeAccess;
+  GIdeState: TAtlasAssistantsIdeState;
   GBuildTick: TAtlasAssistantsTick;
   GEditTick: TAtlasAssistantsTick;
   GQuestionTick: TAtlasAssistantsTick;
@@ -232,12 +233,13 @@ end;
 
 function ReadContext: TIdeContext;
 begin
-  Result := GIdeAccess.ReadContext;
+  Result := GIdeState.ReadContext(TAtlasAssistantsShellSettings.Current.AssistantsContextSelection,
+    TAtlasAssistantsShellSettings.Current.AssistantsContextSelectionMax);
 end;
 
 procedure StartContext;
 begin
-  GIdeAccess := TAtlasAssistantsIdeAccess.Create;
+  GIdeState := TAtlasAssistantsIdeState.Create;
   GContext := GAccess.NewContext(ReadContext);
   GContextTick := TAtlasAssistantsTick.Create(GContext.TickMs,
     procedure
@@ -250,7 +252,7 @@ procedure StopContext;
 begin
   FreeAndNil(GContextTick);
   GContext := nil;
-  FreeAndNil(GIdeAccess);
+  FreeAndNil(GIdeState);
 end;
 
 function ContextStarted: Boolean;

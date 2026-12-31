@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel component-interface-dangling: Komponente als Interface gespeichert und freigegeben.</summary>
 /// <remarks>
-/// Regel von Rules.Internals.Builtin.Ownership in eigener Unit (Länge der Unit):
+/// Regel der Familie Ownership, angemeldet über RegisterOwnershipComponentInterfaceRules:
 ///   component-interface-dangling  Ein Nachfahr von TComponent (Option componentClasses) wird als Interface in
 ///                     einem Feld, einer globalen Variablen oder einer Liste gespeichert (#1090): FAnsicht as IFoo als
 ///                     Argument von Bus.Anmelden, FListe.Add …, die Zuweisung an ein Ziel außerhalb der Routine bzw.
@@ -58,7 +58,6 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.SelfAsInterfaceInConstructor,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,

@@ -152,7 +152,8 @@ type
     destructor Destroy; override;
   end;
 
-  /// <summary>Klassen, Konstanten und Namen der Unit-Ebene einer Datei für class-constant-unqualified.</summary>
+  /// <summary>Klassen, Konstanten und Namen der Unit-Ebene einer Datei für class-constant-unqualified und
+  /// member-hides-unit-symbol.</summary>
   TScopeModel = class
   private
     FClasses: TObjectDictionary<string, TScopeClass>;

@@ -89,7 +89,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Pascal.OrdinalConstants;
 
 { TConstantValue }
 

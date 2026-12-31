@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Anchors: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Anchors (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Anchors;
 
 interface
@@ -44,20 +41,19 @@ type
 
   /// <summary>Logik von TAtlasAnchorSuggest für das Hosting.</summary>
   IAtlasAnchorSuggest = interface
+    ['{2C5EB794-17D3-4689-B6DA-ACB26F074B8D}']
     /// <summary>Vorschlag je Komponente AItems im Client AClient; „am Rand“ heißt höchstens AEdge Pixel Abstand. Mit
     /// AKeepExisting bleiben gesetzte Anchors.</summary>
-    ['{2C5EB794-17D3-4689-B6DA-ACB26F074B8D}']
     function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
       AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
+    /// <summary>Steht eine Klasse der Ahnenreihe AClassChain in AFillClasses (durch Komma oder Semikolon getrennt)?
+    /// </summary>
+    function IsFill(const AClassChain: TArray<string>; const AFillClasses: string): Boolean;
     /// <summary>„L T R B“ mit „-“ für fehlende Seiten.</summary>
     function Text(AAnchors: TAtlasAnchorSet): string;
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasAnchorItem }
 

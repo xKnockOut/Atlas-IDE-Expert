@@ -91,8 +91,6 @@ begin
   ATarget.IndexCacheMaxMb := ASource.IndexCacheMaxMb;
 end;
 
-{ architecture.grouping }
-
 const
   cSections: array[0..0] of TConfigurationSection = (
     (Section: 'index'; Read: ReadIndex; Take: TakeIndex)

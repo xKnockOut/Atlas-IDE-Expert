@@ -12,7 +12,7 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.SymbolPath.Model,
-  Atlas.Vcl.Results.PathChain,
+  Atlas.Vcl.Results.Internals.PathChain,
   Atlas.Vcl.Results.View;
 
 type

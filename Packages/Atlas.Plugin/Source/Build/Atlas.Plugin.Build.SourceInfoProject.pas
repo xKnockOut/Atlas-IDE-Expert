@@ -3,8 +3,8 @@
 /// Angaben zum Quelltextstand (build.sourceInfo, #2628) aus der atlas.json des Projekts, ohne IDE: Ein gesetzter
 /// Schlüssel im Objekt build.sourceInfo (enabled, file, versionKey, incrementBuild) überdeckt die persönliche
 /// Einstellung des Plugins für das Projekt; fehlt er, bleibt die persönliche. Der Server prüft die Datei
-/// (Atlas.Common.Configuration), das Plugin liest sie hier selbst. Kaputte Datei oder Schlüssel falschen Typs
-/// ändern nichts.
+/// (Atlas.Common.Configuration.Sections.Workflow), das Plugin liest sie hier selbst. Kaputte Datei oder Schlüssel
+/// falschen Typs ändern nichts.
 /// </remarks>
 unit Atlas.Plugin.Build.SourceInfoProject;
 

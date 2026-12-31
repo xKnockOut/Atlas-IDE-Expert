@@ -41,7 +41,7 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.UnitAliases,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Atlas.Common.Projects.UnitResolver,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex;

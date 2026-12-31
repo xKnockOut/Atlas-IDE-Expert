@@ -1,7 +1,7 @@
 ﻿/// <summary>Regel out-param-read: out-Parameter gelesen, bevor er gesetzt ist.</summary>
 /// <remarks>
 /// Regel out-param-read aus Rules.Internals.Builtin.Flow (#924): Ein out-Parameter wird gelesen, bevor die
-/// Routine ihn setzt; bei verwalteten Typen hat ihn der Aufrufer schon geleert. Korrektur: out -&amp;gt; var in der
+/// Routine ihn setzt; bei verwalteten Typen hat ihn der Aufrufer schon geleert. Korrektur: out -&gt; var in der
 /// Implementierung und in jeder Deklaration mit gleicher Parameterliste. Ruft die Routine eine Methode des Records
 /// auf dem Parameter auf (Dest.Init), legt sie ihn damit an: dann schweigt die Regel für ihn. Der Befund trägt seinen
 /// Weg (#3670): der Parameter, den der Aufruf nicht belegt, die Bedingungen und Schleifen bis zum Lesen, das Lesen.

@@ -115,7 +115,7 @@ type
     /// <summary>AThreshold liefert die Schwelle (im Hauptthread gelesen).</summary>
     constructor Create(const AThreshold: TFunc<Integer>);
     destructor Destroy; override;
-    /// <summary>Zeitpunkt in ms (monoton) für ALoadedAt.</summary>
+    /// <summary>Zeitpunkt in ms (monoton), etwa für Startzeit und Ladezeit der Packages.</summary>
     class function Timestamp: Int64; static;
     /// <summary>Im Hauptthread bei Beginn (True) und Ende (False) eines Compiles der IDE.</summary>
     procedure SetCompiling(AOn: Boolean);

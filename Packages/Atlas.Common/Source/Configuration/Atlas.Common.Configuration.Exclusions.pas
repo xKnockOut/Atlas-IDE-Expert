@@ -1,4 +1,4 @@
-﻿/// <summary>Ausschlussmuster der Konfiguration („exclude“, „indexExclude“) auf einen Pfad anwenden.</summary>
+﻿/// <summary>Ausschlussmuster der Konfiguration („exclude“, „index.exclude“) auf einen Pfad anwenden.</summary>
 unit Atlas.Common.Configuration.Exclusions;
 
 interface

@@ -4,8 +4,7 @@
 /// Teil der Komposition des Moduls KI-Assistenten, der Adapter erzeugt: HTTP für
 /// die KI-Anbieter (#1922; Schlüssel und Proben in Atlas.IDE.Assistants.Shell.AiKeys),
 /// die Anbieter der IDE über ToolsAPI.AI als Quelle für einfache Aufgaben (#2744) und
-/// den Eintrag „Atlas (…)“ bei Smart CodeInsight der IDE (#2745).
-/// Nur Atlas.IDE.Assistants.Shell.Composition bindet diese Unit ein.</remarks>
+/// den Eintrag „Atlas (…)“ bei Smart CodeInsight der IDE (#2745).</remarks>
 unit Atlas.IDE.Assistants.Shell.HostAdapters;
 
 interface

@@ -35,8 +35,6 @@ uses
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.PureRoutines,
-  Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,

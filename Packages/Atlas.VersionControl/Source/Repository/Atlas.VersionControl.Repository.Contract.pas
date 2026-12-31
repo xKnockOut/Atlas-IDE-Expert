@@ -507,8 +507,8 @@ type
   /// außer Kind, WorkingCopy und ChangeMarker startet einen Prozess: nur aus einem Hintergrund-Thread
   /// aufrufen. Implementierungen sind zustandslos und dürfen aus mehreren Threads benutzt werden.</summary>
   IAtlasVersionControl = interface
-    /// <summary>Art der Umsetzung: Git, Svn oder None (leere Umsetzung). Startet keinen Prozess.</summary>
     ['{9A2E4C61-7D3B-4F58-8E19-C4B6A0D2F713}']
+    /// <summary>Art der Umsetzung: Git, Svn oder None (leere Umsetzung). Startet keinen Prozess.</summary>
     function Kind: TAtlasVcsKind;
     /// <summary>Arbeitskopie mit Wurzelordner und Art.</summary>
     function WorkingCopy: TAtlasVcsWorkingCopy;
@@ -577,9 +577,9 @@ type
   /// liefert ihr Outcome. Ob lokale Änderungen das Holen sperren, entscheidet der Aufrufer vorher. Spricht mit
   /// dem Server und startet einen Prozess: nur aus einem Hintergrund-Thread aufrufen, mit Zeitlimit.</summary>
   IAtlasVcsUpdate = interface
+    ['{8AFD73A9-6F83-48FE-B1B8-4B4D0E96D7E8}']
     /// <summary>Holt den Stand des Servers (Git wie pull --ff-only, SVN update); Outcome der leeren Umsetzung ohne
     /// Arbeitskopie.</summary>
-    ['{8AFD73A9-6F83-48FE-B1B8-4B4D0E96D7E8}']
     function Pull: TAtlasVcsOutcome;
   end;
 
@@ -679,8 +679,8 @@ type
 
   /// <summary>Git-Submodule (#1292): Ausgabe von git submodule status --recursive (ohne Server).</summary>
   IAtlasVcsSubmodules = interface
-    /// <summary>Ausgabe von git submodule status --recursive als Text in AText; '' bei einem Fehler.</summary>
     ['{2D6A9C47-E1B8-4F35-8C0D-7A4E5B3F9162}']
+    /// <summary>Ausgabe von git submodule status --recursive als Text in AText; '' bei einem Fehler.</summary>
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
   end;
 
@@ -794,9 +794,6 @@ type
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
   end;
-
-  /// <summary>Fehler beim Lesen einer Ausgabe; die Umsetzungen machen daraus Outcome Failed.</summary>
-  EAtlasVcsParse = class(Exception);
 
 /// <summary>Name für Meldungen: "Git", "SVN" oder "".</summary>
 function AtlasVcsKindName(AKind: TAtlasVcsKind): string;
@@ -935,7 +932,7 @@ type
     class function Classic: TAtlasVcsGitBranchOptions; static;
     /// <summary>Aus den Werten der Einstellungen ("remote"/"local"/"current", "later"/"now",
     /// "carry"/"stash"/"ask"); Unbekanntes gilt als Vorgabe des Schemas (remote, later, carry), ein leerer
-    /// Ordner als DefaultWorktreeFolder.</summary>
+    /// Ordner als cDefaultWorktreeFolder.</summary>
     class function FromSettings(const ABase, APush, AUncommitted: string; AWorktree: Boolean;
       const AWorktreeFolder: string): TAtlasVcsGitBranchOptions; static;
   end;

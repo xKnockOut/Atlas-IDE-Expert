@@ -4,7 +4,7 @@
 /// beheben“ und ✕. Die drei Zahlen der Arten sind Knöpfe (Fenster „Atlas-Prüfung“ mit dieser Art), der Rest ist Text.
 /// Arten ohne Befunde fehlen, die Zahlen des Servers erst, wenn sie bekannt und nicht null sind. Gezeichnet wie die
 /// übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
-/// Atlas.ToolsApi.Problems.SummaryBarHost.</remarks>
+/// Atlas.ToolsApi.Problems.Internals.SummaryBarHost.</remarks>
 unit Atlas.Vcl.Problems.SummaryBar;
 
 interface

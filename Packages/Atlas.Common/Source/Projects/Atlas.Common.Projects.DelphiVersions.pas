@@ -55,6 +55,7 @@ type
 implementation
 
 uses
+  Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

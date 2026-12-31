@@ -126,8 +126,7 @@ type
     /// <summary>Liest den gespeicherten Fingerabdruck zu AKey aus dem Index-Cache; False, wenn keiner da ist oder die
     /// Datei nicht lesbar ist.</summary>
     function ReadState(const AKey: string; out AState: TBuildFingerprint): Boolean;
-    /// <summary>Schreibt den Fingerabdruck zu AKey in den Index-Cache; Schreibfehler werden protokolliert, nicht
-    /// ausgelöst.</summary>
+    /// <summary>Schreibt den Fingerabdruck zu AKey in den Index-Cache; Schreibfehler werden übergangen.</summary>
     procedure WriteState(const AKey: string; const AState: TBuildFingerprint);
     /// <summary>Schreibt den Plan (scope, betroffene Units, Änderungen) in AAnswer.</summary>
     procedure Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
@@ -555,7 +554,8 @@ begin
   end;
 end;
 
-/// <summary>Die Datei aus AFiles mit dem Pfad APath (ohne Groß-/Kleinschreibung); False und leer ohne Treffer.</summary>
+/// <summary>Die Datei aus AFiles mit dem Pfad APath (ohne Groß-/Kleinschreibung); False und leer ohne
+/// Treffer.</summary>
 function FileByPath(const AFiles: TArray<TFingerprintFile>; const APath: string; out AFile: TFingerprintFile): Boolean;
 var
   mFile: TFingerprintFile;

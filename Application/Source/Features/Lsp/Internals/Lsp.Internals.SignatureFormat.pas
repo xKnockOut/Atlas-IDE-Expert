@@ -1,14 +1,14 @@
 ﻿/// <summary>Platzhalter im Parameter-Hint (#451): ordnet bei Formatroutinen jedem Platzhalter des Formatstrings sein
 /// Argument zu, aus den Tokens des noch offenen Aufrufs.</summary>
 /// <remarks>
-/// Platzhalter im Parameter-Hint (#451): Bei Format und den übrigen Formatroutinen (Pascal.FormatRoutines) ordnet
-/// der Server jedem Platzhalter des Formatstrings sein Argument in der Liste [...] zu. Grundlage sind die Tokens
-/// des Aufrufs, nicht der Syntaxbaum: Beim Tippen ist der Aufruf noch offen.
+/// Platzhalter im Parameter-Hint (#451): Bei Format und den übrigen Formatroutinen
+/// (Atlas.Common.Pascal.FormatRoutines) ordnet der Server jedem Platzhalter des Formatstrings sein Argument in der
+/// Liste [...] zu. Grundlage sind die Tokens des Aufrufs, nicht der Syntaxbaum: Beim Tippen ist der Aufruf noch offen.
 /// - Der Formatstring muss bekannt sein: Literal, Verkettung aus Literalen oder eine Konstante (Wert aus ihrer
 ///   Signatur). Nur beim Literal im Aufruf hat jeder Platzhalter seine Lage im Dokument (Range), sonst Line -1.
 /// - Die Liste wird ab "[" bis zum passenden "]" gelesen, auch hinter dem Cursor; ohne "]" bis zum Ende des
 ///   Aufrufs bzw. der Anweisung. Leere Einträge (gerade getippt) zählen nicht als Argument.
-/// - Indexangaben (%0:s) und "*" für Breite bzw. Genauigkeit zerlegt Pascal.FormatStrings wie FormatBuf.
+/// - Indexangaben (%0:s) und "*" für Breite bzw. Genauigkeit zerlegt Atlas.Common.Pascal.FormatStrings wie FormatBuf.
 /// - Problem: ungültiger Platzhalter, mehr Argumente als der Formatstring braucht, oder ein offensichtlicher
 ///   Typkonflikt mit einem Literal (%d und 'Text', %s und 5, %d und True); dieselbe Tabelle wie format-args.
 /// Die Texte baut das Plugin (Deutsch und Englisch); der Server liefert nur Zahlen und Typbuchstaben.</remarks>
@@ -199,7 +199,7 @@ begin
   end;
 end;
 
-/// <summary>Gehört AToken noch zum Literal mText? Literale wie 'a'#13'b' sind mehrere Tokens; ein Vorzeichen
+/// <summary>Gehört AToken noch zum Literal AText? Literale wie 'a'#13'b' sind mehrere Tokens; ein Vorzeichen
 /// nur vorn; alles andere ist ein Ausdruck.</summary>
 function ExtendsLiteral(const AToken: TPascalToken; const AText: string): Boolean;
 begin

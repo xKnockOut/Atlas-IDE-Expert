@@ -5,8 +5,8 @@
 ///   Betrag (px): [30 ]
 ///   [x] Am Raster des Designers einrasten
 ///                                       [OK] [Abbrechen]
-/// Enter bestätigt, Esc verwirft. Den Betrag begrenzt und rechnet
-/// TAtlasInsertSpace in der IDE-Schicht.</remarks>
+/// Enter bestätigt, Esc verwirft. Der Dialog begrenzt den Betrag auf
+/// 0 bis cMaxAmount; Einrasten und Verschieben rechnet IAtlasInsertSpace.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.SpaceDialog;
 
 interface

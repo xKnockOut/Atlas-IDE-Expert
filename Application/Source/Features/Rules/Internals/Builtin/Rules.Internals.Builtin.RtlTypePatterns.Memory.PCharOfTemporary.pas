@@ -1,6 +1,8 @@
 ﻿/// <summary>Regel pchar-of-temporary: PChar auf einen temporären String.</summary>
 /// <remarks>
-/// Regel p-char-of-temporary aus Rules.Internals.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// PChar(S + '.bak'), PChar(IntToStr(N)) … in einer Variablen, einem Feld oder Result gemerkt bzw. an PostMessage
+/// übergeben (#923): Der temporäre String ist nach der Anweisung weg.
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Memory.PCharOfTemporary;
 
@@ -23,7 +25,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
@@ -34,7 +35,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Rules.Internals.Derived,
-  Rules.Internals.ManagedTypes,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Text.Lines,

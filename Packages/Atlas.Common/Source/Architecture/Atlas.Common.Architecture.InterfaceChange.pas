@@ -60,7 +60,8 @@ type
   TInterfaceChangeCost = record
     /// <summary>Geänderte Dateien, deren interface-Teil sich geändert hat und die der Graph kennt.</summary>
     Files: TArray<string>;
-    /// <summary>Units, die neu übersetzt werden (vereinigt, ohne die geänderten selbst).</summary>
+    /// <summary>Units, die neu übersetzt werden (vereinigt; eine geänderte nur, wenn eine andere geänderte sie
+    /// auslöst).</summary>
     RecompileCount: Integer;
     /// <summary>Die ersten davon nach Name.</summary>
     Units: TArray<string>;

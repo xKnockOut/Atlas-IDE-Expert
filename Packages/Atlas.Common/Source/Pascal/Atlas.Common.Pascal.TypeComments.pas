@@ -56,8 +56,7 @@ type
     /// </summary>
     class function Header(AStyle: TTypeCommentStyle; const ATypeName, ASummary: string;
       ALineLength: Integer): TArray<string>; static;
-    /// <summary>Erste Zeile der &lt;summary&gt; im Doku-Kommentar über ATypeLine (/// oder {** **}); '' ohne.
-    /// </summary>
+    /// <summary>Erste Zeile der &lt;summary&gt; im Doku-Kommentar über ATypeLine (nur ///-Zeilen); '' ohne.</summary>
     class function SummaryAbove(const ALines: TArray<string>; ATypeLine: Integer): string; static;
     /// <summary>Ersetzt AOld durch ANew in einer Kopfzeile eines Typkommentars; False, wenn ALine keine ist.
     /// </summary>

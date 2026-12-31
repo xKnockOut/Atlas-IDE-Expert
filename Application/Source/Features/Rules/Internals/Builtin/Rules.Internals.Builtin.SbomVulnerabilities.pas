@@ -115,4 +115,7 @@ begin
   ARegistry.Register(TComponentKnownVulnerabilityRule.Create);
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.SbomVulnerabilities', cTexts);
+
 end.

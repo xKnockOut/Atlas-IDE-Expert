@@ -23,7 +23,7 @@
 ///   bis zum nächsten Stand meldet niemand neu an.
 /// - TAtlasLinePainting weiß, ob der Zeichner der Befunde gerade zeichnet: Dann
 ///   darf Atlas die Zeilentabelle der IDE nicht ändern (#4380). Die Anmeldungen
-///   bei der IDE führt Atlas.ToolsApi.EditorLines.Follower.
+///   bei der IDE führt Atlas.ToolsApi.EditorLines.Internals.Follower.
 /// Der Server bleibt die Quelle: Die Zuordnung überbrückt nur die Zeit, bis der
 /// Kanal einen neuen Stand hat.
 /// Alle Zeilen 0-basiert. Nur im Hauptthread verwenden.

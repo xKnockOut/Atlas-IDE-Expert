@@ -98,7 +98,7 @@ const
   // Zeilen, hinter die eine Anweisung gehört: Davor stünde sie außerhalb des Rumpfs oder zerrisse if/else.
   cOpenerWords: array[0..5] of string = ('begin', 'else', 'then', 'do', 'repeat', 'try');
 
-/// <summary>True, wenn ALine (ohne Einrückung) mit einem Wort aus OpenerWords beginnt.</summary>
+/// <summary>True, wenn ALine (ohne Einrückung) mit einem Wort aus cOpenerWords beginnt.</summary>
 function StartsWithOpener(const ALine: string): Boolean;
 var
   mTrimmed, mWord: string;

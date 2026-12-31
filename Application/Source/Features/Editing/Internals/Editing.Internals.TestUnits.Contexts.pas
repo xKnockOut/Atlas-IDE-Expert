@@ -44,6 +44,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.Reads,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Contract,
   Atlas.Common.Testing.TestUnits.Settings,

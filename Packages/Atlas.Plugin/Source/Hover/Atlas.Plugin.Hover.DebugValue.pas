@@ -9,17 +9,9 @@
 ///     Klammer im Index, damit die Auswertung nie etwas im Programm ausführt.
 ///     Mit AAllowCalls gehören Aufrufe dazu (FKunden.FieldByName('Name').AsString,
 ///     #3110); ausgewertet wird so ein Ausdruck nur mit erlaubten Nebenwirkungen.
-///   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.IDE.Editor.Hover.Contract.
-///     DebugValue): ausstehend (der Debugger antwortet
-///     verzögert, Win64/LLDB), Wert, Fehler. Fehler zeigt der Tooltip nur mit
-///     Erklärung (#840, Note): „‹kein Zugriff›“, Ursache, Herkunft des
-///     Schalters, geprüfte Punkte und Korrekturen als Verweise. Die Erklärung
-///     setzt die Debug-Schicht; hier stehen nur die fertigen Texte.
-///   - Lange Werte werden für den Tooltip gekürzt.
-///   - Aufklappen und Änderungen (#895): Rows sind die sichtbaren Zeilen des
-///     aufgeklappten Werts in Anzeigereihenfolge (Tiefe, Name, Wert, alter Wert),
-///     OldText der Wert beim vorigen Halt, wenn er sich geändert hat. Beides
-///     setzt die Debug-Schicht; der Tooltip zeichnet nur.
+///   - Lange Werte werden für den Tooltip gekürzt (Shorten).
+/// Zustand, Erklärung und Zeilen des Werts stehen in TAtlasDebugValue
+/// (Atlas.Plugin.Hover.Contract.DebugValue).
 /// </remarks>
 unit Atlas.Plugin.Hover.DebugValue;
 

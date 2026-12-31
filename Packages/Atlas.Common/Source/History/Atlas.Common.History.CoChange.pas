@@ -14,7 +14,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Output,
-  Atlas.Common.History.CoChange.Settings;
+  Atlas.Common.History.Internals.CoChange.Settings;
 
 type
   /// <summary>Eine geänderte Datei, der Begleitänderungen fehlen.</summary>

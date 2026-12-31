@@ -109,7 +109,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.ExitPoints,
   Atlas.Common.Semantics.Hierarchies,
-  Atlas.Common.Semantics.KnownRaises,
+  Atlas.Common.Pascal.KnownRaises,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Text.Names;
 

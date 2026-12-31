@@ -7,9 +7,7 @@ unit Rules.Internals.Builtin.Expressions.NullCompare;
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Internals.Builtin.Expressions.DuplicateConditions;
+  Rules.Contract;
 
 const
   cNullCompareRuleId = 'null-compare';
@@ -28,7 +26,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,

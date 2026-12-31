@@ -25,10 +25,6 @@ uses
   Rules.Internals.Ownership;
 
 type
-  /// <summary>Text der Datei (geöffnet vor Platte) und Umfeld der Prüfregeln zu AUri; False ohne Text.</summary>
-  TRuleOwnershipInput = reference to function(const AUri: string; out AText: string;
-    out ARules: TRuleCheckContext): Boolean;
-
   TRuleOwnershipReport = class(TInterfacedObject, IRuleOwnershipReport)
   private
     FInput: TRuleOwnershipInput;

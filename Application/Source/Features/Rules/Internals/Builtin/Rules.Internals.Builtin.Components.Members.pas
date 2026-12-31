@@ -45,7 +45,6 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Rules.Internals.Builtin.Inheritance,
   Atlas.Text.Lines,
   Rules.Internals.Builtin.Components.Model,
   Atlas.Common.Localization.Texts,

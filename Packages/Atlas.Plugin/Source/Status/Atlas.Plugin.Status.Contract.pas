@@ -2,8 +2,8 @@
 /// Tools API.</summary>
 /// <remarks>
 /// Schnittstelle des Atlas-Statusfelds (#591), ohne VCL und Open Tools API:
-/// Jede Funktion, die etwas in der Statusleiste zeigen will (Server, Index,
-/// Datei, später Fehlerzähler #509, Compilerprüfung #548 …), meldet eine Zeile
+/// Jede Funktion, die etwas in der Statusleiste zeigen will (Server,
+/// Version, Index, Datei …), meldet eine Zeile
 /// als IAtlasStatusItem bei IAtlasStatusRegistry an und ruft Changed, wenn
 /// sich ihr Inhalt ändert. Das Feld in der Statusleiste und das Fenster beim
 /// Klick lesen nur die Registry; neue Zeilen brauchen keine Änderung an der

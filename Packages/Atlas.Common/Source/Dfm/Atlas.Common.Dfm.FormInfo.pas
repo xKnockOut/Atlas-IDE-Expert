@@ -4,7 +4,7 @@
 /// In der Formulardatei gesetzte Werte einer Komponente (#126), gemeinsam für
 /// den Hover über ein Formularfeld und das MCP-Werkzeug get_dfm_info (#48).
 /// Binärdaten erscheinen als "Bild, n Bytes" bzw. "Binärdaten, n Bytes",
-/// lange Listen werden nach MaxListLines Zeilen gekürzt. Nur die eigene
+/// lange Listen werden nach cMaxListLines Zeilen gekürzt. Nur die eigene
 /// Formulardatei: Werte aus Vorfahr-Formularen kennzeichnet Atlas nicht (#115
 /// nicht geplant).</remarks>
 unit Atlas.Common.Dfm.FormInfo;

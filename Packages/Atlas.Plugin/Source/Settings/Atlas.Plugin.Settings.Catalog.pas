@@ -128,7 +128,7 @@ type
     /// <summary>Einen Schlüssel aus atlas.schema.json als globalen Eintrag anhängen; AParent ist das umgebende Objekt
     /// oder nil.</summary>
     procedure AddServerEntry(const AKey: string; ASchema, AParent: TJSONObject);
-    /// <summary>Den Pfad APath als Projektschlüssel von atlas.json merken (Liste für IsProjectPath).</summary>
+    /// <summary>ProjectPath des Eintrags AIndex auf APath setzen, wenn er noch keinen hat.</summary>
     procedure SetProjectPath(AIndex: Integer; const APath: string);
     /// <summary>Ein Schlüssel aus atlas.schema.json nach seinem x-scope einordnen.</summary>
     procedure AddServerKey(const AKey, AScope: string; ASchema, AParent: TJSONObject);

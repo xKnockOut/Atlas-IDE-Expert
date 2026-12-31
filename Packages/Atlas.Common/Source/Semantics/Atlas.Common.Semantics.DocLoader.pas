@@ -4,8 +4,8 @@
 /// Deklaration, &lt;inheritdoc/&gt; über Vorfahren, Interfaces oder cref, und bei
 /// Methoden eines Typs die Doku über dem Rumpf. Ohne Doku an der Deklaration ist
 /// sie die Doku (BodyFile, BodyLine gesetzt), sonst die Anmerkung zur Umsetzung.
-/// Gemeinsam für Hover, Parameterhilfe, Detailpanel (Lsp) und get_declaration
-/// (Mcp). Jede Datei wird je Loader nur einmal gelesen und geparst.</remarks>
+/// Gemeinsam für Hover, Parameterhilfe, Detailpanel und Doku-Browser (Lsp), get_declaration
+/// (Mcp) und die Prüfregel zu inheritdoc. Jede Datei wird je Loader nur einmal gelesen und geparst.</remarks>
 unit Atlas.Common.Semantics.DocLoader;
 
 interface

@@ -76,7 +76,7 @@ type
     /// <summary>Eine Trace-Zeile ohne Zugangsdaten, sonst unverändert; Zeilen ohne JSON bleiben, wie sie sind.
     /// </summary>
     class function SecretFreeTraceLine(const ALine: string): string; static;
-    /// <summary>Werte unter Schlüsseln für Zugangsdaten in AValue durch SecretLabel ersetzen; mit AAll auch jeden
+    /// <summary>Werte unter Schlüsseln für Zugangsdaten in AValue durch cSecretLabel ersetzen; mit AAll auch jeden
     /// anderen Text außer "jsonrpc" und "method" durch &lt;wert&gt;.</summary>
     class procedure Scrub(AValue: TJSONValue; AAll: Boolean); static;
     /// <summary>Ist AKey ein Schlüssel für Zugangsdaten (token, password, secret, apiKey, credential …)?</summary>
@@ -136,7 +136,7 @@ begin
   Result.AddPair('files', mFiles);
 end;
 
-/// <summary>Text, aber keine Zahl: TJSONNumber erbt von TJSONString.</summary>
+/// <summary>Text, aber keine Zahl: TJSONNumber erbt bis Delphi 12 und unter FPC von TJSONString.</summary>
 function IsText(AValue: TJSONValue): Boolean;
 begin
   Result := (AValue is TJSONString) and not (AValue is TJSONNumber);

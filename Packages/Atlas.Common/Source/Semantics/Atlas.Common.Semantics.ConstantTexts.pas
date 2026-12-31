@@ -97,7 +97,7 @@ uses
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Semantics.ConstantValues,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Pascal.OrdinalConstants;
 
 const
   cSingleDigits = 7;

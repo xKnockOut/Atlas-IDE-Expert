@@ -1,7 +1,7 @@
 ﻿/// <summary>Reicht das Abbruchsignal einer JSON-RPC-Anfrage an den Parser weiter.</summary>
 /// <remarks>
-/// Reicht das Abbruchsignal einer JSON-RPC-Anfrage an den Parser weiter, damit
-/// abgebrochene oder zu lange Anfragen nicht bis zum Ende parsen.</remarks>
+/// Damit parsen abgebrochene oder zu lange Anfragen nicht bis zum Ende. Die Unit liegt in Semantics, weil das
+/// Feature Pascal JsonRpc nicht kennt.</remarks>
 unit Atlas.Common.Semantics.RequestCancellation;
 
 interface

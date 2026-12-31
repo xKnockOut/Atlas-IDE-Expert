@@ -27,6 +27,8 @@ type
       const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
     /// <inheritdoc/>
     function AncestorOf(const AUnitText, AClassName: string): string;
+    /// <inheritdoc/>
+    function Remember(const AQuery: string; const AHistory: TArray<string>; AMax: Integer): TArray<string>;
   end;
 
 implementation
@@ -491,6 +493,21 @@ begin
       Exit;
     end;
   until False;
+end;
+
+function TAtlasPropertySearch.Remember(const AQuery: string; const AHistory: TArray<string>;
+  AMax: Integer): TArray<string>;
+var
+  mEntry: string;
+begin
+  Result := [AQuery];
+  for mEntry in AHistory do
+  begin
+    if (Length(Result) < AMax) and not SameText(mEntry, AQuery) then
+    begin
+      Result := Result + [mEntry];
+    end;
+  end;
 end;
 
 end.

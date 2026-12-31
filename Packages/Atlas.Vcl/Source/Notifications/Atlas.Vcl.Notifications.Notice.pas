@@ -6,7 +6,7 @@
 /// (gedämpft, auch mehrzeilig) und einer Zeile Aktionen als Links, getrennt
 /// durch „ · “. Links davon steht auf Wunsch ein kleines Bild (Picture). Es
 /// nimmt dem Editor nie den Fokus (TAtlasPopupWindow) und
-/// verschwindet nach VisibleMs von selbst, solange die Maus nicht darüber
+/// verschwindet nach cVisibleMs von selbst, solange die Maus nicht darüber
 /// steht; „×“ schließt sofort. Ein Klick auf eine Aktion schließt den Hinweis
 /// und meldet ihre Nummer an OnAction. Die Benachrichtigungszentrale (#601)
 /// bleibt der Ort zum Nachlesen; dieser Hinweis ist ihre eigene Einblendung
@@ -77,9 +77,11 @@ type
     procedure Dismiss;
     /// <summary>Wie ein Klick auf Aktion AIndex; außerhalb der Aktionen ohne Wirkung.</summary>
     procedure ClickAction(AIndex: Integer);
-    /// <summary>Fläche der Aktion AIndex im Fenster; leer, wenn es sie nicht gibt.</summary>
+    /// <summary>Fläche der Aktion AIndex im Fenster (für Tests); leer, wenn es sie nicht gibt.</summary>
+    [TestSeam]
     function ActionRect(AIndex: Integer): TRect;
-    /// <summary>Fläche des „×“ im Fenster (Client); leer, solange nichts gezeigt wurde.</summary>
+    /// <summary>Fläche des „×“ im Fenster (Client; für Tests); leer, solange nichts gezeigt wurde.</summary>
+    [TestSeam]
     function CloseRect: TRect;
     /// <summary>Lage für AWidth × AHeight unten rechts in AArea mit AMargin Abstand, ganz in AWorkArea.</summary>
     class function PlaceCorner(const AArea: TRect; AWidth, AHeight, AMargin: Integer;

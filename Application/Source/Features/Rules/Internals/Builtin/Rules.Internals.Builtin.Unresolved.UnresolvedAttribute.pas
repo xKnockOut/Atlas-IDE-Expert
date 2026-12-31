@@ -27,9 +27,9 @@ type
 implementation
 
 uses
+  Rules.Internals.IncludeConfidence,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Internals.Derived,
   System.SysUtils,
@@ -39,7 +39,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Unresolved.Shared,
   System.Generics.Collections;

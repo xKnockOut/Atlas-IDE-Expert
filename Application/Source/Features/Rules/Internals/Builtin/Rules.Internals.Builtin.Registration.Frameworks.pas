@@ -1,7 +1,8 @@
 ﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Bibliotheken und Plattform.</summary>
 /// <remarks>
 /// Anmeldung der eingebauten Prüfregeln für Bibliotheken und Plattform (RTL, Listen, Exceptions,
-/// Threads, Komponenten, Formulare, Datenbank, Dateien, Sicherheit, Open Tools API, Packages, Tests).
+/// Threads, Komponenten, Formulare, Datenbank, Dateien, Sicherheit, Open Tools API, Packages, Projektdateien und
+/// -einstellungen, SBOM, Tests).
 /// Rules.Internals.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit
 /// keine Unit zu viele Units einbindet (metric-uses-count).
 /// </remarks>

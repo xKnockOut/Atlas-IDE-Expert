@@ -19,7 +19,8 @@
 ///                                  Record mit einem Feld seines eigenen Typs
 ///                                  (Cm.E2086)
 ///
-/// Erkennung und Korrekturen liefert TForwardDeclarations (Editing). Mit
+/// Erkennung und Korrekturen liefert TForwardDeclarations
+/// (Rules.Internals.ForwardDeclarations). Mit
 /// refactoring.forwardDeclaration aus schweigen die ersten beiden Regeln.
 ///
 /// unsatisfied-forward liest nur den Syntaxbaum; Methoden prüft
@@ -82,7 +83,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.ConditionalBranches,
-  Atlas.Common.Pascal.ForwardDeclarations,
+  Rules.Internals.ForwardDeclarations,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,

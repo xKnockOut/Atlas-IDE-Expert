@@ -166,6 +166,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Names,
   Mcp.Contract.Errors;
 
 {$SCOPEDENUMS ON}

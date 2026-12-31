@@ -69,7 +69,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.TypedScope,
   Rules.Internals.Trees,

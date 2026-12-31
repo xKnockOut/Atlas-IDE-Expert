@@ -20,8 +20,9 @@
 /// des Projekts. Unsichere Kanten (Zeiger, absolute, Move, FillChar, Adressen) sind markiert. Gleiche Stellen
 /// (Art, Ausdruck, Quellen) werden zu einem Knoten mit mehreren Fundorten zusammengefasst.
 ///
-/// Aufbau: Typen in .Types (hier als Aliase), Hilfen am Baum in .Syntax, Dateien des Laufs in .Files; der Lauf
-/// ist die Klassenkette .Base (Auflösen, Sammeln) → .Sources (Woher) → .Targets (Wohin, TDataFlowRun).</remarks>
+/// Aufbau (Units unter Lsp.Internals.DataFlow): Typen in .Types (hier als Aliase), Hilfen am Baum in .Syntax,
+/// Dateien des Laufs in .Files; der Lauf ist die Klassenkette .Base (Auflösen, Sammeln) → .Sources (Woher) → .Targets
+/// (Wohin, TDataFlowRun).</remarks>
 unit Lsp.Adapters.DataFlow;
 
 interface

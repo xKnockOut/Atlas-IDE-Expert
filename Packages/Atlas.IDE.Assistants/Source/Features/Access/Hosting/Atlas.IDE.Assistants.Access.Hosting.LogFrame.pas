@@ -25,7 +25,8 @@ uses
   Vcl.Forms,
   Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Contract.Log,
-  Atlas.IDE.Assistants.Access.Hosting.LogModel;
+  Atlas.IDE.Assistants.Access.Hosting.LogModel,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasLogEntryProc = reference to procedure(const AEntry: TAtlasAssistantsLogEntry);
@@ -124,15 +125,18 @@ type
     procedure SetRevertState(ABlock: TAtlasLogRevertBlock);
     /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
     function TrySelected(out AEntry: TAtlasAssistantsLogEntry): Boolean;
-    /// <summary>Liste der Einträge.</summary>
+    /// <summary>Liste der Einträge (für Tests).</summary>
+    [TestSeam]
     property List: TListView read FList;
-    /// <summary>Kopfzeile.</summary>
+    /// <summary>Kopfzeile (für Tests).</summary>
+    [TestSeam]
     property Header: TLabel read FHeader;
     /// <summary>Hinweis unter den Knöpfen.</summary>
     property Note: TLabel read FNote;
     /// <summary>Knopf AButton.</summary>
     property Buttons[AButton: TAtlasLogButton]: TButton read GetButton;
-    /// <summary>Filter je Assistent (#2616).</summary>
+    /// <summary>Filter je Assistent (#2616; für Tests).</summary>
+    [TestSeam]
     property AssistantBox: TAtlasLogAssistantBox read FAssistantBox;
     /// <summary>Eintrag öffnen (Doppelklick, Eingabetaste).</summary>
     property OnOpen: TAtlasLogEntryProc read FEvents.Open write FEvents.Open;

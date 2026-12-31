@@ -48,6 +48,12 @@ type
     /// <inheritdoc/>
     function ParseSources(const AText: string): TArray<TAtlasNameSource>;
     /// <inheritdoc/>
+    function ParseUmlauts(const AText: string): TAtlasUmlautRule;
+    /// <inheritdoc/>
+    function CanRename(const AOldName, ANewName: string): Boolean;
+    /// <inheritdoc/>
+    function Reversed(const APairs: TArray<TAtlasNamePair>): TArray<TAtlasNamePair>;
+    /// <inheritdoc/>
     function LabelFor(const AName, AParent: string; const ABounds: TRect;
       const ALabels: TArray<TAtlasNameLabel>): string;
     /// <inheritdoc/>
@@ -77,6 +83,7 @@ type
 
 const
   cPrefixLength = 3;
+  cUmlautRemove = 'remove';
   cDefaultPrefixes: array[0..55] of TPrefixEntry = (
     (ClassName: 'TButton'; Prefix: 'btn'), (ClassName: 'TBitBtn'; Prefix: 'btn'),
     (ClassName: 'TSpeedButton'; Prefix: 'btn'), (ClassName: 'TToolButton'; Prefix: 'tbt'),
@@ -303,6 +310,33 @@ begin
         Result := Result + [mSource];
       end;
     end;
+  end;
+end;
+
+function TAtlasNameSuggest.ParseUmlauts(const AText: string): TAtlasUmlautRule;
+begin
+  Result := TAtlasUmlautRule.Replace;
+  if SameText(AText, cUmlautRemove) then
+  begin
+    Result := TAtlasUmlautRule.Remove;
+  end;
+end;
+
+function TAtlasNameSuggest.CanRename(const AOldName, ANewName: string): Boolean;
+begin
+  Result := IsValidIdent(ANewName) and not SameText(ANewName, AOldName);
+end;
+
+function TAtlasNameSuggest.Reversed(const APairs: TArray<TAtlasNamePair>): TArray<TAtlasNamePair>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(APairs));
+  for mIndex := 0 to High(APairs) do
+  begin
+    Result[mIndex].OldName := APairs[mIndex].NewName;
+    Result[mIndex].NewName := APairs[mIndex].OldName;
   end;
 end;
 

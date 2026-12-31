@@ -104,7 +104,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.ExtractClass.Shared;
 
 constructor TClassExtractionChecks.Create(ALayout: TClassLayout; const ARequest: TExtractClassRequest);

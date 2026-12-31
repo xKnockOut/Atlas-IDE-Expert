@@ -1,14 +1,11 @@
-﻿/// <summary>Typ- und Aufrufhierarchie für die LSP-Anfragen.</summary>
+﻿/// <summary>Typ- und Aufrufhierarchie: Vorfahren und Nachfahren eines Typs, Aufrufer und Aufrufe einer
+/// Routine.</summary>
 /// <remarks>
-///   - textDocument/prepareTypeHierarchy, typeHierarchy/supertypes, typeHierarchy/subtypes:
-///     Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
-///   - textDocument/prepareCallHierarchy, callHierarchy/incomingCalls, callHierarchy/outgoingCalls:
-///     aufrufende Routinen über die Referenzsuche, aufgerufene Routinen über die Namensauflösung
+///   - Typen: Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
+///   - Routinen: aufrufende Routinen über die Referenzsuche, aufgerufene Routinen über die Namensauflösung
 ///     der Bezeichner im Rumpf.
-/// Eingehende Aufrufe tragen die Treffersicherheit der Referenzsuche (#1119):
-/// Je Aufrufer und Einstufung ein Eintrag mit atlasConfidence.
-/// Der Editor schickt das Element zurück; es wird über Datei, Name und Position der
-/// Deklaration wiedergefunden.</remarks>
+/// Eingehende Aufrufe tragen die Treffersicherheit der Referenzsuche (#1119): je Aufrufer und Einstufung ein
+/// Eintrag. Die Anfragen des LSP beantwortet Lsp.Adapters.Hierarchies.</remarks>
 unit Atlas.Common.Semantics.Hierarchies;
 
 interface
@@ -25,7 +22,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
 
@@ -70,53 +66,10 @@ type
       const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource; static;
   end;
 
-  THierarchies = class(TProjectFeature)
-  public const
-    cPrepareTypeMethod = 'textDocument/prepareTypeHierarchy';
-    cSupertypesMethod = 'typeHierarchy/supertypes';
-    cSubtypesMethod = 'typeHierarchy/subtypes';
-    cPrepareCallMethod = 'textDocument/prepareCallHierarchy';
-    cIncomingMethod = 'callHierarchy/incomingCalls';
-    cOutgoingMethod = 'callHierarchy/outgoingCalls';
-  private
-    FNamespaces: TArray<string>;
-    FSettingsFor: TReferenceSettingsProvider;
-    /// <summary>Element an der Stelle aus AParams (textDocument.uri, position): Routine bei ACall, sonst Typ. null bei
-    /// unbekanntem Dokument oder ohne Treffer; ungültige Parameter lösen EJsonRpcError aus.</summary>
-    function Prepare(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
-      ACall: Boolean): TJSONValue;
-    /// <summary>textDocument/prepareTypeHierarchy: Typ an der Stelle als Array mit einem Element oder null.</summary>
-    function HandlePrepareType(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>typeHierarchy/supertypes: direkte Vorfahren und Interfaces des Elements item.</summary>
-    function HandleSupertypes(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>typeHierarchy/subtypes: direkte Nachfahren des Elements item aus dem Index.</summary>
-    function HandleSubtypes(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>textDocument/prepareCallHierarchy: Routine an der Stelle als Array mit einem Element oder
-    /// null.</summary>
-    function HandlePrepareCall(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>callHierarchy/incomingCalls: Aufrufer des Elements item in den Projektdateien, nach den Einstellungen
-    /// references.* seiner Datei.</summary>
-    function HandleIncoming(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>callHierarchy/outgoingCalls: Aufrufe aus dem Rumpf des Elements item, mit Kennzeichnung von Interface-
-    /// und virtuellen Aufrufen.</summary>
-    function HandleOutgoing(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-  private
-    /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
-    /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
-    function GetNamespaces: TArray<string>;
-    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
-    procedure SetNamespaces(const AValue: TArray<string>);
+  /// <summary>Typ- und Aufrufhierarchie über Index und Namensauflösung; die Anfragen dazu beantwortet
+  /// Lsp.Adapters.Hierarchies.</summary>
+  THierarchies = class
   public
-    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
-    /// (nil: nur der Index).</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
-    /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider); overload;
-    /// <summary>Meldet die sechs Anfragen der Typ- und Aufrufhierarchie als nebenläufige Anfragen an ADispatcher
-    /// an.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Klasse, Interface, Record oder Objekt an APosition (bei Variablen deren Typ).</summary>
     class function TypeItemAt(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
       const APosition: TTextPosition; out AItem: THierarchyItem): Boolean; static;
@@ -188,41 +141,20 @@ type
       out AImplementations: Integer): TReferenceReason; static;
     /// <summary>TypeHierarchyItem bzw. CallHierarchyItem. Der Aufrufer übernimmt das Objekt.</summary>
     class function ItemToJson(const AItem: THierarchyItem): TJSONObject; static;
-    /// <summary>Liest ein TypeHierarchyItem bzw. CallHierarchyItem (name, uri, range, selectionRange, data); False,
-    /// wenn ein Pflichtfeld fehlt. Ohne gültige Symbolart gilt Routine.</summary>
-    class function ItemFromJson(const AValue: TJSONValue; out AItem: THierarchyItem): Boolean; static;
-    /// <summary>CallHierarchyIncomingCall[] (AKey 'from') bzw. OutgoingCall[] (AKey 'to').</summary>
-    class function CallsToJson(const ACalls: TArray<THierarchyCall>; const AKey: string): TJSONArray; static;
-    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
-    property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
-    /// <summary>Einstellungen references.* je Datei; nicht gesetzt: Vorgaben.</summary>
-    property SettingsFor: TReferenceSettingsProvider read FSettingsFor write FSettingsFor;
   end;
 
 implementation
 
 uses
-  Atlas.Common.Semantics.Namespaces,
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.RequestCancellation,
-  Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Implementations;
-
-type
-  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  THierarchiesText = (FieldItemMissingOrIncomplete, FieldsTextDocumentUriAndPosition);
-
-const
-  cTexts: array[THierarchiesText] of TAtlasText = (
-    (De: 'Feld "item" fehlt oder ist unvollständig'; En: 'Field "item" missing or incomplete'),
-    (De: 'Felder "textDocument.uri" und "position" fehlen'; En: 'Fields "textDocument.uri" and "position" missing'));
 
 type
   TIndexSymbolKinds = set of TIndexSymbolKind;
@@ -655,50 +587,6 @@ end;
 
 { THierarchies }
 
-constructor THierarchies.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
-begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
-end;
-
-constructor THierarchies.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
-begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
-end;
-
-function THierarchies.GetNamespaces: TArray<string>;
-begin
-  Result := TSharedNamespaces.Read(FNamespaces);
-end;
-
-procedure THierarchies.SetNamespaces(const AValue: TArray<string>);
-begin
-  TSharedNamespaces.Write(FNamespaces, AValue);
-end;
-
-function THierarchies.HandlePrepareType(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-begin
-  Result := Prepare(AParams, ACancellation, False);
-end;
-
-function THierarchies.HandlePrepareCall(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-begin
-  Result := Prepare(AParams, ACancellation, True);
-end;
-
-procedure THierarchies.Attach(ADispatcher: TJsonRpcDispatcher);
-begin
-  ADispatcher.RegisterConcurrentRequest(cPrepareTypeMethod, HandlePrepareType);
-  ADispatcher.RegisterConcurrentRequest(cSupertypesMethod, HandleSupertypes);
-  ADispatcher.RegisterConcurrentRequest(cSubtypesMethod, HandleSubtypes);
-  ADispatcher.RegisterConcurrentRequest(cPrepareCallMethod, HandlePrepareCall);
-  ADispatcher.RegisterConcurrentRequest(cIncomingMethod, HandleIncoming);
-  ADispatcher.RegisterConcurrentRequest(cOutgoingMethod, HandleOutgoing);
-end;
-
 class function THierarchies.TypeItemAt(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
   const APosition: TTextPosition; out AItem: THierarchyItem): Boolean;
 var
@@ -932,7 +820,7 @@ begin
   Result := OutgoingCalls(AResolver, nil, AItem, AReadText, ACancellation);
 end;
 
-/// <summary>Bezeichner ATokenIndex im Rumpf als Aufruf eintragen, wenn er eine Routine bezeichnet.</summary>
+/// <summary>Bezeichner AToken im Rumpf als Aufruf eintragen, wenn er eine Routine bezeichnet.</summary>
 procedure AddOutgoing(ACalls: TCallCollector; const ASource: THierarchyCallSource; ATree: TSyntaxTree;
   const AFileName: string; const AToken: TPascalToken);
 var
@@ -1080,221 +968,5 @@ begin
   mData.AddPair('symbolKind', TJSONNumber.Create(Ord(AItem.SymbolKind)));
   Result.AddPair('data', mData);
 end;
-
-function ItemsToJson(const AItems: TArray<THierarchyItem>): TJSONArray;
-var
-  mItem: THierarchyItem;
-begin
-  Result := TJSONArray.Create;
-  for mItem in AItems do
-  begin
-    Result.AddElement(THierarchies.ItemToJson(mItem));
-  end;
-end;
-
-function ReadItem(const AParams: TJSONValue): THierarchyItem;
-var
-  mValue: TJSONValue;
-begin
-  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<TJSONValue>('item', mValue) and
-    THierarchies.ItemFromJson(mValue, Result)) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[THierarchiesText.FieldItemMissingOrIncomplete].Text);
-  end;
-end;
-
-function NewResolver(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
-  const ANamespaces: TArray<string>): TNameResolver;
-begin
-  Result := TNameResolver.Create(AIndex, AEnsureUnit);
-  Result.Namespaces := ANamespaces;
-end;
-
-function THierarchies.Prepare(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
-  ACall: Boolean): TJSONValue;
-var
-  mCancellation: IPascalCancellation;
-  mUri: string;
-  mPositionValue: TJSONValue;
-  mDocument: ITextDocument;
-  mTree: TSyntaxTree;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-  mItem: THierarchyItem;
-  mFound: Boolean;
-begin
-  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri) and
-    TJSONObject(AParams).TryGetValue<TJSONValue>('position', mPositionValue)) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[THierarchiesText.FieldsTextDocumentUriAndPosition].Text);
-  end;
-  if not FStore.TryGet(mUri, mDocument) then
-  begin
-    Exit(TJSONNull.Create);
-  end;
-  mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
-  mTree := mShared.Tree;
-  ACancellation.ThrowIfCancellationRequested;
-  mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
-  try
-    if ACall then
-    begin
-      mFound := CallItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-        mItem);
-    end
-    else
-    begin
-      mFound := TypeItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-        mItem);
-    end;
-  finally
-    mResolver.Free;
-  end;
-  if not mFound then
-  begin
-    Exit(TJSONNull.Create);
-  end;
-  Result := TJSONArray.Create;
-  TJSONArray(Result).AddElement(ItemToJson(mItem));
-end;
-
-function THierarchies.HandleSupertypes(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mResolver: TNameResolver;
-begin
-  mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
-  try
-    Result := ItemsToJson(Supertypes(mResolver, ReadItem(AParams), FReadText));
-  finally
-    mResolver.Free;
-  end;
-end;
-
-function THierarchies.HandleSubtypes(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-begin
-  Result := ItemsToJson(Subtypes(FIndex, ReadItem(AParams)));
-end;
-
-function THierarchies.HandleIncoming(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mResolver: TNameResolver;
-  mFiles: TArray<string>;
-  mItem: THierarchyItem;
-  mSettings: TReferenceSettings;
-begin
-  if Assigned(FFiles) then
-  begin
-    mFiles := FFiles();
-  end
-  else
-  begin
-    mFiles := nil;
-  end;
-  mItem := ReadItem(AParams);
-  if Assigned(FSettingsFor) then
-  begin
-    mSettings := FSettingsFor(TDocumentUris.FromPath(mItem.FileName));
-  end
-  else
-  begin
-    mSettings := TReferenceSettings.Default;
-  end;
-  mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
-  try
-    Result := CallsToJson(IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText, ACancellation), mItem,
-      mFiles, mSettings), 'from');
-  finally
-    mResolver.Free;
-  end;
-end;
-
-function THierarchies.HandleOutgoing(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mResolver: TNameResolver;
-begin
-  mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
-  try
-    Result := CallsToJson(OutgoingCalls(mResolver, FIndex, ReadItem(AParams), FReadText, ACancellation), 'to');
-  finally
-    mResolver.Free;
-  end;
-end;
-
-class function THierarchies.ItemFromJson(const AValue: TJSONValue; out AItem: THierarchyItem): Boolean;
-var
-  mItem: TJSONObject;
-  mUri: string;
-  mRangeValue, mSelectionValue: TJSONValue;
-  mKind: Integer;
-begin
-  AItem := Default(THierarchyItem);
-  Result := (AValue is TJSONObject) and TJSONObject(AValue).TryGetValue<string>('name', AItem.Name) and
-    TJSONObject(AValue).TryGetValue<string>('uri', mUri) and
-    TJSONObject(AValue).TryGetValue<TJSONValue>('range', mRangeValue) and
-    TJSONObject(AValue).TryGetValue<TJSONValue>('selectionRange', mSelectionValue);
-  if not Result then
-  begin
-    Exit;
-  end;
-  mItem := TJSONObject(AValue);
-  AItem.FileName := TDocumentUris.ToPath(mUri);
-  AItem.Range := TLspPositions.ReadRange(mRangeValue);
-  AItem.SelectionRange := TLspPositions.ReadRange(mSelectionValue);
-  if not mItem.TryGetValue<string>('data.container', AItem.Container) then
-  begin
-    AItem.Container := '';
-  end;
-  if mItem.TryGetValue<Integer>('data.symbolKind', mKind) and (mKind >= Ord(Low(TIndexSymbolKind))) and
-    (mKind <= Ord(High(TIndexSymbolKind))) then
-  begin
-    AItem.SymbolKind := TIndexSymbolKind(mKind);
-  end
-  else
-  begin
-    AItem.SymbolKind := TIndexSymbolKind.Routine;
-  end;
-end;
-
-class function THierarchies.CallsToJson(const ACalls: TArray<THierarchyCall>; const AKey: string): TJSONArray;
-var
-  mCall: THierarchyCall;
-  mEntry, mDispatch: TJSONObject;
-  mRanges: TJSONArray;
-  mRange: TTextRange;
-begin
-  Result := TJSONArray.Create;
-  for mCall in ACalls do
-  begin
-    mEntry := TJSONObject.Create;
-    Result.AddElement(mEntry);
-    mEntry.AddPair(AKey, ItemToJson(mCall.Item));
-    mRanges := TJSONArray.Create;
-    mEntry.AddPair('fromRanges', mRanges);
-    for mRange in mCall.Ranges do
-    begin
-      mRanges.AddElement(TLspPositions.RangeToJson(mRange));
-    end;
-    // Erweiterung (#1119); Editoren ohne Kenntnis übergehen das Feld.
-    mEntry.AddPair('atlasConfidence', mCall.Confidence.ToJson);
-    // Erweiterung (#1122): Aufruf über Interface bzw. virtuelle Methode mit der Zahl der Umsetzungen.
-    if mCall.Dispatch <> TReferenceReason.None then
-    begin
-      mDispatch := TJSONObject.Create;
-      mDispatch.AddPair('kind', TReferenceConfidence.NameOfReason(mCall.Dispatch));
-      mDispatch.AddPair('implementations', TJSONNumber.Create(mCall.Implementations));
-      mEntry.AddPair('atlasDispatch', mDispatch);
-    end;
-  end;
-end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Semantics.Hierarchies', cTexts);
 
 end.

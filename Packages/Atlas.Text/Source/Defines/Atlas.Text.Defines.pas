@@ -17,8 +17,8 @@ type
     /// <summary>Vordefinierte Symbole für Plattform und Compilerversion (z. B. Win64, 37.0); '' = Win32,
     /// Version 0 = ohne VERnnn.</summary>
     class function Predefined(const APlatform: string; ACompilerVersion: Double): TArray<string>; static;
-    /// <summary>Compilerversion zur BDS-Version der Registry: bis Delphi 12 (BDS 23.0) BDS + 13,
-    /// z. B. 23.0 -> 36.0; ab Delphi 13 gleich (37.0). 0 für unbekannte Werte.</summary>
+    /// <summary>Compilerversion zur BDS-Version der Registry: von Delphi XE6 (BDS 14.0) bis Delphi 12 (BDS 23.0)
+    /// BDS + 13, z. B. 23.0 -> 36.0; ab Delphi 13 gleich (37.0). 0 für unbekannte Werte.</summary>
     class function CompilerVersionOfBds(ABdsVersion: Double): Double; static;
     /// <summary>Setzt der Compiler ASymbol auf einer Plattform oder in einer Version selbst (MSWINDOWS, ANDROID,
     /// CPUX64, VER360, CONSOLE, DEBUG …)? Groß-/Kleinschreibung egal.</summary>
@@ -69,7 +69,7 @@ const
 
   /// <summary>Ab dieser BDS-Version (Delphi 13) ist die Compilerversion gleich der BDS-Version.</summary>
   cFirstBdsWithSameVersion = 37;
-  /// <summary>Erste BDS-Version (Delphi 2005) und Abstand zur Compilerversion davor.</summary>
+  /// <summary>Erste umgerechnete BDS-Version (Delphi XE) und Abstand zur Compilerversion.</summary>
   cFirstBdsVersion = 8;
   cBdsToCompilerVersion = 13;
   /// <summary>Vorsilbe der Versionssymbole VER80 … VER370.</summary>

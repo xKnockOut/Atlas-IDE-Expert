@@ -7,7 +7,11 @@ unit Rules.Internals.Builtin.TypedExpressions.Shared;
 interface
 
 uses
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Rules.Contract,
+  Rules.Internals.TypedScope;
 
 {$SCOPEDENUMS ON}
 
@@ -72,9 +76,53 @@ const
 
 {$SCOPEDENUMS OFF}
 
+type
+  /// <summary>Ein Lauf einer Regel über eine Unit: Kontext, Bericht und der gemeinsame Zustand der Prüfschritte.
+  /// </summary>
+  TTypedTreeScan = class abstract
+  protected
+    FContext: TRuleContext;
+    FReport: IRuleReport;
+    /// <summary>Typen der Ausdrücke; nur während Visit belegt.</summary>
+    FScope: TTypedScope;
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Prüft den Baum ab ARoot.</summary>
+    procedure Visit(ARoot: TSyntaxNode); virtual; abstract;
+  public
+    /// <summary>AReport nimmt die Treffer des Laufs auf.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die ganze Unit; ohne Baum nichts.</summary>
+    procedure Run;
+  end;
+
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Rules.Internals.Trees;
+
+{ TTypedTreeScan }
+
+constructor TTypedTreeScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+procedure TTypedTreeScan.Run;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  FTokens := FContext.Tree.Tokens;
+  FScope := TTypedScope.Create(FContext);
+  try
+    Visit(FContext.Tree.Root);
+  finally
+    FreeAndNil(FScope);
+  end;
+end;
 
 end.

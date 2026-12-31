@@ -49,6 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Generate.Contract,
+  Atlas.Plugin.Generate.Lists,
   Atlas.Plugin.GenerateMenu.Entries;
 
 function Slash(const AName, ACaption: string; AGroup: TAtlasGenerateGroup): TAtlasGenerateEntry; overload;

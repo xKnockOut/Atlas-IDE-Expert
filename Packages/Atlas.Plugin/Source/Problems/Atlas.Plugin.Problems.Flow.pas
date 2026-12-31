@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.UnitSummary,
-  Atlas.Plugin.Problems.TypingHold,
+  Atlas.Plugin.Problems.Internals.TypingHold,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline;
 

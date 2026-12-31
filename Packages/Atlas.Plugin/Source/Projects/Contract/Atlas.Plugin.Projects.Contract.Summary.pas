@@ -46,7 +46,7 @@ type
     CheckedAt: TDateTime;
     Files: Integer;
     Unreadable: Integer;
-    /// <summary>Alle fehlenden Units bzw. Defines ohne Quelle, auch über MaxFindings hinaus.</summary>
+    /// <summary>Alle fehlenden Units bzw. Defines ohne Quelle, auch über cMaxFindings hinaus.</summary>
     MissingUnitCount: Integer;
     UndefinedDefineCount: Integer;
     MissingUnits: TArray<TAtlasSetupFinding>;
@@ -173,7 +173,8 @@ type
   TAtlasProjectGateOverride = record
     /// <summary>Zeitpunkt der Entscheidung (UTC).</summary>
     At: TDateTime;
-    /// <summary>"gate" (Prüfung vor dem Compile) oder "release" (Release-Build-Wächter); '' = unbekannt.</summary>
+    /// <summary>"gate" (Prüfung vor dem Compile), "release" (Release-Build-Wächter) oder "delivery" (Übergabe);
+    /// '' = unbekannt.</summary>
     Source: string;
     /// <summary>Branch bzw. SVN-Pfad der Arbeitskopie; '' = unbekannt.</summary>
     Branch: string;
@@ -331,7 +332,7 @@ type
     class function Empty: TAtlasProjectCheck; static;
   end;
 
-  /// <summary>Werte je Kennzahl der Code-Metriken in der Reihenfolge von MetricKeys.</summary>
+  /// <summary>Werte je Kennzahl der Code-Metriken in der Reihenfolge von TAtlasProjectSummaries.cMetricKeys.</summary>
   TAtlasMetricNumbers = array[0..4] of Integer;
 
   /// <summary>Code-Metriken des Projekts beim letzten Build (#66), Grundlage des Projektverlaufs (#758).</summary>

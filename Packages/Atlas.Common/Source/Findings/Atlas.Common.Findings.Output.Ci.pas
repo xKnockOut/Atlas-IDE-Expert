@@ -237,7 +237,7 @@ end;
 /// <summary>Zelle einer Markdown-Tabelle: "|" maskiert, Zeilenumbrüche als Leerzeichen.</summary>
 function MarkdownCell(const AText: string): string;
 begin
-  // Ein Durchgang: Das & aus &lt; wird nicht noch einmal ersetzt.
+  // ReplaceAll ersetzt Paar für Paar: & steht vor <, damit das & aus &lt; nicht noch einmal ersetzt wird.
   Result := TTextChars.ReplaceAll(AText, [#13#10, ' ', #13, ' ', #10, ' ', '|', '\|', '&', '&amp;', '<', '&lt;']);
 end;
 

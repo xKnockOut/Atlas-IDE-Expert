@@ -1,8 +1,8 @@
-﻿/// <summary>Innerster Typ um eine Zeile und Vorfahrenkette eines Typs über den Index der eigenen Unit.</summary>
+﻿/// <summary>Innerster Typ um eine Zeile und Vorfahrenkette eines Typs.</summary>
 /// <remarks>
-/// Gemeinsame Helfer der Vervollständigung über den Index der eigenen Unit: innerster
-/// Typ um eine Zeile (für Property-Zugriffe, override und InterfaceItems) und die Vorfahrenkette eines
-/// Typs (mit benannter Höchsttiefe statt der Zahl 32).</remarks>
+/// Gemeinsam für die Vervollständigung (Property-Zugriffe, override, InterfaceItems) und die Notizen des
+/// MCP-Servers. Der Typ um eine Zeile kommt aus dem Index der eigenen Unit; die Vorfahrenkette läuft über die
+/// Namensauflösung auch in andere Units, höchstens bis zu einer festen Tiefe.</remarks>
 unit Atlas.Common.Semantics.EnclosingTypes;
 
 interface

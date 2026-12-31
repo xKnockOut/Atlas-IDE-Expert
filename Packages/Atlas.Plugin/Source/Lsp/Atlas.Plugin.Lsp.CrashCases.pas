@@ -69,9 +69,11 @@ type
     /// <summary>Höchstens so lang wird eine Datei des Falls angehängt (Schnappschüsse großer Units).</summary>
     cMaxAttachChars = 2 * 1024 * 1024;
   public
-    /// <summary>Fall aus den Parametern von atlas/crashCase; False, wenn sie kein Objekt sind.</summary>
+    /// <summary>Fall aus den Parametern von atlas/crashCase; False, wenn sie kein Objekt sind oder
+    /// summary bzw. folder fehlt.</summary>
     class function ParseCase(const AParams: TJSONValue; out ACase: TAtlasCrashCase): Boolean; static;
-    /// <summary>Überspringen aus den Parametern von atlas/crashSkip; False, wenn sie kein Objekt sind.</summary>
+    /// <summary>Überspringen aus den Parametern von atlas/crashSkip; False, wenn sie kein Objekt sind
+    /// oder method bzw. uri fehlt.</summary>
     class function ParseSkip(const AParams: TJSONValue; out ASkip: TAtlasCrashSkip): Boolean; static;
     /// <summary>Liest anfrage.json im Ordner AFolder; Summary wie beim Server.</summary>
     class function Load(const AFolder: string; out ACase: TAtlasCrashCase): Boolean; static;

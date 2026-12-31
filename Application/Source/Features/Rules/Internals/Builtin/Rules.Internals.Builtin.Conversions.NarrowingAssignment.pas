@@ -20,9 +20,6 @@ type
     function Descriptor: TRuleDescriptor;
     /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
-    /// <summary>Einheitlicher Name eines eingebauten Zahltyps (LongInt → integer, DWORD → cardinal, Real →
-    /// double); sonst der Name in Kleinbuchstaben ohne "System.".</summary>
-    class function CanonicalTypeName(const ATypeName: string): string; static;
     /// <summary>Vorgabe der Option types: Int64>Integer und NativeInt>Integer.</summary>
     class function DefaultTypes: TArray<string>; static;
   end;
@@ -31,13 +28,11 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Rules.Internals.Registry,
   System.StrUtils,
   Rules.Internals.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Configuration.RuleOptions,
@@ -45,7 +40,7 @@ uses
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Conversions.Shared,
   System.Generics.Collections,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Rules.Internals.Builtin.Constants.Types,
   Atlas.Common.Severity.Contract;
 
@@ -54,11 +49,6 @@ function TNarrowingAssignmentRule.Descriptor: TRuleDescriptor;
 begin
   Result := TRuleDescriptor.Create(cNarrowingAssignmentRuleId, TRuleSeverity.Warning,
     cTexts[TConstantsConversionsText.LossTitle].Text);
-end;
-
-class function TNarrowingAssignmentRule.CanonicalTypeName(const ATypeName: string): string;
-begin
-  Result := Rules.Internals.Builtin.Constants.Types.CanonicalTypeName(ATypeName);
 end;
 
 class function TNarrowingAssignmentRule.DefaultTypes: TArray<string>;
@@ -219,16 +209,16 @@ function TNarrowingAssignmentScan.Canonical(const ATypeName: string; const AType
 var
   mBody: string;
 begin
-  Result := TNarrowingAssignmentRule.CanonicalTypeName(ATypeName);
+  Result := CanonicalTypeName(ATypeName);
   if (IntegerWidth(Result) > 0) or IsFloatName(Result) or not ATypeFound then
   begin
     Exit;
   end;
   // Aufgelöst ist entweder der Zieltyp selbst (Integer) oder der Alias mit Signatur (TZahl = Integer).
-  mBody := TNarrowingAssignmentRule.CanonicalTypeName(ATypeInfo.Name);
+  mBody := CanonicalTypeName(ATypeInfo.Name);
   if (IntegerWidth(mBody) = 0) and not IsFloatName(mBody) then
   begin
-    mBody := TNarrowingAssignmentRule.CanonicalTypeName(TypeBodyOf(ATypeInfo.Signature));
+    mBody := CanonicalTypeName(TypeBodyOf(ATypeInfo.Signature));
   end;
   if (IntegerWidth(mBody) > 0) or IsFloatName(mBody) then
   begin

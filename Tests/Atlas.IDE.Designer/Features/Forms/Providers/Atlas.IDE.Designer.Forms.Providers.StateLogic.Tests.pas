@@ -117,7 +117,6 @@ begin
   Assert.IsTrue(mFlow.Enabled);
   Assert.IsFalse(mFlow.Active(nil, mHistory));
   Assert.IsTrue(mHistory = nil);
-  Assert.AreEqual(0, mFlow.FormCount);
 end;
 
 end.

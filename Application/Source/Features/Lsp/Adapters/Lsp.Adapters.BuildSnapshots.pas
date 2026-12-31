@@ -60,7 +60,7 @@ type
   public
     /// <summary>ARoot ist die Wurzel des Caches ('' = die des Benutzers).</summary>
     constructor Create(const AFiles: TLspSnapshotFiles; const ARoot: string);
-    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    /// <summary>Meldet den Befehl nebenläufig an; nur store schreibt, in den Ordner der Schnappschüsse.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Antwort wie im Kopf beschrieben; EJsonRpcError bei fehlendem oder unlesbarem Projekt.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;

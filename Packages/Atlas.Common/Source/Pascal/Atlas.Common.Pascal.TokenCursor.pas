@@ -8,8 +8,9 @@
 /// Tools/Check-PackageDependencies.ps1).
 ///
 /// Die freien Funktionen dienen Aufrufern, die nur ein Array haben; TTokenCursor bündelt dieselben Zugriffe für
-/// eine Regel, die ihren Lauf in einem Record oder einer Klasse hält. Ein Index außerhalb des Arrays ist nie ein
-/// Fehler: At liefert dann ein leeres Token, die Suchen liefern ihren dokumentierten Randwert.</remarks>
+/// eine Regel, die ihren Lauf in einem Record oder einer Klasse hält. Ein Index außerhalb des Arrays ist bei
+/// At und den Suchen kein Fehler: At liefert dann ein leeres Token, die Suchen ihren dokumentierten Randwert.
+/// NextUncommented, CodeText und CodeClosingParen erwarten einen gültigen Index.</remarks>
 unit Atlas.Common.Pascal.TokenCursor;
 
 interface
@@ -520,7 +521,6 @@ function TokenUpToPosition(const ATokens: TArray<TPascalToken>; const APosition:
 begin
   Result := CountStartingBefore(ATokens, APosition, True) - 1;
 end;
-
 
 function TokenBeforePosition(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
 begin

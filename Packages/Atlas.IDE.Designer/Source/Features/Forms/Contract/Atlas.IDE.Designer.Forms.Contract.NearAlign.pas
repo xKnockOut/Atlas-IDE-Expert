@@ -1,17 +1,13 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.NearAlign: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.NearAlign (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.NearAlign;
 
 interface
 
 uses
-  System.Types,
-  System.Generics.Collections;
+  System.Types;
 
 type
 {$SCOPEDENUMS ON}
@@ -43,8 +39,8 @@ type
 
   /// <summary>Logik von TAtlasNearAlign für das Hosting.</summary>
   IAtlasNearAlign = interface
-    /// <summary>Name der Kante AEdge.</summary>
     ['{D973BE2A-CD3E-4EE6-89E1-86C47B26C5E9}']
+    /// <summary>Name der Kante AEdge.</summary>
     function EdgeName(AEdge: TAtlasEdge): string;
     /// <summary>Schlüssel der Ausnahme: „Name.kante“.</summary>
     function KeyOf(const AName: string; AEdge: TAtlasEdge): string;
@@ -58,8 +54,8 @@ type
 
   /// <summary>Freigegebene Ausnahmen der Fast-Bündig-Prüfung je Formular mit Speicherform als JSON.</summary>
   IAtlasNearExceptions = interface
-    /// <summary>Schlüssel der Ausnahmen des Formulars AForm.</summary>
     ['{7897DA19-FD53-45B6-AD2C-AB64811156E8}']
+    /// <summary>Schlüssel der Ausnahmen des Formulars AForm.</summary>
     function Keys(const AForm: string): TArray<string>;
     /// <summary>Schlüssel hinzufügen; doppelte zählen einmal.</summary>
     procedure Add(const AForm: string; const AKeys: TArray<string>);
@@ -79,18 +75,12 @@ type
 
   /// <summary>Legt Ausnahmelisten der Fast-Bündig-Prüfung an.</summary>
   IAtlasNearExceptionStores = interface
-    /// <summary>Neue, leere Liste der Ausnahmen.</summary>
     ['{66633AAF-8C77-4F51-AC88-08DBCF92FDB9}']
+    /// <summary>Neue, leere Liste der Ausnahmen.</summary>
     function New: IAtlasNearExceptions;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math,
-  System.JSON;
-
 
 { TAtlasAlignItem }
 

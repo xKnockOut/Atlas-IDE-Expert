@@ -34,7 +34,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.DataAccessCalls,
+  Lsp.Internals.DataAccessCalls,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Metrics,
   Lsp.Contract.Projects;

@@ -64,7 +64,7 @@ type
       const ANamespaces: TArray<string>; const ALineBreak: string; out AEdit: TTextEdit): Boolean; static;
     /// <summary>Räumt die uses-Listen auf (#182): doppelte Einträge entfernen, auch solche im
     /// implementation-uses, die schon im interface stehen; mit ASort alphabetisch sortieren.
-    /// Listen mit Direktiven oder //-Kommentaren bleiben unangetastet. False ohne Änderung.</summary>
+    /// Listen mit Direktiven bleiben unangetastet. False ohne Änderung.</summary>
     class function Organize(const ATokens: TArray<TPascalToken>; const AText: string; ASort: Boolean;
       const ALineBreak: string; out AEdits: TArray<TTextEdit>; AByNamespace: Boolean): Boolean; overload; static;
     /// <summary>Wie oben mit AByNamespace = False.</summary>
@@ -647,7 +647,7 @@ begin
   end;
 end;
 
-/// <summary>Zeilen der Gruppe: Einträge mit Komma (außer ALast für den letzten Eintrag der Liste), umbrochen
+/// <summary>Zeilen der Gruppe: Einträge mit Komma (außer ALastOfList für den letzten Eintrag der Liste), umbrochen
 /// vor AMaxLength.</summary>
 function GroupLines(const AItems: TArray<string>; const AIndent: string; AMaxLength: Integer;
   ALastOfList: Boolean): TArray<string>;
@@ -910,7 +910,7 @@ begin
   end;
 end;
 
-/// <summary>Abschnitt und Stelle des letzten Eintrags; -1, wenn kein Eintrag bleibt.</summary>
+/// <summary>Abschnitt des letzten Eintrags; -1, wenn kein Eintrag bleibt.</summary>
 function LastSection(const ASections: TArray<TUsesSection>): Integer;
 begin
   Result := High(ASections);

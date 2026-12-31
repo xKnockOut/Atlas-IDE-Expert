@@ -66,25 +66,6 @@ begin
   inherited Create(AOnMessage);
 end;
 
-function IsFill(AControl: TControl; const AClasses: TArray<string>): Boolean;
-var
-  mChain: TArray<string>;
-  mName, mClass: string;
-begin
-  mChain := TAtlasDesignerAccess.ClassChain(AControl);
-  for mName in mChain do
-  begin
-    for mClass in AClasses do
-    begin
-      if SameText(Trim(mClass), mName) then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Vorschläge für alle Kinder von AParent, die ARoot gehören.</summary>
 function PlanParent(AParent: TWinControl; ARoot: TComponent;
   const ASettings: TAtlasDesignerValues): TArray<TAnchorPlan>;
@@ -95,11 +76,9 @@ var
   mIndex: Integer;
   mControl: TControl;
   mPlan: TAnchorPlan;
-  mFillClasses: TArray<string>;
 begin
   mControls := nil;
   mItems := nil;
-  mFillClasses := ASettings.DesignerSuggestAnchorsFillClasses.Split([',', ';']);
   for mIndex := 0 to AParent.ControlCount - 1 do
   begin
     mControl := AParent.Controls[mIndex];
@@ -109,7 +88,8 @@ begin
     end;
     mControls := mControls + [mControl];
     mItems := mItems + [TAtlasAnchorItem.Create(mControl.Name, mControl.BoundsRect, mControl.Align <> alNone,
-      IsFill(mControl, mFillClasses), TAtlasIdeAnchors.ToSet(mControl.Anchors),
+      TAtlasLayoutLogic.AnchorSuggest.IsFill(TAtlasDesignerAccess.ClassChain(mControl),
+      ASettings.DesignerSuggestAnchorsFillClasses), TAtlasIdeAnchors.ToSet(mControl.Anchors),
       TAtlasDesignerAccess.FocusControlName(mControl))];
   end;
   mSuggestions := TAtlasLayoutLogic.AnchorSuggest.Suggest(mItems, TSize.Create(AParent.ClientWidth,

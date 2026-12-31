@@ -155,21 +155,13 @@ end;
 
 { Hilfen }
 
-/// <summary>Komponente AName im Formular ARoot, auch das Formular selbst.</summary>
+/// <summary>Komponente AName im Formular ARoot, auch das Formular selbst; nil ohne Namen.</summary>
 function ComponentOf(ARoot: TComponent; const AName: string): TComponent;
 begin
   Result := nil;
-  if AName = '' then
+  if AName <> '' then
   begin
-    Exit;
-  end;
-  if SameText(ARoot.Name, AName) then
-  begin
-    Result := ARoot;
-  end
-  else
-  begin
-    Result := ARoot.FindComponent(AName);
+    Result := TAtlasDesignerAccess.ComponentNamed(ARoot, AName);
   end;
 end;
 

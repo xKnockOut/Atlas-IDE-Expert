@@ -1,7 +1,5 @@
 ﻿/// <summary>Tab-Reihenfolge im Designer (#1442, #603), ohne VCL und Windows.</summary>
 /// <remarks>
-/// - TAtlasTabStop: Steuerelement mit TabOrder (TWinControl), Lage im Client
-///   der Wurzel, ob es den Fokus bekommt (TabStop) und ob es Kinder hat.
 /// - TAtlasTabOrder.Issues: je Steuerelement die Auffälligkeit seiner Marke,
 ///   je Elternelement: doppelte TabOrder, Lücke in der Folge und Rücksprung
 ///   gegen die Lesereihenfolge (Zeile, dann links nach rechts bzw. bei
@@ -32,6 +30,7 @@ uses
   System.SysUtils,
   System.Types,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
   Atlas.IDE.Designer.Forms.Contract.TabOrder;
 
@@ -65,7 +64,9 @@ type
     /// VCL beim Weiterschieben genau diesen Stand ergibt. Ohne Änderung leer.</summary>
     class function Assignments(const AStops: TArray<TAtlasTabStop>; const AOrders: TArray<Integer>):
       TArray<TAtlasTabAssignment>; static;
-    /// <summary>Steuerelemente mit TabOrder aus dem Formulartext; Lage über die Elternelemente aufsummiert.</summary>
+    /// <summary>Steuerelemente mit TabOrder aus dem Formulartext; Lage über die Elternelemente aufsummiert
+    /// (für Tests).</summary>
+    [TestSeam]
     class function FromForm(const AObjects: TArray<TAtlasFormObject>): TArray<TAtlasTabStop>; static;
     /// <summary>Index des Stops AName ohne Groß-/Kleinschreibung; -1 ohne ihn.</summary>
     class function IndexOf(const AStops: TArray<TAtlasTabStop>; const AName: string): Integer; static;
@@ -131,8 +132,6 @@ function Key(const AText: string): string;
 begin
   Result := LowerCase(AText);
 end;
-
-{ TAtlasTabAssignment }
 
 { TAtlasTabOrder }
 

@@ -20,10 +20,14 @@
 ///     "lastOpened": "…", "lastClosed": "…",   // fehlt = unbekannt
 ///     "hidden": true,                           // nur, wenn aus der Liste entfernt
 ///     "vcs": {"at": "…", "kind": "git|svn|none", "branch": "main",
-///             "revision": "…", "changed": 3, "ahead": 1, "behind": 0},
+///             "tags": "v1.2.0, v1.1.0", "revision": "…", "changed": 3, "ahead": 1, "behind": 0},
 ///     "build": {"at": "…", "kind": "build|make|check|…", "configuration": "Debug",
 ///               "platform": "Win32", "succeeded": true, "errors": 0,
-///               "warnings": 0, "hints": 0, "durationMs": 12480, "first": {…}},
+///               "warnings": 0, "hints": 0, "durationMs": 12480, "first": {…},
+///               "references": [{"configuration": "Release", "platform": "Win64",
+///                               "kind": "build", "at": "…", "durationMs": 12480,
+///                               "output": "Demo.exe", "outputBytes": 2048000,
+///                               "messages": ["…", …]}, …]},
 ///     "check": {"at": "…", "errors": 2, "first": {"file": "…", "line": 12,
 ///               "column": 5, "code": "E2003", "text": "…"}},
 ///     "rules": {"at": "…", "newHits": 3},
@@ -38,7 +42,9 @@
 ///                  "removed": 5},
 ///     "trends": {"builds": 31, "points": [{"at": "…", "build": 31,
 ///                "branch": "main", "commit": "…", "warnings": 3, "ruleHits": 12,
-///                "todos": 9, "duration": 12.5, "methodLength": 11.8}, …]},
+///                "todos": 9, "duration": 12.5, "methodLength": 11.8,
+///                "baselineTotal": 52,
+///                "baselineRules": {"unused-uses": 12, …}}, …]},
 ///     "setup": {"dismissed": true, "dismissedAt": "…",
 ///               "paths": {"at": "…", "files": 12, "unreadable": 0,
 ///                         "missingUnits": 2, "undefinedDefines": 1,
@@ -60,7 +66,9 @@
 ///                 "platform": "Win64", "findings": 2, "blocked": true,
 ///                 "rules": ["release-debug-define", …],
 ///                 "builds": [{"configuration": "Release", "platform": "Win64",
-///                             "version": "1.2.0.0", "at": "…"}, …]},
+///                             "version": "1.2.0.0", "at": "…",
+///                             "sbomFile": "…", "sbomFormat": "CycloneDX 1.6",
+///                             "sbomComponents": 14}, …]},
 ///     "gate": {"overrides": [{"at": "…", "source": "gate", "branch": "main",
 ///                             "commit": "a1b2c3d",
 ///                             "kinds": [{"rule": "unused-uses", "count": 1}, …],
@@ -74,7 +82,8 @@
 ///            "failures": [{"test": "Demo.Tests.TRechner.Summe",
 ///                          "message": "…"}, …]}
 ///   }
-/// "changed", "ahead", "behind" = -1: unbekannt. "first" ist die erste Fehler-
+/// "vcs.tags" sind die Git-Tags am HEAD, durch Komma getrennt (#2642; fehlt =
+/// keine). "changed", "ahead", "behind" = -1: unbekannt. "first" ist die erste Fehler-
 /// meldung (Zeile und Spalte ab 1). "build" ist der letzte Lauf des Benutzers,
 /// "check" die letzte Hintergrundprüfung (#548), "rules" neue Regeltreffer
 /// gegenüber der Baseline (#97, nur wenn bekannt). "metrics" sind die
@@ -96,7 +105,10 @@
 /// (#759) liest „Baseline vorhanden“ aus "exists" und bietet sonst
 /// „Baseline erzeugen“ (Befehl atlas.updateBaseline) an.
 /// "build.durationMs" ist die Dauer des Compiles (#527, bei einer Projektgruppe
-/// die der Gruppe); fehlt = unbekannt.
+/// die der Gruppe); fehlt = unbekannt. "build.references" sind die
+/// Vergleichsstände der letzten erfolgreichen Builds (#2637), je Konfiguration,
+/// Plattform und Art einer, der neueste vorn (höchstens
+/// TAtlasProjectBuild.cMaxReferences); "messages" sind Schlüssel der Meldungen.
 /// "trends" ist der Projektverlauf (#758): je Build des Benutzers ein Messpunkt
 /// (Ringpuffer, höchstens welcomePage.trends.points), älteste zuerst. "builds"
 /// zählt alle Builds, "build" ist die laufende Nummer des Punkts. Je Reihe der
@@ -104,7 +116,9 @@
 /// neue Regeltreffer gegenüber der Baseline (nur mit Baseline), "todos" offene
 /// TODOs, "duration" Build-Dauer in s, "methodLength" mittlere Methodenlänge in
 /// Zeilen (beide mit einer Nachkommastelle). Fehlt ein Wert, war er nicht
-/// bekannt; der Verlauf zeigt dort eine Lücke. Unbekannte Felder eines Punkts
+/// bekannt; der Verlauf zeigt dort eine Lücke. "baselineTotal" und
+/// "baselineRules" sind die Treffer in der Baseline insgesamt und je Regel
+/// (#2606, nur mit Baseline). Unbekannte Felder eines Punkts
 /// bleiben erhalten (zugeordnet über "build").
 /// "setup" ist die Einrichtung des Projekts für Atlas (#759): "dismissed" =
 /// „Für dieses Projekt nicht mehr fragen“ (die Karte erscheint nicht mehr;
@@ -132,7 +146,9 @@
 /// Verstöße, ob der Build abgebrochen wurde, Regel-IDs der Verstöße ohne
 /// Doppelte), "builds" je Konfiguration und Plattform die Version des letzten
 /// erfolgreichen Release-Builds (Grundlage von „unveränderte Version“; auch
-/// für die Schnellaktion „Öffnen und bauen“ #764).
+/// für die Schnellaktion „Öffnen und bauen“ #764). "sbomFile", "sbomFormat" und
+/// "sbomComponents" nennen die nach dem Build geschriebene Stückliste (#3617;
+/// fehlen = keine).
 /// "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
 /// übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
 /// neueste vorn): Zeit, "source" (gate, release oder delivery), Branch, Commit, die

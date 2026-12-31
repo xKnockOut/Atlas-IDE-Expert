@@ -1,15 +1,15 @@
 ﻿/// <summary>Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten zu Anfragen und Warten mit
 /// Zeitlimit.</summary>
 /// <remarks>
-/// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert:
-/// Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in beliebigen
-/// Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
-/// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread, z. B.
-/// workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
-/// beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt einen
-/// partialResultToken mit; $/progress zu diesem Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an
-/// OnServerMessage. Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal (TAtlasShutdown, #493),
-/// damit beim Entladen kein Thread im Zeitlimit hängt. Für das Statusfeld (#591) merkt sich der Client die
+/// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Internals.Framing (TLspFrameReader). Der Transport ist
+/// ausgelagert: Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
+/// beliebigen Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create)
+/// beantwortet der Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread,
+/// z. B. workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit,
+/// #397), beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt
+/// einen partialResultToken mit; $/progress zu diesem Token geht an AOnPartial (im Lese-Thread, vor der Antwort),
+/// nicht an OnServerMessage. Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal (TAtlasShutdown,
+/// #493), damit beim Entladen kein Thread im Zeitlimit hängt. Für das Statusfeld (#591) merkt sich der Client die
 /// Antwortzeiten der letzten 50 Anfragen (AverageMs) und meldet das Ende der Verbindung über OnClosed (etwa wenn der
 /// Serverprozess beendet wurde). workspace/diagnostic zählt nicht mit: Der Server hält es absichtlich bis zu 10 s
 /// offen (Long-Polling), das Statusfeld meldete sonst dauerhaft "langsam". Ende der Verbindung: CloseInfo nennt die
@@ -29,7 +29,7 @@ uses
   System.Diagnostics,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Lsp.Framing;
+  Atlas.Plugin.Lsp.Internals.Framing;
 
 type
   /// <summary>Anfrage oder Benachrichtigung des Servers; läuft im Lese-Thread, AParams gehört dem Client.</summary>
@@ -42,7 +42,7 @@ type
     AId: TJSONValue): Boolean;
 
   /// <summary>Fehler des Clients (Rahmung, Fehlerantwort, Zeitlimit, Abbruch, beendete Verbindung).</summary>
-  ELspClientError = Atlas.Plugin.Lsp.Framing.ELspClientError;
+  ELspClientError = Atlas.Plugin.Lsp.Contract.ELspClientError;
   /// <summary>Keine Antwort innerhalb des Zeitlimits.</summary>
   ELspTimeoutError = class(ELspClientError);
   /// <summary>Der Aufrufer oder der Server hat die Anfrage abgebrochen, oder ihr Stand ist veraltet.</summary>
@@ -60,7 +60,7 @@ type
     property Code: Integer read FCode;
   end;
 
-  /// <summary>Ringpuffer der Antwortzeiten der letzten Samples Anfragen (#591); nicht threadsicher, TLspClient
+  /// <summary>Ringpuffer der Antwortzeiten der letzten cSamples Anfragen (#591); nicht threadsicher, TLspClient
   /// sperrt.</summary>
   TLspResponseTimes = record
   public const
@@ -70,7 +70,7 @@ type
     FCount: Integer;
     FNext: Integer;
   public
-    /// <summary>Nimmt eine Antwortzeit auf; die älteste fällt heraus, wenn Samples erreicht sind.</summary>
+    /// <summary>Nimmt eine Antwortzeit auf; die älteste fällt heraus, wenn cSamples erreicht sind.</summary>
     procedure Add(AMilliseconds: Int64);
     /// <summary>Mittelwert der gemerkten Zeiten, 0 ohne Zeiten; ASamples ist ihre Anzahl.</summary>
     function Average(out ASamples: Integer): Double;

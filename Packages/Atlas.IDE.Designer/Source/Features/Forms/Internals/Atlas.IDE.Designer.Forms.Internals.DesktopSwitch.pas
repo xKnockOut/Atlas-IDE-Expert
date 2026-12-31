@@ -1,9 +1,7 @@
 ﻿/// <summary>Eigenes Desktop-Layout im Formular-Designer, ohne VCL und Windows: entscheidet je Takt, ob ein anderes
 /// Layout geladen wird.</summary>
 /// <remarks>
-/// Eigenes Desktop-Layout im Formular-Designer (#2079), ohne VCL und Windows:
-/// entscheidet je Takt, ob die IDE ein anderes Layout laden soll. Das Laden
-/// selbst (Desktop-Auswahlfeld der IDE) gehört nicht hierher.
+/// Das Laden selbst (Desktop-Auswahlfeld der IDE) gehört nicht hierher (#2079).
 /// - Entprellen: Erst wenn die Ansicht (Code oder Designer) Delay ms stehen
 ///   bleibt, zählt sie. Schnelles Hin- und Herschalten mit F12 löst nichts aus.
 /// - Designer: Das aktuelle Layout wird gemerkt, dann das Designer-Layout
@@ -53,8 +51,6 @@ type
     /// <inheritdoc/>
     procedure Reset;
     /// <inheritdoc/>
-    function Step(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
-    /// <inheritdoc/>
     function Due(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): Boolean;
     /// <inheritdoc/>
     function Decide(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
@@ -93,8 +89,6 @@ const
     ('defaultlayout', 'Standard-Layout', 'Disposition par défaut'),
     ('startuplayout', 'Start-Layout', 'Disposition de démarrage'),
     ('debuglayout', 'Debug-Layout', 'Disposition de débogage'));
-
-{ TAtlasDesktopAction }
 
 function LoadAction(const ALayout: string; AToDesigner: Boolean): TAtlasDesktopAction;
 begin
@@ -285,16 +279,6 @@ begin
   FApplied := TAtlasDesktopView.Unknown;
   FRemembered := '';
   FMissing := '';
-end;
-
-function TAtlasDesktopSwitch.Step(const AOptions: TAtlasDesktopSwitchOptions;
-  const AState: TAtlasDesktopState): TAtlasDesktopAction;
-begin
-  Result := TAtlasDesktopAction.Nothing;
-  if Due(AOptions, AState) then
-  begin
-    Result := Decide(AOptions, AState);
-  end;
 end;
 
 function TAtlasDesktopSwitch.Due(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): Boolean;

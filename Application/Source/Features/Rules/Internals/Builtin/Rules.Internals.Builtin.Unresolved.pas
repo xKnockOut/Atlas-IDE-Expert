@@ -1,6 +1,6 @@
 ﻿/// <summary>Regeln für nicht auflösbare Bezeichner beim Tippen, wie E2003 ohne Compiler.</summary>
 /// <remarks>
-/// Nicht auflösbare Bezeichner beim Tippen (#178), wie Compilerfehler E2003,
+/// unresolved-identifier (#178): nicht auflösbare Bezeichner beim Tippen, wie Compilerfehler E2003,
 /// aber ohne Compiler (Community Edition, Prüfung in der IDE aus). Nutzt die
 /// vorsichtige Prüfung aus TUnresolvedNames: nur der erste Name einer Kette in
 /// Anweisungen, with/asm/anonyme Methoden übersprungen, ohne Unit System im
@@ -9,13 +9,13 @@
 /// Destruktor in Dispose(P, Done) wie E2602, Fail außerhalb eines Konstruktors
 /// wie E2078 (#1382).
 /// Mitglied ohne Objekt in einer freien Routine (#2309, wie E2003): "List.OnSelectItem := ListSelectItem;" in
-/// "procedure CreateList(AFrame: TFrame)" meint AFrame.ListSelectItem (Atlas.Common.Semantics.FreeRoutineMembers).
+/// "procedure CreateList(AFrame: TFrame)" meint AFrame.ListSelectItem (Rules.Internals.FreeRoutineMembers).
 /// Das prüft die Regel auch ohne System im Index, dann aber nur für Methoden, die als Wert stehen; Korrektur: den
 /// Parameter vom Typ der Klasse davorsetzen.
 ///
 /// uses-unit-not-found (#1016, wie F2613, F1026, F1027, E2202, F2092): Units in
 /// uses und contains, die der Compiler nicht findet (TRuleContext.Units, die
-/// Suche steht in Atlas.Common.Projects.UnitLookup), Dateien aus "in '…'",
+/// Suche steht in Atlas.Common.Projects.Providers.UnitLookup), Dateien aus "in '…'",
 /// Packages aus requires und Units, die sich selbst einbinden. Fehlt die Datei
 /// aus "in '…'", meldet die Regel das auch ohne Projekt (#1379). Findet die
 /// Suche nicht einmal System, fehlt der Bibliothekspfad: eine Meldung F1027
@@ -69,6 +69,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Localization.Texts,
+  Rules.Internals.Builtin.Unresolved.UnresolvedIdentifier,
   Rules.Internals.Builtin.Unresolved.UnresolvedAttribute,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
   Rules.Internals.Builtin.Unresolved.UnresolvedType,

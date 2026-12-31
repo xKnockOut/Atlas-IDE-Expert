@@ -68,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Documents.Reads,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Pascal.UsesClauses,
   Core.Workspace,

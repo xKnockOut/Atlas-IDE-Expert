@@ -1,9 +1,8 @@
-﻿/// <summary>Modul KI-Assistenten: meldet das Modul an und erzeugt die Eingänge für Aufträge von MCP-Clients.</summary>
+﻿/// <summary>Modul KI-Assistenten (#1888): meldet das Modul an und stellt seine Teile bereit.</summary>
 /// <remarks>
-/// Modul KI-Assistenten (#1888): einzige Unit, die die Eingänge für
-/// Aufträge von MCP-Clients in der laufenden IDE erzeugt. Sie meldet in ihrer
-/// Initialisierung das Modul „atlas.assistants“ (Modulschalter assistants) bei
-/// der Registry von Base an und stellt über dessen Scope bereit:
+/// Meldet in der Initialisierung das Modul „atlas.assistants“ (Modulschalter
+/// assistants) bei der Registry von Base an und stellt über dessen Scope
+/// bereit, was Atlas.IDE.Assistants.Shell.Parts und Shell.Debug erzeugen:
 /// - Teil „AssistantBuilds“: Eingang des MCP-Werkzeugs build_project (#261);
 ///   gebaut wird über IAtlasBuildRequests des Moduls Build-Pipeline, das der
 ///   Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2). Nur im
@@ -17,8 +16,7 @@
 ///   assistants.log an ist. Das Protokoll selbst gehört dem Modul wie die
 ///   Aktivität; ausgeschaltet nimmt es nichts an und hält nichts.
 /// - Teil „AiGhostText“: Schattentext vom KI-Anbieter (#1922), solange
-///   assistants.inlineSuggestions an ist; HTTP und Anmeldespeicher von Windows
-///   entstehen nur in Atlas.IDE.Assistants.Shell.HostAdapters.
+///   assistants.inlineSuggestions an ist (Atlas.IDE.Assistants.Shell.HostAdapters).
 /// - Teil „AssistantDebug“: Eingang der MCP-Werkzeuge debug_* (#1874); ausgeführt
 ///   wird über IAtlasDebugControl des Moduls Debugger, das der Eingang bei jedem
 ///   Auftrag neu in der Registry sucht (Regel 2). Nur im normalen Start und
@@ -33,7 +31,7 @@
 ///   IAtlasBuildVerdictListener.
 /// - den Abschnitt mit dem Modulschalter im Optionsdialog und den Haken für die
 ///   Schlüssel der KI-Anbieter, „Verbindung testen“ und „Modelle abrufen“
-///   (#2056, in Atlas.IDE.Assistants.Shell.HostAdapters, ab der Anmeldung).
+///   (#2056, in Atlas.IDE.Assistants.Shell.AiKeys, ab der Anmeldung).
 /// - Teil „AssistantLink“: RAD Studio als verbundene IDE für Kommandozeilen-Assistenten (#2377), solange
 ///   assistants.link an ist (WebSocket nur auf 127.0.0.1, Lock-Datei, Statusfeld „Assistent verbunden“); dazu der
 ///   Befehl „Auswahl an den Assistenten“ mit Taste (assistants.link.mentionKey) und Eintrag im Kontextmenü des
@@ -79,6 +77,7 @@ uses
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Assistants.Shell.Marks,
   Atlas.IDE.Assistants.Access.Hosting.LogWindow,
+  Atlas.IDE.Assistants.Core.IdeState,
   Atlas.IDE.Assistants.Shell.IdeAccess,
   Atlas.IDE.Assistants.Shell.HostAdapters,
   Atlas.IDE.Assistants.Shell.AiKeys,
@@ -118,7 +117,7 @@ begin
     Exit;
   end;
   // Das Protokoll bleibt ausgeschaltet, bis der Teil „AssistantLog“ startet.
-  GAccess := TAtlasAccessParts.Create(TAtlasAssistantsIdeAccess.MethodAt);
+  GAccess := TAtlasAccessParts.Create(TAtlasAssistantsIdeState.MethodAt);
   AttachParts(GAccess);
   mModule := TAtlasAssistantsModule.Create(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.ModuleName),
     ModuleHooks);

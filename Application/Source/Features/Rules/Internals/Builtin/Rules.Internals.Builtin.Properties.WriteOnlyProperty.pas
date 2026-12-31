@@ -25,7 +25,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
@@ -34,11 +33,31 @@ uses
   Rules.Internals.Builtin.Properties.Shapes,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Internals.Derived,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Properties.Shared,
   Atlas.Common.Severity.Contract;
+
+/// <summary>Änderung der Klammertiefe rückwärts gelesen: +1 bei "]" und ")", -1 bei "[" und "(".</summary>
+function BackwardDepthStep(const AToken: TPascalToken): Integer;
+begin
+  Result := 0;
+  if AToken.IsSymbol(']') or AToken.IsSymbol(')') then
+  begin
+    Result := 1;
+  end
+  else if AToken.IsSymbol('[') or AToken.IsSymbol('(') then
+  begin
+    Result := -1;
+  end;
+end;
+
+/// <summary>Text ohne Leerzeichen (Typvergleich).</summary>
+function WithoutSpaces(const AText: string): string;
+begin
+  Result := StringReplace(AText, ' ', '', [rfReplaceAll]);
+end;
 
 type
   /// <summary>Ein Lauf von write-only-property über eine Datei.</summary>

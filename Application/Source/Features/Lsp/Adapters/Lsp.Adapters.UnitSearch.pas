@@ -125,7 +125,7 @@ type
       AHasForm, AOnlyTestProjects: Boolean): string; static;
     /// <summary>Formulardatei neben AFileName (.dfm, dann .fmx); '' ohne.</summary>
     class function FormFileOf(const AFileName: string; const AExists: TFunc<string, Boolean>): string; static;
-    /// <summary>Kommentar vor „unit …;“ ohne Kommentarzeichen, höchstens MaxHeaderLines Zeilen.</summary>
+    /// <summary>Kommentar vor „unit …;“ ohne Kommentarzeichen, höchstens cMaxHeaderLines Zeilen.</summary>
     class function HeaderComment(const AText: string): string; static;
     /// <summary>Zeilenzahl des Textes (letzte Zeile ohne Umbruch zählt mit).</summary>
     class function LineCount(const AText: string): Integer; static;
@@ -742,7 +742,7 @@ begin
 end;
 
 type
-  /// <summary>Rechteck der Skizze; ohne System.Types, damit Atlas.Common nichts von Windows braucht.</summary>
+  /// <summary>Rechteck der Skizze.</summary>
   TSketchBox = record
     Left, Top, Right, Bottom: Integer;
   end;

@@ -19,6 +19,9 @@
 /// Beide Regeln teilen den Lauf TSqlScan; welche Stellen eines SQL-Texts zählen,
 /// entscheidet ein TSqlFinder je Regel.
 ///
+/// Zwei weitere Regeln der Familie, fieldbyname-not-selected und variant-null-to-scalar, meldet
+/// Rules.Internals.Builtin.Registration.Frameworks an.
+///
 /// Unbekannte Teile (Variablen, Aufrufe) stehen im SQL-Text als #1. Stehen sie
 /// hinter der Tabelle an einer Stelle, an der eine Klausel stehen kann, bleibt
 /// die Anweisung still; ein dynamischer Tabellenname meldet mit mittlerer

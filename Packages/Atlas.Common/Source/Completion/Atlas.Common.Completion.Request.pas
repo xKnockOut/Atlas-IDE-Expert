@@ -2,14 +2,14 @@
 /// einmal berechnete Werte inklusive.</summary>
 /// <remarks>
 /// Anfrage der Vervollständigung: alles, was die Fälle von
-/// textDocument/completion je Anfrage brauchen, in einem Objekt statt in neun Parametern. Einmal
+/// textDocument/completion je Anfrage brauchen. Einmal
 /// berechnete Werte (Zeilen, Zeilenende, Index der eigenen Unit) bleiben im Objekt. Die Typen der
 /// Vervollständigung (Kontext, Eintrag, Liste) stehen in Atlas.Common.Completion.Contract; Sprachserver und
 /// Editing teilen beide.
 ///
-/// Die Zeilenhelfer behalten bewusst die Semantik der früheren freien Funktionen (LineBefore, LineOf,
-/// TextLines, OffsetOf): Zeilen werden an #10 getrennt, ein #13 davor fällt weg; LineBefore endet auch an
-/// einem einzelnen #13. Sie lesen deshalb immer den Text, auch wenn ein Dokument vorliegt.</remarks>
+/// Zeilenhelfer (LineBefore, LineOf, TextLines, OffsetOf): Zeilen werden an #10 getrennt, ein #13 davor fällt weg;
+/// LineBefore endet auch an einem einzelnen #13. Sie lesen deshalb immer den Text, auch wenn ein Dokument
+/// vorliegt.</remarks>
 unit Atlas.Common.Completion.Request;
 
 interface
@@ -28,7 +28,7 @@ uses
   Atlas.Common.Completion.Settings;
 
 type
-  /// <summary>Alles, was die Fälle der Vervollständigung je Anfrage brauchen (4.2 Schritt 4).
+  /// <summary>Alles, was die Fälle der Vervollständigung je Anfrage brauchen.
   /// Der Aufrufer besitzt das Objekt (try … finally Free); Baum, Resolver und Index gehören ihm nicht.
   /// Einmal berechnete Werte (Zeilen, Index der eigenen Unit) bleiben im Objekt.</summary>
   TCompletionRequest = class

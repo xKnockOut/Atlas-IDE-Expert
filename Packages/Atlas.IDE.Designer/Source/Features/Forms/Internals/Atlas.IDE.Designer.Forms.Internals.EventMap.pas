@@ -40,8 +40,6 @@ type
       out AHeaders: TArray<string>): TArray<Integer>;
     /// <inheritdoc/>
     function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
-    /// <summary>AUnit ohne Deklaration und Rumpf von AHandler; AUnit unverändert, wenn es ihn nicht gibt.</summary>
-    function RemoveHandler(const AUnit, AFormClass, AHandler: string): string;
     /// <summary>Text ohne Kommentare, Leerraum und Großschreibung (für „leer“).</summary>
     class function Skeleton(const AText: string): string; static;
   end;
@@ -202,7 +200,7 @@ var
   mCounts: TDictionary<string, Integer>;
   mKey: string;
 begin
-  // Einmal zählen, dann nachschlagen (#3431: vorher jede Zeile gegen jede).
+  // Einmal zählen, dann nachschlagen statt jede Zeile gegen jede zu halten (#3431).
   mCounts := TDictionary<string, Integer>.Create;
   try
     for mIndex := 0 to High(ARows) do
@@ -301,7 +299,7 @@ var
   mOrder: TArray<Integer>;
 begin
   // Schlüssel einmal bilden; bei Gleichstand entscheidet die Lage, so bleibt die Reihenfolge im Formular
-  // (#3431: vorher Sortieren durch Einfügen, quadratisch).
+  // (#3431).
   SetLength(mKeys, Length(ARows));
   SetLength(mOrder, Length(ARows));
   for mIndex := 0 to High(ARows) do
@@ -335,7 +333,7 @@ var
   mMembers: TObjectList<TList<Integer>>;
   mHeaders: TList<string>;
 begin
-  // Ein Durchlauf mit Wörterbuch (#3431: vorher je Überschrift über alle Zeilen).
+  // Ein Durchlauf mit Wörterbuch statt je Überschrift über alle Zeilen (#3431).
   AHeaders := nil;
   Result := nil;
   mGroups := TDictionary<string, Integer>.Create;
@@ -445,23 +443,6 @@ begin
     end;
   end;
   Result := ADecl >= 0;
-end;
-
-function TAtlasEventMap.RemoveHandler(const AUnit, AFormClass, AHandler: string): string;
-var
-  mUnit: TAtlasFormUnit;
-  mDecl, mFirst, mLast: Integer;
-begin
-  Result := AUnit;
-  if not HandlerRange(AUnit, AFormClass, AHandler, mDecl, mFirst, mLast) then
-  begin
-    Exit;
-  end;
-  mUnit := TAtlasFormUnit.Create(AUnit);
-  // Erst hinten (Rumpf), dann vorn (Deklaration).
-  Delete(mUnit.Lines, mFirst, mLast - mFirst + 1);
-  Delete(mUnit.Lines, mDecl, 1);
-  Result := mUnit.Text;
 end;
 
 class function TAtlasEventMap.Skeleton(const AText: string): string;

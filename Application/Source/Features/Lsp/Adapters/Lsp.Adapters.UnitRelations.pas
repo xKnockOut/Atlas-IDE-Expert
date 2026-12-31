@@ -23,7 +23,7 @@
 ///   Antwort {"edit": …}. Benutzte Einträge lehnt er ab.
 /// Befehl atlas.interfaceCost (#554): Argumente [uri] liefert die Kosten einer
 ///   Änderung im interface-Teil für die Statusleiste: {"found", "unit",
-///   "file", "recompileCount", "units" (die ersten CostUnits Namen),
+///   "file", "recompileCount", "units" (die ersten cCostUnits Namen),
 ///   "generation", "graph"}. Ohne Text, Fundstellen und Bäume, also billig
 ///   genug, um beim Tippen nachzufragen. Wartet nie auf den Aufbau des
 ///   Graphen (#3075): Fehlt er für das Projekt der Datei oder rechnet gerade

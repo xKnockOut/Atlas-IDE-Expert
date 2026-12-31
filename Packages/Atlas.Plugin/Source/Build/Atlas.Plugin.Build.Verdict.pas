@@ -93,15 +93,15 @@ type
     class procedure Run(const AMessages: TArray<TAtlasCompilerMessage>; ASucceeded: Boolean;
       const ASettings: TAtlasBuildVerdictSettings; const AClassify: TAtlasBuildClassify;
       const ADone: TAtlasBuildVerdictDone); static;
-    /// <summary>Argumente (JSON-Array) für ClassifyCommand bzw. AddCommand: Projekt-URI und alle Meldungen.
+    /// <summary>Argumente (JSON-Array) für cClassifyCommand bzw. cAddCommand: Projekt-URI und alle Meldungen.
     /// </summary>
     class function Arguments(const AProjectUri: string; const AMessages: TArray<TAtlasCompilerMessage>): string;
       static;
-    /// <summary>Antwort von ClassifyCommand für ACount Meldungen; nil, wenn sie unbrauchbar ist.</summary>
+    /// <summary>Antwort von cClassifyCommand für ACount Meldungen; nil, wenn sie unbrauchbar ist.</summary>
     class function BaselinedOf(const AAnswer: TJSONValue; ACount: Integer): TArray<Boolean>; static;
   end;
 
-  /// <summary>Antwort von AddCommand.</summary>
+  /// <summary>Antwort von cAddCommand.</summary>
   TAtlasCompilerBaselineAdd = record
     FileName: string;
     Total: Integer;
@@ -128,8 +128,6 @@ begin
   Result.ZeroHints := AZeroHints;
   Result.WarningsAsErrors := TAtlasBuildVerdicts.ParseCodes(AWarningsAsErrors);
 end;
-
-{ TAtlasBuildVerdicts }
 
 function IsWarningOrHintCode(const ACode: string): Boolean;
 const

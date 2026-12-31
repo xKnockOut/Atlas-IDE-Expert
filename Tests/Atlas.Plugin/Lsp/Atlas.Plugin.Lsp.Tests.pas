@@ -131,7 +131,7 @@ uses
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Diagnostics.PluginTimings,
-  Atlas.Plugin.Lsp.Framing,
+  Atlas.Plugin.Lsp.Internals.Framing,
   Atlas.Plugin.Lsp.Contract;
 
 // Liest die JSON-Nachricht aus gerahmten Bytes.

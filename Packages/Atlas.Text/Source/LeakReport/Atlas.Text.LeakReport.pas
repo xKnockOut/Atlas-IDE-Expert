@@ -39,8 +39,6 @@ type
     class function ParseFrame(const ALine: string; out AFrame: TLeakFrame): Boolean; static;
     /// <summary>Art zu einem Namen aus dem Bericht.</summary>
     class function KindOf(const AName: string): TLeakKind; static;
-    /// <summary>Erste Zeile mit Unit außerhalb von System, SysInit und FastMM; -1 ohne.</summary>
-    class function SiteOf(const AFrames: TArray<TLeakFrame>): Integer; static;
   end;
 
 implementation
@@ -387,14 +385,7 @@ begin
   end;
 end;
 
-{ TLeakReport }
-
 { TLeakReports }
-
-class function TLeakReports.SiteOf(const AFrames: TArray<TLeakFrame>): Integer;
-begin
-  Result := TLeakGroup.SiteOf(AFrames);
-end;
 
 class function TLeakReports.ParseFrame(const ALine: string; out AFrame: TLeakFrame): Boolean;
 var

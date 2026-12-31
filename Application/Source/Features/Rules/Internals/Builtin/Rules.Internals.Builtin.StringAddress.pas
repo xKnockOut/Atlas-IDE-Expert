@@ -58,9 +58,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Rules.Internals.Builtin.TypedExpressions,
   Rules.Internals.Builtin.TypedExpressions.SuspiciousStringPointerCast,
-  Rules.Internals.Builtin.Conversions,
   Rules.Internals.Builtin.Conversions.StringLengthLimit,
 
   Rules.Internals.TypedScope,
