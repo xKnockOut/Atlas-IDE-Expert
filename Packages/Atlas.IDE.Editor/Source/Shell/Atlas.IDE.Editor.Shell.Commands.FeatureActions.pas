@@ -45,7 +45,8 @@ type
     /// <summary>Ruft AAction (einen Eintrag der Befehls-Records), wenn gesetzt.</summary>
     class procedure Run(const AAction: TProc); static;
     /// <summary>Befehle der Bearbeitungshilfen leeren (Typ des Ausdrucks, Faltungen, Zeilen verschieben, Mitziehen,
-    /// mehrere Einfügemarken, Tipphilfen, Umschließung entfernen); beim Abmelden.</summary>
+    /// mehrere Einfügemarken, Tipphilfen, Strg+Z für Text, Code-Vorlagen, Umschließung entfernen); beim Abmelden.
+    /// </summary>
     class procedure ClearEditing; static;
     /// <summary>Regionen zu- und aufklappen (#1814).</summary>
     class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;

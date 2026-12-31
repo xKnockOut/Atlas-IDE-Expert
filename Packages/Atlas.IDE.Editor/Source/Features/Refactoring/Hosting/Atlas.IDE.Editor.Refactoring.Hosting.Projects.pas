@@ -1,7 +1,5 @@
 ﻿/// <summary>Projekte der offenen Gruppe für die Refactorings über die Open Tools API: Optionen und Dateien.</summary>
-/// <remarks>
-/// Projekte der offenen Gruppe für die Refactorings (#3093) über die Open Tools API: Optionen der Konfigurationen
-/// lesen und setzen, Dateien aufnehmen. Nur im Hauptthread.</remarks>
+/// <remarks>Optionen je Konfiguration lesen und setzen, Dateien aufnehmen (#3093). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Hosting.Projects;
 
 interface

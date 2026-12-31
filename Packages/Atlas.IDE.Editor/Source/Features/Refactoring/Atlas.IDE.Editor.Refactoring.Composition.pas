@@ -1,8 +1,5 @@
 ﻿/// <summary>Komposition der Refactorings: setzt die Dienste aus Hosting und Base und leert sie beim Abmelden.</summary>
-/// <remarks>
-/// Komposition der Refactorings (#3093): setzt die Dienste aus dem Hosting (Fenster, Projekte, Editor, Zeitgeber)
-/// und den Diensten von Base, die die Komposition des Moduls hereinreicht, und leert sie beim Abmelden.
-/// Nur im Hauptthread.</remarks>
+/// <remarks>Die Dienste von Base reicht die Komposition des Moduls herein (#3093). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Composition;
 
 interface

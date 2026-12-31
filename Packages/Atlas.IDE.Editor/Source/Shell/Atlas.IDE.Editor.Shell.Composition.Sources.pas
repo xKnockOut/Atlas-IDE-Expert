@@ -1,6 +1,6 @@
 ﻿/// <summary>Legt die Editor-Features der Sitzung an und meldet sie als Quellen des CodeInsight-Managers an.</summary>
 /// <remarks>
-/// Legt die Editor-Features der Sitzung an (Adapters.EditorFeatures) und meldet Vervollständigung, Parameter-Hint und
+/// Legt die Editor-Features der Sitzung an (Composition.FeatureSet) und meldet Vervollständigung, Parameter-Hint und
 /// das Ende der Sitzung als Quellen des CodeInsight-Managers an (Atlas.IDE.Base.Foundation.CodeInsight, #2935), dazu
 /// das Einsetzen von Vorlagen (Foundation.Snippets) und die Vervollständigung für Eingabefelder außerhalb des Editors
 /// (Atlas.IDE.Base.Foundation.ExpressionCompletion, Debugger-Dialoge #538). Die Anbindungen des Managers rufen es

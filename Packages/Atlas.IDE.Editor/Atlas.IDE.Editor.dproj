@@ -137,6 +137,7 @@
         <DCCReference Include="Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas"/>
         <DCCReference Include="Source\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Regions.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Contract.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.SelectionSearch.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.SelectionSteps.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.SmartIndent.pas"/>
@@ -297,6 +298,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.Sources.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.StickyHeader.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.CommandList.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Editing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Start.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Probes.pas"/>

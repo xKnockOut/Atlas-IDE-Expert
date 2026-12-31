@@ -1,19 +1,10 @@
 ﻿/// <summary>Code-Aktionen „in Vorfahr verschieben …“ und „in Nachfahren verschieben …“ für ein Mitglied.</summary>
 /// <remarks>
-/// Code-Aktionen „„Run“ in Vorfahr verschieben …“ und „„Run“ in Nachfahren
-/// verschieben …“ (#675) auf einem Mitglied der Klassendeklaration: Der Server
-/// bietet sie als Client-Befehl atlas.moveMember mit URI, Position und
-/// Richtung an. Atlas schickt die offenen Puffer, holt Kandidaten und Ziele
-/// (atlas.server.moveMember.prepare), zeigt den Dialog „Mitglieder
-/// herauslösen“ im Verschiebe-Modus (Ziel bzw. Nachfahren, Mitglieder,
-/// Methoden nach oben wahlweise abstrakt, „andere Nachfahren überschreiben“
-/// bzw. „abstrakt im Vorfahren lassen“), holt das WorkspaceEdit
-/// (atlas.server.moveMember), zeigt die Vorschau wie beim Umbenennen mit den
-/// Hinweisen des Servers, übernimmt erst nach Bestätigung und springt danach
-/// zur Zielklasse. Abbrüche (Name im Ziel vergeben, Nutzung über den
-/// Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler. Abschaltbar über
-/// refactoring.moveMember: Dann bietet der Server die Aktionen nicht an.
-/// Nur im Hauptthread.</remarks>
+/// Client-Befehl atlas.moveMember (#675) auf einem Mitglied der Klassendeklaration, mit URI, Position und Richtung.
+/// Der Dialog zeigt Ziel bzw. Nachfahren und Mitglieder, nach oben wahlweise abstrakt, nach unten „abstrakt im
+/// Vorfahren lassen“; den Ablauf bis zum Sprung in die Zielklasse führt TAtlasIdeClassExtraction. Abbrüche (Name im
+/// Ziel vergeben, Nutzung über den Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler; mit
+/// refactoring.moveMember = false bietet er die Aktionen nicht an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.MoveMemberAction;
 
 interface
@@ -41,15 +32,10 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.Contract.Extraction,
-  System.JSON,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
-  Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Text.Json;
+  Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction;
 
 const
   cPrepareCommand = 'atlas.server.moveMember.prepare';
@@ -70,6 +56,22 @@ begin
   end;
 end;
 
+/// <summary>Zweiter Schritt: Befehl, Zählwert und Texte.</summary>
+function ApplyStep: TAtlasClassExtractionStep;
+begin
+  Result := Default(TAtlasClassExtractionStep);
+  Result.Command := cApplyCommand;
+  Result.TimeoutMs := cTimeoutMs;
+  Result.CountKey := 'moved';
+  Result.CountInTexts := True;
+  Result.JumpToLine := True;
+  Result.Failed := TAtlasRefactoringTextId.MoveMemberFailed;
+  Result.Nothing := TAtlasRefactoringTextId.MoveMemberNothing;
+  Result.PreviewHint := TAtlasRefactoringTextId.MoveMemberPreviewHint;
+  Result.Apply := TAtlasRefactoringTextId.MoveMemberApply;
+  Result.Done := TAtlasRefactoringTextId.MoveMemberDone;
+end;
+
 { TAtlasIdeMoveMember }
 
 class procedure TAtlasIdeMoveMember.Execute(ASession: TLspSession; const AArgumentsJson: string;
@@ -82,10 +84,6 @@ class procedure TAtlasIdeMoveMember.ExecuteWith(ASession: TLspSession; const AAr
   const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mChoice: TAtlasClassExtractionChoice;
-  mReply: TAtlasServerEditReply;
-  mTargetFile, mHint, mApply: string;
-  mMoved, mTargetLine: Integer;
-  mOutcome: TAtlasWorkspaceEditResult;
 begin
   if ASession = nil then
   begin
@@ -97,44 +95,7 @@ begin
   begin
     Exit;
   end;
-  mTargetFile := '';
-  mMoved := 0;
-  mTargetLine := 0;
-  if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mChoice.ApplyArguments,
-    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed),
-    procedure(const AReply: TJSONObject)
-    begin
-      mTargetFile := TJsonRead.Text(AReply, 'file');
-      if mTargetFile <> '' then
-      begin
-        mTargetFile := TLspSession.UriToPath(mTargetFile);
-      end;
-      mMoved := TJsonRead.Int(AReply, 'moved');
-      mTargetLine := TJsonRead.Int(AReply, 'line');
-    end, AMessage, mReply) then
-  begin
-    Exit;
-  end;
-  if mReply.Edit.IsEmpty or (mMoved = 0) then
-  begin
-    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveMemberNothing));
-    Exit;
-  end;
-  // Vorschau wie beim Umbenennen (#400); Hinweise (gehobene Sichtbarkeit, override, uses) im Hinweis.
-  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveMemberPreviewHint, [mMoved, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.ExtractIntfWarning);
-  mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveMemberApply);
-  if TAtlasIdeServerEdit.Confirm(mChoice.Title, mHint, mApply, mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
-  begin
-    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveMemberDone, [mMoved, mOutcome.Edits,
-      mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
-    if mTargetFile <> '' then
-    begin
-      TAtlasIdeNavigation.GoToLocation(mTargetFile, mTargetLine, 0);
-    end;
-  end;
+  TAtlasIdeClassExtraction.Complete(ASession, ApplyStep, mChoice, APolicy, AMessage);
 end;
 
 end.

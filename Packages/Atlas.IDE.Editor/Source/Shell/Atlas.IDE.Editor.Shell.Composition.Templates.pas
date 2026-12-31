@@ -2,8 +2,8 @@
 /// <remarks>
 /// Code-Vorlagen mit Atlas-Platzhaltern (#2656): meldet das Feature mit Sitzung, Meldungsansicht und dem begonnenen
 /// Issue an (aus dem Modul Tracker über IAtlasIssueWorkSource der Registry; ohne Tracker bleibt es leer) und stellt
-/// IAtlasCodeTemplateScripts über den Scope für die Engine von Base bereit. Composition.Editing ruft es mit den
-/// Bearbeitungshilfen.</remarks>
+/// IAtlasCodeTemplateScripts über den Scope für die Engine von Base bereit. Composition.EditorTools ruft es mit
+/// den Bearbeitungshilfen.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Templates;
 
 interface

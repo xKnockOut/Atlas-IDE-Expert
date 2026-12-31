@@ -28,9 +28,6 @@
 /// - Zwischen Deklaration und Implementierung wechseln (#775): ohne Server,
 ///   direkt aus dem Puffer (Atlas.Text.PascalScan.MethodToggle).
 /// - Qualifizierten Namen kopieren (atlas.server.qualifiedName, #128).
-/// - „Weg von hier nach …“ (#1117): Dialog „Weg zwischen Symbolen“ mit dem
-///   qualifizierten Namen am Cursor als „Von“; nur sichtbar, solange
-///   navigation.symbolPath an ist (ApplySettings).
 /// - Zwischen Unit und Testunit wechseln (atlas.server.testUnit, #189): öffnet
 ///   das Gegenstück; fehlt die Testunit, legt das Edit des Servers sie an und
 ///   trägt sie ins Testprojekt ein (#274), danach wird sie geöffnet.
@@ -43,8 +40,6 @@
 ///   eingesetzte Gerüst füllt der Platzhalter-Modus der Vervollständigung
 ///   (OnPlaceholders, setzt die Composition); über einer Methodenimplementierung
 ///   steht es an der Deklaration in der Klasse.
-/// - Test am Cursor ausführen bzw. debuggen (#585): Einträge des Moduls Tests
-///   im Kontextmenü (#1455), nicht mehr hier.
 /// - „Element ausblenden …“ (#628): Menü zum gezeichneten Element an der Stelle
 ///   des Rechtsklicks bzw. in der Zeile der Schreibmarke (TAtlasIdeHide).
 /// - Nächster bzw. vorheriger Befund in der oberen Datei (#509): alle Atlas-
@@ -83,13 +78,11 @@ type
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>); static;
     /// <summary>Meldet die Editorbefehle ab und gibt sie frei.</summary>
     class procedure Uninstall; static;
-    /// <summary>Nach geänderten Einstellungen: Sichtbarkeit der Kontextmenüeinträge.</summary>
+    /// <summary>Nach geänderten Einstellungen: abschaltbare Einträge des Kontextmenüs (#1120) ein- bzw. ausblenden.
+    /// </summary>
     class procedure ApplySettings; static;
     /// <summary>Untermenü Atlas in die Kontextmenüs der Editorfenster hängen.</summary>
     class procedure EnsureContextMenus; static;
-    /// <summary>Nach einer Einstellungsänderung: abschaltbare Einträge des Kontextmenüs (#1120) ein- bzw. ausblenden.
-    /// </summary>
-    class procedure UpdateContextMenus; static;
   end;
 
 implementation
@@ -350,14 +343,6 @@ begin
   if FContextMenu <> nil then
   begin
     FContextMenu.EnsureAll;
-  end;
-end;
-
-class procedure TAtlasIdeEditorCommands.UpdateContextMenus;
-begin
-  if FContextMenu <> nil then
-  begin
-    FContextMenu.UpdateVisibility;
   end;
 end;
 

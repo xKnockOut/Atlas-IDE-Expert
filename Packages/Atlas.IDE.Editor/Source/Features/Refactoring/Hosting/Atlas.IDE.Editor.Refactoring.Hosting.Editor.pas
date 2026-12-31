@@ -1,6 +1,7 @@
 ﻿/// <summary>Aktive Ansicht des Editors und Zeitgeber für die Refactorings (#3093) über Open Tools API und
 /// VCL.</summary>
-/// <remarks>Text lesen, zurücknehmen, ersetzen, Schreibmarke setzen. Nur im Hauptthread.</remarks>
+/// <remarks>Text lesen, zurücknehmen, ersetzen, Schreibmarke setzen, zu einer Stelle springen. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Editor.Refactoring.Hosting.Editor;
 
 interface
@@ -28,6 +29,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Windows.Messages;
 
@@ -45,6 +47,7 @@ type
     function CaretLine: Integer;
     procedure MoveCaret(ALine: Integer);
     procedure Paint;
+    procedure GoToLocation(const AFileName: string; ALine, ACharacter: Integer);
   end;
 
   /// <summary>Legt den TTimer erst beim ersten Restart an; bis dahin braucht er kein Fenster.</summary>
@@ -167,6 +170,11 @@ begin
   begin
     mView.Paint;
   end;
+end;
+
+procedure TRefactoringEditor.GoToLocation(const AFileName: string; ALine, ACharacter: Integer);
+begin
+  TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
 end;
 
 { TRefactoringTimer }

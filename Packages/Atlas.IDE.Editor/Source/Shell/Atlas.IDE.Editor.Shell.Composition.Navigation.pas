@@ -3,8 +3,9 @@
 /// <remarks>
 /// Ergebnisfenster (#400), Editorbefehle (#399) mit ihren Haken, Auswirkungsanalyse (#1120), Testunit-Lens (#189),
 /// Aktionen, Beispiele aus dem Regelkatalog und Werte im Tooltip (#621, #145, #835, #909) und das Erzeugen-Menü
-/// (#719). Teil „Commands“; die Haken verbinden Features, die einander nicht importieren. „Vergleichen“ unter einem
-/// fehlgeschlagenen Test (#1779) übernimmt das Modul Tests (IAtlasTestValues); ohne Modul fehlt der Link.</remarks>
+/// (#719). Gehört zum Teil „EditorTools“ (Composition.EditorTools); die Haken verbinden Features, die einander nicht
+/// importieren. „Vergleichen“ unter einem fehlgeschlagenen Test (#1779) übernimmt das Modul Tests (IAtlasTestValues);
+/// ohne Modul fehlt der Link.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Navigation;
 
 interface

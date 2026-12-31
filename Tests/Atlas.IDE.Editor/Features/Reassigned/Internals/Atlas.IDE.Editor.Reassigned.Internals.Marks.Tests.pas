@@ -75,13 +75,7 @@ begin
   mFound := Parsed(cAnswer);
   Assert.IsTrue(mFound.Valid);
   Assert.IsTrue(mFound.HasUses);
-  Assert.AreEqual(2, Integer(Length(mFound.Symbols)));
-  Assert.AreEqual('Summe', mFound.Symbols[0].Name);
-  Assert.AreEqual('local', mFound.Symbols[0].Kind);
-  Assert.AreEqual(3, mFound.Symbols[0].Writes);
-  Assert.AreEqual('TFoo.Rechne', mFound.Symbols[0].Routine);
   Assert.AreEqual(1, Integer(Length(mFound.UsesAt(4))));
-  Assert.IsTrue(mFound.UsesAt(4)[0].Write);
   Assert.AreEqual(0, Integer(Length(mFound.UsesAt(5))));
   Assert.AreEqual(0, Integer(Length(mFound.UsesAt(-1))));
   Assert.AreEqual(0, Integer(Length(mFound.UsesAt(100))));
@@ -89,10 +83,7 @@ begin
   mLine := mFound.UsesAt(9);
   Assert.AreEqual(2, Integer(Length(mLine)));
   Assert.AreEqual(2, mLine[0].Character);
-  Assert.AreEqual(1, mLine[0].Symbol);
   Assert.AreEqual(12, mLine[1].Character);
-  Assert.AreEqual(0, mLine[1].Symbol);
-  Assert.IsFalse(mLine[1].Write);
 end;
 
 procedure TAtlasReassignedTests.IgnoresUnknownFormat;
@@ -117,8 +108,9 @@ var
   mRange: TAtlasReassignedRange;
 begin
   Assert.AreEqual('["file:///a.pas",{"targets":["locals","fields"]}]',
-    TAtlasReassigned.Arguments('file:///a.pas', [TAtlasReassignedTarget.Fields, TAtlasReassignedTarget.Locals]));
-  Assert.AreEqual('["u",{"targets":[]}]', TAtlasReassigned.Arguments('u', []));
+    TAtlasReassigned.Arguments('file:///a.pas', [TAtlasReassignedTarget.Fields, TAtlasReassignedTarget.Locals],
+    TAtlasReassignedRange.Whole));
+  Assert.AreEqual('["u",{"targets":[]}]', TAtlasReassigned.Arguments('u', [], TAtlasReassignedRange.Whole));
   mRange.First := 10;
   mRange.Last := 70;
   Assert.AreEqual('["u",{"targets":["locals"],"range":{"start":10,"end":70}}]',

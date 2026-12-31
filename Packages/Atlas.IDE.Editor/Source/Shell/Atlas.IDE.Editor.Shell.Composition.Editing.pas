@@ -9,7 +9,7 @@
 /// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
 /// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412),
 /// dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
-/// Teil „Commands“.</remarks>
+/// Gehört zum Teil „EditorTools“ (Composition.EditorTools).</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Editing;
 
 interface
