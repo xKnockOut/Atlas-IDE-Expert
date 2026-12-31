@@ -2,11 +2,12 @@
 /// bekommt.</summary>
 /// <remarks>
 /// Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
-/// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald die Shell
-/// sie über den Hook Adapt freigibt.
+/// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald
+/// Atlas.IDE.Tracker.Issues.Internals.IssuesHooks den Hook Adapt setzt.
 /// - Benutzer für "@": über IAtlasTrackerPeople des Anbieters (YouTrack
-///   /api/users, GitHub zuweisbare Benutzer), höchstens MaxSuggestions, im
-///   Hintergrund mit TimeoutMs; dieselbe Anfrage binnen CacheMs ohne Netz.
+///   /api/users, GitHub zuweisbare Benutzer), höchstens
+///   TAtlasCommentEditing.cMaxSuggestions, im Hintergrund mit cTimeoutMs; dieselbe
+///   Anfrage binnen TAtlasCommentPlan.cCacheMs ohne Netz.
 /// - Issues für "#…" bzw. "ATL-…": wie die Befehlspalette (#1270, Search bzw.
 ///   Lookup); "ATL-" ohne Text zeigt die zuletzt geöffneten ohne Netz.
 /// - Platzhalter: {issue} = Kennung, {branch}/{commit} aus der
@@ -38,7 +39,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   TAtlasIdeCommentAssist = class;

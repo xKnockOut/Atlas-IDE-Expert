@@ -20,9 +20,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Internals.BoardPlan,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsLoad;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Tracker des Projekts der Ansicht; False ohne Projekt, ATarget.Server '' ohne Tracker.</summary>
@@ -135,7 +135,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
-  Atlas.IDE.Tracker.Issues.Internals.SprintLoad;
+  Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
   cLogAborted = 'Versionen: Abfrage mit %s abgebrochen'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche

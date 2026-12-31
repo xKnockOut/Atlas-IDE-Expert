@@ -9,8 +9,7 @@
 ///   liest und ändert sie nur unter der Sperrdatei time.json.lock (exklusiv
 ///   geöffnet, bis cLockWaitMs wiederholt). Eine unlesbare Datei wird nie
 ///   überschrieben.
-/// Issue (TAtlasTimeIssue) und Rundung (TAtlasTimeRounding) stehen in
-/// Atlas.IDE.Tracker.Issues.Contract.Time.
+/// Issue (TAtlasTimeIssue) steht in Atlas.IDE.Tracker.Issues.Contract.Time.
 /// Zeiten sind lokale Zeit der IDE; ein Tag ist Trunc(Zeit).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TimeLog;
 

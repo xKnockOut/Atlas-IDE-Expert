@@ -22,20 +22,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
-  /// <summary>Arbeitstage des Trackers (#1277); optional neben IAtlasTrackerBoards, im Hintergrund.</summary>
-  IAtlasTrackerWorkDays = interface
-    ['{6B1E4D27-3A8C-4F95-B7D2-1C9E5A3F8B64}']
-    /// <summary>Arbeitstage 1 = Montag … 7 = Sonntag; False ohne Antwort (dann gilt Montag bis Freitag).</summary>
-    function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
-      out ADays: TArray<Integer>): Boolean;
-  end;
-
   TAtlasSprintCalendar = record
   public
     /// <summary>Arbeitstage nach ISO: 1 = Montag … 7 = Sonntag.</summary>

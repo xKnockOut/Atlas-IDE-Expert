@@ -1,4 +1,5 @@
-﻿/// <summary>Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint steht, reine VCL.</summary>
+﻿/// <summary>Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint des Boards steht (#2128), reine
+/// VCL.</summary>
 /// <remarks>
 /// Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint des
 /// Boards steht (#2128, issues.sprintOnStart = ask), reine VCL:
@@ -21,9 +22,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   TAtlasTrackerSprintDialog = class(TAtlasDialog)
   public const
     cDialogWidth = 460;

@@ -59,7 +59,7 @@ uses
   Atlas.Text.IssueDraft,
   Atlas.Text.Notes.Handoff,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions,

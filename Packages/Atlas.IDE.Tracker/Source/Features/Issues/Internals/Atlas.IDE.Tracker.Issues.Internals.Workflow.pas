@@ -35,7 +35,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 
@@ -138,7 +139,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.VersionControl.Repository.BranchNames;
 
 { TAtlasTrackerPlaceholders }
@@ -389,11 +389,11 @@ begin
     Exit;
   end;
   Result.State := '';
-  if TAtlasTrackerTransitions.IsAt(ARules, AChange.State) then
+  if ARules.IsAt(AChange.State) then
   begin
     Exit;
   end;
-  mIndex := TAtlasTrackerTransitions.Preferred(ARules, TArray<string>.Create(Trim(AChange.State)));
+  mIndex := ARules.Preferred(TArray<string>.Create(Trim(AChange.State)));
   if mIndex < 0 then
   begin
     ABlocked := True;

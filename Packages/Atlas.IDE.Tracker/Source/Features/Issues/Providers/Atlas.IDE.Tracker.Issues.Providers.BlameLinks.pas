@@ -58,6 +58,11 @@ type
       AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory; static;
     /// <summary>Revisionen aus blame ohne Doppelte und ohne nicht übernommene Zeilen, in Reihenfolge.</summary>
     class function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>; static;
+    /// <summary>Ganze Nachrichten zu den Revisionen aus blame (ALines) der Datei AFileName; leer, wenn AVcs keine
+    /// liefert: Die Randanzeige bleibt dann beim Betreff aus blame. Ruft git bzw. svn auf (nur im Hintergrund).
+    /// </summary>
+    class function Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>; static;
     /// <summary>Kurzform: Git 7 Zeichen, SVN „r123“.</summary>
     class function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string; static;
     /// <summary>Erste nicht leere Zeile von AMessage.</summary>
@@ -85,7 +90,8 @@ type
     /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
     /// <inheritdoc/>
-    function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+    function Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
     /// <inheritdoc/>
     function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
     /// <inheritdoc/>
@@ -375,6 +381,22 @@ begin
   SetLength(Result, mCount);
 end;
 
+class function TAtlasBlameLinks.Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
+var
+  mHistory: IAtlasVcsLineHistory;
+begin
+  Result := nil;
+  if (AVcs = nil) or not Supports(AVcs, IAtlasVcsLineHistory, mHistory) then
+  begin
+    Exit;
+  end;
+  if mHistory.Messages(AFileName, BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
+  begin
+    Result := nil;
+  end;
+end;
+
 class function TAtlasBlameLinks.ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
 begin
   case AKind of
@@ -442,9 +464,10 @@ begin
   Result := TAtlasBlameLinks.History(AVcs, AFileName, ABuffer, AFirst, ALast, AMaxRevisions);
 end;
 
-function TAtlasBlameRules.BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+function TAtlasBlameRules.Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
 begin
-  Result := TAtlasBlameLinks.BlameRevisions(ALines);
+  Result := TAtlasBlameLinks.Messages(AVcs, AFileName, ALines);
 end;
 
 function TAtlasBlameRules.ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;

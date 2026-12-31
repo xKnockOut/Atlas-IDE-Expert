@@ -146,7 +146,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 { TAtlasIdeIssueDevelopment }
 

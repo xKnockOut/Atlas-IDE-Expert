@@ -81,7 +81,7 @@
 ///   Dateien an (CanUpload = False). Texte (Protokoll, Debug-Notiz,
 ///   Exception-Verlauf) gehen als Kommentar POST /repos/&lt;owner/repo&gt;/issues/
 ///   &lt;n&gt;/comments mit {"body": …}, Protokolle als Codeblock; Bilder legt die
-///   IDE-Schicht in die Zwischenablage und öffnet das Issue im Browser.
+///   Steuerung in die Zwischenablage und öffnet das Issue im Browser.
 /// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
 /// - Pull Requests zu einem Commit (#2588, IAtlasTrackerCommitPulls):
@@ -118,7 +118,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParts,
-  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
@@ -267,6 +266,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
   Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
   Atlas.IDE.Tracker.Issues.Internals.GitHubBoards,
+  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.Text.Json;
 
 const

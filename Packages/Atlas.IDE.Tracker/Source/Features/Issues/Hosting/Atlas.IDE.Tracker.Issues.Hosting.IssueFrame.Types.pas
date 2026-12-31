@@ -1,9 +1,10 @@
-﻿/// <summary>Typen des Fensters „Atlas-Issue“ (#1264) für Frame und IDE-Schicht.</summary>
+﻿/// <summary>Typen des Fensters „Atlas-Issue“ (#1264) für den Frame und seine Teile.</summary>
 /// <remarks>
-/// Schalter (SetFlag), Knöpfe und Teile des Inhalts (Tag der Steuerelemente), feste Steuerelemente, Inhalt des
-/// gezeigten Issues, Zustand zwischen den Aufrufen und Wünsche an die IDE-Schicht. Der Frame selbst steht in
-/// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame, seine Teile in Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome
-/// (feste Steuerelemente), .Layout und .Sections (Inhalt) und .Deferred (Wünsche nach dem Klick).</remarks>
+/// Knöpfe und Teile des Inhalts (Tag der Steuerelemente), feste Steuerelemente (TAtlasIssueFrameParts) und Inhalt des
+/// gezeigten Issues (TAtlasIssueFrameContent). Schalter, Zustand zwischen den Aufrufen und Wünsche an die Steuerung
+/// stehen in Atlas.IDE.Tracker.Issues.Contract.IssueView. Der Frame selbst steht in
+/// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame, seine Teile in den Units
+/// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.*.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
 
 interface

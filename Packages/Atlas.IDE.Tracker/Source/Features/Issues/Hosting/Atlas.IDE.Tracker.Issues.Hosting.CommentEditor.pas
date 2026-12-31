@@ -1,9 +1,8 @@
 ﻿/// <summary>Kommentarfeld von Atlas, reine VCL ohne Open Tools API: Vorschläge, Entwurf, Vorschau und
 /// Befehle.</summary>
 /// <remarks>
-/// Kommentarfeld von Atlas (#1278), reine VCL ohne Open Tools API, für die
-/// Vorschau (#1264) und den Beenden-Dialog (#1266); Beschreibung (#1268) und
-/// Rückfrage beim Ziehen (#1272) setzen es genauso ein:
+/// Für die Issue-Ansicht (#1264, #1278), den Dialog zum Beenden (#1266), „Mit Kommentar …“ (#2124) und „Prüfen“
+/// (#2126):
 ///   ┌──────────────────────────────────────────────┐
 ///   │ Behoben in 4f2c9e1, @an                      │  Memo (Markdown)
 ///   │   ┌──────────────────────────┐               │
@@ -22,8 +21,8 @@
 ///   nach dem Senden (Sent) gelöscht. Unveränderte Vorgaben (Vorlage des
 ///   Beenden-Dialogs) werden nicht als Entwurf gespeichert.
 /// - Strg+Enter löst OnSend aus, Esc (ohne Liste) OnCancel.
-/// - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld wie
-///   bisher, nur Strg+Enter sendet.
+/// - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld,
+///   nur Strg+Enter sendet.
 /// Die Liste (TAtlasCommentSuggestList, Benutzer mit Bild bzw. Initialen, #2455)
 /// liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten wird; das
 /// Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,

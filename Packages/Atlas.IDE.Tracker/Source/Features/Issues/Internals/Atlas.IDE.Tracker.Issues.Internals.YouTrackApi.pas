@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   TAtlasYouTrackApi = class
@@ -223,8 +224,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.Templates;
+  Atlas.IDE.Tracker.Issues.Contract.Templates,
+  Atlas.Text.Durations;
 
 const
   /// <summary>Zeichen darunter sind ASCII.</summary>
@@ -960,7 +961,7 @@ begin
   mObject := TJSONObject.Create;
   try
     mDuration := TJSONObject.Create;
-    mDuration.AddPair('presentation', TAtlasTimeRounding.Presentation(AItem.Minutes));
+    mDuration.AddPair('presentation', TTextDurations.Presentation(AItem.Minutes));
     mObject.AddPair('duration', mDuration);
     mObject.AddPair('date', TJSONNumber.Create(DateTimeToUnix(Trunc(AItem.Date) + cNoon, True) * cMsPerSecond));
     if AItem.WorkType <> '' then

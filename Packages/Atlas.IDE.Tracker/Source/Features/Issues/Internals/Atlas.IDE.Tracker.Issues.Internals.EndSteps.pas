@@ -1,19 +1,17 @@
-﻿/// <summary>„Beenden“ in der Reihenfolge des Ablaufs ohne VCL: Zeit, Felder, Zustand, Kommentar und
-/// Abschluss.</summary>
+﻿/// <summary>„Beenden“ in der Reihenfolge des Ablaufs ohne VCL: Zeit, Felder, Pull Request, Kommentar und
+/// Übergang.</summary>
 /// <remarks>
 /// „Beenden“ in der Reihenfolge des Ablaufs (#2123), ohne VCL und Open Tools
 /// API. Regeln eines Trackers (YouTrack-Workflows) lassen ein Issue oft erst
 /// weiter, wenn Aufwand gebucht und Felder gesetzt sind; sie lehnen den
 /// Zustandswechsel sonst mit eigenem Text ab.
-/// - TAtlasTrackerEndPlan: was der Dialog schreiben will: Zeit (Work Item),
-///   Felder (issues.endFields, nur mit Wert), Kommentar samt Zuständigkeit und
-///   zuletzt Zustand bzw. Übergang (#2122).
-/// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) →
-///   Kommentar → Übergang und hält beim ersten Fehler an. TAtlasTrackerEndProgress merkt sich, was schon
-///   geschrieben ist; ein zweiter Lauf mit demselben Fortschritt überspringt
-///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Steht der
-///   Kommentar und nur die Übergabe desselben Schritts scheiterte (#2436,
-///   CommentWritten), schreibt der nächste Lauf bloß sie. Ein Feld zählt
+/// - TAtlasTrackerEndPlan (Atlas.IDE.Tracker.Issues.Contract.Workflow): was der Dialog schreiben will: Zeit (Work
+///   Item), Felder (issues.endFields, nur mit Wert), Kommentar samt Zuständigkeit und zuletzt Zustand bzw. Übergang
+///   (#2122).
+/// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) → Kommentar → Übergang und hält beim ersten
+///   Fehler an. TAtlasTrackerEndProgress merkt sich, was schon geschrieben ist; ein zweiter Lauf mit demselben
+///   Fortschritt überspringt es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Steht der Kommentar und nur die
+///   Übergabe desselben Schritts scheiterte (#2436, CommentWritten), schreibt der nächste Lauf bloß sie. Ein Feld zählt
 ///   mit Namen und Wert: Wer den Wert ändert, schreibt es neu.
 /// - Schließgrund „Duplikat“ (#2135): Vor dem ersten Schritt prüft Run, dass
 ///   das Original nicht das Issue selbst ist und es gibt (Lookup des
@@ -37,12 +35,10 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   /// <summary>Pull Request ASpec pushen und anlegen (#2136); im Hintergrund.</summary>
   TAtlasTrackerPullRun = reference to function(const ASpec: TAtlasTrackerPullSpec): TAtlasTrackerPullResult;
 

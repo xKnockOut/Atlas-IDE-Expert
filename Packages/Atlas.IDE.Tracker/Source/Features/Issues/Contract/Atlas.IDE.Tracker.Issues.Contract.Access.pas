@@ -35,8 +35,8 @@ type
 
   /// <summary>Zugang zum Build-Server; die Kachel „Testergebnisse“ hält ihn, auch im Hintergrund-Thread.</summary>
   IAtlasCiAccess = interface
-    /// <summary>CI-Anbieter mit dem Namen AName; nil, wenn es ihn nicht gibt.</summary>
     ['{7C1F4E9B-2A6D-4B83-9E50-D84A3C7B1F62}']
+    /// <summary>CI-Anbieter mit dem Namen AName; nil, wenn es ihn nicht gibt.</summary>
     function Provider(const AName: string): IAtlasCiProvider;
     /// <summary>Transport für AJob mit dem Zugang aus dem Anmeldespeicher (ohne Dialog); im Hintergrund.</summary>
     function Transport(const AJob: TAtlasCiJob): IAtlasCiTransport;

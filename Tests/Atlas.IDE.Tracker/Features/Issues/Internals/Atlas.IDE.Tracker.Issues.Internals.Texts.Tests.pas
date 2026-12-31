@@ -105,7 +105,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 { TAtlasGitHubStringsTests }
 

@@ -82,7 +82,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIdeIssueCommands }

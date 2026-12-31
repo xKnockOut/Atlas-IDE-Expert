@@ -9,7 +9,7 @@ unit Atlas.IDE.Tracker.Issues.Internals.VersionMover;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Verschieben über einen Anbieter.</summary>

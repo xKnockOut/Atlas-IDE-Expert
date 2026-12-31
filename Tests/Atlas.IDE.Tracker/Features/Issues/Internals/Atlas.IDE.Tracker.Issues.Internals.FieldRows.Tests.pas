@@ -197,7 +197,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.FieldText,
   Atlas.IDE.Tracker.Issues.Internals.IssueFields.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.FieldsView;
+  Atlas.IDE.Tracker.Issues.Contract.FieldsView,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 /// <summary>Feld der Art AKind ohne Wert; darf leer sein.</summary>
 function Field(const AId, AName: string; AKind: TAtlasIssueFieldType): TAtlasIssueField;

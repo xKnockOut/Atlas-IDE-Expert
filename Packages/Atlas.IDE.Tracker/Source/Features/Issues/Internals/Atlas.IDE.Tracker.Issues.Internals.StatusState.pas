@@ -25,7 +25,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 {$SCOPEDENUMS ON}
@@ -145,7 +146,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
@@ -156,7 +156,7 @@ class function TAtlasIssueStateEntry.ForTransition(const ATransition: TAtlasTrac
 begin
   Result := Default(TAtlasIssueStateEntry);
   Result.Transition := ATransition;
-  Result.Caption := TAtlasTrackerTransitions.ChoiceText(ATransition, AStates);
+  Result.Caption := ATransition.ChoiceText(AStates);
 end;
 
 class function TAtlasIssueStateEntry.ForState(const AState: string): TAtlasIssueStateEntry;
@@ -334,7 +334,7 @@ begin
   Result := AEntry.State;
   if AEntry.Transition.Id <> '' then
   begin
-    Result := TAtlasTrackerTransitions.TargetOf(AEntry.Transition, AStates);
+    Result := AEntry.Transition.TargetOf(AStates);
   end;
 end;
 

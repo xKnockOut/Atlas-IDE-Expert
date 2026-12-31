@@ -1,7 +1,7 @@
-﻿/// <summary>Adressen beim Abruf vom Build-Server, ohne Netz: Weiterleitungen und wann Anmeldedaten mitgehen.</summary>
+﻿/// <summary>Adressen beim Abruf von Build-Server und Tracker, ohne Netz: Weiterleitungen und wann Anmeldedaten
+/// mitgehen.</summary>
 /// <remarks>
-/// Adressen beim Abruf vom Build-Server (#763), ohne Netz und daher testbar:
-/// wohin Atlas einer Weiterleitung folgt und wann Benutzer und Token mitgehen.
+/// Ohne Netz und daher testbar (#763): wohin Atlas einer Weiterleitung folgt und wann Benutzer und Token mitgehen.
 /// - Weiterleitung nur auf denselben Rechner; http → https ist erlaubt
 ///   (Jenkins hinter einem Proxy), alles andere nicht (das Token soll nie an
 ///   einen anderen Server gehen, z. B. an eine fremde Anmeldeseite).

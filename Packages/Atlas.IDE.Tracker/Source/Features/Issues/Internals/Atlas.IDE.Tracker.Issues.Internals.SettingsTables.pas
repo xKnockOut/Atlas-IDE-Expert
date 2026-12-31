@@ -303,10 +303,10 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.Queries,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
-  Atlas.IDE.Tracker.Issues.Internals.Projects;
+  Atlas.IDE.Tracker.Issues.Internals.Projects,
+  Atlas.Text.Lists;
 
 const
   cNoRow = -1;
@@ -516,8 +516,8 @@ begin
     FItems[FSelected].StateField := AStateField;
     FItems[FSelected].AssigneeField := AAssigneeField;
     FItems[FSelected].StartState := AStartState;
-    FItems[FSelected].EndStates := TAtlasTrackerSyncOptions.ParseList(AEndStates);
-    FItems[FSelected].EndFields := TAtlasTrackerSyncOptions.ParseList(AEndFields);
+    FItems[FSelected].EndStates := TTextLists.Parse(AEndStates);
+    FItems[FSelected].EndFields := TTextLists.Parse(AEndFields);
   end;
 end;
 
@@ -525,7 +525,7 @@ procedure TAtlasTrackerConnectionTable.SetReviewStates(const AReviewStates: stri
 begin
   if Editable then
   begin
-    FItems[FSelected].ReviewStates := TAtlasTrackerSyncOptions.ParseList(AReviewStates);
+    FItems[FSelected].ReviewStates := TTextLists.Parse(AReviewStates);
   end;
 end;
 

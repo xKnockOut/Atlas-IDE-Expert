@@ -2,11 +2,10 @@
 /// Adresse.</summary>
 /// <remarks>
 /// Tracker-Verbindungen (#1260), ohne VCL und Open Tools API.
-/// - TAtlasTrackerConnection: Name, Anbieter und Adresse eines Trackers.
-///   Persönliche Verbindungen stehen in %APPDATA%\Atlas\settings.json unter
-///   issues.connections (TAtlasPluginSettings.IssuesConnections, JSON-Text);
-///   eine Verbindung aus dem Abschnitt tracker der .atlas (#486) kommt
-///   schreibgeschützt dazu („aus .atlas“).
+/// - TAtlasTrackerConnection (Atlas.IDE.Tracker.Issues.Contract.Connections): Name, Anbieter und Adresse eines
+///   Trackers. Persönliche Verbindungen stehen in %APPDATA%\Atlas\settings.json unter issues.connections
+///   (Atlas.IDE.Tracker.Issues.Internals.Settings, JSON-Text); eine Verbindung aus dem Abschnitt tracker der .atlas
+///   (#486) kommt schreibgeschützt dazu („aus .atlas“).
 /// - TAtlasTrackerConnections: Liste lesen und schreiben (Read, ToJson),
 ///   Adresse prüfen (nur https, ohne Benutzer, wie TAtlasTrackerTarget),
 ///   eindeutige Namen.
@@ -15,7 +14,7 @@
 ///   der Liste. Zustand je Server: fehlt, gespeichert, geprüft, abgelehnt,
 ///   nicht erreichbar oder unerwartete Antwort.
 /// - Check: „Verbindung prüfen“ fragt den Tracker einmal (ProbeUrl des
-///   Anbieters, Zeitgrenze CheckTimeoutMs) und ordnet die Antwort einem
+///   Anbieters, Zeitgrenze cCheckTimeoutMs) und ordnet die Antwort einem
 ///   Zustand zu. Ohne Klick kein Netz; das Netz kommt über IAtlasCiTransport.
 ///   Bei geprüftem Token erkennt sie auch die Sprache der Oberfläche
 ///   (YouTrack, #1263); die Seite merkt sie an der Verbindung ("language"),

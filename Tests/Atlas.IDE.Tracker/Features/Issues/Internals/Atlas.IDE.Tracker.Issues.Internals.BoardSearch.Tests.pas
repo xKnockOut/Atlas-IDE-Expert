@@ -1,5 +1,5 @@
 ﻿/// <summary>Tests des Suchtextes für das Board (#3803): Wörter und „tag:“.</summary>
-unit Atlas.IDE.Tracker.Issues.Contract.BoardSearch.Tests;
+unit Atlas.IDE.Tracker.Issues.Internals.BoardSearch.Tests;
 
 interface
 
@@ -39,7 +39,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.IDE.Tracker.Issues.Contract.BoardSearch;
+  Atlas.IDE.Tracker.Issues.Internals.BoardSearch;
 
 const
   /// <summary>Text der geprüften Karte ohne ihre Tags.</summary>

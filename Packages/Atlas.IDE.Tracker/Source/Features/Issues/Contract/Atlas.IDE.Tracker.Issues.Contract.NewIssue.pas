@@ -3,10 +3,9 @@
 /// <remarks>
 /// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue), Logik
 /// (Atlas.IDE.Tracker.Issues.Internals.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem
-/// Editor,
-/// Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und der
-/// Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne
-/// Fenster still).</remarks>
+/// Editor, Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und
+/// der Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne Fenster
+/// still).</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 interface
@@ -259,7 +258,37 @@ type
     class function None: TAtlasNewIssuePlace; static;
   end;
 
-  /// <summary>Was der Dialog von der Logik braucht: Vorlagen (#2137), Beschreibung, Werte der Issue-Felder und
+  /// <summary>Was im Dialog eingetragen ist.</summary>
+  TAtlasNewIssueInput = record
+    /// <summary>Titel, wie er dasteht.</summary>
+    Title: string;
+    /// <summary>Beschreibung ohne Codeausschnitt.</summary>
+    Description: string;
+    /// <summary>Codeausschnitt.</summary>
+    Code: string;
+    /// <summary>Häkchen „Codeausschnitt mitsenden“.</summary>
+    IncludeCode: Boolean;
+    /// <summary>Text der Klappliste „Typ“.</summary>
+    IssueType: string;
+    /// <summary>Text der Klappliste „Priorität“.</summary>
+    Priority: string;
+    /// <summary>Text der Klappliste „Zuständig“.</summary>
+    Assignee: string;
+    /// <summary>Häkchen „mir zuweisen“.</summary>
+    AssignToMe: Boolean;
+    /// <summary>Eintrag der Klappliste „Meilenstein“; 0 = keiner.</summary>
+    Milestone: Integer;
+    /// <summary>Werte der Issue-Felder.</summary>
+    FieldValues: TArray<TAtlasGitHubFieldValue>;
+    /// <summary>Ist eine Vorlage gewählt?</summary>
+    HasForm: Boolean;
+    /// <summary>Gewählte Vorlage; leer beim leeren Issue.</summary>
+    Form: TAtlasIssueForm;
+    /// <summary>Antworten im Formular der Vorlage.</summary>
+    Answers: TAtlasIssueFormAnswers;
+  end;
+
+  /// <summary>Was der Dialog von der Logik braucht: Vorlagen (#2137), Entwurf, Werte der Issue-Felder und
   /// Texte zum Ergebnis.</summary>
   IAtlasNewIssueRules = interface
     ['{8E5D2A71-C3F4-4B96-A107-5D9E3C6B2F48}']
@@ -270,21 +299,18 @@ type
       const AFacts: TAtlasIssueFormFacts): TAtlasIssueFormAnswers;
     /// <summary>Beschriftungen der leeren Pflichtfelder.</summary>
     function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
-    /// <summary>Beschreibung, wie GitHub sie aus dem Formular baut.</summary>
-    function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
-    /// <summary>Was in der Vorlage AForm vom Entwurf und vom Benutzer kommt (#3805): bei einer Markdown-Vorlage
-    /// ADescription ohne ihre Zeilen, bei einem Formular die mehrzeiligen Felder ohne Vorgaben und ohne Version und IDE
-    /// aus AFacts; Befund und Code gehören dazu.</summary>
-    function OwnText(const AForm: TAtlasIssueForm; const ADescription: string; const AAnswers: TAtlasIssueFormAnswers;
-      const AMappings: TAtlasIssueFormMappings; const AFacts: TAtlasIssueFormFacts): string;
-    /// <summary>Werte der Felder für die Adresse „Im Browser fortsetzen“.</summary>
-    function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
-    /// <summary>Adresse „Im Browser fortsetzen“.</summary>
-    function BrowserUrl(const ALink: TAtlasIssueFormLink): string;
-    /// <summary>Seite des Repositorys ("https://github.com/owner/repo"); '' ohne Server oder Projekt.</summary>
-    function RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
-    /// <summary>Beschreibung mit dem Codeausschnitt ACode, wenn AIncludeCode.</summary>
-    function Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+    /// <summary>Was „Anlegen“ sendet: bei einem Formular dessen Felder als Beschreibung; mit Issue-Typen in AFields ist
+    /// „Typ“ der Typ statt eines Labels.</summary>
+    function Draft(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields): TAtlasNewIssueDraft;
+    /// <summary>Adresse für „Im Browser fortsetzen“; '' ohne GitHub-Tracker ATarget. Labels, Zuständige und Projekte
+    /// einer Vorlage setzt GitHub selbst.</summary>
+    function BrowserUrl(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+      const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Eingabe für die Suche nach ähnlichen Issues in ATarget (#3805); Eigenes ohne die Texte der Vorlage und
+    /// ohne Version und IDE aus AFacts.</summary>
+    function SimilarInput(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+      const ATarget: TAtlasTrackerTarget; const AMappings: TAtlasIssueFormMappings;
+      const AFacts: TAtlasIssueFormFacts): TAtlasNewIssueSimilarInput;
     /// <summary>Passt AValue zur Art des Issue-Felds AField?</summary>
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
     /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>

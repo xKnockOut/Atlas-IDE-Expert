@@ -4,8 +4,7 @@
 /// KI-Einschätzung beim Beenden eines Issues (#2053, Teil 2), ohne Netz, VCL und Open Tools API.
 /// - Anfrage: die Punkte der Checkliste mit Nummern, dahinter der Auszug der Änderungen
 ///   (Atlas.IDE.Tracker.Issues.Internals.FinishExcerpt). Die Anweisung verlangt je Punkt eine belegende Stelle oder
-/// „nicht
-///   erkennbar“; im Zweifel das zweite.
+///   „nicht erkennbar“; im Zweifel das zweite.
 /// - Antwort: ein JSON-Objekt. Eine Stelle zählt nur, wenn Datei und Zeile im Auszug standen; alles andere hat das
 ///   Modell erfunden, und der Punkt gilt als nicht erkennbar. Das gilt auch für Punkte, die in der Antwort fehlen.
 /// Aufbau und Wortlaut der Anfrage stammen aus einem Probelauf an abgeschlossenen Issues; wer sie ändert, probt neu.

@@ -73,7 +73,7 @@ type
   end;
 
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
-  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Vorwahl für Fehler über
+  /// Entwurf über TAtlasNewIssueDrafts, Issue-Felder über TAtlasGitHubNewIssue, Vorwahl für Fehler über
   /// TAtlasBugDrafts, Texte zum Ergebnis.</summary>
   TAtlasNewIssueRules = class(TInterfacedObject, IAtlasNewIssueRules)
   public
@@ -85,18 +85,14 @@ type
     /// <inheritdoc/>
     function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
     /// <inheritdoc/>
-    function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    function Draft(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields): TAtlasNewIssueDraft;
     /// <inheritdoc/>
-    function OwnText(const AForm: TAtlasIssueForm; const ADescription: string; const AAnswers: TAtlasIssueFormAnswers;
-      const AMappings: TAtlasIssueFormMappings; const AFacts: TAtlasIssueFormFacts): string;
+    function BrowserUrl(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+      const ATarget: TAtlasTrackerTarget): string;
     /// <inheritdoc/>
-    function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
-    /// <inheritdoc/>
-    function BrowserUrl(const ALink: TAtlasIssueFormLink): string;
-    /// <inheritdoc/>
-    function RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
-    /// <inheritdoc/>
-    function Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+    function SimilarInput(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+      const ATarget: TAtlasTrackerTarget; const AMappings: TAtlasIssueFormMappings;
+      const AFacts: TAtlasIssueFormFacts): TAtlasNewIssueSimilarInput;
     /// <inheritdoc/>
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
     /// <inheritdoc/>
@@ -117,12 +113,12 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Internals.BugDraft,
   Atlas.IDE.Tracker.Issues.Internals.IssueForms,
-  Atlas.IDE.Tracker.Issues.Internals.NewIssue,
   Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.Internals.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Connections;
+  Atlas.IDE.Tracker.Issues.Internals.Connections,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft;
 
 const
   cGitHubName = 'GitHub';
@@ -288,44 +284,23 @@ begin
   Result := TAtlasIssueForms.Missing(AForm, AAnswers);
 end;
 
-function TAtlasNewIssueRules.Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+function TAtlasNewIssueRules.Draft(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields):
+  TAtlasNewIssueDraft;
 begin
-  Result := TAtlasIssueForms.Body(AForm, AAnswers);
+  Result := TAtlasNewIssueDrafts.Draft(AInput, AFields);
 end;
 
-function TAtlasNewIssueRules.OwnText(const AForm: TAtlasIssueForm; const ADescription: string;
-  const AAnswers: TAtlasIssueFormAnswers; const AMappings: TAtlasIssueFormMappings;
-  const AFacts: TAtlasIssueFormFacts): string;
-var
-  mFacts: TAtlasIssueFormFacts;
+function TAtlasNewIssueRules.BrowserUrl(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+  const ATarget: TAtlasTrackerTarget): string;
 begin
-  // Vorbelegung ohne den Entwurf: Befund, Stapel und Code bleiben damit im Ergebnis.
-  mFacts := AFacts;
-  mFacts.Finding := '';
-  mFacts.Stack := '';
-  mFacts.Code := '';
-  Result := TAtlasIssueForms.OwnText(AForm, ADescription, AAnswers, Prefill(AForm, AMappings, mFacts));
+  Result := TAtlasNewIssueDrafts.BrowserUrl(AInput, AFields, ATarget);
 end;
 
-function TAtlasNewIssueRules.LinkFields(const AForm: TAtlasIssueForm;
-  const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
+function TAtlasNewIssueRules.SimilarInput(const AInput: TAtlasNewIssueInput; const AFields: TAtlasNewIssueFields;
+  const ATarget: TAtlasTrackerTarget; const AMappings: TAtlasIssueFormMappings;
+  const AFacts: TAtlasIssueFormFacts): TAtlasNewIssueSimilarInput;
 begin
-  Result := TAtlasIssueForms.LinkFields(AForm, AAnswers);
-end;
-
-function TAtlasNewIssueRules.BrowserUrl(const ALink: TAtlasIssueFormLink): string;
-begin
-  Result := TAtlasIssueForms.BrowserUrl(ALink);
-end;
-
-function TAtlasNewIssueRules.RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
-begin
-  Result := TAtlasGitHubNewIssue.RepositoryPage(ATarget);
-end;
-
-function TAtlasNewIssueRules.Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
-begin
-  Result := TAtlasNewIssues.Compose(ADescription, ACode, AIncludeCode);
+  Result := TAtlasNewIssueDrafts.SimilarInput(AInput, AFields, ATarget, AMappings, AFacts);
 end;
 
 function TAtlasNewIssueRules.ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;

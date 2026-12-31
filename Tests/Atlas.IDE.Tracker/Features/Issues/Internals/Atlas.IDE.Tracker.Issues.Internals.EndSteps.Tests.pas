@@ -107,7 +107,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.Text.Lists;
 
 type
   /// <summary>Anbieter, der jeden Schreibzugriff als Zeile mitschreibt; scheitert beim Aufruf FailOn (Text des
@@ -488,7 +490,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mItems)));
   Assert.AreEqual('Behoben in Version|Ursache', string.Join('|', mItems[0].EndFields));
   Assert.Contains(TAtlasTrackerConnections.ToJson(mItems), '"endFields": ["Behoben in Version", "Ursache"]');
-  mOptions := TAtlasTrackerSyncOptions.Create(True, '', '').WithEndSteps('Notiz; Ursache', False);
+  mOptions := TAtlasTrackerSyncOptions.Create(True, '', '').WithEndSteps(TTextLists.Parse('Notiz; Ursache'), False);
   Assert.AreEqual('Notiz|Ursache', string.Join('|', mOptions.EndFields));
   Assert.IsFalse(mOptions.EndTime);
   mOptions := TAtlasTrackerWorkflow.ForConnection(mOptions, mItems,
@@ -847,7 +849,7 @@ var
 begin
   mRules := TAtlasEndRules.Create;
   mOptions := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', True, '').WithEnd(
-    'Erledigt', '');
+    ['Erledigt'], '');
   mChange := mRules.EndChange(mOptions, 'Erledigt', ' Fertig ', True, ' anna ');
   Assert.AreEqual('Erledigt', mChange.State);
   Assert.AreEqual('Fertig', mChange.Comment);

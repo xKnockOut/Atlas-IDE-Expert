@@ -172,7 +172,7 @@ type
   TSilentLinks = class(TInterfacedObject, IAtlasLinkDialogs)
   public
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
-    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
     function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
@@ -356,8 +356,8 @@ begin
   Result := False;
 end;
 
-function TSilentLinks.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
-  out AOtherKey: string): Boolean;
+function TSilentLinks.LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
 begin
   AKind := Default(TAtlasTrackerLinkKind);
   AOtherKey := '';

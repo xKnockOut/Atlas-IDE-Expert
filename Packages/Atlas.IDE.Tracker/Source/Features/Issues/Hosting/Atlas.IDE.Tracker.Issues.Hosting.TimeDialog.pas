@@ -32,9 +32,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   /// <summary>Die Steuerelemente des Dialogs (für Tests und Nachladen).</summary>
   TAtlasTimeDialogParts = record
     Question: TLabel;
@@ -151,7 +148,8 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeList;
+  Atlas.IDE.Tracker.Issues.Hosting.TimeList,
+  Atlas.Text.Durations;
 
 const
   cGap = 8;
@@ -182,7 +180,7 @@ begin
   Caption := TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookCaption);
   OnCloseQuery := DialogCloseQuery;
   FLocks := TAtlasControlLocks.Create(Self);
-  mMinutes := TAtlasTimeRounding.Minutes(ARequest.Seconds, ARequest.Rounding);
+  mMinutes := TTextDurations.Minutes(ARequest.Seconds, ARequest.Rounding);
 
   mRow := AddRow(cQuestionRowHeight);
   FParts.Question := AddLabel(mRow, QuestionText(ARequest.Key, mMinutes));
@@ -208,7 +206,7 @@ begin
   FParts.Duration.Left := ScaleValue(cFieldLeft);
   FParts.Duration.Top := 0;
   FParts.Duration.Width := ScaleValue(cDurationWidth);
-  FParts.Duration.Text := TAtlasTimeRounding.ClockText(Int64(AMinutes) * 60);
+  FParts.Duration.Text := TTextDurations.ClockText(Int64(AMinutes) * 60);
   FParts.Duration.OnChange := DurationChange;
 end;
 
@@ -336,7 +334,7 @@ var
   mMinutes: Integer;
 begin
   // Die Frage folgt der eingegebenen Dauer.
-  if TAtlasTimeRounding.ParseDuration(FParts.Duration.Text, mMinutes) then
+  if TTextDurations.ParseDuration(FParts.Duration.Text, mMinutes) then
   begin
     FParts.Question.Caption := QuestionText(FRequest.Key, mMinutes);
   end;
@@ -430,7 +428,7 @@ var
   mMinutes: Integer;
   mType: string;
 begin
-  Result := TAtlasTimeRounding.ParseDuration(FParts.Duration.Text, mMinutes);
+  Result := TTextDurations.ParseDuration(FParts.Duration.Text, mMinutes);
   mType := '';
   if FRequest.Mode = TAtlasTimeBookMode.WorkItem then
   begin
@@ -490,7 +488,7 @@ end;
 class function TAtlasTrackerTimeDialog.QuestionText(const AKey: string; AMinutes: Integer): string;
 begin
   Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeBookQuestion,
-    [TAtlasTimeRounding.DurationText(AMinutes), AKey]);
+    [TTextDurations.DurationText(AMinutes), AKey]);
 end;
 
 class function TAtlasTrackerTimeDialog.Execute(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;

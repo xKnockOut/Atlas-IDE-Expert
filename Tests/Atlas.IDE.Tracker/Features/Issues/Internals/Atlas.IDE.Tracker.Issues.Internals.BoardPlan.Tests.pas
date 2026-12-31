@@ -117,7 +117,8 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 function PlanCard(const AKey, AState: string): TAtlasBoardCard;
 begin

@@ -12,8 +12,8 @@
 /// Doppelklick auf einen Pull Request öffnet seine Seite; Zeilen ohne Link
 /// melden nichts, ein Hinweis unter der Liste nennt den Grund.
 /// Was fehlt (kein Projekt, keine Arbeitskopie, Fehler), steht als Zeile im
-/// jeweiligen Abschnitt. Laden, Wechseln, Diff und Öffnen liegen in der
-/// IDE-Schicht; die Ansicht meldet nur Wünsche (On…). Klick und Doppelklick
+/// jeweiligen Abschnitt. Laden, Wechseln und Öffnen liegen in Atlas.IDE.Tracker.Issues.Internals.IssueDevelopment; die
+/// Ansicht meldet nur Wünsche (On…) und zeigt das Diff. Klick und Doppelklick
 /// auf einen Commit trennt ein Zeitgeber mit der Doppelklickzeit des Systems:
 /// Erst wenn kein zweiter Klick kommt, folgt der Diff (TAtlasIssueCommitClicks).
 /// Überschriften, Hinweise und Listen stehen untereinander

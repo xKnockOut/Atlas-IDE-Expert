@@ -355,7 +355,7 @@ type
     cIssuesGitHubStateProject = 'project';
     cIssuesGitHubStateLabel = 'label';
     /// <summary>Grenzen der Zeiterfassung (#1267, issues.idleMinutes, issues.timeRounding); wie
-    /// TAtlasTimeClock bzw. TAtlasTimeRounding.</summary>
+    /// TAtlasTimeClock bzw. TTextDurations.</summary>
     cMinIssuesIdleMinutes = 1;
     /// <summary>Höchstwert für issues.timeRounding.</summary>
     cMaxIssuesTimeRounding = 60;

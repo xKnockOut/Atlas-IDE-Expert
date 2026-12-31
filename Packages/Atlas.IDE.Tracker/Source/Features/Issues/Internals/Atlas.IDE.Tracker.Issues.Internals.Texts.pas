@@ -350,7 +350,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.Text.Durations,
   System.Math;
 
 const
@@ -1535,7 +1535,7 @@ begin
   if AProgress.TimeBooked and (APlan.Time.Minutes > 0) then
   begin
     mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartTime,
-      [TAtlasTimeRounding.DurationText(APlan.Time.Minutes)])];
+      [TTextDurations.DurationText(APlan.Time.Minutes)])];
   end;
   mNames := nil;
   for mField in APlan.Fields do
