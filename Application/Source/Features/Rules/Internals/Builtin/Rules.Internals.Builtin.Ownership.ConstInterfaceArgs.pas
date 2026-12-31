@@ -46,6 +46,7 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.MethodText,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.ParamOwnership,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -104,22 +105,6 @@ type
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
   end;
-
-/// <summary>Kommt AName in AText als ganzes Wort vor?</summary>
-function HasWord(const AText, AName: string): Boolean;
-var
-  mPos: Integer;
-begin
-  Result := False;
-  mPos := PosEx(AName, AText, 1);
-  while (mPos > 0) and not Result do
-  begin
-    Result := ((mPos = 1) or not CharInSet(AText[mPos - 1], ['A'..'Z', 'a'..'z', '0'..'9', '_'])) and
-      ((mPos + Length(AName) > Length(AText)) or
-      not CharInSet(AText[mPos + Length(AName)], ['A'..'Z', 'a'..'z', '0'..'9', '_']));
-    mPos := PosEx(AName, AText, mPos + 1);
-  end;
-end;
 
 { TConstInterfaceCheck }
 
@@ -271,7 +256,7 @@ begin
   end;
   Result := 'm' + mBase;
   mNumber := 1;
-  while HasWord(mText, Result) do
+  while TMethodText.HasWord(mText, Result) do
   begin
     Inc(mNumber);
     Result := 'm' + mBase + IntToStr(mNumber);

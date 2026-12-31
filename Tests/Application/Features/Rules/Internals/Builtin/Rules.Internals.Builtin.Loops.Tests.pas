@@ -23,6 +23,10 @@ type
     procedure IssueExampleWithWhileFix;
     [Test]
     procedure AssignmentWithSingleStatementBody;
+    /// <summary>Ist die Schleife die Anweisung von if, else, while oder case, bleibt sie eine Anweisung (#4523).
+    /// </summary>
+    [Test]
+    procedure WhileFixStaysOneStatement;
     [Test]
     procedure DowntoAndContinue;
     [Test]
@@ -116,6 +120,35 @@ begin
   Assert.AreEqual(Zeilen('  I := 1;'#10'  while I <= 3 do'#10'  begin'#10'    I := 5;'#10'    Inc(I);'#10'  end;'#10),
     TTextChanges.Apply(Zeilen('  for I := 1 to 3 do'#10'  begin'#10'    I := 5'#10'  end;'#10),
     mFindings[0].Fixes[0].Edits));
+end;
+
+/// <summary>Quelltext AStatements nach der einzigen Korrektur des einzigen Treffers.</summary>
+function WhileFixed(const AStatements: string): string;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TForVariableMisuseRule.Create, Zeilen(AStatements));
+  Assert.AreEqual(1, Integer(Length(mFindings)), AStatements);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)), AStatements);
+  Result := TTextChanges.Apply(Zeilen(AStatements), mFindings[0].Fixes[0].Edits);
+end;
+
+procedure TForVariableMisuseTests.WhileFixStaysOneStatement;
+begin
+  Assert.AreEqual(Zeilen('  if J > 0 then'#10'  begin'#10'    I := 0;'#10'    while I <= 9 do'#10'    begin'#10 +
+    '      Inc(I);'#10'      Inc(I);'#10'    end'#10'  end'#10'  else'#10'    J := 1;'#10),
+    WhileFixed('  if J > 0 then'#10'    for I := 0 to 9 do'#10'      Inc(I)'#10'  else'#10'    J := 1;'#10));
+  Assert.AreEqual(Zeilen('  while J > 0 do'#10'  begin'#10'    I := 0;'#10'    while I <= 9 do'#10'    begin'#10 +
+    '      I := 5;'#10'      Inc(I);'#10'    end'#10'  end;'#10),
+    WhileFixed('  while J > 0 do'#10'    for I := 0 to 9 do'#10'    begin'#10'      I := 5;'#10'    end;'#10));
+  // In derselben Zeile wie die umgebende Anweisung.
+  Assert.AreEqual(Zeilen('  if J > 0 then begin'#10'    I := 0;'#10'    while I <= 9 do'#10'    begin'#10 +
+    '      Inc(I);'#10'      Inc(I);'#10'    end'#10'  end;'#10),
+    WhileFixed('  if J > 0 then for I := 0 to 9 do'#10'      Inc(I);'#10));
+  // repeat … until nimmt mehrere Anweisungen auf.
+  Assert.AreEqual(Zeilen('  repeat'#10'    I := 0;'#10'    while I <= 9 do'#10'    begin'#10'      Inc(I);'#10 +
+    '      Inc(I);'#10'    end;'#10'  until J > 0;'#10),
+    WhileFixed('  repeat'#10'    for I := 0 to 9 do'#10'      Inc(I);'#10'  until J > 0;'#10));
 end;
 
 procedure TForVariableMisuseTests.DowntoAndContinue;
