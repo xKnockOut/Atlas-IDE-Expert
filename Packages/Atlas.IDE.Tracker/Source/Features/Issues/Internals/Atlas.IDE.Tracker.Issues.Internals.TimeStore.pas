@@ -2,12 +2,13 @@
 /// <remarks>
 /// Ablage der erfassten Zeit (#1267) ohne VCL und Open Tools API: die Spannen
 /// der Uhr (TAtlasTimeClock) in time.json (TAtlasTimeFile, mit Sperrdatei).
-/// - Jede Änderung nimmt die noch nicht geschriebenen Spannen mit. Scheitert
-///   das Schreiben (gesperrt, unlesbar), bleiben sie im Speicher und gehen
-///   beim nächsten Mal mit; der Aufrufer erfährt nur den ersten Fehlschlag
-///   einer Reihe (AFailed im Konstruktor).
-/// - Die Summe des aktuellen Issues ist der Stand der Datei plus die Zeit, die
-///   noch nicht dort steht.
+/// - Scheitert das Schreiben (gesperrt, unlesbar), bleiben Spannen, Abzüge und
+///   Korrekturen in ihrer Reihenfolge im Speicher und gehen beim nächsten Mal
+///   mit (#4535); der Aufrufer erfährt nur den ersten Fehlschlag einer Reihe
+///   (AFailed im Konstruktor).
+/// - Was aussteht, zählt schon: Summen und Read zeigen den Stand der Datei mit
+///   allem, was noch nicht dort steht. Gebuchte Zeit wird so nicht noch einmal
+///   angeboten.
 /// Nur in einem Thread benutzen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TimeStore;
 
@@ -25,20 +26,26 @@ type
     FPath: string;
     FClock: TAtlasTimeClock;
     FFailed: TProc;
-    // Summe des aktuellen Issues in der Datei und Spannen, die noch nicht geschrieben sind.
-    FSaved: Int64;
-    FPending: TArray<TAtlasTimeSpan>;
+    // Zuletzt gelesener oder geschriebener Stand der Datei und Änderungen, die noch nicht dort stehen (älteste zuerst).
+    FKnown: TAtlasTimeLog;
+    FPending: TArray<TAtlasTimeLogChange>;
     FFileFailed: Boolean;
+    /// <summary>AChange zu den ausstehenden Änderungen nehmen; nil ohne Wirkung.</summary>
+    procedure Enqueue(const AChange: TAtlasTimeLogChange);
+    /// <summary>Die ausstehenden Änderungen auf ALog anwenden, älteste zuerst.</summary>
+    procedure ApplyPending(var ALog: TAtlasTimeLog);
+    /// <summary>FKnown mit den ausstehenden Änderungen, als eigene Kopie.</summary>
+    function Expected: TAtlasTimeLog;
   public
     /// <summary>APath: time.json; AClock: Uhr, deren Spannen hier landen (gehört dem Aufrufer); AFailed: erster
     /// Fehlschlag beim Schreiben nach einem Erfolg.</summary>
     constructor Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc);
     /// <summary>Spannen der Uhr schreiben und AChange (nil = nichts weiter) anwenden; False, wenn die Datei nicht
-    /// geschrieben wurde (die Spannen bleiben dann im Speicher).</summary>
+    /// geschrieben wurde (Spannen und AChange bleiben dann im Speicher).</summary>
     function Change(const AChange: TAtlasTimeLogChange): Boolean;
     /// <summary>Nur die Spannen der Uhr schreiben.</summary>
     procedure Flush;
-    /// <summary>Summe von AIssue in der Datei; 0, wenn sie nicht lesbar ist.</summary>
+    /// <summary>Summe von AIssue nach Read; 0, wenn die Datei nicht lesbar ist.</summary>
     function SavedTotal(const AIssue: TAtlasTimeIssue): Int64;
     /// <summary>Summe des Issues der Uhr: Datei plus noch nicht Geschriebenes.</summary>
     function CurrentTotal: Int64;
@@ -48,7 +55,7 @@ type
     procedure Subtract(const AIssue: TAtlasTimeIssue; ASeconds: Int64);
     /// <summary>Zeit von AIssue von Hand auf ASeconds setzen (heute ist AToday).</summary>
     procedure SetTotal(const AIssue: TAtlasTimeIssue; ASeconds: Int64; AToday: TDateTime);
-    /// <summary>Stand der Datei; False, wenn sie nicht lesbar ist.</summary>
+    /// <summary>Stand der Datei mit den noch nicht geschriebenen Änderungen; False, wenn sie nicht lesbar ist.</summary>
     function Read(out ALog: TAtlasTimeLog): Boolean;
     /// <summary>Keine Meldung mehr über AFailed (beim Abmelden).</summary>
     procedure Detach;
@@ -58,29 +65,18 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Tracker.Issues.Internals.TimePlan;
-
-{ TAtlasTimeStore }
-
-constructor TAtlasTimeStore.Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc);
-begin
-  inherited Create;
-  FPath := APath;
-  FClock := AClock;
-  FFailed := AFailed;
-end;
-
-function TAtlasTimeStore.Change(const AChange: TAtlasTimeLogChange): Boolean;
+/// <summary>Änderung, die ASpans ins Protokoll aufnimmt; nil ohne Spannen.</summary>
+function AddsSpans(const ASpans: TArray<TAtlasTimeSpan>): TAtlasTimeLogChange;
 var
-  mLog: TAtlasTimeLog;
   mSpans: TArray<TAtlasTimeSpan>;
-  mIssue: TAtlasTimeIssue;
 begin
-  // Noch nicht geschriebene Spannen gehen mit jeder Änderung mit.
-  mSpans := FPending + FClock.Take;
-  mIssue := FClock.Issue;
-  Result := TAtlasTimeFile.Update(FPath,
+  Result := nil;
+  if Length(ASpans) = 0 then
+  begin
+    Exit;
+  end;
+  mSpans := ASpans;
+  Result :=
     procedure(var ALog: TAtlasTimeLog)
     var
       mSpan: TAtlasTimeSpan;
@@ -89,14 +85,61 @@ begin
       begin
         ALog.Add(mSpan);
       end;
-      if Assigned(AChange) then
-      begin
-        AChange(ALog);
-      end;
+    end;
+end;
+
+{ TAtlasTimeStore }
+
+constructor TAtlasTimeStore.Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc);
+begin
+  inherited Create;
+  FPath := APath;
+  FKnown := TAtlasTimeLog.Empty;
+  FClock := AClock;
+  FFailed := AFailed;
+end;
+
+procedure TAtlasTimeStore.Enqueue(const AChange: TAtlasTimeLogChange);
+begin
+  if Assigned(AChange) then
+  begin
+    SetLength(FPending, Length(FPending) + 1);
+    FPending[High(FPending)] := AChange;
+  end;
+end;
+
+procedure TAtlasTimeStore.ApplyPending(var ALog: TAtlasTimeLog);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FPending) do
+  begin
+    FPending[mIndex](ALog);
+  end;
+end;
+
+function TAtlasTimeStore.Expected: TAtlasTimeLog;
+begin
+  Result := FKnown;
+  // Die Änderungen schreiben in die Einträge; ohne Kopie träfen sie auch FKnown.
+  Result.Entries := Copy(FKnown.Entries);
+  ApplyPending(Result);
+end;
+
+function TAtlasTimeStore.Change(const AChange: TAtlasTimeLogChange): Boolean;
+var
+  mLog: TAtlasTimeLog;
+begin
+  // Erst die Arbeit bis hierher, dann die Änderung; beides nach dem, was noch aussteht.
+  Enqueue(AddsSpans(FClock.Take));
+  Enqueue(AChange);
+  Result := TAtlasTimeFile.Update(FPath,
+    procedure(var ALog: TAtlasTimeLog)
+    begin
+      ApplyPending(ALog);
     end, mLog);
   if not Result then
   begin
-    FPending := mSpans;
     if not FFileFailed then
     begin
       FFileFailed := True;
@@ -109,7 +152,7 @@ begin
   end;
   FPending := nil;
   FFileFailed := False;
-  FSaved := mLog.Total(mIssue);
+  FKnown := mLog;
 end;
 
 procedure TAtlasTimeStore.Flush;
@@ -122,7 +165,7 @@ var
   mLog: TAtlasTimeLog;
 begin
   Result := 0;
-  if TAtlasTimeFile.Read(FPath, mLog) then
+  if Read(mLog) then
   begin
     Result := mLog.Total(AIssue);
   end;
@@ -130,14 +173,17 @@ end;
 
 function TAtlasTimeStore.CurrentTotal: Int64;
 begin
-  Result := TAtlasTimePlan.Total(FSaved, FClock.Unsaved, FPending, FClock.Issue);
+  Result := Expected.Total(FClock.Issue) + FClock.Unsaved;
 end;
 
 procedure TAtlasTimeStore.Select(const AIssue: TAtlasTimeIssue);
+var
+  mLog: TAtlasTimeLog;
 begin
-  if not AIssue.IsEmpty then
+  // Unlesbar: Der bekannte Stand gilt weiter.
+  if not AIssue.IsEmpty and TAtlasTimeFile.Read(FPath, mLog) then
   begin
-    FSaved := SavedTotal(AIssue);
+    FKnown := mLog;
   end;
 end;
 
@@ -162,6 +208,10 @@ end;
 function TAtlasTimeStore.Read(out ALog: TAtlasTimeLog): Boolean;
 begin
   Result := TAtlasTimeFile.Read(FPath, ALog);
+  if Result then
+  begin
+    ApplyPending(ALog);
+  end;
 end;
 
 procedure TAtlasTimeStore.Detach;
