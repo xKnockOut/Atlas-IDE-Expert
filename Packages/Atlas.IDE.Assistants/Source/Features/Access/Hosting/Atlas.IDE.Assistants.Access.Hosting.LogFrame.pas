@@ -115,8 +115,8 @@ type
     procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Einträge (älteste zuerst), Zahlen und Beginn zeigen; die Auswahl bleibt, ohne Auswahl rollt die
-    /// Liste ans Ende.</summary>
+    /// <summary>Einträge (älteste zuerst), Zahlen und Beginn zeigen; der gewählte Eintrag bleibt gewählt, solange es
+    /// ihn gibt, ohne Auswahl rollt die Liste ans Ende.</summary>
     procedure SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>; const ACounts: TAtlasAssistantsLogCounts;
       ASince: TDateTime);
     /// <summary>Liste neu füllen (braucht ein Fenster; CreateWnd ruft erneut).</summary>
@@ -439,11 +439,31 @@ end;
 
 procedure TAtlasAssistantsLogFrame.SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>;
   const ACounts: TAtlasAssistantsLogCounts; ASince: TDateTime);
+var
+  mSelected: TAtlasAssistantsLogEntry;
+  mHadSelection: Boolean;
+  mRow: Integer;
 begin
+  mHadSelection := TrySelected(mSelected);
   FAssistantBox.SetEntries(AEntries);
   FEntries := FAssistantBox.Shown;
   FCounts := ACounts;
   FSince := ASince;
+  if mHadSelection then
+  begin
+    // Ein volles Protokoll verliert vorn Einträge: Die Auswahl folgt dem Eintrag, nicht seiner Zeile.
+    mRow := TAtlasLogFilter.RowOf(FEntries, mSelected.Id);
+    FList.Items.Count := Length(FEntries);
+    if mRow < 0 then
+    begin
+      FList.Selected := nil;
+    end
+    else if (FList.Selected = nil) or (FList.Selected.Index <> mRow) then
+    begin
+      FList.Selected := FList.Items[mRow];
+      FList.Selected.Focused := True;
+    end;
+  end;
   Refill;
 end;
 
@@ -487,7 +507,6 @@ begin
     SelectionChanged;
     Exit;
   end;
-  // Neue Einträge kommen ans Ende: Die Nummer einer Auswahl bleibt gültig, solange nichts vorn wegfällt.
   mHadSelection := FList.Selected <> nil;
   FList.Items.Count := Length(FEntries);
   if not mHadSelection and (FEntries <> nil) then
