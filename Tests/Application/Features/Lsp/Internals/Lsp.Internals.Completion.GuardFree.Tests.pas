@@ -110,6 +110,9 @@ begin
   // Danach zurückgegeben, zugewiesen, in eine Liste gelegt, schon freigegeben, schon im try.
   Assert.IsFalse(Offered('List: TStringList;', 'List := TStringList.Create;', '  Result := List;'#13#10));
   Assert.IsFalse(Offered('List: TStringList;', 'List := TStringList.Create;', '  FItems := List;'#13#10));
+  // Exit mit dem Objekt gibt es zurück (#4536), Exit mit einem Wert daraus nicht.
+  Assert.IsFalse(Offered('List: TStringList;', 'List := TStringList.Create;', '  Exit( List );'#13#10));
+  Assert.IsTrue(Offered('List: TStringList;', 'List := TStringList.Create;', '  Exit(List.Count);'#13#10));
   Assert.IsFalse(Offered('Item: TItem;', 'Item := TItem.Create;', '  FItems.Add(Item);'#13#10));
   Assert.IsFalse(Offered('List: TStringList;', 'List := TStringList.Create;', '  FreeAndNil(List);'#13#10));
   Assert.IsFalse(Offered('List: TStringList;', 'List := TStringList.Create;',

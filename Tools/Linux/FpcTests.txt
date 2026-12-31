@@ -1058,6 +1058,7 @@ Atlas.Common.Semantics.EnumTypes.Tests
 Atlas.Common.Semantics.ExpectedTypes.Tests
 Atlas.Common.Pascal.CallSites.Tests
 Atlas.Common.Pascal.CaseCompletion.Tests
+Atlas.Common.Pascal.RoutineBody.Tests
 Atlas.Common.Pascal.SignatureChanges.Tests
 Atlas.Common.Pascal.CommandLines.Tests
 Atlas.Common.Pascal.DeclarationParts.Tests

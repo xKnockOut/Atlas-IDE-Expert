@@ -42,6 +42,10 @@ type
     [Test]
     procedure RenamesComponentWithHandlers;
     [Test]
+    procedure KeepsFormForNamesOutsideTheFormClass;
+    [Test]
+    procedure RenamesInheritedComponentInForm;
+    [Test]
     procedure KeepsHandlersWhenDisabled;
     [Test]
     procedure RenamesHandlersInFmxViews;
@@ -788,6 +792,107 @@ begin
   Assert.Contains(ConflictError(FResolver, FIndex, 'Summe(1', cHauptFile), 'Haupt.pas');
   Assert.AreEqual('', ConflictError(FResolver, FIndex, 'Summe(1', ''), 'ohne Konflikt');
   Assert.AreEqual('', ConflictError(FResolver, FIndex, 'R: TRechner', cWerkzeugFile), 'nicht betroffen');
+end;
+
+/// <summary>Stellen, die das Umbenennen von AMarker in AUnit (Maske.pas mit cFormMaske) samt Handlern ändert, als
+/// Zeile:Zeichen; im Formular mit dfm davor.</summary>
+function EditedAt(const AUnit, AMarker: string): string;
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+  mEdit: TRenameEdit;
+begin
+  Result := '';
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(AUnit, cMaskeFile, nil));
+  mResolver := TNameResolver.Create(mIndex);
+  mTree := TPascalParser.Parse(AUnit);
+  try
+    for mEdit in TRenames.Edits(mResolver, mIndex, mTree, TReferenceSearch.Create(cMaskeFile,
+      TTestSource.PositionOf(AUnit, AMarker), True, [cMaskeFile],
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        Result := True;
+        if SameText(AFileName, cMaskeFile) then
+        begin
+          AText := AUnit;
+        end
+        else if SameText(AFileName, cMaskeDfm) then
+        begin
+          AText := cFormMaske;
+        end
+        else
+        begin
+          Result := False;
+        end;
+      end), 'Neu') do
+    begin
+      if SameText(mEdit.FileName, cMaskeDfm) then
+      begin
+        Result := Result + 'dfm';
+      end;
+      Result := Result + Format('%d:%d ', [mEdit.Range.StartPos.Line, mEdit.Range.StartPos.Character]);
+    end;
+  finally
+    mTree.Free;
+    mResolver.Free;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TRenamesTests.KeepsFormForNamesOutsideTheFormClass;
+const
+  // Lokale Variable und Feld einer anderen Klasse heißen wie die Komponente.
+  cUnit =
+    'unit Maske;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TMaske = class(TObject)'#10 +
+    '    Button1: TObject;'#10 +
+    '    procedure Button1Click(Sender: TObject);'#10 +
+    '  end;'#10 +
+    '  TAndere = class'#10 +
+    '    Button1: Integer;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    '{$R *.dfm}'#10 +
+    'procedure TMaske.Button1Click(Sender: TObject);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure Lauf;'#10 +
+    'var'#10 +
+    '  Button1: Boolean;'#10 +
+    'begin'#10 +
+    '  Button1 := True;'#10 +
+    'end;'#10 +
+    'end.';
+begin
+  // #4540: Nur die Komponente selbst steht im Formular.
+  Assert.AreEqual('17:2 19:2', EditedAt(cUnit, 'Button1: Boolean'));
+  Assert.AreEqual('8:4', EditedAt(cUnit, 'Button1: Integer'));
+  Assert.AreEqual('4:4 dfm1:9 5:14 12:17 dfm2:14', EditedAt(cUnit, 'Button1: TObject'));
+end;
+
+procedure TRenamesTests.RenamesInheritedComponentInForm;
+const
+  cUnit =
+    'unit UMaske;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TBasis = class(TObject)'#10 +
+    '    Button1: TObject;'#10 +
+    '  end;'#10 +
+    '  TMaske = class(TBasis)'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    '{$R *.dfm}'#10 +
+    'end.';
+begin
+  Assert.AreEqual('4:4 dfm1:9', EditedAt(cUnit, 'Button1: TObject'));
+  // Die Variable des Formulars heißt wie das Formular selbst.
+  Assert.AreEqual('9:2 dfm0:7', EditedAt(StringReplace(cUnit, 'implementation'#10, 'var'#10'  Maske: TMaske;'#10 +
+    'implementation'#10, []), 'Maske: TMaske'));
 end;
 
 initialization

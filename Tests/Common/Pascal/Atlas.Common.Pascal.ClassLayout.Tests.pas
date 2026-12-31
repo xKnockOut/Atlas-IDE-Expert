@@ -31,6 +31,8 @@ type
     [Test]
     procedure DeletesNameOfFieldGroup;
     [Test]
+    procedure DeletesOnlyTheMemberOnASharedLine;
+    [Test]
     procedure InsertsFieldsBeforeMethods;
     [Test]
     procedure InsertsNewSection;
@@ -339,6 +341,47 @@ begin
   Assert.IsTrue(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('_Wert2'), '_Wert2');
   Assert.IsFalse(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('2Wert'), '2Wert');
   Assert.IsFalse(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier(''), 'leer');
+end;
+
+procedure TClassLayoutTests.DeletesOnlyTheMemberOnASharedLine;
+const
+  cShared = 'unit U;'#10'interface'#10'type'#10'  TKunde = class'#10'  private'#10 +
+    '    FA: Integer; FB: Integer; FC: Integer; // drei'#10'  end;'#10'implementation'#10'end.'#10;
+
+  function Without(const AIndexes: TArray<Integer>; const ASource: string): string;
+  var
+    mText: string;
+  begin
+    WithLayout(ASource,
+      procedure(ALayout: TClassLayout)
+      begin
+        mText := TTextChanges.Apply(ALayout.Text, TClassEdits.DeleteMembers(ALayout, AIndexes, False) +
+          TClassEdits.EmptiedSections(ALayout, AIndexes));
+      end);
+    Result := mText;
+  end;
+
+  function Fields(const ADeclarations: string): string;
+  begin
+    Result := StringReplace(cShared, 'FA: Integer; FB: Integer; FC: Integer;', ADeclarations, []);
+  end;
+
+begin
+  // #4537: Die übrigen Mitglieder der Zeile bleiben.
+  Assert.AreEqual(Fields('FB: Integer; FC: Integer;'), Without([0], cShared));
+  Assert.AreEqual(Fields('FA: Integer; FC: Integer;'), Without([1], cShared));
+  Assert.AreEqual(Fields('FA: Integer; FB: Integer;'), Without([2], cShared));
+  Assert.AreEqual(Fields('FC: Integer;'), Without([0, 1], cShared));
+  Assert.AreEqual(Fields('FA: Integer;'), Without([2, 1], cShared));
+  Assert.AreEqual(Fields('FB: Integer;'), Without([0, 2], cShared));
+  // Alle Mitglieder: die ganze Zeile samt Abschnitt, ohne überlappende Änderungen.
+  Assert.AreEqual(StringReplace(cShared, '  private'#10'    FA: Integer; FB: Integer; FC: Integer; // drei'#10, '', []),
+    Without([0, 1, 2], cShared));
+  // Schlüsselwort des Abschnitts und end auf derselben Zeile bleiben.
+  Assert.AreEqual('type'#10'  TKunde = class'#10'  private'#10'    procedure A;'#10'  end;'#10,
+    Without([0], 'type'#10'  TKunde = class'#10'  private FA: Integer;'#10'    procedure A;'#10'  end;'#10));
+  Assert.AreEqual('type'#10'  TKunde = class'#10'    FA: Integer;'#10'    end;'#10,
+    Without([1], 'type'#10'  TKunde = class'#10'    FA: Integer;'#10'    FB: Integer; end;'#10));
 end;
 
 initialization

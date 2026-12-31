@@ -104,6 +104,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes;
@@ -658,35 +659,26 @@ begin
   end;
 end;
 
-/// <summary>Ist ALine (ohne Leerraum am Rand) ein Kommentar oder dessen Ende, aber keine Direktive?</summary>
-function IsCommentLine(const ALine: string): Boolean;
-begin
-  if StartsStr('{$', ALine) then
-  begin
-    Exit(False);
-  end;
-  Result := StartsStr('//', ALine) or StartsStr('{', ALine) or StartsStr('(*', ALine) or
-    ((ALine <> '') and EndsStr('}', ALine) and (Pos('{', ALine) = 0));
-end;
-
 class function TRoutineBody.RoutineInsertLine(const AText: string; ARoutine: TSyntaxNode): Integer;
 var
-  mLines: TArray<string>;
-  mLine: string;
+  mTokens: TArray<TPascalToken>;
+  mIndex: Integer;
 begin
-  mLines := TTextLines.SplitLines(AText);
+  // Über die Token statt über die Zeilen: Mitten in einem mehrzeiligen Kommentar darf nichts entstehen (#4538).
+  mTokens := TPascalLexer.Tokenize(AText);
   Result := ARoutine.StartPos.Line;
-  while Result > 0 do
+  mIndex := TokenAt(mTokens, ARoutine.StartOffset) - 1;
+  while (mIndex >= 0) and (mTokens[mIndex].Kind = TPascalTokenKind.Comment) and
+    (mTokens[mIndex].EndPos.Line >= Result - 1) do
   begin
-    mLine := Trim(mLines[Result - 1]);
-    if IsCommentLine(mLine) then
-    begin
-      Dec(Result);
-    end
-    else
+    // Ein Kommentar hinter Code gehört zu dessen Zeile.
+    if (mIndex > 0) and (mTokens[mIndex - 1].EndPos.Line = mTokens[mIndex].StartPos.Line) and
+      (mTokens[mIndex - 1].Kind <> TPascalTokenKind.Comment) then
     begin
       Break;
     end;
+    Result := mTokens[mIndex].StartPos.Line;
+    Dec(mIndex);
   end;
 end;
 
