@@ -55,7 +55,8 @@ uses
   Atlas.Plugin.Markdown.Checklist,
   Atlas.Plugin.Markdown.Contract,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.IDE.Welcome.Shell.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Foundation.Settings;
 
 /// <summary>Persönliche Kacheln aus ASettings.</summary>
 function PersonalOf(const ASettings: TAtlasPluginSettings): TArray<TAtlasOwnTile>;

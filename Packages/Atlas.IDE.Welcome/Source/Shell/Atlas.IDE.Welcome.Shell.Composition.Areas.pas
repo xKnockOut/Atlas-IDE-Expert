@@ -2,7 +2,7 @@
 /// Adaptern.</summary>
 /// <remarks>
 /// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), die der
-/// Steuerung (Atlas.IDE.Welcome.Shell.Commands) gehören: Setzen startet den Bereich,
+/// Steuerung (Atlas.IDE.Welcome.Shell.Commands) gehören: Setzen meldet die Frames an und startet den Bereich,
 /// Refresh führt sie nach den Einstellungen nach, Stop hält sie in der
 /// Reihenfolge an, die das Beenden der IDE braucht, Release gibt sie frei.
 /// Die Steuerung kennt nur die Sicht Atlas.IDE.Welcome.Shell.Areas; hier hängen die
@@ -15,16 +15,17 @@ uses
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Areas,
-  Atlas.IDE.Welcome.Shell.WhatsNew,
-  Atlas.IDE.Welcome.Shell.Projects,
-  Atlas.IDE.Welcome.Shell.QuickActions,
-  Atlas.IDE.Welcome.Shell.Trends,
-  Atlas.IDE.Welcome.Shell.Unsaved,
-  Atlas.IDE.Welcome.Shell.Continue,
-  Atlas.IDE.Welcome.Shell.State,
-  Atlas.IDE.Welcome.Shell.Discover,
-  Atlas.IDE.Welcome.Shell.Help,
-  Atlas.IDE.Welcome.Shell.Setup;
+  Atlas.IDE.Welcome.Adapters.WhatsNew,
+  Atlas.IDE.Welcome.Adapters.Projects,
+  Atlas.IDE.Welcome.Adapters.QuickActions,
+  Atlas.IDE.Welcome.Adapters.Trends,
+  Atlas.IDE.Welcome.Adapters.Unsaved,
+  Atlas.IDE.Welcome.Adapters.Continue,
+  Atlas.IDE.Welcome.Adapters.State,
+  Atlas.IDE.Welcome.Adapters.Discover,
+  Atlas.IDE.Welcome.Adapters.Help,
+  Atlas.IDE.Welcome.Adapters.Setup,
+  System.SysUtils;
 
 type
   TAtlasIdeWelcomeSources = class(TAtlasIdeWelcomeAreas)
@@ -43,18 +44,20 @@ type
     FDiscover: TAtlasIdeDiscover;
     FHelp: TAtlasIdeHelp;
     FSetup: TAtlasIdeSetup;
+    /// <summary>Quelle der Schnellaktionen für einen neuen Frame; sie kommt erst nach „Projekte“ dazu.</summary>
+    function ActionsOf: TFunc<IAtlasQuickActionsSource>;
     /// <summary>Setzt die Quelle von „Neu in Atlas“ und startet sie.</summary>
     procedure SetWhatsNew(AValue: TAtlasIdeWhatsNew);
     /// <summary>Setzt die Quelle von „Projekte“ und startet sie.</summary>
     procedure SetProjects(AValue: TAtlasIdeProjects);
-    /// <summary>Setzt die Quelle der Schnellaktionen und reicht sie an „Projekte“ und „Weiterarbeiten“
-    /// weiter.</summary>
+    /// <summary>Setzt die Quelle der Schnellaktionen und startet sie; „Projekte“ und „Weiterarbeiten“ zeigen
+    /// sie.</summary>
     procedure SetQuickActions(AValue: TAtlasIdeQuickActions);
     /// <summary>Setzt die Quelle von „Projektverlauf“ und startet sie.</summary>
     procedure SetTrends(AValue: TAtlasIdeTrends);
     /// <summary>Setzt die Quelle von „Nicht gesichert“ und startet sie.</summary>
     procedure SetUnsaved(AValue: TAtlasIdeUnsaved);
-    /// <summary>Setzt die Quelle von „Weiterarbeiten“ und verbindet sie mit den Schnellaktionen.</summary>
+    /// <summary>Setzt die Quelle von „Weiterarbeiten“ und startet sie.</summary>
     procedure SetContinue(AValue: TAtlasIdeContinue);
     /// <summary>Setzt die Quelle der Zustandskachel und startet sie.</summary>
     procedure SetState(AValue: TAtlasIdeWelcomeState);
@@ -80,7 +83,7 @@ type
     property WhatsNew: TAtlasIdeWhatsNew read FWhatsNew write SetWhatsNew;
     /// <summary>Bereich „Projekte“ (#592); gehört danach der Steuerung (Start beim Setzen). nil = ohne.</summary>
     property Projects: TAtlasIdeProjects read FProjects write SetProjects;
-    /// <summary>Schnellaktionen (#764); vor ContinueWork und vor dem ersten Sync setzen, nach Projects.</summary>
+    /// <summary>Schnellaktionen (#764); nach Projects und vor dem ersten Sync setzen.</summary>
     property QuickActions: TAtlasIdeQuickActions read FQuickActions write SetQuickActions;
     /// <summary>Bereich „Projektverlauf“ (#758); gehört danach der Steuerung (Start beim Setzen). nil = ohne.
     /// </summary>
@@ -107,9 +110,20 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.Views;
 
 { TAtlasIdeWelcomeSources }
+
+function TAtlasIdeWelcomeSources.ActionsOf: TFunc<IAtlasQuickActionsSource>;
+begin
+  Result :=
+    function: IAtlasQuickActionsSource
+    begin
+      Result := FQuickActions;
+    end;
+end;
 
 procedure TAtlasIdeWelcomeSources.SetWhatsNew(AValue: TAtlasIdeWhatsNew);
 begin
@@ -120,6 +134,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.News(AValue);
         AValue.Start;
       end);
   end;
@@ -134,6 +149,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Projects(AValue, ActionsOf());
         AValue.Start;
       end);
   end;
@@ -143,15 +159,6 @@ procedure TAtlasIdeWelcomeSources.SetQuickActions(AValue: TAtlasIdeQuickActions)
 begin
   FQuickActions := AValue;
   FRefs[TArea.QuickActions] := AValue;
-  // Die Bereiche reichen die Quelle an jeden neuen Frame weiter.
-  if FProjects <> nil then
-  begin
-    FProjects.QuickActions := AValue;
-  end;
-  if FContinue <> nil then
-  begin
-    FContinue.QuickActions := AValue;
-  end;
   if AValue <> nil then
   begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
@@ -171,6 +178,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Trends(AValue);
         AValue.Start;
       end);
   end;
@@ -185,6 +193,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Unsaved(AValue);
         AValue.Start;
       end);
   end;
@@ -198,13 +207,14 @@ begin
   begin
     Exit;
   end;
-  if FQuickActions <> nil then
-  begin
-    AValue.QuickActions := FQuickActions;
-  end;
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
+      TAtlasWelcomeAreaViews.ContinueWork(AValue, ActionsOf(),
+        function: IAtlasContinueIssuesSource
+        begin
+          Result := AValue.Issues.Source;
+        end);
       AValue.Start;
     end);
 end;
@@ -218,6 +228,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.State(AValue);
         AValue.Start;
       end);
   end;
@@ -232,6 +243,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Discover(AValue);
         AValue.Start;
       end);
   end;
@@ -246,6 +258,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Help(AValue);
         AValue.Start;
       end);
   end;
@@ -260,6 +273,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.WelcomePage,
       procedure
       begin
+        TAtlasWelcomeAreaViews.Setup(AValue);
         AValue.Start;
       end);
   end;
@@ -309,39 +323,48 @@ begin
   end;
   if FWhatsNew <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cNews);
     FWhatsNew.Stop;
   end;
   if FTrends <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cHistory);
     FTrends.Stop;
   end;
   if FProjects <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cProjects);
     FProjects.Stop;
   end;
   if FUnsaved <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cUnsaved);
     FUnsaved.Stop;
   end;
   // Schreibt den Arbeitsstand des noch offenen Projekts (Beenden der IDE).
   if FContinue <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cContinue);
     FContinue.Stop;
   end;
   if FState <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cState);
     FState.Stop;
   end;
   if FDiscover <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cDiscover);
     FDiscover.Stop;
   end;
   if FHelp <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cHelp);
     FHelp.Stop;
   end;
   if FSetup <> nil then
   begin
+    TAtlasWelcomeAreaViews.Remove(TAtlasWelcomeIds.cSetup);
     FSetup.Stop;
   end;
 end;

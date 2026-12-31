@@ -14,7 +14,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Welcome.Shell.Composition.Areas,
-  Atlas.IDE.Welcome.Shell.ContinueIssues,
+  Atlas.IDE.Welcome.Adapters.Continue.Issues,
   Atlas.IDE.Welcome.Adapters.Listener;
 
 type
@@ -46,25 +46,27 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Options,
-  Atlas.IDE.Welcome.Shell.ContinueIssues.Link,
-  Atlas.IDE.Welcome.Shell.WhatsNew,
-  Atlas.IDE.Welcome.Shell.Projects,
-  Atlas.IDE.Welcome.Shell.Trends,
-  Atlas.IDE.Welcome.Shell.Unsaved,
-  Atlas.IDE.Welcome.Shell.QuickActions,
-  Atlas.IDE.Welcome.Shell.Continue,
-  Atlas.IDE.Welcome.Shell.Continue.Host,
-  Atlas.IDE.Welcome.Shell.State,
-  Atlas.IDE.Welcome.Shell.Discover,
-  Atlas.IDE.Welcome.Shell.Help,
-  Atlas.IDE.Welcome.Shell.Setup,
-  Atlas.IDE.Welcome.Shell.Neighbors;
+  Atlas.IDE.Welcome.Adapters.WhatsNew,
+  Atlas.IDE.Welcome.Adapters.Projects,
+  Atlas.IDE.Welcome.Adapters.Trends,
+  Atlas.IDE.Welcome.Adapters.Unsaved,
+  Atlas.IDE.Welcome.Adapters.QuickActions,
+  Atlas.IDE.Welcome.Adapters.Continue,
+  Atlas.IDE.Welcome.Adapters.Continue.Host,
+  Atlas.IDE.Welcome.Adapters.State,
+  Atlas.IDE.Welcome.Adapters.Discover,
+  Atlas.IDE.Welcome.Adapters.Help,
+  Atlas.IDE.Welcome.Adapters.Setup,
+  Atlas.IDE.Welcome.Shell.Neighbors,
+  Atlas.IDE.Welcome.Page.Contract.Access,
+  Atlas.IDE.Welcome.Page.Providers.ContinueWork,
+  Atlas.IDE.Welcome.Shell.AdapterAccess,
+  Atlas.IDE.Welcome.Shell.DiscoverUsage,
+  Atlas.IDE.Welcome.Shell.Composition.SourceParts;
 
 procedure Note(AText: string);
 begin
@@ -97,15 +99,8 @@ begin
   TAtlasOptionsRegistration.ShowVcsServer(AFolder);
 end;
 
-/// <summary>Reiter „Issues“ von „Weiterarbeiten“ (#2052).</summary>
-function CreateIssues(const AMessage: TProc<string>; AChanges: TDictionary<string, TAtlasWorkTab>;
-  const AChanged: TProc): TAtlasIdeContinueIssueLink;
-begin
-  Result := TAtlasIdeContinueIssues.Create(AMessage, AChanges, AChanged);
-end;
-
 /// <summary>Schnellaktionen (#764) mit dem Stand aus „Projekte“ und den Diensten anderer Module.</summary>
-function CreateQuickActions(ASource: TAtlasIdeProjects): TAtlasIdeQuickActions;
+function CreateQuickActions(const APage: TAtlasPageAccess; ASource: TAtlasIdeProjects): TAtlasIdeQuickActions;
 var
   mProjects: TAtlasQuickProjects;
 begin
@@ -128,7 +123,7 @@ begin
         ASource.Refresh(AProject);
       end;
   end;
-  Result := TAtlasIdeQuickActions.Create(mProjects, Note);
+  Result := TAtlasIdeQuickActions.Create(APage, TAtlasWelcomeSourceParts.QuickActions, mProjects, Note);
   Result.Hooks := TAtlasWelcomeNeighbors.QuickActionHooks;
 end;
 
@@ -151,64 +146,73 @@ end;
 
 class procedure TAtlasWelcomeSourcesBuild.StartProjectSections(AAreas: TAtlasIdeWelcomeSources;
   const AStep: TAtlasWelcomeStep);
+var
+  mPage: TAtlasPageAccess;
 begin
+  mPage := TAtlasWelcomeAdapterAccess.All;
   AStep('WhatsNew',
     procedure
     begin
-      AAreas.WhatsNew := TAtlasIdeWhatsNew.Create(PaletteHas, Execute, Warn);
+      AAreas.WhatsNew := TAtlasIdeWhatsNew.Create(mPage, PaletteHas, Execute, Warn,
+        TAtlasWelcomeSourceParts.NewsTitle());
     end);
   AStep('Projects',
     procedure
     begin
-      AAreas.Projects := TAtlasIdeProjects.Create(Warn);
+      AAreas.Projects := TAtlasIdeProjects.Create(mPage, Warn);
     end);
   AStep('Trends',
     procedure
     begin
-      AAreas.Trends := TAtlasIdeTrends.Create(AAreas.Projects);
+      AAreas.Trends := TAtlasIdeTrends.Create(mPage, AAreas.Projects, TAtlasWelcomeSourceParts.TrendsTitle());
     end);
   AStep('Unsaved',
     procedure
     begin
-      AAreas.Unsaved := TAtlasIdeUnsaved.Create(Warn);
+      AAreas.Unsaved := TAtlasIdeUnsaved.Create(mPage, Warn, TAtlasWelcomeSourceParts.PushConfirm());
     end);
 end;
 
 class procedure TAtlasWelcomeSourcesBuild.StartWorkSections(AAreas: TAtlasIdeWelcomeSources;
   const AStep: TAtlasWelcomeStep);
+var
+  mPage: TAtlasPageAccess;
 begin
+  mPage := TAtlasWelcomeAdapterAccess.All;
   // Meldungen tragen Pfade und gehen deshalb nur in die Meldungsansicht.
   AStep('QuickActions',
     procedure
     begin
-      AAreas.QuickActions := CreateQuickActions(AAreas.Projects);
+      AAreas.QuickActions := CreateQuickActions(mPage, AAreas.Projects);
     end);
   AStep('Continue',
     procedure
     begin
-      AAreas.ContinueWork := TAtlasIdeContinue.Create(Warn, TAtlasIdeContinueHost.Create(Warn), CreateIssues);
+      AAreas.ContinueWork := TAtlasIdeContinue.Create(mPage, Warn,
+        TAtlasContinueWork.Create(TAtlasIdeContinueHost.Create(mPage, Warn)),
+        TAtlasWelcomeSourceParts.Issues(mPage));
       AAreas.ContinueWork.OnServerAccess := ShowVcsServer;
     end);
   AStep('State',
     procedure
     begin
-      AAreas.State := TAtlasIdeWelcomeState.CreateForHost;
+      AAreas.State := TAtlasIdeWelcomeState.CreateForHost(mPage);
     end);
   AStep('Discover',
     procedure
     begin
-      AAreas.Discover := TAtlasIdeDiscover.Create(PaletteCommands, TryCommand, Warn);
+      AAreas.Discover := TAtlasIdeDiscover.Create(mPage, TAtlasWelcomeDiscoverUsage.All, PaletteCommands,
+        TryCommand, Warn);
     end);
   AStep('Help',
     procedure
     begin
-      AAreas.Help := TAtlasIdeHelp.Create(ShowKeys);
+      AAreas.Help := TAtlasIdeHelp.Create(mPage, ShowKeys, TAtlasWelcomeSourceParts.HelpTitle());
     end);
   AStep('Setup',
     procedure
     begin
-      AAreas.Setup := TAtlasIdeSetup.Create(Note, TAtlasWelcomeNeighbors.SetupBaseline(),
-        TAtlasWelcomeNeighbors.SetupNewFile());
+      AAreas.Setup := TAtlasIdeSetup.Create(mPage, Note, TAtlasWelcomeSourceParts.Setup);
     end);
 end;
 

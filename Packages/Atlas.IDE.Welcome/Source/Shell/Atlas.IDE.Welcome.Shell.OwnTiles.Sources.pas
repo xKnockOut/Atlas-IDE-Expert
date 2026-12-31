@@ -1,9 +1,8 @@
-﻿/// <summary>Quellen der eigenen Kacheln, die nicht jedes Mal neu gelesen werden: Befehle, .atlas, Zahlen.</summary>
+﻿/// <summary>Quellen der eigenen Kacheln, die nicht jedes Mal neu gelesen werden: .atlas, Zahlen und persönliche
+/// Kacheln.</summary>
 /// <remarks>
 /// Für die eigenen Kacheln (#3807, Atlas.IDE.Welcome.Shell.OwnTiles und deren Anbindung an die IDE, .Host), ohne VCL
 /// und Open Tools API:
-/// - TAtlasOwnTileCommandCaptions: Beschriftung eines Befehls. Die Liste der Palette zu bauen fragt jede Aktion der
-///   IDE; eine Kachel mit vielen Knöpfen fragt aber für jeden Knopf.
 /// - TAtlasOwnTileTeamText: Kacheln der .atlas des aktiven Projekts. Base meldet eine geänderte .atlas nicht, zählt
 ///   aber seine gelesenen Stände; danach und nach dem Projekt richtet sich, ob neu gelesen wird.
 /// - TAtlasOwnTileNumberCount: Zahlen des aktiven Projekts, neu gezählt nur bei neuen Befunden.
@@ -14,29 +13,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
-  Atlas.Plugin.Commands.Contract;
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates;
 
 type
-  /// <summary>Beschriftungen der Befehlspalette, höchstens fünf Sekunden alt.</summary>
-  TAtlasOwnTileCommandCaptions = class
-  private
-    FList: TFunc<TArray<TAtlasCommand>>;
-    FNow: TFunc<TDateTime>;
-    FCommands: TArray<TAtlasCommand>;
-    FReadAt: TDateTime;
-    FKnown: Boolean;
-    /// <summary>Liste neu lesen, wenn sie fehlt oder zu alt ist.</summary>
-    procedure Update;
-  public
-    /// <summary>AList liefert die Befehle, ANow die Zeit.</summary>
-    constructor Create(const AList: TFunc<TArray<TAtlasCommand>>; const ANow: TFunc<TDateTime>);
-    /// <summary>Beschriftung ACaption aus der Palette ohne Tastenmarke, „...“ und „Atlas: “.</summary>
-    class function Plain(const ACaption: string): string; static;
-    /// <summary>Beschriftung des Befehls AId wie bei Plain; '' für unbekannte.</summary>
-    function CaptionOf(const AId: string): string;
-  end;
-
   /// <summary>Kacheln der .atlas als JSON-Text, gelesen je Projekt und Stand einmal.</summary>
   TAtlasOwnTileTeamText = class
   private
@@ -91,18 +70,10 @@ type
 implementation
 
 uses
-  System.DateUtils,
   System.JSON,
   System.StrUtils,
-  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store;
-
-const
-  /// <summary>So lange gilt die Liste der Befehle (Sekunden).</summary>
-  cKeepSeconds = 5;
-  /// <summary>Vorsatz der Atlas-Befehle in der Palette.</summary>
-  cPrefix = 'Atlas: ';
 
 /// <summary>Lässt sich der Einstellungstext AItems lesen? Leer gilt als „keine Kacheln“.</summary>
 function IsReadable(const AItems: string): Boolean;
@@ -118,60 +89,6 @@ begin
     Result := mValue is TJSONArray;
   finally
     mValue.Free;
-  end;
-end;
-
-{ TAtlasOwnTileCommandCaptions }
-
-constructor TAtlasOwnTileCommandCaptions.Create(const AList: TFunc<TArray<TAtlasCommand>>;
-  const ANow: TFunc<TDateTime>);
-begin
-  inherited Create;
-  FList := AList;
-  FNow := ANow;
-end;
-
-procedure TAtlasOwnTileCommandCaptions.Update;
-var
-  mNow: TDateTime;
-begin
-  mNow := FNow();
-  // SecondsBetween zählt ohne Vorzeichen: Nach dem Zurückstellen der Uhr gilt die Liste ebenso als alt.
-  if FKnown and (SecondsBetween(mNow, FReadAt) < cKeepSeconds) then
-  begin
-    Exit;
-  end;
-  FCommands := FList();
-  FReadAt := mNow;
-  FKnown := True;
-end;
-
-class function TAtlasOwnTileCommandCaptions.Plain(const ACaption: string): string;
-begin
-  Result := TAtlasCommandPalette.CleanCaption(ACaption).Trim;
-  if Result.StartsWith(cPrefix, True) then
-  begin
-    Result := Result.Substring(Length(cPrefix)).Trim;
-  end;
-end;
-
-function TAtlasOwnTileCommandCaptions.CaptionOf(const AId: string): string;
-var
-  mCommand: TAtlasCommand;
-begin
-  Result := '';
-  if AId = '' then
-  begin
-    Exit;
-  end;
-  Update;
-  for mCommand in FCommands do
-  begin
-    if SameText(mCommand.Id, AId) then
-    begin
-      Result := Plain(mCommand.Caption);
-      Break;
-    end;
   end;
 end;
 

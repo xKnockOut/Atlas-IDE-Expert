@@ -79,7 +79,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
-  Atlas.IDE.Welcome.Shell.Layouts.Arrange,
+  Atlas.IDE.Welcome.Adapters.Arrange,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.Plugin.Settings.TestSupport,
