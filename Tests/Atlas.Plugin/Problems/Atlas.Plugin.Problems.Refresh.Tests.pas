@@ -26,7 +26,7 @@ type
     [Test]
     procedure ManualChecksOnlyFirstUnmodifiedView;
     [Test]
-    procedure RequestIsTakenOnce;
+    procedure RequestStaysUntilCleared;
     /// <summary>#1817: angeforderte Dateien einmal, ohne Doppelte, unabhängig von Clear.</summary>
     [Test]
     procedure FilesAreTakenOnce;
@@ -116,36 +116,42 @@ begin
     'gespeichert');
 end;
 
-procedure TAtlasProblemsRefreshTests.RequestIsTakenOnce;
+procedure TAtlasProblemsRefreshTests.RequestStaysUntilCleared;
+var
+  mRequests: TAtlasProblemsCheckRequests;
 begin
-  TAtlasProblemsCheckRequest.Clear;
+  mRequests := TAtlasProblemsCheckRequests.Create;
   try
-    Assert.IsFalse(TAtlasProblemsCheckRequest.Take, 'nichts angefordert');
-    TAtlasProblemsCheckRequest.Request;
-    TAtlasProblemsCheckRequest.Request;
-    Assert.IsTrue(TAtlasProblemsCheckRequest.Pending);
-    Assert.IsTrue(TAtlasProblemsCheckRequest.Take, 'angefordert');
-    Assert.IsFalse(TAtlasProblemsCheckRequest.Pending);
-    Assert.IsFalse(TAtlasProblemsCheckRequest.Take, 'nur einmal');
+    Assert.IsFalse(mRequests.Pending, 'nichts angefordert');
+    mRequests.Request;
+    mRequests.Request;
+    Assert.IsTrue(mRequests.Pending, 'angefordert');
+    mRequests.Clear;
+    Assert.IsFalse(mRequests.Pending, 'erledigt');
   finally
-    TAtlasProblemsCheckRequest.Clear;
+    mRequests.Free;
   end;
 end;
 
 procedure TAtlasProblemsRefreshTests.FilesAreTakenOnce;
 var
+  mRequests: TAtlasProblemsCheckRequests;
   mFiles: TArray<string>;
 begin
-  TAtlasProblemsCheckRequest.TakeFiles;
-  TAtlasProblemsCheckRequest.RequestFiles(['C:\P\A.pas', 'C:\P\B.pas']);
-  TAtlasProblemsCheckRequest.RequestFiles(['c:\p\a.pas', '', 'C:\P\C.pas']);
-  TAtlasProblemsCheckRequest.Clear;
-  Assert.IsFalse(TAtlasProblemsCheckRequest.Pending, 'keine Prüfung der offenen Datei');
-  mFiles := TAtlasProblemsCheckRequest.TakeFiles;
-  Assert.AreEqual(3, Integer(Length(mFiles)));
-  Assert.AreEqual('C:\P\A.pas', mFiles[0]);
-  Assert.AreEqual('C:\P\C.pas', mFiles[2]);
-  Assert.AreEqual(0, Integer(Length(TAtlasProblemsCheckRequest.TakeFiles)), 'nur einmal');
+  mRequests := TAtlasProblemsCheckRequests.Create;
+  try
+    mRequests.RequestFiles(['C:\P\A.pas', 'C:\P\B.pas']);
+    mRequests.RequestFiles(['c:\p\a.pas', '', 'C:\P\C.pas']);
+    mRequests.Clear;
+    Assert.IsFalse(mRequests.Pending, 'keine Prüfung der offenen Datei');
+    mFiles := mRequests.TakeFiles;
+    Assert.AreEqual(3, Integer(Length(mFiles)));
+    Assert.AreEqual('C:\P\A.pas', mFiles[0]);
+    Assert.AreEqual('C:\P\C.pas', mFiles[2]);
+    Assert.AreEqual(0, Integer(Length(mRequests.TakeFiles)), 'nur einmal');
+  finally
+    mRequests.Free;
+  end;
 end;
 
 initialization

@@ -28,11 +28,13 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.LastMessages,
   Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Foundation.BuildMessages,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Rules.Baseline.Adapters.Source,
@@ -94,13 +96,16 @@ begin
   Result := MessageDlg(AText, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
 end;
 
+/// <summary>Compilermeldungen des letzten Builds von AProject aus Base; False, wenn Base keine sammelt.</summary>
 function BaselineMessages(const AProject: string; out AMessages: TArray<TAtlasCompilerMessage>): Boolean;
+var
+  mSource: IAtlasLastBuildMessages;
 begin
   AMessages := nil;
-  Result := TAtlasIdeLastBuildMessages.Current <> nil;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasLastBuildMessages, mSource);
   if Result then
   begin
-    AMessages := TAtlasIdeLastBuildMessages.Current.Baselinable(AProject);
+    AMessages := mSource.Baselinable(AProject);
   end;
 end;
 

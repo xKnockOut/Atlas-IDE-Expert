@@ -13,7 +13,7 @@
 ///   Teilnehmer den Build vor dem Compile ab, hängt der Teilnehmer aus
 ///   Atlas.IDE.BuildPipeline.Pipeline.Adapters.StepOverview die Zeilen über ReportCancelled unter die Meldung von Base
 ///   („Compile abgebrochen – …“, nennt den Teilnehmer). Die Meldungen des letzten Builds je Projekt merkt sich Base
-///   (Atlas.Plugin.Build.LastMessages, #1455). Nur im Hauptthread.</remarks>
+///   (Atlas.IDE.Base.Core.Compile.LastMessages, #1455). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 interface

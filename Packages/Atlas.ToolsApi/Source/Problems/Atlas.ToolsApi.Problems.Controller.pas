@@ -142,6 +142,11 @@ type
     /// (High(UInt64) ohne). False ohne laufenden Controller oder solange der Server keinen Stand gemeldet hat. Im
     /// Hauptthread.</summary>
     class function ProjectRun(out ARun: TLspWorkspaceRun; out AFinishedAgoMs: UInt64): Boolean; static;
+    /// <summary>Prüfung der Datei im oberen Editor anfordern; der laufende Controller holt sie im nächsten Takt nach.
+    /// Ohne Controller geschieht nichts. Im Hauptthread.</summary>
+    class procedure RequestCheck; static;
+    /// <summary>Prüfung der Dateien AFiles anfordern, auch ungeöffneter (#1817); sonst wie RequestCheck.</summary>
+    class procedure RequestFiles(const AFiles: TArray<string>); static;
     /// <summary>Letzte Prüfung einer Datei (#909) des laufenden Controllers; im Hauptthread.</summary>
     class property LastCheck: TAtlasProblemsCheck read GetLastCheck;
   end;
@@ -405,6 +410,22 @@ end;
 class function TAtlasProblemsController.Checking: Boolean;
 begin
   Result := (CurrentController <> nil) and CurrentController.FFlow.Checking;
+end;
+
+class procedure TAtlasProblemsController.RequestCheck;
+begin
+  if CurrentController <> nil then
+  begin
+    CurrentController.FFlow.Requests.Request;
+  end;
+end;
+
+class procedure TAtlasProblemsController.RequestFiles(const AFiles: TArray<string>);
+begin
+  if CurrentController <> nil then
+  begin
+    CurrentController.FFlow.Requests.RequestFiles(AFiles);
+  end;
 end;
 
 class function TAtlasProblemsController.Paused: Boolean;

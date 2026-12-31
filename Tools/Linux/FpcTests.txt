@@ -2135,7 +2135,7 @@ Atlas.IDE.Build.InternalErrors.Providers.Dependents.Tests
 Atlas.IDE.Build.InternalErrors.Providers.Files.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
-Atlas.Plugin.Build.LastMessages.Tests
+Atlas.IDE.Base.Core.Compile.LastMessages.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Internals.Answer.Tests
 Atlas.IDE.Editor.ExpressionType.Hosting.Settings.Tests

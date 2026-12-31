@@ -47,6 +47,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.InlineHints,
+  Atlas.Plugin.Problems.Refresh,
   Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Problems.Internals.TypingHold,
   Atlas.Plugin.Settings.Values,
@@ -187,6 +188,8 @@ type
     // Zuletzt gesehener Zähler weggefallener Projekte der Sitzung.
     FProjectsRemoved: Integer;
     FTickMs: Integer;
+    /// <summary>Siehe Requests.</summary>
+    FRequests: TAtlasProblemsCheckRequests;
     /// <summary>Abgeschaltet oder Debugger aktiv: Holen beenden; True, dann ruht der Takt.</summary>
     function Halted(const ASettings: TAtlasPluginSettings): Boolean;
     /// <summary>Speicher und Stände verwerfen.</summary>
@@ -234,6 +237,8 @@ type
     property Results: TAtlasProblemsResults read FResults;
     /// <summary>Takt, den die Verzögerung problems.liveDelayMs verlangt (ms); nach jedem Tick neu.</summary>
     property TickMs: Integer read FTickMs;
+    /// <summary>Angeforderte Prüfungen; der nächste Takt holt sie ab.</summary>
+    property Requests: TAtlasProblemsCheckRequests read FRequests;
   end;
 
 implementation
@@ -245,7 +250,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Plan,
-  Atlas.Plugin.Problems.Refresh,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Plugin.Settings.ProblemsTypingHold;
 
@@ -687,7 +691,7 @@ var
   mPull: TAtlasProblemsPull;
   mPulls: TAtlasProblemsPulls;
 begin
-  mFiles := TAtlasProblemsCheckRequest.TakeFiles;
+  mFiles := FRequests.TakeFiles;
   if Length(mFiles) = 0 then
   begin
     Exit;
@@ -791,7 +795,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasProblemsCheckRequest.Clear;
+  FRequests.Clear;
   FServer.Sync(AEditor.FileName, AEditor.Text);
   FTexts.MarkPulled(AEditor.FileName, AEditor.Text);
   FResults.Hold.Pulled(AEditor.FileName);
@@ -833,7 +837,7 @@ begin
   mState.Changed := not mState.CheckedBefore or (mKnown <> AText);
   mState.Modified := AModified;
   mState.QuietMs := TAtlasTicks.SinceMs(FChangedAt);
-  mState.Requested := TAtlasProblemsCheckRequest.Pending;
+  mState.Requested := FRequests.Pending;
   // Kürzere Verzögerung als der Takt: öfter nachsehen.
   FTickMs := TAtlasProblemsRefresh.TickMs(ASettings.ProblemsLiveDelayMs);
   Result := TAtlasProblemsRefresh.Due(TAtlasProblemsUpdateSetting.Parse(ASettings.ProblemsUpdate), mState,
@@ -884,11 +888,13 @@ begin
   FLog := ALog;
   FTexts := TAtlasProblemsTexts.Create;
   FResults := TAtlasProblemsResults.Create(AEditors, FTexts, ALog);
+  FRequests := TAtlasProblemsCheckRequests.Create;
   FTickMs := TAtlasProblemsRefresh.cMaxTickMs;
 end;
 
 destructor TAtlasProblemsFlow.Destroy;
 begin
+  FRequests.Free;
   FResults.Free;
   FTexts.Free;
   inherited Destroy;
