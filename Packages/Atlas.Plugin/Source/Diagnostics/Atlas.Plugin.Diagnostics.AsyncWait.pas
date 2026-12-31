@@ -1,8 +1,8 @@
 ﻿/// <summary>Warten auf eine asynchrone Anfrage aus einem Hintergrund-Thread, mit Abbruch und Frist.</summary>
 /// <remarks>
 /// Warten auf eine asynchrone Anfrage aus einem Hintergrund-Thread, gemeinsam
-/// für die Versionsabfrage und die CI-Abfragen. Das
-/// Warten endet, sobald die Anfrage fertig ist, das Abbruchsignal des Plugins
+/// für die HTTP-Anfragen der Versionsabfrage, des Trackers (CI) und der
+/// KI-Assistenten. Das Warten endet, sobald die Anfrage fertig ist, das Abbruchsignal des Plugins
 /// kommt (TAtlasShutdown), der Aufrufer abbricht oder die Frist erreicht ist.
 /// Ohne Erfolg bricht es die Anfrage ab. Await meldet dann, ob sie schon
 /// beendet ist (Completed); solange nicht, benutzt der Task der RTL Client und

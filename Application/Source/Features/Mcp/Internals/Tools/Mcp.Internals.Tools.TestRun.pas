@@ -29,7 +29,7 @@ uses
   Mcp.Internals.TestTools,
   Mcp.Internals.ProfileTools,
   Mcp.Internals.LastTests,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.LimitedRun,
   Atlas.Text.Lines,

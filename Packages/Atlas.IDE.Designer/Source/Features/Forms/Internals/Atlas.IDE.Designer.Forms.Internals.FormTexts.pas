@@ -1,8 +1,7 @@
 ﻿/// <summary>Alle Texte des Formulars als Tabelle mit Hinweisen zu Tastenkürzeln und Schreibweisen, ohne VCL und
 /// Windows.</summary>
 /// <remarks>
-/// Alle Texte des Formulars als Tabelle (#728), ohne VCL und Windows: Hinweise
-/// zu den Texten, die das Plugin aus den Komponenten liest.
+/// Hinweise zu den Texten, die das Plugin aus den Komponenten liest (#728):
 /// - Tastenkürzel: dasselbe „&amp;“-Zeichen zweimal in derselben Gruppe (Parent
 ///   bzw. Menüebene); Einträge ohne Gruppe werden nicht verglichen.
 /// - Schreibweisen: dasselbe Wort ohne Bindestriche und ohne Groß-/Klein-

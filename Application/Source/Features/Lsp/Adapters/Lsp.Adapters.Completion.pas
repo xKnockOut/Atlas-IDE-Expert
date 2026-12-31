@@ -150,7 +150,7 @@ type
     /// False ohne Index oder ohne fehlende Methoden.</summary>
     function InterfaceItemsAt(const AUri, AText: string; const APosition: TTextPosition;
       out AItems: TArray<TCompletionItem>): Boolean;
-    /// <summary>completionProvider mit Punkt als Auslöser.</summary>
+    /// <summary>completionProvider mit den Auslösern Punkt, $ und /.</summary>
     class function Capability: TJSONObject; static;
     /// <summary>Meldet der Client textDocument.completion.completionItem.snippetSupport?</summary>
     class function ClientSupportsSnippets(const AInitializeParams: TJSONObject): Boolean; static;

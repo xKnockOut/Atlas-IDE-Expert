@@ -53,8 +53,7 @@ type
     /// wieder wählen (nach Zurücknehmen).</summary>
     procedure Show(const ATitle: string; const ASets: TArray<TAtlasChangeSet>; ANow: TDateTime;
       AKeepSelection: Boolean);
-    /// <summary>Unterschied, Zurücknehmen und Wiederherstellen für den gewählten Satz bzw. die gewählte Datei.
-    /// </summary>
+    /// <summary>Zeigt den Unterschied des gewählten Satzes bzw. der gewählten Datei über OnDiff.</summary>
     procedure ShowSelectedDiff;
     /// <summary>Nimmt den gewählten Satz über OnUndo zurück.</summary>
     procedure UndoSelected;

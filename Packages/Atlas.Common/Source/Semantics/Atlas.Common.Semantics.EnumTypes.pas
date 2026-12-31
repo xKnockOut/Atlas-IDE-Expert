@@ -56,7 +56,8 @@ type
     /// <summary>Quelltext der Datei von ASymbol: das offene Dokument oder über ReadText.</summary>
     class function SourceOf(const ALookup: TEnumLookup; const ASymbol: TResolvedSymbol; out ASource: string): Boolean;
       static;
-    /// <summary>Text von ARange in AText, über höchstens cMaxRangeLines Zeilen.</summary>
+    /// <summary>Text ab dem Anfang von ARange bis zum Ende ihrer letzten Zeile, über höchstens cMaxRangeLines
+    /// Zeilen.</summary>
     class function RangeText(const AText: string; const ARange: TTextRange): string; static;
     /// <summary>„case vervollständigen“ (#50): Werte der Aufzählung, über die die case-Anweisung verzweigt, deren
     /// "of" vor APosition endet; APrefix ist "TAlign." bei {$SCOPEDENUMS ON}. False ohne Aufzählungstyp.</summary>

@@ -61,7 +61,7 @@ type
     procedure Next(const AEdit: TAtlasHeldEdit);
   public
     /// <summary>AServices: Dienste der IDE (offene Dateien, Anwenden, Meldungsansicht, Statusfeld, Fläche für den
-    /// Hinweis); ALog: KI-Protokoll der Composition (lebt länger), darf nil sein.</summary>
+    /// Hinweis); ALog: KI-Protokoll von TAtlasAccessParts (lebt länger), darf nil sein.</summary>
     constructor Create(const AServices: TAtlasAccessServices; ALog: TAtlasAssistantsLog);
     destructor Destroy; override;
     /// <summary>Auftrag ARequest zurückhalten und den Menschen fragen; liefert die Kennung.</summary>

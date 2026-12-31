@@ -112,8 +112,6 @@ type
     function History(const ARule: string): TArray<string>;
     /// <inheritdoc/>
     function Tasks(const ARules: TArray<string>): string;
-    /// <summary>Gelesene Antwort des Servers.</summary>
-    property Report: TAtlasBaselineReport read FReport;
   end;
 
 implementation

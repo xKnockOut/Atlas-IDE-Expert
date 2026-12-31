@@ -50,7 +50,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Shell.Composition.TestSupport,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Editing.Contract,
   Editing.Contract.TestUnits,
   Shell.Composition.ProtocolWiring,

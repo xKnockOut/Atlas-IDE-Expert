@@ -29,8 +29,10 @@
 ///                     Aufzählungen (ohne eigene Werte und bedingte Werte), Boolean,
 ///                     Byte, Char usw. Deklarationen mit bedingten Direktiven gelten
 ///                     als unsicher. Korrekturen: fehlende Einträge mit Platzhalter
-///                     ergänzen (Name des Aufzählungswerts als Kommentar), Felder in
-///                     die Reihenfolge der Deklaration bringen.
+///                     ergänzen (Name des Aufzählungswerts als Kommentar), bei
+///                     Aufzählungsindex fehlende bzw. überzählige Einträge an ihrer
+///                     Stelle ergänzen oder entfernen (#667), Felder in die
+///                     Reihenfolge der Deklaration bringen.
 ///   case-selector-not-ordinal
 ///                     case über einen nicht ordinalen Ausdruck (#1067, wie E2001):
 ///                     Strings, Gleitkommazahlen, Klassen und Interfaces; for-Schleife
@@ -64,11 +66,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.EnumTables,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.TypedExpressions.ComparisonAlwaysConstant,
   Rules.Internals.Builtin.TypedExpressions.SuspiciousStringPointerCast,
-  Rules.Internals.Builtin.TypedExpressions.TypedConstants,
+  Rules.Internals.Builtin.TypedExpressions.ConstantInitializerMismatch,
+  Rules.Internals.Builtin.TypedExpressions.CaseSelectorNotOrdinal,
   Rules.Internals.Builtin.TypedExpressions.Shared;
 
 procedure RegisterTypedExpressionRules(const ARegistry: TRuleRegistry);

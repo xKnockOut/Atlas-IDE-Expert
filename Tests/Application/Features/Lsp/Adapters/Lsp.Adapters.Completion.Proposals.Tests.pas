@@ -80,7 +80,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.InterfaceStubs,
-  Atlas.Common.Semantics.AssignFields,
+  Lsp.Internals.Completion.AssignFields,
   Lsp.Internals.CompletionCollector,
   Lsp.Internals.Completion.Details,
   Atlas.Common.Completion.Contract,

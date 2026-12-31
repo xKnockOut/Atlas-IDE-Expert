@@ -51,7 +51,7 @@ uses
   System.StrUtils,
   System.DateUtils,
   System.Character,
-  Atlas.Common.History.DiffReader;
+  Atlas.Common.History.Internals.DiffReader;
 
 class function TSymbolCommits.PatchOptions: TArray<string>;
 begin

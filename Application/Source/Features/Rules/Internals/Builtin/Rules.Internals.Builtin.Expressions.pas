@@ -50,7 +50,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Semantics.ConditionalExpression,
   Rules.Internals.Builtin.Expressions.DuplicateConditions,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Expressions.OperatorPrecedence,

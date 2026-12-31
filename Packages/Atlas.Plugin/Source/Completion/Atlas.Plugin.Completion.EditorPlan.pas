@@ -4,8 +4,7 @@
 /// Entscheidungen der Vervollständigung im Editor (Atlas.IDE.Editor.Completion.Hosting.Editor), ohne VCL und Open
 /// Tools API: welche Taste die Liste nimmt (Navigation, Kürzel Strg+Q/D/C, Alt+↑/↓, Alt+1…6, Strg+Leertaste), ob ein
 /// getipptes Zeichen übernimmt (Commit-Zeichen), Schlüssel und Überladung der Details, Hinweis „nicht verfügbar“ und
-/// das
-/// getippte Präfix.
+/// das getippte Präfix.
 /// </remarks>
 unit Atlas.Plugin.Completion.EditorPlan;
 

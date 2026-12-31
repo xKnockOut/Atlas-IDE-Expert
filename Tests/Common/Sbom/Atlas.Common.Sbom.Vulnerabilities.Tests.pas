@@ -143,7 +143,7 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Sbom.JsonWriter,
+  Atlas.Common.Sbom.Internals.JsonWriter,
   Atlas.Common.Sbom.Vulnerabilities;
 
 const

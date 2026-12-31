@@ -1,6 +1,7 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln zur Lebensdauer von Threads und Tasks.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Concurrency.Threads (#3096).
+/// Texte und Bausteine der Regeln in den Units Rules.Internals.Builtin.Concurrency.Threads.* (#3096), angemeldet in
+/// Rules.Internals.Builtin.Concurrency; DeclaresLocalVariable nutzt auch field-lock-inconsistent.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.Shared;
 
@@ -80,7 +81,6 @@ function IsMemberCall(ANode: TSyntaxNode; const AMethod: string): Boolean;
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   System.Generics.Collections,
   Rules.Internals.Builtin.Concurrency.Syntax;
@@ -185,5 +185,8 @@ begin
   Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > 0) and
     (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, AMethod) and (ANode[0].ChildCount > 0);
 end;
+
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Concurrency.Threads.Shared', cTexts);
 
 end.

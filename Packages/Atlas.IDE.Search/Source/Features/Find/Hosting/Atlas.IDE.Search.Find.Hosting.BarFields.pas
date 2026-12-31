@@ -9,8 +9,7 @@
 /// (TAtlasSearchBar), die Tasten, Knöpfe, Fokus und Hinweiszeile bedient.
 /// ItemIndex und Items.Count einer TComboBox fragen ihr Fenster ab (CB_GETCURSEL, CB_GETCOUNT) und legen es dafür
 /// an. Ohne übergeordnetes Fenster scheitert das mit EInvalidOperation: Unter Delphi 12 legt die Suche ihre Leiste
-/// vor dem Einhängen an (CreateBar setzt Features, dann ordnet Place sie ein); jedes Strg+F scheiterte so, und nach
-/// dem dritten Versuch schaltete die Sicherung die Atlas-Suche ab. Ohne Fenster gilt darum der
+/// vor dem Einhängen an (CreateBar setzt Features, dann ordnet Place sie ein). Ohne Fenster gilt darum der
 /// Stand der vorbereiteten Suche; Apply schreibt ihn in die Listen, sobald es eins gibt.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.BarFields;
 

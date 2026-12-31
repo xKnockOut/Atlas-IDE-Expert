@@ -110,6 +110,10 @@ function GuardName(const AGuard: string): string;
 /// <summary>Steht ARoutine auf oberster Ebene: in der implementation einer Unit bzw. direkt in einem Programm oder einer
 /// Bibliothek (dort gibt es keinen solchen Abschnitt)?</summary>
 function IsUnitRoutine(ARoutine: TSyntaxNode): Boolean;
+/// <summary>Passt das Aufrufziel ATarget (Quelltext ohne Leerraum, z. B. TTask.Run oder mForm.ShowModal) zum
+/// Muster APattern? Mit Punkt gilt das ganze Ziel, sonst nur der letzte Namensteil; * und ? als Platzhalter.
+/// </summary>
+function MatchesCallPattern(const ATarget, APattern: string): Boolean;
 
 implementation
 
@@ -126,7 +130,7 @@ uses
   Rules.Internals.Builtin.Concurrency.Syntax,
   Rules.Internals.Builtin.Concurrency.ThreadExecute,
   Rules.Internals.Builtin.Flow.Shared,
-  Rules.Internals.Builtin.OpenTools.Register;
+  Rules.Internals.Builtin.Unused.Shared;
 
 {$SCOPEDENUMS ON}
 
@@ -163,6 +167,18 @@ const
   /// <summary>So viele Vorfahren sieht die Suche nach dem Rumpf einer Methode höchstens an (Kreise bei falschem
   /// Code).</summary>
   cMaxAncestors = 16;
+
+function MatchesCallPattern(const ATarget, APattern: string): Boolean;
+begin
+  if Pos('.', APattern) > 0 then
+  begin
+    Result := MatchesWildcard(ATarget, APattern);
+  end
+  else
+  begin
+    Result := MatchesWildcard(Copy(ATarget, LastDelimiter('.', ATarget) + 1, MaxInt), APattern);
+  end;
+end;
 
 function GuardName(const AGuard: string): string;
 begin

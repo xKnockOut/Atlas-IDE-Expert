@@ -5,8 +5,8 @@
 ///   Verweisen (Connection, SQLConnection, DataSet, ProviderName,
 ///   MasterSource, DataSource, ListSource), Feldern (DataField, ListField,
 ///   KeyField) und, bei Datenmengen, den Namen der persistenten Felder.
-///   ObjectsOf liest sie aus dem Formulartext (TAtlasFormModel), die IDE aus
-///   den Komponenten im Designer. Ein Verweis „dmDaten.dsKunden“ zeigt in das
+///   Die IDE liest sie aus den Komponenten im Designer, ObjectsOf für Tests
+///   aus dem Formulartext. Ein Verweis „dmDaten.dsKunden“ zeigt in das
 ///   Datenmodul dmDaten.
 /// - Kanten laufen in Richtung der Daten: Verbindung → Datenmenge →
 ///   DataSource bzw. Provider → ClientDataSet (über ProviderName) →
@@ -26,14 +26,16 @@ unit Atlas.IDE.Designer.Forms.Internals.DataBindings;
 interface
 
 uses
+  Atlas.Text.TestSeam,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
   Atlas.IDE.Designer.Forms.Contract.DataBindings;
 
 type
   TAtlasDataBindings = class(TInterfacedObject, IAtlasDataBindings)
   public
-    /// <summary>Objekte des Formulartexts AObjects im Modul AModule (Persistente Felder an ihrer Datenmenge).
-    /// </summary>
+    /// <summary>Objekte des Formulartexts AObjects im Modul AModule (persistente Felder an ihrer Datenmenge;
+    /// für Tests).</summary>
+    [TestSeam]
     class function ObjectsOf(const AModule: string; const AObjects: TArray<TAtlasFormObject>)
       : TArray<TAtlasBindingObject>; static;
     /// <inheritdoc/>

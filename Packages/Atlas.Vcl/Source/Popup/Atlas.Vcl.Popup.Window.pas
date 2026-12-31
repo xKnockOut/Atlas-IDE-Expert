@@ -21,7 +21,7 @@
 /// Barrierefreiheit (#447): Jedes Fenster ist ein UI-Automation-Element mit
 /// Rolle und Name; Announce lässt die Sprachausgabe einen Text vorlesen.
 /// Tasten bekommt das Fenster nie; der Editor leitet sie über den Tastatur-Hook
-/// weiter (Atlas.IDE).</remarks>
+/// weiter (Atlas.ToolsApi.Keys).</remarks>
 unit Atlas.Vcl.Popup.Window;
 
 interface
@@ -109,7 +109,7 @@ type
     procedure FrameRounded(const ARect: TRect; ALine: TAtlasColor; ARadius: Integer; AFill: TColor); overload;
     /// <summary>Wie oben, innen durchsichtig (AFill = clNone).</summary>
     procedure FrameRounded(const ARect: TRect; ALine: TAtlasColor; ARadius: Integer); overload;
-    /// <summary>Rolle (UiaListControlType, UiaToolTipControlType) und Name für Screenreader.</summary>
+    /// <summary>Rolle (cUiaListControlType, cUiaToolTipControlType) und Name für Screenreader.</summary>
     procedure SetAccessible(ARole: Integer; const AName: string);
     /// <summary>Element für UI Automation; Listen liefern hier eine TAtlasAccessibleList mit Einträgen.</summary>
     function CreateAccessible(ARole: Integer; const AName: string): TAtlasAccessibleElement; virtual;

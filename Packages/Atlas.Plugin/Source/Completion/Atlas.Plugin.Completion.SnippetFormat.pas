@@ -328,7 +328,6 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel AKey der Kopfzeile ALine übernehmen; False mit AError bei einem Fehler.</summary>
 {$SCOPEDENUMS ON}
 
 type
@@ -356,6 +355,7 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel AKey der Kopfzeile ALine übernehmen; False mit AError bei einem Fehler.</summary>
 function ApplyKey(var ASnippet: TAtlasSnippet; const AKey, AValue: string; ALine: Integer;
   out AError: string): Boolean;
 var

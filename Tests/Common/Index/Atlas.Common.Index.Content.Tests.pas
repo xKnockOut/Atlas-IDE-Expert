@@ -76,7 +76,7 @@ uses
   System.Diagnostics,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Index.Memory,
+  Atlas.Common.Index.Internals.Memory,
   Atlas.Common.Index.SymbolIndex;
 
 const

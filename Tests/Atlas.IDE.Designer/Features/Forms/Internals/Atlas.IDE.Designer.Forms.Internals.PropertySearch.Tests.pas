@@ -32,6 +32,8 @@ type
     procedure FindsEventsAndUnsetValues;
     [Test]
     procedure SearchesForHosting;
+    [Test]
+    procedure RemembersNewestFirst;
   end;
 
 implementation
@@ -268,6 +270,15 @@ begin
   Assert.AreEqual('btnOk', mHits[0].Component);
   Assert.AreEqual('TForm', mSearch.AncestorOf('type'#13#10'  TfrmHilfe = class(TForm)'#13#10'  end;', 'TfrmHilfe'));
   Assert.AreEqual('', mSearch.AncestorOf('', 'TfrmHilfe'));
+end;
+
+procedure TAtlasPropertySearchTests.RemembersNewestFirst;
+begin
+  Assert.AreEqual('b|a|c', string.Join('|', PropertySearchLogic.Remember('b', TArray<string>.Create('a', 'B', 'c'),
+    5)));
+  Assert.AreEqual('d|a', string.Join('|', PropertySearchLogic.Remember('d', TArray<string>.Create('a', 'b', 'c'), 2)),
+    'höchstens zwei');
+  Assert.AreEqual('x', string.Join('|', PropertySearchLogic.Remember('x', nil, 5)));
 end;
 
 initialization

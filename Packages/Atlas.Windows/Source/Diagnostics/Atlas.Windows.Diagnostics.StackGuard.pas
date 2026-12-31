@@ -10,12 +10,16 @@ unit Atlas.Windows.Diagnostics.StackGuard;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TWindowsStackGuard = record
   public
     /// <summary>Trägt die Wiederherstellung in TStackGuard.Restore ein.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt sie wieder heraus.</summary>
+    /// <summary>Nimmt sie wieder heraus (für Tests).</summary>
+    [TestSeam]
     class procedure Uninstall; static;
     /// <summary>Setzt die Schutzseite des aktuellen Threads neu; False, wenn das nicht ging.</summary>
     class function ResetGuardPage: Boolean; static;

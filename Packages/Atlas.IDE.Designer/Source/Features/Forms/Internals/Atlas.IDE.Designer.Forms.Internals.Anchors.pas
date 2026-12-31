@@ -32,6 +32,8 @@ type
     function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
       AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
     /// <inheritdoc/>
+    function IsFill(const AClassChain: TArray<string>; const AFillClasses: string): Boolean;
+    /// <inheritdoc/>
     function Text(AAnchors: TAtlasAnchorSet): string;
   end;
 
@@ -247,6 +249,23 @@ begin
   begin
     Result[mIndex].Changed := not Fixed(Result[mIndex]) and (Result[mIndex].Anchors <> AItems[mIndex].Existing);
   end;
+end;
+
+function TAtlasAnchorSuggest.IsFill(const AClassChain: TArray<string>; const AFillClasses: string): Boolean;
+var
+  mName, mClass: string;
+begin
+  for mClass in AFillClasses.Split([',', ';']) do
+  begin
+    for mName in AClassChain do
+    begin
+      if SameText(Trim(mClass), mName) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
 end;
 
 function TAtlasAnchorSuggest.Text(AAnchors: TAtlasAnchorSet): string;

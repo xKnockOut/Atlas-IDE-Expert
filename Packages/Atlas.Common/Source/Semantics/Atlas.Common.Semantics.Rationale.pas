@@ -4,19 +4,13 @@
 /// dem Rumpf (der Index führt Deklaration und Implementierung als zwei Symbole). Select wählt nach TRationaleOptions
 /// aus: hints.rationale, hints.rationaleMarkers und hints.adrFolder; die Marken der TODO-Übersicht (#68, Vorgabe TODO
 /// und FIXME, Option keywords der Regel todo-comment) fallen immer weg, damit eine Marke nur in einer der beiden
-/// Listen erscheint. Ausgabe als Markdown, Klartext und als Abschnitte "rationale" der strukturierten Doku (#654), je
-/// Eintrag ein Abschnitt mit der Marke als Name:
-///   - ADR-0007 mit passender Datei im ADR-Ordner wird ein Verweis (ref) mit
-///     Fundort, den das Plugin in der IDE öffnet; ohne Datei bleibt er Text.
-///   - #312 wird ein Link "issue:312"; das Plugin löst ihn über den Tracker
-///     der Willkommensseite (#765) auf, ohne Tracker ist er nicht anklickbar.
-///   - URLs werden Links.</remarks>
+/// Listen erscheint. Die Ausgabe im Hover schreibt Lsp.Internals.Hover.Rationale, die für MCP
+/// Mcp.Internals.IndexTools.</remarks>
 unit Atlas.Common.Semantics.Rationale;
 
 interface
 
 uses
-  System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Rationale.Contract,
@@ -39,10 +33,6 @@ type
   end;
 
   TRationaleSelection = class
-  public const
-    cSectionKind = 'rationale';
-    /// <summary>Ziel eines Issue-Links: issue:312.</summary>
-    cIssuePrefix = 'issue:';
   public
     /// <summary>Einträge von ASymbol aus AUnit samt denen der Implementierung bzw. Deklaration derselben
     /// Routine, nach Zeile; ohne Doppelte.</summary>
@@ -62,42 +52,17 @@ type
     class function AdrFolder(const AFolder, ARoot: string): string; static;
     /// <summary>Dateien (voller Pfad) im Ordner AFolder; leer, wenn er fehlt oder nicht lesbar ist.</summary>
     class function AdrFiles(const AFolder: string): TArray<string>; static;
-    /// <summary>Je Eintrag ein Abschnitt "rationale" an ASections; Verweise auf ADR-Dateien aus AAdrFiles.
-    /// </summary>
-    class procedure AddSections(ASections: TJSONArray; const AEntries: TArray<TRationaleEntry>;
-      const AAdrFiles: TArray<string>); static;
-    /// <summary>"**Begründung**" mit je einer Zeile "- **WHY:** Text"; '' ohne Einträge.</summary>
-    class function ToMarkdown(const AEntries: TArray<TRationaleEntry>): string; static;
-    /// <summary>"Begründung" mit je einer Zeile "WHY: Text"; '' ohne Einträge.</summary>
-    class function ToPlainText(const AEntries: TArray<TRationaleEntry>): string; static;
   end;
 
 implementation
 
 uses
-  System.Generics.Collections,
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Rationale.References,
-  Atlas.Common.Todos.Contract,
   Atlas.Common.Todos.Keywords,
-  Atlas.Common.Localization.Texts,
+  Atlas.Common.Rationale.Entries,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TRationaleText = (Rationale, Rationale2);
-
-const
-  cTexts: array[TRationaleText] of TAtlasText = (
-    (De: '**Begründung**' + #10;
-     En: '**Rationale**' + #10),
-    (De: 'Begründung'; En: 'Rationale'));
-
-{$SCOPEDENUMS OFF}
 
 { TRationaleOptions }
 
@@ -105,7 +70,7 @@ class function TRationaleOptions.Default: TRationaleOptions;
 begin
   Result.Enabled := True;
   Result.Markers := TRationale.DefaultMarkers;
-  Result.Excluded := TTodos.DefaultKeywords;
+  Result.Excluded := TTodoKeywords.DefaultKeywords;
   Result.AdrFolder := '';
 end;
 
@@ -295,118 +260,5 @@ begin
       Result := nil;
   end;
 end;
-
-function TextRun(const AText: string): TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.AddPair('kind', 'text');
-  Result.AddPair('text', AText);
-end;
-
-function LinkRun(const ALink: TRationaleLink; const AText: string; const AAdrFiles: TArray<string>): TJSONObject;
-var
-  mFile: string;
-begin
-  case ALink.Kind of
-    TRationaleLinkKind.Adr:
-      begin
-        mFile := TRationaleReferences.AdrFile(ALink.Key, AAdrFiles);
-        if mFile = '' then
-        begin
-          Exit(TextRun(AText));
-        end;
-        Result := TJSONObject.Create;
-        Result.AddPair('kind', 'ref');
-        Result.AddPair('text', AText);
-        Result.AddPair('target', AText);
-        Result.AddPair('name', AText);
-        Result.AddPair('file', mFile);
-        Result.AddPair('line', TJSONNumber.Create(0));
-        Result.AddPair('character', TJSONNumber.Create(0));
-      end;
-    TRationaleLinkKind.Issue:
-      begin
-        Result := TJSONObject.Create;
-        Result.AddPair('kind', 'link');
-        Result.AddPair('text', AText);
-        Result.AddPair('target', TRationaleSelection.cIssuePrefix + ALink.Key);
-      end;
-  else
-    Result := TJSONObject.Create;
-    Result.AddPair('kind', 'link');
-    Result.AddPair('text', AText);
-    Result.AddPair('target', ALink.Key);
-  end;
-end;
-
-class procedure TRationaleSelection.AddSections(ASections: TJSONArray; const AEntries: TArray<TRationaleEntry>;
-  const AAdrFiles: TArray<string>);
-var
-  mEntry: TRationaleEntry;
-  mLink: TRationaleLink;
-  mSection: TJSONObject;
-  mRuns: TJSONArray;
-  mPos: Integer;
-begin
-  for mEntry in AEntries do
-  begin
-    mSection := TJSONObject.Create;
-    mSection.AddPair('kind', cSectionKind);
-    mSection.AddPair('name', mEntry.Marker);
-    mSection.AddPair('line', TJSONNumber.Create(mEntry.Line));
-    mRuns := TJSONArray.Create;
-    mPos := 0;
-    for mLink in TRationaleReferences.Find(mEntry.Text) do
-    begin
-      if mLink.Start > mPos then
-      begin
-        mRuns.AddElement(TextRun(Copy(mEntry.Text, mPos + 1, mLink.Start - mPos)));
-      end;
-      mRuns.AddElement(LinkRun(mLink, Copy(mEntry.Text, mLink.Start + 1, mLink.Length), AAdrFiles));
-      mPos := mLink.Start + mLink.Length;
-    end;
-    if mPos < Length(mEntry.Text) then
-    begin
-      mRuns.AddElement(TextRun(Copy(mEntry.Text, mPos + 1, MaxInt)));
-    end;
-    mSection.AddPair('runs', mRuns);
-    ASections.AddElement(mSection);
-  end;
-end;
-
-class function TRationaleSelection.ToMarkdown(const AEntries: TArray<TRationaleEntry>): string;
-var
-  mEntry: TRationaleEntry;
-begin
-  Result := '';
-  if Length(AEntries) = 0 then
-  begin
-    Exit;
-  end;
-  Result := cTexts[TRationaleText.Rationale].Text;
-  for mEntry in AEntries do
-  begin
-    Result := Result + #10 + '- **' + mEntry.Marker + ':** ' + mEntry.Text;
-  end;
-end;
-
-class function TRationaleSelection.ToPlainText(const AEntries: TArray<TRationaleEntry>): string;
-var
-  mEntry: TRationaleEntry;
-begin
-  Result := '';
-  if Length(AEntries) = 0 then
-  begin
-    Exit;
-  end;
-  Result := cTexts[TRationaleText.Rationale2].Text;
-  for mEntry in AEntries do
-  begin
-    Result := Result + #10 + mEntry.Marker + ': ' + mEntry.Text;
-  end;
-end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Semantics.Rationale', cTexts);
 
 end.

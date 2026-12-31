@@ -24,7 +24,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Internals.Sessions,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasAssistantsLog = class
@@ -64,7 +65,8 @@ type
     /// <summary>Eintrag ohne Änderung (Ablehnung, Build, Frage).</summary>
     class function PlainEntry(AKind: TAtlasAssistantsLogKind; const AFileName: string;
       const AOrigin: TAtlasAssistantOrigin; const ADetail: string): TAtlasAssistantsLogEntry; static;
-    /// <summary>Anzahl der Einträge.</summary>
+    /// <summary>Anzahl der Einträge (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
     /// <summary>Einträge, älteste zuerst.</summary>
     function Entries: TArray<TAtlasAssistantsLogEntry>;

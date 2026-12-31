@@ -346,7 +346,7 @@ begin
   FWantsRemoveUnused := (AOnly <> nil) and TLspCodeActions.KindRequested(cRemoveUnusedKind, AOnly);
 end;
 
-/// <summary>Warten auf einen fremden Lauf endet nach RuleWaitMs oder mit dem Signal von ACancellation.</summary>
+/// <summary>Warten auf einen fremden Lauf endet nach AWaitMs oder mit dem Signal von ACancellation.</summary>
 function WaitCancelled(const ACancellation: IJsonRpcCancellationToken; AWaitMs: Int64): TRuleCancelled;
 var
   mClock: TStopwatch;
@@ -366,18 +366,18 @@ var
   mPrevious: Pointer;
 begin
   // Die Treffer der Diagnose am selben Text wiederverwenden (2.0-stable): Die Glühbirne fragt bei jeder
-  // Cursorbewegung. Läuft die Diagnose gerade, wartet die Glühbirne höchstens RuleWaitMs auf sie (#1761); danach
+  // Cursorbewegung. Läuft die Diagnose gerade, wartet die Glühbirne höchstens cRuleWaitMs auf sie (#1761); danach
   // zeigt sie die übrigen Aktionen ohne die der Regeln, statt ins Zeitlimit zu laufen. Einen eigenen Lauf aller
   // Regeln startet sie nicht (#2008): Er dauerte in großen Units Sekunden (27.000 Zeilen rund 9 s), und die Diagnose
-  // prüft nach jeder Änderung ohnehin und legt ab. Nur source.fixAll, ausdrücklich angefragt (Speichern), rechnet
-  // selbst; der Lauf läuft dann über das Zeitlimit hinaus zu Ende und legt ab, auch tiefe Aufrufe (EnsureUnit)
-  // brechen nicht ab.
+  // prüft nach jeder Änderung ohnehin und legt ab. Selbst gerechnet wird nur bei ausdrücklicher Anfrage
+  // (source.fixAll beim Speichern, FInvoked); der Lauf läuft dann über das Zeitlimit hinaus zu Ende und legt ab, auch
+  // tiefe Aufrufe (EnsureUnit) brechen nicht ab.
   mPastTimeout := TJsonRpcPastTimeout.Create(FCancellation);
   mPrevious := TJsonRpcCurrentRequest.Enter(mPastTimeout);
   try
     try
       // Ausdrücklich aufgerufen (Korrektur eines Befunds direkt nach der vorigen): Der Text ist neu, die Diagnose
-      // dazu läuft oft noch nicht oder länger als RuleWaitMs; ohne Treffer meldete das Plugin „keine Korrektur“.
+      // dazu läuft oft noch nicht oder länger als cRuleWaitMs; ohne Treffer meldete das Plugin „keine Korrektur“.
       if FWantsFixAll or FInvoked then
       begin
         Result := FRules.SharedRuleFindings(FDocument);

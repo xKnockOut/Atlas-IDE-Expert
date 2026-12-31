@@ -9,8 +9,8 @@
 /// gelb-oranges Dreieck, blauer Kreis), Art, Kategorie, Meldung, Zeile (gekürzt,
 /// Tooltip mit ganzer Zeile), Stelle, Regel und Compiler (#1024: Code, bei
 /// bestätigten Befunden „Atlas + dcc“). Reihenfolge (Spaltenkopf ziehen),
-/// Breite und Sichtbarkeit (Kontextmenü „Spalten“, nur Meldung, Regel und
-/// Compiler) liefert ColumnsText für problems.window.columns. Mit
+/// Breite und Sichtbarkeit (Kontextmenü „Spalten“, nur Meldung, Regel,
+/// Compiler und Quelle) liefert ColumnsText für problems.window.columns. Mit
 /// ShowCompilerCode aus (problems.showCompilerCode) fehlt die Spalte Compiler,
 /// und die Meldungen stehen ohne „(wie E2035)“. Klick auf den
 /// Spaltenkopf sortiert, ein zweiter kehrt um. Gruppenzeilen (▾/▸ Name, Anzahl)
@@ -41,7 +41,7 @@
 /// Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
 /// einzelne Elemente aus; Menü und Wirkung in Atlas.Vcl.Problems.FrameBar.
 /// Nur neuer Code (#2374): Rechts neben dem Bereich der Schalter „Nur neu“ mit Klappmenü der Basis
-/// (Atlas.Vcl.Problems.NewCodeBar); die geänderten Zeilen setzt TAtlasIdeNewCode in den Filter.
+/// (Atlas.Vcl.Problems.Internals.NewCodeBar); die geänderten Zeilen setzt TAtlasIdeNewCode in den Filter.
 /// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 /// Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.Vcl.Problems.Frame;
@@ -65,7 +65,7 @@ uses
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
-  Atlas.Vcl.Problems.NewCodeBar,
+  Atlas.Vcl.Problems.Internals.NewCodeBar,
   Atlas.Vcl.Problems.FrameMenu;
 
 type
@@ -89,7 +89,7 @@ type
     procedure ScopeChange(Sender: TObject);
     /// <summary>Andere Gruppierung gewählt.</summary>
     procedure GroupingChange(Sender: TObject);
-    /// <summary>Umschalter geklickt, ob der erste Befund gleich geöffnet wird.</summary>
+    /// <summary>Umschalter „Offene zuerst“ geklickt: übernimmt die Reihenfolge und meldet sie.</summary>
     procedure OpenFirstClick(Sender: TObject);
     /// <summary>Pfeil nach unten im Textfilter: Fokus in die Liste.</summary>
     procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -285,7 +285,7 @@ var
   mLeft: Integer;
 begin
   // Fließende Leiste: Ist das Fenster schmal, brechen die Bedienelemente in weitere Zeilen um, statt
-  // abgeschnitten zu werden (vorher feste Left-Positionen in einem Panel fester Höhe).
+  // abgeschnitten zu werden.
   FBar := TFlowPanel.Create(Self);
   FBar.Parent := Self;
   FBar.Align := alTop;

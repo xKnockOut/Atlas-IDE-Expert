@@ -104,7 +104,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.Text.Uris,
   Atlas.IDE.Tests.Testing.Internals.CaseMatch;
 

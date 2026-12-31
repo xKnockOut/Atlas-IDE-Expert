@@ -1,6 +1,8 @@
-﻿/// <summary>Regeln für fehleranfällige RTL-Muster ohne Typen, etwa X := X oder for von High nach Low.</summary>
+﻿/// <summary>Regeln für fehleranfällige RTL-Muster, die weitgehend ohne Typen auskommen, etwa X := X oder for
+/// von High nach Low.</summary>
 /// <remarks>
-/// Regeln für fehleranfällige RTL-Muster, Stufe 1 aus #153 (syntaktisch, ohne Typen):
+/// Regeln für fehleranfällige RTL-Muster, Stufe 1 aus #153 (überwiegend syntaktisch; Namen und Typen lösen
+/// nur self-assignment und ifthen-side-effect auf):
 ///   self-assignment           X := X
 ///   for-high-to-low           for I := High(A) to Low(A) bzw. Count - 1 to 0 ohne downto; konstante
 ///                             Grenzen, die nie laufen (10 to 1, wie H2135, #1023)

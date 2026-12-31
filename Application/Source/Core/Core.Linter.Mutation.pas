@@ -43,7 +43,8 @@ uses
   Core.Linter.Settings,
   Core.Linter.Files,
   Core.Linter.Reports,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Mutation.Operators;
 
 type
 {$SCOPEDENUMS ON}

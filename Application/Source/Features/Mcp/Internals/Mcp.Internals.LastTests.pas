@@ -1,9 +1,9 @@
 ﻿/// <summary>Letzter Testlauf aus der IDE für KI-Assistenten (get_last_tests).</summary>
 /// <remarks>
 /// Letzter Testlauf aus der IDE für KI-Assistenten (MCP-Werkzeug get_last_tests, #2409): liest, was das Plugin nach
-/// jedem Lauf ablegt (Atlas.Text.TestRunFile, je Testprojekt eine Datei), ohne die Tests erneut auszuführen. Wählt den
-/// Lauf (Projekt oder der neueste, bevorzugt unter dem Arbeitsordner), filtert nach only (failed, flaky, slow,
-/// leaks, stale, all), zeigt höchstens max Tests und den Rest als Zahl, als Text oder JSON. Veraltet ist ein
+/// jedem Lauf ablegt (Atlas.Text.TestResults.RunFile, je Testprojekt eine Datei), ohne die Tests erneut auszuführen.
+/// Wählt den Lauf (Projekt oder der neueste, bevorzugt unter dem Arbeitsordner), filtert nach only (failed, flaky,
+/// slow, leaks, stale, all), zeigt höchstens max Tests und den Rest als Zahl, als Text oder JSON. Veraltet ist ein
 /// Ergebnis, wenn die Testunit nach dem Lauf gespeichert wurde oder in der IDE ungespeichert geändert ist
 /// (StaleUnits). Die Dateien liest die Shell; hier nur Auswahl, Auswertung und Ausgabe, damit es ohne Dateisystem
 /// testbar bleibt.</remarks>
@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.TestRunFile;
+  Atlas.Text.TestResults.RunFile;
 
 type
 {$SCOPEDENUMS ON}

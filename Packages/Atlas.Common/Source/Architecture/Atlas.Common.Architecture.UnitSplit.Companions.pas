@@ -135,7 +135,8 @@ begin
   end;
 end;
 
-/// <summary>Kopie der Zeile für AName; bei AKeepsEnd mit ";" am Ende, sonst wird es zu ",".</summary>
+/// <summary>Kopie der Zeile für AName; endet die Vorlage mit ";" (ASemicolon), wird es außer beim letzten
+/// Namen (ALast) zu ",".</summary>
 function CopyOf(const ALine, AUnitName, AName: string; ASemicolon, ALast: Boolean): string;
 var
   mTrimmed: string;

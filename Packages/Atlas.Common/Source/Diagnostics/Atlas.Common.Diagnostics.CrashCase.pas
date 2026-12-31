@@ -12,7 +12,7 @@
 /// - stapel.txt: Ausnahmeklasse, Meldung, Aufrufstapel, Atlas- und
 ///   Delphi-Version;
 /// - wiederholen.cmd: AtlasServer --replay anfrage.json.
-/// Höchstens MaxCases Fälle; ältere löscht Prune (nach dem Namen, der mit dem
+/// Höchstens cMaxCases Fälle; ältere löscht Prune (nach dem Namen, der mit dem
 /// Zeitpunkt beginnt).
 /// Zugangsdaten: Redact entfernt aus jedem JSON (Parameter, Nachrichten,
 /// initialize, Einstellungen) alle Paare, deren Name nach Zugangsdaten
@@ -100,7 +100,7 @@ type
   public
     /// <summary>„2026-10-29_211530_4711“.</summary>
     class function FolderName(ATime: TDateTime; AProcessId: Cardinal): string; static;
-    /// <summary>Legt den Fall unter ARoot an und liefert seinen Ordner; ältere Fälle über MaxCases werden
+    /// <summary>Legt den Fall unter ARoot an und liefert seinen Ordner; ältere Fälle über cMaxCases werden
     /// gelöscht. Ausnahmen beim Schreiben gehen an den Aufrufer.</summary>
     class function Write(const ARoot: string; const ACase: TCrashCase): string; static;
     /// <summary>Löscht die ältesten Fälle unter ARoot, bis höchstens AKeep bleiben.</summary>
@@ -323,7 +323,7 @@ begin
   begin
     AObject.RemovePair(mName).Free;
   end
-  // TJSONNumber erbt von TJSONString; Zahlen tragen keine Adressen.
+  // TJSONNumber erbt bis Delphi 12 und unter FPC von TJSONString; Zahlen tragen keine Adressen.
   else if (mPair.JsonValue is TJSONString) and not (mPair.JsonValue is TJSONNumber) then
   begin
     mText := TJSONString(mPair.JsonValue).Value;

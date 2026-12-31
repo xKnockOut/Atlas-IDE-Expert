@@ -155,7 +155,9 @@ begin
     for mFileName in TDirectory.GetFiles(mFolder, '*.pas') do
     begin
       mText := TFile.ReadAllText(mFileName, TEncoding.UTF8);
-      if (Pos('UsesKnown(', mText) > 0) and (Pos('IRuleIndexDependency', mText) = 0) then
+      // NamesCheckable (Unresolved.Shared) fragt UsesKnown für seine Aufrufer; Hilfs-Units ohne Regel erklären nichts.
+      if ((Pos('UsesKnown(', mText) > 0) or (Pos('NamesCheckable(', mText) > 0)) and
+        (Pos('TInterfacedObject, IRule', mText) > 0) and (Pos('IRuleIndexDependency', mText) = 0) then
       begin
         mOffenders := mOffenders + ' ' + ExtractFileName(mFileName);
       end;

@@ -89,8 +89,6 @@ type
 
   TAtlasQueryRequest = class
   public const
-    cMethod = cAtlasQueryMethod;
-    cCatalogMethod = cAtlasQueryCatalogMethod;
     /// <summary>So viele Stellen je Gruppe holt das Fenster zum Aufklappen (group by, #3924).</summary>
     cGroupMembers = 200;
   public

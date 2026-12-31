@@ -93,8 +93,8 @@ type
   protected
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
   public
-    /// <summary>Anpassung für das Fenster AWindowId (Schlüssel der Einstellung window.bars.hidden) mit eigenem
-    /// Leistenmenü; meldet sich für ApplyAll an.</summary>
+    /// <summary>Anpassung für das Fenster AWindowId (Schlüssel der Einstellung ui.windowBars.hiddenControls) mit
+    /// eigenem Leistenmenü; meldet sich für ApplyAll an.</summary>
     constructor Create(AOwner: TComponent; const AWindowId: string); reintroduce;
     destructor Destroy; override;
     /// <summary>Liest bei allen lebenden Anpassungen die Ausblendliste neu und wendet sie an, etwa nach einer Änderung

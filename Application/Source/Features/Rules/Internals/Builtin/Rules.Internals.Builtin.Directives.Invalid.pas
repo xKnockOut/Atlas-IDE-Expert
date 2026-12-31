@@ -9,8 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures;
+  Rules.Contract;
 
 const
   cCompilerDirectiveInvalidRuleId = 'compiler-directive-invalid';
@@ -27,7 +26,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,

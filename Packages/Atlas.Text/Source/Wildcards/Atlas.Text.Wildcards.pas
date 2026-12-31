@@ -1,6 +1,6 @@
 ﻿/// <summary>Vergleich eines Textes mit einem Muster, in dem * für beliebig viele Zeichen steht (auch keins). Gemeinsame
 /// Grundlage für alles, was Namen mit einfachen Mustern abgleicht: Schrittfilter (Atlas.Text.StepFilter), Branch-
-/// Muster der Prüfung vor dem Compile (Atlas.IDE.BuildPipeline.Pipeline.GateLevels). Kein ? und keine
+/// Muster der Prüfung vor dem Compile (Atlas.Plugin.Build.GateBranches). Kein ? und keine
 /// Zeichenklassen: Was ein Muster nicht ausdrücken kann, ist ein anderes Muster.</summary>
 unit Atlas.Text.Wildcards;
 

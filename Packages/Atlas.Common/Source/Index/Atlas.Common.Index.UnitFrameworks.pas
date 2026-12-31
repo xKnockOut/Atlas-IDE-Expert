@@ -1,5 +1,4 @@
-﻿/// <summary>Framework eines Projekts (VCL oder FireMonkey) und Units, die nicht dazu passen (#3503), für die
-/// Vervollständigung.</summary>
+﻿/// <summary>Framework eines Projekts (VCL oder FireMonkey) und Units, die nicht dazu passen (#3503).</summary>
 /// <remarks>
 /// Framework eines Projekts (VCL oder FireMonkey) und Units, die dazu nicht passen (#3503): Die Vervollständigung
 /// schlägt in einem VCL-Projekt keine FMX-Units und keine Units anderer Plattformen (iOS, Android, macOS, Linux)

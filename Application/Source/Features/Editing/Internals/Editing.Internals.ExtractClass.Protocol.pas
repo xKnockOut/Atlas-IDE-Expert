@@ -93,7 +93,7 @@ uses
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.Destructors,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,

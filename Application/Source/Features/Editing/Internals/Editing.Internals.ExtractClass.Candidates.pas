@@ -8,7 +8,7 @@ interface
 
 uses
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.ExtractInterface,
   Editing.Internals.ExtractClass.Types;
 

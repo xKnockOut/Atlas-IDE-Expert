@@ -32,7 +32,7 @@ type
     /// <summary>Zustand ohne Prozess (Programm fehlt), für die Anzeige beim Öffnen der Seite.</summary>
     class function Missing(AKind: TAtlasVcsKind; const ALocation: TAtlasVcsToolLocation): TAtlasVcsToolCheck;
       static;
-    /// <summary>Prüft das Programm an ALocation über ARunner (Zeitgrenze TimeoutMs). Startet einen Prozess:
+    /// <summary>Prüft das Programm an ALocation über ARunner (Zeitgrenze cTimeoutMs). Startet einen Prozess:
     /// nur aus einem Hintergrund-Thread.</summary>
     class function Check(AKind: TAtlasVcsKind; const ALocation: TAtlasVcsToolLocation;
       const ARunner: IAtlasVcsRunner): TAtlasVcsToolCheck; static;

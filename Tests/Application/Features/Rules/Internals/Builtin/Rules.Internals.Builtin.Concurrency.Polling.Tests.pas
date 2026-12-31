@@ -32,7 +32,6 @@ implementation
 uses
   System.SysUtils,
   Rules.Internals.Builtin.Concurrency.MainThread,
-  Rules.Internals.Builtin.Concurrency.Threads,
   Rules.Internals.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
   Rules.Internals.Builtin.Concurrency.Polling,
   Atlas.Tests.RuleAssert,

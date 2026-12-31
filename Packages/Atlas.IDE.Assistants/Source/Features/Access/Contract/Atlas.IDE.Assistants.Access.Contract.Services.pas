@@ -3,8 +3,8 @@
 /// <remarks>
 /// Dienste der IDE für die Eingänge, das KI-Protokoll und die Kopplung der KI-Assistenten (#3093): Die Shell füllt
 /// den Record mit Methodenreferenzen auf Base (Meldungsansicht, Statusfeld, Editorpuffer, Änderungen, Projekte) und
-/// gibt ihn den Teilen beim Erzeugen mit; die Teile leben nicht länger als das Modul. So kennt das Feature Base
-/// nicht, und die Abläufe bleiben ohne IDE testbar.</remarks>
+/// gibt ihn den Teilen beim Erzeugen mit; die Teile leben nicht länger als das Modul. So kennt das Feature von
+/// Base nur Foundation, und die Abläufe bleiben ohne IDE testbar.</remarks>
 unit Atlas.IDE.Assistants.Access.Contract.Services;
 
 interface

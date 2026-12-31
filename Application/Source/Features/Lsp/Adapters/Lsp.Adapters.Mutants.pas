@@ -59,6 +59,7 @@ uses
   Atlas.Common.Mutation.Generator,
   Atlas.Common.Mutation.Report,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Mutation.Operators,
   Atlas.Text.Json;
 
 {$SCOPEDENUMS ON}

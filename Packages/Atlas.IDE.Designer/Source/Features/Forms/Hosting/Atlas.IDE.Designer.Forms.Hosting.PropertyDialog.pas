@@ -189,7 +189,6 @@ end;
 function TAtlasPropertyDialog.Options: TAtlasPropertyOptions;
 var
   mScope: TAtlasPropertyScope;
-  mIndex: Integer;
 begin
   Result := Default(TAtlasPropertyOptions);
   Result.Query := Trim(FQuery.Text);
@@ -201,15 +200,7 @@ begin
       Result.Scope := mScope;
     end;
   end;
-  // Die Suche vorn, ohne Doppelte, höchstens cMaxHistory.
-  Result.History := [Result.Query];
-  for mIndex := 0 to FQuery.Items.Count - 1 do
-  begin
-    if (Length(Result.History) < cMaxHistory) and not SameText(FQuery.Items[mIndex], Result.Query) then
-    begin
-      Result.History := Result.History + [FQuery.Items[mIndex]];
-    end;
-  end;
+  Result.History := TAtlasModelLogic.PropertySearch.Remember(Result.Query, FQuery.Items.ToStringArray, cMaxHistory);
 end;
 
 class function TAtlasPropertyDialog.Execute(var AOptions: TAtlasPropertyOptions): Boolean;

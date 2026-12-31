@@ -4,10 +4,10 @@
 
 .DESCRIPTION
     Zwei Units entstehen, beide nicht von Hand zu ändern:
-    - Atlas.Common.Licenses.SpdxIds: Kennungen der SPDX-Lizenzliste und der Lizenzausnahmen (für
+    - Atlas.Common.Licenses.Internals.SpdxIds: Kennungen der SPDX-Lizenzliste und der Lizenzausnahmen (für
       Atlas.Common.Licenses.SpdxExpression). Quelle: licenses.json und exceptions.json aus
       https://github.com/spdx/license-list-data (Ordner json), mit -ListFolder aus einem Ordner, sonst heruntergeladen.
-    - Atlas.Common.Licenses.TextSamples: Fingerabdrücke der Lizenztexte aus Tests/Data/Licenses/<Kennung>.txt (für
+    - Atlas.Common.Licenses.Internals.TextSamples: Fingerabdrücke der Lizenztexte aus Tests/Data/Licenses/<Kennung>.txt (für
       Atlas.Common.Licenses.TextMatch). Gleiche Zerlegung und gleicher Hash wie dort; Atlas.Common.Licenses.Tests
       rechnet die Tabelle aus denselben Texten nach und schlägt bei einer Abweichung fehl.
 
@@ -31,7 +31,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$unitFolder = Join-Path $root 'Packages/Atlas.Common/Source/Licenses'
+$unitFolder = Join-Path $root 'Packages/Atlas.Common/Source/Licenses/Internals'
 $textFolder = Join-Path $root 'Tests/Data/Licenses'
 $listUrl = 'https://raw.githubusercontent.com/spdx/license-list-data/main/json/'
 $shingleWords = 5
@@ -131,7 +131,7 @@ $data = @"
 /// Erzeugt von Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses (#3614); nicht von Hand ändern.
 /// Fingerabdrücke der Lizenztexte für Atlas.Common.Licenses.TextMatch: Zahl der Wörter und Stichproben-Hashes (5 Wörter
 /// je Hash, FNV-1a), die Stichproben aller Lizenzen hintereinander in cLicenseSamples.</remarks>
-unit Atlas.Common.Licenses.TextSamples;
+unit Atlas.Common.Licenses.Internals.TextSamples;
 
 interface
 
@@ -156,7 +156,7 @@ implementation
 
 end.
 "@
-Write-Unit (Join-Path $unitFolder 'Atlas.Common.Licenses.TextSamples.pas') $data
+Write-Unit (Join-Path $unitFolder 'Atlas.Common.Licenses.Internals.TextSamples.pas') $data
 
 # SPDX-Listen
 if (-not $Check) {
@@ -185,7 +185,7 @@ if (-not $Check) {
 /// Kennungen der SPDX-Lizenzliste (https://spdx.org/licenses/, Daten: github.com/spdx/license-list-data, Stand
 /// $releaseDate) und der Lizenzausnahmen, nach Kleinschreibung sortiert. Auch veraltete Kennungen
 /// (GPL-2.0, GPL-2.0+) stehen drin: Sie sind gültig, nur nicht mehr empfohlen.</remarks>
-unit Atlas.Common.Licenses.SpdxIds;
+unit Atlas.Common.Licenses.Internals.SpdxIds;
 
 interface
 
@@ -202,7 +202,7 @@ implementation
 
 end.
 "@
-    Write-Unit (Join-Path $unitFolder 'Atlas.Common.Licenses.SpdxIds.pas') $spdx
+    Write-Unit (Join-Path $unitFolder 'Atlas.Common.Licenses.Internals.SpdxIds.pas') $spdx
 }
 
 if ($Check -and $script:stale) { exit 1 }

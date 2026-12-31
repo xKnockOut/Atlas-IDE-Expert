@@ -1,15 +1,17 @@
 ﻿/// <summary>Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie wieder her.</summary>
 /// <remarks>
-/// Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie
-/// wieder her, wenn die Atlas-Anzeige aus ist:
+/// Vier Schalter der IDE; die ersten drei gibt Atlas zurück, wenn seine eigene
+/// Anzeige aus ist:
 ///   - Strukturhervorhebung, solange Atlas eigene Blocklinien zeichnet (#514):
 ///     &lt;Basisschlüssel&gt;\Editor\Highlight\Structural Highlighting, Enabled;
 ///     Merker IdeStructureDisabled.
 ///   - Help Insight, solange der Atlas-Tooltip an ist (#442): Wert Help Insight
 ///     unter &lt;Basisschlüssel&gt;\Code Insight\&lt;Ort&gt;; Ort je Version und alle Orte,
-///     die den Wert schon tragen (TAtlasCodeInsightKeys, #1246: unter Delphi 12
-///     traf Atlas vorher nur den Ort von Delphi 13, und die IDE zeigte beide
-///     Hinweise). Merker IdeHelpInsightDisabled je Version und Ort.
+///     die den Wert schon tragen (TAtlasCodeInsightKeys, #1246: Delphi 12 und
+///     13 haben verschiedene Orte). Merker IdeHelpInsightDisabled je Version
+///     und Ort.
+///   - ToolTip Watches, solange der Atlas-Hover beim Debuggen die Werte zeigt
+///     (ApplyTooltipWatches).
 ///   - Error Insight auf Knopfdruck aus der Einrichtung (#625), nie von selbst:
 ///     Wert Error Insight an denselben Orten; gelesen am Ort der Version.
 ///     Merker IdeErrorInsightDisabled. ErrorInsightChanged hält fest, dass die
@@ -18,9 +20,11 @@
 /// werden von der IDE beim Start gelesen. Die Merker unter
 /// HKCU\Software\Atlas\IdePlugin halten fest, was Atlas abgeschaltet hat; nur
 /// das wird zurückgedreht. Sie gelten je Version (#1246), sonst drehte eine
-/// zweite installierte IDE zurück, was Atlas in der anderen abgeschaltet hat.
-/// Beim Entladen, während die IDE weiterläuft (Packages entfernt), gibt Release alle drei Schalter zurück
-/// (#3379); beim Beenden der IDE nicht, denn die IDE liest sie beim nächsten Start, und Atlas lädt dann wieder.
+/// zweite installierte IDE zurück, was Atlas in der anderen abgeschaltet hat;
+/// nur IdeErrorInsightDisabled hat einen Namen für alle.
+/// Beim Entladen, während die IDE weiterläuft (Packages entfernt), gibt Release die ersten drei Schalter zurück
+/// (#3379), Error Insight nie; beim Beenden der IDE nicht, denn die IDE liest sie beim nächsten Start, und Atlas lädt
+/// dann wieder.
 /// </remarks>
 unit Atlas.ToolsApi.Editor.StructureSwitch;
 
@@ -43,7 +47,8 @@ type
     /// <summary>Wert-Tooltip der IDE beim Debuggen angleichen (aus, solange der Atlas-Hover die Werte zeigt);
     /// True, wenn geändert (wirkt nach dem nächsten Start der IDE).</summary>
     class function ApplyTooltipWatches(AOwnValues: Boolean): Boolean; static;
-    /// <summary>Beides nach den aktuellen Einstellungen; meldet Änderungen im Meldungsfenster.</summary>
+    /// <summary>Strukturhervorhebung, Help Insight und ToolTip Watches nach den aktuellen Einstellungen; meldet
+    /// Änderungen im Meldungsfenster.</summary>
     class procedure Sync; static;
     /// <summary>Beim Entladen von Atlas (#3379): Strukturhervorhebung, Help Insight und ToolTip Watches zurückgeben,
     /// soweit Atlas sie abgeschaltet hat, aber nur wenn die IDE weiterläuft (TAtlasGuides.ReleaseOnUnload). Beim

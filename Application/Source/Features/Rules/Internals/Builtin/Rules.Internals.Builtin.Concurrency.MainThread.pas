@@ -55,12 +55,10 @@ function RunsInMainThread(AAncestry: TAncestry; const AThreads: TArray<string>; 
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns,
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Internals.Builtin.Concurrency.Syntax,

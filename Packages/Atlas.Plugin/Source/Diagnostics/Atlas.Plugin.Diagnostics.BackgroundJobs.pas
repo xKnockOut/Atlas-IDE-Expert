@@ -26,7 +26,7 @@
 /// Anders als TAtlasThreadList gibt Run beendete Threads nicht frei: Ihr
 /// Ergebnis steht womöglich noch in der Warteschlange, und Freigeben entfernt
 /// es. Freigegeben wird nach der Zustellung oder in Stop.
-/// Liegt unter Diagnostics, nicht unter VersionControl: Atlas.Core.VersionControl.*
+/// Liegt unter Diagnostics, nicht unter VersionControl: Atlas.VersionControl.Repository.*
 /// übersetzt auch der Server mit, und der kennt weder Hauptthread noch Module.
 /// </remarks>
 unit Atlas.Plugin.Diagnostics.BackgroundJobs;

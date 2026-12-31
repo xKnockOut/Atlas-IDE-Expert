@@ -145,17 +145,6 @@ type
     procedure Run;
   end;
 
-function HasDirective(const ASymbol: TIndexSymbol; const ADirective: string): Boolean;
-var
-  mDirective: string;
-begin
-  Result := False;
-  for mDirective in ASymbol.Directives do
-  begin
-    Result := Result or SameText(mDirective, ADirective);
-  end;
-end;
-
 // Name des gerufenen Mitglieds von Self an ACallee (M bzw. Self.M), sonst ''.
 function SelfMember(ACallee: TSyntaxNode): string;
 begin
@@ -380,7 +369,7 @@ begin
   Result := False;
   for mSymbol in ADescendant.UnitData.MemberSymbols(ADescendant.ClassName, TIndexSymbolKind.Method) do
   begin
-    Result := Result or (SameText(mSymbol.Name, AMethod) and HasDirective(mSymbol, 'override'));
+    Result := Result or (SameText(mSymbol.Name, AMethod) and mSymbol.HasDirective('override'));
   end;
 end;
 

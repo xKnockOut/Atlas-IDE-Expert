@@ -29,7 +29,7 @@ type
     [Test]
     procedure NonVisualReferenceIncludesNonVisual;
     [Test]
-    procedure MergeReplacesOrExtends;
+    procedure ReferenceIsFirstSelected;
     [Test]
     procedure OfferedValuesSkipLayout;
     [Test]
@@ -205,14 +205,12 @@ begin
     Find(mItems, TAtlasSimilarKind.ClassAndDescendants, 8), 'nichtvisueller Bezug: auch Steuerelemente');
 end;
 
-procedure TAtlasSimilarTests.MergeReplacesOrExtends;
+procedure TAtlasSimilarTests.ReferenceIsFirstSelected;
 var
   mItems: TArray<TAtlasSimilarItem>;
 begin
   mItems := Form;
   mItems[6].Selected := True;
-  Assert.AreEqual('edtName,edtOrt', Names(mItems, TAtlasSimilar.Merge(mItems, [2, 1], False)));
-  Assert.AreEqual('edtName,edtOrt,btnOk', Names(mItems, TAtlasSimilar.Merge(mItems, [2, 1, 99], True)));
   Assert.AreEqual(6, SimilarLogic.Reference(mItems));
 end;
 

@@ -868,8 +868,8 @@ begin
   end;
 end;
 
-/// <summary>Zeilen ALines[AStart..AStop]; mit ARename beginnt die erste mit dem umbenannten &lt;param&gt;.
-/// </summary>
+/// <summary>Zeilen ALines[AStart..AStop]; ist AOld gesetzt, beginnt die erste mit dem auf ANew
+/// umbenannten &lt;param&gt;.</summary>
 function GroupLines(const ALines: TArray<string>; AStart, AStop: Integer; const AOld, ANew: string): TArray<string>;
 begin
   Result := Copy(ALines, AStart, AStop - AStart + 1);

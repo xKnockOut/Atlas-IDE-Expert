@@ -29,6 +29,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Severity.Contract;
 

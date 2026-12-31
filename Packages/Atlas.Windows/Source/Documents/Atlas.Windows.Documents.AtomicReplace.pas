@@ -14,13 +14,17 @@ unit Atlas.Windows.Documents.AtomicReplace;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TWindowsAtomicReplace = record
   public
     /// <summary>Trägt TAtlasAtomicReplace.Replace in TAtomicFile.Replacer und TAtlasAtomicReplace.Keep in
     /// TAtomicFile.Keeper ein.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt beide wieder heraus.</summary>
+    /// <summary>Nimmt beide wieder heraus (für Tests).</summary>
+    [TestSeam]
     class procedure Uninstall; static;
   end;
 

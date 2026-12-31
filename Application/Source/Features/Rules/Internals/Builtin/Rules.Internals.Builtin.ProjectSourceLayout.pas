@@ -751,4 +751,7 @@ begin
   ARegistry.Register(TProjectSourceLayoutRule.Create);
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.ProjectSourceLayout', cTexts);
+
 end.

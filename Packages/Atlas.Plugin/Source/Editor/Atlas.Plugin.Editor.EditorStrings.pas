@@ -1,4 +1,5 @@
-﻿/// <summary>Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte der Editor-Dienste von Atlas.ToolsApi (Umbenennen, Navigationsverlauf, Austrittspunkte)
+/// auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des
 /// Features nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben

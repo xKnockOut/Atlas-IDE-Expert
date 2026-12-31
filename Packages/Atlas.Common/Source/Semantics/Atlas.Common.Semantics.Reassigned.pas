@@ -100,7 +100,8 @@ type
     Decl: TSyntaxNode;
     /// <summary>Alle Stellen in Textreihenfolge, die Deklaration eingeschlossen.</summary>
     Occurrences: TArray<TReassignedOccurrence>;
-    /// <summary>Felder: Zahl der Methoden mit sicheren Schreibstellen.</summary>
+    /// <summary>Felder: 1, solange nur eine Methode sicher schreibt; jede sichere Schreibstelle außerhalb der ersten
+    /// Methode erhöht den Wert.</summary>
     WriterCount: Integer;
     /// <summary>Felder: Ein Konstruktor schreibt.</summary>
     InConstructor: Boolean;

@@ -15,7 +15,7 @@
 ///   Komponentennamen der Form; die Namen OTADockForm_&lt;N&gt; der IDE hängen von
 ///   der Reihenfolge des Anlegens ab. SetForm benennt die Form nach der Kennung
 ///   (TAtlasDockPlan.FormName), sonst tauschen Fenster nach dem Neustart Plätze.
-/// Die Entscheidungen ohne VCL/OTA liegen in Atlas.ToolsApi.Windows.DockPlan (getestet).
+/// Die Entscheidungen ohne VCL/OTA liegen in Atlas.ToolsApi.Windows.Internals.DockPlan (getestet).
 /// ApplyIdeTheme: Thema der IDE auf den Inhalt eines Atlas-Fensters, beim
 /// Anlegen und bei jedem Themenwechsel. ApplyTheme färbt nur Steuerelemente
 /// ohne Style-Hook (Labels, Panels); Listen, Felder, Combos und Kästchen
@@ -172,7 +172,7 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.GuiHandles,
-  Atlas.ToolsApi.Windows.DockPlan,
+  Atlas.ToolsApi.Windows.Internals.DockPlan,
   Atlas.ToolsApi.Windows.SideDock,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Theme.Symbol;

@@ -43,10 +43,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclareUnknown,
+  Editing.Internals.Completion.DeclareUnknown,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ExpectedTypes,
-  Atlas.Common.Semantics.TypeImports,
+  Editing.Internals.Completion.TypeImports,
   Editing.Internals.CommandSource,
   Atlas.Common.Localization.Texts;
 

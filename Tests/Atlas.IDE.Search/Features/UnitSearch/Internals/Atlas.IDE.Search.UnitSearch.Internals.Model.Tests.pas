@@ -487,76 +487,73 @@ end;
 procedure TAtlasUnitSearchTests.StateRoundTrip;
 var
   mState, mLoaded: TAtlasUnitSearchState;
+  mStateRef, mLoadedRef: IAtlasUnitSearchState; // hält die Objekte und gibt sie frei
   mOrigins: TAtlasUnitOrigins;
   mKinds: TAtlasUnitKinds;
 begin
-  mState := nil;
-  mLoaded := nil;
-  try
-    mState := TAtlasUnitSearchState.Create;
-    mLoaded := TAtlasUnitSearchState.Create;
-    Assert.IsFalse(mState.Filters('C:\P\Gruppe.groupproj', mOrigins, mKinds));
-    mState.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project, ['Atlas.Common', 'atlas.tests']);
-    mState.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder, ['Tests']);
-    mState.SetFilters('C:\P\Gruppe.groupproj', [TAtlasUnitOrigin.Active, TAtlasUnitOrigin.Library_],
-      [TAtlasUnitKind.Form]);
-    mState.Left := 10;
-    mState.Width := 900;
-    mState.PreviewWidth := 320;
-    mState.PreviewVisible := False;
-    mState.Section[TAtlasPreviewSection.Types] := TAtlasSectionChoice.HandClosed;
-    Assert.IsTrue(mLoaded.LoadJson(mState.ToJson));
-    Assert.AreEqual<TAtlasSectionChoice>(TAtlasSectionChoice.Auto, mLoaded.Sections[TAtlasPreviewSection.Types],
-      'Abschnitte gelten nur für die Sitzung (#876)');
-    Assert.AreEqual(2, Integer(Length(mLoaded.Collapsed('c:\p\gruppe.groupproj', TAtlasUnitGrouping.Project))));
-    Assert.AreEqual('atlas.common', mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project)[0]);
-    Assert.AreEqual('tests', mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder)[0]);
-    Assert.IsTrue(mLoaded.Filters('C:\P\Gruppe.groupproj', mOrigins, mKinds));
-    Assert.AreEqual<TAtlasUnitOrigins>([TAtlasUnitOrigin.Active, TAtlasUnitOrigin.Library_], mOrigins);
-    Assert.AreEqual<TAtlasUnitKinds>([TAtlasUnitKind.Form], mKinds);
-    Assert.AreEqual(10, mLoaded.Left);
-    Assert.AreEqual(900, mLoaded.Width);
-    Assert.AreEqual(320, mLoaded.PreviewWidth);
-    Assert.IsFalse(mLoaded.PreviewVisible);
-    // Neu setzen ersetzt nur die eigene Gruppierung.
-    mLoaded.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project, nil);
-    Assert.AreEqual(0, Integer(Length(mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project))));
-    Assert.AreEqual(1, Integer(Length(mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder))));
-    Assert.IsFalse(mLoaded.LoadJson('kein json'));
-    Assert.AreEqual(0, mLoaded.Width);
-    Assert.IsTrue(mLoaded.PreviewVisible);
-  finally
-    mLoaded.Free;
-    mState.Free;
-  end;
+  mState := TAtlasUnitSearchState.Create;
+  mStateRef := mState;
+  mLoaded := TAtlasUnitSearchState.Create;
+  mLoadedRef := mLoaded;
+  Assert.IsFalse(mState.Filters('C:\P\Gruppe.groupproj', mOrigins, mKinds));
+  mState.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project, ['Atlas.Common', 'atlas.tests']);
+  mState.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder, ['Tests']);
+  mState.SetFilters('C:\P\Gruppe.groupproj', [TAtlasUnitOrigin.Active, TAtlasUnitOrigin.Library_],
+    [TAtlasUnitKind.Form]);
+  mStateRef.Left := 10;
+  mStateRef.Width := 900;
+  mStateRef.PreviewWidth := 320;
+  mStateRef.PreviewVisible := False;
+  mStateRef.Section[TAtlasPreviewSection.Types] := TAtlasSectionChoice.HandClosed;
+  Assert.IsTrue(mLoaded.LoadJson(mState.ToJson));
+  Assert.AreEqual<TAtlasSectionChoice>(TAtlasSectionChoice.Auto, mLoadedRef.Sections[TAtlasPreviewSection.Types],
+    'Abschnitte gelten nur für die Sitzung (#876)');
+  Assert.AreEqual(2, Integer(Length(mLoaded.Collapsed('c:\p\gruppe.groupproj', TAtlasUnitGrouping.Project))));
+  Assert.AreEqual('atlas.common', mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project)[0]);
+  Assert.AreEqual('tests', mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder)[0]);
+  Assert.IsTrue(mLoaded.Filters('C:\P\Gruppe.groupproj', mOrigins, mKinds));
+  Assert.AreEqual<TAtlasUnitOrigins>([TAtlasUnitOrigin.Active, TAtlasUnitOrigin.Library_], mOrigins);
+  Assert.AreEqual<TAtlasUnitKinds>([TAtlasUnitKind.Form], mKinds);
+  Assert.AreEqual(10, mLoadedRef.Left);
+  Assert.AreEqual(900, mLoadedRef.Width);
+  Assert.AreEqual(320, mLoadedRef.PreviewWidth);
+  Assert.IsFalse(mLoadedRef.PreviewVisible);
+  // Neu setzen ersetzt nur die eigene Gruppierung.
+  mLoaded.SetCollapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project, nil);
+  Assert.AreEqual(0, Integer(Length(mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Project))));
+  Assert.AreEqual(1, Integer(Length(mLoaded.Collapsed('C:\P\Gruppe.groupproj', TAtlasUnitGrouping.Folder))));
+  Assert.IsFalse(mLoaded.LoadJson('kein json'));
+  Assert.AreEqual(0, mLoadedRef.Width);
+  Assert.IsTrue(mLoadedRef.PreviewVisible);
 end;
 
 procedure TAtlasUnitSearchTests.BrokenFileSetAsideLockedFileKept;
 var
   mState: TAtlasUnitSearchState;
+  mStateRef: IAtlasUnitSearchState; // hält das Objekt und gibt es frei
   mFileName: string;
   mLock: TFileStream;
 begin
   mFileName := TPath.Combine(TPath.GetTempPath, 'atlas-unitsearch-' + IntToStr(Random(MaxInt)) + '.json');
   mState := TAtlasUnitSearchState.Create;
+  mStateRef := mState;
   try
     TFile.WriteAllText(mFileName, '[1, 2]');
     Assert.AreEqual<TAtlasDataLoad>(TAtlasDataLoad.Renewed, mState.LoadFromFile(mFileName));
     Assert.IsTrue(TFile.Exists(mFileName + TAtlasDataFile.cDefectExtension), 'beiseitegelegt');
-    mState.Width := 937;
-    Assert.IsTrue(mState.SaveToFile(mFileName));
+    mStateRef.Width := 937;
+    Assert.IsTrue(mState.Save(mFileName));
     mLock := TFileStream.Create(mFileName, fmOpenRead or fmShareExclusive);
     try
       Assert.AreEqual<TAtlasDataLoad>(TAtlasDataLoad.Kept, mState.LoadFromFile(mFileName));
     finally
       mLock.Free;
     end;
-    Assert.AreEqual(0, mState.Width);
-    mState.Width := 400;
-    Assert.IsFalse(mState.SaveToFile(mFileName), 'beim Lesen gesperrt: nicht überschreiben');
+    Assert.AreEqual(0, mStateRef.Width);
+    mStateRef.Width := 400;
+    Assert.IsFalse(mState.Save(mFileName), 'beim Lesen gesperrt: nicht überschreiben');
     Assert.Contains(TFile.ReadAllText(mFileName, TEncoding.UTF8), '937');
   finally
-    mState.Free;
     System.SysUtils.DeleteFile(mFileName);
     System.SysUtils.DeleteFile(mFileName + TAtlasDataFile.cDefectExtension);
   end;

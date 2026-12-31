@@ -489,8 +489,7 @@ begin
   Result := Result and (AMember.Visibility in cRestricted) and (AMember.Condition = '');
 end;
 
-/// <summary>Ist der Empfänger ANode sicher bekannt und hat einen Typ, der keine Unit und nicht eingebaut ist?
-/// </summary>
+/// <summary>Gibt es im Index einen verschachtelten Typ AName (Klasse, object oder Record)?</summary>
 function TInaccessibleMemberCheck.NestedSomewhere(const AName: string): Boolean;
 const
   cKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType];
@@ -511,6 +510,8 @@ begin
   end;
 end;
 
+/// <summary>Ist der Empfänger ANode sicher bekannt und hat einen Typ, der keine Unit und nicht eingebaut ist?
+/// </summary>
 function TInaccessibleMemberCheck.ReceiverTyped(ANode: TSyntaxNode; out AReceiverType: TResolvedSymbol): Boolean;
 var
   mReceiver: TResolvedSymbol;

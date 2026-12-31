@@ -1,9 +1,9 @@
-﻿/// <summary>Argumente der Befehle des Fensters „Atlas-Architektur“ und die Optionen dazu, ohne VCL und OTA.</summary>
+﻿/// <summary>Argumente der Befehle des Fensters „Atlas-Architektur“, ohne VCL und OTA.</summary>
 /// <remarks>
 /// Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureCommands baut die
 /// Argumente der Befehle atlas.architecture (mit "compareWith" bzw.
 /// "compare": false, #1121) und atlas.architecture.saveReport (.json: Stand
-/// speichern); TAtlasArchitectureOptions trägt Umfang, Vergleich, Feinheit
+/// speichern); TAtlasArchitectureOptions (Contract) trägt Umfang, Vergleich, Feinheit
 /// (#1366) und „Teilsysteme neu benennen“ (#1367). Ohne VCL und OTA.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Internals.Commands;
 
@@ -14,9 +14,6 @@ uses
 
 type
   TAtlasArchitectureCommands = class
-  public const
-    cCommand = cAtlasArchitectureCommand;
-    cSaveCommand = cAtlasArchitectureSaveCommand;
   public
     /// <summary>[uri, {"scope", "includeLibraryUnits", "format": "json"}] für atlas.architecture.</summary>
     class function Arguments(const AProjectUri, AScope: string; AIncludeLibrary: Boolean): string; overload; static;

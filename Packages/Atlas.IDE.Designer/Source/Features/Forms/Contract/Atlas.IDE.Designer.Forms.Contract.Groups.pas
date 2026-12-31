@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Groups: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Groups (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.StateLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Groups;
 
 interface
@@ -31,9 +28,9 @@ type
 
   /// <summary>Logik von TAtlasGroupRules für das Hosting.</summary>
   IAtlasGroupRules = interface
+    ['{E0A8465E-2C6D-40C5-883C-B5ADC81515FA}']
     /// <summary>Schlüssel des Formulars in der Ablage: geteilt nur der Dateiname (die Datei liegt daneben), lokal der
     /// ganze Pfad.</summary>
-    ['{E0A8465E-2C6D-40C5-883C-B5ADC81515FA}']
     function FormKey(const AFormFile: string; AShared: Boolean): string;
     /// <summary>Datei der Ablage: geteilt neben dem Formular, lokal in ALocalData\Atlas (leer: ATemp\Atlas).</summary>
     function StorePath(const AFormFile: string; AShared: Boolean; const ALocalData, ATemp: string): string;
@@ -51,8 +48,8 @@ type
 
   /// <summary>Gruppen der Komponenten je Formular mit Speicherform als JSON.</summary>
   IAtlasDesignerGroups = interface
-    /// <summary>Gruppen des Formulars AForm.</summary>
     ['{48754280-0E4C-4A8A-AC00-383C62125DCB}']
+    /// <summary>Gruppen des Formulars AForm.</summary>
     function GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
     /// <summary>Neue Gruppe aus AMembers (mindestens zwei); Ergebnis: Index oder -1.</summary>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
@@ -85,8 +82,8 @@ type
 
   /// <summary>Legt Gruppenspeicher an und prüft Gruppen ohne Zustand.</summary>
   IAtlasGroupStores = interface
-    /// <summary>Neue, leere Ablage der Gruppen.</summary>
     ['{2BC5BA8D-907A-4EEB-B8B2-A3D841BBB573}']
+    /// <summary>Neue, leere Ablage der Gruppen.</summary>
     function New: IAtlasDesignerGroups;
     /// <summary>Alle Parents gleich (mindestens ein Eintrag)?</summary>
     function SameParent(const AParents: TArray<string>): Boolean;
@@ -97,12 +94,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.IOUtils,
-  System.Math;
-
 
 { TAtlasGroupShape }
 

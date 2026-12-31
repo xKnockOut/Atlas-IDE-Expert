@@ -51,6 +51,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
+  Atlas.Common.History.Internals.Keys,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
 

@@ -344,13 +344,14 @@ begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'unitsearch.json');
 end;
 
-/// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.
-/// </summary>
+/// <summary>Nimmt AFileName aus dem Verlauf zuletzt geöffneter Dateien (#2288).</summary>
 procedure ForgetRecentFile(AFileName: string);
 begin
   TAtlasIdeUnitSearchActions.ForgetRecent(AFileName);
 end;
 
+/// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.
+/// </summary>
 function OptionsFor(AMode: TAtlasUnitSearchMode; const ATargetFile: string): TAtlasUnitSearchOptions;
 var
   mUnitSearch: TAtlasUnitSearchValues;
@@ -553,7 +554,7 @@ begin
   mSearch.Mode := AMode;
   mSearch.State := mOptions.Logic.NewState;
   // Fehlt, unbrauchbar oder gesperrt: Vorgaben; TAtlasDataFile legt Unbrauchbares beiseite und protokolliert
-  // ohne Pfad, eine gesperrte Datei schreibt SaveToFile nicht.
+  // ohne Pfad, eine gesperrte Datei schreibt Save nicht.
   mSearch.State.Load(TAtlasIdeUnitSearch.StateFile);
   mSearch.Target := ATargetFile;
   mSearch.Window := TAtlasUnitSearchWindow.CreateSearch(Application, mOptions, mSearch.State,

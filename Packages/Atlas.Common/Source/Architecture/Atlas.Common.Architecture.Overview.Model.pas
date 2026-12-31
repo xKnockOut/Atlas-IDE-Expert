@@ -105,7 +105,7 @@ type
     Rival: Integer;
     /// <summary>Knapp zugeordnet: Rival erreicht mindestens 75 % der Summe des eigenen Teilsystems.</summary>
     Close: Boolean;
-    /// <summary>Gewichtete Kanten, die Rival zum Wechsel fehlen (0, wenn es schon gleich viele oder mehr hat).
+    /// <summary>Gewichtete Kanten, die Rival zum Wechsel fehlen (0, wenn es schon mehr hat; bei gleich vielen 1).
     /// </summary>
     Missing: Integer;
     /// <summary>Gewichtete Kantensumme des eigenen Teilsystems; 0 ohne Daten.</summary>
@@ -171,8 +171,9 @@ type
     /// <summary>Zuordnung in Bericht, Fenster und get_architecture zeigen (architecture.explainAssignment).
     /// </summary>
     ExplainAssignment: Boolean;
-    /// <summary>Angleichung an einen vorigen Stand (#1367): Herkunft ('' = keine, AlignedBaseline oder
-    /// AlignedLast), Zeitpunkt des Stands und Zahl der Teilsysteme, die Name oder Farbe behielten.</summary>
+    /// <summary>Angleichung an einen vorigen Stand (#1367): Herkunft ('' = keine,
+    /// TArchitectureAnalyzer.cAlignedBaseline oder cAlignedLast), Zeitpunkt des Stands und Zahl der Teilsysteme, die
+    /// Name oder Farbe behielten.</summary>
     AlignedSource: string;
     AlignedAt: TDateTime;
     AlignedKept: Integer;

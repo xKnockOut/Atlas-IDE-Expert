@@ -3,7 +3,7 @@
 // Selbstgebaute, anonymisierte Beispiele für die Auswertung des Diagnosepakets (#3636): ein Protokoll atlas.log mit
 // zwei Sitzungen und fünf Hängern, atlas-info.txt, der Abschnitt „Hänger“ des Berichts der Plugin-Zeiten, eine
 // known-hangs.json und daraus ein Diagnosepaket als ZIP (Einträge unkomprimiert; das Deflate-Verfahren decken die
-// Tests von Atlas.Text.ZipRead ab). Namen, Pfade und Fenstertitel kommen darin nicht vor.
+// Tests von Atlas.Text.Zip.Reader ab). Namen, Pfade und Fenstertitel kommen darin nicht vor.
 
 interface
 

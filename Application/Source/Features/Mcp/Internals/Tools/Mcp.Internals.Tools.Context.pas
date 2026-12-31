@@ -18,7 +18,7 @@ uses
   Mcp.Contract.Workspace,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
-  Atlas.Common.Semantics.SymbolPath.Search,
+  Atlas.Common.Architecture.SymbolPath.Search,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Service,

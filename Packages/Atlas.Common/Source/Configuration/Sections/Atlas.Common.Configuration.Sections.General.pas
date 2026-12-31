@@ -3,8 +3,8 @@
 /// <remarks>
 /// Allgemeine Abschnitte von atlas.json: Delphi-Version, Sprache, Kodierung,
 /// Projekt, Konfiguration, Plattform, Speicher und Zeitlimit, Protokoll,
-/// server, diagnostics, experimental sowie die Editorbefehle completeBlocks,
-/// usesCommand, sortUses und usesKeep.</remarks>
+/// server, diagnostics, experimental, versions, check und checkThreads sowie die Editorbefehle completeBlocks,
+/// usesCommand, sortUses, usesKeep und usesGroupStyle.</remarks>
 unit Atlas.Common.Configuration.Sections.General;
 
 interface
@@ -24,6 +24,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.DelphiVersions.Supported;
 

@@ -16,7 +16,7 @@
 /// Befehl atlas.query: Argumente [uri, Optionen] mit denselben Optionen wie params, Antwort wie atlas/query.
 ///
 /// Aufrufer und Aufgerufene liefert TQueryRequests.Calls über die Aufrufhierarchie (#1119, #1122), damit die Abfrage
-/// dieselben Zahlen hat wie get_call_hierarchy; die Query-Schicht kennt das LSP nicht.</remarks>
+/// dieselben Zahlen hat wie get_call_hierarchy; der Parser und die Auswertung kennen das LSP nicht.</remarks>
 unit Atlas.Common.Query.Requests;
 
 interface

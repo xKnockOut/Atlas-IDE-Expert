@@ -182,7 +182,7 @@ implementation
 uses
   System.Classes,
   System.Diagnostics,
-  Atlas.Plugin.Diagnostics.CodeOwner;
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner;
 
 const
   cUsPerSecond = 1000000;

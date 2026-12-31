@@ -73,7 +73,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.JsonRpc.TestSupport,
   Atlas.Common.JsonRpc.Watchdog,
   Lsp.Internals.Debouncer,

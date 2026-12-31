@@ -1,8 +1,7 @@
 ﻿/// <summary>Regel thread-use-after-free-on-terminate: Zugriff auf einen Thread, der sich schon freigegeben haben
 /// kann.</summary>
 /// <remarks>
-/// Regel thread-use-after-free-on-terminate aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird
-/// sie dort.
+/// Regel thread-use-after-free-on-terminate aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate;
 
@@ -10,8 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TThreadUseAfterFreeOnTerminateRule = class(TInterfacedObject, IRule)
@@ -25,7 +23,6 @@ type
 implementation
 
 uses
-  System.JSON,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,

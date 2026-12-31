@@ -1,6 +1,6 @@
-﻿/// <summary>Gemeinsame Grundlage der LSP-Dienste über Dokumentspeicher, Symbolindex und Projektdateien.</summary>
+﻿/// <summary>Gemeinsame Grundlage der Dienste über Dokumentspeicher, Symbolindex und Projektdateien.</summary>
 /// <remarks>
-/// Gemeinsame Grundlage der LSP-Dienste, die über Dokumentspeicher und
+/// Gemeinsame Grundlage der Dienste von Lsp und Editing, die über Dokumentspeicher und
 /// Symbolindex arbeiten (Definition, Hervorhebung, semantische Token …), und
 /// derer, die zusätzlich Projektdateien lesen (Referenzen, Hierarchien,
 /// Datenfluss, Auswirkungen, Code Lens). Die Dienste übernehmen nur die
@@ -41,26 +41,7 @@ type
       const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
   end;
 
-/// <summary>Unit der Datei AFileName: ACurrent (Stand aus dem Editor), wenn sie es ist, sonst aus AIndex.</summary>
-function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
-  out AUnit: TUnitIndex): Boolean;
-
 implementation
-
-uses
-  System.SysUtils,
-  Atlas.Text.PathKeys;
-
-function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
-  out AUnit: TUnitIndex): Boolean;
-begin
-  if TPathKeys.Same(AFileName, ACurrent.FileName) then
-  begin
-    AUnit := ACurrent;
-    Exit(True);
-  end;
-  Result := AIndex.FindFile(AFileName, AUnit);
-end;
 
 { TIndexFeature }
 

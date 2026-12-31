@@ -13,12 +13,16 @@ unit Atlas.Windows.Documents.SharedRead;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TWindowsSharedRead = record
   public
     /// <summary>Trägt TAtlasSharedRead.ReadAllBytes in TFileEncoding.Reader ein.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt es wieder heraus.</summary>
+    /// <summary>Nimmt es wieder heraus (für Tests).</summary>
+    [TestSeam]
     class procedure Uninstall; static;
   end;
 

@@ -153,8 +153,7 @@ type
     /// <summary>Generation des Index, auf der der Graph der Optionen von SetOptions zuletzt stand; -1 ohne
     /// Graph.</summary>
     function Generation: Int64;
-    /// <summary>Wie oft ein Graph ganz neu aufgebaut bzw. inkrementell abgeglichen wurde (für Tests und das
-    /// Diagnoselog).</summary>
+    /// <summary>Wie oft ein Graph ganz neu aufgebaut wurde (für Tests und das Diagnoselog).</summary>
     function Rebuilds: Integer;
     /// <summary>Wie oft ein Graph inkrementell abgeglichen wurde.</summary>
     function Updates: Integer;

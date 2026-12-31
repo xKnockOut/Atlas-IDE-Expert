@@ -49,7 +49,7 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Internals.Derived,
   Rules.Internals.Trees,
-  Rules.Internals.Builtin.Ownership.LocalObjects,
+  Rules.Internals.Builtin.Ownership.NewObjects,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

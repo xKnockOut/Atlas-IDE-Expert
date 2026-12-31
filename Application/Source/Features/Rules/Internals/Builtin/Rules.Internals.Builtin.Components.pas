@@ -126,7 +126,6 @@ uses
   Rules.Internals.Derived,
   Rules.Internals.TypedScope,
   Atlas.Common.Semantics.NameResolver,
-  Rules.Internals.Builtin.Inheritance,
   Rules.Internals.Builtin.Components.Model,
   Rules.Internals.Builtin.Components.InheritedCalls,
   Rules.Internals.Builtin.Components.Members,

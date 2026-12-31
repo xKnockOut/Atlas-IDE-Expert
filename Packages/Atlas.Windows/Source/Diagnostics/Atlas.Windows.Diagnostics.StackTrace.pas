@@ -11,16 +11,23 @@ unit Atlas.Windows.Diagnostics.StackTrace;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TStackTrace = record
   public
     /// <summary>Aktiviert Exception.StackTrace für alle folgenden Exceptions.</summary>
     class procedure Install; static;
-    /// <summary>Stellt den vorherigen Zustand wieder her.</summary>
+    /// <summary>Stellt den vorherigen Zustand wieder her (für Tests).</summary>
+    [TestSeam]
     class procedure Uninstall; static;
-    /// <summary>True zwischen Install und Uninstall, also solange Exceptions ihren Aufrufstapel mitbringen.</summary>
+    /// <summary>True zwischen Install und Uninstall, also solange Exceptions ihren Aufrufstapel mitbringen (für
+    /// Tests).</summary>
+    [TestSeam]
     class function Installed: Boolean; static;
-    /// <summary>Aktuelle Aufrufkette ohne diese Funktion, eine Zeile je Rücksprungadresse.</summary>
+    /// <summary>Aktuelle Aufrufkette ohne diese Funktion, eine Zeile je Rücksprungadresse (für Tests).</summary>
+    [TestSeam]
     class function Current: string; static;
     /// <summary>Formatiert eine Adresse als "Modul+$Offset".</summary>
     class function DescribeAddress(AAddress: Pointer): string; static;

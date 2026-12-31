@@ -179,7 +179,6 @@ begin
   Result := TRuleDerived.OffsetRange(FCache, FContext, AStart, AEnd);
 end;
 
-// Erstes Token ab AOffset.
 // Kommentare oder Direktiven zwischen Kopf und Ende der Routine?
 function TEmptyRoutineCheck.HasCommentOrDirective(AHeader, ARoutine: TSyntaxNode): Boolean;
 var

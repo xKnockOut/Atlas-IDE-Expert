@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
-  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
+  Atlas.Plugin.Settings.Values.Editor.Breadcrumbs,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -158,7 +158,7 @@ var
   mEditorInsight: TAtlasPluginEditorInsightSettings;
   mEditorNavigation: TAtlasPluginEditorNavigationSettings;
   mUnitSearch: TAtlasPluginUnitSearchSettings;
-  mStickyScroll: TAtlasPluginStickyScrollSettings;
+  mBreadcrumbs: TAtlasPluginBreadcrumbsSettings;
   mEditorView: TAtlasPluginEditorViewSettings;
   mGeneralServer: TAtlasPluginGeneralServerSettings;
 begin
@@ -168,8 +168,8 @@ begin
   mEditorNavigation.Exchange(AWriter);
   mUnitSearch := TAtlasPluginUnitSearchSettings.Defaults;
   mUnitSearch.Exchange(AWriter);
-  mStickyScroll := TAtlasPluginStickyScrollSettings.Defaults;
-  mStickyScroll.Exchange(AWriter);
+  mBreadcrumbs := TAtlasPluginBreadcrumbsSettings.Defaults;
+  mBreadcrumbs.Exchange(AWriter);
   mEditorView := TAtlasPluginEditorViewSettings.Defaults;
   mEditorView.Exchange(AWriter);
   mGeneralServer := TAtlasPluginGeneralServerSettings.Defaults;

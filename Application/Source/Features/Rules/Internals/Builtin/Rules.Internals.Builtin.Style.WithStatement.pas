@@ -1,17 +1,14 @@
 ﻿/// <summary>Regel with-statement: Anweisung with.</summary>
 /// <remarks>
-/// Regel with-statement aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// with verdeckt, zu welchem Objekt ein Bezeichner gehört (#94).
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.WithStatement;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TWithStatementRule = class(TInterfacedObject, IRule)
@@ -25,9 +22,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
-  System.SysUtils,
-  System.Math,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,

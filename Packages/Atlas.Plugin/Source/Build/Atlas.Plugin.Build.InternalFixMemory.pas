@@ -5,8 +5,8 @@
 /// zuletzt geholfen hat (er steht beim nächsten Mal oben), und der Schritt, den der Benutzer gerade gewählt hat und
 /// dessen Erfolg noch aussteht (er überlebt den Neustart der IDE). Als Text mit einer Zeile je Eintrag:
 /// "last&lt;TAB&gt;Projekt&lt;TAB&gt;Schritt" bzw. "pending&lt;TAB&gt;Projekt&lt;TAB&gt;Schritt". Das Projekt ist der
-/// Pfad der .dproj in
-/// Kleinschreibung. Gelesen und geschrieben wird der Text; wo er liegt, entscheidet der Aufrufer.
+/// Schlüssel des .dproj-Pfads aus TPathKeys.KeyOf (groß geschrieben). Gelesen und geschrieben wird der Text; wo er
+/// liegt, entscheidet der Aufrufer.
 /// </remarks>
 unit Atlas.Plugin.Build.InternalFixMemory;
 
@@ -22,7 +22,7 @@ type
   private
     FLast: TDictionary<string, TAtlasFixStep>;
     FPending: TDictionary<string, TAtlasFixStep>;
-    /// <summary>Schlüssel des Projekts AProject: getrimmt, mit „\“ und klein geschrieben.</summary>
+    /// <summary>Schlüssel des Projekts AProject aus TPathKeys.KeyOf (groß geschrieben).</summary>
     class function KeyOf(const AProject: string): string; static;
     /// <summary>Eine Zeile des gespeicherten Texts lesen; ungültige Zeilen fallen weg.</summary>
     procedure AddLine(const ALine: string);

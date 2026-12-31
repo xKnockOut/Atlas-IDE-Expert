@@ -32,7 +32,7 @@ $Lines.Add('- Lizenz: https://www.nuget.org/packages/Microsoft.Web.WebView2 (Liz
 $Lines.Add('')
 $Lines.Add('### CVSS v4.0 Calculator (FIRST)')
 $Lines.Add('')
-$Lines.Add('- Zweck: Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor; `Atlas.Common.Sbom.Cvss4` übernimmt Tabellen und')
+$Lines.Add('- Zweck: Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor; `Atlas.Common.Sbom.Internals.Cvss4` übernimmt Tabellen und')
 $Lines.Add('  Rechenweg der Referenz')
 $Lines.Add('- Quelle: https://github.com/FIRSTdotorg/cvss-v4-calculator')
 $Lines.Add('- Lizenz: BSD-2-Clause')

@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.CodeLink: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.CodeLink (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.CodeLink;
 
 interface
@@ -25,9 +22,9 @@ type
 
   /// <summary>Logik von TAtlasDesignerLink für das Hosting.</summary>
   IAtlasDesignerLink = interface
+    ['{380F8FB4-040F-4088-B57B-19E892553328}']
     /// <summary>Teile der Bezeichnerkette um ACharacter (0-basiert) bis einschließlich des Teils unter dem Cursor; leer
     /// ohne Bezeichner.</summary>
-    ['{380F8FB4-040F-4088-B57B-19E892553328}']
     function ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
     /// <summary>Methode (ohne Klasse), in deren Kopf oder Rumpf die Zeile ALine (0-basiert) liegt; '' sonst.</summary>
     function MethodAt(const ALines: TArray<string>; ALine: Integer): string;
@@ -37,10 +34,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasDesignerTarget }
 

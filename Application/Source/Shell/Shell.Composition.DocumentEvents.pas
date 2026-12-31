@@ -61,10 +61,10 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Compiler.Backend,
-  Atlas.Common.Compiler.Settings;
+  Atlas.Common.Compiler.Settings,
+  Atlas.Common.Configuration.Files;
 
 { TShellDocumentEvents }
 

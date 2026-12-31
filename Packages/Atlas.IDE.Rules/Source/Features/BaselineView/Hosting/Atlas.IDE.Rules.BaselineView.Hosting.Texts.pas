@@ -21,7 +21,7 @@ type
     MenuOpen, MenuToggle, MenuFixRule, MenuTasksRule, FixAllHint, TasksCopied, StatusEmpty, HistoryRuleCaption,
     HistoryTotalCaption,
     // Namen der Teile in „Leiste anpassen“.
-    BarProject, BarExpand, BarActions);
+    BarProject, BarExpand);
 
   TAtlasBaselineWindowStrings = class
   public
@@ -66,8 +66,7 @@ const
      'Verlauf der Regel %s',
      'Verlauf der Gesamtzahl',
      'Projekt',
-     'Auf- und Zuklappen',
-     'Aktionen'),
+     'Auf- und Zuklappen'),
     ('Atlas Baseline',
      'Refresh',
      'Project:',
@@ -95,8 +94,7 @@ const
      'History of the rule %s',
      'History of the total',
      'Project',
-     'Expand and collapse',
-     'Actions'));
+     'Expand and collapse'));
 
 { TAtlasBaselineWindowStrings }
 

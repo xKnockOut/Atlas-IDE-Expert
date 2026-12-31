@@ -1,7 +1,8 @@
 ﻿/// <summary>Versionsnummer eines Projekts aus seinen Versionsinformationen (#533, #1455), ohne IDE.</summary>
 /// <remarks>
-/// FileVersion aus VerInfo_Keys, sonst Major.Minor.Release.Build. Base: Release-Wächter (Modul Build-Pipeline) und
-/// {version} in Kommentaren (Modul Tracker) lesen sie, ohne einander zu kennen. Vergleich mit einer Quelle (#2642):
+/// FileVersion aus VerInfo_Keys, sonst Major.Minor.Release.Build. Atlas.ToolsApi.Projects.Context liest damit die
+/// Version des Projekts (auch für {version} im Modul Tracker), der Release-Wächter (Modul Build-Pipeline) liest und
+/// vergleicht sie. Vergleich mit einer Quelle (#2642):
 /// Extract holt die Version aus einem Tag oder dem Wert einer Konstanten, SameVersion vergleicht nur die Stellen, die
 /// beide haben.</remarks>
 unit Atlas.Plugin.Projects.Version;

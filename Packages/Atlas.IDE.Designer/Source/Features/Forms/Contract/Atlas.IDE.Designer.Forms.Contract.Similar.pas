@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Similar: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Similar (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Similar;
 
 interface
@@ -47,8 +44,8 @@ type
 
   /// <summary>Logik von TAtlasSimilar für das Hosting.</summary>
   IAtlasSimilar = interface
-    /// <summary>Erste gewählte Komponente; -1 ohne Auswahl.</summary>
     ['{0DA21C6F-E5B4-48C7-9E4F-B75959156E1B}']
+    /// <summary>Erste gewählte Komponente; -1 ohne Auswahl.</summary>
     function Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
     /// <summary>Nächste gemeinsame Basisklasse der gewählten Komponenten (bzw. die Klasse des Bezugs allein); '' ohne
     /// gemeinsame.</summary>
@@ -61,10 +58,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasSimilarItem }
 

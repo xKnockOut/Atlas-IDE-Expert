@@ -1,21 +1,12 @@
-﻿/// <summary>Adressraum der IDE im Protokoll: belegter und freier Speicher zu Beginn und am Ende jedes
-/// Gruppenlaufs.</summary>
+﻿/// <summary>Adressraum des eigenen Prozesses: belegt, gesamt und größter freier Block.</summary>
 /// <remarks>
-/// Adressraum der IDE im Protokoll (atlas.log): Zu Beginn und am Ende jedes
-/// Gruppenlaufs schreibt Atlas eine Zeile mit belegtem und gesamtem
-/// Adressraum sowie dem größten freien Block. Die 32-Bit-IDE hat höchstens
-/// 4 GB; läuft der Adressraum beim Bauen voll, meldet dcc keinen
-/// Speicherfehler, sondern wechselnde interne Fehler (F2084 AV, GPF, URW),
-/// und Atlas selbst scheitert mit EOutOfMemory oder EThread. Die Zeilen
-/// zeigen, ob es daran liegt, ohne dass jemand während des Builds messen muss.
-/// Die Messung liest nur (GlobalMemoryStatusEx, VirtualQuery) und dauert
-/// wenige Millisekunden. Nur im Hauptthread.</remarks>
+/// Die 32-Bit-IDE hat höchstens 4 GB Adressraum. Die Messung liest nur
+/// (GlobalMemoryStatusEx, VirtualQuery) und dauert wenige Millisekunden; sie
+/// geht aus jedem Thread. Ins Protokoll schreibt sie
+/// Atlas.Plugin.Memory.Adapters.BuildLog.</remarks>
 unit Atlas.Plugin.Memory.AddressSpace;
 
 interface
-
-uses
-  Atlas.Plugin.Build.Events;
 
 type
   TAtlasAddressSpace = record
@@ -32,19 +23,10 @@ type
     class function LargestFree: Int64; static;
   end;
 
-  /// <summary>Schreibt den Adressraum zu Beginn und am Ende jedes Gruppenlaufs ins Protokoll.</summary>
-  TAtlasAddressSpaceLog = class(TAtlasCompileParticipant)
-  public
-    procedure GroupStarted(AKind: TAtlasCompileKind); override;
-    procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64); override;
-  end;
-
 implementation
 
 uses
-  Winapi.Windows,
-  System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard;
+  Winapi.Windows;
 
 const
   cMb = 1024 * 1024;
@@ -99,26 +81,6 @@ begin
     mAddress := NativeUInt(mInfo.BaseAddress) + mInfo.RegionSize;
   end;
   Result := Int64(mLargest div cMb);
-end;
-
-{ TAtlasAddressSpaceLog }
-
-procedure TAtlasAddressSpaceLog.GroupStarted(AKind: TAtlasCompileKind);
-var
-  mSpace: TAtlasAddressSpace;
-begin
-  mSpace := TAtlasAddressSpace.Measure;
-  TAtlasGuard.Log(Format('Address space before build: used %d of %d MB, largest free block %d MB',
-    [mSpace.UsedMb, mSpace.TotalMb, mSpace.LargestFreeMb]));
-end;
-
-procedure TAtlasAddressSpaceLog.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
-var
-  mSpace: TAtlasAddressSpace;
-begin
-  mSpace := TAtlasAddressSpace.Measure;
-  TAtlasGuard.Log(Format('Address space after build: used %d of %d MB, largest free block %d MB',
-    [mSpace.UsedMb, mSpace.TotalMb, mSpace.LargestFreeMb]));
 end;
 
 end.

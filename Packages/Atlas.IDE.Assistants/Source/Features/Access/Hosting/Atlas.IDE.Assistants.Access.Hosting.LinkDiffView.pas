@@ -20,7 +20,8 @@ uses
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Assistants.Access.Contract.Link,
-  Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel;
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasLinkDiffView = class(TAtlasDialog)
@@ -58,11 +59,13 @@ type
     procedure ShowLines(const ALines: TArray<string>);
     /// <summary>Nummer des Vorschlags.</summary>
     property Id: Integer read FId;
-    /// <summary>Ist schon entschieden?</summary>
+    /// <summary>Ist schon entschieden? (für Tests)</summary>
+    [TestSeam]
     property Decided: Boolean read GetDecided;
     /// <summary>Entscheidung des Benutzers.</summary>
     property OnDecide: TAtlasLinkDecided read FOnDecide write FOnDecide;
-    /// <summary>Zeilen des Unterschieds.</summary>
+    /// <summary>Zeilen des Unterschieds (für Tests).</summary>
+    [TestSeam]
     property Lines: TMemo read FLines;
     /// <summary>Knopf „Annehmen“.</summary>
     property AcceptButton: TButton read FAccept;

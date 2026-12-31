@@ -91,7 +91,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.PathKeys,
-  Atlas.Common.Index.Extractor;
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.UnitNames;
 
 { TTreeExtracts }
 
@@ -122,7 +123,7 @@ begin
       Result := TIndexExtractor.Extract(FTree, AFileName);
       // Namenstabelle (baut sich erst beim ersten Nachschlagen): Ohne sie schlug SymbolsNamed linear über alle
       // Symbole nach, je Bezeichner, und die Namensauflösung wuchs quadratisch mit der Unit.
-      Result.PrepareNames;
+      TUnitNames.Prepare(Result);
       FEntries.Add(mKey, Result);
     end;
   finally
@@ -200,7 +201,7 @@ begin
     SetLength(Result.Symbols, mCount);
     Result.Includes := mIndexed.Includes;
   end;
-  Result.PrepareNames;
+  TUnitNames.Prepare(Result);
 end;
 
 function TTreeUnits.Holds(const ATree: IPascalSyntaxTree): Boolean;
@@ -226,7 +227,7 @@ begin
   mEntry.FileName := AFileName;
   mEntry.Extracted := TIndexExtractor.Extract(FTree, AFileName);
   // Wie TTreeExtracts.Extracted: Namenstabelle statt linearer Suche je Bezeichner.
-  mEntry.Extracted.PrepareNames;
+  TUnitNames.Prepare(mEntry.Extracted);
   Inc(FExtractions);
   FEntries.Add(mEntry);
   Result := mEntry.Extracted;

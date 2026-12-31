@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.MultiResize: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.MultiResize (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.MultiResize;
 
 interface
@@ -58,8 +55,8 @@ type
 
   /// <summary>Logik von TAtlasMultiResize für das Hosting.</summary>
   IAtlasMultiResize = interface
-    /// <summary>Neue Lagen nach dem Zug ADrag.</summary>
     ['{4880DE17-A151-443F-8A58-5D9BAE9DE62E}']
+    /// <summary>Neue Lagen nach dem Zug ADrag.</summary>
     function Apply(const AItems: TArray<TAtlasResizeItem>; const ANeighbours: TArray<TAtlasResizeNeighbour>;
       const ADrag: TAtlasResizeDrag): TAtlasResizeResult;
     /// <summary>Wirkt die Kante waagerecht (Breite) bzw. senkrecht (Höhe)?</summary>
@@ -68,16 +65,13 @@ type
     function Vertical(AEdge: TAtlasResizeEdge): Boolean;
     /// <summary>Gegenkante bei Alt: Right → Left, Bottom → Top, Corner bleibt.</summary>
     function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
+    /// <summary>Mitte des Griffs an der Kante AEdge von ARect; Ecke unten rechts.</summary>
+    function HandlePoint(const ARect: TRect; AEdge: TAtlasResizeEdge): TPoint;
     /// <summary>Modus aus dem Text AText (align, sonst delta).</summary>
     function ModeOf(const AText: string): TAtlasResizeMode;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasResizeItem }
 

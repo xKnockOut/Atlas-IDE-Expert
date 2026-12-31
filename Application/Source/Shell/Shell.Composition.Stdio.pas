@@ -11,9 +11,8 @@ uses
   System.Classes,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.TracingTransport,
+  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Core.CommandLine;
 
@@ -57,11 +56,12 @@ type
 implementation
 
 uses
+  Atlas.Common.Logging.Providers.RecentSink,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Logging.Providers.StreamSink,
   Atlas.Common.Logging.RotatingFileStream,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Lsp.Adapters.LogMessageSink,
   Framework.Server,
   Shell.Composition.Platform,

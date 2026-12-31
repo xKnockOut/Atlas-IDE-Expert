@@ -1,6 +1,6 @@
 ﻿/// <summary>Inhalt des Fensters „Atlas-Doku“ (reine VCL): Leiste, Suchfeld, Baum und Doku-Box.</summary>
 /// <remarks>
-/// Inhalt des Fensters „Atlas-Doku“ (#2430), reine VCL, nach Variante A des Issues: oben eine fließende Leiste mit
+/// Aufbau (#2430): oben eine fließende Leiste mit
 /// ◀ ▶ (Verlauf), „Zur Quelle“, „Doku anlegen“, „Im Browser öffnen“, „Nur undokumentiert“ und „Mit Editor
 /// verknüpfen“; darunter eine Meldungszeile (nur mit Meldung), links das Suchfeld mit ✕ und darunter der Baum
 /// Unit › Typ › Mitglied mit Abdeckung je Unit (undokumentierte Einträge grau; beide so breit wie die linke Seite und
@@ -27,7 +27,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Help.DocBrowser.Contract,
-  Atlas.IDE.Help.DocBrowser.Hosting.Outline,
+  Atlas.IDE.Help.DocBrowser.Contract.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.DocBox;
 
 type
@@ -154,7 +154,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    /// <summary>Baum aus TAtlasDocOutline.Layout: Wurzeln (Units, Projekte bzw. Ordner der Ordneransicht, #3885) und
+    /// <summary>Baum aus IAtlasDocOutline.Layout: Wurzeln (Units, Projekte bzw. Ordner der Ordneransicht, #3885) und
     /// die festen Kinder der Projekte und Ordner, deren Aufklappen nichts lädt; geladene Kinder, aufgeklappte Knoten
     /// und Auswahl bleiben, soweit es sie gibt.</summary>
     procedure ShowLayout(const ALayout: TAtlasDocLayout);
@@ -178,7 +178,7 @@ type
     procedure SetStatus(const AText: string);
     /// <summary>Schaltet die Knöpfe der Leiste nach dem Zustand von Verlauf und Auswahl frei.</summary>
     procedure SetCommands(ACanBack, ACanForward, AHasSource, ACanCreateDoc, ACanBrowse: Boolean);
-    /// <summary>Farben des IDE-Themas für Baum, Suchfeld, Leiste und Doku-Box.</summary>
+    /// <summary>Setzt die Farben des IDE-Themas in der Doku-Box und zeichnet den Baum neu.</summary>
     procedure ApplyTheme;
     /// <summary>Suchtext ohne Leerzeichen am Rand.</summary>
     function SearchText: string;
@@ -826,7 +826,7 @@ begin
   end;
 end;
 
-/// <summary>Aufklappzustand und obersten Knoten merken (R-LISTEN-13).</summary>
+/// <summary>Merkt Aufklappzustand und obersten Knoten, damit der Baum nach dem Neuaufbau nicht springt.</summary>
 procedure RememberTree(AFrame: TFrameOf; AExpanded: TDictionary<string, Boolean>; out ATop: string);
 var
   mItem: TTreeNode;

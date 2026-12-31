@@ -1,7 +1,7 @@
 ﻿/// <summary>Regel-Editor im Dialog der Server-Einstellungen.</summary>
 /// <remarks>
 /// Regel-Editor im Dialog der Server-Einstellungen (#909), Teil des Moduls
-/// Prüfregeln (#1755; vorher Atlas.IDE.Base.Settings.Hosting.ProjectDialog in Base). Der
+/// Prüfregeln (#1755). Der
 /// Dialog von Base (TAtlasProjectSettingsDialog) zeigt "rules" ohne Modul als
 /// JSON-Text; TAtlasRulesSettingsDialog leitet ab und zeigt dort den
 /// Regel-Editor (TAtlasRulesEditor) aus dem Regelkatalog (Catalog): auf der

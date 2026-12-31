@@ -88,6 +88,7 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
   Atlas.Text.PascalScan,
+  Rules.Internals.Derived,
   Rules.Internals.Trees;
 
 {$SCOPEDENUMS ON}
@@ -701,21 +702,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Token ohne Kommentare und Direktiven.</summary>
-function CodeTokens(const ATokens: TArray<TPascalToken>): TArray<TPascalToken>;
-var
-  mToken: TPascalToken;
-begin
-  Result := nil;
-  for mToken in ATokens do
-  begin
-    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      Result := Result + [mToken];
-    end;
-  end;
-end;
-
 /// <summary>Steht ab AIndex Name.Feld. am Anfang eines Ausdrucks (nicht hinter einem Punkt)?</summary>
 function IsQualifiedAccess(const ACode: TArray<TPascalToken>; AIndex: Integer): Boolean;
 begin
@@ -760,6 +746,7 @@ end;
 
 procedure TForeignFormControlAccessRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
+  mCache: IRuleDerivedCache;
   mCode: TArray<TPascalToken>;
   mIndex: Integer;
   mFormClass: string;
@@ -768,7 +755,8 @@ begin
   begin
     Exit;
   end;
-  mCode := CodeTokens(AContext.Tree.Tokens);
+  mCache := TRuleDerived.Open(AContext);
+  mCode := TRuleDerived.CodeTokens(mCache, AContext);
   for mIndex := 0 to High(mCode) - 3 do
   begin
     // Form2.Edit1.…: globale Formularvariable, Punkt, Feld, Punkt.

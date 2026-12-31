@@ -39,6 +39,7 @@ uses
   ToolsAPI,
   Atlas.Text.Files,
   Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Projects.PathList.Contract,
   Atlas.Plugin.Projects.PathList,
@@ -160,7 +161,7 @@ function LoadPaths(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolea
 begin
   GVariables.Clear;
   GContext := Default(TAtlasProjectContext);
-  GContext.BdsVersion := TAtlasProjectContext.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
+  GContext.BdsVersion := TAtlasProjectOptionValues.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
   GFolder := '';
   if AKind = TAtlasPathKind.Search then
   begin

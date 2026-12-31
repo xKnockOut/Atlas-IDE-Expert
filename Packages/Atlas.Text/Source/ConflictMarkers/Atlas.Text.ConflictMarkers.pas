@@ -12,7 +12,8 @@ unit Atlas.Text.ConflictMarkers;
 interface
 
 uses
-  Atlas.Text.ConflictMarkers.Contract;
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Erkennt und löst Konfliktblöcke im Text.</summary>
@@ -26,7 +27,8 @@ type
     class function HasMarkers(const AText: string): Boolean; static;
     /// <summary>Block AIndex (in der Reihenfolge von Find) nach AChoice aufgelöst; außerhalb AText.</summary>
     class function Resolve(const AText: string; AIndex: Integer; AChoice: TConflictChoice): string; static;
-    /// <summary>Alle Blöcke nach AChoice aufgelöst.</summary>
+    /// <summary>Alle Blöcke nach AChoice aufgelöst (für Tests).</summary>
+    [TestSeam]
     class function ResolveAll(const AText: string; AChoice: TConflictChoice): string; static;
     /// <summary>AText mit der eigenen Fassung jedes Blocks ABlocks bei gleicher Länge: Marken, Basis und andere
     /// Fassung sind Leerzeichen, Zeilenumbrüche bleiben. Positionen im Ergebnis gelten also auch in AText; so liest

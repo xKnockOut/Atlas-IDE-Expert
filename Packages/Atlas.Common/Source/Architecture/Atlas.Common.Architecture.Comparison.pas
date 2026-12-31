@@ -122,7 +122,7 @@ type
 
   TArchitectureComparer = class
   public const
-    /// <summary>„gesamt abhängig“ muss um mehr als so viel Prozent und mindestens GrowthMinimum steigen.</summary>
+    /// <summary>„gesamt abhängig“ muss um mehr als so viel Prozent und mindestens cGrowthMinimum steigen.</summary>
     cGrowthPercent = 10;
     cGrowthMinimum = 5;
   public
@@ -170,7 +170,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
   System.IOUtils,
@@ -501,7 +500,7 @@ begin
   end;
 end;
 
-/// <summary>Zentrale Unit (alt oder neu), die um mindestens GrowthMinimum und GrowthPercent gewachsen ist.</summary>
+/// <summary>Zentrale Unit (alt oder neu), die um mindestens cGrowthMinimum und cGrowthPercent gewachsen ist.</summary>
 function HasGrown(const AOld, ANew: TArchitectureSnapshot; const ANewUnit, AOldUnit: TSnapshotUnit): Boolean;
 var
   mGrow: Integer;

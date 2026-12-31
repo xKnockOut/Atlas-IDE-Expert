@@ -115,10 +115,10 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.MinimalCase,
-  Atlas.Common.Findings.MinimalCase.Candidates,
+  Atlas.Common.Findings.Internals.MinimalCase.Candidates,
   Atlas.Common.Findings.MinimalCase.Contract,
-  Atlas.Common.Findings.MinimalCase.Neutralizer,
-  Atlas.Common.Findings.MinimalCase.Reducer,
+  Atlas.Common.Findings.Internals.MinimalCase.Neutralizer,
+  Atlas.Common.Findings.Internals.MinimalCase.Reducer,
   Atlas.Common.Findings.MinimalCase.Stubs,
   Atlas.Tests.SourceText;
 

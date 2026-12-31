@@ -239,7 +239,7 @@ var
   mName, mCaption: string;
   mOpen: TArray<Boolean>;
 begin
-  // Aufklappzustand und Auswahl bleiben beim Neuaufbau erhalten.
+  // Der Aufklappzustand bleibt beim Neuaufbau erhalten.
   SetLength(mOpen, Length(FModel.Groups));
   for mExpanded := 0 to FTree.Items.Count - 1 do
   begin

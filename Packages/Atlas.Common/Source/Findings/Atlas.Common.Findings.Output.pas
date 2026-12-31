@@ -116,6 +116,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Severity.Names,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Product.Version,
   Atlas.Text.Json,
@@ -951,7 +952,7 @@ end;
 
 class function TFindingsOutput.SeverityName(ASeverity: TRuleSeverity): string;
 begin
-  Result := Atlas.Common.Findings.Contract.SeverityName(ASeverity);
+  Result := Atlas.Common.Severity.Names.SeverityName(ASeverity);
 end;
 
 class function TFindingsOutput.ConfidenceText(AConfidence: TRuleConfidence): string;

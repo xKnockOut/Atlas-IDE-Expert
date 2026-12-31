@@ -7,7 +7,7 @@ unit Rules.Internals.Builtin.TypeMismatch.Texts;
 interface
 
 uses
-  Atlas.Common.Semantics.TypeCompatibility,
+  Rules.Internals.TypeCompatibility,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

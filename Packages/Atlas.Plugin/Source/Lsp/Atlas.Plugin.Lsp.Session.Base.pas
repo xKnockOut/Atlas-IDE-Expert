@@ -298,8 +298,6 @@ begin
   FProgress := TLspProgress.Create;
 end;
 
-{ TLspSessionBase }
-
 const
   cDefaultTimeoutMs = 3000;
   // Der Server liest beim Start Projekte und Einstellungen ein.

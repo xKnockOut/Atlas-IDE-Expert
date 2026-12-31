@@ -51,7 +51,8 @@ type
     PropertyName: string;
     Accessor: string;
     IsSetter: Boolean;
-    /// <summary>Feld F&lt;PropertyName&gt; der Klasse, sonst ''.</summary>
+    /// <summary>Feld aus read bzw. write der Property, sonst F&lt;PropertyName&gt; der Klasse; '' ohne
+    /// beides.</summary>
     Field: string;
   end;
 
@@ -73,7 +74,8 @@ type
     cMinDepth = 1;
     cMaxDepth = 16;
   public
-    /// <summary>Aufrufstellen auf Kreisen aus höchstens AMaxDepth Routinen (auf MinDepth..MaxDepth begrenzt).</summary>
+    /// <summary>Aufrufstellen auf Kreisen aus höchstens AMaxDepth Routinen (auf cMinDepth..cMaxDepth
+    /// begrenzt).</summary>
     class function Calls(ATree: TSyntaxTree; AMaxDepth: Integer): TArray<TRecursiveCall>; static;
     /// <summary>Stellen, an denen ein Getter oder Setter seine eigene Property liest bzw. schreibt (endlose Rekursion);
     /// nil ohne Baum.</summary>

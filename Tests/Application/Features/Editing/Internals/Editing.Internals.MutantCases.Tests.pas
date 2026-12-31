@@ -52,6 +52,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Mutation.Contract,
   Atlas.Common.Mutation.Generator,
+  Atlas.Common.Mutation.Operators,
   Editing.Internals.BoundaryCases,
   Editing.Internals.MutantCases;
 

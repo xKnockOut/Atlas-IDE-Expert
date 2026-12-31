@@ -97,7 +97,7 @@ begin
   Result := ACommand;
   Result.Description := TAtlasAnalysisStrings.Text(ADescription);
 end;
-// Sichtbar nach Schalter und Sicherung, wie bisher im Atlas-Menü.
+// Sichtbar nach Schalter und Sicherung.
 function ArchitectureVisible: Boolean;
 begin
   Result := TAtlasIdeArchitecture.Enabled;

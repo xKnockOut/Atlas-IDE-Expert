@@ -166,8 +166,8 @@ type
     CompilerBackend: string;
     /// <summary>Grund und Ausweg, wenn kein Compiler nutzbar ist; sonst ''.</summary>
     CompilerReason: string;
-    /// <summary>Prozess (#1356): Kennung, Version, Start (Ortszeit), Laufzeit und Zustand (StateLoading, StateReady,
-    /// StateChecking); ProcessId 0 = nicht erhoben (ältere Aufrufer).</summary>
+    /// <summary>Prozess (#1356): Kennung, Version, Start (Ortszeit), Laufzeit und Zustand (cStateLoading,
+    /// cStateReady, cStateChecking); ProcessId 0 = nicht erhoben (ältere Aufrufer).</summary>
     ProcessId: Cardinal;
     Version: string;
     Started: TDateTime;

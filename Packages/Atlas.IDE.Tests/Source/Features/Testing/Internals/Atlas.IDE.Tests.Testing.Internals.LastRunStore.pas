@@ -3,8 +3,8 @@
 /// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun; MCP-Werkzeug get_last_tests):
 /// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers, nach den wackelnden Tests, damit deren Verlauf den
 ///   Lauf schon kennt) schreibt das Modul den Lauf je Testprojekt nach
-///   %LOCALAPPDATA%\Atlas\last-tests\&lt;Schlüssel&gt;.json (Format Atlas.Text.TestRunFile, atomar ersetzt), auch nach
-///   Teilläufen, Serien und Läufen beim Speichern. Den Lauf reicht es danach an ANext weiter.
+///   %LOCALAPPDATA%\Atlas\last-tests\&lt;Schlüssel&gt;.json (Format Atlas.Text.TestResults.RunFile, atomar ersetzt),
+/// auch nach   Teilläufen, Serien und Läufen beim Speichern. Den Lauf reicht es danach an ANext weiter.
 /// - Dazu gehören die Fundstellen der roten Tests (an der fehlgeschlagenen Anweisung mit tests.failureAtAssert,
 ///   #1771), die Dateien der Testunits (veraltete Ergebnisse erkennt der Server an späteren Änderungen), der
 ///   Auszug aus dem Protokoll je Test (tests.log, #2168) und die Zahlen der wackelnden Tests (#1773). Neu rot und
@@ -51,7 +51,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.DateUtils,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Internals.Log,

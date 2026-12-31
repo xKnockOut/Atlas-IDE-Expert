@@ -1,5 +1,5 @@
 ﻿/// <summary>Befehl atlas.server.recursion (#623): Aufrufe auf Rekursionskreisen bis zu einer Tiefe für die
-/// Rekursionssymbole im Editorrand des IDE-Plugins.</summary>
+/// Rekursionssymbole im Editorrand des IDE-Plugins, dazu atlas.server.unitCalls (#2580): Aufrufe je Methode.</summary>
 /// <remarks>Argumente: [uri, depth]
 ///   - depth: höchstens so viele Routinen auf einem Kreis
 ///     (editor.recursionMarkers.depth, Vorgabe 4, begrenzt auf 1..16).

@@ -40,12 +40,13 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.Names,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.RoutineBody,
   Rules.Internals.Derived,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Internals.Builtin.Ownership.LocalObjects,
+  Rules.Internals.Builtin.Ownership.NewObjects,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,
@@ -161,15 +162,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Folgt AName der Namensregel für Interfaces (IName, auch Unit.IName)?</summary>
-function LooksLikeInterface(const AName: string): Boolean;
-var
-  mName: string;
-begin
-  mName := Copy(AName, LastDelimiter('.', AName) + 1, MaxInt);
-  Result := (Length(mName) > 1) and (mName[1] = 'I') and CharInSet(mName[2], ['A'..'Z']);
-end;
-
 /// <summary>Bezeichner des Objekts in X.Free, X.Destroy, X.DisposeOf bzw. FreeAndNil(X); '' sonst.</summary>
 function FreedName(AStatement: TSyntaxNode): string;
 var
@@ -251,7 +243,6 @@ begin
   inherited;
 end;
 
-// Lokale Variable der Routine (var-Abschnitt oder Inline-Variable), deren Typ kein Interface ist.
 // Deklaration der lokalen Variablen AName (var-Abschnitt oder Inline-Variable), nil ohne.
 function TCreateOrderScan.LocalDeclaration(const AName: string): TSyntaxNode;
 begin
@@ -273,12 +264,13 @@ begin
     end);
 end;
 
+// Ist AName eine lokale Variable der Routine (var-Abschnitt oder Inline-Variable), deren Typ kein Interface ist?
 function TCreateOrderScan.IsLocalObject(const AName: string): Boolean;
 var
   mDecl: TSyntaxNode;
 begin
   mDecl := LocalDeclaration(AName);
-  Result := (mDecl <> nil) and not LooksLikeInterface(DeclaredType(mDecl));
+  Result := (mDecl <> nil) and not TTextNames.LooksLikeInterface(DeclaredType(mDecl));
 end;
 
 // Lokale Variable, deren Typ sicher eine Klasse ist (darf auf nil gesetzt werden)?

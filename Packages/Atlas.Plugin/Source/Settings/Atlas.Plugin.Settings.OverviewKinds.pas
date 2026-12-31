@@ -2,9 +2,9 @@
 /// <remarks>
 /// Arten der Übersichtsleiste (#519) für editor.overviewRulerKinds:
 /// kommagetrennte Namen ("diagnostics,search,changes,breakpoints,bookmarks,
-/// cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Liegt bei den
-/// Einstellungen, damit der Parser ohne den Editor-Kern auskommt; die Marken
-/// selbst rechnet Atlas.Plugin.Editor.Overview.
+/// cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Bereinigt wird der
+/// Wert in Atlas.IDE.Editor.Overview.Hosting.Settings; die Marken selbst rechnet
+/// Atlas.Plugin.Editor.Overview.
 /// </remarks>
 unit Atlas.Plugin.Settings.OverviewKinds;
 

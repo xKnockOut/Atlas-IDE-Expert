@@ -1,6 +1,6 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln für Listen und Dictionaries.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.RtlTypePatterns.Collections (#3096).
+/// Texte und Baumhilfen der Regeln unter RtlTypePatterns.Collections; die Texte meldet diese Unit an.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Collections.Shared;
 
@@ -55,9 +55,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   System.Generics.Collections,
-  Rules.Internals.ManagedTypes,
   Rules.Internals.Builtin.RtlTypePatterns.Tokens;
 
 /// <summary>Deklariert ARoutine (ohne eingebettete Routinen, die eigene Variablen haben) AName als eines der
@@ -123,5 +121,8 @@ begin
     mNode := ChildAt(mNode, AOffset);
   end;
 end;
+
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.RtlTypePatterns.Collections.Shared', cTexts);
 
 end.

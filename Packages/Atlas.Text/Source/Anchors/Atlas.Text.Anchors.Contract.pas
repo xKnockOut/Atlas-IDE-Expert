@@ -27,9 +27,11 @@ type
     Line: Integer;
     /// <summary>Inhalt der Zeile.</summary>
     Text: string;
-    /// <summary>Zeilen davor, die nächste zuerst (Before[0] = Line - 1); höchstens ContextLines.</summary>
+    /// <summary>Zeilen davor, die nächste zuerst (Before[0] = Line - 1); höchstens
+    /// TAtlasLineAnchors.cContextLines.</summary>
     Before: TArray<string>;
-    /// <summary>Zeilen danach, die nächste zuerst (After[0] = Line + 1); höchstens ContextLines.</summary>
+    /// <summary>Zeilen danach, die nächste zuerst (After[0] = Line + 1); höchstens
+    /// TAtlasLineAnchors.cContextLines.</summary>
     After: TArray<string>;
     /// <summary>Gleiche Zeile, gleicher Inhalt, gleiches Umfeld.</summary>
     function SameAs(const AOther: TAtlasLineAnchor): Boolean;

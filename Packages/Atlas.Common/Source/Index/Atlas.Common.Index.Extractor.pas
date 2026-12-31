@@ -25,8 +25,10 @@
 /// Gehe zu Definition die Vorwärtsdeklaration (ohne Vorfahren) statt des Typs.
 ///
 /// Tokens liest Atlas.Common.Index.Extractor.Tokens, Typtexte Atlas.Common.Index.Extractor.TypeText, bedingte
-/// Kompilierung Atlas.Common.Index.Extractor.Conditions, inline-Rümpfe Atlas.Common.Index.Extractor.InlineRefs und
-/// Besitz je Parameter Atlas.Common.Index.Extractor.ParamOwnership.</remarks>
+/// Kompilierung Atlas.Common.Index.Internals.Extractor.Conditions, inline-Rümpfe
+/// Atlas.Common.Index.Extractor.InlineRefs, Besitz je Parameter Atlas.Common.Index.Extractor.ParamOwnership, Units aus
+/// inaktiven uses-Zweigen Atlas.Common.Index.Internals.Extractor.InactiveUses und Folgemuster
+/// Atlas.Common.Index.Extractor.Patterns.</remarks>
 unit Atlas.Common.Index.Extractor;
 
 interface
@@ -168,8 +170,8 @@ uses
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Rationale.Scanner,
   Atlas.Common.Index.Extractor.TypeText,
-  Atlas.Common.Index.Extractor.Conditions,
-  Atlas.Common.Index.Extractor.InactiveUses,
+  Atlas.Common.Index.Internals.Extractor.Conditions,
+  Atlas.Common.Index.Internals.Extractor.InactiveUses,
   Atlas.Common.Index.Extractor.InlineRefs,
   Atlas.Common.Index.Extractor.ParamOwnership,
   Atlas.Common.Index.Extractor.Patterns,
@@ -177,7 +179,8 @@ uses
   Atlas.Text.Names,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.FlowSignatures,
-  Atlas.Common.Index.Accesses;
+  Atlas.Common.Index.Accesses,
+  Atlas.Common.Rationale.Entries;
 
 const
   // Direktiven nach Routinenköpfen und Hinweise (wie im Parser); zählen nicht als Verwendung.

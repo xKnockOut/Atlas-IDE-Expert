@@ -76,8 +76,8 @@ uses
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Query.Engine,
   Atlas.Common.Query.Engine.Plan,
-  Atlas.Common.Query.Engine.Sorting,
-  Atlas.Common.Query.Engine.Units;
+  Atlas.Common.Query.Internals.Engine.Sorting,
+  Atlas.Common.Query.Internals.Engine.Units;
 
 const
   cKunden =

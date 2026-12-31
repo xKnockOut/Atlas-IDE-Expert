@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Designer.Forms.Contract.Undo,
   Atlas.IDE.Designer.Forms.Contract.UndoApply,
   Atlas.IDE.Designer.Forms.Contract,
@@ -85,7 +86,8 @@ type
     function Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer; out AOutcome: TAtlasUndoOutcome): Boolean;
     /// <inheritdoc/>
     procedure Reset(const ASurface: IAtlasDesignSurface);
-    /// <inheritdoc/>
+    /// <summary>Anzahl der Formulare mit Verlauf (für Tests).</summary>
+    [TestSeam]
     function FormCount: Integer;
     /// <inheritdoc/>
     property Enabled: Boolean read GetEnabled write SetEnabled;

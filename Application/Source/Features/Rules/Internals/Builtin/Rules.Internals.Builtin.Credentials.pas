@@ -14,11 +14,11 @@
 ///     resourcestring; die Option "patterns" ergänzt eigene reguläre Ausdrücke.
 ///     Konfidenz hoch.
 ///   - Ein Literal, das einem Namen auf Password, Passwd, Passwort, Kennwort, Pwd,
-///     Secret, ApiKey, Token oder PrivateKey zugewiesen wird (const, var-
+///     Secret, ApiKey, AccessKey, Token oder PrivateKey zugewiesen wird (const, var-
 ///     Vorbelegung, :=, Vergleich, Params.Values['Password']). Der Name muss so
 ///     enden (DbPassword, cApiKey, nicht TokenKind oder PasswordChar), damit
-///     Lexer-Konstanten wie cEndToken still bleiben; bei Secret, ApiKey, Token und
-///     PrivateKey zählen nur Werte ab acht Zeichen. Konfidenz mittel.
+///     Lexer-Konstanten wie cEndToken still bleiben; bei Secret, ApiKey,
+///     AccessKey, Token und PrivateKey zählen nur Werte ab acht Zeichen. Konfidenz mittel.
 ///
 /// Still bleiben leere Werte, Platzhalter ('***', 'xxx', '&lt;…>', '%s', '{0}',
 /// 'changeme', :Parameter), Texte mit Leerzeichen (Meldungen an den Benutzer),

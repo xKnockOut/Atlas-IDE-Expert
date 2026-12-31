@@ -84,7 +84,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.CodeActions.Json,
   Atlas.Tests.LspRules,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Rules.Contract,
   Rules.Contract.CheckContext,
   Rules.Internals.Builtin.MergeConflicts,

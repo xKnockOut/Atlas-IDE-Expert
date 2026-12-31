@@ -70,7 +70,7 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.History.Similarity;
+  Atlas.Common.History.Internals.Similarity;
 
 type
 {$SCOPEDENUMS ON}

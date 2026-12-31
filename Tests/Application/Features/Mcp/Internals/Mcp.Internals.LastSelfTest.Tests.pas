@@ -51,7 +51,7 @@ uses
   System.DateUtils,
   Atlas.Common.Localization.Texts,
   Mcp.Contract.Errors,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Mcp.Internals.LastSelfTest;
 
 function NewCase(const AId, AOutcome: string; ADurationMs: Int64): TSelfTestCase;

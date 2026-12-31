@@ -4,8 +4,8 @@
 /// (#50) und Einbetten (#103), auch für anonyme Methoden (#680): Parameter,
 /// var- und const-Abschnitt, Inline-Variablen und for var mit ihrem
 /// Gültigkeitsbereich; Zugriff eines
-/// Bezeichners (Lesen, Schreiben, beides) und das Entfernen von Namen aus
-/// einem var-Eintrag.</remarks>
+/// Bezeichners (Lesen, Schreiben, beides), das Entfernen von Namen aus
+/// einem var-Eintrag, die Routine um eine Zeile und neue Einträge im var- oder const-Abschnitt.</remarks>
 unit Atlas.Common.Pascal.RoutineLocals;
 
 interface

@@ -1,14 +1,15 @@
-﻿/// <summary>Prüft eine atlas.json gegen schemas/atlas.schema.json ohne Server, mit der Teilmenge von JSON Schema, die
-/// es nutzt.</summary>
+﻿/// <summary>Prüft eine atlas.json gegen schemas/atlas.schema.json ohne Server, mit einer Teilmenge von JSON
+/// Schema.</summary>
 /// <remarks>
 /// Prüft eine atlas.json gegen schemas/atlas.schema.json (#759), ohne VCL und
 /// Open Tools API und ohne Server: Die Einrichtung legt eine Datei aus einer
 /// Vorlage an und prüft sie vorher; die Tests prüfen damit die mitgelieferten
 /// Vorlagen. Der Server bleibt die maßgebliche Prüfung beim Laden
-/// (atlas.server.checkSettings, #227); dies hier ist die Teilmenge von JSON
-/// Schema (draft-07), die atlas.schema.json nutzt: type (auch als Liste),
+/// (atlas.server.checkSettings, #227); dies hier ist eine Teilmenge von JSON
+/// Schema (draft-07): type (auch als Liste),
 /// enum, oneOf, properties, additionalProperties (false oder Schema),
-/// required, items, minimum und maximum. pattern wird nicht geprüft.
+/// required, items, minimum und maximum. pattern, anyOf, minLength, minItems
+/// und maxItems nutzt das Schema auch, sie werden hier nicht geprüft.
 ///
 /// AScope: Schlüssel der obersten Ebene mit einem anderen x-scope (z. B.
 /// "global" in einer atlas.json des Projekts) sind ein Fehler, wie beim Server

@@ -64,7 +64,7 @@ type
     /// <summary>Kennungen der Bereiche, die SectionSetting kennt.</summary>
     class function KnownSections: TArray<string>; static;
     /// <summary>Anker aus einem Text (Name, Beschriftung oder Codezeile): ohne Leerraum am Rand, Folgen von
-    /// Leerraum zu einem Leerzeichen, höchstens MaxAnchorLength Zeichen.</summary>
+    /// Leerraum zu einem Leerzeichen, höchstens cMaxAnchorLength Zeichen.</summary>
     class function Anchor(const AText: string): string; static;
   end;
 
