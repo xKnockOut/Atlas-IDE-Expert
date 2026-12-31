@@ -44,7 +44,7 @@ uses
   Editing.SlashCommands,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.DuplicateCatalog,
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
@@ -290,7 +290,7 @@ end;
 
 /// <summary>Gemeinsame Regelkataloge mit Gruppen und Optionen (#909): TRuleCatalog.Shared (englisch) und
 /// TRuleCatalog.Localized (deutsche Überlagerung) entstehen beim ersten Zugriff und werden in der Finalisierung von
-/// Rules.Catalog freigegeben.</summary>
+/// Rules.Internals.Catalog freigegeben.</summary>
 procedure WarmUpRuleCatalogs;
 begin
   // Localized liefert nur unter Deutsch die Überlagerung; die Tests beginnen ohnehin deutsch (TLeakMonitor).

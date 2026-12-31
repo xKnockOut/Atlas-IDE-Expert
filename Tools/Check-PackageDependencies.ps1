@@ -489,8 +489,8 @@ $AllowedJsonWriteLocal = @{
 # Kopien-Sperre für JSON lesen (Array -> Liste von Strings): nach Form wie beim Schreiben.
 # Erlaubte eigene Fassungen ("Unit:Routine") mit Grund. Die Liste soll nur schrumpfen.
 $AllowedJsonReadLocal = @{
-    'Rules.Catalog:CompilerCodesOf' = 'prüft jeden Eintrag und bricht mit Fehlermeldung ab'
-    'Rules.Catalog:OverriddenByOf'  = 'prüft jeden Eintrag und bricht mit Fehlermeldung ab'
+    'Rules.Internals.Catalog:CompilerCodesOf' = 'prüft jeden Eintrag und bricht mit Fehlermeldung ab'
+    'Rules.Internals.Catalog:OverriddenByOf'  = 'prüft jeden Eintrag und bricht mit Fehlermeldung ab'
 }
 
 # Kopien-Sperre nach Namen (Plugin und Atlas.Common): Name, Ordner, wo es ihn gibt, und erlaubte Fassungen

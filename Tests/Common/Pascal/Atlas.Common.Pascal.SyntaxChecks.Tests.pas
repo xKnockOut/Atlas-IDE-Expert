@@ -101,7 +101,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;

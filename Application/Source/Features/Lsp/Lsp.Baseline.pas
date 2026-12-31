@@ -41,6 +41,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Lsp.Metrics;
 

@@ -99,7 +99,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Lsp.Contract,
   Lsp.SyntaxDiagnostics,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Atlas.Tests.LspRules,
   Lsp.PullDiagnostics,
   Rules.Contract,

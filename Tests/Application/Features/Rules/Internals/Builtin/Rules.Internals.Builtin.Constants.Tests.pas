@@ -191,7 +191,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Constants,
   Rules.Internals.Builtin.Constants.DefaultParameterInvalid,
   Rules.Internals.Builtin.Constants.ConstantExpressionError,

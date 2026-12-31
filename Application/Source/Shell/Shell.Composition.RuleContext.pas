@@ -14,9 +14,10 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Findings.Contract.Memo,
   Atlas.Common.Findings.Memo,
   Atlas.Common.Checks.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
@@ -96,12 +97,11 @@ uses
   System.Classes,
   System.SyncObjs,
   Atlas.Common.Documents.Uris,
-  Rules.Checker,
-  Rules.Builtin,
+  Rules.Contract.Checks,
   Core.Workspace.RuleProjects,
   Shell.Composition.CheckRefactorings,
-  Atlas.Common.Checks.Memory,
-  Rules.Checks.Settings;
+  Shell.Composition.Rules,
+  Atlas.Common.Checks.Memory;
 
 { TShellRuleContext }
 
@@ -213,13 +213,15 @@ end;
 
 procedure TShellRuleContext.ReadFormFile(const AFileName: string; var AContext: TRuleCheckContext);
 var
+  mFolder: IRuleFolderFiles;
   mDfm, mFmx: string;
 begin
   // Formulardatei neben der Unit für den Abgleich von Feldern und Objekten (#123).
   // Mit Pfad, damit Korrekturen die Formulardatei ändern können (#309).
   // Schreibweise wie auf der Platte (X.DFM neben X.pas), wie unter Windows.
-  mDfm := TRuleFolderFiles.OnDisk(ChangeFileExt(AFileName, '.dfm'));
-  mFmx := TRuleFolderFiles.OnDisk(ChangeFileExt(AFileName, '.fmx'));
+  mFolder := TShellRules.FolderFiles;
+  mDfm := mFolder.OnDisk(ChangeFileExt(AFileName, '.dfm'));
+  mFmx := mFolder.OnDisk(ChangeFileExt(AFileName, '.fmx'));
   if FServices.ReadText(mDfm, AContext.FormText) then
   begin
     AContext.FormFile := mDfm;
@@ -267,11 +269,11 @@ begin
     ApplyProject(mProjects, mFileName, AContext);
   end;
   // Neue Instanzen je Prüfung: Regeln dürfen so Zustand halten, ohne Threads zu teilen. Ohne Regeln bleibt die
-  // Datei still (TRuleCheckContext.Findings).
+  // Datei still (IRuleChecks.Findings).
   AContext.Rules := nil;
   if not mLibrary then
   begin
-    AContext.Rules := BuiltinRules;
+    AContext.Rules := TShellRules.Selection.Builtin;
   end;
   IndexServices(AContext);
   // Editor-Prüfung (#896): Diagnosen, Code-Aktionen, Slash-Befehle und Baseline wie im Editor; uses-cycle folgt
@@ -283,10 +285,7 @@ begin
   end;
   // Ressourcen neben der Unit, z. B. die .dcr mit den Palettensymbolen (#114), und fehlende Dateien aus {$I} und
   // {$R} (#1379).
-  AContext.ReadFile := TRuleFolderFiles.Reader(ExtractFilePath(mFileName));
-  AContext.FileExists := TRuleFolderFiles.Exists(ExtractFilePath(mFileName));
-  AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(mFileName));
-  AContext.ListUnits := TRuleFolderFiles.ListUnits(ExtractFilePath(mFileName));
+  TShellRules.FolderFiles.Attach(AContext);
   AContext.Memo := FMemo;
   AContext.Store := StoreFor(AContext);
   Result := True;
@@ -316,7 +315,7 @@ begin
   begin
     Exit;
   end;
-  mState := Ord(TRuleCheckSettings.From(AContext.Settings).Enabled);
+  mState := Ord(TShellRules.Settings.LiveChecksEnabled(AContext.Settings));
   LogRuleChecksState(mState);
   if mState = 0 then
   begin

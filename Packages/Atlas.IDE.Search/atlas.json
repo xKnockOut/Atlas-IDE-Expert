@@ -94,8 +94,7 @@
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*",
-        "Shell.* -> Mcp.*",
-        "Shell.* -> Rules.*"
+        "Shell.* -> Mcp.*"
       ]
     },
     "architecture-contract-content": {

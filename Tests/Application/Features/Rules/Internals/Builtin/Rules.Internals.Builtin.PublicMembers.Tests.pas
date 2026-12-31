@@ -95,7 +95,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Architecture.Adapters.GroupFiles,
   Rules.Internals.Builtin.PublicMembers,
   Atlas.Tests.RuleAssert,

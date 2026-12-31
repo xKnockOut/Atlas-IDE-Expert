@@ -86,7 +86,7 @@ uses
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Memo,
   Rules.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Internals.Builtin.MergeConflicts,
   Lsp.Contract,
   Editing.Composition,

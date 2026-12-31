@@ -5,7 +5,7 @@
 // überlappender Korrekturen, mehrere Durchgänge, Verwerfen bei neuen
 // Syntaxfehlern, Zeilentabelle, Schreiben mit Zurücksetzen und Zusammenfassung.
 // Korrekturen, die eine andere Datei mit ändern (.dproj zur .dpr), nur mit ReadOther.
-// Die Regelseite prüft Rules.BulkFixRules.Tests.
+// Die Regelseite prüft Rules.Internals.BulkFixRules.Tests.
 
 interface
 

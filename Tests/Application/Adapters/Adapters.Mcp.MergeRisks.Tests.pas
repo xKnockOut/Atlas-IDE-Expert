@@ -82,7 +82,7 @@ uses
   Core.GitCall,
   Core.MergeRisks,
   Atlas.Common.Configuration.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Providers.TextChecks,
   Mcp.CodeTools,
   Mcp.Contract,

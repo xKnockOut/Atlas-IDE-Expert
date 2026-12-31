@@ -233,7 +233,7 @@ function FindingData(const AFinding: TRuleFinding; const ACatalog: ILspRuleCatal
 begin
   Result := TJSONObject.Create(TJSONPair.Create('confidence', ConfidenceName(AFinding.Confidence)));
   AddCatalogData(Result, AFinding.RuleId, ACatalog);
-  // Wie Rules.CodeActions: bevorzugt ist nur die erste Korrektur, wenn sie keine Alternative ist.
+  // Wie Rules.Internals.CodeActions: bevorzugt ist nur die erste Korrektur, wenn sie keine Alternative ist.
   if (Length(AFinding.Fixes) > 0) and not AFinding.Fixes[0].Alternative then
   begin
     Result.AddPair('fix', AFinding.Fixes[0].Title);

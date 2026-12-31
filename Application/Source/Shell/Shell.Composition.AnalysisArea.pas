@@ -116,7 +116,7 @@ type
 implementation
 
 uses
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,

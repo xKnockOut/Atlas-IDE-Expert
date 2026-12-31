@@ -224,6 +224,9 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Service.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Scopes.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Baseline.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.Memo.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.Refactorings.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.Changes.pas"/>

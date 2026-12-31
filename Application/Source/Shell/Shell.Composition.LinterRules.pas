@@ -1,7 +1,7 @@
 ﻿/// <summary>Verdrahtung der Prüfregeln für den Linter-Modus.</summary>
 /// <remarks>TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln, TFileChecker, dem Regelkatalog und den
 /// gespeicherten Abfragen. Für den Befund-Cache (#3957) dazu die Prüfungen nur mit den projektweiten Regeln und nur
-/// mit denen, die fremde Rümpfe lesen (Rules.Scopes).</remarks>
+/// mit denen, die fremde Rümpfe lesen (Rules.Internals.Scopes).</remarks>
 unit Shell.Composition.LinterRules;
 
 interface
@@ -22,107 +22,76 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Index.Coverage,
-  Rules.Contract,
-  Rules.Checker,
-  Rules.Catalog,
-  Rules.Builtin,
-  Rules.Builtin.SavedQueries,
-  Rules.IndexDependency,
-  Rules.Scopes,
-  Rules.BulkFixRules;
+  Atlas.Common.Index.Contract,
+  Rules.Contract.Linter,
+  Shell.Composition.Rules;
 
-/// <summary>Prüfung mit ARules; eigene Routine, damit die anonyme Methode nur ihren Parameter einfängt.</summary>
-function CheckWith(const ARules: TArray<IRule>): TCoreLinterCheckText;
+/// <summary>ACheck als Prüfung von Core.Linter; eigene Routine, damit die anonyme Methode nur ihren Parameter
+/// einfängt.</summary>
+function LinterCheck(const ACheck: TRuleLinterCheck): TCoreLinterCheckText;
 begin
   Result :=
     function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
       const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
     begin
-      Result := TFileChecker.CheckText(ARules, ASettings, ARelativePath, AText, TCheckOrigin.Make(AProject, ASource),
-        AScopes);
+      Result := ACheck(ASettings, ARelativePath, AText, AProject, ASource, AScopes);
     end;
 end;
 
-/// <summary>Prüfung mit den Regeln aus ARules ab der Reichweite AReach; liefert nur deren Befunde.</summary>
-function CheckFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TCoreLinterCheckText;
-var
-  mCheck: TCoreLinterCheckText;
-begin
-  mCheck := CheckWith(TRuleScopes.RulesFrom(AReach, ARules));
-  Result :=
-    function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
-      const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
-    begin
-      Result := TRuleScopes.FindingsFrom(AReach, mCheck(ASettings, ARelativePath, AText, AProject, ASource, AScopes));
-    end;
-end;
-
-function FixCheckOf(const ARules: TArray<IRule>): TCoreLinterFixCheck;
+function FixCheckOf(const AChecks: IRuleLinterChecks): TCoreLinterFixCheck;
 begin
   Result :=
     function(const AFixRules: TArray<string>): TCoreLinterCheckText
     begin
-      Result := CheckWith(TRuleBulkFix.RulesFor(ARules, AFixRules));
+      Result := LinterCheck(AChecks.FixCheck(AFixRules));
     end;
 end;
 
-function SafeFixRules: TArray<string>;
+function SafeFixRulesOf(const AChecks: IRuleLinterChecks): TFunc<TArray<string>>;
 begin
-  Result := TRuleBulkFix.SafeRulesOf(TRuleCatalog.Shared.Entries);
+  Result :=
+    function: TArray<string>
+    begin
+      Result := AChecks.SafeFixRules;
+    end;
+end;
+
+function InfosOf(const AChecks: IRuleLinterChecks): TCoreLinterRuleInfos;
+begin
+  Result :=
+    function(const ASettings: TServerSettings; AWithIndex: Boolean): TArray<TFindingRuleInfo>
+    begin
+      Result := AChecks.RuleInfos(ASettings, AWithIndex);
+    end;
 end;
 
 function IndexRulesOf: TArray<TIndexDependentRule>;
 begin
-  Result := TRuleIndexDependencies.Collect(BuiltinRules);
+  Result := TShellRules.Selection.IndexDependent;
 end;
 
-function InfosOf(const ARules: TArray<IRule>): TCoreLinterRuleInfos;
+function ReachOf(const ARuleId: string): TRuleReach;
 begin
-  Result :=
-    function(const ASettings: TServerSettings; AWithIndex: Boolean): TArray<TFindingRuleInfo>
-    var
-      mDescriptors: TArray<TRuleDescriptor>;
-      mRule: IRule;
-    begin
-      mDescriptors := TArray<TRuleDescriptor>.Create(TFileChecker.SyntaxDescriptor,
-        TFileChecker.LanguageFeatureDescriptor);
-      for mRule in ARules do
-      begin
-        mDescriptors := mDescriptors + [mRule.Descriptor];
-      end;
-      if AWithIndex then
-      begin
-        for mRule in TSavedQueryRule.RulesOf(ASettings) do
-        begin
-          mDescriptors := mDescriptors + [mRule.Descriptor];
-        end;
-      end;
-      Result := TRuleCatalog.RuleInfos(mDescriptors);
-    end;
+  Result := TShellRules.Selection.ReachOf(ARuleId);
 end;
 
 { TShellLinterRules }
 
 class function TShellLinterRules.Create: TCoreLinterRules;
 var
-  mRules: TArray<IRule>;
+  mChecks: IRuleLinterChecks;
 begin
-  mRules := BuiltinRules;
+  mChecks := TShellRules.LinterChecks;
   Result := Default(TCoreLinterRules);
-  Result.CheckAll := CheckWith(mRules);
-  Result.CheckProject := CheckFrom(TRuleReach.Declarations, mRules);
-  Result.CheckBodies := CheckFrom(TRuleReach.Bodies, mRules);
-  Result.ReachOf :=
-    function(const ARuleId: string): TRuleReach
-    begin
-      Result := TRuleScopes.ReachOf(ARuleId);
-    end;
-  Result.FixCheck := FixCheckOf(mRules);
-  Result.SafeFixRules := SafeFixRules;
-  Result.Infos := InfosOf(mRules);
+  Result.CheckAll := LinterCheck(mChecks.CheckAll());
+  Result.CheckProject := LinterCheck(mChecks.CheckFrom(TRuleReach.Declarations));
+  Result.CheckBodies := LinterCheck(mChecks.CheckFrom(TRuleReach.Bodies));
+  Result.ReachOf := ReachOf;
+  Result.FixCheck := FixCheckOf(mChecks);
+  Result.SafeFixRules := SafeFixRulesOf(mChecks);
+  Result.Infos := InfosOf(mChecks);
   Result.IndexRules := IndexRulesOf;
 end;
 

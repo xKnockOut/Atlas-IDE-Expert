@@ -88,7 +88,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Processes,
   System.JSON,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Core.Compiler,
   Core.Workspace.Listings,
   Core.Workspace.Setup,

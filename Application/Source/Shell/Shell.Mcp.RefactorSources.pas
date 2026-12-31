@@ -36,8 +36,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Rules.Engine,
-  Rules.Builtin,
+  Shell.Composition.Rules,
   Mcp.Server,
   Core.Workspace,
   Shell.Composition.Refactorings.Services,
@@ -86,7 +85,7 @@ begin
         mWorkspace.Configuration.ConfigRoot), mFileName);
       mContext.Naming := mWorkspace.CheckServices.Naming;
       mContext.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
-      Result := TRuleEngine.NewNames(BuiltinRules, mWorkspace.Configuration.Settings, mContext);
+      Result := TShellRules.Settings.NewNames(mWorkspace.Configuration.Settings, mContext);
     end;
 end;
 

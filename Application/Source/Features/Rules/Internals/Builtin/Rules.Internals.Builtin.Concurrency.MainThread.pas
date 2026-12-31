@@ -1,6 +1,6 @@
 ﻿/// <summary>Nebenläufigkeitsregeln für den Hauptthread.</summary>
 /// <remarks>
-/// Nebenläufigkeitsregeln für den Hauptthread (Teil von Rules.Builtin.Concurrency, dort registriert):
+/// Nebenläufigkeitsregeln für den Hauptthread (Teil von Rules.Internals.Builtin.Concurrency, dort registriert):
 /// processmessages-in-loop, queue-nil-in-package, blocking-call-in-main-thread.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.MainThread;

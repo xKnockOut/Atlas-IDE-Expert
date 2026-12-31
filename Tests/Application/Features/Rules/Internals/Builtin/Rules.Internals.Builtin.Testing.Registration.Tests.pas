@@ -42,7 +42,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Atlas.Common.Architecture.Adapters.GroupFiles,
   Rules.Internals.Builtin.Testing.Registration,
   Atlas.Common.Documents.TextChanges,

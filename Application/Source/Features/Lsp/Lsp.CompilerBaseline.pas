@@ -30,6 +30,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Lsp.Metrics,
   Lsp.Baseline;
@@ -366,7 +367,7 @@ begin
   for mIndex := 0 to High(mSources) do
   begin
     mMarks[mIndex] := mBaseline.Classify(mSources[mIndex].Path, mSources[mIndex].Text,
-      TFindingScopes.FromText(mSources[mIndex].Text), mSources[mIndex].Findings);
+      TFindingScopeReader.FromText(mSources[mIndex].Text), mSources[mIndex].Findings);
   end;
   for mIndex := 0 to High(AMessages) do
   begin

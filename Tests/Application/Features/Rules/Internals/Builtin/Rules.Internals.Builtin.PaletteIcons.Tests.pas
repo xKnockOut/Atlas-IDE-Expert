@@ -38,7 +38,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.ResourceNames,
   Rules.Internals.Builtin.PaletteIcons,
   Atlas.Common.Findings.Contract;

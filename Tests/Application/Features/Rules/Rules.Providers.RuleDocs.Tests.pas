@@ -40,7 +40,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Rules.Providers.RuleDocs,
   Atlas.Common.Severity.Contract;
 

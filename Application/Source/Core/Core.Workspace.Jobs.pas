@@ -12,7 +12,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.MissingUnit,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Core.Compiler,
   Core.Workspace.Setup,
   Core.Workspace.State,
@@ -64,7 +64,8 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Findings.Baseline;
 
 type
 {$SCOPEDENUMS ON}

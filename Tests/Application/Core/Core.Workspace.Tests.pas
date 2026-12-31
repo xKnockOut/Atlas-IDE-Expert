@@ -45,7 +45,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
   System.Generics.Collections,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Core.Workspace.Setup,
   Core.Workspace.RuleProjects,
   Atlas.Common.Localization.Texts,

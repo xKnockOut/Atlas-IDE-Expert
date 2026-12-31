@@ -34,7 +34,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Testing.WillRaise,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,

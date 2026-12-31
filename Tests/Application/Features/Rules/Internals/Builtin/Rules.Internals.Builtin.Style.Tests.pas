@@ -116,7 +116,7 @@ uses
   Rules.Internals.Builtin.Style.BeginEnd,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Pascal.Parser,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
   Atlas.Common.Findings.Contract,

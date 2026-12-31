@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Testing.CategoryRequired,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

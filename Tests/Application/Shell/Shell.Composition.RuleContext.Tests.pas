@@ -10,7 +10,7 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
   Shell.Composition.RuleContext;
@@ -62,7 +62,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Contract.Memo,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Query.Contract,

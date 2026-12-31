@@ -50,7 +50,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Contract,

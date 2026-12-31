@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api;
 
 type
@@ -35,7 +35,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
-  Rules.Internals.Builtin.ForbiddenSymbols;
+  Rules.Internals.Builtin.ForbiddenSymbols,
+  Rules.Internals.CheckContext;
 
 /// <summary>Der Eintrag der uses-Klausel (nicht contains oder requires) an APosition; False ohne.</summary>
 function UsedUnitAt(ATree: TSyntaxTree; const APosition: TTextPosition; out AName: string): Boolean;

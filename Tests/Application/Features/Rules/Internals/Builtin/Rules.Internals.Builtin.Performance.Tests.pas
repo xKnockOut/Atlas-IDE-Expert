@@ -137,7 +137,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
-  Rules.Profiles,
+  Rules.Internals.Profiles,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;

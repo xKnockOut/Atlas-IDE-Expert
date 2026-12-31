@@ -50,7 +50,7 @@ uses
   Lsp.Baseline,
   Lsp.BulkFix,
   Lsp.CompilerBaseline,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Tests.TempFolder;
 

@@ -64,7 +64,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.PackageReader,
   Core.WorkspaceGroup,

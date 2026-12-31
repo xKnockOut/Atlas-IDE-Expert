@@ -31,7 +31,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.CodeActions.Contract,
-  Rules.CodeActions,
+  Rules.Internals.CodeActions,
   Lsp.DfmPropertyRules,
   Atlas.Common.CodeActions.Json,
   Atlas.Common.Findings.Contract;

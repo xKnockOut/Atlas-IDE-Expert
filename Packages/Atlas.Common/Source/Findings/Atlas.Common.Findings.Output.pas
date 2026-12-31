@@ -30,7 +30,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Severity.Contract;
 
 type
@@ -121,7 +121,8 @@ uses
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
   System.Generics.Collections,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Findings.Baseline;
 
 {$SCOPEDENUMS ON}
 

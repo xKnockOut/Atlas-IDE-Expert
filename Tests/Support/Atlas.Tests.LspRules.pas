@@ -8,7 +8,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Lsp.Contract,
-  Rules.CheckContext;
+  Rules.Contract.CheckContext;
 
 type
   TTestLspRules = class
@@ -43,7 +43,7 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Contract.Api,
   Rules.Providers.DocumentChecks,
   Rules.Providers.DocumentActions,

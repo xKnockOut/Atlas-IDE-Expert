@@ -178,7 +178,7 @@ begin
     SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsTypingHoldMsEdit));
   Assert.AreSame(APage.NodeSheet('rules.window'),
     SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsTypingHoldSeverityChoice));
-  Assert.IsNull(APage.NodeSheet('rules.profiles'), 'Profile und Baseline im Abschnitt des Moduls');
+  Assert.IsNull(APage.NodeSheet('Rules.Internals.Profiles'), 'Profile und Baseline im Abschnitt des Moduls');
   Assert.IsNull(APage.NodeSheet('rules.group.threads'), 'keine Regelgruppen in Tools › Optionen');
 end;
 /// <summary>Gespeicherte Einstellungen des Prüffensters und der Gruppe „Compiler vorab“.</summary>

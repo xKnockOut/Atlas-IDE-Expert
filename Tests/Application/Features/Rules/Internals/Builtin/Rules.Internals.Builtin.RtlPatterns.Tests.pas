@@ -61,7 +61,7 @@ uses
   Rules.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.RtlPatterns,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

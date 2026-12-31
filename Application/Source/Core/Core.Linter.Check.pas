@@ -20,7 +20,7 @@
 /// Befund-Cache (#3957, Core.Linter.FindingsCache): Beim reinen Prüflauf (auch mit --update-baseline und
 /// --suppression-stats) übernimmt CheckFile die Befunde einer Datei aus dem letzten Lauf, solange sie, ihr Formular
 /// und der interface-Teil ihrer uses-Hülle gleich sind. Hat sich sonst etwas im Projekt geändert, rechnen nur die
-/// projektweiten Regeln neu, nach Änderungen nur an Rümpfen nur die, die fremde Rümpfe lesen (Rules.Scopes); weichen
+/// projektweiten Regeln neu, nach Änderungen nur an Rümpfen nur die, die fremde Rümpfe lesen (Rules.Internals.Scopes); weichen
 /// deren Befunde ab, prüft der Lauf die Datei ganz.
 /// --verify-findings-cache prüft eine Stichprobe trotzdem und endet bei einer Abweichung mit mindestens 1.</remarks>
 unit Core.Linter.Check;
@@ -34,7 +34,7 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Baseline,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.SuppressionStats,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Todos.Contract,
@@ -204,7 +204,8 @@ uses
   Core.Linter.Reports,
   Atlas.Common.Checks.Memory,
   Atlas.Common.Checks.OrderedRun,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Findings.Contract.Baseline;
 
 { TLinterCheck }
 

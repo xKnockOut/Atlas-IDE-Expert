@@ -53,7 +53,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
+  Shell.Composition.Rules,
   Lsp.DfmPropertyRules,
   Core.Workspace,
   Atlas.Common.Localization.RequestTexts;
@@ -146,7 +147,7 @@ begin
   mContext.Rules := RulesWithId(mContext.Rules, TLspDfmPropertyRules.cRuleId);
   mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
   try
-    AFindings := mContext.Findings(mText, mTree);
+    AFindings := TShellRules.Checks.Findings(mContext, mText, TSyntaxTree.HandleOf(mTree));
   finally
     mTree.Free;
   end;

@@ -42,7 +42,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Lists.BeyondKnownCount,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,

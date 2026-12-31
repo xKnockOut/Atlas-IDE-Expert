@@ -110,7 +110,7 @@ begin
   Result.State.Project := 'projekt';
   Result.State.Declarations := 'deklarationen';
   Result.Findings := AFindings;
-  Result.Scopes := TFindingScopes.FromText(cUnit);
+  Result.Scopes := TFindingScopeReader.FromText(cUnit);
 end;
 
 { TFindingsCacheTests }

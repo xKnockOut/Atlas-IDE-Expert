@@ -33,10 +33,10 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Rules.Checker,
-  Rules.Catalog,
-  Rules.Builtin,
-  Rules.BulkFixRules;
+  Rules.Internals.Checker,
+  Rules.Internals.Catalog,
+  Rules.Internals.Builtin,
+  Rules.Internals.BulkFixRules;
 
 const
   cLineBreak = #13#10;

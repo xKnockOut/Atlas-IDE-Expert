@@ -66,7 +66,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Builtin.FreeFields,
   Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.CreateWithoutAssignment,

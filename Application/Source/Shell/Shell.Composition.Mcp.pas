@@ -8,9 +8,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Coverage,
   Rules.Contract,
-  Rules.Checker,
   Mcp.Contract.BoundaryCases,
   Mcp.Contract.BulkFix,
   Mcp.Contract.CompilerFixes,
@@ -65,8 +63,6 @@ implementation
 
 uses
   Rules.Contract.Api,
-  Rules.Builtin,
-  Rules.IndexDependency,
   Rules.Providers.BulkFix,
   Rules.Providers.Conventions,
   Rules.Providers.DeadCode,
@@ -74,6 +70,7 @@ uses
   Rules.Providers.RuleDocs,
   Rules.Providers.TextChecks,
   Editing.Composition,
+  Shell.Composition.Rules,
   Adapters.Mcp.BoundaryCases,
   Adapters.Mcp.BulkFix,
   Adapters.Mcp.CompilerFixes,
@@ -111,14 +108,14 @@ class function TMcpComposition.BulkFix(const AProject: TCheckProjectFunc;
 var
   mBulkFix: IRuleBulkFix;
 begin
-  mBulkFix := TRuleBulkFixProvider.Create(BuiltinRules, AProject, ASource);
+  mBulkFix := TRuleBulkFixProvider.Create(TShellRules.Selection.Builtin, AProject, ASource);
   Result := TMcpBulkFixAdapter.Create(mBulkFix);
 end;
 
 class function TMcpComposition.TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
   const AFindings: ICoreProjectFindings): IMcpTextChecks;
 begin
-  Result := TextChecksWith(BuiltinRules, AProject, ASource, AFindings);
+  Result := TextChecksWith(TShellRules.Selection.Builtin, AProject, ASource, AFindings);
 end;
 
 class function TMcpComposition.TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
@@ -135,7 +132,7 @@ class function TMcpComposition.DeadCode(const AIndex: ISymbolIndex; const AProje
 var
   mDeadCode: IRuleDeadCode;
 begin
-  mDeadCode := TRuleDeadCodeProvider.Create(BuiltinRules, AIndex, AProjectFiles, ANamespaces);
+  mDeadCode := TRuleDeadCodeProvider.Create(TShellRules.Selection.Builtin, AIndex, AProjectFiles, ANamespaces);
   Result := TMcpDeadCodeAdapter.Create(mDeadCode);
 end;
 
@@ -143,7 +140,7 @@ class function TMcpComposition.Conventions: IMcpConventions;
 var
   mConventions: IRuleConventions;
 begin
-  mConventions := TRuleConventionsProvider.Create(BuiltinRules);
+  mConventions := TRuleConventionsProvider.Create(TShellRules.Selection.Builtin);
   Result := TMcpConventionsAdapter.Create(mConventions);
 end;
 
@@ -165,7 +162,7 @@ end;
 
 class function TMcpComposition.IndexRules: TArray<TIndexDependentRule>;
 begin
-  Result := TRuleIndexDependencies.Collect(BuiltinRules);
+  Result := TShellRules.Selection.IndexDependent;
 end;
 
 end.

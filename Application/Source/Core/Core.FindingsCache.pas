@@ -20,7 +20,7 @@
 /// Zeitstempel zählen nur beim Programm des Servers: Ein frischer Checkout mit gleichem Inhalt übernimmt alles.
 ///
 /// Complete übernimmt alle Befunde, UnitOnly und BodiesOnly lassen die Regeln neu rechnen, die mehr als die Hülle bzw.
-/// fremde Rümpfe lesen (Rules.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der
+/// fremde Rümpfe lesen (Rules.Internals.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der
 /// Aufrufer die Datei ganz, ebenso eine Datei mit Unterdrückungen (lsp-ignore, /ignore): Ob eine Unterdrückung etwas
 /// bewirkt, hängt auch von den projektweiten Regeln ab (unused-suppression).
 ///
@@ -42,7 +42,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
   Atlas.Common.Diagnostics.CheckCache,

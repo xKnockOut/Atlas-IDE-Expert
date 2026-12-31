@@ -232,7 +232,7 @@ const
   cFake = 'Aus dem Cache';
   cFakeFinding = '{"rule":"fake-rule","range":[0,0,0,4],"message":"' + cFake +
     '","severity":5,"confidence":2,"details":"","fixes":[],"related":[],"path":[]}';
-  /// <summary>Untergeschobener Befund einer projektweiten Regel (Rules.Scopes).</summary>
+  /// <summary>Untergeschobener Befund einer projektweiten Regel (Rules.Internals.Scopes).</summary>
   cFakeProjectFinding = '{"rule":"unused-public-member","range":[0,0,0,4],"message":"' + cFake +
     '","severity":4,"confidence":2,"details":"","fixes":[],"related":[],"path":[]}';
   /// <summary>Untergeschobener Befund einer projektweiten Regel, die keine fremden Rümpfe liest; %s: weitere

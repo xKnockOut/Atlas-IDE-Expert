@@ -51,7 +51,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Rules.Builtin.General,
+  Rules.Internals.Builtin.General,
   Rules.Internals.Builtin.Exceptions,
   Rules.Internals.Builtin.Exceptions.CatchAllWithoutRaise,
   Rules.Internals.Builtin.Concurrency.ThreadExecute,

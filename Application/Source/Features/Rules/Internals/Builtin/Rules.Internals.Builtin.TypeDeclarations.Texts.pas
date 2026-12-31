@@ -1,5 +1,5 @@
 ﻿/// <summary>Texte der Regeln zu Typdeklarationen in beiden Sprachen (#1458).</summary>
-/// <remarks>Eigene Unit, damit Rules.Builtin.TypeDeclarations unter der Grenze von metric-unit-length bleibt.
+/// <remarks>Eigene Unit, damit Rules.Internals.Builtin.TypeDeclarations unter der Grenze von metric-unit-length bleibt.
 /// </remarks>
 unit Rules.Internals.Builtin.TypeDeclarations.Texts;
 
@@ -11,7 +11,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Texte von Rules.Builtin.TypeDeclarations in beiden Sprachen (#1458).</summary>
+  /// <summary>Texte von Rules.Internals.Builtin.TypeDeclarations in beiden Sprachen (#1458).</summary>
   TTypeDeclarationsText = (MessageTitle, PassAsVar, InsertSignature, MessageParam, MessageNumber, MessageHandled,
     InterfaceTitle, RecordKind, EnumKind, ClassKind, NotInterface, AlreadyListed, ClauseNotAllowed,
     PropertyRedeclared, NoFields, DirectiveNotAllowed, ImplementsTitle, ImplementsType, GetterRegister, GetterNot,
@@ -88,6 +88,6 @@ const
 implementation
 
 initialization
-  TAtlasTextTables.Add('Rules.Builtin.TypeDeclarations', cTexts);
+  TAtlasTextTables.Add('Rules.Internals.Builtin.TypeDeclarations', cTexts);
 
 end.

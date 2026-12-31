@@ -1,7 +1,7 @@
 ﻿unit Lsp.SettingsCommands.Tests;
 
 // Tests für die Prüfung der Einstellungen im Einstellungsdialog (#227); den Katalog der Regeln prüft
-// Rules.SettingsCatalog.Tests.
+// Rules.Internals.SettingsCatalog.Tests.
 
 interface
 

@@ -134,7 +134,7 @@ uses
   System.SysUtils,
   System.Math,
   Lsp.WorkspaceFolders,
-  Rules.LibrarySources,
+  Core.LibrarySources,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
   Core.Bootstrap;

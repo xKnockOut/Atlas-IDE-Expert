@@ -16,7 +16,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
-  Rules.CheckContext;
+  Rules.Contract.CheckContext;
 
 type
   TRuleCodeActionsProvider = class(TInterfacedObject, IRuleCodeActions)
@@ -61,9 +61,10 @@ implementation
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Checker,
-  Rules.CodeActions,
-  Rules.Prompt;
+  Rules.Internals.Checker,
+  Rules.Internals.CodeActions,
+  Rules.Internals.Prompt,
+  Rules.Internals.CheckContext;
 
 { TRuleCodeActionsProvider }
 

@@ -17,7 +17,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Core.ChangesCheck,
   Core.ChangesCheck.Run,
   Lsp.ChangesCheck,

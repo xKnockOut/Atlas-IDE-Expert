@@ -67,7 +67,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Recursion,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,

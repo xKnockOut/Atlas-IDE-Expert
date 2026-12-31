@@ -148,7 +148,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Rules.Profiles,
+  Rules.Internals.Profiles,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Severity.Contract;

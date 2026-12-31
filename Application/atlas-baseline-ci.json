@@ -110,7 +110,7 @@
       "reason": "Fehlalarm: FMethods hält Arrays (TArray.Create), keine Objekte (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Naming.pas",
+      "path": "Source/Features/Rules/Internals/Builtin/Rules.Internals.Builtin.Naming.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "10007ce2",
       "count": 1,

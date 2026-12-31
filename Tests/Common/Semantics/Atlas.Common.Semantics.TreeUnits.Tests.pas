@@ -60,7 +60,7 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.TreeUnits,

@@ -37,8 +37,8 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
-  Rules.Builtin,
-  Rules.CheckContext,
+  Rules.Internals.Builtin,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.RuleExample;
 

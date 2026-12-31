@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Output;
 
@@ -91,7 +91,8 @@ uses
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Findings.Baseline;
 
 {$SCOPEDENUMS ON}
 

@@ -23,7 +23,7 @@
 ///   danach (TInterfaceChanges.KeysOf), uses-Listen, Symbole des implementation-Teils ohne ihre Zeilen, was der Index
 ///   aus Rümpfen ableitet und an der Deklaration führt (Besitz der Parameter, Verweise von inline-Routinen),
 ///   Formular- und Include-Dateien. Solange er gleich ist, gelten auch die Befunde der projektweiten Regeln, die
-///   keine fremden Rümpfe lesen (Rules.Scopes).
+///   keine fremden Rümpfe lesen (Rules.Internals.Scopes).
 /// - Bibliotheks-Units (RTL, VCL, Bibliothekspfad) zählen mit ihrem ganzen Inhalt, weil sie sich selten ändern: im
 ///   Schlüssel jeder Unit, die sie direkt, über ihre Hülle oder über interface-uses der Bibliothek erreicht, und
 ///   zusammen in ProjectKey und DeclarationsKey. Unbenutzte zählen nicht: Der Server lädt den Rest der Bibliothek erst,

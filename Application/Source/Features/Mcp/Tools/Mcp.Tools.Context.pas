@@ -39,7 +39,6 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Coverage,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
   Atlas.Common.Semantics.OutputSource,

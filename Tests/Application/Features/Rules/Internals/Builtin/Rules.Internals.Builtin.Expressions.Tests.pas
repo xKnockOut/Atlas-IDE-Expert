@@ -91,7 +91,7 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Expressions,
   Rules.Internals.Builtin.Expressions.StringIndexBase,
   Rules.Internals.Builtin.Expressions.PosArgumentsSwapped,

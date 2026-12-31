@@ -61,6 +61,13 @@ type
     /// <summary>Zeigt der Editor AFinding durchgestrichen (veraltetes Symbol, #38; nicht platform, library oder
     /// experimental, #1018)?</summary>
     function StruckThrough(const AFinding: TRuleFinding): Boolean;
+    /// <summary>Erklärung zu ARuleId in der Sprache der Oberfläche (#1458), Zeilen mit #10; '' für eine unbekannte
+    /// Regel.</summary>
+    function Explanation(const ARuleId: string): string;
+    /// <summary>Katalog für die Einstellungsseite in der Sprache ALanguage ("de", "en"; sonst englisch) als
+    /// {"rules": [...], "globalFile", "version"}, AGlobalFile ist der Pfad der settings.json. Der Aufrufer übernimmt
+    /// das Objekt.</summary>
+    function SettingsJson(const ALanguage, AGlobalFile: string): TJSONObject;
   end;
 
   /// <summary>Regelkatalog zum Nachschlagen (search_atlas_docs, explain_compiler_message): alle eingebauten Regeln mit

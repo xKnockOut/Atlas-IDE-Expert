@@ -77,7 +77,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.BaselineReport,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Contract,

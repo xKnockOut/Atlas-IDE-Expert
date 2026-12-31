@@ -31,9 +31,9 @@ uses
   Atlas.Text.Uris,
   Atlas.Common.Localization.Texts,
   Rules.Contract,
-  Rules.Catalog,
-  Rules.Engine,
-  Rules.Profiles,
+  Rules.Internals.Catalog,
+  Rules.Internals.Engine,
+  Rules.Internals.Profiles,
   Atlas.Common.Severity.Contract;
 
 { TRuleDocsProvider }

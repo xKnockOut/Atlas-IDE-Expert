@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Atlas.Common.Documents.TextChanges,
   Rules.Internals.Builtin.Testing.Attributes,
   Atlas.Tests.RuleAssert,

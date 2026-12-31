@@ -38,15 +38,6 @@ type
 
   TIndexCoverageHints = set of TIndexCoverageHint;
 
-  /// <summary>Regel, die bei Lücken im Index schweigt oder nur teilweise prüft.</summary>
-  TIndexDependentRule = record
-    Id: string;
-    /// <summary>True: prüft nur teilweise (eingeschränkt); False: schweigt ganz.</summary>
-    Partial: Boolean;
-    /// <summary>Regel AId; APartial: prüft nur teilweise statt gar nicht.</summary>
-    class function Make(const AId: string; APartial: Boolean): TIndexDependentRule; static;
-  end;
-
   /// <summary>Eine Unit, die die Lücke einbindet.</summary>
   TIndexGapUser = record
     UnitName: string;
@@ -167,14 +158,6 @@ type
     destructor Destroy; override;
     function Run: TIndexCoverage;
   end;
-
-{ TIndexDependentRule }
-
-class function TIndexDependentRule.Make(const AId: string; APartial: Boolean): TIndexDependentRule;
-begin
-  Result.Id := AId;
-  Result.Partial := APartial;
-end;
 
 { TIndexGapUser }
 

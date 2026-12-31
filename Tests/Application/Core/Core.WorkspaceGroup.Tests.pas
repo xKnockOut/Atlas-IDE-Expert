@@ -44,7 +44,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Core.Bootstrap,
   Core.Workspace.Listings,
   Core.WorkspaceGroup,

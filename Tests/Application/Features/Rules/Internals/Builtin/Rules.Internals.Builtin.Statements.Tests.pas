@@ -227,7 +227,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Statements,
   Rules.Internals.Builtin.Statements.Loops,
   Rules.Internals.Builtin.Statements.Cases,

@@ -50,10 +50,10 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Builtin.Visibility,
   Rules.Internals.Builtin.PublicMembers,
-  Rules.Builtin.DeadCode,
+  Rules.Internals.Builtin.DeadCode,
   Rules.Internals.Trees;
 
 const

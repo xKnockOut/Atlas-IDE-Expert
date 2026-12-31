@@ -96,7 +96,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Common.Architecture.Adapters.GroupFiles,
   Rules.Internals.Builtin.Collections,
   Atlas.Tests.RuleAssert,

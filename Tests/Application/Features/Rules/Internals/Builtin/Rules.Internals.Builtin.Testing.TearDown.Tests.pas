@@ -40,7 +40,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Atlas.Common.Documents.TextChanges,
   Rules.Internals.Builtin.Testing.TearDown,
   Atlas.Tests.RuleAssert,

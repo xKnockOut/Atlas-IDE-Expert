@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Atlas.Common.Index.Contract,
   Shell.Composition.RuleGaps;
 
@@ -70,11 +70,12 @@ uses
   Atlas.Common.Compiler.RuleGapScan,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Lsp.Adapters.Commands,
   Lsp.RuleGaps,
   Shell.Composition.DfmPropertyRules,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Rules.Internals.CheckContext;
 
 const
   cRule = 'empty-except';

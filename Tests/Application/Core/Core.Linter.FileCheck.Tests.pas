@@ -8,7 +8,6 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.Contract,
   Core.Linter.FileCheck,
   Core.Linter.Host;
@@ -60,11 +59,14 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Checks.Memory,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.TempFolder,
   Atlas.Common.Severity.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes;
 
 /// <summary>Treffer der Regel ARuleId in Zeile ALine (ab 0).</summary>
 function FindingAt(const ARuleId: string; ALine: Integer): TRuleFinding;
@@ -105,7 +107,7 @@ begin
     function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
       const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
     begin
-      AScopes := TFindingScopes.FromTree(nil);
+      AScopes := TFindingScopeReader.FromTree(nil);
       Remember(ARelativePath, AProject, ASource);
       Result := [FindingAt('probe', 0)];
     end;
@@ -217,7 +219,7 @@ var
   mMarks: TArray<TBaselineMark>;
 begin
   mCheck := Default(TLinterFileCheck);
-  Assert.AreEqual(1, Integer(Length(mCheck.NewFindings('A.pas', 'unit A;', TFindingScopes.FromTree(nil),
+  Assert.AreEqual(1, Integer(Length(mCheck.NewFindings('A.pas', 'unit A;', TFindingScopeReader.FromTree(nil),
     [FindingAt('probe', 0)], mMarks))));
   Assert.AreEqual(0, Integer(Length(mMarks)));
 end;
@@ -235,7 +237,7 @@ begin
   mSource.Findings := [FindingAt('probe', 0)];
   mCheck := Default(TLinterFileCheck);
   mCheck.Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build([mSource]));
-  mNew := mCheck.NewFindings('A.pas', mSource.Text, TFindingScopes.FromTree(nil),
+  mNew := mCheck.NewFindings('A.pas', mSource.Text, TFindingScopeReader.FromTree(nil),
     [FindingAt('probe', 0), FindingAt('probe', 1)], mMarks);
   Assert.AreEqual(1, Integer(Length(mNew)));
   Assert.AreEqual(1, mNew[0].Range.StartPos.Line);

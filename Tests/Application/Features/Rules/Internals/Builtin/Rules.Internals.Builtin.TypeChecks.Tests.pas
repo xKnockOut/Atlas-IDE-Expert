@@ -143,7 +143,7 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.TypeChecks,
   Rules.Internals.Builtin.TypeChecks.Types,
   Rules.Internals.Builtin.TypeChecks.Hresult,

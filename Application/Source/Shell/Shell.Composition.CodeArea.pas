@@ -167,10 +167,9 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Lsp.Completion.Names,
-  Rules.Engine,
-  Rules.Builtin.DeadCode,
+  Shell.Composition.Rules,
   Atlas.Common.Pascal.UsesGroups,
   Shell.Composition.Workspaces,
   Core.Workspace.Jobs,
@@ -548,8 +547,7 @@ begin
       Result.UsesGroupStyle := TUsesGroups.StyleOf(mWorkspace.Configuration.Settings.UsesGroupStyle);
       Result.MaxLineLength := mWorkspace.Configuration.Settings.Formatting.MaxLineLength;
       // usesKeep und die Option keep von unused-uses (#1135): Regel, Abblenden und „uses aufräumen“ gleich.
-      Result.UsesKeep := TUnusedUsesRule.Keep(TRuleEngine.RuleOptions(cUnusedUsesRuleId,
-        mWorkspace.Configuration.Settings), mWorkspace.Configuration.Settings.UsesKeep);
+      Result.UsesKeep := TShellRules.Settings.UsesKeep(mWorkspace.Configuration.Settings);
       Result.Namespaces := mWorkspace.State.Namespaces;
       Result.IncludePaths := mWorkspace.State.IncludePaths;
     end;

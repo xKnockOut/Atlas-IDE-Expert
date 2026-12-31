@@ -77,7 +77,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Rules.DfmProperties.Settings;
+  Rules.Internals.DfmProperties.Settings;
 
 const
   cRoot = 'c:\Projekt';
