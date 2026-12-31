@@ -28,7 +28,7 @@
 ///   Stand.
 /// - Doppelklick öffnet die Unit bzw. springt zum uses-Eintrag; Strg+Doppelklick
 ///   auf eine Unit zeigt sie im Fenster „Unit-Beziehungen“ (#593) über
-///   OnUnitRelations, das die Zusammensetzung setzt.
+///   OnUnitRelations der Dienste.
 /// - ShowRanking (Befehl „Teuerste Units bei interface-Änderungen“, #554)
 ///   zeigt das Fenster auf „Zentrale Units“, sortiert nach „gesamt abhängig“
 ///   (RecompileCount des Uses-Graphen).
@@ -62,18 +62,17 @@ type
     ReadGrouping: TAtlasArchitectureGroupingRead;
     /// <summary>Feinheit nach settings.json schreiben; eine unlesbare Datei bleibt unangetastet.</summary>
     SaveResolution: TProc<Double>;
+    /// <summary>Strg+Doppelklick auf eine Unit (#593): zeigt ihre Beziehungen.</summary>
+    OnUnitRelations: TProc<string>;
   end;
 
   TAtlasIdeArchitecture = class
   private class var
     FState: TObject;
-  public class var
-    /// <summary>Strg+Doppelklick auf eine Unit (#593); setzt die Zusammensetzung des Plugins.</summary>
-    OnUnitRelations: TProc<string>;
   public
     /// <summary>Richtet den Dienst mit den Diensten AServices ein (ein früherer Stand wird freigegeben).</summary>
     class procedure Install(const AServices: TAtlasArchitectureServices); static;
-    /// <summary>Gibt Zustand und Fenster frei und löst den Rückruf OnUnitRelations.</summary>
+    /// <summary>Gibt Zustand und Fenster frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -187,13 +186,12 @@ begin
   FScope := TAtlasSettings.Current.ArchitectureScope;
   FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
   ReadGrouping;
-  TAtlasIdeArchitectureWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  TAtlasIdeArchitectureWindow.Prepare(
     procedure(AFrame: TAtlasArchitectureFrame)
     begin
       Wire(AFrame);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeArchitectureWindow.Prepare;
+    end);
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
   if TAtlasIdeArchitectureWindow.ExistingFrame <> nil then
   begin
@@ -208,7 +206,6 @@ begin
   // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
   Inc(FRequest);
   FreeAndNil(FJobs);
-  TAtlasIdeArchitectureWindow.OnFrame := nil;
   mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
   if mFrame <> nil then
   begin
@@ -249,9 +246,9 @@ begin
   AFrame.OnUnitRelations :=
     procedure(AFileName: string)
     begin
-      if Assigned(TAtlasIdeArchitecture.OnUnitRelations) then
+      if Assigned(FServices.OnUnitRelations) then
       begin
-        TAtlasIdeArchitecture.OnUnitRelations(AFileName);
+        FServices.OnUnitRelations(AFileName);
       end
       else
       begin
@@ -650,7 +647,6 @@ end;
 
 class procedure TAtlasIdeArchitecture.Uninstall;
 begin
-  OnUnitRelations := nil;
   FreeAndNil(FState);
   TAtlasIdeArchitectureWindow.Release;
 end;

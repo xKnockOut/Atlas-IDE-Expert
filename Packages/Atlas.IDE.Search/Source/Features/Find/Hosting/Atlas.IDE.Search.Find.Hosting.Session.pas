@@ -43,12 +43,10 @@ type
     ListedKey: string;
     // Zähler der Suche im Verlauf (#2289) zur letzten Suche; '' ohne begonnene Suche. Setzt TAtlasIdeSearchVcsHistory.
     HistoryCounter: string;
-    // Schreibt eine Zeile in die Meldungsansicht.
-    OnMessage: TProc<string>;
     Histories: TAtlasIdeSearchHistories;
     Files: TAtlasIdeSearchFilesState;
   public
-    /// <summary>Gibt AText über OnMessage aus, falls gesetzt.</summary>
+    /// <summary>Schreibt AText in die Meldungsansicht (TAtlasFindServices.Message).</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Meldung in der Leiste bis zur nächsten Suche.</summary>
     class procedure Notice(const AText: string); static;
@@ -90,10 +88,13 @@ uses
 { TAtlasIdeSearchSession }
 
 class procedure TAtlasIdeSearchSession.Say(const AText: string);
+var
+  mWriter: TProc<string>;
 begin
-  if Assigned(OnMessage) then
+  mWriter := FindMessageWriter();
+  if Assigned(mWriter) then
   begin
-    OnMessage(AText);
+    mWriter(AText);
   end;
 end;
 

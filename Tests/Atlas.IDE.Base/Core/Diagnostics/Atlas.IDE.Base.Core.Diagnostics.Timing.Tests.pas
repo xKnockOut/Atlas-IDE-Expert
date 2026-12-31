@@ -128,24 +128,27 @@ end;
 procedure TAtlasIdeDiagnosticModeTests.ToggleSwitchesQuickToggle;
 var
   mKey: string;
+  mHost: TAtlasDiagnosticModeHost;
+  mMode: TAtlasIdeDiagnosticMode;
 begin
   mKey := '';
-  TAtlasIdeDiagnosticMode.OnSwitch :=
+  mHost := Default(TAtlasDiagnosticModeHost);
+  mHost.Switch :=
     procedure(AKey: string)
     begin
       mKey := AKey;
     end;
+  mMode := TAtlasIdeDiagnosticMode.Create(nil, mHost);
   try
     TAtlasIdeDiagnosticMode.Toggle;
   finally
-    TAtlasIdeDiagnosticMode.OnSwitch := nil;
+    mMode.Free;
   end;
   Assert.AreEqual(TAtlasIdeDiagnosticMode.cToggleKey, mKey);
 end;
 
 procedure TAtlasIdeDiagnosticModeTests.ToggleWithoutShellDoesNothing;
 begin
-  TAtlasIdeDiagnosticMode.OnSwitch := nil;
   Assert.WillNotRaise(
     procedure
     begin

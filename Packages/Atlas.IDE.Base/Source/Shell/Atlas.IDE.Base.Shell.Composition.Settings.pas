@@ -34,7 +34,7 @@ uses
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Settings.Hosting.Options,
-  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.ToolsApi.Editor.Snippets,
   Atlas.IDE.Base.Core.Generate.Gallery,
@@ -146,7 +146,6 @@ begin
     begin
       ExecuteServerCommand(ACommand, ADone);
     end;
-  mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mHooks.IdeTemplateFolder := TAtlasIdeSnippets.IdeTemplateFolder;
   mHooks.SnippetFolder := TAtlasIdeSnippets.SnippetFolder;
@@ -166,6 +165,17 @@ begin
   end;
 end;
 
+/// <summary>Setzt den Weg zum Server und den Pfad seiner exe für die Optionsseiten; nil nimmt sie zurück.</summary>
+procedure UseServer(const ARun: TAtlasSettingsCommand; const APath: TFunc<string>);
+var
+  mServices: TAtlasSettingsServices;
+begin
+  mServices := TAtlasSettingsHost.Services;
+  mServices.RunServer := ARun;
+  mServices.ServerPath := APath;
+  TAtlasSettingsHost.Use(mServices);
+end;
+
 procedure RegisterSymbol;
 begin
   TAtlasIdeSymbol.Register(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.SymbolTitle,
@@ -182,7 +192,7 @@ begin
   TAtlasIdeSymbol.OnThemeChanged := ThemeChanged;
   InstallUiTheme;
   TAtlasIdeSettings.OnChanged := SettingsChanged;
-  TAtlasProjectSettings.Command := ProjectSettingsCommand;
+  UseServer(ProjectSettingsCommand, ServerPath);
   RegisterOptions;
 end;
 
@@ -195,7 +205,7 @@ end;
 procedure UnregisterOptions;
 begin
   TAtlasOptionsRegistration.Unregister;
-  TAtlasProjectSettings.Command := nil;
+  UseServer(nil, nil);
 end;
 
 end.

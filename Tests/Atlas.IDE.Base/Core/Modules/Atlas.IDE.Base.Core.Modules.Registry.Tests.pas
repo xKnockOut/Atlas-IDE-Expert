@@ -838,6 +838,7 @@ procedure TModuleRegistryTests.HooksGetModuleHandle;
 var
   mLog: TLog;
   mHooks: TLog;
+  mInstance: TAtlasModuleRegistry;
   mRegistry: IAtlasModuleRegistry;
 begin
   mLog := nil;
@@ -845,16 +846,15 @@ begin
   try
     mLog := TLog.Create;
     mHooks := TLog.Create;
-    TAtlasModuleRegistry.OnModuleOpened := HandleRecorder(mHooks, 'open');
-    TAtlasModuleRegistry.OnModuleClosing := HandleRecorder(mHooks, 'close');
-    mRegistry := TAtlasModuleRegistry.Create;
+    mInstance := TAtlasModuleRegistry.Create;
+    mRegistry := mInstance;
+    mInstance.OnModuleOpened := HandleRecorder(mHooks, 'open');
+    mInstance.OnModuleClosing := HandleRecorder(mHooks, 'close');
     mRegistry.RegisterModule(TFakeModule.Create(mLog, 'atlas.a', 'A', '2.0.0', 4711) as IAtlasModule);
     mRegistry.UnregisterModule('atlas.a');
     mRegistry.UnregisterModule('atlas.a');
     Assert.AreEqual('open:4711 close:4711', mHooks.Text, 'je einmal, das zweite Abmelden trifft kein Modul');
   finally
-    TAtlasModuleRegistry.OnModuleOpened := nil;
-    TAtlasModuleRegistry.OnModuleClosing := nil;
     mRegistry := nil;
     mHooks.Free;
     mLog.Free;

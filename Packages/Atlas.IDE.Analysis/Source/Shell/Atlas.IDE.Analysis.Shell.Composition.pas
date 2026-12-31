@@ -135,16 +135,14 @@ begin
   mServices.Protocol := TAtlasArchitectureProtocol.Create;
   mServices.ReadGrouping := ReadArchitectureGrouping;
   mServices.SaveResolution := SaveArchitectureResolution;
+  mServices.OnUnitRelations := ShowUnitRelationsOf;
   TAtlasIdeArchitecture.Install(mServices);
-  // Strg+Doppelklick in der Architekturkarte zeigt die Unit dort.
-  TAtlasIdeArchitecture.OnUnitRelations := ShowUnitRelationsOf;
   GArchitectureStarted := True;
 end;
 
 procedure StopArchitecture;
 begin
   GArchitectureStarted := False;
-  TAtlasIdeArchitecture.OnUnitRelations := nil;
   TAtlasIdeArchitecture.Uninstall;
 end;
 
@@ -175,15 +173,13 @@ var
   mProtocol: IAtlasHotspotsProtocol;
 begin
   mProtocol := TAtlasHotspotsProtocol.Create;
-  TAtlasIdeHotspots.Install(HotspotsRun, mProtocol);
-  TAtlasIdeHotspots.OnImpact := ShowImpactAtCursor;
+  TAtlasIdeHotspots.Install(HotspotsRun, mProtocol, ShowImpactAtCursor);
   GHotspotsStarted := True;
 end;
 
 procedure StopHotspots;
 begin
   GHotspotsStarted := False;
-  TAtlasIdeHotspots.OnImpact := nil;
   TAtlasIdeHotspots.Uninstall;
 end;
 

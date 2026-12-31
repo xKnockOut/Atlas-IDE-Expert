@@ -124,12 +124,13 @@ end;
 function FindServices: TAtlasFindServices;
 begin
   Result := SearchFindServices(ValueAnswer, FindCommand);
+  Result.Message := Warn;
 end;
 
 procedure StartSearch;
 begin
   UseFindServices(FindServices);
-  TAtlasIdeSearch.Install(Warn);
+  TAtlasIdeSearch.Install;
   GSearchStarted := True;
 end;
 

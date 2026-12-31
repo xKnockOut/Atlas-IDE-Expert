@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
   Atlas.IDE.Base.Settings.Hosting.ServerTool,
+  Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Settings.Hosting.Texts;
 
 /// <summary>Aufrufe des Optionsdialogs.</summary>
@@ -101,11 +102,7 @@ begin
   Result.Path :=
     function: string
     begin
-      Result := '';
-      if Assigned(TAtlasIdeServerActions.ServerPath) then
-      begin
-        Result := TAtlasIdeServerActions.ServerPath();
-      end;
+      Result := TAtlasSettingsHost.ServerPath;
     end;
   Result.Run :=
     function(const AArguments: string; out AOutput: string): string

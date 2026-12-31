@@ -173,6 +173,11 @@ begin
       TAtlasIdeDiagnosticMode.Toggle;
     end);
   Result := Default(TAtlasDiagnosticModeHost);
+  Result.Switch :=
+    procedure(AKey: string)
+    begin
+      TAtlasIdeQuickToggles.Switch(AKey);
+    end;
   Result.RebindKey :=
     procedure(AKey: Word; APriority: Boolean; const AWhat: string)
     begin
@@ -204,18 +209,13 @@ begin
   FreeAndNil(DiagnosticModeGate);
 end;
 
-/// <summary>Zugänge für Fehlerbericht und Diagnosemodus setzen.</summary>
+/// <summary>Zugang für den Fehlerbericht setzen.</summary>
 procedure ProvideAccess;
 begin
   TAtlasIdeBugReport.Experimental :=
     function: TArray<string>
     begin
       Result := TAtlasIdeSettings.ActiveExperimental;
-    end;
-  TAtlasIdeDiagnosticMode.OnSwitch :=
-    procedure(AKey: string)
-    begin
-      TAtlasIdeQuickToggles.Switch(AKey);
     end;
 end;
 
@@ -224,7 +224,6 @@ initialization
 
 finalization
   ReleaseDiagnosticModeHost;
-  TAtlasIdeDiagnosticMode.OnSwitch := nil;
   TAtlasIdeBugReport.Experimental := nil;
 
 end.

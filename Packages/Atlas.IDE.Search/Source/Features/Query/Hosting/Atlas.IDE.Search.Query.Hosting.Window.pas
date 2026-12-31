@@ -18,9 +18,6 @@ uses
 
 type
   TAtlasIdeCodeQueryWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeCodeQuery.</summary>
-    OnFrame: TProc<TAtlasCodeQueryFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasCodeQueryFrame; static;
@@ -33,8 +30,8 @@ type
     /// <summary>Gibt dem Inhalt und dem Symbol des Fensters das aktuelle Thema.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
+    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasCodeQueryFrame>); static;
     /// <summary>Gibt das Fenster frei und vergisst OnFrame.</summary>
     class procedure Release; static;
   end;
@@ -77,6 +74,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
+  OnFrame: TProc<TAtlasCodeQueryFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -115,9 +114,9 @@ begin
   mFrame := TAtlasCodeQueryFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeCodeQueryWindow.OnFrame) then
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeCodeQueryWindow.OnFrame(mFrame);
+    OnFrame(mFrame);
   end;
 end;
 
@@ -215,8 +214,9 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeCodeQueryWindow.Prepare;
+class procedure TAtlasIdeCodeQueryWindow.Prepare(const AOnFrame: TProc<TAtlasCodeQueryFrame>);
 begin
+  OnFrame := AOnFrame;
   EnsureHost;
 end;
 

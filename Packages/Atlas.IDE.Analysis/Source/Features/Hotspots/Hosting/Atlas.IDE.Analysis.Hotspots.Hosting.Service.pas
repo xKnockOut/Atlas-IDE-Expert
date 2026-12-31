@@ -20,8 +20,8 @@
 ///   schreibt HTML, Markdown oder JSON nach der Endung, auf der Ebene des
 ///   Fensters.
 /// - Doppelklick springt zur Methode bzw. Unit; „Auswirkungen anzeigen“ setzt
-///   den Cursor auf den Namen der Methode und ruft OnImpact (#1120), das die
-///   Zusammensetzung setzt.
+///   den Cursor auf den Namen der Methode und ruft AOnImpact aus Install
+///   (#1120).
 /// - hotspots.enabled aus schließt das Fenster.
 /// Den Server erreicht der Dienst über ARun (Install), damit er die
 /// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
@@ -42,13 +42,12 @@ type
   TAtlasIdeHotspots = class
   private class var
     FState: TObject;
-  public class var
-    /// <summary>„Auswirkungen anzeigen“ für das Symbol am Cursor (#1120); setzt die Zusammensetzung.</summary>
-    OnImpact: TProc;
   public
-    /// <summary>AProtocol: Argumente und Antworten der Befehle (stellt die Shell bereit).</summary>
-    class procedure Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol); static;
-    /// <summary>Gibt Zustand und Fenster frei und löst den Rückruf OnImpact.</summary>
+    /// <summary>AProtocol: Argumente und Antworten der Befehle (stellt die Shell bereit). AOnImpact: „Auswirkungen
+    /// anzeigen“ für das Symbol am Cursor (#1120).</summary>
+    class procedure Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+      const AOnImpact: TProc); static;
+    /// <summary>Gibt Zustand und Fenster frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange hotspots.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -99,6 +98,7 @@ type
   private
     FRun: TAtlasHotspotsRun;
     FProtocol: IAtlasHotspotsProtocol;
+    FOnImpact: TProc;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
     /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
@@ -119,7 +119,8 @@ type
     function SettingsChanged: Boolean;
     procedure Impact(const AFileName: string; ALine: Integer; const AMethod: string);
   public
-    constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
+    constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+      const AOnImpact: TProc);
     destructor Destroy; override;
     /// <summary>„Neu berechnen“.</summary>
     procedure Refresh;
@@ -136,24 +137,25 @@ end;
 
 { THotspotsState }
 
-constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
+constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+  const AOnImpact: TProc);
 begin
   inherited Create;
   FRun := ARun;
   FProtocol := AProtocol;
+  FOnImpact := AOnImpact;
   FMonths := TAtlasSettings.Current.HotspotsMonths;
   FMinCommits := TAtlasSettings.Current.HotspotsCouplingMinCommits;
   FPoll := TTimer.Create(nil);
   FPoll.Enabled := False;
   FPoll.Interval := cPollMs;
   FPoll.OnTimer := PollTimer;
-  TAtlasIdeHotspotsWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  TAtlasIdeHotspotsWindow.Prepare(
     procedure(AFrame: TAtlasHotspotsFrame)
     begin
       Wire(AFrame);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeHotspotsWindow.Prepare;
+    end);
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
   if TAtlasIdeHotspotsWindow.ExistingFrame <> nil then
   begin
@@ -168,7 +170,6 @@ begin
   // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
   Inc(FRequest);
   FPoll.Free;
-  TAtlasIdeHotspotsWindow.OnFrame := nil;
   mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
   if mFrame <> nil then
   begin
@@ -338,7 +339,7 @@ var
   mView: IOTAEditView;
   mLine, mColumn: Integer;
 begin
-  if not Assigned(TAtlasIdeHotspots.OnImpact) then
+  if not Assigned(FOnImpact) then
   begin
     Exit;
   end;
@@ -359,7 +360,7 @@ begin
     Exit;
   end;
   TAtlasIdeNavigation.GoToPosition(mLine, mColumn);
-  TAtlasIdeHotspots.OnImpact();
+  FOnImpact();
 end;
 
 procedure THotspotsState.Refresh;
@@ -460,15 +461,15 @@ end;
 
 { TAtlasIdeHotspots }
 
-class procedure TAtlasIdeHotspots.Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
+class procedure TAtlasIdeHotspots.Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+  const AOnImpact: TProc);
 begin
   FreeAndNil(FState);
-  FState := THotspotsState.Create(ARun, AProtocol);
+  FState := THotspotsState.Create(ARun, AProtocol, AOnImpact);
 end;
 
 class procedure TAtlasIdeHotspots.Uninstall;
 begin
-  OnImpact := nil;
   FreeAndNil(FState);
   TAtlasIdeHotspotsWindow.Release;
 end;
