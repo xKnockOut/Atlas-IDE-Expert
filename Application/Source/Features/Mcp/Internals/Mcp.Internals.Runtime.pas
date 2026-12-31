@@ -81,6 +81,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
+  Atlas.Common.Architecture.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
