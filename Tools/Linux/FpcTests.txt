@@ -2328,6 +2328,8 @@ Atlas.IDE.Build.ProjectOptionSearch.Providers.View.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
 Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
+Atlas.IDE.Build.PathEditor.Providers.Folders.Tests
+Atlas.IDE.Build.PathEditor.Providers.Levels.Tests
 Atlas.IDE.Build.UnitSources.Providers.View.Tests
 Atlas.IDE.Build.UnitSources.Hosting.Texts.Tests
 Atlas.IDE.Build.ConditionalSymbols.Providers.View.Tests
