@@ -16,8 +16,8 @@ type
     /// <summary>Stand aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt; AFileName ist in
     /// jedem Fall seine Datei.</summary>
     class function Read(const AFileName: string): TAtlasLeakHistory; static;
-    /// <summary>Schreibt AHistory in seine Datei (FileName) und legt den Ordner an; ohne Dateiname oder Schreibrecht geschieht
-    /// nichts.</summary>
+    /// <summary>Schreibt AHistory in seine Datei (FileName) und legt den Ordner an; ohne Dateiname oder
+    /// Schreibrecht geschieht nichts.</summary>
     class procedure Write(const AHistory: TAtlasLeakHistory); static;
   end;
 

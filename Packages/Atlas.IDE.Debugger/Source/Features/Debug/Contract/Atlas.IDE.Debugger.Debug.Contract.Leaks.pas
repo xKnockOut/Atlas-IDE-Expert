@@ -133,7 +133,8 @@ type
     /// <summary>Stand des letzten Laufs aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt.
     /// </summary>
     function ReadHistory(const AFileName: string): TAtlasLeakHistory;
-    /// <summary>Schreibt den Stand in seine Datei (FileName); ohne Dateiname oder Schreibrecht geschieht nichts.</summary>
+    /// <summary>Schreibt den Stand in seine Datei (FileName); ohne Dateiname oder Schreibrecht geschieht nichts.
+    /// </summary>
     procedure WriteHistory(const AHistory: TAtlasLeakHistory);
   end;
 

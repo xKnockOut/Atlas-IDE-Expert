@@ -267,8 +267,8 @@ begin
   FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
     TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksSearching));
   if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(FScope,
-    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FCaptureProject, FCapture.Text), cTimeoutMs,
-    mDone) then
+    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FCaptureProject, FCapture.Text),
+    cTimeoutMs, mDone) then
   begin
     FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
       TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksNoServer));

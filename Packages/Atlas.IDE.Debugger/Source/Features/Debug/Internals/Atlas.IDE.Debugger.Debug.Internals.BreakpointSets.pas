@@ -45,8 +45,8 @@ type
     class function ValidName(const AName: string): Boolean; static;
     /// <summary>Satz als JSON-Text; Dateien relativ zu AProjectFolder.</summary>
     class function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string; static;
-    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen brauchbaren (ValidName) nennt. False bei anderem Format oder
-    /// kaputtem JSON.</summary>
+    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen brauchbaren (ValidName) nennt.
+    /// False bei anderem Format oder kaputtem JSON.</summary>
     class function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
       static;
     /// <summary>Eintrag für einen Haltepunkt an ALine (0-basiert) im Text AText.</summary>

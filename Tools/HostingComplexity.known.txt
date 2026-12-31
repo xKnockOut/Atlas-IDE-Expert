@@ -49,7 +49,6 @@ Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame TAtlasDebugLogpointValuesFr
 Atlas.IDE.Debugger.Debug.Hosting.ObjectMarks TAtlasIdeDebugObjectMarks.MarkExpression 11
 Atlas.IDE.Debugger.Debug.Hosting.Restart TAtlasIdeDebugRestart.Tick 11
 Atlas.IDE.Debugger.Debug.Hosting.StopColumn TAtlasIdeDebugStopColumn.PaintGutter 11
-Atlas.IDE.Debugger.Debug.Hosting.Trace TAtlasIdeDebugTrace.FindAction 11
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable TAtlasIdeDebugUnavailable.Describe 12
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts KeyAction 11
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts TAtlasVariablesRowActions.Run 12

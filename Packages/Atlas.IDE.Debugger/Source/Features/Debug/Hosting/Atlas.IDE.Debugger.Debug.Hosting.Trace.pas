@@ -119,6 +119,18 @@ begin
   RunOriginal;
 end;
 
+type
+  /// <summary>Taste mit Zusatztasten.</summary>
+  TActionKey = record
+    Key: Word;
+    Shift: TShiftState;
+  end;
+
+const
+  /// <summary>Übliche Tasten der Aktionen; Ersatz, wenn keine Aktion den Namen aus cActionNames trägt.</summary>
+  cActionKeys: array[TAtlasTraceKind] of TActionKey = ((Key: VK_F7; Shift: []), (Key: VK_F7; Shift: [ssShift]),
+    (Key: VK_F8; Shift: []), (Key: VK_F8; Shift: [ssShift]), (Key: VK_F4; Shift: []));
+
 { TAtlasIdeDebugTrace }
 
 class function TAtlasIdeDebugTrace.FindAction(AKind: TAtlasTraceKind): TContainedAction;
@@ -142,18 +154,7 @@ begin
     end;
   end;
   // Ersatz: die Aktion mit dem üblichen Tastenkürzel.
-  case AKind of
-    TAtlasTraceKind.TraceToSource:
-      mShortCut := ShortCut(VK_F7, [ssShift]);
-    TAtlasTraceKind.StepOver:
-      mShortCut := ShortCut(VK_F8, []);
-    TAtlasTraceKind.RunUntilReturn:
-      mShortCut := ShortCut(VK_F8, [ssShift]);
-    TAtlasTraceKind.RunToCursor:
-      mShortCut := ShortCut(VK_F4, []);
-  else
-    mShortCut := ShortCut(VK_F7, []);
-  end;
+  mShortCut := ShortCut(cActionKeys[AKind].Key, cActionKeys[AKind].Shift);
   for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
   begin
     mAction := mServices.ActionList.Actions[mIndex];
