@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus,
   Atlas.IDE.Tracker.Issues.Internals.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Internals.IssueQueries,
-  Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch;
+  Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors;
 
 type
   /// <summary>Dienste für andere Module; lösen sich mit Detach von der Sitzung.</summary>

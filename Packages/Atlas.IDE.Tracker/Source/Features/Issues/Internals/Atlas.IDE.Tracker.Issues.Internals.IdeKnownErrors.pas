@@ -17,7 +17,7 @@
 ///   Leiste zeigt den Knopf dann nicht; Wieder öffnen kommt ohne Kommentar aus.
 /// Ohne issues.debugKnownErrors antwortet Lookup mit Off. Hauptthread.
 /// Protokoll ohne Kennung, Titel oder Meldung.</remarks>
-unit Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch;
+unit Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors;
 
 interface
 

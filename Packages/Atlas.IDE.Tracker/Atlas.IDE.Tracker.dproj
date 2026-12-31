@@ -529,7 +529,7 @@
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeIssueQueries.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssuesStatus.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CurrentIssue.pas"/>
-        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch.pas"/>
+        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueWork.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueHandoff.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueQueries.pas"/>
@@ -558,7 +558,7 @@
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.MergeRisksLink.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
-        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch.pas"/>
+        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteAssist.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Parts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Services.pas"/>

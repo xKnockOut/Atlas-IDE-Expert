@@ -17,7 +17,7 @@
 ///   einmal (Rücktaste und neu getippt) braucht kein Netz.
 /// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung
 ///   oder Adresse.</remarks>
-unit Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch;
+unit Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch;
 
 interface
 

@@ -1,4 +1,4 @@
-﻿/// <summary>Vertrag der laufenden Prüfungen auf der Seite Issue-Tracker: im Hintergrund, mit gemerktem Ergebnis.</summary>
+﻿/// <summary>Vertrag der Prüfungen auf der Seite Issue-Tracker: im Hintergrund, mit gemerktem Ergebnis.</summary>
 /// <remarks>
 /// „Verbindung prüfen“ (#1260), „Testen“ einer Abfrage (#1263) und „Werte vom Tracker laden“ (#1266). Regeln und Texte
 /// dazu hat IAtlasTrackerSettingsPlan.</remarks>

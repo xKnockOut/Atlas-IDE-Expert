@@ -11,16 +11,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 type
   /// <summary>Tracker des aktiven Projekts; False ohne.</summary>
   TAtlasMentionTargetHook = reference to function(out ATarget: TAtlasTrackerTarget): Boolean;
-
-  /// <summary>Transport zu ATarget mit dem Token aus dem Anmeldespeicher; nil ohne. Läuft im Hintergrund.</summary>
-  TAtlasMentionTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
 
   /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False = nicht gestartet.</summary>
   TAtlasMentionRunHook = reference to function(const AWork, ADone: TProc): Boolean;
@@ -45,7 +41,7 @@ type
     /// <summary>Anbieter zum Namen.</summary>
     Provider: TFunc<string, IAtlasTrackerProvider>;
     /// <summary>Transport mit Token (im Hintergrund).</summary>
-    Transport: TAtlasMentionTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Datei des aktiven Projekts; '' ohne.</summary>
     Project: TFunc<string>;
     /// <summary>Ist die Leiste für die Unit dieses Projekts ausgeblendet?</summary>
@@ -111,7 +107,7 @@ type
     /// <summary>Anbieter zum Namen.</summary>
     Provider: TFunc<string, IAtlasTrackerProvider>;
     /// <summary>Transport mit Token (im Hintergrund).</summary>
-    Transport: TAtlasMentionTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasMentionRunHook;
     /// <summary>Der Hinweis im vordersten Editor hat sich geändert: neu zeichnen.</summary>

@@ -25,6 +25,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Internals.TimeStore,
@@ -33,13 +34,10 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow;
 
 type
-  /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasIdeTimeProvider = reference to function(const AName: string): IAtlasTrackerProvider;
-
   TAtlasIdeTimeBooking = class(TInterfacedObject)
   private
     FSync: TAtlasIdeTrackerSync;
-    FProvider: TAtlasIdeTimeProvider;
+    FProvider: TAtlasTrackerProviderHook;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
     FRights: IAtlasTrackerRights;
     FReport: TProc<string>;
@@ -66,7 +64,7 @@ type
     /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
     /// sein); AReport: Zeile in die Meldungsansicht; AStore: Ablage (gehört dem Aufrufer); ASettled: nach jedem
     /// Abziehen (Statusfeld nachführen).</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
       const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore;
       const ASettled: TProc);
     /// <summary>issues.timeTracking an?</summary>
@@ -79,8 +77,6 @@ type
     procedure Suggest(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
     /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog sperren bzw. freigeben.</summary>
     procedure RightsChanged;
-    /// <summary>Tracker, auf dem AIssue liegt.</summary>
-    class function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget; static;
     /// <summary>Lädt den Reiter „Diese Woche“ mit den eigenen Buchungen bei ATarget; nil mit issues.timeWeek aus, ohne
     /// Server oder wenn der Anbieter keine Buchungen liest.</summary>
     function WeekHandler(const ATarget: TAtlasTrackerTarget): TAtlasTimeWeekOpen;
@@ -199,7 +195,7 @@ end;
 
 { TAtlasIdeTimeBooking }
 
-constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
   const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
 begin
   inherited Create;
@@ -214,11 +210,6 @@ end;
 class function TAtlasIdeTimeBooking.Active: Boolean;
 begin
   Result := TAtlasTrackerIssuesSettings.Current.IssuesTimeTracking;
-end;
-
-class function TAtlasIdeTimeBooking.TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
-begin
-  Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
 end;
 
 function TAtlasIdeTimeBooking.BookHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;

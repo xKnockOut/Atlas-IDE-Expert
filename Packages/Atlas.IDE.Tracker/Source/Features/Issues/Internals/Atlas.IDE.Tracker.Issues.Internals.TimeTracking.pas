@@ -27,6 +27,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -53,9 +54,6 @@ type
 
   /// <summary>Zeit fürs Statusfeld geändert.</summary>
   TAtlasIdeTimeChanged = reference to procedure(const AField: TAtlasIdeTimeField);
-  /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasIdeTimeProvider = Atlas.IDE.Tracker.Issues.Internals.TimeBooking.TAtlasIdeTimeProvider;
-
   TAtlasIdeTrackerTime = class(TInterfacedObject)
   public const
     cTickMs = 5000;
@@ -95,7 +93,7 @@ type
   public
     /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
     /// sein); AReport: Zeile in die Meldungsansicht; APath: time.json.</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
       const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
     destructor Destroy; override;
     /// <summary>Takt anmelden.</summary>
@@ -146,7 +144,7 @@ type
 
 { TAtlasIdeTrackerTime }
 
-constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
   const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
 var
   mOwner: TAtlasIdeTrackerTime;
@@ -377,7 +375,7 @@ begin
         FBooking.Offer(FClock.Issue, '', '', '');
       end;
     TTimeMenu.Open:
-      ShowOpen(TAtlasIdeTimeBooking.TargetOf(FClock.Issue));
+      ShowOpen(TAtlasTimePlan.TargetOf(FClock.Issue));
   end;
 end;
 

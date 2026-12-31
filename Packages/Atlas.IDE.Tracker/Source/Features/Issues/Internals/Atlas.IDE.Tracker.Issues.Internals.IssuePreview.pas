@@ -63,13 +63,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
-  TAtlasIssuePreviewCredentialsHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): Boolean;
-
   TAtlasIssuePreviewHooks = record
     Provider: TAtlasTrackerProviderHook;
     Transport: TAtlasTrackerTransportHook;
-    Credentials: TAtlasIssuePreviewCredentialsHook;
+    Credentials: TAtlasTrackerCredentialsHook;
     /// <summary>„Beginnen“ wie in „Meine Issues“, im Projekt mit dem Tracker des Issues.</summary>
     Start: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
     /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem

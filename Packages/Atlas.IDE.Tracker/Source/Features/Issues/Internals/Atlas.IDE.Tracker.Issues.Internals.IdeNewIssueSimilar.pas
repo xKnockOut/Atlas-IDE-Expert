@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch,
+  Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch,
   Atlas.IDE.Tracker.Issues.Internals.NewIssueSimilar,
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan;
 

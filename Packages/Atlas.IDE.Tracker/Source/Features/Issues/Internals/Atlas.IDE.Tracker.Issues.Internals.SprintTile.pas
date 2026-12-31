@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
@@ -43,16 +44,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
-  TAtlasSprintProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token.</summary>
-  TAtlasSprintTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>„Meine Issues“ auf AIssues beschränken, Beschriftung ACaption.</summary>
   TAtlasSprintFilterHook = reference to procedure(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
 
   TAtlasSprintHooks = record
-    Provider: TAtlasSprintProviderHook;
-    Transport: TAtlasSprintTransportHook;
+    Provider: TAtlasTrackerProviderHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Projekt des Bereichs „Meine Issues“; '' ohne.</summary>
     Project: TFunc<string>;
     /// <summary>Tracker dieses Projekts; Server '' ohne.</summary>

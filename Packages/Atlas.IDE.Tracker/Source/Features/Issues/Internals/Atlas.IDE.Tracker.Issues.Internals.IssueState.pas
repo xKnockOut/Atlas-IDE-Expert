@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Commands.Palette,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Internals.StatusState,
@@ -43,9 +44,9 @@ uses
 type
   TAtlasIdeIssueStateHooks = record
     /// <summary>Anbieter zum Namen; nil ohne.</summary>
-    Provider: TAtlasIdeTimeProvider;
+    Provider: TAtlasTrackerProviderHook;
     /// <summary>Transport mit dem Token aus dem Anmeldespeicher (Hintergrund); nil ohne Token.</summary>
-    Transport: TAtlasIdeTrackerTransport;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Zusatzfeld im Statusfeld setzen; Text '' entfernt es.</summary>
     Field: TAtlasIdeTimeStatus;
     /// <summary>Zeile in der Meldungsansicht.</summary>
@@ -342,7 +343,7 @@ var
   mOwner: TAtlasIdeIssueState;
   mProvider: IAtlasTrackerProvider;
   mTarget: TAtlasTrackerTarget;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mField: string;
   mRead: TAtlasIssueStateRead;
   mDone: TProc;

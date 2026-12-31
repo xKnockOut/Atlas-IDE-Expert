@@ -18,26 +18,22 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Internals.BoardPlan,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad;
 
 type
-  /// <summary>Tracker-Anbieter zum Namen ("github", "youtrack"); nil, wenn es ihn nicht gibt.</summary>
-  TAtlasTrackerVersionProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport für ATarget mit dem Token aus dem Anmeldespeicher; nil ohne Token.</summary>
-  TAtlasTrackerVersionTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>Tracker des Projekts der Ansicht; False ohne Projekt, ATarget.Server '' ohne Tracker.</summary>
   TAtlasTrackerVersionTargetHook = reference to function(out ATarget: TAtlasTrackerTarget): Boolean;
 
   /// <summary>Was die Abfrage vom Besitzer braucht; jedes Feld darf fehlen.</summary>
   TAtlasTrackerVersionQueryHooks = record
     /// <summary>Anbieter des Trackers.</summary>
-    Provider: TAtlasTrackerVersionProviderHook;
+    Provider: TAtlasTrackerProviderHook;
     /// <summary>Transport mit Token.</summary>
-    Transport: TAtlasTrackerVersionTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Projekt der Ansicht.</summary>
     Target: TAtlasTrackerVersionTargetHook;
     /// <summary>Zugriff auf die Versionen; nil = TAtlasTrackerVersionLoad.AccessOf.</summary>
