@@ -1,7 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen zum Typ des Ausdrucks als IAtlasExpressionTypeAnswers für den Editorteil
 /// bereit.</summary>
-/// <remarks>Rechnet Atlas.IDE.Editor.ExpressionType.Internals.Answer; die Composition reicht die Instanz beim Anmelden an
-/// Atlas.IDE.Editor.ExpressionType.Hosting.Command (#689).</remarks>
+/// <remarks>
+/// Rechnet Atlas.IDE.Editor.ExpressionType.Internals.Answer; die Composition reicht die Instanz beim Anmelden
+/// an Atlas.IDE.Editor.ExpressionType.Hosting.Command (#689).</remarks>
 unit Atlas.IDE.Editor.ExpressionType.Providers.Answer;
 
 interface

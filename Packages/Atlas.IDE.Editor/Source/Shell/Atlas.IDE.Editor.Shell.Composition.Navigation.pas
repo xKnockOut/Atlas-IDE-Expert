@@ -19,7 +19,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.JSON,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
@@ -126,7 +125,7 @@ begin
     // Der Befund steht im oberen Editor: ohne Datei, das Modul nimmt die des oberen Editors.
     TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('', AProblem));
   end
-  else if StartsStr(TAtlasHoverActionTags.cRelated, ATag) then
+  else if ATag.StartsWith(TAtlasHoverActionTags.cRelated) then
   begin
     GoToRelated(AProblem, ATag);
   end

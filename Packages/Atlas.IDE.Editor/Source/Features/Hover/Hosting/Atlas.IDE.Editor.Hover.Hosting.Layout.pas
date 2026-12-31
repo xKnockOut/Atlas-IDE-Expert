@@ -48,8 +48,7 @@ uses
   System.Types,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Editor.Hover.Hosting.Items,
-  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
-  Atlas.IDE.Editor.Hover.Contract;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
 
 type
   TAtlasHoverLayout = record
@@ -93,6 +92,7 @@ implementation
 uses
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Hover.Hosting.Texts,
+  Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Style.Color,

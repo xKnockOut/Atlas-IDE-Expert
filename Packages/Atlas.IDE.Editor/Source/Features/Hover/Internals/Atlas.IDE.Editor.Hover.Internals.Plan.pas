@@ -45,8 +45,8 @@ type
     /// <summary>Wert, auf den die Aktionen wirken: die gewählte Zeile ARow des aufgeklappten Werts (#895), sonst
     /// AValue. Ausstehende Zeilen und nicht ausgewertete Getter gelten als ausstehend.</summary>
     class function Subject(const AValue: TAtlasDebugValue; ARow: Integer): TAtlasDebugValue; static;
-    /// <summary>Kennung des aufzuklappenden Beispiels (#145): ohne Katalogeintrag (AId leer) die Regel, damit der Tooltip
-    /// sagt, dass der Katalog nichts zur Regel hat.</summary>
+    /// <summary>Kennung des aufzuklappenden Beispiels (#145): ohne Katalogeintrag (AId leer) die Regel, damit der
+    /// Tooltip sagt, dass der Katalog nichts zur Regel hat.</summary>
     class function ExampleId(const ARule, AId: string): string; static;
     /// <summary>Quelle für Strg+C.</summary>
     class function CopySource(AHasSelection: Boolean; AMemberCount: Integer): TAtlasHoverCopySource; static;
