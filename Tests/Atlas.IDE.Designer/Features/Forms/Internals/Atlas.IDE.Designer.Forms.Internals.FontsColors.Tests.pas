@@ -143,6 +143,7 @@ begin
   Assert.AreEqual(14, Integer(Length(mPlan)));
   Assert.AreEqual('Segoe UI', mPlan[0].Font.Name);
   Assert.AreEqual(8, mPlan[0].Font.Size, 'Größe behalten');
+  Assert.IsTrue(mPlan[0].Parts = [TAtlasFontPart.Name], 'nur der Name wird gesetzt');
   Assert.IsFalse(mPlan[0].ToParent, 'Segoe UI 8 ist nicht die Schrift des Parents');
 end;
 

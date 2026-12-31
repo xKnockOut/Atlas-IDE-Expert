@@ -43,6 +43,10 @@ type
     procedure UmlautsFromSetting;
     [Test]
     procedure RenamePairs;
+    [Test]
+    procedure PlacesSkipMultilineStrings;
+    [Test]
+    procedure HandlerOfLongerNumberStays;
   end;
 
 implementation
@@ -259,6 +263,27 @@ begin
   Assert.AreEqual('btnOk', mPairs[0].OldName);
   Assert.AreEqual('Button1', mPairs[0].NewName);
   Assert.AreEqual('edtName', mPairs[1].OldName);
+end;
+
+procedure TAtlasNameSuggestTests.PlacesSkipMultilineStrings;
+const
+  cQuotes = '''''''';
+  cCode = 'sql := ' + cQuotes + #13#10 + '  Button1 it''s' + #13#10 + '  ' + cQuotes + ';' + #13#10 + 'Button1.Hide;';
+var
+  mPlaces: TArray<TAtlasNamePlace>;
+begin
+  mPlaces := NameSuggestLogic.Places(cCode, 'Button1');
+  Assert.AreEqual(1, Integer(Length(mPlaces)));
+  Assert.AreEqual(3, mPlaces[0].Line);
+  Assert.AreEqual(0, mPlaces[0].Character);
+end;
+
+procedure TAtlasNameSuggestTests.HandlerOfLongerNumberStays;
+begin
+  Assert.AreEqual('', NameSuggestLogic.HandlerName('Button10Click', 'Button1', 'btnSpeichern'),
+    'gehört zu Button10');
+  Assert.AreEqual('btnSpeichernClick', NameSuggestLogic.HandlerName('Button1Click', 'Button1', 'btnSpeichern'));
+  Assert.AreEqual('Button10', TAtlasNameSuggest.HandlerWord('Button10Click', 'Button1'));
 end;
 
 initialization

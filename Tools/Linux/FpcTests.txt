@@ -2855,6 +2855,10 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests
+Atlas.IDE.Designer.Forms.Hosting.LifeMark.Tests
+Atlas.IDE.Designer.Forms.Hosting.ExceptionFile.Tests
+Atlas.IDE.Designer.Forms.Hosting.Renames.Tests
+Atlas.IDE.Designer.Forms.Hosting.PaintUndo.Tests
 Atlas.IDE.Designer.Forms.Hosting.Created.Tests
 Atlas.IDE.Debugger.Debug.Internals.StopProgress.Tests
 Atlas.IDE.Debugger.Debug.Internals.Phases.Tests

@@ -46,7 +46,8 @@ uses
   Atlas.IDE.Designer.Forms.Contract.NameSuggest,
   Atlas.IDE.Designer.Forms.Internals.FormUnit,
   Atlas.IDE.Designer.Forms.Internals.Names,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PascalScan;
 
 type
   TNode = record
@@ -72,6 +73,7 @@ const
   cFrameIndent = 2;
   cCrLf = #13#10;
   cAssign = ' = ';
+  cUses = 'uses';
   /// <summary>Unbekannter Parent (vor der ersten Komponente); -1 ist das Formular selbst.</summary>
   cNoParent = -2;
   cPropLine = '%s%s = %s';
@@ -403,7 +405,7 @@ begin
   mUses := -1;
   for mIndex := 0 to Result.ImplementationLine - 1 do
   begin
-    if (mUses < 0) and (SameText(Result.Lines[mIndex].Trim, 'uses') or StartsText('uses ',
+    if (mUses < 0) and (SameText(Result.Lines[mIndex].Trim, cUses) or StartsText(cUses + ' ',
       Result.Lines[mIndex].Trim)) then
     begin
       mUses := mIndex;
@@ -462,23 +464,32 @@ begin
   end;
 end;
 
+/// <summary>Zeilen der ersten uses-Klausel ohne „uses“; was dahinter in derselben Zeile steht, als eigene Zeile.
+/// </summary>
 function UsesLines(const AUnit: TAtlasFormUnit): TArray<string>;
 var
   mIndex: Integer;
   mIn: Boolean;
+  mLine: string;
 begin
   Result := nil;
   mIn := False;
   for mIndex := 0 to AUnit.ImplementationLine - 1 do
   begin
-    if SameText(AUnit.Lines[mIndex].Trim, 'uses') then
+    mLine := AUnit.Lines[mIndex];
+    if not mIn and StartsText(cUses + ' ', mLine.Trim) then
+    begin
+      mIn := True;
+      mLine := '  ' + Copy(mLine.Trim, Length(cUses) + 1, MaxInt).Trim;
+    end;
+    if SameText(mLine.Trim, cUses) then
     begin
       mIn := True;
     end
     else if mIn then
     begin
-      Result := Result + [AUnit.Lines[mIndex]];
-      if EndsText(';', AUnit.Lines[mIndex].TrimRight) then
+      Result := Result + [mLine];
+      if EndsText(';', mLine.TrimRight) then
       begin
         Exit;
       end;
@@ -486,18 +497,10 @@ begin
   end;
 end;
 
+/// <summary>Steht AName in der uses-Klausel AUses, auch mit anderen Units in derselben Zeile?</summary>
 function HasUnit(const AUses: TArray<string>; const AName: string): Boolean;
-var
-  mLine: string;
 begin
-  for mLine in AUses do
-  begin
-    if SameText(mLine.Trim.TrimRight([',', ';']), AName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TPascalScan.FindWord(string.Join(#10, AUses), AName, 1) > 0;
 end;
 
 function FrameUnitText(const AOptions: TAtlasExtractOptions; const AUses, AFields, ADecls,
@@ -810,10 +813,22 @@ begin
   end;
 end;
 
+/// <summary>Deklaration in den Zeilen AFirst..ALast als ein Text; Fortsetzungen eine Ebene eingerückt.</summary>
+function DeclText(const AUnit: TAtlasFormUnit; AFirst, ALast: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := AUnit.Lines[AFirst];
+  for mIndex := AFirst + 1 to ALast do
+  begin
+    Result := Result + cCrLf + '      ' + AUnit.Lines[mIndex].Trim;
+  end;
+end;
+
 function UnitParts(const AUnit: TAtlasFormUnit; const AFormClass: string;
   const AMoved, AHandlers: TArray<string>): TUnitParts;
 var
-  mFirst, mLast, mIndex, mInsert: Integer;
+  mFirst, mLast, mIndex, mInsert, mEnd: Integer;
   mIsMethod: Boolean;
   mName: string;
 begin
@@ -837,8 +852,14 @@ begin
     end
     else if (mName <> '') and mIsMethod and (TAtlasDesignerNames.IndexOf(AHandlers, mName) >= 0) then
     begin
-      Result.Decls := [Result.FormUnit.Lines[mIndex]] + Result.Decls;
-      Delete(Result.FormUnit.Lines, mIndex, 1);
+      mEnd := Result.FormUnit.HeadEnd(mIndex);
+      Result.Decls := [DeclText(Result.FormUnit, mIndex, mEnd)] + Result.Decls;
+      Delete(Result.FormUnit.Lines, mIndex, mEnd - mIndex + 1);
+      // Das Feld des Frames steht weiter hinten: Platz mitnehmen.
+      if mIndex < mInsert then
+      begin
+        Dec(mInsert, mEnd - mIndex + 1);
+      end;
     end;
   end;
   Insert('%s', Result.FormUnit.Lines, mInsert);

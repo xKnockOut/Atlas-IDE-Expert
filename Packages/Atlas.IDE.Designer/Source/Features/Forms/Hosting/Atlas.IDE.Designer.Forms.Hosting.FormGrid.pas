@@ -22,6 +22,8 @@ type
   TAtlasIdeFormGrid = class(TAtlasIdeDesignerTool)
   private
     FSnapshot: TAtlasDesignerSnapshot;
+    /// <summary>Alle Steuerelemente im selben Parent, nicht nur die markierten: Jedes Setzen einer TabOrder verschiebt
+    /// auch die übrigen.</summary>
     FTabNames: TArray<string>;
     FTabOrders: TArray<Integer>;
     /// <summary>TabOrder nach dem Anordnen; nur wenn sie noch gilt, geht sie zurück.</summary>
@@ -68,7 +70,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.NearAlign,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
+  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
 function IsLabel(AControl: TControl): Boolean;
 begin
@@ -127,6 +130,22 @@ begin
   end;
 end;
 
+/// <summary>Fokussierbare Steuerelemente von ARoot im Parent AParent.</summary>
+function SiblingNames(ARoot: TComponent; AParent: TWinControl): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to AParent.ControlCount - 1 do
+  begin
+    if (AParent.Controls[mIndex] is TWinControl) and (AParent.Controls[mIndex].Owner = ARoot) and
+      (AParent.Controls[mIndex].Name <> '') then
+    begin
+      Result := Result + [AParent.Controls[mIndex].Name];
+    end;
+  end;
+end;
+
 { TAtlasIdeFormGrid }
 
 constructor TAtlasIdeFormGrid.Create(const AOnMessage: TProc<string>);
@@ -144,19 +163,20 @@ end;
 procedure TAtlasIdeFormGrid.SetTabOrders(ARoot: TComponent; const AControls: TArray<TControl>;
   const AOrder: TArray<Integer>);
 var
+  mNames: TArray<string>;
   mOrders: TArray<Integer>;
   mIndex, mOuter, mSwap: Integer;
   mFound: TComponent;
 begin
-  FTabNames := nil;
-  FTabOrders := nil;
+  FTabNames := SiblingNames(ARoot, AControls[0].Parent);
+  FTabOrders := TabsNow(ARoot);
+  mNames := nil;
   mOrders := nil;
   for mIndex in AOrder do
   begin
     if AControls[mIndex] is TWinControl then
     begin
-      FTabNames := FTabNames + [AControls[mIndex].Name];
-      FTabOrders := FTabOrders + [TWinControl(AControls[mIndex]).TabOrder];
+      mNames := mNames + [AControls[mIndex].Name];
       mOrders := mOrders + [TWinControl(AControls[mIndex]).TabOrder];
     end;
   end;
@@ -172,9 +192,9 @@ begin
       Dec(mIndex);
     end;
   end;
-  for mIndex := 0 to High(FTabNames) do
+  for mIndex := 0 to High(mNames) do
   begin
-    mFound := ARoot.FindComponent(FTabNames[mIndex]);
+    mFound := ARoot.FindComponent(mNames[mIndex]);
     if mFound is TWinControl then
     begin
       TWinControl(mFound).TabOrder := mOrders[mIndex];
@@ -229,8 +249,8 @@ var
   mIndex: Integer;
   mFound: TComponent;
 begin
-  // TabOrder rückwärts: Jeder Wert schiebt die anderen, also in umgekehrter Reihenfolge zurück.
-  for mIndex := High(FTabNames) downto 0 do
+  // Aufsteigend nach dem alten Wert: Was schon zurück ist, verschiebt das nächste Setzen nicht mehr.
+  for mIndex in TAtlasToolLogic.ContainerWrap.ByTabOrder(FTabOrders) do
   begin
     mFound := ARoot.FindComponent(FTabNames[mIndex]);
     if mFound is TWinControl then

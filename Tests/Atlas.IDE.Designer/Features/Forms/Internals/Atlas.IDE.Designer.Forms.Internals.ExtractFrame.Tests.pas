@@ -31,6 +31,10 @@ type
     procedure Errors;
     [Test]
     procedure SuggestNames;
+    [Test]
+    procedure WrappedDeclarationMovesWhole;
+    [Test]
+    procedure FormsUnitNotDoubled;
   end;
 
 implementation
@@ -296,6 +300,43 @@ begin
   Assert.AreEqual('frmAdresse', mInstance);
   Assert.IsTrue(ExtractFrameLogic.Suggest('kunde', mClass, mUnit, mInstance));
   Assert.AreEqual('TfrmKunde', mClass);
+end;
+
+procedure TAtlasExtractFrameTests.WrappedDeclarationMovesWhole;
+var
+  mUnit: string;
+  mResult: TAtlasExtractResult;
+begin
+  mUnit := cUnit.Replace('    procedure edtPlzChange(Sender: TObject);',
+    '    procedure edtPlzChange(Sender: TObject; AButton: TMouseButton;' + #13#10 + '      AShift: TShiftState);')
+    .Replace('TfrmKunden.edtPlzChange(Sender: TObject);', 'TfrmKunden.edtPlzChange(Sender: TObject;' + #13#10 +
+    '  AButton: TMouseButton; AShift: TShiftState);');
+  mResult := ExtractFrameLogic.Run(cDfm, mUnit, 'TfrmKunden', Options(['pnlAdresse'], True));
+  Assert.AreEqual('', mResult.Error);
+  Assert.IsFalse(mResult.FormUnit.Contains('AShift'), 'im Formular bleibt kein Rest der Deklaration');
+  Assert.IsTrue(mResult.FormUnit.Contains('    procedure FeldChange(Sender: TObject);' + #13#10 +
+    '    procedure btnOkClick(Sender: TObject);'));
+  Assert.IsTrue(mResult.FrameUnit.Contains('    procedure edtPlzChange(Sender: TObject; AButton: TMouseButton;' +
+    #13#10 + '      AShift: TShiftState);' + #13#10 + '  end;'));
+end;
+
+procedure TAtlasExtractFrameTests.FormsUnitNotDoubled;
+const
+  cUses = '  System.Classes,' + #13#10 + '  Vcl.Controls,' + #13#10 + '  Vcl.StdCtrls,' + #13#10 +
+    '  Vcl.ExtCtrls;';
+var
+  mResult: TAtlasExtractResult;
+begin
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit.Replace(cUses,
+    '  Winapi.Windows, System.Classes, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,' + #13#10 + '  Vcl.StdCtrls;'),
+    'TfrmKunden', Options(['pnlAdresse'], True));
+  Assert.IsTrue(mResult.FrameUnit.Contains('Vcl.Forms, Vcl.Dialogs,' + #13#10 + '  Vcl.StdCtrls;'),
+    'mehrere Units je Zeile, wie die IDE sie schreibt');
+  mResult := ExtractFrameLogic.Run(cDfm, cUnit.Replace('uses' + #13#10 + cUses, 'uses Forms, StdCtrls;'),
+    'TfrmKunden', Options(['pnlAdresse'], True));
+  Assert.IsTrue(mResult.FrameUnit.Contains('uses' + #13#10 + '  Forms, StdCtrls;' + #13#10 + #13#10),
+    'alles in der Zeile von uses');
+  Assert.IsFalse(mResult.FrameUnit.Contains('Vcl.Forms'));
 end;
 
 initialization

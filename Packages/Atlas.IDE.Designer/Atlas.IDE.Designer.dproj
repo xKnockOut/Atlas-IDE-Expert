@@ -179,6 +179,10 @@
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Gaps.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Gaps.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LifeMark.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ExceptionFile.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Renames.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.PaintUndo.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Created.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.MultiResize.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.MultiResize.pas"/>

@@ -48,6 +48,8 @@ type
     procedure PlanAmbiguousRenameRecreates;
     [Test]
     procedure DescribesMoveWithoutTop;
+    [Test]
+    procedure NamelessComponentsKeepTheForm;
   end;
 
 implementation
@@ -412,6 +414,24 @@ begin
     Lines(['object Form1: TForm1', '  object Button1: TButton', '    Left = 8', '  end', 'end']),
     Lines(['object Form1: TForm1', '  object Button1: TButton', '    Left = 16', '  end', 'end']), UndoTestWords),
     'fehlendes Top zählt als 0');
+end;
+
+procedure TAtlasDesignerUndoTests.NamelessComponentsKeepTheForm;
+var
+  mBase: string;
+  mPlan: TAtlasUndoPlan;
+begin
+  mBase := Lines(['object Form1: TForm1', '  Caption = ''Alt''', '  object TLabel', '    Caption = ''Eins''', '  end',
+    '  object TLabel', '    Caption = ''Zwei''', '  end', 'end']);
+  mPlan := TAtlasFormUndo.Plan(mBase.Replace('''Alt''', '''Neu'''), mBase);
+  Assert.AreEqual(1, Integer(Length(mPlan.Changes)), 'nur das Formular hat sich geändert');
+  Assert.AreEqual('', mPlan.Changes[0].Key);
+  Assert.AreEqual('Form1', mPlan.Changes[0].Name);
+  Assert.IsFalse(mPlan.Structural);
+  // Ohne Namen findet und löscht der Designer sie nicht: melden statt anfassen.
+  mPlan := TAtlasFormUndo.Plan(mBase, Lines(['object Form1: TForm1', '  Caption = ''Alt''', 'end']));
+  Assert.AreEqual(0, Integer(Length(mPlan.Deletes)));
+  Assert.AreEqual(2, Integer(Length(mPlan.Skipped)));
 end;
 
 initialization
