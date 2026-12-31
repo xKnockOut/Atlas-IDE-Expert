@@ -1,10 +1,10 @@
 ﻿/// <summary>Abschnitt des Moduls Versionsverwaltung im Optionsdialog: hält die Teile der Seite zusammen.</summary>
 /// <remarks>
 /// Abschnitt des Moduls Versionsverwaltung im Optionsdialog (#1891, #1905; die ganze Seite): Modulschalter
-/// vcs.enabled, Art, Programme, Zeitlimit und aktuelles Projekt, Tabellen Projekte und Server, Links, Branches,
-/// Externals und Git. Die Teile (Atlas.IDE.VersionControl.Shell.Settings*) entstehen mit dem Abschnitt, damit
-/// die IDE-Schicht ihre Haken vor Build setzen kann; ihre Steuerelemente gehören einem Besitzer, den Close freigibt
-/// (Regel 3).
+/// vcs.enabled, Art, Commits und Vergleich, Programme, Zeitlimit und aktuelles Projekt, Tabellen Projekte und Server,
+/// Links, Branches mit Externals und Git, Merge-Konflikte und Lokaler Verlauf. Die Teile
+/// (Atlas.IDE.VersionControl.Shell.Settings*) entstehen mit dem Abschnitt, damit die IDE-Schicht ihre Haken vor
+/// Build setzen kann; ihre Steuerelemente gehören einem Besitzer, den Close freigibt (Regel 3).
 /// Show mit dem Schlüssel vcs.projects und einem Ordner zeigt und prüft dessen Zeile in der Tabelle Server
 /// („Anmeldung am Server nötig – prüfen …“, #1287). Die Werte liegen in settings.json und bleiben beim Abschalten
 /// erhalten.</remarks>
@@ -19,9 +19,12 @@ uses
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.VersionControl.Shell.SettingsPart,
   Atlas.IDE.VersionControl.Shell.SettingsKind,
+  Atlas.IDE.VersionControl.Shell.SettingsCommits,
   Atlas.IDE.VersionControl.Shell.SettingsTools,
   Atlas.IDE.VersionControl.Shell.SettingsProject,
   Atlas.IDE.VersionControl.Shell.SettingsProjects,
+  Atlas.IDE.VersionControl.Shell.SettingsProjectAdd,
+  Atlas.IDE.VersionControl.Shell.SettingsServers,
   Atlas.IDE.VersionControl.Shell.SettingsBranch,
   Atlas.IDE.VersionControl.Shell.SettingsConflicts,
   Atlas.IDE.VersionControl.Shell.SettingsLocalHistory;
@@ -47,6 +50,8 @@ type
     FParts: TList<TAtlasVcsSettingsPart>;
     FOwner: TAtlasVcsSettingsOwner;
     FKind: TAtlasSettingsVcsPart;
+    /// <summary>Gruppen Commit-Nachricht, „Änderungen prüfen“, Commits aufteilen und Vergleich.</summary>
+    FCommits: TAtlasSettingsVcsCommitsPart;
     FTools: TAtlasSettingsVcsToolsPart;
     FProject: TAtlasSettingsVcsProjectPart;
     FProjects: TAtlasSettingsVcsProjectsPart;
@@ -95,6 +100,10 @@ type
 
 implementation
 
+uses
+  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
+  Atlas.IDE.VersionControl.Repository.Providers.SettingsTables;
+
 { TAtlasVcsSectionAlive }
 
 constructor TAtlasVcsSectionAlive.Create;
@@ -106,17 +115,21 @@ end;
 { TAtlasVcsSettingsSection }
 
 constructor TAtlasVcsSettingsSection.Create;
+var
+  mTables: IAtlasVcsSettingsTables;
 begin
   inherited Create;
   FAlive := TAtlasVcsSectionAlive.Create;
   FAliveRef := FAlive;
   FParts := TList<TAtlasVcsSettingsPart>.Create;
+  mTables := TAtlasVcsSettingsTables.Create;
   FKind := Add(TAtlasSettingsVcsPart.Create) as TAtlasSettingsVcsPart;
+  FCommits := Add(TAtlasSettingsVcsCommitsPart.Create) as TAtlasSettingsVcsCommitsPart;
   FTools := Add(TAtlasSettingsVcsToolsPart.Create) as TAtlasSettingsVcsToolsPart;
   FProject := Add(TAtlasSettingsVcsProjectPart.Create) as TAtlasSettingsVcsProjectPart;
-  FProjects := Add(TAtlasSettingsVcsProjectsPart.Create) as TAtlasSettingsVcsProjectsPart;
-  FProjectAdd := Add(TAtlasSettingsVcsProjectAddPart.Create) as TAtlasSettingsVcsProjectAddPart;
-  FServers := Add(TAtlasSettingsVcsServersPart.Create) as TAtlasSettingsVcsServersPart;
+  FProjects := Add(TAtlasSettingsVcsProjectsPart.Create(mTables)) as TAtlasSettingsVcsProjectsPart;
+  FProjectAdd := Add(TAtlasSettingsVcsProjectAddPart.Create(mTables)) as TAtlasSettingsVcsProjectAddPart;
+  FServers := Add(TAtlasSettingsVcsServersPart.Create(mTables)) as TAtlasSettingsVcsServersPart;
   FBranch := Add(TAtlasSettingsVcsBranchPart.Create) as TAtlasSettingsVcsBranchPart;
   FConflicts := Add(TAtlasSettingsVcsConflictsPart.Create) as TAtlasSettingsVcsConflictsPart;
   FLocalHistory := Add(TAtlasSettingsVcsLocalHistoryPart.Create) as TAtlasSettingsVcsLocalHistoryPart;
@@ -150,9 +163,10 @@ begin
   begin
     mPart.Attached(FOwner);
   end;
-  // Reihenfolge der Seite wie vor #1905: Art, Programme, Projekt, Tabellen, Links, Branches; danach Konflikte und
-  // lokaler Verlauf.
+  // Reihenfolge der Seite wie vor #1905: Art, Commits, Programme, Projekt, Tabellen, Links, Branches; danach
+  // Konflikte und lokaler Verlauf.
   FKind.Build;
+  FCommits.Build;
   FTools.Build;
   FProject.Build;
   FProjects.Build;

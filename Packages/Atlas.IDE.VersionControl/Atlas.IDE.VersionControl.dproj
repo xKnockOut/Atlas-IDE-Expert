@@ -127,7 +127,9 @@
         <DCCReference Include="Source\Features\Conflicts\Hosting\Atlas.IDE.VersionControl.Conflicts.Hosting.Markers.pas"/>
         <DCCReference Include="Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Service.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Contract.SettingsTables.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Providers.Engine.pas"/>
+        <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Providers.SettingsTables.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsParts.pas"/>
@@ -289,9 +291,12 @@
         <DCCReference Include="Source\Features\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsCommits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProject.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProjects.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProjectAdd.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsServers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
