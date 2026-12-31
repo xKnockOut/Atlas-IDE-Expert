@@ -1350,6 +1350,11 @@ begin
     Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'Lauf endet');
     Assert.AreEqual(1, mFixture.Check.Skipped);
     Assert.AreEqual('B.pas,C.pas', mFixture.Order.CommaText);
+    // Wieder lesbar mit demselben Stempel: Der nächste Lauf holt nur diese Datei nach.
+    mFixture.Locked := '';
+    mFixture.Check.Start(False);
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'zweiter Lauf endet');
+    Assert.AreEqual('B.pas,C.pas,A.pas', mFixture.Order.CommaText);
   finally
     mFixture.Free;
   end;

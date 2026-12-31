@@ -44,8 +44,8 @@ type
     procedure CollectDiagnosticsStatus(var AStatus: TServerStatus);
     /// <summary>Bericht über die Konfiguration der Arbeitsbereiche als JSON-Text.</summary>
     function ConfigurationReport: string;
-    /// <summary>Eintrag von AWorkspace darin; nur unter der Sperre der Arbeitsbereiche. Gehört dem Aufrufer.</summary>
-    function ConfigurationItem(AWorkspace: TCoreWorkspace): TJSONObject;
+    /// <summary>Füllt den Eintrag AItem darin für AWorkspace; nur unter der Sperre der Arbeitsbereiche.</summary>
+    procedure FillConfiguration(AItem: TJSONObject; AWorkspace: TCoreWorkspace);
     /// <summary>Befehl Fehlerbericht.</summary>
     function BugReport(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Diagnosepaket.</summary>
@@ -399,20 +399,19 @@ begin
   end;
 end;
 
-function TCoreStatusReports.ConfigurationItem(AWorkspace: TCoreWorkspace): TJSONObject;
+procedure TCoreStatusReports.FillConfiguration(AItem: TJSONObject; AWorkspace: TCoreWorkspace);
 var
   mChoice: TJSONObject;
   mStatus: TWorkspaceStatus;
 begin
-  Result := TJSONObject.Create;
-  Result.AddPair('root', AWorkspace.Root);
-  Result.AddPair('file', ExtractFileName(AWorkspace.Configuration.Files.Read));
-  Result.AddPair('fileContent', JsonOrText(AWorkspace.Configuration.Texts.Workspace));
-  Result.AddPair('effective', EffectiveSettings(AWorkspace.Configuration.Settings));
+  AItem.AddPair('root', AWorkspace.Root);
+  AItem.AddPair('file', ExtractFileName(AWorkspace.Configuration.Files.Read));
+  AItem.AddPair('fileContent', JsonOrText(AWorkspace.Configuration.Texts.Workspace));
+  AItem.AddPair('effective', EffectiveSettings(AWorkspace.Configuration.Settings));
   // Projektwahl (#46): geladen, gewählt, aktiv, ausgewählt; Vorrang atlas.json < selectBuild < IDE.
   mStatus := AWorkspace.IndexStatus;
   mChoice := TJSONObject.Create;
-  Result.AddPair('projectChoice', mChoice);
+  AItem.AddPair('projectChoice', mChoice);
   mChoice.AddPair('project', mStatus.Project);
   mChoice.AddPair('config', mStatus.Config);
   mChoice.AddPair('platform', mStatus.Platform);
@@ -437,10 +436,13 @@ begin
       procedure(const AWorkspaces: TArray<TCoreWorkspace>)
       var
         mWorkspace: TCoreWorkspace;
+        mItem: TJSONObject;
       begin
         for mWorkspace in AWorkspaces do
         begin
-          mItems.AddElement(ConfigurationItem(mWorkspace));
+          mItem := TJSONObject.Create;
+          mItems.AddElement(mItem);
+          FillConfiguration(mItem, mWorkspace);
         end;
       end);
     Result := mRoot.Format(2);

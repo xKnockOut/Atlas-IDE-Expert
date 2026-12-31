@@ -100,7 +100,6 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,

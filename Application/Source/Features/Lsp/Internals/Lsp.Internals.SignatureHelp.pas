@@ -258,13 +258,14 @@ begin
   begin
     Result := Result + Copy(mText, mEnd + 1, mToken.Offset - mEnd);
     mEnd := mToken.Offset + Length(mToken.Text);
+    if mAfterComment and (mToken.IsSymbol(')') or mToken.IsSymbol(';') or mToken.IsSymbol(':') or
+      mToken.IsSymbol(',')) then
+    begin
+      Result := TrimRight(Result);
+    end;
     if mToken.IsSymbol(';') and (mDepth = 0) then
     begin
       Break;
-    end;
-    if mAfterComment and mToken.IsSymbol(')') then
-    begin
-      Result := TrimRight(Result);
     end;
     mAfterComment := IsSkipped(mToken);
     if mAfterComment then

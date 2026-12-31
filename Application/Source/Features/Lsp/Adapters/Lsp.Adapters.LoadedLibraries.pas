@@ -138,8 +138,6 @@ const
     'libopensles', 'libjnigraphics', 'libmediandk', 'libcamera2ndk', 'libvulkan', 'libstdc++', 'libnativewindow',
     'libsync', 'libbinder_ndk', 'libaaudio', 'libamidi', 'libneuralnetworks', 'libnativehelper', 'libcutils');
 
-  cWindowsDefines: array[0..4] of string = ('MSWINDOWS', 'WINDOWS', 'ASSEMBLER', 'UNICODE', 'CONDITIONALEXPRESSIONS');
-
 function FamilyOf(const APlatform: string): TPlatformFamily;
 begin
   Result := TPlatformFamily.Windows;
@@ -155,11 +153,6 @@ begin
   begin
     Result := TPlatformFamily.Android;
   end;
-end;
-
-function Is64Bit(const APlatform: string): Boolean;
-begin
-  Result := EndsText('64', APlatform) or EndsText('arm64', APlatform);
 end;
 
 { TLoadedLibraries }

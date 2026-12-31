@@ -16,8 +16,8 @@ type
     Baseline, UpdateBaseline, NoIndex, Timings, Threads, ThreadsFromSetting, ThreadsAutomatic,
     FixRules, AffectedBase, Query, ArchitectureFile, ReplayFile, Editor,
     Run, Cancel, CopyCall, Export, Filter, CallCopied, NoTargets, ConfirmWrite, ServerMissing, StartFailed, Exported,
-    ExportFailed, OneTarget, MissingInput, BrowserFailed, FilterFindings, FilterTargets, FilterReport, FilterText, FilterAddFile, FilterJson,
-    ConfirmQuitRunning, Options, ChooseFolder);
+    ExportFailed, OneTarget, MissingInput, BrowserFailed, FilterFindings, FilterTargets, FilterReport, FilterText,
+    FilterAddFile, FilterJson, ConfirmQuitRunning, Options, ChooseFolder);
   {$SCOPEDENUMS OFF}
 
   TMonitorTexts = record

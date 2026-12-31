@@ -365,7 +365,7 @@ var
   mSignature: TSignature;
 begin
   mSignature := TSignatureHelps.ParseSignature(
-    ['procedure P(const ASep: string = '';''; { eins; zwei } ACount: Integer = 0); overload;'], 0, 0);
+    ['procedure P(const ASep: string = '';''; { eins; zwei } ACount: Integer {drei} = 0 {vier}); overload;'], 0, 0);
   Assert.AreEqual('procedure P(const ASep: string = '';''; ACount: Integer = 0)', mSignature.Text);
   Assert.AreEqual(2, Integer(Length(mSignature.Parameters)));
   Assert.AreEqual(''';''', mSignature.Parameters[0].DefaultValue);

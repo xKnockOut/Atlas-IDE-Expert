@@ -90,7 +90,6 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.IdeProject,
   Shell.Composition.Rules,
-  Core.Workspace,
   Lsp.Contract.Diagnostics;
 
 { TShellIdeArea }
