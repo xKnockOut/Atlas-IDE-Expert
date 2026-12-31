@@ -8,7 +8,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Internals.TestRun;
 

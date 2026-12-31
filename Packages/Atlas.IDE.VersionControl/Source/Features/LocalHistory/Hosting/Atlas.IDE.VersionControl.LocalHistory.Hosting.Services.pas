@@ -8,7 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,

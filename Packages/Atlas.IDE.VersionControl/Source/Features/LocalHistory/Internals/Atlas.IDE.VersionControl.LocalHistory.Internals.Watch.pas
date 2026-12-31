@@ -77,8 +77,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Arrays,
-  Atlas.Plugin.LocalHistory.Capture,
-  Atlas.Plugin.LocalHistory.Filter;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Capture,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Filter;
 
 /// <summary>Schreibzeit und Größe der Datei AFileName; '' ohne Datei.</summary>
 function StampOf(const AFileName: string): string;

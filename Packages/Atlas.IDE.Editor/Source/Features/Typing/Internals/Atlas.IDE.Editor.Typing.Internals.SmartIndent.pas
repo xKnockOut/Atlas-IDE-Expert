@@ -68,7 +68,7 @@ uses
   // Inline-Funktionen von TJSONArray (H2443)
   System.StrUtils,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Completion.SlashTrigger,
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger,
   Atlas.Plugin.Lsp.TextChanges;
 
 { TAtlasSmartIndent }

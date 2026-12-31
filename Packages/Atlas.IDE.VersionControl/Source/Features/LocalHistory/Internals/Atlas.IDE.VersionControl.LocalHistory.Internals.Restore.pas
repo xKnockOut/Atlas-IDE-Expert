@@ -18,7 +18,7 @@ interface
 
 uses
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan;
 
 type

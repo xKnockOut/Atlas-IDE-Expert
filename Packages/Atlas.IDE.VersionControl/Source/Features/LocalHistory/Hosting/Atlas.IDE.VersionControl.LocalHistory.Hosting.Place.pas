@@ -11,7 +11,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Places,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;

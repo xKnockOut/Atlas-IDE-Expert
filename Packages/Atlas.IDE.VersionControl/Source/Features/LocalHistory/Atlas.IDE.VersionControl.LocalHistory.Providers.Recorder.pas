@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.Generics.Collections,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
   Atlas.IDE.VersionControl.LocalHistory.Internals.News,

@@ -4,7 +4,7 @@
 /// kommagetrennte Namen ("diagnostics,search,changes,breakpoints,bookmarks,
 /// cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Bereinigt wird der
 /// Wert in Atlas.IDE.Editor.Overview.Hosting.Settings; die Marken selbst rechnet
-/// Atlas.Plugin.Editor.Overview.
+/// Atlas.IDE.Editor.Overview.Hosting.Layout.
 /// </remarks>
 unit Atlas.Plugin.Settings.OverviewKinds;
 

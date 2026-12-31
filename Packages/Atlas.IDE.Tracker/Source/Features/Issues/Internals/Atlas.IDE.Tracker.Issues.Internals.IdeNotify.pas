@@ -200,7 +200,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.NoticeText,
-  Atlas.Plugin.Settings.IssueNotify,
+  Atlas.IDE.Tracker.Framework.Notify.Names,
   Atlas.Plugin.Diagnostics.UserIdle;
 
 const

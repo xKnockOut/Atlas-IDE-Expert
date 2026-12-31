@@ -13,7 +13,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.Plugin.Build.Contract.Report,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
   Atlas.IDE.Build.Messages.Contract,
   Atlas.Vcl.Forms.Dialog;
 

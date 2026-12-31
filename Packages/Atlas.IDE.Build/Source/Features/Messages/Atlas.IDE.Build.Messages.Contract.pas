@@ -3,9 +3,10 @@
 /// <remarks>
 /// Fenster „Compilermeldungen“ (#518): Vertrag zwischen dem Kern (Atlas.IDE.Build.Messages.Providers.View: Zeilen,
 /// Zusammenfassung und Verlauf aus dem Bericht von TAtlasBuildHistory) und der IDE-Seite (Hosting und Shell). Die Daten
-/// (Verlauf der Builds, Bericht mit neu und behoben) liegen in Atlas.Plugin.Build.Contract.Report und ...MessageReport;
-/// hier stehen die Zeilen der Listen, die Rechenschritte des Kerns (IAtlasMessagesLogic, von der Shell hereingereicht),
-/// die Dienste der IDE und die Texte, die der Kern in die Zeilen setzt.</remarks>
+/// (Verlauf der Builds, Bericht mit neu und behoben) liegen in Atlas.IDE.Build.Framework.BuildReport.Contract und
+/// Atlas.IDE.Build.Framework.BuildReport.History; hier stehen die Zeilen der Listen, die Rechenschritte des Kerns
+/// (IAtlasMessagesLogic, von der Shell hereingereicht), die Dienste der IDE und die Texte, die der Kern in die Zeilen
+/// setzt.</remarks>
 unit Atlas.IDE.Build.Messages.Contract;
 
 interface
@@ -15,7 +16,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Report;
+  Atlas.IDE.Build.Framework.BuildReport.Contract;
 
 type
   /// <summary>Texte des Kerns in der Sprache der Oberfläche; Hosting.Texts liefert sie.</summary>

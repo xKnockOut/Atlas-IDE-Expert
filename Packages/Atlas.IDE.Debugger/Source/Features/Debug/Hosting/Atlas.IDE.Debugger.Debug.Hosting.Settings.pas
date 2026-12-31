@@ -342,8 +342,8 @@ uses
   System.StrUtils,
   System.SysUtils,
   Atlas.Text.StepFilter,
-  Atlas.Plugin.Settings.DataBreakClasses,
-  Atlas.Plugin.Settings.EventBreakNames,
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses,
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.VisualizerKinds;
 

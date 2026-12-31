@@ -27,7 +27,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Results.Model,
-  Atlas.Plugin.Results.Todos,
+  Atlas.IDE.Bookmarks.Todos.Hosting.List,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Bookmarks.Shell.Settings,

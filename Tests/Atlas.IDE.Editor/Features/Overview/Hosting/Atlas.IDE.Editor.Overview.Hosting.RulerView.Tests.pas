@@ -41,7 +41,7 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Overview;
+  Atlas.IDE.Editor.Overview.Hosting.Layout;
 
 type
   TRulerAccess = class(TAtlasOverviewRuler);

@@ -11,7 +11,7 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.MessageReport,
+  Atlas.IDE.Build.Framework.BuildReport.History,
   Atlas.IDE.Build.Messages.Contract;
 
 type
@@ -69,7 +69,7 @@ implementation
 
 uses
   System.UITypes,
-  Atlas.Plugin.Build.Contract.Report,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
   Atlas.IDE.Build.Messages.Providers.View,
   Atlas.IDE.Build.Messages.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;

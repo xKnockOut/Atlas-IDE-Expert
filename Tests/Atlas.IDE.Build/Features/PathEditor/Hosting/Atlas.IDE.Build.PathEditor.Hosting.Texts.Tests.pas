@@ -51,7 +51,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Hosting.Texts;
 
 function Entry(AState: TAtlasPathState; ADuplicateOf: Integer): TAtlasPathEntry;

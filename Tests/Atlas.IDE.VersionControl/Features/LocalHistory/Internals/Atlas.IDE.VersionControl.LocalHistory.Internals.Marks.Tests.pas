@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Undo.Contract,
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   [TestFixture]

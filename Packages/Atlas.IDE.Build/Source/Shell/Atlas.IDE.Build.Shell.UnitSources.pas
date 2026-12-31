@@ -35,8 +35,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
-  Atlas.Plugin.Projects.PathList,
+  Atlas.Plugin.Projects.PathMacros,
+  Atlas.IDE.Build.Framework.Paths.List,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.Files.Service,
@@ -102,7 +102,7 @@ begin
   SetLength(Result, Length(AEntries));
   for mIndex := 0 to High(AEntries) do
   begin
-    Result[mIndex] := TAtlasPathCheck.ExpandPath(AEntries[mIndex], AFolder, mVariable, mUnknown);
+    Result[mIndex] := TAtlasPathExpansion.ExpandPath(AEntries[mIndex], AFolder, mVariable, mUnknown);
   end;
 end;
 

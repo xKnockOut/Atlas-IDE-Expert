@@ -66,7 +66,7 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
-  Atlas.Plugin.Style.FormLayout,
+  Atlas.IDE.Analysis.Framework.Dialogs.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;
 

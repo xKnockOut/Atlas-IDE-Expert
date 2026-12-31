@@ -12,7 +12,7 @@ unit Atlas.IDE.Build.Adapters.TwinBuffers;
 interface
 
 uses
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Contract.Jobs;
 
 type
@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Plugin.Build.TwinSnapshot,
+  Atlas.Plugin.Forms.Text,
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.ToolsApi.Files.Service,
@@ -44,7 +44,7 @@ var
 begin
   AText := '';
   Result := not FileExists(AFileName) or
-    (TAtlasIdeFiles.SourceText(AFileName, mSaved) and not TAtlasTwinSnapshot.FormHasAncestor(mSaved));
+    (TAtlasIdeFiles.SourceText(AFileName, mSaved) and not TAtlasFormText.HasAncestor(mSaved));
   Result := Result and TAtlasIdeForms.IsOpen(AFileName) and TAtlasIdeForms.CurrentText(AFileName, AText);
 end;
 

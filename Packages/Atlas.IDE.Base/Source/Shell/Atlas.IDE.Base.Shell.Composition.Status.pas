@@ -189,7 +189,7 @@ begin
   begin
     Exit;
   end;
-  Manager.ExecuteServerCommandAsync('atlas.server.rebuildIndex', cCommandTimeoutMs,
+  Manager.ExecuteServerCommandAsync(TAtlasStatusLines.cRebuildIndexCommand, cCommandTimeoutMs,
     procedure(AAnswer: TJSONValue)
     begin
       if AAnswer = nil then

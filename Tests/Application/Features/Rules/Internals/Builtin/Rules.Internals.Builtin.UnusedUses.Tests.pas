@@ -438,7 +438,7 @@ end;
 
 procedure TUnusedUsesTests.JsonCountLeavesGenericsCollectionsUnused;
 begin
-  // Atlas.Plugin.Settings.RuleChecksNotice: TJSONObject(mValue).Count.
+  // Atlas.IDE.Base.Settings.Hosting.RuleChecksHint: TJSONObject(mValue).Count.
   Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
     ['  mWert: TJSONValue;', '  mAnzahl: Integer;'],
     ['  mWert := nil;', '  mAnzahl := TJSONObject(mWert).Count;', '  if mAnzahl > 0 then', '    Exit;']),

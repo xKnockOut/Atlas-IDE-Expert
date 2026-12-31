@@ -44,7 +44,7 @@ uses
   Atlas.Text.Locked,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Detection,
-  Atlas.Plugin.Editor.LineChanges.Staging,
+  Atlas.IDE.VersionControl.LineChanges.Internals.Staging,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Files.TextFile;
 

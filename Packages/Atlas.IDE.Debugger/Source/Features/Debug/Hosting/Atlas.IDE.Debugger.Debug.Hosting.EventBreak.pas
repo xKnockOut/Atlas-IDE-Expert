@@ -144,7 +144,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.EventBreakNames,
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Localization.Strings,

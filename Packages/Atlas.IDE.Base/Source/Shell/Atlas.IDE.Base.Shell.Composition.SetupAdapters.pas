@@ -17,8 +17,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Setup.Checklist,
-  Atlas.Plugin.Setup.Contract,
+  Atlas.IDE.Base.Framework.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,

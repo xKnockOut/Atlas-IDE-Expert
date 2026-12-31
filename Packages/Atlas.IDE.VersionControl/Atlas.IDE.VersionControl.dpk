@@ -43,6 +43,23 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Store in 'Source\Features\LocalHistory\Providers\Atlas.IDE.VersionControl.LocalHistory.Providers.Store.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store in 'Source\Features\LocalHistory\Contract\Atlas.IDE.VersionControl.LocalHistory.Contract.Store.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Abandoned in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Abandoned.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Retention in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Retention.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Packing in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Packing.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Model in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Model.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Filter in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Filter.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Contents in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Contents.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Capture in 'Source\Features\LocalHistory\Internals\Atlas.IDE.VersionControl.LocalHistory.Internals.Capture.pas',
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings in 'Source\Framework\Projects\Atlas.IDE.VersionControl.Framework.Projects.Mappings.pas',
+  Atlas.IDE.VersionControl.Repository.Internals.Settings in 'Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Settings.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Words in 'Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Words.pas',
+  Atlas.IDE.VersionControl.LineChanges.Internals.Staging in 'Source\Features\LineChanges\Internals\Atlas.IDE.VersionControl.LineChanges.Internals.Staging.pas',
+  Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks in 'Source\Features\LineChanges\Internals\Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks.pas',
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf in 'Source\Framework\Hunks\Atlas.IDE.VersionControl.Framework.Hunks.Shelf.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Edits in 'Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Edits.pas',
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice in 'Source\Features\GeneratedFiles\Hosting\Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice.pas',
   Atlas.IDE.VersionControl.Repository.Internals.Plan in 'Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Plan.pas',
   Atlas.IDE.VersionControl.Repository.Internals.Texts in 'Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Texts.pas',
   Atlas.IDE.VersionControl.Repository.Internals.SettingsCache in 'Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.SettingsCache.pas',

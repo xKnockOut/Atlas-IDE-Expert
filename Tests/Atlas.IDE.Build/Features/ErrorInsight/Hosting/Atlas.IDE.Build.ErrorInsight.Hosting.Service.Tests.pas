@@ -11,7 +11,7 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Insight;
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict;
 
 type
   [TestFixture]

@@ -31,7 +31,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ToolRow,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
 type

@@ -55,7 +55,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
@@ -111,8 +111,8 @@ begin
   mVariable := mMacros.Variable();
   mSkipped := nil;
   mFolder := ExtractFileDir(mContext.Project);
-  Result := Result + [mFolder] + TAtlasPathCheck.ExpandPaths(mContext.SearchPaths, mFolder, mVariable, mSkipped) +
-    TAtlasPathCheck.ExpandPaths(mContext.LibraryPaths, mFolder, mVariable, mSkipped);
+  Result := Result + [mFolder] + TAtlasPathExpansion.ExpandPaths(mContext.SearchPaths, mFolder, mVariable, mSkipped) +
+    TAtlasPathExpansion.ExpandPaths(mContext.LibraryPaths, mFolder, mVariable, mSkipped);
 end;
 
 class function TAtlasIdeNoSourceFacts.LibraryFolder: string;

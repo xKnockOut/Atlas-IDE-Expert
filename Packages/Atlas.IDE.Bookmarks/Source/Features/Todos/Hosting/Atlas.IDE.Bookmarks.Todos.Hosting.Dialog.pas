@@ -16,7 +16,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Plugin.Results.Todos,
+  Atlas.IDE.Bookmarks.Todos.Hosting.List,
   Atlas.Vcl.Forms.Dialog;
 
 type

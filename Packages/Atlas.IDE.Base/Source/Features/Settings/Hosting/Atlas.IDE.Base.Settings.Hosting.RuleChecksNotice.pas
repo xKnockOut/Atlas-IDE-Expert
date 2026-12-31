@@ -15,7 +15,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Plugin.Settings.RuleChecksNotice,
+  Atlas.IDE.Base.Settings.Hosting.RuleChecksHint,
   Atlas.Vcl.Notifications.Notice;
 
 type

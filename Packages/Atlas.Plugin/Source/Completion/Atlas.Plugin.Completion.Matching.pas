@@ -2,7 +2,7 @@
 /// <remarks>
 /// Güte eines Namens zum Getippten (#409, #229): Beim Weitertippen fragt das
 /// Popup nicht den Server, sondern filtert die vorhandene Liste; die Reihenfolge
-/// samt Gruppen bildet TAtlasRanking (Atlas.Plugin.Completion.Ranking) aus
+/// samt Gruppen bildet TAtlasRanking (Atlas.IDE.Editor.Framework.CompletionList.Ranking) aus
 /// Score, Filter ordnet ohne Gruppen. Rangfolge: genauer Name, Anfang mit gleicher Schreibweise, Anfang,
 /// Wortanfänge (CamelCase, "TSL" → TStringList), Teilstring, Teilfolge. Bei
 /// gleicher Stufe gilt die Reihenfolge der Quelle (Rank), dann der Name.

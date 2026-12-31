@@ -114,9 +114,9 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  Atlas.Plugin.Completion.Width,
-  Atlas.Plugin.Completion.Ranking,
-  Atlas.Plugin.Completion.Sets,
+  Atlas.IDE.Editor.Completion.Hosting.PopupWidth,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Sets,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Popup.Draw,
   Atlas.IDE.Editor.Completion.Hosting.Texts,

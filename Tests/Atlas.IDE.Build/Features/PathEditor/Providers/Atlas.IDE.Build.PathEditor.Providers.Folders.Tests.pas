@@ -40,7 +40,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Providers.Folders;
 
 { TAtlasPathFoldersTests }

@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
-  Atlas.Plugin.Settings.Search,
+  Atlas.IDE.Base.Framework.SettingsTools.Search,
   Atlas.Plugin.Commands.Contract;
 
 type

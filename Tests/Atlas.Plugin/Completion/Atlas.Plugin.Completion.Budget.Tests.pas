@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Matching,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Tests.Benchmark;
 
 { TAtlasCompletionBudgetTests }

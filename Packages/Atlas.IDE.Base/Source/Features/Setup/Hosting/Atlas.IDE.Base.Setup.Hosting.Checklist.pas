@@ -39,10 +39,10 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
-  Atlas.Plugin.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Checklist,
   Atlas.IDE.Base.Setup.Hosting.Window,
   Atlas.Plugin.Commands.Contract,
-  Atlas.Plugin.Setup.Contract;
+  Atlas.IDE.Base.Framework.Setup.Contract;
 
 type
   TAtlasIdeSetupChecklist = class

@@ -22,8 +22,8 @@ uses
   Vcl.Controls,
   Vcl.ComCtrls,
   Vcl.StdCtrls,
-  Atlas.Plugin.Projects.PathList.Contract,
-  Atlas.Plugin.Projects.PathEditor,
+  Atlas.IDE.Build.Framework.Paths.Contract,
+  Atlas.IDE.Build.PathEditor.Hosting.Editor,
   Atlas.IDE.Build.PathEditor.Contract,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -121,7 +121,7 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Vcl.Dialogs,
-  Atlas.Plugin.Projects.PathList,
+  Atlas.IDE.Build.Framework.Paths.List,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.PathEditor.Hosting.Texts;

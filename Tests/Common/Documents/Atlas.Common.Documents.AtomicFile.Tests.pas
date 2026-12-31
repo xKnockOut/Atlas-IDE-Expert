@@ -168,7 +168,7 @@ const
     // Bestand: Issue-Dateien des lokalen Trackers; Kandidat für den atomaren Weg.
     'Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
     // Kopie des Arbeitsstands im eigenen Ordner; was unvollständig blieb, schreibt der nächste Abgleich neu.
-    'Atlas.Plugin.Build.TwinSnapshot.pas',
+    'Atlas.IDE.Build.Twin.Internals.CopyFiles.pas',
     // Der atomare Weg selbst: schreibt die Nachbardatei.
     'Atlas.Text.Files.pas',
     // Vorstufen im git-Ordner, die in einem Schritt an die Stelle von Index und Merkdatei treten, und ein

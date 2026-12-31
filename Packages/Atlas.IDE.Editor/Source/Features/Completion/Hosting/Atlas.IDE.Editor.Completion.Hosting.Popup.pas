@@ -58,7 +58,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Vcl.Popup.Accessibility,
   Atlas.IDE.Editor.Completion.Hosting.PopupState,
   Atlas.IDE.Editor.Completion.Hosting.PopupPainter;
@@ -162,7 +162,7 @@ uses
   Winapi.Windows,
   System.SysUtils,
   System.Math,
-  Atlas.Plugin.Completion.Width,
+  Atlas.IDE.Editor.Completion.Hosting.PopupWidth,
   Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Editor.Completion.Hosting.Texts,

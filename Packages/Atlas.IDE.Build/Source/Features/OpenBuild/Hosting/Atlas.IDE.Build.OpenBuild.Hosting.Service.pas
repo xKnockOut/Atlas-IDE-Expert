@@ -142,7 +142,7 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.IDE.Build.Framework.OpenBuild.Options,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,

@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Matrix;
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix;
 
 type
   [TestFixture]

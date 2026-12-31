@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 type

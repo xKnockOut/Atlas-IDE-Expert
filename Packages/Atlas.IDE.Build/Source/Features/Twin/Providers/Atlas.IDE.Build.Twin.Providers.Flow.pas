@@ -29,9 +29,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin,
-  Atlas.Plugin.Build.Twin,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Internals.Status,
   Atlas.IDE.Build.Twin.Internals.Waiting;
@@ -142,8 +141,10 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Build.Matrix,
-  Atlas.Plugin.Build.TwinTestRun,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
+  Atlas.IDE.Build.Twin.Internals.ServerRun,
+  Atlas.IDE.Build.Twin.Internals.TestRows,
+  Atlas.IDE.Build.Framework.Projects.Names,
   Atlas.Plugin.Settings.Exchange,
   Atlas.IDE.Build.Twin.Internals.Texts;
 
@@ -152,7 +153,7 @@ function TestedText(const ARow: TAtlasMatrixRow): string;
 var
   mName: string;
 begin
-  mName := TAtlasBuildTwin.ProjectTitle(ARow.Combo.Project);
+  mName := TAtlasBuildProjects.Title(ARow.Combo.Project);
   if ARow.State = TAtlasMatrixState.NotBuilt then
   begin
     Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgTestsNoResult, [mName, ARow.Reason]);
@@ -170,7 +171,7 @@ var
   mName: string;
   mSucceeded: Integer;
 begin
-  mName := TAtlasBuildTwin.ProjectTitle(AProject);
+  mName := TAtlasBuildProjects.Title(AProject);
   mSucceeded := TAtlasBuildMatrix.SucceededCount(AProjects);
   if ACancelled then
   begin
@@ -371,7 +372,7 @@ begin
   FCancelled := False;
   FFailed := False;
   FCopy.MayWait := AAutomatic;
-  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [TAtlasBuildTwin.ProjectTitle(FProject), Length(FTargets)]));
+  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [TAtlasBuildProjects.Title(FProject), Length(FTargets)]));
   FStatus.BeginRun(FProject, Length(FTargets));
   Prepare;
 end;
@@ -522,12 +523,12 @@ var
 begin
   if FOwnBuild.Wait then
   begin
-    FStatus.WaitForTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
+    FStatus.WaitForTarget(AIndex, FTargets[AIndex].Name);
     Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgBusy));
     Exit;
   end;
   FProgress := Default(TAtlasTwinProgress);
-  FStatus.BeginTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
+  FStatus.BeginTarget(AIndex, FTargets[AIndex].Name);
   mStarted := False;
   mReason := '';
   CallService(

@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Build.Contract.Twin;
+  Atlas.IDE.Build.Twin.Contract.Run;
 
 type
   /// <summary>Sperre, die ihre Freigaben zählt.</summary>

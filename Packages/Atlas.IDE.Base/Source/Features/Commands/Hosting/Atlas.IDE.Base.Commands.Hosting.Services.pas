@@ -15,7 +15,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ModuleContributions;
 

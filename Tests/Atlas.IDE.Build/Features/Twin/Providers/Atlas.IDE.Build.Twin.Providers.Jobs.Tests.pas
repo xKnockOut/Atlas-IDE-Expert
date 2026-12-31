@@ -10,8 +10,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Contract.Jobs;

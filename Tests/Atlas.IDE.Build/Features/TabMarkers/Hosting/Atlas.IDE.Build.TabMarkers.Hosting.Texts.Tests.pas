@@ -28,7 +28,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.Plugin.Problems.Contract.TabMarks,
+  Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Hosting.Texts;
 
 function Counts(AErrors, AWarnings: Integer): TAtlasTabCounts;

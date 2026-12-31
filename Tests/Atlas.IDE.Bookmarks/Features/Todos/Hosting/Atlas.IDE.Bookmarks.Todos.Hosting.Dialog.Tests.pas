@@ -33,7 +33,7 @@ implementation
 uses
   System.SysUtils,
   System.UITypes,
-  Atlas.Plugin.Results.Todos,
+  Atlas.IDE.Bookmarks.Todos.Hosting.List,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog;
 
 function SampleChoices: TAtlasTodoChoices;

@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Registration.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
@@ -91,7 +91,7 @@ begin
   Result := '';
   if mValue <> '' then
   begin
-    Result := TAtlasPathCheck.ExpandPath(mValue, ADir, AVariable);
+    Result := TAtlasPathExpansion.ExpandPath(mValue, ADir, AVariable);
   end;
 end;
 
@@ -130,8 +130,8 @@ begin
   Result.Project := mIde.Project;
   Result.Configuration := mIde.Configuration;
   Result.Platform := mIde.Platform;
-  Result.SearchFolders := TAtlasPathCheck.ExpandPaths(mIde.SearchPaths, mDir, mVariable, mSkipped);
-  Result.LibraryFolders := TAtlasPathCheck.ExpandPaths(mIde.LibraryPaths, mDir, mVariable, mSkipped);
+  Result.SearchFolders := TAtlasPathExpansion.ExpandPaths(mIde.SearchPaths, mDir, mVariable, mSkipped);
+  Result.LibraryFolders := TAtlasPathExpansion.ExpandPaths(mIde.LibraryPaths, mDir, mVariable, mSkipped);
   Result.OutputFolder := OutputFolderOf(mProject, mIde, mDir, mVariable);
   Result.InstallFolder := mVariable(cMacroBds);
 end;

@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathList.Contract;
+  Atlas.IDE.Build.Framework.Paths.Contract;
 
 {$SCOPEDENUMS ON}
 

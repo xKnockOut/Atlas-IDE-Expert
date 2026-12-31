@@ -99,6 +99,7 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.Info.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Rules.Adapters.Module.pas"/>
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Maintenance.pas"/>
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Contract.pas"/>

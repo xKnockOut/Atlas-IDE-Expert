@@ -17,7 +17,7 @@ uses
   Vcl.Controls,
   Vcl.ComCtrls,
   Vcl.StdCtrls,
-  Atlas.Plugin.Build.Contract.Insight,
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.IDE.Build.ErrorInsight.Contract,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;

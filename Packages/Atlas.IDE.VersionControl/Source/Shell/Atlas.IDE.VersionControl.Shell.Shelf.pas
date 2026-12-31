@@ -44,7 +44,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.LineChanges.Edits,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Edits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.CodeEdits,

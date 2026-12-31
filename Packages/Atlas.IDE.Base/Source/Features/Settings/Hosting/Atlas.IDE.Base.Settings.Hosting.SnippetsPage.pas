@@ -20,7 +20,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Plugin.Completion.SnippetCatalog;
+  Atlas.IDE.Base.Settings.Hosting.SnippetCatalog;
 
 type
   TAtlasSnippetsPage = class(TFrame)

@@ -98,6 +98,7 @@
         <DCCReference Include="vcl.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Help.Core.ProblemAtCaret.pas"/>
         <DCCReference Include="Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Links.pas"/>
         <DCCReference Include="Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Texts.pas"/>

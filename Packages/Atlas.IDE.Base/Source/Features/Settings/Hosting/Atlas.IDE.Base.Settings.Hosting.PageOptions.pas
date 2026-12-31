@@ -49,6 +49,7 @@ uses
   Atlas.IDE.Base.Foundation.HelpKeys,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Status.Lines,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Settings.Hosting.ServerTool,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
@@ -99,7 +100,7 @@ begin
   APage.Part<TAtlasSettingsIndexPart>.OnIndexRebuild :=
     procedure
     begin
-      ARun('atlas.server.rebuildIndex',
+      ARun(TAtlasStatusLines.cRebuildIndexCommand,
         function(AAnswer: TJSONValue): string
         begin
           Result := RebuildText(AAnswer);

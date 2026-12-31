@@ -45,6 +45,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Analysis.Framework.Dialogs.FormLayout in 'Source\Framework\Dialogs\Atlas.IDE.Analysis.Framework.Dialogs.FormLayout.pas',
   Atlas.IDE.Analysis.Shell.Texts in 'Source\Shell\Atlas.IDE.Analysis.Shell.Texts.pas',
   Atlas.IDE.Analysis.RoleUnit.Contract in 'Source\Features\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas',
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts in 'Source\Features\SymbolPath\Hosting\Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.pas',

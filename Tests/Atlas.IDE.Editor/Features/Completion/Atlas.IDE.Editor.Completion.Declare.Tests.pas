@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.IDE.Editor.Completion.Internals.Controller,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Tests.Wait;

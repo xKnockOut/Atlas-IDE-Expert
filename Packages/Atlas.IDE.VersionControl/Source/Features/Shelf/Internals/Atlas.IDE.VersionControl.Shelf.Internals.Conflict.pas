@@ -8,7 +8,7 @@ unit Atlas.IDE.VersionControl.Shelf.Internals.Conflict;
 interface
 
 uses
-  Atlas.Plugin.Editor.LineChanges.Shelf;
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf;
 
 type
   /// <summary>Beide Seiten eines Vergleichs.</summary>

@@ -30,7 +30,7 @@ implementation
 uses
   System.Types,
   Vcl.Graphics,
-  Atlas.Plugin.Build.SlowBuild,
+  Atlas.IDE.Build.Framework.BuildReport.Assessment,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service;
 

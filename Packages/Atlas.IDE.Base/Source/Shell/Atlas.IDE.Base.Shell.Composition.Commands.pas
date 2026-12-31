@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Foundation.HelpKeys,

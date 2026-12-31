@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Requests,
-  Atlas.Plugin.Build.Contract.Matrix;
+  Atlas.IDE.Build.Framework.MatrixRows.Contract;
 
 {$SCOPEDENUMS ON}
 

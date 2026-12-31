@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   /// <summary>Ordner, Ablage und Uhr eines Tests.</summary>
@@ -87,8 +87,8 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Tests.LocalHistory,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.LocalHistory.Model,
-  Atlas.Plugin.LocalHistory.Providers.Store;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Model,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Store;
 
 /// <summary>Zeit AMinute Minuten nach dem Beginn.</summary>
 function TimeAt(AMinute: Double): TDateTime;

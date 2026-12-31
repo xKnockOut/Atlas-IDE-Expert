@@ -9,8 +9,8 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Report,
-  Atlas.Plugin.Build.MessageReport,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
+  Atlas.IDE.Build.Framework.BuildReport.History,
   Atlas.IDE.Build.Messages.Contract,
   Atlas.IDE.Build.Messages.Providers.View;
 

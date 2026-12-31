@@ -37,7 +37,7 @@ uses
   System.Types,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Requests,
-  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.ToolsApi.Files.Service,
