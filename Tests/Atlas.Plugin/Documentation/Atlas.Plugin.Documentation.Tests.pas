@@ -180,7 +180,7 @@ end;
 
 function OpenContent(const AJson, ADeclaration: string; AExpanded: Boolean): TAtlasDocContent;
 begin
-  Result := TAtlasDocContent.Create(DocOf(AJson), TAtlasDocSignatures.Parse(ADeclaration), AExpanded);
+  Result := TAtlasDocContent.OfDeclaration(DocOf(AJson), ADeclaration, AExpanded);
   Result.OpenSignature := True;
 end;
 

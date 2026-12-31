@@ -34,6 +34,9 @@ type
     /// <summary>Inhalt aus Doku ADoc, Signatur ASignature und aufgeklappt nach AExpanded.</summary>
     class function Create(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature;
       AExpanded: Boolean): TAtlasDocContent; static;
+    /// <summary>Wie Create, die Signatur steht im Text der Deklaration ADeclaration.</summary>
+    class function OfDeclaration(const ADoc: TAtlasDoc; const ADeclaration: string;
+      AExpanded: Boolean): TAtlasDocContent; static;
     /// <summary>Offene Signatur mit Parametern oder Rückgabe: Diese Abschnitte stehen auch zugeklappt da.</summary>
     function SignatureShown: Boolean;
   end;
@@ -62,6 +65,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Plugin.Documentation.Signature,
   Atlas.Plugin.Documentation.Typeset.Layout;
 
 type
@@ -730,6 +734,12 @@ begin
   Result.Signature := ASignature;
   Result.Expanded := AExpanded;
   Result.OpenSignature := False;
+end;
+
+class function TAtlasDocContent.OfDeclaration(const ADoc: TAtlasDoc; const ADeclaration: string;
+  AExpanded: Boolean): TAtlasDocContent;
+begin
+  Result := Create(ADoc, TAtlasDocSignatures.Parse(ADeclaration), AExpanded);
 end;
 
 function TAtlasDocContent.SignatureShown: Boolean;
