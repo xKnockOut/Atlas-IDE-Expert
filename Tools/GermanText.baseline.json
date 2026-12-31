@@ -136,7 +136,6 @@
   "Packages/Atlas.Plugin/Source/Lsp/Atlas.Plugin.Lsp.Providers.ServerProcess.pas": 1,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Contract.pas": 2,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Summary.pas": 2,
-  "Packages/Atlas.Plugin/Source/Results/Atlas.Plugin.Results.CallDiagramTemplate.pas": 5,
   "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.Values.Debug.pas": 1,
   "Packages/Atlas.Plugin/Source/Undo/Atlas.Plugin.Undo.Journal.pas": 5,
   "Packages/Atlas.Plugin/Source/Updates/Atlas.Plugin.Updates.Check.pas": 1,

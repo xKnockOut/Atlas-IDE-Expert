@@ -31,7 +31,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.UnresolvedNames,
-  Atlas.Common.Semantics.FreeRoutineMembers,
+  Rules.Internals.FreeRoutineMembers,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,
   Atlas.Common.Severity.Contract,
