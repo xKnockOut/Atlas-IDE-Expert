@@ -10,8 +10,9 @@
 ///   Kombinationen stehen dann als „abgebrochen“ da. Konfiguration und Plattform stellt der Auftrag selbst wieder her
 ///   (Builds auf Auftrag gelten nur für ihren Lauf), auch nach einem Abbruch.
 /// - Am Ende markiert Atlas die Meldungen, die nur in einer Kombination vorkommen, und meldet das Ergebnis.
-/// - Wird der Dienst freigegeben, während ein Build läuft, wird dessen spätere Antwort verworfen.</remarks>
-unit Atlas.IDE.Build.Matrix.Hosting.Service;
+/// - Die Texte der Meldungen reicht Hosting über NoteText herein.
+/// - Wird der Ablauf freigegeben, während ein Build läuft, wird dessen spätere Antwort verworfen.</remarks>
+unit Atlas.IDE.Build.Matrix.Providers.Run;
 
 interface
 
@@ -19,24 +20,15 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Matrix,
   Atlas.Plugin.Build.Contract.Requests,
-  Atlas.IDE.Build.Matrix.Contract;
+  Atlas.IDE.Build.Matrix.Contract,
+  Atlas.IDE.Build.Matrix.Internals.AliveMark;
 
 type
-  /// <summary>Gemeinsame Marke: Der Dienst setzt sie beim Freigeben, eine späte Antwort sieht sie.</summary>
-  TAtlasMatrixAlive = class(TInterfacedObject)
-  private
-    FAlive: Boolean;
-  public
-    /// <summary>Legt die Lebensmarke lebend an.</summary>
-    constructor Create;
-    /// <summary>Lebt der Dienst noch? Rückrufe nach dem Freigeben prüfen das und tun dann nichts.</summary>
-    property Alive: Boolean read FAlive write FAlive;
-  end;
-
-  TAtlasMatrixService = class
+  /// <summary>Der Ablauf; die Shell hält ihn als IAtlasMatrixRun.</summary>
+  TAtlasMatrixRun = class(TInterfacedObject, IAtlasMatrixRun)
   private
     FServices: TAtlasMatrixServices;
-    FAlive: TAtlasMatrixAlive;
+    FAlive: TAtlasMatrixAliveMark;
     FAliveRef: IInterface;
     FRows: TArray<TAtlasMatrixRow>;
     FProject: string;
@@ -49,7 +41,7 @@ type
     /// <summary>Grund, warum der Lauf nicht starten kann (läuft schon, keine Kombination); '' wenn er starten
     /// kann.</summary>
     function Refusal(AGroup: Boolean; out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
-    /// <summary>Rückruf für das Ende des Builds der Zeile AIndex; nach dem Freigeben des Dienstes tut er
+    /// <summary>Rückruf für das Ende des Builds der Zeile AIndex; nach dem Freigeben des Ablaufs tut er
     /// nichts.</summary>
     function DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
     /// <summary>Baut die Zeile AIndex oder beendet den Lauf, wenn alle gebaut sind oder abgebrochen wurde.</summary>
@@ -69,43 +61,29 @@ type
     /// <summary>Merkt die Dienste der IDE und legt die Lebensmarke an.</summary>
     constructor Create(const AServices: TAtlasMatrixServices);
     destructor Destroy; override;
-    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.
-    /// AGroup: alle Projekte der Projektgruppe statt nur des aktiven.</summary>
-    function Start(AGroup: Boolean): Boolean; overload;
-    /// <summary>Startet den Lauf für das aktive Projekt.</summary>
-    function Start: Boolean; overload;
-    /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
+    /// <inheritdoc/>
+    function Start(AGroup: Boolean): Boolean;
+    /// <inheritdoc/>
     procedure Cancel;
-    /// <summary>Läuft gerade ein Lauf?</summary>
+    /// <inheritdoc/>
     function Running: Boolean;
-    /// <summary>Kopie der Zeilen des Laufs.</summary>
+    /// <inheritdoc/>
     function Rows: TArray<TAtlasMatrixRow>;
   end;
 
 implementation
 
-uses
-  Atlas.IDE.Build.Matrix.Hosting.Texts;
+{ TAtlasMatrixRun }
 
-{ TAtlasMatrixAlive }
-
-constructor TAtlasMatrixAlive.Create;
-begin
-  inherited Create;
-  FAlive := True;
-end;
-
-{ TAtlasMatrixService }
-
-constructor TAtlasMatrixService.Create(const AServices: TAtlasMatrixServices);
+constructor TAtlasMatrixRun.Create(const AServices: TAtlasMatrixServices);
 begin
   inherited Create;
   FServices := AServices;
-  FAlive := TAtlasMatrixAlive.Create;
+  FAlive := TAtlasMatrixAliveMark.Create;
   FAliveRef := FAlive;
 end;
 
-destructor TAtlasMatrixService.Destroy;
+destructor TAtlasMatrixRun.Destroy;
 begin
   FAlive.Alive := False;
   FAliveRef := nil;
@@ -113,17 +91,17 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasMatrixService.Running: Boolean;
+function TAtlasMatrixRun.Running: Boolean;
 begin
   Result := FRunning;
 end;
 
-function TAtlasMatrixService.Rows: TArray<TAtlasMatrixRow>;
+function TAtlasMatrixRun.Rows: TArray<TAtlasMatrixRow>;
 begin
   Result := Copy(FRows);
 end;
 
-procedure TAtlasMatrixService.Say(const AText: string);
+procedure TAtlasMatrixRun.Say(const AText: string);
 begin
   // Leere Zeilen bleiben aus dem Meldungsfenster weg.
   if (AText = '') or not Assigned(FServices.Message) then
@@ -133,12 +111,12 @@ begin
   FServices.Message(AText);
 end;
 
-function TAtlasMatrixService.ProjectName: string;
+function TAtlasMatrixRun.ProjectName: string;
 begin
   Result := ChangeFileExt(ExtractFileName(FProject), '');
 end;
 
-procedure TAtlasMatrixService.ShowProgress(ADone: Integer; const AName: string);
+procedure TAtlasMatrixRun.ShowProgress(ADone: Integer; const AName: string);
 begin
   if Assigned(FServices.Progress) then
   begin
@@ -148,7 +126,7 @@ end;
 
 /// <summary>Die Kombinationen aller Projekte der Gruppe (je Projekt nach build.matrix gewählt); AName = die
 /// Gruppe.</summary>
-function TAtlasMatrixService.GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
+function TAtlasMatrixRun.GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
 var
   mProject: string;
   mCombo: TAtlasMatrixCombo;
@@ -174,7 +152,7 @@ begin
 end;
 
 /// <summary>Wählt Projekt und Kombinationen: die Gruppe (AProject = Name der Gruppe) oder das aktive Projekt.</summary>
-function TAtlasMatrixService.Choose(AGroup: Boolean; out AProject: string;
+function TAtlasMatrixRun.Choose(AGroup: Boolean; out AProject: string;
   out ACombos: TArray<TAtlasMatrixCombo>): Boolean;
 begin
   AProject := '';
@@ -196,7 +174,7 @@ begin
   Result := AProject <> '';
 end;
 
-function TAtlasMatrixService.Refusal(AGroup: Boolean; out AProject: string;
+function TAtlasMatrixRun.Refusal(AGroup: Boolean; out AProject: string;
   out ACombos: TArray<TAtlasMatrixCombo>): string;
 begin
   Result := '';
@@ -204,29 +182,24 @@ begin
   begin
     AProject := '';
     ACombos := nil;
-    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgRunning);
+    Result := FServices.NoteText(TAtlasMatrixNote.Running);
     Exit;
   end;
   if not Choose(AGroup, AProject, ACombos) then
   begin
-    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNoProject);
+    Result := FServices.NoteText(TAtlasMatrixNote.NoProject);
   end
   else if Length(ACombos) = 0 then
   begin
-    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNothingSelected);
+    Result := FServices.NoteText(TAtlasMatrixNote.NothingSelected);
   end
   else if Assigned(FServices.Busy) and FServices.Busy() then
   begin
-    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgBusy);
+    Result := FServices.NoteText(TAtlasMatrixNote.Busy);
   end;
 end;
 
-function TAtlasMatrixService.Start: Boolean;
-begin
-  Result := Start(False);
-end;
-
-function TAtlasMatrixService.Start(AGroup: Boolean): Boolean;
+function TAtlasMatrixRun.Start(AGroup: Boolean): Boolean;
 var
   mReason: string;
   mCombos: TArray<TAtlasMatrixCombo>;
@@ -246,20 +219,20 @@ begin
   end;
   FRunning := True;
   FCancelled := False;
-  Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgStarted, [Length(FRows), ProjectName]));
+  Say(Format(FServices.NoteText(TAtlasMatrixNote.Started), [Length(FRows), ProjectName]));
   Next(0);
 end;
 
-procedure TAtlasMatrixService.Cancel;
+procedure TAtlasMatrixRun.Cancel;
 begin
   if FRunning and not FCancelled then
   begin
     FCancelled := True;
-    Say(TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgCancelRequested));
+    Say(FServices.NoteText(TAtlasMatrixNote.CancelRequested));
   end;
 end;
 
-procedure TAtlasMatrixService.Next(AIndex: Integer);
+procedure TAtlasMatrixRun.Next(AIndex: Integer);
 var
   mIndex: Integer;
 begin
@@ -280,9 +253,9 @@ begin
   BuildRow(AIndex);
 end;
 
-function TAtlasMatrixService.DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
+function TAtlasMatrixRun.DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
 var
-  mAlive: TAtlasMatrixAlive;
+  mAlive: TAtlasMatrixAliveMark;
   mKeep: IInterface;
 begin
   mAlive := FAlive;
@@ -290,7 +263,7 @@ begin
   Result :=
     procedure(const AReport: TAtlasBuildReport; const AError: string)
     begin
-      // Der Dienst ist weg (Modul entladen): die späte Antwort gilt nichts mehr.
+      // Der Ablauf ist weg (Modul entladen): die späte Antwort gilt nichts mehr.
       if (mKeep = nil) or not mAlive.Alive then
       begin
         Exit;
@@ -299,7 +272,7 @@ begin
     end;
 end;
 
-procedure TAtlasMatrixService.BuildRow(AIndex: Integer);
+procedure TAtlasMatrixRun.BuildRow(AIndex: Integer);
 var
   mReason, mProject: string;
 begin
@@ -319,7 +292,7 @@ begin
   end;
 end;
 
-procedure TAtlasMatrixService.RowDone(AIndex: Integer; const AReport: TAtlasBuildReport; const AError: string);
+procedure TAtlasMatrixRun.RowDone(AIndex: Integer; const AReport: TAtlasBuildReport; const AError: string);
 begin
   if (AIndex > High(FRows)) or (FRows[AIndex].State <> TAtlasMatrixState.Building) then
   begin
@@ -338,7 +311,7 @@ begin
   Next(AIndex + 1);
 end;
 
-procedure TAtlasMatrixService.Finish;
+procedure TAtlasMatrixRun.Finish;
 var
   mCancelled: Boolean;
 begin
@@ -352,12 +325,12 @@ begin
   end;
   if mCancelled then
   begin
-    Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(FRows),
+    Say(Format(FServices.NoteText(TAtlasMatrixNote.DoneCancelled), [TAtlasBuildMatrix.BuiltCount(FRows),
       Length(FRows), TAtlasBuildMatrix.SucceededCount(FRows), ProjectName]));
   end
   else
   begin
-    Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgDone, [TAtlasBuildMatrix.SucceededCount(FRows), Length(FRows),
+    Say(Format(FServices.NoteText(TAtlasMatrixNote.Done), [TAtlasBuildMatrix.SucceededCount(FRows), Length(FRows),
       ProjectName]));
   end;
   if Assigned(FServices.Finished) then

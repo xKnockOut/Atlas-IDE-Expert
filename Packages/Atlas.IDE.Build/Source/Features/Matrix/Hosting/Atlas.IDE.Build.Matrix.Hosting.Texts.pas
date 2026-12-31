@@ -6,7 +6,8 @@ interface
 
 uses
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Matrix;
+  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Matrix.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -16,8 +17,7 @@ type
     ColumnMark, ColumnSeverity, ColumnFile, ColumnLine, ColumnText, ResultOk, ResultFailed, ResultNotBuilt,
     ResultCancelled, ResultPending, ResultBuilding, MsgNoProject, MsgNothingSelected, MsgBusy, MsgRunning, MsgStarted,
     MsgCancelRequested, MsgDone, MsgDoneCancelled, StatusProgress, StatusTooltip, Note, NoteOnlyHere, Jump, Close,
-    SeverityError, SeverityWarning, SeverityHint, MessagesOf,
-    MsgNoBuildRunner, ResultSkipped);
+    SeverityError, SeverityWarning, SeverityHint, MsgNoBuildRunner, ResultSkipped);
 
   TAtlasMatrixStrings = class
   public
@@ -25,11 +25,13 @@ type
     class function Text(AId: TAtlasMatrixTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMatrixTextId; const AArgs: array of const): string; static;
+    /// <summary>Text der Meldung ANote des Ablaufs, mit Platzhaltern wie Format.</summary>
+    class function NoteText(ANote: TAtlasMatrixNote): string; static;
     /// <summary>Ergebnis einer Zeile als Wort (Gebaut, Fehlgeschlagen, …).</summary>
     class function StateText(AState: TAtlasMatrixState): string; static;
     /// <summary>Art einer Meldung als Wort; '' für Info.</summary>
     class function SeverityText(ASeverity: TAtlasCompilerSeverity): string; static;
-    /// <summary>Dauer als „12,3 s“ bzw. „1:05 min“; '' ohne Dauer.</summary>
+    /// <summary>Dauer in ganzen Sekunden, „12 s“ bzw. „1:05 min“; '' ohne Dauer.</summary>
     class function DurationText(ADurationMs: Int64): string; static;
   end;
 
@@ -77,7 +79,6 @@ const
      'Fehler',
      'Warnung',
      'Hinweis',
-     'Meldungen von %s',
      'Es ist kein Modul Build-Pipeline da, das Builds ausführt',
      'Übersprungen'),
     ('Build all combinations',
@@ -116,11 +117,14 @@ const
      'Error',
      'Warning',
      'Hint',
-     'Messages of %s',
      'No Build pipeline module is available to run builds',
      'Skipped'));
 
 const
+  cNoteTexts: array[TAtlasMatrixNote] of TAtlasMatrixTextId = (TAtlasMatrixTextId.MsgRunning,
+    TAtlasMatrixTextId.MsgNoProject, TAtlasMatrixTextId.MsgNothingSelected, TAtlasMatrixTextId.MsgBusy,
+    TAtlasMatrixTextId.MsgStarted, TAtlasMatrixTextId.MsgCancelRequested, TAtlasMatrixTextId.MsgDone,
+    TAtlasMatrixTextId.MsgDoneCancelled);
   cSecondMs = 1000;
   cMinuteMs = 60000;
   cSecondsPerMinute = 60;
@@ -135,6 +139,11 @@ end;
 class function TAtlasMatrixStrings.Fmt(AId: TAtlasMatrixTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
+end;
+
+class function TAtlasMatrixStrings.NoteText(ANote: TAtlasMatrixNote): string;
+begin
+  Result := Text(cNoteTexts[ANote]);
 end;
 
 class function TAtlasMatrixStrings.StateText(AState: TAtlasMatrixState): string;

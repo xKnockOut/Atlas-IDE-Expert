@@ -2,11 +2,11 @@
 /// schreibt nach Übernehmen.</summary>
 /// <remarks>
 /// Pfad-Editor (#781) in der IDE: Execute zeigt den modalen Dialog (Atlas.IDE.Build.PathEditor.Hosting.Dialog) für den
-/// Suchpfad des aktiven Projekts oder den Bibliothekspfad der IDE. Die Listen liefert Load, Prüfung und Makros liefern
-/// Expand und Probe; geschrieben wird erst nach Übernehmen, in einem Schritt für alle geänderten Ebenen (Store), danach
-/// nennt eine Meldung, was sich geändert hat. Abbrechen und Esc verwerfen alles.
-/// Dienste (Listen lesen und schreiben, Ordnerauswahl, Zwischenablage, Meldungen) reicht die Shell als
-/// TAtlasPathEditorServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+/// Suchpfad des aktiven Projekts oder den Bibliothekspfad der IDE. Die Listen und die Makros liefert Lists, die
+/// Ordnerprüfung Folders; geschrieben wird erst nach Übernehmen, in einem Schritt für alle geänderten Ebenen
+/// (Lists.Store), danach nennt eine Meldung, was sich geändert hat. Abbrechen und Esc verwerfen alles.
+/// Dienste (Listen, Ordnerprüfung, Meldungen) reicht die Shell als TAtlasPathEditorServices herein und nimmt sie beim
+/// Abmelden zurück (Regel 3); Ordnerauswahl und Zwischenablage setzt die Unit selbst ein. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.PathEditor.Hosting.Service;
 
 interface
@@ -37,7 +37,7 @@ type
     class procedure Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
       const ASummary: TAtlasPathSummary); static;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
+    /// <summary>Übernimmt die Dienste AServices und ergänzt Ordnerauswahl und Zwischenablage.</summary>
     class procedure Install(const AServices: TAtlasPathEditorServices); static;
     /// <summary>Vergisst die Dienste.</summary>
     class procedure Uninstall; static;
@@ -49,15 +49,86 @@ implementation
 
 uses
   System.UITypes,
+  System.IOUtils,
+  Winapi.Windows,
+  Vcl.Clipbrd,
+  Vcl.Dialogs,
   Atlas.Plugin.Projects.PathEditor,
   Atlas.IDE.Build.PathEditor.Hosting.Texts,
   Atlas.IDE.Build.PathEditor.Hosting.Dialog;
+
+/// <summary>Ordner wählen, AStart zuerst; False beim Abbrechen.</summary>
+function PickFolder(const AStart: string; out AFolder: string): Boolean;
+var
+  mDialog: TFileOpenDialog;
+begin
+  AFolder := '';
+  mDialog := TFileOpenDialog.Create(nil);
+  try
+    mDialog.Options := mDialog.Options + [fdoPickFolders, fdoPathMustExist];
+    mDialog.Title := TAtlasPathEditorStrings.Text(TAtlasPathEditorTextId.PickFolder);
+    if (AStart <> '') and TDirectory.Exists(AStart) then
+    begin
+      mDialog.DefaultFolder := AStart;
+    end;
+    Result := mDialog.Execute;
+    if Result then
+    begin
+      AFolder := mDialog.FileName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+/// <summary>Text aus der Zwischenablage; '' ohne.</summary>
+function ReadClipboard: string;
+begin
+  Result := '';
+  if Clipboard.HasFormat(CF_UNICODETEXT) then
+  begin
+    Result := Clipboard.AsText;
+  end;
+end;
+
+/// <summary>Legt AText in die Zwischenablage.</summary>
+procedure WriteClipboard(AText: string);
+begin
+  Clipboard.AsText := AText;
+end;
+
+/// <summary>Die Rechnung hinter dem Dialog; sie hält ALists und AFolders, solange sie lebt.</summary>
+function NewEditor(const ASource: TAtlasPathSource; const ALists: IAtlasPathLists;
+  const AFolders: IAtlasPathFolders): TAtlasPathEditor;
+var
+  mLists: IAtlasPathLists;
+  mFolders: IAtlasPathFolders;
+  mExpand: TAtlasPathExpandFor;
+  mProbe: TAtlasPathProbe;
+begin
+  mLists := ALists;
+  mFolders := AFolders;
+  mExpand :=
+    function(const ALevel: TAtlasPathLevel; const AText: string; out AResolved: string): Boolean
+    begin
+      Result := mLists.Expand(ALevel, AText, AResolved);
+    end;
+  mProbe :=
+    function(const AFolder: string): TAtlasPathFolderFacts
+    begin
+      Result := mFolders.Probe(AFolder);
+    end;
+  Result := TAtlasPathEditor.Create(ASource, mExpand, mProbe);
+end;
 
 { TAtlasIdePathEditor }
 
 class procedure TAtlasIdePathEditor.Install(const AServices: TAtlasPathEditorServices);
 begin
   FServices := AServices;
+  FServices.Pick := PickFolder;
+  FServices.ClipboardText := ReadClipboard;
+  FServices.Copy := WriteClipboard;
   FSay := AServices.Message;
   FInstalled := True;
   FBusy := False;
@@ -83,7 +154,7 @@ end;
 class function TAtlasIdePathEditor.Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean;
 begin
   ASource := Default(TAtlasPathSource);
-  Result := Assigned(FServices.Load) and FServices.Load(AKind, ASource) and (Length(ASource.Levels) > 0);
+  Result := (FServices.Lists <> nil) and FServices.Lists.Load(AKind, ASource) and (Length(ASource.Levels) > 0);
   if not Result then
   begin
     if AKind = TAtlasPathKind.Search then
@@ -125,7 +196,7 @@ var
   mApplied: Boolean;
   mEdited: TAtlasPathSource;
 begin
-  mEditor := TAtlasPathEditor.Create(ASource, FServices.Expand, FServices.Probe);
+  mEditor := NewEditor(ASource, FServices.Lists, FServices.Folders);
   try
     mDialog := TAtlasPathEditorDialog.CreateDialog(nil, mEditor, FServices,
       TAtlasPathEditorStrings.Title(ASource.Kind, ChangeFileExt(ExtractFileName(ASource.Project), '')));
@@ -158,7 +229,7 @@ begin
   begin
     Message(TAtlasPathEditorStrings.Text(TAtlasPathEditorTextId.Unchanged));
   end
-  else if Assigned(FServices.Store) and FServices.Store(AEdited, AChanged) then
+  else if (FServices.Lists <> nil) and FServices.Lists.Store(AEdited, AChanged) then
   begin
     Message(TAtlasPathEditorStrings.SavedText(AEdited.Kind, ASummary));
   end

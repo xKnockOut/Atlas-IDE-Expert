@@ -3,20 +3,16 @@
 /// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Werteart einer Option (Ja/Nein,
 /// Aufzählung, Liste, Pfad, Text), Eingabe normalisieren und prüfen. Die Oberfläche wählt danach den Editor; die
 /// Texte der Meldungen stehen in Hosting.Texts, der Kern liefert nur die erlaubten Werte.</remarks>
-unit Atlas.IDE.Build.ProjectOptions.Hosting.Values;
+unit Atlas.IDE.Build.ProjectOptions.Internals.Values;
 
 interface
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Build.ProjectOptions.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Art des Werts einer Option, bestimmt den Editor der Zelle.</summary>
-  TAtlasOptionValueKind = (Text, YesNo, Choice, List, Path);
-  {$SCOPEDENUMS OFF}
-
   TAtlasProjectOptionValues = class
   public
     /// <summary>Werteart: bekannte Aufzählung (auch Warnungsoptionen true/false/error) → Choice; Wert

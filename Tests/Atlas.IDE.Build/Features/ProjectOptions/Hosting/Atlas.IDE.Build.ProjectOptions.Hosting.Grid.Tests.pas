@@ -54,7 +54,7 @@ procedure TAtlasProjectOptionsGridTests.WithoutSessionOffersNoActions;
 var
   mGrid: TAtlasProjectOptionsGrid;
 begin
-  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil);
+  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil, nil);
   try
     Assert.AreEqual(0, Integer(Length(mGrid.MenuActions(0, 2))));
   finally
@@ -66,7 +66,7 @@ procedure TAtlasProjectOptionsGridTests.CellHintBeforeFillIsEmpty;
 var
   mGrid: TAtlasProjectOptionsGrid;
 begin
-  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil);
+  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil, nil);
   try
     Assert.AreEqual('', mGrid.CellHint(0, 2));
   finally
@@ -78,7 +78,7 @@ procedure TAtlasProjectOptionsGridTests.ViewWithoutSessionIsServerAnswer;
 var
   mGrid: TAtlasProjectOptionsGrid;
 begin
-  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil);
+  mGrid := TAtlasProjectOptionsGrid.Create(SampleView, nil, nil, nil);
   try
     Assert.AreEqual(1, Integer(Length(mGrid.View.Rows)));
     Assert.AreEqual('DCC_Optimize', mGrid.View.Rows[0].Name);
