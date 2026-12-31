@@ -10,9 +10,13 @@ unit Atlas.IDE.Editor.Completion.Composition.Parts;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
+  Atlas.Plugin.Completion.History,
+  Atlas.Plugin.Completion.SavedFavorites,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Editor.Completion.Hosting.Feature;
@@ -20,10 +24,13 @@ uses
 type
   TAtlasCompletionParts = class
   public
-    /// <summary>Sammlung der Quellen, Ablauf der Liste und Platzhalter-Modus in ASources einsetzen.</summary>
+    /// <summary>Sammlung der Quellen, Ablauf der Liste und Platzhalter-Modus in ASources einsetzen; Verlauf und
+    /// Favoriten stehen dort schon.</summary>
     class procedure AddTo(var ASources: TAtlasCompletionSources); static;
-    /// <summary>Ablauf einer Liste über eine Quelle, gezeigt in einer Ansicht (auch für Eingabefelder).</summary>
-    class function ControllerFactory: TAtlasCompletionControllerFactory; static;
+    /// <summary>Ablauf einer Liste über eine Quelle, gezeigt in einer Ansicht; AHistory und AFavorites für Gewichtung
+    /// und Favoriten, nil für Eingabefelder.</summary>
+    class function ControllerFactory(const AHistory: IAtlasIdeHistory;
+      const AFavorites: IAtlasIdeFavorites): TAtlasCompletionControllerFactory; static;
     /// <summary>Vervollständigung einer Editor-Sitzung mit AParts.</summary>
     class function FeatureFactory(const AParts: TAtlasCompletionFeatureParts): TAtlasCompletionFeatureFactory;
       static;
@@ -31,10 +38,11 @@ type
     class function EditorCompletion(const AFeature: IAtlasCompletionFeature): IAtlasEditorCompletion; static;
     /// <summary>AFeature zum Einsetzen von Vorlagen.</summary>
     class function SnippetEditing(const AFeature: IAtlasCompletionFeature): IAtlasSnippetEditing; static;
-    /// <summary>Vervollständigung für Eingabefelder außerhalb des Editors über die Quelle aus
-    /// ANewProvider.</summary>
-    class function ExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory):
-      IAtlasExpressionCompletion; static;
+    /// <summary>Vervollständigung für Eingabefelder außerhalb des Editors über die Quelle aus ANewProvider; AIssueUrl
+    /// nennt die Adressen der Issue-Links in der Doku (#1123), APublish meldet die gezeigten Einträge an den Selbsttest
+    /// (beide nil: ohne).</summary>
+    class function ExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory;
+      const AIssueUrl: TAtlasDocIssueUrl; const APublish: TAtlasSelfTestPublish): IAtlasExpressionCompletion; static;
   end;
 
 implementation
@@ -56,7 +64,7 @@ begin
     begin
       Result := TAtlasCompletionProviders.Create;
     end;
-  ASources.NewController := ControllerFactory();
+  ASources.NewController := ControllerFactory(ASources.History, ASources.Favorites);
   ASources.NewPlaceholderSession :=
     function(const ADocument: string; AOffset: Integer; const AExpansion: TAtlasSnippetExpansion):
       IAtlasPlaceholderSession
@@ -65,13 +73,14 @@ begin
     end;
 end;
 
-class function TAtlasCompletionParts.ControllerFactory: TAtlasCompletionControllerFactory;
+class function TAtlasCompletionParts.ControllerFactory(const AHistory: IAtlasIdeHistory;
+  const AFavorites: IAtlasIdeFavorites): TAtlasCompletionControllerFactory;
 begin
   Result :=
     function(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView):
       IAtlasCompletionController
     begin
-      Result := TAtlasCompletionControllerProvider.Create(AProvider, AView);
+      Result := TAtlasCompletionControllerProvider.Create(AProvider, AView, AHistory, AFavorites);
     end;
 end;
 
@@ -100,16 +109,17 @@ begin
 end;
 
 class function TAtlasCompletionParts.ExpressionCompletion(
-  const ANewProvider: TAtlasExpressionProviderFactory): IAtlasExpressionCompletion;
+  const ANewProvider: TAtlasExpressionProviderFactory;
+  const AIssueUrl: TAtlasDocIssueUrl; const APublish: TAtlasSelfTestPublish): IAtlasExpressionCompletion;
 var
   mNewPopup: TAtlasExpressionPopupFactory;
 begin
   mNewPopup :=
     function: IAtlasExpressionPopup
     begin
-      Result := TAtlasExpressionPopup.Create;
+      Result := TAtlasExpressionPopup.Create(AIssueUrl, APublish);
     end;
-  Result := TAtlasExpressionCompletionAdapter.Create(ANewProvider, mNewPopup, ControllerFactory());
+  Result := TAtlasExpressionCompletionAdapter.Create(ANewProvider, mNewPopup, ControllerFactory(nil, nil));
 end;
 
 end.

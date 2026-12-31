@@ -1,13 +1,12 @@
-﻿/// <summary>Angeheftete Favoriten für die IDE: eine Instanz, gelesen aus favorites.json und nach jeder Änderung
-/// gespeichert.</summary>
+﻿/// <summary>Angeheftete Favoriten in ihrer Datei favorites.json, nach jeder Änderung gespeichert.</summary>
 /// <remarks>
-/// Angeheftete Favoriten (#458) für die IDE: eine Instanz für das ganze Plugin, gelesen aus
-/// %APPDATA%\Atlas\favorites.json beim ersten Zugriff (neben usage.json der lernenden Gewichtung, #418) und
-/// nach jeder Änderung sofort gespeichert, damit ein Absturz der IDE keinen Favoriten kostet. Eine unbrauchbare
-/// Datei legt TAtlasDataFile als favorites.json.defekt beiseite, eine gesperrte bleibt unverändert. Die
-/// Einstellungsseite listet und entfernt sie über Items und Remove. Andere Teile des Plugins (etwa der Reiter
-/// „Gemerkt“ der Willkommensseite, #755) lesen die Datei über FileName und TAtlasFavorites.LoadFromFile, ohne
-/// Server.
+/// Angeheftete Favoriten (#458) für die IDE: gelesen aus %APPDATA%\Atlas\favorites.json beim ersten Zugriff (neben
+/// usage.json der lernenden Gewichtung, #418) und nach jeder Änderung sofort gespeichert, damit ein Absturz der IDE
+/// keinen Favoriten kostet. Eine unbrauchbare Datei legt TAtlasDataFile als favorites.json.defekt beiseite, eine
+/// gesperrte bleibt unverändert. Die Instanz hält, wer die Vervollständigung zusammensetzt, und gibt sie als
+/// IAtlasIdeFavorites weiter; die Einstellungsseite listet und entfernt die Favoriten über Items und Remove. Andere
+/// Teile des Plugins (etwa der Reiter „Gemerkt“ der Willkommensseite, #755) lesen die Datei über FileName und
+/// TAtlasFavorites.LoadFromFile, ohne Server.
 /// </remarks>
 unit Atlas.Plugin.Completion.SavedFavorites;
 
@@ -17,22 +16,39 @@ uses
   Atlas.Plugin.Completion.Favorites;
 
 type
-  TAtlasIdeFavorites = class
-  private class var
+  /// <summary>Favoriten mit ihrer Datei.</summary>
+  IAtlasIdeFavorites = interface
+    ['{0F5D7C62-8A4B-4D0B-A6C1-52D3E9B7F418}']
+    /// <summary>Die Favoriten; beim ersten Zugriff aus der Datei gelesen. Sie leben so lange wie dieses Objekt.
+    /// </summary>
+    function Favorites: TAtlasFavorites;
+    /// <summary>Speichert, wenn sich etwas geändert hat; Fehler stören die IDE nie.</summary>
+    procedure Save;
+    /// <summary>Alle Favoriten in der Reihenfolge des Anheftens.</summary>
+    function Items: TArray<TAtlasFavorite>;
+    /// <summary>Löst die Favoriten mit den Schlüsseln AKeys und speichert.</summary>
+    procedure Remove(const AKeys: TArray<string>);
+  end;
+
+  /// <summary>Favoriten in der Datei AFileName.</summary>
+  TAtlasIdeFavorites = class(TInterfacedObject, IAtlasIdeFavorites)
+  private
+    FFileName: string;
     FFavorites: TAtlasFavorites;
   public
+    /// <summary>Favoriten in AFileName (in der IDE FileName); gelesen wird erst beim ersten Zugriff.</summary>
+    constructor Create(const AFileName: string);
+    destructor Destroy; override;
     /// <summary>%APPDATA%\Atlas\favorites.json.</summary>
     class function FileName: string; static;
-    /// <summary>Die Instanz der Favoriten; beim ersten Zugriff aus der Datei gelesen.</summary>
-    class function Instance: TAtlasFavorites; static;
-    /// <summary>Speichert, wenn sich etwas geändert hat; Fehler stören die IDE nie.</summary>
-    class procedure Save; static;
-    /// <summary>Alle Favoriten in der Reihenfolge des Anheftens.</summary>
-    class function Items: TArray<TAtlasFavorite>; static;
-    /// <summary>Löst die Favoriten mit den Schlüsseln AKeys und speichert.</summary>
-    class procedure Remove(const AKeys: TArray<string>); static;
-    /// <summary>Die Instanz freigeben (beim Entladen).</summary>
-    class procedure Release; static;
+    /// <inheritdoc/>
+    function Favorites: TAtlasFavorites;
+    /// <inheritdoc/>
+    procedure Save;
+    /// <inheritdoc/>
+    function Items: TArray<TAtlasFavorite>;
+    /// <inheritdoc/>
+    procedure Remove(const AKeys: TArray<string>);
   end;
 
 implementation
@@ -44,31 +60,43 @@ uses
 
 { TAtlasIdeFavorites }
 
+constructor TAtlasIdeFavorites.Create(const AFileName: string);
+begin
+  inherited Create;
+  FFileName := AFileName;
+end;
+
+destructor TAtlasIdeFavorites.Destroy;
+begin
+  FFavorites.Free;
+  inherited Destroy;
+end;
+
 class function TAtlasIdeFavorites.FileName: string;
 begin
   Result := TPath.Combine(TPath.Combine(TPath.GetHomePath, 'Atlas'), 'favorites.json');
 end;
 
-class function TAtlasIdeFavorites.Instance: TAtlasFavorites;
+function TAtlasIdeFavorites.Favorites: TAtlasFavorites;
 begin
   if FFavorites = nil then
   begin
     FFavorites := TAtlasFavorites.Create;
     // Fehlt, unbrauchbar oder gesperrt: leer beginnen; TAtlasDataFile legt Unbrauchbares beiseite und
     // protokolliert, eine gesperrte Datei schreibt Save nicht.
-    FFavorites.LoadFromFile(FileName);
+    FFavorites.LoadFromFile(FFileName);
   end;
   Result := FFavorites;
 end;
 
-class procedure TAtlasIdeFavorites.Save;
+procedure TAtlasIdeFavorites.Save;
 begin
   if (FFavorites = nil) or not FFavorites.Changed then
   begin
     Exit;
   end;
   try
-    FFavorites.SaveToFile(FileName);
+    FFavorites.SaveToFile(FFileName);
   except
     // Speichern darf die IDE nie stören; der Grund steht einmal im Protokoll, Changed bleibt gesetzt.
     on E: Exception do
@@ -76,26 +104,20 @@ begin
   end;
 end;
 
-class function TAtlasIdeFavorites.Items: TArray<TAtlasFavorite>;
+function TAtlasIdeFavorites.Items: TArray<TAtlasFavorite>;
 begin
-  Result := Instance.Items;
+  Result := Favorites.Items;
 end;
 
-class procedure TAtlasIdeFavorites.Remove(const AKeys: TArray<string>);
+procedure TAtlasIdeFavorites.Remove(const AKeys: TArray<string>);
 var
   mKey: string;
 begin
   for mKey in AKeys do
   begin
-    Instance.Remove(mKey);
+    Favorites.Remove(mKey);
   end;
   Save;
-end;
-
-class procedure TAtlasIdeFavorites.Release;
-begin
-  Save;
-  FreeAndNil(FFavorites);
 end;
 
 end.

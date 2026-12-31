@@ -1,17 +1,18 @@
-﻿/// <summary>Dienste der Refactorings beim Start des Moduls: Code-Änderungen, Ergebnisfenster und Vorschau.</summary>
+﻿/// <summary>Dienste der Refactorings: Code-Änderungen, Ergebnisfenster und Vorschau.</summary>
 /// <remarks>
-/// Dienste der Refactorings (#3093) beim Start des Moduls: Code-Änderungen aus der Registry, Ergebnisfenster und
-/// Vorschau von Base als Methodenreferenzen; Fenster, Projekte und Editor setzt
-/// Atlas.IDE.Editor.Refactoring.Composition aus dem Hosting des Features. Composition.Start ruft Start und Stop. Nur im
+/// Dienste der Refactorings (#3093): Code-Änderungen aus der Registry, Ergebnisfenster und Vorschau von Base als
+/// Methodenreferenzen; Fenster, Projekte und Editor setzt Atlas.IDE.Editor.Refactoring.Composition aus dem Hosting
+/// des Features. Wer die Befehle oder die Methodenreihenfolge erzeugt, gibt ihnen das Ergebnis mit. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Refactoring;
 
 interface
 
-/// <summary>Dienste der Refactorings setzen.</summary>
-procedure StartRefactoringServices;
-/// <summary>Dienste der Refactorings leeren.</summary>
-procedure StopRefactoringServices;
+uses
+  Atlas.IDE.Editor.Refactoring.Contract;
+
+/// <summary>Dienste der Refactorings nach dem heutigen Stand der Registry.</summary>
+function EditorRefactoringServices: TAtlasRefactoringServices;
 
 implementation
 
@@ -23,7 +24,6 @@ uses
   Atlas.Vcl.Results.View,
   Atlas.Vcl.Results.RenamePreview,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Composition;
 
 /// <summary>Stellen der Refactorings als Einträge des Ergebnisfensters.</summary>
@@ -61,7 +61,7 @@ begin
   Result := TAtlasRenamePreview.Execute(ATitle, AHint, AApply, TAtlasResults.Group(ResultEntries(AEntries)), mOpen);
 end;
 
-procedure StartRefactoringServices;
+function EditorRefactoringServices: TAtlasRefactoringServices;
 var
   mItem: IInterface;
   mCodeEdits: IAtlasCodeEdits;
@@ -71,12 +71,7 @@ begin
   begin
     mCodeEdits := mItem as IAtlasCodeEdits;
   end;
-  TAtlasRefactoringComposition.Start(mCodeEdits, ShowRefactoringResults, PreviewRefactoring);
-end;
-
-procedure StopRefactoringServices;
-begin
-  TAtlasRefactoringComposition.Stop;
+  Result := TAtlasRefactoringComposition.Services(mCodeEdits, ShowRefactoringResults, PreviewRefactoring);
 end;
 
 end.

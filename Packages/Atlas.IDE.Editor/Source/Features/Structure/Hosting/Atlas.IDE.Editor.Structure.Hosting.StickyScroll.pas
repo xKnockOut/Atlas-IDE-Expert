@@ -43,7 +43,7 @@
 ///   Loslassen der Maustaste zum Namen im Kopf und verwirft die Markierung, die
 ///   der Editor ab der verdeckten Zeile begonnen hat (ein Sprung bei noch
 ///   gedrückter Taste markierte den ganzen Bereich dazwischen).
-/// - Strg+Klick auf einen Bezeichner im Kopf springt über SetDefinitionJump zu
+/// - Strg+Klick auf einen Bezeichner im Kopf springt über ADefinitionJump aus Install zu
 ///   dessen Definition; wo der Kopf keinen Quelltext zeigt, wie ein Klick zum
 ///   Namen im Kopf. Gehe zu Definition der IDE, die der Klick ebenfalls
 ///   auslöst, bricht danach ab (TakeCtrlClick), sonst spränge sie zum
@@ -76,8 +76,10 @@ type
     FDefinitionJump: TAtlasStickyJump;
   public
     /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan,
-    /// AElements kennt die in .atlas ausgeblendeten Elemente (#628).</summary>
-    class procedure Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements); static;
+    /// AElements kennt die in .atlas ausgeblendeten Elemente (#628), ADefinitionJump springt bei Strg+Klick auf einen
+    /// Bezeichner im Kopf.</summary>
+    class procedure Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
+      const ADefinitionJump: TAtlasStickyJump); static;
     /// <summary>Meldet den Kopf ab und gibt den Zustand frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
@@ -100,8 +102,6 @@ type
     /// </summary>
     class function MouseSourceAt(const AView: IOTAEditView; AColumn: Integer; out ALine,
       AIndex: Integer): TAtlasStickyHit; static;
-    /// <summary>Sprung für Strg+Klick auf einen Bezeichner im Kopf; nil meldet ab.</summary>
-    class procedure SetDefinitionJump(const AJump: TAtlasStickyJump); static;
     /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag: Den Sprung übernimmt der Kopf, Gehe zu
     /// Definition der IDE bricht ab. Gilt einmal je Klick.</summary>
     class function TakeCtrlClick(const AFileName: string): Boolean; static;
@@ -974,12 +974,14 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
+class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
+  const ADefinitionJump: TAtlasStickyJump);
 begin
   if FState = nil then
   begin
     // Ein Eintrag, den das Abmelden des Moduls verworfen hat, meldet sich nicht mehr zurück (#3926).
     InvalidatePending := False;
+    FDefinitionJump := ADefinitionJump;
     FState := TStickyState.Create(APlan, AElements);
     TAtlasIdeEditorCover.SetCovers(StickyCovers());
   end;
@@ -989,6 +991,7 @@ class procedure TAtlasIdeStickyScroll.Uninstall;
 begin
   TAtlasIdeEditorCover.SetCovers(nil);
   FreeAndNil(FState);
+  FDefinitionJump := nil;
 end;
 
 class procedure TAtlasIdeStickyScroll.ApplySettings;
@@ -1079,11 +1082,6 @@ begin
   begin
     Result := SourceAt(AView, mPointer.X, mPointer.Y, AColumn, ALine, AIndex);
   end;
-end;
-
-class procedure TAtlasIdeStickyScroll.SetDefinitionJump(const AJump: TAtlasStickyJump);
-begin
-  FDefinitionJump := AJump;
 end;
 
 class function TAtlasIdeStickyScroll.TakeCtrlClick(const AFileName: string): Boolean;

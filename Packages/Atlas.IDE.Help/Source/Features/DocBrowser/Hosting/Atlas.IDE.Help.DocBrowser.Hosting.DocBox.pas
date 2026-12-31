@@ -32,6 +32,7 @@ type
     FEmptyText: string;
     FOnReference: TProc<TAtlasDocTarget>;
     FOnUrl: TProc<string>;
+    FIssueUrl: TAtlasDocIssueUrl;
     /// <summary>Setzt die Doku für die aktuelle Breite neu (Zeilenumbruch) und zeichnet neu.</summary>
     procedure Rebuild;
     /// <summary>Will die Pfeil- und Bildtasten selbst, damit sie den Inhalt rollen statt den Fokus zu
@@ -66,6 +67,8 @@ type
     property OnReference: TProc<TAtlasDocTarget> read FOnReference write FOnReference;
     /// <summary>Klick auf eine Adresse.</summary>
     property OnUrl: TProc<string> read FOnUrl write FOnUrl;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123); nil: sie bleiben Text.</summary>
+    property IssueUrl: TAtlasDocIssueUrl read FIssueUrl write FIssueUrl;
     /// <summary>Tasten im Textfeld (Fenster setzt die Navigation).</summary>
     property OnKeyDown;
   end;
@@ -154,6 +157,7 @@ end;
 procedure TAtlasDocBrowserBox.Rebuild;
 var
   mWidth: Integer;
+  mContent: TAtlasDocContent;
 begin
   mWidth := ClientWidth - 2 * ScaleValue(cInset);
   if not HandleAllocated or (mWidth <= 0) or (ClientWidth = FBuiltWidth) then
@@ -168,8 +172,9 @@ begin
     Exit;
   end;
   Canvas.Font := Font;
-  FView.Build(Canvas, TAtlasDocContent.Create(FDoc, FSignature, True), mWidth,
-    TAtlasDocFonts.Create(FMono, Font, CurrentPPI), TAtlasDocLabelTexts.Current);
+  mContent := TAtlasDocContent.Create(FDoc, FSignature, True);
+  mContent.IssueUrl := FIssueUrl;
+  FView.Build(Canvas, mContent, mWidth, TAtlasDocFonts.Create(FMono, Font, CurrentPPI), TAtlasDocLabelTexts.Current);
   FView.FitHeight(0, Max(ClientHeight - 2 * ScaleValue(cInset), 1));
   Invalidate;
 end;

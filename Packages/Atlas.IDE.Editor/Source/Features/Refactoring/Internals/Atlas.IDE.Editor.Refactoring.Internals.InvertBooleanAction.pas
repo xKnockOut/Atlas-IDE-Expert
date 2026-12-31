@@ -14,6 +14,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -24,8 +25,8 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name]); ASession: laufende Sitzung oder
     /// nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -39,11 +40,12 @@ const
 
 { TAtlasIdeInvertBoolean }
 
-class procedure TAtlasIdeInvertBoolean.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeInvertBoolean.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
+  mTexts.Command := cApplyCommand;
   mTexts.Title := TAtlasRefactoringTextId.InvertBooleanTitle;
   mTexts.Prompt := TAtlasRefactoringTextId.InvertBooleanPrompt;
   mTexts.Failed := TAtlasRefactoringTextId.InvertBooleanFailed;
@@ -52,7 +54,7 @@ begin
   mTexts.Apply := TAtlasRefactoringTextId.InvertBooleanApply;
   mTexts.Done := TAtlasRefactoringTextId.InvertBooleanDone;
   mTexts.Warning := TAtlasRefactoringTextId.InvertBooleanWarning;
-  TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
+  TAtlasIdeNamedRefactoring.Execute(AServices, ASession, AArgumentsJson, mTexts, APolicy, AMessage);
 end;
 
 end.

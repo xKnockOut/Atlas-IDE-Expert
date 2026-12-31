@@ -10,6 +10,8 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Documentation.Contract,
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Hosting.Popup;
 
@@ -18,9 +20,11 @@ type
   TAtlasExpressionPopup = class(TInterfacedObject, IAtlasExpressionPopup)
   private
     FPopup: TAtlasCompletionPopup;
+    FPublish: TAtlasSelfTestPublish;
   public
-    /// <summary>Legt das Popup an, noch ohne es zu zeigen.</summary>
-    constructor Create;
+    /// <summary>Legt das Popup an, noch ohne es zu zeigen; AIssueUrl nennt die Adressen der Issue-Links (#1123),
+    /// APublish meldet die gezeigten Einträge an den Selbsttest (beide nil: ohne).</summary>
+    constructor Create(const AIssueUrl: TAtlasDocIssueUrl; const APublish: TAtlasSelfTestPublish);
     destructor Destroy; override;
     /// <inheritdoc/>
     function View: IAtlasCompletionView;
@@ -33,14 +37,17 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Completion.Hosting.PopupView,
   Atlas.IDE.Editor.Completion.Hosting.Settings;
 
 { TAtlasExpressionPopup }
 
-constructor TAtlasExpressionPopup.Create;
+constructor TAtlasExpressionPopup.Create(const AIssueUrl: TAtlasDocIssueUrl; const APublish: TAtlasSelfTestPublish);
 begin
   inherited Create;
+  FPublish := APublish;
   FPopup := TAtlasCompletionPopup.Create(nil);
+  FPopup.DetailView.IssueUrl := AIssueUrl;
 end;
 
 destructor TAtlasExpressionPopup.Destroy;
@@ -51,7 +58,7 @@ end;
 
 function TAtlasExpressionPopup.View: IAtlasCompletionView;
 begin
-  Result := TAtlasCompletionViews.ViewOf(FPopup);
+  Result := TAtlasCompletionPopupView.Create(FPopup, FPublish);
 end;
 
 procedure TAtlasExpressionPopup.Connect(const AOnSelect, AOnAccept: TProc<Integer>);

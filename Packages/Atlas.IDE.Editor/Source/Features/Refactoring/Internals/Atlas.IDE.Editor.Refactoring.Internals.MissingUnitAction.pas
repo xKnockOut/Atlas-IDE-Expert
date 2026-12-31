@@ -13,6 +13,7 @@ unit Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction;
 interface
 
 uses
+  Atlas.IDE.Editor.Refactoring.Contract,
   System.SysUtils;
 
 type
@@ -23,20 +24,21 @@ type
     cInfoCommand = 'atlas.showInfo';
   public
     /// <summary>atlas.addSearchPath; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure AddSearchPath(const AArgumentsJson: string; const AMessage: TProc<string>); static;
+    class procedure AddSearchPath(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+      const AMessage: TProc<string>); static;
     /// <summary>atlas.addUnitToProject.</summary>
-    class procedure AddUnit(const AArgumentsJson: string; const AMessage: TProc<string>); static;
+    class procedure AddUnit(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+      const AMessage: TProc<string>); static;
     /// <summary>atlas.showInfo.</summary>
-    class procedure ShowInfo(const AArgumentsJson: string; const AMessage: TProc<string>); static;
+    class procedure ShowInfo(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+      const AMessage: TProc<string>); static;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
-  Atlas.IDE.Editor.Refactoring.Internals.MissingUnit,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services;
+  Atlas.IDE.Editor.Refactoring.Internals.MissingUnit;
 
 /// <summary>Trägt den Ordner von ARequest in die Konfiguration AConfiguration ein; False mit Meldung, wenn er schon
 /// (auch geerbt) drinsteht oder die IDE ablehnt. ALabel: Name der Konfiguration für die Meldung.</summary>
@@ -68,9 +70,10 @@ begin
 end;
 
 /// <summary>Projekte der IDE, wenn AProject zur Gruppe gehört; sonst nil mit Meldung.</summary>
-function ProjectsWith(const AProject: string; const AMessage: TProc<string>): IAtlasRefactoringProjects;
+function ProjectsWith(const AServices: TAtlasRefactoringServices; const AProject: string;
+  const AMessage: TProc<string>): IAtlasRefactoringProjects;
 begin
-  Result := TAtlasRefactoringHost.Services.Projects;
+  Result := AServices.Projects;
   if (Result <> nil) and not Result.HasProject(AProject) then
   begin
     AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitNoProject, [ExtractFileName(AProject)]));
@@ -80,7 +83,8 @@ end;
 
 { TAtlasIdeMissingUnit }
 
-class procedure TAtlasIdeMissingUnit.AddSearchPath(const AArgumentsJson: string; const AMessage: TProc<string>);
+class procedure TAtlasIdeMissingUnit.AddSearchPath(const AServices: TAtlasRefactoringServices;
+  const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mRequest: TAtlasSearchPathRequest;
   mProjects: IAtlasRefactoringProjects;
@@ -90,7 +94,7 @@ begin
   begin
     Exit;
   end;
-  mProjects := ProjectsWith(mRequest.ProjectFile, AMessage);
+  mProjects := ProjectsWith(AServices, mRequest.ProjectFile, AMessage);
   if mProjects = nil then
   begin
     Exit;
@@ -113,7 +117,8 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMissingUnit.AddUnit(const AArgumentsJson: string; const AMessage: TProc<string>);
+class procedure TAtlasIdeMissingUnit.AddUnit(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+  const AMessage: TProc<string>);
 var
   mRequest: TAtlasAddUnitRequest;
   mProjects: IAtlasRefactoringProjects;
@@ -122,7 +127,7 @@ begin
   begin
     Exit;
   end;
-  mProjects := ProjectsWith(mRequest.ProjectFile, AMessage);
+  mProjects := ProjectsWith(AServices, mRequest.ProjectFile, AMessage);
   if mProjects = nil then
   begin
     Exit;
@@ -147,7 +152,8 @@ begin
     ExtractFileName(mRequest.ProjectFile)]));
 end;
 
-class procedure TAtlasIdeMissingUnit.ShowInfo(const AArgumentsJson: string; const AMessage: TProc<string>);
+class procedure TAtlasIdeMissingUnit.ShowInfo(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+  const AMessage: TProc<string>);
 var
   mText: string;
   mDialogs: IAtlasRefactoringDialogs;
@@ -158,7 +164,7 @@ begin
   end;
   AMessage(mText);
   // Die Liste der durchsuchten Orte ist zu lang für die Meldungsansicht allein.
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := AServices.Dialogs;
   if mDialogs <> nil then
   begin
     mDialogs.Inform(StringReplace(mText, '; ', sLineBreak, [rfReplaceAll]));

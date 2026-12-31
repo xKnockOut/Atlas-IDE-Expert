@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction;
 
 type
@@ -14,6 +15,7 @@ type
   [Category('Atlas.IDE.Editor')]
   TAtlasClassExtractionActionTests = class
   private
+    FServices: TAtlasRefactoringServices;
     FMessages: TArray<string>;
     FLog: TArray<string>;
     /// <summary>Dienste mit einer Vorschau, die mit AConfirm antwortet.</summary>
@@ -44,8 +46,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Tests.LspSessionFake,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Refactoring.TestSupport;
 
@@ -84,7 +84,6 @@ end;
 
 procedure TAtlasClassExtractionActionTests.UseServices(AConfirm: Boolean);
 var
-  mServices: TAtlasRefactoringServices;
   mLog: TProc<string>;
 begin
   mLog :=
@@ -92,10 +91,9 @@ begin
     begin
       FLog := FLog + [AText];
     end;
-  mServices := Default(TAtlasRefactoringServices);
-  mServices.CodeEdits := TTestCodeEdits.Create(AConfirm, mLog);
-  mServices.Editor := TTestRefactoringEditor.Create(mLog);
-  TAtlasRefactoringHost.Use(mServices);
+  FServices := Default(TAtlasRefactoringServices);
+  FServices.CodeEdits := TTestCodeEdits.Create(AConfirm, mLog);
+  FServices.Editor := TTestRefactoringEditor.Create(mLog);
 end;
 
 procedure TAtlasClassExtractionActionTests.Complete(const AStep: TAtlasClassExtractionStep; const AReply: string);
@@ -111,7 +109,7 @@ begin
   mChoice.ApplyArguments := '[]';
   mFake := TAtlasLspSessionFake.Create(AReply);
   try
-    TAtlasIdeClassExtraction.Complete(mFake.Session, AStep, mChoice, Default(TAtlasUnopenedPolicy),
+    TAtlasIdeClassExtraction.Complete(FServices, mFake.Session, AStep, mChoice, Default(TAtlasUnopenedPolicy),
       procedure(AText: string)
       begin
         FMessages := FMessages + [AText];
@@ -123,7 +121,7 @@ end;
 
 procedure TAtlasClassExtractionActionTests.TearDown;
 begin
-  TAtlasRefactoringHost.Use(Default(TAtlasRefactoringServices));
+  FServices := Default(TAtlasRefactoringServices);
   FMessages := nil;
   FLog := nil;
 end;

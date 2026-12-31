@@ -139,6 +139,7 @@ begin
   Assert.IsTrue(mOffers.Handoff = mOffers.Handoff, 'Notizen');
   Assert.IsTrue(mOffers.Queries = mOffers.Queries, 'Abfragen');
   Assert.IsTrue(mOffers.KnownErrors = mOffers.KnownErrors, 'bekannte Fehler');
+  Assert.IsTrue(mOffers.Links = mOffers.Links, 'Issue-Links');
   Assert.IsTrue(mOffers.NewIssue <> nil, 'Issue anlegen');
   mOffers.Detach;
   Assert.IsTrue(mOffers.Work <> nil, 'nach dem Lösen');
@@ -153,6 +154,7 @@ begin
   mOffers.Detach;
   FSession := nil;
   Assert.IsFalse(mOffers.Work.ActiveIssue(cProject, mIssue));
+  Assert.AreEqual('', mOffers.Links.Url('312'));
   Assert.AreEqual(1, Integer(Length(mOffers.Work.Statuses(cProject, TArray<string>.Create('ATL-1')))));
 end;
 

@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -22,8 +23,8 @@ type
   public
     /// <summary>AArgumentsJson: [uri, Position des Mitglieds, Position des Ziels, {after, declarationOnly}];
     /// AMode: editor.methodPlacement; ASession: laufende Sitzung oder nil.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson, AMode: string;
-      APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson, AMode: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
     /// <summary>Argumente mit "mode" im Objekt an vierter Stelle (angelegt, wenn es fehlt); AArgumentsJson
     /// unverändert, wenn es kein Array mit mindestens drei Elementen ist.</summary>
     class function WithMode(const AArgumentsJson, AMode: string): string; static;
@@ -119,14 +120,15 @@ begin
 end;
 
 /// <summary>Holt die Änderung vom Server; False, wenn er scheitert (Meldung steht dann in AMessage).</summary>
-function FetchReorder(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
-  out AAnswer: TReorderAnswer; out AReply: TAtlasServerEditReply): Boolean;
+function FetchReorder(const AServices: TAtlasRefactoringServices; ASession: TLspSession; const AArgumentsJson: string;
+  const AMessage: TProc<string>; out AAnswer: TReorderAnswer; out AReply: TAtlasServerEditReply): Boolean;
 var
   mAnswer: TReorderAnswer;
 begin
   mAnswer := Default(TReorderAnswer);
-  Result := TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(TAtlasIdeReorderMember.cCommand,
-    AArgumentsJson, cTimeoutMs, TAtlasRefactoringTextId.ReorderFailed),
+  Result := TAtlasIdeServerEdit.Fetch(AServices, ASession,
+    TAtlasServerEditCommand.Create(TAtlasIdeReorderMember.cCommand, AArgumentsJson, cTimeoutMs,
+      TAtlasRefactoringTextId.ReorderFailed),
     procedure(const AReply: TJSONObject)
     begin
       mAnswer.Name := TJsonRead.Text(AReply, 'name');
@@ -139,8 +141,8 @@ begin
 end;
 
 /// <summary>Übernimmt die Änderung AReply; wechselt die Sichtbarkeit, erst nach der Vorschau.</summary>
-procedure ApplyReorder(const AAnswer: TReorderAnswer; const AReply: TAtlasServerEditReply;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+procedure ApplyReorder(const AServices: TAtlasRefactoringServices; const AAnswer: TReorderAnswer;
+  const AReply: TAtlasServerEditReply; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mTitle, mApply: string;
   mOutcome: TAtlasWorkspaceEditResult;
@@ -148,17 +150,17 @@ begin
   mTitle := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ReorderTitle, [AAnswer.Name]);
   mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ReorderApply);
   // Neue Sichtbarkeit ändert die Schnittstelle: erst die Vorschau wie beim Umbenennen.
-  if AReply.Edit.IsEmpty or (AAnswer.VisibilityChanged and not TAtlasIdeServerEdit.Confirm(mTitle,
+  if AReply.Edit.IsEmpty or (AAnswer.VisibilityChanged and not TAtlasIdeServerEdit.Confirm(AServices, mTitle,
     TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ReorderVisibilityHint, [AAnswer.Name,
     AAnswer.FromVisibility, AAnswer.ToVisibility]), mApply, AReply.Edit)) then
   begin
     Exit;
   end;
-  TAtlasIdeServerEdit.Apply(AReply.Edit, APolicy, mTitle, AMessage, mOutcome);
+  TAtlasIdeServerEdit.Apply(AServices, AReply.Edit, APolicy, mTitle, AMessage, mOutcome);
 end;
 
-class procedure TAtlasIdeReorderMember.Execute(ASession: TLspSession; const AArgumentsJson, AMode: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeReorderMember.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson, AMode: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mAnswer: TReorderAnswer;
   mReply: TAtlasServerEditReply;
@@ -167,17 +169,17 @@ begin
   begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
   end
-  else if FetchReorder(ASession, WithMode(AArgumentsJson, AMode), AMessage, mAnswer, mReply) then
+  else if FetchReorder(AServices, ASession, WithMode(AArgumentsJson, AMode), AMessage, mAnswer, mReply) then
   begin
     if mAnswer.MoveMember <> '' then
     begin
       // Ziel in Vorfahr oder Nachfahr: der vorhandene Ablauf mit dem Mitglied angehakt.
-      TAtlasIdeMoveMember.ExecuteWith(ASession, MoveMemberArguments(AArgumentsJson, mAnswer.MoveMember),
+      TAtlasIdeMoveMember.ExecuteWith(AServices, ASession, MoveMemberArguments(AArgumentsJson, mAnswer.MoveMember),
         TArray<string>.Create(mAnswer.Name), APolicy, AMessage);
     end
     else
     begin
-      ApplyReorder(mAnswer, mReply, APolicy, AMessage);
+      ApplyReorder(AServices, mAnswer, mReply, APolicy, AMessage);
     end;
   end;
 end;

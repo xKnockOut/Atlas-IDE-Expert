@@ -15,6 +15,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -25,8 +26,8 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, calls]); ASession: laufende Sitzung oder
     /// nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -47,8 +48,8 @@ const
 
 { TAtlasIdePropertyFromAccessors }
 
-class procedure TAtlasIdePropertyFromAccessors.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdePropertyFromAccessors.Execute(const AServices: TAtlasRefactoringServices;
+  ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mReply: TAtlasServerEditReply;
   mProperties, mCalls: Integer;
@@ -63,7 +64,7 @@ begin
   // Die Argumente der Code-Aktion gehen unverändert an den Server.
   mProperties := 0;
   mCalls := 0;
-  if not TAtlasIdeServerEdit.Fetch(ASession,
+  if not TAtlasIdeServerEdit.Fetch(AServices, ASession,
     TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson, cTimeoutMs,
       TAtlasRefactoringTextId.PropertyAccessorsFailed),
     procedure(const AReply: TJSONObject)
@@ -83,9 +84,10 @@ begin
     mReply.Edit.EditCount,
     Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply,
       TAtlasRefactoringTextId.PropertyAccessorsWarning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsTitle), mHint,
-    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsApply), mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+  if TAtlasIdeServerEdit.Confirm(AServices,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsTitle), mHint,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsApply), mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(AServices, mReply.Edit, APolicy,
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsTitle),
     AMessage, mOutcome) then
   begin

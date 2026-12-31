@@ -2,7 +2,8 @@
 /// <remarks>
 /// Wert des Prüfpunkts completion.items für den Selbsttest (#3638): die Namen der Einträge, die die Liste der
 /// Vervollständigung zeigt, in Anzeigereihenfolge. Ohne VCL; die Ansicht des Popups meldet beim Zeigen, Leeren und
-/// Schließen über Show, ShowEmpty und Hide, die Kompositionswurzel des Moduls setzt den Meldeweg (Publish).</remarks>
+/// Schließen über Show, ShowEmpty und Hide; den Meldeweg bekommt sie von der Kompositionswurzel
+/// (TAtlasCompletionSources.Publish).</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.ProbeValue;
 
 interface
@@ -12,11 +13,10 @@ uses
   Atlas.IDE.Base.Foundation.SelfTest;
 
 type
-  TAtlasCompletionProbe = class
-  private class var
-    FPublish: TAtlasSelfTestPublish;
-    /// <summary>Gibt AValue an den Meldeweg weiter, wenn die Kompositionswurzel ihn gesetzt hat.</summary>
-    class procedure Send(const AValue: TAtlasSelfTestValue); static;
+  TAtlasCompletionProbe = record
+  private
+    /// <summary>Gibt AValue an APublish weiter; ohne Meldeweg nichts.</summary>
+    class procedure Send(const APublish: TAtlasSelfTestPublish; const AValue: TAtlasSelfTestValue); static;
   public
     /// <summary>Die Liste zeigt AItems in der Reihenfolge AOrder (Indizes in AItems; ungültige entfallen): bereite
     /// Liste der Namen.</summary>
@@ -26,15 +26,14 @@ type
     class function NoMatches: TAtlasSelfTestValue; static;
     /// <summary>Keine Liste offen: nicht bereit.</summary>
     class function Closed: TAtlasSelfTestValue; static;
-    /// <summary>Die Liste zeigt AItems in der Reihenfolge AOrder: meldet Shown über Publish; ohne Meldeweg nichts.
-    /// </summary>
-    class procedure Show(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>); static;
-    /// <summary>Die Liste ist offen, hat aber keine Treffer: meldet NoMatches.</summary>
-    class procedure ShowEmpty; static;
-    /// <summary>Die Liste ist zu: meldet Closed.</summary>
-    class procedure Hide; static;
-    /// <summary>Meldeweg an den Selbsttest; setzt die Kompositionswurzel, nil nimmt ihn zurück.</summary>
-    class property Publish: TAtlasSelfTestPublish read FPublish write FPublish;
+    /// <summary>Die Liste zeigt AItems in der Reihenfolge AOrder: meldet Shown über APublish; ohne Meldeweg
+    /// nichts.</summary>
+    class procedure Show(const APublish: TAtlasSelfTestPublish; const AItems: TAtlasCompletionItems;
+      const AOrder: TArray<Integer>); static;
+    /// <summary>Die Liste ist offen, hat aber keine Treffer: meldet NoMatches über APublish.</summary>
+    class procedure ShowEmpty(const APublish: TAtlasSelfTestPublish); static;
+    /// <summary>Die Liste ist zu: meldet Closed über APublish.</summary>
+    class procedure Hide(const APublish: TAtlasSelfTestPublish); static;
   end;
 
 implementation
@@ -73,27 +72,28 @@ begin
   Result := Default(TAtlasSelfTestValue);
 end;
 
-class procedure TAtlasCompletionProbe.Send(const AValue: TAtlasSelfTestValue);
+class procedure TAtlasCompletionProbe.Send(const APublish: TAtlasSelfTestPublish; const AValue: TAtlasSelfTestValue);
 begin
-  if Assigned(FPublish) then
+  if Assigned(APublish) then
   begin
-    FPublish(AValue);
+    APublish(AValue);
   end;
 end;
 
-class procedure TAtlasCompletionProbe.Show(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>);
+class procedure TAtlasCompletionProbe.Show(const APublish: TAtlasSelfTestPublish; const AItems: TAtlasCompletionItems;
+  const AOrder: TArray<Integer>);
 begin
-  Send(Shown(AItems, AOrder));
+  Send(APublish, Shown(AItems, AOrder));
 end;
 
-class procedure TAtlasCompletionProbe.ShowEmpty;
+class procedure TAtlasCompletionProbe.ShowEmpty(const APublish: TAtlasSelfTestPublish);
 begin
-  Send(NoMatches);
+  Send(APublish, NoMatches);
 end;
 
-class procedure TAtlasCompletionProbe.Hide;
+class procedure TAtlasCompletionProbe.Hide(const APublish: TAtlasSelfTestPublish);
 begin
-  Send(Closed);
+  Send(APublish, Closed);
 end;
 
 end.

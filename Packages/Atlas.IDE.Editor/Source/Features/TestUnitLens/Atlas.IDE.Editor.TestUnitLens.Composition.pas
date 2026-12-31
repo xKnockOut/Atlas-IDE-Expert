@@ -14,10 +14,10 @@ type
   TAtlasTestUnitLensComposition = record
   public
     /// <summary>Neue Code Lens zur Testunit; ASession liefert die laufende Sitzung (startet keinen Server), ARun
-    /// schickt Befehle an den Server, AElements kennt gezeichnete und ausgeblendete Elemente. Der Aufrufer gibt das
-    /// Objekt frei.</summary>
+    /// schickt Befehle an den Server, AElements kennt gezeichnete und ausgeblendete Elemente, ASwitchTestUnit
+    /// wechselt zwischen Unit und Testunit. Der Aufrufer gibt das Objekt frei.</summary>
     class function NewLens(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc;
-      const AElements: IAtlasEditorElements): TObject; static;
+      const AElements: IAtlasEditorElements; const ASwitchTestUnit: TProc): TObject; static;
   end;
 
 implementation
@@ -28,7 +28,7 @@ uses
 { TAtlasTestUnitLensComposition }
 
 class function TAtlasTestUnitLensComposition.NewLens(const ASession: TFunc<TLspSession>;
-  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements): TObject;
+  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements; const ASwitchTestUnit: TProc): TObject;
 var
   mSession: TFunc<TLspSession>;
 begin
@@ -37,7 +37,7 @@ begin
     function: TLspSession
     begin
       Result := mSession();
-    end, ARun, AElements);
+    end, ARun, AElements, ASwitchTestUnit);
 end;
 
 end.

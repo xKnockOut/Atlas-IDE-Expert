@@ -216,7 +216,6 @@ end;
 
 procedure TAtlasDocumentationTests.TearDown;
 begin
-  TAtlasDocIssueLinks.Clear;
   TAtlasDocExpandState.Reset;
 end;
 
@@ -867,6 +866,16 @@ begin
   Assert.AreEqual('Liest.|BEGRÜNDUNG|WHYA|WHYB|NOTEC|HACKD|HACKE|Weniger anzeigen ▴|', Texts(mResult_));
 end;
 
+/// <summary>Satz der Doku AJson mit den Issue-Adressen aus AIssueUrl.</summary>
+function LayoutWithIssues(const AJson: string; const AIssueUrl: TAtlasDocIssueUrl): TAtlasDocLayout;
+var
+  mContent: TAtlasDocContent;
+begin
+  mContent := TAtlasDocContent.Create(DocOf(AJson), Default(TAtlasDocSignature), True);
+  mContent.IssueUrl := AIssueUrl;
+  Result := TAtlasDocTypeset.Build(mContent, 600, Metrics, Measure, TAtlasDocLabels.German);
+end;
+
 procedure TAtlasDocumentationTests.IssueLinksNeedTracker;
 const
   cJson = '{"sections":[{"kind":"rationale","name":"WHY","runs":[{"kind":"text","text":"Siehe "},' +
@@ -875,24 +884,23 @@ var
   mResult_: TAtlasDocLayout;
 begin
   // Ohne Tracker: Text, kein Link.
-  mResult_ := Layout(cJson, 600);
+  mResult_ := LayoutWithIssues(cJson, nil);
   Assert.AreEqual(0, Integer(Length(mResult_.Links)));
-  TAtlasDocIssueLinks.SetResolver(
+  mResult_ := LayoutWithIssues(cJson,
     function(const AKey: string): string
     begin
       Result := 'https://github.com/o/r/issues/' + AKey;
     end);
-  mResult_ := Layout(cJson, 600);
   Assert.AreEqual(1, Integer(Length(mResult_.Links)));
   Assert.AreEqual(Ord(TAtlasDocLinkKind.Url), Ord(mResult_.Links[0].Kind));
   Assert.AreEqual('https://github.com/o/r/issues/312', mResult_.Links[0].Url);
   // Nur Web-Adressen.
-  TAtlasDocIssueLinks.SetResolver(
+  mResult_ := LayoutWithIssues(cJson,
     function(const AKey: string): string
     begin
       Result := 'file:///C:/x';
     end);
-  Assert.AreEqual(0, Integer(Length(Layout(cJson, 600).Links)));
+  Assert.AreEqual(0, Integer(Length(mResult_.Links)));
 end;
 
 procedure TAtlasDocumentationTests.OpenSignatureWithoutDoc;

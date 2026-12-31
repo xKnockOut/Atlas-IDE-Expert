@@ -19,6 +19,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -29,8 +30,8 @@ type
   public
     /// <summary>AArgumentsJson: [uri, position]; ASession: laufende Sitzung oder nil; AMessage: Zeile für die
     /// Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -44,8 +45,6 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.Text.Json;
 
 const
@@ -54,16 +53,16 @@ const
   // Zeilen in einer Rückfrage.
   cMaxListed = 12;
 
-function Ask(const AText: string): Boolean;
+function Ask(const AServices: TAtlasRefactoringServices; const AText: string): Boolean;
 var
   mDialogs: IAtlasRefactoringDialogs;
 begin
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := AServices.Dialogs;
   Result := (mDialogs <> nil) and mDialogs.Confirm(AText);
 end;
 
 /// <summary>Wahl nach der Einstellung AMode; bei ask die Rückfrage AText.</summary>
-function Decide(const AMode, AText: string): Boolean;
+function Decide(const AServices: TAtlasRefactoringServices; const AMode, AText: string): Boolean;
 begin
   case TAtlasSafeDelete.AnswerOf(AMode) of
     TAtlasSafeDeleteAnswer.Always:
@@ -71,7 +70,7 @@ begin
     TAtlasSafeDeleteAnswer.Never:
       Result := False;
   else
-    Result := Ask(AText);
+    Result := Ask(AServices, AText);
   end;
 end;
 
@@ -101,13 +100,13 @@ begin
 end;
 
 /// <summary>Abbrechen, Anzeigen oder Trotzdem löschen.</summary>
-function ChooseOnUsages(const AInfo: TAtlasSafeDeleteInfo; const AUsages: TArray<TAtlasSafeDeleteUsage>):
-  TAtlasUsageChoice;
+function ChooseOnUsages(const AServices: TAtlasRefactoringServices; const AInfo: TAtlasSafeDeleteInfo;
+  const AUsages: TArray<TAtlasSafeDeleteUsage>): TAtlasUsageChoice;
 var
   mDialogs: IAtlasRefactoringDialogs;
   mQuestion: TAtlasUsageQuestion;
 begin
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := AServices.Dialogs;
   if mDialogs = nil then
   begin
     Exit(TAtlasUsageChoice.Cancel);
@@ -123,11 +122,12 @@ begin
 end;
 
 /// <summary>Verwendungen im Ergebnisfenster.</summary>
-procedure ShowUsages(const AInfo: TAtlasSafeDeleteInfo; const AUsages: TArray<TAtlasSafeDeleteUsage>);
+procedure ShowUsages(const AServices: TAtlasRefactoringServices; const AInfo: TAtlasSafeDeleteInfo;
+  const AUsages: TArray<TAtlasSafeDeleteUsage>);
 var
   mShow: TAtlasRefactoringShowResults;
 begin
-  mShow := TAtlasRefactoringHost.Services.ShowResults;
+  mShow := AServices.ShowResults;
   if Assigned(mShow) then
   begin
     mShow(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SafeDeleteUsagesTitle, [AInfo.Name]),
@@ -137,13 +137,13 @@ end;
 
 /// <summary>Was der Server zum Element sagt (Name, Überschreibungen, Verwendungen …); False mit Meldung, wenn er
 /// scheitert.</summary>
-function FetchInfo(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
-  out AInfo: TAtlasSafeDeleteInfo): Boolean;
+function FetchInfo(const AServices: TAtlasRefactoringServices; ASession: TLspSession; const AArgumentsJson: string;
+  const AMessage: TProc<string>; out AInfo: TAtlasSafeDeleteInfo): Boolean;
 var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  TAtlasIdeServerEdit.SyncOpenBuffers;
+  TAtlasIdeServerEdit.SyncOpenBuffers(AServices);
   try
     mAnswer := ASession.RunCommand(TAtlasSafeDelete.cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try
@@ -162,14 +162,15 @@ end;
 
 /// <summary>Fragt (je nach Einstellung) nach Überschreibungen, verbleibenden Verwendungen und abhängigen Elementen.
 /// False, wenn der Benutzer abbricht oder die Verwendungen anzeigen lässt.</summary>
-function AskOptions(const AInfo: TAtlasSafeDeleteInfo; out AOverrides, ACascade, AForced: Boolean): Boolean;
+function AskOptions(const AServices: TAtlasRefactoringServices; const AInfo: TAtlasSafeDeleteInfo;
+  out AOverrides, ACascade, AForced: Boolean): Boolean;
 var
   mBlocking: TArray<TAtlasSafeDeleteUsage>;
 begin
   ACascade := False;
   AForced := False;
   // Erst die Überschreibungen: Bleiben sie, zählen sie als Verwendung.
-  AOverrides := (AInfo.Overrides <> nil) and Decide(AInfo.OverridesMode, TAtlasRefactoringStrings.Fmt(
+  AOverrides := (AInfo.Overrides <> nil) and Decide(AServices, AInfo.OverridesMode, TAtlasRefactoringStrings.Fmt(
     TAtlasRefactoringTextId.SafeDeleteAskOverrides, [AInfo.Name, Length(AInfo.Overrides), sLineBreak,
     TAtlasSafeDelete.Listing(Lines(AInfo.Overrides), cMaxListed,
     TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SafeDeleteMore)),
@@ -178,9 +179,9 @@ begin
   Result := mBlocking = nil;
   if not Result then
   begin
-    case ChooseOnUsages(AInfo, mBlocking) of
+    case ChooseOnUsages(AServices, AInfo, mBlocking) of
       TAtlasUsageChoice.Show:
-        ShowUsages(AInfo, mBlocking);
+        ShowUsages(AServices, AInfo, mBlocking);
       TAtlasUsageChoice.Force:
         begin
           AForced := True;
@@ -192,7 +193,7 @@ begin
   end;
   if Result then
   begin
-    ACascade := (AInfo.Cascade <> nil) and Decide(AInfo.CascadeMode, TAtlasRefactoringStrings.Fmt(
+    ACascade := (AInfo.Cascade <> nil) and Decide(AServices, AInfo.CascadeMode, TAtlasRefactoringStrings.Fmt(
       TAtlasRefactoringTextId.SafeDeleteAskCascade, [sLineBreak, TAtlasSafeDelete.Listing(AInfo.Cascade, cMaxListed,
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SafeDeleteMore)), sLineBreak + sLineBreak]));
   end;
@@ -200,8 +201,8 @@ end;
 
 { TAtlasIdeSafeDelete }
 
-class procedure TAtlasIdeSafeDelete.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeSafeDelete.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mInfo: TAtlasSafeDeleteInfo;
   mOverrides, mCascade, mForced: Boolean;
@@ -215,8 +216,8 @@ begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
-  if not FetchInfo(ASession, AArgumentsJson, AMessage, mInfo) or
-    not AskOptions(mInfo, mOverrides, mCascade, mForced) then
+  if not FetchInfo(AServices, ASession, AArgumentsJson, AMessage, mInfo) or
+    not AskOptions(AServices, mInfo, mOverrides, mCascade, mForced) then
   begin
     Exit;
   end;
@@ -226,7 +227,7 @@ begin
     mTitle := TAtlasStrings.Text(TAtlasTextId.SafeDeleteCommand);
   end;
   mDeleted := 0;
-  if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(TAtlasSafeDelete.cApplyCommand,
+  if not TAtlasIdeServerEdit.Fetch(AServices, ASession, TAtlasServerEditCommand.Create(TAtlasSafeDelete.cApplyCommand,
     TAtlasSafeDelete.ApplyArguments(AArgumentsJson, mOverrides, mCascade, mForced), cTimeoutMs,
     TAtlasRefactoringTextId.SafeDeleteFailed),
     procedure(const AReply: TJSONObject)
@@ -243,9 +244,9 @@ begin
   end;
   mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SafeDeletePreviewHint, [mDeleted, mReply.Edit.EditCount,
     Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.SafeDeleteWarning);
-  if (not mInfo.NeedsPreview(mForced) or TAtlasIdeServerEdit.Confirm(mTitle, mHint,
+  if (not mInfo.NeedsPreview(mForced) or TAtlasIdeServerEdit.Confirm(AServices, mTitle, mHint,
     TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SafeDeleteApply),
-    mReply.Edit)) and TAtlasIdeServerEdit.Apply(mReply.Edit,
+    mReply.Edit)) and TAtlasIdeServerEdit.Apply(AServices, mReply.Edit,
     APolicy, TAtlasStrings.Text(TAtlasTextId.SafeDeleteCommand), AMessage, mOutcome) then
   begin
     AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SafeDeleteDone, [mDeleted, mOutcome.Edits,

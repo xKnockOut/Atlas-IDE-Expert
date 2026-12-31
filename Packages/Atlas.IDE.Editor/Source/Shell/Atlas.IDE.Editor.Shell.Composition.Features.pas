@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
+  Atlas.IDE.Editor.Shell.Composition.HoverServices,
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Editor.Signature.Contract,
@@ -151,7 +152,7 @@ var
 begin
   mRules := TAtlasHoverRules.Create;
   mHover := TAtlasEditorHover.Create(EnsuredSession(AHooks), mRules, HoverLogOf(AHooks), ProblemsAt,
-    HandlesOf(AHooks));
+    HandlesOf(AHooks), EditorHoverServices);
   mHover.StickySource := StickySource();
   Result := PartOf(mHover, HoverShutdownOf(mHover), nil);
 end;
@@ -251,7 +252,7 @@ var
 begin
   mRules := TAtlasSignatureRules.Create;
   mSignature := TAtlasEditorSignature.Create(EditorSignatureSource(RunningSessionOf(AHooks)), mRules,
-    CompletionOpenOf(ACompletionOpen), SignatureLogOf(AHooks));
+    CompletionOpenOf(ACompletionOpen), SignatureLogOf(AHooks), EditorSignatureProbes);
   Result := PartOf(mSignature, SignatureShutdownOf(mSignature), SignatureOpenOf(mSignature, AHooks.EditView));
 end;
 
@@ -282,6 +283,16 @@ begin
   Result.Snippets := EditorSnippetLibrary;
 end;
 
+/// <summary>Klick auf die Testunit-Lens (#189): zwischen Unit und Testunit wechseln.</summary>
+function SwitchTestUnit: TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasIdeEditorCommands.SwitchTestUnit;
+    end;
+end;
+
 function FeatureFactories(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureFactories;
 begin
   Result.NewCompletion := TAtlasCompletionParts.FeatureFactory(CompletionParts(AHooks));
@@ -292,7 +303,7 @@ begin
   Result.NewTestUnitLens :=
     function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
     begin
-      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorElements.Proxy);
+      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorElements.Proxy, SwitchTestUnit());
     end;
 end;
 

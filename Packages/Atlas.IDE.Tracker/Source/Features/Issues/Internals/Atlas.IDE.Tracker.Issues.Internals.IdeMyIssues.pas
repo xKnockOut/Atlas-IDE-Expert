@@ -58,8 +58,8 @@
 ///   zeigt TAtlasIdeIssueState mit dem Zustand (#2124) über den Hook
 ///   TimeStatus der Komposition.
 /// - Issue-Links "#312" in Begründungen (#1123): Adresse aus dem Tracker des
-///   aktuellen Projekts (IssueUrl), angemeldet bei TAtlasDocIssueLinks von Start
-///   bis Stop; ohne Tracker sind die Links nicht anklickbar.
+///   aktuellen Projekts (IssueUrl), anderen Modulen angeboten über
+///   IAtlasIssuesOffers.Links; ohne Tracker sind die Links nicht anklickbar.
 /// - Issue-Vorschau (#1264, issues.preview): Klick auf Zeile oder Kennung zeigt
 ///   das Issue im Fenster „Atlas-Issue“ (TAtlasIdeIssuePreview, Zwischenspeicher
 ///   %LOCALAPPDATA%\Atlas\issues), Strg+Klick öffnet den Browser; Befehl
@@ -306,7 +306,6 @@ begin
   FContext.Actions := Self;
   FStatus.Start;
   FTitle.Reset;
-  FCommands.Start;
   FServices.Start;
   Refresh;
 end;
@@ -318,7 +317,6 @@ begin
     Exit;
   end;
   FContext.Started := False;
-  FCommands.Stop;
   // Zuerst die Zeiterfassung (in Services.Stop): Sie schreibt die letzte Zeit und bucht über Sync.
   FServices.Stop;
   FContext.Filter := Default(TAtlasIssuesFilter);

@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Editor.Refactoring.Contract.Commands;
@@ -27,8 +28,9 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, art]); ASession: laufende Sitzung oder
     /// nil; AMessage: Zeile für die Meldungsansicht; APlaceholders: Platzhalter-Modus (nil = nur Cursor).</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>; const APlaceholders: TAtlasRefactoringPlaceholdersProc); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>;
+      const APlaceholders: TAtlasRefactoringPlaceholdersProc); static;
   end;
 
 implementation
@@ -43,8 +45,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits;
 
@@ -54,8 +54,8 @@ const
 
 /// <summary>Startet den Platzhalter-Modus, wenn AEdit nur die Datei AFileName der aktiven Ansicht geändert hat.
 /// </summary>
-procedure StartPlaceholders(const AFileName, ABefore: string; const AEdit: TLspWorkspaceEdit;
-  APlaceholders: TJSONValue; const AProc: TAtlasRefactoringPlaceholdersProc);
+procedure StartPlaceholders(const AServices: TAtlasRefactoringServices; const AFileName, ABefore: string;
+  const AEdit: TLspWorkspaceEdit; APlaceholders: TJSONValue; const AProc: TAtlasRefactoringPlaceholdersProc);
 var
   mEditor: IAtlasRefactoringEditor;
   mFileName, mText: string;
@@ -66,7 +66,7 @@ begin
   begin
     Exit;
   end;
-  mEditor := TAtlasRefactoringHost.Services.Editor;
+  mEditor := AServices.Editor;
   if (mEditor = nil) or not mEditor.ActiveText(mFileName, mText) or not TPathKeys.Same(mFileName, AFileName) then
   begin
     Exit;
@@ -80,8 +80,9 @@ end;
 
 { TAtlasIdeOverloads }
 
-class procedure TAtlasIdeOverloads.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>; const APlaceholders: TAtlasRefactoringPlaceholdersProc);
+class procedure TAtlasIdeOverloads.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>;
+  const APlaceholders: TAtlasRefactoringPlaceholdersProc);
 var
   mEditor: IAtlasRefactoringEditor;
   mFileName, mBefore, mWarning: string;
@@ -96,7 +97,7 @@ begin
   end;
   mFileName := '';
   mBefore := '';
-  mEditor := TAtlasRefactoringHost.Services.Editor;
+  mEditor := AServices.Editor;
   if (mEditor = nil) or not mEditor.ActiveText(mFileName, mBefore) then
   begin
     mFileName := '';
@@ -104,7 +105,7 @@ begin
   end;
   mPlaceholders := nil;
   try
-    if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson,
+    if not TAtlasIdeServerEdit.Fetch(AServices, ASession, TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson,
       cTimeoutMs, TAtlasRefactoringTextId.OverloadFailed),
       procedure(const AReply: TJSONObject)
       begin
@@ -121,7 +122,7 @@ begin
       AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.OverloadNothing));
       Exit;
     end;
-    if not TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+    if not TAtlasIdeServerEdit.Apply(AServices, mReply.Edit, APolicy,
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.OverloadTitle), AMessage, mOutcome) then
     begin
       Exit;
@@ -131,7 +132,7 @@ begin
     begin
       AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.OverloadNote, [mWarning]));
     end;
-    StartPlaceholders(mFileName, mBefore, mReply.Edit, mPlaceholders, APlaceholders);
+    StartPlaceholders(AServices, mFileName, mBefore, mReply.Edit, mPlaceholders, APlaceholders);
   finally
     mPlaceholders.Free;
   end;

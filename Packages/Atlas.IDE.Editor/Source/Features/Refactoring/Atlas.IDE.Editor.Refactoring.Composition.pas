@@ -1,4 +1,4 @@
-﻿/// <summary>Komposition der Refactorings: setzt die Dienste aus Hosting und Base und leert sie beim Abmelden.</summary>
+﻿/// <summary>Komposition der Refactorings: baut die Dienste aus Hosting und Base zusammen.</summary>
 /// <remarks>Die Dienste von Base reicht die Komposition des Moduls herein (#3093). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Composition;
 
@@ -11,56 +11,38 @@ uses
 type
   TAtlasRefactoringComposition = record
   public
-    /// <summary>Dienste setzen; ACodeEdits, AShowResults und APreview dürfen fehlen.</summary>
-    class procedure Start(const ACodeEdits: IAtlasCodeEdits; const AShowResults: TAtlasRefactoringShowResults;
-      const APreview: TAtlasRefactoringPreview); static;
-    /// <summary>Dienste leeren.</summary>
-    class procedure Stop; static;
+    /// <summary>Dienste für die Befehle und die Methodenreihenfolge; ACodeEdits, AShowResults und APreview dürfen
+    /// fehlen.</summary>
+    class function Services(const ACodeEdits: IAtlasCodeEdits; const AShowResults: TAtlasRefactoringShowResults;
+      const APreview: TAtlasRefactoringPreview): TAtlasRefactoringServices; static;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Editor.Refactoring.Providers.Services,
   Atlas.IDE.Editor.Refactoring.Hosting.Dialogs,
   Atlas.IDE.Editor.Refactoring.Hosting.Projects,
   Atlas.IDE.Editor.Refactoring.Hosting.Editor;
 
-/// <summary>AServices an die Abläufe geben; Default leert sie.</summary>
-procedure UseServices(const AServices: TAtlasRefactoringServices);
-var
-  mAccess: IAtlasRefactoringServiceAccess;
-begin
-  mAccess := TAtlasRefactoringServiceAccess.Create;
-  mAccess.Use(AServices);
-end;
-
 { TAtlasRefactoringComposition }
 
-class procedure TAtlasRefactoringComposition.Start(const ACodeEdits: IAtlasCodeEdits;
-  const AShowResults: TAtlasRefactoringShowResults; const APreview: TAtlasRefactoringPreview);
-var
-  mServices: TAtlasRefactoringServices;
+class function TAtlasRefactoringComposition.Services(const ACodeEdits: IAtlasCodeEdits;
+  const AShowResults: TAtlasRefactoringShowResults; const APreview: TAtlasRefactoringPreview):
+  TAtlasRefactoringServices;
 begin
-  mServices := Default(TAtlasRefactoringServices);
-  mServices.CodeEdits := ACodeEdits;
-  mServices.Dialogs := TAtlasRefactoringDialogsHost.New;
-  mServices.Projects := TAtlasRefactoringProjectsHost.New;
-  mServices.Editor := TAtlasRefactoringEditorHost.New;
-  mServices.NewTimer := TAtlasRefactoringEditorHost.Timers();
-  mServices.ShowResults := AShowResults;
-  mServices.Preview := APreview;
-  mServices.ShowMessages :=
+  Result := Default(TAtlasRefactoringServices);
+  Result.CodeEdits := ACodeEdits;
+  Result.Dialogs := TAtlasRefactoringDialogsHost.New;
+  Result.Projects := TAtlasRefactoringProjectsHost.New;
+  Result.Editor := TAtlasRefactoringEditorHost.New;
+  Result.NewTimer := TAtlasRefactoringEditorHost.Timers();
+  Result.ShowResults := AShowResults;
+  Result.Preview := APreview;
+  Result.ShowMessages :=
     procedure
     begin
       TAtlasRefactoringEditorHost.ShowMessages;
     end;
-  UseServices(mServices);
-end;
-
-class procedure TAtlasRefactoringComposition.Stop;
-begin
-  UseServices(Default(TAtlasRefactoringServices));
 end;
 
 end.

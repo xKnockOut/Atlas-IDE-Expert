@@ -17,6 +17,8 @@ uses
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Completion.Favorites,
+  Atlas.Plugin.Completion.History,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection;
@@ -39,8 +41,8 @@ type
     /// <summary>Alle Favoriten entfernen.</summary>
     procedure RemoveAllClick(Sender: TObject);
   public
-    /// <summary>Favoriten aus TAtlasIdeFavorites; Tests ersetzen OnFavorites und OnRemove.</summary>
-    constructor Create;
+    /// <summary>Favoriten aus AFavorites lesen und dort lösen.</summary>
+    procedure Use(const AFavorites: IAtlasIdeFavorites);
     /// <summary>Liste und Knöpfe in AHost anlegen (Elemente gehören AOwner); gesperrt, wenn ASwitch aus ist.
     /// </summary>
     procedure Build(const AHost: IAtlasSettingsSectionHost; AOwner: TComponent; ASwitch: TComponent);
@@ -109,9 +111,12 @@ type
   protected
     procedure BuildRows; override;
   public
-    /// <summary>Favoriten aus TAtlasIdeFavorites, Verlauf über TAtlasIdeHistory; Tests ersetzen beides.</summary>
+    /// <summary>Abschnitt ohne Favoriten und Verlauf; Sections setzt beide.</summary>
     constructor Create; override;
     destructor Destroy; override;
+    /// <summary>Legt je Aufruf einen neuen Abschnitt an, der AHistory zurücksetzt und AFavorites zeigt.</summary>
+    class function Sections(const AHistory: TFunc<IAtlasIdeHistory>;
+      const AFavorites: TFunc<IAtlasIdeFavorites>): TFunc<IAtlasSettingsSection>; static;
     function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
@@ -153,8 +158,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Framework.CompletionList.Ranking,
-  Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.Plugin.Completion.History,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
@@ -197,13 +200,12 @@ end;
 
 { TAtlasEditorFavoriteRows }
 
-constructor TAtlasEditorFavoriteRows.Create;
+procedure TAtlasEditorFavoriteRows.Use(const AFavorites: IAtlasIdeFavorites);
 begin
-  inherited Create;
   FOnFavorites :=
     function: TArray<TAtlasFavorite>
     begin
-      Result := TAtlasIdeFavorites.Items;
+      Result := AFavorites.Items;
     end;
   FOnRemove :=
     procedure(AKeys: TArray<string>)
@@ -211,7 +213,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          TAtlasIdeFavorites.Remove(AKeys);
+          AFavorites.Remove(AKeys);
         end);
     end;
 end;
@@ -325,13 +327,33 @@ constructor TAtlasEditorCompletionSection.Create;
 begin
   inherited Create;
   FFavoriteRows := TAtlasEditorFavoriteRows.Create;
-  FOnResetHistory := TAtlasIdeHistory.Reset;
 end;
 
 destructor TAtlasEditorCompletionSection.Destroy;
 begin
   FFavoriteRows.Free;
   inherited Destroy;
+end;
+
+class function TAtlasEditorCompletionSection.Sections(const AHistory: TFunc<IAtlasIdeHistory>;
+  const AFavorites: TFunc<IAtlasIdeFavorites>): TFunc<IAtlasSettingsSection>;
+begin
+  Result :=
+    function: IAtlasSettingsSection
+    var
+      mSection: TAtlasEditorCompletionSection;
+      mHistory: IAtlasIdeHistory;
+    begin
+      mSection := TAtlasEditorCompletionSection.Create;
+      Result := mSection;
+      mHistory := AHistory();
+      mSection.OnResetHistory :=
+        procedure
+        begin
+          mHistory.Reset;
+        end;
+      mSection.Favorites.Use(AFavorites());
+    end;
 end;
 
 function TAtlasEditorCompletionSection.OwnerId: string;

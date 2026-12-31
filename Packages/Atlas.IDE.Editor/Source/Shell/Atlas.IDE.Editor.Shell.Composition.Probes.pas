@@ -1,66 +1,50 @@
 ﻿/// <summary>Prüfpunkte des Moduls Editor für den Selbsttest.</summary>
 /// <remarks>
 /// Prüfpunkte des Moduls Editor für den Selbsttest (#3638), Teil der Komposition: legt die Quelle an
-/// (Atlas.IDE.Editor.Adapters.SelfTestSource), meldet sie über den Scope des Moduls an und verbindet die Ansichten mit
-/// ihr: Liste der Vervollständigung und Tooltip über ihre Meldewege (Publish), der Parameter-Hint über eine Ansicht,
-/// die vor die eigentliche gesetzt wird. Ohne das Modul Selbsttest kostet das einen Eintrag in der Registry. Die
-/// Anmeldung des Moduls ruft StartEditorProbes nach StartEditorComposition (die Fabriken der Ansichten stehen dann),
-/// sein Abmelden StopEditorProbes nach StopEditorComposition.</remarks>
+/// (Atlas.IDE.Editor.Adapters.SelfTestSource) und meldet sie über den Scope des Moduls an. Die Ansichten (Liste der
+/// Vervollständigung, Tooltip, Parameter-Hint) bekommen beim Anlegen einen Meldeweg aus EditorProbe. Ohne das Modul
+/// Selbsttest kostet das einen Eintrag in der Registry. Die Anmeldung des Moduls ruft StartEditorProbes, sein Abmelden
+/// StopEditorProbes nach StopEditorComposition.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Probes;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.SelfTest;
 
-/// <summary>Quelle anlegen, über AScope anmelden und die Ansichten anschließen; mehrfacher Aufruf schadet nicht.
-/// </summary>
+/// <summary>Meldeweg für den Prüfpunkt AId (Konstanten in Adapters.SelfTestSource). Fragt die Quelle bei jeder
+/// Meldung: vor StartEditorProbes und nach StopEditorProbes ohne Wirkung.</summary>
+function EditorProbe(const AId: string): TAtlasSelfTestPublish;
+
+/// <summary>Quelle anlegen und über AScope anmelden; mehrfacher Aufruf schadet nicht.</summary>
 procedure StartEditorProbes(const AScope: IAtlasModuleScope);
 
-/// <summary>Meldewege zurücknehmen, die ursprüngliche Fabrik des Parameter-Hints wiederherstellen und die Quelle
-/// abhängen (Modulregel 3).</summary>
+/// <summary>Quelle abmelden und abhängen (Modulregel 3).</summary>
 procedure StopEditorProbes;
 
 implementation
 
 uses
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Foundation.SelfTest,
-  Atlas.IDE.Editor.Adapters.SelfTestSource,
-  Atlas.IDE.Editor.Completion.Hosting.ProbeValue,
-  Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
-  Atlas.IDE.Editor.Signature.Contract,
-  Atlas.IDE.Editor.Signature.Hosting.Hint,
-  Atlas.IDE.Editor.Signature.Hosting.ProbeView;
+  Atlas.IDE.Editor.Adapters.SelfTestSource;
 
 var
   GSource: IAtlasEditorSelfTestSource;
   GRegistration: IAtlasRegistration;
-  /// <summary>Fabrik des Parameter-Hints vor dem Anschließen; nil, solange nichts angeschlossen ist.</summary>
-  GSignatureFactory: TAtlasSignatureViewFactory;
 
-/// <summary>Setzt vor die Fabrik der Hint-Ansicht eine, die Signatur und aktiven Parameter meldet.</summary>
-procedure HookSignature(const ASource: IAtlasEditorSelfTestSource);
+function EditorProbe(const AId: string): TAtlasSelfTestPublish;
 var
-  mInner: TAtlasSignatureViewFactory;
-  mText: TAtlasSelfTestPublish;
-  mParameter: TAtlasSelfTestPublish;
+  mId: string;
 begin
-  mInner := TAtlasSignatureViews.Factory;
-  if not Assigned(mInner) then
-  begin
-    Exit;
-  end;
-  GSignatureFactory := mInner;
-  mText := ASource.Publisher(cProbeSignatureText);
-  mParameter := ASource.Publisher(cProbeSignatureParameter);
-  TAtlasSignatureViews.Factory :=
-    function(AHint: TAtlasSignatureHint): IAtlasSignatureView
-    var
-      mView: IAtlasSignatureView;
+  mId := AId;
+  Result :=
+    procedure(const AValue: TAtlasSelfTestValue)
     begin
-      mView := mInner(AHint);
-      Result := TAtlasSignatureProbeView.Create(mView, mText, mParameter);
+      if GSource <> nil then
+      begin
+        GSource.Publish(mId, AValue);
+      end;
     end;
 end;
 
@@ -72,20 +56,10 @@ begin
   end;
   GSource := TAtlasEditorSelfTestSource.Create;
   GRegistration := AScope.Provide(IAtlasSelfTestSource, GSource as IAtlasSelfTestSource);
-  TAtlasCompletionProbe.Publish := GSource.Publisher(cProbeCompletionItems);
-  TAtlasHoverProbe.Publish := GSource.Publisher(cProbeHoverText);
-  HookSignature(GSource);
 end;
 
 procedure StopEditorProbes;
 begin
-  TAtlasCompletionProbe.Publish := nil;
-  TAtlasHoverProbe.Publish := nil;
-  if Assigned(GSignatureFactory) then
-  begin
-    TAtlasSignatureViews.Factory := GSignatureFactory;
-    GSignatureFactory := nil;
-  end;
   if GRegistration <> nil then
   begin
     GRegistration.Revoke;

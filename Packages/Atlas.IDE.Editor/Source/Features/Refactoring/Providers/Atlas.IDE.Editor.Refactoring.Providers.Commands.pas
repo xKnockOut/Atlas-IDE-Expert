@@ -3,8 +3,8 @@
 /// Umbauten hinter IAtlasRefactoringCommands: die Befehle der fehlenden Unit (#550) und der Projektwarnung (#531) sowie
 /// die Umbaudialoge (Signatur ändern #100, Klasse verschieben #103, Überladung anlegen #674, Klasse herauslösen #2151,
 /// out-Parameter zum Rückgabewert #2152, Typ ändern #2153 usw.), die den Server selbst fragen. TryRun holt die
-/// Sitzung erst, wenn ein Befehl passt: Das kann den Server starten. Die Shell erzeugt die Instanz mit Sitzung,
-/// Meldungsansicht und Platzhalter-Modus. Nur im Hauptthread.</remarks>
+/// Sitzung erst, wenn ein Befehl passt: Das kann den Server starten. Die Shell erzeugt die Instanz mit Diensten,
+/// Sitzung, Meldungsansicht und Platzhalter-Modus. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Providers.Commands;
 
 interface
@@ -12,11 +12,14 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
   /// <summary>Was die Umbauten von der Shell brauchen.</summary>
   TAtlasRefactoringCommandsHost = record
+    /// <summary>Fenster, Projekte, Editor und Code-Änderungen, die alle Umbauten gemeinsam nutzen.</summary>
+    Services: TAtlasRefactoringServices;
     /// <summary>Laufende Sitzung (Server bei Bedarf gestartet) oder nil.</summary>
     Session: TFunc<TLspSession>;
     /// <summary>Zeile für die Meldungsansicht.</summary>
@@ -36,7 +39,7 @@ type
     /// <summary>Befehl ohne Server zu ACommand; False ohne.</summary>
     function TryArguments(const ACommand, AArgumentsJson: string): Boolean;
   public
-    /// <summary>AHost liefert Sitzung, Meldungsansicht und Platzhalter-Modus.</summary>
+    /// <summary>AHost liefert Dienste, Sitzung, Meldungsansicht und Platzhalter-Modus.</summary>
     constructor Create(const AHost: TAtlasRefactoringCommandsHost);
     /// <inheritdoc/>
     function TryRun(const ACommand, AArgumentsJson: string): Boolean;
@@ -55,7 +58,6 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Internals.AnonymousMethodAction,
   Atlas.IDE.Editor.Refactoring.Internals.ChangeSignatureAction,
   Atlas.IDE.Editor.Refactoring.Internals.ChangeTypeAction,
@@ -77,16 +79,16 @@ uses
   Atlas.IDE.Editor.Refactoring.Internals.ReorderMemberAction,
   Atlas.IDE.Editor.Refactoring.Internals.SafeDelete,
   Atlas.IDE.Editor.Refactoring.Internals.SafeDeleteAction,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Editor.Refactoring.Internals.TypeAliasAction;
 
 type
   /// <summary>Umbaudialog, der den Server selbst fragt (Signatur von Execute der Umbauten).</summary>
-  TRefactoringRun = reference to procedure(ASession: TLspSession; const AArgumentsJson: string;
-    APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+  TRefactoringRun = reference to procedure(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+    const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 
   /// <summary>Client-Befehl ohne Sitzung (Signatur der Befehle von fehlender Unit und Projektwarnung).</summary>
-  TArgumentsRun = reference to procedure(const AArgumentsJson: string; const AMessage: TProc<string>);
+  TArgumentsRun = reference to procedure(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+    const AMessage: TProc<string>);
 
   TRefactoring = record
     Command: string;
@@ -162,7 +164,8 @@ end;
 
 procedure TAtlasRefactoringCommands.RunOverloads(const AArgumentsJson: string);
 begin
-  TAtlasIdeOverloads.Execute(FHost.Session(), AArgumentsJson, UnopenedPolicy, FHost.Say, FHost.Placeholders);
+  TAtlasIdeOverloads.Execute(FHost.Services, FHost.Session(), AArgumentsJson, UnopenedPolicy, FHost.Say,
+    FHost.Placeholders);
 end;
 
 function TAtlasRefactoringCommands.TryDialog(const ACommand, AArgumentsJson: string): Boolean;
@@ -174,7 +177,7 @@ begin
   begin
     if ACommand = mRefactoring.Command then
     begin
-      mRefactoring.Run(FHost.Session(), AArgumentsJson, UnopenedPolicy, FHost.Say);
+      mRefactoring.Run(FHost.Services, FHost.Session(), AArgumentsJson, UnopenedPolicy, FHost.Say);
       Exit(True);
     end;
   end;
@@ -189,7 +192,7 @@ begin
   begin
     if ACommand = mCommand.Command then
     begin
-      mCommand.Run(AArgumentsJson, FHost.Say);
+      mCommand.Run(FHost.Services, AArgumentsJson, FHost.Say);
       Exit(True);
     end;
   end;
@@ -218,32 +221,32 @@ begin
   mPolicy := UnopenedPolicy;
   if ACommand = TAtlasIdeMoveMember.cClientCommand then
   begin
-    TAtlasIdeMoveMember.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
+    TAtlasIdeMoveMember.ExecuteWith(FHost.Services, mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
   end
   else if ACommand = TAtlasIdeExtractInterface.cClientCommand then
   begin
-    TAtlasIdeExtractInterface.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
+    TAtlasIdeExtractInterface.ExecuteWith(FHost.Services, mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
   end
   else if ACommand = TAtlasIdeExtractSuperclass.cClientCommand then
   begin
-    TAtlasIdeExtractSuperclass.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
+    TAtlasIdeExtractSuperclass.ExecuteWith(FHost.Services, mSession, AArgumentsJson, ANames, mPolicy, FHost.Say);
   end
   else if ACommand = TAtlasIdeSafeDelete.cClientCommand then
   begin
     // Die Argumente tragen schon alle gewählten Mitglieder.
-    TAtlasIdeSafeDelete.Execute(mSession, AArgumentsJson, mPolicy, FHost.Say);
+    TAtlasIdeSafeDelete.Execute(FHost.Services, mSession, AArgumentsJson, mPolicy, FHost.Say);
   end
   else if ACommand = TAtlasIdeReorderMember.cCommand then
   begin
-    TAtlasIdeReorderMember.Execute(mSession, AArgumentsJson, TAtlasSettings.Current.MethodPlacement, mPolicy,
-      FHost.Say);
+    TAtlasIdeReorderMember.Execute(FHost.Services, mSession, AArgumentsJson,
+      TAtlasSettings.Current.MethodPlacement, mPolicy, FHost.Say);
   end;
 end;
 
 procedure TAtlasRefactoringCommands.SafeDeleteAt(const AFileName: string; ALine, ACharacter: Integer);
 begin
-  TAtlasIdeSafeDelete.Execute(FHost.Session(), TAtlasSafeDelete.Arguments(TLspSession.PathToUri(AFileName), ALine,
-    ACharacter), UnopenedPolicy, FHost.Say);
+  TAtlasIdeSafeDelete.Execute(FHost.Services, FHost.Session(),
+    TAtlasSafeDelete.Arguments(TLspSession.PathToUri(AFileName), ALine, ACharacter), UnopenedPolicy, FHost.Say);
 end;
 
 function TAtlasRefactoringCommands.ChooseActions(const ATitle, AHint: string; const ATitles: TArray<string>;
@@ -252,7 +255,7 @@ var
   mDialogs: IAtlasRefactoringDialogs;
 begin
   AChosen := nil;
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := FHost.Services.Dialogs;
   Result := (mDialogs <> nil) and mDialogs.ChooseActions(ATitle, AHint, ATitles, AChosen);
 end;
 

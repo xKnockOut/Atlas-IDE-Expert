@@ -1,8 +1,7 @@
 ﻿/// <summary>Der Parameter-Hint als Ansicht des Controllers.</summary>
 /// <remarks>
 /// Der Parameter-Hint (TAtlasSignatureHint) als Ansicht des Controllers (IAtlasSignatureView aus
-/// Atlas.IDE.Editor.Signature.Contract). Reicht nur weiter; der Controller hält den Adapter, die Kompositionswurzel
-/// setzt ihn über TAtlasSignatureViews.Factory ein.</remarks>
+/// Atlas.IDE.Editor.Signature.Contract). Reicht nur weiter; der Controller hält den Adapter.</remarks>
 unit Atlas.IDE.Editor.Signature.Hosting.HintView;
 
 interface

@@ -1,11 +1,9 @@
-﻿/// <summary>Popup der Vervollständigung als Ansicht des Controllers und als Quelle der Einträge für UI
-/// Automation.</summary>
+﻿/// <summary>Popup der Vervollständigung als Ansicht des Controllers.</summary>
 /// <remarks>
 /// Das Popup der Vervollständigung (TAtlasCompletionPopup) als Ansicht des Controllers (IAtlasCompletionView,
-/// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.IDE.Editor.Completion.Contract) und als Quelle
-/// der Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
-/// Selbsttest (TAtlasCompletionProbe, #3638); Controller und UI-Automation-Liste halten den Adapter, die
-/// Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.</remarks>
+/// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.IDE.Editor.Completion.Contract).
+/// Reicht weiter und meldet den Stand der Liste für den Selbsttest (TAtlasCompletionProbe, #3638); der Controller hält
+/// den Adapter.</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.PopupView;
 
 interface
@@ -13,21 +11,22 @@ interface
 uses
   System.Types,
   Atlas.Plugin.Completion.Contract,
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Framework.CompletionList.Ranking,
-  Atlas.IDE.Editor.Completion.Hosting.Popup,
-  Atlas.Vcl.Popup.Contract;
+  Atlas.IDE.Editor.Completion.Hosting.Popup;
 
 type
-  /// <summary>Adapter: das Popup als Ansicht des Controllers und Liste für UI Automation; meldet dem
-  /// Selbsttest.</summary>
+  /// <summary>Adapter: das Popup als Ansicht des Controllers; meldet dem Selbsttest.</summary>
   TAtlasCompletionPopupView = class(TInterfacedObject, IAtlasCompletionView, IAtlasCompletionSyntaxView,
-    IAtlasCompletionHiddenView, IAtlasAccessibleItems)
+    IAtlasCompletionHiddenView)
   private
     FPopup: TAtlasCompletionPopup;
+    FPublish: TAtlasSelfTestPublish;
   public
-    /// <summary>APopup lebt so lange wie die Nutzer des Adapters (Controller, UI Automation).</summary>
-    constructor Create(APopup: TAtlasCompletionPopup);
+    /// <summary>APopup lebt so lange wie die Nutzer des Adapters (Controller); APublish meldet die
+    /// gezeigten Einträge an den Selbsttest (nil: nicht melden).</summary>
+    constructor Create(APopup: TAtlasCompletionPopup; const APublish: TAtlasSelfTestPublish);
     { IAtlasCompletionView }
     /// <inheritdoc/>
     procedure ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>; ASelected: Integer;
@@ -46,25 +45,6 @@ type
     { IAtlasCompletionHiddenView }
     /// <inheritdoc/>
     procedure ShowInaccessible(const AItems: TAtlasCompletionItems);
-    { IAtlasAccessibleItems }
-    /// <inheritdoc/>
-    function AccessibleCount: Integer;
-    /// <inheritdoc/>
-    function AccessibleSelected: Integer;
-    /// <inheritdoc/>
-    function AccessibleId(APosition: Integer): Integer;
-    /// <inheritdoc/>
-    function AccessibleName(APosition: Integer): string;
-    /// <inheritdoc/>
-    function AccessibleStatus(APosition: Integer): string;
-    /// <inheritdoc/>
-    function AccessibleHelp(APosition: Integer): string;
-    /// <inheritdoc/>
-    function AccessibleIsHeader(APosition: Integer): Boolean;
-    /// <inheritdoc/>
-    function AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
-    /// <inheritdoc/>
-    procedure AccessibleSelect(APosition: Integer);
   end;
 
 implementation
@@ -74,29 +54,31 @@ uses
 
 { TAtlasCompletionPopupView }
 
-constructor TAtlasCompletionPopupView.Create(APopup: TAtlasCompletionPopup);
+constructor TAtlasCompletionPopupView.Create(APopup: TAtlasCompletionPopup;
+  const APublish: TAtlasSelfTestPublish);
 begin
   inherited Create;
   FPopup := APopup;
+  FPublish := APublish;
 end;
 
 procedure TAtlasCompletionPopupView.ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>;
   ASelected: Integer; const APattern: string);
 begin
   FPopup.ShowList(AItems, AOrder, ASelected, APattern);
-  TAtlasCompletionProbe.Show(AItems, AOrder);
+  TAtlasCompletionProbe.Show(FPublish, AItems, AOrder);
 end;
 
 procedure TAtlasCompletionPopupView.HideList;
 begin
   FPopup.HideList;
-  TAtlasCompletionProbe.Hide;
+  TAtlasCompletionProbe.Hide(FPublish);
 end;
 
 procedure TAtlasCompletionPopupView.ShowEmpty(const APrefix: string; ATotal: Integer);
 begin
   FPopup.ShowEmpty(APrefix, ATotal);
-  TAtlasCompletionProbe.ShowEmpty;
+  TAtlasCompletionProbe.ShowEmpty(FPublish);
 end;
 
 function TAtlasCompletionPopupView.PageSize: Integer;
@@ -118,51 +100,6 @@ end;
 procedure TAtlasCompletionPopupView.ShowInaccessible(const AItems: TAtlasCompletionItems);
 begin
   FPopup.ShowInaccessible(AItems);
-end;
-
-function TAtlasCompletionPopupView.AccessibleCount: Integer;
-begin
-  Result := FPopup.AccessibleCount;
-end;
-
-function TAtlasCompletionPopupView.AccessibleSelected: Integer;
-begin
-  Result := FPopup.AccessibleSelected;
-end;
-
-function TAtlasCompletionPopupView.AccessibleId(APosition: Integer): Integer;
-begin
-  Result := FPopup.AccessibleId(APosition);
-end;
-
-function TAtlasCompletionPopupView.AccessibleName(APosition: Integer): string;
-begin
-  Result := FPopup.AccessibleName(APosition);
-end;
-
-function TAtlasCompletionPopupView.AccessibleStatus(APosition: Integer): string;
-begin
-  Result := FPopup.AccessibleStatus(APosition);
-end;
-
-function TAtlasCompletionPopupView.AccessibleHelp(APosition: Integer): string;
-begin
-  Result := FPopup.AccessibleHelp(APosition);
-end;
-
-function TAtlasCompletionPopupView.AccessibleIsHeader(APosition: Integer): Boolean;
-begin
-  Result := FPopup.AccessibleIsHeader(APosition);
-end;
-
-function TAtlasCompletionPopupView.AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
-begin
-  Result := FPopup.AccessibleBounds(APosition, ARect);
-end;
-
-procedure TAtlasCompletionPopupView.AccessibleSelect(APosition: Integer);
-begin
-  FPopup.AccessibleSelect(APosition);
 end;
 
 end.

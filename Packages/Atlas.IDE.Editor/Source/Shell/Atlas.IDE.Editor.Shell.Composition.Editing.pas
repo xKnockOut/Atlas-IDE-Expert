@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Editor.Unwrap.Composition,
   Atlas.IDE.Editor.ExpressionType.Composition,
   Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
+  Atlas.IDE.Editor.Shell.Composition.Refactoring,
   Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
@@ -167,8 +168,8 @@ begin
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
   if TAtlasEditorFeatureActions.MethodPlacement = nil then
   begin
-    TAtlasEditorFeatureActions.MethodPlacement := TAtlasMethodPlacementProvider.Create(TAtlasIdeHost.RunningSession,
-      TAtlasIdeMessages.Sink(), UnopenedPolicy);
+    TAtlasEditorFeatureActions.MethodPlacement := TAtlasMethodPlacementProvider.Create(EditorRefactoringServices,
+      TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   end;
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
   TAtlasFoldsComposition.Install;

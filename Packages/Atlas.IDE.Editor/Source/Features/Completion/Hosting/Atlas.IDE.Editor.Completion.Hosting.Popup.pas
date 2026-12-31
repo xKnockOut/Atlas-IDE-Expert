@@ -46,8 +46,8 @@
 /// Aufbau: Die Klasse erbt ihre Teile über die Kette TAtlasCompletionPopupState (Zustand, Höhen) →
 /// TAtlasCompletionPopupLayout (Lage, Panel) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip); hier stehen Maus,
 /// Anzeige der Liste und Barrierefreiheit. Texte in Atlas.IDE.Editor.Completion.Hosting.PopupTexts.
-/// Als Ansicht des Controllers und Quelle für UI Automation dient das Popup über TAtlasCompletionViews
-/// (Atlas.IDE.Editor.Completion.Hosting.PopupView, eingesetzt von der Kompositionswurzel).</remarks>
+/// Als Ansicht des Controllers dient das Popup über TAtlasCompletionPopupView
+/// (Atlas.IDE.Editor.Completion.Hosting.PopupView).</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.Popup;
 
 interface
@@ -57,9 +57,9 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Vcl.Popup.Accessibility,
+  Atlas.IDE.Editor.Completion.Hosting.Details,
   Atlas.IDE.Editor.Completion.Hosting.PopupState,
   Atlas.IDE.Editor.Completion.Hosting.PopupPainter;
 
@@ -86,7 +86,7 @@ type
     procedure DblClick; override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
-    { Einträge für UI Automation (IAtlasAccessibleItems über TAtlasCompletionViews) }
+    { Einträge für UI Automation (IAtlasAccessibleItems über TPopupAccessibleItems) }
     /// <summary>Zahl der Positionen der Liste mit Überschriften, für UI Automation.</summary>
     function AccessibleCount: Integer;
     /// <summary>Gewählte Position für UI Automation; -1 ohne.</summary>
@@ -108,7 +108,7 @@ type
     /// <summary>Hinweis links in der Fußzeile (#458), auch für die Sprachausgabe; gilt bis zum nächsten
     /// getippten Zeichen bzw. Schließen.</summary>
     procedure ShowNotice(const AText: string);
-    { Ansicht des Controllers (IAtlasCompletionView über TAtlasCompletionViews) }
+    { Ansicht des Controllers (IAtlasCompletionView über TAtlasCompletionPopupView) }
     /// <summary>Zeigt AItems in der Reihenfolge AOrder mit Auswahl ASelected; APattern hebt die Treffer
     /// hervor.</summary>
     procedure ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>; ASelected: Integer;
@@ -120,10 +120,10 @@ type
     /// <summary>Zeigt die Chips mit den Treffern je Art ACounts und dem gewählten AActive; AVisible = False blendet sie
     /// aus.</summary>
     procedure ShowChips(const ACounts: TAtlasChipCounts; AActive: TAtlasChip; AVisible: Boolean);
-    { IAtlasCompletionSyntaxView über TAtlasCompletionViews }
+    { IAtlasCompletionSyntaxView über TAtlasCompletionPopupView }
     /// <summary>Zeigt bzw. verbirgt die Warnleiste bei unvollständigem Code.</summary>
     procedure ShowSyntax(const ANotice: TAtlasSyntaxNotice);
-    { IAtlasCompletionHiddenView über TAtlasCompletionViews }
+    { IAtlasCompletionHiddenView über TAtlasCompletionPopupView }
     /// <summary>Merkt die nur wegen der Sichtbarkeit fehlenden Treffer AItems für die Fußzeile (#2108); neuer Text wird
     /// angesagt.</summary>
     procedure ShowInaccessible(const AItems: TAtlasCompletionItems);
@@ -141,22 +141,8 @@ type
     property OnFavorite: TAtlasPositionEvent read FEvents.OnFavorite write FEvents.OnFavorite;
     /// <summary>Klick auf die Zeilenangabe der Warnleiste (#457).</summary>
     property OnSyntaxLine: TAtlasSyntaxLineEvent read FEvents.OnSyntaxLine write FEvents.OnSyntaxLine;
-  end;
-
-  /// <summary>Ansicht des Controllers zum Popup APopup; unterstützt auch IAtlasCompletionSyntaxView,
-  /// IAtlasCompletionHiddenView und IAtlasAccessibleItems.</summary>
-  TAtlasCompletionViewFactory = reference to function(APopup: TAtlasCompletionPopup): IAtlasCompletionView;
-
-  /// <summary>Popup als Ansicht für TAtlasCompletionController (Atlas.IDE.Editor.Completion.Hosting.PopupView); die
-  /// Fabrik setzt die Kompositionswurzel.</summary>
-  TAtlasCompletionViews = class
-  private class var
-    FFactory: TAtlasCompletionViewFactory;
-  public
-    /// <summary>Ansicht zu APopup; nil ohne Fabrik.</summary>
-    class function ViewOf(APopup: TAtlasCompletionPopup): IAtlasCompletionView; static;
-    /// <summary>Fabrik der Ansicht; setzt die Kompositionswurzel.</summary>
-    class property Factory: TAtlasCompletionViewFactory read FFactory write FFactory;
+    /// <summary>Inhalt des Detailpanels; gehört dem Popup.</summary>
+    property DetailView: TAtlasDetailView read FDetailView;
   end;
 
 implementation
@@ -380,20 +366,95 @@ begin
   end;
 end;
 
+type
+  /// <summary>Einträge eines Popups für UI Automation (#447); die Liste der Barrierefreiheit hält sie.</summary>
+  TPopupAccessibleItems = class(TInterfacedObject, IAtlasAccessibleItems)
+  private
+    FPopup: TAtlasCompletionPopup;
+  public
+    /// <summary>APopup lebt so lange wie seine Liste für UI Automation.</summary>
+    constructor Create(APopup: TAtlasCompletionPopup);
+    /// <inheritdoc/>
+    function AccessibleCount: Integer;
+    /// <inheritdoc/>
+    function AccessibleSelected: Integer;
+    /// <inheritdoc/>
+    function AccessibleId(APosition: Integer): Integer;
+    /// <inheritdoc/>
+    function AccessibleName(APosition: Integer): string;
+    /// <inheritdoc/>
+    function AccessibleStatus(APosition: Integer): string;
+    /// <inheritdoc/>
+    function AccessibleHelp(APosition: Integer): string;
+    /// <inheritdoc/>
+    function AccessibleIsHeader(APosition: Integer): Boolean;
+    /// <inheritdoc/>
+    function AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
+    /// <inheritdoc/>
+    procedure AccessibleSelect(APosition: Integer);
+  end;
+
+{ TPopupAccessibleItems }
+
+constructor TPopupAccessibleItems.Create(APopup: TAtlasCompletionPopup);
+begin
+  inherited Create;
+  FPopup := APopup;
+end;
+
+function TPopupAccessibleItems.AccessibleCount: Integer;
+begin
+  Result := FPopup.AccessibleCount;
+end;
+
+function TPopupAccessibleItems.AccessibleSelected: Integer;
+begin
+  Result := FPopup.AccessibleSelected;
+end;
+
+function TPopupAccessibleItems.AccessibleId(APosition: Integer): Integer;
+begin
+  Result := FPopup.AccessibleId(APosition);
+end;
+
+function TPopupAccessibleItems.AccessibleName(APosition: Integer): string;
+begin
+  Result := FPopup.AccessibleName(APosition);
+end;
+
+function TPopupAccessibleItems.AccessibleStatus(APosition: Integer): string;
+begin
+  Result := FPopup.AccessibleStatus(APosition);
+end;
+
+function TPopupAccessibleItems.AccessibleHelp(APosition: Integer): string;
+begin
+  Result := FPopup.AccessibleHelp(APosition);
+end;
+
+function TPopupAccessibleItems.AccessibleIsHeader(APosition: Integer): Boolean;
+begin
+  Result := FPopup.AccessibleIsHeader(APosition);
+end;
+
+function TPopupAccessibleItems.AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
+begin
+  Result := FPopup.AccessibleBounds(APosition, ARect);
+end;
+
+procedure TPopupAccessibleItems.AccessibleSelect(APosition: Integer);
+begin
+  FPopup.AccessibleSelect(APosition);
+end;
+
 { TAtlasCompletionPopup }
 
 function TAtlasCompletionPopup.CreateAccessible(ARole: Integer; const AName: string): TAtlasAccessibleElement;
 var
   mItems: IAtlasAccessibleItems;
 begin
-  if Supports(TAtlasCompletionViews.ViewOf(Self), IAtlasAccessibleItems, mItems) then
-  begin
-    Result := TAtlasAccessibleList.Create(Handle, AName, mItems);
-  end
-  else
-  begin
-    Result := inherited CreateAccessible(ARole, AName);
-  end;
+  mItems := TPopupAccessibleItems.Create(Self);
+  Result := TAtlasAccessibleList.Create(Handle, AName, mItems);
 end;
 
 procedure TAtlasCompletionPopup.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -859,20 +920,6 @@ begin
   if IsShown then
   begin
     Invalidate;
-  end;
-end;
-
-{ TAtlasCompletionViews }
-
-class function TAtlasCompletionViews.ViewOf(APopup: TAtlasCompletionPopup): IAtlasCompletionView;
-begin
-  if Assigned(FFactory) then
-  begin
-    Result := FFactory(APopup);
-  end
-  else
-  begin
-    Result := nil;
   end;
 end;
 

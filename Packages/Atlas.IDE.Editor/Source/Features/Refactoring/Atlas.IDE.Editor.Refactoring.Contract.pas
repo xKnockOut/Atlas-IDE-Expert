@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag der Refactorings im Editor: was die Abläufe von Fenstern, Projekten und Editor brauchen.</summary>
 /// <remarks>
 /// Die Abläufe (Internals) kommen ohne VCL und Open Tools API aus (#3093); umgesetzt sind die Interfaces im Hosting des
-/// Features. TAtlasRefactoringServices bündelt sie mit den Diensten von Base; die Composition setzt sie über
-/// IAtlasRefactoringServiceAccess. Nur im Hauptthread.</remarks>
+/// Features. TAtlasRefactoringServices bündelt sie mit den Diensten von Base; die Composition baut den Record,
+/// die Umbauten bekommen ihn bei der Erzeugung. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract;
 
 interface
@@ -136,13 +136,6 @@ type
     Preview: TAtlasRefactoringPreview;
     /// <summary>Meldungsansicht zeigen (#3433).</summary>
     ShowMessages: TProc;
-  end;
-
-  /// <summary>Weg, auf dem die Composition den Abläufen ihre Dienste gibt.</summary>
-  IAtlasRefactoringServiceAccess = interface
-    ['{5B0C2E3D-7A41-4F58-9C6E-1D83A7F2B946}']
-    /// <summary>Dienste setzen (beim Start); Default nimmt sie beim Abmelden zurück.</summary>
-    procedure Use(const AServices: TAtlasRefactoringServices);
   end;
 
 implementation

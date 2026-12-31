@@ -27,7 +27,7 @@
 ///   - Diagnosemodus (#479): Invoke nimmt nur bei eingeschalteter Messung beim Aufruf einen Zeitstempel
 ///     (TAtlasContext.Started); der Kontext reicht von dort bis zur Anfrage.
 ///   - Favoriten (#458, Einstellung Favorites): Strg+D im offenen Popup bzw. Klick auf den Stern heftet den
-///     Eintrag an oder löst ihn (TAtlasIdeFavorites, sofort gespeichert); Ergebnis bzw. „Schon 5 Favoriten …“
+///     Eintrag an oder löst ihn (IAtlasIdeFavorites, sofort gespeichert); Ergebnis bzw. „Schon 5 Favoriten …“
 ///     als Hinweis in der Fußzeile. Strg+D gehört bei offener Liste immer dem Popup, nie dem Editor.
 /// Aufgeteilt in eine Kette von Stufen (Atlas.IDE.Editor.Completion.Hosting.EditorState …EditorCommit); hier Tasten,
 /// Weitertippen, Detailpanel und Vorschau.</remarks>
@@ -137,8 +137,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
-  Atlas.Plugin.Completion.History,
-  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Texts,
   Atlas.IDE.Editor.Completion.Contract;
@@ -303,7 +301,7 @@ begin
       Commit(AItem);
       if FController.Options.Learning then
       begin
-        TAtlasIdeHistory.Committed;
+        FSources.History.Committed;
       end;
     end;
   // Enter auf einem nicht sichtbaren Mitglied (#2108): erst nach dem Schließen der Liste, nicht im Tastenaufruf.
@@ -647,12 +645,12 @@ begin
   case mOutcome of
     TAtlasFavoriteToggle.Added:
       begin
-        TAtlasIdeFavorites.Save;
+        FSources.Favorites.Save;
         FPopup.ShowNotice(TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FavoritePinned, [mItem.Name]));
       end;
     TAtlasFavoriteToggle.Removed:
       begin
-        TAtlasIdeFavorites.Save;
+        FSources.Favorites.Save;
         FPopup.ShowNotice(TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FavoriteUnpinned, [mItem.Name]));
       end;
     // Ein sechster Favorit ersetzt keinen (#458).

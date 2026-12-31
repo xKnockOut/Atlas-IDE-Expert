@@ -10,13 +10,14 @@
 ///     die Basiskonfiguration des Projekts der Datei; das Projekt gilt danach
 ///     als geändert.
 /// Argumente in Atlas.IDE.Editor.Refactoring.Internals.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt
-/// über IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.</remarks>
+/// über IAtlasRefactoringProjects (TAtlasRefactoringServices). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.DisableWarningAction;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -28,10 +29,11 @@ type
   public
     /// <summary>atlas.disableWarning; ASession: laufende Sitzung oder nil; AMessage: Zeile für die
     /// Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
     /// <summary>atlas.disableWarningProject.</summary>
-    class procedure ExecuteProject(const AArgumentsJson: string; const AMessage: TProc<string>); static;
+    class procedure ExecuteProject(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+      const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -44,8 +46,6 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Refactoring.Internals.DisableWarning,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
 const
@@ -53,30 +53,32 @@ const
   cTimeoutMs = 10000;
 
 /// <summary>Fragt nach dem Grund, wenn ARequest es verlangt; False bei Abbruch.</summary>
-function AskReason(const ARequest: TAtlasDisableWarningRequest; out AReason: string): Boolean;
+function AskReason(const AServices: TAtlasRefactoringServices; const ARequest: TAtlasDisableWarningRequest;
+  out AReason: string): Boolean;
 var
   mDialogs: IAtlasRefactoringDialogs;
 begin
   AReason := '';
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := AServices.Dialogs;
   Result := not ARequest.AskReason or ((mDialogs <> nil) and
     mDialogs.AskText(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningTitle),
     TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningReasonPrompt), AReason));
 end;
 
 /// <summary>Lässt den Server die Änderung berechnen; False, wenn er scheitert (Meldung über AMessage) oder
-/// nichts zu ändern ist.</summary>
-function FetchEdit(ASession: TLspSession; const ARequest: TAtlasDisableWarningRequest; const AReason: string;
-  const AMessage: TProc<string>; out AEdit: TLspWorkspaceEdit; out AAllWarnings: Boolean): Boolean;
+/// nichts zu ändern ist. AArguments: Argumente des Server-Befehls.</summary>
+function FetchEdit(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArguments: string; const AMessage: TProc<string>;
+  out AEdit: TLspWorkspaceEdit; out AAllWarnings: Boolean): Boolean;
 var
   mAnswer: TJSONValue;
 begin
   Result := False;
   AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAllWarnings := False;
-  TAtlasIdeServerEdit.SyncOpenBuffers;
+  TAtlasIdeServerEdit.SyncOpenBuffers(AServices);
   try
-    mAnswer := ASession.RunCommand(cApplyCommand, ARequest.ApplyArguments(AReason), cTimeoutMs);
+    mAnswer := ASession.RunCommand(cApplyCommand, AArguments, cTimeoutMs);
     try
       if mAnswer is TJSONObject then
       begin
@@ -118,11 +120,12 @@ begin
 end;
 
 /// <summary>Fragt, ob die Warnung im ganzen Projekt AProject aus sein soll.</summary>
-function ConfirmProject(const ARequest: TAtlasDisableWarningProject; const AProject: string): Boolean;
+function ConfirmProject(const AServices: TAtlasRefactoringServices; const ARequest: TAtlasDisableWarningProject;
+  const AProject: string): Boolean;
 var
   mDialogs: IAtlasRefactoringDialogs;
 begin
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  mDialogs := AServices.Dialogs;
   Result := (mDialogs <> nil) and mDialogs.Confirm(TAtlasRefactoringStrings.Fmt(
     TAtlasRefactoringTextId.DisableWarningProjectConfirm, [ARequest.Code, ARequest.Identifier,
     ExtractFileName(AProject), ARequest.OptionName]));
@@ -147,8 +150,8 @@ end;
 
 { TAtlasIdeDisableWarning }
 
-class procedure TAtlasIdeDisableWarning.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeDisableWarning.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mRequest: TAtlasDisableWarningRequest;
   mReason: string;
@@ -164,25 +167,26 @@ begin
   begin
     Exit;
   end;
-  if not AskReason(mRequest, mReason) then
+  if not AskReason(AServices, mRequest, mReason) then
   begin
     Exit;
   end;
-  if FetchEdit(ASession, mRequest, mReason, AMessage, mEdit, mAllWarnings) then
+  if FetchEdit(AServices, ASession, mRequest.ApplyArguments(mReason), AMessage, mEdit, mAllWarnings) then
   begin
     // Ein Rückgängig-Schritt: beide Schalter in einer Änderung der Datei.
-    ReportOutcome(mRequest, TAtlasIdeServerEdit.ApplyEdit(mEdit, APolicy,
+    ReportOutcome(mRequest, TAtlasIdeServerEdit.ApplyEdit(AServices, mEdit, APolicy,
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningTitle)), mAllWarnings, AMessage);
   end;
 end;
 
-class procedure TAtlasIdeDisableWarning.ExecuteProject(const AArgumentsJson: string; const AMessage: TProc<string>);
+class procedure TAtlasIdeDisableWarning.ExecuteProject(const AServices: TAtlasRefactoringServices;
+  const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mRequest: TAtlasDisableWarningProject;
   mFileName, mProject: string;
   mProjects: IAtlasRefactoringProjects;
 begin
-  mProjects := TAtlasRefactoringHost.Services.Projects;
+  mProjects := AServices.Projects;
   if (mProjects = nil) or not TAtlasDisableWarningProject.TryParse(AArgumentsJson, mRequest) then
   begin
     Exit;
@@ -195,7 +199,7 @@ begin
       [ExtractFileName(mFileName)]));
     Exit;
   end;
-  if not ConfirmProject(mRequest, mProject) then
+  if not ConfirmProject(AServices, mRequest, mProject) then
   begin
     Exit;
   end;

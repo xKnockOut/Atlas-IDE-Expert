@@ -808,6 +808,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueQueries.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueLinks.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MergeRisks.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueHandoff.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
@@ -836,6 +837,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.SafeMode.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.VersionControl.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.LineChanges.pas"/>
+        <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.IssueLinks.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.SafeModeNotice.pas"/>

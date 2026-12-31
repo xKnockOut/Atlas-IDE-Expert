@@ -40,7 +40,6 @@ uses
   Atlas.IDE.Editor.Overview.Composition,
   Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.Navigation,
@@ -177,7 +176,7 @@ begin
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
-  TAtlasStructureComposition.Install(TAtlasEditorElements.Proxy);
+  InstallStickyScroll;
   ConnectEditorBars(AScope);
   InstallEditing(AScope);
   // Code-Vorlagen mit Atlas-Platzhaltern (#2656): Anbieter für die Skript-Engine „atlas“ von Base.

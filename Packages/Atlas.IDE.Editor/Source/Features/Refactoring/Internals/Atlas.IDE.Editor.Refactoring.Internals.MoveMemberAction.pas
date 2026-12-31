@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -21,11 +22,12 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position]); ASession: laufende Sitzung oder nil;
     /// AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
     /// <summary>Wie Execute; APreselect hakt im Dialog genau diese Mitglieder an (Gliederung, #2578).</summary>
-    class procedure ExecuteWith(ASession: TLspSession; const AArgumentsJson: string;
-      const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
+    class procedure ExecuteWith(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy;
+      const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -74,14 +76,15 @@ end;
 
 { TAtlasIdeMoveMember }
 
-class procedure TAtlasIdeMoveMember.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeMoveMember.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 begin
-  ExecuteWith(ASession, AArgumentsJson, nil, APolicy, AMessage);
+  ExecuteWith(AServices, ASession, AArgumentsJson, nil, APolicy, AMessage);
 end;
 
-class procedure TAtlasIdeMoveMember.ExecuteWith(ASession: TLspSession; const AArgumentsJson: string;
-  const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeMoveMember.ExecuteWith(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy;
+  const AMessage: TProc<string>);
 var
   mChoice: TAtlasClassExtractionChoice;
 begin
@@ -90,12 +93,13 @@ begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
-  if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed), TitleOf, APreselect, AMessage, mChoice) then
+  if not TAtlasIdeClassExtraction.Choose(AServices, ASession, TAtlasServerEditCommand.Create(cPrepareCommand,
+    AArgumentsJson, cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed), 
+    TAtlasClassExtractionDialog.Create(TitleOf, APreselect), AMessage, mChoice) then
   begin
     Exit;
   end;
-  TAtlasIdeClassExtraction.Complete(ASession, ApplyStep, mChoice, APolicy, AMessage);
+  TAtlasIdeClassExtraction.Complete(AServices, ASession, ApplyStep, mChoice, APolicy, AMessage);
 end;
 
 end.

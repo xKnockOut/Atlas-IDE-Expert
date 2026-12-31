@@ -25,10 +25,6 @@ type
   public
     /// <summary>Befehle über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
-    /// <summary>Issue-Links "#312" in Begründungen (#1123) anmelden.</summary>
-    procedure Start;
-    /// <summary>Issue-Links abmelden; ohne Tracker sind sie nicht anklickbar.</summary>
-    class procedure Stop; static;
     /// <summary>Adresse des Issues AKey im Tracker des aktuellen Projekts (#1123); '' ohne Tracker. Ohne Netz.
     /// </summary>
     function IssueUrl(const AKey: string): string;
@@ -74,7 +70,6 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,
@@ -92,21 +87,6 @@ begin
   inherited Create;
   FContext := AContext;
   FServices := AServices;
-end;
-
-procedure TAtlasIdeIssueCommands.Start;
-begin
-  // Eigene Routine: Die anonyme Methode hält nur Self, keinen Rahmen des Aufrufers.
-  TAtlasDocIssueLinks.SetResolver(
-    function(const AKey: string): string
-    begin
-      Result := IssueUrl(AKey);
-    end);
-end;
-
-class procedure TAtlasIdeIssueCommands.Stop;
-begin
-  TAtlasDocIssueLinks.Clear;
 end;
 
 function TAtlasIdeIssueCommands.IssueUrl(const AKey: string): string;

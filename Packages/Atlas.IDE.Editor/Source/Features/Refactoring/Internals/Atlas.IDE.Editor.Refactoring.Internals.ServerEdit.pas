@@ -4,14 +4,15 @@
 /// "warnings", …} lesen, Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein Rückgängig-Schritt),
 /// melden und zum Ziel springen. Die Aktionen behalten ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau
 /// und Übernehmen laufen über IAtlasCodeEdits, Frage nach dem Namen und Sprung über IAtlasRefactoringDialogs und
-/// IAtlasRefactoringEditor (alle aus TAtlasRefactoringHost), Befehl und Antwort über TAtlasServerEdits. Ohne Dienste
-/// geschieht nichts. Nur im Hauptthread.</remarks>
+/// IAtlasRefactoringEditor (alle aus TAtlasRefactoringServices), Befehl und Antwort über TAtlasServerEdits. Ohne
+/// Dienste geschieht nichts. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.ServerEdit;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Session,
@@ -39,32 +40,36 @@ type
     /// <summary>Fragt nach einem Namen (Vorschlag: drittes Element von AArgumentsJson, einem JSON-Array) und liefert
     /// in AArguments die Argumente mit dem Namen an dritter Stelle. False bei Abbruch, leerem Namen oder weniger als
     /// drei Argumenten.</summary>
-    class function AskName(const AArgumentsJson: string; ATitle, APrompt: TAtlasRefactoringTextId; out AName,
-      AArguments: string): Boolean; static;
+    class function AskName(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+      ATitle, APrompt: TAtlasRefactoringTextId; out AName, AArguments: string): Boolean; static;
     /// <summary>Schickt der laufenden Sitzung den Text der offenen Puffer.</summary>
-    class procedure SyncOpenBuffers; static;
+    class procedure SyncOpenBuffers(const AServices: TAtlasRefactoringServices); static;
     /// <summary>Übernimmt AEdit als Aktion AAction; ohne Dienst ein Ergebnis mit Fehler.</summary>
-    class function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-      const AAction: string): TAtlasWorkspaceEditResult; static;
+    class function ApplyEdit(const AServices: TAtlasRefactoringServices; const AEdit: TLspWorkspaceEdit;
+      APolicy: TAtlasUnopenedPolicy; const AAction: string): TAtlasWorkspaceEditResult; static;
     /// <summary>Schickt die offenen Puffer und führt ACommand aus; ARead (darf nil sein) liest weitere Werte. False,
     /// wenn der Server scheitert: Dann steht ACommand.Failed mit dessen Fehler in AMessage.</summary>
-    class function Fetch(ASession: TLspSession; const ACommand: TAtlasServerEditCommand;
-      const ARead: TAtlasServerEditRead; const AMessage: TProc<string>; out AReply: TAtlasServerEditReply): Boolean;
+    class function Fetch(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const ACommand: TAtlasServerEditCommand; const ARead: TAtlasServerEditRead; const AMessage: TProc<string>;
+      out AReply: TAtlasServerEditReply): Boolean;
       static;
     /// <summary>Je Warnung von AReply eine Zeile AWarning (%s), jede mit Zeilenumbruch davor.</summary>
     class function WarningLines(const AReply: TAtlasServerEditReply; AWarning: TAtlasRefactoringTextId): string; static;
     /// <summary>Vorschau wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt.</summary>
-    class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
+    class function Confirm(const AServices: TAtlasRefactoringServices; const ATitle, AHint, AApply: string;
+      const AEdit: TLspWorkspaceEdit): Boolean; static;
     /// <summary>Übernimmt AEdit als Aktion AAction; False mit Meldung in AMessage, wenn nichts geändert wurde.
     /// </summary>
-    class function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string;
-      const AMessage: TProc<string>; out AOutcome: TAtlasWorkspaceEditResult): Boolean; static;
+    class function Apply(const AServices: TAtlasRefactoringServices; const AEdit: TLspWorkspaceEdit;
+      APolicy: TAtlasUnopenedPolicy; const AAction: string; const AMessage: TProc<string>;
+      out AOutcome: TAtlasWorkspaceEditResult): Boolean; static;
     /// <summary>Nach dem Übernehmen: je Warnung eine Zeile AWarning (%s), dann die direkt geschriebenen Dateien.
     /// </summary>
     class procedure ReportAfter(const AReply: TAtlasServerEditReply; const AOutcome: TAtlasWorkspaceEditResult;
       AWarning: TAtlasRefactoringTextId; const AMessage: TProc<string>); static;
     /// <summary>Zeigt AFileName ab ALine (0-basiert); ohne Datei oder Dienst geschieht nichts.</summary>
-    class procedure GoToTarget(const AFileName: string; ALine: Integer); static;
+    class procedure GoToTarget(const AServices: TAtlasRefactoringServices; const AFileName: string; ALine: Integer);
+      static;
   end;
 
 implementation
@@ -72,9 +77,7 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Plugin.Notifications.RenameReport,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services;
+  Atlas.Plugin.Notifications.RenameReport;
 
 { TAtlasServerEditCommand }
 
@@ -89,8 +92,8 @@ end;
 
 { TAtlasIdeServerEdit }
 
-class function TAtlasIdeServerEdit.AskName(const AArgumentsJson: string; ATitle, APrompt: TAtlasRefactoringTextId;
-  out AName, AArguments: string): Boolean;
+class function TAtlasIdeServerEdit.AskName(const AServices: TAtlasRefactoringServices; const AArgumentsJson: string;
+  ATitle, APrompt: TAtlasRefactoringTextId; out AName, AArguments: string): Boolean;
 const
   cMinArguments = 3;
 var
@@ -106,8 +109,8 @@ begin
       Exit;
     end;
     AName := TJSONArray(mArguments).Items[2].Value;
-    Result := (TAtlasRefactoringHost.Services.Dialogs <> nil) and
-      TAtlasRefactoringHost.Services.Dialogs.AskText(TAtlasRefactoringStrings.Text(ATitle),
+    Result := (AServices.Dialogs <> nil) and
+      AServices.Dialogs.AskText(TAtlasRefactoringStrings.Text(ATitle),
       TAtlasRefactoringStrings.Text(APrompt), AName);
     AName := Trim(AName);
     Result := Result and (AName <> '');
@@ -120,23 +123,23 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeServerEdit.SyncOpenBuffers;
+class procedure TAtlasIdeServerEdit.SyncOpenBuffers(const AServices: TAtlasRefactoringServices);
 var
   mEdits: IAtlasCodeEdits;
 begin
-  mEdits := TAtlasRefactoringHost.Services.CodeEdits;
+  mEdits := AServices.CodeEdits;
   if mEdits <> nil then
   begin
     mEdits.SyncOpenBuffers;
   end;
 end;
 
-class function TAtlasIdeServerEdit.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-  const AAction: string): TAtlasWorkspaceEditResult;
+class function TAtlasIdeServerEdit.ApplyEdit(const AServices: TAtlasRefactoringServices; const AEdit: TLspWorkspaceEdit;
+  APolicy: TAtlasUnopenedPolicy; const AAction: string): TAtlasWorkspaceEditResult;
 var
   mEdits: IAtlasCodeEdits;
 begin
-  mEdits := TAtlasRefactoringHost.Services.CodeEdits;
+  mEdits := AServices.CodeEdits;
   if mEdits = nil then
   begin
     Result := Default(TAtlasWorkspaceEditResult);
@@ -146,12 +149,13 @@ begin
   Result := mEdits.Apply(AEdit, APolicy, AAction);
 end;
 
-class function TAtlasIdeServerEdit.Fetch(ASession: TLspSession; const ACommand: TAtlasServerEditCommand;
-  const ARead: TAtlasServerEditRead; const AMessage: TProc<string>; out AReply: TAtlasServerEditReply): Boolean;
+class function TAtlasIdeServerEdit.Fetch(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const ACommand: TAtlasServerEditCommand; const ARead: TAtlasServerEditRead; const AMessage: TProc<string>;
+  out AReply: TAtlasServerEditReply): Boolean;
 var
   mError: string;
 begin
-  SyncOpenBuffers;
+  SyncOpenBuffers(AServices);
   Result := TAtlasServerEdits.Fetch(ASession, TAtlasServerCommand.Create(ACommand.Command, ACommand.Arguments,
     ACommand.TimeoutMs), ARead, AReply, mError);
   if not Result then
@@ -159,7 +163,7 @@ begin
     // Auch in der Benachrichtigungszentrale: Bei geschlossener Meldungsansicht passierte sonst sichtbar nichts
     // (#3433).
     TAtlasRenameReport.Report(TAtlasRenameOutcome.ServerFailed, 'Atlas',
-      TAtlasRefactoringStrings.Fmt(ACommand.Failed, [mError]), AMessage, TAtlasRefactoringHost.Services.ShowMessages);
+      TAtlasRefactoringStrings.Fmt(ACommand.Failed, [mError]), AMessage, AServices.ShowMessages);
   end;
 end;
 
@@ -175,25 +179,26 @@ begin
   end;
 end;
 
-class function TAtlasIdeServerEdit.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit):
-  Boolean;
+class function TAtlasIdeServerEdit.Confirm(const AServices: TAtlasRefactoringServices;
+  const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
 var
   mEdits: IAtlasCodeEdits;
 begin
-  mEdits := TAtlasRefactoringHost.Services.CodeEdits;
+  mEdits := AServices.CodeEdits;
   Result := (mEdits <> nil) and mEdits.Confirm(ATitle, AHint, AApply, AEdit);
 end;
 
-class function TAtlasIdeServerEdit.Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-  const AAction: string; const AMessage: TProc<string>; out AOutcome: TAtlasWorkspaceEditResult): Boolean;
+class function TAtlasIdeServerEdit.Apply(const AServices: TAtlasRefactoringServices; const AEdit: TLspWorkspaceEdit;
+  APolicy: TAtlasUnopenedPolicy; const AAction: string; const AMessage: TProc<string>;
+  out AOutcome: TAtlasWorkspaceEditResult): Boolean;
 begin
-  AOutcome := ApplyEdit(AEdit, APolicy, AAction);
+  AOutcome := ApplyEdit(AServices, AEdit, APolicy, AAction);
   Result := AOutcome.Error = '';
   if not Result then
   begin
     TAtlasRenameReport.Report(TAtlasRenameOutcome.ApplyFailed, AAction,
       TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]), AMessage,
-      TAtlasRefactoringHost.Services.ShowMessages);
+      AServices.ShowMessages);
   end;
 end;
 
@@ -212,11 +217,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeServerEdit.GoToTarget(const AFileName: string; ALine: Integer);
+class procedure TAtlasIdeServerEdit.GoToTarget(const AServices: TAtlasRefactoringServices; const AFileName: string;
+  ALine: Integer);
 var
   mEditor: IAtlasRefactoringEditor;
 begin
-  mEditor := TAtlasRefactoringHost.Services.Editor;
+  mEditor := AServices.Editor;
   if (AFileName <> '') and (mEditor <> nil) then
   begin
     mEditor.GoToLocation(AFileName, ALine, 0);

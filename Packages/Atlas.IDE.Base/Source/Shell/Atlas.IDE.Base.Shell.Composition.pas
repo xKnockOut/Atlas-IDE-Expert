@@ -30,7 +30,6 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
-  Atlas.Plugin.Completion.History,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -218,7 +217,6 @@ begin
   ATeardown.Step('Notifications', StopNotifications);
   ATeardown.Step('StatusField', UnregisterStatusField);
   ATeardown.Step('Options', UnregisterOptions);
-  ATeardown.Step('History', TAtlasIdeHistory.Release);
   ATeardown.Step('PluginSettings', RevokeIdeAdapters);
   ATeardown.Step('Symbol', UnregisterSymbol);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);

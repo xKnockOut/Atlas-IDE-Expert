@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
@@ -18,6 +19,8 @@ type
     FCommands: IAtlasRefactoringCommands;
     FMessages: TArray<string>;
     FSessions: Integer;
+    /// <summary>Erzeugt FCommands mit den Diensten AServices.</summary>
+    procedure UseServices(const AServices: TAtlasRefactoringServices);
   public
     [Setup]
     procedure Setup;
@@ -49,8 +52,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
-  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Providers.Commands,
   Atlas.IDE.Editor.Refactoring.TestSupport;
 
@@ -70,12 +71,18 @@ const
 { TAtlasRefactoringCommandsTests }
 
 procedure TAtlasRefactoringCommandsTests.Setup;
-var
-  mHost: TAtlasRefactoringCommandsHost;
 begin
   FMessages := nil;
   FSessions := 0;
+  UseServices(Default(TAtlasRefactoringServices));
+end;
+
+procedure TAtlasRefactoringCommandsTests.UseServices(const AServices: TAtlasRefactoringServices);
+var
+  mHost: TAtlasRefactoringCommandsHost;
+begin
   mHost := Default(TAtlasRefactoringCommandsHost);
+  mHost.Services := AServices;
   mHost.Session :=
     function: TLspSession
     begin
@@ -92,7 +99,6 @@ end;
 
 procedure TAtlasRefactoringCommandsTests.TearDown;
 begin
-  TAtlasRefactoringHost.Use(Default(TAtlasRefactoringServices));
   FCommands := nil;
   FMessages := nil;
 end;
@@ -136,7 +142,7 @@ var
 begin
   mServices := Default(TAtlasRefactoringServices);
   mServices.Projects := TTestRefactoringProjects.Create;
-  TAtlasRefactoringHost.Use(mServices);
+  UseServices(mServices);
   Assert.IsTrue(FCommands.TryRun('atlas.disableWarningProject', '["file:///C:/P/A.pas","W1000","SYMBOL_DEPRECATED"]'));
   Assert.AreEqual(1, Integer(Length(FMessages)), 'Datei gehört zu keinem Projekt');
   Assert.Contains(FMessages[0], 'A.pas');
@@ -181,7 +187,7 @@ var
 begin
   mServices := Default(TAtlasRefactoringServices);
   mServices.Dialogs := TTestRefactoringDialogs.Create;
-  TAtlasRefactoringHost.Use(mServices);
+  UseServices(mServices);
   Assert.IsTrue(FCommands.ChooseActions('Titel', '', TArray<string>.Create('a', 'b'), mChosen));
   // Die Attrappe wählt nur den ersten Teil.
   Assert.AreEqual(2, Integer(Length(mChosen)));

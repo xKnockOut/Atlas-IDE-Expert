@@ -104,7 +104,7 @@ type
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
-    { Ansicht des Controllers (IAtlasSignatureView über TAtlasSignatureViews) }
+    { Ansicht des Controllers (IAtlasSignatureView über TAtlasSignatureHintView) }
     /// <summary>Überladung ASignature mit dem Parameter AParameter zeigen; ohne passende Überladung
     /// ausblenden.</summary>
     procedure ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
@@ -127,21 +127,6 @@ type
     property Rules: IAtlasSignatureRules read FRules write FRules;
     /// <summary>Wertezeile (#2584): Enabled und OnValue setzt der Editor; beim ersten Zugriff angelegt.</summary>
     function ValueRow: TAtlasSignatureValueRow;
-  end;
-
-  /// <summary>Ansicht des Controllers zum Hint AHint.</summary>
-  TAtlasSignatureViewFactory = reference to function(AHint: TAtlasSignatureHint): IAtlasSignatureView;
-
-  /// <summary>Hint als Ansicht für TAtlasSignatureController (Atlas.IDE.Editor.Signature.Hosting.HintView); die Fabrik
-  /// setzt die Kompositionswurzel.</summary>
-  TAtlasSignatureViews = class
-  private class var
-    FFactory: TAtlasSignatureViewFactory;
-  public
-    /// <summary>Ansicht zu AHint; nil ohne Fabrik.</summary>
-    class function ViewOf(AHint: TAtlasSignatureHint): IAtlasSignatureView; static;
-    /// <summary>Fabrik der Ansichten; setzt die Kompositionswurzel.</summary>
-    class property Factory: TAtlasSignatureViewFactory read FFactory write FFactory;
   end;
 
 implementation
@@ -685,17 +670,6 @@ procedure TAtlasSignatureHint.SetPath(const AOuter: TArray<string>; const ACallN
 begin
   FOuter := AOuter;
   FCallName := ACallName;
-end;
-
-{ TAtlasSignatureViews }
-
-class function TAtlasSignatureViews.ViewOf(AHint: TAtlasSignatureHint): IAtlasSignatureView;
-begin
-  Result := nil;
-  if Assigned(FFactory) then
-  begin
-    Result := FFactory(AHint);
-  end;
 end;
 
 end.

@@ -15,7 +15,6 @@ unit Atlas.IDE.Editor.Hover.Hosting.View;
 interface
 
 uses
-  System.SysUtils,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Problems.Contract,
@@ -54,19 +53,6 @@ type
       static;
   end;
 
-  /// <summary>Frage an die Komposition, ob „Fehlalarm melden …“ (#2604) gerade angeboten wird (das Modul
-  /// Prüfregeln ist angemeldet und die Funktion an); setzt die Komposition der Navigation. Ohne Quelle: nicht
-  /// angeboten.</summary>
-  TAtlasHoverFalseAlarm = class
-  private class var
-    FSource: TFunc<Boolean>;
-  public
-    /// <summary>Wird „Fehlalarm melden …“ gerade angeboten? Ohne Quelle nicht.</summary>
-    class function Offered: Boolean; static;
-    /// <summary>Frage der Komposition; nil = nie angeboten.</summary>
-    class property Source: TFunc<Boolean> read FSource write FSource;
-  end;
-
   /// <summary>Erklärung eines Problems aus dem Katalog (#54).</summary>
   TAtlasHoverExplanation = record
     /// <summary>Es gibt einen Katalogeintrag: Link „Erklären“.</summary>
@@ -95,6 +81,11 @@ type
     /// <summary>Je Problem: fehlgeschlagener Test mit erwartetem und erhaltenem Wert (#1779), gleicher Index wie
     /// Problems; nil ohne.</summary>
     Comparisons: TArray<Boolean>;
+    /// <summary>„Fehlalarm melden …“ (#2604) anbieten: Das Modul Prüfregeln ist angemeldet und die Funktion
+    /// an.</summary>
+    FalseAlarmOffered: Boolean;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123); nil: sie bleiben Text.</summary>
+    IssueUrl: TAtlasDocIssueUrl;
     /// <summary>Wert des Ausdrucks unter der Maus im angehaltenen Debugger (#891).</summary>
     DebugValue: TAtlasDebugValue;
     /// <summary>Anzeige der XMLDoc (#654): Angabe des Servers bzw. Einstellungen des Plugins.</summary>
@@ -137,19 +128,13 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Settings;
 
 const
   /// <summary>So viele Zeichen der Doku liest die Sprachausgabe mit vor.</summary>
   cSpokenDocChars = 300;
-
-{ TAtlasHoverFalseAlarm }
-
-class function TAtlasHoverFalseAlarm.Offered: Boolean;
-begin
-  Result := Assigned(FSource) and FSource();
-end;
 
 { TAtlasHoverProblemActionCode }
 
@@ -257,7 +242,7 @@ var
 begin
   Result := TAtlasHoverTexts.Current;
   Result.KindCaption := TAtlasHoverStrings.KindCaption(Data.Kind);
-  if TAtlasHoverFalseAlarm.Offered then
+  if FalseAlarmOffered then
   begin
     Result.ReportFalseAlarm := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm);
   end;

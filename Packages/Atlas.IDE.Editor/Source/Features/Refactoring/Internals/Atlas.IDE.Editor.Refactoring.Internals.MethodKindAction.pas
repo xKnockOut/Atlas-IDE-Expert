@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -26,8 +27,8 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, Umwandlung]); ASession: laufende
     /// Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -41,11 +42,12 @@ const
 
 { TAtlasIdeMethodKind }
 
-class procedure TAtlasIdeMethodKind.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeMethodKind.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
+  mTexts.Command := cApplyCommand;
   mTexts.Title := TAtlasRefactoringTextId.MethodKindTitle;
   mTexts.Prompt := TAtlasRefactoringTextId.MethodKindTitle;
   mTexts.Failed := TAtlasRefactoringTextId.MethodKindFailed;
@@ -54,7 +56,8 @@ begin
   mTexts.Apply := TAtlasRefactoringTextId.MethodKindApply;
   mTexts.Done := TAtlasRefactoringTextId.MethodKindDone;
   mTexts.Warning := TAtlasRefactoringTextId.MethodKindWarning;
-  TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
+  TAtlasIdeNamedRefactoring.ExecuteWithoutName(AServices, ASession, AArgumentsJson, mTexts, APolicy,
+    AMessage);
 end;
 
 end.

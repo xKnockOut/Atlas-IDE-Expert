@@ -98,6 +98,7 @@ end;
 procedure TAtlasHoverProbeTests.ReportsThroughThePublishWay;
 var
   mLast: TAtlasSelfTestValue;
+  mPublish: TAtlasSelfTestPublish;
   mCalls: Integer;
   mData: TAtlasHoverData;
 begin
@@ -105,22 +106,19 @@ begin
   mLast := Default(TAtlasSelfTestValue);
   mData := Default(TAtlasHoverData);
   mData.Declaration := 'class TWarenkorb';
-  TAtlasHoverProbe.Publish :=
+  mPublish :=
     procedure(const AValue: TAtlasSelfTestValue)
     begin
       mLast := AValue;
       Inc(mCalls);
     end;
-  try
-    TAtlasHoverProbe.Show(TAtlasHoverView.Create(mData));
-    Assert.AreEqual('class TWarenkorb', mLast.Text);
-    TAtlasHoverProbe.Hide;
-    Assert.IsFalse(mLast.Ready);
-    Assert.AreEqual(2, mCalls);
-  finally
-    TAtlasHoverProbe.Publish := nil;
-  end;
-  TAtlasHoverProbe.Hide;
+  TAtlasHoverProbe.Show(mPublish, TAtlasHoverView.Create(mData));
+  Assert.AreEqual('class TWarenkorb', mLast.Text);
+  TAtlasHoverProbe.Hide(mPublish);
+  Assert.IsFalse(mLast.Ready);
+  Assert.AreEqual(2, mCalls);
+  // Ohne Meldeweg nichts.
+  TAtlasHoverProbe.Hide(nil);
   Assert.AreEqual(2, mCalls);
 end;
 

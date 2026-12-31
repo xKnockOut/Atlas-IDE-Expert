@@ -28,7 +28,6 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -47,13 +46,12 @@ uses
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Adapters.EditorCommands,
   Atlas.IDE.Editor.Shell.Commands.Editor,
-  Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.EditorAppearance,
   Atlas.IDE.Editor.Shell.Composition.EditorDrawing,
+  Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Shell.Composition.EditorPalette,
   Atlas.IDE.Editor.Shell.Composition.EditorTools,
-  Atlas.IDE.Editor.Shell.Composition.Sources,
-  Atlas.IDE.Editor.Shell.Composition.Refactoring;
+  Atlas.IDE.Editor.Shell.Composition.Sources;
 
 var
   GFeatureSource: IAtlasRegistration;
@@ -156,9 +154,7 @@ begin
   begin
     TAtlasCodeEdits.Use(mItem as IAtlasCodeEdits);
   end;
-  StartRefactoringServices;
   UseWorkbench;
-  InstallEditorAdapters;
   if GFeatureSource = nil then
   begin
     GFeatureSource := AScope.Provide(IAtlasEditorFeatureSource,
@@ -198,7 +194,7 @@ begin
     GFeatureSource.Revoke;
     GFeatureSource := nil;
   end;
-  TAtlasIdeFavorites.Release;
+  ReleaseCompletionStores;
   TAtlasDebugValues.Use(nil);
   TAtlasEditorLineChanges.Use(nil);
   TAtlasEditorMenuState.Use(nil);
@@ -208,7 +204,6 @@ begin
   TAtlasProblemsCommands.Use(nil);
   TAtlasResultsCommands.Use(nil);
   TAtlasUndoCommands.Use(nil);
-  StopRefactoringServices;
   TAtlasCodeEdits.Use(nil);
   TAtlasEditorElements.Use(nil);
 end;

@@ -116,6 +116,7 @@ uses
   Atlas.Plugin.Editor.LineTracking,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Editor.Shell.Composition.Refactoring,
   Atlas.IDE.Editor.Refactoring.Providers.Commands,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
@@ -160,6 +161,7 @@ var
   mHost: TAtlasRefactoringCommandsHost;
 begin
   mHost := Default(TAtlasRefactoringCommandsHost);
+  mHost.Services := EditorRefactoringServices;
   mHost.Session :=
     function: TLspSession
     begin

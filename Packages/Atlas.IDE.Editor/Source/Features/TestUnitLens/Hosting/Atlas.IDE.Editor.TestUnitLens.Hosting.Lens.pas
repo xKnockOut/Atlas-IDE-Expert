@@ -37,8 +37,6 @@ type
   TAtlasTestUnitLensSessionFunc = reference to function: TLspSession;
 
   TAtlasEditorTestUnitLens = class
-  private class var
-    FOnSwitchTestUnit: TProc;
   private type
     TEvents = class(TNTACodeEditorNotifier)
     protected
@@ -54,6 +52,7 @@ type
   private
     FSession: TAtlasTestUnitLensSessionFunc;
     FRun: TAtlasLensCommandProc;
+    FSwitchTestUnit: TProc;
     FElements: IAtlasEditorElements;
     FTimer: TTimer;
     FEvents: TEvents;
@@ -89,13 +88,11 @@ type
     class procedure Invalidate; static;
   public
     /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund, AElements für gezeichnete und
-    /// ausgeblendete Elemente (#628).</summary>
+    /// ausgeblendete Elemente (#628), ASwitchTestUnit wechselt beim Klick zwischen Unit und Testunit (die Lens
+    /// importiert die Editorbefehle nicht).</summary>
     constructor Create(const ASession: TAtlasTestUnitLensSessionFunc; const ARun: TAtlasLensCommandProc;
-      const AElements: IAtlasEditorElements);
+      const AElements: IAtlasEditorElements; const ASwitchTestUnit: TProc);
     destructor Destroy; override;
-    /// <summary>Klick auf die Lens: zwischen Unit und Testunit wechseln (Editorbefehle). Setzt die Composition
-    /// (die Lens importiert die Editorbefehle nicht); nil = Klick ohne Wirkung.</summary>
-    class property OnSwitchTestUnit: TProc read FOnSwitchTestUnit write FOnSwitchTestUnit;
   end;
 
 implementation
@@ -138,7 +135,7 @@ end;
 { TAtlasEditorTestUnitLens }
 
 constructor TAtlasEditorTestUnitLens.Create(const ASession: TAtlasTestUnitLensSessionFunc;
-  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements);
+  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements; const ASwitchTestUnit: TProc);
 const
   cTickMs = 250;
 var
@@ -148,6 +145,7 @@ begin
   FSession := ASession;
   FElements := AElements;
   FRun := ARun;
+  FSwitchTestUnit := ASwitchTestUnit;
   FIndex := -1;
   FLine := -1;
   FEvents := TEvents.Create;
@@ -361,10 +359,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.CodeLens,
         procedure
         begin
-          if Assigned(FOnSwitchTestUnit) then
-          begin
-            FOnSwitchTestUnit();
-          end;
+          FSwitchTestUnit();
         end);
       // Neu fragen: eine angelegte Testunit ändert die Lens.
       FPoll.FetchedAt := 0;

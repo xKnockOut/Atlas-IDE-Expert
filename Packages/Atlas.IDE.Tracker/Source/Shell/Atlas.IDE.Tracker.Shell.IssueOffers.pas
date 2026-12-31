@@ -1,10 +1,10 @@
-﻿/// <summary>Was der Tracker anderen Modulen anbietet: Arbeitsstand, Notizen, Abfragen, bekannte Fehler.</summary>
+﻿/// <summary>Was der Tracker anderen Modulen anbietet: Arbeitsstand, Notizen, Abfragen, Fehler, Links.</summary>
 /// <remarks>
 /// Angebote der Sitzung „Meine Issues“ an andere Module, je ein Vertrag aus Atlas.IDE.Base.Foundation: Arbeitsstand je
 /// Issue und Branch (#2052, #2586) und aktives Issue für die Commit-Nachricht (#2587), Notizen an Issues (#3336),
-/// Abfragen für eigene Kacheln (#3807), bekannte Fehler (#2460) und Entwürfe für Fehler-Issues (#2643). Alle
-/// Anmeldungen laufen über den Scope des Moduls (Regel 4). Start und Stop ruft Atlas.IDE.Tracker.Shell.MyIssues.
-/// Hauptthread.</remarks>
+/// Abfragen für eigene Kacheln (#3807), bekannte Fehler (#2460), Entwürfe für Fehler-Issues (#2643) und
+/// Adressen für Issue-Links in Begründungen (#1123). Alle Anmeldungen laufen über den Scope des Moduls
+/// (Regel 4). Start und Stop ruft Atlas.IDE.Tracker.Shell.MyIssues. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Shell.IssueOffers;
 
 interface
@@ -28,11 +28,13 @@ implementation
 uses
   Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Base.Foundation.IssueHandoff,
+  Atlas.IDE.Base.Foundation.IssueLinks,
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Tracker.Adapters.IssueDrafts,
   Atlas.IDE.Tracker.Adapters.IssueHandoff,
+  Atlas.IDE.Tracker.Adapters.IssueLinks,
   Atlas.IDE.Tracker.Adapters.IssueQueries,
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
@@ -79,6 +81,9 @@ begin
   // Abfragen für eigene Kacheln der Willkommensseite (#3807).
   GRegistrations := GRegistrations + [AScope.Provide(IAtlasIssueQueries,
     TAtlasIssueQueriesAdapter.Create(GOffers.Queries) as IAtlasIssueQueries)];
+  // Issue-Links in Begründungen (#1123) für Hover, Vervollständigung und „Atlas-Doku“.
+  GRegistrations := GRegistrations + [AScope.Provide(IAtlasIssueLinks,
+    TAtlasIssueLinksAdapter.Create(GOffers.Links) as IAtlasIssueLinks)];
   OfferErrors(AScope);
 end;
 
