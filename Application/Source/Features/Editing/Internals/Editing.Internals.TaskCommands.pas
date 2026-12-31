@@ -14,7 +14,7 @@ unit Editing.Internals.TaskCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /task, /parallel, /future und /atomic über ARegister ein.</summary>
 procedure RegisterTaskCommands(const ARegister: TSlashRegister);
@@ -32,6 +32,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Index.Contract,
+  Editing.Contract,
   Editing.Internals.CommandSource,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays;

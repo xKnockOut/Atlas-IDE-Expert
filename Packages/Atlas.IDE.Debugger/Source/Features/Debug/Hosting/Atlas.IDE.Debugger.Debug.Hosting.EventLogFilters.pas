@@ -18,12 +18,8 @@ type
     /// <summary>So viele Filter merkt sich Atlas je Projekt.</summary>
     cPerProject = 30;
   private class var
-    /// <summary>Gemerkte Filter je Projekt.</summary>
-    FFilters: IAtlasExpressionHistory;
-    /// <summary>Die Datei war beim Laden gesperrt und bleibt, wie sie ist.</summary>
-    FKept: Boolean;
-    /// <summary>Die Datei ist gelesen.</summary>
-    FLoaded: Boolean;
+    /// <summary>Gemerkte Filter je Projekt; nil vor Start.</summary>
+    FFilters: IAtlasExpressionStore;
   public
     /// <summary>Beginnt ohne geladene Filter.</summary>
     class procedure Start; static;
@@ -38,22 +34,12 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  System.IOUtils,
-  Atlas.Text.AppData,
-  Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   /// <summary>Bezeichnung der Datei im Protokoll.</summary>
   cWhat = 'Event log filters';
-
-/// <summary>Voller Pfad der Datei.</summary>
-function FilterFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), TAtlasIdeEventLogFilters.cFileName);
-end;
 
 { TAtlasIdeEventLogFilters }
 
@@ -61,8 +47,7 @@ class procedure TAtlasIdeEventLogFilters.Start;
 begin
   if FFilters = nil then
   begin
-    FFilters := TAtlasDebugDialogsSlot.Get.NewHistory(cPerProject);
-    FLoaded := False;
+    FFilters := TAtlasDebugDialogsSlot.Get.NewStore(cFileName, cWhat, cPerProject);
   end;
 end;
 
@@ -74,49 +59,26 @@ end;
 class function TAtlasIdeEventLogFilters.Items: TArray<string>;
 begin
   Result := nil;
-  if FFilters = nil then
+  if FFilters <> nil then
   begin
-    Exit;
+    FFilters.Load;
+    Result := FFilters.Items(TAtlasIdeDebugCurrentProject.FileName);
   end;
-  if not FLoaded then
-  begin
-    FLoaded := True;
-    // Gesperrt: leer beginnen und die Datei nicht überschreiben.
-    FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(FilterFile, cWhat,
-      function(const AText: string): Boolean
-      begin
-        Result := FFilters.LoadFromText(AText);
-      end));
-  end;
-  Result := FFilters.Items(TAtlasIdeEvaluateStore.CurrentProject);
 end;
 
 class procedure TAtlasIdeEventLogFilters.Change(const AText: string; ARemember: Boolean);
-var
-  mChanged: Boolean;
 begin
   if FFilters = nil then
   begin
     Exit;
   end;
-  // Erst laden, dann ändern: Sonst gingen die gespeicherten verloren.
-  Items;
   if ARemember then
   begin
-    mChanged := FFilters.Add(TAtlasIdeEvaluateStore.CurrentProject, AText);
+    FFilters.Add(TAtlasIdeDebugCurrentProject.FileName, AText);
   end
   else
   begin
-    mChanged := FFilters.Remove(TAtlasIdeEvaluateStore.CurrentProject, AText);
-  end;
-  if mChanged and not FKept then
-  begin
-    try
-      TAtlasDataFile.Write(FilterFile, FFilters.ToText);
-    except
-      on E: Exception do
-        TAtlasDataFile.ReportNotWritten(cWhat, E);
-    end;
+    FFilters.Remove(TAtlasIdeDebugCurrentProject.FileName, AText);
   end;
 end;
 

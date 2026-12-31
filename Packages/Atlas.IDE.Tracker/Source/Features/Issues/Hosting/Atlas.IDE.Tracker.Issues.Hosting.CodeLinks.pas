@@ -10,7 +10,7 @@
 /// - Muster aus dem Tracker des aktiven Projekts (Haken Target, in der
 ///   Komposition TAtlasIdeIssueCommands.CodeTarget: .atlas, sonst die Zuordnung
 ///   #1261). Ohne Tracker keine Erkennung.
-/// - Ein Zeitgeber (TickMs) liest den Stand des Puffers der Ansicht vorn
+/// - Ein Zeitgeber (cTickMs) liest den Stand des Puffers der Ansicht vorn
 ///   (TAtlasEditorSnapshots) und rechnet bei neuem Stand nur die Zustände der
 ///   Zeilen (Kommentar über mehrere Zeilen) neu. Kennungen sucht PaintLine nur in
 ///   den Zeilen, die der Editor zeichnet, und merkt sie je Zeile bis zum

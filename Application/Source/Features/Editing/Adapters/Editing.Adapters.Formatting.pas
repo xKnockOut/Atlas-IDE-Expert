@@ -115,6 +115,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Editing.Internals.Formatter,
+  Editing.Internals.SlashContext,
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts;
 

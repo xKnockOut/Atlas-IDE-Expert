@@ -4,7 +4,10 @@
 /// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
 /// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
 /// Atlas.IDE.Debugger.Debug.Internals.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
-/// IAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugDialogsLogic (TAtlasDebugDialogsSlot in Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).
+/// Dazu die Dateien des Benutzers unter %LOCALAPPDATA%\Atlas, in denen die Teile des Debuggers sich etwas je Projekt
+/// merken: IAtlasDebugUserFile für beliebigen Text, IAtlasExpressionStore für einen Verlauf mit seiner Datei
+/// (.Internals.UserFile und .ExpressionStore).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 interface
@@ -65,8 +68,8 @@ type
 
   /// <summary>Die letzten Ausdrücke (bzw. Texte) je Projekt, neuester zuerst, ohne Doppelte.</summary>
   IAtlasExpressionHistory = interface
-    /// <summary>Lesezugriff für Limit.</summary>
     ['{DF90E45F-FC50-45B4-9317-96E6A6FBD1B3}']
+    /// <summary>Lesezugriff für Limit.</summary>
     function GetLimit: Integer;
     /// <summary>AExpression (getrimmt) zuerst; ein gleicher Eintrag rückt nach vorn. Leer bleibt weg.
     /// True, wenn sich etwas geändert hat.</summary>
@@ -83,6 +86,38 @@ type
     function ToText: string;
     /// <summary>Höchstens so viele Einträge je Projekt.</summary>
     property Limit: Integer read GetLimit;
+  end;
+
+  /// <summary>Übernimmt den Text einer Datei; False, wenn er unbrauchbar ist.</summary>
+  TAtlasDebugFileRead = reference to function(const AText: string): Boolean;
+
+  /// <summary>Datei des Benutzers unter %LOCALAPPDATA%\Atlas. Ist sie beim Laden gesperrt, bleibt sie, wie sie ist. Nur
+  /// im Hauptthread.</summary>
+  IAtlasDebugUserFile = interface
+    ['{70E07DDE-966A-4034-9367-01D06F988335}']
+    /// <summary>Liest die Datei und gibt ihren Text an ARead, wenn es sie gibt. AWhat benennt sie im Protokoll, ohne
+    /// Pfad.</summary>
+    procedure Load(const AWhat: string; const ARead: TAtlasDebugFileRead);
+    /// <summary>Darf Atlas die Datei schreiben? False vor Load und wenn sie dabei gesperrt war.</summary>
+    function Writable: Boolean;
+    /// <summary>Schreibt AText, wenn Writable; ein Fehler steht nur im Protokoll.</summary>
+    procedure Save(const AWhat, AText: string);
+  end;
+
+  /// <summary>Verlauf je Projekt mit seiner Datei: Änderungen stehen sofort darin. Nur im Hauptthread.</summary>
+  IAtlasExpressionStore = interface
+    ['{91A89472-56FD-4383-833C-587833F9A42F}']
+    /// <summary>Liest die Datei beim ersten Aufruf. Ist sie gesperrt, bleibt der Verlauf leer und wird nicht
+    /// geschrieben.</summary>
+    procedure Load;
+    /// <summary>Einträge von AProject, neuester zuerst; leer vor Load.</summary>
+    function Items(const AProject: string): TArray<string>;
+    /// <summary>AExpression in AProject nach vorn; lädt vorher.</summary>
+    procedure Add(const AProject, AExpression: string);
+    /// <summary>AExpression aus AProject entfernen; lädt vorher.</summary>
+    procedure Remove(const AProject, AExpression: string);
+    /// <summary>Ersetzt die Einträge von AProject durch AList (ältester zuerst); lädt vorher.</summary>
+    procedure Replace(const AProject: string; const AList: TArray<string>);
   end;
 
   /// <summary>Logik der Debugger-Dialoge und des Verlaufs für das Hosting.</summary>
@@ -115,6 +150,11 @@ type
       AHistoryMode: Boolean): TAtlasDialogCommit;
     /// <summary>Neuer, leerer Verlauf mit höchstens ALimit Einträgen je Projekt.</summary>
     function NewHistory(ALimit: Integer): IAtlasExpressionHistory;
+    /// <summary>Datei AFileName unter %LOCALAPPDATA%\Atlas, noch nicht gelesen.</summary>
+    function NewUserFile(const AFileName: string): IAtlasDebugUserFile;
+    /// <summary>Verlauf mit höchstens ALimit Einträgen je Projekt in der Datei AFileName unter %LOCALAPPDATA%\Atlas;
+    /// AWhat benennt sie im Protokoll. Gelesen wird sie erst mit Load.</summary>
+    function NewStore(const AFileName, AWhat: string; ALimit: Integer): IAtlasExpressionStore;
   end;
 
 {$SCOPEDENUMS OFF}

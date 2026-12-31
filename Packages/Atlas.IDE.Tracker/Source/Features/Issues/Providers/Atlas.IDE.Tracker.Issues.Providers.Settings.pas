@@ -1,6 +1,7 @@
 ﻿/// <summary>Einstellungen für Issues und Tracker hinter dem Vertrag der Oberfläche.</summary>
 /// <remarks>
-/// Setzt IAtlasIssuesSettings über TAtlasTrackerIssuesSettings um.</remarks>
+/// Setzt IAtlasIssuesSettings über TAtlasTrackerIssuesSettings um; jeder Aufruf liest den aktuellen Stand. Erzeugt in
+/// der Komposition des Moduls.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.Settings;
 
 interface
@@ -10,11 +11,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 type
-  /// <summary>Setzt IAtlasIssuesSettings um.</summary>
+  /// <summary>Setzt IAtlasIssuesSettings um; ohne eigenen Zustand.</summary>
   TAtlasIssuesSettingsAccess = class(TInterfacedObject, IAtlasIssuesSettings)
   public
-    /// <summary>Einstellungen des Moduls; jeder Aufruf liest den aktuellen Stand.</summary>
-    class function Settings: IAtlasIssuesSettings; static;
     /// <inheritdoc/>
     function AddRule: IAtlasRegistration;
     /// <inheritdoc/>
@@ -43,11 +42,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Settings;
 
 { TAtlasIssuesSettingsAccess }
-
-class function TAtlasIssuesSettingsAccess.Settings: IAtlasIssuesSettings;
-begin
-  Result := TAtlasIssuesSettingsAccess.Create;
-end;
 
 function TAtlasIssuesSettingsAccess.AddRule: IAtlasRegistration;
 begin

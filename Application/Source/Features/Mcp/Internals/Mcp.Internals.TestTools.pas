@@ -3,8 +3,8 @@
 /// DUnitX-Tests für KI-Assistenten (MCP) ausführen (#69, MCP-Werkzeug run_tests), ohne
 /// Windows: Wahl des Testprojekts, der Plattform und der Test-EXE, Befehlszeile
 /// und Bericht mit Datei und Zeile jedes fehlgeschlagenen Tests. Den Prozess
-/// startet die Shell (Shell.Mcp); bauen lässt sie vorher auf Wunsch über die
-/// IDE wie build_project (#261).
+/// startet Mcp.Internals.Tools.TestRun; bauen lässt es vorher auf Wunsch über
+/// die IDE wie build_project (#261).
 /// - Testprojekt: ein .dproj, dessen Hauptdatei DUnitX.TestFramework verwendet
 ///   (Atlas.Text.DUnitX). Ohne Angabe das einzige solche Projekt unter dem
 ///   Arbeitsordner.
@@ -76,10 +76,6 @@ type
     /// </summary>
     class function FindTest(const ATest: string; const AProjects: TArray<TProjectInfo>;
       const AReadLines: TMcpReadLines; out AProject, AFullName: string): Boolean; static;
-    /// <summary>Wert einer Eigenschaft des ausgewerteten Projekts; '' ohne.</summary>
-    class function PropertyOf(const AInfo: TProjectInfo; const AName: string): string; static;
-    /// <summary>Test-EXE des ausgewerteten Projekts (Konfiguration und Plattform aus AInfo).</summary>
-    class function ExecutableOf(const AInfo: TProjectInfo): string; static;
     /// <summary>Namen für --run aus dem Argument "tests" (Liste oder Text mit Kommas); nil = alle.</summary>
     class function TestsOf(const AArguments: TJSONObject): TArray<string>; static;
     /// <summary>Datei und Zeile (1-basiert) eines Tests: Unit aus AUnits (sonst Ordner AProjectDir), dort der
@@ -343,26 +339,6 @@ begin
     Result := FindFixture(AProjects, string.Join('.', mParts, 0, mLast), mParts[mLast], '', AReadLines, AProject,
       AFullName);
   end;
-end;
-
-class function TMcpTestTools.PropertyOf(const AInfo: TProjectInfo; const AName: string): string;
-var
-  mIndex: Integer;
-begin
-  // Die letzte Zuweisung gilt (wie in MSBuild).
-  for mIndex := High(AInfo.Properties) downto 0 do
-  begin
-    if SameText(AInfo.Properties[mIndex].Key, AName) then
-    begin
-      Exit(AInfo.Properties[mIndex].Value);
-    end;
-  end;
-  Result := '';
-end;
-
-class function TMcpTestTools.ExecutableOf(const AInfo: TProjectInfo): string;
-begin
-  Result := TProjectPaths.ExecutableOf(AInfo);
 end;
 
 class function TMcpTestTools.TestsOf(const AArguments: TJSONObject): TArray<string>;

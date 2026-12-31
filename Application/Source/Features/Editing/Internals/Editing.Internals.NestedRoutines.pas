@@ -43,26 +43,8 @@ uses
   Editing.Internals.NestedRoutines.Shared;
 
 type
-  /// <summary>Weiterleitung auf Editing.Internals.NestedRoutines.Shared; Aufrufer kompilieren unverändert.</summary>
-  TConstTypeFunc = Editing.Internals.NestedRoutines.Shared.TConstTypeFunc;
-  TNestedRoutineLookup = Editing.Internals.NestedRoutines.Shared.TNestedRoutineLookup;
-  TNestedRoutineRequest = Editing.Internals.NestedRoutines.Shared.TNestedRoutineRequest;
-
   TNestedRoutines = class
   public
-    /// <summary>Titel der Aktion „In private Methode umwandeln“ in der Sprache der Oberfläche.</summary>
-    class function ToMethodTitle: string; static;
-    /// <summary>Titel der Aktion „Aus Routine herauslösen“ in der Sprache der Oberfläche.</summary>
-    class function ToUnitRoutineTitle: string; static;
-    /// <summary>Titel der Aktion, die eine private Methode als lokale Routine einbettet, in der Sprache der
-    /// Oberfläche.</summary>
-    class function EmbedMethodTitle: string; static;
-    /// <summary>Titel der Aktion, die eine freie Routine in eine lokale Routine umwandelt, in der Sprache der
-    /// Oberfläche.</summary>
-    class function EmbedRoutineTitle: string; static;
-    /// <summary>Zusatz zum Titel für die Variante, die durchgereichte Parameter entfernt, in der Sprache der
-    /// Oberfläche.</summary>
-    class function PassThroughSuffix: string; static;
     /// <summary>„In private Methode umwandeln“ bzw. „Aus Routine herauslösen“ für die lokale Routine, deren Kopf
     /// ARequest.Position enthält. Liegt sie in einer anderen lokalen Routine, ist AAction.Disabled der Hinweis.
     /// </summary>
@@ -89,33 +71,6 @@ implementation
 uses
   Editing.Internals.NestedRoutines.Extraction,
   Editing.Internals.NestedRoutines.Embedding;
-
-{ TNestedRoutines }
-
-class function TNestedRoutines.ToMethodTitle: string;
-begin
-  Result := Editing.Internals.NestedRoutines.Shared.ToMethodTitle;
-end;
-
-class function TNestedRoutines.ToUnitRoutineTitle: string;
-begin
-  Result := Editing.Internals.NestedRoutines.Shared.ToUnitRoutineTitle;
-end;
-
-class function TNestedRoutines.EmbedMethodTitle: string;
-begin
-  Result := Editing.Internals.NestedRoutines.Shared.EmbedMethodTitle;
-end;
-
-class function TNestedRoutines.EmbedRoutineTitle: string;
-begin
-  Result := Editing.Internals.NestedRoutines.Shared.EmbedRoutineTitle;
-end;
-
-class function TNestedRoutines.PassThroughSuffix: string;
-begin
-  Result := Editing.Internals.NestedRoutines.Shared.PassThroughSuffix;
-end;
 
 { TNestedRoutines }
 

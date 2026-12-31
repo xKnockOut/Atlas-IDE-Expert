@@ -1,9 +1,8 @@
 ﻿/// <summary>Oberflächentexte der Fenster und Dialoge des Trackers auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte der Fenster und Dialoge des Trackers (Issue, Entwicklung, Board, Ablauf-Karte, Beginnen und
-/// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Versionen, Testergebnisse, GitHub) auf Deutsch und
-/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik
-/// selbst meldet, steht in Atlas.IDE.Tracker.Issues.Internals.Texts.</remarks>
+/// Je Thema eine Tabelle (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was
+/// die Logik selbst meldet, steht in Atlas.IDE.Tracker.Issues.Internals.Texts, Tags und Zahl der Issues je Unit in
+/// Atlas.IDE.Tracker.Issues.Hosting.TagTexts und Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 interface
@@ -1427,7 +1426,7 @@ const
      'Klick öffnet den Pull-Request im Browser',
      'Branch: %s',
      'Merkt %s als aktuelles Issue',
-     '%s · %d offen',
+     '%s · %s offen',
      'Vorschau',
      'Klick: Vorschau in „Atlas-Issue“, Strg+Klick: im Browser öffnen',
      'Kein Tracker für dieses Projekt – zuordnen …',
@@ -1512,7 +1511,7 @@ const
      'Click opens the pull request in the browser',
      'Branch: %s',
      'Remembers %s as the current issue',
-     '%s · %d open',
+     '%s · %s open',
      'Preview',
      'Click: preview in “Atlas issue”, Ctrl+click: open in browser',
      'No tracker for this project – assign …',

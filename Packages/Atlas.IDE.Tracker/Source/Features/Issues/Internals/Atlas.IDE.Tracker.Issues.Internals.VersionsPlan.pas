@@ -3,7 +3,8 @@
 /// Regeln zu den Versionen aus dem Tracker (Atlas.IDE.Tracker.Issues.Contract.Versions), ohne Netz, VCL und Open Tools
 /// API:
 /// - Versionsfeld: Ein eingestelltes Feld gilt, wenn es das Projekt hat; fehlt es, wird nicht still ein anderes
-///   genommen. Ohne Einstellung das Feld „behoben in“, sonst das einzige.
+///   genommen. Ohne Einstellung das Feld „behoben in“, sonst das einzige, sonst das erste, das nicht die betroffenen
+///   Versionen nennt.
 /// - Reihenfolge nach Datum, damit die nächste Version oben steht; ohne Datum zuletzt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.VersionsPlan;
 
@@ -11,7 +12,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Regeln der Versionen.</summary>

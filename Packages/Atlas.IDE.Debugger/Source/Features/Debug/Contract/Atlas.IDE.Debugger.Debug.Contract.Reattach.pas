@@ -1,8 +1,9 @@
 ﻿/// <summary>„Erneut anhängen“ als Vertrag: Prozesse eines Programms, Entscheidung und Logik.</summary>
 /// <remarks>
 /// Erneut anhängen (#2171) als Vertrag für Logik und Hosting (#3093): Prozesse eines Programms, die Entscheidung und
-/// die Logik IAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow;
-/// das Hosting erreicht sie über TAtlasDebugReattachSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// die Logik IAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow,
+/// abgefragt in .Processes; das Hosting erreicht sie über TAtlasDebugReattachSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 interface
@@ -55,10 +56,15 @@ type
     function GroupLeft(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
     /// <summary>Gehört das Menü zu einer anderen Projektgruppe?</summary>
     function MenuStale(const AGroup, AMenuGroup: string): Boolean;
-    /// <summary>Letzter Eintrag des Verlaufs; '' ohne.</summary>
+    /// <summary>Zuletzt gemerkter Eintrag des Verlaufs (der erste der Liste); '' ohne.</summary>
     function LastOf(const AItems: TArray<string>): string;
     /// <summary>Vorschlag der EXE: zuletzt gewählte, sonst Ziel des Projekts.</summary>
     function DefaultExe(const ALast, AProjectTarget: string): string;
+    /// <summary>Laufende Prozesse mit dem Programmnamen AName ("Kunden.exe") ohne den eigenen; ADetails liest Startzeit
+    /// und Befehlszeile. Auch aus einem Hintergrundthread. Leer ohne Windows.</summary>
+    function Named(const AName: string; ADetails: Boolean): TAtlasReattachProcesses;
+    /// <summary>Vollständiger Pfad der EXE von APid; '' ohne Zugriff.</summary>
+    function PathOf(APid: Cardinal): string;
   end;
 
 implementation

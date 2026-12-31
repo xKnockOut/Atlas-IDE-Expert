@@ -87,7 +87,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.PropertyAccessors,
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
@@ -828,26 +828,6 @@ begin
   Result := (A.Line = B.Line) and (A.Character = B.Character);
 end;
 
-/// <summary>Bindet die Datei Include-Dateien ein ({$I}, {$INCLUDE})?</summary>
-function HasIncludes(const AContext: TRuleContext): Boolean;
-var
-  mToken: TPascalToken;
-  mName: string;
-begin
-  for mToken in AContext.Tree.Tokens do
-  begin
-    if mToken.Kind = TPascalTokenKind.Directive then
-    begin
-      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(mToken.Text));
-      if SameText(mName, 'I') or SameText(mName, 'INCLUDE') then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Ist der Name des ersten Vorfahren (ohne Unit und Typparameter) ein Interface-Name I…?</summary>
 function InterfaceLikeName(const AAncestor: string): Boolean;
 var
@@ -1226,7 +1206,7 @@ procedure TUnusedPrivateMemberRule.Check(const AContext: TRuleContext; const ARe
 var
   mCheck: TUnusedPrivateMemberCheck;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or HasIncludes(AContext) then
+  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or TPascalPreprocessor.HasIncludes(AContext.Text) then
   begin
     Exit;
   end;

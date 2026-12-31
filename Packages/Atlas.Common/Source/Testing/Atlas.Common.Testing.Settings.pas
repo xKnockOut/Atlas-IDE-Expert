@@ -151,15 +151,12 @@ begin
   end;
 end;
 
-const
-  cBenchmarkMembers: array[0..0] of TConfigurationMember<TTestsSettings> = (
-    (Key: 'category'; Read: ReadBenchmarkCategory));
-
 /// <summary>Glied "benchmark".</summary>
 procedure ReadBenchmark(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var AValues: TTestsSettings);
 begin
-  TConfigurationPart<TTestsSettings>.Read(AReader, AValue, 'tests.benchmark', [], [], cBenchmarkMembers, AValues);
+  TConfigurationPart<TTestsSettings>.Read(AReader, AValue, 'tests.benchmark', [], [],
+    [TConfigurationMember<TTestsSettings>.Create('category', ReadBenchmarkCategory)], AValues);
 end;
 
 /// <summary>tests.traces.folders (#2625): Ordner der Spurensuche.</summary>
@@ -198,21 +195,15 @@ begin
   end;
 end;
 
-const
-  cTracesMembers: array[0..2] of TConfigurationMember<TTestsSettings> = ((Key: 'folders'; Read: ReadTracesFolders),
-    (Key: 'registry'; Read: ReadTracesRegistry), (Key: 'allow'; Read: ReadTracesAllow));
-
 /// <summary>Glied "traces".</summary>
 procedure ReadTraces(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var AValues: TTestsSettings);
 begin
-  TConfigurationPart<TTestsSettings>.Read(AReader, AValue, 'tests.traces', [], [], cTracesMembers, AValues);
+  TConfigurationPart<TTestsSettings>.Read(AReader, AValue, 'tests.traces', [], [],
+    [TConfigurationMember<TTestsSettings>.Create('folders', ReadTracesFolders),
+    TConfigurationMember<TTestsSettings>.Create('registry', ReadTracesRegistry),
+    TConfigurationMember<TTestsSettings>.Create('allow', ReadTracesAllow)], AValues);
 end;
-
-const
-  cTestsMembers: array[0..3] of TConfigurationMember<TTestsSettings> = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
-    (Key: 'approvalFolder'; Read: ReadApprovalFolder), (Key: 'benchmark'; Read: ReadBenchmark),
-    (Key: 'traces'; Read: ReadTraces));
 
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadTests(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
@@ -222,7 +213,10 @@ begin
   mValues := TTestsSettings.From(ASettings);
   TConfigurationPart<TTestsSettings>.Read(AReader, ANode, cSection,
     [TFlagOption.Create('affected', mValues.Affected), TFlagOption.Create('leakSetup', mValues.LeakSetup)], [],
-    cTestsMembers, mValues);
+    [TConfigurationMember<TTestsSettings>.Create('affectedDepth', ReadAffectedDepth),
+    TConfigurationMember<TTestsSettings>.Create('approvalFolder', ReadApprovalFolder),
+    TConfigurationMember<TTestsSettings>.Create('benchmark', ReadBenchmark),
+    TConfigurationMember<TTestsSettings>.Create('traces', ReadTraces)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

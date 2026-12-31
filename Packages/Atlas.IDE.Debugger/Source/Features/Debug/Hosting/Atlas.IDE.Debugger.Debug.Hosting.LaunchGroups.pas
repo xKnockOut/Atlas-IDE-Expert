@@ -13,7 +13,7 @@
 ///   Arbeitsordner und Umgebung). Projekt und Startprofil eines Programms mit
 ///   Debugger bekommt vorher das Ereignisprotokoll, damit es dessen
 ///   Logdateien mitliest. Danach die Wartebedingung
-///   (TAtlasIdeLaunchProbe im Hintergrund, abgelaufen nach Timeout).
+///   (IAtlasLaunchProbe im Hintergrund, abgelaufen nach Timeout).
 /// - Scheitert ein Schritt, hält der Lauf an; eine Rückfrage bietet „Trotzdem
 ///   weiter“ und „Alle beenden“. Eine Leiste (TAtlasStepsBar) zeigt den Lauf.
 /// - Strg+F2 bzw. „Startverbund beenden“: alle Programme des Verbunds enden
@@ -34,7 +34,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
 
 type
@@ -62,7 +61,7 @@ type
     FStatusText: string;
     FRun: IAtlasLaunchRun;
     FFolder: string;
-    FProbe: TAtlasIdeLaunchProbe;
+    FProbe: IAtlasLaunchProbe;
     FBar: TAtlasStepsBar;
     FStarted: TAtlasLaunchStartedList;
     FKnown: TArray<Cardinal>;
@@ -134,7 +133,6 @@ uses
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
@@ -349,14 +347,13 @@ begin
   begin
     // Die Kennung kennt erst die Prozessliste: neuer Prozess mit diesem Pfad (TrackPid).
     FKnown := TAtlasDebugReattachSlot.Get.Pids(
-      TAtlasIdeDebugProcesses.Named(TAtlasDebugReattachSlot.Get.NameOf(mStarted.Exe), False));
+      TAtlasDebugReattachSlot.Get.Named(TAtlasDebugReattachSlot.Get.NameOf(mStarted.Exe), False));
     TAtlasIdeDebugEventLog.ProgramLaunching(ProjectPath(FFolder, mItem), mItem.Profile);
     TAtlasIdeDebugger.Services.CreateProcess(mStarted.Exe, mArgs);
   end
   else
   begin
-    mStarted.Pid := TAtlasIdeLaunchProcesses.Start(mStarted.Exe, mArgs, mDir,
-      TAtlasStartProfiles.DecodeEnvironment(mEnvironment));
+    mStarted.Pid := TAtlasDebugLaunchSlot.Get.StartProgram(mStarted.Exe, mArgs, mDir, mEnvironment);
     if mStarted.Pid = 0 then
     begin
       Fail(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.LaunchStartFailed, [mItem.Caption]));
@@ -366,7 +363,7 @@ begin
   FStarted := FStarted + [mStarted];
   if TAtlasDebugLaunchSlot.Get.NeedsProbe(mItem, mPort) then
   begin
-    FProbe := TAtlasIdeLaunchProbe.Create(mPort, mStarted.Pid);
+    FProbe := TAtlasDebugLaunchSlot.Get.NewProbe(mPort, mStarted.Pid);
   end;
   FRun.Launched(NowMs);
 end;
@@ -381,7 +378,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasDebugReattachSlot.Get.Arrival(FStarted[mLast].Exe, TAtlasIdeDebugProcesses.Named(
+  if TAtlasDebugReattachSlot.Get.Arrival(FStarted[mLast].Exe, TAtlasDebugReattachSlot.Get.Named(
     TAtlasDebugReattachSlot.Get.NameOf(FStarted[mLast].Exe), False), FKnown, mProcess) then
   begin
     FStarted[mLast].Pid := mProcess.Pid;
@@ -475,8 +472,8 @@ end;
 
 class procedure TAtlasIdeLaunchGroups.FreeProbe;
 begin
-  // Free wartet auf das Ende des Threads; Terminate weckt ihn sofort.
-  FreeAndNil(FProbe);
+  // Die Freigabe wartet auf das Ende ihres Threads und weckt ihn dafür sofort.
+  FProbe := nil;
 end;
 
 /// <summary>Zustand eines gestarteten Programms: mit Debugger über den Prozess der IDE, sonst über Windows.</summary>
@@ -486,7 +483,7 @@ var
 begin
   if not AStarted.Debug then
   begin
-    Exit(TAtlasDebugLaunchSlot.Get.StateOf(TAtlasIdeLaunchProcesses.Running(AStarted.Pid), False));
+    Exit(TAtlasDebugLaunchSlot.Get.StateOf(TAtlasDebugLaunchSlot.Get.ProgramRunning(AStarted.Pid), False));
   end;
   mProcess := DebuggedProcess(AStarted.Pid);
   Result := TAtlasDebugLaunchSlot.Get.StateOf(mProcess <> nil, (mProcess <> nil) and
@@ -750,7 +747,7 @@ begin
     end
     else if mStarted.Pid <> 0 then
     begin
-      TAtlasIdeLaunchProcesses.Kill(mStarted.Pid);
+      TAtlasDebugLaunchSlot.Get.KillProgram(mStarted.Pid);
     end;
   end;
   ShowBar;

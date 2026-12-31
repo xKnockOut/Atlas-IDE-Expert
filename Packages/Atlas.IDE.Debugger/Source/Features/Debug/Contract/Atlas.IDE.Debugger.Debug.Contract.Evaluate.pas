@@ -3,8 +3,10 @@
 /// <remarks>
 /// Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
 /// Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.
-/// Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese
-/// Logik über IAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Verlauf und Festgeheftetes führt IAtlasEvaluateStore.
+/// Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Evaluate, .EvalSlices, .EvaluateRows und .EvaluateStore; das
+/// Hosting erreicht diese Logik über IAtlasDebugEvaluateLogic (TAtlasDebugEvaluateSlot in
+/// Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 interface
@@ -33,8 +35,8 @@ type
   /// <summary>Zeile des Fensters „Auswerten“ bzw. „Variablen“ als Knoten im Baum. Der Schlüssel ist der Pfad vom
   /// Ausdruck bis zum Feld; über ihn merkt die Liste den Wert des vorigen Halts.</summary>
   IAtlasEvalNode = interface
-    /// <summary>Lesezugriff für Value.</summary>
     ['{381674D0-419A-49B1-B94F-4E9223DB148B}']
+    /// <summary>Lesezugriff für Value.</summary>
     function GetValue: string;
     /// <summary>Schreibzugriff für Value.</summary>
     procedure SetValue(const AValue: string);
@@ -112,8 +114,8 @@ type
 
   /// <summary>Die Zeilen eines Fensters: Wurzeln mit Ausdruck, darunter Felder bzw. Teile.</summary>
   IAtlasEvalList = interface
-    /// <summary>Lesezugriff für Count.</summary>
     ['{65AD8427-39A8-4476-9B1C-E423E08271B8}']
+    /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
     /// <summary>Lesezugriff für Roots.</summary>
     function GetRoot(AIndex: Integer): IAtlasEvalNode;
@@ -194,8 +196,8 @@ type
 
   /// <summary>Auswertung offener Knoten in Zeitscheiben; verzögerte Werte kommen über OnArrived.</summary>
   IAtlasEvalSlices = interface
-    /// <summary>Lesezugriff für Unavailable.</summary>
     ['{F00F31B4-4BED-44CE-B61E-C339F3C4302D}']
+    /// <summary>Lesezugriff für Unavailable.</summary>
     function GetUnavailable: TAtlasEvalUnavailable;
     /// <summary>Schreibzugriff für Unavailable.</summary>
     procedure SetUnavailable(const AValue: TAtlasEvalUnavailable);
@@ -235,6 +237,24 @@ type
     property OnArrived: TProc read GetOnArrived write SetOnArrived;
   end;
 
+  /// <summary>Verlauf und festgeheftete Ausdrücke des Fensters „Auswerten“ je Projekt, in Dateien des Benutzers;
+  /// beide werden beim ersten Zugriff gelesen. Nur im Hauptthread.</summary>
+  IAtlasEvaluateStore = interface
+    ['{29EAEAC7-09B1-44B9-B57B-6F4838605DE5}']
+    /// <summary>Verlauf von AProject, jüngster zuerst.</summary>
+    function HistoryItems(const AProject: string): TArray<string>;
+    /// <summary>Festgeheftete Ausdrücke von AProject, jüngster zuerst.</summary>
+    function PinnedItems(const AProject: string): TArray<string>;
+    /// <summary>Ist AProject ein anderes als beim letzten Aufruf (auch ohne Projekt)?</summary>
+    function SwitchProject(const AProject: string): Boolean;
+    /// <summary>AExpression in den Verlauf von AProject.</summary>
+    procedure Remember(const AProject, AExpression: string);
+    /// <summary>Heftet AExpression in AProject fest und speichert.</summary>
+    procedure Pin(const AProject, AExpression: string);
+    /// <summary>Löst AExpression in AProject und speichert.</summary>
+    procedure Unpin(const AProject, AExpression: string);
+  end;
+
   /// <summary>Logik der Fenster „Auswerten“ und „Variablen“ für das Hosting.</summary>
   IAtlasDebugEvaluateLogic = interface
     ['{A08A4949-7D6D-4136-8A29-F3926D7EE324}']
@@ -254,6 +274,8 @@ type
     function FieldsOf(const AResponse: TJSONValue; AWithProperties: Boolean): TArray<string>;
     /// <summary>Neue Liste von Zeilen.</summary>
     function NewList: IAtlasEvalList;
+    /// <summary>Verlauf und Festgeheftetes, noch nicht gelesen (TAtlasEvaluateStore).</summary>
+    function NewStore: IAtlasEvaluateStore;
     /// <summary>Neue Auswertung in Zeitscheiben.</summary>
     function NewSlices(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal): IAtlasEvalSlices;
     /// <summary>Felder für einen Knoten übernehmen (ohne Felder die Teile des Werts).</summary>

@@ -30,7 +30,7 @@ uses
   System.DateUtils,
   Atlas.Text.PathKeys,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Atlas.Common.Localization.Texts,
   Atlas.VersionControl.GitDir.Files,
   Atlas.VersionControl.GitDir.CurrentIssue,

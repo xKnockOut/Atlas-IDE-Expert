@@ -41,6 +41,7 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Documents.FileEncoding,
   Rules.Internals.Trees;
 
@@ -153,19 +154,10 @@ begin
 end;
 
 class function TDeclarationIncludes.IncludeName(const ADirective: string): string;
-var
-  mText: string;
 begin
-  Result := '';
-  mText := UpperCase(ADirective);
-  if not StartsStr('{$INCLUDE ', mText) and not StartsStr('{$I ', mText) then
+  if not TPascalPreprocessor.IncludeFileOf(ADirective, Result) then
   begin
-    Exit;
-  end;
-  Result := Trim(Copy(ADirective, Pos(' ', ADirective) + 1, MaxInt));
-  if EndsStr('}', Result) then
-  begin
-    Result := Trim(Copy(Result, 1, Length(Result) - 1));
+    Exit('');
   end;
   if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
   begin

@@ -43,15 +43,9 @@ uses
   Vcl.Menus, // ShortCutToText
   Atlas.VersionControl.Repository.Pull,
   Atlas.Plugin.Localization.Strings, // TAtlasStrings
+  Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
-
-const
-  /// <summary>Farben der Marken wie im Bereich „Projekte“ (#592): grün, gelb, rot, grau.</summary>
-  cSucceededColor = TColor($0043A02E);
-  cWarningColor = TColor($001A8CC9);
-  cFailedColor = TColor($002E22CF);
-  cNeutralColor = TColor($00817666);
 
 function RunningText(AAction: TAtlasQuickAction; ASeconds: Integer; AUpdate: Boolean): string;
 begin
@@ -282,20 +276,20 @@ begin
   // Farben wie die Marken des Bereichs „Projekte“ (#592): grau, grün, gelb, rot.
   case AState.Phase of
     TAtlasQuickActionPhase.Succeeded:
-      Result := cSucceededColor;
+      Result := TAtlasWelcomeMarks.cGood;
     TAtlasQuickActionPhase.Refused:
-      Result := cWarningColor;
+      Result := TAtlasWelcomeMarks.cWarning;
     TAtlasQuickActionPhase.Failed:
       if (AState.Action = TAtlasQuickAction.Pull) and (AState.Pull = TAtlasPullOutcome.Blocked) then
       begin
-        Result := cWarningColor;
+        Result := TAtlasWelcomeMarks.cWarning;
       end
       else
       begin
-        Result := cFailedColor;
+        Result := TAtlasWelcomeMarks.cError;
       end;
   else
-    Result := cNeutralColor;
+    Result := TAtlasWelcomeMarks.cNeutral;
   end;
 end;
 

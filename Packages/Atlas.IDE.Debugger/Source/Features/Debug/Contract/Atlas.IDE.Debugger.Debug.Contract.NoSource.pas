@@ -1,9 +1,9 @@
 ﻿/// <summary>Halt ohne Quelltext als Datentypen und Logik: Ort, Fakten, Grund und angebotene Wege.</summary>
 /// <remarks>
-/// Halt ohne Quelltext (#1031) als Datentypen für Logik und Hosting (#3093): Ort aus dem Aufrufstapel, gesammelte
-/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.Internals.NoSource
-/// und .NoSourceFlow; das Hosting erreicht diese Logik über IAtlasDebugNoSourceLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Halt ohne Quelltext (#869) als Datentypen für Logik und Hosting (#3093): Ort aus dem Aufrufstapel, gesammelte
+/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.Internals.NoSource,
+/// .NoSourceFiles und .NoSourceFlow; das Hosting erreicht diese Logik über IAtlasDebugNoSourceLogic
+/// (TAtlasDebugNoSourceSlot in Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 interface
@@ -57,11 +57,13 @@ type
     /// <summary>Grund, warum der Quelltext fehlt (Systemcode, ohne Debug-Infos, Datei nicht gefunden …).</summary>
     function Decide(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason;
     /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
-    /// das Projekt hat eine Konfiguration „Debug“.</summary>
+    /// das Programm lief mit der Konfiguration „Debug“ an.</summary>
     function WaysFor(AReason: TAtlasNoSourceReason; AHasOwnFrame, ADebugConfiguration: Boolean): TAtlasNoSourceWays;
-    /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste
-    /// wie {$D-,L-})?</summary>
-    function DebugInfoOff(const ASource: string): Boolean;
+    /// <summary>Liegt das Modul AModule (ohne Endung) im Windows-Ordner (System32, SysWOW64)?</summary>
+    function IsSystemModule(const AModule: string): Boolean;
+    /// <summary>Schaltet der Quelltext in AFileName die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer
+    /// Liste wie {$D-,L-})? False auch, wenn die Datei fehlt, nicht lesbar oder sehr groß ist.</summary>
+    function SourceDebugInfoOff(const AFileName: string): Boolean;
     /// <summary>Unit, DCU und PAS zu APlace in AFolders: die längste Unit, zu der es eine DCU oder PAS gibt.</summary>
     procedure Locate(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>;
       const AExists: TFunc<string, Boolean>; var AFacts: TAtlasNoSourceFacts);

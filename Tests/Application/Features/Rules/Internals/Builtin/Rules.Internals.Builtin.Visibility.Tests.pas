@@ -65,6 +65,9 @@ type
     procedure UsedMembersAreSilent;
     [Test]
     procedure ExemptMembersAreSilent;
+    /// <summary>#4588: {$I-} und {$I+} schalten die E/A-Prüfung um und binden nichts ein.</summary>
+    [Test]
+    procedure IoSwitchIsNoInclude;
     [Test]
     procedure ConstantsAndProperties;
     [Test]
@@ -550,6 +553,14 @@ begin
     'TImport = class', 'TImport = class(INamed)')))));
   // Include-Dateien können die Mitglieder verwenden.
   Assert.AreEqual(0, Integer(Length(UnusedFindings(Import('    FAltFormat: Boolean;'#10, '  {$I Teil.inc}'#10)))));
+end;
+
+procedure TUnusedPrivateMemberTests.IoSwitchIsNoInclude;
+begin
+  Assert.AreEqual(1, Integer(Length(UnusedFindings(Import('    FAltFormat: Boolean;'#10,
+    '  {$I-}'#10'  Rewrite(Output);'#10'  {$I+}'#10)))));
+  // Auch in der zweiten Schreibweise eine Include-Datei.
+  Assert.AreEqual(0, Integer(Length(UnusedFindings(Import('    FAltFormat: Boolean;'#10, '  (*$I Teil.inc*)'#10)))));
 end;
 
 procedure TUnusedPrivateMemberTests.ConstantsAndProperties;

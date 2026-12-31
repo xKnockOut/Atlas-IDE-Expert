@@ -23,7 +23,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Errors,
   Mcp.Internals.Server,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.MergeRisks,
   Mcp.Internals.MergeRiskCheck,
   Atlas.Common.Localization.Texts;

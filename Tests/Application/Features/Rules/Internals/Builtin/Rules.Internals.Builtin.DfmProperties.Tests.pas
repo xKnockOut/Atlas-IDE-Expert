@@ -351,6 +351,13 @@ var
 begin
   Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, 'true', 'True'));
   Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '''Segoe UI''', 'Segoe UI'));
+  // Zeichencodes und Fortsetzungen, wie Delphi Umlaute und lange Texte schreibt (#4588).
+  Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '''M''#252''nchen''', 'M'#$00FC'nchen'));
+  Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '#220''ber''', #$00DC'ber'));
+  Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '''Hallo '' +'#13#10'      ''Welt''',
+    'Hallo Welt'));
+  Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Contains, '''M''#252''nchen''', #$00FC'n'));
+  Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '''#13''', '#13'));
   Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Equal, '[b, a]', '[a, b]'));
   Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.NotContains, '[a, b]', 'c'));
   Assert.IsTrue(TDfmPropertyCheckRule.Satisfies(TDfmCondition.Contains, '''Hallo Welt''', 'welt'));

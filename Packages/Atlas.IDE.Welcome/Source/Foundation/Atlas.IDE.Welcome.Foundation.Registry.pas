@@ -1,7 +1,7 @@
 ﻿/// <summary>Werte eines Registry-Schlüssels und Zugriff auf die Registry.</summary>
 /// <remarks>
 /// Die Sicherung des Layouts der Willkommensseite der IDE (Atlas.IDE.Welcome.Core.RegistryBackup) kennt Windows nicht:
-/// Den Zugriff setzt die Shell um.</remarks>
+/// Den Zugriff setzt Atlas.IDE.Welcome.Adapters.Registry um.</remarks>
 unit Atlas.IDE.Welcome.Foundation.Registry;
 
 interface

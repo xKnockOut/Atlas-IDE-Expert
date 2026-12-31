@@ -1,8 +1,7 @@
 ﻿unit Mcp.Internals.DeadCodeTools.Tests;
 
-// Tests der MCP-Werkzeuge find_unused_code und get_unit_dependencies (#64):
-// Bericht als Markdown und JSON, Hinweis bei laufendem Index, abgeschaltete
-// Regeln, Richtungen, transitive Hüllen, Zyklen mit Pfad und unbekannte Units.
+// Tests des MCP-Werkzeugs find_unused_code (#64): Bericht als Markdown und JSON,
+// Hinweis bei laufendem Index und abgeschaltete Regeln.
 
 interface
 
@@ -21,12 +20,6 @@ type
     procedure FindUnusedWhileIndexing;
     [Test]
     procedure FindUnusedHonoursSettings;
-    [Test]
-    procedure UnitDependenciesWithCycle;
-    [Test]
-    procedure UnitDependenciesDirectionsAndJson;
-    [Test]
-    procedure UnknownUnitAndDirections;
   end;
 
 implementation
@@ -41,8 +34,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Architecture.Adapters.GroupFiles,
-  Atlas.Common.Architecture.UsesGraph,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Shell.Composition.Mcp,
   Mcp.Internals.DeadCodeTools,
   Atlas.Common.Projects.Contract.Group,
@@ -215,101 +207,6 @@ begin
     Assert.IsTrue(Pos('0 Befunde in 1 Dateien', mText) > 0, mText);
     mIssues := nil;
   finally
-    Release(mData);
-  end;
-end;
-
-/// <summary>Uses-Graph über den Index der Fixture.</summary>
-function GraphOf(const AData: TFixture): TUsesGraph;
-begin
-  Result := TUsesGraph.Create(AData.Index.Units, TUsesGraphOptions.Default);
-end;
-
-procedure TMcpDeadCodeToolsTests.UnitDependenciesWithCycle;
-var
-  mData: TFixture;
-  mGraph: TUsesGraph;
-begin
-  mData := Fixture(False);
-  mGraph := GraphOf(mData);
-  try
-    Assert.AreEqual(
-      '# Waise'#13#10 +
-      'Datei: Waise.pas'#13#10 +
-      #13#10 +
-      '## Verwendet (1)'#13#10 +
-      '- Haupt (implementation)'#13#10 +
-      #13#10 +
-      '## Verwendet von (2)'#13#10 +
-      '- App (implementation)'#13#10 +
-      '- Haupt (interface)'#13#10 +
-      #13#10 +
-      '## Zyklen'#13#10 +
-      '- Waise → Haupt → Waise (über implementation-uses)',
-      StringReplace(TMcpDeadCodeTools.UnitDependencies(mGraph, 'Waise', cRoot, TMcpUsesDirection.Both, False, False),
-      sLineBreak, #13#10, [rfReplaceAll]));
-  finally
-    mGraph.Free;
-    Release(mData);
-  end;
-end;
-
-procedure TMcpDeadCodeToolsTests.UnitDependenciesDirectionsAndJson;
-var
-  mData: TFixture;
-  mGraph: TUsesGraph;
-  mText: string;
-  mJson: TJSONValue;
-begin
-  mData := Fixture(False);
-  mGraph := GraphOf(mData);
-  try
-    mText := TMcpDeadCodeTools.UnitDependencies(mGraph, 'Haupt', cRoot, TMcpUsesDirection.UsedBy, True, False);
-    Assert.IsTrue(Pos('## Verwendet von (2)', mText) > 0, mText);
-    Assert.IsFalse(Pos('## Verwendet (', mText) > 0, mText);
-    Assert.IsTrue(Pos('## Alle Nutzer, transitiv (2)', mText) > 0, mText);
-    // Pfad statt Name, als JSON.
-    mJson := TJSONObject.ParseJSONValue(TMcpDeadCodeTools.UnitDependencies(mGraph, cMainFile, cRoot,
-      TMcpUsesDirection.Uses_, True, True));
-    try
-      Assert.AreEqual('Haupt', (mJson as TJSONObject).GetValue<string>('unit'));
-      Assert.AreEqual('Waise', (mJson as TJSONObject).GetValue<TJSONArray>('uses').Items[0].GetValue<string>('unit'));
-      Assert.AreEqual('interface', (mJson as TJSONObject).GetValue<TJSONArray>('uses').Items[0].GetValue<string>(
-        'section'));
-      Assert.AreEqual(1, (mJson as TJSONObject).GetValue<TJSONArray>('transitiveUses').Count);
-      Assert.AreEqual(3, (mJson as TJSONObject).GetValue<TJSONArray>('cycles').Items[0].GetValue<TJSONArray>(
-        'path').Count);
-      Assert.IsFalse((mJson as TJSONObject).GetValue<TJSONArray>('cycles').Items[0].GetValue<Boolean>(
-        'interfaceOnly'));
-    finally
-      mJson.Free;
-    end;
-  finally
-    mGraph.Free;
-    Release(mData);
-  end;
-end;
-
-procedure TMcpDeadCodeToolsTests.UnknownUnitAndDirections;
-var
-  mData: TFixture;
-  mGraph: TUsesGraph;
-  mDirection: TMcpUsesDirection;
-begin
-  mData := Fixture(False);
-  mGraph := GraphOf(mData);
-  try
-    Assert.IsTrue(Pos('Unit Vcl.Forms steht nicht im Uses-Graphen', TMcpDeadCodeTools.UnitDependencies(mGraph,
-      'Vcl.Forms', cRoot, TMcpUsesDirection.Both, False, False)) > 0);
-    Assert.IsTrue(TMcpDeadCodeTools.ParseDirection('', mDirection));
-    Assert.AreEqual<TMcpUsesDirection>(TMcpUsesDirection.Both, mDirection);
-    Assert.IsTrue(TMcpDeadCodeTools.ParseDirection('usedBy', mDirection));
-    Assert.AreEqual<TMcpUsesDirection>(TMcpUsesDirection.UsedBy, mDirection);
-    Assert.IsTrue(TMcpDeadCodeTools.ParseDirection('uses', mDirection));
-    Assert.AreEqual<TMcpUsesDirection>(TMcpUsesDirection.Uses_, mDirection);
-    Assert.IsFalse(TMcpDeadCodeTools.ParseDirection('rauf', mDirection));
-  finally
-    mGraph.Free;
     Release(mData);
   end;
 end;

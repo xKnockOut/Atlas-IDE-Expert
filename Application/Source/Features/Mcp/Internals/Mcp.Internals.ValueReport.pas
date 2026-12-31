@@ -49,7 +49,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Mcp.Internals.ReferenceReport;
 
 {$SCOPEDENUMS ON}

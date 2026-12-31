@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.Tests;
 
-// Tests für Startverbünde (#867): Lesen und Schreiben, Reihenfolge, Wartebedingungen, Halt nach Fehler.
+// Tests für Startverbünde (#867): Lesen, Reihenfolge, Wartebedingungen, Halt nach Fehler.
 
 interface
 
@@ -18,9 +18,6 @@ type
     /// <summary>Absolute Pfade, Pfade nach außen und unbekannte Wartebedingungen entfallen mit Meldung.</summary>
     [Test]
     procedure SkipsInvalidItems;
-    /// <summary>Schreiben und wieder lesen ergibt dasselbe.</summary>
-    [Test]
-    procedure WritesAndReadsBack;
     /// <summary>Sekunden, Port, Fenster, Ablauf der Wartezeit.</summary>
     [Test]
     procedure EvaluatesWaits;
@@ -95,19 +92,6 @@ begin
   Assert.IsFalse(TAtlasLaunchGroups.IsInside('\\server\B.dproj'));
   TAtlasLaunchGroups.Parse('{"name": "kein Array"}', mProblems);
   Assert.AreEqual('launchGroups', string.Join(',', mProblems));
-end;
-
-procedure TAtlasLaunchGroupsTests.WritesAndReadsBack;
-var
-  mGroups, mAgain: TAtlasLaunchGroupList;
-  mProblems: TArray<string>;
-begin
-  mGroups := TAtlasLaunchGroups.Parse(cJson, mProblems);
-  mAgain := TAtlasLaunchGroups.Parse(TAtlasLaunchGroups.ToJson(mGroups), mProblems);
-  Assert.AreEqual(TAtlasLaunchGroups.ToJson(mGroups), TAtlasLaunchGroups.ToJson(mAgain));
-  Assert.AreEqual(Integer(8080), mAgain[0].Items[0].Value);
-  Assert.IsFalse(mAgain[0].Items[1].Debug);
-  Assert.IsFalse(TAtlasLaunchGroups.ToJson(mGroups).Contains('"timeout":30'), 'Vorgabe weggelassen');
 end;
 
 procedure TAtlasLaunchGroupsTests.EvaluatesWaits;

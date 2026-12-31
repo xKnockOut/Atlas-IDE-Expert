@@ -65,10 +65,10 @@ type
     class function IsStateField(AField: TJSONObject; const AStateField: string): Boolean; static;
     /// <summary>Eine Seite lesen; nur Wechsel des Zustandsfeldes. False bei ungültigem JSON.</summary>
     class function ParsePage(const AJson, AStateField: string; out APage: TAtlasYouTrackFlowPage): Boolean; static;
-    /// <summary>Offene Issues lesen; Zustand aus dem Feld AStateField, sonst dem ersten Zustandsfeld. False bei
-    /// ungültigem JSON.</summary>
-    class function ParseOpen(const AJson, AStateField: string; out AIssues: TArray<TAtlasFlowIssue>): Boolean;
-      static;
+    /// <summary>Offene Issues lesen; Zustand aus dem Feld AStateField, sonst dem ersten Zustandsfeld. ADelivered zählt
+    /// alle Einträge der Seite, auch die ohne Zustand, die in AIssues fehlen. False bei ungültigem JSON.</summary>
+    class function ParseOpen(const AJson, AStateField: string; out AIssues: TArray<TAtlasFlowIssue>;
+      out ADelivered: Integer): Boolean; static;
     /// <summary>Kennungen aus einer Liste von Issues; False bei ungültigem JSON.</summary>
     class function ParseKeys(const AJson: string; out AKeys: TArray<string>): Boolean; static;
     { IAtlasTrackerFlow }
@@ -321,13 +321,14 @@ begin
 end;
 
 class function TAtlasYouTrackFlow.ParseOpen(const AJson, AStateField: string;
-  out AIssues: TArray<TAtlasFlowIssue>): Boolean;
+  out AIssues: TArray<TAtlasFlowIssue>; out ADelivered: Integer): Boolean;
 var
   mValue, mItem: TJSONValue;
   mObject: TJSONObject;
   mIssue: TAtlasFlowIssue;
 begin
   AIssues := nil;
+  ADelivered := 0;
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
     Result := mValue is TJSONArray;
@@ -335,6 +336,7 @@ begin
     begin
       Exit;
     end;
+    ADelivered := TJSONArray(mValue).Count;
     for mItem in TJSONArray(mValue) do
     begin
       if not (mItem is TJSONObject) then
@@ -413,11 +415,14 @@ function FetchOpen(var AFetch: TFlowFetch): Boolean;
 var
   mText: string;
   mIssues: TArray<TAtlasFlowIssue>;
+  mSkip, mDelivered: Integer;
 begin
   Result := False;
+  // Seiten zählen nach dem, was der Server liefert, nicht nach dem, was davon einen Zustand hat (#4595).
+  mSkip := 0;
   repeat
-    if not AFetch.Get(TAtlasYouTrackFlow.OpenUrl(AFetch.Request.Target, Length(AFetch.Data.Open), False), mText) or
-      not TAtlasYouTrackFlow.ParseOpen(mText, AFetch.Request.StateField, mIssues) then
+    if not AFetch.Get(TAtlasYouTrackFlow.OpenUrl(AFetch.Request.Target, mSkip, False), mText) or
+      not TAtlasYouTrackFlow.ParseOpen(mText, AFetch.Request.StateField, mIssues, mDelivered) then
     begin
       if Result then
       begin
@@ -431,8 +436,9 @@ begin
     end;
     Result := True;
     AFetch.Data.Open := AFetch.Data.Open + mIssues;
-  until (Length(mIssues) < TAtlasYouTrackFlow.cOpenPage) or (Length(AFetch.Data.Open) >= TAtlasYouTrackFlow.cMaxOpen);
-  AFetch.Data.Truncated := AFetch.Data.Truncated or (Length(mIssues) >= TAtlasYouTrackFlow.cOpenPage);
+    Inc(mSkip, mDelivered);
+  until (mDelivered < TAtlasYouTrackFlow.cOpenPage) or (mSkip >= TAtlasYouTrackFlow.cMaxOpen);
+  AFetch.Data.Truncated := AFetch.Data.Truncated or (mDelivered >= TAtlasYouTrackFlow.cOpenPage);
 end;
 
 /// <summary>Meine offenen Issues markieren; ohne Antwort bleibt nichts markiert.</summary>

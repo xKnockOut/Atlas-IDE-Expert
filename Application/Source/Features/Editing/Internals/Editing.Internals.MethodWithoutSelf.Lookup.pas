@@ -88,8 +88,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Pascal.RoutineBody,
+  Editing.Internals.NestedRoutines.Shared,
   Editing.Internals.RoutineParts,
-  Editing.Internals.NestedRoutines,
   Atlas.Common.Pascal.TokenCursor;
 
 {$SCOPEDENUMS ON}

@@ -26,6 +26,22 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 type
+  /// <summary>Verankerte Haltepunkte, wie die Ablage sie nennt.</summary>
+  TAtlasAnchoredBreakpoints = TArray<TAtlasAnchoredBreakpoint>;
+
+  {$SCOPEDENUMS ON}
+  /// <summary>Ergebnis des Nachziehens: bleibt, wandert oder ist verwaist.</summary>
+  TAtlasAnchorStep = (Keep, Move, Orphan);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Ergebnis des Nachziehens mit der Zeile dazu.</summary>
+  TAtlasAnchorResult = record
+    Step: TAtlasAnchorStep;
+    /// <summary>Keep: bisherige Zeile; Move: neue Zeile; Orphan: Vorschlag (ab 0).</summary>
+    Line: Integer;
+  end;
+
+  /// <summary>Suche, Reihenfolge und Ablageformat der Anker; hält keinen Zustand.</summary>
   TAtlasBreakpointAnchors = class
   public const
     cFormat = 1;
@@ -45,31 +61,13 @@ type
     class function Reversed(const AMoves: TAtlasAnchorMoves): TAtlasAnchorMoves; static;
     /// <summary>Wohin gehört AItem im Text AText (Ablauf oben)?</summary>
     class function Follow(const AText: TAtlasMethodAnchorText;
-      const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult; overload; static;
-    /// <summary>Wo der Haltepunkt AItem im neuen Text AText steht: unverändert, verschoben oder verwaist.</summary>
-    class function Follow(const AText: string; const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
-      overload; static;
+      const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult; static;
     /// <summary>Schlüssel für Datei und Zeile (ohne Groß-/Kleinschreibung).</summary>
     class function Key(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Verankerte Haltepunkte als JSON-Text zum Speichern.</summary>
     class function ToJson(const AItems: TAtlasAnchoredBreakpoints): string; static;
     /// <summary>False bei fremdem Format.</summary>
     class function Parse(const AJson: string; out AItems: TAtlasAnchoredBreakpoints): Boolean; static;
-  end;
-
-  /// <summary>Zerlegter Text einer Datei als IAtlasAnchorText für das Hosting (#3093).</summary>
-  TAtlasAnchorText = class(TInterfacedObject, IAtlasAnchorText)
-  private
-    FText: TAtlasMethodAnchorText;
-  public
-    /// <summary>Text AText, in dem Anker gesucht werden; Zeilen werden beim ersten Bedarf zerlegt.</summary>
-    constructor Create(const AText: string);
-    /// <inheritdoc/>
-    function Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
-    /// <inheritdoc/>
-    function Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
-    /// <inheritdoc/>
-    function LineCount: Integer;
   end;
 
 implementation
@@ -229,12 +227,6 @@ begin
   Result := StepResult(TAtlasAnchorStep.Move, mLine);
 end;
 
-class function TAtlasBreakpointAnchors.Follow(const AText: string;
-  const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
-begin
-  Result := Follow(TAtlasMethodAnchorText.Create(AText), AItem);
-end;
-
 class function TAtlasBreakpointAnchors.Key(const AFileName: string; ALine: Integer): string;
 begin
   Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
@@ -298,29 +290,6 @@ begin
   finally
     mValue.Free;
   end;
-end;
-
-{ TAtlasAnchorText }
-
-constructor TAtlasAnchorText.Create(const AText: string);
-begin
-  inherited Create;
-  FText := TAtlasMethodAnchorText.Create(AText);
-end;
-
-function TAtlasAnchorText.Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
-begin
-  Result := TAtlasBreakpointAnchors.Follow(FText, AItem);
-end;
-
-function TAtlasAnchorText.Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
-begin
-  Result := TAtlasAnchoredBreakpoint.Create(AFileName, ALine, TAtlasMethodAnchors.Capture(FText, ALine));
-end;
-
-function TAtlasAnchorText.LineCount: Integer;
-begin
-  Result := Length(FText.Lines);
 end;
 
 end.

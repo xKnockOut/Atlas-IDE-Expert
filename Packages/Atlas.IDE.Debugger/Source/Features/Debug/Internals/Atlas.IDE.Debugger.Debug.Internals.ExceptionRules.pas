@@ -97,8 +97,6 @@ type
       static;
     /// <summary>Regeln aus dem Feld "rules"; unbrauchbare (ohne Klasse, ungültiges Muster) entfallen.</summary>
     class function Parse(AValue: TJSONValue): TAtlasExceptionRuleList; static;
-    /// <summary>Name der Aktion AAction in der Ablage.</summary>
-    class function ActionName(AAction: TAtlasExceptionAction): string; static;
     /// <summary>Routine des ersten eigenen Rahmens, Ort der Regeln (auch ohne debug.justMyCode); '' ohne.</summary>
     class function OwnRoutine(const AFrames: TAtlasDebugFrames): string; static;
     /// <summary>Unit des ersten eigenen Rahmens („Kunden.Import“); '' ohne.</summary>
@@ -452,11 +450,6 @@ begin
       Result := Result + [mRule];
     end;
   end;
-end;
-
-class function TAtlasExceptionRules.ActionName(AAction: TAtlasExceptionAction): string;
-begin
-  Result := cActionNames[AAction];
 end;
 
 class function TAtlasExceptionRules.OwnRoutine(const AFrames: TAtlasDebugFrames): string;

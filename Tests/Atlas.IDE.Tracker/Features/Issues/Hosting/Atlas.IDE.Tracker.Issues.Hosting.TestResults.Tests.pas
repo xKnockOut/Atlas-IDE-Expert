@@ -26,6 +26,9 @@ type
     /// <summary>Die Ampel trennt rot und grün.</summary>
     [Test]
     procedure LevelsDifferInColor;
+    /// <summary>#4594: Nach einem neuen Lauf bleibt derselbe Test gewählt, nicht derselbe Platz.</summary>
+    [Test]
+    procedure SelectionFollowsTheTest;
   end;
 
 implementation
@@ -185,6 +188,41 @@ procedure TAtlasTrackerTestResultsViewTests.LevelsDifferInColor;
 begin
   Assert.AreNotEqual<TColor>(TAtlasTrackerTestResultsPainter.LevelColor(TAtlasTestLevel.Failed),
     TAtlasTrackerTestResultsPainter.LevelColor(TAtlasTestLevel.Passed), 'rot ist nicht grün');
+end;
+
+procedure TAtlasTrackerTestResultsViewTests.SelectionFollowsTheTest;
+var
+  mHost: TForm;
+  mFake: TFakeTestResults;
+  mSource: IAtlasTestResultsSource;
+  mFrame: TAtlasTrackerTestResultsView;
+  mItem, mFirst: TAtlasTestFailureItem;
+begin
+  mFake := TFakeTestResults.Create;
+  mSource := mFake;
+  mFake.FView := SampleView(True);
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerTestResultsView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mFrame.Failure := 1;
+    Assert.IsTrue(mFrame.Choice.SelectedFailure(mItem));
+    mFirst := mFake.FView.Failures[0];
+    mFake.FView.Failures := Copy(mFake.FView.Failures);
+    mFake.FView.Failures[0].Test := 'Neu.Tests.TNeu.Zuerst';
+    mFake.FView.Failures[1] := mFirst;
+    mFake.FView.Failures[2] := mItem;
+    mFrame.UpdateContent;
+    Assert.AreEqual(2, mFrame.Failure);
+    mFake.FView.Failures := Copy(mFake.FView.Failures);
+    mFake.FView.Failures[2].Test := 'Neu.Tests.TNeu.Danach';
+    mFrame.UpdateContent;
+    Assert.AreEqual(-1, mFrame.Failure, 'der gewählte Test ist wieder grün');
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization

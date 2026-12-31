@@ -1,8 +1,7 @@
 ﻿/// <summary>Aussehen einer Person ohne Fenster (#2455): Initialen, Farbe und die Bildpunkte des runden
 /// Ausschnitts.</summary>
 /// <remarks>
-/// Aussehen einer Person (#2455), ohne VCL und damit ohne Fenster prüfbar. Gezeichnet wird in
-/// Atlas.IDE.Tracker.Issues.Hosting.Avatars.
+/// Ohne VCL und damit ohne Fenster prüfbar. Gezeichnet wird in Atlas.IDE.Tracker.Issues.Hosting.Avatars.
 /// - TAtlasAvatarLook: Initialen aus Anzeige- bzw. Anmeldenamen und eine von acht Farben, die an der Person hängt,
 ///   nicht an der Reihenfolge der Liste. Die Farben kommen aus TAtlasColors; die Initialen haben die Farbe der
 ///   Fläche, der Kreis wird so weit zum Text hin gemischt, bis sie lesbar sind (4,5 : 1).

@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Atlas.IDE.Debugger.Debug.Hosting.Pace,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
@@ -108,8 +109,6 @@ type
     class function Enabled: Boolean; static;
     /// <summary>Hält das Programm gerade an?</summary>
     class function Stopped: Boolean; static;
-    /// <summary>Ist die Liste offen?</summary>
-    class function Active: Boolean; static;
     /// <summary>Befehl Atlas.StepIntoTarget (Palette, Kontextmenü): ohne angehaltenes Programm eine Meldung.</summary>
     class procedure Run; static;
     /// <summary>Für die Taste: False, wenn das Programm nicht angehalten ist (die Taste geht dann an die IDE).
@@ -521,11 +520,6 @@ end;
 class function TAtlasIdeStepInto.Stopped: Boolean;
 begin
   Result := TAtlasIdeBreakpoints.StoppedProcess <> nil;
-end;
-
-class function TAtlasIdeStepInto.Active: Boolean;
-begin
-  Result := (FInstance <> nil) and (FInstance.FWindow <> nil) and FInstance.FWindow.IsShown;
 end;
 
 class procedure TAtlasIdeStepInto.Run;

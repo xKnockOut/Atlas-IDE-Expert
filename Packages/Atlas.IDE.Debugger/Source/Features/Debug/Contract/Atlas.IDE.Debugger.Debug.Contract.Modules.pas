@@ -2,7 +2,7 @@
 /// <remarks>
 /// Geladene Module des Programms und das Modul eines Fehlers als Datentypen für Logik und Hosting (#3093). Was Atlas
 /// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Internals.Modules; das Hosting
-/// erreicht diese Logik über IAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// erreicht diese Logik über IAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Modules;
 
 interface
@@ -71,6 +71,9 @@ type
     /// </summary>
     function ResolveModule(const AMessage: string; const AFrames: TAtlasDebugFrames;
       const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
+    /// <summary>Geladene Module des Prozesses AProcessId, das Programm selbst zuerst; leer, wenn er sich nicht lesen
+    /// lässt.</summary>
+    function LoadedModules(AProcessId: Cardinal): TAtlasDebugModuleList;
   end;
 
 implementation

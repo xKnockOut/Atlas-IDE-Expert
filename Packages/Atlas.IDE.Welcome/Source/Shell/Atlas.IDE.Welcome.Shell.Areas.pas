@@ -4,7 +4,7 @@
 /// Steuerung (Atlas.IDE.Welcome.Shell.Commands) und die Köpfe sie sehen: Refresh
 /// führt sie nach den Einstellungen nach, Stop hält sie in der Reihenfolge an,
 /// die das Beenden der IDE braucht, Release gibt sie frei, dazu die Karte
-/// „Neu in Atlas“ (#756). Die Quellen selbst sind Adapter; sie legt die
+/// „Neu in Atlas“ (#756). Die Quellen selbst sind Host-Adapters; sie legt die
 /// Composition an (Atlas.IDE.Welcome.Shell.Composition.Areas), die Steuerung kennt
 /// nur diese Sicht.</remarks>
 unit Atlas.IDE.Welcome.Shell.Areas;

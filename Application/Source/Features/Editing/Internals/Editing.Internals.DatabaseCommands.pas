@@ -13,7 +13,7 @@ unit Editing.Internals.DatabaseCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /sql, /params, /loop und /transaction über ARegister ein.</summary>
 procedure RegisterDatabaseCommands(const ARegister: TSlashRegister);

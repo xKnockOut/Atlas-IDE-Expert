@@ -31,11 +31,11 @@ type
     cScoreTypo = 100;
     cNoMatch = -1;
   public
-    /// <summary>Punktzahl von AText für APattern; NoMatch, wenn er nicht passt. Leeres Muster passt nie.</summary>
+    /// <summary>Punktzahl von AText für APattern; cNoMatch, wenn er nicht passt. Leeres Muster passt nie.</summary>
     class function Score(const APattern, AText: string): Integer; static;
     /// <summary>Punktzahl eines Treffers (Caption und Alias).</summary>
     class function ScoreHit(const APattern: string; const AHit: TAtlasWelcomeHit): Integer; static;
-    /// <summary>Gruppen in fester Reihenfolge, je höchstens GroupLimit Treffer; Gruppen ohne Treffer fehlen,
+    /// <summary>Gruppen in fester Reihenfolge, je höchstens cGroupLimit Treffer; Gruppen ohne Treffer fehlen,
     /// außer Symbole mit ASymbolHint.</summary>
     class function Search(const APattern: string; const ACandidates: TArray<TAtlasWelcomeHit>;
       const ASymbolHint: string): TArray<TAtlasWelcomeSearchResult>; overload; static;
@@ -65,8 +65,6 @@ uses
 const
   /// <summary>Länge der Wurzel eines Laufwerkspfads („C:\“).</summary>
   cDriveRootLength = 3;
-
-{ TAtlasWelcomeSearch }
 
 function StartsWord(const AText: string; AIndex: Integer): Boolean;
 begin

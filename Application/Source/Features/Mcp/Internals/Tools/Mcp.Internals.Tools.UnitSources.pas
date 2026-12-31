@@ -20,7 +20,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Atlas.Common.Index.UnitSources,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract.UnitSources,

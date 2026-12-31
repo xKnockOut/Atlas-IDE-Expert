@@ -2,10 +2,9 @@
 /// <remarks>
 /// Ein Tracker mit Zeiterfassung (YouTrack) liest die Buchungen des angemeldeten Benutzers über
 /// IAtlasTrackerTimeReader. Atlas.IDE.Tracker.Issues.Internals.TimeWeek macht daraus eine Woche mit einer Zeile je
-/// Issue und
-/// Arbeitstyp, der Dialog „Offene Zeitbuchungen“ zeigt sie in einem eigenen Reiter. Gelesen wird erst, wenn der Reiter
-/// zum ersten Mal erscheint; gespeichert wird nichts davon, es sind persönliche Daten.
-/// Tage sind ganze Zahlen (Trunc des Datums): Der Tracker bucht auf Kalendertage, eine Uhrzeit gibt es nicht.
+/// Issue und Arbeitstyp, der Dialog „Offene Zeitbuchungen“ zeigt sie in einem eigenen Reiter. Gelesen wird erst, wenn
+/// der Reiter zum ersten Mal erscheint; gespeichert wird nichts davon, es sind persönliche Daten. Tage sind ganze
+/// Zahlen (Trunc des Datums): Der Tracker bucht auf Kalendertage, eine Uhrzeit gibt es nicht.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 

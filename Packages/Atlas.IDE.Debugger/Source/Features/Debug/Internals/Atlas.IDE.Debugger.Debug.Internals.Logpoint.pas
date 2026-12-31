@@ -2,12 +2,12 @@
 /// <remarks>
 /// Logpunkte (#583), ohne IDE: Ein Logpunkt ist ein Haltepunkt der IDE ohne
 /// Anhalten, der einen Text ins Ereignisprotokoll schreibt.
-/// - TAtlasLogpointTemplate zerlegt den Text mit Platzhaltern:
+/// - TAtlasLogpoints.Parse zerlegt den Text mit Platzhaltern:
 ///   „Kunde {Kunde.Name}, Summe {Summe:0.00}“; „{{“ und „}}“ stehen für
 ///   geschweifte Klammern, die Formatangabe folgt dem letzten „:“ außerhalb
 ///   von Klammern und Anführungszeichen. Eine fehlende Klammer ist ein Fehler
 ///   mit Stelle.
-/// - TAtlasLogpointPlan übersetzt in die Eigenschaften des Haltepunkts
+/// - TAtlasLogpoints.Build übersetzt in die Eigenschaften des Haltepunkts
 ///   (vorher geprüft: ein Haltepunkt der IDE wertet genau einen Ausdruck aus
 ///   und schreibt ihn hinter die Meldung ins Ereignisprotokoll):
 ///   ohne Platzhalter nur die Meldung; mit genau einem Platzhalter ohne
@@ -16,6 +16,8 @@
 ///   Teile zusammen (d = IntToStr, x = IntToHex, Muster mit 0 oder # =
 ///   FormatFloat, sonst Format), Platzhalter ohne Angabe gehen unverändert ein
 ///   und müssen Strings sein.
+/// - TAtlasLogpoints.TemplateOf gewinnt den Text aus Meldung und Ausdruck eines
+///   Haltepunkts zurück.
 /// - TAtlasLogpointMerger führt im Ereignisprotokoll Meldung und Wert zu einer
 ///   Zeile der Art Logpunkt zusammen.
 /// Die Meldung endet mit dem Ort („· Datei.pas:12“), damit das Protokoll zur
@@ -37,6 +39,10 @@ type
     /// <summary>Eigenschaften des Haltepunkts zu ATemplate; APlace z. B. "Unit1.pas:12".</summary>
     class function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
       APassCount: Integer): TAtlasLogpointPlan; static;
+    /// <summary>Text der Vorlage aus Meldung und Ausdruck eines Haltepunkts, Gegenstück zu Build.</summary>
+    class function TemplateOf(const AMessage, AExpression, APrefix: string): string; static;
+    /// <summary>Ort für Meldung und Titel zu ALine (0-basiert): "Unit1.pas:12".</summary>
+    class function PlaceOf(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Bedingung ohne geschweifte Klammern: "{Summe} > 1000" wird "Summe > 1000".</summary>
     class function ConditionOf(const AText: string): string; static;
     /// <summary>Pascal-Stringliteral zu AText.</summary>
@@ -356,6 +362,42 @@ end;
 class function TAtlasLogpoints.Quoted(const AText: string): string;
 begin
   Result := '''' + AText.Replace('''', '''''') + '''';
+end;
+
+/// <summary>Text des Logpunkts als Text der Vorlage: Klammern verdoppelt.</summary>
+function Escaped(const AText: string): string;
+begin
+  Result := AText.Replace('{', '{{').Replace('}', '}}');
+end;
+
+class function TAtlasLogpoints.TemplateOf(const AMessage, AExpression, APrefix: string): string;
+var
+  mText: string;
+  mAt: Integer;
+begin
+  mText := Trim(AMessage);
+  if (APrefix <> '') and mText.StartsWith(APrefix, True) then
+  begin
+    mText := TrimLeft(Copy(mText, Length(APrefix) + 1, MaxInt));
+  end;
+  mAt := mText.LastIndexOf(TAtlasLogpointPlan.cPlaceMark);
+  if mAt >= 0 then
+  begin
+    mText := Copy(mText, 1, mAt);
+  end;
+  mAt := Pos(TAtlasLogpointPlan.cValueMark, mText);
+  if (AExpression = '') or (mAt = 0) then
+  begin
+    Exit(Escaped(mText));
+  end;
+  // Ein Platzhalter ohne Angabe wertet denselben Ausdruck aus, auch einen zusammengesetzten.
+  Result := Escaped(Copy(mText, 1, mAt - 1)) + '{' + AExpression + '}' +
+    Escaped(Copy(mText, mAt + Length(TAtlasLogpointPlan.cValueMark), MaxInt));
+end;
+
+class function TAtlasLogpoints.PlaceOf(const AFileName: string; ALine: Integer): string;
+begin
+  Result := ExtractFileName(AFileName) + ':' + IntToStr(ALine + 1);
 end;
 
 { TAtlasLogpointMerger }

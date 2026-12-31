@@ -354,6 +354,28 @@ begin
   Result := -1;
 end;
 
+/// <summary>Lässt sich der Eintrag AWindows vor AGraphics ziehen, ohne dass etwas verloren geht? Nicht mit einer
+/// Direktive dazwischen (der Eintrag gilt dann in einem anderen Zweig, inaktive Einträge fehlen in AUses) und nicht mit
+/// einem Kommentar zwischen dem vorigen Eintrag und AWindows.</summary>
+function IsMovable(const ATokens: TArray<TPascalToken>; const AUses: TArray<TUsesReference>; AWindows,
+  AGraphics: Integer): Boolean;
+var
+  mBetween, mGap: TTextRange;
+  mToken: TPascalToken;
+begin
+  mBetween := TTextRange.Create(AUses[AGraphics].Range.StartPos, AUses[AWindows].Range.EndPos);
+  mGap := TTextRange.Create(AUses[AWindows - 1].Range.EndPos, AUses[AWindows].Range.StartPos);
+  for mToken in ATokens do
+  begin
+    if (mToken.Kind = TPascalTokenKind.Directive) and mBetween.Contains(mToken.StartPos) or
+      (mToken.Kind = TPascalTokenKind.Comment) and mGap.Contains(mToken.StartPos) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
 /// <summary>Korrektur innerhalb derselben Liste: Eintrag AWindows samt Komma davor entfernen und vor AGraphics
 /// einsetzen, bei Einträgen je Zeile auf eigener Zeile.</summary>
 function MoveBeforeFix(const AText: string; const AUses: TArray<TUsesReference>; AWindows,
@@ -401,7 +423,8 @@ begin
     Exit;
   end;
   mFixes := nil;
-  if (mUses[mWindows].InInterface = mUses[mGraphics].InInterface) and (mWindows > 0) then
+  if (mUses[mWindows].InInterface = mUses[mGraphics].InInterface) and (mWindows > 0) and
+    IsMovable(mTokens, mUses, mWindows, mGraphics) then
   begin
     SetLength(mFixes, 1);
     mFixes[0] := MoveBeforeFix(AContext.Text, mUses, mWindows, mGraphics);

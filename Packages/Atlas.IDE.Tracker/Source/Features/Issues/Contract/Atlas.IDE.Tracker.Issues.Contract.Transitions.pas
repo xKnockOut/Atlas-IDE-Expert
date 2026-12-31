@@ -1,7 +1,8 @@
-﻿/// <summary>Übergänge einer Zustandsmaschine zuordnen (Board, Beginnen, Beenden, Statusfeld), ohne VCL.</summary>
+﻿/// <summary>Übergänge einer Zustandsmaschine und ihre Zuordnung zu Zuständen (Board, Beginnen, Beenden,
+/// Statusfeld).</summary>
 /// <remarks>
-/// Übergänge einer Zustandsmaschine zuordnen (#1569, #2122), ohne VCL und
-/// Open Tools API; gemeinsam für Board, Beginnen, Beenden und Statusfeld.
+/// Übergänge einer Zustandsmaschine (#1569, #2122), gemeinsam für Board,
+/// Beginnen, Beenden und Statusfeld.
 /// - Ein Übergang führt in einen Zustand, wenn seine Kennung oder sein Name
 ///   dem Zustand gleicht (ohne Groß- und Kleinschreibung, '-' und '_' wie
 ///   Leerzeichen). Benannte Ereignisse ("Beginnen") verraten ihr Ziel nicht.
@@ -14,34 +15,53 @@ unit Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 interface
 
-uses
-  Atlas.IDE.Tracker.Issues.Contract;
-
 type
-  TAtlasTrackerTransitions = record
-  public
+  /// <summary>Übergang einer Zustandsmaschine (Workflow von YouTrack, #1569, #2122): Ereignis mit Kennung und
+  /// Anzeigename.</summary>
+  TAtlasTrackerTransition = record
+  private
     /// <summary>Vergleichsform: klein, ohne Rand, '-' und '_' als Leerzeichen.</summary>
     class function Plain(const AText: string): string; static;
-    /// <summary>ATransition führt nach Kennung oder Name in einen der Werte AValues.</summary>
-    class function LeadsTo(const ATransition: TAtlasTrackerTransition; const AValues: TArray<string>): Boolean;
-      static;
-    /// <summary>Erster Übergang von ARules, der in einen der Werte AValues führt; -1 ohne.</summary>
-    class function Into(const ARules: TAtlasTrackerStateRules; const AValues: TArray<string>): Integer; static;
-    /// <summary>Übergang in den ersten Wunschzustand von AWanted, der erreichbar ist; -1 ohne.</summary>
-    class function Preferred(const ARules: TAtlasTrackerStateRules; const AWanted: TArray<string>): Integer; static;
-    /// <summary>Zustand aus AStates, in den ATransition nach Kennung oder Name führt; '' unbekannt.</summary>
-    class function TargetOf(const ATransition: TAtlasTrackerTransition; const AStates: TArray<string>): string;
-      static;
-    /// <summary>Der aktuelle Wert von ARules ist AState (ohne Groß- und Kleinschreibung).</summary>
-    class function IsAt(const ARules: TAtlasTrackerStateRules; const AState: string): Boolean; static;
+  public
+    /// <summary>Kennung des Ereignisses ("in-progress"); '' = kein Übergang.</summary>
+    Id: string;
+    /// <summary>Anzeigename ("In Progress", "Beginnen").</summary>
+    Name: string;
+    /// <summary>Übergang mit Kennung AId und Namen AName.</summary>
+    class function Create(const AId, AName: string): TAtlasTrackerTransition; static;
+    /// <summary>Anzeigename, ohne Namen die Kennung.</summary>
+    function Caption: string;
+    /// <summary>Der Übergang führt nach Kennung oder Name in einen der Werte AValues.</summary>
+    function LeadsTo(const AValues: TArray<string>): Boolean;
+    /// <summary>Zustand aus AStates, in den der Übergang nach Kennung oder Name führt; '' unbekannt.</summary>
+    function TargetOf(const AStates: TArray<string>): string;
     /// <summary>Eintrag einer Klappliste: Anzeigename, mit bekanntem Ziel aus AStates „Name → Ziel“ (das Ziel
     /// entfällt, wenn es dem Namen gleicht).</summary>
-    class function ChoiceText(const ATransition: TAtlasTrackerTransition; const AStates: TArray<string>): string;
-      static;
-    /// <summary>Anzeigenamen der Übergänge von ARules.</summary>
-    class function Captions(const ARules: TAtlasTrackerStateRules): TArray<string>; static;
+    function ChoiceText(const AStates: TArray<string>): string;
+  end;
+
+  /// <summary>Regeln des Zustandsfeldes eines Issues (#1569, #2122). Steuert eine Zustandsmaschine das Feld
+  /// (YouTrack „StateMachineIssueCustomField“), sind ab dem aktuellen Wert nur die Übergänge in Transitions
+  /// erlaubt.</summary>
+  TAtlasTrackerStateRules = record
+    /// <summary>Das Feld steht unter einer Zustandsmaschine.</summary>
+    StateMachine: Boolean;
+    /// <summary>ID des Feldes am Issue ("82-11"), um einen Übergang auszulösen; '' unbekannt.</summary>
+    FieldId: string;
+    /// <summary>Aktueller Wert des Feldes; '' unbekannt.</summary>
+    Current: string;
+    /// <summary>Übergänge ab dem aktuellen Wert.</summary>
+    Transitions: TArray<TAtlasTrackerTransition>;
+    /// <summary>Erster Übergang, der in einen der Werte AValues führt; -1 ohne.</summary>
+    function Into(const AValues: TArray<string>): Integer;
+    /// <summary>Übergang in den ersten Wunschzustand von AWanted, der erreichbar ist; -1 ohne.</summary>
+    function Preferred(const AWanted: TArray<string>): Integer;
+    /// <summary>Der aktuelle Wert ist AState (ohne Groß- und Kleinschreibung).</summary>
+    function IsAt(const AState: string): Boolean;
+    /// <summary>Anzeigenamen der Übergänge.</summary>
+    function Captions: TArray<string>;
     /// <summary>Anzeigenamen der Übergänge mit ", " verbunden; '' ohne.</summary>
-    class function Names(const ARules: TAtlasTrackerStateRules): string; static;
+    function Names: string;
   end;
 
 implementation
@@ -49,16 +69,30 @@ implementation
 uses
   System.SysUtils;
 
-{ TAtlasTrackerTransitions }
+{ TAtlasTrackerTransition }
 
-class function TAtlasTrackerTransitions.Plain(const AText: string): string;
+class function TAtlasTrackerTransition.Create(const AId, AName: string): TAtlasTrackerTransition;
+begin
+  Result.Id := AId;
+  Result.Name := AName;
+end;
+
+function TAtlasTrackerTransition.Caption: string;
+begin
+  Result := Name;
+  if Result = '' then
+  begin
+    Result := Id;
+  end;
+end;
+
+class function TAtlasTrackerTransition.Plain(const AText: string): string;
 begin
   Result := LowerCase(Trim(StringReplace(StringReplace(AText, '-', ' ', [rfReplaceAll]), '_', ' ',
     [rfReplaceAll])));
 end;
 
-class function TAtlasTrackerTransitions.LeadsTo(const ATransition: TAtlasTrackerTransition;
-  const AValues: TArray<string>): Boolean;
+function TAtlasTrackerTransition.LeadsTo(const AValues: TArray<string>): Boolean;
 var
   mValue, mPlain: string;
 begin
@@ -66,37 +100,63 @@ begin
   for mValue in AValues do
   begin
     mPlain := Plain(mValue);
-    if (mPlain <> '') and ((mPlain = Plain(ATransition.Name)) or (mPlain = Plain(ATransition.Id))) then
+    if (mPlain <> '') and ((mPlain = Plain(Name)) or (mPlain = Plain(Id))) then
     begin
       Result := True;
     end;
   end;
 end;
 
-class function TAtlasTrackerTransitions.Into(const ARules: TAtlasTrackerStateRules;
-  const AValues: TArray<string>): Integer;
+function TAtlasTrackerTransition.TargetOf(const AStates: TArray<string>): string;
+var
+  mState: string;
+begin
+  Result := '';
+  for mState in AStates do
+  begin
+    if LeadsTo(TArray<string>.Create(mState)) then
+    begin
+      Exit(Trim(mState));
+    end;
+  end;
+end;
+
+function TAtlasTrackerTransition.ChoiceText(const AStates: TArray<string>): string;
+var
+  mTarget: string;
+begin
+  Result := Caption;
+  mTarget := TargetOf(AStates);
+  if (mTarget <> '') and (Plain(mTarget) <> Plain(Result)) then
+  begin
+    Result := Result + ' → ' + mTarget;
+  end;
+end;
+
+{ TAtlasTrackerStateRules }
+
+function TAtlasTrackerStateRules.Into(const AValues: TArray<string>): Integer;
 var
   mIndex: Integer;
 begin
   Result := -1;
-  for mIndex := High(ARules.Transitions) downto 0 do
+  for mIndex := High(Transitions) downto 0 do
   begin
-    if LeadsTo(ARules.Transitions[mIndex], AValues) then
+    if Transitions[mIndex].LeadsTo(AValues) then
     begin
       Result := mIndex;
     end;
   end;
 end;
 
-class function TAtlasTrackerTransitions.Preferred(const ARules: TAtlasTrackerStateRules;
-  const AWanted: TArray<string>): Integer;
+function TAtlasTrackerStateRules.Preferred(const AWanted: TArray<string>): Integer;
 var
   mWanted: string;
 begin
   Result := -1;
   for mWanted in AWanted do
   begin
-    Result := Into(ARules, TArray<string>.Create(mWanted));
+    Result := Into(TArray<string>.Create(mWanted));
     if Result >= 0 then
     begin
       Exit;
@@ -104,53 +164,25 @@ begin
   end;
 end;
 
-class function TAtlasTrackerTransitions.TargetOf(const ATransition: TAtlasTrackerTransition;
-  const AStates: TArray<string>): string;
-var
-  mState: string;
+function TAtlasTrackerStateRules.IsAt(const AState: string): Boolean;
 begin
-  Result := '';
-  for mState in AStates do
-  begin
-    if LeadsTo(ATransition, TArray<string>.Create(mState)) then
-    begin
-      Exit(Trim(mState));
-    end;
-  end;
+  Result := (Trim(AState) <> '') and SameText(Trim(Current), Trim(AState));
 end;
 
-class function TAtlasTrackerTransitions.IsAt(const ARules: TAtlasTrackerStateRules; const AState: string): Boolean;
-begin
-  Result := (Trim(AState) <> '') and SameText(Trim(ARules.Current), Trim(AState));
-end;
-
-class function TAtlasTrackerTransitions.ChoiceText(const ATransition: TAtlasTrackerTransition;
-  const AStates: TArray<string>): string;
-var
-  mTarget: string;
-begin
-  Result := ATransition.Caption;
-  mTarget := TargetOf(ATransition, AStates);
-  if (mTarget <> '') and (Plain(mTarget) <> Plain(Result)) then
-  begin
-    Result := Result + ' → ' + mTarget;
-  end;
-end;
-
-class function TAtlasTrackerTransitions.Captions(const ARules: TAtlasTrackerStateRules): TArray<string>;
+function TAtlasTrackerStateRules.Captions: TArray<string>;
 var
   mIndex: Integer;
 begin
-  SetLength(Result, Length(ARules.Transitions));
-  for mIndex := 0 to High(ARules.Transitions) do
+  SetLength(Result, Length(Transitions));
+  for mIndex := 0 to High(Transitions) do
   begin
-    Result[mIndex] := ARules.Transitions[mIndex].Caption;
+    Result[mIndex] := Transitions[mIndex].Caption;
   end;
 end;
 
-class function TAtlasTrackerTransitions.Names(const ARules: TAtlasTrackerStateRules): string;
+function TAtlasTrackerStateRules.Names: string;
 begin
-  Result := string.Join(', ', Captions(ARules));
+  Result := string.Join(', ', Captions);
 end;
 
 end.

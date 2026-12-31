@@ -1,10 +1,9 @@
 ﻿/// <summary>Ablage des Inhalts im Bildlauf des Fensters „Atlas-Issue“: Teile untereinander, in einer Fläche oder
 /// Karte.</summary>
 /// <remarks>
-/// Ablage des Inhalts im Bildlauf des Fensters „Atlas-Issue“ (#1264): Teile stehen untereinander in der Reihenfolge,
-/// in der sie angelegt werden, in einer Ablagefläche (TAtlasIssueStack) im Bildlauf oder in einer Karte (Kopf,
-/// Kommentar). Die Fläche legt selbst ab statt über alTop, damit nichts überlappt, wenn Teile ihre Höhe erst beim
-/// Ausrichten aus der Breite rechnen (Fenstergröße, DPI). Grundbausteine:
+/// Teile (#1264) stehen in der Reihenfolge, in der sie angelegt werden, in einer Ablagefläche (TAtlasIssueStack) im
+/// Bildlauf oder in einer Karte (Kopf, Kommentar). Die Fläche legt selbst ab statt über alTop, damit nichts überlappt,
+/// wenn Teile ihre Höhe erst beim Ausrichten aus der Breite rechnen (Fenstergröße, DPI). Grundbausteine:
 /// Abschnittsüberschrift mit Linie, umbrechender Text, gedämpfte Zeile, Verweis in Akzentfarbe, Liste und Knopf.
 /// Klicks gehen an AOnClick, der Tag ist cAtlasIssuePartTag + Ord(TAtlasIssuePart). Clear gibt alles wieder frei.
 /// LockButton und LockLink sperren Knopf bzw. Verweis mit Grund (#2437) an Ort und Stelle: Ihr Klick kann noch laufen.

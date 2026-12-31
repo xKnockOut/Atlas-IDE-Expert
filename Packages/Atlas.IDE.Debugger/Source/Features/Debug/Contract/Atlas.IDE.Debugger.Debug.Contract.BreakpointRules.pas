@@ -1,13 +1,19 @@
 ﻿/// <summary>Regeln abhängiger Haltepunkte und Trefferbedingungen als Datentypen und Logik für das Hosting (#864,
 /// #3093).</summary>
-/// <remarks>Die Entscheidungen rechnet Atlas.IDE.Debugger.Debug.Internals.BreakpointRules; das Hosting erreicht sie
-/// über IAtlasBreakpointRulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// <remarks>Die Entscheidungen rechnet Atlas.IDE.Debugger.Debug.Internals.BreakpointRules, Bestand und Zustand je
+/// Sitzung führt Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession; das Hosting erreicht beides über
+/// IAtlasBreakpointRulesLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic). Zeilen ab 0.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 
 interface
 
 uses
   System.SysUtils;
+
+const
+  /// <summary>So viele Halte darf eine Aufrufer-Bedingung in einer Sitzung übergehen, bis der Hinweis auf die Laufzeit
+  /// kommt.</summary>
+  cAtlasCallerSkipWarn = 1000;
 
 type
   {$SCOPEDENUMS ON}
@@ -44,15 +50,6 @@ type
 
   TAtlasBreakpointRuleList = TArray<TAtlasBreakpointRule>;
 
-  /// <summary>Zustand einer Regel in der laufenden Sitzung.</summary>
-  TAtlasRuleState = record
-    Hits: Integer;
-    /// <summary>Abhängiger Haltepunkt scharf (der auslösende hat gehalten)?</summary>
-    Armed: Boolean;
-    /// <summary>Anfangszustand für ARule: noch nicht ausgelöst, Zähler auf null.</summary>
-    class function Start(const ARule: TAtlasBreakpointRule): TAtlasRuleState; static;
-  end;
-
   /// <summary>Thread des Halts.</summary>
   TAtlasStopThread = record
     Name: string;
@@ -65,30 +62,51 @@ type
     class function Create(const AName: string; AId, AMainId: Cardinal): TAtlasStopThread; static;
   end;
 
+  /// <summary>Gespeicherte Regeln und ihr Zustand in der laufenden Debug-Sitzung.</summary>
+  IAtlasBreakpointRuleSession = interface
+    ['{5AC3725C-692C-437C-B8FF-44CD7B8CCA2D}']
+    /// <summary>Liest die gespeicherten Regeln; ohne lesbare Datei keine.</summary>
+    procedure Load;
+    /// <summary>Schreibt die Regeln; False mit dem Grund in AError.</summary>
+    function Save(out AError: string): Boolean;
+    /// <summary>Alle Regeln (Kopie).</summary>
+    function Rules: TAtlasBreakpointRuleList;
+    /// <summary>Gibt es keine Regel?</summary>
+    function IsEmpty: Boolean;
+    /// <summary>Regel des Haltepunkts an AFileName/ALine; False und leer ohne.</summary>
+    function RuleAt(const AFileName: string; ALine: Integer; out ARule: TAtlasBreakpointRule): Boolean;
+    /// <summary>Hat eine Regel in AFileName einen Aufrufer?</summary>
+    function HasCallers(const AFileName: string): Boolean;
+    /// <summary>Regel setzen bzw. ersetzen (leere Regel entfällt).</summary>
+    procedure Put(const ARule: TAtlasBreakpointRule);
+    /// <summary>Haltepunkt gewandert: Regel und Verweise als Auslöser ziehen mit.</summary>
+    procedure Move(const AFileName: string; AFromLine, AToLine: Integer);
+    /// <summary>Neue Sitzung: Zustände und übergangene Halte beginnen von vorn.</summary>
+    procedure BeginSession;
+    /// <summary>Ende der Sitzung: Zustände vergessen.</summary>
+    procedure EndSession;
+    /// <summary>Anfangszustand der Regel ARule merken; fehlt ihr Auslöser (ATriggerMissing), gilt sie als scharf.
+    /// </summary>
+    procedure StartRule(const ARule: TAtlasBreakpointRule; ATriggerMissing: Boolean);
+    /// <summary>Soll der Haltepunkt der Regel in der IDE eingeschaltet sein?</summary>
+    function ShouldBeEnabled(const ARule: TAtlasBreakpointRule): Boolean;
+    /// <summary>Regeln mit dem Haltepunkt an AFileName/ALine als Auslöser.</summary>
+    function TriggeredBy(const AFileName: string; ALine: Integer): TAtlasBreakpointRuleList;
+    /// <summary>Auslöser hat gehalten: Regel scharf schalten; True, wenn sie vorher unscharf war.</summary>
+    function Arm(const ARule: TAtlasBreakpointRule): Boolean;
+    /// <summary>Entscheidung bei einem Halt; zählt und schaltet im Zustand. ASkipWarn: Dieser Halt ist der
+    /// cAtlasCallerSkipWarn. der Sitzung, den eine Aufrufer-Bedingung übergeht.</summary>
+    function Decide(const ARule: TAtlasBreakpointRule; const AThread: TAtlasStopThread;
+      out ASkipWarn: Boolean): TAtlasRuleDecision;
+  end;
+
   /// <summary>Logik der Haltepunktregeln für das Hosting.</summary>
   IAtlasBreakpointRulesLogic = interface
     ['{A4257B1A-A7ED-4B1D-9EAB-FCD6BE7F064A}']
-    /// <summary>Entscheidung bei einem Halt; zählt und schaltet im Zustand.</summary>
-    function Decide(const ARule: TAtlasBreakpointRule; var AState: TAtlasRuleState;
-      const AThread: TAtlasStopThread): TAtlasRuleDecision;
-    /// <summary>Auslöser hat gehalten: abhängige Regel scharf schalten; True bei einer Änderung.</summary>
-    function Arm(const ARule: TAtlasBreakpointRule; var AState: TAtlasRuleState): Boolean;
-    /// <summary>Soll der Haltepunkt der Regel in der IDE aktiv sein?</summary>
-    function ShouldBeEnabled(const ARule: TAtlasBreakpointRule; const AState: TAtlasRuleState): Boolean;
-    /// <summary>Schlüssel für Datei und Zeile.</summary>
-    function Key(const AFileName: string; ALine: Integer): string;
-    /// <summary>Regeln als JSON-Text zum Speichern, mit Formatnummer.</summary>
-    function ToJson(AValue: TAtlasBreakpointRuleList): string;
-    /// <summary>Regeln lesen; False bei fremdem Format.</summary>
-    function Parse(const AJson: string; out ARules: TAtlasBreakpointRuleList): Boolean;
-    /// <summary>Index der Regel an Datei und Zeile; -1 ohne.</summary>
-    function IndexOf(const ARules: TAtlasBreakpointRuleList; const AFileName: string; ALine: Integer): Integer;
-    /// <summary>Regel setzen bzw. ersetzen (leere Regel entfällt).</summary>
-    procedure Put(var ARules: TAtlasBreakpointRuleList; const ARule: TAtlasBreakpointRule);
+    /// <summary>Regeln mit der Ablage im Ordner AFolder, noch nicht geladen.</summary>
+    function NewSession(const AFolder: string): IAtlasBreakpointRuleSession;
     /// <summary>Hängt ARule an AFileName/ALine als Auslöser?</summary>
     function TriggeredBy(const ARule: TAtlasBreakpointRule; const AFileName: string; ALine: Integer): Boolean;
-    /// <summary>Haltepunkt gewandert: Regeln mitnehmen.</summary>
-    procedure Moved(var ARules: TAtlasBreakpointRuleList; const AFileName: string; AFromLine, AToLine: Integer);
   end;
 
 implementation
@@ -108,14 +126,6 @@ end;
 function TAtlasBreakpointRule.HasTrigger: Boolean;
 begin
   Result := (Depend <> TAtlasDependMode.None) and (TriggerFile <> '');
-end;
-
-{ TAtlasRuleState }
-
-class function TAtlasRuleState.Start(const ARule: TAtlasBreakpointRule): TAtlasRuleState;
-begin
-  Result.Hits := 0;
-  Result.Armed := not ARule.HasTrigger;
 end;
 
 { TAtlasStopThread }

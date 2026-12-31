@@ -3,7 +3,7 @@
 /// welcomePage.openWhenNoProject (#761, Vorgabe an): Beobachter der IDE für
 /// geschlossene Projekte und Projektgruppen. Ist danach kein Projekt mehr offen
 /// (und die IDE wird nicht beendet), öffnet er das Fenster „Atlas-Start“ über
-/// die Steuerung. Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).</remarks>
+/// die Steuerung.</remarks>
 unit Atlas.IDE.Welcome.Shell.ProjectWatch;
 
 interface
@@ -14,7 +14,7 @@ uses
 type
   TAtlasIdeWelcomeProjectWatch = class
   private
-    // Beobachter der IDE; die IDE hält ihn.
+    // Beobachter der IDE; außer der IDE hält ihn nur eine eingereihte Prüfung.
     FNotifier: TObject;
     FIndex: Integer;
     // Prüfung „noch ein Projekt offen?“ ist eingereiht.
@@ -56,10 +56,6 @@ type
     procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
     procedure AfterCompile(Succeeded: Boolean); overload;
   end;
-
-var
-  // Lebt der Beobachter noch? Für Arbeit, die über die Nachrichtenschleife kommt.
-  Instance: TAtlasIdeWelcomeProjectWatch;
 
 function OpenProjectCount: Integer;
 var
@@ -124,7 +120,6 @@ var
   mNotifier: TClosedNotifier;
 begin
   inherited Create;
-  Instance := Self;
   FOnOpenStart := AOnOpenStart;
   FIndex := -1;
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
@@ -140,7 +135,6 @@ destructor TAtlasIdeWelcomeProjectWatch.Destroy;
 var
   mServices: IOTAServices;
 begin
-  Instance := nil;
   if FNotifier <> nil then
   begin
     TClosedNotifier(FNotifier).FOwner := nil;
@@ -157,6 +151,10 @@ begin
 end;
 
 procedure TAtlasIdeWelcomeProjectWatch.Closing;
+var
+  mCheck: TThreadProcedure;
+  mNotifier: TClosedNotifier;
+  mKeep: IInterface;
 begin
   // ofnFileClosing kommt, bevor das Projekt weg ist; eine Gruppe schließt mehrere Projekte nacheinander.
   // Darum einmal danach über die Nachrichtenschleife prüfen.
@@ -165,14 +163,18 @@ begin
     Exit;
   end;
   FQueued := True;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage,
+  // Lebt der Beobachter noch, wenn die Prüfung drankommt? Das weiß sein Gegenüber bei der IDE (FOwner).
+  mNotifier := TClosedNotifier(FNotifier);
+  mKeep := mNotifier;
+  mCheck :=
     procedure
     begin
-      if Instance <> nil then
+      if (mKeep <> nil) and (mNotifier.FOwner <> nil) then
       begin
-        Instance.Check;
+        mNotifier.FOwner.Check;
       end;
-    end);
+    end;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage, mCheck);
 end;
 
 procedure TAtlasIdeWelcomeProjectWatch.Check;

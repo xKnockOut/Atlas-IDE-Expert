@@ -78,8 +78,11 @@ type
     function Vcs(const AFolder: string): IAtlasVersionControl;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
     function Run(const AWork, ADone: TProc): Boolean;
-    /// <summary>Revisionen aus blame ohne Doppelte und ohne nicht übernommene Zeilen, in Reihenfolge.</summary>
-    function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+    /// <summary>Ganze Nachrichten zu den Revisionen aus blame (ALines) der Datei AFileName; leer, wenn AVcs keine
+    /// liefert: Die Randanzeige bleibt dann beim Betreff aus blame. Ruft git bzw. svn auf (nur im Hintergrund).
+    /// </summary>
+    function Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
     /// <summary>Kurzform: Git 7 Zeichen, SVN „r123“.</summary>
     function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
     /// <summary>Erste nicht leere Zeile von AMessage.</summary>

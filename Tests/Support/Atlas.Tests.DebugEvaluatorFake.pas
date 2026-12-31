@@ -28,7 +28,7 @@ type
     FCalls: TStringList;
     FStopped: Boolean;
     FCancels: Integer;
-    FPending: TAtlasDebugValueDone;
+    FPending: TAtlasDebugValueEvent;
     FPendingExpression: string;
     FOnEvaluate: TProc;
   public
@@ -46,7 +46,7 @@ type
     procedure Stop;
     { IAtlasDebugEvaluator }
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
-      const ADone: TAtlasDebugValueDone): TAtlasDebugValue;
+      const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
     procedure Cancel;
     function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
       out AResult: string): Boolean;
@@ -97,7 +97,7 @@ end;
 
 function TAtlasDebugEvaluatorFake.Answer(const AText: string; AOk: Boolean): Boolean;
 var
-  mDone: TAtlasDebugValueDone;
+  mDone: TAtlasDebugValueEvent;
   mValue: TAtlasDebugValue;
 begin
   Result := Assigned(FPending);
@@ -124,7 +124,7 @@ begin
 end;
 
 function TAtlasDebugEvaluatorFake.Evaluate(const AExpression, AFileName: string; ALine: Integer;
-  ASideEffects: Boolean; const ADone: TAtlasDebugValueDone): TAtlasDebugValue;
+  ASideEffects: Boolean; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
 var
   mName, mCall, mText: string;
 begin

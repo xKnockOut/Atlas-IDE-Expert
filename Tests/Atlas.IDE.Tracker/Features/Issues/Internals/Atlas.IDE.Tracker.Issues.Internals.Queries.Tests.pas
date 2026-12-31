@@ -33,6 +33,13 @@ type
     /// <summary>Abnahme: Mit issues.queryPicker aus gilt die erste passende Abfrage.</summary>
     [Test]
     procedure ChooseHonoursPicker;
+    /// <summary>Gefragt wird beim Tracker der gewählten Verbindung in deren Sprache.</summary>
+    [Test]
+    procedure TargetFollowsTheConnection;
+    /// <summary>„(alle)“ nimmt die erste Verbindung; ohne Verbindung oder bei einer fehlenden gibt es kein Ziel.
+    /// </summary>
+    [Test]
+    procedure TargetNeedsAConnection;
     [Test]
     procedure RenameConnectionFollows;
     /// <summary>Abnahme: Wahl und Trefferzahl je Projekt bleiben in der Zusammenfassung (nach Neustart).</summary>
@@ -127,6 +134,14 @@ begin
   Result := TArray<TAtlasSavedQuery>.Create(
     TAtlasSavedQuery.Create('12-1', 'Sprint', 'Sprint: {Aktuell}', 'marie', True),
     TAtlasSavedQuery.Create('12-2', 'Offen', '#Unresolved', 'paul', False));
+end;
+
+/// <summary>Verbindungen „Firma“ (YouTrack, deutsch) und „GitHub“.</summary>
+function TwoConnections: TArray<TAtlasTrackerConnection>;
+begin
+  Result := [TAtlasTrackerConnection.Create('Firma', TAtlasTrackerTarget.cYouTrack, 'https://yt.local'),
+    TAtlasTrackerConnection.Create('GitHub', TAtlasTrackerTarget.cGitHub, 'https://github.com')];
+  Result[0].Language := 'de';
 end;
 
 { TAtlasTrackerQueriesTests }
@@ -228,6 +243,34 @@ begin
   Assert.AreEqual(0, TAtlasTrackerQueries.Choose(mQueries, '', True));
   Assert.AreEqual(-1, TAtlasTrackerQueries.Choose(nil, 'A', True));
   mQueries := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.TargetFollowsTheConnection;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  Assert.IsTrue(TAtlasTrackerQueries.TargetOf(TwoConnections,
+    TAtlasTrackerQuery.Create('A', 'x', 'firma', 'ATL'), mTarget));
+  Assert.AreEqual(TAtlasTrackerTarget.cYouTrack, mTarget.Provider);
+  Assert.AreEqual('https://yt.local', mTarget.Url);
+  Assert.AreEqual('ATL', mTarget.Project);
+  Assert.AreEqual('de', mTarget.Language);
+  Assert.IsTrue(TAtlasTrackerQueries.TargetOf(TwoConnections,
+    TAtlasTrackerQuery.Create('A', 'x', 'GitHub', 'a/b'), mTarget));
+  Assert.AreEqual(TAtlasTrackerTarget.cGitHub, mTarget.Provider);
+end;
+
+procedure TAtlasTrackerQueriesTests.TargetNeedsAConnection;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  Assert.IsTrue(TAtlasTrackerQueries.TargetOf(TwoConnections,
+    TAtlasTrackerQuery.Create('A', 'x', '', ''), mTarget));
+  Assert.AreEqual('https://yt.local', mTarget.Url, '„(alle)“');
+  Assert.IsFalse(TAtlasTrackerQueries.TargetOf(TwoConnections,
+    TAtlasTrackerQuery.Create('A', 'x', 'Alt', ''), mTarget), 'gibt es nicht mehr');
+  Assert.IsFalse(TAtlasTrackerQueries.TargetOf(nil,
+    TAtlasTrackerQuery.Create('A', 'x', '', ''), mTarget), 'keine Verbindung');
 end;
 
 procedure TAtlasTrackerQueriesTests.RenameConnectionFollows;

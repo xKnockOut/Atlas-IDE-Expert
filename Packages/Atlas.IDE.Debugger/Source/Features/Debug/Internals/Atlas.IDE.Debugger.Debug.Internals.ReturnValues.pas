@@ -3,8 +3,8 @@
 /// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) ohne IDE:
 /// - Betroffene Funktionen einer Zeile: aus der Antwort von atlas.server.stepTargets (Aufrufe mit den begin-Zeilen
 ///   ihrer Rümpfe). Je Ziel in eigenem Code (Rückruf) die Routine, deren Anweisungsteil die begin-Zeile enthält, auch
-///   lokale Routinen (TAtlasMethodToggle zählt sie zur umgebenden; die Rümpfe hier zählt ein eigener Durchlauf über
-///   die Blöcke). Nur Funktionen und Operatoren (Kopf mit function bzw. operator), keine Prozeduren, Konstruktoren und
+///   lokale Routinen (TAtlasMethodToggle zählt sie zur umgebenden; einzeln nennt sie TAtlasCodeBlocks.Routines).
+///   Nur Funktionen und Operatoren (Kopf mit function bzw. operator), keine Prozeduren, Konstruktoren und
 ///   Destruktoren. Beobachtet wird das abschließende end des Anweisungsteils, je Datei und Zeile einmal, in
 ///   Aufrufreihenfolge.
 /// - Anzeige: die Ergebnisse eines Schritts am Ende der Aufrufzeile, „→ BerechneNetto = 109,16“, mehrere in der
@@ -21,6 +21,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 type
+  /// <summary>Verlauf und Anzeige der Rückgabewerte; die Klassenfunktionen ermitteln die beobachteten
+  /// Funktionen.</summary>
   TAtlasReturnValues = class(TInterfacedObject, IAtlasReturnValues)
   public const
     /// <summary>So viele Ergebnisse bleiben im Verlauf.</summary>
@@ -52,8 +54,6 @@ type
     function Shown(out AFileName: string; out ALine: Integer): Boolean;
     /// <inheritdoc/>
     function Entries: TArray<TAtlasReturnEntry>;
-    /// <inheritdoc/>
-    function Count: Integer;
     /// <summary>„→ BerechneNetto = 109,16“.</summary>
     class function Note(const AEntry: TAtlasReturnEntry): string; static;
     /// <summary>Zeile im Verlauf: „BerechneNetto = 109,16   Preise.pas 42   14:03:12“ (Zeile ab 1).</summary>
@@ -71,46 +71,9 @@ type
 implementation
 
 uses
-  System.Character,
-  System.Math,
-  System.StrUtils,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.Internals.RunTo;
-
-type
-  /// <summary>Routine einer Implementierung: Kopf und Anweisungsteil (Zeilen ab 0).</summary>
-  TRoutine = record
-    Name: string;
-    IsFunction: Boolean;
-    BeginLine: Integer;
-    EndLine: Integer;
-  end;
-
-  /// <summary>Liest eine Implementierung Zeile für Zeile: Köpfe am Zeilenanfang kommen auf einen Stapel, jeder
-  /// Anweisungsteil auf oberster Ebene (begin bzw. asm bis zum passenden end) schließt den obersten Kopf ab. So
-  /// bekommen lokale Routinen ihren eigenen Anweisungsteil, der der umgebenden kommt zuletzt.</summary>
-  TRoutineScan = record
-    Heads: TArray<TRoutine>;
-    Routines: TArray<TRoutine>;
-    Depth: Integer;
-    Open: Integer;
-    /// <summary>Je offenem Block: Record? Dessen varianter Teil (case … of) öffnet keinen Block.</summary>
-    Records: TArray<Boolean>;
-    procedure Head(const AWords: TArray<string>; const AText: string);
-    procedure Feed(const AWords: TArray<string>; ALine: Integer);
-    procedure Enter(const AWord: string; ALine: Integer);
-    procedure Leave(ALine: Integer);
-  end;
-
-/// <summary>Letzter Teil eines qualifizierten Namens: TOuter.TInner.Run → Run.</summary>
-function ShortName(const AName: string): string;
-var
-  mDot: Integer;
-begin
-  mDot := AName.LastIndexOf('.');
-  Result := AName.Substring(mDot + 1);
-end;
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks;
 
 { TAtlasReturnValues }
 
@@ -198,11 +161,6 @@ begin
   Result := Copy(FEntries);
 end;
 
-function TAtlasReturnValues.Count: Integer;
-begin
-  Result := Length(FEntries);
-end;
-
 class function TAtlasReturnValues.Note(const AEntry: TAtlasReturnEntry): string;
 begin
   Result := '→ ' + AEntry.Name + ' = ' + AEntry.Value;
@@ -215,135 +173,11 @@ begin
     TFormatSettings.Invariant);
 end;
 
-{ TRoutineScan }
-
-/// <summary>Name hinter dem Schlüsselwort AKeyword in AText ohne Klasse und Typparameter: „function TA.Run&lt;T&gt;(“
-/// → Run.</summary>
-function NameAfter(const AText, AKeyword: string): string;
-var
-  mIndex: Integer;
-begin
-  Result := '';
-  mIndex := Pos(AKeyword, LowerCase(AText));
-  if mIndex = 0 then
-  begin
-    Exit;
-  end;
-  Inc(mIndex, Length(AKeyword));
-  while (mIndex <= Length(AText)) and (AText[mIndex] = ' ') do
-  begin
-    Inc(mIndex);
-  end;
-  while (mIndex <= Length(AText)) and (AText[mIndex].IsLetterOrDigit or CharInSet(AText[mIndex], ['_', '.'])) do
-  begin
-    Result := Result + AText[mIndex];
-    Inc(mIndex);
-  end;
-  Result := ShortName(Result);
-end;
-
-procedure TRoutineScan.Head(const AWords: TArray<string>; const AText: string);
-var
-  mFirst: Integer;
-  mRoutine: TRoutine;
-begin
-  // Nur ein Kopf am Zeilenanfang: „TF = function: Integer“ und „F: procedure“ sind Typen.
-  mFirst := 0;
-  if (Length(AWords) > 1) and (AWords[0] = 'class') then
-  begin
-    mFirst := 1;
-  end;
-  if (Depth > 0) or (Length(AWords) = 0) or
-    not MatchStr(AWords[mFirst], ['function', 'procedure', 'constructor', 'destructor', 'operator']) then
-  begin
-    Exit;
-  end;
-  mRoutine := Default(TRoutine);
-  mRoutine.Name := NameAfter(AText, AWords[mFirst]);
-  mRoutine.IsFunction := MatchStr(AWords[mFirst], ['function', 'operator']);
-  mRoutine.BeginLine := -1;
-  mRoutine.EndLine := -1;
-  SetLength(Heads, Length(Heads) + 1);
-  Heads[High(Heads)] := mRoutine;
-end;
-
-procedure TRoutineScan.Feed(const AWords: TArray<string>; ALine: Integer);
-var
-  mWord: string;
-begin
-  for mWord in AWords do
-  begin
-    if MatchStr(mWord, ['begin', 'asm', 'try', 'record']) or ((mWord = 'case') and
-      not ((Depth > 0) and Records[Depth - 1])) then
-    begin
-      Enter(mWord, ALine);
-    end
-    else if (mWord = 'end') and (Depth > 0) then
-    begin
-      Leave(ALine);
-    end;
-  end;
-end;
-
-procedure TRoutineScan.Enter(const AWord: string; ALine: Integer);
-begin
-  if (Depth = 0) and ((AWord = 'begin') or (AWord = 'asm')) then
-  begin
-    Open := ALine;
-  end;
-  Inc(Depth);
-  SetLength(Records, Depth);
-  Records[Depth - 1] := AWord = 'record';
-end;
-
-procedure TRoutineScan.Leave(ALine: Integer);
-var
-  mRoutine: TRoutine;
-begin
-  Dec(Depth);
-  SetLength(Records, Depth);
-  if (Depth > 0) or (Open < 0) or (Length(Heads) = 0) then
-  begin
-    Exit;
-  end;
-  // Anweisungsteil zu Ende: gehört zum obersten Kopf.
-  mRoutine := Heads[High(Heads)];
-  SetLength(Heads, Length(Heads) - 1);
-  mRoutine.BeginLine := Open;
-  mRoutine.EndLine := ALine;
-  SetLength(Routines, Length(Routines) + 1);
-  Routines[High(Routines)] := mRoutine;
-  Open := -1;
-end;
-
-/// <summary>Routinen der Implementierung APlace (samt lokalen) in den Zeilen ALines.</summary>
-function RoutinesOf(const ALines: TArray<string>; const APlace: TAtlasMethodPlace): TArray<TRoutine>;
-var
-  mWords: TArray<TArray<string>>;
-  mScan: TRoutineScan;
-  mIndex: Integer;
-begin
-  mScan := Default(TRoutineScan);
-  mScan.Open := -1;
-  mWords := TAtlasRunTo.CodeWords(ALines, APlace.FirstLine, Min(APlace.LastLine, High(ALines)));
-  for mIndex := 0 to High(mWords) do
-  begin
-    mScan.Head(mWords[mIndex], ALines[APlace.FirstLine + mIndex]);
-    mScan.Feed(mWords[mIndex], APlace.FirstLine + mIndex);
-  end;
-  Result := mScan.Routines;
-  // Der umgebende Kopf: Name aus der Implementierung (mit Klasse aufgelöst).
-  if Length(Result) > 0 then
-  begin
-    Result[High(Result)].Name := ShortName(APlace.Name);
-  end;
-end;
-
 class function TAtlasReturnValues.FunctionAt(const AText, AFileName: string; ALine: Integer;
   out AWatch: TAtlasReturnWatch): Boolean;
 var
   mPlace: TAtlasMethodPlace;
-  mRoutine: TRoutine;
+  mRoutine: TAtlasCodeRoutine;
 begin
   AWatch := Default(TAtlasReturnWatch);
   AWatch.EndLine := -1;
@@ -352,7 +186,7 @@ begin
   begin
     Exit;
   end;
-  for mRoutine in RoutinesOf(AText.Split([#13#10, #10]), mPlace) do
+  for mRoutine in TAtlasCodeBlocks.Routines(AText.Split([#13#10, #10]), mPlace) do
   begin
     if (ALine >= mRoutine.BeginLine) and (ALine <= mRoutine.EndLine) then
     begin

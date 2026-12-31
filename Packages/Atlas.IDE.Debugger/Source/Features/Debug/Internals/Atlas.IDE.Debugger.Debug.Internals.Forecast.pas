@@ -97,7 +97,7 @@ type
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
     /// <inheritdoc/>
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
-    /// <inheritdoc/>
+    /// <summary>Index des Zweigs, der drankommt, oder cUnknown bzw. cNone.</summary>
     function Taken(ABlock: Integer): Integer;
     /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasForecastTexts): string;

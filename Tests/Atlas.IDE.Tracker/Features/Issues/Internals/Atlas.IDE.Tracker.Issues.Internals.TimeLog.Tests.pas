@@ -88,18 +88,6 @@ type
 
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
-  TAtlasTimeRoundingTests = class
-  public
-    [Test]
-    procedure MinutesRoundToStep;
-    [Test]
-    procedure ClockAndPresentation;
-    [Test]
-    procedure ParseDuration;
-  end;
-
-  [TestFixture]
-  [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerTimeWriterTests = class
   public
     [Test]
@@ -530,62 +518,6 @@ begin
   end;
   Assert.IsFalse(FileExists(mPath), 'nichts geschrieben');
   Assert.IsTrue(TAtlasTimeFile.Read(mPath, mLog), 'nach dem Freigeben wieder lesbar');
-end;
-
-{ TAtlasTimeRoundingTests }
-
-procedure TAtlasTimeRoundingTests.MinutesRoundToStep;
-begin
-  Assert.AreEqual(0, TAtlasTimeRounding.Minutes(0, 5));
-  Assert.AreEqual(5, TAtlasTimeRounding.Minutes(1, 5), 'mindestens ein Schritt');
-  Assert.AreEqual(5, TAtlasTimeRounding.Minutes(7 * 60, 5));
-  Assert.AreEqual(10, TAtlasTimeRounding.Minutes(7 * 60 + 30, 5), 'halb wird aufgerundet');
-  Assert.AreEqual(85, TAtlasTimeRounding.Minutes(87 * 60, 5));
-  Assert.AreEqual(90, TAtlasTimeRounding.Minutes(88 * 60, 5));
-  Assert.AreEqual(87, TAtlasTimeRounding.Minutes(87 * 60 + 10, 1));
-  Assert.AreEqual(45, TAtlasTimeRounding.Minutes(50 * 60, 15), '50 min auf 15 Minuten');
-end;
-
-procedure TAtlasTimeRoundingTests.ClockAndPresentation;
-begin
-  Assert.AreEqual('1:25', TAtlasTimeRounding.ClockText(85 * 60 + 59));
-  Assert.AreEqual('0:00', TAtlasTimeRounding.ClockText(59));
-  Assert.AreEqual('12:05', TAtlasTimeRounding.ClockText(12 * 3600 + 5 * 60));
-  Assert.AreEqual('1h 25m', TAtlasTimeRounding.Presentation(85));
-  Assert.AreEqual('45m', TAtlasTimeRounding.Presentation(45));
-  Assert.AreEqual('2h', TAtlasTimeRounding.Presentation(120));
-  Assert.AreEqual('', TAtlasTimeRounding.Presentation(0));
-end;
-
-procedure TAtlasTimeRoundingTests.ParseDuration;
-var
-  mMinutes: Integer;
-begin
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('1:25', mMinutes));
-  Assert.AreEqual(85, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('85', mMinutes));
-  Assert.AreEqual(85, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('85 min', mMinutes));
-  Assert.AreEqual(85, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('1 h 25 min', mMinutes));
-  Assert.AreEqual(85, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('1h 25m', mMinutes));
-  Assert.AreEqual(85, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('1,5 h', mMinutes));
-  Assert.AreEqual(90, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('2 Std', mMinutes));
-  Assert.AreEqual(120, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('2 hours 30 minutes', mMinutes), 'englische Einheiten');
-  Assert.AreEqual(150, mMinutes);
-  Assert.IsTrue(TAtlasTimeRounding.ParseDuration('1 hour', mMinutes));
-  Assert.AreEqual(60, mMinutes);
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('', mMinutes));
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('0', mMinutes));
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('1:75', mMinutes));
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('viel', mMinutes));
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('3 Tage', mMinutes));
-  Assert.IsFalse(TAtlasTimeRounding.ParseDuration('999 h', mMinutes), 'über eine Woche');
-  Assert.AreEqual(0, mMinutes);
 end;
 
 { TAtlasTrackerTimeWriterTests }

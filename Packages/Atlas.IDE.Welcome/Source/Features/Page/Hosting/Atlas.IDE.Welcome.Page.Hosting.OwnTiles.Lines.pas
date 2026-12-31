@@ -2,8 +2,7 @@
 /// <remarks>
 /// Was eine eigene Kachel (#3807) in welchem Zustand sagt, ohne VCL: Die Ansichten
 /// (Atlas.IDE.Welcome.Page.Hosting.OwnTiles.*) zeichnen nur, was hier herauskommt. Farben stehen hier als Bedeutung
-/// (TAtlasOwnTileTone), die Ansicht nimmt dafür die Farben des IDE-Themas. Aufbau und Wortlaut nach den
-/// freigegebenen Bildern.</remarks>
+/// (TAtlasOwnTileTone), die Ansicht nimmt dafür die Farben des IDE-Themas.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines;
 
 interface

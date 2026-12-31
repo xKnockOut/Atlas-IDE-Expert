@@ -15,7 +15,7 @@ unit Editing.Internals.DeclarationCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Deklarationsbefehle über ARegister ein.</summary>
 procedure RegisterDeclarationCommands(const ARegister: TSlashRegister);

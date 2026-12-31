@@ -71,7 +71,8 @@ type
     procedure UpdateAttach(const AKey: string);
     /// <summary>Feld „Anhängen“ entfernen.</summary>
     procedure RemoveAttach;
-    /// <summary>Takt: mit Präfix den Commit-Dialog füllen, seltener auch das Statusfeld nachziehen.</summary>
+    /// <summary>Takt: den Commit-Dialog füllen (nur mit issues.commitPattern), seltener auch das Statusfeld
+    /// nachziehen.</summary>
     procedure WatchTick;
     /// <summary>Präfix für den Commit-Dialog: zum aktiven Projekt der IDE wie der Vorschlag der Versionsverwaltung
     /// (#2587), damit beide dasselbe Issue nennen; hat es keines, das der Kachel.</summary>
@@ -330,8 +331,9 @@ begin
     Exit;
   end;
   Inc(FTicks);
-  // Ohne Präfix gibt es keinen Commit-Dialog zu füllen: Nur der seltene Statustakt läuft.
-  if (FPrefix = '') and (FTicks mod cStatusTicks <> 0) then
+  // Ohne Muster gibt es kein Präfix: Nur der seltene Statustakt läuft. FPrefix entscheidet das nicht, denn es gehört
+  // zum Projekt der Kachel; das aktive Projekt der IDE kann ein eigenes Issue haben (#4595).
+  if (FServices.Options.CommitPattern = '') and (FTicks mod cStatusTicks <> 0) then
   begin
     Exit;
   end;
@@ -363,7 +365,7 @@ procedure TAtlasIdeIssuesStatus.FillCommitDialog;
 var
   mEdit: TFunc<string, string>;
 begin
-  if FPrefix = '' then
+  if FServices.Options.CommitPattern = '' then
   begin
     Exit;
   end;
