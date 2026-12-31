@@ -1257,6 +1257,13 @@ Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.Tests
 Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints.Tests
 Atlas.IDE.Debugger.Debug.Internals.RunTo.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantControl.Tests
+Atlas.IDE.Debugger.Debug.Internals.AssistantTexts.Tests
+Atlas.IDE.Debugger.Debug.Adapters.AssistantControl.Tests
+Atlas.IDE.Debugger.Debug.Adapters.StopSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ReportSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ValueSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ValueDetails.Tests
+Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
@@ -2079,6 +2086,7 @@ Atlas.IDE.Editor.Wheel.Hosting.Settings.Tests
 Atlas.IDE.Editor.Wheel.Internals.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Internals.Steps.Tests
 Atlas.IDE.Editor.Templates.Internals.Expressions.Tests
+Atlas.IDE.Editor.Templates.Adapters.Scripts.Tests
 Atlas.IDE.Editor.Templates.Hosting.Settings.Tests
 Atlas.IDE.Editor.Typing.Providers.IndentUndo.Tests
 Atlas.IDE.Editor.Typing.Internals.PasteAs.Tests
@@ -3124,6 +3132,8 @@ Atlas.IDE.Build.Tasks.Internals.Shortcuts.Tests
 Atlas.IDE.Build.Tasks.Internals.TrustQueue.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
 Atlas.IDE.Editor.Completion.Providers.Server.Tests
+Atlas.IDE.Editor.Completion.Adapters.Editor.Tests
+Atlas.IDE.Editor.Completion.Adapters.Expression.Tests
 Atlas.IDE.Editor.Signature.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Editor.Structure.Hosting.Settings.Tests

@@ -5,7 +5,7 @@
 ///     (Tracker-Modul) mit Klasse, Meldung und eigenen Rahmen. Die Antwort
 ///     kommt aus dem Zwischenspeicher des Trackers oder später: Der Tracker
 ///     sucht im Hintergrund und meldet das Ende über IAtlasKnownErrorsView
-///     (Atlas.IDE.Debugger.Debug.Hosting.KnownErrorsViewAdapter, über den Scope des Debuggers
+///     (Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView, über den Scope des Debuggers
 ///     bereitgestellt); dann fragt Atlas für den gezeigten Halt erneut (Changed).
 ///   - Die Treffer gehen über TAtlasIdeDebugExceptionBar.Known in die
 ///     Exception-Leiste, ihre Knöpfe kommen über SetKnownHandler zurück und

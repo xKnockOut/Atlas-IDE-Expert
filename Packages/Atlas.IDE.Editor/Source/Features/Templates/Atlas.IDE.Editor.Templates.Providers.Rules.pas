@@ -2,8 +2,7 @@
 /// bereit.</summary>
 /// <remarks>
 /// Ausdrücke (Atlas.IDE.Editor.Templates.Internals.Expressions), Abfrage beim Server (.Answer) und mitgelieferte
-/// Vorlagen (.Builtins). Die Composition reicht sie beim Anmelden an
-/// Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
+/// Vorlagen (.Builtins). Die Composition reicht sie beim Anmelden an Adapters und Hosting des Features.</remarks>
 unit Atlas.IDE.Editor.Templates.Providers.Rules;
 
 interface

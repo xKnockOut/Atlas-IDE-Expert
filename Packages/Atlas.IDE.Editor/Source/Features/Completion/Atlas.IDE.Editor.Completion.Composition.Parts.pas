@@ -3,12 +3,16 @@
 /// <remarks>
 /// Setzt die Vervollständigung zusammen (#410): die Logik hinter den Verträgen des Features (Sammlung der Quellen,
 /// Ablauf der Liste, Platzhalter-Modus) für das Hosting, dazu die Vervollständigung einer Editor-Sitzung für die
-/// Editor-Features. Aufgerufen aus der Komposition des Moduls.</remarks>
+/// Editor-Features und die Adapters, die sie dem CodeInsight-Manager, den Vorlagen und den Eingabefeldern außerhalb
+/// des Editors anbieten. Aufgerufen aus der Komposition des Moduls.</remarks>
 unit Atlas.IDE.Editor.Completion.Composition.Parts;
 
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.CodeInsight,
+  Atlas.IDE.Base.Foundation.Snippets,
+  Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Editor.Completion.Hosting.Feature;
@@ -23,6 +27,14 @@ type
     /// <summary>Vervollständigung einer Editor-Sitzung mit AParts.</summary>
     class function FeatureFactory(const AParts: TAtlasCompletionFeatureParts): TAtlasCompletionFeatureFactory;
       static;
+    /// <summary>AFeature für den CodeInsight-Manager.</summary>
+    class function EditorCompletion(const AFeature: IAtlasCompletionFeature): IAtlasEditorCompletion; static;
+    /// <summary>AFeature zum Einsetzen von Vorlagen.</summary>
+    class function SnippetEditing(const AFeature: IAtlasCompletionFeature): IAtlasSnippetEditing; static;
+    /// <summary>Vervollständigung für Eingabefelder außerhalb des Editors über die Quelle aus
+    /// ANewProvider.</summary>
+    class function ExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory):
+      IAtlasExpressionCompletion; static;
   end;
 
 implementation
@@ -32,7 +44,10 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Editor.Completion.Providers.Composite,
   Atlas.IDE.Editor.Completion.Providers.Placeholders,
-  Atlas.IDE.Editor.Completion.Providers.Controller;
+  Atlas.IDE.Editor.Completion.Providers.Controller,
+  Atlas.IDE.Editor.Completion.Adapters.Editor,
+  Atlas.IDE.Editor.Completion.Adapters.Expression,
+  Atlas.IDE.Editor.Completion.Hosting.ExpressionPopup;
 
 class procedure TAtlasCompletionParts.AddTo(var ASources: TAtlasCompletionSources);
 begin
@@ -71,6 +86,30 @@ begin
     begin
       Result := TAtlasCompletionFeature.Create(mParts, AOpenSignature);
     end;
+end;
+
+class function TAtlasCompletionParts.EditorCompletion(
+  const AFeature: IAtlasCompletionFeature): IAtlasEditorCompletion;
+begin
+  Result := TAtlasEditorCompletionAdapter.Create(AFeature);
+end;
+
+class function TAtlasCompletionParts.SnippetEditing(const AFeature: IAtlasCompletionFeature): IAtlasSnippetEditing;
+begin
+  Result := TAtlasSnippetEditingAdapter.Create(AFeature);
+end;
+
+class function TAtlasCompletionParts.ExpressionCompletion(
+  const ANewProvider: TAtlasExpressionProviderFactory): IAtlasExpressionCompletion;
+var
+  mNewPopup: TAtlasExpressionPopupFactory;
+begin
+  mNewPopup :=
+    function: IAtlasExpressionPopup
+    begin
+      Result := TAtlasExpressionPopup.Create;
+    end;
+  Result := TAtlasExpressionCompletionAdapter.Create(ANewProvider, mNewPopup, ControllerFactory());
 end;
 
 end.

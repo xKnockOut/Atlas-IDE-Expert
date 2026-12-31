@@ -4,7 +4,7 @@
 /// Parameter-Hint der Editor-Features (TAtlasEditorFeatureSet) als Quelle für den CodeInsight-Manager
 /// (Atlas.IDE.Base.Foundation.CodeInsight) und das Ende der Sitzung an die Features (IAtlasCodeInsightSessionClient).
 /// Composition.Sources meldet beides an, die Anbindungen nehmen das vor ihrem Abbau zurück. Die Vervollständigung
-/// stellt ihre Schnittstellen selbst bereit (Atlas.IDE.Editor.Completion.Hosting.Feature). Nur im Hauptthread.
+/// bieten die Adapters ihres Features an (Atlas.IDE.Editor.Completion.Adapters.Editor). Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Editor.Adapters.Sources;
 
