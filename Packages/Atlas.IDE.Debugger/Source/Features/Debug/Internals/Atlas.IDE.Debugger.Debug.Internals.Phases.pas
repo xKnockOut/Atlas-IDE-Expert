@@ -71,6 +71,13 @@ type
     CatchUp: Boolean;
   end;
 
+  /// <summary>Vorgemerkter Halt, den der nächste Tick meldet.</summary>
+  TAtlasDebugPendingStop = record
+    Stop: TAtlasDebugStop;
+    /// <summary>StopCount beim Vormerken.</summary>
+    Count: Integer;
+  end;
+
   TAtlasDebugPhases = class(TInterfacedObject, IAtlasDebugPhases)
   private type
     TNamedFilter = record
@@ -84,10 +91,8 @@ type
     FProcesses: Integer;
     FStopped: Boolean;
     FInternal: TAtlasDebugInternalRuns;
-    FStopCount: Integer;
-    FSessionNumber: Integer;
-    FPendingStop: TAtlasDebugStop;
-    FPendingCount: Integer;
+    FStop: TAtlasDebugStopId;
+    FPending: TAtlasDebugPendingStop;
     FRunTime: TAtlasDebugRunTime;
     /// <inheritdoc/>
     function GetClock: TAtlasDebugClock;
@@ -200,7 +205,7 @@ end;
 procedure TAtlasDebugPhases.Attach;
 begin
   // Solange kein Notifier angemeldet war, kann eine Sitzung begonnen haben.
-  Inc(FSessionNumber);
+  Inc(FStop.Session);
   FProcesses := FTarget.ProcessCount;
   FStopped := IsStop(FTarget.CurrentState);
   FRunTime.Reset;
@@ -297,9 +302,9 @@ begin
   begin
     Exit;
   end;
-  Inc(FSessionNumber);
+  Inc(FStop.Session);
   FStopped := False;
-  FStopCount := 0;
+  FStop.Stop := 0;
   FRunTime.Reset;
   FRunTime.Run;
   Notify(
@@ -358,10 +363,10 @@ end;
 procedure TAtlasDebugPhases.Halted(AState: TAtlasDebugProcessState);
 begin
   FStopped := True;
-  Inc(FStopCount);
+  Inc(FStop.Stop);
   // Erst nach der Benachrichtigung des Debuggers melden: Dort darf weder ausgewertet noch fortgesetzt werden.
-  FPendingStop := StopOf(AState);
-  FPendingCount := FStopCount;
+  FPending.Stop := StopOf(AState);
+  FPending.Count := FStop.Stop;
   FTarget.RequestTick;
 end;
 
@@ -413,11 +418,11 @@ var
   mStop: TAtlasDebugStop;
 begin
   // Weitergelaufen oder schon ein neuer Halt (der meldet sich selbst): dieser entfällt.
-  if not FStopped or (FPendingCount <> FStopCount) or not FTarget.HasStoppedThread then
+  if not FStopped or (FPending.Count <> FStop.Stop) or not FTarget.HasStoppedThread then
   begin
     Exit;
   end;
-  mStop := FPendingStop;
+  mStop := FPending.Stop;
   if Filtered(mStop) then
   begin
     Exit;
@@ -473,12 +478,12 @@ end;
 
 function TAtlasDebugPhases.StopCount: Integer;
 begin
-  Result := FStopCount;
+  Result := FStop.Stop;
 end;
 
 function TAtlasDebugPhases.SessionNumber: Integer;
 begin
-  Result := FSessionNumber;
+  Result := FStop.Session;
 end;
 
 function TAtlasDebugPhases.RunTimeBeforeStop: Int64;

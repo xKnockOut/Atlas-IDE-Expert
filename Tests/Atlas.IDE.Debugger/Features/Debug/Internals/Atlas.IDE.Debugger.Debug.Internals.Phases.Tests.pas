@@ -78,6 +78,8 @@ type
     [Test]
     procedure SessionNumberChangesPerSession;
     [Test]
+    procedure FirstStopsOfTwoSessionsDiffer;
+    [Test]
     procedure RunTimeCountsOnlyRunning;
     [Test]
     procedure FilteredStopKeepsCounting;
@@ -90,7 +92,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Session;
 
 type
   /// <summary>Zuhörer, dessen DebugStopped scheitert.</summary>
@@ -537,6 +540,28 @@ begin
   mFirst := FPhases.SessionNumber;
   FPhases.Attach;
   Assert.AreNotEqual(mFirst, FPhases.SessionNumber, 'Notifier neu angemeldet: Sitzungen können fehlen');
+end;
+
+procedure TAtlasDebugPhasesTests.FirstStopsOfTwoSessionsDiffer;
+var
+  mException, mNow: TAtlasDebugStopId;
+begin
+  // Sitzung A hält zuerst wegen einer Exception, Sitzung B zuerst an einem Haltepunkt: beide Halt Nummer 1.
+  mException := Default(TAtlasDebugStopId);
+  Assert.IsFalse(mException.Same(mException), 'noch kein Halt gemerkt');
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Exception, 7);
+  FTarget.Tick;
+  mException := TAtlasDebugStopId.Create(FPhases.SessionNumber, FPhases.StopCount);
+  mNow := TAtlasDebugStopId.Create(FPhases.SessionNumber, FPhases.StopCount);
+  Assert.IsTrue(mException.Same(mNow), 'derselbe Halt');
+  FTarget.Terminate;
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  mNow := TAtlasDebugStopId.Create(FPhases.SessionNumber, FPhases.StopCount);
+  Assert.AreEqual(mException.Stop, mNow.Stop, 'gleiche Nummer');
+  Assert.IsFalse(mException.Same(mNow), 'andere Sitzung');
 end;
 
 procedure TAtlasDebugPhasesTests.RunTimeCountsOnlyRunning;

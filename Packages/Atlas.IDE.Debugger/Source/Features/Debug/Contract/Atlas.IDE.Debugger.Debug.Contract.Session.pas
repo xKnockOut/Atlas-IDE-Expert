@@ -16,6 +16,19 @@ type
   /// <summary>Uhr für die Laufzeit in Mikrosekunden (monoton).</summary>
   TAtlasDebugClock = reference to function: Int64;
 
+  /// <summary>Kennung eines Halts über Sitzungen hinweg: Die Nummer des Halts beginnt je Sitzung neu (#4573).
+  /// </summary>
+  TAtlasDebugStopId = record
+    /// <summary>IAtlasDebugPhases.SessionNumber; 0 = keiner.</summary>
+    Session: Integer;
+    /// <summary>IAtlasDebugPhases.StopCount.</summary>
+    Stop: Integer;
+    /// <summary>Halt AStop der Sitzung ASession.</summary>
+    class function Create(ASession, AStop: Integer): TAtlasDebugStopId; static;
+    /// <summary>Derselbe Halt derselben Sitzung? Ohne Sitzung nie.</summary>
+    function Same(const AOther: TAtlasDebugStopId): Boolean;
+  end;
+
   /// <summary>Phasen einer Debug-Sitzung: Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer.</summary>
   IAtlasDebugPhases = interface
     ['{5C0E7B2D-93A1-4F6E-B8D4-21E6A0F37C95}']
@@ -83,5 +96,18 @@ type
   end;
 
 implementation
+
+{ TAtlasDebugStopId }
+
+class function TAtlasDebugStopId.Create(ASession, AStop: Integer): TAtlasDebugStopId;
+begin
+  Result.Session := ASession;
+  Result.Stop := AStop;
+end;
+
+function TAtlasDebugStopId.Same(const AOther: TAtlasDebugStopId): Boolean;
+begin
+  Result := (Session > 0) and (Session = AOther.Session) and (Stop = AOther.Stop);
+end;
 
 end.
