@@ -67,17 +67,14 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.Plugin.Completion.Ranking;
 
 const
   /// <summary>Höchstwert für completion.listWidth.</summary>
   cMaxListWidth = 720;
   /// <summary>Mindestwert für completion.panelWidth.</summary>
   cMinPanelWidth = 220;
-  /// <summary>Wie TAtlasListModes.cModeNames bzw. ScopeNames (#497); Hosting darf den Root nicht einbinden, der
-  /// Test prüft Gleichheit.</summary>
-  cCompletionListModeNames: array[0..2] of string = ('filter', 'all', 'rest');
-  cCompletionListScopeNames: array[0..1] of string = ('members', 'everywhere');
 
 { TAtlasCompletionListSettings }
 
@@ -108,8 +105,8 @@ begin
     AValues.ListWidth := EnsureRange(AValues.ListWidth, cMinListWidth, cMaxListWidth);
   end;
   AValues.PanelWidth := EnsureRange(AValues.PanelWidth, cMinPanelWidth, cMaxPanelWidth);
-  AValues.CompletionListMode := Choice(AValues.CompletionListMode, cCompletionListModeNames);
-  AValues.CompletionListScope := Choice(AValues.CompletionListScope, cCompletionListScopeNames);
+  AValues.CompletionListMode := Choice(AValues.CompletionListMode, TAtlasListModes.cModeNames);
+  AValues.CompletionListScope := Choice(AValues.CompletionListScope, TAtlasListModes.cScopeNames);
   AValues.OpenDelayMs := EnsureRange(AValues.OpenDelayMs, 0, cMaxOpenDelay);
 end;
 

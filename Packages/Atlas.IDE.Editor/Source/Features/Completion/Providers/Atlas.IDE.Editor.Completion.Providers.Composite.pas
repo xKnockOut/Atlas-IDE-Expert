@@ -11,8 +11,8 @@
 /// sie oder ist sie abgeschaltet, gilt ihr Teil als fertig; die übrigen Quellen
 /// liefern weiter. Nach 3 Fehlern in 5 Minuten fällt nur diese Quelle aus.
 /// Eine Zeitüberschreitung ist kein Fehler: Sie zählt nicht zur Sicherung,
-/// sondern steht als „langsam“ im Protokoll (ReportProviderSlow). Früher
-/// schaltete ein beschäftigter Rechner so nach drei langsamen Anfragen die
+/// sondern steht als „langsam“ im Protokoll (ReportProviderSlow). Sonst
+/// schaltete ein beschäftigter Rechner nach drei langsamen Anfragen die
 /// Quelle ab. Damit eine Quelle, die länger braucht, nicht bei jedem Tastendruck
 /// einen weiteren Arbeiter belegt, wird sie übersprungen, solange ihr voriger
 /// Aufruf noch läuft. Jeder Eintrag merkt sich das Package, in dem der Code der
@@ -29,6 +29,7 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -123,7 +124,9 @@ type
     destructor Destroy; override;
     /// <summary>Quelle anmelden; ihr Name (IAtlasNamedProvider) gilt für die Sicherung je Quelle.</summary>
     procedure Add(const AProvider: IAtlasCompletionProvider);
-    /// <summary>Zeitlimit je Quelle im aufrufenden Thread; -1 (Standard) = TAtlasTimeLimit.LimitMs.</summary>
+    /// <summary>Zeitlimit je Quelle im aufrufenden Thread (für Tests); -1 (Standard) = TAtlasTimeLimit.LimitMs.
+    /// </summary>
+    [TestSeam]
     property TimeLimitMs: Integer read FTimeLimitMs write FTimeLimitMs;
     { IAtlasCompletionProvider }
     /// <inheritdoc/>
