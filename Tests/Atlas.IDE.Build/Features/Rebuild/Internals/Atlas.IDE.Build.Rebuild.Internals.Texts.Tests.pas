@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests;
+﻿unit Atlas.IDE.Build.Rebuild.Internals.Texts.Tests;
 
 // Texte: Sauberer Neubau (#569). Jede Id in beiden Sprachen, gleiche Platzhalter; die Sprache folgt Base.
 
@@ -23,7 +23,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Build.Rebuild.Hosting.Texts;
+  Atlas.IDE.Build.Rebuild.Internals.Texts;
 
 { TAtlasRebuildTextsTests }
 

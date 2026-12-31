@@ -2,7 +2,7 @@
 /// <remarks>
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
 /// keine eigene Meldung.</remarks>
-unit Atlas.IDE.Build.Rebuild.Hosting.Texts;
+unit Atlas.IDE.Build.Rebuild.Internals.Texts;
 
 interface
 

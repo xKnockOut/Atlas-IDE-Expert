@@ -28,7 +28,6 @@ Atlas.IDE.Build.OpenBuild.Hosting.Service TAtlasIdeOpenBuild.Tick 12
 Atlas.IDE.Build.PathEditor.Hosting.Dialog TAtlasPathEditorDialog.Perform 11
 Atlas.IDE.Build.ProjectOptions.Hosting.Actions TAtlasProjectOptionActions.Available 11
 Atlas.IDE.Build.ProjectOptions.Hosting.Values TAtlasProjectOptionValues.Normalize 11
-Atlas.IDE.Build.Rebuild.Hosting.Service TAtlasRebuildService.CancelCompile 13
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps TAtlasBuildPipelineSteps.Gate 11
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation TAtlasIdeDebugAccessViolation.RunAction 12
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView TAtlasAvTexts.CheckLine 11

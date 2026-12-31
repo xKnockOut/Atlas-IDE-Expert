@@ -2096,8 +2096,10 @@ Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
 Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests
-Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
-Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
+Atlas.IDE.Build.Rebuild.Internals.Texts.Tests
+Atlas.IDE.Build.Rebuild.Internals.Advice.Tests
+Atlas.IDE.Build.Rebuild.Adapters.Participant.Tests
+Atlas.IDE.Build.Rebuild.Providers.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
 Atlas.Plugin.Build.Events.Tests
