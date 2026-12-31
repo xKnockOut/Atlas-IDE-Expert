@@ -6,7 +6,9 @@
 /// %LOCALAPPDATA%\Atlas\debug-variables-watches.json, gelesen beim ersten
 /// Zugriff. Ist die Datei gesperrt, beginnt Atlas leer und überschreibt sie
 /// nicht. Projekt wie im Fenster „Auswerten“: beim Debuggen das gestartete,
-/// sonst das aktive. Nur im Hauptthread verwenden.</remarks>
+/// sonst das aktive (SwitchProject). Lesen und Ändern nennen ihr Projekt selbst:
+/// Es ist das angezeigte, auch wenn inzwischen ein anderes aktiv ist (#4573).
+/// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
 
 interface
@@ -39,12 +41,12 @@ type
     function SwitchProject(out AProject: string): Boolean;
     /// <summary>Überwachte Ausdrücke von AProject in der Reihenfolge, in der sie dazukamen.</summary>
     function Items(const AProject: string): TAtlasScopedWatches;
-    /// <summary>Neuer Ausdruck, gilt überall.</summary>
-    procedure Add(const AExpression: string);
-    /// <summary>Entfernt AExpression aus dem aktuellen Projekt und speichert.</summary>
-    procedure Remove(const AExpression: string);
-    /// <summary>Bindung eines Ausdrucks ändern (#2550).</summary>
-    procedure SetScope(const AExpression: string; const AScope: TAtlasWatchScope);
+    /// <summary>Neuer Ausdruck in AProject, gilt überall.</summary>
+    procedure Add(const AProject, AExpression: string);
+    /// <summary>Entfernt AExpression aus AProject und speichert.</summary>
+    procedure Remove(const AProject, AExpression: string);
+    /// <summary>Bindung eines Ausdrucks von AProject ändern (#2550).</summary>
+    procedure SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope);
   end;
 
 implementation
@@ -114,28 +116,28 @@ begin
   Result := FWatches.Items(AProject);
 end;
 
-procedure TAtlasIdeVariablesStore.Add(const AExpression: string);
+procedure TAtlasIdeVariablesStore.Add(const AProject, AExpression: string);
 begin
   Load;
-  if FWatches.Add(TAtlasIdeDebugCurrentProject.FileName, AExpression, TAtlasWatchScope.Everywhere) then
+  if FWatches.Add(AProject, AExpression, TAtlasWatchScope.Everywhere) then
   begin
     Save;
   end;
 end;
 
-procedure TAtlasIdeVariablesStore.Remove(const AExpression: string);
+procedure TAtlasIdeVariablesStore.Remove(const AProject, AExpression: string);
 begin
   Load;
-  if FWatches.Remove(TAtlasIdeDebugCurrentProject.FileName, AExpression) then
+  if FWatches.Remove(AProject, AExpression) then
   begin
     Save;
   end;
 end;
 
-procedure TAtlasIdeVariablesStore.SetScope(const AExpression: string; const AScope: TAtlasWatchScope);
+procedure TAtlasIdeVariablesStore.SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope);
 begin
   Load;
-  if FWatches.SetScope(TAtlasIdeDebugCurrentProject.FileName, AExpression, AScope) then
+  if FWatches.SetScope(AProject, AExpression, AScope) then
   begin
     Save;
   end;
