@@ -41,7 +41,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.Contract.UnitSources,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Atlas.Common.Index.UnitSources;
 
 { TIndexUnitSourcesTests }

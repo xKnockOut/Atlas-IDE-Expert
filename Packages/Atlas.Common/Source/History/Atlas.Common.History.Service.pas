@@ -111,7 +111,7 @@ uses
   Atlas.Common.Hotspots.History,
   Atlas.Common.History.Commits,
   Atlas.Common.History.CommitLinks,
-  Atlas.Common.History.Similarity;
+  Atlas.Common.History.Internals.Similarity;
 
 { Hilfen }
 

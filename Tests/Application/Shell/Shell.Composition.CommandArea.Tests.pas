@@ -62,7 +62,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.JsonRpc.ApplyEdit,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Contract,

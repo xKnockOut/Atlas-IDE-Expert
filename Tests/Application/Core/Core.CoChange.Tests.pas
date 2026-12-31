@@ -54,7 +54,7 @@ uses
   Atlas.Tests.VcsChangesFake,
   Core.CoChange,
   Core.VersionControlChanges,
-  Atlas.Common.History.CoChange.Settings;
+  Atlas.Common.History.Internals.CoChange.Settings;
 
 function Root: string;
 begin

@@ -37,7 +37,7 @@ Atlas.Common.Documents.FileEncoding.Tests
 Atlas.Common.Documents.Uris.Tests
 # Atlas.Common.Findings
 Atlas.Common.Findings.Contract.Scopes.Tests
-Atlas.Common.Findings.Memo.Tests
+Atlas.Common.Findings.Providers.Memo.Tests
 # Atlas.Common.Hotspots
 Atlas.Common.Hotspots.Service.Tests
 Atlas.Common.Hotspots.Settings.Tests
@@ -47,11 +47,11 @@ Atlas.Common.Index.Extractor.Patterns.Tests
 Atlas.Common.Index.Files.Tests
 Atlas.Common.Index.IdeProject.Tests
 Atlas.Common.Index.LibraryUnits.Tests
-Atlas.Common.Index.LibraryNameScan.Tests
+Atlas.Common.Index.Internals.LibraryNameScan.Tests
 Atlas.Common.Index.LibraryNameCache.Tests
 Atlas.Common.Index.LibraryNames.Tests
 Atlas.Common.Index.LibraryNameStore.Tests
-Atlas.Common.Index.Memory.Tests
+Atlas.Common.Index.Internals.Memory.Tests
 Atlas.Common.Index.NameFacts.Tests
 Atlas.Common.Index.NameIndex.Tests
 Atlas.Common.Index.ProcessFiles.Tests
@@ -61,7 +61,7 @@ Atlas.Common.Index.TypeMembers.Tests
 Atlas.Common.Index.Usages.Tests
 Atlas.Common.Index.WorkDoneProgress.Tests
 # Atlas.Common.JsonRpc
-Atlas.Common.JsonRpc.LineTransport.Tests
+Atlas.Common.JsonRpc.Providers.LineTransport.Tests
 Atlas.Common.JsonRpc.RecentMessages.Tests
 Atlas.Common.JsonRpc.Watchdog.Tests
 # Atlas.Common.Logging
@@ -85,7 +85,7 @@ Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
 Atlas.Common.Projects.UnitFileCatalog.Tests
 Atlas.Common.Projects.UnitFileLoader.Tests
-Atlas.Common.Projects.UnitLookup.Tests
+Atlas.Common.Projects.Providers.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
 Atlas.Common.Query.Requests.Tests
@@ -986,12 +986,12 @@ Atlas.Text.Lines.Tests
 # Atlas.Common
 Atlas.Common.Architecture.Alignment.Tests
 Atlas.Common.Architecture.Layout.Tests
-Atlas.Common.Architecture.Louvain.Tests
+Atlas.Common.Architecture.Internals.Louvain.Tests
 Atlas.Common.Architecture.FeatureCycles.Tests
 Atlas.Common.Architecture.Matching.Tests
-Atlas.Common.Architecture.Overview.Foundations.Tests
-Atlas.Common.Architecture.Overview.Naming.Tests
-Atlas.Common.Architecture.Overview.Splitting.Tests
+Atlas.Common.Architecture.Internals.Overview.Foundations.Tests
+Atlas.Common.Architecture.Internals.Overview.Naming.Tests
+Atlas.Common.Architecture.Internals.Overview.Splitting.Tests
 Atlas.Common.Architecture.Overview.Tests
 Atlas.Common.Architecture.Snapshot.Tests
 Atlas.Common.Architecture.UnitRelations.Tests
@@ -1155,7 +1155,7 @@ Editing.Internals.SmartIndent.Tests
 Editing.Internals.SmartIndent.Settings.Tests
 Editing.Internals.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
-Atlas.Common.Dfm.FormValues.Tests
+Atlas.Common.Dfm.Internals.FormValues.Tests
 Atlas.Common.Dfm.FormCompare.Tests
 Atlas.Common.Pascal.StatementText.Tests
 Atlas.Common.Pascal.StringLiterals.Settings.Tests
@@ -1186,7 +1186,7 @@ Editing.Adapters.WithQualify.Tests
 Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
-Atlas.Common.History.Similarity.Tests
+Atlas.Common.History.Internals.Similarity.Tests
 Atlas.Common.History.StructuredTree.Tests
 Atlas.Common.History.StructuredParts.Tests
 Atlas.Common.History.ComparedParts.Tests
@@ -1201,16 +1201,16 @@ Atlas.Common.CommitMessage.Progress.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
 Atlas.Common.CommitMessage.Text.Tests
 Atlas.Common.History.CoChange.Tests
-Atlas.Common.History.CoChange.Settings.Tests
+Atlas.Common.History.Internals.CoChange.Settings.Tests
 Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
-Atlas.Common.History.GitRegex.Tests
+Atlas.Common.History.Internals.GitRegex.Tests
 Atlas.Common.History.TextSearch.Tests
 Atlas.Common.History.TextScan.Tests
 Atlas.Common.History.TextReport.Tests
 Atlas.Common.History.CommitLinks.Tests
-Atlas.Common.Index.Extractor.Conditions.Tests
+Atlas.Common.Index.Internals.Extractor.Conditions.Tests
 Atlas.Common.Index.Extractor.InlineRefs.Tests
 Atlas.Common.Index.Extractor.Routines.Tests
 Atlas.Common.Index.MemberTable.Tests
@@ -1219,7 +1219,7 @@ Atlas.Common.Index.Extractor.LocalRoutines.Tests
 Atlas.Common.Index.Extractor.Tokens.Tests
 Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
-Atlas.Common.Index.UsageCounts.Tests
+Atlas.Common.Index.Internals.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Checks.FindingsJson.Tests
@@ -1233,10 +1233,10 @@ Atlas.Common.JsonRpc.CustomCancellation.Tests
 Atlas.Common.JsonRpc.Messages.Tests
 Atlas.Common.JsonRpc.PendingRequests.Tests
 Atlas.Common.JsonRpc.Outgoing.Tests
-Atlas.Common.JsonRpc.StreamTransport.Tests
 Atlas.Common.JsonRpc.SilentTransport.Tests
-Atlas.Common.JsonRpc.TracingTransport.Tests
-Atlas.Common.JsonRpc.WorkerPool.Tests
+Atlas.Common.JsonRpc.Providers.StreamTransport.Tests
+Atlas.Common.JsonRpc.Providers.TracingTransport.Tests
+Atlas.Common.JsonRpc.Internals.WorkerPool.Tests
 Atlas.Common.Leaks.Setup.Tests
 Atlas.Common.Leaks.Candidates.Tests
 Atlas.Common.Leaks.Gaps.Tests
@@ -1404,7 +1404,7 @@ Mcp.Internals.ProtectedFiles.Tests
 Mcp.Internals.Paths.Tests
 Mcp.Internals.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
-Atlas.Common.Index.Meaning.Terms.Tests
+Atlas.Common.Index.Internals.Meaning.Terms.Tests
 Atlas.Common.Index.Meaning.Tests
 Atlas.Common.Index.Meaning.Service.Tests
 Mcp.Internals.ImplementationTools.Tests
@@ -1527,7 +1527,7 @@ Atlas.Common.Diagnostics.CrashAddress.Tests
 Atlas.Common.Metrics.Calculator.Tests
 Atlas.Common.Metrics.Report.Tests
 Atlas.Common.Metrics.Limits.Tests
-Atlas.Common.Metrics.UnitRoutines.Tests
+Atlas.Common.Metrics.Internals.UnitRoutines.Tests
 Atlas.Common.Metrics.DuplicateBodies.Tests
 Atlas.Common.Metrics.DuplicateShapes.Tests
 Atlas.Common.Metrics.DuplicateBaseline.Tests
@@ -1609,8 +1609,8 @@ Atlas.Common.Index.SameNamedUnits.Tests
 Atlas.Common.Projects.UnitListings.Tests
 Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
-Atlas.Common.Query.Engine.Usages.Tests
-Atlas.Common.Query.Engine.Grouping.Tests
+Atlas.Common.Query.Internals.Engine.Usages.Tests
+Atlas.Common.Query.Internals.Engine.Grouping.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
@@ -1776,7 +1776,7 @@ Rules.Internals.Builtin.Testing.TearDown.Tests
 Rules.Internals.Builtin.Testing.Attributes.Tests
 Rules.Internals.Builtin.Testing.TestCases.Tests
 Atlas.Common.Testing.TestCaseTable.Tests
-Atlas.Common.Testing.TestCaseTrivia.Tests
+Atlas.Common.Testing.Internals.TestCaseTrivia.Tests
 Atlas.Common.Testing.TestUnits.Settings.Tests
 Atlas.Common.Testing.Branches.Tests
 Atlas.Common.Testing.Coverage.Tests
@@ -1799,7 +1799,7 @@ Rules.Internals.Builtin.Unresolved.Tests
 Rules.Internals.Builtin.Unused.Tests
 Rules.Internals.Builtin.UsesOnlyInImplementation.Tests
 Atlas.Common.History.ChangedFiles.Tests
-Atlas.Common.History.DiffReader.Tests
+Atlas.Common.History.Internals.DiffReader.Tests
 Atlas.Common.History.ChangedLinesReport.Tests
 Rules.Internals.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests
@@ -1899,28 +1899,28 @@ Atlas.Common.Http.Server.Tests
 Atlas.Common.Protobuf.Writer.Tests
 Atlas.Common.Scip.Encoder.Tests
 Atlas.Common.Scip.Export.Tests
-Atlas.Common.Scip.Symbols.Tests
-Atlas.Common.Scip.Targets.Tests
-Atlas.Common.Scip.Includes.Tests
-Atlas.Common.Scip.Document.Tests
-Atlas.Common.Scip.TypeParameters.Tests
-Atlas.Common.Scip.Units.Tests
-Atlas.Common.Scip.Information.Tests
+Atlas.Common.Scip.Internals.Symbols.Tests
+Atlas.Common.Scip.Internals.Targets.Tests
+Atlas.Common.Scip.Internals.Includes.Tests
+Atlas.Common.Scip.Internals.Document.Tests
+Atlas.Common.Scip.Internals.TypeParameters.Tests
+Atlas.Common.Scip.Internals.UnitNames.Tests
+Atlas.Common.Scip.Internals.Information.Tests
 Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.RuntimeFiles.Tests
 Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
-Atlas.Common.Sbom.Details.Tests
+Atlas.Common.Sbom.Internals.Details.Tests
 Atlas.Common.Sbom.Problems.Tests
 Atlas.Common.Sbom.Settings.Tests
 Atlas.Common.Sbom.SettingsEdits.Tests
-Atlas.Common.Sbom.PackageUrl.Tests
-Atlas.Common.Sbom.CvssMetrics.Tests
-Atlas.Common.Sbom.Cvss4.Tests
-Atlas.Common.Sbom.Cvss.Tests
-Atlas.Common.Sbom.KnownLibraries.Tests
-Atlas.Common.Sbom.Osv.Tests
+Atlas.Common.Sbom.Internals.PackageUrl.Tests
+Atlas.Common.Sbom.Internals.CvssMetrics.Tests
+Atlas.Common.Sbom.Internals.Cvss4.Tests
+Atlas.Common.Sbom.Internals.Cvss.Tests
+Atlas.Common.Sbom.Internals.KnownLibraries.Tests
+Atlas.Common.Sbom.Internals.Osv.Tests
 Atlas.Common.Sbom.Vulnerabilities.Tests
 Atlas.Common.Sbom.VulnerabilityCache.Tests
 Atlas.Common.Sbom.Usage.Tests
@@ -2977,7 +2977,7 @@ Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
-Atlas.Common.Findings.MinimalCase.Directives.Tests
+Atlas.Common.Findings.Internals.MinimalCase.Directives.Tests
 Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests
@@ -3035,7 +3035,7 @@ Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
-Atlas.Common.Index.ActiveProjects.Tests
+Atlas.Common.Index.Internals.ActiveProjects.Tests
 Atlas.Common.Index.GroupDefines.Tests
 Atlas.Common.Index.Coverage.Tests
 Core.Workspace.IndexGaps.Tests
@@ -3361,3 +3361,17 @@ Lsp.Adapters.EnumTableCommands.Tests
 Lsp.Providers.MissingUnitActions.Tests
 Lsp.Internals.CompilerMessages.Tests
 Lsp.Internals.OverriddenRoutine.Tests
+Atlas.Common.Severity.Names.Tests
+Atlas.Common.DelphiVersions.BdsVersions.Tests
+Atlas.Common.Configuration.RuleAliases.Tests
+Atlas.Common.Configuration.Files.Tests
+Atlas.Common.Index.Visibility.Tests
+Atlas.Common.Index.UnitNames.Tests
+Atlas.Common.Metrics.Keys.Tests
+Atlas.Common.Hotspots.Keys.Tests
+Atlas.Common.Mutation.Operators.Tests
+Atlas.Common.Query.Messages.Tests
+Atlas.Common.Rationale.Entries.Tests
+Atlas.Common.Sbom.LicenseNotes.Tests
+Atlas.Common.History.Internals.Keys.Tests
+Atlas.Common.JsonRpc.Internals.BufferedTransport.Tests

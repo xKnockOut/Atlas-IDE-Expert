@@ -51,7 +51,7 @@ uses
   Atlas.Common.JsonRpc.Connection,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.JsonRpc.Outgoing,
-  Atlas.Common.JsonRpc.LineTransport,
+  Atlas.Common.JsonRpc.Providers.LineTransport,
   Atlas.Common.JsonRpc.RecentMessages,
   Atlas.Common.JsonRpc.Providers.ServerActivityObserver,
   Atlas.Common.Diagnostics.ServerActivity,

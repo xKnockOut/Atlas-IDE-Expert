@@ -57,6 +57,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.BulkFix,

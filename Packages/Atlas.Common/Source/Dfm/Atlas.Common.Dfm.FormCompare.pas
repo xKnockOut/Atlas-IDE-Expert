@@ -17,7 +17,7 @@
 /// - Unterobjekte einer neuen oder entfernten Komponente erscheinen nicht eigens.
 /// - Kollektionen (Columns, Items) werden je Index verglichen (Columns[2].Width).
 /// - Binärdaten ({..}) erscheinen als geändert mit der Größe in Bytes, nicht als Hex.
-/// - Werte stehen lesbar da (Atlas.Common.Dfm.FormValues): 'Löschen' statt 'L'#246'schen'; Gleitkommawerte vergleicht
+/// - Werte stehen lesbar da (Atlas.Common.Dfm.Internals.FormValues): 'Löschen' statt 'L'#246'schen'; Gleitkommawerte vergleicht
 ///   der Wert, nicht die Schreibweise.
 /// - Geerbte Objekte (inherited) speichern nur Abweichungen vom Vorfahr; verglichen werden die gespeicherten
 ///   Werte.</remarks>
@@ -86,7 +86,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Dfm.Parser,
-  Atlas.Common.Dfm.FormValues;
+  Atlas.Common.Dfm.Internals.FormValues;
 
 const
   /// <summary>Eigenschaften, die nur Position oder Größe beschreiben (VCL und FMX).</summary>

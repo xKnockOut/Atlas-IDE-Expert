@@ -2,7 +2,7 @@
 /// <remarks>
 /// Unit-Suche wie beim Compiler (IUnitLookup, #1016) samt Antworten zu Packages, und was die Umsetzung
 /// (TUnitLookup) über Projekt, Installation und Dateisystem wissen muss. Eigene Unit, damit Aufrufer die Suche
-/// einrichten können, ohne den Adapter zu importieren; wer sie erzeugt, entscheidet die Zusammensetzung.</remarks>
+/// einrichten können, ohne die Umsetzung zu importieren; wer sie erzeugt, entscheidet die Zusammensetzung.</remarks>
 unit Atlas.Common.Projects.Contract.UnitLookup;
 
 interface

@@ -77,7 +77,7 @@ type
     FNames: TDictionary<string, Integer>;
     FValues: TDictionary<string, Integer>;
     FIdentity: TArray<string>;
-    // Muster einmal übersetzt: vorher je Logzeile vier und je Wert zwei neu. TRegEx ist
+    // Muster einmal je Instanz übersetzt, nicht je Logzeile. TRegEx ist
     // nicht threadsicher; alle Zugriffe laufen unter FLock (Anonymize).
     FQuoted, FPath, FBackslash, FWord, FNumber, FMethod, FExtension, FDrive: TRegEx;
     /// <summary>AText sieht nach einem Pfad aus: enthält "\", beginnt mit "file:" oder mit einem Laufwerk.</summary>
@@ -420,7 +420,7 @@ begin
   FPaths := TDictionary<string, Integer>.Create;
   FNames := TDictionary<string, Integer>.Create;
   FValues := TDictionary<string, Integer>.Create;
-  // roNotEmpty wie bei den Klassenmethoden von TRegEx, die vorher benutzt wurden.
+  // roNotEmpty wie bei den Klassenmethoden von TRegEx: leere Treffer zählen nicht.
   FQuoted := TRegEx.Create(cQuotedPattern, [roNotEmpty, roCompiled]);
   FPath := TRegEx.Create(cPathPattern, [roNotEmpty, roCompiled]);
   FBackslash := TRegEx.Create(cBackslashPattern, [roNotEmpty, roCompiled]);

@@ -1,6 +1,6 @@
 ﻿/// <summary>Persönliche Notizen und Lesezeichen des Plugins, wie der Server sie liest (get_notes, #3335).</summary>
 /// <remarks>
-/// Hosted-Feature Notes: Der Server liest die Ablage des Plugins nur, er schreibt sie nie. Notizen (#545) liegen je
+/// Framework-Feature Notes: Der Server liest die Ablage des Plugins nur, er schreibt sie nie. Notizen (#545) liegen je
 /// Projekt im Notizbuch unter %LOCALAPPDATA%\Atlas\Notes, Lesezeichen (#622, #1104) neben der Projektdatei
 /// (.atlas-bookmarks.json lokal, atlas-bookmarks.json für das Team). Beide merken sich ihre Zeile mit Methode und
 /// Zeilentext (Atlas.Text.Anchors.Method) und werden vor der Ausgabe gegen den Text auf der Platte neu verankert.

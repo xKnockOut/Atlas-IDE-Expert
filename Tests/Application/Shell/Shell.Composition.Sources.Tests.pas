@@ -62,7 +62,7 @@ uses
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Architecture.Contract,
   Core.Workspace.Setup,
   Shell.Composition.Platform;

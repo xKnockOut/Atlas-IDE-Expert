@@ -38,6 +38,7 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Visibility,
   Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 

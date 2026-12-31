@@ -145,6 +145,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Hotspots.Keys,
   Atlas.Common.Hotspots.Settings;
 
 {$SCOPEDENUMS ON}

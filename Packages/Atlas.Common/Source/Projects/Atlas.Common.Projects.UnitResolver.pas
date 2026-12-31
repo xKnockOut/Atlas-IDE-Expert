@@ -9,8 +9,8 @@
 /// In jedem Ordner wird zuerst der Name selbst gesucht, danach mit jedem
 /// Unit-Namespace als Präfix (SysUtils → System.SysUtils), für einen Unit-Alias
 /// danach seine Unit (WinTypes → Winapi.Windows). Ergebnisse werden
-/// zwischengespeichert; Invalidate leert den Speicher, z. B. nach
-/// Dateiänderungen. Die Klasse ist threadsicher.
+/// zwischengespeichert; nach Dateiänderungen legt der Aufrufer einen neuen
+/// Resolver an. Die Klasse ist threadsicher.
 ///
 /// Mit ListUnits wird jeder Ordner einmal aufgelistet statt für jeden Namen und
 /// Namespace einzeln nach Dateien zu fragen: Bei Hunderten Suchordnern kostete
@@ -63,8 +63,6 @@ type
     /// Namespaces und Alias sucht; '' ohne. Für den Grund „nur kompiliert vorhanden“ (#2993), wenn Resolve nichts
     /// findet; nicht zwischengespeichert.</summary>
     function CompiledUnit(const AUnitName: string): string;
-    /// <summary>Vergisst gefundene Pfade und Ordnerlisten (nach Änderungen im Dateisystem).</summary>
-    procedure Invalidate;
     /// <summary>Optional: alle .pas-Dateien eines Ordners (vollständige Pfade). Gesetzt, ersetzt es
     /// die Einzelabfragen per FileExists.</summary>
     property ListUnits: TFunc<string, TArray<string>> read FListUnits write FListUnits;
@@ -273,17 +271,6 @@ begin
     end;
   end;
   Result := '';
-end;
-
-procedure TUnitResolver.Invalidate;
-begin
-  TMonitor.Enter(FLock);
-  try
-    FCache.Clear;
-    FListings.Clear;
-  finally
-    TMonitor.Exit(FLock);
-  end;
 end;
 
 end.

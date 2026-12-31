@@ -115,7 +115,7 @@ uses
   Rules.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
   Rules.Internals.Builtin.Unresolved.UnresolvedIdentifier,
   Rules.Internals.Builtin.Unresolved.UnresolvedType,

@@ -36,7 +36,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract,

@@ -69,7 +69,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.RuleAliases,
   System.StrUtils;
 
 function CommentBody(const AText: string): string;

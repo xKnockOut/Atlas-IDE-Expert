@@ -1,7 +1,7 @@
 ﻿/// <summary>Lauf der Prüfregeln über das Umfeld eines Dokuments mit gemeinsamem Trefferspeicher.</summary>
 /// <remarks>
 /// Lauf der Regeln über das Umfeld eines Dokuments (Rules.Contract.CheckContext), mit dem gemeinsamen Speicher der
-/// Treffer (Atlas.Common.Findings.Memo).
+/// Treffer (Atlas.Common.Findings.Providers.Memo).
 /// Die Komposition baut das Umfeld je Dokument; Diagnose, Code-Aktionen, Baselines und die Befehle des
 /// Sprachservers rechnen damit dieselben Treffer. Für die Dateien der Projektprüfung setzt sie dazu den Befund-Cache
 /// (Store).

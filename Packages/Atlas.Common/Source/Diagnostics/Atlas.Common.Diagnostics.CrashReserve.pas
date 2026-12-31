@@ -6,11 +6,11 @@
 /// Wiederherstellung der Schutzseite (TStackGuard) ungeschützt, und knapper
 /// Speicher ist oft die Folge desselben Fehlers. Deshalb schreibt der Server
 /// einen solchen Fall nicht auf dem erschöpften Stapel, sondern
-/// - in einem Thread, der beim Start mit eigenem Stapel (StackBytes) angelegt
+/// - in einem Thread, der beim Start mit eigenem Stapel (cStackBytes) angelegt
 ///   wurde und nur darauf wartet, und
-/// - nachdem er eine beim Start belegte Speicherreserve (ReserveBytes)
+/// - nachdem er eine beim Start belegte Speicherreserve (cReserveBytes)
 ///   freigegeben hat; danach wird sie neu belegt.
-/// Run wartet höchstens TimeoutMs; hängt das Schreiben, kehrt der Aufrufer
+/// Run wartet höchstens cTimeoutMs; hängt das Schreiben, kehrt der Aufrufer
 /// trotzdem zurück (False). Eine Arbeit zur Zeit; weitere warten auf die
 /// laufende.</remarks>
 unit Atlas.Common.Diagnostics.CrashReserve;
@@ -56,7 +56,7 @@ type
     /// <summary>Belegt die Speicherreserve und startet den reservierten Thread.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Führt AWork im reservierten Thread aus und wartet höchstens TimeoutMs. False, wenn die Zeit
+    /// <summary>Führt AWork im reservierten Thread aus und wartet höchstens cTimeoutMs. False, wenn die Zeit
     /// ablief oder AWork mit einer Ausnahme endete (AFailure: Klasse und Meldung).</summary>
     function Run(const AWork: TProc; out AFailure: string): Boolean;
   end;

@@ -90,7 +90,7 @@ uses
   Atlas.Common.RuntimeFiles.Finder,
   Atlas.Common.RuntimeFiles.Masks,
   Atlas.Common.RuntimeFiles.PeVersion,
-  Atlas.Common.RuntimeFiles.SystemFiles,
+  Atlas.Common.RuntimeFiles.Internals.SystemFiles,
   Atlas.Tests.PeFile,
   Atlas.Tests.SbomFiles;
 

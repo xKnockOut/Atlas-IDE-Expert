@@ -13,7 +13,7 @@ type
   /// <summary>Abschnitt query.</summary>
   TQuerySettings = record
     /// <summary>Code-Abfragen (#1351, query.enabled): Fenster „Atlas-Abfrage“, MCP query_code, --query und die
-    /// Regeln aus Queries; aus = nichts davon.</summary>
+    /// Regeln query:&lt;Name&gt; aus dem Abschnitt queries; aus = nichts davon.</summary>
     Enabled: Boolean;
     /// <summary>Vorgaben des Abschnitts.</summary>
     class function Default: TQuerySettings; static;

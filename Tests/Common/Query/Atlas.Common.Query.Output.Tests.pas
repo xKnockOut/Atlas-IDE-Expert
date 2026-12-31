@@ -61,7 +61,8 @@ uses
   Atlas.Common.Query.Engine,
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Output,
-  Atlas.Common.Query.Engine.Tests;
+  Atlas.Common.Query.Engine.Tests,
+  Atlas.Common.Query.Messages;
 
 function Run(const AQuery: string): TQueryResult;
 begin
@@ -201,15 +202,15 @@ var
 begin
   mResult := SampleResult;
   Assert.AreEqual('TA;B hat 12 Methoden ({unbekannt}) in U1.pas',
-    mResult.Message('{name} hat {methods} Methoden ({unbekannt}) in {path}', mResult.Rows[0]));
+    TQueryMessages.Message(mResult, '{name} hat {methods} Methoden ({unbekannt}) in {path}', mResult.Rows[0]));
   Assert.AreEqual('TA;B: Treffer der Abfrage classes where name like ''T*''',
-    mResult.Message(TQueryOutput.MessageTemplate(''), mResult.Rows[0]));
+    TQueryMessages.Message(mResult, TQueryOutput.MessageTemplate(''), mResult.Rows[0]));
 end;
 
 procedure TQueryOutputTests.PlaceholdersInOrder;
 begin
-  Assert.AreEqual('name,methods,x', string.Join(',', TQueryResult.Placeholders('{name} hat {methods} {x} {offen')));
-  Assert.AreEqual(Integer(0), Integer(Length(TQueryResult.Placeholders('ohne'))));
+  Assert.AreEqual('name,methods,x', string.Join(',', TQueryMessages.Placeholders('{name} hat {methods} {x} {offen')));
+  Assert.AreEqual(Integer(0), Integer(Length(TQueryMessages.Placeholders('ohne'))));
 end;
 
 { TQueryServiceTests }

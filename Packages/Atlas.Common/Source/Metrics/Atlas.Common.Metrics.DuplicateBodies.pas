@@ -102,8 +102,8 @@ type
     /// <summary>64-Bit-Fingerabdruck von AText als 16 Hex-Ziffern (zwei FNV-1a-Läufe über die UTF-16-Zeichen).
     /// </summary>
     class function Fingerprint(const AText: string): string; static;
-    /// <summary>Erzeugte Unit: Der Kopf (erste 15 Zeilen) sagt „nicht von Hand ändern“, „do not edit“ oder
-    /// „generated“.</summary>
+    /// <summary>Erzeugte Unit: Der Kopf (erste 15 Zeilen) sagt „nicht von Hand ändern“, „do not edit“,
+    /// „auto-generated“ oder „automatically generated“.</summary>
     class function IsGenerated(const AText: string): Boolean; static;
     /// <summary>APaths nach Pfad sortiert, ohne Groß-/Kleinschreibung, bei Gleichstand ordinal (TArray.Sort ist
     /// nicht stabil).</summary>

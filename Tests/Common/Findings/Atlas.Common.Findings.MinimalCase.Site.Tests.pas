@@ -53,8 +53,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Findings.MinimalCase.Directives,
-  Atlas.Common.Findings.MinimalCase.Neutralizer;
+  Atlas.Common.Findings.Internals.MinimalCase.Directives,
+  Atlas.Common.Findings.Internals.MinimalCase.Neutralizer;
 
 const
   cHead = 'unit U;'#13#10'interface'#13#10'var'#13#10'  Alpha: Integer;'#13#10'  Beta: Integer;'#13#10 +

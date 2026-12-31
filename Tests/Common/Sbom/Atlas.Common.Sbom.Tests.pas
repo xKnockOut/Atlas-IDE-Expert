@@ -1,7 +1,7 @@
 ﻿unit Atlas.Common.Sbom.Tests;
 
 // Tests der Stückliste (#3613): Bibliotheksgruppen, Bibliothekswurzeln, Map-Abgleich, uses-Hülle mit bedingten
-// Symbolen, Komponenten nach Fundort, Laufzeitdateien und Abhängigkeiten. Atlas.Common.Sbom.Components und
+// Symbolen, Komponenten nach Fundort, Laufzeitdateien und Abhängigkeiten. Atlas.Common.Sbom.Internals.Components und
 // Atlas.Common.Sbom.Builder laufen über Atlas.Common.Sbom.Root (TSbomBuilderTests); die Ausgabe prüft
 // Atlas.Common.Sbom.Format.Tests.
 
@@ -117,11 +117,11 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Sbom.Compiled,
+  Atlas.Common.Sbom.Internals.CompiledUnits,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.Groups,
+  Atlas.Common.Sbom.Internals.Groups,
   Atlas.Common.Sbom.Hull,
-  Atlas.Common.Sbom.MapUnits,
+  Atlas.Common.Sbom.Internals.MapUnits,
   Atlas.Common.Sbom.Root,
   Atlas.Common.Sbom.Roots,
   Atlas.Tests.PeFile,

@@ -1,8 +1,7 @@
-﻿/// <summary>Suche nach Bedeutung (#2294) über die Projekt-Units des Symbolindex für das MCP-Werkzeug
-/// search_meaning.</summary>
+﻿/// <summary>Suche nach Bedeutung (#2294) über die Projekt-Units des Symbolindex.</summary>
 /// <remarks>
-/// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für das MCP-Werkzeug
-/// search_meaning.
+/// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für
+/// das MCP-Werkzeug search_meaning und die Suche in der IDE.
 ///
 /// - Vor jeder Frage gleicht Refresh den Index der Bedeutung mit dem Symbolindex ab: Units, deren Stand
 ///   (TUnitIndex.Stamp) sich geändert hat, werden neu gelesen und zerlegt, verschwundene entfernt, alle anderen
@@ -19,7 +18,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Meaning.Terms;
+  Atlas.Common.Index.Internals.Meaning.Terms;
 
 type
   /// <summary>Liest eine Datei; derselbe Typ wie bei den Dokumenten, damit Delphi 12 ihn annimmt.</summary>

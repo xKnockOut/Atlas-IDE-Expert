@@ -64,7 +64,7 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Findings.Baseline;
 
 type

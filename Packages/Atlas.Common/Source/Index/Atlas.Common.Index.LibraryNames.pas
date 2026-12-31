@@ -94,7 +94,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.LibraryNameCache,
-  Atlas.Common.Index.LibraryNameScan,
+  Atlas.Common.Index.Internals.LibraryNameScan,
   Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Index.NameIndex,
   Atlas.Common.Pascal.Contract,

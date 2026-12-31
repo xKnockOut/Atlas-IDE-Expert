@@ -48,7 +48,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.UnitListings,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Atlas.Common.Projects.UnitFileCatalog;
 
 /// <summary>Eintrag zu AUnitName in AEntries; False ohne.</summary>

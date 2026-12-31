@@ -3,7 +3,7 @@
 /// Index für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI): ein Dokument je Routine und je Typ, bewertet
 /// mit BM25 (k1 1,2, b 0,75).
 ///
-/// - Ein Dokument trägt seine Terme (Atlas.Common.Index.Meaning.Terms) mit gewichteter Häufigkeit: Name 3,
+/// - Ein Dokument trägt seine Terme (Atlas.Common.Index.Internals.Meaning.Terms) mit gewichteter Häufigkeit: Name 3,
 ///   Doku 2, Kommentare, Strings und Zusammenhang (Unit, Klasse, Mitglieder) je 1. Je Term merkt es, in welchen
 ///   Feldern er vorkam, für den Grund eines Treffers.
 /// - Dokumente liegen je Datei; SetFile ersetzt die einer Datei, RemoveFile entfernt sie. Die Postinglisten
@@ -135,7 +135,7 @@ uses
   System.SysUtils,
   System.Math,
   System.Generics.Defaults,
-  Atlas.Common.Index.Meaning.Terms;
+  Atlas.Common.Index.Internals.Meaning.Terms;
 
 { TMeaningDocumentBuilder }
 

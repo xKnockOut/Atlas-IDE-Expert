@@ -133,7 +133,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Common.History.Contract,
-  Atlas.Common.History.GitRegex,
+  Atlas.Common.History.Internals.GitRegex,
   Atlas.Common.History.TextSearch,
   Atlas.Tests.Files;
 

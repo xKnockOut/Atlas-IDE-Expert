@@ -43,7 +43,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.Meaning.Terms;
+  Atlas.Common.Index.Internals.Meaning.Terms;
 
 { TMeaningIndexTests }
 

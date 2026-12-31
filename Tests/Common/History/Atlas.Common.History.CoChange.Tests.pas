@@ -48,7 +48,7 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.History.CoChange,
   Atlas.Common.Severity.Contract,
-  Atlas.Common.History.CoChange.Settings;
+  Atlas.Common.History.Internals.CoChange.Settings;
 
 function Rule(const AWhen: string; const APartners: array of string; AMatchAll: Boolean = False;
   const AWhy: string = ''): TCoChangeRule;
