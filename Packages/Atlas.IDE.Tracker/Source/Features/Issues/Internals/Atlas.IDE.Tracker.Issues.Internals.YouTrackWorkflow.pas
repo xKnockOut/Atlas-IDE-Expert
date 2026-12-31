@@ -9,8 +9,8 @@
 /// deshalb den passenden Übergang aus, statt den Wert zu setzen. Atlas macht
 /// es genauso:
 /// - Lesen: die Felder einer Karte bringen $type, id und possibleEvents(id,
-///   presentation) mit (CardFieldParts in TAtlasYouTrackBoards.cCardFields),
-///   beim Beginnen und Beenden das Issue selbst
+///   presentation) mit (cCardFieldParts, Teil von
+///   TAtlasYouTrackBoards.cCardFields), beim Beginnen und Beenden das Issue selbst
 ///   (TAtlasYouTrackApi.cStateRuleFields, mit dem aktuellen Wert).
 /// - Auslösen: POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/fields/&lt;Feld-ID&gt; mit
 ///   {"event": {"id": …, "presentation": …, "$type": "Event"}, "id": …,

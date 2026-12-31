@@ -2,8 +2,8 @@
 /// Meldungen.</summary>
 /// <remarks>
 /// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues gelöst, #1455):
-/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Kacheln (Sprint, #1277, und Versionen, auch die im Board),
-/// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
+/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Ablauf (#2125), Kacheln (Sprint, #1277, und Versionen, auch die im
+/// Board), Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
 /// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124), die
 /// Prüfung beim Beenden (#2053), die Rechte im Tracker (#2437), das Beobachten (#2435) und die Gruppen für die
@@ -58,7 +58,8 @@ type
     destructor Destroy; override;
     /// <summary>Alle Dienste anlegen und starten.</summary>
     procedure Start;
-    /// <summary>Alle Dienste stoppen und lösen (zuerst die Zeiterfassung); danach nil.</summary>
+    /// <summary>Alle Dienste stoppen und lösen (zuerst die Prüfung beim Beenden, dann die Arbeit am aktuellen Issue,
+    /// danach die Ansichten); danach nil.</summary>
     procedure Stop;
     /// <summary>Nach geänderten Einstellungen oder anderem Projekt.</summary>
     procedure Refresh;

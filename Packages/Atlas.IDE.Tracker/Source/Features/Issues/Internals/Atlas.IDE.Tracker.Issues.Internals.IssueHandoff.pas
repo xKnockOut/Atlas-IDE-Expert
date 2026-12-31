@@ -25,7 +25,7 @@ type
   private
     /// <summary>Zustand des Features Issues.</summary>
     FContext: TAtlasIdeIssuesContext;
-    /// <summary>Dienste der Shell.</summary>
+    /// <summary>Dienste von „Meine Issues“.</summary>
     FServices: TAtlasIdeIssuesServices;
     /// <summary>Neue Issues, deren Dialog noch aussteht; die Kommentare merkt sich das Issue-Fenster.</summary>
     FJobs: TAtlasHandoffJobs;

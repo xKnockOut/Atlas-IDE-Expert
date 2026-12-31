@@ -93,8 +93,8 @@ type
     class function Weight(const ACard: TAtlasBoardCard; AUsesPoints: Boolean): Double; static;
     /// <summary>Schätzfeld da und mindestens eine Karte geschätzt.</summary>
     class function UsesPoints(const ASnapshot: TAtlasBoardSnapshot): Boolean; static;
-    /// <summary>Zeitpunkt der Erledigung der Karte ACard (UTC); in einer Erledigt-Spalte ohne Zeitpunkt
-    /// ANow; 0 = offen.</summary>
+    /// <summary>Zeitpunkt der Erledigung der Karte ACard (UTC); in einer Erledigt-Spalte ohne Zeitpunkt der des
+    /// Abrufs (ASnapshot.Fetched), fehlt auch der, ANow; 0 = offen.</summary>
     class function DoneAt(const ASnapshot: TAtlasBoardSnapshot; ACard: Integer; ANow: TDateTime): TDateTime; static;
     /// <summary>Zusammenfassung des Sprints in ASnapshot zum Zeitpunkt ANow (UTC).</summary>
     class function Summarize(const ASnapshot: TAtlasBoardSnapshot; const ACalendar: TAtlasSprintCalendar;

@@ -4,9 +4,10 @@
 /// Modul Tracker (#1455): meldet in ihrer Initialisierung das Modul
 /// „atlas.tracker“ (Modulschalter issues, #1454) bei der Registry von Base an
 /// und stellt über dessen Scope bereit:
-/// - die Teile MyIssues, IssueLinks, BlameIssues und TestResults der
-///   Feature-Tabelle samt Befehlen, Menüeinträgen, Taste, Einstellungen und
-///   Palette (Atlas.IDE.Tracker.Shell.Parts),
+/// - die Teile der Feature-Tabelle (MyIssues, Avatars, IssueLinks,
+///   IssueMentions, IssueCounts, BlameIssues, TestResults) samt Befehlen,
+///   Menüeinträgen, Taste, Einstellungen und Palette
+///   (Atlas.IDE.Tracker.Shell.Parts),
 /// - den Zugang zum Tracker (IAtlasTrackerAccess) ab der Anmeldung, auch
 ///   ausgeschaltet für den Abschnitt „Issue-Tracker“ im Optionsdialog
 ///   (Atlas.IDE.Tracker.Shell.SettingsProvider, damit man es einstellen kann).
@@ -17,8 +18,8 @@
 /// TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.Providers.TrackerAccess) und TAtlasCiAccess
 /// (Atlas.IDE.Tracker.Issues.Providers.CiAccess).
 /// Ebenso Platte und Shell (#1455 Paket 2d): TAtlasTrackerLocalFiles und
-/// TAtlasTrackerShellExecute meldet RegisterModule vor allen Teilen bei
-/// Atlas.IDE.Tracker.Issues.Internals.Files an, UnregisterModule meldet sie zuletzt ab.
+/// TAtlasTrackerShellExecute erzeugt Atlas.IDE.Tracker.Shell.Environment;
+/// RegisterModule ruft deren Install vor allen Teilen, ReleaseModule zuletzt Uninstall.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).</remarks>
 unit Atlas.IDE.Tracker.Shell.Composition;

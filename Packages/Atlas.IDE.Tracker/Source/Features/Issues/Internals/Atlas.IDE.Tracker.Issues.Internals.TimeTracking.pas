@@ -3,7 +3,7 @@
 /// Zeit je Issue erfassen (#1267), nur mit issues.timeTracking (Vorgabe aus:
 /// weder Anzeige noch Datei noch Dialog).
 /// - Uhr (TAtlasTimeClock) für das aktuelle Issue aus „Meine Issues“
-///   (SetIssue): Alle TickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
+///   (SetIssue): Alle cTickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
 ///   solange die IDE vorn ist) und ein laufender Debugger-Prozess als aktiv;
 ///   Leerlauf über issues.idleMinutes hält die Uhr an.
 /// - Jede Minute, beim Wechsel und beim Beenden in die Datei

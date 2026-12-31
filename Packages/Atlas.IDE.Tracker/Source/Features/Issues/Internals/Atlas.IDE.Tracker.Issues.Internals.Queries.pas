@@ -1,11 +1,11 @@
 ﻿/// <summary>Benannte Abfragen für „Meine Issues“ ohne VCL: Name, Abfrage, Verbindung und Tracker-Projekt.</summary>
 /// <remarks>
 /// Benannte Abfragen für „Meine Issues“ (#1262), ohne VCL und Open Tools API.
-/// - TAtlasTrackerQuery: Name, Abfrage in der Syntax des Trackers (ohne
+/// - TAtlasTrackerQuery (Contract.MyIssues): Name, Abfrage in der Syntax des Trackers (ohne
 ///   "project: …", das setzt der Anbieter davor), optional Verbindung (Name aus
 ///   issues.connections, #1260) und Tracker-Projekt. Persönlich in
 ///   %APPDATA%\Atlas\settings.json unter issues.queries
-///   (TAtlasPluginSettings.IssuesQueries, JSON-Text).
+///   (TAtlasTrackerIssuesValues.IssuesQueries, JSON-Text).
 /// - Available: die Abfragen, die zum Tracker eines Projekts passen. Ohne
 ///   Verbindung gilt eine Abfrage überall; mit Verbindung nur, wo diese
 ///   Verbindung gilt (gleicher Name oder gleicher Anbieter und Server, damit

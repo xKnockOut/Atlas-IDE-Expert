@@ -15,12 +15,12 @@
 ///   („feature/753-…“, wie Atlas ihn anlegt) oder Titel bzw. Beschreibung
 ///   „closes/fixes/resolves #N“ sagen.
 /// - CI-Ampel: GET /repos/&lt;owner/repo&gt;/commits/&lt;sha&gt;/check-runs; ohne Check
-///   Runs der kombinierte Status /commits/&lt;sha&gt;/status. Höchstens MaxChecks
+///   Runs der kombinierte Status /commits/&lt;sha&gt;/status. Höchstens cMaxChecks
 ///   Pull Requests je Abfrage.
 /// - Verbindung prüfen (#1260): GET /user (angemeldeter Benutzer).
 /// - Vorschau (#1264): GET /repos/&lt;owner/repo&gt;/issues/&lt;n&gt; (Felder, Beschreibung,
 ///   Labels, Zuständige, Meilenstein, Typ), mit AComments …/comments (die
-///   neuesten MaxComments; sonst nicht abgefragt) und …/timeline für Verweise
+///   neuesten cMaxComments; sonst nicht abgefragt) und …/timeline für Verweise
 ///   aus anderen Issues und Pull Requests ("cross-referenced"; im selben
 ///   Repository öffnen sie im Fenster, sonst im Browser). GitHub kennt keine
 ///   Anhangsliste: Dateien (/user-attachments/files/…) aus Beschreibung und
@@ -28,8 +28,10 @@
 ///   an die API geht.
 /// - Zustand und Kommentar (#1266, IAtlasTrackerWriter): Kommentar mit POST
 ///   …/issues/&lt;n&gt;/comments, danach Labels, Zuständige und Zustand in einem
-///   PATCH …/issues/&lt;n&gt; (Zustand = Label; das Label aus „Beginnen“ entfällt;
-///   ein Erledigt-Zustand schließt das Issue mit state_reason "completed").
+///   PATCH …/issues/&lt;n&gt; (Zustand = Label, mit issues.github.stateTarget im
+///   Projektfeld „Status“, #2134, siehe GitHubProjects; das Label aus „Beginnen“
+///   entfällt; ein Erledigt-Zustand schließt das Issue mit state_reason
+///   "completed").
 ///   Schließgrund beim Beenden (#2135): "completed", "not_planned" oder
 ///   "duplicate" mit duplicate_issue_id (die interne ID des Originals aus
 ///   …/issues/&lt;m&gt;, vor jedem Schreiben gelesen); lehnt der Server
@@ -67,7 +69,7 @@
 ///   &amp;sort=updated&amp;direction=desc; zum Issue N gehören die Pull Requests, die
 ///   PullMentions erkennt oder die „#N“ im Titel tragen (PullRefersTo), mit
 ///   Zustand (offen, Entwurf, gemergt, geschlossen) und CI-Ampel wie oben,
-///   höchstens MaxChecks Ampeln.
+///   höchstens cMaxChecks Ampeln.
 /// - Änderungen (#1271): GET /notifications?since=&lt;Stand&gt; über alle
 ///   Repositories, bedingt mit If-Modified-Since (IAtlasCiConditional; 304 =
 ///   nichts Neues), X-Poll-Interval wird zum kleinsten Abstand. Nur Issues;
@@ -95,6 +97,10 @@
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
 ///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.Internals.GitHubParts,
 ///   ebenso den Befehl auf mehrere Issues (#3804).
+/// - Board (#1272, IAtlasTrackerBoards): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubBoards.
+/// - Verknüpfte Branches (#2138, IAtlasTrackerBranchLinker): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
@@ -308,7 +314,7 @@ begin
   end;
 end;
 
-/// <summary>Noch eine Ampel: weniger als MaxChecks abgefragt, Zeit übrig, Stand bekannt; zählt AChecked hoch.
+/// <summary>Noch eine Ampel: weniger als cMaxChecks abgefragt, Zeit übrig, Stand bekannt; zählt AChecked hoch.
 /// </summary>
 function TakeCheck(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const ASha: string;
   var AChecked: Integer): Boolean;
@@ -451,7 +457,7 @@ begin
     and TAtlasGitHubParse.ParseComments(mText, ACall.Target.Server, AComments);
 end;
 
-/// <summary>Die neuesten MaxComments von ACount Kommentaren: letzte Seite, bei Bedarf die davor.</summary>
+/// <summary>Die neuesten cMaxComments von ACount Kommentaren: letzte Seite, bei Bedarf die davor.</summary>
 function LatestComments(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const AUrl: string;
   ACount: Integer): TArray<TAtlasTrackerComment>;
 var

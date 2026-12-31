@@ -11,13 +11,13 @@
 ///   Registry (stellt die Komposition des Moduls ab der Anmeldung bereit); ohne ihn keine Token und keine
 ///   Prüfung, die Seite bleibt bedienbar.
 /// - „Verbindung prüfen“ (#1260), „Testen“ einer Abfrage (#1263) und „Werte vom
-///   Tracker laden“ (#1266) laufen im Hintergrund (höchstens 5 s,
-///   TAtlasTrackerChecks); das Ergebnis geht nur an einen Abschnitt, der noch
-///   offen ist. Das Ergebnis der Prüfung gilt je Server bis zum Entladen;
-///   Release wartet auf laufende Prüfungen. Das Protokoll nennt nur Anbieter
-///   und Zustand, nie Adresse, Abfrage oder Token.
+///   Tracker laden“ (#1266) laufen im Hintergrund (TAtlasTrackerChecks;
+///   Prüfung und Test höchstens 5 s, die Werte bis zu sechs Abfragen mit je
+///   10 s); das Ergebnis geht nur an einen Abschnitt, der noch offen ist.
+///   Das Ergebnis der Prüfung gilt je Server bis zum Entladen; Release
+///   wartet auf laufende Prüfungen. Das Protokoll nennt nur Anbieter und Zustand, nie Adresse, Abfrage oder Token.
 /// - Verbindung und Projekt aus der .atlas des aktiven Projekts (#486, #1261)
-///   über TAtlasIdeTeamFile von Base.
+///   über TAtlasIdeTeamFile (Atlas.ToolsApi.Projects.TeamFile).
 /// - Arbeitskopien einer Zeile „Prüfen“ (#1926) und „Vorschlagen …“ (#1929,
 ///   nur mit issues.suggestPaths) über TAtlasIdeTrackerPathSuggestions.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsProvider;
@@ -415,7 +415,7 @@ var
 begin
   if FThreads <> nil then
   begin
-    // Höchstens die Zeitgrenze einer Prüfung (5 s); danach kommt kein Ergebnis mehr an.
+    // Höchstens die Zeitgrenzen einer Prüfung (5 s) bzw. der Werte (sechsmal 10 s); danach kommt kein Ergebnis mehr an.
     for mThread in FThreads do
     begin
       mThread.WaitFor;

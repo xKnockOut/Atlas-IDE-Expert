@@ -1,7 +1,5 @@
 ﻿/// <summary>Erfasste Zeit je Issue und Tag (#1267), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// - TAtlasTimeIssue: Issue mit Anbieter, Adresse und Projekt des Trackers, damit
-///   eine offene Buchung auch nach einem Projektwechsel ihr Ziel kennt.
 /// - TAtlasTimeLog: Einträge je Issue und Tag mit Sekunden und dem Zeitpunkt,
 ///   bis zu dem gezählt ist ("last"). Add verteilt eine Spanne auf die Tage und
 ///   zählt nur, was nach "last" liegt: Zwei IDE-Instanzen, die dieselbe Zeit
@@ -9,11 +7,10 @@
 ///   verworfene Zeit vom ältesten Tag an ab; SetTotal korrigiert die Summe.
 /// - Datei %LOCALAPPDATA%\Atlas\time.json (JSON, "version": 1); TAtlasTimeFile
 ///   liest und ändert sie nur unter der Sperrdatei time.json.lock (exklusiv
-///   geöffnet, bis LockWaitMs wiederholt). Eine unlesbare Datei wird nie
+///   geöffnet, bis cLockWaitMs wiederholt). Eine unlesbare Datei wird nie
 ///   überschrieben.
-/// - TAtlasTimeRounding: Rundung der vorgeschlagenen Dauer, Anzeige "1:25",
-///   Dauer für YouTrack ("1h 25m") und Eingabe der Dauer ("1:25", "85",
-///   "1 h 25 min", "1,5 h").
+/// Issue (TAtlasTimeIssue) und Rundung (TAtlasTimeRounding) stehen in
+/// Atlas.IDE.Tracker.Issues.Contract.Time.
 /// Zeiten sind lokale Zeit der IDE; ein Tag ist Trunc(Zeit).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TimeLog;
 

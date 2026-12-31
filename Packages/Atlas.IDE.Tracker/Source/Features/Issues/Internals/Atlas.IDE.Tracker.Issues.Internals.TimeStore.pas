@@ -5,7 +5,7 @@
 /// - Jede Änderung nimmt die noch nicht geschriebenen Spannen mit. Scheitert
 ///   das Schreiben (gesperrt, unlesbar), bleiben sie im Speicher und gehen
 ///   beim nächsten Mal mit; der Aufrufer erfährt nur den ersten Fehlschlag
-///   einer Reihe (OnFailed).
+///   einer Reihe (AFailed im Konstruktor).
 /// - Die Summe des aktuellen Issues ist der Stand der Datei plus die Zeit, die
 ///   noch nicht dort steht.
 /// Nur in einem Thread benutzen.</remarks>
@@ -50,7 +50,7 @@ type
     procedure SetTotal(const AIssue: TAtlasTimeIssue; ASeconds: Int64; AToday: TDateTime);
     /// <summary>Stand der Datei; False, wenn sie nicht lesbar ist.</summary>
     function Read(out ALog: TAtlasTimeLog): Boolean;
-    /// <summary>Keine Meldung mehr über OnFailed (beim Abmelden).</summary>
+    /// <summary>Keine Meldung mehr über AFailed (beim Abmelden).</summary>
     procedure Detach;
     /// <summary>Pfad der Datei time.json.</summary>
     property Path: string read FPath;

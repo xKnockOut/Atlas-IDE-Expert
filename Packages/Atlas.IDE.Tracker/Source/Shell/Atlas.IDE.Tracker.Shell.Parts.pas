@@ -5,7 +5,7 @@
 /// anmeldet und die Adapter baut (Rolle Composition). Die Komposition übergibt
 /// Scope und Zugänge (Install) und reicht Teile, Befehle, Menü, Tasten,
 /// Einstellungen und Palette ihres Moduls hierher weiter. Die Adapter der Teile
-/// (Kacheln, Zuhörer, Palette, Kommentar-Hilfe) legt
+/// (Kacheln, „Issue anlegen“, Zuhörer, Palette) legt
 /// Atlas.IDE.Tracker.Shell.HostAdapters an.
 /// - MyIssues: „Meine Issues“ (#765) in Atlas.IDE.Tracker.Shell.MyIssues; hier
 ///   die Befehle der Sitzung.

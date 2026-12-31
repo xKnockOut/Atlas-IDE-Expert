@@ -1,8 +1,9 @@
 ﻿/// <summary>Texte, die die Logik des Trackers selbst meldet, auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte, die die Logik des Trackers selbst meldet (Board, Ablauf-Karte, Issue, Workflow, Meine Issues,
-/// Testergebnisse), auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-/// Aufruf liest sie neu. Texte der Fenster stehen in Atlas.IDE.Tracker.Issues.Hosting.Texts.</remarks>
+/// Texte, die die Logik des Trackers selbst meldet, auf Deutsch und Englisch (#1455), je Teilbereich eine Klasse (etwa
+/// Board, Issue, Workflow, Versionen, Zeit, GitHub, Felder, Rechte). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Texte der Fenster stehen in
+/// Atlas.IDE.Tracker.Issues.Hosting.Texts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 interface

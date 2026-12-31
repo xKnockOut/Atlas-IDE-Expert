@@ -3,8 +3,8 @@
 /// <remarks>
 /// Abfrage einer Issue-Suche, die dem Tippen folgt: Befehlspalette (#1270, Anzeige in
 /// Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch) und ähnliche Issues beim Anlegen (#3805). Was die beiden
-/// unterscheidet,
-/// steht in TAtlasIssueSearchUse; die Anfragen selbst stellt Atlas.IDE.Tracker.Issues.Internals.SearchRun.
+/// unterscheidet, steht in TAtlasIssueSearchUse; die Anfragen selbst stellt
+/// Atlas.IDE.Tracker.Issues.Internals.SearchRun.
 /// - Entprellt um Limits.DelayMs (TAtlasIssueSearchDebounce); ein Takt der IDE (IAtlasTrackerHost)
 ///   fragt, solange die Oberfläche offen ist, alle 50 ms, ob die Suche fällig ist.
 /// - Ist die Minutengrenze erreicht (TAtlasIssueSearchBudget), wartet die Suche; es bleibt die letzte Eingabe.

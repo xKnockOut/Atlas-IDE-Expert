@@ -51,7 +51,7 @@ type
     FView: TAtlasTrackerConnectionsView;
     /// <summary>Zeile mit der Tabelle; an ihr hängen Felder und Knöpfe darunter.</summary>
     FAnchor: TWinControl;
-    /// <summary>Der Teil füllt die Felder selbst: OnChange übernimmt nichts.</summary>
+    /// <summary>Meldet jede Änderung der Verbindungen an Projekte und Abfragen.</summary>
     FOnChanged: TAtlasTrackerTableChanged;
     /// <summary>Zeilen und Prüfungen der Verbindungen.</summary>
     function Table: IAtlasTrackerConnectionTable;

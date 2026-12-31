@@ -73,7 +73,7 @@ type
     FWorkers: TAtlasWorkerSlot;
     /// <summary>Inhalt des Reiters; nil ohne.</summary>
     function View: IAtlasIssueDevelopmentView;
-    /// <summary>Projektdatei des gezeigten Issues; '' ohne.</summary>
+    /// <summary>Projektdatei des aktuellen Projekts; '' ohne.</summary>
     function ProjectFile: string;
     /// <summary>Entwicklung des gezeigten Issues im Hintergrund suchen, wenn der Reiter sichtbar ist; AForce: neu
     /// suchen.</summary>

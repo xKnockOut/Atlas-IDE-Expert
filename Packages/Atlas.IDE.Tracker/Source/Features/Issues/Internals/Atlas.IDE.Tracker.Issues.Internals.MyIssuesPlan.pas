@@ -1,8 +1,7 @@
 ﻿/// <summary>Entscheidungen von „Meine Issues“, ohne IDE prüfbar.</summary>
 /// <remarks>
-/// Entscheidungen von „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE
-/// (Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues)
-/// ruft nur noch Kontext, Dienste und Fenster:
+/// Entscheidungen von „Meine Issues“ (#765) ohne IDE prüfbar (#1967). Die Teile der Sitzung (IdeMyIssues,
+/// IssuesContext, IssuesQuery, IssuesStatus …) rufen hier an und kümmern sich nur noch um Kontext, Dienste und Fenster:
 /// - „Alle Tracker-Projekte“ (#1928): Gruppen aus den Ansichten je Tracker-Projekt, nur gemeinsame Abfragen, die
 ///   gewählte Abfrage nach Namen;
 /// - „Alle zusammen“ (#2645): eine Liste aus denselben Ansichten (TAtlasMyIssuesMerge) mit Quelle je Zeile,

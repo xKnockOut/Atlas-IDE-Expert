@@ -3,7 +3,7 @@
 /// Shell des Trackers unter Windows (#1455 Paket 2d), ohne VCL und Open Tools
 /// API: IAtlasTrackerShell über ShellExecute (Verb "open"). Adressen und Dateien
 /// prüfen die Aufrufer vorher (nur https bzw. derselbe Server, ausführbare
-/// Dateien nur im Explorer zeigen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition.</remarks>
+/// Dateien nur im Explorer zeigen). Erzeugt nur Atlas.IDE.Tracker.Shell.Environment.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.Shell;
 
 interface

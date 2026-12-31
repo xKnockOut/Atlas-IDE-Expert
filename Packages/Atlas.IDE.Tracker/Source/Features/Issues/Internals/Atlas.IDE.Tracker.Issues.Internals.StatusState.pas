@@ -105,7 +105,7 @@ type
     /// oder ohne Issue.</summary>
     class function Matching(const AKey: string; const AEntries: TArray<TAtlasIssueStateEntry>;
       const APattern: string): TArray<Integer>; static;
-    /// <summary>Nummer des Eintrags zur Kennung einer Zeile; -1, wenn sie nicht von Rows stammt.</summary>
+    /// <summary>Nummer des Eintrags zur Kennung einer Zeile; -1, wenn sie nicht von RowId stammt.</summary>
     class function IndexOf(const AId: string): Integer; static;
     /// <summary>Änderung für AEntry: Übergang (mit AFieldId) bzw. Wert im Feld AStateField, dazu der Kommentar
     /// AComment mit seiner Sichtbarkeit.</summary>

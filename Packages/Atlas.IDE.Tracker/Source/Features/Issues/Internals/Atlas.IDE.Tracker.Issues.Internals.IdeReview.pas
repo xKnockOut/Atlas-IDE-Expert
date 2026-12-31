@@ -15,7 +15,7 @@
 ///   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
 ///   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
 ///   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
-///   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
+///   angemeldet in Atlas.IDE.Tracker.Shell.MyIssues).
 /// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 ///   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
 /// - Rechte (#2437, AWriteRights): Ohne „Issue bearbeiten“ bzw. „Kommentieren“

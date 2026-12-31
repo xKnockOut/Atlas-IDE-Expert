@@ -42,7 +42,7 @@ type
   public
     /// <summary>Uhr mit Zeitquelle ANow; nach AIdleMinutes ohne Aktivität gilt die Arbeit als unterbrochen.</summary>
     constructor Create(const ANow: TAtlasTimeNow; AIdleMinutes: Integer);
-    /// <summary>issues.idleMinutes (auf MinIdleMinutes..MaxIdleMinutes begrenzt).</summary>
+    /// <summary>issues.idleMinutes (auf cMinIdleMinutes..cMaxIdleMinutes begrenzt).</summary>
     procedure SetIdleMinutes(AMinutes: Integer);
     /// <summary>Anderes Issue (TAtlasTimeIssue.None = keins); die offene Spanne gehört noch dem alten.</summary>
     procedure SetIssue(const AIssue: TAtlasTimeIssue);

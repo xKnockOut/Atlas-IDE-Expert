@@ -1,18 +1,17 @@
-﻿/// <summary>Bereich „Sprint“ in der IDE: Quelle der Kachel und Anmeldung als Bereich der Willkommensseite.</summary>
+﻿/// <summary>Bereich „Sprint“ in der IDE: Quelle der Kachel, meldet der Willkommensseite Änderungen.</summary>
 /// <remarks>
-/// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint
-/// der Willkommensseite.
+/// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel atlas.sprint (IAtlasSprintSource), meldet der
+/// Willkommensseite Änderungen. Die Kachel selbst stellt Atlas.IDE.Tracker.Shell.Tiles bereit.
 /// - Tracker wie „Meine Issues“ (Projekt des Bereichs: .atlas, sonst Zuordnung
 ///   #1261); Board-Zugriff wie das Fenster „Atlas-Board“ (#1272,
 ///   TAtlasIdeBoard.BoardsOf). Ohne Tracker bzw. Board der Hinweis mit
 ///   „zuordnen …“.
 /// - Keine eigene Abfrage-Schleife: geladen wird beim Anzeigen des Bereichs
 ///   und nach jeder Abfrage von „Meine Issues“, höchstens alle 10 Minuten
-///   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort, nach
+///   (TAtlasMyIssues.cDueMinutes); „Jetzt abfragen“ lädt sofort, nach
 ///   einem Fehlschlag auch das nächste Anzeigen mit geänderten Einstellungen
-///   (sie können ihn beheben). Im
-///   Hintergrund (TAtlasBackgroundJobs) mit 15 s für alles zusammen: aktueller
-///   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays), mit
+///   (sie können ihn beheben). Im Hintergrund (TAtlasBackgroundJobs) mit
+///   15 s für alles zusammen: aktueller Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays), mit
 ///   issues.sprint.report und Diagramm der Burndown-Bericht des Sprints
 ///   (YouTrack, IAtlasTrackerSprintReports) und mit issues.sprint.compare die
 ///   drei vorherigen Sprints.

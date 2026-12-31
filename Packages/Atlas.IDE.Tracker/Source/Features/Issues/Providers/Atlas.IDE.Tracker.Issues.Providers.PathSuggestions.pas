@@ -1,6 +1,8 @@
 ﻿/// <summary>Vorschläge für Arbeitskopien einer Projektzuordnung aus Gruppen, Repositorys und origin.</summary>
 /// <remarks>
-/// Setzt IAtlasTrackerPathSuggestions um (#1926); Lesen und Vergleichen liegen im Rechenkern.</remarks>
+/// Setzt IAtlasTrackerPathSuggestions um (#1926). Lesen und Auswerten liegen im Rechenkern
+/// (Atlas.IDE.Tracker.Issues.Internals.PathSuggestions); nur AddOrigin vergleicht hier origin mit dem
+/// Tracker-Projekt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.PathSuggestions;
 
 interface

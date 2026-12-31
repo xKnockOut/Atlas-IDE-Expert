@@ -1,9 +1,10 @@
 ﻿/// <summary>Sperren mangels Recht im Fenster „Atlas-Issue“: rechnet die Gründe an einer Stelle und zeigt sie.</summary>
 /// <remarks>
-/// Sperren mangels Recht im Tracker im Fenster „Atlas-Issue“ (#2437). Welches Recht welche Aktion braucht, steht nur
-/// hier: Beginnen und „Prüfen …“ (StartLock und ReviewLock, wie in „Meine Issues“), Checkliste (Issue bearbeiten),
-/// Kommentar, Anhang, Verknüpfen und Unteraufgabe (verknüpfen und anlegen), die Felder der Feldleiste (Issue
-/// bearbeiten, private Felder mit eigenem Recht).
+/// Sperren mangels Recht im Tracker im Fenster „Atlas-Issue“ (#2437). Welches Recht welche Aktion braucht: Beginnen und
+/// „Prüfen …“ (Gründe fertig über StartLock und ReviewLock, wie in „Meine Issues“), Checkliste (Issue bearbeiten),
+/// Kommentar, Anhang, Verknüpfen und Unteraufgabe (verknüpfen und anlegen), die Felder der Feldleiste (Recht aus
+/// TAtlasTrackerRightsPlan.AssignRight, private Felder mit eigenem Recht). Das Recht für Tags prüft
+/// Atlas.IDE.Tracker.Issues.Internals.IssueTags.
 /// - Apply beim Zeigen eines Issues, auch aus dem Zwischenspeicher; Update nach jedem Lesen der Rechte, nach geänderten
 ///   Einstellungen und beim Wechsel des Issues.
 /// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt; ebenso fragen die Reaktionen an
