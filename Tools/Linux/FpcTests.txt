@@ -378,6 +378,7 @@ Atlas.IDE.Tracker.Issues.Internals.PaletteAssistTexts.Tests
 Atlas.IDE.Tracker.Issues.Internals.PaletteAssistPlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdePaletteAssist.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.PathSearch.Tests
 Atlas.IDE.Tracker.Issues.Internals.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Internals.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
@@ -2600,6 +2601,7 @@ Atlas.IDE.Tracker.Issues.Internals.BulkProgress.Tests
 Atlas.IDE.Tracker.Issues.Internals.EndPull.Tests
 Atlas.IDE.Tracker.Issues.Internals.StatusState.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintStart.Tests
+Atlas.IDE.Tracker.Issues.Providers.SettingsChecks.Tests
 Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssueHints.Tests

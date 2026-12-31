@@ -66,6 +66,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -90,7 +91,7 @@ end;
 
 /// <summary>Im Hintergrund: Gruppen bei ATarget über ATransport lesen; False ohne Token und bei einem Fehler, auch bei
 /// einer Ausnahme.</summary>
-function ReadGroups(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasRightsTransportHook;
+function ReadGroups(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasTrackerTransportHook;
   const ATarget: TAtlasTrackerTarget; out AGroups: TArray<TAtlasCommentGroup>): Boolean;
 var
   mTransport: IAtlasCiTransport;
@@ -192,7 +193,7 @@ procedure TAtlasIdeCommentGroups.Fetch(const ATarget: TAtlasTrackerTarget; const
 var
   mKeep: IInterface;
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasRightsTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mDone: TAtlasCommentGroupsDone;
   mSucceeded: Boolean;

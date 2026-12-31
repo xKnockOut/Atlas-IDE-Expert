@@ -33,6 +33,7 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -42,17 +43,13 @@ uses
 type
   TAtlasIdeCommentAssist = class;
 
-  TAtlasCommentProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token. Ohne Dialog.</summary>
-  TAtlasCommentTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   TAtlasCommentRecentHook = reference to function(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
   /// <summary>Macht aus der Hilfe eines Felds die Schnittstelle für den Editor; nil = keine Hilfe.</summary>
   TAtlasCommentAssistAdapt = reference to function(AAssist: TAtlasIdeCommentAssist): IAtlasCommentAssist;
 
   TAtlasCommentAssistHooks = record
-    Provider: TAtlasCommentProviderHook;
-    Transport: TAtlasCommentTransportHook;
+    Provider: TAtlasTrackerProviderHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Zuletzt in der Vorschau geöffnete Issues.</summary>
     Recent: TAtlasCommentRecentHook;
     /// <summary>Ordner des Projekts für {branch} und {commit}; '' ohne Projekt.</summary>

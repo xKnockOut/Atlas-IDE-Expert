@@ -1,5 +1,5 @@
-﻿/// <summary>Issues in der Zeilenhistorie ohne VCL, Open Tools API und Netz: Kennungen, Gruppen, Bereich und Regeln
-/// (#1275).</summary>
+﻿/// <summary>Issues in der Zeilenhistorie (#1275) ohne VCL und Open Tools API: Kennungen, Gruppen, Bereich, Commits aus
+/// git bzw. svn und die Regeln hinter IAtlasBlameRules.</summary>
 /// <remarks>
 /// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
 ///   Quelltext, Atlas.IDE.Tracker.Issues.Internals.CodeLinks) für die Randanzeige
@@ -18,7 +18,10 @@
 ///   (IAtlasVcsLineHistory.LineHistory); läuft im Hintergrund.
 /// - Group: Commits (neueste zuerst) je Kennung, mit Anzahl und Zeit des
 ///   neuesten; Issues mit dem neuesten Commit zuerst, bei Gleichstand nach
-///   Kennung. Commits ohne Kennung zählen nur.</remarks>
+///   Kennung. Commits ohne Kennung zählen nur.
+/// Das alles steht in TAtlasBlameLinks. TAtlasBlameRules (IAtlasBlameRules) reicht
+/// es an den Editor weiter, dazu Versionsverwaltung, Hintergrundlauf, Stände der
+/// Kennungen und Menü (Atlas.IDE.Tracker.Issues.Internals.BlamePlan).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.BlameLinks;
 
 interface

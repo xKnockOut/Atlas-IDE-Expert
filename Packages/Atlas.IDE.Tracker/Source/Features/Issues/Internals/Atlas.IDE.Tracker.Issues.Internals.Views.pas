@@ -1,7 +1,8 @@
-﻿/// <summary>Fenster des Trackers für die Steuerung; ohne Fenster liefern die Abfragen nil.</summary>
+﻿/// <summary>Fenster des Trackers für die Steuerung; ohne sie gelten meist stille Fassungen.</summary>
 /// <remarks>
 /// Fenster des Trackers für die Steuerung (#3093): Die Shell legt sie in Hosting an und setzt sie beim Anmelden
-/// über Use, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests, Server) liefern die Abfragen nil.</remarks>
+/// über IAtlasTrackerEnvironment.UseWindows, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests) liefern Board,
+/// BoardView, Flow, FlowView und IssueView nil, die übrigen Fenster und Dialoge eine stille Fassung.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Views;
 
 interface

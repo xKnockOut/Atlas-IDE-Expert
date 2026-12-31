@@ -14,10 +14,11 @@
 /// Projekte und Abfragen verweisen per Name auf eine Verbindung; die Namen zur
 /// Auswahl gibt TAtlasTrackerConnectionTable.Names, beim Umbenennen zieht
 /// RenameConnection die Verweise nach. Gespeichert werden nur vollständige
-/// Zeilen (ToJson). TAtlasTrackerSettingsTables hält die vier Tabellen und liest
+/// Zeilen (ToJson). TAtlasTrackerSettingsTables
+/// (Atlas.IDE.Tracker.Issues.Providers.SettingsTables) hält die vier Tabellen und liest
 /// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …). Auch eigene
 /// Kacheln der Willkommensseite (#3807, welcomePage.widgets.items) verweisen per
-/// Name; sie zeigt eine andere Seite, darum zieht SaveTiles sie erst beim
+/// Name; sie zeigt eine andere Seite, darum zieht dessen SaveTiles sie erst beim
 /// Speichern nach.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.SettingsTables;
 

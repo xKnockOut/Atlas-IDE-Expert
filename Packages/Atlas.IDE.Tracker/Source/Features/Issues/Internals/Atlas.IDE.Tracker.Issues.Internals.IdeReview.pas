@@ -15,7 +15,7 @@
 ///   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
 ///   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
 ///   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
-///   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
+///   angemeldet in Atlas.IDE.Tracker.Shell.MyIssues).
 /// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 ///   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
 /// - Rechte (#2437, AWriteRights): Ohne „Issue bearbeiten“ bzw. „Kommentieren“
@@ -722,7 +722,7 @@ begin
   // Eigener Stand (#2052): Arbeitsstand des aktiven Issues sichern, bevor der Branch wechselt.
   TAtlasTrackerIssueWorkLink.BeforeStart(FContext, FProject, AIssue.Key);
   FState := TAtlasReviewState.Create(AIssue.Key, TAtlasTrackerIssuesSettings.Current.IssuesReviewBuild);
-  FState.OwnKey := TAtlasTrackerReview.OwnKey(TAtlasTrackerIssueWorkLink.ActiveKey(FContext, FProject), AIssue.Key);
+  FState.OwnKey := TAtlasTrackerReview.OwnKey(FContext.Selection.ActiveKeyOf(FProject), AIssue.Key);
   FState.Marks[TAtlasReviewStep.Saved] := TAtlasReviewMark.Running;
   OpenDialog(AIssue);
   Inspect(AIssue, AOptions);

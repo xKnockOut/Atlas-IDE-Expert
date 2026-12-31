@@ -1,11 +1,6 @@
-﻿/// <summary>Zugang des Moduls Tracker zum Issue-Tracker und zum Build-Server: Anbieter, Token, Transport und Dialog
-/// (#765, #1260, #763).</summary>
+﻿/// <summary>Zugang des Moduls Tracker zum Build-Server: Anbieter, Anmeldung, Transport und Dialog (#763,
+/// #1435).</summary>
 /// <remarks>
-/// - TAtlasTrackerAccess (IAtlasTrackerAccess): Anbieter, Token und Transport
-///   des Issue-Trackers für „Meine Issues“ und den Abschnitt Issue-Tracker.
-///   Token im Anmeldespeicher (Ziel "Atlas:tracker:&amp;lt;Server&amp;gt;", Benutzer =
-///   Anbieter), verdeckter Dialog, „Authorization: Bearer“ nur über https an die
-///   API des Trackers.
 /// - TAtlasCiAccess (IAtlasCiAccess): Anbieter des Build-Servers nach Namen,
 ///   Transport mit dem Zugang aus dem Anmeldespeicher und „Zugang zum
 ///   Build-Server hinterlegen …“ für die Kachel „Testergebnisse“. Wie die
@@ -14,8 +9,8 @@
 ///   nimmt ohne eigenen Eintrag das Token des Issue-Trackers beim selben
 ///   Server.
 /// Anmeldespeicher, Transporte und Anbieter kommen als Schnittstellen bzw.
-/// Fabriken aus Atlas.IDE.Tracker.Shell.Composition (Rolle Adapters); diese Unit
-/// kennt keinen Adapter. Meldungen anonym, ohne Server, Benutzer und Token.
+/// Fabriken aus Atlas.IDE.Tracker.Shell.Composition; diese Unit kennt ihre
+/// Klassen nicht. Meldungen anonym, ohne Server, Benutzer und Token.
 /// Transport und Provider laufen auch im Hintergrund-Thread, die Dialoge nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.CiAccess;
@@ -51,7 +46,7 @@ type
     function Remove(const AJob: TAtlasCiJob): Boolean;
   public
     /// <summary>Zugang über die Anbieter AProviders und die Teile AParts (Anmeldespeicher, Transporte,
-    /// Dialog).</summary>
+    /// Meldungen).</summary>
     constructor Create(const AProviders: TAtlasCiProviderFactory; const AParts: TAtlasAccessParts);
     /// <inheritdoc/>
     function Provider(const AName: string): IAtlasCiProvider;

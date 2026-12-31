@@ -5,7 +5,7 @@
 /// Branchs und Commit-Präfix (issues.*, x-node issues.vcs). Sie gehören zur Arbeit an einem Issue, wirken aber nur
 /// mit der Versionsverwaltung. Fehlt sie, legt der Anbieter keinen Abschnitt an: Der Unterpunkt fällt weg, die
 /// Werte bleiben gespeichert. Ob sie da ist, fragt Available; das setzt die Composition über den Vertrag der
-/// Versionsverwaltung (Atlas.UI.* bindet keine Atlas.IDE-Units ein). Den Namen des Moduls kennt der Tracker nicht.
+/// Versionsverwaltung. Den Namen des Moduls kennt der Tracker nicht.
 /// Angemeldet wird der Abschnitt über TAtlasIdeTrackerBranchSettings (Atlas.IDE.Tracker.Shell.SettingsProvider).
 /// </remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsBranches;

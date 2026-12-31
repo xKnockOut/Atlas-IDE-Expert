@@ -4,8 +4,9 @@
 /// Gemeinsamer Stand der Teile des Fensters „Atlas-Issue“ (#1264): Anbieter und
 /// Transport aus den Hooks, Zwischenspeicher, gezeigtes Issue, Generation der
 /// Abfragen, zuletzt geöffnete Issues (#1270) und die Hintergrundthreads, die
-/// beim Anhalten abgewartet werden. TAtlasIdeIssuePreview legt ihn an und gibt
-/// ihn den Teilen (Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentar).</remarks>
+/// beim Anhalten abgewartet werden. TAtlasIdeIssueParts
+/// (Atlas.IDE.Tracker.Issues.Internals.IssueParts) legt ihn an und gibt ihn den
+/// Teilen (Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentar …).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueContext;
 
 interface

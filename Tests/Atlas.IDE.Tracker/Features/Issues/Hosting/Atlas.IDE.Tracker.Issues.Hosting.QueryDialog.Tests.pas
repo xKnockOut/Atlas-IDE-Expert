@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Shell.QueryDialog.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Tests;
 
 // Tests des Dialogs „Abfrage bearbeiten“ (#1263) ohne Netz: Felder, Vorlagen
 // je Verbindung und Sprache, „Testen“ über einen Haken mit fester Antwort,
@@ -49,9 +49,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Shell.QueryDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Choices,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Templates,
@@ -67,6 +70,16 @@ begin
     TAtlasTrackerConnection.Create('GitHub', 'github', 'https://github.com'));
 end;
 
+/// <summary>Dienste des Dialogs mit dem Haken AOnTest („Testen“) und der Hilfe AAssist.</summary>
+function Services(const AOnTest: TAtlasQueryTestEvent; const AAssist: IAtlasQueryAssist): TAtlasQueryDialogServices;
+begin
+  Result := Default(TAtlasQueryDialogServices);
+  Result.OnTest := AOnTest;
+  Result.Assist := AAssist;
+  Result.Texts := TAtlasTrackerSettingsTexts.Create;
+  Result.Plan := TAtlasTrackerSettingsPlan.Create;
+end;
+
 { TAtlasTrackerQueryDialogTests }
 
 procedure TAtlasTrackerQueryDialogTests.FieldsAndQuery;
@@ -75,7 +88,7 @@ var
   mQuery: TAtlasTrackerQuery;
 begin
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('Sprint', 's', 'Firma', 'ATL'),
-    Connections, TArray<string>.Create('Standard'), nil, nil);
+    Connections, TArray<string>.Create('Standard'), Services(nil, nil));
   try
     // Wie in der IDE mit Fenster: Die Klapplisten füllen sich erst dann.
     mDialog.HandleNeeded;
@@ -91,7 +104,7 @@ begin
     // Doppelter Name: OK gesperrt, mit Hinweis.
     mDialog.View.Name.Text := 'standard';
     Assert.IsFalse(mDialog.View.Ok.Enabled);
-    Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryNameTaken),
+    Assert.AreEqual(TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NameTaken),
       mDialog.View.Result.Text);
     mDialog.View.Name.Text := 'Neu';
     mDialog.View.Query.Text := '';
@@ -104,7 +117,7 @@ begin
   end;
   // Verbindung, die es nicht mehr gibt, bleibt erhalten.
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'a', 'Alt', ''), Connections,
-    nil, nil, nil);
+    nil, Services(nil, nil));
   try
     Assert.AreEqual(3, mDialog.View.Connection.Choice);
     Assert.AreEqual('Alt', mDialog.Query.Connection);
@@ -119,7 +132,7 @@ var
   mTemplate: TAtlasTrackerTemplate;
 begin
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'a', 'Firma', ''),
-    Connections, nil, nil, nil);
+    Connections, nil, Services(nil, nil));
   try
     mDialog.HandleNeeded;
     // YouTrack mit erkannter deutscher Oberfläche: nur die deutschen Vorlagen.
@@ -129,16 +142,16 @@ begin
       Assert.AreEqual('de', mTemplate.Language);
     end;
     Assert.AreEqual('YouTrack · ' + TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueryDefault) + ' (' +
-      TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerLanguageGerman) + ')',
-      TAtlasTrackerQueryDialog.TemplateCaption(mDialog.Templates[0]));
+      TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.LanguageGerman) + ')',
+      TAtlasQueryDialogChoices.TemplateCaption(mDialog.Templates[0]));
     mDialog.ApplyTemplate(0);
     Assert.AreEqual('assignee: meine #Ungelöst', mDialog.View.Query.Text);
     Assert.AreEqual(0, mDialog.View.Template.Choice, 'wieder „(Vorlage einsetzen …)“');
     // GitHub: englische Begriffe, ohne Sprint und ohne Sprachangabe.
     mDialog.SelectConnection(2);
     Assert.AreEqual(4, Integer(Length(mDialog.Templates)));
-    Assert.AreEqual('GitHub · ' + TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateCreatedByMe),
-      TAtlasTrackerQueryDialog.TemplateCaption(mDialog.Templates[1]));
+    Assert.AreEqual('GitHub · ' + TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.TemplateCreatedByMe),
+      TAtlasQueryDialogChoices.TemplateCaption(mDialog.Templates[1]));
     mDialog.ApplyTemplate(1);
     Assert.AreEqual('author:@me state:open', mDialog.View.Query.Text);
     // „(alle)“: Vorlagen beider Anbieter.
@@ -148,7 +161,7 @@ begin
     mDialog.Free;
   end;
   // Ohne Verbindungen: alle Vorlagen, YouTrack in beiden Sprachen.
-  Assert.AreEqual(16, Integer(Length(TAtlasTrackerQueryDialog.TemplatesFor(nil, 0))));
+  Assert.AreEqual(16, Integer(Length(TAtlasQueryDialogChoices.TemplatesFor(Services(nil, nil).Texts, nil, 0))));
 end;
 
 procedure TAtlasTrackerQueryDialogTests.TestShowsResult;
@@ -157,11 +170,11 @@ var
   mSeen: TAtlasTrackerTarget;
   mSeenConnection: string;
   mLate: TAtlasQueryTestDone;
+  mTest: TAtlasQueryTestEvent;
   mResult: TAtlasTrackerQueryTestResult;
 begin
   mLate := nil;
-  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'assignee: me #Unresolved',
-    'Firma', 'ATL'), Connections, nil,
+  mTest :=
     procedure(const AConnection: TAtlasTrackerConnection; const ATarget: TAtlasTrackerTarget;
       const ADone: TAtlasQueryTestDone)
     var
@@ -175,7 +188,9 @@ begin
       mAnswer.ElapsedMs := 120;
       mAnswer.SuggestedQuery := 'assignee: meine #Ungelöst';
       ADone(mAnswer);
-    end, nil);
+    end;
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'assignee: me #Unresolved',
+    'Firma', 'ATL'), Connections, nil, Services(mTest, nil));
   try
     mDialog.HandleNeeded;
     Assert.IsTrue(mDialog.View.Test.Enabled);
@@ -185,10 +200,10 @@ begin
     Assert.AreEqual('assignee: me #Unresolved', mSeen.Query);
     Assert.AreEqual('de', mSeen.Language, 'Sprache der Verbindung');
     Assert.IsTrue(string(mDialog.View.Result.Text)
-      .Contains(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.QueryTestEmpty, [120])),
+      .Contains(TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Empty, [120])),
       mDialog.View.Result.Text);
     Assert.IsTrue(string(mDialog.View.Result.Text).Contains('assignee: meine #Ungelöst'), 'Tipp');
-    Assert.IsTrue(string(mDialog.View.Result.Text).Contains(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.QueryTestSent,
+    Assert.IsTrue(string(mDialog.View.Result.Text).Contains(TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Sent,
       ['Firma', 'project: ATL assignee: me #Unresolved'])), 'gesendete Abfrage');
     Assert.IsTrue(mDialog.View.Test.Enabled, 'nach dem Ergebnis wieder frei');
   finally
@@ -211,32 +226,32 @@ begin
   mResult.Count := 3;
   mResult.ElapsedMs := 80;
   mResult.Keys := TArray<string>.Create('ATL-1', 'ATL-2', 'ATL-3');
-  mText := TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma');
-  Assert.IsTrue(mText.StartsWith(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.QueryTestFound,
+  mText := TAtlasQueryDialogChoices.ResultText(mResult, 'Firma');
+  Assert.IsTrue(mText.StartsWith(TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Found,
     [3, 80, 'ATL-1, ATL-2, ATL-3'])), mText);
-  Assert.IsTrue(mText.EndsWith(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.QueryTestSent, ['Firma', 'q'])), mText);
+  Assert.IsTrue(mText.EndsWith(TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Sent, ['Firma', 'q'])), mText);
   mResult.More := True;
-  Assert.IsTrue(TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma').StartsWith(TAtlasOptionsStrings.Fmt(
-    TAtlasOptionsTextId.QueryTestFoundMore, [3, 80, 'ATL-1, ATL-2, ATL-3'])));
+  Assert.IsTrue(TAtlasQueryDialogChoices.ResultText(mResult, 'Firma').StartsWith(TAtlasQueryDialogStrings.Fmt(
+    TAtlasQueryDialogTextId.FoundMore, [3, 80, 'ATL-1, ATL-2, ATL-3'])));
   mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.QueryRejected, 'q');
   mResult.HttpStatus := 400;
   mResult.TrackerMessage := 'Unbekannter Wert';
-  Assert.IsTrue(TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma').StartsWith(TAtlasOptionsStrings.Fmt(
-    TAtlasOptionsTextId.QueryTestQueryRejected, [400, 'Unbekannter Wert'])));
+  Assert.IsTrue(TAtlasQueryDialogChoices.ResultText(mResult, 'Firma').StartsWith(TAtlasQueryDialogStrings.Fmt(
+    TAtlasQueryDialogTextId.QueryRejected, [400, 'Unbekannter Wert'])));
   mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.ProjectUnknown, 'q');
-  Assert.IsTrue(TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma').StartsWith(TAtlasOptionsStrings.Text(
-    TAtlasOptionsTextId.QueryTestProjectUnknown)));
+  Assert.IsTrue(TAtlasQueryDialogChoices.ResultText(mResult, 'Firma').StartsWith(TAtlasQueryDialogStrings.Text(
+    TAtlasQueryDialogTextId.ProjectUnknown)));
   mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.NoToken, 'q');
-  Assert.IsTrue(TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma').StartsWith(TAtlasOptionsStrings.Text(
-    TAtlasOptionsTextId.QueryTestNoToken)));
+  Assert.IsTrue(TAtlasQueryDialogChoices.ResultText(mResult, 'Firma').StartsWith(TAtlasQueryDialogStrings.Text(
+    TAtlasQueryDialogTextId.NoToken)));
   mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.Unreadable, 'q');
   mResult.HttpStatus := 200;
-  Assert.IsTrue(TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma').StartsWith(TAtlasOptionsStrings.Fmt(
-    TAtlasOptionsTextId.QueryTestUnreadable, [200])));
+  Assert.IsTrue(TAtlasQueryDialogChoices.ResultText(mResult, 'Firma').StartsWith(TAtlasQueryDialogStrings.Fmt(
+    TAtlasQueryDialogTextId.Unreadable, [200])));
   // Ohne gesendete Abfrage keine Zeile „Gesendet an“.
   mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.Unreachable, '');
-  Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.QueryTestUnreachable),
-    TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma'));
+  Assert.AreEqual(TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.Unreachable),
+    TAtlasQueryDialogChoices.ResultText(mResult, 'Firma'));
   mResult := Default(TAtlasTrackerQueryTestResult);
   mText := '';
 end;
@@ -251,7 +266,7 @@ begin
   mFake := TFakeQueryAssist.Create;
   mAssist := mFake;
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', '', 'ATL'),
-    Connections, nil, nil, mAssist);
+    Connections, nil, Services(nil, mAssist));
   try
     mDialog.HandleNeeded;
     mEdit := mDialog.View.Query as TAtlasQueryEdit;
@@ -281,7 +296,7 @@ begin
   mAssist := mFake;
   mFake.Options := ['Offen'];
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', 'Firma', ''),
-    Connections, nil, nil, mAssist);
+    Connections, nil, Services(nil, mAssist));
   try
     mDialog.HandleNeeded;
     mEdit := mDialog.View.Query as TAtlasQueryEdit;
@@ -310,7 +325,7 @@ begin
   mAssist := mFake;
   mFake.Unknown := ['Offn'];
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Offn', 'Firma', ''),
-    Connections, nil, nil, mAssist);
+    Connections, nil, Services(nil, mAssist));
   try
     mDialog.HandleNeeded;
     mEdit := mDialog.View.Query as TAtlasQueryEdit;
@@ -333,7 +348,7 @@ var
   mDialog: TAtlasTrackerQueryDialog;
 begin
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', 'Firma', ''),
-    Connections, nil, nil, nil);
+    Connections, nil, Services(nil, nil));
   try
     Assert.IsNull((mDialog.View.Query as TAtlasQueryEdit).Assist);
   finally

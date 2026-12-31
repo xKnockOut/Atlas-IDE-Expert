@@ -1,9 +1,9 @@
 ﻿/// <summary>Personen aus Antworten der YouTrack-API lesen: Name, Bild und Zuständiger.</summary>
 /// <remarks>
 /// Personen (#2455) mit login, fullName und avatarUrl (TAtlasYouTrackApi.cUserFields), gemeinsam für Liste und
-/// Vorschau (YouTrackParse), Verlauf (YouTrackHistory) und Board (YouTrackBoards). YouTrack nennt das Bild meist als
-/// Adresse ohne Rechner ("/hub/api/rest/avatar/…"); TAtlasAvatars.Checked ergänzt den eingetragenen Server und
-/// verwirft fremde Rechner.</remarks>
+/// Vorschau (YouTrackParse), Verlauf (YouTrackHistory), Board (YouTrackBoards), Feldleiste (YouTrackFieldsParse) und
+/// Erwähnungen (YouTrackMentions). YouTrack nennt das Bild meist als Adresse ohne Rechner ("/hub/api/rest/avatar/…");
+/// TAtlasAvatars.Checked ergänzt den eingetragenen Server und verwirft fremde Rechner.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople;
 
 interface

@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Shell.QueryDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Projects,

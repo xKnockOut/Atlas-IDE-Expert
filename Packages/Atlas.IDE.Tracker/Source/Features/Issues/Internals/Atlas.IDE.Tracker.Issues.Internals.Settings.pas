@@ -1,5 +1,5 @@
-﻿/// <summary>Einstellungen für Issues und Tracker (issues.*, welcomePage.tests.ci.*), die nur dieses Modul
-/// liest.</summary>
+﻿/// <summary>Einstellungen für Issues und Tracker (issues.*, assistants.finishCheck, welcomePage.tests.*,
+/// welcomePage.sprint, welcomePage.versions), die nur dieses Modul liest.</summary>
 /// <remarks>
 /// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
 /// </remarks>
@@ -101,8 +101,8 @@ type
     /// <summary>Kommentarvorlage beim Prüfen (#2126, issues.reviewComment) mit {build}, {tests}, {branch} und
     /// {kennung}; "\n" = neue Zeile.</summary>
     IssuesReviewComment: string;
-    /// <summary>Wo GitHub den Zustand führt (#2134, issues.github.stateTarget): IssuesGitHubStateProject oder
-    /// IssuesGitHubStateLabel.</summary>
+    /// <summary>Wo GitHub den Zustand führt (#2134, issues.github.stateTarget): cIssuesGitHubStateProject oder
+    /// cIssuesGitHubStateLabel.</summary>
     IssuesGitHubStateTarget: string;
     /// <summary>GitHub-Projekt „owner/nummer“ für Zustand und Aufnahme (#2134, issues.github.project); '' =
     /// erstes Projekt des Issues.</summary>
@@ -192,7 +192,7 @@ type
     /// Befehlspalette (#2124, issues.statusState); aus = nur die Zeit.</summary>
     IssuesStatusState: Boolean;
     /// <summary>Beim Beginnen in den laufenden Sprint des Boards aufnehmen (#2128, issues.sprintOnStart):
-    /// IssuesSprintAsk (Vorgabe), IssuesSprintAlways oder IssuesSprintNever.</summary>
+    /// cIssuesSprintAsk (Vorgabe), cIssuesSprintAlways oder cIssuesSprintNever.</summary>
     IssuesSprintOnStart: string;
     /// <summary>Verknüpfungen der Vorschau als Baum (#1279, issues.preview.links): hängt ab von, blockiert,
     /// Unteraufgaben mit Fortschritt, eingeklappt Duplikate und „bezieht sich auf“; dazu „Unteraufgabe anlegen …“
@@ -270,8 +270,8 @@ type
     /// IssuesNotifyIntervalMinutes und meldet neue Kommentare, Zuweisungen und Zustandswechsel in der
     /// Benachrichtigungszentrale; aus (Vorgabe) = keine Abfrage.</summary>
     IssuesNotify: Boolean;
-    /// <summary>Abstand der Abfrage in Minuten (#1271, issues.notify.intervalMinutes), MinIssuesNotifyMinutes bis
-    /// MaxIssuesNotifyMinutes.</summary>
+    /// <summary>Abstand der Abfrage in Minuten (#1271, issues.notify.intervalMinutes), cMinIssuesNotifyMinutes bis
+    /// cMaxIssuesNotifyMinutes.</summary>
     IssuesNotifyIntervalMinutes: Integer;
     /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
     /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
@@ -292,8 +292,8 @@ type
     /// <summary>Vorgeschlagene Logdateien (#1276, issues.attach.logFiles), getrennt durch „;“, mit $(ProjectDir)
     /// und * (TAtlasAttachLog.Candidates); '' = keine.</summary>
     IssuesAttachLogFiles: string;
-    /// <summary>Bilder höchstens so breit (#1276, issues.attach.maxImageWidth, MinAttachImageWidth bis
-    /// MaxAttachImageWidth).</summary>
+    /// <summary>Bilder höchstens so breit (#1276, issues.attach.maxImageWidth, cMinAttachImageWidth bis
+    /// cMaxAttachImageWidth).</summary>
     IssuesAttachMaxImageWidth: Integer;
     /// <summary>„Per Klick wählen“ holt das debuggte Programm nach vorn (issues.attach.raiseProgram).</summary>
     IssuesAttachRaiseProgram: Boolean;
@@ -346,7 +346,7 @@ type
   public const
     /// <summary>Höchstlänge der Kommentarvorlagen und der Liste der Zielzustände (#1266).</summary>
     cMaxIssuesTemplate = 2000;
-    /// <summary>Grenzen und Vorgabe von issues.finishCheck.timeoutSeconds (#2053); wie TAtlasFinishOptions (Test prüft
+    /// <summary>Grenzen von issues.finishCheck.timeoutSeconds (#2053); wie TAtlasFinishOptions (Test prüft
     /// Gleichheit).</summary>
     cMinIssuesFinishCheckSeconds = 5;
     cMaxIssuesFinishCheckSeconds = 120;
@@ -354,13 +354,13 @@ type
     /// </summary>
     cIssuesGitHubStateProject = 'project';
     cIssuesGitHubStateLabel = 'label';
-    /// <summary>Grenzen und Vorgaben der Zeiterfassung (#1267, issues.idleMinutes, issues.timeRounding); wie
+    /// <summary>Grenzen der Zeiterfassung (#1267, issues.idleMinutes, issues.timeRounding); wie
     /// TAtlasTimeClock bzw. TAtlasTimeRounding.</summary>
     cMinIssuesIdleMinutes = 1;
     /// <summary>Höchstwert für issues.timeRounding.</summary>
     cMaxIssuesTimeRounding = 60;
-    /// <summary>Grenzen und Vorgabe von issues.notify.intervalMinutes (#1271); wie TAtlasTrackerNotify.cMinInterval
-    /// und DefaultInterval (Test prüft Gleichheit).</summary>
+    /// <summary>Grenzen von issues.notify.intervalMinutes (#1271), die untere wie TAtlasTrackerNotify.cMinInterval; die
+    /// Vorgabe im Schema ist cDefaultInterval (Test prüft Gleichheit).</summary>
     cMinIssuesNotifyMinutes = 2;
     /// <summary>Grenzen für welcomePage.tests.maxFailures und welcomePage.tests.ci.intervalMinutes (#763); wie
     /// TAtlasTestResults (Test prüft Gleichheit).</summary>
@@ -386,7 +386,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 const
-  /// <summary>Grenzen und Vorgabe von issues.attach.maxImageWidth (#1276), wie TAtlasAttachImage.</summary>
+  /// <summary>Grenzen von issues.attach.maxImageWidth (#1276), wie TAtlasAttachImage.</summary>
   cMinAttachImageWidth = 320;
   cMaxAttachImageWidth = 7680;
   /// <summary>Zeilen je Gruppe in „Alle Tracker-Projekte“ (#1928, issues.allProjects.perGroup).</summary>
@@ -402,13 +402,13 @@ const
   cMinIssuesTimeRounding = 1;
   /// <summary>Höchstwert für issues.notify.intervalMinutes.</summary>
   cMaxIssuesNotifyMinutes = 1440;
-  /// <summary>Grenzen und Vorgabe von issues.notify.historyDays (#3743); 0 = kein gespeicherter Verlauf.</summary>
+  /// <summary>Grenzen von issues.notify.historyDays (#3743); 0 = kein gespeicherter Verlauf.</summary>
   cMinIssuesNotifyHistoryDays = 0;
   cMaxIssuesNotifyHistoryDays = 365;
-  /// <summary>Grenzen und Vorgabe von issues.aiSummary.minComments (#2462).</summary>
+  /// <summary>Grenzen von issues.aiSummary.minComments (#2462).</summary>
   cMinIssuesAiSummaryComments = 0;
   cMaxIssuesAiSummaryComments = 1000;
-  /// <summary>Grenzen und Vorgaben der Ablauf-Karte (#2125, issues.flowMap.days, issues.flowMap.stuckDays).
+  /// <summary>Grenzen der Ablauf-Karte (#2125, issues.flowMap.days, issues.flowMap.stuckDays).
   /// </summary>
   cMinIssuesFlowMapDays = 7;
   cMaxIssuesFlowMapDays = 365;

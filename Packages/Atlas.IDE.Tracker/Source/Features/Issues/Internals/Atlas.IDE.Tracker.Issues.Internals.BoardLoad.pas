@@ -18,6 +18,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Internals.BoardPlan,
@@ -27,17 +28,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
-  TAtlasBoardProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token.</summary>
-  TAtlasBoardTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>AKey mir zuweisen (#1266); ADone im Hauptthread, genau einmal.</summary>
   TAtlasBoardAssignHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string;
     const ADone: TAtlasTrackerSendDone);
 
   TAtlasBoardHooks = record
-    Provider: TAtlasBoardProviderHook;
-    Transport: TAtlasBoardTransportHook;
+    Provider: TAtlasTrackerProviderHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Tracker des aktiven Projekts; Server '' ohne.</summary>
     Target: TFunc<TAtlasTrackerTarget>;
     /// <summary>Issue in „Atlas-Issue“ zeigen (#1264).</summary>

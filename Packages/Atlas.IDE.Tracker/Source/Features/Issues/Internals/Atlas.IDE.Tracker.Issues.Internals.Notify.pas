@@ -13,8 +13,8 @@
 ///   (Kommentare mit ihren Urhebern, Zuweisung, letzter Zustand), neueste
 ///   zuerst; der erste neue Kommentar ist der Anker für die Vorschau.
 /// - TAtlasTrackerNotifySchedule: Abstand issues.notify.intervalMinutes
-///   (kleinster Wert MinInterval, bei GitHub mindestens X-Poll-Interval);
-///   nach einem Fehler verdoppelt er sich bis MaxBackoffMinutes und fällt
+///   (kleinster Wert cMinInterval, bei GitHub mindestens X-Poll-Interval);
+///   nach einem Fehler verdoppelt er sich bis cMaxBackoffMinutes und fällt
 ///   nach dem nächsten Erfolg zurück. Ein Fehler wird einmal gemeldet, dann
 ///   erst nach einem Erfolg wieder. Gefragt wird nur bei aktiver IDE
 ///   (UserActive); was beim Aussetzen fällig wurde, kommt beim Zurückkehren
@@ -29,7 +29,8 @@
 ///   mit Punkt in „Meine Issues“ (Unseen), bis sie geöffnet wurden. Ohne Stand
 ///   oder nach dem Einschalten gilt „jetzt“ (Fresh), damit keine Flut alter
 ///   Änderungen kommt. Nie ein Token.
-/// Nur im Hauptthread benutzen; die Abfrage selbst läuft im Hintergrund.</remarks>
+/// Stand und Takt nur im Hauptthread benutzen; die Abfrage selbst (auch LoginOf)
+/// läuft im Hintergrund.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Notify;
 
 interface
@@ -161,8 +162,8 @@ type
     PollSeconds: Integer;
     /// <summary>Der laufende Fehler wurde schon gemeldet.</summary>
     ErrorReported: Boolean;
-    /// <summary>Abstand bis zur nächsten Abfrage: der eingestellte (mindestens MinInterval und PollSeconds), nach
-    /// Fehlern verdoppelt bis MaxBackoffMinutes (nie unter dem eingestellten).</summary>
+    /// <summary>Abstand bis zur nächsten Abfrage: der eingestellte (mindestens cMinInterval und PollSeconds), nach
+    /// Fehlern verdoppelt bis cMaxBackoffMinutes (nie unter dem eingestellten).</summary>
     function DelayMs(AIntervalMinutes: Integer): UInt64;
     /// <summary>Fällig: IDE aktiv und noch keine Abfrage bzw. der Abstand ist um.</summary>
     function Due(ANowMs: UInt64; AActive: Boolean; AIntervalMinutes: Integer): Boolean;
@@ -206,7 +207,7 @@ type
     /// <summary>Projekt, unter dem die Issues von ATarget Punkte tragen: GitHub "owner/repo" (Kennungen "#12"
     /// gelten je Repository), sonst '' (YouTrack-Kennungen enthalten das Projekt).</summary>
     class function UnseenProject(const ATarget: TAtlasTrackerTarget): string; static;
-    /// <summary>Abstand in Minuten, mindestens MinInterval.</summary>
+    /// <summary>Abstand in Minuten, mindestens cMinInterval.</summary>
     class function Interval(AMinutes: Integer): Integer; static;
     /// <summary>IDE aktiv: nicht minimiert und eine Eingabe in den letzten IdleMinutes.</summary>
     class function UserActive(AMinimized: Boolean; AIdleMs: UInt64): Boolean; static;
