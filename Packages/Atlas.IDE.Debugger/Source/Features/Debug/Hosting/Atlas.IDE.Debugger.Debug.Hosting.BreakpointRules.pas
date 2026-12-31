@@ -56,6 +56,9 @@ type
     class procedure Save; static;
     /// <summary>Schaltet den Haltepunkt der Regel ARule ein oder aus, wenn er besteht.</summary>
     class procedure SetEnabled(const ARule: TAtlasBreakpointRule; AEnabled: Boolean); static;
+    /// <summary>Schaltet den Haltepunkt der Regel ARule nach ihrem Zustand; ohne Auslöser bleibt er, wie der Benutzer
+    /// ihn eingestellt hat.</summary>
+    class procedure ApplyState(const ARule: TAtlasBreakpointRule); static;
     /// <summary>Ort „Datei:Zeile“ zum Haltepunkt in AFileName, Zeile ALine (0-basiert).</summary>
     class function PlaceText(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Thread des Halts AThread mit Name, Kennung und Kennung des Hauptthreads aus AProcess.</summary>
@@ -158,6 +161,16 @@ begin
   end;
 end;
 
+class procedure TAtlasIdeBreakpointRules.ApplyState(const ARule: TAtlasBreakpointRule);
+var
+  mEnabled: Boolean;
+begin
+  if FRules.Switches(ARule, mEnabled) then
+  begin
+    SetEnabled(ARule, mEnabled);
+  end;
+end;
+
 class function TAtlasIdeBreakpointRules.PlaceText(const AFileName: string; ALine: Integer): string;
 begin
   Result := TAtlasBreakpointRuleDialog.TriggerText(TAtlasRuleTrigger.Create(AFileName, ALine));
@@ -197,7 +210,7 @@ begin
         [PlaceText(mRule.FileName, mRule.Line), PlaceText(mRule.TriggerFile, mRule.TriggerLine)]));
     end;
     FRules.StartRule(mRule, mTriggerMissing);
-    SetEnabled(mRule, FRules.ShouldBeEnabled(mRule));
+    ApplyState(mRule);
   end;
 end;
 
@@ -279,7 +292,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesCallerSlow,
       [PlaceText(mRule.FileName, mRule.Line), cAtlasCallerSkipWarn]));
   end;
-  SetEnabled(mRule, FRules.ShouldBeEnabled(mRule));
+  ApplyState(mRule);
 end;
 
 class procedure TAtlasIdeBreakpointRules.SessionEnded;
@@ -425,10 +438,13 @@ begin
   end;
   FRules.Put(mChosen);
   Save;
+  if FRules.Releases(mRule, mChosen) then
+  begin
+    SetEnabled(mChosen, True);
+  end;
   TAtlasIdeEditorRefresh.RepaintTop;
   if mChosen.IsEmpty then
   begin
-    SetEnabled(mChosen, True);
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesRemoved, [PlaceText(mFileName,
       mLine)]));
   end

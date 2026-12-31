@@ -61,7 +61,9 @@ type
     /// <inheritdoc/>
     procedure StartRule(const ARule: TAtlasBreakpointRule; ATriggerMissing: Boolean);
     /// <inheritdoc/>
-    function ShouldBeEnabled(const ARule: TAtlasBreakpointRule): Boolean;
+    function Switches(const ARule: TAtlasBreakpointRule; out AEnabled: Boolean): Boolean;
+    /// <inheritdoc/>
+    function Releases(const AOld, ANew: TAtlasBreakpointRule): Boolean;
     /// <inheritdoc/>
     function TriggeredBy(const AFileName: string; ALine: Integer): TAtlasBreakpointRuleList;
     /// <inheritdoc/>
@@ -204,9 +206,16 @@ begin
   SetState(ARule, mState);
 end;
 
-function TAtlasBreakpointRuleSession.ShouldBeEnabled(const ARule: TAtlasBreakpointRule): Boolean;
+function TAtlasBreakpointRuleSession.Switches(const ARule: TAtlasBreakpointRule; out AEnabled: Boolean): Boolean;
 begin
-  Result := TAtlasBreakpointRules.ShouldBeEnabled(ARule, StateOf(ARule));
+  AEnabled := TAtlasBreakpointRules.ShouldBeEnabled(ARule, StateOf(ARule));
+  Result := ARule.HasTrigger;
+end;
+
+function TAtlasBreakpointRuleSession.Releases(const AOld, ANew: TAtlasBreakpointRule): Boolean;
+begin
+  Result := AOld.HasTrigger and not ANew.HasTrigger and
+    FStates.ContainsKey(TAtlasBreakpointRules.Key(AOld.FileName, AOld.Line));
 end;
 
 function TAtlasBreakpointRuleSession.TriggeredBy(const AFileName: string; ALine: Integer): TAtlasBreakpointRuleList;
