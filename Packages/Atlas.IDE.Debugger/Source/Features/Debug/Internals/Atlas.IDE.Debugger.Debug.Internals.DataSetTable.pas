@@ -163,13 +163,14 @@ uses
   System.Math,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Values.Debug,
+  Atlas.Text.Json,
+  Atlas.IDE.Debugger.Debug.Internals.DebuggerText,
   Atlas.IDE.Debugger.Debug.Internals.Visualizers.Format;
 
 const
   cTab = #9;
   cNullMark = '\N';
   /// <summary>Hexziffern von \uXXXX in JSON.</summary>
-  cJsonUnicodeDigits = 4;
 
 /// <summary>Ausdruck geklammert, damit .Fields[0] am ganzen Ausdruck hängt (A.B^, P^).</summary>
 function Inner(const AExpression: string): string;
@@ -342,104 +343,16 @@ begin
   end;
 end;
 
-/// <summary>#n bzw. #$n ab AIndex lesen; AIndex steht danach hinter der Zahl.</summary>
-function ReadCharCode(const AText: string; var AIndex: Integer; out AChar: Char): Boolean;
-var
-  mStart: Integer;
-  mDigits: string;
-  mCode: Integer;
-begin
-  Inc(AIndex);
-  mStart := AIndex;
-  if (AIndex <= Length(AText)) and (AText[AIndex] = '$') then
-  begin
-    Inc(AIndex);
-    while (AIndex <= Length(AText)) and CharInSet(AText[AIndex], ['0'..'9', 'a'..'f', 'A'..'F']) do
-    begin
-      Inc(AIndex);
-    end;
-  end
-  else
-  begin
-    while (AIndex <= Length(AText)) and CharInSet(AText[AIndex], ['0'..'9']) do
-    begin
-      Inc(AIndex);
-    end;
-  end;
-  mDigits := Copy(AText, mStart, AIndex - mStart);
-  Result := TryStrToInt(mDigits, mCode) and (mCode >= 0) and (mCode <= $FFFF);
-  AChar := #0;
-  if Result then
-  begin
-    AChar := Char(mCode);
-  end;
-end;
-
-/// <summary>'…' ab AIndex lesen ('' als Anführungszeichen); AIndex steht danach hinter dem schließenden.</summary>
-function ReadQuoted(const AText: string; var AIndex: Integer; ABuilder: TStringBuilder): Boolean;
-begin
-  Inc(AIndex);
-  while AIndex <= Length(AText) do
-  begin
-    if AText[AIndex] = '''' then
-    begin
-      if (AIndex < Length(AText)) and (AText[AIndex + 1] = '''') then
-      begin
-        ABuilder.Append('''');
-        Inc(AIndex, 2);
-        Continue;
-      end;
-      Inc(AIndex);
-      Exit(True);
-    end;
-    ABuilder.Append(AText[AIndex]);
-    Inc(AIndex);
-  end;
-  Result := False;
-end;
-
 class function TAtlasDataSetTable.Decode(const AEvalText: string): string;
 var
-  mText: string;
-  mIndex: Integer;
-  mChar: Char;
-  mBuilder: TStringBuilder;
-  mOk: Boolean;
+  mText, mRest: string;
 begin
-  mText := Trim(AEvalText);
-  if (mText = '') or not CharInSet(mText[1], ['''', '#']) then
+  // Hinter dem Literal: gekürzt („…“) oder Zusatz des Debuggers, fällt weg.
+  if not TAtlasDebuggerText.Read(AEvalText, mText, mRest) then
   begin
-    Exit(mText);
+    mText := Trim(AEvalText);
   end;
-  mBuilder := TStringBuilder.Create;
-  try
-    mIndex := 1;
-    mOk := True;
-    while mOk and (mIndex <= Length(mText)) do
-    begin
-      if mText[mIndex] = '''' then
-      begin
-        mOk := ReadQuoted(mText, mIndex, mBuilder);
-      end
-      else if mText[mIndex] = '#' then
-      begin
-        mOk := ReadCharCode(mText, mIndex, mChar);
-        mBuilder.Append(mChar);
-      end
-      else
-      begin
-        // Gekürzt („…“) oder Zusatz des Debuggers hinter dem Literal: Ende.
-        Break;
-      end;
-    end;
-    Result := mBuilder.ToString;
-    if not mOk then
-    begin
-      Result := mText;
-    end;
-  finally
-    mBuilder.Free;
-  end;
+  Result := mText;
 end;
 
 class function TAtlasDataSetTable.Literal(const AText: string): string;
@@ -803,47 +716,6 @@ begin
   end;
 end;
 
-function JsonString(const AText: string): string;
-var
-  mChar: Char;
-  mBuilder: TStringBuilder;
-begin
-  mBuilder := TStringBuilder.Create;
-  try
-    mBuilder.Append('"');
-    for mChar in AText do
-    begin
-      case mChar of
-        '"', '\':
-          mBuilder.Append('\').Append(mChar);
-        #8:
-          mBuilder.Append('\b');
-        #9:
-          mBuilder.Append('\t');
-        #10:
-          mBuilder.Append('\n');
-        #12:
-          mBuilder.Append('\f');
-        #13:
-          mBuilder.Append('\r');
-      else
-        if mChar < ' ' then
-        begin
-          mBuilder.Append('\u').Append(IntToHex(Ord(mChar), cJsonUnicodeDigits));
-        end
-        else
-        begin
-          mBuilder.Append(mChar);
-        end;
-      end;
-    end;
-    mBuilder.Append('"');
-    Result := mBuilder.ToString;
-  finally
-    mBuilder.Free;
-  end;
-end;
-
 /// <summary>Ein Datensatz als JSON-Objekt.</summary>
 function JsonRow(const ANames: TArray<string>; const ARow: TAtlasDataSetRow): string;
 var
@@ -854,12 +726,12 @@ begin
   mParts := nil;
   for mIndex := 0 to Min(High(ANames), High(ARow.Cells)) do
   begin
-    mValue := JsonString(ARow.Cells[mIndex]);
+    mValue := TJsonText.Quote(ARow.Cells[mIndex]);
     if (mIndex < Length(ARow.Nulls)) and ARow.Nulls[mIndex] then
     begin
       mValue := 'null';
     end;
-    mParts := mParts + [JsonString(ANames[mIndex]) + ': ' + mValue];
+    mParts := mParts + [TJsonText.Quote(ANames[mIndex]) + ': ' + mValue];
   end;
   Result := '{' + string.Join(', ', mParts) + '}';
 end;

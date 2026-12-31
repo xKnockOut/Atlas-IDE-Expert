@@ -59,6 +59,7 @@ contains
   Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch.pas',
   Atlas.IDE.Debugger.Debug.Internals.DataBreak in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreak.pas',
   Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.pas',
+  Atlas.IDE.Debugger.Debug.Internals.DebuggerText in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DebuggerText.pas',
   Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch.pas',
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint.pas',
   Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint.pas',

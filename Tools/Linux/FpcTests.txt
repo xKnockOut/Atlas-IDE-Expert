@@ -2804,6 +2804,7 @@ Atlas.IDE.Debugger.Debug.Internals.BreakLocations.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.Tests
+Atlas.IDE.Debugger.Debug.Internals.DebuggerText.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.Internals.BarPlan.Tests
 Atlas.IDE.Search.Find.Internals.BarLayout.Tests
