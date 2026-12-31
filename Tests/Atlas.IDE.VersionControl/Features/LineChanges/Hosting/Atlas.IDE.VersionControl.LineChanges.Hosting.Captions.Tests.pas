@@ -61,22 +61,13 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
+  Atlas.Tests.BlameSamples;
 
 function Age(AUnit: TAtlasAgeUnit; ACount: Integer): TAtlasAge;
 begin
   Result.Unit_ := AUnit;
   Result.Count := ACount;
-end;
-
-function Entry(const AAuthor, ASummary: string; ADate: TDateTime): TAtlasVcsBlameLine;
-begin
-  Result := Default(TAtlasVcsBlameLine);
-  Result.Line := 1;
-  Result.Revision := 'abc1234';
-  Result.Author := AAuthor;
-  Result.Summary := ASummary;
-  Result.Date := ADate;
 end;
 
 function Change(AKind: TAtlasLineChangeKind; const AOldLines: TArray<string>): TAtlasLineChange;
@@ -125,18 +116,19 @@ var
   mNow: TDateTime;
 begin
   mNow := EncodeDateTime(2026, 12, 16, 12, 0, 0, 0);
-  Assert.AreEqual('Eva, vor 3 Std. · Bon drucken', TAtlasLineChangesCaptions.EntryCaption(Entry('Eva',
+  Assert.AreEqual('Eva, vor 3 Std. · Bon drucken', TAtlasLineChangesCaptions.EntryCaption(TBlameSamples.Entry('Eva',
     'Bon drucken', IncHour(mNow, -3)), '', mNow));
-  Assert.AreEqual('Eva, vor 3 Std. (KASSE-42) · Bon drucken', TAtlasLineChangesCaptions.EntryCaption(Entry('Eva',
-    'Bon drucken', IncHour(mNow, -3)), ' (KASSE-42)', mNow), 'Kennungen hinter der Zeit');
-  Assert.AreEqual('Eva, gestern', TAtlasLineChangesCaptions.EntryCaption(Entry('Eva', '', IncDay(mNow, -1)), '',
-    mNow), 'SVN ohne Betreff');
+  Assert.AreEqual('Eva, vor 3 Std. (KASSE-42) · Bon drucken', TAtlasLineChangesCaptions.EntryCaption(
+    TBlameSamples.Entry('Eva', 'Bon drucken', IncHour(mNow, -3)), ' (KASSE-42)', mNow), 'Kennungen hinter der Zeit');
+  Assert.AreEqual('Eva, gestern', TAtlasLineChangesCaptions.EntryCaption(
+    TBlameSamples.Entry('Eva', '', IncDay(mNow, -1)), '', mNow), 'SVN ohne Betreff');
 end;
 
 procedure TAtlasLineChangesCaptionsTests.CommitTextShowsLocalDate;
 begin
   Assert.AreEqual('Autor: Eva'#10'Datum: 03.02.2026 09:05'#10#10'Bon drucken',
-    TAtlasLineChangesCaptions.CommitText(Entry('Eva', 'Bon drucken', 0), EncodeDateTime(2026, 2, 3, 9, 5, 0, 0)));
+    TAtlasLineChangesCaptions.CommitText(TBlameSamples.Entry('Eva', 'Bon drucken', 0),
+      EncodeDateTime(2026, 2, 3, 9, 5, 0, 0)));
 end;
 
 procedure TAtlasLineChangesCaptionsTests.MergeNotePerKind;

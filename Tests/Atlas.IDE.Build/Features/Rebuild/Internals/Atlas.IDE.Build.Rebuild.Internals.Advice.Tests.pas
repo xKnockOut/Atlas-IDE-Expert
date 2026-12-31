@@ -35,10 +35,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Build.Rebuild.Contract,
-  Atlas.IDE.Build.Rebuild.Internals.Advice;
+  Atlas.IDE.Build.Rebuild.Internals.Advice,
+  Atlas.Tests.CompileSamples;
 
 const
   cUnits = '{"known":true,"pending":false,"scope":"units","units":["A","B"],"changeCount":1,' +
@@ -50,28 +50,19 @@ const
   cAllOld = '{"known":true,"pending":false,"scope":"all","units":[],"changeCount":1,' +
     '"changes":[{"kind":"defines","name":"TRACE","before":"","after":"TRACE"}]}';
 
-function Project: TAtlasCompileProject;
-begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := 'C:\P\P.dproj';
-  Result.Configuration := 'Debug';
-  Result.Platform := 'Win32';
-  Result.Kind := TAtlasCompileKind.Make;
-end;
-
 { TAtlasRebuildAdvicesTests }
 
 procedure TAtlasRebuildAdvicesTests.ArgumentsNameProjectAndMode;
 var
   mText: string;
 begin
-  mText := TAtlasRebuildAdvices.Arguments(Project, '37.0', False);
+  mText := TAtlasRebuildAdvices.Arguments(TCompileSamples.UserMake, '37.0', False);
   Assert.IsTrue(mText.Contains('"project":"C:\\P\\P.dproj"'));
   Assert.IsTrue(mText.Contains('"config":"Debug"'));
   Assert.IsTrue(mText.Contains('"platform":"Win32"'));
   Assert.IsTrue(mText.Contains('"compiler":"37.0"'));
   Assert.IsTrue(mText.Contains('"mode":"check"'));
-  Assert.IsTrue(TAtlasRebuildAdvices.Arguments(Project, '', True).Contains('"mode":"store"'));
+  Assert.IsTrue(TAtlasRebuildAdvices.Arguments(TCompileSamples.UserMake, '', True).Contains('"mode":"store"'));
 end;
 
 procedure TAtlasRebuildAdvicesTests.AdviceIsReadFromTheAnswer;

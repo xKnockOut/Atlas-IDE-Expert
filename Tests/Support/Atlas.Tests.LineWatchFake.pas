@@ -11,16 +11,13 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
-  Atlas.IDE.VersionControl.LineChanges.Contract.Watch;
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
+  Atlas.Tests.BackgroundFake;
 
 type
   /// <summary>Umgebung eines Stands; die Felder bestimmen, was die Arbeitskopie antwortet.</summary>
-  TFakeLineWatch = class
+  TFakeLineWatch = class(TFakeBackground)
   public
-    /// <summary>Wartende Arbeit und ihr Ende im Hauptthread.</summary>
-    Work, Done: TArray<TProc>;
-    /// <summary>Startet nichts im Hintergrund.</summary>
-    Refuse: Boolean;
     /// <summary>Keine Arbeitskopie um die Datei.</summary>
     Unversioned: Boolean;
     /// <summary>Beobachtete Datei auf der Platte.</summary>
@@ -71,10 +68,6 @@ type
     procedure Settle(const AWatch: IAtlasLineWatch);
     /// <summary>Ein Takt mit Marken und Historie.</summary>
     function Track(const AWatch: IAtlasLineWatch): Boolean;
-    /// <summary>Reiht AWork und ADone ein.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
-    /// <summary>Führt die älteste Arbeit samt Ende aus.</summary>
-    procedure Step;
     /// <summary>Führt alle wartende Arbeit aus.</summary>
     procedure StepAll;
   end;
@@ -389,33 +382,6 @@ begin
       Inc(TextReads);
       Result := Text;
     end, True, True);
-end;
-
-function TFakeLineWatch.Run(const AWork, ADone: TProc): Boolean;
-var
-  mCount: Integer;
-begin
-  Result := not Refuse;
-  if Result then
-  begin
-    mCount := Length(Work);
-    SetLength(Work, mCount + 1);
-    SetLength(Done, mCount + 1);
-    Work[mCount] := AWork;
-    Done[mCount] := ADone;
-  end;
-end;
-
-procedure TFakeLineWatch.Step;
-var
-  mWork, mDone: TProc;
-begin
-  mWork := Work[0];
-  mDone := Done[0];
-  Delete(Work, 0, 1);
-  Delete(Done, 0, 1);
-  mWork();
-  mDone();
 end;
 
 procedure TFakeLineWatch.StepAll;

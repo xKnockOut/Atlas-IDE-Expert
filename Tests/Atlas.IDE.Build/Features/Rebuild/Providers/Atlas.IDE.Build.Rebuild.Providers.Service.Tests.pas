@@ -10,7 +10,6 @@ uses
   DUnitX.TestFramework,
   System.Generics.Collections,
   System.SysUtils,
-  Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.Rebuild.Contract,
   Atlas.IDE.Build.Rebuild.Providers.Service;
 
@@ -32,7 +31,6 @@ type
     FYes: Boolean;
     FQuestion: string;
     FDeferred: TList<TProc>;
-    function Project: TAtlasCompileProject;
     function Services: TAtlasRebuildServices;
     procedure Prepare(const AAnswer: string);
     procedure RunDeferred;
@@ -74,8 +72,10 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Exchange;
+  Atlas.Plugin.Settings.Exchange,
+  Atlas.Tests.CompileSamples;
 
 const
   cUnits = '{"known":true,"pending":false,"scope":"units","units":["A","B"],"changeCount":1,' +
@@ -89,15 +89,6 @@ const
   cNone = '{"known":true,"pending":false,"scope":"none","units":[],"changeCount":0,"changes":[]}';
 
 { TAtlasRebuildServiceTests }
-
-function TAtlasRebuildServiceTests.Project: TAtlasCompileProject;
-begin
-  Result := Default(TAtlasCompileProject);
-  Result.FileName := 'C:\P\P.dproj';
-  Result.Configuration := 'Debug';
-  Result.Platform := 'Win32';
-  Result.Kind := TAtlasCompileKind.Make;
-end;
 
 function TAtlasRebuildServiceTests.Services: TAtlasRebuildServices;
 begin
@@ -191,7 +182,7 @@ end;
 procedure TAtlasRebuildServiceTests.Prepare(const AAnswer: string);
 begin
   FAnswer := AAnswer;
-  FService.Poll(Project);
+  FService.Poll(TCompileSamples.UserMake);
   FRequests.Clear;
 end;
 
@@ -212,11 +203,11 @@ var
 begin
   FMode := TAtlasRebuildMode.Always;
   Prepare(cAllOld);
-  Assert.IsFalse(FService.CancelCompile(Project, mReason), 'kein Abbruch');
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason), 'kein Abbruch');
   Assert.AreEqual(0, Integer(FDeleted.Count), 'ohne Liste wird nichts gelöscht');
   Assert.AreEqual(1, Integer(FMessages.Count), 'Meldung statt Löschen');
   // Derselbe Befund meldet sich nicht bei jedem Build neu.
-  Assert.IsFalse(FService.CancelCompile(Project, mReason));
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason));
   Assert.AreEqual(1, Integer(FMessages.Count));
 end;
 
@@ -225,8 +216,8 @@ var
   mReason: string;
 begin
   Prepare(cAll);
-  Assert.IsTrue(FService.CancelCompile(Project, mReason));
-  FService.CompileCancelled(Project);
+  Assert.IsTrue(FService.CancelCompile(TCompileSamples.UserMake, mReason));
+  FService.CompileCancelled(TCompileSamples.UserMake);
   RunDeferred;
   Assert.AreEqual(1, FAsked);
   Assert.IsTrue(FQuestion.Contains('2 .dcu'), FQuestion);
@@ -238,8 +229,8 @@ var
   mReason: string;
 begin
   FMode := TAtlasRebuildMode.Never;
-  Assert.IsFalse(FService.CancelCompile(Project, mReason));
-  FService.Finished(Project, True);
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason));
+  FService.Finished(TCompileSamples.UserMake, True);
   Assert.AreEqual(0, Integer(FRequests.Count));
   Assert.AreEqual(0, Integer(FDeleted.Count));
 end;
@@ -250,14 +241,14 @@ var
 begin
   FMode := TAtlasRebuildMode.Always;
   Prepare(cUnits);
-  Assert.IsTrue(FService.HasAdvice(Project));
+  Assert.IsTrue(FService.HasAdvice(TCompileSamples.UserMake));
   // Nach dem Löschen fragt der Dienst den Server für das nächste Mal: jetzt ohne Befund.
   FAnswer := cNone;
-  Assert.IsFalse(FService.CancelCompile(Project, mReason), 'kein Abbruch, kein Dialog');
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason), 'kein Abbruch, kein Dialog');
   Assert.AreEqual(2, Integer(FDeleted.Count), 'A.dcu und B.dcu');
   Assert.AreEqual(0, FAsked);
   Assert.AreEqual(1, Integer(FMessages.Count));
-  Assert.IsFalse(FService.HasAdvice(Project));
+  Assert.IsFalse(FService.HasAdvice(TCompileSamples.UserMake));
 end;
 
 procedure TAtlasRebuildServiceTests.AskCancelsAndAsksAfterwards;
@@ -265,10 +256,10 @@ var
   mReason: string;
 begin
   Prepare(cAll);
-  Assert.IsTrue(FService.CancelCompile(Project, mReason));
+  Assert.IsTrue(FService.CancelCompile(TCompileSamples.UserMake, mReason));
   Assert.IsTrue(mReason.Contains('TRACE'), 'der Grund steht im Meldungsfenster');
   Assert.AreEqual(0, FAsked, 'noch keine Rückfrage im Compile-Ereignis');
-  FService.CompileCancelled(Project);
+  FService.CompileCancelled(TCompileSamples.UserMake);
   Assert.AreEqual(0, FAsked, 'die Frage kommt erst nach dem Ereignis');
   RunDeferred;
   Assert.AreEqual(1, FAsked);
@@ -282,14 +273,14 @@ var
 begin
   FYes := False;
   Prepare(cAll);
-  Assert.IsTrue(FService.CancelCompile(Project, mReason));
-  FService.CompileCancelled(Project);
+  Assert.IsTrue(FService.CancelCompile(TCompileSamples.UserMake, mReason));
+  FService.CompileCancelled(TCompileSamples.UserMake);
   RunDeferred;
   Assert.AreEqual(1, FAsked);
   Assert.AreEqual(0, Integer(FDeleted.Count));
   Assert.AreEqual(0, FStarted);
   // Derselbe Befund: Der Build läuft jetzt wie sonst.
-  Assert.IsFalse(FService.CancelCompile(Project, mReason));
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason));
 end;
 
 procedure TAtlasRebuildServiceTests.BackgroundAndOrderedBuildsAreLeftAlone;
@@ -298,13 +289,13 @@ var
   mReason: string;
 begin
   Prepare(cAll);
-  mProject := Project;
+  mProject := TCompileSamples.UserMake;
   mProject.Background := True;
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
-  mProject := Project;
+  mProject := TCompileSamples.UserMake;
   mProject.RequestedBy := 'mcp';
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
-  mProject := Project;
+  mProject := TCompileSamples.UserMake;
   mProject.Kind := TAtlasCompileKind.Check;
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
   Assert.AreEqual(0, Integer(FDeleted.Count));
@@ -316,7 +307,7 @@ var
   mReason: string;
 begin
   Prepare(cUnits);
-  mProject := Project;
+  mProject := TCompileSamples.UserMake;
   mProject.Kind := TAtlasCompileKind.Build;
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
   FMode := TAtlasRebuildMode.Always;
@@ -330,16 +321,16 @@ end;
 procedure TAtlasRebuildServiceTests.SuccessfulBuildStoresTheState;
 begin
   Prepare(cAll);
-  FService.Finished(Project, True);
+  FService.Finished(TCompileSamples.UserMake, True);
   Assert.AreEqual(1, Integer(FRequests.Count));
   Assert.IsTrue(FRequests[0].Contains('"mode":"store"'));
-  Assert.IsFalse(FService.HasAdvice(Project), 'der Befund gehört zum alten Stand');
+  Assert.IsFalse(FService.HasAdvice(TCompileSamples.UserMake), 'der Befund gehört zum alten Stand');
 end;
 
 procedure TAtlasRebuildServiceTests.FailedBuildStoresNothing;
 begin
   Prepare(cAll);
-  FService.Finished(Project, False);
+  FService.Finished(TCompileSamples.UserMake, False);
   Assert.AreEqual(0, Integer(FRequests.Count));
 end;
 
@@ -348,10 +339,10 @@ var
   mReason: string;
 begin
   FAnswer := cNone;
-  Assert.IsFalse(FService.CancelCompile(Project, mReason));
+  Assert.IsFalse(FService.CancelCompile(TCompileSamples.UserMake, mReason));
   Assert.AreEqual(1, Integer(FRequests.Count));
   Assert.IsTrue(FRequests[0].Contains('"mode":"check"'));
-  Assert.IsFalse(FService.HasAdvice(Project));
+  Assert.IsFalse(FService.HasAdvice(TCompileSamples.UserMake));
 end;
 
 procedure TAtlasRebuildServiceTests.SettingNamesFollowTheModes;

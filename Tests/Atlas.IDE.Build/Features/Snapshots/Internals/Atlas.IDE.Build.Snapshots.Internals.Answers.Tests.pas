@@ -32,18 +32,8 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Build.Snapshots.Contract,
-  Atlas.IDE.Build.Snapshots.Internals.Answers;
-
-function Failure(const AFile: string): TArray<TAtlasCompilerMessage>;
-begin
-  SetLength(Result, 2);
-  Result[0] := Default(TAtlasCompilerMessage);
-  Result[0].FileName := AFile;
-  Result[0].Severity := TAtlasCompilerSeverity.Error;
-  Result[1] := Default(TAtlasCompilerMessage);
-  Result[1].FileName := 'C:\P\Other.pas';
-  Result[1].Severity := TAtlasCompilerSeverity.Warning;
-end;
+  Atlas.IDE.Build.Snapshots.Internals.Answers,
+  Atlas.Tests.CompileSamples;
 
 { TAtlasSnapshotAnswersTests }
 
@@ -57,7 +47,7 @@ var
   mMessages: TArray<TAtlasCompilerMessage>;
   mFiles: TArray<string>;
 begin
-  mMessages := Failure('C:\P\Core.pas') + Failure('c:/p/core.pas');
+  mMessages := TCompileSamples.Failure('C:\P\Core.pas') + TCompileSamples.Failure('c:/p/core.pas');
   mMessages[2].Severity := TAtlasCompilerSeverity.Fatal;
   mFiles := TAtlasSnapshotAnswers.ErrorFiles(mMessages);
   Assert.AreEqual(1, Integer(Length(mFiles)));

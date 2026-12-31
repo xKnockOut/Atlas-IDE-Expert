@@ -51,7 +51,8 @@ implementation
 
 uses
   Atlas.Plugin.Build.Contract.Participants,
-  Atlas.IDE.Build.RuntimeFiles.Adapters.Participant;
+  Atlas.IDE.Build.RuntimeFiles.Adapters.Participant,
+  Atlas.Tests.CompileSamples;
 
 procedure TAtlasRuntimeFilesParticipantTests.Setup;
 begin
@@ -116,25 +117,15 @@ begin
 end;
 
 procedure TAtlasRuntimeFilesParticipantTests.BackgroundAndRequestsAreIgnored;
-var
-  mProject: TAtlasCompileProject;
 begin
-  mProject := UserBuild;
-  mProject.Background := True;
-  Finish(mProject, True);
-  mProject := UserBuild;
-  mProject.RequestedBy := 'mcp';
-  Finish(mProject, True);
+  Finish(TCompileSamples.InBackground(UserBuild), True);
+  Finish(TCompileSamples.Requested(UserBuild), True);
   Assert.AreEqual('', FReported);
 end;
 
 procedure TAtlasRuntimeFilesParticipantTests.SyntaxCheckIsIgnored;
-var
-  mProject: TAtlasCompileProject;
 begin
-  mProject := UserBuild;
-  mProject.Kind := TAtlasCompileKind.Check;
-  Finish(mProject, True);
+  Finish(TCompileSamples.SyntaxCheck(UserBuild), True);
   Assert.AreEqual('', FReported);
 end;
 
