@@ -3099,7 +3099,9 @@ Atlas.Plugin.Completion.History.Tests
 Atlas.Plugin.Completion.SavedFavorites.Tests
 Atlas.IDE.Editor.Completion.Declare.Tests
 Atlas.IDE.Editor.Completion.Tests
+Atlas.IDE.Editor.Completion.Internals.Alive.Tests
 Atlas.IDE.Editor.Completion.Internals.Controller.Tests
+Atlas.IDE.Editor.Completion.Internals.XmlDocTags.Tests
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests
 Atlas.IDE.Welcome.Page.Internals.Search.Tests
 Atlas.Plugin.Completion.Favorites.Tests

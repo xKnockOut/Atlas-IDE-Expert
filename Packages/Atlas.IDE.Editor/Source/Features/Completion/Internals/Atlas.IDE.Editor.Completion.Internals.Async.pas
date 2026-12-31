@@ -19,6 +19,7 @@ uses
   System.SyncObjs,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Internals.Alive,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.ThreadList;
 
@@ -28,15 +29,6 @@ type
 
   /// <summary>Teilergebnis während Fetch (#616): geht sofort an die Senke, solange der Query aktuell ist.</summary>
   TAtlasEmitProc = reference to procedure(const AItems: TAtlasCompletionItems);
-
-  /// <summary>Merker, ob die Quelle noch lebt; eingereihte Aufrufe halten ihn selbst.</summary>
-  TAtlasAliveToken = class(TInterfacedObject)
-  private
-    FAlive: Boolean;
-  public
-    /// <summary>Lebt die Quelle noch? Nach Shutdown False.</summary>
-    property Alive: Boolean read FAlive write FAlive;
-  end;
 
   /// <summary>Datenquelle der Vervollständigung, die Prepare im aufrufenden Thread und Fetch im Hintergrund
   /// ausführt.</summary>
@@ -104,7 +96,6 @@ constructor TAtlasAsyncCompletionProvider.Create;
 begin
   inherited Create;
   FToken := TAtlasAliveToken.Create;
-  FToken.Alive := True;
   FTokenRef := FToken;
   FWorkers := TAtlasThreadList.Create;
 end;

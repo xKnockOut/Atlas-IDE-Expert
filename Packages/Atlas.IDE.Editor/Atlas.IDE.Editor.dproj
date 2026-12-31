@@ -154,7 +154,9 @@
         <DCCReference Include="Source\Features\Unwrap\Internals\Atlas.IDE.Editor.Unwrap.Internals.Answer.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.Wrap.pas"/>
         <DCCReference Include="Source\Features\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
-        <DCCReference Include="Source\Features\Completion\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
+        <DCCReference Include="Source\Features\Completion\Internals\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
+        <DCCReference Include="Source\Features\Completion\Internals\Atlas.IDE.Editor.Completion.Internals.Alive.pas"/>
+        <DCCReference Include="Source\Features\Completion\Internals\Atlas.IDE.Editor.Completion.Internals.XmlDocTags.pas"/>
         <DCCReference Include="Source\Features\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Composite.pas"/>
         <DCCReference Include="Source\Features\Completion\Internals\Atlas.IDE.Editor.Completion.Internals.Controller.pas"/>
         <DCCReference Include="Source\Features\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Controller.pas"/>
