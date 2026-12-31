@@ -94,6 +94,8 @@ type
     function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>;
     /// <inheritdoc/>
     function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
+    /// <inheritdoc/>
+    function FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>; ASelected, AFirst, AVisible: Integer): Integer;
   end;
 
   TAtlasWelcomeSetupRules = class(TInterfacedObject, IAtlasWelcomeSetupRules)
@@ -345,6 +347,12 @@ function TAtlasWelcomeSearchRules.Rows(const AResults: TArray<TAtlasWelcomeSearc
   TArray<TAtlasWelcomeSearchRow>;
 begin
   Result := TAtlasWelcomeSearch.Rows(AResults);
+end;
+
+function TAtlasWelcomeSearchRules.FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>;
+  ASelected, AFirst, AVisible: Integer): Integer;
+begin
+  Result := TAtlasWelcomeSearch.FirstRow(ARows, ASelected, AFirst, AVisible);
 end;
 
 { TAtlasWelcomeSetupRules }

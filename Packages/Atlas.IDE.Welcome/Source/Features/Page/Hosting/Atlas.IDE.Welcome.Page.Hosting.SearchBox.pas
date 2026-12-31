@@ -6,6 +6,8 @@
 /// der bleibt im Eingabefeld: Pfeiltasten wählen, Enter öffnet, Esc leert das
 /// Feld, Klick öffnet direkt. OnQuery liefert die Gruppen 150 ms nach der
 /// letzten Eingabe (Muster wie die Palette, #502), OnOpen öffnet den Treffer.
+/// Reicht der Platz unter bzw. über dem Feld nicht für alle Zeilen, rollt die
+/// Liste mit der Auswahl.
 /// Die Liste hängt am Fenster des Felds und verschwindet, sobald das Feld den
 /// Fokus verliert.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.SearchBox;
@@ -44,6 +46,9 @@ type
   private
     FBox: TAtlasWelcomeSearchBox;
     FOwnerWindow: HWND;
+    /// <summary>Oberste gezeigte Zeile und Zahl der Zeilen, die Platz haben.</summary>
+    FFirstRow: Integer;
+    FVisibleRows: Integer;
     /// <summary>Die Liste wird beim Klick nicht aktiv; der Fokus bleibt im Eingabefeld.</summary>
     procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
     /// <summary>Zeichnet die Zeile ARow: Gruppenkopf oder Treffer.</summary>
@@ -57,6 +62,8 @@ type
   public
     /// <summary>Höhe einer Zeile.</summary>
     function RowHeight: Integer;
+    /// <summary>Rollt so weit, dass die Zeile ARow sichtbar ist.</summary>
+    procedure ShowRow(ARow: Integer);
     /// <summary>Zeile unter der Lage AY; -1 außerhalb.</summary>
     function RowAt(AY: Integer): Integer;
   end;
@@ -87,6 +94,8 @@ type
     procedure ShowList;
     /// <summary>Verbirgt die Liste und gibt sie frei.</summary>
     procedure HideList;
+    /// <summary>Zeile des gewählten Treffers in Rows; -1 ohne.</summary>
+    function SelectedRow: Integer;
     /// <summary>Setzt die Farben und zeichnet die Liste neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
   public
@@ -134,8 +143,9 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
-  cVisibleRows = 18;
   cListWidth = 460;
+  /// <summary>Rahmen oben und unten (WS_BORDER) in Bildpunkten.</summary>
+  cListBorder = 2;
   // Maße der Liste in logischen Pixeln bei 96 dpi. Die Liste hängt nur über ParentWindow an der IDE und kennt
   // deren dpi nicht, daher skaliert sie mit Screen.PixelsPerInch.
   /// <summary>Einzug der Treffer unter ihrer Gruppe und Zugabe zur Breite des Titels.</summary>
@@ -179,9 +189,9 @@ begin
   Canvas.Brush.Color := ToColor(FBox.FColors.Surface);
   Canvas.FillRect(ClientRect);
   mHeight_ := RowHeight;
-  for mRow := 0 to Min(High(FBox.FRows), cVisibleRows - 1) do
+  for mRow := 0 to Min(Length(FBox.FRows) - FFirstRow, FVisibleRows) - 1 do
   begin
-    DrawRow(mRow, Rect(0, mRow * mHeight_, ClientWidth, (mRow + 1) * mHeight_));
+    DrawRow(FFirstRow + mRow, Rect(0, mRow * mHeight_, ClientWidth, (mRow + 1) * mHeight_));
   end;
 end;
 
@@ -281,9 +291,15 @@ begin
   Result := Canvas.TextHeight('Wg') + MulDiv(cRowSpacing, Screen.PixelsPerInch, 96);
 end;
 
+procedure TAtlasWelcomeSearchList.ShowRow(ARow: Integer);
+begin
+  FFirstRow := TAtlasWelcomeRules.Search.FirstRow(FBox.FRows, ARow, FFirstRow, FVisibleRows);
+  Invalidate;
+end;
+
 function TAtlasWelcomeSearchList.RowAt(AY: Integer): Integer;
 begin
-  Result := AY div RowHeight;
+  Result := FFirstRow + AY div RowHeight;
   if (Result < 0) or (Result > High(FBox.FRows)) then
   begin
     Result := -1;
@@ -389,7 +405,7 @@ procedure TAtlasWelcomeSearchBox.ShowList;
 var
   mOrigin: TPoint;
   mArea: TRect;
-  mWidth_, mHeight_: Integer;
+  mWidth_, mHeight_, mSpace: Integer;
 begin
   if not FEdit.HandleAllocated then
   begin
@@ -409,8 +425,11 @@ begin
   end;
   mOrigin := FEdit.ClientToScreen(Point(0, FEdit.Height));
   mWidth_ := Max(FEdit.Width, MulDiv(cListWidth, Screen.PixelsPerInch, 96));
-  mHeight_ := Min(Length(FRows), cVisibleRows) * FList.RowHeight + 2;
   mArea := Screen.MonitorFromPoint(mOrigin).WorkareaRect;
+  // Platz unter oder über dem Feld, was größer ist: Die Liste verdeckt das Feld nie.
+  mSpace := Max(mArea.Bottom - mOrigin.Y, mOrigin.Y - FEdit.Height - mArea.Top);
+  FList.FVisibleRows := EnsureRange((mSpace - cListBorder) div FList.RowHeight, 1, Length(FRows));
+  mHeight_ := FList.FVisibleRows * FList.RowHeight + cListBorder;
   // Rechts bündig unter dem Feld (es steht rechts im Kopf), nie über den Bildschirm hinaus.
   mOrigin.X := Max(mArea.Left, Min(mOrigin.X + FEdit.Width - mWidth_, mArea.Right - mWidth_));
   if mOrigin.Y + mHeight_ > mArea.Bottom then
@@ -421,7 +440,8 @@ begin
   // SWP_NOOWNERZORDER: nicht die ganze Owner-Gruppe umsortieren (Hänger wie in TAtlasPopupWindow.ShowAt).
   SetWindowPos(FList.Handle, HWND_TOP, mOrigin.X, mOrigin.Y, mWidth_, mHeight_,
     SWP_SHOWWINDOW or SWP_NOACTIVATE or SWP_NOOWNERZORDER);
-  FList.Invalidate;
+  FList.FFirstRow := 0;
+  FList.ShowRow(SelectedRow);
 end;
 
 procedure TAtlasWelcomeSearchBox.HideList;
@@ -484,7 +504,21 @@ begin
   FSelected := EnsureRange(AIndex, 0, High(FHits));
   if FList <> nil then
   begin
-    FList.Invalidate;
+    FList.ShowRow(SelectedRow);
+  end;
+end;
+
+function TAtlasWelcomeSearchBox.SelectedRow: Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(FRows) do
+  begin
+    if (FRows[mIndex].Kind = TAtlasWelcomeRowKind.Hit) and (FRows[mIndex].Index = FSelected) then
+    begin
+      Exit(mIndex);
+    end;
   end;
 end;
 

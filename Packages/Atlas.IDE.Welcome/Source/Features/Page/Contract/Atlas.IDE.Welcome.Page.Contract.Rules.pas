@@ -108,6 +108,9 @@ type
     function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>;
     /// <summary>Zeilen der Ergebnisliste: Gruppenköpfe und Treffer.</summary>
     function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
+    /// <summary>Erste sichtbare Zeile, damit ASelected im Ausschnitt von AVisible Zeilen liegt; AFirst bleibt, wenn das
+    /// schon so ist.</summary>
+    function FirstRow(const ARows: TArray<TAtlasWelcomeSearchRow>; ASelected, AFirst, AVisible: Integer): Integer;
   end;
 
   /// <summary>Karte „Projekt einrichten“.</summary>
