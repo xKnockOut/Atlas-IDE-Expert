@@ -40,8 +40,9 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.Affected.Contract,
+  Atlas.IDE.Build.Affected.Providers.View,
+  Atlas.IDE.Build.Affected.Hosting.Dialog,
   Atlas.IDE.Build.Affected.Hosting.Service,
-  Atlas.IDE.Build.Shell.AffectedDialog,
   Atlas.IDE.Build.Shell.Rebuild;
 
 const
@@ -125,6 +126,7 @@ end;
 function Services: TAtlasAffectedServices;
 begin
   Result := Default(TAtlasAffectedServices);
+  Result.Logic := TAtlasAffectedReader.Create;
   Result.GroupFile := TAtlasIdeFiles.GroupFile;
   Result.Compiler := TAtlasBuildShellRebuild.CompilerVersion;
   Result.Targets := Targets;

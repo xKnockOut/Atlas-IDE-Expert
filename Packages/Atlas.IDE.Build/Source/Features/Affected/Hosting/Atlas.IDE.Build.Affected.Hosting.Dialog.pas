@@ -3,7 +3,7 @@
 /// Auswahl der zu bauenden Projekte (#565): eine Liste mit Häkchen und dem Grund je Projekt, alle vorgewählt, in der
 /// Bau-Reihenfolge des Servers (Packages zuerst). Aufbau wie die Modulauswahl des Updates: Text, Liste, Knöpfe.
 /// </remarks>
-unit Atlas.IDE.Build.Shell.AffectedDialog;
+unit Atlas.IDE.Build.Affected.Hosting.Dialog;
 
 interface
 

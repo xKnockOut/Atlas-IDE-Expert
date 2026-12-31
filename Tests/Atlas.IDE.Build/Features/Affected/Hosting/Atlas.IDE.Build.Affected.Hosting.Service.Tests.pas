@@ -58,6 +58,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Build.Affected.Providers.View,
   Atlas.IDE.Build.Affected.Hosting.Service;
 
 const
@@ -91,6 +92,7 @@ end;
 function TAtlasAffectedServiceTests.Services: TAtlasAffectedServices;
 begin
   Result := Default(TAtlasAffectedServices);
+  Result.Logic := TAtlasAffectedReader.Create;
   Result.GroupFile :=
     function: string
     begin

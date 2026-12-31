@@ -192,10 +192,11 @@
         <DCCReference Include="Source\Features\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.GroupOrder.pas"/>
         <DCCReference Include="Source\Features\Affected\Atlas.IDE.Build.Affected.Contract.pas"/>
+        <DCCReference Include="Source\Features\Affected\Providers\Atlas.IDE.Build.Affected.Providers.View.pas"/>
         <DCCReference Include="Source\Features\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Features\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Affected.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.AffectedDialog.pas"/>
         <DCCReference Include="Source\Features\Snapshots\Atlas.IDE.Build.Snapshots.Contract.pas"/>
         <DCCReference Include="Source\Features\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Service.pas"/>

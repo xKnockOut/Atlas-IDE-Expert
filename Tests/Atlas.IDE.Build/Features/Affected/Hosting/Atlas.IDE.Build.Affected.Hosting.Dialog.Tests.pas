@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Shell.AffectedDialog.Tests;
+﻿unit Atlas.IDE.Build.Affected.Hosting.Dialog.Tests;
 
 // Dialog „Betroffene Projekte bauen“ (#565): entsteht mit kleinster Eingabe und bekommt Fenster für sich und alle
 // Steuerelemente (TAtlasDialogSmoke), zeigt je Projekt eine Zeile mit dem Grund, alle vorgewählt, und liefert die
@@ -25,7 +25,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.Affected.Contract,
-  Atlas.IDE.Build.Shell.AffectedDialog,
+  Atlas.IDE.Build.Affected.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
 function Sample: TArray<TAtlasAffectedProject>;
