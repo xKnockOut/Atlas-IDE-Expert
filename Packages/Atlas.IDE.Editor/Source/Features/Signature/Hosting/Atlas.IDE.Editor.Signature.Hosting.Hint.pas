@@ -14,7 +14,7 @@
 ///     Fehlerfarbe, "Keine Überladung mit n Parametern." (#439).
 ///   - Verschachtelte Aufrufe (#438): Pfadzeile oben mit den äußeren Aufrufen,
 ///     "ShowMessage › Format"; höchstens drei Ebenen, darüber "… ›".
-///   - Klick auf eine Überladung wählt sie; Alt+↑/↓ über die Tastatur (Atlas.IDE).
+///   - Klick auf eine Überladung wählt sie; Alt+↑/↓ über die Tastatur.
 ///   - Formatroutinen (#451): Oben in der Doku-Fläche eine Zeile zum Platzhalter des
 ///     Arguments am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“) in Akzentfarbe,
 ///     ein Problem (überzähliges Argument, Typkonflikt, ungültiger Platzhalter) in
