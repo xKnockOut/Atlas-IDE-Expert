@@ -1846,6 +1846,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakLocations.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointList.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointSets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointTags.pas"/>
@@ -1909,8 +1910,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.pas"/>
-        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView.pas"/>
@@ -1923,8 +1924,6 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.pas"/>
-        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame.pas">
             <Form>AtlasDebugCallStackFrame</Form>
             <FormType>dfm</FormType>
@@ -2012,8 +2011,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Logic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogReader.pas"/>
-        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MemoryChart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.pas">
             <Form>AtlasDebugMemoryFrame</Form>
@@ -2033,6 +2030,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pace.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pace.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame.pas">
             <Form>AtlasDebugParallelStacksFrame</Form>
             <FormType>dfm</FormType>
@@ -2055,8 +2054,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.pas"/>
-        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SessionTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.Tests.pas"/>
@@ -2072,6 +2069,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepIntoView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopBar.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.TextFormats.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests.pas"/>
@@ -2111,16 +2110,26 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointList.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointList.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BuiltSources.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BuiltSources.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStack.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStack.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStackFlow.pas"/>
@@ -2129,12 +2138,18 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStackParams.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStackView.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStackView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CodeBlocks.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CodeBlocks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConditionBreakdown.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConditionBreakdown.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConditionLogic.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConditionLogic.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreak.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreak.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.pas"/>
@@ -2147,6 +2162,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataSetTable.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Deadlocks.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Deadlocks.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DebuggerText.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DebuggerText.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DialogInput.pas"/>
@@ -2165,6 +2182,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Evaluate.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EvaluateRows.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EvaluateRows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EvaluateStore.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EvaluateStore.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventBreak.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventBreak.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch.pas"/>
@@ -2175,6 +2194,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow.pas"/>
@@ -2185,10 +2206,14 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionDialogFlow.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionDialogFlow.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Exceptions.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Exceptions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExpressionStore.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExpressionStore.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Forecast.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Forecast.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.HoverTree.pas"/>
@@ -2205,18 +2230,32 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.KnownErrors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProbe.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProbe.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProcesses.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProcesses.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchPrograms.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchPrograms.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakCapture.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakCapture.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakFlow.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakFlow.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakHistory.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakHistory.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakView.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakWindows.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakWindows.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Logpoint.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Logpoint.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogReader.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogReader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogTail.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogTail.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryCounters.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryCounters.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints.pas"/>
@@ -2225,10 +2264,14 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Modules.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Modules.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ModuleSnapshot.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ModuleSnapshot.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NextStatement.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NextStatement.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSource.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSource.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Note.pas"/>
@@ -2251,6 +2294,10 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Pins.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.PinsFlow.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.PinsFlow.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Processes.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Processes.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ProcessMemory.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ProcessMemory.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Profiler.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Profiler.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ProfilerFlow.pas"/>
@@ -2285,6 +2332,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StepIntoJump.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StopProgress.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StopProgress.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ThreadFreeze.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ThreadFreeze.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ThreadMarks.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ThreadMarks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Threads.pas"/>
@@ -2295,6 +2344,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Unavailable.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.UnavailableNote.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.UnavailableNote.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.UserFile.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.UserFile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ValueSeries.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ValueSeries.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Variables.pas"/>
@@ -3571,8 +3622,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Avatars.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Blame.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Board.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BoardSearch.pas"/>
-        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BoardSearch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkCommands.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkPick.pas"/>
@@ -3599,7 +3648,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueQueries.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueWork.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Keys.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.KnownErrors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Links.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.MentionHooks.pas"/>
@@ -3626,6 +3674,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Services.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Session.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Settings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SettingsChecks.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SettingsPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SettingsTables.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SettingsTexts.pas"/>
@@ -3656,6 +3705,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachSize.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachSize.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachSources.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker.Tests.pas"/>
@@ -3790,6 +3841,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueRows.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Choices.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.Tests.pas"/>
@@ -3847,6 +3902,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionRows.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionRows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionShares.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionShares.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsTile.pas"/>
@@ -3871,6 +3928,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BoardMove.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BoardPlan.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BoardPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BoardSearch.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BoardSearch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BranchIssues.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BranchIssues.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.BugDraft.pas"/>
@@ -3892,6 +3951,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiAddresses.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiAuthorization.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiAuthorization.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiCancels.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiCancels.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiReports.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiReports.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.CiRepository.pas"/>
@@ -4029,6 +4092,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeEndPull.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeIssuesBulk.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeIssuesBulk.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNotify.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNotify.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNotifyHistory.pas"/>
@@ -4037,7 +4101,6 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteAssist.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeQueryAssist.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeQueryAssist.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeQueryInfo.pas"/>
@@ -4094,6 +4157,7 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueViewRules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueWork.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueWork.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.Keys.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.KnownErrors.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.KnownErrors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.LinkedStart.pas"/>
@@ -4131,6 +4195,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.Naming.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssue.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssue.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.NewIssueHints.pas"/>
@@ -4155,6 +4221,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PaletteSearch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PathSearch.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PathSearch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PathSuggestions.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.PathSuggestions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.Preview.pas"/>
@@ -4251,6 +4319,7 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionMover.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionRelease.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionRelease.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionsAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.TestSupport.pas"/>
@@ -4317,6 +4386,7 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Atlas.IDE.Tracker.Issues.IssueBench.TestSupport.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Atlas.IDE.Tracker.Issues.IssueView.TestSupport.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Atlas.IDE.Tracker.Issues.NewIssue.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.AvatarLoad.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.AvatarLoad.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.AvatarLoad.TestSupport.pas"/>
@@ -4327,8 +4397,6 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Changes.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiAccess.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiAccess.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas"/>
-        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiHttp.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CodeLinkRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CommentDefaults.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CommentDefaults.Tests.pas"/>
@@ -4354,6 +4422,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.QueryAssist.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Settings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsChecks.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsChecks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsTables.pas"/>
@@ -4378,8 +4448,6 @@
         <DCCReference Include="Atlas.IDE.Tracker\Shell\Atlas.IDE.Tracker.Shell.CiProviders.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas"/>
-        <DCCReference Include="Atlas.IDE.Tracker\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Shell\Atlas.IDE.Tracker.Shell.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.SettingsBranches.pas"/>
@@ -4710,6 +4778,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.HostLayout.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.HostLayout.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.HostLayout.TestSupport.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IdeLayout.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IdeLayout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IdePlugins.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IdePlugins.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IndexFiles.pas"/>
@@ -4770,8 +4840,6 @@
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Help.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileDialog.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileDialog.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileInput.pas"/>
-        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileInput.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileLinkDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage.Tests.pas"/>
@@ -4802,8 +4870,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Scroll.pas"/>
-        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Setup.pas"/>
@@ -4815,6 +4881,7 @@
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.TileFrame.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.TitleNote.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Trends.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Trends.Tests.pas"/>
@@ -4839,12 +4906,16 @@
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Layouts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileCache.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileCache.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileInput.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileInput.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Projects.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Projects.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.QuickActions.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.QuickActions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Saved.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Saved.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Scroll.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Scroll.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Search.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Search.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Setup.pas"/>
@@ -4857,6 +4928,8 @@
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Unsaved.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.WhatsNew.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.WhatsNew.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.WorkOrder.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.WorkOrder.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Atlas.IDE.Welcome.Page.Layouts.TestSupport.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Atlas.IDE.Welcome.Page.OwnTiles.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.ContinueWork.pas"/>
@@ -5805,6 +5878,7 @@
         <DCCReference Include="Support\Atlas.Tests.McpRuntime.pas"/>
         <DCCReference Include="Support\Atlas.Tests.McpToolBench.pas"/>
         <DCCReference Include="Support\Atlas.Tests.McpWorkspace.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.MemoryRegistry.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MutationShadowFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.ObsoleteProject.pas"/>
@@ -5873,6 +5947,7 @@
         <DCCReference Include="Text\Atlas.Text.DocFolders.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.DUnitX.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.DUnitX.UnitNames.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Durations.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Encoding.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Entities.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Files.Tests.pas"/>
@@ -5899,6 +5974,7 @@
         <DCCReference Include="Text\Atlas.Text.LibraryNames.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Lists.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Locked.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.LogMarks.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.MapFile.PeImage.Tests.pas"/>
@@ -6490,6 +6566,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.ClassCompletion.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.CodeActions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.CompilerFixes.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.EditorCommands.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.Extract.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.Formatting.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.MethodOrder.pas"/>
@@ -6767,6 +6844,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.RoutineParts.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.RoutineParts.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SafeDelete.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SafeDelete.Plan.pas"/>
+        <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SafeDelete.Plan.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SafeDelete.Protocol.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SafeDelete.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SafeDelete.Tests.pas"/>
@@ -6775,6 +6854,7 @@
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SlashCommands.Settings.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SlashCommands.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SlashCommands.TestSupport.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SlashContext.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SlashMenu.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.SlashMenu.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.SmartIndent.pas"/>
@@ -7321,7 +7401,6 @@
         <DCCReference Include="Application\Features\Lsp\Providers\Lsp.Providers.Profiler.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Providers\Lsp.Providers.SyntaxDiagnostics.pas"/>
         <DCCReference Include="Application\Features\Lsp\Providers\Lsp.Providers.SyntaxDiagnostics.Tests.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BreakingChange.pas"/>
@@ -7350,6 +7429,8 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.TextChecks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Vcs.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Workspace.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.Arguments.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.Arguments.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.BatchTool.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.BatchTool.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.BuildTools.pas"/>
@@ -7368,6 +7449,8 @@
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.Confirm.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.DeadCodeTools.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.DeadCodeTools.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.DependencyTools.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.DependencyTools.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.DocsIndex.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.DocsIndex.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.DocsIndexData.pas"/>
@@ -7383,6 +7466,8 @@
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.HistoryTools.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.IdeBuilds.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.IdeBuilds.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.IdeConnection.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.IdeConnection.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.IdeContext.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.IdeContext.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.IdeDebug.pas"/>
@@ -7413,6 +7498,7 @@
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.Progress.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.Prompts.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.Prompts.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.PromptSources.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.ProtectedFiles.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.ProtectedFiles.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.RefactorSession.pas"/>
@@ -7425,6 +7511,7 @@
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.ReportTools.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.RuleGapTools.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.RuleGapTools.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.RuleScope.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.Runtime.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Mcp.Internals.Runtime.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.Server.pas"/>
@@ -7461,7 +7548,6 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.BuildTest.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Change.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Change.Tests.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Changes.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Check.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Check.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.CheckCi.pas"/>
@@ -7480,8 +7566,6 @@
         <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.FileFormat.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.History.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.History.Tests.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Ide.pas"/>
-        <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Ide.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.IdeContext.pas"/>
         <DCCReference Include="Application\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.IdeContext.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.IndexCoverage.pas"/>
