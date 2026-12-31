@@ -52,6 +52,8 @@ contains
   Atlas.IDE.Build.OpenBuild.Hosting.Settings in 'Source\Features\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Settings.pas',
   Atlas.IDE.Build.OpenBuild.Hosting.Texts in 'Source\Features\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Texts.pas',
   Atlas.IDE.Build.GroupOrder.Contract in 'Source\Features\GroupOrder\Atlas.IDE.Build.GroupOrder.Contract.pas',
+  Atlas.IDE.Build.GroupOrder.Providers.View in 'Source\Features\GroupOrder\Providers\Atlas.IDE.Build.GroupOrder.Providers.View.pas',
+  Atlas.IDE.Build.GroupOrder.Adapters.Participant in 'Source\Features\GroupOrder\Adapters\Atlas.IDE.Build.GroupOrder.Adapters.Participant.pas',
   Atlas.IDE.Build.GroupOrder.Hosting.Texts in 'Source\Features\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Texts.pas',
   Atlas.IDE.Build.GroupOrder.Hosting.Service in 'Source\Features\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.GroupOrder in 'Source\Shell\Atlas.IDE.Build.Shell.GroupOrder.pas',

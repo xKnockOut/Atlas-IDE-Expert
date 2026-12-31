@@ -2090,6 +2090,8 @@ Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.LongBuild.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests
+Atlas.IDE.Build.GroupOrder.Providers.View.Tests
+Atlas.IDE.Build.GroupOrder.Adapters.Participant.Tests
 Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
