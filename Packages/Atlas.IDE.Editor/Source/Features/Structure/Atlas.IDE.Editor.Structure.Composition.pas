@@ -45,6 +45,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Structure.Contract.PairLines,
+  Atlas.IDE.Editor.Structure.Providers.PairLines,
   Atlas.IDE.Editor.Structure.Providers.Plan,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
@@ -94,10 +96,13 @@ end;
 
 class procedure TAtlasStructureComposition.StartPairs(const AElements: IAtlasEditorElements;
   const AProblems: IAtlasProblemStore);
+var
+  mAnalysis: IAtlasPairAnalysis;
 begin
   if FPairs = nil then
   begin
-    FPairs := TAtlasEditorPairs.Create(AElements, AProblems);
+    mAnalysis := TAtlasPairAnalysisProvider.Create;
+    FPairs := TAtlasEditorPairs.Create(mAnalysis, AElements, AProblems);
   end;
 end;
 
