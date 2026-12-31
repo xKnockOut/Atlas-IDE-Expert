@@ -286,6 +286,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorHiding.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorPalette.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorTools.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.GhostProviders.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.PaletteEditing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas"/>

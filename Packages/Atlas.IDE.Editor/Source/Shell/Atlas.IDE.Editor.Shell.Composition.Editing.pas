@@ -32,9 +32,7 @@ uses
   Atlas.IDE.Editor.LineMove.Composition,
   Atlas.IDE.Editor.Shell.Composition.WheelUndo,
   Atlas.IDE.Editor.Typing.Composition,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Base.Core.GhostSuggestions,
+  Atlas.IDE.Editor.Shell.Composition.GhostProviders,
   Atlas.IDE.Editor.MultiCursor.Composition,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Composition,
@@ -97,42 +95,6 @@ end;
 procedure LinkedEditingStatus(const AText, AHint: string);
 begin
   TAtlasIdeHost.SetStatusField('linkedEditing', AText, AHint, nil);
-end;
-
-/// <summary>Zugang zu den Anbietern des Schattentexts aus der Liste von Base; die Hosting-Units leeren ihn beim
-/// Abmelden.</summary>
-function GhostProviders: TAtlasGhostProviderAccess;
-begin
-  Result.Add :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Add(AProvider);
-    end;
-  Result.Remove :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Remove(AProvider);
-    end;
-  Result.Find :=
-    function(AProvider: Pointer): IAtlasGhostProvider
-    begin
-      Result := TAtlasGhostProviders.Find(AProvider);
-    end;
-  Result.Watch :=
-    procedure(const ARemoving: TAtlasGhostRemoving)
-    begin
-      TAtlasGhostProviders.Watch(ARemoving);
-    end;
-  Result.List :=
-    function: TArray<IAtlasGhostProvider>
-    begin
-      Result := TAtlasGhostProviders.List;
-    end;
-  Result.AnyEnabled :=
-    function: Boolean
-    begin
-      Result := TAtlasGhostProviders.AnyEnabled;
-    end;
 end;
 
 procedure GhostStatus(const AText, AHint: string; const AOnClick: TProc<TPoint>);

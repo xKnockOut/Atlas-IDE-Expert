@@ -104,8 +104,6 @@ type
     FSequence: TAtlasIdeCaretSequence;
     /// <summary>Vervollständigung offen oder Platzhalter-Modus aktiv?</summary>
     function IsBusy: Boolean;
-    /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
-    function ActiveSurface: IAtlasEditSurface;
     /// <summary>Nachrichten der Anwendung: Maus an den Rahmen, bei Zusatzmarken Tasten an KeyDown und Zeichen an
     /// CharTyped.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
@@ -197,6 +195,12 @@ type
     Color: COLORREF;
     Brush: HBRUSH;
   end;
+
+/// <summary>Puffer der aktiven Ansicht über ASurfaceOf; nil ohne.</summary>
+function ActiveSurface(const ASurfaceOf: TAtlasEditSurfaceFactory): IAtlasEditSurface;
+begin
+  Result := ASurfaceOf(TAtlasEditorBuffer.ActiveView);
+end;
 
 /// <summary>Blinkt der Caret laut Windows (Animationen an)?</summary>
 function Blinking: Boolean;
@@ -430,11 +434,6 @@ begin
   Result := Assigned(FBusy) and FBusy();
 end;
 
-function TAtlasIdeMultiCursor.ActiveSurface: IAtlasEditSurface;
-begin
-  Result := FSurfaceOf(TAtlasEditorBuffer.ActiveView);
-end;
-
 procedure TAtlasIdeMultiCursor.AppMessage(var Msg: TMsg; var Handled: Boolean);
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.MultiCursor) then
@@ -499,7 +498,7 @@ begin
   end
   else
   begin
-    AHandled := PerformEdit(FSession, ActiveSurface, mCommand);
+    AHandled := PerformEdit(FSession, ActiveSurface(FSurfaceOf), mCommand);
   end;
 end;
 
@@ -521,7 +520,7 @@ begin
     Exit;
   end;
   // Öffnendes Zeichen bei Markierungen: umschließen (#672) statt überschreiben.
-  mSurface := ActiveSurface;
+  mSurface := ActiveSurface(FSurfaceOf);
   if (Length(mText) > 1) or not TAtlasIdeWrapSelection.Enabled or
     not FSession.DoWrap(mSurface, mTyped, TAtlasIdeWrapSelection.Chars) then
   begin
@@ -716,20 +715,20 @@ begin
   end
   else if Result then
   begin
-    Result := FInstance.FSession.Next(FInstance.ActiveSurface);
+    Result := FInstance.FSession.Next(ActiveSurface(FInstance.FSurfaceOf));
   end;
 end;
 
 class function TAtlasIdeMultiCursor.TryLineEnds: Boolean;
 begin
   Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and FInstance.FSession.LineEnds(
-    FInstance.ActiveSurface);
+    ActiveSurface(FInstance.FSurfaceOf));
 end;
 
 class function TAtlasIdeMultiCursor.TryVertical(AUp: Boolean): Boolean;
 begin
   Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and
-    FInstance.FSession.Vertical(FInstance.ActiveSurface, AUp);
+    FInstance.FSession.Vertical(ActiveSurface(FInstance.FSurfaceOf), AUp);
 end;
 
 class function TAtlasIdeMultiCursor.TryPlace(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
@@ -741,7 +740,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := FInstance.ActiveSurface;
+  mSurface := ActiveSurface(FInstance.FSurfaceOf);
   Result := (mSurface <> nil) and TAtlasEditorBuffer.Shows(TAtlasEditorBuffer.ActiveView, AFileName) and
     FInstance.FSession.Place(mSurface, ACarets);
 end;

@@ -236,6 +236,7 @@ contains
   Atlas.IDE.Editor.Shell.Composition.EditorHiding in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorHiding.pas',
   Atlas.IDE.Editor.Shell.Composition.EditorPalette in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorPalette.pas',
   Atlas.IDE.Editor.Shell.Composition.EditorTools in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorTools.pas',
+  Atlas.IDE.Editor.Shell.Composition.GhostProviders in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.GhostProviders.pas',
   Atlas.IDE.Editor.Shell.Composition.Navigation in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.Navigation.pas',
   Atlas.IDE.Editor.Shell.Composition.PaletteEditing in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.PaletteEditing.pas',
   Atlas.IDE.Editor.Shell.Composition.Refactoring in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas',
