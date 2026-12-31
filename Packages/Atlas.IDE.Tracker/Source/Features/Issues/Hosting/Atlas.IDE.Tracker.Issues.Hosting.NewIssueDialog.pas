@@ -1016,7 +1016,7 @@ end;
 
 /// <summary>Was in ADialog vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in
 /// das betroffene Feld der Vorlage.</summary>
-function InputProblem(ADialog: TAtlasNewIssueDialog): string;
+function InputProblem(ADialog: TAtlasNewIssueDialog; const ARules: IAtlasNewIssueRules): string;
 var
   mFocus: string;
 begin
@@ -1025,8 +1025,8 @@ begin
     Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
   end;
   // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  Result := TAtlasNewIssueCheck.Problem(ADialog.FSetup.Rules, InputOf(ADialog),
-    ADialog.Parts.FieldRows.InvalidField(ADialog.FSetup.Rules), mFocus);
+  Result := TAtlasNewIssueCheck.Problem(ARules, InputOf(ADialog),
+    ADialog.Parts.FieldRows.InvalidField(ARules), mFocus);
   if mFocus <> '' then
   begin
     ADialog.Parts.Content.FormPanel.FocusCaption(mFocus);
@@ -1414,7 +1414,7 @@ begin
   begin
     Exit;
   end;
-  mProblem := InputProblem(Self);
+  mProblem := InputProblem(Self, FSetup.Rules);
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
