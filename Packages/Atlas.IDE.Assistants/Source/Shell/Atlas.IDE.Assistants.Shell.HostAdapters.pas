@@ -57,6 +57,7 @@ uses
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
   Atlas.IDE.Base.Core.Modules.BaseServices,
+  Atlas.IDE.Base.Core.Modules.Hook,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts,
@@ -71,6 +72,8 @@ var
   GAiGhost: TAtlasIdeAiGhost;
   /// <summary>Anmeldung des Schattentext-Anbieters bei Base.</summary>
   GAiGhostHook: IAtlasRegistration;
+  /// <summary>Abbruch der laufenden Anfrage; nach GAiGhostHook angemeldet, der Scope löst ihn also zuerst.</summary>
+  GAiGhostCancel: IAtlasRegistration;
   /// <summary>GAiTextRef hält den Dienst, GAiText stoppt ihn.</summary>
   GAiText: TAtlasIdeAiText;
   GAiTextRef: IAtlasAiText;
@@ -94,6 +97,15 @@ begin
     end, TAtlasAiHttpClient.Create, ReadAiKey,
     TAtlasIdeHost.Warnings());
   GAiGhostHook := TAtlasGhostProviders.Provide(AScope, GAiGhost.Provider);
+  // Das Abmelden wartet auf die laufende Anfrage (Regel 3). Der Scope löst rückwärts: erst abbrechen, dann abmelden.
+  GAiGhostCancel := TAtlasModuleHook.Own(AScope,
+    procedure
+    begin
+      if GAiGhost <> nil then
+      begin
+        GAiGhost.Cancel;
+      end;
+    end);
 end;
 
 procedure StopAiGhost;
@@ -101,7 +113,8 @@ begin
   if GAiGhost <> nil then
   begin
     // Erst die laufende Anfrage abbrechen, dann abmelden: Base wartet die Arbeit ab (Regel 3).
-    GAiGhost.Cancel;
+    GAiGhostCancel.Revoke;
+    GAiGhostCancel := nil;
     GAiGhostHook.Revoke;
     GAiGhostHook := nil;
   end;
