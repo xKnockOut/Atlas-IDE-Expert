@@ -1,31 +1,31 @@
-﻿/// <summary>Meldungen des Adapters zur IDE auf Deutsch und Englisch (Bereitschaft, Dateien, Befehle, Tasten,
+﻿/// <summary>Meldungen des Zugangs zur IDE auf Deutsch und Englisch (Bereitschaft, Dateien, Befehle, Tasten,
 /// Berichtsdialog).</summary>
 /// <remarks>
-/// Meldungen des Adapters zur IDE (#3638) auf Deutsch und Englisch (#1455): warum Atlas nicht bereit ist, warum eine
+/// Meldungen des Zugangs zur IDE (#3638) auf Deutsch und Englisch (#1455): warum Atlas nicht bereit ist, warum eine
 /// Datei, ein Befehl oder eine Taste nicht ausführbar ist, warum sich ein Modul nicht ab- oder anmelden (#3926) oder
 /// eine Störung nicht auslösen lässt (#4013), die Texte des Dialogs für den Bericht. Die Sprache bestimmt
 /// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Texte des Fensters stehen in
 /// Atlas.IDE.SelfTest.Scenarios.Hosting.Texts, die des Moduls in Atlas.IDE.SelfTest.Shell.Texts. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Adapters.Texts;
+unit Atlas.IDE.SelfTest.Core.Texts;
 
 interface
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasSelfTestAdapterTextId = (
+  TAtlasSelfTestCoreTextId = (
     ServerNotStarted, ServerStarting, ServerFailed, ServerStopped, ServerIndexing, ServerIndexingUnknown,
     ProjectNotOpened, FileNotOpened, NoEditor, CaretNotMoved, CommandUnknown, KeyNotForeground, KeyNoEditor,
     KeySendFailed, ReportDialogTitle, ReportDialogFilter, UnloadUnavailable, OwnModule, ModuleUnknown,
     ModuleNotRegistered, ModuleRegistered, ModuleFailed, PackageNotFound, PackageStillLoaded, PackageNotLoaded,
     FaultsUnavailable, FaultsNotEnded);
 
-  TAtlasSelfTestAdapterTexts = class
+  TAtlasSelfTestCoreTexts = class
   public
     /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
-    class function Text(AId: TAtlasSelfTestAdapterTextId): string; static;
+    class function Text(AId: TAtlasSelfTestCoreTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasSelfTestAdapterTextId; const AArgs: array of const): string; static;
+    class function Fmt(AId: TAtlasSelfTestCoreTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Localization.Strings;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasSelfTestAdapterTextId] of string = (
+  cTexts: array[TAtlasLanguage, TAtlasSelfTestCoreTextId] of string = (
     ('Der Atlas-Server ist nicht gestartet',
      'Der Atlas-Server startet',
      'Der Atlas-Server ist ausgefallen: %s',
@@ -91,14 +91,14 @@ const
      'Atlas offers no way to trigger faults here.',
      'The faults could not be ended: %s'));
 
-{ TAtlasSelfTestAdapterTexts }
+{ TAtlasSelfTestCoreTexts }
 
-class function TAtlasSelfTestAdapterTexts.Text(AId: TAtlasSelfTestAdapterTextId): string;
+class function TAtlasSelfTestCoreTexts.Text(AId: TAtlasSelfTestCoreTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasSelfTestAdapterTexts.Fmt(AId: TAtlasSelfTestAdapterTextId; const AArgs: array of const): string;
+class function TAtlasSelfTestCoreTexts.Fmt(AId: TAtlasSelfTestCoreTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;

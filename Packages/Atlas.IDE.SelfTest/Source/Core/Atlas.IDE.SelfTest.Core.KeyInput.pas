@@ -6,20 +6,20 @@
 /// normalen Tastenweg der IDE an (Tastenbindungen von Atlas und der IDE, Codevervollständigung). Das klappt nur, wenn
 /// die IDE das vorderste Fenster ist; sonst gingen die Tasten in ein fremdes Programm. Das prüft Press und meldet es
 /// als Fehler. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.SelfTest.Adapters.KeyInput;
+unit Atlas.IDE.SelfTest.Core.KeyInput;
 
 interface
 
 uses
-  Atlas.IDE.SelfTest.Scenarios.Contract;
+  System.Classes;
 
 type
   TAtlasSelfTestKeyInput = class
   public
-    /// <summary>Drückt AKey im obersten Editor; False mit Grund in AError, wenn kein Editor offen ist, die IDE nicht
+    /// <summary>Drückt ACode mit AModifiers im obersten Editor; False mit Grund in AError, wenn kein Editor offen ist, die IDE nicht
     /// vorn steht oder Windows die Eingabe nicht annimmt. Kehrt sofort zurück: Die Taste verarbeitet die IDE erst
     /// danach in ihrer Nachrichtenschleife.</summary>
-    class function Press(const AKey: TAtlasScenarioKey; out AError: string): Boolean; static;
+    class function Press(ACode: Word; AModifiers: TShiftState; out AError: string): Boolean; static;
   end;
 
 implementation
@@ -28,11 +28,11 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.ToolsApi.Editor.Windows,
-  Atlas.IDE.SelfTest.Adapters.KeyEvents,
-  Atlas.IDE.SelfTest.Adapters.Texts;
+  Atlas.IDE.SelfTest.Core.KeyEvents,
+  Atlas.IDE.SelfTest.Core.Texts;
 
 type
-  TId = TAtlasSelfTestAdapterTextId;
+  TId = TAtlasSelfTestCoreTextId;
 
 /// <summary>Gehört das vorderste Fenster der Oberfläche zu diesem Prozess?</summary>
 function OwnWindowInFront: Boolean;
@@ -65,13 +65,13 @@ begin
   end;
 end;
 
-/// <summary>Alle Eingaben für AKey.</summary>
-function InputsOf(const AKey: TAtlasScenarioKey): TArray<TInput>;
+/// <summary>Alle Eingaben für die Taste ACode mit den Umschalttasten AModifiers.</summary>
+function InputsOf(ACode: Word; AModifiers: TShiftState): TArray<TInput>;
 var
   mEvent: TAtlasScenarioKeyEvent;
 begin
   Result := nil;
-  for mEvent in TAtlasScenarioKeyEvents.ForKey(AKey) do
+  for mEvent in TAtlasScenarioKeyEvents.ForKey(ACode, AModifiers) do
   begin
     Result := Result + [InputOf(mEvent)];
   end;
@@ -79,7 +79,7 @@ end;
 
 { TAtlasSelfTestKeyInput }
 
-class function TAtlasSelfTestKeyInput.Press(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+class function TAtlasSelfTestKeyInput.Press(ACode: Word; AModifiers: TShiftState; out AError: string): Boolean;
 var
   mEditor: TWinControl;
   mInputs: TArray<TInput>;
@@ -89,23 +89,23 @@ begin
   mEditor := TAtlasIdeEditorWindows.TopEditor;
   if mEditor = nil then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.KeyNoEditor);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.KeyNoEditor);
     Exit;
   end;
   if not OwnWindowInFront then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.KeyNotForeground);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.KeyNotForeground);
     Exit;
   end;
   if mEditor.CanFocus and mEditor.Showing then
   begin
     mEditor.SetFocus;
   end;
-  mInputs := InputsOf(AKey);
+  mInputs := InputsOf(ACode, AModifiers);
   Result := SendInput(Length(mInputs), mInputs[0], SizeOf(TInput)) = Cardinal(Length(mInputs));
   if not Result then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.KeySendFailed);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.KeySendFailed);
   end;
 end;
 
