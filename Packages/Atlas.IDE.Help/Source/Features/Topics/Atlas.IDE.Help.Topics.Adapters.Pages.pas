@@ -1,18 +1,18 @@
-﻿/// <summary>Öffnet die Seite einer Hilfe im Browser, lokal oder auf GitHub; nur im Hauptthread.</summary>
+﻿/// <summary>IAtlasHelpProvider: öffnet die Seite einer Hilfe im Browser, lokal oder auf GitHub; nur im
+/// Hauptthread.</summary>
 /// <remarks>
-/// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.IDE.Help.Topics.Links in der Sprache
-/// der IDE, Quelle nach help.source. Lokal (Ordner Doku neben dem Plugin) über eine kleine Weiterleitungsseite im
-/// Temp-Ordner, weil Windows beim Öffnen einer lokalen Datei den Anker verliert; fehlt die lokale Doku, gilt die Doku
-/// auf GitHub zum installierten Versionstag (einmal je Sitzung eine Meldung). Nur im Hauptthread verwenden.
-/// Die Dienste von Base (Quelle der Hilfe, Meldungsansicht) setzt die Shell über Use.</remarks>
-unit Atlas.IDE.Help.Topics.Pages;
+/// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.IDE.Help.Topics.Internals.Links in der
+/// Sprache der IDE, Quelle nach help.source. Lokal (Ordner Doku neben dem Plugin) über eine kleine Weiterleitungsseite
+/// im Temp-Ordner, weil Windows beim Öffnen einer lokalen Datei den Anker verliert; fehlt die lokale Doku, gilt die
+/// Doku auf GitHub zum installierten Versionstag (einmal je Anmeldung eine Meldung). Nur im Hauptthread verwenden.
+/// Die Dienste von Base (Quelle der Hilfe, Meldungsansicht) übergibt die Shell beim Erzeugen.</remarks>
+unit Atlas.IDE.Help.Topics.Adapters.Pages;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.Help.Topics.Links;
+  Atlas.IDE.Base.Foundation.Help;
 
 type
   /// <summary>Dienste von Base für die Seiten: Ist die installierte Doku die Quelle (help.source)? Zeile in der
@@ -22,16 +22,18 @@ type
     Message: TProc<string>;
   end;
 
-  TAtlasIdeHelpPages = class
-  private class var
+  TAtlasHelpPages = class(TInterfacedObject, IAtlasHelpProvider)
+  private
     FServices: TAtlasHelpPageServices;
+    /// <summary>Die Meldung zur fehlenden lokalen Doku steht schon in der Meldungsansicht.</summary>
+    FMissingSaid: Boolean;
   public
-    /// <summary>Dienste setzen (Shell beim Anmelden); Default beim Abmelden.</summary>
-    class procedure Use(const AServices: TAtlasHelpPageServices); static;
-    /// <summary>Ziel zu ATopic in der Sprache der IDE; False ohne Seite.</summary>
-    class function TargetOf(const ATopic: TAtlasHelpTopic; out ATarget: TAtlasHelpTarget): Boolean; static;
-    /// <summary>Seite zu ATopic öffnen; False ohne Seite.</summary>
-    class function Show(const ATopic: TAtlasHelpTopic): Boolean; static;
+    /// <summary>Seiten mit den Diensten AServices von Base.</summary>
+    constructor Create(const AServices: TAtlasHelpPageServices);
+    /// <inheritdoc/>
+    function HasHelp(const ATopic: TAtlasHelpTopic): Boolean;
+    /// <inheritdoc/>
+    function ShowHelp(const ATopic: TAtlasHelpTopic): Boolean;
   end;
 
 implementation
@@ -43,10 +45,8 @@ uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Help.Topics.Texts;
-
-var
-  GMissingSaid: Boolean;
+  Atlas.IDE.Help.Topics.Internals.Links,
+  Atlas.IDE.Help.Topics.Internals.Texts;
 
 procedure Open(const ATarget: string);
 begin
@@ -81,14 +81,8 @@ begin
   Open(mRedirect);
 end;
 
-{ TAtlasIdeHelpPages }
-
-class procedure TAtlasIdeHelpPages.Use(const AServices: TAtlasHelpPageServices);
-begin
-  FServices := AServices;
-end;
-
-class function TAtlasIdeHelpPages.TargetOf(const ATopic: TAtlasHelpTopic; out ATarget: TAtlasHelpTarget): Boolean;
+/// <summary>Ziel zu ATopic in der Sprache der IDE; False ohne Seite.</summary>
+function TargetOf(const ATopic: TAtlasHelpTopic; out ATarget: TAtlasHelpTarget): Boolean;
 var
   mEnglish: Boolean;
 begin
@@ -103,7 +97,22 @@ begin
   end;
 end;
 
-class function TAtlasIdeHelpPages.Show(const ATopic: TAtlasHelpTopic): Boolean;
+{ TAtlasHelpPages }
+
+constructor TAtlasHelpPages.Create(const AServices: TAtlasHelpPageServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+function TAtlasHelpPages.HasHelp(const ATopic: TAtlasHelpTopic): Boolean;
+var
+  mTarget: TAtlasHelpTarget;
+begin
+  Result := TargetOf(ATopic, mTarget);
+end;
+
+function TAtlasHelpPages.ShowHelp(const ATopic: TAtlasHelpTopic): Boolean;
 var
   mTarget: TAtlasHelpTarget;
 begin
@@ -125,12 +134,12 @@ begin
         TAtlasGuard.Log('F1 ' + mTarget.Path + ': ' + mError.Message);
       end;
     end;
-    if not GMissingSaid then
+    if not FMissingSaid then
     begin
-      GMissingSaid := True;
+      FMissingSaid := True;
       if Assigned(FServices.Message) then
       begin
-        FServices.Message(TAtlasHelpStrings.Fmt(TAtlasHelpTextId.LocalDocsMissing, [PluginDir]));
+        FServices.Message(TAtlasHelpTopicStrings.Fmt(TAtlasHelpTopicTextId.LocalDocsMissing, [PluginDir]));
       end;
     end;
   end;

@@ -8,7 +8,7 @@
 /// Unbekannte Schlüssel gelten als Fehler, damit sich ein Tippfehler („contain“) nicht still als „keine Erwartung“
 /// auswirkt. Der Reader prüft nur die Datei; ob ein Prüfpunkt oder Befehl existiert, zeigt sich erst im Lauf. Ohne VCL.
 /// </remarks>
-unit Atlas.IDE.SelfTest.Scenarios.Reader;
+unit Atlas.IDE.SelfTest.Scenarios.Internals.Reader;
 
 interface
 

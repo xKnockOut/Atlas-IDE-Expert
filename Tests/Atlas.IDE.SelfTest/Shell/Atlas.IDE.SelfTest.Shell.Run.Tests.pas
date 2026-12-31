@@ -42,7 +42,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Runner,
   Atlas.IDE.SelfTest.Scenarios.TestHost,
   Atlas.IDE.SelfTest.Shell.Run;
 
@@ -97,7 +96,7 @@ begin
   mFinished := False;
   mResults := nil;
   SetLength(mResults, 3);
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(2, 0));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(2, 0));
   try
     mRun.OnFinished := procedure
       begin
@@ -124,7 +123,7 @@ var
   mRun: TAtlasSelfTestRun;
 begin
   mHost := TAtlasScenarioTestHost.Create;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(-1, 1, 3, 7));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(-1, 1, 3, 7));
   try
     Assert.AreEqual(1, Integer(mRun.Count));
     Assert.AreEqual('a.1', mRun.Current.Id);
@@ -145,7 +144,7 @@ begin
   mResults[0].Outcome := TAtlasScenarioOutcome.Failed;
   mResults[1].Outcome := TAtlasScenarioOutcome.Passed;
   mResults[1].DurationMs := 77;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(0));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(0));
   try
     mRun.Reset(mResults);
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.NotRun), Ord(mResults[0].Outcome));
@@ -169,7 +168,7 @@ begin
   mHost := mFake;
   mSeen := '';
   mDone := False;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(1, 2));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(1, 2));
   try
     Assert.AreEqual(0, mRun.Position, 'vor dem Start das erste');
     Assert.AreEqual('a.1', mRun.Current.Id);
@@ -203,7 +202,7 @@ begin
   mChanged := 0;
   mFinished := 0;
   mDone := False;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(0, 1));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(0, 1));
   try
     mRun.OnChanged := procedure
       begin
@@ -239,7 +238,7 @@ begin
   mFake.ReadyAtMs := 500;
   mFake.ReadyReason := 'server is indexing';
   mDone := False;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(0));
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, TArray<Integer>.Create(0));
   try
     mRun.OnFinished := procedure
       begin
@@ -265,7 +264,7 @@ var
 begin
   mHost := TAtlasScenarioTestHost.Create;
   mFinished := False;
-  mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, nil);
+  mRun := TAtlasSelfTestRun.Create(TestScenarioService, mHost, ThreeScenarios, nil);
   try
     mRun.OnFinished := procedure
       begin

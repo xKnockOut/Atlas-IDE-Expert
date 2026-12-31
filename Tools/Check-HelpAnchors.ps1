@@ -8,7 +8,7 @@
 
     - Jedes Atlas-Dockfenster (GetIdentifier in Packages/Atlas.IDE.*/Source,
       bei TAtlasFrameDock.Create die Konstante cIdentifier) steht in der
-      Tabelle cWindows von Atlas.IDE.Help.Topics.Links.
+      Tabelle cWindows von Atlas.IDE.Help.Topics.Internals.Links.
     - Jede Zeile von cWindows hat ihre Seite unter docs/features/de bzw.
       docs/features/en, jede außer der Optionsseite dort den Anker
       window-<kennung in Kleinbuchstaben>.
@@ -41,7 +41,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Errors = [System.Collections.Generic.List[string]]::new()
-$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Features/Topics/Atlas.IDE.Help.Topics.Links.pas'
+$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Features/Topics/Internals/Atlas.IDE.Help.Topics.Internals.Links.pas'
 $OptionsWindow = 'AtlasOptions'
 
 function Get-Anchors([string] $Path) {
@@ -163,7 +163,7 @@ $Sources = Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter '
 foreach ($file in $Sources) {
     foreach ($id in @(Get-WindowIds ([IO.File]::ReadAllText($file.FullName)))) {
         if (-not $Windows.ContainsKey($id)) {
-            $Errors.Add("$($file.Name): Dockfenster '$id' fehlt in cWindows (Atlas.IDE.Help.Topics.Links)")
+            $Errors.Add("$($file.Name): Dockfenster '$id' fehlt in cWindows (Atlas.IDE.Help.Topics.Internals.Links)")
         }
     }
 }

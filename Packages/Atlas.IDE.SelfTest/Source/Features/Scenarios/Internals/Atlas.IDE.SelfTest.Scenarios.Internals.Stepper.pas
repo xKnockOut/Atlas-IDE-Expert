@@ -3,8 +3,8 @@
 /// <remarks>
 /// Ein Szenario als Zustandsmaschine (#3638), ohne eigene Schleife und ohne Zeitgeber: Advance macht so viele Schritte,
 /// wie ohne Warten gehen, und kehrt zurück, sobald auf eine Bedingung zu warten ist (Waiting). Der Ablauf über mehrere
-/// Szenarien (Atlas.IDE.SelfTest.Scenarios.Runner) ruft Advance in kurzen Abständen im Hauptthread auf. Alles, was die
-/// IDE tut, geht über IAtlasScenarioHost.
+/// Szenarien (Atlas.IDE.SelfTest.Scenarios.Internals.Runner) ruft Advance in kurzen Abständen im Hauptthread auf.
+/// Alles, was die IDE tut, geht über IAtlasScenarioHost.
 ///
 /// Phasen: warten, bis Atlas bereit ist (nach ReadyTimeoutMs scheitert das Szenario mit NotReady, die übrigen des Laufs
 /// gleich mit), Datei öffnen und wieder auf „bereit“ warten (ein Projektwechsel lässt den Server neu indizieren),
@@ -16,7 +16,7 @@
 /// vor dem Blick ins Protokoll, damit eine Ausnahme beim Wieder-Anmelden auffällt. Nach einer Taste geht es erst im
 /// nächsten Takt weiter, weil die IDE sie in ihrer Nachrichtenschleife verarbeitet. Was die Schritte tun, steht in
 /// Atlas.IDE.SelfTest.Scenarios.Internals.Actions. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Scenarios.Stepper;
+unit Atlas.IDE.SelfTest.Scenarios.Internals.Stepper;
 
 interface
 
@@ -132,7 +132,7 @@ uses
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Internals.Conditions,
   Atlas.IDE.SelfTest.Scenarios.Internals.Failures,
-  Atlas.IDE.SelfTest.Scenarios.Paths,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Paths,
   Atlas.IDE.SelfTest.Scenarios.Internals.Places;
 
 const

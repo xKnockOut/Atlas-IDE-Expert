@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Runner.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Internals.Runner.Tests;
 
 // Tests für den Ablauf der Szenarien (#3638) mit einer Attrappe der IDE und einer Uhr, die der Test weiterstellt:
 // bestanden, Warten auf Prüfpunkte, nicht bereit, abweichender Wert, zu langsam, Ausnahme im Protokoll, ungültige
@@ -84,7 +84,7 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Runner,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Runner,
   Atlas.IDE.SelfTest.Scenarios.TestHost;
 
 const

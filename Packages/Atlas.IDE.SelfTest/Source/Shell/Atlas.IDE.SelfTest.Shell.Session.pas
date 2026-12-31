@@ -27,6 +27,7 @@ type
       FinishedUtc: TDateTime;
     end;
   private
+    FService: IAtlasScenarioService;
     FHost: IAtlasScenarioHost;
     FEnv: IAtlasSelfTestEnvironment;
     FView: IAtlasSelfTestView;
@@ -50,8 +51,10 @@ type
     /// <summary>Methodenreferenzen der Sitzung für das Fenster (Knöpfe, Satzwahl, Sprünge).</summary>
     function Handlers: TAtlasSelfTestHandlers;
   public
-    /// <summary>Sitzung mit dem Zugang AHost zur IDE und der Umgebung AEnv; noch ohne Sätze.</summary>
-    constructor Create(const AHost: IAtlasScenarioHost; const AEnv: IAtlasSelfTestEnvironment);
+    /// <summary>Sitzung über den Szenarien AService mit dem Zugang AHost zur IDE und der Umgebung AEnv; noch ohne
+    /// Sätze.</summary>
+    constructor Create(const AService: IAtlasScenarioService; const AHost: IAtlasScenarioHost;
+      const AEnv: IAtlasSelfTestEnvironment);
     destructor Destroy; override;
     /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung.</summary>
     procedure AttachView(const AView: IAtlasSelfTestView);
@@ -102,7 +105,6 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Details,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Tree,
-  Atlas.IDE.SelfTest.Scenarios.Paths,
   Atlas.IDE.SelfTest.Shell.Report;
 
 type
@@ -110,12 +112,14 @@ type
 
 { TAtlasSelfTestSession }
 
-constructor TAtlasSelfTestSession.Create(const AHost: IAtlasScenarioHost; const AEnv: IAtlasSelfTestEnvironment);
+constructor TAtlasSelfTestSession.Create(const AService: IAtlasScenarioService; const AHost: IAtlasScenarioHost;
+  const AEnv: IAtlasSelfTestEnvironment);
 begin
   inherited Create;
+  FService := AService;
   FHost := AHost;
   FEnv := AEnv;
-  FSets := TAtlasSelfTestSets.Create;
+  FSets := TAtlasSelfTestSets.Create(FService);
 end;
 
 destructor TAtlasSelfTestSession.Destroy;
@@ -290,7 +294,7 @@ begin
     Exit;
   end;
   FreeAndNil(FRun);
-  FRun := TAtlasSelfTestRun.Create(FHost, FSets.Scenarios, AIndices);
+  FRun := TAtlasSelfTestRun.Create(FService, FHost, FSets.Scenarios, AIndices);
   if FRun.Count = 0 then
   begin
     FreeAndNil(FRun);
@@ -418,7 +422,7 @@ begin
   begin
     mLine := mScenario.Place.Line;
   end;
-  FEnv.OpenAt(TAtlasScenarioPaths.FilePath(mScenario), mLine);
+  FEnv.OpenAt(FService.FilePath(mScenario), mLine);
 end;
 
 procedure TAtlasSelfTestSession.OpenFile(AIndex: Integer);

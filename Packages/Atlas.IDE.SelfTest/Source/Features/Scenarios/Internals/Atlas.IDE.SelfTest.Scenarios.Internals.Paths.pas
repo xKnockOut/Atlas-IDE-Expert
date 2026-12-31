@@ -3,7 +3,7 @@
 /// Pfade eines Szenarios (#3638): Projekt und Datei stehen in der Szenariodatei relativ, das Projekt zum Ordner der
 /// Szenariodatei, die Datei zum Ordner des Projekts (ohne Projekt zum Ordner der Szenariodatei). Hier werden daraus
 /// volle Pfade mit den Trennern der Plattform. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Scenarios.Paths;
+unit Atlas.IDE.SelfTest.Scenarios.Internals.Paths;
 
 interface
 

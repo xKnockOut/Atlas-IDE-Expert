@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Stepper.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Internals.Stepper.Tests;
 
 // Tests für die Schritte, die die IDE stören (#3926, #4013): eine Bedingung halten, Module ab- und anmelden, Störungen
 // auslösen, hang.max messen und die IDE am Ende im Ausgangszustand hinterlassen, auch nach Fehler und Abbruch. Den
@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Stepper,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Stepper,
   Atlas.IDE.SelfTest.Scenarios.TestHost;
 
 type

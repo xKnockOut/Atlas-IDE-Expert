@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.SelfTest.Scenarios.Schema.Tests;
 
 // Tests für schemas/selftest-scenario.schema.json (#3638): Das Schema und der Leser der Szenariodateien
-// (Atlas.IDE.SelfTest.Scenarios.Reader) beschreiben dieselben Schlüssel. Jeder Schlüssel des Schemas muss dem
+// (Atlas.IDE.SelfTest.Scenarios.Internals.Reader) beschreiben dieselben Schlüssel. Jeder Schlüssel des Schemas muss dem
 // Leser bekannt sein (er meldet sonst „unknown key“), die Namen der Vergleiche und Schritte stimmen mit denen des
 // Lesers überein.
 
@@ -38,7 +38,7 @@ uses
   Atlas.Tests.Files,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Internals.Conditions,
-  Atlas.IDE.SelfTest.Scenarios.Reader;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Reader;
 
 /// <summary>Das Schema als JSON-Objekt; der Aufrufer gibt es frei.</summary>
 function LoadSchema: TJSONObject;

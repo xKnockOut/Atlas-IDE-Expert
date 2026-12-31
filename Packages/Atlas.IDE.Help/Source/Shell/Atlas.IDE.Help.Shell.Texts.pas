@@ -2,7 +2,7 @@
 /// <remarks>
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
 /// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
-unit Atlas.IDE.Help.Topics.Texts;
+unit Atlas.IDE.Help.Shell.Texts;
 
 interface
 
@@ -10,20 +10,17 @@ interface
 
 type
   TAtlasHelpTextId = (
-    SettingsHelpSource, SettingsHelpOnline, SettingsHelpLocal, KeyFindingHelp, LocalDocsMissing, ModuleName);
+    SettingsHelpSource, SettingsHelpOnline, SettingsHelpLocal, KeyFindingHelp, ModuleName);
 
   TAtlasHelpStrings = class
   public
     /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasHelpTextId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasHelpTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -32,13 +29,11 @@ const
      'Doku auf GitHub zur installierten Version',
      'Mit Atlas installierte Doku (ohne Netz)',
      'Hilfe zum Atlas-Befund (F1)',
-     'Die installierte Doku fehlt (%s); Atlas öffnet die Doku auf GitHub.',
      'Hilfe'),
     ('Help source',
      'Documentation on GitHub for the installed version',
      'Documentation installed with Atlas (offline)',
      'Help for the Atlas finding (F1)',
-     'The installed documentation is missing (%s); Atlas opens the documentation on GitHub.',
      'Help'));
 
 { TAtlasHelpStrings }
@@ -46,11 +41,6 @@ const
 class function TAtlasHelpStrings.Text(AId: TAtlasHelpTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasHelpStrings.Fmt(AId: TAtlasHelpTextId; const AArgs: array of const): string;
-begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Paths.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Internals.Paths.Tests;
 
 // Tests für die Pfade eines Szenarios (#3638): das Projekt liegt relativ zur Szenariodatei, die Datei relativ zum
 // Projekt, ohne Projekt relativ zur Szenariodatei; absolute Pfade bleiben, die Trenner sind die der Plattform.
@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Paths;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Paths;
 
 /// <summary>Pfad mit / als Trenner, damit der Test auf jeder Plattform gleich liest.</summary>
 function Slashed(const APath: string): string;

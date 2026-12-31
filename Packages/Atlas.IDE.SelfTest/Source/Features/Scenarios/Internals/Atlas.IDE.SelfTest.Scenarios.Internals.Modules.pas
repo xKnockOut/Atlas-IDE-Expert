@@ -3,7 +3,7 @@
 /// „Entladen“ (#3926) prüft jedes Modul gleich, aber welche es gibt, weiß erst die laufende IDE. Das Szenario steht
 /// deshalb einmal in der Datei, mit {module} statt der Kennung; Expand macht daraus je Modul eins mit eigener Kennung
 /// („unload.atlas.notes“), damit Fenster und Bericht jedes Modul einzeln nennen. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Scenarios.Modules;
+unit Atlas.IDE.SelfTest.Scenarios.Internals.Modules;
 
 interface
 

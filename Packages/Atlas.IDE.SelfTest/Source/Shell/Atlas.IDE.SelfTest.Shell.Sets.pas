@@ -12,11 +12,12 @@ uses
 type
   TAtlasSelfTestSets = class
   private
+    FService: IAtlasScenarioService;
     FItems: TArray<TAtlasScenarioSet>;
     FIndex: Integer;
   public
-    /// <summary>Ohne Sätze und ohne Wahl (Index -1).</summary>
-    constructor Create;
+    /// <summary>Ohne Sätze und ohne Wahl (Index -1); AService liest die Sätze.</summary>
+    constructor Create(const AService: IAtlasScenarioService);
     /// <summary>Sätze aus dem Ordner AFolder lesen; der gewählte bleibt, wenn es ihn noch gibt, sonst der erste.
     /// Szenarien „je Modul“ werden auf AModules aufgeteilt (Kennungen der Module, die sich abmelden lassen).
     /// </summary>
@@ -43,33 +44,28 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
-  Atlas.IDE.SelfTest.Scenarios.Modules,
-  Atlas.IDE.SelfTest.Scenarios.Reader;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Texts;
 
 { TAtlasSelfTestSets }
 
-constructor TAtlasSelfTestSets.Create;
+constructor TAtlasSelfTestSets.Create(const AService: IAtlasScenarioService);
 begin
   inherited Create;
+  FService := AService;
   FIndex := -1;
 end;
 
 procedure TAtlasSelfTestSets.Load(const AFolder: string; const AModules: TArray<string>);
 var
   mOldId: string;
-  mFound, mIndex: Integer;
+  mFound: Integer;
 begin
   mOldId := '';
   if HasCurrent then
   begin
     mOldId := Current.Id;
   end;
-  FItems := TAtlasScenarioReader.ReadFolder(AFolder);
-  for mIndex := 0 to High(FItems) do
-  begin
-    FItems[mIndex].Scenarios := TAtlasScenarioModules.Expand(FItems[mIndex].Scenarios, AModules);
-  end;
+  FItems := FService.ReadSets(AFolder, AModules);
   FIndex := -1;
   if Length(FItems) > 0 then
   begin

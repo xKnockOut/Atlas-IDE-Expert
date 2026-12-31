@@ -163,7 +163,7 @@ begin
   AView := TFakeView.Create;
   mHost := AHost;
   mEnv := AEnv;
-  ASession := TAtlasSelfTestSession.Create(mHost, mEnv);
+  ASession := TAtlasSelfTestSession.Create(TestScenarioService, mHost, mEnv);
 end;
 
 /// <summary>Zeitgeber der Umgebung nachbilden: Tick, bis der Lauf zu Ende ist (oder AMaxTicks).</summary>

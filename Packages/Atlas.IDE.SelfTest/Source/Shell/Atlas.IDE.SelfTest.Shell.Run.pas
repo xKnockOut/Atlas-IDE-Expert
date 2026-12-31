@@ -1,7 +1,7 @@
 ﻿/// <summary>Ein Lauf des Selbsttests: gewählte Szenarien eines Satzes und die Zuordnung ihrer Ergebnisse zum
 /// Satz.</summary>
 /// <remarks>
-/// Ein Lauf des Selbsttests (#3638): die gewählten Szenarien eines Satzes über einen TAtlasScenarioRunner und die
+/// Ein Lauf des Selbsttests (#3638): die gewählten Szenarien eines Satzes über einen IAtlasScenarioRun und die
 /// Zuordnung seiner Ergebnisse zu den Plätzen im Satz. Das Fenster zeigt immer den ganzen Satz; der Lauf meldet, wo er
 /// steht und was sich geändert hat. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Shell.Run;
@@ -10,13 +10,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Runner;
+  Atlas.IDE.SelfTest.Scenarios.Contract;
 
 type
   TAtlasSelfTestRun = class
   private
-    FRunner: TAtlasScenarioRunner;
+    FRunner: IAtlasScenarioRun;
     FScenarios: TArray<TAtlasScenario>;
     /// <summary>Index im Satz zu jedem Szenario des Laufs.</summary>
     FMap: TArray<Integer>;
@@ -31,10 +30,10 @@ type
     /// <summary>Lesefunktion von WaitReason.</summary>
     function GetWaitReason: string;
   public
-    /// <summary>AScenarios sind die Szenarien des ganzen Satzes, AIndices die Plätze der auszuführenden darin;
-    /// Plätze außerhalb des Satzes fallen weg.</summary>
-    constructor Create(const AHost: IAtlasScenarioHost; const AScenarios: TArray<TAtlasScenario>;
-      const AIndices: TArray<Integer>);
+    /// <summary>AService führt die Szenarien aus. AScenarios sind die Szenarien des ganzen Satzes, AIndices die
+    /// Plätze der auszuführenden darin; Plätze außerhalb des Satzes fallen weg.</summary>
+    constructor Create(const AService: IAtlasScenarioService; const AHost: IAtlasScenarioHost;
+      const AScenarios: TArray<TAtlasScenario>; const AIndices: TArray<Integer>);
     destructor Destroy; override;
     /// <summary>Alle Plätze des Laufs in AResults zurücksetzen (nicht gelaufen, mit der Kennung).</summary>
     procedure Reset(var AResults: TArray<TAtlasScenarioResult>);
@@ -69,8 +68,8 @@ uses
 
 { TAtlasSelfTestRun }
 
-constructor TAtlasSelfTestRun.Create(const AHost: IAtlasScenarioHost; const AScenarios: TArray<TAtlasScenario>;
-  const AIndices: TArray<Integer>);
+constructor TAtlasSelfTestRun.Create(const AService: IAtlasScenarioService; const AHost: IAtlasScenarioHost;
+  const AScenarios: TArray<TAtlasScenario>; const AIndices: TArray<Integer>);
 var
   mList: TArray<TAtlasScenario>;
   mIndex: Integer;
@@ -86,18 +85,17 @@ begin
       FMap := FMap + [mIndex];
     end;
   end;
-  FRunner := TAtlasScenarioRunner.Create(AHost, mList);
-  FRunner.OnScenarioStarted := ScenarioChanged;
-  FRunner.OnScenarioFinished := ScenarioChanged;
-  FRunner.OnFinished := RunnerFinished;
+  FRunner := AService.NewRun(AHost, mList);
+  FRunner.Observe(ScenarioChanged, ScenarioChanged, RunnerFinished);
 end;
 
 destructor TAtlasSelfTestRun.Destroy;
 begin
-  FRunner.OnScenarioStarted := nil;
-  FRunner.OnScenarioFinished := nil;
-  FRunner.OnFinished := nil;
-  FreeAndNil(FRunner);
+  if FRunner <> nil then
+  begin
+    FRunner.Observe(nil, nil, nil);
+  end;
+  FRunner := nil;
   inherited Destroy;
 end;
 
@@ -150,12 +148,14 @@ end;
 procedure TAtlasSelfTestRun.CopyResults(var AResults: TArray<TAtlasScenarioResult>);
 var
   mIndex: Integer;
+  mResults: TArray<TAtlasScenarioResult>;
 begin
+  mResults := FRunner.Results;
   for mIndex := 0 to High(FMap) do
   begin
-    if mIndex <= High(FRunner.Results) then
+    if mIndex <= High(mResults) then
     begin
-      AResults[FMap[mIndex]] := FRunner.Results[mIndex];
+      AResults[FMap[mIndex]] := mResults[mIndex];
     end;
   end;
 end;

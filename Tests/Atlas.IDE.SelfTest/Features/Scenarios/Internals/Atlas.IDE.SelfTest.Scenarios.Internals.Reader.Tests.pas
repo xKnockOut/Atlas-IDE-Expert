@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Reader.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Internals.Reader.Tests;
 
 // Tests für das Lesen der Szenariodateien (#3638): gültige Sätze mit allen Schritten, Vergleichen und Stellen;
 // jeder Fehler in einem Szenario macht nur dieses ungültig (mit Grund und Zeile), eine unlesbare Datei ein einziges
@@ -94,7 +94,7 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Reader;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Reader;
 
 const
   cExpect = '"expect":[{"probe":"completion.items","contains":"Create"}]';

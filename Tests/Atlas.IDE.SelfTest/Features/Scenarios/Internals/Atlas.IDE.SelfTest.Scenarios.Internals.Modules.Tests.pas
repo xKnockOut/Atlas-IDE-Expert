@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Modules.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Internals.Modules.Tests;
 
 // Tests für „forEachModule“ (#3926): Aus einem Szenario wird je Modul eins, {module} steht für dessen Kennung,
 // ausgenommene Module und Szenarien ohne „forEachModule“ bleiben, wie sie sind.
@@ -38,8 +38,8 @@ implementation
 
 uses
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Reader,
-  Atlas.IDE.SelfTest.Scenarios.Modules;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Reader,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Modules;
 
 const
   cExpect = '"expect":[{"probe":"module.state","argument":"{module}","empty":true}]';
