@@ -21,7 +21,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store;
 
 type

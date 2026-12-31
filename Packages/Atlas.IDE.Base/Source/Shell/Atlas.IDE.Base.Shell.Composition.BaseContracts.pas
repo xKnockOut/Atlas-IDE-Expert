@@ -5,11 +5,11 @@
 /// (Atlas.Plugin.Settings.Access, #3093; Quelle aus Atlas.IDE.Base.Shell.Composition.SettingsSource), die gezeichneten
 /// Elemente als IAtlasEditorElements, die Änderungen am Code als IAtlasCodeEdits und die Befehle für Rückgängig,
 /// Ergebnisfenster und „Atlas-Prüfung“ (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasResultsItems,
-/// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands,
-/// IAtlasNavigationWindows), das Kontextmenü (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und
-/// die Debugwerte (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
-/// Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288),
-/// dazu die Verträge des Selbsttests (Atlas.IDE.Base.Shell.Composition.SelfTestContracts).
+/// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands),
+/// die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte (IAtlasDebugValueLookup), für alle Module die
+/// Dienste des Hosts (IAtlasHostServices, #3093) und den Vorschautext im Editor (IAtlasEditorPreviews), dazu die
+/// Verträge von Navigation und Menü (Atlas.IDE.Base.Shell.Composition.NavigationContracts) und des Selbsttests
+/// (Atlas.IDE.Base.Shell.Composition.SelfTestContracts).
 /// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 /// RevokeBaseContracts nach dem Abbau der Editor-Funktionen.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
@@ -38,28 +38,17 @@ uses
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Base.Foundation.ModuleContributions,
-  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Base.Adapters.ModuleContributions,
   Atlas.IDE.Base.Adapters.EditorPreview,
   Atlas.IDE.Base.Adapters.EditorElements,
   Atlas.IDE.Base.Adapters.CodeEdits,
   Atlas.IDE.Base.Adapters.ResultsItems,
   Atlas.IDE.Base.Adapters.Workbench,
-  Atlas.IDE.Base.Adapters.NavigationWindows,
-  Atlas.IDE.Base.Adapters.EditorMenuState,
   Atlas.IDE.Base.Adapters.HostServices,
-  Atlas.IDE.Base.Adapters.RecentFiles,
-  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
-  Atlas.IDE.Base.Commands.Hosting.MenuContext,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Base.Peek.Hosting.Commands,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
-  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
-  Atlas.IDE.Base.Outline.Hosting.SectionEdit,
   Atlas.IDE.Base.Shell.Composition.Commands,
+  Atlas.IDE.Base.Shell.Composition.NavigationContracts,
   Atlas.IDE.Base.Shell.Composition.SelfTestContracts,
   Atlas.IDE.Base.Shell.Composition.SettingsSource;
 
@@ -83,27 +72,6 @@ begin
     begin
       Result := AtlasModuleRegistry;
     end;
-end;
-
-/// <summary>Fenster und Leisten der Navigation aus Commands, Peek und Outline.</summary>
-function NavigationHooks: TAtlasNavigationWindowsHooks;
-begin
-  Result.ShowQuickOpen := TAtlasIdeQuickOpen.Show;
-  Result.PeekDefinition := TAtlasIdePeek.PeekDefinition;
-  Result.PeekReferences := TAtlasIdePeek.PeekReferences;
-  Result.FocusBreadcrumbs := TAtlasIdeBreadcrumbs.Focus;
-  Result.AppendSectionLine := TAtlasIdeSectionEdit.AppendAtCursor;
-  Result.ToggleCounterpart := TAtlasIdeCounterpart.Toggle;
-end;
-
-/// <summary>Menülage und Tastenkürzel-Tipps aus Commands.</summary>
-function MenuStateHooks: TAtlasEditorMenuStateHooks;
-begin
-  Result.Refresh := TAtlasIdeMenuContext.Refresh;
-  Result.Applies := TAtlasIdeMenuContext.Applies;
-  Result.GroupShown := TAtlasIdeMenuContext.GroupShown;
-  Result.ProblemCount := TAtlasIdeMenuContext.ProblemCount;
-  Result.CommandInvoked := TAtlasIdeShortcutTips.Invoked;
 end;
 
 procedure ProvideBaseContracts;
@@ -143,16 +111,10 @@ begin
       AtlasModuleRegistry.Provide(IAtlasProblemStore, TAtlasIdeProblemStore.Create as IAtlasProblemStore),
       AtlasModuleRegistry.Provide(IAtlasNavigationCommands,
         TAtlasIdeNavigationCommands.Create as IAtlasNavigationCommands),
-      AtlasModuleRegistry.Provide(IAtlasNavigationWindows,
-        TAtlasIdeNavigationWindows.Create(NavigationHooks) as IAtlasNavigationWindows),
-      AtlasModuleRegistry.Provide(IAtlasEditorMenuState,
-        TAtlasIdeEditorMenuState.Create(MenuStateHooks) as IAtlasEditorMenuState),
       AtlasModuleRegistry.Provide(IAtlasLineChangesLookup,
         TAtlasIdeLineChangesLookup.Create as IAtlasLineChangesLookup),
-      AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup),
-      AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create(TAtlasIdeQuickOpen.RecentFiles,
-        TAtlasIdeQuickOpen.ForgetRecent) as IAtlasRecentFiles)];
-    GCommands := GCommands + ProvideSelfTestContracts;
+      AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup)];
+    GCommands := GCommands + ProvideNavigationContracts + ProvideSelfTestContracts;
   end;
   // Dienste der Befehle und die Verträge Tasten/F1 (#3093) brauchen IAtlasModuleContributions von oben.
   InstallCommandsServices;

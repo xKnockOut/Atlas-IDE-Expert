@@ -373,6 +373,7 @@ contains
   Atlas.IDE.Base.Shell.Composition.Appearance in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas',
   Atlas.IDE.Base.Shell.Composition.Background in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas',
   Atlas.IDE.Base.Shell.Composition.BaseContracts in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.BaseContracts.pas',
+  Atlas.IDE.Base.Shell.Composition.NavigationContracts in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.NavigationContracts.pas',
   Atlas.IDE.Base.Shell.Composition.SelfTestContracts in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SelfTestContracts.pas',
   Atlas.IDE.Base.Shell.Composition.SettingsSource in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsSource.pas',
   Atlas.IDE.Base.Shell.Composition.SettingsServices in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas',
