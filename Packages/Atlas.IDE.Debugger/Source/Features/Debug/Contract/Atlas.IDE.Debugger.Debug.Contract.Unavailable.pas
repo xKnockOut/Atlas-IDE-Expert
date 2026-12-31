@@ -109,9 +109,6 @@ type
     cUserFileName = 'debug-unavailable.txt';
   end;
 
-  TAtlasUnavailableExplain = reference to function(const AFacts: TAtlasUnavailableFacts):
-    TAtlasUnavailableExplanation;
-
   /// <summary>Logik von „kein Zugriff auf Wert“ für das Hosting.</summary>
   IAtlasDebugUnavailableLogic = interface
     ['{FFD3C052-8C00-4848-B1B5-64C20DA2C8E3}']
@@ -121,7 +118,7 @@ type
     function RootName(const AText: string): string;
     /// <summary>Wert einer Projektoption als Schalter.</summary>
     function OptionOn(const AValue: string; ADefault: Boolean): Boolean;
-    /// <summary>Ursache, geprüfte Punkte und Korrekturen in der Reihenfolge oben.</summary>
+    /// <summary>Ursache, geprüfte Punkte und Korrekturen in der Reihenfolge von TAtlasUnavailableCause.</summary>
     function Explain(const AFacts: TAtlasUnavailableFacts): TAtlasUnavailableExplanation;
     /// <summary>Vorschau einer Textkorrektur: je Einfügung „Zeile n: Text“ (1-basiert).</summary>
     function PreviewLines(const AEdit: TLspWorkspaceEdit): TArray<string>;

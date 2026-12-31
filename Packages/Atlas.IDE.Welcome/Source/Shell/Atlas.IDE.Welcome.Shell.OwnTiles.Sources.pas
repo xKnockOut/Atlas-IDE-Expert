@@ -70,27 +70,9 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store;
-
-/// <summary>Lässt sich der Einstellungstext AItems lesen? Leer gilt als „keine Kacheln“.</summary>
-function IsReadable(const AItems: string): Boolean;
-var
-  mValue: TJSONValue;
-begin
-  if AItems.Trim = '' then
-  begin
-    Exit(True);
-  end;
-  mValue := TJSONObject.ParseJSONValue(AItems);
-  try
-    Result := mValue is TJSONArray;
-  finally
-    mValue.Free;
-  end;
-end;
 
 { TAtlasOwnTileTeamText }
 
@@ -171,7 +153,7 @@ var
   mCount: Integer;
 begin
   AGone := nil;
-  if (FKnown and (AItems = FText)) or (not IsReadable(AItems)) then
+  if (FKnown and (AItems = FText)) or (not TAtlasOwnTiles.IsReadable(AItems)) then
   begin
     Exit(False);
   end;

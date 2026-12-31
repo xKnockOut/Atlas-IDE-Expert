@@ -92,7 +92,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 const
   cWaitMs = 5000;

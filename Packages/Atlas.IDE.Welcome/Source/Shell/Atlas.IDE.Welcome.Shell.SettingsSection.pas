@@ -1,15 +1,16 @@
 ﻿/// <summary>Abschnitt „Willkommensseite“ des Moduls im Optionsdialog: Schalter, Zahlen, Texte und Layouts
 /// (#1456).</summary>
 /// <remarks>
-/// Die Seite von Base baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“, unter den Modulschalter, der
-/// bei Base bleibt. Schalter, Zahlen, Texte und Auswahlen hängen an ihrem Schlüssel und lädt und speichert die Seite
+/// Die Seite von Base baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“; der Modulschalter
+/// (welcomePage.enabled) steht zuerst. Schalter, Zahlen, Texte und Auswahlen hängen an ihrem Schlüssel und lädt und
+/// speichert die Seite
 /// selbst. Eigene Zeilen liest und schreibt der Abschnitt in Load und Save:
 /// - Layout der IDE („atlas“/„off“ als Häkchen), die drei Tasten als Text wie
 ///   im Menü, Reihen des Projektverlaufs und Knöpfe der Schnellaktionen als
 ///   Häkchen je Eintrag, Programm der Konsole bereinigt.
 /// - Benannte Layouts (#767): TAtlasWelcomeSettingsLayouts.
 /// - Eigene Kacheln (#3807): TAtlasWelcomeSettingsOwnTiles.
-/// - Knöpfe ohne Schlüssel: Weg zur Seite Issue-Tracker, „Zählung
+/// - Knöpfe ohne Schlüssel: „Einstellungen …“ an den Kacheln anderer Module, „Zählung
 ///   zurücksetzen“ und „Gesperrte Tipps wieder zeigen“ (#757, über Hooks; ohne
 ///   Haken nichts), Ordnerauswahl der Hilfe.
 /// Close gibt eigene Steuerelemente und Haken frei; danach erreicht den
@@ -79,7 +80,7 @@ type
 
   /// <summary>Start, Layout, Kopf, Suche und „Neu in Atlas“.</summary>
   TAtlasWelcomeStartView = record
-    /// <summary>Schalter des Moduls (welcomePage.enabled); früher in Base (#1456).</summary>
+    /// <summary>Schalter des Moduls (welcomePage.enabled).</summary>
     Enabled: TCheckBox;
     IdePage: TCheckBox;
     Layout: TCheckBox;

@@ -120,7 +120,8 @@ begin
     mLogic.WaysFor(TAtlasNoSourceReason.DcuOnly, True, True));
   Assert.IsTrue(TAtlasNoSource.Ways(TAtlasNoSourceReason.DcuOnly, True, True) <>
     mLogic.WaysFor(TAtlasNoSourceReason.DcuOnly, False, False));
-  Assert.IsTrue(TAtlasNoSource.DebugInfoOff('{$D-}') = mLogic.DebugInfoOff('{$D-}'));
+  Assert.IsFalse(mLogic.SourceDebugInfoOff('fehlt.pas'));
+  Assert.IsFalse(mLogic.IsSystemModule(''));
   // Mit dem Trenner der Plattform, damit der Vergleich auch unter Linux greift.
   Assert.IsTrue(mLogic.IsUnder('Lib' + PathDelim + 'A.pas', ['Lib']));
   Assert.IsFalse(mLogic.IsUnder('P' + PathDelim + 'A.pas', ['Lib']));

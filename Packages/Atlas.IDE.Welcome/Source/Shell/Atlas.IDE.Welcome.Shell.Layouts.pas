@@ -229,7 +229,7 @@ procedure TAtlasIdeWelcomeLayouts.AdoptLater(const ALayout: TAtlasWelcomeLayout;
 var
   mAdopted: TAtlasWelcomeLayout;
   mAdded: TArray<string>;
-  // Nur Lebensdauer: Die Klasse erfüllt den Vertrag seit #1443 über einen Adapter, nicht selbst (E2010).
+  // Nur Lebensdauer: Den Vertrag erfüllt Atlas.IDE.Welcome.Adapters.Arrange, nicht diese Klasse (E2010).
   mKeep: IInterface;
 begin
   if FAdopting then

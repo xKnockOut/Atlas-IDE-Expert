@@ -3,7 +3,8 @@
 /// Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
 /// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Visualizers,
 /// .Visualizers.Format, .VisualizerFlow und .DisplayRules; das Hosting erreicht diese Logik über
-/// IAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugVisualizersLogic (TAtlasDebugVisualizersSlot in
+/// Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 interface
@@ -116,8 +117,8 @@ type
   /// <summary>Regeln der eigenen Darstellung aus Server und Projektdatei; eine Regel im Quelltext schlägt eine
   /// gleichnamige aus der Projektdatei.</summary>
   IAtlasDisplayRules = interface
-    /// <summary>Vergisst alle Regeln.</summary>
     ['{1E87639D-A147-4036-85C5-C4B66D09FC3C}']
+    /// <summary>Vergisst alle Regeln.</summary>
     procedure Clear;
     /// <summary>Nimmt ARule auf (Typname getrimmt); ohne Typ oder ohne Vorlage und Kinder wird sie
     /// übergangen.</summary>
@@ -145,21 +146,19 @@ type
     ['{1A050CE1-7E88-46D8-AD50-45A22E4929C7}']
     /// <summary>Typnamen, für die sich der Visualisierer der Art beim Debugger anmeldet.</summary>
     function SupportedTypes(AKind: TAtlasVisualizerKind): TAtlasVisualizerTypes;
-    /// <summary>Art des ersten Glieds einer Vererbungskette (Typ zuerst), das eine hat.</summary>
-    function KindOfChain(const ATypeNames: TArray<string>; out AKind: TAtlasVisualizerKind): Boolean;
     /// <summary>Ersatztext für den Wert AExpression; '' = den Text der IDE lassen.</summary>
     function Replacement(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
       const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
-    /// <summary>Zusammenfassung eines Objekts ohne Art (#3110); '' = den Text der IDE lassen.</summary>
-    function ObjectSummary(const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
-      const AContext: TAtlasVisualizerContext): string;
+    /// <summary>Text für den Atlas-Tooltip: Ersatztext der Art aus ATypeChain (Typ zuerst, dann Vorfahren), wenn sie in
+    /// AOptions gewählt ist; ohne Art für Objekte Klassenname und Name (#3110). Ohne Typ fragt ACalls das Objekt nach
+    /// ClassName. '' = den Text der IDE lassen.</summary>
+    function HoverText(const AExpression: string; const ATypeChain: TArray<string>; const AEvalResult: string;
+      ACalls: Boolean; const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
     /// <summary>Inhalt des Ansichtsfensters.</summary>
     function View(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
       const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): TAtlasVisualizerView;
-    /// <summary>Prüft einen Text (Ergebnis der IDE).</summary>
+    /// <summary>Wert eines Objekts statt eines einfachen Werts (Klammern, Adresse)?</summary>
     function IsStructured(const AText: string): Boolean;
-    /// <summary>Formt einen Text um.</summary>
-    function Unquote(const AText: string): string;
     /// <summary>Hex-Zeile ALine (0-basiert) aus ABytes.</summary>
     function HexLineAt(const ABytes: TBytes; ALine: Integer): string;
     /// <summary>Zahl der Hex-Zeilen für ALength Bytes.</summary>

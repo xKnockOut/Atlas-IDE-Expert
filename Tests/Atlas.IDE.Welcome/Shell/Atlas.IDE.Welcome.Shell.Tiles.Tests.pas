@@ -60,6 +60,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
+  Atlas.IDE.Welcome.Page.Hosting.TileFrame,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.OwnTiles.TestSupport,
   Atlas.IDE.Base.Foundation.WelcomeTiles,

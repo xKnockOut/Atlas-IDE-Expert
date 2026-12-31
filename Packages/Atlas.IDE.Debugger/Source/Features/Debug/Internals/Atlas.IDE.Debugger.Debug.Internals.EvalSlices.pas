@@ -3,7 +3,7 @@
 /// <remarks>
 /// Den angehaltenen Thread vertritt der schmale Vertrag IAtlasDebugEvaluator (Atlas.IDE.Debugger.Debug.Contract:
 /// Auswerten, Verwerfen, Ändern); in der IDE steht IOTAThread dahinter
-/// (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests eine Fälschung.
+/// (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator), in den Tests eine Fälschung.
 ///   - Slice wertet die offenen Knoten der Listen der Reihe nach aus,
 ///     höchstens SliceMs lang, Ausdrücke mit ",r" (Records mit Feldnamen).
 ///   - Ein verzögerter Wert (LLDB) hält die Auswertung an: Waiting, bis er
@@ -125,7 +125,7 @@ begin
 end;
 
 /// <summary>Rückruf einer Auswertung an ASlices, eigene Routine: fängt nur, was sie braucht.</summary>
-function ValueDone(ASlices: TAtlasEvalSlices; ARequest: Integer): TAtlasDebugValueDone;
+function ValueDone(ASlices: TAtlasEvalSlices; ARequest: Integer): TAtlasDebugValueEvent;
 begin
   Result :=
     procedure(const AValue: TAtlasDebugValue)

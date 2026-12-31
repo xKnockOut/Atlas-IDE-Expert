@@ -26,7 +26,7 @@
 ///     fest. Festgeheftete Zeilen stehen je Projekt in
 ///     %LOCALAPPDATA%\Atlas\debug-evaluate-pinned.json und kommen mit dem
 ///     Projekt wieder.
-///   - Verlauf (TAtlasIdeEvaluateStore): die letzten HistoryLimit Ausdrücke je Projekt in
+///   - Verlauf (IAtlasEvaluateStore): die letzten Ausdrücke je Projekt in
 ///     %LOCALAPPDATA%\Atlas\debug-evaluate-history.json; Pfeil nach unten im
 ///     leeren Eingabefeld zeigt sie. Die Vervollständigung (#538) gilt auch im
 ///     Eingabefeld (OwnField).
@@ -57,7 +57,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.FieldRequests;
 
 type
@@ -132,7 +131,7 @@ type
     FWorkers: TAtlasIdeDebugFieldRequests;
     FPlace: TPlace;
     FSideEffects: Boolean;
-    FStore: TAtlasIdeEvaluateStore;
+    FStore: IAtlasEvaluateStore;
     /// <summary>Legt das Fenster mit der Sitzungsquelle ASession an.</summary>
     constructor Create(const ASession: TAtlasEvaluateSessionFunc);
     /// <summary>Bricht laufende Auswertungen und Anfragen ab.</summary>
@@ -201,6 +200,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Files.Service,
@@ -322,7 +322,7 @@ begin
       Result := nil;
       if TAtlasIdeDebugEvaluate.FInstance <> nil then
       begin
-        Result := TAtlasIdeDebugEvaluate.FInstance.FStore.HistoryItems;
+        Result := TAtlasIdeDebugEvaluate.FInstance.FStore.HistoryItems(TAtlasIdeDebugCurrentProject.FileName);
       end;
     end;
 end;
@@ -508,7 +508,7 @@ begin
   FLines := TLines.Create;
   FThread := TAtlasIdeDebugSession.NewEvaluator;
   FWorkers := TAtlasIdeDebugFieldRequests.Create;
-  FStore := TAtlasIdeEvaluateStore.Create;
+  FStore := TAtlasDebugEvaluateSlot.Get.NewStore;
   CreateTimer(cTickMs);
 end;
 
@@ -527,7 +527,7 @@ begin
   FreeAndNil(FLines);
   FThread := nil;
   FEvaluation := nil;
-  FreeAndNil(FStore);
+  FStore := nil;
   FList := nil;
   inherited Destroy;
 end;
@@ -680,11 +680,11 @@ begin
   begin
     Exit;
   end;
-  FStore.Remember(mNode.Expression);
+  FStore.Remember(TAtlasIdeDebugCurrentProject.FileName, mNode.Expression);
   if APinned then
   begin
     mNode.Pinned := True;
-    FStore.Pin(mNode.Expression);
+    FStore.Pin(TAtlasIdeDebugCurrentProject.FileName, mNode.Expression);
   end;
   if not StillStopped then
   begin
@@ -712,7 +712,7 @@ begin
   end;
   if ANode.Pinned then
   begin
-    FStore.Unpin(ANode.Expression);
+    FStore.Unpin(TAtlasIdeDebugCurrentProject.FileName, ANode.Expression);
   end;
   // Läuft gerade die Auswertung dieser Zeile oder eines ihrer Felder: verwerfen, sonst kommt sie ins Leere.
   FEvaluation.Drop(FList, ANode.Key);
@@ -731,11 +731,11 @@ begin
   ANode.Pinned := not ANode.Pinned;
   if ANode.Pinned then
   begin
-    FStore.Pin(ANode.Expression);
+    FStore.Pin(TAtlasIdeDebugCurrentProject.FileName, ANode.Expression);
   end
   else
   begin
-    FStore.Unpin(ANode.Expression);
+    FStore.Unpin(TAtlasIdeDebugCurrentProject.FileName, ANode.Expression);
   end;
   RefreshFrame;
 end;
@@ -833,6 +833,7 @@ procedure TAtlasIdeDebugEvaluate.SyncPinned;
 var
   mProject: string;
 begin
+  mProject := TAtlasIdeDebugCurrentProject.FileName;
   if not FStore.SwitchProject(mProject) then
   begin
     Exit;
@@ -1021,7 +1022,7 @@ begin
   end
   else
   begin
-    FInstance.FStore.Remember(mNode.Expression);
+    FInstance.FStore.Remember(TAtlasIdeDebugCurrentProject.FileName, mNode.Expression);
     mShown.Select(mNode.Key);
   end;
   mShown.InputBar.FocusInput('');

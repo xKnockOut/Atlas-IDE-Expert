@@ -4,7 +4,7 @@
 /// Threads eines Halts als Datentypen für Logik und Hosting (#3093): Stapel je Thread, Wartepunkte, markierte Threads,
 /// Zeilenmarken, Muster von Verklemmungen und der Baum der parallelen Stapel. Was Atlas daraus ableitet, rechnen
 /// Atlas.IDE.Debugger.Debug.Internals.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das
-/// Hosting erreicht diese Logik über IAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Hosting erreicht diese Logik über IAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 interface
@@ -136,6 +136,22 @@ type
   /// </summary>
   TAtlasThreadPick = (NotStopped, Nothing, Direct, Menu);
 
+  /// <summary>Eingefrorene Threads des Programms (#852); im Hauptthread verwenden. Die Freigabe taut alle auf.
+  /// </summary>
+  IAtlasDebugThreadFreeze = interface
+    ['{FC21AF1C-E609-4139-B925-D7B95504800A}']
+    /// <summary>Thread AThreadId einfrieren; False, wenn Windows ihn nicht anhalten kann.</summary>
+    function Freeze(AThreadId: Cardinal): Boolean;
+    /// <summary>Thread AThreadId auftauen; False, wenn er nicht eingefroren war.</summary>
+    function Thaw(AThreadId: Cardinal): Boolean;
+    /// <summary>Alle eingefrorenen Threads auftauen.</summary>
+    procedure ThawAll;
+    /// <summary>Anzahl der eingefrorenen Threads.</summary>
+    function Count: Integer;
+    /// <summary>Eingefrorene Threads.</summary>
+    function Frozen: TAtlasDebugThreadSet;
+  end;
+
   /// <summary>Logik der Threads eines Halts für das Hosting.</summary>
 
   IAtlasDebugThreadsLogic = interface
@@ -180,6 +196,8 @@ type
     function ValidThread(AThread, ACount: Integer): Boolean;
     /// <summary>Steht der Hauptthread im Destruktor eines Threads (TThread.Destroy im Stapel)?</summary>
     function MainInThreadDestructor(const AReport: TAtlasDebugWaitReport): Boolean;
+    /// <summary>Neues Einfrieren, noch ohne Threads; nil ohne Windows.</summary>
+    function NewFreeze: IAtlasDebugThreadFreeze;
   end;
 
 implementation

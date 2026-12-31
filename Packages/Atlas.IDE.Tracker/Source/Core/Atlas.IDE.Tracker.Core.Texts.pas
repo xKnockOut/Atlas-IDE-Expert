@@ -9,6 +9,7 @@ interface
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Kennung eines Textes.</summary>
   TAtlasTrackerCoreTextId = (ProjectMissing, TestNotFound);
 
   /// <summary>Text in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>

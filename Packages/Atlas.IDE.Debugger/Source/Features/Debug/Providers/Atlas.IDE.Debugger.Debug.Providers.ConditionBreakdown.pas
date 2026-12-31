@@ -14,6 +14,8 @@ type
     /// <inheritdoc/>
     function NewBreakdown: IAtlasConditionBreakdown;
     /// <inheritdoc/>
+    function NewBuiltSources: IAtlasBuiltSources;
+    /// <inheritdoc/>
     function Arguments(const AUri: string; ALine: Integer): string;
     /// <inheritdoc/>
     function ReadAnswer(const AText: string; out ACondition: TAtlasCondition): Boolean;
@@ -22,6 +24,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Internals.BuiltSources,
   Atlas.IDE.Debugger.Debug.Internals.ConditionBreakdown;
 
 { TAtlasDebugConditionLogic }
@@ -29,6 +32,11 @@ uses
 function TAtlasDebugConditionLogic.NewBreakdown: IAtlasConditionBreakdown;
 begin
   Result := TAtlasConditionBreakdown.Create;
+end;
+
+function TAtlasDebugConditionLogic.NewBuiltSources: IAtlasBuiltSources;
+begin
+  Result := TAtlasBuiltSources.Create;
 end;
 
 function TAtlasDebugConditionLogic.Arguments(const AUri: string; ALine: Integer): string;

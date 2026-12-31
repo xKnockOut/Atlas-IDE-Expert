@@ -1,10 +1,9 @@
-﻿/// <summary>Bereich „Meine Issues“ in der IDE: Quelle der Kachel, Abfrage, Befehle und Anmeldung.</summary>
+﻿/// <summary>Bereich „Meine Issues“ in der IDE: Quelle der Kachel, Abfrage und Befehle.</summary>
 /// <remarks>
 /// Bereich „Meine Issues“ in der IDE (#765): Quelle des Bereichs (IAtlasIssuesSource für die
-/// Kachel), Anmeldung als Bereich atlas.issues der
-/// Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage beim
-/// Issue-Tracker im Hintergrund, „Beginnen“, das aktuelle Issue im
-/// Statusfeld (#591) und das Commit-Präfix.
+/// Kachel; angemeldet wird sie in Atlas.IDE.Tracker.Shell.MyIssues),
+/// Abfrage beim Issue-Tracker im Hintergrund, „Beginnen“, das aktuelle
+/// Issue im Statusfeld (#591) und das Commit-Präfix.
 /// - Projekt: das in „Projekte“ gewählte, sonst das aktive der IDE, sonst das
 ///   oberste der Liste. Tracker (Anbieter, Adresse, Projekt) aus dessen .atlas
 ///   (#486, Abschnitt tracker); issues.tracker ersetzt den
@@ -12,14 +11,14 @@
 ///   persönliche Zuordnung (#1261, TAtlasTrackerProjects.Resolve: .dproj, dann
 ///   die geöffnete .groupproj, dann der längste Ordner) mit der Verbindung aus
 ///   issues.connections; ohne beides bietet der Bereich „zuordnen …“ an
-///   (OnAssignProject öffnet die Seite Issue-Tracker mit vorbefüllter Zeile).
+///   (Hook AssignProject öffnet die Seite Issue-Tracker mit vorbefüllter Zeile).
 ///   „Zugang zum Issue-Tracker hinterlegen …“ nutzt dieselbe Auflösung.
 /// - Abfrage (#1262): die passenden aus issues.queries (ohne eigene je
 ///   Anbieter „Mir zugewiesen“), davon die je Projekt gewählte (Klappliste,
 ///   SelectQuery; gemerkt im Abschnitt "issues" der Zusammenfassung) bzw. mit
 ///   issues.queryPicker aus die erste. Ein Wechsel fragt gleich ab; die
 ///   Trefferzahl je Abfrage bleibt für die Klappliste stehen.
-///   „Abfragen bearbeiten …“ öffnet die Seite Issue-Tracker (OnEditQueries).
+///   „Abfragen bearbeiten …“ öffnet die Seite Issue-Tracker (Hook EditQueries).
 ///   Dahinter stehen die in YouTrack gespeicherten Suchen (#2439,
 ///   issues.savedQueries); Tools übernimmt sie in issues.queries und grenzt
 ///   die gewählte Abfrage zusätzlich ein (#2438).

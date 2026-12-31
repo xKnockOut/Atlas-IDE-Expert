@@ -15,25 +15,25 @@ type
     /// <inheritdoc/>
     function TryParseAddress(const AValue: string; out AAddress: UInt64): Boolean;
     /// <inheritdoc/>
-    function AddressText(AValue: UInt64): string;
+    function AddressText(AAddress: UInt64): string;
     /// <inheritdoc/>
-    function FieldCondition(const AFirst, ASecond: string): string;
+    function FieldCondition(const AField, AValue: string): string;
     /// <inheritdoc/>
-    function Combine(const AFirst, ASecond: string): string;
+    function Combine(const AExisting, AAdded: string): string;
     /// <inheritdoc/>
-    function RestrictToObject(const AExisting: string; AAddress: UInt64; AStyle: TAtlasInstanceStyle): string;
+    function RestrictToObject(const AExisting: string; AAddress: UInt64): string;
     /// <inheritdoc/>
-    function HasAddressCondition(AValue: string): Boolean;
+    function HasAddressCondition(const ACondition: string): Boolean;
     /// <inheritdoc/>
-    function Addresses(AValue: string): TArray<UInt64>;
+    function Addresses(const ACondition: string): TArray<UInt64>;
     /// <inheritdoc/>
-    function WithoutAddress(AValue: string): string;
+    function WithoutAddress(const ACondition: string): string;
     /// <inheritdoc/>
-    function ReplaceAddress(const AFirst, ASecond: string): string;
+    function ReplaceAddress(const ACondition, AFieldCondition: string): string;
     /// <inheritdoc/>
     function RoutineHasSelf(const ALines: TArray<string>; ALine: Integer): Boolean;
     /// <inheritdoc/>
-    function FieldChoices(AValue: string): TAtlasEvalParts;
+    function FieldChoices(const ASelfValue: string): TAtlasEvalParts;
   end;
 
 implementation
@@ -49,45 +49,44 @@ begin
   Result := TAtlasInstanceBreakpoint.TryParseAddress(AValue, AAddress);
 end;
 
-function TAtlasInstanceBreakpointLogic.AddressText(AValue: UInt64): string;
+function TAtlasInstanceBreakpointLogic.AddressText(AAddress: UInt64): string;
 begin
-  Result := TAtlasInstanceBreakpoint.AddressText(AValue);
+  Result := TAtlasInstanceBreakpoint.AddressText(AAddress);
 end;
 
-function TAtlasInstanceBreakpointLogic.FieldCondition(const AFirst, ASecond: string): string;
+function TAtlasInstanceBreakpointLogic.FieldCondition(const AField, AValue: string): string;
 begin
-  Result := TAtlasInstanceBreakpoint.FieldCondition(AFirst, ASecond);
+  Result := TAtlasInstanceBreakpoint.FieldCondition(AField, AValue);
 end;
 
-function TAtlasInstanceBreakpointLogic.Combine(const AFirst, ASecond: string): string;
+function TAtlasInstanceBreakpointLogic.Combine(const AExisting, AAdded: string): string;
 begin
-  Result := TAtlasInstanceBreakpoint.Combine(AFirst, ASecond);
+  Result := TAtlasInstanceBreakpoint.Combine(AExisting, AAdded);
 end;
 
-function TAtlasInstanceBreakpointLogic.RestrictToObject(const AExisting: string; AAddress: UInt64;
-  AStyle: TAtlasInstanceStyle): string;
+function TAtlasInstanceBreakpointLogic.RestrictToObject(const AExisting: string; AAddress: UInt64): string;
 begin
-  Result := TAtlasInstanceBreakpoint.RestrictToObject(AExisting, AAddress, AStyle);
+  Result := TAtlasInstanceBreakpoint.RestrictToObject(AExisting, AAddress);
 end;
 
-function TAtlasInstanceBreakpointLogic.HasAddressCondition(AValue: string): Boolean;
+function TAtlasInstanceBreakpointLogic.HasAddressCondition(const ACondition: string): Boolean;
 begin
-  Result := TAtlasInstanceBreakpoint.HasAddressCondition(AValue);
+  Result := TAtlasInstanceBreakpoint.HasAddressCondition(ACondition);
 end;
 
-function TAtlasInstanceBreakpointLogic.Addresses(AValue: string): TArray<UInt64>;
+function TAtlasInstanceBreakpointLogic.Addresses(const ACondition: string): TArray<UInt64>;
 begin
-  Result := TAtlasInstanceBreakpoint.Addresses(AValue);
+  Result := TAtlasInstanceBreakpoint.Addresses(ACondition);
 end;
 
-function TAtlasInstanceBreakpointLogic.WithoutAddress(AValue: string): string;
+function TAtlasInstanceBreakpointLogic.WithoutAddress(const ACondition: string): string;
 begin
-  Result := TAtlasInstanceBreakpoint.WithoutAddress(AValue);
+  Result := TAtlasInstanceBreakpoint.WithoutAddress(ACondition);
 end;
 
-function TAtlasInstanceBreakpointLogic.ReplaceAddress(const AFirst, ASecond: string): string;
+function TAtlasInstanceBreakpointLogic.ReplaceAddress(const ACondition, AFieldCondition: string): string;
 begin
-  Result := TAtlasInstanceBreakpoint.ReplaceAddress(AFirst, ASecond);
+  Result := TAtlasInstanceBreakpoint.ReplaceAddress(ACondition, AFieldCondition);
 end;
 
 function TAtlasInstanceBreakpointLogic.RoutineHasSelf(const ALines: TArray<string>; ALine: Integer): Boolean;
@@ -95,9 +94,9 @@ begin
   Result := TAtlasInstanceBreakpoint.RoutineHasSelf(ALines, ALine);
 end;
 
-function TAtlasInstanceBreakpointLogic.FieldChoices(AValue: string): TAtlasEvalParts;
+function TAtlasInstanceBreakpointLogic.FieldChoices(const ASelfValue: string): TAtlasEvalParts;
 begin
-  Result := TAtlasInstanceBreakpoint.FieldChoices(AValue);
+  Result := TAtlasInstanceBreakpoint.FieldChoices(ASelfValue);
 end;
 
 end.

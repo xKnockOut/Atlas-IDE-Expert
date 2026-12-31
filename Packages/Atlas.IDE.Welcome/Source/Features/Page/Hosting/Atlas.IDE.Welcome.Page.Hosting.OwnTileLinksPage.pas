@@ -6,7 +6,7 @@
 ///   Hinweis: nur http(s) und Atlas-Befehle
 /// Doppelklick und F2 ändern den gewählten Eintrag, Entf entfernt ihn. Befehle wählt eine Suchliste
 /// (TAtlasChoiceDialog), weil die Befehlspalette zu viele für ein Menü hat. Stand und Prüfung liegen in
-/// TAtlasOwnTileLinkList.</remarks>
+/// IAtlasOwnTileLinkList.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage;
 
 interface
@@ -18,7 +18,6 @@ uses
   Vcl.ComCtrls,
   Atlas.Text.TestSeam,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
-  Atlas.IDE.Welcome.Page.Hosting.OwnTileInput,
   Atlas.IDE.Welcome.Page.Hosting.OwnTilePages,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Vcl.Controls.ListView,
@@ -34,7 +33,7 @@ type
   /// <summary>Links: Liste der Knöpfe mit Beschriftung und Ziel.</summary>
   TAtlasOwnTileLinksPage = class(TAtlasOwnTilePage)
   private
-    FLinks: TAtlasOwnTileLinkList;
+    FLinks: IAtlasOwnTileLinkList;
     FCommands: TArray<TAtlasOwnTileCommand>;
     FList: TAtlasListView;
     FAddUrl: TButton;
@@ -69,7 +68,6 @@ type
     /// <summary>Liste mit den Knöpfen von ATile; Befehle zur Auswahl aus AChoices.</summary>
     constructor CreateLinks(ADialog: TAtlasDialog; AHost: TWinControl; const ATile: TAtlasOwnTile;
       const AChoices: IAtlasOwnTileChoices);
-    destructor Destroy; override;
     procedure Activate; override;
     procedure Lock; override;
     function Grows: Boolean; override;
@@ -98,6 +96,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileLinkDialog,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Vcl.Forms.Choice;
 
 const
@@ -117,7 +116,7 @@ begin
   inherited CreatePage(ADialog, AHost);
   PageHeight := cPageHeight;
   FCommands := AChoices.Commands;
-  FLinks := TAtlasOwnTileLinkList.Create(ATile.Links, FCommands);
+  FLinks := TAtlasWelcomeRules.OwnTiles.NewLinkList(ATile.Links, FCommands);
   FOnEditLink :=
     function(var ALink: TAtlasOwnTileLink; const ACommand: string): Boolean
     begin
@@ -134,12 +133,6 @@ begin
     TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.LinksKeys));
   BuildButtons;
   BuildList;
-end;
-
-destructor TAtlasOwnTileLinksPage.Destroy;
-begin
-  FreeAndNil(FLinks);
-  inherited Destroy;
 end;
 
 procedure TAtlasOwnTileLinksPage.BuildButtons;
@@ -188,6 +181,7 @@ procedure TAtlasOwnTileLinksPage.ShowLinks;
 var
   mIndex: Integer;
   mItem: TListItem;
+  mLink: TAtlasOwnTileLink;
 begin
   // Ohne Fenster nimmt die Liste keine Zeilen an.
   FList.HandleNeeded;
@@ -200,7 +194,8 @@ begin
       begin
         mItem := FList.Items.Add;
         mItem.Caption := FLinks.Caption(mIndex);
-        mItem.SubItems.Add(FLinks.Target(mIndex));
+        mLink := FLinks.Links[mIndex];
+        mItem.SubItems.Add(TAtlasOwnTileEditTexts.LinkTarget(mLink, FLinks.CommandCaption(mLink.Target)));
       end;
     finally
       FList.Items.EndUpdate;

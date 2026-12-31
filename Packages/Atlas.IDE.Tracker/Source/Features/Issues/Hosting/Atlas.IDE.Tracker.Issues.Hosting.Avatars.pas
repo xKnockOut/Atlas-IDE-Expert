@@ -1,7 +1,7 @@
 ﻿/// <summary>Zeichner für Personen (#2455): Bild rund ausgeschnitten, sonst farbiger Kreis mit Initialen.</summary>
 /// <remarks>
-/// Zeichner für Personen (#2455), reine VCL ohne Open Tools API. Jedes Fenster zeichnet Personen damit auf seine
-/// Leinwand; ein Steuerelement gibt es nicht, weil Listen, Board und Vorschläge selbst zeichnen.
+/// Reine VCL ohne Open Tools API. Jedes Fenster zeichnet Personen damit auf seine Leinwand; ein Steuerelement gibt es
+/// nicht, weil Listen, Board und Vorschläge selbst zeichnen.
 /// - Die Bilder kommen aus Source; die setzt nur die Shell. Ohne Source ist die Einstellung aus (Enabled): Fenster
 ///   lassen die Fläche dann weg. Paint zeichnet trotzdem Initialen.
 /// - Ein fehlendes Bild lädt Source im Hintergrund. Trifft es ein, ruft der Zeichner, wer sich mit Listen gemeldet

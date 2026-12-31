@@ -10,7 +10,7 @@
 /// das Diagramm öffnen das Fenster „Atlas-Board“ (#1272), der Titel das Board
 /// im Browser. Tooltip über dem Diagramm mit den Werten des Tages. Farben aus
 /// dem IDE-Thema (clHighlight, clGrayText, clWindowText). Daten kommen fertig
-/// über IAtlasSprintSource aus der IDE-Schicht; hier wird nur gezeichnet.
+/// über IAtlasSprintSource aus dem Feature; hier wird nur gezeichnet.
 /// Ohne Board bzw. Tracker: Hinweis „Kein Board für dieses Projekt –
 /// zuordnen …“ als Link auf die Seite Issue-Tracker (#1261).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.SprintTile;

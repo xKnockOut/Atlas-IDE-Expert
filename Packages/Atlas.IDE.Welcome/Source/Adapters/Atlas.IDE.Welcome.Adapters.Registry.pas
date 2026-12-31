@@ -2,7 +2,7 @@
 /// <remarks>
 /// Liest einen Schlüssel samt Unterschlüsseln mit allen Werten und Typen (über TAtlasRegKey) und schreibt ihn exakt
 /// zurück (vorher wird der Schlüssel gelöscht, damit keine Reste bleiben). Den Basisschlüssel der IDE liefert
-/// TAtlasIdeWelcomeIdeLayout.IdeBaseKey.</remarks>
+/// TAtlasIdeRegistry.</remarks>
 unit Atlas.IDE.Welcome.Adapters.Registry;
 
 interface

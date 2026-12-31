@@ -55,8 +55,8 @@ uses
   Vcl.Controls,
   Vcl.ComCtrls,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Text.Durations;
 
 const
   cGap = 8;
@@ -99,7 +99,7 @@ begin
   Result := '';
   if AMinutes > 0 then
   begin
-    Result := TAtlasTimeRounding.ClockText(Int64(AMinutes) * cSecondsPerMinute);
+    Result := TTextDurations.ClockText(Int64(AMinutes) * cSecondsPerMinute);
   end;
 end;
 
@@ -253,7 +253,7 @@ begin
   begin
     Exit(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeWeekEmpty));
   end;
-  Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeWeekSummary, [TAtlasTimeRounding.DurationText(AWeek.Total),
+  Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeWeekSummary, [TTextDurations.DurationText(AWeek.Total),
     DayText(AWeek.Monday), DayText(AWeek.Monday + cDaysPerWeek - 1)]);
   if AWeek.Truncated then
   begin

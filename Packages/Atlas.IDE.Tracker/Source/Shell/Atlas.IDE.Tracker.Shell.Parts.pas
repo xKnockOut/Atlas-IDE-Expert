@@ -5,7 +5,7 @@
 /// anmeldet und die Adapter baut (Rolle Composition). Die Komposition übergibt
 /// Scope und Zugänge (Install) und reicht Teile, Befehle, Menü, Tasten,
 /// Einstellungen und Palette ihres Moduls hierher weiter. Die Adapter der Teile
-/// (Kacheln, Zuhörer, Palette, Kommentar-Hilfe) legt
+/// (Kacheln, „Issue anlegen“, Zuhörer, Palette) legt
 /// Atlas.IDE.Tracker.Shell.HostAdapters an.
 /// - MyIssues: „Meine Issues“ (#765) in Atlas.IDE.Tracker.Shell.MyIssues; hier
 ///   die Befehle der Sitzung.
@@ -32,15 +32,16 @@ uses
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Commands.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 type
   TAtlasTrackerParts = class
   public
-    /// <summary>Vor Parts: AScope des Moduls, AAccess Zugang zum Tracker, ACiAccess Zugang zum Build-Server.
-    /// </summary>
+    /// <summary>Vor Parts: AScope des Moduls, AAccess Zugang zum Tracker, ACiAccess Zugang zum Build-Server, ASettings
+    /// Einstellungen des Features.</summary>
     class procedure Install(const AScope: IAtlasModuleScope; const AAccess: IAtlasTrackerAccess;
-      const ACiAccess: IAtlasCiAccess); static;
+      const ACiAccess: IAtlasCiAccess; const ASettings: IAtlasIssuesSettings); static;
     /// <summary>Nach dem Abmelden (alle Teile gestoppt): Scope und Zugänge loslassen.</summary>
     class procedure Uninstall; static;
     /// <summary>Teile der Feature-Tabelle: zuerst „Meine Issues“, danach die Teile, die es brauchen.</summary>
@@ -85,7 +86,6 @@ uses
   Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues,
-  Atlas.IDE.Tracker.Issues.Providers.Settings,
   Atlas.IDE.Tracker.Issues.Contract.Session;
 
 var
@@ -94,6 +94,8 @@ var
   GBlameIssues: TAtlasIdeBlameLinks;
   /// <summary>Zugang zum Build-Server für „Testergebnisse“.</summary>
   GCiAccess: IAtlasCiAccess;
+  /// <summary>Einstellungen des Features.</summary>
+  GSettings: IAtlasIssuesSettings;
 
 { „Meine Issues“ }
 
@@ -128,7 +130,7 @@ end;
 // „Testergebnisse“ (#763): Kachel und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen.
 procedure StartTestResults;
 begin
-  TAtlasTrackerShellTests.Start(GScope, GCiAccess);
+  TAtlasTrackerShellTests.Start(GScope, GCiAccess, GSettings);
 end;
 
 procedure StartMyIssues;
@@ -144,7 +146,7 @@ end;
 // Issue-Kennungen im Code (#1265): issues.codeLinks prüft der Zeitgeber selbst (Schnellschalter ohne Neustart).
 procedure StartIssueLinks;
 begin
-  GIssueLinks := TAtlasIdeCodeLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession()));
+  GIssueLinks := TAtlasIdeCodeLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession(), GSettings));
 end;
 
 procedure StopIssueLinks;
@@ -161,7 +163,7 @@ end;
 procedure StartBlameIssues;
 begin
   // Dieselben Haken wie die Kennungen im Code; die Zeilenhistorie bekommt ihre Ergänzungen (kein Zyklus).
-  GBlameIssues := TAtlasIdeBlameLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession()));
+  GBlameIssues := TAtlasIdeBlameLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession(), GSettings));
   TAtlasLineChangeMarks.SetBlameHooks(GBlameIssues.LineHooks);
 end;
 
@@ -209,7 +211,7 @@ end;
 
 function TrackerLoginVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.LoginOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.LoginOffered;
 end;
 
 procedure CreateIssueNow;
@@ -233,7 +235,7 @@ end;
 
 function CreateIssueKey: Integer;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.CreateIssueKey;
+  Result := GSettings.CreateIssueKey;
 end;
 
 procedure ShowPreviewPrompt;
@@ -246,7 +248,7 @@ end;
 
 function PreviewVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.PreviewOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.PreviewOffered;
 end;
 
 procedure ShowBlameScope;
@@ -272,7 +274,7 @@ end;
 
 function TimeVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.TimeTrackingOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.TimeTrackingOffered;
 end;
 
 procedure ShowBoard;
@@ -285,7 +287,7 @@ end;
 
 function BoardVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.BoardOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.BoardOffered;
 end;
 
 procedure ShowFlowMap;
@@ -298,7 +300,7 @@ end;
 
 function FlowMapVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.FlowMapOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.FlowMapOffered;
 end;
 
 procedure AttachPrompt;
@@ -317,15 +319,16 @@ end;
 
 function AttachVisible: Boolean;
 begin
-  Result := TAtlasIssuesSettingsAccess.Settings.AttachOffered and SessionAvailable;
+  Result := SessionAvailable and GSettings.AttachOffered;
 end;
 
 { TAtlasTrackerParts }
 
 class procedure TAtlasTrackerParts.Install(const AScope: IAtlasModuleScope; const AAccess: IAtlasTrackerAccess;
-  const ACiAccess: IAtlasCiAccess);
+  const ACiAccess: IAtlasCiAccess; const ASettings: IAtlasIssuesSettings);
 begin
   GScope := AScope;
+  GSettings := ASettings;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
   TAtlasTrackerShellAvatars.UseAccess(AAccess);
   GCiAccess := ACiAccess;
@@ -337,6 +340,7 @@ begin
   TAtlasTrackerShellWindows.Uninstall;
   GScope := nil;
   GCiAccess := nil;
+  GSettings := nil;
   TAtlasTrackerShellMyIssues.UseAccess(nil);
   TAtlasTrackerShellAvatars.UseAccess(nil);
 end;
@@ -406,14 +410,14 @@ var
 begin
   Result := nil;
   // Issue anlegen (#1268): frei belegbar, ohne Vorgabe.
-  if TAtlasIssuesSettingsAccess.Settings.CreateIssueKey = 0 then
+  if GSettings.CreateIssueKey = 0 then
   begin
     Exit;
   end;
   mKey := Default(TAtlasModuleKey);
   mKey.Id := 'Atlas.CreateIssue';
   mKey.Caption := TAtlasStrings.Text(TAtlasTextId.CreateIssueCommand);
-  mKey.Key := TAtlasIssuesSettingsAccess.Settings.CreateIssueKey;
+  mKey.Key := GSettings.CreateIssueKey;
   mKey.Priority := TAtlasKeyPriority.Shared;
   mKey.Run := CreateIssue;
   Result := [mKey];

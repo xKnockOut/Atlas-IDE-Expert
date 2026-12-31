@@ -1,6 +1,6 @@
-﻿/// <summary>Entscheidungen von „Beginnen“ und „Beenden“ in „Meine Issues“, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen von „Beginnen“ und „Weiterarbeiten“ in „Meine Issues“, ohne IDE prüfbar.</summary>
 /// <remarks>
-/// Entscheidungen von „Beginnen“ und „Beenden“ in „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE
+/// Entscheidungen von „Beginnen“ und „Weiterarbeiten“ in „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE
 /// (Atlas.IDE.Tracker.Issues.Internals.IssueStart) fragt die Versionsverwaltung, zeigt Dialoge und Meldungen:
 /// - Stand eines Laufs (TAtlasIssueStartState): neuer Branch nach Muster, „Weiterarbeiten“ auf dem gemerkten
 ///   (#2127), verknüpfter Branch (#2138), lokale Änderungen und ob sie schon entschieden sind (Dialog, stash,

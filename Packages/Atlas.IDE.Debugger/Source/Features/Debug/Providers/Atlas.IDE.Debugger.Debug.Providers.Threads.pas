@@ -47,11 +47,16 @@ type
     function ValidThread(AThread, ACount: Integer): Boolean;
     /// <inheritdoc/>
     function MainInThreadDestructor(const AReport: TAtlasDebugWaitReport): Boolean;
+    /// <inheritdoc/>
+    function NewFreeze: IAtlasDebugThreadFreeze;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.ThreadFreeze,
+{$ENDIF}
   Atlas.IDE.Debugger.Debug.Internals.Deadlocks,
   Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Internals.ThreadMarks,
@@ -148,6 +153,15 @@ end;
 function TAtlasDebugThreadsLogic.MainInThreadDestructor(const AReport: TAtlasDebugWaitReport): Boolean;
 begin
   Result := AReport.MainInThreadDestructor;
+end;
+
+function TAtlasDebugThreadsLogic.NewFreeze: IAtlasDebugThreadFreeze;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasDebugThreadFreeze.Create;
+{$ELSE}
+  Result := nil;
+{$ENDIF}
 end;
 
 end.

@@ -3,7 +3,7 @@
 /// Zeit je Issue erfassen (#1267), nur mit issues.timeTracking (Vorgabe aus:
 /// weder Anzeige noch Datei noch Dialog).
 /// - Uhr (TAtlasTimeClock) für das aktuelle Issue aus „Meine Issues“
-///   (SetIssue): Alle TickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
+///   (SetIssue): Alle cTickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
 ///   solange die IDE vorn ist) und ein laufender Debugger-Prozess als aktiv;
 ///   Leerlauf über issues.idleMinutes hält die Uhr an.
 /// - Jede Minute, beim Wechsel und beim Beenden in die Datei
@@ -27,6 +27,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -53,9 +54,6 @@ type
 
   /// <summary>Zeit fürs Statusfeld geändert.</summary>
   TAtlasIdeTimeChanged = reference to procedure(const AField: TAtlasIdeTimeField);
-  /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasIdeTimeProvider = Atlas.IDE.Tracker.Issues.Internals.TimeBooking.TAtlasIdeTimeProvider;
-
   TAtlasIdeTrackerTime = class(TInterfacedObject)
   public const
     cTickMs = 5000;
@@ -95,7 +93,7 @@ type
   public
     /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
     /// sein); AReport: Zeile in die Meldungsansicht; APath: time.json.</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
       const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
     destructor Destroy; override;
     /// <summary>Takt anmelden.</summary>
@@ -136,7 +134,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.TimePlan,
   Atlas.Plugin.Diagnostics.UserIdle,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.Text.Durations;
 
 type
 {$SCOPEDENUMS ON}
@@ -146,7 +145,7 @@ type
 
 { TAtlasIdeTrackerTime }
 
-constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
   const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
 var
   mOwner: TAtlasIdeTrackerTime;
@@ -280,13 +279,13 @@ begin
   mTotal := FStore.CurrentTotal;
   mField := TAtlasIdeTimeField.None;
   mField.Key := FClock.Issue.Key;
-  mField.Clock := TAtlasTimeRounding.ClockText(mTotal);
+  mField.Clock := TTextDurations.ClockText(mTotal);
   if FClock.Paused then
   begin
     mField.Clock := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, [mField.Clock]);
   end;
   mField.Hint := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusHint, [FClock.Issue.Key,
-    TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))]);
+    TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1))]);
   mOwner := Self;
   mField.Menu :=
     function: TAtlasTrackerMenuEntries
@@ -377,7 +376,7 @@ begin
         FBooking.Offer(FClock.Issue, '', '', '');
       end;
     TTimeMenu.Open:
-      ShowOpen(TAtlasIdeTimeBooking.TargetOf(FClock.Issue));
+      ShowOpen(TAtlasTimePlan.TargetOf(FClock.Issue));
   end;
 end;
 
@@ -394,7 +393,7 @@ begin
   FStore.Flush;
   mTotal := FStore.CurrentTotal;
   if not TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
-    [mIssue.Key, TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))])) then
+    [mIssue.Key, TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1))])) then
   begin
     Exit;
   end;
@@ -416,7 +415,7 @@ begin
   end;
   mIssue := FClock.Issue;
   FStore.Flush;
-  mText := TAtlasTimeRounding.ClockText(FStore.CurrentTotal);
+  mText := TTextDurations.ClockText(FStore.CurrentTotal);
   if not TAtlasTrackerViews.Prompts.AskText(TAtlasTimeMessages.Text(TAtlasTimeMessageId.TimeCorrectCaption),
     TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectPrompt, [mIssue.Key]), mText) then
   begin
@@ -550,7 +549,7 @@ end;
 
 function TAtlasIdeTrackerTime.TimeText(const AKey: string): string;
 begin
-  Result := TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(Seconds(AKey),
+  Result := TTextDurations.DurationText(TTextDurations.Minutes(Seconds(AKey),
     TAtlasTrackerIssuesSettings.Current.IssuesTimeRounding));
 end;
 

@@ -1,9 +1,7 @@
 ﻿/// <summary>Ablauf-Karte ohne VCL: über welche Zustände die Issues eines Projekts laufen, Verweildauer und liegen
 /// Gebliebene.</summary>
 /// <remarks>
-/// Ablauf-Karte „Atlas-Ablauf“ (#2125), ohne VCL und Open Tools API: über
-/// welche Zustände die Issues eines Projekts wirklich laufen, wie lange sie wo
-/// bleiben und welche liegen geblieben sind.
+/// Fenster „Atlas-Ablauf“ (#2125):
 /// - Daten (TAtlasFlowData): die Zustandswechsel der letzten Tage
 ///   (issues.flowMap.days) und die nicht erledigten Issues mit ihrem
 ///   Zustand. Holen kann sie ein Anbieter mit der Fähigkeit IAtlasTrackerFlow

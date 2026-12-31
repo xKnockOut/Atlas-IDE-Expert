@@ -22,20 +22,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
-  /// <summary>Arbeitstage des Trackers (#1277); optional neben IAtlasTrackerBoards, im Hintergrund.</summary>
-  IAtlasTrackerWorkDays = interface
-    ['{6B1E4D27-3A8C-4F95-B7D2-1C9E5A3F8B64}']
-    /// <summary>Arbeitstage 1 = Montag … 7 = Sonntag; False ohne Antwort (dann gilt Montag bis Freitag).</summary>
-    function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
-      out ADays: TArray<Integer>): Boolean;
-  end;
-
   TAtlasSprintCalendar = record
   public
     /// <summary>Arbeitstage nach ISO: 1 = Montag … 7 = Sonntag.</summary>
@@ -93,8 +83,8 @@ type
     class function Weight(const ACard: TAtlasBoardCard; AUsesPoints: Boolean): Double; static;
     /// <summary>Schätzfeld da und mindestens eine Karte geschätzt.</summary>
     class function UsesPoints(const ASnapshot: TAtlasBoardSnapshot): Boolean; static;
-    /// <summary>Zeitpunkt der Erledigung der Karte ACard (UTC); in einer Erledigt-Spalte ohne Zeitpunkt
-    /// ANow; 0 = offen.</summary>
+    /// <summary>Zeitpunkt der Erledigung der Karte ACard (UTC); in einer Erledigt-Spalte ohne Zeitpunkt der des
+    /// Abrufs (ASnapshot.Fetched), fehlt auch der, ANow; 0 = offen.</summary>
     class function DoneAt(const ASnapshot: TAtlasBoardSnapshot; ACard: Integer; ANow: TDateTime): TDateTime; static;
     /// <summary>Zusammenfassung des Sprints in ASnapshot zum Zeitpunkt ANow (UTC).</summary>
     class function Summarize(const ASnapshot: TAtlasBoardSnapshot; const ACalendar: TAtlasSprintCalendar;

@@ -8,7 +8,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Was im Dialog eingetragen ist.</summary>
@@ -54,7 +55,7 @@ type
 
   /// <summary>Gewählter Abschluss (#2135, GitHub) mit dem Original eines Duplikats.</summary>
   TAtlasEndCloseChoice = record
-    /// <summary>Regeln des Roots.</summary>
+    /// <summary>Regeln des Features.</summary>
     Rules: IAtlasEndRules;
     /// <summary>Kennung des Issues.</summary>
     Key: string;
@@ -134,7 +135,6 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
@@ -167,7 +167,7 @@ begin
   Result := TArray<string>.Create(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndKeepState));
   for mTransition in Rules.Transitions do
   begin
-    Result := Result + [TAtlasTrackerTransitions.ChoiceText(mTransition, mKnown)];
+    Result := Result + [mTransition.ChoiceText(mKnown)];
   end;
 end;
 
@@ -199,7 +199,7 @@ begin
   mChoices := Choices;
   if Rules.StateMachine then
   begin
-    mIndex := TAtlasTrackerTransitions.Preferred(Rules, Options.EndStates) + 1;
+    mIndex := Rules.Preferred(Options.EndStates) + 1;
   end
   else
   begin
@@ -231,7 +231,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasTrackerTransitions.Into(Rules, TArray<string>.Create(Options.EndStates[0])) < 0 then
+  if Rules.Into(TArray<string>.Create(Options.EndStates[0])) < 0 then
   begin
     Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndNotAllowed,
       [Options.EndStates[0], Rules.Current]);
@@ -252,7 +252,7 @@ begin
     end;
   end;
   // Von Hand eingetragen: Name, Kennung oder Ziel eines Übergangs.
-  Result := TAtlasTrackerTransitions.Preferred(Rules, TArray<string>.Create(Trim(AText)));
+  Result := Rules.Preferred(TArray<string>.Create(Trim(AText)));
 end;
 
 function TAtlasEndStateChoice.Change(const ARules: IAtlasEndRules; const AEntry: TAtlasEndEntry): TAtlasTrackerWrite;

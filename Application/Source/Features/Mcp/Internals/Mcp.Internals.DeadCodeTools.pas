@@ -38,8 +38,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Severity.Names,
-  Atlas.Common.Projects.Paths;
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Severity.Names;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>

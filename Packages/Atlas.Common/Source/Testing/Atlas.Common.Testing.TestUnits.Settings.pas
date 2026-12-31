@@ -153,18 +153,17 @@ begin
   end;
 end;
 
-const
-  cTestUnitsMembers: array[0..3] of TConfigurationMember<TTestUnitSettings> = ((Key: 'pattern'; Read: ReadTestPattern),
-    (Key: 'folder'; Read: ReadTestFolder), (Key: 'sourceRoot'; Read: ReadTestSourceRoot),
-    (Key: 'project'; Read: ReadTestProject));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadTestUnits(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TTestUnitSettings;
 begin
   mValues := TTestUnitSettings.From(ASettings);
-  TConfigurationPart<TTestUnitSettings>.Read(AReader, ANode, cSection, [], [], cTestUnitsMembers, mValues);
+  TConfigurationPart<TTestUnitSettings>.Read(AReader, ANode, cSection, [], [],
+    [TConfigurationMember<TTestUnitSettings>.Create('pattern', ReadTestPattern),
+    TConfigurationMember<TTestUnitSettings>.Create('folder', ReadTestFolder),
+    TConfigurationMember<TTestUnitSettings>.Create('sourceRoot', ReadTestSourceRoot),
+    TConfigurationMember<TTestUnitSettings>.Create('project', ReadTestProject)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

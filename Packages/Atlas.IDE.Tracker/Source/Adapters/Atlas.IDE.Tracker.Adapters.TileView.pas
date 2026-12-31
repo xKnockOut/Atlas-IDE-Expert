@@ -1,6 +1,6 @@
 ﻿/// <summary>Verbindet die Ansicht einer Kachel des Trackers mit der Willkommensseite.</summary>
 /// <remarks>
-/// Rolle Adapters für IAtlasWelcomeTileView aus Atlas.IDE.Base.Foundation.WelcomeTiles: Größe, Schriftgrad und
+/// Rolle Adapters für IAtlasWelcomeTileView aus Atlas.IDE.Base.Foundation.WelcomeTiles: Größe, Auflösung und
 /// IDE-Thema einer Kachel („Meine Issues“ #765, „Sprint“ #1277, „Versionen“, „Testergebnisse“ #763). Die Ansicht selbst
 /// legt die Shell an und reicht sie mit ihrem Inhalt herein. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Adapters.TileView;

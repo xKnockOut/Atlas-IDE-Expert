@@ -1,4 +1,5 @@
-﻿/// <summary>Suchtexte für YouTrack zusammensetzen: auf ein Projekt eingrenzen und Filter ergänzen.</summary>
+﻿/// <summary>Suchtexte für YouTrack zusammensetzen (Projekt, Filter) und prüfen, ob ein Text einen Teil schon verlangt
+/// (Demands, auch für GitHub).</summary>
 /// <remarks>
 /// Vor jede Abfrage kommt "project: …", damit sie nur Issues des zugeordneten
 /// Projekts findet. Zwei Fälle brauchen mehr als das Voranstellen:

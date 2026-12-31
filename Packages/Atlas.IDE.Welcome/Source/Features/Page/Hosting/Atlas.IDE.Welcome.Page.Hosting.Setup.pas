@@ -888,7 +888,8 @@ begin
   Result.Parent := Body;
   Result.ShowAccelChar := False;
   Result.AutoSize := True;
-  // Eigene Farben (grün, grau, Link): Das Thema setzt die Schrift nicht, ApplyCard holt die Farben des Themas.
+  // Eigene Farben (grün, grau, Link): Das Thema setzt die Schrift nicht, TSetupCardView.ApplyColors
+  // holt die Farben des Themas.
   Result.StyleElements := Result.StyleElements - [seFont];
 end;
 

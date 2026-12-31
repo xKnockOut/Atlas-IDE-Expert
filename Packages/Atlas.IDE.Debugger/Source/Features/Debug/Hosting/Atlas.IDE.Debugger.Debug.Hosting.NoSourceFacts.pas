@@ -27,15 +27,15 @@ type
     cFolderFileName = 'debug-source-folders.json';
     cFoldersPerProject = 20;
   private class var
-    FFolders: IAtlasExpressionHistory;
-    FFoldersKept: Boolean;
-    /// <summary>Gemerkte Ordner des Projekts für „Quelltext suchen …“; beim ersten Aufruf aus der Datei
-    /// geladen.</summary>
+    /// <summary>Gemerkte Ordner je Projekt; nil vor dem ersten Zugriff.</summary>
+    FFolders: IAtlasExpressionStore;
+    /// <summary>Ablage der gemerkten Ordner, gelesen; beim ersten Aufruf angelegt.</summary>
+    class function FolderStore: IAtlasExpressionStore; static;
+    /// <summary>Ordner, in denen Atlas den Quelltext sucht: gemerkte des Projekts, Projektordner, Suchpfad und
+    /// Bibliothekspfad.</summary>
     class function Folders: TArray<string>; static;
     /// <summary>Ordner lib der Delphi-Installation; leer ohne IDE-Dienste.</summary>
     class function LibraryFolder: string; static;
-    /// <summary>Liegt das Modul AModule (ohne Endung) im Windows-Ordner?</summary>
-    class function IsSystemModule(const AModule: string): Boolean; static;
     /// <summary>Pfad von AUnit.pas unter $(BDS)\source mit Unterordnern; leer, wenn nicht gefunden.</summary>
     class function FindLibrarySource(const AUnit: string): string; static;
   public
@@ -53,31 +53,18 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.IOUtils,
-  System.Classes,
   ToolsAPI,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.Text.AppData;
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cFoldersWhat = 'debug source folders';
   cDebugDcusOption = 'DCC_DebugDCUs';
-  /// <summary>Größe, bis zu der Atlas einen Quelltext nach {$D-} liest.</summary>
-  cMaxSourceBytes = 4 * 1024 * 1024;
-  cSystemFolders: array[0..1] of string = ('System32', 'SysWOW64');
-  cModuleExtensions: array[0..2] of string = ('.dll', '.exe', '.drv');
-
-function FolderFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
-    TAtlasIdeNoSourceFacts.cFolderFileName);
-end;
 
 function FileExistsFunc: TFunc<string, Boolean>;
 begin
@@ -90,6 +77,16 @@ end;
 
 { TAtlasIdeNoSourceFacts }
 
+class function TAtlasIdeNoSourceFacts.FolderStore: IAtlasExpressionStore;
+begin
+  if FFolders = nil then
+  begin
+    FFolders := TAtlasDebugDialogsSlot.Get.NewStore(cFolderFileName, cFoldersWhat, cFoldersPerProject);
+    FFolders.Load;
+  end;
+  Result := FFolders;
+end;
+
 class function TAtlasIdeNoSourceFacts.Folders: TArray<string>;
 var
   mProject: IOTAProject;
@@ -99,16 +96,7 @@ var
   mSkipped: TArray<string>;
   mFolder: string;
 begin
-  if FFolders = nil then
-  begin
-    FFolders := TAtlasDebugDialogsSlot.Get.NewHistory(cFoldersPerProject);
-    FFoldersKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(FolderFile, cFoldersWhat,
-      function(const AText: string): Boolean
-      begin
-        Result := FFolders.LoadFromText(AText);
-      end));
-  end;
-  Result := FFolders.Items(TAtlasIdeEvaluateStore.CurrentProject);
+  Result := FolderStore.Items(TAtlasIdeDebugCurrentProject.FileName);
   mProject := GetActiveProject;
   if mProject = nil then
   begin
@@ -135,32 +123,6 @@ begin
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
     Result := TPath.Combine(mServices.GetRootDirectory, 'lib');
-  end;
-end;
-
-class function TAtlasIdeNoSourceFacts.IsSystemModule(const AModule: string): Boolean;
-var
-  mWindows, mFolder, mExt: string;
-begin
-  Result := False;
-  if AModule = '' then
-  begin
-    Exit;
-  end;
-  mWindows := GetEnvironmentVariable('SystemRoot');
-  if mWindows = '' then
-  begin
-    Exit;
-  end;
-  for mFolder in cSystemFolders do
-  begin
-    for mExt in cModuleExtensions do
-    begin
-      if FileExists(TPath.Combine(TPath.Combine(mWindows, mFolder), AModule + mExt)) then
-      begin
-        Exit(True);
-      end;
-    end;
   end;
 end;
 
@@ -197,32 +159,6 @@ end;
 class procedure TAtlasIdeNoSourceFacts.Release;
 begin
   FFolders := nil;
-  FFoldersKept := False;
-end;
-
-/// <summary>Schaltet der Quelltext AFileName die Debug-Informationen ab?</summary>
-function SourceDebugInfoOff(const AFileName: string): Boolean;
-var
-  mText: string;
-begin
-  Result := False;
-  try
-    if TFile.GetSize(AFileName) <= cMaxSourceBytes then
-    begin
-      mText := TFile.ReadAllText(AFileName, TEncoding.UTF8);
-      Result := TAtlasDebugNoSourceSlot.Get.DebugInfoOff(mText);
-    end;
-  except
-    // Nicht lesbar: kein Befund.
-    on E: Exception do
-    begin
-      if not TTextFiles.IsFileError(E) then
-      begin
-        raise;
-      end;
-      Result := False;
-    end;
-  end;
 end;
 
 class function TAtlasIdeNoSourceFacts.Collect(const AHeader: string): TAtlasNoSourceFacts;
@@ -233,7 +169,7 @@ begin
   Result := Default(TAtlasNoSourceFacts);
   mPlace := TAtlasDebugNoSourceSlot.Get.ParsePlace(AHeader);
   Result.Place := mPlace;
-  Result.SystemModule := IsSystemModule(mPlace.Module);
+  Result.SystemModule := TAtlasDebugNoSourceSlot.Get.IsSystemModule(mPlace.Module);
   if Result.SystemModule then
   begin
     Exit;
@@ -250,24 +186,13 @@ begin
     False);
   if Result.PasPath <> '' then
   begin
-    Result.DebugInfoOff := SourceDebugInfoOff(Result.PasPath);
+    Result.DebugInfoOff := TAtlasDebugNoSourceSlot.Get.SourceDebugInfoOff(Result.PasPath);
   end;
 end;
 
 class procedure TAtlasIdeNoSourceFacts.RememberFolder(const AFolder: string);
 begin
-  Folders;
-  if not FFolders.Add(TAtlasIdeEvaluateStore.CurrentProject, ExcludeTrailingPathDelimiter(AFolder)) or
-    FFoldersKept then
-  begin
-    Exit;
-  end;
-  try
-    TAtlasDataFile.Write(FolderFile, FFolders.ToText);
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(cFoldersWhat, E);
-  end;
+  FolderStore.Add(TAtlasIdeDebugCurrentProject.FileName, ExcludeTrailingPathDelimiter(AFolder));
 end;
 
 end.

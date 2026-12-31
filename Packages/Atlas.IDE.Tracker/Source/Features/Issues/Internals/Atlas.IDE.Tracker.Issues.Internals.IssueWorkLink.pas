@@ -39,8 +39,6 @@ type
     /// <summary>Nach „Weiterarbeiten“ an einem wieder geöffneten Issue (#2127): ohne Rückfrage wiederherstellen.
     /// </summary>
     class procedure AfterResume(const AProject, AKey: string); static;
-    /// <summary>Kennung des aktiven Issues von AProject; '' ohne (für „Prüfen“, #2126).</summary>
-    class function ActiveKey(AContext: TAtlasIdeIssuesContext; const AProject: string): string; static;
   end;
 
 implementation
@@ -148,18 +146,6 @@ begin
   if Work(mWork) and mWork.HasState(AProject, AKey) then
   begin
     mWork.Restore(AProject, AKey);
-  end;
-end;
-
-class function TAtlasTrackerIssueWorkLink.ActiveKey(AContext: TAtlasIdeIssuesContext;
-  const AProject: string): string;
-var
-  mIssue: TAtlasIssueWorkIssue;
-begin
-  Result := '';
-  if ActiveOf(AContext, AProject, mIssue) then
-  begin
-    Result := mIssue.Key;
   end;
 end;
 

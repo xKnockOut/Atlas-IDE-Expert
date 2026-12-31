@@ -22,6 +22,8 @@ type
     [Test]
     procedure Wildcards;
     [Test]
+    procedure GlobIgnoresCaseWithUmlauts;
+    [Test]
     procedure EmptyNeverMatches;
     [Test]
     procedure FirstMatchFromIndex;
@@ -62,6 +64,20 @@ begin
   Assert.IsTrue(TAtlasRoutinePattern.Matches('*', cRoutine));
   Assert.IsFalse(TAtlasRoutinePattern.Matches('Lieferanten.*', cRoutine));
   Assert.IsFalse(TAtlasRoutinePattern.Matches('*.Schreibe*', cRoutine));
+end;
+
+procedure TAtlasRoutinePatternTests.GlobIgnoresCaseWithUmlauts;
+begin
+  // Meldungen von Exceptions (#2549): auch Umlaute ohne Groß-/Kleinschreibung.
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('*SCHLÜSSEL Ä*ß', 'Der Schlüssel ä ist groß'));
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('öl*', 'ÖLSTAND'));
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('a?c', 'A?C'), '? steht für sich selbst');
+  Assert.IsFalse(TAtlasRoutinePattern.Glob('a?c', 'abc'));
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('*ab*ab', 'xabxabab'), 'Der * schluckt mehr, bis der Rest passt');
+  Assert.IsFalse(TAtlasRoutinePattern.Glob('ab', 'abc'), 'bis zum Ende');
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('**', ''));
+  Assert.IsTrue(TAtlasRoutinePattern.Glob('', ''));
+  Assert.IsFalse(TAtlasRoutinePattern.Glob('', 'a'));
 end;
 
 procedure TAtlasRoutinePatternTests.EmptyNeverMatches;

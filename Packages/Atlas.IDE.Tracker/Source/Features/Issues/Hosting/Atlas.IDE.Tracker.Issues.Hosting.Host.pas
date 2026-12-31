@@ -1,8 +1,7 @@
 ﻿/// <summary>IAtlasTrackerHost in der IDE: Takt, aktive Anwendung, Debugger, Kontextmenü und Commit-Dialog.</summary>
 /// <remarks>
-/// IAtlasTrackerHost in der IDE: Takt über TTimer, Application.Active, laufender Prozess des Debuggers (Open Tools
-/// API) und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
-/// Den Commit-Dialog der IDE erkennt Atlas.ToolsApi.Windows.CommitDialog.
+/// Takt über TTimer, Application.Active und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks
+/// kommen erst nach Popup an. Den Commit-Dialog der IDE erkennt Atlas.ToolsApi.Windows.CommitDialog.
 /// Ohne Open Tools API (#3536): Ob der Debugger einen Prozess hat, reicht die Shell herein; die Klasse ist so ohne IDE
 /// prüfbar (Atlas.Tests).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Host;

@@ -2,10 +2,9 @@
 /// Hovers.</summary>
 /// <remarks>
 /// Issue-Kennungen im Quelltext (#1265): Typen, die Editor und Erkennung teilen, die Regeln der Erkennung für den
-/// Editor (IAtlasCodeLinkRules) und die Kurzabfrage des Hovers (IAtlasIssueLookups). Die Erkennung
-/// (Atlas.IDE.Tracker.Issues.Internals.CodeLinks, Atlas.IDE.Tracker.Issues.Internals.CodeLinkPlan) setzt die Regeln um,
-/// die Shell
-/// reicht sie dem Editor.</remarks>
+/// Editor (IAtlasCodeLinkRules) und die Kurzabfrage des Hovers (IAtlasIssueLookups). Die Regeln setzt
+/// Atlas.IDE.Tracker.Issues.Providers.CodeLinkRules um (Erkennung: Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
+/// Atlas.IDE.Tracker.Issues.Internals.CodeLinkPlan), die Shell reicht sie dem Editor.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 interface

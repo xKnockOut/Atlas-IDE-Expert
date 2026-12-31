@@ -1,8 +1,7 @@
 ﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Board“, reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Inhalt des andockbaren Fensters „Atlas-Board“ (#1272), reine VCL ohne Open
-/// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter, Klicks, Auswahlen, Status und Menü:
-/// Hosting.BoardFrame.Choices):
+/// Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter, Klicks, Auswahlen, Status und Menü:
+/// Hosting.BoardFrame.Choices (#1272):
 ///   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler, Verschieben …)
 ///   ▾ Versionen (TAtlasTrackerVersionsPanel, nur mit Versionen im Tracker)
@@ -24,7 +23,7 @@
 /// in den Zellen darunter; Klick auf den Namen klappt die Zeile, die eigene
 /// Zeile ist links in Akzentfarbe markiert. Ziehen in eine andere Zeile ändert
 /// nur die Spalte. Ziehen einer Karte in eine andere Spalte meldet
-/// Events.Move; die IDE-Schicht fragt nach, schreibt und ruft danach MoveCard
+/// Events.Move; die Steuerung fragt nach, schreibt und ruft danach MoveCard
 /// (sofort sichtbar) bzw. RevertMove (springt zurück); Spalten, die der
 /// Workflow des Trackers sicher ausschließt (TAtlasBoardTransitions), werden
 /// beim Ziehen nicht hervorgehoben. Klick meldet Events.Open,
@@ -34,9 +33,9 @@
 /// Tracker ein Recht fehlt (#2437, SetLocks), lassen sich nicht ziehen; Tooltip,
 /// Mauszeiger und Statuszeile nennen den Grund, das Kontextmenü an den
 /// gesperrten Einträgen (kein Zeichen auf der Karte: das Schloss heißt „hängt
-/// ab von“). Filter „Nur meine“ und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in der
-/// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+/// ab von“). Filter „Nur meine“ und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in
+/// Atlas.IDE.Tracker.Issues.Internals.BoardLoad und Atlas.IDE.Tracker.Issues.Internals.BoardMove. Die DFM ist leer,
+/// weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
 
 interface
@@ -650,6 +649,7 @@ begin
   mInput.Folds := FFolds;
   mInput.ColumnName := FEvents.ColumnName;
   mInput.Drag := FDrag;
+  mInput.Rules := FRules;
   mInput.PixelsPerInch := CurrentPPI;
   mInput.Gap := Metrics.Gap;
   mPainter := TAtlasBoardPainter.Create(Canvas, mInput);
@@ -1054,7 +1054,11 @@ begin
   Result.Tag :=
     procedure(AName: string)
     begin
-      TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
+      if mFrame.FParts.View.Rules <> nil then
+      begin
+        TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars,
+          mFrame.FParts.View.Rules.TagTerm(AName));
+      end;
     end;
 end;
 

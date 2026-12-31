@@ -83,7 +83,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Rights;
+  Atlas.IDE.Tracker.Issues.Internals.Rights,
+  Atlas.Text.Durations;
 
 class function TAtlasTimePlan.InputOf(AHasInput: Boolean; AInput, ALast: Cardinal;
   AIdeActive: Boolean): TAtlasTimeInput;
@@ -169,7 +170,7 @@ begin
   Result := (Trim(AText) = '0') or (Trim(AText) = '0:00');
   if not Result then
   begin
-    Result := TAtlasTimeRounding.ParseDuration(AText, AMinutes);
+    Result := TTextDurations.ParseDuration(AText, AMinutes);
   end;
 end;
 

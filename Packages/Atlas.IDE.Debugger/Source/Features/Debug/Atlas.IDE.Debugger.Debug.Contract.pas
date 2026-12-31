@@ -60,9 +60,6 @@ type
     procedure Run(const AProc: TProc);
   end;
 
-  /// <summary>Verzögert kommender Wert einer Auswertung.</summary>
-  TAtlasDebugValueDone = reference to procedure(const AValue: TAtlasDebugValue);
-
   /// <summary>Auswertung im angehaltenen Thread.</summary>
   IAtlasDebugEvaluator = interface
     ['{3A27E153-140A-4972-9BE0-FC10ACB9CE65}']
@@ -71,7 +68,7 @@ type
     /// angehaltener Prozess. ADone kommt nie vor der Rückkehr von Evaluate (in der IDE über die Nachrichtenschleife):
     /// Der Aufrufer merkt sich das Warten erst danach und verwirft frühere Werte.</summary>
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
-      const ADone: TAtlasDebugValueDone): TAtlasDebugValue;
+      const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
     /// <summary>Laufende verzögerte Auswertung verwerfen; ihr Rückruf kommt nicht mehr.</summary>
     procedure Cancel;
     /// <summary>AExpression an AFileName, ALine (1-basiert) auf ANewValue setzen. AResult: neuer Wert bzw.

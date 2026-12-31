@@ -26,14 +26,10 @@ uses
 type
   TAtlasEventBreak = class
   public const
-    cCommand = cAtlasEventBreakCommand;
     /// <summary>Timer, die öfter feuern, zählen als häufig.</summary>
     cFastTimerMs = 100;
     /// <summary>Ab so vielen Haltepunkten weist Atlas auf die Dauer hin.</summary>
     cManyBreakpoints = 500;
-    cAllCategories: TAtlasEventCategories = [TAtlasEventCategory.Mouse, TAtlasEventCategory.Keyboard,
-      TAtlasEventCategory.Timer, TAtlasEventCategory.Window, TAtlasEventCategory.Database,
-      TAtlasEventCategory.Actions, TAtlasEventCategory.Other];
   public
     /// <summary>Argumente für den Befehl: ["uri"] bzw. [null] ohne Projekt.</summary>
     class function Arguments(const AProjectUri: string): string; static;

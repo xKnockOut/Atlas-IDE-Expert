@@ -4,7 +4,7 @@
 /// Herkunft eingereihter Methoden (#859) als Datentypen für Logik und Hosting (#3093): Stellen im Quelltext, die
 /// Arbeit einreihen, und der beim Einreihen gemerkte Stapel. Was Atlas daraus ableitet, rechnen
 /// Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
-/// IAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 interface
@@ -47,8 +47,8 @@ type
 
   /// <summary>Gemerkte Stapel je Stelle; je Stelle höchstens MaxPerSite, die ältesten fallen heraus.</summary>
   IAtlasAsyncOrigins = interface
-    /// <summary>Lesezugriff für MaxPerSite.</summary>
     ['{7D3C9A15-2F84-4B6E-91D0-5A8E2C46B7F3}']
+    /// <summary>Lesezugriff für MaxPerSite.</summary>
     function GetMaxPerSite: Integer;
     /// <summary>Schreibzugriff für MaxPerSite.</summary>
     procedure SetMaxPerSite(AValue: Integer);

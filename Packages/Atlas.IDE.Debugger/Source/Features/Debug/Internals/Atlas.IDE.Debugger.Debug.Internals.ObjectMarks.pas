@@ -15,7 +15,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
 
 type
@@ -52,8 +51,6 @@ type
     function Check(AAddress: UInt64; const ATypeName: string): Boolean;
     /// <inheritdoc/>
     function Items: TArray<TAtlasObjectMark>;
-    /// <summary>Etiketten für die Anzeige der Haltepunkte nur für ein Objekt (#857), ohne freigegebene.</summary>
-    function Labels: TArray<TAtlasObjectLabel>;
     /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
@@ -79,7 +76,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint;
 
 { TAtlasObjectMarks }
 
@@ -238,24 +236,6 @@ end;
 function TAtlasObjectMarks.Items: TArray<TAtlasObjectMark>;
 begin
   Result := Copy(FItems);
-end;
-
-function TAtlasObjectMarks.Labels: TArray<TAtlasObjectLabel>;
-var
-  mMark: TAtlasObjectMark;
-  mLabel: TAtlasObjectLabel;
-begin
-  Result := nil;
-  for mMark in FItems do
-  begin
-    if not mMark.Freed then
-    begin
-      mLabel := Default(TAtlasObjectLabel);
-      mLabel.Address := mMark.Address;
-      mLabel.Caption := mMark.Caption;
-      Result := Result + [mLabel];
-    end;
-  end;
 end;
 
 function TAtlasObjectMarks.Count: Integer;

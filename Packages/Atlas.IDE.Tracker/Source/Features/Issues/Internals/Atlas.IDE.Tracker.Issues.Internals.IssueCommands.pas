@@ -4,7 +4,8 @@
 /// Issue anzeigen (Vorschau „Atlas-Issue“ bzw. Browser, #1264), Issue-Kennungen
 /// im Editor (#1265: CodeTarget, ShowIssue, BrowseIssue, StartIssue), Links
 /// "#312" in Begründungen (#1123, IssueUrl), „An Issue anhängen“ (#1276),
-/// Browser und Pull-Request aus der Liste und der Filter der Sprint-Kachel.</remarks>
+/// Browser und Pull-Request aus der Liste und der Filter der Liste
+/// (Sprint-Kachel, Issue-Hinweis an der unit-Zeile).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueCommands;
 
 interface
@@ -61,7 +62,8 @@ type
     procedure Preview(const AIssue: TAtlasTrackerIssue);
     /// <summary>Pull Request des Issues im Browser öffnen.</summary>
     procedure BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
-    /// <summary>Liste auf AIssues beschränken (Sprint-Kachel); ohne den Bereich öffnet es das Board.</summary>
+    /// <summary>Liste auf AIssues beschränken (Sprint-Kachel, Issue-Hinweis an der unit-Zeile); ohne den Bereich
+    /// öffnet es das Board.</summary>
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     /// <summary>Filter aufheben.</summary>
     procedure ClearFilter;
@@ -80,7 +82,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIdeIssueCommands }

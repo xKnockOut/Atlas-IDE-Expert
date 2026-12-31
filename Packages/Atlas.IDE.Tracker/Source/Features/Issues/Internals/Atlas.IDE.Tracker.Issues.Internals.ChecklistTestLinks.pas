@@ -23,7 +23,7 @@
 /// - EndNotice: Punkte ohne Test und mit rotem Test für den Beenden-Dialog;
 ///   Punkte ohne Text (leere Vorlagenzeilen) lassen sich nicht verknüpfen und
 ///   zählen nicht.
-/// - ToJson/FromJson: Speicherform der Verknüpfungen eines Issues.
+/// - WriteJson/ReadJson: Speicherform der Verknüpfungen eines Issues.
 /// Testzustände liefert das Modul Tests, gespeichert wird beim Aufrufer.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks;
 
