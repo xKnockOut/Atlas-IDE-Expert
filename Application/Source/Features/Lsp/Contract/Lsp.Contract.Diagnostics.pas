@@ -19,7 +19,7 @@ type
   TBuildTargetProvider = reference to function(const AUri: string; out APlatform, AConfig: string): Boolean;
 
   /// <summary>Index und Einstellungen für die uses-Prüfung (#284, #621); False ohne Index.</summary>
-  TUsesContextProvider = reference to function(const AUri: string; out AContext: TUsesContext): Boolean;
+  TUsesContextProvider = Atlas.Common.Semantics.Contract.TUsesContextProvider;
 
   /// <summary>Zwischenstand der Diagnose (zweite Stufe): alle Meldungen außer den Treffern der Regeln, die andere
   /// Dateien lesen. AItems gehört dem Aufrufer. Hintergrund-Thread.</summary>

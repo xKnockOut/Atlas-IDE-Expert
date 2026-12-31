@@ -22,6 +22,7 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Formatting.Contract,
   Atlas.Common.Pascal.Contract,
   Mcp.Contract.Formatting,
   Editing.Contract.Formatting,
@@ -35,6 +36,8 @@ type
     StyleFile: string;
     StyleConfigured: TFormatStyle;
     function Check(const ARequest: TEditingFormatRequest): TEditingFormatResult;
+    function Run(const AText: string; const AStyle: TFormatStyle; const AScope: TFormatScope;
+      const ASource: TPascalSource): TFormatOutcome;
     function StyleOf(const AFileName: string; const AConfigured: TFormatStyle): TFormatStyle;
   end;
 
@@ -51,6 +54,12 @@ begin
   Result.SyntaxErrorLine := 7;
   Result.SyntaxErrorMessage := 'Fehler';
   Result.Stable := True;
+end;
+
+function TFakeFormatting.Run(const AText: string; const AStyle: TFormatStyle; const AScope: TFormatScope;
+  const ASource: TPascalSource): TFormatOutcome;
+begin
+  Result := Default(TFormatOutcome);
 end;
 
 function TFakeFormatting.StyleOf(const AFileName: string; const AConfigured: TFormatStyle): TFormatStyle;

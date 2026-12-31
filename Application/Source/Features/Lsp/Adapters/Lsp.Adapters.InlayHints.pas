@@ -7,7 +7,7 @@
 ///     entfällt, wenn das Argument schon so heißt,
 ///   - abgeleiteter Typ hinter var X := …, const X = … und for var X in … (Literale, Konstruktoren, Funktionen,
 ///     Variablen, Elemente von Arrays und Enumeratoren; #453), dazu die Aktion „Typ ausschreiben“
-///     (Editing.ExplicitType) mit uses-Eintrag für die Unit des Typs; die Ableitung liegt in
+///     (Editing.Internals.ExplicitType) mit uses-Eintrag für die Unit des Typs; die Ableitung liegt in
 ///     Semantics.InferredTypes,
 ///   - Endmarkierungen hinter dem end langer Blöcke: Routine, Typ, if/while/for/with/case/try,
 ///   - hinter {$I datei.inc} die Symbole, die die Datei dort setzt und die eine Bedingung dieser Unit

@@ -216,9 +216,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Formatting.Outcome,
-  Editing.FormatCheck,
+  Atlas.Common.Formatting.Contract,
+  Editing.Composition,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
@@ -283,7 +282,7 @@ end;
 function FormatText(const AText: string; const AStyle: TFormatStyle; const AScope: TFormatScope;
   const ASource: TPascalSource): TFormatOutcome;
 begin
-  Result := TFormatCheck.Run(AText, AStyle, AScope, TPascalPreprocessor.SourceOptions(ASource));
+  Result := TEditingComposition.Formatting.Run(AText, AStyle, AScope, ASource);
 end;
 
 function InstalledVersions: TArray<string>;

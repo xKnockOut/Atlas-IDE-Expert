@@ -11,7 +11,8 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Connection,
   Lsp.Adapters.TextDocumentSync,
-  Editing.TestUnits.Protocol,
+  Editing.Contract,
+  Editing.Contract.TestUnits,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Compiler.Contract,
@@ -94,8 +95,10 @@ type
     function Index: ISymbolIndex;
     /// <summary>Text einer Quelldatei; geöffnete Dokumente haben Vorrang vor der Platte.</summary>
     function ReadSourceText(const AFileName: string; out AText: string): Boolean;
-    /// <summary>Muster, Ordner und Testprogramm für Testunits zur Datei (#274, #189).</summary>
-    function TestUnitContextFor(const AUri: string; out AContext: TTestUnitContext): Boolean;
+    /// <summary>Testprogramm des Arbeitsbereichs von AUri; False ohne Arbeitsbereich oder Teilwurzel Code.</summary>
+    function TestProgramOf(const AUri: string; out AProgram: TEditingTestProgram): Boolean;
+    /// <summary>Testunit zur Unit AUri mit Text AText für /test (#295); False mit Grund.</summary>
+    function TestUnitFor(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
     /// <summary>Index und usesKeep für /sortuses (#297) und die uses-Diagnosen (#621); False, solange die
     /// Code-Aktionen fehlen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
@@ -271,10 +274,16 @@ begin
   Result := Core.ReadText(AFileName, AText);
 end;
 
-function TShellParts.TestUnitContextFor(const AUri: string; out AContext: TTestUnitContext): Boolean;
+function TShellParts.TestProgramOf(const AUri: string; out AProgram: TEditingTestProgram): Boolean;
 begin
-  AContext := Default(TTestUnitContext);
-  Result := (CodeArea <> nil) and CodeArea.TestUnits.ContextFor(AUri, AContext);
+  AProgram := Default(TEditingTestProgram);
+  Result := (CodeArea <> nil) and CodeArea.TestUnits.TestUnits.TestProgram(AUri, AProgram);
+end;
+
+function TShellParts.TestUnitFor(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
+begin
+  ATarget := Default(TSlashTestUnit);
+  Result := (CodeArea <> nil) and CodeArea.TestUnits.TestUnits.SlashTarget(AUri, AText, ATarget);
 end;
 
 function TShellParts.UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;

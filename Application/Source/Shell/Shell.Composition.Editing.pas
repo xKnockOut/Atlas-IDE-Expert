@@ -18,8 +18,8 @@ uses
   Lsp.Adapters.Commands,
   Lsp.Adapters.Completion,
   Lsp.Adapters.DocumentSymbols,
-  Editing.Formatting.Protocol,
-  Editing.SlashMenu.Protocol;
+  Editing.Adapters.Formatting,
+  Editing.Adapters.SlashMenu;
 
 type
   /// <summary>Was das Bearbeiten von der Komposition braucht.</summary>
@@ -72,11 +72,8 @@ implementation
 
 uses
   Atlas.Common.Completion.Contract,
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  System.JSON,
   Atlas.Common.Documents.FileEncoding,
-  Editing.MaintenanceCommands,
   Lsp.Adapters.FoldingRanges,
   Lsp.Adapters.BlockFolds,
   Lsp.Adapters.SelectionRanges;
@@ -104,7 +101,6 @@ begin
   FFormatting.SlashCommandsFor := FServices.SlashCommandsFor;
   FFormatting.DelphiVersionFor := FServices.LanguageLevelFor;
   FFormatting.DocCommentsFor := FServices.DocCommentsFor;
-  FFormatting.SortUses := SortUsesEdits;
   // Erzeugen-Menü (#719): dieselben Schalter, Versionen und derselbe Host wie die Schnellbefehle nach Enter.
   FSlashMenu := TSlashMenuProtocol.Create(FServices.Documents);
   FSlashMenu.SlashCommandsFor := FServices.SlashCommandsFor;
@@ -142,21 +138,7 @@ end;
 
 procedure TShellEditing.RegisterCommands(ACommands: TLspCommands);
 begin
-  ACommands.Register(TSlashMenuProtocol.cMenuCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FSlashMenu.ExecuteMenu(AArguments);
-    end);
-  ACommands.Register(TSlashMenuProtocol.cChoicesCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FSlashMenu.ExecuteChoices(AArguments);
-    end);
-  ACommands.Register(TSlashMenuProtocol.cRunCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FSlashMenu.ExecuteRun(AArguments);
-    end);
+  FSlashMenu.RegisterCommands(ACommands);
 end;
 
 procedure TShellEditing.UseSlashHost(const AHost: ISlashHost);

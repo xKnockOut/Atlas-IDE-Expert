@@ -1,10 +1,10 @@
 ﻿/// <summary>Fassade der Refactorings des Servers: legt die Teile an, meldet ihre Befehle an und liefert ihre
 /// Code-Aktionen.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Fassade der Refactorings des Servers. Legt die Teile an, meldet ihre Befehle an und liefert
-/// ihre Code-Aktionen in fester Reihenfolge (so stehen sie im Menü des Editors). Auch die Befehle des Debuggers
-/// (Lsp.Adapters.Stepping, Lsp.Adapters.MethodBreakpoints) laufen hierüber, sie brauchen dieselben Dienste,
-/// ebenso der Profiler (Shell.Composition.Profiler), den StopForeignWork beim Ende des Servers zuerst anhält.</remarks>
+/// Internals-Rolle Shell: Fassade der Refactorings des Servers. Die Refactorings selbst stehen in Editing
+/// (Editing.Adapters.RefactoringCommands); dazu kommen die Befehle aus Lsp, die dieselben Dienste brauchen (Debugger,
+/// Namenstabellen), das Erklären von Compilermeldungen und der Profiler (Shell.Composition.Profiler), den
+/// StopForeignWork beim Ende des Servers zuerst anhält.</remarks>
 unit Shell.Composition.Refactorings;
 
 interface
@@ -13,40 +13,45 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Editing.Adapters.RefactoringCommands,
   Lsp.Adapters.Commands,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Profiler;
 
 type
-  TShellRefactorings = class(TShellRefactoringPart)
+  TShellRefactorings = class
   private
-    FParts: TArray<TShellRefactoringPart>;
-    /// <summary>Befehle des Debuggers aus dem Feature Lsp.</summary>
+    /// <summary>Refactorings mit Code-Aktionen; FFeatures hält sie.</summary>
+    FEditing: TEditingRefactoringCommands;
+    FEditingServices: TEditingCommandServices;
+    /// <summary>Befehle der Features Editing und Lsp.</summary>
     FFeatures: TArray<IServerCommandFeature>;
+    /// <summary>Teile der Shell.</summary>
+    FParts: TArray<TShellRefactoringPart>;
     /// <summary>Einer der Teile (nicht besitzend).</summary>
     FProfiler: TShellProfiler;
   public
     /// <summary>Refactorings mit den Diensten AServices; legt alle Teile an.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
+    /// <summary>Gibt die Teile frei.</summary>
     destructor Destroy; override;
-    procedure Register(ACommands: TLspCommands); override;
-    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
+    /// <summary>Meldet die Befehle aller Teile an.</summary>
+    procedure Register(ACommands: TLspCommands);
+    /// <summary>Code-Aktionen der Refactorings für den Bereich.</summary>
+    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
     /// <summary>Erster Schritt beim Ende des Servers: hält einen laufenden Profiler-Lauf an und schreibt ihn, bevor
     /// der Client den Server nach seiner Schonfrist hart beendet.</summary>
     procedure StopForeignWork;
+    /// <summary>Dienste, mit denen Editing arbeitet, auch für seine Quellen der Vervollständigung.</summary>
+    property EditingServices: TEditingCommandServices read FEditingServices;
   end;
 
 implementation
 
 uses
-  Shell.Composition.Refactorings.Structure,
-  Shell.Composition.Refactorings.SplitUnit,
-  Shell.Composition.Refactorings.Visibility,
-  Shell.Composition.Refactorings.Conversions,
-  Shell.Composition.Refactorings.Types,
-  Shell.Composition.Refactorings.Fixes,
-  Shell.Composition.Refactorings.Explain,
   Shell.Composition.Refactorings.Editing,
+  Shell.Composition.Refactorings.Explain,
+  Lsp.Adapters.EnumTableCommands,
   Lsp.Adapters.Stepping,
   Lsp.Adapters.MethodBreakpoints;
 
@@ -54,19 +59,22 @@ uses
 
 constructor TShellRefactorings.Create(const AServices: TShellRefactoringServices);
 var
+  mTables: TLspEnumTableCommands;
+  mEditing: TEditingRefactoringCommands;
   mProfiler: TShellProfiler;
 begin
-  inherited Create(AServices);
-  mProfiler := TShellProfiler.Create(AServices);
-  FParts := TArray<TShellRefactoringPart>.Create(TShellStructureRefactorings.Create(AServices),
-    TShellSplitUnitRefactorings.Create(AServices),
-    TShellVisibilityRefactorings.Create(AServices),
-    TShellConversionRefactorings.Create(AServices), TShellTypeRefactorings.Create(AServices),
-    TShellFixRefactorings.Create(AServices), TShellExplainRefactorings.Create(AServices),
-    TShellEditingRefactorings.Create(AServices), mProfiler);
-  FFeatures := TArray<IServerCommandFeature>.Create(TLspStepping.Create(BaseServices(AServices)),
+  inherited Create;
+  mTables := TLspEnumTableCommands.Create(BaseServices(AServices), AServices.SettingsFor, AServices.ProjectFiles);
+  FFeatures := TArray<IServerCommandFeature>.Create(mTables, TLspStepping.Create(BaseServices(AServices)),
     TLspMethodBreakpointCommands.Create(BaseServices(AServices)));
+  FEditingServices := EditingServicesOf(AServices, mTables);
+  // FFeatures hält ihn, FEditing kennt ihn nur.
+  mEditing := TEditingRefactoringCommands.Create(FEditingServices);
+  FFeatures := FFeatures + [mEditing];
+  FEditing := mEditing;
   // FParts besitzt ihn, FProfiler kennt ihn nur.
+  mProfiler := TShellProfiler.Create(AServices);
+  FParts := TArray<TShellRefactoringPart>.Create(TShellExplainRefactorings.Create(AServices), mProfiler);
   FProfiler := mProfiler;
 end;
 
@@ -80,6 +88,8 @@ begin
   end;
   FParts := nil;
   FProfiler := nil;
+  FEditing := nil;
+  FFeatures := nil;
   inherited;
 end;
 
@@ -93,25 +103,19 @@ var
   mFeature: IServerCommandFeature;
   mPart: TShellRefactoringPart;
 begin
-  for mPart in FParts do
-  begin
-    mPart.Register(ACommands);
-  end;
   for mFeature in FFeatures do
   begin
     mFeature.RegisterCommands(ACommands);
   end;
+  for mPart in FParts do
+  begin
+    mPart.Register(ACommands);
+  end;
 end;
 
 function TShellRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-var
-  mPart: TShellRefactoringPart;
 begin
-  Result := nil;
-  for mPart in FParts do
-  begin
-    Result := Result + mPart.Actions(AUri, ARange);
-  end;
+  Result := FEditing.Actions(AUri, ARange);
 end;
 
 end.

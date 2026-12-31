@@ -35,8 +35,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Editing.SlashCommands,
-  Editing.SlashCommands.TestSupport;
+  Editing.Internals.SlashCommands,
+  Editing.Internals.SlashCommands.TestSupport;
 
 const
   cKnopf =

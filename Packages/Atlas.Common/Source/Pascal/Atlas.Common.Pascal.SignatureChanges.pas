@@ -10,7 +10,7 @@
 /// Atlas.Common.Pascal.Signatures. Neue Parameter bekommen nie einen
 /// Standardwert; vorhandene bleiben, wo sie stehen. Was zur Routine gehört
 /// (Vorfahren, Nachfahren, Interfaces, Aufrufer), sammelt
-/// Editing.ChangeSignature.Protocol.</remarks>
+/// Editing.Internals.ChangeSignature.Protocol.</remarks>
 unit Atlas.Common.Pascal.SignatureChanges;
 
 interface

@@ -21,7 +21,7 @@ uses
   Lsp.Adapters.Commands,
   Lsp.Adapters.Completion,
   Lsp.Contract.Diagnostics,
-  Editing.DocumentLinks.Protocol,
+  Editing.Adapters.DocumentLinks,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Contract.Commands;
@@ -80,7 +80,7 @@ type
     FServices: TShellCodeActionServices;
     FCodeActions: TLspCodeActions;
     FUnitSummary: IServerCommandFeature;
-    FDocumentLinks: TDocumentLinksProtocol;
+    FDocumentLinks: IJsonRpcFeature;
     FColors: IJsonRpcFeature;
     /// <summary>Umgebung der Klassenaktionen für die Datei AUri.</summary>
     function ClassEnvironmentOf(const AUri: string): TEditingClassEnvironment;
@@ -274,7 +274,6 @@ end;
 destructor TShellCodeActions.Destroy;
 begin
   FreeAndNil(FCodeActions);
-  FreeAndNil(FDocumentLinks);
   inherited Destroy;
 end;
 

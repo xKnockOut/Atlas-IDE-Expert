@@ -55,7 +55,7 @@ uses
   Atlas.Tests.SourceText,
   Rules.Contract.CheckContext,
   Rules.Internals.Builtin,
-  Editing.ChangeType.Protocol,
+  Editing.Internals.ChangeType.Protocol,
   Shell.Composition.Refactorings.TestSupport,
   Atlas.Common.Configuration.Contract;
 

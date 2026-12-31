@@ -51,7 +51,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Parser,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
   Editing.Internals.RefactoringCommands,
   Atlas.Tests.SlashHost,

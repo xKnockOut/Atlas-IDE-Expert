@@ -51,10 +51,10 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Parser,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
   Editing.Internals.CollectionCommands,
-  Editing.SlashCommands.TestSupport,
+  Editing.Internals.SlashCommands.TestSupport,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText;
 

@@ -4,7 +4,7 @@
 /// Sammelt für „Signatur ändern“ (#100) Ziel, Überschreibungen in Vor- und
 /// Nachfahren, Interface-Deklarationen und -Implementierungen, Ereignistypen
 /// gebundener Handler und alle Verwendungen über Index und Referenzsuche.
-/// Editing.ChangeSignature.Protocol baut daraus die Änderungen.</remarks>
+/// Editing.Internals.ChangeSignature.Protocol baut daraus die Änderungen.</remarks>
 unit Editing.Internals.ChangeSignature.Collector;
 
 interface

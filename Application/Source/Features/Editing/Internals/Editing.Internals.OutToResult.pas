@@ -7,7 +7,7 @@
 ///     Gesperrt (mit Grund): mehrere out-Parameter, out-Parameter einer Funktion, nur var-Parameter,
 ///     untypisierter out-Parameter, Standardwert am Ende der Liste (Gegenrichtung).
 ///   - TOutToResultFile: die Änderungen einer Datei für die Köpfe, Rümpfe und Aufrufe, die das Protokoll aus der
-///     Familie der Routine sammelt (Editing.ChangeSignature.Protocol.Family).
+///     Familie der Routine sammelt (Editing.Internals.ChangeSignature.Protocol.Family).
 ///     Hin: Kopf procedure → function ohne den Parameter, Rumpf über den Syntaxbaum AName → Result (Mitglieder
 ///     hinter einem Punkt und verschachtelte Routinen nicht), ein inherited ohne Namen ruft die neue Funktion
 ///     und weist das Ergebnis zu, Aufrufe als Anweisung F(A, X); → X := F(A);.

@@ -125,9 +125,7 @@
       "basePackage": "Atlas.IDE.Base",
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI", "StructureViewAPI", "PlatformAPI", "CodeTemplateAPI", "FMX"],
-      "allow": [
-        "Shell.* -> Editing.*"
-      ]
+      "allow": []
     },
     "architecture-contract-content": {
       "severity": "warning",

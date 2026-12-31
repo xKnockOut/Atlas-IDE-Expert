@@ -16,7 +16,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Editing.Contract,
   Rules.Contract.CheckContext,
-  Editing.TestUnits.Protocol,
+  Editing.Contract.Options,
   Adapters.Editing.SlashHost,
   Lsp.Contract.Editor;
 
@@ -25,7 +25,6 @@ type
   /// <summary>Einstellungen des Ordners von AUri; False ohne Ordner.</summary>
   TShellSlashWorkspaceSettingsFunc = reference to function(const AUri: string;
     out ASettings: TServerSettings): Boolean;
-  TShellSlashTestContextFunc = reference to function(const AUri: string; out AContext: TTestUnitContext): Boolean;
 
   /// <summary>Was der Host der Schnellbefehle von der Komposition braucht.</summary>
   TShellSlashServices = record
@@ -41,7 +40,8 @@ type
     /// <summary>Wirksame Einstellungen zur Datei, ohne Ordner die losen.</summary>
     SettingsFor: TShellSlashSettingsFunc;
     WorkspaceSettingsOf: TShellSlashWorkspaceSettingsFunc;
-    TestUnitContextFor: TShellSlashTestContextFunc;
+    /// <summary>Testunit zu einer Unit für /test (#295).</summary>
+    TestUnitFor: TSlashTestUnitFunc;
     RuleContextFor: TRuleContextProvider;
     UsesContextFor: TSlashUsesContextFunc;
   end;
@@ -50,14 +50,13 @@ type
   TShellSlash = class
   private
     FServices: TShellSlashServices;
+    FOptions: IEditingOptions;
     FHost: ISlashHost;
     FResourceStringWrite: TLspResourceStringWrite;
     /// <summary>Kopfvorlage für neue Units zur Datei AUri; '' ohne Arbeitsbereich.</summary>
     function HeaderTemplateOf(const AUri: string): string;
     /// <summary>Wert der Einstellung slashCommands.AName für die Datei AUri.</summary>
     function SettingOf(const AUri, AName: string): string;
-    /// <summary>Testunit zur Unit AUri mit Text AText in ATarget; False mit Grund.</summary>
-    function TestUnitOf(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
     /// <summary>Befunde in Zeile ALine der Datei AUri in AFindings; False ohne Regelkontext.</summary>
     function FindingsAt(const AUri, AText: string; ALine: Integer; out AFindings: TArray<TSlashFinding>): Boolean;
   public
@@ -85,24 +84,8 @@ uses
   Rules.Contract.Checks,
   Shell.Composition.Rules,
   Atlas.Common.CodeActions.Contract,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Completion.Settings,
-  Atlas.Common.Completion.Contract,
-  Atlas.Common.Semantics.Contract,
-  Atlas.Common.Semantics.ClassCompletion.Settings,
-  Editing.SlashCommands.Settings;
-
-type
-{$SCOPEDENUMS ON}
-  TSlashCompositionText = (NoWorkspace, NoUnit, IsTest);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TSlashCompositionText] of TAtlasText = (
-    (De: 'Datei gehört zu keinem Arbeitsbereich'; En: 'File belongs to no workspace'),
-    (De: 'Die Datei ist keine Unit'; En: 'The file is not a unit'),
-    (De: 'Die Datei ist selbst eine Testunit'; En: 'The file is a test unit itself'));
+  Editing.Composition;
 
 /// <summary>Schreibt eine resourcestring-Unit (#473) über den Slash-Host AHost. Eigene Routine, damit die Closure
 /// nur AHost einfängt.</summary>
@@ -115,98 +98,6 @@ begin
     end;
 end;
 
-/// <summary>Abschnitt für neue Interface-Methoden als Text der Schnellbefehle.</summary>
-function InterfaceSectionText(ASection: TCompletionInterfaceSection): string;
-begin
-  case ASection of
-    TCompletionInterfaceSection.Private:
-      Result := 'private';
-    TCompletionInterfaceSection.Protected:
-      Result := 'protected';
-  else
-    Result := 'public';
-  end;
-end;
-
-/// <summary>Einstellung AName aus classCompletion (#1834) als Text; leer, wenn es sie nicht gibt.</summary>
-function ClassCompletionValue(const ASettings: TClassCompletionSettings; const AName: string): string;
-begin
-  Result := '';
-  if AName = TSlashSettings.cTypeComment then
-  begin
-    Result := ASettings.TypeComment;
-  end
-  else if AName = TSlashSettings.cBodyStubs then
-  begin
-    Result := LowerCase(BoolToStr(ASettings.BodyStubs, True));
-  end
-  else if AName = TSlashSettings.cLifecycleFirst then
-  begin
-    Result := LowerCase(BoolToStr(ASettings.LifecycleFirst, True));
-  end
-  else if AName = TSlashSettings.cBlankLines then
-  begin
-    Result := LowerCase(BoolToStr(ASettings.BlankLines, True));
-  end;
-end;
-
-/// <summary>Einstellung AName der Schnellbefehle als Text; leer, wenn es sie nicht gibt.</summary>
-function SlashSettingValue(const ASettings: TServerSettings; const AName: string): string;
-var
-  mSlashCommand: TSlashCommandSettings;
-begin
-  mSlashCommand := TSlashCommandSettings.From(ASettings);
-  Result := '';
-  if AName = TSlashSettings.cLogCall then
-  begin
-    Result := mSlashCommand.LogCall;
-  end
-  else if AName = TSlashSettings.cTodoOwner then
-  begin
-    Result := mSlashCommand.TodoOwner;
-  end
-  else if AName = TSlashSettings.cTodoCategory then
-  begin
-    Result := mSlashCommand.TodoCategory;
-  end
-  else if AName = TSlashSettings.cSortUsesRemoveUnused then
-  begin
-    Result := LowerCase(BoolToStr(mSlashCommand.SortUsesRemoveUnused, True));
-  end
-  else if AName = TSlashSettings.cSortUsesOrder then
-  begin
-    Result := mSlashCommand.SortUsesOrder;
-  end
-  else if AName = TSlashSettings.cUsesGroupStyle then
-  begin
-    Result := ASettings.UsesGroupStyle;
-  end
-  else if AName = TSlashSettings.cMaxLineLength then
-  begin
-    Result := IntToStr(ASettings.Formatting.MaxLineLength);
-  end
-  else if AName = TSlashSettings.cEnumHelper then
-  begin
-    Result := LowerCase(BoolToStr(mSlashCommand.EnumHelper, True));
-  end
-  else if AName = TSlashSettings.cSetHelper then
-  begin
-    Result := LowerCase(BoolToStr(mSlashCommand.SetHelper, True));
-  end
-  else if AName = TSlashSettings.cComponentPalette then
-  begin
-    Result := mSlashCommand.ComponentPalette;
-  end
-  else if AName = TSlashSettings.cInterfaceSection then
-  begin
-    Result := InterfaceSectionText(TCompletionSettings.From(ASettings).InterfaceSection);
-  end
-  else
-  begin
-    Result := ClassCompletionValue(TClassCompletionSection.From(ASettings), AName);
-  end;
-end;
-
 { TShellSlash }
 
 constructor TShellSlash.Create(const AServices: TShellSlashServices);
@@ -215,13 +106,14 @@ var
 begin
   inherited Create;
   FServices := AServices;
+  FOptions := TEditingComposition.Options;
   mHost := TSlashHostAdapter.Create(TSlashHostSources.New(FServices.WorkspaceOf, FServices.ReadText,
     HeaderTemplateOf), FServices.Transport, FServices.Logger, FServices.Dispatcher, FServices.ClientAppliesEdits);
   // Die Schnittstelle hält den Host am Leben.
   FHost := mHost;
   mHost.RunInLoop := FServices.RunInLoop;
   // Testunit für /test (#295): dieselbe Suche wie die Code-Aktion aus #274.
-  mHost.TestUnitOf := TestUnitOf;
+  mHost.TestUnitOf := FServices.TestUnitFor;
   // Protokollaufruf (#304) und Palettenseite (#299) aus der atlas.json des Ordners.
   mHost.SettingOf := SettingOf;
   // /ignore und /sortuses (#297): Regeltreffer der Zeile und ungenutzte uses.
@@ -248,7 +140,7 @@ begin
     Exit;
   end;
   // Eigene Vorlage der Schnellbefehle, sonst die der Regel file-header (#56).
-  Result := TSlashCommandSettings.From(mSettings).HeaderTemplate;
+  Result := FOptions.HeaderTemplate(mSettings);
   if Result = '' then
   begin
     Result := TShellRules.Settings.HeaderTemplate(mSettings);
@@ -257,46 +149,7 @@ end;
 
 function TShellSlash.SettingOf(const AUri, AName: string): string;
 begin
-  Result := SlashSettingValue(FServices.SettingsFor(AUri), AName);
-end;
-
-function TShellSlash.TestUnitOf(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
-var
-  mContext: TTestUnitContext;
-  mTarget: TTestUnitTarget;
-begin
-  ATarget := Default(TSlashTestUnit);
-  if not FServices.TestUnitContextFor(AUri, mContext) then
-  begin
-    ATarget.Reason := cTexts[TSlashCompositionText.NoWorkspace].Text;
-    Result := False;
-    Exit;
-  end;
-  mTarget := TTestUnitsProtocol.Resolve(TDocumentUris.ToPath(AUri), AText, -1, mContext);
-  ATarget.UnitName := mTarget.Counterpart;
-  ATarget.TestProgram := mContext.TestProgram;
-  if mTarget.UnitName = '' then
-  begin
-    ATarget.Reason := cTexts[TSlashCompositionText.NoUnit].Text;
-  end
-  else if mTarget.IsTest then
-  begin
-    ATarget.Reason := cTexts[TSlashCompositionText.IsTest].Text;
-  end
-  else if mTarget.CounterpartFile <> '' then
-  begin
-    ATarget.FileName := mTarget.CounterpartFile;
-    ATarget.Exists := True;
-  end
-  else if mTarget.CanCreate then
-  begin
-    ATarget.FileName := mTarget.NewFile;
-  end
-  else
-  begin
-    ATarget.Reason := mTarget.Reason;
-  end;
-  Result := ATarget.Reason = '';
+  Result := FOptions.SlashSetting(FServices.SettingsFor(AUri), AName);
 end;
 
 function TShellSlash.FindingsAt(const AUri, AText: string; ALine: Integer;
@@ -369,8 +222,5 @@ begin
     mTree.Free;
   end;
 end;
-
-initialization
-  TAtlasTextTables.Add('Shell.Composition.Slash', cTexts);
 
 end.

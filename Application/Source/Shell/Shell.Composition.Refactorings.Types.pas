@@ -1,87 +1,40 @@
-﻿/// <summary>Refactorings an Typen und Routinen: Typ-Alias, Namenstabellen, Überladung und Typ ändern.</summary>
-/// <remarks>
-/// Internals-Rolle Shell: Refactorings an Typen und Routinen: Typ-Alias einführen und auflösen, Namenstabellen zu
-/// Aufzählungen anlegen und nachziehen, Überladung anlegen, Typ ändern über den Datenfluss (#2153; die Kanten
-/// kommen aus Lsp.Adapters.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).</remarks>
+﻿/// <summary>„Typ ändern“ (#2153): Datenfluss und Prüfung für das Feature Editing.</summary>
+/// <remarks>Übersetzt den Datenfluss des Sprachservers (Lsp.Adapters.DataFlow) und die Treffer der Regeln „Compiler
+/// vorab“ in die Typen aus Editing.Contract.ChangeType; Editing kennt beide Features nicht.</remarks>
 unit Shell.Composition.Refactorings.Types;
 
 interface
 
 uses
-  System.Generics.Collections,
-  System.JSON,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.JsonRpc.Contract.Commands,
-  Lsp.Adapters.Commands,
-  Lsp.Adapters.EnumTableCommands,
-  Editing.ChangeType.Protocol,
+  Editing.Adapters.RefactoringCommands,
+  Editing.Contract.ChangeType,
   Shell.Composition.Refactorings.Services;
 
 type
-  TShellTypeRefactorings = class(TShellRefactoringPart)
-  private
-    /// <summary>Befehle zu Namenstabellen von Aufzählungen; die Befehlstabelle hält sie nicht.</summary>
-    FEnumTables: IServerCommandFeature;
-    /// <summary>Code-Aktionen zu Namenstabellen von Aufzählungen.</summary>
-    FEnumTableActions: TLspEnumTableCommands;
-    /// <summary>Code-Aktionen zum Typ-Alias an APosition der Datei AUri.</summary>
-    function TypeAliasActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
-    /// <summary>Befehl „Typ-Alias einführen“.</summary>
-    function TypeAlias(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl „Typ-Alias auflösen“.</summary>
-    function InlineTypeAlias(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Code-Aktionen „Überladung anlegen“ an APosition.</summary>
-    function OverloadActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
-    /// <summary>Befehl „Überladung anlegen“.</summary>
-    function CreateOverload(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Code-Aktionen „Typ ändern“ an APosition.</summary>
-    function ChangeTypeActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
-    /// <summary>Kontext für „Typ ändern“ in der Datei AUri mit dem Namensauflöser AResolver.</summary>
-    function ChangeTypeContext(const AUri: string; AResolver: TNameResolver): TChangeTypeProtocolContext;
-    /// <summary>Befehl „Typ ändern“ vorbereiten.</summary>
-    function ChangeTypePrepare(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl „Typ ändern“.</summary>
-    function ChangeType(const AArguments: TJSONArray): TJSONValue;
-  public
-    /// <summary>Teil der Refactorings mit den Diensten AServices.</summary>
-    constructor Create(const AServices: TShellRefactoringServices);
-    procedure Register(ACommands: TLspCommands); override;
-    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
+  /// <summary>Was „Typ ändern“ aus anderen Features bekommt.</summary>
+  TShellChangeType = record
+    /// <summary>Datenfluss über den Index und die gelesenen Dateien aus AServices.</summary>
+    class function Flow(const AServices: TShellRefactoringServices): TEditingFlowFunc; static;
+    /// <summary>Prüfung mit den Regeln „Compiler vorab“ aus dem Regelumfeld von AServices.</summary>
+    class function Check(const AServices: TShellRefactoringServices): TChangeTypeCheck; static;
   end;
 
 implementation
 
 uses
+  System.Generics.Collections,
   System.SysUtils,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.References,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Shell.Composition.Rules,
-  Rules.Contract.CheckContext,
-  Editing.TypeAlias,
-  Editing.ChangeType,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.References,
   Lsp.Adapters.DataFlow,
-  Atlas.Common.JsonRpc.Positions,
-  Editing.TypeAlias.Protocol,
-  Editing.Overloads.Protocol,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Semantics.Contract;
-
-type
-{$SCOPEDENUMS ON}
-  TTypeRefactoringText = (TypeAlias, ResolveAlias, Overloads, ChangeType);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TTypeRefactoringText] of TAtlasText = (
-    (De: 'Typ-Alias einführen'; En: 'Introduce type alias'),
-    (De: 'Alias auflösen'; En: 'Resolve alias'),
-    (De: 'Überladung anlegen'; En: 'Create overload'),
-    (De: 'Typ ändern'; En: 'Change type'));
+  Rules.Contract.CheckContext,
+  Shell.Composition.Rules;
 
 /// <summary>Erste Stelle eines Knotens des Datenflusses.</summary>
 function FlowPlace(const ANode: TDataFlowNode): TChangeTypePlace;
@@ -262,242 +215,27 @@ begin
     end;
 end;
 
-{ TShellTypeRefactorings }
-
-constructor TShellTypeRefactorings.Create(const AServices: TShellRefactoringServices);
-var
-  mTables: TLspEnumTableCommands;
+/// <summary>Datenfluss je Namensauflösung und Dateien; eigene Routine, damit die anonyme Methode nur ihre Parameter
+/// einfängt.</summary>
+function FlowsOf(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText): TEditingFlowFunc;
 begin
-  inherited Create(AServices);
-  mTables := TLspEnumTableCommands.Create(BaseServices(AServices), AServices.SettingsFor, AServices.ProjectFiles);
-  FEnumTables := mTables;
-  FEnumTableActions := mTables;
-end;
-
-procedure TShellTypeRefactorings.Register(ACommands: TLspCommands);
-begin
-  ACommands.Register(TTypeAliasProtocol.cApplyCommand, TypeAlias);
-  ACommands.Register(TTypeAliasProtocol.cInlineApplyCommand, InlineTypeAlias);
-  FEnumTables.RegisterCommands(ACommands);
-  ACommands.Register(TOverloadsProtocol.cApplyCommand, CreateOverload);
-  ACommands.Register(TChangeTypeProtocol.cPrepareCommand, ChangeTypePrepare);
-  ACommands.Register(TChangeTypeProtocol.cApplyCommand, ChangeType);
-end;
-
-function TShellTypeRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-begin
-  Result := TypeAliasActions(AUri, ARange.StartPos);
-  Result := Result + FEnumTableActions.Actions(AUri, ARange);
-  Result := Result + OverloadActions(AUri, ARange.StartPos);
-  Result := Result + ChangeTypeActions(AUri, ARange.StartPos);
-end;
-
-function TShellTypeRefactorings.TypeAliasActions(const AUri: string;
-  const APosition: TTextPosition): TArray<TJSONObject>;
-var
-  mDocument: ITextDocument;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-  mSettings: TRefactoringSettings;
-  mScope: TTypeAliasScope;
-begin
-  Result := nil;
-  mSettings := Settings(AUri);
-  if not TryOpen(AUri, mSettings.TypeAlias, mDocument) then
-  begin
-    Exit;
-  end;
-  if not TTypeAlias.ScopeOf(mSettings.TypeAliasScope, mScope) then
-  begin
-    mScope := TTypeAliasScope.InUnit;
-  end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
-  mResolver := NewResolver;
-  try
-    mResolver.PinTree(mShared.Tree, TDocumentUris.ToPath(AUri));
-    try
-      Result := TTypeAliasProtocol.Actions(mShared.Tree, mDocument.Text, AUri, APosition, mScope,
-        TTypeAliasProtocol.Lookup(mResolver));
-    finally
-      mResolver.UnpinTree;
+  Result :=
+    function(AResolver: TNameResolver; const AFiles: TArray<string>): TChangeTypeFlow
+    begin
+      Result := FlowOf(AResolver, AIndex, AFiles, AReadText);
     end;
-  finally
-    mResolver.Free;
-  end;
 end;
 
-function TShellTypeRefactorings.TypeAlias(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mDocument: ITextDocument;
-  mResolver: TNameResolver;
-  mAnswer: TJSONObject;
-  mContext: TTypeAliasContext;
+{ TShellChangeType }
+
+class function TShellChangeType.Flow(const AServices: TShellRefactoringServices): TEditingFlowFunc;
 begin
-  // Argumente: URI, Position, Name, Reichweite.
-  Require(AArguments, ['uri', 'position', 'name', 'scope']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri, Settings(mUri).TypeAlias, Disabled(cTexts[TTypeRefactoringText.TypeAlias].Text,
-    'refactoring.typeAlias'));
-  mContext := Default(TTypeAliasContext);
-  mContext.Index := Index;
-  mContext.Files := ProjectFiles;
-  mContext.ReadText := Reader;
-  mContext.Name := AArguments.Items[2].Value;
-  mContext.Scope := Trim(AArguments.Items[3].Value);
-  mResolver := NewResolver;
-  try
-    mAnswer := TTypeAliasProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Typ-Alias einführen: %d Stellen, %d Dateien, %d Warnungen', [Number(mAnswer, 'places'),
-    Number(mAnswer, 'files'), Count(mAnswer, 'warnings')]));
-  Result := mAnswer;
+  Result := FlowsOf(AServices.Index, AServices.ReadText);
 end;
 
-function TShellTypeRefactorings.InlineTypeAlias(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mDocument: ITextDocument;
-  mResolver: TNameResolver;
-  mAnswer: TJSONObject;
-  mContext: TTypeAliasContext;
+class function TShellChangeType.Check(const AServices: TShellRefactoringServices): TChangeTypeCheck;
 begin
-  // Argumente: URI, Position des Alias-Namens.
-  Require(AArguments, ['uri', 'position']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri, Settings(mUri).TypeAlias, Disabled(cTexts[TTypeRefactoringText.ResolveAlias].Text,
-    'refactoring.typeAlias'));
-  mContext := Default(TTypeAliasContext);
-  mContext.Index := Index;
-  mContext.Files := ProjectFiles;
-  mContext.ReadText := Reader;
-  mResolver := NewResolver;
-  try
-    mAnswer := TTypeAliasProtocol.ExecuteInline(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Alias auflösen: %d Stellen, %d Dateien, %d Warnungen', [Number(mAnswer, 'places'),
-    Number(mAnswer, 'files'), Count(mAnswer, 'warnings')]));
-  Result := mAnswer;
+  Result := CheckOf(AServices.RuleContextFor);
 end;
-
-function TShellTypeRefactorings.OverloadActions(const AUri: string;
-  const APosition: TTextPosition): TArray<TJSONObject>;
-var
-  mDocument: ITextDocument;
-begin
-  Result := nil;
-  if TryOpen(AUri, Settings(AUri).Overloads, ['.pas', '.dpr'], mDocument) then
-  begin
-    Result := TOverloadsProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri, APosition);
-  end;
-end;
-
-function TShellTypeRefactorings.CreateOverload(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri, mFileName: string;
-  mDocument: ITextDocument;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-begin
-  // Argumente: URI, Position, Art (copy bzw. forward).
-  Require(AArguments, ['uri', 'position', 'kind']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri, Settings(mUri).Overloads, Disabled(cTexts[TTypeRefactoringText.Overloads].Text,
-    'refactoring.overloads'));
-  mFileName := TDocumentUris.ToPath(mUri);
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
-  mResolver := NewResolver;
-  try
-    mResolver.PinTree(mShared.Tree, mFileName);
-    try
-      Result := TOverloadsProtocol.Execute(mShared.Tree, mFileName, mDocument.Text,
-        TLspPositions.ReadPosition(AArguments.Items[1]), Trim(AArguments.Items[2].Value),
-        TOverloadsProtocol.DefaultFunc(mResolver, Index, mShared.Tree, mFileName, mDocument.Text));
-    finally
-      mResolver.UnpinTree;
-    end;
-  finally
-    mResolver.Free;
-  end;
-  Log('Überladung angelegt');
-end;
-
-function TShellTypeRefactorings.ChangeTypeActions(const AUri: string;
-  const APosition: TTextPosition): TArray<TJSONObject>;
-var
-  mDocument: ITextDocument;
-begin
-  Result := nil;
-  if TryOpen(AUri, Settings(AUri).ChangeType, mDocument) then
-  begin
-    Result := TChangeTypeProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
-      APosition);
-  end;
-end;
-
-function TShellTypeRefactorings.ChangeTypeContext(const AUri: string;
-  AResolver: TNameResolver): TChangeTypeProtocolContext;
-begin
-  Open(AUri, Settings(AUri).ChangeType, Disabled(cTexts[TTypeRefactoringText.ChangeType].Text,
-    'refactoring.changeType'));
-  Result := Default(TChangeTypeProtocolContext);
-  Result.Index := Index;
-  Result.Files := ProjectFiles;
-  Result.ReadText := Reader;
-  Result.Flow := FlowOf(AResolver, Index, Result.Files, Reader);
-  Result.Check := CheckOf(RuleContextProvider);
-  Result.Namespaces := ContextFor(AUri).Namespaces;
-end;
-
-function TShellTypeRefactorings.ChangeTypePrepare(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mResolver: TNameResolver;
-  mAnswer: TJSONObject;
-begin
-  // Argumente: URI, Position.
-  Require(AArguments, ['uri', 'position']);
-  mUri := AArguments.Items[0].Value;
-  mResolver := NewResolver;
-  try
-    mAnswer := TChangeTypeProtocol.Prepare(mResolver, TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(AArguments.Items[1]), ChangeTypeContext(mUri, mResolver));
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Change type prepared: %d declarations, %d to check', [Count(mAnswer, 'candidates'),
-    Count(mAnswer, 'issues')]));
-  Result := mAnswer;
-end;
-
-function TShellTypeRefactorings.ChangeType(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mResolver: TNameResolver;
-  mAnswer: TJSONObject;
-begin
-  // Argumente: URI, Position, {"newType", "members"}.
-  Require(AArguments, ['uri', 'position', 'options']);
-  mUri := AArguments.Items[0].Value;
-  mResolver := NewResolver;
-  try
-    mAnswer := TChangeTypeProtocol.Execute(mResolver, TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], ChangeTypeContext(mUri, mResolver));
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Change type: %d declarations, %d files, %d to check', [Number(mAnswer, 'declarations'),
-    Number(mAnswer, 'files'), Count(mAnswer, 'issues')]));
-  Result := mAnswer;
-end;
-
-initialization
-  TAtlasTextTables.Add('Shell.Composition.Refactorings.Types', cTexts);
 
 end.

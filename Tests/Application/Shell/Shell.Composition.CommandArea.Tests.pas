@@ -179,7 +179,6 @@ begin
   Assert.IsNotNull(FArea.Commands);
   Assert.IsNotNull(FArea.StatusReports);
   Assert.IsNotNull(FArea.ServerCommands);
-  Assert.IsNotNull(FArea.EditorCommands);
   Assert.IsNotNull(FArea.UnitSearch);
 end;
 

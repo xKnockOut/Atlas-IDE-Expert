@@ -2,7 +2,7 @@
 /// umstellen.</summary>
 /// <remarks>
 /// Property aus Getter und Setter (#682): Aufrufe der Zugriffsmethoden einordnen (UseOf) und auf die Property
-/// umstellen (CallEdit), samt den Token-Hilfen dafür (#3096: aus Editing.PropertyFromAccessors gelöst). Einstieg
+/// umstellen (CallEdit), samt den Token-Hilfen dafür (#3096: aus Editing.Internals.PropertyFromAccessors gelöst). Einstieg
 /// bleibt TPropertyFromAccessors.</remarks>
 unit Editing.Internals.PropertyFromAccessors.Calls;
 

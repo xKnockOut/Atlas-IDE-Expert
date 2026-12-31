@@ -32,7 +32,8 @@ uses
   Atlas.Common.JsonRpc.ApplyEdit,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.IdeProject,
-  Editing.TestUnits.Protocol,
+  Editing.Contract,
+  Editing.Contract.TestUnits,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Pascal.FormatRoutines,
   Shell.Composition.Contract,
@@ -90,10 +91,10 @@ begin
         AParts.Channel.Logger.Warning('Schnellbefehl: Projekt nicht neu geladen, die Verbindung ist beendet');
       end;
     end;
-  mServices.Slash.TestUnitContextFor :=
-    function(const AUri: string; out AContext: TTestUnitContext): Boolean
+  mServices.Slash.TestUnitFor :=
+    function(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean
     begin
-      Result := AParts.TestUnitContextFor(AUri, AContext);
+      Result := AParts.TestUnitFor(AUri, AText, ATarget);
     end;
   mServices.Slash.UsesContextFor :=
     function(const AUri: string; out AContext: TUsesContext): Boolean
@@ -203,10 +204,10 @@ begin
     begin
       AParts.DiagnosticsArea.Syntax.RefreshLater;
     end;
-  mServices.TestUnitContext :=
-    function(const AUri: string; out AContext: TTestUnitContext): Boolean
+  mServices.TestProgramOf :=
+    function(const AUri: string; out AProgram: TEditingTestProgram): Boolean
     begin
-      Result := AParts.TestUnitContextFor(AUri, AContext);
+      Result := AParts.TestProgramOf(AUri, AProgram);
     end;
   mServices.RequestTimeout :=
     function: Cardinal

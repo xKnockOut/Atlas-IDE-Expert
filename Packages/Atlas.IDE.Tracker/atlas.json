@@ -90,9 +90,7 @@
         "CodeTemplateAPI",
         "FMX"
       ],
-      "allow": [
-        "Shell.* -> Editing.*"
-      ]
+      "allow": []
     },
     "architecture-contract-content": {
       "severity": "warning",

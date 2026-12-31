@@ -37,7 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract;
 
 const

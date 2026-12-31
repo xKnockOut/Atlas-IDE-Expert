@@ -63,9 +63,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Parser,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
-  Editing.SlashMenu,
+  Editing.Internals.SlashMenu,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText;
 

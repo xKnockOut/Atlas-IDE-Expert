@@ -2,9 +2,8 @@
 /// <remarks>
 /// Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
 /// Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
-/// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
-/// (#2558) und Präfixe neuer Namen der Namensregel. Hinter then/else/do ohne Beispiele in der Datei gilt der Stil
-/// des Projekts (#3317).</remarks>
+/// .editorconfig (#43), Dateien des Projekts und Präfixe neuer Namen der Namensregel. Die Optionen der Befehle am
+/// Editor setzt Editing daraus zusammen (TEditingEditorOptionSources).</remarks>
 unit Shell.Composition.FileOptions;
 
 interface
@@ -14,11 +13,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Editing.Contract,
-  Editing.SmartIndent,
-  Editing.SmartIndent.ProjectStyle,
-  Editing.MethodOrder,
-  Editing.LearnedSuggestions,
-  Editing.PasteAsTypes.Code,
+  Editing.Contract.Options,
   Rules.Contract,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
@@ -29,19 +24,13 @@ type
   private
     FWorkspaces: TShellWorkspaceRegistry;
     FSettings: TShellSettings;
-    FProjectStyles: TSmartIndentProjectStyles;
-    /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
-    function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
+    FEditing: IEditingOptions;
     /// <summary>Umfeld der Prüfregeln für AUri (Pfad, Unit, Vorgaben der Projektdatei) und die Einstellungen.
     /// </summary>
     function NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
-    /// <summary>Stil des Projekts von AUri hinter then/else/do (#3317), erst beim Aufruf gezählt; Indent ohne
-    /// Projekt.</summary>
-    function ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
   public
     /// <summary>Vorgaben aus den Arbeitsbereichen AWorkspaces und den Einstellungen ASettings.</summary>
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
-    destructor Destroy; override;
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
     /// </summary>
     function DelphiVersionFor(const AUri: string): string;
@@ -61,22 +50,15 @@ type
     /// <summary>Formatstil mit .editorconfig, ohne Editor-Optionen (#43); für Schnellbefehle und try/finally.
     /// </summary>
     function ResolvedFormatStyleFor(const AUri: string): TFormatStyle;
-    /// <summary>Einrückung beim Tippen (#1827): "smartIndent" mit dem Formatstil samt Editor-Optionen; False, wenn
-    /// sie für die Datei aus ist.</summary>
-    function SmartIndentFor(const AUri: string; const AEditorOptions: TJSONValue;
-      out AOptions: TSmartIndentOptions): Boolean;
-    /// <summary>Methoden ordnen (#1834): Lebenszyklus zuerst und Form des Typkommentars aus "classCompletion",
-    /// Zeilenlänge aus dem Formatstil; die Ordnung selbst setzt der Befehl.</summary>
-    function MethodOrderFor(const AUri: string): TMethodOrderOptions;
-    /// <summary>Gelernte Vorschläge (#1890): Einrückung aus dem Formatstil samt Editor-Optionen, Muster aus
-    /// "suggestions.patterns"; die Schwellen setzt der Befehl aus den Einstellungen des Plugins.</summary>
-    function LearnedOptionsFor(const AUri: string; const AEditorOptions: TJSONValue): TLearnedOptions;
+    /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
+    function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
+    /// <summary>Text der Datei AFileName von der Platte; False ohne Datei.</summary>
+    class function ReadFileText(const AFileName: string; out AText: string): Boolean; static;
+    /// <summary>Dateien des Projekts von AUri; AKey ist die Projektdatei, sonst die Wurzel. nil ohne Projekt.</summary>
+    function ProjectFilesOf(const AUri: string; out AKey: string): TArray<string>;
     /// <summary>Präfixe neuer Namen für Refactorings: die der Namensregel, wenn sie für die Datei läuft (dieselbe
     /// Entscheidung wie in der Prüfung, IRuleSettings.NewNames).</summary>
     function NewNamesFor(const AUri: string): TPascalNamePrefixes;
-    /// <summary>Einfügen als Delphi-Typen (#2558): Präfixe aus NewNamesFor, Einrückung aus dem Formatstil samt
-    /// Editor-Optionen; Wurzelname und Art der Objekte setzt der Befehl.</summary>
-    function PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
     /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656):
     /// Option in atlas.json, sonst Projektdatei .atlas, sonst die Vorgabe der Regel; leer = Art ohne Präfix.
     /// </summary>
@@ -92,14 +74,18 @@ uses
   Atlas.Common.Pascal.LanguageFeatures,
   Shell.Composition.Rules,
   Atlas.Common.Projects.EditorConfig,
-  Editing.SmartIndent.Protocol,
-  Atlas.Common.Pascal.TypeComments,
   Core.Workspace,
-  Editing.SmartIndent.Settings,
-  Editing.LearnedSuggestions.Settings,
-  Atlas.Common.Semantics.Contract,
-  Atlas.Common.Semantics.ClassCompletion.Settings,
-  Editing.SlashCommands.Settings;
+  Editing.Composition;
+
+/// <summary>TShellFileOptions.ReadFileText als Funktion.</summary>
+function DiskReader: TEditorConfigReadFile;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TShellFileOptions.ReadFileText(AFileName, AText);
+    end;
+end;
 
 { TShellFileOptions }
 
@@ -108,17 +94,10 @@ begin
   inherited Create;
   FWorkspaces := AWorkspaces;
   FSettings := ASettings;
-  FProjectStyles := TSmartIndentProjectStyles.Create;
+  FEditing := TEditingComposition.Options;
 end;
 
-destructor TShellFileOptions.Destroy;
-begin
-  FProjectStyles.Free;
-  inherited;
-end;
-
-/// <summary>Text der Datei AFileName von der Platte.</summary>
-function ReadFileText(const AFileName: string; out AText: string): Boolean;
+class function TShellFileOptions.ReadFileText(const AFileName: string; out AText: string): Boolean;
 begin
   AText := '';
   Result := FileExists(AFileName);
@@ -130,7 +109,7 @@ end;
 
 function TShellFileOptions.ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
 begin
-  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri), ReadFileText);
+  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri), DiskReader());
 end;
 
 function TShellFileOptions.DelphiVersionFor(const AUri: string): string;
@@ -160,16 +139,8 @@ begin
 end;
 
 function TShellFileOptions.SlashCommandsFor(const AUri: string; out ADisabled: TArray<string>): Boolean;
-var
-  mSettings: TServerSettings;
 begin
-  mSettings := FSettings.SettingsFor(AUri);
-  Result := TSlashCommandSettings.From(mSettings).Enabled;
-  ADisabled := TSlashCommandSettings.From(mSettings).Disabled;
-  if not mSettings.UsesCommand then
-  begin
-    ADisabled := ADisabled + ['uses'];
-  end;
+  Result := FEditing.SlashCommands(FSettings.SettingsFor(AUri), ADisabled);
 end;
 
 function TShellFileOptions.SlashCommands: TSlashCommandsProvider;
@@ -192,83 +163,27 @@ begin
   Result := ResolvedFormatStyleWith(AUri, nil);
 end;
 
-function TShellFileOptions.SmartIndentFor(const AUri: string; const AEditorOptions: TJSONValue;
-  out AOptions: TSmartIndentOptions): Boolean;
+function TShellFileOptions.ProjectFilesOf(const AUri: string; out AKey: string): TArray<string>;
+var
+  mWorkspace: TCoreWorkspace;
 begin
-  Result := TSmartIndentProtocol.OptionsFrom(TSmartIndentSettings.From(FSettings.SettingsFor(AUri)),
-    ResolvedFormatStyleWith(AUri, AEditorOptions), AOptions);
-  if AOptions.AfterThenDo = TThenDoIndent.Auto then
-  begin
-    AOptions.ProjectAfterThenDo := ProjectThenDoFor(AUri, AOptions.IndentSize);
-  end;
-end;
-
-function TShellFileOptions.ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
-begin
-  Result :=
-    function: TThenDoIndent
-    var
-      mWorkspace: TCoreWorkspace;
-      mKey: string;
-      mFiles: TArray<string>;
+  AKey := '';
+  Result := nil;
+  System.TMonitor.Enter(FWorkspaces.Lock);
+  try
+    mWorkspace := FWorkspaces.Pick(TDocumentUris.ToPath(AUri));
+    if mWorkspace <> nil then
     begin
-      mKey := '';
-      mFiles := nil;
-      System.TMonitor.Enter(FWorkspaces.Lock);
-      try
-        mWorkspace := FWorkspaces.Pick(TDocumentUris.ToPath(AUri));
-        if mWorkspace <> nil then
-        begin
-          mKey := mWorkspace.State.ProjectFileName;
-          if mKey = '' then
-          begin
-            mKey := mWorkspace.Root;
-          end;
-          mFiles := mWorkspace.State.ProjectFiles;
-        end;
-      finally
-        System.TMonitor.Exit(FWorkspaces.Lock);
-      end;
-      Result := TThenDoIndent.Indent;
-      if Length(mFiles) > 0 then
+      AKey := mWorkspace.State.ProjectFileName;
+      if AKey = '' then
       begin
-        Result := FProjectStyles.StyleFor(mKey, mFiles, AIndentSize, ReadFileText);
+        AKey := mWorkspace.Root;
       end;
+      Result := mWorkspace.State.ProjectFiles;
     end;
-end;
-
-function TShellFileOptions.MethodOrderFor(const AUri: string): TMethodOrderOptions;
-var
-  mSettings: TClassCompletionSettings;
-begin
-  mSettings := TClassCompletionSection.From(FSettings.SettingsFor(AUri));
-  Result := TMethodOrderOptions.Create(TMethodPlacement.Grouped);
-  Result.LifecycleFirst := mSettings.LifecycleFirst;
-  Result.BlankLines := mSettings.BlankLines;
-  Result.TypeComment := TTypeComments.StyleOf(mSettings.TypeComment);
-  Result.LineLength := FormatStyleFor(AUri).MaxLineLength;
-end;
-
-function TShellFileOptions.LearnedOptionsFor(const AUri: string; const AEditorOptions: TJSONValue): TLearnedOptions;
-var
-  mStyle: TFormatStyle;
-begin
-  Result := TLearnedOptions.Default;
-  mStyle := ResolvedFormatStyleWith(AUri, AEditorOptions);
-  Result.IndentSize := mStyle.IndentSize;
-  Result.UseTabs := mStyle.UseTabs;
-  Result.Team := TSuggestionSettings.From(FSettings.SettingsFor(AUri)).Patterns;
-end;
-
-function TShellFileOptions.PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
-var
-  mStyle: TFormatStyle;
-begin
-  Result := TPasteAsOptions.Default;
-  mStyle := ResolvedFormatStyleWith(AUri, AEditorOptions);
-  Result.IndentSize := mStyle.IndentSize;
-  Result.UseTabs := mStyle.UseTabs;
-  Result.Prefixes := NewNamesFor(AUri);
+  finally
+    System.TMonitor.Exit(FWorkspaces.Lock);
+  end;
 end;
 
 function TShellFileOptions.NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;

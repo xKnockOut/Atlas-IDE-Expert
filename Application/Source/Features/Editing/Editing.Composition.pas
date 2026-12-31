@@ -7,6 +7,8 @@ unit Editing.Composition;
 interface
 
 uses
+  Atlas.Common.Documents.Contract,
+  Editing.Contract.Bookmarks,
   Editing.Contract.BoundaryCases,
   Editing.Contract.ClassActions,
   Editing.Contract.CodeActions,
@@ -16,7 +18,9 @@ uses
   Editing.Contract.Formatting,
   Editing.Contract.MethodOrder,
   Editing.Contract.SlashCommands,
-  Editing.Contract.MethodWithoutSelf;
+  Editing.Contract.TestUnits,
+  Editing.Contract.MethodWithoutSelf,
+  Editing.Contract.Options;
 
 type
   TEditingComposition = record
@@ -42,11 +46,19 @@ type
     class function CompilerFixes: IEditingCompilerFixes; static;
     /// <summary>Grenzfälle einer Routine als Bericht.</summary>
     class function BoundaryCases: IEditingBoundaryCases; static;
+    /// <summary>Einstellungen von Editing, die der Host auswertet.</summary>
+    class function Options: IEditingOptions; static;
+    /// <summary>Lesezeichen der Projektdateien; geöffnete Dokumente aus ADocuments, Dateien über AReadText.</summary>
+    class function Bookmarks(const ADocuments: IDocumentStore; const AReadText: TDocumentReadText): IEditingBookmarks;
+      static;
+    /// <summary>Testunits mit den Diensten AServices des Hosts.</summary>
+    class function TestUnits(const AServices: TEditingTestUnitServices): IEditingTestUnits; static;
   end;
 
 implementation
 
 uses
+  Editing.Providers.Bookmarks,
   Editing.Providers.BoundaryCases,
   Editing.Providers.ClassActions,
   Editing.Providers.ClassCompletion,
@@ -56,7 +68,9 @@ uses
   Editing.Providers.Formatting,
   Editing.Providers.MethodOrder,
   Editing.Providers.MethodWithoutSelf,
-  Editing.Providers.SlashCommands;
+  Editing.Providers.Options,
+  Editing.Providers.SlashCommands,
+  Editing.Providers.TestUnits;
 
 { TEditingComposition }
 
@@ -113,6 +127,22 @@ end;
 class function TEditingComposition.BoundaryCases: IEditingBoundaryCases;
 begin
   Result := TEditingBoundaryCasesProvider.Create;
+end;
+
+class function TEditingComposition.Options: IEditingOptions;
+begin
+  Result := TEditingOptionsProvider.Create;
+end;
+
+class function TEditingComposition.Bookmarks(const ADocuments: IDocumentStore;
+  const AReadText: TDocumentReadText): IEditingBookmarks;
+begin
+  Result := TEditingBookmarksProvider.Create(ADocuments, AReadText);
+end;
+
+class function TEditingComposition.TestUnits(const AServices: TEditingTestUnitServices): IEditingTestUnits;
+begin
+  Result := TEditingTestUnitsProvider.Create(AServices);
 end;
 
 end.

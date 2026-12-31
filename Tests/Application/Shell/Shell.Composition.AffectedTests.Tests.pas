@@ -41,7 +41,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Semantics.Impact,
-  Editing.TestUnits.Protocol,
+  Editing.Contract.TestUnits,
   Atlas.Common.Testing.AffectedTests.Types,
   Atlas.Common.Logging.Providers.Logger;
 
@@ -75,10 +75,10 @@ begin
   Result := nil;
 end;
 
-function WithProgram(const AUri: string; out AContext: TTestUnitContext): Boolean;
+function WithProgram(const AUri: string; out AProgram: TEditingTestProgram): Boolean;
 begin
-  AContext := Default(TTestUnitContext);
-  AContext.TestProgram := cProgram;
+  AProgram := Default(TEditingTestProgram);
+  AProgram.FileName := cProgram;
   Result := True;
 end;
 
@@ -105,7 +105,7 @@ begin
   FServices.Settings := FSettings;
   FServices.ReadText := NoText;
   FServices.ProjectFiles := NoFiles;
-  FServices.TestUnitContext := WithProgram;
+  FServices.TestProgramOf := WithProgram;
   FServices.ImpactOptions := DefaultImpact;
 end;
 

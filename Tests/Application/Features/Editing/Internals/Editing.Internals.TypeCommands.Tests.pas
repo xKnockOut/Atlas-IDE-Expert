@@ -82,13 +82,13 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Parser,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
   Editing.Internals.TypeCommands,
   Editing.Internals.TypeCommands.JsonGolden,
   Atlas.Tests.SlashHost,
   Atlas.Tests.Files,
-  Editing.SlashCommands.TestSupport,
+  Editing.Internals.SlashCommands.TestSupport,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText;
 

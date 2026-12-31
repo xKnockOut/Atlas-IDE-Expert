@@ -20,7 +20,7 @@
 ///   - Übergaben an var- und out-Parameter und @X werden nur umbenannt und als
 ///     Warnung gemeldet.
 /// Welche Stellen dazugehören (Referenzsuche, Überschreibungen, Zugriffs-
-/// methoden) bestimmt Editing.InvertBoolean.Protocol.</remarks>
+/// methoden) bestimmt Editing.Internals.InvertBoolean.Protocol.</remarks>
 unit Editing.Internals.InvertBoolean;
 
 interface

@@ -6,7 +6,7 @@
 /// Lsp.Adapters.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des
 /// Hosts; die
 /// Auswertung macht dieselbe Funktion wie das MCP-Werkzeug explain_compiler_message (TCompilerExplainer). Die
-/// Korrekturen sind die des Editors (Editing.CompilerFixes) mit dem Index der Datei: E2003 kennt die Units, die den
+/// Korrekturen sind die des Editors (IEditingCompilerFixes) mit dem Index der Datei: E2003 kennt die Units, die den
 /// Namen deklarieren, und ist nur mit genau einer Unit sicher.</remarks>
 unit Shell.Composition.Refactorings.Explain;
 
@@ -14,7 +14,6 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Documents.Contract,
   Lsp.Adapters.Commands,
   Lsp.Adapters.CompilerExplain,
   Atlas.Common.Compiler.Explain,
@@ -32,7 +31,6 @@ type
     function Services: TLspCompilerExplainServices;
   public
     procedure Register(ACommands: TLspCommands); override;
-    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
   end;
 
 implementation
@@ -40,10 +38,9 @@ implementation
 uses
   Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Contract,
-  Editing.CompilerFixes,
+  Editing.Composition,
+  Editing.Contract.CompilerFixes,
   Shell.Composition.Rules,
   Lsp.Adapters.CompilerBulkFix;
 
@@ -52,7 +49,6 @@ uses
 function TShellExplainRefactorings.IndexedFixes(const AText: string; const AQuery: TCompilerFixQuery):
   TArray<TCompilerSafeFix>;
 var
-  mTree: TSyntaxTree;
   mContext: TCompilerFixContext;
   mUses: TUsesContext;
   mFix: TCompilerFix;
@@ -66,23 +62,18 @@ begin
     Exit;
   end;
   mContext := Default(TCompilerFixContext);
-  if (AQuery.FileName <> '') and UsesContext(TDocumentUris.FromPath(AQuery.FileName), mUses) then
+  if (AQuery.FileName <> '') and UsesProvider(TDocumentUris.FromPath(AQuery.FileName), mUses) then
   begin
     mContext.Declaring := mUses.Suggesting;
     mContext.Namespaces := mUses.Namespaces;
   end;
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    for mFix in TCompilerFixes.Fixes(AText, mTree, TFixMessage.Create(AQuery.Code, AQuery.Line, AQuery.Column,
-      AQuery.Text), mContext) do
-    begin
-      mSafe.Title := mFix.Title;
-      mSafe.Edits := mFix.Edits;
-      mSafe.Preferred := mFix.Preferred;
-      Result := Result + [mSafe];
-    end;
-  finally
-    mTree.Free;
+  for mFix in TEditingComposition.CompilerFixes.FixesWith(AText, TFixMessage.Create(AQuery.Code, AQuery.Line,
+    AQuery.Column, AQuery.Text), mContext) do
+  begin
+    mSafe.Title := mFix.Title;
+    mSafe.Edits := mFix.Edits;
+    mSafe.Preferred := mFix.Preferred;
+    Result := Result + [mSafe];
   end;
 end;
 
@@ -110,11 +101,6 @@ begin
   begin
     mFeature.RegisterCommands(ACommands);
   end;
-end;
-
-function TShellExplainRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-begin
-  Result := nil;
 end;
 
 end.

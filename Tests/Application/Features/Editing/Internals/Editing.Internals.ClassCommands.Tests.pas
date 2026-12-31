@@ -65,12 +65,12 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
   Editing.Internals.ClassCommands,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
-  Editing.SlashCommands.TestSupport;
+  Editing.Internals.SlashCommands.TestSupport;
 
 const
   cClassUnit =

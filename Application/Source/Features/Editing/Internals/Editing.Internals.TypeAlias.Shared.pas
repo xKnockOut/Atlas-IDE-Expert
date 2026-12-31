@@ -3,7 +3,7 @@
 /// <remarks>
 /// Gemeinsames von „Typ-Alias einführen und auflösen“ (#681): Hilfen für Knoten, Abschnitte und generische
 /// Parameter, die Zielsuche, Einführen und Auflösen brauchen, und das Sammeln der Änderungen je Datei. Dazu die
-/// Typen der Familie, Schlüssel und Zielsuche; die Fassade Editing.TypeAlias leitet sie nur weiter (#3901).</remarks>
+/// Typen der Familie, Schlüssel und Zielsuche; die Fassade Editing.Internals.TypeAlias leitet sie nur weiter (#3901).</remarks>
 unit Editing.Internals.TypeAlias.Shared;
 
 interface

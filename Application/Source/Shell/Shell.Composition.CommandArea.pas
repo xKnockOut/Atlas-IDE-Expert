@@ -14,6 +14,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Editing.Adapters.EditorCommands,
   Lsp.Adapters.Commands,
   Lsp.Contract.Editor,
   Core.Workspace,
@@ -25,7 +26,6 @@ uses
   Shell.Composition.Status.Contract,
   Shell.Composition.Status,
   Shell.Composition.ServerCommands,
-  Shell.Composition.EditorCommands,
   Shell.Composition.UnitSearch,
   Shell.Composition.RuntimeReport;
 
@@ -37,7 +37,7 @@ type
     Dispatcher: TJsonRpcDispatcher;
     Status: TShellStatusServices;
     Server: TShellServerCommandServices;
-    Editor: TShellEditorCommandServices;
+    Editor: TEditingEditorCommandServices;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host der Schnellbefehle.</summary>
     ResourceStringWrite: TLspResourceStringWrite;
     UnitSearch: TShellUnitSearchServices;
@@ -61,7 +61,8 @@ type
     /// <summary>Befehle am Server selbst: Status, Einstellungen, Bau, Index, Build und Projekt wählen.</summary>
     FServerCommands: TShellServerCommands;
     /// <summary>Befehle des Plugins am Editor (#698, #712, #689, #660, #768, #473).</summary>
-    FEditorCommands: TShellEditorCommands;
+    FMemberCommands: IServerCommandFeature;
+    FTextCommands: IServerCommandFeature;
     /// <summary>Daten des Fensters „Units suchen“ im Plugin (#777).</summary>
     FUnitSearch: TShellUnitSearch;
     /// <summary>Liest den Text von AFileName wie der Kern.</summary>
@@ -82,7 +83,7 @@ type
     /// <summary>Dienste für die Befehle am Server.</summary>
     function ServerServices: TShellServerCommandServices;
     /// <summary>Dienste für die Befehle am Editor.</summary>
-    function EditorServices: TShellEditorCommandServices;
+    function EditorServices: TEditingEditorCommandServices;
     /// <summary>Dienste für die Unit-Suche.</summary>
     function UnitSearchServices: TShellUnitSearchServices;
     /// <summary>Eigenschaftsregeln anwenden in Formularen.</summary>
@@ -114,8 +115,6 @@ type
     property StatusReports: TShellStatusReports read FStatusReports;
     /// <summary>Befehle am Server.</summary>
     property ServerCommands: TShellServerCommands read FServerCommands;
-    /// <summary>Befehle am Editor.</summary>
-    property EditorCommands: TShellEditorCommands read FEditorCommands;
     /// <summary>Unit-Suche.</summary>
     property UnitSearch: TShellUnitSearch read FUnitSearch;
   end;
@@ -126,11 +125,10 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
-  Editing.SmartIndent,
-  Editing.LearnedSuggestions,
-  Editing.MethodOrder,
-  Editing.PasteAsTypes.Code,
+  Atlas.Common.Pascal.Contract,
+  Shell.Composition.FileOptions,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
@@ -189,12 +187,13 @@ begin
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
   FAnalysis.Search.RegisterCommands(FCommands);
   TShellCommitCommands.AttachSplit(FCommands, FCore.Settings);
-  FEditorCommands := TShellEditorCommands.Create(EditorServices);
-  FEditorCommands.RegisterMarkCommands(FCommands);
+  FMemberCommands := TEditingMemberCommands.Create(EditorServices);
+  FMemberCommands.RegisterCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);
   FAnalysis.ChangesCheck.RegisterCommand(FCommands);
   RegisterSlashCommands;
-  FEditorCommands.RegisterTextCommands(FCommands);
+  FTextCommands := TEditingTextCommands.Create(EditorServices);
+  FTextCommands.RegisterCommands(FCommands);
   // Reine Lesebefehle laufen nebenläufig (#874), auch der Fehlerbericht und das Diagnosepaket.
   FServerCommands.RegisterReadCommands(FCommands);
   FStatusReports.RegisterCommands(FCommands);
@@ -205,13 +204,14 @@ end;
 destructor TShellCommandArea.Destroy;
 begin
   TServerActivity.Shared.SetDetails(nil);
-  FreeAndNil(FEditorCommands);
   FreeAndNil(FServerCommands);
   FreeAndNil(FStatusReports);
   FreeAndNil(FUnitSearch);
   FreeAndNil(FCommands);
   // Erst nach der Befehlstabelle: Ihre Handler rufen die Features; die letzte Referenz wartet auf laufende Aufträge.
   FHostFeatures := nil;
+  FMemberCommands := nil;
+  FTextCommands := nil;
   inherited;
 end;
 
@@ -332,7 +332,7 @@ begin
     end;
 end;
 
-function TShellCommandArea.EditorServices: TShellEditorCommandServices;
+function TShellCommandArea.EditorServices: TEditingEditorCommandServices;
 var
   mCore: TShellCore;
 begin
@@ -340,25 +340,30 @@ begin
   Result := FServices.Editor;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
-  Result.SmartIndentFor :=
-    function(const AUri: string; const AEditorOptions: TJSONValue; out AOptions: TSmartIndentOptions): Boolean
+  Result.Options.SettingsFor :=
+    function(const AUri: string): TServerSettings
     begin
-      Result := mCore.FileOptions.SmartIndentFor(AUri, AEditorOptions, AOptions);
+      Result := mCore.Settings.SettingsFor(AUri);
     end;
-  Result.MethodOrderFor :=
-    function(const AUri: string): TMethodOrderOptions
+  Result.Options.StyleWith :=
+    function(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle
     begin
-      Result := mCore.FileOptions.MethodOrderFor(AUri);
+      Result := mCore.FileOptions.ResolvedFormatStyleWith(AUri, AEditorOptions);
     end;
-  Result.LearnedOptionsFor :=
-    function(const AUri: string; const AEditorOptions: TJSONValue): TLearnedOptions
+  Result.Options.NewNamesFor :=
+    function(const AUri: string): TPascalNamePrefixes
     begin
-      Result := mCore.FileOptions.LearnedOptionsFor(AUri, AEditorOptions);
+      Result := mCore.FileOptions.NewNamesFor(AUri);
     end;
-  Result.PasteAsFor :=
-    function(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions
+  Result.Options.ProjectOf :=
+    function(const AUri: string; out AKey: string): TArray<string>
     begin
-      Result := mCore.FileOptions.PasteAsFor(AUri, AEditorOptions);
+      Result := mCore.FileOptions.ProjectFilesOf(AUri, AKey);
+    end;
+  Result.Options.ReadFile :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TShellFileOptions.ReadFileText(AFileName, AText);
     end;
 end;
 

@@ -2,7 +2,7 @@
 /// Plan.</summary>
 /// <remarks>
 /// „Boolean umkehren“ über das Protokoll (#715): Texte, Quelldateien und kleine Hilfen, die Ziel,
-/// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.InvertBoolean.Protocol gelöst; #3901: auch
+/// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.Internals.InvertBoolean.Protocol gelöst; #3901: auch
 /// TInvertBooleanContext, damit die Teile die Fassade nicht einbinden).</remarks>
 unit Editing.Internals.InvertBoolean.Protocol.Shared;
 
@@ -78,7 +78,7 @@ const
   cFormExtensions: array[0..1] of string = ('.dfm', '.fmx');
 
 type
-  /// <summary>Eingaben für Aktionen und Ausführung (#3901: aus Editing.InvertBoolean.Protocol gelöst).</summary>
+  /// <summary>Eingaben für Aktionen und Ausführung (#3901: aus Editing.Internals.InvertBoolean.Protocol gelöst).</summary>
   TInvertBooleanContext = record
     Index: ISymbolIndex;
     /// <summary>Dateien des Projekts für Referenzen, Formulare und Zeichenketten.</summary>
@@ -201,6 +201,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Editing.InvertBoolean.Protocol', cTexts);
+  TAtlasTextTables.Add('Editing.Internals.InvertBoolean.Protocol', cTexts);
 
 end.

@@ -17,7 +17,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Formatting.Outcome,
+  Atlas.Common.Formatting.Contract,
   Atlas.Common.Http.Contract,
   Core.VersionControlChanges,
   Core.WorkspaceGroup;

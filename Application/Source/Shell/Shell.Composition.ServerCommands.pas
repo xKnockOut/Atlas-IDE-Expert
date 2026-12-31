@@ -9,6 +9,7 @@ unit Shell.Composition.ServerCommands;
 interface
 
 uses
+  Editing.Adapters.ObsoleteBranches,
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
@@ -110,8 +111,10 @@ type
     function SettingsCatalog(const ALanguage: string): TJSONObject;
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
-    /// <summary>Befehl veraltete Versionszweige des Projekts.</summary>
-    function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl veraltete Versionszweige des Projekts (#574).</summary>
+    function NewObsoleteBranches: IServerCommandFeature;
+    /// <summary>Quellen dieses Befehls zum Zeitpunkt des Aufrufs.</summary>
+    function ObsoleteBranchesSources: TObsoleteBranchesSources;
     /// <summary>Symbole von außen für das Projekt AProject; ohne geladenes Projekt keine.</summary>
     function ExternalConditionalsOf(const AProject: string): TArray<string>;
     /// <summary>Einstellungen des Arbeitsbereichs, der AProject geladen hat; sonst die Vorgaben.</summary>
@@ -164,7 +167,6 @@ uses
   Lsp.Adapters.ProjectOptionSearch,
   Lsp.Adapters.UnitSources,
   Lsp.Adapters.VersionCompare,
-  Editing.ObsoleteBranches.Protocol,
   Core.Linter.Files,
   Shell.Composition.Rules,
   Lsp.Adapters.PullDiagnostics,
@@ -239,7 +241,7 @@ constructor TShellServerCommands.Create(const AServices: TShellServerCommandServ
 begin
   inherited Create;
   FServices := AServices;
-  FReadFeatures := FileFeatures + WorkspaceFeatures;
+  FReadFeatures := FileFeatures + WorkspaceFeatures + [NewObsoleteBranches()];
 end;
 
 destructor TShellServerCommands.Destroy;
@@ -563,29 +565,35 @@ begin
   Result := TConditionalSettings.From(SettingsOf(AProject)).External;
 end;
 
-function TShellServerCommands.RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
-var
-  mSources: TObsoleteBranchesSources;
+function TShellServerCommands.NewObsoleteBranches: IServerCommandFeature;
+begin
+  Result := TObsoleteBranchesProtocol.Create(
+    function: TObsoleteBranchesSources
+    begin
+      Result := ObsoleteBranchesSources();
+    end);
+end;
+
+function TShellServerCommands.ObsoleteBranchesSources: TObsoleteBranchesSources;
 begin
   // Veraltete Versionszweige des Projekts (#574): gelesen wird über die offenen Puffer, sonst von der Platte.
-  mSources := Default(TObsoleteBranchesSources);
-  mSources.DefaultProject := FServices.ActiveProject();
-  mSources.Minimum :=
+  Result := Default(TObsoleteBranchesSources);
+  Result.DefaultProject := FServices.ActiveProject();
+  Result.Minimum :=
     function(const AProject: string): string
     begin
       Result := SettingsOf(AProject).SupportedMinimum;
     end;
-  mSources.FileExists :=
+  Result.FileExists :=
     function(const AFileName: string): Boolean
     begin
       Result := TFile.Exists(AFileName);
     end;
-  mSources.ReadText :=
+  Result.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := FServices.ReadText(AFileName, AText);
     end;
-  Result := TObsoleteBranchesProtocol.Run(AArguments, mSources);
 end;
 
 function TShellServerCommands.ConditionalSources: TLspConditionalSources;
@@ -658,8 +666,6 @@ begin
   begin
     mFeature.RegisterCommands(ACommands);
   end;
-  // Veraltete Versionszweige des Projekts (#574).
-  ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

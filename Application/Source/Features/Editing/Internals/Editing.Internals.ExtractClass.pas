@@ -5,7 +5,7 @@
 /// Klasse wandern in eine neue, eigenständige Klasse, die die alte als Feld
 /// besitzt (Komposition statt Vererbung). Die neue Klasse entsteht direkt über
 /// der alten in derselben Unit; eine neue Unit macht daraus
-/// Editing.ExtractClass.Protocol über „Klasse verschieben“.
+/// Editing.Internals.ExtractClass.Protocol über „Klasse verschieben“.
 ///
 ///   - Kandidaten: private Felder, Methoden mit Rumpf ohne virtual/dynamic/
 ///     override/message, ohne inherited und ohne Self allein (Self.X geht),
@@ -26,7 +26,7 @@
 ///   - Aufrufer umschreiben (RewriteCallers): Statt Weiterleitungen bekommt die
 ///     alte Klasse eine öffentliche Property (FAdresse → Adresse), die von außen
 ///     sichtbaren Mitglieder wandern mit und werden in der neuen Klasse public.
-///     Die Aufrufer schreibt Editing.ExtractClass.Protocol über die
+///     Die Aufrufer schreibt Editing.Internals.ExtractClass.Protocol über die
 ///     Referenzsuche um, bevor der Plan rechnet; Mitglieder mit Stellen, die
 ///     sich nicht sicher umschreiben lassen, stehen in Keep und bleiben
 ///     Weiterleitungen.

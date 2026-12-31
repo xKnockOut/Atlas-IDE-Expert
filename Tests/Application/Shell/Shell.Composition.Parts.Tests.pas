@@ -51,7 +51,8 @@ uses
   Shell.Composition.TestSupport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
-  Editing.TestUnits.Protocol,
+  Editing.Contract,
+  Editing.Contract.TestUnits,
   Shell.Composition.ProtocolWiring,
   Shell.Composition.Status,
   Atlas.Common.Semantics.Contract;
@@ -156,12 +157,14 @@ end;
 
 procedure TShellPartsTests.EmptyPartsHaveDefaults;
 var
-  mTestContext: TTestUnitContext;
+  mProgram: TEditingTestProgram;
+  mTestUnit: TSlashTestUnit;
   mUsesContext: TUsesContext;
 begin
   Assert.IsNull(FParts.Index);
   Assert.AreEqual(Cardinal(TShellParts.cRequestTimeoutMs), FParts.CurrentRequestTimeout);
-  Assert.IsFalse(FParts.TestUnitContextFor('file:///C:/Projekt/A.pas', mTestContext));
+  Assert.IsFalse(FParts.TestProgramOf('file:///C:/Projekt/A.pas', mProgram));
+  Assert.IsFalse(FParts.TestUnitFor('file:///C:/Projekt/A.pas', '', mTestUnit));
   Assert.IsFalse(FParts.UsesContextFor('file:///C:/Projekt/A.pas', mUsesContext));
 end;
 

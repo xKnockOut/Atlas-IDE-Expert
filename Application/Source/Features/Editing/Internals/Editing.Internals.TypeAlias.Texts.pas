@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte von „Typ-Alias einführen“ in beiden Sprachen.</summary>
 /// <remarks>
-/// Texte von „Typalias einführen“ in beiden Sprachen (#1458). Eigene Unit, damit Editing.TypeAlias
+/// Texte von „Typalias einführen“ in beiden Sprachen (#1458). Eigene Unit, damit Editing.Internals.TypeAlias
 /// unter der Grenze von metric-unit-length bleibt.</remarks>
 unit Editing.Internals.TypeAlias.Texts;
 
@@ -12,7 +12,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Texte von Editing.TypeAlias in beiden Sprachen (#1458).</summary>
+  /// <summary>Texte von Editing.Internals.TypeAlias in beiden Sprachen (#1458).</summary>
   TEditingTypeAliasText = (AfterTheChangeNoLonger, IsNotAValidIdentifier, UsesTypesFromTheImplementation,
     TheUnitHasNoInterface, TheNameIsAlreadyTaken, IsNotDeclaredYetBefore, GetsAForwardDeclarationBefore,
     EqualExpressionsRemainNotUsed, IsInTheImplementationPart, ThereIsNoTypeAlias, IsGeneric, IsNotAnAlias,
@@ -77,6 +77,6 @@ const
 implementation
 
 initialization
-  TAtlasTextTables.Add('Editing.TypeAlias', cTexts);
+  TAtlasTextTables.Add('Editing.Internals.TypeAlias', cTexts);
 
 end.

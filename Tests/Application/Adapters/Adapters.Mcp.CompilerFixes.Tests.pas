@@ -31,6 +31,8 @@ type
     Text: string;
     Message: TFixMessage;
     function Fixes(const AText: string; const AMessage: TFixMessage): TArray<TCompilerFix>;
+    function FixesWith(const AText: string; const AMessage: TFixMessage;
+      const AContext: TCompilerFixContext): TArray<TCompilerFix>;
   end;
 
 function TFakeCompilerFixes.Fixes(const AText: string; const AMessage: TFixMessage): TArray<TCompilerFix>;
@@ -44,6 +46,12 @@ begin
   Result[1].Title := 'Zweite';
   Result[1].Preferred := True;
   Result[1].Edits := [TTextEdit.Create(TTextRange.Create(1, 0, 1, 0), 'Neu')];
+end;
+
+function TFakeCompilerFixes.FixesWith(const AText: string; const AMessage: TFixMessage;
+  const AContext: TCompilerFixContext): TArray<TCompilerFix>;
+begin
+  Result := Fixes(AText, AMessage);
 end;
 
 { TMcpCompilerFixesAdapterTests }

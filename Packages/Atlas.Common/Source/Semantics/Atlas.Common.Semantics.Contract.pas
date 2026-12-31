@@ -315,6 +315,11 @@ type
     function Resolution(const AText: string; const AInactive: TArray<TTextRange>): TUsesResolution;
   end;
 
+  /// <summary>uses-Umfeld der Datei AUri; False ohne Projekt bzw. Index (#284, #621).</summary>
+  TUsesContextProvider = reference to function(const AUri: string; out AContext: TUsesContext): Boolean;
+  /// <summary>Einstellungen der Refactorings für AUri.</summary>
+  TRefactoringSettingsFunc = reference to function(const AUri: string): TRefactoringSettings;
+
   /// <summary>Stelle einer Anfrage nach Code-Aktionen in einer Unit, gemeinsam für den Sprachserver (ILspSourceActions)
   /// und Editing (IEditingCodeActions); der Baum geht nur als IPascalSyntaxTree über die Grenze.</summary>
   TCodeActionSite = record

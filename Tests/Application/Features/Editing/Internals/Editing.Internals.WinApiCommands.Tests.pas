@@ -40,8 +40,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Pascal.Parser,
-  Editing.SlashCommands,
-  Editing.SlashCommands.TestSupport,
+  Editing.Internals.SlashCommands,
+  Editing.Internals.SlashCommands.TestSupport,
   Atlas.Tests.SourceText;
 
 const

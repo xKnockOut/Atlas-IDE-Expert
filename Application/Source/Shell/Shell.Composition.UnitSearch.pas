@@ -15,7 +15,6 @@ uses
   Atlas.Common.Compiler.Contract,
   Lsp.Adapters.Commands,
   Lsp.Adapters.UnitSearch,
-  Lsp.Contract.Diagnostics,
   Shell.Composition.Contract,
   Atlas.Common.Semantics.Contract;
 
@@ -70,7 +69,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Projects.Contract,
-  Editing.TestUnits,
+  Atlas.Common.Pascal.UsesClauses,
   Core.Workspace,
   Core.VersionControlChanges;
 
@@ -148,7 +147,7 @@ begin
           mProject.FileName := mInfo.FileName;
           mProject.Name := ChangeFileExt(ExtractFileName(mInfo.FileName), '');
           mProject.IsTest := (mInfo.MainSource <> '') and FServices.ReadText(mInfo.MainSource, mText) and
-            TTestUnits.IsTestProgram(mText);
+            TPascalUses.IsTestProgram(mText);
         end
         else
         begin

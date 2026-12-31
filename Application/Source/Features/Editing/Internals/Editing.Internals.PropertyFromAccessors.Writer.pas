@@ -2,7 +2,7 @@
 /// verbergen.</summary>
 /// <remarks>
 /// Property aus Getter und Setter (#682): Änderungen schreiben – Properties einfügen und Zugriffsmethoden
-/// verbergen (#3096: aus Editing.PropertyFromAccessors gelöst).</remarks>
+/// verbergen (#3096: aus Editing.Internals.PropertyFromAccessors gelöst).</remarks>
 unit Editing.Internals.PropertyFromAccessors.Writer;
 
 interface

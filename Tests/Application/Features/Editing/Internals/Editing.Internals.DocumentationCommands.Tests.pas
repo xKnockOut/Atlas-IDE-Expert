@@ -37,9 +37,9 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Editing.Contract,
-  Editing.SlashCommands.TestSupport;
+  Editing.Internals.SlashCommands.TestSupport;
 
 { TDocumentationCommandsTests }
 

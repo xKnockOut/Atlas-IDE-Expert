@@ -43,7 +43,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Uris,
   Editing.Internals.DocumentLinks,
-  Editing.DocumentLinks.Protocol,
+  Editing.Adapters.DocumentLinks,
   Atlas.Tests.Lists;
 
 const

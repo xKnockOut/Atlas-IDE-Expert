@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Semantics.Impact,
-  Editing.TestUnits.Protocol,
+  Editing.Contract.TestUnits,
   Lsp.Adapters.CoveredBy,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Tests.LspRequests,
@@ -71,9 +71,9 @@ begin
   Result := nil;
 end;
 
-function NoContext(const AUri: string; out AContext: TTestUnitContext): Boolean;
+function NoContext(const AUri: string; out AProgram: TEditingTestProgram): Boolean;
 begin
-  AContext := Default(TTestUnitContext);
+  AProgram := Default(TEditingTestProgram);
   Result := False;
 end;
 
@@ -105,7 +105,7 @@ begin
   FServices.Settings := FSettings;
   FServices.ReadText := NoText;
   FServices.ProjectFiles := NoFiles;
-  FServices.TestUnitContext := NoContext;
+  FServices.TestProgramOf := NoContext;
   FServices.ImpactOptions := DefaultImpact;
 end;
 

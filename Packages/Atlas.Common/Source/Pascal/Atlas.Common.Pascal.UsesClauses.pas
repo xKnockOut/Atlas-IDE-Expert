@@ -60,6 +60,9 @@ type
     /// <summary>True, wenn die Unit ein Test-Framework einbindet (DUnitX.TestFramework, TestFramework
     /// oder TestInsight.*).</summary>
     class function IsTestUnit(const ATokens: TArray<TPascalToken>): Boolean; static;
+    /// <summary>Ist AText ein Programm (.dpr), das ein Test-Framework einbindet? Units, Packages und Bibliotheken
+    /// nie.</summary>
+    class function IsTestProgram(const AText: string): Boolean; static;
     /// <summary>Nennt AUsed ein Testframework (DUnitX.TestFramework, TestFramework, TestInsight.*)? Wie
     /// IsTestUnit, aber aus den uses-Listen des Index statt aus dem Quelltext.</summary>
     class function UsesTestFramework(const AUsed: TArray<string>): Boolean; static;
@@ -273,6 +276,27 @@ end;
 class function TPascalUses.IsTestUnit(const ATokens: TArray<TPascalToken>): Boolean;
 begin
   Result := UsesTestFramework(UsedUnits(ATokens));
+end;
+
+class function TPascalUses.IsTestProgram(const AText: string): Boolean;
+var
+  mTokens: TArray<TPascalToken>;
+  mIndex: Integer;
+begin
+  mTokens := TPascalLexer.Tokenize(AText);
+  Result := False;
+  for mIndex := 0 to High(mTokens) do
+  begin
+    if mTokens[mIndex].IsKeyword('program') then
+    begin
+      Exit(IsTestUnit(mTokens));
+    end
+    else if mTokens[mIndex].IsKeyword('unit') or mTokens[mIndex].IsKeyword('library') or
+      mTokens[mIndex].IsKeyword('package') then
+    begin
+      Exit(False);
+    end;
+  end;
 end;
 
 /// <summary>True am Anfang einer uses-, contains- oder requires-Liste. contains und
