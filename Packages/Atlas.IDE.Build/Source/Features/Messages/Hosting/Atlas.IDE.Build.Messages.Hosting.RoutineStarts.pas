@@ -1,10 +1,11 @@
 ﻿/// <summary>Anfang der Routine zu einer Zeile, für den Vergleich der Folgefehler.</summary>
 /// <remarks>
 /// Anfang der Routine zu einer Zeile (#560), ohne VCL und Open Tools API. Der Folgefehler-Vergleich
-/// (Atlas.IDE.Build.Framework.BuildReport.Internals.FollowUps) braucht nur, ob zwei Zeilen in derselben Routine liegen. Als Anfang einer Routine
-/// gilt eine Zeile, die ohne Einrückung mit procedure, function, constructor, destructor, operator oder class
-/// (procedure, function, constructor, destructor, operator) beginnt, wie Delphi sie schreibt und die IDE formatiert;
-/// verschachtelte Routinen sind eingerückt und gehören zur äußeren. Eine Datei liest der Cache einmal.
+/// (Atlas.IDE.Build.Framework.BuildReport.Internals.FollowUps) braucht nur, ob zwei Zeilen in derselben Routine liegen.
+/// Als Anfang einer Routine gilt eine Zeile, die ohne Einrückung mit procedure, function, constructor, destructor,
+/// operator oder class (procedure, function, constructor, destructor, operator) beginnt, wie Delphi sie schreibt und
+/// die IDE formatiert; verschachtelte Routinen sind eingerückt und gehören zur äußeren. Eine Datei liest der Cache
+/// einmal.
 /// </remarks>
 unit Atlas.IDE.Build.Messages.Hosting.RoutineStarts;
 

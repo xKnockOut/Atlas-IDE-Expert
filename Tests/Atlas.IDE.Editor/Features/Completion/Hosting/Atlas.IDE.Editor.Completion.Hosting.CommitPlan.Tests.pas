@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Completion.Hosting.CommitPlan.Tests;
 
-// Übernehmen eines Eintrags (Atlas.IDE.Editor.Completion.Hosting.CommitPlan): eingesetzter Text, Änderungen in Bytes, Schreibmarke,
-// Code-Vorlagen mit weiteren Änderungen, Wächter und Auffüllen.
+// Übernehmen eines Eintrags (Atlas.IDE.Editor.Completion.Hosting.CommitPlan): eingesetzter Text, Änderungen in Bytes,
+// Schreibmarke, Code-Vorlagen mit weiteren Änderungen, Wächter und Auffüllen.
 
 interface
 

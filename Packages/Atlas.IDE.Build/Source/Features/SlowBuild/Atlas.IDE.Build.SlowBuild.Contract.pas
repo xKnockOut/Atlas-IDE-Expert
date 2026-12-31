@@ -2,8 +2,8 @@
 /// Methodenreferenzen.</summary>
 /// <remarks>
 /// Vertrag von „Build-Dauer im Blick behalten“ (#570): was der Ablauf von der IDE braucht, als Methodenreferenzen.
-/// Die Bewertung selbst ist reine Rechnung (Atlas.IDE.Build.Framework.BuildReport.Assessment); der Ablauf verbindet das Urteil des
-/// Meldungsverlaufs (#518) mit den Quelltextänderungen aus den Schnappschüssen (#555) zu einer Meldung
+/// Die Bewertung selbst ist reine Rechnung (Atlas.IDE.Build.Framework.BuildReport.Assessment); der Ablauf verbindet das
+/// Urteil des Meldungsverlaufs (#518) mit den Quelltextänderungen aus den Schnappschüssen (#555) zu einer Meldung
 /// (IAtlasSlowBuildNotes, erfüllt von Atlas.IDE.Build.SlowBuild.Providers.Notes).</remarks>
 unit Atlas.IDE.Build.SlowBuild.Contract;
 

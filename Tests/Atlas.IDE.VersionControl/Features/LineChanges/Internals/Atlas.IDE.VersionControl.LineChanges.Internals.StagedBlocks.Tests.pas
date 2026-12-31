@@ -1,4 +1,5 @@
-﻿/// Tests für die Stelle eines Blocks im Staging-Bereich (#898): Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks.
+﻿/// Tests für die Stelle eines Blocks im Staging-Bereich (#898):
+/// Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks.
 unit Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks.Tests;
 
 interface

@@ -8,8 +8,8 @@
 /// - Arguments setzt die Kommandozeile des Servers zusammen (ein Aufruf je Ziel).
 /// - ParseResult wertet das JSON des Servers aus ({"ok", "summary", "steps": [{project, ok, seconds, messages[],
 ///   output, reason, skipped}]}) und macht daraus die Zeilen der Mehrfach-Builds
-///   (Atlas.IDE.Build.Framework.MatrixRows.Contract): je Projekt und Plattform eine Zeile mit Ergebnis, Dauer, Zahlen und
-///   Meldungen; „skipped“ nennt das Projekt, ohne das dieses nicht gebaut werden kann.
+///   (Atlas.IDE.Build.Framework.MatrixRows.Contract): je Projekt und Plattform eine Zeile mit Ergebnis, Dauer, Zahlen
+///   und Meldungen; „skipped“ nennt das Projekt, ohne das dieses nicht gebaut werden kann.
 /// </remarks>
 unit Atlas.IDE.Build.Twin.Internals.ServerRun;
 

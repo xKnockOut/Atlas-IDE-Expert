@@ -3,9 +3,9 @@
 /// <remarks>
 /// Pfad-Editor für Such- und Bibliothekspfade (#781): was das Fenster (Hosting) von der IDE-Seite braucht. Die Listen
 /// selbst (TAtlasPathSource mit den Ebenen, Zeilen, Zusammenfassung) beschreibt
-/// Atlas.IDE.Build.Framework.Paths.Contract, gerechnet werden sie in Atlas.IDE.Build.PathEditor.Hosting.Editor. Die Listen
-/// liest und schreibt samt Makros der Host-Adapter Atlas.IDE.Build.Adapters.PathEditor (IAtlasPathLists), Ordner prüft
-/// Providers.Folders, die Ebenen rechnet Providers.Levels.</remarks>
+/// Atlas.IDE.Build.Framework.Paths.Contract, gerechnet werden sie in Atlas.IDE.Build.PathEditor.Hosting.Editor. Die
+/// Listen liest und schreibt samt Makros der Host-Adapter Atlas.IDE.Build.Adapters.PathEditor (IAtlasPathLists), Ordner
+/// prüft Providers.Folders, die Ebenen rechnet Providers.Levels.</remarks>
 unit Atlas.IDE.Build.PathEditor.Contract;
 
 interface

@@ -2,9 +2,9 @@
 /// behoben.</summary>
 /// <remarks>
 /// Bericht über Compilermeldungen (#518), Vertrag ohne VCL und Open Tools API: die Datentypen, die der Verlauf der
-/// Builds (Atlas.IDE.Build.Framework.BuildReport.History) liefert und das Fenster „Compilermeldungen“ zeigt. Ein Build eines Ziels,
-/// der Bericht aus dem jüngsten Stand je Ziel gegen den davor: Meldungen mit der Liste ihrer Ziele, gruppiert nach
-/// Unit, Meldungsnummer oder Schweregrad, dazu „neu“ und „behoben“ gegenüber dem vorigen Build.
+/// Builds (Atlas.IDE.Build.Framework.BuildReport.History) liefert und das Fenster „Compilermeldungen“ zeigt. Ein Build
+/// eines Ziels, der Bericht aus dem jüngsten Stand je Ziel gegen den davor: Meldungen mit der Liste ihrer Ziele,
+/// gruppiert nach Unit, Meldungsnummer oder Schweregrad, dazu „neu“ und „behoben“ gegenüber dem vorigen Build.
 /// </remarks>
 unit Atlas.IDE.Build.Framework.BuildReport.Contract;
 
@@ -25,7 +25,8 @@ type
 
   TAtlasSeverities = set of TAtlasCompilerSeverity;
 
-  /// <summary>Urteil über die Dauer eines Builds (#570, Rechnung: Atlas.IDE.Build.Framework.BuildReport.Assessment).</summary>
+  /// <summary>Urteil über die Dauer eines Builds (#570, Rechnung:
+  /// Atlas.IDE.Build.Framework.BuildReport.Assessment).</summary>
   TAtlasSlowBuildVerdict = record
     Slow: Boolean;
     /// <summary>Median der Vergleichsbuilds in ms; 0 ohne Urteil.</summary>

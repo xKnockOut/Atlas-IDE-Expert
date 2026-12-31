@@ -1,8 +1,8 @@
 ﻿/// <summary>Bau-Zwilling: legt vor dem Bau die Kopie des Arbeitsstands an.</summary>
 /// <remarks>
 /// Bau-Zwilling (#2303), Vorbereitung eines Laufs ohne VCL und Open Tools API: findet die Wurzel der Arbeitskopie und
-/// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.IDE.Build.Twin.Internals.CopyFiles) und sagt, welches
-/// Projekt die zweite IDE öffnet.
+/// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.IDE.Build.Twin.Internals.CopyFiles) und sagt,
+/// welches Projekt die zweite IDE öffnet.
 /// - Ohne Versionsverwaltung wird der Ordner des Projekts bzw. der Gruppe kopiert.
 /// - Ein ganz ignorierter Ordner (Ausgaben) bleibt weg. git nennt aber auch einen Ordner, in dem nur einzeln ignorierte
 ///   Dateien liegen (*.res), und dazu seinen Inhalt: Den durchsucht der Abgleich, der Compiler braucht die Dateien.

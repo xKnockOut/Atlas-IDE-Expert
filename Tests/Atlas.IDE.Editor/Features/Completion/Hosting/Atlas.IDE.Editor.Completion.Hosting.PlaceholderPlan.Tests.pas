@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan.Tests;
 
-// Entscheidungen des Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan): Tasten, Cursor nach Angleichungen,
-// Undo-Schritt, Rahmen und Fußzeile.
+// Entscheidungen des Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan): Tasten, Cursor nach
+// Angleichungen, Undo-Schritt, Rahmen und Fußzeile.
 
 interface
 

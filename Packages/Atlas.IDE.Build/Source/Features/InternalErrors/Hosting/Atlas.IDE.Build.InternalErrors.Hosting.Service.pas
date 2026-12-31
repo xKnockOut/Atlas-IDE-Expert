@@ -5,8 +5,9 @@
 /// - Evaluate (über den Hörer auf beendete Compilerläufe): Meldet der Compiler eines Builds des Benutzers einen
 ///   internen Fehler (F2084, „Internal error“, „Out of memory“), öffnet Atlas den Dialog mit den Schritten, die meist
 ///   helfen. Endet ein Lauf nach einem gewählten Schritt ohne Fehler, merkt sich Atlas den Schritt je Projekt und
-///   bietet ihn beim nächsten Mal zuerst an (Atlas.IDE.Build.InternalErrors.Hosting.FixMemory); besteht der Fehler weiter, gilt der
-///   Schritt als gescheitert. Die Hintergrundprüfung und Builds von Assistenten lösen den Dialog nie aus.
+///   bietet ihn beim nächsten Mal zuerst an (Atlas.IDE.Build.InternalErrors.Hosting.FixMemory); besteht der Fehler
+///   weiter, gilt der Schritt als gescheitert. Die Hintergrundprüfung und Builds von Assistenten lösen den Dialog nie
+///   aus.
 /// - Schritte: DCUs der Unit und ihrer abhängigen Units löschen (genau diese) und neu bauen; Projekt bereinigen und
 ///   vollständig neu bauen; IDE neu starten (das Projekt bleibt offen, Ungespeichertes wird vorher gespeichert).
 /// - Execute (Befehl der Palette): der Dialog zum letzten internen Fehler dieser Sitzung.

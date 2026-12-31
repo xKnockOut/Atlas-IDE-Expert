@@ -1,12 +1,12 @@
 ﻿/// <summary>Zustand und Knöpfe der Einrichtung in der IDE: IAtlasSetupEnvironment über Open Tools API und
 /// VCL.</summary>
 /// <remarks>
-/// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.IDE.Base.Framework.Setup.Contract):
-/// Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
-/// Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
-/// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen die Tastenkonflikte und
-/// holen für „Ganze Liste“ den Bericht aller Index-Lücken (#2993), den sie als Markdown-Datei im Temp-Ordner im Editor
-/// öffnen.
+/// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus
+/// Atlas.IDE.Base.Framework.Setup.Contract): Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der
+/// IDE, Plattform und Projekte der Gruppe, Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe
+/// wählen und speichern den Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen
+/// die Tastenkonflikte und holen für „Ganze Liste“ den Bericht aller Index-Lücken (#2993), den sie als Markdown-Datei
+/// im Temp-Ordner im Editor öffnen.
 /// Ein gewählter Pfad, der der mitgelieferte Server ist, wird nicht fest gespeichert: Sonst bliebe das Plugin nach
 /// einem Update am alten Ort, falls er sich ändert (#3164).
 /// Erzeugt nur die Kompositionswurzel; Atlas.IDE.Base.Setup.Hosting.Checklist bekommt es über die

@@ -22,8 +22,8 @@
 ///   sie an ihrer Stelle. Ordner mit einer Variablen vorn bleiben ungenannt, ihren Wert kennt nur der Bau.
 /// - Ausgaben eines Submoduls kommen mit, weil die Versionsverwaltung sie nicht als ignoriert nennt; das kostet nur
 ///   Platz.
-/// - Die Kopie gehört genau einem Lauf: Wer Update aufruft, hält ihre Sperre (Atlas.IDE.Build.Twin.Internals.CopyLock) vom
-///   Abgleich bis zum Ende seines Baus. DeleteOld nimmt sie selbst und lässt eine gesperrte Kopie stehen.
+/// - Die Kopie gehört genau einem Lauf: Wer Update aufruft, hält ihre Sperre (Atlas.IDE.Build.Twin.Internals.CopyLock)
+///   vom Abgleich bis zum Ende seines Baus. DeleteOld nimmt sie selbst und lässt eine gesperrte Kopie stehen.
 /// Nur aus einem Hintergrund-Thread aufrufen: Update liest und schreibt viele Dateien.</remarks>
 unit Atlas.IDE.Build.Twin.Internals.CopyFiles;
 

@@ -6,8 +6,8 @@
 /// Modul aus, im Projekt festlegbar). Enter im Feld öffnet den ersten Treffer, Pfeil runter geht in die Liste,
 /// Escape leert das Feld; Enter oder Doppelklick in der Liste öffnet den gewählten. Strg+F und Strg+E setzen den
 /// Fokus ins Feld (Aktion am Besitzer, damit die Taste im ganzen Rahmen greift).
-/// Die Suche selbst steht in Atlas.IDE.Base.Framework.SettingsTools.Search; Beschriftungen der Elemente (OnLabel), aktuelle Werte
-/// (OnSettings), installierte Module (OnInstalled) und das Öffnen (OnOpen) liefert der Besitzer.
+/// Die Suche selbst steht in Atlas.IDE.Base.Framework.SettingsTools.Search; Beschriftungen der Elemente (OnLabel),
+/// aktuelle Werte (OnSettings), installierte Module (OnInstalled) und das Öffnen (OnOpen) liefert der Besitzer.
 /// Gefunden werden auch die globalen Server-Einstellungen aus „Weitere globale Einstellungen“ (z. B.
 /// smartIndent.afterEnter); ihr Weg nennt Server und Seite des Dialogs, OnOpen öffnet diesen Dialog.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Search;

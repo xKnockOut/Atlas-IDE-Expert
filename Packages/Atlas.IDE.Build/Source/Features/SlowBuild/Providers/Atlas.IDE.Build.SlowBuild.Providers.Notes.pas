@@ -1,12 +1,13 @@
 ﻿/// <summary>Hinweis auf langsame Builds: verbindet das Urteil des Meldungsverlaufs mit den Quelltextänderungen zu einer
 /// Meldung.</summary>
 /// <remarks>
-/// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build (Atlas.IDE.Build.Framework.BuildReport.Assessment)
-/// und meldet einen langsamen (Slow); der Server liefert beim Merken des Stands (#555) die Quelltextänderungen seit
-/// dem vorigen (Delta). Beides kommt in unbestimmter Reihenfolge; der Hinweis erscheint, sobald beides da ist und zum
-/// selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds auseinander), sofort, wenn keine Schnappschüsse
-/// gemerkt werden. Der Text nennt Dauer, Median und was sich seit dem letzten normalen Build geändert hat: geänderte,
-/// neue und entfernte Units oder einen Neubau durch Atlas. Nur im Hauptthread.</remarks>
+/// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build
+/// (Atlas.IDE.Build.Framework.BuildReport.Assessment) und meldet einen langsamen (Slow); der Server liefert beim Merken
+/// des Stands (#555) die Quelltextänderungen seit dem vorigen (Delta). Beides kommt in unbestimmter Reihenfolge; der
+/// Hinweis erscheint, sobald beides da ist und zum selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds
+/// auseinander), sofort, wenn keine Schnappschüsse gemerkt werden. Der Text nennt Dauer, Median und was sich seit dem
+/// letzten normalen Build geändert hat: geänderte, neue und entfernte Units oder einen Neubau durch Atlas. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Build.SlowBuild.Providers.Notes;
 
 interface

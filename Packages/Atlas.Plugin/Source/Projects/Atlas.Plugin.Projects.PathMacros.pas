@@ -291,7 +291,8 @@ begin
   end;
 end;
 
-class function TAtlasPathExpansion.ExpandPath(const APath, ABaseDir: string; const AVariable: TAtlasPathVariable): string;
+class function TAtlasPathExpansion.ExpandPath(const APath, ABaseDir: string;
+  const AVariable: TAtlasPathVariable): string;
 var
   mUnknown: string;
 begin

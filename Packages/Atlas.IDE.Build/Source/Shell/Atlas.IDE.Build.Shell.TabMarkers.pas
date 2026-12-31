@@ -6,7 +6,8 @@
 /// - Steuerelement der Reiter des obersten Editorfensters (Atlas.ToolsApi.Editor.Tabs).
 /// - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte
 ///   Dateien in verschiedenen Ordnern der Reihe nach); gezählt werden ihre Befunde im Problemspeicher von Base
-///   (IAtlasProblemStore, gefunden über die Registry), nach build.tabMarkers (Atlas.IDE.Build.TabMarkers.Hosting.Marks).
+///   (IAtlasProblemStore, gefunden über die Registry), nach build.tabMarkers
+///   (Atlas.IDE.Build.TabMarkers.Hosting.Marks).
 /// - Stand des Problemspeichers (wächst mit jeder Änderung) und Einstellung build.tabMarkers.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.TabMarkers;

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorPlan.Tests;
 
-// Entscheidungen der Vervollständigung im Editor (Atlas.IDE.Editor.Completion.Hosting.EditorPlan): Navigationstasten, Kürzel,
-// Commit-Zeichen, Präfix, Details und Überladungen.
+// Entscheidungen der Vervollständigung im Editor (Atlas.IDE.Editor.Completion.Hosting.EditorPlan): Navigationstasten,
+// Kürzel, Commit-Zeichen, Präfix, Details und Überladungen.
 
 interface
 

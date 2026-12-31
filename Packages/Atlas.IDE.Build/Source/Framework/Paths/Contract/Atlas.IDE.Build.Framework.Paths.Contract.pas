@@ -2,9 +2,9 @@
 /// braucht.</summary>
 /// <remarks>
 /// Vertrag der Pfadlisten (#781): Suchpfad (DCC_UnitSearchPath) und Bibliothekspfad als Listen je Ebene, wie der
-/// Pfad-Editor sie braucht. Atlas.IDE.Build.Framework.Paths.List rechnet mit einzelnen Listen (Zerlegen, Prüfen, Relativ
-/// machen), Atlas.IDE.Build.PathEditor.Hosting.Editor hält die Listen aller Ebenen und rechnet daraus, was das Fenster zeigt;
-/// das Fenster selbst (Atlas.IDE.Build.PathEditor.Hosting) kennt nur diese Typen.
+/// Pfad-Editor sie braucht. Atlas.IDE.Build.Framework.Paths.List rechnet mit einzelnen Listen (Zerlegen, Prüfen,
+/// Relativ machen), Atlas.IDE.Build.PathEditor.Hosting.Editor hält die Listen aller Ebenen und rechnet daraus, was das
+/// Fenster zeigt; das Fenster selbst (Atlas.IDE.Build.PathEditor.Hosting) kennt nur diese Typen.
 /// - Eintrag (TAtlasPathEntry): Text wie gespeichert, aufgelöster Pfad, Zustand des Ordners, Doppelte.
 /// - Quelle (TAtlasPathSource): die Ebenen mit ihren Einträgen; eine Ebene trägt ihre eigene Liste, wie sie
 ///   gespeichert ist (mit dem Verweis auf die Ebene darüber, wenn sie ihn hat).
