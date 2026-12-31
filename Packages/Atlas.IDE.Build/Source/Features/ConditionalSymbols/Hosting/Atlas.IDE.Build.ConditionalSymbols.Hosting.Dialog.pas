@@ -122,7 +122,7 @@ constructor TAtlasConditionalDialog.CreateDialog(AOwner: TComponent; const AProj
 begin
   FReport := AReport;
   FHooks := AHooks;
-  FRows := TAtlasConditionalRows.Build(FReport, False);
+  FRows := FReport.Shown(False);
   inherited CreateDialog(AOwner, TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.Title,
     [ExtractFileName(AProject)]), cDialogWidth);
   BuildControls;
@@ -214,7 +214,7 @@ begin
   end;
   if Length(mSymbol.ProjectColumns) > 0 then
   begin
-    if TAtlasConditionalRows.InAllColumns(FReport, mSymbol) then
+    if FReport.InAllColumns(mSymbol) then
     begin
       mParts := mParts + [TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByOptionsAll)];
     end
@@ -295,7 +295,7 @@ var
   mPlace: TAtlasConditionalPlace;
 begin
   FQuery.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and
-    TAtlasConditionalRows.JumpTarget(mSymbol, mPlace);
+    mSymbol.JumpTarget(mPlace);
   FDefinition.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and (Length(mSymbol.DefinitionPlaces) > 0);
   FRefresh.Enabled := Assigned(FHooks.Reload);
 end;
@@ -303,7 +303,7 @@ end;
 procedure TAtlasConditionalDialog.SetReport(const AReport: TAtlasConditionalReport);
 begin
   FReport := AReport;
-  FRows := TAtlasConditionalRows.Build(FReport, FAll.Checked);
+  FRows := FReport.Shown(FAll.Checked);
   FillRows;
   FNote.ShowNote('', TAtlasSignalKind.Info);
   ShowSummary;
@@ -342,7 +342,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasConditionalRows.JumpTarget(mSymbol, mPlace) then
+  if mSymbol.JumpTarget(mPlace) then
   begin
     Jump([mPlace]);
   end
