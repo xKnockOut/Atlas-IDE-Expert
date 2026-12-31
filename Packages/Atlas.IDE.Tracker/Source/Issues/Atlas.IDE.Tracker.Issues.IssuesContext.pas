@@ -172,14 +172,14 @@ type
     /// <summary>Geltende Wahl: '' = automatisch (auch mit issues.projectPicker aus oder wenn es die Zeile nicht
     /// mehr gibt), "*" = alle (#1928, nur mit issues.allProjects), "+" = alle zusammen (#2645, nur mit
     /// issues.allTogether), sonst „projekt@verbindung“.</summary>
-    function ChosenKey: string;
+    class function ChosenKey: string; static;
     /// <summary>Wahl AKey merken (issues.welcomeProject) und neu zeichnen.</summary>
     procedure Choose(const AKey: string);
     /// <summary>Mehrere Tracker-Projekte gezeigt: „Alle Tracker-Projekte“ (#1928) oder „Alle zusammen“ (#2645).
     /// </summary>
-    function AllMode: Boolean;
+    class function AllMode: Boolean; static;
     /// <summary>„Alle zusammen“ gewählt (#2645).</summary>
-    function TogetherMode: Boolean;
+    class function TogetherMode: Boolean; static;
     /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“; gelten bis zum Ende der IDE.</summary>
     procedure SetTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>Gezeigte Projekte: bei „Alle“ das „Gilt für“ jedes Tracker-Projekts, sonst CurrentProject.
@@ -585,7 +585,7 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesSelection.ChosenKey: string;
+class function TAtlasIdeIssuesSelection.ChosenKey: string;
 var
   mSettings: TAtlasTrackerIssuesValues;
   mChoices: TArray<TAtlasTrackerChoice>;
@@ -617,12 +617,12 @@ begin
   FOwner.Changed;
 end;
 
-function TAtlasIdeIssuesSelection.AllMode: Boolean;
+class function TAtlasIdeIssuesSelection.AllMode: Boolean;
 begin
   Result := TAtlasTrackerProjectPick.CoversAll(ChosenKey);
 end;
 
-function TAtlasIdeIssuesSelection.TogetherMode: Boolean;
+class function TAtlasIdeIssuesSelection.TogetherMode: Boolean;
 begin
   Result := ChosenKey = TAtlasTrackerProjects.cTogetherKey;
 end;
