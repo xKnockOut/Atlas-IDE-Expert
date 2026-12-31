@@ -39,6 +39,9 @@ type
     procedure SwitchSearchesAgain;
     [Test]
     procedure ServerErrorShowsNote;
+    /// <summary>#4572: Ohne Antwort des Servers steht der Grund da, nicht „nichts gefunden“.</summary>
+    [Test]
+    procedure MissingServerShowsReason;
     [Test]
     procedure GroupsListAndActions;
   end;
@@ -237,6 +240,32 @@ begin
     mDialog.RunSearch;
     Assert.AreEqual('Ungültiges Muster: a..b', mDialog.Note.Caption);
     Assert.AreEqual(0, Integer(mDialog.HitList.Items.Count));
+    Assert.IsFalse(mDialog.SetButton.Enabled);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMethodBreakpointsDialogTests.MissingServerShowsReason;
+var
+  mGroup: TAtlasMethodGroup;
+  mDialog: TAtlasMethodBreakpointsDialog;
+begin
+  mGroup := Default(TAtlasMethodGroup);
+  mGroup.Pattern := 'TKunde.*';
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup,
+    function(const AQuery: TAtlasMethodQuery; out AAnswer: TAtlasMethodAnswer; out AError: string): Boolean
+    begin
+      AAnswer := Default(TAtlasMethodAnswer);
+      AError := 'keine Antwort nach 5 s';
+      Result := False;
+    end);
+  try
+    mDialog.HandleNeeded;
+    mDialog.HitList.HandleNeeded;
+    mDialog.RunSearch;
+    Assert.Contains(mDialog.Note.Caption, 'keine Antwort nach 5 s');
+    Assert.AreEqual('Setzen (0)', mDialog.SetButton.Caption);
     Assert.IsFalse(mDialog.SetButton.Enabled);
   finally
     mDialog.Free;
