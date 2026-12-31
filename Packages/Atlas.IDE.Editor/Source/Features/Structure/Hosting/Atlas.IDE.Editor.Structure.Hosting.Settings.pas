@@ -8,18 +8,19 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings;
+  Atlas.Plugin.Settings.ModuleSettings,
+  Atlas.IDE.Editor.Structure.Contract;
 
 type
   /// <summary>Einstellungen: Angeheftete Zeilen und Blocklinien.</summary>
   TAtlasStructureValues = record
     /// <summary>Mitlaufender Kopf (#506, editor.stickyScroll, experimentell).</summary>
     StickyScroll: Boolean;
-    /// <summary>Höchstzahl seiner Zeilen, MinStickyLines bis MaxStickyLines (#506,
+    /// <summary>Höchstzahl seiner Zeilen, cMinStickyLines bis cMaxStickyLines (#506,
     /// editor.stickyScrollMaxLines).</summary>
     StickyScrollMaxLines: Integer;
-    /// <summary>Mindestlänge solcher Blöcke in Zeilen, MinStickyBlockLines bis MaxStickyBlockLines (#1230,
-    /// editor.stickyScrollBlockMinLines).</summary>
+    /// <summary>Mindestlänge solcher Blöcke in Zeilen, cMinStickyBlockLines bis
+    /// cMaxStickyBlockLines (#1230, editor.stickyScrollBlockMinLines).</summary>
     StickyScrollBlockMinLines: Integer;
     /// <summary>Breite der Blocklinien in Pixeln bei 100 % (1–3, #653).</summary>
     PairGuideWidth: Integer;
@@ -32,7 +33,7 @@ type
   public const
     /// <summary>Grenzen für editor.stickyScrollMaxLines (#506).</summary>
     cMinStickyLines = 1;
-    cMaxStickyLines = 10;
+    cMaxStickyLines = TAtlasStickyLimits.cMaxLines;
     /// <summary>Mindestwert für editor.stickyScrollBlockMinLines (#1230).</summary>
     cMinStickyBlockLines = 5;
     /// <summary>Höchstwert für highlight.pairGuideWidth.</summary>

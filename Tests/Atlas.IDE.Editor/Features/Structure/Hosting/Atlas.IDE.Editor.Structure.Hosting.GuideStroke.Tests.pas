@@ -129,6 +129,7 @@ begin
   // Block ab Spalte 1: nicht weiter links als 4 px vor dem Code.
   Assert.AreEqual(47, TAtlasGuideStroke.StrokeX(50, 30, 2, 50, 400, 4));
   Assert.AreEqual(97, TAtlasGuideStroke.StrokeX(100, 9, 1, 50, 400, 4), 'weiter rechts bleibt');
+  Assert.AreEqual(36, TAtlasGuideStroke.StrokeX(38, 9, 1, 40, 500, 4), 'kurz vor dem Code');
   Assert.AreEqual(46, TAtlasGuideStroke.StrokeX(49, 9, 1, 50, 50, 4), 'ohne Code keine Grenze');
 end;
 

@@ -1,11 +1,10 @@
-﻿/// <summary>Entscheidungen des mitlaufenden Kopfs ohne VCL und Open Tools API: Arten, Mauspunkt, Bildlauf und
-/// Klick.</summary>
+﻿/// <summary>Entscheidungen des mitlaufenden Kopfs (#506) ohne VCL und Open Tools API: Arten, Mauspunkt, Bildlauf
+/// und Klick.</summary>
 /// <remarks>
-/// Entscheidungen des mitlaufenden Kopfs (#506) ohne VCL und Open Tools API:
-/// welche Arten nach den Einstellungen eine eigene Kopfzeile bekommen, welche
-/// Anweisungsblöcke der Paaranalyse dazu zählen (#1230), welche Kopfzeile am
-/// Mauspunkt liegt, wann der Kopf nach einem Bildlauf ganz neu zu zeichnen ist,
-/// welcher Klick was auslöst und wohin eine Blocklinie im Kopf rückt.
+/// - Welche Arten nach den Einstellungen eine eigene Kopfzeile bekommen und welche Anweisungsblöcke der Paaranalyse
+///   dazu zählen (#1230).
+/// - Welche Kopfzeile am Mauspunkt liegt und welcher Klick was auslöst.
+/// - Wann der Kopf nach einem Bildlauf ganz neu zu zeichnen ist.
 /// Zeichnen, Zeitgeber und Ereignisse bleiben in Atlas.IDE.Editor.Structure.Hosting.StickyScroll.</remarks>
 unit Atlas.IDE.Editor.Structure.Internals.StickyPlan;
 
@@ -23,10 +22,6 @@ type
   public const
     /// <summary>So lange nach einem Strg+Klick auf den Kopf gilt Gehe zu Definition der IDE als dessen Folge.</summary>
     cCtrlClickMs = 2000;
-    /// <summary>Die Blocklinie steht mindestens so viele Pixel vor der Zelle, sonst ein Drittel der Zellbreite.
-    /// </summary>
-    cGuideMinGap = 2;
-    cGuideGapPart = 3;
   public
     /// <summary>Arten mit eigener Kopfzeile nach den Einstellungen.</summary>
     class function Kinds(const ASettings: TAtlasPluginSettings): TAtlasStickyKinds; static;
@@ -58,9 +53,6 @@ type
     /// <summary>True, wenn ein Strg+Klick auf den Kopf von ACtrlFile (zum Zeitpunkt ACtrlTick in ms) jetzt (ANow)
     /// noch für AFileName gilt.</summary>
     class function CtrlClickFresh(const ACtrlFile, AFileName: string; ACtrlTick, ANow: UInt64): Boolean; static;
-    /// <summary>Spalte der Blocklinie in Pixeln vor der Zelle (ACellLeft, ACellWidth) bei Stiftbreite APenWidth;
-    /// nicht links aus dem Codebereich ACodeLeft..ACodeRight (leer, wenn ACodeRight &lt;= ACodeLeft).</summary>
-    class function GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer; static;
   end;
 
 implementation
@@ -252,18 +244,6 @@ class function TAtlasStickyPlan.CtrlClickFresh(const ACtrlFile, AFileName: strin
 begin
   Result := (ACtrlFile <> '') and TPathKeys.Same(ACtrlFile, AFileName) and (ANow >= ACtrlTick) and
     (ANow - ACtrlTick < cCtrlClickMs);
-end;
-
-class function TAtlasStickyPlan.GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer;
-var
-  mLeftmost: Integer;
-begin
-  Result := ACellLeft - Max(cGuideMinGap, ACellWidth div cGuideGapPart) - (APenWidth - 1) div 2;
-  mLeftmost := ACodeLeft - TAtlasStickyLimits.cGuideMargin + APenWidth div 2;
-  if (ACodeRight > ACodeLeft) and (Result < mLeftmost) then
-  begin
-    Result := mLeftmost;
-  end;
 end;
 
 end.

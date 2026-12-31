@@ -1,11 +1,8 @@
-﻿/// <summary>Vertrag des Features Struktur: Typen des mitlaufenden Kopfs und die Entscheidungen für das
-/// Hosting.</summary>
+﻿/// <summary>Vertrag des Features Struktur: Typen des mitlaufenden Kopfs (#506, Anweisungsblöcke #1230) und die
+/// Entscheidungen für das Hosting.</summary>
 /// <remarks>
-/// Vertrag des Features Struktur (mitlaufender Kopf #506, Anweisungsblöcke #1230, Blocklinien und Paare #514,
-/// #653): Typen des Kopfs und die Entscheidungen als Interface für das Hosting (IAtlasStickyPlan). Die Rechnung steht
-/// in Atlas.IDE.Editor.Structure.Internals.StickyBlocks und .StickyPlan; die Composition des Features reicht sie dem
-/// Hosting.
-/// </remarks>
+/// Die Rechnung steht in Atlas.IDE.Editor.Structure.Internals.StickyBlocks und .StickyPlan; die Composition des
+/// Features reicht sie dem Hosting als IAtlasStickyPlan.</remarks>
 unit Atlas.IDE.Editor.Structure.Contract;
 
 interface
@@ -103,6 +100,8 @@ type
     cOutlineKinds = [TAtlasStickyKind.Types, TAtlasStickyKind.Routines];
     /// <summary>Abstand der Blocklinie links vom Codebereich, wie die Blocklinien des Editors.</summary>
     cGuideMargin = 4;
+    /// <summary>Höchstzahl der Zeilen des Kopfs (editor.stickyScrollMaxLines).</summary>
+    cMaxLines = 10;
   end;
 
   /// <summary>Was am Mauspunkt im Editor liegt: kein Kopf; Kopf mit Quelltext an dieser Stelle; Kopf ohne
@@ -115,6 +114,9 @@ type
   /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag; gilt einmal je Klick.</summary>
   TAtlasStickyCtrlClick = reference to function(const AFileName: string): Boolean;
 
+  /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
+  TAtlasStickyJump = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
+
   /// <summary>Was der CodeInsight-Manager (IAtlasStickyHeader) vom Kopf braucht; die Composition des Features füllt
   /// es aus dem Hosting.</summary>
   TAtlasStickyHeaderSource = record
@@ -122,7 +124,7 @@ type
     TakeCtrlClick: TAtlasStickyCtrlClick;
   end;
 
-  /// <summary>Entscheidungen des mitlaufenden Kopfs ohne VCL und Open Tools API (siehe TAtlasStickyScroll und
+  /// <summary>Entscheidungen des mitlaufenden Kopfs ohne VCL und Open Tools API (TAtlasStickyScroll und
   /// TAtlasStickyPlan).</summary>
   IAtlasStickyPlan = interface
     ['{99307DA3-D1BD-4363-9BFE-006F328369B7}']
@@ -166,9 +168,6 @@ type
     /// <summary>True, wenn ein Strg+Klick auf den Kopf von ACtrlFile (zum Zeitpunkt ACtrlTick in ms) jetzt (ANow)
     /// noch für AFileName gilt.</summary>
     function CtrlClickFresh(const ACtrlFile, AFileName: string; ACtrlTick, ANow: UInt64): Boolean;
-    /// <summary>Spalte der Blocklinie in Pixeln vor der Zelle bei Stiftbreite APenWidth, nicht links aus dem
-    /// Codebereich ACodeLeft..ACodeRight.</summary>
-    function GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer;
   end;
 
 implementation

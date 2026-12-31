@@ -38,8 +38,6 @@ type
     procedure ClickNeedsLeftButtonWithoutShiftAlt;
     [Test]
     procedure CtrlClickFreshForSameFileWithinWindow;
-    [Test]
-    procedure GuideXStaysInCodeArea;
   end;
 
 implementation
@@ -220,18 +218,6 @@ begin
   Assert.IsFalse(TAtlasStickyPlan.CtrlClickFresh('C:\A.pas', 'C:\A.pas', 1000, 3000));
   Assert.IsFalse(TAtlasStickyPlan.CtrlClickFresh('C:\A.pas', 'C:\B.pas', 1000, 1001));
   Assert.IsFalse(TAtlasStickyPlan.CtrlClickFresh('', '', 1000, 1001));
-end;
-
-procedure TAtlasStickyPlanTests.GuideXStaysInCodeArea;
-begin
-  // Zelle ab 100, 9 Pixel breit, Stift 1: drei Pixel davor.
-  Assert.AreEqual(97, TAtlasStickyPlan.GuideX(100, 9, 1, 40, 500));
-  // Mindestens zwei Pixel Abstand; breiter Stift rückt um die halbe Breite nach links.
-  Assert.AreEqual(97, TAtlasStickyPlan.GuideX(100, 3, 3, 40, 500));
-  // Nicht weiter links als kurz vor dem Codebereich.
-  Assert.AreEqual(36, TAtlasStickyPlan.GuideX(38, 9, 1, 40, 500));
-  // Ohne Codebereich keine Grenze.
-  Assert.AreEqual(35, TAtlasStickyPlan.GuideX(38, 9, 1, 40, 40));
 end;
 
 initialization

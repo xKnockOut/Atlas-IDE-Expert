@@ -1,10 +1,8 @@
-﻿/// <summary>Setzt das Feature Struktur zusammen: mitlaufender Kopf, Paarfarben und Blocklinien.</summary>
+﻿/// <summary>Setzt das Feature Struktur zusammen: mitlaufender Kopf (#506), Paarfarben und Blocklinien (#514).</summary>
 /// <remarks>
-/// Setzt das Feature Struktur zusammen: Die Rechnung des mitlaufenden Kopfs (Providers) geht ins Hosting
-/// (TAtlasIdeStickyScroll); HeaderSource reicht den Kopf dem Adapter IAtlasStickyHeader des Moduls für den
-/// CodeInsight-Manager (#2935), damit Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight
-/// fragen. Die Paarfarben und Blocklinien
-/// im Editor (#514) startet und stoppt die Feature-Tabelle des Moduls. Nur im Hauptthread.</remarks>
+/// HeaderSource reicht den Kopf dem Adapter IAtlasStickyHeader des Moduls für den CodeInsight-Manager (#2935), damit
+/// Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight fragen. Paarfarben und Blocklinien
+/// startet und stoppt die Feature-Tabelle des Moduls. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Structure.Composition;
 
 interface
@@ -12,15 +10,13 @@ interface
 uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Editor.Structure.Contract;
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.Hosting.Pairs;
 
 type
-  /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
-  TAtlasStructureJump = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
-
   TAtlasStructureComposition = record
   private class var
-    FPairs: TObject;
+    FPairs: TAtlasEditorPairs;
   public
     /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren); AElements kennt die
     /// ausgeblendeten Elemente.</summary>
@@ -32,7 +28,7 @@ type
     /// <summary>Thema der IDE geändert: Kopf neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Sprung für Strg+Klick auf einen Bezeichner im Kopf; nil meldet ab.</summary>
-    class procedure SetDefinitionJump(const AJump: TAtlasStructureJump); static;
+    class procedure SetDefinitionJump(const AJump: TAtlasStickyJump); static;
     /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls).</summary>
     class function HeaderSource: TAtlasStickyHeaderSource; static;
     /// <summary>Paarfarben und Blocklinien im Editor (#514); AElements: gezeichnete Elemente, AProblems: Befunde.
@@ -50,8 +46,7 @@ uses
   System.SysUtils,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Structure.Providers.Plan,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
-  Atlas.IDE.Editor.Structure.Hosting.Pairs;
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 { TAtlasStructureComposition }
 
@@ -78,20 +73,9 @@ begin
   TAtlasIdeStickyScroll.ThemeChanged;
 end;
 
-class procedure TAtlasStructureComposition.SetDefinitionJump(const AJump: TAtlasStructureJump);
-var
-  mJump: TAtlasStickyJump;
+class procedure TAtlasStructureComposition.SetDefinitionJump(const AJump: TAtlasStickyJump);
 begin
-  mJump := nil;
-  if Assigned(AJump) then
-  begin
-    mJump :=
-      procedure(const AFileName: string; ALine, ACharacter: Integer)
-      begin
-        AJump(AFileName, ALine, ACharacter);
-      end;
-  end;
-  TAtlasIdeStickyScroll.SetDefinitionJump(mJump);
+  TAtlasIdeStickyScroll.SetDefinitionJump(AJump);
 end;
 
 class function TAtlasStructureComposition.HeaderSource: TAtlasStickyHeaderSource;
