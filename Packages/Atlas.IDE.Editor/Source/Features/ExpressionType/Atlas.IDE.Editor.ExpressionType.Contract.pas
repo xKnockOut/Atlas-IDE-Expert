@@ -1,10 +1,9 @@
 ﻿/// <summary>Vertrag von „Typ des markierten Ausdrucks“: Antwort, Zeilen und Texte des Tooltips, gezeigter Stand,
 /// Rechnungen.</summary>
 /// <remarks>
-/// Vertrag von „Typ des markierten Ausdrucks“ (#689): Daten der Antwort, Zeilen und Texte des Tooltips, gezeigter
-/// Stand und die Rechnungen, die der Editorteil (Atlas.IDE.Editor.ExpressionType.Hosting.Command) braucht.
 /// Gerechnet wird in Atlas.IDE.Editor.ExpressionType.Internals.Answer; Atlas.IDE.Editor.ExpressionType.Providers.Answer
-/// stellt das als IAtlasExpressionTypeAnswers bereit.</remarks>
+/// stellt das als IAtlasExpressionTypeAnswers dem Editorteil (Atlas.IDE.Editor.ExpressionType.Hosting.Command) bereit
+/// (#689).</remarks>
 unit Atlas.IDE.Editor.ExpressionType.Contract;
 
 interface
@@ -80,8 +79,8 @@ type
     function Clickable: Boolean;
   end;
 
-  /// <summary>Texte des Tooltips; die UI füllt sie aus Atlas.Plugin.Localization.Strings. Format-Texte mit %s.
-  /// </summary>
+  /// <summary>Texte des Tooltips; der Tooltip füllt sie aus Atlas.IDE.Editor.ExpressionType.Hosting.Texts.
+  /// Format-Texte mit %s.</summary>
   TAtlasExpressionTypeTexts = record
     /// <summary>„= %s“.</summary>
     Value: string;

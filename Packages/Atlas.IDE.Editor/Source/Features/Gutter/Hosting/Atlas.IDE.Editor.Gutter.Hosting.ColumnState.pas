@@ -1,10 +1,8 @@
 ﻿/// <summary>Stand der Atlas-Spalte: oberer Editor, Überschreibungen vom Server, Glühbirne der Cursorzeile,
 /// Probleme.</summary>
 /// <remarks>
-/// Stand der Atlas-Spalte (#768): oberer Editor und Tipp-Pause, die
-/// Überschreibungen vom Server (atlas.server.overrideMarks, je Datei und
-/// Textstand gemerkt), die Glühbirne der Cursorzeile und die Probleme der
-/// Datei. Fragt den Server nur, wenn er ohnehin läuft, und nach einer
+/// Überschreibungen (atlas.server.overrideMarks) merkt sie je Datei und
+/// Textstand (#768). Fragt den Server nur, wenn er ohnehin läuft, und nach einer
 /// Tipp-Pause; ist er beschäftigt oder weg, erst nach RetryMs wieder, nach
 /// jedem weiteren Fehlschlag doppelt so lange (höchstens MaxRetryMs). Die
 /// Glühbirne derselben Zeile fragt sie nach ActionTries Fehlschlägen erst

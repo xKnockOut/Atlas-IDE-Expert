@@ -121,11 +121,10 @@ type
     /// <summary>„: Typ“, lange Typen gekürzt.</summary>
     class function TypeLabelOf(const ATypeName: string): string; static;
     /// <summary>Blockende-Beschriftung der Zeile: AText ist der Text der Marke ohne "//" (Anker), ALabel die
-    /// gezeigte Beschriftung („// TKunde.Speichern“); False ohne.</summary>
-    function EndLabelOn(const AFileName: string; ALine: Integer; out AText, ALabel: string): Boolean; overload;
-    /// <summary>Wie oben, dazu die ganze Marke mit Blockanfang (#620).</summary>
+    /// gezeigte Beschriftung („// TKunde.Speichern“), AHint die ganze Marke mit Blockanfang (#620); False ohne.
+    /// </summary>
     function EndLabelOn(const AFileName: string; ALine: Integer; out AText, ALabel: string;
-      out AHint: TAtlasInlayHint): Boolean; overload;
+      out AHint: TAtlasInlayHint): Boolean;
     /// <summary>Zeile im Speicher, zum Vergleich mit dem Editor.</summary>
     function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
     /// <summary>Vergisst alle Dateien und Marken.</summary>
@@ -678,13 +677,6 @@ begin
   begin
     Result := Copy(Result, 1, cMaxTypeLength + 1) + '…';
   end;
-end;
-
-function TAtlasInlayHintStore.EndLabelOn(const AFileName: string; ALine: Integer; out AText, ALabel: string): Boolean;
-var
-  mHint: TAtlasInlayHint;
-begin
-  Result := EndLabelOn(AFileName, ALine, AText, ALabel, mHint);
 end;
 
 function TAtlasInlayHintStore.EndLabelOn(const AFileName: string; ALine: Integer; out AText, ALabel: string;

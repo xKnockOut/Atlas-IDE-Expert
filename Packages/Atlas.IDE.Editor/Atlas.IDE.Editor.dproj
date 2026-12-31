@@ -109,6 +109,7 @@
         <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Internals\Atlas.IDE.Editor.InlayHints.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Atlas.IDE.Editor.InlayHints.Contract.pas"/>
+        <DCCReference Include="Source\Features\InlayHints\Hosting\Atlas.IDE.Editor.InlayHints.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Panel.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.LearnedUsage.pas"/>
@@ -494,7 +495,7 @@
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.EditorContent.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight.pas"/>
-        <DCCReference Include="Source\Features\InlayHints\Atlas.IDE.Editor.InlayHints.Hosting.Editor.pas"/>
+        <DCCReference Include="Source\Features\InlayHints\Hosting\Atlas.IDE.Editor.InlayHints.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatMarks.pas"/>
         <DCCReference Include="Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Service.pas"/>

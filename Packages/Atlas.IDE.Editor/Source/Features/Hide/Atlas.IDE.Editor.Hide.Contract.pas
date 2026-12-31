@@ -1,8 +1,7 @@
 ﻿/// <summary>Vertrag des Features Ausblenden: Einträge der Teamdatei .atlas und Befehle für Menü und Tasten.</summary>
 /// <remarks>
-/// Vertrag des Features Ausblenden (#628): Einträge der Teamdatei .atlas als Interface für das Hosting
-/// (IAtlasHideTeamFile, Rechnung in Atlas.IDE.Editor.Hide.Internals.TeamFile) und die Befehle als Methodenreferenzen
-/// für Menü, Tasten und den Vertrag IAtlasElementHiding (TAtlasHideActions).</remarks>
+/// Zum Feature siehe #628. IAtlasHideTeamFile rechnet in Atlas.IDE.Editor.Hide.Internals.TeamFile; TAtlasHideActions
+/// trägt die Befehle für Menü, Tasten und den Vertrag IAtlasElementHiding als Methodenreferenzen.</remarks>
 unit Atlas.IDE.Editor.Hide.Contract;
 
 interface

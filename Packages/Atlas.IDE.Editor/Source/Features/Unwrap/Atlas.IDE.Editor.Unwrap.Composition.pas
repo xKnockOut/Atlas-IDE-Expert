@@ -1,9 +1,7 @@
 ﻿/// <summary>Setzt die Befehle des Features „Umschließung entfernen“ zusammen und meldet das Hosting an und
 /// ab.</summary>
-/// <remarks>
-/// Setzt die Befehle des Features „Umschließung entfernen“ (#657) aus dem Hosting zusammen (TAtlasUnwrapActions);
-/// Install meldet das Hosting mit Sitzung, Meldungsansicht und Code-Änderungen aus der Shell an, Uninstall meldet es
-/// ab. Die Befehle setzt die Shell.</remarks>
+/// <remarks>Install nimmt Sitzung, Meldungsansicht und Code-Änderungen aus der Shell; die Shell setzt auch die Befehle
+/// (#657).</remarks>
 unit Atlas.IDE.Editor.Unwrap.Composition;
 
 interface
