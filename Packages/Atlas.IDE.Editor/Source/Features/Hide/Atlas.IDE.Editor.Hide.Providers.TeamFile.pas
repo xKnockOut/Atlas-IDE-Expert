@@ -1,14 +1,13 @@
-﻿/// <summary>IAtlasHideTeamFile über die Rechnung in Atlas.IDE.Editor.Hide.TeamFile.</summary>
+﻿/// <summary>IAtlasHideTeamFile über die Rechnung in Atlas.IDE.Editor.Hide.Internals.TeamFile.</summary>
 /// <remarks>
-/// IAtlasHideTeamFile über Atlas.IDE.Editor.Hide.TeamFile; die Composition des Features reicht die Instanz dem
-/// Hosting.</remarks>
+/// IAtlasHideTeamFile über Atlas.IDE.Editor.Hide.Internals.TeamFile; die Composition des Features reicht die Instanz
+/// dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Hide.Providers.TeamFile;
 
 interface
 
 uses
-  Atlas.IDE.Editor.Hide.Contract,
-  Atlas.IDE.Editor.Hide.TeamFile;
+  Atlas.IDE.Editor.Hide.Contract;
 
 type
   TAtlasHideTeamFileProvider = class(TInterfacedObject, IAtlasHideTeamFile)
@@ -29,7 +28,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.HiddenPlaces;
+  Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.IDE.Editor.Hide.Internals.TeamFile;
 
 { TAtlasHideTeamFileProvider }
 

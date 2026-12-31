@@ -69,7 +69,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Editor.Completion.Composite,
+  Atlas.IDE.Editor.Completion.Providers.Composite,
   Atlas.Tests.FixedCompletion,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Lsp.Session,

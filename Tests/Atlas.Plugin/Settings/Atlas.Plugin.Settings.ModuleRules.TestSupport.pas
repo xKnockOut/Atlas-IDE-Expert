@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
-  Atlas.IDE.Editor.Typing.Settings,
+  Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Search.Find.Hosting.Settings,

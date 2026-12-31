@@ -30,8 +30,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Completion.Composite,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Composite,
+  Atlas.IDE.Editor.Completion.Providers.Placeholders,
   Atlas.IDE.Editor.Completion.Providers.Controller;
 
 class procedure TAtlasCompletionParts.AddTo(var ASources: TAtlasCompletionSources);

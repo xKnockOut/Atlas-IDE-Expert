@@ -29,7 +29,7 @@ uses
   System.JSON,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Placeholders,
   Atlas.IDE.Editor.Refactoring.Internals.ServerPlaceholders;
 
 const

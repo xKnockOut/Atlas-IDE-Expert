@@ -3,7 +3,7 @@
 /// <remarks>
 /// Platzhalter-Modus im Editor nach dem Einsetzen einer Code-Vorlage (#51).
 /// Die IDE kennt keine LSP-Snippets; Atlas führt die Platzhalter selbst
-/// (Modell: Atlas.IDE.Editor.Completion.Placeholders).
+/// (Modell: Atlas.IDE.Editor.Completion.Providers.Placeholders).
 ///   - Der aktuelle Platzhalter ist markiert, Tippen ersetzt die Vorgabe.
 ///   - Tab springt weiter, Umschalt+Tab zurück, nach dem letzten an die
 ///     Endposition ($0). Enter beendet und springt an die Endposition, Esc

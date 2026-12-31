@@ -133,7 +133,6 @@
         "Atlas.IDE.BuildPipeline.Shell.* -> Atlas.IDE.BuildPipeline.*",
         "Atlas.IDE.Debugger.Shell.* -> Atlas.IDE.Debugger.*",
         "Atlas.IDE.Designer.Shell.* -> Atlas.IDE.Designer.*",
-        "Atlas.IDE.Editor.Shell.* -> Atlas.IDE.Editor.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Atlas.IDE.Search.Shell.* -> Atlas.IDE.Search.*",
         "Atlas.IDE.Tests.Shell.* -> Atlas.IDE.Tests.*",

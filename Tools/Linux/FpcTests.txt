@@ -231,7 +231,7 @@ Atlas.IDE.Designer.Forms.Internals.Scale.Tests
 Atlas.IDE.Designer.Forms.Internals.Similar.Tests
 Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
-Atlas.IDE.Editor.Format.Log.Tests
+Atlas.IDE.Editor.Core.FormatLog.Tests
 Atlas.IDE.Editor.Hover.Internals.Declaration.Tests
 Atlas.IDE.Editor.Hover.Hosting.Items.Tests
 Atlas.IDE.Editor.Hover.Tests
@@ -241,7 +241,7 @@ Atlas.IDE.Editor.Outline.Hosting.Settings.Tests
 Atlas.IDE.Editor.Outline.Hosting.Texts.Tests
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
-Atlas.IDE.Editor.Selection.JumpToMatch.Tests
+Atlas.IDE.Editor.Core.JumpToMatch.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests
 Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.Tests
@@ -251,8 +251,8 @@ Atlas.IDE.Editor.Typing.Hosting.Settings.Tests
 Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions.Tests
 Atlas.IDE.Editor.Typing.Internals.NewLine.Tests
 Atlas.IDE.Editor.Typing.Internals.PatternContinuation.Tests
-Atlas.IDE.Editor.Typing.Settings.Tests
-Atlas.IDE.Editor.Typing.SmartIndent.Tests
+Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings.Tests
+Atlas.IDE.Editor.Typing.Internals.SmartIndent.Tests
 Atlas.IDE.Editor.Typing.Internals.StatementCompletion.Tests
 Atlas.IDE.Editor.Structure.Internals.Settings.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyBlocks.Tests
@@ -2039,7 +2039,7 @@ Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyPlan.Tests
-Atlas.IDE.Editor.Folds.Blocks.Tests
+Atlas.IDE.Editor.Core.BlockFolds.Tests
 Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Problems.TypingHold.Tests
@@ -2137,11 +2137,11 @@ Atlas.IDE.Editor.Wheel.Internals.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Internals.Steps.Tests
 Atlas.IDE.Editor.Templates.Internals.Expressions.Tests
 Atlas.IDE.Editor.Templates.Hosting.Settings.Tests
-Atlas.IDE.Editor.Typing.IndentUndo.Tests
+Atlas.IDE.Editor.Typing.Providers.IndentUndo.Tests
 Atlas.IDE.Editor.Typing.Internals.PasteAs.Tests
 Atlas.IDE.Editor.Unwrap.Internals.Answer.Tests
 Atlas.IDE.Editor.Typing.Internals.SmartPaste.Tests
-Atlas.IDE.Editor.Typing.Texts.Tests
+Atlas.IDE.Editor.Shell.Texts.Typing.Tests
 Atlas.Plugin.Editor.LineItems.Tests
 Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.LongBuild.Tests
@@ -2415,7 +2415,7 @@ Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests
 Atlas.IDE.Editor.TestUnitLens.Hosting.Settings.Tests
 Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
 Atlas.IDE.Editor.Folds.Hosting.Settings.Tests
-Atlas.IDE.Editor.Folds.Texts.Tests
+Atlas.IDE.Editor.Shell.Texts.Folds.Tests
 Atlas.IDE.Editor.Folds.Internals.Regions.Tests
 Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Settings.Tests
@@ -3021,8 +3021,9 @@ Atlas.IDE.Editor.Refactoring.Internals.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.Internals.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.Tests
-Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
+Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ServerPlaceholders.Tests
+Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.IDE.Rules.Patterns.Apply.Tests

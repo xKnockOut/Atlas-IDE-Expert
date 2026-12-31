@@ -29,10 +29,9 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Editor.Shell.Commands.Editor,
-  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
-  Atlas.IDE.Editor.Folds.Texts,
+  Atlas.IDE.Editor.Shell.Texts.Folds,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.Plugin.Editor.Settings;
 
@@ -74,7 +73,7 @@ begin
     TAtlasEditorMenuCommand.Generate: TAtlasEditorMenuState.ShowGenerate;
     TAtlasEditorMenuCommand.Format: TAtlasIdeEditorCommands.FormatCode;
     TAtlasEditorMenuCommand.MethodOrder:
-      TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasIdeMethodPlacement.Run);
+      TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasEditorFeatureActions.ArrangeMethods);
     TAtlasEditorMenuCommand.CollapseRegions .. TAtlasEditorMenuCommand.UnfoldBlocks:
       TAtlasGuard.Run(TAtlasFeature.RegionFolds,
         procedure
@@ -150,7 +149,7 @@ end;
 class function TAtlasEditorMenuActions.Shown(ACommand: TAtlasEditorMenuCommand): Boolean;
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.MethodOrder: Result := TAtlasIdeMethodPlacement.Enabled;
+    TAtlasEditorMenuCommand.MethodOrder: Result := TAtlasEditorFeatureActions.MethodPlacementEnabled;
     TAtlasEditorMenuCommand.CollapseRegions, TAtlasEditorMenuCommand.ExpandRegions:
       Result := TAtlasEditorFeatureActions.Folds.IsEnabled;
     TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks: Result := TAtlasIdeBlockFolds.Enabled;

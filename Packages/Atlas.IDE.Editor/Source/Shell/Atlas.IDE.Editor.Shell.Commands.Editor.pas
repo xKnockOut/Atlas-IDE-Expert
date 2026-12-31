@@ -100,7 +100,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.EditorMenu;
 
@@ -210,11 +209,7 @@ begin
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Dismiss);
     end);
   // Methodenreihenfolge (#660): Neue Rümpfe zählen gegen den Stand der neuen Ansicht.
-  TAtlasGuard.Run(TAtlasFeature.MethodPlacement,
-    procedure
-    begin
-      TAtlasIdeMethodPlacement.Dismiss;
-    end);
+  TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasEditorFeatureActions.MethodPlacementViewActivated);
   // Regionen beim Öffnen (#1814): eine frisch geöffnete Datei bei ihrer ersten Anzeige falten.
   TAtlasGuard.Run(TAtlasFeature.RegionFolds, TAtlasEditorFeatureActions.FoldsViewActivated);
 end;
@@ -279,11 +274,7 @@ begin
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Modified);
     end);
   // Methodenreihenfolge (#660): nach der Ruhezeit auf neue Rümpfe sehen.
-  TAtlasGuard.Run(TAtlasFeature.MethodPlacement,
-    procedure
-    begin
-      TAtlasIdeMethodPlacement.EditorModified;
-    end);
+  TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasEditorFeatureActions.MethodPlacementModified);
 end;
 
 procedure TEditorNotifier.DockFormVisibleChanged(const EditWindow: INTAEditWindow; DockForm: TDockableForm);

@@ -18,50 +18,21 @@ procedure RunOutlineRefactoring(const ACommand, AArgumentsJson: string; const AN
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.IDE.Editor.Refactoring.MoveMemberAction,
-  Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction,
-  Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction,
-  Atlas.IDE.Editor.Refactoring.SafeDeleteAction,
-  Atlas.IDE.Editor.Refactoring.ReorderMemberAction;
+  Atlas.IDE.Editor.Refactoring.Contract.Commands,
+  Atlas.IDE.Editor.Refactoring.Providers.Commands;
 
 procedure RunOutlineRefactoring(const ACommand, AArgumentsJson: string; const ANames: TArray<string>);
 var
-  mSession: TLspSession;
-  mPolicy: TAtlasUnopenedPolicy;
-  mMessage: TProc<string>;
+  mHost: TAtlasRefactoringCommandsHost;
+  mCommands: IAtlasRefactoringCommands;
 begin
-  mSession := TAtlasIdeHost.ActiveSession;
-  mPolicy := TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits);
-  mMessage := TAtlasIdeMessages.Sink();
-  if ACommand = TAtlasIdeMoveMember.cClientCommand then
-  begin
-    TAtlasIdeMoveMember.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, mMessage);
-  end
-  else if ACommand = TAtlasIdeExtractInterface.cClientCommand then
-  begin
-    TAtlasIdeExtractInterface.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, mMessage);
-  end
-  else if ACommand = TAtlasIdeExtractSuperclass.cClientCommand then
-  begin
-    TAtlasIdeExtractSuperclass.ExecuteWith(mSession, AArgumentsJson, ANames, mPolicy, mMessage);
-  end
-  else if ACommand = TAtlasIdeSafeDelete.cClientCommand then
-  begin
-    // Die Argumente tragen schon alle gewählten Mitglieder.
-    TAtlasIdeSafeDelete.Execute(mSession, AArgumentsJson, mPolicy, mMessage);
-  end
-  else if ACommand = TAtlasIdeReorderMember.cCommand then
-  begin
-    TAtlasIdeReorderMember.Execute(mSession, AArgumentsJson, TAtlasSettings.Current.MethodPlacement, mPolicy,
-      mMessage);
-  end;
+  mHost := Default(TAtlasRefactoringCommandsHost);
+  mHost.Session := TAtlasIdeHost.ActiveSession;
+  mHost.Say := TAtlasIdeMessages.Sink();
+  mCommands := TAtlasRefactoringCommands.Create(mHost);
+  mCommands.RunSelected(ACommand, AArgumentsJson, ANames);
 end;
 
 end.

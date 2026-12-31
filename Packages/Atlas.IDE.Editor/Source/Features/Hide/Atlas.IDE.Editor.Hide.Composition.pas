@@ -10,8 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Editor.Hide.Contract,
-  Atlas.IDE.Editor.Hide.TeamFile;
+  Atlas.IDE.Editor.Hide.Contract;
 
 type
   TAtlasHideComposition = record

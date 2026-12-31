@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag des Features Ausblenden: Einträge der Teamdatei .atlas und Befehle für Menü und Tasten.</summary>
 /// <remarks>
 /// Vertrag des Features Ausblenden (#628): Einträge der Teamdatei .atlas als Interface für das Hosting
-/// (IAtlasHideTeamFile, Rechnung in Atlas.IDE.Editor.Hide.TeamFile) und die Befehle als Methodenreferenzen für
-/// Menü, Tasten und den Vertrag IAtlasElementHiding (TAtlasHideActions).</remarks>
+/// (IAtlasHideTeamFile, Rechnung in Atlas.IDE.Editor.Hide.Internals.TeamFile) und die Befehle als Methodenreferenzen
+/// für Menü, Tasten und den Vertrag IAtlasElementHiding (TAtlasHideActions).</remarks>
 unit Atlas.IDE.Editor.Hide.Contract;
 
 interface
@@ -31,6 +31,17 @@ type
       out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
     /// <summary>Nimmt die Stelle aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
     function Remove(const AFileName, ASetting, APlaceFile, AAnchor: string): Boolean;
+  end;
+
+  /// <summary>Teamdatei des aktiven Projekts; setzt die Shell ein.</summary>
+  TAtlasHideProjectFile = record
+    /// <summary>Pfad der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); ohne Projekt leer.
+    /// </summary>
+    TargetFile: TFunc<string>;
+    /// <summary>Ordner der geladenen .atlas, ohne geladene Datei leer.</summary>
+    LoadedFolder: TFunc<string>;
+    /// <summary>Teamdatei neu lesen.</summary>
+    Refresh: TProc;
   end;
 
   /// <summary>Befehle des Features; leer (Default), solange das Feature nicht läuft.</summary>

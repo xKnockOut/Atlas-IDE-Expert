@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Editor.Typing.Internals.GhostKeys,
   Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
-  Atlas.IDE.Editor.Typing.SmartIndent;
+  Atlas.IDE.Editor.Typing.Internals.SmartIndent;
 
 type
   /// <summary>Schattentext als Vertrag; hält den Stand des Records.</summary>

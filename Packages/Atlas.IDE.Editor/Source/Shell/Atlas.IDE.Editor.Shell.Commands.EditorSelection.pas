@@ -58,12 +58,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Selection.Steps,
+  Atlas.IDE.Editor.Core.SelectionSteps,
   Atlas.Text.PascalScan.MethodToggle,
-  Atlas.IDE.Editor.Selection.JumpToMatch,
+  Atlas.IDE.Editor.Core.JumpToMatch,
   Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.IDE.Editor.Refactoring.SafeDelete,
-  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.InlineHints,
@@ -73,7 +71,6 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.Refactoring.SafeDeleteAction,
   Atlas.IDE.Editor.Shell.Texts;
 
 /// <summary>Symbole der bedingten Übersetzung des aktiven Projekts (Plattform und DCC_Define), damit der
@@ -249,13 +246,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeSafeDelete.Execute(Session, TAtlasSafeDelete.Arguments(TLspSession.PathToUri(mFileName),
-    mSelection.StartPos.Line, mSelection.StartPos.Character),
-    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
-    procedure(AText: string)
-    begin
-      Say(AText);
-    end);
+  Refactorings.SafeDeleteAt(mFileName, mSelection.StartPos.Line, mSelection.StartPos.Character);
 end;
 
 class function TAtlasEditorSelectionCommands.TryToggleMethod: Boolean;

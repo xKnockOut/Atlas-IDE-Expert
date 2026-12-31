@@ -24,10 +24,19 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Refactoring.Services,
+  Atlas.IDE.Editor.Refactoring.Providers.Services,
   Atlas.IDE.Editor.Refactoring.Hosting.Dialogs,
   Atlas.IDE.Editor.Refactoring.Hosting.Projects,
   Atlas.IDE.Editor.Refactoring.Hosting.Editor;
+
+/// <summary>AServices an die Abläufe geben; Default leert sie.</summary>
+procedure UseServices(const AServices: TAtlasRefactoringServices);
+var
+  mAccess: IAtlasRefactoringServiceAccess;
+begin
+  mAccess := TAtlasRefactoringServiceAccess.Create;
+  mAccess.Use(AServices);
+end;
 
 { TAtlasRefactoringComposition }
 
@@ -49,12 +58,12 @@ begin
     begin
       TAtlasRefactoringEditorHost.ShowMessages;
     end;
-  TAtlasRefactoringHost.Use(mServices);
+  UseServices(mServices);
 end;
 
 class procedure TAtlasRefactoringComposition.Stop;
 begin
-  TAtlasRefactoringHost.Use(Default(TAtlasRefactoringServices));
+  UseServices(Default(TAtlasRefactoringServices));
 end;
 
 end.

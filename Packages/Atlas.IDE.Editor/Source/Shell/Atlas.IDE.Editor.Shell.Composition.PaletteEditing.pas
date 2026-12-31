@@ -19,8 +19,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.Typing.Texts,
+  Atlas.IDE.Editor.Shell.Texts.Folds,
+  Atlas.IDE.Editor.Shell.Texts.Typing,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
@@ -34,7 +34,6 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.NewLine,
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
-  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
@@ -187,12 +186,12 @@ end;
 
 function MethodOrderVisible: Boolean;
 begin
-  Result := TAtlasIdeMethodPlacement.Enabled;
+  Result := TAtlasEditorFeatureActions.MethodPlacementEnabled;
 end;
 
 procedure ArrangeMethods;
 begin
-  TAtlasIdeMethodPlacement.Run;
+  TAtlasEditorFeatureActions.ArrangeMethods;
 end;
 
 function SafeDeleteVisible: Boolean;

@@ -2,7 +2,7 @@
 /// zuklappen.</summary>
 /// <remarks>
 /// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), IDE-Teil. Was
-/// gefaltet wird und wo die Marken stehen, rechnet Atlas.IDE.Editor.Folds.Blocks;
+/// gefaltet wird und wo die Marken stehen, rechnet Atlas.IDE.Editor.Core.BlockFolds;
 /// die Blöcke liefert der Server (atlas/blockFolds).
 /// - „Block einklappen“: innerster Block ab editor.blockFolds.minLines Zeilen um
 ///   die Schreibmarke. „Große Blöcke einklappen“: alle äußeren solchen Blöcke der
@@ -24,7 +24,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.Lines,
-  Atlas.IDE.Editor.Folds.Blocks,
+  Atlas.IDE.Editor.Core.BlockFolds,
   Atlas.IDE.Editor.Shell.Commands.EditorContext;
 
 type
@@ -120,7 +120,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Editor.Folds.Texts,
+  Atlas.IDE.Editor.Shell.Texts.Folds,
   Atlas.IDE.Editor.Shell.Settings,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
