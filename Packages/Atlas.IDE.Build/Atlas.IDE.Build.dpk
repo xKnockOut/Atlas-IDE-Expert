@@ -191,6 +191,8 @@ contains
   Atlas.IDE.Build.ProjectOptions.Hosting.Service in 'Source\Features\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas',
   Atlas.IDE.Build.ProjectChanges.Contract in 'Source\Features\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas',
   Atlas.IDE.Build.ProjectChanges.Providers.View in 'Source\Features\ProjectChanges\Providers\Atlas.IDE.Build.ProjectChanges.Providers.View.pas',
+  Atlas.IDE.Build.ProjectChanges.Providers.Baseline in 'Source\Features\ProjectChanges\Providers\Atlas.IDE.Build.ProjectChanges.Providers.Baseline.pas',
+  Atlas.IDE.Build.ProjectChanges.Providers.Undo in 'Source\Features\ProjectChanges\Providers\Atlas.IDE.Build.ProjectChanges.Providers.Undo.pas',
   Atlas.IDE.Build.ProjectChanges.Hosting.Texts in 'Source\Features\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas',
   Atlas.IDE.Build.ProjectChanges.Hosting.Dialog in 'Source\Features\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas',
   Atlas.IDE.Build.ProjectChanges.Hosting.Service in 'Source\Features\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas',
