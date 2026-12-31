@@ -3,13 +3,11 @@
 /// Arbeitskopien einer Zeile von issues.projects prüfen (#1926, „Prüfen“) und
 /// vorschlagen (#1929, „Vorschlagen …“) in der IDE.
 /// - Check: je Ordner Art und Branch im Hintergrund (TAtlasIdeVcs.Run).
-/// - Suggest: Dialog TAtlasTrackerSuggestDialog; gesucht wird im Hintergrund
-///   nur dort, wo Atlas schon war: Arbeitskopie aus „Gilt für“ mit ihren
-///   svn:externals bzw. Submodulen, die Projekte der .groupproj und, wenn das
-///   Tracker-Projekt "owner/repo" ist, die zuletzt geöffneten Projekte der IDE
-///   (Registry &lt;Basis&gt;\Closed Projects, im Hauptthread gelesen), deren
-///   .git/config origin auf github.com/owner/repo zeigt; ein Ordner mit einer
-///   Datei .git ist ein Worktree. Kein Durchsuchen ganzer Laufwerke.</remarks>
+/// - Suggest: Dialog TAtlasTrackerSuggestDialog, Suche im Hintergrund.
+/// Prüfen und Suchen übernimmt das Feature (IAtlasTrackerPathSuggestions); von
+/// hier kommen Hintergrundthread, Versionsverwaltung, Dialog, Texte und die
+/// zuletzt geöffneten Projekte der IDE (Registry &lt;Basis&gt;\Closed Projects, im
+/// Hauptthread gelesen).</remarks>
 unit Atlas.IDE.Tracker.Shell.PathSuggestions;
 
 interface
@@ -37,13 +35,11 @@ implementation
 
 uses
   System.Classes,
-  System.IOUtils,
   System.Win.Registry,
   Winapi.Windows,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.WorkingCopies,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -52,8 +48,6 @@ uses
 
 const
   cClosedProjects = '\Closed Projects';
-  cGroupExtension = '.groupproj';
-  cKindNames: array[TAtlasVcsKind] of string = ('', 'git', 'svn');
 
 type
   TFound = TArray<TAtlasTrackerPathSuggestion>;
@@ -64,108 +58,25 @@ begin
   Result := TAtlasTrackerPathSuggester.Create;
 end;
 
-/// <summary>Arbeitskopie zu AFolder; nil ohne (nur im Hintergrund).</summary>
-function VcsOf(const AFolder: string): IAtlasVersionControl;
+/// <summary>Versionsverwaltung eines Ordners mit dem Zeitlimit cVcsTimeoutMs (nur im Hintergrund).</summary>
+function VcsLookup: TAtlasTrackerVcsLookup;
 begin
-  Result := nil;
-  if (AFolder <> '') and DirectoryExists(AFolder) then
-  begin
-    Result := TAtlasIdeVcs.ForFolder(AFolder, TAtlasIdeTrackerPathSuggestions.cVcsTimeoutMs);
-  end;
-  if (Result <> nil) and ((Result.Kind = TAtlasVcsKind.None) or (Result.WorkingCopy.Root = '')) then
-  begin
-    Result := nil;
-  end;
+  Result :=
+    function(const AFolder: string): IAtlasVersionControl
+    begin
+      Result := TAtlasIdeVcs.ForFolder(AFolder, TAtlasIdeTrackerPathSuggestions.cVcsTimeoutMs);
+    end;
 end;
 
-/// <summary>Zeile „Ordner: Art, Branch“ für „Prüfen“ (nur im Hintergrund).</summary>
-function CheckLine(const AFolder: string): string;
-var
-  mVcs: IAtlasVersionControl;
-  mHead: TAtlasVcsHead;
-  mBranch: string;
+/// <summary>Zeile „Ordner: Art, Branch“ für „Prüfen“.</summary>
+function CheckLine(const AState: TAtlasTrackerPathState): string;
 begin
-  mVcs := VcsOf(AFolder);
-  if mVcs = nil then
+  if AState.Kind = TAtlasVcsKind.None then
   begin
-    Exit(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsNone, [AFolder]));
-  end;
-  mBranch := '';
-  if mVcs.Head(mHead) = TAtlasVcsOutcome.Ok then
-  begin
-    mBranch := mHead.Branch;
-    if mHead.Detached then
-    begin
-      mBranch := mHead.ShortRevision(mVcs.Kind);
-    end;
+    Exit(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsNone, [AState.Folder]));
   end;
   Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsFound,
-    [AFolder, AtlasVcsKindName(mVcs.Kind), mBranch]);
-end;
-
-/// <summary>Arbeitskopie von AFolder mit Grund AReason, bei der Arbeitskopie der Zeile auch ihre Externals bzw.
-/// Submodule.</summary>
-procedure AddWorkingCopy(var AList: TFound; const AFolder: string; AReason: TAtlasTrackerPathReason;
-  const ADetail: string; const AKnown: TArray<string>; AWithNested: Boolean);
-var
-  mVcs: IAtlasVersionControl;
-  mRow: TAtlasVcsWorkingCopyRow;
-  mReason: TAtlasTrackerPathReason;
-  mRoot: string;
-begin
-  mVcs := VcsOf(AFolder);
-  if mVcs = nil then
-  begin
-    Exit;
-  end;
-  mRoot := mVcs.WorkingCopy.Root;
-  Suggestions.Add(AList, mRoot, cKindNames[mVcs.Kind], AReason, ADetail, AKnown);
-  if not AWithNested then
-  begin
-    Exit;
-  end;
-  for mRow in TAtlasVcsWorkingCopies.Folders(mVcs) do
-  begin
-    // Main ist mRoot selbst und steht schon in der Liste.
-    if mRow.Kind = TAtlasVcsWorkingCopyKind.Main then
-    begin
-      Continue;
-    end;
-    mReason := TAtlasTrackerPathReason.External;
-    if mRow.Kind = TAtlasVcsWorkingCopyKind.Submodule then
-    begin
-      mReason := TAtlasTrackerPathReason.Submodule;
-    end;
-    Suggestions.Add(AList, mRow.Folder, cKindNames[mVcs.Kind], mReason, mRoot, AKnown);
-  end;
-end;
-
-/// <summary>Projekte der .groupproj AGroupFile mit ihren Arbeitskopien.</summary>
-procedure AddGroup(var AList: TFound; const AGroupFile: string; const AKnown: TArray<string>);
-var
-  mProject: string;
-begin
-  if not SameText(ExtractFileExt(AGroupFile), cGroupExtension) or not FileExists(AGroupFile) then
-  begin
-    Exit;
-  end;
-  for mProject in Suggestions.GroupProjects(AGroupFile,
-    TFile.ReadAllText(AGroupFile, TEncoding.UTF8)) do
-  begin
-    AddWorkingCopy(AList, ExtractFileDir(mProject), TAtlasTrackerPathReason.Group, ExtractFileName(AGroupFile),
-      AKnown, False);
-  end;
-end;
-
-/// <summary>Zuletzt geöffnete Projekte, deren origin auf AOwnerRepo zeigt.</summary>
-procedure AddRecent(var AList: TFound; const AOwnerRepo: string; const ARecent, AKnown: TArray<string>);
-var
-  mProject: string;
-begin
-  for mProject in ARecent do
-  begin
-    Suggestions.AddOrigin(AList, mProject, AOwnerRepo, cKindNames[TAtlasVcsKind.Git], AKnown);
-  end;
+    [AState.Folder, AtlasVcsKindName(AState.Kind), AState.Branch]);
 end;
 
 /// <summary>Liste „Wieder öffnen“ der IDE (Hauptthread), höchstens cMaxRecent.</summary>
@@ -208,19 +119,6 @@ begin
   end;
 end;
 
-/// <summary>Die ganze Suche (nur im Hintergrund).</summary>
-function Search(const AMapping: TAtlasTrackerProjectMapping; const ARecent: TArray<string>): TFound;
-begin
-  Result := nil;
-  AddWorkingCopy(Result, AMapping.MatchFolder, TAtlasTrackerPathReason.Project, ExtractFileName(AMapping.Match),
-    AMapping.Paths, True);
-  AddGroup(Result, AMapping.Match, AMapping.Paths);
-  if Suggestions.IsOwnerRepo(AMapping.Project) then
-  begin
-    AddRecent(Result, Trim(AMapping.Project), ARecent, AMapping.Paths);
-  end;
-end;
-
 { TAtlasIdeTrackerPathSuggestions }
 
 class procedure TAtlasIdeTrackerPathSuggestions.Check(const AFolders: TArray<string>;
@@ -238,7 +136,7 @@ begin
     begin
       for mFolder in mFolders do
       begin
-        mLines := mLines + [CheckLine(mFolder)];
+        mLines := mLines + [CheckLine(Suggestions.Check(mFolder, VcsLookup()))];
       end;
     end,
     procedure
@@ -283,7 +181,7 @@ begin
         procedure
         begin
           try
-            mFound := Search(mMapping, mRecent);
+            Suggestions.Search(mMapping, mRecent, VcsLookup(), mFound);
           except
             // Unlesbare Datei oder Registry: zeigen, was bis dahin gefunden wurde.
             on E: Exception do

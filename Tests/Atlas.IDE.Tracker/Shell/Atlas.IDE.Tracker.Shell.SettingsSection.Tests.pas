@@ -77,6 +77,7 @@ uses
   Atlas.IDE.Tracker.Shell.Settings,
   Atlas.IDE.Tracker.Shell.SettingsGeneral,
   Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
@@ -653,7 +654,7 @@ procedure CheckQueryRename(ASection: TAtlasTrackerSettingsSection; AList: TListV
 begin
   // Doppelter Name wird nicht übernommen.
   ASection.Queries.View.Name.Text := 'standard';
-  Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryNameTaken),
+  Assert.AreEqual(TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NameTaken),
     ASection.Queries.View.Note.Caption);
   Assert.AreEqual('Sprint', ASection.Tables.Queries.Items[1].Name);
   ASection.Queries.View.Name.Text := 'Aktueller Sprint';

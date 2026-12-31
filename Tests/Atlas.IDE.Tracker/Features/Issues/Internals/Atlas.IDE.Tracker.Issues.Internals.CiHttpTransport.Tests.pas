@@ -2,7 +2,7 @@
 /// <remarks>
 /// Ein abgebrochener Transport meldet Cancelled, sobald er eine Anfrage beginnen würde, und eine abgelehnte Methode
 /// vorher Unauthorized: So zeigt sich ohne Netz, welche Methoden er annimmt.</remarks>
-unit Atlas.IDE.Tracker.Issues.Providers.CiHttp.Tests;
+unit Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport.Tests;
 
 interface
 
@@ -34,7 +34,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Providers.CiHttp;
+  Atlas.IDE.Tracker.Issues.Internals.CiAuthorization,
+  Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport;
 
 const
   /// <summary>Eingetragener Server.</summary>
@@ -43,14 +44,12 @@ const
 /// <summary>Fehler von AMethod auf AUrl über einen abgebrochenen Transport mit dem Token AToken.</summary>
 function ErrorOf(const AMethod, AUrl, AToken: string): TAtlasCiFetchError;
 var
-  mTransports: IAtlasCiTransports;
   mTransport: IAtlasCiTransport;
   mSend: IAtlasCiSend;
   mCancel: IAtlasCiCancel;
   mResponse: TAtlasCiResponse;
 begin
-  mTransports := TAtlasCiHttpTransports.Create;
-  mTransport := mTransports.Bearer(cServer, AToken);
+  mTransport := TAtlasCiHttpTransport.Create(TAtlasCiAuthScheme.Bearer, cServer, '', AToken);
   Assert.IsTrue(Supports(mTransport, IAtlasCiCancel, mCancel));
   Assert.IsTrue(Supports(mTransport, IAtlasCiSend, mSend));
   mCancel.Cancel;

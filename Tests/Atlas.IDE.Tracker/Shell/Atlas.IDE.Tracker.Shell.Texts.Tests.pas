@@ -33,6 +33,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
@@ -81,7 +82,12 @@ end;
 /// <summary>Übrige Texttabellen des Trackers (Neues Issue bis Befehle).</summary>
 function MoreTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 8);
+  SetLength(Result, 9);
+  Result[8] := TextTable('QueryDialog', Ord(High(TAtlasQueryDialogTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId(AIndex));
+    end);
   Result[7] := TextTable('Versions', Ord(High(TAtlasVersionTextId)) + 1,
     function(AIndex: Integer): string
     begin

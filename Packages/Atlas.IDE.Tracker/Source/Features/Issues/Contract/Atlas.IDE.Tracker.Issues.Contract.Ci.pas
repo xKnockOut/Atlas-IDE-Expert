@@ -6,7 +6,7 @@
 ///   .GitHubActions, .GitLab und .TeamCity, #1435), je eine Umsetzung, ohne dass
 ///   sich der Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
 /// - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
-///   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
+///   (Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport) sendet Benutzer und Token aus dem
 ///   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Adapters.CiCredentials); Tests
 ///   setzen eine Fassung mit festen Antworten ein.
 /// - IAtlasCiSend (#1273): Schreiben (POST, PATCH) mit JSON, nur angemeldet;

@@ -56,6 +56,8 @@ uses
   Atlas.IDE.Tracker.Adapters.Module,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.Settings,
   Atlas.IDE.Tracker.Shell.Environment;
 
 var
@@ -152,6 +154,7 @@ var
   mRef: IInterface;
   mPart: IAtlasFeaturePart;
   mAccess: IAtlasTrackerAccess;
+  mSettings: IAtlasIssuesSettings;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -168,7 +171,8 @@ begin
   // Ab der Anmeldung: Der Abschnitt Issue-Tracker braucht den Zugang auch bei ausgeschaltetem Modul.
   mAccess := TAtlasTrackerAccess.Create(TAtlasTrackerProviders.Factory(), TrackerAccessParts);
   GScope.Provide(IAtlasTrackerAccess, mAccess);
-  TAtlasTrackerParts.Install(GScope, mAccess, TAtlasCiAccess.Create(CiProvider, AccessParts));
+  mSettings := TAtlasIssuesSettingsAccess.Create;
+  TAtlasTrackerParts.Install(GScope, mAccess, TAtlasCiAccess.Create(CiProvider, AccessParts), mSettings);
   for mPart in TAtlasTrackerParts.Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -179,7 +183,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
   GScope.Provide(IAtlasActivityItem, TAtlasTrackerParts.ActivityItem);
-  ProvideSettings(GScope);
+  ProvideSettings(GScope, mSettings);
   // Unterpunkt „Versionsverwaltung“ (#1903): nur, wenn ein Modul deren Vertrag bereitstellt.
   TAtlasTrackerBranchSection.Available := VcsProvided;
   Result := True;

@@ -10,6 +10,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryTest,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
   Atlas.IDE.Tracker.Issues.Contract.Ci;
@@ -28,6 +29,10 @@ type
     /// Anbieter und Server wie ATarget ist (GitHub braucht owner/repo); sonst ATarget.</summary>
     function ValuesTarget(const ATarget: TAtlasTrackerTarget; ATeamConfigured: Boolean;
       const ATeam: TAtlasTrackerTarget): TAtlasTrackerTarget;
+    /// <summary>Tracker, bei dem zu AQuery gefragt wird („Testen“, Hilfe beim Tippen): der ihrer Verbindung, ohne
+    /// Angabe der ersten in AConnections; False ohne passende Verbindung.</summary>
+    function QueryTarget(const AConnections: TArray<TAtlasTrackerConnection>; const AQuery: TAtlasTrackerQuery;
+      out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Name der Verbindung aus der .atlas: Dateiname des Projekts AProject ohne Endung.</summary>
     function TeamName(const AProject: string): string;
     /// <summary>Verbindung prüfen: ohne ATransport (kein Token) „fehlt“, sonst eine Anfrage. Im Hintergrund.</summary>

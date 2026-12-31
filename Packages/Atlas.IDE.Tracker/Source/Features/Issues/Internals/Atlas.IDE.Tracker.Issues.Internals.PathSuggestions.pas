@@ -9,8 +9,8 @@
 /// Hier liegen die Teile, die Texte auswerten (.groupproj, .git/config, Datei
 /// .git eines Worktrees, Wert der Liste „Wieder öffnen“) und die Funde
 /// zusammenführen, dazu das Lesen von .git (GitRootOf, OriginOf,
-/// OriginOfFolder); .groupproj, Registry und Versionsverwaltung liest die
-/// IDE-Seite (Atlas.IDE.Tracker.Shell.PathSuggestions).</remarks>
+/// OriginOfFolder). Den Ablauf der Suche hat
+/// Atlas.IDE.Tracker.Issues.Internals.PathSearch.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.PathSuggestions;
 
 interface

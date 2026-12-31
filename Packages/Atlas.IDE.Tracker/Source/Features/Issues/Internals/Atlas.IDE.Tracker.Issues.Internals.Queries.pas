@@ -85,6 +85,10 @@ type
     /// Treffer 0; -1 bei leerer Liste.</summary>
     class function Choose(const AAvailable: TArray<TAtlasTrackerQuery>; const ASelected: string;
       APicker: Boolean): Integer; static;
+    /// <summary>Tracker, bei dem zu AQuery gefragt wird: der ihrer Verbindung, ohne Angabe der ersten in
+    /// AConnections; False ohne passende Verbindung.</summary>
+    class function TargetOf(const AConnections: TArray<TAtlasTrackerConnection>; const AQuery: TAtlasTrackerQuery;
+      out ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>Verbindung AOld heißt jetzt ANew: Zeilen mit AOld nachziehen.</summary>
     class procedure RenameConnection(var AItems: TArray<TAtlasTrackerQuery>; const AOld, ANew: string); static;
   end;
@@ -361,6 +365,23 @@ begin
   if Result < 0 then
   begin
     Result := 0;
+  end;
+end;
+
+class function TAtlasTrackerQueries.TargetOf(const AConnections: TArray<TAtlasTrackerConnection>;
+  const AQuery: TAtlasTrackerQuery; out ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mConnection: TAtlasTrackerConnection;
+begin
+  Result := False;
+  for mConnection in AConnections do
+  begin
+    if (AQuery.Connection = '') or SameText(mConnection.Name, AQuery.Connection) then
+    begin
+      ATarget := TAtlasTrackerTarget.Create(mConnection.Provider, mConnection.Url, AQuery.Project, AQuery.Query);
+      ATarget.Language := mConnection.Language;
+      Exit(True);
+    end;
   end;
 end;
 
