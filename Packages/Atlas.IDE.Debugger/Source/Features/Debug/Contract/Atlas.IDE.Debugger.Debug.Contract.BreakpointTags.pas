@@ -9,7 +9,7 @@ unit Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 interface
 
 uses
-  System.SysUtils;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList;
 
 type
   /// <summary>Geladene Etiketten mit Speicherort.</summary>
@@ -36,6 +36,8 @@ type
     ['{B49B5CB9-3A87-4F76-A7DA-9C14BAD2D835}']
     /// <summary>Etiketten aus dem Ordner laden (leer ohne Datei).</summary>
     function Load(AValue: string): IAtlasBreakpointTagStore;
+    /// <summary>Filter, Gruppen und Zähler des Haltepunktfensters.</summary>
+    function List: IAtlasBreakpointListLogic;
   end;
 
 implementation

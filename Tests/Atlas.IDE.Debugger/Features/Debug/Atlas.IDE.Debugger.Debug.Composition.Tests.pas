@@ -163,6 +163,7 @@ begin
   mProblems[1].NextLine := 5;
   Assert.AreEqual(1, TAtlasDebugBreakpointCheckSlot.Get.Movable(mProblems));
   Assert.IsTrue(TAtlasDebugBreakpointRulesSlot.Get.NewSession('fehlt').IsEmpty);
+  Assert.IsFalse(TAtlasDebugBreakpointTagsSlot.Get.List.NewHits.HasRun);
   mTags := TAtlasDebugBreakpointTagsSlot.Get.Load(IncludeTrailingPathDelimiter(GetCurrentDir) + 'fehlt-' +
     IntToStr(Random(MaxInt)));
   try

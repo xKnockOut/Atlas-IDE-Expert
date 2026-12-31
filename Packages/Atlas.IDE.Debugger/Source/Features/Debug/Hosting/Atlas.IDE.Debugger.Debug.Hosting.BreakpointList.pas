@@ -1,7 +1,7 @@
 ﻿/// <summary>Haltepunktfenster in der IDE: Quelltext-Haltepunkte lesen, ergänzen und ins Fenster bringen.</summary>
 /// <remarks>
 /// Haltepunktfenster (#863), IDE-Seite: liest die Quelltext-Haltepunkte der IDE
-/// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns),
+/// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Contract.BreakpointList),
 /// ergänzt Methode (Atlas.Text.PascalScan.MethodToggle über den Text aus Puffer oder
 /// Platte), Trefferzahl dieser Sitzung und Etiketten
 /// (Atlas.IDE.Debugger.Debug.Internals.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
@@ -53,7 +53,7 @@ uses
   Atlas.Text.AppData,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
@@ -108,7 +108,7 @@ type
 var
   GMessage: TProc<string>;
   GListener: IAtlasDebugListener;
-  GHits: TAtlasBreakpointHits;
+  GHits: IAtlasBreakpointHits;
   GTags: IAtlasBreakpointTagStore;
   GTimer: TTimer;
   GTicker: TTicker;
@@ -539,7 +539,7 @@ begin
     Exit;
   end;
   GTags := TAtlasDebugBreakpointTagsSlot.Get.Load(TagFolder);
-  GHits := TAtlasBreakpointHits.Create;
+  GHits := TAtlasDebugBreakpointTagsSlot.Get.List.NewHits;
   GTicker := TTicker.Create;
   GTimer := TTimer.Create(nil);
   GTimer.Enabled := False;
@@ -560,7 +560,7 @@ begin
   GListener := nil;
   FreeAndNil(GTimer);
   FreeAndNil(GTicker);
-  FreeAndNil(GHits);
+  GHits := nil;
   GTags := nil;
   GUndo := nil;
 end;

@@ -52,6 +52,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.Vcl.Images.Symbol,

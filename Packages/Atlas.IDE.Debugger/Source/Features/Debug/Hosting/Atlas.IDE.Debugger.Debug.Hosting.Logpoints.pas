@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog;
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 type
   /// <summary>Logpunkt an einer Zeile, wie ihn die Rinne zeigt.</summary>
@@ -45,13 +45,11 @@ type
     cRefreshMs = 1000;
   private class var
     FMessage: TProc<string>;
-    /// <summary>Text mit Platzhaltern je Schlüssel Datei|Zeile.</summary>
-    FInputs: TDictionary<string, TAtlasLogpointInput>;
+    /// <summary>Eingaben der gesetzten Logpunkte je Datei und Zeile.</summary>
+    FInputs: IAtlasLogpointInputs;
     /// <summary>Datei (groß) → Logpunkte; neu gelesen von Refresh.</summary>
     FMarks: TDictionary<string, TArray<TAtlasIdeLogpointMark>>;
     FRefreshedAt: UInt64;
-    /// <summary>Schlüssel aus Datei und Zeile.</summary>
-    class function KeyOf(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Datei und Zeile der Schreibmarke im aktiven Editor; False ohne Editor.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
     /// <summary>Eingaben des Logpunkts ABreakpoint in Zeile ALine; leer, wenn es keiner ist.</summary>
@@ -102,10 +100,10 @@ uses
   Winapi.Windows,
   ToolsAPI.Editor,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
@@ -113,50 +111,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
-/// <summary>Ort für Meldung und Titel: "Unit1.pas:12".</summary>
-function PlaceOf(const AFileName: string; ALine: Integer): string;
-begin
-  Result := ExtractFileName(AFileName) + ':' + IntToStr(ALine + 1);
-end;
-
-/// <summary>Text des Logpunkts als Text der Vorlage: Klammern verdoppelt.</summary>
-function Escaped(const AText: string): string;
-begin
-  Result := AText.Replace('{', '{{').Replace('}', '}}');
-end;
-
-/// <summary>Text der Vorlage aus Meldung und Ausdruck eines Haltepunkts (ohne gemerkten Text).</summary>
-function TemplateOf(const AMessage, AExpression, APrefix: string): string;
-var
-  mText: string;
-  mAt: Integer;
-begin
-  mText := Trim(AMessage);
-  if (APrefix <> '') and mText.StartsWith(APrefix, True) then
-  begin
-    mText := TrimLeft(Copy(mText, Length(APrefix) + 1, MaxInt));
-  end;
-  mAt := mText.LastIndexOf(TAtlasLogpointPlan.cPlaceMark);
-  if mAt >= 0 then
-  begin
-    mText := Copy(mText, 1, mAt);
-  end;
-  mAt := Pos(TAtlasLogpointPlan.cValueMark, mText);
-  if (AExpression = '') or (mAt = 0) then
-  begin
-    Exit(Escaped(mText));
-  end;
-  // Ein Platzhalter ohne Angabe wertet denselben Ausdruck aus, auch einen zusammengesetzten.
-  Result := Escaped(Copy(mText, 1, mAt - 1)) + '{' + AExpression + '}' +
-    Escaped(Copy(mText, mAt + Length(TAtlasLogpointPlan.cValueMark), MaxInt));
-end;
-
 { TAtlasIdeLogpoints }
-
-class function TAtlasIdeLogpoints.KeyOf(const AFileName: string; ALine: Integer): string;
-begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
-end;
 
 class function TAtlasIdeLogpoints.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
 var
@@ -185,11 +140,11 @@ begin
   begin
     Exit;
   end;
-  if FInputs.TryGetValue(KeyOf(ABreakpoint.FileName, ALine), Result) then
+  if FInputs.TryGet(ABreakpoint.FileName, ALine, Result) then
   begin
     Exit;
   end;
-  Result.Text := TemplateOf(ABreakpoint.LogMessage, ABreakpoint.EvalExpression,
+  Result.Text := TAtlasDebugLogpointSlot.Get.TemplateOf(ABreakpoint.LogMessage, ABreakpoint.EvalExpression,
     TAtlasDebuggerSettings.Current.DebugLogpointPrefix);
   Result.Condition := ABreakpoint.Expression;
   Result.PassCount := ABreakpoint.PassCount;
@@ -199,6 +154,7 @@ class function TAtlasIdeLogpoints.Apply(const AFileName: string; ALine: Integer;
   const AInput: TAtlasLogpointInput): Boolean;
 var
   mBreakpoint: IOTABreakpoint;
+  mLogic: IAtlasLogpointLogic;
   mPlan: TAtlasLogpointPlan;
 begin
   mBreakpoint := AExisting;
@@ -210,8 +166,9 @@ begin
   begin
     Exit(False);
   end;
-  mPlan := TAtlasDebugLogpointSlot.Get.Build(TAtlasDebugLogpointSlot.Get.Parse(AInput.Text),
-    TAtlasDebuggerSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
+  mLogic := TAtlasDebugLogpointSlot.Get;
+  mPlan := mLogic.Build(mLogic.Parse(AInput.Text), TAtlasDebuggerSettings.Current.DebugLogpointPrefix,
+    mLogic.PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
   mBreakpoint.GroupName := cGroup;
   mBreakpoint.DoBreak := False;
   mBreakpoint.LogMessage := mPlan.LogMessage;
@@ -220,7 +177,7 @@ begin
   mBreakpoint.Expression := mPlan.Condition;
   mBreakpoint.PassCount := mPlan.PassCount;
   mBreakpoint.Enabled := True;
-  FInputs.AddOrSetValue(KeyOf(AFileName, ALine), AInput);
+  FInputs.Put(AFileName, ALine, AInput);
   Result := True;
 end;
 
@@ -229,7 +186,7 @@ class procedure TAtlasIdeLogpoints.Remove(const AFileName: string; ALine: Intege
 var
   mServices: IOTADebuggerServices;
 begin
-  FInputs.Remove(KeyOf(AFileName, ALine));
+  FInputs.Remove(AFileName, ALine);
   mServices := TAtlasIdeDebugger.Services;
   if (mServices <> nil) and (ABreakpoint <> nil) then
   begin
@@ -280,7 +237,7 @@ begin
   FMessage := AMessage;
   if FInputs = nil then
   begin
-    FInputs := TDictionary<string, TAtlasLogpointInput>.Create;
+    FInputs := TAtlasDebugLogpointSlot.Get.NewInputs;
   end;
   if FMarks = nil then
   begin
@@ -292,7 +249,7 @@ end;
 class procedure TAtlasIdeLogpoints.Release;
 begin
   FreeAndNil(FMarks);
-  FreeAndNil(FInputs);
+  FInputs := nil;
   FMessage := nil;
   FRefreshedAt := 0;
 end;
@@ -326,7 +283,7 @@ begin
   end;
   mExisting := TAtlasIdeBreakpoints.Find(mFileName, mLine);
   mInput := InputOf(mExisting, mLine);
-  mPlace := PlaceOf(mFileName, mLine);
+  mPlace := TAtlasDebugLogpointSlot.Get.PlaceOf(mFileName, mLine);
   case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting),
     TAtlasDebuggerSettings.Current.DebugLogpointsRecordValues,
     mInput) of
@@ -351,26 +308,9 @@ begin
 end;
 
 class function TAtlasIdeLogpoints.RecordedInput(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
-var
-  mPair: TPair<string, TAtlasLogpointInput>;
-  mAt: Integer;
 begin
   AInput := Default(TAtlasLogpointInput);
-  if (FInputs = nil) or (APlace = '') then
-  begin
-    Exit(False);
-  end;
-  for mPair in FInputs do
-  begin
-    mAt := mPair.Key.LastIndexOf('|');
-    if mPair.Value.RecordValues and (mAt > 0) and
-      TPathKeys.Same(PlaceOf(mPair.Key.Substring(0, mAt), StrToIntDef(mPair.Key.Substring(mAt + 1), -1)), APlace) then
-    begin
-      AInput := mPair.Value;
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := (FInputs <> nil) and FInputs.TryRecorded(APlace, AInput);
 end;
 
 class procedure TAtlasIdeLogpoints.DisableAll;

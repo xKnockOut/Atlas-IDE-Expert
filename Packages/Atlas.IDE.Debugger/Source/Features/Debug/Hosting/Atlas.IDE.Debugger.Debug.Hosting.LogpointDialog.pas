@@ -27,16 +27,6 @@ type
   TAtlasLogpointChoice = (Cancel, SetLogpoint, Remove);
   {$SCOPEDENUMS OFF}
 
-  TAtlasLogpointInput = record
-    Text: string;
-    Condition: string;
-    PassCount: Integer;
-    /// <summary>Werte als Zahlenreihe aufzeichnen (#2552).</summary>
-    RecordValues: Boolean;
-    /// <summary>Name der Reihe; '' = Text des Logpunkts.</summary>
-    SeriesName: string;
-  end;
-
   TAtlasLogpointDialog = class(TAtlasDialog)
   private
     FText: TEdit;

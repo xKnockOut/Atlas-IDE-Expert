@@ -194,6 +194,7 @@ Atlas.IDE.Build.Tasks.Providers.Texts.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointList.Tests
 Atlas.IDE.Debugger.Debug.Internals.CallStack.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreak.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.Tests
@@ -2242,6 +2243,7 @@ Atlas.IDE.Debugger.Debug.Internals.OpenedFiles.Tests
 Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.Tests
 Atlas.IDE.Debugger.Debug.Internals.ValueSeries.Tests
 Atlas.IDE.Debugger.Debug.Internals.Logpoint.Tests
+Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.Tests
 Atlas.IDE.Debugger.Debug.Internals.NoSource.Tests
 Atlas.IDE.Debugger.Debug.Internals.Restart.Tests
 Atlas.IDE.Debugger.Debug.Internals.Reattach.Tests

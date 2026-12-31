@@ -48,6 +48,7 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Vcl.Forms,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,

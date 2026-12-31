@@ -101,6 +101,7 @@
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointList.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CallStack.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.CallStack.pas"/>
@@ -171,6 +172,7 @@
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakLocations.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointRules.pas"/>
+        <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointList.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.BreakpointTags.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.DataBreak.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint.pas"/>
@@ -581,6 +583,7 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Run.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Logpoint.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame.pas">
