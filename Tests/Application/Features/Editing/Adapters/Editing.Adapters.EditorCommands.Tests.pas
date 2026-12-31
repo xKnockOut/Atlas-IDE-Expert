@@ -72,7 +72,7 @@ var
   mName: string;
 begin
   for mName in TArray<string>.Create(TMethodOrderProtocol.cCommand, TReorderMemberProtocol.cCommand,
-    TQualifiedNames.cCommand, TSmartIndentProtocol.cCommand, TLearnedSuggestionsProtocol.cSuggestCommand,
+    TEditingTextCommands.cQualifiedNameCommand, TSmartIndentProtocol.cCommand, TLearnedSuggestionsProtocol.cSuggestCommand,
     TLearnedSuggestionsProtocol.cListCommand, TLearnedSuggestionsProtocol.cContextCommand,
     TLearnedSuggestionsProtocol.cCheckCommand, TPasteAsProtocol.cCommand) do
   begin

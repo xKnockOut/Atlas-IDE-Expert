@@ -33,7 +33,7 @@ uses
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Adapters.Processes,
   Lsp.Adapters.PullDiagnostics,
-  Atlas.Common.Semantics.QualifiedNames,
+  Editing.Adapters.EditorCommands,
   Lsp.Providers.Baseline,
   Lsp.Adapters.ProjectOptions,
   Lsp.Adapters.ProjectChanges,
@@ -117,7 +117,7 @@ begin
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);
   mCommands.Add(TBugReport.cCommand);
   mCommands.Add(TServerPackage.cCommand);
-  mCommands.Add(TQualifiedNames.cCommand);
+  mCommands.Add(TEditingTextCommands.cQualifiedNameCommand);
   mCommands.Add(TLspEditorCommands.cEnumValueCommand);
   mCommands.Add(TLspEditorCommands.cPlainTextCommand);
   mCommands.Add(TLspEditorCommands.cToLiteralCommand);

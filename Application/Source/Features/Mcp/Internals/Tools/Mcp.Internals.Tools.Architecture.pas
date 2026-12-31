@@ -29,6 +29,7 @@ procedure RegisterArchitectureTools(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Internals.SymbolPathText,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
@@ -300,7 +301,7 @@ begin
       Token := TJsonRpcCurrentRequest.Token;
       Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, AEnsure);
       Sources.Namespaces := Namespaces;
-      Result := TSymbolPathSearch.Text(TSymbolPathSearch.Run(Sources, Request,
+      Result := TSymbolPathReport.Text(TSymbolPathSearch.Run(Sources, Request,
         function: Boolean
         begin
           Result := (Token <> nil) and Token.IsCancellationRequested;

@@ -4,7 +4,7 @@
 // gemischter Weg über Ereignishandler, Service, Interface und Umsetzung,
 // kein Weg, Mehrdeutigkeit, maxSteps, alle Wege, Abbruch, Bibliothek nicht
 // als Durchgang, Sortierung bei Gleichstand, Gleichheit mit dem Weg des
-// Uses-Graphen, Text und JSON, Laufzeit bei 2000 Units.
+// Uses-Graphen, Laufzeit bei 2000 Units.
 
 interface
 
@@ -77,8 +77,6 @@ type
     [Test]
     procedure ParsesVia;
     [Test]
-    procedure JsonCarriesRoute;
-    [Test]
     [Category('Benchmark')]
     procedure LargeGroupAnswersQuickly;
   end;
@@ -89,7 +87,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Diagnostics,
-  System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Architecture.Contract;
@@ -480,7 +477,6 @@ end;
 procedure TSymbolPathTests.MixedPathFromFormToDatabase;
 var
   mFound: TSymbolPathResult;
-  mText: string;
 begin
   AddShop;
   mFound := Find('TKundenForm', 'TDatenbank');
@@ -494,12 +490,6 @@ begin
   Assert.AreEqual(12, mFound.Routes[0].Steps[1].Position.Line);
   Assert.AreEqual(16, mFound.Routes[0].Steps[2].Position.Line);
   Assert.AreEqual(11, mFound.Routes[0].Steps[4].Position.Line);
-  mText := TSymbolPathSearch.Text(mFound, 'C:\P');
-  Assert.IsTrue(StartsStr('Kürzester Weg (5 Schritte', mText), mText);
-  Assert.IsTrue(ContainsStr(mText, 'umgesetzt von     [erschlossen] uKundenRepo.pas:7'), mText);
-  Assert.IsTrue(ContainsStr(mText, 'ruft auf          uKundenForm.pas:13'), mText);
-  Assert.IsTrue(ContainsStr(mText, 'gehört zu TDatenbank'), mText);
-  Assert.IsTrue(ContainsStr(mText, 'Durchsucht: '), mText);
 end;
 
 procedure TSymbolPathTests.NoPathBetweenUnrelatedUnits;
@@ -509,14 +499,12 @@ begin
   AddShop;
   mFound := Find('uLose', 'uDatenbank');
   Assert.AreEqual(Ord(TSymbolPathStatus.NoPath), Ord(mFound.Status));
-  Assert.IsTrue(StartsStr('Kein Weg in höchstens 8 Schritten.', TSymbolPathSearch.Text(mFound, '')));
   Assert.AreEqual(0, Integer(Length(mFound.Routes)));
 end;
 
 procedure TSymbolPathTests.AmbiguousNameListsCandidates;
 var
   mFound: TSymbolPathResult;
-  mText: string;
 begin
   AddShop;
   mFound := Find('Laden', 'TDatenbank');
@@ -524,9 +512,6 @@ begin
   Assert.AreEqual('Laden', mFound.Subject);
   Assert.AreEqual(3, Integer(Length(mFound.Candidates)));
   Assert.AreEqual(0, Integer(Length(mFound.Routes)));
-  mText := TSymbolPathSearch.Text(mFound, 'C:\P');
-  Assert.IsTrue(StartsStr('"Laden" ist mehrdeutig (3 Treffer):', mText), mText);
-  Assert.IsTrue(ContainsStr(mText, 'TKundenRepo.Laden  uKundenRepo.pas:7'), mText);
   // Qualifiziert ist der Name eindeutig.
   Assert.AreEqual(Ord(TSymbolPathStatus.Found), Ord(Find('TKundenRepo.Laden', 'TDatenbank').Status));
 end;
@@ -538,7 +523,6 @@ begin
   AddShop;
   mFound := Find('TGibtEsNicht', 'TDatenbank');
   Assert.AreEqual(Ord(TSymbolPathStatus.NotFound), Ord(mFound.Status));
-  Assert.AreEqual('Kein Symbol und keine Unit "TGibtEsNicht" im Index.', TSymbolPathSearch.Text(mFound, ''));
 end;
 
 procedure TSymbolPathTests.MaxStepsLimitsSearch;
@@ -551,7 +535,6 @@ begin
   mSearch.MaxSteps := 4;
   mFound := Find(mSearch);
   Assert.AreEqual(Ord(TSymbolPathStatus.NoPath), Ord(mFound.Status));
-  Assert.IsTrue(StartsStr('Kein Weg in höchstens 4 Schritten.', TSymbolPathSearch.Text(mFound, '')));
   mSearch.MaxSteps := 5;
   Assert.AreEqual(Ord(TSymbolPathStatus.Found), Ord(Find(mSearch).Status));
   // Höchstens 16.
@@ -578,7 +561,6 @@ begin
   mFound := Find(mSearch);
   Assert.AreEqual(2, Integer(Length(mFound.Routes)));
   Assert.AreEqual('uStart > uA > uZiel', Captions(mFound.Routes[1]));
-  Assert.IsTrue(ContainsStr(TSymbolPathSearch.Text(mFound, ''), 'Weg 2:'));
 end;
 
 procedure TSymbolPathTests.AbortIsReported;
@@ -593,8 +575,6 @@ begin
   mFound := Find(mSearch);
   Assert.AreEqual(Ord(TSymbolPathStatus.Aborted), Ord(mFound.Status));
   Assert.AreEqual('Knotengrenze', mFound.AbortReason);
-  Assert.IsTrue(StartsStr('Kein Weg gefunden in ', TSymbolPathSearch.Text(mFound, '')));
-  Assert.IsTrue(ContainsStr(TSymbolPathSearch.Text(mFound, ''), 'abgebrochen'));
   // Abbruch von außen (MCP-Cancel).
   Build;
   mEngine := TSymbolPathSearch.Create(FIndex, FGraph, FLocator, nil, nil);
@@ -680,29 +660,6 @@ begin
   begin
     Assert.IsTrue(TSymbolPathSearch.TryParseEdge(TSymbolPathSearch.EdgeName(mKind), mParsed, mLibrary_));
     Assert.AreEqual(Ord(mKind), Ord(mParsed));
-  end;
-end;
-
-procedure TSymbolPathTests.JsonCarriesRoute;
-var
-  mFound: TSymbolPathResult;
-  mJson: TJSONObject;
-  mRoute: TJSONObject;
-begin
-  AddShop;
-  mFound := Find('TKundenRepo', 'TDatenbank');
-  mJson := TSymbolPathSearch.ToJson(mFound);
-  try
-    Assert.AreEqual('found', mJson.GetValue('status').Value);
-    mRoute := (mJson.GetValue('routes') as TJSONArray).Items[0] as TJSONObject;
-    Assert.AreEqual(2, (mRoute.GetValue('nodes') as TJSONArray).Count);
-    Assert.AreEqual('hasField', ((mRoute.GetValue('steps') as TJSONArray).Items[0] as TJSONObject)
-      .GetValue('kind').Value);
-    Assert.AreEqual(5, (((mRoute.GetValue('steps') as TJSONArray).Items[0] as TJSONObject)
-      .GetValue('line') as TJSONNumber).AsInt);
-    Assert.AreEqual('TDatenbank', (mJson.GetValue('target') as TJSONObject).GetValue('caption').Value);
-  finally
-    mJson.Free;
   end;
 end;
 
