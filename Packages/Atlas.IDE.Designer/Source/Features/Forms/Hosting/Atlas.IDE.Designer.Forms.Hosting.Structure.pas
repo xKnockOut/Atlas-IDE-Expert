@@ -389,11 +389,8 @@ end;
 
 procedure TAtlasIdeStructure.FrameArrived(AFrame: TCustomFrame);
 begin
-  if Frame = nil then
-  begin
-    Exit;
-  end;
-  Wire(Frame);
+  // Der Frame kann schon beim Anmelden kommen, bevor FDock steht: nicht über Frame gehen.
+  Wire(TAtlasStructureFrame(AFrame));
   FSignature := '';
   FPulse.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
