@@ -108,9 +108,7 @@
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*",
         "Shell.* -> Mcp.*",
-        "Shell.* -> Replay.*",
-        "Shell.* -> Rules.*",
-        "Shell.* -> Update.*"
+        "Shell.* -> Rules.*"
       ]
     },
     "architecture-contract-content": {

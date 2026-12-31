@@ -948,6 +948,3 @@ Shell.Mcp.Services -> Mcp.Tools.Context
 Shell.Mcp.Services -> Mcp.Tools.Ide
 Shell.Mcp.Services -> Rules.Checker
 Shell.Mcp.Startup -> Mcp.Settings
-Shell.ReplayServer -> Replay.Player
-Shell.Update -> Update.Install
-Shell.Update.System -> Update.Install

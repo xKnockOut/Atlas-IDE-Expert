@@ -2,10 +2,10 @@
 /// <remarks>
 /// Host-Rolle Shell: der vollständige Server für das Nachstellen eines
 /// Absturzfalls (--replay, #1355). Legt TServerComposition gegen den Transport
-/// von Replay.Player an, mit settings.json aus dem Fall und ohne eigene
+/// von Replay.Providers.Player an, mit settings.json aus dem Fall und ohne eigene
 /// Absturzfälle (PrepareReplay), und schreibt das Ergebnis über den Logger auf
 /// stderr. Die Logik des Nachstellens (Nachrichten, Warten, Bewertung) liegt in
-/// Replay.Player und ist dort getestet; Testunits aus Tools/New-CrashTest.ps1
+/// Replay.Providers.Player und ist dort getestet; Testunits aus Tools/New-CrashTest.ps1
 /// nutzen Run.</remarks>
 unit Shell.ReplayServer;
 
@@ -13,17 +13,16 @@ interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Diagnostics.CrashCase,
-  Replay.Player;
+  Replay.Contract;
 
 type
   TShellReplayServer = class
   public
     /// <summary>TReplayServer mit TServerComposition.</summary>
     class function Server: TReplayServer; static;
-    /// <summary>ACase isoliert bzw. mit den Projekten des Absturzes nachstellen.</summary>
-    class function Run(const ACase: TCrashCase; APlace: TReplayPlace; const ALogger: ILogger): TReplayResult; static;
-    /// <summary>Kommandozeile --replay: Ergebnis auf stderr, Exit-Code wie TReplayPlayer.ExitCodeOf.</summary>
+    /// <summary>Fall aus AFileName (anfrage.json) isoliert bzw. mit den Projekten des Absturzes nachstellen.</summary>
+    class function Run(const AFileName: string; APlace: TReplayPlace; const ALogger: ILogger): TReplayResult; static;
+    /// <summary>Kommandozeile --replay: Ergebnis auf stderr, Exit-Code aus TReplayResult.</summary>
     class function Main(const AFileName: string): Integer; static;
   end;
 
@@ -35,6 +34,7 @@ uses
   Atlas.Common.Logging.Providers.StreamSink,
   Framework.Server,
   Shell.Composition,
+  Replay.Providers.Player,
   Replay.Providers.Transport;
 
 procedure RunComposition(const ATransport: IJsonRpcTransport; const ALogger: ILogger; const ASettingsFile: string);
@@ -57,10 +57,13 @@ begin
   Result := RunComposition;
 end;
 
-class function TShellReplayServer.Run(const ACase: TCrashCase; APlace: TReplayPlace;
+class function TShellReplayServer.Run(const AFileName: string; APlace: TReplayPlace;
   const ALogger: ILogger): TReplayResult;
+var
+  mPlayer: IReplayPlayer;
 begin
-  Result := TReplayPlayer.Run(ACase, APlace, ALogger, Server(), TReplayTransport.Factory());
+  mPlayer := TReplayPlayerProvider.Create(ALogger, Server(), TReplayTransport.Factory());
+  Result := mPlayer.Run(AFileName, APlace);
 end;
 
 class function TShellReplayServer.Main(const AFileName: string): Integer;
@@ -72,9 +75,9 @@ begin
   mLoggerImpl := TLogger.Create;
   mLogger := mLoggerImpl;
   mLoggerImpl.AddSink(TStreamLogSink.Create(TStdStreams.CreateError, True), TLogLevel.Warning);
-  mResult := TReplayPlayer.Run(AFileName, mLogger, Server(), TReplayTransport.Factory());
+  mResult := Run(AFileName, TReplayPlace.Automatic, mLogger);
   mLogger.Warning(mResult.Text);
-  Result := TReplayPlayer.ExitCodeOf(mResult);
+  Result := mResult.ExitCode;
 end;
 
 end.

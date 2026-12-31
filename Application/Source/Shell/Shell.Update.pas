@@ -11,7 +11,7 @@
 ///   HKEY_CURRENT_USER und träfe die Known Packages des Benutzers nicht. Das
 ///   Ergebnis ist dann elevation, und das Plugin rät zur Installation unter
 ///   %LOCALAPPDATA%\Programs\Atlas.
-/// - install: Erstinstallation aus dem entpackten Paket (Update.Install).
+/// - install: Erstinstallation aus dem entpackten Paket (Update.Providers.Installer).
 /// Die Adapter setzt Shell.Update.System zusammen.</remarks>
 unit Shell.Update;
 
@@ -35,8 +35,10 @@ uses
   Atlas.Common.Updates.Prepare,
   Atlas.Common.Updates.Apply,
   Core.Bootstrap,
-  Shell.Update.System,
-  Update.Install;
+  Update.Contract,
+  Update.Providers.Installer,
+  Adapters.Update.Console,
+  Shell.Update.System;
 
 type
 {$SCOPEDENUMS ON}
@@ -57,10 +59,30 @@ const
     (De: 'In %s darf AtlasUpdate nicht schreiben.'; En: 'AtlasUpdate may not write to %s.'),
     (De: 'Eingabetaste schließt das Fenster.'; En: 'Press Enter to close this window.'));
 
-/// <summary>Update-System mit den Windows-Adaptern (für TUpdateInstall.Run).</summary>
+/// <summary>Update-System mit den Windows-Adaptern (für TUpdateInstaller).</summary>
 function NewUpdateSystem(const ALogFile: string): TUpdateSystem;
 begin
   Result := TShellUpdateSystem.NewSystem(ALogFile);
+end;
+
+/// <summary>Zeile AText auf die Konsole.</summary>
+procedure Say(const AText: string);
+var
+  mConsole: IUpdateConsole;
+begin
+  mConsole := TUpdateConsole.Create;
+  mConsole.Say(AText);
+end;
+
+/// <summary>Erstinstallation im Dialog auf der Konsole.</summary>
+function InstallPackage(const AArgs: TUpdateArguments): Integer;
+var
+  mConsole: IUpdateConsole;
+  mInstaller: IUpdateInstaller;
+begin
+  mConsole := TUpdateConsole.Create;
+  mInstaller := TUpdateInstaller.Create(AArgs, NewUpdateSystem, mConsole, ParamStr(0));
+  Result := mInstaller.Run;
 end;
 
 function CommandArgs: TArray<string>;
@@ -148,7 +170,7 @@ begin
   if Result <> 0 then
   begin
     // Die Konsole schließt sonst sofort, und niemand liest den Grund.
-    TUpdateInstall.Say(cTexts[TShellUpdateText.PressEnter].Text);
+    Say(cTexts[TShellUpdateText.PressEnter].Text);
     Readln;
   end;
 end;
@@ -173,11 +195,11 @@ begin
   end
   else if SameText(mArgs.Command, 'install') or (mArgs.Command = '') then
   begin
-    Result := TUpdateInstall.Run(mArgs, NewUpdateSystem);
+    Result := InstallPackage(mArgs);
   end
   else
   begin
-    TUpdateInstall.Say(cTexts[TShellUpdateText.Usage].Text);
+    Say(cTexts[TShellUpdateText.Usage].Text);
     Result := 2;
   end;
 end;

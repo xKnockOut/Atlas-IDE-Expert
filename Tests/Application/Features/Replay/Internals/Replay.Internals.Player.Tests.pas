@@ -1,4 +1,4 @@
-﻿unit Replay.Player.Tests;
+﻿unit Replay.Internals.Player.Tests;
 
 // Tests für TReplayPlayer (#1355): Nachstellen eines Falls gegen einen
 // Testserver; reproduziert nur bei derselben Ausnahmeklasse bzw. beim
@@ -11,7 +11,8 @@ uses
   System.JSON,
   DUnitX.TestFramework,
   Atlas.Common.Diagnostics.CrashCase,
-  Replay.Player;
+  Replay.Contract,
+  Replay.Internals.Player;
 
 type
   [TestFixture]
@@ -32,8 +33,6 @@ type
     procedure ExitCodes;
     [Test]
     procedure IsolatedRunSendsSnapshotAndRequest;
-    [Test]
-    procedure UnreadableFileGivesExitCode2;
     /// <summary>Ohne eingespielte Anfrage hat der Transport keine Antwort.</summary>
     [Test]
     procedure TransportWithoutRequestHasNoAnswer;
@@ -42,13 +41,11 @@ type
 implementation
 
 uses
-  System.IOUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Replay.Providers.Transport,
-  Replay.Contract;
+  Replay.Providers.Transport;
 
 /// <summary>Logger ohne Senke: Meldungen des Servers gehen verloren.</summary>
 function SilentLogger: ILogger;
@@ -207,7 +204,7 @@ begin
   Assert.AreEqual(TReplayPlayer.cExitReproduced, TReplayPlayer.ExitCodeOf(mResult));
   mResult.Outcome := TReplayOutcome.NotReproduced;
   Assert.AreEqual(TReplayPlayer.cExitNotReproduced, TReplayPlayer.ExitCodeOf(mResult));
-  Assert.IsTrue(mResult.Text.StartsWith('nicht reproduziert'));
+  Assert.IsTrue(TReplayPlayer.TextOf(mResult).StartsWith('nicht reproduziert'));
   mResult.Outcome := TReplayOutcome.Unreadable;
   Assert.AreEqual(TReplayPlayer.cExitUnreadable, TReplayPlayer.ExitCodeOf(mResult));
 end;
@@ -219,22 +216,12 @@ var
 begin
   mResult := TReplayPlayer.Run(SampleCase, TReplayPlace.Isolated, SilentLogger,
     FakeServer(TJsonRpcErrorCode.cInternalError, 'ECrashTest: künstlich', mMethods), TReplayTransport.Factory());
-  Assert.AreEqual<TReplayOutcome>(TReplayOutcome.Reproduced, mResult.Outcome, mResult.Text);
+  Assert.AreEqual<TReplayOutcome>(TReplayOutcome.Reproduced, mResult.Outcome, mResult.Detail);
   Assert.IsFalse(mResult.Original);
   Assert.AreEqual('initialize;initialized;textDocument/didOpen;textDocument/hover;shutdown;exit;', mMethods());
   mResult := TReplayPlayer.Run(SampleCase, TReplayPlace.Isolated, SilentLogger, FakeServer(0, '', mMethods),
     TReplayTransport.Factory());
-  Assert.AreEqual<TReplayOutcome>(TReplayOutcome.NotReproduced, mResult.Outcome, mResult.Text);
-end;
-
-procedure TReplayPlayerTests.UnreadableFileGivesExitCode2;
-var
-  mMethods: TFunc<string>;
-  mResult: TReplayResult;
-begin
-  mResult := TReplayPlayer.Run(TPath.Combine(TPath.GetTempPath, 'gibts-nicht-' + TGUID.NewGuid.ToString + '.json'),
-    SilentLogger, FakeServer(0, '', mMethods), TReplayTransport.Factory());
-  Assert.AreEqual(TReplayPlayer.cExitUnreadable, TReplayPlayer.ExitCodeOf(mResult));
+  Assert.AreEqual<TReplayOutcome>(TReplayOutcome.NotReproduced, mResult.Outcome, mResult.Detail);
 end;
 
 procedure TReplayPlayerTests.TransportWithoutRequestHasNoAnswer;
