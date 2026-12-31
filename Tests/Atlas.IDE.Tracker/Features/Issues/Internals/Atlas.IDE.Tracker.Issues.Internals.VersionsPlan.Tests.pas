@@ -6,7 +6,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Tests von TAtlasTrackerVersionPlan und der Records aus dem Vertrag.</summary>
@@ -24,8 +25,6 @@ type
       static;
     /// <summary>Ids von AVersions mit Komma.</summary>
     class function Ids(const AVersions: TArray<TAtlasTrackerVersion>): string; static;
-    /// <summary>Breiten des Balkens als „erledigt/offen/blockiert“.</summary>
-    class function Bar(AOpen, ADone, ABlocked, AWidth: Integer): string; static;
     /// <summary>Größen der Blöcke zu ACount Kennungen mit Komma.</summary>
     class function Sizes(ACount, AMax: Integer): string; static;
   public
@@ -59,21 +58,6 @@ type
     /// <summary>Die neunte Version steht in More.</summary>
     [Test]
     procedure RestIsCounted;
-    /// <summary>Die Teile ergeben zusammen die Breite; blockiert ist von offen abgezogen.</summary>
-    [Test]
-    procedure SharesFillTheWidth;
-    /// <summary>Ein kleiner Anteil bleibt sichtbar.</summary>
-    [Test]
-    procedure SmallShareStaysVisible;
-    /// <summary>Ist die Fläche zu schmal, geht nichts darüber hinaus.</summary>
-    [Test]
-    procedure NarrowBarStaysInside;
-    /// <summary>Ohne Zahlen und ohne Issues kein Balken; blockiert unbekannt: nur zwei Teile.</summary>
-    [Test]
-    procedure UnknownCountsHaveNoShares;
-    /// <summary>Mehr blockierte als offene (zwei Zählungen nacheinander) machen keinen Teil negativ.</summary>
-    [Test]
-    procedure BlockedNeverExceedsOpen;
     /// <summary>Ziele: die nächste spätere zuerst, dann die übrigen; die Quelle fehlt.</summary>
     [Test]
     procedure TargetsStartAfterTheSource;
@@ -152,19 +136,6 @@ begin
     end;
     Result := Result + mVersion.Id;
   end;
-end;
-
-class function TAtlasTrackerVersionPlanTests.Bar(AOpen, ADone, ABlocked, AWidth: Integer): string;
-var
-  mCounts: TAtlasTrackerVersionCounts;
-  mShares: TArray<Integer>;
-begin
-  mCounts := TAtlasTrackerVersionCounts.Unknown;
-  mCounts.Open := AOpen;
-  mCounts.Done := ADone;
-  mCounts.Blocked := ABlocked;
-  mShares := mCounts.Shares(AWidth);
-  Result := Format('%d/%d/%d', [mShares[0], mShares[1], mShares[2]]);
 end;
 
 class function TAtlasTrackerVersionPlanTests.Sizes(ACount, AMax: Integer): string;
@@ -275,43 +246,6 @@ begin
   end;
   Assert.AreEqual('1,2,3,4,5,6,7,8', Ids(TAtlasTrackerVersionPlan.Pending(mVersions, mMore)));
   Assert.AreEqual(1, mMore);
-end;
-
-procedure TAtlasTrackerVersionPlanTests.SharesFillTheWidth;
-begin
-  Assert.AreEqual('50/25/25', Bar(2, 2, 1, 100));
-  Assert.AreEqual('34/33/33', Bar(2, 1, 1, 100));
-  Assert.AreEqual('100/0/0', Bar(0, 5, 0, 100));
-end;
-
-procedure TAtlasTrackerVersionPlanTests.SmallShareStaysVisible;
-begin
-  Assert.AreEqual('96/2/2', Bar(2, 5000, 1, 100));
-  Assert.AreEqual('2/2/96', Bar(5001, 1, 5000, 100));
-end;
-
-procedure TAtlasTrackerVersionPlanTests.NarrowBarStaysInside;
-begin
-  Assert.AreEqual('0/0/0', Bar(2, 2, 1, 0));
-  Assert.AreEqual('0/0/0', Bar(2, 2, 1, -5));
-  Assert.AreEqual('1/0/0', Bar(2, 2, 1, 1));
-  Assert.AreEqual('3/2/2', Bar(2, 2, 1, 7));
-  Assert.AreEqual('3/2/0', Bar(2, 1000, 1, 5));
-end;
-
-procedure TAtlasTrackerVersionPlanTests.UnknownCountsHaveNoShares;
-const
-  cUnknown = TAtlasTrackerVersionCounts.cUnknown;
-begin
-  Assert.AreEqual('0/0/0', Bar(cUnknown, cUnknown, cUnknown, 100));
-  Assert.AreEqual('0/0/0', Bar(3, cUnknown, 1, 100));
-  Assert.AreEqual('0/0/0', Bar(0, 0, 0, 100));
-  Assert.AreEqual('25/75/0', Bar(3, 1, cUnknown, 100));
-end;
-
-procedure TAtlasTrackerVersionPlanTests.BlockedNeverExceedsOpen;
-begin
-  Assert.AreEqual('50/0/50', Bar(2, 2, 3, 100));
 end;
 
 procedure TAtlasTrackerVersionPlanTests.TargetsStartAfterTheSource;

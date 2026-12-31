@@ -32,6 +32,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Editing.Contract,
+  Editing.Internals.SlashContext,
   Atlas.Common.Localization.Texts;
 
 type
@@ -138,7 +139,8 @@ uses
   Editing.Internals.RecordCommands,
   Editing.Internals.TestCommands,
   Editing.Internals.ErrorCommands,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.Locked;
 
 {$SCOPEDENUMS ON}
 
@@ -217,7 +219,7 @@ constructor TSlashCommandRegistry.Create;
 begin
   inherited Create;
   FCommands := TList<TSlashCommand>.Create;
-  FLock := TObject.Create;
+  FLock := TAtlasSharedLock.New;
 end;
 
 destructor TSlashCommandRegistry.Destroy;

@@ -1,4 +1,4 @@
-﻿/// <summary>Tests der Abfrage-Hilfe des Moduls Tracker (#2438): Einstellung, Zugang und Ziel, ohne Netz.</summary>
+﻿/// <summary>Tests der Abfrage-Hilfe des Moduls Tracker (#2438): Einstellung und Zugang, ohne Netz.</summary>
 unit Atlas.IDE.Tracker.Shell.QueryAssist.Tests;
 
 interface
@@ -7,8 +7,7 @@ uses
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.Plugin.Settings.Access;
 
 type
   /// <summary>Zugang ohne Anbieter; merkt sich, wonach gefragt wurde.</summary>
@@ -31,7 +30,7 @@ type
     function Transport(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   end;
 
-  /// <summary>Wann es die Hilfe gibt und bei welchem Tracker sie fragt.</summary>
+  /// <summary>Wann es die Hilfe gibt.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerShellQueryAssistTests = class
@@ -42,8 +41,6 @@ type
     FAccess: TNamedAccess;
     /// <summary>Hält FAccess.</summary>
     FAccessRef: IAtlasTrackerAccess;
-    /// <summary>Verbindungen „Firma“ (YouTrack, deutsch) und „GitHub“.</summary>
-    function TwoConnections: TArray<TAtlasTrackerConnection>;
   public
     /// <summary>Hilfe eingeschaltet, Zugang gesetzt.</summary>
     [Setup]
@@ -57,19 +54,11 @@ type
     /// <summary>Ohne Zugang (Modul abgemeldet) gibt es keine; die alte fragt niemanden mehr.</summary>
     [Test]
     procedure WithoutAccessThereIsNone;
-    /// <summary>Gefragt wird beim Tracker der gewählten Verbindung in deren Sprache.</summary>
-    [Test]
-    procedure TargetFollowsTheConnection;
-    /// <summary>„(alle)“ nimmt die erste Verbindung; ohne Verbindung oder bei einer fehlenden gibt es kein Ziel.
-    /// </summary>
-    [Test]
-    procedure TargetNeedsAConnection;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.IDE.Tracker.Shell.QueryAssist;
@@ -128,13 +117,6 @@ begin
   FPrevious := Default(TAtlasSettingsSource);
 end;
 
-function TAtlasTrackerShellQueryAssistTests.TwoConnections: TArray<TAtlasTrackerConnection>;
-begin
-  Result := [TAtlasTrackerConnection.Create('Firma', TAtlasTrackerTarget.cYouTrack, 'https://yt.local'),
-    TAtlasTrackerConnection.Create('GitHub', TAtlasTrackerTarget.cGitHub, 'https://github.com')];
-  Result[0].Language := 'de';
-end;
-
 procedure TAtlasTrackerShellQueryAssistTests.SettingTurnsItOff;
 var
   mAssist: IAtlasQueryAssist;
@@ -159,42 +141,13 @@ begin
       FAccess.Names := FAccess.Names + 'Antwort;';
     end;
   mAssist := TAtlasTrackerShellQueryAssist.Current;
-  Assert.IsTrue(TAtlasTrackerShellQueryAssist.TargetOf(TwoConnections,
-    TAtlasTrackerQuery.Create('A', 'Status: Of', 'GitHub', 'a/b'), mTarget));
+  mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com', 'a/b', 'Status: Of');
   mAssist.Ask(mTarget, 'Status: Of', 2, mDone);
   Assert.AreEqual('github;', FAccess.Names, 'fragt über den Zugang');
   TAtlasTrackerShellQueryAssist.UseAccess(nil);
   Assert.IsNull(TAtlasTrackerShellQueryAssist.Current);
   mAssist.Ask(mTarget, 'Status: Off', 2, mDone);
   Assert.AreEqual('github;', FAccess.Names, 'nach dem Abmelden still');
-end;
-
-procedure TAtlasTrackerShellQueryAssistTests.TargetFollowsTheConnection;
-var
-  mTarget: TAtlasTrackerTarget;
-begin
-  Assert.IsTrue(TAtlasTrackerShellQueryAssist.TargetOf(TwoConnections,
-    TAtlasTrackerQuery.Create('A', 'x', 'firma', 'ATL'), mTarget));
-  Assert.AreEqual(TAtlasTrackerTarget.cYouTrack, mTarget.Provider);
-  Assert.AreEqual('https://yt.local', mTarget.Url);
-  Assert.AreEqual('ATL', mTarget.Project);
-  Assert.AreEqual('de', mTarget.Language);
-  Assert.IsTrue(TAtlasTrackerShellQueryAssist.TargetOf(TwoConnections,
-    TAtlasTrackerQuery.Create('A', 'x', 'GitHub', 'a/b'), mTarget));
-  Assert.AreEqual(TAtlasTrackerTarget.cGitHub, mTarget.Provider);
-end;
-
-procedure TAtlasTrackerShellQueryAssistTests.TargetNeedsAConnection;
-var
-  mTarget: TAtlasTrackerTarget;
-begin
-  Assert.IsTrue(TAtlasTrackerShellQueryAssist.TargetOf(TwoConnections,
-    TAtlasTrackerQuery.Create('A', 'x', '', ''), mTarget));
-  Assert.AreEqual('https://yt.local', mTarget.Url, '„(alle)“');
-  Assert.IsFalse(TAtlasTrackerShellQueryAssist.TargetOf(TwoConnections,
-    TAtlasTrackerQuery.Create('A', 'x', 'Alt', ''), mTarget), 'gibt es nicht mehr');
-  Assert.IsFalse(TAtlasTrackerShellQueryAssist.TargetOf(nil,
-    TAtlasTrackerQuery.Create('A', 'x', '', ''), mTarget), 'keine Verbindung');
 end;
 
 initialization

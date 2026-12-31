@@ -1,14 +1,15 @@
 ﻿/// <summary>Tracker-Zustand und Kommentar beim Beginnen und Beenden (#1266), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// - TAtlasTrackerSyncOptions: Einstellungen issues.syncState, .stateField,
-///   .assigneeField, .startState, .assignOnStart, .startComment, .endStates
-///   und .endComment; ForConnection setzt die Werte der Verbindung mit
-///   demselben Server darüber (Liste issues.connections, #1260).
+/// - ForConnection setzt in den Einstellungen TAtlasTrackerSyncOptions
+///   (Contract.Workflow: issues.syncState, .stateField, .assigneeField,
+///   .startState, .assignOnStart, .startComment, .endStates, .endComment)
+///   die Werte der Verbindung mit demselben Server ein (Liste
+///   issues.connections, #1260).
 /// - Platzhalter der Kommentarvorlagen: {branch}, {commits} (Kurz-Hash und
 ///   Betreff der Commits mit der Kennung, älteste zuerst), {pr} (Adresse des
 ///   Pull Requests), {time} (erfasste Zeit, #1267), {closes} („Closes #n“,
-///   #2136) und {kennung}; "\n" in
-///   der Vorlage wird ein Zeilenumbruch (die Einstellung ist einzeilig).
+///   #2136) und {kennung} bzw. {key}; "\n" in der Vorlage wird ein
+///   Zeilenumbruch (die Einstellung ist einzeilig).
 /// - StartChange bzw. EndChange bauen die Änderung (TAtlasTrackerWrite), die
 ///   der Anbieter (IAtlasTrackerWriter) schreibt. Geschrieben wird nur nach
 ///   „Beginnen“ bzw. dem Klick auf „Senden“ im Beenden-Dialog.
@@ -34,7 +35,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 
@@ -81,7 +83,7 @@ type
     /// <summary>Betreff nennt AKey als eigenes Wort („ATL-123:“, „[#753]“), ohne Groß-/Kleinschreibung.</summary>
     class function MentionsKey(const ASummary, AKey: string): Boolean; static;
     /// <summary>{commits}: Commits (neueste zuerst, wie git log) mit AKey im Betreff, älteste zuerst, höchstens
-    /// MaxCommits.</summary>
+    /// cMaxCommits.</summary>
     class function CommitLines(const ACommits: TArray<TAtlasVcsCommit>; const AKey: string): string; static;
     /// <summary>Basen für {commits}: issues.branchBase, sonst main, dann master.</summary>
     class function CommitBases(const ABranchBase: string): TArray<string>; static;
@@ -137,7 +139,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.VersionControl.Repository.BranchNames;
 
 { TAtlasTrackerPlaceholders }
@@ -388,11 +389,11 @@ begin
     Exit;
   end;
   Result.State := '';
-  if TAtlasTrackerTransitions.IsAt(ARules, AChange.State) then
+  if ARules.IsAt(AChange.State) then
   begin
     Exit;
   end;
-  mIndex := TAtlasTrackerTransitions.Preferred(ARules, TArray<string>.Create(Trim(AChange.State)));
+  mIndex := ARules.Preferred(TArray<string>.Create(Trim(AChange.State)));
   if mIndex < 0 then
   begin
     ABlocked := True;

@@ -45,6 +45,7 @@ uses
   Editing.Internals.SlashCommands,
   Editing.Contract,
   Editing.Internals.MaintenanceCommands,
+  Editing.Internals.SlashContext,
   Rules.Internals.Builtin.SlashCommands,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,

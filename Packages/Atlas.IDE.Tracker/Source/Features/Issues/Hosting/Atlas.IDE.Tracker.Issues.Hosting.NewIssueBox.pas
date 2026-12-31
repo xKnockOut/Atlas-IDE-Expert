@@ -1,9 +1,7 @@
 ﻿/// <summary>Klappliste des Dialogs „Issue anlegen“; Werte und Wahl gelten auch ohne Fenster.</summary>
 /// <remarks>
-/// Klappliste des Dialogs „Issue anlegen“ (#1268, #2137): Die Einträge kommen
-/// erst mit Fenster in die Liste (CreateWnd), Values und Choice gelten auch
-/// ohne Fenster. So lassen sich Dialog und Formularfelder im Konstruktor und in
-/// Tests ohne Fenster füllen. Reine VCL.</remarks>
+/// Die Einträge kommen erst mit Fenster in die Liste (CreateWnd). So lassen sich Dialog und Formularfelder (#1268,
+/// #2137) im Konstruktor und in Tests ohne Fenster füllen. Reine VCL.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox;
 
 interface

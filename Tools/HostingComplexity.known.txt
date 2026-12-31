@@ -53,7 +53,6 @@ Atlas.IDE.Debugger.Debug.Hosting.Trace TAtlasIdeDebugTrace.FindAction 11
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable TAtlasIdeDebugUnavailable.Describe 12
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts KeyAction 11
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts TAtlasVariablesRowActions.Run 12
-Atlas.IDE.Debugger.Debug.Hosting.Visualizers TAtlasIdeVisualizers.HoverText 13
 Atlas.IDE.Debugger.Debug.Hosting.WhyHere TAtlasIdeDebugWhyHere.PaintLine 11
 Atlas.IDE.Designer.Forms.Hosting.Anchors TAtlasIdeAnchors.Execute 12
 Atlas.IDE.Designer.Forms.Hosting.Arrange TAtlasIdeDesignerArrange.AddFormItems 11
@@ -130,6 +129,5 @@ Atlas.IDE.Welcome.Page.Hosting.Arrange TAtlasWelcomeGrip.HandleKey 11
 Atlas.IDE.Welcome.Page.Hosting.Continue TAtlasContinueRecentView.HitTest 12
 Atlas.IDE.Welcome.Page.Hosting.Discover TAtlasDiscoverTexts.AgeText 11
 Atlas.IDE.Welcome.Page.Hosting.Header TAtlasWelcomeHeaderFrame.ShowSearch 12
-Atlas.IDE.Welcome.Page.Hosting.OwnTileInput TAtlasOwnTileInput.Missing 11
 Atlas.IDE.Welcome.Page.Hosting.Setup TAtlasSetupTexts.FindingCaption 12
 Atlas.IDE.Welcome.Page.Hosting.Trends TAtlasWelcomeTrendsFrame.PointInfo 12

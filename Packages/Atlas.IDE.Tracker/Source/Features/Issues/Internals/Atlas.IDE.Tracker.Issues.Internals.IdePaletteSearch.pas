@@ -7,7 +7,7 @@
 ///   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
 ///   bei den Befehlen, ohne Netz.
 /// - Die Abfrage beim Tracker (entprellt, eine Anfrage zur Zeit, Zeitgrenze
-///   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch. Bis
+///   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch. Bis
 ///   zur Antwort steht „Suche im Tracker …“ in der Gruppe „Issues“ unter den
 ///   Befehlen; die Befehle erscheinen sofort.
 /// - Enthält der Suchtext einen Doppelpunkt, ist er eine Abfrage: Vorschläge
@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan,
   Atlas.IDE.Tracker.Issues.Internals.IdePaletteAssist,
-  Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch,
+  Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch,
   Atlas.IDE.Tracker.Issues.Internals.IdeQueryAssist,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.Plugin.Commands.Contract,

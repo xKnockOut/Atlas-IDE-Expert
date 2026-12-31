@@ -18,8 +18,6 @@ type
   TAtlasTrackerWorkflowTests = class
   public
     [Test]
-    procedure ParseListAndListText;
-    [Test]
     procedure FillReplacesPlaceholders;
     /// <summary>Unveränderte Vorgabe von issues.endComment folgt der Sprache der Oberfläche, eigener Text bleibt
     /// (#1458); die deutsche Vorgabe ist die des Schemas.</summary>
@@ -38,8 +36,6 @@ type
     procedure StartChangeOnlyWithSyncState;
     [Test]
     procedure EndChangeStateCommentAndHandOver;
-    [Test]
-    procedure DurationText;
     /// <summary>Betreffzeilen der Commits ohne Kurz-Hash für den Buchungstext (#1267).</summary>
     [Test]
     procedure CommitSubjects;
@@ -116,10 +112,10 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.Text.Lists;
 
 type
   /// <summary>Nur GET, kein IAtlasCiSend.</summary>
@@ -228,7 +224,7 @@ end;
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
   Result := TAtlasTrackerSyncOptions.Create(True, '', '').WithStart('In Arbeit', True,
-    'Beginne {kennung}').WithEnd(AEndStates, TAtlasTrackerWorkflow.cDefaultEndComment);
+    'Beginne {kennung}').WithEnd(TTextLists.Parse(AEndStates), TAtlasTrackerWorkflow.cDefaultEndComment);
 end;
 
 /// <summary>Wert AName des JSON-Objekts AJson als Text ('' ohne).</summary>
@@ -258,19 +254,6 @@ begin
 end;
 
 { TAtlasTrackerWorkflowTests }
-
-procedure TAtlasTrackerWorkflowTests.ParseListAndListText;
-var
-  mItems: TArray<string>;
-begin
-  mItems := TAtlasTrackerSyncOptions.ParseList(' Zur Prüfung, Erledigt;erledigt'#13#10'Fertig,, ');
-  Assert.AreEqual(3, Integer(Length(mItems)), 'leere und doppelte entfallen');
-  Assert.AreEqual('Zur Prüfung', mItems[0]);
-  Assert.AreEqual('Erledigt', mItems[1]);
-  Assert.AreEqual('Fertig', mItems[2]);
-  Assert.AreEqual('Zur Prüfung, Erledigt, Fertig', TAtlasTrackerSyncOptions.ListText(mItems));
-  Assert.AreEqual(0, Integer(Length(TAtlasTrackerSyncOptions.ParseList(' , ; '))));
-end;
 
 procedure TAtlasTrackerWorkflowTests.FillReplacesPlaceholders;
 var
@@ -375,7 +358,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mOptions.EndStates)));
   Assert.AreEqual('Geprüft', mOptions.EndStates[0]);
   Assert.AreEqual('Im Review', mOptions.ReviewStates[0], '#2126: Prüfzustände der Verbindung');
-  mOptions := TAtlasTrackerWorkflow.ForConnection(Options('Erledigt').WithReview('Zur Prüfung, QA'),
+  mOptions := TAtlasTrackerWorkflow.ForConnection(Options('Erledigt').WithReview(['Zur Prüfung', 'QA']),
     TArray<TAtlasTrackerConnection>.Create(mOther), YouTrackTarget);
   Assert.AreEqual('State', mOptions.StateField, 'ohne passende Verbindung die globalen Werte');
   Assert.AreEqual('Erledigt', mOptions.EndStates[0]);
@@ -416,14 +399,6 @@ begin
   mChange := TAtlasTrackerWorkflow.EndChange(Options(''), '', '', True, '');
   Assert.IsFalse(mChange.HasWork, 'Zustand bleibt, kein Kommentar, niemand gewählt');
   Assert.AreEqual(Ord(TAtlasTrackerAssign.Keep), Ord(mChange.Assign));
-end;
-
-procedure TAtlasTrackerWorkflowTests.DurationText;
-begin
-  Assert.AreEqual('', TAtlasTimeRounding.DurationText(0));
-  Assert.AreEqual('25 min', TAtlasTimeRounding.DurationText(25));
-  Assert.AreEqual('2 h', TAtlasTimeRounding.DurationText(120));
-  Assert.AreEqual('1 h 25 min', TAtlasTimeRounding.DurationText(85));
 end;
 
 procedure TAtlasTrackerWorkflowTests.CommitSubjects;

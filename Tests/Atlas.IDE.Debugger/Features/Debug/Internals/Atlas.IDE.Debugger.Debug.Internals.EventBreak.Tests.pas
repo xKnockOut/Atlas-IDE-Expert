@@ -47,6 +47,9 @@ uses
   System.JSON;
 
 const
+  cAllCategories: TAtlasEventCategories = [TAtlasEventCategory.Mouse, TAtlasEventCategory.Keyboard,
+    TAtlasEventCategory.Timer, TAtlasEventCategory.Window, TAtlasEventCategory.Database,
+    TAtlasEventCategory.Actions, TAtlasEventCategory.Other];
   cAnswer =
     '{"format":1,"unresolved":2,"handlers":[' +
     '{"form":"TfrmKunde","component":"btnSpeichern","componentClass":"TButton","event":"OnClick",' +
@@ -152,7 +155,7 @@ begin
   Load;
   mExcluded := TAtlasEventBreakSettings.ExcludedList(TAtlasEventBreakSettings.cDefaultExcluded);
   mChoice := TAtlasEventChoice.Defaults;
-  mChoice.Categories := TAtlasEventBreak.cAllCategories;
+  mChoice.Categories := cAllCategories;
   // Ohne häufige: OnPaint, Timer mit 50 ms und OnUpdate fehlen; der Timer im Code (ohne Interval) bleibt.
   mSelected := TAtlasEventBreak.Select(FAnswer.Handlers, mChoice, mExcluded, nil);
   Assert.AreEqual(5, Integer(Length(mSelected)));
@@ -173,7 +176,7 @@ var
 begin
   Load;
   mChoice := TAtlasEventChoice.Defaults;
-  mChoice.Categories := TAtlasEventBreak.cAllCategories;
+  mChoice.Categories := cAllCategories;
   mChoice.Frequent := True;
   mChoice.Scope := TAtlasEventScope.OneForm;
   mChoice.Form := 'tdmdaten';
@@ -199,7 +202,7 @@ var
 begin
   Load;
   mChoice := TAtlasEventChoice.Defaults;
-  mChoice.Categories := TAtlasEventBreak.cAllCategories;
+  mChoice.Categories := cAllCategories;
   mChoice.Frequent := True;
   mLocations := TAtlasEventBreak.Locations(FAnswer.Handlers,
     TAtlasEventBreak.Select(FAnswer.Handlers, mChoice, nil, nil));
@@ -225,7 +228,7 @@ var
 begin
   Load;
   mChoice := TAtlasEventChoice.Defaults;
-  mChoice.Categories := TAtlasEventBreak.cAllCategories;
+  mChoice.Categories := cAllCategories;
   mLocations := TAtlasEventBreak.Locations(FAnswer.Handlers,
     TAtlasEventBreak.Select(FAnswer.Handlers, mChoice, nil, nil));
   Assert.AreEqual('btnOk.OnClick → TfrmKunde.btnSpeichernClick',

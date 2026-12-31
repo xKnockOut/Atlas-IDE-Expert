@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Contract.SprintReport;
+  Atlas.IDE.Tracker.Issues.Contract.SprintReport,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 type
   /// <summary>Ergebnis einer Abfrage im Hintergrund.</summary>

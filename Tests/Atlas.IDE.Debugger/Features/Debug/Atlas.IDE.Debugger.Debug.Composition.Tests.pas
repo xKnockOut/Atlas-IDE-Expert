@@ -90,19 +90,17 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Contract.NextStatement,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Internals.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
   Atlas.IDE.Debugger.Debug.Internals.RunTo,
   Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.EventBreak,
-  Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Internals.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Debug.Internals.CallStack,
@@ -164,7 +162,8 @@ begin
   mProblems[1].Line := 3;
   mProblems[1].NextLine := 5;
   Assert.AreEqual(1, TAtlasDebugBreakpointCheckSlot.Get.Movable(mProblems));
-  Assert.AreEqual(TAtlasBreakpointRules.Key('Unit1.pas', 7), TAtlasDebugBreakpointRulesSlot.Get.Key('Unit1.pas', 7));
+  Assert.IsTrue(TAtlasDebugBreakpointRulesSlot.Get.NewSession('fehlt').IsEmpty);
+  Assert.IsFalse(TAtlasDebugBreakpointTagsSlot.Get.List.NewHits.HasRun);
   mTags := TAtlasDebugBreakpointTagsSlot.Get.Load(IncludeTrailingPathDelimiter(GetCurrentDir) + 'fehlt-' +
     IntToStr(Random(MaxInt)));
   try
@@ -205,8 +204,8 @@ begin
     TAtlasDebugRunToSlot.Get.ToJson(Default(TAtlasRunToState)));
   mCode := TAtlasDebugRunToSlot.Get.CodeOf(cRoutine);
   try
-    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 2), mCode.IsCode(2));
-    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 0), mCode.IsCode(0));
+    Assert.AreEqual(TAtlasCodeBlocks.CodeLine(cRoutine, 2), mCode.IsCode(2));
+    Assert.AreEqual(TAtlasCodeBlocks.CodeLine(cRoutine, 0), mCode.IsCode(0));
   finally
     mCode := nil;
   end;
@@ -219,28 +218,13 @@ begin
 end;
 
 procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowInternals;
-const
-  cSource = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
 var
-  mText: IAtlasAnchorText;
-  mItem: TAtlasAnchoredBreakpoint;
-  mResult: TAtlasAnchorResult;
+  mUnusable: TArray<string>;
 begin
   UseDebugLogic;
-  Assert.AreEqual(TAtlasBreakpointAnchors.Key('Unit1.pas', 2), TAtlasDebugBreakpointAnchorsSlot.Get.Key('Unit1.pas',
-    2));
-  mText := TAtlasDebugBreakpointAnchorsSlot.Get.NewText(cSource);
-  try
-    mItem := mText.Capture('Unit1.pas', 2);
-    Assert.AreEqual(2, mItem.Line);
-    mResult := mText.Follow(mItem);
-    Assert.AreEqual(Ord(TAtlasBreakpointAnchors.Follow(cSource, mItem).Step), Ord(mResult.Step));
-    Assert.AreEqual(Ord(TAtlasAnchorStep.Keep), Ord(mResult.Step));
-  finally
-    mText := nil;
-  end;
+  Assert.IsFalse(TAtlasDebugBreakpointAnchorsSlot.Get.NewStore('fehlt').Dirty);
   Assert.AreEqual(TAtlasBreakpointSets.ValidName('Kunde'), TAtlasDebugBreakpointSetsSlot.Get.ValidName('Kunde'));
-  Assert.AreEqual(TAtlasBreakpointSets.Folder('C:\P'), TAtlasDebugBreakpointSetsSlot.Get.Folder('C:\P'));
+  Assert.AreEqual(0, Integer(Length(TAtlasDebugBreakpointSetsSlot.Get.NewStore('fehlt').Load(mUnusable))));
   Assert.AreEqual(-1, TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(nil, 'Kunde'));
 end;
 
@@ -270,6 +254,7 @@ begin
   Assert.AreEqual('Summe', TAtlasDebugEvaluateSlot.Get.ExpressionAt('  Summe := Kunde.Adresse;', 2));
   mList := TAtlasDebugEvaluateSlot.Get.NewList();
   Assert.IsNotNull(mList);
+  Assert.IsNotNull(TAtlasDebugEvaluateSlot.Get.NewStore);
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsVariablesLogic;
@@ -292,6 +277,9 @@ begin
   Assert.AreEqual('Kun', TAtlasDebugDialogsSlot.Get.PrefixAt('Kunde', 3));
   mHistory := TAtlasDebugDialogsSlot.Get.NewHistory(3);
   Assert.AreEqual(3, mHistory.Limit);
+  // Beide lesen erst mit Load; hier bleibt die Platte unberührt.
+  Assert.IsFalse(TAtlasDebugDialogsSlot.Get.NewUserFile('debug-test.json').Writable);
+  Assert.AreEqual(0, Integer(Length(TAtlasDebugDialogsSlot.Get.NewStore('debug-test.json', 'Test', 3).Items(''))));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsVisualizersLogic;

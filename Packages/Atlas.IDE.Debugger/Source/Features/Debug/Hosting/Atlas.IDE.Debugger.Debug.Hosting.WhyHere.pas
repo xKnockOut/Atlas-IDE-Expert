@@ -4,8 +4,8 @@
 /// „Warum bin ich hier?“ (#1878) in der IDE:
 ///   - Auslöser: Halt der Debug-Sitzung. Atlas liest den obersten Rahmen
 ///     (Datei und Zeile des Ausführungspunkts; LLDB liefert ihn verzögert).
-///   - Blöcke: atlas.server.enclosingConditions über TAtlasDebugHost im
-///     Hintergrund (Antwort im Hauptthread, nur solange das Modul angemeldet
+///   - Blöcke: atlas.server.enclosingConditions über den Aufruf FRun, den die
+///     Shell beim Start übergibt, im Hintergrund (Antwort im Hauptthread, nur solange das Modul angemeldet
 ///     ist); den Text der Datei gleicht Atlas vorher ab. Startet keinen Server.
 ///   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugValueRequest ohne Nebenwirkungen
 ///     (eseNone), im Hauptthread in Zeitscheiben wie die Werte im Editor (#508);

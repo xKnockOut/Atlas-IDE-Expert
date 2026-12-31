@@ -1,7 +1,9 @@
-﻿/// <summary>Tags eines Issues im Zwischenspeicher: als JSON schreiben und lesen (#3803).</summary>
+﻿/// <summary>Tags eines Issues (#3803): im Zwischenspeicher als JSON schreiben und lesen, aus den Antworten der Tracker
+/// seitenweise lesen.</summary>
 /// <remarks>
-/// Gemeinsam für „Meine Issues“, die Vorschau und das Board. Alte Dateien ohne
-/// Tags liefern keine; ihre Fassung bleibt, die Tags kommen mit dem nächsten Laden.
+/// Der Zwischenspeicher ist gemeinsam für „Meine Issues“, die Vorschau und das Board. Alte Dateien ohne Tags liefern
+/// keine; ihre Fassung bleibt, die Tags kommen mit dem nächsten Laden. Die Antworten lesen darüber GitHub (GitHubTags)
+/// und YouTrack (YouTrackTags).
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TagJson;
 

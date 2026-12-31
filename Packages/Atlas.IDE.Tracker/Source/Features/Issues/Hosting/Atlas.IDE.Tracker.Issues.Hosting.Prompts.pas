@@ -1,7 +1,5 @@
-﻿/// <summary>Rückfragen und Zwischenablage des Trackers mit der VCL.</summary>
-/// <remarks>
-/// Rückfragen und Zwischenablage des Trackers mit der VCL (IAtlasTrackerPrompts, #3093); die Shell legt sie an.
-/// </remarks>
+﻿/// <summary>Rückfragen und Zwischenablage des Trackers mit der VCL (IAtlasTrackerPrompts, #3093).</summary>
+/// <remarks>Die Shell legt sie an.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Prompts;
 
 interface

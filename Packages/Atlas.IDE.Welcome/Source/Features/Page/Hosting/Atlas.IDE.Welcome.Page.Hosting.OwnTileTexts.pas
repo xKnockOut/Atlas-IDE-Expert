@@ -11,6 +11,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.IssueQueries,
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.Plugin.OwnTiles.Contract;
 
 type
@@ -61,6 +62,8 @@ type
     /// <summary>Spalte „Ziel“ des Knopfs ALink; ACommand ist die Beschriftung seines Befehls, '' = unbekannt.
     /// </summary>
     class function LinkTarget(const ALink: TAtlasOwnTileLink; const ACommand: string): string; static;
+    /// <summary>Hinweis zu AMissing; '' bei None.</summary>
+    class function Missing(AMissing: TAtlasOwnTileMissing): string; static;
     /// <summary>Vorschau: Zahl der Treffer und der erste, sonst der Grund.</summary>
     class function Preview(const AResult: TAtlasIssueQueryResult): string; static;
   end;
@@ -457,6 +460,25 @@ begin
       Result := ACommand;
     end;
     Result := Fmt(TAtlasOwnTileEditTextId.CommandTarget, [Result]);
+  end;
+end;
+
+class function TAtlasOwnTileEditTexts.Missing(AMissing: TAtlasOwnTileMissing): string;
+begin
+  case AMissing of
+    TAtlasOwnTileMissing.Title:
+      Result := Text(TAtlasOwnTileEditTextId.MissingTitle);
+    TAtlasOwnTileMissing.Query:
+      Result := Text(TAtlasOwnTileEditTextId.MissingQuery);
+    TAtlasOwnTileMissing.Rows:
+      Result := Fmt(TAtlasOwnTileEditTextId.MissingRows,
+        [TAtlasOwnTiles.cMinRows, TAtlasOwnTiles.cMaxRows]);
+    TAtlasOwnTileMissing.Text:
+      Result := Text(TAtlasOwnTileEditTextId.MissingText);
+    TAtlasOwnTileMissing.Links:
+      Result := Text(TAtlasOwnTileEditTextId.MissingLinks);
+  else
+    Result := '';
   end;
 end;
 

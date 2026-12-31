@@ -443,8 +443,6 @@ begin
   Assert.AreEqual(2, Integer(Length(mTargets.Platforms)), 'nur eingeschaltete Plattformen');
   Assert.AreEqual('Win32', mTargets.Platforms[0]);
   Assert.AreEqual('Win64', mTargets.Platforms[1]);
-  Assert.IsTrue(mTargets.HasConfiguration('release'));
-  Assert.IsFalse(mTargets.HasPlatform('Linux64'));
   mTargets := TAtlasWelcomeQuickActions.ReadTargets('');
   Assert.AreEqual(0, Integer(Length(mTargets.Configurations)));
   Assert.AreEqual(0, Integer(Length(mTargets.Platforms)));

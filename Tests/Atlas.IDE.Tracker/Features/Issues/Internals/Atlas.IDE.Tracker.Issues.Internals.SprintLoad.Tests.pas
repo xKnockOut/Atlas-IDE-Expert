@@ -91,6 +91,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint,
   Atlas.Tests.Files;
 
 type

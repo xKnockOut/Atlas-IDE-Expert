@@ -95,7 +95,7 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Text.Json,
   Mcp.Internals.IdeBuilds,
-  Mcp.Internals.Tools.Ide,
+  Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.TestStates,
   Mcp.Contract.Errors;
 

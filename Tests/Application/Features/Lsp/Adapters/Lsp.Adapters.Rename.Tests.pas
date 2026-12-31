@@ -38,6 +38,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract;
 

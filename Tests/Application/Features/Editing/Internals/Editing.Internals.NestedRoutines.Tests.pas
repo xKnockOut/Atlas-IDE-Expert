@@ -220,7 +220,7 @@ begin
     '  Add(2);',
     'end;']));
   mDone := Extracted(mText, 'procedure Add', mAction);
-  Assert.AreEqual(TNestedRoutines.ToMethodTitle, mAction.Title);
+  Assert.AreEqual(ToMethodTitle, mAction.Title);
   Assert.AreEqual(ClassUnit(TTestSource.Lines([
     '    procedure Add(AValue: Integer; var Total: Integer; var Text: string; const AName: string);',
     '  public',
@@ -268,7 +268,7 @@ begin
     '  Sum := Twice(1) + Twice(Sum);',
     'end;']));
   mDone := Extracted(mText, 'function Twice', mAction);
-  Assert.AreEqual(TNestedRoutines.ToUnitRoutineTitle, mAction.Title);
+  Assert.AreEqual(ToUnitRoutineTitle, mAction.Title);
   Assert.AreEqual(PlainUnit(TTestSource.Lines([
     'function Twice(AValue: Integer; ACount: Integer): Integer;',
     'const',
@@ -535,7 +535,7 @@ begin
     '  Self.Helper(I);',
     'end;']));
   mDone := Embedded(mText, 'procedure Helper', False, mAction);
-  Assert.AreEqual(TNestedRoutines.EmbedMethodTitle, mAction.Title);
+  Assert.AreEqual(EmbedMethodTitle, mAction.Title);
   Assert.AreEqual(ClassUnit(TTestSource.Lines(['  public', '    procedure Run;']), TTestSource.Lines([
     'procedure TFoo.Run;',
     'var',
@@ -578,7 +578,7 @@ begin
     '  N := Twice(3);',
     'end;']));
   mDone := Embedded(mText, 'function Twice', False, mAction);
-  Assert.AreEqual(TNestedRoutines.EmbedRoutineTitle, mAction.Title);
+  Assert.AreEqual(EmbedRoutineTitle, mAction.Title);
   Assert.AreEqual(PlainUnit(TTestSource.Lines([
     'procedure Run;',
     'begin',
@@ -671,7 +671,7 @@ begin
     '  Show(AName, Count, Step);',
     'end;']));
   mDone := Embedded(mText, 'procedure Show', True, mAction);
-  Assert.AreEqual(TNestedRoutines.EmbedRoutineTitle + TNestedRoutines.PassThroughSuffix, mAction.Title);
+  Assert.AreEqual(EmbedRoutineTitle + PassThroughSuffix, mAction.Title);
   // AStep wird geschrieben und bleibt; ACount heißt jetzt wie die Variable des Aufrufers.
   Assert.AreEqual(PlainUnit(TTestSource.Lines([
     'procedure Log(const AText: string; AValue: Integer);',
@@ -756,8 +756,8 @@ begin
     mActions := TNestedRoutines.Actions(mText, mTree, PositionOf(mText, 'procedure Show'), NoLookup(mTree),
       TFormatStyle.Default);
     Assert.AreEqual(2, Integer(Length(mActions)));
-    Assert.AreEqual(TNestedRoutines.EmbedRoutineTitle, mActions[0].Title);
-    Assert.AreEqual(TNestedRoutines.EmbedRoutineTitle + TNestedRoutines.PassThroughSuffix, mActions[1].Title);
+    Assert.AreEqual(EmbedRoutineTitle, mActions[0].Title);
+    Assert.AreEqual(EmbedRoutineTitle + PassThroughSuffix, mActions[1].Title);
     Assert.AreEqual(cRewriteKind, mActions[0].Kind);
     // Im Rumpf: keine Aktion.
     mActions := TNestedRoutines.Actions(mText, mTree, PositionOf(mText, 'Show(Count)'), NoLookup(mTree),

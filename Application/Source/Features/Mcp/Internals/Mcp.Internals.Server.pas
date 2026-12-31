@@ -4,7 +4,7 @@
 /// Model Context Protocol (#48): Werkzeugverwaltung und Methoden des
 /// Protokolls auf dem vorhandenen JSON-RPC-Dispatcher.
 ///
-///   initialize                 Version, Fähigkeiten (nur tools), Serverinfo
+///   initialize                 Version, Fähigkeiten, Serverinfo
 ///   notifications/initialized  ohne Wirkung
 ///   ping                       leeres Ergebnis
 ///   tools/list                 alle registrierten Werkzeuge mit Schema
@@ -137,20 +137,6 @@ type
     OnClientInfo: TProc<string>;
   end;
 
-  /// <summary>Eingabeschema und Argumente der Werkzeuge; gebraucht von den Werkzeug-Units, nicht vom Protokoll.
-  /// </summary>
-  TMcpArgs = record
-    /// <summary>Schema mit Pflichtparametern vom Typ string, z. B. StringSchema(['name'], ['Symbolname']).</summary>
-    class function StringSchema(const ANames, ADescriptions: array of string; ARequired: Integer): string;
-      overload; static;
-    /// <summary>Wie oben mit ARequired = -1.</summary>
-    class function StringSchema(const ANames, ADescriptions: array of string): string; overload; static;
-    /// <summary>Pflichtargument als Text; EMcpToolError wenn es fehlt oder leer ist.</summary>
-    class function RequiredString(const AArguments: TJSONObject; const AName: string): string; static;
-    /// <summary>Optionales Argument als Text; '' wenn es fehlt.</summary>
-    class function OptionalString(const AArguments: TJSONObject; const AName: string): string; static;
-  end;
-
   TMcpServer = class
   public const
     cDefaultProtocolVersion = '2025-06-18';
@@ -272,8 +258,8 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TServerText = (ToolDoesNotExistIn, NameOfThePromptMissing, PromptArgumentMissing, PromptsAreSwitchedOffMcp,
-    UriMissing, ToolIsOffInRestricted, ToolIsSwitchedOffIn, ToolNameMissing, ParameterMissing, UnknownPrompt,
-    UnknownResource, UnknownTool);
+    UriMissing, ToolIsOffInRestricted, ToolIsSwitchedOffIn, ToolNameMissing, UnknownPrompt, UnknownResource,
+    UnknownTool);
 
 const
   cTexts: array[TServerText] of TAtlasText = (
@@ -287,7 +273,6 @@ const
     (De: 'Werkzeug "%s" ist in atlas.json abgeschaltet (mcp.disabledTools).';
      En: 'Tool "%s" is switched off in atlas.json (mcp.disabledTools).'),
     (De: 'Werkzeugname fehlt'; En: 'Tool name missing'),
-    (De: 'Parameter "%s" fehlt'; En: 'Parameter "%s" missing'),
     (De: 'Unbekannter Prompt "%s"'; En: 'Unknown prompt "%s"'),
     (De: 'Unbekannte Ressource "%s"'; En: 'Unknown resource "%s"'),
     (De: 'Unbekanntes Werkzeug "%s"'; En: 'Unknown tool "%s"'));
@@ -1218,71 +1203,6 @@ begin
   Result := TJSONObject.Create;
   Result.AddPair('content', mContent);
   Result.AddPair('isError', TJSONBool.Create(mIsError));
-end;
-
-{ TMcpArgs }
-
-class function TMcpArgs.StringSchema(const ANames, ADescriptions: array of string; ARequired: Integer): string;
-var
-  mIndex, mCount: Integer;
-  mProperties, mRequired: string;
-begin
-  // ARequired = -1: alle Parameter sind Pflicht, sonst nur die ersten ARequired.
-  mCount := ARequired;
-  if mCount < 0 then
-  begin
-    mCount := Length(ANames);
-  end;
-  mProperties := '';
-  mRequired := '';
-  for mIndex := 0 to High(ANames) do
-  begin
-    if mProperties <> '' then
-    begin
-      mProperties := mProperties + ',';
-    end;
-    mProperties := mProperties + TJsonText.Quote(ANames[mIndex]) + ':{"type":"string","description":' +
-      TJsonText.Quote(ADescriptions[mIndex]) + '}';
-    if mIndex < mCount then
-    begin
-      if mRequired <> '' then
-      begin
-        mRequired := mRequired + ',';
-      end;
-      mRequired := mRequired + TJsonText.Quote(ANames[mIndex]);
-    end;
-  end;
-  Result := '{"type":"object","properties":{' + mProperties + '},"required":[' + mRequired + ']}';
-end;
-
-class function TMcpArgs.StringSchema(const ANames, ADescriptions: array of string): string;
-begin
-  Result := StringSchema(ANames, ADescriptions, -1);
-end;
-
-class function TMcpArgs.RequiredString(const AArguments: TJSONObject; const AName: string): string;
-begin
-  Result := OptionalString(AArguments, AName);
-  if Result = '' then
-  begin
-    raise EMcpToolError.CreateFmt(cTexts[TServerText.ParameterMissing].Text, [AName]);
-  end;
-end;
-
-class function TMcpArgs.OptionalString(const AArguments: TJSONObject; const AName: string): string;
-var
-  mValue: TJSONValue;
-begin
-  Result := '';
-  if AArguments = nil then
-  begin
-    Exit;
-  end;
-  mValue := AArguments.GetValue(AName);
-  if (mValue <> nil) and not (mValue is TJSONNull) then
-  begin
-    Result := Trim(mValue.Value);
-  end;
 end;
 
 initialization

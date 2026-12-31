@@ -65,10 +65,10 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Editing.Internals.SlashCommands,
-  Editing.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
+  Editing.Internals.SlashContext,
   Editing.Internals.SlashMenu,
   Atlas.Tests.SourceText;
 

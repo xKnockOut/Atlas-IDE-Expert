@@ -2,15 +2,15 @@
 /// Ansichten.</summary>
 /// <remarks>
 /// Frames der Atlas-Willkommensseite (#753):
-/// - TAtlasWelcomeCanvas: Zeichenfläche, Alias von TAtlasStyledCanvas aus Base.
+/// - TAtlasWelcomeCanvas: Zeichenfläche, Alias von TAtlasStyledCanvas (Atlas.Vcl.Theme.Canvas).
 /// - TAtlasWelcomeRow, TAtlasWelcomeMarks: gemeinsame Maße und Markenfarben der Bereiche.
 /// - TAtlasWelcomeFrame: Basis mit .dfm; abgeleitete Frames (Kopf, Bereiche,
 ///   Atlas-Layout) brauchen dadurch keine eigene. Der Name aus der .dfm wird
 ///   gelöscht, damit mehrere Frames denselben Besitzer haben dürfen.
 /// - TAtlasWelcomeSectionFrame: Bereich mit Titelzeile (nur im Atlas-Layout und
 ///   im Fenster „Atlas-Start“; auf der Willkommensseite der IDE trägt der
-///   Rahmen der IDE den Titel) und Inhaltsfläche Body. Bereiche aus späteren
-///   Issues leiten davon ab und überschreiben UpdateContent und PreferredHeight.
+///   Rahmen der IDE den Titel) und Inhaltsfläche Body. Die Bereiche
+///   leiten davon ab und überschreiben UpdateContent und BodyHeight.
 /// - TAtlasWelcomeViews: Kennung → Fabrik der Frames. Jeder Bereich meldet seine
 ///   Fabrik an; Willkommensseite und „Atlas-Start“ erzeugen daraus ihre Frames.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Frame;

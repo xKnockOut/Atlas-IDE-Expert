@@ -17,7 +17,7 @@ unit Editing.Internals.RefactoringCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Hinweis, wenn unter /fix bzw. /explain kein Treffer steht.</summary>
 function NoFindingBelowHint: string;
@@ -39,6 +39,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.CodeActions.Contract,
+  Editing.Contract,
   Editing.Internals.Extract,
   Editing.Internals.Inlining,
   Editing.Internals.Formatter,

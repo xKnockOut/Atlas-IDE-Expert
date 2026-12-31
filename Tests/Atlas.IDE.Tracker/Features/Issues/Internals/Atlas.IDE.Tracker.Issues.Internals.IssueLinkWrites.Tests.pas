@@ -108,7 +108,7 @@ type
     /// <inheritdoc/>
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
     /// <inheritdoc/>
-    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
     /// <inheritdoc/>
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
@@ -133,10 +133,10 @@ begin
   Result := True;
 end;
 
-function TFakeLinkDialogs.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
-  out AOtherKey: string): Boolean;
+function TFakeLinkDialogs.LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
 begin
-  FTests.FLog := FTests.FLog + 'Verknüpfen ' + AKey + ' bei ' + AProvider + '|';
+  FTests.FLog := FTests.FLog + 'Verknüpfen ' + AKey + ' wie ' + AForm.Example + '|';
   AKind := TAtlasTrackerLinkKind.DependsOn;
   AOtherKey := '#9';
   Result := True;
@@ -276,7 +276,7 @@ begin
   FWrites.CreateSubtask;
   Assert.AreEqual('Unteraufgabe #42 in beispiel/atlas|beispiel/atlas|', TakeLog);
   FWrites.AddLink;
-  Assert.AreEqual('Verknüpfen #42 bei github|beispiel/atlas|', TakeLog);
+  Assert.AreEqual('Verknüpfen #42 wie #753|beispiel/atlas|', TakeLog);
 end;
 
 procedure TAtlasIdeIssueLinkWritesTests.NothingWithoutAnIssue;

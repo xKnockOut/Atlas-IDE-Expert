@@ -1,7 +1,7 @@
-﻿/// <summary>Gemeinsamer Kontext der MCP-Werkzeuge und Hilfen zum Lesen von Quelltext und Projekten.</summary>
+﻿/// <summary>Gemeinsamer Kontext der MCP-Werkzeuge und Hilfen für ihre Argumente und das Lesen von Quelltext.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), gemeinsamer Kontext der Werkzeuge (TMcpToolContext) und
-/// Hilfen zum Lesen von Quelltext und Projekten.</remarks>
+/// Hilfen für ihre Argumente, ihr Schema und das Lesen von Quelltext.</remarks>
 unit Mcp.Internals.Tools.Context;
 
 interface
@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Mcp.Internals.IdeConnection,
   Mcp.Internals.Server,
   Mcp.Internals.IndexTools,
   Mcp.Internals.CodeTools,
@@ -61,6 +62,8 @@ type
     OutputSources: TOutputSourceService;
     ImpactOptionsFor: TImpactOptionsProvider;
     Adapters: TMcpHostAdapters;
+    /// <summary>IDE des letzten debug_start (#1874); nil, wenn nur die Namen der Werkzeuge gebraucht werden.</summary>
+    DebugSession: IMcpIdeDebugSession;
     /// <summary>Start des MCP-Prozesses für get_server_status.</summary>
     Started: TDateTime;
   end;
@@ -80,14 +83,13 @@ function TextFormatOf(const AArguments: TJSONObject): string;
 /// des Schemas für beide Sprachen derselbe. Weniger Beschreibungen als Platzhalter lassen den Rest stehen
 /// (ungültiges JSON, das die Tests der Werkzeuge melden).</summary>
 function SchemaWith(const ASchema: string; const ADescriptions: array of string): string;
-/// <summary>Liest den Text von AFileName; gewöhnliche Funktion, weil sie als TReadText-Rückruf an mehrere Werkzeuge
+/// <summary>Liest den Text von AFileName; gewöhnliche Funktion, weil sie als Rückruf zum Lesen an mehrere Werkzeuge
 /// geht.</summary>
 function ReadSourceText(const AFileName: string; out AText: string): Boolean;
 /// <summary>Abbruchwunsch der laufenden Anfrage für lange Läufe: notifications/cancelled, oder der Client ist fort. Das
 /// Token gehört dem Thread der Anfrage, deshalb hier gelesen und festgehalten.</summary>
 function CancelledOfRequest: TFunc<Boolean>;
-/// <summary>AWorkspace.CheckSource als Methodenreferenz. Als anonyme Methode, weil Free Pascal (Linux-Bau) an
-/// der
+/// <summary>AWorkspace.CheckSource als Methodenreferenz. Als anonyme Methode, weil Free Pascal (Linux-Bau) an der
 /// Umwandlung einer Methode eines anderen Objekts intern abbricht; in eigener Routine, weil eine anonyme Methode in
 /// einer Variablen, die die anderen anonymen Methoden derselben Routine einfangen, ihren eigenen Rahmen festhält
 /// (Leck unter Delphi). AWorkspace erst beim Aufruf: Tests registrieren die Werkzeuge ohne Arbeitsbereich.</summary>
@@ -102,7 +104,8 @@ uses
   Atlas.Common.Localization.RequestTexts,
   Atlas.Text.Json,
   Atlas.Common.Documents.FileEncoding,
-  Mcp.Contract.Errors;
+  Mcp.Contract.Errors,
+  Mcp.Internals.Arguments;
 
 /// <summary>dryRun-Argument; Vorgabe true (#61).</summary>
 function DryRunOf(const AArguments: TJSONObject): Boolean;
@@ -142,7 +145,6 @@ begin
   Result := Result + mRest;
 end;
 
-// Als gewöhnliche Funktion, weil sie als TReadText-Rückruf an mehrere Werkzeuge geht.
 function ReadSourceText(const AFileName: string; out AText: string): Boolean;
 begin
   Result := TFileEncoding.TryLoadText(AFileName, AText);
@@ -160,11 +162,6 @@ begin
     end;
 end;
 
-/// <summary>AWorkspace.CheckSource als Methodenreferenz. Als anonyme Methode, weil Free Pascal (Linux-Bau) an
-/// der
-/// Umwandlung einer Methode eines anderen Objekts intern abbricht; in eigener Routine, weil eine anonyme Methode in
-/// einer Variablen, die die anderen anonymen Methoden derselben Routine einfangen, ihren eigenen Rahmen festhält
-/// (Leck unter Delphi). AWorkspace erst beim Aufruf: Tests registrieren die Werkzeuge ohne Arbeitsbereich.</summary>
 function CheckSourceOf(const AWorkspace: IMcpWorkspace): TPascalSourceFunc;
 begin
   Result :=

@@ -8,10 +8,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkflow,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 type
   // Agile Boards von YouTrack (#1272), ohne VCL und Open Tools API.
@@ -19,12 +19,12 @@ type
   //   Spalte die Werte des Feldes wie auf dem Board des Servers, auch deutsche).
   //   Die Reihenfolge der Spalten folgt ordinal; die Liste der Antwort ist nach
   //   dem Anlegen sortiert, nicht nach der Anzeige im Board.
+  //   Gewählt wird das Board ABoardId, sonst das erste mit dem Projekt des
+  //   Ziels, sonst das erste.
   // - Swimlanes nach einem Feld (swimlaneSettings mit field, z. B. Zuständig):
   //   Feldnamen, Werte in Board-Reihenfolge, Lage der Zeile ohne Wert
   //   (orphansAtTheTop, hideOrphansSwimlane). Swimlanes nach Eltern-Issues
   //   (ohne field) zeigt Atlas als Board ohne Swimlanes.
-  //   Gewählt wird das Board ABoardId, sonst das erste mit dem Projekt des
-  //   Ziels, sonst das erste.
   // - Sprints: GET /api/agiles/<id>/sprints; Karten aus
   //   GET /api/agiles/<id>/sprints/<sprint|current> mit den Issues. Ohne gewählten Sprint der, der heute läuft (#3449);
   //   currentSprint des Boards nur, wenn keiner läuft (YouTrack führt dort den als aktuell bestimmten Sprint, der
@@ -231,8 +231,8 @@ begin
   Result := TAtlasBoardColumn.Create(mName, mValues, '', TJsonRead.Flag(AColumn, 'isResolved'));
 end;
 
-/// <summary>Spalten aus AColumns in der Reihenfolge des Boards: aufsteigend nach ordinal, bei Gleichstand oder
-/// in der Reihenfolge der Antwort (stabil); ohne ordinal zählt die Stelle in der Antwort.</summary>
+/// <summary>Spalten aus AColumns in der Reihenfolge des Boards: aufsteigend nach ordinal, bei Gleichstand in der
+/// Reihenfolge der Antwort (stabil); ohne ordinal zählt die Stelle in der Antwort.</summary>
 function BoardOrder(AColumns: TJSONArray): TArray<TJSONObject>;
 var
   mItem: TJSONValue;
@@ -363,7 +363,7 @@ begin
   end;
 end;
 
-/// <summary>Sammelt die Boards (höchstens MaxBoards) in ASnapshot und wählt eins: das mit ABoardId, sonst das erste
+/// <summary>Sammelt die Boards (höchstens cMaxBoards) in ASnapshot und wählt eins: das mit ABoardId, sonst das erste
 /// mit dem Projekt, sonst das erste gültige; nil ohne.</summary>
 function ChooseBoard(AList: TJSONArray; const ABoardId, AProject: string;
   var ASnapshot: TAtlasBoardSnapshot): TJSONObject;

@@ -80,14 +80,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackReactions,
   Atlas.Text.Uris,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>YouTrack, das nur einen Befehl kennt und jeden anderen mit 400 ablehnt.</summary>

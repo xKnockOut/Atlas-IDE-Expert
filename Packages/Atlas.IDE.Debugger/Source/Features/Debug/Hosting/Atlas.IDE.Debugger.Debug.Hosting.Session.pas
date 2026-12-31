@@ -6,7 +6,7 @@
 /// angemeldete Zuhörer.
 ///   - Gestartet: erster Prozess angelegt (ProcessCreated). Projekt,
 ///     Konfiguration und Plattform des Starts merkt BeforeProgramLaunch (#840),
-///     dazu die Projektoptionen LaunchOptionNames dieser Konfiguration: Wechselt
+///     dazu die Projektoptionen cLaunchOptionNames dieser Konfiguration: Wechselt
 ///     der Anwender danach die Konfiguration, gilt für den laufenden Prozess
 ///     weiter der Stand beim Start.
 ///   - Angehalten: ProcessStateChanged mit psStopped (Haltepunkt, Schritt,
@@ -70,28 +70,13 @@ type
   /// <summary>Zusatz eines Zuhörers: Quelltext-Haltepunkte angelegt, gelöscht oder geändert (#863). Läuft im
   /// Notifier; der Zuhörer merkt sich nur, dass er neu lesen muss.</summary>
   IAtlasIdeDebugBreakpointListener = interface
-    /// <summary>Haltepunkte wurden hinzugefügt, gelöscht oder geändert.</summary>
     ['{9C3D5E71-2A4B-4F86-B1E0-7D58C2A94F13}']
+    /// <summary>Haltepunkte wurden hinzugefügt, gelöscht oder geändert.</summary>
     procedure BreakpointsChanged;
   end;
 
-  /// <summary>Takt eines Debugger-Helfers aus Klassenmethoden: ein TTimer, anfangs aus, der ATick über
-  /// TAtlasGuard ruft (ein TTimer braucht eine Methode eines Objekts). Der Besitzer schaltet Timer.Enabled und gibt
-  /// den Takt in Release frei.</summary>
-  TAtlasIdeDebugPace = class
-  private
-    FTimer: TTimer;
-    FTick: TProc;
-    /// <summary>Takt: ruft die Aufgabe unter der Sicherung des Debuggers.</summary>
-    procedure TimerTick(Sender: TObject);
-  public
-    /// <summary>Legt den Takt mit AIntervalMs an, zunächst aus; jeder Takt ruft ATick.</summary>
-    constructor Create(AIntervalMs: Integer; const ATick: TProc);
-    destructor Destroy; override;
-    /// <summary>Zeitgeber des Takts.</summary>
-    property Timer: TTimer read FTimer;
-  end;
-
+  /// <summary>Debug-Sitzung der IDE: Notifier, Zuhörer, Startwerte und Zugriff auf Prozess, Thread und Stapel.
+  /// </summary>
   TAtlasIdeDebugSession = class
   public const
     /// <summary>Beim Start festgehaltene Projektoptionen (#840): Debug-Informationen, lokale Symbole,
@@ -117,7 +102,8 @@ type
       procedure CurrentProcessChanged(const Process: IOTAProcess);
       /// <summary>Zustand des Prozesses geändert: an die Phasen melden.</summary>
       procedure ProcessStateChanged(const Process: IOTAProcess);
-      /// <summary>Vor dem Start: Projekt, Konfiguration und Plattform merken; der Start wird nie verhindert.</summary>
+      /// <summary>Vor dem Start: Projekt, Konfiguration und Plattform merken; False, wenn eine Prüfung
+      /// (AllowLaunch) den Start ablehnt.</summary>
       function BeforeProgramLaunch(const Project: IOTAProject): Boolean;
       /// <summary>Ohne Wirkung.</summary>
       procedure ProcessMemoryChanged;
@@ -153,7 +139,7 @@ type
     /// <summary>Adapter der Sitzung; setzt die Komposition des Moduls bei der Anmeldung, vor jedem Teil, und beim
     /// Abmelden mit nil: ATarget ist der Debugger der IDE für die Phasen
     /// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter), ANewEvaluator die Fabrik der Auswertungen im
-    /// angehaltenen Thread (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter).</summary>
+    /// angehaltenen Thread (TAtlasIdeDebugThreadEvaluator).</summary>
     class procedure UseAdapters(ATarget: IAtlasDebugTarget; const ANewEvaluator: TAtlasDebugEvaluatorFactory);
       static;
     /// <summary>Neue Auswertung im angehaltenen Thread über die Fabrik.</summary>
@@ -167,8 +153,6 @@ type
     class procedure Start; static;
     /// <summary>Notifier abmelden, Zuhörer vergessen; RemoveListener ruft es beim letzten Zuhörer.</summary>
     class procedure Stop; static;
-    /// <summary>Notifier angemeldet?</summary>
-    class function Started: Boolean; static;
     /// <summary>Meldet AListener für die Ereignisse der Sitzung an.</summary>
     class procedure AddListener(const AListener: IAtlasDebugListener); static;
     /// <summary>Meldet AListener ab; ohne Zuhörer endet die Sitzung.</summary>
@@ -196,7 +180,7 @@ type
     class function LaunchConfiguration: string; static;
     /// <summary>Plattform des gestarteten Projekts.</summary>
     class function LaunchPlatform: string; static;
-    /// <summary>Wert der Projektoption AName (aus LaunchOptionNames) beim Start; '' = unbekannt oder Vorgabe.
+    /// <summary>Wert der Projektoption AName (aus cLaunchOptionNames) beim Start; '' = unbekannt oder Vorgabe.
     /// </summary>
     class function LaunchValue(const AName: string): string; static;
     /// <summary>Um eigene Auswertungen: Zustandswechsel dazwischen werden nicht gemeldet.</summary>
@@ -273,29 +257,6 @@ begin
   begin
     Result := (mStamp div mFrequency) * cMicrosPerSecond + ((mStamp mod mFrequency) * cMicrosPerSecond) div mFrequency;
   end;
-end;
-
-{ TAtlasIdeDebugPace }
-
-constructor TAtlasIdeDebugPace.Create(AIntervalMs: Integer; const ATick: TProc);
-begin
-  inherited Create;
-  FTick := ATick;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := AIntervalMs;
-  FTimer.OnTimer := TimerTick;
-end;
-
-destructor TAtlasIdeDebugPace.Destroy;
-begin
-  FTimer.Free;
-  inherited Destroy;
-end;
-
-procedure TAtlasIdeDebugPace.TimerTick(Sender: TObject);
-begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, FTick);
 end;
 
 { TStopTicker }
@@ -510,11 +471,6 @@ begin
   begin
     FPhases.Reset;
   end;
-end;
-
-class function TAtlasIdeDebugSession.Started: Boolean;
-begin
-  Result := FNotifierIndex > 0;
 end;
 
 class procedure TAtlasIdeDebugSession.AddListener(const AListener: IAtlasDebugListener);

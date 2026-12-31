@@ -76,21 +76,12 @@ const
 
 class function TMethodOrderProtocol.Json(const AResult: TMethodOrderResult): TJSONObject;
 var
-  mEdits, mMoves: TJSONArray;
-  mEdit: TTextEdit;
+  mMoves: TJSONArray;
   mMove: TMethodMove;
   mItem: TJSONObject;
 begin
   Result := TJSONObject.Create;
-  mEdits := TJSONArray.Create;
-  Result.AddPair('edits', mEdits);
-  for mEdit in AResult.Edits do
-  begin
-    mItem := TJSONObject.Create;
-    mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mItem.AddPair('newText', mEdit.NewText);
-    mEdits.AddElement(mItem);
-  end;
+  Result.AddPair('edits', TLspPositions.EditsToJson(AResult.Edits));
   mMoves := TJSONArray.Create;
   Result.AddPair('moves', mMoves);
   for mMove in AResult.Moves do

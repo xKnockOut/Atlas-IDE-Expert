@@ -26,6 +26,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.VersionControl.Repository.Contract,
@@ -36,13 +37,9 @@ uses
 type
   TAtlasIssueDevelopmentProviderHook = reference to function(const ATarget: TAtlasTrackerTarget):
     IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher, ohne Dialog; nil ohne Token.</summary>
-  TAtlasIssueDevelopmentTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-
   TAtlasIssueDevelopmentHooks = record
     Provider: TAtlasIssueDevelopmentProviderHook;
-    Transport: TAtlasIssueDevelopmentTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Projektdatei des aktuellen Projekts ('' ohne).</summary>
     Project: TFunc<string>;
     /// <summary>Tracker-Projekte und Verbindungen; ihre Server dürfen Ziel eines Links sein.</summary>
@@ -73,7 +70,7 @@ type
     FWorkers: TAtlasWorkerSlot;
     /// <summary>Inhalt des Reiters; nil ohne.</summary>
     function View: IAtlasIssueDevelopmentView;
-    /// <summary>Projektdatei des gezeigten Issues; '' ohne.</summary>
+    /// <summary>Projektdatei des aktuellen Projekts; '' ohne.</summary>
     function ProjectFile: string;
     /// <summary>Entwicklung des gezeigten Issues im Hintergrund suchen, wenn der Reiter sichtbar ist; AForce: neu
     /// suchen.</summary>
@@ -149,7 +146,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 { TAtlasIdeIssueDevelopment }
 

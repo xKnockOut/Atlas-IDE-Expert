@@ -41,7 +41,7 @@ uses
   System.Math;
 
 const
-  /// <summary>Grenzen und Vorgabe von issues.blameLinks.maxRevisions (#1275).</summary>
+  /// <summary>Grenzen von issues.blameLinks.maxRevisions (#1275).</summary>
   cMinIssuesBlameMaxRevisions = 1;
   cMaxIssuesBlameMaxRevisions = 5000;
 

@@ -52,6 +52,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Derived,
+  Rules.Internals.GenericLists.Syntax,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Ownership.NewObjects,
   Atlas.Common.Severity.Contract;
@@ -211,8 +212,17 @@ var
   mNode: TSyntaxNode;
   mUse: TObjectUse;
   mClass: string;
+  mInitial: TSyntaxNode;
+  mCreated: Boolean;
 begin
-  Result := (ADecl.Kind <> TSyntaxKind.InlineVar) or IsStreamConstructor(InlineValue(ADecl));
+  mInitial := nil;
+  if ADecl.Kind = TSyntaxKind.InlineVar then
+  begin
+    mInitial := InlineValue(ADecl);
+  end;
+  // Jeder Wert muss ein neuer Strom sein (oder nil): Ein vorhandener gehört jemand anderem.
+  mCreated := IsStreamConstructor(mInitial);
+  Result := mCreated or (mInitial = nil) or TGenericListSyntax.IsNil(mInitial);
   if TSyntaxNode.UsedInNestedRoutine(ARoutine, AName) then
   begin
     Exit(False);
@@ -224,7 +234,14 @@ begin
       TObjectUseKind.Use:
         Continue;
       TObjectUseKind.Assigned:
-        Result := Result or IsStreamConstructor(mUse.Node[1]);
+        if IsStreamConstructor(mUse.Node[1]) then
+        begin
+          mCreated := True;
+        end
+        else
+        begin
+          Result := Result and TGenericListSyntax.IsNil(mUse.Node[1]);
+        end;
       TObjectUseKind.Argument:
         Result := Result and WrapperOf(mUse.Node, mClass) and (mUse.Argument = 0);
     else
@@ -235,6 +252,7 @@ begin
       Exit(False);
     end;
   end;
+  Result := Result and mCreated;
 end;
 
 /// <summary>Geht an ACall ein Strom, den niemand freigibt: ein neuer Strom oder eine lokale Stromvariable?</summary>

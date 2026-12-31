@@ -25,8 +25,6 @@ type
     [Test]
     procedure OutlinesUnit;
     [Test]
-    procedure DescribesForm;
-    [Test]
     procedure DescribesComponent;
     [Test]
     procedure ReportsComponentWithoutSources;
@@ -285,25 +283,6 @@ begin
   finally
     mTools.Free;
   end;
-end;
-
-procedure TMcpIndexToolsTests.DescribesForm;
-var
-  mText: string;
-begin
-  mText := TMcpIndexTools.DfmInfo(
-    'object Form1: TForm1'#13#10 +
-    '  Caption = ''Haupt'''#13#10 +
-    '  OnCreate = FormCreate'#13#10 +
-    '  object Button1: TButton'#13#10 +
-    '    OnClick = Button1Click'#13#10 +
-    '  end'#13#10 +
-    'end'#13#10);
-  Assert.Contains(mText, '- Form1: TForm1');
-  Assert.Contains(mText, 'Caption = ''Haupt''');
-  Assert.Contains(mText, 'Ereignisse: OnCreate → FormCreate');
-  Assert.Contains(mText, '  - Button1: TButton');
-  Assert.Contains(mText, 'OnClick → Button1Click');
 end;
 
 procedure TMcpIndexToolsTests.DescribesComponent;

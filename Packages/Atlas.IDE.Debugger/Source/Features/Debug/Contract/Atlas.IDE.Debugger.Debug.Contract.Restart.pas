@@ -2,7 +2,7 @@
 /// <remarks>
 /// Neu starten (#872) als Vertrag für Logik und Hosting (#3093): Schritte, ihr Stand, der Lauf IAtlasRestartRun und
 /// die Logik IAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Restart; das Hosting
-/// erreicht sie über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// erreicht sie über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 interface
@@ -31,8 +31,6 @@ type
     function Advance(ANowMs: UInt64; out AStep: TAtlasRestartStep): Boolean;
     /// <summary>Laufenden Schritt beenden; AOk False bricht den Lauf ab.</summary>
     procedure Finish(AOk: Boolean; ANowMs: UInt64);
-    /// <summary>Kommt der Schritt im Lauf vor?</summary>
-    function Has(AStep: TAtlasRestartStep): Boolean;
     /// <summary>Laufender Schritt.</summary>
     function Current: TAtlasRestartStep;
     /// <summary>Läuft gerade ein Schritt?</summary>
@@ -44,7 +42,7 @@ type
     /// <summary>Alle Schritte des Laufs mit Stand und Zeiten.</summary>
     function Steps: TArray<TAtlasRestartStepInfo>;
     /// <summary>Zeile für die Leiste; ADone und AFailed sind die Zeichen für fertig und gescheitert. Dauern mit dem
-    /// Dezimaltrenner aus NumberFormat.</summary>
+    /// Dezimaltrenner der Anwendung.</summary>
     function Text(const ACaptions: TAtlasRestartCaptions; const ADone, AFailed: string): string;
   end;
 

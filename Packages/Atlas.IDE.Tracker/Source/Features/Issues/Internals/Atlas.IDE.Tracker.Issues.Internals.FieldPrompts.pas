@@ -165,7 +165,8 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Internals.NotifyPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 /// <summary>Abbrechen von ATransport; nil, wenn er das nicht kann.</summary>
 function CancelOf(const ATransport: IAtlasCiTransport): IAtlasCiCancel;

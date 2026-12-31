@@ -79,17 +79,14 @@ begin
   end;
 end;
 
-const
-  cConditionalsMembers: array[0..0] of TConfigurationMember<TConditionalSettings> =
-    ((Key: 'external'; Read: ReadExternalConditionals));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadConditionals(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TConditionalSettings;
 begin
   mValues := TConditionalSettings.From(ASettings);
-  TConfigurationPart<TConditionalSettings>.Read(AReader, ANode, cSection, [], [], cConditionalsMembers, mValues);
+  TConfigurationPart<TConditionalSettings>.Read(AReader, ANode, cSection, [], [],
+    [TConfigurationMember<TConditionalSettings>.Create('external', ReadExternalConditionals)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

@@ -45,7 +45,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Debugger.Debug.Hosting.DialogHistory,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
@@ -72,7 +71,7 @@ type
     FHistoryCaption: string;
     FTimer: TTimer;
     FKeys: TKeys;
-    FHistory: TAtlasIdeDebugDialogHistory;
+    FHistory: IAtlasExpressionStore;
     // Verfolgtes Feld.
     FEdit: HWND;
     FForm: TCustomForm;
@@ -105,8 +104,8 @@ type
     procedure Untrack;
     /// <summary>Merkt AExpression im Verlauf, außer in eigenen Feldern.</summary>
     procedure Remember(const AExpression: string);
-    /// <summary>Anfrage an die Liste für das verfolgte Feld ab FWordStart.</summary>
-    function Request: TAtlasExpressionRequest;
+    /// <summary>Anfrage an die Liste für das verfolgte Feld ab FWordStart; der Verlauf ist der von AProject.</summary>
+    function Request(const AProject: string): TAtlasExpressionRequest;
     /// <summary>Fragt nach Vorschlägen; AHistory zeigt den Verlauf, AAutomatic bei Eingabe statt auf
     /// Tastendruck.</summary>
     procedure Query(AHistory, AAutomatic: Boolean);
@@ -153,10 +152,16 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
+
+const
+  /// <summary>Verlauf der Ausdrücke in den Dialogen (#538) unter %LOCALAPPDATA%\Atlas.</summary>
+  cHistoryFileName = 'debug-expressions.json';
+  /// <summary>Name der Datei im Protokoll.</summary>
+  cHistoryWhat = 'Verlauf der Debug-Ausdrücke';
 
 type
   // FocusControl ist in TCustomLabel geschützt.
@@ -449,7 +454,7 @@ begin
   FSession := ASession;
   FLog := ALog;
   FHistoryCaption := AHistoryCaption;
-  FHistory := TAtlasIdeDebugDialogHistory.Create;
+  FHistory := TAtlasDebugDialogsSlot.Get.NewStore(cHistoryFileName, cHistoryWhat, cAtlasExpressionHistoryLimit);
   FLogged := TStringList.Create;
   FLogged.Sorted := True;
   FLogged.Duplicates := dupIgnore;
@@ -470,7 +475,7 @@ begin
   CloseList;
   FKeys.Free;
   FLogged.Free;
-  FHistory.Free;
+  FHistory := nil;
   inherited;
 end;
 
@@ -650,15 +655,15 @@ begin
   // Das Fenster „Auswerten“ führt seinen Verlauf selbst.
   if not FOwnField then
   begin
-    FHistory.Add(AExpression);
+    FHistory.Add(TAtlasIdeDebugCurrentProject.FileName, AExpression);
   end;
 end;
 
-function TAtlasIdeDebugDialogCompletion.Request: TAtlasExpressionRequest;
+function TAtlasIdeDebugDialogCompletion.Request(const AProject: string): TAtlasExpressionRequest;
 begin
   Result := Default(TAtlasExpressionRequest);
   Result.Anchor := Anchor(FEdit, FWordStart, FText);
-  Result.History := FHistory.Items;
+  Result.History := FHistory.Items(AProject);
   Result.HistoryCaption := FHistoryCaption;
   Result.OnCommit :=
     procedure(AInsert: string)
@@ -673,6 +678,7 @@ var
   mSession: TLspSession;
   mList: IAtlasExpressionCompletion;
   mRequest: TAtlasExpressionRequest;
+  mProject: string;
 begin
   mList := List;
   if mList = nil then
@@ -684,11 +690,11 @@ begin
   mContext.Text := FText;
   mContext.Character := FCaret;
   mContext.Prefix := TAtlasDebugDialogsSlot.Get.PrefixAt(FText, FCaret);
-  FHistory.UseProject(TAtlasIdeEvaluateStore.CurrentProject);
+  mProject := TAtlasIdeDebugCurrentProject.FileName;
   if AHistory then
   begin
     FHistory.Load;
-    if Length(FHistory.Items) = 0 then
+    if Length(FHistory.Items(mProject)) = 0 then
     begin
       Exit;
     end;
@@ -709,7 +715,7 @@ begin
   end;
   FHistoryMode := AHistory;
   FWordStart := FCaret - Length(mContext.Prefix);
-  mRequest := Request;
+  mRequest := Request(mProject);
   // Ohne Ausdruck, Datei und Zeile: Das Diagnoselog soll weitergegeben werden können (#647).
   LogLine(Format('Debug-Dialog: Vervollständigung (Verlauf %s, Präfix %d Zeichen)',
     [BoolToStr(AHistory, True), Length(mContext.Prefix)]));

@@ -31,8 +31,6 @@ type
     /// <summary>Längste Überwachung eines Platzes im 32-Bit-Programm bzw. im 64-Bit-Modus.</summary>
     cMaxLength32 = 4;
     cMaxLength64 = 8;
-    /// <summary>Ausdruck für die Zeigergröße des laufenden Programms (4 = Win32, 8 = Win64).</summary>
-    cPointerSizeExpression = cAtlasDataBreakpointPointerSizeExpression;
   public
     /// <summary>Feld oder Variable unter dem Cursor („FKunde.FSumme“, „P^.X“); ACharacter 0-basiert. '' ohne
     /// Bezeichner, bei Schlüsselwörtern und Zahlen.</summary>
@@ -71,6 +69,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint;
 
@@ -80,23 +79,15 @@ const
   cByteMask = $FF;
   cHexByteDigits = 2;
   cWidePointerSize = 8;
-  // Wörter, die unter dem Cursor kein Feld sind.
+  // Wörter, die unter dem Cursor kein Feld sind: weniger als TTextNames.IsReservedWord kennt, dazu True und False.
   cKeywords: array[0..27] of string = ('and', 'array', 'begin', 'case', 'div', 'do', 'downto', 'else', 'end',
     'except', 'False', 'finally', 'for', 'if', 'in', 'inherited', 'mod', 'nil', 'not', 'of', 'or', 'repeat', 'then',
     'to', 'True', 'try', 'until', 'while');
 
+/// <summary>Steht AWord unter cKeywords (Groß-/Kleinschreibung egal)?</summary>
 function IsKeyword(const AWord: string): Boolean;
-var
-  mKeyword: string;
 begin
-  Result := False;
-  for mKeyword in cKeywords do
-  begin
-    if SameText(mKeyword, AWord) then
-    begin
-      Exit(True);
-    end;
-  end;
+  Result := MatchText(AWord, cKeywords);
 end;
 
 /// <summary>Signed oder Unsigned, wenn AValue die ganze Zahl ist, die in ABytes steht; sonst Raw.</summary>

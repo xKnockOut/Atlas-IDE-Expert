@@ -20,8 +20,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.Contract,
-  Editing.Internals.CommandSource;
+  Editing.Internals.CommandSource,
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Typbefehle über ARegister ein.</summary>
 procedure RegisterTypeCommands(const ARegister: TSlashRegister);
@@ -59,11 +59,11 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.UsesEdits,
-  Atlas.Common.Pascal.UsesClauses,
+  Editing.Contract,
   Editing.Internals.ClassMembers,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Text.Names;
 
 {$SCOPEDENUMS ON}
 
@@ -168,11 +168,6 @@ begin
   begin
     Result := LowerCase(Copy(ATypeName, 1, 1));
   end;
-end;
-
-function Capitalize(const AText: string): string;
-begin
-  Result := UpperCase(Copy(AText, 1, 1)) + Copy(AText, 2, MaxInt);
 end;
 
 function InTypeSectionAt(ATree: TSyntaxTree; ALine: Integer): Boolean;
@@ -320,7 +315,7 @@ begin
     end;
     if APrefixed then
     begin
-      Result := Result + mPrefix + Capitalize(mValue);
+      Result := Result + mPrefix + TTextNames.Capitalized(mValue);
     end
     else
     begin
@@ -631,20 +626,6 @@ begin
   Result := [TypeDeclaration(ASource, AInTypeSection, mLines), ASource.AddBody(AHelperName, Join(ASource, mBody))];
 end;
 
-/// <summary>Trägt AUnitName ins uses ein, wenn sie dort fehlt; der Eintrag gilt für die Stelle in Zeile
-/// ALine.</summary>
-procedure AddMissingUses(ASource: TCommandSource; const AContext: TSlashContext; const AUnitName: string;
-  ALine: Integer; var AEdits: TArray<TTextEdit>);
-var
-  mUsesEdit: TTextEdit;
-begin
-  if not TPascalUses.IsUsed(TPascalUses.UsedUnits(ASource.Tree.Tokens), AUnitName, AContext.Namespaces) and
-    TPascalUsesEdits.AddUnit(ASource.Tree.Tokens, ASource.Offset(ALine), AUnitName, ASource.LineBreak, mUsesEdit) then
-  begin
-    AEdits := AEdits + [mUsesEdit];
-  end;
-end;
-
 /// <summary>Ist die Einstellung AKey eingeschaltet? Ohne Host gilt sie als an.</summary>
 function SettingOn(const AContext: TSlashContext; const AKey: string): Boolean;
 begin
@@ -714,7 +695,7 @@ begin
       AEdits := SetHelper(mSource, AContext, mInTypeSection, mTypeName, mHelperName, mElement);
       if not EnumMembers(mSource, AContext.Index, mElement, mValues) then
       begin
-        AddMissingUses(mSource, AContext, 'System.TypInfo', mSource.Line, AEdits);
+        AddUses(mSource, AContext, mSource.Line, ['System.TypInfo'], AEdits);
       end;
     end
     // #875: Aufzählungen bekommen Namen, ToString und FromString (abschaltbar).
@@ -722,7 +703,7 @@ begin
       EnumMembers(mSource, AContext.Index, mTypeName, mValues) then
     begin
       AEdits := EnumHelper(mSource, mInTypeSection, mTypeName, mHelperName, mValues);
-      AddMissingUses(mSource, AContext, 'System.SysUtils', mSource.Line, AEdits);
+      AddUses(mSource, AContext, mSource.Line, ['System.SysUtils'], AEdits);
     end
     else
     begin
@@ -1218,7 +1199,7 @@ begin
       AEdits := AddToClass(mSource, mTypeSymbol, ['public', 'function ToJson: TJSONObject;',
         Format('class function FromJson(AJson: TJSONObject): %s; static;', [mTypeSymbol.Name])],
         JsonBodies(mSource, mTypeSymbol)) + [mSource.RemoveCommand];
-      AddMissingUses(mSource, AContext, 'System.JSON', mTypeSymbol.Range.StartPos.Line, AEdits);
+      AddUses(mSource, AContext, mTypeSymbol.Range.StartPos.Line, ['System.JSON'], AEdits);
     end;
   finally
     mSource.Free;
@@ -1288,7 +1269,7 @@ begin
       cTexts[TTypeCommandsText.IfNobodyWaitsForThe].Text,
       '  while not Terminated do', '  begin',
       cTexts[TTypeCommandsText.ShowResultsInTheMain].Text, '  end;', 'end;']))];
-    AddMissingUses(mSource, AContext, 'System.Classes', mSource.Line, AEdits);
+    AddUses(mSource, AContext, mSource.Line, ['System.Classes'], AEdits);
     Result := True;
   finally
     mSource.Free;

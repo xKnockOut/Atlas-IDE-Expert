@@ -8,7 +8,7 @@
 ///   Ein bis zwei Sätze, was die Funktion tut.
 ///   Noch nie benutzt                     Tipp 2 von 7
 ///   [Ausprobieren] [Nächster Tipp] [Nicht mehr zeigen]
-/// Breite Spalte (Platz für Bild und MinTextWidth): Bild links, Text daneben.
+/// Breite Spalte (Platz für Bild und cMinTextWidth): Bild links, Text daneben.
 /// Ein Tipp je IDE-Start; Bild (PNG aus dem Installationsordner, sonst ohne),
 /// Titel, tatsächliche Belegung des Befehls, Text und Hinweis zur Nutzung
 /// („Noch nie benutzt“, „Zuletzt vor 3 Wochen“; ohne Zählung keiner).
@@ -16,7 +16,7 @@
 /// die Pixel der einfachen Datei (scharf, Text im Bild lesbar). Wird das Bild
 /// breiter gezeigt (ab 125 %), kommt die Datei mit @2x
 /// (TAtlasTipCatalog.ImageFor). Weicht die Anzeigegröße von der Datei ab,
-/// rechnet RenderImage das Bild einmal mit HALFTONE auf die Größe um (die
+/// rechnet TAtlasDiscoverPicture.Render das Bild einmal mit HALFTONE auf die Größe um (die
 /// Standard-Streckung der GDI ließe helle Schrift auf dunklem Grund
 /// ausfallen); neu bei jedem Anordnen mit anderer Größe, also auch nach einem
 /// Monitorwechsel. Schmaler als das Bild: kleiner mit gleichem

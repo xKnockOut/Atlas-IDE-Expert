@@ -19,6 +19,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Layouts;
@@ -43,6 +44,7 @@ type
     /// <summary>Steht AId im Katalog der Atlas-Bereiche?</summary>
     class function InCatalog(const AId: string): Boolean; static;
     /// <summary>ALayout, in dem jeder Platz zählt, auch der ausgeblendeter Bereiche.</summary>
+    [TestSeam]
     class function EverySlotCounted(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayout; static;
     /// <summary>Ist die Einstellung des Bereichs an? Bereiche außerhalb des Katalogs gelten als an.</summary>
     class function IsOn(const ASettings: TAtlasPluginSettings; const AId: string): Boolean; static;
@@ -68,14 +70,6 @@ type
     /// <summary>„Zurücksetzen“: aktives Layout mit Plätzen, Breiten und Spalten von Atlas (#753); Name und
     /// Sichtbarkeit bleiben.</summary>
     class function Reset(const ASettings: TAtlasPluginSettings): TAtlasPluginSettings; static;
-    /// <summary>Katalogbereiche aus ARegistered, deren Einstellung aus ist (Leiste „Ausgeblendet“).</summary>
-    class function Hidden(const ASettings: TAtlasPluginSettings; const ARegistered: TArray<string>): TArray<string>;
-      static;
-    /// <summary>Bereiche aus ARegistered, die das aktive Layout nicht kennt, ans Ende der Spalte mit dem
-    /// meisten Platz. AAdded nennt sie; gespeichert wird nur, wenn schon eigene Layouts gespeichert sind
-    /// (sonst gilt weiter die Vorgabe).</summary>
-    class function Adopted(const ASettings: TAtlasPluginSettings; const ARegistered: TArray<string>;
-      const AWeight: TAtlasWelcomeWeight; out AAdded: TArray<string>): TAtlasPluginSettings; static;
     /// <summary>ALayout mit Plätzen für alle Bereiche aus ARegistered: APlaced nennt die neu aufgenommenen eigenen
     /// Kacheln, AAdded die übrigen neuen Bereiche (für „Neu in Atlas“).</summary>
     class function Placed(const ALayout: TAtlasWelcomeLayout; const ARegistered: TArray<string>;
@@ -315,61 +309,6 @@ begin
   mLayout := TAtlasWelcomeLayout.Atlas;
   mLayout.Name := mLayouts.ActiveName;
   Result := Stored(ASettings, mLayouts.WithCurrent(mLayout));
-end;
-
-class function TAtlasWelcomeCustomizing.Hidden(const ASettings: TAtlasPluginSettings;
-  const ARegistered: TArray<string>): TArray<string>;
-var
-  mItem: TAtlasWelcomeCatalogItem;
-  mId: string;
-begin
-  Result := nil;
-  for mItem in Catalog do
-  begin
-    for mId in ARegistered do
-    begin
-      if SameText(mId, mItem.Id) then
-      begin
-        if not IsOn(ASettings, mItem.Id) then
-        begin
-          Result := Result + [mItem.Id];
-        end;
-        Break;
-      end;
-    end;
-  end;
-end;
-
-class function TAtlasWelcomeCustomizing.Adopted(const ASettings: TAtlasPluginSettings;
-  const ARegistered: TArray<string>; const AWeight: TAtlasWelcomeWeight;
-  out AAdded: TArray<string>): TAtlasPluginSettings;
-var
-  mLayouts: TAtlasWelcomeLayouts;
-  mIds: TArray<string>;
-  mId: string;
-begin
-  Result := ASettings;
-  AAdded := nil;
-  // Nur, wenn schon eigene Layouts gespeichert sind; die Vorgabe kennt alle Bereiche dieser Version.
-  if Trim(TAtlasWelcomeSettings.From(ASettings).WelcomePageLayouts) = '' then
-  begin
-    Exit;
-  end;
-  mLayouts := Load(ASettings);
-  mIds := nil;
-  for mId in ARegistered do
-  begin
-    if not SameText(mId, TAtlasWelcomeIds.cHeader) and not SameText(mId, TAtlasWelcomeIds.cBoard) and
-      not SameText(mId, TAtlasWelcomeIds.cSearch) then
-    begin
-      mIds := mIds + [mId];
-    end;
-  end;
-  mLayouts := mLayouts.WithCurrent(TAtlasPageRules.Layouts.Adopted(mLayouts.Current, mIds, AWeight, AAdded));
-  if Length(AAdded) > 0 then
-  begin
-    Result := Stored(ASettings, mLayouts);
-  end;
 end;
 
 /// <summary>Eigene Kacheln aus ARegistered in ihrer Reihenfolge.</summary>

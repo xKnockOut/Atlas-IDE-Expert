@@ -4,12 +4,11 @@
 /// Prüfung beim Beenden eines Issues (#2053), ohne VCL und Open Tools API: Check öffnet den nicht modalen Dialog und
 /// startet die Prüfung (Atlas.IDE.Tracker.Issues.Internals.FinishRun); jede Antwort steht gleich im Dialog. „Beenden“,
 /// „Trotzdem beenden“ und „Ohne Prüfung beenden“ rufen das eigentliche Beenden, Abbrechen lässt alles, wie es ist.
-/// Offen ist höchstens ein Dialog: Dasselbe Issue holt ihn nach vorn, ein anderes ersetzt ihn. Nach Stop erreicht
-/// kein Rückruf mehr den Ablauf (Regel 3). Fenster und Befehle reicht TAtlasIdeIssueFinish herein
-/// (Atlas.IDE.Tracker.Issues.Internals.IdeFinish). TAtlasIssueEndFlow entscheidet zwischen Prüfung und Beenden: ob noch
-/// gefragt
-/// wird und ob das geprüfte Issue noch das begonnene ist; das Beenden selbst liegt bei TAtlasIdeIssueStart
-/// (Atlas.IDE.Tracker.Issues.Internals.IssueStart). Hauptthread.</remarks>
+/// Offen ist höchstens ein Dialog: Ein neues „Beenden“ ersetzt ihn, auch beim selben Issue, damit er den Stand von
+/// jetzt zeigt. Nach Stop erreicht kein Rückruf mehr den Ablauf (Regel 3). Fenster und Befehle reicht
+/// TAtlasIdeIssueFinish herein (Atlas.IDE.Tracker.Issues.Internals.IdeFinish). TAtlasIssueEndFlow entscheidet zwischen
+/// Prüfung und Beenden: ob noch gefragt wird und ob das geprüfte Issue noch das begonnene ist; das Beenden selbst liegt
+/// bei TAtlasIdeIssueStart (Atlas.IDE.Tracker.Issues.Internals.IssueStart). Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueFinish;
 
 interface

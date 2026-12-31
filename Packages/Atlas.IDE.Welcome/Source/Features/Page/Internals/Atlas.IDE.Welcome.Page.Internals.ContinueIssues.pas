@@ -91,6 +91,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Welcome.Page.Internals.WorkOrder,
   System.Math,
   System.JSON,
   System.Generics.Collections,
@@ -373,20 +374,10 @@ begin
   end;
 end;
 
-/// <summary>ARow nach Zeit einsortieren, neueste zuerst; stabil.</summary>
-procedure InsertRow(var ARows: TAtlasIssueWorkRows; const ARow: TAtlasIssueWorkRow);
-var
-  mIndex, mPosition: Integer;
+/// <summary>Arbeitsstand der Zeile ARow für TAtlasWorkOrder.</summary>
+function RowStateOf(const ARow: TAtlasIssueWorkRow): TAtlasWorkState;
 begin
-  mPosition := Length(ARows);
-  for mIndex := High(ARows) downto 0 do
-  begin
-    if ARow.Entry.State.At > ARows[mIndex].Entry.State.At then
-    begin
-      mPosition := mIndex;
-    end;
-  end;
-  Insert(ARow, ARows, mPosition);
+  Result := ARow.Entry.State;
 end;
 
 /// <summary>Zeilen eines Projekts in ARows einsortieren.</summary>
@@ -410,7 +401,7 @@ begin
     mRow.Status := StateAt(mStates, mIndex);
     if (mRow.Status <> TAtlasIssueStateKind.Resolved) and (mRow.Entry.State.TabCount > 0) then
     begin
-      InsertRow(ARows, mRow);
+      TAtlasWorkOrder.InsertNewestFirst<TAtlasIssueWorkRow>(ARows, mRow, RowStateOf);
     end;
   end;
 end;

@@ -1,6 +1,7 @@
-﻿/// <summary>Feldleiste im Fenster „Atlas-Issue“: Raster aus Name und Wert, ein Klick öffnet die Auswahl.</summary>
+﻿/// <summary>Feldleiste im Fenster „Atlas-Issue“ (#2434): Raster aus Name und Wert, ein Klick öffnet die
+/// Auswahl.</summary>
 /// <remarks>
-/// Feldleiste im Reiter „Details“ des Fensters „Atlas-Issue“ (#2434), reine VCL:
+/// Im Reiter „Details“, reine VCL:
 ///   Priorität          Version            Name klein und gedämpft
 ///   ■ Hoch         v   Keine          v   Farbfeld und Wert; leer kursiv und gedämpft; Pfeil = änderbar
 ///   Aufwand

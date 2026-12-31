@@ -33,7 +33,7 @@ type
     /// <summary>Maße bei 96 dpi aus der Zeilenhöhe der Schrift und der Höhe der Zeile mit Tags (0 ohne); beide sind
     /// schon skaliert.</summary>
     class function Create(ALineHeight, ATagRow: Integer): TAtlasBoardMetrics; static;
-    /// <summary>Alle Maße mal AScale (PPI/96).</summary>
+    /// <summary>Breiten und Abstände mal AMultiplier/ADivider; die Höhen sind schon skaliert.</summary>
     function Scaled(AMultiplier, ADivider: Integer): TAtlasBoardMetrics;
   end;
 
@@ -270,7 +270,7 @@ begin
   Result := 2 * AMetrics.Gap + AMetrics.LaneWidth + AIndex * (AColumnWidth + AMetrics.Gap);
 end;
 
-/// <summary>Karten der Swimlane ALane in ihre Zellen; Ergebnis: Unterkante der Zeile ab ATop.</summary>
+/// <summary>Karten der Swimlane ARow.Lane in ihre Zellen; Ergebnis: Unterkante der Zeile ab ARow.Top.</summary>
 function PlaceLane(var ALayout: TAtlasBoardLayout; const ASnapshot: TAtlasBoardSnapshot;
   const AVisible: TArray<Integer>; const ARow: TLaneRow; const AMetrics: TAtlasBoardMetrics): Integer;
 var

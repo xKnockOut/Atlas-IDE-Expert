@@ -6,7 +6,7 @@
 ///   .GitHubActions, .GitLab und .TeamCity, #1435), je eine Umsetzung, ohne dass
 ///   sich der Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
 /// - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
-///   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
+///   (Atlas.IDE.Tracker.Issues.Internals.CiHttpTransport) sendet Benutzer und Token aus dem
 ///   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Adapters.CiCredentials); Tests
 ///   setzen eine Fassung mit festen Antworten ein.
 /// - IAtlasCiSend (#1273): Schreiben (POST, PATCH) mit JSON, nur angemeldet;
@@ -95,16 +95,9 @@ type
   /// <summary>Laufende und künftige Anfragen eines Transports abbrechen (Fenster geschlossen, #1264); sie enden
   /// mit TAtlasCiFetchError.Cancelled.</summary>
   IAtlasCiCancel = interface
-    /// <summary>Bricht die laufende Anfrage ab.</summary>
     ['{9C4F2A71-6D3B-4E58-B1A7-3E0D5C8F9A24}']
+    /// <summary>Bricht die laufende Anfrage ab.</summary>
     procedure Cancel;
-  end;
-
-  /// <summary>Abbrechen über einen Transport, der es vielleicht nicht kann.</summary>
-  TAtlasCiCancels = record
-    /// <summary>ACancel.Cancel, wenn ACancel da ist (nil: nichts läuft oder der Transport kann nicht abbrechen).
-    /// </summary>
-    class procedure Cancel(const ACancel: IAtlasCiCancel); static;
   end;
 
   /// <summary>Bedingte Abfrage (#1271, GitHub /notifications): sendet If-Modified-Since und liest Last-Modified und
@@ -202,16 +195,6 @@ type
   end;
 
 implementation
-
-{ TAtlasCiCancels }
-
-class procedure TAtlasCiCancels.Cancel(const ACancel: IAtlasCiCancel);
-begin
-  if ACancel <> nil then
-  begin
-    ACancel.Cancel;
-  end;
-end;
 
 { TAtlasCiLogin }
 

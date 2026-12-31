@@ -30,6 +30,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Internals.Layout;

@@ -2,7 +2,7 @@
 /// <remarks>
 /// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.Internals.DataBreak
 /// und Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch; das Hosting erreicht das über IAtlasDataBreakLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
 interface

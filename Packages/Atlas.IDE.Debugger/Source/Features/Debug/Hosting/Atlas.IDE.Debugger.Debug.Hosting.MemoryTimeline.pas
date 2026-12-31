@@ -4,7 +4,7 @@
 /// Speicherverlauf beim Debuggen (#858) in der IDE:
 ///   - Zuhörer der Debug-Sitzung (TAtlasIdeDebugSession): Der Start einer
 ///     Sitzung leert den Verlauf und öffnet den Prozess
-///     (TAtlasIdeMemoryCounters), das Ende schließt ihn; der Verlauf bleibt bis
+///     (IAtlasMemoryCounters), das Ende schließt ihn; der Verlauf bleibt bis
 ///     zur nächsten Sitzung stehen.
 ///   - Ein Zeitgeber im Hauptthread misst alle debug.memoryTimeline.intervalMs
 ///     (Vorgabe 1 s) privaten Speicher, Arbeitssatz, Handles, GDI- und
@@ -31,7 +31,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
 
 type
@@ -62,7 +61,7 @@ type
     FTicker: TTicker;
     FTimer: TTimer;
     FTimeline: IAtlasMemoryTimeline;
-    FCounters: TAtlasIdeMemoryCounters;
+    FCounters: IAtlasMemoryCounters;
     FSession: TSessionState;
     FMessage: TProc<string>;
     /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
@@ -293,7 +292,7 @@ begin
   end;
   if FCounters = nil then
   begin
-    FCounters := TAtlasIdeMemoryCounters.Create;
+    FCounters := TAtlasDebugMemorySlot.Get.NewCounters;
   end;
   if FTimer = nil then
   begin
@@ -349,7 +348,7 @@ begin
   end;
   TAtlasIdeDebugMemoryWindow.OnFrame := nil;
   TAtlasIdeDebugMemoryWindow.Release;
-  FreeAndNil(FCounters);
+  FCounters := nil;
   FTimeline := nil;
   FSession := Default(TSessionState);
   FMessage := nil;

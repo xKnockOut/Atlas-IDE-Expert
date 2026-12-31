@@ -31,6 +31,12 @@ type
     procedure StreamInVariableReleased;
     [Test]
     procedure StreamInVariableTakenElsewhere;
+    /// <summary>#4588: Die Variable bekommt einen vorhandenen Strom, der dem Aufrufer gehört.</summary>
+    [Test]
+    procedure ExistingStreamInVariableIsSilent;
+    /// <summary>nil vor der Erzeugung ändert nichts am verlorenen Strom.</summary>
+    [Test]
+    procedure NilBeforeCreateIsReported;
     [Test]
     procedure SilentCases;
     [Test]
@@ -189,6 +195,29 @@ begin
     '  FStream := mStream;'#10)));
   // Ein Strom, der als Parameter kommt, gehört dem Aufrufer.
   Assert.AreEqual(0, Count(Fall(cReader, '  mReader := TStreamReader.Create(AStream);'#10)));
+end;
+
+procedure TStreamWrapperOwnsNothingTests.ExistingStreamInVariableIsSilent;
+const
+  cVars = cReader + '  mStream: TStream;'#10;
+begin
+  Assert.AreEqual(0, Count(Fall(cVars, '  mStream := AStream;'#10'  mReader := TStreamReader.Create(mStream);'#10)));
+  Assert.AreEqual(0, Count(Fall(cVars, '  if AName = '''' then'#10'    mStream := AStream'#10'  else'#10 +
+    '    mStream := TFileStream.Create(AName, fmOpenRead);'#10'  mReader := TStreamReader.Create(mStream);'#10)));
+  Assert.AreEqual(0, Count(Fall(cReader, '  var mStream := AStream;'#10 +
+    '  mReader := TStreamReader.Create(mStream);'#10)));
+  Assert.AreEqual(0, Count(Fall(cReader, '  var mStream: TStream := AStream;'#10 +
+    '  if AName <> '''' then'#10'    mStream := TFileStream.Create(AName, fmOpenRead);'#10 +
+    '  mReader := TStreamReader.Create(mStream);'#10)));
+end;
+
+procedure TStreamWrapperOwnsNothingTests.NilBeforeCreateIsReported;
+begin
+  Assert.AreEqual(1, Count(Fall(cReader + '  mStream: TStream;'#10, '  mStream := nil;'#10 +
+    '  if AName <> '''' then'#10'    mStream := TFileStream.Create(AName, fmOpenRead);'#10 +
+    '  mReader := TStreamReader.Create(mStream);'#10)));
+  Assert.AreEqual(1, Count(Fall(cReader, '  var mStream: TStream;'#10 +
+    '  mStream := TFileStream.Create(AName, fmOpenRead);'#10'  mReader := TStreamReader.Create(mStream);'#10)));
 end;
 
 procedure TStreamWrapperOwnsNothingTests.SilentCases;
