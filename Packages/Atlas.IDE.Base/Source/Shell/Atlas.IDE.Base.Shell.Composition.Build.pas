@@ -61,7 +61,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Core.Settings,
   Atlas.Vcl.Compile.MessageView,
-  Atlas.Plugin.Build.LastMessages,
+  Atlas.IDE.Base.Core.Compile.LastMessages,
   Atlas.Plugin.Memory.Adapters.BuildLog,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Problems.Controller,
@@ -79,8 +79,10 @@ const
 var
   CompileInstance: TAtlasIdeCompileEvents;
   CheckOnSaveInstance: TAtlasIdeCheckOnSave;
-  // Meldungen des letzten Builds je Projekt (#530) für Atlas.CompilerBaseline; lebt mit den Compile-Ereignissen.
+  // Meldungen des letzten Builds je Projekt (#530) für Atlas.CompilerBaseline. Die Anmeldung bei der Registry hält das
+  // Objekt; beides lebt mit den Compile-Ereignissen.
   LastBuildMessages: TAtlasIdeLastBuildMessages;
+  LastBuildSource: IAtlasRegistration;
   // Bewertung eines Builds (#530) an die Benachrichtigungszentrale (#601); lebt mit den Compile-Ereignissen.
   NotificationsVerdict: IAtlasRegistration;
   // Projekt-Zusammenfassungen (#592, #1455).
@@ -431,6 +433,7 @@ begin
   mEvents.Add(TAtlasMessageViewReader.Create(MessagesRead));
   CompileInstance := TAtlasIdeCompileEvents.Create(mEvents);
   LastBuildMessages := TAtlasIdeLastBuildMessages.Create;
+  LastBuildSource := LastBuildMessages.ProvideIn(AtlasModuleRegistry);
   NotificationsVerdict := AtlasModuleRegistry.Provide(IAtlasBuildVerdictListener,
     TAtlasNotificationsVerdictListener.Create(Notifications) as IAtlasBuildVerdictListener);
 end;
@@ -445,7 +448,12 @@ begin
   end;
   NotificationsVerdict := nil;
   FreeAndNil(CompileInstance);
-  FreeAndNil(LastBuildMessages);
+  LastBuildMessages := nil;
+  if LastBuildSource <> nil then
+  begin
+    LastBuildSource.Revoke;
+  end;
+  LastBuildSource := nil;
 end;
 
 function CompileStarted: Boolean;

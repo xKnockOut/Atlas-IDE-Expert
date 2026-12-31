@@ -162,7 +162,6 @@ implementation
 uses
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Problems.FindingsCache,
-  Atlas.Plugin.Problems.Refresh,
   System.Classes,
   System.Math,
   System.Generics.Collections,
@@ -1384,7 +1383,7 @@ end;
 
 class procedure TAtlasIdeProblems.CheckFileNow;
 begin
-  TAtlasProblemsCheckRequest.Request;
+  TAtlasProblemsController.RequestCheck;
 end;
 
 class procedure TAtlasIdeProblems.CheckFiles(const AFiles: TArray<string>);
@@ -1393,7 +1392,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasProblemsCheckRequest.RequestFiles(AFiles);
+  TAtlasProblemsController.RequestFiles(AFiles);
   ShowWindow;
 end;
 

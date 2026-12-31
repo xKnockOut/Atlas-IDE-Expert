@@ -1,16 +1,17 @@
-﻿unit Atlas.Plugin.Build.LastMessages.Tests;
+﻿unit Atlas.IDE.Base.Core.Compile.LastMessages.Tests;
 
 // Compilermeldungen des letzten Builds: je Projekt (ohne Groß-/Kleinschreibung), nur Warnungen und Hinweise mit
-// Datei und Compilercode gehen in die Basislinie, Current folgt dem zuletzt angelegten Speicher.
+// Datei und Compilercode gehen in die Basislinie.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Build.Messages;
+  Atlas.Plugin.Build.Contract;
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasLastBuildMessagesTests = class
   private
     function Msg(ASeverity: TAtlasCompilerSeverity; const AFileName, ACode: string): TAtlasCompilerMessage;
@@ -24,13 +25,18 @@ type
     [Test]
     procedure LaterBuildReplacesEarlier;
     [Test]
-    procedure CurrentFollowsLifetime;
+    procedure ModulesFindItUntilRevoked;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Build.LastMessages;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.BuildMessages,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Compile.LastMessages;
 
 { TAtlasLastBuildMessagesTests }
 
@@ -103,17 +109,22 @@ begin
   end;
 end;
 
-procedure TAtlasLastBuildMessagesTests.CurrentFollowsLifetime;
+procedure TAtlasLastBuildMessagesTests.ModulesFindItUntilRevoked;
 var
+  mRegistry: IAtlasModuleRegistry;
+  mRegistration: IAtlasRegistration;
   mStore: TAtlasIdeLastBuildMessages;
+  mFound: IAtlasLastBuildMessages;
 begin
+  mRegistry := TAtlasModuleRegistry.Create;
   mStore := TAtlasIdeLastBuildMessages.Create;
-  try
-    Assert.IsTrue(TAtlasIdeLastBuildMessages.Current = mStore, 'zuletzt angelegter Speicher');
-  finally
-    mStore.Free;
-  end;
-  Assert.IsTrue(TAtlasIdeLastBuildMessages.Current = nil, 'nach der Freigabe keiner');
+  mRegistration := mStore.ProvideIn(mRegistry);
+  mStore.Remember('C:\P\Demo.dproj', [Msg(TAtlasCompilerSeverity.Warning, 'C:\P\A.pas', 'W1000')]);
+  Assert.IsTrue(TAtlasModuleContributions.First(mRegistry, IAtlasLastBuildMessages, mFound), 'bereitgestellt');
+  Assert.AreEqual(1, Integer(Length(mFound.Baselinable('C:\P\Demo.dproj'))));
+  mFound := nil;
+  mRegistration.Revoke;
+  Assert.IsFalse(TAtlasModuleContributions.First(mRegistry, IAtlasLastBuildMessages, mFound), 'nach dem Widerruf');
 end;
 
 initialization

@@ -789,6 +789,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorElements.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorKeys.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snippets.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildMessages.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildPipeline.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.WelcomeTiles.pas"/>
@@ -1010,13 +1011,13 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.InternalError.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.FinishedListener.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.FinishedDeferral.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Gate.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Participants.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Steps.pas"/>
         <DCCReference Include="Source\Core\Compile\Atlas.IDE.Base.Core.Compile.CheckSchedule.pas"/>
+        <DCCReference Include="Source\Core\Compile\Atlas.IDE.Base.Core.Compile.LastMessages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Events.pas"/>
