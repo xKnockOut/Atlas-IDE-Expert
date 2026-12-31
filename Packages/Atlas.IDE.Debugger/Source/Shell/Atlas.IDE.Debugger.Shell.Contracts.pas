@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Composition.Contracts,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,

@@ -125,7 +125,7 @@ begin
 end;
 
 /// <summary>Rückruf einer Auswertung an ASlices, eigene Routine: fängt nur, was sie braucht.</summary>
-function ValueDone(ASlices: TAtlasEvalSlices; ARequest: Integer): TAtlasDebugValueDone;
+function ValueDone(ASlices: TAtlasEvalSlices; ARequest: Integer): TAtlasDebugValueEvent;
 begin
   Result :=
     procedure(const AValue: TAtlasDebugValue)

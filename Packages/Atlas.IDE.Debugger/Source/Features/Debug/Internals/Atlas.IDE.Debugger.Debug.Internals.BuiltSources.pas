@@ -6,16 +6,17 @@
 /// deshalb zählt für Dateien, die beim Start ungespeichert waren, ihr Text, für alle anderen der Zeitpunkt, zu dem sie
 /// gespeichert wurden. Wer nach dem Bauen ändert, speichert und das alte Programm ohne neuen Bau startet, wird nicht
 /// erkannt. Ohne Open Tools API.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.BuiltSources;
+unit Atlas.IDE.Debugger.Debug.Internals.BuiltSources;
 
 interface
 
 uses
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown;
 
 type
   /// <summary>Quelltext beim Start der Debug-Sitzung.</summary>
-  TAtlasBuiltSources = class
+  TAtlasBuiltSources = class(TInterfacedObject, IAtlasBuiltSources)
   private
     FStartedAt: TDateTime;
     /// <summary>Text der beim Start ungespeicherten Dateien; Schlüssel aus KeyOf.</summary>
@@ -27,12 +28,11 @@ type
     constructor Create;
     /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Neue Sitzung um AAt; vergisst die Texte der vorigen.</summary>
+    /// <inheritdoc/>
     procedure Start(AAt: TDateTime);
-    /// <summary>AFileName war beim Start ungespeichert und hatte den Inhalt AText.</summary>
+    /// <inheritdoc/>
     procedure Add(const AFileName, AText: string);
-    /// <summary>Ist AText in AFileName noch der gebaute Quelltext? AModified: Der Editor hat ungespeicherte
-    /// Änderungen. Wann die Datei gespeichert wurde, liest die Methode von der Platte.</summary>
+    /// <inheritdoc/>
     function Unchanged(const AFileName, AText: string; AModified: Boolean): Boolean;
   end;
 

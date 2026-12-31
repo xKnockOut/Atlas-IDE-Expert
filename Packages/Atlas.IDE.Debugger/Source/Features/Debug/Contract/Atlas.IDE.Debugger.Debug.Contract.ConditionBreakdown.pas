@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag der Zerlegung einer Bedingung am Halt (#3927) für das Hosting: die Bedingung mit ihren Teilen aus der
 /// Antwort des Servers, die fertigen Zeilen für das Fenster, die Texte, IAtlasConditionBreakdown (umgesetzt in
-/// TAtlasConditionBreakdown) und die Logik IAtlasDebugConditionLogic.</remarks>
+/// TAtlasConditionBreakdown), IAtlasBuiltSources (TAtlasBuiltSources) und die Logik IAtlasDebugConditionLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown;
 
 interface
@@ -137,11 +137,26 @@ type
     function Tree(const ATexts: TAtlasConditionTexts): TAtlasConditionTree;
   end;
 
+  /// <summary>Quelltext beim Start der Debug-Sitzung: Ist eine Datei seitdem geändert?</summary>
+  IAtlasBuiltSources = interface
+    ['{F137E9FB-5D37-4979-AC78-EB6AD462A4F5}']
+    /// <summary>Neue Sitzung um AAt; vergisst die Texte der vorigen.</summary>
+    procedure Start(AAt: TDateTime);
+    /// <summary>AFileName war beim Start ungespeichert und hatte den Inhalt AText.</summary>
+    procedure Add(const AFileName, AText: string);
+    /// <summary>Ist AText in AFileName noch der gebaute Quelltext? AModified: Der Editor hat ungespeicherte
+    /// Änderungen. Wann die Datei gespeichert wurde, liest die Methode von der Platte.</summary>
+    function Unchanged(const AFileName, AText: string; AModified: Boolean): Boolean;
+  end;
+
   /// <summary>Logik der Zerlegung für das Hosting.</summary>
   IAtlasDebugConditionLogic = interface
     ['{46BF7A33-968D-4B3F-9BB0-9BEE81DC6891}']
     /// <summary>Neue Zerlegung (TAtlasConditionBreakdown).</summary>
     function NewBreakdown: IAtlasConditionBreakdown;
+    /// <summary>Neuer Merker für den Quelltext beim Start der Sitzung, noch ohne Sitzung (TAtlasBuiltSources).
+    /// </summary>
+    function NewBuiltSources: IAtlasBuiltSources;
     /// <summary>Argumente des Befehls als JSON: [uri, line].</summary>
     function Arguments(const AUri: string; ALine: Integer): string;
     /// <summary>Antwort des Servers lesen; False ohne Bedingung, ohne format 1 und bei kaputtem Text.</summary>
