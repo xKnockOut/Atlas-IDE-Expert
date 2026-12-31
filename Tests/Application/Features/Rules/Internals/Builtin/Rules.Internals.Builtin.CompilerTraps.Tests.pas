@@ -28,6 +28,9 @@ type
     /// den zweiten Zweig, die Reihenfolge stimmt dort.</summary>
     [Test]
     procedure UsesOrderIgnoresInactiveBranch;
+    /// <summary>Direktiven und Kommentare zwischen den Einträgen gingen beim Verschieben verloren (#4522).</summary>
+    [Test]
+    procedure UsesOrderFixKeepsDirectivesAndComments;
     [Test]
     procedure InterfaceNeedsImplementationUses;
     [Test]
@@ -169,6 +172,22 @@ begin
   TRuleAssert.Silent(TUsesOrderHidesTypeRule.Create, 'unit U;'#10'interface'#10'uses'#10 +
     '  Vcl.Graphics, Winapi.Windows;'#10'implementation'#10'procedure Lauf(B: Vcl.Graphics.TBitmap; C: TCanvas);' +
     #10'begin'#10'end;'#10'end.');
+end;
+
+procedure TCompilerTrapsTests.UsesOrderFixKeepsDirectivesAndComments;
+var
+  mUses: string;
+  mFound: TArray<TRuleFinding>;
+begin
+  for mUses in ['Vcl.Graphics, {$IFDEF FPC} LCLType, {$ENDIF} Winapi.Windows',
+    'Vcl.Graphics, {$IFDEF MSWINDOWS} System.Win.Registry, {$ENDIF} System.Classes, Winapi.Windows',
+    'Vcl.Graphics, // Bilder'#10'  Winapi.Windows'] do
+  begin
+    mFound := TRuleAssert.Findings(TUsesOrderHidesTypeRule.Create, 'unit U;'#10'interface'#10'uses'#10'  ' + mUses +
+      ';'#10'implementation'#10'procedure Lauf;'#10'begin'#10'  TBitmap.Create.Free;'#10'end;'#10'end.');
+    Assert.AreEqual(1, Integer(Length(mFound)), mUses);
+    Assert.AreEqual(0, Integer(Length(mFound[0].Fixes)), mUses);
+  end;
 end;
 
 procedure TCompilerTrapsTests.UsesOrderIgnoresInactiveBranch;

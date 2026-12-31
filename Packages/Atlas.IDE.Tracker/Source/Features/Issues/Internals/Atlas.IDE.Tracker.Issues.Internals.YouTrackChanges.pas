@@ -2,7 +2,8 @@
 /// <remarks>
 /// Abfrage der Meldungen (#1271, #2461) bei YouTrack:
 /// 1. die seit dem Stand geänderten Issues im Umfang (/api/issues, zugewiesen, erstellt, beobachtet),
-/// 2. je Issue seine Aktivitäten (/api/issues/&lt;Kennung&gt;/activities),
+/// 2. je Issue seine Aktivitäten (/api/issues/&lt;Kennung&gt;/activities), höchstens cMaxChangedIssues; die übrigen
+///    melden sich ohne Einzelheiten, denn der Stand rückt auch über sie hinweg (#4534),
 /// 3. die Erwähnungen in allen Issues, seitenweise (Atlas.IDE.Tracker.Issues.Internals.YouTrackMentions).
 /// Schritte ohne Bedarf entfallen. Scheitert Schritt 3, gelten die übrigen Änderungen trotzdem: Der Server lehnt die
 /// Anfrage vielleicht immer ab (Rechte, ältere Version). Nur wenn es nichts anderes zu lesen gibt, scheitert die
@@ -219,12 +220,13 @@ begin
   end;
 end;
 
-/// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten, APoll.Latest nachgeführt; False mit AError.</summary>
+/// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten (die ersten cMaxChangedIssues), APoll.Latest
+/// nachgeführt; False mit AError.</summary>
 function ScopeChanges(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
   out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
 var
   mWatch: TStopwatch;
-  mIndex: Integer;
+  mIndex, mDetailed: Integer;
   mIssues: TArray<TAtlasTrackerChange>;
 begin
   AChanges := nil;
@@ -235,11 +237,13 @@ begin
     Exit;
   end;
   APoll.Latest := LatestOf(mIssues, APoll.Latest);
-  for mIndex := 0 to Min(High(mIssues), TAtlasYouTrackApi.cMaxChangedIssues - 1) do
+  mDetailed := Min(Length(mIssues), TAtlasYouTrackApi.cMaxChangedIssues);
+  for mIndex := 0 to mDetailed - 1 do
   begin
     AChanges := AChanges + IssueActivities(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs -
       Integer(mWatch.ElapsedMilliseconds)), mIssues[mIndex], APoll);
   end;
+  AChanges := AChanges + Copy(mIssues, mDetailed, Length(mIssues) - mDetailed);
   // Auch eine Aktivität, die der Server später stempelt als das Issue, kommt nicht noch einmal.
   APoll.Latest := LatestOf(AChanges, APoll.Latest);
 end;

@@ -1,8 +1,7 @@
 ﻿/// <summary>Tag eines Issues (YouTrack) bzw. Label (GitHub) mit den Farben des Trackers (#3803).</summary>
 /// <remarks>
-/// Nur Daten: Die Fähigkeit des Anbieters steht in
-/// Atlas.IDE.Tracker.Issues.Contract.TagAccess. Farben kommen als „#rrggbb“; YouTrack
-/// schreibt auch „#fff“, GitHub lässt „#“ weg. Unbekannte Farben sind leer, dann
+/// Die Fähigkeit des Anbieters steht in Atlas.IDE.Tracker.Issues.Contract.TagAccess. Farben kommen als „#rrggbb“;
+/// YouTrack schreibt auch „#fff“, GitHub lässt „#“ weg. Unbekannte Farben sind leer, dann
 /// nimmt die Oberfläche die Farben des Fensters. Was die Tag-Zeile im Fenster „Atlas-Issue“ von der Steuerung
 /// will, steht in TAtlasIssueTagRequest.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Tags;

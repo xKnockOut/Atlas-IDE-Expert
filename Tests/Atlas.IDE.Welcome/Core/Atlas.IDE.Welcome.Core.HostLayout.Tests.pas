@@ -76,6 +76,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Welcome.Core.RegistryBackup,
+  Atlas.Tests.MemoryRegistry,
   Atlas.IDE.Welcome.Core.HostLayout,
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Core.HostLayout.TestSupport,

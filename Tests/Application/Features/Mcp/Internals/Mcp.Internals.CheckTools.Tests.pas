@@ -47,7 +47,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Mcp.Contract.Errors,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Shell.Composition.Mcp,
   Mcp.Internals.CheckTools,
   Atlas.Common.Severity.Contract;

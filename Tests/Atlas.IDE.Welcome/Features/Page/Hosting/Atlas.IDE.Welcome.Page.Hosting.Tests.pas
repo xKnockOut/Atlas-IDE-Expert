@@ -86,7 +86,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Welcome.Page.Hosting.Scroll,
+  Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,

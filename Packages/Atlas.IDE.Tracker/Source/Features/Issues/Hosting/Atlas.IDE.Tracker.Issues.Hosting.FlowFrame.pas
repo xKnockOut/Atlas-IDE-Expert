@@ -16,9 +16,9 @@
 /// Klick auf einen Zustand filtert die Liste (noch einmal: alle), Doppelklick
 /// auf eine Zeile meldet Events.Open (Vorschau, #1264). „Als Markdown
 /// kopieren“ und das Kontextmenü (Markdown, JSON) melden Events.CopyMap,
-/// gesperrt ohne Karte. Anordnung ohne Fenster in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in der
-/// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+/// gesperrt ohne Karte. Anordnung ohne Fenster in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in
+/// Atlas.IDE.Tracker.Issues.Internals.IdeFlowMap. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames
+/// eine Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
 
 interface

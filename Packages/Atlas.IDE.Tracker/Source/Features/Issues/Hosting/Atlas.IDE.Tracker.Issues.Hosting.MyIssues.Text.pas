@@ -525,7 +525,7 @@ begin
   begin
     mHead := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesTitle);
   end;
-  Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+  Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStatusTile, [mHead, AView.OpenText]);
 end;
 
 class function TAtlasTrackerIssuesText.StartHint(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;

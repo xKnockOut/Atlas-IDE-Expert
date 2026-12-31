@@ -2,7 +2,7 @@
 
 // Haltepunkt nur für ein bestimmtes Objekt (#857), Kern: Adressen lesen,
 // Bedingungen zusammensetzen, Adressbedingungen erkennen, entfernen und
-// ersetzen, Anzeige mit Etikett, Felder für „Nur wenn …“ und ob eine Routine
+// ersetzen, Felder für „Nur wenn …“ und ob eine Routine
 // ein Self hat.
 
 interface
@@ -20,7 +20,7 @@ type
     [Test]
     procedure RejectsNilAndText;
     [Test]
-    procedure AddressConditionBothStyles;
+    procedure AddressAndFieldCondition;
     [Test]
     procedure KeepsExistingConditionWithAnd;
     [Test]
@@ -31,10 +31,6 @@ type
     procedure RestrictReplacesEarlierObject;
     [Test]
     procedure RemovesAndReplacesAddress;
-    [Test]
-    procedure OrphansAreConditionsWithAddress;
-    [Test]
-    procedure DisplayShowsLabelInsteadOfAddress;
     [Test]
     procedure FieldChoicesSkipPointersAndObjects;
     [Test]
@@ -47,8 +43,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint;
+  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint;
 
 const
   cAddress = UInt64($0A3F1C20);
@@ -82,12 +77,10 @@ begin
   Assert.IsFalse(TAtlasInstanceBreakpoint.TryParseAddress('$12345678901234567', mAddress));
 end;
 
-procedure TCoreDebugInstanceBreakpointTests.AddressConditionBothStyles;
+procedure TCoreDebugInstanceBreakpointTests.AddressAndFieldCondition;
 begin
   Assert.AreEqual('Pointer(Self) = Pointer($0A3F1C20)',
-    TAtlasInstanceBreakpoint.AddressCondition(cAddress, TAtlasInstanceStyle.Pointer));
-  Assert.AreEqual('NativeUInt(Self) = $0A3F1C20',
-    TAtlasInstanceBreakpoint.AddressCondition(cAddress, TAtlasInstanceStyle.NativeUInt));
+    TAtlasInstanceBreakpoint.AddressCondition(cAddress));
   Assert.AreEqual('Nr = 4711', TAtlasInstanceBreakpoint.FieldCondition(' Nr ', '4711'));
   Assert.AreEqual('', TAtlasInstanceBreakpoint.FieldCondition('Nr', ''));
 end;
@@ -95,9 +88,9 @@ end;
 procedure TCoreDebugInstanceBreakpointTests.KeepsExistingConditionWithAnd;
 begin
   Assert.AreEqual('(Betrag > 0) and (Pointer(Self) = Pointer($0A3F1C20))',
-    TAtlasInstanceBreakpoint.RestrictToObject('Betrag > 0', cAddress, TAtlasInstanceStyle.Pointer));
+    TAtlasInstanceBreakpoint.RestrictToObject('Betrag > 0', cAddress));
   Assert.AreEqual('Pointer(Self) = Pointer($0A3F1C20)',
-    TAtlasInstanceBreakpoint.RestrictToObject('', cAddress, TAtlasInstanceStyle.Pointer));
+    TAtlasInstanceBreakpoint.RestrictToObject('', cAddress));
   // „or“ bindet schwächer als „and“: die vorhandene Bedingung bleibt als Ganzes in Klammern.
   Assert.AreEqual('(A or B) and (Nr = 4711)', TAtlasInstanceBreakpoint.Combine('A or B', 'Nr = 4711'));
   Assert.AreEqual('Aktiv and (Nr = 4711)', TAtlasInstanceBreakpoint.Combine('Aktiv', 'Nr = 4711'));
@@ -142,7 +135,7 @@ procedure TCoreDebugInstanceBreakpointTests.RestrictReplacesEarlierObject;
 begin
   Assert.AreEqual('(Betrag > 0) and (Pointer(Self) = Pointer($00001000))',
     TAtlasInstanceBreakpoint.RestrictToObject('(Betrag > 0) and (Pointer(Self) = Pointer($0A3F1C20))',
-    UInt64($1000), TAtlasInstanceStyle.Pointer));
+    UInt64($1000)));
 end;
 
 procedure TCoreDebugInstanceBreakpointTests.RemovesAndReplacesAddress;
@@ -155,31 +148,6 @@ begin
   Assert.AreEqual('A or B', TAtlasInstanceBreakpoint.WithoutAddress(' A or B '));
   Assert.AreEqual('(Betrag > 0) and (Nr = 4711)', TAtlasInstanceBreakpoint.ReplaceAddress(cCondition, 'Nr = 4711'));
   Assert.AreEqual('Betrag > 0', TAtlasInstanceBreakpoint.ReplaceAddress('Betrag > 0', 'Nr = 4711'));
-end;
-
-procedure TCoreDebugInstanceBreakpointTests.OrphansAreConditionsWithAddress;
-var
-  mOrphans: TArray<Integer>;
-begin
-  mOrphans := TAtlasInstanceBreakpoint.Orphans(TArray<string>.Create('', 'Betrag > 0',
-    'Pointer(Self) = Pointer($0A3F1C20)', 'Nr = 4711 and (NativeUInt(Self) = $1000)'));
-  Assert.AreEqual(2, Integer(Length(mOrphans)));
-  Assert.AreEqual(2, mOrphans[0]);
-  Assert.AreEqual(3, mOrphans[1]);
-end;
-
-procedure TCoreDebugInstanceBreakpointTests.DisplayShowsLabelInsteadOfAddress;
-var
-  mLabels: TArray<TAtlasObjectLabel>;
-begin
-  SetLength(mLabels, 1);
-  mLabels[0].Address := cAddress;
-  mLabels[0].Caption := 'Kunde A';
-  Assert.AreEqual('Betrag > 0 and nur Objekt Kunde A', TAtlasInstanceBreakpoint.DisplayText(
-    '(Betrag > 0) and (Pointer(Self) = Pointer($0A3F1C20))', 'nur Objekt %s', mLabels));
-  Assert.AreEqual('nur Objekt $00001000', TAtlasInstanceBreakpoint.DisplayText(
-    'NativeUInt(Self) = $1000', 'nur Objekt %s', mLabels));
-  Assert.AreEqual('A > 1', TAtlasInstanceBreakpoint.DisplayText(' A > 1', 'nur Objekt %s', mLabels));
 end;
 
 procedure TCoreDebugInstanceBreakpointTests.FieldChoicesSkipPointersAndObjects;

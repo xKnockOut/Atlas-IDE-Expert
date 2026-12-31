@@ -109,7 +109,8 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Editing.Internals.SlashContext;
 
 {$SCOPEDENUMS ON}
 
@@ -379,9 +380,6 @@ var
   mDocument: ITextDocument;
   mDisabled: TArray<string>;
   mEdits: TArray<TTextEdit>;
-  mEdit: TTextEdit;
-  mList: TJSONArray;
-  mItem: TJSONObject;
 begin
   mDocument := ReadSpot(FStore, AArguments, 4, mUri, mSpot);
   mEdits := nil;
@@ -415,15 +413,7 @@ begin
   end;
   Result := TJSONObject.Create;
   try
-    mList := TJSONArray.Create;
-    TJSONObject(Result).AddPair('edits', mList);
-    for mEdit in mEdits do
-    begin
-      mItem := TJSONObject.Create;
-      mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-      mItem.AddPair('newText', mEdit.NewText);
-      mList.AddElement(mItem);
-    end;
+    TJSONObject(Result).AddPair('edits', TLspPositions.EditsToJson(mEdits));
     TJSONObject(Result).AddPair('reason', mReason);
   except
     Result.Free;

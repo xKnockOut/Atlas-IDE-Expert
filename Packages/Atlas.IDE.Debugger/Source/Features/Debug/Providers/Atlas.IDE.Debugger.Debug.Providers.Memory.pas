@@ -20,11 +20,16 @@ type
     function Value(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
     /// <inheritdoc/>
     function Signed(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <inheritdoc/>
+    function NewCounters: IAtlasMemoryCounters;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.MemoryCounters,
+{$ENDIF}
   Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline;
 
 { TAtlasDebugMemoryLogic }
@@ -49,6 +54,15 @@ function TAtlasDebugMemoryLogic.Signed(ASeries: TAtlasMemorySeries; AValue: Int6
   const AFormat: TFormatSettings): string;
 begin
   Result := TAtlasMemoryFormat.Signed(ASeries, AValue, AFormat);
+end;
+
+function TAtlasDebugMemoryLogic.NewCounters: IAtlasMemoryCounters;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasMemoryCounters.Create;
+{$ELSE}
+  Result := nil;
+{$ENDIF}
 end;
 
 end.

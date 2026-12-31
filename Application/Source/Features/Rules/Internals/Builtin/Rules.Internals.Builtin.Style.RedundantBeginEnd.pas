@@ -23,8 +23,10 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Internals.Builtin.Style.Tokens,
@@ -145,41 +147,105 @@ begin
   end;
 end;
 
-/// <summary>Meldet das Kind AIndex von ANode, wenn es begin/end um eine einzelne Anweisung ist.</summary>
-procedure CheckBlock(ANode: TSyntaxNode; AIndex: Integer; const ATokens: TTokens; const AReport: IRuleReport);
-var
-  mChild: TSyntaxNode;
-  mFirst, mLast, mBodyFirst, mBodyLast: Integer;
+/// <summary>Offset hinter dem letzten Zeichen von AToken.</summary>
+function EndOffset(const AToken: TPascalToken): Integer;
 begin
+  Result := AToken.Offset + Length(AToken.Text);
+end;
+
+/// <summary>Verschluckt der Zeilenkommentar AComment, was in derselben Zeile hinter dem Token ALast steht?</summary>
+function SwallowsRest(const ATokens: TTokens; AComment, ALast: Integer): Boolean;
+begin
+  Result := ATokens[AComment].Text.StartsWith('//') and (ALast < High(ATokens)) and
+    (ATokens[ALast + 1].StartPos.Line = ATokens[ALast].EndPos.Line);
+end;
+
+/// <summary>Inhalt zwischen begin (AFirst) und end (ALast) im Wortlaut samt Kommentaren, ohne das Semikolon der
+/// Anweisung. Steht dahinter noch ein Kommentar, bleibt es stehen; dafür rückt ALast auf das Semikolon hinter end.
+/// </summary>
+function CommentedBody(const AText: string; const ATokens: TTokens; AFirst: Integer; var ALast: Integer): string;
+var
+  mStart, mStop, mBodyLast, mSemicolon: Integer;
+begin
+  mBodyLast := ALast - 1;
+  mStart := ATokens[AFirst + 1].Offset;
+  mStop := EndOffset(ATokens[mBodyLast]);
+  mSemicolon := PreviousCode(ATokens, ALast);
+  if (mSemicolon < mBodyLast) and ATokens[mSemicolon].IsSymbol(';') and (ALast < High(ATokens)) and
+    ATokens[ALast + 1].IsSymbol(';') then
+  begin
+    Inc(ALast);
+    Result := Copy(AText, mStart + 1, mStop - mStart);
+  end
+  else if ATokens[mSemicolon].IsSymbol(';') then
+  begin
+    Result := Copy(AText, mStart + 1, ATokens[mSemicolon].Offset - mStart) +
+      Copy(AText, EndOffset(ATokens[mSemicolon]) + 1, mStop - EndOffset(ATokens[mSemicolon]));
+  end
+  else
+  begin
+    Result := Copy(AText, mStart + 1, mStop - mStart);
+  end;
+  if SwallowsRest(ATokens, mBodyLast, ALast) then
+  begin
+    Result := Result + TTextLines.LineBreakOf(AText);
+  end;
+end;
+
+/// <summary>Korrektur, die begin (AFirst) und end (ALast) entfernt; nil mit Direktiven dazwischen, weil die
+/// Bedingung sonst verloren ginge.</summary>
+function RemoveFix(const AText: string; const ATokens: TTokens; AFirst, ALast, ABodyFirst: Integer): TArray<TRuleFix>;
+var
+  mLast: Integer;
+  mBody: string;
+begin
+  if HasTokenOf(ATokens, AFirst, ALast, [TPascalTokenKind.Directive]) then
+  begin
+    Exit(nil);
+  end;
+  mLast := ALast;
+  if HasTokenOf(ATokens, AFirst, ALast, [TPascalTokenKind.Comment]) then
+  begin
+    mBody := CommentedBody(AText, ATokens, AFirst, mLast);
+  end
+  else
+  begin
+    mBody := TokenText(ATokens, ABodyFirst, BodyEnd(ATokens, ALast));
+  end;
+  Result := [TRuleFix.Create(cTexts[TStyleText.RemoveBeginEnd].Text, [TTextEdit.Create(RangeOf(ATokens, AFirst,
+    mLast), mBody)])];
+end;
+
+/// <summary>Meldet das Kind AIndex von ANode, wenn es begin/end um eine einzelne Anweisung ist.</summary>
+procedure CheckBlock(ANode: TSyntaxNode; AIndex: Integer; const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mTokens: TTokens;
+  mChild: TSyntaxNode;
+  mFirst, mLast, mBodyFirst: Integer;
+begin
+  mTokens := AContext.Tree.Tokens;
   mChild := ANode[AIndex];
-  mFirst := TokenIndexAt(ATokens, mChild.StartPos);
-  if (mFirst < 0) or not ATokens[mFirst].IsKeyword('begin') then
+  mFirst := TokenIndexAt(mTokens, mChild.StartPos);
+  if (mFirst < 0) or not mTokens[mFirst].IsKeyword('begin') then
   begin
     Exit;
   end;
-  mLast := BlockEnd(ATokens, mFirst, mChild);
-  if (mLast > High(ATokens)) or not ATokens[mLast].IsKeyword('end') then
+  mLast := BlockEnd(mTokens, mFirst, mChild);
+  if (mLast > High(mTokens)) or not mTokens[mLast].IsKeyword('end') then
   begin
     Exit;
   end;
-  mBodyFirst := TokenIndexAt(ATokens, mChild[0].StartPos);
-  if mBodyFirst < 0 then
+  mBodyFirst := TokenIndexAt(mTokens, mChild[0].StartPos);
+  if (mBodyFirst < 0) or (BodyEnd(mTokens, mLast) < mBodyFirst) then
   begin
     Exit;
   end;
-  mBodyLast := BodyEnd(ATokens, mLast);
-  if mBodyLast < mBodyFirst then
-  begin
-    Exit;
-  end;
-  AReport.Add(RangeOf(ATokens, mFirst, mFirst), cTexts[TStyleText.BeginEnd].Text,
-    TRuleConfidence.High, [TRuleFix.Create(cTexts[TStyleText.RemoveBeginEnd].Text, [TTextEdit.Create(RangeOf(ATokens,
-      mFirst, mLast),
-    TokenText(ATokens, mBodyFirst, mBodyLast))])]);
+  AReport.Add(RangeOf(mTokens, mFirst, mFirst), cTexts[TStyleText.BeginEnd].Text, TRuleConfidence.High,
+    RemoveFix(AContext.Text, mTokens, mFirst, mLast, mBodyFirst));
 end;
 
 /// <summary>Meldet begin/end um eine einzelne Anweisung unter den Kindern von ANode (nicht tiefer).</summary>
-procedure CheckBlocks(ANode: TSyntaxNode; const ATokens: TTokens; const AReport: IRuleReport);
+procedure CheckBlocks(ANode: TSyntaxNode; const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mIndex: Integer;
 begin
@@ -187,28 +253,28 @@ begin
   begin
     if SingleStatementBlock(ANode, mIndex) then
     begin
-      CheckBlock(ANode, mIndex, ATokens, AReport);
+      CheckBlock(ANode, mIndex, AContext, AReport);
     end;
   end;
 end;
 
 procedure TRedundantBeginEndRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mTokens: TTokens;
+  mContext: TRuleContext;
   mReport: IRuleReport;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
     Exit;
   end;
-  mTokens := AContext.Tree.Tokens;
+  mContext := AContext;
   mReport := AReport;
   // Iterativ (tiefe Bäume sprengen den Stapel nicht): Jeder Knoten prüft seine Kinder; die Treffer sortiert die Engine
   // nach Position.
   AContext.Tree.Root.Walk(
     function(ANode: TSyntaxNode): Boolean
     begin
-      CheckBlocks(ANode, mTokens, mReport);
+      CheckBlocks(ANode, mContext, mReport);
       Result := True;
     end);
 end;

@@ -1,6 +1,6 @@
 ﻿/// <summary>Stern eines Issues in YouTrack setzen und entfernen (#2435).</summary>
 /// <remarks>Befehl „star“ bzw. „unstar“ über /api/commands; die Befehle heißen in jeder Sprache des Servers gleich.
-/// Den Stand liefert „watchers(hasStar)“ mit den Einzelheiten des Issues (YouTrackParse).</remarks>
+/// Den Stand liefert „watchers(hasStar)“ mit der Liste und den Einzelheiten der Issues (YouTrackParse).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.YouTrackStars;
 
 interface

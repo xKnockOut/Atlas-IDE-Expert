@@ -69,6 +69,8 @@ type
     Unsupported: Boolean;
     /// <summary>Leeres Formular ohne Felder, Labels und Zuständige.</summary>
     class function Empty: TAtlasIssueForm; static;
+    /// <summary>ATitle ohne das Präfix der Vorlage.</summary>
+    function WithoutPrefix(const ATitle: string): string;
   end;
 
   /// <summary>Eingabe zu einem Feld: Text (input, textarea) bzw. gewählte Optionen (dropdown, checkboxes).
@@ -137,6 +139,9 @@ type
 
 implementation
 
+uses
+  System.StrUtils;
+
 { TAtlasIssueFormField }
 
 class function TAtlasIssueFormField.Create(AKind: TAtlasIssueFormKind): TAtlasIssueFormField;
@@ -162,6 +167,15 @@ begin
   Result.Assignees := nil;
   Result.Projects := nil;
   Result.Fields := nil;
+end;
+
+function TAtlasIssueForm.WithoutPrefix(const ATitle: string): string;
+begin
+  Result := ATitle;
+  if (Trim(TitlePrefix) <> '') and StartsText(TitlePrefix, ATitle) then
+  begin
+    Result := Copy(ATitle, Length(TitlePrefix) + 1, MaxInt);
+  end;
 end;
 
 { TAtlasIssueFormAnswer }

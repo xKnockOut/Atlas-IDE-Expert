@@ -1,7 +1,6 @@
 ﻿/// <summary>Swimlanes des Boards, Zeilen je Wert eines Feldes, ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Swimlanes des Boards (Zeilen je Wert eines Feldes, z. B. je Zuständigem),
-/// ohne VCL und Open Tools API.
+/// Ein Feld ist z. B. der Zuständige.
 /// - Reihenfolge wie auf dem Board des Servers: zuerst die Werte des Boards
 ///   (TAtlasBoardSwimlanes.Values), dahinter weitere Werte der Karten nach dem
 ///   Alphabet. Die Zeile der Karten ohne Wert steht oben oder unten

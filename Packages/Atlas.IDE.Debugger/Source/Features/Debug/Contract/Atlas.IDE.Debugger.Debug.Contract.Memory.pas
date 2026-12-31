@@ -2,9 +2,9 @@
 /// Logik.</summary>
 /// <remarks>
 /// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
-/// IAtlasMemoryTimeline und die Logik IAtlasDebugMemoryLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasMemoryTimeline, die Messwerte IAtlasMemoryCounters und die Logik IAtlasDebugMemoryLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline, gemessen in .MemoryCounters; das Hosting erreicht sie über
+/// TAtlasDebugMemorySlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 interface
@@ -44,8 +44,8 @@ type
 
   /// <summary>Verlauf der Messungen einer Sitzung mit Marken.</summary>
   IAtlasMemoryTimeline = interface
-    /// <summary>Vergisst Messungen und Marken (neue Sitzung).</summary>
     ['{8F14D6B2-0C3A-4E59-B7A1-3D92E5C0F481}']
+    /// <summary>Vergisst Messungen und Marken (neue Sitzung).</summary>
     procedure Clear;
     /// <summary>Hängt eine Messung an; über der Höchstzahl fallen die ältesten weg.</summary>
     procedure AddSample(const ASample: TAtlasMemorySample);
@@ -76,6 +76,22 @@ type
     property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
   end;
 
+  /// <summary>Aktuelle Speicherwerte eines Prozesses. Die Freigabe schließt den Prozess.</summary>
+  IAtlasMemoryCounters = interface
+    ['{7B2F544D-9594-4531-996B-9E59ED462D7C}']
+    /// <summary>Prozess AProcessId öffnen (ein offener wird vorher geschlossen); False, wenn Windows ihn nicht
+    /// herausgibt (LastError nennt den Grund).</summary>
+    function Open(AProcessId: Cardinal): Boolean;
+    /// <summary>Schließt den Prozess.</summary>
+    procedure Close;
+    /// <summary>Aktuelle Werte; False, wenn kein Prozess offen ist oder er schon beendet ist.</summary>
+    function Read(out AValues: TAtlasMemoryValues): Boolean;
+    /// <summary>Ist ein Prozess geöffnet?</summary>
+    function IsOpen: Boolean;
+    /// <summary>Fehlercode des letzten Öffnens oder Messens.</summary>
+    function LastError: Cardinal;
+  end;
+
   /// <summary>Logik des Speicherverlaufs für das Hosting.</summary>
   IAtlasDebugMemoryLogic = interface
     ['{42BD0D42-8BAD-4175-A151-38910AA89D1F}']
@@ -87,6 +103,8 @@ type
     function Value(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
     /// <summary>Wert einer Reihe lesbar; Signed mit Vorzeichen.</summary>
     function Signed(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <summary>Neue Messung, noch ohne Prozess; nil ohne Windows.</summary>
+    function NewCounters: IAtlasMemoryCounters;
   end;
 
 implementation

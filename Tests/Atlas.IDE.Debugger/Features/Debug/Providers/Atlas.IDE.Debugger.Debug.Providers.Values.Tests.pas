@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Internals.ReturnValues,
   Atlas.IDE.Debugger.Debug.Internals.NextStatement,
-  Atlas.IDE.Debugger.Debug.Internals.RunTo,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
   Atlas.IDE.Debugger.Debug.Internals.Logpoint,
   Atlas.IDE.Debugger.Debug.Internals.ValueSeries,
   Atlas.IDE.Debugger.Debug.Providers.Visualizers,
@@ -92,26 +92,23 @@ uses
 procedure TAtlasDebugProvidersValuesTests.VisualizersFollowInternals;
 var
   mLogic: IAtlasDebugVisualizersLogic;
-  mKind: TAtlasVisualizerKind;
   mOptions: TAtlasVisualizerOptions;
   mContext: TAtlasVisualizerContext;
 begin
   mLogic := TAtlasDebugVisualizersLogic.Create;
   Assert.AreEqual(Integer(Length(TAtlasVisualizers.SupportedTypes(TAtlasVisualizerKind.Geometry))),
     Integer(Length(mLogic.SupportedTypes(TAtlasVisualizerKind.Geometry))));
-  Assert.IsTrue(mLogic.KindOfChain(['TKundenTabelle', 'TFDQuery', 'TDataSet'], mKind));
-  Assert.IsTrue(mKind = TAtlasVisualizerKind.DataSets);
-  Assert.IsFalse(mLogic.KindOfChain(['TKunde', 'TObject'], mKind));
   mOptions := Default(TAtlasVisualizerOptions);
   mContext := Default(TAtlasVisualizerContext);
   Assert.AreEqual(TAtlasVisualizers.Replacement(TAtlasVisualizerKind.Geometry, 'R', 'TRect',
     '(Left: 1; Top: 2; Right: 5; Bottom: 7)', mOptions, mContext), mLogic.Replacement(TAtlasVisualizerKind.Geometry,
     'R', 'TRect', '(Left: 1; Top: 2; Right: 5; Bottom: 7)', mOptions, mContext));
-  Assert.AreEqual(TAtlasVisualizers.ObjectSummary('K', 'TKunde', '()', mOptions, mContext),
-    mLogic.ObjectSummary('K', 'TKunde', '()', mOptions, mContext));
+  mOptions.Kinds := [TAtlasVisualizerKind.Geometry];
+  Assert.AreEqual(mLogic.Replacement(TAtlasVisualizerKind.Geometry, 'R', 'TRect',
+    '(Left: 1; Top: 2; Right: 5; Bottom: 7)', mOptions, mContext), mLogic.HoverText('R', ['TRect'],
+    '(Left: 1; Top: 2; Right: 5; Bottom: 7)', False, mOptions, mContext));
   Assert.IsTrue(mLogic.View(TAtlasVisualizerKind.Geometry, 'R', 'TRect', '()', mOptions, mContext).Mode =
     TAtlasVisualizers.View(TAtlasVisualizerKind.Geometry, 'R', 'TRect', '()', mOptions, mContext).Mode);
-  Assert.AreEqual('abc', mLogic.Unquote('''abc'''));
   Assert.AreEqual(TAtlasVisualizerFormat.HexLineAt(TBytes.Create(65, 66), 0),
     mLogic.HexLineAt(TBytes.Create(65, 66), 0));
   Assert.IsTrue(mLogic.RgbToColor($112233) = TAtlasVisualizerFormat.RgbToColor($112233));
@@ -290,7 +287,7 @@ begin
   Assert.IsTrue(mNext.Effect(5, 3, mFirst, mLast) = TAtlasNextStatementEffect.Rerun);
   Assert.IsTrue(mNext.Effect(3, 5, mFirst, mLast) = TAtlasNextStatementEffect.Skip);
   mRunTo := TAtlasRunToLogic.Create;
-  Assert.AreEqual(TAtlasRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
+  Assert.AreEqual(TAtlasCodeBlocks.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
     mRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2));
   Assert.AreEqual(0, Integer(Length(mRunTo.ToDisable(nil, 'C:\P\A.pas', 5))));
   Assert.AreEqual(0, Integer(Length(mRunTo.Without(nil, nil))));

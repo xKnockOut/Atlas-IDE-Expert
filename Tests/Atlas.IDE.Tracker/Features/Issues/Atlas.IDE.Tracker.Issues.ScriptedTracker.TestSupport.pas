@@ -12,7 +12,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack;
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Ein Aufruf des Trackers brach mit einer Ausnahme ab.</summary>

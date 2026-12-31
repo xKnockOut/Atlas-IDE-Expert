@@ -18,7 +18,7 @@ uses
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.TrapCatalog,
   Atlas.Common.Configuration.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.RuleDocs,
   Mcp.Internals.IndexTools;
 

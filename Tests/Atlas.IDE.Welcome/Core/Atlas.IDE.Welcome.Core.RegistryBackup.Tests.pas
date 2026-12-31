@@ -31,6 +31,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Welcome.Core.RegistryBackup,
+  Atlas.Tests.MemoryRegistry,
   Atlas.IDE.Welcome.Core.HostLayout.TestSupport,
   Atlas.IDE.Welcome.Foundation.Registry;
 

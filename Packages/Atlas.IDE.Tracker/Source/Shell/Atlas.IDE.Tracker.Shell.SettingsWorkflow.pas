@@ -106,7 +106,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts,
+  Atlas.Text.Lists;
 
 const
   cValueLeft = 280;
@@ -243,11 +244,11 @@ begin
   AValues.WriteString(cPrBodyKey, FView.PrBody.Text);
   AValues.WriteString(cPrBaseKey, Trim(FView.PrBase.Text));
   AValues.WriteString(cEndStatesKey,
-    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndStates.Text)));
+    TTextLists.Join(TTextLists.Parse(FView.EndStates.Text)));
   AValues.WriteString(cEndFieldsKey,
-    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndFields.Text)));
+    TTextLists.Join(TTextLists.Parse(FView.EndFields.Text)));
   AValues.WriteString(cReviewStatesKey,
-    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.ReviewStates.Text)));
+    TTextLists.Join(TTextLists.Parse(FView.ReviewStates.Text)));
   AValues.WriteString(cStateFieldKey, FView.StateField.Value);
   AValues.WriteString(cAssigneeFieldKey, FView.AssigneeField.Value);
   AValues.WriteString(cStartStateKey, FView.StartState.Value);

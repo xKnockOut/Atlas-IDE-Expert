@@ -184,6 +184,12 @@ begin
   Assert.AreEqual(1, Integer(Length(mFound)));
   mFixed := TTextChanges.Apply(mSource, mFound[0].Fixes[0].Edits);
   Assert.IsTrue(Pos('var mCheckToken2: ICheckToken := TCheckToken.Create;', mFixed) > 0, mFixed);
+  // Pascal unterscheidet Groß- und Kleinschreibung nicht (#4588).
+  mSource := mSource.Replace('mCheckToken', 'mchecktoken');
+  mFound := Findings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  mFixed := TTextChanges.Apply(mSource, mFound[0].Fixes[0].Edits);
+  Assert.IsTrue(Pos('var mCheckToken2: ICheckToken := TCheckToken.Create;', mFixed) > 0, mFixed);
   mFound := nil;
 end;
 

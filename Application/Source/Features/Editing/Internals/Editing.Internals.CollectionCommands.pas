@@ -14,7 +14,7 @@ unit Editing.Internals.CollectionCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Sammlungsbefehle über ARegister ein.</summary>
 procedure RegisterCollectionCommands(const ARegister: TSlashRegister);

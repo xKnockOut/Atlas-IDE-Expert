@@ -325,6 +325,7 @@ begin
   Assert.IsTrue(mText.Contains('  Haupt in ''Haupt.pas'' {frmHaupt},'#10'  Sub.Kunden in ''Sub\Sub.Kunden.pas'';'), mText);
   Assert.AreEqual(1, Integer(Length(mFix.OtherFiles)));
   Assert.AreEqual('C:\P\Kasse.dproj', mFix.OtherFiles[0].FileName);
+  Assert.AreEqual(KasseProject(cHaupt), mFix.OtherFiles[0].BaseText);
   mText := TTestEdits.Apply(KasseProject(cHaupt), mFix.OtherFiles[0].Edits);
   Assert.IsTrue(mText.Contains('</DCCReference>'#10'        <DCCReference Include="Sub\Sub.Kunden.pas"/>'#10'    </ItemGroup>'), mText);
 end;

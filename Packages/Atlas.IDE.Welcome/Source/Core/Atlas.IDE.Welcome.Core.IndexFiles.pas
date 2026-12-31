@@ -18,7 +18,7 @@
 /// Bibliotheks-Cache (Ordner „Bibliothek\&lt;Schlüssel&gt;“) gehört keinem Projekt.
 /// Der Reiter „Gemerkt“ (#755) sucht die Unit eines Favoriten auch unter den
 /// Bibliotheks-Units (ReadAll, LibraryCacheFiles, LoadUnits).
-/// Nur SysUtils und Classes: läuft ohne Windows-Unit und in den Tests.</remarks>
+/// Läuft ohne Windows-Unit, also auch in den Tests unter Linux.</remarks>
 unit Atlas.IDE.Welcome.Core.IndexFiles;
 
 interface
@@ -45,18 +45,8 @@ type
 
   TAtlasWelcomeIndexFiles = class
   public const
-    // Immer wie TIndexCache.cFormatVersion, weil Plugin und Server dasselbe Cache-Format lesen (Test
-    // FormatVersionMatchesServer). 20: Verweise der inline-Rümpfe (#1017), 21: Hinweise im Unit-Kopf (#1018),
-    // 22: Typparameter ohne Einschränkungstypen (#1029), 23: Unit-Name kein Hinweis (#1018), 24: Parser-Lücken
-    // #848, #849, #861, #862, 25: Methodenzuordnungen je Klasse, 26: Namen ohne Escape-& (#1137), 27: Codepage-
-    // Strings (#1140), 28: Begründungen (#1123), 29: Prozedurtypen vollständig (#1326). 19 (#1001) fehlte hier,
-    // die Willkommensseite fand deshalb keinen Cache. 30: inline-Routinen ohne Verweise (#1381).
-    // 31: Typargumente je Vorfahr. 33: Folgemuster im Unit-Kopf (#1890). 34: Mitglied in Typverweisen der
-    // InlineRefs (#2309). 35: Mitglieder von Parametern in den InlineRefs (#2309). 36: Besitz je Parameter.
-    // 37: lokale Routinen der Projekt-Units. 38 bis 40 (Parser-Lücken, #3131, #3133) fehlten hier.
-    // 41: Art je Verwendung (#2994). 42: Besitz-Zusammenfassung mit Kennzeichen r (#3324). 43: Units nur in
-    // inaktiven Zweigen und Zeile des ersten Parserfehlers im Unit-Kopf (#2993). 44: Defines-Schlüssel im
-    // Unit-Kopf (#3983).
+    // Immer wie TIndexCache.cFormatVersion, weil Plugin und Server dasselbe Cache-Format lesen; sonst findet die
+    // Willkommensseite keinen Cache (Test FormatVersionMatchesServer).
     cFormatVersion = 44;
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
@@ -66,10 +56,10 @@ type
     class function ReadEntries(const AData: TBytes; AWithLibrary: Boolean;
       out AReason: string): TArray<TAtlasIndexFile>; static;
   public
-    /// <summary>Name der Cache-Datei mit der Formatversion wie beim Server (index-29.atlasidx).</summary>
+    /// <summary>Name der Cache-Datei mit der Formatversion wie beim Server (index-&lt;Format&gt;.atlasidx).</summary>
     class function CacheFileName: string; static;
-    /// <summary>Units des Caches ohne die der Bibliothek; leer, wenn AData kein gültiger Cache in Format 15
-    /// ist.</summary>
+    /// <summary>Units des Caches ohne die der Bibliothek; leer, wenn AData kein gültiger Cache in Format
+    /// cFormatVersion ist.</summary>
     class function Read(const AData: TBytes): TArray<TAtlasIndexFile>; overload; static;
     /// <summary>Wie oben; AReason nennt bei leerem Ergebnis den Grund ('' = gültig).</summary>
     class function Read(const AData: TBytes; out AReason: string): TArray<TAtlasIndexFile>; overload; static;

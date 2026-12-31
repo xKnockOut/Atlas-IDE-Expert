@@ -28,10 +28,6 @@ type
     /// <inheritdoc/>
     function MarkKnown(const AHistory: TAtlasLeakHistory; const AName: string; AKnown: Boolean): TAtlasLeakHistory;
     /// <inheritdoc/>
-    function HistoryToText(const AHistory: TAtlasLeakHistory): string;
-    /// <inheritdoc/>
-    function HistoryFromText(const AText: string): TAtlasLeakHistory;
-    /// <inheritdoc/>
     function HistoryFileName(const AFirst, ASecond: string): string;
     /// <inheritdoc/>
     function HistoryPath(const AProject, AFolder, AName: string): string;
@@ -56,13 +52,23 @@ type
       const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean): TArray<TAtlasLeakRow>;
     /// <inheritdoc/>
     function CanOpen(const ARow: TAtlasLeakRow): Boolean;
+    /// <inheritdoc/>
+    function WindowTexts(AProcessId: Cardinal): TArray<string>;
+    /// <inheritdoc/>
+    function ReadHistory(const AFileName: string): TAtlasLeakHistory;
+    /// <inheritdoc/>
+    procedure WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.LeakWindows,
+{$ENDIF}
   Atlas.IDE.Debugger.Debug.Internals.LeakCapture,
   Atlas.IDE.Debugger.Debug.Internals.LeakFlow,
+  Atlas.IDE.Debugger.Debug.Internals.LeakHistory,
   Atlas.IDE.Debugger.Debug.Internals.LeakView;
 
 { TAtlasDebugLeaksLogic }
@@ -104,16 +110,6 @@ function TAtlasDebugLeaksLogic.MarkKnown(const AHistory: TAtlasLeakHistory; cons
   AKnown: Boolean): TAtlasLeakHistory;
 begin
   Result := TAtlasLeakCaptures.MarkKnown(AHistory, AName, AKnown);
-end;
-
-function TAtlasDebugLeaksLogic.HistoryToText(const AHistory: TAtlasLeakHistory): string;
-begin
-  Result := TAtlasLeakCaptures.HistoryToText(AHistory);
-end;
-
-function TAtlasDebugLeaksLogic.HistoryFromText(const AText: string): TAtlasLeakHistory;
-begin
-  Result := TAtlasLeakCaptures.HistoryFromText(AText);
 end;
 
 function TAtlasDebugLeaksLogic.HistoryFileName(const AFirst, ASecond: string): string;
@@ -175,6 +171,25 @@ end;
 function TAtlasDebugLeaksLogic.CanOpen(const ARow: TAtlasLeakRow): Boolean;
 begin
   Result := TAtlasLeakViews.CanOpen(ARow);
+end;
+
+function TAtlasDebugLeaksLogic.WindowTexts(AProcessId: Cardinal): TArray<string>;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasLeakWindows.Texts(AProcessId);
+{$ELSE}
+  Result := nil;
+{$ENDIF}
+end;
+
+function TAtlasDebugLeaksLogic.ReadHistory(const AFileName: string): TAtlasLeakHistory;
+begin
+  Result := TAtlasLeakHistoryFile.Read(AFileName);
+end;
+
+procedure TAtlasDebugLeaksLogic.WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
+begin
+  TAtlasLeakHistoryFile.Write(AFileName, AHistory);
 end;
 
 end.

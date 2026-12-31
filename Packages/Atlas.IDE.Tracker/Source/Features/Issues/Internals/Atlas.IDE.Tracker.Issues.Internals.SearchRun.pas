@@ -2,7 +2,7 @@
 /// Suche, ohne Thread und Uhr.</summary>
 /// <remarks>
 /// Gemeinsam für die Befehlspalette (#1270) und die ähnlichen Issues beim Anlegen (#3805); den Hintergrundthread und
-/// den Takt stellt Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearchFetch.
+/// den Takt stellt Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch.
 /// - Die Tracker verknüpfen Suchwörter mit UND: Viele Begriffe treffen genau, aber oft nichts. Findet die Suche nach
 ///   AQuery.Text zu wenig, folgt eine zweite nach AQuery.Wider. Die Palette lässt Wider leer und fragt nur einmal.
 /// - TAtlasIssueSearchBudget begrenzt Suchen, die das Tippen auslöst: GitHub erlaubt 30 je Minute.</remarks>

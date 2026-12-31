@@ -16,7 +16,7 @@ unit Editing.Internals.WrapCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Umschließen-Befehle über ARegister ein.</summary>
 procedure RegisterWrapCommands(const ARegister: TSlashRegister);

@@ -35,6 +35,10 @@ type
     procedure SetupRulesForwardCardCalls;
     [Test]
     procedure StatusRulesForwardTrendsAndNews;
+    [Test]
+    procedure ScrollRulesForwardSteps;
+    [Test]
+    procedure OwnTileRulesForwardInput;
   end;
 
 implementation
@@ -47,7 +51,9 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.Plugin.OwnTiles.Contract,
   Atlas.IDE.Welcome.Page.Internals.Continue,
   Atlas.IDE.Welcome.Page.Internals.Saved,
   Atlas.IDE.Welcome.Page.Internals.Greeting,
@@ -78,6 +84,8 @@ begin
   Assert.IsNotNull(mSet.Search, 'Search');
   Assert.IsNotNull(mSet.Setup, 'Setup');
   Assert.IsNotNull(mSet.Status, 'Status');
+  Assert.IsNotNull(mSet.Scroll, 'Scroll');
+  Assert.IsNotNull(mSet.OwnTiles, 'OwnTiles');
 end;
 
 procedure TAtlasWelcomeRuleProvidersTests.RulesForwardToTheFeature;
@@ -244,6 +252,43 @@ begin
   begin
     Assert.AreEqual(mCard.StepDone(mStep), mSetup.StepDone(mCard, mStep), 'Schritt ' + IntToStr(Ord(mStep)));
   end;
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.ScrollRulesForwardSteps;
+var
+  mScroll: IAtlasWelcomeScrollRules;
+  mRest: Integer;
+begin
+  mScroll := TAtlasWelcomeRuleProviders.All.Scroll;
+  mRest := 0;
+  Assert.AreEqual(400, mScroll.MaxPosition(1000, 600));
+  Assert.AreEqual(400, mScroll.Clamp(450, 400));
+  Assert.IsTrue(mScroll.CanScroll(0, 400, -120));
+  Assert.AreEqual(60, mScroll.WheelPixels(mRest, -120, 3, 20, 500));
+  Assert.AreEqual(0, mScroll.WheelLines(mRest, -30, 3));
+  Assert.AreEqual(-30, mRest, 'Rest kommt zurück');
+  Assert.AreEqual(380, mScroll.KeyPosition(TAtlasWelcomeScrollKey.PageDown, 100, 1000, 300, 20));
+  Assert.AreEqual(-24, mScroll.EdgeScroll(0, 300, 32, 24));
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.OwnTileRulesForwardInput;
+var
+  mRules: IAtlasOwnTileInputRules;
+  mTile: TAtlasOwnTile;
+  mLinks: IAtlasOwnTileLinkList;
+begin
+  mRules := TAtlasWelcomeRuleProviders.All.OwnTiles;
+  mTile := Default(TAtlasOwnTile);
+  mTile.Kind := TAtlasOwnTileKind.Note;
+  mTile.Title := ' Notiz ';
+  Assert.IsTrue(mRules.Missing(mTile) = TAtlasOwnTileMissing.Text);
+  Assert.IsTrue(mRules.ForDialog(mTile).Rows > 0, 'Vorgaben');
+  Assert.AreEqual('Notiz', mRules.Clean(mTile).Title);
+  Assert.AreEqual(7, mRules.RefreshMinutes(7)[1], 'eigener Wert einsortiert');
+  mLinks := mRules.NewLinkList(nil, nil);
+  Assert.AreEqual(-1, mLinks.Selected);
+  Assert.IsTrue(mLinks.AddUrl('Atlas', 'https://example.org'));
+  Assert.AreEqual(1, Integer(Length(mLinks.Links)));
 end;
 
 procedure TAtlasWelcomeRuleProvidersTests.StatusRulesForwardTrendsAndNews;

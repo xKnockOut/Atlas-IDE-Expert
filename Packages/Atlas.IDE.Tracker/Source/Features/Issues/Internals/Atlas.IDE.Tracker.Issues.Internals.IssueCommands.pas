@@ -4,7 +4,8 @@
 /// Issue anzeigen (Vorschau „Atlas-Issue“ bzw. Browser, #1264), Issue-Kennungen
 /// im Editor (#1265: CodeTarget, ShowIssue, BrowseIssue, StartIssue), Links
 /// "#312" in Begründungen (#1123, IssueUrl), „An Issue anhängen“ (#1276),
-/// Browser und Pull-Request aus der Liste und der Filter der Sprint-Kachel.</remarks>
+/// Browser und Pull-Request aus der Liste und der Filter der Liste
+/// (Sprint-Kachel, Issue-Hinweis an der unit-Zeile).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueCommands;
 
 interface
@@ -61,7 +62,8 @@ type
     procedure Preview(const AIssue: TAtlasTrackerIssue);
     /// <summary>Pull Request des Issues im Browser öffnen.</summary>
     procedure BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
-    /// <summary>Liste auf AIssues beschränken (Sprint-Kachel); ohne den Bereich öffnet es das Board.</summary>
+    /// <summary>Liste auf AIssues beschränken (Sprint-Kachel, Issue-Hinweis an der unit-Zeile); ohne den Bereich
+    /// öffnet es das Board.</summary>
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     /// <summary>Filter aufheben.</summary>
     procedure ClearFilter;
@@ -73,6 +75,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Layout,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,
@@ -80,7 +83,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIdeIssueCommands }
@@ -317,11 +320,12 @@ begin
         FContext.Messages.Say(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewNoTracker));
         Exit;
       end;
-      // Das aktuelle Issue vorwählen, wenn es zum selben Tracker gehört.
+      // Das aktuelle Issue vorwählen, wenn es zum selben Projekt desselben Trackers gehört: Eine Nummer wie „#12“ gibt
+      // es in jedem Repository.
       mKey := '';
       mData := FContext.Actions.ViewOf(FContext.Selection.CurrentProject);
       if mData.Active.Active and
-        SameText(FContext.TargetOf(FContext.Selection.CurrentProject).Provider, mTarget.Provider) then
+        TAtlasNewIssuePlan.SameTracker(FContext.TargetOf(FContext.Selection.CurrentProject), mTarget) then
       begin
         mKey := mData.Active.Key;
       end;

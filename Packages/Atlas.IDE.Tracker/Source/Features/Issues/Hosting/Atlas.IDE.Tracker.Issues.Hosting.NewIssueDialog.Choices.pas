@@ -1,7 +1,7 @@
-﻿/// <summary>Entscheidungen des Dialogs „Issue anlegen“ ohne Fenster: Ziel, Vorlage, Entwurf, Adresse und was vor dem
-/// Senden fehlt.</summary>
+﻿/// <summary>Entscheidungen des Dialogs „Issue anlegen“ ohne Fenster: Ziel, Vorlage und was vor dem Senden fehlt.
+/// </summary>
 /// <remarks>Der Dialog (Hosting.NewIssueDialog) liest seine Felder, fragt hier und zeigt die Antwort (#4382). Wie eine
-/// Vorlage gelesen und der Text gebaut wird, entscheidet weiter das Feature über IAtlasNewIssueRules.</remarks>
+/// Vorlage gelesen und der Entwurf gebaut wird, entscheidet das Feature über IAtlasNewIssueRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Choices;
 
 interface
@@ -54,8 +54,6 @@ type
     class procedure KeepText(const AForm: TAtlasIssueForm; const AText: string; var AAnswers: TAtlasIssueFormAnswers);
       static;
   public
-    /// <summary>ATitle ohne das Präfix der Vorlage AForm.</summary>
-    class function WithoutPrefix(const AForm: TAtlasIssueForm; const ATitle: string): string; static;
     /// <summary>Befund für Vorlagen: der des Entwurfs ASetup, sonst die Beschreibung.</summary>
     class function Finding(const ASetup: TAtlasNewIssueSetup): string; static;
     /// <summary>Beschreibung nach dem Wechsel von AOld zu ANew: Text der Markdown-Vorlage vor dem Befund, danach
@@ -70,51 +68,13 @@ type
     class function Note(const AForm: TAtlasIssueForm): string; static;
   end;
 
-  /// <summary>Was im Dialog eingetragen ist.</summary>
-  TAtlasNewIssueInput = record
-  strict private
-    /// <summary>Gewählter Meilenstein aus AGitHub; False ohne.</summary>
-    function ChosenMilestone(const AGitHub: TAtlasGitHubIssueMeta; out AMilestone: TAtlasGitHubMilestone): Boolean;
+  /// <summary>Prüfung vor dem Senden.</summary>
+  TAtlasNewIssueCheck = record
   public
-    /// <summary>Titel, wie er dasteht.</summary>
-    Title: string;
-    /// <summary>Beschreibung ohne Codeausschnitt.</summary>
-    Description: string;
-    /// <summary>Codeausschnitt.</summary>
-    Code: string;
-    /// <summary>Häkchen „Codeausschnitt mitsenden“.</summary>
-    IncludeCode: Boolean;
-    /// <summary>Text der Klappliste „Typ“.</summary>
-    IssueType: string;
-    /// <summary>Text der Klappliste „Priorität“.</summary>
-    Priority: string;
-    /// <summary>Text der Klappliste „Zuständig“.</summary>
-    Assignee: string;
-    /// <summary>Häkchen „mir zuweisen“.</summary>
-    AssignToMe: Boolean;
-    /// <summary>Eintrag der Klappliste „Meilenstein“; 0 = keiner.</summary>
-    Milestone: Integer;
-    /// <summary>Werte der Issue-Felder.</summary>
-    FieldValues: TArray<TAtlasGitHubFieldValue>;
-    /// <summary>Ist eine Vorlage gewählt?</summary>
-    HasForm: Boolean;
-    /// <summary>Gewählte Vorlage; leer beim leeren Issue.</summary>
-    Form: TAtlasIssueForm;
-    /// <summary>Antworten im Formular der Vorlage.</summary>
-    Answers: TAtlasIssueFormAnswers;
-    /// <summary>Was „Anlegen“ sendet: bei einem Formular dessen Felder als Beschreibung; mit Issue-Typen in AFields ist
-    /// „Typ“ der Typ statt eines Labels.</summary>
-    function Draft(const ARules: IAtlasNewIssueRules; const AFields: TAtlasNewIssueFields): TAtlasNewIssueDraft;
-    /// <summary>Adresse für „Im Browser fortsetzen“; '' ohne GitHub-Tracker. Labels, Zuständige und Projekte einer
-    /// Vorlage setzt GitHub selbst.</summary>
-    function BrowserUrl(const ARules: IAtlasNewIssueRules; const AFields: TAtlasNewIssueFields;
-      const APlace: TAtlasNewIssueGoal): string;
-    /// <summary>Was vor dem Senden fehlt: Vorlage nicht darstellbar, Pflichtfeld leer, AInvalidField mit falschem Wert;
-    /// '' = nichts. AFocus = Beschriftung des Pflichtfelds für den Fokus, '' ohne.</summary>
-    function Problem(const ARules: IAtlasNewIssueRules; const AInvalidField: string; out AFocus: string): string;
-    /// <summary>Eingabe für die Suche nach ähnlichen Issues (#3805); Eigenes ohne die Texte der Vorlage.</summary>
-    function SimilarInput(const ASetup: TAtlasNewIssueSetup; const AFields: TAtlasNewIssueFields;
-      const APlace: TAtlasNewIssueGoal): TAtlasNewIssueSimilarInput;
+    /// <summary>Was AInput vor dem Senden fehlt: Vorlage nicht darstellbar, Pflichtfeld leer, AInvalidField mit
+    /// falschem Wert; '' = nichts. AFocus = Beschriftung des Pflichtfelds für den Fokus, '' ohne.</summary>
+    class function Problem(const ARules: IAtlasNewIssueRules; const AInput: TAtlasNewIssueInput;
+      const AInvalidField: string; out AFocus: string): string; static;
   end;
 
   /// <summary>Hinweise zu einem Fehlerbericht (#2646) aus Sicht des Dialogs.</summary>
@@ -129,7 +89,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -217,15 +176,6 @@ begin
 end;
 
 { TAtlasNewIssueTemplateText }
-
-class function TAtlasNewIssueTemplateText.WithoutPrefix(const AForm: TAtlasIssueForm; const ATitle: string): string;
-begin
-  Result := ATitle;
-  if (Trim(AForm.TitlePrefix) <> '') and StartsText(AForm.TitlePrefix, ATitle) then
-  begin
-    Result := Copy(ATitle, Length(AForm.TitlePrefix) + 1, MaxInt);
-  end;
-end;
 
 class function TAtlasNewIssueTemplateText.Finding(const ASetup: TAtlasNewIssueSetup): string;
 begin
@@ -329,112 +279,23 @@ begin
   end;
 end;
 
-{ TAtlasNewIssueInput }
+{ TAtlasNewIssueCheck }
 
-function TAtlasNewIssueInput.ChosenMilestone(const AGitHub: TAtlasGitHubIssueMeta;
-  out AMilestone: TAtlasGitHubMilestone): Boolean;
-begin
-  AMilestone := Default(TAtlasGitHubMilestone);
-  Result := (Milestone > 0) and (Milestone - 1 <= High(AGitHub.Milestones));
-  if Result then
-  begin
-    AMilestone := AGitHub.Milestones[Milestone - 1];
-  end;
-end;
-
-function TAtlasNewIssueInput.Draft(const ARules: IAtlasNewIssueRules; const AFields: TAtlasNewIssueFields):
-  TAtlasNewIssueDraft;
-var
-  mMilestone: TAtlasGitHubMilestone;
-begin
-  Result := TAtlasNewIssueDraft.Empty;
-  Result.Title := Trim(Title);
-  Result.Description := ARules.Compose(Description, Code, IncludeCode);
-  Result.IssueType := Trim(IssueType);
-  Result.Priority := Trim(Priority);
-  Result.Assignee := Trim(Assignee);
-  Result.AssignToMe := AssignToMe;
-  Result.TypeField := AFields.TypeField;
-  Result.PriorityField := AFields.PriorityField;
-  Result.AssigneeField := AFields.AssigneeField;
-  // GitHub (#2137): Mit Issue-Typen ist „Typ“ der Typ statt eines Labels.
-  if Length(AFields.GitHub.IssueTypes) > 0 then
-  begin
-    Result.GitHub.IssueType := Result.IssueType;
-    Result.IssueType := '';
-  end;
-  ChosenMilestone(AFields.GitHub, mMilestone);
-  Result.GitHub.Milestone := mMilestone.Number;
-  Result.GitHub.FieldValues := FieldValues;
-  if not HasForm then
-  begin
-    Exit;
-  end;
-  Result.GitHub.Labels := Form.Labels;
-  Result.GitHub.Assignees := Form.Assignees;
-  Result.GitHub.Projects := Form.Projects;
-  if (Result.GitHub.IssueType = '') and (Length(AFields.GitHub.IssueTypes) > 0) then
-  begin
-    Result.GitHub.IssueType := Form.IssueType;
-  end;
-  if not Form.IsMarkdown then
-  begin
-    Result.Description := ARules.Body(Form, Answers);
-  end;
-end;
-
-function TAtlasNewIssueInput.BrowserUrl(const ARules: IAtlasNewIssueRules; const AFields: TAtlasNewIssueFields;
-  const APlace: TAtlasNewIssueGoal): string;
-var
-  mLink: TAtlasIssueFormLink;
-  mDraft: TAtlasNewIssueDraft;
-  mMilestone: TAtlasGitHubMilestone;
-begin
-  if not APlace.IsGitHub then
-  begin
-    Exit('');
-  end;
-  mDraft := Draft(ARules, AFields);
-  mLink := TAtlasIssueFormLink.Empty;
-  mLink.Repository := ARules.RepositoryPage(APlace.Target);
-  mLink.Title := mDraft.Title;
-  mLink.IssueType := mDraft.GitHub.IssueType;
-  ChosenMilestone(AFields.GitHub, mMilestone);
-  mLink.Milestone := mMilestone.Title;
-  if HasForm then
-  begin
-    mLink.Template := Form.FileName;
-  end
-  else if mDraft.IssueType <> '' then
-  begin
-    mLink.Labels := [mDraft.IssueType];
-  end;
-  if HasForm and not Form.IsMarkdown then
-  begin
-    mLink.Fields := ARules.LinkFields(Form, Answers);
-  end
-  else
-  begin
-    mLink.Body := mDraft.Description;
-  end;
-  Result := ARules.BrowserUrl(mLink);
-end;
-
-function TAtlasNewIssueInput.Problem(const ARules: IAtlasNewIssueRules; const AInvalidField: string;
-  out AFocus: string): string;
+class function TAtlasNewIssueCheck.Problem(const ARules: IAtlasNewIssueRules; const AInput: TAtlasNewIssueInput;
+  const AInvalidField: string; out AFocus: string): string;
 var
   mMissing: TArray<string>;
 begin
   AFocus := '';
   Result := '';
   mMissing := nil;
-  if HasForm and Form.Unsupported then
+  if AInput.HasForm and AInput.Form.Unsupported then
   begin
     Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnsupported));
   end;
-  if HasForm then
+  if AInput.HasForm then
   begin
-    mMissing := ARules.Missing(Form, Answers);
+    mMissing := ARules.Missing(AInput.Form, AInput.Answers);
   end;
   if Length(mMissing) > 0 then
   begin
@@ -451,26 +312,6 @@ begin
   else if AInvalidField <> '' then
   begin
     Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFieldInvalid, [AInvalidField]);
-  end;
-end;
-
-function TAtlasNewIssueInput.SimilarInput(const ASetup: TAtlasNewIssueSetup; const AFields: TAtlasNewIssueFields;
-  const APlace: TAtlasNewIssueGoal): TAtlasNewIssueSimilarInput;
-var
-  mDraft: TAtlasNewIssueDraft;
-begin
-  Result := Default(TAtlasNewIssueSimilarInput);
-  Result.Target := APlace.Target;
-  mDraft := Draft(ASetup.Rules, AFields);
-  Result.Title := mDraft.Title;
-  Result.Description := mDraft.Description.Replace(#13#10, #10);
-  Result.OwnTitle := Result.Title;
-  Result.OwnText := Result.Description;
-  if HasForm then
-  begin
-    // Der Titel des Entwurfs endet nicht mit einem Leerzeichen, das Präfix oft schon.
-    Result.OwnTitle := TAtlasNewIssueTemplateText.WithoutPrefix(Form, Title);
-    Result.OwnText := ASetup.Rules.OwnText(Form, Result.Description, Answers, ASetup.Mappings, ASetup.Facts);
   end;
 end;
 

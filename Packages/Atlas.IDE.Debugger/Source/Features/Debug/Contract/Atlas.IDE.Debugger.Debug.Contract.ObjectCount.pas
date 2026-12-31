@@ -2,7 +2,7 @@
 /// <remarks>
 /// Objektzählung beim Debuggen (#858) als Vertrag zwischen Logik und Hosting (#3093): Ergebnis einer Zählung und
 /// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.Internals.ObjectCount; das Hosting
-/// erreicht diese Logik über IAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// erreicht diese Logik über IAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 interface
@@ -46,6 +46,9 @@ type
     /// Klassennamens ('' = alle).</summary>
     function Rows(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
       const AFilter: string): TArray<TAtlasObjectCountRow>;
+    /// <summary>Speicher des Prozesses APid zum Lesen öffnen; False mit AError (Text von Windows), wenn es nicht geht.
+    /// </summary>
+    function OpenMemory(APid: Cardinal; out AMemory: IAtlasProcessMemory; out AError: string): Boolean;
   end;
 
 implementation

@@ -126,7 +126,7 @@ type
     After: string;
   end;
 
-  /// <summary>Wünsche der Ansicht an die IDE-Schicht.</summary>
+  /// <summary>Wünsche der Ansicht an die Steuerung.</summary>
   TAtlasIssueDevelopmentEvents = record
     /// <summary>Klick auf einen Commit: Diff zeigen.</summary>
     ShowDiff: TProc<TAtlasVcsLogEntry>;
@@ -139,8 +139,8 @@ type
 
   /// <summary>Inhalt des Reiters „Entwicklung“ (#1269) im Fenster „Atlas-Issue“.</summary>
   IAtlasIssueDevelopmentView = interface
-    /// <summary>Ladeanzeige statt Ergebnis zeigen.</summary>
     ['{76F81087-5F7A-4129-9293-1F082EDE2E1E}']
+    /// <summary>Ladeanzeige statt Ergebnis zeigen.</summary>
     procedure ShowLoading;
     /// <summary>Hinweis AText statt Ergebnis zeigen.</summary>
     procedure ShowNote(const AText: string);

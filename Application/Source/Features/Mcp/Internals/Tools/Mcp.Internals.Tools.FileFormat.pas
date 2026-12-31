@@ -23,9 +23,10 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Common.Projects.FileFormat,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.ProtectedFiles,
-  Mcp.Internals.Tools.Ide,
+  Mcp.Internals.IdeConnection,
   Atlas.Common.Localization.Texts;
 
 type

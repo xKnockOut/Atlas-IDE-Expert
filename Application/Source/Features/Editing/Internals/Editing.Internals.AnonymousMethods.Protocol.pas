@@ -69,7 +69,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Pascal.RoutineBody,
-  Editing.Internals.NestedRoutines,
+  Editing.Internals.NestedRoutines.Shared,
   Editing.Internals.PromoteVariable,
   Atlas.Common.JsonRpc.Positions,
   Editing.Internals.PromoteVariable.Protocol,

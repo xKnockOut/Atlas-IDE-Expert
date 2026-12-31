@@ -1,7 +1,7 @@
 ﻿/// <summary>Reaktionen unter einem Kommentar im Fenster „Atlas-Issue“ (#2457): ein Schild je Reaktion, zuletzt „＋“ zum
 /// Auswählen.</summary>
 /// <remarks>
-/// Reaktionen unter einem Kommentar (#2457), reine VCL ohne Open Tools API:
+/// Reine VCL ohne Open Tools API:
 ///   (👍 3) (👀 1) (+)
 /// - Die eigene Reaktion ist hervorgehoben; ein Klick entfernt sie, jeder andere reagiert selbst.
 /// - „＋“ öffnet ein Menü mit den Reaktionen des Trackers, eigene haben ein Häkchen.

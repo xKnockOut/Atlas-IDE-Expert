@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Plugin.Settings.Access;
 
-{ Sichtbarkeit wie früher im Atlas-Menü }
+{ Sichtbarkeit der Befehle }
 
 function PageVisible: Boolean;
 begin

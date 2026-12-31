@@ -188,6 +188,9 @@ type
     /// <summary>Issue-Felder des Repositorys machen das Fenster höher; mit dem Tracker gehen sie wieder.</summary>
     [Test]
     procedure WindowGrowsWithIssueFields;
+    /// <summary>#4594: Meilensteine und Vorlagen des vorigen Projekts gehen nie an das neue.</summary>
+    [Test]
+    procedure OtherProjectReloadsFields;
   end;
 
 implementation
@@ -2129,6 +2132,61 @@ begin
     mDialog.Free;
   end;
   mFields := TAtlasNewIssueFields.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherProjectReloadsFields;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mFields: TAtlasNewIssueFields;
+  mLoads: TArray<string>;
+  mSent: Integer;
+  mProject: TEdit;
+begin
+  mLoads := nil;
+  mSent := 0;
+  mFields := MarkdownFields(True);
+  mFields.GitHub.Milestones := [TAtlasGitHubMilestone.Create(3, 'v2.2.0')];
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup,
+    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueFieldsDone)
+    begin
+      mLoads := mLoads + [ATarget.Project];
+    end,
+    procedure(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
+      const ADone: TAtlasNewIssueSendDone)
+    begin
+      Inc(mSent);
+    end);
+  try
+    mProject := mDialog.Parts.ProjectEdit;
+    mDialog.ShowFields(mFields, True);
+    mDialog.Parts.MilestoneBox.Choice := 1;
+    mProject.OnExit(mProject);
+    Assert.AreEqual('', string.Join(',', mLoads), 'dasselbe Projekt');
+    Assert.AreEqual(3, mDialog.Draft.GitHub.Milestone);
+    mProject.Text := 'acme/lager';
+    mProject.OnExit(mProject);
+    Assert.AreEqual('acme/lager', string.Join(',', mLoads));
+    Assert.AreEqual(0, mDialog.Draft.GitHub.Milestone);
+    Assert.IsFalse(mDialog.Parts.Buttons.CreateButton.Enabled, 'erst mit den Feldern des neuen Projekts');
+    mProject.Text := 'acme/markt';
+    mProject.OnExit(mProject);
+    Assert.IsFalse(mDialog.Parts.Buttons.CreateButton.Enabled, 'noch ein Wechsel, bevor sie da sind');
+    mDialog.ShowFields(TAtlasNewIssueFields.Empty, True);
+    Assert.IsTrue(mDialog.Parts.Buttons.CreateButton.Enabled);
+    // Klick, ohne das Feld zu verlassen.
+    mDialog.ShowFields(mFields, True);
+    mProject.Text := 'acme/kasse';
+    mDialog.Parts.Buttons.CreateButton.Click;
+    Assert.AreEqual(0, mSent, 'lädt zuerst');
+    Assert.AreEqual('acme/lager,acme/markt,acme/kasse', string.Join(',', mLoads));
+    mDialog.ShowFields(TAtlasNewIssueFields.Empty, True);
+    mDialog.Parts.Buttons.CreateButton.Click;
+    Assert.AreEqual(1, mSent);
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
+  mLoads := nil;
 end;
 
 initialization

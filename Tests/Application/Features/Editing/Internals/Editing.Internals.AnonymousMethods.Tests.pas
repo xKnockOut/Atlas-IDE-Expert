@@ -59,6 +59,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.AnonymousMethods,
+  Editing.Internals.AnonymousMethods.Shared,
   Atlas.Text.Lines,
   Atlas.Tests.SourceText;
 
@@ -527,7 +528,7 @@ begin
     'end;']));
   Assert.IsTrue(EmbedAt(mText, 'ProcessItem(const AItem: Integer);' + cLF + 'var', TProcTypeKind.Reference, mAction,
     mReason, mDone), mReason);
-  Assert.AreEqual(TAnonymousMethods.EmbedTitle, mAction.Title);
+  Assert.AreEqual(EmbedTitle, mAction.Title);
   Assert.IsTrue(Pos(TTestSource.Lines([
     '  FList.ForEach(procedure(const AItem: Integer)',
     '    var',

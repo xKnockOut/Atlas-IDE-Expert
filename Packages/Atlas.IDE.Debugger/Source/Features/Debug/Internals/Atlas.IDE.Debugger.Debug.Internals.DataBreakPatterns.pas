@@ -38,12 +38,6 @@ type
     class function Matches(const APattern, AText: string): Boolean; static;
     /// <summary>Ist AText ein bekanntes HTTP-Verb (GET, POST …)?</summary>
     class function IsHttpMethod(const AText: string): Boolean; static;
-    /// <summary>Liest ein Zeichen in #-Schreibweise (#13, #$D) ab AIndex nach AResult; False bei ungültiger
-    /// Zahl.</summary>
-    class function ReadChar(const AValue: string; var AIndex: Integer; AResult: TStringBuilder): Boolean; static;
-    /// <summary>Liest eine Zeichenkette in Hochkommas ab AIndex nach AResult; AIndex steht danach hinter dem
-    /// schließenden.</summary>
-    class function ReadQuoted(const AValue: string; var AIndex: Integer; AResult: TStringBuilder): Boolean; static;
   public
     /// <summary>Leerraum zusammengefasst und außen entfernt.</summary>
     class function Squeeze(const AText: string): string; static;
@@ -61,6 +55,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.Internals.DebuggerText;
 
 { TAtlasDataPatterns }
 
@@ -230,97 +227,13 @@ begin
   end;
 end;
 
-class function TAtlasDataPatterns.ReadChar(const AValue: string; var AIndex: Integer;
-  AResult: TStringBuilder): Boolean;
-var
-  mStart: Integer;
-  mCode: Integer;
-  mDigits: string;
-begin
-  // #13, #$D: Zahl bis zum nächsten Zeichen, das keine Ziffer ist.
-  Inc(AIndex);
-  mStart := AIndex;
-  if (AIndex <= Length(AValue)) and (AValue[AIndex] = '$') then
-  begin
-    Inc(AIndex);
-    while (AIndex <= Length(AValue)) and CharInSet(AValue[AIndex], ['0'..'9', 'a'..'f', 'A'..'F']) do
-    begin
-      Inc(AIndex);
-    end;
-  end
-  else
-  begin
-    while (AIndex <= Length(AValue)) and CharInSet(AValue[AIndex], ['0'..'9']) do
-    begin
-      Inc(AIndex);
-    end;
-  end;
-  mDigits := Copy(AValue, mStart, AIndex - mStart);
-  Result := TryStrToInt(mDigits, mCode) and (mCode >= 0) and (mCode <= $FFFF);
-  if Result then
-  begin
-    AResult.Append(Char(mCode));
-  end;
-end;
-
-class function TAtlasDataPatterns.ReadQuoted(const AValue: string; var AIndex: Integer;
-  AResult: TStringBuilder): Boolean;
-begin
-  // AIndex steht auf dem öffnenden Hochkomma; danach hinter dem schließenden.
-  Inc(AIndex);
-  while AIndex <= Length(AValue) do
-  begin
-    if AValue[AIndex] <> '''' then
-    begin
-      AResult.Append(AValue[AIndex]);
-    end
-    else if (AIndex < Length(AValue)) and (AValue[AIndex + 1] = '''') then
-    begin
-      AResult.Append('''');
-      Inc(AIndex);
-    end
-    else
-    begin
-      Inc(AIndex);
-      Exit(True);
-    end;
-    Inc(AIndex);
-  end;
-  Result := False;
-end;
-
 class function TAtlasDataPatterns.DebuggerString(const AValue: string; out AText: string): Boolean;
 var
-  mValue: string;
-  mIndex: Integer;
-  mText: TStringBuilder;
+  mRest: string;
 begin
-  AText := '';
-  mValue := Trim(AValue);
-  Result := (mValue <> '') and CharInSet(mValue[1], ['''', '#']);
-  mIndex := 1;
-  mText := TStringBuilder.Create;
-  try
-    while Result and (mIndex <= Length(mValue)) do
-    begin
-      case mValue[mIndex] of
-        '#':
-          Result := ReadChar(mValue, mIndex, mText);
-        '''':
-          Result := ReadQuoted(mValue, mIndex, mText);
-      else
-        // Lange Texte kürzt der Debugger mit „...“ am Ende.
-        mText.Append(Copy(mValue, mIndex, MaxInt));
-        mIndex := Length(mValue) + 1;
-      end;
-    end;
-    if Result then
-    begin
-      AText := mText.ToString;
-    end;
-  finally
-    mText.Free;
-  end;
+  Result := TAtlasDebuggerText.Read(AValue, AText, mRest);
+  // Lange Texte kürzt der Debugger mit „...“ am Ende.
+  AText := AText + mRest;
 end;
 
 end.

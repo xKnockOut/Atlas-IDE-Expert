@@ -172,19 +172,27 @@ end;
 procedure TAtlasRuntimeReportTests.OnlyTheNewestRequestIsAnswered;
 var
   mLog: TStringList;
+  mRequests: IAtlasNewestRequest;
   mFirst, mSecond: TProc<string>;
 begin
+  mRequests := TAtlasNewestRequest.Create;
+  Assert.AreEqual(0, mRequests.Last);
   mLog := TStringList.Create;
   try
-    mFirst := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
+    mFirst := mRequests.Answer(Recorder(mLog));
     mFirst('A');
     Assert.AreEqual('A', mLog.CommaText, 'ohne neuere Anfrage');
     mLog.Clear;
-    mFirst := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
-    mSecond := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
+    mFirst := mRequests.Answer(Recorder(mLog));
+    mSecond := mRequests.Answer(Recorder(mLog));
     mSecond('B');
     mFirst('A');
     Assert.AreEqual('B', mLog.CommaText, 'die spätere Antwort auf den älteren Bericht zählt nicht');
+    Assert.AreEqual(3, mRequests.Last);
+    mLog.Clear;
+    mRequests := nil;
+    mSecond('C');
+    Assert.AreEqual('C', mLog.CommaText, 'der Empfänger hält den Zähler');
   finally
     mLog.Free;
   end;

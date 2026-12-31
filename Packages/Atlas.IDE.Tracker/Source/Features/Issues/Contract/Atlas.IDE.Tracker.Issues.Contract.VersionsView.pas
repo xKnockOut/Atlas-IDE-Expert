@@ -3,9 +3,8 @@
 /// <remarks>
 /// Kachel „Versionen“ und Abschnitt im Fenster „Atlas-Board“ zeigen denselben Stand (TAtlasTrackerVersionsView) und
 /// melden dieselben Wünsche (IAtlasTrackerVersionsSource). Die Quelle setzt
-/// Atlas.IDE.Tracker.Issues.Internals.IdeVersions um,
-/// gezeichnet wird in Atlas.IDE.Tracker.Issues.Hosting.VersionRows. Alle Texte des Standes stehen in der Sprache der
-/// Oberfläche. Hauptthread.</remarks>
+/// Atlas.IDE.Tracker.Issues.Internals.IdeVersions um, gezeichnet wird in Atlas.IDE.Tracker.Issues.Hosting.VersionRows.
+/// Alle Texte des Standes stehen in der Sprache der Oberfläche. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 interface

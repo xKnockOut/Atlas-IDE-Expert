@@ -4,7 +4,7 @@
 /// Werte ändern beim Debuggen (#868) als Vertrag zwischen Logik und Hosting (#3093): Art und Prüfung einer Eingabe,
 /// Stelle des Werts, gemerkte Änderungen (IAtlasEditChanges). Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.EditValue
 /// und .EditValueFlow; das Hosting erreicht diese Logik über IAtlasDebugEditValueLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 interface

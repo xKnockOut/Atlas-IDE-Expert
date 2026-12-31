@@ -17,7 +17,7 @@
 ///   Überschriften, Listen, fett/kursiv, Links, Tabellen, Zitate, Codeblöcke
 ///   (Delphi eingefärbt); alleinstehende Bilder als Vorschau in Fensterbreite,
 ///   Klick vergrößert. Aufgabenlisten (#1273) als Häkchen: Klick meldet
-///   Events.ToggleTask (die IDE-Schicht schreibt zurück), darunter „Punkt
+///   Events.ToggleTask (die Steuerung schreibt zurück), darunter „Punkt
 ///   hinzufügen …“ (Events.AddTask); ohne Schreibrecht nur lesend mit Tooltip;
 ///   mit Checklists = False als Text wie geschrieben. In Kommentaren nur
 ///   Kästchen ohne Klick. Hinter den Punkten die Marken ihrer Tests (#2644,
@@ -49,24 +49,21 @@
 /// wenn der Reiter sichtbar wird (Events.DevelopmentShown, HistoryShown).
 /// Die Teilansichten (Checkliste, Entwicklung, Feldleiste, Verlauf, Reaktionen) nennt ViewParts.
 /// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
-/// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
+/// Events.Summarize; die Steuerung fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
 /// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
 /// Kommentarfeld.
 /// „Anhängen …“ (#1276) als Knopf und im Kontextmenü nur mit CanAttach
-/// (issues.attach); die IDE-Schicht öffnet den Dialog für dieses Issue.
+/// (issues.attach); die Steuerung öffnet den Dialog für dieses Issue.
 /// Ein Fenster, der Inhalt wechselt; Verlauf über Zurück/Vor (Alt+Links,
 /// Alt+Rechts). Schließen des Fensters (Events.Hidden) bricht das Laden ab, Events.Shown holt Felder und Verlauf nach.
-/// Laden, Netz, Verlauf und Zwischenspeicher liegen in der
-/// IDE-Schicht; der Frame meldet nur Wünsche (Events). Text in der Beschreibung
-/// und den Kommentaren lässt sich markieren und mit Strg+C kopieren. Die DFM
-/// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
-/// verlangt; aufgebaut wird im Code.
-/// Aufteilung: Der Frame hält Zustand und Schalter und entscheidet, was ein Klick
-/// bewirkt. Die festen Steuerelemente baut TAtlasIssueChrome (.Chrome), den Inhalt
-/// TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout); Wünsche nach
-/// dem Klick merkt TAtlasIssueDeferred (.Deferred), die Checkliste mit
-/// Klick und Menü ihrer Tests führt TAtlasIssueTaskTests (.TaskTests), Stimmen,
-/// Personen und Reaktionen TAtlasIssueReactionsPart (.Reactions).</remarks>
+/// Laden, Netz, Verlauf und Zwischenspeicher liegen in der Steuerung (TAtlasIdeIssuePreview); der Frame meldet nur
+/// Wünsche (Events). Text in der Beschreibung und den Kommentaren lässt sich markieren und mit Strg+C kopieren. Die
+/// DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+/// Aufteilung: Der Frame hält Zustand und Schalter und entscheidet, was ein Klick bewirkt. Die festen Steuerelemente
+/// baut TAtlasIssueChrome (.Chrome), den Inhalt TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout);
+/// Wünsche nach dem Klick merkt TAtlasIssueDeferred (.Deferred), die Checkliste mit Klick und Menü ihrer Tests führt
+/// TAtlasIssueTaskTests (.TaskTests), Stimmen, Personen und Reaktionen TAtlasIssueReactionsPart
+/// (.Reactions).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
 
 interface

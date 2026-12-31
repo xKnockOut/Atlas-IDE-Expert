@@ -123,7 +123,7 @@ begin
   Result := '';
 end;
 
-/// <summary>AName oder AName2, AName3 …, was nicht in ATaken steht.</summary>
+/// <summary>AName oder mit Nummer dahinter („AName 2“, „AName 3“ …), was nicht in ATaken steht.</summary>
 function FreeName(const AName: string; const ATaken: TArray<string>): string;
 var
   mNumber: Integer;

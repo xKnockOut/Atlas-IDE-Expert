@@ -283,9 +283,9 @@ begin
   FValues.BeginStep;
   Assert.IsFalse(FValues.Shown(mFileName, mLine));
   Assert.AreEqual('', FValues.LineText('Kasse.pas', 40));
-  Assert.AreEqual(1, Integer(FValues.Count));
+  Assert.AreEqual(1, Integer(Length(FValues.Entries)));
   FValues.Clear;
-  Assert.AreEqual(0, Integer(FValues.Count));
+  Assert.AreEqual(0, Integer(Length(FValues.Entries)));
 end;
 
 procedure TAtlasReturnValuesTests.ShowWithoutResultsShowsNothing;
@@ -303,7 +303,7 @@ begin
   begin
     FValues.Add(Watch('F' + IntToStr(mIndex), 'Preise.pas', mIndex), IntToStr(mIndex), Now);
   end;
-  Assert.AreEqual(TAtlasReturnValues.cMaxEntries, FValues.Count);
+  Assert.AreEqual(TAtlasReturnValues.cMaxEntries, Integer(Length(FValues.Entries)));
   Assert.AreEqual('F24', FValues.Entries[0].Name);
   Assert.AreEqual('F5', FValues.Entries[TAtlasReturnValues.cMaxEntries - 1].Name);
 end;

@@ -329,8 +329,11 @@ type
     OffersVotes: Boolean;
     /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
     Locks: TArray<TAtlasIssueRowLocks>;
-    /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
-    function OpenCount: Integer;
+    /// <summary>Treffer der Abfrage, auch die nicht gezeigten; mit AAtLeast sind es mindestens so viele, weil eine
+    /// Liste voll ist (cAtlasIssuesMaxItems) und der Tracker nicht gezählt hat.</summary>
+    function Hits(out AAtLeast: Boolean): Integer;
+    /// <summary>Hits als Text, z. B. für „ATL-123 · 3 offen“: „3“ oder „10+“.</summary>
+    function OpenText: string;
     /// <summary>AKey trägt einen Punkt (ohne Groß-/Kleinschreibung).</summary>
     function IsUnseen(const AKey: string): Boolean;
     /// <summary>Marke „wieder offen“ von AKey; False ohne.</summary>
@@ -348,6 +351,9 @@ type
   end;
 
 implementation
+
+uses
+  System.Math;
 
 const
   /// <summary>Vor der Kennung einer gespeicherten Suche in TAtlasTrackerQuery.Key.</summary>
@@ -482,9 +488,80 @@ end;
 
 { TAtlasIssuesView }
 
-function TAtlasIssuesView.OpenCount: Integer;
+/// <summary>Eine der Quellen von ATogether füllt ihre Liste ganz; dann kann es weitere Treffer geben.</summary>
+function AnySourceFull(const ATogether: TAtlasIssuesTogether): Boolean;
+var
+  mSource, mRow, mCount: Integer;
+begin
+  Result := False;
+  for mSource in ATogether.Rows do
+  begin
+    mCount := 0;
+    for mRow in ATogether.Rows do
+    begin
+      if mRow = mSource then
+      begin
+        Inc(mCount);
+      end;
+    end;
+    if mCount >= cAtlasIssuesMaxItems then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Summe der Treffer aller Gruppen AGroups; eine negative Zahl ist noch unbekannt.</summary>
+function GroupHits(const AGroups: TArray<TAtlasIssuesGroup>; out AAtLeast: Boolean): Integer;
+var
+  mGroup: TAtlasIssuesGroup;
+begin
+  Result := 0;
+  AAtLeast := False;
+  for mGroup in AGroups do
+  begin
+    Inc(Result, Max(0, mGroup.Total));
+    AAtLeast := AAtLeast or (mGroup.Total >= cAtlasIssuesMaxItems);
+  end;
+end;
+
+function TAtlasIssuesView.Hits(out AAtLeast: Boolean): Integer;
 begin
   Result := Length(Items);
+  AAtLeast := False;
+  if Together.Active then
+  begin
+    AAtLeast := AnySourceFull(Together);
+  end
+  else if Groups <> nil then
+  begin
+    Result := GroupHits(Groups, AAtLeast);
+  end
+  // Der Filter der Sprint-Kachel zeigt seine Issues vollständig.
+  else if Filter = '' then
+  begin
+    // Gezählt ist die Abfrage ohne den Zusatzfilter; eine negative Zahl ist noch unbekannt.
+    if QueryCountsExact and (Extra = '') and (QueryIndex >= 0) and (QueryIndex <= High(QueryCounts)) and
+      (QueryCounts[QueryIndex] >= 0) then
+    begin
+      Result := Max(Result, QueryCounts[QueryIndex]);
+    end
+    else
+    begin
+      AAtLeast := Result >= cAtlasIssuesMaxItems;
+    end;
+  end;
+end;
+
+function TAtlasIssuesView.OpenText: string;
+var
+  mAtLeast: Boolean;
+begin
+  Result := IntToStr(Hits(mAtLeast));
+  if mAtLeast then
+  begin
+    Result := Result + '+';
+  end;
 end;
 
 function TAtlasIssuesView.IsUnseen(const AKey: string): Boolean;

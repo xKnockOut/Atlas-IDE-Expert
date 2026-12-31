@@ -1,12 +1,9 @@
 ﻿/// <summary>GraphQL-Schicht des GitHub-Anbieters ohne VCL: Adresse, Inhalt einer Anfrage und Fehler.</summary>
 /// <remarks>
-/// GraphQL-Schicht des GitHub-Anbieters (#1272, #2134), ohne VCL und Open Tools
-/// API: Adresse (github.com: api.github.com/graphql, Enterprise:
-/// &lt;Server&gt;/api/graphql), Inhalt einer Anfrage, Fehler aus "errors" (GraphQL
-/// meldet sie mit Status 200) und das Senden. Gemeinsam für das Board
-/// (GitHubBoards) und den Projektstatus beim Beginnen und Beenden
-/// (GitHubProjects). Fehlende Rechte (INSUFFICIENT_SCOPES, FORBIDDEN) gelten als
-/// Unauthorized, NOT_FOUND als NotFound, alles andere als Invalid.</remarks>
+/// Gemeinsam für alle GraphQL-Abfragen des Anbieters (#1272, #2134): Adresse (github.com: api.github.com/graphql,
+/// Enterprise: &lt;Server&gt;/api/graphql), Inhalt einer Anfrage, Fehler aus "errors" (GraphQL meldet sie mit Status
+/// 200) und das Senden. Fehlende Rechte (INSUFFICIENT_SCOPES, FORBIDDEN) gelten als Unauthorized, NOT_FOUND als
+/// NotFound, alles andere als Invalid.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl;
 
 interface

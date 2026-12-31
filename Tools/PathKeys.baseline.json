@@ -43,10 +43,6 @@
     "count": 7,
     "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
   },
-  "Atlas.IDE.Welcome.Core.RegistryBackup": {
-    "count": 3,
-    "reason": "Pfade in der Registry, keine Dateien"
-  },
   "Atlas.Plugin.Build.TwinSnapshot": {
     "count": 1,
     "reason": "Laufwerk allein (\"C:\"), keine Datei"

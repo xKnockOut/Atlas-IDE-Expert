@@ -8,7 +8,7 @@
 ///   (Ratenbegrenzung);
 /// - ist ein Tracker nicht erreichbar oder ohne Zugang, fragt Atlas seine übrigen Kennungen nicht mehr; eine nicht
 ///   gefundene Kennung hält die anderen nicht auf;
-/// - erst am Ende meldet AChanged einmal, falls ein Zustand dazugekommen ist.
+/// - erst am Ende meldet AOnChanged einmal, falls ein Zustand dazugekommen ist.
 /// Load eines anderen Issues und Cancel verwerfen, was noch wartet.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TextStates;
 

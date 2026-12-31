@@ -1,6 +1,6 @@
 ﻿/// <summary>Haltepunkte, die nicht greifen werden, als Datentypen und Logik für das Hosting (#577, #3093).</summary>
 /// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck; das Hosting erreicht sie über
-/// IAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
 
 interface
@@ -44,8 +44,8 @@ type
 
   TAtlasBreakpointProblems = TArray<TAtlasBreakpointProblem>;
 
-  /// <summary>Logik der Prüfung für das Hosting (Composition füllt sie mit
-  /// Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck).</summary>
+  /// <summary>Logik der Prüfung für das Hosting; umgesetzt in
+  /// Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck.</summary>
   IAtlasBreakpointCheckLogic = interface
     ['{AEAD5F44-74E8-4546-B114-52EB46CD52EB}']
     /// <summary>JSON-Argumente für cAtlasBreakpointCheckCommand.</summary>

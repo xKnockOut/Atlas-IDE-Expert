@@ -30,6 +30,8 @@ type
     /// <inheritdoc/>
     function NewList: IAtlasEvalList;
     /// <inheritdoc/>
+    function NewStore: IAtlasEvaluateStore;
+    /// <inheritdoc/>
     function NewSlices(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal): IAtlasEvalSlices;
     /// <inheritdoc/>
     function AcceptFields(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
@@ -47,6 +49,8 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Internals.EvalSlices,
+  Atlas.IDE.Debugger.Debug.Internals.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Internals.UserFile,
   Atlas.IDE.Debugger.Debug.Internals.EvaluateRows;
 
 { TAtlasDebugEvaluateLogic }
@@ -89,6 +93,11 @@ end;
 function TAtlasDebugEvaluateLogic.NewList: IAtlasEvalList;
 begin
   Result := TAtlasEvalList.Create;
+end;
+
+function TAtlasDebugEvaluateLogic.NewStore: IAtlasEvaluateStore;
+begin
+  Result := TAtlasEvaluateStore.Create(TAtlasDebugUserFile.UserFolder);
 end;
 
 function TAtlasDebugEvaluateLogic.NewSlices(const AEvaluator: IAtlasDebugEvaluator;

@@ -15,7 +15,7 @@
 ///   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
 ///   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
 ///   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
-///   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
+///   angemeldet in Atlas.IDE.Tracker.Shell.MyIssues).
 /// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 ///   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
 /// - Rechte (#2437, AWriteRights): Ohne „Issue bearbeiten“ bzw. „Kommentieren“
@@ -110,14 +110,16 @@ type
     procedure Closed(AReturn: Boolean);
     /// <summary>Im Hintergrund zurück auf den Stand vor der Prüfung.</summary>
     procedure GoBack(const AState: TAtlasReviewState);
-    /// <summary>Ergebnis der Rückkehr melden.</summary>
-    procedure WentBack(const AState: TAtlasReviewState; AOutcome: TAtlasVcsOutcome);
+    /// <summary>Ergebnis der Rückkehr im Projekt AProject mit der Arbeitskopie AFolder melden. Beide übergibt GoBack:
+    /// Bis dahin kann eine neue Prüfung in einem anderen Projekt laufen.</summary>
+    procedure WentBack(const AProject, AFolder: string; const AState: TAtlasReviewState; AOutcome: TAtlasVcsOutcome);
     /// <summary>Stand der Schritte im Dialog zeigen.</summary>
     procedure ShowState;
     /// <summary>Dialog schließen und vergessen.</summary>
     procedure CloseDialog;
-    /// <summary>Branch hat gewechselt: gemerkten Stand vergessen und die Willkommensseite nachziehen.</summary>
-    procedure Moved;
+    /// <summary>Branch der Arbeitskopie AFolder hat gewechselt: gemerkten Stand vergessen und AProject auf der
+    /// Willkommensseite nachziehen.</summary>
+    procedure Moved(const AProject, AFolder: string);
     /// <summary>Zu bauendes Projekt; bei einem Ordner als Tracker-Projekt das aktive Projekt der IDE.</summary>
     function BuildProject: string;
     /// <summary>Build-Aufträge des Moduls Build-Pipeline; nil ohne.</summary>
@@ -155,7 +157,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.Review,
   Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 const
   /// <summary>Zeitlimit je Aufruf der Versionsverwaltung.</summary>
@@ -474,7 +477,7 @@ begin
   end;
   FState.Marks[TAtlasReviewStep.Switched] := TAtlasReviewMark.Done;
   FInspection.Changes := 0;
-  Moved;
+  Moved(FProject, FFolder);
   ShowState;
   StartBuild;
 end;
@@ -604,15 +607,16 @@ var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueReview;
   mState: TAtlasReviewState;
-  mFolder: string;
+  mProject, mFolder: string;
   mSvn: TAtlasVcsSvnBranchOptions;
   mOutcome: TAtlasVcsOutcome;
 begin
   mKeep := Self;
   mOwner := Self;
   mState := AState;
+  mProject := FProject;
   mFolder := FFolder;
-  mSvn := TAtlasTrackerVcs.Dialogs.SvnOptions(FProject);
+  mSvn := TAtlasTrackerVcs.Dialogs.SvnOptions(mProject);
   mOutcome := TAtlasVcsOutcome.Failed;
   if not TAtlasTrackerVcs.Run(
     procedure
@@ -623,15 +627,16 @@ begin
     begin
       if (mKeep <> nil) and not mOwner.FStopped then
       begin
-        mOwner.WentBack(mState, mOutcome);
+        mOwner.WentBack(mProject, mFolder, mState, mOutcome);
       end;
     end) then
   begin
-    WentBack(mState, mOutcome);
+    WentBack(mProject, mFolder, mState, mOutcome);
   end;
 end;
 
-procedure TAtlasIdeIssueReview.WentBack(const AState: TAtlasReviewState; AOutcome: TAtlasVcsOutcome);
+procedure TAtlasIdeIssueReview.WentBack(const AProject, AFolder: string; const AState: TAtlasReviewState;
+  AOutcome: TAtlasVcsOutcome);
 begin
   TAtlasGuard.Log(Format(cLogBack, [AtlasVcsOutcomeName(AOutcome)], TFormatSettings.Invariant));
   if AOutcome <> TAtlasVcsOutcome.Ok then
@@ -640,12 +645,12 @@ begin
       AtlasVcsOutcomeName(AOutcome)]));
     Exit;
   end;
-  Moved;
+  Moved(AProject, AFolder);
   FContext.Messages.Say(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.BackDone, [AState.OwnBranch]));
   // Arbeitsstand des eigenen Issues ohne Rückfrage zurück (#2052).
   if AState.OwnKey <> '' then
   begin
-    TAtlasTrackerIssueWorkLink.AfterResume(FProject, AState.OwnKey);
+    TAtlasTrackerIssueWorkLink.AfterResume(AProject, AState.OwnKey);
   end;
 end;
 
@@ -672,12 +677,12 @@ begin
 end;
 
 /// <summary>Branch gewechselt: Stand und Willkommensseite neu abfragen.</summary>
-procedure TAtlasIdeIssueReview.Moved;
+procedure TAtlasIdeIssueReview.Moved(const AProject, AFolder: string);
 begin
-  FContext.Selection.ForgetHead(FFolder);
+  FContext.Selection.ForgetHead(AFolder);
   if FContext.Welcome <> nil then
   begin
-    FContext.Welcome.Refresh(FProject);
+    FContext.Welcome.Refresh(AProject);
   end;
   FContext.Changed;
 end;
@@ -722,7 +727,7 @@ begin
   // Eigener Stand (#2052): Arbeitsstand des aktiven Issues sichern, bevor der Branch wechselt.
   TAtlasTrackerIssueWorkLink.BeforeStart(FContext, FProject, AIssue.Key);
   FState := TAtlasReviewState.Create(AIssue.Key, TAtlasTrackerIssuesSettings.Current.IssuesReviewBuild);
-  FState.OwnKey := TAtlasTrackerReview.OwnKey(TAtlasTrackerIssueWorkLink.ActiveKey(FContext, FProject), AIssue.Key);
+  FState.OwnKey := TAtlasTrackerReview.OwnKey(FContext.Selection.ActiveKeyOf(FProject), AIssue.Key);
   FState.Marks[TAtlasReviewStep.Saved] := TAtlasReviewMark.Running;
   OpenDialog(AIssue);
   Inspect(AIssue, AOptions);

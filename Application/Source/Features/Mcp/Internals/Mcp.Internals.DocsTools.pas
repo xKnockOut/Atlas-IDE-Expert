@@ -75,7 +75,7 @@ type
     Origin: TDocsText;
   end;
 
-  /// <summary>Was eine Antwort braucht: Anfrage, Index und die Abschnitte, die Schlüssel erwähnen.</summary>
+  /// <summary>Was eine Antwort braucht: Anfrage und Index.</summary>
   TDocsAnswer = record
     Request: TMcpDocsRequest;
     Index: TDocsIndex;

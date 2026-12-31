@@ -1,10 +1,8 @@
 ﻿/// <summary>Verbindung der Dienste von „Meine Issues“ untereinander: was ihre Hooks vom Besitzer brauchen.</summary>
 /// <remarks>
 /// Aus Atlas.IDE.Tracker.Issues.Internals.IssuesServices gelöst (#2437): der Satz der laufenden Dienste und
-/// TAtlasIssuesLink,
-/// über den die Hooks (Atlas.IDE.Tracker.Issues.Internals.IssuesHooks, …IssuesPreviewHooks) sie rufen. Die Verbindung
-/// hält den
-/// Besitzer, bis Stop die Dienste löst.</remarks>
+/// TAtlasIssuesLink, über den die Hooks (Atlas.IDE.Tracker.Issues.Internals.IssuesHooks, …IssuesPreviewHooks) sie
+/// rufen. Die Verbindung hält den Besitzer, bis Stop die Dienste löst.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssuesLink;
 
 interface
@@ -148,7 +146,7 @@ type
     function TestProject(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
     /// <summary>Gemerkte Verknüpfungen von AKey mit Tests (#2644).</summary>
     function TestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<TAtlasChecklistTestLink>;
-    /// <summary>Verknüpfungen von AKey mit Tests beim aktuellen Projekt merken (#2644).</summary>
+    /// <summary>Verknüpfungen von AKey mit Tests beim Projekt aus TestProject merken (#2644).</summary>
     procedure SaveTestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string;
       const ALinks: TArray<TAtlasChecklistTestLink>);
     /// <summary>Beschreibung von AKey für die Prüfung beim Beenden (#2053); ohne Vorschau gleich „gibt es nicht“.

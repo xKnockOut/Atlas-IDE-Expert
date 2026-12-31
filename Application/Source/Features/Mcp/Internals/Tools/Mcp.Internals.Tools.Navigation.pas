@@ -1,8 +1,9 @@
 ﻿/// <summary>MCP-Werkzeuge zur Navigation im Symbolindex.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zur Navigation im Symbolindex:
-/// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen, qualifizierte Namen und die
-/// Suche nach Bedeutung (#2294).</remarks>
+/// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen, qualifizierte Namen, Werte
+/// (find_value), Ausgabestellen (find_output_source), Begründungen (get_rationale), Komponenten (get_component_info)
+/// und die Suche nach Bedeutung (#2294).</remarks>
 unit Mcp.Internals.Tools.Navigation;
 
 interface
@@ -21,7 +22,7 @@ uses
   System.JSON,
   System.StrUtils,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Mcp.Internals.CodeTools,
   Mcp.Internals.ReferenceReport,
   Mcp.Internals.ValueReport,

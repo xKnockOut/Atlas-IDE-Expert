@@ -184,6 +184,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Editing.Internals.ExtractClass', cTexts);
+  TAtlasTextTables.Add('Editing.Internals.ExtractClass.Shared', cTexts);
 
 end.

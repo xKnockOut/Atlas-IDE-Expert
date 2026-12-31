@@ -340,5 +340,4 @@ begin
   end;
 end;
 
-/// <summary>Ergebnis: Ohne einfache Form trägt eine Variable NameResult das Ergebnis.</summary>
 end.

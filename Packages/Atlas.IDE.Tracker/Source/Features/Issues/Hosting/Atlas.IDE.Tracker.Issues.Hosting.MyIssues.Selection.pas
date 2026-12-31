@@ -159,23 +159,18 @@ uses
 class function TAtlasPickHits.ForView(const AView: TAtlasIssuesView): TAtlasPickHits;
 var
   mShown: Integer;
+  mAtLeast: Boolean;
 begin
   mShown := Length(AView.Items);
   Result.Offered := (mShown > 0) and (AView.Groups = nil) and not AView.Together.Active;
   Result.Count := mShown;
   Result.Asks := False;
-  // Der Filter der Sprint-Kachel zeigt seine Issues vollständig.
-  if not Result.Offered or (AView.Filter <> '') then
+  if not Result.Offered then
   begin
     Exit;
   end;
-  // Gezählt ist die Abfrage ohne den Zusatzfilter; eine negative Zahl ist noch unbekannt.
-  if AView.QueryCountsExact and (AView.Extra = '') and (AView.QueryIndex >= 0) and
-    (AView.QueryIndex <= High(AView.QueryCounts)) and (AView.QueryCounts[AView.QueryIndex] >= 0) then
-  begin
-    Result.Count := Max(mShown, AView.QueryCounts[AView.QueryIndex]);
-  end
-  else if mShown >= cAtlasIssuesMaxItems then
+  Result.Count := AView.Hits(mAtLeast);
+  if mAtLeast then
   begin
     Result.Count := -1;
   end;

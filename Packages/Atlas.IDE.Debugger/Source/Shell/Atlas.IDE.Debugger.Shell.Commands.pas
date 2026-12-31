@@ -31,14 +31,11 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,
   Atlas.IDE.Debugger.Debug.Hosting.StepInto,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Shell.Session;
 
 
-function DebugExceptionBarVisible: Boolean;
-begin
-  Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory and
-    TAtlasDebuggerSettings.Current.DebugExceptionBanner;
-end;
 function DebugExceptionsVisible: Boolean;
 begin
   Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory;
@@ -117,26 +114,6 @@ begin
       TAtlasIdeDebugExceptionBar.ToggleIdeDialog, DebugExceptionBarVisible)];
 end;
 
-function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
-begin
-  Result := Default(TAtlasMenuEntry);
-  Result.CommandId := ACommandId;
-  Result.Place := APlace;
-end;
-/// <summary>Läuft eine Debug-Sitzung?</summary>
-function WhileDebugging(const AContext: TAtlasMenuContext): Boolean;
-begin
-  Result := AContext.Debugging;
-end;
-/// <summary>Eintrag im Untermenü „Debuggen“ von Atlas im Kontextmenü des Editors; nur während einer Debug-Sitzung.
-/// </summary>
-function ContextEntry(const ACommandId: string): TAtlasMenuEntry;
-begin
-  Result := MenuEntry(ACommandId, TAtlasMenuPlace.EditorContext);
-  Result.Section := TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEditorMenuGroup);
-  Result.Group := 'debug';
-  Result.When := WhileDebugging;
-end;
 /// <summary>Ist ein Projekt geladen? Ohne Projekt gibt es nichts zu debuggen.</summary>
 function WithProject(const AContext: TAtlasMenuContext): Boolean;
 begin
@@ -202,14 +179,14 @@ begin
   Result := AtlasMenuEntries + ViewMenuEntries;
   Result := Result + [
     // Kontextmenü des Editors: gezielt hineinspringen (#836) und Schrittfilter (#850).
-    ContextEntry('Atlas.StepIntoTarget'),
-    ContextEntry('Atlas.StepFilterSkip'),
-    ContextEntry('Atlas.StepFilterUnskip'),
+    ContextEntry('Atlas.StepIntoTarget', WhileDebugging),
+    ContextEntry('Atlas.StepFilterSkip', WhileDebugging),
+    ContextEntry('Atlas.StepFilterUnskip', WhileDebugging),
     // Threads im Quelltext (#852): für die Threads an der Zeile des Rechtsklicks in die Rinne.
-    ContextEntry('Atlas.DebugThreadFlag'),
-    ContextEntry('Atlas.DebugThreadFreeze'),
-    ContextEntry('Atlas.DebugThreadThaw'),
-    ContextEntry('Atlas.DebugThreadsThawAll')];
+    ContextEntry('Atlas.DebugThreadFlag', WhileDebugging),
+    ContextEntry('Atlas.DebugThreadFreeze', WhileDebugging),
+    ContextEntry('Atlas.DebugThreadThaw', WhileDebugging),
+    ContextEntry('Atlas.DebugThreadsThawAll', WhileDebugging)];
 end;
 
 function DebugKeys: TArray<TAtlasModuleKey>;

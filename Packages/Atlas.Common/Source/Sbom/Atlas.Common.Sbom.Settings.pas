@@ -305,17 +305,15 @@ begin
   ReadPatterns(AReader, AValue, 'sbom.licenses.' + AKey, AValues.LicenseReview);
 end;
 
-const
-  cLicenseMembers: array[0..1] of TConfigurationMember<TSbomSettings> = ((Key: 'deny'; Read: ReadDeny),
-    (Key: 'review'; Read: ReadReview));
-
 /// <summary>Glied "licenses": deny und review.</summary>
 procedure ReadLicenses(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var AValues: TSbomSettings);
 begin
   AValues.LicenseDeny := nil;
   AValues.LicenseReview := nil;
-  TConfigurationPart<TSbomSettings>.Read(AReader, AValue, 'sbom.' + AKey, [], [], cLicenseMembers, AValues);
+  TConfigurationPart<TSbomSettings>.Read(AReader, AValue, 'sbom.' + AKey, [], [],
+    [TConfigurationMember<TSbomSettings>.Create('deny', ReadDeny),
+    TConfigurationMember<TSbomSettings>.Create('review', ReadReview)], AValues);
 end;
 
 /// <summary>"vulnerabilities": off oder osv.</summary>
@@ -440,21 +438,18 @@ begin
   end;
 end;
 
-const
-  cMembers: array[0..4] of TConfigurationMember<TSbomSettings> = (
-    (Key: 'components'; Read: ReadComponents),
-    (Key: 'licenses'; Read: ReadLicenses),
-    (Key: 'vulnerabilities'; Read: ReadVulnerabilities),
-    (Key: 'vulnerabilityCacheHours'; Read: ReadCacheHours),
-    (Key: 'knownLibraries'; Read: ReadKnownLibraries));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadSbom(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TSbomSettings;
 begin
   mValues := TSbomSettings.From(ASettings);
-  TConfigurationPart<TSbomSettings>.Read(AReader, ANode, cSection, [], [], cMembers, mValues);
+  TConfigurationPart<TSbomSettings>.Read(AReader, ANode, cSection, [], [],
+    [TConfigurationMember<TSbomSettings>.Create('components', ReadComponents),
+    TConfigurationMember<TSbomSettings>.Create('licenses', ReadLicenses),
+    TConfigurationMember<TSbomSettings>.Create('vulnerabilities', ReadVulnerabilities),
+    TConfigurationMember<TSbomSettings>.Create('vulnerabilityCacheHours', ReadCacheHours),
+    TConfigurationMember<TSbomSettings>.Create('knownLibraries', ReadKnownLibraries)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

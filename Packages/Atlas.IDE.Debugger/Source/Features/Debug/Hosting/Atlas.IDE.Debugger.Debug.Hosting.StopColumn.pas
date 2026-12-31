@@ -24,13 +24,10 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel,
   Atlas.Vcl.Popup.TitledTip;
 
 type
-  /// <summary>Gezeichnete Zeile der Spalte (Datei, Zeile ab 0, Rechteck in Koordinaten des Editors).</summary>
-  TAtlasDebugStopRow = TAtlasRunToRow;
-
   TAtlasIdeDebugStopColumn = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -207,7 +204,7 @@ begin
   begin
     FWantedWidth := TAtlasGutterColumn.Width(MulDiv(TAtlasGutterColumn.cBaseWidth, Screen.PixelsPerInch, 96));
   end;
-  if not TAtlasRunToColumnFlow.NeedsColumn(FColumn, FWidth, FWantedWidth) then
+  if not TAtlasDebugStopColumnFlow.NeedsColumn(FColumn, FWidth, FWantedWidth) then
   begin
     Exit;
   end;
@@ -256,7 +253,7 @@ begin
 end;
 
 /// <summary>Liegt AX/AY in ARow? AAnyX: nur die Höhe zählt.</summary>
-function Hit(const ARow: TAtlasRunToRow; AX, AY: Integer; AAnyX: Boolean): Boolean;
+function Hit(const ARow: TAtlasDebugStopRow; AX, AY: Integer; AAnyX: Boolean): Boolean;
 begin
   Result := (ARow.Line >= 0) and (AY >= ARow.Rect.Top) and (AY < ARow.Rect.Bottom);
   if Result and not AAnyX then
@@ -267,7 +264,7 @@ end;
 
 function TAtlasIdeDebugStopColumn.RowAt(AX, AY: Integer; AAnyX: Boolean; out ARow: TAtlasDebugStopRow): Boolean;
 var
-  mRow: TAtlasRunToRow;
+  mRow: TAtlasDebugStopRow;
   mView: IOTAEditView;
 begin
   ARow := Default(TAtlasDebugStopRow);
@@ -282,7 +279,7 @@ begin
     if Hit(mRow, AX, AY, AAnyX) then
     begin
       // Nur, wenn die Zeile noch dort steht: gleiche Datei, nicht gescrollt.
-      Result := TAtlasRunToColumnFlow.StillThere(mRow, mView.Buffer.FileName, mView.TopRow);
+      Result := TAtlasDebugStopColumnFlow.StillThere(mRow, mView.Buffer.FileName, mView.TopRow);
       ARow := mRow;
       Exit;
     end;
@@ -297,7 +294,7 @@ end;
 procedure TAtlasIdeDebugStopColumn.PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
-  mRow: TAtlasRunToRow;
+  mRow: TAtlasDebugStopRow;
 begin
   if BeforeEvent or (Stage <> High(TPaintGutterStage)) or (FColumn < 0) or (Context = nil) then
   begin
@@ -416,7 +413,7 @@ begin
       end;
       ACanvas.Brush.Color := ACanvas.Pen.Color;
       ACanvas.Brush.Style := bsSolid;
-      ACanvas.Polygon(TAtlasRunToColumnFlow.Arrow(ARect, cMinArrow, cArrowPad));
+      ACanvas.Polygon(TAtlasDebugStopColumnFlow.Arrow(ARect, cMinArrow, cArrowPad));
     finally
       ACanvas.Pen.Assign(mOldPen);
       mOldPen.Free;

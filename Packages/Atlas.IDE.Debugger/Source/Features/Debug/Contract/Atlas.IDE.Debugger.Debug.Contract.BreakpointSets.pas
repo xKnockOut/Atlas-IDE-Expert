@@ -2,7 +2,8 @@
 /// Ladeschritte.</summary>
 /// <remarks>
 /// Haltepunktsätze (#586) als Datentypen für Logik und Hosting (#3093): Eigenschaften, Einträge mit Anker, Sätze,
-/// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Rechnen tun
+/// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Die Ablage führt
+/// Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore, rechnen tun
 /// Atlas.IDE.Debugger.Debug.Internals.BreakpointSets und Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow; das
 /// Hosting erreicht sie über IAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
@@ -96,19 +97,25 @@ type
 
   TAtlasBreakpointSetActions = TArray<TAtlasBreakpointSetAction>;
 
+  /// <summary>Ablage der Sätze eines Projekts.</summary>
+  IAtlasBreakpointSetStore = interface
+    ['{F312B5B2-FB32-450D-AD0E-1976128C1B79}']
+    /// <summary>Alle Sätze, nach Dateinamen sortiert. AUnusable: Namen der Dateien, deren Inhalt kein Satz ist; nicht
+    /// lesbare Dateien entfallen still.</summary>
+    function Load(out AUnusable: TArray<string>): TAtlasBreakpointSetList;
+    /// <summary>Satz in seine Datei schreiben; False mit dem Grund in AError.</summary>
+    function Save(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
+    /// <summary>Datei des Satzes AName löschen; False mit dem Grund in AError.</summary>
+    function Delete(const AName: string; out AError: string): Boolean;
+  end;
+
   /// <summary>Logik der Haltepunktsätze für das Hosting.</summary>
   IAtlasBreakpointSetsLogic = interface
     ['{D1E64F37-746E-48DA-8C52-8AF3812335BC}']
-    /// <summary>Ordner der Sätze im Projektordner.</summary>
-    function Folder(AValue: string): string;
-    /// <summary>Datei eines Satzes.</summary>
-    function FileFor(const AProjectFolder, AName: string): string;
+    /// <summary>Ablage der Sätze im Projektordner AProjectFolder.</summary>
+    function NewStore(const AProjectFolder: string): IAtlasBreakpointSetStore;
     /// <summary>Taugt der Name für einen Satz?</summary>
     function ValidName(AValue: string): Boolean;
-    /// <summary>Satz als JSON.</summary>
-    function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
-    /// <summary>Satz aus JSON.</summary>
-    function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
     /// <summary>Eintrag mit Anker.</summary>
     function Capture(const AFileName, AText: string; ALine: Integer;
       const AProps: TAtlasBreakpointProps): TAtlasBreakpointSetEntry;

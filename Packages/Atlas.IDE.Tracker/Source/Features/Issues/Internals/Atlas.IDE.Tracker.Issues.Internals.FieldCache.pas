@@ -58,6 +58,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Internals.UserJson,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json;
 
 const

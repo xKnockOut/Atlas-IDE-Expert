@@ -1,5 +1,5 @@
-﻿/// <summary>Issues in der Zeilenhistorie ohne VCL, Open Tools API und Netz: Kennungen, Gruppen, Bereich und Regeln
-/// (#1275).</summary>
+﻿/// <summary>Issues in der Zeilenhistorie (#1275) ohne VCL und Open Tools API: Kennungen, Gruppen, Bereich, Commits aus
+/// git bzw. svn und die Regeln hinter IAtlasBlameRules.</summary>
 /// <remarks>
 /// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
 ///   Quelltext, Atlas.IDE.Tracker.Issues.Internals.CodeLinks) für die Randanzeige
@@ -18,7 +18,10 @@
 ///   (IAtlasVcsLineHistory.LineHistory); läuft im Hintergrund.
 /// - Group: Commits (neueste zuerst) je Kennung, mit Anzahl und Zeit des
 ///   neuesten; Issues mit dem neuesten Commit zuerst, bei Gleichstand nach
-///   Kennung. Commits ohne Kennung zählen nur.</remarks>
+///   Kennung. Commits ohne Kennung zählen nur.
+/// Das alles steht in TAtlasBlameLinks. TAtlasBlameRules (IAtlasBlameRules) reicht
+/// es an den Editor weiter, dazu Versionsverwaltung, Hintergrundlauf, Stände der
+/// Kennungen und Menü (Atlas.IDE.Tracker.Issues.Internals.BlamePlan).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.BlameLinks;
 
 interface
@@ -55,6 +58,11 @@ type
       AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory; static;
     /// <summary>Revisionen aus blame ohne Doppelte und ohne nicht übernommene Zeilen, in Reihenfolge.</summary>
     class function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>; static;
+    /// <summary>Ganze Nachrichten zu den Revisionen aus blame (ALines) der Datei AFileName; leer, wenn AVcs keine
+    /// liefert: Die Randanzeige bleibt dann beim Betreff aus blame. Ruft git bzw. svn auf (nur im Hintergrund).
+    /// </summary>
+    class function Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>; static;
     /// <summary>Kurzform: Git 7 Zeichen, SVN „r123“.</summary>
     class function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string; static;
     /// <summary>Erste nicht leere Zeile von AMessage.</summary>
@@ -82,7 +90,8 @@ type
     /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
     /// <inheritdoc/>
-    function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+    function Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
     /// <inheritdoc/>
     function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
     /// <inheritdoc/>
@@ -372,6 +381,22 @@ begin
   SetLength(Result, mCount);
 end;
 
+class function TAtlasBlameLinks.Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
+var
+  mHistory: IAtlasVcsLineHistory;
+begin
+  Result := nil;
+  if (AVcs = nil) or not Supports(AVcs, IAtlasVcsLineHistory, mHistory) then
+  begin
+    Exit;
+  end;
+  if mHistory.Messages(AFileName, BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
+  begin
+    Result := nil;
+  end;
+end;
+
 class function TAtlasBlameLinks.ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
 begin
   case AKind of
@@ -439,9 +464,10 @@ begin
   Result := TAtlasBlameLinks.History(AVcs, AFileName, ABuffer, AFirst, ALast, AMaxRevisions);
 end;
 
-function TAtlasBlameRules.BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+function TAtlasBlameRules.Messages(const AVcs: IAtlasVersionControl; const AFileName: string;
+  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
 begin
-  Result := TAtlasBlameLinks.BlameRevisions(ALines);
+  Result := TAtlasBlameLinks.Messages(AVcs, AFileName, ALines);
 end;
 
 function TAtlasBlameRules.ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;

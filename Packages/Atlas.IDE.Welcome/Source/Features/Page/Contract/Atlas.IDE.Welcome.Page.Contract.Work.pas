@@ -138,7 +138,7 @@ type
     function ProbeHead(const AVcs: IAtlasVersionControl; var AState: TAtlasWorkState): Boolean;
     /// <summary>Eingehende Commits (startet Prozesse: nur im Hintergrund); ohne verfolgten Branch vergleicht es gegen
     /// den Hauptbranch AProbe.MainBranch des Projekts (#1286; zuerst origin/MainBranch, sonst MainBranch).
-    /// MainBranch '' = kein Abschnitt wie bisher.</summary>
+    /// MainBranch '' = kein Abschnitt.</summary>
     function ProbeIncoming(const AVcs, AFetchVcs: IAtlasVersionControl; const AProbe: TAtlasContinueProbe;
       out AResult: TAtlasContinueIncoming): Boolean;
     /// <summary>Zuerst aktiver Reiter des Plans liegt in AOpenCount Reitern.</summary>

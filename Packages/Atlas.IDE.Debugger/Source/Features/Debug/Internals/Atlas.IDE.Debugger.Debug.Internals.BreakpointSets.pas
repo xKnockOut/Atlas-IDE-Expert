@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
+  /// <summary>Format, Auflösen und Plan der Haltepunkt-Sätze; hält keinen Zustand.</summary>
   TAtlasBreakpointSets = class
   public const
     cFormat = 1;
@@ -51,9 +52,6 @@ type
     /// <summary>Eintrag für einen Haltepunkt an ALine (0-basiert) im Text AText.</summary>
     class function Capture(const AFileName, AText: string; ALine: Integer;
       const AProps: TAtlasBreakpointProps): TAtlasBreakpointSetEntry; static;
-    /// <summary>Einträge von ASource, die ATarget noch nicht hat (gleiche Datei und Zeile), hinten anhängen.
-    /// </summary>
-    class function Merge(const ATarget, ASource: TAtlasBreakpointSet): TAtlasBreakpointSet; static;
     /// <summary>Index des Satzes mit Branch ABranch (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     class function ForBranch(const ASets: TAtlasBreakpointSetList; const ABranch: string): Integer; static;
     /// <summary>Zeilen der Einträge im aktuellen Text; jede Datei wird einmal gelesen. Nicht lesbare Dateien:
@@ -307,36 +305,6 @@ begin
     if SameText(ASets[mIndex].Branch, Trim(ABranch)) then
     begin
       Exit(mIndex);
-    end;
-  end;
-end;
-
-function HasEntryAt(const ASet: TAtlasBreakpointSet; const AEntry: TAtlasBreakpointSetEntry): Boolean;
-var
-  mEntry: TAtlasBreakpointSetEntry;
-begin
-  Result := False;
-  for mEntry in ASet.Entries do
-  begin
-    if TPathKeys.Same(mEntry.FileName, AEntry.FileName) and (mEntry.Anchor.Line = AEntry.Anchor.Line)
-    then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-class function TAtlasBreakpointSets.Merge(const ATarget, ASource: TAtlasBreakpointSet): TAtlasBreakpointSet;
-var
-  mEntry: TAtlasBreakpointSetEntry;
-begin
-  Result := ATarget;
-  Result.Entries := Copy(ATarget.Entries);
-  for mEntry in ASource.Entries do
-  begin
-    if not HasEntryAt(Result, mEntry) then
-    begin
-      Result.Entries := Result.Entries + [mEntry];
     end;
   end;
 end;
