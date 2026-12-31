@@ -40,6 +40,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.Lines,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
@@ -89,11 +90,7 @@ var
 begin
   Result.View := AView;
   Result.Text := TAtlasEditorBuffer.Text(AView.Buffer);
-  Result.LineBreak := #10;
-  if Pos(#13#10, Result.Text) > 0 then
-  begin
-    Result.LineBreak := #13#10;
-  end;
+  Result.LineBreak := TTextLines.LineBreakOf(Result.Text);
   Result.Lines := Result.Text.Split([#13#10, #10]);
   Result.TabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
   mCursor := AView.CursorPos;

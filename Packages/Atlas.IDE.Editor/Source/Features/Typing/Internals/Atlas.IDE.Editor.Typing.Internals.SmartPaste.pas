@@ -31,7 +31,6 @@ uses
 type
   TAtlasSmartPaste = class
   public const
-    cCommand = cAtlasSmartPasteCommand;
     /// <summary>Reindent ohne Spalte vom Server: die Heuristik bestimmt sie.</summary>
     cNoColumn = cAtlasSmartPasteNoColumn;
     cModeUses = 'uses';
@@ -63,11 +62,14 @@ type
     /// nächste nicht leere Zeile darüber ('' ohne). False ohne Änderung.</summary>
     class function Reindent(const APrefix, AAbove: string; const APasted: TArray<string>;
       const AIndent: TAtlasPasteIndent; out AEdits: TArray<TAtlasIndentEdit>): Boolean; static;
+    /// <summary>Führt Anfang und Ende des eingefügten Blocks mit der Einrückung AEdits mit: AStartCharacter in Zeile 0,
+    /// AEndCharacter in der letzten Zeile ALastLine.</summary>
+    class procedure MoveEnds(const AEdits: TArray<TAtlasIndentEdit>; ALastLine: Integer; var AStartCharacter,
+      AEndCharacter: Integer); static;
     /// <summary>Antwort des Servers ohne gewählte Units; Valid = False ohne gültige Antwort.</summary>
     class function ReadAnalysis(AValue: TJSONValue): TAtlasPasteAnalysis; static;
-    /// <summary>Strings eines JSON-Arrays (etwa „added“ und „toImplementation“ der Antwort mit gewählten Units);
-    /// andere Werte und Elemente bleiben weg.</summary>
-    class function ReadNames(AValue: TJSONValue): TArray<string>; static;
+    /// <summary>Antwort des Servers mit gewählten Units; ohne gültige Antwort eine leere Änderung.</summary>
+    class function ReadUses(AValue: TJSONValue): TAtlasPasteUses; static;
     /// <summary>Eindeutige und gewählte Units ohne Doppelte.</summary>
     class function Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>; static;
     /// <summary>Namen für die Überschrift: höchstens MaxNamed, dann „…“.</summary>
@@ -88,6 +90,7 @@ implementation
 
 uses
   Atlas.Plugin.Editor.SourceFiles,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
@@ -259,8 +262,6 @@ end;
 
 { TAtlasSmartPaste }
 
-{ TAtlasSmartPaste }
-
 class function TAtlasSmartPaste.ModeOf(const AValue: string): TAtlasPasteMode;
 begin
   if SameText(AValue, cModeBoth) then
@@ -407,6 +408,24 @@ begin
   Result := AEdits <> nil;
 end;
 
+class procedure TAtlasSmartPaste.MoveEnds(const AEdits: TArray<TAtlasIndentEdit>; ALastLine: Integer;
+  var AStartCharacter, AEndCharacter: Integer);
+var
+  mEdit: TAtlasIndentEdit;
+begin
+  for mEdit in AEdits do
+  begin
+    if mEdit.Line = 0 then
+    begin
+      AStartCharacter := Length(mEdit.Indent);
+    end;
+    if mEdit.Line = ALastLine then
+    begin
+      AEndCharacter := AEndCharacter + Length(mEdit.Indent) - mEdit.Remove;
+    end;
+  end;
+end;
+
 class function TAtlasSmartPaste.ReadAnalysis(AValue: TJSONValue): TAtlasPasteAnalysis;
 var
   mReply: TJSONObject;
@@ -434,14 +453,18 @@ begin
         end;
       end;
     end;
-    Result.InInterface := (mReply.GetValue('interface') is TJSONBool) and
-      TJSONBool(mReply.GetValue('interface')).AsBoolean;
   end;
 end;
 
-class function TAtlasSmartPaste.ReadNames(AValue: TJSONValue): TArray<string>;
+class function TAtlasSmartPaste.ReadUses(AValue: TJSONValue): TAtlasPasteUses;
 begin
-  Result := TJsonRead.Strings(AValue);
+  Result := Default(TAtlasPasteUses);
+  if AValue is TJSONObject then
+  begin
+    Result.Edit := TLspWorkspaceEditReader.FromJson(TJSONObject(AValue).GetValue('edit'));
+    Result.Added := TJsonRead.Strings(TJSONObject(AValue).GetValue('added'));
+    Result.Moved := TJsonRead.Strings(TJSONObject(AValue).GetValue('toImplementation'));
+  end;
 end;
 
 class function TAtlasSmartPaste.Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>;

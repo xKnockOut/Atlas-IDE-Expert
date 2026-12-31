@@ -21,6 +21,8 @@ type
     function LocalEnumValues(const AText, AMember: string): TArray<string>;
     /// <inheritdoc/>
     function ContainsWord(const AText, AName: string): Boolean;
+    /// <inheritdoc/>
+    function EnumArguments(const AUri: string; ALine, ACharacter: Integer): string;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasPatternContinuationRules; static;
   end;
@@ -51,6 +53,11 @@ end;
 function TAtlasPatternContinuationRules.ContainsWord(const AText, AName: string): Boolean;
 begin
   Result := TAtlasPatternContinuation.ContainsWord(AText, AName);
+end;
+
+function TAtlasPatternContinuationRules.EnumArguments(const AUri: string; ALine, ACharacter: Integer): string;
+begin
+  Result := TAtlasPatternContinuation.EnumArguments(AUri, ALine, ACharacter);
 end;
 
 end.
