@@ -36,7 +36,7 @@ type
     procedure LoadValues(const AAccess: IAtlasTrackerAccess; const AProviderName: string;
       const ATarget: TAtlasTrackerTarget; const AStateField, AProject: string;
       const ADone: TProc<TAtlasTrackerValueSet, string>);
-    /// <summary>Beim Abmelden: auf laufende Prüfungen warten, Ergebnisse freigeben. Danach kommt nichts mehr an.
+    /// <summary>Beim Abmelden: laufende Prüfungen abbrechen, Ergebnisse freigeben. Danach kommt nichts mehr an.
     /// </summary>
     procedure Release;
   end;
