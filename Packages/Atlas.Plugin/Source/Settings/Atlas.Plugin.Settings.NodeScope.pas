@@ -19,7 +19,7 @@
 ///   bleibt, wie er ist: Hängt die im selben Dialog angelegte Kachel an der
 ///   umbenannten Verbindung, nennt sie deren alten Namen, und der Benutzer wählt
 ///   die Verbindung neu.
-/// Die Suche über die Einstellungen steht in Atlas.Plugin.Settings.Search (#1884).
+/// Die Suche über die Einstellungen steht in Atlas.IDE.Base.Framework.SettingsTools.Search (#1884).
 /// Ohne VCL und ohne Registry.
 /// </remarks>
 unit Atlas.Plugin.Settings.NodeScope;

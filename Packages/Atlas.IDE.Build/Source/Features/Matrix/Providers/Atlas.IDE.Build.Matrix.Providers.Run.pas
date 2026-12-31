@@ -18,7 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.Build.Matrix.Contract,
   Atlas.IDE.Build.Matrix.Internals.AliveMark;

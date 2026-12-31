@@ -30,7 +30,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.ActivityBar.Contract,
-  Atlas.Plugin.ActivityBar.Slots,
+  Atlas.IDE.Base.ActivityBar.Hosting.Slots,
   Atlas.Vcl.Controls.EditorBar;
 
 type

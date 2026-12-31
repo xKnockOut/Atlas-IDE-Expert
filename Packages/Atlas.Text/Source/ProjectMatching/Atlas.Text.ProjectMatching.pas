@@ -2,10 +2,10 @@
 /// einen Ordner gilt.</summary>
 /// <remarks>
 /// Gemeinsame Auflösung für die Tracker-Zuordnung (issues.projects, Atlas.IDE.Tracker.Issues.Internals.Projects) und
-/// die Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl im Plugin, Core.VcsProjects
-/// im Server); der Parser der Einstellungen erkennt damit doppelte Pfade. Die Nutzlast einer Zeile (Verbindung, Art,
-/// Hauptbranch) kennt diese Unit nicht. Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie zählen darf;
-/// Ausgabe: die gewinnende Zeile samt Grund (Project, Group, Folder).
+/// die Versionsverwaltung je Projekt (vcs.projects, Atlas.IDE.VersionControl.Framework.Projects.Mappings im Plugin,
+/// Core.VcsProjects im Server); der Parser der Einstellungen erkennt damit doppelte Pfade. Die Nutzlast einer Zeile
+/// (Verbindung, Art, Hauptbranch) kennt diese Unit nicht. Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie
+/// zählen darf; Ausgabe: die gewinnende Zeile samt Grund (Project, Group, Folder).
 /// - Für ein Projekt (Find): 1. Zeile für genau diese .dproj, 2. Zeile für die
 ///   geöffnete .groupproj, 3. längster passender Ordner. Die .atlas des Teams
 ///   (TeamFile) prüft der Aufrufer vorher, weil nur er ihren Inhalt kennt.

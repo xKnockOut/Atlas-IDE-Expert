@@ -89,7 +89,7 @@ uses
   System.Classes,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.Plugin.Settings.Transfer;
+  Atlas.IDE.Base.Framework.SettingsTools.Transfer;
 
 const
   // Lage der Knöpfe in der Leiste: erste Zeile Export, Import, Profil; zweite Zeile Zurücksetzen.

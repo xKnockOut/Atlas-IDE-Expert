@@ -37,7 +37,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Projects.PathCheck;
+  Atlas.Plugin.Projects.PathMacros;
 
 const
   /// <summary>Endungen der Quelltexte, die zu einer Projektdatei gehören können.</summary>
@@ -101,7 +101,7 @@ begin
     mVariable := mMacros.Variable();
     for mOutput in mProject.Outputs do
     begin
-      mFolder := TAtlasPathCheck.ExpandPath(mOutput, ExtractFileDir(mProject.FileName), mVariable);
+      mFolder := TAtlasPathExpansion.ExpandPath(mOutput, ExtractFileDir(mProject.FileName), mVariable);
       if (mFolder <> '') and not HoldsProject(mFolder, AProjects) and not MatchText(mFolder, Result) then
       begin
         Result := Result + [mFolder];

@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Adapters.PathEditor,
   Atlas.IDE.Build.PathEditor.Contract,

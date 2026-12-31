@@ -16,7 +16,7 @@ uses
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.Reassigned,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Core.SettingsSection;
 

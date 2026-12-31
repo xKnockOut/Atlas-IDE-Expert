@@ -63,7 +63,7 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Internals.Alive,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Completion.Favorites;
 
@@ -320,7 +320,7 @@ uses
   System.Math,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Plugin.Completion.Sets;
+  Atlas.IDE.Editor.Framework.CompletionList.Sets;
 
 /// <summary>Art des Kontexts für den Diagnosemodus (#479); nie Text aus dem Editor.</summary>
 function TimingKind(const AContext: TAtlasContext): string;

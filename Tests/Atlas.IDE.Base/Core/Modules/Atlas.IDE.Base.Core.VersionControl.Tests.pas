@@ -50,7 +50,7 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl;
 

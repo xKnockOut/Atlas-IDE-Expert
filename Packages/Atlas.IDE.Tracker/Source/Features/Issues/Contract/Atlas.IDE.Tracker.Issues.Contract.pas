@@ -90,7 +90,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.Contract.IssueNotify;
+  Atlas.IDE.Tracker.Framework.Notify.Contract;
 
 const
   /// <summary>Beziehungen, die GitHub als Wort liefert (TAtlasTrackerLink.Relation); die Oberfläche übersetzt sie.
@@ -136,9 +136,9 @@ type
     /// </summary>
     Other);
   /// <summary>Ein Grund, ein Issue zu melden (issues.notify.scope, #1271, #2435, #2461).</summary>
-  TAtlasTrackerNotifyPart = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyPart;
+  TAtlasTrackerNotifyPart = Atlas.IDE.Tracker.Framework.Notify.Contract.TAtlasIssueNotifyPart;
   /// <summary>Wovon gemeldet wird; leer = nichts.</summary>
-  TAtlasTrackerNotifyScope = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyParts;
+  TAtlasTrackerNotifyScope = Atlas.IDE.Tracker.Framework.Notify.Contract.TAtlasIssueNotifyParts;
   /// <summary>Abschluss beim Beenden (#2135, GitHub-Schließgründe).</summary>
   TAtlasTrackerClose = (
     /// <summary>Wie bisher: ein Erledigt-Zustand schließt als „completed“, sonst bleibt das Issue offen.</summary>

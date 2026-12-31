@@ -134,7 +134,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Text.Columns,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Completion.PlaceholderPlan,
+  Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan,
   Atlas.Plugin.Editor.TextOffsets,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

@@ -44,6 +44,9 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Debugger.Framework.SettingLists.Folders in 'Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.Folders.pas',
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses in 'Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames.pas',
   Atlas.IDE.Debugger.Debug.Internals.Settings in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Settings.pas',
   Atlas.IDE.Debugger.Debug.Internals.Visualizers in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Visualizers.pas',
   Atlas.IDE.Debugger.Debug.Internals.VisualizerFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.VisualizerFlow.pas',

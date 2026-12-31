@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Outline.Contract,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.IDE.Editor.Overview.Hosting.MinimapView,
   Atlas.ToolsApi.EditorBars.Host,

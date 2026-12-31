@@ -60,7 +60,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.Favorites,
   Atlas.IDE.Editor.Completion.Internals.Controller,
   Atlas.Plugin.Files.DataFile,

@@ -53,7 +53,7 @@ uses
   Winapi.Messages,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers,
   Atlas.IDE.Editor.Overview.Providers.MinimapPlan;

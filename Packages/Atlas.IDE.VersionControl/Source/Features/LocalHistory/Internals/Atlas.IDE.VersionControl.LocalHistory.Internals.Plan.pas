@@ -12,7 +12,7 @@ unit Atlas.IDE.VersionControl.LocalHistory.Internals.Plan;
 interface
 
 uses
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan;
 
 type
@@ -46,7 +46,7 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.Lines,
   Atlas.Text.Names,
-  Atlas.Plugin.LocalHistory.Model,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Model,
   Atlas.IDE.VersionControl.LocalHistory.Internals.Current;
 
 const

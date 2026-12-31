@@ -99,6 +99,17 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Framework\Typing\Atlas.IDE.Editor.Framework.Typing.SlashTrigger.pas"/>
+        <DCCReference Include="Source\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Sets.pas"/>
+        <DCCReference Include="Source\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Ranking.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PopupWidth.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Preview.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Parentheses.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.EditorPlan.pas"/>
+        <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.CommitPlan.pas"/>
+        <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.RoutineNesting.pas"/>
+        <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas"/>

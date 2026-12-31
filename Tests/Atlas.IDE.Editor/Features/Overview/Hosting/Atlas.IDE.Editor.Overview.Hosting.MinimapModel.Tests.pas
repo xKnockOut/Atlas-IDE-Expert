@@ -61,7 +61,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 

@@ -9,7 +9,7 @@ unit Atlas.IDE.Build.Shell.SlowBuild;
 interface
 
 uses
-  Atlas.Plugin.Build.Contract.Report,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
   Atlas.IDE.Build.Snapshots.Contract;
 
 type

@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.EventBreakNames,
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames,
   System.SysUtils,
   System.JSON;
 

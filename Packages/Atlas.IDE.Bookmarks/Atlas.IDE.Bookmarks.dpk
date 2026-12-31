@@ -44,6 +44,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Bookmarks.Todos.Hosting.List in 'Source\Features\Todos\Hosting\Atlas.IDE.Bookmarks.Todos.Hosting.List.pas',
   Atlas.IDE.Bookmarks.Marks.Internals.NoteStore in 'Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.NoteStore.pas',
   Atlas.IDE.Bookmarks.Core.NoteMoves in 'Source\Core\Atlas.IDE.Bookmarks.Core.NoteMoves.pas',
   Atlas.IDE.Bookmarks.Core.CommandPlan in 'Source\Core\Atlas.IDE.Bookmarks.Core.CommandPlan.pas',

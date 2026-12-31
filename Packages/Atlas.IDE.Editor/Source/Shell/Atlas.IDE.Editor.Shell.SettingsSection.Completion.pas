@@ -152,7 +152,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Completion.History,
   Atlas.Vcl.Controls.ListBox,

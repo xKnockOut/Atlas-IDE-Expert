@@ -99,6 +99,9 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.Folders.pas"/>
+        <DCCReference Include="Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointList.pas"/>

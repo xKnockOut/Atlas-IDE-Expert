@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Completion.TestSupport;

@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Setup,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.IDE.Welcome.Core.PathCheck,
   Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Views,

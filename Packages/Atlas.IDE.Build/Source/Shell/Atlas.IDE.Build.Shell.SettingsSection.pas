@@ -48,7 +48,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.IDE.Build.Framework.OpenBuild.Options,
   Atlas.Plugin.Settings.Exchange,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Texts;

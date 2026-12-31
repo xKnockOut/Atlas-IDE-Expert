@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.ToolsApi.Projects.Context;
 
 { TIdeProjectContextTests }

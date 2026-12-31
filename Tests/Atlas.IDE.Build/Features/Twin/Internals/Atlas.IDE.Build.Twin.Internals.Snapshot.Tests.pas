@@ -107,8 +107,8 @@ implementation
 uses
   System.IOUtils,
   Atlas.VersionControl.Repository.Providers.Git,
-  Atlas.Plugin.Build.Contract.Twin,
-  Atlas.Plugin.Build.TwinSnapshot,
+  Atlas.IDE.Build.Twin.Contract.Run,
+  Atlas.IDE.Build.Twin.Internals.CopyFiles,
   Atlas.Tests.Files,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,

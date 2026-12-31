@@ -42,6 +42,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Help.Core.ProblemAtCaret in 'Source\Core\Atlas.IDE.Help.Core.ProblemAtCaret.pas',
   Atlas.IDE.Help.Topics.Internals.Links in 'Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Links.pas',
   Atlas.IDE.Help.Topics.Internals.Texts in 'Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Texts.pas',
   Atlas.IDE.Help.Shell.Texts in 'Source\Shell\Atlas.IDE.Help.Shell.Texts.pas',

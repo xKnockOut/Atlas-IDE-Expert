@@ -10,7 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
 {$SCOPEDENUMS ON}

@@ -112,7 +112,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.BarCustomizer;
 

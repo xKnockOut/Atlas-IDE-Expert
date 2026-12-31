@@ -9,7 +9,7 @@ interface
 
 uses
   System.Types,
-  Atlas.Plugin.Editor.LineChanges.Words;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Words;
 
 type
   /// <summary>Zeile des alten Stands, wie der Editor sie zeigen würde.</summary>

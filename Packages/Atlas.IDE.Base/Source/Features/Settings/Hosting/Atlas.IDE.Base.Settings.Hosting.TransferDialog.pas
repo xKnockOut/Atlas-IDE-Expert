@@ -24,7 +24,7 @@ uses
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer.Shared,
+  Atlas.IDE.Base.Framework.SettingsTools.Shared,
   Atlas.Vcl.Forms.Dialog;
 
 type

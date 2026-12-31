@@ -56,7 +56,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.DataBreakClasses;
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses;
 
 { TAtlasDataBreakWatchTests }
 

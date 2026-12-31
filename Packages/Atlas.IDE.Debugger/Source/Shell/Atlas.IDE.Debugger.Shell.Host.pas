@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.VersionControl.Repository.Contract,

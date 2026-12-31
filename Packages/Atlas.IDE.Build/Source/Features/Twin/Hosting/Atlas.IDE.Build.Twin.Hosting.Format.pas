@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
 type
@@ -63,8 +63,8 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Build.Contract.Twin,
-  Atlas.Plugin.Build.Twin,
+  Atlas.IDE.Build.Twin.Contract.Run,
+  Atlas.IDE.Build.Framework.Projects.Names,
   Atlas.IDE.Build.Twin.Hosting.View,
   Atlas.IDE.Build.Twin.Hosting.WindowTexts;
 
@@ -411,7 +411,7 @@ end;
 
 class function TAtlasTwinFormat.ProjectCell(const ARow: TAtlasMatrixRow): string;
 begin
-  Result := TAtlasBuildTwin.ProjectTitle(ARow.Combo.Project);
+  Result := TAtlasBuildProjects.Title(ARow.Combo.Project);
   if ARow.IsTestRun then
   begin
     Result := F(TId.TestsOf, [Result]);
@@ -424,7 +424,7 @@ var
 begin
   mTarget.Platform := ARow.Combo.Platform;
   mTarget.Config := ARow.Combo.Config;
-  Result := TAtlasBuildTwin.TargetName(mTarget);
+  Result := mTarget.Name;
 end;
 
 /// <summary>Ergebnis einer Zeile, die etwas gemessen hat: Tests, Fehler oder die drei Zahlen.</summary>
@@ -531,7 +531,7 @@ var
 begin
   case ARow.State of
     TAtlasMatrixState.Skipped:
-      Result := F(TId.SkippedBecause, [TAtlasBuildTwin.ProjectTitle(ARow.Combo.Project), ARow.Reason]);
+      Result := F(TId.SkippedBecause, [TAtlasBuildProjects.Title(ARow.Combo.Project), ARow.Reason]);
     TAtlasMatrixState.NotBuilt:
       begin
         mId := TId.NotBuiltBecause;

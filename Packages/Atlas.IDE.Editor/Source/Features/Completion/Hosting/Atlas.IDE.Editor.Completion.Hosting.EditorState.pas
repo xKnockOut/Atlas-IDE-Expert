@@ -19,7 +19,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Parentheses,
+  Atlas.IDE.Editor.Completion.Hosting.Parentheses,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.CloseRules,
@@ -204,7 +204,7 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Documentation.Layout,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Completion.Hosting.Settings;

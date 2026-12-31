@@ -75,7 +75,7 @@ implementation
 
 uses
   Atlas.Text.Names,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.IDE.VersionControl.LocalHistory.Contract;
 
 { TAtlasLocalHistoryRestoreFlow }

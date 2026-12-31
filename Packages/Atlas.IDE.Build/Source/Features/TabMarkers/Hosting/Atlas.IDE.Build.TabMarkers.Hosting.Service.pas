@@ -68,7 +68,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Problems.Contract.TabMarks,
+  Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Hosting.Strip;
 
 { TAtlasIdeTabMarkers }

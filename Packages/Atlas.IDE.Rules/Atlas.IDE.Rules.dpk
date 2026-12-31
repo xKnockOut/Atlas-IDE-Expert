@@ -44,6 +44,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Rules.Baseline.Internals.Info in 'Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.Info.pas',
   Atlas.IDE.Rules.Adapters.Module in 'Source\Adapters\Atlas.IDE.Rules.Adapters.Module.pas',
   Atlas.IDE.Rules.Baseline.Providers.Maintenance in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Maintenance.pas',
   Atlas.IDE.Rules.Baseline.Contract in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Contract.pas',

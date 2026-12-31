@@ -99,6 +99,7 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Features\Todos\Hosting\Atlas.IDE.Bookmarks.Todos.Hosting.List.pas"/>
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.Quick.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.pas"/>
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.Plan.pas"/>

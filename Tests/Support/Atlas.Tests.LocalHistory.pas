@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   /// <summary>Index im Aufbau.</summary>
@@ -46,7 +46,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Text.Arrays,
-  Atlas.Plugin.LocalHistory.Model;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Model;
 
 { TLocalHistorySample }
 

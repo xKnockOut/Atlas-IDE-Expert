@@ -14,7 +14,7 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Plugin.Projects.PathCheck;
+  Atlas.Plugin.Projects.PathMacros;
 
 type
   /// <summary>Wurzeln für Pfade mit Variablen aus Ordnern der IDE und Bibliothekspfad.</summary>
@@ -70,7 +70,7 @@ begin
       Exit;
     end;
   end;
-  mFolder := TAtlasPathCheck.ExpandPath(cVariableStart + AName + ')', '', AValueOf);
+  mFolder := TAtlasPathExpansion.ExpandPath(cVariableStart + AName + ')', '', AValueOf);
   // Ein einzelner Trenner vorn heißt: relativer Wert wie Win64, von ExpandPath an den leeren Ordner gehängt.
   if TPortablePaths.IsAbsolute(mFolder) and (not mFolder.StartsWith('\') or mFolder.StartsWith('\\')) then
   begin

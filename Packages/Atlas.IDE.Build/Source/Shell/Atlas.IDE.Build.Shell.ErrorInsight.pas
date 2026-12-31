@@ -42,7 +42,7 @@ uses
   System.Types,
   System.Math,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Insight,
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,

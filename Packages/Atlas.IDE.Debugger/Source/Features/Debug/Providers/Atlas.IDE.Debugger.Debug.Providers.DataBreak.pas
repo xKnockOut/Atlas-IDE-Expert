@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.DataBreak,
   Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch,
-  Atlas.Plugin.Settings.DataBreakClasses;
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses;
 
 { TAtlasDataBreakLogic }
 

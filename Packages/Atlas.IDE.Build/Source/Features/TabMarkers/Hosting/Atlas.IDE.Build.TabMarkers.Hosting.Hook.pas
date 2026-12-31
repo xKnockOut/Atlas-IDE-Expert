@@ -24,7 +24,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Vcl.Controls.WndProcHook,
-  Atlas.Plugin.Problems.Contract.TabMarks,
+  Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Strip;
 
@@ -98,7 +98,7 @@ uses
   System.SysUtils,
   System.Math,
   Winapi.Windows,
-  Atlas.Plugin.Problems.TabMarks,
+  Atlas.IDE.Build.TabMarkers.Hosting.Marks,
   Atlas.IDE.Build.TabMarkers.Hosting.Texts;
 
 { TAtlasTabMarkerHook }

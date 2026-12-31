@@ -44,6 +44,17 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger in 'Source\Framework\Typing\Atlas.IDE.Editor.Framework.Typing.SlashTrigger.pas',
+  Atlas.IDE.Editor.Framework.CompletionList.Sets in 'Source\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Sets.pas',
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking in 'Source\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Ranking.pas',
+  Atlas.IDE.Editor.Completion.Hosting.PopupWidth in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PopupWidth.pas',
+  Atlas.IDE.Editor.Completion.Hosting.Preview in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Preview.pas',
+  Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan.pas',
+  Atlas.IDE.Editor.Completion.Hosting.Parentheses in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Parentheses.pas',
+  Atlas.IDE.Editor.Completion.Hosting.EditorPlan in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.EditorPlan.pas',
+  Atlas.IDE.Editor.Completion.Hosting.CommitPlan in 'Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.CommitPlan.pas',
+  Atlas.IDE.Editor.Structure.Hosting.RoutineNesting in 'Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.RoutineNesting.pas',
+  Atlas.IDE.Editor.Overview.Hosting.Layout in 'Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Layout.pas',
   Atlas.IDE.Editor.Typing.Internals.BlockComment in 'Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas',
   Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges in 'Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas',
   Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps in 'Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas',

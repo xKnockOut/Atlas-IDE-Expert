@@ -14,7 +14,7 @@ uses
   System.Types,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.Vcl.Popup.Contract;
 

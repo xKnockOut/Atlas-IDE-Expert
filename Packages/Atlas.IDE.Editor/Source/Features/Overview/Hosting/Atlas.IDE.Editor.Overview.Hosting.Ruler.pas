@@ -57,7 +57,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.Plugin.Editor.SelectionMatches,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Texts,

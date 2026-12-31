@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.Generics.Collections,
-  Atlas.Plugin.Projects.VcsSettings,
+  Atlas.IDE.VersionControl.Repository.Internals.Settings,
   Atlas.Plugin.Settings.TeamFile;
 
 type

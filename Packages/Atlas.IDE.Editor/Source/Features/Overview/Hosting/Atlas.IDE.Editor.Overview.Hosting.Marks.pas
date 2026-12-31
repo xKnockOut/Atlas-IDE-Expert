@@ -12,7 +12,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Editor.Overview.Contract;

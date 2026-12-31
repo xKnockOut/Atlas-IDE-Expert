@@ -13,7 +13,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Report,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
   Atlas.IDE.Build.Messages.Contract;
 
 type
@@ -43,7 +43,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Messages,
-  Atlas.Plugin.Build.MessageReport;
+  Atlas.IDE.Build.Framework.BuildReport.History;
 
 { TAtlasMessagesView }
 

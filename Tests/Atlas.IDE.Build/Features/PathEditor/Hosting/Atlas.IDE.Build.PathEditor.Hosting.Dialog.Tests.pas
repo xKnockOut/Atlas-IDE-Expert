@@ -41,10 +41,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathCheck,
-  Atlas.Plugin.Projects.PathList.Contract,
-  Atlas.Plugin.Projects.PathList,
-  Atlas.Plugin.Projects.PathEditor,
+  Atlas.Plugin.Projects.PathMacros,
+  Atlas.IDE.Build.Framework.Paths.Contract,
+  Atlas.IDE.Build.Framework.Paths.List,
+  Atlas.IDE.Build.PathEditor.Hosting.Editor,
   Atlas.IDE.Build.PathEditor.Contract,
   Atlas.IDE.Build.PathEditor.Hosting.Texts,
   Atlas.IDE.Build.PathEditor.Hosting.Dialog,
@@ -85,7 +85,7 @@ end;
 
 function ExpandFake(const ALevel: TAtlasPathLevel; const AText: string; out AResolved: string): Boolean;
 begin
-  AResolved := TAtlasPathCheck.Combine(cProjectDir, AText);
+  AResolved := TAtlasPathExpansion.Combine(cProjectDir, AText);
   Result := Pos('$(', AResolved) = 0;
   if not Result then
   begin

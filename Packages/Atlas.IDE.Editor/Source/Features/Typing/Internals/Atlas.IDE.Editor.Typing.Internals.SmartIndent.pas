@@ -64,7 +64,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Completion.SlashTrigger,
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Lsp.TextChanges;
 

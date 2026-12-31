@@ -51,7 +51,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.Plugin.Settings.CompareBases,
+  Atlas.IDE.Base.Settings.Hosting.CompareBases,
   Atlas.Plugin.Settings.StatusBarItems;
 
 { TAtlasSettingsEditorViewPart }

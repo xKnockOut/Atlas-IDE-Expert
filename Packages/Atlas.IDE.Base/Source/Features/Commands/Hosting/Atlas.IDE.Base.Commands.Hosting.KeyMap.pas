@@ -38,7 +38,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
-  Atlas.Plugin.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Checklist,
   Atlas.IDE.Base.Commands.Hosting.KeyMapForm,
   Atlas.Plugin.Commands.Contract;
 
@@ -99,7 +99,7 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.Plugin.Commands.KeyScan,
+  Atlas.IDE.Base.Commands.Hosting.KeyScan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Commands.Hosting.Texts,
@@ -107,7 +107,7 @@ uses
   Atlas.Plugin.Settings.Values, // TAtlasPluginSettings in AssignKey (E2003)
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.Services,
-  Atlas.Plugin.Commands.IdeCommandKeys,
+  Atlas.IDE.Base.Commands.Hosting.IdeCommandNames,
   Atlas.IDE.Base.Commands.Hosting.KeyRows,
   Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
 

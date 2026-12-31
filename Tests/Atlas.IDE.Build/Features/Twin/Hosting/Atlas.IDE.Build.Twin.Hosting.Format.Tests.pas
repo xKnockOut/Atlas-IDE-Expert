@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
 type
@@ -81,7 +81,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Hosting.Format,
   Atlas.Tests.MatrixRows;
 

@@ -9,7 +9,7 @@
 /// Projekteinstellungen reicht die Shell des Moduls im Konstruktor herein. Die Seite
 /// Prüfregeln (Abschnitt des Moduls, Atlas.IDE.Rules.Shell.SettingsProvider)
 /// ruft diese Funktionen. Das Format der Baseline-Datei steht in
-/// TAtlasBaselineInfo (Atlas.Plugin.Settings.Baseline).</remarks>
+/// TAtlasBaselineInfo (Atlas.IDE.Rules.Baseline.Internals.Info).</remarks>
 unit Atlas.IDE.Rules.Baseline.Providers.Maintenance;
 
 interface
@@ -61,8 +61,9 @@ uses
   System.IOUtils,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Projects.Baseline,
   Atlas.IDE.Rules.Baseline.Internals.Texts,
-  Atlas.Plugin.Settings.Baseline;
+  Atlas.IDE.Rules.Baseline.Internals.Info;
 
 const
   /// <summary>Kommandozeile von AtlasServer: Projekt, dann die Optionen.</summary>
@@ -125,10 +126,10 @@ begin
     Exit;
   end;
   mFolder := IncludeTrailingPathDelimiter(ExtractFileDir(mSettingsFile));
-  Result := mFolder + TAtlasBaselineInfo.cFileName;
-  if not FileExists(Result) and FileExists(mFolder + TAtlasBaselineInfo.cLegacyFileName) then
+  Result := mFolder + TAtlasProjectBaselines.cFileName;
+  if not FileExists(Result) and FileExists(mFolder + TAtlasProjectBaselines.cLegacyFileName) then
   begin
-    Result := mFolder + TAtlasBaselineInfo.cLegacyFileName;
+    Result := mFolder + TAtlasProjectBaselines.cLegacyFileName;
   end;
 end;
 
@@ -241,10 +242,10 @@ begin
     Exit(BaselineFile);
   end;
   mFolder := IncludeTrailingPathDelimiter(ExtractFileDir(AProject));
-  Result := mFolder + TAtlasBaselineInfo.cFileName;
-  if not FileExists(Result) and FileExists(mFolder + TAtlasBaselineInfo.cLegacyFileName) then
+  Result := mFolder + TAtlasProjectBaselines.cFileName;
+  if not FileExists(Result) and FileExists(mFolder + TAtlasProjectBaselines.cLegacyFileName) then
   begin
-    Result := mFolder + TAtlasBaselineInfo.cLegacyFileName;
+    Result := mFolder + TAtlasProjectBaselines.cLegacyFileName;
   end;
 end;
 
