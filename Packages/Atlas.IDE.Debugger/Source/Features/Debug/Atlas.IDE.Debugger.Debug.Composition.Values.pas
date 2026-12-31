@@ -15,21 +15,21 @@ procedure ReleaseValuesLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.Evaluate,
-  Atlas.IDE.Debugger.Debug.Composition.Variables,
-  Atlas.IDE.Debugger.Debug.Composition.Dialogs,
-  Atlas.IDE.Debugger.Debug.Composition.Visualizers,
-  Atlas.IDE.Debugger.Debug.Composition.EditValue,
-  Atlas.IDE.Debugger.Debug.Composition.InlineValues,
-  Atlas.IDE.Debugger.Debug.Composition.Pins,
-  Atlas.IDE.Debugger.Debug.Composition.ValueSeries,
-  Atlas.IDE.Debugger.Debug.Composition.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Composition.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Composition.DataSetTable,
-  Atlas.IDE.Debugger.Debug.Composition.HoverTree,
-  Atlas.IDE.Debugger.Debug.Composition.ReturnValues,
-  Atlas.IDE.Debugger.Debug.Composition.ParallelWatch,
-  Atlas.IDE.Debugger.Debug.Composition.Unavailable;
+  Atlas.IDE.Debugger.Debug.Providers.Evaluate,
+  Atlas.IDE.Debugger.Debug.Providers.Variables,
+  Atlas.IDE.Debugger.Debug.Providers.Dialogs,
+  Atlas.IDE.Debugger.Debug.Providers.Visualizers,
+  Atlas.IDE.Debugger.Debug.Providers.EditValue,
+  Atlas.IDE.Debugger.Debug.Providers.InlineValues,
+  Atlas.IDE.Debugger.Debug.Providers.Pins,
+  Atlas.IDE.Debugger.Debug.Providers.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Providers.ObjectMarks,
+  Atlas.IDE.Debugger.Debug.Providers.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Providers.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Providers.HoverTree,
+  Atlas.IDE.Debugger.Debug.Providers.ReturnValues,
+  Atlas.IDE.Debugger.Debug.Providers.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Providers.Unavailable;
 
 procedure UseValuesLogic;
 begin

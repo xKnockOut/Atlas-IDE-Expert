@@ -3,7 +3,7 @@
 /// <remarks>
 /// Haltepunktsätze (#586) als Datentypen für Logik und Hosting (#3093): Eigenschaften, Einträge mit Anker, Sätze,
 /// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Rechnen tun
-/// Atlas.IDE.Debugger.Debug.BreakpointSets und Atlas.IDE.Debugger.Debug.BreakpointSetFlow; das Hosting erreicht sie
+/// Atlas.IDE.Debugger.Debug.Internals.BreakpointSets und Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow; das Hosting erreicht sie
 /// über TAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 

@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag von „kein Zugriff auf Wert“: Ursachen, Tatsachen, Erklärung, Projektoptionen und Logik.</summary>
 /// <remarks>
 /// Vertrag von „kein Zugriff auf Wert“ (#840, #3093): Ursachen, Tatsachen, Erklärung, Projektoptionen und die
-/// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus Atlas.IDE.Debugger.Debug.Unavailable
-/// und Atlas.IDE.Debugger.Debug.UnavailableNote).</remarks>
+/// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus Atlas.IDE.Debugger.Debug.Internals.Unavailable
+/// und Atlas.IDE.Debugger.Debug.Internals.UnavailableNote).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 interface

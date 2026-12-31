@@ -17,19 +17,19 @@ procedure ReleaseBreakpointsLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointTags,
-  Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.Composition.Logpoint,
-  Atlas.IDE.Debugger.Debug.Composition.RunTo,
-  Atlas.IDE.Debugger.Debug.Composition.NextStatement,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreak,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointSets;
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Providers.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Providers.Logpoint,
+  Atlas.IDE.Debugger.Debug.Providers.RunTo,
+  Atlas.IDE.Debugger.Debug.Providers.NextStatement,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreak,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.EventBreak,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointSets;
 
 procedure UseBreakpointsLogic;
 begin

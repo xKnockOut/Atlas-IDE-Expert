@@ -3,7 +3,7 @@
 /// <remarks>
 /// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
 /// Zeilen der Liste, der laufende Sprung und die Logik TAtlasDebugStepIntoLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
+/// Atlas.IDE.Debugger.Debug.Internals.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
 

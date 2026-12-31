@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der Laufzeit zwischen zwei Halten: Messungen, Verlauf, Text am Zeilenende und Logik.</summary>
 /// <remarks>
 /// Vertrag der Laufzeit zwischen zwei Halten (#579) für das Hosting (#3093): Messungen, Verlauf und Text am
-/// Zeilenende als IAtlasElapsed (umgesetzt in TAtlasElapsed, Atlas.IDE.Debugger.Debug.Elapsed); das Hosting erhält
+/// Zeilenende als IAtlasElapsed (umgesetzt in TAtlasElapsed, Atlas.IDE.Debugger.Debug.Internals.Elapsed); das Hosting erhält
 /// sie über TAtlasDebugElapsedLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 

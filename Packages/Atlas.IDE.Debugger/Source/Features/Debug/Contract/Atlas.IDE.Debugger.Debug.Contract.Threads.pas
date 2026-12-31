@@ -3,7 +3,7 @@
 /// <remarks>
 /// Threads eines Halts als Datentypen für Logik und Hosting (#3093): Stapel je Thread, Wartepunkte, markierte Threads,
 /// Zeilenmarken, Muster von Verklemmungen und der Baum der parallelen Stapel. Was Atlas daraus ableitet, rechnen
-/// Atlas.IDE.Debugger.Debug.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das Hosting
+/// Atlas.IDE.Debugger.Debug.Internals.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das Hosting
 /// erreicht diese Logik über TAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Threads;
 

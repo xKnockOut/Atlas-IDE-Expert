@@ -52,7 +52,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner;
 
 type
   // Zugriff auf die geschützten Mausereignisse.

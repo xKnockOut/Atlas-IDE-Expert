@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
 /// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
-/// Atlas.IDE.Debugger.Debug.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
+/// Atlas.IDE.Debugger.Debug.Internals.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
 /// TAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 

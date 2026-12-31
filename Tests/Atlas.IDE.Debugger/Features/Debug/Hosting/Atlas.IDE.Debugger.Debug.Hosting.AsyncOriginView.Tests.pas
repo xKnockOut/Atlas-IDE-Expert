@@ -33,7 +33,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.Tests.DebugLogic;

@@ -46,19 +46,19 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.BreakpointSetFlow,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.MethodGroupFlow,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Providers.MethodBreakpoints;
 
 const
   cSource = 'unit Kunden;'#13#10'implementation'#13#10'procedure Lies;'#13#10'begin'#13#10'  X := 1;'#13#10 +

@@ -17,16 +17,16 @@ procedure ReleaseRunLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.Console,
-  Atlas.IDE.Debugger.Debug.Composition.Launch,
-  Atlas.IDE.Debugger.Debug.Composition.Reattach,
-  Atlas.IDE.Debugger.Debug.Composition.Memory,
-  Atlas.IDE.Debugger.Debug.Composition.Restart,
-  Atlas.IDE.Debugger.Debug.Composition.RuntimeReport,
-  Atlas.IDE.Debugger.Debug.Composition.StepInto,
-  Atlas.IDE.Debugger.Debug.Composition.Profiler,
-  Atlas.IDE.Debugger.Debug.Composition.StepFilter,
-  Atlas.IDE.Debugger.Debug.Composition.Leaks;
+  Atlas.IDE.Debugger.Debug.Providers.Console,
+  Atlas.IDE.Debugger.Debug.Providers.Launch,
+  Atlas.IDE.Debugger.Debug.Providers.Reattach,
+  Atlas.IDE.Debugger.Debug.Providers.Memory,
+  Atlas.IDE.Debugger.Debug.Providers.Restart,
+  Atlas.IDE.Debugger.Debug.Providers.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Providers.StepInto,
+  Atlas.IDE.Debugger.Debug.Providers.Profiler,
+  Atlas.IDE.Debugger.Debug.Providers.StepFilter,
+  Atlas.IDE.Debugger.Debug.Providers.Leaks;
 
 procedure UseRunLogic;
 begin

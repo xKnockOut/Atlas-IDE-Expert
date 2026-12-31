@@ -3,7 +3,7 @@
 /// <remarks>
 /// Anker der Haltepunkte (#865) als Datentypen für Logik und Hosting (#3093): verankerte Haltepunkte, Ergebnis des
 /// Nachziehens, Verschiebungen, Verwaiste und der Ablauf je Datei. Rechnen tun
-/// Atlas.IDE.Debugger.Debug.BreakpointAnchors und Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow; das Hosting erreicht
+/// Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors und Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow; das Hosting erreicht
 /// sie über TAtlasBreakpointAnchorsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 

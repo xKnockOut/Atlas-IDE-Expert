@@ -2,7 +2,7 @@
 /// <remarks>
 /// Fenster „Atlas-Lecks“ (#1875) als Vertrag für Logik und Hosting (#3093): Leckbericht einer Sitzung, Stand des
 /// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik TAtlasDebugLeaksLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakView und Atlas.IDE.Debugger.Debug.LeakFlow;
+/// Atlas.IDE.Debugger.Debug.Internals.LeakCapture, Atlas.IDE.Debugger.Debug.Internals.LeakView und Atlas.IDE.Debugger.Debug.Internals.LeakFlow;
 /// das Hosting erreicht sie über TAtlasDebugLeaksSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Leaks;
 

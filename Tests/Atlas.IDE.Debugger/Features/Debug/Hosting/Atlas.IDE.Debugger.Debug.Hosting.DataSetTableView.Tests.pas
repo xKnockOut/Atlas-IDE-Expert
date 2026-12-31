@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes, // Inline TCollection.GetCount (H2443)
-  Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Internals.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView,
   Atlas.Tests.DialogSmoke;

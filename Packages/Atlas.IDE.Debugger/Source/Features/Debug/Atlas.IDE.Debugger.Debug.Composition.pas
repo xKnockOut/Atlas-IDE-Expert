@@ -17,7 +17,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Composition.Values,
-  Atlas.IDE.Debugger.Debug.Composition.CallStack,
+  Atlas.IDE.Debugger.Debug.Providers.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Stops,
   Atlas.IDE.Debugger.Debug.Composition.Breakpoints,
   Atlas.IDE.Debugger.Debug.Composition.Run;

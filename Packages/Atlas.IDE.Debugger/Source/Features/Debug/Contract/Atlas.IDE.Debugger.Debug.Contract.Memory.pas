@@ -3,7 +3,7 @@
 /// <remarks>
 /// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
 /// IAtlasMemoryTimeline und die Logik TAtlasDebugMemoryLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
+/// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Memory;
 

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) als Vertrag zwischen Logik und Hosting (#3093):
 /// beobachtete Funktion, Ergebnis, Halt, Ablauf und die Interfaces IAtlasReturnValues und IAtlasReturnFlow. Umgesetzt
-/// in Atlas.IDE.Debugger.Debug.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
+/// in Atlas.IDE.Debugger.Debug.Internals.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
 /// TAtlasDebugReturnValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 0.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 

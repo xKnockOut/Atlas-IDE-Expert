@@ -2,7 +2,7 @@
 /// Hosting.</summary>
 /// <remarks>
 /// Datenmenge als Tabelle (#3024) als Vertrag zwischen Logik und Hosting (#3093): Wege, Zustand der Datenmenge,
-/// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.DataSetTable; das Hosting erreicht
+/// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.DataSetTable; das Hosting erreicht
 /// diese Logik über TAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
 

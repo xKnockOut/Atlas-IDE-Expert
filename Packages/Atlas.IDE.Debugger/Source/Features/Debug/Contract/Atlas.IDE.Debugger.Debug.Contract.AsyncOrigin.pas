@@ -3,7 +3,7 @@
 /// <remarks>
 /// Herkunft eingereihter Methoden (#859) als Datentypen für Logik und Hosting (#3093): Stellen im Quelltext, die
 /// Arbeit einreihen, und der beim Einreihen gemerkte Stapel. Was Atlas daraus ableitet, rechnen
-/// Atlas.IDE.Debugger.Debug.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
+/// Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
 /// TAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 

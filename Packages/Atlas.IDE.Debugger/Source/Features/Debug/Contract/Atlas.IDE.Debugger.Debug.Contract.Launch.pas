@@ -2,7 +2,7 @@
 /// Logik.</summary>
 /// <remarks>
 /// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
-/// IAtlasLaunchRun und die Logik TAtlasDebugLaunchLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.LaunchGroups,
+/// IAtlasLaunchRun und die Logik TAtlasDebugLaunchLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.LaunchGroups,
 /// .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über TAtlasDebugLaunchSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Launch;

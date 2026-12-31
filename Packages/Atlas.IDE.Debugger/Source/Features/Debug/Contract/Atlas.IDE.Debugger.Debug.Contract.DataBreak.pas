@@ -1,7 +1,7 @@
 ﻿/// <summary>Anhalten bei Datenzugriff als Datentypen, Verträge und Logik für das Hosting (#870, #3093).</summary>
 /// <remarks>
-/// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.DataBreak und
-/// Atlas.IDE.Debugger.Debug.DataBreakWatch; das Hosting erreicht das über TAtlasDataBreakLogic
+/// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.Internals.DataBreak und
+/// Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch; das Hosting erreicht das über TAtlasDataBreakLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 

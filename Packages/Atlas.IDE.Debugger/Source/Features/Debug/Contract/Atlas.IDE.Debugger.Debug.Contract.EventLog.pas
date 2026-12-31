@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag des Ereignisprotokolls: Einträge, Filter, Farben, Sprungziele, IAtlasEventLog und Logik.</summary>
 /// <remarks>
 /// Vertrag des Ereignisprotokolls (#580) für das Hosting (#3093): Einträge, Filter, Farben, Sprungziele,
-/// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.EventLog) und die Logik
+/// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.Internals.EventLog) und die Logik
 /// TAtlasDebugEventLogLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventLog;
 

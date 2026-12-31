@@ -42,16 +42,16 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.DataBreak,
-  Atlas.IDE.Debugger.Debug.DataBreakWatch,
-  Atlas.IDE.Debugger.Debug.EventBreak,
-  Atlas.IDE.Debugger.Debug.EventBreakWatch,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreak,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak;
+  Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Internals.DataBreak,
+  Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch,
+  Atlas.IDE.Debugger.Debug.Internals.EventBreak,
+  Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Providers.DataBreak,
+  Atlas.IDE.Debugger.Debug.Providers.EventBreak;
 
 function NoValue(const AExpression: string; out AValue: string): Boolean;
 begin

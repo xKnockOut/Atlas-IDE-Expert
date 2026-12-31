@@ -18,7 +18,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Settings,
+  Atlas.IDE.Debugger.Debug.Internals.Settings,
   Atlas.IDE.Debugger.Shell.SettingsSection;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);

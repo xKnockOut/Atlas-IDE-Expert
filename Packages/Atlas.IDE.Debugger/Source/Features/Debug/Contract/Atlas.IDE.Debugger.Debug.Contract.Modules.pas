@@ -1,7 +1,7 @@
 ﻿/// <summary>Geladene Module und das Modul eines Fehlers als Datentypen und Logik für das Hosting.</summary>
 /// <remarks>
 /// Geladene Module des Programms und das Modul eines Fehlers als Datentypen für Logik und Hosting (#3093). Was Atlas
-/// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Modules; das Hosting erreicht
+/// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Internals.Modules; das Hosting erreicht
 /// diese Logik über TAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Modules;
 

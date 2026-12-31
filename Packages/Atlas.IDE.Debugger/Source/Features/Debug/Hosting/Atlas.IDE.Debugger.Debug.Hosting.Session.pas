@@ -23,7 +23,7 @@
 ///     selbst: Es gibt noch keinen Prozess, und nur hier lässt sich der Start
 ///     anhalten. Fehler darin lassen den Start zu.
 /// Die Phasen selbst (Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer)
-/// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases) und
+/// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases) und
 /// sind dort getestet. Diese Unit verbindet sie mit der IDE: Der Notifier übersetzt
 /// IOTAProcess.ProcessState in TAtlasDebugProcessState, das Ziel aus UseAdapters
 /// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter) beantwortet die Fragen der Phasen

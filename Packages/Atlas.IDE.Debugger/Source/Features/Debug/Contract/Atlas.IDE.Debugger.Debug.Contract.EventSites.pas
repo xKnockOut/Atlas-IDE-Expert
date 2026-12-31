@@ -3,7 +3,7 @@
 /// Vertrag der Ausgabestellen im Ereignisprotokoll (#4002) für das Hosting: Zu einer Ausgabe ohne eigenes Sprungziel
 /// nennt der Server die Aufrufe, die den Text schreiben (atlas.server.findOutputSource mit outputRoutines).
 /// IAtlasEventSites merkt sich die Antworten je Text und bündelt offene Texte zu Anfragen; umgesetzt in
-/// TAtlasEventSites (Atlas.IDE.Debugger.Debug.EventSites).</remarks>
+/// TAtlasEventSites (Atlas.IDE.Debugger.Debug.Internals.EventSites).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventSites;
 
 interface

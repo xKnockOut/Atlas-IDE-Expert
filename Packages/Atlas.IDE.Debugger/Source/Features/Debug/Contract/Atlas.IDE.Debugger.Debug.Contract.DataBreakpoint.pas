@@ -1,6 +1,6 @@
 ﻿/// <summary>Datenhaltepunkte als Datentypen, Verträge und Logik für das Hosting (#850, #3093).</summary>
 /// <remarks>
-/// Ausdrücke, Plan und Anzeige der Werte rechnet Atlas.IDE.Debugger.Debug.DataBreakpoint; das Hosting erreicht das
+/// Ausdrücke, Plan und Anzeige der Werte rechnet Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint; das Hosting erreicht das
 /// über TAtlasDataBreakpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint;
 

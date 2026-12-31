@@ -1,7 +1,7 @@
 ﻿/// <summary>„Erneut anhängen“ als Vertrag: Prozesse eines Programms, Entscheidung und Logik.</summary>
 /// <remarks>
 /// Erneut anhängen (#2171) als Vertrag für Logik und Hosting (#3093): Prozesse eines Programms, die Entscheidung und
-/// die Logik TAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Reattach und .ReattachFlow; das
+/// die Logik TAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow; das
 /// Hosting erreicht sie über TAtlasDebugReattachSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Reattach;
 

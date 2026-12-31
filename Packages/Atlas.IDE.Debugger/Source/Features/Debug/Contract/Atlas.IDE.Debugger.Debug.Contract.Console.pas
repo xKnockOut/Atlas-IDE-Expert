@@ -2,7 +2,7 @@
 /// <remarks>
 /// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
 /// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik TAtlasDebugConsoleLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
+/// Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Console;
 

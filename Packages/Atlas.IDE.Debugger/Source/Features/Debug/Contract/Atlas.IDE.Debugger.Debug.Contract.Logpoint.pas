@@ -2,7 +2,7 @@
 /// zusammenführen.</summary>
 /// <remarks>
 /// Logpunkte (#583) als Datentypen und Verträge für Logik und Hosting (#3093). Vorlage lesen, Haltepunkt planen und
-/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Logpoint; das Hosting erreicht das über
+/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Internals.Logpoint; das Hosting erreicht das über
 /// TAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 

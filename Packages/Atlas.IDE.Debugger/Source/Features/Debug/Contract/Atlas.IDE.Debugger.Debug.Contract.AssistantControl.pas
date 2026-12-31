@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der Steuerung des Debuggers durch einen Assistenten (MCP): Grund des Halts und Logik.</summary>
 /// <remarks>
 /// Vertrag der Steuerung des Debuggers durch einen Assistenten (MCP) für das Hosting (#3093): Grund des Halts und
-/// die Logik TAtlasDebugAssistantControlLogic (umgesetzt in Atlas.IDE.Debugger.Debug.AssistantControl).</remarks>
+/// die Logik TAtlasDebugAssistantControlLogic (umgesetzt in Atlas.IDE.Debugger.Debug.Internals.AssistantControl).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AssistantControl;
 
 interface

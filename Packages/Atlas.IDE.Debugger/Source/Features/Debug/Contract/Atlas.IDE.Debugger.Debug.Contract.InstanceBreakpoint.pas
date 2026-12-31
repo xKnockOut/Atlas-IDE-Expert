@@ -1,7 +1,7 @@
 ﻿/// <summary>Haltepunkt nur für ein Objekt als Datentypen, Verträge und Logik für das Hosting.</summary>
 /// <remarks>
 /// Haltepunkt nur für dieses Objekt (#839) als Datentypen und Verträge für Logik und Hosting (#3093). Bedingungen
-/// bauen und lesen rechnet Atlas.IDE.Debugger.Debug.InstanceBreakpoint; das Hosting erreicht das über
+/// bauen und lesen rechnet Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint; das Hosting erreicht das über
 /// TAtlasInstanceBreakpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint;
 

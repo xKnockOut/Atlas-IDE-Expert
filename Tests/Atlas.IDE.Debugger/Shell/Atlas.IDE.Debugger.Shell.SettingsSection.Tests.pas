@@ -61,7 +61,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Settings,
+  Atlas.IDE.Debugger.Debug.Internals.Settings,
   Atlas.IDE.Debugger.Shell.Settings;
 
 { TDebugSettingsSectionTests }

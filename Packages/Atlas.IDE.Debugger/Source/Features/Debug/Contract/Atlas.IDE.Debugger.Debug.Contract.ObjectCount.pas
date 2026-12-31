@@ -1,7 +1,7 @@
 ﻿/// <summary>Objektzählung beim Debuggen als Vertrag: Ergebnis einer Zählung, Zeilen des Vergleichs und Logik.</summary>
 /// <remarks>
 /// Objektzählung beim Debuggen (#858) als Vertrag zwischen Logik und Hosting (#3093): Ergebnis einer Zählung und
-/// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.ObjectCount; das Hosting erreicht
+/// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.Internals.ObjectCount; das Hosting erreicht
 /// diese Logik über TAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 

@@ -1,7 +1,7 @@
 ﻿/// <summary>Halt ohne Quelltext als Datentypen und Logik: Ort, Fakten, Grund und angebotene Wege.</summary>
 /// <remarks>
 /// Halt ohne Quelltext (#1031) als Datentypen für Logik und Hosting (#3093): Ort aus dem Aufrufstapel, gesammelte
-/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.NoSource und
+/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.Internals.NoSource und
 /// .NoSourceFlow; das Hosting erreicht diese Logik über TAtlasDebugNoSourceLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NoSource;

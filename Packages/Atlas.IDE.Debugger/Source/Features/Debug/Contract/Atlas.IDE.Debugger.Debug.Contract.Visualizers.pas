@@ -1,7 +1,7 @@
 ﻿/// <summary>Visualisierer und eigene Wertdarstellung je Typ als Vertrag: Optionen, Ansicht, Regeln und Logik.</summary>
 /// <remarks>
 /// Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
-/// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Visualizers,
+/// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Visualizers,
 /// .Visualizers.Format, .VisualizerFlow und .DisplayRules; das Hosting erreicht diese Logik über
 /// TAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;

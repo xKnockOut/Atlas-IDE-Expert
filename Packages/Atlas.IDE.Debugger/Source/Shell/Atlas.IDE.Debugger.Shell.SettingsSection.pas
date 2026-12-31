@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Settings.DataBreakClasses,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.FolderList,
-  Atlas.IDE.Debugger.Debug.EventLog,
+  Atlas.IDE.Debugger.Debug.Internals.EventLog,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,

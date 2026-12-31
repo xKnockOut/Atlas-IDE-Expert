@@ -1,7 +1,7 @@
 ﻿/// <summary>„Neu starten“ als Vertrag: Schritte, ihr Stand, der Lauf IAtlasRestartRun und Logik.</summary>
 /// <remarks>
 /// Neu starten (#872) als Vertrag für Logik und Hosting (#3093): Schritte, ihr Stand, der Lauf IAtlasRestartRun und
-/// die Logik TAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Restart; das Hosting erreicht sie
+/// die Logik TAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Restart; das Hosting erreicht sie
 /// über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Restart;
 

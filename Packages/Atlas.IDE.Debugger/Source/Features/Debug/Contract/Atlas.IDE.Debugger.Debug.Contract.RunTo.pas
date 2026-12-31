@@ -1,6 +1,6 @@
 ﻿/// <summary>„Bis hier ausführen“ als Datentypen, Verträge und Logik für das Hosting (#851, #3093).</summary>
 /// <remarks>Codezeilen erkennen, Haltepunkte ab- und wieder einschalten und den Zustand ablegen rechnet
-/// Atlas.IDE.Debugger.Debug.RunTo; das Hosting erreicht das über TAtlasRunToLogic
+/// Atlas.IDE.Debugger.Debug.Internals.RunTo; das Hosting erreicht das über TAtlasRunToLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.RunTo;
 

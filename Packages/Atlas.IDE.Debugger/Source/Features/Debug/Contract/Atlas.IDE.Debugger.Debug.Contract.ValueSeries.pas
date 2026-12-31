@@ -2,7 +2,7 @@
 /// Logik.</summary>
 /// <remarks>
 /// Werteverlauf aus Logpunkten (#2552) als Vertrag zwischen Logik und Hosting (#3093): Treffer, Kennzahlen,
-/// IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.ValueSeries; das Hosting erreicht
+/// IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.ValueSeries; das Hosting erreicht
 /// diese Logik über TAtlasDebugValueSeriesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 

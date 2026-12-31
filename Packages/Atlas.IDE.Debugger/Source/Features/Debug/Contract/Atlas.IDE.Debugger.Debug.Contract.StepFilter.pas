@@ -3,7 +3,7 @@
 /// <remarks>
 /// Schrittfilter beim Hineinspringen (#850) als Vertrag für Logik und Hosting (#3093): Routine, Urteil, Optionen,
 /// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik TAtlasDebugStepFilterLogic. Gerechnet
-/// wird in Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
+/// wird in Atlas.IDE.Debugger.Debug.Internals.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
 /// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 

@@ -1,8 +1,8 @@
 ﻿/// <summary>Beim nächsten Ereignis anhalten als Datentypen, Verträge und Logik für das Hosting (#856,
 /// #3093).</summary>
 /// <remarks>
-/// Handler lesen, auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.EventBreak und
-/// Atlas.IDE.Debugger.Debug.EventBreakWatch; das Hosting erreicht das über TAtlasEventBreakLogic
+/// Handler lesen, auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.Internals.EventBreak und
+/// Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch; das Hosting erreicht das über TAtlasEventBreakLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventBreak;
 

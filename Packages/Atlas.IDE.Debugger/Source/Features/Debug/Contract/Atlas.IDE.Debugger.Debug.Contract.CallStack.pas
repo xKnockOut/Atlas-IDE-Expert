@@ -2,7 +2,7 @@
 /// <remarks>
 /// Rahmen des Aufrufstapels eines angehaltenen Threads (#517) als Datentyp für Logik und Hosting (#3093). Die
 /// IDE-Schicht liest sie über IOTAThread (GetCallHeader, GetCallPos); was Atlas aus ihnen ableitet (oberster Rahmen
-/// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.CallStack. Das Hosting erreicht diese
+/// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.Internals.CallStack. Das Hosting erreicht diese
 /// Logik über TAtlasDebugCallStackLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.CallStack;
 

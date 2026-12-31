@@ -2,7 +2,7 @@
 /// <remarks>
 /// Phasen der Debug-Sitzung als Vertrag für das Hosting (#3093): Atlas.IDE.Debugger.Debug.Hosting.Session übersetzt
 /// den Notifier der IDE in die Ereignisse von IAtlasDebugPhases; umgesetzt sind sie ohne Open Tools API in
-/// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases). Das Hosting erhält sie über TAtlasDebugSessionLogic
+/// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases). Das Hosting erhält sie über TAtlasDebugSessionLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Session;
 

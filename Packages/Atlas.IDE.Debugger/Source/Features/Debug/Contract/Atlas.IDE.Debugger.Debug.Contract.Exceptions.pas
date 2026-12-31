@@ -3,7 +3,7 @@
 /// <remarks>
 /// Exceptions eines Debug-Halts als Datentypen für Logik und Hosting (#3093): Einträge des Verlaufs, Exception-Dialog
 /// der IDE, Regeln und Ignorier-Liste, Inhalt der Exception-Leiste, Zustand beim Erfassen. Was Atlas daraus ableitet,
-/// rechnen Atlas.IDE.Debugger.Debug.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
+/// rechnen Atlas.IDE.Debugger.Debug.Internals.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
 /// .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors; das Hosting erreicht diese Logik über
 /// TAtlasDebugExceptionsLogic, TAtlasDebugExceptionRulesLogic und TAtlasDebugExceptionBarLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>

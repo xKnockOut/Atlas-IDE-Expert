@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag von „Parallel auswerten“ (#866, #3093): Zellen, Zeilen, Filter und Reihenfolge der Tabelle, die Spalten
 /// und die Logik, die das Hosting über TAtlasDebugParallelWatchSlot erreicht (gefüllt aus
-/// Atlas.IDE.Debugger.Debug.ParallelWatch).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.ParallelWatch).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 interface

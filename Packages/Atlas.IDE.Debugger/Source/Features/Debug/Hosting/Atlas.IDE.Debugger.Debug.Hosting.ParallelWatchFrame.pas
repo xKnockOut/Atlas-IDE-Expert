@@ -6,7 +6,7 @@
 /// unten die Zustandszeile. Klick auf einen Spaltenkopf sortiert (noch einmal: absteigend); das Kontextmenü wirkt auf
 /// die Spalte unter der Maus: Ausdruck ändern, entfernen, „Nur Zeilen mit …“, Filter aufheben. Doppelklick oder Enter
 /// meldet den Thread (OnOpen). Welche Zeilen in welcher Reihenfolge stehen, rechnet
-/// Atlas.IDE.Debugger.Debug.ParallelWatch.
+/// Atlas.IDE.Debugger.Debug.Internals.ParallelWatch.
 /// Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame;
 

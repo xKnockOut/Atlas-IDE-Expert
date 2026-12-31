@@ -32,7 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
 
 function PlaceRule: TAtlasExceptionRule;

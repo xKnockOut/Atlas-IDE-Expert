@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag zum Mitlesen von Logdateien im Ereignisprotokoll (#4002) für das Hosting: IAtlasLogTail verfolgt eine Datei
 /// ab ihrem Ende beim Start, auch nach Rotation und Neuanlage; umgesetzt in TAtlasLogTail
-/// (Atlas.IDE.Debugger.Debug.LogTail). Das Öffnen (geteilt, ohne den Schreiber zu stören) stellt das Hosting.</remarks>
+/// (Atlas.IDE.Debugger.Debug.Internals.LogTail). Das Öffnen (geteilt, ohne den Schreiber zu stören) stellt das Hosting.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 interface

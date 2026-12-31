@@ -15,23 +15,23 @@ procedure ReleaseStopsLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.Session,
-  Atlas.IDE.Debugger.Debug.Composition.Threads,
-  Atlas.IDE.Debugger.Debug.Composition.Exceptions,
-  Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
-  Atlas.IDE.Debugger.Debug.Composition.Modules,
-  Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
-  Atlas.IDE.Debugger.Debug.Composition.NoSource,
-  Atlas.IDE.Debugger.Debug.Composition.StopProgress,
-  Atlas.IDE.Debugger.Debug.Composition.Elapsed,
-  Atlas.IDE.Debugger.Debug.Composition.Note,
-  Atlas.IDE.Debugger.Debug.Composition.WhyHere,
-  Atlas.IDE.Debugger.Debug.Composition.ConditionBreakdown,
-  Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
-  Atlas.IDE.Debugger.Debug.Composition.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Composition.EventLog,
-  Atlas.IDE.Debugger.Debug.Composition.AccessViolation;
+  Atlas.IDE.Debugger.Debug.Providers.Session,
+  Atlas.IDE.Debugger.Debug.Providers.Threads,
+  Atlas.IDE.Debugger.Debug.Providers.Exceptions,
+  Atlas.IDE.Debugger.Debug.Providers.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Providers.ExceptionBar,
+  Atlas.IDE.Debugger.Debug.Providers.Modules,
+  Atlas.IDE.Debugger.Debug.Providers.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Providers.NoSource,
+  Atlas.IDE.Debugger.Debug.Providers.StopProgress,
+  Atlas.IDE.Debugger.Debug.Providers.Elapsed,
+  Atlas.IDE.Debugger.Debug.Providers.Note,
+  Atlas.IDE.Debugger.Debug.Providers.WhyHere,
+  Atlas.IDE.Debugger.Debug.Providers.ConditionBreakdown,
+  Atlas.IDE.Debugger.Debug.Providers.AssistantControl,
+  Atlas.IDE.Debugger.Debug.Providers.OpenedFiles,
+  Atlas.IDE.Debugger.Debug.Providers.EventLog,
+  Atlas.IDE.Debugger.Debug.Providers.AccessViolation;
 
 procedure UseStopsLogic;
 begin

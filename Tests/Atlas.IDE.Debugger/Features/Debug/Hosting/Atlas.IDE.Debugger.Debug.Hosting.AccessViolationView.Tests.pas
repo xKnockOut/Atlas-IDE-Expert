@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.AccessChains,
-  Atlas.IDE.Debugger.Debug.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Internals.AccessViolation,
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView;
 
@@ -66,9 +66,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Modules,
+  Atlas.IDE.Debugger.Debug.Internals.Modules,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.Tests.DebugLogic;

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
 /// Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.
-/// Umgesetzt in Atlas.IDE.Debugger.Debug.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese Logik
+/// Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese Logik
 /// über TAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 

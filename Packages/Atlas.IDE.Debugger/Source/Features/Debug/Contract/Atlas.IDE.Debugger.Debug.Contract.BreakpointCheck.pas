@@ -1,5 +1,5 @@
 ﻿/// <summary>Haltepunkte, die nicht greifen werden, als Datentypen und Logik für das Hosting (#577, #3093).</summary>
-/// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.BreakpointCheck; das Hosting erreicht sie über
+/// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck; das Hosting erreicht sie über
 /// TAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
 
@@ -52,7 +52,7 @@ type
     AInOther: Boolean): Boolean;
 
   /// <summary>Logik der Prüfung für das Hosting (Composition füllt sie mit
-  /// Atlas.IDE.Debugger.Debug.BreakpointCheck).</summary>
+  /// Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck).</summary>
   TAtlasBreakpointCheckLogic = record
     /// <summary>JSON-Argumente für cAtlasBreakpointCheckCommand.</summary>
     Arguments: TFunc<TAtlasBreakpointSpots, string>;

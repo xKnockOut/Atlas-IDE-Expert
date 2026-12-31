@@ -5,7 +5,7 @@
 /// und die Grenzen von maxLength, timeoutMs und maxImagePixels. Liegt bei den
 /// Einstellungen, damit der Parser ohne den Debug-Kern auskommt (sonst
 /// Feature-Zyklus Settings -&gt; Debug -&gt; Files/Hover/Lsp -&gt; Settings); die
-/// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Visualizers.
+/// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Internals.Visualizers.
 /// </remarks>
 unit Atlas.Plugin.Settings.VisualizerKinds;
 

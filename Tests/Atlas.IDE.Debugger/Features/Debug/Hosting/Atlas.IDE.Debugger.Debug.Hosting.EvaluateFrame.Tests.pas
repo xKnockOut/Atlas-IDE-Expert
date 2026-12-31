@@ -51,7 +51,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame,

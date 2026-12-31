@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag der Erklärung einer Zugriffsverletzung (#865) für das Hosting (#3093): Meldung, Prüfungen, Fragen an den
 /// Debugger und Ergebnis als Records, die Auswertung als IAtlasAvAnalysis (umgesetzt in TAtlasAvAnalysis,
-/// Atlas.IDE.Debugger.Debug.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
+/// Atlas.IDE.Debugger.Debug.Internals.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
 /// TAtlasDebugAccessViolationLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 

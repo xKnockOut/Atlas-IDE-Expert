@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der vom Debugger geöffneten Dateien: Modus, IAtlasOpenedFiles und Logik.</summary>
 /// <remarks>
 /// Vertrag der vom Debugger geöffneten Dateien (debug.closeOpenedFiles) für das Hosting (#3093): Modus,
-/// IAtlasOpenedFiles (umgesetzt in TAtlasOpenedFiles, Atlas.IDE.Debugger.Debug.OpenedFiles) und die Logik
+/// IAtlasOpenedFiles (umgesetzt in TAtlasOpenedFiles, Atlas.IDE.Debugger.Debug.Internals.OpenedFiles) und die Logik
 /// TAtlasDebugOpenedFilesLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 

@@ -4,7 +4,7 @@
 /// - „Haltepunkt nur für dieses Objekt“ (Atlas.BreakpointOnlyForObject): Im
 ///   angehaltenen Programm wertet Atlas „Pointer(Self)“ aus und schränkt den
 ///   Haltepunkt auf der Zeile der Schreibmarke darauf ein; eine vorhandene
-///   Bedingung bleibt erhalten (Kern Atlas.IDE.Debugger.Debug.InstanceBreakpoint).
+///   Bedingung bleibt erhalten (Kern Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint).
 ///   Dabei merkt sich Atlas die einfachen Felder des Objekts für das spätere
 ///   Ersetzen (nur solange die IDE läuft).
 /// - „Haltepunkt nur wenn …“ (Atlas.BreakpointOnlyIf): Feldwert von Self
