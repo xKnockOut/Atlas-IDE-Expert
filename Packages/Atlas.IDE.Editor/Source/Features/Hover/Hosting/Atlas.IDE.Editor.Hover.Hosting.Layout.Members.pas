@@ -91,18 +91,16 @@ const
   /// </summary>
   cPropertyRows = 7;
   cEventRows = 4;
-  /// <summary>Rollbereiche bei 96 dpi: Abstand der Zeilen, Daumen mindestens so hoch, sein Abstand vom rechten
-  /// Rand (innen, außen).</summary>
-  cScrollRowGap = 3;
+  /// <summary>Rollbereiche bei 96 dpi: Daumen mindestens so hoch, sein Abstand vom rechten Rand (innen, außen).
+  /// </summary>
   cThumbMinHeight = 16;
   cThumbInset = 7;
   cThumbEdge = 3;
   /// <summary>Marke (implizit, Standard-Property): Unterkante unter der Schriftzeile, Abstand dahinter.</summary>
   cTagBottom = 3;
   cTagGap = 4;
-  /// <summary>Abstand vor der Spalte „deklariert in“, unter der Kopfzeile einer Tabelle, zwischen den Schaltern
-  /// und vor dem Hinweis zur Standard-Property.</summary>
-  cDeclaredGap = 8;
+  /// <summary>Abstand unter der Kopfzeile einer Tabelle, zwischen den Schaltern und vor dem Hinweis zur
+  /// Standard-Property.</summary>
   cTableHeadGap = 4;
   cChipGap = 6;
   cNoteGap = 8;
@@ -288,7 +286,7 @@ begin
   if not AEvents then
   begin
     MemberDefault(AMember, AColumns.DefaultX, FRight - Width(mSmallMonoFace, AMember.DeclaringClass) -
-      Scale(cDeclaredGap));
+      Scale(cHoverDeclaredGap));
   end
   // Am Methodenzeiger-Typ erkannt, nicht am Namen: fremde Typnamen kenntlich machen.
   else if not EndsText('Event', AMember.TypeName) then
@@ -299,7 +297,7 @@ begin
   AddText(FRight - Width(mSmallMonoFace, AMember.DeclaringClass),
     FY + (Height(mMonoFace) - Height(mSmallMonoFace)) div 2, AMember.DeclaringClass, mSmallMonoFace,
     FColors.Muted);
-  Inc(FY, Height(mMonoFace) + Scale(cScrollRowGap));
+  Inc(FY, Height(mMonoFace) + Scale(cHoverRowGap));
 end;
 
 procedure TAtlasHoverMembersPainter.MoreLinks(const ASection: TMemberSection; AHidden: Integer);
@@ -425,7 +423,7 @@ begin
   end
   else
   begin
-    Inc(FY, Height(mMonoFace) + Scale(cScrollRowGap));
+    Inc(FY, Height(mMonoFace) + Scale(cHoverRowGap));
     AddText(FLeft, FY, mNote, mSmallFace, FColors.Muted);
   end;
   Inc(FY, Height(mMonoFace) + Scale(cHoverSectionGap));
@@ -439,7 +437,7 @@ begin
   // Rollbereich (#1841, #895): Grenze aus Zeilen und Platz, Bausteine verschieben, verdeckte Klickflächen
   // streichen.
   if not AScroll.Fit(ARequest, ATop, FY, FInput.Width,
-    Height(TAtlasHoverFace.Create(TAtlasHoverFont.Mono, False, False)) + Scale(cScrollRowGap)) then
+    Height(TAtlasHoverFace.Create(TAtlasHoverFont.Mono, False, False)) + Scale(cHoverRowGap)) then
   begin
     Exit;
   end;

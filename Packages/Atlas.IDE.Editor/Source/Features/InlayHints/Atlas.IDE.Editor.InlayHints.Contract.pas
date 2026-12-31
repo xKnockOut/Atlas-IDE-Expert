@@ -1,8 +1,7 @@
 ﻿/// <summary>Vertrag der Inlay-Hints: Marken einer Zeile, Arten, Klickflächen, Speicher und Entscheidungen.</summary>
 /// <remarks>
-/// Vertrag der Inlay-Hints (#401, #3093): Marken einer Zeile, ihre Arten und klickbaren Flächen, dazu die
-/// Entscheidungen ohne Fenster (IAtlasInlayRules), den Speicher der Marken (IAtlasInlayHintStore) und die gemerkten
-/// Klickflächen (IAtlasInlayPillHits). Das Zeichnen im Editor (Atlas.IDE.Editor.InlayHints.Hosting.Editor) kennt
+/// Entscheidungen ohne Fenster: IAtlasInlayRules, Speicher der Marken: IAtlasInlayHintStore, gemerkte Klickflächen:
+/// IAtlasInlayPillHits (#401). Das Zeichnen im Editor (Atlas.IDE.Editor.InlayHints.Hosting.Editor) kennt
 /// nur diesen Vertrag; die Umsetzung (Atlas.IDE.Editor.InlayHints.Providers.Rules) setzt die Komposition ein.</remarks>
 unit Atlas.IDE.Editor.InlayHints.Contract;
 
@@ -76,7 +75,7 @@ type
   /// <summary>Ist die Art AKind am Text AText (Codezeile bzw. Beschriftung) in .atlas ausgeblendet (#628)?</summary>
   TAtlasInlayHiddenFunc = reference to function(AKind: TAtlasInlayKind; const AText: string): Boolean;
 
-  /// <summary>Texte der Marken in der Sprache der IDE.</summary>
+  /// <summary>Texte der Marken in der Sprache der IDE; füllt Atlas.IDE.Editor.InlayHints.Hosting.Texts.</summary>
   TAtlasInlayTexts = record
     /// <summary>„braucht kein Self“ (#686).</summary>
     MethodWithoutSelf: string;
@@ -106,8 +105,8 @@ type
 
   /// <summary>Speicher der Marken je Datei und Textstand (TAtlasInlayHintStore).</summary>
   IAtlasInlayHintStore = interface
-    /// <summary>Vergisst alle Dateien und Marken.</summary>
     ['{91808FF4-06BF-434B-8350-83992940E6C1}']
+    /// <summary>Vergisst alle Dateien und Marken.</summary>
     procedure Clear;
     /// <summary>Aktueller Text AText der Datei AFileName; ein anderer Text verwirft ihre Marken.</summary>
     procedure SetText(const AFileName, AText: string);
@@ -133,7 +132,8 @@ type
     function IsSource(const AFileName: string): Boolean;
     /// <summary>Jetzt holen (Tipp-Pause vorbei, keine Wartezeit, Code zu sehen)?</summary>
     function FetchDue(AHasView, AChanged: Boolean; AQuietMs: UInt64; ARetryReached, ACodeInFront: Boolean): Boolean;
-    /// <summary>Sichtbare Zeilen (0-basiert, ALast exklusiv) zur obersten Zeile ATopRow (1-basiert).</summary>
+    /// <summary>Sichtbare Zeilen (0-basiert) zur obersten Zeile ATopRow (1-basiert); ALast ist eingeschlossen und
+    /// liegt eine Zeile unter dem Fenster.</summary>
     procedure VisibleLines(ATopRow, ARows: Integer; out AFirst, ALast: Integer);
     /// <summary>Nur eingeschaltete und nicht ausgeblendete Arten; True, wenn etwas bleibt.</summary>
     function KeepShown(var AHints: TAtlasInlayLine; AOn: TAtlasInlayKinds; AEndOn: Boolean;

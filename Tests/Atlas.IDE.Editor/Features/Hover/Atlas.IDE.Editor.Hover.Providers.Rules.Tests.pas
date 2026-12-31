@@ -47,12 +47,16 @@ type
     procedure TrackAndHideSteps;
     [Test]
     procedure ReportsUnseenHelpInsight;
+    /// <summary>Die Antwort des Servers wird zum Inhalt und danach freigegeben; nil gibt leeren Inhalt.</summary>
+    [Test]
+    procedure ReadsServerResponse;
   end;
 
 implementation
 
 uses
   System.Classes,
+  System.JSON,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
@@ -275,6 +279,19 @@ begin
   Assert.IsTrue(mRules.HelpInsightUnseen(True, True, False));
   Assert.IsFalse(mRules.HelpInsightUnseen(True, True, True), 'gesehen');
   Assert.IsFalse(mRules.HelpInsightUnseen(True, False, False), 'nie gezeigt');
+end;
+
+procedure TAtlasHoverRulesTests.ReadsServerResponse;
+var
+  mRules: IAtlasHoverRules;
+  mData: TAtlasHoverData;
+begin
+  mRules := TAtlasHoverRules.Create;
+  mData := mRules.ReadResponse(TJSONObject.ParseJSONValue(
+    '{"contents": "x", "atlas": {"declaration": "var Zahl: Integer", "unit": "Haupt"}}'));
+  Assert.AreEqual('var Zahl: Integer', mData.Declaration);
+  Assert.AreEqual('Haupt', mData.UnitName);
+  Assert.IsFalse(mRules.ReadResponse(nil).Found, 'ohne Antwort nichts');
 end;
 
 initialization

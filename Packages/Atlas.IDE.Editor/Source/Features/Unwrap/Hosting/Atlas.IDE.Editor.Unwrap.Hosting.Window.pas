@@ -1,8 +1,7 @@
 ﻿/// <summary>Umschließung entfernen, Fensterteil: kleine Liste an der Schreibmarke, das innerste Konstrukt
 /// zuerst.</summary>
 /// <remarks>
-/// Umschließung entfernen (#657), Fensterteil (nur VCL): kleine Liste an der
-/// Schreibmarke, das innerste Konstrukt zuerst.
+/// Aufbau (#657):
 ///   Umschließung entfernen
 ///   › try … finally … end – finally-Teil behalten   Zeile 12
 ///     try … finally … end – finally-Teil verwerfen  Zeile 12
@@ -66,8 +65,6 @@ type
     function MoveRow(ADelta: Integer): Boolean;
     /// <summary>Eintrag AIndex wählen und melden; nicht übernehmbare bleiben ohne Wirkung.</summary>
     procedure Select(AIndex: Integer);
-    /// <summary>Fläche des Links „Übernehmen“.</summary>
-    function AcceptRect: TRect;
     /// <summary>Gewählten Eintrag übernehmen (OnAccept); ohne Wahl nichts.</summary>
     procedure Accept;
     /// <summary>Gezeigte Einträge.</summary>
@@ -476,11 +473,6 @@ begin
   begin
     FOnSelect(FRow);
   end;
-end;
-
-function TAtlasUnwrapWindow.AcceptRect: TRect;
-begin
-  Result := FAcceptRect;
 end;
 
 procedure TAtlasUnwrapWindow.Accept;

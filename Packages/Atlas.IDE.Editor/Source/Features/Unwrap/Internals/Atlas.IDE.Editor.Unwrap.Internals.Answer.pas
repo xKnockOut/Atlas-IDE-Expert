@@ -20,8 +20,6 @@ uses
 
 type
   TAtlasUnwrap = class
-  public const
-    cCommand = cAtlasUnwrapCommand;
   public
     /// <summary>[uri, position, Einrückungsbreite]; AIndentWidth &lt;= 0 = Formatierstil des Servers.</summary>
     class function Arguments(const AUri: string; ALine, ACharacter, AIndentWidth: Integer): string; static;

@@ -189,7 +189,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.InlayHints.Hosting.Texts,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.CodeView;
 
@@ -499,13 +499,6 @@ begin
   SetBkMode(ADC, TRANSPARENT);
 end;
 
-/// <summary>Texte der Marken in der Sprache der IDE.</summary>
-function InlayTexts: TAtlasInlayTexts;
-begin
-  Result.MethodWithoutSelf := TAtlasStrings.Text(TAtlasTextId.InlayMethodWithoutSelf);
-  Result.DefineFormat := TAtlasStrings.Text(TAtlasTextId.InlayDefinesLabel);
-end;
-
 const
   /// <summary>Gezeichnetes Element jeder Art für .atlas (#628) und die Elementliste.</summary>
   cDrawnElement: array[TAtlasInlayKind] of TAtlasDrawnElement = (TAtlasDrawnElement.InlayHints,
@@ -599,7 +592,7 @@ begin
   end;
   try
     // Einstellungen erst, wenn die Zeile Marken hat: die meisten Zeilen haben keine.
-    if not FStore.StoredLine(Context.FileName, Context.LogicalLineNum - 1, InlayTexts, mHints) then
+    if not FStore.StoredLine(Context.FileName, Context.LogicalLineNum - 1, TAtlasInlayUiTexts.Marks, mHints) then
     begin
       Exit;
     end;

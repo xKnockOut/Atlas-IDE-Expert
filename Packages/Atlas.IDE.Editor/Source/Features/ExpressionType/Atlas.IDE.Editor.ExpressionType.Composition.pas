@@ -1,9 +1,7 @@
 ﻿/// <summary>Setzt die Befehle des Features „Typ des Ausdrucks“ aus dem Hosting zusammen und meldet es an und
 /// ab.</summary>
-/// <remarks>
-/// Setzt die Befehle des Features „Typ des Ausdrucks“ (#689) aus dem Hosting zusammen (TAtlasExpressionTypeActions);
-/// Install meldet das Hosting mit Sitzung und Meldungsansicht aus der Shell an, Uninstall meldet es ab. Die Befehle
-/// setzt die Shell.</remarks>
+/// <remarks>Install nimmt Sitzung und Meldungsansicht aus der Shell; die Shell setzt auch die Befehle (#689).
+/// </remarks>
 unit Atlas.IDE.Editor.ExpressionType.Composition;
 
 interface

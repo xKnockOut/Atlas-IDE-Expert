@@ -1,9 +1,7 @@
 ﻿/// <summary>Vertrag von „Umschließung entfernen“: Einträge der Antwort, Stücke der Vorschau und Rechnungen.</summary>
 /// <remarks>
-/// Vertrag von „Umschließung entfernen“ (#657): Einträge der Antwort, Stücke der Vorschau und die Rechnungen, die
-/// der Editorteil (Atlas.IDE.Editor.Unwrap.Hosting.Command, .Hosting.Window) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Unwrap.Internals.Answer; Atlas.IDE.Editor.Unwrap.Providers.Answer stellt das als
-/// IAtlasUnwrapAnswers bereit.
+/// Gerechnet wird in Atlas.IDE.Editor.Unwrap.Internals.Answer; Atlas.IDE.Editor.Unwrap.Providers.Answer stellt das als
+/// IAtlasUnwrapAnswers dem Editorteil (Atlas.IDE.Editor.Unwrap.Hosting.Command, .Hosting.Window) bereit (#657).
 /// </remarks>
 unit Atlas.IDE.Editor.Unwrap.Contract;
 

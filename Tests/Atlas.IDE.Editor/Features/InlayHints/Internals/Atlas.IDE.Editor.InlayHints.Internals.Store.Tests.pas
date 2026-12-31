@@ -203,19 +203,18 @@ begin
   try
     mStore.SetText('A.pas', mText);
     mStore.Put('A.pas', mText, 0, 4, mEnds);
-    Assert.IsTrue(mStore.EndLabelOn('A.pas', 1, mAnchor, mCaption));
+    Assert.IsTrue(mStore.EndLabelOn('A.pas', 1, mAnchor, mCaption, mHint));
     Assert.AreEqual('TKunde.Speichern', mAnchor);
     Assert.AreEqual('// TKunde.Speichern', mCaption);
-    Assert.IsTrue(mStore.EndLabelOn('A.pas', 1, mAnchor, mCaption, mHint), 'mit Blockanfang (#620)');
-    Assert.IsTrue(mHint.HasBlock);
+    Assert.IsTrue(mHint.HasBlock, 'mit Blockanfang (#620)');
     Assert.AreEqual(0, mHint.BlockLine);
     Assert.AreEqual(2, mHint.BlockCharacter);
     Assert.AreEqual(0, Integer(Length(mStore.OnLine('A.pas', 1))), 'keine Parameternamen');
-    Assert.IsFalse(mStore.EndLabelOn('A.pas', 2, mAnchor, mCaption), 'Kommentar steht schon dahinter');
-    Assert.IsTrue(mStore.EndLabelOn('A.pas', 3, mAnchor, mCaption));
+    Assert.IsFalse(mStore.EndLabelOn('A.pas', 2, mAnchor, mCaption, mHint), 'Kommentar steht schon dahinter');
+    Assert.IsTrue(mStore.EndLabelOn('A.pas', 3, mAnchor, mCaption, mHint));
     Assert.AreEqual(Integer(Length('// ') + TAtlasInlayHintStore.cMaxEndLabelLength), Integer(Length(mCaption)));
     Assert.IsTrue(mCaption.EndsWith('…'));
-    Assert.IsFalse(mStore.EndLabelOn('A.pas', 4, mAnchor, mCaption), 'ohne Text');
+    Assert.IsFalse(mStore.EndLabelOn('A.pas', 4, mAnchor, mCaption, mHint), 'ohne Text');
     Assert.IsFalse(TAtlasInlayHintStore.HasCommentAfter('end; // ''x''', 10));
     Assert.IsFalse(TAtlasInlayHintStore.HasCommentAfter('S := ''//''; ', 4));
     Assert.IsTrue(TAtlasInlayHintStore.HasCommentAfter('end; { Ende }', 4));

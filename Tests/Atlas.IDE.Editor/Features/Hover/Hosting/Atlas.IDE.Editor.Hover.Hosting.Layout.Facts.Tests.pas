@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests;
 
 // Tests der Zusatzabschnitte im Hover-Satz: Typargumente (#2566), Wirkungen (#3928), verdrahtete Handler (#2592) und
-// „Kann auslösen“ (#2598), jeweils aus der Antwort des Servers (TAtlasHoverData.FromHover) gelesen und mit den Messwerten aus
-// Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport gesetzt.
+// „Kann auslösen“ (#2598), jeweils aus der Antwort des Servers (TAtlasHoverResponse.FromHover) gelesen und mit den
+// Messwerten aus Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport gesetzt.
 
 interface
 
@@ -52,6 +52,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
+  Atlas.IDE.Editor.Hover.Internals.Response,
   Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.IDE.Editor.Hover.Hosting.Layout,
   Atlas.IDE.Editor.Hover.Hosting.View,
@@ -80,7 +81,7 @@ var
 begin
   mJson := TJSONObject.ParseJSONValue('{"contents":"x","atlas":{"declaration":"procedure X"' + AFields + '}}');
   try
-    Result := TAtlasHoverData.FromHover(mJson);
+    Result := TAtlasHoverResponse.FromHover(mJson);
   finally
     mJson.Free;
   end;

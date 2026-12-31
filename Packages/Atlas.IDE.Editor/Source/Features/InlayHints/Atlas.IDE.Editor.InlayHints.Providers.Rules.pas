@@ -1,8 +1,8 @@
 ﻿/// <summary>Umsetzung des Vertrags der Inlay-Hints über die Logik ohne Fenster.</summary>
 /// <remarks>
-/// Umsetzung des Vertrags der Inlay-Hints (#3093): reicht an die Logik ohne Fenster weiter (TAtlasInlayPlan,
-/// TAtlasInlayPillHits, TAtlasInlayHintStore). Die Komposition des Moduls legt TAtlasInlayRules an und gibt sie dem
-/// Zeichner im Editor; Speicher und Klickflächen entstehen über NewStore und NewHits.</remarks>
+/// Reicht an TAtlasInlayPlan, TAtlasInlayPillHits und TAtlasInlayHintStore weiter. Die Komposition des Moduls legt
+/// TAtlasInlayRules an und gibt sie dem Zeichner im Editor; Speicher und Klickflächen entstehen über NewStore
+/// und NewHits.</remarks>
 unit Atlas.IDE.Editor.InlayHints.Providers.Rules;
 
 interface

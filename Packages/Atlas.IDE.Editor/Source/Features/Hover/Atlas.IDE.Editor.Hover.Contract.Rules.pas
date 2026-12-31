@@ -10,6 +10,7 @@ interface
 
 uses
   System.Classes,
+  System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue;
 
@@ -31,6 +32,25 @@ type
   /// (#2574), ReportFalseAlarm: Minimalfall des Befunds im Dialog zeigen (#2604).</summary>
   TAtlasHoverProblemAction = (RemoveUses, RemoveAllUses, MoveUses, Fix, SuppressLine, Configure, Related, ShowGraph,
     Explain, DocWiki, Example, Compare, ShowPath, ReportFalseAlarm);
+
+  /// <summary>Kennungen der Aktionen unter einem Problem, wie sie IAtlasHoverRules.ProblemActionTag liefert und die
+  /// Komposition auswertet; uses.*, rule.fix und rule.suppressLine heißen wie die Code-Aktionen des Servers.</summary>
+  TAtlasHoverActionTags = record
+  public const
+    cRemoveUses = 'uses.remove';
+    cRemoveAllUses = 'uses.removeAll';
+    cMoveUses = 'uses.move';
+    cFix = 'rule.fix';
+    cSuppressLine = 'rule.suppressLine';
+    cConfigure = 'rule.configure';
+    /// <summary>Davor; dahinter folgt die Stelle in Problem.Related (#896).</summary>
+    cRelated = 'related:';
+    cShowGraph = 'cycle.showGraph';
+    cExplain = 'problem.explain';
+    cCompare = 'test.compare';
+    cShowPath = 'path.show';
+    cReportFalseAlarm = 'rule.reportFalseAlarm';
+  end;
 
   /// <summary>Woher Strg+C im Tooltip den Text nimmt.</summary>
   TAtlasHoverCopySource = (
@@ -95,8 +115,8 @@ type
 
   /// <summary>Verlauf im Tooltip (#588, TAtlasHoverHistory).</summary>
   IAtlasHoverHistory = interface
-    /// <summary>Lesezugriff für Current.</summary>
     ['{CF2B8B1A-CC70-47D3-92B9-7EE49CC56C9F}']
+    /// <summary>Lesezugriff für Current.</summary>
     function GetCurrent: TAtlasHoverData;
     /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
@@ -134,11 +154,28 @@ type
     property Stamp: Integer read GetStamp;
   end;
 
-  /// <summary>Entscheidungen des Tooltips ohne Fenster: Wort und Schlüssel unter der Maus, Inhalt, Aktionen,
-  /// Tasten und Zeitgeber (TAtlasHoverPlan, TAtlasHoverKeys) sowie das Ausblenden von Help Insight
-  /// (TAtlasIdeHelpInsight).</summary>
-  IAtlasHoverRules = interface
+  /// <summary>Entscheidungen zum Ausblenden von Help Insight (TAtlasIdeHelpInsight).</summary>
+  IAtlasHelpInsightRules = interface
+    ['{95486C14-D3BC-4F2E-823E-E6C4CCEF3209}']
+    /// <summary>Fensterklasse von Help Insight der IDE.</summary>
+    function HelpInsightClass: string;
+    /// <summary>Ist AWindowClass das Help-Insight-Fenster?</summary>
+    function IsHelpInsightWindow(const AWindowClass: string): Boolean;
+    /// <summary>Help Insight ausblenden?</summary>
+    function HidesHelpInsight(const AWindowClass: string; AOwnTooltip, AHandlesFile: Boolean): Boolean;
+    /// <summary>Datei, nach der entschieden wird: unter der Maus, sonst der oberste Editor.</summary>
+    function HelpInsightFile(const AMouseFile, ATopFile: string): string;
+    /// <summary>Melden, dass Help Insight in einer Sitzung mit Atlas-Tooltip nie erschien?</summary>
+    function HelpInsightUnseen(AHooked, AHovered, ASeen: Boolean): Boolean;
+  end;
+
+  /// <summary>Entscheidungen des Tooltips ohne Fenster: Antwort des Servers, Wort und Schlüssel unter der Maus,
+  /// Inhalt, Aktionen, Tasten und Zeitgeber (TAtlasHoverPlan, TAtlasHoverKeys).</summary>
+  IAtlasHoverRules = interface(IAtlasHelpInsightRules)
     ['{93E059CC-2B54-4F51-B475-EB9D205B9CA8}']
+    /// <summary>Inhalt aus der Hover-Antwort AResponse (TLspSession.HoverResponseAt), die danach freigegeben ist;
+    /// leer mit nil. Auch aus Hintergrund-Threads.</summary>
+    function ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
     /// <summary>Bezeichner an AIndex (0-basiert) in AText: Anfang und Ende (exklusiv).</summary>
     function WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
     /// <summary>Schlüssel des Bezeichners ab AStart in Zeile ALine (1-basiert).</summary>
@@ -178,16 +215,6 @@ type
     function HideStep(AShown, APinned, AMouseOverTip, AAppActive: Boolean): TAtlasHoverHideStep;
     /// <summary>Neuer, leerer Verlauf.</summary>
     function NewHistory: IAtlasHoverHistory;
-    /// <summary>Fensterklasse von Help Insight der IDE.</summary>
-    function HelpInsightClass: string;
-    /// <summary>Ist AWindowClass das Help-Insight-Fenster?</summary>
-    function IsHelpInsightWindow(const AWindowClass: string): Boolean;
-    /// <summary>Help Insight ausblenden?</summary>
-    function HidesHelpInsight(const AWindowClass: string; AOwnTooltip, AHandlesFile: Boolean): Boolean;
-    /// <summary>Datei, nach der entschieden wird: unter der Maus, sonst der oberste Editor.</summary>
-    function HelpInsightFile(const AMouseFile, ATopFile: string): string;
-    /// <summary>Melden, dass Help Insight in einer Sitzung mit Atlas-Tooltip nie erschien?</summary>
-    function HelpInsightUnseen(AHooked, AHovered, ASeen: Boolean): Boolean;
   end;
 
 implementation

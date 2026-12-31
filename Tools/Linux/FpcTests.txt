@@ -242,6 +242,7 @@ Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
 Atlas.IDE.Editor.Core.FormatLog.Tests
 Atlas.IDE.Editor.Hover.Internals.Declaration.Tests
+Atlas.IDE.Editor.Hover.Internals.Response.Tests
 Atlas.IDE.Editor.Hover.Hosting.Items.Tests
 Atlas.IDE.Editor.Hover.Tests
 Atlas.IDE.Editor.MultiCursor.Hosting.Settings.Tests
@@ -2738,6 +2739,7 @@ Atlas.IDE.Tests.Testing.Internals.Phases.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Plan.Tests
+Atlas.IDE.Editor.InlayHints.Hosting.Texts.Tests
 Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
 Atlas.Plugin.Editor.BufferText.Tests

@@ -1,7 +1,6 @@
 ﻿/// <summary>Tooltip zum Typ des markierten Ausdrucks unter der Schreibmarke, mit anklickbaren Zeilen.</summary>
 /// <remarks>
-/// Typ des markierten Ausdrucks (#689), Fensterteil (nur VCL): kleiner Tooltip
-/// unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Internals.Answer.
+/// Zeilen aus IAtlasExpressionTypeAnswers.Rows (#689):
 ///   Price * Count + Shipping                     (Editorschrift, gedämpft)
 ///   TPreis = Currency                            (Editorschrift, fett, Akzent)
 ///   = 48 · $30 · %0011_0000                      (je Schreibweise anklickbar: kopieren; #2561)
@@ -27,6 +26,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.Vcl.Popup.Window;
 
@@ -55,14 +55,15 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Texte des Tooltips aus Atlas.IDE.Editor.Shell.Texts; AKey ist das Kürzel als Text ('' = keine Zeile zum
-    /// Erweitern).</summary>
+    /// <summary>Texte des Tooltips aus Atlas.IDE.Editor.ExpressionType.Hosting.Texts; AKey ist das Kürzel als Text
+    /// ('' = keine Zeile zum Erweitern).</summary>
     class function Texts(const AKey: string): TAtlasExpressionTypeTexts; static;
     /// <summary>Zeigt ARows unter APoint (Bildschirm).</summary>
     procedure ShowFor(const ARows: TArray<TAtlasExpressionTypeRow>; const APoint: TPoint);
     /// <summary>Blendet den Tooltip aus.</summary>
     procedure Dismiss;
-    /// <summary>Fläche der anklickbaren Typzeile; leer ohne.</summary>
+    /// <summary>Fläche der anklickbaren Typzeile; leer ohne (für Tests).</summary>
+    [TestSeam]
     function LinkRect: TRect;
     /// <summary>Index der anklickbaren Zeile unter APoint (Sprung oder Aktion); -1 ohne.</summary>
     function ClickableAt(const APoint: TPoint): Integer;

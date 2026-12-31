@@ -35,8 +35,8 @@ type
     /// Fehler vorbei und der Code zu sehen (nicht Designer oder Willkommensseite).</summary>
     class function FetchDue(AHasView, AChanged: Boolean; AQuietMs: UInt64; ARetryReached, ACodeInFront: Boolean):
       Boolean; static;
-    /// <summary>Sichtbare Zeilen (0-basiert, ALast exklusiv wie im Speicher) zur obersten Zeile ATopRow
-    /// (1-basiert) und ARows Zeilen.</summary>
+    /// <summary>Sichtbare Zeilen (0-basiert) zur obersten Zeile ATopRow (1-basiert) und ARows Zeilen; ALast
+    /// ist eingeschlossen und liegt eine Zeile unter dem Fenster.</summary>
     class procedure VisibleLines(ATopRow, ARows: Integer; out AFirst, ALast: Integer); static;
     /// <summary>Marken der Zeile ALine aus dem Speicher, ohne Einstellungen; False, wenn es keine gibt.</summary>
     class function StoredLine(AStore: TAtlasInlayHintStore; const AFileName: string; ALine: Integer;
