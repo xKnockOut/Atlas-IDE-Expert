@@ -1,4 +1,4 @@
-﻿unit Lsp.MeaningSearch.Tests;
+﻿unit Lsp.Adapters.MeaningSearch.Tests;
 
 // Tests des Befehls atlas.server.searchMeaning (#2294): Argumente, Antwort mit Grund und absoluter Stelle, eigene
 // Synonyme je Datei, Frage ohne Inhalt, Dienst erst bei der ersten Frage.
@@ -9,7 +9,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Lsp.MeaningSearch;
+  Lsp.Adapters.MeaningSearch;
 
 type
   [TestFixture]

@@ -40,7 +40,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Uris,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.RuntimeReport,
   Atlas.Common.Logging.Providers.Logger,
   Shell.Composition.RuntimeReport;

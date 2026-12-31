@@ -1,4 +1,4 @@
-﻿unit Lsp.LoadedLibraries.Tests;
+﻿unit Lsp.Adapters.LoadedLibraries.Tests;
 
 // Tests des Befehls atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt
 // (external mit Textliteral, LoadLibrary mit Textliteral, bekannte FireDAC-Treiber-Units), ohne Systembibliotheken
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.LoadedLibraries;
+  Lsp.Adapters.LoadedLibraries;
 
 type
   [TestFixture]

@@ -1,8 +1,8 @@
-﻿/// <summary>Contract des Framework-Features JsonRpc: Transport, Handler-Typen, Fehlercodes und Exceptions von JSON-RPC
-/// 2.0.</summary>
+﻿/// <summary>Contract des Framework-Features JsonRpc: Transport, Handler-Typen, Anmeldung von Features, Fehlercodes und
+/// Exceptions von JSON-RPC 2.0.</summary>
 /// <remarks>
-/// Contract des Framework-Features JsonRpc: Transport-Schnittstelle, Handler-Typen,
-/// Fehlercodes und Exceptions von JSON-RPC 2.0.</remarks>
+/// Ein Feature mit eigenen Methoden setzt IJsonRpcFeature in seiner Rolle Adapters um und meldet sie über
+/// IJsonRpcRegistrar an; den Verteiler dahinter kennt nur die Komposition.</remarks>
 unit Atlas.Common.JsonRpc.Contract;
 
 interface
@@ -125,6 +125,39 @@ type
   /// </summary>
   TJsonRpcConcurrentRequestHandler = reference to function(const AParams: TJSONValue;
     const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+
+  /// <summary>Gilt die Bedingung, läuft ein normaler Handler nebenläufig (#874). Läuft in der
+  /// Nachrichtenschleife; eine Ausnahme zählt als False.</summary>
+  TJsonRpcConcurrentWhen = reference to function(const AParams: TJSONValue): Boolean;
+
+  /// <summary>Nimmt Handler nach Methodennamen entgegen. Ein vorhandener Handler derselben Methode wird
+  /// ersetzt.</summary>
+  /// <remarks>Gilt nur während IJsonRpcFeature.Attach: Das Objekt dahinter zählt keine Referenzen, ein Feature
+  /// behält es nicht.</remarks>
+  IJsonRpcRegistrar = interface
+    ['{6E1D9B34-0F52-4C7A-8B1E-D4A35C90E728}']
+    /// <summary>Handler einer Anfrage; er läuft in der Reihenfolge der Nachrichten.</summary>
+    procedure RegisterRequest(const AMethod: string; const AHandler: TJsonRpcRequestHandler);
+    /// <summary>Wie RegisterRequest; gilt AConcurrentWhen für die Parameter einer Anfrage, läuft sie nebenläufig
+    /// (#874).</summary>
+    procedure RegisterConditionalRequest(const AMethod: string; const AHandler: TJsonRpcRequestHandler;
+      const AConcurrentWhen: TJsonRpcConcurrentWhen);
+    /// <summary>Handler einer Anfrage, die nebenläufig in einem Worker-Thread laufen darf.</summary>
+    procedure RegisterConcurrentRequest(const AMethod: string; const AHandler: TJsonRpcConcurrentRequestHandler);
+    /// <summary>Wie RegisterConcurrentRequest für einen Handler, der das Abbruchsignal nicht braucht.</summary>
+    procedure RegisterConcurrentPlain(const AMethod: string; const AHandler: TJsonRpcRequestHandler);
+    /// <summary>Handler einer Benachrichtigung.</summary>
+    procedure RegisterNotification(const AMethod: string; const AHandler: TJsonRpcNotificationHandler);
+  end;
+
+  /// <summary>Protokollseite eines Features: beantwortet eigene JSON-RPC-Methoden.</summary>
+  /// <remarks>Die Handler verweisen auf das Feature, ohne es zu halten: Die Komposition hält es, bis der Verteiler
+  /// keine Nachricht mehr bekommt.</remarks>
+  IJsonRpcFeature = interface
+    ['{A27C4F08-5B9D-4E13-9C66-1F80D3E7B54A}']
+    /// <summary>Meldet die Methoden des Features bei ARegistrar an.</summary>
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
+  end;
 
   /// <summary>Führt eine Arbeit in einem anderen Thread aus, z. B. über einen Thread-Pool.</summary>
   TJsonRpcScheduler = reference to procedure(const AWork: TProc);

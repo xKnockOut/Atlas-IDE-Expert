@@ -9,7 +9,7 @@
 /// Der begin/end-Rumpf einer Routine oder anonymen Methode zählt nicht, den
 /// faltet die IDE selbst. Nur Blöcke über mehrere Zeilen. Positionen 0-basiert
 /// in UTF-16-Einheiten wie im LSP.</remarks>
-unit Lsp.BlockFolds;
+unit Lsp.Adapters.BlockFolds;
 
 interface
 
@@ -17,7 +17,6 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
@@ -33,7 +32,7 @@ type
     Caption: string;
   end;
 
-  TLspBlockFolds = class
+  TLspBlockFolds = class(TInterfacedObject, IJsonRpcFeature)
   public const
     cMethod = 'atlas/blockFolds';
     /// <summary>Längste Kopfzeile; länger wird mit … gekürzt.</summary>
@@ -47,7 +46,7 @@ type
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Blöcke des Baums, nach öffnender Stelle sortiert.</summary>
     class function Collect(ATree: TSyntaxTree): TArray<TBlockFold>; static;
     /// <summary>Antwort {"blocks": [...]}; der Aufrufer übernimmt das Objekt.</summary>
@@ -269,10 +268,10 @@ begin
   FStore := AStore;
 end;
 
-procedure TLspBlockFolds.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TLspBlockFolds.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
   // Nebenläufig: Parsen großer Dateien blockiert die Nachrichtenschleife nicht.
-  ADispatcher.RegisterConcurrentRequest(cMethod, HandleBlockFolds);
+  ARegistrar.RegisterConcurrentRequest(cMethod, HandleBlockFolds);
 end;
 
 function TLspBlockFolds.HandleBlockFolds(const AParams: TJSONValue;
@@ -358,6 +357,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.BlockFolds', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.BlockFolds', cTexts);
 
 end.

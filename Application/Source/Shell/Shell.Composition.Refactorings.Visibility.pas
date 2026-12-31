@@ -10,7 +10,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.Refactorings.Services;
 
 type

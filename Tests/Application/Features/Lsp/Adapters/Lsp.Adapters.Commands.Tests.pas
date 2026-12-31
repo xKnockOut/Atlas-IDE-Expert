@@ -1,4 +1,4 @@
-﻿unit Lsp.Commands.Tests;
+﻿unit Lsp.Adapters.Commands.Tests;
 
 // Befehle über workspace/executeCommand: Handler mit Abbruchsignal bekommen das
 // Token der Anfrage, ohne ausdrückliches Token das der laufenden Anfrage
@@ -27,6 +27,13 @@ type
     /// gelöschte Dateien zählen, neue und saubere nicht.</summary>
     [Test]
     procedure RefusesEditsOfConflictedFiles;
+    /// <summary>Ein Feature meldet seine Befehle über IServerCommandRegistrar an; die Interface-Referenz gibt die
+    /// Tabelle nicht frei.</summary>
+    [Test]
+    procedure FeatureRegistersThroughRegistrar;
+    /// <summary>Attach meldet workspace/executeCommand an; der Verteiler führt den Befehl aus.</summary>
+    [Test]
+    procedure DispatcherRunsCommand;
   end;
 
 implementation
@@ -37,8 +44,10 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.JsonRpc.CurrentRequest,
-  Lsp.Commands;
+  Atlas.Common.JsonRpc.Dispatcher,
+  Lsp.Adapters.Commands;
 
 type
   /// <summary>Abbruchsignal, das nur zum Vergleich dient.</summary>
@@ -47,6 +56,27 @@ type
     function IsCancellationRequested: Boolean;
     procedure ThrowIfCancellationRequested;
   end;
+
+  /// <summary>Feature mit einem Befehl in der Reihenfolge und einem nebenläufigen.</summary>
+  TProbeFeature = class(TInterfacedObject, IServerCommandFeature)
+  private
+    function Answer(const AArguments: TJSONArray): TJSONValue;
+  public
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+  end;
+
+{ TProbeFeature }
+
+procedure TProbeFeature.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.Register('atlas.ordered', Answer);
+  ARegistrar.RegisterConcurrent('atlas.concurrent', Answer);
+end;
+
+function TProbeFeature.Answer(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := TJSONString.Create('ok');
+end;
 
 { TProbeToken }
 
@@ -60,7 +90,7 @@ begin
 end;
 
 /// <summary>Handler, der das erhaltene Token in AReceived ablegt.</summary>
-function Recorder(var AReceived: IJsonRpcCancellationToken): TLspCancellableCommandHandler;
+function Recorder(var AReceived: IJsonRpcCancellationToken): TServerCancellableCommandHandler;
 var
   mReceived: ^IJsonRpcCancellationToken;
 begin
@@ -269,6 +299,60 @@ begin
   Assert.AreEqual('', RefusalOf('{"edit":' + cClean + '}'));
   Assert.AreEqual('', RefusalOf('{"edit":null,"changes":[{"file":"Konflikt.pas"}]}'));
   Assert.AreEqual('', RefusalOf('null'));
+end;
+
+procedure TLspCommandsTests.FeatureRegistersThroughRegistrar;
+var
+  mCommands: TLspCommands;
+  mFeature: IServerCommandFeature;
+  mReply: TJSONValue;
+begin
+  mFeature := TProbeFeature.Create;
+  mCommands := TLspCommands.Create;
+  try
+    mFeature.RegisterCommands(mCommands);
+    Assert.IsFalse(mCommands.IsConcurrentCommand('atlas.ordered'));
+    Assert.IsTrue(mCommands.IsConcurrentCommand('atlas.concurrent'));
+    mReply := mCommands.Execute('atlas.ordered', nil);
+    try
+      Assert.AreEqual('ok', mReply.Value);
+    finally
+      mReply.Free;
+    end;
+  finally
+    mCommands.Free;
+  end;
+end;
+
+procedure TLspCommandsTests.DispatcherRunsCommand;
+var
+  mCommands: TLspCommands;
+  mDispatcher: TJsonRpcDispatcher;
+  mFeature: IServerCommandFeature;
+  mMessage, mResponse: TJSONObject;
+begin
+  mFeature := TProbeFeature.Create;
+  mCommands := TLspCommands.Create;
+  mDispatcher := TJsonRpcDispatcher.Create;
+  try
+    mFeature.RegisterCommands(mCommands);
+    mCommands.Attach(mDispatcher);
+    mMessage := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","id":1,"method":"workspace/executeCommand",' +
+      '"params":{"command":"atlas.ordered"}}') as TJSONObject;
+    try
+      mResponse := mDispatcher.DispatchMessage(mMessage);
+      try
+        Assert.AreEqual('ok', mResponse.GetValue<string>('result'));
+      finally
+        mResponse.Free;
+      end;
+    finally
+      mMessage.Free;
+    end;
+  finally
+    mDispatcher.Free;
+    mCommands.Free;
+  end;
 end;
 
 initialization

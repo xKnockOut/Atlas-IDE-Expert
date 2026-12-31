@@ -38,7 +38,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.ExeSize,
   Shell.Composition.ExeSize;
 

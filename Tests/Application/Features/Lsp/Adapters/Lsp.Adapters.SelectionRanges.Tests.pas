@@ -1,4 +1,4 @@
-﻿unit Lsp.SelectionRanges.Tests;
+﻿unit Lsp.Adapters.SelectionRanges.Tests;
 
 interface
 
@@ -34,7 +34,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.SelectionRanges;
+  Lsp.Adapters.SelectionRanges;
 
 const
   cCode: array[0..11] of string = (

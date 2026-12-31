@@ -8,7 +8,7 @@ unit Shell.Composition.RuntimeReport;
 interface
 
 uses
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.RuntimeReport,
   Atlas.Common.Compiler.Results,
   Shell.Composition.LeakSetup;

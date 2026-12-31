@@ -11,7 +11,7 @@
 /// WorkspaceEdit (das Ergebnis selbst oder sein Feld "edit") und enthält eine betroffene Datei noch Konfliktmarken,
 /// lehnt Execute ihn mit dem Grund ab. So warten alle Umbauten mit Befehl an einer Stelle, statt dass jeder daran
 /// denken muss.</remarks>
-unit Lsp.Commands;
+unit Lsp.Adapters.Commands;
 
 interface
 
@@ -21,21 +21,15 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.Dispatcher;
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
-  /// <summary>Führt einen Befehl aus; AArguments darf nil sein. Ergebnis geht an den Aufrufer.</summary>
-  TLspCommandHandler = reference to function(const AArguments: TJSONArray): TJSONValue;
-  /// <summary>Wie TLspCommandHandler, mit dem Abbruchsignal der Anfrage (nil ohne Anfrage). Der Handler prüft es
-  /// regelmäßig und löst über ThrowIfCancellationRequested RequestCancelled aus.</summary>
-  TLspCancellableCommandHandler = reference to function(const AArguments: TJSONArray;
-    const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-
-  TLspCommands = class
+  /// <summary>Befehlstabelle. Wer sie anlegt, gibt sie frei; Interface-Referenzen zählen nicht.</summary>
+  TLspCommands = class(TNoRefCountObject, IJsonRpcFeature, IServerCommandRegistrar)
   public const
     cMethod = 'workspace/executeCommand';
   private
-    FHandlers: TDictionary<string, TLspCancellableCommandHandler>;
+    FHandlers: TDictionary<string, TServerCancellableCommandHandler>;
     FNames: TList<string>;
     FConcurrent: TDictionary<string, Boolean>;
     FReadText: TDocumentReadText;
@@ -51,20 +45,20 @@ type
     destructor Destroy; override;
     /// <summary>Meldet ACommand mit einem Handler ohne Abbruchsignal an, nicht nebenläufig; ein schon gemeldeter Name
     /// bekommt den neuen Handler.</summary>
-    procedure Register(const ACommand: string; const AHandler: TLspCommandHandler);
-    /// <summary>Wie Register für einen threadsicheren Befehl, der nur liest; er läuft nebenläufig (#874).</summary>
-    procedure RegisterConcurrent(const ACommand: string; const AHandler: TLspCommandHandler);
-    /// <summary>Wie Register; der Handler bekommt das Abbruchsignal der Anfrage.</summary>
-    procedure RegisterCancellable(const ACommand: string; const AHandler: TLspCancellableCommandHandler);
-    /// <summary>Wie RegisterConcurrent; der Handler bekommt das Abbruchsignal der Anfrage.</summary>
-    procedure RegisterConcurrentCancellable(const ACommand: string; const AHandler: TLspCancellableCommandHandler);
+    procedure Register(const ACommand: string; const AHandler: TServerCommandHandler);
+    /// <inheritdoc/>
+    procedure RegisterConcurrent(const ACommand: string; const AHandler: TServerCommandHandler);
+    /// <inheritdoc/>
+    procedure RegisterCancellable(const ACommand: string; const AHandler: TServerCancellableCommandHandler);
+    /// <inheritdoc/>
+    procedure RegisterConcurrentCancellable(const ACommand: string; const AHandler: TServerCancellableCommandHandler);
     /// <summary>Läuft AParams (Parameter von executeCommand) nebenläufig? False bei unbekanntem Befehl.</summary>
     function IsConcurrent(const AParams: TJSONValue): Boolean;
     /// <summary>Ist ACommand mit RegisterConcurrent angemeldet?</summary>
     function IsConcurrentCommand(const ACommand: string): Boolean;
     /// <summary>Registriert workspace/executeCommand; danach ändern sich die nebenläufigen Befehle nicht
     /// mehr.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>executeCommandProvider mit allen Befehlen. Der Aufrufer übernimmt das Objekt.</summary>
     function Capability: TJSONObject;
     /// <summary>Führt ACommand mit dem Abbruchsignal der laufenden Anfrage aus (TJsonRpcCurrentRequest, nil ohne);
@@ -104,7 +98,7 @@ const
 constructor TLspCommands.Create;
 begin
   inherited Create;
-  FHandlers := TDictionary<string, TLspCancellableCommandHandler>.Create;
+  FHandlers := TDictionary<string, TServerCancellableCommandHandler>.Create;
   FNames := TList<string>.Create;
   FConcurrent := TDictionary<string, Boolean>.Create;
 end;
@@ -119,9 +113,9 @@ end;
 
 /// <summary>AHandler in der Form eines Handlers mit Abbruchsignal; das Signal fragen dann nur tiefe Aufrufe über
 /// TJsonRpcCurrentRequest.</summary>
-function Cancellable(const AHandler: TLspCommandHandler): TLspCancellableCommandHandler;
+function Cancellable(const AHandler: TServerCommandHandler): TServerCancellableCommandHandler;
 var
-  mHandler: TLspCommandHandler;
+  mHandler: TServerCommandHandler;
 begin
   mHandler := AHandler;
   Result :=
@@ -152,17 +146,17 @@ begin
   end;
 end;
 
-procedure TLspCommands.Register(const ACommand: string; const AHandler: TLspCommandHandler);
+procedure TLspCommands.Register(const ACommand: string; const AHandler: TServerCommandHandler);
 begin
   RegisterCancellable(ACommand, Cancellable(AHandler));
 end;
 
-procedure TLspCommands.RegisterConcurrent(const ACommand: string; const AHandler: TLspCommandHandler);
+procedure TLspCommands.RegisterConcurrent(const ACommand: string; const AHandler: TServerCommandHandler);
 begin
   RegisterConcurrentCancellable(ACommand, Cancellable(AHandler));
 end;
 
-procedure TLspCommands.RegisterCancellable(const ACommand: string; const AHandler: TLspCancellableCommandHandler);
+procedure TLspCommands.RegisterCancellable(const ACommand: string; const AHandler: TServerCancellableCommandHandler);
 begin
   if not FHandlers.ContainsKey(ACommand) then
   begin
@@ -173,7 +167,7 @@ begin
 end;
 
 procedure TLspCommands.RegisterConcurrentCancellable(const ACommand: string;
-  const AHandler: TLspCancellableCommandHandler);
+  const AHandler: TServerCancellableCommandHandler);
 begin
   RegisterCancellable(ACommand, AHandler);
   FConcurrent.AddOrSetValue(ACommand, True);
@@ -192,10 +186,10 @@ begin
   Result := FConcurrent.ContainsKey(ACommand);
 end;
 
-procedure TLspCommands.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TLspCommands.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
   // Nach Attach ändert sich FConcurrent nicht mehr; IsConcurrent liest nur.
-  ADispatcher.RegisterConditionalRequest(cMethod, HandleExecute, IsConcurrent);
+  ARegistrar.RegisterConditionalRequest(cMethod, HandleExecute, IsConcurrent);
 end;
 
 function TLspCommands.Capability: TJSONObject;
@@ -242,7 +236,7 @@ end;
 function TLspCommands.Execute(const ACommand: string; const AArguments: TJSONArray;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
-  mHandler: TLspCancellableCommandHandler;
+  mHandler: TServerCancellableCommandHandler;
 begin
   if not FHandlers.TryGetValue(ACommand, mHandler) then
   begin
@@ -262,6 +256,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.Commands', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.Commands', cTexts);
 
 end.

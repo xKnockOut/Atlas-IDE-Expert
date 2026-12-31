@@ -15,7 +15,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Testing.Branches,
-  Lsp.Commands;
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   TLspBranches = class
@@ -23,7 +23,7 @@ type
     cCommand = 'atlas.server.branches';
   public
     /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText); static;
+    class procedure Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText); static;
     /// <summary>Antwort für APoints der Unit AUri; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AUri: string; const APoints: TArray<TBranchPoint>): TJSONObject; static;
     /// <summary>Befehl mit dem Text des Dokuments AArguments[0].</summary>
@@ -57,7 +57,7 @@ const
 
 { TLspBranches }
 
-class procedure TLspBranches.Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText);
+class procedure TLspBranches.Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText);
 begin
   TLspTestCases.AttachReading(ACommands, cCommand, Execute, AReadText);
 end;

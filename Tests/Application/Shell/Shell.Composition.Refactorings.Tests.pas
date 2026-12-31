@@ -10,7 +10,7 @@ uses
   System.JSON,
   DUnitX.TestFramework,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,
   Atlas.Common.Semantics.Contract;

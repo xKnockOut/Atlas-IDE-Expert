@@ -21,7 +21,7 @@ uses
   Core.ChangesCheck,
   Core.ChangesCheck.Run,
   Lsp.ChangesCheck,
-  Lsp.Commands;
+  Lsp.Adapters.Commands;
 
 type
   /// <summary>Was die Prüfung der Änderungen von der Komposition braucht.</summary>

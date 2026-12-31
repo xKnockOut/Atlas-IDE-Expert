@@ -82,6 +82,10 @@ type
     /// <summary>#874: Die Wartezeit im Posteingang erreicht den Beobachter, auch bei seriellen Anfragen.</summary>
     [Test]
     procedure ReportsQueueTimeToObserver;
+    /// <summary>Ein Feature meldet alle Arten von Handlern über IJsonRpcRegistrar an; die Interface-Referenz gibt
+    /// den Verteiler nicht frei.</summary>
+    [Test]
+    procedure FeatureAttachesThroughRegistrar;
   end;
 
 implementation
@@ -118,6 +122,19 @@ begin
 end;
 
 type
+  /// <summary>Feature, das seine Parameter zurückgibt.</summary>
+  TEchoFeature = class(TInterfacedObject, IJsonRpcFeature)
+  private
+    FNotified: Boolean;
+    function Echo(const AParams: TJSONValue): TJSONValue;
+    function EchoConcurrent(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    function Never(const AParams: TJSONValue): Boolean;
+    procedure Notified(const AParams: TJSONValue);
+  public
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
+    property HasNotification: Boolean read FNotified;
+  end;
+
   /// <summary>Merkt sich die Wartezeit der letzten Anfrage.</summary>
   TQueueObserver = class(TInterfacedObject, IJsonRpcRequestObserver)
   public
@@ -126,6 +143,38 @@ type
     procedure Finished(const AMethod: string; const AParams, AResult: TJSONValue; const AError: Exception;
       AQueueMs, AElapsedMs: Int64);
   end;
+
+{ TEchoFeature }
+
+procedure TEchoFeature.Attach(const ARegistrar: IJsonRpcRegistrar);
+begin
+  ARegistrar.RegisterRequest('test/request', Echo);
+  ARegistrar.RegisterConditionalRequest('test/conditional', Echo, Never);
+  ARegistrar.RegisterConcurrentRequest('test/concurrent', EchoConcurrent);
+  ARegistrar.RegisterConcurrentPlain('test/plain', Echo);
+  ARegistrar.RegisterNotification('test/notification', Notified);
+end;
+
+function TEchoFeature.Echo(const AParams: TJSONValue): TJSONValue;
+begin
+  Result := TJSONValue(AParams.Clone);
+end;
+
+function TEchoFeature.EchoConcurrent(const AParams: TJSONValue;
+  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+begin
+  Result := Echo(AParams);
+end;
+
+function TEchoFeature.Never(const AParams: TJSONValue): Boolean;
+begin
+  Result := False;
+end;
+
+procedure TEchoFeature.Notified(const AParams: TJSONValue);
+begin
+  FNotified := True;
+end;
 
 { TQueueObserver }
 
@@ -830,6 +879,31 @@ begin
     mScheduling.Free;
   end;
   FDispatcher.Observer := nil;
+end;
+
+procedure TJsonRpcDispatcherTests.FeatureAttachesThroughRegistrar;
+const
+  cRequests: array[0..3] of string = ('request', 'conditional', 'concurrent', 'plain');
+var
+  mEcho: TEchoFeature;
+  mFeature: IJsonRpcFeature;
+  mResponse: TJSONObject;
+  mName: string;
+begin
+  mEcho := TEchoFeature.Create;
+  mFeature := mEcho;
+  mFeature.Attach(FDispatcher);
+  for mName in cRequests do
+  begin
+    mResponse := DispatchJson(FDispatcher, '{"jsonrpc":"2.0","id":1,"method":"test/' + mName + '","params":{"a":7}}');
+    try
+      Assert.AreEqual(7, mResponse.GetValue<Integer>('result.a'), mName);
+    finally
+      mResponse.Free;
+    end;
+  end;
+  Assert.IsNull(DispatchJson(FDispatcher, '{"jsonrpc":"2.0","method":"test/notification","params":{}}'));
+  Assert.IsTrue(mEcho.HasNotification);
 end;
 
 initialization

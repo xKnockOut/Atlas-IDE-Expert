@@ -12,7 +12,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Editing.ExtractInterface.Protocol,
   Editing.ExtractSuperclass.Protocol,
   Editing.ExtractClass.Protocol,

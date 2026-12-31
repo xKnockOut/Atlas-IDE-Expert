@@ -71,7 +71,7 @@ uses
   Atlas.Common.Severity.Contract,
   Atlas.Common.Index.SymbolIndex,
   Rules.Builtin,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.RuleGaps,
   Shell.Composition.DfmPropertyRules,
   Atlas.Tests.TempFolder;

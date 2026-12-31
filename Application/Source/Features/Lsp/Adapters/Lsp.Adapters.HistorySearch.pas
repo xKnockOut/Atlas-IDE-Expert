@@ -19,22 +19,17 @@
 ///   Antwort: {"vcs": true, "found": Datei gelesen, "path", "oldPath": Name davor nach einer Umbenennung, "lines":
 ///     vereinigter Diff der Datei, "line": Index der ersten geänderten Zeile mit dem Suchtext darin, ohne ihn der
 ///     ersten geänderten Zeile}.</remarks>
-unit Lsp.HistorySearch;
+unit Lsp.Adapters.HistorySearch;
 
 interface
 
 uses
   System.JSON,
-  Atlas.Common.History.Contract;
+  Atlas.Common.History.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.Search;
 
 type
-  /// <summary>Versionsverwaltung zur Datei bzw. zum Ordner AFileName; False mit AError, wenn keine greift.</summary>
-  TLspHistorySource = reference to function(const AFileName: string; out AVcs: ISymbolHistoryVcs;
-    out AError: string): Boolean;
-
-  /// <summary>Zeitlimit einer Anfrage in ms (requestTimeoutMs); 0 = ohne.</summary>
-  TLspHistoryTimeout = reference to function: Cardinal;
-
   /// <summary>Argument von atlas.server.searchHistory.</summary>
   TLspHistoryRequest = record
     /// <summary>Anfrage ohne Pfad (Path füllt die Suche nach der Wurzel der Arbeitskopie).</summary>
@@ -47,7 +42,7 @@ type
     class function From(const AArguments: TJSONArray): TLspHistoryRequest; static;
   end;
 
-  TLspHistorySearch = class
+  TLspHistorySearch = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.searchHistory';
     cChangeCommand = 'atlas.server.historyChange';
@@ -58,6 +53,8 @@ type
     /// <summary>Suche mit der Versionsverwaltung aus ASource; ARequestTimeout gibt das Zeitlimit, nach dem der
     /// Server eine Anfrage abbricht.</summary>
     constructor Create(const ASource: TLspHistorySource; const ARequestTimeout: TLspHistoryTimeout);
+    /// <summary>Meldet beide Befehle nebenläufig an: git läuft im Arbeitsthread, der Editor wartet nicht.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>atlas.server.searchHistory; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>atlas.server.historyChange; das Ergebnis gehört dem Aufrufer.</summary>
@@ -173,6 +170,12 @@ begin
   inherited Create;
   FSource := ASource;
   FRequestTimeout := ARequestTimeout;
+end;
+
+procedure TLspHistorySearch.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
+  ARegistrar.RegisterConcurrent(cChangeCommand, Change);
 end;
 
 function TLspHistorySearch.Execute(const AArguments: TJSONArray): TJSONValue;
@@ -308,6 +311,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.HistorySearch', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.HistorySearch', cTexts);
 
 end.

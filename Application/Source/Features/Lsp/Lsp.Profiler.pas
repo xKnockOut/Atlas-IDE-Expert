@@ -26,9 +26,9 @@ uses
   System.JSON,
   System.Diagnostics,
   Atlas.Text.MapFile,
-  Lsp.Commands,
   Atlas.Common.Profiling.Contract,
-  Atlas.Text.Profile;
+  Atlas.Text.Profile,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   /// <summary>Gemessener Prozess; 0, sobald kein Lauf mehr geht.</summary>
@@ -54,7 +54,7 @@ type
     FLastFile: string;
     FOnProcessChange: TLspProfiledProcessProc;
     /// <summary>AHandler unter FLock.</summary>
-    function Locked(const AHandler: TLspCommandHandler): TLspCommandHandler;
+    function Locked(const AHandler: TServerCommandHandler): TServerCommandHandler;
     /// <summary>Meldet den Wechsel des gemessenen Prozesses (0 = keiner) an OnProcessChange.</summary>
     procedure ProcessChanged(AProcessId: Cardinal);
     /// <summary>Startet die Messung für processId aus dem Argumentobjekt und lädt die Map-Datei (Vorgabe: neben der
@@ -80,7 +80,7 @@ type
     destructor Destroy; override;
     /// <summary>Meldet Start, Status und Stopp an ACommands an; die Handler laufen unter der Sperre des
     /// Profilers.</summary>
-    procedure Register(ACommands: TLspCommands);
+    procedure Register(const ACommands: IServerCommandRegistrar);
     /// <summary>Ende des Servers: hält einen laufenden Lauf an und schreibt ihn; ohne Lauf nichts. Threadsicher.
     /// Der Prober ist auch dann angehalten, wenn das Schreiben scheitert (die Ausnahme geht an den Aufrufer).
     /// </summary>
@@ -139,7 +139,7 @@ begin
   inherited;
 end;
 
-function TLspProfiler.Locked(const AHandler: TLspCommandHandler): TLspCommandHandler;
+function TLspProfiler.Locked(const AHandler: TServerCommandHandler): TServerCommandHandler;
 var
   mLock: TObject;
 begin
@@ -345,7 +345,7 @@ begin
   end;
 end;
 
-procedure TLspProfiler.Register(ACommands: TLspCommands);
+procedure TLspProfiler.Register(const ACommands: IServerCommandRegistrar);
 begin
   ACommands.Register(cStartCommand, Locked(HandleStart));
   ACommands.Register(cStatusCommand, Locked(HandleStatus));

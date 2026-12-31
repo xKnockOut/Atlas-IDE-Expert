@@ -1,4 +1,4 @@
-﻿unit Lsp.ConstantValue.Tests;
+﻿unit Lsp.Adapters.ConstantValue.Tests;
 
 // Tests des Befehls atlas.server.constantValue (#2642): Textwert einer Konstanten aus dem Index nach ihrem Pfad
 // (Unit.Typ.Name, Unit.Name, Typ.Name, Name), Fehler bei unbekannter, mehrdeutiger oder nicht textlicher Konstanten.
@@ -48,7 +48,7 @@ uses
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.ConstantValue;
+  Lsp.Adapters.ConstantValue;
 
 const
   cVersionUnit =

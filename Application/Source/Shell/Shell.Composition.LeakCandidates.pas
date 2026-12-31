@@ -10,7 +10,7 @@ unit Shell.Composition.LeakCandidates;
 interface
 
 uses
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.LeakSetup;
 
 type

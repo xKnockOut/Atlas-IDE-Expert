@@ -13,7 +13,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CompilerExplain,
   Lsp.CompilerBulkFix,
   Atlas.Common.Compiler.Explain,

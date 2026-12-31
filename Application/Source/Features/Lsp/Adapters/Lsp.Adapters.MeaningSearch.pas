@@ -7,7 +7,7 @@
 /// navigation.meaningSynonyms). Antwort: {"query", "documents", "units", "words", "hits": [{"name", "kind", "unit",
 /// "file", "line", "reason"}]} mit absoluten Dateinamen und Zeilen ab 0; "words" zählt die Wörter mit Inhalt (0: Frage
 /// ohne Inhalt).</remarks>
-unit Lsp.MeaningSearch;
+unit Lsp.Adapters.MeaningSearch;
 
 interface
 
@@ -16,12 +16,11 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Meaning.Service;
+  Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.Search;
 
 type
-  /// <summary>Eigene Synonyme für die Datei AUri ("wort=synonym,synonym").</summary>
-  TLspMeaningSynonyms = TFunc<string, TArray<string>>;
-
   /// <summary>Argument von atlas.server.searchMeaning.</summary>
   TLspMeaningRequest = record
     Query: string;
@@ -32,7 +31,7 @@ type
     class function From(const AArguments: TJSONArray): TLspMeaningRequest; static;
   end;
 
-  TLspMeaningSearch = class
+  TLspMeaningSearch = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.searchMeaning';
   private
@@ -49,6 +48,8 @@ type
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
       const ASynonyms: TLspMeaningSynonyms);
     destructor Destroy; override;
+    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Antwort auf AResult als JSON-Objekt (gehört dem Aufrufer).</summary>
@@ -114,6 +115,11 @@ begin
   FreeAndNil(FService);
   FreeAndNil(FLock);
   inherited;
+end;
+
+procedure TLspMeaningSearch.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
 end;
 
 function TLspMeaningSearch.Service: TMeaningSearchService;

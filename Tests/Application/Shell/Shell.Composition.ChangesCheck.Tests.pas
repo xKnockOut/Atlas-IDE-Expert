@@ -12,7 +12,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Tests.ChangesCheckBench,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Rules.CheckContext,
   Shell.Composition.ChangesCheck;
 

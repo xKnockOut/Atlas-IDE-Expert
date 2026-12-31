@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   System.JSON,
   Lsp.Contract,
-  Lsp.Commands;
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   TLspOwnership = class
@@ -20,7 +20,7 @@ type
     cCommand = 'atlas.server.ownership';
   public
     /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AReport: ILspOwnershipReport); static;
+    class procedure Attach(const ACommands: IServerCommandRegistrar; const AReport: ILspOwnershipReport); static;
     /// <summary>atlas.server.ownership [uri]; EJsonRpcError ohne URI.</summary>
     class function Execute(const AArguments: TJSONArray; const AReport: ILspOwnershipReport): TJSONValue; static;
   end;
@@ -46,7 +46,7 @@ const
 
 { TLspOwnership }
 
-class procedure TLspOwnership.Attach(ACommands: TLspCommands; const AReport: ILspOwnershipReport);
+class procedure TLspOwnership.Attach(const ACommands: IServerCommandRegistrar; const AReport: ILspOwnershipReport);
 var
   mReport: ILspOwnershipReport;
 begin

@@ -29,8 +29,8 @@ uses
   Lsp.TextDocumentSync,
   Lsp.SyntaxDiagnostics,
   Lsp.DocumentSymbols,
-  Lsp.FoldingRanges,
-  Lsp.SelectionRanges;
+  Lsp.Adapters.FoldingRanges,
+  Lsp.Adapters.SelectionRanges;
 
 type
   /// <summary>Transport, der geschriebene Nachrichten in eine Warteschlange stellt.</summary>

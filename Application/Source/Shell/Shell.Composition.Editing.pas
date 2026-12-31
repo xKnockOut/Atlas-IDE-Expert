@@ -14,12 +14,10 @@ uses
   Atlas.Common.Index.Contract,
   Editing.Contract,
   Atlas.Common.Semantics.TypeInfoClasses,
-  Lsp.Commands,
+  Atlas.Common.JsonRpc.Contract,
+  Lsp.Adapters.Commands,
   Lsp.Completion,
   Lsp.DocumentSymbols,
-  Lsp.FoldingRanges,
-  Lsp.BlockFolds,
-  Lsp.SelectionRanges,
   Editing.Formatting.Protocol,
   Editing.SlashMenu.Protocol;
 
@@ -43,11 +41,11 @@ type
   private
     FServices: TShellEditingServices;
     FDocumentSymbols: TLspDocumentSymbols;
-    FFoldingRanges: TLspFoldingRanges;
-    FBlockFolds: TLspBlockFolds;
+    FFoldingRanges: IJsonRpcFeature;
+    FBlockFolds: IJsonRpcFeature;
     FFormatting: TFormattingProtocol;
     FSlashMenu: TSlashMenuProtocol;
-    FSelectionRanges: TLspSelectionRanges;
+    FSelectionRanges: IJsonRpcFeature;
     /// <summary>Sprachstand für die Datei AUri.</summary>
     function LanguageLevel(const AUri: string): string;
     /// <summary>Host der Schnellbefehle aus dem Formatieren.</summary>
@@ -78,7 +76,10 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.FileEncoding,
-  Editing.MaintenanceCommands;
+  Editing.MaintenanceCommands,
+  Lsp.Adapters.FoldingRanges,
+  Lsp.Adapters.BlockFolds,
+  Lsp.Adapters.SelectionRanges;
 
 function ReadEditorConfig(const AFileName: string; out AText: string): Boolean;
 begin
@@ -115,11 +116,8 @@ end;
 destructor TShellEditing.Destroy;
 begin
   FreeAndNil(FDocumentSymbols);
-  FreeAndNil(FBlockFolds);
-  FreeAndNil(FFoldingRanges);
   FreeAndNil(FFormatting);
   FreeAndNil(FSlashMenu);
-  FreeAndNil(FSelectionRanges);
   inherited Destroy;
 end;
 

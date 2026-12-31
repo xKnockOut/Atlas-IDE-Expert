@@ -379,7 +379,14 @@ Threads und Reihenfolge:
 
 Features, die Dateien auswerten, lesen Momentaufnahmen aus `IDocumentStore` (`TServerComposition.Documents`) und abonnieren dessen Ereignisse, um nur die geänderte Datei neu zu verarbeiten. Eine Momentaufnahme ändert sich nie und darf auch in nebenläufigen Anfragen gelesen werden. Befehle über `workspace/executeCommand` laufen der Reihe nach in der Nachrichtenschleife, solange sie mit `TLspCommands.Register` angemeldet sind; ein langer Befehl hält dann alle folgenden Anfragen auf. Lesende, threadsichere Befehle meldet die Komposition deshalb mit `RegisterConcurrent` an; sonst wartet die Vervollständigung auf einen Befehl, der nur liest; in Reihe bleiben Befehle, die Dateien schreiben, Einstellungen neu laden oder einen Bau anstoßen.
 
-Neue LSP-Methoden registrieren ihre Handler in `Shell.Composition` am Dispatcher und tragen ihre Capability in `BuildCapabilities` ein.
+Methoden und Befehle meldet jedes Feature selbst an, über Interfaces aus dem Contract von `Atlas.Common.JsonRpc`:
+
+- Eine Protokollseite setzt `IJsonRpcFeature` um und meldet in `Attach` ihre Methoden am `IJsonRpcRegistrar` an (dahinter steht der Dispatcher). Braucht sie die Namensräume, setzt sie `INamespaceFeature` aus `Atlas.Common.Semantics.Contract` um.
+- Eine Unit mit Befehlen setzt `IServerCommandFeature` (`JsonRpc.Contract.Commands`) um und meldet sie in `RegisterCommands` am `IServerCommandRegistrar` an (dahinter steht `TLspCommands`).
+- Beides sind fremde Contracts; die Klassen liegen deshalb in der Rolle Adapters (`Lsp.Adapters.FoldingRanges`, `Lsp.Adapters.ValueSearch`). Was mehr als das Anmelden bietet, bekommt ein Interface im Contract des Features und liegt in Providers.
+- Die Shell hält Features nur als Interface; die konkrete Klasse nennt sie allein beim Erzeugen. Dispatcher und Befehlstabelle zählen keine Referenzen, die Shell gibt sie selbst frei; ein Feature behält den Registrar nicht.
+
+Eine neue Methode trägt ihre Capability in `BuildCapabilities` ein.
 
 ## Schichten
 

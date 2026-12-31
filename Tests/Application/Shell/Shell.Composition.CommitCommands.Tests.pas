@@ -46,7 +46,7 @@ uses
   Core.CommitSplit.Protocol,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CommitMessage,
   Shell.Composition.CommitCommands,
   Shell.Composition.Platform;

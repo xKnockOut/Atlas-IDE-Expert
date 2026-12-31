@@ -12,7 +12,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Editing.ChangeType.Protocol,
   Shell.Composition.Refactorings.Services;
 

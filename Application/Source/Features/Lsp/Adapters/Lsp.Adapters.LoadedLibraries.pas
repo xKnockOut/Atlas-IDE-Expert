@@ -16,14 +16,16 @@
 ///   "kind": "external"}], "required": ["config\app.ini", …]} oder {"error": "…"}. "required" sind die Pflichtdateien
 /// der Plattform aus deployment.required der atlas.json des Projekts (Schlüssel "*" gilt für alle Plattformen).
 /// </remarks>
-unit Lsp.LoadedLibraries;
+unit Lsp.Adapters.LoadedLibraries;
 
 interface
 
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.Search;
 
 type
   TLoadedLibraryKind = (External, Load, Driver);
@@ -52,10 +54,7 @@ type
       TArray<TLoadedLibrary>; static;
   end;
 
-  /// <summary>JSON-Objekt-Text deployment.required des Projekts (Plattform → Dateien); '' ohne.</summary>
-  TLspRequiredFiles = reference to function(const AProjectFile: string): string;
-
-  TLspLoadedLibraries = class
+  TLspLoadedLibraries = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.loadedLibraries';
     /// <summary>Schlüssel von deployment.required für alle Plattformen.</summary>
@@ -69,6 +68,8 @@ type
   public
     /// <summary>ARequired darf nil sein (keine Pflichtdateien).</summary>
     constructor Create(const AReadText: TDocumentReadText; const ARequired: TLspRequiredFiles);
+    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Der Befehl; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
   end;
@@ -405,6 +406,11 @@ begin
   FRequired := ARequired;
 end;
 
+procedure TLspLoadedLibraries.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
+end;
+
 function TLspLoadedLibraries.RequiredOf(const AProjectFile, APlatform: string): TArray<string>;
 var
   mText: string;
@@ -484,6 +490,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.LoadedLibraries', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.LoadedLibraries', cTexts);
 
 end.

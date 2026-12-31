@@ -50,7 +50,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Text.Profile;
 
 type

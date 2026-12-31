@@ -12,7 +12,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.RuntimeFiles,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.Workspaces;
 
 type

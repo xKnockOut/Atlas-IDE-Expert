@@ -21,9 +21,9 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Lsp.Commands,
   Lsp.TestCases,
-  Atlas.Common.Mutation.Contract;
+  Atlas.Common.Mutation.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   TLspMutants = class
@@ -31,7 +31,7 @@ type
     cCommand = 'atlas.server.mutants';
   public
     /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText); static;
+    class procedure Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText); static;
     /// <summary>Optionen aus dem zweiten Argument; False mit Grund in AError bei unbekannten Operatoren.</summary>
     class function OptionsOf(AValue: TJSONValue; out AOptions: TMutationOptions; out AError: string): Boolean;
       static;
@@ -71,7 +71,7 @@ const
 
 { TLspMutants }
 
-class procedure TLspMutants.Attach(ACommands: TLspCommands; const AReadText: TDocumentReadText);
+class procedure TLspMutants.Attach(const ACommands: IServerCommandRegistrar; const AReadText: TDocumentReadText);
 begin
   TLspTestCases.AttachReading(ACommands, cCommand, Execute, AReadText);
 end;
