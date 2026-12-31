@@ -29,8 +29,11 @@ type
     /// <summary>Tauscht die Dateien des vorbereiteten Stands AStage.</summary>
     function Install(const ASystem: TUpdateSystem; const AStage: TUpdateStage): Integer;
   public
+    /// <summary>AArgs: Kommandozeile von AtlasUpdate; AHost: Zugriff auf Dateien, Prozesse und Konsole.</summary>
     constructor Create(const AArgs: TUpdateArguments; const AHost: TUpdateHostAccess);
+    /// <inheritdoc/>
     function Prepare: Integer;
+    /// <inheritdoc/>
     function Apply: Integer;
   end;
 

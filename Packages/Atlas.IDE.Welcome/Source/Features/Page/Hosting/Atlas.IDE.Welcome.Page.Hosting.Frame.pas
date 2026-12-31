@@ -168,6 +168,7 @@ type
   private
     FFactories: TDictionary<string, TAtlasWelcomeViewFactory>;
   public
+    /// <summary>Leere Liste; die Bereiche melden ihre Frames über Register an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>

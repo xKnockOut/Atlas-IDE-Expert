@@ -43,8 +43,6 @@ type
     /// <summary>Darf eine Unit der Rolle AFrom eine Unit der Rolle ATo (eigenes Feature) in uses aufnehmen.
     /// </summary>
     class function Allowed(AFrom, ATo: TUnitSplitRole): Boolean; static;
-    /// <summary>Rollenbezeichner im Namen (Contract, Internals …); bei Root leer.</summary>
-    class function RoleName(ARole: TUnitSplitRole): string; static;
     /// <summary>Name nach Ausgabeartefakt.Feature.Rolle.Sache zu AUnitName, der Sache und der Rolle.</summary>
     class function NameFor(const AUnitName, ASache: string; ARole: TUnitSplitRole): string; static;
     /// <summary>Abschnitt für den Bericht: Tabelle Gruppe, Rolle, Vorschlag und die Warnungen.</summary>
@@ -332,11 +330,6 @@ begin
   else
     Result := ATo in [TUnitSplitRole.Contract, TUnitSplitRole.Internals, TUnitSplitRole.Root];
   end;
-end;
-
-class function TUnitSplitRoles.RoleName(ARole: TUnitSplitRole): string;
-begin
-  Result := cRoleNames[ARole];
 end;
 
 class function TUnitSplitRoles.NameFor(const AUnitName, ASache: string; ARole: TUnitSplitRole): string;

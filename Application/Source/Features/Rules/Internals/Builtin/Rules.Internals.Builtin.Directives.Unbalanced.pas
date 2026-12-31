@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures;
+  Rules.Contract;
 
 const
   cConditionalDirectiveUnbalancedRuleId = 'conditional-directive-unbalanced';
@@ -31,6 +30,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Text.Fuzzy,
   Atlas.Text.Lines,

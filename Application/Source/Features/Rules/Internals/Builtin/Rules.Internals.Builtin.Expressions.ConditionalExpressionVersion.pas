@@ -8,7 +8,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Semantics.ConditionalExpression;
 
 const
@@ -33,6 +32,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.RoutineBody,
