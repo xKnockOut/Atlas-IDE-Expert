@@ -2,8 +2,9 @@
 /// warten.</summary>
 /// <remarks>
 /// Zähler und Ereignis ändern sich nur zusammen unter einer Sperre. Sonst könnte ein endender Thread „frei“ melden,
-/// nachdem im Hauptthread schon die nächste Arbeit begonnen hat, und StopSession gäbe die Sitzung unter ihr frei (#4560).
-/// Threads halten das Signal über das Interface: Wer wartet, darf seinen Besitzer sofort freigeben, auch wenn Leave
+/// nachdem im Hauptthread schon die nächste Arbeit begonnen hat, und StopSession gäbe die Sitzung unter ihr frei
+/// (#4560).
+/// Threads halten das Signal über das Interface: Wer wartet, darf seinen Besitzer sofort freigeben, auch wenn EndWork
 /// noch zurückkehrt.</remarks>
 unit Atlas.IDE.Base.Core.Session.WorkSignal;
 
@@ -17,11 +18,11 @@ type
   IAtlasWorkSignal = interface
     ['{5C0E3C0B-6A0F-4B7E-9C6D-2E4560A1D7F3}']
     /// <summary>Eine Arbeit mehr; vor dem Start ihres Threads rufen.</summary>
-    procedure Enter;
-    /// <summary>Wie Enter, aber nur, wenn keine läuft; False = nichts gezählt.</summary>
-    function TryEnter: Boolean;
+    procedure BeginWork;
+    /// <summary>Wie BeginWork, aber nur, wenn keine läuft; False = nichts gezählt.</summary>
+    function TryBeginWork: Boolean;
     /// <summary>Eine Arbeit ist fertig; danach fasst ihr Thread die Sitzung nicht mehr an.</summary>
-    procedure Leave;
+    procedure EndWork;
     /// <summary>Wartet höchstens ATimeoutMs, bis keine Arbeit läuft; False = es läuft noch eine.</summary>
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
   end;
@@ -40,12 +41,12 @@ type
     constructor Create;
     /// <inheritdoc/>
     destructor Destroy; override;
-    /// <inheritdoc cref="IAtlasWorkSignal.Enter"/>
-    procedure Enter;
-    /// <inheritdoc cref="IAtlasWorkSignal.TryEnter"/>
-    function TryEnter: Boolean;
-    /// <inheritdoc cref="IAtlasWorkSignal.Leave"/>
-    procedure Leave;
+    /// <inheritdoc cref="IAtlasWorkSignal.BeginWork"/>
+    procedure BeginWork;
+    /// <inheritdoc cref="IAtlasWorkSignal.TryBeginWork"/>
+    function TryBeginWork: Boolean;
+    /// <inheritdoc cref="IAtlasWorkSignal.EndWork"/>
+    procedure EndWork;
     /// <inheritdoc cref="IAtlasWorkSignal.WaitIdle"/>
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
   end;
@@ -74,7 +75,7 @@ begin
   FIdle.ResetEvent;
 end;
 
-procedure TAtlasWorkSignal.Enter;
+procedure TAtlasWorkSignal.BeginWork;
 begin
   FLock.Enter;
   try
@@ -84,7 +85,7 @@ begin
   end;
 end;
 
-function TAtlasWorkSignal.TryEnter: Boolean;
+function TAtlasWorkSignal.TryBeginWork: Boolean;
 begin
   FLock.Enter;
   try
@@ -98,7 +99,7 @@ begin
   end;
 end;
 
-procedure TAtlasWorkSignal.Leave;
+procedure TAtlasWorkSignal.EndWork;
 begin
   FLock.Enter;
   try

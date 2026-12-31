@@ -1,8 +1,8 @@
 ﻿/// <summary>Verträge, die Base ab der Unit-Initialisierung bereitstellt, für die Shell der Module.</summary>
 /// <remarks>
 /// Die Shell eines Moduls holt damit die Dienste von Base aus der Registry, ohne ein Feature von Base einzubinden.
-/// Jeder Aufruf fragt neu; niemand hebt das Ergebnis über die Laufzeit des Moduls hinaus auf (Regel 3). Base meldet diese
-/// Verträge vor dem ersten Modul an und nimmt sie nach dem letzten zurück; fehlt einer, ist das ein Fehler
+/// Jeder Aufruf fragt neu; niemand hebt das Ergebnis über die Laufzeit des Moduls hinaus auf (Regel 3). Base meldet
+/// diese Verträge vor dem ersten Modul an und nimmt sie nach dem letzten zurück; fehlt einer, ist das ein Fehler
 /// (EAtlasBaseContract). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Core.Modules.BaseServices;
 
@@ -47,13 +47,17 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry;
 
+const
+  // Ausnahmetext für Entwickler von Modulen (nie übersetzt).
+  cMissing = 'Base stellt %s nicht bereit.'; // german-ok Protokoll
+
 { TAtlasBaseServices }
 
 class procedure TAtlasBaseServices.Need(const AIID: TGUID; const AName: string; out AItem);
 begin
   if not TAtlasModuleContributions.First(AtlasModuleRegistry, AIID, AItem) then
   begin
-    raise EAtlasBaseContract.CreateFmt('Base stellt %s nicht bereit.', [AName]); // german-ok Protokoll
+    raise EAtlasBaseContract.CreateFmt(cMissing, [AName]);
   end;
 end;
 

@@ -184,7 +184,7 @@ begin
   end;
   mWork := AWork;
   mRunning := FServerCommands;
-  mRunning.Enter;
+  mRunning.BeginWork;
   FThreads.Start(
     procedure
     begin
@@ -192,7 +192,7 @@ begin
         DeliverJson(WorkJson(mSession, mWork), mDone);
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        mRunning.Leave;
+        mRunning.EndWork;
       end;
     end);
 end;
@@ -352,7 +352,7 @@ var
 begin
   Result := False;
   mRunning := FQueries;
-  if (ReadySession = nil) or not mRunning.TryEnter then
+  if (ReadySession = nil) or not mRunning.TryBeginWork then
   begin
     Exit;
   end;
@@ -378,7 +378,7 @@ begin
         end;
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        mRunning.Leave;
+        mRunning.EndWork;
       end;
     end);
   Result := True;
@@ -412,7 +412,7 @@ begin
   Result := False;
   mRunning := FCommands;
   if (Length(ACommands) = 0) or (Length(ACommands) <> Length(AArgumentsJson)) or (ReadySession = nil) or
-    not mRunning.TryEnter then
+    not mRunning.TryBeginWork then
   begin
     Exit;
   end;
@@ -442,7 +442,7 @@ begin
         end;
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        mRunning.Leave;
+        mRunning.EndWork;
       end;
     end);
   Result := True;

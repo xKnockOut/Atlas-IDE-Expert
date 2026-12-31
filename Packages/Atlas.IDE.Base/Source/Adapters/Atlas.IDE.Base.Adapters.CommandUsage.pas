@@ -1,8 +1,8 @@
 ﻿/// <summary>Zählung der Befehlsnutzung und Zustand der Tipps für die Module.</summary>
 /// <remarks>
 /// IAtlasCommandUsage (Atlas.IDE.Base.Foundation.CommandUsage) über die Zählung der Sitzung, die das Hosting der
-/// Befehle hält; die Shell reicht sie als TAtlasCommandUsageHooks herein. Abschnitte gehen auch ohne laufende Zählung, dann
-/// über deren Dateien. Erzeugt nur die Kompositionswurzel
+/// Befehle hält; die Shell reicht sie als TAtlasCommandUsageHooks herein. Abschnitte gehen auch ohne laufende Zählung,
+/// dann über deren Dateien. Erzeugt nur die Kompositionswurzel
 /// (Atlas.IDE.Base.Shell.Composition.NavigationContracts).</remarks>
 unit Atlas.IDE.Base.Adapters.CommandUsage;
 

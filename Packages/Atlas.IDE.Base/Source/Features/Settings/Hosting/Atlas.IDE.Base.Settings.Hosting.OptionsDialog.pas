@@ -45,9 +45,9 @@ type
   TAtlasIdeOptionsDialog = class
   public
     /// <summary>Tools › Optionen öffnen, wenn möglich gleich auf der Seite ACaption; False, wenn weder die IDE
-    /// das anbietet noch Aktion oder Menüpunkt „Optionen…“ zu finden sind. ABeforeMenu läuft vor dem Weg über Aktion
-    /// bzw. Menüpunkt: Der Dialog kommt dann ohne die Seite.</summary>
-    class function Open(const ACaption: string; const ABeforeMenu: TProc = nil): Boolean; static;
+    /// das anbietet noch Aktion oder Menüpunkt „Optionen…“ zu finden sind. ABeforeMenu (nil = keins) läuft
+    /// vor dem Weg über Aktion bzw. Menüpunkt: Der Dialog kommt dann ohne die Seite.</summary>
+    class function Open(const ACaption: string; const ABeforeMenu: TProc): Boolean; static;
     /// <summary>Seite ACaption zeigen: im offenen Optionsdialog den Knoten wählen, gleich in welcher Tiefe (ein zweiter
     /// Dialog darüber ginge nicht), sonst den Dialog öffnen. False, wenn es nicht ging.</summary>
     class function ShowPage(const ACaption: string): Boolean; static;
@@ -355,7 +355,7 @@ begin
       Exit(SelectCaption(mTree, ACaption));
     end;
   end;
-  Result := Open(ACaption);
+  Result := Open(ACaption, nil);
 end;
 
 end.

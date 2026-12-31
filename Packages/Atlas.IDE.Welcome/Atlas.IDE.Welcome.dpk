@@ -74,6 +74,7 @@ contains
   Atlas.IDE.Welcome.Shell.Headers in 'Source\Shell\Atlas.IDE.Welcome.Shell.Headers.pas',
   Atlas.IDE.Welcome.Page.Internals.Saved in 'Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Saved.pas',
   Atlas.IDE.Welcome.Page.Internals.State in 'Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.State.pas',
+  Atlas.IDE.Welcome.Core.TipAccess in 'Source\Core\Atlas.IDE.Welcome.Core.TipAccess.pas',
   Atlas.IDE.Welcome.Core.TipQueue in 'Source\Core\Atlas.IDE.Welcome.Core.TipQueue.pas',
   Atlas.IDE.Welcome.Page.Internals.Help in 'Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Help.pas',
   Atlas.IDE.Welcome.Core.ProjectSetup in 'Source\Core\Atlas.IDE.Welcome.Core.ProjectSetup.pas',
