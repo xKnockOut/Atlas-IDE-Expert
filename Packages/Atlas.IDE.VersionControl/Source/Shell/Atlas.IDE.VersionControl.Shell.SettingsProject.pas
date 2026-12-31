@@ -2,8 +2,8 @@
 /// <remarks>
 /// Versionsverwaltung: Zeitlimit (vcs.timeoutSeconds), Schalter vcs.structureView (#3954) und aktuelles Projekt
 /// (#1285). Das Projekt wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je
-/// Öffnen; ein Zeitgeber fragt CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur für die
-/// gezeigte starten.</remarks>
+/// Öffnen; ein Zeitgeber fragt CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur
+/// für die gezeigte starten.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsProject;
 
 interface

@@ -101,6 +101,7 @@
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Texts.pas"/>
+        <DCCReference Include="Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.SettingsCache.pas"/>
         <DCCReference Include="Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>
         <DCCReference Include="Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Comparison.pas"/>
         <DCCReference Include="Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Staging.pas"/>
@@ -125,10 +126,9 @@
         <DCCReference Include="Source\Features\Conflicts\Hosting\Atlas.IDE.VersionControl.Conflicts.Hosting.Actions.pas"/>
         <DCCReference Include="Source\Features\Conflicts\Hosting\Atlas.IDE.VersionControl.Conflicts.Hosting.BuildStop.pas"/>
         <DCCReference Include="Source\Features\Conflicts\Hosting\Atlas.IDE.VersionControl.Conflicts.Hosting.Markers.pas"/>
-        <DCCReference Include="Source\Features\Repository\Internals\Atlas.IDE.VersionControl.Repository.Internals.Service.pas"/>
+        <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Providers.Engine.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Contract.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Contract.SettingsTables.pas"/>
-        <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Providers.Engine.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Providers.SettingsTables.pas"/>
         <DCCReference Include="Source\Features\Repository\Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Settings.pas"/>

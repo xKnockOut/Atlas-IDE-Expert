@@ -2767,6 +2767,8 @@ Atlas.IDE.VersionControl.Conflicts.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.Conflicts.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Conflicts.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Internals.Plan.Tests
+Atlas.IDE.VersionControl.Repository.Internals.SettingsCache.Tests
+Atlas.IDE.VersionControl.Repository.Providers.Engine.Tests
 Atlas.IDE.VersionControl.Branching.Internals.Plan.Tests
 Atlas.IDE.VersionControl.Sessions.Internals.Model.Tests
 Atlas.IDE.VersionControl.Sessions.Internals.Plan.Tests

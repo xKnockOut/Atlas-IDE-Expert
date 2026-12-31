@@ -27,6 +27,12 @@ type
   TAtlasVcsFeatureServices = class
   private class var
     FLogins: TAtlasVcsLoginWatch;
+    FEngine: IAtlasVcsEngine;
+    FService: IAtlasVcsService;
+  private
+    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei, Anmeldekonsole und Einstellungsdatei für
+    /// IAtlasVcsEngine.</summary>
+    class function Backend: TAtlasIdeVcsBackend; static;
   public
     /// <summary>Beitrag zu AIID vom ersten laufenden Modul; nil, solange keines einen hat.</summary>
     class function FirstActive(const AIID: TGUID): IInterface; static;
@@ -34,10 +40,12 @@ type
     class function SummaryProject: string; static;
     /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
     class function RefreshSummary: TProc<string>; static;
-    /// <summary>Beginn, Ende und Zeitlimits des Dienstes der Versionsverwaltung.</summary>
+    /// <summary>Der eine Dienst der Versionsverwaltung: Beginn, Ende und Zeitlimits.</summary>
     class function Engine: IAtlasVcsEngine; static;
-    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für IAtlasVcsEngine.</summary>
-    class function Backend: TAtlasIdeVcsBackend; static;
+    /// <summary>Derselbe Dienst für Features, Base und andere Module.</summary>
+    class function Service: IAtlasVcsService; static;
+    /// <summary>Dienst loslassen, wenn das Package geht.</summary>
+    class procedure ReleaseEngine; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
     class procedure ReleaseLogins; static;
     /// <summary>Branch anlegen; ARebuildIndex schickt den Neuaufbau des Index an den Server.</summary>
@@ -59,6 +67,9 @@ type
 implementation
 
 uses
+  Atlas.Text.AppData,
+  Atlas.Plugin.Settings.Layers,
+  Atlas.IDE.VersionControl.Repository.Adapters.Service,
   Atlas.IDE.VersionControl.Repository.Providers.Engine,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
@@ -151,7 +162,26 @@ end;
 
 class function TAtlasVcsFeatureServices.Engine: IAtlasVcsEngine;
 begin
-  Result := TAtlasVcsEngine.Create;
+  if FEngine = nil then
+  begin
+    FEngine := TAtlasVcsEngine.Create(Backend);
+  end;
+  Result := FEngine;
+end;
+
+class function TAtlasVcsFeatureServices.Service: IAtlasVcsService;
+begin
+  if FService = nil then
+  begin
+    FService := TAtlasVcsServiceAdapter.Create(Engine);
+  end;
+  Result := FService;
+end;
+
+class procedure TAtlasVcsFeatureServices.ReleaseEngine;
+begin
+  FService := nil;
+  FEngine := nil;
 end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
@@ -186,14 +216,19 @@ begin
     begin
       Result := TAtlasIdeTeamFile.Wanted;
     end;
-  Result.WatchLogin :=
-    procedure(AProcess: THandle; const AClosed: TProc)
+  Result.OpenLogin :=
+    function(const ACommandLine, AFolder: string; const AClosed: TProc): Boolean
     begin
       if FLogins = nil then
       begin
         FLogins := TAtlasVcsLoginWatch.Create;
       end;
-      FLogins.Add(AProcess, AClosed);
+      Result := FLogins.Open(ACommandLine, AFolder, AClosed);
+    end;
+  Result.SettingsFile :=
+    function: string
+    begin
+      Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
     end;
 end;
 
@@ -263,5 +298,10 @@ begin
   Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
 end;
+
+initialization
+
+finalization
+  TAtlasVcsFeatureServices.ReleaseEngine;
 
 end.
