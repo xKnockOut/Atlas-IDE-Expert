@@ -55,7 +55,8 @@ type
     procedure Subtract(const AIssue: TAtlasTimeIssue; ASeconds: Int64);
     /// <summary>Zeit von AIssue von Hand auf ASeconds setzen (heute ist AToday).</summary>
     procedure SetTotal(const AIssue: TAtlasTimeIssue; ASeconds: Int64; AToday: TDateTime);
-    /// <summary>Stand der Datei mit den noch nicht geschriebenen Änderungen; False, wenn sie nicht lesbar ist.</summary>
+    /// <summary>Stand der Datei mit den noch nicht geschriebenen Änderungen; False, wenn sie nicht lesbar ist.
+    /// </summary>
     function Read(out ALog: TAtlasTimeLog): Boolean;
     /// <summary>Keine Meldung mehr über AFailed (beim Abmelden).</summary>
     procedure Detach;

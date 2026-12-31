@@ -3,8 +3,8 @@
 /// Setzt IAtlasTrackerSettingsChecks um (#1260, #1263, #1266). Je Klick ein Thread; er liest Token und Transport über
 /// IAtlasTrackerAccess ohne Dialog und fragt über IAtlasTrackerSettingsPlan. Das Ergebnis kommt über TAtlasMainThread
 /// zurück, solange der Lauf noch zu den laufenden gehört. Release bricht die Anfragen ab, statt ihre Zeitgrenzen
-/// abzuwarten, auch die eines Transports, der erst danach entsteht (#4518). Das Protokoll nennt nur Anbieter, Zustand und Anzahl, nie
-/// Adresse, Abfrage oder Token.</remarks>
+/// abzuwarten, auch die eines Transports, der erst danach entsteht (#4518). Das Protokoll nennt nur Anbieter, Zustand
+/// und Anzahl, nie Adresse, Abfrage oder Token.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.SettingsChecks;
 
 interface

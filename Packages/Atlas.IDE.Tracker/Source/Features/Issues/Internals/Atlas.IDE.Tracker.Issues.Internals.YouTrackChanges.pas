@@ -220,7 +220,8 @@ begin
   end;
 end;
 
-/// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten (die ersten cMaxChangedIssues), APoll.Latest nachgeführt; False mit AError.</summary>
+/// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten (die ersten cMaxChangedIssues), APoll.Latest
+/// nachgeführt; False mit AError.</summary>
 function ScopeChanges(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
   out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
 var
