@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Auto.Tests;
+﻿unit Atlas.IDE.Build.Twin.Internals.Auto.Tests;
 
 // Tests der Auslöser des Bau-Zwillings (#2303): commit, idle und manual ohne IDE.
 
@@ -7,7 +7,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.Exchange,
-  Atlas.IDE.Build.Twin.Hosting.Auto;
+  Atlas.IDE.Build.Twin.Internals.Auto;
 
 type
   [TestFixture]

@@ -4,8 +4,9 @@
 /// - Selbst startend sind Aufgaben mit runOn "save" (#2299), Aufgaben vor dem Build (beforeBuild) und Aufgaben der
 ///   Startprofile vor dem Start bzw. nach dem Ende des Programms (#2300). Befehl, Argumente, cwd und env stehen in
 ///   der atlas.json des Repositorys; wer ein fremdes Projekt öffnet, soll sie nicht ungefragt ausführen.
-/// - Der Fingerabdruck (SHA-256) umfasst Name, Befehl, Argumente, cwd, env und Auslöser der Aufgabe, wie sie in
-///   der atlas.json stehen, ohne rechnerabhängige Pfade. Ändert sich einer davon, fragt Atlas erneut.
+/// - Der Fingerabdruck (SHA-256) umfasst Name, Befehl, Argumente, cwd, env, files, timeoutSec und Auslöser der
+///   Aufgabe, wie sie in der atlas.json stehen, ohne rechnerabhängige Pfade. Ändert sich einer davon,
+///   fragt Atlas erneut.
 /// - Die Zustimmung gilt je Benutzer und Projekt (IAtlasTaskTrustStore); die Ablage liegt im Benutzerprofil
 ///   (%APPDATA%\Atlas\task-trust.json, TAtlasTaskTrustFileStore), nie im Projektordner.
 /// - Check fragt über TAtlasTaskTrustAsk (die Shell zeigt die Frage) höchstens einmal je Stand und Sitzung:
@@ -48,17 +49,18 @@ type
     class function AskedKey(const AProject, APrint: string): string; static;
   public
     /// <summary>AStore: Ablage; AAsk: Frage der Shell (fehlt sie, startet ohne Zustimmung nichts).</summary>
-    constructor Create(const AStore: IAtlasTaskTrustStore; const AAsk: TAtlasTaskTrustAsk);
-    destructor Destroy; override;
+    constructor Create(const AStore: IAtlasTaskTrustStore; const AAsk: TAtlasTaskTrustAsk); overload;
     /// <summary>Zustimmungen des angemeldeten Benutzers: Ablage in StoreFile, AAsk fragt; ohne Frage im
     /// unbeaufsichtigten Lauf (UnattendedFromEnvironment).</summary>
-    class function ForUser(const AAsk: TAtlasTaskTrustAsk): IAtlasTaskTrust; static;
+    constructor Create(const AAsk: TAtlasTaskTrustAsk); overload;
+    destructor Destroy; override;
     /// <summary>Datei der Ablage im Benutzerprofil (%APPDATA%\Atlas; ohne APPDATA der Rückfall von TAppData.Roaming),
     /// immer absolut.</summary>
     class function StoreFile: string; static;
     /// <summary>Ist die Umgebungsvariable ATLAS_TASK_TRUST=allow gesetzt (unbeaufsichtigter Lauf)?</summary>
     class function UnattendedFromEnvironment: Boolean; static;
-    /// <summary>SHA-256 über Name, Befehl, Argumente, cwd, env und Auslöser, 64 kleine Hexziffern.</summary>
+    /// <summary>SHA-256 über Name, Befehl, Argumente, cwd, env, files, timeoutSec und Auslöser, 64 kleine Hexziffern.
+    /// </summary>
     class function Fingerprint(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): string; static;
     /// <inheritdoc/>
     function Check(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
@@ -93,23 +95,22 @@ begin
   FAsked := TDictionary<string, Boolean>.Create;
 end;
 
+constructor TAtlasTaskTrust.Create(const AAsk: TAtlasTaskTrustAsk);
+var
+  mStore: IAtlasTaskTrustStore;
+begin
+  // Über eine Variable: direkt an den const-Parameter übergeben würde die Ablage nie freigegeben.
+  mStore := TAtlasTaskTrustFileStore.Create(StoreFile);
+  Create(mStore, AAsk);
+  FUnattended := UnattendedFromEnvironment;
+end;
+
 destructor TAtlasTaskTrust.Destroy;
 begin
   FreeAndNil(FAsked);
   FStore := nil;
   FAsk := nil;
   inherited Destroy;
-end;
-
-class function TAtlasTaskTrust.ForUser(const AAsk: TAtlasTaskTrustAsk): IAtlasTaskTrust;
-var
-  mStore: IAtlasTaskTrustStore;
-  mTrust: TAtlasTaskTrust;
-begin
-  mStore := TAtlasTaskTrustFileStore.Create(StoreFile);
-  mTrust := TAtlasTaskTrust.Create(mStore, AAsk);
-  mTrust.Unattended := UnattendedFromEnvironment;
-  Result := mTrust;
 end;
 
 class function TAtlasTaskTrust.StoreFile: string;

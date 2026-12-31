@@ -141,6 +141,7 @@
         <DCCReference Include="Source\Features\StartProfiles\Internals\Atlas.IDE.Build.StartProfiles.Internals.ProgramName.pas"/>
         <DCCReference Include="Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Build.Adapters.Module.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Build.Adapters.TwinBuffers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Tasks.pas"/>
@@ -172,6 +173,8 @@
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Candidates.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Json.pas"/>
         <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.Setup.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupDisk.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupOffer.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Model.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Selection.pas"/>
         <DCCReference Include="Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupTexts.pas"/>
@@ -224,8 +227,7 @@
         <DCCReference Include="Source\Features\DcuCheck\Hosting\Atlas.IDE.Build.DcuCheck.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.DcuCheck.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Matrix.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TwinJobs.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TwinProcess.pas"/>
+        <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Process.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TwinWindow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Twin.pas"/>
         <DCCReference Include="Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas"/>
@@ -324,17 +326,27 @@
         <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Matrix\Providers\Atlas.IDE.Build.Matrix.Providers.Run.pas"/>
         <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Dialog.pas"/>
-        <DCCReference Include="Source\Features\Twin\Atlas.IDE.Build.Twin.Contract.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Snapshot.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.TestRun.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Status.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas"/>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Revision.pas"/>
+        <DCCReference Include="Source\Features\Twin\Contract\Atlas.IDE.Build.Twin.Contract.pas"/>
+        <DCCReference Include="Source\Features\Twin\Contract\Atlas.IDE.Build.Twin.Contract.Process.pas"/>
+        <DCCReference Include="Source\Features\Twin\Contract\Atlas.IDE.Build.Twin.Contract.Jobs.pas"/>
+        <DCCReference Include="Source\Features\Twin\Contract\Atlas.IDE.Build.Twin.Contract.Triggers.pas"/>
+        <DCCReference Include="Source\Features\Twin\Contract\Atlas.IDE.Build.Twin.Contract.Display.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Texts.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Snapshot.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.TestRun.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Status.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Waiting.pas"/>
+        <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Flow.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Auto.pas"/>
+        <DCCReference Include="Source\Features\Twin\Internals\Atlas.IDE.Build.Twin.Internals.Revision.pas"/>
+        <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Jobs.pas"/>
+        <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Script.pas"/>
+        <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Triggers.pas"/>
         <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.WindowTexts.pas"/>
         <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.View.pas"/>
         <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Format.pas"/>
+        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Display.pas"/>
+        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Ticker.pas"/>
         <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Frame.pas">
             <Form>AtlasTwinFrame</Form>
             <FormType>dfm</FormType>

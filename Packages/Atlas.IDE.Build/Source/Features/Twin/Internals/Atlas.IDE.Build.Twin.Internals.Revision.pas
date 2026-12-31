@@ -2,26 +2,25 @@
 /// <remarks>
 /// Auslöser des Bau-Zwillings (#2303): Die Marke der Arbeitskopie ist billig, sagt aber nur, dass sich etwas geändert
 /// haben kann. Describe liest sie in jedem Takt; hat sie sich geändert, fragt Ask die Versionsverwaltung im
-/// Hintergrund, und spätere Takte bekommen Branch und Revision dazu. Entscheiden tut Atlas.IDE.Build.Twin.Hosting.Auto.
+/// Hintergrund, und spätere Takte bekommen Branch und Revision dazu. Entscheiden tut
+/// Atlas.IDE.Build.Twin.Internals.Auto.
 /// - Bei SVN zählen die Revisionen aller Dateien (svnversion): Ein Commit hebt die der Wurzel nicht an.
 /// - Ändert sich die Marke während der Frage, gilt die Antwort nicht; der nächste Takt fragt neu.
 /// - Antwortet die Versionsverwaltung cMaxTries Mal nicht, gilt die Marke als beantwortet, aber ohne Revision: Dann
 ///   entscheidet sie allein, und der Auslöser bleibt nicht liegen.
 /// - Es läuft höchstens eine Frage. Eine Antwort nach dem Wechsel des Ordners oder der Freigabe zählt nicht.
 /// Nur im Hauptthread; allein die Frage selbst läuft im Hintergrund.</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Revision;
+unit Atlas.IDE.Build.Twin.Internals.Revision;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Build.Twin.Hosting.Auto;
+  Atlas.IDE.Build.Twin.Contract.Jobs,
+  Atlas.IDE.Build.Twin.Internals.Auto;
 
 type
-  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
-  TAtlasTwinBackground = reference to function(const AWork, ADone: TProc): Boolean;
-
   /// <summary>Marke, Branch und Revision der Arbeitskopie eines Ordners.</summary>
   TAtlasTwinRevisionWatch = class
   public const

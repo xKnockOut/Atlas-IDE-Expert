@@ -1,23 +1,24 @@
 ﻿/// <summary>Auslöser des Bau-Zwillings ohne VCL, Open Tools API und Prozesse.</summary>
 /// <remarks>
-/// Auslöser des Bau-Zwillings (#2303, build.twin.trigger), ohne VCL, Open Tools API und Prozesse: Die Shell fragt im
-/// Takt Poll mit dem Stand der IDE, Poll sagt, ob der Zwilling jetzt (neu) bauen soll.
+/// Auslöser des Bau-Zwillings (#2303, build.twin.trigger), ohne VCL, Open Tools API und Prozesse:
+/// Atlas.IDE.Build.Twin.Providers.Triggers fragt im Takt Poll mit dem Stand der IDE, Poll sagt, ob der
+/// Zwilling jetzt (neu) bauen soll.
 /// - manual: nie; nur der Befehl „Bau-Zwilling starten“.
 /// - commit: wenn sich Branch oder Revision der Arbeitskopie geändert hat (Commit, Pull, Wechsel des Branchs). Ohne
 ///   Arbeitskopie (Marke leer) nie.
 /// - idle: wenn seit dem letzten Lauf gespeichert oder committet wurde und die letzte Eingabe mindestens die
 ///   Ruhezeit zurückliegt.
 /// Die Marke aus .git bzw. .svn ist nur der billige Vorfilter: Auch git gc oder svn cleanup ändern sie. Eine neue Marke
-/// zählt erst, wenn die Versionsverwaltung dazu geantwortet hat (Atlas.IDE.Build.Twin.Hosting.Revision) und die
+/// zählt erst, wenn die Versionsverwaltung dazu geantwortet hat (Atlas.IDE.Build.Twin.Internals.Revision) und die
 /// Antwort vom gebauten Stand abweicht. Antwortet sie nicht oder ist die Antwort zum gebauten Stand unbekannt,
 /// entscheidet die Marke allein: lieber ein Bau zu viel als ein Auslöser, der still liegen bleibt.
 /// Der erste Takt und jeder Takt mit einem anderen Projektordner merken sich nur den Stand: Der Start der IDE und das
 /// Öffnen, Wechseln oder Schließen eines Projekts bauen nicht. Läuft in der eigenen IDE ein Build oder der Debugger,
 /// wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus; auch ein
 /// Start von Hand merkt ihn als gebaut (Remember). Läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab
-/// und beginnt neu (TAtlasTwinService.Retrigger).
+/// und beginnt neu (IAtlasTwinFlow.Retrigger).
 /// </remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Auto;
+unit Atlas.IDE.Build.Twin.Internals.Auto;
 
 interface
 

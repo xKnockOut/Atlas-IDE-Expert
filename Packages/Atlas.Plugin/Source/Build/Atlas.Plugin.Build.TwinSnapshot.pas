@@ -30,17 +30,10 @@ unit Atlas.Plugin.Build.TwinSnapshot;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Build.Contract.Twin;
 
 type
-  /// <summary>Ungespeicherter Text einer Datei, fertig in der Kodierung der Datei.</summary>
-  TAtlasTwinBuffer = record
-    /// <summary>Datei des Originals.</summary>
-    FileName: string;
-    /// <summary>Inhalt in der Kodierung der Datei.</summary>
-    Content: TBytes;
-  end;
-
   /// <summary>Auftrag für einen Abgleich.</summary>
   TAtlasTwinSnapshotOrder = record
     /// <summary>Ordner, der kopiert wird (Wurzel der Arbeitskopie bzw. Ordner des Projekts).</summary>
@@ -122,7 +115,6 @@ uses
   Atlas.Text.Files,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.TwinCopyLock;
 
 const

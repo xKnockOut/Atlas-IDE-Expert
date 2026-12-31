@@ -11,8 +11,8 @@
 ///   Ziel: [atlas.json neben Atlas.groupproj v]   [x] vor dem Build: warn
 ///                   [Vorschau JSON] [4 Aufgaben anlegen] [Abbrechen]
 /// Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Contract.Setup); der Dialog zeigt ihn an und gibt die
-/// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
-/// an, Esc bricht ab.
+/// Eingaben zurück. Die Texte (Atlas.IDE.Build.Tasks.Hosting.SetupTexts) reicht die Shell als
+/// TAtlasTaskSetupDialogTexts herein. Enter legt an, Esc bricht ab.
 /// Anordnung ohne feste Lage: Fundzeile oben (bricht um), unten ein Block aus Gruppe/Muster, Ziel, Knöpfen und
 /// Vorschau (Fließzeilen, die umbrechen), dazwischen die Liste mit der Restfläche. Die Spalte „Hinweis“ füllt die
 /// Restbreite, der volle Text steht im Tooltip der Zeile. Die Größe ist änderbar; die Mindesthöhe lässt der Liste

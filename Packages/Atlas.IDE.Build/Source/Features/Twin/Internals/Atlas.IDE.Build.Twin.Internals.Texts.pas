@@ -1,6 +1,8 @@
-﻿/// <summary>Oberflächentexte des Bau-Zwillings auf Deutsch und Englisch (#2303).</summary>
-/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Texts;
+﻿/// <summary>Meldungen und Gründe des Bau-Zwillings auf Deutsch und Englisch (#2303).</summary>
+/// <remarks>Zeilen für das Meldungsfenster und Gründe im Ergebnis; die Texte des Fensters stehen in
+/// Atlas.IDE.Build.Twin.Hosting.WindowTexts. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu.</remarks>
+unit Atlas.IDE.Build.Twin.Internals.Texts;
 
 interface
 

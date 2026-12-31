@@ -2,7 +2,7 @@
 /// <remarks>
 /// Stand eines Laufs des Bau-Zwillings (#2303): Schritte, Zählung der Projekte über alle Ziele, Zeilen während des
 /// Laufs, Abbruch und Fehler.</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.Status.Tests;
+unit Atlas.IDE.Build.Twin.Internals.Status.Tests;
 
 interface
 
@@ -11,7 +11,7 @@ uses
   Atlas.Plugin.Build.Contract.Matrix,
   Atlas.Plugin.Build.Contract.Twin,
   Atlas.IDE.Build.Twin.Contract,
-  Atlas.IDE.Build.Twin.Hosting.Status;
+  Atlas.IDE.Build.Twin.Internals.Status;
 
 type
   [TestFixture]

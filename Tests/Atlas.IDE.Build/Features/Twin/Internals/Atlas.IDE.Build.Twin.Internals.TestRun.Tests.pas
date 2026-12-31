@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.TestRun.Tests;
+﻿unit Atlas.IDE.Build.Twin.Internals.TestRun.Tests;
 
 // Tests des Testlaufs nach dem Bau (#2303) mit einem gefälschten Prozess, der den Bericht schreibt.
 
@@ -10,7 +10,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Build.Contract.Matrix,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Build.Twin.Hosting.TestRun;
+  Atlas.IDE.Build.Twin.Internals.TestRun;
 
 type
   /// <summary>Testprogramm, das FReport als Bericht hinterlässt und mit Exit-Code 3 endet.</summary>

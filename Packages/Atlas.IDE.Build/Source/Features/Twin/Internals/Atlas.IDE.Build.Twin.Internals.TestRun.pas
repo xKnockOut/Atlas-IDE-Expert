@@ -4,7 +4,7 @@
 /// Temp-Ordner, wartet höchstens cTimeoutMinutes und macht aus dem Bericht die Zeile des Ergebnisses
 /// (Atlas.Plugin.Build.TwinTestRun). Was dabei schiefgeht, nennt die Zeile als Grund.
 /// Nur aus einem Hintergrund-Thread aufrufen (wartet auf den Prozess).</remarks>
-unit Atlas.IDE.Build.Twin.Hosting.TestRun;
+unit Atlas.IDE.Build.Twin.Internals.TestRun;
 
 interface
 
@@ -35,7 +35,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.Plugin.Build.TwinTestRun,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Build.Twin.Hosting.Texts;
+  Atlas.IDE.Build.Twin.Internals.Texts;
 
 const
   /// <summary>Millisekunden je Minute.</summary>

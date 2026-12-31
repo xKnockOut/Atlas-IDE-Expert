@@ -6,7 +6,8 @@
 /// - Meldung der Prüfung vor dem Build („Delphi-12-Prüfung: 2 Fehler, Build
 ///   abgebrochen“).
 /// - Letztes Ergebnis für Statusfeld, Befehlspalette und Menü.
-/// - Verworfene Einträge aus tasks (#1458: Core liefert Art, Stelle und Wert).
+/// - Verworfene Einträge aus tasks (#1458: Atlas.IDE.Build.Tasks.Internals.Definitions
+///   liefert Art, Stelle und Wert als TAtlasTaskIssue).
 /// - Die Texte selbst stehen in TAtlasTasksTexts, auf Deutsch und Englisch (#1455); die Sprache bestimmt Base
 ///   (TAtlasStrings.Language), jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.Tasks.Internals.Texts;

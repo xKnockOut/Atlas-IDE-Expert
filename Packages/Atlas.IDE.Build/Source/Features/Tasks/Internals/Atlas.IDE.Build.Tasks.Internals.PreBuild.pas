@@ -1,8 +1,9 @@
 ﻿/// <summary>Projektaufgaben vor dem Build ohne Open Tools API: entscheidet je Compile, was geschieht.</summary>
 /// <remarks>
 /// Projektaufgaben vor dem Build (#900, tasks.beforeBuild), ohne Open Tools
-/// API: entscheidet je Compile, was geschieht. Die IDE-Schicht startet die
-/// Läufe und baut danach neu.
+/// API: entscheidet je Compile, was geschieht. Die Läufe startet
+/// Atlas.IDE.Build.Tasks.Internals.RunFlow, den Neubau stößt
+/// Atlas.IDE.Build.Tasks.Providers.Runner an.
 /// - Nur Make, Build und Check des Benutzers (RequestedBy '', kein
 ///   Hintergrund); Builds für KI-Assistenten, Tests und Atlas-Prüfungen laufen
 ///   ohne Aufgaben.
