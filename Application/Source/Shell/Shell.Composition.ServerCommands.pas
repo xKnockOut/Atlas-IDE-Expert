@@ -435,15 +435,15 @@ function TShellServerCommands.FileFeatures: TArray<IServerCommandFeature>;
 begin
   Result := TArray<IServerCommandFeature>.Create(
     // Optionen der Projektdateien nebeneinander (#525), Änderungen zwischen zwei Ständen (#561), Suche (#792).
-    TLspProjectOptions.Create(DiskReader),
-    TLspProjectChanges.Create(DiskReader),
-    TLspProjectOptionSearch.Create(DiskReader),
+    TLspProjectOptions.Create(DiskReader()),
+    TLspProjectChanges.Create(DiskReader()),
+    TLspProjectOptionSearch.Create(DiskReader()),
     // Kompilierreihenfolge der Projektgruppe (#557); geschrieben wird im Plugin.
-    TLspGroupOrder.Create(GroupReader),
+    TLspGroupOrder.Create(GroupReader()),
     // Veraltete, doppelte und fremde .dcu im Suchpfad (#552).
     DcuFeature,
     // Stückliste (#3617) und Fenster „Atlas Components“ (#3618); die Einstellungen kommen vom geladenen Projekt.
-    TLspSbom.Create(TLspSbomAdapter.Runner(SbomSettings, TShellPlatformAdapters.SbomSession()), DiskReader),
+    TLspSbom.Create(TLspSbomAdapter.Runner(SbomSettings(), TShellPlatformAdapters.SbomSession()), DiskReader()),
     TLspSbomDetails.Create,
     // Zwei Fassungen eines Formulars (#2583) und einer Unit (#3954).
     TLspVersionCompare.Create);

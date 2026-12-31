@@ -22,8 +22,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Lsp.Internals.IdeUnits.Source,
-  Atlas.Common.Localization.Texts;
+  Lsp.Internals.IdeUnits.Source;
 
 { TDefinitionLinks }
 

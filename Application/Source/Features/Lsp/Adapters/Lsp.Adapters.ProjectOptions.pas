@@ -17,7 +17,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Projects;
@@ -49,9 +48,6 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.Localization.Texts,
   Lsp.Internals.ProjectOptionsJson;
 
 const

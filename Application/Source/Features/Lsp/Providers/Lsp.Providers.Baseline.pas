@@ -41,7 +41,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Metrics,

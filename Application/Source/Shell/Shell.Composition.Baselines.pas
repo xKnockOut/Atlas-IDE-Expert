@@ -97,6 +97,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.Json,
   Shell.Composition.CommandLog,
   Lsp.Providers.Baseline,
   Lsp.Adapters.BulkFix,
@@ -196,7 +197,7 @@ end;
 function DeprecatedUsagesLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
 begin
   Result := Format('Veraltete Aufrufe berechnet: %d Dateien, %d Gruppen, %d ms',
-    [AAnswer.GetValue<Integer>('files', -1), (AAnswer.GetValue('groups') as TJSONArray).Count, AElapsedMs]);
+    [AAnswer.GetValue<Integer>('files', -1), Length(TJsonRead.Objects(AAnswer, 'groups')), AElapsedMs]);
 end;
 
 function RulePreviewLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;

@@ -15,7 +15,6 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Projects;
 
@@ -46,7 +45,8 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.UnitSources,
-  Atlas.Common.Projects.UnitSources.Report;
+  Atlas.Common.Projects.UnitSources.Report,
+  Atlas.Common.Projects.Contract.UnitLookup;
 
 {$SCOPEDENUMS ON}
 

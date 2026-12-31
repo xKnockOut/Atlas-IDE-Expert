@@ -20,7 +20,6 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Internals.CompilerMessages;
@@ -57,7 +56,8 @@ uses
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Compiler.ExplainJson,
-  Atlas.Common.Compiler.TrapCatalog;
+  Atlas.Common.Compiler.TrapCatalog,
+  Atlas.Common.Localization.Texts;
 
 type
 {$SCOPEDENUMS ON}
