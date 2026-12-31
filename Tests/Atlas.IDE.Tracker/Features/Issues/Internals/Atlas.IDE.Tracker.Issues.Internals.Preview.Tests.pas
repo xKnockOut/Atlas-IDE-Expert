@@ -48,6 +48,12 @@ type
     procedure LinkOpenPreviewPageOrIssue;
     [Test]
     procedure KeyFromInput;
+    /// <summary>#4594: Der Teil hinter „/issue/“ zählt, nicht der Titel dahinter.</summary>
+    [Test]
+    procedure KeyFromAddressWithTitle;
+    /// <summary>#4594: Hinter dem letzten Bindestrich stehen nur Ziffern.</summary>
+    [Test]
+    procedure WordsAreNoKeys;
     [Test]
     procedure SafeFileNames;
     /// <summary>Abnahme (#1455 Paket 2d): Browse öffnet nur, was MayBrowse erlaubt, und nur über die Shell des
@@ -400,6 +406,23 @@ begin
   finally
     TAtlasTrackerFiles.Uninstall;
   end;
+end;
+
+procedure TAtlasIssuePreviewTests.KeyFromAddressWithTitle;
+begin
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack',
+    'https://firma.youtrack.cloud/issue/ATL-12/mein-titel'));
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack',
+    'https://firma.youtrack.cloud/youtrack/issue/ATL-12/titel-7/?backUrl=/agiles/1-2#focus=Comments-4-5.0-0'));
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack', 'https://firma.youtrack.cloud/ATL-12'), 'ohne /issue/');
+end;
+
+procedure TAtlasIssuePreviewTests.WordsAreNoKeys;
+begin
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', 'foo-bar'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', 'ATL-12a'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', '-12'));
+  Assert.AreEqual('APP_2-7', TAtlasTrackerKeys.KeyOf('youtrack', 'app_2-7'));
 end;
 
 initialization

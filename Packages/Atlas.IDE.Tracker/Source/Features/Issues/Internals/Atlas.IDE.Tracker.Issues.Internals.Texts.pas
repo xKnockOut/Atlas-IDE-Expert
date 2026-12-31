@@ -870,7 +870,7 @@ const
      'Tracker-Einstellungen …',
      'Meine Issues',
      'Meine Issues · %s',
-     '%s · %d offen',
+     '%s · %s offen',
      'Issue: %s',
      'Klick beendet das aktuelle Issue',
      'Issue-Tracker: Zugang im Anmeldespeicher von Windows gespeichert.',
@@ -945,7 +945,7 @@ const
      'Tracker settings…',
      'My issues',
      'My issues · %s',
-     '%s · %d open',
+     '%s · %s open',
      'Issue: %s',
      'Click ends the current issue',
      'Issue tracker: access stored in the Windows Credential Manager.',
@@ -1014,7 +1014,7 @@ begin
   begin
     mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
   end;
-  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenText]);
 end;
 
 const

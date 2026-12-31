@@ -72,6 +72,8 @@ type
     function Empty: Boolean;
     /// <summary>Gewählte Zeile in ARow; False ohne gültige Auswahl.</summary>
     function SelectedRow(out ARow: TAtlasTestRow): Boolean;
+    /// <summary>Index des Fehlschlags ATest (voller Name) in Failures; -1 ohne.</summary>
+    function FailureIndex(const ATest: string): Integer;
   end;
 
   /// <summary>Aktionen der Kachel in der IDE (#763): Projekt und Test öffnen, ausführen und debuggen (über das
@@ -99,6 +101,9 @@ type
   end;
 
 implementation
+
+uses
+  System.SysUtils;
 
 { TAtlasTestRow }
 
@@ -128,6 +133,15 @@ begin
   else
   begin
     ARow := Default(TAtlasTestRow);
+  end;
+end;
+
+function TAtlasTestResultsView.FailureIndex(const ATest: string): Integer;
+begin
+  Result := High(Failures);
+  while (Result >= 0) and not SameText(Failures[Result].Test, ATest) do
+  begin
+    Dec(Result);
   end;
 end;
 

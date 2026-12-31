@@ -68,6 +68,9 @@ type
     procedure SelectedLinkOpensAfterTheClick;
     [Test]
     procedure LoadingErrorAndHistory;
+    /// <summary>#4594: Nach dem Abbruch des ersten Ladens lässt sich neu laden.</summary>
+    [Test]
+    procedure CancelledFirstLoadCanBeRepeated;
     [Test]
     procedure CommentsSwitchedOff;
     [Test]
@@ -2462,6 +2465,42 @@ begin
   FFrame.ShowDetails(Sample(1), cNow, '', False);
   Assert.AreEqual(cImageUrl + ';' + cImageUrl + ';', FRequested);
   Assert.IsNull(Image(0).Graphic, 'frisch vom Server');
+end;
+
+procedure TAtlasIssueFrameTests.CancelledFirstLoadCanBeRepeated;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+  mRefreshes: Integer;
+begin
+  mRefreshes := 0;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mEvents := mFrame.GetEvents;
+    mEvents.Refresh :=
+      procedure
+      begin
+        Inc(mRefreshes);
+      end;
+    mFrame.SetEvents(mEvents);
+    mFrame.ShowEmpty;
+    Assert.IsFalse(mFrame.Parts.Refresh.Enabled, 'ohne Issue');
+    mFrame.SetFlag(TAtlasIssueFlag.Loading, True);
+    mFrame.SetFlag(TAtlasIssueFlag.Loading, False);
+    Assert.IsFalse(mFrame.Parts.Status.Visible, 'Meldung weg');
+    Assert.IsTrue(mFrame.Parts.Refresh.Enabled, 'neu laden');
+    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewRefresh),
+      string(mFrame.Parts.Refresh.Caption));
+    mFrame.Parts.Refresh.Click;
+    Assert.AreEqual(1, mRefreshes);
+    mFrame.ShowEmpty;
+    Assert.IsFalse(mFrame.Parts.Refresh.Enabled, 'wieder ohne Issue');
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization

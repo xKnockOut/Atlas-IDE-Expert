@@ -40,6 +40,12 @@ type
     /// <summary>Titel und Kurztext von „Meine Issues“ für Kachel und Statusfeld (#765, #1271).</summary>
     [Test]
     procedure IssuesTitleAndTile;
+    /// <summary>#4594: Die Kachel nennt die gezählten Treffer, sonst „10+“.</summary>
+    [Test]
+    procedure TileCountsAllHits;
+    /// <summary>#4594: Bei „Alle“ zählen die Gruppen ganz; eine volle Quelle macht die Summe zur Mindestzahl.</summary>
+    [Test]
+    procedure TileCountsGroupsAndSources;
     /// <summary>Leiste „Offene Issues nennen diese Unit“ (#2139): Einzahl, Mehrzahl, beide Sprachen.</summary>
     [Test]
     procedure MentionBarText;
@@ -604,6 +610,64 @@ begin
   Assert.AreEqual('An #7 angehängt: 2 Dateien.', TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDone,
     ['#7', 2]));
   Assert.AreEqual('1 h (Pause)', TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, ['1 h']));
+end;
+
+procedure TAtlasTrackerMessagesTests.TileCountsAllHits;
+var
+  mSaved: TAtlasLanguage;
+  mView: TAtlasIssuesView;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mView := Default(TAtlasIssuesView);
+    mView.Tracker := 'GitHub';
+    SetLength(mView.Items, cAtlasIssuesMaxItems);
+    Assert.AreEqual('GitHub · 10+ offen', TAtlasMyIssuesMessages.TileText(mView), 'nicht gezählt');
+    mView.QueryCounts := TArray<Integer>.Create(3, 37);
+    mView.QueryIndex := 1;
+    Assert.AreEqual('GitHub · 10+ offen', TAtlasMyIssuesMessages.TileText(mView), 'Zahl aus einer Liste');
+    mView.QueryCountsExact := True;
+    Assert.AreEqual('GitHub · 37 offen', TAtlasMyIssuesMessages.TileText(mView));
+    mView.Extra := 'Kasse';
+    Assert.AreEqual('GitHub · 10+ offen', TAtlasMyIssuesMessages.TileText(mView), 'gezählt ist ohne Zusatzfilter');
+    mView.Filter := 'Sprint 12';
+    Assert.AreEqual('GitHub · 10 offen', TAtlasMyIssuesMessages.TileText(mView), 'der Sprint steht ganz da');
+  finally
+    TAtlasStrings.Language := mSaved;
+    mView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerMessagesTests.TileCountsGroupsAndSources;
+var
+  mSaved: TAtlasLanguage;
+  mView: TAtlasIssuesView;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mView := Default(TAtlasIssuesView);
+    mView.Tracker := 'Alle';
+    SetLength(mView.Items, 5);
+    SetLength(mView.Groups, 2);
+    mView.Groups[0].Total := 7;
+    mView.Groups[1].Total := 2;
+    Assert.AreEqual('Alle · 9 offen', TAtlasMyIssuesMessages.TileText(mView));
+    mView.Groups[0].Total := cAtlasIssuesMaxItems;
+    Assert.AreEqual('Alle · 12+ offen', TAtlasMyIssuesMessages.TileText(mView));
+    // „Alle zusammen“: Gruppen sind nur Hinweise, die Zeilen nennen ihre Quelle.
+    mView.Together.Active := True;
+    mView.Groups[0].Total := -1;
+    SetLength(mView.Items, 12);
+    mView.Together.Rows := TArray<Integer>.Create(0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1);
+    Assert.AreEqual('Alle · 12 offen', TAtlasMyIssuesMessages.TileText(mView));
+    mView.Together.Rows[9] := 0;
+    Assert.AreEqual('Alle · 12+ offen', TAtlasMyIssuesMessages.TileText(mView));
+  finally
+    TAtlasStrings.Language := mSaved;
+    mView := Default(TAtlasIssuesView);
+  end;
 end;
 
 initialization

@@ -27,12 +27,34 @@ uses
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Contract;
 
-// Adresse eines Issues: letzter Pfadteil (".../issue/ATL-12", ".../issues/753").
-function KeyFromAddress(const AText: string): string;
+// Kennung in der Adresse eines Issues: bei YouTrack der Teil hinter "/issue/" (danach steht oft der Titel), sonst
+// der letzte Pfadteil (".../issues/753").
+function KeyFromAddress(const AText: string; AYouTrack: Boolean): string;
+const
+  cIssuePath = '/issue/';
+var
+  mAt: Integer;
 begin
   Result := AText;
   if not (StartsText('https://', Result) or StartsText('http://', Result)) then
   begin
+    Exit;
+  end;
+  // Abfrage und Anker zuerst: Auch darin stehen Schrägstriche.
+  mAt := Result.IndexOfAny(['?', '#']);
+  if mAt >= 0 then
+  begin
+    Result := Copy(Result, 1, mAt);
+  end;
+  mAt := Pos(cIssuePath, LowerCase(Result));
+  if AYouTrack and (mAt > 0) then
+  begin
+    Result := Copy(Result, mAt + Length(cIssuePath), MaxInt);
+    mAt := Pos('/', Result);
+    if mAt > 0 then
+    begin
+      Result := Copy(Result, 1, mAt - 1);
+    end;
     Exit;
   end;
   while EndsStr('/', Result) do
@@ -40,14 +62,6 @@ begin
     Delete(Result, Length(Result), 1);
   end;
   Result := Copy(Result, LastDelimiter('/', Result) + 1, MaxInt);
-  if Pos('?', Result) > 0 then
-  begin
-    Result := Copy(Result, 1, Pos('?', Result) - 1);
-  end;
-  if Pos('#', Result) > 0 then
-  begin
-    Result := Copy(Result, 1, Pos('#', Result) - 1);
-  end;
 end;
 
 function OnlyChars(const AText: string; const AChars: TSysCharSet): Boolean;
@@ -81,15 +95,19 @@ begin
   end;
 end;
 
-// YouTrack: PROJ-123.
+// YouTrack: PROJ-123, hinter dem letzten Bindestrich nur Ziffern.
 function YouTrackKeyOf(const AText: string): string;
+var
+  mDash: Integer;
 begin
   Result := '';
-  if (AText = '') or (Pos('-', AText) < 2) or (Pos('-', AText) = Length(AText)) then
+  mDash := LastDelimiter('-', AText);
+  if (mDash < 2) or (mDash = Length(AText)) or StartsStr('-', AText) then
   begin
     Exit;
   end;
-  if OnlyChars(AText, ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']) then
+  if OnlyChars(Copy(AText, 1, mDash), ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']) and
+    OnlyChars(Copy(AText, mDash + 1, MaxInt), ['0'..'9']) then
   begin
     Result := UpperCase(AText);
   end;
@@ -123,9 +141,11 @@ end;
 class function TAtlasTrackerKeys.KeyOf(const AProvider, AInput: string): string;
 var
   mText: string;
+  mGitHub: Boolean;
 begin
-  mText := KeyFromAddress(Trim(AInput));
-  if SameText(AProvider, TAtlasTrackerTarget.cGitHub) then
+  mGitHub := SameText(AProvider, TAtlasTrackerTarget.cGitHub);
+  mText := KeyFromAddress(Trim(AInput), not mGitHub);
+  if mGitHub then
   begin
     Result := GitHubKeyOf(mText);
   end

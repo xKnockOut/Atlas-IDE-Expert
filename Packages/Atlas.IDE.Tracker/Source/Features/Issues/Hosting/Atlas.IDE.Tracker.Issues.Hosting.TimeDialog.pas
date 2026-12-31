@@ -45,7 +45,7 @@ type
     Discard: TButton;
   end;
 
-  TAtlasTrackerTimeDialog = class(TAtlasDialog, IAtlasTimeBookView)
+  TAtlasTrackerTimeDialog = class(TAtlasDialog)
   public const
     cDialogWidth = 480;
     cTextHeight = 90;
@@ -92,13 +92,13 @@ type
   public
     /// <summary>Dialog für die Anfrage ARequest.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTimeRequest);
-    /// <inheritdoc/>
+    /// <summary>Arbeitstypen vom Tracker für die Klappliste.</summary>
     procedure SetWorkTypes(const ATypes: TArray<string>);
-    /// <inheritdoc/>
+    /// <summary>Zeiterfassung im Projekt aus: Hinweis, „Buchen“ gesperrt.</summary>
     procedure SetTrackingOff;
     /// <summary>Erkennt am Fehler des Buchens „Zeiterfassung im Projekt aus“ (wie IsTrackingOff).</summary>
     procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);
-    /// <inheritdoc/>
+    /// <summary>Grund AReason, warum das Buchen im Tracker gesperrt ist (#2437); '' gibt wieder frei.</summary>
     procedure SetLock(const AReason: string);
     /// <summary>Buchung nach den Feldern; False bei ungültiger Dauer.</summary>
     function Item(out AItem: TAtlasTrackerWorkItem): Boolean;
@@ -107,9 +107,9 @@ type
     /// <summary>Frage über dem Dialog: „1 h 25 min auf ATL-123 buchen?“.</summary>
     class function QuestionText(const AKey: string; AMinutes: Integer): string; static;
     /// <summary>Modal zeigen; Entscheidung mit der gebuchten Zeit in AItem (gilt bei Booked). APrepare (darf nil
-    /// sein) setzt OnBook-Ergänzungen und lädt Arbeitstypen nach.</summary>
+    /// sein) bekommt die Ansicht vor dem Zeigen und lädt Arbeitstypen und Rechte nach.</summary>
     class function Execute(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
-      const APrepare: TProc<TAtlasTrackerTimeDialog>; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision; static;
+      const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision; static;
     /// <summary>Meldet das Buchen.</summary>
     property OnBook: TAtlasTimeBookEvent read FOnBook write FOnBook;
     /// <summary>Prüft, ob die Zeiterfassung beim Tracker aus ist.</summary>
@@ -126,6 +126,26 @@ type
     property TrackingOff: Boolean read FTrackingOff;
     /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasTimeDialogParts read FParts;
+  end;
+
+  /// <summary>Der Dialog als IAtlasTimeBookView: nach Forget wirkungslos.</summary>
+  TAtlasTimeBookDialogView = class(TInterfacedObject, IAtlasTimeBookView)
+  private
+    FDialog: TAtlasTrackerTimeDialog;
+  public
+    /// <summary>Ansicht des Dialogs ADialog.</summary>
+    constructor Create(ADialog: TAtlasTrackerTimeDialog);
+    /// <inheritdoc/>
+    procedure SetWorkTypes(const ATypes: TArray<string>);
+    /// <inheritdoc/>
+    procedure SetTrackingOff;
+    /// <inheritdoc/>
+    procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);
+    /// <inheritdoc/>
+    procedure SetLock(const AReason: string);
+    /// <summary>Den Dialog vergessen, bevor er freigegeben wird: Arbeitstypen und Rechte können danach noch kommen.
+    /// </summary>
+    procedure Forget;
   end;
 
   /// <summary>Die Dialoge der Zeiterfassung als Fenster (Buchen, Offene Zeitbuchungen).</summary>
@@ -492,18 +512,26 @@ begin
 end;
 
 class function TAtlasTrackerTimeDialog.Execute(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
-  const APrepare: TProc<TAtlasTrackerTimeDialog>; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+  const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
 var
   mDialog: TAtlasTrackerTimeDialog;
+  mView: TAtlasTimeBookDialogView;
+  mHold: IAtlasTimeBookView;
 begin
   mDialog := TAtlasTrackerTimeDialog.CreateDialog(nil, ARequest);
   try
     mDialog.OnBook := AOnBook;
-    if Assigned(APrepare) then
-    begin
-      APrepare(mDialog);
+    mView := TAtlasTimeBookDialogView.Create(mDialog);
+    mHold := mView;
+    try
+      if Assigned(APrepare) then
+      begin
+        APrepare(mHold);
+      end;
+      mDialog.ShowModal;
+    finally
+      mView.Forget;
     end;
-    mDialog.ShowModal;
     Result := mDialog.Decision;
     AItem := mDialog.BookedItem;
   finally
@@ -511,23 +539,57 @@ begin
   end;
 end;
 
+{ TAtlasTimeBookDialogView }
+
+constructor TAtlasTimeBookDialogView.Create(ADialog: TAtlasTrackerTimeDialog);
+begin
+  inherited Create;
+  FDialog := ADialog;
+end;
+
+procedure TAtlasTimeBookDialogView.Forget;
+begin
+  FDialog := nil;
+end;
+
+procedure TAtlasTimeBookDialogView.SetWorkTypes(const ATypes: TArray<string>);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetWorkTypes(ATypes);
+  end;
+end;
+
+procedure TAtlasTimeBookDialogView.SetTrackingOff;
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetTrackingOff;
+  end;
+end;
+
+procedure TAtlasTimeBookDialogView.SetOffCheck(const ACheck: TAtlasTimeOffCheck);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetOffCheck(ACheck);
+  end;
+end;
+
+procedure TAtlasTimeBookDialogView.SetLock(const AReason: string);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetLock(AReason);
+  end;
+end;
+
 { TAtlasTimeDialogs }
 
 function TAtlasTimeDialogs.Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
   const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
-var
-  mPrepare: TProc<TAtlasTrackerTimeDialog>;
 begin
-  mPrepare := nil;
-  if Assigned(APrepare) then
-  begin
-    mPrepare :=
-      procedure(ADialog: TAtlasTrackerTimeDialog)
-      begin
-        APrepare(ADialog);
-      end;
-  end;
-  Result := TAtlasTrackerTimeDialog.Execute(ARequest, AOnBook, mPrepare, AItem);
+  Result := TAtlasTrackerTimeDialog.Execute(ARequest, AOnBook, APrepare, AItem);
 end;
 
 function TAtlasTimeDialogs.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;

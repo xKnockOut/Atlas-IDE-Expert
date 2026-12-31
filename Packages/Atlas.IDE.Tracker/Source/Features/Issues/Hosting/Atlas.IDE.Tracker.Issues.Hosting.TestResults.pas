@@ -717,7 +717,7 @@ end;
 procedure TAtlasTrackerTestResultsView.UpdateContent;
 var
   mOldHeight: Integer;
-  mOldProject: string;
+  mOldProject, mOldTest: string;
   mRow: TAtlasTestRow;
 begin
   if not HasWindow then
@@ -730,16 +730,23 @@ begin
   begin
     mOldProject := mRow.Project;
   end;
+  mOldTest := '';
+  if (FFailure >= 0) and (FFailure <= High(FView.Failures)) then
+  begin
+    mOldTest := FView.Failures[FFailure].Test;
+  end;
   FView := Default(TAtlasTestResultsView);
   FView.Selected := -1;
   if FSource <> nil then
   begin
     FView := FSource.View;
   end;
-  // Anderes Projekt gewählt oder Liste kürzer: Auswahl in der Liste aufheben.
-  if not FView.SelectedRow(mRow) or not SameText(mRow.Project, mOldProject) or (FFailure > High(FView.Failures)) then
+  // Die Auswahl folgt dem Test, nicht seinem Platz: Ein neuer Lauf ordnet die Liste anders. Anderes Projekt gewählt
+  // oder Test nicht mehr dabei: Auswahl aufheben.
+  FFailure := -1;
+  if (mOldTest <> '') and FView.SelectedRow(mRow) and SameText(mRow.Project, mOldProject) then
   begin
-    FFailure := -1;
+    FFailure := FView.FailureIndex(mOldTest);
   end;
   FHintKey := '';
   FBox.Invalidate;
