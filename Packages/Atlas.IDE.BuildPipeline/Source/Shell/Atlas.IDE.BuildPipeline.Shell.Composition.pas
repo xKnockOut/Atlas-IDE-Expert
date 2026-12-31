@@ -49,6 +49,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Builds,
   Atlas.IDE.BuildPipeline.Shell.SettingsSection,
+  Atlas.IDE.BuildPipeline.Adapters.GateSummaries,
   Atlas.IDE.BuildPipeline.Adapters.Module;
 
 var
@@ -81,6 +82,12 @@ begin
   TAtlasPipelineChecks.Stop(TAtlasIdeHost.CompileEvents);
   TAtlasPipelineSbom.Stop;
   TAtlasPipelineSourceInfo.Stop(TAtlasIdeHost.CompileEvents);
+end;
+
+/// <summary>Branch eines Projekts geändert: Statusfeld mit der Stufe der Prüfung nachführen (#2634).</summary>
+procedure UpdateGateStatus;
+begin
+  TAtlasPipelineGateLevel.UpdateStatus;
 end;
 
 function PipelineStarted: Boolean;
@@ -226,7 +233,8 @@ begin
   // Für Base: gelesene Compilermeldungen und Bewertung eines Builds des Benutzers.
   GScope.Provide(IAtlasCompilerMessagesListener, mRef);
   // Branch geändert (Projekt-Zusammenfassung): Statusfeld mit der Stufe der Prüfung nachführen (#2634).
-  GScope.Provide(IAtlasProjectSummaryListener, TAtlasPipelineGateLevel.Listener);
+  GScope.Provide(IAtlasProjectSummaryListener,
+    TAtlasGateSummaryListener.Create(UpdateGateStatus) as IAtlasProjectSummaryListener);
   GScope.Provide(IAtlasBuildEvaluator, mRef);
   // Vertrag zwischen Modulen: Builds auf Auftrag für Tests, Build-Werkzeuge und Willkommensseite.
   GScope.Provide(IAtlasBuildJobs, mRef);

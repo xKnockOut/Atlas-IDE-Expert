@@ -36,8 +36,6 @@ type
     /// <summary>Statusfeld für das aktive Projekt nachführen: mit Zuordnung „Gate: block (main)“, sonst keine
     /// Zeile.</summary>
     class procedure UpdateStatus; static;
-    /// <summary>Beobachter der Projekt-Zusammenfassungen (Branch geändert): führt das Statusfeld nach.</summary>
-    class function Listener: IAtlasProjectSummaryListener; static;
   end;
 
 implementation
@@ -62,11 +60,6 @@ type
   TMappingEntry = record
     Stamp: string;
     Mapping: string;
-  end;
-
-  TGateLevelListener = class(TInterfacedObject, IAtlasProjectSummaryListener)
-  public
-    procedure SummaryChanged(const AProject: string);
   end;
 
 var
@@ -207,22 +200,6 @@ begin
     procedure(APoint: TPoint)
     begin
       TAtlasIdeHost.OpenOptions;
-    end);
-end;
-
-class function TAtlasPipelineGateLevel.Listener: IAtlasProjectSummaryListener;
-begin
-  Result := TGateLevelListener.Create;
-end;
-
-{ TGateLevelListener }
-
-procedure TGateLevelListener.SummaryChanged(const AProject: string);
-begin
-  TAtlasGuard.Run(TAtlasFeature.Build,
-    procedure
-    begin
-      TAtlasPipelineGateLevel.UpdateStatus;
     end);
 end;
 

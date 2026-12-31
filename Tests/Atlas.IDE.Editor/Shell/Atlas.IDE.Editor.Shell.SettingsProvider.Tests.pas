@@ -30,6 +30,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Editor.Toolbar.Contract,
@@ -62,7 +63,7 @@ begin
       ALayout.Position := 'inBreadcrumbs';
       Result := True;
     end;
-  mProvider := TAtlasEditorViewSettings.Create(mCustomize);
+  mProvider := TAtlasSettingsSectionSource.Create(TAtlasEditorViewSettings.Sections(mCustomize));
   FSectionRef := mProvider.CreateSection;
   FRegistration := ProvideSection(FSectionRef);
   mPage := TAtlasSettingsPage.Create(nil);
@@ -86,7 +87,7 @@ var
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
-  mProvider := TAtlasEditorViewSettings.Create(nil);
+  mProvider := TAtlasSettingsSectionSource.Create(TAtlasEditorViewSettings.Sections(nil));
   FSectionRef := mProvider.CreateSection;
   FRegistration := ProvideSection(FSectionRef);
   mPage := TAtlasSettingsPage.Create(nil);
