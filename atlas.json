@@ -126,8 +126,7 @@
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI", "StructureViewAPI", "PlatformAPI", "CodeTemplateAPI", "FMX"],
       "allow": [
-        "Shell.* -> Editing.*",
-        "Shell.* -> Lsp.*"
+        "Shell.* -> Editing.*"
       ]
     },
     "architecture-contract-content": {
