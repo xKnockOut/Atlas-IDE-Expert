@@ -2315,6 +2315,7 @@ Atlas.IDE.Build.RuleGaps.Hosting.Texts.Tests
 Atlas.IDE.Build.RuntimeFiles.Providers.View.Tests
 Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.ExeSize.Providers.View.Tests
+Atlas.IDE.Build.ExeSize.Adapters.Participant.Tests
 Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests
 Atlas.IDE.Build.PackageReload.Providers.View.Tests
 Atlas.IDE.Build.PackageReload.Hosting.Texts.Tests

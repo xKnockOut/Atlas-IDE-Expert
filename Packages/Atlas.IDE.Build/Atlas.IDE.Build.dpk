@@ -231,6 +231,7 @@ contains
   Atlas.IDE.Build.Shell.RuntimeFiles in 'Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas',
   Atlas.IDE.Build.ExeSize.Contract in 'Source\Features\ExeSize\Atlas.IDE.Build.ExeSize.Contract.pas',
   Atlas.IDE.Build.ExeSize.Providers.View in 'Source\Features\ExeSize\Providers\Atlas.IDE.Build.ExeSize.Providers.View.pas',
+  Atlas.IDE.Build.ExeSize.Adapters.Participant in 'Source\Features\ExeSize\Adapters\Atlas.IDE.Build.ExeSize.Adapters.Participant.pas',
   Atlas.IDE.Build.ExeSize.Hosting.Texts in 'Source\Features\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Texts.pas',
   Atlas.IDE.Build.ExeSize.Hosting.Dialog in 'Source\Features\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Dialog.pas',
   Atlas.IDE.Build.ExeSize.Hosting.Service in 'Source\Features\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Service.pas',
