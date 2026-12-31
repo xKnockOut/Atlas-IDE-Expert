@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Core.Diagnostics.Throttle,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Shell.Session.Editors,
-  Atlas.IDE.Base.Shell.Adapters.BaseServices,
+  Atlas.IDE.Base.Adapters.BaseServices,
   Atlas.Plugin.Projects.Contract,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.Projects.Context,

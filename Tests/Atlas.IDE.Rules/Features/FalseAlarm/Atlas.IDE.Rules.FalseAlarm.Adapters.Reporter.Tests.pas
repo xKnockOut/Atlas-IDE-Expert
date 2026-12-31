@@ -61,7 +61,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.FalseAlarm.Report;
+  Atlas.IDE.Rules.FalseAlarm.Internals.Report,
+  Atlas.IDE.Rules.FalseAlarm.Providers.Text;
 
 const
   cAnswer = '{"text":"procedure A;\nbegin\nend;","firesStill":true,"reduced":true,"checks":5,"originalLines":40,' +
@@ -116,6 +117,7 @@ begin
       FSession := ASession;
       Inc(FShown);
     end;
+  Result.Text := TAtlasFalseAlarmReportText.Create;
   Result.TopFile :=
     function: string
     begin

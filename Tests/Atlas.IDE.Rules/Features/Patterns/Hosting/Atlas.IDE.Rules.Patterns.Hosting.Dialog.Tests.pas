@@ -53,7 +53,7 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Rules.Patterns.Report,
+  Atlas.IDE.Rules.Patterns.Internals.Report,
   Atlas.IDE.Rules.Patterns.Hosting.Dialog;
 
 const

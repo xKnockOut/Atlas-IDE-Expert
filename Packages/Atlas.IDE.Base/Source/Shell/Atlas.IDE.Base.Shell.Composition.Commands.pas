@@ -34,10 +34,11 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.Context,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.ElementHelp.Hosting.Keys,
-  Atlas.IDE.Base.Shell.Adapters.KeyBindings,
-  Atlas.IDE.Base.Shell.Adapters.HelpKeys;
+  Atlas.IDE.Base.Adapters.KeyBindings,
+  Atlas.IDE.Base.Adapters.HelpKeys;
 
 var
   /// <summary>Anmeldung von IAtlasKeyBindings bis RevokeCommandsServices.</summary>
@@ -121,6 +122,46 @@ begin
     end;
 end;
 
+/// <summary>Aufrufe einer Taste der IDE; Release gibt ABinding frei.</summary>
+function KeyParts(ABinding: TAtlasIdeKeyBinding): TAtlasKeyBindingParts;
+begin
+  Result.Rebind :=
+    procedure(AKey: Word; APriority: Boolean; const AWhat: string)
+    begin
+      ABinding.Rebind(AKey, APriority, AWhat);
+    end;
+  Result.Key :=
+    function: Word
+    begin
+      Result := ABinding.Key;
+    end;
+  Result.Release :=
+    procedure
+    begin
+      ABinding.Free;
+    end;
+end;
+
+/// <summary>Tastenbelegung über die Bindungen und die Konfliktprüfung der Befehle.</summary>
+function KeyBindingsHooks: TAtlasKeyBindingsHooks;
+begin
+  Result.NewBinding :=
+    function(const AName, ADisplayName: string; const AAction: TProc): TAtlasKeyBindingParts
+    begin
+      Result := KeyParts(TAtlasIdeKeyBinding.CreateWrapped(AName, ADisplayName, AAction));
+    end;
+  Result.Owner := TAtlasIdeKeys.Owner;
+  Result.Decide := TAtlasIdeKeys.Decide;
+  Result.ForeignCompletions := TAtlasIdeKeys.ForeignCompletions;
+end;
+
+/// <summary>F1 über die Tasten von ElementHelp.</summary>
+function HelpKeysHooks: TAtlasHelpKeysHooks;
+begin
+  Result.AddKey := TAtlasIdeHelp.AddKey;
+  Result.SetWindowTopic := TAtlasIdeHelp.SetWindowTopic;
+end;
+
 procedure InstallCommandsServices;
 var
   mRegistry: IAtlasModuleRegistry;
@@ -136,12 +177,12 @@ begin
   end;
   if GKeyBindings = nil then
   begin
-    mBindings := TAtlasKeyBindings.Create;
+    mBindings := TAtlasKeyBindings.Create(KeyBindingsHooks);
     GKeyBindings := mRegistry.Provide(IAtlasKeyBindings, mBindings);
   end;
   if GHelpKeys = nil then
   begin
-    mHelpKeys := TAtlasHelpKeys.Create;
+    mHelpKeys := TAtlasHelpKeys.Create(HelpKeysHooks);
     GHelpKeys := mRegistry.Provide(IAtlasHelpKeys, mHelpKeys);
   end;
 end;

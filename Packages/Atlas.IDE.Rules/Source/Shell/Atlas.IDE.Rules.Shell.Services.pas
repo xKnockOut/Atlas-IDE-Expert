@@ -12,20 +12,22 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Rules.Baseline.Maintenance,
-  Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
-  Atlas.IDE.Rules.Patterns.Apply,
-  Atlas.IDE.Rules.CustomRule.Command,
+  Atlas.IDE.Rules.Baseline.Contract,
+  Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions,
+  Atlas.IDE.Rules.Patterns.Contract,
+  Atlas.IDE.Rules.CustomRule.Contract,
   Atlas.IDE.Rules.RuleFromExample.Contract;
 
 type
   TAtlasRulesServices = class
+  private class var
+    FMaintenance: IAtlasBaselineMaintenance;
   public
     /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147).</summary>
-    class function Maintenance: TAtlasBaselineMaintenanceServices; static;
-    /// <summary>Dienste der Wartung beim Anmelden einsetzen und beim Abmelden wieder lösen.</summary>
+    class function Maintenance: IAtlasBaselineMaintenance; static;
+    /// <summary>Wartung beim Anmelden mit den Diensten von Base einsetzen und beim Abmelden wieder lösen.</summary>
     class procedure UseMaintenance; static;
-    /// <summary>Dienste der Wartung der Baseline zurücknehmen.</summary>
+    /// <summary>Dienste der Wartung zurücknehmen: Danach meldet sie „kein Projekt“.</summary>
     class procedure ReleaseMaintenance; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;
@@ -68,11 +70,13 @@ uses
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
   Atlas.IDE.Base.Settings.Hosting.ServerTool,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Rules.Baseline.Providers.Maintenance,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
   Atlas.IDE.Rules.Shell.RulePreviewServices,
   Atlas.IDE.Rules.Shell.ServerServices,
-  Atlas.IDE.Rules.CustomRule.Layer;
+  Atlas.IDE.Rules.CustomRule.Providers.Command;
 
 /// <summary>Wert von "rules" aus ARoot als JSON-Text; '' ohne.</summary>
 function RulesJsonOf(ARoot: TJSONObject): string;
@@ -190,8 +194,11 @@ end;
 
 /// <summary>Muster für den Namensraum der Unit im Editor (Demo.UI.Kunden → Demo.UI.*; '*' ohne Unit).</summary>
 function ActiveNamespace: string;
+var
+  mCommand: IAtlasCustomRuleCommand;
 begin
-  Result := TAtlasCustomLayer.LayerFrom(ActiveUnit);
+  mCommand := TAtlasCustomRuleCommand.Create;
+  Result := mCommand.NamespaceOf(ActiveUnit);
 end;
 
 /// <summary>Stelle des Cursors im aktiven Editor; False ohne Editor.</summary>
@@ -219,6 +226,14 @@ begin
   end;
 end;
 
+{ Editor }
+
+/// <summary>Zum Befund im Editor springen.</summary>
+procedure JumpTo(const AFileName: string; ALine, ACharacter: Integer);
+begin
+  TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
+end;
+
 { Wartung der Baseline }
 
 function RunTool(const AArguments: string; out AOutput: string): string;
@@ -228,22 +243,29 @@ end;
 
 { TAtlasRulesServices }
 
-class function TAtlasRulesServices.Maintenance: TAtlasBaselineMaintenanceServices;
+class function TAtlasRulesServices.Maintenance: IAtlasBaselineMaintenance;
 begin
-  Result := Default(TAtlasBaselineMaintenanceServices);
-  Result.SettingsFile := ProjectFile;
-  Result.CurrentProject := CurrentProject;
-  Result.RunTool := RunTool;
+  Result := FMaintenance;
+  if Result = nil then
+  begin
+    Result := TAtlasBaselineMaintenance.Create(Default(TAtlasBaselineMaintenanceServices));
+  end;
 end;
 
 class procedure TAtlasRulesServices.UseMaintenance;
+var
+  mServices: TAtlasBaselineMaintenanceServices;
 begin
-  TAtlasIdeRulesMaintenance.Use(Maintenance);
+  mServices := Default(TAtlasBaselineMaintenanceServices);
+  mServices.SettingsFile := ProjectFile;
+  mServices.CurrentProject := CurrentProject;
+  mServices.RunTool := RunTool;
+  FMaintenance := TAtlasBaselineMaintenance.Create(mServices);
 end;
 
 class procedure TAtlasRulesServices.ReleaseMaintenance;
 begin
-  TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
+  FMaintenance := nil;
 end;
 
 class function TAtlasRulesServices.RuleActions: TAtlasRuleActionServices;
@@ -257,6 +279,7 @@ begin
   Result.WriteGlobal := WriteGlobal;
   Result.ShowRule := ShowRule;
   Result.ProblemFixes := ProblemFixes;
+  Result.JumpTo := JumpTo;
   Result.Message := HostMessage;
 end;
 

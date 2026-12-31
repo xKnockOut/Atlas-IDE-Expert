@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Setup.Checklist,
   Atlas.Plugin.Setup.Contract,
-  Atlas.IDE.Base.Setup.Hosting.Checklist;
+  Atlas.IDE.Base.Adapters.SetupEnvironment;
 
 /// <summary>Was die Knöpfe der Einrichtung tun; AForgetKeys liest die Tasten beim nächsten Snapshot neu.</summary>
 function SetupEnvironment(const AHooks: TAtlasSetupHooks; out AForgetKeys: TProc;
@@ -19,7 +19,7 @@ function SetupEnvironment(const AHooks: TAtlasSetupHooks; out AForgetKeys: TProc
 implementation
 
 uses
-  Atlas.IDE.Base.Setup.Hosting.Environment,
+  Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.ToolsApi.Editor.StructureSwitch;
 
@@ -44,9 +44,14 @@ begin
 end;
 
 /// <summary>Was die Einrichtung aus anderen Features von Base braucht: Tastenbelegung (Commands) und Error Insight
-/// (Strukturansicht).</summary>
+/// (Strukturansicht), dazu der Titel der Dateiauswahl.</summary>
 procedure AddIdeHooks(var AHooks: TAtlasSetupHooks);
 begin
+  AHooks.ChooseTitle :=
+    function: string
+    begin
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupChooseTitle);
+    end;
   AHooks.Keys :=
     function: TArray<TAtlasSetupKey>
     begin

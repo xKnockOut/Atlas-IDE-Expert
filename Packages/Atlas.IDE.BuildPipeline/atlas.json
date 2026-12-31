@@ -91,7 +91,6 @@
         "FMX"
       ],
       "allow": [
-        "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*"
       ]

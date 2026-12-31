@@ -17,7 +17,9 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Settings.Contract.SectionPage;
 
 type
   /// <summary>Aktive Beiträge unter einer Interface-GUID (Module, die gerade laufen, und Base).</summary>
@@ -58,6 +60,8 @@ type
     OpenTeamFile: TProc;
     /// <summary>Ort für das Popup der Schnellschalter.</summary>
     PopupAnchor: TAtlasSettingsAnchorFunc;
+    /// <summary>Bausteine der Optionsseite für einen Abschnitt eines Moduls (#1455).</summary>
+    NewSectionHost: TAtlasSettingsSectionHostFactory;
   end;
 
   /// <summary>Die gesetzten Dienste; nur im Hauptthread.</summary>
@@ -77,6 +81,8 @@ type
     class function Active(const AIID: TGUID): TArray<IInterface>; static;
     /// <summary>Erster aktiver Beitrag unter AIID mit diesem Interface; False, wenn keiner da ist.</summary>
     class function First(const AIID: TGUID; out AItem): Boolean; static;
+    /// <summary>Bausteine für einen Abschnitt auf der Seite APage; gesetzt, sobald es eine Registry gibt.</summary>
+    class function NewSectionHost(const APage: IAtlasSettingsSectionPage): IAtlasSettingsSectionHost; static;
     /// <summary>Angemeldete Module in Reihenfolge der Anmeldung; leer ohne Registry.</summary>
     class function Modules: TArray<IAtlasModule>; static;
     /// <summary>Jedes Modul, das sich einmal angemeldet hat; leer ohne Registry.</summary>
@@ -131,6 +137,11 @@ begin
   begin
     Result := FServices.Subscribe(FServices.Registry, AOnChange);
   end;
+end;
+
+class function TAtlasSettingsHost.NewSectionHost(const APage: IAtlasSettingsSectionPage): IAtlasSettingsSectionHost;
+begin
+  Result := FServices.NewSectionHost(APage);
 end;
 
 class function TAtlasSettingsHost.Active(const AIID: TGUID): TArray<IInterface>;

@@ -14,11 +14,10 @@ interface
 uses
   System.Generics.Collections,
   Vcl.Controls,
-  Atlas.Plugin.Settings.History;
+  Atlas.Plugin.Settings.History,
+  Atlas.IDE.Base.Settings.Contract.SectionPage;
 
 type
-  TAtlasSettingsBindingKind = (sbkCheck, sbkText, sbkShortcut, sbkChoice);
-
   /// <summary>Element an einer Plugin-Einstellung: Registry-Name, Element, Art, bei einer Auswahl die gespeicherten
   /// Werte je Eintrag.</summary>
   TAtlasSettingsValueBinding = record

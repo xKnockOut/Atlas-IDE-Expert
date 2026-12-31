@@ -36,6 +36,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Settings.History,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Hosting.Bindings;
 
 { TAtlasSettingsBindingsTests }

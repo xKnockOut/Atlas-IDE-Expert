@@ -66,7 +66,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.KeyList,
   Atlas.IDE.Base.Commands.Hosting.Bindings,
   Atlas.IDE.Base.Foundation.EditorKeys,
-  Atlas.IDE.Base.Shell.Adapters.KeySink,
+  Atlas.IDE.Base.Adapters.KeySink,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
@@ -182,10 +182,25 @@ begin
   Result := IdeCommandKeys <> nil;
 end;
 
+/// <summary>Aufrufe der Tastenliste AList.</summary>
+function KeySinkHooks(AList: TAtlasEditorKeyList): TAtlasEditorKeySinkHooks;
+begin
+  Result.AddKey := AList.AddKey;
+  Result.AddPriorityKey := AList.AddPriorityKey;
+  // Anonym statt direkt: AddAttemptKey ist überladen.
+  Result.AddAttemptKey :=
+    procedure(AFeature: TAtlasFeature; AKey: Integer; const AWhat: string; const AAttempt: TFunc<Boolean>;
+      ACheck: Boolean)
+    begin
+      AList.AddAttemptKey(AFeature, AKey, AWhat, AAttempt, ACheck);
+    end;
+  Result.AddPriorityAttemptKey := AList.AddPriorityAttemptKey;
+end;
+
 /// <summary>Adapter der Tastenliste für IAtlasEditorKeyGroups (#2935).</summary>
 function NewKeySink(AList: TAtlasEditorKeyList): IAtlasEditorKeySink;
 begin
-  Result := TAtlasEditorKeySinkAdapter.Create(AList);
+  Result := TAtlasEditorKeySinkAdapter.Create(KeySinkHooks(AList));
 end;
 
 /// <summary>Ein Modul ging oder seine Tastengruppen änderten sich: Die Liste hält Methodenreferenzen des Moduls.

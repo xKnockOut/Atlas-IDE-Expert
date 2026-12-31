@@ -7,7 +7,7 @@
 /// IDE. Jedes Atlas-Dockfenster bekommt F1 über TAtlasIdeDockWindow.OnFrameCreated: Kennung ist das Fenster
 /// selbst, SetWindowTopic kann je Fenster eine genauere liefern (Atlas-Prüfung: Regel des gewählten Befunds).
 /// Andere Features erreichen AddKey und SetWindowTopic über IAtlasHelpKeys (Atlas.IDE.Base.Foundation.HelpKeys,
-/// Umsetzung Atlas.IDE.Base.Shell.Adapters.HelpKeys); die laufenden Anbieter reicht die Shell über UseProviders
+/// Umsetzung Atlas.IDE.Base.Adapters.HelpKeys); die laufenden Anbieter reicht die Shell über UseProviders
 /// herein (#3093).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Base.ElementHelp.Hosting.Keys;

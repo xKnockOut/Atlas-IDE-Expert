@@ -39,11 +39,11 @@ uses
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Rules.RulePreview.Contract,
-  Atlas.IDE.Rules.RulePreview.Run,
+  Atlas.IDE.Rules.RulePreview.Providers.Previews,
   Atlas.IDE.Rules.RulePreview.Hosting.Dialog,
   Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog,
   Atlas.IDE.Rules.Shell.RulePreview,
-  Atlas.IDE.Rules.Shell.RuleDraftRun,
+  Atlas.IDE.Rules.Adapters.RuleDraftRun,
   Atlas.IDE.Rules.Shell.RuleFromExample;
 
 procedure HostMessage(AText: string);
@@ -94,14 +94,16 @@ end;
 function ExampleNewRun(AScope: IAtlasModuleScope): TAtlasRuleProbeStart;
 var
   mAsk: TAtlasRulePreviewAsk;
+  mPreviews: IAtlasRulePreviews;
 begin
   mAsk := ServerAsk(AScope);
+  mPreviews := TAtlasRulePreviews.Create;
   Result :=
     function(const ARule, AEntryJson: string): IAtlasRuleDraftRun
     var
       mRun: IAtlasRulePreviewRun;
     begin
-      mRun := TAtlasRulePreviewRun.Create(ARule, PreviewProject, AEntryJson, mAsk, OpenSample);
+      mRun := mPreviews.NewRun(ARule, PreviewProject, AEntryJson, mAsk, OpenSample);
       Result := TAtlasRuleDraftRun.Create(mRun);
     end;
 end;

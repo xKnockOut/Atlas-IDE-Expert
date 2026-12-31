@@ -10,7 +10,8 @@ unit Atlas.IDE.Rules.Patterns.Contract;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Generics.Collections;
 
 type
 {$SCOPEDENUMS ON}
@@ -77,6 +78,8 @@ type
     function Detail(const AGroup: TAtlasPatternGroup): string;
     /// <summary>Text für ein Issue (Markdown) ohne Pfade der Beispielstellen.</summary>
     function IssueText(const AGroup: TAtlasPatternGroup): string;
+    /// <summary>Vorbelegung von „Warum ist das ein Fehlalarm?“ beim Melden der Gruppe.</summary>
+    function ReasonText(const AGroup: TAtlasPatternGroup): string;
   end;
 
   /// <summary>„Übernehmen“: den Vorschlag in atlas.json des Projekts schreiben; die Meldung für die Statuszeile (was
@@ -100,6 +103,63 @@ type
 
   /// <summary>Dialog zeigen; die Shell des Moduls ergänzt die Aktionen.</summary>
   TAtlasPatternShow = reference to procedure(const ASession: TAtlasPatternSession);
+
+  /// <summary>Die Auswertung beim Server holen (dauert, wenn das Projekt groß ist); AAnswer ist der JSON-Text, das
+  /// Ergebnis die Fehlermeldung oder ''.</summary>
+  TAtlasPatternFetch = reference to function(out AAnswer: string): string;
+
+  /// <summary>Was der Läufer braucht; die Shell des Moduls setzt es.</summary>
+  TAtlasPatternServices = record
+    Fetch: TAtlasPatternFetch;
+    Message: TProc<string>;
+    Show: TAtlasPatternShow;
+    /// <summary>ruleChecks.suppressionPatterns.</summary>
+    Enabled: TFunc<Boolean>;
+  end;
+
+  /// <summary>Wert an einem Pfad der Projektdatei schreiben (APath wie "rules.no-with", AJson als JSON-Text); False,
+  /// wenn die Datei fehlt oder nicht zu schreiben ist.</summary>
+  TAtlasPatternSettingsWrite = reference to function(const APath, AJson: string): Boolean;
+
+  /// <summary>Die neuen "rules" (JSON-Text), nachdem Option AOption der Regel AId den Wert AValueJson hat.</summary>
+  TAtlasPatternSetOption = reference to function(const ARulesJson, AId, AOption, AValueJson: string): string;
+
+  /// <summary>Die neuen "rules" (JSON-Text), nachdem die Regel AId die Pfadausnahmen AExclude hat.</summary>
+  TAtlasPatternSetExclude = reference to function(const ARulesJson, AId: string;
+    const AExclude: TArray<string>): string;
+
+  /// <summary>Änderungen von "rules" zwischen AOldJson und ANewJson je Regel als Pfad und JSON-Text.</summary>
+  TAtlasPatternChanges = reference to function(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
+
+  /// <summary>Was „Übernehmen“ braucht; die Shell des Moduls setzt es.</summary>
+  TAtlasPatternApplyServices = record
+    /// <summary>atlas.json des aktiven Projekts ('' ohne Projekt) und der Wert von "rules" darin ('' ohne).</summary>
+    ProjectFile: TFunc<string>;
+    ProjectRules: TFunc<string>;
+    WriteProject: TAtlasPatternSettingsWrite;
+    /// <summary>Handgriffe an der Regeltabelle: Option setzen, Ausnahmen setzen, Änderungen je Regel.</summary>
+    SetOption: TAtlasPatternSetOption;
+    SetExclude: TAtlasPatternSetExclude;
+    Changes: TAtlasPatternChanges;
+  end;
+
+  /// <summary>Läufer von „Muster erkennen …“: Server auswerten lassen und den Dialog zeigen.</summary>
+  IAtlasPatternRunner = interface
+    ['{DEF40E7C-2FA0-4A7D-94DB-F7697441F836}']
+    /// <summary>Die Funktion ist eingeschaltet, und die nötigen Dienste sind gesetzt.</summary>
+    function CanRun(const AServices: TAtlasPatternServices): Boolean;
+    /// <summary>Auswerten und den Dialog zeigen; ohne Gruppen zeigt der Dialog, dass keine gefunden wurden.</summary>
+    procedure Run(const AServices: TAtlasPatternServices);
+  end;
+
+  /// <summary>„Übernehmen“: den Vorschlag einer Gruppe in atlas.json des Projekts schreiben.</summary>
+  IAtlasPatternApplier = interface
+    ['{D6E7C108-A167-46EC-B9C2-19B5D462F413}']
+    /// <summary>Den Vorschlag der Gruppe schreiben; die Meldung für die Statuszeile.</summary>
+    function Apply(const AServices: TAtlasPatternApplyServices; const AGroup: TAtlasPatternGroup): string;
+    /// <summary>Die Aktion für den Dialog: Apply mit diesen Diensten.</summary>
+    function Action(const AServices: TAtlasPatternApplyServices): TAtlasPatternApply;
+  end;
 
 implementation
 

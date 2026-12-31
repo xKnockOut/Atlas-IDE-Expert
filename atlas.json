@@ -126,7 +126,6 @@
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI", "StructureViewAPI", "PlatformAPI", "CodeTemplateAPI", "FMX"],
       "allow": [
-        "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*"
       ]

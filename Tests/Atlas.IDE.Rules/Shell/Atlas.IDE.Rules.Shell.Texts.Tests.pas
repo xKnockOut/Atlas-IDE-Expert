@@ -32,7 +32,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Rules.Shell.Texts,
-  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.Shell.BaselineTexts,
+  Atlas.IDE.Rules.Baseline.Internals.Texts,
   Atlas.IDE.Rules.BulkFix.Internals.Texts,
   Atlas.IDE.Rules.BulkFix.Hosting.Texts,
   Atlas.IDE.Rules.CustomRule.Internals.Texts,
@@ -125,10 +126,16 @@ begin
     end);
 end;
 
-/// <summary>Texttabelle der Widersprüche von Regeloptionen mit Einstellungen (#2612).</summary>
+/// <summary>Texttabellen der Widersprüche von Regeloptionen mit Einstellungen (#2612) und der Regel-Aktionen am
+/// Befund.</summary>
 function ConflictTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 1);
+  SetLength(Result, 2);
+  Result[1] := TextTable('RuleActions', Ord(High(TAtlasRuleActionTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRuleActionStrings.Text(TAtlasRuleActionTextId(AIndex));
+    end);
   Result[0] := TextTable('RuleConflict', Ord(High(TAtlasRuleConflictTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -184,7 +191,7 @@ begin
   AssertInBothLanguages('Regel W1001 in Haupt abgeschaltet.', 'Rule W1001 disabled in Haupt.',
     function: string
     begin
-      Result := TAtlasRulesEditorStrings.Fmt(TAtlasRulesEditorTextId.ProblemsRuleDisabled, ['W1001', 'Haupt']);
+      Result := TAtlasRuleActionStrings.Fmt(TAtlasRuleActionTextId.RuleDisabled, ['W1001', 'Haupt']);
     end);
   AssertInBothLanguages('Fehlalarm melden: W1001', 'Report false alarm: W1001',
     function: string

@@ -1,7 +1,7 @@
 ﻿/// <summary>Werkzeuge des Servers in einem eigenen Serverprozess ausführen, gebunden an den Scope des Moduls.</summary>
 /// <remarks>
 /// IAtlasServerTools (#3932, #4003): startet für jeden Aufruf einen Serverprozess mit --mcp, spricht ihn über
-/// TAtlasServerToolClient an und bringt Fortschritt und Ergebnis in den Hauptthread. Der Lauf ist eine Anmeldung am
+/// die Clientseite der Shell an und bringt Fortschritt und Ergebnis in den Hauptthread. Der Lauf ist eine Anmeldung am
 /// Scope des Moduls: Endet es, sind die Rückrufe weg, bevor sein Code entladen wird, und der Serverprozess endet mit
 /// (der Server räumt dabei angefangene Arbeit auf). Den Prozess startet die Kompositionswurzel.</remarks>
 unit Atlas.IDE.Base.Core.Session.ServerTools;
@@ -19,14 +19,29 @@ type
   /// bei Fehlern EOSError aus.</summary>
   TAtlasToolServerFactory = TFunc<string, string, TAtlasLspConnect, IAtlasLspServer>;
 
+  /// <summary>Clientseite eines Aufrufs.</summary>
+  TAtlasToolClient = record
+    /// <summary>Ende der Verbindung beim Client; hält ihn.</summary>
+    Connection: IAtlasLspConnection;
+    /// <summary>Werkzeug abbrechen; nur solange Connection besteht, mehrfach erlaubt.</summary>
+    Cancel: TProc;
+  end;
+
+  /// <summary>Clientseite für ACall anlegen; ASend schreibt an den Server.</summary>
+  TAtlasToolClientFactory = reference to function(const ACall: TAtlasServerToolCall;
+    const ASend: TLspSendProc): TAtlasToolClient;
+
   /// <summary>Werkzeuge des Servers, je Aufruf ein Prozess. Nur im Hauptthread.</summary>
   TAtlasServerTools = class(TInterfacedObject, IAtlasServerTools)
   private
     FNewServer: TAtlasToolServerFactory;
+    FNewClient: TAtlasToolClientFactory;
     FServerPath: TFunc<string>;
   public
-    /// <summary>Werkzeuge des Servers unter AServerPath, gestartet mit ANewServer.</summary>
-    constructor Create(const ANewServer: TAtlasToolServerFactory; const AServerPath: TFunc<string>);
+    /// <summary>Werkzeuge des Servers unter AServerPath, gestartet mit ANewServer, angesprochen über
+    /// ANewClient.</summary>
+    constructor Create(const ANewServer: TAtlasToolServerFactory; const ANewClient: TAtlasToolClientFactory;
+      const AServerPath: TFunc<string>);
     /// <inheritdoc/>
     function Start(const AScope: IAtlasModuleScope; const ACall: TAtlasServerToolCall;
       out AReason: string): IAtlasServerToolRun;
@@ -40,8 +55,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Registration,
-  Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Core.Session.ToolClient;
+  Atlas.Plugin.Registration.Contract;
 
 const
   /// <summary>Kommandozeile des Servers: MCP über stdio, Ordner, Sprache der Sätze.</summary>
@@ -59,9 +73,9 @@ type
   private
     /// <summary>Aufruf des Moduls; nach dem Lösen leer, nichts hält dann noch einen seiner Rückrufe.</summary>
     FCall: TAtlasServerToolCall;
-    /// <summary>Hält FClient.</summary>
-    FConnection: IAtlasLspConnection;
-    FClient: TAtlasServerToolClient;
+    FNewClient: TAtlasToolClientFactory;
+    /// <summary>Clientseite; leer vor dem Verbinden und nach dem Lösen.</summary>
+    FClient: TAtlasToolClient;
     FServer: IAtlasLspServer;
     /// <summary>Abbruch schon einmal verlangt?</summary>
     FCancelling: Boolean;
@@ -75,8 +89,8 @@ type
     /// <inheritdoc/>
     procedure DoRevoke; override;
   public
-    /// <summary>Lauf für ACall, noch ohne Server.</summary>
-    constructor Create(const ACall: TAtlasServerToolCall);
+    /// <summary>Lauf für ACall mit der Clientseite aus ANewClient, noch ohne Server.</summary>
+    constructor Create(const ACall: TAtlasServerToolCall; const ANewClient: TAtlasToolClientFactory);
     /// <inheritdoc/>
     procedure Open(const ANewServer: TAtlasToolServerFactory; const AProgram, AFolder: string);
     /// <inheritdoc/>
@@ -85,10 +99,12 @@ type
 
 { TAtlasServerToolSession }
 
-constructor TAtlasServerToolSession.Create(const ACall: TAtlasServerToolCall);
+constructor TAtlasServerToolSession.Create(const ACall: TAtlasServerToolCall;
+  const ANewClient: TAtlasToolClientFactory);
 begin
   inherited Create;
   FCall := ACall;
+  FNewClient := ANewClient;
 end;
 
 function TAtlasServerToolSession.Connect(const ASend: TLspSendProc): IAtlasLspConnection;
@@ -123,9 +139,8 @@ begin
           end;
         end);
     end;
-  FClient := TAtlasServerToolClient.Create(mCall, ASend);
-  FConnection := FClient;
-  Result := FConnection;
+  FClient := FNewClient(mCall, ASend);
+  Result := FClient.Connection;
 end;
 
 procedure TAtlasServerToolSession.Open(const ANewServer: TAtlasToolServerFactory; const AProgram, AFolder: string);
@@ -160,8 +175,7 @@ begin
   // Rückrufe zuerst: Das Beenden des Servers schließt die Verbindung, und das meldet noch „getrennt“.
   FCall := Default(TAtlasServerToolCall);
   FServer := nil;
-  FClient := nil;
-  FConnection := nil;
+  FClient := Default(TAtlasToolClient);
 end;
 
 procedure TAtlasServerToolSession.Cancel;
@@ -169,15 +183,18 @@ var
   // Hält den Lauf, wenn Done seine letzte Referenz löst.
   mSelf: IAtlasServerToolRun;
   mAnswer: TAtlasServerToolAnswer;
+  // Hält die Clientseite, wenn ihr Abbruch den Lauf sofort beendet.
+  mClient: TAtlasToolClient;
 begin
-  if FClient = nil then
+  if FClient.Connection = nil then
   begin
     Exit;
   end;
   if not FCancelling then
   begin
     FCancelling := True;
-    FClient.Cancel;
+    mClient := FClient;
+    mClient.Cancel();
     Exit;
   end;
   mSelf := Self;
@@ -188,10 +205,12 @@ end;
 
 { TAtlasServerTools }
 
-constructor TAtlasServerTools.Create(const ANewServer: TAtlasToolServerFactory; const AServerPath: TFunc<string>);
+constructor TAtlasServerTools.Create(const ANewServer: TAtlasToolServerFactory;
+  const ANewClient: TAtlasToolClientFactory; const AServerPath: TFunc<string>);
 begin
   inherited Create;
   FNewServer := ANewServer;
+  FNewClient := ANewClient;
   FServerPath := AServerPath;
 end;
 
@@ -206,7 +225,7 @@ begin
   begin
     Exit;
   end;
-  mSession := TAtlasServerToolSession.Create(ACall);
+  mSession := TAtlasServerToolSession.Create(ACall, FNewClient);
   try
     mSession.Open(FNewServer, FServerPath(), ACall.Folder);
   except

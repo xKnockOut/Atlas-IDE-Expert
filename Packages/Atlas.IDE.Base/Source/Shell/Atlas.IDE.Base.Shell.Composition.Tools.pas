@@ -115,6 +115,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
+  Atlas.IDE.Base.Adapters.SetupEnvironment,
   Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

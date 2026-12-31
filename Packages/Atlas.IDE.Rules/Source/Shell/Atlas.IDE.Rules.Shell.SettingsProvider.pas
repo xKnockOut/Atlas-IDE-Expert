@@ -2,11 +2,10 @@
 /// <remarks>
 /// Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln
 /// (#1755; vorher Atlas.IDE.Base.Settings.Hosting.PageOptions und Atlas.IDE.Base.Settings.Hosting.SubPages
-/// in Base). TAtlasIdeRulesSettings ist der IAtlasSettingsSectionProvider, den
-/// die Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
-/// entsteht ein TAtlasRulesChecksSection mit den Haken dazu. Die Wege zu den
+/// in Base). TAtlasIdeRulesSettings legt je Optionsseite ein TAtlasRulesChecksSection mit den Haken dazu an; die
+/// Composition des Moduls meldet das über TAtlasSettingsSectionSource an. Die Wege zu den
 /// Regeln öffnen die Dialoge der Einstellungsdateien (TAtlasProjectSettings von
-/// Base), Baseline und Unterdrückungen laufen über TAtlasIdeRulesMaintenance.</remarks>
+/// Base), Baseline und Unterdrückungen laufen über TAtlasRulesServices.Maintenance.</remarks>
 unit Atlas.IDE.Rules.Shell.SettingsProvider;
 
 interface
@@ -17,18 +16,13 @@ uses
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 type
-  TAtlasIdeRulesSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
-  private
-    FFalseAlarm: TAtlasFalseAlarmServices;
-    FOpenBaselineView: TProc;
+  TAtlasIdeRulesSettings = class
   public
-    /// <summary>AFalseAlarm: die Dienste von „Fehlalarm melden …“; „Muster erkennen …“ (#2614) nutzt sie für „Muster
-    /// als Fehlalarm melden“. AOpenBaselineView öffnet die Ansicht „Baseline“ (#2606); die Shell reicht sie herein.
-    /// </summary>
-    constructor Create(const AFalseAlarm: TAtlasFalseAlarmServices; const AOpenBaselineView: TProc);
-    destructor Destroy; override;
-    /// <inheritdoc/>
-    function CreateSection: IAtlasSettingsSection;
+    /// <summary>Legt einen neuen Abschnitt „Prüfregeln“ an. AFalseAlarm: die Dienste von „Fehlalarm melden …“;
+    /// „Muster erkennen …“ (#2614) nutzt sie für „Muster als Fehlalarm melden“. AOpenBaselineView öffnet die Ansicht
+    /// „Baseline“ (#2606); die Shell reicht sie herein.</summary>
+    class function NewSection(const AFalseAlarm: TAtlasFalseAlarmServices;
+      const AOpenBaselineView: TProc): IAtlasSettingsSection; static;
   end;
 
 implementation
@@ -36,9 +30,10 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Settings.Hosting.Project,
-  Atlas.IDE.Rules.Baseline.Maintenance,
-  Atlas.IDE.Rules.Patterns.Runner,
+  Atlas.IDE.Rules.Patterns.Contract,
+  Atlas.IDE.Rules.Patterns.Providers.Runner,
   Atlas.IDE.Rules.Shell.PatternServices,
+  Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.Settings,
   Atlas.IDE.Rules.Shell.SettingsSection;
 
@@ -62,46 +57,33 @@ end;
 
 function BaselineInfo: string;
 begin
-  Result := TAtlasIdeRulesMaintenance.BaselineText;
+  Result := TAtlasRulesServices.Maintenance.BaselineText;
 end;
 
 function BaselineUpdate: string;
 begin
-  Result := TAtlasIdeRulesMaintenance.UpdateBaseline;
+  Result := TAtlasRulesServices.Maintenance.UpdateBaseline;
 end;
 
 function BaselineDelete: string;
 begin
-  Result := TAtlasIdeRulesMaintenance.DeleteBaseline;
+  Result := TAtlasRulesServices.Maintenance.DeleteBaseline;
 end;
 
 function Suppressions: TArray<string>;
 begin
-  Result := TAtlasIdeRulesMaintenance.Suppressions;
+  Result := TAtlasRulesServices.Maintenance.Suppressions;
 end;
 
 { TAtlasIdeRulesSettings }
 
-constructor TAtlasIdeRulesSettings.Create(const AFalseAlarm: TAtlasFalseAlarmServices;
-  const AOpenBaselineView: TProc);
-begin
-  inherited Create;
-  FFalseAlarm := AFalseAlarm;
-  FOpenBaselineView := AOpenBaselineView;
-end;
-
-destructor TAtlasIdeRulesSettings.Destroy;
-begin
-  FFalseAlarm := Default(TAtlasFalseAlarmServices);
-  FOpenBaselineView := nil;
-  inherited Destroy;
-end;
-
-function TAtlasIdeRulesSettings.CreateSection: IAtlasSettingsSection;
+class function TAtlasIdeRulesSettings.NewSection(const AFalseAlarm: TAtlasFalseAlarmServices;
+  const AOpenBaselineView: TProc): IAtlasSettingsSection;
 var
   mSection: TAtlasRulesChecksSection;
   mHooks: TAtlasRulesChecksHooks;
   mPatterns: TAtlasPatternServices;
+  mRunner: IAtlasPatternRunner;
 begin
   mSection := TAtlasRulesChecksSection.Create;
   Result := mSection;
@@ -113,8 +95,9 @@ begin
   mHooks.BaselineDelete := BaselineDelete;
   mHooks.Suppressions := Suppressions;
   // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.suppressionPatterns).
-  mPatterns := TAtlasRulesPatternServices.Services(FFalseAlarm);
-  if TAtlasIdePatterns.CanRun(mPatterns) then
+  mPatterns := TAtlasRulesPatternServices.Services(AFalseAlarm);
+  mRunner := TAtlasPatternRunner.Create;
+  if mRunner.CanRun(mPatterns) then
   begin
     mHooks.Patterns :=
       procedure
@@ -122,14 +105,14 @@ begin
         TAtlasGuard.Run(TAtlasFeature.Settings,
           procedure
           begin
-            TAtlasIdePatterns.Run(mPatterns);
+            mRunner.Run(mPatterns);
           end);
       end;
   end;
   // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.baselineView).
   if TAtlasRulesShellSettings.Current.RuleChecksBaselineView then
   begin
-    mHooks.BaselineView := FOpenBaselineView;
+    mHooks.BaselineView := AOpenBaselineView;
   end;
   mSection.Hooks := mHooks;
 end;

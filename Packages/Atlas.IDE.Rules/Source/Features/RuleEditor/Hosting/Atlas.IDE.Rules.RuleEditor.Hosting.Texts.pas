@@ -1,7 +1,7 @@
-﻿/// <summary>Oberflächentexte des Regel-Editors und der Regel-Aktionen auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Regel-Editors auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Regel-Editor und Regel-Aktionen (#909,
-/// #1755). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Regel-Editor (#909, #1755). Die
+/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
 
@@ -11,7 +11,7 @@ interface
 
 type
   TAtlasRulesEditorTextId = (
-    ProblemsRuleDisabled, RulesAllGroups, RulesColumnExclude, RulesColumnGroup, RulesColumnId, RulesColumnName,
+    RulesAllGroups, RulesColumnExclude, RulesColumnGroup, RulesColumnId, RulesColumnName,
     RulesColumnSeverity, RulesEmpty, RulesExclude, RulesGlobal, RulesGroupArchitecture, RulesGroupCompiler,
     RulesGroupComponents, RulesGroupDatabase, RulesGroupExceptions, RulesGroupFindBugs, RulesGroupForms,
     RulesGroupInternal, RulesGroupMaster, RulesGroupMigration, RulesGroupPackages, RulesGroupPerformance,
@@ -37,8 +37,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasRulesEditorTextId] of string = (
-    ('Regel %s in %s abgeschaltet.',
-     'Alle Gruppen',
+    ('Alle Gruppen',
      'Ausnahmen',
      'Gruppe',
      'Regel-ID',
@@ -85,8 +84,7 @@ const
      '%s: %s',
      '%s = %s setzen',
      'Ignorieren'),
-    ('Rule %s disabled in %s.',
-     'All groups',
+    ('All groups',
      'Exclusions',
      'Group',
      'Rule ID',

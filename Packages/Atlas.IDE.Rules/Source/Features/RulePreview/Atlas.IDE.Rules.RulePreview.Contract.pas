@@ -3,7 +3,7 @@
 /// Vertrag der Regel-Vorschau „Folgen prüfen“ im Regel-Editor (#2602): was ein Probelauf einer Regel ergibt
 /// (Zähler, Stellen), IAtlasRulePreviewRun, über die der Dialog (Atlas.IDE.Rules.RulePreview.Hosting.Dialog) den Lauf
 /// startet, abbricht und liest, die Wahl am Ende und die Dienste, die die Shell des Moduls hereinreicht. Der Lauf
-/// selbst (Atlas.IDE.Rules.RulePreview.Run) rechnet die Scheiben des Servers zusammen.</remarks>
+/// selbst (Atlas.IDE.Rules.RulePreview.Internals.Run) rechnet die Scheiben des Servers zusammen.</remarks>
 unit Atlas.IDE.Rules.RulePreview.Contract;
 
 interface
@@ -106,6 +106,19 @@ type
     ProjectFile: TFunc<string>;
     Show: TAtlasRulePreviewShow;
     Open: TAtlasRulePreviewOpen;
+  end;
+
+  /// <summary>Probeläufe einer Regel (#2602, #2609).</summary>
+  IAtlasRulePreviews = interface
+    ['{D91C5A3E-7F42-4B68-A5E0-2C8D6B4F1973}']
+    /// <summary>Neuer Lauf, noch nicht gestartet. ARule: Regel, AProjectFile: Projekt ('' = keins), AEntryJson:
+    /// Eintrag der Regel wie unter "rules" als JSON-Text ('' = Eintrag entfernt). AOpen darf nil sein.</summary>
+    function NewRun(const ARule, AProjectFile, AEntryJson: string; const AAsk: TAtlasRulePreviewAsk;
+      const AOpen: TAtlasRulePreviewOpen): IAtlasRulePreviewRun;
+    /// <summary>ARule mit dem Eintrag AEntryJson ('' = Eintrag entfernt) prüfen und im Dialog zeigen; AEnable
+    /// schaltet die Regel im Regel-Editor ein.</summary>
+    procedure Review(const AServices: TAtlasRulePreviewServices; const ARule, AEntryJson: string;
+      const AEnable: TProc);
   end;
 
 implementation

@@ -2,10 +2,9 @@
 /// Plugin.</summary>
 /// <remarks>
 /// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor der Einstellungsdateien (#2612), Verbindung zwischen
-/// dem Editor (Atlas.IDE.Rules.RuleEditor.Hosting.Editor), der Tabelle der Widersprüche
-/// (Atlas.IDE.Rules.RuleEditor.Conflicts) und dem Plugin: Die Einstellung liest TAtlasSettings.Current, die ignorierten
-/// Widersprüche liegen je Einstellungsdatei lokal (Atlas.IDE.Rules.RuleEditor.Ignored). Die bearbeitete Datei nennt
-/// der Dialog (die globale oder die Projektdatei).</remarks>
+/// dem Editor (Atlas.IDE.Rules.RuleEditor.Hosting.Editor), den Widersprüchen
+/// (Atlas.IDE.Rules.RuleEditor.Providers.Conflicts) und dem Plugin: Die Einstellung liest TAtlasSettings.Current. Die
+/// bearbeitete Datei nennt der Dialog (die globale oder die Projektdatei).</remarks>
 unit Atlas.IDE.Rules.Shell.RuleConflicts;
 
 interface
@@ -29,8 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Rules.RuleEditor.Conflicts,
-  Atlas.IDE.Rules.RuleEditor.Ignored;
+  Atlas.IDE.Rules.RuleEditor.Providers.Conflicts;
 
 const
   cPlacementKey = 'editor.methodPlacement';
@@ -45,23 +43,22 @@ begin
   end;
 end;
 
+/// <summary>Widersprüche mit der Ablage im lokalen Ordner des Benutzers.</summary>
+function Conflicts: IAtlasRuleConflicts;
+begin
+  Result := TAtlasRuleConflictProvider.Create;
+end;
+
 { TAtlasRuleConflictHost }
 
 class function TAtlasRuleConflictHost.Find(const ARow: TAtlasRuleRow; const AConfigFile: string): TAtlasRuleConflict;
-var
-  mIgnored: TArray<string>;
 begin
-  mIgnored := TAtlasIgnoredConflicts.Load(TAtlasIgnoredConflicts.Folder, AConfigFile);
-  Result := TAtlasRuleConflicts.Find(ARow, ReadSetting,
-    function(const AId: string): Boolean
-    begin
-      Result := TAtlasIgnoredConflicts.Contains(mIgnored, AId);
-    end);
+  Result := Conflicts.Find(ARow, AConfigFile, ReadSetting);
 end;
 
 class function TAtlasRuleConflictHost.Ignore(const AConflict: TAtlasRuleConflict; const AConfigFile: string): Boolean;
 begin
-  Result := TAtlasIgnoredConflicts.Add(TAtlasIgnoredConflicts.Folder, AConfigFile, AConflict.Id);
+  Result := Conflicts.Ignore(AConflict, AConfigFile);
 end;
 
 end.

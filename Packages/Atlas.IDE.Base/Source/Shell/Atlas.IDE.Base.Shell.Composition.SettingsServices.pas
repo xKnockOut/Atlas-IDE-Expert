@@ -26,6 +26,9 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Settings.Contract.SectionPage,
+  Atlas.IDE.Base.Settings.Adapters.SectionHost,
   Atlas.IDE.Base.Settings.Hosting.Services;
 
 /// <summary>Registry, Beiträge und Schnellschalter.</summary>
@@ -37,6 +40,11 @@ begin
     function(const AIID: TGUID): TArray<IInterface>
     begin
       Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
+    end;
+  AServices.NewSectionHost :=
+    function(const APage: IAtlasSettingsSectionPage): IAtlasSettingsSectionHost
+    begin
+      Result := TAtlasSettingsSectionHost.Create(APage);
     end;
   AServices.QuickToggles :=
     function: TArray<TAtlasQuickToggle>

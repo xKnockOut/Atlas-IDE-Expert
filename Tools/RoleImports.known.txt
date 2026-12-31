@@ -1,28 +1,5 @@
 # Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von
 # pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.
-Atlas.IDE.Rules.Shell.BaselineUpdate -> Atlas.IDE.Rules.Baseline.Texts
-Atlas.IDE.Rules.Shell.BaselineViewServices -> Atlas.IDE.Rules.Baseline.Maintenance
-Atlas.IDE.Rules.Shell.BaselineViewServices -> Atlas.IDE.Rules.BaselineView.Runner
-Atlas.IDE.Rules.Shell.Commands -> Atlas.IDE.Rules.CustomRule.Command
-Atlas.IDE.Rules.Shell.PatternServices -> Atlas.IDE.Rules.Baseline.Maintenance
-Atlas.IDE.Rules.Shell.PatternServices -> Atlas.IDE.Rules.FalseAlarm.Report
-Atlas.IDE.Rules.Shell.PatternServices -> Atlas.IDE.Rules.Patterns.Apply
-Atlas.IDE.Rules.Shell.PatternServices -> Atlas.IDE.Rules.Patterns.Report
-Atlas.IDE.Rules.Shell.PatternServices -> Atlas.IDE.Rules.Patterns.Runner
-Atlas.IDE.Rules.Shell.RuleConflicts -> Atlas.IDE.Rules.RuleEditor.Conflicts
-Atlas.IDE.Rules.Shell.RuleConflicts -> Atlas.IDE.Rules.RuleEditor.Ignored
-Atlas.IDE.Rules.Shell.RuleFromExample -> Atlas.IDE.Rules.RuleFromExample.Command
-Atlas.IDE.Rules.Shell.RulePreview -> Atlas.IDE.Rules.RulePreview.Review
-Atlas.IDE.Rules.Shell.RulePreviewServices -> Atlas.IDE.Rules.RulePreview.Run
-Atlas.IDE.Rules.Shell.ServerServices -> Atlas.IDE.Rules.BulkFix.Preview
-Atlas.IDE.Rules.Shell.Services -> Atlas.IDE.Rules.Baseline.Maintenance
-Atlas.IDE.Rules.Shell.Services -> Atlas.IDE.Rules.CustomRule.Command
-Atlas.IDE.Rules.Shell.Services -> Atlas.IDE.Rules.CustomRule.Layer
-Atlas.IDE.Rules.Shell.Services -> Atlas.IDE.Rules.Patterns.Apply
-Atlas.IDE.Rules.Shell.SettingsDialog -> Atlas.IDE.Rules.RuleEditor.Table
-Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Baseline.Maintenance
-Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Patterns.Runner
-Atlas.IDE.Rules.Shell.SettingsSection -> Atlas.IDE.Rules.Baseline.Texts
 Shell.Application -> Lsp.StatusHeartbeat
 Shell.Composition.AffectedTests -> Editing.TestUnits.Protocol
 Shell.Composition.Analysis -> Editing.MethodWithoutSelf.Protocol

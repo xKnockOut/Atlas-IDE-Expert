@@ -20,6 +20,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Hosting.Bindings,
   Atlas.IDE.Base.Settings.Hosting.Marks,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
