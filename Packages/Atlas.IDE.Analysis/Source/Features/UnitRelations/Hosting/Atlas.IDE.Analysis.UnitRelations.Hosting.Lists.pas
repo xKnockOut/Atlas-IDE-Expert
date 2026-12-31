@@ -8,8 +8,8 @@
 /// - SplitLibrary trennt „Verwendet“ in Projekt- und Bibliotheks-Units (RTL,
 ///   VCL, Fremdkomponenten): Das Fenster zeigt die Bibliothek abgeblendet in
 ///   einer eingeklappten Gruppe.
-/// - SplitUsedBy trennt „Wird verwendet von“ nach dem Abschnitt des Eintrags
-///   in der verwendenden Unit (#554): Verwender über interface-uses geben
+/// - SplitBySection trennt „Verwendet“ und „Wird verwendet von“ nach dem Abschnitt
+///   des Eintrags in der verwendenden Unit (#554): Verwender über interface-uses geben
 ///   eine Änderung weiter, solche über implementation-uses nicht.
 /// - Movable zählt die interface-Einträge, die nur im implementation-Teil
 ///   gebraucht werden (#554, „ins implementation-uses verschieben“).</remarks>
@@ -31,7 +31,7 @@ type
       ALibrary: TAtlasUnitRelationList); static;
     /// <summary>Teilt AItems nach dem Abschnitt des Eintrags (interface/implementation), Reihenfolge bleibt.
     /// </summary>
-    class procedure SplitUsedBy(const AItems: TAtlasUnitRelationList; out AInterface,
+    class procedure SplitBySection(const AItems: TAtlasUnitRelationList; out AInterface,
       AImplementation: TAtlasUnitRelationList); static;
     /// <summary>Einträge in AItems (ohne Kinder), die sich ins implementation-uses verschieben lassen.</summary>
     class function Movable(const AItems: TAtlasUnitRelationList): Integer; static;
@@ -88,7 +88,7 @@ begin
   end;
 end;
 
-class procedure TAtlasUnitRelationLists.SplitUsedBy(const AItems: TAtlasUnitRelationList; out AInterface,
+class procedure TAtlasUnitRelationLists.SplitBySection(const AItems: TAtlasUnitRelationList; out AInterface,
   AImplementation: TAtlasUnitRelationList);
 var
   mItem: TAtlasUnitRelation;

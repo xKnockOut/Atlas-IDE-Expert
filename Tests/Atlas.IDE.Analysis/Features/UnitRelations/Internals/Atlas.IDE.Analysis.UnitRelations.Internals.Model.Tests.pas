@@ -202,10 +202,10 @@ var
   mInterface_, mImplementation_: TAtlasUnitRelationList;
 begin
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(cAnswer, mRelations));
-  TAtlasUnitRelationLists.SplitUsedBy(mRelations.UsedBy, mInterface_, mImplementation_);
+  TAtlasUnitRelationLists.SplitBySection(mRelations.UsedBy, mInterface_, mImplementation_);
   Assert.AreEqual('E', Names(mInterface_));
   Assert.AreEqual('F', Names(mImplementation_));
-  TAtlasUnitRelationLists.SplitUsedBy(nil, mInterface_, mImplementation_);
+  TAtlasUnitRelationLists.SplitBySection(nil, mInterface_, mImplementation_);
   Assert.IsNull(mInterface_);
   Assert.IsNull(mImplementation_);
 end;

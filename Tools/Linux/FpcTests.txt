@@ -270,6 +270,8 @@ Atlas.IDE.Help.Shell.Settings.Tests
 Atlas.IDE.Help.Topics.Internals.Links.Tests
 Atlas.IDE.Help.Topics.Internals.Texts.Tests
 # Atlas.IDE.Rules
+Atlas.IDE.Rules.Baseline.Providers.Update.Tests
+Atlas.IDE.Rules.Baseline.Adapters.Source.Tests
 Atlas.IDE.Rules.Baseline.Providers.Maintenance.Tests
 Atlas.IDE.Rules.BulkFix.Adapters.Fixer.Tests
 Atlas.IDE.Rules.BulkFix.Internals.Preview.Tests
@@ -278,7 +280,6 @@ Atlas.IDE.Rules.CustomRule.Providers.Command.Tests
 Atlas.IDE.Rules.CustomRule.Internals.Layer.Tests
 Atlas.IDE.Rules.Ownership.Hosting.Settings.Tests
 Atlas.IDE.Rules.Ownership.Internals.Marks.Tests
-Atlas.IDE.Rules.RuleEditor.Hosting.Settings.Tests
 Atlas.IDE.Rules.RuleEditor.Internals.Table.Tests
 # Atlas.IDE.Search
 Atlas.IDE.Search.Find.Hosting.History.Tests
@@ -2821,6 +2822,9 @@ Atlas.IDE.Search.Find.Internals.PreserveCase.Tests
 Atlas.IDE.Search.Find.Providers.ValueHits.Tests
 Atlas.IDE.Search.Meaning.Providers.Answer.Tests
 Atlas.IDE.Search.OutputSource.Providers.Answer.Tests
+Atlas.IDE.Search.Meaning.Hosting.Service.Tests
+Atlas.IDE.Search.Meaning.Hosting.Texts.Tests
+Atlas.IDE.Search.OutputSource.Hosting.Texts.Tests
 Atlas.IDE.Search.Find.Providers.RegexSnippets.Tests
 Atlas.IDE.Search.Find.Providers.VcsHistory.Tests
 Atlas.IDE.Search.Find.Internals.FormPlaces.Tests

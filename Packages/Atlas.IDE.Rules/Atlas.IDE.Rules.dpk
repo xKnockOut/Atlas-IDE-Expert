@@ -48,7 +48,7 @@ contains
   Atlas.IDE.Rules.Baseline.Providers.Maintenance in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Maintenance.pas',
   Atlas.IDE.Rules.Baseline.Contract in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Contract.pas',
   Atlas.IDE.Rules.Baseline.Internals.Texts in 'Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.Texts.pas',
-  Atlas.IDE.Rules.Shell.BaselineTexts in 'Source\Shell\Atlas.IDE.Rules.Shell.BaselineTexts.pas',
+  Atlas.IDE.Rules.Baseline.Internals.UpdateTexts in 'Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.UpdateTexts.pas',
   Atlas.IDE.Rules.BaselineView.Contract in 'Source\Features\BaselineView\Atlas.IDE.Rules.BaselineView.Contract.pas',
   Atlas.IDE.Rules.BaselineView.Hosting.Frame in 'Source\Features\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Frame.pas' {AtlasBaselineFrame: TFrame},
   Atlas.IDE.Rules.BaselineView.Hosting.Texts in 'Source\Features\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Texts.pas',
@@ -122,12 +122,13 @@ contains
   Atlas.IDE.Rules.RuleEditor.Contract in 'Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas',
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor in 'Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas',
   Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions in 'Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions.pas',
-  Atlas.IDE.Rules.RuleEditor.Hosting.Settings in 'Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Settings.pas',
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts in 'Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Texts.pas',
   Atlas.IDE.Rules.RuleEditor.Providers.Table in 'Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Table.pas',
   Atlas.IDE.Rules.RuleEditor.Providers.Conflicts in 'Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Conflicts.pas',
   Atlas.IDE.Rules.RuleEditor.Internals.Table in 'Source\Features\RuleEditor\Internals\Atlas.IDE.Rules.RuleEditor.Internals.Table.pas',
-  Atlas.IDE.Rules.Shell.BaselineUpdate in 'Source\Shell\Atlas.IDE.Rules.Shell.BaselineUpdate.pas',
+  Atlas.IDE.Rules.Baseline.Adapters.Source in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Source.pas',
+  Atlas.IDE.Rules.Baseline.Providers.Update in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Update.pas',
+  Atlas.IDE.Rules.Shell.Baseline in 'Source\Shell\Atlas.IDE.Rules.Shell.Baseline.pas',
   Atlas.IDE.Rules.Shell.BaselineViewServices in 'Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas',
   Atlas.IDE.Rules.Shell.Commands in 'Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas',
   Atlas.IDE.Rules.Shell.Composition in 'Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas',
@@ -140,6 +141,7 @@ contains
   Atlas.IDE.Rules.Shell.SettingsDialog in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas',
   Atlas.IDE.Rules.Shell.SettingsProvider in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsProvider.pas',
   Atlas.IDE.Rules.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsSection.pas',
+  Atlas.IDE.Rules.Shell.UnitProfile in 'Source\Shell\Atlas.IDE.Rules.Shell.UnitProfile.pas',
   Atlas.IDE.Rules.Shell.Texts in 'Source\Shell\Atlas.IDE.Rules.Shell.Texts.pas';
 
 end.

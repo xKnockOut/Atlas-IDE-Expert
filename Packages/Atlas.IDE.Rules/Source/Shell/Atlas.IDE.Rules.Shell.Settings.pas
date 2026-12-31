@@ -25,6 +25,9 @@ type
     RuleChecksBaselineView: Boolean;
     /// <summary>„Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609, rules.fromExample).</summary>
     RulesFromExample: Boolean;
+    /// <summary>„Folgen prüfen …“ im Regel-Editor (#2602, rules.preview): Probelauf einer Regel vor dem Einschalten.
+    /// </summary>
+    RulesPreview: Boolean;
   end;
 
   /// <summary>Zugang zu TAtlasRulesShellValues.</summary>
@@ -46,6 +49,7 @@ begin
   AIo.Flag('RuleChecksSuppressionPatterns', AValues.RuleChecksSuppressionPatterns);
   AIo.Flag('RuleChecksBaselineView', AValues.RuleChecksBaselineView);
   AIo.Flag('RulesFromExample', AValues.RulesFromExample);
+  AIo.Flag('RulesPreview', AValues.RulesPreview);
 end;
 
 end.

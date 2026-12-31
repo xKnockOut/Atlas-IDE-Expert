@@ -234,7 +234,7 @@ type
     function ToggleMark(ARow: Integer): Boolean;
     /// <summary>Alle markieren; sind schon alle markiert, Markierung aufheben. False ohne Mehrfachauswahl.</summary>
     function MarkAll: Boolean;
-    /// <summary>Übernimmt die Einträge, sortiert sie nach Name und filtert neu.</summary>
+    /// <summary>Übernimmt die Einträge und sortiert sie nach Name; danach Refilter rufen.</summary>
     procedure SetEntries(const AEntries: TAtlasUnitEntries);
     /// <summary>Übernimmt die Antwort für „Unit verwenden“ und markiert die Zeilen.</summary>
     procedure SetUseInfo(const AInfo: TAtlasUseUnitInfo);
