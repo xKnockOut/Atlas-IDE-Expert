@@ -60,7 +60,7 @@ type
     property Code: Integer read FCode;
   end;
 
-  /// <summary>Ringpuffer der Antwortzeiten der letzten Samples Anfragen (#591); nicht threadsicher, TLspClient
+  /// <summary>Ringpuffer der Antwortzeiten der letzten cSamples Anfragen (#591); nicht threadsicher, TLspClient
   /// sperrt.</summary>
   TLspResponseTimes = record
   public const
@@ -70,7 +70,7 @@ type
     FCount: Integer;
     FNext: Integer;
   public
-    /// <summary>Nimmt eine Antwortzeit auf; die älteste fällt heraus, wenn Samples erreicht sind.</summary>
+    /// <summary>Nimmt eine Antwortzeit auf; die älteste fällt heraus, wenn cSamples erreicht sind.</summary>
     procedure Add(AMilliseconds: Int64);
     /// <summary>Mittelwert der gemerkten Zeiten, 0 ohne Zeiten; ASamples ist ihre Anzahl.</summary>
     function Average(out ASamples: Integer): Double;

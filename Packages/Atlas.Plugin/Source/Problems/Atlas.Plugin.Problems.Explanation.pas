@@ -4,7 +4,7 @@
 /// „Regel erklären“ (#909) im Fenster „Atlas-Prüfung“: Katalogtext einer Regel
 /// aus der Antwort von atlas.server.settingsCatalog ({"rules": [{"id": …,
 /// "name": …, "description": …, "bad": …, "good": …, "experimental": …}]}).
-/// Erklären bleibt in Base (#1755): Es braucht nur den Katalog des Servers,
+/// Erklären liegt in Atlas.Plugin statt im Modul Prüfregeln (#1755): Es braucht nur den Katalog des Servers,
 /// nicht die Regeltabelle des Moduls Prüfregeln.
 /// Compilermeldungen (#54) stehen in derselben Antwort unter "messages"
 /// ({"code": "E2003", "name", "description", "cause", "bad", "good", "docWiki"});

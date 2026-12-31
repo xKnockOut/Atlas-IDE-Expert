@@ -41,7 +41,7 @@ type
     class function Origin(const ANode: TAtlasDataFlowNode): TAtlasDataFlowOrigin; static;
     /// <summary>Pfad für die Anfrage beim Aufklappen von AKey unter APath.</summary>
     class function ChildPath(const APath: TArray<string>; const AKey: string): TArray<string>; static;
-    /// <summary>Tiefengrenze in MinMaxDepth bis MaxMaxDepth.</summary>
+    /// <summary>Tiefengrenze in cMinMaxDepth bis cMaxMaxDepth.</summary>
     class function ClampDepth(AValue: Integer): Integer; static;
     /// <summary>Fundort, zu dem Enter springt: der erste.</summary>
     class function FirstPlace(const ANode: TAtlasDataFlowNode): TAtlasDataFlowPlace; static;

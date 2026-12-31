@@ -7,8 +7,8 @@
 /// (UTF-8 mit/ohne BOM, ANSI; CRLF/LF).
 /// Erkennung: BOM zuerst (UTF-8, UTF-16 LE/BE); ohne BOM gültiges UTF-8 als
 /// UTF-8 ohne BOM (reines ASCII ebenso), sonst ANSI. Zeilenenden: nur CRLF,
-/// nur LF, nur CR, gemischt oder keine. Die Prüfungen kommen aus Atlas.Text
-/// .
+/// nur LF, nur CR, gemischt oder keine. Die Prüfungen kommen aus
+/// Atlas.Text.Encoding und Atlas.Text.Lines.
 /// </remarks>
 unit Atlas.Plugin.Files.Format;
 

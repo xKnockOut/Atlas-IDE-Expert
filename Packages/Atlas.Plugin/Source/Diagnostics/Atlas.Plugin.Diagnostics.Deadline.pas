@@ -97,8 +97,6 @@ begin
   FClock := AClock;
 end;
 
-{ TAtlasDeadline }
-
 class function TAtlasTicks.LeftOf(const AWatch: TStopwatch; ATimeoutMs: Integer): Integer;
 var
   mRest: Int64;
@@ -110,6 +108,8 @@ begin
     Result := Integer(mRest);
   end;
 end;
+
+{ TAtlasDeadline }
 
 class function TAtlasDeadline.After(AMs: Cardinal): TAtlasDeadline;
 begin

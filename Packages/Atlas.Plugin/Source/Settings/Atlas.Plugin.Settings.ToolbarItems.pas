@@ -1,8 +1,8 @@
 ﻿/// <summary>Belegung der Atlas-Editorleiste (editor.toolbar.items) lesen und schreiben.</summary>
 /// <remarks>
-/// Atlas-Editorleiste (#1101), Belegung ohne VCL und OTA. Gehört zu den
-/// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
-/// bereinigt; die Symbole je Befehl stehen in Atlas.Plugin.Toolbar.Icons.
+/// Atlas-Editorleiste (#1101), Belegung ohne VCL und OTA. Bereinigt wird die
+/// Liste in Atlas.IDE.Editor.Toolbar.Hosting.Settings; die Symbole je Befehl
+/// stehen in Atlas.Plugin.Toolbar.Icons.
 /// - editor.toolbar.items ist eine Liste von Befehlskennungen der Befehlspalette
 ///   (#600), durch Komma getrennt; „|“ ist ein Trennstrich. Das Format ist so
 ///   angelegt, dass eigene Werkzeugleisten (#633) es wiederverwenden.
@@ -39,9 +39,9 @@ type
     cCommandPalette = 'Atlas.CommandPalette';
     cCustomize = 'Atlas.EditorToolbarCustomize';
   public
-    /// <summary>Kennungen in Reihenfolge, Trennstrich als Separator; ohne Leerraum und leere Einträge.</summary>
+    /// <summary>Kennungen in Reihenfolge, Trennstrich als cSeparator; ohne Leerraum und leere Einträge.</summary>
     class function Parse(const AText: string): TArray<string>; static;
-    /// <summary>Liste als Text (Delimiter dazwischen).</summary>
+    /// <summary>Liste als Text (cDelimiter dazwischen).</summary>
     class function Format(const AItems: TArray<string>): string; static;
     /// <summary>Einheitliche Liste (siehe oben).</summary>
     class function Clean(const AItems: TArray<string>): TArray<string>; static;

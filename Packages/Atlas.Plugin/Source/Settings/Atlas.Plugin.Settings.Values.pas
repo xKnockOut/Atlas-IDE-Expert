@@ -438,19 +438,17 @@ type
     property AssistantsLinkMentionKey: Integer read FBuild.AssistantsLinkMentionKey
       write FBuild.AssistantsLinkMentionKey;
     /// <summary>Tastenkürzel im Editor (#399, TShortCut, 0 = keins): Code-Aktionen, Auswahl erweitern und
-    /// verkleinern, Gehe zu Implementierung und zu Typdefinition.</summary>
+    /// verkleinern.</summary>
     property ActionsKey: Integer read FEditingKeys.ActionsKey write FEditingKeys.ActionsKey;
     /// <summary>Tastenkürzel im Editor (#399, TShortCut, 0 = keins): Code-Aktionen, Auswahl erweitern und
-    /// verkleinern, Gehe zu Implementierung und zu Typdefinition.</summary>
+    /// verkleinern.</summary>
     property ExpandKey: Integer read FEditingKeys.ExpandKey write FEditingKeys.ExpandKey;
     /// <summary>Tastenkürzel im Editor (#399, TShortCut, 0 = keins): Code-Aktionen, Auswahl erweitern und
-    /// verkleinern, Gehe zu Implementierung und zu Typdefinition.</summary>
+    /// verkleinern.</summary>
     property ShrinkKey: Integer read FEditingKeys.ShrinkKey write FEditingKeys.ShrinkKey;
-    /// <summary>Nächster bzw. vorheriger Befund in der Datei (#509, TShortCut, 0 = keins; Vorgabe Strg+Alt+F8
-    /// und Strg+Alt+Umschalt+F8).</summary>
+    /// <summary>Gehe zu Implementierung (#399, TShortCut, 0 = keins).</summary>
     property ImplementationKey: Integer read FNavigationKeys.ImplementationKey write FNavigationKeys.ImplementationKey;
-    /// <summary>Nächster bzw. vorheriger Befund in der Datei (#509, TShortCut, 0 = keins; Vorgabe Strg+Alt+F8
-    /// und Strg+Alt+Umschalt+F8).</summary>
+    /// <summary>Gehe zu Typdefinition (#399, TShortCut, 0 = keins).</summary>
     property TypeDefinitionKey: Integer read FNavigationKeys.TypeDefinitionKey write FNavigationKeys.TypeDefinitionKey;
     /// <summary>Zwischen Deklaration und Implementierung wechseln (#775); aus: Atlas belegt die Tasten nicht,
     /// die Klassennavigation der IDE gilt.</summary>
@@ -485,8 +483,8 @@ type
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;
-    /// <summary>Ebenen von der Änderung bis zum Test (#1353, tests.affectedDepth), MinTestsAffectedDepth bis
-    /// MaxTestsAffectedDepth.</summary>
+    /// <summary>Ebenen von der Änderung bis zum Test (#1353, tests.affectedDepth), cMinTestsAffectedDepth bis
+    /// cMaxTestsAffectedDepth.</summary>
     property TestsAffectedDepth: Integer read FBuild.TestsAffectedDepth write FBuild.TestsAffectedDepth;
     /// <summary>Dauer an den Marken der Testlinse, langsame Tests gelb, die langsamsten auf der Willkommensseite
     /// (#1772, tests.showDuration).</summary>
@@ -499,9 +497,9 @@ type
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
-    /// <summary>Projektaufgaben (#900, tasks.enabled): Aufgaben aus dem Abschnitt „tasks“ von atlas.json mit Befehlen,
-    /// Menü Atlas › Aufgaben, Tasten je Aufgabe, Statusfeld und Schnellaktion. Aus = keine Befehle, kein Menü, keine
-    /// Tasten und kein Lauf vor dem Build.</summary>
+    /// <summary>Projektaufgaben (#900, taskRunner.enabled): Aufgaben aus dem Abschnitt „tasks“ von atlas.json mit
+    /// Befehlen, Menü Atlas › Aufgaben, Tasten je Aufgabe, Statusfeld und Schnellaktion. Aus = keine Befehle, kein
+    /// Menü, keine Tasten und kein Lauf vor dem Build.</summary>
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
     /// <summary>Die Schnellaktion „Aufgaben einrichten …“ der Willkommensseite schlägt vor, Projektaufgaben aus
     /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
@@ -614,9 +612,9 @@ type
     /// <summary>Befehlsnamen (/name) rechts in der Zeile (#719, keys.generateMenu.showCommandNames).</summary>
     property GenerateMenuShowCommandNames: Boolean read FCodeActions.GenerateMenuShowCommandNames
       write FCodeActions.GenerateMenuShowCommandNames;
-    /// <summary>Code-Vorlagen in der Vervollständigung (#51, completion.snippets).</summary>
+    /// <summary>Code-Vorlagen in der Vervollständigung (#51, snippets.enabled).</summary>
     property Snippets: Boolean read FSnippets.Snippets write FSnippets.Snippets;
-    /// <summary>Live Templates der IDE als Code-Vorlagen einlesen (#51, completion.importIdeTemplates).</summary>
+    /// <summary>Live Templates der IDE als Code-Vorlagen einlesen (#51, snippets.importIdeTemplates).</summary>
     property ImportIdeTemplates: Boolean read FSnippets.ImportIdeTemplates write FSnippets.ImportIdeTemplates;
     /// <summary>Umfang des Symbolindex für alle Projekte (#652, index.* in settings.json).</summary>
     property IndexProjectGroup: Boolean read FGeneralServer.IndexProjectGroup write FGeneralServer.IndexProjectGroup;
@@ -657,7 +655,7 @@ type
     /// <summary>Tastenkürzel für das Fenster der Schnellschalter (#604, TShortCut, 0 = keins) und Vorrang wie
     /// bei den anderen Atlas-Tasten (#494).</summary>
     property QuickToggleKey: Integer read FEditingKeys.QuickToggleKey write FEditingKeys.QuickToggleKey;
-    /// <summary>Die Editor-Kürzel auch belegen, wenn die IDE oder eine andere Erweiterung sie nutzt.</summary>
+    /// <summary>Das Kürzel auch belegen, wenn die IDE oder eine andere Erweiterung es nutzt.</summary>
     property QuickToggleKeyPriority: Boolean read FKeyPriorities.QuickToggleKeyPriority
       write FKeyPriorities.QuickToggleKeyPriority;
     /// <summary>Diagnosemodus (#479, diagnosticMode.enabled): Diagnosefenster mit Zeitmessung je Abfrage der
@@ -674,7 +672,7 @@ type
     /// Strg+Alt+Umschalt+D, weil Strg+Alt+Umschalt+A den Schnellschaltern (#604) gehört. Vorrang wie bei den
     /// anderen Atlas-Tasten (#494).</summary>
     property DiagnosticModeKey: Integer read FEditingKeys.DiagnosticModeKey write FEditingKeys.DiagnosticModeKey;
-    /// <summary>Die Editor-Kürzel auch belegen, wenn die IDE oder eine andere Erweiterung sie nutzt.</summary>
+    /// <summary>Das Kürzel auch belegen, wenn die IDE oder eine andere Erweiterung es nutzt.</summary>
     property DiagnosticModeKeyPriority: Boolean read FKeyPriorities.DiagnosticModeKeyPriority
       write FKeyPriorities.DiagnosticModeKeyPriority;
     /// <summary>Menüeintrag „Prozesse am Projekt…“ (#62, diagnostics.processes): Index-Cache, Sperre und
@@ -817,7 +815,7 @@ type
     /// <summary>Tastenkürzel „Letzte Atlas-Änderung zurücknehmen“ und „… wiederherstellen“ (#721, wie die
     /// Editor-Kürzel aus #399 änderbar, TShortCut, 0 = keins).</summary>
     property RedoKey: Integer read FEditingKeys.RedoKey write FEditingKeys.RedoKey;
-    /// <summary>Einmal täglich nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
+    /// <summary>Alle zwölf Stunden nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
     /// Start wird gefragt.</summary>
     property UpdatesCheck: Boolean read FGeneral.UpdatesCheck write FGeneral.UpdatesCheck;
     /// <summary>Updates installieren (#1519, updates.install): off (nur Hinweis wie #495), ask (Vorgabe: auf Klick
@@ -867,8 +865,8 @@ type
     property LastEditKey: Integer read FNavigationKeys.LastEditKey write FNavigationKeys.LastEditKey;
     /// <summary>Definition und Referenzen einblenden (#505, peek.enabled).</summary>
     property Peek: Boolean read FEditorNavigation.Peek write FEditorNavigation.Peek;
-    /// <summary>Höhe des Peek-Fensters in Editorzeilen (#505, peek.heightLines), MinPeekLines bis
-    /// MaxPeekLines.</summary>
+    /// <summary>Höhe des Peek-Fensters in Editorzeilen (#505, peek.heightLines), cMinPeekLines bis
+    /// cMaxPeekLines.</summary>
     property PeekHeightLines: Integer read FEditorNavigation.PeekHeightLines write FEditorNavigation.PeekHeightLines;
     /// <summary>Bei Routinen auch die Implementierung zeigen (#505, peek.showImplementation).</summary>
     property PeekShowImplementation: Boolean read FEditorNavigation.PeekShowImplementation
@@ -888,14 +886,14 @@ type
       write FEditorNavigation.CallHierarchyDiagram;
     /// <summary>Befehl „Auswirkungen anzeigen“ mit Menüeinträgen (#1120, navigation.impact in settings.json).</summary>
     property Impact: Boolean read FEditorNavigation.Impact write FEditorNavigation.Impact;
-    /// <summary>Vorgabe der Tiefe der Auswirkungsanalyse (#1120, navigation.impactDepth), MinImpactDepth bis
-    /// MaxImpactDepth.</summary>
+    /// <summary>Vorgabe der Tiefe der Auswirkungsanalyse (#1120, navigation.impactDepth), cMinImpactDepth bis
+    /// cMaxImpactDepth.</summary>
     property ImpactDepth: Integer read FEditorNavigation.ImpactDepth write FEditorNavigation.ImpactDepth;
     /// <summary>„Woher kommt der Wert?“ und „Wohin geht der Wert?“ im Ergebnisfenster (#690,
     /// navigation.dataFlow).</summary>
     property DataFlow: Boolean read FEditorNavigation.DataFlow write FEditorNavigation.DataFlow;
-    /// <summary>Größte Tiefe beim Aufklappen (#690, navigation.dataFlow.maxDepth), MinDataFlowDepth bis
-    /// MaxDataFlowDepth.</summary>
+    /// <summary>Größte Tiefe beim Aufklappen (#690, navigation.dataFlow.maxDepth), cMinDataFlowDepth bis
+    /// cMaxDataFlowDepth.</summary>
     property DataFlowMaxDepth: Integer read FEditorNavigation.DataFlowMaxDepth write FEditorNavigation.DataFlowMaxDepth;
     /// <summary>Filter „Tests ausblenden“ zu Beginn an (#690, navigation.dataFlow.excludeTests).</summary>
     property DataFlowExcludeTests: Boolean read FEditorNavigation.DataFlowExcludeTests
@@ -1035,8 +1033,8 @@ type
     /// <summary>Vorrang für QuickBookmarkKey vor der Faltung der IDE (#1104, bookmarks.quick.keyPriority).</summary>
     property QuickBookmarkKeyPriority: Boolean read FKeyPriorities.QuickBookmarkKeyPriority
       write FKeyPriorities.QuickBookmarkKeyPriority;
-    /// <summary>Wartezeit in ms auf den zweiten Faltungsakkordteil, 0 bis MaxQuickChordWait; 0 = die Taste bleibt
-    /// bei der IDE (#1104, bookmarks.quick.chordWait).</summary>
+    /// <summary>Wartezeit in ms auf den zweiten Faltungsakkordteil, 0 bis cMaxQuickChordWait; 0 = die Taste
+    /// bleibt bei der IDE (#1104, bookmarks.quick.chordWait).</summary>
     property QuickBookmarkChordWait: Integer read FBookmarks.QuickBookmarkChordWait
       write FBookmarks.QuickBookmarkChordWait;
     /// <summary>Taste für „Lesezeichen 1 setzen“; 2–9 mit denselben Umschalttasten (#1104,
@@ -1089,8 +1087,7 @@ type
     property GutterColumn: Boolean read FEditorView.GutterColumn write FEditorView.GutterColumn;
     /// <summary>Gleichen Text wie die Markierung hervorheben (#709, highlight.selectionMatches).</summary>
     property SelectionMatches: Boolean read FHighlighting.SelectionMatches write FHighlighting.SelectionMatches;
-    /// <summary>Mindestlänge der Markierung, MinMinLength bis MaxMinLength von TAtlasSelectionMatches (#709).
-    /// </summary>
+    /// <summary>Mindestlänge der Markierung, cMinSelectionMatchLength bis cMaxSelectionMatchLength (#709).</summary>
     property SelectionMatchesMinLength: Integer read FHighlighting.SelectionMatchesMinLength
       write FHighlighting.SelectionMatchesMinLength;
     /// <summary>Groß-/Kleinschreibung beachten (#709).</summary>

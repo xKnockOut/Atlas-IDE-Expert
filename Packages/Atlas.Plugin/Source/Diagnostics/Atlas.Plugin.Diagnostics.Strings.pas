@@ -1,7 +1,9 @@
 ﻿/// <summary>Oberflächentexte des Features Diagnose auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Features Diagnose (Diagnosefenster, Fehlerbericht, Prüfung auf einen Kommandozeilen-
-/// Compiler) auf Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+/// Oberflächentexte des Features Diagnose (Diagnosefenster samt Stabilität, abgesicherter Start, Fehlerbericht,
+/// „Problem melden“, Diagnoselog-Export, Prozesse am Projekt, Diagnosepaket des Servers, Hänger-Auswertung, Ladezeit
+/// der Packages, Prüfung auf einen Kommandozeilen-Compiler) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
 /// Eigene Unit, damit ein neuer Text des Features nicht `Atlas.Plugin.Localization.Strings` ändert.
 /// </remarks>
 unit Atlas.Plugin.Diagnostics.Strings;

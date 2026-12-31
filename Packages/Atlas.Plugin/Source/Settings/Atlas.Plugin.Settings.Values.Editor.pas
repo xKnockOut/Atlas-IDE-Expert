@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Editor (Navigation, Suche, Hinweise).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Editor (editor.*, Navigation, Suche, Hinweise) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Editor;
@@ -14,7 +14,7 @@ uses
 
 const
   cMaxXmlDocLines = 50;
-  /// <summary>Grenze für hover.membersMaxLines (#1841).</summary>
+  /// <summary>Grenzen für peek.heightLines (#505).</summary>
   cMinPeekLines = 5;
   cMaxPeekLines = 60;
   /// <summary>Grenzen für navigation.impactDepth (#1120).</summary>
@@ -239,8 +239,8 @@ type
     MouseNavButtons: Boolean;
     /// <summary>Definition und Referenzen einblenden (#505, peek.enabled).</summary>
     Peek: Boolean;
-    /// <summary>Höhe des Peek-Fensters in Editorzeilen (#505, peek.heightLines), MinPeekLines bis
-    /// MaxPeekLines.</summary>
+    /// <summary>Höhe des Peek-Fensters in Editorzeilen (#505, peek.heightLines), cMinPeekLines bis
+    /// cMaxPeekLines.</summary>
     PeekHeightLines: Integer;
     /// <summary>Bei Routinen auch die Implementierung zeigen (#505, peek.showImplementation).</summary>
     PeekShowImplementation: Boolean;
@@ -255,14 +255,14 @@ type
     CallHierarchyDiagram: Boolean;
     /// <summary>Befehl „Auswirkungen anzeigen“ mit Menüeinträgen (#1120, navigation.impact in settings.json).</summary>
     Impact: Boolean;
-    /// <summary>Vorgabe der Tiefe der Auswirkungsanalyse (#1120, navigation.impactDepth), MinImpactDepth bis
-    /// MaxImpactDepth.</summary>
+    /// <summary>Vorgabe der Tiefe der Auswirkungsanalyse (#1120, navigation.impactDepth), cMinImpactDepth bis
+    /// cMaxImpactDepth.</summary>
     ImpactDepth: Integer;
     /// <summary>„Woher kommt der Wert?“ und „Wohin geht der Wert?“ im Ergebnisfenster (#690,
     /// navigation.dataFlow).</summary>
     DataFlow: Boolean;
-    /// <summary>Größte Tiefe beim Aufklappen (#690, navigation.dataFlow.maxDepth), MinDataFlowDepth bis
-    /// MaxDataFlowDepth.</summary>
+    /// <summary>Größte Tiefe beim Aufklappen (#690, navigation.dataFlow.maxDepth), cMinDataFlowDepth bis
+    /// cMaxDataFlowDepth.</summary>
     DataFlowMaxDepth: Integer;
     /// <summary>Filter „Tests ausblenden“ zu Beginn an (#690, navigation.dataFlow.excludeTests).</summary>
     DataFlowExcludeTests: Boolean;
@@ -288,7 +288,7 @@ type
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   end;
 
-  /// <summary>Plugin-Einstellungen: Minimap, Werkzeugleisten, Statusleiste, Randspalte und Übersichtslineal.</summary>
+  /// <summary>Plugin-Einstellungen: Statusleiste, Designer-Werkzeuge, Gegenstück und Randspalte.</summary>
   TAtlasPluginEditorViewSettings = record
     /// <summary>Atlas-Statusleiste unten am Editor (#1155, editor.statusBar); Hauptschalter. Mit dem Element status
     /// zieht das Atlas-Feld aus der Statuszeile der IDE in die Leiste.</summary>
@@ -337,9 +337,9 @@ type
     GutterColumn: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorViewSettings; static;
-    /// <summary>Raster (#731), Einpacken (#733), Schriften (#741), Gruppen (#744), Beschriftung (#748).</summary>
+    /// <summary>Vorgaben der Beschriftung im Designer (#748).</summary>
     procedure SetFormToolDefaults;
-    /// <summary>Einstellungen von Formularraster und Einpacken lesen bzw. schreiben.</summary>
+    /// <summary>Einstellungen der Beschriftung im Designer (#748) lesen bzw. schreiben.</summary>
     procedure ExchangeFormTools(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Werkzeuge mit eigenem Knopf in der Designer-Leiste (#734 ff.).</summary>
     procedure SetToolDefaults;
@@ -363,8 +363,7 @@ uses
 const
   /// <summary>Vorgabe von designer.selectionSets.saveKey: Strg+Umschalt+S.</summary>
   cDefaultSelectionSetsSaveKey = cKeyShift + cKeyCtrl + Ord('S');
-  /// <summary>Vorgaben in Zeilen: Mindestlänge der Blöcke für Endmarken und Sticky Scroll, höchstens gezeigte
-  /// Mitglieder im Hover, Höhe der Einblendung (Peek), Zeilen im Sticky Scroll.</summary>
+  /// <summary>Vorgaben in Zeilen: Mindestlänge der Blöcke für Endmarken, Höhe der Einblendung (Peek).</summary>
   cDefaultBlockEndLines = 25;
   cDefaultPeekLines = 15;
   /// <summary>Vorgaben für editor.recursionMarkers.depth und navigation.dataFlow.maxDepth.</summary>
@@ -678,7 +677,6 @@ begin
   Result.DesignerUsagesKey := cDefaultUsagesKey;
   Result.SetFormToolDefaults;
   Result.SetToolDefaults;
-  // 2: 4 Pixel je Zeile, Zeichen lesbar wie in VS Code (bei 1 kaum erkennbar).
   Result.CounterpartPosition := 'right';
   Result.CounterpartWidth := cDefaultCounterpartWidth;
   Result.GutterColumn := True;

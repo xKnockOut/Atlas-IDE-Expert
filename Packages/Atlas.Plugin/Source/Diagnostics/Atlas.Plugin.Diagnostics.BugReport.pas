@@ -55,7 +55,7 @@ type
     /// <summary>So viele Zeilen aus server-stderr.log.</summary>
     cErrorOutputLines = 50;
   private
-    /// <summary>Abschnitt des Plugins anhängen: Versionen, Plattform und Auszug aus den Protokollen.</summary>
+    /// <summary>Abschnitt des Plugins anhängen: Versionen, Plattform und wirksame experimentelle Schalter.</summary>
     class procedure AppendPlugin(ABuilder: TStringBuilder; const AInput: TAtlasBugReportInput); static;
     /// <summary>Abschnitt mit den Einstellungen anhängen.</summary>
     class procedure AppendSettings(ABuilder: TStringBuilder; const AInput: TAtlasBugReportInput); static;

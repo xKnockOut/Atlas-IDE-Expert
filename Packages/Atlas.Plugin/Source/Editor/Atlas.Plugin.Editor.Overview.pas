@@ -31,8 +31,7 @@ uses
   Atlas.Plugin.Editor.Contract;
 
 type
-  /// <summary>Gruppe für editor.overviewRulerKinds (bei den Einstellungen, damit der Parser ohne diesen Kern
-  /// auskommt).</summary>
+  /// <summary>Gruppe für editor.overviewRulerKinds, vereinbart bei den Einstellungen.</summary>
   TAtlasOverviewKind = Atlas.Plugin.Settings.OverviewKinds.TAtlasOverviewKind;
   TAtlasOverviewKinds = Atlas.Plugin.Settings.OverviewKinds.TAtlasOverviewKinds;
 {$SCOPEDENUMS ON}
@@ -88,9 +87,9 @@ type
       static;
     /// <summary>Wichtigster Balken, der AY mit ATolerance Pixeln Spiel trifft; bei gleicher Art der nächste.</summary>
     class function Hit(const ABars: TAtlasOverviewBars; AY, ATolerance: Integer; out AMark: Integer): Boolean; static;
-    /// <summary>Zeilen, die ATerm enthalten, aufsteigend, höchstens MaxSearchLines.</summary>
+    /// <summary>Zeilen, die ATerm enthalten, aufsteigend, höchstens cMaxSearchLines.</summary>
     class function Occurrences(const ALines: TArray<string>; const ATerm: string): TArray<Integer>; static;
-    /// <summary>Suchtext aus der Markierung: nur einzeilig, nicht leer, höchstens MaxTermLength Zeichen.</summary>
+    /// <summary>Suchtext aus der Markierung: nur einzeilig, nicht leer, höchstens cMaxTermLength Zeichen.</summary>
     class function SearchTerm(const ASelection: string; out ATerm: string): Boolean; static;
     /// <summary>Gleiche Marken (für „nur bei Änderungen neu zeichnen“).</summary>
     class function Same(const A, B: TAtlasOverviewMarks): Boolean; static;

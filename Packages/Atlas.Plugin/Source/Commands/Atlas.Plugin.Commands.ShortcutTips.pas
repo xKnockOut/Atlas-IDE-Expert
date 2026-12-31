@@ -13,10 +13,10 @@
 ///   abgefragt, so zeigt der Tipp nach einer Neubelegung sofort das neue),
 /// - er nicht über das Kürzel aufgerufen wurde,
 /// - „Nicht mehr zeigen“ für ihn nicht gewählt ist,
-/// - das Kürzel selbst noch keine drei Mal benutzt wurde (LearnedAfter),
+/// - das Kürzel selbst noch keine drei Mal benutzt wurde (cLearnedAfter),
 /// - für ihn heute noch kein Tipp kam (höchstens einer je Befehl und Tag),
 /// - keine Debug-Sitzung angehalten ist und kein modaler Dialog offen ist,
-/// - der letzte Tipp mindestens 30 s her ist (MinGapSeconds).
+/// - der letzte Tipp mindestens 30 s her ist (cMinGapSeconds).
 /// Kürzel mit zwei Schritten („Strg+K, Strg+D“) zeigt der Tipp mit beiden
 /// Schritten; Steps zerlegt den Text der IDE in Schritte und Tasten.
 /// Die Zählung je Befehl liegt in Atlas.Plugin.Commands.Usage.
@@ -124,7 +124,7 @@ type
     /// <summary>Atlas-Taste zum Befehl AId, bei mehreren Tasten für einen Befehl die erste (#775, #777); False,
     /// wenn keine.</summary>
     class function AtlasFunctionOf(const AId: string; out AFunc: TAtlasKeyFunction): Boolean; static;
-    /// <summary>Atlas-Taste ohne Befehl in der Befehlspalette (Befehlspalette selbst, Vervollständigung,
+    /// <summary>Atlas-Taste ohne Befehl in der Befehlspalette (etwa Befehlspalette selbst, Vervollständigung,
     /// Parameter-Hint, Diagnosemodus, Suchfeld der Willkommensseite); die Karte „Atlas entdecken“ (#757) zeigt
     /// für sie die Taste aus den Einstellungen.</summary>
     class function IsKeyOnly(const AId: string; out AFunc: TAtlasKeyFunction): Boolean; static;

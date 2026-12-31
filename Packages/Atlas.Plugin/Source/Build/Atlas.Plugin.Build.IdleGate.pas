@@ -1,16 +1,17 @@
-﻿/// <summary>Ruhe nach dem Übersetzen: wann das Plugin ein Dockfenster von sich aus anlegen darf.</summary>
+﻿/// <summary>Ruhe nach dem Übersetzen: Schranke für alles, was nicht in einen laufenden Build fallen darf.</summary>
 /// <remarks>
-/// Ruhe nach dem Übersetzen, ohne Open Tools API: Wann darf das Plugin ein
-/// Dockfenster von sich aus anlegen?
+/// Ruhe nach dem Übersetzen, ohne Open Tools API: Schranke für alles, was nicht
+/// in einen laufenden Build fallen darf (Dockfenster von sich aus anlegen,
+/// Prüfung nach dem Speichern, Erfassen im Designer).
 /// Baut die IDE eine Gruppe, in der das Plugin-Projekt selbst steht, entlädt
 /// sie das Plugin und lädt es danach neu, mitten im Gruppen-Build. Legt das
 /// Plugin dann gleich ein Dockfenster an (Diagnosemodus), stürzt die IDE beim
 /// nächsten Projekt in coreide ab (Zugriffsverletzung, Lesen von 0). Darum
 /// gilt: Erst wenn kein Projekt und keine Gruppe übersetzt wird und seit dem
-/// letzten Compile-Ereignis QuietMs vergangen sind, ist Ruhe. Die Wartezeit
+/// letzten Compile-Ereignis cQuietMs vergangen sind, ist Ruhe. Die Wartezeit
 /// gilt auch ab dem Anlegen: Nach einem Neuladen mitten im Build kennt das
 /// Plugin den laufenden Gruppen-Build nicht, das nächste Projekt meldet sich
-/// aber innerhalb von QuietMs.
+/// aber innerhalb von cQuietMs.
 /// </remarks>
 unit Atlas.Plugin.Build.IdleGate;
 
@@ -37,7 +38,7 @@ type
     procedure GroupStarted(ANow: UInt64);
     /// <summary>Ende der Gruppe; ein fehlendes ProjectFinished zählt damit als erledigt.</summary>
     procedure GroupFinished(ANow: UInt64);
-    /// <summary>Kein Compile aktiv und seit dem letzten Ereignis mindestens QuietMs vergangen.</summary>
+    /// <summary>Kein Compile aktiv und seit dem letzten Ereignis mindestens cQuietMs vergangen.</summary>
     function Idle(ANow: UInt64): Boolean;
   end;
 

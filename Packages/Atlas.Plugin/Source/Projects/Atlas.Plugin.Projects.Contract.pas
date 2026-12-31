@@ -7,8 +7,8 @@
 /// jeder Änderung als atlas/projectContext. Die Werte bleiben roh, wie sie in
 /// den Projektoptionen stehen ($(Platform), $(BDS), relative Pfade): Der Server
 /// löst sie mit den Variablen der Installation auf.
-/// Liegt im Feature Lsp, weil die Sitzung ihn verschickt (Lsp verwendet kein
-/// anderes Feature darüber); die IDE-Schicht füllt ihn über diesen Vertrag.
+/// Liegt im Feature Projects; die Sitzung (Lsp) verschickt ihn und bindet von
+/// Projects nur diesen Vertrag und ContextJson ein.
 /// Präfixe (#452): Gibt die Projektdatei .atlas (#486) unter "naming" Präfixe für
 /// Felder, Parameter oder lokale Variablen vor, gehen sie unter "naming" mit; sie
 /// gelten für die Namensvorschläge vor der Zählung im Projekt.
@@ -67,7 +67,7 @@ type
     /// <summary>Aktives Projekt der Projektgruppe (#46).</summary>
     Active: Boolean;
     /// <summary>Woher Defines, Suchpfade und Namespaces kommen (nur fürs Protokoll, nicht für den
-    /// Server): SourceConfiguration, SourceResolved, SourceOptions oder ''.</summary>
+    /// Server): cSourceConfiguration, cSourceResolved, cSourceOptions oder ''.</summary>
     Source: string;
     /// <summary>Durch ";" getrennte Liste aus den Projektoptionen, ohne leere Einträge.</summary>
     class function List(const AValue: string): TArray<string>; static;

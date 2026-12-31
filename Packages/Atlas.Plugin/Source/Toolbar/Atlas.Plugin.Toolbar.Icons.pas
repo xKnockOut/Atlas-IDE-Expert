@@ -1,9 +1,9 @@
-﻿/// <summary>Symbol je Befehl der Atlas-Editorleiste (#1101), ohne VCL und OTA.</summary>
+﻿/// <summary>Symbole der Atlas-Leisten in Editor (#1101) und Formular-Designer (#1442), ohne VCL und OTA.</summary>
 /// <remarks>
-/// Atlas-Editorleiste (#1101), Symbole je Befehl ohne VCL und OTA: IconOf
-/// ordnet bekannten Befehlen der Befehlspalette ein Symbol zu; unbekannte
-/// zeigen den ersten Buchstaben ihrer Beschriftung (Letter). Die Formen stehen
-/// in Atlas.Plugin.Toolbar.Glyphs.
+/// Symbole der Atlas-Leisten in Editor (#1101) und Formular-Designer (#1442),
+/// ohne VCL und OTA. Für die Editorleiste ordnet IconOf bekannten Befehlen der
+/// Befehlspalette ein Symbol zu; unbekannte zeigen den ersten
+/// Buchstaben ihrer Beschriftung (Letter). Die Formen stehen in Atlas.Plugin.Toolbar.Glyphs.
 /// </remarks>
 unit Atlas.Plugin.Toolbar.Icons;
 
@@ -11,8 +11,8 @@ interface
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Symbole der Editorleiste (Atlas.Plugin.Toolbar.Glyphs); Letter = erster Buchstabe der
-  /// Beschriftung.</summary>
+  /// <summary>Symbole der Atlas-Leisten in Editor und Formular-Designer (Atlas.Plugin.Toolbar.Glyphs);
+  /// Letter = erster Buchstabe der Beschriftung.</summary>
   TAtlasToolbarIcon = (Letter, InterfacePart, ImplementationPart, UsesClause, Initialization_, Return, Back,
     Forward, Toggle, TestUnit, UnitSearch, FindMethod, QuickOpen, CodeActions, Format, Problems, Outline,
     Palette, More, Gear,

@@ -209,7 +209,7 @@ begin
   mTextDocument := TJSONObject.Create;
   mTextDocument.AddPair('hover', mHover);
   // Dokumentation der Vervollständigung als Klartext (#408). Snippets setzt das Plugin selbst mit Platzhalter-Modus
-  // ein (#51); ob sie in der Liste erscheinen, regelt completion.snippets im Plugin.
+  // ein (#51); ob sie in der Liste erscheinen, regelt snippets.enabled im Plugin.
   mTextDocument.AddPair('completion', TJSONObject.Create(TJSONPair.Create('completionItem',
     TJSONObject.Create.AddPair('snippetSupport', TJSONBool.Create(True))
       .AddPair('documentationFormat', TJSONArray.Create.Add('plaintext')))));

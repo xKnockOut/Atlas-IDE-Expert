@@ -62,7 +62,7 @@ const
   cContentLength = 'Content-Length:';
   cFrameHeader = cContentLength + ' %d'#13#10#13#10;
 
-/// <summary>Index des Kopfendes (CR LF CR LF) in den ersten MaxHeaderLength Bytes, -1 ohne.</summary>
+/// <summary>Index des Kopfendes (CR LF CR LF) in den ersten cMaxHeaderLength Bytes, -1 ohne.</summary>
 function HeaderEndIndex(const ABuffer: TBytes): Integer;
 var
   mIndex, mLast: Integer;
@@ -85,7 +85,7 @@ begin
   end;
 end;
 
-/// <summary>Kein Kopfende in den ersten MaxHeaderLength Bytes: kein LSP, Verbindung aufgeben statt den
+/// <summary>Kein Kopfende in den ersten cMaxHeaderLength Bytes: kein LSP, Verbindung aufgeben statt den
 /// Speicher zu füllen.</summary>
 procedure RejectEndlessHeader(var ABuffer: TBytes);
 begin
@@ -96,7 +96,7 @@ begin
   end;
 end;
 
-/// <summary>Nachricht über MaxContentLength: Verbindung aufgeben statt den Speicher zu füllen.</summary>
+/// <summary>Nachricht über cMaxContentLength: Verbindung aufgeben statt den Speicher zu füllen.</summary>
 procedure RejectOversizedBody(var ABuffer: TBytes; ABodyLength: Integer);
 begin
   if ABodyLength > TLspFrameReader.cMaxContentLength then

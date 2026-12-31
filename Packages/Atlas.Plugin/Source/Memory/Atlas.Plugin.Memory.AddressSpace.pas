@@ -9,7 +9,8 @@
 /// und Atlas selbst scheitert mit EOutOfMemory oder EThread. Die Zeilen
 /// zeigen, ob es daran liegt, ohne dass jemand während des Builds messen muss.
 /// Die Messung liest nur (GlobalMemoryStatusEx, VirtualQuery) und dauert
-/// wenige Millisekunden. Nur im Hauptthread.</remarks>
+/// wenige Millisekunden; sie geht aus jedem Thread. Die Protokollzeilen
+/// (TAtlasAddressSpaceLog) entstehen im Hauptthread.</remarks>
 unit Atlas.Plugin.Memory.AddressSpace;
 
 interface

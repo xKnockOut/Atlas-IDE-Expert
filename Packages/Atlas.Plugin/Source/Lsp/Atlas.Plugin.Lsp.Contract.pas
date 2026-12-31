@@ -134,8 +134,8 @@ type
     InactiveCondition: string;
     InactivePlatform: string;
     InactiveConfig: string;
-    /// <summary>uses-Eintrag aus data.uses (#621): Unit und Zustand (UsesUnused, UsesInitialization,
-    /// UsesAllowlist, UsesImplementation); beides '' bei anderen Meldungen.</summary>
+    /// <summary>uses-Eintrag aus data.uses (#621): Unit und Zustand (cUsesUnused, cUsesInitialization,
+    /// cUsesAllowlist, cUsesImplementation); beides '' bei anderen Meldungen.</summary>
     UsesUnit: string;
     UsesState: string;
     /// <summary>Ungenutzte uses-Einträge der Datei, für „Alle ungenutzten entfernen“ im Hover; setzt der

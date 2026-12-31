@@ -3,17 +3,17 @@
 /// <remarks>
 /// Navigationsverlauf über Dateien hinweg (#504), Teil ohne VCL und Open Tools
 /// API:
-///   - Sprung: andere Datei oder mehr als JumpLines Zeilen (wie VS Code). Die
+///   - Sprung: andere Datei oder mehr als cJumpLines Zeilen (wie VS Code). Die
 ///     Ausgangsstelle kommt auf den Zurück-Stapel, der Vor-Stapel leert sich.
 ///   - Zurück/Vor wie im Browser: die aktuelle Stelle wandert auf den anderen
 ///     Stapel.
 ///   - Bearbeitungsstellen: eigener Verlauf; eine Änderung höchstens
-///     EditMergeLines Zeilen neben der letzten in derselben Datei ersetzt diese.
+///     cEditMergeLines Zeilen neben der letzten in derselben Datei ersetzt diese.
 ///     „Letzte Bearbeitungsstelle“ geht bei jedem Aufruf eine weiter zurück,
 ///     eine neue Änderung beginnt wieder vorn.
 ///   - Zeilen einfügen oder löschen verschiebt alle Einträge der Datei unterhalb
 ///     der Stelle; Einträge in gelöschten Zeilen rücken an die Stelle.
-///   - Höchstens MaxEntries Einträge je Verlauf, nur für die laufende Sitzung.
+///   - Höchstens cMaxEntries Einträge je Verlauf, nur für die laufende Sitzung.
 /// Zeilen und Spalten 1-basiert wie im Editor.</remarks>
 unit Atlas.Plugin.Editor.NavHistoryList;
 
@@ -71,7 +71,7 @@ type
     destructor Destroy; override;
     /// <summary>Ist der Weg von AFrom nach ATo ein Sprung?</summary>
     class function IsJump(const AFrom, ATo: TAtlasNavPlace): Boolean; static;
-    /// <summary>Auszug für die Liste: getrimmt, Tabs als Leerzeichen, höchstens MaxExcerpt Zeichen.</summary>
+    /// <summary>Auszug für die Liste: getrimmt, Tabs als Leerzeichen, höchstens cMaxExcerpt Zeichen.</summary>
     class function Excerpt(const ALineText: string): string; static;
     /// <summary>Der Cursor ist von AFrom nach ATo gesprungen (IsJump prüft der Aufrufer oder hier: ohne Sprung
     /// geschieht nichts).</summary>

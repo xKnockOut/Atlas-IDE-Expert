@@ -100,7 +100,7 @@ type
     function Only(const AGroups: TArray<TAtlasGenerateGroup>): TAtlasGenerateOptions;
   end;
 
-  /// <summary>Zuletzt gewählte Einträge, neueste zuerst (höchstens MaxCount).</summary>
+  /// <summary>Zuletzt gewählte Einträge, neueste zuerst (höchstens cMaxCount).</summary>
   TAtlasGenerateRecent = class
   public const
     cMaxCount = 20;
@@ -136,8 +136,8 @@ type
     cRecentCount = 3;
     cNoMatch = -1;
   public
-    /// <summary>Punktzahl von AEntry für APattern (Beschriftung oder Name, "/" vorn egal); NoMatch, wenn nichts
-    /// passt. Leeres Muster passt immer.</summary>
+    /// <summary>Punktzahl von AEntry für APattern (Beschriftung oder Name, "/" vorn egal); cNoMatch, wenn
+    /// nichts passt. Leeres Muster passt immer.</summary>
     class function Score(const AEntry: TAtlasGenerateEntry; const APattern: string): Integer; static;
     /// <summary>Zeilen des Fensters: Köpfe und Einträge in Gruppen nach AOptions, gefiltert nach APattern.
     /// ARecent darf nil sein.</summary>
@@ -404,7 +404,7 @@ type
     Digit: Integer;
     class function Create(const AEntries: TArray<TAtlasGenerateEntry>; const AOptions: TAtlasGenerateOptions;
       const APattern: string): TRowBuilder; static;
-    /// <summary>Zuletzt gewählt: nach Rang, höchstens RecentCount.</summary>
+    /// <summary>Zuletzt gewählt: nach Rang, höchstens cRecentCount.</summary>
     function RecentOf(ARecent: TAtlasGenerateRecent): TArray<Integer>;
     function MembersOf(AGroup: TAtlasGenerateGroup): TArray<Integer>;
     /// <summary>Bei Eingabe die besten Treffer zuerst, sonst und bei Gleichstand die Reihenfolge der Liste.</summary>
