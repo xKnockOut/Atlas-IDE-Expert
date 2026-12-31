@@ -26,7 +26,6 @@ uses
   Core.Workspace.Folders,
   Adapters.Checks.ProjectFindings,
   Adapters.Rules.CheckContext,
-  Shell.Composition.ProjectFindings,
   Core.Workspace.Sources,
   Shell.Composition.Sources,
   Shell.Composition.Directives,
@@ -150,6 +149,7 @@ type
 implementation
 
 uses
+  Shell.Composition.ProjectFindings,
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Documents.Uris,

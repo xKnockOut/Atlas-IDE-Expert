@@ -78,8 +78,9 @@ type
   TNameResolver = class
   private
     FCore: TResolverCore;
-    /// <summary>Namespaces für Unit-Namen, aus dem Unit-Teil des Kerns.</summary>
+    /// <summary>Index aus dem Unit-Teil des Kerns.</summary>
     function GetIndex: ISymbolIndex;
+    /// <summary>Namespaces für Unit-Namen, aus dem Unit-Teil des Kerns.</summary>
     function GetNamespaces: TArray<string>;
     /// <summary>Setzt die Namespaces im Unit-Teil des Kerns.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);

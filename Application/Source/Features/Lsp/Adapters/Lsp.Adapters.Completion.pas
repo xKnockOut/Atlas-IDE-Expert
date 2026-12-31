@@ -53,8 +53,6 @@ uses
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Answer,
   Lsp.Internals.CompletionCollector,
-  Lsp.Internals.Completion.Names,
-  Lsp.Internals.Completion.Postfix,
   Lsp.Internals.Completion.Hooks,
   Lsp.Internals.Completion.Cases,
   Lsp.Contract.Completion,
@@ -165,6 +163,8 @@ type
 implementation
 
 uses
+  Lsp.Internals.Completion.Postfix,
+  Lsp.Internals.Completion.Names,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Lsp.Internals.Completion.Forms,
   System.SysUtils,

@@ -27,6 +27,9 @@ type
     /// <summary>Ohne Parameter gelten die Vorgaben; das Modell kennt die Projektdatei.</summary>
     [Test]
     procedure BrowserWithoutParams;
+    /// <summary>Ohne Liste der Projektdateien gibt es ein leeres Modell statt einer Zugriffsverletzung.</summary>
+    [Test]
+    procedure BrowserWithoutProjectFiles;
   end;
 
 implementation
@@ -84,6 +87,19 @@ begin
     finally
       mPage.Free;
     end;
+  finally
+    mBrowser.Free;
+  end;
+end;
+
+procedure TCoreDocSourceTests.BrowserWithoutProjectFiles;
+var
+  mBrowser: TDocBrowser;
+begin
+  FBench.Source.ProjectFiles := nil;
+  mBrowser := FBench.Source.Browser(nil, nil);
+  try
+    Assert.IsNotNull(mBrowser);
   finally
     mBrowser.Free;
   end;
