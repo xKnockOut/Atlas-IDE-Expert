@@ -44,8 +44,8 @@ type
 
   TAtlasBreakpointProblems = TArray<TAtlasBreakpointProblem>;
 
-  /// <summary>Logik der Prüfung für das Hosting (Composition füllt sie mit
-  /// Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck).</summary>
+  /// <summary>Logik der Prüfung für das Hosting; umgesetzt in
+  /// Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck.</summary>
   IAtlasBreakpointCheckLogic = interface
     ['{AEAD5F44-74E8-4546-B114-52EB46CD52EB}']
     /// <summary>JSON-Argumente für cAtlasBreakpointCheckCommand.</summary>

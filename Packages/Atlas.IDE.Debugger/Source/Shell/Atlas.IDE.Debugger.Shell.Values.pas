@@ -1,13 +1,12 @@
 ﻿/// <summary>Modul Debugger, Teil der Komposition: Werte und Ausdrücke.</summary>
 /// <remarks>
-/// Modul Debugger (#1455), Teil der Komposition: die Teile der
-/// Feature-Tabelle rund um Werte und Ausdrücke, in dieser Reihenfolge Werte im
-/// Editor, angeheftete Werte, „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
-/// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Bedingung am Halt zerlegen, Laufzeit zwischen
-/// Haltepunkten, Werte ändern, Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er
-/// ohnehin läuft. Dazu der Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem
-/// Schrittfilter startet.
-/// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.</remarks>
+/// Teile der Feature-Tabelle rund um Werte und Ausdrücke (#1455): Werte im Editor, angeheftete Werte, „kein Zugriff“
+/// erklären, Zugriffsverletzung, Vervollständigung in Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“,
+/// Bedingung am Halt zerlegen, Laufzeit zwischen Haltepunkten, Rückgabewerte (#844), Fenster „Variablen“, Werte ändern,
+/// Debug-Hover aufklappen und Objekte markieren (#839); die Startreihenfolge steht in DebugValueParts. Sie fragen den
+/// Server nur, wenn er ohnehin läuft. Dazu der Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne
+/// Server), der nach dem Schrittfilter startet. Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des
+/// Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Values;
 
 interface
