@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehl prepare von AtlasUpdate.exe (#1519): lädt und prüft das Update im Hintergrund, ohne den Atlas-Ordner
 /// zu ändern.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Befehl prepare von
+/// Framework-Feature "Updates" (#1519), Root: Befehl prepare von
 /// AtlasUpdate.exe. Läuft unsichtbar, während die IDE weiterläuft, und ändert
 /// nichts am Atlas-Ordner:
 /// 0. state.json sofort neu schreiben: Ein Stand eines früheren Laufs im

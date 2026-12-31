@@ -1,7 +1,7 @@
 ﻿/// <summary>Änderungen des Servers für die Editor-Funktionen übernehmen, über Puffer und Vorschau der IDE.</summary>
 /// <remarks>
 /// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
-/// So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.Base.Platform.WorkspaceEdit einzubinden.
+/// So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.ToolsApi.CodeEdits.WorkspaceEdit einzubinden.
 /// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
 unit Atlas.IDE.Base.Shell.Adapters.CodeEdits;
 
@@ -31,8 +31,8 @@ implementation
 uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.WorkspaceEdit,
-  Atlas.IDE.Base.Platform.Rename;
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
+  Atlas.ToolsApi.CodeEdits.Rename;
 
 { TAtlasIdeCodeEdits }
 

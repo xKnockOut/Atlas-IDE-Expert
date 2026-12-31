@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle apply und install von AtlasUpdate.exe (#1519): warten, Dateien mit Sicherung tauschen, Registry
 /// eintragen, bei Fehler zurücknehmen.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Befehle apply und install von
+/// Framework-Feature "Updates" (#1519), Root: Befehle apply und install von
 /// AtlasUpdate.exe, der eigentliche Tausch.
 /// 1. Auf das Ende der IDE warten (WaitPid) und auf jeden Prozess, der eine
 ///    BPL aus dem Atlas-Ordner geladen hat (andere IDE-Instanzen). Nur bis

@@ -65,7 +65,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.ToolsApi.Projects.StartOptions,
   Atlas.IDE.SelfTest.Adapters.Texts,
   Atlas.IDE.SelfTest.Adapters.Readiness,
   Atlas.IDE.SelfTest.Adapters.KeyInput,

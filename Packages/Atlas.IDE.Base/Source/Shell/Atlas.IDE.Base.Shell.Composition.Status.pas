@@ -15,9 +15,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow,
-  Atlas.IDE.Base.Platform.Status.Lines,
+  Atlas.ToolsApi.Status.Lines,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
-  Atlas.IDE.Base.Platform.Notifications.Service;
+  Atlas.ToolsApi.Notifications.Service;
 
 /// <summary>Atlas-Statusfeld; nil vor RegisterStatusField und nach UnregisterStatusField.</summary>
 function StatusField: TAtlasStatusFieldFlow;
@@ -80,12 +80,12 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.IDE.Base.Core.Problems.RuleActions,
-  Atlas.IDE.Base.Platform.Status.ServerWindow,
-  Atlas.IDE.Base.Platform.StatusBar.Service,
-  Atlas.IDE.Base.Platform.Problems.Controller,
-  Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.IDE.Base.Platform.Problems.MessageList,
-  Atlas.IDE.Base.Platform.Diagnostics.ServerPackage,
+  Atlas.ToolsApi.Status.ServerWindow,
+  Atlas.ToolsApi.StatusBar.Service,
+  Atlas.ToolsApi.Problems.Controller,
+  Atlas.ToolsApi.Problems.Service,
+  Atlas.ToolsApi.Problems.MessageList,
+  Atlas.ToolsApi.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Host;

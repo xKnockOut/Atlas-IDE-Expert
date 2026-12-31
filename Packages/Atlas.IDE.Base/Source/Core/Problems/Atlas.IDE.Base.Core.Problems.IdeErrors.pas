@@ -53,7 +53,7 @@ uses
   System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Base.Platform.Problems.Texts,
+  Atlas.Plugin.Problems.Texts,
   Atlas.WinBase.Files;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>

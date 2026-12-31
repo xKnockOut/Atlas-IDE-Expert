@@ -1,7 +1,7 @@
 ﻿/// <summary>Startet unter Windows einen Lauf von AtlasServer als unsichtbaren Kindprozess von AtlasMonitor, Ausgabe in
 /// eine Datei (#1900).</summary>
 /// <remarks>
-/// Platform-Feature "Monitor" (#1900): Kindprozess von AtlasMonitor für einen Lauf von AtlasServer.
+/// Framework-Feature "Monitor" (#1900): Kindprozess von AtlasMonitor für einen Lauf von AtlasServer.
 /// Startet unsichtbar (ohne Konsolenfenster), stdin aus NUL, stdout und stderr in eine Datei, damit keine Pipe
 /// volllaufen kann; das Ergebnis schreibt der Server selbst in seine Ausgabedatei. Jeder Kindprozess gehört zu einem
 /// Job mit „beim Schließen beenden“: Endet AtlasMonitor, auch unerwartet, schließt Windows den Job und beendet alle

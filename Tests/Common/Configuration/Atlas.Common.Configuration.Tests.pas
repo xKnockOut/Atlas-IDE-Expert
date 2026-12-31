@@ -84,6 +84,8 @@ uses
   Rules.Catalog,
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Configuration.Exclusions,
+  Atlas.Text.Glob,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.TestSupport,
@@ -475,13 +477,13 @@ begin
 end;
 procedure TServerSettingsTests.MatchesGlobPatterns;
 begin
-  Assert.IsTrue(MatchesGlob('ThirdParty/**', 'ThirdParty\Lib\A.pas'));
-  Assert.IsTrue(MatchesGlob('**/*.inc', 'Source\Deep\X.INC'));
-  Assert.IsTrue(MatchesGlob('**/*.inc', 'X.inc'));
-  Assert.IsTrue(MatchesGlob('Gen/*.pas', 'Gen/A.pas'));
-  Assert.IsFalse(MatchesGlob('Gen/*.pas', 'Gen/Sub/A.pas'));
-  Assert.IsTrue(MatchesGlob('Unit?.pas', 'Unit1.pas'));
-  Assert.IsFalse(MatchesGlob('Unit?.pas', 'Unit12.pas'));
+  Assert.IsTrue(TTextGlob.Matches('ThirdParty/**', 'ThirdParty\Lib\A.pas'));
+  Assert.IsTrue(TTextGlob.Matches('**/*.inc', 'Source\Deep\X.INC'));
+  Assert.IsTrue(TTextGlob.Matches('**/*.inc', 'X.inc'));
+  Assert.IsTrue(TTextGlob.Matches('Gen/*.pas', 'Gen/A.pas'));
+  Assert.IsFalse(TTextGlob.Matches('Gen/*.pas', 'Gen/Sub/A.pas'));
+  Assert.IsTrue(TTextGlob.Matches('Unit?.pas', 'Unit1.pas'));
+  Assert.IsFalse(TTextGlob.Matches('Unit?.pas', 'Unit12.pas'));
 end;
 procedure TServerSettingsTests.ExcludesFolders;
 var
@@ -489,9 +491,9 @@ var
 begin
   mSettings := TServerSettings.Default;
   mSettings.Exclude := ['Vendor', 'Tools/'];
-  Assert.IsTrue(mSettings.IsExcluded('Vendor\A.pas'));
-  Assert.IsTrue(mSettings.IsExcluded('./Tools/B.pas'));
-  Assert.IsFalse(mSettings.IsExcluded('Source\Vendor.pas'));
+  Assert.IsTrue(TExclusions.Contains(mSettings.Exclude, 'Vendor\A.pas'));
+  Assert.IsTrue(TExclusions.Contains(mSettings.Exclude, './Tools/B.pas'));
+  Assert.IsFalse(TExclusions.Contains(mSettings.Exclude, 'Source\Vendor.pas'));
 end;
 procedure TServerSettingsTests.RecognizesConfigurationFileNames;
 begin

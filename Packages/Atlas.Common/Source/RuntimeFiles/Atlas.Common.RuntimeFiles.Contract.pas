@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features RuntimeFiles (#573, #3613): Laufzeitdateien eines Programms und der
+﻿/// <summary>Contract des Framework-Features RuntimeFiles (#573, #3613): Laufzeitdateien eines Programms und der
 /// Dateizugriff dafür.</summary>
 /// <remarks>
-/// Contract des Platform-Features RuntimeFiles (#573, #3613): Dateien, die ein Programm zur Laufzeit neben sich
+/// Contract des Framework-Features RuntimeFiles (#573, #3613): Dateien, die ein Programm zur Laufzeit neben sich
 /// braucht (Laufzeit-Packages, DLLs), und der Dateizugriff, über den sie ermittelt werden. Die SBOM (#3613) und das
 /// Plugin (#573) teilen sich diese Ermittlung; der Dateizugriff kommt vom Host, damit sie ohne Platte testbar
 /// bleibt.</remarks>

@@ -30,7 +30,7 @@ uses
   Atlas.Common.Diagnostics.StatusFile,
   Lsp.StatusHeartbeat,
   Atlas.Common.Index.CacheDirectory,
-  Platform.Server,
+  Framework.Server,
   Core.CommandLine,
   Core.Bootstrap,
   Core.Linter.Output,

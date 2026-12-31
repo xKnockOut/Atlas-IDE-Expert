@@ -1,7 +1,7 @@
 ﻿/// <summary>Oberflächentexte der IDE-Grundlagen von Base auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Oberflächentexte der IDE-Grundlagen von Base (Tastenkonflikte, Teamdatei .atlas, Startparameter, Ergebnisfenster,
-/// abgeschaltete Funktionen der IDE, einzelne Zeilen der Optionsseite) auf Deutsch und Englisch. Platform, damit
+/// abgeschaltete Funktionen der IDE, einzelne Zeilen der Optionsseite) auf Deutsch und Englisch. Framework, damit
 /// Host-Rollen und Features von Base sie gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder
 /// Aufruf liest sie neu. Eigene Unit, damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die
 /// fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.

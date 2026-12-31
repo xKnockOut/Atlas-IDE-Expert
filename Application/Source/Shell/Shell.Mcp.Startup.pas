@@ -42,7 +42,7 @@ uses
   Atlas.Common.Logging.Providers.StreamSink,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.Anonymizer,
-  Platform.Server,
+  Framework.Server,
   Core.Bootstrap,
   Shell.Diagnostics;
 

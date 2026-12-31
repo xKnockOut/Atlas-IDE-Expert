@@ -138,6 +138,8 @@ uses
   System.StrUtils,
   System.Diagnostics,
   System.Generics.Defaults,
+  Atlas.Common.Configuration.Exclusions,
+  Atlas.Text.Glob,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Diagnostics.StackGuard,
@@ -612,7 +614,7 @@ begin
       end;
       mPattern := mItem.Value;
       if ((AUnitName <> '') and SameText(mPattern, AUnitName)) or
-        ((ARelativePath <> '') and MatchesGlob(mPattern, ARelativePath)) then
+        ((ARelativePath <> '') and TTextGlob.Matches(mPattern, ARelativePath)) then
       begin
         Exit(True);
       end;
@@ -710,7 +712,7 @@ var
   mDescriptor: TRuleDescriptor;
   mSeverity: TRuleSeverity;
 begin
-  Result := ((ARelativePath = '') or not ASettings.IsExcluded(ARelativePath)) and
+  Result := ((ARelativePath = '') or not TExclusions.Contains(ASettings.Exclude, ARelativePath)) and
     TryDescriptor(ARuleId, nil, mDescriptor) and SeverityIfOn(mDescriptor, ASettings, ARelativePath, mSeverity) and
     not IsExceptedByOptions(RuleOptions(mDescriptor.Id, ASettings), ARelativePath, AUnitName);
 end;
@@ -1320,7 +1322,7 @@ class function TRuleRun.Applies(const ASettings: TServerSettings; const AContext
   out AEffective: TServerSettings): Boolean;
 begin
   AEffective := ASettings;
-  Result := (AContext.RelativePath = '') or not ASettings.IsExcluded(AContext.RelativePath);
+  Result := (AContext.RelativePath = '') or not TExclusions.Contains(ASettings.Exclude, AContext.RelativePath);
   if Result and (ASettings.ExcludeTests or (ASettings.TestProfile <> '')) and (AContext.Tree <> nil) and
     TRuleProfiles.IsTestUnit(AContext.Tree.Tokens) then
   begin

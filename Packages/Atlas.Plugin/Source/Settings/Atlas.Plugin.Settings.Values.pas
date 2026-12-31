@@ -11,7 +11,7 @@
 /// (Atlas.Plugin.Settings.Scopes).
 /// Die Felder liegen je Bereich in Atlas.Plugin.Settings.Values.&lt;Bereich&gt; (Records je Bereich nach x-area des
 /// Plugin-Schemas); TAtlasPluginSettings reicht sie als Eigenschaften durch, die Zugriffe bleiben gleich.
-/// Platform (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
+/// Framework (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
 /// IAtlasSettingsStore bietet Atlas.Plugin.Settings.StoreIo.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values;

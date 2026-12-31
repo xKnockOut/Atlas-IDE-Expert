@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Glob,
   Atlas.Common.Configuration.Contract;
 
 { TFindingFilter }
@@ -47,7 +48,7 @@ begin
   mUnitName := ChangeFileExt(ExtractFileName(StringReplace(APath, '/', '\', [rfReplaceAll])), '');
   for mPattern in Units do
   begin
-    if SameText(mPattern, mUnitName) or MatchesGlob(mPattern, APath) then
+    if SameText(mPattern, mUnitName) or TTextGlob.Matches(mPattern, APath) then
     begin
       Exit(True);
     end;

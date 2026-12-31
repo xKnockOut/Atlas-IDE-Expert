@@ -50,6 +50,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Findings.Output,
   Atlas.Common.Formatting.Outcome,
@@ -193,7 +194,8 @@ begin
   begin
     mRelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(ARun.Root), mFileName);
     if ARun.Filter.AcceptsFile(mRelativePath) and
-      not ARun.Settings.IsExcluded(TLinterFiles.RulePathOf(ARun.RulesRoot, mFileName, mRelativePath)) and
+      not TExclusions.Contains(ARun.Settings.Exclude,
+        TLinterFiles.RulePathOf(ARun.RulesRoot, mFileName, mRelativePath)) and
       FormatFile(ARun, mFileName, mRelativePath, mItem) then
     begin
       Result := Result + [mItem];

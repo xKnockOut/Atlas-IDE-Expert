@@ -24,8 +24,7 @@ interface
 
 uses
   System.Generics.Collections,
-  System.SysUtils,
-  System.JSON;
+  System.SysUtils;
 
 type
   {$SCOPEDENUMS ON}
@@ -47,6 +46,8 @@ type
     cSourceResolved = 'Konfiguration, Erbe selbst aufgelöst';
     /// <summary>Ersatzweg ohne Konfigurationsschnittstelle: IOTAProjectOptions.Values.</summary>
     cSourceOptions = 'Projektoptionen';
+    /// <summary>Namen der Präfix-Vorgaben in der Projektdatei und in atlas/projectContext.</summary>
+    cNamingKeys: array[TAtlasProjectNamingKind] of string = ('field', 'parameter', 'local', 'constant');
   public
     /// <summary>Absoluter Pfad der .dproj.</summary>
     Project: string;
@@ -84,17 +85,9 @@ type
     /// <summary>Gleich, wenn sich für dasselbe Projekt nichts ändert, was der Server braucht; Project selbst
     /// steht nicht darin.</summary>
     function Key: string;
-    /// <summary>Parameter für atlas/projectContext; gehört dem Aufrufer.</summary>
-    function ToJson: TJSONObject;
   end;
 
 implementation
-
-uses
-  Atlas.Text.Json;
-
-const
-  cNamingKeys: array[TAtlasProjectNamingKind] of string = ('field', 'parameter', 'local', 'constant');
 
 { TAtlasProjectContext }
 
@@ -183,56 +176,6 @@ begin
   for mItem in FormatFunctions do
   begin
     Result := Result + '|format=' + mItem.Name + ':' + IntToStr(mItem.FormatIndex);
-  end;
-end;
-
-function TAtlasProjectContext.ToJson: TJSONObject;
-var
-  mKind: TAtlasProjectNamingKind;
-  mPrefixes, mEntry: TJSONObject;
-  mFunctions: TJSONArray;
-  mItem: TAtlasProjectFormatFunction;
-begin
-  Result := TJSONObject.Create;
-  Result.AddPair('project', Project);
-  Result.AddPair('configuration', Configuration);
-  Result.AddPair('platform', Platform);
-  if BdsVersion <> '' then
-  begin
-    Result.AddPair('bdsVersion', BdsVersion);
-  end;
-  Result.AddPair('defines', TJsonBuild.Strings(Defines));
-  Result.AddPair('searchPaths', TJsonBuild.Strings(SearchPaths));
-  Result.AddPair('namespaces', TJsonBuild.Strings(Namespaces));
-  if Length(LibraryPaths) > 0 then
-  begin
-    Result.AddPair('libraryPaths', TJsonBuild.Strings(LibraryPaths));
-  end;
-  Result.AddPair('active', TJSONBool.Create(Active));
-  mPrefixes := nil;
-  for mKind := Low(TAtlasProjectNamingKind) to High(TAtlasProjectNamingKind) do
-  begin
-    if HasNaming[mKind] then
-    begin
-      if mPrefixes = nil then
-      begin
-        mPrefixes := TJSONObject.Create;
-        Result.AddPair('naming', mPrefixes);
-      end;
-      mPrefixes.AddPair(cNamingKeys[mKind], Naming[mKind]);
-    end;
-  end;
-  if Length(FormatFunctions) > 0 then
-  begin
-    mFunctions := TJSONArray.Create;
-    Result.AddPair('formatFunctions', mFunctions);
-    for mItem in FormatFunctions do
-    begin
-      mEntry := TJSONObject.Create;
-      mFunctions.AddElement(mEntry);
-      mEntry.AddPair('name', mItem.Name);
-      mEntry.AddPair('formatIndex', TJSONNumber.Create(mItem.FormatIndex));
-    end;
   end;
 end;
 

@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.MergeRisks.Contract,

@@ -3,7 +3,7 @@
 /// Ob Diagnosen überhaupt zu holen sind (Probleme oder eins der Abblenden an), welche Dateien als Quelltext gelten,
 /// wann die Zähler der Statusleiste neu gehen (#509), wie ein Wechsel der Datei den alten Text abgleicht (#492) und
 /// welcher Hinweis zu einem uses-Eintrag gehört (#621). Takt und Threads bleiben in
-/// Atlas.IDE.Base.Platform.Problems.Controller; die Entscheidungen des Fensters stehen in
+/// Atlas.ToolsApi.Problems.Controller; die Entscheidungen des Fensters stehen in
 /// Atlas.Plugin.Problems.Findings (TAtlasFindingsWindow).</remarks>
 unit Atlas.Plugin.Problems.Plan;
 

@@ -1,4 +1,4 @@
-﻿/// <summary>Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API) und Senke (SPI); keine Diagnose
+﻿/// <summary>Contract des Framework-Features Logging: Stufen, Logeintrag, Logger (API) und Senke (SPI); keine Diagnose
 /// über stdout.</summary>
 /// <remarks>
 /// Alle Diagnoseausgaben laufen über ILogger, nie über stdout. Namen, Pfade und fremder Text sind im Text eines

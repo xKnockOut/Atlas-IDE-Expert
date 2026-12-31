@@ -30,10 +30,10 @@ uses
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Platform.Projects.Context,
-  Atlas.IDE.Base.Platform.Problems.Files,
+  Atlas.ToolsApi.Projects.Context,
+  Atlas.ToolsApi.Problems.Files,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Shell.IssueServices;

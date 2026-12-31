@@ -1,4 +1,4 @@
-﻿/// <summary>Contract des Platform-Features Metrics (#66): Kennzahlen je Routine und ihre Zählweise.</summary>
+﻿/// <summary>Contract des Framework-Features Metrics (#66): Kennzahlen je Routine und ihre Zählweise.</summary>
 /// <remarks>
 ///   - Methodenlänge: Codezeilen vom Kopf bis zum end, ohne Leerzeilen,
 ///     Kommentare, Direktiven und lokale Routinen (die zählen für sich).

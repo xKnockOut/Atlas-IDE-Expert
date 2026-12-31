@@ -1,7 +1,7 @@
 ﻿/// <summary>Entpackt ZIP-Archive für Updates sicher (#1519): Einträge außerhalb des Zielordners führen zur Ablehnung
 /// des ganzen Archivs.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: ZIP sicher entpacken.
+/// Framework-Feature "Updates" (#1519), Root: ZIP sicher entpacken.
 /// - Ein Eintrag darf den Zielordner nicht verlassen: keine absoluten Pfade,
 ///   kein Laufwerk, kein „..“ als Teil, keine Steuerzeichen. Ein Archiv mit
 ///   einem solchen Eintrag wird ganz abgelehnt (Fehler archive), bevor eine

@@ -19,7 +19,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.Contract,
   Lsp.Lifecycle,
-  Platform.Server,
+  Framework.Server,
   Shell.Diagnostics;
 
 type

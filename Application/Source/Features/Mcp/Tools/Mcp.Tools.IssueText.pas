@@ -2,7 +2,7 @@
 /// <remarks>
 /// Ausgabe von get_current_issue (#2051) als lesbarer Text oder als JSON des
 /// gewählten Abschnitts. Das Format der Datei (Atlas.VersionControl.GitDir.CurrentIssue)
-/// liegt im Platform-Package Atlas.VersionControl, das auch das Plugin mitübersetzt; die
+/// liegt im Framework-Package Atlas.VersionControl, das auch das Plugin mitübersetzt; die
 /// zweisprachigen Texte hier, weil das Package ohne Atlas.Common auskommen muss.</remarks>
 unit Mcp.Tools.IssueText;
 

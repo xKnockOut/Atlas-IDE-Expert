@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Welcome.Page.OwnTileNumbers,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

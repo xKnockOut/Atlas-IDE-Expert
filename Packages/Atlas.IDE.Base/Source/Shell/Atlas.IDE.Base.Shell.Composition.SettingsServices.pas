@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Services;
 

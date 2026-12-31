@@ -51,7 +51,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.ToolsApi.Projects.StartOptions,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Build.RunningProgram.Processes,
   Atlas.IDE.Build.Shell.Settings,

@@ -215,6 +215,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Defaults,
+  Atlas.Text.Glob,
   Atlas.Common.Configuration.Contract,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys;
@@ -303,7 +304,7 @@ begin
   mRelative := RelativeTo(FOptions.Root, AUnit.FileName);
   for mPattern in FOptions.Exclude do
   begin
-    if MatchesGlob(mPattern, AUnit.UnitName) or MatchesGlob(mPattern, mRelative) then
+    if TTextGlob.Matches(mPattern, AUnit.UnitName) or TTextGlob.Matches(mPattern, mRelative) then
     begin
       Exit(False);
     end;

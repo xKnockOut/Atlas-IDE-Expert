@@ -1,6 +1,6 @@
 ﻿/// <summary>Unit-Namen einer Datei als Symbole für den SCIP-Export.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): Der Name im Kopf (unit, program, library, package) ist die Definition der Unit, jeder
+/// Framework-Feature Scip (#3959): Der Name im Kopf (unit, program, library, package) ist die Definition der Unit, jeder
 /// Eintrag einer uses- oder contains-Liste ein Import. requires nennt Packages, keine Units, und bekommt nichts. Units,
 /// die der Index nicht kennt (Bibliotheken ohne Quelltext), heißen wie geschrieben; qualifizierte Zugriffe auf sie
 /// (System.SysUtils.Format) löst die Namensauflösung nicht auf, deshalb zählt dort der Name aus den uses-Listen.

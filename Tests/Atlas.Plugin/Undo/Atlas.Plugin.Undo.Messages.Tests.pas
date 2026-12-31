@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Undo.Strings,
   Atlas.Plugin.Undo.Messages,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Base.Platform.Results.Frame;
+  Atlas.Vcl.Results.Frame;
 
 function Content(const AText: string): TAtlasTextFileContent;
 begin

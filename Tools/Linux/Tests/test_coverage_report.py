@@ -74,9 +74,9 @@ class CoverageReportTests(unittest.TestCase):
         self.assertEqual(cr.area_of('Editors/X.pas'), 'Sonstige')
 
     def test_area_of_hosting_role(self):
-        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/X.pas'),
+        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Features/Issues/Hosting/X.pas'),
                          'Atlas.IDE.Tracker (Hosting)')
-        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Issues/Contract/X.pas'), 'Atlas.IDE.Tracker')
+        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Features/Issues/Contract/X.pas'), 'Atlas.IDE.Tracker')
         # Der Name Hosting nur in der Datei zählt nicht.
         self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Shell/Hosting.pas'), 'Atlas.IDE.Tracker')
 

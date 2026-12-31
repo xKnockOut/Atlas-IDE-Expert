@@ -7,7 +7,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
+  Atlas.Vcl.Diagnostics.PluginFrame;
 
 type
   [TestFixture]
@@ -51,7 +51,7 @@ uses
   Atlas.Plugin.Diagnostics.StabilityModel,
   Atlas.Text.Stability.Contract,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
+  Atlas.Vcl.Diagnostics.PluginParts,
   Atlas.Tests.StabilitySample;
 
 const

@@ -1,6 +1,6 @@
 ﻿/// <summary>Vorschautext im Editor als Vertrag für die Features.</summary>
 /// <remarks>
-/// Vorschautext im Editor (Atlas.IDE.Base.Platform.EditorPreview) als Vertrag für die Features
+/// Vorschautext im Editor (Atlas.ToolsApi.Editor.EditorPreview) als Vertrag für die Features
 /// (Atlas.IDE.Base.Foundation.EditorPreview): jede Vorschau besitzt ihren Zeichner und gibt ihn mit der letzten
 /// Referenz frei. Base meldet TAtlasEditorPreviews in der Registry an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Shell.Adapters.EditorPreview;
@@ -10,7 +10,7 @@ interface
 uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.EditorPreview,
-  Atlas.IDE.Base.Platform.EditorPreview;
+  Atlas.ToolsApi.Editor.EditorPreview;
 
 type
   TAtlasEditorPreviewAdapter = class(TInterfacedObject, IAtlasEditorPreview)

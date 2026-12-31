@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Projects.PathList.Contract,
   Atlas.Plugin.Projects.PathList,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.Environment.Registry,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectPaths,

@@ -122,6 +122,7 @@ uses
   System.Math,
   System.IOUtils,
   System.Diagnostics,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Checks.Memory,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Baseline,
@@ -301,7 +302,7 @@ var
 begin
   for mIndex := 0 to High(FFiles) do
   begin
-    if FCheck.Settings.IsExcluded(FCheck.RulePathOf(FFiles[mIndex].FileName)) then
+    if TExclusions.Contains(FCheck.Settings.Exclude, FCheck.RulePathOf(FFiles[mIndex].FileName)) then
     begin
       FFiles[mIndex].Checked := False;
       FFiles[mIndex].Text := '';

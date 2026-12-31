@@ -9,7 +9,7 @@
 /// gelöschte temporäre Datei mit der Eingabe, git und svn fragen nie nach
 /// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
 /// Endet der Server, endet auch der Prozess (TLinuxExitCodes.EndWithParent).
-/// Nur im Linux-Bau (Platform.Server), deshalb nicht in AtlasServer.dproj.</remarks>
+/// Nur im Linux-Bau (Framework.Server), deshalb nicht in AtlasServer.dproj.</remarks>
 unit Adapters.VersionControl.LinuxRunner;
 
 interface

@@ -75,7 +75,7 @@ uses
   Atlas.Common.JsonRpc.Watchdog,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Product.Version,
-  Platform.Server,
+  Framework.Server,
   Atlas.Text.LogMarks;
 
 { TShellProtocol }

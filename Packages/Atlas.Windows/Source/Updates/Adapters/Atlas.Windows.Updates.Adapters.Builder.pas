@@ -1,6 +1,6 @@
 ﻿/// <summary>Adapter für Updates (#1519): baut Packages mit MSBuild der eigenen Delphi-Installation.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Adapter: Packages mit MSBuild der
+/// Framework-Feature "Updates" (#1519), Adapter: Packages mit MSBuild der
 /// eigenen Delphi-Installation bauen.
 /// - Voraussetzung: rsvars.bat und der Kommandozeilen-Compiler (dcc32.exe für
 ///   Win32, dcc64.exe für Win64) im bin-Ordner. Die Starter-Edition hat keinen

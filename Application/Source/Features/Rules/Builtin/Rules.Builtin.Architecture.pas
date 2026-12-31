@@ -265,6 +265,7 @@ uses
   System.JSON,
   System.Math,
   System.StrUtils,
+  Atlas.Text.Glob,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -359,7 +360,7 @@ var
 begin
   for mPattern in APatterns do
   begin
-    if MatchesGlob(mPattern, AName) then
+    if TTextGlob.Matches(mPattern, AName) then
     begin
       Exit(True);
     end;
@@ -453,7 +454,7 @@ begin
     begin
       mSubject := AUnitName;
     end;
-    if (mSubject = '') or not MatchesGlob(mLayer.From, mSubject) then
+    if (mSubject = '') or not TTextGlob.Matches(mLayer.From, mSubject) then
     begin
       Continue;
     end;
@@ -1143,8 +1144,8 @@ begin
     begin
       Continue;
     end;
-    if MatchesGlob(Trim(Copy(mEntry, 1, mSeparator - 1)), ASource) and
-      MatchesGlob(Trim(Copy(mEntry, mSeparator + 2, MaxInt)), ATarget) then
+    if TTextGlob.Matches(Trim(Copy(mEntry, 1, mSeparator - 1)), ASource) and
+      TTextGlob.Matches(Trim(Copy(mEntry, mSeparator + 2, MaxInt)), ATarget) then
     begin
       Exit(True);
     end;
@@ -1263,7 +1264,7 @@ begin
   mIndex := 0;
   while Result and (mIndex <= High(AAllow)) do
   begin
-    Result := not MatchesGlob(AAllow[mIndex], AOwnName + '.' + ATypeDecl.Name);
+    Result := not TTextGlob.Matches(AAllow[mIndex], AOwnName + '.' + ATypeDecl.Name);
     Inc(mIndex);
   end;
 end;

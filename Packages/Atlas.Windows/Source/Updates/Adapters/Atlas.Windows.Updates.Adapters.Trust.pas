@@ -1,6 +1,6 @@
 ﻿/// <summary>Adapter für Updates (#1519): SHA-256-Prüfsummen und Authenticode-Signaturen über WinVerifyTrust.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Adapter: Prüfsummen und Signaturen.
+/// Framework-Feature "Updates" (#1519), Adapter: Prüfsummen und Signaturen.
 /// - SHA-256 über System.Hash.
 /// - Authenticode über WinVerifyTrust (WINTRUST_ACTION_GENERIC_VERIFY_V2,
 ///   Widerruf über die ganze Kette, ohne Oberfläche). Herausgeber ist das

@@ -130,7 +130,7 @@ type
   end;
 
 const
-  /// <summary>Gleicher Wert wie im Vertrag; dort lesen ihn Hosting und Platform ohne Core (Rollenmatrix).</summary>
+  /// <summary>Gleicher Wert wie im Vertrag; dort lesen ihn Hosting und Framework ohne Core (Rollenmatrix).</summary>
   cAtlasRegistryKey = Atlas.Plugin.Settings.Contract.Store.cAtlasRegistryKey;
 
 implementation

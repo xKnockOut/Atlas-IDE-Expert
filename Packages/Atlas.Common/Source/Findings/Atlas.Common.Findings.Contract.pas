@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Findings: Befunde als reine Werte mit Korrekturen und weiteren
+﻿/// <summary>Contract des Framework-Features Findings: Befunde als reine Werte mit Korrekturen und weiteren
 /// Stellen.</summary>
 /// <remarks>
-/// Contract des Platform-Features Findings: Befunde einer Prüfung als reine Werte, mit Korrekturen
+/// Contract des Framework-Features Findings: Befunde einer Prüfung als reine Werte, mit Korrekturen
 /// und weiteren Stellen. Prüfregeln erzeugen sie, Sprachserver, MCP und Ausgaben reichen sie weiter;
 /// keiner von ihnen muss dafür die Prüfregeln einbinden.</remarks>
 unit Atlas.Common.Findings.Contract;

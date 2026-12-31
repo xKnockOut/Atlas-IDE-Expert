@@ -48,7 +48,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Status.Contract,
   Atlas.Vcl.Controls.WndProcHook,
-  Atlas.IDE.Base.Platform.Status.Window;
+  Atlas.Vcl.Status.Window;
 
 type
   TAtlasIdeStatusFieldSurface = class(TInterfacedObject, IAtlasStatusFieldSurface)

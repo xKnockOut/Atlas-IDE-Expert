@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,

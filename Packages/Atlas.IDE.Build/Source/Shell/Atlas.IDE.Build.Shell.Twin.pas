@@ -54,7 +54,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.SafeMode,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.ToolsApi.Projects.StartOptions,
   Atlas.IDE.Build.Shell.Matrix,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.TwinJobs,

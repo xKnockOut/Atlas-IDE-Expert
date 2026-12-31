@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Projects: das ausgewertete Delphi-Projekt und die Auflösung von Unit-Namen
+﻿/// <summary>Contract des Framework-Features Projects: das ausgewertete Delphi-Projekt und die Auflösung von Unit-Namen
 /// zu Dateien.</summary>
 /// <remarks>
-/// Contract des Platform-Features Projects: das ausgewertete Delphi-Projekt
+/// Contract des Framework-Features Projects: das ausgewertete Delphi-Projekt
 /// (.dproj) und die Auflösung von Unit-Namen zu Dateien.
 ///
 /// Pfade sind absolut. Die Bibliothekspfade der Delphi-Installation liefert

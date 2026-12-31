@@ -1,7 +1,7 @@
-﻿/// <summary>Beobachtet Dateien unter Linux über inotify und gelegentliches Nachsehen (Platform-Feature Documents,
+﻿/// <summary>Beobachtet Dateien unter Linux über inotify und gelegentliches Nachsehen (Framework-Feature Documents,
 /// #1109).</summary>
 /// <remarks>
-/// Platform-Feature "Documents" für Linux (#1109): Gegenstück zu
+/// Framework-Feature "Documents" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Documents.FileWatcher (#227). Ein Hintergrund-Thread wartet
 /// über inotify auf Änderungen in den Ordnern der Dateien und sieht spätestens
 /// alle cPollMs nach (Ordner, die es noch nicht gibt). Welche Dateien sich

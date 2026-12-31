@@ -59,7 +59,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
-  Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
+  Atlas.Plugin.Memory.AddressSpace;
 
 var
   // Schreiber des Stabilitätsbuchs; nil vor StartStability und nach StopStability.

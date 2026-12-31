@@ -1,7 +1,7 @@
-﻿/// <summary>Wurzel des Platform-Features Sbom (#3613): Stückliste bilden, schreiben und zusammenfassen; Einstieg für
+﻿/// <summary>Wurzel des Framework-Features Sbom (#3613): Stückliste bilden, schreiben und zusammenfassen; Einstieg für
 /// Server und MCP.</summary>
 /// <remarks>
-/// Wurzel des Platform-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
+/// Wurzel des Framework-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
 /// zusammenfassen. Hosted-Features (Server, MCP) binden nur diese Unit und den Contract ein.</remarks>
 unit Atlas.Common.Sbom.Root;
 

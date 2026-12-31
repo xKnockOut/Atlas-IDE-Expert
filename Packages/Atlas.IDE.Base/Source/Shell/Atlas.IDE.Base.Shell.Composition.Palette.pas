@@ -32,7 +32,7 @@ function PaletteStarted: Boolean;
 implementation
 
 uses
-  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.ToolsApi.Problems.Service,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -42,14 +42,14 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Base.Platform.Generate.Commands,
+  Atlas.ToolsApi.Projects.TeamFile,
+  Atlas.ToolsApi.Generate.Commands,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.Plugin.Completion.History,
-  Atlas.IDE.Base.Platform.Notifications.Service,
-  Atlas.IDE.Base.Platform.Diagnostics.Export,
-  Atlas.IDE.Base.Platform.Status.ServerWindow,
+  Atlas.ToolsApi.Notifications.Service,
+  Atlas.ToolsApi.Diagnostics.Export,
+  Atlas.ToolsApi.Status.ServerWindow,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

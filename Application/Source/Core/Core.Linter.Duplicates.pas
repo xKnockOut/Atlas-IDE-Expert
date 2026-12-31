@@ -46,6 +46,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Configuration.Exclusions,
+  Atlas.Text.Glob,
   Atlas.Common.Metrics.DuplicateBodies,
   Atlas.Common.Metrics.DuplicateShapes,
   Atlas.Common.Configuration.Contract,
@@ -125,7 +127,7 @@ var
 begin
   for mPattern in APatterns do
   begin
-    if MatchesGlob(mPattern, APath) then
+    if TTextGlob.Matches(mPattern, APath) then
     begin
       Exit(True);
     end;
@@ -148,7 +150,8 @@ begin
       [rfReplaceAll]);
     mRulePath := StringReplace(TLinterFiles.RulePathOf(AConfigRoot, AFiles[mIndex], mRelative), '\', '/',
       [rfReplaceAll]);
-    if ASettings.IsExcluded(mRulePath) or MatchesAny(AExclude, mRulePath) or not AFilter.AcceptsFile(mRelative) or
+    if TExclusions.Contains(ASettings.Exclude, mRulePath) or MatchesAny(AExclude, mRulePath) or
+      not AFilter.AcceptsFile(mRelative) or
       not TLinterFiles.ReadText(AFiles[mIndex], mText) then
     begin
       Continue;

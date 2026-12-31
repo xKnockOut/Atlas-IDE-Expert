@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag des Features Lsp: Konstanten des Language Server Protocol über JSON-RPC 2.0 hinaus und die
 /// Schnittstellen, über die der Host Dienste beisteuert.</summary>
 /// <remarks>
-/// Contract des Platform-Features Lsp: Konstanten des Language Server Protocol,
+/// Contract des Framework-Features Lsp: Konstanten des Language Server Protocol,
 /// die über JSON-RPC 2.0 hinausgehen.</remarks>
 unit Lsp.Contract;
 

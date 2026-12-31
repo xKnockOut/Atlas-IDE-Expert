@@ -1,7 +1,7 @@
-﻿/// <summary>Behält beim atomaren Ersetzen unter Linux Rechte, Besitzer und Attribute der alten Datei (Platform-Feature
+﻿/// <summary>Behält beim atomaren Ersetzen unter Linux Rechte, Besitzer und Attribute der alten Datei (Framework-Feature
 /// Documents).</summary>
 /// <remarks>
-/// Platform-Feature "Documents" für Linux: Gegenstück zu
+/// Framework-Feature "Documents" für Linux: Gegenstück zu
 /// Atlas.Windows.Documents.AtomicReplace. Ersetzt wird unter Linux mit rename(2)
 /// (Rückfallweg von TAtomicFile); hier steht, was dabei von der alten Datei
 /// bleiben soll. Install trägt Keep in TAtomicFile.Keeper ein:

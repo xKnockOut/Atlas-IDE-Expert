@@ -1,7 +1,7 @@
-﻿/// <summary>Startet Prozesse unter Linux ohne Shell und liest ihre Ausgabe zeilenweise (Platform-Feature Compiler,
+﻿/// <summary>Startet Prozesse unter Linux ohne Shell und liest ihre Ausgabe zeilenweise (Framework-Feature Compiler,
 /// #1109).</summary>
 /// <remarks>
-/// Platform-Feature "Compiler" für Linux (#1109): Gegenstück zu
+/// Framework-Feature "Compiler" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
 /// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
 /// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle

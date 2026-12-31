@@ -37,7 +37,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.VersionControl.LocalHistory.Places,
   Atlas.IDE.VersionControl.Shell.Settings;
 

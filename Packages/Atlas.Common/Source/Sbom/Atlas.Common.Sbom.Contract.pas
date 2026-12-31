@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Sbom (#3613): Werte und Host-Schnittstellen der Stückliste eines
+﻿/// <summary>Contract des Framework-Features Sbom (#3613): Werte und Host-Schnittstellen der Stückliste eines
 /// Delphi-Projekts.</summary>
 /// <remarks>
-/// Contract des Platform-Features Sbom (#3613): Software Bill of Materials eines Delphi-Projekts. Die Stückliste
+/// Contract des Framework-Features Sbom (#3613): Software Bill of Materials eines Delphi-Projekts. Die Stückliste
 /// entsteht aus der uses-Hülle des Projekts (Quelltexte, Projektoptionen, bedingte Symbole der gewählten
 /// Konfiguration und Plattform) und wird optional mit der detaillierten Map-Datei des Linkers abgeglichen.
 /// Komponenten bilden sich nach dem Fundort der Units: Installation je Bibliotheksgruppe, Bibliothekspfad je

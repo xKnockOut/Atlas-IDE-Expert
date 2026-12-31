@@ -1,6 +1,6 @@
 ﻿/// <summary>Symbole der Typparameter einer Datei für den SCIP-Export.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): Ein Typparameter ist ein Symbol unter dem Typ bzw. der Methode, die ihn vergibt
+/// Framework-Feature Scip (#3959): Ein Typparameter ist ein Symbol unter dem Typ bzw. der Methode, die ihn vergibt
 /// (TListe#[T]). Der Index führt Typparameter nur als Text; welcher Vergeber an einer Stelle gilt, sagt der Baum
 /// (TTypeParameterOwners). Definition ist die Gruppe an der ersten Deklaration, die der Index als Symbol kennt; die
 /// Köpfe der Rümpfe (TListe&lt;T&gt;.Suche&lt;U&gt;) und alle übrigen Stellen sind Verwendungen. Verdeckt eine lokale

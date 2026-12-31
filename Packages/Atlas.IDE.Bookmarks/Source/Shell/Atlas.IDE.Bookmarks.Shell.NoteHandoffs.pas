@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Platform.WorkspaceEdit,
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
 function InsertNoteLines(const AFileName: string; ALine: Integer; const ALines: TArray<string>): string;

@@ -1,7 +1,7 @@
 ﻿/// <summary>Liest und ändert die Atlas-Einträge unter „Known Packages“ der IDE-Profile (#1519); fremde Einträge bleiben
 /// unberührt.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Einträge unter „Known Packages“.
+/// Framework-Feature "Updates" (#1519), Root: Einträge unter „Known Packages“.
 /// - Ein Wert heißt wie der Pfad der BPL, sein Inhalt ist die Beschreibung.
 ///   Atlas-Werte erkennt der Dateiname (Atlas.IDE.&lt;Teil&gt;&lt;Endung&gt;.bpl); frühere
 ///   Namen des Plugins (Atlas.IDE.Expert aus 1.x, Argus, BetterDelphiLSP)

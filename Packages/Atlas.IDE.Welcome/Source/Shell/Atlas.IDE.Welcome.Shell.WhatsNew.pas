@@ -108,7 +108,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Base.Core.Host;
 
 { TAtlasIdeWhatsNew }

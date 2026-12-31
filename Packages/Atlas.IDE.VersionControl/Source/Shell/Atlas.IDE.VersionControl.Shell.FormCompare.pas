@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.FormLocate,
-  Atlas.IDE.Base.Platform.FormDesigner,
+  Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
   Atlas.IDE.VersionControl.FormCompare.Versions,
   Atlas.IDE.VersionControl.FormCompare.Hosting.View,

@@ -75,6 +75,20 @@ function Reset-Copy {
     $Touched.Clear()
 }
 
+function Get-SourceFolder([string] $Folder) {
+    # Ordner unter Source: Host-Rollen und Framework stehen dort direkt, jedes andere erste Segment ist ein
+    # Hosted-Feature unter Features.
+    if ($Folder -match '^(Foundation|Core|Shell|Adapters|Framework|Platform|Features)(/|$)') { return $Folder }
+    return "Features/$Folder"
+}
+
+function Add-RoleAllow([string[]] $Entries) {
+    # Ergänzt in der Kopie genehmigte Ausnahmen bzw. Übergangseinträge von architecture-role-import.
+    $Json = Get-Content -Raw -Encoding UTF8 (Join-Path $CopyRoot 'atlas.json') | ConvertFrom-Json
+    $Json.rules.'architecture-role-import'.allow = @($Json.rules.'architecture-role-import'.allow) + $Entries
+    Set-CopyText 'atlas.json' ($Json | ConvertTo-Json -Depth 20)
+}
+
 function Add-Unit([string] $Folder, [string] $Name, [string[]] $Uses) {
     Add-UnitIn $Source $Folder $Name $Uses
 }
@@ -83,21 +97,21 @@ function Add-UnitIn([string] $Base, [string] $Folder, [string] $Name, [string[]]
     # Neue Unit unter <Base>/<Folder> mit den angegebenen uses-Einträgen.
     $Clause = ''
     if ($Uses.Count -gt 0) { $Clause = "uses`r`n  " + ($Uses -join ",`r`n  ") + ";`r`n`r`n" }
-    Set-CopyText "$Base/$Folder/$Name.pas" "unit $Name;`r`n`r`ninterface`r`n`r`n${Clause}implementation`r`n`r`nend.`r`n"
+    Set-CopyText "$Base/$(Get-SourceFolder $Folder)/$Name.pas" "unit $Name;`r`n`r`ninterface`r`n`r`n${Clause}implementation`r`n`r`nend.`r`n"
 }
 
 function Add-Implementer([string] $Package, [string] $Folder, [string] $Name, [string] $Uses, [string] $Interface) {
     # Unit mit einer Klasse, die $Interface aus der Unit $Uses implementiert (Rollen Adapters und Providers, #1443).
     $Base = $Source
     if (Test-Path (Join-Path $CopyRoot "Packages/$Package/Source")) { $Base = "Packages/$Package/Source" }
-    Set-CopyText "$Base/$Folder/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`nuses`r`n  $Uses;`r`n`r`ntype`r`n" +
+    Set-CopyText "$Base/$(Get-SourceFolder $Folder)/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`nuses`r`n  $Uses;`r`n`r`ntype`r`n" +
         "  TProbe = class(TInterfacedObject, $Interface)`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
 }
 
 function Add-ProbeContract([string] $Folder = 'Probe', [string] $Name = 'Atlas.IDE.Base.Probe.Contract') {
     # Vertrag für die Fälle zu Adapters und Providers, unabhängig davon, welche Verträge von Base gerade umziehen:
     # Contract des Hosted-Features Probe von Base, mit 'Foundation' 'Atlas.IDE.Base.Foundation.Probe' ein fremder.
-    Set-CopyText "$Source/$Folder/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`n" +
+    Set-CopyText "$Source/$(Get-SourceFolder $Folder)/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`n" +
         "type`r`n  IAtlasProbeTarget = interface`r`n    ['{5B0E2C61-3F7A-4D18-9C4E-8A21B7D6E0F3}']`r`n  end;`r`n`r`n" +
         "implementation`r`n`r`nend.`r`n")
 }
@@ -231,13 +245,13 @@ try {
 
     Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract über einen Alias' 'gehört in eine Unit Atlas.IDE.Base.Undo.Adapters.*' {
         Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
-        Set-CopyText "$Source/Undo/Atlas.IDE.Base.Undo.Probe.pas" ("unit Atlas.IDE.Base.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +
+        Set-CopyText "$Source/Features/Undo/Atlas.IDE.Base.Undo.Probe.pas" ("unit Atlas.IDE.Base.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +
             "uses`r`n  Atlas.IDE.Base.Foundation.Probe;`r`n`r`ntype`r`n  IAtlasUndoProbe = IAtlasProbeTarget;`r`n`r`n" +
             "  TProbe = class(TInterfacedObject, IAtlasUndoProbe)`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
 
     Test-Fails 'Fremd implementiertes Interface liegt nicht im Contract' 'gehört in den Contract von Atlas.IDE.Base.Peek' {
-        Set-CopyText "$Source/Peek/Atlas.IDE.Base.Peek.ProbeSpi.pas" ("unit Atlas.IDE.Base.Peek.ProbeSpi;`r`n`r`ninterface`r`n`r`n" +
+        Set-CopyText "$Source/Features/Peek/Atlas.IDE.Base.Peek.ProbeSpi.pas" ("unit Atlas.IDE.Base.Peek.ProbeSpi;`r`n`r`ninterface`r`n`r`n" +
             "type`r`n  IAtlasProbeSpi = interface`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
         Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Peek.ProbeSpi' 'IAtlasProbeSpi'
     }
@@ -252,18 +266,12 @@ try {
 
     Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'uses Atlas.IDE.Base.Peek.Internals.Probe – Rollenmatrix' {
         Add-Unit 'Peek' 'Atlas.IDE.Base.Peek.Internals.Probe' @()
-        $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
-            ('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", ' +
-            '"Atlas.IDE.Base.Outline.Composition.Probe -> Atlas.IDE.Base.Peek.*"')))
+        Add-RoleAllow 'Atlas.IDE.Base.Outline.Composition.Probe -> Atlas.IDE.Base.Peek.*'
         Add-Unit 'Outline' 'Atlas.IDE.Base.Outline.Composition.Probe' @('Atlas.IDE.Base.Peek.Internals.Probe')
     }
 
     Test-Fails 'Genehmigte Ausnahme deckt nichts mehr ab' 'deckt keinen uses-Eintrag mehr ab' {
-        $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
-            ('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", ' +
-            '"Atlas.Plugin.Lsp.Contract -> Atlas.IDE.Base.Probe.Providers.*"')))
+        Add-RoleAllow 'Atlas.Plugin.Lsp.Contract -> Atlas.IDE.Base.Probe.Providers.*'
     }
 
     Test-Fails 'Unit trägt nicht den Namen ihres Packages' 'Atlas.Core.Probe.Layered trägt nicht den Namen seines Packages' {
@@ -340,15 +348,26 @@ try {
         Add-HelpUnit 'Framework' 'Atlas.IDE.Help.Framework.Topics.Links' @('Vcl.Forms')
     }
 
+    Test-Fails 'Hosted-Feature liegt nicht unter Features' 'Atlas.IDE.Help.Probe.Contract gehört unter Packages/Atlas.IDE.Help/Source/Features/' {
+        Set-CopyText 'Packages/Atlas.IDE.Help/Source/Probe/Atlas.IDE.Help.Probe.Contract.pas' (
+            "unit Atlas.IDE.Help.Probe.Contract;`r`n`r`ninterface`r`n`r`nimplementation`r`n`r`nend.`r`n")
+    }
+
+    Test-Fails 'Host-Rolle liegt unter Features' 'Core.Probe gehört unter Application/Source/Core/' {
+        Add-UnitIn 'Application/Source' 'Features/Probe' 'Core.Probe' @()
+    }
+
+    Test-Fails 'Früherer Ordner Platform' 'Atlas.IDE.Help.Platform.Topics.Links gehört unter Packages/Atlas.IDE.Help/Source/Framework/' {
+        Add-HelpUnit 'Platform' 'Atlas.IDE.Help.Platform.Topics.Links' @()
+    }
+
     Test-Fails 'Behobener Altfall der Rollenmatrix bleibt stehen' 'Shell.Probe -> Rules.Gone kommt nicht mehr vor' {
         $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/RoleImports.known.txt'))
         Set-CopyText 'Tools/RoleImports.known.txt' ($Known + "Shell.Probe -> Rules.Gone`n")
     }
 
     Test-Fails 'Übergangseintrag ohne Bestand' '"Core.Shell.* -> Rules.*" gehört zu keiner Zeile' {
-        $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
-            '"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", "Core.Shell.* -> Rules.*"'))
+        Add-RoleAllow 'Core.Shell.* -> Rules.*'
     }
 
     Test-Fails 'Unit im Package ohne Verwender' 'Atlas.IDE.Base.Settings.Probe hat keinen Verwender im Produktivcode' {

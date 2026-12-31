@@ -65,6 +65,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.IOUtils,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Compiler.RuleGaps,
   Atlas.Common.Compiler.RuleGapScan,
   Atlas.Common.Compiler.RuleGapReport,
@@ -177,7 +178,7 @@ begin
     begin
       ACheck := Default(TRuleGapCheck);
       mRelativePath := TTextNames.RelativeTo(mScope.Root, AFileName);
-      Result := not mScope.Settings.IsExcluded(mRelativePath);
+      Result := not TExclusions.Contains(mScope.Settings.Exclude, mRelativePath);
       if Result then
       begin
         ACheck.OffRules := TMcpRuleGapTools.OffRules(mRuleDocs, mScope.Settings, mRelativePath);

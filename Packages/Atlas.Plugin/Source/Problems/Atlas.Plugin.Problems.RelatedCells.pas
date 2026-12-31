@@ -3,7 +3,7 @@
 /// <remarks>
 /// Unterzeilen eines Befunds mit weiteren Stellen (#2569) ohne VCL: in welcher Spalte der Aufklapppfeil und die
 /// Beschriftung stehen und was die Zellen einer Unterzeile zeigen. Die Liste des Fensters
-/// (Atlas.IDE.Base.Platform.Problems.FrameList) zeichnet nur noch, was hier bestimmt wird.
+/// (Atlas.Vcl.Problems.FrameList) zeichnet nur noch, was hier bestimmt wird.
 /// </remarks>
 unit Atlas.Plugin.Problems.RelatedCells;
 

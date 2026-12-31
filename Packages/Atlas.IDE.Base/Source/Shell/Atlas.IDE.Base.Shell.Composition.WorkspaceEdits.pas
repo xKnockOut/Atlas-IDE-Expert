@@ -24,10 +24,10 @@ uses
   Atlas.IDE.Base.Adapters.EditEnvironment,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Platform.Undo.Changes,
-  Atlas.IDE.Base.Platform.WorkspaceEdit,
-  Atlas.IDE.Base.Platform.Rename,
-  Atlas.IDE.Base.Platform.Results.Commands;
+  Atlas.ToolsApi.Undo.Changes,
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
+  Atlas.ToolsApi.CodeEdits.Rename,
+  Atlas.ToolsApi.Results.Commands;
 
 /// <summary>Änderungsprotokoll von Base für das Anwenden von Änderungen des Servers.</summary>
 function WorkspaceUndo: TAtlasWorkspaceUndo;

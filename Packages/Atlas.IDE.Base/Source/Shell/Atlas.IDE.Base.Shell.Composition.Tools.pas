@@ -16,7 +16,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Commands.Hosting.Usage,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Base.Platform.Updates.Service;
+  Atlas.Vcl.Updates.Service;
 
 /// <summary>Hauptmenü Atlas mit Schnellschaltern und Einstellungen; nil ohne.</summary>
 function MainMenu: TAtlasMainMenu;
@@ -110,10 +110,10 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.Rename,
-  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.ToolsApi.CodeEdits.Rename,
+  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
-  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
   Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,

@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.ToolsApi.Files.Service;
 

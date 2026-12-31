@@ -2,7 +2,7 @@
 /// <remarks>
 /// Stacktraces für die Sicherung (#493), Teil ohne Windows und Open Tools API:
 /// - TAtlasStackRing: Ringpuffer der zuletzt mitgeschnittenen Ausnahmen. Der
-///   Mitschnitt (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) schreibt im
+///   Mitschnitt (Atlas.Plugin.Diagnostics.StackCapture) schreibt im
 ///   Ausnahmebehandler des Systems, bevor der Stapel abgebaut ist; dort darf
 ///   kein Speicher angelegt werden. Deshalb nur Records mit festen Feldern,
 ///   Add legt nichts an und sperrt nichts.

@@ -47,7 +47,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.ServerTools,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,

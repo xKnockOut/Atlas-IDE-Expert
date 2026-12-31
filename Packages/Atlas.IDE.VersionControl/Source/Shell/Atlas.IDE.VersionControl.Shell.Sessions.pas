@@ -55,7 +55,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Theme.Style,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Platform.Compile.Progress,
+  Atlas.Vcl.Compile.Progress,
   Atlas.IDE.VersionControl.Sessions.Contract,
   Atlas.IDE.VersionControl.Sessions.Flow,
   Atlas.IDE.VersionControl.Sessions.Plan,

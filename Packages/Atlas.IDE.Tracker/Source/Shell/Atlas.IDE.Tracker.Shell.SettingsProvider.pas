@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Tracker.Issues.SettingsPlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Shell.MyIssues,
   Atlas.IDE.Tracker.Shell.PathSuggestions,
   Atlas.IDE.Tracker.Shell.QueryAssist,

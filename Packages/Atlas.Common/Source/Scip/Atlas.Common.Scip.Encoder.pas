@@ -1,6 +1,6 @@
 ﻿/// <summary>SCIP-Nachrichten als Protobuf-Bytes.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): schreibt Metadaten, Dokumente und externe Symbole als Felder der Nachricht Index
+/// Framework-Feature Scip (#3959): schreibt Metadaten, Dokumente und externe Symbole als Felder der Nachricht Index
 /// aus scip.proto in einen TProtobufWriter. Hintereinander geschrieben ergeben sie eine gültige .scip-Datei; so
 /// muss der ganze Index nie als ein Record im Speicher stehen. Vorkommen tragen den Bereich im Feld range (drei
 /// Zahlen in einer Zeile, sonst vier), das alle Leser von SCIP verstehen.</remarks>

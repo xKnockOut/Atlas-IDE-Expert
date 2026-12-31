@@ -1,6 +1,6 @@
 ﻿/// <summary>Schweregrad und Beweislage: gemeinsame Begriffe von Konfiguration, Befunden und Prüfregeln.</summary>
 /// <remarks>
-/// Contract des Platform-Features Severity. Die Konfiguration nennt den Schweregrad einer Regel, Befunde tragen ihn;
+/// Contract des Framework-Features Severity. Die Konfiguration nennt den Schweregrad einer Regel, Befunde tragen ihn;
 /// weil beide Features einander sonst brauchten, stehen die Begriffe in keinem von beiden.</remarks>
 unit Atlas.Common.Severity.Contract;
 

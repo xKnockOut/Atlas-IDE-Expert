@@ -1,6 +1,6 @@
 ﻿/// <summary>Vorkommen einer Unit für den SCIP-Export.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): Jeder Bezeichner der Datei wird wie bei find_references über die Namensauflösung
+/// Framework-Feature Scip (#3959): Jeder Bezeichner der Datei wird wie bei find_references über die Namensauflösung
 /// seinem Ziel zugeordnet (TReferences.Targets); steht das Ziel im Index, bekommt das Vorkommen dessen globalen
 /// Symbolnamen (TScipTargets), sonst (Parameter, lokale Variablen) ein lokales Symbol des Dokuments. Am Ziel selbst
 /// trägt es die Rolle Definition, sonst die Art des Zugriffs (schreibend, lesend). Typparameter (TScipTypeParameters)

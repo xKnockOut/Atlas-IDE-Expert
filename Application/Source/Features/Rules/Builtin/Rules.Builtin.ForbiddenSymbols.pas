@@ -107,6 +107,7 @@ procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Text.Glob,
   Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.StrUtils,
@@ -216,7 +217,7 @@ begin
   begin
     if StartsStr('!', mPattern) then
     begin
-      if MatchesGlob(Copy(mPattern, 2, MaxInt), AUnitName) then
+      if TTextGlob.Matches(Copy(mPattern, 2, MaxInt), AUnitName) then
       begin
         Exit(False);
       end;
@@ -224,7 +225,7 @@ begin
     else
     begin
       mPositive := True;
-      if MatchesGlob(mPattern, AUnitName) then
+      if TTextGlob.Matches(mPattern, AUnitName) then
       begin
         mHit := True;
       end;
@@ -240,7 +241,7 @@ var
 begin
   mRest := AFullName;
   repeat
-    if MatchesGlob(Name, mRest) then
+    if TTextGlob.Matches(Name, mRest) then
     begin
       Exit(True);
     end;
@@ -275,12 +276,12 @@ begin
     end;
     mTail := mTail + mPattern[mIndex];
   end;
-  Result := MatchesGlob(mTail, AWritten);
+  Result := TTextGlob.Matches(mTail, AWritten);
 end;
 
 function TForbiddenSymbol.MayMatch(const ALastName: string): Boolean;
 begin
-  Result := MatchesGlob(TTextNames.LastPart(Name), ALastName);
+  Result := TTextGlob.Matches(TTextNames.LastPart(Name), ALastName);
 end;
 
 { TForbiddenSymbolRule }
@@ -596,7 +597,7 @@ var
 begin
   for mUnit in FUnknownUnits do
   begin
-    if MatchesGlob(AEntry.Name, mUnit + '.' + ANode.Name) then
+    if TTextGlob.Matches(AEntry.Name, mUnit + '.' + ANode.Name) then
     begin
       Exit(True);
     end;
@@ -627,7 +628,7 @@ var
 begin
   if AEntry.Kind = TForbiddenKind.Identifier then
   begin
-    Exit(MatchesGlob(AEntry.Name, ANode.Name) or ((AWritten <> '') and AEntry.MatchesName(AWritten)));
+    Exit(TTextGlob.Matches(AEntry.Name, ANode.Name) or ((AWritten <> '') and AEntry.MatchesName(AWritten)));
   end;
   Lookup(ANode, AWritten, ALookup);
   if ALookup.LeftUnknown then

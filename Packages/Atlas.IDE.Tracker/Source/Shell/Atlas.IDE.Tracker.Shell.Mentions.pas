@@ -53,7 +53,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.MentionLines,

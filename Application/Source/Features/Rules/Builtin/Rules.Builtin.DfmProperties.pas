@@ -66,6 +66,7 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.FormModel,
@@ -649,8 +650,8 @@ begin
   end;
   for mPattern in ARule.Exclude do
   begin
-    if MatchesGlob(mPattern, ARelativePath) or MatchesGlob(mPattern, ChangeFileExt(ARelativePath, '.dfm')) or
-      MatchesGlob(mPattern, ChangeFileExt(ARelativePath, '.fmx')) then
+    if TTextGlob.Matches(mPattern, ARelativePath) or TTextGlob.Matches(mPattern, ChangeFileExt(ARelativePath, '.dfm')) or
+      TTextGlob.Matches(mPattern, ChangeFileExt(ARelativePath, '.fmx')) then
     begin
       Exit(True);
     end;

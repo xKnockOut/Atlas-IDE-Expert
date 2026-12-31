@@ -138,6 +138,7 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Contract.Group,
@@ -518,7 +519,7 @@ var
   mFileName: string;
 begin
   AScopes := TFindingScopes.FromTree(nil);
-  if (ARelativePath <> '') and ASettings.IsExcluded(ARelativePath) then
+  if (ARelativePath <> '') and TExclusions.Contains(ASettings.Exclude, ARelativePath) then
   begin
     Exit(nil);
   end;

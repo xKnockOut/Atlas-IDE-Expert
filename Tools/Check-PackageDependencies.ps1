@@ -12,15 +12,15 @@
     - Atlas.Windows : frei von VCL (RTL, Winapi.*, System.Win.*, Atlas.Common, Atlas.WinBase)
     - Atlas.IDE.Base (Kern des Plugins, bis #1456 Atlas.IDE.Expert): eigenständig; nach Host-Rollen und
         Hosted-Features gegliedert wie jedes Modul (#3093)
-    - Atlas.Plugin  : Platform-Package des Plugins ohne host-spezifisches Framework (RTL, Winapi.*, Atlas.Text,
+    - Atlas.Plugin  : Framework-Package des Plugins ohne host-spezifisches Framework (RTL, Winapi.*, Atlas.Text,
         Atlas.WinBase); nur Quelltext unter Packages/Atlas.Plugin/Source, den Base mitübersetzt (kein dpk)
-    - Atlas.Vcl     : Platform-Package des Plugins, das VCL kapselt (Steuerelemente, Dialoge, Thema, Popups); RTL,
+    - Atlas.Vcl     : Framework-Package des Plugins, das VCL kapselt (Steuerelemente, Dialoge, Thema, Popups); RTL,
         Winapi.*, VCL, Atlas.Text, Atlas.WinBase, Atlas.Plugin; ohne Open Tools API und Fachcode von Base;
         Quelltext unter Packages/Atlas.Vcl/Source wie Atlas.Plugin
-    - Atlas.ToolsApi: Platform-Package des Plugins, das die Open Tools API kapselt (Editorpuffer, Andockfenster,
+    - Atlas.ToolsApi: Framework-Package des Plugins, das die Open Tools API kapselt (Editorpuffer, Andockfenster,
         Editorleisten, Neuzeichnen, Tasten, Gutter, Dateien der IDE); RTL, Winapi.*, VCL, Open Tools API, Atlas.Text,
         Atlas.WinBase, Atlas.Plugin, Atlas.Vcl; ohne Fachcode von Base; Quelltext unter Packages/Atlas.ToolsApi/Source
-    - Atlas.VersionControl: Platform-Package der Versionsverwaltung (#571), Quelltext unter
+    - Atlas.VersionControl: Framework-Package der Versionsverwaltung (#571), Quelltext unter
         Packages/Atlas.VersionControl/Source, den Base und der Server mitübersetzen; darum nur RTL, Winapi,
         Atlas.Text und Atlas.WinBase
     - Atlas.Core.VersionControl.* (Pläne des Moduls Versionsverwaltung): nur RTL, Winapi, Atlas.Text.*,
@@ -112,10 +112,13 @@
     Rules.Builtin.Architecture entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
+    Ordner nach Rollen: In der Anwendung und in jedem Fachcode-Package liegt eine Unit unter Source im Ordner
+    ihrer Host-Rolle, ein Hosted-Feature unter Features und ein Framework-Feature unter Framework.
+
     Bestand der Rollenmatrix: Importe, die erst ein laufender Umbau beseitigt, stehen in
     Tools/RoleImports.known.txt (je Zeile "Unit -> Unit"). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile,
     die nicht mehr vorkommt. Damit der Linter diese Importe nicht meldet, nennt "allow" sie je Bereich mit einem
-    Übergangseintrag ("<Host>Shell.* -> …" bzw. "<Host>Platform.* -> …"). Ein Übergangseintrag gibt in diesem
+    Übergangseintrag ("<Host>Shell.* -> …"). Ein Übergangseintrag gibt in diesem
     Skript nichts frei; er wird gestrichen, sobald keine Zeile des Bestands mehr dazugehört.
 
     Units ohne Verwender (#4366): Jede Unit unter Packages und Application wird von mindestens einer anderen
@@ -242,7 +245,7 @@ $Packages = @(
         Reason           = 'eigenständig ohne Atlas.Common und Atlas.Windows'
     }
 )
-# Platform-Packages des Plugins ohne eigenes dpk: Base übersetzt ihre Quellen mit (contains).
+# Framework-Packages des Plugins ohne eigenes dpk: Base übersetzt ihre Quellen mit (contains).
 $Packages += @{
     Name             = 'Atlas.Plugin'
     Path             = 'Packages/Atlas.Plugin'
@@ -625,7 +628,7 @@ $PluginLock = @(
         Home    = 'GetActiveProject (ToolsAPI) bzw. TAtlasIdeFiles.ActiveProjectFile in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ActiveProjectFile'             = 'die eine Fassung'
-            'Atlas.IDE.Base.Platform.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
+            'Atlas.ToolsApi.Projects.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
             'Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints:TAtlasIdeMethodBreakpoints.ActiveProject' = 'Projekt der Projektgruppe zur aktiven Datei'
             'Atlas.Common.Index.IdeProject:TIdeProjects.ActiveProject'             = 'Server: gemeldetes Projekt der IDE, kein ToolsAPI'
         }
@@ -1058,8 +1061,8 @@ $ContractFrameworkAllow = @()
 $UsedRoleImportAllow = [System.Collections.Generic.HashSet[string]]::new()
 $UsedContractContentAllow = [System.Collections.Generic.HashSet[string]]::new()
 
-# Übergangseinträge für den Linter (Bestand der Rollenmatrix): linke Seite "<Host>Shell.*" oder "<Host>Platform.*".
-$TransitionPattern = '^(?i)([\w.]+\.)?(Shell|Platform)\.\*\s*->'
+# Übergangseinträge für den Linter (Bestand der Rollenmatrix): linke Seite "<Host>Shell.*".
+$TransitionPattern = '^(?i)([\w.]+\.)?Shell\.\*\s*->'
 $TransitionAllow = @($RoleImportAllow | Where-Object { $_ -match $TransitionPattern })
 $RoleImportAllow = @($RoleImportAllow | Where-Object { $_ -notmatch $TransitionPattern })
 
@@ -1078,6 +1081,15 @@ function Get-CachedRole([string] $Name) {
     # Dieselbe Unit steht in vielen uses-Klauseln; die Einordnung hängt nur vom Namen ab.
     if (-not $RoleCache.ContainsKey($Name)) { $RoleCache[$Name] = Get-UnitRole $Name $RoleScheme }
     return $RoleCache[$Name]
+}
+
+function Get-RoleFolder($Role) {
+    # Ordner unter Source, in dem eine Unit eines Hosts liegt: ihre Host-Rolle, Features oder Framework. '' in einem
+    # Framework-Package, dessen Features direkt unter Source stehen.
+    if ($Role.Role -eq 'Host') { return $Role.HostRole }
+    if ($Role.Hosted) { return 'Features' }
+    if ($Role.InHost) { return 'Framework' }
+    return ''
 }
 
 function Test-RoleApproved([string] $Source, [string] $Target) {
@@ -1125,7 +1137,7 @@ foreach ($package in $Packages) {
     }
 }
 
-# Atlas.Text und Atlas.WinBase im Plugin: als Quelltext, genau mit den Units ihres dpk. Platform-Packages ohne dpk
+# Atlas.Text und Atlas.WinBase im Plugin: als Quelltext, genau mit den Units ihres dpk. Framework-Packages ohne dpk
 # (Atlas.Plugin, Atlas.Vcl, Atlas.ToolsApi): genau mit allen Units unter ihrem Ordner Source.
 $SharedSourcePackages = @('Atlas.Text', 'Atlas.WinBase', 'Atlas.Plugin', 'Atlas.Vcl', 'Atlas.ToolsApi', 'Atlas.VersionControl')
 $pluginDpkName = "Packages/$PluginBaseFolder/$PluginBaseFolder.dpk"
@@ -1202,6 +1214,11 @@ foreach ($dir in @('Packages', 'Application')) {
             if ($unit.Name -ine $ownUnit) { [void] $usedUnits.Add($unit.Name) }
         }
         if ($null -eq $source) { continue }
+        $folder = Get-RoleFolder $source
+        if ($folder -ne '' -and $relative -match '^((?:Packages/[^/]+|Application)/Source)/' -and
+            -not $relative.StartsWith("$($Matches[1])/$folder/", [StringComparison]::OrdinalIgnoreCase)) {
+            $violations += "${relative}: $ownUnit gehört unter $($Matches[1])/$folder/ (docs/Architektur.md, Verzeichnisstruktur)"
+        }
         foreach ($unit in $usedHere) {
             $target = Get-CachedRole $unit.Name
             # Genehmigte Ausnahmen gelten nie für Internals: Ein Platzhalter wie Atlas.Core.* gibt sie nicht frei.

@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,

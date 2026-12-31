@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Compile.Progress,
+  Atlas.Vcl.Compile.Progress,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,

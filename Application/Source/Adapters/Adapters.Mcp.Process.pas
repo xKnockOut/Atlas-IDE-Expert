@@ -2,7 +2,7 @@
 /// Servers.</summary>
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge fragen Prozesse und Ordnersignale über IMcpProcessHost,
-/// der Host beantwortet sie mit seiner Plattform (Platform.Server). Erzeugt nur in Shell.* und in Tests; kennt nur den
+/// der Host beantwortet sie mit seiner Plattform (Framework.Server). Erzeugt nur in Shell.* und in Tests; kennt nur den
 /// Contract und die Plattform.</remarks>
 unit Adapters.Mcp.Process;
 
@@ -28,7 +28,7 @@ type
 implementation
 
 uses
-  Platform.Server;
+  Framework.Server;
 
 class function TMcpProcessAdapter.New: IMcpProcessHost;
 begin

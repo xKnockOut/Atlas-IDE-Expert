@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidet, welche Packages ein Update installiert (#1519): Kern immer, bisherige Module, neue Module nach
 /// updates.newModules.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: welche Packages ein Update
+/// Framework-Feature "Updates" (#1519), Root: welche Packages ein Update
 /// installiert.
 /// - Kern und Verträge immer; bisher eingetragene Module bleiben gewählt.
 /// - Neue Module (in der installierten Version nicht vorhanden) nach

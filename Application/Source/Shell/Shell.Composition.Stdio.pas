@@ -63,7 +63,7 @@ uses
   Atlas.Common.Logging.RotatingFileStream,
   Atlas.Common.JsonRpc.StreamTransport,
   Lsp.Adapters.LogMessageSink,
-  Platform.Server,
+  Framework.Server,
   Shell.Composition.Platform,
   Shell.Diagnostics,
   Atlas.Text.LogMarks,

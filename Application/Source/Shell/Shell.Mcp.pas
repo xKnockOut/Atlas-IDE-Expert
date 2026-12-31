@@ -65,7 +65,7 @@ uses
   Mcp.Statistics,
   Mcp.StatisticsHistory,
   Atlas.Common.Index.CacheDirectory,
-  Platform.Server,
+  Framework.Server,
   Core.CrashCases,
   Core.WorkspaceGroup,
   Mcp.Tools.Context,

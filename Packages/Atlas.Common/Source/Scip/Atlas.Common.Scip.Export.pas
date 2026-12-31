@@ -1,6 +1,6 @@
 ﻿/// <summary>Symbolindex als SCIP-Dokumente.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): baut je Unit des Projekts ein SCIP-Dokument aus Vorkommen (TScipDocumentRun) und
+/// Framework-Feature Scip (#3959): baut je Unit des Projekts ein SCIP-Dokument aus Vorkommen (TScipDocumentRun) und
 /// Symbolinformationen (TScipInformation), dazu eines je Include-Datei mit Deklarationen (TScipIncludes) und die
 /// externen Symbole (TScipTargets). Document läuft auf mehreren Threads zugleich, jeder mit eigener Namensauflösung;
 /// das Ergebnis ist mit jeder Zahl von Threads und in jeder Reihenfolge gleich.</remarks>

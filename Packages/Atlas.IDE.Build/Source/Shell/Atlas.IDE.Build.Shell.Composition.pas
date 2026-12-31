@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Plan,
   Atlas.IDE.Build.OpenBuild.Hosting.Service,
-  Atlas.IDE.Base.Platform.Compile.Progress,
+  Atlas.Vcl.Compile.Progress,
   Atlas.IDE.Build.CompilerSwitches.View,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,

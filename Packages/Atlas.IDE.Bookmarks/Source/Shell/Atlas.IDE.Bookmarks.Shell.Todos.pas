@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Results.Todos,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Bookmarks.Shell.Settings,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Shell.Texts;

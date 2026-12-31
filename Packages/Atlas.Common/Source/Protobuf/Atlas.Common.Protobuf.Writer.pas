@@ -1,6 +1,6 @@
 ﻿/// <summary>Schreiber für das Protobuf-Wire-Format ohne fremde Bibliothek.</summary>
 /// <remarks>
-/// Platform-Feature Protobuf (#3959): schreibt Felder im Wire-Format von Protocol Buffers (Varint, Text mit
+/// Framework-Feature Protobuf (#3959): schreibt Felder im Wire-Format von Protocol Buffers (Varint, Text mit
 /// Länge, eingebettete Nachrichten, gepackte Zahlen) in einen Puffer. Genug für den SCIP-Export; Lesen, feste
 /// Breiten (fixed32/64, double) und Gruppen gibt es nicht. Standardwerte (0, '', False, leere Listen) entfallen wie
 /// in proto3; eingebettete Nachrichten stehen immer da, auch leer.</remarks>

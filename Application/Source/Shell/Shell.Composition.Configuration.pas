@@ -14,7 +14,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Workspace,
-  Platform.Server,
+  Framework.Server,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
 

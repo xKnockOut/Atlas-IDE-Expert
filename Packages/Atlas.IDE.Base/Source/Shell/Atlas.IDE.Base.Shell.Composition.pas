@@ -26,8 +26,8 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
-  Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
+  Atlas.Vcl.Diagnostics.Watchdog,
+  Atlas.Plugin.Diagnostics.StackCapture,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Services,
   Atlas.IDE.Base.Shell.Composition.Leftovers,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.IDE.Base.Platform.StructureSwitch;
+  Atlas.ToolsApi.Editor.StructureSwitch;
 
 /// <summary>Ausgelöste Sicherung (#493): ins Stabilitätsbuch (#4016), dort nur mit der Klasse der Ausnahme, und als
 /// Benachrichtigung. Aus jedem Thread.</summary>

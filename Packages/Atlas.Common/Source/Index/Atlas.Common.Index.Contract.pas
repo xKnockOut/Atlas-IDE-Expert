@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Index: Symbole, Units, ISymbolIndex und der Dateizugriff
+﻿/// <summary>Contract des Framework-Features Index: Symbole, Units, ISymbolIndex und der Dateizugriff
 /// IIndexFileSystem.</summary>
 /// <remarks>
-/// Contract des Platform-Features Index: Verzeichnis aller Deklarationen im
+/// Contract des Framework-Features Index: Verzeichnis aller Deklarationen im
 /// Projekt und in den referenzierten Bibliotheksquellen.
 ///
 /// - Je Unit ein TUnitIndex mit Symbolen, uses-Listen, Zeitstempel und Hash.

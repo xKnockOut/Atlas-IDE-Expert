@@ -1,7 +1,7 @@
 ﻿/// <summary>Adapter für Updates (#1519): Dateizugriffe unter Windows, jeder Fehler als EInOutError mit der Meldung des
 /// Systems.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Adapter: IUpdateFiles über Windows.
+/// Framework-Feature "Updates" (#1519), Adapter: IUpdateFiles über Windows.
 /// Jeder Fehler beim Schreiben, Umbenennen oder Löschen wird EInOutError mit
 /// der Meldung des Systems (gesperrt, keine Rechte): Der Tausch legt dann eine
 /// laufende EXE beiseite oder nimmt alles zurück.</remarks>

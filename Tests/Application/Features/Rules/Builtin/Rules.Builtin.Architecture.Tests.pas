@@ -379,10 +379,10 @@ begin
   // Bestehende Konfigurationen nennen Platform noch als Host-Rolle; eingeordnet wird es als Framework-Feature.
   mOptions := TRoleImportRule.ParseOptions(
     '{ "prefixes": ["X"], "hostRoles": ["Foundation", "Core", "Shell", "Adapters", "Platform"] }');
-  Assert.IsTrue(TArchitectureMatrix.Classify('Platform.Server.Pipe', mOptions).InHost);
+  Assert.IsTrue(TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions).InHost);
   Assert.IsTrue(TArchitectureMatrix.Allowed(TArchitectureMatrix.Classify('Core.Run', mOptions),
-    TArchitectureMatrix.Classify('Platform.Server.Pipe', mOptions)));
-  Assert.IsFalse(TArchitectureMatrix.Allowed(TArchitectureMatrix.Classify('Platform.Server.Pipe', mOptions),
+    TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions)));
+  Assert.IsFalse(TArchitectureMatrix.Allowed(TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions),
     TArchitectureMatrix.Classify('Core.Run', mOptions)));
 end;
 

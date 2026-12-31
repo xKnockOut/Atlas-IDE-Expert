@@ -60,6 +60,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.RegularExpressions,
+  Atlas.Text.Glob,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -1129,8 +1130,8 @@ begin
   for mPair in APairs do
   begin
     mSeparator := Pos('>', mPair);
-    if (mSeparator > 0) and MatchesGlob(Trim(Copy(mPair, 1, mSeparator - 1)), AMethod) and
-      MatchesGlob(Trim(Copy(mPair, mSeparator + 1, MaxInt)), AInherited) then
+    if (mSeparator > 0) and TTextGlob.Matches(Trim(Copy(mPair, 1, mSeparator - 1)), AMethod) and
+      TTextGlob.Matches(Trim(Copy(mPair, mSeparator + 1, MaxInt)), AInherited) then
     begin
       Exit(True);
     end;

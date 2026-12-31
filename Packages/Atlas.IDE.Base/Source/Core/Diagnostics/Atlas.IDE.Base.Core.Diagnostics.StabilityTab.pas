@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Text.Stability.Contract,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
+  Atlas.Vcl.Diagnostics.PluginFrame;
 
 type
   /// <summary>Zugang zum Stabilitätsbuch; setzt die Shell. Nicht Zugewiesenes tut nichts.</summary>
@@ -64,8 +64,8 @@ uses
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
-  Atlas.IDE.Base.Platform.Diagnostics.StabilityPage;
+  Atlas.Vcl.Diagnostics.PluginParts,
+  Atlas.Vcl.Diagnostics.StabilityPage;
 
 /// <summary>AText in die Zwischenablage; False, wenn sie gerade gesperrt ist.</summary>
 function CopyToClipboard(const AText: string): Boolean;

@@ -1,4 +1,4 @@
-﻿/// <summary>Platform-Feature "Process" für Linux (#1109): Gegenstück zu
+﻿/// <summary>Framework-Feature "Process" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Process.Instances. Die Prozessliste steht unter /proc; der
 /// Programmname eines Prozesses ist der Dateiname von /proc/&lt;pid&gt;/exe bzw.,
 /// ohne Leserecht darauf, /proc/&lt;pid&gt;/comm.</summary>

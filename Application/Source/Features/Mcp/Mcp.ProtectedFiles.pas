@@ -3,7 +3,7 @@
 /// Die schreibenden MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas
 /// schreiben, und nennen in der Vorschau (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den
 /// eigenen Werkzeugen des Assistenten (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions
-/// listet die Dateien. Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und
+/// listet die Dateien. Muster wie architecture.exclude (TTextGlob): relativ zum Ordner der Konfiguration, "/" und
 /// "\" gleich, ohne Groß-/Kleinschreibung.</remarks>
 unit Mcp.ProtectedFiles;
 
@@ -61,6 +61,7 @@ implementation
 uses
   System.StrUtils,
   Mcp.Server,
+  Atlas.Text.Glob,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts;
 
@@ -129,8 +130,8 @@ end;
 
 class function TMcpProtectedFiles.Matches(const ARoot, APattern, AFileName: string): Boolean;
 begin
-  Result := (Trim(APattern) <> '') and (MatchesGlob(APattern, RelativePath(ARoot, AFileName)) or
-    MatchesGlob(APattern, AFileName));
+  Result := (Trim(APattern) <> '') and (TTextGlob.Matches(APattern, RelativePath(ARoot, AFileName)) or
+    TTextGlob.Matches(APattern, AFileName));
 end;
 
 function TMcpProtectedFiles.Find(const AFileName: string; out AEntry: TProtectedPath): Boolean;

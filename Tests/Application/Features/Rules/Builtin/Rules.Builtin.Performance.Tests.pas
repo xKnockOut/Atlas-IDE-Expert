@@ -53,7 +53,7 @@ type
     [Test]
     procedure BeginUpdateMenuInFieldSilent;
     /// <summary>Menü in einem verschachtelten Record der Klasse und Items als TObjectList&lt;T&gt;
-    /// (Atlas.IDE.Base.Platform.Notifications.Window,
+    /// (Atlas.Vcl.Notifications.Window,
     /// Atlas.Common.Query.Language): kein BeginUpdate.</summary>
     [Test]
     procedure BeginUpdateNestedMenuAndPlainListSilent;
@@ -189,7 +189,7 @@ begin
 end;
 
 /// <summary>Wird der String am Anfang jedes Durchlaufs neu gesetzt, wächst er nicht über die Schleife
-/// (FillProcesses in Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog); in einer inneren Schleife schon.</summary>
+/// (FillProcesses in Atlas.Vcl.Diagnostics.ProcessesDialog); in einer inneren Schleife schon.</summary>
 procedure TPerformanceRulesTests.StringConcatResetInEachPassSilent;
 begin
   Assert.AreEqual(0, Count(TStringConcatInLoopRule.Create, InRoutine('  S: string;'#10'  I: Integer;',
@@ -351,7 +351,7 @@ begin
   Assert.Contains(mFindings[0].Message, 'FList.Items.BeginUpdate');
 end;
 
-/// <summary>Das Menü steckt in einem Record-Feld (FParts.Menu in Atlas.IDE.Base.Platform.Notifications.Window).</summary>
+/// <summary>Das Menü steckt in einem Record-Feld (FParts.Menu in Atlas.Vcl.Notifications.Window).</summary>
 procedure TPerformanceRulesTests.BeginUpdateMenuInFieldSilent;
 const
   cSource = 'unit U;'#10'interface'#10'uses Vcl.Menus;'#10'type'#10'  TParts = record'#10 +

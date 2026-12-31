@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Base.Foundation.ModuleContributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.IDE.Base.Shell.Adapters.KeyBindings,

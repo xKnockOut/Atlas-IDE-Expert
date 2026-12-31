@@ -1,6 +1,6 @@
 ﻿/// <summary>Dateizugriff der Stückliste auf der Platte (ISbomFiles): lesen, auflisten und hashen.</summary>
 /// <remarks>
-/// Host-Adapter für den Dateizugriff der Stückliste (#3613): ISbomFiles auf der Platte. Das Platform-Feature Sbom
+/// Host-Adapter für den Dateizugriff der Stückliste (#3613): ISbomFiles auf der Platte. Das Framework-Feature Sbom
 /// kennt nur den Contract; die Dateien lesen, auflisten und hashen geschieht hier. Erzeugt nur in Shell.* und in
 /// Tests; nicht lesbare Dateien und Ordner tragen nichts bei, sie lösen keine Ausnahme aus.</remarks>
 unit Adapters.Sbom.Files;

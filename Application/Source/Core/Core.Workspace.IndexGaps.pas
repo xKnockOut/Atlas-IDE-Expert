@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Glob,
   Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract;
 
@@ -59,7 +60,7 @@ begin
   Result := '';
   for mPattern in AExclude do
   begin
-    if MatchesGlob(mPattern, AFileName) then
+    if TTextGlob.Matches(mPattern, AFileName) then
     begin
       Exit(mPattern);
     end;

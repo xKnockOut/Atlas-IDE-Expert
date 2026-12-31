@@ -63,7 +63,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Setup,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Text.Files,
   Atlas.Text.PathKeys;

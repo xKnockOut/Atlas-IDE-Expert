@@ -36,8 +36,8 @@ uses
   Atlas.Plugin.Undo.Providers.FileStore,
   Atlas.Plugin.Updates.Providers.HttpSource,
   Atlas.Plugin.Forms.Changes,
-  Atlas.IDE.Base.Platform.FormDesigner,
-  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.ToolsApi.Forms.FormDesigner,
+  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Adapters.UndoTarget;
 
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;

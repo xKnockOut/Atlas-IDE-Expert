@@ -1,7 +1,7 @@
 ﻿unit Adapters.Mcp.Process.Tests;
 
 // Tests für den Host-Adapter zwischen Mcp und der Plattform: eigene Prozessnummer, laufende Prozesse und der
-// Warteschritt auf einen Ordner kommen aus Platform.Server.
+// Warteschritt auf einen Ordner kommen aus Framework.Server.
 
 interface
 
@@ -25,7 +25,7 @@ uses
   System.IOUtils,
   Mcp.Contract.Process,
   Adapters.Mcp.Process,
-  Platform.Server;
+  Framework.Server;
 
 procedure TMcpProcessAdapterTests.OwnProcessRuns;
 var

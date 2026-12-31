@@ -1,6 +1,6 @@
 ﻿/// <summary>Include-Dateien als eigene Dokumente des SCIP-Exports.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): sammelt die Symbole, die Units in Include-Dateien unter der Wurzel deklarieren, und
+/// Framework-Feature Scip (#3959): sammelt die Symbole, die Units in Include-Dateien unter der Wurzel deklarieren, und
 /// macht daraus je Include-Datei ein Dokument mit Definitionen und Symbolinformationen. Binden mehrere Units dieselbe
 /// Datei ein, stehen die Symbole aller Units darin, denn jede Unit bekommt eigene. Verwendungen innerhalb einer
 /// Include-Datei fehlen: Index und Namensauflösung lesen aus ihr nur Deklarationen, find_references auch.</remarks>
