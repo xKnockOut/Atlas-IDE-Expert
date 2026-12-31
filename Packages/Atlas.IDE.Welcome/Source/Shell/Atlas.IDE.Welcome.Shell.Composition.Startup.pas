@@ -110,6 +110,15 @@ begin
   Result := TAtlasIdeWelcomeArrange.Create(ALayouts);
 end;
 
+/// <summary>Quellen mit einer neuen Liste der Bereiche und einem neuen Verzeichnis ihrer Frames.</summary>
+function CreateAreas: TAtlasIdeWelcomeSources;
+var
+  mViews: IAtlasWelcomeViews;
+begin
+  mViews := TAtlasWelcomeViews.Create;
+  Result := TAtlasIdeWelcomeSources.Create(TAtlasPageRules.NewSections, mViews);
+end;
+
 function CreatePage: TAtlasIdeWelcome;
 var
   mParts: TAtlasIdeWelcomeParts;
@@ -260,7 +269,7 @@ begin
   Step('Page',
     procedure
     begin
-      GAreas := TAtlasIdeWelcomeSources.Create;
+      GAreas := CreateAreas;
       GWelcome := CreatePage;
     end);
   Step('Search',
@@ -282,7 +291,8 @@ begin
   Step('Tiles',
     procedure
     begin
-      GTiles := TAtlasIdeWelcomeTiles.Create(AtlasModuleRegistry, ScopeProvide(mScope), TAtlasWelcomeSections.Default);
+      GTiles := TAtlasIdeWelcomeTiles.Create(AtlasModuleRegistry, ScopeProvide(mScope), GAreas.Sections,
+        GAreas.Views);
       GTiles.Start(TAtlasWelcomeTileProjects.Access(CurrentProjects));
     end);
   Step('OwnTiles',
@@ -323,8 +333,6 @@ begin
   GRegistrations := nil;
   FreeAndNil(GWelcome);
   FreeAndNil(GAreas);
-  TAtlasWelcomeViews.Release;
-  TAtlasWelcomeSections.ReleaseDefault;
 end;
 
 class function TAtlasIdeWelcomeStartup.Current: TAtlasIdeWelcome;

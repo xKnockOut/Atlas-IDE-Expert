@@ -3,7 +3,7 @@
 /// Kacheln anderer Module auf der Willkommensseite (#1455, Modulregel 2,
 /// 3 und 4; Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles): TAtlasIdeWelcomeTiles
 /// beobachtet die Registry auf IAtlasWelcomeTile und meldet jede Kachel als
-/// Bereich (TAtlasWelcomeSections) mit Fabrik (TAtlasWelcomeViews) an. Die
+/// Bereich (IAtlasWelcomeSections) mit Fabrik (IAtlasWelcomeViews) an. Die
 /// Fabrik baut einen Bereichsrahmen (Atlas.IDE.Welcome.Page.Hosting.TileFrame).
 /// Zieht ein Modul seine Kachel zurück, gibt TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und
 /// meldet den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf (Regel 3), auch wenn sie ihre
@@ -48,6 +48,7 @@ type
     FRegistry: IAtlasModuleRegistry;
     FProvide: TAtlasWelcomeProvide;
     FSections: IAtlasWelcomeSections;
+    FViews: IAtlasWelcomeViews;
     FWatch: TAtlasProvidedWatch;
     FTiles: TDictionary<string, IAtlasWelcomeTile>;
     FLinks: TDictionary<string, IAtlasWelcomeTileLink>;
@@ -78,11 +79,14 @@ type
     /// <summary>Nimmt Tafel und Projekte zurück; wer sie noch hält, erreicht nichts mehr.</summary>
     procedure RevokeServices;
   public
-    /// <summary>ARegistry darf nil sein (dann keine Kacheln); ASections: Bereiche, in Tests eigene.</summary>
-    constructor Create(const ARegistry: IAtlasModuleRegistry; ASections: IAtlasWelcomeSections); overload;
+    /// <summary>ARegistry darf nil sein (dann keine Kacheln); ASections: Bereiche der Seite; AViews: Verzeichnis ihrer
+    /// Frames.</summary>
+    constructor Create(const ARegistry: IAtlasModuleRegistry; const ASections: IAtlasWelcomeSections;
+      const AViews: IAtlasWelcomeViews); overload;
     /// <summary>Wie oben; Board und Projekte stellt AProvide bereit (Scope des Moduls, Regel 4).</summary>
     constructor Create(const ARegistry: IAtlasModuleRegistry; const AProvide: TAtlasWelcomeProvide;
-      ASections: IAtlasWelcomeSections); overload;
+      const ASections: IAtlasWelcomeSections;
+      const AViews: IAtlasWelcomeViews); overload;
     destructor Destroy; override;
     /// <summary>Kacheln anmelden, auf die Registry hören, Board und Projekte bereitstellen.</summary>
     procedure Start(const AProjects: TAtlasWelcomeProjectsAccess);
@@ -155,7 +159,8 @@ end;
 
 { TAtlasIdeWelcomeTiles }
 
-constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; ASections: IAtlasWelcomeSections);
+constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; const ASections: IAtlasWelcomeSections;
+  const AViews: IAtlasWelcomeViews);
 var
   mRegistry: IAtlasModuleRegistry;
 begin
@@ -164,16 +169,18 @@ begin
     function(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration
     begin
       Result := mRegistry.Provide(AIID, AObject);
-    end, ASections);
+    end, ASections, AViews);
 end;
 
 constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; const AProvide: TAtlasWelcomeProvide;
-  ASections: IAtlasWelcomeSections);
+  const ASections: IAtlasWelcomeSections;
+  const AViews: IAtlasWelcomeViews);
 begin
   inherited Create;
   FRegistry := ARegistry;
   FProvide := AProvide;
   FSections := ASections;
+  FViews := AViews;
   FTiles := TDictionary<string, IAtlasWelcomeTile>.Create;
   FLinks := TDictionary<string, IAtlasWelcomeTileLink>.Create;
   FFrames := TList<TAtlasWelcomeTileFrame>.Create;
@@ -245,7 +252,7 @@ begin
   begin
     mFrame.Detach;
   end;
-  TAtlasWelcomeViews.Unregister(AId);
+  FViews.Unregister(AId);
   // Kopien des Bereichs leben weiter (Tafel bis zum nächsten Rebuild); sie dürfen die Kachel nicht mehr halten.
   if FLinks.TryGetValue(AId, mLink) then
   begin
@@ -265,7 +272,7 @@ begin
   mLink := NewLink(ATile);
   FTiles.Add(mId, ATile);
   FLinks.Add(mId, mLink);
-  TAtlasWelcomeViews.Register(mId,
+  FViews.Register(mId,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     begin
       Result := CreateFrame(mId, AOwner);

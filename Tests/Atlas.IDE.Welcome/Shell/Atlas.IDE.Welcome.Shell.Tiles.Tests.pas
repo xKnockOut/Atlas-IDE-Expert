@@ -284,6 +284,7 @@ procedure TAtlasIdeWelcomeTilesTests.TileBecomesSection;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mProvided: IAtlasRegistration;
@@ -294,7 +295,8 @@ begin
   mTiles := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     Assert.AreEqual(0, Integer(Length(mTiles.TileIds)), 'ohne Modul keine Kachel');
     mTile := TFakeTile.Create;
@@ -308,11 +310,11 @@ begin
     Assert.IsFalse(mSection.IsEnabled, 'Schalter der Kachel');
     mTile.On_ := True;
     Assert.IsTrue(mSection.IsEnabled);
-    Assert.IsTrue(TAtlasWelcomeViews.Exists(cTileId));
+    Assert.IsTrue(mViews.Exists(cTileId));
     mProvided.Revoke;
     Assert.AreEqual(0, Integer(Length(mTiles.TileIds)));
     Assert.IsFalse(mSections.Find(cTileId, mSection), 'Bereich abgemeldet');
-    Assert.IsFalse(TAtlasWelcomeViews.Exists(cTileId), 'Fabrik abgemeldet');
+    Assert.IsFalse(mViews.Exists(cTileId), 'Fabrik abgemeldet');
   finally
     mTiles.Free;
     mSections := nil;
@@ -326,6 +328,7 @@ procedure TAtlasIdeWelcomeTilesTests.RevokedTileFreesItsControls;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -340,13 +343,14 @@ begin
   mForm := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mForm := TForm.CreateNew(nil);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     Assert.IsNotNull(mFrame);
     Assert.AreEqual(cTileId, mFrame.SectionId);
     Assert.AreEqual(1, mTile.Views);
@@ -384,6 +388,7 @@ procedure TAtlasIdeWelcomeTilesTests.BoardAndProjectsStopWithTiles;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mProjects: IAtlasWelcomeProjects;
   mBoard: IAtlasWelcomeBoard;
@@ -393,7 +398,8 @@ begin
   mTiles := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess('C:\P\Kasse.dproj'));
     Assert.IsTrue(Supports(FirstOf(mRegistry, IAtlasWelcomeProjects), IAtlasWelcomeProjects, mProjects));
     Assert.IsTrue(Supports(FirstOf(mRegistry, IAtlasWelcomeBoard), IAtlasWelcomeBoard, mBoard));
@@ -418,6 +424,7 @@ procedure TAtlasIdeWelcomeTilesTests.SectionCopyDoesNotHoldRevokedTile;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -431,7 +438,8 @@ begin
   mFreed := False;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mTile.Freed := @mFreed;
@@ -460,6 +468,7 @@ procedure TAtlasIdeWelcomeTilesTests.FailingTileLeavesPageStanding;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -473,12 +482,13 @@ begin
   mFrame := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     Assert.IsTrue((mFrame as TAtlasWelcomeTileFrame).HasView);
     mTile.FailHeight := True;
     mHeight := mFrame.PreferredHeight;
@@ -491,7 +501,7 @@ begin
     FreeAndNil(mFrame);
     // Wirft schon das Anlegen der Ansicht: Rahmen ohne Ansicht statt Fehler.
     mTile.FailCreate := True;
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     Assert.IsNotNull(mFrame);
     Assert.IsFalse((mFrame as TAtlasWelcomeTileFrame).HasView);
     FreeAndNil(mFrame);
@@ -514,6 +524,7 @@ procedure TAtlasIdeWelcomeTilesTests.TitleNoteOfViewAppearsInTitleBar;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -526,14 +537,15 @@ begin
   mFrame := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mTile.WithNote := True;
     mTile.Note := 'Loading …';
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     Assert.AreEqual('Loading …', (mFrame as TAtlasWelcomeTileFrame).TitleNote, 'beim Anhängen');
     mTile.Note := '12 · 2 min ago';
     mFrame.UpdateContent;
@@ -558,6 +570,7 @@ procedure TAtlasIdeWelcomeTilesTests.FailingTitleNoteStaysEmpty;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -570,14 +583,15 @@ begin
   mFrame := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mTile.WithNote := True;
     mTile.FailNote := True;
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     Assert.AreEqual('', (mFrame as TAtlasWelcomeTileFrame).TitleNote);
     mFrame.UpdateContent;
     Assert.AreEqual(0, mTile.Updates, 'danach kein Aufruf mehr in die Ansicht');
@@ -597,6 +611,7 @@ procedure TAtlasIdeWelcomeTilesTests.ViewKnowsWhetherTheFrameShowsATitle;
 var
   mRegistry: IAtlasModuleRegistry;
   mSections: IAtlasWelcomeSections;
+  mViews: IAtlasWelcomeViews;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -609,13 +624,14 @@ begin
   mFrame := nil;
   try
     mSections := TAtlasWelcomeSectionList.Create;
-    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mViews := TAtlasWelcomeViews.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections, mViews);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mTile.WithNote := True;
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame := mViews.CreateView(cTileId, nil);
     mFrame.UpdateContent;
     Assert.AreEqual('ja', mTile.Titled);
     mFrame.ShowTitle := False;
