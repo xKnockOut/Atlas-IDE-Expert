@@ -44,8 +44,6 @@ type
     [Test]
     procedure ResolutionScaleIsLogarithmic;
     [Test]
-    procedure GroupingSettingsReadAndWrite;
-    [Test]
     procedure ParsesResolution;
     [Test]
     procedure CommandArgumentsWithResolution;
@@ -65,7 +63,8 @@ type
     /// <summary>Sortieren nach jeder Spalte; Gleichstand nach Name, bei gleichem Namen nach Nummer.</summary>
     [Test]
     procedure SortsByEveryColumn;
-    /// <summary>Ausreißer finden; ungültige Nummern ergeben '', den kleinsten Radius und die Farbe nach Nummer.</summary>
+    /// <summary>Ausreißer finden; ungültige Nummern ergeben '', den kleinsten Radius und die Farbe nach
+    /// Nummer.</summary>
     [Test]
     procedure OutliersAndInvalidNumbers;
   end;
@@ -116,7 +115,6 @@ uses
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Internals.Model,
-  Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Palette,
   Atlas.IDE.Analysis.Architecture.Internals.Commands,
   Atlas.IDE.Analysis.Architecture.Hosting.View,
@@ -675,35 +673,6 @@ begin
   Assert.AreEqual('1,0', TAtlasArchResolution.Text(1, mFormat));
   Assert.AreEqual('2,24', TAtlasArchResolution.Text(2.24, mFormat));
   Assert.AreEqual('0.5', TAtlasArchResolution.Text(0.5, TFormatSettings.Invariant));
-end;
-
-procedure TAtlasArchitectureModelTests.GroupingSettingsReadAndWrite;
-var
-  mResolution: Double;
-  mSlider: Boolean;
-  mText: string;
-begin
-  TAtlasArchitectureGroupingSettings.Read('', mResolution, mSlider);
-  Assert.AreEqual(Double(1), mResolution, 1E-9);
-  Assert.IsTrue(mSlider);
-  TAtlasArchitectureGroupingSettings.Read('{"architecture": {"grouping": {"resolution": 2.5, ' +
-    '"showResolutionSlider": false}}}', mResolution, mSlider);
-  Assert.AreEqual(Double(2.5), mResolution, 1E-9);
-  Assert.IsFalse(mSlider);
-  // Ungültiges wie die Vorgabe.
-  TAtlasArchitectureGroupingSettings.Read('{"architecture": {"grouping": {"resolution": "fein"}}}', mResolution,
-    mSlider);
-  Assert.AreEqual(Double(1), mResolution, 1E-9);
-  // Schreiben lässt den übrigen Text stehen und legt fehlende Objekte an.
-  mText := TAtlasArchitectureGroupingSettings.WithResolution('{' + sLineBreak + '  "language": "de"' + sLineBreak +
-    '}' + sLineBreak, 1.75);
-  Assert.Contains(mText, '"language": "de"');
-  TAtlasArchitectureGroupingSettings.Read(mText, mResolution, mSlider);
-  Assert.AreEqual(Double(1.75), mResolution, 1E-9);
-  mText := TAtlasArchitectureGroupingSettings.WithResolution(mText, 0.5);
-  TAtlasArchitectureGroupingSettings.Read(mText, mResolution, mSlider);
-  Assert.AreEqual(Double(0.5), mResolution, 1E-9);
-  Assert.IsTrue(mSlider);
 end;
 
 procedure TAtlasArchitectureModelTests.ParsesResolution;

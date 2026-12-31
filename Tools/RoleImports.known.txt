@@ -1,7 +1,5 @@
 # Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von
 # pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.
-Atlas.IDE.Analysis.Shell.Composition -> Atlas.IDE.Analysis.Architecture.Grouping
-Atlas.IDE.Analysis.Shell.EditorServices -> Atlas.IDE.Analysis.MetricsLens.Caption
 Atlas.IDE.Assistants.Shell.AiKeys -> Atlas.IDE.Assistants.Ai.Probe
 Atlas.IDE.Assistants.Shell.Composition -> Atlas.IDE.Assistants.Access.Activity
 Atlas.IDE.Assistants.Shell.Composition -> Atlas.IDE.Assistants.Access.Log
@@ -118,12 +116,6 @@ Atlas.IDE.BuildPipeline.Shell.Gate -> Atlas.IDE.BuildPipeline.Pipeline.Plan
 Atlas.IDE.BuildPipeline.Shell.GateOverride -> Atlas.IDE.BuildPipeline.Pipeline.GateOverride
 Atlas.IDE.BuildPipeline.Shell.ReleaseVersion -> Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion
 Atlas.IDE.BuildPipeline.Shell.SourceInfo -> Atlas.IDE.BuildPipeline.Pipeline.SourceInfo
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.LayoutLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.ModelLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.StateLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.ToolLogic
-Atlas.IDE.Designer.Shell.SettingsSection -> Atlas.IDE.Designer.Forms.DesktopSwitch
-Atlas.IDE.Designer.Shell.Surfaces -> Atlas.IDE.Designer.Forms.DuplicateRow
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Blocks
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Texts
 Atlas.IDE.Editor.Shell.Commands.ClientCommands -> Atlas.IDE.Editor.Refactoring.AnonymousMethodAction
@@ -194,17 +186,6 @@ Atlas.IDE.Rules.Shell.SettingsDialog -> Atlas.IDE.Rules.RuleEditor.Table
 Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Baseline.Maintenance
 Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Patterns.Runner
 Atlas.IDE.Rules.Shell.SettingsSection -> Atlas.IDE.Rules.Baseline.Texts
-Atlas.IDE.Search.Shell.BookmarkHits -> Atlas.IDE.Search.Find.BookmarkPlaces
-Atlas.IDE.Search.Shell.Meaning -> Atlas.IDE.Search.Meaning.Answer
-Atlas.IDE.Search.Shell.OutputSource -> Atlas.IDE.Search.OutputSource.Answer
-Atlas.IDE.Search.Shell.Query -> Atlas.IDE.Search.Query.Model
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.FormPlaces
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.KeptLists
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.Logic
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.RegexSnippets
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.ValueHits
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.VcsHistory
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.UnitSearch.Logic
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingCommit
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingResult
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingRun

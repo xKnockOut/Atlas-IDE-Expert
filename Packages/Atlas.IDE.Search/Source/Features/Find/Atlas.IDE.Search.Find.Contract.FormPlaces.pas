@@ -1,8 +1,9 @@
 ﻿/// <summary>Vertrag für Komponente und Eigenschaft zu einer Zeile einer Text-Formulardatei.</summary>
 /// <remarks>
-/// Vertrag zu Atlas.IDE.Search.Find.FormPlaces (#2291): Zu einer Zeile einer Text-Formulardatei (.dfm, .fmx) die
-/// Komponente und die Eigenschaft, in deren Block sie steht. Die Logik steht in Root; die Komposition reicht sie über
-/// TAtlasFindServices (Atlas.IDE.Search.Find.Hosting.Services) an das Hosting.</remarks>
+/// Vertrag zu Treffern in Formulardateien (#2291): Zu einer Zeile einer Text-Formulardatei (.dfm, .fmx) die
+/// Komponente und die Eigenschaft, in deren Block sie steht. Die Umsetzung steht in
+/// Atlas.IDE.Search.Find.Providers.FormPlaces; die Komposition reicht sie über TAtlasFindServices
+/// (Atlas.IDE.Search.Find.Hosting.Services) an das Hosting.</remarks>
 unit Atlas.IDE.Search.Find.Contract.FormPlaces;
 
 interface
