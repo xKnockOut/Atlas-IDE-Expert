@@ -431,6 +431,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.RunToColumn in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunToColumn.pas',
   Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.pas',
   Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow.pas',
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors.pas',
   Atlas.IDE.Debugger.Debug.Internals.BreakpointRules in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.pas',

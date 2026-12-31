@@ -90,7 +90,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Contract.NextStatement,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
@@ -102,7 +101,6 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.EventBreak,
-  Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Internals.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Debug.Internals.CallStack,
@@ -219,26 +217,9 @@ begin
 end;
 
 procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowInternals;
-const
-  cSource = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
-var
-  mText: IAtlasAnchorText;
-  mItem: TAtlasAnchoredBreakpoint;
-  mResult: TAtlasAnchorResult;
 begin
   UseDebugLogic;
-  Assert.AreEqual(TAtlasBreakpointAnchors.Key('Unit1.pas', 2), TAtlasDebugBreakpointAnchorsSlot.Get.Key('Unit1.pas',
-    2));
-  mText := TAtlasDebugBreakpointAnchorsSlot.Get.NewText(cSource);
-  try
-    mItem := mText.Capture('Unit1.pas', 2);
-    Assert.AreEqual(2, mItem.Line);
-    mResult := mText.Follow(mItem);
-    Assert.AreEqual(Ord(TAtlasBreakpointAnchors.Follow(cSource, mItem).Step), Ord(mResult.Step));
-    Assert.AreEqual(Ord(TAtlasAnchorStep.Keep), Ord(mResult.Step));
-  finally
-    mText := nil;
-  end;
+  Assert.IsFalse(TAtlasDebugBreakpointAnchorsSlot.Get.NewStore('fehlt').Dirty);
   Assert.AreEqual(TAtlasBreakpointSets.ValidName('Kunde'), TAtlasDebugBreakpointSetsSlot.Get.ValidName('Kunde'));
   Assert.AreEqual(TAtlasBreakpointSets.Folder('C:\P'), TAtlasDebugBreakpointSetsSlot.Get.Folder('C:\P'));
   Assert.AreEqual(-1, TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(nil, 'Kunde'));
