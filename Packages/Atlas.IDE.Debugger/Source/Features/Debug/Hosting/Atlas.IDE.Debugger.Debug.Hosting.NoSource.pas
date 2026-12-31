@@ -188,6 +188,8 @@ begin
       begin
         Inc(FRetries);
         FPace.Timer.Enabled := FRetries <= cStackRetries;
+        // Aufgegeben: „Zurück zum eigenen Code“ endet hier, sonst liefe das Programm nach einem späteren Halt weiter.
+        FReturning := FReturning and FPace.Timer.Enabled;
       end;
     TAtlasDebugStackRead.Ready:
       begin
