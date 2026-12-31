@@ -222,6 +222,7 @@
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Contracts.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Run.pas"/>
         <DCCReference Include="Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.ParallelWatch.pas"/>
         <DCCReference Include="Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.Unavailable.pas"/>

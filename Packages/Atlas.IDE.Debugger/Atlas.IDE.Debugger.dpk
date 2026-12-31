@@ -258,6 +258,7 @@ contains
   Atlas.IDE.Debugger.Debug.Composition.Values in 'Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas',
   Atlas.IDE.Debugger.Debug.Composition.Breakpoints in 'Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas',
   Atlas.IDE.Debugger.Debug.Composition.Stops in 'Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas',
+  Atlas.IDE.Debugger.Debug.Composition.Contracts in 'Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Contracts.pas',
   Atlas.IDE.Debugger.Debug.Composition.Run in 'Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Run.pas',
   Atlas.IDE.Debugger.Debug.Providers.ParallelWatch in 'Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.ParallelWatch.pas',
   Atlas.IDE.Debugger.Debug.Providers.Unavailable in 'Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.Unavailable.pas',

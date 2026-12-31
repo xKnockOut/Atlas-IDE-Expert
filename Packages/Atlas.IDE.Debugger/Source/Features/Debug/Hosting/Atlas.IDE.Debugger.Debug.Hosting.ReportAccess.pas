@@ -12,7 +12,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ReportAccess;
 
 type
-  /// <summary>Angaben der laufenden Debug-Sitzung für den Bericht.</summary>
+  /// <summary>Angaben der Debug-Sitzung aus der Open Tools API.</summary>
   TAtlasIdeDebugReportAccess = class(TInterfacedObject, IAtlasDebugReportAccess)
   public
     /// <inheritdoc/>

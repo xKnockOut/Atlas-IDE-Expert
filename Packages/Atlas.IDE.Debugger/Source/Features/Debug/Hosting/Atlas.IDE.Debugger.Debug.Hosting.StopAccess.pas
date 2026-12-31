@@ -14,7 +14,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
 
 type
-  /// <summary>Halt der laufenden Debug-Sitzung.</summary>
+  /// <summary>Halt der Debug-Sitzung aus der Open Tools API.</summary>
   TAtlasIdeDebugStopAccess = class(TInterfacedObject, IAtlasDebugStopAccess)
   private
     /// <summary>Zuletzt aufgenommener Halt wegen einer Exception (für Klasse und Meldung).</summary>

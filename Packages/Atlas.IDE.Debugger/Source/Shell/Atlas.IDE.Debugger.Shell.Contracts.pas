@@ -8,8 +8,7 @@
 /// (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
 /// (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
 /// werden beim Abmelden mit ihm gelöst (Regel 4).
-/// Die Klassen hinter den Verträgen liegen in den Adapters des Features und bekommen hier ihre IDE-Seite (Hosting)
-/// und ihre Logik (Providers).
+/// Die Adapter dahinter setzt Atlas.IDE.Debugger.Debug.Composition.Contracts zusammen.
 /// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
 /// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung, Auswertung im
 /// Thread und der Speicher des Programms für die Objektzählung.</remarks>
@@ -32,26 +31,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.Note,
-  Atlas.IDE.Debugger.Debug.Contract.ReportAccess,
-  Atlas.IDE.Debugger.Debug.Contract.StopAccess,
-  Atlas.IDE.Debugger.Debug.Contract.ValueAccess,
-  Atlas.IDE.Debugger.Debug.Providers.AssistantControl,
-  Atlas.IDE.Debugger.Debug.Providers.CallStack,
-  Atlas.IDE.Debugger.Debug.Providers.Note,
-  Atlas.IDE.Debugger.Debug.Adapters.AssistantControl,
-  Atlas.IDE.Debugger.Debug.Adapters.ReportSource,
-  Atlas.IDE.Debugger.Debug.Adapters.StopSource,
-  Atlas.IDE.Debugger.Debug.Adapters.ValueSource,
-  Atlas.IDE.Debugger.Debug.Adapters.ValueDetails,
-  Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView,
-  Atlas.IDE.Debugger.Debug.Hosting.AssistantSession,
-  Atlas.IDE.Debugger.Debug.Hosting.ReportAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.StopAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.ValueAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.KnownErrors,
+  Atlas.IDE.Debugger.Debug.Composition.Contracts,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter,
@@ -63,44 +43,17 @@ uses
   Atlas.IDE.Base.Foundation.DebugStop,
   Atlas.IDE.Base.Foundation.DebugValues;
 
-/// <summary>Die Exception-Leiste fragt für den gezeigten Halt erneut nach bekannten Fehlern.</summary>
-procedure KnownErrorsChanged;
-begin
-  TAtlasIdeDebugKnownErrors.Changed;
-end;
-
-/// <summary>Halt der Sitzung und Steuerung für KI-Assistenten; beide lesen denselben Halt.</summary>
-procedure ProvideStopContracts(const AScope: IAtlasModuleScope);
-var
-  mAccess: IAtlasDebugStopAccess;
-begin
-  mAccess := TAtlasIdeDebugStopAccess.Create;
-  AScope.Provide(IAtlasDebugStopSource, TAtlasDebugStopSourceAdapter.Create(mAccess,
-    TAtlasDebugCallStackLogic.Create as IAtlasDebugCallStackLogic) as IAtlasDebugStopSource);
-  AScope.Provide(IAtlasDebugControl, TAtlasDebugAssistantControlAdapter.Create(
-    TAtlasIdeDebugAssistantSession.Create as IAtlasDebugAssistantSession, mAccess,
-    TAtlasDebugAssistantControlLogic.Create as IAtlasDebugAssistantControlLogic) as IAtlasDebugControl);
-end;
-
-/// <summary>Werte im Hover und ihre Ergänzungen.</summary>
-procedure ProvideValueContracts(const AScope: IAtlasModuleScope);
-begin
-  AScope.Provide(IAtlasDebugValueSource, TAtlasDebugValueSourceAdapter.Create(
-    TAtlasIdeDebugValueAccess.Create as IAtlasDebugValueAccess) as IAtlasDebugValueSource);
-  AScope.Provide(IAtlasDebugValueDetails, TAtlasDebugValueDetailsAdapter.Create(
-    TAtlasIdeDebugHoverAccess.Create as IAtlasDebugHoverAccess,
-    TAtlasIdeDebugHoverAccess.Parts) as IAtlasDebugValueDetails);
-end;
-
 procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
+var
+  mContracts: TAtlasDebugContracts;
 begin
-  AScope.Provide(IAtlasDebugReportSource, TAtlasDebugReportSourceAdapter.Create(
-    TAtlasIdeDebugReportAccess.Create as IAtlasDebugReportAccess,
-    TAtlasDebugNoteLogic.Create as IAtlasDebugNoteLogic) as IAtlasDebugReportSource);
-  ProvideStopContracts(AScope);
-  ProvideValueContracts(AScope);
-  AScope.Provide(IAtlasKnownErrorsView,
-    TAtlasDebugKnownErrorsViewAdapter.Create(KnownErrorsChanged) as IAtlasKnownErrorsView);
+  mContracts := TAtlasDebugContracts.New;
+  AScope.Provide(IAtlasDebugReportSource, mContracts.Report);
+  AScope.Provide(IAtlasDebugStopSource, mContracts.Stop);
+  AScope.Provide(IAtlasDebugValueSource, mContracts.Values);
+  AScope.Provide(IAtlasDebugValueDetails, mContracts.Details);
+  AScope.Provide(IAtlasDebugControl, mContracts.Control);
+  AScope.Provide(IAtlasKnownErrorsView, mContracts.KnownErrors);
 end;
 
 /// <summary>Neue Auswertung im angehaltenen Thread.</summary>
