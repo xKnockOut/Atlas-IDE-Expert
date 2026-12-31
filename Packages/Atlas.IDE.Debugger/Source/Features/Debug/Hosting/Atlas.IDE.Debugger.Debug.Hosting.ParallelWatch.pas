@@ -458,11 +458,11 @@ begin
     Exit;
   end;
   FStore.Remove(TAtlasIdeDebugCurrentProject.FileName, mList[AIndex]);
-  // Die übrigen Werte bleiben; eine laufende Auswertung beginnt neu.
-  FTimer.Enabled := False;
+  // Die übrigen Werte bleiben; eine laufende Auswertung beginnt neu. Beim Lesen der Stapel läuft der Zeitgeber weiter.
   TAtlasDebugParallelWatchSlot.Get.DeleteColumn(FRows, AIndex);
   if FStep = TStep.Evaluate then
   begin
+    FTimer.Enabled := False;
     StartValues;
   end
   else
