@@ -1,7 +1,7 @@
 ﻿/// <summary>Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet (#3638).</summary>
 /// <remarks>Reicht ShowSignature und HideSignature an die eigentliche Ansicht weiter und meldet danach die Prüfpunkte
-/// signature.text (ganze Signatur) und signature.parameter (aktiver Parameter). Ohne VCL; die Kompositionswurzel setzt
-/// sie in TAtlasSignatureViews vor die Ansicht des Hints.</remarks>
+/// signature.text (ganze Signatur) und signature.parameter (aktiver Parameter). Ohne VCL; der Editorteil setzt
+/// sie vor die Ansicht des Hints.</remarks>
 unit Atlas.IDE.Editor.Signature.Hosting.ProbeView;
 
 interface
@@ -11,16 +11,24 @@ uses
   Atlas.IDE.Editor.Signature.Contract;
 
 type
+  /// <summary>Meldewege der Prüfpunkte an den Selbsttest; setzt die Kompositionswurzel, nil: nicht melden.</summary>
+  TAtlasSignatureProbes = record
+    /// <summary>Ganze Signatur (signature.text).</summary>
+    Text: TAtlasSelfTestPublish;
+    /// <summary>Aktiver Parameter (signature.parameter).</summary>
+    Parameter: TAtlasSelfTestPublish;
+  end;
+
+  /// <summary>Ansicht vor AInner, die Signatur und aktiven Parameter meldet.</summary>
   TAtlasSignatureProbeView = class(TInterfacedObject, IAtlasSignatureView)
   private
     FInner: IAtlasSignatureView;
-    FSignature: TAtlasSelfTestPublish;
-    FParameter: TAtlasSelfTestPublish;
+    FProbes: TAtlasSignatureProbes;
     /// <summary>ANew an AValue melden, wenn gesetzt.</summary>
     procedure Publish(const AValue: TAtlasSelfTestPublish; const ANew: TAtlasSelfTestValue);
   public
-    /// <summary>AInner zeigt den Hint; ASignature und AParameter melden die Prüfpunkte (nil: nicht melden).</summary>
-    constructor Create(const AInner: IAtlasSignatureView; const ASignature, AParameter: TAtlasSelfTestPublish);
+    /// <summary>AInner zeigt den Hint; AProbes melden die Prüfpunkte.</summary>
+    constructor Create(const AInner: IAtlasSignatureView; const AProbes: TAtlasSignatureProbes);
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
@@ -39,19 +47,17 @@ end;
 
 { TAtlasSignatureProbeView }
 
-constructor TAtlasSignatureProbeView.Create(const AInner: IAtlasSignatureView; const ASignature, AParameter:
-  TAtlasSelfTestPublish);
+constructor TAtlasSignatureProbeView.Create(const AInner: IAtlasSignatureView;
+  const AProbes: TAtlasSignatureProbes);
 begin
   inherited Create;
   FInner := AInner;
-  FSignature := ASignature;
-  FParameter := AParameter;
+  FProbes := AProbes;
 end;
 
 destructor TAtlasSignatureProbeView.Destroy;
 begin
-  FSignature := nil;
-  FParameter := nil;
+  FProbes := Default(TAtlasSignatureProbes);
   FInner := nil;
   inherited Destroy;
 end;
@@ -80,15 +86,15 @@ begin
       mParameter := AHelp.Signatures[ASignature].Parameters[AParameter].Text(mLabel);
     end;
   end;
-  Publish(FSignature, Ready(mLabel));
-  Publish(FParameter, Ready(mParameter));
+  Publish(FProbes.Text, Ready(mLabel));
+  Publish(FProbes.Parameter, Ready(mParameter));
 end;
 
 procedure TAtlasSignatureProbeView.HideSignature;
 begin
   FInner.HideSignature;
-  Publish(FSignature, Default(TAtlasSelfTestValue));
-  Publish(FParameter, Default(TAtlasSelfTestValue));
+  Publish(FProbes.Text, Default(TAtlasSelfTestValue));
+  Publish(FProbes.Parameter, Default(TAtlasSelfTestValue));
 end;
 
 end.

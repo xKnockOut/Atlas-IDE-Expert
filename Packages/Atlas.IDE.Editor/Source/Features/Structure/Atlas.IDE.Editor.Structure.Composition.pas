@@ -19,16 +19,14 @@ type
     FPairs: TAtlasEditorPairs;
   public
     /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren); AElements kennt die
-    /// ausgeblendeten Elemente.</summary>
-    class procedure Install(const AElements: IAtlasEditorElements); static;
+    /// ausgeblendeten Elemente, ADefinitionJump springt bei Strg+Klick auf einen Bezeichner im Kopf.</summary>
+    class procedure Install(const AElements: IAtlasEditorElements; const ADefinitionJump: TAtlasStickyJump); static;
     /// <summary>Meldet den mitlaufenden Kopf ab.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.stickyScroll* neu lesen.</summary>
     class procedure ApplySettings; static;
     /// <summary>Thema der IDE geändert: Kopf neu einfärben.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Sprung für Strg+Klick auf einen Bezeichner im Kopf; nil meldet ab.</summary>
-    class procedure SetDefinitionJump(const AJump: TAtlasStickyJump); static;
     /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls).</summary>
     class function HeaderSource: TAtlasStickyHeaderSource; static;
     /// <summary>Paarfarben und Blocklinien im Editor (#514); AElements: gezeichnete Elemente, AProblems: Befunde.
@@ -52,12 +50,13 @@ uses
 
 { TAtlasStructureComposition }
 
-class procedure TAtlasStructureComposition.Install(const AElements: IAtlasEditorElements);
+class procedure TAtlasStructureComposition.Install(const AElements: IAtlasEditorElements;
+  const ADefinitionJump: TAtlasStickyJump);
 var
   mPlan: IAtlasStickyPlan;
 begin
   mPlan := TAtlasStickyPlanProvider.Create;
-  TAtlasIdeStickyScroll.Install(mPlan, AElements);
+  TAtlasIdeStickyScroll.Install(mPlan, AElements, ADefinitionJump);
 end;
 
 class procedure TAtlasStructureComposition.Uninstall;
@@ -73,11 +72,6 @@ end;
 class procedure TAtlasStructureComposition.ThemeChanged;
 begin
   TAtlasIdeStickyScroll.ThemeChanged;
-end;
-
-class procedure TAtlasStructureComposition.SetDefinitionJump(const AJump: TAtlasStickyJump);
-begin
-  TAtlasIdeStickyScroll.SetDefinitionJump(AJump);
 end;
 
 class function TAtlasStructureComposition.HeaderSource: TAtlasStickyHeaderSource;

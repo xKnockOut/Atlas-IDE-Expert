@@ -2,13 +2,15 @@
 /// <remarks>
 /// Der Ablauf der offenen Liste (TAtlasCompletionController) als IAtlasCompletionController für Editor und
 /// Eingabefelder. Hält den Controller und gibt ihn mit der letzten Referenz frei; Lerngewichtung (#418) und Favoriten
-/// (#458) schaltet er über die Ablagen der IDE (TAtlasIdeHistory, TAtlasIdeFavorites). Nur im Hauptthread.</remarks>
+/// (#458) schaltet er über die Ablagen, die der Konstruktor bekommt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Completion.Providers.Controller;
 
 interface
 
 uses
   Atlas.Plugin.Completion.Contract,
+  Atlas.Plugin.Completion.History,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Internals.Controller;
 
@@ -16,9 +18,13 @@ type
   TAtlasCompletionControllerProvider = class(TInterfacedObject, IAtlasCompletionController)
   private
     FController: TAtlasCompletionController;
+    FHistory: IAtlasIdeHistory;
+    FFavorites: IAtlasIdeFavorites;
   public
-    /// <summary>Liste über AProvider, gezeigt in AView.</summary>
-    constructor Create(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView);
+    /// <summary>Liste über AProvider, gezeigt in AView; AHistory und AFavorites sind die Ablagen für Gewichtung und
+    /// Favoriten, nil = die Liste kennt sie nicht.</summary>
+    constructor Create(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView;
+      const AHistory: IAtlasIdeHistory; const AFavorites: IAtlasIdeFavorites);
     destructor Destroy; override;
     /// <inheritdoc/>
     function GetActive: Boolean;
@@ -82,16 +88,14 @@ type
 
 implementation
 
-uses
-  Atlas.Plugin.Completion.History,
-  Atlas.Plugin.Completion.SavedFavorites;
-
 { TAtlasCompletionControllerProvider }
 
 constructor TAtlasCompletionControllerProvider.Create(const AProvider: IAtlasCompletionProvider;
-  const AView: IAtlasCompletionView);
+  const AView: IAtlasCompletionView; const AHistory: IAtlasIdeHistory; const AFavorites: IAtlasIdeFavorites);
 begin
   inherited Create;
+  FHistory := AHistory;
+  FFavorites := AFavorites;
   FController := TAtlasCompletionController.Create(AProvider, AView);
 end;
 
@@ -144,16 +148,16 @@ begin
   FController.ChipsEnabled := AValue.ChipsEnabled;
   FController.ListMode := AValue.ListMode;
   FController.ListScope := AValue.ListScope;
-  // Lernende Gewichtung (#418) und Favoriten (#458) aus den Ablagen der IDE.
+  // Lernende Gewichtung (#418) und Favoriten (#458) aus ihren Ablagen.
   FController.Usage := nil;
-  if AValue.Learning then
+  if AValue.Learning and (FHistory <> nil) then
   begin
-    FController.Usage := TAtlasIdeHistory.Instance;
+    FController.Usage := FHistory.Usage;
   end;
   FController.Favorites := nil;
-  if AValue.Favorites then
+  if AValue.Favorites and (FFavorites <> nil) then
   begin
-    FController.Favorites := TAtlasIdeFavorites.Instance;
+    FController.Favorites := FFavorites.Favorites;
   end;
 end;
 

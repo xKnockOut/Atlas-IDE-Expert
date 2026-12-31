@@ -46,7 +46,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
   Atlas.IDE.Editor.Refactoring.TestSupport;
@@ -81,8 +80,7 @@ begin
           FTimerLog := FTimerLog + AText;
         end);
     end;
-  TAtlasRefactoringHost.Use(mServices);
-  FPlacement := TAtlasMethodPlacementProvider.Create(
+  FPlacement := TAtlasMethodPlacementProvider.Create(mServices,
     function: TLspSession
     begin
       Result := nil;
@@ -100,7 +98,6 @@ end;
 procedure TAtlasMethodPlacementProviderTests.TearDown;
 begin
   FPlacement := nil;
-  TAtlasRefactoringHost.Use(Default(TAtlasRefactoringServices));
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   FMessages := nil;

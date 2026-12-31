@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Editor.Refactoring.Contract.Extraction,
@@ -20,6 +21,17 @@ uses
 type
   /// <summary>Titel des Dialogs (und der Vorschau) zum Modell AModel.</summary>
   TAtlasClassExtractionTitle = reference to function(const AModel: IAtlasClassExtractionModel): string;
+
+  /// <summary>Vorgaben für den Dialog „Mitglieder herauslösen“.</summary>
+  TAtlasClassExtractionDialog = record
+    /// <summary>Titel, sobald die Kandidaten bekannt sind.</summary>
+    Title: TAtlasClassExtractionTitle;
+    /// <summary>Genau diese Mitglieder anhaken (nil: Auswahl des Servers).</summary>
+    Preselect: TArray<string>;
+    /// <summary>Dialog mit dem Titel ATitle und der Vorauswahl APreselect.</summary>
+    class function Create(const ATitle: TAtlasClassExtractionTitle;
+      const APreselect: TArray<string>): TAtlasClassExtractionDialog; static;
+  end;
 
   /// <summary>Was nach dem Dialog für die Anwendung gebraucht wird.</summary>
   TAtlasClassExtractionChoice = record
@@ -60,13 +72,14 @@ type
     /// <summary>APrepare liefert die Kandidaten (Arguments: Argumente der Code-Aktion); der Dialog trägt den Titel
     /// ATitle und hakt mit APreselect genau diese Mitglieder an (nil: Auswahl des Servers). False, wenn der Server
     /// scheitert (Meldung APrepare.Failed über AMessage) oder der Benutzer abbricht.</summary>
-    class function Choose(ASession: TLspSession; const APrepare: TAtlasServerEditCommand;
-      const ATitle: TAtlasClassExtractionTitle; const APreselect: TArray<string>; const AMessage: TProc<string>;
-      out AChoice: TAtlasClassExtractionChoice): Boolean; static;
+    class function Choose(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const APrepare: TAtlasServerEditCommand; const ADialog: TAtlasClassExtractionDialog;
+      const AMessage: TProc<string>; out AChoice: TAtlasClassExtractionChoice): Boolean; static;
     /// <summary>Holt zur Auswahl AChoice das WorkspaceEdit des Schritts AStep, zeigt die Vorschau mit den Hinweisen
     /// des Servers, übernimmt nach Bestätigung, meldet das Ergebnis über AMessage und springt zum Ziel.</summary>
-    class procedure Complete(ASession: TLspSession; const AStep: TAtlasClassExtractionStep;
-      const AChoice: TAtlasClassExtractionChoice; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+    class procedure Complete(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AStep: TAtlasClassExtractionStep; const AChoice: TAtlasClassExtractionChoice; APolicy: TAtlasUnopenedPolicy;
+      const AMessage: TProc<string>);
       static;
   end;
 
@@ -78,20 +91,19 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.Text.Json;
 
 /// <summary>Modell aus der Antwort auf APrepare (gezählte Referenz: gleich einem Interface zuweisen); False mit
 /// Meldung, wenn der Server scheitert.</summary>
-function FetchModel(ASession: TLspSession; const APrepare: TAtlasServerEditCommand; const AMessage: TProc<string>;
+function FetchModel(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const APrepare: TAtlasServerEditCommand; const AMessage: TProc<string>;
   out AModel: TAtlasClassExtractionModel): Boolean;
 var
   mAnswer: TJSONValue;
 begin
   Result := False;
   AModel := nil;
-  TAtlasIdeServerEdit.SyncOpenBuffers;
+  TAtlasIdeServerEdit.SyncOpenBuffers(AServices);
   try
     mAnswer := ASession.RunCommand(APrepare.Command, APrepare.Arguments, APrepare.TimeoutMs);
     try
@@ -123,34 +135,44 @@ begin
   end;
 end;
 
+{ TAtlasClassExtractionDialog }
+
+class function TAtlasClassExtractionDialog.Create(const ATitle: TAtlasClassExtractionTitle;
+  const APreselect: TArray<string>): TAtlasClassExtractionDialog;
+begin
+  Result.Title := ATitle;
+  Result.Preselect := APreselect;
+end;
+
 { TAtlasIdeClassExtraction }
 
-class function TAtlasIdeClassExtraction.Choose(ASession: TLspSession; const APrepare: TAtlasServerEditCommand;
-  const ATitle: TAtlasClassExtractionTitle; const APreselect: TArray<string>; const AMessage: TProc<string>;
-  out AChoice: TAtlasClassExtractionChoice): Boolean;
+class function TAtlasIdeClassExtraction.Choose(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const APrepare: TAtlasServerEditCommand; const ADialog: TAtlasClassExtractionDialog;
+  const AMessage: TProc<string>; out AChoice: TAtlasClassExtractionChoice): Boolean;
 var
   mObject: TAtlasClassExtractionModel;
   mModel: IAtlasClassExtractionModel;
   mDialogs: IAtlasRefactoringDialogs;
 begin
   AChoice := Default(TAtlasClassExtractionChoice);
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
-  Result := (mDialogs <> nil) and FetchModel(ASession, APrepare, AMessage, mObject);
+  mDialogs := AServices.Dialogs;
+  Result := (mDialogs <> nil) and FetchModel(AServices, ASession, APrepare, AMessage, mObject);
   if not Result then
   begin
     Exit;
   end;
   mModel := mObject;
-  mObject.Preselect(APreselect);
-  AChoice.Title := ATitle(mModel);
+  mObject.Preselect(ADialog.Preselect);
+  AChoice.Title := ADialog.Title(mModel);
   AChoice.SourceClass := mModel.Source.SourceClass;
   Result := mDialogs.ExtractMembers(mModel, AChoice.Title) and
     TAtlasServerEdits.Appended(APrepare.Arguments, mObject.RequestJson, AChoice.ApplyArguments);
   AChoice.Name := Trim(mModel.Name);
 end;
 
-class procedure TAtlasIdeClassExtraction.Complete(ASession: TLspSession; const AStep: TAtlasClassExtractionStep;
-  const AChoice: TAtlasClassExtractionChoice; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeClassExtraction.Complete(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AStep: TAtlasClassExtractionStep; const AChoice: TAtlasClassExtractionChoice; APolicy: TAtlasUnopenedPolicy;
+  const AMessage: TProc<string>);
 var
   mStep: TAtlasClassExtractionStep;
   mReply: TAtlasServerEditReply;
@@ -162,8 +184,8 @@ begin
   mTargetFile := '';
   mTargetLine := 0;
   mCount := 0;
-  if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(mStep.Command, AChoice.ApplyArguments,
-    mStep.TimeoutMs, mStep.Failed),
+  if not TAtlasIdeServerEdit.Fetch(AServices, ASession, TAtlasServerEditCommand.Create(mStep.Command,
+    AChoice.ApplyArguments, mStep.TimeoutMs, mStep.Failed),
     procedure(const AReply: TJSONObject)
     begin
       mTargetFile := TJsonRead.Text(AReply, 'file');
@@ -192,12 +214,12 @@ begin
   mHint := StepText(mStep, mStep.PreviewHint, AChoice.Name, mCount, mReply.Edit.EditCount,
     Length(mReply.Edit.Files)) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.ExtractIntfWarning);
   mApply := TAtlasRefactoringStrings.Text(mStep.Apply);
-  if TAtlasIdeServerEdit.Confirm(AChoice.Title, mHint, mApply, mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
+  if TAtlasIdeServerEdit.Confirm(AServices, AChoice.Title, mHint, mApply, mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(AServices, mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
   begin
     AMessage(StepText(mStep, mStep.Done, AChoice.Name, mCount, mOutcome.Edits, mOutcome.Files));
     TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
-    TAtlasIdeServerEdit.GoToTarget(mTargetFile, mTargetLine);
+    TAtlasIdeServerEdit.GoToTarget(AServices, mTargetFile, mTargetLine);
   end;
 end;
 

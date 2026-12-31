@@ -64,6 +64,7 @@ type
     FMaxHeight: Integer;
     // Je Details einmal: Doku und eingefärbte Deklaration; Umbruch nur bei anderer Breite oder Schrift.
     FDocData: TAtlasDoc;
+    FIssueUrl: TAtlasDocIssueUrl;
     FDecl: TAtlasStyledText;
     FDeclLines: TArray<TPoint>;
     FDeclKey: string;
@@ -92,6 +93,8 @@ type
     property DocTop: Integer read FDocTop;
     /// <summary>Höchste Höhe des Panels; darüber scrollt die Doku (0 = unbegrenzt).</summary>
     property MaxHeight: Integer read FMaxHeight write FMaxHeight;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123); nil: sie bleiben Text.</summary>
+    property IssueUrl: TAtlasDocIssueUrl read FIssueUrl write FIssueUrl;
     /// <summary>Zeichnet (ADraw) bzw. misst den Inhalt in ABounds auf ASurface; liefert die benötigte Höhe.
     /// </summary>
     function Render(const ASurface: TAtlasDetailSurface; const ABounds: TRect; ADraw: Boolean): Integer;
@@ -659,6 +662,7 @@ end;
 procedure TDetailRender.BuildDoc;
 var
   mExpanded: Boolean;
+  mContent: TAtlasDocContent;
 begin
   // Neue Details: Zustand nach Einstellung; nur andere Breite: Zustand bleibt.
   if View.FDocWidth = 0 then
@@ -669,8 +673,10 @@ begin
   begin
     mExpanded := View.FDoc.Expanded;
   end;
-  View.FDoc.Build(Canvas, TAtlasDocContent.OfDeclaration(View.FDocData, View.FDetails.Declaration, mExpanded),
-    Right - Left, TAtlasDocFonts.Create(Font, UIFont, PPI), TAtlasDocLabelTexts.Current);
+  mContent := TAtlasDocContent.OfDeclaration(View.FDocData, View.FDetails.Declaration, mExpanded);
+  mContent.IssueUrl := View.FIssueUrl;
+  View.FDoc.Build(Canvas, mContent, Right - Left, TAtlasDocFonts.Create(Font, UIFont, PPI),
+    TAtlasDocLabelTexts.Current);
   View.FDocWidth := Right - Left;
 end;
 

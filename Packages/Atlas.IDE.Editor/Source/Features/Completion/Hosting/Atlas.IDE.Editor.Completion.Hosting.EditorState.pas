@@ -25,8 +25,12 @@ uses
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Foundation.EditorPreview,
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Editor.Completion.Hosting.Placeholders,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
+  Atlas.Plugin.Completion.History,
+  Atlas.Plugin.Completion.SavedFavorites,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.ToolsApi.Keys.Hook;
 
 type
@@ -45,12 +49,19 @@ type
     /// <summary>Code-Vorlagen in der Liste und kontextabhängige Vorlagen des Servers ein/aus.</summary>
     SetSnippetsEnabled: TProc<Boolean>;
     SetSnippetList: TProc<TAtlasSnippetList>;
+    /// <summary>Verlauf der lernenden Gewichtung (#418) und angeheftete Favoriten (#458) mit ihren Dateien.</summary>
+    History: IAtlasIdeHistory;
+    Favorites: IAtlasIdeFavorites;
     /// <summary>Teile der Vervollständigung: Sammlung der Quellen, Ablauf der Liste, Platzhalter-Modus.</summary>
     NewProviders: TAtlasCompletionProvidersFactory;
     NewController: TAtlasCompletionControllerFactory;
     NewPlaceholderSession: TAtlasPlaceholderSessionFactory;
     /// <summary>Vorschau des gewählten Eintrags im Editor (#434); nil ohne Vorschau.</summary>
     Preview: IAtlasEditorPreview;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123).</summary>
+    IssueUrl: TAtlasDocIssueUrl;
+    /// <summary>Meldeweg des Prüfpunkts completion.items an den Selbsttest (#3638); nil: nicht melden.</summary>
+    Publish: TAtlasSelfTestPublish;
   end;
 
   TAtlasCompletionSourcesFactory = reference to function(const ASession: TAtlasSessionFunc;
@@ -207,7 +218,8 @@ uses
   Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Editor.Completion.Hosting.Settings;
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
+  Atlas.IDE.Editor.Completion.Hosting.PopupView;
 
 const
   /// <summary>Takt, in dem die offene Liste Cursor, Details und Vorschau prüft.</summary>
@@ -273,7 +285,8 @@ begin
   FProviders.Add(FSources.Snippets);
   FPlaceholders := TAtlasEditorPlaceholders.Create(FSources.NewPlaceholderSession);
   FPopup := TAtlasCompletionPopup.Create(nil);
-  FController := FSources.NewController(FProviders, TAtlasCompletionViews.ViewOf(FPopup));
+  FPopup.DetailView.IssueUrl := FSources.IssueUrl;
+  FController := FSources.NewController(FProviders, TAtlasCompletionPopupView.Create(FPopup, FSources.Publish));
   WirePopup;
   FPreview := FSources.Preview;
   FTimer := TTimer.Create(nil);

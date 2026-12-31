@@ -236,34 +236,22 @@ begin
   ABuilder.AddWords(ARun.Text, mFace, TAtlasDocColor.Accent, True, ABuilder.AddLink(mLink));
 end;
 
-/// <summary>Link; Issue ohne Tracker (#1123) bleibt Text.</summary>
-procedure FlowLink(ABuilder: TLayoutBuilder; const ARun: TAtlasDocRun; ABaseColor: TAtlasDocColor);
+/// <summary>Link; Issue-Links (#1123) hat der Satz vorher aufgelöst.</summary>
+procedure FlowLink(ABuilder: TLayoutBuilder; const ARun: TAtlasDocRun);
 var
   mLink: TAtlasDocLink;
-  mFace: TAtlasDocFace;
-  mIsIssue: Boolean;
   mLinkIndex: Integer;
 begin
-  mFace := TAtlasDocFace.Create(TAtlasDocFont.UI, ARun.Bold, ARun.Italic);
-  mIsIssue := ARun.Target.StartsWith(TAtlasDocIssueLinks.cPrefix, True);
-  if mIsIssue and (TAtlasDocIssueLinks.Url(ARun.Target) = '') then
-  begin
-    ABuilder.AddWords(ARun.Text, mFace, ABaseColor);
-    Exit;
-  end;
   mLinkIndex := -1;
   if ARun.Target <> '' then
   begin
     mLink := Default(TAtlasDocLink);
     mLink.Kind := TAtlasDocLinkKind.Url;
     mLink.Url := ARun.Target;
-    if mIsIssue then
-    begin
-      mLink.Url := TAtlasDocIssueLinks.Url(ARun.Target);
-    end;
     mLinkIndex := ABuilder.AddLink(mLink);
   end;
-  ABuilder.AddWords(ARun.Text, mFace, TAtlasDocColor.Accent, mLinkIndex >= 0, mLinkIndex);
+  ABuilder.AddWords(ARun.Text, TAtlasDocFace.Create(TAtlasDocFont.UI, ARun.Bold, ARun.Italic), TAtlasDocColor.Accent,
+    mLinkIndex >= 0, mLinkIndex);
 end;
 
 { TLayoutBuilder }
@@ -811,7 +799,7 @@ begin
       TAtlasDocRunKind.Ref:
         FlowRef(Self, mRun);
       TAtlasDocRunKind.Link:
-        FlowLink(Self, mRun, ABaseColor);
+        FlowLink(Self, mRun);
       TAtlasDocRunKind.LineBreak:
         begin
           // Innerhalb eines Listenpunkts bleibt der hängende Einzug.

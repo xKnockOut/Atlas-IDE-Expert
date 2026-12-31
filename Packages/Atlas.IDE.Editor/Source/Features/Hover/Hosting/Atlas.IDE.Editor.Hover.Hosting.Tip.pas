@@ -36,7 +36,7 @@
 /// Satz: Positionen, Klickflächen und Bausteine rechnet
 /// Atlas.IDE.Editor.Hover.Hosting.Layout ohne VCL einmal je Inhalt, Breite und Doku-Höhe;
 /// Paint zeichnet nur die Bausteine und färbt den Hot-Zustand. Gemessen wird über
-/// Atlas.IDE.Editor.Hover.Hosting.TipMeasure (TAtlasHoverMeasures.Factory, eingesetzt von der Kompositionswurzel).
+/// Atlas.IDE.Editor.Hover.Hosting.TipMeasure.
 /// </remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.Tip;
 
@@ -82,23 +82,6 @@ type
     SignatureParams: Boolean;
     /// <summary>Link „Beispiel zeigen“ unter Regelbefunden (hover.ruleExamples, #145).</summary>
     RuleExamples: Boolean;
-  end;
-
-  /// <summary>Messung für TAtlasHoverLayout in ACanvas: Editorschrift AFont, UI-Schrift AUIFont, eingefärbte
-  /// Deklaration ADeclaration. Gilt für einen Satz.</summary>
-  TAtlasHoverMeasureFactory = reference to function(ACanvas: TCanvas; AFont, AUIFont: TFont;
-    const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure;
-
-  /// <summary>Fabrik der Messung (Atlas.IDE.Editor.Hover.Hosting.TipMeasure); setzt die Kompositionswurzel.</summary>
-  TAtlasHoverMeasures = class
-  private class var
-    FFactory: TAtlasHoverMeasureFactory;
-  public
-    /// <summary>Messung über ACanvas; löst EInvalidOpException aus, solange keine Fabrik eingesetzt ist.</summary>
-    class function Measure(ACanvas: TCanvas; AFont, AUIFont: TFont;
-      const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure; static;
-    /// <summary>Fabrik der Messung; setzt die Kompositionswurzel.</summary>
-    class property Factory: TAtlasHoverMeasureFactory read FFactory write FFactory;
   end;
 
   /// <summary>Inhalt des Tooltips: Satz, Doku und Zeichnen.</summary>
@@ -276,36 +259,26 @@ type
     property OnDebugRow: TAtlasHoverDebugRowEvent read FEvents.DebugRow write FEvents.DebugRow;
   end;
 
-/// <summary>Wählt die Schrift AFace in ACanvas; Kleinere Schrift für Beschriftungen (UI) bzw. Abschnittstitel
-/// (Editorschrift).</summary>
-procedure ApplyHoverFace(ACanvas: TCanvas; AFont, AUIFont: TFont; const AFace: TAtlasHoverFace;
-  ABadgeHeight: Integer);
-
 implementation
 
 uses
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Documentation.Typeset,
   Atlas.IDE.Editor.Hover.Hosting.Texts,
+  Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Popup.Accessibility,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
 
 const
-  /// <summary>Programmierfehler: Die Komposition hat TAtlasHoverMeasures.Factory nicht gesetzt.</summary>
-  cNoMeasure = 'Atlas: Messung des Tooltips nicht eingesetzt.'; // german-ok Programmierfehler
   /// <summary>So viele Zeilen des aufgeklappten Debug-Werts (#895) ohne Scrollen.</summary>
   cDebugRows = 12;
   /// <summary>Zeilen je Rasterstufe des Mausrads in den Rollbereichen.</summary>
   cWheelRows = 3;
-  /// <summary>Kleine Schriften: Anteil an der UI- bzw. Editorschrift.</summary>
-  cSmallUiShare = 0.88;
-  cSmallMonoShare = 0.8;
   /// <summary>Logische Bildpunkte bei 96 dpi. Breite: Einzug von Debug-Wert und Problemen, Ränder zusammen,
   /// kleinste Breite; Rand links und rechts der Doku; Trefferzone neben der Doku links und rechts.</summary>
   cItemIndent = 9;
@@ -321,54 +294,6 @@ const
   cScreenMargin = 8;
   cBottomMargin = 4;
   cMinUpdateHeight = 80;
-
-procedure ApplyHoverFace(ACanvas: TCanvas; AFont, AUIFont: TFont; const AFace: TAtlasHoverFace;
-  ABadgeHeight: Integer);
-begin
-  case AFace.Font of
-    TAtlasHoverFont.Mono:
-      ACanvas.Font := AFont;
-    TAtlasHoverFont.SmallUi:
-      begin
-        ACanvas.Font := AUIFont;
-        ACanvas.Font.Height := Round(AUIFont.Height * cSmallUiShare);
-      end;
-    TAtlasHoverFont.SmallMono:
-      begin
-        ACanvas.Font := AFont;
-        ACanvas.Font.Height := Round(AFont.Height * cSmallMonoShare);
-      end;
-    TAtlasHoverFont.Badge:
-      begin
-        // Größe aus der Höhe des Kästchens: nur für Kästchen fester Größe (Kopfzeile), nicht zum Messen.
-        ACanvas.Font := AFont;
-        ACanvas.Font.Height := -Round(ABadgeHeight * cAtlasBadgeFontShare);
-      end;
-  else
-    ACanvas.Font := AUIFont;
-  end;
-  ACanvas.Font.Style := [];
-  if AFace.Bold then
-  begin
-    ACanvas.Font.Style := [fsBold];
-  end;
-  if AFace.Underline then
-  begin
-    ACanvas.Font.Style := ACanvas.Font.Style + [fsUnderline];
-  end;
-end;
-
-{ TAtlasHoverMeasures }
-
-class function TAtlasHoverMeasures.Measure(ACanvas: TCanvas; AFont, AUIFont: TFont;
-  const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure;
-begin
-  if not Assigned(FFactory) then
-  begin
-    raise EInvalidOpException.Create(cNoMeasure);
-  end;
-  Result := FFactory(ACanvas, AFont, AUIFont, ADeclaration);
-end;
 
 { TAtlasHoverTipView }
 
@@ -489,6 +414,7 @@ begin
   mContent := TAtlasDocContent.OfDeclaration(mDoc, FView.Data.Declaration,
     TAtlasDocExpandState.Initial(FView.Display.Expand, TAtlasDocSurface.Tooltip));
   mContent.OpenSignature := FOptions.SignatureParams;
+  mContent.IssueUrl := FView.IssueUrl;
   // Ohne Doku nur mit offener Signatur (#1919): Parameter und Rückgabe aus der Deklaration.
   if mDoc.IsEmpty and not mContent.SignatureShown then
   begin
@@ -553,7 +479,7 @@ begin
   mInput.Members := FMembers;
   mInput.DebugRows := FDebugRows;
   mInput.DebugSelectedRow := FDebugSelectedRow;
-  FLayout := TAtlasHoverLayout.Build(mInput, TAtlasHoverMeasures.Measure(Canvas, Font, UIFont, FDeclaration));
+  FLayout := TAtlasHoverLayout.Build(mInput, TAtlasHoverTipMeasure.Create(Canvas, Font, UIFont, FDeclaration));
   // Nach Umschalten oder Kürzen kann der Versatz zu groß sein; der Satz hat ihn begrenzt.
   FMembers.Scroll := FLayout.Members.Scroll;
   FDebugRows.Scroll := FLayout.DebugRows.Scroll;

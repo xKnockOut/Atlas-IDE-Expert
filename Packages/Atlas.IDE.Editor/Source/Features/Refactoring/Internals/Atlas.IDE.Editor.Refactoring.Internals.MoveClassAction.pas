@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -21,8 +22,8 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name]); ASession: laufende Sitzung oder
     /// nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -43,8 +44,8 @@ const
 
 { TAtlasIdeMoveClass }
 
-class procedure TAtlasIdeMoveClass.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeMoveClass.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mName, mApplyArguments, mHint, mNewFile: string;
   mReply: TAtlasServerEditReply;
@@ -56,15 +57,15 @@ begin
     Exit;
   end;
   // Name abfragen und das dritte Argument ersetzen.
-  if not TAtlasIdeServerEdit.AskName(AArgumentsJson, TAtlasRefactoringTextId.MoveClassTitle,
+  if not TAtlasIdeServerEdit.AskName(AServices, AArgumentsJson, TAtlasRefactoringTextId.MoveClassTitle,
     TAtlasRefactoringTextId.MoveClassPrompt, mName,
     mApplyArguments) then
   begin
     Exit;
   end;
   mNewFile := '';
-  if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments, cTimeoutMs,
-    TAtlasRefactoringTextId.MoveClassFailed),
+  if not TAtlasIdeServerEdit.Fetch(AServices, ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments,
+    cTimeoutMs, TAtlasRefactoringTextId.MoveClassFailed),
     procedure(const AReply: TJSONObject)
     begin
       mNewFile := TJsonRead.Text(AReply, 'file');
@@ -83,9 +84,9 @@ begin
   end;
   mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveClassPreviewHint, [mName, mReply.Edit.EditCount,
     Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.MoveClassWarning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassTitle), mHint,
-    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassApply), mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+  if TAtlasIdeServerEdit.Confirm(AServices, TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassTitle),
+    mHint, TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassApply), mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(AServices, mReply.Edit, APolicy,
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassTitle),
       AMessage,
     mOutcome) then
@@ -93,7 +94,7 @@ begin
     AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveClassDone, [mName, mOutcome.Edits,
       mOutcome.Files]));
     TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.MoveClassWarning, AMessage);
-    TAtlasIdeServerEdit.GoToTarget(mNewFile, 0);
+    TAtlasIdeServerEdit.GoToTarget(AServices, mNewFile, 0);
   end;
 end;
 

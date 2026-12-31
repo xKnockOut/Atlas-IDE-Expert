@@ -31,6 +31,8 @@ type
     Expanded: Boolean;
     /// <summary>Parameter und Rückgabe der Signatur immer offen, auch ohne XMLDoc (#1919).</summary>
     OpenSignature: Boolean;
+    /// <summary>Tracker für Issue-Links der Begründungen (#1123); nil: sie bleiben Text.</summary>
+    IssueUrl: TAtlasDocIssueUrl;
     /// <summary>Inhalt aus Doku ADoc, Signatur ASignature und aufgeklappt nach AExpanded.</summary>
     class function Create(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature;
       AExpanded: Boolean): TAtlasDocContent; static;
@@ -812,12 +814,40 @@ begin
     ALabels);
 end;
 
+/// <summary>Doku ADoc mit den Adressen der Issue-Links (#1123) aus AIssueUrl; ohne Adresse werden sie Text.</summary>
+function WithIssueUrls(const ADoc: TAtlasDoc; const AIssueUrl: TAtlasDocIssueUrl): TAtlasDoc;
+var
+  mSection, mIndex: Integer;
+  mRuns: TAtlasDocRuns;
+begin
+  Result := ADoc;
+  // Eigene Arrays: Der Aufrufer behält seine Doku.
+  Result.Sections := Copy(ADoc.Sections);
+  for mSection := 0 to High(Result.Sections) do
+  begin
+    mRuns := Copy(Result.Sections[mSection].Runs);
+    for mIndex := 0 to High(mRuns) do
+    begin
+      if (mRuns[mIndex].Kind = TAtlasDocRunKind.Link) and TAtlasDocIssueLinks.IsIssue(mRuns[mIndex].Target) then
+      begin
+        mRuns[mIndex].Target := TAtlasDocIssueLinks.Url(AIssueUrl, mRuns[mIndex].Target);
+        if mRuns[mIndex].Target = '' then
+        begin
+          mRuns[mIndex].Kind := TAtlasDocRunKind.Text;
+        end;
+      end;
+    end;
+    Result.Sections[mSection].Runs := mRuns;
+  end;
+end;
+
 class function TAtlasDocTypeset.Build(const AContent: TAtlasDocContent; AWidth: Integer;
   const AMetrics: TAtlasDocMetrics; const AMeasure: TAtlasDocMeasure;
   const ALabels: TAtlasDocLabels): TAtlasDocLayout;
 var
   mBuilder: TLayoutBuilder;
   mSections: TDocSections;
+  mContent: TAtlasDocContent;
 begin
   Result := Default(TAtlasDocLayout);
   if AContent.Doc.IsEmpty and not AContent.SignatureShown then
@@ -830,7 +860,9 @@ begin
   mSections := nil;
   try
     mBuilder := TLayoutBuilder.Create(AWidth, AMetrics, AMeasure);
-    mSections := TDocSections.Create(mBuilder, AContent, ALabels, AWidth, AMeasure);
+    mContent := AContent;
+    mContent.Doc := WithIssueUrls(AContent.Doc, AContent.IssueUrl);
+    mSections := TDocSections.Create(mBuilder, mContent, ALabels, AWidth, AMeasure);
     mSections.Summary;
     if Result.Expanded and Result.Collapsible then
     begin

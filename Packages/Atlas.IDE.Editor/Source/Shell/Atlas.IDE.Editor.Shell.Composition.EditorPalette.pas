@@ -23,6 +23,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.CommandList,
+  Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Shell.Composition.PaletteEditing;
 
 function OutlineVisible: Boolean;
@@ -108,6 +109,12 @@ begin
   AList.Add('Atlas.SwitchTestUnit', TAtlasTextId.EditorTestUnit, TAtlasIdeEditorCommands.SwitchTestUnit);
 end;
 
+/// <summary>Verlauf der lernenden Gewichtung (#418) leeren.</summary>
+procedure AddCompletionCommands(var AList: TAtlasEditorCommandList);
+begin
+  AList.Add('Atlas.ResetHistory', TAtlasTextId.PaletteResetHistory, ResetCompletionHistory);
+end;
+
 function EditorPaletteCommands: TArray<TAtlasModuleCommand>;
 var
   mList: TAtlasEditorCommandList;
@@ -117,6 +124,7 @@ begin
   AddToolbarCommands(mList);
   AddEditingCommands(mList);
   AddEditorCommands(mList);
+  AddCompletionCommands(mList);
   Result := mList.Items;
 end;
 

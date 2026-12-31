@@ -12,15 +12,19 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
 type
-  /// <summary>Texte einer Aktion: Titel, Frage nach dem Namen, Fehler (%s), nichts zu tun, Hinweis der Vorschau
-  /// (%d Stellen, %d Dateien), Knopf, Ergebnis (%d Änderungen, %d Dateien), Warnung (%s).</summary>
+  /// <summary>Befehl und Texte einer Aktion: Server-Befehl, Titel, Frage nach dem Namen, Fehler (%s), nichts zu
+  /// tun, Hinweis der Vorschau (%d Stellen, %d Dateien), Knopf, Ergebnis (%d Änderungen, %d Dateien),
+  /// Warnung (%s).</summary>
   TAtlasNamedRefactoringTexts = record
+    /// <summary>Befehl des Servers, der das WorkspaceEdit liefert.</summary>
+    Command: string;
     Title: TAtlasRefactoringTextId;
     Prompt: TAtlasRefactoringTextId;
     Failed: TAtlasRefactoringTextId;
@@ -35,19 +39,22 @@ type
   private
     /// <summary>Server-Befehl mit AApplyArguments ausführen, Vorschau zeigen und nach Bestätigung übernehmen.
     /// </summary>
-    class procedure Run(ASession: TLspSession; const AApplyArguments, AApplyCommand: string;
-      const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+    class procedure Run(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AApplyArguments: string; const ATexts: TAtlasNamedRefactoringTexts;
+      APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
       static;
   public
-    /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name, weitere …]); AApplyCommand:
-    /// Befehl des Servers; ASession: laufende Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson, AApplyCommand: string;
-      const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+    /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name, weitere …]); ATexts:
+    /// Befehl und Texte; ASession: laufende Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; const ATexts: TAtlasNamedRefactoringTexts;
+      APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
       static;
-    /// <summary>Wie Execute, aber ohne Namensabfrage: AArgumentsJson geht unverändert an AApplyCommand;
+    /// <summary>Wie Execute, aber ohne Namensabfrage: AArgumentsJson geht unverändert an ATexts.Command;
     /// ATexts.Prompt bleibt ungenutzt.</summary>
-    class procedure ExecuteWithoutName(ASession: TLspSession; const AArgumentsJson, AApplyCommand: string;
-      const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+    class procedure ExecuteWithoutName(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; const ATexts: TAtlasNamedRefactoringTexts;
+      APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
       static;
   end;
 
@@ -66,8 +73,9 @@ const
 
 { TAtlasIdeNamedRefactoring }
 
-class procedure TAtlasIdeNamedRefactoring.Run(ASession: TLspSession; const AApplyArguments, AApplyCommand: string;
-  const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeNamedRefactoring.Run(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AApplyArguments: string; const ATexts: TAtlasNamedRefactoringTexts;
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mReply: TAtlasServerEditReply;
   mPlaces, mFiles: Integer;
@@ -77,8 +85,8 @@ begin
   mPlaces := 0;
   mFiles := 0;
   mExplanation := '';
-  if not TAtlasIdeServerEdit.Fetch(ASession,
-    TAtlasServerEditCommand.Create(AApplyCommand, AApplyArguments, cTimeoutMs, ATexts.Failed),
+  if not TAtlasIdeServerEdit.Fetch(AServices, ASession,
+    TAtlasServerEditCommand.Create(ATexts.Command, AApplyArguments, cTimeoutMs, ATexts.Failed),
     procedure(const AReply: TJSONObject)
     begin
       mPlaces := TJsonRead.Int(AReply, 'places');
@@ -100,8 +108,9 @@ begin
     mHint := mHint + sLineBreak + mExplanation;
   end;
   mHint := mHint + TAtlasIdeServerEdit.WarningLines(mReply, ATexts.Warning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(ATexts.Title), mHint,
-    TAtlasRefactoringStrings.Text(ATexts.Apply), mReply.Edit) and TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+  if TAtlasIdeServerEdit.Confirm(AServices, TAtlasRefactoringStrings.Text(ATexts.Title), mHint,
+    TAtlasRefactoringStrings.Text(ATexts.Apply), mReply.Edit) and TAtlasIdeServerEdit.Apply(AServices, mReply.Edit,
+      APolicy,
     TAtlasRefactoringStrings.Text(ATexts.Title), AMessage, mOutcome) then
   begin
     AMessage(TAtlasRefactoringStrings.Fmt(ATexts.Done, [mOutcome.Edits, mOutcome.Files]));
@@ -109,8 +118,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeNamedRefactoring.Execute(ASession: TLspSession; const AArgumentsJson, AApplyCommand: string;
-  const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeNamedRefactoring.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy;
+  const AMessage: TProc<string>);
 var
   mName, mApplyArguments: string;
 begin
@@ -120,22 +130,22 @@ begin
     Exit;
   end;
   // Namen abfragen (Vorschlag des Servers) und das dritte Argument ersetzen.
-  if TAtlasIdeServerEdit.AskName(AArgumentsJson, ATexts.Title, ATexts.Prompt, mName, mApplyArguments) then
+  if TAtlasIdeServerEdit.AskName(AServices, AArgumentsJson, ATexts.Title, ATexts.Prompt, mName, mApplyArguments) then
   begin
-    Run(ASession, mApplyArguments, AApplyCommand, ATexts, APolicy, AMessage);
+    Run(AServices, ASession, mApplyArguments, ATexts, APolicy, AMessage);
   end;
 end;
 
-class procedure TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession: TLspSession; const AArgumentsJson,
-  AApplyCommand: string; const ATexts: TAtlasNamedRefactoringTexts; APolicy: TAtlasUnopenedPolicy;
-  const AMessage: TProc<string>);
+class procedure TAtlasIdeNamedRefactoring.ExecuteWithoutName(const AServices: TAtlasRefactoringServices;
+  ASession: TLspSession; const AArgumentsJson: string; const ATexts: TAtlasNamedRefactoringTexts;
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 begin
   if ASession = nil then
   begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
-  Run(ASession, AArgumentsJson, AApplyCommand, ATexts, APolicy, AMessage);
+  Run(AServices, ASession, AArgumentsJson, ATexts, APolicy, AMessage);
 end;
 
 end.

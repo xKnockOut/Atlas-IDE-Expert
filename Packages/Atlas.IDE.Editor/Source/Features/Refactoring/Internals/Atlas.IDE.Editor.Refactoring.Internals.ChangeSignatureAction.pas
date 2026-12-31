@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -26,8 +27,8 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position]); ASession: laufende Sitzung oder nil;
     /// AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -37,8 +38,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   Atlas.IDE.Editor.Refactoring.Contract.Signature,
   Atlas.IDE.Editor.Refactoring.Internals.ChangeSignature,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -54,14 +53,14 @@ const
 
 /// <summary>Modell der Signatur vom Server (gezählte Referenz: gleich einem Interface zuweisen); False mit Meldung,
 /// wenn er scheitert.</summary>
-function FetchModel(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
-  out AModel: TAtlasSignatureModel): Boolean;
+function FetchModel(const AServices: TAtlasRefactoringServices; ASession: TLspSession; const AArgumentsJson: string;
+  const AMessage: TProc<string>; out AModel: TAtlasSignatureModel): Boolean;
 var
   mAnswer: TJSONValue;
 begin
   Result := False;
   AModel := nil;
-  TAtlasIdeServerEdit.SyncOpenBuffers;
+  TAtlasIdeServerEdit.SyncOpenBuffers(AServices);
   try
     mAnswer := ASession.RunCommand(cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try
@@ -80,16 +79,16 @@ end;
 
 /// <summary>Zeigt den Dialog; AApplyArguments sind die Argumente der Aktion mit der neuen Liste. False bei Abbruch
 /// oder ohne Änderung (dann mit Meldung).</summary>
-function ChooseSignature(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
-  out AApplyArguments: string): Boolean;
+function ChooseSignature(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; const AMessage: TProc<string>; out AApplyArguments: string): Boolean;
 var
   mObject: TAtlasSignatureModel;
   mModel: IAtlasSignatureModel;
   mDialogs: IAtlasRefactoringDialogs;
 begin
   AApplyArguments := '';
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
-  Result := (mDialogs <> nil) and FetchModel(ASession, AArgumentsJson, AMessage, mObject);
+  mDialogs := AServices.Dialogs;
+  Result := (mDialogs <> nil) and FetchModel(AServices, ASession, AArgumentsJson, AMessage, mObject);
   if not Result then
   begin
     Exit;
@@ -107,8 +106,8 @@ end;
 
 { TAtlasIdeChangeSignature }
 
-class procedure TAtlasIdeChangeSignature.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeChangeSignature.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mApplyArguments, mHint: string;
   mReply: TAtlasServerEditReply;
@@ -119,8 +118,9 @@ begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
-  if not ChooseSignature(ASession, AArgumentsJson, AMessage, mApplyArguments) or
-    not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments, cTimeoutMs,
+  if not ChooseSignature(AServices, ASession, AArgumentsJson, AMessage, mApplyArguments) or
+    not TAtlasIdeServerEdit.Fetch(AServices, ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments,
+      cTimeoutMs,
     TAtlasRefactoringTextId.SigFailed), nil, AMessage, mReply) then
   begin
     Exit;
@@ -134,13 +134,13 @@ begin
   mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigPreviewHint, [mReply.Edit.EditCount,
     Length(mReply.Edit.Files)]) +
     TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.SigWarning);
-  if not TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewTitle), mHint,
-    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewApply), mReply.Edit) then
+  if not TAtlasIdeServerEdit.Confirm(AServices, TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewTitle),
+    mHint, TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewApply), mReply.Edit) then
   begin
     Exit;
   end;
   // Warnungen auch dann, wenn das Übernehmen scheitert.
-  if TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+  if TAtlasIdeServerEdit.Apply(AServices, mReply.Edit, APolicy,
     TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewTitle),
     AMessage,
     mOutcome) then

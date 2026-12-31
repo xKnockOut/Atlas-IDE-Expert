@@ -29,6 +29,7 @@ uses
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Composition.Start,
+  Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Shell.Composition.Probes,
   Atlas.IDE.Editor.Shell.SettingsSection,
   Atlas.IDE.Editor.Shell.SettingsSection.Completion,
@@ -89,7 +90,9 @@ begin
   StartEditorProbes(GScope);
   // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter
   // „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
-  TAtlasEditorCompletionSection.ProvideIn(GScope);
+  GScope.Provide(IAtlasSettingsSectionProvider,
+    TAtlasSettingsSectionSource.Create(TAtlasEditorCompletionSection.Sections(EditorCompletionHistory,
+    EditorCompletionFavorites)) as IAtlasSettingsSectionProvider);
   GScope.Provide(IAtlasSettingsSectionProvider,
     TAtlasSettingsSectionSource.Create(TAtlasEditorViewSettings.Sections(ToolbarCustomizer())) as
     IAtlasSettingsSectionProvider);

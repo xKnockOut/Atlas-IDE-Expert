@@ -2,7 +2,7 @@
 /// <remarks>
 /// Umsetzung von IAtlasHoverMeasure (Atlas.IDE.Editor.Hover.Hosting.Items): Textbreiten und -höhen in den Schriften
 /// des Tooltips, Absatzhöhe in der UI-Schrift, Breite und Umbruch der eingefärbten Deklaration in der Editorschrift.
-/// Die Kompositionswurzel setzt ihn über TAtlasHoverMeasures.Factory ein; der Tooltip legt ihn je Satz an.</remarks>
+/// Der Tooltip legt sie je Satz an.</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.TipMeasure;
 
 interface
@@ -36,11 +36,57 @@ type
     function DeclarationLines(AWidth, AIndent: Integer): TArray<TPoint>;
   end;
 
+/// <summary>Wählt die Schrift AFace in ACanvas; Kleinere Schrift für Beschriftungen (UI) bzw. Abschnittstitel
+/// (Editorschrift).</summary>
+procedure ApplyHoverFace(ACanvas: TCanvas; AFont, AUIFont: TFont; const AFace: TAtlasHoverFace;
+  ABadgeHeight: Integer);
+
 implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Editor.Hover.Hosting.Tip;
+  Atlas.Plugin.Style.Palette;
+
+const
+  /// <summary>Kleine Schriften: Anteil an der UI- bzw. Editorschrift.</summary>
+  cSmallUiShare = 0.88;
+  cSmallMonoShare = 0.8;
+
+procedure ApplyHoverFace(ACanvas: TCanvas; AFont, AUIFont: TFont; const AFace: TAtlasHoverFace;
+  ABadgeHeight: Integer);
+begin
+  case AFace.Font of
+    TAtlasHoverFont.Mono:
+      ACanvas.Font := AFont;
+    TAtlasHoverFont.SmallUi:
+      begin
+        ACanvas.Font := AUIFont;
+        ACanvas.Font.Height := Round(AUIFont.Height * cSmallUiShare);
+      end;
+    TAtlasHoverFont.SmallMono:
+      begin
+        ACanvas.Font := AFont;
+        ACanvas.Font.Height := Round(AFont.Height * cSmallMonoShare);
+      end;
+    TAtlasHoverFont.Badge:
+      begin
+        // Größe aus der Höhe des Kästchens: nur für Kästchen fester Größe (Kopfzeile), nicht zum Messen.
+        ACanvas.Font := AFont;
+        ACanvas.Font.Height := -Round(ABadgeHeight * cAtlasBadgeFontShare);
+      end;
+  else
+    ACanvas.Font := AUIFont;
+  end;
+  ACanvas.Font.Style := [];
+  if AFace.Bold then
+  begin
+    ACanvas.Font.Style := [fsBold];
+  end;
+  if AFace.Underline then
+  begin
+    ACanvas.Font.Style := ACanvas.Font.Style + [fsUnderline];
+  end;
+end;
 
 { TAtlasHoverTipMeasure }
 

@@ -95,30 +95,28 @@ end;
 procedure TAtlasCompletionProbeTests.ReportsThroughThePublishWay;
 var
   mLast: TAtlasSelfTestValue;
+  mPublish: TAtlasSelfTestPublish;
   mCalls: Integer;
 begin
   mCalls := 0;
   mLast := Default(TAtlasSelfTestValue);
-  TAtlasCompletionProbe.Publish :=
+  mPublish :=
     procedure(const AValue: TAtlasSelfTestValue)
     begin
       mLast := AValue;
       Inc(mCalls);
     end;
-  try
-    TAtlasCompletionProbe.Show(Items(['Add', 'Create']), TArray<Integer>.Create(1));
-    Assert.AreEqual(1, Integer(Length(mLast.Items)));
-    Assert.AreEqual('Create', mLast.Items[0]);
-    TAtlasCompletionProbe.ShowEmpty;
-    Assert.IsTrue(mLast.Ready);
-    Assert.AreEqual(0, Integer(Length(mLast.Items)));
-    TAtlasCompletionProbe.Hide;
-    Assert.IsFalse(mLast.Ready);
-    Assert.AreEqual(3, mCalls);
-  finally
-    TAtlasCompletionProbe.Publish := nil;
-  end;
-  TAtlasCompletionProbe.Hide;
+  TAtlasCompletionProbe.Show(mPublish, Items(['Add', 'Create']), TArray<Integer>.Create(1));
+  Assert.AreEqual(1, Integer(Length(mLast.Items)));
+  Assert.AreEqual('Create', mLast.Items[0]);
+  TAtlasCompletionProbe.ShowEmpty(mPublish);
+  Assert.IsTrue(mLast.Ready);
+  Assert.AreEqual(0, Integer(Length(mLast.Items)));
+  TAtlasCompletionProbe.Hide(mPublish);
+  Assert.IsFalse(mLast.Ready);
+  Assert.AreEqual(3, mCalls);
+  // Ohne Meldeweg nichts.
+  TAtlasCompletionProbe.Hide(nil);
   Assert.AreEqual(3, mCalls);
 end;
 

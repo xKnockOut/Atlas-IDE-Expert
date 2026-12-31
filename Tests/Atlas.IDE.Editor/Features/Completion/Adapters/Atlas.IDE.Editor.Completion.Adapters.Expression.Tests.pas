@@ -167,7 +167,7 @@ begin
   mController :=
     function(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView): IAtlasCompletionController
     begin
-      Result := TAtlasCompletionControllerProvider.Create(AProvider, AView);
+      Result := TAtlasCompletionControllerProvider.Create(AProvider, AView, nil, nil);
     end;
   Result := TAtlasExpressionCompletionAdapter.Create(mProvider, mPopup, mController);
 end;

@@ -1,10 +1,9 @@
-﻿/// <summary>Adapter und Quellen der Editor-Funktionen: Fenster als Ansichten der Controller und Quellen der
-/// Features.</summary>
+﻿/// <summary>Quellen der Editor-Funktionen: Vervollständigung, Parameter-Hint, Eingabefelder und Vorschau.</summary>
 /// <remarks>
-/// Adapter und Quellen der Editor-Funktionen (#2935): Fenster als Ansichten der Controller
-/// (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung, Parameter-Hint
-/// und Eingabefeld-Vervollständigung aus dem Kern. Nur diese Unit erzeugt sie; die Features bekommen sie über Fabriken
-/// und Parameter. Die Adapter von Base legen Composition.IdeAdapters und Composition.HostAdapters an.</remarks>
+/// Quellen der Editor-Funktionen (#2935): Quellen von Vervollständigung, Parameter-Hint und
+/// Eingabefeld-Vervollständigung aus dem Kern, Vorschau im Editor und Vorlagenbibliothek. Nur diese Unit erzeugt sie;
+/// die Features bekommen sie über Fabriken und Parameter. Die Adapter von Base legen Composition.IdeAdapters und
+/// Composition.HostAdapters an.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.EditorAdapters;
 
 interface
@@ -14,20 +13,20 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Signature.Contract,
+  Atlas.IDE.Editor.Signature.Hosting.ProbeView,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Editor.Completion.Hosting.EditorSnippets;
 
-/// <summary>Fabriken der Fenster-Adapter einsetzen (TAtlasCompletionViews, TAtlasSignatureViews,
-/// TAtlasHoverMeasures).</summary>
-procedure InstallEditorAdapters;
 /// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern; dazu die Teile
 /// der Liste (TAtlasCompletionParts).</summary>
 function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
   TAtlasCompletionSources;
 /// <summary>Quelle des Parameter-Hints: der Server.</summary>
 function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
+/// <summary>Meldewege der Prüfpunkte des Parameter-Hints an den Selbsttest (#3638).</summary>
+function EditorSignatureProbes: TAtlasSignatureProbes;
 /// <summary>Quelle der Vervollständigung in Eingabefeldern (#538): AHistory oder atlas/expressionCompletion an
 /// den laufenden Server; ACaption beschriftet die Verlaufseinträge.</summary>
 function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
@@ -44,46 +43,22 @@ implementation
 
 uses
   System.JSON,
-  Vcl.Graphics,
-  Atlas.Vcl.Popup.Styled,
   Atlas.Plugin.Completion.SnippetFormat,
+  Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.IDE.Editor.Completion.Providers.Snippets,
   Atlas.IDE.Editor.Completion.Providers.XmlDoc,
   Atlas.IDE.Editor.Completion.Providers.Expression,
   Atlas.IDE.Editor.Signature.Providers.Server,
   Atlas.IDE.Editor.Completion.Composition.Parts,
-  Atlas.IDE.Editor.Completion.Hosting.Popup,
-  Atlas.IDE.Editor.Completion.Hosting.PopupView,
-  Atlas.IDE.Editor.Signature.Hosting.Hint,
-  Atlas.IDE.Editor.Signature.Hosting.HintView,
-  Atlas.IDE.Editor.Hover.Hosting.Items,
-  Atlas.IDE.Editor.Hover.Hosting.Tip,
-  Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
+  Atlas.IDE.Editor.Adapters.SelfTestSource,
+  Atlas.IDE.Editor.Shell.Composition.Probes,
+  Atlas.IDE.Base.Core.IssueLinks,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Editor.Snippets;
-
-procedure InstallEditorAdapters;
-begin
-  TAtlasCompletionViews.Factory :=
-    function(APopup: TAtlasCompletionPopup): IAtlasCompletionView
-    begin
-      Result := TAtlasCompletionPopupView.Create(APopup);
-    end;
-  TAtlasSignatureViews.Factory :=
-    function(AHint: TAtlasSignatureHint): IAtlasSignatureView
-    begin
-      Result := TAtlasSignatureHintView.Create(AHint);
-    end;
-  TAtlasHoverMeasures.Factory :=
-    function(ACanvas: TCanvas; AFont, AUIFont: TFont; const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure
-    begin
-      Result := TAtlasHoverTipMeasure.Create(ACanvas, AFont, AUIFont, ADeclaration);
-    end;
-end;
 
 function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
   TAtlasCompletionSources;
@@ -121,12 +96,22 @@ begin
     end;
   // Vorschau des gewählten Eintrags (#434), auf jeder Zeile der Liste.
   Result.Preview := EditorPreview(TAtlasDrawnElement.CompletionPreview, False);
+  Result.Publish := EditorProbe(cProbeCompletionItems);
+  Result.History := EditorCompletionHistory;
+  Result.Favorites := EditorCompletionFavorites;
+  Result.IssueUrl := TAtlasIssueLinks.Resolver();
   TAtlasCompletionParts.AddTo(Result);
 end;
 
 function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
 begin
   Result := TAtlasServerSignatureProvider.Create(ASession);
+end;
+
+function EditorSignatureProbes: TAtlasSignatureProbes;
+begin
+  Result.Text := EditorProbe(cProbeSignatureText);
+  Result.Parameter := EditorProbe(cProbeSignatureParameter);
 end;
 
 function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):

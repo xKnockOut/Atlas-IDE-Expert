@@ -315,6 +315,7 @@
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueView.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueWork.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueHandoff.pas"/>
+        <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueLinks.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueQueries.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.KnownErrors.pas"/>
         <DCCReference Include="Source\Features\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.CommentRules.pas"/>
@@ -537,6 +538,7 @@
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueWork.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueHandoff.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueLinks.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueQueries.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueTests.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.KnownErrors.pas"/>
@@ -549,6 +551,7 @@
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeEndPull.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueHandoff.pas"/>
+        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueLinks.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue.pas"/>

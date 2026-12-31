@@ -1,8 +1,8 @@
 ﻿/// <summary>Dienste der laufenden Sitzung für andere Module hinter IAtlasIssuesOffers.</summary>
 /// <remarks>
-/// Legt Arbeitsstand (#2052), Notizen (#3336), Abfragen (#3807) und bekannte Fehler (#2460) an, dazu den Einstieg
-/// „Issue anlegen“. Die Registry kann sie noch halten, wenn die Sitzung endet: Nach Detach antworten die ersten vier
-/// leer.</remarks>
+/// Legt Arbeitsstand (#2052), Notizen (#3336), Abfragen (#3807), bekannte Fehler (#2460) und Issue-Links
+/// (#1123) an, dazu den Einstieg „Issue anlegen“. Die Registry kann sie noch halten, wenn die Sitzung endet: Nach
+/// Detach antworten alle außer „Issue anlegen“ leer.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.SessionOffers;
 
 interface
@@ -10,6 +10,7 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.IDE.Tracker.Issues.Contract.IssueHandoff,
+  Atlas.IDE.Tracker.Issues.Contract.IssueLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueQueries,
   Atlas.IDE.Tracker.Issues.Contract.IssueWork,
   Atlas.IDE.Tracker.Issues.Contract.KnownErrors,
@@ -17,6 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus,
   Atlas.IDE.Tracker.Issues.Internals.IssueHandoff,
+  Atlas.IDE.Tracker.Issues.Internals.IssueLinks,
   Atlas.IDE.Tracker.Issues.Internals.IssueQueries,
   Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors;
 
@@ -36,6 +38,9 @@ type
     FKnownErrors: TAtlasTrackerKnownErrors;
     /// <summary>Hält FKnownErrors.</summary>
     FKnownErrorsRef: IAtlasTrackerKnownErrors;
+    FLinks: TAtlasTrackerIssueLinks;
+    /// <summary>Hält FLinks.</summary>
+    FLinksRef: IAtlasTrackerIssueLinks;
   public
     /// <summary>Teil der Sitzung AIssues.</summary>
     constructor Create(AIssues: TAtlasIdeIssues);
@@ -47,6 +52,8 @@ type
     function Queries: IAtlasTrackerIssueQueries;
     /// <inheritdoc/>
     function KnownErrors: IAtlasTrackerKnownErrors;
+    /// <inheritdoc/>
+    function Links: IAtlasTrackerIssueLinks;
     /// <inheritdoc/>
     function NewIssue: IAtlasNewIssueEntry;
     /// <inheritdoc/>
@@ -77,6 +84,8 @@ begin
   mNewIssue := TAtlasNewIssueEntry.Create;
   FKnownErrors := TAtlasTrackerKnownErrors.Create(AIssues.Context, AIssues.Services, mNewIssue);
   FKnownErrorsRef := FKnownErrors;
+  FLinks := TAtlasTrackerIssueLinks.Create(AIssues.Commands);
+  FLinksRef := FLinks;
 end;
 
 function TAtlasIssuesSessionOffers.Work: IAtlasTrackerIssueWork;
@@ -99,6 +108,11 @@ begin
   Result := FKnownErrorsRef;
 end;
 
+function TAtlasIssuesSessionOffers.Links: IAtlasTrackerIssueLinks;
+begin
+  Result := FLinksRef;
+end;
+
 function TAtlasIssuesSessionOffers.NewIssue: IAtlasNewIssueEntry;
 begin
   Result := TAtlasNewIssueEntry.Create;
@@ -110,6 +124,7 @@ begin
   FHandoff.Detach;
   FQueries.Detach;
   FKnownErrors.Detach;
+  FLinks.Detach;
 end;
 
 end.

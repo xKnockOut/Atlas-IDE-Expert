@@ -1,4 +1,5 @@
-﻿/// <summary>Code-Aktion „Namenstabelle anlegen“ für Aufzählungen: Namen abfragen und die Änderung übernehmen.</summary>
+﻿/// <summary>Code-Aktion „Namenstabelle anlegen“ für Aufzählungen: Namen abfragen und die Änderung
+/// übernehmen.</summary>
 /// <remarks>
 /// Aufzählung mit Namenstabelle (#667): Der Server bietet „Namenstabelle
 /// anlegen (TTyp)“ als Client-Befehl atlas.enumTable mit URI, Position,
@@ -17,6 +18,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -28,11 +30,11 @@ type
   public
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name, stelle]); ASession: laufende
     /// Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
     /// <summary>Wie Execute für „Tabellen nachziehen“ ([uri, position]), ohne Namensabfrage.</summary>
-    class procedure ExecuteSync(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>); static;
+    class procedure ExecuteSync(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+      const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -47,11 +49,12 @@ const
 
 { TAtlasIdeEnumTables }
 
-class procedure TAtlasIdeEnumTables.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeEnumTables.Execute(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
+  mTexts.Command := cApplyCommand;
   mTexts.Title := TAtlasRefactoringTextId.EnumTableTitle;
   mTexts.Prompt := TAtlasRefactoringTextId.EnumTablePrompt;
   mTexts.Failed := TAtlasRefactoringTextId.EnumTableFailed;
@@ -60,14 +63,15 @@ begin
   mTexts.Apply := TAtlasRefactoringTextId.EnumTableApply;
   mTexts.Done := TAtlasRefactoringTextId.EnumTableDone;
   mTexts.Warning := TAtlasRefactoringTextId.EnumTablesWarning;
-  TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
+  TAtlasIdeNamedRefactoring.Execute(AServices, ASession, AArgumentsJson, mTexts, APolicy, AMessage);
 end;
 
-class procedure TAtlasIdeEnumTables.ExecuteSync(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+class procedure TAtlasIdeEnumTables.ExecuteSync(const AServices: TAtlasRefactoringServices; ASession: TLspSession;
+  const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
+  mTexts.Command := cSyncApplyCommand;
   mTexts.Title := TAtlasRefactoringTextId.EnumTablesSyncTitle;
   mTexts.Prompt := TAtlasRefactoringTextId.EnumTablesSyncTitle;
   mTexts.Failed := TAtlasRefactoringTextId.EnumTablesSyncFailed;
@@ -76,7 +80,7 @@ begin
   mTexts.Apply := TAtlasRefactoringTextId.EnumTablesSyncApply;
   mTexts.Done := TAtlasRefactoringTextId.EnumTablesSyncDone;
   mTexts.Warning := TAtlasRefactoringTextId.EnumTablesWarning;
-  TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cSyncApplyCommand, mTexts, APolicy,
+  TAtlasIdeNamedRefactoring.ExecuteWithoutName(AServices, ASession, AArgumentsJson, mTexts, APolicy,
     AMessage);
 end;
 

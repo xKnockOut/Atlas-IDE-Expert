@@ -12,10 +12,10 @@
 ///     Hinweis „braucht Aufrufe“, ein Klick darauf wertet für dieses Wort einmal mit Nebenwirkungen aus.
 ///   - TAtlasEditorHoverActions: Klicks im Tooltip (Typen, Pfad, Zurück, Aktionsleiste, Aktionen unter
 ///     Problemen #621/#909, Links der XMLDoc #654). „Beispiel zeigen“ (#145) holt den Katalogtext über
-///     OnRuleExample, klappt ihn im Tooltip auf und heftet ihn an; ein neuer Hover beginnt zugeklappt.
-///     Ein Klick auf einen Typ holt dessen Inhalt im Hintergrund (TAtlasBackgroundRequest); der Hauptthread
-///     wartet nie auf den Server. Bleibt die Antwort aus (Zeitlimit, Server weg), bleibt der Tooltip, wie er
-///     ist, und das Protokoll bekommt eine Zeile, kein Fehlerbericht.
+///     TAtlasHoverServices.RuleExample, klappt ihn im Tooltip auf und heftet ihn an; ein neuer Hover beginnt
+///     zugeklappt. Ein Klick auf einen Typ holt dessen Inhalt im Hintergrund (TAtlasBackgroundRequest); der
+///     Hauptthread wartet nie auf den Server. Bleibt die Antwort aus (Zeitlimit, Server weg), bleibt der Tooltip, wie
+///     er ist, und das Protokoll bekommt eine Zeile, kein Fehlerbericht.
 /// Die Stufen bauen aufeinander auf; TAtlasEditorHover ist die oberste.</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.EditorContent;
 
@@ -27,6 +27,7 @@ uses
   Vcl.Controls,
   Vcl.Menus,
   ToolsAPI,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Editor.Hover.Contract,
@@ -37,6 +38,7 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Editor.Hover.Hosting.Tip;
 
 type
@@ -62,6 +64,31 @@ type
   /// </summary>
   TAtlasHoverComparableFunc = reference to function(const AProblem: TAtlasProblem): Boolean;
 
+  /// <summary>Was der Hover von den Modulen und von Base braucht; setzt die Kompositionswurzel. Ein leeres Feld:
+  /// Die Funktion fehlt im Tooltip.</summary>
+  TAtlasHoverServices = record
+    /// <summary>Erklärungen zu Compilermeldungen und Regeln (#54, hover.explainMessages).</summary>
+    Explanation: TAtlasHoverExplanationFunc;
+    /// <summary>Fehlgeschlagene Tests mit erwartetem und erhaltenem Wert (#1779).</summary>
+    Comparable: TAtlasHoverComparableFunc;
+    /// <summary>Ersatztext der Visualisierer (#835).</summary>
+    Visualize: TAtlasHoverVisualizeFunc;
+    /// <summary>Aktion unter einem Problem (#621); der Tooltip kennt die Editorbefehle nicht.</summary>
+    ProblemAction: TAtlasHoverProblemActionProc;
+    /// <summary>Katalogtext für „Beispiel zeigen“ (#145).</summary>
+    RuleExample: TAtlasHoverRuleExampleProc;
+    /// <summary>Wird „Fehlalarm melden …“ (#2604) gerade angeboten?</summary>
+    FalseAlarmOffered: TFunc<Boolean>;
+    /// <summary>Quelle der Debugwerte (#891).</summary>
+    DebugValues: IAtlasDebugValueLookup;
+    /// <summary>Ergebnisfenster für „Verwendungen“ (#400).</summary>
+    Results: IAtlasResultsCommands;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123).</summary>
+    IssueUrl: TAtlasDocIssueUrl;
+    /// <summary>Meldeweg des Prüfpunkts hover.text an den Selbsttest (#3638).</summary>
+    Publish: TAtlasSelfTestPublish;
+  end;
+
   /// <summary>Lebt der Tooltip noch? Hintergrund-Anfragen prüfen das, bevor sie ihr Ergebnis zeigen.</summary>
   TAtlasHoverAlive = class(TInterfacedObject)
   private
@@ -71,21 +98,8 @@ type
     property Alive: Boolean read FAlive write FAlive;
   end;
 
-  /// <summary>Was der Hover von Base braucht: Debugwerte und Ergebnisfenster für „Verwendungen“; nil ohne.</summary>
-  TAtlasHoverWorkbench = record
-    DebugValues: IAtlasDebugValueLookup;
-    Results: IAtlasResultsCommands;
-  end;
-
   /// <summary>Tooltip, Verlauf, Sitzung, Probleme und das Wort unter der Maus.</summary>
   TAtlasEditorHoverContent = class
-  private class var
-    FOnExplanation: TAtlasHoverExplanationFunc;
-    FOnComparable: TAtlasHoverComparableFunc;
-    FWorkbench: TAtlasHoverWorkbench;
-  protected
-    /// <summary>Ist mit einer Quelle der Debugwerte ein Prozess angehalten?</summary>
-    class function DebugStopped: Boolean; static;
   protected
     FTip: TAtlasHoverTip;
     FHistory: IAtlasHoverHistory;
@@ -95,6 +109,7 @@ type
     FLog: TAtlasHoverLogFunc;
     FProblemsAt: TAtlasHoverProblemsFunc;
     FHandles: TAtlasHoverHandlesFunc;
+    FServices: TAtlasHoverServices;
     // Probleme an der Mausposition; nur Probleme, wenn dort kein Bezeichner steht.
     FProblems: TArray<TAtlasProblem>;
     // Aufgeklappte Beispiele je Problem (#145), gleicher Index wie FProblems; neu je Hover.
@@ -116,14 +131,20 @@ type
     procedure Log(const AMessage: string);
     /// <summary>Bedient Atlas die Datei AFileName? Ohne Prüfung jede.</summary>
     function Handles(const AFileName: string): Boolean;
+    /// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle.</summary>
+    function DebugSource: IAtlasDebugValueSource;
+    /// <summary>Ergänzungen des Debuggers; False ohne Quelle.</summary>
+    function DebugDetails(out ADetails: IAtlasDebugValueDetails): Boolean;
+    /// <summary>Ist mit einer Quelle der Debugwerte ein Prozess angehalten?</summary>
+    function DebugStopped: Boolean;
     /// <summary>Laufende Sitzung; nil ohne Server.</summary>
     function CurrentSession: TLspSession;
     /// <summary>Inhalt für den Tooltip aus Verlauf, Einstellungen und Problemen.</summary>
     function CurrentView: TAtlasHoverView; virtual;
     /// <summary>Erklärungen zu AProblems (#54); nil, wenn abgeschaltet.</summary>
-    class function Explanations(const AProblems: TArray<TAtlasProblem>): TArray<TAtlasHoverExplanation>; static;
-    /// <summary>„Vergleichen“ je Problem (#1779); nil ohne Zuweisung.</summary>
-    class function Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>; static;
+    function Explanations(const AProblems: TArray<TAtlasProblem>): TArray<TAtlasHoverExplanation>;
+    /// <summary>„Vergleichen“ je Problem (#1779); nil ohne den Dienst.</summary>
+    function Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>;
     /// <summary>Übernimmt die Einstellungen in den Tooltip und zeigt den aktuellen Inhalt neu.</summary>
     procedure Refresh;
     /// <summary>Steht die Maus über dem gezeigten Tooltip?</summary>
@@ -131,28 +152,17 @@ type
     /// <summary>Liegt der Editor unter der Maus (kein anderes Fenster davor)?</summary>
     function MouseOverEditor: Boolean;
   public
-    /// <summary>ALog: Protokoll, nie nil.</summary>
+    /// <summary>ALog: Protokoll, nie nil; AServices: Dienste der Module und von Base.</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
-      const AHandles: TAtlasHoverHandlesFunc);
+      const AHandles: TAtlasHoverHandlesFunc; const AServices: TAtlasHoverServices);
     destructor Destroy; override;
     /// <summary>Blendet den Tooltip aus und vergisst Verlauf, Probleme und Wort.</summary>
     procedure Hide; virtual;
-    /// <summary>Erklärungen zu Compilermeldungen und Regeln (#54, hover.explainMessages); setzt die
-    /// Kompositionswurzel, ohne Zuweisung keine.</summary>
-    class property OnExplanation: TAtlasHoverExplanationFunc read FOnExplanation write FOnExplanation;
-    /// <summary>Debugwerte und Ergebnisfenster von Base; setzt die Shell, nil nimmt sie zurück.</summary>
-    class procedure UseWorkbench(const ADebugValues: IAtlasDebugValueLookup; const AResults: IAtlasResultsCommands);
-      static;
-    /// <summary>Fehlgeschlagene Tests mit erwartetem und erhaltenem Wert (#1779); setzt die Kompositionswurzel.
-    /// </summary>
-    class property OnComparable: TAtlasHoverComparableFunc read FOnComparable write FOnComparable;
   end;
 
   /// <summary>Wert im angehaltenen Debugger (#891) samt Erklärung (#840) und Visualisierern (#835).</summary>
   TAtlasEditorHoverDebug = class(TAtlasEditorHoverContent)
-  private class var
-    FOnVisualize: TAtlasHoverVisualizeFunc;
   private
     /// <summary>Kontextmenü einer Zeile des aufgeklappten Werts (#895), beim ersten Rechtsklick angelegt.</summary>
     FMenu: TPopupMenu;
@@ -185,6 +195,8 @@ type
     procedure DebugMenuClick(Sender: TObject);
     /// <summary>Refresh, solange derselbe Bezeichner im Tooltip steht (nachgereichte Kinder, #895).</summary>
     function DebugTreeRefresh: TProc;
+    /// <summary>Laufende Auswertung der Debugwerte verwerfen (Quelle aus der Registry, sonst nichts).</summary>
+    procedure CancelDebug;
     /// <summary>Darf FDebugExpression mit Aufrufen ausgewertet werden: erlaubt vom Debugger oder per
     /// Klick auf den Hinweis für dieses Wort (#3110)?</summary>
     function CallsAllowed: Boolean;
@@ -198,22 +210,17 @@ type
     procedure EvaluateDebugValue;
     function CurrentView: TAtlasHoverView; override;
   public
-    /// <summary>Inhalt mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt und Dateiprüfung
-    /// AHandles.</summary>
+    /// <summary>Inhalt mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt, Dateiprüfung
+    /// AHandles und Diensten AServices.</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
-      const AHandles: TAtlasHoverHandlesFunc);
+      const AHandles: TAtlasHoverHandlesFunc; const AServices: TAtlasHoverServices);
     destructor Destroy; override;
     procedure Hide; override;
-    /// <summary>Ersatztext der Visualisierer (#835); setzt die Kompositionswurzel.</summary>
-    class property OnVisualize: TAtlasHoverVisualizeFunc read FOnVisualize write FOnVisualize;
   end;
 
   /// <summary>Klicks und Aktionen im Tooltip.</summary>
   TAtlasEditorHoverActions = class(TAtlasEditorHoverDebug)
-  private class var
-    FOnProblemAction: TAtlasHoverProblemActionProc;
-    FOnRuleExample: TAtlasHoverRuleExampleProc;
   private
     /// <summary>„Beispiel zeigen“ bzw. „ausblenden“ unter Problem AProblem (#145).</summary>
     procedure ToggleExample(AProblem: Integer);
@@ -233,7 +240,8 @@ type
     procedure TipAction(Sender: TObject; AAction: TAtlasHoverAction);
     /// <summary>Link (href) in der XMLDoc (#654): im Browser öffnen.</summary>
     procedure TipUrl(Sender: TObject; const AUrl: string);
-    /// <summary>Aktion AAction zu Problem AProblem: Beispiel umschalten oder an OnProblemAction geben.</summary>
+    /// <summary>Aktion AAction zu Problem AProblem: Beispiel umschalten oder an den Dienst ProblemAction
+    /// geben.</summary>
     procedure TipProblemAction(Sender: TObject; AProblem: Integer; AAction: TAtlasHoverProblemAction;
       AItem: Integer);
     /// <summary>Zeigt die Verwendungen des gezeigten Symbols im Ergebnisfenster; ihre Anzahl kommt danach in den
@@ -260,18 +268,12 @@ type
     /// <summary>Führt AAction aus: springen, Verwendungen, kopieren oder Hilfe.</summary>
     procedure Execute(AAction: TAtlasHoverAction);
   public
-    /// <summary>Tooltip mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt und Dateiprüfung
-    /// AHandles.</summary>
+    /// <summary>Tooltip mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt, Dateiprüfung
+    /// AHandles und Diensten AServices.</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
-      const AHandles: TAtlasHoverHandlesFunc);
+      const AHandles: TAtlasHoverHandlesFunc; const AServices: TAtlasHoverServices);
     destructor Destroy; override;
-    /// <summary>Aktion unter einem uses-Hinweis (#621); setzt die Kompositionswurzel (der Tooltip kennt die
-    /// Editorbefehle nicht), ohne Zuweisung keine.</summary>
-    class property OnProblemAction: TAtlasHoverProblemActionProc read FOnProblemAction write FOnProblemAction;
-    /// <summary>Katalogtext für „Beispiel zeigen“ (#145); setzt die Kompositionswurzel, ohne Zuweisung bleibt das
-    /// Beispiel zu.</summary>
-    class property OnRuleExample: TAtlasHoverRuleExampleProc read FOnRuleExample write FOnRuleExample;
   end;
 
 implementation
@@ -282,7 +284,6 @@ uses
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
@@ -290,45 +291,11 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
-/// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle.</summary>
-function DebugSource: IAtlasDebugValueSource;
-begin
-  Result := nil;
-  if TAtlasEditorHoverContent.FWorkbench.DebugValues <> nil then
-  begin
-    Result := TAtlasEditorHoverContent.FWorkbench.DebugValues.Source;
-  end;
-end;
-
-/// <summary>Ergänzungen des Debuggers; False ohne Quelle.</summary>
-function DebugDetails(out ADetails: IAtlasDebugValueDetails): Boolean;
-var
-  mLookup: IAtlasDebugValueLookup;
-begin
-  ADetails := nil;
-  mLookup := TAtlasEditorHoverContent.FWorkbench.DebugValues;
-  Result := (mLookup <> nil) and mLookup.Details(ADetails);
-end;
-
 { TAtlasEditorHoverContent }
 
-class procedure TAtlasEditorHoverContent.UseWorkbench(const ADebugValues: IAtlasDebugValueLookup;
-  const AResults: IAtlasResultsCommands);
-begin
-  FWorkbench.DebugValues := ADebugValues;
-  FWorkbench.Results := AResults;
-end;
-
-class function TAtlasEditorHoverContent.DebugStopped: Boolean;
-var
-  mSource: IAtlasDebugValueSource;
-begin
-  mSource := DebugSource;
-  Result := (mSource <> nil) and mSource.Stopped;
-end;
-
 constructor TAtlasEditorHoverContent.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
-  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc;
+  const AServices: TAtlasHoverServices);
 begin
   inherited Create;
   FSession := ASession;
@@ -336,6 +303,7 @@ begin
   FLog := ALog;
   FProblemsAt := AProblemsAt;
   FHandles := AHandles;
+  FServices := AServices;
   FUsagesCount := -1;
   FTip := TAtlasHoverTip.Create(nil);
   FHistory := ARules.NewHistory;
@@ -365,6 +333,29 @@ begin
   Result := not Assigned(FHandles) or FHandles(AFileName);
 end;
 
+function TAtlasEditorHoverContent.DebugSource: IAtlasDebugValueSource;
+begin
+  Result := nil;
+  if FServices.DebugValues <> nil then
+  begin
+    Result := FServices.DebugValues.Source;
+  end;
+end;
+
+function TAtlasEditorHoverContent.DebugDetails(out ADetails: IAtlasDebugValueDetails): Boolean;
+begin
+  ADetails := nil;
+  Result := (FServices.DebugValues <> nil) and FServices.DebugValues.Details(ADetails);
+end;
+
+function TAtlasEditorHoverContent.DebugStopped: Boolean;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := DebugSource;
+  Result := (mSource <> nil) and mSource.Stopped;
+end;
+
 function TAtlasEditorHoverContent.CurrentSession: TLspSession;
 begin
   Result := TLspSession.From(FSession);
@@ -389,6 +380,8 @@ begin
   Result.Pinned := FHistory.Pinned;
   Result.CanGoBack := FHistory.CanGoBack;
   Result.UsagesCount := FUsagesCount;
+  Result.FalseAlarmOffered := Assigned(FServices.FalseAlarmOffered) and FServices.FalseAlarmOffered();
+  Result.IssueUrl := FServices.IssueUrl;
   // Anzeige der XMLDoc (#654): hints aus settings.json meldet der Server, sonst die Optionen des Plugins
   // (dieselben Werte, #227).
   if Result.Data.Display.Known then
@@ -414,36 +407,36 @@ begin
   end;
 end;
 
-class function TAtlasEditorHoverContent.Explanations(const AProblems: TArray<TAtlasProblem>):
+function TAtlasEditorHoverContent.Explanations(const AProblems: TArray<TAtlasProblem>):
   TArray<TAtlasHoverExplanation>;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  if not Assigned(FOnExplanation) or not TAtlasHoverSettings.Current.HoverExplainMessages then
+  if not Assigned(FServices.Explanation) or not TAtlasHoverSettings.Current.HoverExplainMessages then
   begin
     Exit;
   end;
   SetLength(Result, Length(AProblems));
   for mIndex := 0 to High(AProblems) do
   begin
-    Result[mIndex] := FOnExplanation(AProblems[mIndex]);
+    Result[mIndex] := FServices.Explanation(AProblems[mIndex]);
   end;
 end;
 
-class function TAtlasEditorHoverContent.Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>;
+function TAtlasEditorHoverContent.Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  if not Assigned(FOnComparable) then
+  if not Assigned(FServices.Comparable) then
   begin
     Exit;
   end;
   SetLength(Result, Length(AProblems));
   for mIndex := 0 to High(AProblems) do
   begin
-    Result[mIndex] := FOnComparable(AProblems[mIndex]);
+    Result[mIndex] := FServices.Comparable(AProblems[mIndex]);
   end;
 end;
 
@@ -458,7 +451,7 @@ begin
   FTip.SignatureParams := TAtlasHoverSettings.Current.HoverSignatureParams;
   mView := CurrentView;
   FTip.UpdateContent(mView);
-  TAtlasHoverProbe.Show(mView);
+  TAtlasHoverProbe.Show(FServices.Publish, mView);
 end;
 
 function TAtlasEditorHoverContent.MouseOverTip: Boolean;
@@ -479,7 +472,7 @@ end;
 procedure TAtlasEditorHoverContent.Hide;
 begin
   FTip.HidePopup;
-  TAtlasHoverProbe.Hide;
+  TAtlasHoverProbe.Hide(FServices.Publish);
   FHistory.Clear;
   FProblems := nil;
   FExamples := nil;
@@ -489,24 +482,13 @@ begin
   FView := nil;
 end;
 
-/// <summary>Laufende Auswertung der Debugwerte verwerfen (Quelle aus der Registry, sonst nichts).</summary>
-procedure CancelDebug;
-var
-  mSource: IAtlasDebugValueSource;
-begin
-  mSource := DebugSource;
-  if mSource <> nil then
-  begin
-    mSource.Cancel;
-  end;
-end;
-
 { TAtlasEditorHoverDebug }
 
 constructor TAtlasEditorHoverDebug.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
-  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc;
+  const AServices: TAtlasHoverServices);
 begin
-  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles, AServices);
   FTip.OnDebugFix := TipDebugFix;
   FTip.OnDebugAction := TipDebugAction;
   FTip.OnDebugRow := TipDebugRow;
@@ -517,6 +499,17 @@ begin
   FMenu.Free;
   CancelDebug;
   inherited Destroy;
+end;
+
+procedure TAtlasEditorHoverDebug.CancelDebug;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := DebugSource;
+  if mSource <> nil then
+  begin
+    mSource.Cancel;
+  end;
 end;
 
 function TAtlasEditorHoverDebug.CurrentView: TAtlasHoverView;
@@ -611,7 +604,7 @@ var
   mKey: string;
 begin
   Result := FDebugValue;
-  if (FDebugValue.State <> TAtlasDebugValueState.Value) or not Assigned(FOnVisualize) then
+  if (FDebugValue.State <> TAtlasDebugValueState.Value) or not Assigned(FServices.Visualize) then
   begin
     Exit;
   end;
@@ -625,7 +618,7 @@ begin
   if mKey <> FVisualizedKey then
   begin
     FVisualizedKey := mKey;
-    FVisualized := FOnVisualize(FDebugValue.Expression, FRules.TypeChain(mData), FDebugValue.Text);
+    FVisualized := FServices.Visualize(FDebugValue.Expression, FRules.TypeChain(mData), FDebugValue.Text);
   end;
   if FVisualized <> '' then
   begin
@@ -822,9 +815,10 @@ end;
 { TAtlasEditorHoverActions }
 
 constructor TAtlasEditorHoverActions.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
-  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc;
+  const AServices: TAtlasHoverServices);
 begin
-  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles, AServices);
   FLinkRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.Hover);
   FTip.OnLink := TipLink;
   FTip.OnPath := TipPath;
@@ -858,7 +852,7 @@ begin
     SetExample(AProblem, Default(TAtlasRuleExplanation));
     Exit;
   end;
-  if not Assigned(FOnRuleExample) then
+  if not Assigned(FServices.RuleExample) then
   begin
     Exit;
   end;
@@ -869,7 +863,7 @@ begin
   mOwner := Self;
   mAlive := FAlive;
   mAliveRef := FAliveRef;
-  FOnRuleExample(mRule,
+  FServices.RuleExample(mRule,
     procedure(const AExplanation: TAtlasRuleExplanation)
     begin
       // mAliveRef hält die Markierung, bis der Katalog kommt; das Objekt selbst kann schon weg sein.
@@ -1097,7 +1091,7 @@ begin
       ToggleExample(AProblem);
       Exit;
     end;
-    if not Assigned(FOnProblemAction) or (AProblem < 0) or (AProblem > High(FTip.View.Problems)) then
+    if not Assigned(FServices.ProblemAction) or (AProblem < 0) or (AProblem > High(FTip.View.Problems)) then
     begin
       Exit;
     end;
@@ -1114,7 +1108,7 @@ begin
     end;
     mTag := FRules.ProblemActionTag(AAction, AItem);
     Hide;
-    FOnProblemAction(mProblem, mTag);
+    FServices.ProblemAction(mProblem, mTag);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Hover, E);
@@ -1138,13 +1132,13 @@ begin
   mAlive := FAlive;
   mAliveRef := FAliveRef;
   mStamp := FHistory.Stamp;
-  if FWorkbench.Results = nil then
+  if FServices.Results = nil then
   begin
     Exit;
   end;
   // Im Ergebnisfenster (#400), nach Unit gruppiert, samt Fundstellen in Formularen. Die Suche läuft im
   // Hintergrund; die Zahl kommt in den Tooltip, solange er denselben Verlauf zeigt.
-  FWorkbench.Results.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
+  FServices.Results.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
     mData.Title,
     procedure(ACount: Integer)
     begin

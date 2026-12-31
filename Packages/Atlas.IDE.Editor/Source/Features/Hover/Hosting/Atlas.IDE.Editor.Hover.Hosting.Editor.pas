@@ -185,7 +185,7 @@ type
     /// <summary>ARules: Entscheidungen ohne Fenster (Atlas.IDE.Editor.Hover.Providers.Rules).</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
-      const AHandles: TAtlasHoverHandlesFunc);
+      const AHandles: TAtlasHoverHandlesFunc; const AServices: TAtlasHoverServices);
     destructor Destroy; override;
     procedure Hide; override;
     /// <summary>Laufende Anfragen abwarten, bevor die Sitzung wegfällt (Neustart, Abschalten).
@@ -257,13 +257,14 @@ end;
 { TAtlasEditorHover }
 
 constructor TAtlasEditorHover.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
-  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc;
+  const AServices: TAtlasHoverServices);
 const
   cWatchMs = 250;
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles, AServices);
   FIndex := -1;
   FKeys := THoverKeys.Create(Self);
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
@@ -621,7 +622,7 @@ begin
   FTip.SignatureParams := TAtlasHoverSettings.Current.HoverSignatureParams;
   mView := CurrentView;
   FTip.ShowContent(mView, FWordRect);
-  TAtlasHoverProbe.Show(mView);
+  TAtlasHoverProbe.Show(FServices.Publish, mView);
   TAtlasKeyHook.Add(FKeys);
   FShownKey := FKey;
   FShown := WindowState;

@@ -1,10 +1,9 @@
-﻿/// <summary>Verlauf der lernenden Gewichtung für die IDE: eine Instanz, gelesen aus und gespeichert nach
-/// usage.json.</summary>
+﻿/// <summary>Verlauf der lernenden Gewichtung in seiner Datei usage.json.</summary>
 /// <remarks>
-/// Verlauf der lernenden Gewichtung (#418) für die IDE: eine Instanz für das
-/// ganze Plugin, gelesen aus %APPDATA%\Atlas\usage.json beim ersten Zugriff,
-/// gespeichert alle paar Übernahmen und beim Entladen. „Verlauf zurücksetzen“
-/// auf der Optionsseite leert ihn sofort.
+/// Verlauf der lernenden Gewichtung (#418) für die IDE: gelesen aus %APPDATA%\Atlas\usage.json beim ersten Zugriff,
+/// gespeichert alle paar Übernahmen und beim Entladen. „Verlauf zurücksetzen“ auf der Optionsseite und in der
+/// Befehlspalette leert ihn sofort. Die Instanz hält, wer die Vervollständigung zusammensetzt, und gibt sie als
+/// IAtlasIdeHistory weiter.
 /// </remarks>
 unit Atlas.Plugin.Completion.History;
 
@@ -14,23 +13,39 @@ uses
   Atlas.Plugin.Completion.Usage;
 
 type
-  TAtlasIdeHistory = class
-  private class var
+  /// <summary>Verlauf mit seiner Datei.</summary>
+  IAtlasIdeHistory = interface
+    ['{6B0E2B0B-3C0E-4C55-9B0E-0C2B7B6C7A31}']
+    /// <summary>Der Verlauf; beim ersten Zugriff aus der Datei gelesen. Er lebt so lange wie dieses Objekt.</summary>
+    function Usage: TAtlasUsage;
+    /// <summary>Nach einer Übernahme: alle 10 Übernahmen speichern.</summary>
+    procedure Committed;
+    /// <summary>Verlauf speichern, wenn er sich geändert hat; Fehler stören die IDE nicht.</summary>
+    procedure Save;
+    /// <summary>Verlauf leeren und sofort speichern.</summary>
+    procedure Reset;
+  end;
+
+  /// <summary>Verlauf in der Datei AFileName.</summary>
+  TAtlasIdeHistory = class(TInterfacedObject, IAtlasIdeHistory)
+  private
+    FFileName: string;
     FUsage: TAtlasUsage;
     FCommits: Integer;
   public
+    /// <summary>Verlauf in AFileName (in der IDE FileName); gelesen wird erst beim ersten Zugriff.</summary>
+    constructor Create(const AFileName: string);
+    destructor Destroy; override;
     /// <summary>Pfad von usage.json unter %APPDATA%\Atlas.</summary>
     class function FileName: string; static;
-    /// <summary>Die Instanz des Verlaufs; beim ersten Zugriff aus der Datei gelesen.</summary>
-    class function Instance: TAtlasUsage; static;
-    /// <summary>Nach einer Übernahme: alle 10 Übernahmen speichern.</summary>
-    class procedure Committed; static;
-    /// <summary>Verlauf speichern, wenn er sich geändert hat; Fehler stören die IDE nicht.</summary>
-    class procedure Save; static;
-    /// <summary>Verlauf leeren und sofort speichern.</summary>
-    class procedure Reset; static;
-    /// <summary>Speichern und die Instanz freigeben (beim Entladen).</summary>
-    class procedure Release; static;
+    /// <inheritdoc/>
+    function Usage: TAtlasUsage;
+    /// <inheritdoc/>
+    procedure Committed;
+    /// <inheritdoc/>
+    procedure Save;
+    /// <inheritdoc/>
+    procedure Reset;
   end;
 
 implementation
@@ -46,24 +61,36 @@ const
 
 { TAtlasIdeHistory }
 
+constructor TAtlasIdeHistory.Create(const AFileName: string);
+begin
+  inherited Create;
+  FFileName := AFileName;
+end;
+
+destructor TAtlasIdeHistory.Destroy;
+begin
+  FUsage.Free;
+  inherited Destroy;
+end;
+
 class function TAtlasIdeHistory.FileName: string;
 begin
   Result := TPath.Combine(TPath.Combine(TPath.GetHomePath, 'Atlas'), 'usage.json');
 end;
 
-class function TAtlasIdeHistory.Instance: TAtlasUsage;
+function TAtlasIdeHistory.Usage: TAtlasUsage;
 begin
   if FUsage = nil then
   begin
     FUsage := TAtlasUsage.Create;
     // Fehlt, unbrauchbar oder gesperrt: leer beginnen; TAtlasDataFile legt Unbrauchbares beiseite und
     // protokolliert, eine gesperrte Datei schreibt Save nicht.
-    FUsage.LoadFromFile(FileName);
+    FUsage.LoadFromFile(FFileName);
   end;
   Result := FUsage;
 end;
 
-class procedure TAtlasIdeHistory.Committed;
+procedure TAtlasIdeHistory.Committed;
 begin
   Inc(FCommits);
   if FCommits mod 10 = 0 then
@@ -72,14 +99,14 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeHistory.Save;
+procedure TAtlasIdeHistory.Save;
 begin
   if (FUsage = nil) or not FUsage.Changed then
   begin
     Exit;
   end;
   try
-    FUsage.SaveToFile(FileName);
+    FUsage.SaveToFile(FFileName);
   except
     // Speichern darf die IDE nie stören; der Grund steht einmal im Protokoll, Changed bleibt gesetzt.
     on E: Exception do
@@ -87,16 +114,10 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeHistory.Reset;
+procedure TAtlasIdeHistory.Reset;
 begin
-  Instance.Clear;
+  Usage.Clear;
   Save;
-end;
-
-class procedure TAtlasIdeHistory.Release;
-begin
-  Save;
-  FreeAndNil(FUsage);
 end;
 
 end.

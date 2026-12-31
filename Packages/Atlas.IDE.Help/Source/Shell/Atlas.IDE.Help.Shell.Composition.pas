@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Core.IssueLinks,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.Modules,
@@ -161,6 +162,7 @@ begin
   mServices.Outline := TAtlasDocOutline.Create(NoFolderText);
   mServices.Caret := DocBrowserCaret;
   mServices.Insert := DocBrowserInsert;
+  mServices.IssueUrl := TAtlasIssueLinks.Resolver();
   TAtlasIdeDocBrowser.Install(mServices);
   GDocBrowserStarted := True;
 end;

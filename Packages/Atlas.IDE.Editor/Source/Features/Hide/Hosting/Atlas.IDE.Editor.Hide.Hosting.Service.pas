@@ -17,8 +17,8 @@
 ///   Element, über die Benachrichtigungszentrale (#601, Quelle "hidden"):
 ///   „nur sammeln“ zeigt nichts, die Meldung mit „Rückgängig“ steht in der
 ///   Liste. Rückgängig nimmt genau diesen Schritt zurück.
-/// - „Einstellungen dazu …“ ruft OnShowSetting (setzt die Komposition:
-///   Tools › Optionen › Atlas mit markierter Zeile).
+/// - „Einstellungen dazu …“ ruft AShowSetting aus Start
+///   (Tools › Optionen › Atlas mit markierter Zeile).
 /// - HideSetting und ShowSetting nehmen nur einen Schlüssel: So nutzen auch
 ///   Bereiche der Willkommensseite (#767) denselben Weg.
 /// Nur im Hauptthread verwenden.</remarks>
@@ -41,7 +41,7 @@ type
   TAtlasIdeHide = class
   private class var
     FInstance: TAtlasIdeHide;
-    FOnShowSetting: TProc<string>;
+    FShowSetting: TProc<string>;
     FTeamFile: IAtlasHideTeamFile;
     FElements: IAtlasEditorElements;
   private
@@ -90,7 +90,8 @@ type
     destructor Destroy; override;
     /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas, AElements kennt die
     /// gezeichneten Elemente.</summary>
-    class procedure Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements); static;
+    class procedure Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
+      const AShowSetting: TProc<string>); static;
     /// <summary>Meldet das Overlay-Menü ab und gibt alles frei.</summary>
     class procedure Stop; static;
     /// <summary>Menü zu ATargets an der Bildschirmstelle APoint.</summary>
@@ -103,12 +104,10 @@ type
     /// <summary>Einstellung AKey ausschalten mit „Ausgeblendet · Rückgängig“ an APoint (#767); False, wenn sie
     /// schon aus ist oder es sie nicht gibt.</summary>
     class function HideSetting(const AKey: string; const APoint: TPoint): Boolean; static;
-    /// <summary>Optionsseite mit der Einstellung AKey (OnShowSetting).</summary>
+    /// <summary>Optionsseite mit der Einstellung AKey (AShowSetting aus Start).</summary>
     class procedure ShowSetting(const AKey: string); static;
     /// <summary>Nimmt den Schritt AId zurück, sofern das nicht schon geschehen ist.</summary>
     class procedure Undo(AId: Integer); static;
-    /// <summary>Öffnet eine Einstellung auf der Optionsseite; setzt die Komposition.</summary>
-    class property OnShowSetting: TProc<string> read FOnShowSetting write FOnShowSetting;
   end;
 
 implementation
@@ -420,7 +419,8 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements);
+class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
+  const AShowSetting: TProc<string>);
 begin
   if FInstance <> nil then
   begin
@@ -428,6 +428,7 @@ begin
   end;
   FTeamFile := ATeamFile;
   FElements := AElements;
+  FShowSetting := AShowSetting;
   FInstance := TAtlasIdeHide.Create;
   FElements.SetOverlayMenu(
     procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
@@ -449,6 +450,7 @@ begin
   FreeAndNil(FInstance);
   FTeamFile := nil;
   FElements := nil;
+  FShowSetting := nil;
 end;
 
 function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
@@ -611,9 +613,9 @@ end;
 
 class procedure TAtlasIdeHide.ShowSetting(const AKey: string);
 begin
-  if Assigned(FOnShowSetting) then
+  if Assigned(FShowSetting) then
   begin
-    FOnShowSetting(AKey);
+    FShowSetting(AKey);
   end;
 end;
 

@@ -75,7 +75,6 @@ uses
   Atlas.IDE.Editor.Shell.SettingsSection.View,
   Atlas.IDE.Editor.Shell.SettingsSection.Code,
   Atlas.IDE.Editor.Shell.SettingsSection.Completion,
-  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -355,8 +354,6 @@ begin
     mHost.Free;
     mWelcome.Revoke;
     RevokeAll(mModules);
-    // Die Favoriten liest der Reiter Vervollständigung beim ersten Zeigen; freigeben wie das Modul Editor beim Stop.
-    TAtlasIdeFavorites.Release;
   end;
 end;
 

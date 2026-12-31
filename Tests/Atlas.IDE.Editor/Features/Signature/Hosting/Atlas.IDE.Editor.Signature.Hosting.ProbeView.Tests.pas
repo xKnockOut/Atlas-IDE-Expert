@@ -92,21 +92,25 @@ end;
 { TAtlasSignatureProbeViewTests }
 
 procedure TAtlasSignatureProbeViewTests.Setup;
+var
+  mProbes: TAtlasSignatureProbes;
 begin
   FShown := 0;
   FHidden := 0;
   FSignature := Default(TAtlasSelfTestValue);
   FParameter := Default(TAtlasSelfTestValue);
   FInner := TCountingView.Create(Self);
-  FView := TAtlasSignatureProbeView.Create(FInner,
+  mProbes.Text :=
     procedure(const AValue: TAtlasSelfTestValue)
     begin
       FSignature := AValue;
-    end,
+    end;
+  mProbes.Parameter :=
     procedure(const AValue: TAtlasSelfTestValue)
     begin
       FParameter := AValue;
-    end);
+    end;
+  FView := TAtlasSignatureProbeView.Create(FInner, mProbes);
 end;
 
 procedure TAtlasSignatureProbeViewTests.TearDown;
@@ -156,7 +160,7 @@ procedure TAtlasSignatureProbeViewTests.WithoutPublishersOnlyForwards;
 var
   mView: IAtlasSignatureView;
 begin
-  mView := TAtlasSignatureProbeView.Create(FInner, nil, nil);
+  mView := TAtlasSignatureProbeView.Create(FInner, Default(TAtlasSignatureProbes));
   mView.ShowSignature(Help, 0, 0);
   mView.HideSignature;
   Assert.AreEqual(1, FShown);

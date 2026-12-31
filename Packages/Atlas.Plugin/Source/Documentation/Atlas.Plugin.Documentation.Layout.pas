@@ -32,8 +32,8 @@
 ///     Eintrag Marke (Editorschrift, halbfett, Akzent) und Text. Zugeklappt die
 ///     ersten cMaxRationale, der Rest hinter „Mehr anzeigen“ („2 weitere
 ///     Begründungen“). ADR-Verweise mit Fundort öffnen die Datei, Issue-Links
-///     "issue:312" die Adresse aus TAtlasDocIssueLinks; ohne Tracker bleiben sie
-///     Text.
+///     "issue:312" die Adresse aus TAtlasDocContent.IssueUrl; ohne Tracker bleiben
+///     sie Text.
 ///   - TAtlasDocExpandState hält „wie zuletzt“ (hints.xmlDocExpand = last) je
 ///     Fläche (Tooltip, Detailpanel) für die Sitzung.
 /// </remarks>
@@ -202,20 +202,17 @@ type
     class procedure Reset; static;
   end;
 
-  /// <summary>Issue-Links "issue:312" der Begründungen (#1123): Das Modul Atlas.IDE.Tracker meldet
-  /// seinen Tracker an und beim Stoppen wieder ab. Nur im Hauptthread.</summary>
+  /// <summary>Issue-Links "issue:312" der Begründungen (#1123).</summary>
   TAtlasDocIssueLinks = class
   public const
+    /// <summary>Anfang eines Ziels, das ein Issue nennt.</summary>
     cPrefix = 'issue:';
-  private class var
-    FResolver: TAtlasDocIssueUrl;
   public
-    /// <summary>Meldet den Tracker an, der Issue-Nummern in Adressen umsetzt.</summary>
-    class procedure SetResolver(const AResolver: TAtlasDocIssueUrl); static;
-    /// <summary>Meldet den Tracker ab; danach ergibt Url ''.</summary>
-    class procedure Clear; static;
-    /// <summary>Adresse zu ATarget ("issue:312"); '' ohne Tracker oder bei anderen Zielen.</summary>
-    class function Url(const ATarget: string): string; static;
+    /// <summary>Nennt ATarget ein Issue?</summary>
+    class function IsIssue(const ATarget: string): Boolean; static;
+    /// <summary>Adresse zu ATarget ("issue:312") aus AIssueUrl; '' ohne AIssueUrl, ohne Tracker, bei anderen Zielen
+    /// und bei allem außer Web-Adressen.</summary>
+    class function Url(const AIssueUrl: TAtlasDocIssueUrl; const ATarget: string): string; static;
   end;
 
   TAtlasDocLayout = record
@@ -444,24 +441,19 @@ end;
 
 { TAtlasDocIssueLinks }
 
-class procedure TAtlasDocIssueLinks.SetResolver(const AResolver: TAtlasDocIssueUrl);
+class function TAtlasDocIssueLinks.IsIssue(const ATarget: string): Boolean;
 begin
-  FResolver := AResolver;
+  Result := ATarget.StartsWith(cPrefix, True);
 end;
 
-class procedure TAtlasDocIssueLinks.Clear;
-begin
-  FResolver := nil;
-end;
-
-class function TAtlasDocIssueLinks.Url(const ATarget: string): string;
+class function TAtlasDocIssueLinks.Url(const AIssueUrl: TAtlasDocIssueUrl; const ATarget: string): string;
 begin
   Result := '';
-  if not ATarget.StartsWith(cPrefix, True) or not Assigned(FResolver) then
+  if not IsIssue(ATarget) or not Assigned(AIssueUrl) then
   begin
     Exit;
   end;
-  Result := FResolver(Copy(ATarget, Length(cPrefix) + 1, MaxInt));
+  Result := AIssueUrl(Copy(ATarget, Length(cPrefix) + 1, MaxInt));
   // Nur Web-Adressen, wie beim Öffnen aus „Meine Issues“.
   if not (Result.StartsWith('https://', True) or Result.StartsWith('http://', True)) then
   begin

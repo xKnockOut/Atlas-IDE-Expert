@@ -1894,6 +1894,7 @@ Atlas.Windows.Updates.Adapters.Builder.Tests
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
+Atlas.IDE.Base.Core.IssueLinks.Tests
 Atlas.IDE.Base.Core.Modules.BaseServices.Tests
 Atlas.IDE.Base.Commands.Adapters.PaletteSources.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
@@ -2186,6 +2187,7 @@ Atlas.IDE.Tracker.Issues.Internals.AiSummary.Tests
 Atlas.IDE.Tracker.Issues.Internals.KnownErrors.Tests
 Atlas.IDE.Tracker.Issues.Internals.BugDraft.Tests
 Atlas.IDE.Tracker.Adapters.IssueDrafts.Tests
+Atlas.IDE.Tracker.Adapters.IssueLinks.Tests
 Atlas.IDE.Base.Commands.Hosting.MenuRules.Tests
 Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests

@@ -38,13 +38,11 @@ var
   mTeamFile: IAtlasHideTeamFile;
 begin
   mTeamFile := TAtlasHideTeamFileProvider.Create(AProject);
-  TAtlasIdeHide.Start(mTeamFile, AElements);
-  TAtlasIdeHide.OnShowSetting := AShowSetting;
+  TAtlasIdeHide.Start(mTeamFile, AElements, AShowSetting);
 end;
 
 class procedure TAtlasHideComposition.Stop;
 begin
-  TAtlasIdeHide.OnShowSetting := nil;
   TAtlasIdeHide.Stop;
 end;
 

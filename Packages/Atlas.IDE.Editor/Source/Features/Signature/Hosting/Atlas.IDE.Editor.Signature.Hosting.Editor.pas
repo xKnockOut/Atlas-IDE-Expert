@@ -38,6 +38,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Hosting.Hint,
+  Atlas.IDE.Editor.Signature.Hosting.ProbeView,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Editor.Signature.Hosting.FormatMarks;
@@ -101,9 +102,9 @@ type
     /// <summary>Beim nächsten Hint für AName die Überladung AIndex wählen (aus dem Detailpanel, #425).</summary>
     class procedure PreferOverload(const AName: string; AIndex: Integer); static;
     /// <summary>ASource: Server-Anbieter, ARules: Entscheidungen ohne Fenster, beide eingesetzt von der Komposition;
-    /// ALog: Protokoll, nie nil.</summary>
+    /// ALog: Protokoll, nie nil; AProbes: Meldewege an den Selbsttest.</summary>
     constructor Create(const ASource: IAtlasSignatureSource; const ARules: IAtlasSignatureRules;
-      const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc);
+      const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc; const AProbes: TAtlasSignatureProbes);
     destructor Destroy; override;
     /// <summary>Öffnet den Hint für den Aufruf am Cursor von AView; False ohne Aufruf.</summary>
     function Invoke(const AView: IOTAEditView): Boolean;
@@ -131,6 +132,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Editor.Windows,
+  Atlas.IDE.Editor.Signature.Hosting.HintView,
   Atlas.IDE.Editor.Signature.Hosting.Settings;
 
 type
@@ -285,10 +287,11 @@ end;
 { TAtlasEditorSignature }
 
 constructor TAtlasEditorSignature.Create(const ASource: IAtlasSignatureSource; const ARules: IAtlasSignatureRules;
-  const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc);
+  const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc; const AProbes: TAtlasSignatureProbes);
 const
   cTickMs = 50;
 var
+  mView: IAtlasSignatureView;
   mEditor: IOTAEditorServices;
   mNotifier: INTAEditServicesNotifier;
 begin
@@ -305,7 +308,8 @@ begin
   FRules := ARules;
   FHint := TAtlasSignatureHint.Create(nil);
   FHint.Rules := ARules;
-  FController := FRules.NewController(TAtlasSignatureViews.ViewOf(FHint));
+  mView := TAtlasSignatureHintView.Create(FHint);
+  FController := FRules.NewController(TAtlasSignatureProbeView.Create(mView, AProbes));
   FHint.OnSelect :=
     procedure(AIndex: Integer)
     begin

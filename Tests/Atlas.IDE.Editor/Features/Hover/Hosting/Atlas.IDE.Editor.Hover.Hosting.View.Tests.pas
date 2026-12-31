@@ -22,9 +22,6 @@ type
     /// <summary>Jeder Schalter kippt genau seinen Wert hin und zurück.</summary>
     [Test]
     procedure ToggleFlipsEverySwitch;
-    /// <summary>„Fehlalarm melden …“ nur mit Quelle, und nur wenn die Quelle zustimmt.</summary>
-    [Test]
-    procedure FalseAlarmOfferedOnlyWhenSourceAgrees;
     /// <summary>Art und Konfidenzen folgen dem Inhalt; hohe Konfidenz (Normalfall, #909) bleibt leer.</summary>
     [Test]
     procedure TextsFollowContent;
@@ -117,31 +114,6 @@ begin
   end;
 end;
 
-procedure THoverViewTests.FalseAlarmOfferedOnlyWhenSourceAgrees;
-var
-  mSaved: TFunc<Boolean>;
-begin
-  mSaved := TAtlasHoverFalseAlarm.Source;
-  try
-    TAtlasHoverFalseAlarm.Source := nil;
-    Assert.IsFalse(TAtlasHoverFalseAlarm.Offered, 'ohne Quelle');
-    TAtlasHoverFalseAlarm.Source :=
-      function: Boolean
-      begin
-        Result := False;
-      end;
-    Assert.IsFalse(TAtlasHoverFalseAlarm.Offered, 'Quelle lehnt ab');
-    TAtlasHoverFalseAlarm.Source :=
-      function: Boolean
-      begin
-        Result := True;
-      end;
-    Assert.IsTrue(TAtlasHoverFalseAlarm.Offered, 'Quelle stimmt zu');
-  finally
-    TAtlasHoverFalseAlarm.Source := mSaved;
-  end;
-end;
-
 procedure THoverViewTests.TextsFollowContent;
 var
   mView: TAtlasHoverView;
@@ -164,29 +136,21 @@ end;
 
 procedure THoverViewTests.TextsOnlyForOfferedLinks;
 var
-  mSaved: TFunc<Boolean>;
   mSavedPath: Boolean;
   mView: TAtlasHoverView;
 begin
-  mSaved := TAtlasHoverFalseAlarm.Source;
   mSavedPath := TAtlasEditorSettings.CurrentRef.ProblemsFindingPath;
   try
     mView := TAtlasHoverView.Create(Default(TAtlasHoverData));
-    TAtlasHoverFalseAlarm.Source := nil;
     TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := False;
     Assert.AreEqual('', mView.Texts.ReportFalseAlarm);
     Assert.AreEqual('', mView.Texts.ShowPath);
-    TAtlasHoverFalseAlarm.Source :=
-      function: Boolean
-      begin
-        Result := True;
-      end;
+    mView.FalseAlarmOffered := True;
     TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := True;
     Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm), mView.Texts.ReportFalseAlarm);
     Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowPath), mView.Texts.ShowPath);
   finally
     TAtlasEditorSettings.CurrentRef.ProblemsFindingPath := mSavedPath;
-    TAtlasHoverFalseAlarm.Source := mSaved;
   end;
 end;
 

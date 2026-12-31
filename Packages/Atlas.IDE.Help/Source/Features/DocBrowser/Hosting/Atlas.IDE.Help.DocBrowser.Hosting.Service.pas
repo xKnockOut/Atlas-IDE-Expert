@@ -36,6 +36,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Help.DocBrowser.Contract,
   Atlas.IDE.Help.DocBrowser.Contract.Outline;
@@ -58,6 +59,8 @@ type
     /// <summary>Schreibmarke des oberen Editors.</summary>
     Caret: TFunc<TAtlasActiveEditorPos>;
     Insert: TAtlasDocBrowserInsert;
+    /// <summary>Tracker für Issue-Links in Begründungen (#1123).</summary>
+    IssueUrl: TAtlasDocIssueUrl;
   end;
 
   TAtlasIdeDocBrowser = class
@@ -98,7 +101,6 @@ uses
   Vcl.ExtCtrls,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Documentation.Contract,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.OpenWatch,
@@ -857,6 +859,7 @@ begin
   FillNavigation(Self, mHandlers);
   FillCommands(Self, mHandlers);
   AFrame.SetHandlers(mHandlers);
+  AFrame.Box.IssueUrl := FServices.IssueUrl;
   FLink.SetEnabled(AFrame.LinkWithEditor);
   UpdateCommands(AFrame);
   // Vom Desktop wiederhergestellt: gleich laden, sonst erst beim Zeigen.

@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.IssueHandoff,
+  Atlas.IDE.Tracker.Issues.Contract.IssueLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueQueries,
   Atlas.IDE.Tracker.Issues.Contract.IssueWork,
   Atlas.IDE.Tracker.Issues.Contract.KnownErrors,
@@ -150,6 +151,8 @@ type
     function Queries: IAtlasTrackerIssueQueries;
     /// <summary>Bekannte Fehler beim Exception-Halt (#2460).</summary>
     function KnownErrors: IAtlasTrackerKnownErrors;
+    /// <summary>Adressen für Issue-Links in Begründungen (#1123).</summary>
+    function Links: IAtlasTrackerIssueLinks;
     /// <summary>„Issue anlegen“ aus Funden, Absturz und Fehlerberichten.</summary>
     function NewIssue: IAtlasNewIssueEntry;
     /// <summary>Löst alle von der Sitzung; danach kommt kein Rückruf mehr. Die Sitzung muss noch laufen.</summary>

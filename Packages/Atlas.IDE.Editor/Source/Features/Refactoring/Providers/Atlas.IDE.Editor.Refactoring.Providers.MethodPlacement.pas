@@ -3,7 +3,7 @@
 /// <remarks>
 /// Ordnen und Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente, Antwort und die eine Änderung
 /// Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement; hier bleiben Ablauf von Zeitgeber, Vorschau und Schreiben;
-/// Puffer, Zeitgeber und Vorschau selbst kommen über TAtlasRefactoringHost.Services.
+/// Puffer, Zeitgeber und Vorschau selbst kommen als Dienste über den Konstruktor.
 /// - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
 ///   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
 ///   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie
@@ -43,6 +43,7 @@ type
     cPlaceTimeoutMs = 3000;
     cArrangeTimeoutMs = 15000;
   private
+    FServices: TAtlasRefactoringServices;
     FSession: TAtlasMethodPlacementSessionFunc;
     FMessage: TAtlasMessageSink;
     FPolicy: TFunc<TAtlasUnopenedPolicy>;
@@ -54,6 +55,8 @@ type
     /// <summary>Nach der Pause: neue Rümpfe seit dem letzten Stand vom Server einordnen lassen und den Stand
     /// merken.</summary>
     procedure TimerTick;
+    /// <summary>Datei und Text der aktiven Pascal-Ansicht; False ohne.</summary>
+    function ActiveText(out AFileName, AText: string): Boolean;
     /// <summary>Datei und Text der aktiven Ansicht als letzten Stand merken.</summary>
     procedure Snapshot;
     /// <summary>Pause des Zeitgebers neu beginnen.</summary>
@@ -76,10 +79,10 @@ type
     /// <summary>Den Unterschied von AText zu ANewText als eine Ersetzung in den Puffer von AEditor schreiben.</summary>
     class procedure WriteBuffer(const AEditor: IAtlasRefactoringEditor; const AText, ANewText: string); static;
   public
-    /// <summary>ASession liefert die laufende Sitzung, AMessage schreibt in die Meldungsansicht, APolicy sagt, wie
-    /// nicht geöffnete Dateien behandelt werden.</summary>
-    constructor Create(const ASession: TAtlasMethodPlacementSessionFunc; const AMessage: TProc<string>;
-      const APolicy: TFunc<TAtlasUnopenedPolicy>);
+    /// <summary>AServices: Editor, Zeitgeber, Vorschau und Code-Änderungen; ASession liefert die laufende Sitzung,
+    /// AMessage schreibt in die Meldungsansicht, APolicy sagt, wie nicht geöffnete Dateien behandelt werden.</summary>
+    constructor Create(const AServices: TAtlasRefactoringServices; const ASession: TAtlasMethodPlacementSessionFunc;
+      const AMessage: TProc<string>; const APolicy: TFunc<TAtlasUnopenedPolicy>);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Enabled: Boolean;
@@ -95,7 +98,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.IDE.Editor.Refactoring.Internals.Services,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -107,29 +109,20 @@ uses
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
-/// <summary>Datei und Text der aktiven Pascal-Ansicht; False ohne.</summary>
-function ActiveText(out AFileName, AText: string): Boolean;
-var
-  mEditor: IAtlasRefactoringEditor;
-begin
-  AFileName := '';
-  AText := '';
-  mEditor := TAtlasRefactoringHost.Services.Editor;
-  Result := (mEditor <> nil) and mEditor.ActiveText(AFileName, AText);
-end;
-
 { TAtlasMethodPlacementProvider }
 
-constructor TAtlasMethodPlacementProvider.Create(const ASession: TAtlasMethodPlacementSessionFunc;
-  const AMessage: TProc<string>; const APolicy: TFunc<TAtlasUnopenedPolicy>);
+constructor TAtlasMethodPlacementProvider.Create(const AServices: TAtlasRefactoringServices;
+  const ASession: TAtlasMethodPlacementSessionFunc; const AMessage: TProc<string>;
+  const APolicy: TFunc<TAtlasUnopenedPolicy>);
 var
   mNewTimer: TAtlasRefactoringTimerFactory;
 begin
   inherited Create;
+  FServices := AServices;
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FPolicy := APolicy;
-  mNewTimer := TAtlasRefactoringHost.Services.NewTimer;
+  mNewTimer := FServices.NewTimer;
   if Assigned(mNewTimer) then
   begin
     FTimer := mNewTimer(TAtlasMethodPlacement.cDelayMs, TimerTick);
@@ -174,6 +167,16 @@ begin
     end);
 end;
 
+function TAtlasMethodPlacementProvider.ActiveText(out AFileName, AText: string): Boolean;
+var
+  mEditor: IAtlasRefactoringEditor;
+begin
+  AFileName := '';
+  AText := '';
+  mEditor := FServices.Editor;
+  Result := (mEditor <> nil) and mEditor.ActiveText(AFileName, AText);
+end;
+
 procedure TAtlasMethodPlacementProvider.Snapshot;
 begin
   if not ActiveText(FFileName, FText) then
@@ -197,7 +200,7 @@ var
   mEditor: IAtlasRefactoringEditor;
   mCaret, mLine: Integer;
 begin
-  mEditor := TAtlasRefactoringHost.Services.Editor;
+  mEditor := FServices.Editor;
   if mEditor = nil then
   begin
     Exit;
@@ -247,7 +250,7 @@ begin
   mEdit.Files := [mFiles];
   FWriting := True;
   try
-    mOutcome := TAtlasIdeServerEdit.ApplyEdit(mEdit, FPolicy(),
+    mOutcome := TAtlasIdeServerEdit.ApplyEdit(FServices, mEdit, FPolicy(),
       TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderTitle));
   finally
     FWriting := False;
@@ -383,7 +386,7 @@ begin
   begin
     FMessage.Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
   end;
-  mPreview := TAtlasRefactoringHost.Services.Preview;
+  mPreview := FServices.Preview;
   if not mActive or (mSession = nil) or not Assigned(mPreview) then
   begin
     Exit;

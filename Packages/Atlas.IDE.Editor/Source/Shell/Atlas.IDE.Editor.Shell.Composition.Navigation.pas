@@ -1,33 +1,26 @@
-﻿/// <summary>Ergebnisfenster, Editorbefehle, Auswirkungsanalyse, Testunit-Lens und Aktionen als Teil der
+﻿/// <summary>Ergebnisfenster, Editorbefehle, Auswirkungsanalyse und Erzeugen-Menü als Teil der
 /// Feature-Tabelle.</summary>
 /// <remarks>
-/// Ergebnisfenster (#400), Editorbefehle (#399) mit ihren Haken, Auswirkungsanalyse (#1120), Testunit-Lens (#189),
-/// Aktionen, Beispiele aus dem Regelkatalog und Werte im Tooltip (#621, #145, #835, #909) und das Erzeugen-Menü
+/// Ergebnisfenster (#400), Editorbefehle (#399) mit ihren Haken, Auswirkungsanalyse (#1120) und das Erzeugen-Menü
 /// (#719). Gehört zum Teil „EditorTools“ (Composition.EditorTools); die Haken verbinden Features, die einander nicht
-/// importieren. „Vergleichen“ unter einem fehlgeschlagenen Test (#1779) übernimmt das Modul Tests (IAtlasTestValues);
-/// ohne Modul fehlt der Link.</remarks>
+/// importieren.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.Navigation;
 
 interface
 
-/// <summary>Ergebnisfenster, Editorbefehle, Auswirkungsanalyse, Tooltip und Erzeugen-Menü anmelden.</summary>
+/// <summary>Ergebnisfenster, Editorbefehle, Auswirkungsanalyse und Erzeugen-Menü anmelden.</summary>
 procedure InstallNavigation;
-/// <summary>Erzeugen-Menü, Haken von Lens und Tooltip, Editorbefehle, Auswirkungsanalyse und Ergebnisfenster
-/// abmelden (umgekehrt zu InstallNavigation).</summary>
+/// <summary>Erzeugen-Menü, Editorbefehle, Auswirkungsanalyse und Ergebnisfenster abmelden (umgekehrt zu
+/// InstallNavigation).</summary>
 procedure UninstallNavigation;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Problems.Explanation,
-  Atlas.IDE.Editor.Hover.Contract.Rules,
-  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.ToolsApi.Editor.Snippets,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
@@ -35,18 +28,11 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Base.Foundation.Tests,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
   Atlas.IDE.Editor.Shell.Commands.Editor,
-  Atlas.IDE.Editor.TestUnitLens.Hosting.Lens,
-  Atlas.IDE.Editor.Hover.Hosting.Editor,
   Atlas.ToolsApi.Generate.Commands,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.ToolsApi.Problems.Service,
-  Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Localization.Strings;
 
@@ -55,132 +41,6 @@ const
   cUnitDependenciesCommandId = 'Atlas.UnitDependencies';
   /// <summary>Befehl des Moduls Analyse: Dialog „Unit aufteilen“ (#2154).</summary>
   cSplitUnitCommandId = 'Atlas.SplitUnit';
-
-procedure SwitchTestUnit;
-begin
-  TAtlasIdeEditorCommands.SwitchTestUnit;
-end;
-
-/// <summary>Unit-Zyklus (#896): Unit im Pfad springt an ihren uses-Eintrag.</summary>
-procedure GoToRelated(const AProblem: TAtlasProblem; const ATag: string);
-var
-  mItem: Integer;
-begin
-  mItem := StrToIntDef(Copy(ATag, Length(TAtlasHoverActionTags.cRelated) + 1, MaxInt), -1);
-  if (mItem >= 0) and (mItem <= High(AProblem.Related)) then
-  begin
-    TAtlasIdeNavigation.GoToLocation(TLspSession.UriToPath(AProblem.Related[mItem].Uri),
-      AProblem.Related[mItem].Line, AProblem.Related[mItem].Character);
-  end;
-end;
-
-/// <summary>„Vergleichen“ unter AProblem (#1779): fehlgeschlagener Test im oberen Editor mit Werten.</summary>
-function HoverComparable(const AProblem: TAtlasProblem): Boolean;
-var
-  mValues: IAtlasTestValues;
-begin
-  // Vergleich des ersten laufenden Moduls (#1779); jedes Mal neu gefragt (Regel 3).
-  Result := SameText(AProblem.Source, TAtlasProblemStore.cTestSource) and
-    TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestValues, mValues) and
-    mValues.HasValuesAt(AProblem.StartLine);
-end;
-
-procedure CompareTestValues(const AProblem: TAtlasProblem);
-var
-  mValues: IAtlasTestValues;
-begin
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestValues, mValues) then
-  begin
-    mValues.CompareAt(AProblem.StartLine);
-  end;
-end;
-
-/// <summary>Aktionen unter uses-Hinweisen (#621) und Regelbefunden (#909) im Tooltip: über die Code-Aktionen mit
-/// Kennung; „Regel einstellen…“ und „Für diese Zeile unterdrücken“ übernimmt das Modul Prüfregeln (#1755),
-/// „Graph zeigen“ zeigt die Unit-Beziehungen der Unit im Editor.</summary>
-procedure ProblemAction(const AProblem: TAtlasProblem; const ATag: string);
-begin
-  if ATag = TAtlasHoverActionTags.cConfigure then
-  begin
-    TAtlasRuleActions.Configure(AProblem.Code);
-  end
-  else if ATag = TAtlasHoverActionTags.cExplain then
-  begin
-    TAtlasIdeProblems.Explain(AProblem);
-  end
-  else if ATag = TAtlasHoverActionTags.cCompare then
-  begin
-    CompareTestValues(AProblem);
-  end
-  else if ATag = TAtlasHoverActionTags.cShowPath then
-  begin
-    TAtlasIdeProblems.ShowPath(AProblem);
-  end
-  else if ATag = TAtlasHoverActionTags.cSuppressLine then
-  begin
-    // Der Befund steht im oberen Editor: ohne Datei, kein Sprung.
-    TAtlasRuleActions.Suppress(TAtlasRuleActions.Place('', AProblem));
-  end
-  else if ATag = TAtlasHoverActionTags.cReportFalseAlarm then
-  begin
-    // Der Befund steht im oberen Editor: ohne Datei, das Modul nimmt die des oberen Editors.
-    TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('', AProblem));
-  end
-  else if ATag.StartsWith(TAtlasHoverActionTags.cRelated) then
-  begin
-    GoToRelated(AProblem, ATag);
-  end
-  else if ATag = TAtlasHoverActionTags.cShowGraph then
-  begin
-    TAtlasIdeHost.ExecuteCommand(cUnitDependenciesCommandId);
-  end
-  else
-  begin
-    TAtlasIdeEditorCommands.ApplyTagged(TLspRange.Create(AProblem.StartLine, AProblem.StartCharacter,
-      AProblem.EndLine, AProblem.EndCharacter), ATag);
-  end;
-end;
-
-/// <summary>Erklärung im Tooltip (#54): Eintrag aus dem Katalog des Servers.</summary>
-function HoverExplanation(const AProblem: TAtlasProblem): TAtlasHoverExplanation;
-var
-  mExplanation: TAtlasRuleExplanation;
-begin
-  Result := Default(TAtlasHoverExplanation);
-  if TAtlasRuleExplanation.Find(TAtlasIdeProblems.Catalog, TAtlasRuleExplanation.Key(AProblem), mExplanation) then
-  begin
-    Result.Known := True;
-    Result.Cause := mExplanation.Cause;
-    Result.DocWiki := mExplanation.DocWiki;
-  end;
-end;
-
-/// <summary>„Beispiel zeigen“ im Tooltip (#145): Katalogtext aus demselben Katalog wie „Regel erklären“; ohne
-/// Eintrag oder Server mit Id = ''.</summary>
-procedure RuleExample(const ARule: string; const ADone: TAtlasRuleExplanationEvent);
-var
-  mRule: string;
-  mDone: TAtlasRuleExplanationEvent;
-begin
-  mRule := ARule;
-  mDone := ADone;
-  TAtlasIdeProblems.WithCatalog(
-    procedure(ACatalog: TJSONValue)
-    var
-      mExplanation: TAtlasRuleExplanation;
-    begin
-      // Find setzt ohne Eintrag den leeren Text.
-      TAtlasRuleExplanation.Find(ACatalog, mRule, mExplanation);
-      mDone(mExplanation);
-    end);
-end;
-
-/// <summary>Werte im Tooltip (#835, #854): Beiträge der Module (IAtlasHoverValueSource, z. B. Darstellungen und
-/// Visualisierer des Debuggers); '' ohne. Der Tooltip kennt die Module nicht (#1455).</summary>
-function HoverValue(const AExpression: string; const ATypeChain: TArray<string>; const AText: string): string;
-begin
-  Result := TAtlasModuleContributions.HoverValue(AtlasModuleRegistry, AExpression, ATypeChain, AText);
-end;
 
 /// <summary>Nächster/vorheriger Befund (#509): alle Befunde der Datei aus dem Problemspeicher.</summary>
 function ProblemsOf(const AFileName: string): TArray<TAtlasProblem>;
@@ -267,28 +127,12 @@ begin
     TAtlasIdeEditorCommands.ApplyEditToDisk);
 end;
 
-/// <summary>Der Tooltip bietet „Fehlalarm melden …“ (#2604) nur an, solange das Modul Prüfregeln angemeldet und die
-/// Funktion an ist.</summary>
-function FalseAlarmOffered: Boolean;
-begin
-  Result := TAtlasRuleActions.CanReportFalseAlarm;
-end;
-
 procedure InstallNavigation;
 begin
   TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
   TAtlasIdeEditorCommands.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
   // Auswirkungsanalyse (#1120): „Betroffene Tests ausführen“ über den Testläufer des Moduls Tests (#69, #1455).
   TAtlasIdeImpact.Install(RunTestsOfModule);
-  // Klick auf die Testunit-Lens (#189); die Lens kennt die Editorbefehle nicht.
-  TAtlasEditorTestUnitLens.OnSwitchTestUnit := SwitchTestUnit;
-  TAtlasEditorHover.OnProblemAction := ProblemAction;
-  TAtlasEditorHover.OnRuleExample := RuleExample;
-  TAtlasEditorHover.OnVisualize := HoverValue;
-  TAtlasEditorHover.OnExplanation := HoverExplanation;
-  TAtlasEditorHover.OnComparable := HoverComparable;
-  TAtlasHoverFalseAlarm.Source := FalseAlarmOffered;
-  TAtlasEditorHover.UseWorkbench(TAtlasDebugValues.Proxy, TAtlasResultsCommands.Proxy);
   InstallEditorCommandHooks;
   InstallGenerate;
 end;
@@ -296,14 +140,6 @@ end;
 procedure UninstallNavigation;
 begin
   TAtlasIdeGenerate.Uninstall;
-  TAtlasEditorTestUnitLens.OnSwitchTestUnit := nil;
-  TAtlasEditorHover.OnProblemAction := nil;
-  TAtlasEditorHover.OnRuleExample := nil;
-  TAtlasEditorHover.OnVisualize := nil;
-  TAtlasEditorHover.OnExplanation := nil;
-  TAtlasEditorHover.OnComparable := nil;
-  TAtlasHoverFalseAlarm.Source := nil;
-  TAtlasEditorHover.UseWorkbench(nil, nil);
   TAtlasIdeEditorCommands.Uninstall;
   TAtlasIdeImpact.Uninstall;
   TAtlasIdeResults.Uninstall;

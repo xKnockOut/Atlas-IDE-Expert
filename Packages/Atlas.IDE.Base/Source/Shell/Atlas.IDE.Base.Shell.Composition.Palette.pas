@@ -46,7 +46,6 @@ uses
   Atlas.ToolsApi.Generate.Commands,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Settings.Hosting.Project,
-  Atlas.Plugin.Completion.History,
   Atlas.ToolsApi.Notifications.Service,
   Atlas.ToolsApi.Diagnostics.Export,
   Atlas.ToolsApi.Status.ServerWindow,
@@ -185,10 +184,9 @@ begin
     Guarded(TAtlasFeature.Settings, TAtlasIdeSettingsTransfer.ResetCommand), SettingsTransferVisible);
 end;
 
-/// <summary>Verlauf, Projekt, Benachrichtigungen, Diagnose und Wächter-Test.</summary>
+/// <summary>Projekt, Benachrichtigungen, Diagnose und Wächter-Test.</summary>
 procedure AddProjectCommands(APalette: TAtlasIdePalette);
 begin
-  AddCommand(APalette, 'Atlas.ResetHistory', TAtlasTextId.PaletteResetHistory, TAtlasIdeHistory.Reset);
   // Metrikbericht des Projekts (#66); nur sichtbar, solange die Einstellung MetricsReport an ist.
   AddCommand(APalette, 'Atlas.MetricsReport', TAtlasTextId.MetricsReportCommand, MetricsReport, MetricsReportVisible);
   // Projektdatei .atlas (#486) anlegen bzw. öffnen; nur sichtbar, solange die Einstellung TeamFile an ist.

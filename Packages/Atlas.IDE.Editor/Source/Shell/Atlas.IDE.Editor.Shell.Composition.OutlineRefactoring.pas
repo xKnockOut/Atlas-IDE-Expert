@@ -21,6 +21,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.Editor.Refactoring.Contract.Commands,
+  Atlas.IDE.Editor.Shell.Composition.Refactoring,
   Atlas.IDE.Editor.Refactoring.Providers.Commands;
 
 procedure RunOutlineRefactoring(const ACommand, AArgumentsJson: string; const ANames: TArray<string>);
@@ -29,6 +30,7 @@ var
   mCommands: IAtlasRefactoringCommands;
 begin
   mHost := Default(TAtlasRefactoringCommandsHost);
+  mHost.Services := EditorRefactoringServices;
   mHost.Session := TAtlasIdeHost.ActiveSession;
   mHost.Say := TAtlasIdeMessages.Sink();
   mCommands := TAtlasRefactoringCommands.Create(mHost);
