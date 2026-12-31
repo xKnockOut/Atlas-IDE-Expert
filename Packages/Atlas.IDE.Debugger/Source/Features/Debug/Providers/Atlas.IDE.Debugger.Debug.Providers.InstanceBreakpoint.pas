@@ -31,6 +31,9 @@ type
     /// <inheritdoc/>
     function ReplaceAddress(const ACondition, AFieldCondition: string): string;
     /// <inheritdoc/>
+    function ResolveAddress(const ACondition: string; AAnswer: TAtlasOrphanAnswer;
+      const AFieldCondition: string): string;
+    /// <inheritdoc/>
     function RoutineHasSelf(const ALines: TArray<string>; ALine: Integer): Boolean;
     /// <inheritdoc/>
     function FieldChoices(const ASelfValue: string): TAtlasEvalParts;
@@ -87,6 +90,12 @@ end;
 function TAtlasInstanceBreakpointLogic.ReplaceAddress(const ACondition, AFieldCondition: string): string;
 begin
   Result := TAtlasInstanceBreakpoint.ReplaceAddress(ACondition, AFieldCondition);
+end;
+
+function TAtlasInstanceBreakpointLogic.ResolveAddress(const ACondition: string; AAnswer: TAtlasOrphanAnswer;
+  const AFieldCondition: string): string;
+begin
+  Result := TAtlasInstanceBreakpoint.ResolveAddress(ACondition, AAnswer, AFieldCondition);
 end;
 
 function TAtlasInstanceBreakpointLogic.RoutineHasSelf(const ALines: TArray<string>; ALine: Integer): Boolean;

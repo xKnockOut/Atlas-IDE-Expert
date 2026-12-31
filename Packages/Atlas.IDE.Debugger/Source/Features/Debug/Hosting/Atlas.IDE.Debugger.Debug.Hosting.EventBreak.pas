@@ -15,7 +15,9 @@
 ///   Meldung, dass das Setzen dauern kann.
 /// - „Nur sichtbare Formulare“: Atlas hält das Programm kurz an (Pause), liest
 ///   Screen.Forms über Auswertungen und lässt es weiterlaufen. Geht das nicht,
-///   gelten alle Formulare (Meldung).
+///   gelten alle Formulare (Meldung). Gibt es dann nichts zu beobachten oder
+///   bricht der Benutzer ab, läuft das von Atlas angehaltene Programm weiter
+///   (#4571).
 /// - Beim ersten Halt entfernt Atlas alle eigenen Haltepunkte. Hält das
 ///   Programm an einem Handler, nennt die Leiste Komponente, Ereignis und
 ///   Handler; teilen sich mehrere Komponenten den Handler, entscheidet
@@ -79,6 +81,15 @@ type
     procedure ArmFor(const AProcess: IOTAProcess);
     /// <summary>Setzt Halte nur in den sichtbaren Formularen; geht das nicht, in allen.</summary>
     procedure ArmVisibleForms;
+    /// <summary>Beendet wie Finish; hat Atlas das Programm dafür angehalten oder kommt dieser Halt noch, läuft es
+    /// weiter.</summary>
+    procedure Abandon;
+    /// <summary>Lässt AProcess nach dem Halt durch die eigene Pause weiterlaufen, außer an einem Haltepunkt des
+    /// Benutzers.</summary>
+    procedure ResumePaused(const AProcess: IOTAProcess);
+    /// <summary>Nach dem Abbrechen: wartet auf den Halt der eigenen Pause und lässt AProcess dann weiterlaufen.
+    /// </summary>
+    procedure StepResuming(const AProcess: IOTAProcess);
     /// <summary>Folgt dem Prozess und räumt nach dem Ende auf.</summary>
     procedure Step;
     /// <summary>Zeigt die Leiste mit dem Text ACaption.</summary>
@@ -215,8 +226,16 @@ begin
 end;
 
 destructor TAtlasIdeEventBreak.Destroy;
+var
+  mProcess: IOTAProcess;
 begin
   FreeAndNil(FPace);
+  // Beim Entladen am Halt der eigenen Pause: Das Programm soll nicht stehen bleiben.
+  mProcess := TAtlasIdeBreakpoints.CurrentProcess;
+  if TAtlasIdeBreakpoints.IsStopped(mProcess) then
+  begin
+    ResumePaused(mProcess);
+  end;
   // Beim Entladen mitten in der Beobachtung: keine Haltepunkte zurücklassen.
   TAtlasIdeBreakpoints.RemoveAll(FArmed.Breaks);
   FreeAndNil(FBar);
@@ -241,9 +260,9 @@ var
 begin
   HideBar;
   // Zweiter Aufruf: Beobachtung beenden.
-  if FWatch.Phase <> TAtlasEventWatchPhase.Idle then
+  if FWatch.Phase in [TAtlasEventWatchPhase.Pausing, TAtlasEventWatchPhase.Watching] then
   begin
-    Finish;
+    Abandon;
     FMessage.Say(TAtlasEventBreakStrings.Text(TAtlasEventBreakTextId.EventBreakCancelled));
   end
   else if Choose(mProcess) then
@@ -319,6 +338,53 @@ begin
   end;
 end;
 
+procedure TAtlasIdeEventBreak.Abandon;
+var
+  mPausing: Boolean;
+begin
+  mPausing := FWatch.Phase = TAtlasEventWatchPhase.Pausing;
+  Finish;
+  if mPausing then
+  begin
+    FWatch.Phase := TAtlasEventWatchPhase.Resuming;
+    FWatch.PauseStarted := TAtlasTicks.Now;
+    FPace.Timer.Enabled := True;
+    // Steht das Programm schon, gleich fortsetzen.
+    Step;
+  end;
+end;
+
+procedure TAtlasIdeEventBreak.ResumePaused(const AProcess: IOTAProcess);
+var
+  mFileName: string;
+  mLine: Integer;
+begin
+  TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
+  // Eine Exception statt der Pause bleibt stehen.
+  if (AProcess.ProcessState = psStopped) and TAtlasDebugEventBreakSlot.Get.MayResume(FWatch.Phase,
+    TAtlasIdeBreakpoints.ForeignAt(mFileName, mLine, cBreakpointGroup)) then
+  begin
+    AProcess.Run(ormRun);
+  end;
+end;
+
+procedure TAtlasIdeEventBreak.StepResuming(const AProcess: IOTAProcess);
+var
+  mOutcome: TAtlasEventPauseOutcome;
+begin
+  mOutcome := TAtlasDebugEventBreakSlot.Get.PauseOutcome(TAtlasIdeBreakpoints.IsStopped(AProcess),
+    TAtlasTicks.Since(FWatch.PauseStarted), cPauseWaitMs);
+  if mOutcome = TAtlasEventPauseOutcome.Waiting then
+  begin
+    Exit;
+  end;
+  if mOutcome = TAtlasEventPauseOutcome.Stopped then
+  begin
+    ResumePaused(AProcess);
+  end;
+  Finish;
+end;
+
 procedure TAtlasIdeEventBreak.Step;
 var
   mProcess: IOTAProcess;
@@ -329,12 +395,15 @@ begin
   begin
     // Programm beendet: aufräumen.
     HideBar;
-    if FWatch.Phase <> TAtlasEventWatchPhase.Idle then
+    if FWatch.Phase in [TAtlasEventWatchPhase.Pausing, TAtlasEventWatchPhase.Watching] then
     begin
-      Finish;
       FMessage.Say(TAtlasEventBreakStrings.Text(TAtlasEventBreakTextId.EventBreakEnded));
     end;
-    FPace.Timer.Enabled := False;
+    Finish;
+  end
+  else if FWatch.Phase = TAtlasEventWatchPhase.Resuming then
+  begin
+    StepResuming(mProcess);
   end
   else if FWatch.Phase = TAtlasEventWatchPhase.Pausing then
   begin
@@ -495,7 +564,9 @@ end;
 procedure TAtlasIdeEventBreak.Arm(const AChoice: TAtlasEventChoice; const AVisibleForms: TArray<string>);
 var
   mSelected: TArray<Integer>;
+  mPhase: TAtlasEventWatchPhase;
 begin
+  mPhase := FWatch.Phase;
   FWatch.Phase := TAtlasEventWatchPhase.Idle;
   mSelected := TAtlasDebugEventBreakSlot.Get.Select(FAnswer.Handlers, AChoice,
     TAtlasEventBreakSettings.ExcludedList(TAtlasDebuggerSettings.Current.DebugBreakOnNextEventExcluded), AVisibleForms);
@@ -503,8 +574,10 @@ begin
   case TAtlasDebugEventBreakSlot.Get.ArmCount(Length(FArmed.Locations)) of
     TAtlasEventArmCount.Empty:
       begin
-        FPace.Timer.Enabled := False;
         FMessage.Say(TAtlasEventBreakStrings.Text(TAtlasEventBreakTextId.EventBreakNoHandlers));
+        // Hat Atlas das Programm für die sichtbaren Formulare angehalten, läuft es weiter.
+        FWatch.Phase := mPhase;
+        Abandon;
         Exit;
       end;
     TAtlasEventArmCount.Many:
@@ -670,9 +743,10 @@ begin
   end;
   FInstance.UpdateMenu;
   // Ausgeschaltet während der Beobachtung: Haltepunkte gleich entfernen.
-  if not Enabled and (FInstance.FWatch.Phase <> TAtlasEventWatchPhase.Idle) then
+  if not Enabled and (FInstance.FWatch.Phase in [TAtlasEventWatchPhase.Pausing,
+    TAtlasEventWatchPhase.Watching]) then
   begin
-    FInstance.Finish;
+    FInstance.Abandon;
   end;
 end;
 

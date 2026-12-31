@@ -34,6 +34,9 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
+    /// <summary>Leeres Fenster neu angelegt (Andocken, Stilwechsel): Einträge danach erscheinen (#4571).</summary>
+    [Test]
+    procedure RecreatedEmptyWindowShowsNewLines;
     [Test]
     procedure TypingKeepsCaretWhileLinesArrive;
     [Test]
@@ -56,6 +59,7 @@ uses
   // Inline-Funktionen ListView_GetTopIndex und ListView_GetCountPerPage (H2443)
   Winapi.Windows,
   Winapi.CommCtrl,
+  Vcl.Controls,
   System.SysUtils,
   Atlas.Tests.DebugLogic,
   Atlas.IDE.Debugger.Debug.Internals.EventLog;
@@ -142,6 +146,19 @@ begin
   begin
     Result := mEntry.Text;
   end;
+end;
+
+procedure TAtlasDebugEventLogFrameTests.RecreatedEmptyWindowShowsNewLines;
+begin
+  ShowLines(100, 0);
+  Assert.IsFalse(FList.Visible, 'leer: nur der Hinweis');
+  FFrame.Perform(CM_RECREATEWND, 0, 0);
+  FFrame.HandleNeeded;
+  AddLine(0);
+  AddLine(1);
+  FFrame.Refill(False);
+  Assert.IsTrue(FList.Visible, 'Liste statt „Noch keine Ereignisse“');
+  Assert.AreEqual(2, Integer(FList.Items.Count));
 end;
 
 procedure TAtlasDebugEventLogFrameTests.TypingKeepsCaretWhileLinesArrive;

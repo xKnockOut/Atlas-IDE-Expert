@@ -76,6 +76,9 @@ type
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
     /// <summary>Abbrechen: auf dem Cursorweg noch zurückstellen (weitere Schritte), sonst sofort fertig.</summary>
     procedure Cancel;
+    /// <summary>Abbrechen und Cursor und Steuerelemente des Programms gleich zurückstellen; danach ist der Leser fertig
+    /// und darf freigegeben werden.</summary>
+    procedure Abandon(const AContext: TAtlasVisualizerContext);
     /// <summary>Lesezugriff für Rows.</summary>
     function GetRows: TArray<TAtlasDataSetRow>;
     /// <summary>Lesezugriff für Way.</summary>

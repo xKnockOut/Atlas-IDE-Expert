@@ -14,8 +14,8 @@
 /// - Vor dem nächsten Start (IAtlasIdeDebugLaunchCheck) fragt ein Dialog nach
 ///   Adressbedingungen der letzten Sitzung: entfernen, durch eine
 ///   Feldbedingung ersetzen (Felder des gemerkten Objekts; ohne gemerkte
-///   Felder wird die Adressbedingung entfernt) oder behalten. Der Start läuft
-///   in jedem Fall weiter.
+///   Felder wird die Adressbedingung entfernt, bei Abbruch der Feldwahl bleibt
+///   sie) oder behalten. Der Start läuft in jedem Fall weiter.
 /// Ein Teil der Feature-Tabelle (debug.instanceBreakpoints): aus = kein
 /// Zuhörer, Befehle unsichtbar. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint;
@@ -27,6 +27,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -62,8 +63,12 @@ type
     class function Place(const ABreakpoint: IOTABreakpoint): string; static;
     /// <summary>Quelltext-Haltepunkte mit einer Bedingung auf eine Objektadresse.</summary>
     class function OrphanBreakpoints: TArray<IOTABreakpoint>; static;
-    /// <summary>Ersatzbedingung aus den gemerkten Feldern des Objekts; '' ohne.</summary>
-    class function Replacement(const ABreakpoint: IOTABreakpoint): string; static;
+    /// <summary>Lässt für ABreakpoint eines der gemerkten Felder des Objekts wählen; AField ist die Ersatzbedingung
+    /// ('' außer bei Chosen).</summary>
+    class function Replacement(const ABreakpoint: IOTABreakpoint; out AField: string): TAtlasOrphanAnswer; static;
+    /// <summary>Entfernt in AOrphans die Bedingungen auf Objektadressen oder ersetzt sie (AReplace); die Zahlen stehen
+    /// in der Meldung.</summary>
+    class procedure ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>; AReplace: Boolean); static;
     /// <summary>Fragt vor dem Start, was mit Bedingungen auf Objektadressen geschehen soll: entfernen, durch ein Feld
     /// ersetzen oder lassen.</summary>
     class procedure ResolveOrphans; static;
@@ -84,7 +89,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -226,18 +230,58 @@ begin
   end;
 end;
 
-class function TAtlasIdeInstanceBreakpoint.Replacement(const ABreakpoint: IOTABreakpoint): string;
+class function TAtlasIdeInstanceBreakpoint.Replacement(const ABreakpoint: IOTABreakpoint;
+  out AField: string): TAtlasOrphanAnswer;
 var
   mAddress: UInt64;
   mFields: TAtlasEvalParts;
 begin
-  Result := '';
+  AField := '';
+  Result := TAtlasOrphanAnswer.NoFields;
   for mAddress in TAtlasDebugInstanceBreakpointSlot.Get.Addresses(ABreakpoint.Expression) do
   begin
     if (FFields <> nil) and FFields.TryGetValue(mAddress, mFields) and (mFields <> nil) then
     begin
-      Exit(ChooseField(ABreakpoint, mFields));
+      AField := ChooseField(ABreakpoint, mFields);
+      Result := TAtlasOrphanAnswer.Chosen;
+      if AField = '' then
+      begin
+        Result := TAtlasOrphanAnswer.Cancelled;
+      end;
+      Exit;
     end;
+  end;
+end;
+
+class procedure TAtlasIdeInstanceBreakpoint.ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>;
+  AReplace: Boolean);
+var
+  mBreakpoint: IOTABreakpoint;
+  mAnswer: TAtlasOrphanAnswer;
+  mField: string;
+  mCounts: array[TAtlasOrphanAnswer] of Integer;
+begin
+  FillChar(mCounts, SizeOf(mCounts), 0);
+  for mBreakpoint in AOrphans do
+  begin
+    mField := '';
+    mAnswer := TAtlasOrphanAnswer.NoFields;
+    if AReplace then
+    begin
+      mAnswer := Replacement(mBreakpoint, mField);
+    end;
+    Inc(mCounts[mAnswer]);
+    if mAnswer <> TAtlasOrphanAnswer.Cancelled then
+    begin
+      mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.ResolveAddress(mBreakpoint.Expression, mAnswer,
+        mField);
+    end;
+  end;
+  // Alles abgebrochen: nichts geändert, nichts zu melden.
+  if mCounts[TAtlasOrphanAnswer.Cancelled] < Length(AOrphans) then
+  begin
+    FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceOrphanDone,
+      [mCounts[TAtlasOrphanAnswer.NoFields], mCounts[TAtlasOrphanAnswer.Chosen]]));
   end;
 end;
 
@@ -245,8 +289,7 @@ class procedure TAtlasIdeInstanceBreakpoint.ResolveOrphans;
 var
   mOrphans: TArray<IOTABreakpoint>;
   mItems: TArray<string>;
-  mIndex, mItem, mChoice, mReplaced: Integer;
-  mField: string;
+  mIndex, mItem, mChoice: Integer;
 begin
   mOrphans := OrphanBreakpoints;
   if mOrphans = nil then
@@ -265,31 +308,10 @@ begin
     TArray<string>.Create(TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.InstanceOrphanRemove),
     TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.InstanceOrphanReplace),
     TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.InstanceOrphanKeep)), 2, mItem);
-  if mChoice < 0 then
+  if mChoice >= 0 then
   begin
-    Exit;
+    ChangeOrphans(mOrphans, mChoice = 1);
   end;
-  mReplaced := 0;
-  for mIndex := 0 to High(mOrphans) do
-  begin
-    mField := '';
-    if mChoice = 1 then
-    begin
-      mField := Replacement(mOrphans[mIndex]);
-    end;
-    if mField <> '' then
-    begin
-      mOrphans[mIndex].Expression := TAtlasDebugInstanceBreakpointSlot.Get.ReplaceAddress(mOrphans[mIndex].Expression,
-        mField);
-      Inc(mReplaced);
-    end
-    else
-    begin
-      mOrphans[mIndex].Expression := TAtlasDebugInstanceBreakpointSlot.Get.WithoutAddress(mOrphans[mIndex].Expression);
-    end;
-  end;
-  FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceOrphanDone,
-    [Length(mOrphans) - mReplaced, mReplaced]));
 end;
 
 class procedure TAtlasIdeInstanceBreakpoint.Start(const AMessage: TProc<string>);

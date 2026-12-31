@@ -27,7 +27,10 @@ type
     /// <inheritdoc/>
     function WantsClick(ALeft, AModifier, AVisible: Boolean): Boolean;
     /// <inheritdoc/>
-    function HitAt(const AHits: TAtlasPinHits; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
+    function HitAt(const AHits: TAtlasPinHits; const APlace: TAtlasPinPlace; const APoint: TPoint;
+      out APin: TAtlasDebugPin): Boolean;
+    /// <inheritdoc/>
+    function Overpainted(const AHit: TAtlasPinHit; AEditor: Pointer; const ALine: TRect): Boolean;
   end;
 
 implementation
@@ -73,10 +76,15 @@ begin
   Result := TAtlasPinsFlow.WantsClick(ALeft, AModifier, AVisible);
 end;
 
-function TAtlasDebugPinsLogic.HitAt(const AHits: TAtlasPinHits; const APoint: TPoint;
+function TAtlasDebugPinsLogic.HitAt(const AHits: TAtlasPinHits; const APlace: TAtlasPinPlace; const APoint: TPoint;
   out APin: TAtlasDebugPin): Boolean;
 begin
-  Result := TAtlasPinsFlow.HitAt(AHits, APoint, APin);
+  Result := TAtlasPinsFlow.HitAt(AHits, APlace, APoint, APin);
+end;
+
+function TAtlasDebugPinsLogic.Overpainted(const AHit: TAtlasPinHit; AEditor: Pointer; const ALine: TRect): Boolean;
+begin
+  Result := TAtlasPinsFlow.Overpainted(AHit, AEditor, ALine);
 end;
 
 end.

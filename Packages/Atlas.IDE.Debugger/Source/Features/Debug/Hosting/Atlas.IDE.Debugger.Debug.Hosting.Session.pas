@@ -21,7 +21,8 @@
 ///     BeforeProgramLaunch der Reihe nach (#577: Haltepunkte prüfen); lehnt
 ///     einer ab, startet die IDE nicht. Nur hier läuft ein Zuhörer im Notifier
 ///     selbst: Es gibt noch keinen Prozess, und nur hier lässt sich der Start
-///     anhalten. Fehler darin lassen den Start zu.
+///     anhalten. Fehler darin lassen den Start zu. Wie es ausging, erfahren
+///     Zuhörer mit IAtlasIdeDebugLaunchListener (LaunchDecided).
 /// Die Phasen selbst (Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer)
 /// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases) und
 /// sind dort getestet. Diese Unit verbindet sie mit der IDE: Der Notifier übersetzt
@@ -65,6 +66,14 @@ type
     ['{3B7E91D2-5C4A-4F08-A6E3-8D2F1B07C95E}']
     /// <summary>False verhindert den Start von AProject.</summary>
     function AllowLaunch(const AProject: IOTAProject): Boolean;
+  end;
+
+  /// <summary>Zusatz eines Zuhörers: erfährt vor dem Start einer Debug-Sitzung, ob alle Prüfungen ihn erlauben.
+  /// </summary>
+  IAtlasIdeDebugLaunchListener = interface
+    ['{5E0C7A94-31DB-4C62-9F58-B7A1D3E6428C}']
+    /// <summary>ALaunches: Die IDE startet das Programm jetzt; False, wenn eine Prüfung abgelehnt hat.</summary>
+    procedure LaunchDecided(ALaunches: Boolean);
   end;
 
   /// <summary>Zusatz eines Zuhörers: Quelltext-Haltepunkte angelegt, gelöscht oder geändert (#863). Läuft im
@@ -170,6 +179,13 @@ type
     class function StoppedThread: IOTAThread; static;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden gemeldeten Halt); 0 vor dem ersten.</summary>
     class function StopCount: Integer; static;
+    /// <summary>Ein Schritt beginnt (auch „Bis zum Cursor“). RunMode meldet die von Atlas selbst.</summary>
+    class procedure StepStarted; static;
+    /// <summary>Endete am zuletzt gezählten Halt ein Schritt (TAtlasDebugStopId.StepEnd)?</summary>
+    class function AfterStep: Boolean; static;
+    /// <summary>Nummer der Sitzung (IAtlasDebugPhases.SessionNumber); 0 vor der ersten. Ändert sie sich, gilt nichts
+    /// mehr, was je Sitzung gemerkt ist.</summary>
+    class function SessionNumber: Integer; static;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579), ohne angehaltene Zeit; 0 ohne.
     /// </summary>
     class function RunTimeBeforeStop: Int64; static;
@@ -283,6 +299,21 @@ begin
     end);
 end;
 
+/// <summary>Zuhörer mit IAtlasIdeDebugLaunchListener über den Ausgang der Prüfungen benachrichtigen.</summary>
+procedure NotifyLaunchDecided(ALaunches: Boolean);
+begin
+  TAtlasIdeDebugSession.Phases.Notify(
+    procedure(AListener: IAtlasDebugListener)
+    var
+      mLaunch: IAtlasIdeDebugLaunchListener;
+    begin
+      if Supports(AListener, IAtlasIdeDebugLaunchListener, mLaunch) then
+      begin
+        mLaunch.LaunchDecided(ALaunches);
+      end;
+    end);
+end;
+
 procedure TAtlasIdeDebugSession.TNotifier.ProcessCreated(const Process: IOTAProcess);
 begin
   TAtlasIdeDebugSession.Phases.ProcessCreated;
@@ -360,6 +391,7 @@ begin
   if Project <> nil then
   begin
     Result := TAtlasIdeDebugSession.AllowLaunch(Project);
+    NotifyLaunchDecided(Result);
   end;
 end;
 
@@ -544,6 +576,29 @@ begin
   if FPhases <> nil then
   begin
     Result := FPhases.StopCount;
+  end;
+end;
+
+var
+  /// <summary>Halt, an dem der zuletzt gestartete Schritt endet; Session 0 ohne Schritt.</summary>
+  GStepEnd: TAtlasDebugStopId;
+
+class procedure TAtlasIdeDebugSession.StepStarted;
+begin
+  GStepEnd := TAtlasDebugStopId.Create(SessionNumber, StopCount).StepEnd(Active);
+end;
+
+class function TAtlasIdeDebugSession.AfterStep: Boolean;
+begin
+  Result := TAtlasDebugStopId.Create(SessionNumber, StopCount).Same(GStepEnd);
+end;
+
+class function TAtlasIdeDebugSession.SessionNumber: Integer;
+begin
+  Result := 0;
+  if FPhases <> nil then
+  begin
+    Result := FPhases.SessionNumber;
   end;
 end;
 
@@ -735,6 +790,10 @@ begin
   Result := (mCurrent <> nil) and IsStoppedState(mCurrent.ProcessState);
   if Result then
   begin
+    if ARunMode <> ormRun then
+    begin
+      StepStarted;
+    end;
     mCurrent.Run(ARunMode);
   end;
 end;

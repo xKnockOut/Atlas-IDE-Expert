@@ -41,6 +41,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
@@ -166,6 +167,8 @@ begin
   Assert.AreEqual(TAtlasEditValue.ColorText(mColor), mLogic.ColorText(mColor));
   Assert.AreEqual(TAtlasEditValue.SetterCall(mInfo, '5'), mLogic.SetterCall(mInfo, '5'));
   Assert.AreEqual(TAtlasEditValueFlow.OwnAction(1), mLogic.OwnAction(1));
+  Assert.IsTrue(mLogic.CanEdit(TAtlasDebugValue.Pending('X')));
+  Assert.IsFalse(mLogic.CanEdit(TAtlasDebugValue.Failed('X', '')));
   Assert.IsTrue(mLogic.Current(2, 2, True));
   Assert.IsFalse(mLogic.Current(1, 2, True));
   Assert.AreEqual(TAtlasEditValueFlow.Final('a', 'b', Default(TAtlasEditCheck)),
@@ -259,7 +262,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mPins.OnLine(nil, 3))));
   Assert.AreEqual(TAtlasPinsFlow.WantsClick(True, True, True), mPins.WantsClick(True, True, True));
   Assert.IsFalse(mPins.WantsClick(True, True, False));
-  Assert.IsFalse(mPins.HitAt(nil, Point(1, 1), mPin));
+  Assert.IsFalse(mPins.HitAt(nil, Default(TAtlasPinPlace), Point(1, 1), mPin));
 end;
 
 procedure TAtlasDebugProvidersValuesTests.SmallValueAreasFollowInternals;
@@ -290,7 +293,7 @@ begin
   Assert.AreEqual(TAtlasCodeBlocks.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
     mRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2));
   Assert.AreEqual(0, Integer(Length(mRunTo.ToDisable(nil, 'C:\P\A.pas', 5))));
-  Assert.AreEqual(0, Integer(Length(mRunTo.Without(nil, nil))));
+  Assert.IsFalse(mRunTo.AfterRestore(Default(TAtlasRunToState), nil, True).Active);
   Assert.IsFalse(mRunTo.Parse('kein JSON', mState));
   mSeries := TAtlasDebugValueSeriesLogic.Create;
   Assert.IsTrue(mSeries.Split('[LOG] x=1 @ A.pas:5', '[LOG]', mMessage, mPlace) =

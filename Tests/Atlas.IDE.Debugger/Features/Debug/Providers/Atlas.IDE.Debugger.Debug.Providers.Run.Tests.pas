@@ -164,6 +164,8 @@ begin
   Assert.IsTrue(mProcess.Pid = 42);
   Assert.IsFalse(mLogic.Arrival('C:\P\App.exe', mProcesses, [42], mProcess));
   Assert.AreEqual(TAtlasReattachFlow.OffersWait('C:\P\App.exe', False), mLogic.OffersWait('C:\P\App.exe', False));
+  Assert.IsTrue(mLogic.Launched(100, 200));
+  Assert.IsFalse(mLogic.Launched(0, 200));
   Assert.AreEqual(TAtlasReattachFlow.OffersWait('', False), mLogic.OffersWait('', False));
   Assert.AreEqual(TAtlasReattachFlow.Counts(2, 2, True), mLogic.Counts(2, 2, True));
   Assert.AreEqual(TAtlasReattachFlow.Counts(1, 2, True), mLogic.Counts(1, 2, True));

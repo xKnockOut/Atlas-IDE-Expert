@@ -8,7 +8,8 @@
 ///   Fehler ab. Text liefert die Zeile für die Leiste:
 ///   "Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …".
 /// - TAtlasRestartBreakpoints: Haltepunkte, die beim Start der Sitzung an
-///   waren und jetzt aus sind (debug.restart.reenableBreakpoints).
+///   waren und jetzt aus sind (debug.restart.reenableBreakpoints), solange sie
+///   läuft. Was der Benutzer nach ihrem Ende ausschaltet, bleibt aus.
 /// Zeiten in Millisekunden von außen, damit sich der Ablauf ohne Uhr testen
 /// lässt.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.Restart;
@@ -60,7 +61,8 @@ type
     /// <summary>Schlüssel eines Haltepunkts: Datei (groß) und Zeile.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Haltepunkte aus AEnabledAtStart, die in ANowDisabled stehen.</summary>
-    class function ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>; static;
+    class function ToReenable(ARunning: Boolean; const AEnabledAtStart, ANowDisabled: TArray<string>):
+      TArray<string>; static;
   end;
 
 implementation
@@ -204,11 +206,16 @@ begin
   Result := TPathKeys.KeyOf(AFileName) + ':' + IntToStr(ALine);
 end;
 
-class function TAtlasRestartBreakpoints.ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
+class function TAtlasRestartBreakpoints.ToReenable(ARunning: Boolean; const AEnabledAtStart,
+  ANowDisabled: TArray<string>): TArray<string>;
 var
   mKey: string;
 begin
   Result := nil;
+  if not ARunning then
+  begin
+    Exit;
+  end;
   for mKey in ANowDisabled do
   begin
     if IndexText(mKey, AEnabledAtStart) >= 0 then

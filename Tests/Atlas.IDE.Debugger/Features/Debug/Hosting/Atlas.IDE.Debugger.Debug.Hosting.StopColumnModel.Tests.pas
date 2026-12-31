@@ -18,6 +18,10 @@ type
     [Test]
     procedure RowStillThereAndHover;
     [Test]
+    procedure LineAtOnlyWhereStillVisible;
+    [Test]
+    procedure WithRowReplacesSameLine;
+    [Test]
     procedure TipAfterDelay;
     [Test]
     procedure ArrowCenteredWithMinimum;
@@ -58,6 +62,37 @@ begin
   Assert.IsTrue(TAtlasDebugStopColumnFlow.SameHover(True, Row('Kunden.pas', 4, 10), Row('kunden.pas', 4, 12)));
   Assert.IsFalse(TAtlasDebugStopColumnFlow.SameHover(False, Row('Kunden.pas', 4, 10), Row('Kunden.pas', 4, 10)));
   Assert.IsFalse(TAtlasDebugStopColumnFlow.SameHover(True, Row('Kunden.pas', 4, 10), Row('Kunden.pas', 5, 10)));
+end;
+
+procedure TAtlasDebugStopColumnFlowTests.LineAtOnlyWhereStillVisible;
+var
+  mRows: TArray<TAtlasDebugStopRow>;
+begin
+  SetLength(mRows, 2);
+  mRows[0] := Row('Kunden.pas', 9, 1);
+  mRows[0].Rect := TRect.Create(200, 160, 300, 176);
+  // Nach dem Bildlauf um fünf Zeilen gezeichnet, an derselben Stelle wie vorher Zeile 9.
+  mRows[1] := Row('Kunden.pas', 14, 6);
+  mRows[1].Rect := TRect.Create(200, 160, 260, 176);
+  Assert.AreEqual(9, TAtlasDebugStopColumnFlow.LineAt(mRows, Point(280, 165), 'KUNDEN.PAS', 1));
+  Assert.AreEqual(14, TAtlasDebugStopColumnFlow.LineAt(mRows, Point(210, 165), 'Kunden.pas', 6));
+  Assert.AreEqual(-1, TAtlasDebugStopColumnFlow.LineAt(mRows, Point(280, 165), 'Kunden.pas', 6), 'weggerollt');
+  Assert.AreEqual(-1, TAtlasDebugStopColumnFlow.LineAt(mRows, Point(280, 165), 'Lager.pas', 1), 'andere Datei');
+  Assert.AreEqual(-1, TAtlasDebugStopColumnFlow.LineAt(mRows, Point(400, 165), 'Kunden.pas', 1), 'daneben');
+  Assert.AreEqual(-1, TAtlasDebugStopColumnFlow.LineAt(nil, Point(0, 0), 'Kunden.pas', 1));
+end;
+
+procedure TAtlasDebugStopColumnFlowTests.WithRowReplacesSameLine;
+var
+  mRows: TArray<TAtlasDebugStopRow>;
+begin
+  mRows := TAtlasDebugStopColumnFlow.WithRow(nil, Row('Kunden.pas', 9, 1));
+  mRows := TAtlasDebugStopColumnFlow.WithRow(mRows, Row('Kunden.pas', 14, 1));
+  Assert.AreEqual(2, Integer(Length(mRows)));
+  mRows := TAtlasDebugStopColumnFlow.WithRow(mRows, Row('Kunden.pas', 9, 6));
+  Assert.AreEqual(2, Integer(Length(mRows)), 'dieselbe Zeile nur einmal');
+  Assert.AreEqual(14, mRows[0].Line);
+  Assert.AreEqual(6, mRows[1].TopRow);
 end;
 
 procedure TAtlasDebugStopColumnFlowTests.TipAfterDelay;

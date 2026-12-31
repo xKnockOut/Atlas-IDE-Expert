@@ -8,6 +8,7 @@
 /// - Eine Datei wird nur bearbeitet, wenn sich ihr Text geändert hat oder ein Haltepunkt noch keinen Anker hat.
 ///   Verschoben und verwaist gemeldet wird nur bei einer Änderung von außen (TAtlasBreakpointAnchors.IsExternal) oder
 ///   für einen gespeicherten Anker; sonst nimmt die IDE ihre Haltepunkte selbst mit, und der Anker wird neu genommen.
+/// - Haltepunkte, die die IDE mitgenommen hat, nennt Carried: Was an der Zeile hängt, muss nachziehen (#4570).
 /// Haltepunkte und Texte liest Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors. Zeilen ab 0. Nicht threadsicher:
 /// nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore;
@@ -37,6 +38,8 @@ type
     FNext: TDictionary<string, TAtlasAnchoredBreakpoint>;
     FMoves: TAtlasAnchorMoves;
     FOrphans: TAtlasAnchorOrphans;
+    /// <summary>Von der IDE mitgenommene Haltepunkte des laufenden und des zuletzt beendeten Durchlaufs.</summary>
+    FCarried, FLastCarried: TAtlasAnchorMoves;
     FDirty: Boolean;
     /// <summary>Datei der Ablage.</summary>
     function StateFile: string;
@@ -45,6 +48,10 @@ type
       ALine: Integer): TAtlasAnchoredBreakpoint; static;
     /// <summary>Ist für die Datei etwas zu tun: Text geändert (AChanged) oder ein Haltepunkt ohne Anker?</summary>
     function NeedsWork(const AFileName: string; const ALines: TArray<Integer>; AChanged: Boolean): Boolean;
+    /// <summary>Haltepunkte der Datei AFileName, die die IDE in den Text AText mitgenommen hat; ALines: Zeilen der
+    /// Haltepunkte jetzt.</summary>
+    function CarriedIn(const AText: TAtlasMethodAnchorText; const AFileName: string;
+      const ALines: TArray<Integer>): TAtlasAnchorMoves;
     /// <summary>Zieht den Haltepunkt in Zeile ALine der Datei AFileName mit dem Text AText nach oder legt seinen Anker
     /// an.</summary>
     procedure FollowLine(const AText: TAtlasMethodAnchorText; const AFileName: string; ALine: Integer;
@@ -69,6 +76,8 @@ type
       AChangedOn: TDateTime);
     /// <inheritdoc/>
     procedure FinishPass(out AMoves: TAtlasAnchorMoves; out AOrphans: TAtlasAnchorOrphans);
+    /// <inheritdoc/>
+    function Carried: TAtlasAnchorMoves;
     /// <inheritdoc/>
     procedure Forget(const AFileName: string; ALine: Integer);
     /// <inheritdoc/>
@@ -157,6 +166,7 @@ begin
   FNext.Clear;
   FMoves := nil;
   FOrphans := nil;
+  FCarried := nil;
 end;
 
 procedure TAtlasBreakpointAnchorStore.KeepFile(const AFileName: string; const ALines: TArray<Integer>);
@@ -193,6 +203,29 @@ begin
   end;
 end;
 
+function TAtlasBreakpointAnchorStore.CarriedIn(const AText: TAtlasMethodAnchorText; const AFileName: string;
+  const ALines: TArray<Integer>): TAtlasAnchorMoves;
+var
+  mItem: TAtlasAnchoredBreakpoint;
+  mResult: TAtlasAnchorResult;
+  mMoves: TAtlasAnchorMoves;
+begin
+  mMoves := nil;
+  for mItem in FAnchors.Values do
+  begin
+    if TPathKeys.Same(mItem.FileName, AFileName) then
+    begin
+      mResult := TAtlasBreakpointAnchors.Follow(AText, mItem);
+      if mResult.Step = TAtlasAnchorStep.Move then
+      begin
+        mMoves := mMoves + [TAtlasAnchorMove.Create(AFileName, mItem.Line, mResult.Line)];
+      end;
+    end;
+  end;
+  // Feste Reihenfolge, nicht die der Tabelle.
+  Result := TAtlasBreakpointAnchorFlow.CarriedOf(TAtlasBreakpointAnchors.Ordered(mMoves), ALines);
+end;
+
 procedure TAtlasBreakpointAnchorStore.FollowFile(const AFileName: string; const ALines: TArray<Integer>;
   const ASource: string; AChangedOn: TDateTime);
 var
@@ -200,6 +233,7 @@ var
   mSeen, mNow: TAtlasAnchorFileSeen;
   mKnown, mChanged, mExternal: Boolean;
   mLine: Integer;
+  mCarried: TAtlasAnchorMoves;
 begin
   mNow := Default(TAtlasAnchorFileSeen);
   mNow.Hash := THashBobJenkins.GetHashValue(ASource);
@@ -215,9 +249,23 @@ begin
   mNow.LineCount := Length(mText.Lines);
   mExternal := TAtlasBreakpointAnchors.IsExternal(mKnown, mKnown and (mSeen.Age <> mNow.Age), mSeen.LineCount,
     mNow.LineCount);
+  mCarried := nil;
+  if mChanged then
+  begin
+    mCarried := CarriedIn(mText, AFileName, ALines);
+    FCarried := FCarried + mCarried;
+  end;
   for mLine in ALines do
   begin
-    FollowLine(mText, AFileName, mLine, mChanged, mExternal);
+    if TAtlasBreakpointAnchorFlow.HasTarget(mCarried, mLine) then
+    begin
+      // Schon da, wo er hingehört; der alte Anker dieser Zeile gehörte einem anderen Haltepunkt.
+      FNext.AddOrSetValue(TAtlasBreakpointAnchors.Key(AFileName, mLine), Capture(mText, AFileName, mLine));
+    end
+    else
+    begin
+      FollowLine(mText, AFileName, mLine, mChanged, mExternal);
+    end;
   end;
   FFiles.AddOrSetValue(TPathKeys.KeyOf(AFileName), mNow);
   FDirty := True;
@@ -285,7 +333,13 @@ begin
   FNext := mOld;
   AMoves := FMoves;
   AOrphans := FOrphans;
+  FLastCarried := FCarried;
   BeginPass;
+end;
+
+function TAtlasBreakpointAnchorStore.Carried: TAtlasAnchorMoves;
+begin
+  Result := FLastCarried;
 end;
 
 procedure TAtlasBreakpointAnchorStore.Forget(const AFileName: string; ALine: Integer);

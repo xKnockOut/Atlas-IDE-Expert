@@ -6,8 +6,8 @@
 /// Etiketten sind persönlich: Ablage %LOCALAPPDATA%\Atlas\breakpoint-tags.json
 /// über TAtlasDataFile (atomar, unbrauchbare Datei als .defekt daneben), neben
 /// den anderen persönlichen Ablagen des Debuggers. Schlüssel ist Projekt,
-/// Datei und Zeile (ab 1); wandert ein Haltepunkt, bleiben seine Etiketten an
-/// der alten Zeile.
+/// Datei und Zeile (ab 1); wandert ein Haltepunkt, ziehen seine Etiketten mit
+/// (Move).
 /// Etiketten ohne Groß-/Kleinschreibung verglichen, ohne Leerraum am Rand und
 /// ohne Doppel; die erste Schreibweise bleibt. Ein Haltepunkt ohne Etiketten
 /// fällt aus der Ablage.
@@ -68,6 +68,8 @@ type
     function RemoveTag(const AProject, AFileName: string; ALine: Integer; const ATag: string): Boolean;
     /// <inheritdoc/>
     function Forget(const AProject, AFileName: string; ALine: Integer): Boolean;
+    /// <inheritdoc/>
+    function Move(const AProject, AFileName: string; AFromLine, AToLine: Integer): Boolean;
     /// <inheritdoc/>
     function Save(const AFolder: string): Boolean;
     /// <summary>Haltepunkte mit Etiketten in der Reihenfolge der Ablage.</summary>
@@ -231,6 +233,19 @@ end;
 function TAtlasBreakpointTagStore.Forget(const AProject, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := SetTags(AProject, AFileName, ALine, nil);
+end;
+
+function TAtlasBreakpointTagStore.Move(const AProject, AFileName: string; AFromLine, AToLine: Integer): Boolean;
+var
+  mTags: TArray<string>;
+begin
+  mTags := TagsOf(AProject, AFileName, AFromLine);
+  Result := (Length(mTags) > 0) and (AFromLine <> AToLine);
+  if Result then
+  begin
+    Forget(AProject, AFileName, AFromLine);
+    SetTags(AProject, AFileName, AToLine, TagsOf(AProject, AFileName, AToLine) + mTags);
+  end;
 end;
 
 function TAtlasBreakpointTagStore.AllTags(const AProject: string): TArray<string>;

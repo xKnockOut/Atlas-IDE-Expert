@@ -8,7 +8,8 @@
 ///   einen Datenhaltepunkt (Schreiben) an. Plan und Grenzen kommen aus dem Kern
 ///   (Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint): vier Plätze, 4 Byte unter Win32, 8 unter
 ///   Win64, ausgerichtet. Ist das Feld größer, fragt Atlas, ob nur der erste Teil
-///   überwacht werden soll; bei Strings überwacht der Platz den Zeiger.
+///   überwacht werden soll; bei Strings überwacht der Platz den Zeiger, bei Char
+///   und ShortString die Zeichen selbst.
 /// - Belegte Plätze zählt Atlas selbst: aktive Adresshaltepunkte der IDE, die
 ///   nicht auf Ausführen stehen. Sind alle belegt, kommt eine Meldung statt
 ///   eines Haltepunkts.
@@ -301,10 +302,24 @@ begin
 end;
 
 class function TAtlasIdeDataBreakpoint.NewValue(const AWatch: TWatch; const ABytes: TBytes): string;
+var
+  mElementSize: TBytes;
+  mExpression: string;
 begin
-  Result := TAtlasDebugDataBreakpointSlot.Get.ValueText(AWatch.Kind, ABytes);
+  mElementSize := nil;
+  // string und AnsiString unterscheidet erst der Kopf des neuen Texts; ein leerer String (nil) hat keinen.
   if (AWatch.Kind = TAtlasDataValueKind.Text) and
-    not Evaluate(TAtlasDebugDataBreakpointSlot.Get.TextExpression(AWatch.Plan.Address), Result) then
+    not TAtlasIdeDebugEvaluator.ReadMemory(TAtlasDebugDataBreakpointSlot.Get.ElementSizeAddress(ABytes),
+      cAtlasDataBreakpointElementSizeBytes, mElementSize) then
+  begin
+    mElementSize := nil;
+  end;
+  mExpression := TAtlasDebugDataBreakpointSlot.Get.TextExpression(AWatch.Kind, AWatch.Plan.Address, mElementSize);
+  if mExpression = '' then
+  begin
+    Result := TAtlasDebugDataBreakpointSlot.Get.ValueText(AWatch.Kind, ABytes);
+  end
+  else if not Evaluate(mExpression, Result) then
   begin
     Result := TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataReassigned);
   end;

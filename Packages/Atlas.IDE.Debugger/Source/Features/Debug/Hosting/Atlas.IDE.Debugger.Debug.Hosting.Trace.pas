@@ -19,6 +19,8 @@
 /// RunRunUntilReturnCommand) an (AddStepHandler mit den gewünschten Arten);
 /// jeder Empfänger erfährt nur seine Arten, Atlas hängt nur an Aktionen, die
 /// ein Empfänger will.
+/// Die Herkunft eingereihter Methoden (#4570) will dazu „Bis zum Cursor
+/// ausführen“ (F4, RunGotoCursorCommand).
 /// Ohne Empfänger hängt Atlas an keiner Aktion. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Trace;
 
@@ -32,7 +34,7 @@ uses
 
 type
   {$SCOPEDENUMS ON}
-  TAtlasTraceKind = (TraceInto, TraceToSource, StepOver, RunUntilReturn);
+  TAtlasTraceKind = (TraceInto, TraceToSource, StepOver, RunUntilReturn, RunToCursor);
   /// <summary>User: Taste, Menü oder Symbolleiste der IDE; Atlas: TAtlasIdeDebugTrace.StepInto.</summary>
   TAtlasTraceOrigin = (User, Atlas);
   {$SCOPEDENUMS OFF}
@@ -45,7 +47,7 @@ type
   public const
     /// <summary>Namen der Aktionen in der Aktionsliste der IDE.</summary>
     cActionNames: array[TAtlasTraceKind] of string = ('RunTraceIntoCommand', 'RunTraceToSourceCommand',
-      'RunStepOverCommand', 'RunRunUntilReturnCommand');
+      'RunStepOverCommand', 'RunRunUntilReturnCommand', 'RunGotoCursorCommand');
     /// <summary>Arten von AddHandler: die beiden Schritte hinein.</summary>
     cTraceKinds: TAtlasTraceKinds = [TAtlasTraceKind.TraceInto, TAtlasTraceKind.TraceToSource];
   private type
@@ -117,6 +119,18 @@ begin
   RunOriginal;
 end;
 
+type
+  /// <summary>Taste mit Zusatztasten.</summary>
+  TActionKey = record
+    Key: Word;
+    Shift: TShiftState;
+  end;
+
+const
+  /// <summary>Übliche Tasten der Aktionen; Ersatz, wenn keine Aktion den Namen aus cActionNames trägt.</summary>
+  cActionKeys: array[TAtlasTraceKind] of TActionKey = ((Key: VK_F7; Shift: []), (Key: VK_F7; Shift: [ssShift]),
+    (Key: VK_F8; Shift: []), (Key: VK_F8; Shift: [ssShift]), (Key: VK_F4; Shift: []));
+
 { TAtlasIdeDebugTrace }
 
 class function TAtlasIdeDebugTrace.FindAction(AKind: TAtlasTraceKind): TContainedAction;
@@ -140,16 +154,7 @@ begin
     end;
   end;
   // Ersatz: die Aktion mit dem üblichen Tastenkürzel.
-  case AKind of
-    TAtlasTraceKind.TraceToSource:
-      mShortCut := ShortCut(VK_F7, [ssShift]);
-    TAtlasTraceKind.StepOver:
-      mShortCut := ShortCut(VK_F8, []);
-    TAtlasTraceKind.RunUntilReturn:
-      mShortCut := ShortCut(VK_F8, [ssShift]);
-  else
-    mShortCut := ShortCut(VK_F7, []);
-  end;
+  mShortCut := ShortCut(cActionKeys[AKind].Key, cActionKeys[AKind].Shift);
   for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
   begin
     mAction := mServices.ActionList.Actions[mIndex];

@@ -23,6 +23,9 @@ type
     procedure ToggleOffOnlyWhenAllOn;
     [Test]
     procedure HitNamesStopAfterFive;
+    /// <summary>#4572: Text nach der Suche geändert, die Treffer gehören noch zum gesuchten Muster.</summary>
+    [Test]
+    procedure GroupKeepsSearchedQuery;
   end;
 
 implementation
@@ -110,6 +113,17 @@ begin
   Assert.AreEqual('TKunde.M0, TKunde.M1', TAtlasMethodGroupFlow.HitNames(Hits(2)));
   Assert.AreEqual('TKunde.M0, TKunde.M1, TKunde.M2, TKunde.M3, TKunde.M4, …',
     TAtlasMethodGroupFlow.HitNames(Hits(7)));
+end;
+
+procedure TAtlasMethodGroupFlowTests.GroupKeepsSearchedQuery;
+var
+  mGroup: TAtlasMethodGroup;
+begin
+  mGroup := TAtlasMethodGroupFlow.SearchedGroup(Group('TLager.*'), TAtlasMethodQuery.Create('TKunde.*', True, False));
+  Assert.AreEqual('TKunde.*', mGroup.Pattern);
+  Assert.IsTrue(mGroup.Overrides);
+  Assert.IsFalse(mGroup.Overloads);
+  Assert.AreEqual('X > 0', mGroup.Condition, 'Bedingung aus dem Dialog');
 end;
 
 initialization

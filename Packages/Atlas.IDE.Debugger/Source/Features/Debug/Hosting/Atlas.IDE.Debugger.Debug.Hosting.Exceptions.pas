@@ -162,7 +162,7 @@ type
     /// <summary>Verlauf der Exceptions.</summary>
     class function History: IAtlasDebugExceptionHistory; static;
     /// <summary>Übernimmt und speichert die Ignorier-Liste AList.</summary>
-    class procedure SaveIgnoreList(const AList: TAtlasDebugIgnoreList); static;
+    class function SaveIgnoreList(const AList: TAtlasDebugIgnoreList): Boolean; static;
     /// <summary>Den erkannten Dialog des aktuellen Halts mit „Anhalten“ schließen (#783: Leiste statt Dialog).
     /// </summary>
     class function BreakDialog: Boolean; static;
@@ -619,8 +619,7 @@ begin
   begin
     Exit;
   end;
-  SaveIgnoreList(mList);
-  if Assigned(FMessage) then
+  if SaveIgnoreList(mList) and Assigned(FMessage) then
   begin
     if AIgnore then
     begin
@@ -770,11 +769,16 @@ begin
   Result := FHistory;
 end;
 
-class procedure TAtlasIdeDebugExceptions.SaveIgnoreList(const AList: TAtlasDebugIgnoreList);
+class function TAtlasIdeDebugExceptions.SaveIgnoreList(const AList: TAtlasDebugIgnoreList): Boolean;
 begin
   FIgnore := AList;
-  TAtlasDebugExceptionRulesSlot.Get.SaveIgnoreList(Folder, FIgnore);
+  Result := TAtlasDebugExceptionRulesSlot.Get.SaveIgnoreList(Folder, FIgnore);
   RefreshWindow;
+  if not Result and Assigned(FMessage) then
+  begin
+    FMessage(TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugIgnoreListNotSaved,
+      [TAtlasDebugIgnoreList.cFileName]));
+  end;
 end;
 
 class function TAtlasIdeDebugExceptions.BreakDialog: Boolean;
@@ -808,8 +812,7 @@ begin
   begin
     Exit;
   end;
-  SaveIgnoreList(mList);
-  if Assigned(FMessage) then
+  if SaveIgnoreList(mList) and Assigned(FMessage) then
   begin
     FMessage(TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugBannerIgnoredLocationSaid,
       [AClass, ExtractFileName(AFileName) + ':' + IntToStr(ALine)]));
@@ -827,8 +830,7 @@ var
 begin
   mList := FIgnore;
   mList.Rules := ARules;
-  SaveIgnoreList(mList);
-  if (ASaid <> '') and Assigned(FMessage) then
+  if SaveIgnoreList(mList) and (ASaid <> '') and Assigned(FMessage) then
   begin
     FMessage(ASaid);
   end;

@@ -27,6 +27,9 @@ type
     /// <summary>Abgelaufene Wartezeit hält an; „Trotzdem weiter“ bzw. „Alle beenden“.</summary>
     [Test]
     procedure HaltsOnTimeout;
+    /// <summary>Abbrechen, während das letzte Projekt wartet: Lauf zu Ende, kein späterer Halt (#4574).</summary>
+    [Test]
+    procedure CancelEndsWaitingProject;
   end;
 
 implementation
@@ -172,6 +175,30 @@ begin
     Assert.IsTrue(mRun.Finished);
     Assert.AreEqual(Ord(TAtlasLaunchItemState.Skipped), Ord(mRun.State(1)));
     Assert.AreEqual('Server X', mRun.Text(Texts));
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasLaunchGroupsTests.CancelEndsWaitingProject;
+var
+  mGroups: TAtlasLaunchGroupList;
+  mProblems: TArray<string>;
+  mRun: TAtlasLaunchRun;
+  mIndex: Integer;
+begin
+  mGroups := TAtlasLaunchGroups.Parse('[{"name": "A", "items": [' +
+    '{"project": "Server.dproj", "wait": "port", "value": 8080, "timeout": 20}]}]', mProblems);
+  mRun := TAtlasLaunchRun.Create(mGroups[0]);
+  try
+    Assert.IsTrue(mRun.Advance(0, mIndex));
+    mRun.Launched(0);
+    Assert.IsFalse(mRun.Check(500, False, False), 'wartet noch');
+    mRun.Cancel;
+    Assert.IsTrue(mRun.Finished, 'nach dem Abbrechen zu Ende');
+    Assert.AreEqual(Ord(TAtlasLaunchItemState.Skipped), Ord(mRun.State(0)));
+    Assert.IsFalse(mRun.Check(20000, False, False));
+    Assert.IsFalse(mRun.Halted, 'kein Halt nach Ablauf der Wartezeit');
   finally
     mRun.Free;
   end;

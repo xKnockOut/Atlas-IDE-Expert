@@ -21,6 +21,9 @@ type
     procedure GroupChangeIgnoresCase;
     [Test]
     procedure LastAndDefaultExe;
+    /// <summary>#4572: Ein gescheiterter Start macht eine später angehängte Sitzung nicht zur gestarteten.</summary>
+    [Test]
+    procedure FailedLaunchExpires;
   end;
 
 implementation
@@ -59,6 +62,14 @@ begin
   Assert.AreEqual('', TAtlasReattachFlow.LastOf(nil));
   Assert.AreEqual('B.exe', TAtlasReattachFlow.DefaultExe('B.exe', 'P.exe'));
   Assert.AreEqual('P.exe', TAtlasReattachFlow.DefaultExe('', 'P.exe'));
+end;
+
+procedure TAtlasReattachFlowTests.FailedLaunchExpires;
+begin
+  Assert.IsFalse(TAtlasReattachFlow.Launched(0, 100000), 'kein Start');
+  Assert.IsTrue(TAtlasReattachFlow.Launched(100000, 102000));
+  Assert.IsTrue(TAtlasReattachFlow.Launched(100000, 100000 + TAtlasReattachFlow.cLaunchMs));
+  Assert.IsFalse(TAtlasReattachFlow.Launched(100000, 100001 + TAtlasReattachFlow.cLaunchMs), 'gescheitert');
 end;
 
 initialization

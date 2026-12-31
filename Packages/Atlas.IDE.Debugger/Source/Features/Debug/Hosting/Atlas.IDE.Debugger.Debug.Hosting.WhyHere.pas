@@ -14,7 +14,8 @@
 ///   - Zeichnen: am Ende der Kopfzeile, hinter den Werten im Editor
 ///     (TAtlasDebugLineEnd), gedimmt wie diese.
 ///   - Klick auf den Text einer Zeile mit Aufrufen: Rückfrage mit den Aufrufen;
-///     erst dann wertet Atlas sie mit Nebenwirkungen (eseAll) aus.
+///     erst dann wertet Atlas sie mit Nebenwirkungen (eseAll) aus. Es zählt nur
+///     Text, der noch dort steht: gleiche Datei, nicht gescrollt (#4573).
 ///   - Fortsetzen, neuer Halt und Ende der Sitzung verwerfen alles.
 ///   - Bedingungen vorausschauen (#2169): atlas.server.upcomingConditions im
 ///     selben Ablauf, ausgewertet nur ohne Aufrufe; Anzeige, Blässe und Menü in
@@ -32,10 +33,10 @@ uses
   System.SysUtils,
   System.Types,
   System.Classes,
-  System.Generics.Collections,
   Vcl.Controls,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.Forecast,
   Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
@@ -73,8 +74,8 @@ type
     FLine: Integer;
     FText: string;
     FLines: TArray<string>;
-    /// <summary>Gezeichneter Text je Zeile, für den Klick.</summary>
-    FHits: TDictionary<Integer, TRect>;
+    /// <summary>Gezeichneter Text je Zeile mit Datei und oberster Zeile, für den Klick.</summary>
+    FHits: TArray<TAtlasDebugStopRow>;
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Legt den Teil an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
@@ -90,6 +91,8 @@ type
     /// <summary>Hinweis der Vorhersage in Zeile ALine (ab 0) von AFileName; '' in den Zeilen der zerlegten
     /// Bedingung.</summary>
     function ForecastText(const AFileName: string; ALine: Integer): string;
+    /// <summary>Merkt für den Klick, dass der Text der Zeile ALine in ARect steht.</summary>
+    procedure RememberHit(const AContext: INTACodeEditorPaintContext; ALine: Integer; const ARect: TRect);
     /// <summary>Zeichnet die Erklärungen hinter den Zeilen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
@@ -186,7 +189,6 @@ begin
   FWhy := TAtlasDebugWhyHereSlot.Get.NewWhyHere();
   FForecast := TAtlasIdeDebugForecast.Create;
   FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
-  FHits := TDictionary<Integer, TRect>.Create;
   FStyle := TAtlasInlineValuePainter.Create;
   CreateTimer(cTickMs);
   FEvents := TEvents.Create;
@@ -217,7 +219,7 @@ begin
   FreeAndNil(FValues);
   FWhy := nil;
   FreeAndNil(FForecast);
-  FreeAndNil(FHits);
+  FHits := nil;
   FreeAndNil(FStyle);
   FText := '';
   FLines := nil;
@@ -238,7 +240,7 @@ begin
   TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   FWhy.Clear;
   FForecast.Clear;
-  FHits.Clear;
+  FHits := nil;
   FText := '';
   FLines := nil;
   if mHad then
@@ -441,6 +443,23 @@ begin
     ALine);
 end;
 
+procedure TAtlasIdeDebugWhyHere.RememberHit(const AContext: INTACodeEditorPaintContext; ALine: Integer;
+  const ARect: TRect);
+var
+  mHit: TAtlasDebugStopRow;
+begin
+  if AContext.EditView = nil then
+  begin
+    Exit;
+  end;
+  mHit := Default(TAtlasDebugStopRow);
+  mHit.FileName := AContext.FileName;
+  mHit.Line := ALine;
+  mHit.TopRow := AContext.EditView.TopRow;
+  mHit.Rect := ARect;
+  FHits := TAtlasDebugStopColumnFlow.WithRow(FHits, mHit);
+end;
+
 procedure TAtlasIdeDebugWhyHere.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
@@ -477,7 +496,7 @@ begin
       mClip.Leave;
     end;
     TAtlasDebugLineEnd.Finish(Self, mTailKey, mRight);
-    FHits.AddOrSetValue(mLine, TRect.Create(mX, Rect.Top, mRight, Rect.Bottom));
+    RememberHit(Context, mLine, TRect.Create(mX, Rect.Top, mRight, Rect.Bottom));
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do
@@ -612,21 +631,19 @@ end;
 procedure TAtlasIdeDebugWhyHere.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
 var
-  mHit: TPair<Integer, TRect>;
+  mView: IOTAEditView;
   mLine: Integer;
 begin
   if (Button <> mbLeft) or (Shift * [ssShift, ssCtrl, ssAlt] <> []) or not (FWhy.Active or FForecast.Model.Active) then
   begin
     Exit;
   end;
-  mLine := -1;
-  for mHit in FHits do
+  mView := TAtlasEditorBuffer.TopView;
+  if (mView = nil) or (mView.Buffer = nil) then
   begin
-    if mHit.Value.Contains(Point(X, Y)) then
-    begin
-      mLine := mHit.Key;
-    end;
+    Exit;
   end;
+  mLine := TAtlasDebugStopColumnFlow.LineAt(FHits, Point(X, Y), mView.Buffer.FileName, mView.TopRow);
   if mLine >= 0 then
   begin
     QueueClick(mLine, Editor.ClientToScreen(Point(X, Y)));

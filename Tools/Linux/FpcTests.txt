@@ -198,6 +198,7 @@ Atlas.IDE.Debugger.Debug.Hosting.LeaksView.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts.Tests
 Atlas.IDE.Debugger.Debug.Internals.OwnCode.Tests
+Atlas.IDE.Debugger.Debug.Internals.SourceCache.Tests
 Atlas.IDE.Debugger.Debug.Internals.RuntimeReport.Tests
 Atlas.IDE.Debugger.Debug.Internals.RuntimeIssue.Tests
 Atlas.IDE.Debugger.Debug.Internals.Settings.Tests

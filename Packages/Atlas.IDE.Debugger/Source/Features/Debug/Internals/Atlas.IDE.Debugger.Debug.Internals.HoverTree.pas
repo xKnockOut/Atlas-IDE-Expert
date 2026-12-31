@@ -8,9 +8,10 @@
 ///     ausgewertet („Ausdruck,r“); ihre Kinder sind die Teile des Ergebnisses (Felder bzw. Elemente „[0]“).
 ///     Ein Kind mit zusammengesetztem Wert klappt aus seinen Teilen auf, ein Zeiger oder Objekt („$1A2B“) über
 ///     eine eigene Auswertung. Ist der Wert zu lang für den Debugger (gekürzt, etwa ein Array mit 1000 Elementen),
-///     fragt der Baum „Length(Ausdruck)“ und wertet die sichtbaren Elemente einzeln aus. Eigenschaften kommen aus
-///     dem Atlas-Index und sind Getter: erst „auswerten“, dann mit erlaubten Nebenwirkungen ausgewertet.
-///     Höchstens MaxChildren Kinder je Ebene, dann „weitere N …“.
+///     fragt der Baum „Length(Ausdruck)“ und wertet die sichtbaren Elemente einzeln aus; Knoten entstehen nur für
+///     sie. „Low(Ausdruck)“ nennt den Index des ersten Elements. Eigenschaften kommen aus dem Atlas-Index und sind
+///     Getter: erst „auswerten“, dann mit erlaubten Nebenwirkungen ausgewertet. Höchstens MaxChildren Kinder je
+///     Ebene, dann „weitere N …“.
 ///   - Auswertungen holt die IDE-Schicht der Reihe nach über NextRequest und gibt das Ergebnis mit SetResult bzw.
 ///     SetProperties zurück; Rows liefert die sichtbaren Zeilen für den Tooltip.
 ///   - Aufgeklappte Ausdrücke bleiben über Halte aufgeklappt, bis Clear (Ende der Sitzung) sie vergisst.
@@ -55,9 +56,18 @@ type
   /// gescheitert (Text ist die Meldung).</summary>
   TAtlasHoverTreeState = (Value, Pending, Lazy, Queued, Failed);
 
+  /// <summary>Elemente eines Arrays unter einem Knoten.</summary>
+  TAtlasHoverTreeElements = record
+    /// <summary>Anzahl bei einem langen Array; die Knoten entstehen erst beim Anzeigen. 0 sonst.</summary>
+    Count: Integer;
+    /// <summary>Untergrenze des Arrays; 0, solange sie nicht bekannt ist.</summary>
+    Base: Integer;
+    /// <summary>Untergrenze erfragen, nach der die Elemente benannt werden.</summary>
+    WantsLow: Boolean;
+  end;
+
   TAtlasHoverTreeNode = class
   private
-    FParent: TAtlasHoverTreeNode;
     FChildren: TObjectList<TAtlasHoverTreeNode>;
     FName: string;
     FExpression: string;
@@ -70,6 +80,8 @@ type
     FWantsValue: Boolean;
     FWantsProperties: Boolean;
     FWantsLength: Boolean;
+    /// <summary>Anzahl und Untergrenze, wenn der Wert ein Array ist; füllt der Baum.</summary>
+    FElements: TAtlasHoverTreeElements;
     FLimit: Integer;
     /// <summary>Lesezugriff für Children.</summary>
     function GetChild(AIndex: Integer): TAtlasHoverTreeNode;
@@ -83,20 +95,22 @@ type
     function AddChild(const AName, AExpression: string): TAtlasHoverTreeNode;
     /// <summary>Gibt alle Kinder frei.</summary>
     procedure ClearChildren;
+    /// <summary>Legt die Knoten der Elemente an, die gezeigt werden und noch fehlen.</summary>
+    procedure CreateShown;
+    /// <summary>Element AIndex (ab 0) nach der Untergrenze benennen.</summary>
+    procedure NameElement(AIndex: Integer);
     /// <summary>Lässt sich aufklappen: Wert steht fest und ist weder Zahl, String, nil noch Aufzählungswert;
     /// geladen mit mindestens einem Kind.</summary>
     function CanExpand: Boolean;
     /// <summary>Hat ein Kind mit Namen AName.</summary>
     function HasChild(const AName: string): Boolean;
-    /// <summary>Elternknoten; nil an der Wurzel.</summary>
-    property Parent: TAtlasHoverTreeNode read FParent;
     /// <summary>Angezeigter Name (Ausdruck an der Wurzel, Feldname darunter).</summary>
     property Name: string read FName;
     /// <summary>Ausdruck, mit dem der Wert ausgewertet wird.</summary>
     property Expression: string read FExpression;
     /// <summary>Tiefe im Baum; 0 an der Wurzel.</summary>
     property Depth: Integer read FDepth;
-    /// <summary>Anzahl der Kinder.</summary>
+    /// <summary>Anzahl der angelegten Kinder.</summary>
     property ChildCount: Integer read GetChildCount;
     /// <summary>Kind AIndex (ab 0).</summary>
     property Children[AIndex: Integer]: TAtlasHoverTreeNode read GetChild;
@@ -150,8 +164,10 @@ type
     function FindRequest(ANode: TAtlasHoverTreeNode; out ARequest: TAtlasHoverTreeRequest): Boolean;
     /// <summary>Anfrage für die Kinder von ANode selbst (Wert, Anzahl, Eigenschaften); False ohne.</summary>
     class function OwnRequest(ANode: TAtlasHoverTreeNode; var ARequest: TAtlasHoverTreeRequest): Boolean; static;
-    /// <summary>Antwort auf „Length(…)“: ACount Elemente, je einzeln auszuwerten.</summary>
+    /// <summary>Antwort auf „Length(…)“: so viele Elemente, einzeln auszuwerten, sobald sie gezeigt werden.</summary>
     procedure SetCount(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
+    /// <summary>Antwort auf „Low(…)“: benennt die Elemente ab dieser Untergrenze; ohne Zahl ab 0.</summary>
+    procedure SetLow(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
     /// <summary>Antwort für ein Kind selbst (Getter, Element).</summary>
     procedure SetOwnValue(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
     /// <summary>Hängt die Zeilen der aufgeklappten Kinder von ANode an ARows an.</summary>
@@ -260,10 +276,25 @@ end;
 
 { TAtlasHoverTreeNode }
 
+/// <summary>Gesamtzahl der Kinder von ANode samt den Elementen, für die es noch keinen Knoten gibt.</summary>
+function TotalCount(ANode: TAtlasHoverTreeNode): Integer;
+begin
+  Result := Max(ANode.ChildCount, ANode.FElements.Count);
+end;
+
+/// <summary>So viele Kinder zeigt ANode (Limit, höchstens alle).</summary>
+function ShownCount(ANode: TAtlasHoverTreeNode): Integer;
+begin
+  Result := TotalCount(ANode);
+  if (ANode.Limit > 0) and (Result > ANode.Limit) then
+  begin
+    Result := ANode.Limit;
+  end;
+end;
+
 constructor TAtlasHoverTreeNode.Create(AParent: TAtlasHoverTreeNode; const AName, AExpression: string);
 begin
   inherited Create;
-  FParent := AParent;
   FName := AName;
   FExpression := AExpression;
   FChildren := TObjectList<TAtlasHoverTreeNode>.Create(True);
@@ -298,13 +329,29 @@ end;
 procedure TAtlasHoverTreeNode.ClearChildren;
 begin
   FChildren.Clear;
+  FElements.Count := 0;
+end;
+
+procedure TAtlasHoverTreeNode.CreateShown;
+begin
+  while FChildren.Count < ShownCount(Self) do
+  begin
+    AddChild('', '').State := TAtlasHoverTreeState.Queued;
+    NameElement(FChildren.Count - 1);
+  end;
+end;
+
+procedure TAtlasHoverTreeNode.NameElement(AIndex: Integer);
+begin
+  FChildren[AIndex].FName := '[' + IntToStr(Int64(FElements.Base) + AIndex) + ']';
+  FChildren[AIndex].FExpression := Expression + FChildren[AIndex].FName;
 end;
 
 function TAtlasHoverTreeNode.CanExpand: Boolean;
 begin
   if Loaded then
   begin
-    Exit(FChildren.Count > 0);
+    Exit(TotalCount(Self) > 0);
   end;
   Result := (State = TAtlasHoverTreeState.Value) and not TAtlasEvalText.IsSimple(Text);
 end;
@@ -412,6 +459,12 @@ begin
       mExpression := TAtlasEvalText.FieldExpression(ANode.Expression, mPart.Name);
     end;
     mChild := ANode.AddChild(mPart.Name, mExpression);
+    if mPart.Indexed then
+    begin
+      // Verglichen wird erst unter dem richtigen Namen: SetLow.
+      mChild.Text := mPart.Value;
+      Continue;
+    end;
     SetValue(mChild, mPart.Value);
     // Über Halte aufgeklappt: Kinder gleich wieder laden.
     if FExpanded.ContainsKey(mExpression) and mChild.CanExpand then
@@ -422,6 +475,7 @@ begin
   ANode.Loaded := True;
   // Elemente eines Arrays haben keine Eigenschaften; Felder eines Objekts oder Records vielleicht.
   ANode.WantsProperties := not mParts[0].Indexed;
+  ANode.FElements.WantsLow := mParts[0].Indexed;
 end;
 
 procedure TAtlasHoverTree.Load(ANode: TAtlasHoverTreeNode);
@@ -458,7 +512,7 @@ end;
 
 function TAtlasHoverTree.FindRequest(ANode: TAtlasHoverTreeNode; out ARequest: TAtlasHoverTreeRequest): Boolean;
 var
-  mIndex, mShown: Integer;
+  mIndex: Integer;
 begin
   ARequest := Default(TAtlasHoverTreeRequest);
   ARequest.Key := ANode.Expression;
@@ -476,12 +530,7 @@ begin
     Exit(False);
   end;
   // Nur sichtbare Kinder: Elemente hinter „weitere …“ warten.
-  mShown := ANode.ChildCount;
-  if (ANode.Limit > 0) and (mShown > ANode.Limit) then
-  begin
-    mShown := ANode.Limit;
-  end;
-  for mIndex := 0 to mShown - 1 do
+  for mIndex := 0 to Min(ShownCount(ANode), ANode.ChildCount) - 1 do
   begin
     if FindRequest(ANode.Children[mIndex], ARequest) then
     begin
@@ -507,6 +556,10 @@ begin
   begin
     ARequest.Expression := 'Length(' + ANode.Expression + ')';
   end
+  else if ANode.Expanded and ANode.FElements.WantsLow then
+  begin
+    ARequest.Expression := 'Low(' + ANode.Expression + ')';
+  end
   else if ANode.Expanded and ANode.WantsProperties then
   begin
     ARequest.Expression := ANode.Expression + '.';
@@ -520,8 +573,7 @@ end;
 
 procedure TAtlasHoverTree.SetCount(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
 var
-  mCount, mIndex: Integer;
-  mChild: TAtlasHoverTreeNode;
+  mCount: Integer;
 begin
   ANode.WantsLength := False;
   ANode.Loaded := True;
@@ -531,11 +583,32 @@ begin
     Exit;
   end;
   ANode.Limit := FMaxChildren;
-  for mIndex := 0 to mCount - 1 do
+  ANode.FElements.Count := mCount;
+  ANode.FElements.WantsLow := mCount > 0;
+end;
+
+procedure TAtlasHoverTree.SetLow(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
+var
+  mBase, mIndex: Integer;
+  mChild: TAtlasHoverTreeNode;
+begin
+  ANode.FElements.WantsLow := False;
+  if AOk and TryStrToInt(Trim(AText), mBase) then
   begin
-    mChild := ANode.AddChild('[' + IntToStr(mIndex) + ']', ANode.Expression + '[' + IntToStr(mIndex) + ']');
-    mChild.State := TAtlasHoverTreeState.Queued;
+    ANode.FElements.Base := mBase;
   end;
+  // Elemente aus den Teilen des Werts: jetzt unter dem richtigen Namen vergleichen und wieder aufklappen.
+  for mIndex := 0 to ANode.ChildCount - 1 do
+  begin
+    ANode.NameElement(mIndex);
+    mChild := ANode.Children[mIndex];
+    SetValue(mChild, mChild.Text);
+    if FExpanded.ContainsKey(mChild.Expression) and mChild.CanExpand then
+    begin
+      SetExpanded(mChild, True);
+    end;
+  end;
+  ANode.CreateShown;
 end;
 
 procedure TAtlasHoverTree.SetOwnValue(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
@@ -565,27 +638,23 @@ begin
   begin
     Exit;
   end;
-  if (ANode.WantsValue or ANode.WantsLength) and (ANode.ChildCount = 0) then
+  if ANode.FElements.WantsLow or ((ANode.WantsValue or ANode.WantsLength) and (ANode.ChildCount = 0)) then
   begin
-    // Kinder kommen noch: eine Zeile „…“.
+    // Kinder kommen noch oder kennen ihren Index noch nicht: eine Zeile „…“.
     mRow := PlainRow(ANode, FTexts.Pending);
     mRow.Pending := True;
     AddRow(ARows, mRow, ANode, False);
     Exit;
   end;
-  mShown := ANode.ChildCount;
-  if (ANode.Limit > 0) and (mShown > ANode.Limit) then
-  begin
-    mShown := ANode.Limit;
-  end;
+  mShown := Min(ShownCount(ANode), ANode.ChildCount);
   for mIndex := 0 to mShown - 1 do
   begin
     AddRow(ARows, RowOf(ANode.Children[mIndex]), ANode.Children[mIndex], False);
     AddRows(ANode.Children[mIndex], ARows);
   end;
-  if mShown < ANode.ChildCount then
+  if mShown < TotalCount(ANode) then
   begin
-    mRow := PlainRow(ANode, Format(FTexts.More, [Min(FMaxChildren, ANode.ChildCount - mShown)]));
+    mRow := PlainRow(ANode, Format(FTexts.More, [Min(FMaxChildren, TotalCount(ANode) - mShown)]));
     mRow.More := True;
     AddRow(ARows, mRow, ANode, True);
   end;
@@ -697,6 +766,7 @@ begin
   if (ARow >= 0) and FRowMore[ARow] then
   begin
     mNode.Limit := mNode.Limit + FMaxChildren;
+    mNode.CreateShown;
     Exit(True);
   end;
   if mNode.State = TAtlasHoverTreeState.Lazy then
@@ -751,6 +821,10 @@ begin
   else if mNode.WantsLength then
   begin
     SetCount(mNode, AOk, AText);
+  end
+  else if mNode.FElements.WantsLow then
+  begin
+    SetLow(mNode, AOk, AText);
   end;
 end;
 

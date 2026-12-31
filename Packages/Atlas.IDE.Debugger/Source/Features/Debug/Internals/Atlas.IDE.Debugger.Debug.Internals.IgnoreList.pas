@@ -61,9 +61,11 @@ type
     function ToJson: string;
     /// <summary>Liest das Format; AValid False bei unbrauchbarem Text. Unbrauchbare Einträge entfallen.</summary>
     class function Parse(const AText: string; out AValid: Boolean): TAtlasDebugIgnoreList; static;
-    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer.</summary>
+    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer. Kept bei einer
+    /// Datei, die sich nicht lesen ließ.</summary>
     class function Load(const AFolder: string): TAtlasDebugIgnoreList; static;
-    /// <summary>Schreibt AList nach AFolder; False ohne Ordner oder wenn das Schreiben scheitert.</summary>
+    /// <summary>Schreibt AList nach AFolder; False ohne Ordner, nach einem Lesefehler (Kept) oder wenn das Schreiben
+    /// scheitert.</summary>
     class function Save(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean; static;
   end;
 
@@ -280,6 +282,7 @@ end;
 class function TAtlasDebugIgnoreListHelper.Load(const AFolder: string): TAtlasDebugIgnoreList;
 var
   mList: TAtlasDebugIgnoreList;
+  mLoad: TAtlasDataLoad;
   mValid: Boolean;
 begin
   Result := TAtlasDebugIgnoreList.Empty;
@@ -289,21 +292,23 @@ begin
   end;
   mList := TAtlasDebugIgnoreList.Empty;
   mValid := False;
-  if TAtlasDataFile.Load(TPath.Combine(AFolder, cFileName), cKind,
+  mLoad := TAtlasDataFile.Load(TPath.Combine(AFolder, cFileName), cKind,
     function(const AText: string): Boolean
     begin
       mList := Parse(AText, mValid);
       Result := mValid;
-    end) = TAtlasDataLoad.Loaded then
+    end);
+  if mLoad = TAtlasDataLoad.Loaded then
   begin
     Result := mList;
   end;
+  Result.Kept := not TAtlasDataFile.Writable(mLoad);
 end;
 
 class function TAtlasDebugIgnoreListHelper.Save(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
 begin
   Result := False;
-  if AFolder = '' then
+  if (AFolder = '') or AList.Kept then
   begin
     Exit;
   end;

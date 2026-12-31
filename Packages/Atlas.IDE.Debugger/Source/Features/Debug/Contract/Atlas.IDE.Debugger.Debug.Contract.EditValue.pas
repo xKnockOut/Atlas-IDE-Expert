@@ -9,6 +9,9 @@ unit Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 interface
 
+uses
+  Atlas.Plugin.Hover.Contract.DebugValue;
+
 const
   /// <summary>Befehl des Servers für Typ und Art der Eingabe.</summary>
   cAtlasEditValueCommand = 'atlas.server.valueEdit';
@@ -93,6 +96,9 @@ type
   /// <summary>Logik von „Werte ändern“ für das Hosting.</summary>
   IAtlasDebugEditValueLogic = interface
     ['{AA2E465D-65E4-4166-AA9A-0860C13C65D5}']
+    /// <summary>Öffnet der Befehl an der Schreibmarke den Dialog zum jetzigen Wert AValue: ein Wert oder eine noch
+    /// ausstehende Antwort (dann mit leerem Wert), kein Fehler?</summary>
+    function CanEdit(const AValue: TAtlasDebugValue): Boolean;
     /// <summary>Argumente des Befehls als JSON: [uri, line (ab 0), expression].</summary>
     function Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
     /// <summary>Antwort des Servers; bei leerem oder kaputtem Text Plain(AExpression).</summary>

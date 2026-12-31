@@ -58,8 +58,9 @@ type
     function NewRun(ARunning, AChanged: Boolean): IAtlasRestartRun;
     /// <summary>Schlüssel eines Haltepunkts.</summary>
     function KeyOf(const AFileName: string; ALine: Integer): string;
-    /// <summary>Haltepunkte aus AEnabledAtStart, die in ANowDisabled stehen.</summary>
-    function ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
+    /// <summary>Haltepunkte aus AEnabledAtStart, die in ANowDisabled stehen; keine, wenn die Sitzung nicht mehr läuft
+    /// (ARunning False).</summary>
+    function ToReenable(ARunning: Boolean; const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
   end;
 
 implementation

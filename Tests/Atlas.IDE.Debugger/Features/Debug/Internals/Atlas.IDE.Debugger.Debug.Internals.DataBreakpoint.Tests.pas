@@ -42,6 +42,14 @@ type
     [Test]
     procedure ValueTextByKind;
     [Test]
+    procedure KindOfCharacters;
+    [Test]
+    procedure KindOfShortString;
+    [Test]
+    procedure KindOfCharArrayIsRaw;
+    [Test]
+    procedure TextExpressionByKind;
+    [Test]
     procedure ChangedComparesBytes;
   end;
 
@@ -78,7 +86,6 @@ procedure TCoreDebugDataBreakpointTests.ExpressionsForDebugger;
 begin
   Assert.AreEqual('Pointer(@FKunde.FSumme)', TAtlasDataBreakpoint.AddressExpression(' FKunde.FSumme '));
   Assert.AreEqual('SizeOf(FKunde.FSumme)', TAtlasDataBreakpoint.SizeExpression('FKunde.FSumme'));
-  Assert.AreEqual('PString($0A3F1C20)^', TAtlasDataBreakpoint.TextExpression($0A3F1C20));
 end;
 
 procedure TCoreDebugDataBreakpointTests.ParsesSize;
@@ -218,6 +225,66 @@ begin
   Assert.AreEqual('$00 00 60 40', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Raw, TBytes.Create(0, 0, $60,
     $40)));
   Assert.AreEqual('', TAtlasDataBreakpoint.HexText(nil));
+end;
+
+/// <summary>KindOf mit dem Wert, wie ihn der Debugger zeigt.</summary>
+procedure CheckKind(AExpected: TAtlasDataValueKind; const AValue: string; const ABytes: TBytes; APartial: Boolean;
+  const AMessage: string);
+begin
+  Assert.AreEqual<TAtlasDataValueKind>(AExpected, TAtlasDataBreakpoint.KindOf(AValue, ABytes, APartial), AMessage);
+end;
+
+procedure TCoreDebugDataBreakpointTests.KindOfCharacters;
+begin
+  CheckKind(TAtlasDataValueKind.Character, '''A''', TBytes.Create($41, 0), False, 'Char');
+  CheckKind(TAtlasDataValueKind.Character, '#13', TBytes.Create(13, 0), False, 'Char, Steuerzeichen');
+  CheckKind(TAtlasDataValueKind.Character, '''A''', TBytes.Create($41), False, 'AnsiChar');
+  CheckKind(TAtlasDataValueKind.Raw, '''A''', TBytes.Create($41), True, 'Char an ungerader Adresse');
+  Assert.AreEqual('''B''', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Character, TBytes.Create($42, 0)));
+  Assert.AreEqual('''B''', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Character, TBytes.Create($42)));
+  Assert.AreEqual('''''''''', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Character, TBytes.Create($27, 0)));
+  Assert.AreEqual('#9', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Character, TBytes.Create(9, 0)));
+  Assert.AreEqual('''' + #$20AC + '''',
+    TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Character, TBytes.Create($AC, $20)));
+end;
+
+procedure TCoreDebugDataBreakpointTests.KindOfShortString;
+begin
+  CheckKind(TAtlasDataValueKind.ShortText, '''Meier''', TBytes.Create(5, $4D, $65, $69), True, 'ShortString, Win32');
+  CheckKind(TAtlasDataValueKind.ShortText, '''Meier''', TBytes.Create(5, $4D, $65, $69, $65, $72, 0, 0), False,
+    'string[7], Win64: so groß wie ein Zeiger');
+  CheckKind(TAtlasDataValueKind.ShortText, '''a''', TBytes.Create(1, $61), False, 'string[1]: so groß wie ein Char');
+  CheckKind(TAtlasDataValueKind.ShortText, '''''', TBytes.Create(0, $4D, $65, $69), True, 'leer mit altem Rest');
+  CheckKind(TAtlasDataValueKind.Text, '''''', TBytes.Create(0, 0, 0, 0), False, 'leerer String: nil');
+  Assert.AreEqual('', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.ShortText, TBytes.Create(1, $61)));
+end;
+
+procedure TCoreDebugDataBreakpointTests.KindOfCharArrayIsRaw;
+begin
+  CheckKind(TAtlasDataValueKind.Raw, '''abcd''', TBytes.Create($61, $62, $63, $64), False, 'array of AnsiChar');
+  CheckKind(TAtlasDataValueKind.Raw, '''ab''', TBytes.Create($61, 0, $62, 0), False, 'array of Char');
+  CheckKind(TAtlasDataValueKind.Raw, '''abcdefgh''', TBytes.Create($61, $62, $63, $64), True, 'nur der erste Teil');
+end;
+
+procedure TCoreDebugDataBreakpointTests.TextExpressionByKind;
+const
+  cAddress = $0A3F1C20;
+begin
+  Assert.AreEqual('PString($0A3F1C20)^',
+    TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, cAddress, TBytes.Create(2, 0)));
+  Assert.AreEqual('PString($0A3F1C20)^', TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, cAddress, nil),
+    'leer oder nicht lesbar');
+  Assert.AreEqual('PAnsiString($0A3F1C20)^',
+    TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, cAddress, TBytes.Create(1, 0)));
+  Assert.AreEqual('PWideString($0A3F1C20)^',
+    TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, cAddress, TBytes.Create($37, $12)), 'ohne Kopf');
+  Assert.AreEqual('PShortString($0A3F1C20)^',
+    TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.ShortText, cAddress, nil));
+  Assert.AreEqual('', TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Character, cAddress, nil));
+  Assert.AreEqual<UInt64>(UInt64($0A3F1C16),
+    TAtlasDataBreakpoint.ElementSizeAddress(TBytes.Create($20, $1C, $3F, $0A)));
+  Assert.AreEqual<UInt64>(UInt64(0), TAtlasDataBreakpoint.ElementSizeAddress(TBytes.Create(0, 0, 0, 0)), 'nil');
+  Assert.AreEqual<UInt64>(UInt64(0), TAtlasDataBreakpoint.ElementSizeAddress(nil));
 end;
 
 procedure TCoreDebugDataBreakpointTests.ChangedComparesBytes;

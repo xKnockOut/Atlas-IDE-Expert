@@ -66,18 +66,24 @@ type
   end;
 
   /// <summary>Gemerkte Eingaben der Logpunkte je Datei und Zeile (0-basiert), solange die IDE läuft.</summary>
+  /// <remarks>Der Haltepunkt wandert beim Bearbeiten in andere Zeilen, die gemerkte Zeile nicht. Deshalb finden Remove
+  /// und TryGet die Eingabe über Meldung und Ausdruck des Haltepunkts (die Meldung nennt den Ort beim Setzen).
+  /// </remarks>
   IAtlasLogpointInputs = interface
     ['{3DCE7538-E626-443B-984A-CFCEC9CCB239}']
-    /// <summary>Merkt AInput für AFileName, Zeile ALine; ersetzt eine frühere Eingabe.</summary>
-    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
-    /// <summary>Vergisst die Eingabe zu AFileName, Zeile ALine.</summary>
-    procedure Remove(const AFileName: string; ALine: Integer);
+    /// <summary>Merkt AInput für AFileName, Zeile ALine, mit dem Haltepunkt APlan; ersetzt eine frühere Eingabe.
+    /// </summary>
+    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
+      const APlan: TAtlasLogpointPlan);
+    /// <summary>Vergisst die Eingabe des Haltepunkts in AFileName mit AMessage und AExpression.</summary>
+    procedure Remove(const AFileName, AMessage, AExpression: string);
     /// <summary>Vergisst alle Eingaben.</summary>
     procedure Clear;
-    /// <summary>Eingabe zu AFileName, Zeile ALine; False ohne.</summary>
-    function TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+    /// <summary>Eingabe des Haltepunkts in AFileName mit AMessage und AExpression, gleich in welcher Zeile er jetzt
+    /// steht; False ohne.</summary>
+    function TryGet(const AFileName, AMessage, AExpression: string; out AInput: TAtlasLogpointInput): Boolean;
     /// <summary>Eingabe des Logpunkts am Ort APlace („Unit1.pas:12“, wie in der Ausgabe), wenn er Werte
-    /// aufzeichnet (#2552); False sonst. Bei gleichnamigen Dateien gilt der erste.</summary>
+    /// aufzeichnet (#2552); False sonst. Bei mehreren mit diesem Ort gilt der zuletzt gesetzte.</summary>
     function TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
   end;
 

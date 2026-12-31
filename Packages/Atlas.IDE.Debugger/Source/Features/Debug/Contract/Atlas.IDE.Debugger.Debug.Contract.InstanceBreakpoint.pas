@@ -17,6 +17,12 @@ const
   cAtlasInstanceSelfExpression = 'Self,r';
 
 type
+  {$SCOPEDENUMS ON}
+  /// <summary>Antwort auf „Durch Feldbedingung ersetzen“: keine gemerkten Felder zum Objekt, Feld gewählt,
+  /// abgebrochen.</summary>
+  TAtlasOrphanAnswer = (NoFields, Chosen, Cancelled);
+  {$SCOPEDENUMS OFF}
+
   /// <summary>Logik von „Haltepunkt nur für dieses Objekt“ für das Hosting.</summary>
   IAtlasInstanceBreakpointLogic = interface
     ['{15405265-2177-44BC-B992-EB920A9D086C}']
@@ -38,6 +44,10 @@ type
     function WithoutAddress(const ACondition: string): string;
     /// <summary>Adressteile der Bedingung durch die Feldbedingung ersetzen.</summary>
     function ReplaceAddress(const ACondition, AFieldCondition: string): string;
+    /// <summary>Bedingung ACondition nach „Durch Feldbedingung ersetzen“ mit der Antwort AAnswer: Adressteile durch
+    /// AFieldCondition ersetzt, ohne gemerkte Felder entfernt, nach Abbrechen unverändert.</summary>
+    function ResolveAddress(const ACondition: string; AAnswer: TAtlasOrphanAnswer;
+      const AFieldCondition: string): string;
     /// <summary>Hat die Routine um ALine (ab 0) ein Self?</summary>
     function RoutineHasSelf(const ALines: TArray<string>; ALine: Integer): Boolean;
     /// <summary>Felder mit einfachem Wert aus dem Ergebnis von cAtlasInstanceSelfExpression.</summary>

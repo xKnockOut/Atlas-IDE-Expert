@@ -11,8 +11,10 @@
 ///   einen Zeitgeber, nicht im Notifier.
 /// - Trefferzahl: Beginn einer Sitzung setzt auf 0; jeder Halt an einer Zeile
 ///   mit Quelltext-Haltepunkt zählt eins dazu.
-/// - Löschen merkt sich Ort, Eigenschaften und Etiketten; „Rückgängig“ legt die
+/// - Löschen merkt sich Ort, alle Eigenschaften und Etiketten; „Rückgängig“ legt die
 ///   zuletzt gelöschten Haltepunkte wieder an, solange das Modul läuft.
+/// - Zieht ein Haltepunkt um (TAtlasIdeBreakpoints.SetMoveHandler), ziehen
+///   seine Etiketten mit.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
 
@@ -78,6 +80,7 @@ uses
 const
   cRefreshMs = 150;
   cAtlasFolder = 'Atlas';
+  cMoveHandler = 'BreakpointTags';
 
 type
   /// <summary>Gelöschter Haltepunkt für „Rückgängig“.</summary>
@@ -85,10 +88,7 @@ type
     Project: string;
     FileName: string;
     Line: Integer;
-    Condition: string;
-    PassCount: Integer;
-    Group: string;
-    Enabled: Boolean;
+    Props: TAtlasBreakpointProps;
     Tags: TArray<string>;
   end;
 
@@ -157,6 +157,16 @@ begin
     GTimer.Enabled := False;
     GTimer.Enabled := True;
   end;
+end;
+
+/// <summary>Haltepunkt in AFileName umgezogen (Zeilen ab 0): Etiketten ziehen mit.</summary>
+procedure MoveTags(const AFileName: string; AFromLine, AToLine: Integer);
+begin
+  if (GTags <> nil) and GTags.Move(ProjectOf(AFileName), AFileName, AFromLine + 1, AToLine + 1) then
+  begin
+    SaveTags;
+  end;
+  ScheduleRefresh;
 end;
 
 { Lesen }
@@ -321,10 +331,7 @@ begin
   Result.Project := ProjectOf(ARow.FileName);
   Result.FileName := ARow.FileName;
   Result.Line := ARow.Line;
-  Result.Condition := ABreakpoint.Expression;
-  Result.PassCount := ABreakpoint.PassCount;
-  Result.Group := ABreakpoint.GroupName;
-  Result.Enabled := ABreakpoint.Enabled;
+  Result.Props := TAtlasIdeBreakpoints.PropsOf(ABreakpoint);
   Result.Tags := TagsOf(Result.Project, ARow.FileName, ARow.Line);
 end;
 
@@ -373,10 +380,7 @@ begin
   begin
     Exit;
   end;
-  mBreakpoint.Expression := AEntry.Condition;
-  mBreakpoint.PassCount := AEntry.PassCount;
-  mBreakpoint.GroupName := AEntry.Group;
-  mBreakpoint.Enabled := AEntry.Enabled;
+  TAtlasIdeBreakpoints.ApplyProps(mBreakpoint, AEntry.Props);
   if GTags <> nil then
   begin
     GTags.SetTags(AEntry.Project, AEntry.FileName, AEntry.Line, AEntry.Tags);
@@ -546,6 +550,7 @@ begin
   GTimer.Interval := cRefreshMs;
   GTimer.OnTimer := GTicker.Tick;
   GListener := TListener.Create;
+  TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, MoveTags);
   TAtlasIdeDebugSession.AddListener(GListener);
   TAtlasIdeDebugSession.Start;
   ScheduleRefresh;
@@ -555,6 +560,7 @@ class procedure TAtlasIdeDebugBreakpointList.Release;
 begin
   if GListener <> nil then
   begin
+    TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, nil);
     TAtlasIdeDebugSession.RemoveListener(GListener);
   end;
   GListener := nil;

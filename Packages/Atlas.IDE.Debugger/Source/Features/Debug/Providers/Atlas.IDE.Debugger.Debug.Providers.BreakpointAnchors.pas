@@ -20,7 +20,8 @@ type
     /// <inheritdoc/>
     function SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean;
     /// <inheritdoc/>
-    function KeepsOrphan(const AOld: TAtlasAnchorOrphan; const ANew: TAtlasAnchorOrphans): Boolean;
+    function MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+      const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans;
   end;
 
 implementation
@@ -52,10 +53,10 @@ begin
   Result := TAtlasBreakpointAnchorFlow.SaveDue(ADirty, ANow, ASavedAt, AInterval);
 end;
 
-function TAtlasBreakpointAnchorsLogic.KeepsOrphan(const AOld: TAtlasAnchorOrphan;
-  const ANew: TAtlasAnchorOrphans): Boolean;
+function TAtlasBreakpointAnchorsLogic.MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+  const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans;
 begin
-  Result := TAtlasBreakpointAnchorFlow.KeepsOrphan(AOld, ANew);
+  Result := TAtlasBreakpointAnchorFlow.MergeOrphans(AOld, ANew, AExists);
 end;
 
 end.

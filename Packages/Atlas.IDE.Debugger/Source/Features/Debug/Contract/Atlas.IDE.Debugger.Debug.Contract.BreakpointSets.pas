@@ -31,6 +31,8 @@ type
     HandleExceptions: Boolean;
     IgnoreExceptions: Boolean;
     StackFrames: Integer;
+    /// <summary>Thread-Bedingung der IDE; '' = jeder Thread.</summary>
+    ThreadCondition: string;
     /// <summary>Vorgabe der IDE: an, hält, Ergebnis protokollieren.</summary>
     class function Default: TAtlasBreakpointProps; static;
   end;
@@ -48,6 +50,8 @@ type
     Name: string;
     /// <summary>Gekoppelter Branch (Git) bzw. Pfad (SVN); '' ohne.</summary>
     Branch: string;
+    /// <summary>Name der gelesenen Datei ohne Ordner; '' bei einem neuen Satz.</summary>
+    FileName: string;
     Entries: TAtlasBreakpointSetEntries;
   end;
 
@@ -105,8 +109,8 @@ type
     function Load(out AUnusable: TArray<string>): TAtlasBreakpointSetList;
     /// <summary>Satz in seine Datei schreiben; False mit dem Grund in AError.</summary>
     function Save(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
-    /// <summary>Datei des Satzes AName löschen; False mit dem Grund in AError.</summary>
-    function Delete(const AName: string; out AError: string): Boolean;
+    /// <summary>Datei löschen, aus der ASet gelesen wurde; False mit dem Grund in AError.</summary>
+    function Delete(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
   end;
 
   /// <summary>Logik der Haltepunktsätze für das Hosting.</summary>

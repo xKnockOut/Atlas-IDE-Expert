@@ -77,6 +77,12 @@ type
     procedure KindSwitchedOff;
     [Test]
     procedure KindFromHoverChain;
+    /// <summary>TQueue ist ein Ring: Das erste Element steht bei FTail, nicht bei 0 (#4574).</summary>
+    [Test]
+    procedure QueueStartsAtTail;
+    /// <summary>Ohne lesbaren Anfang zeigt TQueue nur die Anzahl, keine falschen Elemente (#4574).</summary>
+    [Test]
+    procedure QueueWithoutTailShowsCountOnly;
   end;
 
 implementation
@@ -628,6 +634,37 @@ begin
   Assert.IsTrue(TAtlasVisualizers.KindOfChain(['TFDQuery', 'TFDQuery',
     'TFDCustomQuery', 'TDataSet'], mKind));
   Assert.AreEqual(Ord(TAtlasVisualizerKind.DataSets), Ord(mKind));
+end;
+
+procedure TVisualizerTests.QueueStartsAtTail;
+var
+  mView: TAtlasVisualizerView;
+begin
+  // Ring mit vier Plätzen; der nächste Dequeue liest Platz 3, danach geht es bei 0 weiter.
+  FValues.Add('Jobs.Count', '2');
+  FValues.Add('Jobs.FQueueHelper.FTail', '3');
+  FValues.Add('Length(Jobs.FItems)', '4');
+  FValues.Add('Jobs.FItems[0]', '20');
+  FValues.Add('Jobs.FItems[1]', '98');
+  FValues.Add('Jobs.FItems[2]', '99');
+  FValues.Add('Jobs.FItems[3]', '10');
+  Assert.AreEqual('TQueue<Integer> · Count = 2 · [10, 20]', TAtlasVisualizers.Replacement(
+    TAtlasVisualizerKind.Lists, 'Jobs', 'TQueue<System.Integer>', '', Options(TAtlasVisualizerEvaluation.Fields),
+    Context));
+  mView := TAtlasVisualizers.View(TAtlasVisualizerKind.Lists, 'Jobs', 'TQueue<System.Integer>', '',
+    Options(TAtlasVisualizerEvaluation.Fields), Context);
+  Assert.AreEqual(2, Integer(Length(mView.Rows)));
+  Assert.AreEqual('0', mView.Rows[0][0]);
+  Assert.AreEqual('10', mView.Rows[0][1]);
+  Assert.AreEqual('20', mView.Rows[1][1]);
+end;
+
+procedure TVisualizerTests.QueueWithoutTailShowsCountOnly;
+begin
+  FValues.Add('Jobs.Count', '1');
+  FValues.Add('Jobs.FItems[0]', '99');
+  Assert.AreEqual('TQueue<Integer> · Count = 1', TAtlasVisualizers.Replacement(TAtlasVisualizerKind.Lists, 'Jobs',
+    'TQueue<System.Integer>', '', Options(TAtlasVisualizerEvaluation.Fields), Context));
 end;
 
 initialization

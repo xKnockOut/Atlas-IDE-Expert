@@ -46,6 +46,8 @@ type
     /// <inheritdoc/>
     function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
     /// <inheritdoc/>
+    function MayResume(APhase: TAtlasEventWatchPhase; AUserBreakpoint: Boolean): Boolean;
+    /// <inheritdoc/>
     function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
     /// <inheritdoc/>
     function ArmCount(AValue: Integer): TAtlasEventArmCount;
@@ -142,6 +144,11 @@ function TAtlasEventBreakLogic.PauseOutcome(AStopped: Boolean; AElapsedMs: UInt6
   ALimitMs: Integer): TAtlasEventPauseOutcome;
 begin
   Result := TAtlasEventBreakWatch.PauseOutcome(AStopped, AElapsedMs, ALimitMs);
+end;
+
+function TAtlasEventBreakLogic.MayResume(APhase: TAtlasEventWatchPhase; AUserBreakpoint: Boolean): Boolean;
+begin
+  Result := TAtlasEventBreakWatch.MayResume(APhase, AUserBreakpoint);
 end;
 
 function TAtlasEventBreakLogic.StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string;

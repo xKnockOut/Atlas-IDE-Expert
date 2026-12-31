@@ -9,6 +9,7 @@ unit Atlas.IDE.Debugger.Debug.Internals.EditValueFlow;
 interface
 
 uses
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
@@ -19,6 +20,9 @@ type
     cToggleAction = cAtlasEditToggleAction;
     cUndoAction = cAtlasEditUndoAction;
   public
+    /// <summary>Öffnet der Befehl an der Schreibmarke den Dialog zum jetzigen Wert AValue: ein Wert oder eine noch
+    /// ausstehende Antwort (dann mit leerem Wert), kein Fehler?</summary>
+    class function CanEdit(const AValue: TAtlasDebugValue): Boolean; static;
     /// <summary>Gehört die Aktion AAction zu „Werte ändern“?</summary>
     class function OwnAction(AAction: Integer): Boolean; static;
     /// <summary>Zählt die Antwort zur Anfrage ARequest noch: keine neuere (ACurrent), Prozess steht (AStopped)?
@@ -39,6 +43,11 @@ type
 implementation
 
 { TAtlasEditValueFlow }
+
+class function TAtlasEditValueFlow.CanEdit(const AValue: TAtlasDebugValue): Boolean;
+begin
+  Result := AValue.State in [TAtlasDebugValueState.Pending, TAtlasDebugValueState.Value];
+end;
 
 class function TAtlasEditValueFlow.OwnAction(AAction: Integer): Boolean;
 begin

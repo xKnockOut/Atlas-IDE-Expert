@@ -22,6 +22,8 @@ type
     FOrphans: TAtlasAnchorOrphans;
     /// <summary>Ein Durchlauf mit einem Haltepunkt an ALine und dem Text ASource, Dateizeit ADay.</summary>
     procedure Pass(ALine: Integer; const ASource: string; ADay: Integer);
+    /// <summary>Wie Pass mit mehreren Haltepunkten; Ergebnis: von der IDE mitgenommene als „6>8“.</summary>
+    function PassLines(const ALines: TArray<Integer>; const ASource: string; ADay: Integer): string;
   public
     [Setup]
     procedure Setup;
@@ -49,6 +51,15 @@ type
     procedure ForgetAndAnchor;
     [Test]
     procedure SaveReportsReasonAndClearsDirty;
+    /// <summary>Zeilen darüber eingefügt, die IDE nimmt die Haltepunkte mit: Beide werden gemeldet (#4570).</summary>
+    [Test]
+    procedure CarriedByIdeIsReported;
+    /// <summary>Viele Zeilen eingefügt und von der IDE mitgenommen: Atlas verschiebt nicht noch einmal.</summary>
+    [Test]
+    procedure CarriedInBulkIsNotMovedAgain;
+    /// <summary>Haltepunkte, die an ihrer Zeile bleiben, gelten nicht als mitgenommen (#4570).</summary>
+    [Test]
+    procedure NotCarriedStaysWithBreakpoint;
   end;
 
 implementation
@@ -99,6 +110,22 @@ begin
   FStore.BeginPass;
   FStore.FollowFile(FFile, TArray<Integer>.Create(ALine), ASource, EncodeDate(2026, 1, ADay));
   FStore.FinishPass(FMoves, FOrphans);
+end;
+
+function TAtlasBreakpointAnchorStoreTests.PassLines(const ALines: TArray<Integer>; const ASource: string;
+  ADay: Integer): string;
+var
+  mMove: TAtlasAnchorMove;
+begin
+  FStore.BeginPass;
+  FStore.FollowFile(FFile, ALines, ASource, EncodeDate(2026, 1, ADay));
+  FStore.FinishPass(FMoves, FOrphans);
+  Result := '';
+  for mMove in FStore.Carried do
+  begin
+    Result := Result + Format('%d>%d ', [mMove.FromLine, mMove.ToLine]);
+  end;
+  Result := Trim(Result);
 end;
 
 procedure TAtlasBreakpointAnchorStoreTests.FirstPassOnlyRemembers;
@@ -230,6 +257,36 @@ begin
   Assert.IsFalse(mStore.Save(mError));
   Assert.AreNotEqual('', mError);
   Assert.IsFalse(mStore.Dirty, 'nicht bei jedem Takt erneut versuchen');
+end;
+
+procedure TAtlasBreakpointAnchorStoreTests.CarriedByIdeIsReported;
+begin
+  Assert.AreEqual('', PassLines([4, cLine], cSource, 1));
+  Assert.AreEqual('6>8 4>6', PassLines([6, 8], cLonger, 1), 'in der Reihenfolge zum Umhängen');
+  Assert.AreEqual(0, Integer(Length(FMoves)), 'zu verschieben ist nichts');
+  Assert.AreEqual('', PassLines([6, 8], cLonger, 1), 'nur einmal');
+  Assert.AreEqual('6>4 8>6', PassLines([4, 6], cSource, 1), 'Zeilen wieder gelöscht');
+end;
+
+procedure TAtlasBreakpointAnchorStoreTests.CarriedInBulkIsNotMovedAgain;
+const
+  cHead = 'unit Kunden;' + #10 + 'interface' + #10 + 'implementation' + #10;
+begin
+  // Der zweite Haltepunkt liegt dort, wo der erste war: Abstand gleich der Zahl eingefügter Zeilen.
+  PassLines([4, 10], cHead + '' + #10 + 'const' + #10 + '  c1 = 1;' + #10 + '  c2 = 2;' + #10 + '' + #10 + '' + #10 +
+    cBody, 1);
+  Assert.AreEqual('10>16 4>10', PassLines([10, 16], cHead + '{' + #10 + '  1' + #10 + '  2' + #10 + '  3' + #10 +
+    '  4' + #10 + '}' + #10 + '' + #10 + 'const' + #10 + '  c1 = 1;' + #10 + '  c2 = 2;' + #10 + '' + #10 + '' + #10 +
+    cBody, 1));
+  Assert.AreEqual(0, Integer(Length(FMoves)));
+end;
+
+procedure TAtlasBreakpointAnchorStoreTests.NotCarriedStaysWithBreakpoint;
+begin
+  PassLines([4, cLine], cSource, 1);
+  Assert.AreEqual('', PassLines([4, 6], cLonger, 2), 'von außen: Atlas verschiebt selbst');
+  Assert.AreEqual(2, Integer(Length(FMoves)));
+  Assert.AreEqual('', PassLines([8], cLonger, 2), 'gelöschter Haltepunkt');
 end;
 
 initialization
