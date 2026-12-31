@@ -8,8 +8,8 @@
 /// ({$IFDEF MSWINDOWS} begin … end; {$ELSE} begin … end; {$ENDIF}), geriet der
 /// Aufbau durcheinander und der Methodenwechsel fand ab dort keine Routine mehr.
 /// $IF versteht Defined(X), Declared(X), CompilerVersion, RTLVersion, Zahlen,
-/// Vergleiche, not, and, or und Klammern; Unbekanntes zählt als 1, ist allein
-/// stehend also wahr, $IFOPT als falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
+/// Vergleiche, not, and, or und Klammern; Unbekanntes ist allein stehend wahr,
+/// ebenso jeder Vergleich damit, $IFOPT ist falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
 /// Reine Logik ohne VCL und OTA; die Symbole bringt der Aufrufer mit
 /// (TTextDefines.Predefined und die Defines des Projekts).
 /// </remarks>
@@ -88,6 +88,8 @@ type
     FOwner: TAtlasConditionals;
     FTokens: TArray<TExprToken>;
     FPos: Integer;
+    /// <summary>Der zuletzt gelesene Wert ist unbekannt (cUnknownValue steht nur für ihn).</summary>
+    FUnknown: Boolean;
     procedure Scan(const AText: string);
     function Peek: TExprToken;
     function Take: TExprToken;
@@ -107,7 +109,7 @@ type
   end;
 
 const
-  /// <summary>Wert für Unbekanntes: gilt als wahr bzw. als erfüllter Vergleich.</summary>
+  /// <summary>Wert für Unbekanntes: gilt allein stehend als wahr; Vergleiche richten sich nach FUnknown.</summary>
   cUnknownValue = 1.0;
 
 /// <summary>Zwei Zeichen lange Vergleiche: "&lt;=", "&gt;=", "&lt;&gt;".</summary>
@@ -289,6 +291,7 @@ var
   mText: string;
   mOp, mCandidate: TCompareOp;
   mRight: Double;
+  mUnknown: Boolean;
 begin
   Result := ParseValue;
   if not IsCompareOperator(Peek) then
@@ -296,7 +299,16 @@ begin
     Exit;
   end;
   mText := Take.Text;
+  mUnknown := FUnknown;
   mRight := ParseValue;
+  mUnknown := mUnknown or FUnknown;
+  FUnknown := False;
+  if mUnknown then
+  begin
+    // Was nur der Compiler weiß, gilt als erfüllt.
+    Result := Truth(True);
+    Exit;
+  end;
   mOp := TCompareOp.GreaterEqual;
   for mCandidate := Low(TCompareOp) to High(TCompareOp) do
   begin
@@ -352,6 +364,7 @@ end;
 function TExprParser.ParseIdent(const AWord: string): Double;
 begin
   Result := cUnknownValue;
+  FUnknown := False;
   if MatchText(AWord, ['Defined', 'Declared']) then
   begin
     Result := ParseDefined(AWord);
@@ -363,6 +376,10 @@ begin
   else if MatchText(AWord, ['True', 'False']) then
   begin
     Result := Truth(SameText(AWord, 'True'));
+  end
+  else
+  begin
+    FUnknown := True;
   end;
 end;
 
@@ -373,9 +390,11 @@ begin
   mToken := Take;
   Result := cUnknownValue;
   // Ende des Ausdrucks und Unbekanntes bleiben unbekannt.
+  FUnknown := True;
   if mToken.Kind = etNumber then
   begin
-    if not TryStrToFloat(mToken.Text, Result, TFormatSettings.Invariant) then
+    FUnknown := not TryStrToFloat(mToken.Text, Result, TFormatSettings.Invariant);
+    if FUnknown then
     begin
       Result := cUnknownValue;
     end;

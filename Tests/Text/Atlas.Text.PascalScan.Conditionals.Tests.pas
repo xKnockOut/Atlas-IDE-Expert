@@ -113,6 +113,13 @@ begin
     // Was nur der Compiler weiß, gilt als wahr.
     Assert.IsTrue(Holds('Declared(TFoo)'));
     Assert.IsTrue(Holds('SizeOf(Pointer) = 8'));
+    // Auch jeder Vergleich mit Unbekanntem (#4581).
+    Assert.IsTrue(Holds('FooVersion >= 5'));
+    Assert.IsTrue(Holds('5 < FooVersion'));
+    Assert.IsTrue(Holds('(FooVersion) = 7'));
+    Assert.IsTrue(Holds('Defined(MSWINDOWS) and (FooVersion > 2)'));
+    Assert.IsFalse(Holds('(FooVersion > 2) and (CompilerVersion < 30)'), 'Bekanntes zählt weiter');
+    Assert.IsFalse(Holds('Defined(FPC) = True'), 'bekannte Werte vergleichen');
   finally
     mConditionals.Free;
   end;
