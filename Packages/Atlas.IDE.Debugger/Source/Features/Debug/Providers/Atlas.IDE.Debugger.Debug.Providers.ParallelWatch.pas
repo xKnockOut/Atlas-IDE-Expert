@@ -21,6 +21,8 @@ type
     function Automatic(AThreadCount: Integer): Boolean;
     /// <inheritdoc/>
     procedure DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
+    /// <inheritdoc/>
+    function MovedColumn(AColumn: Integer; const AOld, ANew: TArray<string>): Integer;
   end;
 
 implementation
@@ -50,6 +52,11 @@ end;
 procedure TAtlasDebugParallelWatchLogic.DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
 begin
   TAtlasParallelTable.DeleteColumn(ARows, AColumn);
+end;
+
+function TAtlasDebugParallelWatchLogic.MovedColumn(AColumn: Integer; const AOld, ANew: TArray<string>): Integer;
+begin
+  Result := TAtlasParallelTable.MovedColumn(AColumn, AOld, ANew);
 end;
 
 end.

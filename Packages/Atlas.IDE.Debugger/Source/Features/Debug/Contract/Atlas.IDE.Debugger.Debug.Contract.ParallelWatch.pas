@@ -92,6 +92,10 @@ type
     function Automatic(AThreadCount: Integer): Boolean;
     /// <summary>Zellen der Spalte AColumn (Index unter den Ausdrücken) entfernen.</summary>
     procedure DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
+    /// <summary>Spalte AColumn (siehe Kopf) nach dem Wechsel der Ausdrücke von AOld zu ANew: folgt ihrem Ausdruck; -1,
+    /// wenn er entfernt wurde. Bei gleicher Zahl gilt ein fehlender Ausdruck als umbenannt, die Spalte bleibt.
+    /// </summary>
+    function MovedColumn(AColumn: Integer; const AOld, ANew: TArray<string>): Integer;
   end;
 
 implementation

@@ -38,6 +38,10 @@ type
     class function CompareText(const A, B: string): Integer; static;
     /// <summary>Spalte ohne die Zellen von AColumn (Ausdruck entfernt); Index ab 0 unter den Ausdrücken.</summary>
     class procedure DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer); static;
+    /// <summary>Spalte AColumn (siehe Kopf) nach dem Wechsel der Ausdrücke von AOld zu ANew: folgt ihrem Ausdruck; -1,
+    /// wenn er entfernt wurde. Bei gleicher Zahl gilt ein fehlender Ausdruck als umbenannt, die Spalte bleibt.
+    /// </summary>
+    class function MovedColumn(AColumn: Integer; const AOld, ANew: TArray<string>): Integer; static;
   end;
 
 implementation
@@ -191,6 +195,35 @@ begin
     begin
       Delete(ARows[mIndex].Cells, AColumn, 1);
     end;
+  end;
+end;
+
+class function TAtlasParallelTable.MovedColumn(AColumn: Integer; const AOld, ANew: TArray<string>): Integer;
+var
+  mOld, mIndex: Integer;
+begin
+  Result := AColumn;
+  mOld := AColumn - TAtlasParallelWatch.cFirstValue;
+  if mOld < 0 then
+  begin
+    // Thread, Ort oder keine Spalte.
+    Exit;
+  end;
+  Result := -1;
+  if mOld > High(AOld) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(ANew) do
+  begin
+    if ANew[mIndex] = AOld[mOld] then
+    begin
+      Exit(mIndex + TAtlasParallelWatch.cFirstValue);
+    end;
+  end;
+  if Length(ANew) = Length(AOld) then
+  begin
+    Result := AColumn;
   end;
 end;
 

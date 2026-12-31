@@ -351,14 +351,17 @@ procedure TAtlasDebugParallelWatchFrame.SetTable(const AExpressions: TArray<stri
   const ARows: TAtlasParallelRows; const ANote: string; AEvaluate: Boolean);
 begin
   FEvaluate.Enabled := AEvaluate;
+  // Filter und Sortierung folgen ihrem Ausdruck, wenn davor einer entfernt oder verschoben wurde.
+  FFilter.Column := TAtlasDebugParallelWatchSlot.Get.MovedColumn(FFilter.Column, FExpressions, AExpressions);
+  FOrder.Column := TAtlasDebugParallelWatchSlot.Get.MovedColumn(FOrder.Column, FExpressions, AExpressions);
   FExpressions := Copy(AExpressions);
   FRows := Copy(ARows);
   FNote := ANote;
-  if FFilter.Column >= Length(FExpressions) + TAtlasParallelWatch.cFirstValue then
+  if FFilter.Column < 0 then
   begin
     FFilter := TAtlasParallelFilter.None;
   end;
-  if FOrder.Column >= Length(FExpressions) + TAtlasParallelWatch.cFirstValue then
+  if FOrder.Column < 0 then
   begin
     FOrder := TAtlasParallelOrder.None;
   end;
