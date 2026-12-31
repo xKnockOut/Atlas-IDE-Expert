@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen Änderungen und Verlauf über IMcpVcs, der Host
 /// erkennt Git oder SVN über seinen Zugang zur Versionsverwaltung (TCoreVcsAccess, Core.VersionControlChanges,
-/// Core.Hotspots, Core.SymbolHistory). Erzeugt nur in Shell.* und in Tests; kennt nur den Contract und den Host.
+/// Adapters.VersionControl.Hotspots, Adapters.VersionControl.SymbolHistory). Erzeugt nur in Shell.* und in Tests; kennt nur den Contract und den Host.
 /// </remarks>
 unit Adapters.Mcp.Vcs;
 
@@ -60,8 +60,8 @@ implementation
 
 uses
   Atlas.Common.History.ChangedFiles,
-  Core.Hotspots,
-  Core.SymbolHistory;
+  Adapters.VersionControl.Hotspots,
+  Adapters.VersionControl.SymbolHistory;
 
 const
   /// <summary>Vergleichsbasis ohne eigene Basis: nicht eingecheckte Änderungen (SVN nimmt BASE).</summary>
@@ -160,7 +160,7 @@ var
   mAccess: TCoreVcsAccess;
 begin
   mAccess := FAccess();
-  Result := TCoreHotspotVcs.Detect(mAccess, AFolder, ASettings, AVcs, AError);
+  Result := THotspotVcsTool.Detect(mAccess, AFolder, ASettings, AVcs, AError);
 end;
 
 function TMcpVcsAdapter.SymbolHistory(const AFolder: string; const ASettings: TServerSettings;
@@ -169,7 +169,7 @@ var
   mAccess: TCoreVcsAccess;
 begin
   mAccess := FAccess();
-  Result := TCoreSymbolHistoryVcs.DetectHistory(mAccess, AFolder, ASettings, AVcs, AError);
+  Result := TSymbolHistoryVcsTool.DetectHistory(mAccess, AFolder, ASettings, AVcs, AError);
 end;
 
 end.

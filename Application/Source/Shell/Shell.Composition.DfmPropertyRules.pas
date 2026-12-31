@@ -53,7 +53,7 @@ uses
   Shell.Composition.Rules,
   Lsp.Adapters.DfmPropertyRules,
   Core.Workspace,
-  Shell.Composition.CommandLog;
+  Adapters.JsonRpc.CommandLog;
 
 /// <summary>UnitsFor als Methodenreferenz (eigene Routine: kein gemeinsamer Rahmen mit dem Aufrufer).</summary>
 function UnitsOf(const AServices: TShellDfmPropertyRulesServices): TDfmRulesUnitsFunc;
@@ -96,7 +96,7 @@ end;
 class function TShellDfmPropertyRules.NewFeature(
   const AServices: TShellDfmPropertyRulesServices): IServerCommandFeature;
 begin
-  Result := TShellLoggedFeature.Create(TLspDfmPropertyRules.Create(UnitsOf(AServices), CheckOf(AServices)),
+  Result := TLoggedServerFeature.Create(TLspDfmPropertyRules.Create(UnitsOf(AServices), CheckOf(AServices)),
     TLspDfmPropertyRules.cCommand, AServices.Logger, ProposedLine);
 end;
 

@@ -32,15 +32,18 @@ implementation
 
 uses
   Atlas.IDE.Base.Core.Host,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Registration.Contract,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
+  Atlas.IDE.Tracker.Issues.Providers.Environment,
+  Atlas.IDE.Tracker.Issues.Providers.Settings,
   Atlas.IDE.Tracker.Issues.Providers.TestResults,
-  Atlas.IDE.Tracker.Shell.WelcomeLink,
-  Atlas.IDE.Tracker.Shell.TestActions,
+  Atlas.IDE.Tracker.Adapters.WelcomeLink,
+  Atlas.IDE.Tracker.Adapters.TestActions,
   Atlas.IDE.Tracker.Shell.HostAdapters;
 
 var
@@ -63,6 +66,29 @@ begin
   Result := TAtlasIdeTeamFile.ForProject(AProject);
 end;
 
+/// <summary>Volle Namen der Tests ATests aus den Testmethoden AMethods.</summary>
+function FullNamesOf(const ATests, AMethods: TArray<string>): TArray<string>;
+begin
+  Result := TAtlasIdeTestResults.FullNames(ATests, AMethods);
+end;
+
+/// <summary>Job des Build-Servers zu AProject.</summary>
+function JobOf(const ACi: TAtlasTeamCi; const ADefaultProvider, AProject: string): TAtlasCiJob;
+begin
+  Result := TAtlasIdeTestResults.JobOfProject(ACi, ADefaultProvider, AProject);
+end;
+
+/// <summary>Dienste des Features für die Aktionen der Kachel, mit dem Zugang ACiAccess.</summary>
+function ActionServices(const ACiAccess: IAtlasCiAccess): TAtlasTestActionsServices;
+begin
+  Result := Default(TAtlasTestActionsServices);
+  Result.Access := ACiAccess;
+  Result.Environment := TAtlasTrackerEnvironment.Create;
+  Result.Settings := TAtlasIssuesSettingsAccess.Settings;
+  Result.FullNames := FullNamesOf;
+  Result.JobOf := JobOf;
+end;
+
 { TAtlasTrackerShellTests }
 
 class procedure TAtlasTrackerShellTests.Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess);
@@ -71,7 +97,7 @@ var
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome;
-  GActions := TAtlasTestResultsActions.Create(GWelcome, ACiAccess, TestsMessage);
+  GActions := TAtlasTestResultsActions.Create(GWelcome, ActionServices(ACiAccess), TestsMessage);
   GActionsRef := GActions;
   mServices := Default(TAtlasTestResultsServices);
   mServices.Welcome := GWelcomeRef;

@@ -13,7 +13,7 @@ uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
+  Atlas.IDE.Welcome.Adapters.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -66,7 +66,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Core.Texts,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Welcome.Page.Contract,
@@ -553,7 +553,7 @@ begin
     // „Meine Issues“: nur der Schalter, daneben der Weg zur Seite Issue-Tracker; ohne Modul Tracker gibt es die
     // Seite nicht und der Knopf ist verborgen (#1456).
     Assert.AreSame(SheetOf(FSection.Tiles.ModuleTiles[0]), SheetOf(FSection.Tiles.ModuleTileLinks[0]));
-    Assert.AreEqual(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeIssuesLink),
+    Assert.AreEqual(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeIssuesLink),
       FSection.Tiles.ModuleTileLinks[0].Caption);
     Assert.IsNull(mPage.ControlOfSetting('IssuesEnabled'), 'ohne Modul Tracker');
     Assert.IsFalse(FSection.Tiles.ModuleTileLinks[0].Visible, 'kein Weg ins Leere');

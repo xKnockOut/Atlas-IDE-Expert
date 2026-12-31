@@ -1,2 +1,0 @@
-# Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von
-# pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.

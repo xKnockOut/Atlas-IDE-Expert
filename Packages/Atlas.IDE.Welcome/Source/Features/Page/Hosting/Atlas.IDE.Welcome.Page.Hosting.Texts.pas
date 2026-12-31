@@ -1,7 +1,7 @@
 ﻿/// <summary>Texte der Ansichten der Willkommensseite auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Texte der Ansichten der Willkommensseite auf Deutsch und Englisch (#1455); Texte der Shell (Befehle,
-/// Meldungen, Einstellungsseite) stehen in Atlas.IDE.Welcome.Shell.Texts. Die Sprache
+/// Meldungen, Einstellungsseite) stehen in Atlas.IDE.Welcome.Core.Texts. Die Sprache
 /// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
 /// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Texts;

@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und Rules: Die MCP-Werkzeuge prüfen Texte über IMcpTextChecks, Rules bietet die
 /// Prüfung über IRuleTextChecks an. Für einen Lauf über das ganze Projekt kommt der Befund-Cache aus
-/// Core.ProjectFindings dazu (#3957), derselbe Ablauf wie in der Projektprüfung des Servers.
+/// Adapters.Checks.ProjectFindings dazu (#3957), derselbe Ablauf wie in der Projektprüfung des Servers.
 /// Erzeugt nur in Shell.Composition.*.</remarks>
 unit Adapters.Mcp.TextChecks;
 
@@ -16,20 +16,20 @@ uses
   Atlas.Common.Index.Contract,
   Mcp.Contract.TextChecks,
   Rules.Contract.Api,
-  Core.ProjectFindings;
+  Adapters.Checks.ProjectFindings;
 
 type
   /// <summary>IMcpTextChecks über IRuleTextChecks (Rules).</summary>
   TMcpTextChecksAdapter = class(TInterfacedObject, IMcpTextChecks)
   private
     FChecks: IRuleTextChecks;
-    FFindings: ICoreProjectFindings;
+    FFindings: IProjectFindingsCache;
     /// <summary>Nummer des letzten Laufs über das Projekt.</summary>
     FRuns: Integer;
   public
     /// <summary>Adapter um die Textprüfungen AChecks der Prüfregeln. AFindings: der Befund-Cache, über den AChecks in
     /// CheckStored prüft; nil = keiner.</summary>
-    constructor Create(const AChecks: IRuleTextChecks; const AFindings: ICoreProjectFindings);
+    constructor Create(const AChecks: IRuleTextChecks; const AFindings: IProjectFindingsCache);
     /// <inheritdoc/>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
@@ -55,7 +55,7 @@ uses
 
 { TMcpTextChecksAdapter }
 
-constructor TMcpTextChecksAdapter.Create(const AChecks: IRuleTextChecks; const AFindings: ICoreProjectFindings);
+constructor TMcpTextChecksAdapter.Create(const AChecks: IRuleTextChecks; const AFindings: IProjectFindingsCache);
 begin
   inherited Create;
   FChecks := AChecks;

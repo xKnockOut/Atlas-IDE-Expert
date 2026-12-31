@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
+  Atlas.IDE.Welcome.Adapters.SettingsSection,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 

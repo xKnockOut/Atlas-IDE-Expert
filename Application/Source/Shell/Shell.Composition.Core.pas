@@ -16,7 +16,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Framework.Server,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
@@ -71,7 +71,7 @@ type
     FSettings: TShellSettings;
     FConfiguration: TShellConfiguration;
     FFolders: TShellFolders;
-    FFindings: ICoreProjectFindings;
+    FFindings: IProjectFindingsCache;
     FRuleContext: TShellRuleContext;
     FSources: TShellSources;
     FDirectives: TShellDirectives;
@@ -122,7 +122,7 @@ type
     /// <summary>Ordner und Projekte der Arbeitsbereiche.</summary>
     property Folders: TShellFolders read FFolders;
     /// <summary>Befund-Cache der Projektprüfung (#3957).</summary>
-    property Findings: ICoreProjectFindings read FFindings;
+    property Findings: IProjectFindingsCache read FFindings;
     /// <summary>Kontext der Prüfregeln.</summary>
     property RuleContext: TShellRuleContext read FRuleContext;
     /// <summary>Quellen für Prüfung, Metriken und Abfragen.</summary>

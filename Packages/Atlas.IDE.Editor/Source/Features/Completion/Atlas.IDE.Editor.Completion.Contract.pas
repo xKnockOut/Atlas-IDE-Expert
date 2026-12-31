@@ -19,6 +19,7 @@ unit Atlas.IDE.Editor.Completion.Contract;
 interface
 
 uses
+  System.Types,
   System.SysUtils,
   Atlas.Plugin.Completion.Contract;
 
@@ -252,13 +253,46 @@ type
     property Text: string read GetText;
   end;
 
-  /// <summary>Vervollständigung einer Editor-Sitzung, wie sie die Editor-Features des Moduls halten: Das Objekt
-  /// stellt auch IAtlasEditorCompletion und IAtlasSnippetEditing bereit und legt die Liste erst beim ersten
-  /// Gebrauch an. Nur im Hauptthread.</summary>
+  /// <summary>Quelle der Liste in Eingabefeldern; AHistory liefert den Verlauf der letzten Anfrage (auch im
+  /// Hintergrund), ACaption beschriftet ihn.</summary>
+  TAtlasExpressionProviderFactory = reference to function(const AHistory: TFunc<TArray<string>>;
+    const ACaption: string): IAtlasCompletionProvider;
+
+  /// <summary>Popup der Vervollständigung für ein Eingabefeld außerhalb des Editors (#538). Nur im
+  /// Hauptthread.</summary>
+  IAtlasExpressionPopup = interface
+    ['{4C8F1B60-E35A-4D27-9B71-0A6E2D94C5F8}']
+    /// <summary>Das Popup als Ansicht des Ablaufs.</summary>
+    function View: IAtlasCompletionView;
+    /// <summary>Position der Anzeige gewählt (AOnSelect) bzw. mit der Maus übernommen (AOnAccept).</summary>
+    procedure Connect(const AOnSelect, AOnAccept: TProc<Integer>);
+    /// <summary>Unter AAnchor (Bildschirm) zeigen, Breiten nach den Einstellungen.</summary>
+    procedure Place(const AAnchor: TRect);
+  end;
+
+  /// <summary>Legt das Popup für Eingabefelder an.</summary>
+  TAtlasExpressionPopupFactory = reference to function: IAtlasExpressionPopup;
+
+  /// <summary>Vervollständigung einer Editor-Sitzung für die Editor-Features des Moduls und die Adapters, die sie
+  /// anderen anbieten (Atlas.IDE.Editor.Completion.Adapters.Editor); legt die Liste erst beim ersten Gebrauch an.
+  /// Nur im Hauptthread.</summary>
   IAtlasCompletionFeature = interface
     ['{FE9AD859-D68A-451B-ABA2-84D5BFDC8D4B}']
     /// <summary>Ist die Liste gerade offen? Legt nichts an.</summary>
     function Visible: Boolean;
+    /// <summary>Öffnet die Liste im oberen Editor; AAutomatic: beim Tippen statt von Hand. False, wenn sie nicht
+    /// geöffnet wurde.</summary>
+    function Open(AAutomatic: Boolean): Boolean;
+    /// <summary>Laufen Platzhalter eines übernommenen Eintrags? Legt nichts an.</summary>
+    function PlaceholdersActive: Boolean;
+    /// <summary>Wartet ein Vorschlag nach dem Übernehmen auf das nächste Zeichen?</summary>
+    function GuardPending: Boolean;
+    /// <summary>Setzt ASnippet an der Schreibmarke ein, wenn der obere Editor AFileName zeigt.</summary>
+    procedure InsertSnippet(const AFileName: string; const ASnippet: TAtlasSnippet);
+    /// <summary>Platzhalter-Modus für schon eingesetzten Text AExpansion ab Zeichen AOffset, wenn der obere Editor
+    /// AFileName zeigt; ABefore: Dokument vor dem Einsetzen.</summary>
+    procedure StartPlaceholders(const AFileName, ABefore: string; AOffset: Integer;
+      const AExpansion: TAtlasSnippetExpansion);
     /// <summary>Bricht laufende Serveranfragen ab und wartet auf sie; vor dem Freigeben der Sitzung.</summary>
     procedure Shutdown;
     /// <summary>Gibt Liste, Popup und Quellen frei; danach legt das Objekt nichts mehr an.</summary>

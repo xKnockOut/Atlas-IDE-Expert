@@ -33,7 +33,7 @@ uses
   Lsp.Adapters.ExeSize,
   Shell.Composition.RuntimeFiles,
   Shell.Composition.Platform,
-  Shell.Composition.CommandLog;
+  Adapters.JsonRpc.CommandLog;
 
 {$SCOPEDENUMS ON}
 
@@ -72,7 +72,7 @@ end;
 class function TShellExeSize.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
   const ALogger: ILogger): IServerCommandFeature;
 begin
-  Result := TShellLoggedFeature.Create(TLspExeSize.Create(SizesOf(AWorkspaces)), TLspExeSize.cCommand, ALogger,
+  Result := TLoggedServerFeature.Create(TLspExeSize.Create(SizesOf(AWorkspaces)), TLspExeSize.cCommand, ALogger,
     DoneLine);
 end;
 

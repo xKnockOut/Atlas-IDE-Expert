@@ -354,8 +354,8 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorMenuState.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorFiles.pas"/>
-        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.Gallery.pas"/>
-        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.HostIde.pas"/>
+        <DCCReference Include="Source\Core\Generate\Atlas.IDE.Base.Core.Generate.GalleryWizards.pas"/>
+        <DCCReference Include="Source\Core\Host\Atlas.IDE.Base.Core.Host.Files.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorPreview.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ActiveEditor.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ActivityBarSources.pas"/>

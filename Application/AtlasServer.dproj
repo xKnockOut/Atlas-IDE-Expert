@@ -555,7 +555,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Status.Contract.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Slash.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Contract.pas"/>
-        <DCCReference Include="Source\Shell\Shell.Composition.CommandLog.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.JsonRpc.CommandLog.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.UnitSearch.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.TestUnits.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Workspaces.pas"/>
@@ -588,6 +588,11 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Repository.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Diagnostics.Requests.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.LeakSetupFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.LeakCandidateFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.RuntimeReportFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.RefactorHost.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Http.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Cache.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
@@ -679,7 +684,7 @@
         <DCCReference Include="Source\Core\Core.FindingsCache.pas"/>
         <DCCReference Include="Source\Core\Core.FindingsCache.Libraries.pas"/>
         <DCCReference Include="Source\Core\Core.FindingsCache.Stamps.pas"/>
-        <DCCReference Include="Source\Core\Core.ProjectFindings.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Checks.ProjectFindings.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>
@@ -740,9 +745,9 @@
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.BackgroundBuild.pas"/>
         <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
-        <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Checks.Libraries.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Vulnerabilities.pas"/>
-        <DCCReference Include="Source\Core\Core.Sbom.Outage.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Outage.pas"/>
         <DCCReference Include="Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
@@ -760,8 +765,8 @@
         <DCCReference Include="Source\Core\Core.ChangesCheck.Files.pas"/>
         <DCCReference Include="Source\Core\Core.ChangesCheck.Load.pas"/>
         <DCCReference Include="Source\Core\Core.ChangesCheck.Run.pas"/>
-        <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
-        <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.VersionControl.Hotspots.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.VersionControl.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas"/>
@@ -794,7 +799,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
-        <DCCReference Include="Source\Adapters\Adapters.RuntimeFiles.Environment.pas"/>
+        <DCCReference Include="Source\Core\Core.RuntimeFiles.Environment.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
@@ -1096,8 +1101,8 @@
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.GroupAffected.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.BuildSnapshots.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.DcuCheck.pas"/>
-        <DCCReference Include="Source\Adapters\Adapters.Lsp.DcuFiles.pas"/>
-        <DCCReference Include="Source\Adapters\Adapters.Lsp.CompanionFiles.pas"/>
+        <DCCReference Include="Source\Core\Core.DcuFiles.pas"/>
+        <DCCReference Include="Source\Core\Core.CompanionFiles.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.InterfaceChange.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Todos.pas"/>
@@ -1359,7 +1364,7 @@
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Check.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Architecture.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Editing.pas"/>
-        <DCCReference Include="Source\Shell\Shell.Mcp.RefactorHost.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Mcp.RefactorActions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Project.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.IndexCoverage.pas"/>

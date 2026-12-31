@@ -89,7 +89,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Checks.Contract,
   Atlas.VersionControl.Repository.Composition,
-  Core.Sbom.Libraries,
+  Adapters.Checks.Libraries,
   Shell.Composition.Sbom,
 {$IFDEF MSWINDOWS}
   Atlas.Windows.Diagnostics.Adapters.DebugOutputSink,
@@ -181,7 +181,7 @@ begin
   Result :=
     function(const ASettings: TServerSettings; const ALogger: ILogger): ICheckLibraries
     begin
-      Result := TCoreSbomLibraries.Create(ASettings, AHost, ALogger);
+      Result := TSbomCheckLibraries.Create(ASettings, AHost, ALogger);
     end;
 end;
 
