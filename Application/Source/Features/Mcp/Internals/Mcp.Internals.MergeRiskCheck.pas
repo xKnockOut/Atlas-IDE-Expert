@@ -35,7 +35,6 @@ uses
   System.StrUtils,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Pascal.UsesClauses,

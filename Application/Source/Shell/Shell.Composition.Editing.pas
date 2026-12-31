@@ -13,7 +13,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Contract,
-  Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.Commands,
   Lsp.Adapters.Completion,
