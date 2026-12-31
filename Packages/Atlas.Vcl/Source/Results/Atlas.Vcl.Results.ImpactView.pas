@@ -19,6 +19,13 @@ type
   TAtlasImpactDepthChange = reference to procedure(ADepth: Integer);
   /// <summary>Betroffene Tests der gezeigten Analyse ausführen.</summary>
   TAtlasImpactRunTests = reference to procedure(const AImpact: TAtlasImpact);
+  /// <summary>Was die Auswirkungsanalyse (#1120) anstößt; ein leeres Feld lässt es aus.</summary>
+  TAtlasImpactActions = record
+    /// <summary>Andere Tiefe gewählt.</summary>
+    Depth: TAtlasImpactDepthChange;
+    /// <summary>Betroffene Tests ausführen.</summary>
+    RunTests: TAtlasImpactRunTests;
+  end;
 
   TAtlasResultsImpactPart = class(TAtlasResultsPart)
   private type

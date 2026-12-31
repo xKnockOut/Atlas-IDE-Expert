@@ -47,7 +47,7 @@ begin
   AHooks.ShowIssues :=
     procedure(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>)
     begin
-      TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
+      TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues, TAtlasTrackerIssueLists.Actions);
     end;
   AHooks.SetIssueText :=
     procedure(AList, AId: Integer; const AText: string)

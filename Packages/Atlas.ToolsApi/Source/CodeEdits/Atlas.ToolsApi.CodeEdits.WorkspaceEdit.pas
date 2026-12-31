@@ -39,7 +39,7 @@
 /// Prüfungen: neue Dateien anlegen, dann die Textänderungen, zuletzt alte
 /// Dateien schließen, austragen und in den Papierkorb verschieben.
 /// Jede Änderung mehrerer Dateien landet als ein Satz im Änderungsprotokoll
-/// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
+/// (#721, aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
 /// der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
 /// auf einmal zurück. Die Aktion beschreibt AAction.
 /// Zwischen Prüfen und Anwenden meldet Atlas den Umbau über BeforeApply (#4005): Dort sind alle Dateien mit Stand
@@ -75,12 +75,24 @@ type
     Add: TAtlasWorkspaceChangesProc;
   end;
 
+  /// <summary>Was das Anwenden aus der Kompositionswurzel braucht.</summary>
+  TAtlasWorkspaceEditParts = record
+    /// <summary>Dateien und Projekte für den Planer aus Sicht der IDE (Atlas.IDE.Base.Adapters.EditEnvironment).
+    /// </summary>
+    NewEnvironment: TAtlasEditEnvironmentFactory;
+    /// <summary>Änderungsprotokoll.</summary>
+    Undo: TAtlasWorkspaceUndo;
+    /// <summary>Bekommt jeden geprüften Umbau vor der ersten Änderung (#4005); nil = niemand hört zu.</summary>
+    BeforeApply: TAtlasWorkspaceChangesProc;
+  end;
+
   TAtlasIdeWorkspaceEdit = class
-  private class var
-    FEnvironmentFactory: TAtlasEditEnvironmentFactory;
-    FUndo: TAtlasWorkspaceUndo;
-    FBeforeApply: TAtlasWorkspaceChangesProc;
+  private
+    class var FParts: TAtlasWorkspaceEditParts;
   public
+    /// <summary>Umgebung, Änderungsprotokoll und Zuhörer; ruft nur die Kompositionswurzel, Default(…) nimmt sie
+    /// zurück.</summary>
+    class procedure Connect(const AParts: TAtlasWorkspaceEditParts); static;
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
     class function CurrentText(const AFileName: string): string; static;
@@ -88,15 +100,6 @@ type
     /// schreiben. AAction: Name der Aktion im Änderungsprotokoll (#721).</summary>
     class function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult; static;
-    /// <summary>Dateien und Projekte für den Planer aus Sicht der IDE; setzt die Kompositionswurzel
-    /// (Atlas.IDE.Base.Adapters.EditEnvironment).</summary>
-    class property EnvironmentFactory: TAtlasEditEnvironmentFactory read FEnvironmentFactory
-      write FEnvironmentFactory;
-    /// <summary>Änderungsprotokoll; setzt die Kompositionswurzel.</summary>
-    class property Undo: TAtlasWorkspaceUndo read FUndo write FUndo;
-    /// <summary>Bekommt jeden geprüften Umbau vor der ersten Änderung (#4005); setzt die Kompositionswurzel, nil =
-    /// niemand hört zu.</summary>
-    class property BeforeApply: TAtlasWorkspaceChangesProc read FBeforeApply write FBeforeApply;
   end;
 
 implementation
@@ -483,7 +486,7 @@ var
   mEdited: TArray<TAtlasFileChange>;
   mIndex: Integer;
 begin
-  if not Assigned(TAtlasIdeWorkspaceEdit.FBeforeApply) then
+  if not Assigned(TAtlasIdeWorkspaceEdit.FParts.BeforeApply) then
   begin
     Exit;
   end;
@@ -493,7 +496,7 @@ begin
     begin
       mEdited[mIndex] := AFiles[mIndex].Change;
     end;
-    TAtlasIdeWorkspaceEdit.FBeforeApply(AAction, APlan.Changes(mEdited));
+    TAtlasIdeWorkspaceEdit.FParts.BeforeApply(AAction, APlan.Changes(mEdited));
   except
     on E: Exception do
     begin
@@ -519,9 +522,9 @@ begin
       end;
     finally
       // Auch nach einem Fehler: Was schon geschrieben ist, lässt sich so gemeinsam zurücknehmen.
-      if Assigned(TAtlasIdeWorkspaceEdit.FUndo.Add) then
+      if Assigned(TAtlasIdeWorkspaceEdit.FParts.Undo.Add) then
       begin
-        TAtlasIdeWorkspaceEdit.FUndo.Add(AAction, mRecorded.ToArray);
+        TAtlasIdeWorkspaceEdit.FParts.Undo.Add(AAction, mRecorded.ToArray);
       end;
     end;
   finally
@@ -530,6 +533,11 @@ begin
 end;
 
 { TAtlasIdeWorkspaceEdit }
+
+class procedure TAtlasIdeWorkspaceEdit.Connect(const AParts: TAtlasWorkspaceEditParts);
+begin
+  FParts := AParts;
+end;
 
 class function TAtlasIdeWorkspaceEdit.CurrentText(const AFileName: string): string;
 var
@@ -566,11 +574,11 @@ end;
 /// <summary>Sicht des Planers aus der Kompositionswurzel; EInvalidOpException ohne.</summary>
 function EditEnvironment(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment;
 begin
-  if not Assigned(TAtlasIdeWorkspaceEdit.FEnvironmentFactory) then
+  if not Assigned(TAtlasIdeWorkspaceEdit.FParts.NewEnvironment) then
   begin
     raise EInvalidOpException.Create(cNoEnvironment);
   end;
-  Result := TAtlasIdeWorkspaceEdit.FEnvironmentFactory(ATarget);
+  Result := TAtlasIdeWorkspaceEdit.FParts.NewEnvironment(ATarget);
 end;
 
 class function TAtlasIdeWorkspaceEdit.Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
@@ -583,9 +591,9 @@ var
 begin
   Result := Default(TAtlasWorkspaceEditResult);
   mTarget := nil;
-  if Assigned(FUndo.NewTarget) then
+  if Assigned(FParts.Undo.NewTarget) then
   begin
-    mTarget := FUndo.NewTarget();
+    mTarget := FParts.Undo.NewTarget();
   end;
   mEnvironment := EditEnvironment(mTarget);
   // 1. Prüfen: Dateioperationen und alle Texte planen, noch nichts ändern.

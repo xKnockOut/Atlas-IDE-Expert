@@ -460,6 +460,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.GuiHandles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Status.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Tools.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Undo.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSettings.pas"/>

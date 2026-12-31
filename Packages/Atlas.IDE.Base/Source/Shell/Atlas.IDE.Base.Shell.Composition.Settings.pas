@@ -39,10 +39,10 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.ToolsApi.Editor.Snippets,
   Atlas.IDE.Base.Core.Generate.Gallery,
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Features,
   Atlas.IDE.Base.Shell.Composition.Startup,
@@ -67,7 +67,7 @@ end;
 procedure ApplyPartSettings;
 begin
   // undo.multiFile* (#721).
-  TAtlasIdeUndo.ApplySettings;
+  ApplyUndoSettings;
   // updates.check (#495).
   if Updates <> nil then
   begin

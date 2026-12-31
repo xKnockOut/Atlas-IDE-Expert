@@ -14,7 +14,7 @@
 ///   - Sonst die Platte in der Kodierung der Datei (TAtlasUndoDiskTarget).
 /// Neue Dateien trägt es aus dem Projekt aus, schließt sie und verschiebt sie in
 /// den Papierkorb (TAtlasIdeUndo.Recycle) oder löscht sie; wiederhergestellte trägt es wieder ins Projekt ein.
-/// Erzeugt nur die Kompositionswurzel (TAtlasIdeUndo.TargetFactory). Nur im Hauptthread.</remarks>
+/// Erzeugt nur die Kompositionswurzel (Shell.Composition.HostAdapters). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Adapters.UndoTarget;
 
 interface

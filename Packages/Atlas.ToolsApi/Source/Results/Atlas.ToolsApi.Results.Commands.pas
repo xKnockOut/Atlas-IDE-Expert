@@ -404,10 +404,12 @@ begin
 end;
 
 class procedure TAtlasIdeResults.Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>);
+var
+  mHooks: TAtlasResultsWindowHooks;
 begin
   FSessionOf := ASessionOf;
   FMessage := AMessage;
-  TAtlasIdeResultsWindow.OnOpen :=
+  mHooks.Open :=
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     begin
       TAtlasGuard.Run(TAtlasFeature.Results,
@@ -416,29 +418,29 @@ begin
           Open(AFileName, ALine, ACharacter);
         end);
     end;
-  TAtlasIdeResultsWindow.OnExpand :=
+  mHooks.Expand :=
     procedure(ADirection: TAtlasHierarchyDirection; const AItem: TAtlasHierarchyItem; const ADone: TAtlasCallLoaded)
     begin
       ExpandHierarchy(ADirection, AItem, ADone);
     end;
   // Aufrufdiagramm (#1122): nach callHierarchy.diagram; „Nur Projekt-Units“ über die Projektgruppe.
-  TAtlasIdeResultsWindow.DiagramAllowed :=
+  mHooks.DiagramAllowed :=
     function: Boolean
     begin
       Result := CallDiagramAllowed;
     end;
-  TAtlasIdeResultsWindow.IsProjectFile :=
+  mHooks.IsProjectFile :=
     function(AFileName: string): Boolean
     begin
       Result := TAtlasIdeFiles.ProjectOfFile(AFileName) <> '';
     end;
-  TAtlasIdeResultsWindow.OnFlowExpand :=
+  mHooks.FlowExpand :=
     procedure(ADirection: TAtlasDataFlowDirection; const ASource: TAtlasDataFlowSymbol; const APath: TArray<string>;
       const ADone: TAtlasDataFlowLoaded)
     begin
       ExpandDataFlow(ADirection, ASource, APath, ADone);
     end;
-  TAtlasIdeResultsWindow.OnFlowFilter :=
+  mHooks.FlowFilter :=
     procedure(AOnlyProject, AExcludeTests: Boolean)
     begin
       TAtlasGuard.Run(TAtlasFeature.Results,
@@ -450,7 +452,7 @@ begin
         end);
     end;
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeResultsWindow.Prepare;
+  TAtlasIdeResultsWindow.Prepare(mHooks);
 end;
 
 class procedure TAtlasIdeResults.UseEditing(const AEditing: TAtlasResultsEditing);
@@ -479,8 +481,6 @@ class procedure TAtlasIdeResults.Uninstall;
 begin
   FSessionOf := nil;
   FMessage := nil;
-  TAtlasIdeResultsWindow.DiagramAllowed := nil;
-  TAtlasIdeResultsWindow.IsProjectFile := nil;
   FFlowRequest := Default(TAtlasDataFlowRequest);
   FFlowName := '';
   // Wartet eine laufende Anfrage ab (Zeitlimit oder Abbruchsignal des Entladens) und verwirft ihr Ergebnis und die

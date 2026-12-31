@@ -57,6 +57,7 @@ uses
   Atlas.ToolsApi.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.ToolsApi.Results.Window,
+  Atlas.Vcl.Results.SymbolPath,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Providers.Grouping,
@@ -205,16 +206,6 @@ begin
   TAtlasIdeResultsWindow.ShowSymbolPathMessage(ATitle, AText);
 end;
 
-procedure ShowSymbolPath(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer; AShowRoute: Boolean);
-begin
-  TAtlasIdeResultsWindow.ShowSymbolPath(ATitle, AAnswer, AShowRoute);
-end;
-
-function ArchitectureEnabled: Boolean;
-begin
-  Result := TAtlasIdeArchitecture.Enabled;
-end;
-
 /// <summary>„In Architekturkarte zeigen“ im Ergebnisfenster (#1118).</summary>
 procedure ShowRoute(const AUnits: TArray<string>);
 begin
@@ -223,6 +214,23 @@ begin
     begin
       TAtlasIdeArchitecture.ShowRoute(AUnits);
     end);
+end;
+
+procedure ShowSymbolPath(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer; AShowRoute: Boolean);
+var
+  mShowRoute: TAtlasShowRoute;
+begin
+  mShowRoute := nil;
+  if AShowRoute then
+  begin
+    mShowRoute := ShowRoute;
+  end;
+  TAtlasIdeResultsWindow.ShowSymbolPath(ATitle, AAnswer, mShowRoute);
+end;
+
+function ArchitectureEnabled: Boolean;
+begin
+  Result := TAtlasIdeArchitecture.Enabled;
 end;
 
 procedure StartSymbolPath;
@@ -237,14 +245,13 @@ begin
   mServices.ShowPath := ShowSymbolPath;
   mServices.ArchitectureEnabled := ArchitectureEnabled;
   TAtlasIdeSymbolPath.Install(mServices);
-  TAtlasIdeResultsWindow.OnShowRoute := ShowRoute;
   GSymbolPathStarted := True;
 end;
 
 procedure StopSymbolPath;
 begin
   GSymbolPathStarted := False;
-  TAtlasIdeResultsWindow.OnShowRoute := nil;
+  TAtlasIdeResultsWindow.ReleaseSymbolPath;
   TAtlasIdeSymbolPath.Uninstall;
 end;
 

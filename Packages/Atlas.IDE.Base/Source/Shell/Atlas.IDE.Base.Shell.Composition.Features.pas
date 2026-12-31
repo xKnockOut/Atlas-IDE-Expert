@@ -47,6 +47,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Shell.Composition.Background,
   Atlas.IDE.Base.Shell.Composition.GuiHandles,
+  Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,

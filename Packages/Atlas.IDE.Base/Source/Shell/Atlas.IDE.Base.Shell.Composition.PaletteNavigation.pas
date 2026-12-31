@@ -34,9 +34,9 @@ uses
   Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Shell.Composition.Tools;
 
 function ImpactVisible: Boolean;
@@ -177,9 +177,9 @@ begin
     Guarded(TAtlasFeature.Results, DataFlow(TAtlasDataFlowDirection.Targets)), DataFlowVisible);
   AddCommand(APalette, 'Atlas.ResultsWindow', TAtlasTextId.MenuResultsWindow, TAtlasIdeResults.ShowWindow);
   // Atlas-Änderungen über mehrere Dateien (#721).
-  AddCommand(APalette, 'Atlas.UndoChange', TAtlasTextId.UndoMenu, TAtlasIdeUndo.UndoLast);
-  AddCommand(APalette, 'Atlas.RedoChange', TAtlasTextId.RedoMenu, TAtlasIdeUndo.RedoLast);
-  AddCommand(APalette, 'Atlas.ChangeList', TAtlasTextId.UndoListMenu, TAtlasIdeUndo.ShowList);
+  AddCommand(APalette, 'Atlas.UndoChange', TAtlasTextId.UndoMenu, UndoLastChange);
+  AddCommand(APalette, 'Atlas.RedoChange', TAtlasTextId.RedoMenu, RedoLastChange);
+  AddCommand(APalette, 'Atlas.ChangeList', TAtlasTextId.UndoListMenu, ShowChangeList);
   // Befehle der Module (Debugger u. a., #1455) fragt die Palette selbst bei der Registry.
   // Fenster „Atlas-Prüfung“ (#909); nur sichtbar, solange problems.window an ist.
   AddCommand(APalette, 'Atlas.ProblemsWindow', TAtlasTextId.ProblemsWindowCommand,

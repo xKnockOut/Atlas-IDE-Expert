@@ -26,7 +26,7 @@
 /// Code-Aktionen, Auswahl erweitern/verkleinern, Typdefinition und
 /// qualifizierter Name (#399) gehen an IAtlasEditorMenu aus der Registry.
 /// Letzte Atlas-Änderung zurücknehmen bzw. wiederherstellen und die Liste
-/// „Atlas-Änderungen“ (#721) gehen an TAtlasIdeUndo.
+/// „Atlas-Änderungen“ (#721) gehen an Composition.Undo.
 /// Einträge der Module (#1455, etwa Notizen und Lesezeichen) baut
 /// TAtlasMenuModuleItems (Atlas.IDE.Base.Commands.Hosting.MenuModules) bei jedem Öffnen aus
 /// IAtlasMenuSource; Untermenüs nach Section, Trennlinien aus „-“, ein Untermenü

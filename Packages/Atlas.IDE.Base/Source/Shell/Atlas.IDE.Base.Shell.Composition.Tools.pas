@@ -2,7 +2,7 @@
 /// <remarks>
 /// Werkzeuge mit eigenem Fenster oder Menü: Hauptmenü Atlas (#227), Einrichtung mit Prüfliste (#625),
 /// Diagnosemodus (#479), Tastenkürzel-Übersicht (#520), gemeinsame Zählung je Befehl (#600, #757),
-/// Tastenkürzel-Tipps (#600), Update-Prüfung (#495), Änderungsprotokoll über mehrere Dateien (#721) und
+/// Tastenkürzel-Tipps (#600), Update-Prüfung (#495) und
 /// „Symbol umbenennen…“ (#397); Untermenü Atlas in der Projektverwaltung (#1817).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Tools;
 
@@ -91,12 +91,6 @@ procedure StartUpdates;
 procedure StopUpdates;
 /// <summary>Laufen die Updates?</summary>
 function UpdatesStarted: Boolean;
-/// <summary>Änderungsprotokoll (#721) mit Ziel und Sicherung aus dem Kern.</summary>
-procedure StartUndo;
-/// <summary>Änderungsprotokoll (#721) freigeben; gesicherte Sätze bleiben.</summary>
-procedure StopUndo;
-/// <summary>Läuft das Änderungsprotokoll (#721)?</summary>
-function UndoStarted: Boolean;
 
 implementation
 
@@ -110,7 +104,6 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.CodeEdits.Rename,
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
@@ -439,23 +432,6 @@ end;
 function UpdatesStarted: Boolean;
 begin
   Result := UpdatesInstance <> nil;
-end;
-
-procedure StartUndo;
-begin
-  // Adapter des Kerns setzt nur die Kompositionswurzel ein.
-  InstallUndoAdapters;
-  TAtlasIdeUndo.Start(Warnings(), GuardLogs());
-end;
-
-procedure StopUndo;
-begin
-  TAtlasIdeUndo.Stop;
-end;
-
-function UndoStarted: Boolean;
-begin
-  Result := TAtlasIdeUndo.Journal <> nil;
 end;
 
 end.

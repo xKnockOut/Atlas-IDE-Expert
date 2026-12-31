@@ -410,6 +410,7 @@ contains
   Atlas.IDE.Base.Shell.Composition.GuiHandles in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.GuiHandles.pas',
   Atlas.IDE.Base.Shell.Composition.Status in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Status.pas',
   Atlas.IDE.Base.Shell.Composition.Tools in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Tools.pas',
+  Atlas.IDE.Base.Shell.Composition.Undo in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Undo.pas',
   Atlas.IDE.Base.Shell.Composition.WorkspaceEdits in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas',
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas',
   Atlas.Plugin.Settings.ModuleSettings in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSettings.pas',

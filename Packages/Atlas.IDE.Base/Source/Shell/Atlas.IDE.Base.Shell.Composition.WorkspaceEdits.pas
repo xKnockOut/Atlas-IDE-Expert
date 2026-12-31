@@ -10,7 +10,7 @@ interface
 /// <summary>Umgebung, Änderungsprotokoll, Meldung an die Module und Editorzugriff des Ergebnisfensters einsetzen.
 /// </summary>
 procedure InstallWorkspaceEdits;
-/// <summary>Meldung an die Module und Editorzugriff des Ergebnisfensters zurücknehmen.</summary>
+/// <summary>Alles aus InstallWorkspaceEdits zurücknehmen.</summary>
 procedure RevokeWorkspaceEdits;
 
 implementation
@@ -24,10 +24,11 @@ uses
   Atlas.IDE.Base.Adapters.EditEnvironment,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.ToolsApi.CodeEdits.Rename,
-  Atlas.ToolsApi.Results.Commands;
+  Atlas.ToolsApi.Results.Commands,
+  Atlas.IDE.Base.Shell.Composition.HostAdapters,
+  Atlas.IDE.Base.Shell.Composition.Undo;
 
 /// <summary>Änderungsprotokoll von Base für das Anwenden von Änderungen des Servers.</summary>
 function WorkspaceUndo: TAtlasWorkspaceUndo;
@@ -35,12 +36,12 @@ begin
   Result.NewTarget :=
     function: IAtlasUndoTarget
     begin
-      Result := TAtlasIdeUndo.NewTarget;
+      Result := NewUndoTarget;
     end;
   Result.Add :=
     procedure(const AAction: string; const AFiles: TArray<TAtlasFileChange>)
     begin
-      TAtlasIdeUndo.Add(AAction, AFiles);
+      RecordChange(AAction, AFiles);
     end;
 end;
 
@@ -76,20 +77,23 @@ begin
 end;
 
 procedure InstallWorkspaceEdits;
+var
+  mParts: TAtlasWorkspaceEditParts;
 begin
-  TAtlasIdeWorkspaceEdit.EnvironmentFactory :=
+  mParts.NewEnvironment :=
     function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment
     begin
       Result := TAtlasIdeEditEnvironment.Create(ATarget);
     end;
-  TAtlasIdeWorkspaceEdit.Undo := WorkspaceUndo;
-  TAtlasIdeWorkspaceEdit.BeforeApply := AnnounceToModules();
+  mParts.Undo := WorkspaceUndo;
+  mParts.BeforeApply := AnnounceToModules();
+  TAtlasIdeWorkspaceEdit.Connect(mParts);
   TAtlasIdeResults.UseEditing(ResultsEditing);
 end;
 
 procedure RevokeWorkspaceEdits;
 begin
-  TAtlasIdeWorkspaceEdit.BeforeApply := nil;
+  TAtlasIdeWorkspaceEdit.Connect(Default(TAtlasWorkspaceEditParts));
   TAtlasIdeResults.UseEditing(Default(TAtlasResultsEditing));
 end;
 

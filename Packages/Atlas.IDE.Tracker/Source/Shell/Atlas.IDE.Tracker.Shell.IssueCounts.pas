@@ -159,7 +159,7 @@ end;
 /// <summary>Zeigt AIssues als Liste AList im Ergebnisfenster.</summary>
 procedure ShowRows(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
 begin
-  TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
+  TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues, TAtlasTrackerIssueLists.Actions);
 end;
 
 /// <summary>Was der Klick von „Meine Issues“ und dem Ergebnisfenster braucht.</summary>

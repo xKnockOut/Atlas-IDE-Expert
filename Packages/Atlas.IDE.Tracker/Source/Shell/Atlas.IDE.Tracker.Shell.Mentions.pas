@@ -161,7 +161,7 @@ end;
 /// <summary>Zeigt AIssues als Liste AList im Ergebnisfenster.</summary>
 procedure ShowRows(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
 begin
-  TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
+  TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues, TAtlasTrackerIssueLists.Actions);
 end;
 
 /// <summary>Steht die Liste AList im Ergebnisfenster? Legt es nicht an.</summary>
@@ -173,7 +173,7 @@ end;
 /// <summary>Ersetzt die gezeigte Liste durch AIssues (Nummer AList); holt das Fenster nicht nach vorn.</summary>
 procedure FillRows(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
 begin
-  TAtlasIdeResultsWindow.FillIssues(ATitle, AList, AIssues);
+  TAtlasIdeResultsWindow.FillIssues(ATitle, AList, AIssues, TAtlasTrackerIssueLists.Actions);
 end;
 
 /// <summary>Text von AFileName, aus dem Editor oder von der Platte; '' ohne.</summary>

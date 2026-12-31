@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle von Base für die Editor-Funktionen: Rückgängig, Ergebnisse, Probleme und
 /// Navigation.</summary>
 /// <remarks>
-/// Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
+/// Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über das Änderungsprotokoll,
 /// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,
 /// IAtlasProblemsCommands über TAtlasIdeProblems.
 /// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
@@ -25,7 +25,12 @@ uses
 
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
+  private
+    FUndoLast: TProc;
+    FRedoLast: TProc;
   public
+    /// <summary>AUndoLast nimmt die letzte Atlas-Änderung zurück, ARedoLast stellt sie wieder her.</summary>
+    constructor Create(const AUndoLast, ARedoLast: TProc);
     /// <inheritdoc/>
     procedure UndoLast;
     /// <inheritdoc/>
@@ -118,7 +123,6 @@ type
 implementation
 
 uses
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
   Atlas.Plugin.Problems.Store,
@@ -131,14 +135,21 @@ uses
 
 { TAtlasIdeUndoCommands }
 
+constructor TAtlasIdeUndoCommands.Create(const AUndoLast, ARedoLast: TProc);
+begin
+  inherited Create;
+  FUndoLast := AUndoLast;
+  FRedoLast := ARedoLast;
+end;
+
 procedure TAtlasIdeUndoCommands.UndoLast;
 begin
-  TAtlasIdeUndo.UndoLast;
+  FUndoLast();
 end;
 
 procedure TAtlasIdeUndoCommands.RedoLast;
 begin
-  TAtlasIdeUndo.RedoLast;
+  FRedoLast();
 end;
 
 { TAtlasIdeResultsCommands }

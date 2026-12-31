@@ -60,7 +60,7 @@ uses
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
-  Atlas.ToolsApi.Undo.Changes,
+  Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips;
 
 const
@@ -103,10 +103,10 @@ end;
 procedure UndoCommand(ACommand: Integer);
 begin
   case ACommand of
-    0: TAtlasIdeUndo.UndoLast;
-    1: TAtlasIdeUndo.RedoLast;
+    0: UndoLastChange;
+    1: RedoLastChange;
   else
-    TAtlasIdeUndo.ShowList;
+    ShowChangeList;
   end;
 end;
 

@@ -10,15 +10,17 @@ unit Atlas.IDE.Base.Shell.Composition.HostAdapters;
 interface
 
 uses
+  Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Updates.Contract,
   Atlas.IDE.Base.Shell.Session.State;
 
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
 /// Composition.EditorServices.</summary>
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
-/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndo
-/// einsetzen.</summary>
-procedure InstallUndoAdapters;
+/// <summary>Neues Ziel des Änderungsprotokolls (#721) in der IDE: offene Puffer, Designer, Projekte, Platte.</summary>
+function NewUndoTarget: IAtlasUndoTarget;
+/// <summary>Sicherung des Änderungsprotokolls (#721) in AFolder, höchstens AMaxBytes groß.</summary>
+function NewUndoStore(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore;
 /// <summary>Quelle der Update-Prüfung (#495) über HTTP.</summary>
 function UpdateSource: IAtlasVersionSource;
 
@@ -30,13 +32,11 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Files.Providers.FolderWatcher,
-  Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Undo.Providers.DiskTarget,
   Atlas.Plugin.Undo.Providers.FileStore,
   Atlas.Plugin.Updates.Providers.HttpSource,
   Atlas.Plugin.Forms.Changes,
   Atlas.ToolsApi.Forms.FormDesigner,
-  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Adapters.UndoTarget;
 
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
@@ -88,18 +88,14 @@ begin
   Result := mDisk;
 end;
 
-procedure InstallUndoAdapters;
+function NewUndoTarget: IAtlasUndoTarget;
 begin
-  TAtlasIdeUndo.TargetFactory :=
-    function: IAtlasUndoTarget
-    begin
-      Result := TAtlasIdeUndoTarget.Create(NewUndoDisk, UndoFormHooks());
-    end;
-  TAtlasIdeUndo.StoreFactory :=
-    function(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore
-    begin
-      Result := TAtlasUndoFileStore.Create(AFolder, AMaxBytes);
-    end;
+  Result := TAtlasIdeUndoTarget.Create(NewUndoDisk, UndoFormHooks());
+end;
+
+function NewUndoStore(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore;
+begin
+  Result := TAtlasUndoFileStore.Create(AFolder, AMaxBytes);
 end;
 
 function UpdateSource: IAtlasVersionSource;
