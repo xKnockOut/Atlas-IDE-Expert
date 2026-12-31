@@ -1,14 +1,16 @@
 ﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Kopie des Arbeitsstands, Bauprozess, Tests, Anzeige und
 /// Auslösern zusammen.</summary>
 /// <remarks>
-/// Bau-Zwilling (#2303) in der IDE: erzeugt den Ablauf (Atlas.IDE.Build.Twin.Providers.Flow) und seine Teile und
-/// reicht ihnen, was nur die IDE kann: AtlasServer --build als eigener Prozess (…Providers.Process), die Kopie des
-/// Arbeitsstands und die Tests im Hintergrund (…Providers.Jobs, ungespeicherte Dateien aus
-/// Atlas.IDE.Build.Adapters.TwinBuffers), die Auslöser (…Providers.Triggers), Fenster und Statusfeld
-/// (Atlas.IDE.Build.Shell.TwinWindow). Ein Zeitgeber fragt während eines Laufs jede Sekunde den Prozess ab und führt
-/// die Anzeige nach, ein zweiter fragt alle cAutoPollMs die Auslöser. Ein Lauf auf Befehl öffnet das Fenster, ein
-/// automatischer nicht: Ihn zeigt nur das Statusfeld. In der Bau-IDE selbst (Tools\Build-Ide.ps1) ruhen die Auslöser,
-/// sonst startete sie bei einem neuen Stand eine dritte IDE. Nur im Hauptthread.</remarks>
+/// Bau-Zwilling (#2303) in der IDE: erzeugt den Ablauf (Atlas.IDE.Build.Twin.Providers.Flow) und seine
+/// Teile und reicht ihnen, was nur die IDE kann: AtlasServer --build als eigener Prozess
+/// (…Providers.Process), die Kopie des Arbeitsstands und die Tests im Hintergrund (…Providers.Jobs,
+/// ungespeicherte Dateien aus Atlas.IDE.Build.Adapters.TwinBuffers), die Auslöser (…Providers.Triggers),
+/// Fenster und Statusfeld (Atlas.IDE.Build.Shell.TwinWindow). Die Versionsverwaltung kommt aus
+/// Atlas.IDE.Build.Shell.TwinCopies. Ein Zeitgeber fragt während eines Laufs jede Sekunde den Prozess ab
+/// und führt die Anzeige nach, ein zweiter fragt alle cAutoPollMs die Auslöser. Ein Lauf auf Befehl öffnet
+/// das Fenster, ein automatischer nicht: Ihn zeigt nur das Statusfeld. In der Bau-IDE selbst
+/// (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei einem neuen Stand eine dritte IDE. Nur
+/// im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.Twin;
 
 interface
@@ -40,9 +42,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Text.AppData,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Composition,
-  Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.Plugin.Build.Contract.Matrix,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Twin,
@@ -57,6 +56,7 @@ uses
   Atlas.IDE.Build.Adapters.TwinBuffers,
   Atlas.IDE.Build.Shell.Matrix,
   Atlas.IDE.Build.Shell.Settings,
+  Atlas.IDE.Build.Shell.TwinCopies,
   Atlas.IDE.Build.Shell.TwinWindow,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Contract.Jobs,
@@ -235,25 +235,6 @@ begin
   Result := (GBackground <> nil) and GBackground.Run(AWork, ADone);
 end;
 
-/// <summary>Arbeitskopie des Ordners AFolder; ihre Aufrufe von git bzw. svn enden mit ACancelled.</summary>
-function OpenCancellable(const AFolder: string; const ACancelled: TFunc<Boolean>): IAtlasVersionControl;
-begin
-  Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create(False,
-    ACancelled));
-end;
-
-/// <summary>Arbeitskopie des Projektordners AFolder; ihre Aufrufe enden mit dem Bau-Zwilling.</summary>
-function OpenWorkingCopy(AFolder: string): IAtlasVersionControl;
-begin
-  Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
-end;
-
-/// <summary>Prozessläufer, dessen Prozesse mit ACancelled enden.</summary>
-function NewRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
-begin
-  Result := TAtlasVcsProcessRunner.Create(False, ACancelled);
-end;
-
 /// <summary>Dienste für Kopie und Tests.</summary>
 function JobsHost: TAtlasTwinJobsHost;
 begin
@@ -262,8 +243,8 @@ begin
   Result.CopiesFolder := TPath.Combine(TAppData.Local, cCopiesFolder);
   Result.Buffers := TAtlasTwinIdeBuffers.Create;
   Result.Background := RunInBackground;
-  Result.OpenCopy := OpenCancellable;
-  Result.NewRunner := NewRunner;
+  Result.OpenCopy := TAtlasBuildShellTwinCopies.OpenCancellable;
+  Result.NewRunner := TAtlasBuildShellTwinCopies.NewRunner;
   Result.Message := HostMessage;
 end;
 
@@ -292,7 +273,7 @@ begin
   Result.Project := ProjectToBuild;
   Result.Busy := OwnIdeBusy;
   Result.IdleMs := UserIdleMs;
-  Result.OpenCopy := OpenWorkingCopy;
+  Result.OpenCopy := TAtlasBuildShellTwinCopies.OpenWorkingCopy;
   Result.Background := RunInBackground;
 end;
 

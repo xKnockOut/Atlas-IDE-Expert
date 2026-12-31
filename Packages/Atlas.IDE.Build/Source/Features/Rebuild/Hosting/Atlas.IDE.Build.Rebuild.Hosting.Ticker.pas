@@ -21,7 +21,7 @@ type
     FTimer: TTimer;
     FOnTick: TProc;
   public
-    /// <summary>Startet den Zeitgeber mit AOnTick.</summary>
+    /// <summary>Startet den Zeitgeber mit AOnTick (nie nil).</summary>
     constructor Create(const AOnTick: TProc);
     destructor Destroy; override;
     /// <summary>Takt des Zeitgebers: ruft AOnTick.</summary>
@@ -45,16 +45,12 @@ end;
 destructor TAtlasIdeRebuildTicker.Destroy;
 begin
   FreeAndNil(FTimer);
-  FOnTick := nil;
   inherited Destroy;
 end;
 
 procedure TAtlasIdeRebuildTicker.Tick(Sender: TObject);
 begin
-  if Assigned(FOnTick) then
-  begin
-    FOnTick();
-  end;
+  FOnTick();
 end;
 
 end.

@@ -89,6 +89,7 @@ contains
   Atlas.IDE.Build.Shell.DcuCheck in 'Source\Shell\Atlas.IDE.Build.Shell.DcuCheck.pas',
   Atlas.IDE.Build.Shell.Matrix in 'Source\Shell\Atlas.IDE.Build.Shell.Matrix.pas',
   Atlas.IDE.Build.Twin.Providers.Process in 'Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Process.pas',
+  Atlas.IDE.Build.Shell.TwinCopies in 'Source\Shell\Atlas.IDE.Build.Shell.TwinCopies.pas',
   Atlas.IDE.Build.Shell.TwinWindow in 'Source\Shell\Atlas.IDE.Build.Shell.TwinWindow.pas',
   Atlas.IDE.Build.Shell.Twin in 'Source\Shell\Atlas.IDE.Build.Shell.Twin.pas',
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings in 'Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Settings.pas',

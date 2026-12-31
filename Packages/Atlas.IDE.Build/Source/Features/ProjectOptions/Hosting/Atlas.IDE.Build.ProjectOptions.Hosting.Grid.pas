@@ -26,6 +26,12 @@ type
   TAtlasProjectOptionsGridChanged = procedure of object;
 
   TAtlasProjectOptionsGrid = class
+  private type
+    /// <summary>Zelle: Zeile der Anzeige, Spalte der Tabelle.</summary>
+    TCell = record
+      Row: Integer;
+      Column: Integer;
+    end;
   private
     /// <summary>Letzte Antwort des Servers; FView ist sie mit den Werten der Sitzung überlagert.</summary>
     FServerView: TAtlasProjectOptionsView;
@@ -39,12 +45,10 @@ type
     FList: TAtlasListView;
     FNote: TAtlasNoteLabel;
     FMenu: TPopupMenu;
-    FHoverRow: Integer;
-    FHoverColumn: Integer;
-    /// <summary>Zuletzt angeklickte Zelle (Zeile der Anzeige, Spalte der Tabelle) für F2, Doppelklick und Menü.
-    /// </summary>
-    FCellRow: Integer;
-    FCellColumn: Integer;
+    /// <summary>Zelle unter der Maus.</summary>
+    FHover: TCell;
+    /// <summary>Zuletzt angeklickte Zelle für F2, Doppelklick und Menü.</summary>
+    FCell: TCell;
     FOnlyDifferences: Boolean;
     FQuery: string;
     /// <summary>Zeigt, wie viele Optionen gezeigt sind, insgesamt da sind und abweichen.</summary>
@@ -199,10 +203,10 @@ begin
   begin
     FView := FSession.Overlay(AView);
   end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
-  FCellRow := cNoSelection;
-  FCellColumn := cFixedColumns;
+  FHover.Row := cNoSelection;
+  FHover.Column := cNoSelection;
+  FCell.Row := cNoSelection;
+  FCell.Column := cFixedColumns;
 end;
 
 destructor TAtlasProjectOptionsGrid.Destroy;
@@ -293,8 +297,8 @@ begin
     FList.Items.EndUpdate;
     FList.Resort;
   end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
+  FHover.Row := cNoSelection;
+  FHover.Column := cNoSelection;
   ShowSummary;
 end;
 
@@ -451,7 +455,7 @@ var
   mItem: TMenuItem;
 begin
   FMenu.Items.Clear;
-  for mAction in MenuActions(FCellRow, FCellColumn) do
+  for mAction in MenuActions(FCell.Row, FCell.Column) do
   begin
     mItem := TMenuItem.Create(FMenu);
     mItem.Caption := ActionText(mAction);
@@ -468,11 +472,11 @@ begin
   mAction := TAtlasProjectOptionAction((Sender as TMenuItem).Tag);
   if mAction = TAtlasProjectOptionAction.Edit then
   begin
-    EditCell(FCellRow, FCellColumn);
+    EditCell(FCell.Row, FCell.Column);
   end
   else
   begin
-    RunAction(FCellRow, FCellColumn, mAction, '');
+    RunAction(FCell.Row, FCell.Column, mAction, '');
   end;
 end;
 
@@ -483,8 +487,8 @@ var
 begin
   if CellAt(FList, AX, AY, mRow, mColumn) then
   begin
-    FCellRow := mRow;
-    FCellColumn := mColumn;
+    FCell.Row := mRow;
+    FCell.Column := mColumn;
   end;
 end;
 
@@ -495,15 +499,15 @@ begin
   // Mit der Maus gilt die Zelle unter dem Zeiger; über die Tastatur (MousePos -1, -1) die zuletzt gewählte.
   if (MousePos.X >= 0) and CellAt(FList, MousePos.X, MousePos.Y, mRow, mColumn) then
   begin
-    FCellRow := mRow;
-    FCellColumn := mColumn;
+    FCell.Row := mRow;
+    FCell.Column := mColumn;
   end;
-  Handled := Length(MenuActions(FCellRow, FCellColumn)) = 0;
+  Handled := Length(MenuActions(FCell.Row, FCell.Column)) = 0;
 end;
 
 procedure TAtlasProjectOptionsGrid.ListDblClick(Sender: TObject);
 begin
-  EditCell(FCellRow, FCellColumn);
+  EditCell(FCell.Row, FCell.Column);
 end;
 
 procedure TAtlasProjectOptionsGrid.ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -514,9 +518,9 @@ begin
     // Mit der Tastatur gilt die markierte Zeile und die zuletzt angeklickte Spalte.
     if FList.Selected <> nil then
     begin
-      FCellRow := FList.SelectedRow;
+      FCell.Row := FList.SelectedRow;
     end;
-    EditCell(FCellRow, FCellColumn);
+    EditCell(FCell.Row, FCell.Column);
   end;
 end;
 
@@ -572,12 +576,12 @@ begin
     mRow := cNoSelection;
     mColumn := cNoSelection;
   end;
-  if (mRow = FHoverRow) and (mColumn = FHoverColumn) then
+  if (mRow = FHover.Row) and (mColumn = FHover.Column) then
   begin
     Exit;
   end;
-  FHoverRow := mRow;
-  FHoverColumn := mColumn;
+  FHover.Row := mRow;
+  FHover.Column := mColumn;
   mHint := CellHint(mRow, mColumn);
   FList.Hint := mHint;
   FList.ShowHint := mHint <> '';

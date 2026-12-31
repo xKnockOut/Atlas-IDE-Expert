@@ -62,19 +62,19 @@ type
       ExportCsv: TNotifyEvent;
     end;
     /// <summary>Stand des Frames: Stückliste, gezeigte Zeilen (Indizes in die Stückliste), Zustand, ob die Spalten
-    /// stehen, und der Hinweis hinter der Statuszeile (Ergebnis des CSV-Exports; '' ohne).</summary>
+    /// stehen, der Hinweis hinter der Statuszeile (Ergebnis des CSV-Exports; '' ohne) und die Rechenschritte.</summary>
     TData = record
       Components: TAtlasComponentsSet;
       Shown: TArray<Integer>;
       State: TAtlasComponentsState;
       ColumnsBuilt: Boolean;
       Notice: string;
+      Logic: IAtlasComponentsLogic;
     end;
   private
     FParts: TParts;
     FEvents: TEvents;
     FData: TData;
-    FLogic: IAtlasComponentsLogic;
     /// <summary>Hat die Liste ein Handle (bei Bedarf angelegt)?</summary>
     function ListReady: Boolean;
     /// <summary>Filter aus Herkunft, „nur fehlende Angaben“ und Suchtext.</summary>
@@ -111,7 +111,7 @@ type
     /// <summary>Hinweis hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.</summary>
     procedure ShowNotice(const AText: string);
     /// <summary>Filter und Zähler der Liste; setzt der Dienst vor SetData, ohne bleibt die Liste leer.</summary>
-    property Logic: IAtlasComponentsLogic read FLogic write FLogic;
+    property Logic: IAtlasComponentsLogic read FData.Logic write FData.Logic;
     /// <summary>Suchfeld der Filterzeile.</summary>
     property Search: TAtlasFilterBar read FParts.Search;
     /// <summary>Liste der Komponenten.</summary>
@@ -194,15 +194,15 @@ begin
   Result := TAtlasScaling.ToDevice(AValue, AFrame.CurrentPPI);
 end;
 
-/// <summary>Knopf des Befehls ACommand in AParent, so breit wie sein Text.</summary>
-function AddButton(AFrame: TAtlasComponentsFrame; AParent: TWinControl; const ACaption: string;
-  ACommand: Integer): TButton;
+/// <summary>Knopf des Befehls ACommand in AParent, so breit wie sein Text; ein Klick ruft AOnClick.</summary>
+function AddButton(AParent: TWinControl; const ACaption: string; ACommand: Integer;
+  AOnClick: TNotifyEvent): TButton;
 begin
-  Result := TButton.Create(AFrame);
+  Result := TButton.Create(AParent.Owner);
   TAutoSizeAccess(Result).AutoSize := True;
   Result.Caption := ACaption;
   Result.Tag := ACommand;
-  Result.OnClick := AFrame.CommandClick;
+  Result.OnClick := AOnClick;
   Result.Parent := AParent;
 end;
 
@@ -226,14 +226,14 @@ end;
 procedure BuildTop(AFrame: TAtlasComponentsFrame);
 begin
   AFrame.FParts.Commands := AddFlowRow(AFrame, 0);
-  AFrame.FParts.Save := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), cCommandSave);
-  AFrame.FParts.ExportCsv := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport);
-  AFrame.FParts.Complete := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Complete), cCommandComplete);
-  AFrame.FParts.Refresh := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Refresh), cCommandRefresh);
+  AFrame.FParts.Save := AddButton(AFrame.FParts.Commands,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), cCommandSave, AFrame.CommandClick);
+  AFrame.FParts.ExportCsv := AddButton(AFrame.FParts.Commands,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport, AFrame.CommandClick);
+  AFrame.FParts.Complete := AddButton(AFrame.FParts.Commands,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Complete), cCommandComplete, AFrame.CommandClick);
+  AFrame.FParts.Refresh := AddButton(AFrame.FParts.Commands,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Refresh), cCommandRefresh, AFrame.CommandClick);
   AFrame.FParts.Filters := AddFlowRow(AFrame, cFiltersTop);
   AFrame.FParts.Origin := TComboBox.Create(AFrame);
   AFrame.FParts.Origin.Style := csDropDownList;
@@ -418,24 +418,24 @@ var
   mIndex: Integer;
   mRow: TAtlasComponentRow;
 begin
-  if (FLogic = nil) or (FData.State <> TAtlasComponentsState.Ready) or not ListReady then
+  if (FData.Logic = nil) or (FData.State <> TAtlasComponentsState.Ready) or not ListReady then
   begin
     Exit;
   end;
   BuildColumns(Self);
-  FData.Shown := FLogic.Shown(FData.Components.Rows, CurrentFilter);
+  FData.Shown := FData.Logic.Shown(FData.Components.Rows, CurrentFilter);
   FParts.List.Items.BeginUpdate;
   try
     FParts.List.Items.Clear;
     FParts.List.Groups.Clear;
     for mOrigin := Low(TAtlasComponentOrigin) to High(TAtlasComponentOrigin) do
     begin
-      if FLogic.CountIn(FData.Components.Rows, FData.Shown, mOrigin) > 0 then
+      if FData.Logic.CountIn(FData.Components.Rows, FData.Shown, mOrigin) > 0 then
       begin
         mGroup := FParts.List.Groups.Add;
         mGroup.GroupID := Ord(mOrigin);
         mGroup.Header := TAtlasComponentsFormat.GroupHeader(mOrigin,
-          FLogic.CountIn(FData.Components.Rows, FData.Shown, mOrigin));
+          FData.Logic.CountIn(FData.Components.Rows, FData.Shown, mOrigin));
       end;
     end;
     for mIndex in FData.Shown do

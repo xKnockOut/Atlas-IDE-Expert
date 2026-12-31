@@ -23,8 +23,6 @@ type
     class function Run(const AProject: string; out AReason: string): Boolean; static;
     /// <summary>Gemerkte Antworten von Offered verwerfen (nach dem Schreiben).</summary>
     class procedure Forget; static;
-    /// <summary>Speicher der Antworten freigeben (Ende des Teils Tasks).</summary>
-    class procedure Stop; static;
   end;
 
 implementation
@@ -44,7 +42,8 @@ uses
   Atlas.IDE.Build.Shell.Tasks;
 
 var
-  /// <summary>Gemerkte Antworten von Offered; nil, solange keine gebraucht wurde.</summary>
+  /// <summary>Gemerkte Antworten von Offered; nil, solange keine gebraucht wurde. Sie gelten
+  /// höchstens TAtlasTaskSetupOffer.cKeepMs und dürfen den Teil Tasks überdauern.</summary>
   GOffer: IAtlasTaskSetupOffer;
 
 { Hilfen }
@@ -176,11 +175,6 @@ begin
   begin
     GOffer.Forget;
   end;
-end;
-
-class procedure TAtlasBuildShellTaskSetup.Stop;
-begin
-  GOffer := nil;
 end;
 
 end.

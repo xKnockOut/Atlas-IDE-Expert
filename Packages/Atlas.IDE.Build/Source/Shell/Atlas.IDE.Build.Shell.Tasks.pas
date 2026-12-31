@@ -62,7 +62,6 @@ uses
   Atlas.IDE.Build.Shell.TaskFollowers,
   Atlas.IDE.Build.Shell.TaskLauncher,
   Atlas.IDE.Build.Shell.TaskModules,
-  Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.ToolsApi.Problems.Controller,
@@ -285,7 +284,6 @@ begin
   GParticipant := nil;
   FreeAndNil(GTicker);
   TAtlasBuildShellTaskFollowers.Stop;
-  TAtlasBuildShellTaskSetup.Stop;
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
   try

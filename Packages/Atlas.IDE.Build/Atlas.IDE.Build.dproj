@@ -228,6 +228,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.DcuCheck.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Matrix.pas"/>
         <DCCReference Include="Source\Features\Twin\Providers\Atlas.IDE.Build.Twin.Providers.Process.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TwinCopies.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TwinWindow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Twin.pas"/>
         <DCCReference Include="Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas"/>

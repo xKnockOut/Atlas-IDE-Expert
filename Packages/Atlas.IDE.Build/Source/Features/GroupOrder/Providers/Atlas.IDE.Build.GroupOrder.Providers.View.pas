@@ -103,20 +103,17 @@ end;
 function TAtlasGroupOrderReader.FixArguments(const AGroupFile: string;
   const AFixes: TArray<TAtlasGroupOrderFinding>): string;
 var
-  mFix: TAtlasGroupOrderFinding;
-  mApply: string;
+  mApply: TArray<string>;
+  mIndex: Integer;
 begin
-  mApply := '';
-  for mFix in AFixes do
+  mApply := nil;
+  SetLength(mApply, Length(AFixes));
+  for mIndex := 0 to High(AFixes) do
   begin
-    if mApply <> '' then
-    begin
-      mApply := mApply + ',';
-    end;
-    mApply := mApply + '{"project":' + TJsonText.Quote(mFix.ProjectInclude) + ',"dependency":' +
-      TJsonText.Quote(mFix.PackageInclude) + '}';
+    mApply[mIndex] := '{"project":' + TJsonText.Quote(AFixes[mIndex].ProjectInclude) + ',"dependency":' +
+      TJsonText.Quote(AFixes[mIndex].PackageInclude) + '}';
   end;
-  Result := GroupArgument(AGroupFile) + ',"apply":[' + mApply + ']}]';
+  Result := GroupArgument(AGroupFile) + ',"apply":[' + string.Join(',', mApply) + ']}]';
 end;
 
 function TAtlasGroupOrderReader.Read(const AAnswer: string;
