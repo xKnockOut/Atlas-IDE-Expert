@@ -131,6 +131,8 @@ contains
   Atlas.IDE.Build.Tasks.Internals.Setup.Candidates in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Candidates.pas',
   Atlas.IDE.Build.Tasks.Internals.Setup.Json in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Json.pas',
   Atlas.IDE.Build.Tasks.Providers.Setup in 'Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.Setup.pas',
+  Atlas.IDE.Build.Tasks.Providers.SetupDisk in 'Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupDisk.pas',
+  Atlas.IDE.Build.Tasks.Providers.SetupOffer in 'Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupOffer.pas',
   Atlas.IDE.Build.Tasks.Internals.Setup.Model in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Model.pas',
   Atlas.IDE.Build.Tasks.Internals.Setup.Selection in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Selection.pas',
   Atlas.IDE.Build.Tasks.Hosting.SetupTexts in 'Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupTexts.pas',

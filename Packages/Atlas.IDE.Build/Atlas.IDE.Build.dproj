@@ -173,6 +173,8 @@
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Candidates.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Json.pas"/>
         <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.Setup.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupDisk.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Providers\Atlas.IDE.Build.Tasks.Providers.SetupOffer.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Model.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Setup.Selection.pas"/>
         <DCCReference Include="Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupTexts.pas"/>

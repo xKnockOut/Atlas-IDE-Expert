@@ -2752,6 +2752,8 @@ Atlas.IDE.Build.Tasks.Internals.Setup.Workflows.Tests
 Atlas.IDE.Build.Tasks.Internals.Setup.Candidates.Tests
 Atlas.IDE.Build.Tasks.Internals.Setup.Json.Tests
 Atlas.IDE.Build.Tasks.Providers.Setup.Tests
+Atlas.IDE.Build.Tasks.Providers.SetupDisk.Tests
+Atlas.IDE.Build.Tasks.Providers.SetupOffer.Tests
 Atlas.IDE.Build.Tasks.Internals.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Picker.Tests
 Atlas.IDE.Build.StartProfiles.Providers.Launch.Tests
