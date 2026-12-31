@@ -30,8 +30,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog;
 
 type
-  /// <summary>Was „Arbeitskopien …“ von außen bekommt (aus der Shell); leer, solange das Feature nicht läuft.
-  /// </summary>
+  /// <summary>Was „Arbeitskopien …“ von außen bekommt (aus der Shell).</summary>
   TAtlasVcsWorkingCopiesServices = record
     /// <summary>Arbeitskopie je Ordner, Meldungen und Arbeit im Hintergrund (#571).</summary>
     Vcs: IAtlasVcsService;
@@ -45,9 +44,8 @@ type
     cLocalTimeoutMs = 10000;
     /// <summary>Zeitlimit je Serveraufruf (svn log) und für Aktualisieren.</summary>
     cServerTimeoutMs = 120000;
-  private class var
-    FServices: TAtlasVcsWorkingCopiesServices;
   private
+    FServices: TAtlasVcsWorkingCopiesServices;
     FFolder: string;
     FName: string;
     FDialog: TAtlasWorkingCopiesDialog;
@@ -56,6 +54,8 @@ type
     /// <summary>Zählt jedes Collect; Ergebnisse eines älteren verfallen.</summary>
     FGeneration: Integer;
     FDone: TProc;
+    /// <summary>Zeitlimit: mindestens AMinimumMs, sonst das eingestellte (#765).</summary>
+    function Timeout(AMinimumMs: Cardinal): Cardinal;
     /// <summary>Liest die Zeilen im Hintergrund neu (ohne Server); ein älteres Ergebnis verfällt. Danach FillNext ab
     /// Zeile 0.</summary>
     procedure Collect;
@@ -85,11 +85,10 @@ type
     /// <summary>Nach Aktualisieren bzw. Festschreiben: FDone melden und die Tabelle neu lesen, solange offen.</summary>
     procedure AfterChange;
   public
-    /// <summary>Dienste aus der Shell; beim Entladen leer.</summary>
-    class property Services: TAtlasVcsWorkingCopiesServices read FServices write FServices;
-    /// <summary>Tabelle für AProject (.dproj bzw. .groupproj) zeigen (Hauptthread, modal); ADone im Hauptthread
-    /// nach jedem Aktualisieren bzw. Festschreiben (z. B. „Projekte“ neu abfragen).</summary>
-    class procedure ShowFor(const AProject: string; const ADone: TProc); static;
+    /// <summary>Tabelle für AProject (.dproj bzw. .groupproj) mit den Diensten AServices zeigen (Hauptthread, modal);
+    /// ADone im Hauptthread nach jedem Aktualisieren bzw. Festschreiben (z. B. „Projekte“ neu abfragen).</summary>
+    class procedure ShowFor(const AServices: TAtlasVcsWorkingCopiesServices; const AProject: string;
+      const ADone: TProc); static;
   end;
 
 implementation
@@ -108,23 +107,16 @@ uses
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Files.Service;
 
-/// <summary>Arbeitskopie, Meldungen und Arbeit im Hintergrund aus der Shell.</summary>
-function CopiesVcs: IAtlasVcsService;
-begin
-  Result := TAtlasIdeWorkingCopies.Services.Vcs;
-end;
+{ TAtlasIdeWorkingCopies }
 
-/// <summary>Zeitlimit: mindestens AMinimumMs, sonst das eingestellte (#765).</summary>
-function CopiesTimeout(AMinimumMs: Cardinal): Cardinal;
+function TAtlasIdeWorkingCopies.Timeout(AMinimumMs: Cardinal): Cardinal;
 begin
   Result := AMinimumMs;
-  if Assigned(TAtlasIdeWorkingCopies.Services.AtLeast) then
+  if Assigned(FServices.AtLeast) then
   begin
-    Result := TAtlasIdeWorkingCopies.Services.AtLeast(AMinimumMs);
+    Result := FServices.AtLeast(AMinimumMs);
   end;
 end;
-
-{ TAtlasIdeWorkingCopies }
 
 procedure TAtlasIdeWorkingCopies.Collect;
 var
@@ -139,11 +131,11 @@ begin
   mFolder := FFolder;
   mList := TAtlasVcsWorkingCopyList.Empty;
   // Arbeit und Ergebnis teilen sich mList; das Ergebnis kommt erst nach der Arbeit.
-  if not CopiesVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     begin
       mList := TAtlasVcsWorkingCopies.Collect(
-        CopiesVcs.ForFolder(mFolder, CopiesTimeout(cLocalTimeoutMs)));
+        FServices.Vcs.ForFolder(mFolder, Timeout(cLocalTimeoutMs)));
     end,
     procedure
     begin
@@ -155,14 +147,14 @@ begin
         Length(mList.Rows), AtlasVcsOutcomeName(mList.Outcome)]));
       if (mList.Kind <> TAtlasVcsKind.Git) and (mList.Kind <> TAtlasVcsKind.Svn) then
       begin
-        CopiesVcs.Report(TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesNoVcs));
+        FServices.Vcs.Report(TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesNoVcs));
       end;
       FList := mList;
       FDialog.SetList(FList);
       FillNext(0);
     end) then
   begin
-    CopiesVcs.Report(TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesNoVcs));
+    FServices.Vcs.Report(TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesNoVcs));
   end;
 end;
 
@@ -191,19 +183,19 @@ begin
   mWork.Rows := Copy(FList.Rows);
   mRoot := FList.Root;
   mFolder := FList.Rows[mIndex].Folder;
-  if not CopiesVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     var
       mSvn: IAtlasVcsSvnWorkingCopy;
     begin
       if mWork.Kind = TAtlasVcsKind.Git then
       begin
-        TAtlasVcsWorkingCopies.FillChanges(mWork, mIndex, CopiesVcs.ForFolder(mFolder,
-          CopiesTimeout(cLocalTimeoutMs)));
+        TAtlasVcsWorkingCopies.FillChanges(mWork, mIndex, FServices.Vcs.ForFolder(mFolder,
+          Timeout(cLocalTimeoutMs)));
       end
       else
       begin
-        if not Supports(CopiesVcs.ForFolder(mRoot, CopiesTimeout(cLocalTimeoutMs)),
+        if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cLocalTimeoutMs)),
           IAtlasVcsSvnWorkingCopy, mSvn) then
         begin
           mSvn := nil;
@@ -258,12 +250,12 @@ begin
   mWork.Rows := Copy(FList.Rows);
   mRoot := FList.Root;
   FDialog.SetChecking(mIndex, True);
-  if not CopiesVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     var
       mExternals: IAtlasVcsSvnExternals;
     begin
-      if not Supports(CopiesVcs.ForFolder(mRoot, CopiesTimeout(cServerTimeoutMs)),
+      if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cServerTimeoutMs)),
         IAtlasVcsSvnExternals, mExternals) then
       begin
         mExternals := nil;
@@ -319,12 +311,12 @@ begin
   mRevision := FList.Rows[AIndex].Revision;
   mOutcome := TAtlasVcsOutcome.Failed;
   FDialog.SetBusy(True);
-  if not CopiesVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     var
       mExternals: IAtlasVcsSvnExternals;
     begin
-      if not Supports(CopiesVcs.ForFolder(mRoot, CopiesTimeout(cLocalTimeoutMs)),
+      if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cLocalTimeoutMs)),
         IAtlasVcsSvnExternals, mExternals) then
       begin
         mExternals := nil;
@@ -340,12 +332,12 @@ begin
       TAtlasGuard.Log('Arbeitskopien: festschreiben, ' + AtlasVcsOutcomeName(mOutcome));
       if mOutcome = TAtlasVcsOutcome.Ok then
       begin
-        CopiesVcs.Report(TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesPinned,
+        FServices.Vcs.Report(TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesPinned,
           [mName, mRevision]));
       end
       else
       begin
-        CopiesVcs.Report(TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesPinFailed,
+        FServices.Vcs.Report(TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesPinFailed,
           [mName,
           AtlasVcsOutcomeName(mOutcome)]));
       end;
@@ -405,11 +397,11 @@ begin
   mOutcome := TAtlasPullOutcome.Failed;
   mReason := TAtlasVcsOutcome.Failed;
   FDialog.SetBusy(True);
-  if not CopiesVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     begin
-      mOutcome := TAtlasVcsPull.Pull(CopiesVcs.ForFolder(mFolder,
-        CopiesTimeout(cServerTimeoutMs)), mIgnore, mReason);
+      mOutcome := TAtlasVcsPull.Pull(FServices.Vcs.ForFolder(mFolder,
+        Timeout(cServerTimeoutMs)), mIgnore, mReason);
     end,
     procedure
     begin
@@ -419,7 +411,7 @@ begin
       end;
       TAtlasGuard.Log(Format('Arbeitskopien: aktualisiert (ohne Externals %s), %s',
         [BoolToStr(mIgnore, True), AtlasVcsOutcomeName(mReason)]));
-      CopiesVcs.Report(TAtlasVcsWorkingCopyCells.PullMessage(mOutcome, mReason, mName));
+      FServices.Vcs.Report(TAtlasVcsWorkingCopyCells.PullMessage(mOutcome, mReason, mName));
       AfterChange;
     end) then
   begin
@@ -441,7 +433,8 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeWorkingCopies.ShowFor(const AProject: string; const ADone: TProc);
+class procedure TAtlasIdeWorkingCopies.ShowFor(const AServices: TAtlasVcsWorkingCopiesServices;
+  const AProject: string; const ADone: TProc);
 var
   mSession: TAtlasIdeWorkingCopies;
   mKeep: IInterface;
@@ -453,6 +446,7 @@ begin
   end;
   mSession := TAtlasIdeWorkingCopies.Create;
   mKeep := mSession;
+  mSession.FServices := AServices;
   mSession.FFolder := ExtractFileDir(AProject);
   mFile := TAtlasIdeFiles.GroupOfProject(AProject);
   if mFile = '' then

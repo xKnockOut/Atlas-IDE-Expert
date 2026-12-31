@@ -49,7 +49,6 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Dialogs,
-  Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
@@ -91,13 +90,18 @@ end;
 
 { Teil der Feature-Tabelle }
 
-/// <summary>Dialoge des Moduls für Base.</summary>
-function NewDialogs: IAtlasVcsDialogs;
+/// <summary>Dialoge des Moduls für Base über den Dienst AVcs.</summary>
+function NewDialogs(const AVcs: IAtlasVcsService): IAtlasVcsDialogs;
+var
+  mBranching: IAtlasVcsBranchingDialogs;
+  mCopies: TAtlasVcsWorkingCopiesServices;
 begin
-  Result := TAtlasVcsDialogsAdapter.Create(TAtlasVcsBranchingDialogs.Create as IAtlasVcsBranchingDialogs,
+  mBranching := TAtlasVcsBranchingDialogs.Create(TAtlasVcsFeatureServices.Branching(AVcs, RebuildIndex()));
+  mCopies := TAtlasVcsFeatureServices.WorkingCopies(AVcs);
+  Result := TAtlasVcsDialogsAdapter.Create(mBranching,
     procedure(const AProject: string; const ADone: TProc)
     begin
-      TAtlasIdeWorkingCopies.ShowFor(AProject, ADone);
+      TAtlasIdeWorkingCopies.ShowFor(mCopies, AProject, ADone);
     end);
 end;
 
@@ -108,10 +112,8 @@ begin
   // Aufrufe im Hintergrund; fehlt git bzw. svn, einmal eine Zeile (#571).
   TAtlasVcsFeatureServices.Engine.Start(TAtlasIdeHost.Messages(), TAtlasVcsFeatureServices.Backend);
   mVcs := TAtlasVcsServiceAdapter.Create;
-  TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
-  TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
   TAtlasVcsMergeRisksPart.Start(mVcs);
-  TAtlasIdeVcs.Bind(mVcs, NewDialogs());
+  TAtlasIdeVcs.Bind(mVcs, NewDialogs(mVcs));
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
@@ -133,8 +135,6 @@ begin
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasVcsMergeRisksPart.Stop;
-  TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
-  TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
   TAtlasVcsFeatureServices.Engine.Stop;
   TAtlasVcsFeatureServices.ReleaseLogins;
 end;
