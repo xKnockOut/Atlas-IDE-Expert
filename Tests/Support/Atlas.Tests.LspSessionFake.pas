@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session;
@@ -24,6 +25,8 @@ type
     /// '"error":{"code":-32603,"message":"kaputt"}'.</summary>
     constructor Create(const AReply: string);
     destructor Destroy; override;
+    /// <summary>Liefert ASession (auch nil), wie die Shell die laufende Sitzung an einen Provider reicht.</summary>
+    class function Running(ASession: TLspSession): TFunc<TLspSession>; static;
     /// <summary>Die letzte Anfrage des Dienstes als JSON.</summary>
     property Sent: string read FSent;
     property Session: TLspSession read FSession;
@@ -39,7 +42,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Framing;
 
@@ -94,6 +96,18 @@ begin
   FSession.Free;
   FClient.Free;
   inherited;
+end;
+
+class function TAtlasLspSessionFake.Running(ASession: TLspSession): TFunc<TLspSession>;
+var
+  mSession: TLspSession;
+begin
+  mSession := ASession;
+  Result :=
+    function: TLspSession
+    begin
+      Result := mSession;
+    end;
 end;
 
 { TAtlasServerLines }

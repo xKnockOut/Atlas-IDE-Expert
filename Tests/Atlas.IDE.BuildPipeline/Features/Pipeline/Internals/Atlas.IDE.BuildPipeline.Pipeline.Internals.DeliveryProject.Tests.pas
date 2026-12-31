@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.Tests;
 
 // Tests der Bereitstellung eines Projekts aus der .dproj (#2659): Dateien je Konfiguration und Plattform, abgeschaltete
 // Plattformen und Dateien, fehlender Abschnitt.
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
-  TAtlasIdeDeliveryProjectTests = class
+  TAtlasDeliveryProjectTests = class
   public
     /// <summary>Nur Dateien der Plattform; Pfade und $(BDS) bleiben wie in der .dproj.</summary>
     [Test]
@@ -34,7 +34,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject;
 
 const
   cSample =
@@ -60,37 +60,37 @@ const
     '</DeployFile>' +
     '</Deployment></BorlandProject></ProjectExtensions></Project>';
 
-procedure TAtlasIdeDeliveryProjectTests.ListsFilesOfThePlatform;
+procedure TAtlasDeliveryProjectTests.ListsFilesOfThePlatform;
 var
   mFiles: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
   Assert.AreEqual(2, Integer(Length(mFiles)));
   Assert.AreEqual('Android64\Release\libKasse.so', mFiles[0]);
   Assert.AreEqual('$(BDS)\bin\Artwork\Android\logo.png', mFiles[1]);
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'Win32', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'Win32', mFiles));
   Assert.AreEqual(1, Integer(Length(mFiles)));
   Assert.AreEqual('Win32\Release\Kasse.exe', mFiles[0]);
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'iOSDevice64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'iOSDevice64', mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)), 'keine Datei für diese Plattform');
 end;
 
-procedure TAtlasIdeDeliveryProjectTests.ConfigurationNarrowsFiles;
+procedure TAtlasDeliveryProjectTests.ConfigurationNarrowsFiles;
 var
   mFiles: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'debug', 'ANDROID64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'debug', 'ANDROID64', mFiles));
   Assert.AreEqual(2, Integer(Length(mFiles)));
   Assert.AreEqual('$(BDS)\bin\Artwork\Android\logo.png', mFiles[0], 'Configuration leer gilt für alle');
   Assert.AreEqual('data\config.ini', mFiles[1]);
 end;
 
-procedure TAtlasIdeDeliveryProjectTests.DisabledPlatformOrFileIsNotDeployed;
+procedure TAtlasDeliveryProjectTests.DisabledPlatformOrFileIsNotDeployed;
 var
   mFiles: TArray<string>;
   mFile: string;
 begin
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
   for mFile in mFiles do
   begin
     Assert.AreNotEqual('data\off.ini', mFile);
@@ -98,29 +98,29 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDeliveryProjectTests.OtherPlatformDisabledDoesNotMatter;
+procedure TAtlasDeliveryProjectTests.OtherPlatformDisabledDoesNotMatter;
 var
   mFiles: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'Android64', mFiles));
   Assert.AreEqual('$(BDS)\bin\Artwork\Android\logo.png', mFiles[1], 'Android abgeschaltet, Android64 nicht');
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed(cSample, 'Release', 'Android', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed(cSample, 'Release', 'Android', mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)), 'Android selbst ist abgeschaltet');
 end;
 
-procedure TAtlasIdeDeliveryProjectTests.NoSectionIsUnknownEmptySectionIsEmpty;
+procedure TAtlasDeliveryProjectTests.NoSectionIsUnknownEmptySectionIsEmpty;
 var
   mFiles: TArray<string>;
 begin
-  Assert.IsFalse(TAtlasIdeDeliveryProject.Deployed('<Project></Project>', 'Release', 'Android64', mFiles));
+  Assert.IsFalse(TAtlasDeliveryProject.Deployed('<Project></Project>', 'Release', 'Android64', mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)));
-  Assert.IsFalse(TAtlasIdeDeliveryProject.Deployed('', 'Release', 'Android64', mFiles));
-  Assert.IsTrue(TAtlasIdeDeliveryProject.Deployed('<Project><Deployment Version="4"/></Project>', 'Release',
+  Assert.IsFalse(TAtlasDeliveryProject.Deployed('', 'Release', 'Android64', mFiles));
+  Assert.IsTrue(TAtlasDeliveryProject.Deployed('<Project><Deployment Version="4"/></Project>', 'Release',
     'Android64', mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)));
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeDeliveryProjectTests);
+  TDUnitX.RegisterTestFixture(TAtlasDeliveryProjectTests);
 
 end.

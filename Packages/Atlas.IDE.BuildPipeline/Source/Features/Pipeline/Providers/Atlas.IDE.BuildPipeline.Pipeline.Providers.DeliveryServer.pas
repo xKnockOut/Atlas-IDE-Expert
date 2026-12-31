@@ -8,7 +8,7 @@
 ///   die als Literal im Quelltext stehen; Systembibliotheken der Plattform fehlen in der Antwort.
 /// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874). Zeitlimit cTimeoutMs, danach gilt
 ///   die Prüfung als nicht möglich (der Build wartet nicht länger).</remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer;
+unit Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer;
 
 interface
 
@@ -19,21 +19,25 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
 type
-  TAtlasIdeDeliveryServer = class
+  /// <summary>Frage an den Server und seine Antwort als Dateien der Bereitstellung.</summary>
+  TAtlasDeliveryServer = class(TInterfacedObject, IAtlasDeliveryServer)
   public const
     cCommand = 'atlas.server.loadedLibraries';
     cTimeoutMs = 3000;
+  private
+    FSession: TFunc<TLspSession>;
   public
+    /// <summary>ASession liefert die laufende Sitzung oder nil; gefragt wird sie bei jeder Abfrage neu.</summary>
+    constructor Create(const ASession: TFunc<TLspSession>);
     /// <summary>Argumente des Befehls; das Ergebnis gehört dem Aufrufer.</summary>
     class function Arguments(const AProject, APlatform: string; const ASources, ADefines: TArray<string>):
       TJSONArray; static;
     /// <summary>Liest die Antwort: True mit AFiles (Bibliotheken, dann Pflichtdateien), False bei "error" oder
     /// unlesbarer Antwort.</summary>
     class function FilesOfAnswer(const AAnswer: TJSONValue; out AFiles: TAtlasDeliveryFiles): Boolean; static;
-    /// <summary>Fragt den Server über ASession; False ohne Sitzung, bei Zeitlimit, Fehler oder unlesbarer Antwort.
-    /// </summary>
-    class function Query(const ASession: TLspSession; const AProject, APlatform: string;
-      const ASources, ADefines: TArray<string>; out AFiles: TAtlasDeliveryFiles): Boolean; static;
+    /// <inheritdoc/>
+    function Query(const AProject, APlatform: string; const ASources, ADefines: TArray<string>;
+      out AFiles: TAtlasDeliveryFiles): Boolean;
   end;
 
 implementation
@@ -45,7 +49,13 @@ uses
 const
   cKinds: array[TAtlasDeliveryOrigin] of string = ('external', 'load', 'driver', 'required');
 
-class function TAtlasIdeDeliveryServer.Arguments(const AProject, APlatform: string; const ASources,
+constructor TAtlasDeliveryServer.Create(const ASession: TFunc<TLspSession>);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
+class function TAtlasDeliveryServer.Arguments(const AProject, APlatform: string; const ASources,
   ADefines: TArray<string>): TJSONArray;
 var
   mObject: TJSONObject;
@@ -73,7 +83,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDeliveryServer.FilesOfAnswer(const AAnswer: TJSONValue;
+class function TAtlasDeliveryServer.FilesOfAnswer(const AAnswer: TJSONValue;
   out AFiles: TAtlasDeliveryFiles): Boolean;
 var
   mObject, mItem: TJSONObject;
@@ -105,20 +115,22 @@ begin
   end;
 end;
 
-class function TAtlasIdeDeliveryServer.Query(const ASession: TLspSession; const AProject, APlatform: string;
-  const ASources, ADefines: TArray<string>; out AFiles: TAtlasDeliveryFiles): Boolean;
+function TAtlasDeliveryServer.Query(const AProject, APlatform: string; const ASources, ADefines: TArray<string>;
+  out AFiles: TAtlasDeliveryFiles): Boolean;
 var
+  mSession: TLspSession;
   mAnswer: TJSONValue;
 begin
   AFiles := nil;
   Result := False;
-  if ASession = nil then
+  mSession := FSession();
+  if mSession = nil then
   begin
     Exit;
   end;
   try
     // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer.
-    mAnswer := ASession.ExecuteCommand(cCommand, Arguments(AProject, APlatform, ASources, ADefines), cTimeoutMs);
+    mAnswer := mSession.ExecuteCommand(cCommand, Arguments(AProject, APlatform, ASources, ADefines), cTimeoutMs);
     try
       Result := FilesOfAnswer(mAnswer, AFiles);
     finally

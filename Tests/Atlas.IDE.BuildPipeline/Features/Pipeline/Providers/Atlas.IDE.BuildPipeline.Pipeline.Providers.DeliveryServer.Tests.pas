@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer.Tests;
 
 // Tests der Abfrage von Bibliotheken und Pflichtdateien beim Server (#2659): Argumente und Antwort des Befehls, ohne
 // laufenden Server.
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
-  TAtlasIdeDeliveryServerTests = class
+  TAtlasDeliveryServerTests = class
   public
     /// <summary>Argumente: Plattform, Projekt, Quelltexte und Defines in einem Objekt.</summary>
     [Test]
@@ -41,8 +41,14 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Tests.LspSessionFake,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer;
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer;
+
+function Server(ASession: TLspSession): IAtlasDeliveryServer;
+begin
+  Result := TAtlasDeliveryServer.Create(TAtlasLspSessionFake.Running(ASession));
+end;
 
 /// <summary>Liest AAnswer als JSON und wertet es wie die Antwort des Servers aus.</summary>
 function Answer(const AAnswer: string; out AFiles: TAtlasDeliveryFiles): Boolean;
@@ -51,18 +57,18 @@ var
 begin
   mJson := TJSONObject.ParseJSONValue(AAnswer);
   try
-    Result := TAtlasIdeDeliveryServer.FilesOfAnswer(mJson, AFiles);
+    Result := TAtlasDeliveryServer.FilesOfAnswer(mJson, AFiles);
   finally
     mJson.Free;
   end;
 end;
 
-procedure TAtlasIdeDeliveryServerTests.ArgumentsCarryProjectSourcesAndDefines;
+procedure TAtlasDeliveryServerTests.ArgumentsCarryProjectSourcesAndDefines;
 var
   mArguments: TJSONArray;
   mObject: TJSONObject;
 begin
-  mArguments := TAtlasIdeDeliveryServer.Arguments('C:\p\Kasse.dproj', 'Win64',
+  mArguments := TAtlasDeliveryServer.Arguments('C:\p\Kasse.dproj', 'Win64',
     TArray<string>.Create('C:\p\Kasse.dpr', 'C:\p\Main.pas'), TArray<string>.Create('DEBUG', 'MSWINDOWS'));
   try
     Assert.AreEqual(1, Integer(mArguments.Count));
@@ -77,7 +83,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDeliveryServerTests.AnswerListsLibrariesThenRequiredFiles;
+procedure TAtlasDeliveryServerTests.AnswerListsLibrariesThenRequiredFiles;
 var
   mFiles: TAtlasDeliveryFiles;
 begin
@@ -100,7 +106,7 @@ begin
   Assert.AreEqual('lang\de.txt', mFiles[4].Name);
 end;
 
-procedure TAtlasIdeDeliveryServerTests.UnknownKindCountsAsLoad;
+procedure TAtlasDeliveryServerTests.UnknownKindCountsAsLoad;
 var
   mFiles: TAtlasDeliveryFiles;
 begin
@@ -112,7 +118,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mFiles)));
 end;
 
-procedure TAtlasIdeDeliveryServerTests.ErrorOrJunkMeansNoCheck;
+procedure TAtlasDeliveryServerTests.ErrorOrJunkMeansNoCheck;
 var
   mFiles: TAtlasDeliveryFiles;
 begin
@@ -120,34 +126,34 @@ begin
   Assert.AreEqual(0, Integer(Length(mFiles)));
   Assert.IsFalse(Answer('kein json', mFiles));
   Assert.IsFalse(Answer('[1,2]', mFiles));
-  Assert.IsFalse(TAtlasIdeDeliveryServer.FilesOfAnswer(nil, mFiles));
+  Assert.IsFalse(TAtlasDeliveryServer.FilesOfAnswer(nil, mFiles));
 end;
 
-procedure TAtlasIdeDeliveryServerTests.NoSessionNoQuery;
+procedure TAtlasDeliveryServerTests.NoSessionNoQuery;
 var
   mFiles: TAtlasDeliveryFiles;
 begin
-  Assert.IsFalse(TAtlasIdeDeliveryServer.Query(nil, 'K.dproj', 'Win64', nil, nil, mFiles));
+  Assert.IsFalse(Server(nil).Query('K.dproj', 'Win64', nil, nil, mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)));
 end;
 
-procedure TAtlasIdeDeliveryServerTests.QueryAsksTheServer;
+procedure TAtlasDeliveryServerTests.QueryAsksTheServer;
 var
   mFake: TAtlasLspSessionFake;
   mFiles: TAtlasDeliveryFiles;
 begin
   mFake := TAtlasLspSessionFake.Create('"result":{"libraries":[{"name":"a.dll","kind":"load"}],"required":["b.ini"]}');
   try
-    Assert.IsTrue(TAtlasIdeDeliveryServer.Query(mFake.Session, 'K.dproj', 'Win64', nil, nil, mFiles));
+    Assert.IsTrue(Server(mFake.Session).Query('K.dproj', 'Win64', nil, nil, mFiles));
     Assert.AreEqual(2, Integer(Length(mFiles)));
-    Assert.IsTrue(mFake.Sent.Contains(TAtlasIdeDeliveryServer.cCommand), 'Befehl');
+    Assert.IsTrue(mFake.Sent.Contains(TAtlasDeliveryServer.cCommand), 'Befehl');
     Assert.IsTrue(mFake.Sent.Contains('K.dproj'), 'Projekt als Argument');
   finally
     mFake.Free;
   end;
   mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
   try
-    Assert.IsFalse(TAtlasIdeDeliveryServer.Query(mFake.Session, 'K.dproj', 'Win64', nil, nil, mFiles));
+    Assert.IsFalse(Server(mFake.Session).Query('K.dproj', 'Win64', nil, nil, mFiles));
     Assert.AreEqual(0, Integer(Length(mFiles)));
   finally
     mFake.Free;
@@ -155,6 +161,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeDeliveryServerTests);
+  TDUnitX.RegisterTestFixture(TAtlasDeliveryServerTests);
 
 end.

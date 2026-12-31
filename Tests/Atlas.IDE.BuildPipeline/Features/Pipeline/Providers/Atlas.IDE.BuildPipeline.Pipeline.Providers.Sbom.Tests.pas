@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Providers.Sbom.Tests;
 
 // Tests der Abfrage der Stückliste in der IDE (#3617): Argumente und Antwort des Serverbefehls atlas.server.sbom, die
 // Arten der Befunde und die Abfrage ohne Server.
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
-  TAtlasIdeSbomTests = class
+  TAtlasSbomServerTests = class
   public
     [Test]
     procedure ArgumentsNameTargetFormatAndWrite;
@@ -42,8 +42,10 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.Tests.LspSessionFake,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Sbom,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.Sbom;
 
 const
   cAnswer = '{"format":"CycloneDX 1.6","components":11,"file":"C:\\P\\Kasse.cdx.json","written":true,"problems":[' +
@@ -59,12 +61,30 @@ begin
   Result.Format := 'spdx';
 end;
 
-procedure TAtlasIdeSbomTests.ArgumentsNameTargetFormatAndWrite;
+function Server(ASession: TLspSession): IAtlasSbomServer;
+begin
+  Result := TAtlasSbomServer.Create(TAtlasLspSessionFake.Running(ASession));
+end;
+
+/// <summary>Abfrage ohne Schreiben über ASession.</summary>
+function CheckWith(ASession: TLspSession; out AAnswer: TAtlasSbomAnswer): Boolean;
+var
+  mServer: TAtlasSbomServer;
+begin
+  mServer := TAtlasSbomServer.Create(TAtlasLspSessionFake.Running(ASession));
+  try
+    Result := mServer.Check(Target, AAnswer);
+  finally
+    mServer.Free;
+  end;
+end;
+
+procedure TAtlasSbomServerTests.ArgumentsNameTargetFormatAndWrite;
 var
   mJson: TJSONValue;
   mObject: TJSONObject;
 begin
-  mJson := TJSONObject.ParseJSONValue(TAtlasIdeSbom.ArgumentsJson(Target, True));
+  mJson := TJSONObject.ParseJSONValue(Server(nil).ArgumentsJson(Target, True));
   try
     Assert.IsTrue(mJson is TJSONArray);
     mObject := (mJson as TJSONArray).Items[0] as TJSONObject;
@@ -76,7 +96,7 @@ begin
   finally
     mJson.Free;
   end;
-  mJson := TJSONObject.ParseJSONValue(TAtlasIdeSbom.ArgumentsJson(Target, False));
+  mJson := TJSONObject.ParseJSONValue(Server(nil).ArgumentsJson(Target, False));
   try
     Assert.IsFalse(TJsonRead.Flag((mJson as TJSONArray).Items[0] as TJSONObject, 'write'));
   finally
@@ -84,11 +104,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeSbomTests.ReadsProblemsOfTheAnswer;
+procedure TAtlasSbomServerTests.ReadsProblemsOfTheAnswer;
 var
   mAnswer: TAtlasSbomAnswer;
 begin
-  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText(cAnswer, mAnswer));
+  Assert.IsTrue(Server(nil).AnswerOfText(cAnswer, mAnswer));
   Assert.AreEqual('CycloneDX 1.6', mAnswer.Format);
   Assert.AreEqual(11, mAnswer.Components);
   Assert.AreEqual('C:\P\Kasse.cdx.json', mAnswer.FileName);
@@ -104,26 +124,26 @@ begin
   Assert.AreEqual(0, mAnswer.Problems[1].Line, 'ohne uses-Eintrag keine Zeile');
 end;
 
-procedure TAtlasIdeSbomTests.UnknownKindIsSkipped;
+procedure TAtlasSbomServerTests.UnknownKindIsSkipped;
 var
   mAnswer: TAtlasSbomAnswer;
   mKind: TAtlasReleaseSbomKind;
 begin
-  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText('{"components":1,"problems":[{"kind":"neu","component":"X"},' +
+  Assert.IsTrue(Server(nil).AnswerOfText('{"components":1,"problems":[{"kind":"neu","component":"X"},' +
     '{"kind":"LICENSEREVIEW","component":"Y"}]}', mAnswer));
   Assert.AreEqual(1, Integer(Length(mAnswer.Problems)));
   Assert.AreEqual('Y', mAnswer.Problems[0].Component);
   Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseReview, mAnswer.Problems[0].Kind);
-  Assert.IsTrue(TAtlasIdeSbom.TryKind('licenseMissing', mKind));
+  Assert.IsTrue(TAtlasSbomServer.TryKind('licenseMissing', mKind));
   Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseMissing, mKind);
-  Assert.IsFalse(TAtlasIdeSbom.TryKind('', mKind));
+  Assert.IsFalse(TAtlasSbomServer.TryKind('', mKind));
 end;
 
-procedure TAtlasIdeSbomTests.VulnerabilitiesCarryTheirText;
+procedure TAtlasSbomServerTests.VulnerabilitiesCarryTheirText;
 var
   mAnswer: TAtlasSbomAnswer;
 begin
-  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText('{"components":2,"problems":[{"kind":"vulnerability",' +
+  Assert.IsTrue(Server(nil).AnswerOfText('{"components":2,"problems":[{"kind":"vulnerability",' +
     '"component":"libeay32.dll","detail":"libeay32.dll: CVE-2023-0286","file":"C:\\P\\Kasse.dpr","line":7},' +
     '{"kind":"vulnerabilitiesUnchecked","detail":"kein Netz"}]}', mAnswer));
   Assert.AreEqual(2, Integer(Length(mAnswer.Problems)));
@@ -134,32 +154,32 @@ begin
   Assert.AreEqual('kein Netz', mAnswer.Problems[1].Detail);
 end;
 
-procedure TAtlasIdeSbomTests.ErrorOrGarbageIsNoAnswer;
+procedure TAtlasSbomServerTests.ErrorOrGarbageIsNoAnswer;
 var
   mAnswer: TAtlasSbomAnswer;
 begin
-  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('{"error":"kein Projekt"}', mAnswer));
-  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('kein json', mAnswer));
-  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('', mAnswer));
-  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('[1]', mAnswer));
+  Assert.IsFalse(Server(nil).AnswerOfText('{"error":"kein Projekt"}', mAnswer));
+  Assert.IsFalse(Server(nil).AnswerOfText('kein json', mAnswer));
+  Assert.IsFalse(Server(nil).AnswerOfText('', mAnswer));
+  Assert.IsFalse(Server(nil).AnswerOfText('[1]', mAnswer));
 end;
 
-procedure TAtlasIdeSbomTests.NoServerNoCheck;
+procedure TAtlasSbomServerTests.NoServerNoCheck;
 var
   mAnswer: TAtlasSbomAnswer;
 begin
-  Assert.IsFalse(TAtlasIdeSbom.Check(nil, Target, mAnswer));
+  Assert.IsFalse(CheckWith(nil, mAnswer));
   Assert.AreEqual(0, Integer(Length(mAnswer.Problems)));
 end;
 
-procedure TAtlasIdeSbomTests.CheckAsksTheServer;
+procedure TAtlasSbomServerTests.CheckAsksTheServer;
 var
   mFake: TAtlasLspSessionFake;
   mAnswer: TAtlasSbomAnswer;
 begin
   mFake := TAtlasLspSessionFake.Create('"result":' + cAnswer);
   try
-    Assert.IsTrue(TAtlasIdeSbom.Check(mFake.Session, Target, mAnswer));
+    Assert.IsTrue(CheckWith(mFake.Session, mAnswer));
     Assert.AreEqual(2, Integer(Length(mAnswer.Problems)));
     Assert.IsTrue(mFake.Sent.Contains('Kasse.dproj'), 'Projekt als Argument');
     Assert.IsFalse(mFake.Sent.Contains('"write"'), 'Prüfung schreibt keine Datei');
@@ -168,7 +188,7 @@ begin
   end;
   mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
   try
-    Assert.IsFalse(TAtlasIdeSbom.Check(mFake.Session, Target, mAnswer));
+    Assert.IsFalse(CheckWith(mFake.Session, mAnswer));
   finally
     mFake.Free;
   end;
@@ -181,13 +201,13 @@ var
 begin
   mFake := TAtlasLspSessionFake.Create(AReply);
   try
-    Result := TAtlasIdeSbom.Problems(mFake.Session, Target);
+    Result := Server(mFake.Session).Problems(Target);
   finally
     mFake.Free;
   end;
 end;
 
-procedure TAtlasIdeSbomTests.UnansweredCheckIsAProblem;
+procedure TAtlasSbomServerTests.UnansweredCheckIsAProblem;
 var
   mProblems: TArray<TAtlasReleaseSbomProblem>;
 begin
@@ -202,6 +222,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeSbomTests);
+  TDUnitX.RegisterTestFixture(TAtlasSbomServerTests);
 
 end.

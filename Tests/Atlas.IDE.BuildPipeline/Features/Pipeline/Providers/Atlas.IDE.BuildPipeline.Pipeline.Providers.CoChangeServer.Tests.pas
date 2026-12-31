@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.Tests;
 
-// Tests der Abfrage fehlender Begleitänderungen beim Server (#3921): Antwort des Befehls als Befunde der Prüfung vor dem
-// Compile, Fehlerantworten und die Frage über eine nachgestellte Sitzung.
+// Tests der Abfrage fehlender Begleitänderungen beim Server (#3921): Antwort des Befehls als Befunde der Prüfung vor
+// dem Compile, Fehlerantworten und die Frage über eine nachgestellte Sitzung.
 
 interface
 
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
-  TAtlasIdeCoChangeServerTests = class
+  TAtlasCoChangeServerTests = class
   public
     /// <summary>Jede Diagnose wird ein Befund an ihrer Datei, mit Regel, Schweregrad und Text.</summary>
     [Test]
@@ -34,8 +34,14 @@ uses
   System.JSON,
   Atlas.Tests.LspSessionFake,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer;
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer;
+
+function Server(ASession: TLspSession): IAtlasCoChangeServer;
+begin
+  Result := TAtlasCoChangeServer.Create(TAtlasLspSessionFake.Running(ASession));
+end;
 
 /// <summary>Liest AText als JSON und wertet es wie die Antwort des Servers aus.</summary>
 function Answer(const AText: string; out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
@@ -44,13 +50,13 @@ var
 begin
   mJson := TJSONObject.ParseJSONValue(AText);
   try
-    Result := TAtlasIdeCoChangeServer.ReadAnswer(mJson, AAnswer);
+    Result := TAtlasCoChangeServer.ReadAnswer(mJson, AAnswer);
   finally
     mJson.Free;
   end;
 end;
 
-procedure TAtlasIdeCoChangeServerTests.AnswerListsFindingsWithFile;
+procedure TAtlasCoChangeServerTests.AnswerListsFindingsWithFile;
 var
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
@@ -68,7 +74,7 @@ begin
   Assert.AreEqual('', mAnswer.Note);
 end;
 
-procedure TAtlasIdeCoChangeServerTests.AnswerCarriesTheReason;
+procedure TAtlasCoChangeServerTests.AnswerCarriesTheReason;
 var
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
@@ -77,40 +83,40 @@ begin
   Assert.AreEqual('keine Arbeitskopie', mAnswer.Note);
 end;
 
-procedure TAtlasIdeCoChangeServerTests.ErrorOrJunkMeansNoCheck;
+procedure TAtlasCoChangeServerTests.ErrorOrJunkMeansNoCheck;
 var
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
   Assert.IsFalse(Answer('{"error":"Keine Projektdatei angegeben"}', mAnswer));
   Assert.IsFalse(Answer('kein json', mAnswer));
-  Assert.IsFalse(TAtlasIdeCoChangeServer.ReadAnswer(nil, mAnswer));
+  Assert.IsFalse(TAtlasCoChangeServer.ReadAnswer(nil, mAnswer));
   Assert.AreEqual(0, Integer(Length(mAnswer.Findings)));
 end;
 
-procedure TAtlasIdeCoChangeServerTests.QueryAsksTheServer;
+procedure TAtlasCoChangeServerTests.QueryAsksTheServer;
 var
   mFake: TAtlasLspSessionFake;
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
-  Assert.IsFalse(TAtlasIdeCoChangeServer.Query(nil, 'K.dproj', 300, mAnswer));
+  Assert.IsFalse(Server(nil).Query('K.dproj', 300, mAnswer));
   mFake := TAtlasLspSessionFake.Create('"result":{"files":[],"note":"svn fehlt"}');
   try
-    Assert.IsTrue(TAtlasIdeCoChangeServer.Query(mFake.Session, 'K.dproj', 300, mAnswer));
+    Assert.IsTrue(Server(mFake.Session).Query('K.dproj', 300, mAnswer));
     Assert.AreEqual('svn fehlt', mAnswer.Note);
-    Assert.IsTrue(mFake.Sent.Contains(TAtlasIdeCoChangeServer.cCommand), 'Befehl');
+    Assert.IsTrue(mFake.Sent.Contains(TAtlasCoChangeServer.cCommand), 'Befehl');
     Assert.IsTrue(mFake.Sent.Contains('K.dproj'), 'Projekt als Argument');
   finally
     mFake.Free;
   end;
   mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
   try
-    Assert.IsFalse(TAtlasIdeCoChangeServer.Query(mFake.Session, 'K.dproj', 300, mAnswer));
+    Assert.IsFalse(Server(mFake.Session).Query('K.dproj', 300, mAnswer));
   finally
     mFake.Free;
   end;
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeCoChangeServerTests);
+  TDUnitX.RegisterTestFixture(TAtlasCoChangeServerTests);
 
 end.

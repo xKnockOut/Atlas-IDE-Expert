@@ -8,7 +8,7 @@
 /// - Vor dem Build ohne Schreiben (Zeitlimit cCheckTimeoutMs, der Build wartet nicht länger), nach dem Build mit
 ///   Schreiben im Hintergrund (Shell.Sbom, Zeitlimit cWriteTimeoutMs).
 /// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).</remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
+unit Atlas.IDE.BuildPipeline.Pipeline.Providers.Sbom;
 
 interface
 
@@ -16,50 +16,34 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Sbom;
 
 type
-  /// <summary>Antwort des Servers auf atlas.server.sbom.</summary>
-  TAtlasSbomAnswer = record
-    /// <summary>Format mit Version, z. B. „CycloneDX 1.6“.</summary>
-    Format: string;
-    Components: Integer;
-    /// <summary>Zieldatei der Stückliste (neben der exe).</summary>
-    FileName: string;
-    Written: Boolean;
-    Problems: TArray<TAtlasReleaseSbomProblem>;
-  end;
-
-  /// <summary>Ziel der Abfrage: Projekt (.dproj), Konfiguration, Plattform und Format (cyclonedx oder spdx).</summary>
-  TAtlasSbomTarget = record
-    Project: string;
-    Configuration: string;
-    Platform: string;
-    Format: string;
-  end;
-
-  TAtlasIdeSbom = class
+  /// <summary>Frage nach der Stückliste an den Server und seine Antwort.</summary>
+  TAtlasSbomServer = class(TInterfacedObject, IAtlasSbomServer)
   public const
     cCommand = 'atlas.server.sbom';
     cCheckTimeoutMs = 5000;
     cWriteTimeoutMs = 60000;
+  private
+    FSession: TFunc<TLspSession>;
   public
-    /// <summary>Argumente des Befehls als JSON-Text; AWrite schreibt die Datei neben die exe.</summary>
-    class function ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string; static;
+    /// <summary>ASession liefert die laufende Sitzung oder nil; gefragt wird sie bei jeder Abfrage neu.</summary>
+    constructor Create(const ASession: TFunc<TLspSession>);
+    /// <inheritdoc/>
+    function ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string;
     /// <summary>Liest die Antwort: False bei unlesbarer Antwort.</summary>
     class function AnswerOf(const AAnswer: TJSONValue; out AResult: TAtlasSbomAnswer): Boolean; static;
-    /// <summary>Wie AnswerOf für den JSON-Text einer asynchronen Antwort.</summary>
-    class function AnswerOfText(const AText: string; out AResult: TAtlasSbomAnswer): Boolean; static;
+    /// <inheritdoc/>
+    function AnswerOfText(const AText: string; out AResult: TAtlasSbomAnswer): Boolean;
     /// <summary>Art im JSON des Servers; False bei unbekanntem Namen.</summary>
     class function TryKind(const AName: string; out AKind: TAtlasReleaseSbomKind): Boolean; static;
-    /// <summary>Fragt ohne Schreiben über ASession; False ohne Sitzung, bei Zeitlimit, Fehler oder unlesbarer
-    /// Antwort.</summary>
-    class function Check(const ASession: TLspSession; const ATarget: TAtlasSbomTarget;
-      out AResult: TAtlasSbomAnswer): Boolean; static;
-    /// <summary>Befunde für den Release-Wächter: die des Servers; ohne brauchbare Antwort der Hinweis NotChecked,
-    /// damit eine ausgefallene Prüfung nicht wie eine saubere Stückliste aussieht.</summary>
-    class function Problems(const ASession: TLspSession;
-      const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>; static;
+    /// <summary>Fragt ohne Schreiben über die laufende Sitzung; False ohne Sitzung, bei Zeitlimit, Fehler oder
+    /// unlesbarer Antwort.</summary>
+    function Check(const ATarget: TAtlasSbomTarget; out AResult: TAtlasSbomAnswer): Boolean;
+    /// <inheritdoc/>
+    function Problems(const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>;
   end;
 
 implementation
@@ -73,7 +57,13 @@ const
   cKinds: array[TAtlasReleaseSbomKind] of string = ('versionMissing', 'licenseMissing', 'licenseDenied',
     'licenseReview', 'vulnerability', 'vulnerabilitiesUnchecked', '');
 
-class function TAtlasIdeSbom.ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string;
+constructor TAtlasSbomServer.Create(const ASession: TFunc<TLspSession>);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
+function TAtlasSbomServer.ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string;
 var
   mArguments: TJSONArray;
   mObject: TJSONObject;
@@ -93,7 +83,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSbom.TryKind(const AName: string; out AKind: TAtlasReleaseSbomKind): Boolean;
+class function TAtlasSbomServer.TryKind(const AName: string; out AKind: TAtlasReleaseSbomKind): Boolean;
 var
   mKind: TAtlasReleaseSbomKind;
 begin
@@ -117,7 +107,7 @@ end;
 function ProblemOf(const AItem: TJSONObject; out AProblem: TAtlasReleaseSbomProblem): Boolean;
 begin
   AProblem := Default(TAtlasReleaseSbomProblem);
-  Result := TAtlasIdeSbom.TryKind(TJsonRead.Text(AItem, 'kind'), AProblem.Kind);
+  Result := TAtlasSbomServer.TryKind(TJsonRead.Text(AItem, 'kind'), AProblem.Kind);
   if Result then
   begin
     AProblem.Component := TJsonRead.Text(AItem, 'component');
@@ -129,7 +119,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSbom.AnswerOf(const AAnswer: TJSONValue; out AResult: TAtlasSbomAnswer): Boolean;
+class function TAtlasSbomServer.AnswerOf(const AAnswer: TJSONValue; out AResult: TAtlasSbomAnswer): Boolean;
 var
   mObject, mItem: TJSONObject;
   mProblem: TAtlasReleaseSbomProblem;
@@ -154,7 +144,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSbom.AnswerOfText(const AText: string; out AResult: TAtlasSbomAnswer): Boolean;
+function TAtlasSbomServer.AnswerOfText(const AText: string; out AResult: TAtlasSbomAnswer): Boolean;
 var
   mValue: TJSONValue;
 begin
@@ -167,22 +157,23 @@ begin
   end;
 end;
 
-class function TAtlasIdeSbom.Check(const ASession: TLspSession; const ATarget: TAtlasSbomTarget;
-  out AResult: TAtlasSbomAnswer): Boolean;
+function TAtlasSbomServer.Check(const ATarget: TAtlasSbomTarget; out AResult: TAtlasSbomAnswer): Boolean;
 var
+  mSession: TLspSession;
   mArguments: TJSONArray;
   mAnswer: TJSONValue;
 begin
   AResult := Default(TAtlasSbomAnswer);
   Result := False;
-  if ASession = nil then
+  mSession := FSession();
+  if mSession = nil then
   begin
     Exit;
   end;
   mArguments := TJsonRead.ParseArray(ArgumentsJson(ATarget, False));
   // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer und ist nil, wenn das Zeitlimit abläuft oder
   // der Server weg ist (#493).
-  mAnswer := ASession.ExecuteCommand(cCommand, mArguments, cCheckTimeoutMs);
+  mAnswer := mSession.ExecuteCommand(cCommand, mArguments, cCheckTimeoutMs);
   try
     Result := AnswerOf(mAnswer, AResult);
   finally
@@ -190,12 +181,11 @@ begin
   end;
 end;
 
-class function TAtlasIdeSbom.Problems(const ASession: TLspSession;
-  const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>;
+function TAtlasSbomServer.Problems(const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>;
 var
   mAnswer: TAtlasSbomAnswer;
 begin
-  if Check(ASession, ATarget, mAnswer) then
+  if Check(ATarget, mAnswer) then
   begin
     Result := mAnswer.Problems;
   end

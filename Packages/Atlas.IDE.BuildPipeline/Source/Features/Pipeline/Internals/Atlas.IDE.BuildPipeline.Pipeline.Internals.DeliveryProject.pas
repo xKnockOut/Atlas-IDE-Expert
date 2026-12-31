@@ -10,15 +10,13 @@
 ///   Enabled="false" trägt. Groß-/Kleinschreibung egal.
 /// - Ohne Abschnitt &lt;Deployment&gt; weiß die Prüfung nichts (False), mit leerer Bereitstellung ist sie leer (True).
 /// </remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject;
+unit Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject;
 
 interface
 
-uses
-  System.SysUtils;
-
 type
-  TAtlasIdeDeliveryProject = class
+  /// <summary>Liest die bereitgestellten Dateien aus dem Text einer .dproj.</summary>
+  TAtlasDeliveryProject = class
   public
     /// <summary>Lokale Namen (wie in der .dproj, auch mit Pfad und $(BDS)) der Dateien, die ADprojText für
     /// AConfiguration und APlatform bereitstellt; False ohne Abschnitt Deployment.</summary>
@@ -29,6 +27,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Text.Xml;
 
 type
@@ -100,7 +99,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDeliveryProject.Deployed(const ADprojText, AConfiguration, APlatform: string;
+class function TAtlasDeliveryProject.Deployed(const ADprojText, AConfiguration, APlatform: string;
   out AFiles: TArray<string>): Boolean;
 var
   mXml: TXmlCursor;

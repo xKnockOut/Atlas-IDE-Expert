@@ -1,10 +1,11 @@
 ﻿/// <summary>Prüfung vor dem Kompilieren in der IDE: setzt den Teilnehmer an den Compile-Ereignissen zusammen.</summary>
 /// <remarks>
 /// Prüfung vor dem Kompilieren (#529) des Moduls Build-Pipeline: setzt den Teilnehmer aus den Adaptern des Features
-/// (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Gate) und dem Hosting (….Pipeline.Hosting.Gate, .CoChangeServer)
-/// zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte der IDE, Einstellungen. Fehlende
-/// Begleitänderungen (#3921) fragt dieselbe Prüfung über denselben Server mit der Restzeit ihres Zeitlimits ab. An- und
-/// abgemeldet wird der Teilnehmer in Atlas.IDE.BuildPipeline.Shell.Checks. Nur im Hauptthread.</remarks>
+/// (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Gate), dem Hosting (….Pipeline.Hosting.Gate) und der Abfrage der
+/// Begleitänderungen (….Pipeline.Providers.CoChangeServer) zusammen und reicht hinein, was nur Base kennt: laufende
+/// Sitzung, Projekte der IDE, Einstellungen. Fehlende Begleitänderungen (#3921) fragt dieselbe Prüfung über denselben
+/// Server mit der Restzeit ihres Zeitlimits ab. An- und abgemeldet wird der Teilnehmer in
+/// Atlas.IDE.BuildPipeline.Shell.Checks. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Gate;
 
 interface
@@ -36,7 +37,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
@@ -136,11 +137,14 @@ end;
 
 /// <summary>Fragt die laufende Sitzung nach fehlenden Begleitänderungen (#3921).</summary>
 function CoChangeQuery: TAtlasGateCoChangeFunc;
+var
+  mServer: IAtlasCoChangeServer;
 begin
+  mServer := TAtlasCoChangeServer.Create(TAtlasIdeHost.RunningSession);
   Result :=
     function(const AProject: TAtlasCompileProject; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean
     begin
-      Result := TAtlasIdeCoChangeServer.Query(TAtlasIdeHost.RunningSession, AProject.FileName, ATimeoutMs, AAnswer);
+      Result := mServer.Query(AProject.FileName, ATimeoutMs, AAnswer);
     end;
 end;
 

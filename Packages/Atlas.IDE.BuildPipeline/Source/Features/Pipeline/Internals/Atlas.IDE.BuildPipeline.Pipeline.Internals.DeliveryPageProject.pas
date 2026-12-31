@@ -5,12 +5,13 @@
 /// - Symbol: das erste nicht leere Element Icon_MainIcon ohne $(BDS) (das mitgelieferte Symbol der IDE ist vollständig
 ///   und wird nicht geprüft).
 /// - Ressourcen: die Dateien der Elemente RcCompile (Attribut Include).</remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject;
+unit Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryPageProject;
 
 interface
 
 type
-  TAtlasIdeDeliveryPageProject = class
+  /// <summary>Liest Symbol und Ressourcenskripte aus dem Text einer .dproj.</summary>
+  TAtlasDeliveryPageProject = class
   public
     /// <summary>Wert von Icon_MainIcon (wie in der .dproj, Pfad relativ zum Projekt); '' ohne eigenes Symbol.
     /// </summary>
@@ -32,7 +33,7 @@ const
   cInclude = 'Include="';
   cIdeFolder = '$(BDS)';
 
-class function TAtlasIdeDeliveryPageProject.IconFile(const ADprojText: string): string;
+class function TAtlasDeliveryPageProject.IconFile(const ADprojText: string): string;
 var
   mFrom, mStart, mEnd: Integer;
   mValue: string;
@@ -60,7 +61,7 @@ begin
   until False;
 end;
 
-class function TAtlasIdeDeliveryPageProject.ResourceScripts(const ADprojText: string): TArray<string>;
+class function TAtlasDeliveryPageProject.ResourceScripts(const ADprojText: string): TArray<string>;
 var
   mFrom, mStart, mEnd: Integer;
   mValue: string;

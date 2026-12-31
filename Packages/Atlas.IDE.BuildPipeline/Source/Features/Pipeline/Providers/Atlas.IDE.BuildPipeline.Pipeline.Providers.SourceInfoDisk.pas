@@ -3,31 +3,32 @@
 /// Platte für die Include-Datei mit dem Quelltextstand (#2628, #532): liest und schreibt sie (UTF-8 mit BOM, wie die
 /// übrigen Quelltexte). Die Projektoptionen reicht die Shell herein (Atlas.IDE.BuildPipeline.Shell.SourceInfo).
 /// </remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo;
+unit Atlas.IDE.BuildPipeline.Pipeline.Providers.SourceInfoDisk;
 
 interface
 
 uses
-  System.SysUtils;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo;
 
 type
-  TAtlasIdeSourceInfo = class
+  /// <summary>Setzt IAtlasSourceInfoDisk mit den Dateiroutinen des Plugins um.</summary>
+  TAtlasSourceInfoDisk = class(TInterfacedObject, IAtlasSourceInfoDisk)
   public
-    /// <summary>Inhalt von AFileName; '' ohne Datei oder nicht lesbar.</summary>
-    class function ReadFile(const AFileName: string): string; static;
-    /// <summary>AText in AFileName schreiben (Ordner wird angelegt); Fehler gehen als Ausnahme weiter.</summary>
-    class procedure WriteFile(const AFileName, AText: string); static;
+    /// <inheritdoc/>
+    function ReadFile(const AFileName: string): string;
+    /// <inheritdoc/>
+    procedure WriteFile(const AFileName, AText: string);
   end;
 
 implementation
 
 uses
-  System.Classes,
+  System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile;
 
-class function TAtlasIdeSourceInfo.ReadFile(const AFileName: string): string;
+function TAtlasSourceInfoDisk.ReadFile(const AFileName: string): string;
 begin
   Result := '';
   if not TFile.Exists(AFileName) then
@@ -45,13 +46,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSourceInfo.WriteFile(const AFileName, AText: string);
+procedure TAtlasSourceInfoDisk.WriteFile(const AFileName, AText: string);
 begin
   ForceDirectories(ExtractFilePath(AFileName));
   // Atomar über den gemeinsamen Weg des Plugins (#111), UTF-8 mit BOM; TEncoding.UTF8 gehört der RTL (früher
   // Leck je Schreiben, #116).
   TAtlasTextFile.Replace(AFileName, TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(AText));
-
 end;
 
 end.

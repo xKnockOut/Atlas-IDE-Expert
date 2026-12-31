@@ -2,9 +2,10 @@
 /// zusammen.</summary>
 /// <remarks>
 /// Prüfung von SDK und Bereitstellung (#2659) des Moduls Build-Pipeline: setzt die beiden Teilnehmer an den
-/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery) und dem Hosting
-/// (….Hosting. Delivery, .DeliveryServer, .Steps) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung,
-/// Projekte und Projektoptionen der IDE, Einstellungen, die geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
+/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery), den Providers
+/// (….Pipeline.Providers.Delivery, ….DeliveryServer) und dem Hosting (….Pipeline.Hosting.Delivery, ….Steps) zusammen
+/// und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte und Projektoptionen der IDE, Einstellungen, die
+/// geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
 /// - SDK-Schritt (buildPipeline.sdkCheck): Stufe wie die Prüfung vor dem Compile (build.gate, nach Branch #2634).
 /// - Bereitstellungsschritt (buildPipeline.deploymentCheck): eigene Stufe; die Bibliotheken liest der Server aus den
 ///   Quelltexten des Projekts (nur bei laufender Sitzung, Atlas startet ihn dafür nicht). Nur im Hauptthread.</remarks>
@@ -48,7 +49,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
@@ -100,6 +101,7 @@ function ServerFiles(const AIdeProject: IOTAProject; const AProject: TAtlasCompi
   const AIsPascal: TFunc<string, Boolean>; out AFiles: TAtlasDeliveryFiles): Boolean;
 var
   mDefines: TArray<string>;
+  mServer: IAtlasDeliveryServer;
 begin
   AFiles := nil;
   Result := False;
@@ -110,8 +112,9 @@ begin
   end;
   mDefines := TAtlasProjectContext.List(TAtlasIdeProjectContext.ConfigurationValue(AIdeProject,
     AProject.Configuration, AProject.Platform, 'DCC_Define'));
-  Result := TAtlasIdeDeliveryServer.Query(TAtlasIdeHost.RunningSession, AProject.FileName, AProject.Platform,
-    TAtlasIdeBuildGate.SourceFiles(AIdeProject, AIsPascal), mDefines, AFiles);
+  mServer := TAtlasDeliveryServer.Create(TAtlasIdeHost.RunningSession);
+  Result := mServer.Query(AProject.FileName, AProject.Platform, TAtlasIdeBuildGate.SourceFiles(AIdeProject, AIsPascal),
+    mDefines, AFiles);
 end;
 
 /// <summary>Dateien und Bereitstellung bzw. Ordner neben der EXE für den Bereitstellungsschritt; False, wenn die
@@ -132,8 +135,8 @@ begin
   end
   else
   begin
-    AInput.HasDeployment := TAtlasIdeDelivery.ReadDeployed(AProject.FileName, AProject.Configuration,
-      AProject.Platform, AInput.Deployed);
+    AInput.HasDeployment := AChecks.ReadDeployed(AProject.FileName, AProject.Configuration, AProject.Platform,
+      AInput.Deployed);
     Result := AInput.HasDeployment;
   end;
 end;

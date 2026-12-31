@@ -7,29 +7,32 @@
 ///   warum nichts geprüft wurde} oder {"error": …}. Verglichen werden die nicht eingecheckten Änderungen der
 ///   Arbeitskopie, zu der das Projekt gehört.
 /// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).</remarks>
-unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer;
+unit Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer;
 
 interface
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate;
 
 type
   /// <summary>Frage an den Server und seine Antwort als Befunde der Prüfung vor dem Kompilieren.</summary>
-  TAtlasIdeCoChangeServer = class
+  TAtlasCoChangeServer = class(TInterfacedObject, IAtlasCoChangeServer)
   public const
     cCommand = 'atlas.server.coChange';
+  private
+    FSession: TFunc<TLspSession>;
   public
+    /// <summary>ASession liefert die laufende Sitzung oder nil; gefragt wird sie bei jeder Abfrage neu.</summary>
+    constructor Create(const ASession: TFunc<TLspSession>);
     /// <summary>Liest die Antwort: True mit AAnswer, False bei "error", unlesbarer und ohne Antwort (nil: Zeitlimit
     /// oder Server weg, die Sitzung fängt den Fehler). Dann sind Begleitänderungen nicht geprüft, und der Compile läuft
     /// (#493).</summary>
     class function ReadAnswer(const AJson: TJSONValue; out AAnswer: TAtlasGateCoChangeAnswer): Boolean; static;
-    /// <summary>Fragt den Server über ASession nach dem Projekt AProjectFile, höchstens ATimeoutMs lang; False ohne
-    /// Sitzung, bei Zeitlimit, Fehler oder unlesbarer Antwort.</summary>
-    class function Query(const ASession: TLspSession; const AProjectFile: string; ATimeoutMs: Integer;
-      out AAnswer: TAtlasGateCoChangeAnswer): Boolean; static;
+    /// <inheritdoc/>
+    function Query(const AProjectFile: string; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
   end;
 
 implementation
@@ -39,7 +42,13 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.Lsp.Contract;
 
-class function TAtlasIdeCoChangeServer.ReadAnswer(const AJson: TJSONValue;
+constructor TAtlasCoChangeServer.Create(const ASession: TFunc<TLspSession>);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
+class function TAtlasCoChangeServer.ReadAnswer(const AJson: TJSONValue;
   out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
 var
   mObject, mFile: TJSONObject;
@@ -65,16 +74,18 @@ begin
   end;
 end;
 
-class function TAtlasIdeCoChangeServer.Query(const ASession: TLspSession; const AProjectFile: string;
-  ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
+function TAtlasCoChangeServer.Query(const AProjectFile: string; ATimeoutMs: Integer;
+  out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
 var
+  mSession: TLspSession;
   mArguments: TJSONArray;
   mProject: TJSONObject;
   mJson: TJSONValue;
 begin
   AAnswer := Default(TAtlasGateCoChangeAnswer);
   Result := False;
-  if ASession = nil then
+  mSession := FSession();
+  if mSession = nil then
   begin
     Exit;
   end;
@@ -83,7 +94,7 @@ begin
   mArguments := TJSONArray.Create;
   mArguments.Add(mProject);
   // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer.
-  mJson := ASession.ExecuteCommand(cCommand, mArguments, Cardinal(ATimeoutMs));
+  mJson := mSession.ExecuteCommand(cCommand, mArguments, Cardinal(ATimeoutMs));
   try
     Result := ReadAnswer(mJson, AAnswer);
   finally

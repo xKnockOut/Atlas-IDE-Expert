@@ -1,8 +1,8 @@
 ﻿/// <summary>Verträge der Include-Datei mit dem Quelltextstand (#2628, #532): Werte, Einstellungen und Zugriffe.
 /// </summary>
-/// <remarks>Die Shell liefert Einstellungen, Stand und Projektoptionen, das Hosting die Platte; der Teilnehmer an den
-/// Compile-Ereignissen (Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo) schreibt damit die Datei vor dem Bauen.
-/// </remarks>
+/// <remarks>Die Shell liefert Einstellungen, Stand und Projektoptionen,
+/// Atlas.IDE.BuildPipeline.Pipeline.Providers.SourceInfoDisk die Platte; der Teilnehmer an den Compile-Ereignissen
+/// (Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo) schreibt damit die Datei vor dem Bauen.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo;
 
 interface
@@ -54,6 +54,15 @@ type
     /// <summary>Option (VerInfo_Keys, VerInfo_Build) der aktiven Konfiguration; '' ohne.</summary>
     ReadOption: TAtlasSourceInfoReadOptionFunc;
     WriteOption: TAtlasSourceInfoWriteOptionProc;
+  end;
+
+  /// <summary>Include-Datei auf der Platte.</summary>
+  IAtlasSourceInfoDisk = interface
+    ['{EE3F50D9-0783-40B9-9AB0-ED06AFBADD10}']
+    /// <summary>Inhalt von AFileName; '' ohne Datei oder nicht lesbar.</summary>
+    function ReadFile(const AFileName: string): string;
+    /// <summary>AText in AFileName schreiben (Ordner wird angelegt); Fehler gehen als Ausnahme weiter.</summary>
+    procedure WriteFile(const AFileName, AText: string);
   end;
 
   /// <summary>Datei und Text der Include-Datei für den Befehl „BuildInfo.inc anlegen“.</summary>

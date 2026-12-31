@@ -3,10 +3,10 @@
 /// <remarks>
 /// Angaben zum Quelltextstand als Include-Datei (#2628, #532), ohne VCL und Open Tools API: Vor dem Bauen schreibt die
 /// Build-Pipeline eine Datei mit Konstanten (Commit, Branch, geänderte Dateien, Datum, Konfiguration, Plattform), die
-/// das Programm mit {$I Projekt.BuildInfo.inc} einbindet, etwa für „Über“-Dialog und Absturzbericht. Wie die Werte zum
-/// Stand kommen und wo die Datei liegt, reicht die IDE-Schicht herein (Hosting:
-/// Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo); hier liegen Text, Entscheidung und Ablauf, testbar mit
-/// gefälschter Platte.
+/// das Programm mit {$I Projekt.BuildInfo.inc} einbindet, etwa für „Über“-Dialog und Absturzbericht. Hier liegen
+/// Text und Entscheidung; den Ablauf (schreiben, Schlüssel setzen und zurücksetzen, Build-Nummer) hat der Teilnehmer
+/// Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo, die Platte Atlas.IDE.BuildPipeline.Pipeline.Providers.
+/// SourceInfoDisk.
 /// - Schalter build.sourceInfo (aus), Datei build.sourceInfo.file (Vorgabe &lt;Projekt&gt;.BuildInfo.inc neben der
 ///   .dproj).
 /// - Make schreibt nur bei geändertem Stand (die Datei ändert sich sonst nicht, der Compiler übersetzt nicht unnötig

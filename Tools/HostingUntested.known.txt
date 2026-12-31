@@ -109,7 +109,6 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner
-Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline
