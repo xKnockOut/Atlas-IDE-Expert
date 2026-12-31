@@ -2700,6 +2700,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Internals.Plan.Tests
 Atlas.IDE.Build.Tasks.Internals.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Internals.Steps.Tests
+Atlas.IDE.Build.Tasks.Internals.Watch.Tests
 Atlas.IDE.Build.Tasks.Internals.Definitions.Tests
 Atlas.IDE.Build.Tasks.Internals.Masks.Tests
 Atlas.IDE.Build.Tasks.Internals.SaveTrigger.Tests

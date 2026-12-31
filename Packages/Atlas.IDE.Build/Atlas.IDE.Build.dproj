@@ -124,6 +124,7 @@
         <DCCReference Include="Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.PreBuild.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Steps.pas"/>
+        <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Watch.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Reports.pas"/>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Runs.pas"/>

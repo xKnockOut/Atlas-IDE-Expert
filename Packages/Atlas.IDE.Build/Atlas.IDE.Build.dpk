@@ -130,6 +130,7 @@ contains
   Atlas.IDE.Build.Tasks.Internals.Reports in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Reports.pas',
   Atlas.IDE.Build.Tasks.Internals.PreBuild in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.PreBuild.pas',
   Atlas.IDE.Build.Tasks.Internals.Steps in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Steps.pas',
+  Atlas.IDE.Build.Tasks.Internals.Watch in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Watch.pas',
   Atlas.IDE.Build.Tasks.Internals.RunFlow in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.RunFlow.pas',
   Atlas.IDE.Build.Tasks.Internals.Plan in 'Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Plan.pas',
   Atlas.IDE.Build.Tasks.Hosting.OutputGroup in 'Source\Features\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.pas',
