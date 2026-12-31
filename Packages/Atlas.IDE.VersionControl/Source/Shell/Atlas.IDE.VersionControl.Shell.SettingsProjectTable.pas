@@ -1,8 +1,8 @@
 ﻿/// <summary>Zeilen der Tabelle „Projekte“ (vcs.projects) der Seite Versionsverwaltung, wie andere Teile sie
 /// brauchen.</summary>
 /// <remarks>
-/// Die Knöpfe zum Hinzufügen (Shell.SettingsProjectAdd) und die Tabelle „Server“ (Shell.SettingsServers) lesen und ändern
-/// die Zeilen darüber; die Tabelle selbst steht in Shell.SettingsProjects und kennt beide Teile.</remarks>
+/// Die Knöpfe zum Hinzufügen (Shell.SettingsProjectAdd) und die Tabelle „Server“ (Shell.SettingsServers) lesen und
+/// ändern die Zeilen darüber; die Tabelle selbst steht in Shell.SettingsProjects und kennt beide Teile.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
 
 interface

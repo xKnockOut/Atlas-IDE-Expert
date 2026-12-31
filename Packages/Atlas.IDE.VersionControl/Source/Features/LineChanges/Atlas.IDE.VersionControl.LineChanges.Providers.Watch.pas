@@ -14,7 +14,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Diff,
   Atlas.Plugin.Editor.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Compared,
@@ -123,10 +122,9 @@ implementation
 
 uses
   System.Classes,
-  Atlas.Text.Lines,
+  Atlas.Text.Diff,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.VersionControl.LineChanges.Internals.Compared;
 
