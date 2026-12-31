@@ -66,6 +66,9 @@ type
     cActivityCategories = 'CommentsCategory,CustomFieldCategory';
     /// <summary>Höchstens so viele geänderte Issues je Abfrage bekommen ihre Einzelheiten.</summary>
     cMaxChangedIssues = 20;
+    /// <summary>Höchstens so viele geänderte Issues liest eine Abfrage; was über cMaxChangedIssues geht, meldet sich
+    /// ohne Einzelheiten (#4534).</summary>
+    cMaxListedIssues = 200;
     /// <summary>$type eines Feldes unter einer Zustandsmaschine (#1569).</summary>
     cStateMachineType = 'StateMachineIssueCustomField';
     /// <summary>Felder der Regeln des Zustandsfeldes eines Issues (#2122).</summary>
@@ -759,7 +762,7 @@ begin
   end;
   Result := ATarget.Url + '/api/issues?query=' +
     TTextUris.PercentEncode(ChangedIssuesQuery(ASince, AScope, ALanguage, AMe)) + '&fields=' +
-    TTextUris.PercentEncode(cChangeIssueFields) + '&$top=' + IntToStr(cMaxChangedIssues * 2);
+    TTextUris.PercentEncode(cChangeIssueFields) + '&$top=' + IntToStr(cMaxListedIssues);
 end;
 
 class function TAtlasYouTrackApi.QueryLanguages(const AKnown: string): TArray<string>;

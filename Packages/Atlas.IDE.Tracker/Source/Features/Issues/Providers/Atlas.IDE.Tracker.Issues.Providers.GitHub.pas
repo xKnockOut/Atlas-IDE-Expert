@@ -1364,9 +1364,9 @@ begin
   end;
 end;
 
-/// <summary>Änderungen der Issues im Umfang, höchstens MaxChangedIssues; hebt APoll.Latest auf den jüngsten
-/// Stand (auch ein Kommentar, den GitHub später stempelt als die Benachrichtigung, kommt nicht noch einmal).
-/// </summary>
+/// <summary>Änderungen der Issues im Umfang, mit Einzelheiten höchstens cMaxChangedIssues; die übrigen melden sich
+/// ohne (#4534), denn APoll.Latest steigt auf den jüngsten Stand aller (auch ein Kommentar, den GitHub später stempelt
+/// als die Benachrichtigung, kommt nicht noch einmal).</summary>
 function CollectChanges(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const ABase: string;
   const AThreads: TArray<TAtlasGitHubThread>; var APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
 var
@@ -1382,10 +1382,18 @@ begin
     begin
       APoll.Latest := mThread.Updated;
     end;
-    if TAtlasGitHubParse.InScope(mThread.Reason, APoll.Scope) and (mCount < TAtlasGitHubTracker.cMaxChangedIssues) then
+    if not TAtlasGitHubParse.InScope(mThread.Reason, APoll.Scope) then
     begin
-      Inc(mCount);
+      Continue;
+    end;
+    Inc(mCount);
+    if mCount <= TAtlasGitHubTracker.cMaxChangedIssues then
+    begin
       Result := Result + ThreadChanges(ACall, AWatch, ABase, mThread, APoll);
+    end
+    else
+    begin
+      Result := Result + [TAtlasGitHubParse.ChangeOf(mThread, TAtlasTrackerChangeKind.Other, '', mThread.Updated)];
     end;
   end;
   for mChange in Result do
