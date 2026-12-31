@@ -2,7 +2,7 @@
 /// Projektverwaltung.</summary>
 /// <remarks>
 /// Andockbares Fenster „Atlas Components“ (#3618): verankerbar wie die Hotspots (#1354) über
-/// INTAServices.CreateDockableForm, Inhalt TAtlasComponentsFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame
+/// INTAServices.CreateDockableForm, Inhalt TAtlasComponentsFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. AOnFrame
 /// meldet einen neuen Frame, damit TAtlasIdeComponents ihn verdrahtet und füllt. Vorgabeplatz ist rechts: Beim
 /// ersten Zeigen einer Sitzung dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
 /// TAtlasIdeDockWindow.PresentBesideProjectManager); danach stellt die IDE die Lage aus ihrem Desktop wieder her.
@@ -19,9 +19,6 @@ uses
 
 type
   TAtlasIdeComponentsWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeComponents.</summary>
-    OnFrame: TProc<TAtlasComponentsFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasComponentsFrame; static;
@@ -34,9 +31,10 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an, wenn es einen gibt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
+    /// (#879).
+    /// AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasComponentsFrame>); static;
+    /// <summary>Vergisst AOnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
@@ -80,6 +78,8 @@ var
   Host: TAtlasIdeDockWindow;
   // Schon in dieser Sitzung neben der Projektverwaltung angedockt?
   GPlaced: Boolean;
+  // Bekommt jeden neuen Frame; nil vor Prepare und nach Release.
+  GOnFrame: TProc<TAtlasComponentsFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -118,9 +118,9 @@ begin
   mFrame := TAtlasComponentsFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeComponentsWindow.OnFrame) then
+  if Assigned(GOnFrame) then
   begin
-    TAtlasIdeComponentsWindow.OnFrame(mFrame);
+    GOnFrame(mFrame);
   end;
 end;
 
@@ -222,14 +222,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeComponentsWindow.Prepare;
+class procedure TAtlasIdeComponentsWindow.Prepare(const AOnFrame: TProc<TAtlasComponentsFrame>);
 begin
+  GOnFrame := AOnFrame;
   EnsureHost;
 end;
 
 class procedure TAtlasIdeComponentsWindow.Release;
 begin
-  OnFrame := nil;
+  GOnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;

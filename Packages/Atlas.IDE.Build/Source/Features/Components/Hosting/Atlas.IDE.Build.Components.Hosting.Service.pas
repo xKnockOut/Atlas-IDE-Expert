@@ -137,13 +137,12 @@ begin
   FSavePoll.Enabled := False;
   FSavePoll.Interval := TAtlasComponentsView.cPollMs;
   FSavePoll.OnTimer := SavePollTimer;
-  TAtlasIdeComponentsWindow.Prepare;
-  TAtlasIdeComponentsWindow.OnFrame :=
+  TAtlasIdeComponentsWindow.Prepare(
     procedure(AFrame: TAtlasComponentsFrame)
     begin
       Wire(AFrame);
       Refresh;
-    end;
+    end);
 end;
 
 destructor TComponentsState.Destroy;
@@ -155,7 +154,6 @@ begin
   Inc(FRequest);
   FPoll.Free;
   FSavePoll.Free;
-  TAtlasIdeComponentsWindow.OnFrame := nil;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame <> nil then
   begin

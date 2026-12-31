@@ -3,7 +3,7 @@
 /// Andockbares Seitenfenster „Lesezeichen“ (#622): verankerbar wie das
 /// Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
 /// TAtlasBookmarksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-/// OnFrame meldet einen neuen Frame, damit TAtlasMarksIde ihn verdrahtet
+/// AOnFrame meldet einen neuen Frame, damit TAtlasMarksIde ihn verdrahtet
 /// und füllt.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Hosting.Window;
 
@@ -18,9 +18,6 @@ uses
 
 type
   TAtlasIdeBookmarksWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasMarksIde.</summary>
-    OnFrame: TProc<TAtlasBookmarksFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasBookmarksFrame; static;
@@ -35,9 +32,10 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
+    /// (#879).
+    /// AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasBookmarksFrame>); static;
+    /// <summary>Löst AOnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
@@ -78,6 +76,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Bekommt jeden neuen Frame; nil vor Prepare und nach Release.
+  GOnFrame: TProc<TAtlasBookmarksFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -116,9 +116,9 @@ begin
   mFrame := TAtlasBookmarksFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeBookmarksWindow.OnFrame) then
+  if Assigned(GOnFrame) then
   begin
-    TAtlasIdeBookmarksWindow.OnFrame(mFrame);
+    GOnFrame(mFrame);
   end;
 end;
 
@@ -221,14 +221,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeBookmarksWindow.Prepare;
+class procedure TAtlasIdeBookmarksWindow.Prepare(const AOnFrame: TProc<TAtlasBookmarksFrame>);
 begin
+  GOnFrame := AOnFrame;
   EnsureHost;
 end;
 
 class procedure TAtlasIdeBookmarksWindow.Release;
 begin
-  OnFrame := nil;
+  GOnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;
