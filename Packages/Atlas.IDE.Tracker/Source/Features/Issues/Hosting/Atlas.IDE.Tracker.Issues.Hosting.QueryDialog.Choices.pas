@@ -22,6 +22,10 @@ type
     /// <summary>AProvider in die Liste; bei verschiedenen Sprachen desselben Anbieters gelten alle Vorlagen.</summary>
     class procedure AddProvider(var AProviders, ALanguages: TArray<string>; const AProvider, ALanguage: string);
       static;
+    /// <summary>Zeile zu AResult mit Treffern: Zahl, Dauer und erste Kennungen, bei More „mehr als“.</summary>
+    class function FoundLine(const AResult: TAtlasTrackerQueryTestResult): string; static;
+    /// <summary>Zeile zur Ursache von AResult.</summary>
+    class function OutcomeLine(const AResult: TAtlasTrackerQueryTestResult): string; static;
   public
     /// <summary>Text zum Ergebnis: Ursache, Tipp, gesendete Abfrage.</summary>
     class function ResultText(const AResult: TAtlasTrackerQueryTestResult; const AConnectionName: string): string;
@@ -68,43 +72,51 @@ begin
   ALanguages := ALanguages + [ALanguage];
 end;
 
+class function TAtlasQueryDialogChoices.FoundLine(const AResult: TAtlasTrackerQueryTestResult): string;
+var
+  mText: TAtlasQueryDialogTextId;
+begin
+  mText := TAtlasQueryDialogTextId.Found;
+  if AResult.More then
+  begin
+    mText := TAtlasQueryDialogTextId.FoundMore;
+  end;
+  Result := TAtlasQueryDialogStrings.Fmt(mText, [AResult.Count, AResult.ElapsedMs, string.Join(', ', AResult.Keys)]);
+end;
+
+class function TAtlasQueryDialogChoices.OutcomeLine(const AResult: TAtlasTrackerQueryTestResult): string;
+begin
+  case AResult.Outcome of
+    TAtlasTrackerQueryOutcome.Found:
+      Result := FoundLine(AResult);
+    TAtlasTrackerQueryOutcome.Empty:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Empty, [AResult.ElapsedMs]);
+    TAtlasTrackerQueryOutcome.NoToken:
+      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NoToken);
+    TAtlasTrackerQueryOutcome.NotConfigured:
+      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NotConfigured);
+    TAtlasTrackerQueryOutcome.Rejected:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Rejected, [AResult.HttpStatus]);
+    TAtlasTrackerQueryOutcome.ProjectUnknown:
+      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.ProjectUnknown);
+    TAtlasTrackerQueryOutcome.QueryRejected:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.QueryRejected, [AResult.HttpStatus,
+        AResult.TrackerMessage]);
+    TAtlasTrackerQueryOutcome.Unreadable:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Unreadable, [AResult.HttpStatus]);
+    TAtlasTrackerQueryOutcome.ServerError:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.ServerError, [AResult.HttpStatus]);
+  else
+    Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.Unreachable);
+  end;
+end;
+
 class function TAtlasQueryDialogChoices.ResultText(const AResult: TAtlasTrackerQueryTestResult;
   const AConnectionName: string): string;
 var
   mLines: TArray<string>;
 begin
-  case AResult.Outcome of
-    TAtlasTrackerQueryOutcome.Found:
-      if AResult.More then
-      begin
-        mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.FoundMore, [AResult.Count, AResult.ElapsedMs,
-          string.Join(', ', AResult.Keys)])];
-      end
-      else
-      begin
-        mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Found, [AResult.Count, AResult.ElapsedMs,
-          string.Join(', ', AResult.Keys)])];
-      end;
-    TAtlasTrackerQueryOutcome.Empty:
-      mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Empty, [AResult.ElapsedMs])];
-    TAtlasTrackerQueryOutcome.NoToken:
-      mLines := [TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NoToken)];
-    TAtlasTrackerQueryOutcome.NotConfigured:
-      mLines := [TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NotConfigured)];
-    TAtlasTrackerQueryOutcome.Rejected:
-      mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Rejected, [AResult.HttpStatus])];
-    TAtlasTrackerQueryOutcome.ProjectUnknown:
-      mLines := [TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.ProjectUnknown)];
-    TAtlasTrackerQueryOutcome.QueryRejected:
-      mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.QueryRejected, [AResult.HttpStatus,
-        AResult.TrackerMessage])];
-    TAtlasTrackerQueryOutcome.Unreadable:
-      mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Unreadable, [AResult.HttpStatus])];
-    TAtlasTrackerQueryOutcome.ServerError:
-      mLines := [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.ServerError, [AResult.HttpStatus])];
-  else
-    mLines := [TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.Unreachable)];
-  end;
+  mLines := [OutcomeLine(AResult)];
   if AResult.SuggestedQuery <> '' then
   begin
     mLines := mLines + [TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.TipGerman, [AResult.SuggestedQuery])];
