@@ -8,10 +8,11 @@
 ///   schemas/atlas-plugin.schema.json (#723); Schlüssel = Name in
 ///   TAtlasPluginSettings.Load/Save. "x-drawing" kennzeichnet, was „Alles aus
 ///   für diese Sitzung“ abschaltet (Zeichnungen im Editor).
-/// - atlas.schema.json: Einstellungen mit "x-plugin" (Name der Plugin-
-///   Einstellung). Nur Projekt-Schlüssel (x-scope, #227) haben einen Wert in
+/// - atlas.schema.json: Einstellungen mit "x-quickToggle" und "x-plugin" (Name
+///   der Plugin-Einstellung); derzeit trägt dort keine "x-quickToggle". Nur
+///   Projekt-Schlüssel (x-scope, #227) haben einen Wert in
 ///   atlas.json; der Schalter zeigt dann „Projekt“, wenn atlas.json ihn setzt.
-///   Globale Schlüssel (z. B. hints.xmlDocFull) stehen nur in settings.json,
+///   Globale Schlüssel (z. B. slashCommands.enabled) stehen nur in settings.json,
 ///   dorthin schreibt die Plugin-Einstellung selbst.
 /// Ein Schalter schreibt dieselbe globale Einstellung wie die Optionsseite.
 /// Sitzungswerte (nur für diese Sitzung oder „Alles aus“) liegen in

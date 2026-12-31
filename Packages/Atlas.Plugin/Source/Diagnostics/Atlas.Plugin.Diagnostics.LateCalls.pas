@@ -60,7 +60,7 @@ implementation
 
 uses
   Atlas.Text.Locked,
-  Atlas.Plugin.Diagnostics.CodeOwner;
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner;
 
 const
   /// <summary>Anfangsgrößen der Listen: beobachtete Packages und verschiedene Methoden.</summary>

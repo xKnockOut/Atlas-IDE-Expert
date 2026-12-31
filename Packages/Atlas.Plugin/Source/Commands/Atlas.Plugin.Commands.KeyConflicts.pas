@@ -99,7 +99,7 @@ type
     cScShift = $2000;
     cScCtrl = $4000;
     cScAlt = $8000;
-    /// <summary>Virtuelle Tastencodes (VK_…), die Core ohne Winapi braucht.</summary>
+    /// <summary>Virtuelle Tastencodes (VK_…), ohne Winapi.Windows, damit die Unit auch mit FPC übersetzt.</summary>
     cVkReturn = $0D;
     cVkUp = $26;
     cVkDown = $28;

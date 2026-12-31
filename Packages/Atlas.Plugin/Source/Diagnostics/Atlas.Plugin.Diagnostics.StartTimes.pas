@@ -53,10 +53,10 @@ type
     procedure Measure(const AName: string; const AProc: TProc);
     /// <summary>Summe aller Teile: so lange hat Atlas den Start aufgehalten.</summary>
     function Total: Int64;
-    /// <summary>Die AMax längsten Teile ab MinPartMs, absteigend; bei gleicher Dauer in der Reihenfolge des
+    /// <summary>Die AMax längsten Teile ab cMinPartMs, absteigend; bei gleicher Dauer in der Reihenfolge des
     /// ersten Eintrags.</summary>
     function Slowest(AMax: Integer): TArray<TAtlasStartPart>;
-    /// <summary>"Manager 1200 ms, Forms 300 ms" (die MaxParts längsten); '' ohne.</summary>
+    /// <summary>"Manager 1200 ms, Forms 300 ms" (die cMaxParts längsten); '' ohne.</summary>
     function SlowestText: string;
     /// <summary>Länger als ALimitMs (safeMode.startupTimeoutMs, von den Einstellungen begrenzt)? Ohne Limit
     /// (0 oder kleiner) nie.</summary>

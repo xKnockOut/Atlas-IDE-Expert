@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Problems.TypingHold.Tests;
+﻿unit Atlas.Plugin.Problems.Internals.TypingHold.Tests;
 
 // Neue Hinweise und Warnungen in der getippten Routine zurückhalten (#2573), die Entscheidung ohne VCL: neu oder
 // bestehend, innerhalb oder außerhalb der Routine, Schweregrad, Ablauf der Zeit, Verlassen, Speichern, Wert 0, die
@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Problems.TypingHold;
+  Atlas.Plugin.Problems.Internals.TypingHold;
 
 type
   [TestFixture]

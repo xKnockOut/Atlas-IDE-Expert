@@ -26,7 +26,7 @@ type
     /// <summary>Die erste passende Zeile gilt, nicht die genaueste.</summary>
     [Test]
     procedure FirstMatchingLineWins;
-    /// <summary>Muster mit * wie bei issues.branchPattern; ohne * muss der Name ganz passen.</summary>
+    /// <summary>Muster mit * (beliebig viele Zeichen); ohne * muss der Name ganz passen.</summary>
     [Test]
     procedure PatternsWithStar;
     /// <summary>Ohne Treffer, ohne Branch oder ohne Zuordnung gilt build.gate.</summary>

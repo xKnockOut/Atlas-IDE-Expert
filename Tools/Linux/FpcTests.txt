@@ -462,7 +462,7 @@ Atlas.Plugin.Commands.ShortcutTips.Tests
 # Atlas.Plugin.Diagnostics
 Atlas.Plugin.Diagnostics.BackgroundJobs.Tests
 Atlas.Plugin.Diagnostics.BugReport.Tests
-Atlas.Plugin.Diagnostics.CodeOwner.Tests
+Atlas.Plugin.Diagnostics.Internals.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
@@ -533,10 +533,11 @@ Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp
 Atlas.Plugin.Lsp.AccessChains.Tests
 Atlas.Plugin.Lsp.Contract.Tests
+Atlas.Plugin.Lsp.Session.Json.Tests
 Atlas.Plugin.Lsp.ProblemJson.Tests
 Atlas.Plugin.Lsp.Crashes.Tests
 Atlas.Plugin.Lsp.DataFlow.Tests
-Atlas.Plugin.Lsp.Framing.Tests
+Atlas.Plugin.Lsp.Internals.Framing.Tests
 Atlas.Plugin.Lsp.IdeMembers.Tests
 Atlas.Plugin.Lsp.IdeTypes.Tests
 Atlas.Plugin.Lsp.Progress.Tests
@@ -562,6 +563,7 @@ Atlas.Plugin.Problems.Refresh.Tests
 Atlas.Plugin.Problems.ScopeProjects.Tests
 # Atlas.Plugin.Projects
 Atlas.Plugin.Projects.Contract.Tests
+Atlas.Plugin.Projects.OptionValues.Tests
 Atlas.Plugin.Projects.ContextJson.Tests
 Atlas.Plugin.Projects.UnitRename.Tests
 Atlas.Plugin.Projects.VersionControl.Tests
@@ -1978,7 +1980,7 @@ Atlas.IDE.Assistants.Access.Internals.LinkState.Tests
 Atlas.Plugin.Notifications.MessageSink.Tests
 Atlas.Plugin.Notifications.RenameReport.Tests
 Atlas.Plugin.Notifications.Listeners.Tests
-Atlas.Plugin.Notifications.OrderedItems.Tests
+Atlas.Plugin.Registration.OrderedItems.Tests
 Atlas.Plugin.Notifications.Entries.Tests
 Atlas.Plugin.Notifications.Kept.Tests
 Atlas.Plugin.Projects.Contract.Summary.Tests
@@ -2003,7 +2005,7 @@ Atlas.IDE.Editor.Structure.Internals.StickyPlan.Tests
 Atlas.IDE.Editor.Core.BlockFolds.Tests
 Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
-Atlas.Plugin.Problems.TypingHold.Tests
+Atlas.Plugin.Problems.Internals.TypingHold.Tests
 Atlas.Plugin.Outline.HoldRoutine.Tests
 Atlas.Plugin.Problems.Marks.Tests
 Atlas.ToolsApi.EditorLines.Internals.Follower.Tests
@@ -2259,7 +2261,7 @@ Atlas.IDE.Build.RunningProgram.Internals.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Adapters.Participant.Tests
 Atlas.Plugin.Processes.OutputLines.Tests
 Atlas.Plugin.Settings.StoreIo.BuildDebug.Tests
-Atlas.Plugin.Settings.KeyCodes.Tests
+Atlas.Plugin.Settings.Internals.KeyCodes.Tests
 Atlas.IDE.Analysis.Architecture.Internals.Model.Tests
 Atlas.IDE.Analysis.Architecture.Hosting.MapMarks.Tests
 Atlas.IDE.Analysis.Architecture.Hosting.MapState.Tests
@@ -3036,7 +3038,7 @@ Atlas.IDE.Rules.Patterns.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Providers.Runner.Tests
 Atlas.Plugin.Setup.Extensions.Tests
-Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
+Atlas.Plugin.Settings.Values.Editor.Breadcrumbs.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
 Atlas.Common.Index.Internals.ActiveProjects.Tests

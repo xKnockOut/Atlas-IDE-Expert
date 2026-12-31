@@ -19,7 +19,7 @@
 /// Alle Zeiten kommen als ANow (ms) von außen; mit problems.update save oder manual hat nichts eine Wirkung
 /// (Configure mit 0).
 /// </remarks>
-unit Atlas.Plugin.Problems.TypingHold;
+unit Atlas.Plugin.Problems.Internals.TypingHold;
 
 interface
 

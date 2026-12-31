@@ -1,8 +1,9 @@
-﻿/// <summary>Filtern und Sortieren der Vervollständigung im Plugin beim Weitertippen.</summary>
+﻿/// <summary>Güte eines Namens zum Getippten: Punktzahl, Tippfehler-Abstand und Schreibweise beim Übernehmen.</summary>
 /// <remarks>
-/// Filtern und Sortieren der Vervollständigung im Plugin (#409, #229): Beim
-/// Weitertippen fragt das Popup nicht den Server, sondern filtert die vorhandene
-/// Liste. Rangfolge: genauer Name, Anfang mit gleicher Schreibweise, Anfang,
+/// Güte eines Namens zum Getippten (#409, #229): Beim Weitertippen fragt das
+/// Popup nicht den Server, sondern filtert die vorhandene Liste; die Reihenfolge
+/// samt Gruppen bildet TAtlasRanking (Atlas.Plugin.Completion.Ranking) aus
+/// Score, Filter ordnet ohne Gruppen. Rangfolge: genauer Name, Anfang mit gleicher Schreibweise, Anfang,
 /// Wortanfänge (CamelCase, "TSL" → TStringList), Teilstring, Teilfolge. Bei
 /// gleicher Stufe gilt die Reihenfolge der Quelle (Rank), dann der Name.
 /// Ob ein Name passt (Wortanfänge, Teilfolge), entscheidet TTextFuzzy aus
@@ -27,7 +28,7 @@ type
     cScoreSubstring = 400;
     cScoreSubsequence = 200;
   public
-    /// <summary>Punktzahl von AName für APattern; NoMatch, wenn er nicht passt. Leeres Muster passt immer.</summary>
+    /// <summary>Punktzahl von AName für APattern; cNoMatch, wenn er nicht passt. Leeres Muster passt immer.</summary>
     class function Score(const APattern, AName: string): Integer; static;
     /// <summary>Indizes der passenden Einträge, beste zuerst.</summary>
     class function Filter(const AItems: TAtlasCompletionItems; const APattern: string): TArray<Integer>; static;

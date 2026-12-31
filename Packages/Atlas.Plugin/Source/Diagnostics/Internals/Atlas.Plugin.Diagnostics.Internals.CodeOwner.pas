@@ -5,10 +5,11 @@
 /// Package, ihr Klassenname die umgebende Methode („TMinimap.Tick$1$ActRec“).
 /// Beides steht ohne Map-Datei fest. Für eine Methode, die als Methodenreferenz
 /// übergeben wird, ist es die Methode, in der sie übergeben wurde.
-/// Genutzt von TAtlasMainThread (Einträge eines entladenen Moduls verwerfen) und
-/// der Hauptthread-Zeit je Modul (#3925).
+/// Genutzt von TAtlasMainThread (Einträge eines entladenen Moduls verwerfen),
+/// der Hauptthread-Zeit je Modul (TAtlasModuleTime, #3925) und TAtlasLateCalls
+/// (Aufrufe nach dem Abmelden, #3926).
 /// </remarks>
-unit Atlas.Plugin.Diagnostics.CodeOwner;
+unit Atlas.Plugin.Diagnostics.Internals.CodeOwner;
 
 interface
 

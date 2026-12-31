@@ -7,15 +7,15 @@
 ///   - Dateiliste: Dateien der Projekte (Herkunft Projekt), Ordner der
 ///     Projektdateien und Suchpfade ohne Unterordner wie beim Compiler
 ///     (Suchpfad), auf Wunsch die Quellen von RTL/VCL mit Unterordnern
-///     (Bibliothek); nur .pas, .dfm, .inc, .dpr, .dpk, .dproj, .rc, ohne Doppelte
-///     (die erste Herkunft gewinnt).
+///     (Bibliothek); nur .pas, .dfm, .fmx, .inc, .dpr, .dpk, .dproj, .rc, ohne
+///     Doppelte (die erste Herkunft gewinnt).
 ///   - TAtlasQuickOpenList baut die Liste im Hintergrund auf und nur neu, wenn
 ///     sich die Quellen ändern (Projektwechsel, Suchpfad, Schalter).
 ///   - Rangfolge: Matching der Befehlspalette (#229) auf dem Dateinamen ohne
 ///     Endung (mit Punkt im Suchtext mit Endung), ersatzweise dem relativen Pfad
 ///     zu halben Punkten; bei Gleichstand offene Dateien, dann zuletzt geöffnete
 ///     (jüngste zuerst), dann Projektdateien, dann der Rest; danach .pas vor
-///     .dpr/.dpk/.inc/.dfm/.rc/.dproj und der Name.
+///     .dpr/.dpk/.inc/.dfm/.fmx/.rc/.dproj und der Name.
 /// </remarks>
 unit Atlas.Plugin.Commands.QuickOpen;
 
@@ -99,12 +99,12 @@ type
     /// <summary>Wie oben; ACancelled (zwischen den Ordnern gefragt) bricht mit dem bisherigen Stand ab.</summary>
     class function Collect(const ASources: TAtlasQuickOpenSources; const AList: TAtlasQuickOpenLister;
       const ACancelled: TFunc<Boolean>): TAtlasQuickOpenFiles; overload; static;
-    /// <summary>Dateien eines Ordners im Dateisystem; '' bei Fehlern (fehlender Ordner, keine Rechte).</summary>
+    /// <summary>Dateien eines Ordners im Dateisystem; leer bei Fehlern (fehlender Ordner, keine Rechte).</summary>
     class function ListFolder(const AFolder: string; ARecursive: Boolean): TArray<string>; static;
     /// <summary>Punkte für AText; -1, wenn die Datei nicht passt. Leerer Text passt immer.</summary>
     class function Score(const AText: string; const AFile: TAtlasQuickOpenFile): Integer; static;
-    /// <summary>Indizes der passenden Dateien, beste zuerst, höchstens MaxResults. AOpen: im Editor offene
-    /// Dateien; ARecent: zuletzt geöffnete (Schlüssel ist der Dateiname in Kleinschrift; darf nil sein).</summary>
+    /// <summary>Indizes der passenden Dateien, beste zuerst, höchstens cMaxResults. AOpen: im Editor offene
+    /// Dateien; ARecent: zuletzt geöffnete (Schlüssel ist RecentKey; darf nil sein).</summary>
     class function Order(const AFiles: TAtlasQuickOpenFiles; const AText: string; const AOpen: TArray<string>;
       ARecent: TAtlasCommandHistory): TArray<Integer>; static;
     /// <summary>Schlüssel für ARecent.</summary>

@@ -1,6 +1,7 @@
 ﻿/// <summary>Verträge der Einstellungen: Ablage nach Namen und Werte nach Schlüssel.</summary>
 /// <remarks>
-/// Die Einstellungen bleiben zentral in Base (#1455): eine Ablage, ein Optionsdialog, Export, Import und Zurücksetzen.
+/// Die Einstellungen aller Module bleiben zentral (#1455): eine Ablage, ein Optionsdialog, Export, Import und
+/// Zurücksetzen; die Verträge dazu liegen in Atlas.Plugin.
 /// Was nur ein Modul liest, trägt TAtlasPluginSettings nach Namen mit (Atlas.Plugin.Settings.ModuleValues).
 /// </remarks>
 unit Atlas.Plugin.Settings.Contract.Store;

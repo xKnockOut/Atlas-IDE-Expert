@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests;
+﻿unit Atlas.Plugin.Settings.Values.Editor.Breadcrumbs.Tests;
 
 // Einstellungen der Brotkrumen (editor.breadcrumbs*): Vorgaben. Sticky Scroll prüft
 // Atlas.IDE.Editor.Structure.Hosting.Settings.Tests.
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.Plugin')]
-  TAtlasStickyScrollSettingsTests = class
+  TAtlasBreadcrumbsSettingsTests = class
   public
     [Test]
     procedure DefaultsShowBreadcrumbs;
@@ -20,20 +20,20 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values.Editor.StickyScroll;
+  Atlas.Plugin.Settings.Values.Editor.Breadcrumbs;
 
-{ TAtlasStickyScrollSettingsTests }
+{ TAtlasBreadcrumbsSettingsTests }
 
-procedure TAtlasStickyScrollSettingsTests.DefaultsShowBreadcrumbs;
+procedure TAtlasBreadcrumbsSettingsTests.DefaultsShowBreadcrumbs;
 var
-  mSettings: TAtlasPluginStickyScrollSettings;
+  mSettings: TAtlasPluginBreadcrumbsSettings;
 begin
-  mSettings := TAtlasPluginStickyScrollSettings.Defaults;
+  mSettings := TAtlasPluginBreadcrumbsSettings.Defaults;
   Assert.IsTrue(mSettings.Breadcrumbs);
   Assert.IsFalse(mSettings.BreadcrumbsShowUnit);
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasStickyScrollSettingsTests);
+  TDUnitX.RegisterTestFixture(TAtlasBreadcrumbsSettingsTests);
 
 end.

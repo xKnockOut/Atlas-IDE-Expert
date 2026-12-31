@@ -92,7 +92,8 @@ type
   end;
 
   TAtlasReportGroup = record
-    /// <summary>Schlüssel der Gruppe (klein bzw. groß geschrieben); '' für Meldungen ohne Datei bzw. Nummer.</summary>
+    /// <summary>Schlüssel der Gruppe (groß geschrieben; bei BySeverity die Ordnungszahl); '' für Meldungen ohne
+    /// Datei bzw. Nummer.</summary>
     Key: string;
     /// <summary>Anzeigename: Dateiname der Unit, Meldungsnummer; '' ohne; bei BySeverity der Schweregrad auf
     /// Englisch (TAtlasCompilerMessages.SeverityText).</summary>

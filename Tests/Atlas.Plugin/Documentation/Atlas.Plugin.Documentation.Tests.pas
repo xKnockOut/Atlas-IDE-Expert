@@ -113,6 +113,7 @@ implementation
 
 uses
   Atlas.Plugin.Documentation.Contract,
+  Atlas.Plugin.Documentation.Signature,
   Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Localization.Language,
   System.SysUtils,
@@ -179,7 +180,7 @@ end;
 
 function OpenContent(const AJson, ADeclaration: string; AExpanded: Boolean): TAtlasDocContent;
 begin
-  Result := TAtlasDocContent.Create(DocOf(AJson), TAtlasDocSignature.Parse(ADeclaration), AExpanded);
+  Result := TAtlasDocContent.Create(DocOf(AJson), TAtlasDocSignatures.Parse(ADeclaration), AExpanded);
   Result.OpenSignature := True;
 end;
 
@@ -204,7 +205,7 @@ end;
 function TAtlasDocumentationTests.LayoutWith(const AJson: string; AWidth: Integer; const ADeclaration: string;
   AExpanded: Boolean): TAtlasDocLayout;
 begin
-  Result := TAtlasDocTypeset.Build(TAtlasDocContent.Create(DocOf(AJson), TAtlasDocSignature.Parse(ADeclaration),
+  Result := TAtlasDocTypeset.Build(TAtlasDocContent.Create(DocOf(AJson), TAtlasDocSignatures.Parse(ADeclaration),
     AExpanded), AWidth, Metrics, Measure, TAtlasDocLabels.German);
 end;
 
@@ -582,7 +583,7 @@ begin
     end;
   end;
   Assert.IsTrue(mErrorSeen);
-  mParts := TAtlasDocTypeset.HiddenParts(DocOf(cJson), TAtlasDocSignature.Parse(cDeclaration), TAtlasDocLabels.German,
+  mParts := TAtlasDocTypeset.HiddenParts(DocOf(cJson), TAtlasDocSignatures.Parse(cDeclaration), TAtlasDocLabels.German,
     mColors);
   Assert.AreEqual(5, Integer(Length(mParts)));
   Assert.AreEqual('3 Parameter', mParts[0]);
@@ -730,7 +731,7 @@ procedure TAtlasDocumentationTests.ParsesSignatures;
 var
   mSignature: TAtlasDocSignature;
 begin
-  mSignature := TAtlasDocSignature.Parse('class function TList<T>.Find(const AItem: T; [Ref] var AIndex: Integer;' +
+  mSignature := TAtlasDocSignatures.Parse('class function TList<T>.Find(const AItem: T; [Ref] var AIndex: Integer;' +
     ' AComparer: IComparer<T> = nil; const A, B: TArray<string>): Boolean; overload;');
   Assert.IsTrue(mSignature.Known);
   Assert.IsFalse(mSignature.IsProperty);
@@ -746,20 +747,20 @@ begin
   Assert.AreEqual(3, mSignature.IndexOf('a'));
   Assert.AreEqual(-1, mSignature.IndexOf('Z'));
   Assert.IsTrue(mSignature.HasTypes);
-  mSignature := TAtlasDocSignature.Parse('procedure Lauf;');
+  mSignature := TAtlasDocSignatures.Parse('procedure Lauf;');
   Assert.IsTrue(mSignature.Known);
   Assert.AreEqual(0, Integer(Length(mSignature.Params)));
   Assert.AreEqual('', mSignature.ResultType);
-  mSignature := TAtlasDocSignature.Parse('procedure Untyped(var Buffer; Count: Integer);');
+  mSignature := TAtlasDocSignatures.Parse('procedure Untyped(var Buffer; Count: Integer);');
   Assert.AreEqual('var', mSignature.Params[0].TypeText);
   Assert.AreEqual('Integer', mSignature.Params[1].TypeText);
-  mSignature := TAtlasDocSignature.Parse('property Caption: string read FCaption write SetCaption;');
+  mSignature := TAtlasDocSignatures.Parse('property Caption: string read FCaption write SetCaption;');
   Assert.IsTrue(mSignature.IsProperty);
   Assert.AreEqual('string', mSignature.ResultType);
-  mSignature := TAtlasDocSignature.Parse('constructor Create(AOwner: TComponent); override;');
+  mSignature := TAtlasDocSignatures.Parse('constructor Create(AOwner: TComponent); override;');
   Assert.AreEqual('AOwner', mSignature.Params[0].Name);
-  Assert.IsFalse(TAtlasDocSignature.Parse('TGalleryFrameClass = class of TBFrame;').Known);
-  Assert.IsFalse(TAtlasDocSignature.Parse('').Known);
+  Assert.IsFalse(TAtlasDocSignatures.Parse('TGalleryFrameClass = class of TBFrame;').Known);
+  Assert.IsFalse(TAtlasDocSignatures.Parse('').Known);
 end;
 
 procedure TAtlasDocumentationTests.ExpandStatePerSurface;

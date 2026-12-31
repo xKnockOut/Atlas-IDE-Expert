@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Lsp.Framing.Tests;
+﻿unit Atlas.Plugin.Lsp.Internals.Framing.Tests;
 
 interface
 
@@ -27,7 +27,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.Framing;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Internals.Framing;
 
 /// <summary>Hängt AText (UTF-8) an den Leser.</summary>
 procedure AppendText(AReader: TLspFrameReader; const AText: string);

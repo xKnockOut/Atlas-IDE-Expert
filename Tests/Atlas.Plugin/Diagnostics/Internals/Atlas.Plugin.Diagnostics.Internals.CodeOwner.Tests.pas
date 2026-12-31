@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Diagnostics.CodeOwner.Tests;
+﻿unit Atlas.Plugin.Diagnostics.Internals.CodeOwner.Tests;
 
 // Wem der Code hinter einer Methodenreferenz gehört: Modul des Programms,
 // Name der umgebenden Methode aus dem Klassennamen, Name eines Packages ohne
@@ -31,7 +31,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.CodeOwner;
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner;
 
 /// <summary>Anonyme Methode, die in dieser Routine entsteht und AText übernimmt.</summary>
 function Captured(const AText: string): TFunc<string>;

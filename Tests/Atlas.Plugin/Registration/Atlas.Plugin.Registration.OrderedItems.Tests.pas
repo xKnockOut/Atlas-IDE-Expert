@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Notifications.OrderedItems.Tests;
+﻿unit Atlas.Plugin.Registration.OrderedItems.Tests;
 
 // Liste angemeldeter Einträge mit Kennung und Reihenfolge (TAtlasOrderedItems<T>): Reihenfolge, Ersetzen,
 // Entfernen (auch mit dem entfernten bzw. ersetzten Eintrag), Suchen und unveränderliche Schnappschüsse.
@@ -34,7 +34,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Notifications.OrderedItems;
+  Atlas.Plugin.Registration.OrderedItems;
 
 const
   cFirst = 5;

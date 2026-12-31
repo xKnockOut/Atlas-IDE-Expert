@@ -113,6 +113,7 @@ uses
   Atlas.Plugin.Style.Color,
   System.Math,
   Atlas.Vcl.Popup.Draw,
+  Atlas.Plugin.Documentation.Signature,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Localization.Strings,
@@ -669,7 +670,7 @@ begin
   begin
     mExpanded := View.FDoc.Expanded;
   end;
-  View.FDoc.Build(Canvas, TAtlasDocContent.Create(View.FDocData, TAtlasDocSignature.Parse(View.FDetails.Declaration),
+  View.FDoc.Build(Canvas, TAtlasDocContent.Create(View.FDocData, TAtlasDocSignatures.Parse(View.FDetails.Declaration),
     mExpanded), Right - Left, TAtlasDocFonts.Create(Font, UIFont, PPI), TAtlasDocLabelTexts.Current);
   View.FDocWidth := Right - Left;
 end;

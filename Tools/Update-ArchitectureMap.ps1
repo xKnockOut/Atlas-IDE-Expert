@@ -13,7 +13,7 @@
       wird Atlas.Common.Architecture.Internals.MapTemplateEn mit ArchitectureMapHtmlEn;
       Änderungen an der Karte in beiden Dateien vornehmen (gleiche Zeilenzahl).
     - Packages/Atlas.Plugin/Source/Results/Aufrufdiagramm.html wird
-      Atlas.Plugin.Results.CallDiagramTemplate mit der Funktion
+      Atlas.Plugin.Results.Internals.CallDiagramTemplate mit der Funktion
       CallDiagramHtml; TAtlasCallDiagram.Html setzt Titel und Daten ein.
     Jede Zeile der Vorlage wird ein Element eines Feldes, lange Zeilen in
     Stücken zu 200 Zeichen je Quelltextzeile (Delphi: höchstens 255 Zeichen je
@@ -45,7 +45,7 @@ $Templates = @(
        Purpose = 'Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).';
        Summary = 'Eingebettete englische HTML-Vorlage der Architekturkarte (#1118, #1458).' },
     @{ Folder = 'Packages/Atlas.Plugin/Source/Results'; Source = 'Aufrufdiagramm.html';
-       UnitFolder = '.'; Unit = 'Atlas.Plugin.Results.CallDiagramTemplate'; Function = 'CallDiagramHtml';
+       UnitFolder = 'Internals'; Unit = 'Atlas.Plugin.Results.Internals.CallDiagramTemplate'; Function = 'CallDiagramHtml';
        Purpose = 'Vorlage des Aufrufdiagramms als HTML (#1122).';
        Summary = 'Eingebettete HTML-Vorlage des Aufrufdiagramms (#1122).' }
 )

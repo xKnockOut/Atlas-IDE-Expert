@@ -5,15 +5,17 @@
 /// der strukturierten Doku werden Zeilen mit Stücken (Text, Schrift, Farbe,
 /// Position), Klickflächen für Verweise, Links und „Mehr/Weniger anzeigen“ und
 /// der Klartext zum Kopieren. Gemessen wird über einen Rückruf; so lässt sich der
-/// Satz ohne Fenster testen.
+/// Satz ohne Fenster testen. Hier stehen die Typen des Satzes samt Treffer- und
+/// Markierungsabfragen; gesetzt wird er nach den folgenden Regeln in
+/// Atlas.Plugin.Documentation.Typeset.
 ///
 ///   - Zugeklappt: Beschreibung, dazu „Mehr anzeigen ▾“ und gedämpft, was
 ///     verborgen ist („3 Parameter · Rückgabe · 1 Ausnahme · Hinweis“, Ausnahmen
 ///     in Fehlerfarbe). Ohne weitere Abschnitte kein Schalter.
 ///   - Aufgeklappt: Abschnitte unter Überschriften in Kapitälchen (gedämpft, mit
 ///     Linie bis zum rechten Rand) in fester Reihenfolge PARAMETER, TYPPARAMETER,
-///     RÜCKGABE, WERT, AUSNAHMEN, HINWEISE, BEISPIEL; SIEHE AUCH in einer Zeile
-///     mit den Verweisen; am Ende „Weniger anzeigen ▴“.
+///     RÜCKGABE, WERT, AUSNAHMEN, HINWEISE, BEISPIEL, ANMERKUNG ZUR UMSETZUNG;
+///     SIEHE AUCH in einer Zeile mit den Verweisen; am Ende „Weniger anzeigen ▴“.
 ///   - Parameter dreispaltig in der Reihenfolge der Signatur: Name (Editorschrift,
 ///     halbfett, Akzent), Art und Typ (gedämpft), Beschreibung; ohne &lt;param&gt;
 ///     „nicht dokumentiert“ (kursiv, gedämpft); ein &lt;param&gt;, den die Signatur
@@ -28,7 +30,7 @@
 ///     Checkliste in der Issue-Vorschau, #1273) ist ein Link in Akzentfarbe.
 ///   - Begründungen (#1123) unter BEGRÜNDUNG nach allen XMLDoc-Abschnitten: je
 ///     Eintrag Marke (Editorschrift, halbfett, Akzent) und Text. Zugeklappt die
-///     ersten MaxRationale, der Rest hinter „Mehr anzeigen“ („2 weitere
+///     ersten cMaxRationale, der Rest hinter „Mehr anzeigen“ („2 weitere
 ///     Begründungen“). ADR-Verweise mit Fundort öffnen die Datei, Issue-Links
 ///     "issue:312" die Adresse aus TAtlasDocIssueLinks; ohne Tracker bleiben sie
 ///     Text.
@@ -200,8 +202,8 @@ type
     class procedure Reset; static;
   end;
 
-  /// <summary>Issue-Links "issue:312" der Begründungen (#1123): Die IDE meldet den Tracker der Willkommensseite
-  /// (#765) an und beim Entladen wieder ab. Nur im Hauptthread.</summary>
+  /// <summary>Issue-Links "issue:312" der Begründungen (#1123): Das Modul Atlas.IDE.Tracker meldet
+  /// seinen Tracker an und beim Stoppen wieder ab. Nur im Hauptthread.</summary>
   TAtlasDocIssueLinks = class
   public const
     cPrefix = 'issue:';

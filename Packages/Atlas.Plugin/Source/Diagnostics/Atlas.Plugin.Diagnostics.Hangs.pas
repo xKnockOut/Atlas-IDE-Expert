@@ -10,7 +10,7 @@
 /// - TAtlasStackScan: ordnet Adressen eines rohen Stapelabzugs Modulen zu
 ///   (Modul+Offset), ohne Symbole; der Bericht zeigt so, ob Atlas beteiligt ist.
 ///   Angezeigt werden die obersten 24 Rahmen; ob Atlas beteiligt ist, sucht
-///   FirstIn über den ganzen Abzug (#1989). Vorher zählte ein Hänger ohne
+///   AllIn über den ganzen Abzug (#1989). Vorher zählte ein Hänger ohne
 ///   Atlas-Rahmen unter den obersten 24 als „ohne Atlas“, etwa wenn Atlas eine
 ///   lange Arbeit der IDE aufrief und deren Stapel tiefer war.
 ///   Der Abzug ist roh: Neben Rücksprungadressen liegen dort Zeiger auf Daten

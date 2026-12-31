@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Issue-Tracker (issues.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Issue-Tracker (issues.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Issues;
@@ -12,7 +12,7 @@ uses
   Atlas.Plugin.Settings.Exchange;
 
 type
-  /// <summary>Plugin-Einstellungen: Verbindungen, Abfragen und Arbeitsablauf des Issue-Trackers.</summary>
+  /// <summary>Plugin-Einstellungen: Modul-Schalter, Basis des Branchs und Tags des Issue-Trackers.</summary>
   TAtlasPluginIssuesSettings = record
     /// <summary>Modul-Schalter issues.enabled (#1454): Issue-Tracker und Build-Server; aus = die wirksamen Werte aller
     /// Einstellungen des Moduls sind
@@ -31,7 +31,7 @@ type
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   end;
 
-  /// <summary>Plugin-Einstellungen: Vorschau, Board, Benachrichtigung, Anhänge und Zeiterfassung von Issues.</summary>
+  /// <summary>Plugin-Einstellungen: Anlegen von Issues und Farben der Issue-Fenster.</summary>
   TAtlasPluginIssueWorkSettings = record
     /// <summary>„Issue anlegen …“ im Editor und bei Befunden (#1268, issues.create).</summary>
     IssuesCreate: Boolean;
