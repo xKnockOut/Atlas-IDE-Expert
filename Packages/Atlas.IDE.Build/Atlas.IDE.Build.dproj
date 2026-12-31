@@ -198,9 +198,11 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.AffectedDialog.pas"/>
         <DCCReference Include="Source\Features\Snapshots\Atlas.IDE.Build.Snapshots.Contract.pas"/>
         <DCCReference Include="Source\Features\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Features\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Features\Snapshots\Internals\Atlas.IDE.Build.Snapshots.Internals.Texts.pas"/>
+        <DCCReference Include="Source\Features\Snapshots\Internals\Atlas.IDE.Build.Snapshots.Internals.Answers.pas"/>
+        <DCCReference Include="Source\Features\Snapshots\Providers\Atlas.IDE.Build.Snapshots.Providers.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Snapshots.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.SnapshotsDialog.pas"/>
+        <DCCReference Include="Source\Features\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\SlowBuild\Atlas.IDE.Build.SlowBuild.Contract.pas"/>
         <DCCReference Include="Source\Features\SlowBuild\Internals\Atlas.IDE.Build.SlowBuild.Internals.Texts.pas"/>
         <DCCReference Include="Source\Features\SlowBuild\Providers\Atlas.IDE.Build.SlowBuild.Providers.Notes.pas"/>

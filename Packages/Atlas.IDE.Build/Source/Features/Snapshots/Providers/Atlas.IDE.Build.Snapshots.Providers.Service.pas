@@ -7,18 +7,18 @@
 /// mit Fehlern nach vorn und meldet sie in der Gruppe Atlas des Meldungsfensters; der Befehl bietet sie zur Auswahl
 /// an und zeigt den Unterschied einer Datei zu ihrem Stand beim letzten erfolgreichen Build. Hintergrundläufe von
 /// Atlas und Builds auf Anfrage eines Assistenten zählen nicht. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Build.Snapshots.Hosting.Service;
+unit Atlas.IDE.Build.Snapshots.Providers.Service;
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.Snapshots.Contract;
 
 type
-  TAtlasSnapshotService = class
+  /// <summary>Ablauf: Stand merken, Änderungen melden, vergleichen; hält die Fehler des letzten Builds.</summary>
+  TAtlasSnapshotService = class(TInterfacedObject, IAtlasSnapshots)
   private
     FServices: TAtlasSnapshotServices;
     /// <summary>Dateien mit Fehlern des letzten gescheiterten Builds von FErrorProject.</summary>
@@ -55,69 +55,24 @@ type
   public
     /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasSnapshotServices);
-    /// <summary>Ein Compilerlauf ist zu Ende: bei Erfolg Stand merken, sonst die geänderten Dateien melden.
-    /// </summary>
+    /// <inheritdoc/>
     procedure CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean);
-    /// <summary>Befehl: geänderte Dateien des aktiven Projekts zeigen, eine zum Vergleich wählen.</summary>
+    /// <inheritdoc/>
     procedure Show;
-    /// <summary>Pfade der Dateien mit Fehlern oder fatalen Fehlern.</summary>
-    class function ErrorFiles(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>; static;
-    /// <summary>Änderungen aus der Antwort des Servers: Dateien mit Fehlern zuerst, sonst nach Pfad.</summary>
-    class function ReadChanges(AAnswer: TJSONObject; const AErrorFiles: TArray<string>):
-      TArray<TAtlasSnapshotChange>; static;
-    /// <summary>Kurzliste für die Meldung: Namen ohne Ordner, Fehler markiert, höchstens ACount, Rest als Zahl.
-    /// </summary>
-    class function Summary(const AChanges: TArray<TAtlasSnapshotChange>; ACount: Integer): string; static;
-    /// <summary>Art der Änderung als Text.</summary>
-    class function KindText(AKind: TAtlasSnapshotKind): string; static;
   end;
 
 implementation
 
 uses
+  System.JSON,
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Build.Snapshots.Hosting.Texts;
+  Atlas.IDE.Build.Snapshots.Internals.Answers,
+  Atlas.IDE.Build.Snapshots.Internals.Texts;
 
 const
-  cListSeparator = ', ';
   cShownInMessage = 6;
-
-const
-  cKindTexts: array[TAtlasSnapshotKind] of TAtlasSnapshotTextId = (
-    TAtlasSnapshotTextId.KindChanged, TAtlasSnapshotTextId.KindAdded, TAtlasSnapshotTextId.KindRemoved);
-
-function KindOf(const AName: string): TAtlasSnapshotKind;
-begin
-  if SameText(AName, 'added') then
-  begin
-    Result := TAtlasSnapshotKind.Added;
-  end
-  else if SameText(AName, 'removed') then
-  begin
-    Result := TAtlasSnapshotKind.Removed;
-  end
-  else
-  begin
-    Result := TAtlasSnapshotKind.Changed;
-  end;
-end;
-
-function IsErrorFile(const AFile: string; const AErrors: TArray<string>): Boolean;
-var
-  mError: string;
-begin
-  Result := False;
-  for mError in AErrors do
-  begin
-    if TPathKeys.Same(AFile, mError) then
-    begin
-      Result := True;
-      Break;
-    end;
-  end;
-end;
 
 { TAtlasSnapshotService }
 
@@ -125,77 +80,6 @@ constructor TAtlasSnapshotService.Create(const AServices: TAtlasSnapshotServices
 begin
   inherited Create;
   FServices := AServices;
-end;
-
-class function TAtlasSnapshotService.ErrorFiles(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>;
-var
-  mMessage: TAtlasCompilerMessage;
-begin
-  Result := nil;
-  for mMessage in AMessages do
-  begin
-    if (mMessage.Severity in [TAtlasCompilerSeverity.Error, TAtlasCompilerSeverity.Fatal]) and
-      (mMessage.FileName <> '') and not IsErrorFile(mMessage.FileName, Result) then
-    begin
-      Result := Result + [mMessage.FileName];
-    end;
-  end;
-end;
-
-class function TAtlasSnapshotService.ReadChanges(AAnswer: TJSONObject; const AErrorFiles: TArray<string>):
-  TArray<TAtlasSnapshotChange>;
-var
-  mItem: TJSONObject;
-  mChange: TAtlasSnapshotChange;
-  mWithError, mOthers: TArray<TAtlasSnapshotChange>;
-begin
-  mWithError := nil;
-  mOthers := nil;
-  // Der Server liefert nach Pfad geordnet; die Reihenfolge bleibt in beiden Gruppen.
-  for mItem in TJsonRead.Objects(AAnswer, 'changes') do
-  begin
-    mChange.Kind := KindOf(TJsonRead.Text(mItem, 'kind'));
-    mChange.FileName := TJsonRead.Text(mItem, 'file');
-    mChange.HasError := IsErrorFile(mChange.FileName, AErrorFiles);
-    if mChange.HasError then
-    begin
-      mWithError := mWithError + [mChange];
-    end
-    else
-    begin
-      mOthers := mOthers + [mChange];
-    end;
-  end;
-  Result := mWithError + mOthers;
-end;
-
-class function TAtlasSnapshotService.KindText(AKind: TAtlasSnapshotKind): string;
-begin
-  Result := TAtlasSnapshotTexts.Text(cKindTexts[AKind]);
-end;
-
-class function TAtlasSnapshotService.Summary(const AChanges: TArray<TAtlasSnapshotChange>; ACount: Integer): string;
-var
-  mNames: TArray<string>;
-  mIndex: Integer;
-  mName: string;
-begin
-  mNames := nil;
-  for mIndex := 0 to Length(AChanges) - 1 do
-  begin
-    if mIndex >= ACount then
-    begin
-      mNames := mNames + [TAtlasSnapshotTexts.Fmt(TAtlasSnapshotTextId.More, [Length(AChanges) - ACount])];
-      Break;
-    end;
-    mName := ExtractFileName(StringReplace(AChanges[mIndex].FileName, '/', '\', [rfReplaceAll]));
-    if AChanges[mIndex].HasError then
-    begin
-      mName := mName + ' (' + TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.ErrorMark) + ')';
-    end;
-    mNames := mNames + [mName];
-  end;
-  Result := string.Join(cListSeparator, mNames);
 end;
 
 function TAtlasSnapshotService.Arguments(const ATarget: TAtlasSnapshotTarget; const AMode: string;
@@ -239,7 +123,7 @@ begin
   end;
   try
     mKnown := TJsonRead.Flag(mRoot, 'known');
-    mChanges := ReadChanges(mRoot, nil);
+    mChanges := TAtlasSnapshotAnswers.ReadChanges(mRoot, nil);
   finally
     mRoot.Free;
   end;
@@ -283,7 +167,7 @@ begin
   end
   else
   begin
-    FErrors := ErrorFiles(AMessages);
+    FErrors := TAtlasSnapshotAnswers.ErrorFiles(AMessages);
     FErrorProject := AProject.FileName;
     Query(mTarget, False);
   end;
@@ -297,7 +181,7 @@ begin
       QueryAnswered(ATarget, AInteractive, AAnswer);
     end) and AInteractive then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.ServerUnavailable));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.ServerUnavailable));
   end;
 end;
 
@@ -314,7 +198,7 @@ begin
   begin
     if AInteractive then
     begin
-      FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.AnswerInvalid));
+      FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.AnswerInvalid));
     end;
     Exit;
   end;
@@ -322,17 +206,17 @@ begin
     mKnown := TJsonRead.Flag(mRoot, 'known');
     mPending := TJsonRead.Flag(mRoot, 'pending');
     mTime := TJsonRead.Text(mRoot, 'time');
-    mChanges := ReadChanges(mRoot, ErrorsOf(ATarget.Project));
+    mChanges := TAtlasSnapshotAnswers.ReadChanges(mRoot, ErrorsOf(ATarget.Project));
   finally
     mRoot.Free;
   end;
   if mPending and AInteractive then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.Pending));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.Pending));
   end
   else if not mKnown and AInteractive then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.NothingStored));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.NothingStored));
   end
   else if mKnown and not mPending then
   begin
@@ -345,7 +229,7 @@ procedure TAtlasSnapshotService.Report(const AChanges: TArray<TAtlasSnapshotChan
 begin
   if Length(AChanges) = 0 then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.NoChange));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.NoChange));
   end
   else if AInteractive then
   begin
@@ -353,8 +237,8 @@ begin
   end
   else
   begin
-    FServices.Message(TAtlasSnapshotTexts.Fmt(TAtlasSnapshotTextId.Summary,
-      [Length(AChanges), Summary(AChanges, cShownInMessage)]));
+    FServices.Message(TAtlasSnapshotMessages.Fmt(TAtlasSnapshotMessageId.Summary,
+      [Length(AChanges), TAtlasSnapshotAnswers.Summary(AChanges, cShownInMessage)]));
   end;
 end;
 
@@ -397,7 +281,7 @@ begin
       OldAnswered(AChange, AAnswer);
     end) then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.ServerUnavailable));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.ServerUnavailable));
   end;
 end;
 
@@ -410,7 +294,7 @@ begin
   mRoot := TJsonRead.ParseObject(AAnswer);
   if mRoot = nil then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.AnswerInvalid));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.AnswerInvalid));
     Exit;
   end;
   try
@@ -425,7 +309,7 @@ begin
   end
   else
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.NoOldContent));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.NoOldContent));
   end;
 end;
 
@@ -436,7 +320,7 @@ begin
   mTarget := FServices.Active();
   if mTarget.Project = '' then
   begin
-    FServices.Message(TAtlasSnapshotTexts.Text(TAtlasSnapshotTextId.NoProject));
+    FServices.Message(TAtlasSnapshotMessages.Text(TAtlasSnapshotMessageId.NoProject));
     Exit;
   end;
   Query(mTarget, True);

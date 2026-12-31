@@ -1,7 +1,8 @@
-﻿/// <summary>Vertrag von „Was hat den Build kaputt gemacht?“: Änderungen, Ziel und Dienste als
+﻿/// <summary>Vertrag von „Was hat den Build kaputt gemacht?“: Ablauf, Änderungen, Ziel und Dienste als
 /// Methodenreferenzen.</summary>
 /// <remarks>
-/// Vertrag von „Was hat den Build kaputt gemacht?“ (#555): was der Ablauf von der IDE braucht, als Methodenreferenzen.
+/// Vertrag von „Was hat den Build kaputt gemacht?“ (#555): der Ablauf (IAtlasSnapshots, erfüllt von
+/// Atlas.IDE.Build.Snapshots.Providers.Service) und was er von der IDE braucht, als Methodenreferenzen.
 /// Die Schnappschüsse selbst liegen im Cache des Servers (atlas.server.buildSnapshots); die Shell setzt die Dienste
 /// aus der Open Tools API zusammen, Tests aus Fälschungen.</remarks>
 unit Atlas.IDE.Build.Snapshots.Contract;
@@ -9,7 +10,8 @@ unit Atlas.IDE.Build.Snapshots.Contract;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Build.Contract;
 
 type
   {$SCOPEDENUMS ON}
@@ -64,6 +66,17 @@ type
     Message: TProc<string>;
     /// <summary>Führt die Prozedur später im Hauptthread aus (nicht im Rückruf des Servers).</summary>
     Defer: TProc<TProc>;
+  end;
+
+  /// <summary>Ablauf von „Was hat den Build kaputt gemacht?“. Nur im Hauptthread.</summary>
+  IAtlasSnapshots = interface
+    ['{BDE1D234-B4E9-4BAF-9A8B-978363F1A20A}']
+    /// <summary>Ein Compilerlauf ist zu Ende: bei Erfolg Stand merken, sonst die geänderten Dateien melden.
+    /// </summary>
+    procedure CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
+    /// <summary>Befehl: geänderte Dateien des aktiven Projekts zeigen, eine zum Vergleich wählen.</summary>
+    procedure Show;
   end;
 
 implementation

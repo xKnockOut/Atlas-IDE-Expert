@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Shell.SnapshotsDialog.Tests;
+﻿unit Atlas.IDE.Build.Snapshots.Hosting.Dialog.Tests;
 
 // Dialog „Was hat den Build kaputt gemacht?“ (#555): entsteht mit kleinster Eingabe und bekommt Fenster für sich und
 // alle Steuerelemente (TAtlasDialogSmoke), zeigt je Datei eine Zeile in der Reihenfolge der Eingabe, wählt die erste
@@ -26,7 +26,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.Shell.SnapshotsDialog,
+  Atlas.IDE.Build.Snapshots.Hosting.Dialog,
   Atlas.IDE.Build.Snapshots.Contract,
   Atlas.Tests.DialogSmoke;
 

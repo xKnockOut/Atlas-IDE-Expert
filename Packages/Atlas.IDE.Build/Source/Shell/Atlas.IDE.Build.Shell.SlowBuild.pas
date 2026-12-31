@@ -31,7 +31,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Messages.Hosting.Texts,
