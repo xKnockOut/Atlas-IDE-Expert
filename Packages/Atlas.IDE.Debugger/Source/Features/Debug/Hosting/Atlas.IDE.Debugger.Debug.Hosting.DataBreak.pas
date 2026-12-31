@@ -392,8 +392,13 @@ var
   mFileName: string;
   mLine, mFound: Integer;
 begin
-  if not TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine) or
-    not FWatch.StoppedAnew(mFileName, mLine, TAtlasTicks.Now) then
+  if not TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine) then
+  begin
+    // Halt ohne Quelltext: Auch dort endet ein Schritt.
+    mFileName := '';
+    mLine := -1;
+  end;
+  if not FWatch.StoppedAnew(mFileName, mLine, TAtlasTicks.Now) then
   begin
     Exit;
   end;

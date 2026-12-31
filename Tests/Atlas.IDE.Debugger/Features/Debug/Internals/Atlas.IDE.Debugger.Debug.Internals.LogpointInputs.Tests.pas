@@ -38,6 +38,8 @@ type
     /// </summary>
     [Test]
     procedure MovedLogpointKeepsItsInput;
+    [Test]
+    procedure ChangingMovedLogpointKeepsTheOther;
   end;
 
 implementation
@@ -90,8 +92,12 @@ begin
 end;
 
 procedure TAtlasLogpointInputsTests.KeepsInputPerLine;
+var
+  mOld: TAtlasLogpointPlan;
 begin
   PutText('C:\App\Kunde.pas', 11, 'alt', False);
+  mOld := PlanOf('C:\App\Kunde.pas', 11, 'alt');
+  FInputs.Remove('C:\App\Kunde.pas', mOld.LogMessage, mOld.EvalExpression);
   PutText('C:\App\Kunde.pas', 11, 'x={x}', False);
   Assert.AreEqual('x={x}', TextOf('C:\App\Kunde.pas', 11, 'x={x}'));
   Assert.AreEqual('-', TextOf('C:\App\Kunde.pas', 11, 'alt'), 'ersetzt');
@@ -147,6 +153,24 @@ begin
   mFirst := PlanOf('Kunde.pas', 10, 'eins {a}');
   FInputs.Remove('Kunde.pas', mFirst.LogMessage, mFirst.EvalExpression);
   Assert.AreEqual('zwei {b}', TextOf('Kunde.pas', 12, 'zwei {b}'), 'der andere bleibt');
+end;
+
+procedure TAtlasLogpointInputsTests.ChangingMovedLogpointKeepsTheOther;
+var
+  mInput: TAtlasLogpointInput;
+begin
+  PutText('Kunde.pas', 10, 'eins {a}', False);
+  PutText('Kunde.pas', 20, 'zwei {b}', True);
+  // Zehn Zeilen eingefügt: Der erste steht jetzt auf der früheren Zeile des zweiten und wird dort geändert.
+  PutText('Kunde.pas', 20, 'eins neu {a}', False);
+  Assert.AreEqual('eins neu {a}', TextOf('Kunde.pas', 20, 'eins neu {a}'));
+  Assert.AreEqual('zwei {b}', TextOf('Kunde.pas', 20, 'zwei {b}'));
+  Assert.IsTrue(FInputs.TryRecorded('Kunde.pas:21', mInput), 'zeichnet weiter auf');
+  Assert.AreEqual('zwei {b}', mInput.Text);
+  // Zeichnen zwei mit diesem Ort auf, gilt der zuletzt gesetzte.
+  PutText('Kunde.pas', 20, 'drei {c}', True);
+  Assert.IsTrue(FInputs.TryRecorded('Kunde.pas:21', mInput));
+  Assert.AreEqual('drei {c}', mInput.Text);
 end;
 
 initialization

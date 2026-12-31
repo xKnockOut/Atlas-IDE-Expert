@@ -83,7 +83,7 @@ type
     /// steht; False ohne.</summary>
     function TryGet(const AFileName, AMessage, AExpression: string; out AInput: TAtlasLogpointInput): Boolean;
     /// <summary>Eingabe des Logpunkts am Ort APlace („Unit1.pas:12“, wie in der Ausgabe), wenn er Werte
-    /// aufzeichnet (#2552); False sonst. Bei gleichnamigen Dateien gilt der erste.</summary>
+    /// aufzeichnet (#2552); False sonst. Bei mehreren mit diesem Ort gilt der zuletzt gesetzte.</summary>
     function TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
   end;
 

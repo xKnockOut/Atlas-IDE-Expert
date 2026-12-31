@@ -55,6 +55,8 @@ type
     FReloadPending: Boolean;
     /// <summary>Läuft gerade ein Schritt des Lesers?</summary>
     FStepping: Boolean;
+    /// <summary>Während des laufenden Schritts hielt das Programm neu an.</summary>
+    FStoppedInStep: Boolean;
     /// <summary>Fenster geschlossen: vergessen und Lesen beenden.</summary>
     procedure FormClosed;
     /// <summary>Verdrahtet die Ereignisse des Fensters.</summary>
@@ -486,6 +488,7 @@ var
 begin
   mReader := FReader;
   FStepping := True;
+  FStoppedInStep := False;
   try
     mDone := mReader.Step(TAtlasIdeInternalEvaluator.Context(cStepBudgetMs));
   finally
@@ -493,7 +496,11 @@ begin
   end;
   if FReader <> mReader then
   begin
-    Abandon(mReader);
+    // Am neuen Halt gilt der Ausdruck vielleicht nicht mehr: dann nicht zurückstellen.
+    if not FStoppedInStep then
+    begin
+      Abandon(mReader);
+    end;
   end
   else if mDone then
   begin
@@ -531,6 +538,7 @@ procedure TAtlasIdeDebugDataSetTable.SessionStopped;
 begin
   // Ein Leser des vorigen Halts: Am neuen gilt sein Ausdruck vielleicht nicht mehr, also nicht zurückstellen.
   FReader := nil;
+  FStoppedInStep := True;
   StopReading;
   if FForm = nil then
   begin

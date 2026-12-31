@@ -1,4 +1,4 @@
-﻿/// <summary>Gemerkte Eingaben der Logpunkte je Datei und Zeile, ohne IDE.</summary>
+﻿/// <summary>Gemerkte Eingaben der Logpunkte, ohne IDE.</summary>
 /// <remarks>
 /// Logpunkte (#583): Der Haltepunkt der IDE trägt nur Meldung und Ausdruck; den Text mit Platzhaltern, „Zahl
 /// aufzeichnen“ (#2552) und den Namen der Reihe merkt diese Unit, solange die IDE läuft. Dateien vergleichen wie
@@ -21,16 +21,14 @@ type
       FileKey: string;
       Line: Integer;
       Input: TAtlasLogpointInput;
-      /// <summary>Meldung und Ausdruck des Haltepunkts beim Setzen.</summary>
-      Message: string;
-      Expression: string;
+      /// <summary>Laufende Nummer: Der zuletzt gesetzte Eintrag hat die höchste.</summary>
+      Order: Integer;
     end;
   private
     FEntries: TDictionary<string, TEntry>;
-    /// <summary>Schlüssel aus Datei und Zeile.</summary>
-    class function KeyOf(const AFileName: string; ALine: Integer): string; static;
-    /// <summary>Schlüssel des Eintrags zum Haltepunkt mit AMessage und AExpression; '' ohne.</summary>
-    function KeyOfPlan(const AFileName, AMessage, AExpression: string): string;
+    FLastOrder: Integer;
+    /// <summary>Schlüssel aus Datei, Meldung und Ausdruck.</summary>
+    class function KeyOf(const AFileName, AMessage, AExpression: string): string; static;
   public
     /// <summary>Legt den leeren Speicher an.</summary>
     constructor Create;
@@ -69,26 +67,9 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasLogpointInputs.KeyOf(const AFileName: string; ALine: Integer): string;
+class function TAtlasLogpointInputs.KeyOf(const AFileName, AMessage, AExpression: string): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
-end;
-
-function TAtlasLogpointInputs.KeyOfPlan(const AFileName, AMessage, AExpression: string): string;
-var
-  mFileKey: string;
-  mPair: TPair<string, TEntry>;
-begin
-  Result := '';
-  mFileKey := TPathKeys.KeyOf(AFileName);
-  for mPair in FEntries do
-  begin
-    if (mPair.Value.FileKey = mFileKey) and (Trim(mPair.Value.Message) = Trim(AMessage)) and
-      (Trim(mPair.Value.Expression) = Trim(AExpression)) then
-    begin
-      Exit(mPair.Key);
-    end;
-  end;
+  Result := TPathKeys.KeyOf(AFileName) + #0 + Trim(AMessage) + #0 + Trim(AExpression);
 end;
 
 procedure TAtlasLogpointInputs.Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
@@ -99,14 +80,14 @@ begin
   mEntry.FileKey := TPathKeys.KeyOf(AFileName);
   mEntry.Line := ALine;
   mEntry.Input := AInput;
-  mEntry.Message := APlan.LogMessage;
-  mEntry.Expression := APlan.EvalExpression;
-  FEntries.AddOrSetValue(KeyOf(AFileName, ALine), mEntry);
+  Inc(FLastOrder);
+  mEntry.Order := FLastOrder;
+  FEntries.AddOrSetValue(KeyOf(AFileName, APlan.LogMessage, APlan.EvalExpression), mEntry);
 end;
 
 procedure TAtlasLogpointInputs.Remove(const AFileName, AMessage, AExpression: string);
 begin
-  FEntries.Remove(KeyOfPlan(AFileName, AMessage, AExpression));
+  FEntries.Remove(KeyOf(AFileName, AMessage, AExpression));
 end;
 
 procedure TAtlasLogpointInputs.Clear;
@@ -120,7 +101,7 @@ var
   mEntry: TEntry;
 begin
   AInput := Default(TAtlasLogpointInput);
-  Result := FEntries.TryGetValue(KeyOfPlan(AFileName, AMessage, AExpression), mEntry);
+  Result := FEntries.TryGetValue(KeyOf(AFileName, AMessage, AExpression), mEntry);
   if Result then
   begin
     AInput := mEntry.Input;
@@ -130,22 +111,24 @@ end;
 function TAtlasLogpointInputs.TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
 var
   mEntry: TEntry;
+  mOrder: Integer;
 begin
   AInput := Default(TAtlasLogpointInput);
   if APlace = '' then
   begin
     Exit(False);
   end;
+  mOrder := 0;
   for mEntry in FEntries.Values do
   begin
-    if mEntry.Input.RecordValues and (mEntry.FileKey <> '') and
+    if mEntry.Input.RecordValues and (mEntry.Order > mOrder) and (mEntry.FileKey <> '') and
       TPathKeys.Same(TAtlasLogpoints.PlaceOf(mEntry.FileKey, mEntry.Line), APlace) then
     begin
       AInput := mEntry.Input;
-      Exit(True);
+      mOrder := mEntry.Order;
     end;
   end;
-  Result := False;
+  Result := mOrder > 0;
 end;
 
 end.

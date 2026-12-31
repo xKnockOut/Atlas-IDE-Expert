@@ -170,6 +170,8 @@ begin
   mLogic := TAtlasDebugLogpointSlot.Get;
   mPlan := mLogic.Build(mLogic.Parse(AInput.Text), TAtlasDebuggerSettings.Current.DebugLogpointPrefix,
     mLogic.PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
+  // Die bisherige Eingabe hängt an der alten Meldung.
+  FInputs.Remove(AFileName, mBreakpoint.LogMessage, mBreakpoint.EvalExpression);
   mBreakpoint.GroupName := cGroup;
   mBreakpoint.DoBreak := False;
   mBreakpoint.LogMessage := mPlan.LogMessage;
