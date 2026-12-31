@@ -2101,6 +2101,7 @@ Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
+Atlas.IDE.Build.DcuCheck.Providers.View.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.MessageReport.Tests

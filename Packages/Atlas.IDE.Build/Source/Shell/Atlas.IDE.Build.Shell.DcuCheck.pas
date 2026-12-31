@@ -3,9 +3,10 @@
 /// <remarks>
 /// Veraltete und fremde .dcu-Dateien (#552) in der IDE: setzt die Prüfung (Atlas.IDE.Build.DcuCheck.Hosting.Service)
 /// mit allem zusammen, was nur die IDE kann: die Ordner des Projekts (Suchpfade und Ausgabeordner aus den
-/// Projektoptionen, Bibliothekspfade der IDE, Makros aufgelöst), den Serverbefehl im Hintergrund, den Papierkorb, den
-/// Neubau, die Meldungsansicht und die Rückfrage. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den
-/// Scope des Moduls an (F2051, F2063, F2084); mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+/// Projektoptionen, Bibliothekspfade der IDE, Makros aufgelöst), den Serverbefehl im Hintergrund, den Papierkorb
+/// (Atlas.IDE.Build.DcuCheck.Providers.RecycleBin), die Regeln (…Providers.View), den Neubau (Shell.BuildJobs), die
+/// Meldungsansicht und die Rückfrage. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den Scope des
+/// Moduls an (F2051, F2063, F2084); mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Build.Shell.DcuCheck;
 
@@ -34,20 +35,16 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  Winapi.ShellAPI,
   System.SysUtils,
   System.Classes,
   System.Variants,
   System.UITypes,
   Vcl.Dialogs,
   ToolsAPI,
-  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
@@ -58,6 +55,8 @@ uses
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Build.DcuCheck.Contract,
   Atlas.IDE.Build.DcuCheck.Hosting.Service,
+  Atlas.IDE.Build.DcuCheck.Providers.RecycleBin,
+  Atlas.IDE.Build.DcuCheck.Providers.View,
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.Shell.BuildJobs,
   Atlas.IDE.Build.Shell.Settings;
@@ -67,7 +66,6 @@ const
   /// <summary>Viele Bibliotheksordner mit je tausenden Dateien: großzügiger als die Befehle ohne Plattenzugriff.
   /// </summary>
   cTimeoutMs = 60000;
-  cDcuExt = '.dcu';
   cOutputOption = 'DCC_DcuOutput';
   cUnitOutputOption = 'UnitOutputDir';
   cMacroBds = 'BDS';
@@ -76,15 +74,6 @@ var
   GService: TAtlasDcuCheckService;
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
-  /// <summary>Installationsordner des zuletzt geprüften Projekts: Der Papierkorb-Dienst fasst darunter nichts an.
-  /// </summary>
-  GInstallFolder: string;
-
-/// <summary>Liegt AFile im Ordner AFolder (oder darunter)? Ganze Ordnernamen.</summary>
-function IsUnder(const AFolder, AFile: string): Boolean;
-begin
-  Result := TPathKeys.IsInside(AFile, AFolder);
-end;
 
 { Dienste der IDE }
 
@@ -146,39 +135,12 @@ begin
   Result.LibraryFolders := TAtlasPathCheck.ExpandPaths(mIde.LibraryPaths, mDir, mVariable, mSkipped);
   Result.OutputFolder := OutputFolderOf(mProject, mIde, mDir, mVariable);
   Result.InstallFolder := mVariable(cMacroBds);
-  GInstallFolder := Result.InstallFolder;
 end;
 
 function ServerRun(const AArguments: string; const ADone: TProc<string>): Boolean;
 begin
   Result := (GScope <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Build, cCommand,
     AArguments, cTimeoutMs, ADone);
-end;
-
-/// <summary>Verschiebt eine .dcu in den Papierkorb (mit Rückgängig im Explorer); nie eine andere Datei und nie eine
-/// unter dem Installationsordner.</summary>
-function RecycleFile(AFile: string): Boolean;
-var
-  mOperation: TSHFileOpStruct;
-  mFrom: string;
-begin
-  Result := False;
-  if not SameText(ExtractFileExt(AFile), cDcuExt) or IsUnder(GInstallFolder, AFile) then
-  begin
-    Exit;
-  end;
-  try
-    // Doppelt nullterminiert, wie SHFileOperation es verlangt.
-    mFrom := AFile + #0#0;
-    FillChar(mOperation, SizeOf(mOperation), 0);
-    mOperation.wFunc := FO_DELETE;
-    mOperation.pFrom := PChar(mFrom);
-    mOperation.fFlags := FOF_ALLOWUNDO or FOF_NOCONFIRMATION or FOF_SILENT or FOF_NOERRORUI;
-    Result := (SHFileOperation(mOperation) = 0) and not mOperation.fAnyOperationsAborted;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Build, E);
-  end;
 end;
 
 function Rebuild(const AContext: TAtlasDcuContext; out AReason: string): Boolean;
@@ -222,9 +184,10 @@ end;
 function Services: TAtlasDcuServices;
 begin
   Result := Default(TAtlasDcuServices);
+  Result.Logic := TAtlasDcuCheckReader.Create;
   Result.Context := ContextOf;
   Result.Run := ServerRun;
-  Result.Recycle := RecycleFile;
+  Result.RecycleBin := TAtlasDcuRecycleBin.Create;
   Result.Rebuild := Rebuild;
   Result.Message := HostMessage;
   Result.Confirm := Ask;
@@ -271,7 +234,6 @@ begin
   GRegistration := nil;
   FreeAndNil(GService);
   GScope := nil;
-  GInstallFolder := '';
 end;
 
 class function TAtlasBuildShellDcuCheck.Started: Boolean;
