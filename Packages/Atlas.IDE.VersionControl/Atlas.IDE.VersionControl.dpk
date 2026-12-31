@@ -167,7 +167,7 @@ contains
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.pas',
   Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.pas',
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.pas',
+  Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile in 'Source\Features\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile.pas',
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.pas' {AtlasBranchOverviewFrame: TFrame},
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Window in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Window.pas',
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow in 'Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow.pas',

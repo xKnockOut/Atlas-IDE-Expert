@@ -1,5 +1,5 @@
 ﻿/// <summary>Datei mit den Ständen gelöschter Branches (#2586): anhängen, ohne Früheres zu verlieren.</summary>
-unit Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests;
+unit Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile.Tests;
 
 interface
 
@@ -7,7 +7,7 @@ uses
   DUnitX.TestFramework;
 
 type
-  /// <summary>TAtlasBranchRestoreFile.</summary>
+  /// <summary>TAtlasBranchRestoreFile über IAtlasBranchRestoreStore.</summary>
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
   TAtlasBranchRestoreFileTests = class
@@ -35,6 +35,9 @@ type
     /// <summary>Vorgabe unter den Daten von Atlas.</summary>
     [Test]
     procedure DefaultFileIsInDataFolder;
+    /// <summary>Die Liste nennt ihren Ort, auch bevor es sie gibt.</summary>
+    [Test]
+    procedure NamesItsFile;
   end;
 
 implementation
@@ -44,7 +47,14 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile;
+  Atlas.IDE.VersionControl.BranchOverview.Contract,
+  Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile;
+
+/// <summary>Wiederherstellungsliste in AFileName.</summary>
+function StoreIn(const AFileName: string): IAtlasBranchRestoreStore;
+begin
+  Result := TAtlasBranchRestoreFile.Create(AFileName);
+end;
 
 { TAtlasBranchRestoreFileTests }
 
@@ -67,14 +77,14 @@ var
   mFile: string;
 begin
   mFile := TPath.Combine(FFolder, 'liste.txt');
-  Assert.IsTrue(TAtlasBranchRestoreFile.Append(mFile, 'eins'#13#10));
-  Assert.IsTrue(TAtlasBranchRestoreFile.Append(mFile, 'zwei: für später'#13#10));
+  Assert.IsTrue(StoreIn(mFile).Append('eins'#13#10));
+  Assert.IsTrue(StoreIn(mFile).Append('zwei: für später'#13#10));
   Assert.AreEqual('eins'#13#10#13#10'zwei: für später'#13#10, TFile.ReadAllText(mFile, TEncoding.UTF8));
 end;
 
 procedure TAtlasBranchRestoreFileTests.ReportsFolderInTheWay;
 begin
-  Assert.IsFalse(TAtlasBranchRestoreFile.Append(FFolder, 'eins'));
+  Assert.IsFalse(StoreIn(FFolder).Append('eins'));
 end;
 
 procedure TAtlasBranchRestoreFileTests.LockedListIsKept;
@@ -83,10 +93,10 @@ var
   mLock: TFileStream;
 begin
   mFile := TPath.Combine(FFolder, 'liste.txt');
-  Assert.IsTrue(TAtlasBranchRestoreFile.Append(mFile, 'eins'#13#10));
+  Assert.IsTrue(StoreIn(mFile).Append('eins'#13#10));
   mLock := TFileStream.Create(mFile, fmOpenRead or fmShareExclusive);
   try
-    Assert.IsFalse(TAtlasBranchRestoreFile.Append(mFile, 'zwei'#13#10));
+    Assert.IsFalse(StoreIn(mFile).Append('zwei'#13#10));
   finally
     mLock.Free;
   end;
@@ -100,7 +110,7 @@ begin
   // Der Ordner der Liste ist eine Datei: Es gibt nichts zu lesen, und das Anlegen scheitert.
   mFile := TPath.Combine(FFolder, 'datei');
   TFile.WriteAllText(mFile, 'im Weg');
-  Assert.IsFalse(TAtlasBranchRestoreFile.Append(TPath.Combine(mFile, 'liste.txt'), 'eins'));
+  Assert.IsFalse(StoreIn(TPath.Combine(mFile, 'liste.txt')).Append('eins'));
   Assert.AreEqual('im Weg', TFile.ReadAllText(mFile));
 end;
 
@@ -108,6 +118,15 @@ procedure TAtlasBranchRestoreFileTests.DefaultFileIsInDataFolder;
 begin
   Assert.IsTrue(TAtlasBranchRestoreFile.DefaultFile.EndsWith(TPath.Combine('Atlas', 'deleted-branches.txt')),
     TAtlasBranchRestoreFile.DefaultFile);
+end;
+
+procedure TAtlasBranchRestoreFileTests.NamesItsFile;
+var
+  mFile: string;
+begin
+  mFile := TPath.Combine(FFolder, 'liste.txt');
+  Assert.AreEqual(mFile, StoreIn(mFile).FileName);
+  Assert.IsFalse(TFile.Exists(mFile));
 end;
 
 initialization

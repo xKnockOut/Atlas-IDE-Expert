@@ -227,7 +227,7 @@
         <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.pas"/>
-        <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.pas"/>
+        <DCCReference Include="Source\Features\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.pas">
             <Form>AtlasBranchOverviewFrame</Form>
             <FormType>dfm</FormType>

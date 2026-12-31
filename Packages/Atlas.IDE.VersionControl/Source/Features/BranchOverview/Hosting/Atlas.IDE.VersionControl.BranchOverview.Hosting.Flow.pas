@@ -6,7 +6,7 @@
 /// - Umschalten zählt vorher die lokalen Änderungen und fragt, wenn es welche gibt. Mit ungespeicherten Dateien der
 ///   Arbeitskopie im Editor schaltet es nicht um: Beim Speichern überschriebe die IDE den neuen Branch.
 /// - Löschen zeigt immer erst den Dialog mit den Befehlen. Danach kommen die letzten Stände in die
-///   Wiederherstellungsliste (Hosting.RestoreFile); lässt sie sich nicht schreiben, wird nichts gelöscht.
+///   Wiederherstellungsliste (IAtlasBranchRestoreStore); lässt sie sich nicht schreiben, wird nichts gelöscht.
 /// - vcs.branches.show aus schließt das Fenster.
 /// Was gilt, entscheidet IAtlasBranchOverviewPlan. Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall
 /// erreicht nichts mehr das Fenster. Nur im Hauptthread; Protokoll ohne Namen.</remarks>
@@ -25,6 +25,8 @@ type
   /// <summary>Was die Branch-Übersicht von außen bekommt (aus der Shell).</summary>
   TAtlasBranchOverviewServices = record
     Plan: IAtlasBranchOverviewPlan;
+    /// <summary>Wiederherstellungsliste.</summary>
+    Restore: IAtlasBranchRestoreStore;
     /// <summary>Arbeitskopie je Ordner, Meldungen und Arbeit im Hintergrund.</summary>
     Vcs: IAtlasVcsService;
     /// <summary>Das größere aus dem übergebenen Mindestwert und dem eingestellten Zeitlimit.</summary>
@@ -80,7 +82,6 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Window;
@@ -190,13 +191,14 @@ begin
   end;
 end;
 
-/// <summary>Hängt vor dem Löschen den Abschnitt der Arbeitskopie ARoot an die Wiederherstellungsliste AFile.</summary>
-function RestoreSaver(const APlan: IAtlasBranchOverviewPlan; const AFile, ARoot: string): TAtlasBranchRestoreSave;
+/// <summary>Hängt vor dem Löschen den Abschnitt der Arbeitskopie ARoot an die Wiederherstellungsliste AStore.</summary>
+function RestoreSaver(const APlan: IAtlasBranchOverviewPlan; const AStore: IAtlasBranchRestoreStore;
+  const ARoot: string): TAtlasBranchRestoreSave;
 begin
   Result :=
     function(const ARequest: TAtlasVcsCleanupRequest): Boolean
     begin
-      Result := TAtlasBranchRestoreFile.Append(AFile, APlan.RestoreText(ARequest, ARoot, Now));
+      Result := AStore.Append(APlan.RestoreText(ARequest, ARoot, Now));
     end;
 end;
 
@@ -626,8 +628,8 @@ begin
   mPlan := FServices.Plan;
   mOptions := FOptions;
   mRequest := ARequest;
-  mFile := TAtlasBranchRestoreFile.DefaultFile;
-  mSave := RestoreSaver(mPlan, mFile, FData.Root);
+  mFile := FServices.Restore.FileName;
+  mSave := RestoreSaver(mPlan, FServices.Restore, FData.Root);
   mRun := Default(TAtlasBranchDeleteRun);
   mOpen := Opener(True);
   SetBusy(True);
@@ -663,7 +665,7 @@ procedure TBranchOverviewState.OpenRestoreList;
 var
   mFile: string;
 begin
-  mFile := TAtlasBranchRestoreFile.DefaultFile;
+  mFile := FServices.Restore.FileName;
   if FileExists(mFile) then
   begin
     ShellExecute(0, 'open', PChar(mFile), nil, nil, SW_SHOWNORMAL);
