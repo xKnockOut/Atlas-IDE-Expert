@@ -20,7 +20,7 @@
 ///                                  (Cm.E2086)
 ///
 /// Erkennung und Korrekturen liefert TForwardDeclarations
-/// (Atlas.Common.Pascal.ForwardDeclarations). Mit
+/// (Rules.Internals.ForwardDeclarations). Mit
 /// refactoring.forwardDeclaration aus schweigen die ersten beiden Regeln.
 ///
 /// unsatisfied-forward liest nur den Syntaxbaum; Methoden prüft
