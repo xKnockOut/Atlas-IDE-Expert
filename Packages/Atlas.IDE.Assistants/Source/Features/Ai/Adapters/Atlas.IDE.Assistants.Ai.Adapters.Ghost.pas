@@ -78,14 +78,15 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Assistants.Ai.Catalog,
+  Atlas.IDE.Assistants.Ai.Internals.Catalog,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Ai.Errors,
-  Atlas.IDE.Assistants.Ai.DailyCount,
-  Atlas.IDE.Assistants.Ai.Settings,
-  Atlas.IDE.Assistants.Ai.Texts,
-  Atlas.IDE.Assistants.Ai.Internals.Ghost;
+  Atlas.IDE.Assistants.Ai.Internals.Errors,
+  Atlas.IDE.Assistants.Ai.Internals.DailyCount,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Texts,
+  Atlas.IDE.Assistants.Ai.Internals.Ghost,
+  Atlas.IDE.Assistants.Ai.Contract.Settings;
 
 const
   cContextCommand = 'atlas.server.suggestionContext';

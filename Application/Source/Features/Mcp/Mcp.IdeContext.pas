@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Text.IdeContext.Contract,
   Atlas.Text.IdeContext;
 
 type

@@ -66,10 +66,11 @@ uses
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Internals.Settings,
   Atlas.IDE.Assistants.Instructions.Internals.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Assistants.Shell.SettingsSection;
+  Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Assistants.Ai.Contract.Settings;
 
 { TAssistantsSettingsSectionTests }
 

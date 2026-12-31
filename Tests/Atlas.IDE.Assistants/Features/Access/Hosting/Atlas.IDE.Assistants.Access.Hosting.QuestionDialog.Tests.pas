@@ -60,10 +60,10 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Internals.Log,
   Atlas.IDE.Assistants.Access.Hosting.LogFrame,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.Contract.Questions;
 

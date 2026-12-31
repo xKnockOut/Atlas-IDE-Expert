@@ -5,13 +5,18 @@
 /// der MCP-Werkzeuge debug_* und die Leiste „KI-Assistent debuggt“ im Editor (debug.mcp.banner). Ausgeführt wird
 /// über IAtlasDebugControl des Moduls Debugger, das der Eingang bei jedem Auftrag neu in der Registry sucht
 /// (Regel 2); Rechte aus debug.mcp.sideEffects, .modify, .attach. Die Leiste liest Stand und Klicks über
-/// IAtlasDebugBarSource (TAtlasDebugBarSource), den Eingang treibt ein TAtlasAssistantsTick.</remarks>
+/// IAtlasDebugBarSource, die der Eingang mitliefert (IAtlasAccessParts.NewDebug); ihn treibt ein
+/// TAtlasAssistantsTick.</remarks>
 unit Atlas.IDE.Assistants.Shell.Debug;
 
 interface
 
-/// <summary>Eingang und Leiste anlegen; APaused = Pause für KI-Assistenten (#1906) schon an.</summary>
-procedure StartDebug(APaused: Boolean);
+uses
+  Atlas.IDE.Assistants.Access.Contract.Parts;
+
+/// <summary>Eingang und Leiste anlegen; AParts: Teile des Features mit der Pause für
+/// KI-Assistenten (#1906), die auch für Debug-Aufträge gilt.</summary>
+procedure StartDebug(const AParts: IAtlasAccessParts);
 /// <summary>Zuerst die Leiste, dann den Eingang freigeben.</summary>
 procedure StopDebug;
 /// <summary>Läuft der Debug-Eingang?</summary>
@@ -29,17 +34,15 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Assistants.Access.DebugGate,
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Assistants.Access.DebugIntake,
-  Atlas.IDE.Assistants.Access.DebugBarSource,
+  Atlas.IDE.Assistants.Access.Contract.DebugBar,
   Atlas.IDE.Assistants.Access.Hosting.DebugBar,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Ticks;
 
 var
-  GDebugInbox: TAtlasIdeDebugInbox;
+  GDebugInbox: IAtlasAccessDebug;
   GDebugBar: TAtlasIdeAssistantDebugBar;
   GDebugTick: TAtlasAssistantsTick;
 
@@ -73,31 +76,24 @@ begin
   end;
 end;
 
-function DebugInbox: TAtlasIdeDebugInbox;
-begin
-  Result := GDebugInbox;
-end;
-
 function DebugBanner: Boolean;
 begin
   Result := TAtlasAssistantsShellSettings.Current.DebugMcpBanner;
 end;
 
-procedure StartDebug(APaused: Boolean);
+procedure StartDebug(const AParts: IAtlasAccessParts);
+var
+  mSource: IAtlasDebugBarSource;
 begin
-  GDebugInbox := TAtlasIdeDebugInbox.Create(DebugControl, DebugRights, DebugChanged,
-    procedure(const AMessage: string)
-    begin
-      TAtlasIdeHost.Warning(AMessage);
-    end);
-  GDebugBar := TAtlasIdeAssistantDebugBar.Create(TAtlasDebugBarSource.Create(DebugInbox), DebugBanner);
-  GDebugTick := TAtlasAssistantsTick.Create(TAtlasIdeDebugInbox.cTickMs,
+  GDebugInbox := AParts.NewDebug(DebugControl, DebugRights, DebugChanged, TAtlasIdeHost.Warnings(), mSource);
+  GDebugBar := TAtlasIdeAssistantDebugBar.Create(mSource, DebugBanner);
+  GDebugTick := TAtlasAssistantsTick.Create(GDebugInbox.TickMs,
     procedure
     begin
       GDebugInbox.Tick;
     end);
   // Die Pause für KI-Assistenten (#1906) gilt auch für Debug-Aufträge.
-  if APaused then
+  if AParts.Paused then
   begin
     GDebugInbox.SetPaused(True);
   end;
@@ -106,9 +102,9 @@ end;
 procedure StopDebug;
 begin
   FreeAndNil(GDebugTick);
-  // Zuerst die Leiste: Der Eingang meldet beim Abbau noch eine Änderung.
+  // Zuerst die Leiste: Ihre Quelle hält den Eingang, und der meldet beim Abbau noch eine Änderung.
   FreeAndNil(GDebugBar);
-  FreeAndNil(GDebugInbox);
+  GDebugInbox := nil;
 end;
 
 function DebugStarted: Boolean;

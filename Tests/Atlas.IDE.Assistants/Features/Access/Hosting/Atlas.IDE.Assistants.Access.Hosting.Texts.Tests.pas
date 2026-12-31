@@ -25,7 +25,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 { TAtlasAssistantsViewStringsTests }

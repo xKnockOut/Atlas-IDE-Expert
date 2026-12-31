@@ -6,8 +6,8 @@
 ///   (TAtlasAssistantColors.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
 /// - Tooltip: Assistent (Client · Sitzung) und Uhrzeit, bei einer Löschung die Zahl der entfernten Zeilen;
 /// - die Marken wandern beim Tippen mit (Track) und verschwinden, sobald die Datei gespeichert ist
-///   (IAtlasFollowsSaves; das eigene Speichern des Eingangs zählt nicht) und mit dem Modul.
-/// Die Marken selbst hält Atlas.IDE.Assistants.Access.EditMarks; sie gehören der Composition. Abschaltbar über
+///   (Atlas.IDE.Assistants.Adapters.EditMarkSaves; das eigene Speichern des Eingangs zählt nicht) und mit dem Modul.
+/// Die Marken selbst hält das Feature Access (IAtlasEditMarks); sie gehören der Composition. Abschaltbar über
 /// assistants.editMarks (und assistants.edit) und am Element (#628); gesichert über TAtlasFeature.Files.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Assistants.Shell.EditMarks;
@@ -21,15 +21,14 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Assistants.Access.EditMarks,
+  Atlas.IDE.Assistants.Access.Contract.EditMarks,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
   /// <summary>Marken der Composition; nil, solange es keine gibt.</summary>
-  TAtlasEditMarksSource = reference to function: TAtlasEditMarks;
+  TAtlasEditMarksSource = reference to function: IAtlasEditMarks;
 
-  TAtlasIdeEditMarks = class(TAtlasGutterLayer, IAtlasFollowsSaves)
+  TAtlasIdeEditMarks = class(TAtlasGutterLayer)
   private const
     /// <summary>Breite des Balkens in Teilen des Symbolplatzes.</summary>
     cBarShare = 3;
@@ -51,8 +50,6 @@ type
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
-    /// <inheritdoc/>
-    procedure FileSaved(const AFileName: string);
     /// <summary>Überschrift und Text des Tooltips einer Marke.</summary>
     class procedure TipOf(const AMark: TAtlasEditMark; out ATitle, AText: string); static;
   end;
@@ -63,7 +60,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts;
 
@@ -94,7 +91,7 @@ end;
 
 procedure TAtlasIdeEditMarks.Track(const AFileName, AText: string; AOpened: Boolean);
 var
-  mMarks: TAtlasEditMarks;
+  mMarks: IAtlasEditMarks;
 begin
   mMarks := FMarks();
   if mMarks <> nil then
@@ -105,7 +102,7 @@ end;
 
 function TAtlasIdeEditMarks.HasMarks(const AFileName: string): Boolean;
 var
-  mMarks: TAtlasEditMarks;
+  mMarks: IAtlasEditMarks;
 begin
   mMarks := FMarks();
   Result := (mMarks <> nil) and mMarks.HasMarks(AFileName);
@@ -114,7 +111,7 @@ end;
 function TAtlasIdeEditMarks.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
   AHasText: Boolean): Boolean;
 var
-  mMarks: TAtlasEditMarks;
+  mMarks: IAtlasEditMarks;
 begin
   mMarks := FMarks();
   Result := (mMarks <> nil) and mMarks.MarkAt(AFileName, ALine, ALineText, AHasText, FLast);
@@ -139,7 +136,7 @@ var
   mTime: string;
 begin
   ATitle := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.MarkTipTitle,
-    [TAtlasAssistantsStrings.Assistant(AMark.Origin)]);
+    [TAtlasAssistantsViewStrings.Assistant(AMark.Origin)]);
   mTime := FormatDateTime('hh:nn:ss', AMark.At, FormatSettings);
   if AMark.Removed > 0 then
   begin
@@ -153,7 +150,7 @@ end;
 
 function TAtlasIdeEditMarks.TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
 var
-  mMarks: TAtlasEditMarks;
+  mMarks: IAtlasEditMarks;
   mMark: TAtlasEditMark;
 begin
   ATitle := '';
@@ -163,21 +160,6 @@ begin
   if Result then
   begin
     TipOf(mMark, ATitle, AText);
-  end;
-end;
-
-procedure TAtlasIdeEditMarks.FileSaved(const AFileName: string);
-var
-  mMarks: TAtlasEditMarks;
-begin
-  mMarks := FMarks();
-  if (mMarks <> nil) and mMarks.HasMarks(AFileName) then
-  begin
-    mMarks.Saved(AFileName);
-    if not mMarks.HasMarks(AFileName) then
-    begin
-      TAtlasIdeGutterMarks.Invalidate;
-    end;
   end;
 end;
 

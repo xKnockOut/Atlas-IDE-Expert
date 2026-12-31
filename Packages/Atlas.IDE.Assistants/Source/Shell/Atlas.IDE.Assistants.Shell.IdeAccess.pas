@@ -13,8 +13,8 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Text.IdeContext,
-  Atlas.IDE.Assistants.Access.Services,
+  Atlas.Text.IdeContext.Contract,
+  Atlas.IDE.Assistants.Access.Contract.Services,
   Atlas.IDE.Assistants.Access.Contract.Link,
   Atlas.IDE.Assistants.Instructions.Adapters.Command;
 
@@ -50,6 +50,7 @@ type
 implementation
 
 uses
+  Atlas.Text.IdeContext,
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
@@ -67,7 +68,6 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.ToolsApi.Problems.Controller,
-  Atlas.IDE.Assistants.Access.ContextState,
   Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,
   Atlas.IDE.Assistants.Access.Hosting.LinkMenu,
@@ -258,8 +258,8 @@ begin
       FSelectionRange := mRange;
       FSelectionText := mBlock.Text;
     end;
-    Result.Selection := TAtlasAssistantContext.Selection(
-      TAtlasAssistantContext.Range(mBlock.StartingRow, mBlock.StartingColumn, mBlock.EndingRow, mBlock.EndingColumn),
+    Result.Selection := TIdeContexts.Selected(
+      TIdeContexts.Range(mBlock.StartingRow, mBlock.StartingColumn, mBlock.EndingRow, mBlock.EndingColumn),
       FSelectionText, TAtlasAssistantsShellSettings.Current.AssistantsContextSelection,
       TAtlasAssistantsShellSettings.Current.AssistantsContextSelectionMax);
   end;

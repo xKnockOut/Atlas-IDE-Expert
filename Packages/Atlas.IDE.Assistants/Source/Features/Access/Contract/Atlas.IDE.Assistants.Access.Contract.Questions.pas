@@ -2,9 +2,9 @@
 /// Vertrag.</summary>
 /// <remarks>
 /// Rückfragen von KI-Assistenten (#2620) zwischen Eingang und Fenster: die Frage als Datensatz, die gewählte Antwort
-/// und
-/// das Fenster als Vertrag. Den Eingang (Atlas.IDE.Assistants.Access.QuestionIntake) kennt das Fenster nicht; es
-/// meldet Antwort, „Später“ und „Abbrechen“ über die Methodenreferenzen, mit denen die Shell es erzeugt.</remarks>
+/// und das Fenster als Vertrag. Den Eingang (Atlas.IDE.Assistants.Access.Internals.QuestionIntake) kennt das Fenster
+/// nicht; es meldet Antwort, „Später“ und „Abbrechen“ über die Methodenreferenzen, mit denen die Shell es
+/// erzeugt.</remarks>
 unit Atlas.IDE.Assistants.Access.Contract.Questions;
 
 interface

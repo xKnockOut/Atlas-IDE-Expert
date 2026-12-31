@@ -23,7 +23,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.Hosting.LogModel;
 

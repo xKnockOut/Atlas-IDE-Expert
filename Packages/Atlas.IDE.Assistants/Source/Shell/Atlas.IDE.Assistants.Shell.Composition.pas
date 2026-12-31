@@ -46,10 +46,10 @@
 ///   Atlas.IDE.Assistants.Instructions.Adapters.Command).
 /// - Randmarken an Zeilen, die ein Assistent geändert hat (#2616, Schicht der Rinne und Hörer aufs Speichern,
 ///   Atlas.IDE.Assistants.Shell.Marks), solange assistants.edit und assistants.editMarks an sind. Die
-///   Nummern der Assistenten dieser Sitzung (TAtlasAssistantSessions) teilen KI-Protokoll und Randmarken: gleiche
+///   Nummern der Assistenten dieser Sitzung teilen KI-Protokoll und Randmarken: gleiche
 ///   Farbe je Sitzung.
 /// Was KI-Assistenten gerade tun und ob sie pausiert sind
-/// (TAtlasAssistantsActivity), gehört dem Modul und lebt von der Anmeldung bis
+/// (IAtlasAccessParts), gehört dem Modul und lebt von der Anmeldung bis
 /// nach dem Abmelden: Die Pause bleibt so über das Neustarten einzelner Teile
 /// hinweg stehen.
 /// Die Liste der offenen und ungespeicherten Dateien (DirtyExport) bleibt in
@@ -67,13 +67,13 @@ interface
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Ai.Contract.Services,
+  Atlas.IDE.Assistants.Ai.Providers.Services,
   Atlas.IDE.Assistants.Shell.Activity,
   Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Assistants.Access.Activity,
-  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Contract.Parts,
+  Atlas.IDE.Assistants.Access.Providers.Parts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.AiText,
@@ -91,8 +91,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GActivity: TAtlasAssistantsActivity;
-  GLog: TAtlasAssistantsLog;
+  GAccess: IAtlasAccessParts;
+  GAi: IAtlasAiServices;
 
 function ModuleScope: IAtlasModuleScope;
 begin
@@ -117,21 +117,20 @@ begin
   begin
     Exit;
   end;
-  GActivity := TAtlasAssistantsActivity.Create;
-  // Ausgeschaltet, bis der Teil „AssistantLog“ startet.
-  GLog := TAtlasAssistantsLog.Create;
-  GLog.MethodAt := TAtlasAssistantsIdeAccess.MethodAt;
-  AttachParts(GActivity, GLog);
+  // Das Protokoll bleibt ausgeschaltet, bis der Teil „AssistantLog“ startet.
+  GAccess := TAtlasAccessParts.Create(TAtlasAssistantsIdeAccess.MethodAt);
+  AttachParts(GAccess);
   mModule := TAtlasAssistantsModule.Create(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.ModuleName),
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  GScope.Own(TAtlasAiSettings.AddRule);
+  GAi := TAtlasAiServices.Create;
+  GAi.OwnSettings(GScope);
   GScope.Own(TAtlasAssistantsShellSettings.AddRule);
   // Letzter Build für den IDE-Zustand (#2050).
   GScope.Provide(IAtlasBuildVerdictListener, mModule as IAtlasBuildVerdictListener);
   // Vor den Teilen: „AiIdePlugin“ fragt beim Bereitstellen, ob ein eigener Anbieter eingerichtet ist (#3926).
-  mAiText := StartAiText;
+  mAiText := StartAiText(GAi);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -144,7 +143,7 @@ begin
   // KI-Protokoll (#2049): früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt.
   TAtlasIdeAssistantsLogWindow.Prepare;
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
-  StartAiProbe;
+  StartAiProbe(GAi);
   // Text für andere Module (Zusammenfassen im Tracker, #2462); wer fragt, filtert nach aktiven Modulen.
   GScope.Provide(IAtlasAiText, mAiText);
   TAtlasAssistantsSettingsSection.KeyHooks := AiKeyHooks;
@@ -156,7 +155,7 @@ begin
   GScope.Provide(IAtlasMenuSource, mInstructions);
   GScope.Provide(IAtlasFollowsSaves, mInstructions);
   // Nummern und Farben der Assistenten für Protokoll und Randmarken geänderter Zeilen (#2616).
-  StartMarks(GScope, GLog);
+  StartMarks(GScope, GAccess.Marks);
   Result := True;
 end;
 
@@ -170,11 +169,11 @@ begin
       StopAiText;
       TAtlasIdeAssistantsLogWindow.Release;
     end);
-  // Erst nach dem Stoppen aller Teile: Eingänge und Anzeige halten Aktivität und Protokoll bis dahin.
-  AttachParts(nil, nil);
-  FreeAndNil(GActivity);
-  StopMarks(GLog);
-  FreeAndNil(GLog);
+  // Erst nach dem Stoppen aller Teile: Eingänge und Anzeige halten Pause und Protokoll bis dahin.
+  AttachParts(nil);
+  GAi := nil;
+  StopMarks;
+  GAccess := nil;
 end;
 
 initialization

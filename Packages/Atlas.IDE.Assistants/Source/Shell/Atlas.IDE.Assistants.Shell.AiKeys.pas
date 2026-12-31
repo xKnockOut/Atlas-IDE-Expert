@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.IDE.Assistants.Ai.Contract,
+  Atlas.IDE.Assistants.Ai.Contract.Services,
   Atlas.IDE.Assistants.Shell.SettingsSection;
 
 /// <summary>Schlüssel des KI-Anbieters AProviderId aus dem Anmeldespeicher; '' ohne Eintrag. Auch im
@@ -21,7 +22,7 @@ procedure ListAiModels(const AInput: TAtlasAssistantsProbeInput; const ADone: TA
 /// <summary>Haken der Einstellungsseite für die Schlüssel der KI-Anbieter.</summary>
 function AiKeyHooks: TAtlasAssistantsKeyHooks;
 /// <summary>„Verbindung testen“ und „Modelle abrufen“ der Einstellungsseite (#2056); ab der Anmeldung.</summary>
-procedure StartAiProbe;
+procedure StartAiProbe(const AAi: IAtlasAiServices);
 /// <summary>Bricht laufende Proben ab und wartet ihre Threads ab (Regel 3).</summary>
 procedure StopAiProbe;
 
@@ -34,12 +35,11 @@ uses
   Atlas.Plugin.Credentials.Contract,
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Assistants.Ai.Providers.Http,
-  Atlas.IDE.Assistants.Ai.Probe,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog;
 
 var
-  GAiProbe: TAtlasIdeAiProbe;
+  GAiProbe: IAtlasAiProbe;
 
 function ReadAiKey(const AProviderId: string): string;
 var
@@ -155,14 +155,14 @@ begin
   Result.OpenIdeOptions := OpenIdeAiOptions;
 end;
 
-procedure StartAiProbe;
+procedure StartAiProbe(const AAi: IAtlasAiServices);
 begin
-  GAiProbe := TAtlasIdeAiProbe.Create(TAtlasAiHttpClient.Create, ReadAiKey);
+  GAiProbe := AAi.NewProbe(TAtlasAiHttpClient.Create, ReadAiKey);
 end;
 
 procedure StopAiProbe;
 begin
-  FreeAndNil(GAiProbe);
+  GAiProbe := nil;
 end;
 
 end.

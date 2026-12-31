@@ -154,7 +154,8 @@
         <DCCReference Include="..\Atlas.Text\Source\TestResults\Atlas.Text.TestRunFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IdeContext\Atlas.Text.IdeContext.pas"/>
-        <DCCReference Include="..\Atlas.Text\Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\IdeContext\Atlas.Text.IdeContext.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\AssistantOrigin\Atlas.Text.AssistantOrigin.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\ProjectMatching\Atlas.Text.ProjectMatching.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Xml\Atlas.Text.Xml.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Coverage\Atlas.Text.Coverage.pas"/>

@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Outgoing,
-  Atlas.Text.AssistantOrigin,
+  Atlas.Text.AssistantOrigin.Contract,
   Mcp.Internals.IdeQuestions;
 
 type
