@@ -37,8 +37,6 @@ uses
   Shell.Mcp.RefactorActions,
   Adapters.Mcp.RefactorHost,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Adapters.Mcp.RefactorHost,
-  Atlas.Common.Documents.Providers.DocumentStore,
   Mcp.Contract.Formatting,
   Shell.Composition.Mcp,
   Core.Bootstrap;
