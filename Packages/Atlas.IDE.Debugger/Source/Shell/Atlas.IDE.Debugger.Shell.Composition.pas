@@ -35,7 +35,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Shell.SettingsParts,
-  System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.Guard,
@@ -54,6 +53,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Shell.Values,
   Atlas.IDE.Debugger.Shell.Activity,
+  Atlas.IDE.Debugger.Shell.Entries,
   Atlas.IDE.Debugger.Shell.Breakpoints,
   Atlas.IDE.Debugger.Shell.Run,
   Atlas.IDE.Debugger.Shell.Session,
@@ -67,20 +67,6 @@ var
   GScope: IAtlasModuleScope;
   GCommandsInstalled: Boolean;
 
-{ Dienste von Base }
-
-function Session: TLspSession;
-begin
-  Result := TAtlasIdeHost.RunningSession;
-end;
-
-{ Sichtbarkeit und Bedingungen }
-
-function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := ALevel <> TAtlasSafeLevel.Minimal;
-end;
-
 { Start der Teile (aus der Kompositionswurzel hierher gezogen, #1455) }
 
 procedure StartDisplayRules;
@@ -89,7 +75,7 @@ begin
   TAtlasIdeDisplayRules.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end);
 end;
 
@@ -105,7 +91,7 @@ begin
   TAtlasIdeStepInto.Install(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
   // Beim nächsten Ereignis anhalten (#856): Eintrag im Menü Start.
   InstallBreakCommands;
@@ -113,7 +99,7 @@ begin
   TAtlasIdeDebugStepFilter.Install(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
   GCommandsInstalled := True;
 end;

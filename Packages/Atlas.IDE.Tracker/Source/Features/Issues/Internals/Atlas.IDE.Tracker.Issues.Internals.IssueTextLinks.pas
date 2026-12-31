@@ -4,8 +4,8 @@
 /// Issue-Kennungen in Beschreibung und Kommentaren des Fensters „Atlas-Issue“ (#2645, issues.preview.issueLinks):
 /// verbindet die Erkennung (Atlas.IDE.Tracker.Issues.Internals.TextLinks) und das Nachladen der Zustände
 /// (Atlas.IDE.Tracker.Issues.Internals.TextStates) mit dem gezeigten Issue. Der Schalter und die Tracker gelten ab
-/// Select,
-/// also ab dem nächsten Issue bzw. „Aktualisieren“. Nachgeladen wird erst nach dem frischen Stand des Issues selbst.
+/// Select, also ab dem nächsten Issue bzw. „Aktualisieren“. Nachgeladen wird erst nach dem frischen Stand des Issues
+/// selbst.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueTextLinks;
 

@@ -1,10 +1,10 @@
-﻿/// <summary>Adressen und Anfragen der YouTrack-REST-API, ohne Netz und daher testbar.</summary>
+﻿/// <summary>Adressen, Anfragen und Schreibweg der YouTrack-REST-API; das Netz kommt über IAtlasCiTransport.</summary>
 /// <remarks>
-/// Adressen und Anfragen der YouTrack-REST-API (#765), ohne Netz und daher
-/// testbar, für den Anbieter (Providers.YouTrack) und sein Board
-/// (YouTrackBoards): Adressen, Felder der Abfragen, Zuordnung von HTTP-Status
-/// zu Fehlern und der Schreibweg über Befehle (#1266). TAtlasYouTrackBodies
-/// baut die Inhalte schreibender Anfragen.
+/// Adressen und Anfragen der YouTrack-REST-API (#765) für alle YouTrack-Units
+/// des Features: Adressen, Felder der Abfragen, Zuordnung von HTTP-Status zu
+/// Fehlern und der Schreibweg über Befehle (#1266). Das Netz kommt über
+/// IAtlasCiTransport von außen, damit alles ohne Server testbar ist.
+/// TAtlasYouTrackBodies baut die Inhalte schreibender Anfragen.
 /// Unter einer Zustandsmaschine (#1569, #2122) gilt im Befehl der Name des
 /// Übergangs, nicht der Zielwert; ApplyChange löst deshalb einen Übergang
 /// (TAtlasTrackerWrite.Transition) über POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/
@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   TAtlasYouTrackApi = class
@@ -65,6 +66,9 @@ type
     cActivityCategories = 'CommentsCategory,CustomFieldCategory';
     /// <summary>Höchstens so viele geänderte Issues je Abfrage bekommen ihre Einzelheiten.</summary>
     cMaxChangedIssues = 20;
+    /// <summary>Höchstens so viele geänderte Issues liest eine Abfrage; was über cMaxChangedIssues geht, meldet sich
+    /// ohne Einzelheiten (#4534).</summary>
+    cMaxListedIssues = 200;
     /// <summary>$type eines Feldes unter einer Zustandsmaschine (#1569).</summary>
     cStateMachineType = 'StateMachineIssueCustomField';
     /// <summary>Felder der Regeln des Zustandsfeldes eines Issues (#2122).</summary>
@@ -79,8 +83,7 @@ type
     /// <summary>Adresse der Issue-Abfrage mit höchstens AMax Treffern; '' ohne Server.</summary>
     class function IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string; static;
     /// <summary>Freitextsuche der Palette (#1270): "project: &lt;Kürzel&gt; &lt;Text&gt;" ohne die Abfrage der
-    /// Einstellungen;
-    /// '' ohne Server oder Text.</summary>
+    /// Einstellungen; '' ohne Server oder Text.</summary>
     class function TextSearchUrl(const ATarget: TAtlasTrackerTarget; const AText: string; AMax: Integer): string;
       static;
     /// <summary>Fehler zu einem HTTP-Status außer 200.</summary>
@@ -224,8 +227,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.Templates;
+  Atlas.IDE.Tracker.Issues.Contract.Templates,
+  Atlas.Text.Durations;
 
 const
   /// <summary>Zeichen darunter sind ASCII.</summary>
@@ -704,7 +707,7 @@ end;
 
 class function TAtlasYouTrackApi.ScopeQuery(AScope: TAtlasTrackerNotifyScope; const ALanguage, AMe: string): string;
 const
-  // %0:s Attribut des Zuständigen, %1:s Benutzer; Erwähnungen findet eine eigene Abfrage (MentionsUrl).
+  // %0:s Attribut des Zuständigen, %1:s Benutzer; Erwähnungen findet eine eigene Abfrage (TAtlasYouTrackMentions.Url).
   cParts: array[TAtlasTrackerNotifyPart] of string = ('%0:s: %1:s', 'reporter: %1:s', 'has: star', '');
 var
   mPart: TAtlasTrackerNotifyPart;
@@ -759,7 +762,7 @@ begin
   end;
   Result := ATarget.Url + '/api/issues?query=' +
     TTextUris.PercentEncode(ChangedIssuesQuery(ASince, AScope, ALanguage, AMe)) + '&fields=' +
-    TTextUris.PercentEncode(cChangeIssueFields) + '&$top=' + IntToStr(cMaxChangedIssues * 2);
+    TTextUris.PercentEncode(cChangeIssueFields) + '&$top=' + IntToStr(cMaxListedIssues);
 end;
 
 class function TAtlasYouTrackApi.QueryLanguages(const AKnown: string): TArray<string>;
@@ -961,7 +964,7 @@ begin
   mObject := TJSONObject.Create;
   try
     mDuration := TJSONObject.Create;
-    mDuration.AddPair('presentation', TAtlasTimeRounding.Presentation(AItem.Minutes));
+    mDuration.AddPair('presentation', TTextDurations.Presentation(AItem.Minutes));
     mObject.AddPair('duration', mDuration);
     mObject.AddPair('date', TJSONNumber.Create(DateTimeToUnix(Trunc(AItem.Date) + cNoon, True) * cMsPerSecond));
     if AItem.WorkType <> '' then

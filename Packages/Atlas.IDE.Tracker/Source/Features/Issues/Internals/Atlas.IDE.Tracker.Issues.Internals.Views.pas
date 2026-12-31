@@ -1,7 +1,8 @@
-﻿/// <summary>Fenster des Trackers für die Steuerung; ohne Fenster liefern die Abfragen nil.</summary>
+﻿/// <summary>Fenster des Trackers für die Steuerung; ohne sie gelten meist stille Fassungen.</summary>
 /// <remarks>
 /// Fenster des Trackers für die Steuerung (#3093): Die Shell legt sie in Hosting an und setzt sie beim Anmelden
-/// über Use, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests, Server) liefern die Abfragen nil.</remarks>
+/// über IAtlasTrackerEnvironment.UseWindows, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests) liefern Board,
+/// BoardView, Flow, FlowView und IssueView nil, die übrigen Fenster und Dialoge eine stille Fassung.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Views;
 
 interface
@@ -171,7 +172,7 @@ type
   TSilentLinks = class(TInterfacedObject, IAtlasLinkDialogs)
   public
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
-    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
     function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
@@ -355,8 +356,8 @@ begin
   Result := False;
 end;
 
-function TSilentLinks.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
-  out AOtherKey: string): Boolean;
+function TSilentLinks.LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
 begin
   AKind := Default(TAtlasTrackerLinkKind);
   AOtherKey := '';

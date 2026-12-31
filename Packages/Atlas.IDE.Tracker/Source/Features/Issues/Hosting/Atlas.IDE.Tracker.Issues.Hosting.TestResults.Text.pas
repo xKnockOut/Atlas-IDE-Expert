@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte der Kachel „Testergebnisse“ ohne Fenster: Marke, lokaler Lauf, Build-Server, Fehlschläge und
 /// Knöpfe.</summary>
-/// <remarks>Aus Hosting.TestResults herausgelöst (#4382), damit die Texte ohne VCL prüfbar sind.</remarks>
+/// <remarks>Eigene Unit, damit die Texte ohne VCL prüfbar sind (#4382).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.TestResults.Text;
 
 interface

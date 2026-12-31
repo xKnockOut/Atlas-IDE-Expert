@@ -1,0 +1,11 @@
+### Behoben
+- Prüfregeln, Korrekturen:
+  - `uses-order-hides-type` löscht keine Einträge in `{$IFDEF}`-Blöcken und keine Kommentare mehr; mit einer Direktive dazwischen gibt es nur die Meldung (#4522).
+  - „Auf while-Schleife umstellen“ setzt `begin … end` um die Schleife, wenn sie hinter `if`, `else`, `do` oder in einem `case`-Zweig steht (#4523).
+  - `equals-without-gethashcode` bietet kein `GetHashCode` mehr an, wenn `Equals` den Inhalt eines Objekts oder Arrays vergleicht (#4587).
+  - `task-exception-unobserved` legt nur eine uses-Klausel an, wenn beide Units fehlen (#4587).
+  - `create-to-const-interface-param` beachtet bei der neuen Variable vorhandene Namen auch in anderer Groß- und Kleinschreibung (#4588).
+- Prüfregeln, Treffer:
+  - `blocking-call-in-main-thread` findet auch Ketten, deren Aufrufer die blockierende Routine zusätzlich in einem Task aufruft (#4587).
+  - `unused-declaration` prüft auch Units mit `{$I-}` und `{$I+}` (#4588).
+  - `dfm-property` vergleicht Texte mit Umlauten und über mehrere Zeilen richtig (#4588).

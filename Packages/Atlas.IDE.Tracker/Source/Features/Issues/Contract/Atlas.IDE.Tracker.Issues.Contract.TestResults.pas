@@ -1,9 +1,8 @@
 ﻿/// <summary>Vertrag der Kachel „Testergebnisse“: Zeilen, Fehlschläge, Ansicht und Aktionen der Kachel.</summary>
 /// <remarks>
-/// Vertrag der Kachel „Testergebnisse“ (#763, #1443): Zeilen, Fehlschläge und
-/// Ansicht, die Atlas.IDE.Tracker.Issues.Internals.TestResults berechnet, die IDE-Seite liefert
-/// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet; dazu die Aktionen
-/// der Kachel (IAtlasTestResultsActions, umgesetzt in der Shell).</remarks>
+/// Die Ansicht (#763, #1443) berechnet Atlas.IDE.Tracker.Issues.Internals.TestResults, die Quelle ist
+/// Atlas.IDE.Tracker.Issues.Providers.TestResults, gezeichnet wird in Atlas.IDE.Tracker.Issues.Hosting.TestResults. Die
+/// Aktionen der Kachel (IAtlasTestResultsActions) setzt die Shell um.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.TestResults;
 
 interface
@@ -73,14 +72,16 @@ type
     function Empty: Boolean;
     /// <summary>Gewählte Zeile in ARow; False ohne gültige Auswahl.</summary>
     function SelectedRow(out ARow: TAtlasTestRow): Boolean;
+    /// <summary>Index des Fehlschlags ATest (voller Name) in Failures; -1 ohne.</summary>
+    function FailureIndex(const ATest: string): Integer;
   end;
 
   /// <summary>Aktionen der Kachel in der IDE (#763): Projekt und Test öffnen, ausführen und debuggen (über das
   /// Modul Tests), „Vergleichen“ (#1779), Seite des Builds. Umgesetzt in Atlas.IDE.Tracker.Adapters.TestActions.
   /// Hauptthread.</summary>
   IAtlasTestResultsActions = interface
-    /// <summary>Test des Fehlschlags AItem im Editor öffnen.</summary>
     ['{C41F7A92-3E5D-4B08-9A6C-2D8E1B75F039}']
+    /// <summary>Test des Fehlschlags AItem im Editor öffnen.</summary>
     procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
     /// <summary>Die fehlgeschlagenen Tests ATests der Zeile ARow erneut ausführen.</summary>
     procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
@@ -100,6 +101,9 @@ type
   end;
 
 implementation
+
+uses
+  System.SysUtils;
 
 { TAtlasTestRow }
 
@@ -129,6 +133,15 @@ begin
   else
   begin
     ARow := Default(TAtlasTestRow);
+  end;
+end;
+
+function TAtlasTestResultsView.FailureIndex(const ATest: string): Integer;
+begin
+  Result := High(Failures);
+  while (Result >= 0) and not SameText(Failures[Result].Test, ATest) do
+  begin
+    Dec(Result);
   end;
 end;
 

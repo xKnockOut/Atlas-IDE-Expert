@@ -8,8 +8,7 @@
 ///   bekannt, zählt der Name wie der Pfad.
 /// - Arrival findet beim Warten den ersten passenden Prozess, der beim Beginn
 ///   des Wartens noch nicht lief.
-/// - Cells und Row liefern die Zeile der Auswahl: Kennung, Startzeit,
-///   Befehlszeile.</remarks>
+/// - Cells liefert die Zellen der Auswahl: Kennung, Startzeit, Befehlszeile.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.Reattach;
 
 interface
@@ -19,11 +18,9 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 type
-  /// <summary>Ein laufender Prozess, wie ihn die IDE-Schicht aus Windows liest.</summary>
+  /// <summary>Wahl des Prozesses zum Anhängen und Warten auf seinen Start.</summary>
   TAtlasReattach = record
   public
-    /// <summary>Name zu APath ("C:\Bin\Kunden.exe" → "Kunden.exe").</summary>
-    class function NameOf(const APath: string): string; static;
     /// <summary>Passt AProcess zum gemerkten ATarget (Pfad; ohne Pfad nur Name)?</summary>
     class function SameTarget(const ATarget: string; const AProcess: TAtlasReattachProcess): Boolean; static;
     /// <summary>Hat AProcess den Programmnamen von ATarget (ohne Pfad, Groß-/Kleinschreibung egal)?</summary>
@@ -41,37 +38,19 @@ type
     /// </summary>
     class function Cells(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>;
       static;
-    /// <summary>Zeile der Auswahl: "4711 · 13.11.2026 10:15:02 · C:\Bin\Kunden.exe -demo".</summary>
-    class function Row(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): string; static;
   end;
 
 implementation
 
 uses
-  Atlas.Text.PathKeys;
-
-const
-  cSeparator = ' · ';
+  Atlas.Text.PathKeys,
+  Atlas.Text.Uris;
 
 { TAtlasReattach }
 
-class function TAtlasReattach.NameOf(const APath: string): string;
-var
-  mIndex: Integer;
-begin
-  Result := APath;
-  for mIndex := Length(APath) downto 1 do
-  begin
-    if CharInSet(APath[mIndex], ['\', '/']) then
-    begin
-      Exit(Copy(APath, mIndex + 1, MaxInt));
-    end;
-  end;
-end;
-
 class function TAtlasReattach.SameTarget(const ATarget: string; const AProcess: TAtlasReattachProcess): Boolean;
 begin
-  if NameOf(ATarget) = ATarget then
+  if TTextUris.FileNameOf(ATarget) = ATarget then
   begin
     // Nur ein Name gemerkt: der Name zählt wie der Pfad.
     Exit(SameName(ATarget, AProcess));
@@ -86,9 +65,9 @@ begin
   mName := AProcess.Name;
   if mName = '' then
   begin
-    mName := NameOf(AProcess.Path);
+    mName := TTextUris.FileNameOf(AProcess.Path);
   end;
-  Result := (mName <> '') and SameText(mName, NameOf(ATarget));
+  Result := (mName <> '') and SameText(mName, TTextUris.FileNameOf(ATarget));
 end;
 
 class function TAtlasReattach.Decide(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
@@ -192,22 +171,6 @@ begin
     mWhat := AProcess.Name;
   end;
   Result := [IntToStr(AProcess.Pid), mStart, mWhat];
-end;
-
-class function TAtlasReattach.Row(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): string;
-var
-  mCells: TArray<string>;
-  mCell: string;
-begin
-  mCells := Cells(AProcess, AFormat);
-  Result := mCells[0];
-  for mCell in Copy(mCells, 1, MaxInt) do
-  begin
-    if mCell <> '' then
-    begin
-      Result := Result + cSeparator + mCell;
-    end;
-  end;
 end;
 
 end.

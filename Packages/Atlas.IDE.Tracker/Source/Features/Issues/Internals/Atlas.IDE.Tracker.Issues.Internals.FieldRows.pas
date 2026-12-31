@@ -86,7 +86,8 @@ uses
   Atlas.Text.Lines,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.FieldText,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Ein wählbarer Wert.</summary>

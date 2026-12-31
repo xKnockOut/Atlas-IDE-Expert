@@ -52,6 +52,8 @@ begin
   Assert.IsTrue(TAtlasWelcomeRules.Search = mSet.Search, 'Search');
   Assert.IsTrue(TAtlasWelcomeRules.Setup = mSet.Setup, 'Setup');
   Assert.IsTrue(TAtlasWelcomeRules.Status = mSet.Status, 'Status');
+  Assert.IsTrue(TAtlasWelcomeRules.Scroll = mSet.Scroll, 'Scroll');
+  Assert.IsTrue(TAtlasWelcomeRules.OwnTiles = mSet.OwnTiles, 'OwnTiles');
   Assert.IsTrue(TAtlasWelcomeRules.Board <> nil, 'Board gesetzt');
   Assert.IsTrue(TAtlasWelcomeRules.Status <> nil, 'Status gesetzt');
 end;
@@ -68,6 +70,8 @@ begin
   Assert.IsTrue(TAtlasWelcomeRules.Search = nil, 'Search');
   Assert.IsTrue(TAtlasWelcomeRules.Setup = nil, 'Setup');
   Assert.IsTrue(TAtlasWelcomeRules.Status = nil, 'Status');
+  Assert.IsTrue(TAtlasWelcomeRules.Scroll = nil, 'Scroll');
+  Assert.IsTrue(TAtlasWelcomeRules.OwnTiles = nil, 'OwnTiles');
 end;
 
 procedure TAtlasWelcomeRulesTests.UseReplacesPreviousSet;

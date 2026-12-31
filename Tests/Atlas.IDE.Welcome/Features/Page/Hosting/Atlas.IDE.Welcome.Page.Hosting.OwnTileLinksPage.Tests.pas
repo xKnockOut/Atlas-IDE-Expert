@@ -44,6 +44,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
+  Atlas.IDE.Welcome.Page.Providers.Rules,
   Winapi.Windows,
   System.SysUtils,
   System.Classes,
@@ -206,6 +208,8 @@ begin
 end;
 
 initialization
+  // Wie die Shell beim Anmelden des Moduls: Die Ansichten fragen ihre Regeln über TAtlasWelcomeRules.
+  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   TDUnitX.RegisterTestFixture(TAtlasOwnTileLinksPageTests);
 
 end.

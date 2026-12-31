@@ -1,7 +1,7 @@
 ﻿/// <summary>Text der atlas.json, die die Karte „Projekt für Atlas einrichten“ anlegt.</summary>
 /// <remarks>
 /// Vorlage aus dem Ordner der Installation, sonst die eingebaute Fassung, gegen das Schema der Einstellungen geprüft
-/// (#758). Abgeteilt aus Atlas.IDE.Welcome.Adapters.Setup.</remarks>
+/// (#759).</remarks>
 unit Atlas.IDE.Welcome.Adapters.Setup.Internals.Template;
 
 interface

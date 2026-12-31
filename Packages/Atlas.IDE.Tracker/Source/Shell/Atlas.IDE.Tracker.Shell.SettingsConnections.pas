@@ -51,7 +51,7 @@ type
     FView: TAtlasTrackerConnectionsView;
     /// <summary>Zeile mit der Tabelle; an ihr hängen Felder und Knöpfe darunter.</summary>
     FAnchor: TWinControl;
-    /// <summary>Der Teil füllt die Felder selbst: OnChange übernimmt nichts.</summary>
+    /// <summary>Meldet jede Änderung der Verbindungen an Projekte und Abfragen.</summary>
     FOnChanged: TAtlasTrackerTableChanged;
     /// <summary>Zeilen und Prüfungen der Verbindungen.</summary>
     function Table: IAtlasTrackerConnectionTable;
@@ -124,7 +124,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.Text.Lists;
 
 const
   cNameColumn = 110;
@@ -342,9 +342,9 @@ begin
   FView.StateField.Value := AConnection.StateField;
   FView.AssigneeField.Value := AConnection.AssigneeField;
   FView.StartState.Value := AConnection.StartState;
-  FView.EndStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndStates);
-  FView.EndFields.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndFields);
-  FView.ReviewStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.ReviewStates);
+  FView.EndStates.Text := TTextLists.Join(AConnection.EndStates);
+  FView.EndFields.Text := TTextLists.Join(AConnection.EndFields);
+  FView.ReviewStates.Text := TTextLists.Join(AConnection.ReviewStates);
 end;
 
 procedure TAtlasTrackerConnectionsPart.AllowFields;

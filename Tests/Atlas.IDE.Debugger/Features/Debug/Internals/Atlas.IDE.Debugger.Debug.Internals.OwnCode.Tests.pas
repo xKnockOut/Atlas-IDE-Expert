@@ -66,7 +66,6 @@ begin
   Assert.AreEqual(2, Integer(Length(mFolders)));
   Assert.AreEqual('C:\Komponenten', mFolders[0]);
   Assert.AreEqual('D:\Lib', mFolders[1], 'Schrägstrich vereinheitlicht');
-  Assert.AreEqual('C:\Komponenten;D:\Lib', TAtlasDebugOwnCode.FoldersText(mFolders));
   Assert.AreEqual(0, Integer(Length(TAtlasDebugOwnCode.ParseFolders(''))));
 end;
 

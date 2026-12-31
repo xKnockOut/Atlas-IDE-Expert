@@ -20,7 +20,7 @@ uses
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.References,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.CodeTools;
 
 type

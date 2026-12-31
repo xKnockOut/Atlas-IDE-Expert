@@ -1,8 +1,8 @@
 ﻿/// <summary>Dienste der laufenden Sitzung für andere Module hinter IAtlasIssuesOffers.</summary>
 /// <remarks>
-/// Legt Arbeitsstand (#2052), Notizen (#3336), Abfragen (#3807) und bekannte Fehler (#2460) an. Die Registry kann sie
-/// noch
-/// halten, wenn die Sitzung endet: Nach Detach antworten sie leer.</remarks>
+/// Legt Arbeitsstand (#2052), Notizen (#3336), Abfragen (#3807) und bekannte Fehler (#2460) an, dazu den Einstieg
+/// „Issue anlegen“. Die Registry kann sie noch halten, wenn die Sitzung endet: Nach Detach antworten die ersten vier
+/// leer.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.SessionOffers;
 
 interface
@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus,
   Atlas.IDE.Tracker.Issues.Internals.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Internals.IssueQueries,
-  Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch;
+  Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors;
 
 type
   /// <summary>Dienste für andere Module; lösen sich mit Detach von der Sitzung.</summary>

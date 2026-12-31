@@ -1,9 +1,7 @@
 ﻿/// <summary>Entscheidungen der Abfrage beim Build-Server für die Kachel „Testergebnisse“, ohne IDE prüfbar.</summary>
 /// <remarks>
-/// Entscheidungen der Abfrage beim Build-Server für die Kachel „Testergebnisse“ (#763) ohne IDE prüfbar (#1967); die
-/// IDE (Atlas.IDE.Tracker.Issues.Providers.TestResults) ruft nur noch Zusammenfassungen, .atlas, Hintergrundarbeiter
-/// und
-/// Kachel:
+/// Zu #763 und #1967. Zusammenfassungen und .atlas liest Atlas.IDE.Tracker.Issues.Internals.TestResultsData,
+/// Hintergrundarbeiter und Kachel ruft Atlas.IDE.Tracker.Issues.Providers.TestResults. Hier steht:
 /// - Ob überhaupt gefragt wird (welcomePage.tests und welcomePage.tests.ci, Zugang vorhanden).
 /// - Job eines Projekts aus dem Abschnitt ci von .atlas (ohne Anbieter die Vorgabe der Einstellungen), bei GitHub und
 ///   GitLab ergänzt um das Repository der Arbeitskopie (#1435).

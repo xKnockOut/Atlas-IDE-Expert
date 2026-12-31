@@ -1,4 +1,4 @@
-﻿/// <summary>Boards von GitHub (Projekte und Labels) lesen und Karten verschieben.</summary>
+﻿/// <summary>Boards von GitHub lesen und Karten verschieben (Projekte, sonst offene und geschlossene Issues).</summary>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubBoards;
 
 interface
@@ -49,10 +49,10 @@ type
     /// <summary>Höchstens so viele geschlossene Issues ohne Projekt.</summary>
     cMaxClosed = 30;
   public
-    /// <summary>Antwort auf ProjectsQuery: Projekte (offene zuerst) in ASnapshot.Boards, Anmeldename in
+    /// <summary>Antwort auf cProjectsQuery: Projekte (offene zuerst) in ASnapshot.Boards, Anmeldename in
     /// ASnapshot.Me. False bei ungültigem JSON.</summary>
     class function ParseProjects(const AJson: string; var ASnapshot: TAtlasBoardSnapshot): Boolean; static;
-    /// <summary>Antwort auf ProjectQuery: Spalten, Sprints, Sprint ASprintId ('' = aktueller nach ANow, UTC) und
+    /// <summary>Antwort auf cProjectQuery: Spalten, Sprints, Sprint ASprintId ('' = aktueller nach ANow, UTC) und
     /// dessen Karten. False bei ungültigem JSON oder ohne Projekt.</summary>
     class function ParseProject(const AJson: string; const ATarget: TAtlasTrackerTarget; const ASprintId: string;
       ANow: TDateTime; var ASnapshot: TAtlasBoardSnapshot): Boolean; static;

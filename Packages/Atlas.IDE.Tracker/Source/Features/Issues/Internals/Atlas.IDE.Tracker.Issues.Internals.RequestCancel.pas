@@ -1,5 +1,6 @@
 ﻿/// <summary>Laufende Anfrage an den Tracker abbrechen.</summary>
-/// <remarks>Gemeinsam für alle Stellen, die eine Anfrage zu einem Transport halten.</remarks>
+/// <remarks>Wie TAtlasCiCancels.Cancel (Atlas.IDE.Tracker.Issues.Contract.Ci), setzt aber zusätzlich die Variable auf
+/// nil.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.RequestCancel;
 
 interface

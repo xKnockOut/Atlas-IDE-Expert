@@ -25,6 +25,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Internals.TimeStore,
@@ -33,13 +34,10 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow;
 
 type
-  /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasIdeTimeProvider = reference to function(const AName: string): IAtlasTrackerProvider;
-
   TAtlasIdeTimeBooking = class(TInterfacedObject)
   private
     FSync: TAtlasIdeTrackerSync;
-    FProvider: TAtlasIdeTimeProvider;
+    FProvider: TAtlasTrackerProviderHook;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
     FRights: IAtlasTrackerRights;
     FReport: TProc<string>;
@@ -66,7 +64,7 @@ type
     /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
     /// sein); AReport: Zeile in die Meldungsansicht; AStore: Ablage (gehört dem Aufrufer); ASettled: nach jedem
     /// Abziehen (Statusfeld nachführen).</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
       const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore;
       const ASettled: TProc);
     /// <summary>issues.timeTracking an?</summary>
@@ -79,8 +77,6 @@ type
     procedure Suggest(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
     /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog sperren bzw. freigeben.</summary>
     procedure RightsChanged;
-    /// <summary>Tracker, auf dem AIssue liegt.</summary>
-    class function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget; static;
     /// <summary>Lädt den Reiter „Diese Woche“ mit den eigenen Buchungen bei ATarget; nil mit issues.timeWeek aus, ohne
     /// Server oder wenn der Anbieter keine Buchungen liest.</summary>
     function WeekHandler(const ATarget: TAtlasTrackerTarget): TAtlasTimeWeekOpen;
@@ -105,7 +101,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.TimeLog;
+  Atlas.IDE.Tracker.Issues.Internals.TimeLog,
+  Atlas.Text.Durations;
 
 type
   /// <summary>Der offene Buchungsdialog für nachgeladene Werte; nil, sobald er geschlossen ist.</summary>
@@ -199,7 +196,7 @@ end;
 
 { TAtlasIdeTimeBooking }
 
-constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
+constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
   const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
 begin
   inherited Create;
@@ -214,11 +211,6 @@ end;
 class function TAtlasIdeTimeBooking.Active: Boolean;
 begin
   Result := TAtlasTrackerIssuesSettings.Current.IssuesTimeTracking;
-end;
-
-class function TAtlasIdeTimeBooking.TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
-begin
-  Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
 end;
 
 function TAtlasIdeTimeBooking.BookHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -253,7 +245,7 @@ begin
       end;
       // GitHub: Aufwand als Kommentar, die Beschreibung darunter.
       mComment := TAtlasTimePlan.BookComment(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookComment,
-        [TAtlasTimeRounding.DurationText(AItem.Minutes)]), AItem.Text);
+        [TTextDurations.DurationText(AItem.Minutes)]), AItem.Text);
       mOwner.FSync.Apply(mProvider, mTarget, mKey, TAtlasTrackerWrite.CommentOnly(mComment), ADone);
     end;
 end;
@@ -396,7 +388,7 @@ begin
   if Active and TAtlasTimePlan.Offers(mTotal) and Assigned(FReport) then
   begin
     FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookLocked,
-      [TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1)), AIssue.Key, mLock]));
+      [TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1)), AIssue.Key, mLock]));
   end;
 end;
 
@@ -463,7 +455,7 @@ begin
         if Assigned(FReport) then
         begin
           FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookDone,
-            [TAtlasTimeRounding.DurationText(mItem.Minutes), AIssue.Key]));
+            [TTextDurations.DurationText(mItem.Minutes), AIssue.Key]));
         end;
       end;
     TAtlasTimeDecision.Discarded:
@@ -535,7 +527,7 @@ begin
     TAtlasTimeListAction.Discard:
       if TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
         [mItems[mIndex].Issue.Key,
-        TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mItems[mIndex].Seconds, 1))])) then
+        TTextDurations.DurationText(TTextDurations.Minutes(mItems[mIndex].Seconds, 1))])) then
       begin
         Settle(mItems[mIndex].Issue, mItems[mIndex].Seconds);
       end;

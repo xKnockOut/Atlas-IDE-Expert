@@ -20,7 +20,7 @@
 /// - Entwürfe (TAtlasCommentDrafts): Text je Tracker, Issue und Feld, dazu die
 ///   Gruppe, für die er gedacht ist (#2436), in
 ///   %LOCALAPPDATA%\Atlas\issues\drafts.json, über TAtlasDataFile gelesen und
-///   atomar geschrieben, höchstens MaxDrafts (die ältesten fallen weg). Nie ein
+///   atomar geschrieben, höchstens cMaxDrafts (die ältesten fallen weg). Nie ein
 ///   Token, als Tracker nur Server und Projekt.
 /// - IAtlasCommentAssist steht in Atlas.IDE.Tracker.Issues.Contract.CommentAssist.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.CommentEditor;

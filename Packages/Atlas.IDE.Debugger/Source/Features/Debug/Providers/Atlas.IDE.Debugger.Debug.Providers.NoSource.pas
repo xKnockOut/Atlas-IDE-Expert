@@ -20,7 +20,9 @@ type
     /// <inheritdoc/>
     function WaysFor(AReason: TAtlasNoSourceReason; AHasOwnFrame, ADebugConfiguration: Boolean): TAtlasNoSourceWays;
     /// <inheritdoc/>
-    function DebugInfoOff(const ASource: string): Boolean;
+    function IsSystemModule(const AModule: string): Boolean;
+    /// <inheritdoc/>
+    function SourceDebugInfoOff(const AFileName: string): Boolean;
     /// <inheritdoc/>
     procedure Locate(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>;
       const AExists: TFunc<string, Boolean>; var AFacts: TAtlasNoSourceFacts);
@@ -48,6 +50,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Internals.NoSource,
+  Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles,
   Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow;
 
 { TAtlasDebugNoSourceLogic }
@@ -68,9 +71,14 @@ begin
   Result := TAtlasNoSource.Ways(AReason, AHasOwnFrame, ADebugConfiguration);
 end;
 
-function TAtlasDebugNoSourceLogic.DebugInfoOff(const ASource: string): Boolean;
+function TAtlasDebugNoSourceLogic.IsSystemModule(const AModule: string): Boolean;
 begin
-  Result := TAtlasNoSource.DebugInfoOff(ASource);
+  Result := TAtlasNoSourceFiles.IsSystemModule(AModule, GetEnvironmentVariable('SystemRoot'));
+end;
+
+function TAtlasDebugNoSourceLogic.SourceDebugInfoOff(const AFileName: string): Boolean;
+begin
+  Result := TAtlasNoSourceFiles.SourceDebugInfoOff(AFileName);
 end;
 
 procedure TAtlasDebugNoSourceLogic.Locate(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>;

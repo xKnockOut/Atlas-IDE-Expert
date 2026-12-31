@@ -1,4 +1,4 @@
-﻿/// <summary>„Prüfen“ für Issues im Prüfzustand, Teil ohne IDE: Angebot, Schritte, Stand und Regeln des
+﻿/// <summary>„Prüfen“ für Issues im Prüfzustand, Teil ohne IDE: Angebot, Branches, Rückweg und Regeln des
 /// Dialogs.</summary>
 /// <remarks>
 /// „Prüfen“ für Issues im Prüfzustand (#2126), der Teil ohne IDE:
@@ -8,8 +8,9 @@
 ///   es ihn lokal oder entfernt gibt, dann jeder Branch, der die Kennung trägt
 ///   (wie der Reiter „Entwicklung“, #1269). Bei genau einem wechselt Atlas ohne
 ///   Rückfrage, sonst wählt der Benutzer; ohne Treffer aus allen Branches.
-/// - Schritte: eigener Stand gemerkt, Branch gewechselt, Build, Tests; jeder
-///   wartet, läuft, ist fertig, gescheitert oder ausgelassen.
+/// - Texte zu Build und Tests, Kommentar und Änderung für den Dialog
+///   (TAtlasReviewRules); Schritte und Stand stehen in
+///   Atlas.IDE.Tracker.Issues.Contract.Review.
 /// - Rückweg: Git auf den eigenen Branch, SVN nur von einem Branch unter
 ///   ^/branches (SwitchBranch kennt nur diese), sonst kein Rückweg.
 /// - Build-Ergebnis aus dem Bericht des Builds auf Auftrag (Fehler, Warnungen,
@@ -26,7 +27,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Development;
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   TAtlasTrackerReview = class

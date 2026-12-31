@@ -120,6 +120,9 @@ type
     /// <summary>debug.callStackWindow.evaluateParams (#843): Parameter einzeln auswerten statt nur den Rahmentext
     /// der IDE zu zeigen.</summary>
     DebugCallStackWindowEvaluateParams: Boolean;
+    /// <summary>debug.threadsInSource (#852): beim Halt im Rand jeder Zeile, an der andere Threads stehen, ein
+    /// Zeichen mit Anzahl; Threads markieren.</summary>
+    DebugThreadsInSource: Boolean;
     /// <summary>debug.threadFreeze (#852, experimentell): Threads einfrieren und auftauen
     /// (SuspendThread/ResumeThread).</summary>
     DebugThreadFreeze: Boolean;
@@ -424,6 +427,7 @@ begin
   AIo.Flag('DebugLeakReportCompare', AValues.DebugLeakReportCompare);
   AIo.Flag('DebugLeakReportWindow', AValues.DebugLeakReportWindow);
   AIo.Flag('DebugCallStackWindowEvaluateParams', AValues.DebugCallStackWindowEvaluateParams);
+  AIo.Flag('DebugThreadsInSource', AValues.DebugThreadsInSource);
   AIo.Flag('DebugThreadFreeze', AValues.DebugThreadFreeze);
   AIo.Number('DebugAsyncOriginMaxPerSite', AValues.DebugAsyncOriginMaxPerSite);
   AIo.Text('DebugParallelStacksWaitRoutines', AValues.DebugParallelStacksWaitRoutines);

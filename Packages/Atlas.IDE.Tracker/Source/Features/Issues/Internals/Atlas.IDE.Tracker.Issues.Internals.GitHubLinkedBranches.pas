@@ -219,10 +219,10 @@ begin
   begin
     Result := Copy(Result, mAt + Length('://'), MaxInt);
   end;
-  mAt := Pos(':', Result);
-  if mAt > 0 then
+  mAt := Result.IndexOfAny([':', '/']);
+  if mAt >= 0 then
   begin
-    Result := Copy(Result, 1, mAt - 1);
+    Result := Copy(Result, 1, mAt);
   end;
   if StartsStr(cApiPrefix, Result) then
   begin
@@ -234,23 +234,56 @@ begin
   end;
 end;
 
+/// <summary>Länge des Rechners AHost am Anfang von AText (ohne Protokoll und Benutzer), auch mit „www.“ oder „ssh.“
+/// davor und mit AAlias als Alias aus der SSH-Datei („github.com-arbeit“); 0 bei einem anderen Rechner.</summary>
+function HostLength(const AText, AHost: string; AAlias: Boolean): Integer;
+var
+  mName: string;
+begin
+  Result := AText.IndexOfAny(['/', ':']);
+  if Result <= 0 then
+  begin
+    Exit(0);
+  end;
+  mName := Copy(AText, 1, Result);
+  if SameText(mName, AHost) or SameText(mName, 'www.' + AHost) or SameText(mName, 'ssh.' + AHost) then
+  begin
+    Exit;
+  end;
+  // Hinter dem Alias steht kein Punkt mehr: „github.com-x.de“ ist ein anderer Rechner.
+  if not (AAlias and StartsText(AHost + '-', mName) and (Pos('.', Copy(mName, Length(AHost) + 1, MaxInt)) = 0)) then
+  begin
+    Result := 0;
+  end;
+end;
+
 /// <summary>Teil von AOriginUrl hinter dem Rechner von ATarget, ohne „/“ und „.git“ am Ende; '' bei einem anderen
 /// Rechner.</summary>
 function PathAtHost(const ATarget: TAtlasTrackerTarget; const AOriginUrl: string): string;
 var
   mUrl, mHost, mRest: string;
+  mWeb: Boolean;
   mAt: Integer;
 begin
   Result := '';
   mUrl := Trim(AOriginUrl);
   mHost := HostOf(ATarget.Server);
-  mAt := Pos(mHost, LowerCase(mUrl));
+  mWeb := StartsText('http://', mUrl) or StartsText('https://', mUrl);
+  mAt := Pos('://', mUrl);
+  if mAt > 0 then
+  begin
+    mUrl := Copy(mUrl, mAt + Length('://'), MaxInt);
+  end;
+  // Benutzer (git@, name:kennwort@) vor dem Rechner.
+  mAt := LastDelimiter('@', Copy(mUrl, 1, Pos('/', mUrl + '/') - 1));
+  mUrl := Copy(mUrl, mAt + 1, MaxInt);
+  mAt := HostLength(mUrl, mHost, not mWeb);
   if (mHost = '') or (mAt = 0) then
   begin
     Exit;
   end;
   // Nach dem Rechner folgt "/" (https, ssh://, mit Port) bzw. ":" (git@host:owner/repo).
-  mRest := Copy(mUrl, mAt + Length(mHost), MaxInt);
+  mRest := Copy(mUrl, mAt + 1, MaxInt);
   while EndsStr('/', mRest) do
   begin
     Delete(mRest, Length(mRest), 1);

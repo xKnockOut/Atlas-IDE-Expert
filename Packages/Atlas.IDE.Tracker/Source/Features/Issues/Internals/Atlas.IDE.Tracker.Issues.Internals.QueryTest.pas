@@ -3,8 +3,8 @@
 /// <remarks>
 /// „Testen“ im Dialog „Abfrage bearbeiten“ (#1263), ohne VCL und Open Tools
 /// API: die Abfrage samt Projekt einmal an den Tracker schicken (Zeitgrenze
-/// TimeoutMs) und die Antwort einer Ursache zuordnen.
-/// - Evaluate: 200 mit Liste = „N Issues gefunden“ mit den ersten MaxKeys
+/// cTimeoutMs) und die Antwort einer Ursache zuordnen.
+/// - Evaluate: 200 mit Liste = „N Issues gefunden“ mit den ersten cMaxKeys
 ///   Kennungen bzw. leere Liste; 200 ohne Liste (HTML, z. B. Anmeldeseite bei
 ///   falscher Adresse) = nicht lesbar; 400/422 = Abfrage abgelehnt mit der
 ///   Meldung des Trackers (YouTrack "error_description", GitHub "message" bzw.

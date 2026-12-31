@@ -1,12 +1,12 @@
 ﻿/// <summary>Die Quellen der Bereiche der Atlas-Willkommensseite, die der Steuerung gehören, mit ihren
-/// Adaptern.</summary>
+/// Ansichten.</summary>
 /// <remarks>
 /// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), die der
 /// Steuerung (Atlas.IDE.Welcome.Shell.Commands) gehören: Setzen meldet die Frames an und startet den Bereich,
 /// Refresh führt sie nach den Einstellungen nach, Stop hält sie in der
 /// Reihenfolge an, die das Beenden der IDE braucht, Release gibt sie frei.
 /// Die Steuerung kennt nur die Sicht Atlas.IDE.Welcome.Shell.Areas; hier hängen die
-/// Adapter. Je Quelle eine Schnittstelle, weil auch die Frames sie so halten.</remarks>
+/// Quellen aus Atlas.IDE.Welcome.Adapters. Je Quelle eine Schnittstelle, weil auch die Frames sie so halten.</remarks>
 unit Atlas.IDE.Welcome.Shell.Composition.Areas;
 
 interface

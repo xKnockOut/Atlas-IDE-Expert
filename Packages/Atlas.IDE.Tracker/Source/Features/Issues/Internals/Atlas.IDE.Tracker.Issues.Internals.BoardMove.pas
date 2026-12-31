@@ -17,6 +17,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
@@ -48,7 +49,7 @@ type
   private
     FLoad: TAtlasIdeBoardLoad;
     FLoadRef: IInterface;
-    FTransport: TAtlasBoardTransportHook;
+    FTransport: TAtlasTrackerTransportHook;
     /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil ohne.</summary>
     FAudience: TAtlasAudienceHook;
     FMessage: TAtlasMessageSink;

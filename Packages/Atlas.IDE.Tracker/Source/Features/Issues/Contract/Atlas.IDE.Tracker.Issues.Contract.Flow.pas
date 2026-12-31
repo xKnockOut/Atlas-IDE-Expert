@@ -180,8 +180,8 @@ type
   /// <summary>Inhalt des Fensters „Atlas-Ablauf“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeFlowMap)
   /// sieht.</summary>
   IAtlasFlowView = interface
-    /// <summary>Ereignisse des Inhalts setzen.</summary>
     ['{800D56D9-EC2F-4EB1-993E-91A43E04D92D}']
+    /// <summary>Ereignisse des Inhalts setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasFlowFrameEvents);
     /// <summary>Farben des IDE-Themas (issues.ideColors) oder die eigenen.</summary>
     procedure UseIdeColors(AEnabled: Boolean);
@@ -204,8 +204,8 @@ type
 
   /// <summary>Fenster „Atlas-Ablauf“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasFlowWindow = interface
-    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     ['{EA4E228D-6DBA-4E78-86E1-5E1F3A30492A}']
+    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     procedure SetOnView(const AEvent: TAtlasFlowViewCreated);
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     function Show: IAtlasFlowView;

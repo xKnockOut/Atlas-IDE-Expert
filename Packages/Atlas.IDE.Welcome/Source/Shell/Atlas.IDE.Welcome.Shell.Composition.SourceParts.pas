@@ -118,7 +118,7 @@ begin
   Result.Confirm :=
     function(const AConfigName, AProjectName, ATemplate, AText: string): Boolean
     begin
-      Result := TAtlasSetupPreviewDialog.Confirm(AConfigName, AProjectName, ATemplate, AText, nil);
+      Result := TAtlasSetupPreviewDialog.Confirm(AConfigName, AProjectName, ATemplate, AText);
     end;
 end;
 

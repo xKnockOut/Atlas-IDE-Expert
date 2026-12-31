@@ -23,15 +23,15 @@ uses
   System.JSON,
   System.Generics.Collections,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Paths,
   Mcp.Internals.ReportTools,
-  Mcp.Internals.TestTools,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.Contract,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.CrashReport,
   Atlas.Text.IssueDraft,
   Atlas.Text.PortablePaths,
@@ -137,7 +137,7 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TMcpReportText.ProjectUnreadable].Fmt([mProject]));
   end;
-  Result := TMcpTestTools.ExecutableOf(mInfo);
+  Result := TProjectPaths.ExecutableOf(mInfo);
 end;
 
 function BaseOf(const AArguments: TJSONObject): UInt64;

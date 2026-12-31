@@ -1,11 +1,8 @@
 ﻿/// <summary>Klappliste mit Eingabe von Hand für Werte vom Tracker; hält Text und Vorschläge ohne
 /// Fensterhandle.</summary>
 /// <remarks>
-/// Klappliste mit Eingabe von Hand für Werte vom Tracker (#1266): Zustände,
-/// Felder und Benutzer kommen als Vorschläge, der Text bleibt frei. Hält Text
-/// und Vorschläge ohne Fensterhandle (die IDE erzeugt Optionsseiten, bevor sie
-/// ein übergeordnetes Fenster haben; Items.Add bräuchte dann schon eins).
-/// Genutzt von der Seite Issue-Tracker und dem Beenden-Dialog.</remarks>
+/// Zustände, Felder und Benutzer kommen als Vorschläge, der Text bleibt frei (#1266). Die IDE erzeugt Optionsseiten,
+/// bevor sie ein übergeordnetes Fenster haben; Items.Add bräuchte dann schon eins.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.ValueBox;
 
 interface

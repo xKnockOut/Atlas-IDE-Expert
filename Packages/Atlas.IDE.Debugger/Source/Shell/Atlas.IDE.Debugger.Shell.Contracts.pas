@@ -10,8 +10,8 @@
 /// werden beim Abmelden mit ihm gelöst (Regel 4).
 /// Die Adapter dahinter setzt Atlas.IDE.Debugger.Debug.Composition.Contracts zusammen.
 /// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
-/// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung, Auswertung im
-/// Thread und der Speicher des Programms für die Objektzählung.</remarks>
+/// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung und Auswertung im
+/// Thread.</remarks>
 unit Atlas.IDE.Debugger.Shell.Contracts;
 
 interface
@@ -21,10 +21,10 @@ uses
 
 /// <summary>Verträge des Debuggers über AScope bereitstellen.</summary>
 procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
-/// <summary>Adapter für die Teile des Moduls setzen (Ziel der Debug-Sitzung, Auswertung im Thread, Speicher für
-/// die Objektzählung); vor dem ersten Teil.</summary>
+/// <summary>Adapter für die Teile des Moduls setzen (Ziel der Debug-Sitzung, Auswertung im Thread); vor dem ersten
+/// Teil.</summary>
 procedure UseDebugAdapters;
-/// <summary>Beim Abmelden: Auswertung und Speicherzugang lösen.</summary>
+/// <summary>Beim Abmelden: Ziel und Auswertung lösen.</summary>
 procedure ReleaseDebugAdapters;
 
 implementation
@@ -33,10 +33,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Composition.Contracts,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.DebugReport,
@@ -62,21 +60,13 @@ begin
   Result := TAtlasIdeDebugThreadEvaluator.Create;
 end;
 
-/// <summary>Speicher des Programms APid zum Lesen öffnen.</summary>
-function OpenMemory(APid: Cardinal; out AMemory: IAtlasProcessMemory; out AError: string): Boolean;
-begin
-  Result := TAtlasIdeProcessMemory.Open(APid, AMemory, AError);
-end;
-
 procedure UseDebugAdapters;
 begin
   TAtlasIdeDebugSession.UseAdapters(TAtlasIdeDebugTarget.Create, NewEvaluator);
-  TAtlasIdeDebugObjectCount.OpenMemory := OpenMemory;
 end;
 
 procedure ReleaseDebugAdapters;
 begin
-  TAtlasIdeDebugObjectCount.OpenMemory := nil;
   TAtlasIdeDebugSession.UseAdapters(nil, nil);
 end;
 

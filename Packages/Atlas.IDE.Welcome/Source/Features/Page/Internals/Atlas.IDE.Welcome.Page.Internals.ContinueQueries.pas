@@ -1,9 +1,9 @@
 ﻿/// <summary>Stand der Hintergrundabfragen von „Weiterarbeiten“: HEAD je Ziel und eingehende Commits.</summary>
 /// <remarks>
 /// Stand der Abfragen im Hintergrund des Bereichs „Weiterarbeiten“ (#755,
-/// #571), ohne VCL und Open Tools API. Die Abfragen selbst startet die
-/// IDE-Schicht (Atlas.IDE.Welcome.Adapters.Continue); hier steht nur, was sie sich
-/// merkt, je normiertem Schlüssel (Ziel bzw. Projekt):
+/// #571), ohne VCL und Open Tools API. Die Abfragen selbst startet der Ablauf
+/// (Atlas.IDE.Welcome.Page.Providers.ContinueWork) über IAtlasContinueHost; hier steht
+/// nur, was er sich merkt, je normiertem Schlüssel (Ziel bzw. Projekt):
 /// - TAtlasContinueHeads: HEAD und verfolgter Branch je Ziel, wann zuletzt
 ///   gefragt und welche Abfrage gerade läuft (höchstens eine je Ziel innerhalb
 ///   von cQueryLimitMs).

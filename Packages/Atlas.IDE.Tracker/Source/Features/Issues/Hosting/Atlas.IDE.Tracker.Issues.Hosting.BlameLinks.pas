@@ -157,24 +157,6 @@ type
     Pattern: TAtlasIssueKeyPattern;
   end;
 
-/// <summary>Messages-Haken der Zeilenhistorie (Hintergrund): ganze Nachrichten zu den Revisionen aus blame.</summary>
-function LoadMessages(const ARules: IAtlasBlameRules; const AVcs: IAtlasVersionControl; const AFileName: string;
-  const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
-var
-  mHistory: IAtlasVcsLineHistory;
-begin
-  Result := nil;
-  if (AVcs = nil) or not Supports(AVcs, IAtlasVcsLineHistory, mHistory) then
-  begin
-    Exit;
-  end;
-  // Gescheitert: Die Randanzeige bleibt wie bisher (Betreff aus blame).
-  if mHistory.Messages(AFileName, ARules.BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
-  begin
-    Result := nil;
-  end;
-end;
-
 { TAtlasIdeBlameLinks }
 
 constructor TAtlasIdeBlameLinks.Create(const AHooks: TAtlasCodeLinksHooks);
@@ -762,7 +744,7 @@ begin
       Result := nil;
       if mRules <> nil then
       begin
-        Result := LoadMessages(mRules, AVcs, AFileName, ALines);
+        Result := mRules.Messages(AVcs, AFileName, ALines);
       end;
     end;
   Result.Suffix :=

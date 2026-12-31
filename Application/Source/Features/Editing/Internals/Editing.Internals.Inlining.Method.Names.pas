@@ -452,7 +452,7 @@ begin
   Replace(CalleeTokens[AIndex].Offset, CalleeTokens[AIndex].Offset + Length(CalleeTokens[AIndex].Text), AText);
 end;
 
-/// <summary>Parameter: Argument direkt, sonst Hilfsvariable.</summary>
+/// <summary>Ergebnis: Ohne einfache Form trägt eine Variable NameResult das Ergebnis.</summary>
 procedure TMethodInlinerNames.RenameResult;
 var
   mNodes: TList<TSyntaxNode>;

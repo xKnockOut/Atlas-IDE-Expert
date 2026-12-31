@@ -74,7 +74,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
@@ -285,26 +285,6 @@ end;
 function Contains(const AItems: TArray<string>; const AItem: string): Boolean;
 begin
   Result := IndexText(AItem, AItems) >= 0;
-end;
-
-/// <summary>Bindet die Unit mit {$I …} bzw. {$INCLUDE …} Dateien ein?</summary>
-function HasIncludes(const ATokens: TArray<TPascalToken>): Boolean;
-var
-  mToken: TPascalToken;
-  mName: string;
-begin
-  for mToken in ATokens do
-  begin
-    if mToken.Kind = TPascalTokenKind.Directive then
-    begin
-      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(mToken.Text));
-      if SameText(mName, 'I') or SameText(mName, 'INCLUDE') then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-  Result := False;
 end;
 
 /// <summary>Steht das String-Literal ALiteral (samt Hochkommas) in ATokens?</summary>
@@ -1218,7 +1198,7 @@ function CanCheck(const AContext: TRuleContext): Boolean;
 begin
   Result := (AContext.Tree <> nil) and (AContext.Tree.Root <> nil) and (AContext.ProjectFiles <> nil) and
     (AContext.Index <> nil) and (AContext.FileName <> '');
-  Result := Result and not HasIncludes(AContext.Tree.Tokens);
+  Result := Result and not TPascalPreprocessor.HasIncludes(AContext.Text);
 end;
 
 procedure TUnusedPublicMemberRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);

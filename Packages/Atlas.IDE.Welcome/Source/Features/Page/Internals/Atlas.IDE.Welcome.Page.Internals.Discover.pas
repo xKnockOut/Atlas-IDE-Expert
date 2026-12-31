@@ -23,7 +23,7 @@ type
 implementation
 
 const
-  /// <summary>Unter so vielen Tagen zählt das Alter in Tagen, darunter in Wochen.</summary>
+  /// <summary>Unter so vielen Tagen zählt das Alter in Tagen, darüber in Wochen.</summary>
   cDaysShownAsDays = 14;
   /// <summary>Unter so vielen Tagen zählt das Alter in Wochen.</summary>
   cDaysShownAsWeeks = 60;

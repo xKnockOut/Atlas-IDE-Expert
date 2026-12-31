@@ -1,13 +1,12 @@
 ﻿/// <summary>Modul Debugger, Teil der Komposition: Werte und Ausdrücke.</summary>
 /// <remarks>
-/// Modul Debugger (#1455), Teil der Komposition: die Teile der
-/// Feature-Tabelle rund um Werte und Ausdrücke, in dieser Reihenfolge Werte im
-/// Editor, angeheftete Werte, „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
-/// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Bedingung am Halt zerlegen, Laufzeit zwischen
-/// Haltepunkten, Werte ändern, Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er
-/// ohnehin läuft. Dazu der Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem
-/// Schrittfilter startet.
-/// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.</remarks>
+/// Teile der Feature-Tabelle rund um Werte und Ausdrücke (#1455): Werte im Editor, angeheftete Werte, „kein Zugriff“
+/// erklären, Zugriffsverletzung, Vervollständigung in Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“,
+/// Bedingung am Halt zerlegen, Laufzeit zwischen Haltepunkten, Rückgabewerte (#844), Fenster „Variablen“, Werte ändern,
+/// Debug-Hover aufklappen und Objekte markieren (#839); die Startreihenfolge steht in DebugValueParts. Sie fragen den
+/// Server nur, wenn er ohnehin läuft. Dazu der Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne
+/// Server), der nach dem Schrittfilter startet. Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des
+/// Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Values;
 
 interface
@@ -72,7 +71,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
+  Atlas.IDE.Debugger.Shell.Entries;
 
 const
   /// <summary>F2 (VK_F2): nur im angehaltenen Zustand mit Bezeichner an der Schreibmarke, sonst geht sie an die IDE.
@@ -83,19 +83,9 @@ const
 
 { Dienste von Base }
 
-function Session: TLspSession;
-begin
-  Result := TAtlasIdeHost.RunningSession;
-end;
-
 procedure LogLine(AText: string);
 begin
   TAtlasIdeHost.Log(AText);
-end;
-
-function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := ALevel <> TAtlasSafeLevel.Minimal;
 end;
 
 { Start der Teile }
@@ -106,7 +96,7 @@ begin
   TAtlasIdeDebugInlineValues.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end);
   // Objekte als Zusammenfassung statt des ersten Felds (#3110).
   TAtlasIdeDebugInlineValues.OnSummary :=
@@ -129,7 +119,7 @@ begin
   TAtlasIdeDebugUnavailable.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
 end;
 
@@ -143,7 +133,7 @@ begin
   TAtlasIdeDebugDialogCompletion.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, LogLine, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugExpressionHistory));
   TAtlasIdeDebugDialogCompletion.ApplySettings;
 end;
@@ -153,7 +143,7 @@ begin
   TAtlasIdeDebugEvaluate.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end);
   // Objekte hinter dem Wert zusammenfassen (#3110).
   TAtlasIdeEvaluateDecoration.OnValueSummary :=
@@ -187,7 +177,7 @@ begin
   TAtlasIdeDebugAccessViolation.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
   TAtlasIdeDebugAccessViolation.SetWhereAssigned(ShowWhereAssigned);
   TAtlasIdeDebugAccessViolation.SetEvaluate(EvaluateExpression);
@@ -209,7 +199,7 @@ begin
       TAtlasIdeDebugWhyHere.Start(
         function: TLspSession
         begin
-          Result := Session;
+          Result := TAtlasIdeHost.RunningSession;
         end,
         function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
         begin
@@ -230,7 +220,7 @@ begin
       TAtlasIdeDebugConditionBreakdown.Start(
         function: TLspSession
         begin
-          Result := Session;
+          Result := TAtlasIdeHost.RunningSession;
         end,
         function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
         begin
@@ -261,7 +251,7 @@ begin
       TAtlasIdeDebugVariables.Start(
         function: TLspSession
         begin
-          Result := Session;
+          Result := TAtlasIdeHost.RunningSession;
         end,
         function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
         begin
@@ -492,7 +482,7 @@ begin
       TAtlasIdeDebugReturnValues.Start(
         function: TLspSession
         begin
-          Result := Session;
+          Result := TAtlasIdeHost.RunningSession;
         end,
         function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
         begin
@@ -643,19 +633,12 @@ end;
 
 function ValueMenuEntries: TArray<TAtlasMenuEntry>;
 var
-  mEntry: TAtlasMenuEntry;
   mId: string;
 begin
   Result := nil;
   for mId in TArray<string>.Create('Atlas.DebugEditValue', 'Atlas.DebugUndoValue', 'Atlas.DebugMarkObject') do
   begin
-    mEntry := Default(TAtlasMenuEntry);
-    mEntry.CommandId := mId;
-    mEntry.Place := TAtlasMenuPlace.EditorContext;
-    mEntry.Section := TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEditorMenuGroup);
-    mEntry.Group := 'debug';
-    mEntry.When := WhileStopped;
-    Result := Result + [mEntry];
+    Result := Result + [ContextEntry(mId, WhileStopped)];
   end;
 end;
 

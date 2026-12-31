@@ -61,6 +61,7 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.DUnitX.CommandLine,
   Mcp.Contract.Errors,
   Atlas.Common.Testing.TestProjects;
@@ -124,7 +125,7 @@ begin
   end;
   ReadProject(AProject, AConfiguration, Result.Platform, AInfo);
   Result.Configuration := AInfo.Config;
-  Result.Executable := TMcpTestTools.ExecutableOf(AInfo);
+  Result.Executable := TProjectPaths.ExecutableOf(AInfo);
   Result.WorkingDir := ExtractFileDir(Result.Executable);
 end;
 

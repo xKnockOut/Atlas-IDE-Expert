@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Plugin.Markdown.Contract;
 
 type
@@ -21,6 +22,8 @@ type
   /// <summary>Herkunft des Boards: YouTrack-Agile-Board, GitHub-Projekt (v2) oder GitHub ohne Projekt
   /// (Spalten Offen und Geschlossen).</summary>
   TAtlasBoardKind = (Agile, Project, Repository);
+  /// <summary>Stufe der Priorität einer Karte; bestimmt die Farbe ihres Balkens.</summary>
+  TAtlasBoardPriority = (Unknown, Low, Normal, High, Critical);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Spalte eines Boards.</summary>
@@ -253,7 +256,7 @@ type
     Hidden: TProc;
   end;
 
-  /// <summary>Regeln des Boards, die das Fenster beim Filtern und Ziehen fragt; die Logik liegt in
+  /// <summary>Regeln des Boards, die das Fenster beim Filtern, Ziehen und Zeichnen fragt; die Logik liegt in
   /// Atlas.IDE.Tracker.Issues.Internals.Board.</summary>
   IAtlasBoardRules = interface
     ['{E63BDD48-DD16-49B8-905F-29AB840977DD}']
@@ -264,14 +267,18 @@ type
     function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
     /// <summary>Wie CanMove und nach dem Workflow des Trackers erreichbar.</summary>
     function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+    /// <summary>Stufe der Priorität aus ihrem Namen (deutsche und englische Werte von YouTrack und GitHub).</summary>
+    function PriorityOf(const APriority: string): TAtlasBoardPriority;
+    /// <summary>Suchtext für genau das Tag AName (#3803).</summary>
+    function TagTerm(const AName: string): string;
   end;
 
   /// <summary>Inhalt des Fensters „Atlas-Board“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeBoard)
   /// sieht.
   /// </summary>
   IAtlasBoardView = interface
-    /// <summary>Regeln der Darstellung setzen.</summary>
     ['{58E74E64-0AF8-40A7-AA0D-69653A36C2E0}']
+    /// <summary>Regeln der Darstellung setzen.</summary>
     procedure SetRules(const ARules: IAtlasBoardRules);
     /// <summary>Ereignisse des Inhalts setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
@@ -336,8 +343,8 @@ type
 
   /// <summary>Fenster „Atlas-Board“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasBoardWindow = interface
-    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     ['{9AA2C4FA-4763-4F90-BCD4-3E82E2C8859F}']
+    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     function Show: IAtlasBoardView;

@@ -12,9 +12,9 @@
 ///     nach dem Ende der Auswertung ein neuer Halt der Sitzung.
 ///   - TAtlasIdeDebugSession.NewEvaluator: dasselbe als IAtlasDebugEvaluator für die
 ///     Auswertung in Zeitscheiben (TAtlasEvalSlices, Fenster „Auswerten“ und
-///     „Variablen“) über die Fabrik der Komposition
-///     (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests ersetzt durch
-///     eine Fälschung.
+///     „Variablen“) über die Fabrik der Komposition, die
+///     TAtlasIdeDebugThreadEvaluator erzeugt; in den Tests ersetzt durch eine
+///     Fälschung.
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
 
@@ -22,6 +22,7 @@ interface
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
 
 type
@@ -52,6 +53,24 @@ type
     /// </summary>
     class function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
       out AResult: string): Boolean; static;
+  end;
+
+  /// <summary>TAtlasIdeDebugThreadValues als IAtlasDebugEvaluator für die Auswertung in Zeitscheiben.</summary>
+  TAtlasIdeDebugThreadEvaluator = class(TInterfacedObject, IAtlasDebugEvaluator)
+  private
+    FValues: TAtlasIdeDebugThreadValues;
+  public
+    /// <summary>Legt die Auswertung an.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
+      const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    /// <inheritdoc/>
+    procedure Cancel;
+    /// <inheritdoc/>
+    function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
+      out AResult: string): Boolean;
   end;
 
 implementation
@@ -158,6 +177,37 @@ begin
   finally
     TAtlasIdeDebugSession.EndInternal;
   end;
+end;
+
+{ TAtlasIdeDebugThreadEvaluator }
+
+constructor TAtlasIdeDebugThreadEvaluator.Create;
+begin
+  inherited Create;
+  FValues := TAtlasIdeDebugThreadValues.Create;
+end;
+
+destructor TAtlasIdeDebugThreadEvaluator.Destroy;
+begin
+  FreeAndNil(FValues);
+  inherited Destroy;
+end;
+
+function TAtlasIdeDebugThreadEvaluator.Evaluate(const AExpression, AFileName: string; ALine: Integer;
+  ASideEffects: Boolean; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+begin
+  Result := FValues.Evaluate(AExpression, AFileName, ALine, ASideEffects, ADone);
+end;
+
+procedure TAtlasIdeDebugThreadEvaluator.Cancel;
+begin
+  FValues.Cancel;
+end;
+
+function TAtlasIdeDebugThreadEvaluator.Modify(const AExpression, AFileName: string; ALine: Integer;
+  const ANewValue: string; out AResult: string): Boolean;
+begin
+  Result := TAtlasIdeDebugThreadValues.Modify(AExpression, AFileName, ALine, ANewValue, AResult);
 end;
 
 end.

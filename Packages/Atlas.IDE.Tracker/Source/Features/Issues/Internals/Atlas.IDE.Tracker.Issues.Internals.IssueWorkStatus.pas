@@ -12,7 +12,8 @@
 ///   Hintergrund ohne Kommentare nach (TAtlasIdeIssueLookups) und meldet
 ///   danach IAtlasIssueWork.StatusesChanged. Dasselbe je Branch (Kennung im
 ///   Namen, Atlas.IDE.Tracker.Issues.Internals.BranchIssues) für die Branch-Übersicht
-///   (#2586, IAtlasBranchIssues).
+///   (#2586, IAtlasBranchIssues), dazu das Issue für die Commit-Nachricht
+///   (CommitIssue, für Base als IAtlasCommitIssue, #2587).
 /// Die Meldungen von „Beginnen“, „Beenden“ und „Prüfen“ an die
 /// Willkommensseite stehen in Atlas.IDE.Tracker.Issues.Internals.IssueWorkLink.
 /// Hauptthread. Protokoll ohne Kennung oder Titel.</remarks>
@@ -94,7 +95,7 @@ begin
     var
       mWork: IAtlasIssueWork;
     begin
-      // Nur ein neuer Stand zeichnet neu; ein Fehlschlag fragt erst nach TAtlasIdeIssueLookups.MissingMs wieder.
+      // Nur ein neuer Stand zeichnet neu; ein Fehlschlag fragt erst nach TAtlasIdeIssueLookups.cMissingMs wieder.
       if ASucceeded and TAtlasTrackerIssueWorkLink.Work(mWork) then
       begin
         mWork.StatusesChanged;

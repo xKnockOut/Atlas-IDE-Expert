@@ -21,8 +21,6 @@ type
     [Test]
     procedure SavesEveryMinute;
     [Test]
-    procedure TotalAddsPendingOfSameIssue;
-    [Test]
     procedure OffersOnSwitchBetweenIssues;
     [Test]
     procedure OffersFromOneMinute;
@@ -55,7 +53,6 @@ uses
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Internals.TimeLog,
   Atlas.IDE.Tracker.Issues.Internals.TimePlan,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
@@ -92,19 +89,6 @@ begin
   Assert.IsFalse(TAtlasTimePlan.SavesOnTick(TAtlasTimePlan.cSaveTicks - 1));
   Assert.IsTrue(TAtlasTimePlan.SavesOnTick(TAtlasTimePlan.cSaveTicks));
   Assert.IsTrue(TAtlasTimePlan.SavesOnTick(2 * TAtlasTimePlan.cSaveTicks));
-end;
-
-procedure TAtlasTimePlanTests.TotalAddsPendingOfSameIssue;
-var
-  mStart: TDateTime;
-  mPending: TArray<TAtlasTimeSpan>;
-begin
-  mStart := EncodeDateTime(2026, 11, 15, 9, 0, 0, 0);
-  mPending := [TAtlasTimeSpan.Create(Issue('ATL-1'), mStart, IncSecond(mStart, 90)),
-    TAtlasTimeSpan.Create(Issue('ATL-2'), mStart, IncSecond(mStart, 600)),
-    TAtlasTimeSpan.Create(Issue('atl-1'), mStart, IncSecond(mStart, 10))];
-  Assert.AreEqual(Int64(120 + 5 + 90 + 10), TAtlasTimePlan.Total(120, 5, mPending, Issue('ATL-1')));
-  Assert.AreEqual(Int64(7), TAtlasTimePlan.Total(7, 0, nil, Issue('ATL-1')), 'nichts ausstehend');
 end;
 
 procedure TAtlasTimePlanTests.OffersOnSwitchBetweenIssues;

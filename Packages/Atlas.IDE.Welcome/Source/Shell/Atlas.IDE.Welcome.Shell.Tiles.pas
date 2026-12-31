@@ -4,22 +4,13 @@
 /// 3 und 4; Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles): TAtlasIdeWelcomeTiles
 /// beobachtet die Registry auf IAtlasWelcomeTile und meldet jede Kachel als
 /// Bereich (TAtlasWelcomeSections) mit Fabrik (TAtlasWelcomeViews) an. Die
-/// Fabrik baut einen Bereichsrahmen mit Titelzeile; in dessen Inhaltsfläche
-/// liegt eine Fläche (TArea), deren Fenster die Ansicht der Kachel bekommt
-/// (Place mit Lage und Skalierung, beim Anlegen, bei jeder Größenänderung und
-/// vor dem Abbau des Fensters mit 0). Zieht ein Modul seine Kachel zurück, gibt
-/// TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und meldet
-/// den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf
-/// (Regel 3), auch wenn sie ihre Rahmen erst später neu ordnet. Der Bereich
-/// erreicht die Kachel nur über eine Verbindung (IAtlasWelcomeTileLink), die
-/// das Zurückziehen kappt: Kopien des Bereichs (etwa in der Tafel bis zum
-/// nächsten Rebuild) halten danach nichts mehr vom Modul und geben beim
-/// Freigeben keinen Code des entladenen Moduls frei.
+/// Fabrik baut einen Bereichsrahmen (Atlas.IDE.Welcome.Page.Hosting.TileFrame).
+/// Zieht ein Modul seine Kachel zurück, gibt TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und
+/// meldet den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf (Regel 3), auch wenn sie ihre
+/// Rahmen erst später neu ordnet. Der Bereich erreicht die Kachel nur über eine Verbindung
+/// (IAtlasWelcomeTileLink), die das Zurückziehen kappt: Kopien des Bereichs (etwa in der Tafel bis zum nächsten
+/// Rebuild) halten danach nichts mehr vom Modul und geben beim Freigeben keinen Code des entladenen Moduls frei.
 /// Umgekehrt stellt es IAtlasWelcomeBoard und IAtlasWelcomeProjects bereit.
-/// Jeder Aufruf in die Ansicht einer Kachel ist Code eines anderen Moduls: Wirft
-/// er, meldet die Seite den Fehler als Quelle der Kachel und ruft diese Ansicht
-/// nicht mehr. Die Kachel bleibt leer, Tafel und übrige Bereiche stehen (früher
-/// riss eine werfende Kachel den Aufbau der ganzen Tafel ab).
 /// Alles im Hauptthread.</remarks>
 unit Atlas.IDE.Welcome.Shell.Tiles;
 
@@ -29,11 +20,10 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Vcl.Controls,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Hosting.TitleNote,
+  Atlas.IDE.Welcome.Page.Hosting.TileFrame,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Welcome.Page.Contract.Sections,
@@ -41,8 +31,6 @@ uses
   Atlas.IDE.Welcome.Adapters.Tiles;
 
 type
-  TAtlasIdeWelcomeTiles = class;
-
   /// <summary>Verbindung eines Bereichs zu seiner Kachel; Cut beim Zurückziehen.</summary>
   IAtlasWelcomeTileLink = interface
     ['{49F9F32D-FE9F-458A-99F3-D93CE8A02A51}']
@@ -54,58 +42,6 @@ type
 
   /// <summary>Stellt ein Objekt bereit: über den Scope des Moduls, in Tests über die Registry.</summary>
   TAtlasWelcomeProvide = reference to function(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
-
-  /// <summary>Bereichsrahmen einer Kachel: Titelzeile von der Seite, Inhalt von der Kachel.</summary>
-  TAtlasWelcomeTileFrame = class(TAtlasWelcomeSectionFrame)
-  private type
-    /// <summary>Fläche in der Inhaltsfläche, deren Fenster die Ansicht der Kachel bekommt.</summary>
-    TArea = class(TWinControl)
-    private
-      FFrame: TAtlasWelcomeTileFrame;
-    protected
-      procedure CreateWnd; override;
-      procedure DestroyWnd; override;
-      procedure Resize; override;
-    end;
-  private
-    FTiles: TAtlasIdeWelcomeTiles;
-    FArea: TArea;
-    FHost: TAtlasWelcomeTileHost;
-    FHostRef: IAtlasWelcomeTileHost;
-    FView: IAtlasWelcomeTileView;
-    // Zusatz in der Titelzeile; nil, solange keine Ansicht einen gab.
-    FNote: TAtlasWelcomeTitleNote;
-    // Ein Aufruf in die Ansicht hat geworfen: keiner mehr bis zum Detach.
-    FFailed: Boolean;
-    /// <summary>Hängt die Ansicht AView der Kachel in den Frame.</summary>
-    procedure Attach(const AView: IAtlasWelcomeTileView);
-    /// <summary>AStep ruft die Ansicht der Kachel; ohne Ansicht oder nach einem Fehler nicht.</summary>
-    procedure ViewCall(const AStep: TProc);
-    /// <summary>Ein Aufruf in die Ansicht hat geworfen: der Sicherung als Quelle der Kachel melden, danach keiner
-    /// mehr.</summary>
-    procedure ViewFailed(AError: Exception);
-    /// <summary>Ansicht in das Fenster der Fläche legen; ohne Fenster nichts.</summary>
-    procedure PlaceView;
-    /// <summary>Ansicht aus dem Fenster der Fläche nehmen, bevor es verschwindet.</summary>
-    procedure UnplaceView;
-    /// <summary>Zusatz der Ansicht (IAtlasWelcomeTileExtras) in die Titelzeile übernehmen; ohne Ansicht oder nach
-    /// einem Fehler leer.</summary>
-    procedure ShowNote;
-  protected
-    function BodyHeight: Integer; override;
-  public
-    constructor Create(AOwner: TComponent); override;
-    destructor Destroy; override;
-    procedure UpdateContent; override;
-    /// <summary>Steuerelement der Kachel freigeben und die Ansicht vergessen; der Rahmen bleibt leer.</summary>
-    procedure Detach;
-    /// <summary>Hängt eine Ansicht im Frame?</summary>
-    function HasView: Boolean;
-    /// <summary>Fläche der Ansicht; nil ohne Ansicht.</summary>
-    function Area: TWinControl;
-    /// <summary>Zusatz rechts in der Titelzeile (#3807); '' ohne.</summary>
-    function TitleNote: string;
-  end;
 
   TAtlasIdeWelcomeTiles = class
   private
@@ -171,10 +107,6 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
   Atlas.Plugin.Diagnostics.Guard;
 
-const
-  // Quelle der Sicherung je Kachel: Fehler einer Kachel legen nur sie still.
-  cTileSource = 'welcome.tile.%s';
-
 type
   TTileLink = class(TInterfacedObject, IAtlasWelcomeTileLink)
   private
@@ -203,217 +135,22 @@ begin
   FTile := nil;
 end;
 
-{ TAtlasWelcomeTileFrame.TArea }
-
-procedure TAtlasWelcomeTileFrame.TArea.CreateWnd;
-begin
-  inherited CreateWnd;
-  if FFrame <> nil then
-  begin
-    FFrame.PlaceView;
-  end;
-end;
-
-procedure TAtlasWelcomeTileFrame.TArea.DestroyWnd;
-begin
-  if FFrame <> nil then
-  begin
-    FFrame.UnplaceView;
-  end;
-  inherited DestroyWnd;
-end;
-
-procedure TAtlasWelcomeTileFrame.TArea.Resize;
-begin
-  inherited Resize;
-  if FFrame <> nil then
-  begin
-    FFrame.PlaceView;
-  end;
-end;
-
-{ TAtlasWelcomeTileFrame }
-
-constructor TAtlasWelcomeTileFrame.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  FHost := TAtlasWelcomeTileHost.Create(
-    procedure
-    begin
-      HeightChanged;
-    end);
-  FHostRef := FHost;
-end;
-
-destructor TAtlasWelcomeTileFrame.Destroy;
-begin
-  FHost.Cut;
-  FHostRef := nil;
-  UnplaceView;
-  if FArea <> nil then
-  begin
-    FArea.FFrame := nil;
-  end;
-  FView := nil;
-  if FTiles <> nil then
-  begin
-    FTiles.FrameGone(Self);
-  end;
-  inherited Destroy;
-end;
-
-procedure TAtlasWelcomeTileFrame.ViewFailed(AError: Exception);
-begin
-  FFailed := True;
-  TAtlasGuard.ReportProvider(Format(cTileSource, [SectionId]), AError);
-end;
-
-procedure TAtlasWelcomeTileFrame.ViewCall(const AStep: TProc);
-begin
-  if (FView = nil) or FFailed then
-  begin
-    Exit;
-  end;
-  try
-    AStep();
-  except
-    on E: Exception do
-    begin
-      ViewFailed(E);
-    end;
-  end;
-end;
-
-function TAtlasWelcomeTileFrame.BodyHeight: Integer;
+/// <summary>Gibt AFrame seinen Rahmen für die Kachel. Eigene Routine, damit die eingefangenen Variablen den Rahmen
+/// nicht über CreateFrame hinaus festhalten.</summary>
+procedure ConnectHost(AFrame: TAtlasWelcomeTileFrame);
 var
-  mHeight: Integer;
+  mHost: TAtlasWelcomeTileHost;
 begin
-  mHeight := 0;
-  ViewCall(
+  mHost := TAtlasWelcomeTileHost.Create(
     procedure
     begin
-      mHeight := FView.BodyHeight;
+      AFrame.ViewHeightChanged;
     end);
-  Result := mHeight;
-end;
-
-procedure TAtlasWelcomeTileFrame.UpdateContent;
-begin
-  ViewCall(
+  AFrame.Connect(mHost,
     procedure
-    var
-      mExtras: IAtlasWelcomeTileExtras;
     begin
-      if Supports(FView, IAtlasWelcomeTileExtras, mExtras) then
-      begin
-        mExtras.SetTitleShown(ShowTitle);
-      end;
-      FView.UpdateContent;
+      mHost.Cut;
     end);
-  ShowNote;
-  inherited UpdateContent;
-end;
-
-procedure TAtlasWelcomeTileFrame.Attach(const AView: IAtlasWelcomeTileView);
-begin
-  FView := AView;
-  if FView = nil then
-  begin
-    Exit;
-  end;
-  FArea := TArea.Create(Self);
-  FArea.FFrame := Self;
-  FArea.Align := alClient;
-  FArea.Parent := Body;
-  PlaceView;
-  ShowNote;
-end;
-
-procedure TAtlasWelcomeTileFrame.ShowNote;
-var
-  mText: string;
-begin
-  mText := '';
-  ViewCall(
-    procedure
-    var
-      mExtras: IAtlasWelcomeTileExtras;
-    begin
-      if Supports(FView, IAtlasWelcomeTileExtras, mExtras) then
-      begin
-        mText := mExtras.TitleNote;
-      end;
-    end);
-  if (FNote = nil) and (mText <> '') then
-  begin
-    FNote := TAtlasWelcomeTitleNote.CreateFor(TitleLabel);
-  end;
-  if FNote <> nil then
-  begin
-    FNote.Note := mText;
-  end;
-end;
-
-procedure TAtlasWelcomeTileFrame.PlaceView;
-begin
-  if (FArea <> nil) and FArea.HandleAllocated then
-  begin
-    ViewCall(
-      procedure
-      begin
-        FView.Place(FArea.Handle, FArea.ClientRect, FArea.CurrentPPI);
-      end);
-  end;
-end;
-
-procedure TAtlasWelcomeTileFrame.UnplaceView;
-begin
-  // Auch nach einem Fehler: Die Ansicht darf nicht im Fenster bleiben, das gleich verschwindet.
-  if (FView <> nil) and (FArea <> nil) and FArea.HandleAllocated then
-  begin
-    try
-      FView.Place(0, TRect.Empty, 0);
-    except
-      on E: Exception do
-      begin
-        ViewFailed(E);
-      end;
-    end;
-  end;
-end;
-
-procedure TAtlasWelcomeTileFrame.Detach;
-begin
-  if FView = nil then
-  begin
-    Exit;
-  end;
-  UnplaceView;
-  // Mit der letzten Referenz gibt das Modul sein Steuerelement frei, solange es noch geladen ist (Regel 3).
-  FView := nil;
-  FFailed := False;
-  FreeAndNil(FArea);
-  ShowNote;
-  Invalidate;
-end;
-
-function TAtlasWelcomeTileFrame.Area: TWinControl;
-begin
-  Result := FArea;
-end;
-
-function TAtlasWelcomeTileFrame.TitleNote: string;
-begin
-  Result := '';
-  if FNote <> nil then
-  begin
-    Result := FNote.Note;
-  end;
-end;
-
-function TAtlasWelcomeTileFrame.HasView: Boolean;
-begin
-  Result := FView <> nil;
 end;
 
 { TAtlasIdeWelcomeTiles }
@@ -549,16 +286,17 @@ begin
   end;
   mFrame := TAtlasWelcomeTileFrame.Create(AOwner);
   mFrame.SectionId := AId;
-  mFrame.FTiles := Self;
+  ConnectHost(mFrame);
+  mFrame.OnGone := FrameGone;
   FFrames.Add(mFrame);
   mView := nil;
   try
-    mView := mTile.CreateView(mFrame.FHostRef);
+    mView := mTile.CreateView(mFrame.Host);
   except
     // Ohne Ansicht bleibt der Rahmen leer; die Tafel baut die übrigen Bereiche trotzdem auf.
     on E: Exception do
     begin
-      TAtlasGuard.ReportProvider(Format(cTileSource, [AId]), E);
+      TAtlasGuard.ReportProvider(Format(TAtlasWelcomeTileFrame.cSource, [AId]), E);
     end;
   end;
   mFrame.Attach(mView);
@@ -657,7 +395,7 @@ begin
   // Die Rahmen gehören der Seite und leben weiter; sie melden sich nicht mehr hier ab.
   for mFrame in FFrames do
   begin
-    mFrame.FTiles := nil;
+    mFrame.OnGone := nil;
   end;
   FFrames.Clear;
 end;

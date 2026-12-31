@@ -23,6 +23,7 @@ uses
   System.IOUtils,
   System.JSON,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.BuildTools,
   Mcp.Internals.TestRuns,
@@ -42,7 +43,7 @@ uses
   Mcp.Internals.IndexTools,
   Mcp.Internals.Paths,
   Atlas.Common.Localization.RequestTexts,
-  Mcp.Internals.Tools.Ide,
+  Mcp.Internals.IdeConnection,
   Atlas.Common.Localization.Texts;
 
 type

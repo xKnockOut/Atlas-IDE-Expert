@@ -51,7 +51,8 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Mcp.Contract.Errors;
+  Mcp.Contract.Errors,
+  Mcp.Internals.Arguments;
 
 function EchoTool: TMcpToolHandler;
 begin

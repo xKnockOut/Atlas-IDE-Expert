@@ -3,7 +3,7 @@
 /// <remarks>
 /// Handler lesen, auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.Internals.EventBreak
 /// und Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch; das Hosting erreicht das über IAtlasEventBreakLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventBreak;
 
 interface

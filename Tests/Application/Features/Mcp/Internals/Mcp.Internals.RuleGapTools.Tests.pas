@@ -65,7 +65,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Index.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.RuleDocs,
   Mcp.Contract.TextChecks,
   Mcp.Contract.Errors,

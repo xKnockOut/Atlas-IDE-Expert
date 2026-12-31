@@ -482,19 +482,12 @@ end;
 /// <summary>Das Ergebnis muss weiter fehlerfrei parsen.</summary>
 procedure CheckParses(AUnit: TAccessorUnit; const ANewText: string);
 var
-  mBefore, mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mBefore := TSyntaxTreeCache.Parse(AUnit.Text);
-  mCheck := TSyntaxTreeCache.Parse(ANewText);
-  try
-    if Length(mCheck.Diagnostics) > Length(mBefore.Diagnostics) then
-    begin
-      raise Fail(cTexts[TInlineAccessorProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
-        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
-    end;
-  finally
-    mCheck.Free;
-    mBefore.Free;
+  if TSyntaxTreeCache.MoreErrors(AUnit.Text, ANewText, mDiagnostic) then
+  begin
+    raise Fail(cTexts[TInlineAccessorProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 

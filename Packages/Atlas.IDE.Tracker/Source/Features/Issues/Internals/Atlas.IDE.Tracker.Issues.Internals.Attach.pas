@@ -4,18 +4,13 @@
 /// außer dem Aufnehmen der Bilder ohne IDE testbar ist:
 /// - TAtlasAttachFile: eine Datei (Bildschirmfoto, Formular, Protokoll,
 ///   Debug-Notiz, Exception-Verlauf) mit Namen, Anzeigetext und Inhalt;
-///   UniqueNames macht gleiche Namen eindeutig.
+///   UniqueNames macht gleiche Namen eindeutig (Contract.Attach).
 /// - TAtlasAttachMultipart: Rumpf einer multipart/form-data-Anfrage (YouTrack:
 ///   POST /api/issues/&lt;Kennung&gt;/attachments).
 /// - TAtlasAttachLog: Protokolldateien aus issues.attach.logFiles (Platzhalter
 ///   $(ProjectDir), $(ProjectName) und Umgebungsvariablen wie $(TEMP); * und ?
 ///   wählen die neueste passende Datei) und ihr Ende (letzte N Zeilen, von
 ///   hinten höchstens MaxBytes gelesen, auch während das Programm schreibt).
-/// - TAtlasAttachImage: Zielgröße nach issues.attach.maxImageWidth.
-/// - IAtlasTrackerAttach: optionale Schnittstelle eines Anbieters. YouTrack lädt
-///   Dateien hoch und verweist im Kommentar auf sie; GitHub nimmt per
-///   Schnittstelle keine Dateien an, dort gehen Texte als Codeblock in einen
-///   Kommentar.
 /// - TAtlasAttachSender: Ablauf im Hintergrund. Beim Rückfall (GitHub) bleiben
 ///   die Bilder für die Zwischenablage und die Seite des Issues für den Browser.
 ///   Die Gruppe des Kommentars (#2436) wird vor dem Hochladen gesucht: Ohne sie
@@ -23,7 +18,7 @@
 /// - TAtlasAttachTemp: Ordner %TEMP%\Atlas\attach\&lt;Lauf&gt; mit genau den Dateien,
 ///   die gesendet werden; nach Senden oder Abbrechen gelöscht. Reste
 ///   abgestürzter Läufe räumt PruneStale beim nächsten Start weg.
-/// Gesendet wird erst, wenn die IDE-Schicht nach dem Klick auf „Senden“
+/// Gesendet wird erst, wenn Internals.IdeAttach nach dem Klick auf „Senden“
 /// TAtlasAttachSender.Send aufruft. Kein Inhalt kommt ins Protokoll.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Attach;
 
@@ -38,9 +33,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   TAtlasAttachMultipart = record
   public const
     /// <summary>Name des Formularfelds jeder Datei (YouTrack nimmt jeden Namen an).</summary>
@@ -95,32 +87,6 @@ type
       static;
     /// <summary>JSON-Rumpf {"AField": "AText"} als UTF-8.</summary>
     class function JsonBody(const AField, AText: string): TBytes; static;
-  end;
-
-  /// <summary>Kommentar zu den angehängten Dateien.</summary>
-  TAtlasAttachNote = record
-    /// <summary>Kennung des Issues.</summary>
-    Key: string;
-    /// <summary>Text (Markdown).</summary>
-    Markdown: string;
-    /// <summary>Wer ihn sieht (#2436); GitHub ohne Bedeutung.</summary>
-    Audience: TAtlasCommentAudience;
-  end;
-
-  /// <summary>Optionale Schnittstelle eines Tracker-Anbieters für „An Issue anhängen“ (#1276).</summary>
-  IAtlasTrackerAttach = interface
-    ['{8E3C1F52-4A7D-4B29-9C60-D51E7A2B3F94}']
-    /// <summary>Nimmt der Tracker Dateien per Schnittstelle an (YouTrack ja, GitHub nein)?</summary>
-    function CanUpload: Boolean;
-    /// <summary>Alle Dateien an AKey hängen; False mit AError.</summary>
-    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
-      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Kommentar ANote schreiben.</summary>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
-      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
-    /// <summary>Kommentar aus AComment und den Dateien: mit CanUpload Verweise auf die Anhänge, sonst die Texte
-    /// selbst (Bilder fehlen darin).</summary>
-    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
   end;
 
   TAtlasAttachRequest = record

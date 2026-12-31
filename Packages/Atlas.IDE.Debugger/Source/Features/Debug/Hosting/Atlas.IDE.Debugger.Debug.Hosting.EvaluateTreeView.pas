@@ -40,7 +40,6 @@ type
     /// <summary>Zeichnet einen Eintrag nach seinem Aussehen.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
-    /// <summary>Systemfarbe im Stil des Baums, nicht im globalen: Die IDE themt ihre Fenster je Formular.</summary>
   public
     /// <summary>Hängt sich an die Ereignisse Aufklappen, Zuklappen und Zeichnen von ATree; ATree gehört dem Frame.
     /// </summary>

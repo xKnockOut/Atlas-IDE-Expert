@@ -37,7 +37,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
-  Atlas.IDE.Tracker.Issues.Contract.Links;
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Internals.Keys;
 
 function Blocker(const AKey: string): TAtlasTrackerLink;
 begin
@@ -87,7 +88,7 @@ procedure TAtlasLinkDialogsTests.LinkNeedsOtherKey;
 var
   mDialog: TAtlasIssueLinkDialog;
 begin
-  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, 'ATL-130', TAtlasTrackerTarget.cYouTrack);
+  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, 'ATL-130', TAtlasTrackerKeys.Form(TAtlasTrackerTarget.cYouTrack));
   try
     Assert.AreEqual('ATL-130 verknüpfen', mDialog.Caption);
     Assert.IsFalse(mDialog.OkButton.Enabled);
@@ -110,7 +111,7 @@ procedure TAtlasLinkDialogsTests.LinkKindAndGitHubKeys;
 var
   mDialog: TAtlasIssueLinkDialog;
 begin
-  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, '#753', TAtlasTrackerTarget.cGitHub);
+  mDialog := TAtlasIssueLinkDialog.CreateDialog(nil, '#753', TAtlasTrackerKeys.Form(TAtlasTrackerTarget.cGitHub));
   try
     Assert.AreEqual('#753 hängt ab von …', mDialog.DependsOnButton.Caption);
     Assert.AreEqual('#753 blockiert …', mDialog.BlocksButton.Caption);

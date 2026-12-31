@@ -9,7 +9,7 @@
 ///                                                  [Senden] [Abbrechen]
 /// - Die Liste zeigt genau die Dateien, die gesendet werden; sie liegen
 ///   zugleich im Ordner des Laufs (IAtlasAttachTemp), Doppelklick öffnet eine
-///   zur Kontrolle. Gesendet wird nichts im Dialog: Die IDE-Schicht liest nach
+///   zur Kontrolle. Gesendet wird nichts im Dialog: TAtlasAttachDialogs liest nach
 ///   „Senden“ Key, Files, Comment und WithComment.
 /// - Text im Kommentar setzt den Haken davor.
 /// - Rechte (#2437, LocksOf): Fehlt das Recht für Dateien bzw. den Kommentar am
@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
-  /// <summary>Was der Dialog anbieten kann; die IDE-Schicht füllt es.</summary>
+  /// <summary>Was der Dialog anbieten kann; TAtlasAttachDialogs füllt es.</summary>
   TAtlasAttachDialogInput = record
     /// <summary>Anzeigename des Trackers („YouTrack“, „GitHub“).</summary>
     Tracker: string;

@@ -115,6 +115,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Hashes\Atlas.Text.Hashes.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Durations\Atlas.Text.Durations.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\WebAddress\Atlas.Text.WebAddress.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
@@ -134,6 +135,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Names\Atlas.Text.Names.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\PathKeys\Atlas.Text.PathKeys.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\LibraryNames\Atlas.Text.LibraryNames.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Lists\Atlas.Text.Lists.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\GeneratedFiles\Atlas.Text.GeneratedFiles.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Numbers\Atlas.Text.Numbers.pas"/>

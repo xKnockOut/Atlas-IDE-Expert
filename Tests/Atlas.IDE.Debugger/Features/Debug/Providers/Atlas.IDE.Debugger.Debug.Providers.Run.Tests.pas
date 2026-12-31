@@ -153,7 +153,7 @@ var
   mProcess: TAtlasReattachProcess;
 begin
   mLogic := TAtlasDebugReattachLogic.Create;
-  Assert.AreEqual(TAtlasReattach.NameOf('C:\P\App.exe'), mLogic.NameOf('C:\P\App.exe'));
+  Assert.AreEqual('App.exe', mLogic.NameOf('C:\P\App.exe'));
   SetLength(mProcesses, 1);
   mProcesses[0].Pid := 42;
   mProcesses[0].Path := 'C:\P\App.exe';
