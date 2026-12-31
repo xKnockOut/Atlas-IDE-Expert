@@ -91,6 +91,9 @@ type
   public
     /// <summary>Gehört AFileName nach seiner Endung in die Liste?</summary>
     class function IsListed(const AFileName: string): Boolean; static;
+    /// <summary>Formulardatei zur Unit AUnitFile: die vorhandene aus .dfm und .fmx, '' ohne; AExists fragt das
+    /// Dateisystem.</summary>
+    class function FormFile(const AUnitFile: string; const AExists: TFunc<string, Boolean>): string; static;
     /// <summary>Pfad relativ zu ARoot ("\" bleibt); liegt die Datei nicht darunter, der volle Pfad.</summary>
     class function RelativeTo(const AFileName, ARoot: string): string; static;
     /// <summary>Liste aus ASources; AList liest die Ordner.</summary>
@@ -257,6 +260,20 @@ begin
 end;
 
 { TAtlasQuickOpen }
+
+class function TAtlasQuickOpen.FormFile(const AUnitFile: string; const AExists: TFunc<string, Boolean>): string;
+begin
+  Result := ChangeFileExt(AUnitFile, '.dfm');
+  if AExists(Result) then
+  begin
+    Exit;
+  end;
+  Result := ChangeFileExt(AUnitFile, '.fmx');
+  if not AExists(Result) then
+  begin
+    Result := '';
+  end;
+end;
 
 class function TAtlasQuickOpen.IsListed(const AFileName: string): Boolean;
 begin

@@ -191,6 +191,8 @@ type
     procedure ResetClick(Sender: TObject);
     /// <summary>Schreibzugriff auf ProjectHint; zeigt die Seite neu.</summary>
     procedure SetProjectHint(const AValue: string);
+    /// <summary>Schreibzugriff auf OnChoices; zeigt die Seite neu.</summary>
+    procedure SetOnChoices(const AValue: TAtlasSettingChoicesFunc);
     /// <summary>Feld FReveal ins Bild rollen, sobald Seite und Fenster da sind.</summary>
     procedure RevealField;
   protected
@@ -228,9 +230,9 @@ type
     /// Glied eines Objekts, das als Ganzes bearbeitet wird, zeigt das Objekt. False ohne das Feld.</summary>
     function SelectField(const APath: string): Boolean;
     function Validate: Boolean; override;
-    /// <summary>Auswahl aus Werten der IDE-Schicht; gilt für jede Seite, die danach aufgebaut wird. Die erste Seite
-    /// baut schon der Konstruktor.</summary>
-    property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write FOnChoices;
+    /// <summary>Auswahl aus Werten der IDE-Schicht. Die gezeigte Seite baut der Dialog dafür neu auf: Die erste
+    /// entsteht schon im Konstruktor.</summary>
+    property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write SetOnChoices;
     /// <summary>Prüft die Eingaben beim Server.</summary>
     property OnValidate: TAtlasSettingsCheckFunc read FOnValidate write FOnValidate;
     /// <summary>Aktives Projekt für den Hinweis beim Feld "project"; '' ohne.</summary>
@@ -1355,6 +1357,12 @@ begin
     begin
       ShowCurrent;
     end);
+end;
+
+procedure TAtlasSettingsDialogFields.SetOnChoices(const AValue: TAtlasSettingChoicesFunc);
+begin
+  FOnChoices := AValue;
+  ShowCurrent;
 end;
 
 function TAtlasSettingsDialogFields.ChoicesOf(AIndex: Integer): TArray<TAtlasSettingChoice>;

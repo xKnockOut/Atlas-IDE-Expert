@@ -18,6 +18,8 @@ type
     class function IsIdentChar(AC: Char): Boolean; static;
     /// <summary>Nur ASCII: A–Z, a–z, 0–9, _.</summary>
     class function IsAsciiIdentChar(AC: Char): Boolean; static;
+    /// <summary>Getipptes Zeichen für ein Suchfeld: kein Steuerzeichen, auch nicht #127 (Strg+Rücktaste).</summary>
+    class function IsTyped(AC: Char): Boolean; static;
     /// <summary>Zeichen an AIndex (ab 1); #0 außerhalb von AText.</summary>
     class function CharAt(const AText: string; AIndex: Integer): Char; static;
     /// <summary>Besteht AText nur aus 0–9 und ist nicht leer?</summary>
@@ -53,6 +55,11 @@ const
   cStringHeaderBytes = 12;
 
 { TTextChars }
+
+class function TTextChars.IsTyped(AC: Char): Boolean;
+begin
+  Result := (AC >= ' ') and (AC <> #127);
+end;
 
 class function TTextChars.ReplaceAll(const AText: string; const APairs: array of string): string;
 var

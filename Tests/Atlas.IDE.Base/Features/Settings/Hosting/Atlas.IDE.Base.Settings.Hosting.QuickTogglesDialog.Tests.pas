@@ -25,6 +25,9 @@ type
     procedure FirstOpenAndAccordion;
     [Test]
     procedure ProjectValueRunsAfterClosing;
+    /// <summary>In englischer Oberfläche klappt eine Seite mit übersetztem Namen ein und wieder aus.</summary>
+    [Test]
+    procedure TranslatedPageCollapses;
     /// <summary>Symbol rechts öffnet die Einstellung nach dem Schließen, ohne zu schalten.</summary>
     [Test]
     procedure OpenSettingRunsAfterClosing;
@@ -45,6 +48,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.QuickToggles,
+  Atlas.Plugin.Localization.Strings,
   Vcl.Graphics,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Base.Settings.Hosting.Texts,
@@ -293,6 +297,33 @@ begin
     Assert.AreEqual(Integer(TColor(mDark.Surface)), Integer(mWindow.Color), 'Fläche im neuen Thema');
   finally
     mWindow.Free;
+  end;
+end;
+
+procedure TAtlasQuickToggleWindowTests.TranslatedPageCollapses;
+const
+  cGeneral = '{"properties":{' +
+    '"StatusBar":{"type":"boolean","x-page":"Allgemein","x-quickToggle":true,"x-caption":"Status bar"}}}';
+var
+  mLanguage: TAtlasLanguage;
+  mRows: TAtlasQuickToggleRows;
+begin
+  mLanguage := TAtlasStrings.Language;
+  TAtlasQuickToggleRows.ExpandAll;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    mRows := Default(TAtlasQuickToggleRows);
+    mRows.Build(TAtlasQuickToggles.Items(TAtlasQuickToggles.Build(cGeneral, ''), TAtlasPluginSettings.Defaults,
+      Default(TAtlasToggleSession), nil));
+    Assert.AreEqual(2, mRows.Count);
+    Assert.AreEqual('General', mRows.Text(0), 'gezeigt wird der übersetzte Name');
+    Assert.AreEqual(0, mRows.ToggleGroup(mRows.Row(0).Page), 'Auswahl bleibt auf der Überschrift');
+    Assert.AreEqual(1, mRows.Count, 'eingeklappt');
+    Assert.AreEqual(0, mRows.ToggleGroup(mRows.Row(0).Page));
+    Assert.AreEqual(2, mRows.Count, 'wieder ausgeklappt');
+  finally
+    TAtlasStrings.Language := mLanguage;
+    TAtlasQuickToggleRows.ExpandAll;
   end;
 end;
 

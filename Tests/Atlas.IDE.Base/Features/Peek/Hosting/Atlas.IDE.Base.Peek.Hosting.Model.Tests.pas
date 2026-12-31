@@ -56,6 +56,10 @@ type
     /// <summary>Entry liefert jedes Ziel der Liste, unabhängig von der Auswahl.</summary>
     [Test]
     procedure ViewEntryByIndex;
+    /// <summary>Oberster Eintrag der Liste: 0, solange die Auswahl hineinpasst, sonst so weit, dass sie unten steht.
+    /// </summary>
+    [Test]
+    procedure TopEntryKeepsTheSelectionVisible;
   end;
 
 implementation
@@ -450,6 +454,25 @@ begin
     Assert.AreEqual(10, mView.Entry(0).Target.Place.Line);
     Assert.AreEqual(60, mView.Entry(1).Target.Place.Line);
     Assert.AreEqual(0, mView.Selected);
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasPeekTests.TopEntryKeepsTheSelectionVisible;
+var
+  mView: TAtlasPeekView;
+  mEntries: TArray<TAtlasPeekEntry>;
+begin
+  SetLength(mEntries, 6);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
+  try
+    Assert.AreEqual(0, mView.TopEntry(3));
+    mView.Select(2);
+    Assert.AreEqual(0, mView.TopEntry(3), 'letzter passender Eintrag');
+    mView.Select(4);
+    Assert.AreEqual(2, mView.TopEntry(3), 'Auswahl steht unten');
+    Assert.AreEqual(4, mView.TopEntry(0), 'Fenster niedriger als ein Eintrag');
   finally
     mView.Free;
   end;

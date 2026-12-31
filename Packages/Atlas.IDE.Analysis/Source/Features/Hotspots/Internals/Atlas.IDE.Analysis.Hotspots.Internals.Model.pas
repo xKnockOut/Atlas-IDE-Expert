@@ -40,14 +40,20 @@ type
     /// <summary>Spalte (ab 0) des Namens AName (TFoo.Bar bzw. Unit) in der Zeile ALineText: der letzte Teil als
     /// ganzes Wort, ohne Groß-/Kleinschreibung; -1, wenn er fehlt. Für „Auswirkungen anzeigen“.</summary>
     class function NameColumn(const ALineText, AName: string): Integer; static;
+    /// <summary>Lage (Zeile und Spalte ab 0) des Symbols einer Tabellenzeile in ALines: der Name AMethod in der Zeile
+    /// ALine; ohne AMethod der letzte Teil des Unit-Namens in der unit-Zeile. False, wenn er fehlt.</summary>
+    class function SymbolPlace(const ALines: TArray<string>; ALine: Integer; const AMethod: string;
+      out AFoundLine, AColumn: Integer): Boolean; static;
   end;
+
 implementation
 
 uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Plugin.Editor.CommentLexer;
 
 function FullPath(const ARoot, APath: string): string;
 begin
@@ -315,6 +321,74 @@ const
   cLastAscii = 127;
 begin
   Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']) or (Ord(AChar) > cLastAscii);
+end;
+
+/// <summary>True, wenn AWord (klein) den Kopf einer Quelldatei beginnt.</summary>
+function IsHeadWord(const AWord: string): Boolean;
+begin
+  Result := (AWord = 'unit') or (AWord = 'program') or (AWord = 'library') or (AWord = 'package');
+end;
+
+/// <summary>Lage des letzten Teils des Unit-Namens in ATokens, das mit dem Kopf beginnt.</summary>
+function LastNamePart(const ATokens: TArray<TAtlasCodeToken>; out ALine, AColumn: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  ALine := -1;
+  AColumn := -1;
+  mIndex := 1;
+  while (mIndex <= High(ATokens)) and (ATokens[mIndex].IsWord or (ATokens[mIndex].Text = '.')) do
+  begin
+    if ATokens[mIndex].IsWord then
+    begin
+      ALine := ATokens[mIndex].StartPos.Line;
+      AColumn := ATokens[mIndex].StartPos.Character;
+    end;
+    Inc(mIndex);
+  end;
+  Result := ALine >= 0;
+end;
+
+/// <summary>Lage des Unit-Namens in ALines; False ohne Kopf.</summary>
+function UnitNamePlace(const ALines: TArray<string>; out ALine, AColumn: Integer): Boolean;
+var
+  mIndex: Integer;
+  mTokens: TArray<TAtlasCodeToken>;
+  mWords: TArray<string>;
+begin
+  ALine := -1;
+  AColumn := -1;
+  Result := False;
+  for mIndex := 0 to High(ALines) do
+  begin
+    mWords := Trim(ALines[mIndex]).ToLower.Split([' ', #9]);
+    if (Length(mWords) = 0) or not IsHeadWord(mWords[0]) then
+    begin
+      Continue;
+    end;
+    // Nur bis zu dieser Zeile lesen: Ob sie in einem Kommentar steht, entscheidet der Text davor.
+    mTokens := TAtlasCommentLexer.Tokens(Copy(ALines, 0, mIndex + 1));
+    if Length(mTokens) > 0 then
+    begin
+      Exit(IsHeadWord(mTokens[0].Text) and LastNamePart(mTokens, ALine, AColumn));
+    end;
+  end;
+end;
+
+class function TAtlasHotspotCommands.SymbolPlace(const ALines: TArray<string>; ALine: Integer;
+  const AMethod: string; out AFoundLine, AColumn: Integer): Boolean;
+begin
+  if AMethod = '' then
+  begin
+    Exit(UnitNamePlace(ALines, AFoundLine, AColumn));
+  end;
+  AFoundLine := ALine;
+  AColumn := -1;
+  if (ALine >= 0) and (ALine <= High(ALines)) then
+  begin
+    AColumn := NameColumn(ALines[ALine], AMethod);
+  end;
+  Result := AColumn >= 0;
 end;
 
 class function TAtlasHotspotCommands.NameColumn(const ALineText, AName: string): Integer;

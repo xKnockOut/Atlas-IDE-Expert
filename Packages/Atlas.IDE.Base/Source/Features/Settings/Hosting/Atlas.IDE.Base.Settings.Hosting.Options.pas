@@ -99,6 +99,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.SubPages,
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
+  Atlas.IDE.Base.Settings.Hosting.OptionsTree,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
   Atlas.IDE.Base.Settings.Hosting.PageOptions,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
@@ -670,6 +671,8 @@ begin
 end;
 
 class procedure TAtlasOptionsRegistration.ShowSetting(const AKey: string);
+var
+  mCaption: string;
 begin
   if Options = nil then
   begin
@@ -684,12 +687,16 @@ begin
         Result := PendingReveal <> '';
       end);
   end;
-  // Der Dialog ist modal: Der Zeitgeber wählt die Seite, während er offen ist (nur noch Rückfall).
-  Selector.Start;
+  mCaption := NodeOfSetting(AKey).GetCaption;
   try
     // Offizieller Weg: Dialog gleich auf der Seite „Atlas“ unter „Fremdhersteller“ (leere Area). Die Seite zeigt
     // beim Anlegen PendingReveal. Der Baum von Delphi 13 ist kein TTreeView mehr; die Suche darin fand nichts.
-    TAtlasIdeOptionsDialog.Open(NodeOfSetting(AKey).GetCaption);
+    // Rückfall über den Menüpunkt: Der Dialog ist modal, der Zeitgeber wählt darin denselben Knoten.
+    TAtlasIdeOptionsDialog.Open(mCaption,
+      procedure
+      begin
+        Selector.Start(TAtlasOptionsTree.PathOf(mCaption));
+      end);
   finally
     // Modal: Hier ist der Dialog wieder zu. Nicht gefunden oder geschlossen: nichts mehr vormerken.
     if Selector <> nil then

@@ -158,6 +158,9 @@ type
     property Title: string read FTitle;
     /// <summary>Index der gewählten Fundstelle.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Oberster gezeigter Eintrag der Liste, wenn AFitting ganze Einträge hineinpassen: Die Auswahl bleibt
+    /// sichtbar, unten, sobald sie nicht mehr hineinpasst.</summary>
+    function TopEntry(AFitting: Integer): Integer;
     /// <summary>Erste gezeigte Zeile des Codes.</summary>
     property Top: Integer read FTop write SetTop;
     /// <summary>Sichtbare Zeilen; setzt das Fenster nach dem Messen.</summary>
@@ -1027,6 +1030,11 @@ end;
 function TAtlasPeekView.Entry(AIndex: Integer): TAtlasPeekEntry;
 begin
   Result := FEntries[AIndex];
+end;
+
+function TAtlasPeekView.TopEntry(AFitting: Integer): Integer;
+begin
+  Result := Max(0, FSelected - Max(1, AFitting) + 1);
 end;
 
 function TAtlasPeekView.Current: TAtlasPeekEntry;

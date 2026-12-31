@@ -115,6 +115,8 @@ type
     function AnswerHandler(ARequest: Integer): TProc<string>;
     /// <summary>Antwort auf die Anfrage ARequest im Hauptthread zeigen.</summary>
     procedure ShowAnswer(ARequest: Integer; const AAnswer: THotspotsAnswer);
+    /// <summary>True, wenn Zeitraum oder Kopplung anders eingestellt sind als bei der letzten Anfrage.</summary>
+    function SettingsChanged: Boolean;
     procedure Impact(const AFileName: string; ALine: Integer; const AMethod: string);
   public
     constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
@@ -332,8 +334,7 @@ procedure THotspotsState.Impact(const AFileName: string; ALine: Integer; const A
 var
   mEditors: IOTAEditorServices;
   mView: IOTAEditView;
-  mLines: TArray<string>;
-  mColumn: Integer;
+  mLine, mColumn: Integer;
 begin
   if not Assigned(TAtlasIdeHotspots.OnImpact) then
   begin
@@ -350,17 +351,12 @@ begin
   begin
     Exit;
   end;
-  mLines := TAtlasEditorBuffer.Text(mView.Buffer).Split([#13#10, #10]);
-  if (ALine < 1) or (ALine > Length(mLines)) then
+  if not FProtocol.SymbolPlace(TAtlasEditorBuffer.Text(mView.Buffer).Split([#13#10, #10]), ALine - 1, AMethod, mLine,
+    mColumn) then
   begin
     Exit;
   end;
-  mColumn := FProtocol.NameColumn(mLines[ALine - 1], AMethod);
-  if mColumn < 0 then
-  begin
-    Exit;
-  end;
-  TAtlasIdeNavigation.GoToPosition(ALine - 1, mColumn);
+  TAtlasIdeNavigation.GoToPosition(mLine, mColumn);
   TAtlasIdeHotspots.OnImpact();
 end;
 
@@ -374,7 +370,12 @@ var
   mFrame: TAtlasHotspotsFrame;
 begin
   mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
-  if (mFrame <> nil) and not mFrame.HasModel and not FPending and not FPoll.Enabled then
+  if mFrame = nil then
+  begin
+    Exit;
+  end;
+  // Bei verstecktem Fenster geänderte Einstellungen: Die Anfrage holt ApplySettings nicht nach.
+  if SettingsChanged or (not mFrame.HasModel and not FPending and not FPoll.Enabled) then
   begin
     Request(False);
   end;
@@ -439,14 +440,17 @@ begin
   end;
 end;
 
-procedure THotspotsState.ApplySettings;
-var
-  mChanged: Boolean;
+function THotspotsState.SettingsChanged: Boolean;
 begin
-  mChanged := (FMonths <> TAtlasSettings.Current.HotspotsMonths) or
+  Result := (FMonths <> TAtlasSettings.Current.HotspotsMonths) or
     (FMinCommits <> TAtlasSettings.Current.HotspotsCouplingMinCommits);
-  // Zeitraum oder Kopplung auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist.
-  if mChanged and TAtlasIdeHotspotsWindow.Visible then
+end;
+
+procedure THotspotsState.ApplySettings;
+begin
+  // Zeitraum oder Kopplung auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist; sonst beim
+  // nächsten Zeigen (EnsureData).
+  if SettingsChanged and TAtlasIdeHotspotsWindow.Visible then
   begin
     Request(False);
   end;

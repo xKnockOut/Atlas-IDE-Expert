@@ -250,6 +250,7 @@ end;
 procedure TAtlasRuleFromExampleDialog.CreateFields;
 var
   mSymbol: Boolean;
+  mHint: TAtlasRuleFromExampleDialogTextId;
 begin
   mSymbol := FExample.Kind = TAtlasRuleExampleKind.Symbol;
   FFields.Name := NewEdit;
@@ -262,13 +263,15 @@ begin
     FillCombo(FFields.Kind, KindCaptions);
     CreateArgumentRow;
     InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UnitsLabel), FFields.Units);
+    mHint := TAtlasRuleFromExampleDialogTextId.UnitsHint;
   end
   else
   begin
     InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UsesDenyLabel), FFields.Name);
     InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UsesFromLabel), FFields.Units);
+    mHint := TAtlasRuleFromExampleDialogTextId.UsesHint;
   end;
-  AddNote(cNoteTwoLinesHeight).ShowNote(DialogText(TAtlasRuleFromExampleDialogTextId.UnitsHint), TAtlasSignalKind.Info);
+  AddNote(cNoteTwoLinesHeight).ShowNote(DialogText(mHint), TAtlasSignalKind.Info);
   FFields.Message := NewEdit;
   InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.MessageLabel), FFields.Message);
   if mSymbol then

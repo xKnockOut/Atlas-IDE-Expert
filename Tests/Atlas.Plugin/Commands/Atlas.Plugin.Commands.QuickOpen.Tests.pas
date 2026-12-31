@@ -24,6 +24,9 @@ type
     procedure OpenThenRecentThenProjectThenRest;
     [Test]
     procedure PathAndExtensionHelp;
+    /// <summary>Formulardatei zur Unit: die vorhandene aus .dfm und .fmx, sonst keine.</summary>
+    [Test]
+    procedure FormFileExists;
     [Test]
     procedure OrdersSymbols;
     [Test]
@@ -222,6 +225,23 @@ begin
   finally
     mRecent.Free;
   end;
+end;
+
+procedure TAtlasQuickOpenTests.FormFileExists;
+
+  function OnlyFile(const AExisting: string): TFunc<string, Boolean>;
+  begin
+    Result :=
+      function(AFileName: string): Boolean
+      begin
+        Result := SameText(AFileName, AExisting);
+      end;
+  end;
+
+begin
+  Assert.AreEqual('C:\P\Haupt.fmx', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('C:\P\Haupt.fmx')));
+  Assert.AreEqual('C:\P\Haupt.dfm', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('C:\P\Haupt.dfm')));
+  Assert.AreEqual('', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('')));
 end;
 
 procedure TAtlasQuickOpenTests.PathAndExtensionHelp;

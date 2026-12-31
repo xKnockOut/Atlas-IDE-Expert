@@ -141,11 +141,8 @@ function WriteGlobal(const APath, AJson: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
 begin
-  Result := TAtlasIdeSettings.LoadGlobal(mContent);
-  if Result then
-  begin
+  Result := TAtlasIdeSettings.LoadGlobal(mContent) and
     TAtlasIdeSettings.SaveGlobal(mContent, TAtlasJsonText.SetValue(mContent.Text, APath, AJson));
-  end;
 end;
 
 procedure ShowRule(ARule: string);

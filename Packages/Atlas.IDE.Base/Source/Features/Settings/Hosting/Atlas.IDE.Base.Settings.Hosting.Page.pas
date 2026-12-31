@@ -309,6 +309,12 @@ begin
   begin
     Exit;
   end;
+  // Der Filter kann die gesuchte Zeile ausblenden; dann stünde die Hervorhebung im Leeren.
+  if FMarks.Filter <> sfAll then
+  begin
+    FFilter.Choice := Ord(sfAll);
+    FMarks.ApplyFilter(sfAll);
+  end;
   if HandleAllocated then
   begin
     ApplyReveal(AKey);

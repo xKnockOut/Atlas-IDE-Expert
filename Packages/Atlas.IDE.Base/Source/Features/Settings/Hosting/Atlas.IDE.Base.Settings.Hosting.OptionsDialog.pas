@@ -18,7 +18,7 @@ uses
   Vcl.ExtCtrls;
 
 type
-  /// <summary>Sucht im offenen Optionsdialog die Seite „Atlas“ und wählt sie (#628).</summary>
+  /// <summary>Sucht im offenen Optionsdialog einen Knoten unter „Atlas“ und wählt ihn (#628).</summary>
   TAtlasOptionsSelector = class
   private const
     cIntervalMs = 200;
@@ -27,14 +27,15 @@ type
     FTimer: TTimer;
     FTries: Integer;
     FPending: TFunc<Boolean>;
+    FPath: TArray<string>;
     /// <summary>Takt: versucht den Knoten zu wählen, bis es klappt oder die Versuche aufgebraucht sind.</summary>
     procedure Tick(Sender: TObject);
   public
     /// <summary>APending: Ist noch eine Einstellung zum Zeigen vorgemerkt? Sonst hört die Suche auf.</summary>
     constructor Create(const APending: TFunc<Boolean>);
     destructor Destroy; override;
-    /// <summary>Startet die Versuche.</summary>
-    procedure Start;
+    /// <summary>Startet die Versuche für den Knoten Atlas › APath.</summary>
+    procedure Start(const APath: TArray<string>);
     /// <summary>Hält die Versuche an.</summary>
     procedure Stop;
     /// <summary>Navigationsbaum des Dialogs unter AParent (nicht der einer Seite); nil ohne.</summary>
@@ -44,8 +45,9 @@ type
   TAtlasIdeOptionsDialog = class
   public
     /// <summary>Tools › Optionen öffnen, wenn möglich gleich auf der Seite ACaption; False, wenn weder die IDE
-    /// das anbietet noch Aktion oder Menüpunkt „Optionen…“ zu finden sind.</summary>
-    class function Open(const ACaption: string): Boolean; static;
+    /// das anbietet noch Aktion oder Menüpunkt „Optionen…“ zu finden sind. ABeforeMenu läuft vor dem Weg über Aktion
+    /// bzw. Menüpunkt: Der Dialog kommt dann ohne die Seite.</summary>
+    class function Open(const ACaption: string; const ABeforeMenu: TProc = nil): Boolean; static;
     /// <summary>Seite ACaption zeigen: im offenen Optionsdialog den Knoten wählen, gleich in welcher Tiefe (ein zweiter
     /// Dialog darüber ginge nicht), sonst den Dialog öffnen. False, wenn es nicht ging.</summary>
     class function ShowPage(const ACaption: string): Boolean; static;
@@ -116,9 +118,9 @@ begin
     begin
       Exit;
     end;
-    // Gesucht ist die Übersicht „Atlas“ (GetCaption); sie hängt unter „Drittanbieter“, nicht oben im Baum. Gesucht
+    // Der Knoten „Atlas“ hängt unter „Drittanbieter“, nicht oben im Baum, FPath darunter. Gesucht
     // wird in jedem Baum des Dialogs, nicht nur im ersten (#3298), in Delphi 13 im Virtual Tree (#3501).
-    if TAtlasIdeOptionsDialog.SelectIn(mForm, nil) then
+    if TAtlasIdeOptionsDialog.SelectIn(mForm, FPath) then
     begin
       Stop;
       Exit;
@@ -149,8 +151,9 @@ begin
   end;
 end;
 
-procedure TAtlasOptionsSelector.Start;
+procedure TAtlasOptionsSelector.Start(const APath: TArray<string>);
 begin
+  FPath := APath;
   FTries := 0;
   FTimer.Enabled := True;
 end;
@@ -307,9 +310,18 @@ end;
 
 { TAtlasIdeOptionsDialog }
 
-class function TAtlasIdeOptionsDialog.Open(const ACaption: string): Boolean;
+class function TAtlasIdeOptionsDialog.Open(const ACaption: string; const ABeforeMenu: TProc): Boolean;
 begin
-  Result := EditAtlasOptions(ACaption) or RunOptionsDialog;
+  Result := EditAtlasOptions(ACaption);
+  if Result then
+  begin
+    Exit;
+  end;
+  if Assigned(ABeforeMenu) then
+  begin
+    ABeforeMenu();
+  end;
+  Result := RunOptionsDialog;
 end;
 
 /// <summary>In ATree den Knoten ACaption wählen, gleich in welcher Tiefe; False ohne.</summary>

@@ -33,6 +33,10 @@ type
     procedure CommandArguments;
     [Test]
     procedure FindsNameColumn;
+    /// <summary>Zeile einer Methode: Name in ihrer Zeile. Ohne Methode (Ebene Units) der Name der Unit in der
+    /// unit-Zeile, auch hinter Kommentaren.</summary>
+    [Test]
+    procedure FindsSymbolPlace;
   end;
 
 /// <summary>Antwort von atlas.hotspots mit drei Units, zwei Methoden und einem Kopplungspaar.</summary>
@@ -271,6 +275,22 @@ begin
   Assert.AreEqual('', TAtlasHotspotCommands.SavedFile(''));
   Assert.IsTrue(TAtlasHotspotCommands.IsPending('{"pending":true}'));
   Assert.IsFalse(TAtlasHotspotCommands.IsPending('{"file":"x"}'));
+end;
+
+procedure TAtlasHotspotModelTests.FindsSymbolPlace;
+var
+  mLines: TArray<string>;
+  mLine, mColumn: Integer;
+begin
+  mLines := ['{ unit Alt;', '  Kopf }', '// unit Neben;', 'unit Atlas.Kern;', 'interface', 'procedure TFoo.Bar;'];
+  Assert.IsTrue(TAtlasHotspotCommands.SymbolPlace(mLines, 5, 'TFoo.Bar', mLine, mColumn));
+  Assert.AreEqual('5:15', Format('%d:%d', [mLine, mColumn]));
+  Assert.IsTrue(TAtlasHotspotCommands.SymbolPlace(mLines, 0, '', mLine, mColumn), 'Unit');
+  Assert.AreEqual('3:11', Format('%d:%d', [mLine, mColumn]));
+  Assert.IsFalse(TAtlasHotspotCommands.SymbolPlace(mLines, 6, 'TFoo.Bar', mLine, mColumn), 'Zeile fehlt');
+  Assert.IsFalse(TAtlasHotspotCommands.SymbolPlace(['begin', 'end.'], 0, '', mLine, mColumn), 'ohne Kopf');
+  Assert.IsFalse(TAtlasHotspotCommands.SymbolPlace(['uses X;', 'unit Spaet;'], 0, '', mLine, mColumn),
+    'nur das erste Wort zählt');
 end;
 
 procedure TAtlasHotspotModelTests.FindsNameColumn;

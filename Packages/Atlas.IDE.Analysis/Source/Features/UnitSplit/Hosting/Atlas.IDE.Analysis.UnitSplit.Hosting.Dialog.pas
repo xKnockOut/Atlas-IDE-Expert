@@ -43,6 +43,7 @@ type
     FWarnings: TAtlasListBox;
     FNote: TAtlasNoteLabel;
     FPreview: TButton;
+    FNewGroup: TButton;
     /// <summary>Baut die Hauptzeile: links der Baum der Gruppen, rechts Gruppen und Warnungen.</summary>
     procedure BuildMain(ARow: TPanel);
     /// <summary>Baut die Knopfzeile: „Neue Gruppe“, „Vorschau …“ und „Abbrechen“.</summary>
@@ -225,7 +226,8 @@ var
   mButtons: TAtlasButtonRow;
 begin
   mButtons := AddButtonRow;
-  mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNewGroup)).OnClick := NewGroupClick;
+  FNewGroup := mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNewGroup));
+  FNewGroup.OnClick := NewGroupClick;
   FPreview := mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitPreview),
     TAtlasButtonKind.Default);
   FPreview.OnClick := PreviewClick;
@@ -402,6 +404,8 @@ var
 begin
   FSummary.Caption := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitSummary,
     [FModel.UnitName, FModel.Lines, FModel.MaxLines]);
+  // Die Antwort ersetzt den Stand: Eine Gruppe, die bis dahin entsteht, wäre wieder weg.
+  FNewGroup.Enabled := not FPending;
   if FPending then
   begin
     FNote.ShowNote(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCalculating), TAtlasSignalKind.Idle);
@@ -446,6 +450,8 @@ end;
 procedure TAtlasUnitSplitDialog.ShowError(const AText: string);
 begin
   FNote.ShowNote(AText, TAtlasSignalKind.Error);
+  // Es kommt keine Antwort mehr, die eine neue Gruppe ersetzen könnte.
+  FNewGroup.Enabled := True;
 end;
 
 function TAtlasUnitSplitDialog.GroupOfNode(ANode: TTreeNode): Integer;

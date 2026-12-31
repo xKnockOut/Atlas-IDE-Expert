@@ -95,6 +95,7 @@ implementation
 uses
   System.Classes,
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
@@ -119,6 +120,11 @@ type
     FRequest: Integer;
     /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
     FPending: Boolean;
+    /// <summary>Die Einstellungen haben sich geändert, während das Fenster versteckt war: beim Zeigen neu rechnen.
+    /// </summary>
+    FStale: Boolean;
+    /// <summary>Liest Antworten im Hintergrund: Die Karte großer Projektgruppen hielte sonst die IDE an.</summary>
+    FJobs: TAtlasBackgroundJobs;
     FScope: string;
     FIncludeLibrary: Boolean;
     /// <summary>Feinheit γ aus architecture.grouping.resolution (#1366).</summary>
@@ -175,6 +181,7 @@ constructor TArchitectureState.Create(const AServices: TAtlasArchitectureService
 begin
   inherited Create;
   FServices := AServices;
+  FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Architecture);
   FRun := AServices.Run;
   FCompare := True;
   FScope := TAtlasSettings.Current.ArchitectureScope;
@@ -200,6 +207,7 @@ var
 begin
   // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
   Inc(FRequest);
+  FreeAndNil(FJobs);
   TAtlasIdeArchitectureWindow.OnFrame := nil;
   mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
   if mFrame <> nil then
@@ -377,8 +385,18 @@ begin
       mModel: TAtlasArchitectureModel;
       mEnabled, mParsed: Boolean;
     begin
-      mParsed := mProtocol.Parse(AAnswer, mModel, mEnabled);
-      TAtlasMainThread.Queue(TAtlasFeature.Architecture,
+      // Der Host liefert im Hauptthread; nach dem Abmelden gibt es Self nicht mehr.
+      if TAtlasIdeArchitecture.FState <> Self then
+      begin
+        Exit;
+      end;
+      mParsed := False;
+      mEnabled := False;
+      FJobs.RunAndDeliver(
+        procedure
+        begin
+          mParsed := mProtocol.Parse(AAnswer, mModel, mEnabled);
+        end,
         procedure
         begin
           ShowAnswer(ARequest, mParsed, mEnabled, mModel);
@@ -488,6 +506,7 @@ begin
   FPending := True;
   mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), True);
   mArguments := FServices.Protocol.Arguments(mUri, Options);
+  FStale := False;
   // Neu benennen gilt einmal; der Server legt das Ergebnis als vorigen Stand ab (#1367).
   FRename := False;
   if not FRun(cAtlasArchitectureCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
@@ -502,7 +521,7 @@ var
   mFrame: TAtlasArchitectureFrame;
 begin
   mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
-  if (mFrame <> nil) and not mFrame.HasModel and not FPending then
+  if (mFrame <> nil) and (FStale or (not mFrame.HasModel and not FPending)) then
   begin
     Refresh;
   end;
@@ -583,7 +602,8 @@ begin
   mFrame.ResolutionValue := FResolution;
   mFrame.ShowResolution := FShowResolution;
   // Umfang oder Bibliotheks-Units auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist.
-  if mChanged and TAtlasIdeArchitectureWindow.Visible then
+  FStale := FStale or mChanged;
+  if FStale and TAtlasIdeArchitectureWindow.Visible then
   begin
     Refresh;
   end;

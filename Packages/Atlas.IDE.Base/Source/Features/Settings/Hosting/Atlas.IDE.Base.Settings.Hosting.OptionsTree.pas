@@ -32,6 +32,9 @@ type
     /// <summary>Für das Protokoll, wenn Locate scheitert: je Baum Klasse, sichtbar und die Kinder der Knoten
     /// „Atlas“.</summary>
     class function Describe(AParent: TWinControl): string; static;
+    /// <summary>Beschriftung einer angemeldeten Seite („Atlas.Module.Base“) als Pfad unter „Atlas“ ([Module, Base]):
+    /// Der erste Punkt danach trennt, weitere gehören zum Namen. Leer für „Atlas“ selbst.</summary>
+    class function PathOf(const ACaption: string): TArray<string>; static;
   end;
 
   /// <summary>Navigationsbaum als Virtual Tree (Delphi 13, #3501), über RTTI.</summary>
@@ -135,6 +138,27 @@ begin
 end;
 
 { TAtlasOptionsTree }
+
+class function TAtlasOptionsTree.PathOf(const ACaption: string): TArray<string>;
+var
+  mRest: string;
+  mDot: Integer;
+begin
+  Result := nil;
+  mDot := ACaption.IndexOf('.');
+  if mDot < 0 then
+  begin
+    Exit;
+  end;
+  mRest := ACaption.Substring(mDot + 1);
+  mDot := mRest.IndexOf('.');
+  if mDot < 0 then
+  begin
+    Result := TArray<string>.Create(mRest);
+    Exit;
+  end;
+  Result := TArray<string>.Create(mRest.Substring(0, mDot), mRest.Substring(mDot + 1));
+end;
 
 class function TAtlasOptionsTree.Find(AParent: TWinControl): TCustomTreeView;
 var

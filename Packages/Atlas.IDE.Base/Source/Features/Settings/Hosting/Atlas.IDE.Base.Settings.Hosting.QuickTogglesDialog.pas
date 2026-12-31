@@ -47,6 +47,8 @@ type
     /// <summary>-1: Überschrift einer Seite; sonst Index in den Schaltern.</summary>
     Item: Integer;
     Text: string;
+    /// <summary>Überschrift: Schlüssel der Seite (Text ist übersetzt).</summary>
+    Page: string;
     /// <summary>Überschrift: Zahl der Schalter der Seite.</summary>
     Count: Integer;
   end;
@@ -282,6 +284,7 @@ var
 begin
   mRow := Default(TAtlasQuickToggleRow);
   mRow.Item := -1;
+  mRow.Page := APage;
   mRow.Text := TAtlasSettingsPageNames.Caption(APage, TAtlasStrings.Language = TAtlasLanguage.English);
   FRows := FRows + [mRow];
 end;
@@ -351,7 +354,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(FRows) do
   begin
-    if (FRows[mIndex].Item < 0) and SameText(FRows[mIndex].Text, APage) then
+    if (FRows[mIndex].Item < 0) and SameText(FRows[mIndex].Page, APage) then
     begin
       Result := mIndex;
     end;
@@ -599,7 +602,7 @@ begin
   HotBackground(AIndex, ARow);
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Color := ToColor(Colors.Muted);
-  if TAtlasQuickToggleRows.IsCollapsed(mRow.Text) then
+  if TAtlasQuickToggleRows.IsCollapsed(mRow.Page) then
   begin
     mText := #$25B8' ' + mRow.Text + ' (' + IntToStr(mRow.Count) + ')';
   end
@@ -985,7 +988,7 @@ begin
   // Überschrift: Gruppe ein- bzw. ausklappen.
   if not FRows.IsToggle(ARow) then
   begin
-    ToggleGroup(FRows.Text(ARow));
+    ToggleGroup(FRows.Row(ARow).Page);
     Exit;
   end;
   mItem := FRows.ToggleOf(ARow);

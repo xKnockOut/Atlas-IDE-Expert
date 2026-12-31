@@ -25,12 +25,16 @@ type
     /// ein Glied eines als Ganzes bearbeiteten Objekts zeigt das Objekt.</summary>
     [Test]
     procedure SelectFieldShowsPageOfSetting;
+    /// <summary>Die erste Seite baut schon der Konstruktor: Mit OnChoices zeigt sie die Auswahl trotzdem.</summary>
+    [Test]
+    procedure ChoicesReachTheFirstPage;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Settings.Scopes,
   Atlas.Vcl.Options.FileDialog,
   Atlas.Plugin.Settings.Schema,
@@ -161,6 +165,32 @@ begin
       Assert.IsTrue(mDialog.SelectField('smartIndent.afterEnter'));
       Assert.AreNotEqual('', mDialog.StateText('smartIndent.afterEnter'), 'Seite Eingabehilfen gezeigt');
       Assert.IsFalse(mDialog.SelectField('gibtEsNicht.wert'));
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mModel.Free;
+  end;
+end;
+
+procedure TAtlasSettingsPageDialogTests.ChoicesReachTheFirstPage;
+var
+  mModel: TAtlasSettingsModel;
+  mDialog: TAtlasProjectSettingsDialog;
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  mModel := TAtlasSettingsModel.Create(TAtlasSettingsSchema.Fields(AtlasSchemaJson), '{}', '', False);
+  try
+    mDialog := TAtlasProjectSettingsDialog.CreateDialog(nil, mModel, 'C:\P\atlas.json');
+    try
+      mDialog.OnChoices :=
+        function(const APath: string): TArray<TAtlasSettingChoice>
+        begin
+          Inc(mAsked);
+          Result := nil;
+        end;
+      Assert.IsTrue(mAsked > 0, 'Die gezeigte Seite fragt nach der Auswahl');
     finally
       mDialog.Free;
     end;
