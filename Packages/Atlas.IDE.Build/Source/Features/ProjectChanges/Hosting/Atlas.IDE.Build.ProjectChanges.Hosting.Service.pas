@@ -5,7 +5,7 @@
 /// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Stand davor
 ///   holen (letzter Commit, sonst Stand beim Öffnen), den Server über atlas.server.projectChanges im Hintergrund die
 ///   Änderungen bilden lassen und danach den modalen Dialog (Atlas.IDE.Build.ProjectChanges.Hosting.Dialog) zeigen.
-/// - „Rückgängig“ im Dialog geht über den Dienst Undo der Shell (Projektoptionen der IDE).
+/// - „Rückgängig“ im Dialog geht über den Dienst Undo (Projektoptionen der IDE).
 /// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
 /// - Dienste (Befehl im Hintergrund, aktives Projekt, Stand davor, Rückgängig, Meldungen) reicht die Shell als
 ///   TAtlasProjectChangesServices herein und nimmt sie beim Abmelden zurück (Regel 3).
@@ -106,7 +106,7 @@ begin
   begin
     mProject := FServices.Project();
   end;
-  if (mProject = '') or not Assigned(FServices.Baseline) then
+  if (mProject = '') or (FServices.Baselines = nil) then
   begin
     Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoProject));
     Exit;
@@ -114,7 +114,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   FBusy := True;
-  FServices.Baseline(mProject,
+  FServices.Baselines.Load(mProject,
     procedure(ABaseline: TAtlasProjectBaseline)
     begin
       BaselineArrived(mRequest, mProject, ABaseline);
@@ -189,9 +189,9 @@ begin
       function(const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome
       begin
         Result := TAtlasProjectUndoOutcome.Unavailable;
-        if FInstalled and Assigned(FServices.Undo) then
+        if FInstalled and (FServices.Undo <> nil) then
         begin
-          Result := FServices.Undo(AProject, AChange);
+          Result := FServices.Undo.Undo(AProject, AChange);
         end;
       end;
     mDialog.ShowModal;

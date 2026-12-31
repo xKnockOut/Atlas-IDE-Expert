@@ -25,6 +25,13 @@ type
     procedure FreeAndNilJoined;
     [Test]
     procedure KindsCanBeSwitchedOff;
+    /// <summary>Schreibzugriffe auf Teile von A[I] bleiben: Bei Records träfe die Zuweisung nur die Kopie (#4517).
+    /// </summary>
+    [Test]
+    procedure ForLoopWritingPartsOfItemStays;
+    /// <summary>Free unter einer Bedingung ohne begin und „:= nil“ dahinter bleiben getrennt (#4517).</summary>
+    [Test]
+    procedure FreeUnderConditionStays;
   end;
 
 implementation
@@ -132,6 +139,36 @@ begin
   Assert.AreEqual(0, mCount);
   mText := Run(cSource, [TModernization.FreeAndNilCall], mCount);
   Assert.Contains(mText, '  A := Name;'#10'  FreeAndNil(FListe);');
+end;
+
+procedure TModernizerTests.ForLoopWritingPartsOfItemStays;
+const
+  cLoop = 'procedure P;'#10'begin'#10'  for I := 0 to High(A) do'#10'    %s'#10'end;'#10;
+var
+  mStatement: string;
+begin
+  for mStatement in TArray<string>.Create('A[I].Name := 1;', 'A[I].Ort.X := 1;', 'A[I].Werte[2] := 1;',
+    'Inc(A[I].Zahl);', 'SetLength(A[I].Werte, 3);', 'Lies(@A[I]);', 'with A[I] do Name := 1;') do
+  begin
+    Assert.AreEqual(Format(cLoop, [mStatement]), All(Format(cLoop, [mStatement])));
+  end;
+  // Lesen geht weiter, ebenso Schreiben über einen Zeiger.
+  Assert.Contains(All(Format(cLoop, ['Log(A[I].Name);'])), 'Log(Item.Name);');
+  Assert.Contains(All(Format(cLoop, ['A[I]^.Name := 1;'])), 'Item^.Name := 1;');
+end;
+
+procedure TModernizerTests.FreeUnderConditionStays;
+const
+  cIndented = 'procedure P;'#10'begin'#10'  if X then'#10'    FA.Free;'#10'  FA := nil;'#10'end;'#10;
+  cSameColumn = 'procedure P;'#10'begin'#10'  if X then // nur dann'#10'  FA.Free;'#10'  FA := nil;'#10'end;'#10;
+  cElse = 'procedure P;'#10'begin'#10'  if X then'#10'    Y'#10'  else'#10'  FA.Free;'#10'  FA := nil;'#10'end;'#10;
+  cBlock = 'procedure P;'#10'begin'#10'  if X then'#10'  begin'#10'    FA.Free;'#10'    FA := nil;'#10'  end;'#10 +
+    'end;'#10;
+begin
+  Assert.AreEqual(cIndented, All(cIndented));
+  Assert.AreEqual(cSameColumn, All(cSameColumn));
+  Assert.AreEqual(cElse, All(cElse));
+  Assert.Contains(All(cBlock), '  begin'#10'    FreeAndNil(FA);'#10'  end;');
 end;
 
 initialization

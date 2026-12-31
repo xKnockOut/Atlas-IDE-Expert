@@ -146,6 +146,10 @@ type
     ['{C758AEAF-2AA7-4404-9B82-875C3B67263E}']
     /// <summary>Optionen, die der Stand je Ebene trägt (Zahlen, Schalter, Sprache, Schlüsselliste).</summary>
     function OptionNames: TArray<string>;
+    /// <summary>Spalten der Tabelle aus allen Ebenen ASites: die Basis und je Konfiguration ihre Plattformen (ohne
+    /// Plattformen die Konfiguration selbst). Die Plattformebenen der Basis sind keine Spalten; sie wirken über die
+    /// Vererbung.</summary>
+    function ColumnsOf(const ASites: TArray<TAtlasVersionSite>): TArray<TAtlasVersionColumn>;
     /// <summary>Tabelle aus dem Stand ASnapshot: eine Zeile je Versionsoption und je Schlüssel, eine Spalte je
     /// Ebene.</summary>
     function Table(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
@@ -181,6 +185,9 @@ type
   /// <summary>Schreibt AWrites in die Projektoptionen der IDE (Hauptthread); False, wenn eine Ebene fehlt.</summary>
   TAtlasVersionWriter = reference to function(const AProject: string; const AWrites: TArray<TAtlasVersionWrite>):
     Boolean;
+
+  /// <summary>Ein Build des Benutzers ist fertig: Projektdatei, Konfiguration, Plattform und ob er gelang.</summary>
+  TAtlasVersionBuilt = reference to procedure(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
 
   /// <summary>Die aktive Projektdatei; '' ohne Projekt.</summary>
   TAtlasVersionProject = reference to function: string;

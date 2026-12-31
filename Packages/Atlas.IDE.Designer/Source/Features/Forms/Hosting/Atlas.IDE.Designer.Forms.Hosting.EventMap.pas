@@ -31,12 +31,14 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.Forms,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.EventFrame,
-  Atlas.IDE.Designer.Forms.Hosting.Settings;
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
+  Atlas.ToolsApi.Windows.FrameDock;
 
 type
   TAtlasIdeEventMap = class
@@ -44,6 +46,9 @@ type
     cId = 'eventMap';
   private
     FOnMessage: TProc<string>;
+    /// <summary>Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der
+    /// Knopf oder der Desktop beim Laden.</summary>
+    FHost: TAtlasFrameDock;
     /// <summary>Takt des Fensters; schreibt den Formulartext nur nach einer Meldung des Designers.</summary>
     FPulse: TAtlasDesignerPulse;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund).</summary>
@@ -60,8 +65,13 @@ type
     procedure Follow;
     /// <summary>Die Liste wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
-    /// <summary>Neuer Frame, auch vom Desktop beim Start angelegt: verdrahten und dem Formular folgen.</summary>
-    procedure FrameArrived;
+    /// <summary>Inhalt des Fensters; nil, solange es nicht angelegt ist.</summary>
+    function Frame: TAtlasEventFrame;
+    /// <summary>Meldet das Fenster im Desktop an, falls noch nicht geschehen.</summary>
+    procedure EnsureHost;
+    /// <summary>Neuer Frame AFrame, auch vom Desktop beim Start angelegt: verdrahten und dem Formular folgen.
+    /// </summary>
+    procedure FrameArrived(AFrame: TCustomFrame);
     /// <summary>Liest Zuweisungen und Handler des aktuellen Formulars neu; AForce auch ohne Änderung. Geschützt, unter
     /// dem Namen der Ereignis-Karte (#4009).</summary>
     procedure Reload(AForce: Boolean);
@@ -91,11 +101,11 @@ type
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
     procedure Present;
     /// <summary>Wirklich zu sehen (Aktivitätsleiste, #3055).</summary>
-    class function IsShown: Boolean; static;
+    function IsShown: Boolean;
     /// <summary>Fenster schließen, wenn es zu sehen ist.</summary>
     procedure HideWindow;
     /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     procedure ApplyTheme;
     /// <summary>Text des Befunds für die Liste.</summary>
@@ -108,7 +118,6 @@ uses
   System.TypInfo,
   Vcl.Controls,
   Vcl.Graphics,
-  Vcl.Forms,
   Vcl.Menus,
   Vcl.Dialogs,
   ToolsAPI,
@@ -122,7 +131,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
@@ -131,27 +139,6 @@ const
   /// <summary>Formulartext spätestens nach dieser Zeit neu schreiben, auch ohne Meldung des Designers; gebremst später.
   /// </summary>
   cFullMs = 5000;
-
-var
-  // Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der Knopf
-  // oder der Desktop beim Laden.
-  Host: TAtlasFrameDock;
-  // Meldet der Karte jeden neuen Frame; nil ohne Karte.
-  OnHostFrame: TProc;
-
-/// <summary>Neuer Frame im Fenster der Karte (auch vom Desktop beim Start angelegt).</summary>
-procedure HostFrameCreated(AFrame: TCustomFrame);
-begin
-  if Assigned(OnHostFrame) then
-  begin
-    OnHostFrame();
-  end;
-end;
-
-function HostCaption: string;
-begin
-  Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmCaption);
-end;
 
 { Hilfen }
 
@@ -174,16 +161,6 @@ begin
   Result.NewText := '';
 end;
 
-/// <summary>Inhalt des Fensters; nil, solange es nicht angelegt ist.</summary>
-function HostFrame: TAtlasEventFrame;
-begin
-  Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasEventFrame) then
-  begin
-    Result := TAtlasEventFrame(Host.Frame);
-  end;
-end;
-
 { TAtlasIdeEventMap }
 
 constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
@@ -192,40 +169,53 @@ begin
   FPulse := APulse;
   FPulse.Beat.OnTick := Follow;
   FOnMessage := AOnMessage;
-  OnHostFrame :=
-    procedure
-    begin
-      FrameArrived;
-    end;
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
-  if Host = nil then
-  begin
-    Host := TAtlasFrameDock.Create('AtlasEventMap', HostCaption, TAtlasEventFrame, HostFrameCreated);
-  end;
+  EnsureHost;
 end;
 
 destructor TAtlasIdeEventMap.Destroy;
 begin
-  OnHostFrame := nil;
   // Nach dem Abmelden darf das Zeichnen der Liste nichts mehr wecken.
-  if HostFrame <> nil then
+  if Frame <> nil then
   begin
-    HostFrame.OnPainted := nil;
+    Frame.OnPainted := nil;
   end;
   FPulse.Enabled := False;
-  FreeAndNil(Host);
+  FreeAndNil(FHost);
   FPulse.Free;
   inherited Destroy;
 end;
 
+function TAtlasIdeEventMap.Frame: TAtlasEventFrame;
+begin
+  Result := nil;
+  if (FHost <> nil) and (FHost.Frame is TAtlasEventFrame) then
+  begin
+    Result := TAtlasEventFrame(FHost.Frame);
+  end;
+end;
+
+procedure TAtlasIdeEventMap.EnsureHost;
+begin
+  if FHost <> nil then
+  begin
+    Exit;
+  end;
+  FHost := TAtlasFrameDock.Create('AtlasEventMap',
+    function: string
+    begin
+      Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmCaption);
+    end, TAtlasEventFrame, FrameArrived);
+end;
+
 procedure TAtlasIdeEventMap.Follow;
 begin
-  if not TAtlasFrameDock.IsShown(Host) then
+  if not TAtlasFrameDock.IsShown(FHost) then
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen.
     FPulse.Enabled := False;
-    FShown := (Host <> nil) and (Host.Form <> nil) and Host.Form.Visible;
+    FShown := (FHost <> nil) and (FHost.Form <> nil) and FHost.Form.Visible;
     Exit;
   end;
   FShown := True;
@@ -237,14 +227,14 @@ begin
   FPulse.Enabled := True;
 end;
 
-procedure TAtlasIdeEventMap.FrameArrived;
+procedure TAtlasIdeEventMap.FrameArrived(AFrame: TCustomFrame);
+var
+  mFrame: TAtlasEventFrame;
 begin
-  if HostFrame = nil then
-  begin
-    Exit;
-  end;
-  Wire(HostFrame);
-  ApplyTheme;
+  // Der Frame kann schon beim Anmelden kommen, bevor FHost steht: nicht über Frame gehen.
+  mFrame := TAtlasEventFrame(AFrame);
+  Wire(mFrame);
+  mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   FShown := True;
   FDfm := '';
   FUnit := '';
@@ -308,7 +298,7 @@ procedure TAtlasIdeEventMap.FillList;
 var
   mFrame: TAtlasEventFrame;
 begin
-  mFrame := HostFrame;
+  mFrame := Frame;
   if (mFrame = nil) or not FShown then
   begin
     Exit;
@@ -451,7 +441,8 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mDesigner: IDesigner;
-  mCleared, mDecl, mFirst, mLast: Integer;
+  mCleared: Integer;
+  mLines: TAtlasHandlerLines;
   mFile: TLspFileEdits;
   mWorkspace: TLspWorkspaceEdit;
   mResult: TAtlasWorkspaceEditResult;
@@ -464,8 +455,7 @@ begin
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
   mText := TAtlasFormsServices.CurrentText(FFormFile);
-  if (mDesigner = nil) or not TAtlasModelLogic.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mDecl, mFirst,
-    mLast) then
+  if (mDesigner = nil) or not TAtlasModelLogic.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mLines) then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EmNoBody, [ARow.Handler]));
     Exit;
@@ -478,7 +468,7 @@ begin
   end;
   mFile := Default(TLspFileEdits);
   mFile.FileName := FFormFile;
-  mFile.Edits := [DeleteLines(mFirst, mLast), DeleteLines(mDecl, mDecl)];
+  mFile.Edits := [DeleteLines(mLines.First, mLines.Last), DeleteLines(mLines.Decl, mLines.DeclLast)];
   mWorkspace := Default(TLspWorkspaceEdit);
   mWorkspace.Files := [mFile];
   mResult := TAtlasFormsServices.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
@@ -509,19 +499,16 @@ var
 begin
   if FShown and IsShown then
   begin
-    Host.Hide;
+    FHost.Hide;
     FShown := False;
     FPulse.Enabled := False;
     Exit;
   end;
-  if Host = nil then
-  begin
-    Host := TAtlasFrameDock.Create('AtlasEventMap', HostCaption, TAtlasEventFrame, HostFrameCreated);
-  end;
-  FShown := Host.Show(mCreated) and (HostFrame <> nil);
+  EnsureHost;
+  FShown := FHost.Show(mCreated) and (Frame <> nil);
   if FShown then
   begin
-    Wire(HostFrame);
+    Wire(Frame);
     ApplyTheme;
     Reload(True);
   end;
@@ -532,7 +519,7 @@ procedure TAtlasIdeEventMap.Present;
 begin
   if FShown and IsShown then
   begin
-    Host.Show;
+    FHost.Show;
   end
   else
   begin
@@ -540,34 +527,34 @@ begin
   end;
 end;
 
-class function TAtlasIdeEventMap.IsShown: Boolean;
+function TAtlasIdeEventMap.IsShown: Boolean;
 begin
-  Result := TAtlasFrameDock.IsShown(Host);
+  Result := TAtlasFrameDock.IsShown(FHost);
 end;
 
 procedure TAtlasIdeEventMap.HideWindow;
 begin
   if IsShown then
   begin
-    Host.Hide;
+    FHost.Hide;
     FShown := False;
     FPulse.Enabled := False;
   end;
 end;
 
-class procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasFrameDock.DockIfAny(Host, ASide);
+  TAtlasFrameDock.DockIfAny(FHost, ASide);
 end;
 
 procedure TAtlasIdeEventMap.ApplyTheme;
 var
   mFrame: TAtlasEventFrame;
 begin
-  mFrame := HostFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
-    Host.ApplyTheme;
+    FHost.ApplyTheme;
     mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   end;
 end;

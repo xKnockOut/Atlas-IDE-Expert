@@ -51,7 +51,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TypeTexts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Pascal.OrdinalConstants;
 
 type
   /// <summary>Woraus die Ableitung liest: Namensauflösung, Baum und Datei.</summary>
@@ -251,15 +252,7 @@ function LiteralType(const AToken: TPascalToken): string;
 begin
   case AToken.Kind of
     TPascalTokenKind.Number:
-      if CharInSet(AToken.Text[1], ['$', '%']) or ((Pos('.', AToken.Text) = 0) and
-        (Pos('e', LowerCase(AToken.Text)) = 0)) then
-      begin
-        Result := 'Integer';
-      end
-      else
-      begin
-        Result := 'Extended';
-      end;
+      Result := TOrdinalConstants.NumberType(AToken.Text);
     TPascalTokenKind.StringLiteral:
       if (Length(AToken.Text) = 3) or (AToken.Text = '''''''''') then
       begin

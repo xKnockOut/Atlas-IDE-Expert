@@ -1,7 +1,8 @@
 ﻿/// <summary>Vorgaben eines Arbeitsbereichs, die der Aufrufer vor Load setzt, und seine Ereignisse.</summary>
 /// <remarks>
 /// Host-Rolle Core: Vorgaben eines Arbeitsbereichs, die der Aufrufer vor Load setzt (Projektgruppe #648,
-/// Index-Caches #1112, IDE-Projekte #396, Projektwahl #46, Prozessanmeldung #62), und seine Ereignisse.</remarks>
+/// Index-Caches #1112, IDE-Projekte #396, Projektwahl #46, Prozessanmeldung #62), und seine Ereignisse; dazu die
+/// Erzeuger (TCoreWorkspaceFactories) und Dienste (TCoreWorkspaceServices), die der Aufrufer hereinreicht.</remarks>
 unit Core.Workspace.Setup;
 
 interface
@@ -37,8 +38,8 @@ type
     const AReadText: TProjectReadText; const AComplete: TProjectGroupComplete;
     AUsesGraph: TUsesGraphService): IProjectGroupFiles;
 
-  /// <summary>Dienst für die unvollständigen Bibliotheken eines Projekts (#3614) zu den Einstellungen eines
-  /// Arbeitsbereichs, mit dessen Protokoll.</summary>
+  /// <summary>Dienst für die Bibliotheken eines Projekts samt Lizenzen und Schwachstellen (#3614) zu den Einstellungen
+  /// eines Arbeitsbereichs, mit dessen Protokoll.</summary>
   TCoreLibrariesFactory = reference to function(const ASettings: TServerSettings; const ALogger: ILogger):
     ICheckLibraries;
 
@@ -61,8 +62,8 @@ type
     GroupFiles: TCoreGroupFilesFactory;
     /// <summary>Meldung der Fehler in atlas.json; nil = ungemeldet.</summary>
     ConfigurationPublisher: TCoreConfigurationPublisherFactory;
-    /// <summary>Unvollständige Bibliotheken für sbom-component-incomplete (#3614); nil = unbekannt, die Regel
-    /// schweigt.</summary>
+    /// <summary>Bibliotheken für die Regeln zu Stückliste, Lizenzen und Schwachstellen (#3614); nil = unbekannt, die
+    /// Regeln schweigen.</summary>
     Libraries: TCoreLibrariesFactory;
     /// <summary>Installierte Versionen; leer ohne Erzeuger.</summary>
     function Versions: TArray<string>;
@@ -129,8 +130,8 @@ type
     property Deferred: Boolean read FDeferred write FDeferred;
     /// <summary>Eine Datei des zurückgestellten Projekts war offen.</summary>
     property Activated: Boolean read FActivated write FActivated;
-    /// <summary>Thread der Nachrichtenschleife: Reload aus einem anderen Thread löst EInvalidOpException aus
-    ///. 0 = keine Prüfung, z. B. MCP, Linter, Tests.</summary>
+    /// <summary>Thread der Nachrichtenschleife: Reload aus einem anderen Thread löst EInvalidOpException aus.
+    /// 0 = keine Prüfung, z. B. MCP, Linter, Tests.</summary>
     property LoopThreadId: TThreadID read FLoopThreadId write FLoopThreadId;
     /// <summary>Projektkontexte aus der IDE (#396): Was die IDE meldet, hat Vorrang vor der .dproj. nil ohne
     /// Plugin; gehört der Komposition.</summary>
@@ -184,7 +185,8 @@ type
     procedure SettingsChanged(const ASettings: TServerSettings);
     /// <summary>Nach dem Laden eines Projekts (Defines und Namespaces neu).</summary>
     property OnProjectLoaded: TProc read FOnProjectLoaded write FOnProjectLoaded;
-    /// <summary>Nach einem vollständigen (nicht abgebrochenen) Indexaufbau; im Index-Thread.</summary>
+    /// <summary>Nach einem nicht abgebrochenen Indexaufbau, auch einem fehlgeschlagenen; im
+    /// Index-Thread.</summary>
     property OnIndexFinished: TProc read FOnIndexFinished write FOnIndexFinished;
     /// <summary>Projektstufe des Aufbaus fertig (Projektdateien und über uses erreichbare Units); im
     /// Index-Thread.</summary>

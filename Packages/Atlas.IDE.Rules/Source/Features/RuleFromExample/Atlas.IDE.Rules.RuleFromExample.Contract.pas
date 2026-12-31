@@ -208,7 +208,8 @@ begin
     TAtlasRuleExampleKind.Symbol:
       Result := Trim(Name) <> '';
     TAtlasRuleExampleKind.UsedUnit:
-      Result := (Length(SplitList(Name)) > 0) and (Length(SplitList(Units)) = 1);
+      Result := (Length(SplitList(Name)) > 0) and (Length(SplitList(Units)) = 1) and
+        not Units.Contains('!');
   else
     Result := False;
   end;

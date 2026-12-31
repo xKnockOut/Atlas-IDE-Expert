@@ -9,7 +9,7 @@ interface
 
 /// <summary>Skript-Engine bei der IDE anmelden; die Skripte kommen aus der Registry.</summary>
 procedure StartCodeTemplates;
-/// <summary>Skript-Engine bei der IDE abmelden.</summary>
+/// <summary>Anbieter der Skripte vergessen; die Engine bleibt bei der IDE angemeldet.</summary>
 procedure StopCodeTemplates;
 /// <summary>Ist die Skript-Engine angemeldet?</summary>
 function CodeTemplatesStarted: Boolean;

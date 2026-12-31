@@ -1,13 +1,10 @@
 ﻿/// <summary>Navigationsleiste der IDE ausblenden, solange die Brotkrumen an sind.</summary>
 /// <remarks>
-/// Navigationsleiste der IDE („Typ suchen“/„Methode suchen“) ausblenden,
-/// solange die Brotkrumen an sind (editor.breadcrumbsHideIdeToolbar).
-/// Ausgeblendet wird über die Option der IDE (TAtlasIdeNavigationOption); nur
-/// wenn die IDE sie nicht hat, hängt TAtlasNavigationToolbar die Leiste je
-/// Editorfenster in ein eigenes Panel um (Netz). Beim Abbau kommt die Leiste
-/// zurück: Option zurück, wenn Atlas sie ausgeschaltet hatte, bzw.
-/// zurückgehängt. Abgetrennt vom Stand der Brotkrumen (TBreadcrumbsState).
-/// Nur im Hauptthread.</remarks>
+/// Navigationsleiste der IDE („Typ suchen“/„Methode suchen“) ausblenden, solange die Brotkrumen an sind
+/// (editor.breadcrumbsHideIdeToolbar). Ausgeblendet wird über die Option der IDE (TAtlasIdeNavigationOption); nur wenn
+/// die IDE sie nicht hat, hängt TAtlasNavigationToolbar die Leiste je Editorfenster in ein eigenes Panel um (Netz).
+/// Beim Abbau kommt die Leiste zurück: Option zurück, wenn Atlas sie ausgeschaltet hatte, bzw. zurückgehängt. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.NavigationHiding;
 
 interface

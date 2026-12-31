@@ -21,6 +21,9 @@ type
     procedure NestedTypesComeFirst;
     [Test]
     procedure RejectsScalarsAndArraysOfScalars;
+    /// <summary>Zwei Schlüssel mit demselben Feldnamen ergeben zwei verschiedene Felder (#4591).</summary>
+    [Test]
+    procedure EqualFieldNamesAreNumbered;
   end;
 
 implementation
@@ -77,6 +80,12 @@ begin
   Assert.AreEqual('', Code('"text"'));
   Assert.AreEqual('', Code('[1, 2, 3]'));
   Assert.AreEqual('', Code('[]'));
+end;
+
+procedure TPasteAsJsonTests.EqualFieldNamesAreNumbered;
+begin
+  Assert.AreEqual('type'#10'  TRoot = record'#10'    UserId: Integer;'#10'    UserId2: string;'#10'  end;'#10,
+    Code('{"user_id": 1, "userId": "a"}'));
 end;
 
 end.

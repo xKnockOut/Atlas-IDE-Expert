@@ -55,6 +55,12 @@ type
     TotalMs: Int64;
   end;
 
+  /// <summary>Ansicht des Ablaufs nach einem Abbruch von AProject; die Shell baut sie aus den Schritten der
+  /// Ereignisse (Logik entscheidet).</summary>
+  TAtlasStepViewOfFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasStepView;
+  /// <summary>Zeigt den Ablauf eines abgebrochenen Builds im Meldungsfenster.</summary>
+  TAtlasStepShowProc = reference to procedure(const AView: TAtlasStepView);
+
   /// <summary>Ansicht des Ablaufs eines Builds aus den Schritten seiner Teilnehmer.</summary>
   IAtlasStepOverview = interface
     ['{262BC15B-A674-4390-8241-E4B527CD4B47}']

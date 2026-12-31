@@ -75,6 +75,9 @@ const
   cBlockWords: array[0..6] of string = ('type', 'const', 'var', 'resourcestring', 'threadvar', 'label', 'exports');
   cEndWords: array[0..6] of string = ('uses', 'interface', 'implementation', 'initialization', 'finalization',
     'begin', 'end');
+  cSectionWords: array[0..3] of string = ('interface', 'implementation', 'initialization', 'finalization');
+  cOpeners: array[0..2] of string = ('(', '[', 'record');
+  cClosers: array[0..2] of string = (')', ']', 'end');
 
 /// <summary>Knoten der Unit-Ebene (Eltern fehlt oder ist interface/implementation)?</summary>
 function AtUnitLevel(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean;
@@ -108,6 +111,25 @@ begin
   Result.EndCharacter := MaxInt;
 end;
 
+/// <summary>Steht AToken in Klammern oder in einem record … end (Parameter, anonyme Records)? Wörter dort beginnen
+/// und beenden keinen Block. ADepth: offene Klammern und Records; ein Teil der Unit fängt wieder bei 0 an.</summary>
+function Nested(const AToken: TAtlasTypeToken; var ADepth: Integer): Boolean;
+begin
+  if AToken.Word and TAtlasTypeText.IsOneOf(AToken.Text, cSectionWords) then
+  begin
+    ADepth := 0;
+  end;
+  Result := ADepth > 0;
+  if TAtlasTypeText.IsOneOf(AToken.Text, cOpeners) then
+  begin
+    Inc(ADepth);
+  end
+  else if Result and TAtlasTypeText.IsOneOf(AToken.Text, cClosers) then
+  begin
+    Dec(ADepth);
+  end;
+end;
+
 /// <summary>Blöcke aus den Wörtern der Unit-Ebene; Routinen beenden sie erst danach (ShortenAtRoutines).
 /// ASections erhält die Schlüsselwörter interface und implementation.</summary>
 function CollectBlocks(const ATokens: TAtlasTypeTokens; AEndLine: Integer;
@@ -116,14 +138,16 @@ var
   mToken: TAtlasTypeToken;
   mSection: string;
   mOpen: Boolean;
+  mDepth: Integer;
 begin
   Result := nil;
   ASections := nil;
   mSection := '';
   mOpen := False;
+  mDepth := 0;
   for mToken in ATokens do
   begin
-    if not mToken.Word or mToken.Escaped then
+    if mToken.Escaped or Nested(mToken, mDepth) or not mToken.Word then
     begin
       Continue;
     end;

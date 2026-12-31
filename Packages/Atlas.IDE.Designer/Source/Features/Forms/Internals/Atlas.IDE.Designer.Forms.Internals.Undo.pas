@@ -38,7 +38,8 @@ type
 
   /// <summary>Objekt im Formulartext.</summary>
   TAtlasUndoObject = record
-    /// <summary>'' = das Formular selbst; in eingebetteten Frames „Frame1.Button1“.</summary>
+    /// <summary>'' = das Formular selbst; in eingebetteten Frames „Frame1.Button1“, ohne Namen „TLabel#1“ (zum
+    /// Melden, der Designer findet sie nicht).</summary>
     Key: string;
     Name: string;
     TypeName: string;
@@ -232,6 +233,7 @@ type
     /// <summary>Offene Objekte (Index in Objects) und der Besitzer-Präfix ihrer Kinder.</summary>
     Stack: TArray<Integer>;
     Owners: TArray<string>;
+    function KeyOf(const AOwner, AName, ATypeName: string): string;
     procedure Open(const AKind, AName, ATypeName: string);
     procedure Close;
     procedure ReadValue(const ALine: string);
@@ -239,6 +241,27 @@ type
   end;
 
 { TUndoReader }
+
+function TUndoReader.KeyOf(const AOwner, AName, ATypeName: string): string;
+var
+  mObject: TAtlasUndoObject;
+  mNumber: Integer;
+begin
+  if AName <> '' then
+  begin
+    Exit(AOwner + AName);
+  end;
+  // Ohne Namen: Klasse und Nummer, sonst trüge die Komponente den leeren Schlüssel des Formulars.
+  mNumber := 1;
+  for mObject in Objects do
+  begin
+    if (mObject.Name = '') and SameText(mObject.TypeName, ATypeName) and mObject.Key.StartsWith(AOwner) then
+    begin
+      Inc(mNumber);
+    end;
+  end;
+  Result := AOwner + ATypeName + '#' + IntToStr(mNumber);
+end;
 
 procedure TUndoReader.Open(const AKind, AName, ATypeName: string);
 var
@@ -254,7 +277,7 @@ begin
   begin
     mOwner := Owners[High(Owners)];
     mObject.ParentKey := Objects[Stack[High(Stack)]].Key;
-    mObject.Key := mOwner + AName;
+    mObject.Key := KeyOf(mOwner, AName, ATypeName);
     // Die Kinder eines eingebetteten Frames gehören dem Frame.
     if AKind = 'inline' then
     begin
@@ -372,7 +395,7 @@ end;
 
 function TAtlasUndoObject.Plain: Boolean;
 begin
-  Result := (Kind = 'object') and (Pos('.', Key) = 0) and (Key <> '');
+  Result := (Kind = 'object') and (Pos('.', Key) = 0) and (Key <> '') and (Name <> '');
 end;
 
 { TAtlasUndoPlan }

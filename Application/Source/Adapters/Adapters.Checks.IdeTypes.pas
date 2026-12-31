@@ -3,7 +3,8 @@
 /// <remarks>
 /// Host-Adapter zwischen Lsp und Rules: Die Prüfregeln fragen über ICheckIdeTypes, in welchen Units die laufende
 /// IDE einen Typ kennt; der Sprachserver hält diese Typen (atlas/ideTypes) und bietet sie über ILspIdeTypes an.
-/// Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+/// Erzeugt nur in Shell.Composition.*; kennt nur Lsp.Contract und
+/// Atlas.Common.Checks.Contract.</remarks>
 unit Adapters.Checks.IdeTypes;
 
 interface

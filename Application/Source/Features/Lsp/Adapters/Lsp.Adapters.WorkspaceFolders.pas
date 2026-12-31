@@ -2,13 +2,8 @@
 /// didChangeWorkspaceFolders, dazu das Projekt je Ordner.</summary>
 /// <remarks>Die Ordner kommen aus workspaceFolders in initialize (sonst rootUri bzw.
 /// rootPath als einziger Ordner) und ändern sich über
-/// workspace/didChangeWorkspaceFolders. FolderOf ordnet einer Datei den
-/// innersten Ordner zu, der sie enthält.
-///
-/// Manche Clients melden keinen brauchbaren Ordner: RAD Studio schickt
-/// rootUri "file:///" und keine workspaceFolders. Laufwerkswurzeln und "/"
-/// gelten deshalb nicht als Ordner; der Server leitet ihn dann aus der
-/// geöffneten Datei ab (ProjectFolderFor, #175).
+/// workspace/didChangeWorkspaceFolders. Den Ordner selbst und die Wahl zu
+/// einer Datei beschreibt Framework.WorkspaceFolders.
 ///
 /// Projektgruppen (#648): Das Atlas-Plugin meldet die Projekte der Gruppe als
 /// Einträge, deren uri auf die .dproj (oder .groupproj) zeigt. Path ist dann
@@ -19,26 +14,11 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.JsonRpc.Contract;
+  Atlas.Common.JsonRpc.Contract,
+  Framework.WorkspaceFolders;
 
 type
-  TWorkspaceFolder = record
-    Path: string;
-    Name: string;
-    /// <summary>Projekt- oder Gruppendatei, wenn der Eintrag eine Datei nennt (#648); sonst ''.</summary>
-    ProjectFile: string;
-    /// <summary>Ordner APath mit Anzeigename AName und Projektdatei AProjectFile ('' ohne).</summary>
-    constructor Create(const APath, AName, AProjectFile: string); overload;
-    /// <summary>Wie oben ohne Projektdatei (AProjectFile = '').</summary>
-    constructor Create(const APath, AName: string); overload;
-    /// <summary>Schlüssel zum Wiederfinden beim Entfernen: die Datei, sonst der Ordner.</summary>
-    function Key: string;
-  end;
-
   TWorkspaceFoldersChangedEvent = reference to procedure(const AAdded, ARemoved: TArray<TWorkspaceFolder>);
-  /// <summary>True, wenn im Ordner AFolder eine Projektdatei liegt.</summary>
-  THasProjectFileFunc = reference to function(const AFolder: string): Boolean;
-
   TLspWorkspaceFolders = class(TNoRefCountObject, IJsonRpcFeature)
   public const
     cDidChangeMethod = 'workspace/didChangeWorkspaceFolders';
@@ -54,16 +34,6 @@ type
     class function FromInitialize(const AParams: TJSONObject): TArray<TWorkspaceFolder>; static;
     /// <summary>Hinzugefügte und entfernte Ordner aus didChangeWorkspaceFolders.</summary>
     class procedure ParseChange(const AParams: TJSONValue; out AAdded, ARemoved: TArray<TWorkspaceFolder>); static;
-    /// <summary>Index des innersten Ordners, der AFileName enthält; -1 wenn keiner.</summary>
-    class function FolderOf(const AFolders: TArray<TWorkspaceFolder>; const AFileName: string): Integer; static;
-    /// <summary>True für Dateinamen mit .dproj oder .groupproj (Einträge des Plugins, #648).</summary>
-    class function IsProjectFile(const APath: string): Boolean; static;
-    /// <summary>False für '', "/" und Laufwerkswurzeln: Dort zu indizieren hieße, die ganze Platte zu lesen.</summary>
-    class function IsUsableRoot(const APath: string): Boolean; static;
-    /// <summary>Nächster Ordner ab dem Ordner von AFileName aufwärts, für den AHasProjectFile
-    /// True liefert; Laufwerkswurzeln ausgenommen. '' wenn keiner.</summary>
-    class function ProjectFolderFor(const AFileName: string;
-      const AHasProjectFile: THasProjectFileFunc): string; static;
     /// <summary>Capability workspace.workspaceFolders. Der Aufrufer übernimmt das Objekt.</summary>
     class function Capability: TJSONObject; static;
     /// <summary>Wird mit den hinzugefügten und entfernten Ordnern aufgerufen (Thread des Dispatchers).</summary>
@@ -75,7 +45,6 @@ implementation
 uses
   System.Generics.Collections,
   System.SysUtils,
-  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris;
 
 function ReadFolders(const AValue: TJSONValue): TArray<TWorkspaceFolder>;
@@ -96,12 +65,12 @@ begin
     end;
     mPath := TDocumentUris.ToPath(mUri);
     mProjectFile := '';
-    if TLspWorkspaceFolders.IsProjectFile(mPath) then
+    if TWorkspaceFolderPaths.IsProjectFile(mPath) then
     begin
       mProjectFile := mPath;
       mPath := ExtractFileDir(mProjectFile);
     end;
-    if not TLspWorkspaceFolders.IsUsableRoot(mPath) then
+    if not TWorkspaceFolderPaths.IsUsableRoot(mPath) then
     begin
       Continue;
     end;
@@ -117,41 +86,6 @@ begin
       end;
     end;
     Result := Result + [TWorkspaceFolder.Create(mPath, mName, mProjectFile)];
-  end;
-end;
-
-function WithSeparator(const APath: string): string;
-begin
-  Result := StringReplace(APath, '/', '\', [rfReplaceAll]);
-  if (Result <> '') and (Result[Length(Result)] <> '\') then
-  begin
-    Result := Result + '\';
-  end;
-end;
-
-{ TWorkspaceFolder }
-
-constructor TWorkspaceFolder.Create(const APath, AName, AProjectFile: string);
-begin
-  Path := APath;
-  Name := AName;
-  ProjectFile := AProjectFile;
-end;
-
-constructor TWorkspaceFolder.Create(const APath, AName: string);
-begin
-  Self := TWorkspaceFolder.Create(APath, AName, '');
-end;
-
-function TWorkspaceFolder.Key: string;
-begin
-  if ProjectFile <> '' then
-  begin
-    Result := TPathKeys.KeyOf(ProjectFile);
-  end
-  else
-  begin
-    Result := TPathKeys.KeyOf(Path);
   end;
 end;
 
@@ -203,7 +137,7 @@ begin
       mPath := mValue.Value;
     end;
   end;
-  if IsUsableRoot(mPath) then
+  if TWorkspaceFolderPaths.IsUsableRoot(mPath) then
   begin
     Result := [TWorkspaceFolder.Create(mPath, ExtractFileName(ExcludeTrailingPathDelimiter(mPath)))];
   end;
@@ -227,66 +161,6 @@ begin
   end;
   AAdded := ReadFolders(TJSONObject(mEvent).GetValue('added'));
   ARemoved := ReadFolders(TJSONObject(mEvent).GetValue('removed'));
-end;
-
-class function TLspWorkspaceFolders.FolderOf(const AFolders: TArray<TWorkspaceFolder>;
-  const AFileName: string): Integer;
-var
-  mIndex, mBestLength: Integer;
-  mFileName, mFolder: string;
-begin
-  Result := -1;
-  mBestLength := -1;
-  mFileName := StringReplace(AFileName, '/', '\', [rfReplaceAll]);
-  for mIndex := 0 to High(AFolders) do
-  begin
-    mFolder := WithSeparator(AFolders[mIndex].Path);
-    if (Length(mFolder) > mBestLength) and TPathKeys.IsInside(mFileName, mFolder) then
-    begin
-      Result := mIndex;
-      mBestLength := Length(mFolder);
-    end;
-  end;
-end;
-
-class function TLspWorkspaceFolders.IsProjectFile(const APath: string): Boolean;
-begin
-  Result := SameText(ExtractFileExt(APath), '.dproj') or SameText(ExtractFileExt(APath), '.groupproj');
-end;
-
-class function TLspWorkspaceFolders.IsUsableRoot(const APath: string): Boolean;
-var
-  mPath: string;
-begin
-  mPath := StringReplace(Trim(APath), '/', '\', [rfReplaceAll]);
-  while (mPath <> '') and (mPath[Length(mPath)] = '\') do
-  begin
-    SetLength(mPath, Length(mPath) - 1);
-  end;
-  // Übrig bleibt bei "/" nichts, bei "C:\" nur "C:".
-  Result := (mPath <> '') and not ((Length(mPath) = 2) and (mPath[2] = ':'));
-end;
-
-class function TLspWorkspaceFolders.ProjectFolderFor(const AFileName: string;
-  const AHasProjectFile: THasProjectFileFunc): string;
-var
-  mFolder, mParent: string;
-begin
-  Result := '';
-  mFolder := ExcludeTrailingPathDelimiter(ExtractFileDir(StringReplace(AFileName, '/', '\', [rfReplaceAll])));
-  while IsUsableRoot(mFolder) do
-  begin
-    if AHasProjectFile(mFolder) then
-    begin
-      Exit(mFolder);
-    end;
-    mParent := ExcludeTrailingPathDelimiter(ExtractFileDir(mFolder));
-    if TPathKeys.Same(mParent, mFolder) then
-    begin
-      Break;
-    end;
-    mFolder := mParent;
-  end;
 end;
 
 class function TLspWorkspaceFolders.Capability: TJSONObject;

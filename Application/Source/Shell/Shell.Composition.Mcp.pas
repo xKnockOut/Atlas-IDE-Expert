@@ -1,7 +1,9 @@
-﻿/// <summary>Adapter der MCP-Werkzeuge: verbindet die SPIs im Mcp-Contract mit den liefernden Features.</summary>
+﻿/// <summary>Komposition der Adapter für die MCP-Werkzeuge: verbindet die SPIs im Mcp-Contract mit den liefernden
+/// Features.</summary>
 /// <remarks>
-/// Host-Adapter der MCP-Werkzeuge: verbindet die SPIs im Mcp-Contract (Mcp.Contract.*) mit den
-/// Schnittstellen der liefernden Features. Nur hier entstehen die Adapter.</remarks>
+/// Host-Rolle Shell: Komposition der Adapter für die MCP-Werkzeuge, verbindet die SPIs im Mcp-Contract
+/// (Mcp.Contract.*) mit den Schnittstellen der liefernden Features. Weitere
+/// Adapter erzeugen Shell.Mcp.Services und Shell.Composition.MergeRisks.</remarks>
 unit Shell.Composition.Mcp;
 
 interface

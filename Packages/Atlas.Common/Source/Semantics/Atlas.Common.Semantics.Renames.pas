@@ -102,6 +102,7 @@ uses
   System.Generics.Collections,
   System.StrUtils,
   Atlas.Common.Dfm.FormFiles,
+  Atlas.Common.Dfm.Parser,
   Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.JsonRpc.Positions,
@@ -437,6 +438,21 @@ begin
       Result := Result + [mEdit];
     end;
   end;
+end;
+
+/// <summary>Liegt eine der Stellen ALocations in einer Formulardatei?</summary>
+function AnyInForm(const ALocations: TArray<TReferenceLocation>): Boolean;
+var
+  mLocation: TReferenceLocation;
+begin
+  for mLocation in ALocations do
+  begin
+    if TDfmParser.IsFormFile(mLocation.FileName) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 /// <summary>Umbenennen der Handler einer umbenannten Komponente (#45).</summary>
@@ -786,7 +802,8 @@ begin
   end;
   Result := LocationEdits(mLocations, ARequest.NewName) + TypeCommentEdits(mScope, mChecked) +
     DocEdits(mScope, mChecked, mLocations, AUnchanged);
-  if ARequest.RenameHandlers and Assigned(ASearch.ReadText) then
+  // Handler nur zu einer Komponente: Dann steht der Name selbst im Formular (#4540).
+  if ARequest.RenameHandlers and Assigned(ASearch.ReadText) and AnyInForm(mLocations) then
   begin
     Result := Result + HandlerEdits(mScope, mChecked);
   end;

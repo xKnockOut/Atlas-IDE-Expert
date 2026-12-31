@@ -28,7 +28,9 @@ uses
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
   Atlas.IDE.Designer.Forms.Contract.InlineCaption,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.CaptionEditor,
+  Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -53,9 +55,9 @@ type
   end;
 
   TAtlasIdeInlineCaption = class(TAtlasIdeDesignerTool)
-  private class var
-    FCurrent: TAtlasIdeInlineCaption;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FKeys: TAtlasCaptionKeys;
     FEvents: TApplicationEvents;
     FEditor: TAtlasCaptionEditor;
@@ -63,6 +65,11 @@ type
     FHideTimer: TTimer;
     FClick: TAtlasCaptionSpot;
     FEdit: TAtlasCaptionSpot;
+    /// <summary>Formular und Komponente beim Öffnen der Eingabe: Bis zur Übernahme kann ein anderes aktiv sein.
+    /// </summary>
+    FKept: TAtlasDesignerKept;
+    /// <summary>Text beim Öffnen der Eingabe.</summary>
+    FOpened: string;
     FUndo: TAtlasCaptionHistory;
     /// <summary>Markierte Komponente AComponent und die Eigenschaft APath für ihren Text; False ohne.</summary>
     function Target(out AComponent: TComponent; out APath: string): Boolean;
@@ -118,13 +125,11 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.IDE.Designer.Forms.Hosting.FormTextProps,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
@@ -395,6 +400,7 @@ end;
 constructor TAtlasIdeInlineCaption.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FKeys := TAtlasCaptionKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
   FClickTimer := TTimer.Create(nil);
@@ -406,14 +412,13 @@ begin
   FHideTimer.OnTimer := HideTick;
   FEvents := TApplicationEvents.Create(nil);
   FEvents.OnMessage := AppMessage;
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeInlineCaption.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FEvents <> nil then
   begin
@@ -450,18 +455,24 @@ var
   mText: string;
   mHolder: TControl;
   mSelf: TAtlasIdeInlineCaption;
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
 begin
-  if not (AComponent is TControl) or not TAtlasFormTextProps.Read(AComponent, APath, mText) then
+  if not (AComponent is TControl) or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+    not TAtlasFormTextProps.Read(AComponent, APath, mText) then
   begin
     Exit;
   end;
+  FKept := TAtlasDesignerKept.Take(mEditor, mRoot);
+  FKept.Add(AComponent);
+  FOpened := mText;
   FEdit.Component := AComponent.Name;
   FEdit.Path := APath;
   FEdit.Point := APoint;
   mHolder := HolderOf(TControl(AComponent), APath);
   if FEditor = nil then
   begin
-    FEditor := TAtlasCaptionEditor.CreateEditor(nil, OwnerWindow, TAtlasIdeStyle.Colors);
+    FEditor := TAtlasCaptionEditor.CreateEditor(nil, OwnerWindow, IdeColors);
   end;
   mSelf := Self;
   FEditor.Open(EditorRect(mHolder, APath, APoint), FontOf(mHolder, APath), AlignmentOf(mHolder), mText,
@@ -474,23 +485,14 @@ end;
 
 procedure TAtlasIdeInlineCaption.Queue(AEnd: TAtlasCaptionEnd; const AText: string);
 var
-  mSelf: TAtlasIdeInlineCaption;
   mText: string;
 begin
   // Erst nach dem Tastendruck im Eingabefeld: dann darf es sich neu öffnen.
-  mSelf := Self;
   mText := AText;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mSelf then
-      begin
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mSelf.Done(AEnd, mText);
-          end);
-      end;
+      Done(AEnd, mText);
     end);
 end;
 
@@ -502,6 +504,15 @@ var
 begin
   if AEnd = TAtlasCaptionEnd.Cancel then
   begin
+    Exit;
+  end;
+  if not FKept.Holds then
+  begin
+    // Eine gleichnamige Komponente im jetzt aktiven Formular ist nicht gemeint.
+    if AText <> FOpened then
+    begin
+      Say(TAtlasDesignerKept.LostText);
+    end;
     Exit;
   end;
   Apply(AText);

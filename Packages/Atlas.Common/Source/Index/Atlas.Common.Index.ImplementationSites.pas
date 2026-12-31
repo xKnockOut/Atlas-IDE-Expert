@@ -153,13 +153,17 @@ type
     FSeen: TDictionary<string, Boolean>;
     function UnitOf(const AFileName: string; out AUnit: TUnitIndex): Boolean;
     function IsWanted(const ASymbol: TIndexSymbol): Boolean;
-    function FindMethod(const AUnit: TUnitIndex; const ATypeName, AName: string; out AFound: TFoundMethod): Boolean;
+    /// <summary>Alle Fassungen der Methode AName des Typs ATypeName, jede mit ihrem Rumpf.</summary>
+    function FindMethods(const AUnit: TUnitIndex; const ATypeName, AName: string): TArray<TFoundMethod>;
     function FindType(const ATypeName: string; out AUnit: TUnitIndex; out AType: TIndexSymbol): Boolean;
     function Extends(const AInterface: string): Boolean;
     function NamesInterface(const AType: TIndexSymbol): Boolean;
     function MappedName(const AType: TIndexSymbol; out AName: string): Boolean;
     procedure Add(const AFound: TFoundMethod; const ATypeName: string; AKind: TImplementationKind;
       const AVia: string);
+    /// <summary>Trägt alle AFound als AKind ein; False ohne eine.</summary>
+    function AddAll(const AFound: TArray<TFoundMethod>; const ATypeName: string; AKind: TImplementationKind;
+      const AVia: string): Boolean;
     procedure AddProperty(const AUnit: TUnitIndex; const AProperty: TIndexSymbol; const ATypeName: string);
     function AddInherited(const AType: TIndexSymbol): Boolean;
     function DelegatesInterface(const AProperty: TIndexSymbol): Boolean;
@@ -294,31 +298,54 @@ begin
   end;
 end;
 
-function TSiteSearch.FindMethod(const AUnit: TUnitIndex; const ATypeName, AName: string;
-  out AFound: TFoundMethod): Boolean;
-var
-  mPosition, mCount: Integer;
+/// <summary>Stelle der Deklaration in AFound, deren Rumpf ASymbol ist; -1, wenn ASymbol selbst eine ist.</summary>
+function DeclarationOf(const AFound: TArray<TFoundMethod>; const ASymbol: TIndexSymbol): Integer;
 begin
-  // Erste Fundstelle ist die Deklaration in der Klasse, die letzte bei mehr als einer der Rumpf. Nur gleichnamige
-  // Symbole: Die Suche läuft je Nachfahre, in großen Units mit vielen Klassen zählt jedes Symbol.
-  AFound := Default(TFoundMethod);
-  AFound.UnitIndex := AUnit;
-  mCount := 0;
-  for mPosition in AUnit.SymbolsNamed(AName) do
+  for Result := 0 to High(AFound) do
   begin
-    if (AUnit.Symbols[mPosition].Kind in cRoutineKinds) and SameText(AUnit.Symbols[mPosition].Container, ATypeName) and
-      IsWanted(AUnit.Symbols[mPosition]) then
+    if not AFound[Result].HasBody and TTextArrays.SameTexts(AFound[Result].Declaration.ParamTypes,
+      ASymbol.ParamTypes) then
     begin
-      if mCount = 0 then
-      begin
-        AFound.Declaration := AUnit.Symbols[mPosition];
-      end;
-      AFound.Body := AUnit.Symbols[mPosition];
-      Inc(mCount);
+      Exit;
     end;
   end;
-  AFound.HasBody := mCount >= 2;
-  Result := mCount > 0;
+  // Ohne Überladung darf der Rumpf die Parameter weglassen oder ihre Typen anders schreiben.
+  Result := -1;
+  if (Length(AFound) = 1) and not AFound[0].Declaration.HasDirective('overload') then
+  begin
+    Result := 0;
+  end;
+end;
+
+function TSiteSearch.FindMethods(const AUnit: TUnitIndex; const ATypeName, AName: string): TArray<TFoundMethod>;
+var
+  mPosition, mAt: Integer;
+  mFound: TFoundMethod;
+begin
+  // Die Deklarationen in der Klasse stehen vor den Rümpfen. Nur gleichnamige Symbole: Die Suche läuft je
+  // Nachfahre, in großen Units mit vielen Klassen zählt jedes Symbol.
+  Result := nil;
+  for mPosition in AUnit.SymbolsNamed(AName) do
+  begin
+    if not (AUnit.Symbols[mPosition].Kind in cRoutineKinds) or
+      not SameText(AUnit.Symbols[mPosition].Container, ATypeName) or not IsWanted(AUnit.Symbols[mPosition]) then
+    begin
+      Continue;
+    end;
+    mAt := DeclarationOf(Result, AUnit.Symbols[mPosition]);
+    if mAt < 0 then
+    begin
+      mFound := Default(TFoundMethod);
+      mFound.UnitIndex := AUnit;
+      mFound.Declaration := AUnit.Symbols[mPosition];
+      Result := Result + [mFound];
+    end
+    else
+    begin
+      Result[mAt].Body := AUnit.Symbols[mPosition];
+      Result[mAt].HasBody := True;
+    end;
+  end;
 end;
 
 function TSiteSearch.FindType(const ATypeName: string; out AUnit: TUnitIndex; out AType: TIndexSymbol): Boolean;
@@ -437,6 +464,18 @@ begin
   FSites.Add(mSite);
 end;
 
+function TSiteSearch.AddAll(const AFound: TArray<TFoundMethod>; const ATypeName: string;
+  AKind: TImplementationKind; const AVia: string): Boolean;
+var
+  mFound: TFoundMethod;
+begin
+  for mFound in AFound do
+  begin
+    Add(mFound, ATypeName, AKind, AVia);
+  end;
+  Result := AFound <> nil;
+end;
+
 procedure TSiteSearch.AddProperty(const AUnit: TUnitIndex; const AProperty: TIndexSymbol; const ATypeName: string);
 var
   mFound: TFoundMethod;
@@ -452,7 +491,6 @@ function TSiteSearch.AddInherited(const AType: TIndexSymbol): Boolean;
 var
   mUnit: TUnitIndex;
   mAncestor: TIndexSymbol;
-  mFound: TFoundMethod;
   mCurrent: string;
   mDepth: Integer;
 begin
@@ -468,9 +506,9 @@ begin
     begin
       Exit;
     end;
-    if FindMethod(mUnit, mAncestor.QualifiedName, FMethod.Name, mFound) then
+    if AddAll(FindMethods(mUnit, mAncestor.QualifiedName, FMethod.Name), AType.QualifiedName,
+      TImplementationKind.Inherited_, '') then
     begin
-      Add(mFound, AType.QualifiedName, TImplementationKind.Inherited_, '');
       Exit(True);
     end;
     if Length(mAncestor.Ancestors) = 0 then
@@ -507,7 +545,6 @@ function TSiteSearch.AddDelegated(const AUnit: TUnitIndex; const AType: TIndexSy
 var
   mSymbol, mFieldType: TIndexSymbol;
   mTypeUnit: TUnitIndex;
-  mFound: TFoundMethod;
 begin
   for mSymbol in AUnit.Symbols do
   begin
@@ -515,12 +552,9 @@ begin
       DelegatesInterface(mSymbol) then
     begin
       // Feld vom Typ einer Klasse: deren Methode; vom Typ eines Interfaces: statisch unbekannt.
-      if FindType(mSymbol.TypeName, mTypeUnit, mFieldType) and (mFieldType.Kind in cClassKinds) and
-        FindMethod(mTypeUnit, mFieldType.QualifiedName, FMethod.Name, mFound) then
-      begin
-        Add(mFound, AType.QualifiedName, TImplementationKind.Delegated, mSymbol.Name);
-      end
-      else
+      if not (FindType(mSymbol.TypeName, mTypeUnit, mFieldType) and (mFieldType.Kind in cClassKinds) and
+        AddAll(FindMethods(mTypeUnit, mFieldType.QualifiedName, FMethod.Name), AType.QualifiedName,
+        TImplementationKind.Delegated, mSymbol.Name)) then
       begin
         AddProperty(AUnit, mSymbol, AType.QualifiedName);
       end;
@@ -534,19 +568,17 @@ procedure TSiteSearch.AddOwn;
 var
   mUnit: TUnitIndex;
   mType: TIndexSymbol;
-  mFound: TFoundMethod;
 begin
   if FMethod.OwnerFile <> '' then
   begin
-    if UnitOf(FMethod.OwnerFile, mUnit) and FindMethod(mUnit, FMethod.Container, FMethod.Name, mFound) then
+    if UnitOf(FMethod.OwnerFile, mUnit) then
     begin
-      Add(mFound, FMethod.Container, TImplementationKind.Own, '');
+      AddAll(FindMethods(mUnit, FMethod.Container, FMethod.Name), FMethod.Container, TImplementationKind.Own, '');
     end;
   end
-  else if FindType(FMethod.Container, mUnit, mType) and
-    FindMethod(mUnit, mType.QualifiedName, FMethod.Name, mFound) then
+  else if FindType(FMethod.Container, mUnit, mType) then
   begin
-    Add(mFound, mType.QualifiedName, TImplementationKind.Own, '');
+    AddAll(FindMethods(mUnit, mType.QualifiedName, FMethod.Name), mType.QualifiedName, TImplementationKind.Own, '');
   end;
 end;
 
@@ -555,7 +587,11 @@ var
   mUnit: TUnitIndex;
   mFound: TFoundMethod;
 begin
-  if UnitOf(ALocation.FileName, mUnit) and FindMethod(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name, mFound) then
+  if not UnitOf(ALocation.FileName, mUnit) then
+  begin
+    Exit;
+  end;
+  for mFound in FindMethods(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name) do
   begin
     Add(mFound, ALocation.Symbol.QualifiedName, RedeclarationKind(mFound.Declaration), '');
   end;
@@ -565,6 +601,7 @@ procedure TSiteSearch.AddInterfaceIn(const ALocation: TSymbolLocation);
 var
   mUnit: TUnitIndex;
   mFound: TFoundMethod;
+  mMethods: TArray<TFoundMethod>;
   mMapped: string;
   mKind: TImplementationKind;
 begin
@@ -574,13 +611,12 @@ begin
   end;
   if MappedName(ALocation.Symbol, mMapped) then
   begin
-    if FindMethod(mUnit, ALocation.Symbol.QualifiedName, mMapped, mFound) then
-    begin
-      Add(mFound, ALocation.Symbol.QualifiedName, TImplementationKind.Mapped, '');
-    end;
+    AddAll(FindMethods(mUnit, ALocation.Symbol.QualifiedName, mMapped), ALocation.Symbol.QualifiedName,
+      TImplementationKind.Mapped, '');
     Exit;
   end;
-  if FindMethod(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name, mFound) then
+  mMethods := FindMethods(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name);
+  for mFound in mMethods do
   begin
     // Nennt die Klasse das Interface, setzt sie es um; sonst überschreibt bzw. verdeckt sie die Umsetzung
     // eines Vorfahren.
@@ -590,9 +626,8 @@ begin
       mKind := RedeclarationKind(mFound.Declaration);
     end;
     Add(mFound, ALocation.Symbol.QualifiedName, mKind, '');
-    Exit;
   end;
-  if not AddDelegated(mUnit, ALocation.Symbol) then
+  if (mMethods = nil) and not AddDelegated(mUnit, ALocation.Symbol) then
   begin
     AddInherited(ALocation.Symbol);
   end;

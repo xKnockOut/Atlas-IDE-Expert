@@ -3,7 +3,7 @@
 /// Der Server fragt nach dem Index mit atlas/ideMembersWanted nach den Units, die er nur aus atlas/ideTypes kennt; das
 /// Plugin antwortet je Unit mit Vorfahr, Interfaces, Aufzählungswerten und den Mitgliedern samt Typen und Parametern.
 /// Daraus baut der Server eine Ersatz-Unit für Hover, Vervollständigung und Parameterhilfe. Hier ohne Open Tools API
-/// und RTTI: die Datensätze und ihr JSON; gelesen wird die RTTI in Atlas.IDE.Base.Shell.Session.IdeTypes.</remarks>
+/// und RTTI: die Datensätze und ihr JSON; gelesen wird die RTTI in Atlas.IDE.Base.Core.Session.IdeTypes.</remarks>
 unit Atlas.Plugin.Lsp.IdeMembers;
 
 interface

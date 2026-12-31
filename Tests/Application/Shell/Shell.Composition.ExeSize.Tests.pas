@@ -9,14 +9,14 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Logging.Contract,
   Atlas.Tests.SbomDiskProject,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   [TestFixture]
   TShellExeSizeTests = class
   private
     FProject: TSbomDiskProject;
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FLogger: ILogger;
   public
     [Setup]
@@ -63,16 +63,16 @@ end;
 
 procedure TShellExeSizeTests.Setup;
 var
-  mServices: TShellWorkspaceRegistryServices;
+  mServices: TCoreWorkspaceRegistryServices;
 begin
   FProject := TSbomDiskProject.Create;
-  mServices := Default(TShellWorkspaceRegistryServices);
+  mServices := Default(TCoreWorkspaceRegistryServices);
   FLogger := TLogger.Create;
   mServices.Logger := FLogger;
   mServices.SelectedProject := NoSelection;
   mServices.ActiveProject := NoActive;
   mServices.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mServices);
+  FRegistry := TCoreWorkspaceRegistry.Create(mServices);
 end;
 
 procedure TShellExeSizeTests.TearDown;

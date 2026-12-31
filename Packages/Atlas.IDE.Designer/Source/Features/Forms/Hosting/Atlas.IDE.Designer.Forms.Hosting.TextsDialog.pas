@@ -94,6 +94,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Chars,
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   System.Generics.Defaults,
@@ -375,7 +376,7 @@ end;
 procedure TAtlasTextsDialog.ListKeyPress(Sender: TObject; var AKey: Char);
 begin
   // Lostippen ersetzt den Text der markierten Zeile.
-  if (AKey >= ' ') and (CurrentEntry >= 0) then
+  if TTextChars.IsTyped(AKey) and (CurrentEntry >= 0) then
   begin
     FText.SetFocus;
     FText.Text := AKey;

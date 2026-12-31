@@ -33,7 +33,9 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.MultiResize,
   Atlas.IDE.Designer.Forms.Hosting.SelectionBar,
   Atlas.IDE.Designer.Forms.Hosting.Magnifier,
-  Atlas.IDE.Designer.Forms.Hosting.Undo;
+  Atlas.IDE.Designer.Forms.Hosting.Undo,
+  Atlas.IDE.Designer.Forms.Hosting.PropertySearch,
+  Atlas.IDE.Designer.Forms.Hosting.Usages;
 
 type
   TAtlasIdeDesignerTools = class
@@ -43,11 +45,17 @@ type
     FBar: TAtlasIdeSelectionBar;
     FMagnifier: TAtlasIdeMagnifier;
     FUndo: TAtlasIdeDesignerUndo;
+    /// <summary>Eigenschaften suchen; gehört der Composition des Moduls.</summary>
+    FSearch: TAtlasIdePropertySearch;
+    /// <summary>Verwendungen im Code; gehört der Composition des Moduls.</summary>
+    FUsages: TAtlasIdeDesignerUsages;
     /// <summary>Werkzeug mit Griffen zum Knopf AId; nil ohne.</summary>
     function HandleToolOf(const AId: string): TAtlasIdeHandleTool;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht; APainter: Format-Pinsel für die Schnellleiste.</summary>
-    constructor Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; APainter: Format-Pinsel für die Schnellleiste. ASearch und
+    /// AUsages gehören dem Aufrufer und leben länger als die Werkzeuge.</summary>
+    constructor Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter;
+      ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
     destructor Destroy; override;
     /// <summary>Knöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -67,15 +75,14 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Designer.Forms.Hosting.PropertySearch,
-  Atlas.IDE.Designer.Forms.Hosting.Usages;
-
 { TAtlasIdeDesignerTools }
 
-constructor TAtlasIdeDesignerTools.Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter);
+constructor TAtlasIdeDesignerTools.Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter;
+  ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
 begin
   inherited Create;
+  FSearch := ASearch;
+  FUsages := AUsages;
   FGaps := TAtlasIdeGapHandles.Create(AOnMessage);
   FResize := TAtlasIdeMultiResize.Create(TAtlasIdeMultiResize.cId, AOnMessage);
   FBar := TAtlasIdeSelectionBar.Create(AOnMessage, APainter);
@@ -161,12 +168,12 @@ begin
   end
   else if SameText(AId, TAtlasIdePropertySearch.cId) then
   begin
-    TAtlasIdePropertySearch.Run(True);
+    FSearch.Run(True);
     Result := True;
   end
   else if SameText(AId, TAtlasIdeDesignerUsages.cId) then
   begin
-    TAtlasIdeDesignerUsages.Run;
+    FUsages.Run;
     Result := True;
   end
   else if SameText(AId, TAtlasIdeDesignerUndo.cId) then
@@ -211,7 +218,7 @@ begin
   FResize.Tick;
   FBar.Tick;
   FMagnifier.Tick;
-  TAtlasIdeDesignerUsages.Tick;
+  FUsages.Tick;
   FUndo.Tick;
 end;
 
@@ -221,7 +228,7 @@ begin
   FResize.Hide;
   FBar.Hide;
   FMagnifier.Hide;
-  TAtlasIdeDesignerUsages.Hide;
+  FUsages.Hide;
   FUndo.Hide;
 end;
 

@@ -313,6 +313,9 @@ type
     procedure AddDescendants(const AOwn: TIndexSymbol; AInterface: Boolean; const AStep: TImpactStep);
     /// <summary>Überschriebene Basismethode: der nächste Vorfahr mit einer gleichnamigen Methode.</summary>
     procedure AddBaseMethod(const AOwnUnit: TUnitIndex; const AOwn, AOwner: TIndexSymbol; const AStep: TImpactStep);
+    /// <summary>Methode AName des Interfaces AInterface oder, wenn sie dort fehlt, seiner Vorfahren.</summary>
+    procedure AddInterfaceMethod(const AUnit: TUnitIndex; const AInterface: TIndexSymbol; const AName: string;
+      const AStep: TImpactStep; ADepth: Integer);
     /// <summary>Interface-Methoden, die die Methode umsetzt: gleichnamige oder per Methodenzuordnung.</summary>
     procedure AddInterfaceMethods(const AOwnUnit: TUnitIndex; const AOwn, AOwner: TIndexSymbol;
       const AStep: TImpactStep);
@@ -1081,20 +1084,44 @@ begin
   end;
 end;
 
-procedure TImpactRun.AddInterfaceMethods(const AOwnUnit: TUnitIndex; const AOwn, AOwner: TIndexSymbol;
-  const AStep: TImpactStep);
+procedure TImpactRun.AddInterfaceMethod(const AUnit: TUnitIndex; const AInterface: TIndexSymbol;
+  const AName: string; const AStep: TImpactStep; ADepth: Integer);
+const
+  cMaxDepth = 32;
 var
   mBaseUnit: TUnitIndex;
   mBase: TIndexSymbol;
   mMember: THierarchyItem;
   mAncestor: string;
 begin
+  if MemberOf(AUnit.FileName, AInterface.Name, AName, mMember) then
+  begin
+    AddSure(mMember, AStep, TImpactEdge.InterfaceMethod);
+  end
+  else if ADepth < cMaxDepth then
+  begin
+    for mAncestor in AInterface.Ancestors do
+    begin
+      if TypeSymbol(AUnit, mAncestor, mBaseUnit, mBase) and (mBase.Kind = TIndexSymbolKind.InterfaceType) then
+      begin
+        AddInterfaceMethod(mBaseUnit, mBase, AName, AStep, ADepth + 1);
+      end;
+    end;
+  end;
+end;
+
+procedure TImpactRun.AddInterfaceMethods(const AOwnUnit: TUnitIndex; const AOwn, AOwner: TIndexSymbol;
+  const AStep: TImpactStep);
+var
+  mBaseUnit: TUnitIndex;
+  mBase: TIndexSymbol;
+  mAncestor: string;
+begin
   for mAncestor in AOwner.Ancestors do
   begin
-    if TypeSymbol(AOwnUnit, mAncestor, mBaseUnit, mBase) and (mBase.Kind = TIndexSymbolKind.InterfaceType) and
-      MemberOf(mBaseUnit.FileName, mBase.Name, InterfaceTarget(AOwner, mAncestor, AOwn.Name), mMember) then
+    if TypeSymbol(AOwnUnit, mAncestor, mBaseUnit, mBase) and (mBase.Kind = TIndexSymbolKind.InterfaceType) then
     begin
-      AddSure(mMember, AStep, TImpactEdge.InterfaceMethod);
+      AddInterfaceMethod(mBaseUnit, mBase, InterfaceTarget(AOwner, mAncestor, AOwn.Name), AStep, 0);
     end;
   end;
 end;

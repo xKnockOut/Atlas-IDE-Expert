@@ -647,7 +647,7 @@
     "forEachModule": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Aus dem Szenario wird je Modul der laufenden IDE eins; {module} in Titel, Schritten und Erwartungen steht für dessen Kennung, und die Kennung des Szenarios endet darauf.",
+      "description": "Aus dem Szenario wird je Modul der laufenden IDE eins; {module} in Titel, Handtext, Befehlen, Bedingungen und Erwartungen steht für dessen Kennung, und die Kennung des Szenarios endet darauf.",
       "properties": {
         "exclude": {
           "type": "array",

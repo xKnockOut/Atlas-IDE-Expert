@@ -81,7 +81,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Documents.TextChanges;
+  Atlas.Common.Documents.TextChanges,
+  Atlas.Text.PathKeys;
 
 { TCompilerBulkFile }
 
@@ -264,26 +265,30 @@ begin
   Result.ProjectTraps := ARequest.ProjectTraps;
 end;
 
-/// <summary>Leser, der jede Datei nur einmal über AInner liest (gleiche Antwort auch bei Fehlschlag).</summary>
+/// <summary>Leser, der jede Datei nur einmal über AInner liest (gleiche Antwort auch bei Fehlschlag); verschieden
+/// geschriebene Pfade derselben Datei zählen als eine.</summary>
 function CachedReader(const AInner: TDocumentReadText; const ACache: TDictionary<string, string>;
   const AMissing: TList<string>): TDocumentReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
+    var
+      mKey: string;
     begin
-      if ACache.TryGetValue(AFileName, AText) then
+      mKey := TPathKeys.KeyOf(AFileName);
+      if ACache.TryGetValue(mKey, AText) then
       begin
         Exit(True);
       end;
-      Result := Assigned(AInner) and not AMissing.Contains(AFileName) and AInner(AFileName, AText);
+      Result := Assigned(AInner) and not AMissing.Contains(mKey) and AInner(AFileName, AText);
       if Result then
       begin
-        ACache.Add(AFileName, AText);
+        ACache.Add(mKey, AText);
       end
       else
       begin
         AText := '';
-        AMissing.Add(AFileName);
+        AMissing.Add(mKey);
       end;
     end;
 end;
@@ -301,7 +306,7 @@ begin
   ASkip := TCompilerBulkSkip.NoFix;
   mExplanations := TCompilerExplainer.Explain(SingleRequest(ARequest, AMessage, AReadText));
   mExplanation := mExplanations[0];
-  if AMissing.Contains(AMessage.FileName) then
+  if AMissing.Contains(TPathKeys.KeyOf(AMessage.FileName)) then
   begin
     ASkip := TCompilerBulkSkip.Unreadable;
     Exit(False);
@@ -332,7 +337,7 @@ var
   mCandidates: TArray<TCandidate>;
   mSkipped: TCompilerBulkSkipped;
   mSkip: TCompilerBulkSkip;
-  mFileName, mText: string;
+  mKey, mFileName, mText: string;
 begin
   Result := Default(TCompilerBulkResult);
   mCache := TDictionary<string, string>.Create;
@@ -346,12 +351,13 @@ begin
       if CandidateOf(ARequest, mMessage, mReader, mMissing, mCandidate, mSkip) then
       begin
         Result.Safe := Result.Safe + [mMessage];
-        if not mByFile.TryGetValue(mMessage.FileName, mCandidates) then
+        mKey := TPathKeys.KeyOf(mMessage.FileName);
+        if not mByFile.TryGetValue(mKey, mCandidates) then
         begin
           mCandidates := nil;
           mOrder.Add(mMessage.FileName);
         end;
-        mByFile.AddOrSetValue(mMessage.FileName, mCandidates + [mCandidate]);
+        mByFile.AddOrSetValue(mKey, mCandidates + [mCandidate]);
       end
       else
       begin
@@ -366,8 +372,9 @@ begin
     end;
     for mFileName in mOrder do
     begin
-      mCache.TryGetValue(mFileName, mText);
-      Result.Files := Result.Files + [FileResult(mFileName, mText, mByFile[mFileName], Result.Skipped)];
+      mKey := TPathKeys.KeyOf(mFileName);
+      mCache.TryGetValue(mKey, mText);
+      Result.Files := Result.Files + [FileResult(mFileName, mText, mByFile[mKey], Result.Skipped)];
     end;
   finally
     mOrder.Free;

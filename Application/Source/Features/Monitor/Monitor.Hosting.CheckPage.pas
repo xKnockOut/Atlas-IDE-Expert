@@ -122,8 +122,8 @@ type
     FServer: string;
     FWorkFolder: string;
     FChild: TMonitorChildProcess;
-    /// <summary>Ziel des laufenden Exports im Hintergrund; '' ohne.</summary>
-    FFile: string;
+    /// <summary>Laufender Export im Hintergrund.</summary>
+    FRunning: TMonitorExport;
     FOnInform: TProc<string>;
   public
     /// <summary>Export mit dem Server AServer und dem Arbeitsordner AWorkFolder; AOnInform meldet Fehler und
@@ -800,7 +800,7 @@ begin
       AOptions, mDialog.FileName, TAtlasLocale.Code(TAtlasLocale.Language)),
       FolderOf(AQueue.Runs[AIndex].Target), TPath.Combine(FWorkFolder, 'export.log'), mError) then
     begin
-      FFile := mDialog.FileName;
+      FRunning := TMonitorExport.Create(AQueue.Command, mDialog.FileName);
       Result := True;
     end
     else
@@ -814,18 +814,17 @@ end;
 
 function TMonitorCheckExport.Poll: Boolean;
 begin
-  if (FFile <> '') and FChild.Poll then
+  if FRunning.Pending and FChild.Poll then
   begin
-    FOnInform(TMonitorTexts.Fmt(TMonitorText.Exported, [FFile]));
-    FFile := '';
+    FOnInform(FRunning.Take(FChild.ExitCode));
   end;
-  Result := FFile <> '';
+  Result := FRunning.Pending;
 end;
 
 procedure TMonitorCheckExport.Cancel;
 begin
   FChild.Terminate;
-  FFile := '';
+  FRunning := Default(TMonitorExport);
 end;
 
 { TMonitorCheckPage }
@@ -978,6 +977,11 @@ begin
   if TMonitorCommands.NeedsTarget(FState.Command) and (FState.Targets.EnabledPaths = nil) then
   begin
     FOnInform(TMonitorTexts.Text(TMonitorText.NoTargets));
+    Exit;
+  end;
+  if not TMonitorCommands.AcceptsTargets(FState.Command, Length(FState.Targets.EnabledPaths)) then
+  begin
+    FOnInform(TMonitorTexts.Fmt(TMonitorText.OneTarget, [TMonitorCommands.Text(FState.Command)]));
     Exit;
   end;
   mMissing := TMonitorField.Query;

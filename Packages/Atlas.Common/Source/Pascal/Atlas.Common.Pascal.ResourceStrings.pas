@@ -249,14 +249,18 @@ begin
   Result := -1;
 end;
 
-/// <summary>Merkt sich, ob die Tokens ab AToken im interface-Teil stehen.</summary>
-procedure TrackPart(const AToken: TPascalToken; var AInInterface: Boolean);
+/// <summary>Merkt sich, ob die Tokens ab AIndex im interface-Teil stehen; „IFoo = interface“ beginnt ihn nicht.
+/// </summary>
+procedure TrackPart(const ATokens: TArray<TPascalToken>; AIndex: Integer; var AInInterface: Boolean);
+var
+  mPrevious: Integer;
 begin
-  if AToken.IsKeyword('interface') then
+  if ATokens[AIndex].IsKeyword('interface') then
   begin
-    AInInterface := True;
+    mPrevious := PreviousCode(ATokens, AIndex);
+    AInInterface := AInInterface or (mPrevious < 0) or not ATokens[mPrevious].IsSymbol('=');
   end
-  else if AToken.IsKeyword('implementation') then
+  else if ATokens[AIndex].IsKeyword('implementation') then
   begin
     AInInterface := False;
   end;
@@ -271,7 +275,7 @@ begin
   mInInterface := False;
   for mIndex := 0 to High(ATokens) do
   begin
-    TrackPart(ATokens[mIndex], mInInterface);
+    TrackPart(ATokens, mIndex, mInInterface);
     if ATokens[mIndex].IsKeyword('resourcestring') and (mInInterface = APlace.InInterface) and
       APlace.Precedes(ATokens[mIndex].StartPos.Line) then
     begin
@@ -535,7 +539,7 @@ begin
   mIndex := 0;
   while mIndex <= High(ATokens) do
   begin
-    TrackPart(ATokens[mIndex], mInInterface);
+    TrackPart(ATokens, mIndex, mInInterface);
     if ATokens[mIndex].IsKeyword('resourcestring') then
     begin
       mInSection := True;

@@ -85,6 +85,8 @@ type
     /// <summary>#102: Herkunft je Symbol (Projekt, Plattform, Konfiguration).</summary>
     [Test]
     procedure RecordsDefineOrigins;
+    [Test]
+    procedure InheritedPropertyNamesItsOwnConfiguration;
   end;
 
   [TestFixture]
@@ -396,6 +398,9 @@ begin
   Assert.AreEqual('C:\', TProjectPaths.DirectoryOf('C:\App.dproj'));
   Assert.AreEqual('Shared.Tools', TProjectPaths.BaseName('..\Shared\Shared.Tools.pas'));
   Assert.AreEqual('.pas', TProjectPaths.Extension('X\Unit1.PAS'));
+  // Nur Projektendungen fallen weg (#4585).
+  Assert.AreEqual('Atlas.Tests', TProjectPaths.ProjectName('Tests\Atlas.Tests'));
+  Assert.AreEqual('Atlas.Tests', TProjectPaths.ProjectName('Tests\Atlas.Tests.DPROJ'));
   Assert.AreEqual('a;b', Joined(TProjectPaths.SplitList(' a ;;b;')));
 end;
 
@@ -799,6 +804,44 @@ begin
   mProject := TDprojReader.Read(cProjectFile, mText, mOptions);
   Assert.AreEqual('Projekt, Plattform Win64', OriginOf('W64'));
   Assert.AreEqual('Konfiguration Release, Plattform Win64', OriginOf('RELEASE'));
+end;
+
+procedure TDprojReaderTests.InheritedPropertyNamesItsOwnConfiguration;
+const
+  cInherited =
+    '<Project><PropertyGroup><Config>Staging</Config><Platform>Win64</Platform><Base>true</Base><Cfg_1>true</Cfg_1>' +
+    '<Cfg_1_Win64>true</Cfg_1_Win64><Cfg_2>true</Cfg_2></PropertyGroup>' +
+    '<PropertyGroup Condition="''$(Cfg_1)''!=''''"><DCC_Optimize>true</DCC_Optimize><DCC_Define>REL</DCC_Define>' +
+    '</PropertyGroup>' +
+    '<PropertyGroup Condition="''$(Cfg_1_Win64)''!=''''"><DCC_Alignment>8</DCC_Alignment></PropertyGroup>' +
+    '<PropertyGroup Condition="''$(Cfg_2)''!=''''"><DCC_RangeChecking>true</DCC_RangeChecking></PropertyGroup>' +
+    '<ItemGroup><BuildConfiguration Include="Base"><Key>Base</Key></BuildConfiguration>' +
+    '<BuildConfiguration Include="Release"><Key>Cfg_1</Key></BuildConfiguration>' +
+    '<BuildConfiguration Include="Staging"><Key>Cfg_2</Key><CfgParent>Cfg_1</CfgParent></BuildConfiguration>' +
+    '</ItemGroup></Project>';
+var
+  mProject: TProjectInfo;
+
+  function OriginOf(const AName: string): string;
+  var
+    mOrigin: TPair<string, string>;
+  begin
+    Result := '-';
+    for mOrigin in mProject.PropertyOrigins do
+    begin
+      if mOrigin.Key = AName then
+      begin
+        Exit(mOrigin.Value);
+      end;
+    end;
+  end;
+
+begin
+  mProject := TDprojReader.Read(cProjectFile, cInherited, Default(TDprojOptions));
+  Assert.AreEqual('Konfiguration Release', OriginOf('DCC_Optimize'));
+  Assert.AreEqual('Konfiguration Release, Plattform Win64', OriginOf('DCC_Alignment'));
+  Assert.AreEqual('Konfiguration Staging', OriginOf('DCC_RangeChecking'));
+  Assert.AreEqual('Konfiguration Release', mProject.DefineOrigins[0].Value);
 end;
 
 initialization

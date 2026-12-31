@@ -14,6 +14,8 @@
 ///   git rev-parse --show-toplevel                              Wurzel
 ///   git rev-parse --show-prefix                                Lage des Ordners darin
 ///   git rev-parse --verify --quiet &lt;Stand&gt;^{commit}            Branch und Ziel
+///   git rev-parse --abbrev-ref HEAD und --short HEAD           Name der eigenen Seite
+///   git rev-list --count &lt;Abzweig&gt;..&lt;Seite&gt;                   Zahl der Commits je Seite
 ///   git merge-base &lt;Branch&gt; &lt;Ziel&gt;                             Abzweig
 ///   git merge-tree --write-tree --name-only --no-messages &lt;Branch&gt; &lt;Ziel&gt;   Baum und Textkonflikte
 ///   git diff --name-only --no-renames &lt;Abzweig&gt; &lt;Seite&gt; -- :(icase)*.pas   geänderte und gelöschte Units

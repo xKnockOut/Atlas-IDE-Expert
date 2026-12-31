@@ -8,7 +8,7 @@
 ///     Strg+Z dort wie gewohnt.
 ///   - Formulare im Designer (#402): über den Designer (Ereignis-Zuordnungen
 ///     wie beim Umbenennen); andere Änderungen lehnt der Designer ab. Den Designer
-///     reicht die Kompositionswurzel als Haken herein (FormHooks).
+///     reicht die Kompositionswurzel als Haken in den Konstruktor.
 ///   - Projektdateien (.dproj, .groupproj): auf die Platte und das Projekt neu
 ///     laden; mit ungespeicherten Projektänderungen nicht.
 ///   - Sonst die Platte in der Kodierung der Datei (TAtlasUndoDiskTarget).
@@ -27,11 +27,9 @@ uses
 
 type
   TAtlasIdeUndoTarget = class(TInterfacedObject, IAtlasUndoTarget)
-  private class var
-    FDiskFactory: TAtlasUndoDiskFactory;
-    FFormHooks: TAtlasUndoFormHooks;
   private
     FDisk: IAtlasUndoTarget;
+    FFormHooks: TAtlasUndoFormHooks;
     /// <summary>Ersetzt im Puffer ABuffer nur den geänderten Bereich zwischen AOld und ANew, als ein
     /// Rückgängig-Schritt.</summary>
     class procedure WriteBuffer(const ABuffer: IOTAEditBuffer; const AOld, ANew: string); static;
@@ -39,9 +37,15 @@ type
     class function ProjectOf(const AProject: string): IOTAProject; static;
     /// <summary>Schließt das Modul der Datei AFileName in der IDE, falls offen.</summary>
     class procedure CloseFile(const AFileName: string); static;
+    /// <summary>Stand des Formulars im Designer; False ohne Haken oder wenn es dort nicht offen ist.</summary>
+    function DesignerText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Wie beim Umbenennen (#402): Im Designer setzt Atlas Ereignis-Zuordnungen und Eigenschaften (#309).
+    /// False, wenn das Formular nicht offen ist; sonst geschrieben oder eine Ausnahme mit dem Grund.</summary>
+    function WriteDesignerForm(const AFileName: string; const AContent: TAtlasTextFileContent): Boolean;
   public
-    /// <summary>Ziel mit Zugriff auf die Platte; Dateien kommen über die IDE ins Projekt und wieder heraus.</summary>
-    constructor Create;
+    /// <summary>Ziel mit Zugriff auf die Platte über ADiskFactory; Dateien kommen über die IDE ins Projekt und wieder
+    /// heraus. AFormHooks liest und ändert Formulare im Designer; ohne Haken gelten sie als nicht offen.</summary>
+    constructor Create(const ADiskFactory: TAtlasUndoDiskFactory; const AFormHooks: TAtlasUndoFormHooks);
     /// <inheritdoc/>
     function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;
     /// <inheritdoc/>
@@ -50,10 +54,6 @@ type
     procedure CreateFile(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
     /// <inheritdoc/>
     procedure RemoveFile(const AFileName, AProject: string; AMode: TAtlasNewFilesMode);
-    /// <summary>Legt das Plattenziel an; setzt die Kompositionswurzel (TAtlasUndoDiskTarget).</summary>
-    class property DiskFactory: TAtlasUndoDiskFactory read FDiskFactory write FDiskFactory;
-    /// <summary>Formulare im Designer lesen und ändern; ohne Haken gelten Formulare als nicht offen.</summary>
-    class property FormHooks: TAtlasUndoFormHooks read FFormHooks write FFormHooks;
   end;
 
 implementation
@@ -85,11 +85,13 @@ const
 
 { TAtlasIdeUndoTarget }
 
-constructor TAtlasIdeUndoTarget.Create;
+constructor TAtlasIdeUndoTarget.Create(const ADiskFactory: TAtlasUndoDiskFactory;
+  const AFormHooks: TAtlasUndoFormHooks);
 var
   mHooks: TAtlasUndoDiskHooks;
 begin
   inherited Create;
+  FFormHooks := AFormHooks;
   mHooks.OnAddToProject :=
     procedure(const AFileName, AProject: string)
     var
@@ -117,11 +119,11 @@ begin
     begin
       TAtlasIdeUndo.Recycle(AFileName);
     end;
-  if not Assigned(FDiskFactory) then
+  if not Assigned(ADiskFactory) then
   begin
     raise EInvalidOpException.Create(cNoDiskTarget);
   end;
-  FDisk := FDiskFactory(mHooks);
+  FDisk := ADiskFactory(mHooks);
 end;
 
 class procedure TAtlasIdeUndoTarget.WriteBuffer(const ABuffer: IOTAEditBuffer; const AOld, ANew: string);
@@ -181,16 +183,12 @@ begin
   end;
 end;
 
-/// <summary>Stand des Formulars im Designer; False ohne Haken oder wenn es dort nicht offen ist.</summary>
-function DesignerText(const AFileName: string; out AText: string): Boolean;
+function TAtlasIdeUndoTarget.DesignerText(const AFileName: string; out AText: string): Boolean;
 begin
-  Result := Assigned(TAtlasIdeUndoTarget.FormHooks.CurrentText) and
-    TAtlasIdeUndoTarget.FormHooks.CurrentText(AFileName, AText);
+  Result := Assigned(FFormHooks.CurrentText) and FFormHooks.CurrentText(AFileName, AText);
 end;
 
-/// <summary>Wie beim Umbenennen (#402): Im Designer setzt Atlas Ereignis-Zuordnungen und Eigenschaften (#309).
-/// False, wenn das Formular nicht offen ist; sonst geschrieben oder eine Ausnahme mit dem Grund.</summary>
-function WriteDesignerForm(const AFileName: string; const AContent: TAtlasTextFileContent): Boolean;
+function TAtlasIdeUndoTarget.WriteDesignerForm(const AFileName: string; const AContent: TAtlasTextFileContent): Boolean;
 var
   mOld, mReason: string;
   mUnsupported: Boolean;
@@ -200,7 +198,7 @@ begin
   begin
     Exit;
   end;
-  mReason := TAtlasIdeUndoTarget.FormHooks.Apply(AFileName, mOld, AContent.Text, mUnsupported);
+  mReason := FFormHooks.Apply(AFileName, mOld, AContent.Text, mUnsupported);
   if mUnsupported then
   begin
     raise EInOutError.CreateFmt(cTexts[TUndoTargetText.OpenInTheDesignerThere].Text, [mReason]);

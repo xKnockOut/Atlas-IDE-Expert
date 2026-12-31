@@ -1,6 +1,6 @@
-﻿/// <summary>Linter-Modus ohne Editor: Fassade über die Befehle in Shell.Linter.*.</summary>
+﻿/// <summary>Linter-Modus ohne Editor: Fassade über die Befehle in Core.Linter.*.</summary>
 /// <remarks>
-/// Host-Rolle Shell: Linter-Modus ohne Editor (#95). Fassade über die Befehle in Shell.Linter.*.
+/// Host-Rolle Shell: Linter-Modus ohne Editor (#95). Fassade über die Befehle in Core.Linter.*.
 ///
 ///   AtlasServer.exe --check Projekt.dproj --format sarif --output ergebnis.sarif
 ///

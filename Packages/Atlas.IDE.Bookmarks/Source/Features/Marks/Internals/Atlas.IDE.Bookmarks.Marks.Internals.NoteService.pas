@@ -16,7 +16,7 @@
 ///   Bearbeiten und Löschen dort gehen an EditNote und DeleteNote.
 /// - Erinnerungen (#2553): im Notizdialog einstellbar; geprüft beim ersten Track eines Projekts, danach höchstens
 ///   stündlich, beim Öffnen der Liste und nach dem Speichern (TAtlasIdeNoteReminders); fällige Notizen stehen
-///   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ClearRemind unten.
+///   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ChangeNote.
 /// - Zeile bestätigen, verwaiste Notizen neu anheften und umziehen (#3334): TAtlasIdeNoteActions; die Liste zeigt die
 ///   Einträge im Kontextmenü, beim Öffnen beginnt die Suche nach umgezogenen Methoden. Speichern im Notizdialog
 ///   bestätigt eine geänderte Zeile ebenfalls.

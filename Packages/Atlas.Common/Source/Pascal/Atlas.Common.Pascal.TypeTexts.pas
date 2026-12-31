@@ -83,18 +83,49 @@ begin
   Result := MatchText(mText, ['Pointer', 'PChar', 'PAnsiChar', 'PWideChar', 'PByte']) or StartsStr('^', mText);
 end;
 
+/// <summary>Ziel der Bindung AName=… in ABindings.</summary>
+function BoundText(const ABindings: TArray<string>; const AName: string): string;
+var
+  mBinding: string;
+begin
+  Result := AName;
+  for mBinding in ABindings do
+  begin
+    if StartsStr(AName + '=', mBinding) then
+    begin
+      Exit(Copy(mBinding, Length(AName) + 2, MaxInt));
+    end;
+  end;
+end;
+
 class function TPascalTypeTexts.SubstituteWords(const AText: string; const ABindings: TArray<string>): string;
 var
   mBinding: string;
-  mEqual: Integer;
+  mNames: TArray<string>;
+  mMatch: TMatch;
+  mStart: Integer;
 begin
-  Result := AText;
+  mNames := nil;
   for mBinding in ABindings do
   begin
-    mEqual := Pos('=', mBinding);
-    Result := TRegEx.Replace(Result, '(?<![\w.])' + TRegEx.Escape(Copy(mBinding, 1, mEqual - 1)) + '(?![\w])',
-      Copy(mBinding, mEqual + 1, MaxInt).Replace('$', '$$'));
+    if Pos('=', mBinding) > 1 then
+    begin
+      mNames := mNames + [TRegEx.Escape(Copy(mBinding, 1, Pos('=', mBinding) - 1))];
+    end;
   end;
+  if mNames = nil then
+  begin
+    Exit(AText);
+  end;
+  // Ein Durchgang für alle Bindungen: Bei K=V und V=K darf keine das Ergebnis der anderen treffen.
+  Result := '';
+  mStart := 1;
+  for mMatch in TRegEx.Matches(AText, '(?<![\w.])(?:' + string.Join('|', mNames) + ')(?!\w)') do
+  begin
+    Result := Result + Copy(AText, mStart, mMatch.Index - mStart) + BoundText(ABindings, mMatch.Value);
+    mStart := mMatch.Index + mMatch.Length;
+  end;
+  Result := Result + Copy(AText, mStart, MaxInt);
 end;
 
 class function TPascalTypeTexts.GenericName(const AContainer: string; const ABindings: TArray<string>): string;

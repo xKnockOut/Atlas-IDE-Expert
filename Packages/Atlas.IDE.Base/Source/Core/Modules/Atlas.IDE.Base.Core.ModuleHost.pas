@@ -3,8 +3,8 @@
 /// <remarks>
 /// Gemeinsame Kleinteile der Kompositions-Units der Module (#1455): die
 /// Beschreibung des Moduls (Info), die Zulassung vor dem Anmelden (Admit) und
-/// das Abmelden in der Finalisierung. Sie standen vorher wortgleich in jedem
-/// Modul.
+/// das Abmelden in der Finalisierung. Sie stehen hier, damit kein Modul
+/// sie kopiert.
 /// Admit: Base läuft, das Modul ist noch nicht angemeldet und die
 /// Vertragsversion von Base passt (Regel 7). Die erwartete Version übergibt das
 /// Modul (seine übersetzte cAtlasCoreContractVersion), sonst verglichen Base

@@ -90,24 +90,24 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.Shell.ChangesCheck,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
+  Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -181,7 +181,7 @@ begin
   begin
     mProject := TAtlasIdeFiles.ActiveProjectFile;
   end;
-  TAtlasIdeChangesCheck.Check(TAtlasIdeProjectSummaries.ProjectFileOf(mProject));
+  TAtlasVcsShellChangesCheck.Check(TAtlasIdeProjectSummaries.ProjectFileOf(mProject));
 end;
 
 procedure SuggestCommitMessage;
@@ -249,13 +249,13 @@ end;
 /// <summary>„Merge-Risiken prüfen“ für den ausgecheckten Branch.</summary>
 procedure CheckMergeRisks;
 begin
-  TAtlasIdeMergeRisks.Check(MergeRisksProject, '');
+  TAtlasVcsMergeRisksPart.Check(MergeRisksProject, '');
 end;
 
 /// <summary>„Hauptbranch zusammenführen“ in den ausgecheckten Branch.</summary>
 procedure MergeMainBranch;
 begin
-  TAtlasIdeMergeRisks.Merge(MergeRisksProject);
+  TAtlasVcsMergeRisksPart.Merge(MergeRisksProject);
 end;
 
 /// <summary>AProc unter TAtlasGuard: Eine Ausnahme landet im Protokoll statt in der IDE.</summary>
@@ -310,7 +310,7 @@ end;
 /// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen, und nur unter Git.</summary>
 function StageVisible: Boolean;
 begin
-  Result := TAtlasComparedLines.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
+  Result := TAtlasLineActions.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
     TAtlasIdeLineChanges.VcsKind);
 end;
 

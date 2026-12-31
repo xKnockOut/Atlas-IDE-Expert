@@ -1,6 +1,6 @@
 ﻿/// <summary>Umfeld einer Prüfung im Editor: Regeln, Einstellungen, Projekt und Dienste einer Datei.</summary>
 /// <remarks>
-/// Der Host baut das Umfeld je Datei (Shell.Composition.RuleContext), die Anbieter von Rules prüfen damit. Den Lauf der
+/// Der Host baut das Umfeld je Datei und setzt dafür IRuleContextSource um, die Anbieter von Rules prüfen damit. Den Lauf der
 /// Regeln darüber gibt IRuleChecks nach außen; im Feature steht er in Rules.Internals.CheckContext.</remarks>
 unit Rules.Contract.CheckContext;
 
@@ -72,6 +72,19 @@ type
   /// <summary>Text der Datei (geöffnet vor Platte) und Umfeld der Prüfregeln zu AUri; False ohne Text.</summary>
   TRuleOwnershipInput = reference to function(const AUri: string; out AText: string;
     out ARules: TRuleCheckContext): Boolean;
+
+  /// <summary>Umfeld der Prüfregeln je Datei; setzt der Host um. Threadsicher.</summary>
+  IRuleContextSource = interface
+    ['{C7E20B95-4D1F-4A83-B6F0-58A9D3127E4C}']
+    /// <summary>Umfeld der Datei AUri für --check, MCP und die Prüfungen auf Anfrage.</summary>
+    function RuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
+    /// <summary>Wie RuleContextFor für die Prüfung im Editor: ohne Regeln, solange ruleChecks.enabled aus ist; ein
+    /// Wechsel steht im Log.</summary>
+    function LiveRuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
+    /// <summary>Einstellungen, Index oder andere Dateien haben sich geändert: Gemerkte Treffer gelten auch bei gleichem
+    /// Text nicht mehr.</summary>
+    procedure Expire;
+  end;
 
 implementation
 

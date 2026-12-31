@@ -1,7 +1,7 @@
 ﻿unit Atlas.Tests.CancelAfter;
 
 // Testhilfe: Abbruchsignal einer Anfrage, das nach einer Zahl von Abfragen ausgelöst wird, für Befehle, die zwischen
-// ihren Schritten nach dem Abbruch fragen.
+// ihren Schritten nach dem Abbruch fragen, und das Signal einer Anfrage ohne Client.
 
 interface
 
@@ -23,7 +23,22 @@ type
     procedure ThrowIfCancellationRequested;
   end;
 
+/// <summary>Token einer Anfrage, deren Client nicht mehr da ist.</summary>
+function OrphanedToken: IJsonRpcCancellationToken;
+
 implementation
+
+uses
+  Atlas.Common.JsonRpc.PendingRequests;
+
+function OrphanedToken: IJsonRpcCancellationToken;
+var
+  mSource: TJsonRpcCancellation;
+begin
+  mSource := TJsonRpcCancellation.Create;
+  Result := mSource;
+  mSource.Orphan;
+end;
 
 constructor TCancelAfter.Create(AAfter: Integer);
 begin

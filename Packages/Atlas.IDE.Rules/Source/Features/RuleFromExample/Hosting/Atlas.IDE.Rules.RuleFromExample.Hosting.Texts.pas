@@ -12,7 +12,8 @@ interface
 type
   TAtlasRuleFromExampleDialogTextId = (
     Title, Marked, SymbolLabel, KindLabel, KindAny, KindRoutine, KindType, KindConstant, KindField,
-    KindProperty, KindEnumValue, OnlyWithArgument, UnitsLabel, UnitsHint, MessageLabel, ReplacementLabel,
+    KindProperty, KindEnumValue, OnlyWithArgument, UnitsLabel, UnitsHint, UsesHint, MessageLabel,
+    ReplacementLabel,
     SeverityLabel, SeverityError, SeverityWarning, SeverityHint, UsesDenyLabel, UsesFromLabel, OverloadsNote,
     TargetProject, TargetGlobal, Running, RunningFirst, HitsNone, Hits, HitsInBaseline, NoProject, Failed,
     SamplesTitle, SampleLine, Write, OpenAfter, Cancel);
@@ -47,6 +48,7 @@ const
      'Nur mit erstem Argument',
      'Units:',
      'Unit-Muster mit ; getrennt, z. B. Demo.UI.*; !Demo.Core.MainThread (! schließt aus); leer = überall',
+     'Genau ein Unit-Muster, z. B. Demo.UI.*; ohne ; und ohne !',
      'Meldung:',
      'Ersatz:',
      'Schweregrad:',
@@ -84,6 +86,7 @@ const
      'Only with first argument',
      'Units:',
      'Unit patterns separated by ;, e.g. Demo.UI.*; !Demo.Core.MainThread (! excludes); empty = everywhere',
+     'Exactly one unit pattern, e.g. Demo.UI.*; without ; and without !',
      'Message:',
      'Replacement:',
      'Severity:',

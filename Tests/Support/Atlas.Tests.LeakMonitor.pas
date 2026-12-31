@@ -55,8 +55,8 @@
 //
 // Der Monitor ist der einzige Haken vor jedem Setup und setzt deshalb auch den gemeinsamen Ausgangszustand:
 // Jeder Test beginnt mit deutschen Texten (TAtlasLocale, #1458). Die Sprache gilt prozessweit, und Tests, die
-// Einstellungen anwenden (TShellSettings.SetLoose wählt ohne language Englisch), ließen sonst nachfolgende Tests
-// je nach Reihenfolge englisch prüfen.
+// Einstellungen anwenden (TCoreWorkspaceSettings.SetLoose wählt ohne language Englisch), ließen sonst nachfolgende
+// Tests je nach Reihenfolge englisch prüfen.
 
 interface
 

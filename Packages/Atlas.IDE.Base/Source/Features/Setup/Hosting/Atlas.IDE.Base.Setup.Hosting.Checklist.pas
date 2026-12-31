@@ -22,8 +22,9 @@
 /// - Zeile atlas.setup im Atlas-Statusfeld (#591): „Einrichtung: 5 von 6
 ///   erledigt“, gelb solange unvollständig, Klick öffnet die Prüfliste. Die
 ///   Zustandskachel (#754) liest dieselbe Zeile oder Progress/ShowWindow.
-/// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units fehlen, die
-///   Projekt-Units einbinden; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste mit der Liste samt Gründen.
+/// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units aus den
+///   uses-Klauseln der Projekt-Units im Index fehlen; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste
+///   mit der Liste samt Gründen.
 /// - Zeile atlas.resolution im Atlas-Statusfeld (#3958): „Auflösung: 96 % der Verwendungen eindeutig“, nur solange
 ///   nicht alles eindeutig ist; grün, weil ein Rest normal ist (Variant, with), Klick öffnet den Bericht je Unit.
 /// - „Bericht kopieren“ (#108): Ergebnis als Text ohne Pfade und Namen.</remarks>

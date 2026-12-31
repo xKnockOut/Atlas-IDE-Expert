@@ -16,13 +16,9 @@ type
     [Test]
     procedure ParsesAddedAndRemoved;
     [Test]
-    procedure FindsInnermostFolder;
-    [Test]
     procedure WritesCapability;
     [Test]
     procedure IgnoresDriveRoots;
-    [Test]
-    procedure FindsNearestProjectFolder;
     [Test]
     procedure ReadsProjectFileEntries;
   end;
@@ -33,6 +29,7 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
+  Framework.WorkspaceFolders,
   Lsp.Adapters.WorkspaceFolders;
 
 function ParseObject(const AText: string): TJSONObject;
@@ -94,18 +91,6 @@ begin
   Assert.AreEqual('Alt', mRemoved[0].Name);
 end;
 
-procedure TLspWorkspaceFoldersTests.FindsInnermostFolder;
-var
-  mFolders: TArray<TWorkspaceFolder>;
-begin
-  mFolders := [TWorkspaceFolder.Create('C:\Repo', 'Repo'), TWorkspaceFolder.Create('C:\Repo\Lib\', 'Lib'),
-    TWorkspaceFolder.Create('C:\Repo2', 'Repo2')];
-  Assert.AreEqual(0, TLspWorkspaceFolders.FolderOf(mFolders, 'c:\repo\App\Main.pas'));
-  Assert.AreEqual(1, TLspWorkspaceFolders.FolderOf(mFolders, 'C:\Repo\Lib\Werkzeug.pas'));
-  Assert.AreEqual(2, TLspWorkspaceFolders.FolderOf(mFolders, 'C:/Repo2/X.pas'));
-  Assert.AreEqual(-1, TLspWorkspaceFolders.FolderOf(mFolders, 'D:\Anders\Y.pas'));
-end;
-
 procedure TLspWorkspaceFoldersTests.WritesCapability;
 var
   mCapability: TJSONObject;
@@ -130,34 +115,6 @@ begin
   finally
     mParams.Free;
   end;
-  Assert.IsFalse(TLspWorkspaceFolders.IsUsableRoot(''));
-  Assert.IsFalse(TLspWorkspaceFolders.IsUsableRoot('/'));
-  Assert.IsFalse(TLspWorkspaceFolders.IsUsableRoot('C:'));
-  Assert.IsFalse(TLspWorkspaceFolders.IsUsableRoot('C:\'));
-  Assert.IsTrue(TLspWorkspaceFolders.IsUsableRoot('C:\Projekte'));
-end;
-
-procedure TLspWorkspaceFoldersTests.FindsNearestProjectFolder;
-var
-  mAsked: string;
-begin
-  mAsked := '';
-  Assert.AreEqual('C:\Projekte\App', TLspWorkspaceFolders.ProjectFolderFor('C:\Projekte\App\Source\Main.pas',
-    function(const AFolder: string): Boolean
-    begin
-      mAsked := mAsked + AFolder + ';';
-      Result := SameText(AFolder, 'C:\Projekte\App') or SameText(AFolder, 'C:\Projekte');
-    end));
-  Assert.AreEqual('C:\Projekte\App\Source;C:\Projekte\App;', mAsked);
-  // Ohne Projektdatei: aufwärts bis vor die Laufwerkswurzel, dann ''.
-  mAsked := '';
-  Assert.AreEqual('', TLspWorkspaceFolders.ProjectFolderFor('C:\Lose\Datei.pas',
-    function(const AFolder: string): Boolean
-    begin
-      mAsked := mAsked + AFolder + ';';
-      Result := False;
-    end));
-  Assert.AreEqual('C:\Lose;', mAsked);
 end;
 
 procedure TLspWorkspaceFoldersTests.ReadsProjectFileEntries;
@@ -186,8 +143,6 @@ begin
   Assert.IsTrue(SameText('C:\Gruppe\Gruppe.groupproj', mFolders[2].ProjectFile), mFolders[2].ProjectFile);
   Assert.AreEqual('', mFolders[3].ProjectFile);
   Assert.AreEqual(TWorkspaceFolder.Create('C:\Gruppe\Lib\', '').Key, mFolders[3].Key);
-  Assert.IsTrue(TLspWorkspaceFolders.IsProjectFile('C:\X\A.DPROJ'));
-  Assert.IsFalse(TLspWorkspaceFolders.IsProjectFile('C:\X\A.dpr'));
 end;
 
 initialization

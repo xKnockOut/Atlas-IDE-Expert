@@ -1,6 +1,6 @@
 ﻿/// <summary>Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
+/// Host-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
 /// Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
 /// .editorconfig (#43), Dateien des Projekts und Präfixe neuer Namen der Namensregel. Die Optionen der Befehle am
 /// Editor setzt Editing daraus zusammen (TEditingEditorOptionSources).</remarks>
@@ -15,22 +15,22 @@ uses
   Editing.Contract,
   Editing.Contract.Options,
   Rules.Contract,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings;
+  Core.Workspace.Registry,
+  Core.Workspace.Settings;
 
 type
   /// <summary>Vorgaben je Datei aus dem Arbeitsbereich bzw. den Einstellungen ohne Ordner.</summary>
   TShellFileOptions = class
   private
-    FWorkspaces: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FWorkspaces: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
     FEditing: IEditingOptions;
     /// <summary>Umfeld der Prüfregeln für AUri (Pfad, Unit, Vorgaben der Projektdatei) und die Einstellungen.
     /// </summary>
     function NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
   public
     /// <summary>Vorgaben aus den Arbeitsbereichen AWorkspaces und den Einstellungen ASettings.</summary>
-    constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
+    constructor Create(AWorkspaces: TCoreWorkspaceRegistry; ASettings: TCoreWorkspaceSettings);
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
     /// </summary>
     function DelphiVersionFor(const AUri: string): string;
@@ -89,7 +89,7 @@ end;
 
 { TShellFileOptions }
 
-constructor TShellFileOptions.Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
+constructor TShellFileOptions.Create(AWorkspaces: TCoreWorkspaceRegistry; ASettings: TCoreWorkspaceSettings);
 begin
   inherited Create;
   FWorkspaces := AWorkspaces;

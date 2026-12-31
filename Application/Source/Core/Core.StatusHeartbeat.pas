@@ -1,11 +1,10 @@
 ﻿/// <summary>Schreibt die Statusdatei des Prozesses (#1901) sofort und danach in festem Takt aus einem eigenen Thread,
 /// damit AtlasMonitor einen hängenden Server erkennt.</summary>
 /// <remarks>
-/// Schreibt die Statusdatei des Prozesses (#1901) sofort und danach alle AIntervalMs aus der Aktivität
-/// (TServerActivity) in einem eigenen Thread, unabhängig davon, ob jemand den Status abfragt. Mit
+/// Host-Rolle Core: Lebenszeichen des Servers in der Statusdatei (#1901), alle AIntervalMs aus der Aktivität
+/// (TServerActivity), unabhängig davon, ob jemand den Status abfragt. Mit
 /// server.statusFile = false (TServerActivity.Enabled) löscht er die Datei stattdessen. Beim Freigeben hält er den
-/// Thread an und löscht die Datei. AtlasMonitor erkennt an einer Datei, die nicht mehr nachkommt, einen hängenden
-/// Server.</remarks>
+/// Thread an und löscht die Datei.</remarks>
 unit Core.StatusHeartbeat;
 
 interface

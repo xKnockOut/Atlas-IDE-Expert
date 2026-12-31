@@ -6,7 +6,7 @@
 ///   gefundenes Lesezeichen steht und der Zeileninhalt noch zum Anker passt
 ///   (sonst wartet das Symbol auf das nächste Wiederfinden).
 /// Hier nur Zeichnen; den Tooltip liefert TAtlasMarksTipTexts, die Schicht der Rinne (Wiederfinden,
-/// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.</remarks>
+/// Abfrage, Einstellung) setzt die Shell aus IAtlasBookmarks und diesem Maler zusammen.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Hosting.Gutter;
 
 interface

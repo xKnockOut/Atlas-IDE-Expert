@@ -729,7 +729,7 @@ var
 begin
   for mWith in FParts.Place.EnclosingWiths do
   begin
-    for mIndex := mWith.ChildCount - 2 downto 0 do
+    for mIndex := FParts.Place.LastWithElement(mWith) downto 0 do
     begin
       // Unbekannter Typ: keine Mitglieder; Namen weiter außen bleiben dann ohne Hinweis.
       if not FExpressions.WithElementType(mWith, mIndex, mType) then

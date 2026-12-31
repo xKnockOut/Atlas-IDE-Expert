@@ -12,7 +12,8 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
-  Atlas.Common.Completion.Settings;
+  Atlas.Common.Completion.Settings,
+  Lsp.Internals.Completion.Postfix;
 
 type
   [TestFixture]

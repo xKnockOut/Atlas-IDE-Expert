@@ -70,6 +70,9 @@ type
     FLock: TObject;
     FHistoryKey: string;
     FHistory: TArray<THotspotCommit>;
+    /// <summary>Derselbe Verlauf, wenn nötig länger: bis zum Stand, mit dem der Trend vergleicht. Nur für die
+    /// früheren Namen umbenannter Dateien.</summary>
+    FRenames: TArray<THotspotCommit>;
     FSince: TDateTime;
     FResultKey: string;
     FResult: THotspotResult;
@@ -81,16 +84,17 @@ type
     FComputations: Integer;
     FHistoryReads: Integer;
     FLineLogReads: Integer;
-    /// <summary>Verlauf der letzten AMonths Monate, neueste Commits zuerst, Umbenennungen nachgeführt. Bei bekanntem
-    /// und unverändertem Stand aus FHistory; ein neuer Stand leert FLineLogs und FPast. AKey ist der Schlüssel des
+    /// <summary>Liest den Verlauf der letzten AMonths Monate nach FHistory, neueste Commits zuerst, Umbenennungen
+    /// nachgeführt, und den der letzten ATrendMonths Monate nach FRenames, wenn er länger ist. Bei bekanntem und
+    /// unverändertem Stand bleibt beides; ein neuer Stand leert FLineLogs und FPast. AKey ist der Schlüssel des
     /// Stands. EHotspots, wenn das Log scheitert. Nur unter FLock aufrufen.</summary>
-    function History(const AVcs: IHotspotVcs; AMonths: Integer; ANow: TDateTime; out AKey: string):
-      TArray<THotspotCommit>;
+    procedure ReadHistory(const AVcs: IHotspotVcs; AMonths, ATrendMonths: Integer; ANow: TDateTime;
+      out AKey: string);
     /// <summary>Projekt-Units der Anfrage (ohne Bibliotheken, mit ARequest.Files nur diese) mit Pfaden relativ zu
     /// AVcsRoot; AEdges erhält die uses-Kanten zwischen ihnen.</summary>
     function ScopeUnits(const ARequest: THotspotRequest; const AVcsRoot: string;
       AEdges: TDictionary<Int64, Boolean>): TArray<THotspotUnit>;
-    /// <summary>Name, den die Datei APath (heutiger Pfad) zum Zeitpunkt ADate laut FHistory trug; APath ohne
+    /// <summary>Name, den die Datei APath (heutiger Pfad) zum Zeitpunkt ADate laut FRenames trug; APath ohne
     /// Umbenennung seitdem.</summary>
     function PathAt(const APath: string; ADate: TDateTime): string;
     /// <summary>Routinen der Datei APath im Stand von ADate, gemerkt in FPast; ARoutines ist nil, wenn der Text nicht
@@ -313,8 +317,28 @@ begin
   inherited Destroy;
 end;
 
-function THotspotService.History(const AVcs: IHotspotVcs; AMonths: Integer; ANow: TDateTime;
-  out AKey: string): TArray<THotspotCommit>;
+/// <summary>Commits aus ACommits ab ASince.</summary>
+function CommitsSince(const ACommits: TArray<THotspotCommit>; ASince: TDateTime): TArray<THotspotCommit>;
+var
+  mCommit: THotspotCommit;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ACommits));
+  mCount := 0;
+  for mCommit in ACommits do
+  begin
+    if mCommit.Date >= ASince then
+    begin
+      Result[mCount] := mCommit;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+procedure THotspotService.ReadHistory(const AVcs: IHotspotVcs; AMonths, ATrendMonths: Integer; ANow: TDateTime;
+  out AKey: string);
 var
   mHead, mError: string;
   mCommits: TArray<THotspotCommit>;
@@ -325,17 +349,17 @@ begin
   // Ohne bekannten Stand nie aus dem Speicher; mit Stand gilt der Verlauf bis zum nächsten Commit (der Zeitraum
   // verschiebt sich innerhalb eines Tages nicht merklich).
   AKey := THotspots.KindName(AVcs.Kind) + #1 + AVcs.Root + #1 + mHead + #1 + IntToStr(AMonths) + #1 +
-    FormatDateTime('yyyymmdd', mSince);
+    IntToStr(ATrendMonths) + #1 + FormatDateTime('yyyymmdd', mSince);
   if (mHead <> '') and (AKey = FHistoryKey) then
   begin
-    Exit(FHistory);
+    Exit;
   end;
-  if not AVcs.Log(mSince, mCommits, mError) then
+  if not AVcs.Log(THotspotHistory.Since(ANow, Max(AMonths, ATrendMonths)), mCommits, mError) then
   begin
     raise EHotspots.Create(mError);
   end;
   Inc(FHistoryReads);
-  Result := THotspotHistory.FollowRenames(mCommits);
+  mCommits := THotspotHistory.FollowRenames(mCommits);
   if mHead = '' then
   begin
     AKey := AKey + #1 + IntToStr(FHistoryReads);
@@ -347,7 +371,12 @@ begin
     FPast.Clear;
   end;
   FHistoryKey := AKey;
-  FHistory := Result;
+  FRenames := mCommits;
+  FHistory := mCommits;
+  if ATrendMonths > AMonths then
+  begin
+    FHistory := CommitsSince(mCommits, mSince);
+  end;
   FSince := mSince;
 end;
 
@@ -456,9 +485,9 @@ var
   mCommit: THotspotCommit;
   mFile: THotspotFileChange;
 begin
-  // FHistory: neueste zuerst, Pfade heutig; OldPath ist der Name vor dem jeweiligen Commit.
+  // FRenames: neueste zuerst, Pfade heutig; OldPath ist der Name vor dem jeweiligen Commit.
   Result := APath;
-  for mCommit in FHistory do
+  for mCommit in FRenames do
   begin
     if mCommit.Date <= ADate then
     begin
@@ -766,7 +795,7 @@ begin
   end;
   System.TMonitor.Enter(FLock);
   try
-    History(AVcs, Max(1, ARequest.Options.Months), ANow, mHistoryKey);
+    ReadHistory(AVcs, Max(1, ARequest.Options.Months), ARequest.Options.TrendMonths, ANow, mHistoryKey);
     mGeneration := FIndex.Generation;
     mKey := mHistoryKey + #1 + IntToStr(mGeneration) + #1 + ARequest.Key;
     if not FHasResult or (FResultKey <> mKey) then

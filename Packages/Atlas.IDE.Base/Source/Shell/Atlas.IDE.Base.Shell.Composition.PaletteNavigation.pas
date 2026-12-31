@@ -2,8 +2,8 @@
 /// <remarks>
 /// Ergebnisfenster (#400), Auswirkungsanalyse (#1120), Schnell öffnen (#503), Navigationsverlauf (#504), Einblenden
 /// (#505), Brotkrumen (#590), Hierarchien und Datenfluss (#690, #1122), Änderungsprotokoll (#721) und Fenster
-/// „Atlas-Prüfung“ (#909). Gliederung, Atlas-Editorleiste und Editorbefehle melden die Editor-Funktionen selbst an
-/// (Composition.EditorPalette).</remarks>
+/// „Atlas-Prüfung“ (#909). Gliederung, Atlas-Editorleiste und Editorbefehle meldet das Modul Editor an
+/// (Atlas.IDE.Editor.Shell.Composition.EditorPalette).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.PaletteNavigation;
 
 interface

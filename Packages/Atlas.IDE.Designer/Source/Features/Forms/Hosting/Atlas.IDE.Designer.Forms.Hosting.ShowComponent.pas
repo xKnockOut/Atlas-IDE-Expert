@@ -10,8 +10,7 @@
 ///   Objektinspektor zeigt sie. Ein Handler mehrerer Komponenten bietet sie
 ///   in einem Menü am Cursor zur Auswahl an.
 /// - Geerbte Komponenten stehen im Formular selbst; in einem Frame zeigt der
-///   Befehl in der Unit des Frames dessen Designer. Reveal und FindComponent
-///   nutzt auch die Komponentensuche (#539).
+///   Befehl in der Unit des Frames dessen Designer.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.ShowComponent;
 
@@ -25,26 +24,19 @@ uses
 
 type
   TAtlasIdeShowComponent = class
-  private class var
+  private
     FMenu: TComponent;
     FOnMessage: TProc<string>;
     /// <summary>Menü zur Wahl unter mehreren Zielen ATargets.</summary>
-    class procedure PickTarget(const AEditor: IOTAFormEditor; const ATargets: TArray<TAtlasDesignerTarget>); static;
-  public
-    /// <summary>Komponente unter dem Cursor des aktiven Code-Editors im Designer zeigen.</summary>
-    class procedure Run; static;
-    /// <summary>AComponent im Designer von AEditor zeigen und als einzige auswählen.</summary>
-    class function Show(const AEditor: IOTAFormEditor; AComponent: TComponent): Boolean; static;
-    /// <summary>Registerseiten auf dem Weg zu AComponent aktivieren; True, wenn sich eine geändert hat.</summary>
-    class function Reveal(AComponent: TComponent): Boolean; static;
-    /// <summary>Komponente AName im Formular ARoot, auch in eingebetteten Frames; nil ohne.</summary>
-    class function FindComponent(ARoot: TComponent; const AName: string): TComponent; static;
-    /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
-    class procedure Install(const AOnMessage: TProc<string>); static;
-    /// <summary>Gibt das Menü frei und vergisst den Empfänger der Meldungen.</summary>
-    class procedure Uninstall; static;
+    procedure PickTarget(const AEditor: IOTAFormEditor; const ATargets: TArray<TAtlasDesignerTarget>);
     /// <summary>Meldung in der Meldungsansicht (und im Log).</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
+  public
+    /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
+    constructor Create(const AOnMessage: TProc<string>);
+    destructor Destroy; override;
+    /// <summary>Komponente unter dem Cursor des aktiven Code-Editors im Designer zeigen.</summary>
+    procedure Run;
   end;
 
 implementation
@@ -52,14 +44,13 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
-  Vcl.Controls,
-  Vcl.ComCtrls,
   Vcl.Menus,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.Components,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Reveal,
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
   Atlas.ToolsApi.Designer.View,
   Atlas.ToolsApi.Editor.Buffer,
@@ -94,7 +85,7 @@ begin
       mRoot := TAtlasIdeDesignerView.RootOf(mEditor);
       if mRoot <> nil then
       begin
-        TAtlasIdeShowComponent.Show(mEditor, TAtlasIdeShowComponent.FindComponent(mRoot, mName));
+        TAtlasDesignerAccess.Show(mEditor, TAtlasDesignerReveal.FindComponent(mRoot, mName));
       end;
     end);
 end;
@@ -109,7 +100,19 @@ end;
 
 { TAtlasIdeShowComponent }
 
-class procedure TAtlasIdeShowComponent.Say(const AText: string);
+constructor TAtlasIdeShowComponent.Create(const AOnMessage: TProc<string>);
+begin
+  inherited Create;
+  FOnMessage := AOnMessage;
+end;
+
+destructor TAtlasIdeShowComponent.Destroy;
+begin
+  FMenu.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeShowComponent.Say(const AText: string);
 begin
   TAtlasGuard.Log('Im Designer zeigen: ' + AText);
   if Assigned(FOnMessage) then
@@ -118,7 +121,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeShowComponent.PickTarget(const AEditor: IOTAFormEditor;
+procedure TAtlasIdeShowComponent.PickTarget(const AEditor: IOTAFormEditor;
   const ATargets: TArray<TAtlasDesignerTarget>);
 var
   mMenu: TPopupMenu;
@@ -141,7 +144,7 @@ begin
   mMenu.Popup(mPoint.X, mPoint.Y);
 end;
 
-class procedure TAtlasIdeShowComponent.Run;
+procedure TAtlasIdeShowComponent.Run;
 var
   mView: IOTAEditView;
   mEditor: IOTAFormEditor;
@@ -177,107 +180,10 @@ begin
     0:
       Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerShowNothing));
     1:
-      Show(mEditor, FindComponent(mRoot, mTargets[0].Component));
+      TAtlasDesignerAccess.Show(mEditor, TAtlasDesignerReveal.FindComponent(mRoot, mTargets[0].Component));
   else
     PickTarget(mEditor, mTargets);
   end;
-end;
-
-class function TAtlasIdeShowComponent.Show(const AEditor: IOTAFormEditor; AComponent: TComponent): Boolean;
-var
-  mDesigner: IDesigner;
-  mRoot: TComponent;
-begin
-  Result := False;
-  if (AEditor = nil) or (AComponent = nil) then
-  begin
-    Exit;
-  end;
-  // Register „Design“; der Designer entsteht erst dabei.
-  AEditor.Show;
-  mDesigner := TAtlasDesignerAccess.DesignerOf(AEditor);
-  mRoot := TAtlasIdeDesignerView.RootOf(AEditor);
-  if (mDesigner = nil) or (mRoot = nil) then
-  begin
-    Exit;
-  end;
-  if Reveal(AComponent) then
-  begin
-    mDesigner.Modified;
-  end;
-  mDesigner.SelectComponent(AComponent);
-  Result := True;
-end;
-
-class function TAtlasIdeShowComponent.Reveal(AComponent: TComponent): Boolean;
-var
-  mControl: TControl;
-  mSheet: TTabSheet;
-begin
-  Result := False;
-  if not (AComponent is TControl) then
-  begin
-    Exit;
-  end;
-  mControl := TControl(AComponent);
-  while mControl <> nil do
-  begin
-    if mControl is TTabSheet then
-    begin
-      mSheet := TTabSheet(mControl);
-      if (mSheet.PageControl <> nil) and (mSheet.PageControl.ActivePage <> mSheet) then
-      begin
-        mSheet.PageControl.ActivePage := mSheet;
-        Result := True;
-      end;
-    end;
-    mControl := mControl.Parent;
-  end;
-end;
-
-class function TAtlasIdeShowComponent.FindComponent(ARoot: TComponent; const AName: string): TComponent;
-var
-  mIndex: Integer;
-  mChild: TComponent;
-begin
-  Result := nil;
-  if (ARoot = nil) or (AName = '') then
-  begin
-    Exit;
-  end;
-  if SameText(ARoot.Name, AName) then
-  begin
-    Exit(ARoot);
-  end;
-  Result := ARoot.FindComponent(AName);
-  if Result <> nil then
-  begin
-    Exit;
-  end;
-  // Eingebettete Frames besitzen ihre Komponenten selbst.
-  for mIndex := 0 to ARoot.ComponentCount - 1 do
-  begin
-    mChild := ARoot.Components[mIndex];
-    if csInline in mChild.ComponentState then
-    begin
-      Result := FindComponent(mChild, AName);
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
-end;
-
-class procedure TAtlasIdeShowComponent.Install(const AOnMessage: TProc<string>);
-begin
-  FOnMessage := AOnMessage;
-end;
-
-class procedure TAtlasIdeShowComponent.Uninstall;
-begin
-  FreeAndNil(FMenu);
-  FOnMessage := nil;
 end;
 
 end.

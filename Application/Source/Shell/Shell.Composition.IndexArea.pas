@@ -19,7 +19,8 @@ uses
   Lsp.Adapters.WorkspaceFolders,
   Lsp.Adapters.IdeUnits,
   Shell.Composition.Core,
-  Shell.Composition.DiagnosticsArea;
+  Shell.Composition.DiagnosticsArea,
+  Framework.WorkspaceFolders;
 
 type
   /// <summary>Der Kern; besteht, sobald der Index Ereignisse meldet.</summary>

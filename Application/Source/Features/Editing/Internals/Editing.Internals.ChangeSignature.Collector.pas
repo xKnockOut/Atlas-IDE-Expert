@@ -38,6 +38,8 @@ type
     Position: TTextPosition;
     Files: TArray<string>;
     ReadText: TReferenceReadText;
+    /// <summary>So viele Deklarationen und Überschreibungen ändert Atlas höchstens; 0 = Vorgabe (500).</summary>
+    MaxMembers: Integer;
     Cancellation: IJsonRpcCancellationToken;
   end;
 
@@ -115,9 +117,9 @@ type
     function NextAncestor(const ATypeName: string): string;
     /// <summary>Typ ATypeName (auch qualifiziert) im Index; False ohne.</summary>
     function TypeSymbol(const ATypeName: string; out ALocation: TSymbolLocation): Boolean;
-    /// <summary>Nimmt die Deklaration ADecl als Mitglied auf; False, wenn sie schon da ist.</summary>
-    function AddMember(AKind: TMemberKind; const AFileName: string; const ADecl: TIndexSymbol;
-      AIsRoot: Boolean): Boolean;
+    /// <summary>Nimmt die Deklaration ADecl als Mitglied auf, wenn sie noch fehlt; Fehler, wenn es zu viele werden:
+    /// Die übrigen behielten sonst die alte Signatur (#4590).</summary>
+    procedure AddMember(AKind: TMemberKind; const AFileName: string; const ADecl: TIndexSymbol; AIsRoot: Boolean);
     /// <summary>Datei AFileName zu ADecl; Fehler, wenn sie außerhalb des Projekts liegt oder sich nicht lesen
     /// lässt.</summary>
     function ReadableSource(const AFileName: string; const ADecl: TIndexSymbol): TSourceFile;
@@ -169,7 +171,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCollectorText = (TheHeaderOfCannotBe, IsOutsideTheProjectThe, CannotBeRead, OverridesAMethodWhoseAncestor,
     TheOverriddenMethodOfIs, OverridesOutsideTheProjectThe, TheEventTypeChangesToo, IsUsedAsAMethod,
-    TheMethodIsBoundIn, ThereIsNoRoutineHere, IsDeclaredOutsideTheProject, Line);
+    TheMethodIsBoundIn, ThereIsNoRoutineHere, IsDeclaredOutsideTheProject, Line, IsDeclaredInTooManyPlaces);
 
 const
   cTexts: array[TCollectorText] of TAtlasText = (
@@ -192,7 +194,9 @@ const
      En: 'The method is bound in a form file; Atlas does not find calls via the event.'),
     (De: 'Hier steht keine Routine.'; En: 'There is no routine here.'),
     (De: '"%s" ist außerhalb des Projekts deklariert (%s).'; En: '"%s" is declared outside the project (%s).'),
-    (De: '%s, Zeile %d'; En: '%s, line %d'));
+    (De: '%s, Zeile %d'; En: '%s, line %d'),
+    (De: '%s ist an mehr als %d Stellen deklariert oder überschrieben; so viele ändert Atlas nicht auf einmal.';
+     En: '%s is declared or overridden in more than %d places; Atlas does not change that many at once.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -805,23 +809,29 @@ begin
   Result := False;
 end;
 
-function TSignatureCollector.AddMember(AKind: TMemberKind; const AFileName: string; const ADecl: TIndexSymbol;
-  AIsRoot: Boolean): Boolean;
+procedure TSignatureCollector.AddMember(AKind: TMemberKind; const AFileName: string; const ADecl: TIndexSymbol;
+  AIsRoot: Boolean);
 var
   mKey: string;
+  mMax: Integer;
 begin
   mKey := TPathKeys.KeyOf(AFileName) + UpperCase('|' + ADecl.Container + '|' + ADecl.Name + '|' +
     IntToStr(ADecl.SelectionRange.StartPos.Line));
   if FSeen.ContainsKey(mKey) then
   begin
-    Exit(True);
+    Exit;
   end;
   FSeen.Add(mKey, True);
-  Result := Length(Members) < cMaxMembers;
-  if Result then
+  mMax := FSource.MaxMembers;
+  if mMax <= 0 then
   begin
-    Members := Members + [ReadMember(ReadableSource(AFileName, ADecl), AKind, ADecl, AIsRoot)];
+    mMax := cMaxMembers;
   end;
+  if Length(Members) >= mMax then
+  begin
+    raise SignatureError(cTexts[TCollectorText.IsDeclaredInTooManyPlaces].Fmt([ADecl.Name, mMax]));
+  end;
+  Members := Members + [ReadMember(ReadableSource(AFileName, ADecl), AKind, ADecl, AIsRoot)];
 end;
 
 function TSignatureCollector.ReadableSource(const AFileName: string; const ADecl: TIndexSymbol): TSourceFile;

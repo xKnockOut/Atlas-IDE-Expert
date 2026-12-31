@@ -7,9 +7,8 @@
 ///   welches für die Plattform als Standard gilt und ob dessen Stammordner (GetSystemRoot) besteht. Die Schnittstelle
 ///   ist in der Starter-Edition und in älteren IDEs nicht oder anders belegt; dann weiß die Prüfung nichts (Known =
 ///   False) und meldet nichts. Die Namen der Aufrufe sind nur in der laufenden IDE zu belegen (Handtest).
-/// - Bereitstellung: die Dateien des Deployment Managers aus der .dproj auf der Platte (Atlas.IDE.BuildPipeline.
-///   Pipeline.Hosting.DeliveryProject); die Deployment-Schnittstelle der IDE ist nicht gesichert. Nicht gespeicherte
-///   Änderungen im Deployment Manager sieht die Prüfung erst nach dem Speichern.
+/// - Bereitstellung: liest nicht diese Unit, sondern Atlas.IDE.BuildPipeline.Pipeline.Providers.Delivery aus der .dproj
+///   auf der Platte; die Deployment-Schnittstelle der IDE ist nicht gesichert.
 /// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Befund eine Zeile „[Regel-ID] Text mit Hinweis,
 ///   wo es zu ändern ist“; Fundstellen im Quelltext mit Datei und Zeile (Doppelklick springt hin). Bei block bricht
 ///   TAtlasIdeCompileEvents den Build ab und schreibt den Grund dazu. Den Teilnehmer setzt die Shell zusammen
@@ -32,10 +31,6 @@ type
     /// <summary>Was die IDE über das SDK von APlatform sagt; Known = False, wenn sie keine Auskunft gibt. Needed bleibt
     /// leer: ob die Plattform ein SDK braucht, entscheidet die Logik (die Shell setzt es).</summary>
     class function ReadSdk(const APlatform: string): TAtlasDeliverySdk; static;
-    /// <summary>Lokale Namen der Dateien, die die .dproj AProjectFile für AConfiguration und APlatform bereitstellt;
-    /// False ohne lesbare Datei oder ohne Abschnitt Deployment.</summary>
-    class function ReadDeployed(const AProjectFile, AConfiguration, APlatform: string;
-      out ADeployed: TArray<string>): Boolean; static;
     /// <summary>Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch. AAsking: Atlas fragt nach
     /// dem Abbruch (#2639), die Meldung nennt dann nicht das Übergehen binnen 10 s.</summary>
     class function Report(const AProject: TAtlasCompileProject; const AInfo: TAtlasDeliveryRunInfo;
@@ -47,12 +42,10 @@ implementation
 uses
   ToolsAPI,
   PlatformAPI,
-  Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts;
 
 { TAtlasIdeDelivery }
@@ -82,16 +75,6 @@ begin
   begin
     Result.MissingPaths := [mDefault.GetSystemRoot];
   end;
-end;
-
-class function TAtlasIdeDelivery.ReadDeployed(const AProjectFile, AConfiguration, APlatform: string;
-  out ADeployed: TArray<string>): Boolean;
-var
-  mBytes: TBytes;
-begin
-  ADeployed := nil;
-  Result := TAtlasTextFile.TryReadAllBytes(AProjectFile, mBytes) and
-    TAtlasIdeDeliveryProject.Deployed(TAtlasTextFile.Decode(mBytes).Text, AConfiguration, APlatform, ADeployed);
 end;
 
 /// <summary>Befunde in der Meldungsansicht; ohne Befund nichts.</summary>

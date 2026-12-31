@@ -3,7 +3,7 @@
 Atlas.IDE.Analysis.Architecture.Hosting.ModelView TAtlasArchitectureModelView.ShortestPath 12
 Atlas.IDE.Analysis.Architecture.Hosting.ModelView TAtlasArchitectureModelView.Sorted 12
 Atlas.IDE.Base.Commands.Hosting.Palette TAtlasIdePalette.Collect 12
-Atlas.IDE.Base.Commands.Hosting.QuickOpen AddProject 12
+Atlas.IDE.Base.Commands.Hosting.QuickOpen AddProject 11
 Atlas.IDE.Base.Commands.Hosting.ShortcutTips TipArea 11
 Atlas.IDE.Base.Outline.Hosting.CrumbMenu TCrumbMenuState.Run 14
 Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan TAtlasCrumbMenu.ComponentOf 14
@@ -19,16 +19,12 @@ Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.FixCaption 12
 Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.WhyText 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.Refill 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.TEvents.ListKeyDown 14
-Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord TChordState.PassOn 14
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn TAtlasIdeQuickColumn.PaintRow 11
 Atlas.IDE.Build.ErrorInsight.Hosting.Service TAtlasIdeErrorInsight.Evaluate 11
 Atlas.IDE.Build.InternalErrors.Hosting.Service TAtlasIdeInternalErrors.Evaluate 12
 Atlas.IDE.Build.Messages.Hosting.Service TAtlasIdeBuildMessages.Execute 11
 Atlas.IDE.Build.OpenBuild.Hosting.Service TAtlasIdeOpenBuild.Tick 12
 Atlas.IDE.Build.PathEditor.Hosting.Dialog TAtlasPathEditorDialog.Perform 11
-Atlas.IDE.Build.ProjectOptions.Hosting.Actions TAtlasProjectOptionActions.Available 11
-Atlas.IDE.Build.ProjectOptions.Hosting.Values TAtlasProjectOptionValues.Normalize 11
-Atlas.IDE.Build.Rebuild.Hosting.Service TAtlasRebuildService.CancelCompile 13
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps TAtlasBuildPipelineSteps.Gate 11
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation TAtlasIdeDebugAccessViolation.RunAction 12
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView TAtlasAvTexts.CheckLine 11
@@ -60,7 +56,6 @@ Atlas.IDE.Designer.Forms.Hosting.Arrange TAtlasIdeDesignerArrange.RunArrange 13
 Atlas.IDE.Designer.Forms.Hosting.Bar AlignCaption 12
 Atlas.IDE.Designer.Forms.Hosting.DefaultSizes TAtlasIdeDefaultSizes.ApplyInserted 14
 Atlas.IDE.Designer.Forms.Hosting.FormPreview TAtlasFormPreviewWindow.FindingText 13
-Atlas.IDE.Designer.Forms.Hosting.InsertSpace TAtlasIdeInsertSpace.Execute 11
 Atlas.IDE.Designer.Forms.Hosting.Measure TAtlasIdeDesignerMeasure.Update 13
 Atlas.IDE.Designer.Forms.Hosting.PropertyPainter Collect 12
 Atlas.IDE.Designer.Forms.Hosting.Reparent TAtlasIdeReparent.Apply 11
@@ -70,7 +65,6 @@ Atlas.IDE.Designer.Forms.Hosting.Search TAtlasComponentSearchWindow.EditKey 13
 Atlas.IDE.Designer.Forms.Hosting.Search TAtlasComponentSearchWindow.MouseDown 11
 Atlas.IDE.Designer.Forms.Hosting.SelectionBar TAtlasIdeSelectionBar.Run 11
 Atlas.IDE.Designer.Forms.Hosting.TabOrder TAtlasIdeDesignerTabOrder.Update 12
-Atlas.IDE.Designer.Forms.Hosting.Usages TAtlasIdeDesignerUsages.Tick 11
 Atlas.IDE.Editor.Completion.Hosting.Details TDetailRender.Doc 11
 Atlas.IDE.Editor.Completion.Hosting.Editor TAtlasEditorCompletion.EditorModified 11
 Atlas.IDE.Editor.Completion.Hosting.EditorOpen TAtlasEditorCompletionOpen.Invoke 11

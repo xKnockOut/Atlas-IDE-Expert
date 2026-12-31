@@ -4,9 +4,9 @@
 /// Projektänderungen (#561) in der IDE: setzt die Dienste des Fensters „Projektänderungen“
 /// (Atlas.IDE.Build.ProjectChanges.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 /// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die aktive Projektdatei, den
-/// Stand davor aus der Versionsverwaltung (Git oder SVN; sonst der Stand beim Öffnen des Projekts, den der Teil beim
-/// Öffnen festhält), den Zustand „ungespeichert“, „Rückgängig“ über die Projektoptionen der IDE und die
-/// Meldungsansicht. Nur im Hauptthread.</remarks>
+/// Zugriff auf Versionsverwaltung (Git oder SVN), offene Projekte und Projektoptionen (für
+/// Atlas.IDE.Build.ProjectChanges.Providers.Baseline und .Undo), den Zustand „ungespeichert“ und die Meldungsansicht.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.ProjectChanges;
 
 interface
@@ -32,9 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   ToolsAPI,
-  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.VersionControl,
@@ -43,15 +41,16 @@ uses
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.ProjectChanges.Contract,
+  Atlas.IDE.Build.ProjectChanges.Providers.Baseline,
+  Atlas.IDE.Build.ProjectChanges.Providers.Undo,
   Atlas.IDE.Build.ProjectChanges.Providers.View,
   Atlas.IDE.Build.ProjectChanges.Hosting.Service;
 
 var
   GScope: IAtlasModuleScope;
   GStarted: Boolean;
-  /// <summary>Text jeder Projektdatei, als der Teil sie zuerst sah (beim Öffnen), je Dateiname in Kleinschreibung.
-  /// </summary>
-  GOpened: TDictionary<string, string>;
+  /// <summary>Stand der Projektdateien beim Öffnen und im letzten Commit; nil, solange der Teil steht.</summary>
+  GBaselines: IAtlasProjectBaselines;
   GWatch: Integer;
   GWatching: Boolean;
 
@@ -67,82 +66,47 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-/// <summary>Hält den Text jedes offenen Projekts fest, das der Teil noch nicht kennt.</summary>
+/// <summary>Hält den Text neuer offener Projekte fest.</summary>
 procedure RememberOpened;
-var
-  mProject, mText: string;
 begin
-  if GOpened = nil then
+  if GBaselines <> nil then
   begin
-    Exit;
-  end;
-  for mProject in TAtlasIdeFiles.GroupProjectFiles do
-  begin
-    if not GOpened.ContainsKey(TPathKeys.KeyOf(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and
-      (mText <> '') then
-    begin
-      GOpened.Add(TPathKeys.KeyOf(mProject), mText);
-    end;
+    GBaselines.RememberOpened;
   end;
 end;
 
-/// <summary>Stand davor aus dem Festgehaltenen; Found = False, wenn der Teil das Projekt nie gesehen hat.</summary>
-function OpenedBaseline(const AProject: string): TAtlasProjectBaseline;
+/// <summary>Bytes im Repository (Git HEAD, SVN BASE); im Hintergrund.</summary>
+function CommittedBytes(const AProject: string; out ABytes: TBytes): Boolean;
 begin
-  Result := Default(TAtlasProjectBaseline);
-  Result.Source := TAtlasProjectBaselineSource.Opened;
-  Result.Found := (GOpened <> nil) and GOpened.TryGetValue(TPathKeys.KeyOf(AProject), Result.Text);
+  Result := TAtlasIdeVcs.ForFolder(ExtractFilePath(AProject)).FileAt(AProject, '', ABytes) = TAtlasVcsOutcome.Ok;
 end;
 
-/// <summary>Stand im Repository (Git HEAD, SVN BASE); im Hintergrund.</summary>
-function CommittedText(const AProject: string; out AText: string): Boolean;
-var
-  mLogic: IAtlasProjectChangesLogic;
-  mBytes: TBytes;
+/// <summary>Läuft im Arbeiter der Versionsverwaltung; False ohne sie.</summary>
+function RunInBackground(const AWork, ADone: TProc): Boolean;
 begin
-  AText := '';
-  Result := TAtlasIdeVcs.ForFolder(ExtractFilePath(AProject)).FileAt(AProject, '', mBytes) = TAtlasVcsOutcome.Ok;
-  if Result then
-  begin
-    mLogic := TAtlasProjectChangesReader.Create;
-    AText := mLogic.TextOfBytes(mBytes);
-    Result := AText <> '';
-  end;
+  Result := TAtlasIdeVcs.Available and TAtlasIdeVcs.Run(AWork, ADone);
 end;
 
-procedure LoadBaseline(const AProject: string; const ADone: TProc<TAtlasProjectBaseline>);
-var
-  mFound: Boolean;
-  mText: string;
+function OpenProjects: TArray<string>;
 begin
-  mFound := False;
-  mText := '';
-  if TAtlasIdeVcs.Available and TAtlasIdeVcs.Run(
-    procedure
-    begin
-      mFound := CommittedText(AProject, mText);
-    end,
-    procedure
-    var
-      mBaseline: TAtlasProjectBaseline;
-    begin
-      if mFound then
-      begin
-        mBaseline := Default(TAtlasProjectBaseline);
-        mBaseline.Found := True;
-        mBaseline.Text := mText;
-        mBaseline.Source := TAtlasProjectBaselineSource.Commit;
-        ADone(mBaseline);
-      end
-      else
-      begin
-        ADone(OpenedBaseline(AProject));
-      end;
-    end) then
-  begin
-    Exit;
-  end;
-  ADone(OpenedBaseline(AProject));
+  Result := TAtlasIdeFiles.GroupProjectFiles;
+end;
+
+function ProjectText(const AProject: string; out AText: string): Boolean;
+begin
+  Result := TAtlasIdeFiles.SourceText(AProject, AText);
+end;
+
+function OwnValue(const AProject: string; const ASite: TAtlasProjectChangeSite; const AOption: string;
+  out AValue: string): Boolean;
+begin
+  Result := TAtlasIdeOptionLevels.OwnValue(AProject, ASite.IsBase, ASite.Config, ASite.Platform, AOption, AValue);
+end;
+
+function SetOwnValue(const AProject: string; const ASite: TAtlasProjectChangeSite;
+  const AOption, AValue: string): Boolean;
+begin
+  Result := TAtlasIdeOptionLevels.SetOwnValue(AProject, ASite.IsBase, ASite.Config, ASite.Platform, AOption, AValue);
 end;
 
 function ProjectModified(const AProject: string): Boolean;
@@ -153,41 +117,17 @@ begin
   Result := (mModule <> nil) and TAtlasIdeFiles.ProjectModified(mModule);
 end;
 
-/// <summary>Nimmt AChange auf jeder Ebene zurück, auf der die Option in den betroffenen Spalten gesetzt wird.
-/// </summary>
-function UndoChange(const AProject: string; const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
+/// <summary>Der Stand davor mit dem Zugriff auf IDE und Versionsverwaltung.</summary>
+function NewBaselines(const ALogic: IAtlasProjectChangesLogic): IAtlasProjectBaselines;
 var
-  mLogic: IAtlasProjectChangesLogic;
-  mSite: TAtlasProjectChangeSite;
-  mCurrent, mNew: string;
-  mDone, mFailed: Integer;
+  mAccess: TAtlasProjectBaselineAccess;
 begin
-  mLogic := TAtlasProjectChangesReader.Create;
-  mDone := 0;
-  mFailed := 0;
-  for mSite in AChange.Sites do
-  begin
-    if TAtlasIdeOptionLevels.OwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
-      mCurrent) and mLogic.UndoValue(AChange, mCurrent, mNew) and
-      TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
-      mNew) then
-    begin
-      Inc(mDone);
-    end
-    else
-    begin
-      Inc(mFailed);
-    end;
-  end;
-  Result := TAtlasProjectUndoOutcome.Unavailable;
-  if mDone > 0 then
-  begin
-    Result := TAtlasProjectUndoOutcome.Done;
-    if mFailed > 0 then
-    begin
-      Result := TAtlasProjectUndoOutcome.Partial;
-    end;
-  end;
+  mAccess := Default(TAtlasProjectBaselineAccess);
+  mAccess.Projects := OpenProjects;
+  mAccess.Text := ProjectText;
+  mAccess.Committed := CommittedBytes;
+  mAccess.Background := RunInBackground;
+  Result := TAtlasProjectBaselines.Create(ALogic, mAccess);
 end;
 
 { TAtlasBuildShellProjectChanges }
@@ -195,23 +135,25 @@ end;
 class procedure TAtlasBuildShellProjectChanges.Start(const AScope: IAtlasModuleScope);
 var
   mServices: TAtlasProjectChangesServices;
+  mLogic: IAtlasProjectChangesLogic;
 begin
   GScope := AScope;
-  GOpened := TDictionary<string, string>.Create;
+  mLogic := TAtlasProjectChangesReader.Create;
+  GBaselines := NewBaselines(mLogic);
   RememberOpened;
   GWatch := TAtlasIdeOpenWatch.RegisterProjects(RememberOpened);
   GWatching := True;
   mServices := Default(TAtlasProjectChangesServices);
-  mServices.Logic := TAtlasProjectChangesReader.Create;
+  mServices.Logic := mLogic;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string
     begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
-  mServices.Baseline := LoadBaseline;
+  mServices.Baselines := GBaselines;
   mServices.Modified := ProjectModified;
-  mServices.Undo := UndoChange;
+  mServices.Undo := TAtlasProjectUndo.Create(mLogic, OwnValue, SetOwnValue);
   mServices.Message := HostMessage;
   TAtlasIdeProjectChanges.Install(mServices);
   GStarted := True;
@@ -225,7 +167,7 @@ begin
     TAtlasIdeOpenWatch.Unregister(GWatch);
     GWatching := False;
   end;
-  FreeAndNil(GOpened);
+  GBaselines := nil;
   GScope := nil;
   GStarted := False;
 end;

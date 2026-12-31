@@ -8,7 +8,7 @@
 /// (Trennlinien, Einträge ohne Befehl und Doppelte fallen weg); Same sagt, ob
 /// sich die Liste geändert hat, damit die IDE-Schicht die Assistenten nur dann
 /// neu anmeldet. Die IDE kennt einen Assistenten an WizardId; beim Ausführen
-/// sucht die IDE-Schicht den Befehl über CommandIdOf neu (Regel 3).</remarks>
+/// übergibt der Assistent die CommandId, der Ablauf sucht den Befehl neu (Regel 3).</remarks>
 unit Atlas.IDE.Base.Core.Generate.GalleryItems;
 
 interface
@@ -41,8 +41,6 @@ type
     class function Same(const AFirst, ASecond: TArray<TAtlasGalleryItem>): Boolean; static;
     /// <summary>Kennung des Assistenten zum Befehl ACommandId.</summary>
     class function WizardId(const ACommandId: string): string; static;
-    /// <summary>Befehl zur Kennung AWizardId; '' ohne die Vorsilbe.</summary>
-    class function CommandIdOf(const AWizardId: string): string; static;
   end;
 
 implementation
@@ -134,15 +132,6 @@ end;
 class function TAtlasGallery.WizardId(const ACommandId: string): string;
 begin
   Result := cWizardPrefix + ACommandId;
-end;
-
-class function TAtlasGallery.CommandIdOf(const AWizardId: string): string;
-begin
-  Result := '';
-  if AWizardId.StartsWith(cWizardPrefix, True) then
-  begin
-    Result := Copy(AWizardId, Length(cWizardPrefix) + 1, MaxInt);
-  end;
 end;
 
 end.

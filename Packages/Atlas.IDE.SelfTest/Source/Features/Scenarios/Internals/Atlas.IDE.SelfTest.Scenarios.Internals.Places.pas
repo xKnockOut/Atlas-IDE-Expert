@@ -9,6 +9,7 @@ unit Atlas.IDE.SelfTest.Scenarios.Internals.Places;
 interface
 
 uses
+  Atlas.Text.TestSeam,
   Atlas.IDE.SelfTest.Scenarios.Contract;
 
 type
@@ -19,8 +20,9 @@ type
     /// ACharacter sind dann 0.</summary>
     class function Resolve(const APlace: TAtlasScenarioPlace; const AText: string; out ALine, ACharacter: Integer):
       Boolean; static;
-    /// <summary>Zeile (ab 1) von Text hinter dem Vorkommen AOccurrence (ab 1) von AFind in AText; 0, wenn es
-    /// nicht vorkommt. Für die Anzeige „Datei:Zeile“, ohne die Datei zu öffnen.</summary>
+    /// <summary>Zeile (ab 1) von Text hinter dem Vorkommen AOccurrence (ab 1) von AFind in AText; 0, wenn es nicht
+    /// vorkommt (für Tests).</summary>
+    [TestSeam]
     class function LineOfText(const AText, AFind: string; AOccurrence: Integer): Integer; static;
   end;
 

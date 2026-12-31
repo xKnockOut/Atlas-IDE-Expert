@@ -60,7 +60,6 @@ uses
   Atlas.Common.Semantics.NameResolver.Symbols,
   Editing.Internals.CommandSource,
   Atlas.Common.Pascal.InterfaceStubs,
-  Editing.Internals.ClassCommands,
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.Signatures,
@@ -341,7 +340,7 @@ begin
   mLines := ASource.Lines;
   if (AMember.FileName <> '') and not TPathKeys.Same(AMember.FileName, AFileName) then
   begin
-    if not LoadText(AMember.FileName, mText) then
+    if not ASource.ReadFile(AMember.FileName, mText) then
     begin
       Exit('');
     end;

@@ -41,6 +41,9 @@ type
     procedure DetailsShowActivity;
     [Test]
     procedure MenuTextNamesPlaceAndPid;
+    /// <summary>Die Auswahl folgt der Prozessnummer, nicht der Stelle in der Liste (#4578).</summary>
+    [Test]
+    procedure ServerIsFoundByPid;
     [Test]
     procedure StopWarnsOnlyWhileProfiling;
   end;
@@ -274,6 +277,22 @@ end;
 procedure TMonitorServersTests.MenuTextNamesPlaceAndPid;
 begin
   Assert.AreEqual('IDE-Server · C:\Projekte\App · ruht (100)', TMonitorServers.MenuText(ReadyEntry, cNow));
+end;
+
+procedure TMonitorServersTests.ServerIsFoundByPid;
+var
+  mEntries: TArray<TServerStatusEntry>;
+begin
+  SetLength(mEntries, 2);
+  mEntries[0] := Default(TServerStatusEntry);
+  mEntries[0].Pid := 7;
+  mEntries[1] := Default(TServerStatusEntry);
+  mEntries[1].Pid := 9;
+  Assert.AreEqual(1, TMonitorServers.IndexOfPid(mEntries, 9));
+  // Der gewählte Server ist beendet: keine Auswahl statt der des Nachbarn.
+  Assert.AreEqual(-1, TMonitorServers.IndexOfPid(mEntries, 8));
+  Assert.AreEqual(-1, TMonitorServers.IndexOfPid(nil, 7));
+  mEntries := nil;
 end;
 
 initialization

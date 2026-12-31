@@ -28,6 +28,8 @@ type
     procedure MemberNames;
     [Test]
     procedure MethodHeaders;
+    [Test]
+    procedure ForwardDeclarationIsNotTheClass;
   end;
 
 implementation
@@ -138,6 +140,17 @@ begin
   Assert.IsTrue(TAtlasFormUnit.IsMethodHeader('end.'));
   Assert.IsFalse(TAtlasFormUnit.IsMethodHeader('    procedure FormShow(Sender: TObject);'), 'eingerückt');
   Assert.IsFalse(TAtlasFormUnit.IsMethodHeader('begin'));
+end;
+
+procedure TAtlasFormUnitTests.ForwardDeclarationIsNotTheClass;
+var
+  mFirst, mLast: Integer;
+begin
+  Assert.IsTrue(TAtlasFormUnit.Create('type' + #10 + '  TfrmKunden = class;' + #10 +
+    '  THelfer = class' + #10 + '  end;' + #10 + '  TfrmKunden = class(TForm)' + #10 +
+    '  end;').FindClass('TfrmKunden', mFirst, mLast));
+  Assert.AreEqual(4, mFirst);
+  Assert.AreEqual(5, mLast);
 end;
 
 initialization

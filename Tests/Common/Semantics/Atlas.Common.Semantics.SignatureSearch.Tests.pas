@@ -54,6 +54,8 @@ type
     procedure ConstructorReturnsItsClass;
     [Test]
     procedure GenericArgumentsMustBeEqual;
+    [Test]
+    procedure AliasOnItselfEnds;
     /// <summary>Großer Index: 500 Units mit je 40 Routinen, Typen mit Vorfahren und Aliasen.</summary>
     [Test]
     [Category('Benchmark')]
@@ -351,6 +353,16 @@ begin
   Assert.AreEqual(0, Integer(Length(mHits)));
   mWatch.Stop;
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 3000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
+procedure TSignatureSearchTests.AliasOnItselfEnds;
+begin
+  // #4542: Ohne den Unit-Namen verweist der Alias auf sich selbst.
+  FIndex.AddUnit(TIndexExtractor.ExtractText('unit Neu;'#10'interface'#10'type'#10 +
+    '  TKunden = TArray<UAlt.TKunden>;'#10 +
+    'function Lade(const AKunden: TKunden): Integer;'#10'implementation'#10'end.', 'C:\P\Neu.pas', nil));
+  Assert.AreEqual('Lade', Found('fn(TKunden): Integer'));
+  Assert.AreEqual('', Found('fn(TArray<TKunden>): Integer'));
 end;
 
 initialization

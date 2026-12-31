@@ -4,6 +4,9 @@ unit Atlas.IDE.Build.PackageReload.Hosting.Texts;
 
 interface
 
+uses
+  Atlas.IDE.Build.PackageReload.Contract;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -17,6 +20,8 @@ type
     class function Text(AId: TAtlasPackageReloadTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasPackageReloadTextId; const AArgs: array of const): string; static;
+    /// <summary>Text der Meldung ANote des Ablaufs, mit Platzhaltern wie Format.</summary>
+    class function NoteText(ANote: TAtlasPackageReloadNote): string; static;
   end;
 
 implementation
@@ -50,6 +55,12 @@ const
      'Package %s is not replaced: the form %s stays open.',
      'The rebuilt Atlas becomes active after the IDE restarts.'));
 
+const
+  cNoteTexts: array[TAtlasPackageReloadNote] of TAtlasPackageReloadTextId = (TAtlasPackageReloadTextId.Reloaded,
+    TAtlasPackageReloadTextId.ReloadedOld, TAtlasPackageReloadTextId.ReloadFailed,
+    TAtlasPackageReloadTextId.UnloadFailed, TAtlasPackageReloadTextId.SkippedForms,
+    TAtlasPackageReloadTextId.FormNotClosed, TAtlasPackageReloadTextId.AtlasNote);
+
 class function TAtlasPackageReloadStrings.Text(AId: TAtlasPackageReloadTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
@@ -58,6 +69,11 @@ end;
 class function TAtlasPackageReloadStrings.Fmt(AId: TAtlasPackageReloadTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasPackageReloadStrings.NoteText(ANote: TAtlasPackageReloadNote): string;
+begin
+  Result := Text(cNoteTexts[ANote]);
 end;
 
 end.

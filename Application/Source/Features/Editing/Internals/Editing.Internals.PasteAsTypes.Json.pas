@@ -226,6 +226,30 @@ begin
   end;
 end;
 
+/// <summary>ABase, wenn noch kein Feld in AFields so heißt, sonst mit der ersten freien Zahl ab 2: "user_id" und
+/// "userId" ergeben UserId und UserId2 (#4591).</summary>
+function FreeFieldName(const AFields: TArray<TJsonField>; const ABase: string): string;
+var
+  mField: TJsonField;
+  mNumber: Integer;
+  mTaken: Boolean;
+begin
+  Result := ABase;
+  mNumber := 1;
+  repeat
+    mTaken := False;
+    for mField in AFields do
+    begin
+      mTaken := mTaken or SameText(mField.Name, Result);
+    end;
+    if mTaken then
+    begin
+      Inc(mNumber);
+      Result := ABase + IntToStr(mNumber);
+    end;
+  until not mTaken;
+end;
+
 function TJsonTypeBuilder.AddObjectType(const AObjects: TArray<TJSONObject>; const AName: string): Integer;
 var
   mType: TJsonType;
@@ -248,7 +272,7 @@ begin
         mValues := mValues + [mValue];
       end;
     end;
-    mField.Name := TPasteAsCode.FieldName(mKey);
+    mField.Name := FreeFieldName(mType.Fields, TPasteAsCode.FieldName(mKey));
     mField.FieldType := TypeOfValues(mValues, mKey);
     mType.Fields := mType.Fields + [mField];
     mType.Signature := mType.Signature + mField.Name + ':' + FieldTypeText(mField.FieldType) + ';';

@@ -144,6 +144,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -511,7 +512,8 @@ begin
   begin
     mStamp := TFile.GetLastWriteTime(AFileName);
     // Atomar: An Ort und Stelle geschrieben, kostete ein Abbruch die Quelltextdatei.
-    TAtlasTextFile.Replace(AFileName, TAtlasFileFormats.Convert(mBytes, mTarget));
+    TAtlasTextFile.Replace(AFileName, TAtlasFileFormats.Convert(mBytes, mTarget,
+      TAtlasEncodingDefault.CodePageFor(AFileName)));
     // Zeitstempel des Speicherns der IDE behalten: sonst meldet sie die Datei als extern geändert.
     TFile.SetLastWriteTime(AFileName, mStamp);
     FCache.Remove(Key(AFileName));
@@ -529,7 +531,7 @@ end;
 procedure TAtlasIdeStatusLines.SetTarget(const AFileName: string; const ATarget: TAtlasFileFormat);
 var
   mBytes: TBytes;
-  mLosses: Integer;
+  mCodePage, mLosses: Integer;
 begin
   if (AFileName = '') or not FileExists(AFileName) then
   begin
@@ -545,8 +547,9 @@ begin
     FTargets.AddOrSetValue(Key(AFileName), ATarget);
     if ATarget.Encoding = TAtlasFileEncoding.Ansi then
     begin
+      mCodePage := TAtlasEncodingDefault.CodePageFor(AFileName);
       mLosses := TAtlasFileFormats.AnsiLosses(TAtlasFileFormats.Decode(mBytes,
-        TAtlasFileFormats.Detect(mBytes).Encoding));
+        TAtlasFileFormats.Detect(mBytes).Encoding, mCodePage), mCodePage);
       if (mLosses > 0) and Assigned(FSources.Report) then
       begin
         FSources.Report(System.SysUtils.Format(cTexts[TIdeStatusLinesText.CharactersCannotBeRepresentedIn].Text,

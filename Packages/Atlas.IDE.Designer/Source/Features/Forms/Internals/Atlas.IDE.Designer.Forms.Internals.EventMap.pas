@@ -39,7 +39,7 @@ type
     function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
       out AHeaders: TArray<string>): TArray<Integer>;
     /// <inheritdoc/>
-    function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
+    function HandlerRange(const AUnit, AFormClass, AHandler: string; out ALines: TAtlasHandlerLines): Boolean;
     /// <summary>Text ohne Kommentare, Leerraum und Großschreibung (für „leer“).</summary>
     class function Skeleton(const AText: string): string; static;
   end;
@@ -76,6 +76,24 @@ begin
   APublished := SameText(AText, 'published');
   Result := APublished or SameText(AText, 'private') or SameText(AText, 'protected') or SameText(AText, 'public') or
     SameText(AText, 'strict private') or SameText(AText, 'strict protected');
+end;
+
+/// <summary>Beginnt die Parameterliste der Deklaration ALines mit „Sender:“, auch in der nächsten Zeile?</summary>
+function HasSender(const ALines: TArray<string>): Boolean;
+begin
+  Result := ContainsText(string.Join('', ALines).Replace(' ', ''), '(Sender:');
+end;
+
+/// <summary>Trägt Lage und Umfang des Rumpfs ABody in AHandler ein.</summary>
+procedure TakeBody(const AUnit: TAtlasFormUnit; const ABody: TAtlasFormBody; var AHandler: TAtlasEventHandler);
+var
+  mHeadEnd: Integer;
+begin
+  AHandler.Line := ABody.First;
+  AHandler.Lines := ABody.Last - ABody.First + 1;
+  mHeadEnd := AUnit.HeadEnd(ABody.First);
+  AHandler.Empty := TAtlasEventMap.Skeleton(string.Join(#10, Copy(AUnit.Lines, mHeadEnd + 1,
+    ABody.Last - mHeadEnd))) = cEmptyBody;
 end;
 
 function TAtlasEventMap.Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
@@ -122,13 +140,10 @@ begin
       mHandler := Default(TAtlasEventHandler);
       mHandler.Name := mName;
       mHandler.Line := -1;
-      mHandler.IsEvent := ContainsText(mUnit.Lines[mIndex], '(Sender:');
+      mHandler.IsEvent := HasSender(Copy(mUnit.Lines, mIndex, mUnit.HeadEnd(mIndex) - mIndex + 1));
       if mBodies.TryGetValue(mName.ToLower, mBody) then
       begin
-        mHandler.Line := mBody.First;
-        mHandler.Lines := mBody.Last - mBody.First + 1;
-        mHandler.Empty := Skeleton(string.Join(#10, Copy(mUnit.Lines, mBody.First + 1,
-          mBody.Last - mBody.First))) = cEmptyBody;
+        TakeBody(mUnit, mBody, mHandler);
       end;
       mList.Add(mHandler);
     end;
@@ -413,36 +428,38 @@ begin
   end;
 end;
 
-function TAtlasEventMap.HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst,
-  ALast: Integer): Boolean;
+function TAtlasEventMap.HandlerRange(const AUnit, AFormClass, AHandler: string;
+  out ALines: TAtlasHandlerLines): Boolean;
 var
   mUnit: TAtlasFormUnit;
   mClassFirst, mClassLast, mIndex: Integer;
   mIsMethod: Boolean;
 begin
-  ADecl := -1;
+  ALines.Decl := -1;
+  ALines.DeclLast := -1;
   mUnit := TAtlasFormUnit.Create(AUnit);
-  Result := mUnit.FindBody(AFormClass, AHandler, AFirst, ALast) and
+  Result := mUnit.FindBody(AFormClass, AHandler, ALines.First, ALines.Last) and
     mUnit.FindClass(AFormClass, mClassFirst, mClassLast);
   if not Result then
   begin
     Exit;
   end;
   // Leerzeile danach mitnehmen, wenn davor schon eine steht: keine doppelte Leerzeile.
-  if (AFirst > 0) and (ALast + 1 < Length(mUnit.Lines)) and (mUnit.Lines[ALast + 1].Trim = '') and
-    (mUnit.Lines[AFirst - 1].Trim = '') then
+  if (ALines.First > 0) and (ALines.Last + 1 < Length(mUnit.Lines)) and
+    (mUnit.Lines[ALines.Last + 1].Trim = '') and (mUnit.Lines[ALines.First - 1].Trim = '') then
   begin
-    Inc(ALast);
+    Inc(ALines.Last);
   end;
   for mIndex := mClassFirst + 1 to mClassLast - 1 do
   begin
     if SameText(TAtlasFormUnit.MemberName(mUnit.Lines[mIndex], mIsMethod), AHandler) and mIsMethod then
     begin
-      ADecl := mIndex;
+      ALines.Decl := mIndex;
+      ALines.DeclLast := mUnit.HeadEnd(mIndex);
       Break;
     end;
   end;
-  Result := ADecl >= 0;
+  Result := ALines.Decl >= 0;
 end;
 
 class function TAtlasEventMap.Skeleton(const AText: string): string;

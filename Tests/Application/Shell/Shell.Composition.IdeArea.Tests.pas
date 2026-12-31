@@ -46,7 +46,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.TestSupport;
 
@@ -70,7 +70,7 @@ begin
   Result := nil;
 end;
 
-function NoCompile: TShellCompileHost;
+function NoCompile: TCoreCompileHost;
 begin
   Result := nil;
 end;

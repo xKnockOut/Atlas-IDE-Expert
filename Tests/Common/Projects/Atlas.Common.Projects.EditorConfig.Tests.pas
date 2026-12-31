@@ -21,6 +21,8 @@ type
     procedure ConfiguredKeysOverrideEditorConfig;
     [Test]
     procedure GlobalDefaultsBetweenEditorAndEditorConfig;
+    [Test]
+    procedure TabWidthCountsOnlyWithoutIndentSize;
   end;
 
   [TestFixture]
@@ -208,6 +210,26 @@ begin
   mStyle := TEditorConfig.ForFile('C:\P\Unit1.pas', ReadNestedConfigs(), TFormatStyle.Default);
   Assert.AreEqual(TFormatStyle.Default.IndentSize, mStyle.IndentSize);
   Assert.AreEqual('', mStyle.EndOfLine);
+end;
+
+procedure TFormatStylesTests.TabWidthCountsOnlyWithoutIndentSize;
+
+  function IndentOf(const ALines: string): Integer;
+  begin
+    Result := TFormatStyles.Resolve(nil, 'C:\P\Unit1.pas', TFormatStyle.Default,
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        Result := SameText(AFileName, 'C:\P\.editorconfig');
+        AText := 'root = true'#10 + ALines;
+      end).IndentSize;
+  end;
+
+begin
+  Assert.AreEqual(2, IndentOf('[*]'#10'indent_size = tab'#10'tab_width = 8'#10'[*.pas]'#10'indent_size = 2'),
+    'spätere Zahl gilt');
+  Assert.AreEqual(4, IndentOf('[*.pas]'#10'indent_style = tab'#10'indent_size = 4'#10'tab_width = 8'));
+  Assert.AreEqual(8, IndentOf('[*.pas]'#10'indent_style = tab'#10'tab_width = 8'), 'ohne indent_size');
+  Assert.AreEqual(8, IndentOf('[*]'#10'indent_size = 2'#10'[*.pas]'#10'indent_size = tab'#10'tab_width = 8'));
 end;
 
 initialization

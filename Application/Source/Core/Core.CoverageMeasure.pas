@@ -320,7 +320,7 @@ begin
     (AState.ExitCode = cExitBelowFloor));
 end;
 
-/// <summary>Einzige Fläche des Laufs für die Abdeckung; '' bei mehreren oder einer Testliste.</summary>
+/// <summary>Einziger Bereich des Laufs für die Abdeckung; '' bei mehreren oder einer Testliste.</summary>
 function SingleArea(const AState: TMeasureState): string;
 begin
   Result := AState.Area;

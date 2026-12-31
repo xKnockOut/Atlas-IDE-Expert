@@ -237,7 +237,7 @@ begin
   FOld := AVersion.Content;
   FNew := FServices.CurrentContent(FFormFile);
   mGeneration := GGeneration;
-  if not FServices.Run(TAtlasFormCompareView.cCommand, TAtlasFormCompareView.Arguments(FOld, FNew), cCompareTimeoutMs,
+  if not FServices.Run(FServices.Comparison.Command, FServices.Comparison.Arguments(FOld, FNew), cCompareTimeoutMs,
     procedure(AAnswer: string)
     begin
       if mGeneration = GGeneration then
@@ -258,11 +258,11 @@ begin
   begin
     Exit;
   end;
-  if TAtlasFormCompareView.IsUnreadable(AAnswer) then
+  if FServices.Comparison.IsUnreadable(AAnswer) then
   begin
     Say(TAtlasFormCompareState.Unreadable, TAtlasFormCompareTextId.Unreadable);
   end
-  else if TAtlasFormCompareView.Parse(AAnswer, mChanges) then
+  else if FServices.Comparison.Parse(AAnswer, mChanges) then
   begin
     Frame.SetChanges(mChanges);
   end
@@ -279,7 +279,8 @@ end;
 
 procedure TFormCompareWindow.TextCompareClick(Sender: TObject);
 begin
-  FServices.CompareText(Frame.Heading.Caption, FOld, FNew);
+  FServices.CompareText(Frame.Heading.Caption, TAtlasFormCompareView.VersionText(FServices.Comparison, FOld),
+    TAtlasFormCompareView.VersionText(FServices.Comparison, FNew));
 end;
 
 procedure TFormCompareWindow.LoadBranches;
@@ -304,7 +305,7 @@ procedure TFormCompareWindow.ShowComponent(Sender: TObject; const AChange: TAtla
 var
   mComponent: string;
 begin
-  if not TAtlasFormCompareView.DesignerPath(AChange, mComponent) or
+  if not FServices.Comparison.DesignerPath(AChange, mComponent) or
     not FServices.SelectComponent(FFormFile, mComponent, AChange.PropertyName) then
   begin
     Frame.ShowNotice(TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.NotSelected, [AChange.Component]));

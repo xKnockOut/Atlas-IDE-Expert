@@ -116,6 +116,8 @@ begin
   AReason := '';
   Result := False;
   FInfo := Default(TAtlasReleaseRunInfo);
+  // Auch vor einem Build, den der Wächter nicht prüft: Dessen Ende gehört nicht zum Release-Build davor.
+  DropPending(AProject.FileName);
   mSettings := TAtlasReleaseSettings.From(FSettings(AProject));
   FInfoLevel := mSettings.Level;
   FInfoApplies := TAtlasReleaseGuard.Applies(mSettings, AProject);
@@ -133,7 +135,6 @@ begin
   FInfo.Findings := mFindings;
   mReason := FReport(mOptions, mFindings, mOutcome, mSettings.Level,
     TAtlasGateOverride.Offered(mSettings.OverrideOffered, AProject));
-  DropPending(mOptions.Project);
   if mOutcome = TAtlasReleaseOutcome.Blocked then
   begin
     if TAtlasGateOverride.Offered(mSettings.OverrideOffered, AProject) then
@@ -150,6 +151,7 @@ end;
 procedure TAtlasReleaseGuardParticipant.CompileCancelled(const AProject: TAtlasCompileProject;
   const AReason: string);
 begin
+  DropPending(AProject.FileName);
   // Abgebrochen (von uns oder einem anderen Teilnehmer): eine Erlaubnis zum einmaligen Übersteuern gilt nicht mehr.
   if FGrants <> nil then
   begin

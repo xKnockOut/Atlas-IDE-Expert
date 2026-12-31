@@ -20,6 +20,9 @@ type
     /// <summary>Bei regulärem Ausdruck kein Suchtext (kein automatisches Abhaken).</summary>
     [Test]
     procedure RegexHasNoSearchText;
+    /// <summary>Bei einer Wertsuche ebenso: In der Zeile kann eine andere Schreibweise stehen.</summary>
+    [Test]
+    procedure ValueHasNoSearchText;
   end;
 
 implementation
@@ -67,6 +70,16 @@ procedure TAtlasSearchBookmarkPlacesTests.NoResultsNoPlaces;
 begin
   Assert.AreEqual(0, Integer(Length(Places.Places(nil))));
   Assert.AreEqual(0, Integer(Length(Places.Places([Hits('C:\P\A.pas', [])]))));
+end;
+
+procedure TAtlasSearchBookmarkPlacesTests.ValueHasNoSearchText;
+var
+  mQuery: TAtlasSearchQuery;
+begin
+  mQuery := Default(TAtlasSearchQuery);
+  mQuery.Text := '15790320';
+  mQuery.Options.Value := True;
+  Assert.AreEqual('', Places.SearchText(mQuery));
 end;
 
 procedure TAtlasSearchBookmarkPlacesTests.RegexHasNoSearchText;

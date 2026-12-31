@@ -48,6 +48,8 @@ type
     procedure EmptyBodiesWhenStubsOff;
     [Test]
     procedure RangeChoosesTouchedDeclarations;
+    [Test]
+    procedure DeclarationSkipsNestedPrivateSection;
   end;
 
 implementation
@@ -60,6 +62,7 @@ uses
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.ClassCompletion,
+  Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.Internals.ClassCompletion.Signatures;
 
 const
@@ -480,6 +483,43 @@ begin
   mText := Apply(cFenster, mAction);
   Assert.AreEqual(0, Pos('inherited', mText));
   Assert.AreEqual(0, Pos('Result :=', mText));
+end;
+
+procedure TClassCompletionTests.DeclarationSkipsNestedPrivateSection;
+const
+  cText =
+    'unit A;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TFoo = class'#10 +
+    '  public type'#10 +
+    '    TInnen = class'#10 +
+    '    private'#10 +
+    '      FWert: Integer;'#10 +
+    '    end;'#10 +
+    '  private'#10 +
+    '    FName: string;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure TFoo.Bar;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mMethods: TArray<TUnmatchedMethod>;
+  mEdit: TTextEdit;
+begin
+  // #4597: private in TInnen gehört nicht zu TFoo.
+  mTree := TPascalParser.Parse(cText);
+  try
+    mMethods := TClassCompletion.Unmatched(mTree, cText);
+    Assert.AreEqual(1, Integer(Length(mMethods)));
+    Assert.IsTrue(TClassCompletion.AddDeclaration(mTree, cText, mMethods[0], mEdit));
+    Assert.AreEqual(9, mEdit.Range.StartPos.Line);
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization

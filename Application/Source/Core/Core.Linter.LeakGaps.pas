@@ -120,8 +120,8 @@ begin
     Result := mCheck.Collect(mChecked, mFiles);
     if Result then
     begin
-      AResult := TLeakGaps.Analyze(TLeakReportReader.Parse(AReportText, AMap), mFiles,
-        TLinterLeakGaps.FindingsOf(mChecked));
+      AResult := TLeakGaps.Analyze(TLeakReportReader.Parse(AReportText, AMap,
+        ChangeFileExt(ExtractFileName(AOptions.SbomMap), '')), mFiles, TLinterLeakGaps.FindingsOf(mChecked));
     end;
   finally
     mCheck.Free;

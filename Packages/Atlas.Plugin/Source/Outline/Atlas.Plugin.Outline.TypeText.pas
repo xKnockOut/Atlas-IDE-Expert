@@ -137,6 +137,8 @@ type
     /// <summary>Offener Kommentar: '{', '(' für (* *), #0 = keiner.</summary>
     FComment: Char;
     FInString: Boolean;
+    /// <summary>Hochkommas des offenen mehrzeiligen Strings; 0 = keiner.</summary>
+    FQuotes: Integer;
     FEscaped: Boolean;
     procedure Add(const AText: string; ALine, ACharacter: Integer; AWord: Boolean);
     /// <summary>Liegt die Stelle in einem ausgelassenen Bereich? Nur mit wachsenden Stellen aufrufen.</summary>
@@ -252,7 +254,14 @@ begin
   Result := True;
   case AText[APos] of
     '''':
-      FInString := True;
+      begin
+        FQuotes := TTextChars.MultiLineQuotes(AText, APos);
+        FInString := FQuotes = 0;
+        if FQuotes > 0 then
+        begin
+          APos := Length(AText);
+        end;
+      end;
     '{':
       FComment := '{';
     '/':
@@ -304,6 +313,15 @@ begin
   // Ein String endet spätestens am Zeilenende.
   FInString := False;
   mPos := AFirst + 1;
+  if FQuotes > 0 then
+  begin
+    mPos := TTextChars.MultiLineEnd(AText, 1, FQuotes);
+    if mPos = 0 then
+    begin
+      Exit;
+    end;
+    FQuotes := 0;
+  end;
   while mPos <= ALast do
   begin
     if InComment(AText, mPos) or OpensComment(AText, mPos) or ReadWord(AText, ALine, mPos) then
@@ -330,6 +348,7 @@ begin
   FTokens := nil;
   FCount := 0;
   FComment := #0;
+  FQuotes := 0;
   for mLine := FRange.StartLine to FRange.EndLine do
   begin
     if (mLine < 0) or (mLine > High(ALines)) then

@@ -70,6 +70,7 @@ var
   GNotesStarted: Boolean;
   GBookmarksStarted: Boolean;
   GQuickColumn: TAtlasIdeQuickColumn;
+  GQuickChord: TAtlasIdeQuickChord;
   GMarks: IAtlasMarksServices;
   GIde: IAtlasMarksIde;
 
@@ -133,19 +134,33 @@ end;
 procedure StartQuickColumn;
 begin
   NeedMarks;
-  TAtlasIdeQuickChord.Use(BookmarksBaseServices, GMarks.Access);
+  GQuickChord := TAtlasIdeQuickChord.Create(BookmarksBaseServices, GMarks.Access);
   GQuickColumn := TAtlasIdeQuickColumn.Create(BookmarksBaseServices, GMarks.Access);
 end;
 
 procedure StopQuickColumn;
 begin
-  TAtlasIdeQuickChord.Release;
+  FreeAndNil(GQuickChord);
   FreeAndNil(GQuickColumn);
 end;
 
 function QuickColumnStarted: Boolean;
 begin
   Result := GQuickColumn <> nil;
+end;
+
+/// <summary>Erster Teil des Akkords; ohne laufende Spalte bleibt er bei der IDE.</summary>
+function QuickChordPressed: Boolean;
+begin
+  Result := (GQuickChord <> nil) and GQuickChord.Pressed;
+end;
+
+procedure CancelQuickChord;
+begin
+  if GQuickChord <> nil then
+  begin
+    GQuickChord.Cancel;
+  end;
 end;
 
 { Ortsstapel (#2563) }
@@ -230,8 +245,16 @@ end;
 
 /// <summary>Was die Modulklasse von der Composition braucht.</summary>
 function ModuleHooks: TAtlasBookmarksModuleHooks;
+var
+  mCalls: TAtlasBookmarksPartCalls;
 begin
-  Result := BookmarksModuleHooks(GMarks, AllTodos, FilterTodos, BookmarksStarted);
+  mCalls := Default(TAtlasBookmarksPartCalls);
+  mCalls.AllTodos := AllTodos;
+  mCalls.FilterTodos := FilterTodos;
+  mCalls.BookmarksStarted := BookmarksStarted;
+  mCalls.ChordPressed := QuickChordPressed;
+  mCalls.CancelChord := CancelQuickChord;
+  Result := BookmarksModuleHooks(GMarks, mCalls);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

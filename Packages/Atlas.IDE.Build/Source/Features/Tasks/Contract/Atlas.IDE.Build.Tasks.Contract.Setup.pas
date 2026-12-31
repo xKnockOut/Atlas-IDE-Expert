@@ -57,12 +57,21 @@ type
   /// <summary>Gibt es die Datei AFileName?</summary>
   TAtlasTaskSetupFileExists = reference to function(const AFileName: string): Boolean;
 
-  /// <summary>Was der Kern vom Dateisystem braucht (die Shell setzt es, die Tests fälschen es).</summary>
+  /// <summary>Was der Kern vom Dateisystem braucht (IAtlasTaskSetupDisk liefert es, die Tests fälschen es).</summary>
   TAtlasTaskSetupFiles = record
     ListFiles: TAtlasTaskSetupListFiles;
     ReadText: TAtlasTaskSetupReadText;
     WriteText: TAtlasTaskSetupWriteText;
     FileExists: TAtlasTaskSetupFileExists;
+  end;
+
+  /// <summary>Dateizugriff der Einrichtung auf der Platte, je Vorgang eine Instanz: Eine Datei, die sie gelesen hat,
+  /// behält beim Schreiben ihre Kodierung.</summary>
+  IAtlasTaskSetupDisk = interface
+    ['{5C0E8D37-2A94-4F6B-B1D5-73E60A9C4F18}']
+    /// <summary>Zugriffe dieser Instanz. Sie halten die Instanz nicht fest: Der Aufrufer behält seine Referenz, bis er
+    /// die Zugriffe nicht mehr braucht.</summary>
+    function Files: TAtlasTaskSetupFiles;
   end;
 
   TAtlasTaskSetupTarget = record
@@ -121,8 +130,8 @@ type
   /// Dialog (Hosting) zeigt ihn an und gibt die Eingaben hierher zurück; welche Kandidaten angehakt sind, ergibt sich
   /// hier. Gezählt wird ab 0.</summary>
   IAtlasTaskSetupModel = interface
-    /// <summary>Zahl der Kandidaten.</summary>
     ['{4B7AA242-341E-4824-B332-371B70CBE8A4}']
+    /// <summary>Zahl der Kandidaten.</summary>
     function Count: Integer;
     /// <summary>Der Kandidat mit den im Dialog geänderten Werten.</summary>
     function Candidate(AIndex: Integer): TAtlasTaskCandidate;
@@ -181,6 +190,24 @@ type
     function GroupName(AGroup: TAtlasTaskGroup): string;
     /// <summary>Name des Musters AKind in der atlas.json („pwsh“).</summary>
     function MatcherName(AKind: TAtlasTaskMatcherKind): string;
+  end;
+
+  /// <summary>Was IAtlasTaskSetupOffer von außen braucht.</summary>
+  TAtlasTaskSetupOfferHost = record
+    /// <summary>Sucht für ein Projekt (.dproj) nach Vorschlägen; liest dazu Ordner und Dateien.</summary>
+    Compute: TFunc<string, Boolean>;
+    /// <summary>Millisekunden seit dem Start des Systems.</summary>
+    Clock: TFunc<UInt64>;
+  end;
+
+  /// <summary>Gemerkte Antwort je Projekt auf die Frage, ob die Einrichtung angeboten wird. Nur im Hauptthread.
+  /// </summary>
+  IAtlasTaskSetupOffer = interface
+    ['{D8216F4A-90B3-4E7C-8A5D-1C4F72E9B036}']
+    /// <summary>Antwort für AProject: die gemerkte, solange sie gilt, sonst eine neue aus Compute.</summary>
+    function Offered(const AProject: string): Boolean;
+    /// <summary>Verwirft alle gemerkten Antworten.</summary>
+    procedure Forget;
   end;
 
   /// <summary>Text zu einer Zahl (Aufschrift des Knopfs zum Anlegen).</summary>

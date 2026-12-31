@@ -1,7 +1,7 @@
 ﻿/// <summary>Fremde Quellen im Editor: Units der Delphi-Installation und der Bibliothekspfade prüft der Server
 /// nicht.</summary>
 /// <remarks>
-/// Fremde Quellen im Editor (diagnostics.librarySources): Units der Delphi-Installation
+/// Host-Rolle Core: Fremde Quellen im Editor (diagnostics.librarySources): Units der Delphi-Installation
 /// ($(BDS), also RTL und VCL) und der Bibliothekspfade, die zu keinem Projekt gehören,
 /// prüft der Server nicht. Wer mit Strg+Klick in System.Net.HttpClient.pas springt,
 /// bekam sonst Stilhinweise zu Embarcadero Code, die er weder ändern soll noch kann.

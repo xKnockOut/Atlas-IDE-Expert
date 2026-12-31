@@ -74,10 +74,27 @@ type
     function Summary: string;
   end;
 
+  /// <summary>Export eines Berichts durch einen eigenen Lauf des Servers.</summary>
+  TMonitorExport = record
+  private
+    FCommand: TMonitorCommand;
+    FFileName: string;
+  public
+    /// <summary>Laufender Export des Befehls ACommand nach AFileName.</summary>
+    class function Create(ACommand: TMonitorCommand; const AFileName: string): TMonitorExport; static;
+    /// <summary>True, solange das Ergebnis noch nicht abgeholt ist.</summary>
+    function Pending: Boolean;
+    /// <summary>Beendet den Export mit AExitCode und liefert die Meldung dazu: exportiert nur, wenn der Lauf nicht
+    /// gescheitert ist und die Datei da ist. Pending ist danach False, damit ein Meldungsfenster, das Nachrichten
+    /// zustellt, sie nicht noch einmal auslöst.</summary>
+    function Take(AExitCode: Integer): string;
+  end;
+
 implementation
 
 uses
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Monitor.Texts;
 
 type
   {$SCOPEDENUMS ON}
@@ -288,6 +305,32 @@ begin
   begin
     Result := cTexts[TMonitorRunText.Summary].Fmt([mFinished, Length(Runs)]);
   end;
+end;
+
+{ TMonitorExport }
+
+class function TMonitorExport.Create(ACommand: TMonitorCommand; const AFileName: string): TMonitorExport;
+begin
+  Result.FCommand := ACommand;
+  Result.FFileName := AFileName;
+end;
+
+function TMonitorExport.Pending: Boolean;
+begin
+  Result := FFileName <> '';
+end;
+
+function TMonitorExport.Take(AExitCode: Integer): string;
+var
+  mFileName: string;
+begin
+  mFileName := FFileName;
+  FFileName := '';
+  if TMonitorRunQueue.IsFailure(FCommand, AExitCode) or not FileExists(mFileName) then
+  begin
+    Exit(TMonitorTexts.Fmt(TMonitorText.ExportFailed, [mFileName, AExitCode]));
+  end;
+  Result := TMonitorTexts.Fmt(TMonitorText.Exported, [mFileName]);
 end;
 
 initialization

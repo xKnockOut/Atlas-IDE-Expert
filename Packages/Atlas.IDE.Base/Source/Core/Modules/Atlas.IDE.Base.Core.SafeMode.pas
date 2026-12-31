@@ -20,8 +20,8 @@
 ///   abgesichert ohne Rückfrage; ein Absturz → abgesichert, bis die Rückfrage
 ///   beantwortet ist; sonst normal.
 /// - Abgesichert heißt: alle Schnellschalter (#604) für diese Sitzung aus;
-///   Suggest nennt, womit man beim Wiedereinschalten anfängt (zuletzt
-///   geänderte Einstellungen, dann Funktionen mit Fehlern).
+///   TAtlasSafeModeSettings.Suggestions nennt, womit man beim Wiedereinschalten
+///   anfängt (zuletzt geänderte Einstellungen, dann Funktionen mit Fehlern).
 /// - Sitzungen ohne Marke: Ein Prozess mit ATLAS_NO_SESSION_MARKER=1 (z. B.
 ///   die Bau-IDE von Tools/Build-Ide.ps1, die abgewürgt werden darf) schreibt keine Marke,
 ///   wertet keine fremden aus und lässt den Zustand unberührt
@@ -675,9 +675,7 @@ const
 /// <summary>
 /// Ersetzt AFileName in einem Schritt: erst vollständig daneben schreiben, dann TFile.Replace
 /// (unter Windows ReplaceFile). Nicht erst löschen, dann umbenennen: Ein Absturz dazwischen ließe keine Marke
-/// bzw. keinen Zustand zurück. Ohne TAtlasDataFile, weil das über TAtlasGuard protokolliert und Core.Diagnostics
-/// Core.Files nicht verwenden darf (Feature-Zyklus). EInOutError, wenn die Datei nicht ersetzt wurde; sie bleibt
-/// dann, wie sie war.
+/// bzw. keinen Zustand zurück. EInOutError, wenn die Datei nicht ersetzt wurde; sie bleibt dann, wie sie war.
 /// </summary>
 procedure WriteFileSafely(const AFileName, AText: string);
 const

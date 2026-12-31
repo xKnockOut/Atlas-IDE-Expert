@@ -33,6 +33,9 @@ type
   /// <summary>Darf Atlas AShortCut belegen?</summary>
   TAtlasKeyDecideFunc = reference to function(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
 
+  /// <summary>Liefert die Auskunft „Taste zum Befehl“.</summary>
+  TAtlasCommandShortCutsFunc = reference to function: TFunc<string, string>;
+
   /// <summary>Aufrufe der Tastenbelegung; alle Felder sind gesetzt.</summary>
   TAtlasKeyBindingsHooks = record
     NewBinding: TAtlasKeyBindingFactory;
@@ -40,6 +43,8 @@ type
     Decide: TAtlasKeyDecideFunc;
     /// <summary>Fremde Vervollständigungen, die Tasten belegen.</summary>
     ForeignCompletions: TFunc<TArray<string>>;
+    /// <summary>Taste zu jedem Befehl der Palette; bei jedem Aufruf neu gebaut.</summary>
+    CommandShortCuts: TAtlasCommandShortCutsFunc;
   end;
 
   TAtlasKeyBindings = class(TInterfacedObject, IAtlasKeyBindings)
@@ -56,6 +61,8 @@ type
     function Decide(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
     /// <inheritdoc/>
     function ForeignCompletions: TArray<string>;
+    /// <inheritdoc/>
+    function CommandShortCuts: TFunc<string, string>;
   end;
 
 implementation
@@ -128,6 +135,11 @@ end;
 function TAtlasKeyBindings.ForeignCompletions: TArray<string>;
 begin
   Result := FHooks.ForeignCompletions();
+end;
+
+function TAtlasKeyBindings.CommandShortCuts: TFunc<string, string>;
+begin
+  Result := FHooks.CommandShortCuts();
 end;
 
 end.

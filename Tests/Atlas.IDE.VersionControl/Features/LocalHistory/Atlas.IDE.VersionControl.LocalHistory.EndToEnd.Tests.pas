@@ -14,6 +14,7 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder,
   Atlas.Tests.LocalHistoryEditor,
   Atlas.Tests.LocalHistoryFolder;
@@ -38,6 +39,8 @@ type
     procedure StartRecorder;
     /// <summary>Dienste des Fensters.</summary>
     function WindowServices: TAtlasLocalHistoryWindowServices;
+    /// <summary>Dienste für den Ablauf der Rücknahme.</summary>
+    function RestoreServices: TAtlasLocalHistoryRestoreServices;
     /// <summary>Wartet, bis der Hintergrund alles bis hier erledigt und das Fenster es übernommen hat.</summary>
     procedure Settle;
     /// <summary>Speichert AName zur Minute AMinute mit dem Text AText, wie es die IDE meldet.</summary>
@@ -95,6 +98,7 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Restore,
   Atlas.Tests.LocalHistory,
   Atlas.Tests.Wait;
 
@@ -181,6 +185,20 @@ begin
     begin
       Result := TLocalHistorySample.At(Round(FFolder.Minute));
     end;
+  Result.Restore := TAtlasLocalHistoryRestoreFlow.Create(RestoreServices);
+  Result.Confirm :=
+    function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
+    begin
+      Result := True;
+    end;
+end;
+
+function TAtlasLocalHistoryEndToEndTests.RestoreServices: TAtlasLocalHistoryRestoreServices;
+begin
+  Result := Default(TAtlasLocalHistoryRestoreServices);
+  Result.Access := FRecorder;
+  Result.Plan := TAtlasLocalHistoryPlanProvider.Create;
+  FEditor.AddTo(Result);
   Result.InDesigner :=
     function(AFileName: string): Boolean
     begin
@@ -193,11 +211,6 @@ begin
     end;
   Result.Journal :=
     function: Boolean
-    begin
-      Result := True;
-    end;
-  Result.Confirm :=
-    function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
     begin
       Result := True;
     end;

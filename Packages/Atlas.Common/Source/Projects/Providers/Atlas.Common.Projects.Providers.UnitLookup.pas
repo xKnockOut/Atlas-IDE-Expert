@@ -631,6 +631,7 @@ var
   mRoot, mFolder: string;
   mQueue: TList<TQueuedFolder>;
   mItem: TQueuedFolder;
+  mFiles: TUnitListedFiles;
   mPosition: Integer;
 begin
   Result := '';
@@ -648,7 +649,7 @@ begin
       mItem := mQueue[mPosition];
       Inc(mPosition);
       if (mItem.Depth > 0) and not ContainsFolder(FOrder.Folders, mItem.Folder) and
-        FListings.Contains(mItem.Folder, AUnitName) then
+        FListings.Files(mItem.Folder, AUnitName, mFiles) and (mFiles.Source <> '') then
       begin
         // Relativ zur .dproj, mit dem Trenner der Pfade.
         Exit(RelativeFolder(mRoot, mItem.Folder));

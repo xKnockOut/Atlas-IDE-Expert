@@ -49,6 +49,9 @@ type
     procedure IntfWithoutAncestorList;
     [Test]
     procedure IntfWrongPlaceFails;
+    /// <summary>Der Vorfahr steht in einer offenen, noch nicht gespeicherten Datei: Der Kopf kommt aus dem Editor (#4590).</summary>
+    [Test]
+    procedure OverrideReadsOpenDocument;
   end;
 
 implementation
@@ -66,6 +69,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
   Editing.Internals.SlashCommands,
+  Atlas.Tests.SlashHost,
   Editing.Contract,
   Editing.Internals.ClassCommands,
   Atlas.Tests.TextEdits,
@@ -446,6 +450,31 @@ begin
   mSource := StringReplace(Format(cIntfUnit, ['class', '']), 'procedure TFoo.Run;'#10'begin'#10,
     'procedure TFoo.Run;'#10'begin'#10'  /intf IExporter'#10, []);
   Assert.IsFalse(Run(mSource, 16, mEdits));
+end;
+
+procedure TClassCommandsTests.OverrideReadsOpenDocument;
+const
+  cBase = 'unit Basis;'#10'interface'#10'type'#10'  TBasisFenster = class'#10'  protected'#10 +
+    '    procedure Male(A: Integer); virtual;'#10'  end;'#10'implementation'#10'end.';
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TBild = class(TBasisFenster)'#10'  public'#10'    /override Male'#10 +
+    '  end;'#10'implementation'#10'end.';
+  cFileName = 'C:\Fehlt\Basis.pas';
+var
+  mIndex: ISymbolIndex;
+  mHost: TRecordingSlashHost;
+  mRef: ISlashHost;
+  mEdits: TArray<TTextEdit>;
+  mText: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cBase, cFileName, nil));
+  mHost := TRecordingSlashHost.Create;
+  mRef := mHost;
+  mHost.Files := [cFileName + '=' + cBase];
+  Assert.IsTrue(TSlashCommandRegistry.Shared.AfterEnter(cSource, TTextPosition.Create(6, 0),
+    TSlashEnvironment.Create(nil, nil, mIndex, '', '', mRef), mEdits));
+  mText := TTestEdits.Apply(cSource, mEdits);
+  Assert.IsTrue(Pos('procedure Male(A: Integer); override;', mText) > 0, mText);
 end;
 
 initialization

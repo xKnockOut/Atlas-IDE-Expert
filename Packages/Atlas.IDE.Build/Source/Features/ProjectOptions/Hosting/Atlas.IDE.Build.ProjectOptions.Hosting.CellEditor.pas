@@ -5,7 +5,7 @@
 /// - Ja/Nein: Auswahl aus true/false; Aufzählung: Auswahl aus den Werten der Tabelle (auch eintippbar, dann geprüft).
 /// - Text und Pfad: Eingabefeld, bei Pfaden mit Knopf „Ordner wählen …“.
 /// - Liste: ein Eintrag je Zeile, gespeichert mit ';'.
-/// OK prüft die Eingabe (TAtlasProjectOptionValues.Validate); bei ungültiger Eingabe bleibt der Dialog offen und
+/// OK prüft die Eingabe (IAtlasProjectOptionsEditing.Validate); bei ungültiger Eingabe bleibt der Dialog offen und
 /// nennt die erlaubten Werte.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor;
 
@@ -17,12 +17,13 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Text.TestSeam,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
+  Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.Vcl.Forms.Dialog;
 
 type
   TAtlasProjectOptionCellEditor = class(TAtlasDialog)
   private
+    FEditing: IAtlasProjectOptionsEditing;
     FKind: TAtlasOptionValueKind;
     FName: string;
     FCombo: TComboBox;
@@ -45,15 +46,16 @@ type
     /// <summary>Baut das Eingabefeld; bei einem Pfad mit Knopf „Ordner wählen …“.</summary>
     procedure BuildText(AKind: TAtlasOptionValueKind);
   public
-    /// <summary>Baut den Dialog für die Option AName der Art AKind mit dem Wert AValue.</summary>
-    constructor CreateEditor(AOwner: TComponent; AKind: TAtlasOptionValueKind; const AName, AValue: string;
-      const AChoices: TArray<string>);
+    /// <summary>Baut den Dialog für die Option AName der Art AKind mit dem Wert AValue; AEditing prüft die
+    /// Eingabe.</summary>
+    constructor CreateEditor(AOwner: TComponent; const AEditing: IAtlasProjectOptionsEditing;
+      AKind: TAtlasOptionValueKind; const AName, AValue: string; const AChoices: TArray<string>);
     /// <summary>Eingabe prüfen; gültig setzt ModalResult auf mrOk, sonst bleibt der Dialog offen mit Hinweis.
     /// </summary>
     function Accept: Boolean;
     /// <summary>Modal bearbeiten; True mit dem normalisierten Wert in AResult.</summary>
-    class function Edit(AKind: TAtlasOptionValueKind; const AName, AValue: string; const AChoices: TArray<string>;
-      out AResult: string): Boolean; static;
+    class function Edit(const AEditing: IAtlasProjectOptionsEditing; AKind: TAtlasOptionValueKind;
+      const AName, AValue: string; const AChoices: TArray<string>; out AResult: string): Boolean; static;
     /// <summary>Eingabe; bei Listen die Zeilen mit ';' verbunden.</summary>
     property Value: string read GetValue write SetValue;
     /// <summary>Das Eingabe-Steuerelement (Auswahl, Feld oder Liste); für Tests.</summary>
@@ -82,11 +84,13 @@ const
 
 { TAtlasProjectOptionCellEditor }
 
-constructor TAtlasProjectOptionCellEditor.CreateEditor(AOwner: TComponent; AKind: TAtlasOptionValueKind;
-  const AName, AValue: string; const AChoices: TArray<string>);
+constructor TAtlasProjectOptionCellEditor.CreateEditor(AOwner: TComponent;
+  const AEditing: IAtlasProjectOptionsEditing; AKind: TAtlasOptionValueKind; const AName, AValue: string;
+  const AChoices: TArray<string>);
 var
   mButtons: TAtlasButtonRow;
 begin
+  FEditing := AEditing;
   FKind := AKind;
   FName := AName;
   inherited CreateDialog(AOwner, TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.EditorTitle, [AName]),
@@ -231,7 +235,7 @@ function TAtlasProjectOptionCellEditor.Accept: Boolean;
 var
   mAllowed: string;
 begin
-  Result := TAtlasProjectOptionValues.Validate(FKind, FName, Value, mAllowed);
+  Result := FEditing.Validate(FKind, FName, Value, mAllowed);
   if Result then
   begin
     ModalResult := mrOk;
@@ -260,18 +264,19 @@ begin
   end;
 end;
 
-class function TAtlasProjectOptionCellEditor.Edit(AKind: TAtlasOptionValueKind; const AName, AValue: string;
-  const AChoices: TArray<string>; out AResult: string): Boolean;
+class function TAtlasProjectOptionCellEditor.Edit(const AEditing: IAtlasProjectOptionsEditing;
+  AKind: TAtlasOptionValueKind; const AName, AValue: string; const AChoices: TArray<string>;
+  out AResult: string): Boolean;
 var
   mEditor: TAtlasProjectOptionCellEditor;
 begin
   AResult := '';
-  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, AKind, AName, AValue, AChoices);
+  mEditor := TAtlasProjectOptionCellEditor.CreateEditor(nil, AEditing, AKind, AName, AValue, AChoices);
   try
     Result := mEditor.ShowModal = mrOk;
     if Result then
     begin
-      AResult := TAtlasProjectOptionValues.Normalize(AKind, mEditor.Value, AName);
+      AResult := AEditing.Normalize(AKind, mEditor.Value, AName);
     end;
   finally
     mEditor.Free;

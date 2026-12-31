@@ -5,12 +5,12 @@
 /// und Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
 /// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
 /// Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
-/// Editor-Funktionen als Teil „EditorTools“ an (Composition.EditorTools, #2935).</remarks>
+/// Editor-Funktionen als Teil „EditorTools“ an (Atlas.IDE.Editor.Shell.Composition.EditorTools, #2935).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.EditorBars;
 
 interface
 
-/// <summary>Teil „Commands“ (#399, #400) anmelden: Verlauf, Leisten und Schnell öffnen in Startreihenfolge.
+/// <summary>Teil „Commands“ anmelden: Verlauf, Leisten und Schnell öffnen in Startreihenfolge.
 /// </summary>
 procedure StartCommands;
 /// <summary>Teil „Commands“ in umgekehrter Reihenfolge abmelden.</summary>
@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Base.Core.Host;
 
 var
-  // Ergebnisfenster (#400) und Editorbefehle (#399) angemeldet.
+  // Verlauf, Leisten und Schnell öffnen angemeldet.
   CommandsInstalled: Boolean;
 
 /// <summary>Klick auf die Live-Prüfung (#1231); startet keinen Server.</summary>

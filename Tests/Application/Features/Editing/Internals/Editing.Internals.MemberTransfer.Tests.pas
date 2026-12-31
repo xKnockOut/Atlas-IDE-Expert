@@ -29,6 +29,9 @@ type
     procedure KindKeysForJson;
     [Test]
     procedure InsideClassCoversBodies;
+    /// <summary>„class var“ steht vor der ersten Zeile einer mehrzeiligen Deklaration, hinter Kommentar und Attribut (#4591).</summary>
+    [Test]
+    procedure ClassVarStartsTheDeclaration;
   end;
 
 implementation
@@ -208,6 +211,28 @@ begin
   Assert.AreEqual('field', TMemberTransfer.KindKey(TTransferKind.Field));
   Assert.AreEqual('property', TMemberTransfer.KindKey(TTransferKind.Property_));
   Assert.AreEqual('method', TMemberTransfer.KindKey(TTransferKind.Method));
+end;
+
+procedure TMemberTransferTests.ClassVarStartsTheDeclaration;
+const
+  cShared =
+    'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'  private'#10'    class var'#10 +
+    '      // Zwischenspeicher'#10'      [Volatile]'#10 +
+    '      FMap: TDictionary<string,'#10'        Integer>;'#10'  end;'#10'implementation'#10'end.';
+var
+  mLayout: TClassLayout;
+  mTree: TSyntaxTree;
+  mText: string;
+begin
+  mLayout := TMemberTransfer.ParseLayout(cShared, 'TFoo', mTree);
+  try
+    mText := TMemberTransfer.MemberText(mLayout, 0);
+  finally
+    mLayout.Free;
+    mTree.Free;
+  end;
+  Assert.IsTrue(Pos('class var FMap: TDictionary<string,'#10, mText) > 0, mText);
+  Assert.AreEqual(0, Pos('class var Integer', mText), mText);
 end;
 
 initialization

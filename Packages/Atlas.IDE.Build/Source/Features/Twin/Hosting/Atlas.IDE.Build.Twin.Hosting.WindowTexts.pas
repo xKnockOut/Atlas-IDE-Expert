@@ -1,7 +1,7 @@
 ﻿/// <summary>Texte des Fensters „Bau-Zwilling“ und seines Statusfelds auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Texte des Fensters „Bau-Zwilling“ und seines Statusfelds (#2303), auf Deutsch und Englisch; Meldungen des Ablaufs
-/// stehen in Atlas.IDE.Build.Twin.Hosting.Texts. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// stehen in Atlas.IDE.Build.Twin.Internals.Texts. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
 /// liest sie neu.</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.WindowTexts;
 

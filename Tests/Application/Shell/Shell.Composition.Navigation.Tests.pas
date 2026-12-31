@@ -29,6 +29,9 @@ type
     /// <summary>Gesetzte Namensräume liest die Navigation unverändert zurück.</summary>
     [Test]
     procedure SetNamespacesReachesNavigation;
+    /// <summary>Das Ergänzen der with-Variable löst Typen aus kurz eingebundenen Units auf (#4574).</summary>
+    [Test]
+    procedure NamespacesReachWithExpression;
     /// <summary>Die Symbolsuche fragt den Namensindex der Bibliothek über den Dienst (#4020).</summary>
     [Test]
     procedure SymbolSearchAsksLibraryNames;
@@ -42,6 +45,8 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore;
 
 const
@@ -53,8 +58,8 @@ begin
   Result := TArray<string>.Create(cFileName);
 end;
 
-/// <summary>Antwort von ANavigation auf workspace/symbol mit AQuery als JSON.</summary>
-function AskSymbols(ANavigation: TShellNavigation; const AQuery: string): string;
+/// <summary>Antwort von ANavigation auf AMethod mit den Parametern AParams als JSON.</summary>
+function Ask(ANavigation: TShellNavigation; const AMethod, AParams: string): string;
 var
   mDispatcher: TJsonRpcDispatcher;
   mRequest, mResponse: TJSONObject;
@@ -65,7 +70,7 @@ begin
   try
     ANavigation.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue(
-      '{"jsonrpc":"2.0","id":1,"method":"workspace/symbol","params":{"query":"' + AQuery + '"}}') as TJSONObject;
+      '{"jsonrpc":"2.0","id":1,"method":"' + AMethod + '","params":{' + AParams + '}}') as TJSONObject;
     mResponse := mDispatcher.DispatchMessage(mRequest);
     Result := mResponse.ToJSON([]).Replace('\/', '/');
   finally
@@ -73,6 +78,12 @@ begin
     mRequest.Free;
     mDispatcher.Free;
   end;
+end;
+
+/// <summary>Antwort von ANavigation auf workspace/symbol mit AQuery als JSON.</summary>
+function AskSymbols(ANavigation: TShellNavigation; const AQuery: string): string;
+begin
+  Result := Ask(ANavigation, 'workspace/symbol', '"query":"' + AQuery + '"');
 end;
 
 { TShellNavigationTests }
@@ -158,6 +169,33 @@ begin
   try
     AskSymbols(mNavigation, 'Shell');
     Assert.AreEqual(1, mAsked);
+  finally
+    mNavigation.Free;
+  end;
+end;
+
+procedure TShellNavigationTests.NamespacesReachWithExpression;
+const
+  cFile = 'C:\P\Haupt.pas';
+  cText = 'unit Haupt;'#10'interface'#10'uses Classes;'#10'implementation'#10'procedure P(L: TZeilen);'#10'begin'#10 +
+    '  with L do'#10'    Inhalt := 1;'#10'end;'#10'end.';
+var
+  mServices: TShellNavigationServices;
+  mNavigation: TShellNavigation;
+  mUri: string;
+begin
+  mUri := TDocumentUris.FromPath(cFile);
+  FDocuments.Open(mUri, 'objectpascal', 1, cText);
+  mServices := NewServices;
+  mServices.Index := TSymbolIndex.Create;
+  mServices.Index.AddUnit(TIndexExtractor.ExtractText('unit System.Classes;'#10'interface'#10'type'#10 +
+    '  TZeilen = class'#10'    Inhalt: Integer;'#10'  end;'#10'implementation'#10'end.', 'C:\L\System.Classes.pas', nil));
+  mServices.Index.AddUnit(TIndexExtractor.ExtractText(cText, cFile, nil));
+  mNavigation := TShellNavigation.Create(mServices);
+  try
+    mNavigation.SetNamespaces(TArray<string>.Create('System'));
+    Assert.Contains(Ask(mNavigation, 'atlas/qualifyWithExpression', '"textDocument":{"uri":"' + mUri +
+      '"},"position":{"line":7,"character":4},"expression":"Inhalt"'), '"expression":"L.Inhalt"');
   finally
     mNavigation.Free;
   end;

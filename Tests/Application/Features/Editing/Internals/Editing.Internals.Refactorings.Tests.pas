@@ -62,6 +62,9 @@ type
     /// Schalter.</summary>
     [Test]
     procedure InlinesOverTheIndex;
+    /// <summary>Das zweite Element gehört zum ersten: Beide werden aufgelöst und stehen im Ergebnis (#4591).</summary>
+    [Test]
+    procedure ResolvesWithOverDependentElements;
   end;
 
 implementation
@@ -738,6 +741,18 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TEditingRefactoringsTests.ResolvesWithOverDependentElements;
+var
+  mText: string;
+begin
+  mText := cUnitHaupt.Replace('    Name: string;'#10, '    Name: string; Adresse: TAdresse;'#10).Replace(
+    '  with K, D do'#10'    Name := Ort;'#10, '  with K, Adresse do'#10'    Name := Ort;'#10);
+  FIndex := TSymbolIndex.Create;
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText, cHauptFile, nil));
+  Assert.AreEqual(mText.Replace('  with K, Adresse do'#10'    Name := Ort;'#10, '  K.Name := K.Adresse.Ort;'#10),
+    Applied(mText, 'with auflösen', 25, 3));
 end;
 
 initialization

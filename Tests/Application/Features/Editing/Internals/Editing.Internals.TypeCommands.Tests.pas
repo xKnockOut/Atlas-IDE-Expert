@@ -70,6 +70,10 @@ type
     procedure ExceptionInRoutineFails;
     [Test]
     procedure ResultsParseWithoutErrors;
+    /// <summary>Parameter und lokale Variablen mit dem Namen des Felds bleiben; nur Self.Name wird umbenannt (#4530).
+    /// </summary>
+    [Test]
+    procedure EncapsulateKeepsLocalNames;
   end;
 
 implementation
@@ -538,6 +542,30 @@ begin
     Assert.IsTrue(TTestSource.Parses(mText), mCommand + ': ' + mText);
   end;
   Assert.IsTrue(TTestSource.Parses(TSlashTest.Expand(Format(cTypeUnit, ['/helper TA']), 4)));
+end;
+
+procedure TTypeCommandsTests.EncapsulateKeepsLocalNames;
+const
+  cText =
+    'unit U;'#10'interface'#10'type'#10'  TKunde = class'#10'  public'#10'    Name: string;'#10 +
+    '    procedure A(const Name: string);'#10'    procedure B;'#10'    procedure C;'#10'    procedure D;'#10 +
+    '    /encapsulate Name'#10 +                    // 10
+    '  end;'#10'implementation'#10 +
+    'procedure TKunde.A(const Name: string);'#10'begin'#10'  Self.Name := Name;'#10'end;'#10 +
+    'procedure TKunde.B;'#10'var'#10'  Name: string;'#10'begin'#10'  Name := Self.Name;'#10'end;'#10 +
+    'procedure TKunde.C;'#10'begin'#10'  for var Name in Liste do'#10'    Zeige(Name, Self.Name);'#10'end;'#10 +
+    'procedure TKunde.D;'#10 +
+    '  procedure Innen(Name: string);'#10'  begin'#10'    Zeige(Name);'#10'  end;'#10 +
+    'begin'#10'  Innen(Name);'#10'end;'#10'end.';
+var
+  mText: string;
+begin
+  mText := TSlashTest.Expand(cText, 10);
+  Assert.IsTrue(TTestSource.Parses(mText), mText);
+  Assert.Contains(mText, '  Self.FName := Name;', mText);
+  Assert.Contains(mText, '  Name: string;'#10'begin'#10'  Name := Self.FName;', mText);
+  Assert.Contains(mText, '    Zeige(Name, Self.FName);', mText);
+  Assert.Contains(mText, '    Zeige(Name);'#10'  end;'#10'begin'#10'  Innen(FName);', mText);
 end;
 
 initialization

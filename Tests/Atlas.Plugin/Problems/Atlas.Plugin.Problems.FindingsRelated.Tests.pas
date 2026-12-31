@@ -39,6 +39,9 @@ type
     procedure CopyTakesTheFindingOnce;
     [Test]
     procedure ToggleOnFindingWithoutPlacesDoesNothing;
+    /// <summary>Von einer Unterzeile aus geht der Schritt zum Nachbarn ihres Befunds (#4577).</summary>
+    [Test]
+    procedure StepFromSubRowStartsAtItsFinding;
   end;
 
 implementation
@@ -361,6 +364,22 @@ begin
     mView.ToggleRelated(0);
     mView.ToggleRelated(99);
     Assert.AreEqual('G F+ F', RowsText(mView));
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasFindingsRelatedTests.StepFromSubRowStartsAtItsFinding;
+var
+  mView: TAtlasFindingsView;
+  mFinding: TAtlasFinding;
+begin
+  mView := NewView;
+  try
+    mView.ToggleRelated(1);
+    mView.Select(3);
+    Assert.IsTrue(mView.Step(True, mFinding));
+    Assert.AreEqual('empty-except', mFinding.Rule);
   finally
     mView.Free;
   end;

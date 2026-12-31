@@ -26,7 +26,8 @@ type
     class function Projects: TArray<TAtlasScopeProject>; static;
     /// <summary>Dateien des aktiven Projekts.</summary>
     class function ActiveFiles: TArray<string>; static;
-    /// <summary>Dateien des Projekts AName der Gruppe; '' oder unbekannt = aktives Projekt.</summary>
+    /// <summary>Dateien des Projekts der Gruppe zur Wahl AName (Name oder Projektdatei, TAtlasScopeFiles.Find); ''
+    /// oder unbekannt = aktives Projekt.</summary>
     class function FilesOf(const AName: string): TArray<string>; static;
     /// <summary>Dateien aller Projekte der Gruppe; AKey kennzeichnet den Stand (gleich = gleiche Dateien). Ohne
     /// Projekt nil (dann gelten alle Dateien im Speicher).</summary>
@@ -158,12 +159,13 @@ end;
 class function TAtlasIdeProblemFiles.FilesOf(const AName: string): TArray<string>;
 var
   mProject: IOTAProject;
+  mFound: TAtlasScopeProject;
 begin
-  if AName <> '' then
+  if (AName <> '') and TAtlasScopeFiles.Find(Projects, AName, mFound) then
   begin
     for mProject in GroupProjects do
     begin
-      if (mProject <> nil) and SameText(TAtlasScopeProject.Create(mProject.FileName, False).Name, AName) then
+      if (mProject <> nil) and TPathKeys.Same(mProject.FileName, mFound.FileName) then
       begin
         Exit(FilesOfProject(mProject));
       end;

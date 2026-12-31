@@ -79,7 +79,6 @@ Atlas.IDE.Build.CompilerSwitches.Hosting.Service
 Atlas.IDE.Build.CompilerSwitches.Hosting.Window
 Atlas.IDE.Build.Components.Hosting.Service
 Atlas.IDE.Build.Components.Hosting.Window
-Atlas.IDE.Build.ConditionalSymbols.Hosting.Service
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Service
 Atlas.IDE.Build.ExeSize.Hosting.Service
 Atlas.IDE.Build.Messages.Hosting.Chart
@@ -99,16 +98,13 @@ Atlas.IDE.Build.Tasks.Hosting.Output
 Atlas.IDE.Build.Tasks.Hosting.Pickers
 Atlas.IDE.Build.Tasks.Hosting.Ticker
 Atlas.IDE.Build.Tasks.Hosting.TrustDialog
-Atlas.IDE.Build.Twin.Hosting.Texts
 Atlas.IDE.Build.Twin.Hosting.Window
 Atlas.IDE.Build.Twin.Hosting.WindowTexts
-Atlas.IDE.Build.UnitSources.Hosting.Service
 Atlas.IDE.Build.VersionInfo.Hosting.Service
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner
-Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline
@@ -494,8 +490,6 @@ Atlas.IDE.VersionControl.Conflicts.Hosting.Markers
 Atlas.IDE.VersionControl.Conflicts.Hosting.Services
 Atlas.IDE.VersionControl.FormCompare.Hosting.Service
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar
-Atlas.IDE.VersionControl.LineChanges.Hosting.Actions
-Atlas.IDE.VersionControl.LineChanges.Hosting.Data
 Atlas.IDE.VersionControl.LineChanges.Hosting.InlineDiff
 Atlas.IDE.VersionControl.LineChanges.Hosting.Markers
 Atlas.IDE.VersionControl.LineChanges.Hosting.Paint

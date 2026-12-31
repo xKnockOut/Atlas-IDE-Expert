@@ -4,7 +4,8 @@
 /// „Betroffene bauen“ (#565): fragt den Server (atlas.server.groupAffected) nach den Projekten der geöffneten
 /// Gruppe, die seit ihrem letzten erfolgreichen Build eine geänderte Unit enthalten oder von einem betroffenen Package
 /// abhängen, zeigt sie mit dem Grund je Projekt zur Auswahl und baut die gewählten in der Reihenfolge des Servers
-/// (Packages zuerst). Ist nichts betroffen, meldet sie „nichts zu tun“ statt eines Builds. Nur im Hauptthread.
+/// (Packages zuerst). Ist nichts betroffen, meldet sie „nichts zu tun“ statt eines Builds. Argumente und Antwort des
+/// Befehls übersetzt der Dienst Logic (IAtlasAffectedLogic). Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Build.Affected.Hosting.Service;
 
@@ -12,16 +13,12 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.IDE.Build.Affected.Contract;
 
 type
   TAtlasAffectedService = class
   private
     FServices: TAtlasAffectedServices;
-    /// <summary>Argumente von atlas.server.groupAffected für die Gruppe AGroup mit Compiler und Zielen der IDE als
-    /// JSON.</summary>
-    function Arguments(const AGroup: string): string;
     /// <summary>Wertet die Antwort des Servers aus: ungültig, nichts betroffen oder Projekte zur Auswahl.</summary>
     procedure Answered(const AAnswer: string);
     /// <summary>Zeigt die betroffenen Projekte im Hauptthread zur Auswahl an (verzögert, nicht im Rückruf des Servers);
@@ -37,8 +34,6 @@ type
     constructor Create(const AServices: TAtlasAffectedServices);
     /// <summary>Ermittelt die betroffenen Projekte und fragt, was gebaut wird.</summary>
     procedure Run;
-    /// <summary>Liest die betroffenen Projekte aus der Antwort des Servers; leer ohne.</summary>
-    class function ReadProjects(AAnswer: TJSONObject): TArray<TAtlasAffectedProject>; static;
     /// <summary>Der Grund eines Projekts als Text („Foo.pas geändert“, „hängt von Core ab“).</summary>
     class function ReasonText(const AProject: TAtlasAffectedProject): string; static;
   end;
@@ -46,7 +41,6 @@ type
 implementation
 
 uses
-  Atlas.Text.Json,
   Atlas.IDE.Build.Affected.Hosting.Texts;
 
 const
@@ -56,26 +50,6 @@ const
   cReasonTexts: array[TAtlasAffectedReason] of TAtlasAffectedTextId = (
     TAtlasAffectedTextId.ReasonUnits, TAtlasAffectedTextId.ReasonOptions, TAtlasAffectedTextId.ReasonNever,
     TAtlasAffectedTextId.ReasonDependsOn);
-
-function ReasonOf(const AName: string): TAtlasAffectedReason;
-begin
-  if SameText(AName, 'options') then
-  begin
-    Result := TAtlasAffectedReason.OptionsChanged;
-  end
-  else if SameText(AName, 'never') then
-  begin
-    Result := TAtlasAffectedReason.NeverBuilt;
-  end
-  else if SameText(AName, 'dependsOn') then
-  begin
-    Result := TAtlasAffectedReason.DependsOn;
-  end
-  else
-  begin
-    Result := TAtlasAffectedReason.UnitsChanged;
-  end;
-end;
 
 function Joined(const AItems: TArray<string>): string;
 begin
@@ -90,31 +64,9 @@ begin
   FServices := AServices;
 end;
 
-class function TAtlasAffectedService.ReadProjects(AAnswer: TJSONObject): TArray<TAtlasAffectedProject>;
-var
-  mItem: TJSONObject;
-  mProject: TAtlasAffectedProject;
-begin
-  Result := nil;
-  for mItem in TJsonRead.Objects(AAnswer, 'affected') do
-  begin
-    mProject.FileName := TJsonRead.Text(mItem, 'file');
-    mProject.Name := TJsonRead.Text(mItem, 'name');
-    mProject.Reason := ReasonOf(TJsonRead.Text(mItem, 'reason'));
-    mProject.Detail := TJsonRead.Text(mItem, 'detail');
-    Result := Result + [mProject];
-  end;
-end;
-
 class function TAtlasAffectedService.ReasonText(const AProject: TAtlasAffectedProject): string;
 begin
   Result := TAtlasAffectedTexts.Fmt(cReasonTexts[AProject.Reason], [AProject.Detail]);
-end;
-
-function TAtlasAffectedService.Arguments(const AGroup: string): string;
-begin
-  Result := '[{"groupFile":' + TJsonText.Quote(AGroup) + ',"compiler":' + TJsonText.Quote(FServices.Compiler()) +
-    ',"projects":' + FServices.Targets() + '}]';
 end;
 
 procedure TAtlasAffectedService.ReportNothing(const APending: TArray<string>);
@@ -167,34 +119,23 @@ end;
 
 procedure TAtlasAffectedService.Answered(const AAnswer: string);
 var
-  mRoot: TJSONObject;
-  mProjects: TArray<TAtlasAffectedProject>;
-  mPending: TArray<string>;
-  mTotal: Integer;
+  mAnswer: TAtlasAffectedAnswer;
 begin
-  mRoot := TJsonRead.ParseObject(AAnswer);
-  if mRoot = nil then
+  if not FServices.Logic.Read(AAnswer, mAnswer) then
   begin
     FServices.Message(TAtlasAffectedTexts.Text(TAtlasAffectedTextId.AnswerInvalid));
     Exit;
   end;
-  try
-    mProjects := ReadProjects(mRoot);
-    mPending := TJsonRead.Strings(mRoot, 'pending');
-    mTotal := TJsonRead.Int(mRoot, 'total');
-  finally
-    mRoot.Free;
-  end;
-  if Length(mProjects) = 0 then
+  if Length(mAnswer.Projects) = 0 then
   begin
-    ReportNothing(mPending);
+    ReportNothing(mAnswer.Pending);
     Exit;
   end;
-  if Length(mPending) > 0 then
+  if Length(mAnswer.Pending) > 0 then
   begin
-    FServices.Message(TAtlasAffectedTexts.Fmt(TAtlasAffectedTextId.Pending, [Joined(mPending)]));
+    FServices.Message(TAtlasAffectedTexts.Fmt(TAtlasAffectedTextId.Pending, [Joined(mAnswer.Pending)]));
   end;
-  Offer(mProjects, mTotal);
+  Offer(mAnswer.Projects, mAnswer.Total);
 end;
 
 procedure TAtlasAffectedService.Run;
@@ -207,7 +148,7 @@ begin
     FServices.Message(TAtlasAffectedTexts.Text(TAtlasAffectedTextId.NoGroup));
     Exit;
   end;
-  if not FServices.Run(Arguments(mGroup),
+  if not FServices.Run(FServices.Logic.Arguments(mGroup, FServices.Compiler(), FServices.Targets()),
     procedure(AAnswer: string)
     begin
       Answered(AAnswer);

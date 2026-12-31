@@ -39,6 +39,14 @@ type
     UseCount: Integer;
   end;
 
+  /// <summary>Zeilen eines Handlers in der Unit, ab 0: Deklaration in der Klasse und Rumpf.</summary>
+  TAtlasHandlerLines = record
+    Decl: Integer;
+    DeclLast: Integer;
+    First: Integer;
+    Last: Integer;
+  end;
+
   /// <summary>Logik von TAtlasEventMap für das Hosting.</summary>
   IAtlasEventMap = interface
     ['{229A5503-FF8E-406A-AB2B-FB710981EEBC}']
@@ -61,9 +69,9 @@ type
     /// Zuweisungen in Klammern.</summary>
     function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
       out AHeaders: TArray<string>): TArray<Integer>;
-    /// <summary>Zeilen von AHandler: Deklaration ADecl, Rumpf AFirst..ALast (samt einer Leerzeile, die sonst doppelt
-    /// stünde); False ohne Deklaration oder Rumpf.</summary>
-    function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
+    /// <summary>Zeilen von AHandler, der Rumpf samt einer Leerzeile, die sonst doppelt stünde; False ohne Deklaration
+    /// oder Rumpf.</summary>
+    function HandlerRange(const AUnit, AFormClass, AHandler: string; out ALines: TAtlasHandlerLines): Boolean;
   end;
 
 implementation

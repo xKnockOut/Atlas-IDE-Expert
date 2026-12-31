@@ -74,6 +74,12 @@ type
     /// <summary>Ziel des HTML-Exports unter TAppData.Local, nie relativ (#4068).</summary>
     [Test]
     procedure ExportFileIsUnderLocalAppData;
+    /// <summary>Tasten, die Atlas nur im Formular-Designer abfängt, gelten dort und gewinnen dort (#4583).</summary>
+    [Test]
+    procedure DesignerWindowKeysWinInTheDesigner;
+    /// <summary>Keine Vorgabe belegt eine Taste doppelt (#4583).</summary>
+    [Test]
+    procedure DefaultKeysAreUnique;
   end;
 
 implementation
@@ -1028,6 +1034,51 @@ begin
     TAtlasKeyMap.ExportFile);
   Assert.IsTrue(IsPathDelimiter(TAtlasKeyMap.ExportFile, 1) or (ExtractFileDrive(TAtlasKeyMap.ExportFile) <> ''),
     'absolut');
+end;
+
+procedure TAtlasKeyMapTests.DesignerWindowKeysWinInTheDesigner;
+const
+  cFunctions: array[0..5] of TAtlasKeyFunction = (TAtlasKeyFunction.DesignerSearch,
+    TAtlasKeyFunction.DesignerSelectionSetsSave, TAtlasKeyFunction.DesignerInlineCaption,
+    TAtlasKeyFunction.DesignerSelectionBar, TAtlasKeyFunction.DesignerMagnifier, TAtlasKeyFunction.DesignerUsages);
+var
+  mFunction: TAtlasKeyFunction;
+  mItems: TArray<TAtlasKeyItem>;
+begin
+  for mFunction in cFunctions do
+  begin
+    Assert.AreEqual(Ord(TAtlasKeyContext.Designer), Ord(TAtlasKeyMap.ContextOf(mFunction)));
+    Assert.AreEqual(Ord(TAtlasKeySource.Window), Ord(TAtlasKeyMap.SourceOf(mFunction)));
+  end;
+  mItems := [IdeAction('Suchen', cCtrlE, 1), AtlasKey(TAtlasKeyFunction.DesignerSearch, cCtrlE, False, True),
+    IdeBinding('Editor-Suche', cCtrlE)];
+  TAtlasKeyMap.Analyze(mItems);
+  Assert.IsTrue(mItems[1].Wins);
+  Assert.AreEqual(Ord(TAtlasKeyReason.OwnWindow), Ord(mItems[1].Reason));
+  Assert.IsFalse(mItems[2].Conflict, 'Editor und Designer überschneiden sich nicht');
+end;
+
+procedure TAtlasKeyMapTests.DefaultKeysAreUnique;
+var
+  mEntries: TArray<TAtlasKeyEntry>;
+  mFirst, mSecond: Integer;
+  mDoubled: string;
+begin
+  mEntries := TAtlasKeyEntry.AllFromSettings(TAtlasPluginSettings.Defaults);
+  mDoubled := '';
+  for mFirst := 0 to High(mEntries) - 1 do
+  begin
+    for mSecond := mFirst + 1 to High(mEntries) do
+    begin
+      if TAtlasKeyMap.Collide(AtlasKey(mEntries[mFirst].Func, mEntries[mFirst].Key, False, True),
+        AtlasKey(mEntries[mSecond].Func, mEntries[mSecond].Key, False, True)) then
+      begin
+        mDoubled := mDoubled + Format(' %x: %d und %d;', [mEntries[mFirst].Key, Ord(mEntries[mFirst].Func),
+          Ord(mEntries[mSecond].Func)]);
+      end;
+    end;
+  end;
+  Assert.AreEqual('', mDoubled);
 end;
 
 initialization

@@ -2,7 +2,8 @@
 /// an.</summary>
 /// <remarks>
 /// Host-Adapter zwischen Rules und Editing: Prüfregeln bieten Korrekturen aus Refactorings über
-/// TCheckRefactorings an (SPI im Rules-Contract), Editing bietet die Refactorings über seinen Contract an (API).
+/// TCheckRefactorings an (SPI in Atlas.Common.Checks.Contract.Refactorings), Editing bietet die Refactorings über
+/// seinen Contract an (API).
 /// Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.</remarks>
 unit Adapters.Checks.Refactorings;
 

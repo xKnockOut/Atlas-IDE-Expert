@@ -3,22 +3,19 @@
 /// <remarks>
 /// Rahmen der Knoten „Base“ und je Modul unter Tools › Optionen › Atlas › Module (#3502):
 /// - Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens an und ruft FrameCreated, auch für Knoten, die
-///   niemand ansieht. Jeder Knoten baute dabei die ganze Atlas-Seite (alle Bereiche, alle Abschnitte der Module)
-///   und blendete nur aus, was nicht zu ihm gehört: mit Base und 14 Modulen 15 volle Seiten, zusammen über 5 s im
-///   Hauptthread, ehe der Dialog erschien.
-/// - Der Rahmen selbst ist leer. OnBuild läuft einmal, sobald er zum ersten Mal sichtbar wird (bzw. sofort, wenn er
-///   es beim Setzen schon ist); der Aufrufer legt dann die Seite an und hängt sie mit Attach ein. Ein Knoten, den
-///   niemand öffnet, kostet so nur den leeren Rahmen.
-/// - Erstes Zeigen über einen noch verborgenen Elternteil (die IDE blendet den Bereich der Seite nach dem Rahmen
-///   ein): Die VCL zeigt in TWinControl.UpdateShowing erst die Kinder und setzt danach Showing des Elternteils.
-///   Eine Seite, die der Rahmen in diesem Moment einhängt, bleibt unsichtbar (UpdateControlState bricht am noch
-///   verborgenen Elternteil ab, und niemand geht die Kinder danach erneut durch): Die Seite zeigte nur die
-///   Überschrift der IDE, erst nach einem Wechsel zu einem anderen Knoten und zurück den Inhalt. Ist die Kette der
-///   Eltern noch nicht sichtbar, baut der Rahmen deshalb erst über eine an sich selbst gepostete Nachricht, wenn
-///   die VCL das Zeigen abgeschlossen hat.
-/// - Measure misst den Aufbau einer Optionsseite als Funktion „Einstellungen“ in den Plugin-Zeiten, mit dem Namen
-///   der Seite als Aktion. Vorher lief FrameCreated ohne Messung, und ein Hänger beim Öffnen stand im Bericht ohne
-///   Funktion.</remarks>
+///   niemand ansieht. Eine Seite baut alle Bereiche und alle Abschnitte der Module und blendet aus, was nicht zu ihrem
+///   Knoten gehört; für jeden Knoten beim Öffnen gebaut, hielte das den Dialog auf.
+/// - Der Rahmen selbst ist leer. OnBuild läuft einmal, sobald er zum ersten Mal sichtbar wird (bzw. sofort, wenn er es
+///   beim Setzen schon ist); der Aufrufer legt dann die Seite an und hängt sie mit Attach ein. Ein Knoten, den niemand
+///   öffnet, kostet so nur den leeren Rahmen.
+/// - Erstes Zeigen über einen noch verborgenen Elternteil (die IDE blendet den Bereich der Seite nach dem Rahmen ein):
+///   Die VCL zeigt in TWinControl.UpdateShowing erst die Kinder und setzt danach Showing des Elternteils. Eine Seite,
+///   die der Rahmen in diesem Moment einhängt, bleibt unsichtbar (UpdateControlState bricht am noch verborgenen
+///   Elternteil ab, und niemand geht die Kinder danach erneut durch). Ist die Kette der Eltern noch nicht sichtbar,
+///   baut der Rahmen deshalb erst über eine an sich selbst gepostete Nachricht, wenn die VCL das Zeigen abgeschlossen
+///   hat.
+/// - Measure misst den Aufbau einer Optionsseite als Funktion „Einstellungen“ in den Plugin-Zeiten, mit dem Namen der
+///   Seite als Aktion; so nennt der Bericht zu einem Hänger beim Öffnen die Funktion.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.NodeFrame;
 
 interface

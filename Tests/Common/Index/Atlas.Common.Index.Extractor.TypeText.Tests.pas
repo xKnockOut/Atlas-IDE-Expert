@@ -19,6 +19,8 @@ type
     procedure ProcedureTypeAndVirtualHeader;
     [Test]
     procedure NamingOfCountsPrefixedFields;
+    [Test]
+    procedure AttributeIsNoDefaultValue;
   end;
 
 implementation
@@ -139,6 +141,24 @@ begin
   Assert.AreEqual(0, mCounts[TNamingKind.Local].Total);
   Assert.IsTrue(TIndexTypeText.HasNamePrefix('FName', 'F'));
   Assert.IsFalse(TIndexTypeText.HasNamePrefix('Fast', 'F'));
+end;
+
+procedure TIndexTypeTextTests.AttributeIsNoDefaultValue;
+var
+  mTree: TSyntaxTree;
+  mMin, mMax: Integer;
+  mTypes: TArray<string>;
+begin
+  mTree := TPascalParser.Parse(Join(['unit U;', 'interface',
+    'procedure Laden([Ref] const A: TRec; B: Integer);', 'implementation', 'end.']));
+  try
+    TIndexTypeText.ParamInfo(NodeOf(mTree.Root, TSyntaxKind.RoutineHeader, 'Laden'), mMin, mMax, mTypes);
+  finally
+    mTree.Free;
+  end;
+  Assert.AreEqual(2, mMin);
+  Assert.AreEqual(2, mMax);
+  Assert.AreEqual('TRec,Integer', String.Join(',', mTypes));
 end;
 
 initialization

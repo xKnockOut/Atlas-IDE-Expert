@@ -15,12 +15,12 @@ unit Atlas.IDE.Base.Shell.Session.Server;
 interface
 
 uses
-  System.SyncObjs,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
+  Atlas.IDE.Base.Core.Session.WorkSignal,
   Atlas.IDE.Base.Shell.Session.State;
 
 type
@@ -37,11 +37,11 @@ type
     /// <summary>Änderungen außerhalb der IDE (#395).</summary>
     FFileChanges: TAtlasWatchedChanges;
     FFolderWatcher: IAtlasFolderWatcher;
-    /// <summary>Signale „keine Statusabfrage“, „kein Befehl“ und „kein Bedienbefehl“ im Hintergrund; StopSession
-    /// wartet auf sie.</summary>
-    FQueryIdle: TEvent;
-    FCommandIdle: TEvent;
-    FServerCommandsIdle: TEvent;
+    /// <summary>Statusabfrage, Befehl (RunCommandAsync, #66) und Bedienbefehle (ExecuteServerCommandAsync, #874) im
+    /// Hintergrund; StopSession wartet auf ihr Ende.</summary>
+    FQueries: IAtlasWorkSignal;
+    FCommands: IAtlasWorkSignal;
+    FServerCommands: IAtlasWorkSignal;
     /// <summary>Laufende Sitzung oder Start im Hauptthread; außerhalb des Hauptthreads nur, was schon läuft
     ///.</summary>
     function EnsureSession: Boolean;
@@ -130,9 +130,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Core.Session.Paths,
-  Atlas.IDE.Base.Shell.Session.Handlers,
-  Atlas.IDE.Base.Shell.Session.IdeTypes,
-  Atlas.IDE.Base.Shell.Session.IdeMembers,
+  Atlas.IDE.Base.Core.Session.Handlers,
+  Atlas.IDE.Base.Core.Session.IdeTypes,
+  Atlas.IDE.Base.Core.Session.IdeMembers,
   Atlas.Plugin.Lsp.IdeTypes,
   Atlas.Plugin.Lsp.IdeMembers,
   System.Diagnostics,
@@ -164,9 +164,9 @@ const
 constructor TAtlasCodeInsightSession.Create(const AAdapters: TAtlasCodeInsightAdapters);
 begin
   inherited Create(AAdapters);
-  FQueryIdle := TEvent.Create(nil, True, True, '');
-  FCommandIdle := TEvent.Create(nil, True, True, '');
-  FServerCommandsIdle := TEvent.Create(nil, True, True, '');
+  FQueries := TAtlasWorkSignal.Create;
+  FCommands := TAtlasWorkSignal.Create;
+  FServerCommands := TAtlasWorkSignal.Create;
   Diagnose('Plugin geladen: ' + GetModuleName(HInstance));
   FFileChanges := TAtlasWatchedChanges.Create;
   FFolderWatcher := FAdapters.NewFolderWatcher(FFileChanges);
@@ -177,11 +177,7 @@ begin
   // Hält die Beobachter-Threads an; erst danach darf der Sammler weg (Shutdown hat beides meist schon getan).
   FFolderWatcher := nil;
   FreeAndNil(FFileChanges);
-  // Erst die Threads: Sie nutzen die Ereignisse bis zuletzt.
   FreeAndNil(FThreads);
-  FreeAndNil(FQueryIdle);
-  FreeAndNil(FCommandIdle);
-  FreeAndNil(FServerCommandsIdle);
   inherited;
 end;
 
@@ -599,14 +595,14 @@ begin
     FEditors.EndStop;
   end;
   // Eine Statusabfrage im Hintergrund kehrt nach Close sofort zurück (#591), ebenso ein Befehl (#66).
-  FQueryIdle.WaitFor(cIdleWaitMs);
+  FQueries.WaitIdle(cIdleWaitMs);
   // Aufgegebene Zeitlimit-Arbeiter können noch in Prepare bzw. Sync der Sitzung stecken.
   if not TAtlasTimeLimit.WaitIdle(TAtlasShutdown.cStopMs) then
   begin
     Diagnose('Sitzung beendet, während ein Zeitlimit-Arbeiter noch lief');
   end;
-  FCommandIdle.WaitFor(cIdleWaitMs);
-  FServerCommandsIdle.WaitFor(cIdleWaitMs);
+  FCommands.WaitIdle(cIdleWaitMs);
+  FServerCommands.WaitIdle(cIdleWaitMs);
   FreeAndNil(FSession);
   FServer := nil;
 end;

@@ -64,6 +64,9 @@ type
     /// Wiederherstellen.</summary>
     [Test]
     procedure FilterHidesAndRestoresRows;
+    /// <summary>Treffer der Suche bzw. „Einstellungen dazu …“ trotz Filter: Er geht zurück auf „Alle“.</summary>
+    [Test]
+    procedure RevealResetsTheFilter;
   end;
 
 implementation
@@ -828,6 +831,23 @@ begin
     mPage.Free;
   end;
 end;
+procedure TAtlasSettingsPageTests.RevealResetsTheFilter;
+var
+  mPage: TAtlasSettingsPage;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    mPage.Filter.Choice := Ord(sfModified);
+    mPage.Marks.ApplyFilter(sfModified);
+    Assert.IsTrue(mPage.Reveal('ExperimentalEnabled'));
+    Assert.AreEqual<TAtlasSettingsFilter>(sfAll, mPage.Marks.Filter);
+    Assert.AreEqual(0, mPage.Filter.Choice, 'die Auswahl zeigt es');
+  finally
+    mPage.Free;
+  end;
+end;
+
 procedure TAtlasSettingsPageTests.FilterHidesAndRestoresRows;
 var
   mOwner: TComponent;

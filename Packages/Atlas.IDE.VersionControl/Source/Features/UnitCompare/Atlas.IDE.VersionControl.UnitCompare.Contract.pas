@@ -223,6 +223,9 @@ type
     /// <summary>Zeile (0-basiert) in AEditorText, die der Zeile ALine im neuen Stand von AUnit (bei Outdated im neu
     /// gelesenen) entspricht; ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText ALine.</summary>
     function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
+    /// <summary>Datei eines Vergleichs zweier Fassungen ANew und AOld: die mit Pascal-Endung, zuerst die neue; sonst
+    /// die neue bzw. alte ohne den Zusatz einer Sicherung (Kasse.pas.~2~).</summary>
+    function FileNameOf(const ANew, AOld: string): string;
   end;
 
   /// <summary>Liest die Stände über die Versionsverwaltung. Nur im Hintergrund.</summary>

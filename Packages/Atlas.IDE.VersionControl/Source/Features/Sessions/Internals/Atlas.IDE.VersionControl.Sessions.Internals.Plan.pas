@@ -33,6 +33,8 @@ type
   public
     /// <summary>off, ask, auto (ohne Groß-/Kleinschreibung, Leerraum außen egal); sonst Ask.</summary>
     class function ModeOf(const AText: string): TAtlasBranchSessionMode; static;
+    /// <summary>Wert der Einstellung zu AMode; Umkehrung von ModeOf.</summary>
+    class function TextOf(AMode: TAtlasBranchSessionMode): string; static;
     /// <summary>Sitzung des Branchs AOldBranch vor dem Wechsel speichern?</summary>
     class function ShouldSave(AMode: TAtlasBranchSessionMode; AHasRepository: Boolean;
       const AOldBranch: string): Boolean; static;
@@ -55,6 +57,10 @@ implementation
 uses
   Atlas.Text.PathKeys;
 
+const
+  /// <summary>Werte von vcs.sessionPerBranch.</summary>
+  cModeTexts: array[TAtlasBranchSessionMode] of string = ('off', 'ask', 'auto');
+
 /// <summary>Steht AFileName in den Dateien AFiles?</summary>
 function Contains(const AFiles: TAtlasBranchSessionFiles; const AFileName: string): Boolean;
 var
@@ -74,11 +80,11 @@ end;
 
 class function TAtlasBranchSessionPlan.ModeOf(const AText: string): TAtlasBranchSessionMode;
 begin
-  if SameText(Trim(AText), 'off') then
+  if SameText(Trim(AText), cModeTexts[TAtlasBranchSessionMode.Off]) then
   begin
     Result := TAtlasBranchSessionMode.Off;
   end
-  else if SameText(Trim(AText), 'auto') then
+  else if SameText(Trim(AText), cModeTexts[TAtlasBranchSessionMode.Auto]) then
   begin
     Result := TAtlasBranchSessionMode.Auto;
   end
@@ -86,6 +92,11 @@ begin
   begin
     Result := TAtlasBranchSessionMode.Ask;
   end;
+end;
+
+class function TAtlasBranchSessionPlan.TextOf(AMode: TAtlasBranchSessionMode): string;
+begin
+  Result := cModeTexts[AMode];
 end;
 
 class function TAtlasBranchSessionPlan.ShouldSave(AMode: TAtlasBranchSessionMode; AHasRepository: Boolean;

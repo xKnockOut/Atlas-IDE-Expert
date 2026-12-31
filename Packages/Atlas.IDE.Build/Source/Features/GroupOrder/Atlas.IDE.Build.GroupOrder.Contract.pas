@@ -2,8 +2,10 @@
 /// Methodenreferenzen.</summary>
 /// <remarks>
 /// Vertrag der Prüfung der Kompilierreihenfolge einer Projektgruppe (#557): was die Prüfung von der IDE braucht, als
-/// Methodenreferenzen. Die Gruppe liest und prüft der Server (atlas.server.groupOrder); das Plugin wertet die
-/// .groupproj nicht selbst aus. Die Shell setzt die Dienste aus der Open Tools API zusammen, Tests aus Fälschungen.
+/// Methodenreferenzen, dazu Argumente und Antworten des Servers (IAtlasGroupOrderLogic, umgesetzt in
+/// Atlas.IDE.Build.GroupOrder.Providers.View). Die Gruppe liest und prüft der Server (atlas.server.groupOrder); das
+/// Plugin wertet die .groupproj nicht selbst aus. Die Shell setzt die Dienste aus der Open Tools API zusammen, Tests
+/// aus Fälschungen.
 /// </remarks>
 unit Atlas.IDE.Build.GroupOrder.Contract;
 
@@ -57,7 +59,24 @@ type
   /// Hauptthread. False, wenn kein Server erreichbar ist.</summary>
   TAtlasGroupOrderRun = reference to function(const AArgumentsJson: string; const ADone: TProc<string>): Boolean;
 
+  /// <summary>Argumente und Antworten von atlas.server.groupOrder.</summary>
+  IAtlasGroupOrderLogic = interface
+    ['{7E0B5A64-3C1D-4F92-B8A7-2D95C6E13F48}']
+    /// <summary>Argumente der Prüfung von AGroupFile als JSON-Array; mit AOutputDirs auch die Ausgabeordner.</summary>
+    function CheckArguments(const AGroupFile: string; AOutputDirs: Boolean): string;
+    /// <summary>Argumente zum Eintragen der Abhängigkeiten AFixes in AGroupFile als JSON-Array.</summary>
+    function FixArguments(const AGroupFile: string; const AFixes: TArray<TAtlasGroupOrderFinding>): string;
+    /// <summary>Liest die Verstöße aus der Antwort des Servers; False, wenn sie keine Antwort der Prüfung ist.
+    /// </summary>
+    function Read(const AAnswer: string; out AFindings: TArray<TAtlasGroupOrderFinding>): Boolean;
+    /// <summary>Liest die Befunde der Ausgabeordner (#562) aus der Antwort; leer ohne.</summary>
+    function ReadOutputDirs(const AAnswer: string): TArray<TAtlasOutputDirFinding>;
+    /// <summary>Neuer Text der .groupproj aus der Antwort auf FixArguments; '' ohne.</summary>
+    function FixedText(const AAnswer: string): string;
+  end;
+
   TAtlasGroupOrderServices = record
+    Logic: IAtlasGroupOrderLogic;
     /// <summary>Gespeicherte .groupproj der geöffneten Projektgruppe; '' ohne.</summary>
     GroupFile: TFunc<string>;
     Run: TAtlasGroupOrderRun;

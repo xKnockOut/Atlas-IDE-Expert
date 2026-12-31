@@ -35,7 +35,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.Lines;
 
 { TAtlasDesignerLink }
 
@@ -163,6 +164,7 @@ end;
 function TAtlasDesignerLink.MethodAt(const ALines: TArray<string>; ALine: Integer): string;
 var
   mIndex: Integer;
+  mLocal: Boolean;
 begin
   Result := '';
   if (ALine < 0) or (ALine > High(ALines)) then
@@ -170,11 +172,21 @@ begin
     Exit;
   end;
   // Rückwärts zum nächsten Methodenkopf; ein Abschnittswechsel dazwischen heißt: außerhalb jeder Methode.
+  mLocal := False;
   for mIndex := ALine downto 0 do
   begin
-    // Der nächste Routinenkopf entscheidet, auch eine Routine ohne Klasse.
     if MethodHead(ALines[mIndex], Result) then
     begin
+      // Eine eingerückte Routine ohne Klasse ist lokal: Die Methode darum herum steht weiter oben.
+      if (Result <> '') or (TTextLines.IndentOf(ALines[mIndex]) = '') then
+      begin
+        Exit;
+      end;
+      mLocal := True;
+    end
+    else if mLocal and SameText(ALines[mIndex].TrimRight, 'end;') then
+    begin
+      // Davor endet schon die nächste Routine: Der Kopf gehört zu einer Klassendeklaration.
       Exit;
     end;
     if (mIndex < ALine) and IsSectionEnd(ALines[mIndex]) then

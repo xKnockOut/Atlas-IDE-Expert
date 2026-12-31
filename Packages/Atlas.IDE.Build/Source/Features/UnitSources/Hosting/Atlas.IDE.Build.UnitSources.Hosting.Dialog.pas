@@ -22,6 +22,7 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Atlas.IDE.Build.UnitSources.Contract,
+  Atlas.IDE.Build.UnitSources.Hosting.Rows,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 
@@ -69,8 +70,6 @@ type
     function SelectedRow(out ARow: TAtlasUnitRow): Boolean;
     /// <summary>Text der Spalte Rolle für die Zeile ARow.</summary>
     function RoleOf(const ARow: TAtlasUnitRow): string;
-    /// <summary>Auffälligkeiten der Unit AEntry als Text.</summary>
-    function IssuesOf(const AEntry: TAtlasUnitEntry): string;
     /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
     procedure DrawCell(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer; AState: TCustomDrawState;
@@ -89,6 +88,9 @@ type
       const AHooks: TAtlasUnitSourcesDialogHooks);
     /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
     procedure SetReport(const AReport: TAtlasUnitSourcesReport);
+    /// <summary>Zeigt den Fehler AText (misslungenes „Aktualisieren“) statt „wird gelesen“; die Zeilen bleiben
+    /// stehen.</summary>
+    procedure ShowError(const AText: string);
     /// <summary>Zeile AIndex wählen.</summary>
     procedure SelectRow(AIndex: Integer);
     /// <summary>Ordner der gewählten Zeile öffnen wie durch „Ordner öffnen“.</summary>
@@ -139,6 +141,27 @@ const
   cRoleColumn = 1;
   cNoteColumn = 5;
   cListSeparator = '; ';
+
+/// <summary>Auffälligkeiten der Unit AEntry als Text.</summary>
+function IssuesOf(const AEntry: TAtlasUnitEntry): string;
+var
+  mTexts: TArray<string>;
+begin
+  mTexts := nil;
+  if TAtlasUnitIssue.Multiple in AEntry.Issues then
+  begin
+    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueMultiple)];
+  end;
+  if TAtlasUnitIssue.CompiledWithoutSource in AEntry.Issues then
+  begin
+    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueCompiledWithoutSource)];
+  end;
+  if TAtlasUnitIssue.CompiledOlder in AEntry.Issues then
+  begin
+    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueCompiledOlder)];
+  end;
+  Result := string.Join(cListSeparator, mTexts);
+end;
 
 { TAtlasUnitSourcesDialog }
 
@@ -225,26 +248,6 @@ begin
     FList.Columns.EndUpdate;
   end;
   FList.FillColumn(cNoteColumn, cNoteMinWidth);
-end;
-
-function TAtlasUnitSourcesDialog.IssuesOf(const AEntry: TAtlasUnitEntry): string;
-var
-  mTexts: TArray<string>;
-begin
-  mTexts := nil;
-  if TAtlasUnitIssue.Multiple in AEntry.Issues then
-  begin
-    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueMultiple)];
-  end;
-  if TAtlasUnitIssue.CompiledWithoutSource in AEntry.Issues then
-  begin
-    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueCompiledWithoutSource)];
-  end;
-  if TAtlasUnitIssue.CompiledOlder in AEntry.Issues then
-  begin
-    mTexts := mTexts + [TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.IssueCompiledOlder)];
-  end;
-  Result := string.Join(cListSeparator, mTexts);
 end;
 
 function TAtlasUnitSourcesDialog.RoleOf(const ARow: TAtlasUnitRow): string;
@@ -369,6 +372,11 @@ begin
   FNote.ShowNote('', TAtlasSignalKind.Info);
   ShowSummary;
   UpdateButtons;
+end;
+
+procedure TAtlasUnitSourcesDialog.ShowError(const AText: string);
+begin
+  FNote.ShowNote(AText, TAtlasSignalKind.Error);
 end;
 
 procedure TAtlasUnitSourcesDialog.SelectRow(AIndex: Integer);

@@ -42,6 +42,8 @@ type
     procedure LoadRejectsMissingMethod;
     [Test]
     procedure ReplayScriptCallsServerWithReplay;
+    [Test]
+    procedure RedactRemovesUserInfoInArrays;
   end;
 
 implementation
@@ -171,7 +173,9 @@ begin
   Assert.IsTrue(mText.Contains('"n"'));
   Assert.IsTrue(mText.Contains('5'));
   Assert.IsTrue(TCrashCases.IsSecretKey('apiKey'));
+  Assert.IsTrue(TCrashCases.IsSecretKey('Authorization'));
   Assert.IsFalse(TCrashCases.IsSecretKey('uri'));
+  Assert.IsFalse(TCrashCases.IsSecretKey('method'));
 end;
 
 procedure TCrashCaseTests.UnreadableSettingsAreLeftOut;
@@ -246,6 +250,21 @@ begin
   Assert.IsTrue(TCrashCases.ReplayScript(mCase).Contains('"C:\Atlas\AtlasServer.exe" --replay anfrage.json'));
   mCase.ServerPath := '';
   Assert.IsTrue(TCrashCases.ReplayScript(mCase).Contains('"AtlasServer" --replay'));
+end;
+
+procedure TCrashCaseTests.RedactRemovesUserInfoInArrays;
+var
+  mText: string;
+begin
+  // Texte direkt in einem Array gehen denselben Weg wie Werte eines Paars (#4515).
+  mText := TCrashCases.Redact('{"urls":["a","https://name:geheim@host/x",7,["https://b:zwei@host/y"],{"n":1}]}');
+  Assert.IsFalse(mText.Contains('geheim'), mText);
+  Assert.IsFalse(mText.Contains('zwei'), mText);
+  Assert.IsTrue(mText.Contains('https://host/x'), mText);
+  Assert.IsTrue(Pos('"a"', mText) < Pos('https://host/x', mText), mText);
+  Assert.IsTrue(Pos('https://host/x', mText) < Pos('7', mText), mText);
+  Assert.IsTrue(Pos('7', mText) < Pos('https://host/y', mText), mText);
+  Assert.IsTrue(Pos('https://host/y', mText) < Pos('"n"', mText), mText);
 end;
 
 initialization

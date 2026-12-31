@@ -1,5 +1,5 @@
 ﻿/// <summary>Teil „Branches“ der Seite Versionsverwaltung: Vorgaben für SVN, Externals und Git (#1288, #1290, #1291,
-/// #1292, #1289).</summary>
+/// #1292, #1289) und Merge-Risiken prüfen (#3637).</summary>
 /// <remarks>
 /// Schalter, Texte und Auswahlen sind gebundene Felder der Seite (Werte wie im Schema); die Regeln für Externals
 /// (vcs.externals.rules) liest und schreibt der Teil selbst.</remarks>
@@ -84,9 +84,8 @@ const
   /// <summary>Breite der Auswahllisten für SVN und Externals bzw. für Git (längere Einträge).</summary>
   cSvnChoiceWidth = 260;
   cGitChoiceWidth = 320;
-  /// <summary>Regeln für Externals: Höhe der Überschrift, des Eingabefelds und des Fehlerhinweises darunter.</summary>
+  /// <summary>Regeln für Externals: Höhe der Überschrift und des Fehlerhinweises darunter.</summary>
   cRulesCaptionHeight = 20;
-  cRulesHeight = 84;
   cRulesErrorHeight = 20;
 
 { TAtlasSettingsVcsBranchPart }

@@ -22,6 +22,14 @@ type
     procedure TokensSkipComments;
     [Test]
     procedure CommentAtFindsBlockComment;
+    /// <summary>Mehrzeiliger String (Delphi 12): ein Bereich und ein Token, Klammern und // darin zählen nicht
+    /// (#4552).</summary>
+    [Test]
+    procedure MultiLineStringIsOneSpan;
+    /// <summary>Drei Hochkommas mitten in der Zeile sind ein gewöhnlicher String; fünf öffnen einen mehrzeiligen,
+    /// den drei nicht schließen.</summary>
+    [Test]
+    procedure MultiLineStringNeedsMatchingQuotes;
   end;
 
 implementation
@@ -83,6 +91,48 @@ begin
   Assert.AreEqual(8, mSpan.StartPos.Character);
   Assert.IsFalse(TAtlasCommentLexer.CommentAt(FLines, TLspTextPosition.Create(1, 7), mSpan), 'Direktive');
   Assert.IsFalse(TAtlasCommentLexer.CommentAt(FLines, TLspTextPosition.Create(0, 2), mSpan));
+end;
+
+procedure TAtlasCommentLexerTests.MultiLineStringIsOneSpan;
+var
+  mSpans: TArray<TAtlasCommentSpan>;
+  mTokens: TArray<TAtlasCodeToken>;
+begin
+  FLines := ['S := ''''''', '  it''s { // offen', '', '  ''''''; { zu }', 'end'];
+  mSpans := TAtlasCommentLexer.Spans(FLines);
+  Assert.AreEqual(2, Integer(Length(mSpans)));
+  Assert.AreEqual(Ord(TAtlasCommentSpanKind.StringLiteral), Ord(mSpans[0].Kind));
+  Assert.AreEqual(0, mSpans[0].StartPos.Line);
+  Assert.AreEqual(5, mSpans[0].StartPos.Character);
+  Assert.AreEqual(3, mSpans[0].EndPos.Line);
+  Assert.AreEqual(5, mSpans[0].EndPos.Character);
+  Assert.AreEqual(Ord(TAtlasCommentSpanKind.BraceComment), Ord(mSpans[1].Kind));
+  mTokens := TAtlasCommentLexer.Tokens(FLines);
+  Assert.AreEqual(6, Integer(Length(mTokens)), 's : = String ; end');
+  Assert.IsFalse(mTokens[3].IsWord);
+  Assert.AreEqual(0, mTokens[3].StartPos.Line);
+  Assert.AreEqual(3, mTokens[3].EndPos.Line);
+  Assert.AreEqual(5, mTokens[3].EndPos.Character);
+  Assert.AreEqual('end', mTokens[5].Text);
+end;
+
+procedure TAtlasCommentLexerTests.MultiLineStringNeedsMatchingQuotes;
+var
+  mSpans: TArray<TAtlasCommentSpan>;
+begin
+  FLines := ['S := ''''''a'''''' + X; { b }', 'Y'];
+  Assert.AreEqual(2, Integer(Length(TAtlasCommentLexer.Spans(FLines))));
+  FLines := ['S := ''''''''''', '''''''', '{', ''''''''''';'];
+  mSpans := TAtlasCommentLexer.Spans(FLines);
+  Assert.AreEqual(1, Integer(Length(mSpans)));
+  Assert.AreEqual(3, mSpans[0].EndPos.Line);
+  // Nicht geschlossen: bis zum Textende.
+  FLines := ['S := ''''''', '{ a'];
+  mSpans := TAtlasCommentLexer.Spans(FLines);
+  Assert.AreEqual(1, Integer(Length(mSpans)));
+  Assert.AreEqual(Ord(TAtlasCommentSpanKind.StringLiteral), Ord(mSpans[0].Kind));
+  Assert.AreEqual(1, mSpans[0].EndPos.Line);
+  Assert.AreEqual(3, mSpans[0].EndPos.Character);
 end;
 
 end.

@@ -206,6 +206,23 @@ begin
   end;
 end;
 
+/// <summary>Setzt AIndex vom Anfang eines Blockkommentars auf sein letztes Zeichen; ohne Ende hinter den Text.
+/// </summary>
+procedure SkipBlockComment(const ASql: string; var AIndex: Integer);
+var
+  mEnd: Integer;
+begin
+  mEnd := Pos('*/', ASql, AIndex + 2);
+  if mEnd = 0 then
+  begin
+    AIndex := Length(ASql) + 1;
+  end
+  else
+  begin
+    AIndex := mEnd + 1;
+  end;
+end;
+
 class function TSqlText.Params(const ASql: string): TArray<string>;
 var
   mIndex: Integer;
@@ -225,6 +242,10 @@ begin
       begin
         Inc(mIndex);
       end;
+    end
+    else if (ASql[mIndex] = '/') and (Copy(ASql, mIndex + 1, 1) = '*') then
+    begin
+      SkipBlockComment(ASql, mIndex);
     end
     else if IsDouble(ASql, mIndex, ':') then
     begin

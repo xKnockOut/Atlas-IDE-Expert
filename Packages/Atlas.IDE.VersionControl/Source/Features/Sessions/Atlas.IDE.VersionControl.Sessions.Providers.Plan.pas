@@ -14,6 +14,8 @@ type
     /// <inheritdoc/>
     function ModeOf(const AText: string): TAtlasBranchSessionMode;
     /// <inheritdoc/>
+    function TextOf(AMode: TAtlasBranchSessionMode): string;
+    /// <inheritdoc/>
     function Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>; const ASession: TAtlasBranchSession): TArray<string>;
   end;
 
@@ -27,6 +29,11 @@ uses
 function TAtlasBranchSessionPlanProvider.ModeOf(const AText: string): TAtlasBranchSessionMode;
 begin
   Result := TAtlasBranchSessionPlan.ModeOf(AText);
+end;
+
+function TAtlasBranchSessionPlanProvider.TextOf(AMode: TAtlasBranchSessionMode): string;
+begin
+  Result := TAtlasBranchSessionPlan.TextOf(AMode);
 end;
 
 function TAtlasBranchSessionPlanProvider.Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>;

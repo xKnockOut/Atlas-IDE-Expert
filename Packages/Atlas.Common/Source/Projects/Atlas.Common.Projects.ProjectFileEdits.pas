@@ -41,6 +41,7 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Projects.Internals.Xml,
   Atlas.Text.Lines;
 
 function IsWordToken(const AToken: TPascalToken): Boolean;
@@ -61,6 +62,21 @@ begin
       Exit(mIndex);
     end;
   end;
+end;
+
+/// <summary>Beginnt der Quelltext mit "package"? Nur dann leitet "contains" die Liste der Units ein.</summary>
+function IsPackage(const ATokens: TArray<TPascalToken>): Boolean;
+var
+  mToken: TPascalToken;
+begin
+  for mToken in ATokens do
+  begin
+    if IsWordToken(mToken) then
+    begin
+      Exit(SameText(mToken.Text, 'package'));
+    end;
+  end;
+  Result := False;
 end;
 
 /// <summary>Semikolon der Liste, deren Schlüsselwort an AList steht; -1, wenn die Liste AUnitName schon nennt
@@ -110,8 +126,11 @@ begin
   AEdit := Default(TTextEdit);
   mTokens := TPascalLexer.Tokenize(AText);
   // Packages führen ihre Units unter contains, Programme unter uses.
-  mList := WordIndex(mTokens, 'contains');
-  if mList < 0 then
+  if IsPackage(mTokens) then
+  begin
+    mList := WordIndex(mTokens, 'contains');
+  end
+  else
   begin
     mList := WordIndex(mTokens, 'uses');
   end;
@@ -137,14 +156,14 @@ class function TProjectFileEdits.ReferenceText(const AFileName, AForm, ADesignCl
 begin
   if AForm = '' then
   begin
-    Exit(Format('<DCCReference Include="%s"/>', [AFileName]));
+    Exit(Format('<DCCReference Include="%s"/>', [TXmlValues.Escape(AFileName)]));
   end;
-  Result := Format('<DCCReference Include="%s">', [AFileName]) + ALineBreak +
-    Format('%s    <Form>%s</Form>', [AIndent, AForm]);
+  Result := Format('<DCCReference Include="%s">', [TXmlValues.Escape(AFileName)]) + ALineBreak +
+    Format('%s    <Form>%s</Form>', [AIndent, TXmlValues.Escape(AForm)]);
   if ADesignClass <> '' then
   begin
     Result := Result + ALineBreak + Format('%s    <FormType>dfm</FormType>', [AIndent]) + ALineBreak +
-      Format('%s    <DesignClass>%s</DesignClass>', [AIndent, ADesignClass]);
+      Format('%s    <DesignClass>%s</DesignClass>', [AIndent, TXmlValues.Escape(ADesignClass)]);
   end;
   Result := Result + ALineBreak + AIndent + '</DCCReference>';
 end;

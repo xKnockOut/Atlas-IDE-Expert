@@ -1,6 +1,6 @@
 ﻿/// <summary>Versionsverwaltung der Symbolgeschichte: ISymbolHistoryVcs mit git bzw. svn.</summary>
 /// <remarks>
-/// Host-Rolle Core: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
+/// Host-Adapter: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
 /// auf derselben Grundlage wie die Hotspots (THotspotVcsTool: Wahl der Arbeitskopie, Programm, Zeitlimit).
 ///
 ///   Zeilen:   git log --format=… --max-count=N mit TSymbolCommits.PatchOptions und

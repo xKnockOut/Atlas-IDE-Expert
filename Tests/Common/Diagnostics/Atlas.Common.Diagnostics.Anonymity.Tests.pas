@@ -116,7 +116,7 @@ begin
     end;
 end;
 
-/// <summary>Ersatz im Status über den Anonymisierer, wie Shell.Composition.Status.</summary>
+/// <summary>Ersatz im Status über den Anonymisierer, wie Core.StatusReports.</summary>
 function MapOf(const AAnonymizer: ILogAnonymizer): TLogMarkMap;
 begin
   Result :=

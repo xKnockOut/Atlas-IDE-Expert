@@ -23,6 +23,8 @@ type
     procedure AssignedAndMissing;
     [Test]
     procedure QuotedEndFindsClosingChar;
+    [Test]
+    procedure ParamsIgnoreBlockComments;
   end;
 
 implementation
@@ -110,6 +112,11 @@ begin
   Assert.AreEqual(Integer(Pos(''' from', cSql)), TSqlText.QuotedEnd(cSql, Pos('''', cSql)));
   // Ohne schließendes Zeichen hinter dem Text.
   Assert.AreEqual(Integer(Length('a [b') + 1), TSqlText.QuotedEnd('a [b', 3));
+end;
+
+procedure TSqlTextTests.ParamsIgnoreBlockComments;
+begin
+  Assert.AreEqual('A|B', Joined(TSqlText.Params('select /* :X, ''offen */ :A /* :Y'#10':Z */ + :B / 2 /* :Ende')));
 end;
 
 initialization

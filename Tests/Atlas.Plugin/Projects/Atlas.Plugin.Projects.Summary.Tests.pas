@@ -86,6 +86,9 @@ type
     /// <summary>Feldleser und Abschnitte ohne Datei: fehlende Abschnitte bleiben unbekannt.</summary>
     [Test]
     procedure FieldHelpersAndSectionsWithoutObject;
+    /// <summary>Lesen und wieder schreiben verdoppelt keinen Abschnitt (#4586).</summary>
+    [Test]
+    procedure EverySectionIsWrittenOnce;
   end;
 
 implementation
@@ -999,6 +1002,30 @@ begin
   Assert.IsFalse(TAtlasSummarySections.TestsOf(nil).Known);
   Assert.IsFalse(TAtlasSummarySections.ReleaseOf(nil).Known);
   Assert.IsFalse(TAtlasSummarySections.CiOf(nil).Known);
+end;
+
+procedure TAtlasProjectSummaryTests.EverySectionIsWrittenOnce;
+var
+  mSummary: TAtlasProjectSummary;
+  mRoot: TJSONObject;
+  mNames: TStringList;
+  mIndex: Integer;
+begin
+  Assert.IsTrue(TAtlasProjectSummaries.Parse('{"format": 1, "project": "C:\\P.dproj", "gate": {"overrides": [' +
+    '{"at": "2026-10-01T00:00:00Z", "reason": "Termin", "kinds": [{"rule": "x", "count": 1}]}]}}', mSummary));
+  mNames := TStringList.Create;
+  mRoot := TJSONObject.ParseJSONValue(TAtlasProjectSummaries.ToJson(mSummary)) as TJSONObject;
+  try
+    for mIndex := 0 to mRoot.Count - 1 do
+    begin
+      Assert.AreEqual(-1, mNames.IndexOf(mRoot.Pairs[mIndex].JsonString.Value), mRoot.Pairs[mIndex].JsonString.Value);
+      mNames.Add(mRoot.Pairs[mIndex].JsonString.Value);
+    end;
+    Assert.IsTrue(mNames.IndexOf('gate') >= 0);
+  finally
+    mRoot.Free;
+    mNames.Free;
+  end;
 end;
 
 initialization

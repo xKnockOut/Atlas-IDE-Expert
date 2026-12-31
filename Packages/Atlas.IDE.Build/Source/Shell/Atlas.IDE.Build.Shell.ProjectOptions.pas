@@ -35,6 +35,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.ProjectOptions.Contract,
+  Atlas.IDE.Build.ProjectOptions.Providers.Editing,
   Atlas.IDE.Build.ProjectOptions.Providers.View,
   Atlas.IDE.Build.ProjectOptions.Hosting.Service;
 
@@ -144,6 +145,7 @@ begin
   mServices.Projects := GroupProjects;
   mServices.Message := HostMessage;
   mServices.Store := BuildStore;
+  mServices.Editing := TAtlasProjectOptionsEditing.Create;
   TAtlasIdeProjectOptions.Install(mServices);
   GStarted := True;
 end;

@@ -5297,7 +5297,7 @@
     "BookmarkNextOpenKey": {
       "description": "Tastenkürzel „Nächstes offenes Lesezeichen der Gruppe“ (springt reihum zur nächsten nicht abgehakten Stelle der zuletzt benutzten Gruppe; 0 = keins).",
       "type": "integer",
-      "default": 49230,
+      "default": 57410,
       "x-key": "keys.bookmarks.nextOpen",
       "x-area": "keys",
       "x-format": "shortcut",

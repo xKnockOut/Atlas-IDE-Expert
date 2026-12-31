@@ -14,6 +14,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Menus,
+  Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Overlay,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
@@ -50,6 +51,8 @@ type
     /// <summary>Eintrag ACaption mit ATag und Haken AChecked am Ende von AMenu; Klick an AOnClick.</summary>
     class function AddMenuItem(AMenu: TPopupMenu; const ACaption: string; ATag: Integer; AChecked: Boolean;
       AOnClick: TNotifyEvent): TMenuItem; static;
+    /// <summary>Farben des IDE-Themas für ein Fenster des Werkzeugs.</summary>
+    class function IdeColors: TAtlasColors; static;
     /// <summary>Fenster, dem die Fenster der Werkzeuge gehören (Hauptfenster der IDE).</summary>
     class function OwnerWindow: HWND; static;
     /// <summary>Zeile in der Meldungsansicht.</summary>
@@ -136,7 +139,7 @@ function TAtlasIdeDesignerTool.Outlines: TAtlasDesignerOutlines;
 begin
   if FOutlines = nil then
   begin
-    FOutlines := TAtlasDesignerOutlines.CreateOutlines(nil, OwnerWindow, TAtlasIdeStyle.Colors);
+    FOutlines := TAtlasDesignerOutlines.CreateOutlines(nil, OwnerWindow, IdeColors);
   end;
   Result := FOutlines;
 end;
@@ -167,7 +170,7 @@ class procedure TAtlasIdeDesignerTool.ThemeWindow(AWindow: TAtlasDesignerOverlay
 begin
   if AWindow <> nil then
   begin
-    AWindow.ApplyColors(TAtlasIdeStyle.Colors);
+    AWindow.ApplyColors(IdeColors);
   end;
 end;
 
@@ -180,6 +183,11 @@ begin
   Result.Checked := AChecked;
   Result.OnClick := AOnClick;
   AMenu.Items.Add(Result);
+end;
+
+class function TAtlasIdeDesignerTool.IdeColors: TAtlasColors;
+begin
+  Result := TAtlasIdeStyle.Colors;
 end;
 
 class function TAtlasIdeDesignerTool.OwnerWindow: HWND;

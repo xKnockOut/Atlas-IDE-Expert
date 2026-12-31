@@ -151,6 +151,20 @@ type
     LineBreak: string;
   end;
 
+  /// <summary>Textänderung an einer Stelle des Puffers (0-basiert, Ende ausschließlich).</summary>
+  TAtlasLineEdit = record
+    /// <summary>Erste ersetzte Zeile.</summary>
+    StartLine: Integer;
+    /// <summary>Erstes ersetztes Zeichen in StartLine.</summary>
+    StartCharacter: Integer;
+    /// <summary>Zeile hinter dem ersetzten Text.</summary>
+    EndLine: Integer;
+    /// <summary>Zeichen hinter dem ersetzten Text in EndLine.</summary>
+    EndCharacter: Integer;
+    /// <summary>Neuer Text; '' löscht.</summary>
+    NewText: string;
+  end;
+
   /// <summary>Beiseitegelegter Block der Änderungsmarken mit Umgebung (#898).</summary>
   TAtlasShelvedHunk = record
     /// <summary>Erste Zeile des Blocks im Puffer beim Beiseitelegen (bei einer Löschung die Zeile danach).</summary>

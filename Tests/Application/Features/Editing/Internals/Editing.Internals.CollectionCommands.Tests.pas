@@ -41,6 +41,9 @@ type
     procedure CompareFunctionByType;
     [Test]
     procedure OutsideClassAndRoutineFails;
+    /// <summary>Eine Variable, deren Name den gesuchten nur enthält, gibt den Elementtyp nicht vor (#4590).</summary>
+    [Test]
+    procedure SortTakesTheWholeName;
   end;
 
 implementation
@@ -291,6 +294,15 @@ const
   cText = 'unit U;'#10'interface'#10'/list FX: Integer'#10'implementation'#10'end.';
 begin
   Assert.AreEqual('/list gilt nur in einer Klasse oder im Rumpf einer Routine', TSlashTest.ProblemOf(cText));
+end;
+
+procedure TCollectionCommandsTests.SortTakesTheWholeName;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TKunde = class'#10'  public'#10'    Name: string;'#10'  end;'#10 +
+    '  TAnderer = class'#10'  end;'#10'implementation'#10'procedure P;'#10'var'#10'  AltKunden: TList<TAnderer>;'#10 +
+    '  Kunden: TList<TKunde>;'#10'begin'#10'  /sort Kunden Name'#10'  Writeln(1);'#10'end;'#10'end.';
+begin
+  Assert.Contains(TSlashTest.ExpandOrEmpty(cSource, 15), 'TComparer<TKunde>');
 end;
 
 initialization

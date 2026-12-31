@@ -72,8 +72,9 @@ uses
   Core.Workspace,
   Core.Workspace.Setup,
   Shell.Composition.Platform,
-  Shell.Composition.Status,
-  Shell.Composition.ServerCommands;
+  Core.StatusReports,
+  Shell.Composition.ServerCommands,
+  Core.Commands.Server;
 
 const
   /// <summary>Ausgewähltes Projekt der Herkunft cOrigin.</summary>
@@ -203,7 +204,7 @@ var
   mText: string;
 begin
   mText := CommandList;
-  Assert.IsTrue(Pos('"' + TShellServerCommands.cCompileCommand + '"', mText) > 0, TShellServerCommands.cCompileCommand);
+  Assert.IsTrue(Pos('"' + TCoreServerCommands.cCompileCommand + '"', mText) > 0, TCoreServerCommands.cCompileCommand);
   Assert.IsTrue(Pos('"' + TLspMetrics.cCommand + '"', mText) > 0, TLspMetrics.cCommand);
 end;
 
@@ -226,7 +227,7 @@ var
 begin
   FCore.Workspaces.Add(NewWorkspace('C:\P\Eins.dproj', ''));
   FCore.Workspaces.Add(NewWorkspace(cSelectedProject, '{"index": {"libraryNames": false}}'));
-  mAnswer := FArea.Commands.Execute(TShellStatusReports.cIndexCoverageCommand, nil);
+  mAnswer := FArea.Commands.Execute(TCoreStatusReports.cIndexCoverageCommand, nil);
   try
     mText := mAnswer.ToJSON([]);
   finally

@@ -27,6 +27,9 @@ type
     procedure IncludeWithoutConstantsIsNotFound;
     [Test]
     procedure IncludeFileIsFoundNextToTheProjectAndOverriddenByAtlasJson;
+    /// <summary>Dateien ohne UTF-8 (Windows-1252) werden gelesen (#4574).</summary>
+    [Test]
+    procedure AnsiFilesAreRead;
   end;
 
 implementation
@@ -34,7 +37,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Plugin.Build.SourceInfoProject;
+  Atlas.Plugin.Build.SourceInfoProject,
+  Atlas.Text.Encoding;
 
 procedure TAtlasSourceInfoProjectTests.ReadsAllKeys;
 var
@@ -132,6 +136,23 @@ begin
     Assert.AreEqual('def5678', TAtlasSourceInfoProjects.ReadInclude(mProject, 'Other.inc').Commit, 'persönlich');
     TFile.WriteAllText(mFolder + 'atlas.json', '{"build": {"sourceInfo": {"file": "App.BuildInfo.inc"}}}');
     Assert.AreEqual('abc1234', TAtlasSourceInfoProjects.ReadInclude(mProject, 'Other.inc').Commit, 'atlas.json');
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasSourceInfoProjectTests.AnsiFilesAreRead;
+var
+  mFolder: string;
+  mJson: string;
+begin
+  mFolder := IncludeTrailingPathDelimiter(TPath.Combine(TPath.GetTempPath, 'atlas-srcinfo-' + TGUID.NewGuid.ToString));
+  ForceDirectories(mFolder);
+  try
+    TFile.WriteAllText(mFolder + 'Prüf.inc', cInclude);
+    mJson := '{"build": {"sourceInfo": {"file": "Prüf.inc"}}}';
+    TFile.WriteAllBytes(mFolder + 'atlas.json', TTextEncodingProbe.EncodeCp1252(mJson));
+    Assert.AreEqual('abc1234', TAtlasSourceInfoProjects.ReadInclude(mFolder + 'App.dproj', '').Commit);
   finally
     TDirectory.Delete(mFolder, True);
   end;

@@ -615,6 +615,13 @@ begin
   end;
 end;
 
+/// <summary>Endet die Vorfahrenkette mit der Klasse ASymbol? TObject steht ohne Quellen der RTL nicht im Index und
+/// hat keine Properties.</summary>
+function EndsChain(const ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := (Length(ASymbol.Ancestors) = 0) or SameText(TTextNames.LastPart(ASymbol.Ancestors[0]), 'TObject');
+end;
+
 type
   /// <summary>Sammelt die published-Mitglieder einer Klasse und ihrer Vorfahren.</summary>
   TMemberCollect = class
@@ -625,15 +632,18 @@ type
     FPositions: TDictionary<string, Integer>;
     FNames: TList<string>;
     FInfos: TDictionary<string, TPropertyInfo>;
+    FComplete: Boolean;
     function ReadClass(const AClassName, AText: string; const ARange: TTextRange): Boolean;
     function ReadClassFrom(const AClassName, AText: string): Boolean;
     procedure AddClassMembers(const AClassName: string);
     procedure AddImplicit(var AMember: TPublishedMember);
-    procedure Complete;
+    procedure FillIn;
   public
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TMemberReadText);
     destructor Destroy; override;
     function Run(const AClassName: string): TArray<TPublishedMember>;
+    /// <summary>Reichte die Vorfahrenkette beim letzten Lauf bis zum Ende?</summary>
+    property Complete: Boolean read FComplete;
   end;
 
 { TMemberCollect }
@@ -730,7 +740,7 @@ begin
   end;
 end;
 
-procedure TMemberCollect.Complete;
+procedure TMemberCollect.FillIn;
 var
   mEvents: TDictionary<string, Boolean>;
   mIndex: Integer;
@@ -769,6 +779,7 @@ var
   mClassName, mText: string;
   mDepth: Integer;
 begin
+  FComplete := False;
   mClassName := AClassName;
   mDepth := 0;
   while (mClassName <> '') and (mDepth < TPublishedMembers.cMaxDepth) and
@@ -781,24 +792,27 @@ begin
       Break;
     end;
     AddClassMembers(mClassName);
+    FComplete := EndsChain(mLocation.Symbol);
     if Length(mLocation.Symbol.Ancestors) = 0 then
     begin
       Break;
     end;
     mClassName := mLocation.Symbol.Ancestors[0];
   end;
-  Complete;
+  FillIn;
   Result := FMembers.ToArray;
 end;
 
-function CollectUncached(const AIndex: ISymbolIndex; const AClassName: string;
-  const AReadText: TMemberReadText): TArray<TPublishedMember>;
+/// <summary>Mitglieder ohne Zwischenspeicher; AComplete ist False, wenn ein Vorfahr fehlte.</summary>
+function CollectUncached(const AIndex: ISymbolIndex; const AClassName: string; const AReadText: TMemberReadText;
+  out AComplete: Boolean): TArray<TPublishedMember>;
 var
   mCollect: TMemberCollect;
 begin
   mCollect := TMemberCollect.Create(AIndex, AReadText);
   try
     Result := mCollect.Run(AClassName);
+    AComplete := mCollect.Complete;
   finally
     mCollect.Free;
   end;
@@ -865,8 +879,10 @@ begin
   end;
 end;
 
+/// <summary>Standard-Property ohne Zwischenspeicher; AComplete ist False, wenn ohne Fund ein Vorfahr fehlte.
+/// </summary>
 function DefaultPropertyUncached(const AIndex: ISymbolIndex; const AClassName: string;
-  const AReadText: TMemberReadText): string;
+  const AReadText: TMemberReadText; out AComplete: Boolean): string;
 var
   mLocation: TSymbolLocation;
   mClassName, mText, mName: string;
@@ -876,6 +892,7 @@ var
   mDeclarations: TDictionary<string, string>;
 begin
   Result := '';
+  AComplete := False;
   mNames := TList<string>.Create;
   mInfos := TDictionary<string, TPropertyInfo>.Create;
   mDeclarations := TDictionary<string, string>.Create;
@@ -898,9 +915,11 @@ begin
       begin
         if mInfos[LowerCase(mName)].Specifiers.ArrayDefault then
         begin
+          AComplete := True;
           Exit(DefaultPropertyText(mDeclarations[LowerCase(mName)]));
         end;
       end;
+      AComplete := EndsChain(mLocation.Symbol);
       if Length(mLocation.Symbol.Ancestors) = 0 then
       begin
         Break;
@@ -1325,10 +1344,11 @@ var
   mKey: string;
   mEntry: TPublishedCacheEntry;
   mLog: TReadLog;
+  mComplete: Boolean;
 begin
   if not CacheActive(AIndex) then
   begin
-    Exit(CollectUncached(AIndex, AClassName, AReadText));
+    Exit(CollectUncached(AIndex, AClassName, AReadText, mComplete));
   end;
   mKey := CacheKey(AIndex, 'members', AClassName);
   if CachedEntry(mKey, AReadText, mEntry) then
@@ -1337,8 +1357,12 @@ begin
   end;
   mLog := TReadLog.Create;
   try
-    Result := CollectUncached(AIndex, AClassName, Recording(AReadText, mLog));
-    StoreEntry(mKey, mLog, Result, '');
+    Result := CollectUncached(AIndex, AClassName, Recording(AReadText, mLog), mComplete);
+    // Ein fehlender Vorfahr hinterlässt keine Datei, an der sich später erkennen ließe, dass es ihn jetzt gibt.
+    if mComplete then
+    begin
+      StoreEntry(mKey, mLog, Result, '');
+    end;
   finally
     mLog.Free;
   end;
@@ -1350,10 +1374,11 @@ var
   mKey: string;
   mEntry: TPublishedCacheEntry;
   mLog: TReadLog;
+  mComplete: Boolean;
 begin
   if not CacheActive(AIndex) then
   begin
-    Exit(DefaultPropertyUncached(AIndex, AClassName, AReadText));
+    Exit(DefaultPropertyUncached(AIndex, AClassName, AReadText, mComplete));
   end;
   mKey := CacheKey(AIndex, 'default', AClassName);
   if CachedEntry(mKey, AReadText, mEntry) then
@@ -1362,8 +1387,11 @@ begin
   end;
   mLog := TReadLog.Create;
   try
-    Result := DefaultPropertyUncached(AIndex, AClassName, Recording(AReadText, mLog));
-    StoreEntry(mKey, mLog, nil, Result);
+    Result := DefaultPropertyUncached(AIndex, AClassName, Recording(AReadText, mLog), mComplete);
+    if mComplete then
+    begin
+      StoreEntry(mKey, mLog, nil, Result);
+    end;
   finally
     mLog.Free;
   end;

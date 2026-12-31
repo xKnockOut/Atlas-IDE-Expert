@@ -4,8 +4,8 @@
 /// die Befehle von Base (Atlas.IDE.Base.Commands.Hosting.IdeKeys) einzubinden. Vor dem Belegen prüft Base, ob die
 /// IDE oder eine andere Erweiterung die Taste schon nutzt; ohne Vorrang bleibt die fremde Belegung aktiv und Base
 /// meldet den Konflikt einmal in der Meldungsansicht.
-/// Base stellt IAtlasKeyBindings ab dem Start der Befehle in der Registry bereit; die Shell eines Moduls bzw. von
-/// Base holt es und reicht es ihren Features.
+/// Base stellt IAtlasKeyBindings ab der Unit-Initialisierung in der Registry bereit; die Shell eines Moduls bzw.
+/// von Base holt es und reicht es ihren Features.
 /// Nur Interfaces, kein Code. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Base.Foundation.KeyBindings;
 
@@ -36,6 +36,9 @@ type
     function Decide(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
     /// <summary>Geladene Erweiterungen mit eigener Vervollständigung (Seite „Tastenkonflikte“).</summary>
     function ForeignCompletions: TArray<string>;
+    /// <summary>Taste zu jedem Befehl der Befehlspalette, wie Atlas sie gerade hält (Menütext, '' ohne); die Auskunft
+    /// gilt für einen Durchgang und wird nicht aufgehoben.</summary>
+    function CommandShortCuts: TFunc<string, string>;
   end;
 
 implementation

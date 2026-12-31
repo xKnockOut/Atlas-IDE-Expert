@@ -1,7 +1,7 @@
 ﻿/// <summary>Analysen am Quelltext: Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss, Inlay-Hinweise, Code-Linsen
 /// und Metriken.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Analysen am Quelltext. Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss (#690),
+/// Host-Rolle Shell: Analysen am Quelltext. Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss (#690),
 /// Zugriffsketten (#865), Implementierungen, Inlay-Hinweise, Code-Linsen, Code-Metriken (#66), TODO-Übersicht
 /// (#68) und semantische Hervorhebung. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und
 /// die Einstellungen der Arbeitsbereiche als Dienste herein.</remarks>

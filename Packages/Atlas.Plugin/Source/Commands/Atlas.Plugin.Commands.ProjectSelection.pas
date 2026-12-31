@@ -45,6 +45,14 @@ type
     /// <summary>AFileName an AUnits anhängen, wenn der Schlüssel noch nicht in AKeys steht.</summary>
     class procedure AddUnique(var AUnits: TArray<string>; AKeys: TDictionary<string, Boolean>;
       const AFileName: string); static;
+    /// <summary>Vergleichsschlüssel von AFolder mit Trennzeichen am Ende: So beginnen die Schlüssel der Dateien
+    /// darunter.</summary>
+    class function FolderPrefix(const AFolder: string): string; static;
+    /// <summary>Liegt eine Unit des Projekts unter AFolder?</summary>
+    class function AnyUnitBelow(const AFolder: string; const AProjectFiles: TArray<string>): Boolean; static;
+    /// <summary>Art des Knotens AIdent wie KindOf, mit den Dateien des Projekts auch für Ordner mit Punkt im Namen.
+    /// </summary>
+    class function KindIn(const AIdent: string; const AProjectFiles: TArray<string>): TAtlasProjectNodeKind; static;
     /// <summary>Alle Units aus AProjectFiles unter dem Ordner AFolder an AUnits anhängen, ohne Doppelte.</summary>
     class procedure AddFolder(var AUnits: TArray<string>; AKeys: TDictionary<string, Boolean>;
       const AFolder: string; const AProjectFiles: TArray<string>); static;
@@ -140,16 +148,48 @@ begin
   AUnits[High(AUnits)] := AFileName;
 end;
 
+class function TAtlasProjectSelection.FolderPrefix(const AFolder: string): string;
+begin
+  Result := KeyOf(AFolder);
+  if not Result.EndsWith('\') then
+  begin
+    Result := Result + '\';
+  end;
+end;
+
+class function TAtlasProjectSelection.AnyUnitBelow(const AFolder: string;
+  const AProjectFiles: TArray<string>): Boolean;
+var
+  mPrefix, mFile: string;
+begin
+  mPrefix := FolderPrefix(AFolder);
+  for mFile in AProjectFiles do
+  begin
+    if IsUnit(mFile) and KeyOf(mFile).StartsWith(mPrefix) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasProjectSelection.KindIn(const AIdent: string;
+  const AProjectFiles: TArray<string>): TAtlasProjectNodeKind;
+begin
+  Result := KindOf(AIdent);
+  // Ein Ordner mit Punkt im Namen („Atlas.Core“) sieht aus wie eine Datei; die Units darunter zeigen es.
+  if (Result = TAtlasProjectNodeKind.OtherFile) and AnyUnitBelow(AIdent, AProjectFiles) then
+  begin
+    Result := TAtlasProjectNodeKind.Folder;
+  end;
+end;
+
 class procedure TAtlasProjectSelection.AddFolder(var AUnits: TArray<string>; AKeys: TDictionary<string, Boolean>;
   const AFolder: string; const AProjectFiles: TArray<string>);
 var
   mPrefix, mFile: string;
 begin
-  mPrefix := KeyOf(AFolder);
-  if not mPrefix.EndsWith('\') then
-  begin
-    mPrefix := mPrefix + '\';
-  end;
+  mPrefix := FolderPrefix(AFolder);
   for mFile in AProjectFiles do
   begin
     if IsUnit(mFile) and KeyOf(mFile).StartsWith(mPrefix) then
@@ -196,7 +236,7 @@ begin
     begin
       Continue;
     end;
-    mKind := KindOf(mIdent);
+    mKind := KindIn(mIdent, AProjectFiles);
     Include(ASelection.Kinds, mKind);
     case mKind of
       TAtlasProjectNodeKind.SourceFile:

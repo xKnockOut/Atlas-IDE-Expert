@@ -89,6 +89,7 @@ uses
   System.JSON,
   System.IOUtils,
   Atlas.Text.Anonymize,
+  Atlas.Text.Encoding,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -274,6 +275,7 @@ end;
 class function TAtlasBugReport.Tail(const AFileName: string; ACount: Integer): TArray<string>;
 var
   mStream: TFileStream;
+  mBytes: TBytes;
   mLines: TStringList;
   mIndex, mFirst: Integer;
 begin
@@ -282,15 +284,22 @@ begin
   begin
     Exit;
   end;
+  mBytes := nil;
   mLines := TStringList.Create;
   try
     // Das Protokoll kann gerade beschrieben werden: lesend ohne Sperre öffnen.
     mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
     try
-      mLines.LoadFromStream(mStream, TEncoding.UTF8);
+      SetLength(mBytes, mStream.Size);
+      if Length(mBytes) > 0 then
+      begin
+        SetLength(mBytes, mStream.Read(mBytes[0], Length(mBytes)));
+      end;
     finally
       mStream.Free;
     end;
+    // Fremde Meldungen können ANSI-Zeichen enthalten: Zeilen einzeln lesen, statt am ersten zu scheitern.
+    mLines.Text := TTextEncodingProbe.DecodeMixedLines(mBytes);
     mFirst := mLines.Count - ACount;
     if mFirst < 0 then
     begin

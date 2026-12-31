@@ -1,11 +1,11 @@
 ﻿/// <summary>Einträge der Module (#1455) im Hauptmenü „Atlas“ und unter Ansicht › Atlas.</summary>
 /// <remarks>
-/// Ausgelagert aus Atlas.IDE.Base.Shell.MainMenu. Jedes Modul nennt sie über IAtlasMenuSource (Befehl oder eigener
+/// Zeigt die Menüeinträge der Module im Atlas-Menü. Jedes Modul nennt sie über IAtlasMenuSource (Befehl oder eigener
 /// Eintrag, Untermenü nach Section, Trennlinien aus „-“); Update baut sie hinter der unsichtbaren Marke bei jedem
-/// Öffnen des Menüs neu auf, UpdateView beim Öffnen von Ansicht › Atlas. So kommen und gehen sie mit ihrem Modul
-/// (Regel 2); beim Klick wird der Befehl neu gesucht (Regel 3). Ein Untermenü ohne sichtbaren Eintrag fehlt. Den Namen
-/// des Untermenüs liefert das Modul in Section aus seinen Texten (Base kennt keine Modulnamen); Untermenüs stehen in
-/// der Reihenfolge ihres ersten Eintrags. Texte der Befehle stehen ohne „Atlas: “ vorn; When blendet Einträge aus, die
+/// Öffnen des Menüs neu auf, UpdateView beim Öffnen von Ansicht › Atlas. So kommen und gehen sie mit ihrem Modul (Regel
+/// 2); beim Klick wird der Befehl neu gesucht (Regel 3). Ein Untermenü ohne sichtbaren Eintrag fehlt. Den Namen des
+/// Untermenüs liefert das Modul in Section aus seinen Texten (Base kennt keine Modulnamen); Untermenüs stehen in der
+/// Reihenfolge ihres ersten Eintrags. Texte der Befehle stehen ohne „Atlas: “ vorn; When blendet Einträge aus, die
 /// nicht zur Lage passen (etwa Debuggen ohne Projekt, commands.atlasMenu.contextual). Unter Ansicht › Atlas stehen die
 /// andockbaren Fenster der Module; Einträge mit Section landen auch dort in einem Untermenü (etwa Debuggen, Designer),
 /// ein Untermenü ohne sichtbaren Eintrag fehlt.</remarks>
@@ -60,8 +60,6 @@ type
     procedure Update;
     /// <summary>Einträge der Module unter Ansicht › Atlas neu aufbauen.</summary>
     procedure UpdateView;
-    /// <summary>Hat ein laufendes Modul einen sichtbaren Eintrag unter Ansicht › Atlas?</summary>
-    class function HasViewItems: Boolean; static;
     /// <summary>Untermenü Ansicht › Atlas.</summary>
     property ViewAtlas: TMenuItem read FViewAtlas write FViewAtlas;
   end;
@@ -360,22 +358,6 @@ begin
   begin
     TidySection(mGroup);
   end;
-end;
-
-class function TAtlasMenuModuleItems.HasViewItems: Boolean;
-var
-  mEntry: TAtlasMenuEntry;
-  mCommand: TAtlasModuleCommand;
-begin
-  for mEntry in EntriesOf(TAtlasMenuPlace.ViewMenu) do
-  begin
-    if TAtlasCommandsServices.FindCommand(mEntry.CommandId, mCommand) and
-      TAtlasCommandsServices.IsVisible(mCommand) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
 end;
 
 end.

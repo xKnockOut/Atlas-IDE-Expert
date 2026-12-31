@@ -43,6 +43,20 @@ type
     procedure MultiNameFieldStaysTogether;
     [Test]
     procedure DirectiveUnbalancedInSectionBlocks;
+    /// <summary>„private // intern“ beginnt einen Abschnitt; sein Feld bleibt private (#4526).</summary>
+    [Test]
+    procedure CommentBehindVisibilityStartsSection;
+    /// <summary>„private var“ beginnt einen Abschnitt, der seinen Platz behält; public darüber wird sortiert (#4526).
+    /// </summary>
+    [Test]
+    procedure KeywordBehindVisibilityStartsSection;
+    /// <summary>Ein Mitglied in der Zeile des Sichtbarkeitsworts verhindert das Ordnen (#4526).</summary>
+    [Test]
+    procedure MemberBehindVisibilityBlocks;
+    /// <summary>Ein Kommentar, der in der Zeile des Sichtbarkeitsworts beginnt und weiter unten endet, verhindert das
+    /// Ordnen (#4526).</summary>
+    [Test]
+    procedure CommentOverLinesBehindVisibilityBlocks;
   end;
 
 implementation
@@ -330,6 +344,55 @@ begin
   Assert.AreEqual('', Sorted(Wrap(
     '  public'#10 +
     '{$IFDEF DEBUG}'#10 +
+    '    procedure Run;'#10 +
+    '    constructor Create;'#10)));
+end;
+
+procedure TMemberOrderTests.CommentBehindVisibilityStartsSection;
+begin
+  Assert.AreEqual(Wrap(
+    '  private // intern'#10 +
+    '    FName: string;'#10 +
+    '  public { API }'#10 +
+    '    constructor Create;'#10 +
+    '    procedure Run;'#10), Sorted(Wrap(
+    '  public { API }'#10 +
+    '    procedure Run;'#10 +
+    '    constructor Create;'#10 +
+    '  private // intern'#10 +
+    '    FName: string;'#10)));
+end;
+
+procedure TMemberOrderTests.KeywordBehindVisibilityStartsSection;
+begin
+  Assert.AreEqual(Wrap(
+    '  public'#10 +
+    '    constructor Create;'#10 +
+    '    procedure Run;'#10 +
+    '  private var'#10 +
+    '    FName: string;'#10), Sorted(Wrap(
+    '  public'#10 +
+    '    procedure Run;'#10 +
+    '    constructor Create;'#10 +
+    '  private var'#10 +
+    '    FName: string;'#10)));
+end;
+
+procedure TMemberOrderTests.MemberBehindVisibilityBlocks;
+begin
+  Assert.AreEqual('', Sorted(Wrap(
+    '  public'#10 +
+    '    procedure Run;'#10 +
+    '    constructor Create;'#10 +
+    '  private FName: string;'#10 +
+    '    FCount: Integer;'#10)));
+end;
+
+procedure TMemberOrderTests.CommentOverLinesBehindVisibilityBlocks;
+begin
+  Assert.AreEqual('', Sorted(Wrap(
+    '  public { API'#10 +
+    '    für alle }'#10 +
     '    procedure Run;'#10 +
     '    constructor Create;'#10)));
 end;

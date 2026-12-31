@@ -8,6 +8,7 @@ interface
 uses
   System.SysUtils,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -43,13 +44,17 @@ type
     property OnTeamFile: TFunc<TAtlasTeamSettings> read FOnTeamFile write SetOnTeamFile;
     /// <summary>„Projektdatei öffnen“: anlegen, falls es sie nicht gibt, und im Editor öffnen (#486).</summary>
     property OnOpenTeamFile: TProc read FOnOpenTeamFile write FOnOpenTeamFile;
-    /// <summary>Zum Testen: Projektdatei (#486).</summary>
+    /// <summary>Schalter der Projektdatei (#486, für Tests).</summary>
+    [TestSeam]
     property TeamFileCheck: TCheckBox read FTeamFile;
-    /// <summary>Stand der Projektdatei.</summary>
+    /// <summary>Stand der Projektdatei (für Tests).</summary>
+    [TestSeam]
     property TeamFileInfo: TLabel read FTeamFileInfo;
-    /// <summary>Knopf zum Öffnen der Projektdatei.</summary>
+    /// <summary>Knopf zum Öffnen der Projektdatei (für Tests).</summary>
+    [TestSeam]
     property TeamFileOpenButton: TButton read FTeamFileOpen;
-    /// <summary>Hinweis auf die Vorlagen der Projektdatei.</summary>
+    /// <summary>Hinweis auf die Vorlagen der Projektdatei (für Tests).</summary>
+    [TestSeam]
     property TeamSnippetsLabel: TLabel read FTeamSnippets;
   end;
 

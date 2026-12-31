@@ -8,14 +8,14 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Compiler.Results,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.LeakSetup;
 
 type
   [TestFixture]
   TShellRuntimeReportTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FServices: TShellLeakSetupServices;
     FResults: TCompilerResults;
   public
@@ -67,14 +67,14 @@ end;
 
 procedure TShellRuntimeReportTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
   FServices := Default(TShellLeakSetupServices);
   FServices.Logger := mRegistry.Logger;
   FServices.Workspaces := FRegistry;

@@ -122,7 +122,7 @@ var
 begin
   mSlash := TShellSlash.Create(NewServices);
   try
-    Assert.IsFalse(mSlash.RuleIdsAt('file:///tmp/A.pas', 'unit A;', 0, mIds));
+    Assert.IsFalse(mSlash.Host.RuleIdsAt('file:///tmp/A.pas', 'unit A;', 0, mIds));
     Assert.AreEqual(0, Integer(Length(mIds)));
   finally
     mSlash.Free;

@@ -4,7 +4,7 @@
 /// Tabelle des Dialogs „Projektoptionen“ (#525, #3875), aus dem Dialog ausgelagert: füllt die Liste (eine Zeile je
 /// Option, eine Spalte je Konfiguration und Plattform), zeichnet Abweichungen und ungespeicherte Zellen, zeigt Wert
 /// und Herkunft über einer Zelle und bietet mit Sitzung Bearbeiten (F2, Doppelklick) und das Kontextmenü mit den
-/// Aktionen des Kerns (TAtlasProjectOptionActions). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
+/// Aktionen des Kerns (IAtlasProjectOptionsEditing). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
 /// der Dialog seine Knöpfe nachzieht.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Hosting.Grid;
 
@@ -18,8 +18,6 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 
@@ -28,23 +26,30 @@ type
   TAtlasProjectOptionsGridChanged = procedure of object;
 
   TAtlasProjectOptionsGrid = class
+  private type
+    /// <summary>Zelle: Zeile der Anzeige, Spalte der Tabelle.</summary>
+    TCell = record
+      Row: Integer;
+      Column: Integer;
+    end;
   private
     /// <summary>Letzte Antwort des Servers; FView ist sie mit den Werten der Sitzung überlagert.</summary>
     FServerView: TAtlasProjectOptionsView;
     FView: TAtlasProjectOptionsView;
-    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen. Gehört nicht der Tabelle.</summary>
-    FSession: TAtlasProjectOptionsSession;
+    /// <summary>Bearbeiten der Zellen; nur mit Sitzung benutzt.</summary>
+    FEditing: IAtlasProjectOptionsEditing;
+    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen.</summary>
+    FSession: IAtlasProjectOptionsSession;
     FShown: TAtlasProjectOptionRows;
     FOnChanged: TAtlasProjectOptionsGridChanged;
     FList: TAtlasListView;
     FNote: TAtlasNoteLabel;
     FMenu: TPopupMenu;
-    FHoverRow: Integer;
-    FHoverColumn: Integer;
-    /// <summary>Zuletzt angeklickte Zelle (Zeile der Anzeige, Spalte der Tabelle) für F2, Doppelklick und Menü.
+    /// <summary>Zelle unter der Maus.</summary>
+    FHover: TCell;
+    /// <summary>Zuletzt angeklickte Zelle für F2, Doppelklick und Menü; nach einem Klick neben die Zeilen ohne Zeile.
     /// </summary>
-    FCellRow: Integer;
-    FCellColumn: Integer;
+    FCell: TCell;
     FOnlyDifferences: Boolean;
     FQuery: string;
     /// <summary>Zeigt, wie viele Optionen gezeigt sind, insgesamt da sind und abweichen.</summary>
@@ -58,7 +63,10 @@ type
     /// <summary>Zeichnet abweichende und ungespeicherte Zellen hervorgehoben.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
-    /// <summary>Merkt die Zelle unter der Maus als aktuelle Zelle.</summary>
+    /// <summary>Tastatur: Die markierte Zeile wird die aktuelle, die Spalte bleibt die zuletzt angeklickte.</summary>
+    procedure TakeSelectedRow;
+    /// <summary>Merkt die Zelle unter der Maus als aktuelle Zelle. Liegt dort keine, gibt es keine aktuelle Zeile; die
+    /// Spalte bleibt für die Tastatur.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
     /// <summary>Doppelklick bearbeitet die aktuelle Zelle.</summary>
     procedure ListDblClick(Sender: TObject);
@@ -71,9 +79,9 @@ type
     /// <summary>Führt die gewählte Aktion des Kontextmenüs aus.</summary>
     procedure MenuClick(Sender: TObject);
   public
-    /// <summary>ASession nil: nur lesen. AOnChanged darf nil sein.</summary>
-    constructor Create(const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession;
-      AOnChanged: TAtlasProjectOptionsGridChanged);
+    /// <summary>ASession nil: nur lesen, AEditing darf dann auch nil sein. AOnChanged darf nil sein.</summary>
+    constructor Create(const AView: TAtlasProjectOptionsView; const AEditing: IAtlasProjectOptionsEditing;
+      const ASession: IAtlasProjectOptionsSession; AOnChanged: TAtlasProjectOptionsGridChanged);
     /// <summary>Hängt die Ereignisse von Liste und Menü ab; die Steuerelemente gehören dem Dialog.</summary>
     destructor Destroy; override;
     /// <summary>Liste und Hinweiszeile des Dialogs anbinden; das Kontextmenü gehört AOwner.</summary>
@@ -115,7 +123,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor,
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts;
 
@@ -135,9 +142,10 @@ const
     TAtlasProjectOptionsTextId.GroupOther);
 
 /// <summary>Werteart einer Zeile mit dem Wert der Zelle; Pfadlisten gelten als Liste.</summary>
-function CellKind(const ARow: TAtlasProjectOptionRow; ACell: Integer): TAtlasOptionValueKind;
+function CellKind(const AEditing: IAtlasProjectOptionsEditing; const ARow: TAtlasProjectOptionRow;
+  ACell: Integer): TAtlasOptionValueKind;
 begin
-  Result := TAtlasProjectOptionValues.KindOf(ARow.Name, ARow.IsList, ARow.Cells[ACell].Value);
+  Result := AEditing.KindOf(ARow.Name, ARow.IsList, ARow.Cells[ACell].Value);
   // Pfadlisten (Suchpfade) bekommen die Listeneingabe: ein Eintrag je Zeile.
   if (Result = TAtlasOptionValueKind.Path) and ARow.IsList then
   begin
@@ -186,9 +194,11 @@ end;
 { TAtlasProjectOptionsGrid }
 
 constructor TAtlasProjectOptionsGrid.Create(const AView: TAtlasProjectOptionsView;
-  ASession: TAtlasProjectOptionsSession; AOnChanged: TAtlasProjectOptionsGridChanged);
+  const AEditing: IAtlasProjectOptionsEditing; const ASession: IAtlasProjectOptionsSession;
+  AOnChanged: TAtlasProjectOptionsGridChanged);
 begin
   inherited Create;
+  FEditing := AEditing;
   FSession := ASession;
   FOnChanged := AOnChanged;
   FServerView := AView;
@@ -197,10 +207,10 @@ begin
   begin
     FView := FSession.Overlay(AView);
   end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
-  FCellRow := cNoSelection;
-  FCellColumn := cFixedColumns;
+  FHover.Row := cNoSelection;
+  FHover.Column := cNoSelection;
+  FCell.Row := cNoSelection;
+  FCell.Column := cFixedColumns;
 end;
 
 destructor TAtlasProjectOptionsGrid.Destroy;
@@ -291,8 +301,8 @@ begin
     FList.Items.EndUpdate;
     FList.Resort;
   end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
+  FHover.Row := cNoSelection;
+  FHover.Column := cNoSelection;
   ShowSummary;
 end;
 
@@ -371,7 +381,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasProjectOptionActions.Available(FView, ViewRow(ARow), mCell, FSession);
+  Result := FEditing.Available(FView, ViewRow(ARow), mCell, FSession);
 end;
 
 procedure TAtlasProjectOptionsGrid.RunAction(ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction;
@@ -391,7 +401,7 @@ begin
     Exit;
   end;
   mColumn := FView.Columns[mCell];
-  if not FSession.HasSite(TAtlasProjectOptionsSession.SiteOf(mColumn)) then
+  if not FSession.HasSite(mColumn.Site) then
   begin
     FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.MissingSite,
       [mColumn.Caption, TAtlasProjectOptionsView.ProjectName(mColumn.Project)]), TAtlasSignalKind.Error);
@@ -400,9 +410,9 @@ begin
   mValue := AValue;
   if AAction = TAtlasProjectOptionAction.Edit then
   begin
-    mValue := TAtlasProjectOptionValues.Normalize(CellKind(FView.Rows[mRow], mCell), AValue, FView.Rows[mRow].Name);
+    mValue := FEditing.Normalize(CellKind(FEditing, FView.Rows[mRow], mCell), AValue, FView.Rows[mRow].Name);
   end;
-  if not TAtlasProjectOptionActions.Apply(FSession, FView, mRow, mCell, AAction, mValue) then
+  if not FEditing.Apply(FSession, FView, mRow, mCell, AAction, mValue) then
   begin
     Refresh;
     FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.WriteFailed, [FView.Rows[mRow].Name]),
@@ -419,7 +429,7 @@ var
   mChoices: TArray<string>;
   mName, mResult: string;
 begin
-  if not TAtlasProjectOptionActions.Offers(MenuActions(ARow, AColumn), TAtlasProjectOptionAction.Edit)
+  if (FSession = nil) or not FEditing.Offers(MenuActions(ARow, AColumn), TAtlasProjectOptionAction.Edit)
     or not ValidCell(ARow, AColumn, mCell) then
   begin
     Exit;
@@ -430,13 +440,14 @@ begin
     Exit;
   end;
   mName := FView.Rows[mRow].Name;
-  mKind := CellKind(FView.Rows[mRow], mCell);
-  mChoices := TAtlasProjectOptionValues.Choices(mName);
+  mKind := CellKind(FEditing, FView.Rows[mRow], mCell);
+  mChoices := FEditing.Choices(mName);
   if mKind = TAtlasOptionValueKind.YesNo then
   begin
     mChoices := TArray<string>.Create('true', 'false');
   end;
-  if TAtlasProjectOptionCellEditor.Edit(mKind, mName, FView.Rows[mRow].Cells[mCell].Value, mChoices, mResult) then
+  if TAtlasProjectOptionCellEditor.Edit(FEditing, mKind, mName, FView.Rows[mRow].Cells[mCell].Value, mChoices,
+    mResult) then
   begin
     RunAction(ARow, AColumn, TAtlasProjectOptionAction.Edit, mResult);
   end;
@@ -448,7 +459,7 @@ var
   mItem: TMenuItem;
 begin
   FMenu.Items.Clear;
-  for mAction in MenuActions(FCellRow, FCellColumn) do
+  for mAction in MenuActions(FCell.Row, FCell.Column) do
   begin
     mItem := TMenuItem.Create(FMenu);
     mItem.Caption := ActionText(mAction);
@@ -465,11 +476,11 @@ begin
   mAction := TAtlasProjectOptionAction((Sender as TMenuItem).Tag);
   if mAction = TAtlasProjectOptionAction.Edit then
   begin
-    EditCell(FCellRow, FCellColumn);
+    EditCell(FCell.Row, FCell.Column);
   end
   else
   begin
-    RunAction(FCellRow, FCellColumn, mAction, '');
+    RunAction(FCell.Row, FCell.Column, mAction, '');
   end;
 end;
 
@@ -480,27 +491,40 @@ var
 begin
   if CellAt(FList, AX, AY, mRow, mColumn) then
   begin
-    FCellRow := mRow;
-    FCellColumn := mColumn;
+    FCell.Row := mRow;
+    FCell.Column := mColumn;
+  end
+  else
+  begin
+    FCell.Row := cNoSelection;
+  end;
+end;
+
+procedure TAtlasProjectOptionsGrid.TakeSelectedRow;
+begin
+  if FList.Selected <> nil then
+  begin
+    FCell.Row := FList.SelectedRow;
   end;
 end;
 
 procedure TAtlasProjectOptionsGrid.ListContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
-var
-  mRow, mColumn: Integer;
 begin
-  // Mit der Maus gilt die Zelle unter dem Zeiger; über die Tastatur (MousePos -1, -1) die zuletzt gewählte.
-  if (MousePos.X >= 0) and CellAt(FList, MousePos.X, MousePos.Y, mRow, mColumn) then
+  // Mit der Maus gilt die Zelle unter dem Zeiger; über die Tastatur (MousePos -1, -1) die markierte Zeile.
+  if MousePos.X >= 0 then
   begin
-    FCellRow := mRow;
-    FCellColumn := mColumn;
+    ListMouseDown(Sender, mbRight, [], MousePos.X, MousePos.Y);
+  end
+  else
+  begin
+    TakeSelectedRow;
   end;
-  Handled := Length(MenuActions(FCellRow, FCellColumn)) = 0;
+  Handled := Length(MenuActions(FCell.Row, FCell.Column)) = 0;
 end;
 
 procedure TAtlasProjectOptionsGrid.ListDblClick(Sender: TObject);
 begin
-  EditCell(FCellRow, FCellColumn);
+  EditCell(FCell.Row, FCell.Column);
 end;
 
 procedure TAtlasProjectOptionsGrid.ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -508,12 +532,8 @@ begin
   if (Key = VK_F2) and (Shift = []) then
   begin
     Key := 0;
-    // Mit der Tastatur gilt die markierte Zeile und die zuletzt angeklickte Spalte.
-    if FList.Selected <> nil then
-    begin
-      FCellRow := FList.SelectedRow;
-    end;
-    EditCell(FCellRow, FCellColumn);
+    TakeSelectedRow;
+    EditCell(FCell.Row, FCell.Column);
   end;
 end;
 
@@ -569,12 +589,12 @@ begin
     mRow := cNoSelection;
     mColumn := cNoSelection;
   end;
-  if (mRow = FHoverRow) and (mColumn = FHoverColumn) then
+  if (mRow = FHover.Row) and (mColumn = FHover.Column) then
   begin
     Exit;
   end;
-  FHoverRow := mRow;
-  FHoverColumn := mColumn;
+  FHover.Row := mRow;
+  FHover.Column := mColumn;
   mHint := CellHint(mRow, mColumn);
   FList.Hint := mHint;
   FList.ShowHint := mHint <> '';

@@ -99,6 +99,9 @@ type
     procedure ConvertsToUtf8BomCrlf;
     [Test]
     procedure ConvertsToAnsiLf;
+    /// <summary>ANSI heißt die Codepage aus atlas.json, nicht die des Systems (#4551).</summary>
+    [Test]
+    procedure ConvertsWithConfiguredCodePage;
     [Test]
     procedure SatisfiesTreatsAsciiAsAnsiAndUtf8;
     [Test]
@@ -860,13 +863,13 @@ begin
   mSource := TEncoding.UTF8.GetBytes('unit Grüße;'#10'end.'#10);
   mTarget := TAtlasFileFormat.Create(TAtlasFileEncoding.Utf8Bom, TAtlasLineBreak.CRLF);
   Assert.IsFalse(TAtlasFileFormats.Satisfies(mSource, mTarget));
-  mConverted := TAtlasFileFormats.Convert(mSource, mTarget);
+  mConverted := TAtlasFileFormats.Convert(mSource, mTarget, 0);
   Assert.AreEqual('UTF-8 mit BOM, CRLF', TAtlasFileFormats.Detect(mConverted).Text);
-  Assert.AreEqual('unit Grüße;'#13#10'end.'#13#10, TAtlasFileFormats.Decode(mConverted, TAtlasFileEncoding.Utf8Bom));
+  Assert.AreEqual('unit Grüße;'#13#10'end.'#13#10, TAtlasFileFormats.Decode(mConverted, TAtlasFileEncoding.Utf8Bom, 0));
   Assert.IsTrue(TAtlasFileFormats.Satisfies(mConverted, mTarget));
   // Und zurück, gemischte Zeilenenden werden vereinheitlicht.
   mConverted := TAtlasFileFormats.Convert(TEncoding.UTF8.GetBytes('a'#13#10'b'#10'c'#13),
-    TAtlasFileFormat.Create(TAtlasFileEncoding.Utf8, TAtlasLineBreak.LF));
+    TAtlasFileFormat.Create(TAtlasFileEncoding.Utf8, TAtlasLineBreak.LF), 0);
   Assert.AreEqual('a'#10'b'#10'c'#10, TEncoding.UTF8.GetString(mConverted));
 end;
 
@@ -875,9 +878,24 @@ var
   mConverted: TBytes;
 begin
   mConverted := TAtlasFileFormats.Convert(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('x := 1;'#13#10),
-    TAtlasFileFormat.Create(TAtlasFileEncoding.Ansi, TAtlasLineBreak.LF));
+    TAtlasFileFormat.Create(TAtlasFileEncoding.Ansi, TAtlasLineBreak.LF), 0);
   Assert.AreEqual('x := 1;'#10, TEncoding.ANSI.GetString(mConverted));
-  Assert.AreEqual(0, TAtlasFileFormats.AnsiLosses('x := 1;'));
+  Assert.AreEqual(0, TAtlasFileFormats.AnsiLosses('x := 1;', 0));
+end;
+
+procedure TAtlasFileFormatTests.ConvertsWithConfiguredCodePage;
+var
+  mUtf8, mAnsi: TBytes;
+begin
+  // „č“ ist in Codepage 1250 $E8, in 1252 wäre das „è“.
+  mUtf8 := TAtlasFileFormats.Convert(TBytes.Create($E8, 10),
+    TAtlasFileFormat.Create(TAtlasFileEncoding.Utf8, TAtlasLineBreak.LF), 1250);
+  Assert.AreEqual(#$010D#10, TEncoding.UTF8.GetString(mUtf8));
+  mAnsi := TAtlasFileFormats.Convert(mUtf8, TAtlasFileFormat.Create(TAtlasFileEncoding.Ansi, TAtlasLineBreak.LF), 1250);
+  Assert.AreEqual(2, Integer(Length(mAnsi)));
+  Assert.AreEqual($E8, Integer(mAnsi[0]));
+  Assert.AreEqual(0, TAtlasFileFormats.AnsiLosses(#$010D, 1250));
+  Assert.AreEqual(1, TAtlasFileFormats.AnsiLosses(#$010D, 1252));
 end;
 
 procedure TAtlasFileFormatTests.SatisfiesTreatsAsciiAsAnsiAndUtf8;

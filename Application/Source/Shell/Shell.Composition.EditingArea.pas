@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract,
   Rules.Contract.CheckContext,
   Core.Workspace,
   Shell.Composition.Core,
@@ -16,7 +17,7 @@ uses
   Shell.Composition.Slash;
 
 type
-  /// <summary>Der Kern; nil, bis WireWorkspaces ihn anlegt.</summary>
+  /// <summary>Der Kern; nil, bis TShellCoreWiring.Workspaces ihn anlegt.</summary>
   TShellEditingCoreFunc = reference to function: TShellCore;
 
   /// <summary>Was die Teilwurzel Bearbeiten von der Komposition braucht. Editing und Slash bringen nur, was der
@@ -38,8 +39,10 @@ type
     procedure CompleteEditing(var AServices: TShellEditingServices);
     /// <summary>Ergänzt AServices um Arbeitsbereich, Einstellungen und Regelkontext.</summary>
     procedure CompleteSlash(var AServices: TShellSlashServices);
-    /// <summary>Arbeitsbereich zur Datei AUri.</summary>
+    /// <summary>Arbeitsbereich zur Datei AUri; gültig nur in der Nachrichtenschleife.</summary>
     function WorkspaceOf(const AUri: string): TCoreWorkspace;
+    /// <summary>Kopie des Projekts zur Datei AUri, aus jedem Thread.</summary>
+    function ProjectOf(const AUri: string; out AProject: TProjectInfo): Boolean;
     /// <summary>Einstellungen für die Datei AUri.</summary>
     function SettingsFor(const AUri: string): TServerSettings;
     /// <summary>Einstellungen des Arbeitsbereichs zur Datei AUri; False ohne.</summary>
@@ -125,6 +128,7 @@ end;
 procedure TShellEditingArea.CompleteSlash(var AServices: TShellSlashServices);
 begin
   AServices.WorkspaceOf := WorkspaceOf;
+  AServices.ProjectOf := ProjectOf;
   AServices.SettingsFor := SettingsFor;
   AServices.WorkspaceSettingsOf := WorkspaceSettingsOf;
   AServices.RuleContextFor := RuleContextFor;
@@ -141,6 +145,11 @@ begin
   finally
     System.TMonitor.Exit(mCore.Workspaces.Lock);
   end;
+end;
+
+function TShellEditingArea.ProjectOf(const AUri: string; out AProject: TProjectInfo): Boolean;
+begin
+  Result := FCore().Workspaces.PickProject(TDocumentUris.ToPath(AUri), AProject);
 end;
 
 function TShellEditingArea.SettingsFor(const AUri: string): TServerSettings;

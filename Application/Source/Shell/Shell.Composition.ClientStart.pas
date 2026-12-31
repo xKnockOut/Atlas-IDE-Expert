@@ -9,7 +9,8 @@ interface
 
 uses
   System.JSON,
-  Shell.Composition.Parts;
+  Shell.Composition.Parts,
+  Framework.WorkspaceFolders;
 
 type
   /// <summary>Was nach initialized mit den Teilen der Komposition geschieht.</summary>

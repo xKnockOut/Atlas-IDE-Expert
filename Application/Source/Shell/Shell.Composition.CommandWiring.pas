@@ -8,7 +8,7 @@ unit Shell.Composition.CommandWiring;
 interface
 
 uses
-  Shell.Composition.Status.Contract,
+  Core.StatusReports.Services,
   Shell.Composition.ServerCommands,
   Shell.Composition.Parts;
 
@@ -17,7 +17,7 @@ type
   TShellCommandWiring = class abstract
   private
     /// <summary>Teil von Commands: Status-Dienste, die nur die Komposition kennt.</summary>
-    class procedure Status(AParts: TShellParts; var AServices: TShellStatusServices); static;
+    class procedure Status(AParts: TShellParts; var AServices: TCoreStatusServices); static;
     /// <summary>Teil von Commands: Server-Befehle, die nur die Komposition kennt.</summary>
     class procedure Server(AParts: TShellParts; var AServices: TShellServerCommandServices); static;
   public
@@ -28,7 +28,7 @@ type
 implementation
 
 uses
-  Atlas.Common.JsonRpc.Providers.TracingTransport,
+  System.SysUtils,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Compiler.Contract,
@@ -41,7 +41,7 @@ uses
 
 { TShellCommandWiring }
 
-class procedure TShellCommandWiring.Status(AParts: TShellParts; var AServices: TShellStatusServices);
+class procedure TShellCommandWiring.Status(AParts: TShellParts; var AServices: TCoreStatusServices);
 begin
   AServices.Index := AParts.Index;
   AServices.Documents := AParts.Documents;
@@ -53,14 +53,23 @@ begin
     end;
   // Protokoll, Mitschnitt und Anonymisierung setzt CreateForStdio erst nach dem Anlegen.
   AServices.RecentLog :=
-    function: IRecentLogLines
+    function: TArray<string>
     begin
-      Result := AParts.Channel.RecentLog;
+      Result := nil;
+      if AParts.Channel.RecentLog <> nil then
+      begin
+        Result := AParts.Channel.RecentLog.Lines;
+      end;
     end;
-  AServices.Tracing :=
-    function: TJsonRpcTracingTransport
+  AServices.TraceLines :=
+    function(AMinutes: Integer; out ALines: TArray<string>): Boolean
     begin
-      Result := AParts.Channel.Tracing;
+      ALines := nil;
+      Result := AParts.Channel.Tracing <> nil;
+      if Result then
+      begin
+        ALines := AParts.Channel.Tracing.RecentLines(AMinutes, Now);
+      end;
     end;
   AServices.Anonymizer :=
     function: ILogAnonymizer
@@ -73,45 +82,49 @@ begin
       AParts.Compile.StatusOf(AStatus);
     end;
   AServices.CheckStatus :=
-    procedure(var AStatus: TServerStatus; out AQueue: TWorkspaceCheckQueue)
+    procedure(var AStatus: TServerStatus)
+    var
+      mQueue: TWorkspaceCheckQueue;
     begin
-      AQueue := Default(TWorkspaceCheckQueue);
       if (AParts.DiagnosticsArea <> nil) and (AParts.DiagnosticsArea.Pull <> nil) then
       begin
         AStatus.CheckRun := AParts.DiagnosticsArea.Pull.Check.Profile(TCheckRunProfile.cTop);
-        AQueue := AParts.DiagnosticsArea.Pull.Check.Queue;
+        mQueue := AParts.DiagnosticsArea.Pull.Check.Queue;
+        AStatus.Queue.CheckWaiting := mQueue.Waiting;
+        AStatus.Queue.CheckRunning := mQueue.Running;
+        AStatus.Queue.OldestWaitMs := mQueue.OldestWaitMs;
       end;
     end;
 end;
 
 class procedure TShellCommandWiring.Server(AParts: TShellParts; var AServices: TShellServerCommandServices);
 begin
-  AServices.Compile :=
+  AServices.Core.Compile :=
     function(const AFileName: string; out AChoice: TCompilerBackendChoice): Boolean
     begin
       Result := AParts.Compile.Start(AFileName, True, AChoice);
     end;
-  AServices.ActiveProject :=
+  AServices.Core.ActiveProject :=
     function: string
     begin
       Result := AParts.IdeArea.Ide.Project.ActiveProject;
     end;
-  AServices.SetProject :=
+  AServices.Core.SetProject :=
     procedure(const AScope, AProject: string)
     begin
       AParts.IdeArea.Selection.SetProject(AScope, AProject);
     end;
-  AServices.RetryCrashCase :=
+  AServices.Core.RetryCrashCase :=
     function(const AUri: string): Integer
     begin
       Result := AParts.Protocol.CrashCases.Retry(AUri);
     end;
-  AServices.Recheck :=
+  AServices.Core.Recheck :=
     procedure
     begin
       AParts.DiagnosticsArea.Recheck;
     end;
-  AServices.ForgetLibraryNames :=
+  AServices.Core.ForgetLibraryNames :=
     procedure
     begin
       AParts.CodeArea.ForgetLibraryNames;

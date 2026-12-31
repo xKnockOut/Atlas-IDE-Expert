@@ -17,6 +17,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -51,15 +52,20 @@ type
       const AHoldersOf: TFunc<Word, string>): Boolean; static;
     /// <summary>Gewählte Taste; 0 ohne Taste.</summary>
     property Key: Word read FKey;
-    /// <summary>Feld, das den nächsten Tastendruck aufnimmt.</summary>
+    /// <summary>Feld, das den nächsten Tastendruck aufnimmt (für Tests).</summary>
+    [TestSeam]
     property KeyEdit: TEdit read FEdit;
-    /// <summary>Hinweis, ob die Taste frei ist oder wer sie hat.</summary>
+    /// <summary>Hinweis, ob die Taste frei ist oder wer sie hat (für Tests).</summary>
+    [TestSeam]
     property Note: TAtlasNoteLabel read FNote;
-    /// <summary>Fester Satz zum Befehl; nil ohne.</summary>
+    /// <summary>Fester Satz zum Befehl; nil ohne (für Tests).</summary>
+    [TestSeam]
     property HintNote: TAtlasNoteLabel read FHint;
-    /// <summary>Knopf „OK“.</summary>
+    /// <summary>Knopf „OK“ (für Tests).</summary>
+    [TestSeam]
     property OkButton: TButton read FOk;
-    /// <summary>Knopf „Entfernen“.</summary>
+    /// <summary>Knopf „Entfernen“ (für Tests).</summary>
+    [TestSeam]
     property RemoveButton: TButton read FRemove;
   end;
 

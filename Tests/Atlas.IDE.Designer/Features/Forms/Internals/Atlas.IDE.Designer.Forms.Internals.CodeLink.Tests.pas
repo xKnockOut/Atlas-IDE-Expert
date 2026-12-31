@@ -30,6 +30,8 @@ type
     procedure NothingFound;
     [Test]
     procedure LinksForHosting;
+    [Test]
+    procedure MethodBehindLocalRoutine;
   end;
 
 implementation
@@ -178,6 +180,39 @@ begin
   mTargets := mLink.Targets(Items, TArray<string>.Create('btnOk'), '');
   Assert.AreEqual(1, Integer(Length(mTargets)));
   Assert.AreEqual('', mTargets[0].Event);
+end;
+
+procedure TAtlasDesignerLinkTests.MethodBehindLocalRoutine;
+var
+  mLines: TArray<string>;
+begin
+  mLines := TArray<string>.Create(
+    'procedure TfrmAuftrag.btnOkClick(Sender: TObject);',
+    '',
+    '  procedure Pruefen;',
+    '  begin',
+    '    Beep;',
+    '  end;',
+    '',
+    'begin',
+    '  Pruefen;',
+    'end;',
+    '',
+    'procedure Hilfe;',
+    '  function Innen: Integer;',
+    '  begin',
+    '  end;',
+    'begin',
+    'end;',
+    '',
+    'type',
+    '  THelfer = class',
+    '    procedure Los;',
+    '  end;');
+  Assert.AreEqual('btnOkClick', DesignerLinkLogic.MethodAt(mLines, 8), 'Rumpf hinter der lokalen Routine');
+  Assert.AreEqual('btnOkClick', DesignerLinkLogic.MethodAt(mLines, 4), 'in der lokalen Routine');
+  Assert.AreEqual('', DesignerLinkLogic.MethodAt(mLines, 13), 'lokale Routine einer freien Routine');
+  Assert.AreEqual('', DesignerLinkLogic.MethodAt(mLines, 20), 'Methode in einer Klassendeklaration');
 end;
 
 initialization

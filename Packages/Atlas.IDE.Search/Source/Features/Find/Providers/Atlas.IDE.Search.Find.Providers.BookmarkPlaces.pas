@@ -53,7 +53,8 @@ end;
 function TAtlasSearchBookmarkPlaces.SearchText(const AQuery: TAtlasSearchQuery): string;
 begin
   Result := AQuery.Text;
-  if AQuery.Options.Regex then
+  // Ausdruck und Wert stehen in der Zeile anders da als im Suchfeld.
+  if AQuery.Options.Regex or AQuery.Options.Value then
   begin
     Result := '';
   end;

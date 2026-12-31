@@ -419,8 +419,10 @@ end;
 
 procedure TAtlasIdeStructure.CloseWindow;
 begin
-  FPulse.Enabled := False;
   SetOpen(False);
+  // Jeder Takt der Leiste kommt hierher, solange die Struktur aus ist: Ein ausstehendes Einblenden der Symbole braucht
+  // den Zeitgeber noch.
+  FPulse.Enabled := (FHide <> nil) and FHide.Pending;
   if IsShown then
   begin
     FDock.Hide;

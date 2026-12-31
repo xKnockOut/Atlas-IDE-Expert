@@ -72,6 +72,12 @@ type
       const AName, ACaption: string): TWinControl;
     /// <summary>Merkt Container AContainer und Seite AInner als Vorlage für das Rückgängigmachen.</summary>
     procedure KeepTemplate(AContainer, AInner: TWinControl);
+    /// <summary>Markierter Container, der sich auflösen lässt; sonst Hinweis und nil.</summary>
+    function UnwrapTarget(const AEditor: IOTAFormEditor; ARoot: TComponent): TWinControl;
+    /// <summary>Kinder aus AInner in den Parent von AContainer hängen und AContainer löschen. False mit Hinweis, wenn
+    /// der Designer nicht löscht; die Kinder sind dann wieder in AInner.</summary>
+    function Dissolve(const ASurface: IAtlasDesignSurface; ARoot: TComponent;
+      AContainer, AInner: TWinControl): Boolean;
     /// <summary>Stellt nach dem Auflösen TabOrder und Reihenfolge der Kinder unter AParent her.</summary>
     procedure FinishUnwrap(ARoot: TComponent; AParent: TWinControl);
     /// <summary>Nimmt das Einpacken zurück.</summary>
@@ -760,27 +766,62 @@ begin
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapDone, [Length(mControls), mContainer.Name]));
 end;
 
+function TAtlasIdeWrap.UnwrapTarget(const AEditor: IOTAFormEditor; ARoot: TComponent): TWinControl;
+begin
+  Result := SelectedContainer(AEditor, ARoot);
+  if Result = nil then
+  begin
+    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapNoContainer));
+  end
+  else if csAncestor in Result.ComponentState then
+  begin
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapLocked, [Result.Name]));
+    Result := nil;
+  end;
+end;
+
+function TAtlasIdeWrap.Dissolve(const ASurface: IAtlasDesignSurface; ARoot: TComponent;
+  AContainer, AInner: TWinControl): Boolean;
+var
+  mIndex: Integer;
+  mBounds: TArray<TRect>;
+  mOffset: TPoint;
+begin
+  mOffset := ClientOffset(AContainer, AInner);
+  mBounds := nil;
+  for mIndex := 0 to High(FState.Children) do
+  begin
+    mBounds := mBounds + [TAtlasToolLogic.ContainerWrap.OutOfContainer(FState.ChildBounds[mIndex],
+      FState.ContainerBounds, mOffset)];
+  end;
+  MoveTo(ARoot, AContainer.Parent, FState.Children, mBounds);
+  Result := ASurface.DeleteComponent(FState.Container);
+  if not Result then
+  begin
+    MoveTo(ARoot, AInner, FState.Children, FState.ChildBounds);
+    SetTabs(ARoot, FState.Children, FState.ChildTabs);
+    Restack(AInner, ARoot, FState.Children);
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapLocked, [FState.Container]));
+    ClearState;
+  end;
+end;
+
 procedure TAtlasIdeWrap.Unwrap;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mContainer, mInner, mParent: TWinControl;
   mHandlers: TArray<string>;
-  mIndex: Integer;
-  mBounds: TArray<TRect>;
-  mOffset: TPoint;
   mKept: TAtlasDesignerKept;
-  mSurface: IAtlasDesignSurface;
 begin
   if not TAtlasDesignerSettings.Current.DesignerWrapInContainer or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;
   end;
-  mContainer := SelectedContainer(mEditor, mRoot);
+  mContainer := UnwrapTarget(mEditor, mRoot);
   if mContainer = nil then
   begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapNoContainer));
     Exit;
   end;
   mInner := InnerOf(mContainer);
@@ -800,16 +841,11 @@ begin
   FState.ContainerBounds := mContainer.BoundsRect;
   FState.ContainerTab := mContainer.TabOrder;
   KeepTemplate(mContainer, mInner);
-  mOffset := ClientOffset(mContainer, mInner);
-  mBounds := nil;
-  for mIndex := 0 to High(FState.Children) do
+  if not Dissolve(TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor), mRoot, mContainer,
+    mInner) then
   begin
-    mBounds := mBounds + [TAtlasToolLogic.ContainerWrap.OutOfContainer(FState.ChildBounds[mIndex],
-      FState.ContainerBounds, mOffset)];
+    Exit;
   end;
-  MoveTo(mRoot, mParent, FState.Children, mBounds);
-  mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
-  mSurface.DeleteComponent(FState.Container);
   FinishUnwrap(mRoot, mParent);
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapUnwrapped, [FState.Container,

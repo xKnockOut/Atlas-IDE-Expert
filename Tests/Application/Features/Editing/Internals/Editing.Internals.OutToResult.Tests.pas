@@ -29,6 +29,14 @@ type
     procedure SingleStatementOfIfIsRefused;
     [Test]
     procedure BareInheritedAssignsResult;
+    /// <summary>Steht das Ziel der Zuweisung auch in den Argumenten, läuft der Aufruf über eine Hilfsvariable
+    /// (#4528).</summary>
+    [Test]
+    procedure TargetInArgumentsGoesThroughTemporary;
+    /// <summary>Result eines anderen Typs als der Funktion läuft über eine Hilfsvariable, gleicher Typ direkt (#4591).
+    /// </summary>
+    [Test]
+    procedure ResultOfOtherTypeGoesThroughTemporary;
   end;
 
 implementation
@@ -57,7 +65,7 @@ end;
 
 /// <summary>Neuer Text nach Kopf (Zeile AHeaderLine, Rumpf) und den Aufrufen an ACalls (Zeile, Zeichen).</summary>
 function Rewrite(const AText: string; AHeaderLine: Integer; const ACalls: array of TTextPosition;
-  AInlineVar: Boolean): string;
+  AInlineVar: Boolean; const ATargets: TFunc<Integer, TOutToResultTargetKind> = nil): string;
 var
   mTree: TSyntaxTree;
   mOffer: TOutToResultOffer;
@@ -70,6 +78,7 @@ begin
     Assert.IsTrue(TOutToResult.Offer(AText, mTree, TTextPosition.Create(AHeaderLine, 1), mOffer));
     mOptions := Default(TOutToResultOptions);
     mOptions.InlineVar := AInlineVar;
+    mOptions.Targets := ATargets;
     mFile := TOutToResultFile.Create(cFile, AText, mTree, mOffer, mOptions);
     try
       mFile.AddHeader(mOffer.NamePosition, True);
@@ -107,6 +116,21 @@ const
     '  if I = 2 then'#10 +                                // 16
     '    Zahl(5);'#10 +                                   // 17
     '  Writeln(Zahl(I));'#10 +                            // 18
+    'end;'#10 +
+    'end.'#10;
+
+  cDoppelt =
+    'unit Einheit;'#10 +                                  // 0
+    'interface'#10 +                                      // 1
+    'implementation'#10 +                                 // 2
+    'function Klein(const A: string): string;'#10 +       // 3
+    'begin'#10 +                                          // 4
+    '  Result := A;'#10 +                                 // 5
+    'end;'#10 +                                           // 6
+    'function Nutze(const S: string): string;'#10 +       // 7
+    'begin'#10 +                                          // 8
+    '  Result := Klein(Result + ''x'');'#10 +              // 9
+    '  Result := Klein(S);'#10 +                          // 10
     'end;'#10 +
     'end.'#10;
 
@@ -214,6 +238,35 @@ begin
   mText := Rewrite(cText, 7, [], False);
   Assert.Contains(mText, 'function TB.Lies(AId: Integer): string;'#10'begin'#10 +
     '  Result := inherited Lies(AId);'#10'  Result := Result + ''.'';'#10, mText);
+end;
+
+procedure TOutToResultTests.TargetInArgumentsGoesThroughTemporary;
+var
+  mText: string;
+begin
+  mText := Rewrite(cDoppelt, 3, [TTextPosition.Create(9, 12)], True);
+  Assert.Contains(mText, '  var mKlein: string;'#10'  Klein(Result + ''x'', mKlein);'#10'  Result := mKlein;'#10, mText);
+  // Ohne das Ziel in den Argumenten bleibt es beim direkten Aufruf.
+  mText := Rewrite(cDoppelt, 3, [TTextPosition.Create(10, 12)], True);
+  Assert.Contains(mText, '  Klein(S, Result);'#10, mText);
+end;
+
+procedure TOutToResultTests.ResultOfOtherTypeGoesThroughTemporary;
+var
+  mText: string;
+begin
+  mText := Rewrite(cDoppelt, 3, [TTextPosition.Create(10, 12)], True,
+    function(AOffset: Integer): TOutToResultTargetKind
+    begin
+      Result := TOutToResultTargetKind.Other;
+    end);
+  Assert.Contains(mText, '  var mKlein: string;'#10'  Klein(S, mKlein);'#10'  Result := mKlein;'#10, mText);
+  mText := Rewrite(cDoppelt, 3, [TTextPosition.Create(10, 12)], True,
+    function(AOffset: Integer): TOutToResultTargetKind
+    begin
+      Result := TOutToResultTargetKind.SameTypeVariable;
+    end);
+  Assert.Contains(mText, '  Klein(S, Result);'#10, mText);
 end;
 
 initialization

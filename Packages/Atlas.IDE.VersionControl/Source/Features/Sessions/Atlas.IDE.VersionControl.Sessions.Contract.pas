@@ -1,7 +1,7 @@
 ﻿/// <summary>Contract der Arbeitssitzung je Branch: Stand der offenen Dateien, Ablage und was der Benutzer davon
 /// erfährt (#513).</summary>
 /// <remarks>
-/// Die Typen gehen zwischen Ablauf (Sessions.Flow), Ablage (Providers.Store), Editor und Hinweis (Hosting) hin und
+/// Die Typen gehen zwischen Ablauf (Providers.Flow), Ablage (Providers.Store), Editor und Hinweis (Hosting) hin und
 /// her. Zeilen und Spalten zählen ab 1 wie in der Open Tools API.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Contract;
 

@@ -139,12 +139,12 @@ procedure TAtlasConditionalSymbolsViewTests.RowsShowOnlyFindingsUnlessAll;
 var
   mRows: TArray<Integer>;
 begin
-  mRows := TAtlasConditionalRows.Build(Sample, False);
+  mRows := Sample.Shown(False);
   Assert.AreEqual(3, Integer(Length(mRows)), 'APP, DEBGU und NIE_GEFRAGT haben einen Befund');
   Assert.AreEqual(0, mRows[0]);
   Assert.AreEqual(1, mRows[1]);
   Assert.AreEqual(3, mRows[2]);
-  Assert.AreEqual(4, Integer(Length(TAtlasConditionalRows.Build(Sample, True))));
+  Assert.AreEqual(4, Integer(Length(Sample.Shown(True))));
 end;
 
 procedure TAtlasConditionalSymbolsViewTests.JumpTargetPrefersTheFirstQuery;
@@ -153,9 +153,9 @@ var
   mPlace: TAtlasConditionalPlace;
 begin
   mReport := Sample;
-  Assert.IsTrue(TAtlasConditionalRows.JumpTarget(mReport.Symbols[1], mPlace));
+  Assert.IsTrue(mReport.Symbols[1].JumpTarget(mPlace));
   Assert.AreEqual(9, mPlace.Line);
-  Assert.IsTrue(TAtlasConditionalRows.JumpTarget(mReport.Symbols[3], mPlace), 'ohne Abfrage zur Definition');
+  Assert.IsTrue(mReport.Symbols[3].JumpTarget(mPlace), 'ohne Abfrage zur Definition');
   Assert.AreEqual(17, mPlace.Line);
 end;
 
@@ -163,7 +163,7 @@ procedure TAtlasConditionalSymbolsViewTests.SymbolWithoutPlaceHasNoJumpTarget;
 var
   mPlace: TAtlasConditionalPlace;
 begin
-  Assert.IsFalse(TAtlasConditionalRows.JumpTarget(Sample.Symbols[0], mPlace), 'nur in den Projektoptionen');
+  Assert.IsFalse(Sample.Symbols[0].JumpTarget(mPlace), 'nur in den Projektoptionen');
   Assert.AreEqual('', mPlace.FileName);
 end;
 
@@ -172,9 +172,9 @@ var
   mReport: TAtlasConditionalReport;
 begin
   mReport := Sample;
-  Assert.IsTrue(TAtlasConditionalRows.InAllColumns(mReport, mReport.Symbols[0]));
-  Assert.IsFalse(TAtlasConditionalRows.InAllColumns(mReport, mReport.Symbols[2]), 'nur in Debug');
-  Assert.IsFalse(TAtlasConditionalRows.InAllColumns(mReport, mReport.Symbols[1]), 'nicht in den Optionen');
+  Assert.IsTrue(mReport.InAllColumns(mReport.Symbols[0]));
+  Assert.IsFalse(mReport.InAllColumns(mReport.Symbols[2]), 'nur in Debug');
+  Assert.IsFalse(mReport.InAllColumns(mReport.Symbols[1]), 'nicht in den Optionen');
 end;
 
 initialization

@@ -652,6 +652,10 @@ begin
     Assert.AreEqual(mPosition.Line, mItems[0].TextEdit.Range.EndPos.Line);
     Assert.AreEqual(mPosition.Character, mItems[0].TextEdit.Range.EndPos.Character);
     Assert.AreEqual('skCircle', mItems[1].Name, 'darunter die einzelnen Werte');
+    // In einer vorhandenen Marke die Werte, aber keine neuen Zweige: Ihr ":" bliebe allein stehen (#4596).
+    Assert.IsTrue(EnumAt(LookupOf(mResolver, FIndex, mTree, cCaseText, nil), PositionOf(cCaseText,
+      'case Shape.Kind of'#13#10'    sk'), mItems, mSetMode));
+    Assert.AreEqual('skCircle', mItems[0].Name);
     // Mit Zweig skCircle: nur die drei übrigen, end ist vorhanden.
     Assert.IsTrue(EnumAt(LookupOf(mResolver, FIndex, mTree, cCaseText, nil),
       PositionOf(cCaseText, 'skCircle: Zeichne;'#13#10'    sk'), mItems, mSetMode));

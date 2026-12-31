@@ -12,7 +12,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Editor.NoticeBar,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.VersionControl.MergeRisks.Contract;
+  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView;
 
 type
   /// <summary>Texte und Einträge aus Ziel und Bericht.</summary>

@@ -23,6 +23,10 @@ type
     procedure ReferenceWithDesignClass;
     [Test]
     procedure ReplacesReferenceAtLine;
+    [Test]
+    procedure ProgramCodeWithContainsKeepsUsesClause;
+    [Test]
+    procedure ReferenceEscapesXml;
   end;
 
 implementation
@@ -131,6 +135,29 @@ begin
   Assert.IsTrue(Pos('        <DCCReference Include="Alt.pas">'#10'            <Form>frmAlt</Form>'#10 +
     '        </DCCReference>'#10'    </ItemGroup>', mText) > 0, mText);
   Assert.IsFalse(TProjectFileEdits.ReplaceReferenceEdit(cProject, 2, 'App.pas', '', '', mEdit));
+end;
+
+procedure TProjectFileEditsTests.ProgramCodeWithContainsKeepsUsesClause;
+const
+  cCode = 'program P;'#10'uses'#10'  A in ''A.pas'';'#10'begin'#10'  if Liste.Contains(1) then'#10'    Start;'#10'end.';
+var
+  mEdit: TTextEdit;
+  mText: string;
+begin
+  // "contains" leitet nur in einem Package eine Liste ein (#4544).
+  Assert.IsTrue(TProjectFileEdits.UsesEntryEdit(cCode, 'B', 'B.pas', '', mEdit));
+  mText := TTestEdits.Apply(cCode, mEdit);
+  Assert.IsTrue(Pos('uses'#10'  A in ''A.pas'','#10'  B in ''B.pas'';'#10'begin', mText) > 0, mText);
+end;
+
+procedure TProjectFileEditsTests.ReferenceEscapesXml;
+begin
+  // Pfad, Formular und Klasse stehen in XML (#4545).
+  Assert.AreEqual('<DCCReference Include="R&amp;D\A.pas"/>',
+    TProjectFileEdits.ReferenceText('R&D\A.pas', '', '', '', #10));
+  Assert.AreEqual('<DCCReference Include="R&amp;D\A.pas">'#10'    <Form>frm&amp;A</Form>'#10 +
+    '    <FormType>dfm</FormType>'#10'    <DesignClass>TBasis&lt;T&gt;</DesignClass>'#10'</DCCReference>',
+    TProjectFileEdits.ReferenceText('R&D\A.pas', 'frm&A', 'TBasis<T>', '', #10));
 end;
 
 initialization

@@ -1,53 +1,23 @@
 ﻿/// <summary>Tastenkürzel der Editorbefehle als eine Tastaturbindung der IDE, etwa Code-Aktionen und Auswahl
 /// erweitern.</summary>
 /// <remarks>
-/// Tastenkürzel der Editorbefehle (#399) als eine Tastaturbindung der IDE
-/// (IOTAKeyboardBinding): Code-Aktionen (Alt+Enter), Auswahl erweitern
-/// (Strg+W) und verkleinern (Strg+Umschalt+W), Gehe zu Implementierung
-/// (Strg+Alt+I), Gehe zu Typdefinition (ohne Vorgabe), letzte
-/// Atlas-Änderung zurücknehmen (Strg+Alt+Z) und wiederherstellen
-/// (Strg+Alt+Umschalt+Z, #721) sowie Deklaration ⇄ Implementierung
-/// (Strg+Umschalt+↑/↓, #775), Unit ⇄ Testunit (#189) sowie die Liste der
-/// Benachrichtigungen (#601, Strg+Umschalt+Alt+N, nur solange
-/// notifications.enabled an ist) und die Brotkrumenleiste (#590,
-/// Strg+Umschalt+., nur solange editor.breadcrumbs an ist) sowie der Sprung
-/// zum Gegenstück (#635, Strg+Ü bzw. Strg+Umschalt+Ü zum Markieren, nur
-/// solange keys.jumpToMatch an ist) und Zeilen verschieben bzw. duplizieren
-/// (#634, Alt+↑/↓ und Umschalt+Alt+↑/↓ mit Vorrang, nur solange keys.moveLines
-/// an ist) sowie die Mehrfachmarken (#589, Strg+D, Alt+Umschalt+I,
-/// Strg+Alt+↑/↓ mit Rückfall an die IDE, nur solange editor.multiCursor an
-/// ist), Blockkommentar umschalten (#703, Umschalt+Alt+A, nur solange
-/// keys.toggleBlockComment an ist), Neue Zeile ober- oder unterhalb (#700,
-/// Umschalt+Enter und Strg+Alt+Enter, nur solange keys.newLineAround an
-/// ist) und Umschließung entfernen (#657, Strg+Umschalt+Entf, nur solange
-/// keys.unwrap an ist) sowie die Tasten der Module (#1455, IAtlasKeySource:
-/// etwa Lesezeichen samt Zifferntasten und Akkord, „Gezielt hineinspringen“).
-/// Jede Taste wird wie
-/// die der Befehlspalette vorher auf Konflikte geprüft (#494); ohne Vorrang
-/// bleibt eine fremde Belegung aktiv. Jede Taste läuft unter der Sicherung
-/// (#493) ihrer Funktion; Fehler einer Funktion schalten die Tasten der
-/// übrigen nicht ab. Nach geänderten Einstellungen meldet
-/// Rebind die Bindung neu an. Der Befehl läuft nach der Tastenverarbeitung
-/// (ForceQueue), nicht in der Bindung selbst. Ausnahme sind Befehle mit
-/// Rückfall (AddAttemptKey): Sie laufen sofort, und ohne Treffer führt die
-/// Bindung die Aktion der IDE mit dieser Taste aus (F9 Fortsetzen, Strg+F2
-/// Programm beenden; Atlas.Plugin.Commands.KeyFallback); ohne solche Aktion geht
-/// die Taste an die nächste Bindung (krNextProc), beim Wechsel Deklaration ⇄
-/// Implementierung also an die Klassennavigation der IDE. F3 und Umschalt+F3
-/// suchen eine einzeilige Markierung vorwärts bzw. rückwärts; ohne Markierung
-/// bleibt es bei „Erneut suchen“ der IDE. Strg+. (HideElementKey, #628) öffnet
-/// das Menü „Ausblenden“ zu den Elementen der Zeile; ohne Element geht die Taste
-/// an die IDE (IDE Insight).
-/// Die Tasten der Atlas-Suche (#877, #878) und von „Units suchen“ (#777)
-/// kommen vom Modul Suche (#1455); F3/Umschalt+F3 hier gelten nur, wenn es sie
-/// nicht belegt.
-/// Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands, Vorgabe Strg+D für „Methode suchen …“)
-/// kommen zuerst: Die Wahl des Benutzers geht den festen Atlas-Tasten vor. Sie führen den Befehl über
-/// TAtlasCommandsServices.ExecuteCommand aus und suchen ihn erst beim Drücken, so erreicht die Taste ein abgemeldetes
-/// Modul nicht mehr.
-/// Die Tasten selbst nimmt TAtlasEditorKeyList (Atlas.IDE.Base.Commands.Hosting.KeyList) auf; die Gruppen nennt
-/// IAtlasEditorKeyGroups aus der Registry (Atlas.IDE.Base.Foundation.EditorKeys, #2935), bei jedem Neubelegen neu
-/// gesucht; ohne Anbieter belegt Rebind nur die Tasten der Palette und der Module.</remarks>
+/// Eine Tastaturbindung der IDE (IOTAKeyboardBinding, #399) für alle Editorbefehle von Atlas. Welche Tasten es gibt,
+/// nennen andere; diese Unit legt Reihenfolge, Konflikte und Ausführung fest.
+/// - Rebind sammelt in fester Reihenfolge; die erste Belegung einer Taste gilt: zuerst die frei zugewiesenen Tasten der
+///   Palettenbefehle (#2938, keys.commands), die Wahl des Benutzers geht vor; dann die Gruppen Basics, Checks und
+///   TextEdits, die Tasten der Module (#1455, IAtlasKeySource) und zuletzt die übrigen Gruppen.
+/// - Die Gruppen nennt IAtlasEditorKeyGroups aus der Registry (Atlas.IDE.Base.Foundation.EditorKeys, #2935), bei jedem
+///   Neubelegen neu gesucht; ohne Anbieter belegt Rebind nur die Tasten der Palette und der Module. Aufgenommen werden
+///   die Tasten in TAtlasEditorKeyList (Atlas.IDE.Base.Commands.Hosting.KeyList).
+/// - Jede Taste wird vorher auf Konflikte geprüft (#494); ohne Vorrang bleibt eine fremde Belegung aktiv. Nach
+///   geänderten Einstellungen meldet Rebind die Bindung neu an.
+/// - Jede Taste läuft unter der Sicherung (#493) ihrer Funktion; Fehler einer Funktion schalten die Tasten der übrigen
+///   nicht ab. Der Befehl läuft nach der Tastenverarbeitung (ForceQueue), nicht in der Bindung selbst.
+/// - Rückfall (AddAttemptKey): Diese Befehle laufen sofort. Ohne Treffer führt die Bindung die Aktion der IDE mit
+///   dieser Taste aus (Atlas.Plugin.Commands.KeyFallback); ohne solche Aktion geht die Taste an die nächste Bindung
+///   (krNextProc).
+/// - Tasten der Palette und der Module suchen ihren Befehl erst beim Drücken, so erreichen sie ein abgemeldetes Modul
+///   nicht mehr.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.Bindings;
 
 interface
@@ -439,7 +409,7 @@ begin
     AddModuleKey(mModuleKey);
   end;
   // Nach den Tasten der Module: Belegt die Suche (#878) F3 bzw. Umschalt+F3, schließt ihr Versuch Austrittspunkte
-  // und Markierungssuche mit ein; sonst gelten die Tasten aus AddSearch.
+  // und Markierungssuche mit ein; sonst gelten die Tasten der Gruppe Search.
   AddGroups([TAtlasEditorKeyGroup.Search, TAtlasEditorKeyGroup.Jumps, TAtlasEditorKeyGroup.Windows,
     TAtlasEditorKeyGroup.LineEdits, TAtlasEditorKeyGroup.CursorAndUndo]);
   if (Bound = mPrevious) and ((FBindingIndex >= 0) = (Bound <> '')) then

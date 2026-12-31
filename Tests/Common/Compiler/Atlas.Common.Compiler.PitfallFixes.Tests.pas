@@ -26,6 +26,14 @@ type
     procedure KeepsExitAfterThen;
     [Test]
     procedure PitfallWithoutFixGivesNothing;
+    [Test]
+    procedure KeepsExitFollowedByStatement;
+    [Test]
+    procedure KeepsExitWithTwoArrays;
+    [Test]
+    procedure CommentAfterThenIsNoStatementEnd;
+    [Test]
+    procedure CommentAfterStatementKeepsFix;
   end;
 
 implementation
@@ -114,6 +122,44 @@ procedure TCompilerPitfallFixesTests.PitfallWithoutFixGivesNothing;
 begin
   Assert.AreEqual('', Fixed(TCompilerPitfall.ReferenceTwins, cUnit, cMonitorLine));
   Assert.AreEqual('', Fixed(TCompilerPitfall.HiddenMonitor, cUnit, -1));
+end;
+
+procedure TCompilerPitfallFixesTests.KeepsExitFollowedByStatement;
+var
+  mText: string;
+begin
+  // Die Klammer von Exit schließt mitten in der Zeile: keine sichere Korrektur (#4516).
+  mText := StringReplace(cUnit, 'Exit([''a'', ''b'']);', 'Exit([''a'']); Zeige([''b'']);', []);
+  Assert.AreEqual('', Fixed(TCompilerPitfall.ExitArrayLiteral, mText, cExitLine));
+end;
+
+procedure TCompilerPitfallFixesTests.KeepsExitWithTwoArrays;
+var
+  mText: string;
+begin
+  mText := StringReplace(cUnit, 'Exit([''a'', ''b'']);', 'Exit([''a''] + [''b'']);', []);
+  Assert.AreEqual(StringReplace(cUnit, '  Exit([''a'', ''b'']);', '  Result := [''a''] + [''b''];'#13#10'  Exit;', []),
+    Fixed(TCompilerPitfall.ExitArrayLiteral, mText, cExitLine));
+end;
+
+procedure TCompilerPitfallFixesTests.CommentAfterThenIsNoStatementEnd;
+var
+  mText: string;
+begin
+  // Ein Kommentar mit ";" am Ende schließt die Anweisung davor nicht ab (#4516).
+  mText := StringReplace(cUnit, '  Zeige;'#13#10, '  if Bereit then // Zeige;'#13#10, []);
+  Assert.AreEqual('', Fixed(TCompilerPitfall.ExitArrayLiteral, mText, cExitLine));
+  mText := StringReplace(cUnit, '  Zeige;'#13#10, '  if Bereit then'#13#10'    // Zeige;'#13#10, []);
+  Assert.AreEqual('', Fixed(TCompilerPitfall.ExitArrayLiteral, mText, cExitLine + 1));
+end;
+
+procedure TCompilerPitfallFixesTests.CommentAfterStatementKeepsFix;
+var
+  mText: string;
+begin
+  mText := StringReplace(cUnit, '  Zeige;'#13#10, '  Zeige; // fertig'#13#10, []);
+  Assert.AreEqual(StringReplace(mText, '  Exit([''a'', ''b'']);', '  Result := [''a'', ''b''];'#13#10'  Exit;', []),
+    Fixed(TCompilerPitfall.ExitArrayLiteral, mText, cExitLine));
 end;
 
 end.

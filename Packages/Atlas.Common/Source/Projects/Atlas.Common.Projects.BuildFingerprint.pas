@@ -66,7 +66,7 @@ type
   public const
     /// <summary>Optionen, die den erzeugten Code oder die Übersetzung ändern.</summary>
     cSwitches: array[0..9] of string = ('DCC_Optimize', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
-      'DCC_GenerateStackFrames', 'DCC_Assertions', 'DCC_DebugInformation', 'DCC_Alignment', 'DCC_MinimumEnumSize',
+      'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_DebugInformation', 'DCC_Alignment', 'DCC_MinimumEnumSize',
       'DCC_WriteableConstants', 'DCC_ImportedDataReferences');
     cNamespaceKey = 'DCC_Namespace';
     cDcuOutputKey = 'DCC_DcuOutput';

@@ -56,6 +56,10 @@ type
     /// <summary>Entry liefert jedes Ziel der Liste, unabhängig von der Auswahl.</summary>
     [Test]
     procedure ViewEntryByIndex;
+    /// <summary>Oberster Eintrag der Liste: 0, solange die Auswahl hineinpasst, sonst so weit, dass sie unten steht.
+    /// </summary>
+    [Test]
+    procedure TopEntryKeepsTheSelectionVisible;
   end;
 
 implementation
@@ -343,7 +347,7 @@ begin
   mEntries[0].Rows := TAtlasPeek.ReferenceRows(At(10, 0), mSource, 4);
   mEntries[1].Target.Place := At(60, 0);
   mEntries[1].Rows := TAtlasPeek.ReferenceRows(At(60, 0), mSource, 4);
-  mView := TAtlasPeekView.Create(TAtlasPeekMode.References, 'Foo', mEntries);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
   try
     mView.PageRows := 15;
     Assert.AreEqual(0, mView.Top);
@@ -444,12 +448,37 @@ begin
   SetLength(mEntries, 2);
   mEntries[0].Target.Place := At(10, 0);
   mEntries[1].Target.Place := At(60, 0);
-  mView := TAtlasPeekView.Create(TAtlasPeekMode.Definition, 'Foo', mEntries);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
   try
     Assert.AreEqual(2, mView.Count);
     Assert.AreEqual(10, mView.Entry(0).Target.Place.Line);
     Assert.AreEqual(60, mView.Entry(1).Target.Place.Line);
     Assert.AreEqual(0, mView.Selected);
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasPeekTests.TopEntryKeepsTheSelectionVisible;
+var
+  mView: TAtlasPeekView;
+  mEntries: TArray<TAtlasPeekEntry>;
+begin
+  SetLength(mEntries, 6);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
+  try
+    Assert.AreEqual(0, mView.TopEntry(3));
+    mView.Select(2);
+    Assert.AreEqual(0, mView.TopEntry(3), 'letzter passender Eintrag');
+    mView.Select(4);
+    Assert.AreEqual(2, mView.TopEntry(3), 'Auswahl steht unten');
+    mView.Select(3);
+    Assert.AreEqual(2, mView.TopEntry(3), 'schon sichtbar: Liste bleibt stehen');
+    mView.Select(1);
+    Assert.AreEqual(1, mView.TopEntry(3), 'Auswahl steht oben');
+    Assert.AreEqual(0, mView.TopEntry(6), 'alles passt');
+    mView.Select(4);
+    Assert.AreEqual(4, mView.TopEntry(0), 'Fenster niedriger als ein Eintrag');
   finally
     mView.Free;
   end;

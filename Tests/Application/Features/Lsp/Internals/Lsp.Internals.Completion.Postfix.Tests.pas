@@ -9,6 +9,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Adapters.Completion,
+  Lsp.Internals.Completion.Postfix,
   Atlas.Common.Completion.Contract;
 
 type
@@ -81,7 +82,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Lsp.Internals.Completion.PostfixTemplates,
-  Lsp.Internals.Completion.Postfix,
   Lsp.Internals.Completion.Lists,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,

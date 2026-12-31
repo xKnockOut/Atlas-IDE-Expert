@@ -10,8 +10,8 @@
 /// - BuildEventConfiguration: Das Ereignis steht nur in der geprüften Konfiguration oder nur in Debug (dieselbe
 ///   Plattform); unterschiedliche Befehle zählen nicht. Ohne Konfiguration Debug oder beim Build von Debug selbst
 ///   kein Vergleich.
-/// Der Abschnitt „Build-Ereignisse“ (….Pipeline.BuildEventsPage) prüft mit EventFindings einzelne Ereignisse und
-/// vergleicht in Debug mit der Release-Konfiguration.</remarks>
+/// Der Abschnitt „Build-Ereignisse“ (….Pipeline.Providers.BuildEventsPage) prüft mit EventFindings einzelne Ereignisse
+/// und vergleicht in Debug mit der Release-Konfiguration.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseBuildEvents;
 
 interface

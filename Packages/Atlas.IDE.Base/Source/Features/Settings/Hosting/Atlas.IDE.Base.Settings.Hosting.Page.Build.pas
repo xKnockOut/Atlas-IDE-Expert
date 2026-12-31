@@ -6,6 +6,7 @@ interface
 
 uses
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -21,7 +22,8 @@ type
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
-    /// <summary>Zum Testen: nichts, Syntaxprüfung, Kompilieren.</summary>
+    /// <summary>Auswahl nach dem Speichern: nichts, Syntaxprüfung, Kompilieren (für Tests).</summary>
+    [TestSeam]
     property AfterSaveChoice: TAtlasChoiceBox read FAfterSave;
   end;
 

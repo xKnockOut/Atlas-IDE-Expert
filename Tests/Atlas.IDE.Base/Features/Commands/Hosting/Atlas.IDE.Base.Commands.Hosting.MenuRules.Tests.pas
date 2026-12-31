@@ -2,7 +2,7 @@
 
 // Tests der Regeln für das Kontextmenü Atlas im Editor (#2102): Testunit und
 // Regionen erkennen, Bedingungen nur mit bekannter Lage und eingeschalteter
-// Einstellung, Zahl am Namen, Trennlinien nur zwischen sichtbaren Einträgen.
+// Einstellung.
 
 interface
 
@@ -22,17 +22,12 @@ type
     /// <summary>Ohne Lage, mit abgeschalteter Einstellung oder ohne Bedingung immer sichtbar.</summary>
     [Test]
     procedure AppliesOnlyWithKnownContextAndSetting;
-    [Test]
-    procedure CountedCaption;
     /// <summary>Lage des Atlas-Menüs: nur Projekt offen und Debug-Sitzung; Bedingung „Projekt offen“ wirkt.</summary>
     [Test]
     procedure MainMenuContextHasProjectAndDebugging;
     /// <summary>Im Atlas-Menü ohne „Atlas: “ vorn; andere Texte und der nackte Vorsatz bleiben.</summary>
     [Test]
     procedure MenuCaptionDropsAtlasPrefix;
-    /// <summary>Keine Linie am Anfang, am Ende oder doppelt; Befehle behalten ihre Sichtbarkeit.</summary>
-    [Test]
-    procedure SeparatorsOnlyBetweenVisibleEntries;
   end;
 
 implementation
@@ -51,22 +46,6 @@ end;
 function WithProject(const AContext: TAtlasMenuContext): Boolean;
 begin
   Result := AContext.ProjectOpen;
-end;
-
-/// <summary>Sichtbarkeit als Text: x = sichtbar, - = aus.</summary>
-function Shape(const AVisible: TArray<Boolean>): string;
-var
-  mVisible: Boolean;
-begin
-  Result := '';
-  for mVisible in AVisible do
-  begin
-    Result := Result + 'x';
-    if not mVisible then
-    begin
-      Result[Length(Result)] := '-';
-    end;
-  end;
 end;
 
 { TAtlasMenuContextRulesTests }
@@ -111,12 +90,6 @@ begin
   Assert.IsTrue(TAtlasMenuContextRules.Applies(True, True, WhileDebugging, mContext), 'beim Debuggen');
 end;
 
-procedure TAtlasMenuContextRulesTests.CountedCaption;
-begin
-  Assert.AreEqual('Befunde (3)', TAtlasMenuContextRules.CountedCaption('Befunde', 3));
-  Assert.AreEqual('Findings', TAtlasMenuContextRules.CountedCaption('Findings', 0));
-end;
-
 procedure TAtlasMenuContextRulesTests.MainMenuContextHasProjectAndDebugging;
 var
   mContext: TAtlasMenuContext;
@@ -139,21 +112,6 @@ begin
   Assert.AreEqual('Haltepunkte (Atlas) …', TAtlasMenuContextRules.MenuCaption('Haltepunkte (Atlas) …'));
   Assert.AreEqual('Atlas: ', TAtlasMenuContextRules.MenuCaption('Atlas: '));
   Assert.AreEqual('', TAtlasMenuContextRules.MenuCaption(''));
-end;
-
-procedure TAtlasMenuContextRulesTests.SeparatorsOnlyBetweenVisibleEntries;
-var
-  mIsLine, mVisible: TArray<Boolean>;
-begin
-  // Linie, Befehl, Linie, Linie, ausgeblendeter Befehl, Befehl, Linie
-  mIsLine := TArray<Boolean>.Create(True, False, True, True, False, False, True);
-  mVisible := TArray<Boolean>.Create(True, True, True, True, False, True, True);
-  Assert.AreEqual('-x-x-x-', Shape(TAtlasMenuContextRules.Separators(mIsLine, mVisible)));
-  // Alles zwischen zwei Linien ausgeblendet: nur die zweite Linie bleibt.
-  mIsLine := TArray<Boolean>.Create(False, True, False, True, False);
-  mVisible := TArray<Boolean>.Create(True, True, False, True, True);
-  Assert.AreEqual('x--xx', Shape(TAtlasMenuContextRules.Separators(mIsLine, mVisible)));
-  Assert.AreEqual('', Shape(TAtlasMenuContextRules.Separators(nil, nil)));
 end;
 
 initialization

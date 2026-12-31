@@ -58,6 +58,7 @@ uses
   Atlas.Plugin.Editor.NoticeBar,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions;
 
 function Target: TAtlasVcsMergeTarget;

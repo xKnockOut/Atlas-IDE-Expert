@@ -99,6 +99,16 @@ type
   /// </summary>
   TAtlasBranchRestoreSave = reference to function(const ARequest: TAtlasVcsCleanupRequest): Boolean;
 
+  /// <summary>Wiederherstellungsliste auf diesem Rechner: die letzten Stände gelöschter Branches.</summary>
+  IAtlasBranchRestoreStore = interface
+    ['{5D9E2A74-83C6-4F1B-A07D-E16B4C92F358}']
+    /// <summary>Voller Pfad der Liste, auch wenn es sie noch nicht gibt.</summary>
+    function FileName: string;
+    /// <summary>Hängt AText an die Liste an, nach einer Leerzeile hinter dem Bisherigen. False, wenn sie sich nicht
+    /// lesen oder schreiben lässt; sie bleibt dann, wie sie ist. Auch im Hintergrund erlaubt.</summary>
+    function Append(const AText: string): Boolean;
+  end;
+
   /// <summary>Entscheidungen der Branch-Übersicht; ohne VCL und Open Tools API. Indizes meinen
   /// TAtlasBranchOverviewData.Branches.</summary>
   IAtlasBranchOverviewPlan = interface

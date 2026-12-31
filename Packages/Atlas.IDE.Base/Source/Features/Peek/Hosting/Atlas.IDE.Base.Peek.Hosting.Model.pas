@@ -112,7 +112,7 @@ type
     /// Trennzeile und die Implementierung aus ABodyLines.</summary>
     class function DefinitionRows(const ATarget: TAtlasPeekTarget; const ADeclLines, ABodyLines: TArray<string>;
       AShowBody: Boolean; ATabWidth: Integer): TArray<TAtlasPeekRow>; static;
-    /// <summary>Zeilen um eine Referenz: ReferenceBefore davor, ReferenceAfter danach.</summary>
+    /// <summary>Zeilen um eine Referenz: cReferenceBefore davor, cReferenceAfter danach.</summary>
     class function ReferenceRows(const APlace: TAtlasPeekPlace; const ALines: TArray<string>;
       ATabWidth: Integer): TArray<TAtlasPeekRow>; static;
   end;
@@ -120,19 +120,19 @@ type
   /// <summary>Zustand des offenen Fensters: Ziele, Auswahl, oberste sichtbare Zeile.</summary>
   TAtlasPeekView = class
   private
-    FMode: TAtlasPeekMode;
     FTitle: string;
     FEntries: TArray<TAtlasPeekEntry>;
     FSelected: Integer;
     FTop: Integer;
+    FTopEntry: Integer;
     FPageRows: Integer;
     /// <summary>Setzt die Zahl der Zeilen einer Seite, mindestens 1, und begrenzt die erste Zeile neu.</summary>
     procedure SetPageRows(AValue: Integer);
     /// <summary>Setzt die erste gezeigte Zeile, begrenzt auf den gültigen Bereich.</summary>
     procedure SetTop(AValue: Integer);
   public
-    /// <summary>Ansicht in der Art AMode mit Titel ATitle und den Fundstellen AEntries.</summary>
-    constructor Create(AMode: TAtlasPeekMode; const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
+    /// <summary>Ansicht mit Titel ATitle und den Fundstellen AEntries.</summary>
+    constructor Create(const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
     /// <summary>Zahl der Fundstellen.</summary>
     function Count: Integer;
     /// <summary>Fundstelle AIndex.</summary>
@@ -155,12 +155,13 @@ type
     function MaxTop: Integer;
     /// <summary>Stelle, die Enter öffnet: die Zielzeile, ohne Ziel die oberste sichtbare Codezeile.</summary>
     function OpenPlace: TAtlasPeekPlace;
-    /// <summary>Definition oder Referenzen.</summary>
-    property Mode: TAtlasPeekMode read FMode;
     /// <summary>Titel der Kopfzeile.</summary>
     property Title: string read FTitle;
     /// <summary>Index der gewählten Fundstelle.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Oberster gezeigter Eintrag der Liste, wenn AFitting ganze Einträge hineinpassen. Die Liste bleibt
+    /// stehen und rückt nur so weit, bis die Auswahl ganz zu sehen ist.</summary>
+    function TopEntry(AFitting: Integer): Integer;
     /// <summary>Erste gezeigte Zeile des Codes.</summary>
     property Top: Integer read FTop write SetTop;
     /// <summary>Sichtbare Zeilen; setzt das Fenster nach dem Messen.</summary>
@@ -1001,11 +1002,9 @@ end;
 
 { TAtlasPeekView }
 
-constructor TAtlasPeekView.Create(AMode: TAtlasPeekMode; const ATitle: string;
-  const AEntries: TArray<TAtlasPeekEntry>);
+constructor TAtlasPeekView.Create(const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
 begin
   inherited Create;
-  FMode := AMode;
   FTitle := ATitle;
   FEntries := AEntries;
   FPageRows := 1;
@@ -1032,6 +1031,15 @@ end;
 function TAtlasPeekView.Entry(AIndex: Integer): TAtlasPeekEntry;
 begin
   Result := FEntries[AIndex];
+end;
+
+function TAtlasPeekView.TopEntry(AFitting: Integer): Integer;
+begin
+  AFitting := Max(1, AFitting);
+  FTopEntry := EnsureRange(FTopEntry, Max(0, FSelected - AFitting + 1), FSelected);
+  // Ein höheres Fenster zeigt unten keinen leeren Platz, solange oben Einträge fehlen.
+  FTopEntry := Min(FTopEntry, Max(0, Count - AFitting));
+  Result := FTopEntry;
 end;
 
 function TAtlasPeekView.Current: TAtlasPeekEntry;

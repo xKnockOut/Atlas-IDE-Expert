@@ -962,10 +962,18 @@ var
   mDirect: Boolean;
 begin
   mTarget := AStatement[0];
-  // Result der eigenen Familie (inherited F(…) im Rumpf einer Überschreibung) hat schon den richtigen Typ.
-  mDirect := (mTarget.Kind = TSyntaxKind.Identifier) and (SameText(mTarget.Name, cResult) or
-    (Assigned(FOptions.Targets) and (FOptions.Targets(mTarget.StartOffset) =
-    TOutToResultTargetKind.SameTypeVariable)));
+  // Ein Ziel, das auch in den Argumenten steht, wäre Eingabe und Ausgabe zugleich: Verwaltete Typen leert schon der
+  // Aufruf (#4528).
+  mDirect := (mTarget.Kind = TSyntaxKind.Identifier) and
+    (TSyntaxNode.IdentifierUses(ACall, mTarget.Name) = nil);
+  if mDirect and Assigned(FOptions.Targets) then
+  begin
+    mDirect := FOptions.Targets(mTarget.StartOffset) = TOutToResultTargetKind.SameTypeVariable;
+  end
+  else if mDirect then
+  begin
+    mDirect := SameText(mTarget.Name, cResult);
+  end;
   if not mDirect then
   begin
     AddReverseTemporary(ACall, AStatement);

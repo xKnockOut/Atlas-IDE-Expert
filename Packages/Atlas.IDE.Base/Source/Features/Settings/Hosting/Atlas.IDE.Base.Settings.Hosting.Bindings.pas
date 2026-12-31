@@ -4,7 +4,7 @@
 /// Bindung der Steuerelemente der Optionsseite an Plugin-Einstellungen (#227, #1455): Jedes gebundene Element steht
 /// einmal mit dem Registry-Namen seiner Einstellung in der Liste; Laden und Speichern laufen über einen Speicher mit
 /// den Werten von TAtlasPluginSettings (TAtlasMemorySettingsStore.FromSettings, danach TAtlasPluginSettings.Load).
-/// So steht eine einfache Einstellung nicht mehr als Feld, Laden und Speichern einzeln auf der Seite.
+/// Eine einfache Einstellung braucht so weder Feld noch eigenes Laden und Speichern auf der Seite.
 /// Arten: Haken (0/1), Text (Zahlen bleiben Zahlen, sonst Text; beim Speichern ohne Leerraum am Rand),
 /// Tastenkürzel (Zahl im Speicher, Text wie „Strg+K“ im Feld) und Auswahl (gespeicherte Werte je Eintrag).</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Bindings;

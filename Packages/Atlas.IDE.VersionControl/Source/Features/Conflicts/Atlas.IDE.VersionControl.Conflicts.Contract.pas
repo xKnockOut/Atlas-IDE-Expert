@@ -1,8 +1,9 @@
-﻿/// <summary>Vertrag der Merge-Konflikte im Editor: Entscheidungen als IAtlasConflictPlan und die Suche nach Marken in
-/// Dateien.</summary>
+﻿/// <summary>Vertrag der Merge-Konflikte im Editor: Entscheidungen, die Suche nach Marken in Dateien und die Dateien im
+/// Konflikt laut Versionsverwaltung.</summary>
 /// <remarks>
-/// Vertrag des Features Merge-Konflikte (#1892): die Entscheidungen als IAtlasConflictPlan (Providers.Plan) und die
-/// Suche nach Konfliktblöcken in Dateien als IAtlasConflictScan (Providers.Scan). Die Shell setzt sie beim Start
+/// Vertrag des Features Merge-Konflikte (#1892): die Entscheidungen als IAtlasConflictPlan (Providers.Plan), die
+/// Suche nach Konfliktblöcken in Dateien als IAtlasConflictScan (Providers.Scan) und die Dateien im Konflikt laut
+/// Versionsverwaltung als IAtlasConflictCopies (Providers.Copies). Die Shell setzt sie beim Start
 /// zusammen mit den Diensten von Base ein. Erkannt werden die Blöcke wie im Server von
 /// Atlas.Text.ConflictMarkers.</remarks>
 unit Atlas.IDE.VersionControl.Conflicts.Contract;
