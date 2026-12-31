@@ -62,7 +62,7 @@ ABGELEITET = [
     ('Application/Source/Features/Mcp/Internals/Mcp.Internals.DocsIndexData.pas', 'config'),
     ('docs/Regeln.md', 'rules'),
     ('docs/en/Rules.md', 'rules'),
-    ('Application/Source/Features/Rules/Rules.Internals.Catalog.Data*.pas', 'rules'),
+    ('Application/Source/Features/Rules/Internals/Rules.Internals.Catalog.Data*.pas', 'rules'),
     ('Tests/Atlas.Tests.dpr', 'tests'),
     ('Tests/Atlas.Tests.dproj', 'tests'),
     ('Tests/Atlas.Plugin.Tests.dpr', 'tests'),
