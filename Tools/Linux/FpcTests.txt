@@ -252,6 +252,8 @@ Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
 Atlas.IDE.Editor.Core.JumpToMatch.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
+Atlas.IDE.Editor.Signature.Internals.HintText.Tests
+Atlas.IDE.Editor.Signature.Internals.ServerAnswer.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests
 Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.Tests
 Atlas.IDE.Editor.Typing.Internals.BlockComment.Tests

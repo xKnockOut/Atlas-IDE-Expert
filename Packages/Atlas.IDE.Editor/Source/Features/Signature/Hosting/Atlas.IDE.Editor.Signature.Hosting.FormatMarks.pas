@@ -65,11 +65,11 @@ implementation
 uses
   System.Math,
   Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeFormatMarks.TEvents }
@@ -156,34 +156,21 @@ end;
 procedure TAtlasIdeFormatMarks.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
-  mLineState: INTACodeEditorLineState;
   mMarks: TArray<TAtlasFormatMark>;
   mLine: Integer;
 begin
-  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or (FByLine.Count = 0) or
-    TAtlasGuard.Disabled(TAtlasFeature.Signature) then
+  if (FByLine.Count = 0) or TAtlasGuard.Disabled(TAtlasFeature.Signature) then
   begin
     Exit;
   end;
   try
     // Unter dem mitlaufenden Kopf nicht: Er deckt die Zeile ab, und wer nach ihm zeichnet, läge darüber.
-    if not TPathKeys.Same(Context.FileName, FFileName) or TAtlasIdeEditorCover.Covers(Rect, Context) then
+    if TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FFileName, FLines, mLine) and
+      FByLine.TryGetValue(mLine, mMarks) and not TAtlasIdeEditorCover.Covers(Rect, Context) then
     begin
-      Exit;
+      PaintMarks(Rect, Context, FLines[mLine], mMarks, TAtlasIdeStyle.SampleBack(Context.Canvas, Rect.Right - 2,
+        Rect.Top + 1));
     end;
-    mLine := Context.LogicalLineNum - 1;
-    if (mLine < 0) or (mLine >= Length(FLines)) or not FByLine.TryGetValue(mLine, mMarks) then
-    begin
-      Exit;
-    end;
-    mLineState := Context.LineState;
-    // Nur, wenn die Zeile im Editor dem angefragten Stand entspricht.
-    if (mLineState = nil) or (TrimRight(mLineState.Text) <> TrimRight(FLines[mLine])) then
-    begin
-      Exit;
-    end;
-    PaintMarks(Rect, Context, FLines[mLine], mMarks, TAtlasIdeStyle.SampleBack(Context.Canvas, Rect.Right - 2,
-      Rect.Top + 1));
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Signature, E);

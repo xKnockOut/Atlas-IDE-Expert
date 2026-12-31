@@ -43,8 +43,6 @@ type
     procedure Paint(ACanvas: TCanvas; AFont: TFont; const ABounds: TRect; const AColors: TAtlasColors);
     /// <summary>Eintrag unter APoint; -1 ohne.</summary>
     function IndexAt(const APoint: TPoint): Integer;
-    /// <summary>Fläche des Eintrags AIndex; leer ohne.</summary>
-    function ChipRect(AIndex: Integer): TRect;
     /// <summary>Klick auf den Eintrag AIndex: OnValue mit seinem Text; False bei „+n“ oder ohne Eintrag.</summary>
     function Pick(AIndex: Integer): Boolean;
     /// <summary>Zeile für die Sprachausgabe; '' ohne Einträge.</summary>
@@ -53,8 +51,6 @@ type
     property Enabled: Boolean read FEnabled write FEnabled;
     /// <summary>Klick auf einen Eintrag liefert seinen Text.</summary>
     property OnValue: TProc<string> read FOnValue write FOnValue;
-    /// <summary>Gezeigte Einträge.</summary>
-    property Chips: TArray<TAtlasSignatureValueChip> read FChips;
   end;
 
 implementation
@@ -216,11 +212,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-function TAtlasSignatureValueRow.ChipRect(AIndex: Integer): TRect;
-begin
-  Result := RectAt(FRects, AIndex);
 end;
 
 function TAtlasSignatureValueRow.Pick(AIndex: Integer): Boolean;

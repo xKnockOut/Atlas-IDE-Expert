@@ -206,6 +206,8 @@
         <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.Controller.pas"/>
         <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.EditorPlan.pas"/>
         <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.Format.pas"/>
+        <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.HintText.pas"/>
+        <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.ServerAnswer.pas"/>
         <DCCReference Include="Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.ValueLine.pas"/>
         <DCCReference Include="Source\Features\Signature\Providers\Atlas.IDE.Editor.Signature.Providers.Server.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas"/>

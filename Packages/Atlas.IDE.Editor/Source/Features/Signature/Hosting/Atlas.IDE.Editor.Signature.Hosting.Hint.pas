@@ -1,8 +1,7 @@
 ﻿/// <summary>Parameter-Hint: Fenster ohne Fokus mit allen Überladungen des Aufrufs untereinander.</summary>
 /// <remarks>
-/// Parameter-Hint (#436, #437, #439, #440): Fenster ohne Fokus mit allen
-/// Überladungen des Aufrufs untereinander (Wunsch aus dem Test in der IDE, statt "‹ 1 / 3 ›").
-///   - Signaturen in der Editorschrift, eingefärbt wie im Entwurf (#411).
+/// Parameter-Hint (#436, #437, #439, #440); Texte, Umbruch und Lage bestimmt IAtlasSignatureRules.
+///   - Signaturen in der Editorschrift, eingefärbt (#411).
 ///   - Die gewählte Überladung hat links einen Akzentbalken; ihr aktiver Parameter
 ///     steht halbfett in Akzentfarbe auf einer Akzentfläche.
 ///   - In den übrigen passenden Überladungen ist der aktive Parameter halbfett;
@@ -124,9 +123,7 @@ type
     property OnSelect: TAtlasIndexEvent read FOnSelect write FOnSelect;
     /// <summary>Zeile der Platzhalter von Format zeigen (#451); vor ShowSignature setzen.</summary>
     property FormatPlaceholders: Boolean read FFormatPlaceholders write FFormatPlaceholders;
-    /// <summary>Zum Testen: die gezeigte Zeile der Platzhalter.</summary>
-    property FormatLine: TAtlasFormatLine read FFormatLine;
-    /// <summary>Platzhalter-Zeile und passende Überladungen; setzt der Editor nach dem Anlegen.</summary>
+    /// <summary>Entscheidungen, Texte und Maße des Hints; setzt der Editor nach dem Anlegen.</summary>
     property Rules: IAtlasSignatureRules read FRules write FRules;
     /// <summary>Wertezeile (#2584): Enabled und OnValue setzt der Editor; beim ersten Zugriff angelegt.</summary>
     function ValueRow: TAtlasSignatureValueRow;
@@ -180,154 +177,6 @@ const
 function ShownCount(const AHelp: TAtlasSignatureHelp): Integer;
 begin
   Result := Min(Length(AHelp.Signatures), TAtlasSignatureHint.cMaxSignatures);
-end;
-
-/// <summary>Standardwert hinter „=“ im Parametertext, '' ohne.</summary>
-function DefaultValueOf(const AText: string): string;
-begin
-  Result := '';
-  if Pos('=', AText) > 0 then
-  begin
-    Result := Trim(Copy(AText, Pos('=', AText) + 1, MaxInt));
-  end;
-end;
-
-/// <summary>Name aus dem Parametertext: ohne Standardwert, Typ und Modifizierer („const S: string = ''“ → „S“).
-/// </summary>
-function ParameterNameOf(const AText: string): string;
-begin
-  Result := Trim(AText);
-  if Pos('=', Result) > 0 then
-  begin
-    Result := Trim(Copy(Result, 1, Pos('=', Result) - 1));
-  end;
-  if Pos(':', Result) > 0 then
-  begin
-    Result := Trim(Copy(Result, 1, Pos(':', Result) - 1));
-  end;
-  if LastDelimiter(' ', Result) > 0 then
-  begin
-    Result := Copy(Result, LastDelimiter(' ', Result) + 1, MaxInt);
-  end;
-end;
-
-/// <summary>Beschreibung eines Parameters mit „optional, Standard …“; ADocumented = False ohne &lt;param&gt;
-/// (der Text ist dann „nicht dokumentiert“).</summary>
-function ParameterTextOf(const ADocumentation, ADefault: string; out ADocumented: Boolean): string;
-begin
-  Result := Trim(StringReplace(StringReplace(ADocumentation, #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll]));
-  ADocumented := Result <> '';
-  if not ADocumented then
-  begin
-    Result := TAtlasStrings.Text(TAtlasTextId.DocUndocumented);
-  end;
-  if ADefault <> '' then
-  begin
-    Result := Result + ' · ' + TAtlasStrings.Fmt(TAtlasTextId.OptionalDefault, [ADefault]);
-  end;
-end;
-
-/// <summary>Name und Beschreibung des aktiven Parameters AParameter der Überladung ASignature; False ohne
-/// aktiven Parameter.</summary>
-function ParameterDocOf(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer;
-  out AName, AText: string; out ADocumented: Boolean): Boolean;
-var
-  mSignature: TAtlasSignature;
-  mText: string;
-begin
-  AName := '';
-  AText := '';
-  ADocumented := False;
-  Result := (ASignature >= 0) and (ASignature <= High(AHelp.Signatures));
-  if not Result then
-  begin
-    Exit;
-  end;
-  mSignature := AHelp.Signatures[ASignature];
-  Result := (AParameter >= 0) and (AParameter <= High(mSignature.Parameters));
-  if not Result then
-  begin
-    Exit;
-  end;
-  mText := mSignature.Parameters[AParameter].Text(mSignature.Label_);
-  AName := ParameterNameOf(mText);
-  AText := ParameterTextOf(mSignature.Parameters[AParameter].Documentation, DefaultValueOf(mText), ADocumented);
-end;
-
-/// <summary>Beschreibung der Überladung ASignature in einer Zeile (nur der erste Absatz); '' ohne.</summary>
-function SummaryOf(const AHelp: TAtlasSignatureHelp; ASignature: Integer): string;
-var
-  mText: string;
-begin
-  Result := '';
-  if (ASignature < 0) or (ASignature > High(AHelp.Signatures)) then
-  begin
-    Exit;
-  end;
-  mText := StringReplace(AHelp.Signatures[ASignature].Documentation, #13, '', [rfReplaceAll]);
-  // Nur der erste Absatz: Die Zeile soll die Methode kurz nennen.
-  if Pos(#10#10, mText) > 0 then
-  begin
-    mText := Copy(mText, 1, Pos(#10#10, mText) - 1);
-  end;
-  Result := Trim(StringReplace(mText, #10, ' ', [rfReplaceAll]));
-end;
-
-/// <summary>Teile der Pfadzeile (#438): höchstens drei Ebenen samt dem gezeigten Aufruf, darüber „…“.</summary>
-function CrumbPartsOf(const AOuter: TArray<string>; const ACallName: string): TArray<string>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  if Length(AOuter) > 2 then
-  begin
-    Result := Result + ['…'];
-  end;
-  for mIndex := Max(0, Length(AOuter) - 2) to High(AOuter) do
-  begin
-    if AOuter[mIndex] <> '' then
-    begin
-      Result := Result + [AOuter[mIndex]];
-    end
-    else
-    begin
-      Result := Result + ['…'];
-    end;
-  end;
-  if ACallName <> '' then
-  begin
-    Result := Result + [ACallName];
-  end
-  else
-  begin
-    Result := Result + ['…'];
-  end;
-end;
-
-/// <summary>Lage des Hints: unter (bzw. mit AAbove über) der Zeile AAnchor, passt er dort nicht in AArea, auf
-/// der anderen Seite; rechts nicht über den Rand.</summary>
-function PopupBounds(const AAnchor, AArea: TRect; AAbove: Boolean; AWidth, AHeight: Integer): TRect;
-begin
-  if AAbove then
-  begin
-    Result := TRect.Create(Point(AAnchor.Left, AAnchor.Top - AHeight - 2), AWidth, AHeight);
-  end
-  else
-  begin
-    Result := TRect.Create(Point(AAnchor.Left, AAnchor.Bottom + 2), AWidth, AHeight);
-  end;
-  if Result.Bottom > AArea.Bottom then
-  begin
-    Result.SetLocation(Result.Left, AAnchor.Top - AHeight - 2);
-  end;
-  if Result.Top < AArea.Top then
-  begin
-    Result.SetLocation(Result.Left, AAnchor.Bottom + 2);
-  end;
-  if Result.Right > AArea.Right then
-  begin
-    Result.SetLocation(Max(AArea.Left, AArea.Right - AWidth), Result.Top);
-  end;
 end;
 
 { TAtlasSignatureHint }
@@ -460,7 +309,7 @@ begin
   Canvas.LineTo(ClientWidth, mBand.Bottom - 1);
   Canvas.Brush.Style := bsClear;
   Canvas.Font := Font;
-  mParts := CrumbPartsOf(FOuter, FCallName);
+  mParts := FRules.CrumbParts(FOuter, FCallName);
   X := Scale(cGap) + Scale(cBar);
   for mIndex := 0 to High(mParts) do
   begin
@@ -499,27 +348,22 @@ begin
 end;
 
 function TAtlasSignatureHint.HasDocLine: Boolean;
-var
-  mName, mText: string;
-  mDocumented: Boolean;
 begin
   Result := FRules.TooManyArguments(FHelp, FParameter) or
-    ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) or
+    FRules.ParameterDoc(FHelp, FSignature, FParameter).Found or
     (TAtlasSignatureFormatText.Line(FFormatLine) <> '');
 end;
 
 function TAtlasSignatureHint.DocHeight: Integer;
 var
   mRows: Integer;
-  mName, mText: string;
-  mDocumented: Boolean;
 begin
   // Fehlerzeile allein; sonst Überschrift, Parameter und ggf. die Beschreibung der Methode.
   mRows := 1;
   if not FRules.TooManyArguments(FHelp, FParameter) then
   begin
     mRows := 2;
-    if SummaryOf(FHelp, FSignature) <> '' then
+    if FRules.Summary(FHelp, FSignature) <> '' then
     begin
       Inc(mRows);
     end;
@@ -529,7 +373,7 @@ begin
   begin
     Inc(mRows);
     if not FRules.TooManyArguments(FHelp, FParameter) and
-      not ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) then
+      not FRules.ParameterDoc(FHelp, FSignature, FParameter).Found then
     begin
       mRows := 1;
     end;
@@ -538,44 +382,13 @@ begin
 end;
 
 function TAtlasSignatureHint.Layout(AIndex, AAvailable: Integer): TArray<TPoint>;
-var
-  mLabel_: string;
-  mBreaks: TArray<Integer>;
-  mIndex, mLineStart, mCandidate, mLast, mLimit: Integer;
 begin
-  mLabel_ := FHelp.Signatures[AIndex].Label_;
-  // Mögliche Umbrüche: hinter "; " (zwischen Parametern).
-  mBreaks := nil;
-  for mIndex := 1 to Length(mLabel_) - 1 do
-  begin
-    if (mLabel_[mIndex] = ';') and (mLabel_[mIndex + 1] = ' ') then
-    begin
-      mBreaks := mBreaks + [mIndex + 1];
-    end;
-  end;
-  mBreaks := mBreaks + [Length(mLabel_)];
-  Result := nil;
-  mLineStart := 0;
-  mLast := -1;
   Canvas.Font := Font;
-  for mCandidate in mBreaks do
-  begin
-    if Length(Result) = 0 then
+  Result := FRules.LabelLines(FHelp.Signatures[AIndex].Label_, AAvailable, Scale(cIndent),
+    function(AStart, AStop: Integer): Integer
     begin
-      mLimit := AAvailable;
-    end
-    else
-    begin
-      mLimit := AAvailable - Scale(cIndent);
-    end;
-    if (mLast >= 0) and (FStyled[AIndex].Width(Canvas, mLineStart, mCandidate) > mLimit) then
-    begin
-      Result := Result + [Point(mLineStart, mLast)];
-      mLineStart := mLast;
-    end;
-    mLast := mCandidate;
-  end;
-  Result := Result + [Point(mLineStart, Length(mLabel_))];
+      Result := FStyled[AIndex].Width(Canvas, AStart, AStop);
+    end);
 end;
 
 /// <summary>Zeilen aller gezeigten Überladungen samt der Zeile für den Rest.</summary>
@@ -629,8 +442,7 @@ end;
 function TAtlasSignatureHint.ContentWidth(AAvailable: Integer): Integer;
 var
   mIndex, mLine, mRow, mNameWidth: Integer;
-  mName, mText: string;
-  mDocumented: Boolean;
+  mDoc: TAtlasSignatureParameterDoc;
 begin
   Canvas.Font := Font;
   Result := 0;
@@ -647,19 +459,20 @@ begin
     Inc(mRow, Length(FLayouts[mIndex]));
   end;
   // Die Doku-Zeile verbreitert den Hint höchstens bis zur Maximalbreite.
-  if ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) then
+  mDoc := FRules.ParameterDoc(FHelp, FSignature, FParameter);
+  if mDoc.Found then
   begin
     Canvas.Font := Font;
     Canvas.Font.Style := [fsBold];
-    mNameWidth := Canvas.TextWidth(mName) + Scale(cNameGap);
+    mNameWidth := Canvas.TextWidth(mDoc.Name) + Scale(cNameGap);
     Canvas.Font := UIFont;
-    Result := Max(Result, Min(mNameWidth + Canvas.TextWidth(mText), AAvailable));
-    Result := Max(Result, Min(Canvas.TextWidth(SummaryOf(FHelp, FSignature)), AAvailable));
+    Result := Max(Result, Min(mNameWidth + Canvas.TextWidth(mDoc.Text), AAvailable));
+    Result := Max(Result, Min(Canvas.TextWidth(FRules.Summary(FHelp, FSignature)), AAvailable));
   end;
   if CrumbHeight > 0 then
   begin
     Canvas.Font := Font;
-    Result := Max(Result, Min(Canvas.TextWidth(String.Join(' › ', CrumbPartsOf(FOuter, FCallName))), AAvailable));
+    Result := Max(Result, Min(Canvas.TextWidth(String.Join(' › ', FRules.CrumbParts(FOuter, FCallName))), AAvailable));
   end;
   if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
   begin
@@ -703,16 +516,17 @@ begin
   begin
     BorderColor := Colors.Accent;
   end;
-  ShowAt(PopupBounds(FAnchor, WorkAreaAt(FAnchor.TopLeft), FAbove, mWidth, mHeight));
+  ShowAt(FRules.PopupBounds(FAnchor, WorkAreaAt(FAnchor.TopLeft), FAbove, mWidth, mHeight));
 end;
 
 procedure TAtlasSignatureHint.PaintParameterDoc(var APart: TRect; ARow: Integer; AFore: TAtlasColor);
 var
-  mName, mText, mSummary, mHeading: string;
+  mDoc: TAtlasSignatureParameterDoc;
+  mSummary, mHeading: string;
   mLeft, mRuleY: Integer;
-  mDocumented: Boolean;
 begin
-  if not ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) then
+  mDoc := FRules.ParameterDoc(FHelp, FSignature, FParameter);
+  if not mDoc.Found then
   begin
     Exit;
   end;
@@ -732,10 +546,10 @@ begin
   Canvas.Font := Font;
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Color := ToColor(Colors.Accent);
-  DrawText(Canvas.Handle, PChar(mName), -1, APart, cTextFlags or DT_END_ELLIPSIS);
-  APart.Left := APart.Left + Canvas.TextWidth(mName) + Scale(cNameGap);
+  DrawText(Canvas.Handle, PChar(mDoc.Name), -1, APart, cTextFlags or DT_END_ELLIPSIS);
+  APart.Left := APart.Left + Canvas.TextWidth(mDoc.Name) + Scale(cNameGap);
   Canvas.Font := UIFont;
-  if mDocumented then
+  if mDoc.Documented then
   begin
     Canvas.Font.Color := ToColor(Colors.Text);
   end
@@ -744,8 +558,8 @@ begin
     Canvas.Font.Style := [fsItalic];
     Canvas.Font.Color := ToColor(Colors.Muted);
   end;
-  DrawText(Canvas.Handle, PChar(mText), -1, APart, cTextFlags or DT_END_ELLIPSIS);
-  mSummary := SummaryOf(FHelp, FSignature);
+  DrawText(Canvas.Handle, PChar(mDoc.Text), -1, APart, cTextFlags or DT_END_ELLIPSIS);
+  mSummary := FRules.Summary(FHelp, FSignature);
   if mSummary <> '' then
   begin
     APart.Left := mLeft;
@@ -815,8 +629,6 @@ begin
 end;
 
 procedure TAtlasSignatureHint.ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
-var
-  mSpoken: string;
 begin
   if (ASignature < 0) or (ASignature > High(AHelp.Signatures)) then
   begin
@@ -843,21 +655,8 @@ begin
   // Sprachausgabe (#447): Signatur und aktueller Parameter.
   SetAccessible(cUiaToolTipControlType, TAtlasStrings.Text(TAtlasTextId.AccessSignature));
   GuardFeature := TAtlasFeature.Signature;
-  mSpoken := AHelp.Signatures[ASignature].Label_;
-  if (AParameter >= 0) and (AParameter <= High(AHelp.Signatures[ASignature].Parameters)) then
-  begin
-    mSpoken := mSpoken + '. ' + TAtlasStrings.Fmt(TAtlasTextId.AccessParameter, [AParameter + 1,
-      AHelp.Signatures[ASignature].Parameters[AParameter].Text(AHelp.Signatures[ASignature].Label_)]);
-  end;
-  if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
-  begin
-    mSpoken := mSpoken + '. ' + TAtlasSignatureFormatText.Line(FFormatLine);
-  end;
-  if ValueRow.Visible then
-  begin
-    mSpoken := mSpoken + '. ' + ValueRow.Spoken;
-  end;
-  Announce(mSpoken);
+  Announce(FRules.Spoken(AHelp, ASignature, AParameter, TAtlasSignatureFormatText.Line(FFormatLine),
+    ValueRow.Spoken));
 end;
 
 procedure TAtlasSignatureHint.HideSignature;

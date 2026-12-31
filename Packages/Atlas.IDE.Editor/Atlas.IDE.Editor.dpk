@@ -156,6 +156,8 @@ contains
   Atlas.IDE.Editor.Signature.Internals.Controller in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.Controller.pas',
   Atlas.IDE.Editor.Signature.Internals.EditorPlan in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.EditorPlan.pas',
   Atlas.IDE.Editor.Signature.Internals.Format in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.Format.pas',
+  Atlas.IDE.Editor.Signature.Internals.HintText in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.HintText.pas',
+  Atlas.IDE.Editor.Signature.Internals.ServerAnswer in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.ServerAnswer.pas',
   Atlas.IDE.Editor.Signature.Providers.Server in 'Source\Features\Signature\Providers\Atlas.IDE.Editor.Signature.Providers.Server.pas',
   Atlas.IDE.Editor.Signature.Internals.ValueLine in 'Source\Features\Signature\Internals\Atlas.IDE.Editor.Signature.Internals.ValueLine.pas',
   Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices in 'Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas',

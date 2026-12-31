@@ -39,18 +39,9 @@ type
     [Test]
     procedure ManualOverloadSwitchWraps;
     [Test]
-    procedure ReadsLspSignatureHelp;
-    [Test]
     procedure TypeMismatchDimsAndSkipsOverload;
     [Test]
-    procedure ReadsArgumentFitFromServer;
-    [Test]
     procedure TooManyArgumentsCountsOnly;
-    [Test]
-    procedure ReadsFormatPlaceholders;
-    /// <summary>#2584: data.values je Signatur gilt für activeParameter der Antwort.</summary>
-    [Test]
-    procedure ReadsParameterValues;
     [Test]
     procedure UpdateFormatKeepsOverload;
   end;
@@ -70,10 +61,6 @@ type
     [Test]
     procedure CancelDropsTheAnswer;
     [Test]
-    procedure ReadsFormatProblemKinds;
-    [Test]
-    procedure FindsTextLabelInSignature;
-    [Test]
     procedure FormatRangeEmptyOnlyWithoutText;
   end;
 
@@ -81,7 +68,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Internals.CallScanner,
@@ -162,7 +148,6 @@ begin
     Signature('constructor Create(QuoteChar, Delimiter: Char; Options: TStringsOptions)',
       ['QuoteChar', 'Delimiter', 'Options: TStringsOptions'])];
   Result.Signatures[0].TypeMismatch := True;
-  Result.Signatures[0].MismatchArgument := 0;
 end;
 
 { TAtlasCallScannerTests }
@@ -287,39 +272,13 @@ begin
     Assert.AreEqual(0, mView.Signature);
     // Beim dritten Argument passt nur noch die Variante mit TFormatSettings.
     mController.UpdateParameter(2);
-    Assert.IsFalse(mController.OverloadFits(0));
-    Assert.IsTrue(mController.OverloadFits(1));
+    Assert.AreEqual(1, mView.Signature);
     // Leere Hilfe schließt.
     mController.Show(Default(TAtlasSignatureHelp), 0);
     Assert.IsFalse(mController.Active);
   finally
     mController.Free;
   end;
-end;
-
-procedure TAtlasSignatureControllerTests.ReadsLspSignatureHelp;
-var
-  mResponse: TJSONValue;
-  mHelp: TAtlasSignatureHelp;
-begin
-  mResponse := TJSONObject.ParseJSONValue(
-    '{"signatures":[{"label":"procedure Add(const S: string; Index: Integer)",' +
-    '"documentation":{"kind":"markdown","value":"Fügt ein."},' +
-    '"parameters":[{"label":[14,29],"documentation":"Der Text"},{"label":"Index: Integer"}]}],' +
-    '"activeSignature":0,"activeParameter":1}');
-  try
-    mHelp := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
-  finally
-    mResponse.Free;
-  end;
-  Assert.AreEqual(1, Integer(Length(mHelp.Signatures)));
-  Assert.AreEqual(0, mHelp.ActiveSignature);
-  Assert.AreEqual(1, mHelp.ActiveParameter);
-  Assert.AreEqual('Fügt ein.', mHelp.Signatures[0].Documentation);
-  Assert.AreEqual('const S: string', mHelp.Signatures[0].Parameters[0].Text(mHelp.Signatures[0].Label_));
-  Assert.AreEqual('Der Text', mHelp.Signatures[0].Parameters[0].Documentation);
-  Assert.AreEqual('Index: Integer', mHelp.Signatures[0].Parameters[1].Text(mHelp.Signatures[0].Label_));
-  Assert.IsTrue(TAtlasServerSignatureProvider.HelpFromLsp(nil).IsEmpty);
 end;
 
 procedure TAtlasSignatureControllerTests.TypeMismatchDimsAndSkipsOverload;
@@ -336,8 +295,6 @@ begin
     // Gleich viele Parameter, aber nur die Variante mit Char passt nach den Typen.
     mController.Show(StringListHelp, 2);
     Assert.AreEqual(1, mView.Signature, 'Verträgliche Variante vorgewählt');
-    Assert.IsFalse(mController.OverloadFits(0), 'TDuplicates gedämpft');
-    Assert.IsTrue(mController.OverloadFits(1));
     // Auch eine vom Server gewählte, aber unverträgliche Variante wird nicht genommen.
     mHelp := StringListHelp;
     mHelp.ActiveSignature := 0;
@@ -346,32 +303,9 @@ begin
     // Von Hand bleibt sie erreichbar.
     mController.SelectOverload(0);
     Assert.AreEqual(0, mView.Signature);
-    Assert.IsFalse(mController.OverloadFits(0));
   finally
     mController.Free;
   end;
-end;
-
-procedure TAtlasSignatureControllerTests.ReadsArgumentFitFromServer;
-var
-  mResponse: TJSONValue;
-  mHelp: TAtlasSignatureHelp;
-begin
-  mResponse := TJSONObject.ParseJSONValue(
-    '{"signatures":[{"label":"constructor Create(OwnsObjects: Boolean)","parameters":[{"label":[19,39]}],' +
-    '"data":{"fits":false,"mismatch":0}},{"label":"constructor Create(QuoteChar, Delimiter: Char)",' +
-    '"parameters":[{"label":[19,28]},{"label":[30,39]}],"data":{"fits":true,"mismatch":-1}},' +
-    '{"label":"constructor Create","parameters":[]}],"activeSignature":1,"activeParameter":0}');
-  try
-    mHelp := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
-  finally
-    mResponse.Free;
-  end;
-  Assert.AreEqual(3, Integer(Length(mHelp.Signatures)));
-  Assert.IsTrue(mHelp.Signatures[0].TypeMismatch);
-  Assert.AreEqual(0, mHelp.Signatures[0].MismatchArgument);
-  Assert.IsFalse(mHelp.Signatures[1].TypeMismatch);
-  Assert.IsFalse(mHelp.Signatures[2].TypeMismatch, 'Ohne Angabe passend');
 end;
 
 procedure TAtlasSignatureControllerTests.TooManyArgumentsCountsOnly;
@@ -392,71 +326,6 @@ begin
   Assert.IsTrue(TAtlasSignatureController.CountFits(Default(TAtlasSignature), 0));
   Assert.IsFalse(TAtlasSignatureController.CountFits(Default(TAtlasSignature), 1));
   Assert.IsFalse(TAtlasSignatureController.TooManyArguments(Default(TAtlasSignatureHelp), 3));
-  mHelp := Default(TAtlasSignatureHelp);
-end;
-
-procedure TAtlasSignatureControllerTests.ReadsFormatPlaceholders;
-var
-  mResponse: TJSONValue;
-  mHelp: TAtlasSignatureHelp;
-begin
-  // Platzhalter (#451) wie vom Server.
-  mResponse := TJSONObject.ParseJSONValue(
-    '{"signatures":[{"label":"function Format(const Format: string; const Args: array of const): string",' +
-    '"parameters":[{"label":[16,37]},{"label":[39,66]}]}],"activeSignature":0,"activeParameter":1,' +
-    '"format":{"formatParameter":0,"listParameter":1,"argumentCount":2,"activeArgument":1,"placeholders":[' +
-    '{"text":"%s","type":"s","valid":true,"argument":0,"width":-1,"precision":-1,' +
-    '"range":{"start":{"line":3,"character":15},"end":{"line":3,"character":17}}},' +
-    '{"text":"%q","valid":false,"argument":-1,"width":-1,"precision":-1}],' +
-    '"arguments":[{"start":{"line":3,"character":35},"end":{"line":3,"character":43}}],' +
-    '"problem":{"kind":"typeConflict","placeholder":1,"argument":0,"argumentKind":"string"}}}');
-  try
-    mHelp := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
-  finally
-    mResponse.Free;
-  end;
-  Assert.IsTrue(mHelp.Format.Found);
-  Assert.AreEqual(1, mHelp.Format.ActiveArgument);
-  Assert.AreEqual(2, mHelp.Format.ArgumentCount);
-  Assert.AreEqual(2, Integer(Length(mHelp.Format.Placeholders)));
-  Assert.AreEqual('s', mHelp.Format.Placeholders[0].TypeChar);
-  Assert.IsTrue(mHelp.Format.Placeholders[0].HasRange);
-  Assert.AreEqual(15, mHelp.Format.Placeholders[0].Range.StartCharacter);
-  Assert.IsFalse(mHelp.Format.Placeholders[1].Valid);
-  Assert.IsFalse(mHelp.Format.Placeholders[1].HasRange);
-  Assert.AreEqual(35, mHelp.Format.Arguments[0].StartCharacter);
-  Assert.AreEqual(Ord(TAtlasFormatProblem.TypeConflict), Ord(mHelp.Format.Problem));
-  Assert.AreEqual('string', mHelp.Format.ProblemKind);
-  // Ohne "format" keine Platzhalter.
-  Assert.IsFalse(TAtlasServerSignatureProvider.HelpFromLsp(nil).Format.Found);
-end;
-
-procedure TAtlasSignatureControllerTests.ReadsParameterValues;
-var
-  mResponse: TJSONValue;
-  mHelp: TAtlasSignatureHelp;
-begin
-  mResponse := TJSONObject.ParseJSONValue(
-    '{"signatures":[{"label":"procedure Open(AMode: TMode; AOptions: TOptions = [])",' +
-    '"parameters":[{"label":[15,27]},{"label":[29,52]}],"data":{"values":{"type":"TOptions",' +
-    '"values":["TOption.Read","TOption.Write"],"more":3,"set":true,"scoped":true,"defaultValue":"Read"}}},' +
-    '{"label":"procedure Open(AMode: TMode)","parameters":[{"label":[15,27]}]}],' +
-    '"activeSignature":0,"activeParameter":1}');
-  try
-    mHelp := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
-  finally
-    mResponse.Free;
-  end;
-  Assert.IsTrue(mHelp.Signatures[0].Values.Found);
-  Assert.AreEqual(1, mHelp.Signatures[0].Values.Parameter);
-  Assert.AreEqual(2, Integer(Length(mHelp.Signatures[0].Values.Values)));
-  Assert.AreEqual('TOption.Write', mHelp.Signatures[0].Values.Values[1]);
-  Assert.AreEqual(3, mHelp.Signatures[0].Values.More);
-  Assert.IsTrue(mHelp.Signatures[0].Values.IsSet);
-  Assert.IsTrue(mHelp.Signatures[0].Values.Scoped);
-  Assert.AreEqual('TOptions', mHelp.Signatures[0].Values.TypeName);
-  Assert.AreEqual('Read', mHelp.Signatures[0].Values.DefaultValue);
-  Assert.IsFalse(mHelp.Signatures[1].Values.Found, 'ohne data.values keine Werte');
   mHelp := Default(TAtlasSignatureHelp);
 end;
 
@@ -505,7 +374,7 @@ begin
     mFormat.Found := True;
     mFormat.ActiveArgument := 2;
     mController.UpdateFormat(mFormat);
-    Assert.AreEqual(1, mController.Signature);
+    Assert.AreEqual(1, mView.Signature);
     Assert.AreEqual(2, mController.Help.Format.ActiveArgument);
     mController.Close;
     // Geschlossen: nichts mehr.
@@ -557,18 +426,6 @@ begin
     end, AWaitMs);
   ASource.Shutdown;
   AHelp := mHelp;
-end;
-
-function HelpOf(const AJson: string): TAtlasSignatureHelp;
-var
-  mResponse: TJSONValue;
-begin
-  mResponse := TJSONObject.ParseJSONValue(AJson);
-  try
-    Result := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
-  finally
-    mResponse.Free;
-  end;
 end;
 
 procedure TAtlasServerSignatureSourceTests.AsksServerAndAnswersInMainThread;
@@ -637,32 +494,6 @@ begin
   finally
     mFake.Free;
   end;
-end;
-
-procedure TAtlasServerSignatureSourceTests.ReadsFormatProblemKinds;
-begin
-  Assert.AreEqual(Ord(TAtlasFormatProblem.Invalid),
-    Ord(HelpOf('{"format":{"problem":{"kind":"invalid","placeholder":0}}}').Format.Problem));
-  Assert.AreEqual(Ord(TAtlasFormatProblem.TooManyArguments),
-    Ord(HelpOf('{"format":{"problem":{"kind":"tooManyArguments","argument":2}}}').Format.Problem));
-  Assert.AreEqual(2, HelpOf('{"format":{"problem":{"kind":"tooManyArguments","argument":2}}}').Format.ProblemArgument);
-  Assert.AreEqual(Ord(TAtlasFormatProblem.None),
-    Ord(HelpOf('{"format":{"problem":{"kind":"other"}}}').Format.Problem), 'unbekannte Art');
-  Assert.AreEqual(-1, HelpOf('[]').ActiveSignature, 'keine Antwort');
-end;
-
-procedure TAtlasServerSignatureSourceTests.FindsTextLabelInSignature;
-var
-  mHelp: TAtlasSignatureHelp;
-begin
-  mHelp := HelpOf('{"signatures":[{"label":"procedure Add(const S: string)",' +
-    '"parameters":[{"label":"const S: string"},{"label":"missing"}]}],"activeParameter":0}');
-  Assert.AreEqual(14, mHelp.Signatures[0].Parameters[0].Start);
-  Assert.AreEqual(29, mHelp.Signatures[0].Parameters[0].Stop);
-  Assert.AreEqual(-1, mHelp.Signatures[0].Parameters[1].Start, 'nicht im Text: ohne Bereich');
-  Assert.AreEqual(-1, mHelp.Signatures[0].Parameters[1].Stop);
-  Assert.AreEqual('const S: string', mHelp.Signatures[0].Parameters[0].Text(mHelp.Signatures[0].Label_));
-  Assert.AreEqual('', mHelp.Signatures[0].Parameters[1].Text(mHelp.Signatures[0].Label_), 'ohne Bereich kein Text');
 end;
 
 procedure TAtlasServerSignatureSourceTests.FormatRangeEmptyOnlyWithoutText;
