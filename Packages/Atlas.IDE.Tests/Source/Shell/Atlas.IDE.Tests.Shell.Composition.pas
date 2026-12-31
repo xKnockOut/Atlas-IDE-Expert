@@ -81,6 +81,7 @@ uses
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.Text.Product.Version,
+  Atlas.Plugin.Build.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Settings.Access,
