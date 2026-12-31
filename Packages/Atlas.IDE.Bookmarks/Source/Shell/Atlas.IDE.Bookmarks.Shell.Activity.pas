@@ -7,10 +7,11 @@ unit Atlas.IDE.Bookmarks.Shell.Activity;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules;
 
-/// <summary>Eintrag „Lesezeichen“ über AScope anmelden.</summary>
-procedure ProvideBookmarksActivity(const AScope: IAtlasModuleScope);
+/// <summary>Eintrag „Lesezeichen“ über AScope anmelden; AShow zeigt das Fenster.</summary>
+procedure ProvideBookmarksActivity(const AScope: IAtlasModuleScope; const AShow: TProc);
 
 implementation
 
@@ -18,10 +19,9 @@ uses
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window,
-  Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Shell.Texts;
 
-procedure ProvideBookmarksActivity(const AScope: IAtlasModuleScope);
+procedure ProvideBookmarksActivity(const AScope: IAtlasModuleScope; const AShow: TProc);
 const
   cId = 'atlas.bookmarks';
   /// <summary>Codepunkt „Lesezeichen“ in Segoe Fluent Icons / MDL2 Assets.</summary>
@@ -37,7 +37,7 @@ begin
     TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.ActivityBookmarks), cGlyph, TAtlasActivitySide.Left,
     cOrder);
   mParts.IsShown := TAtlasIdeBookmarksWindow.Visible;
-  mParts.Show := TAtlasIdeBookmarks.ShowWindow;
+  mParts.Show := AShow;
   mParts.Hide := TAtlasIdeBookmarksWindow.Hide;
   mParts.DockTo := TAtlasIdeBookmarksWindow.DockTo;
   mItem := TAtlasActivityItem.Create(mParts);

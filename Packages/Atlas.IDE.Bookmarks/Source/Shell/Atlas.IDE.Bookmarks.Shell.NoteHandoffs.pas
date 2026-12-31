@@ -12,9 +12,10 @@ interface
 uses
   Atlas.IDE.Base.Foundation.IssueHandoff;
 
-/// <summary>Fügt ALines als ganze Zeilen vor Zeile ALine (0-basiert) von AFileName ein; '' bei Erfolg, sonst der
-/// Grund.</summary>
-function InsertNoteLines(const AFileName: string; ALine: Integer; const ALines: TArray<string>): string;
+/// <summary>Fügt ALines als ganze Zeilen vor Zeile ALine (0-basiert) von AFileName ein, im Änderungsprotokoll als
+/// ATitle; '' bei Erfolg, sonst der Grund.</summary>
+function InsertNoteLines(const AFileName: string; ALine: Integer; const ALines: TArray<string>;
+  const ATitle: string): string;
 /// <summary>Tracker, der Notizen annimmt; nil ohne Tracker-Modul.</summary>
 function NoteTracker: IAtlasIssueHandoff;
 /// <summary>Kennung des aktiven Issues von AProject; '' ohne.</summary>
@@ -30,10 +31,10 @@ uses
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
-  Atlas.IDE.Bookmarks.Marks.Texts;
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit;
 
-function InsertNoteLines(const AFileName: string; ALine: Integer; const ALines: TArray<string>): string;
+function InsertNoteLines(const AFileName: string; ALine: Integer; const ALines: TArray<string>;
+  const ATitle: string): string;
 var
   mEdit: TLspTextEdit;
   mFile: TLspFileEdits;
@@ -48,8 +49,7 @@ begin
   mFile.Edits := [mEdit];
   mWorkspace := Default(TLspWorkspaceEdit);
   mWorkspace.Files := [mFile];
-  Result := TAtlasIdeWorkspaceEdit.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
-    TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesTodo)).Error;
+  Result := TAtlasIdeWorkspaceEdit.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor, ATitle).Error;
 end;
 
 function NoteTracker: IAtlasIssueHandoff;

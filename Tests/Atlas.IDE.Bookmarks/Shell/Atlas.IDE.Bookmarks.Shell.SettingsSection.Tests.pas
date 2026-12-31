@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Bookmarks.Marks.Settings,
+  Atlas.IDE.Bookmarks.Marks.Internals.Settings,
   Atlas.IDE.Bookmarks.Shell.SettingsSection;
 
 { TBookmarksSettingsSectionTests }

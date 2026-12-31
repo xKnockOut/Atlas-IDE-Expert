@@ -22,7 +22,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Bookmarks.Marks.NoteMoves;
+  Atlas.IDE.Bookmarks.Core.NoteMoves;
 
 const
   /// <summary>Die Suche läuft im Hintergrund; der Index großer Projekte antwortet auch unter Last in dieser Zeit.

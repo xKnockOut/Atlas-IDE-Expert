@@ -74,9 +74,9 @@ uses
   Vcl.Forms,
   Vcl.ComCtrls,
   Atlas.IDE.Bookmarks.Marks.Contract,
-  Atlas.IDE.Bookmarks.Marks.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Internals.NoteStore,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
-  Atlas.IDE.Bookmarks.Marks.NoteList,
+  Atlas.IDE.Bookmarks.Marks.Internals.NoteList,
   Atlas.Vcl.Results.Frame;
 
 const

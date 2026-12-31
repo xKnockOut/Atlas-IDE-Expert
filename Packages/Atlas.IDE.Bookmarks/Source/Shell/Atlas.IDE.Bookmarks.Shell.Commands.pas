@@ -13,11 +13,12 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Bookmarks.Marks.Contract.Services,
   Atlas.IDE.Bookmarks.Adapters.Module;
 
-/// <summary>Tabellen und Abläufe für die Modulklasse; AAllTodos/AFilterTodos: TODO-Liste ohne bzw. mit
-/// Filterdialog, ABookmarksStarted: läuft der Teil Bookmarks der Feature-Tabelle?</summary>
-function BookmarksModuleHooks(const AAllTodos, AFilterTodos: TProc;
+/// <summary>Tabellen und Abläufe für die Modulklasse; AMarks: Dienste hinter den Befehlen, AAllTodos/AFilterTodos:
+/// TODO-Liste ohne bzw. mit Filterdialog, ABookmarksStarted: läuft der Teil Bookmarks der Feature-Tabelle?</summary>
+function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const AAllTodos, AFilterTodos: TProc;
   const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
 /// <summary>Verweise der Hooks lösen (Abmelden).</summary>
 procedure ReleaseModuleHooks;
@@ -38,21 +39,14 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Bookmarks.Marks.Contract,
-  Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Bookmarks.Marks.NoteActions,
-  Atlas.IDE.Bookmarks.Marks.NoteHandoff,
-  Atlas.IDE.Bookmarks.Marks.NoteService,
-  Atlas.IDE.Bookmarks.Marks.Service,
-  Atlas.IDE.Bookmarks.Marks.QuickService,
-  Atlas.IDE.Bookmarks.Marks.GroupService,
-  Atlas.IDE.Bookmarks.Marks.PlaceService,
-  Atlas.IDE.Bookmarks.Marks.TourService,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
+  Atlas.IDE.Bookmarks.Core.CommandPlan,
+  Atlas.IDE.Bookmarks.Shell.CommandRuns,
   Atlas.IDE.Bookmarks.Shell.Settings,
   Atlas.IDE.Bookmarks.Shell.Texts;
 
@@ -71,13 +65,13 @@ end;
 /// <summary>„Notiz: Issue anlegen …“ (#3336) nur mit einem Tracker, der für das Projekt eingerichtet ist.</summary>
 function NoteIssueVisible: Boolean;
 begin
-  Result := NotesVisible and TAtlasIdeNoteHandoff.CanCreateIssue;
+  Result := NotesVisible and (Marks <> nil) and Marks.NoteHandoff.CanCreateIssue;
 end;
 
 /// <summary>„Notiz: Als Kommentar an Issue …“ (#3336) nur, wenn Atlas im Tracker schreiben darf.</summary>
 function NoteCommentVisible: Boolean;
 begin
-  Result := NotesVisible and TAtlasIdeNoteHandoff.CanComment;
+  Result := NotesVisible and (Marks <> nil) and Marks.NoteHandoff.CanComment;
 end;
 
 function BookmarksNamedVisible: Boolean;
@@ -103,7 +97,7 @@ end;
 /// <summary>Taste von „Lesezeichen setzen…“ (#622); 0, solange bookmarks.named aus ist.</summary>
 function BookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
     TAtlasSettings.Current.BookmarkKey);
 end;
 
@@ -111,20 +105,20 @@ end;
 /// Strg+Umschalt+K bei der IDE).</summary>
 function QuickBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.ChordKey(TAtlasSettings.Current.QuickBookmarks,
+  Result := TAtlasBookmarksCommandPlan.ChordKey(TAtlasSettings.Current.QuickBookmarks,
     TAtlasSettings.Current.QuickBookmarkChordWait, TAtlasSettings.Current.QuickBookmarkKey);
 end;
 
 function NextBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
     TAtlasSettings.Current.NextBookmarkKey);
 end;
 
 /// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557); 0, solange bookmarks.named aus ist.</summary>
 function BookmarkNextOpenKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
     TAtlasSettings.Current.BookmarkNextOpenKey);
 end;
 
@@ -141,7 +135,8 @@ end;
 
 function PlaceStackPushKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPushKey);
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.PlaceStack,
+    TAtlasSettings.Current.PlaceStackPushKey);
 end;
 
 function BookmarksModuleName: string;
@@ -156,12 +151,13 @@ end;
 
 function PlaceStackPopKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPopKey);
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.PlaceStack,
+    TAtlasSettings.Current.PlaceStackPopKey);
 end;
 
 function PreviousBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
+  Result := TAtlasBookmarksCommandPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
     TAtlasSettings.Current.PreviousBookmarkKey);
 end;
 
@@ -217,13 +213,17 @@ begin
       TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
         procedure
         begin
+          if Marks = nil then
+          begin
+            Exit;
+          end;
           if AJump then
           begin
-            TAtlasIdeQuickBookmarks.QuickJump(ANumber);
+            Marks.Quick.QuickJump(ANumber);
           end
           else
           begin
-            TAtlasIdeQuickBookmarks.QuickSetNumber(ANumber);
+            Marks.Quick.QuickSetNumber(ANumber);
           end;
         end);
     end;
@@ -245,7 +245,7 @@ begin
     begin
       Exit;
     end;
-    mId := TAtlasBookmarksPlan.NumberCommandId(mNumber, AJump);
+    mId := TAtlasBookmarksCommandPlan.NumberCommandId(mNumber, AJump);
     if AJump then
     begin
       mWhat := TAtlasBookmarksShellTexts.Fmt(TAtlasBookmarksShellTextId.QuickBookmarkJumpN, [mNumber]);
@@ -290,16 +290,16 @@ function TourCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     Command(TAtlasFeature.Bookmarks, 'Atlas.TourRecord',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourRecordCommand), TAtlasIdeTours.RecordTour,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourRecordCommand), RunTourRecord,
       ToursVisible),
     Command(TAtlasFeature.Bookmarks, 'Atlas.TourAddStep',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourAddStepCommand), TAtlasIdeTours.AddStep,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourAddStepCommand), RunTourAddStep,
       ToursVisible),
     Command(TAtlasFeature.Bookmarks, 'Atlas.TourPlay',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourPlayCommand), TAtlasIdeTours.PlayTour,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourPlayCommand), RunTourPlay,
       ToursVisible),
     Command(TAtlasFeature.Bookmarks, 'Atlas.TourDelete',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourDeleteCommand), TAtlasIdeTours.DeleteTour,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourDeleteCommand), RunTourDelete,
       ToursVisible)];
 end;
 
@@ -310,12 +310,12 @@ begin
   Result := [
     Command(TAtlasFeature.Notes, 'Atlas.NoteConfirm',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteConfirmCommand),
-      TAtlasIdeNoteActions.ConfirmAtCursor, NotesVisible),
+      RunNoteConfirm, NotesVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NotePin',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotePinCommand), TAtlasIdeNoteActions.PinOrphan,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotePinCommand), RunNotePin,
       NotesVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NoteMove',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteMoveCommand), TAtlasIdeNoteActions.MoveOrphan,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteMoveCommand), RunNoteMove,
       NotesVisible)];
 end;
 
@@ -324,14 +324,14 @@ function NoteHandoffCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     Command(TAtlasFeature.Notes, 'Atlas.NoteTodo',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteTodoCommand), TAtlasIdeNoteHandoff.TodoAtCursor,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteTodoCommand), RunNoteTodo,
       NotesVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NoteIssue',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteIssueCommand),
-      TAtlasIdeNoteHandoff.IssueAtCursor, NoteIssueVisible),
+      RunNoteIssue, NoteIssueVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NoteComment',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteCommentCommand),
-      TAtlasIdeNoteHandoff.CommentAtCursor, NoteCommentVisible)];
+      RunNoteComment, NoteCommentVisible)];
 end;
 
 function Commands: TArray<TAtlasModuleCommand>;
@@ -341,50 +341,50 @@ begin
     // die angeklickte Zeile, sonst für den Cursor.
     Command(TAtlasFeature.Notes, 'Atlas.NoteAdd',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotesMenuAdd),
-      TAtlasIdeNotes.AddOrEdit,
+      RunNoteAdd,
       NotesVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NoteDelete',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotesMenuDelete), TAtlasIdeNotes.DeleteAtLine,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotesMenuDelete), RunNoteDelete,
       NotesVisible),
     Command(TAtlasFeature.Notes, 'Atlas.NoteList',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotesMenuList),
-      TAtlasIdeNotes.ShowList,
+      RunNoteList,
       NotesVisible),
     // Benannte Lesezeichen (#622); nur sichtbar, solange bookmarks.named an ist, das Fenster auch mit
     // bookmarks.quick.
     CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.BookmarkAdd', TAtlasStrings.Text(TAtlasTextId.BookmarksMenuAdd),
-      TAtlasIdeBookmarks.AddBookmark, BookmarksNamedVisible, BookmarkKey),
+      RunBookmarkAdd, BookmarksNamedVisible, BookmarkKey),
     Command(TAtlasFeature.Bookmarks, 'Atlas.BookmarkGoTo',
       TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksMenuGoTo),
-      TAtlasIdeBookmarks.GoToBookmark, BookmarksNamedVisible),
+      RunBookmarkGoTo, BookmarksNamedVisible),
     Command(TAtlasFeature.Bookmarks, 'Atlas.BookmarkWindow',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.BookmarksMenuWindow),
-      TAtlasIdeBookmarks.ShowWindow, BookmarksWindowVisible),
+      RunBookmarkWindow, BookmarksWindowVisible),
     // Gruppen aus Suchtreffern (#2557): nächste nicht abgehakte Stelle der zuletzt benutzten Gruppe.
     CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.BookmarkNextOpen',
-      TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand), TAtlasIdeBookmarkGroups.NextOpen,
+      TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand), RunBookmarkNextOpen,
       BookmarksNamedVisible, BookmarkNextOpenKey),
     // Ortsstapel (#2563); nur sichtbar, solange navHistory.placeStack an ist.
     CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackPush',
       TAtlasStrings.Text(TAtlasTextId.PlaceStackPushCommand),
-      TAtlasIdePlaceStack.Push, PlaceStackVisible, PlaceStackPushKey),
+      RunPlacePush, PlaceStackVisible, PlaceStackPushKey),
     CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackPop',
       TAtlasStrings.Text(TAtlasTextId.PlaceStackPopCommand),
-      TAtlasIdePlaceStack.Pop, PlaceStackVisible, PlaceStackPopKey),
+      RunPlacePop, PlaceStackVisible, PlaceStackPopKey),
     Command(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackList',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.PlaceStackListCommand), TAtlasIdePlaceStack.ShowList,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.PlaceStackListCommand), RunPlaceList,
       PlaceStackVisible),
     // Schnelle Lesezeichen (#1104); nur sichtbar, solange bookmarks.quick an ist.
     CommandWithKey(TAtlasFeature.QuickBookmarks, 'Atlas.QuickBookmarkToggle',
-      TAtlasStrings.Text(TAtlasTextId.QuickBookmarkToggleCommand), TAtlasIdeQuickBookmarks.QuickToggle,
+      TAtlasStrings.Text(TAtlasTextId.QuickBookmarkToggleCommand), RunQuickToggle,
         QuickBookmarksVisible,
       QuickBookmarkKey),
     CommandWithKey(TAtlasFeature.QuickBookmarks, 'Atlas.NextBookmark',
       TAtlasStrings.Text(TAtlasTextId.NextBookmarkCommand),
-      TAtlasIdeQuickBookmarks.NextBookmark, QuickBookmarksVisible, NextBookmarkKey),
+      RunQuickNext, QuickBookmarksVisible, NextBookmarkKey),
     CommandWithKey(TAtlasFeature.QuickBookmarks, 'Atlas.PreviousBookmark',
       TAtlasStrings.Text(TAtlasTextId.PreviousBookmarkCommand),
-      TAtlasIdeQuickBookmarks.PreviousBookmark, QuickBookmarksVisible, PreviousBookmarkKey),
+      RunQuickPrevious, QuickBookmarksVisible, PreviousBookmarkKey),
     // TODO-Liste des Projekts (#68): ohne Filter (alle offenen) und mit Filterdialog; nur sichtbar, solange die
     // Einstellung TodoList an ist.
     Command(TAtlasFeature.Palette, 'Atlas.TodoList',
@@ -458,21 +458,21 @@ begin
   begin
     Result := Result + [ModuleKey('Atlas.BookmarkAdd', TAtlasStrings.Text(TAtlasTextId.BookmarksMenuAdd),
       mSettings.BookmarkKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarks.AddBookmark)),
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, RunBookmarkAdd)),
       // Nächstes offenes Lesezeichen der Gruppe (#2557).
       ModuleKey('Atlas.BookmarkNextOpen', TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand),
       mSettings.BookmarkNextOpenKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarkGroups.NextOpen))];
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, RunBookmarkNextOpen))];
   end;
   // Ortsstapel (#2563): aus = beide Tasten frei.
   if mSettings.PlaceStack then
   begin
     Result := Result + [ModuleKey('Atlas.PlaceStackPush', TAtlasStrings.Text(TAtlasTextId.PlaceStackPushCommand),
       mSettings.PlaceStackPushKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdePlaceStack.Push)),
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, RunPlacePush)),
       ModuleKey('Atlas.PlaceStackPop', TAtlasStrings.Text(TAtlasTextId.PlaceStackPopCommand),
       mSettings.PlaceStackPopKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdePlaceStack.Pop))];
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, RunPlacePop))];
   end;
   // Schnelle Lesezeichen (#1104): aus = alle Tasten gehören wieder der IDE.
   if not mSettings.QuickBookmarks then
@@ -499,16 +499,19 @@ begin
   end;
   Result := Result + [
     ModuleKey('Atlas.NextBookmark', TAtlasStrings.Text(TAtlasTextId.NextBookmarkCommand), mSettings.NextBookmarkKey,
-      TAtlasKeyPriority.Shared, TAtlasGuard.Wrap(TAtlasFeature.QuickBookmarks, TAtlasIdeQuickBookmarks.NextBookmark)),
+      TAtlasKeyPriority.Shared, TAtlasGuard.Wrap(TAtlasFeature.QuickBookmarks, RunQuickNext)),
     ModuleKey('Atlas.PreviousBookmark', TAtlasStrings.Text(TAtlasTextId.PreviousBookmarkCommand),
       mSettings.PreviousBookmarkKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.QuickBookmarks, TAtlasIdeQuickBookmarks.PreviousBookmark))];
+      TAtlasGuard.Wrap(TAtlasFeature.QuickBookmarks, RunQuickPrevious))];
 end;
 
 procedure ApplySettings;
 begin
   // bookmarks.named und bookmarks.shared (#622).
-  TAtlasIdeBookmarks.ApplySettings;
+  if Marks <> nil then
+  begin
+    Marks.Bookmarks.ApplySettings;
+  end;
   // bookmarks.quick aus: ein halb gedrückter Akkord gehört wieder der IDE (#1104).
   if not TAtlasSettings.Current.QuickBookmarks then
   begin
@@ -518,7 +521,10 @@ end;
 
 procedure ThemeChanged;
 begin
-  TAtlasIdeBookmarks.ThemeChanged;
+  if Marks <> nil then
+  begin
+    Marks.Bookmarks.ThemeChanged;
+  end;
 end;
 
 function OverviewMarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
@@ -528,7 +534,7 @@ var
 begin
   // Mit schnellen Lesezeichen (#1104) zeigt die Art „bookmarks“ der Übersichtsleiste die Lesezeichen von Atlas.
   AMarks := nil;
-  Result := GBookmarksStarted() and TAtlasIdeQuickBookmarks.OverviewMarks(AFileName, mMarks);
+  Result := GBookmarksStarted() and Marks.Quick.OverviewMarks(AFileName, mMarks);
   if Result then
   begin
     for mMark in mMarks do
@@ -539,9 +545,10 @@ begin
   end;
 end;
 
-function BookmarksModuleHooks(const AAllTodos, AFilterTodos: TProc;
+function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const AAllTodos, AFilterTodos: TProc;
   const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
 begin
+  UseMarks(AMarks);
   GAllTodos := AAllTodos;
   GFilterTodos := AFilterTodos;
   GBookmarksStarted := ABookmarksStarted;
@@ -559,6 +566,7 @@ begin
   GAllTodos := nil;
   GFilterTodos := nil;
   GBookmarksStarted := nil;
+  UseMarks(nil);
 end;
 
 end.

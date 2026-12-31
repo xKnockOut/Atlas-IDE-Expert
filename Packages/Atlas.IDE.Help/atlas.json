@@ -92,7 +92,6 @@
       ],
       "allow": [
         "Atlas.IDE.Assistants.Shell.* -> Atlas.IDE.Assistants.*",
-        "Atlas.IDE.Bookmarks.Shell.* -> Atlas.IDE.Bookmarks.*",
         "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
         "Atlas.IDE.BuildPipeline.Shell.* -> Atlas.IDE.BuildPipeline.*",
         "Atlas.IDE.Debugger.Shell.* -> Atlas.IDE.Debugger.*",

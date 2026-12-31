@@ -72,8 +72,8 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.ComCtrls,
-  Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Bookmarks.Marks.Quick,
+  Atlas.IDE.Bookmarks.Marks.Internals.Store,
+  Atlas.IDE.Bookmarks.Marks.Internals.Quick,
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame;
 

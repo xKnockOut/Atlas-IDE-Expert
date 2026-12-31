@@ -17,6 +17,8 @@
 /// - Hörer für Einstellungen und Thema,
 /// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557),
 /// - das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055).
+/// Die Dienste des Features Marks hält sie als IAtlasMarksServices und gibt sie
+/// nach dem Abmelden frei.
 /// Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
 /// den Features als TAtlasMarksBase, die Fenster und Dialoge als
 /// IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
@@ -36,7 +38,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -44,11 +45,11 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.ToolsApi.Projects.Roots,
   Atlas.IDE.Bookmarks.Marks.Contract,
-  Atlas.IDE.Bookmarks.Marks.Plan,
-  Atlas.IDE.Bookmarks.Marks.NoteService,
-  Atlas.IDE.Bookmarks.Marks.Service,
-  Atlas.IDE.Bookmarks.Marks.Providers.Access,
+  Atlas.IDE.Bookmarks.Marks.Contract.Services,
+  Atlas.IDE.Bookmarks.Marks.Providers.Services,
+  Atlas.IDE.Bookmarks.Core.CommandPlan,
   Atlas.IDE.Bookmarks.Marks.Hosting.Ide,
   Atlas.IDE.Bookmarks.Shell.Activity,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn,
@@ -56,11 +57,9 @@ uses
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces,
   Atlas.IDE.Base.Foundation.BookmarkGroups,
   Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups,
-  Atlas.IDE.Bookmarks.Marks.GroupService,
-  Atlas.IDE.Bookmarks.Marks.PlaceService,
-  Atlas.IDE.Bookmarks.Marks.TourService,
   Atlas.IDE.Bookmarks.Shell.GutterLayers,
   Atlas.IDE.Bookmarks.Shell.Commands,
+  Atlas.IDE.Bookmarks.Shell.CommandRuns,
   Atlas.IDE.Bookmarks.Shell.BaseServices,
   Atlas.IDE.Bookmarks.Shell.Todos,
   Atlas.Plugin.SavedPlaces.Contract,
@@ -71,28 +70,24 @@ var
   GNotesStarted: Boolean;
   GBookmarksStarted: Boolean;
   GQuickColumn: TAtlasIdeQuickColumn;
-  GAccess: IAtlasMarksAccess;
+  GMarks: IAtlasMarksServices;
   GIde: IAtlasMarksIde;
 
-/// <summary>Zugang der Fenster zu den Lesezeichen und die Fenster selbst, einmal je Anmeldung.</summary>
+/// <summary>Fenster der Lesezeichen und Notizen, einmal je Anmeldung.</summary>
 procedure NeedMarks;
 begin
-  if GAccess = nil then
-  begin
-    // Vor dem ersten Lesen: Wurzeln der IDE und des Bibliothekspfads für $(Name) in Pfaden (#3337).
-    UseIdePathRoots;
-    GAccess := TAtlasMarksAccess.Create(BookmarksBaseServices.CurrentText);
-  end;
   if GIde = nil then
   begin
-    GIde := TAtlasMarksIde.Create(BookmarksBaseServices, GAccess);
+    // Vor dem ersten Lesen: Wurzeln der IDE und des Bibliothekspfads für $(Name) in Pfaden (#3337).
+    GMarks.UsePathRoots(TAtlasIdePathRoots.Read);
+    GIde := TAtlasMarksIde.Create(BookmarksBaseServices, GMarks.Access);
   end;
 end;
 
 procedure ReleaseMarks;
 begin
   GIde := nil;
-  GAccess := nil;
+  GMarks := nil;
 end;
 
 { Start der Teile (aus der Kompositionswurzel hierher gezogen, #1455) }
@@ -100,14 +95,14 @@ end;
 procedure StartNotes;
 begin
   NeedMarks;
-  TAtlasIdeNotes.Start(NotesBaseServices(GScope), GIde, BaseResultsItems);
+  GMarks.Notes.Start(NotesBaseServices(GScope), GIde, BaseResultsItems);
   GNotesStarted := True;
 end;
 
 procedure StopNotes;
 begin
   GNotesStarted := False;
-  TAtlasIdeNotes.Release;
+  GMarks.Notes.Release;
 end;
 
 function NotesStarted: Boolean;
@@ -118,15 +113,15 @@ end;
 procedure StartBookmarks;
 begin
   NeedMarks;
-  TAtlasIdeBookmarks.Start(BookmarksBaseServices, GIde);
+  GMarks.Bookmarks.Start(BookmarksBaseServices, GIde);
   GBookmarksStarted := True;
 end;
 
 procedure StopBookmarks;
 begin
   GBookmarksStarted := False;
-  TAtlasIdeBookmarkGroups.Release;
-  TAtlasIdeBookmarks.Release;
+  GMarks.Groups.Release;
+  GMarks.Bookmarks.Release;
   ClearQuickStatus;
 end;
 
@@ -138,8 +133,8 @@ end;
 procedure StartQuickColumn;
 begin
   NeedMarks;
-  TAtlasIdeQuickChord.Use(BookmarksBaseServices, GAccess);
-  GQuickColumn := TAtlasIdeQuickColumn.Create(BookmarksBaseServices, GAccess);
+  TAtlasIdeQuickChord.Use(BookmarksBaseServices, GMarks.Access);
+  GQuickColumn := TAtlasIdeQuickColumn.Create(BookmarksBaseServices, GMarks.Access);
 end;
 
 procedure StopQuickColumn;
@@ -158,17 +153,17 @@ end;
 procedure StartPlaceStack;
 begin
   NeedMarks;
-  TAtlasIdePlaceStack.Start(BookmarksBaseServices, GIde, PlaceStackPopKeyText);
+  GMarks.Places.Start(BookmarksBaseServices, GIde, PlaceStackPopKeyText);
 end;
 
 procedure StopPlaceStack;
 begin
-  TAtlasIdePlaceStack.Release;
+  GMarks.Places.Release;
 end;
 
 function PlaceStackStarted: Boolean;
 begin
-  Result := TAtlasIdePlaceStack.Running;
+  Result := (GMarks <> nil) and GMarks.Places.Running;
 end;
 
 { Code-Rundgänge (#2551) }
@@ -176,17 +171,17 @@ end;
 procedure StartTours;
 begin
   NeedMarks;
-  TAtlasIdeTours.Start(BookmarksBaseServices, GIde);
+  GMarks.Tours.Start(BookmarksBaseServices, GIde);
 end;
 
 procedure StopTours;
 begin
-  TAtlasIdeTours.Release;
+  GMarks.Tours.Release;
 end;
 
 function ToursStarted: Boolean;
 begin
-  Result := TAtlasIdeTours.Running;
+  Result := (GMarks <> nil) and GMarks.Tours.Running;
 end;
 
 { TODO-Liste des Projekts (#68) }
@@ -214,7 +209,7 @@ begin
     TAtlasFeaturePart.When('QuickBookmarks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, QuickBookmarksVisible);
+        Result := TAtlasBookmarksCommandPlan.QuickColumnRuns(ALevel, QuickBookmarksVisible);
       end, QuickColumnStarted, StartQuickColumn, StopQuickColumn),
     // Ortsstapel (#2563): nur Merken und Springen, auch abgesichert; navHistory.placeStack prüfen Befehle und
     // Tasten selbst.
@@ -236,7 +231,7 @@ end;
 /// <summary>Was die Modulklasse von der Composition braucht.</summary>
 function ModuleHooks: TAtlasBookmarksModuleHooks;
 begin
-  Result := BookmarksModuleHooks(AllTodos, FilterTodos, BookmarksStarted);
+  Result := BookmarksModuleHooks(GMarks, AllTodos, FilterTodos, BookmarksStarted);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -255,11 +250,11 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasBookmarksModule.Create(BookmarksModuleName,
-    ModuleHooks);
+  GMarks := TAtlasMarksServices.Create;
+  mModule := TAtlasBookmarksModule.Create(BookmarksModuleName, ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  GScope.Own(TAtlasMarksSettings.AddRule);
+  GMarks.OwnSettings(GScope);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -270,14 +265,16 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasOverviewBookmarks, mRef);
-  ProvideBookmarksActivity(GScope);
+  ProvideBookmarksActivity(GScope, RunBookmarkWindow);
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
-  GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create as IAtlasSavedPlacesSource);
+  GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create(GMarks.Bookmarks) as IAtlasSavedPlacesSource);
   // Treffer der Atlas-Suche als Lesezeichengruppe (#2557) über den Vertrag.
-  GScope.Provide(IAtlasBookmarkGroups, TAtlasBookmarkGroupsAdapter.Create as IAtlasBookmarkGroups);
+  GScope.Provide(IAtlasBookmarkGroups,
+    TAtlasBookmarkGroupsAdapter.Create(GMarks.Groups) as IAtlasBookmarkGroups);
   // Schichten der Rinne (#545, #622): vor den Rekursionssymbolen von Base.
-  GScope.Provide(IAtlasGutterLayer, TAtlasNotesGutterLayer.Create as IAtlasGutterLayer);
-  GScope.Provide(IAtlasGutterLayer, TAtlasBookmarksGutterLayer.Create as IAtlasGutterLayer);
+  GScope.Provide(IAtlasGutterLayer, TAtlasNotesGutterLayer.Create(GMarks.Notes) as IAtlasGutterLayer);
+  GScope.Provide(IAtlasGutterLayer,
+    TAtlasBookmarksGutterLayer.Create(GMarks.Bookmarks) as IAtlasGutterLayer);
   ProvideSettingsSections;
   Result := True;
 end;

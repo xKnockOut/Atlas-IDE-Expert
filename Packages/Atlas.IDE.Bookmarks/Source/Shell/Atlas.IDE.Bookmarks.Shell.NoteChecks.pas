@@ -30,12 +30,18 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Bookmarks.Marks.NoteRemind,
-  Atlas.IDE.Bookmarks.Marks.Texts;
+  Atlas.IDE.Bookmarks.Marks.Contract.Services,
+  Atlas.IDE.Bookmarks.Marks.Providers.NoteConditions;
 
 const
   /// <summary>Hauptbranch, wenn die Einstellungen keinen nennen (Reihenfolge der Suche).</summary>
   cGuessedMains: array[0..1] of string = ('main', 'master');
+
+/// <summary>Bedingungen aus den Antworten der anderen Module.</summary>
+function Conditions: IAtlasNoteConditions;
+begin
+  Result := TAtlasNoteConditions.Create;
+end;
 
 function NoteIssueCheck(const AProject, AKey: string): TAtlasNoteCheckResult;
 var
@@ -44,18 +50,17 @@ var
 begin
   if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasIssueWorkSource, mSource) then
   begin
-    Result := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Missing,
-      TAtlasMarksTexts.Text(TAtlasMarksTextId.RemindNoTracker));
+    Result := Conditions.NoTracker;
     Exit;
   end;
   mInfos := mSource.Statuses(AProject, TArray<string>.Create(AKey));
   if Length(mInfos) = 0 then
   begin
-    Result := TAtlasNoteReminds.IssueCheck(TAtlasIssueWorkStatus.Unknown);
+    Result := Conditions.Issue(TAtlasIssueWorkStatus.Unknown);
   end
   else
   begin
-    Result := TAtlasNoteReminds.IssueCheck(mInfos[0].Status);
+    Result := Conditions.Issue(mInfos[0].Status);
   end;
 end;
 
@@ -139,8 +144,7 @@ begin
   if (mVcs = nil) or not Supports(mVcs, IAtlasVcsHistory, mHistory) or
     (mHistory.AllBranches(AOptions, mRefs) <> TAtlasVcsOutcome.Ok) then
   begin
-    Result := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Unknown,
-      TAtlasMarksTexts.Text(TAtlasMarksTextId.RemindFailed));
+    Result := Conditions.Failed;
     Exit;
   end;
   mGit := mVcs.Kind = TAtlasVcsKind.Git;
@@ -155,7 +159,7 @@ begin
     // Der Hauptbranch steht nicht in der Liste der Branches; ohne Angabe gilt trunk.
     mAhead := SvnAhead(mVcs, ABranch, AMain, AOptions);
   end;
-  Result := TAtlasNoteReminds.MergedCheck(ABranch, mGit, mFound, mAhead);
+  Result := Conditions.Merged(ABranch, mGit, mFound, mAhead);
 end;
 
 function NoteBranchCheck(const AProject, ABranch: string; const ADone: TProc<TAtlasNoteCheckResult>): Boolean;
