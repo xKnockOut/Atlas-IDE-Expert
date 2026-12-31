@@ -4,7 +4,7 @@
 /// Datenmenge als Tabelle (#3024) in der IDE: Knopf „Tabelle …“ im Fenster
 /// „Auswerten“ öffnet TAtlasDebugDataSetForm für den gewählten Ausdruck.
 /// - Lesen: Probe und Seiten über den Kern (Atlas.IDE.Debugger.Debug.Internals.DataSetTable) mit
-///   den Auswertungen von TAtlasIdeDebugEvaluator; je Takt ein Schritt
+///   den Auswertungen von TAtlasIdeInternalEvaluator; je Takt ein Schritt
 ///   (eine Zeile bzw. ein Block der Hilfs-Unit), die IDE bleibt bedienbar.
 /// - Standardmäßig nur anzeigen: Ohne die Unit Atlas.Debug.DataSets im Programm
 ///   liest Atlas nur den aktuellen Datensatz; mehr nur, wenn der Cursor wandern
@@ -53,6 +53,8 @@ type
     FRows: TArray<TAtlasDataSetRow>;
     FConsented: Boolean;
     FReloadPending: Boolean;
+    /// <summary>Läuft gerade ein Schritt des Lesers?</summary>
+    FStepping: Boolean;
     /// <summary>Fenster geschlossen: vergessen und Lesen beenden.</summary>
     procedure FormClosed;
     /// <summary>Verdrahtet die Ereignisse des Fensters.</summary>
@@ -63,6 +65,9 @@ type
     procedure ShowInfo;
     /// <summary>Seite ab AFirst lesen (Weg nach Einstellung und Zustimmung).</summary>
     procedure Load(AFirst: Int64);
+    /// <summary>Nächster Schritt des Lesers; er bleibt dabei bestehen, auch wenn das Lesen währenddessen endet.
+    /// </summary>
+    procedure StepReader;
     /// <summary>Leser fertig: übernimmt die Zeilen und zeigt sie.</summary>
     procedure ReaderDone;
     /// <summary>Beendet das Lesen; steht das Programm noch, erst nach dem Zurückstellen des Cursors.</summary>
@@ -117,7 +122,7 @@ uses
   Vcl.Forms,
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
 
 function StillStopped: Boolean;
@@ -285,7 +290,7 @@ class procedure TAtlasIdeDebugDataSetTable.Abandon(const AReader: IAtlasDataSetR
 begin
   if StillStopped then
   begin
-    AReader.Abandon(TAtlasIdeDebugEvaluator.Context(cStepBudgetMs));
+    AReader.Abandon(TAtlasIdeInternalEvaluator.Context(cStepBudgetMs));
   end;
 end;
 
@@ -300,7 +305,8 @@ begin
   end;
   mReader := FReader;
   FReader := nil;
-  if mReader <> nil then
+  // Mitten in einem Schritt stellt StepReader zurück, sobald der Schritt zu Ende ist.
+  if (mReader <> nil) and not FStepping then
   begin
     Abandon(mReader);
   end;
@@ -341,7 +347,7 @@ begin
     Exit;
   end;
   FRows := nil;
-  FInfo := TAtlasDebugDataSetTableSlot.Get.Probe(FExpression, TAtlasIdeDebugEvaluator.Context(cProbeBudgetMs));
+  FInfo := TAtlasDebugDataSetTableSlot.Get.Probe(FExpression, TAtlasIdeInternalEvaluator.Context(cProbeBudgetMs));
   if not FInfo.Valid then
   begin
     FForm.SetColumns(nil);
@@ -472,8 +478,35 @@ begin
   end;
 end;
 
+procedure TAtlasIdeDebugDataSetTable.StepReader;
+var
+  mReader: IAtlasDataSetReader;
+  mDone: Boolean;
+begin
+  mReader := FReader;
+  FStepping := True;
+  try
+    mDone := mReader.Step(TAtlasIdeInternalEvaluator.Context(cStepBudgetMs));
+  finally
+    FStepping := False;
+  end;
+  if FReader <> mReader then
+  begin
+    Abandon(mReader);
+  end
+  else if mDone then
+  begin
+    ReaderDone;
+  end;
+end;
+
 procedure TAtlasIdeDebugDataSetTable.Advance;
 begin
+  // Der Debugger verarbeitet beim Warten auf eine Antwort Ereignisse: keinen zweiten Schritt darin beginnen.
+  if FStepping then
+  begin
+    Exit;
+  end;
   if FReloadPending then
   begin
     FReloadPending := False;
@@ -490,10 +523,7 @@ begin
     StopReading;
     Exit;
   end;
-  if FReader.Step(TAtlasIdeDebugEvaluator.Context(cStepBudgetMs)) then
-  begin
-    ReaderDone;
-  end;
+  StepReader;
 end;
 
 procedure TAtlasIdeDebugDataSetTable.SessionStopped;
@@ -535,7 +565,7 @@ begin
     Exit;
   end;
   if not TAtlasDebugDataSetTableSlot.Get.MoveTo(FExpression, FInfo, ARecNo,
-    TAtlasIdeDebugEvaluator.Context(cStepBudgetMs), mMessage) then
+    TAtlasIdeInternalEvaluator.Context(cStepBudgetMs), mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.GoToFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;
@@ -615,7 +645,7 @@ begin
       Result := TAtlasIdeDebugSession.NewEvaluator.Modify(AExpression, FFileName, FLine, ANewValue, AResult);
     end;
   if not TAtlasDebugDataSetTableSlot.Get.EditCell(FExpression, FInfo, TAtlasDataSetCell.Create(ARecNo, AField, mValue),
-    TAtlasIdeDebugEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
+    TAtlasIdeInternalEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;
