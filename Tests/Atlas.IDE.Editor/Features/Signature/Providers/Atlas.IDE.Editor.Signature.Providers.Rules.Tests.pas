@@ -36,12 +36,15 @@ type
     [Test]
     procedure CountsArgumentsAgainstOverloads;
     [Test]
+    procedure GivesTextsAndBoundsOfTheHint;
+    [Test]
     procedure NewControllerStartsClosed;
   end;
 
 implementation
 
 uses
+  System.Types,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Providers.Rules;
 
@@ -220,6 +223,35 @@ begin
   SetLength(mHelp.Signatures[0].Parameters, 1);
   Assert.IsFalse(mRules.TooManyArguments(mHelp, 0));
   Assert.IsTrue(mRules.TooManyArguments(mHelp, 1));
+end;
+
+procedure TAtlasSignatureRulesTests.GivesTextsAndBoundsOfTheHint;
+var
+  mRules: IAtlasSignatureRules;
+  mHelp: TAtlasSignatureHelp;
+  mWidth: TAtlasSignatureSpanWidth;
+  mLine: TRect;
+begin
+  mRules := Rules;
+  mHelp := Default(TAtlasSignatureHelp);
+  SetLength(mHelp.Signatures, 1);
+  mHelp.Signatures[0].Label_ := 'Add(S: string)';
+  mHelp.Signatures[0].Documentation := 'Fügt ein.';
+  SetLength(mHelp.Signatures[0].Parameters, 1);
+  mHelp.Signatures[0].Parameters[0].Start := 4;
+  mHelp.Signatures[0].Parameters[0].Stop := 13;
+  Assert.AreEqual('S', mRules.ParameterDoc(mHelp, 0, 0).Name);
+  Assert.AreEqual('Fügt ein.', mRules.Summary(mHelp, 0));
+  Assert.AreEqual('Add(S: string). Werte', mRules.Spoken(mHelp, 0, 1, '', 'Werte'));
+  Assert.AreEqual(2, Integer(Length(mRules.CrumbParts(TArray<string>.Create('A'), 'B'))));
+  mWidth :=
+    function(AStart, AStop: Integer): Integer
+    begin
+      Result := AStop - AStart;
+    end;
+  Assert.AreEqual(2, Integer(Length(mRules.LabelLines('P(A; B)', 5, 0, mWidth))));
+  mLine := TRect.Create(10, 100, 20, 116);
+  Assert.AreEqual(118, mRules.PopupBounds(mLine, TRect.Create(0, 0, 500, 500), False, 50, 20).Top);
 end;
 
 procedure TAtlasSignatureRulesTests.NewControllerStartsClosed;

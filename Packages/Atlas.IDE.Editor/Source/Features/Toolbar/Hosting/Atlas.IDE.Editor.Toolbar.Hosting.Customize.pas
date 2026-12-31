@@ -21,18 +21,11 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Editor.Toolbar.Contract;
 
 type
-  /// <summary>Ein Befehl, der in die Leiste kann (aus der Befehlspalette).</summary>
-  TAtlasToolbarCommandInfo = record
-    Id: string;
-    Caption: string;
-    /// <summary>Befehl AId mit der Beschriftung ACaption.</summary>
-    class function Create(const AId, ACaption: string): TAtlasToolbarCommandInfo; static;
-  end;
-
-  /// <summary>Was der Dialog ändert.</summary>
+  /// <summary>Belegung, während der Dialog sie ändert: wie TAtlasToolbarArrangement, die Einträge einzeln.</summary>
   TAtlasToolbarConfig = record
     Items: TArray<string>;
     Labels: Boolean;
@@ -125,6 +118,7 @@ uses
   System.Generics.Defaults,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Texts,
   Atlas.Vcl.Images.ToolbarGlyphs;
 
@@ -345,14 +339,6 @@ begin
     TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarCurrent);
 end;
 
-{ TAtlasToolbarCommandInfo }
-
-class function TAtlasToolbarCommandInfo.Create(const AId, ACaption: string): TAtlasToolbarCommandInfo;
-begin
-  Result.Id := AId;
-  Result.Caption := ACaption;
-end;
-
 { TAtlasToolbarCustomizeDialog }
 
 constructor TAtlasToolbarCustomizeDialog.CreateDialog(AOwner: TComponent;
@@ -425,6 +411,11 @@ begin
       function(const A, B: TAtlasToolbarCommandInfo): Integer
       begin
         Result := CompareText(A.Caption, B.Caption);
+        // Sort ist nicht stabil: gleiche Beschriftungen nach der Kennung.
+        if Result = 0 then
+        begin
+          Result := CompareText(A.Id, B.Id);
+        end;
       end));
     FAvailable := [TAtlasToolbarItems.cSeparator];
     for mCommand in mRest do
@@ -662,10 +653,13 @@ begin
 end;
 
 procedure TAtlasToolbarCustomizeDialog.RestoreDefault;
+var
+  mDefaults: TAtlasEditorToolbarValues;
 begin
-  FConfig.Items := TAtlasToolbarItems.Default;
-  FConfig.Labels := False;
-  FConfig.Position := cAtlasToolbarPositions[0];
+  mDefaults := TAtlasEditorToolbarSettings.Defaults;
+  FConfig.Items := TAtlasToolbarItems.Parse(mDefaults.EditorToolbarItems);
+  FConfig.Labels := mDefaults.EditorToolbarLabels;
+  FConfig.Position := mDefaults.EditorToolbarPosition;
   BuildAvailable;
   Fill(-1, -1);
 end;

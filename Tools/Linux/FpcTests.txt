@@ -254,6 +254,8 @@ Atlas.IDE.Editor.Overview.Providers.MinimapPlan.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
 Atlas.IDE.Editor.Core.JumpToMatch.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
+Atlas.IDE.Editor.Signature.Internals.HintText.Tests
+Atlas.IDE.Editor.Signature.Internals.ServerAnswer.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests
 Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.Tests
 Atlas.IDE.Editor.Typing.Internals.BlockComment.Tests
@@ -2015,6 +2017,11 @@ Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Internals.Plan.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Sections.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Sections.Tests
 Atlas.IDE.Base.Peek.Hosting.Plan.Tests
 Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
@@ -2070,6 +2077,7 @@ Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.ToolsApi.Editor.CloseRules.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Keys.Tests
+Atlas.IDE.Editor.LinkedEditing.Providers.Query.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests

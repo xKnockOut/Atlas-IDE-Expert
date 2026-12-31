@@ -21,6 +21,14 @@ uses
   Atlas.IDE.Editor.Toolbar.Contract;
 
 type
+  {$SCOPEDENUMS ON}
+  /// <summary>Knopf, dessen Zustand ein Dienst des Moduls liefert.</summary>
+  TAtlasToolbarHook = (None, Findings, Back, Forward);
+  /// <summary>Tooltip eines gesperrten Abschnittsbefehls: Datei ohne interface/implementation bzw. ohne
+  /// Abschnitt.</summary>
+  TAtlasToolbarSectionHint = (NoParts, NoSection);
+  {$SCOPEDENUMS OFF}
+
   TAtlasToolbarPlan = record
   public const
     cPositionAbove = 'aboveBreadcrumbs';

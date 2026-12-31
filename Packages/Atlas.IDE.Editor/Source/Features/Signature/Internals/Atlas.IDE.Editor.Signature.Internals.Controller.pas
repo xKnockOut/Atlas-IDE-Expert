@@ -21,7 +21,6 @@ uses
   Atlas.IDE.Editor.Signature.Contract;
 
 type
-
   TAtlasSignatureController = class(TInterfacedObject, IAtlasSignatureController)
   private
     FView: IAtlasSignatureView;
@@ -55,8 +54,6 @@ type
     procedure PreviousOverload;
     /// <inheritdoc/>
     procedure SelectOverload(AIndex: Integer);
-    /// <summary>Passt der aktive Parameter zur Überladung AIndex (sonst gedämpft gezeigt)?</summary>
-    function OverloadFits(AIndex: Integer): Boolean;
     /// <inheritdoc/>
     procedure Close;
     /// <summary>Reicht ASignature für so viele Argumente (AParameter 0-basiert)? Nur die Anzahl: Der erste
@@ -66,10 +63,6 @@ type
     class function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean; static;
     /// <inheritdoc/>
     property Active: Boolean read FActive;
-    /// <summary>Gezeigte Überladung.</summary>
-    property Signature: Integer read FSignature;
-    /// <summary>Aktiver Parameter.</summary>
-    property Parameter: Integer read FParameter;
     /// <inheritdoc/>
     property Help: TAtlasSignatureHelp read FHelp;
   end;
@@ -207,11 +200,6 @@ begin
   end;
   FSignature := AIndex;
   Update;
-end;
-
-function TAtlasSignatureController.OverloadFits(AIndex: Integer): Boolean;
-begin
-  Result := FActive and (AIndex >= 0) and (AIndex <= High(FHelp.Signatures)) and Fits(AIndex, FParameter);
 end;
 
 procedure TAtlasSignatureController.Close;

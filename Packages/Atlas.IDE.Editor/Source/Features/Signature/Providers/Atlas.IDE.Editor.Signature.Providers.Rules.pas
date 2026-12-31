@@ -1,14 +1,14 @@
 ﻿/// <summary>Entscheidungen des Parameter-Hints als IAtlasSignatureRules für Editor und Hint.</summary>
 /// <remarks>
-/// Entscheidungen des Parameter-Hints für Editor und Hint (IAtlasSignatureRules, #3093): reicht an die Logik ohne
-/// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController,
-/// TAtlasSignatureValueLine).
+/// Reicht an die Logik ohne Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats,
+/// TAtlasSignatureController, TAtlasSignatureValueLine, TAtlasSignatureHintText).
 /// Die Komposition des Moduls legt sie an und gibt sie dem Editor; das Fenster kennt nur den Vertrag.</remarks>
 unit Atlas.IDE.Editor.Signature.Providers.Rules;
 
 interface
 
 uses
+  System.Types,
   System.Classes,
   Atlas.IDE.Editor.Signature.Contract;
 
@@ -49,6 +49,21 @@ type
     function ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable, ASeparatorWidth: Integer;
       const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
     /// <inheritdoc/>
+    function ParameterDoc(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer):
+      TAtlasSignatureParameterDoc;
+    /// <inheritdoc/>
+    function Summary(const AHelp: TAtlasSignatureHelp; ASignature: Integer): string;
+    /// <inheritdoc/>
+    function CrumbParts(const AOuter: TArray<string>; const ACallName: string): TArray<string>;
+    /// <inheritdoc/>
+    function LabelLines(const ALabel: string; AAvailable, AIndent: Integer;
+      const AWidth: TAtlasSignatureSpanWidth): TArray<TPoint>;
+    /// <inheritdoc/>
+    function PopupBounds(const AAnchor, AArea: TRect; AAbove: Boolean; AWidth, AHeight: Integer): TRect;
+    /// <inheritdoc/>
+    function Spoken(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer; const APlaceholder,
+      AValues: string): string;
+    /// <inheritdoc/>
     function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
   end;
 
@@ -59,6 +74,7 @@ uses
   Atlas.IDE.Editor.Signature.Internals.Controller,
   Atlas.IDE.Editor.Signature.Internals.EditorPlan,
   Atlas.IDE.Editor.Signature.Internals.Format,
+  Atlas.IDE.Editor.Signature.Internals.HintText,
   Atlas.IDE.Editor.Signature.Internals.ValueLine;
 
 { TAtlasSignatureRules }
@@ -142,6 +158,40 @@ function TAtlasSignatureRules.ValueChips(const AValues: TAtlasSignatureValues; A
   ASeparatorWidth: Integer; const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
 begin
   Result := TAtlasSignatureValueLine.Chips(AValues, AParameter, AAvailable, ASeparatorWidth, AWidth);
+end;
+
+function TAtlasSignatureRules.ParameterDoc(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer):
+  TAtlasSignatureParameterDoc;
+begin
+  Result := TAtlasSignatureHintText.ParameterDoc(AHelp, ASignature, AParameter);
+end;
+
+function TAtlasSignatureRules.Summary(const AHelp: TAtlasSignatureHelp; ASignature: Integer): string;
+begin
+  Result := TAtlasSignatureHintText.Summary(AHelp, ASignature);
+end;
+
+function TAtlasSignatureRules.CrumbParts(const AOuter: TArray<string>; const ACallName: string): TArray<string>;
+begin
+  Result := TAtlasSignatureHintText.CrumbParts(AOuter, ACallName);
+end;
+
+function TAtlasSignatureRules.LabelLines(const ALabel: string; AAvailable, AIndent: Integer;
+  const AWidth: TAtlasSignatureSpanWidth): TArray<TPoint>;
+begin
+  Result := TAtlasSignatureHintText.LabelLines(ALabel, AAvailable, AIndent, AWidth);
+end;
+
+function TAtlasSignatureRules.PopupBounds(const AAnchor, AArea: TRect; AAbove: Boolean; AWidth,
+  AHeight: Integer): TRect;
+begin
+  Result := TAtlasSignatureHintText.PopupBounds(AAnchor, AArea, AAbove, AWidth, AHeight);
+end;
+
+function TAtlasSignatureRules.Spoken(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer;
+  const APlaceholder, AValues: string): string;
+begin
+  Result := TAtlasSignatureHintText.Spoken(AHelp, ASignature, AParameter, APlaceholder, AValues);
 end;
 
 function TAtlasSignatureRules.NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;

@@ -92,7 +92,6 @@ Atlas.IDE.Editor.Outline.Hosting.StructureView TStructureState.Step 13
 Atlas.IDE.Editor.Overview.Hosting.MinimapFolds TAtlasIdeMinimapFolds.PaintLine 12
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel TAtlasMinimap.NormalizeFolds 11
 Atlas.IDE.Editor.Selection.Hosting.Occurrences TAtlasIdeSelectionMatches.PaintLine 11
-Atlas.IDE.Editor.Signature.Hosting.FormatMarks TAtlasIdeFormatMarks.PaintLine 14
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.EditorMouseDown 11
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.PaintLine 14
 Atlas.IDE.Editor.Templates.Hosting.Scripts TAtlasIdeTemplateScripts.InsertChosen 13
