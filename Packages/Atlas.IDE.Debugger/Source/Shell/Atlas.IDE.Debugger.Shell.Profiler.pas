@@ -1,7 +1,7 @@
 ﻿/// <summary>Modul Debugger, Teil der Komposition: Stichproben-Profiler (#2057).</summary>
 /// <remarks>
 /// Liefert das Teil der Feature-Tabelle (nur mit debug.profiler), die Befehle „Profil“ (Fenster), „Mit Profil
-/// ausführen“ und „Profil starten/beenden“ (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Composition) und das
+/// ausführen“ und „Profil starten/beenden“ (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Commands) und das
 /// Weiterreichen von Einstellungen und Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des
 /// Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Profiler;
@@ -29,7 +29,9 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Profiler,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Adapters.Module;
 
 const
   cWindowCommand = 'Atlas.DebugProfile';
@@ -48,7 +50,7 @@ begin
     TAtlasFeaturePart.When('DebugProfiler',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and ProfilerVisible;
+        Result := NotMinimal(ALevel) and ProfilerVisible;
       end,
       function: Boolean
       begin
@@ -68,15 +70,7 @@ end;
 function ProfilerCommand(const AId: string; ATextId: TAtlasProfileTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := AId;
-  Result.Caption := TAtlasProfileStrings.Text(ATextId);
-  Result.Run :=
-    procedure
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger, ARun);
-    end;
-  Result.Visible := AVisible;
+  Result := TAtlasDebugModule.Command(AId, TAtlasProfileStrings.Text(ATextId), ARun, AVisible);
 end;
 
 function ProfilerCommands: TArray<TAtlasModuleCommand>;

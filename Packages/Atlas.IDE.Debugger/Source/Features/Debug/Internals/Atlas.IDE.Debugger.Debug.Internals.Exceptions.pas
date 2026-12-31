@@ -53,7 +53,6 @@ type
   private
     FItems: TAtlasDebugExceptions;
     FSession: Integer;
-    FChanged: Boolean;
     FMaxEntries: Integer;
     /// <summary>Index des Eintrags mit dem Schlüssel AKey; -1 ohne.</summary>
     function IndexOfKey(const AKey: string): Integer;
@@ -87,8 +86,6 @@ type
     function Total: Integer;
     /// <inheritdoc/>
     function TryFind(const AKey: string; out AException: TAtlasDebugException): Boolean;
-    /// <inheritdoc/>
-    function TakeChanged: Boolean;
     /// <summary>Anzahl der Einträge.</summary>
     property Count: Integer read GetCount;
     /// <inheritdoc/>
@@ -183,10 +180,6 @@ end;
 
 procedure TAtlasDebugExceptionHistory.Clear;
 begin
-  if FItems <> nil then
-  begin
-    FChanged := True;
-  end;
   FItems := nil;
 end;
 
@@ -194,7 +187,6 @@ function TAtlasDebugExceptionHistory.Add(const AException: TAtlasDebugException)
 var
   mEntry: TAtlasDebugException;
 begin
-  FChanged := True;
   Result := IndexOfKey(AException.Key);
   if Result >= 0 then
   begin
@@ -327,12 +319,6 @@ begin
   begin
     AException := Default(TAtlasDebugException);
   end;
-end;
-
-function TAtlasDebugExceptionHistory.TakeChanged: Boolean;
-begin
-  Result := FChanged;
-  FChanged := False;
 end;
 
 function TokenAfter(const AText, AKeyword: string; out AToken: string): Boolean;

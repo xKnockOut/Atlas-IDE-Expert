@@ -82,20 +82,6 @@ type
     Group: TLeakGroup;
   end;
 
-  /// <summary>Erster Fenstertext mit einem Leckbericht; False ohne.</summary>
-  TAtlasLeakFromTexts = reference to function(const ATexts: TArray<string>; out ACapture: TAtlasLeakCapture):
-    Boolean;
-  /// <summary>Zeilen zum Bericht mit Vergleich zur Vorgeschichte.</summary>
-  TAtlasLeakCompare = reference to function(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory):
-    TArray<TAtlasLeakEntry>;
-  /// <summary>Neuer Stand nach einem Lauf: Zahlen aus dem Bericht, bekannte Namen bleiben.</summary>
-  TAtlasLeakNextHistory = reference to function(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory):
-    TAtlasLeakHistory;
-  /// <summary>Vorgeschichte für den Vergleich; ohne Vergleich gilt jeder Name als bisher unbekannt.</summary>
-  TAtlasLeakCompared = reference to function(const AHistory: TAtlasLeakHistory; ACompare: Boolean):
-    TAtlasLeakHistory;
-  /// <summary>Zeilen des Fensters in der Reihenfolge der Einträge.</summary>
-  TAtlasLeakRows = reference to function(const AEntries: TArray<TAtlasLeakEntry>;
     const APlaces: TArray<TAtlasLeakPlace>; const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean):
     TArray<TAtlasLeakRow>;
 

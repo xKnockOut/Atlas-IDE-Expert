@@ -56,7 +56,7 @@ type
     function GroupLeft(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
     /// <summary>Gehört das Menü zu einer anderen Projektgruppe?</summary>
     function MenuStale(const AGroup, AMenuGroup: string): Boolean;
-    /// <summary>Letzter Eintrag des Verlaufs; '' ohne.</summary>
+    /// <summary>Zuletzt gemerkter Eintrag des Verlaufs (der erste der Liste); '' ohne.</summary>
     function LastOf(const AItems: TArray<string>): string;
     /// <summary>Vorschlag der EXE: zuletzt gewählte, sonst Ziel des Projekts.</summary>
     function DefaultExe(const ALast, AProjectTarget: string): string;

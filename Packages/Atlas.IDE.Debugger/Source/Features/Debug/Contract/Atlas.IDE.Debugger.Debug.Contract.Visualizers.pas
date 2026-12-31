@@ -117,8 +117,8 @@ type
   /// <summary>Regeln der eigenen Darstellung aus Server und Projektdatei; eine Regel im Quelltext schlägt eine
   /// gleichnamige aus der Projektdatei.</summary>
   IAtlasDisplayRules = interface
-    /// <summary>Vergisst alle Regeln.</summary>
     ['{1E87639D-A147-4036-85C5-C4B66D09FC3C}']
+    /// <summary>Vergisst alle Regeln.</summary>
     procedure Clear;
     /// <summary>Nimmt ARule auf (Typname getrimmt); ohne Typ oder ohne Vorlage und Kinder wird sie
     /// übergangen.</summary>

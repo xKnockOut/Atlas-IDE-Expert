@@ -136,13 +136,6 @@ type
     function Pid: Cardinal;
   end;
 
-  /// <summary>Farbe (TAtlasColor) für AStream auf ABackground; ADefault ist die Schrift der Liste.</summary>
-  TAtlasConsoleColorFor = reference to function(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal):
-    Cardinal;
-  /// <summary>Erste Fundstelle in AText; False ohne.</summary>
-  TAtlasConsoleFindLocation = reference to function(const AText: string; out ALocation: TAtlasConsoleLocation):
-    Boolean;
-
   /// <summary>Logik der Konsole für das Hosting.</summary>
   IAtlasDebugConsoleLogic = interface
     ['{CA9C08A3-9A80-4041-8579-58F4B8A099E2}']

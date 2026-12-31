@@ -105,9 +105,6 @@ type
     procedure SetPid(APid: Cardinal);
   end;
 
-  /// <summary>Verbünde aus dem JSON der Teamdatei; AProblems nennt übergangene Einträge.</summary>
-  TAtlasLaunchParse = reference to function(const AJson: string; out AProblems: TArray<string>):
-    TAtlasLaunchGroupList;
   /// <summary>Logik der Startverbünde für das Hosting.</summary>
   IAtlasDebugLaunchLogic = interface
     ['{4BC724AB-7E3C-4380-8E6E-4798BC53FD68}']

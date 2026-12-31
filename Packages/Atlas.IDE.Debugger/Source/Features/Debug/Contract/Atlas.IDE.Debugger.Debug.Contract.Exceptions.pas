@@ -273,8 +273,6 @@ type
     function Total: Integer;
     /// <summary>Eintrag zum Schlüssel; False, wenn es ihn nicht gibt.</summary>
     function TryFind(const AKey: string; out AException: TAtlasDebugException): Boolean;
-    /// <summary>Seit dem letzten Aufruf geändert? Setzt den Merker zurück.</summary>
-    function TakeChanged: Boolean;
     /// <summary>Anzahl der Einträge (verschiedene Exceptions).</summary>
     property Count: Integer read GetCount;
     /// <summary>Eintrag AIndex (ab 0).</summary>

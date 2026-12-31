@@ -4,7 +4,7 @@
 /// Werte im Quelltext beim Halt (Inline-Werte) als Vertrag zwischen Logik und Hosting (#3093): Zustand und Anzeige
 /// eines Werts, Schritt der Auswertung und IAtlasInlineValues. Umgesetzt in
 /// Atlas.IDE.Debugger.Debug.Internals.InlineValues und .InlineValuesFlow; das Hosting erreicht diese Logik über
-/// IAtlasDebugInlineValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugInlineValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 interface

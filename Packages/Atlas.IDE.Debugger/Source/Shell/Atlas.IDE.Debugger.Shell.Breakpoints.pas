@@ -62,21 +62,12 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
   Atlas.IDE.Debugger.Shell.Settings,
+  Atlas.IDE.Debugger.Shell.Entries,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
 const
   /// <summary>Strg+F4: nur im angehaltenen Zustand, sonst schließt die IDE wie gewohnt die Datei.</summary>
   cRunToSkipKey = $4073;
-
-function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := ALevel <> TAtlasSafeLevel.Minimal;
-end;
-
-function Session: TLspSession;
-begin
-  Result := TAtlasIdeHost.RunningSession;
-end;
 
 function BreakOnNextEventVisible: Boolean;
 begin
@@ -162,7 +153,7 @@ begin
   TAtlasIdeBreakpointCheck.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
 end;
 
@@ -190,7 +181,7 @@ begin
   TAtlasIdeMethodBreakpoints.Start(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
 end;
 
@@ -431,31 +422,9 @@ begin
       DataBreakpointVisible)];
 end;
 
-function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
-begin
-  Result := Default(TAtlasMenuEntry);
-  Result.CommandId := ACommandId;
-  Result.Place := APlace;
-end;
-
-/// <summary>Läuft eine Debug-Sitzung? Für „nur für ein Objekt“ (#857) muss das Programm angehalten sein.</summary>
-function WhileDebugging(const AContext: TAtlasMenuContext): Boolean;
-begin
-  Result := AContext.Debugging;
-end;
-
-/// <summary>Eintrag im Untermenü „Debuggen“ von Atlas im Kontextmenü des Editors; AWhen nil = immer.</summary>
-function ContextEntry(const ACommandId: string; const AWhen: TAtlasMenuWhen): TAtlasMenuEntry;
-begin
-  Result := MenuEntry(ACommandId, TAtlasMenuPlace.EditorContext);
-  Result.Section := TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEditorMenuGroup);
-  Result.Group := 'debug';
-  Result.When := AWhen;
-end;
-
 function BreakpointMenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  // Die Einträge im Atlas-Menü ordnet Atlas.IDE.Debugger.Shell.Composition (Untermenü Haltepunkte).
+  // Die Einträge im Atlas-Menü ordnet Atlas.IDE.Debugger.Shell.Commands (Untermenü Haltepunkte).
   Result := [
     // Bis hier ausführen (#851): die ersten beiden nur in einer Debug-Sitzung, der einmalige Haltepunkt immer.
     ContextEntry('Atlas.RunToHere', WhileDebugging),
@@ -511,12 +480,12 @@ begin
   TAtlasIdeEventBreak.Install(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
   TAtlasIdeDataBreak.Install(
     function: TLspSession
     begin
-      Result := Session;
+      Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
   TAtlasIdeDebugBreakpointList.Install(TAtlasIdeHost.Messages());
 end;

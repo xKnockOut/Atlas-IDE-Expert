@@ -26,27 +26,20 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
-  Atlas.IDE.Debugger.Shell.Settings;
+  Atlas.IDE.Debugger.Shell.Settings,
+  Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Adapters.Module;
+
+function CallStackVisible: Boolean;
+begin
+  Result := TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
+end;
 
 function CallStackCommands: TArray<TAtlasModuleCommand>;
-var
-  mCommand: TAtlasModuleCommand;
 begin
-  mCommand := Default(TAtlasModuleCommand);
-  mCommand.Id := 'Atlas.DebugCallStack';
-  mCommand.Caption := TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.CallStackCommand);
-  mCommand.Run :=
-    procedure
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.ShowWindow);
-    end;
-  mCommand.Visible :=
-    function: Boolean
-    begin
-      Result := TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
-    end;
-  SetLength(Result, 1);
-  Result[0] := mCommand;
+  Result := [TAtlasDebugModule.Command('Atlas.DebugCallStack',
+    TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.CallStackCommand),
+    TAtlasIdeDebugCallStack.ShowWindow, CallStackVisible)];
 end;
 
 procedure CallStackThemeChanged;
@@ -82,7 +75,7 @@ begin
     TAtlasFeaturePart.When('DebugCallStackWindow',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
+        Result := NotMinimal(ALevel) and CallStackVisible;
       end,
       function: Boolean
       begin

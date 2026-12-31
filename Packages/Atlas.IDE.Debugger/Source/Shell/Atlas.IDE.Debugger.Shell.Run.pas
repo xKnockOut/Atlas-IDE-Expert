@@ -64,7 +64,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
   Atlas.IDE.Debugger.Shell.Profiler,
   Atlas.IDE.Debugger.Shell.RuntimeReport,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Adapters.Module;
 
 const
   cLogpointCommand = 'Atlas.Logpoint';
@@ -107,11 +109,6 @@ begin
       Result := (TAtlasIdeHost.RunningSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(AScope(),
         TAtlasFeature.Debugger, ACommand, AArgumentsJson, ATimeoutMs, ADone);
     end;
-end;
-
-function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := ALevel <> TAtlasSafeLevel.Minimal;
 end;
 
 function EventLogVisible: Boolean;
@@ -267,21 +264,6 @@ begin
     end);
 end;
 
-/// <summary>Befehl abgesichert ausführen (#493): eine Ausnahme schaltet nur die Debugger-Funktionen ab.</summary>
-function RunCommand(const AId, ACaption: string; const ARun: TProc;
-  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
-begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := AId;
-  Result.Caption := ACaption;
-  Result.Run :=
-    procedure
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger, ARun);
-    end;
-  Result.Visible := AVisible;
-end;
-
 /// <summary>Neu starten, erneut anhängen und Startverbünde.</summary>
 function LaunchParts: TArray<IAtlasFeaturePart>;
 begin
@@ -399,60 +381,65 @@ end;
 function RunCommands(const AScope: TFunc<IAtlasModuleScope>): TArray<TAtlasModuleCommand>;
 begin
   Result := [
-    RunCommand('Atlas.DebugEventLog', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEventLogCommand),
+    TAtlasDebugModule.Command('Atlas.DebugEventLog',
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEventLogCommand),
       TAtlasIdeDebugEventLog.ShowWindow, EventLogVisible),
-    RunCommand(cLogpointCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointCommand),
+    TAtlasDebugModule.Command(cLogpointCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointCommand),
       TAtlasIdeLogpoints.SetAtCursor, LogpointsVisible),
-    RunCommand('Atlas.LogpointsDisable', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointDisableAll),
+    TAtlasDebugModule.Command('Atlas.LogpointsDisable',
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointDisableAll),
       TAtlasIdeLogpoints.DisableAll, LogpointsVisible),
-    RunCommand('Atlas.LogpointsEnable', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointEnableAll),
+    TAtlasDebugModule.Command('Atlas.LogpointsEnable',
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointEnableAll),
       TAtlasIdeLogpoints.EnableAll, LogpointsVisible),
-    RunCommand('Atlas.LogpointsDelete', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointDeleteAll),
+    TAtlasDebugModule.Command('Atlas.LogpointsDelete',
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointDeleteAll),
       TAtlasIdeLogpoints.DeleteAll, LogpointsVisible),
-    RunCommand('Atlas.DebugLogpointValues', TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesCommand),
+    TAtlasDebugModule.Command('Atlas.DebugLogpointValues',
+      TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesCommand),
       TAtlasIdeLogpointValues.ShowWindow, LogpointValuesVisible),
-    RunCommand(cRestartCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
+    TAtlasDebugModule.Command(cRestartCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
       TAtlasIdeDebugRestart.Execute, RestartVisible),
-    RunCommand(cReattachCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachCommandPlain),
+    TAtlasDebugModule.Command(cReattachCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachCommandPlain),
       TAtlasIdeDebugReattach.Execute, ReattachVisible),
-    RunCommand('Atlas.ReattachWhenStarted',
+    TAtlasDebugModule.Command('Atlas.ReattachWhenStarted',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachWaitCommand),
       TAtlasIdeDebugReattach.WaitForStart, ReattachVisible),
     // Befehle auf Abruf ohne eigene Oberfläche: keine Einstellung.
-    RunCommand(cRuntimeReportCommand,
+    TAtlasDebugModule.Command(cRuntimeReportCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RuntimeReportPasteCommand),
       PasteRuntimeReport(AScope), nil),
-    RunCommand('Atlas.RuntimeReportClear',
+    TAtlasDebugModule.Command('Atlas.RuntimeReportClear',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RuntimeReportClearCommand),
       ClearRuntimeReport(AScope), nil),
-    RunCommand(cLaunchGroupsCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandWindow),
+    TAtlasDebugModule.Command(cLaunchGroupsCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandWindow),
       TAtlasIdeLaunchGroups.ShowWindow, LaunchGroupsVisible),
-    RunCommand(cLaunchRunCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandRun),
+    TAtlasDebugModule.Command(cLaunchRunCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandRun),
       TAtlasIdeLaunchGroups.RunActive, LaunchGroupsVisible),
-    RunCommand(cLaunchStopCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandStop),
+    TAtlasDebugModule.Command(cLaunchStopCommand,
+      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandStop),
       TAtlasIdeLaunchGroups.StopAll, LaunchGroupsVisible),
-    RunCommand(cNoteCommand, TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteCommand), TAtlasIdeDebugNote.Execute,
+    TAtlasDebugModule.Command(cNoteCommand,
+      TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteCommand), TAtlasIdeDebugNote.Execute,
       NoteVisible),
-    RunCommand(cKeepOpenedFileCommand, TAtlasOpenedFilesStrings.Text(TAtlasOpenedFilesTextId.PinCommand),
+    TAtlasDebugModule.Command(cKeepOpenedFileCommand, TAtlasOpenedFilesStrings.Text(TAtlasOpenedFilesTextId.PinCommand),
       TAtlasIdeOpenedFiles.PinCurrent, TAtlasIdeOpenedFiles.Visible),
-    RunCommand(cConsoleOutputCommand, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CommandWindow),
+    TAtlasDebugModule.Command(cConsoleOutputCommand, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CommandWindow),
       TAtlasIdeConsoleCapture.ShowWindow, ConsoleVisible),
-    RunCommand(cConsoleRunCommand, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CommandRunNoDebug),
+    TAtlasDebugModule.Command(cConsoleRunCommand, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CommandRunNoDebug),
       TAtlasIdeConsoleCapture.RunWithoutDebugger, ConsoleVisible)];
   // Profiler (#2057); nur sichtbar, solange debug.profiler an ist.
   Result := Result + ProfilerCommands;
 end;
 
-function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
-begin
-  Result := Default(TAtlasMenuEntry);
-  Result.CommandId := ACommandId;
-  Result.Place := APlace;
-end;
-
 function RunMenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  // Die Einträge im Atlas-Menü ordnet Atlas.IDE.Debugger.Shell.Composition (Untermenüs Debuggen und Haltepunkte).
+  // Die Einträge im Atlas-Menü ordnet Atlas.IDE.Debugger.Shell.Commands (Untermenüs Debuggen und Haltepunkte).
   Result := [MenuEntry(cLogpointCommand, TAtlasMenuPlace.EditorContext)];
 end;
 

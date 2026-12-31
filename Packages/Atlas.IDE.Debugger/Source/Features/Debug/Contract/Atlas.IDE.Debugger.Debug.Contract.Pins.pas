@@ -2,7 +2,7 @@
 /// <remarks>
 /// Angeheftete Debug-Werte (#526) als Vertrag zwischen Logik und Hosting (#3093): Eintrag, Klickfläche und
 /// IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Pins und .PinsFlow; das Hosting erreicht diese
-/// Logik über IAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Logik über IAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 interface
