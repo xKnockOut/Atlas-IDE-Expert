@@ -40,36 +40,30 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Projects,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Tracker.Adapters.NewIssue,
   Atlas.IDE.Tracker.Adapters.PaletteSearch,
   Atlas.IDE.Tracker.Adapters.Review,
+  Atlas.IDE.Tracker.Adapters.TestSummaries,
   Atlas.IDE.Tracker.Shell.Tiles;
 
-type
-  /// <summary>Geänderte Zusammenfassungen von Base an ATests (Testlauf, Branch).</summary>
-  TAtlasTestsSummaryListener = class(TInterfacedObject, IAtlasProjectSummaryListener)
-  private
-    FTests: TAtlasIdeTestResults;
-    FTestsRef: IInterface;
-  public
-    constructor Create(ATests: TAtlasIdeTestResults);
-    procedure SummaryChanged(const AProject: string);
-  end;
-
-{ TAtlasTestsSummaryListener }
-
-constructor TAtlasTestsSummaryListener.Create(ATests: TAtlasIdeTestResults);
+/// <summary>Reicht geänderte Zusammenfassungen (Testlauf, Branch) an ATests weiter und hält die Kachel so lange.
+/// </summary>
+function SummaryChangedOf(ATests: TAtlasIdeTestResults): TProc<string>;
+var
+  mKeep: IInterface;
 begin
-  inherited Create;
-  FTests := ATests;
-  FTestsRef := ATests;
-end;
-
-procedure TAtlasTestsSummaryListener.SummaryChanged(const AProject: string);
-begin
-  FTests.SummaryChanged(AProject);
+  mKeep := ATests;
+  Result :=
+    procedure(AProject: string)
+    begin
+      if mKeep <> nil then
+      begin
+        ATests.SummaryChanged(AProject);
+      end;
+    end;
 end;
 
 { TAtlasTrackerAdapters }
@@ -94,7 +88,7 @@ class function TAtlasTrackerAdapters.ProvideTests(const AScope: IAtlasModuleScop
 begin
   Result := [TAtlasTrackerShellTiles.Tests(AScope, ATests),
     AScope.Provide(IAtlasProjectSummaryListener,
-    TAtlasTestsSummaryListener.Create(ATests) as IAtlasProjectSummaryListener)];
+    TAtlasTestsSummaryListener.Create(SummaryChangedOf(ATests)) as IAtlasProjectSummaryListener)];
 end;
 
 class function TAtlasTrackerAdapters.PaletteSource(const ASearch: IAtlasIssuePaletteSearch): IAtlasPaletteSource;

@@ -47,7 +47,7 @@ uses
   Atlas.Common.Compiler.Results,
   Framework.Server,
   Shell.Composition.Platform,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Core,
   Shell.Composition.Workspaces,
@@ -136,7 +136,7 @@ begin
       Result := AParts.Index;
     end;
   AServices.Findings :=
-    function: ICoreProjectFindings
+    function: IProjectFindingsCache
     begin
       Result := nil;
       if AParts.Core <> nil then

@@ -8,6 +8,7 @@
 /// (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
 /// (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
 /// werden beim Abmelden mit ihm gelöst (Regel 4).
+/// Die Adapter dahinter setzt Atlas.IDE.Debugger.Debug.Composition.Contracts zusammen.
 /// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
 /// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung, Auswertung im
 /// Thread und der Speicher des Programms für die Objektzählung.</remarks>
@@ -30,12 +31,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ReportAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.StopSourceAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ValueSourceAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ValueDetailsAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.KnownErrorsViewAdapter,
+  Atlas.IDE.Debugger.Debug.Composition.Contracts,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter,
@@ -48,13 +44,16 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues;
 
 procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
+var
+  mContracts: TAtlasDebugContracts;
 begin
-  AScope.Provide(IAtlasDebugReportSource, TAtlasIdeDebugReportSource.Create as IAtlasDebugReportSource);
-  AScope.Provide(IAtlasDebugStopSource, TAtlasIdeDebugStopSource.Create as IAtlasDebugStopSource);
-  AScope.Provide(IAtlasDebugValueSource, TAtlasIdeDebugValueSource.Create as IAtlasDebugValueSource);
-  AScope.Provide(IAtlasDebugValueDetails, TAtlasIdeDebugValueDetails.Create as IAtlasDebugValueDetails);
-  AScope.Provide(IAtlasDebugControl, TAtlasIdeDebugAssistantControl.Create as IAtlasDebugControl);
-  AScope.Provide(IAtlasKnownErrorsView, TAtlasIdeDebugKnownErrorsView.Create as IAtlasKnownErrorsView);
+  mContracts := TAtlasDebugContracts.New;
+  AScope.Provide(IAtlasDebugReportSource, mContracts.Report);
+  AScope.Provide(IAtlasDebugStopSource, mContracts.Stop);
+  AScope.Provide(IAtlasDebugValueSource, mContracts.Values);
+  AScope.Provide(IAtlasDebugValueDetails, mContracts.Details);
+  AScope.Provide(IAtlasDebugControl, mContracts.Control);
+  AScope.Provide(IAtlasKnownErrorsView, mContracts.KnownErrors);
 end;
 
 /// <summary>Neue Auswertung im angehaltenen Thread.</summary>

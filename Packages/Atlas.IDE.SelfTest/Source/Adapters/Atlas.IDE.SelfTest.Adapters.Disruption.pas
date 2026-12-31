@@ -17,7 +17,7 @@ uses
   Atlas.IDE.Base.Foundation.ModuleCycle,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Adapters.FaultPlan,
-  Atlas.IDE.SelfTest.Adapters.Texts;
+  Atlas.IDE.SelfTest.Core.Texts;
 
 type
   /// <summary>Entlädt bzw. lädt das Package des Moduls AModuleId; False und der Grund in AError, wenn es nicht gelingt.
@@ -71,7 +71,7 @@ type
     /// <summary>Erkennen von Zeitgebern ein- oder ausschalten; ohne Wirkung, wenn es schon so ist.</summary>
     procedure Watch(AOn: Boolean);
     /// <summary>Ergebnis AStep von Base als Rückgabe; sonst der Grund in AError.</summary>
-    function Succeeded(AStep: TAtlasModuleStep; const AModuleId: string; AUnchanged: TAtlasSelfTestAdapterTextId;
+    function Succeeded(AStep: TAtlasModuleStep; const AModuleId: string; AUnchanged: TAtlasSelfTestCoreTextId;
       out AError: string): Boolean;
     /// <summary>Führt AStep für das Package von AModuleId aus.</summary>
     function RunPackageStep(const AStep: TAtlasPackageStep; const AModuleId: string; out AError: string): Boolean;
@@ -105,7 +105,7 @@ type
 implementation
 
 type
-  TId = TAtlasSelfTestAdapterTextId;
+  TId = TAtlasSelfTestCoreTextId;
 
 /// <summary>AErrors ohne die leeren, mit Strichpunkt.</summary>
 function Joined(const AErrors: TArray<string>): string;
@@ -220,14 +220,14 @@ begin
 end;
 
 function TAtlasIdeDisruption.Succeeded(AStep: TAtlasModuleStep; const AModuleId: string;
-  AUnchanged: TAtlasSelfTestAdapterTextId; out AError: string): Boolean;
+  AUnchanged: TAtlasSelfTestCoreTextId; out AError: string): Boolean;
 begin
   AError := '';
   case AStep of
     TAtlasModuleStep.Done: ;
-    TAtlasModuleStep.Unknown: AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleUnknown, [AModuleId]);
-    TAtlasModuleStep.Unchanged: AError := TAtlasSelfTestAdapterTexts.Fmt(AUnchanged, [AModuleId]);
-    TAtlasModuleStep.Failed: AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleFailed, [AModuleId]);
+    TAtlasModuleStep.Unknown: AError := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleUnknown, [AModuleId]);
+    TAtlasModuleStep.Unchanged: AError := TAtlasSelfTestCoreTexts.Fmt(AUnchanged, [AModuleId]);
+    TAtlasModuleStep.Failed: AError := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleFailed, [AModuleId]);
   end;
   Result := AError = '';
 end;
@@ -235,7 +235,7 @@ end;
 function TAtlasIdeDisruption.RunPackageStep(const AStep: TAtlasPackageStep; const AModuleId: string;
   out AError: string): Boolean;
 begin
-  AError := TAtlasSelfTestAdapterTexts.Text(TId.UnloadUnavailable);
+  AError := TAtlasSelfTestCoreTexts.Text(TId.UnloadUnavailable);
   Result := Assigned(AStep) and AStep(AModuleId, AError);
 end;
 
@@ -250,7 +250,7 @@ begin
   end
   else if mCycle = nil then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.UnloadUnavailable);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.UnloadUnavailable);
     Result := False;
   end
   else
@@ -267,7 +267,7 @@ var
 begin
   if SameText(AModuleId, FHost.OwnModule) then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.OwnModule, [AModuleId]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.OwnModule, [AModuleId]);
     Exit(False);
   end;
   mWasRegistered := IsRegistered(AModuleId);
@@ -296,7 +296,7 @@ begin
   end
   else if mCycle = nil then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.UnloadUnavailable);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.UnloadUnavailable);
     Result := False;
   end
   else
@@ -319,7 +319,7 @@ begin
   Result := FRegistration <> nil;
   if not Result then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.FaultsUnavailable);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.FaultsUnavailable);
   end;
 end;
 
@@ -334,7 +334,7 @@ begin
   end;
   if mServer = nil then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.FaultsUnavailable);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.FaultsUnavailable);
     Exit(False);
   end;
   Result := mServer.KillServer(AError);
@@ -373,7 +373,7 @@ begin
     except
       on E: Exception do
       begin
-        Result := TAtlasSelfTestAdapterTexts.Fmt(TId.FaultsNotEnded, [E.Message]);
+        Result := TAtlasSelfTestCoreTexts.Fmt(TId.FaultsNotEnded, [E.Message]);
       end;
     end;
   end;
@@ -393,17 +393,17 @@ begin
     mCycle := Cycle;
     if mCycle = nil then
     begin
-      Result := TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]);
+      Result := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]);
     end
     else if mCycle.Load(AGone.ModuleId) in [TAtlasModuleStep.Unknown, TAtlasModuleStep.Failed] then
     begin
-      Result := TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]);
+      Result := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]);
     end;
   except
     on E: Exception do
     begin
       Result := string.Join(' ', TArray<string>.Create(
-        TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]), E.Message));
+        TAtlasSelfTestCoreTexts.Fmt(TId.ModuleFailed, [AGone.ModuleId]), E.Message));
     end;
   end;
 end;

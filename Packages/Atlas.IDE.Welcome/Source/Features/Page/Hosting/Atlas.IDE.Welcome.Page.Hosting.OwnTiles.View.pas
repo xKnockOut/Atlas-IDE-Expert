@@ -1,8 +1,8 @@
 ﻿/// <summary>Ansicht einer eigenen Kachel für die Willkommensseite: Inhalt je Art und Verbindung zur Seite.</summary>
 /// <remarks>
 /// Eigene Kacheln der Willkommensseite (#3807). TAtlasOwnTileView zeigt die Ansicht der Art und tauscht sie, wenn die
-/// Kachel nach dem Bearbeiten eine andere hat; Rahmen und Kachel bleiben. TAtlasOwnTileViewLink erfüllt den Vertrag
-/// der Seite (IAtlasWelcomeTileView) und dazu den Zusatz der Titelzeile (IAtlasWelcomeTileExtras).
+/// Kachel nach dem Bearbeiten eine andere hat; Rahmen und Kachel bleiben. TAtlasOwnTileContent hängt die
+/// Fläche in ein fremdes Fenster (IAtlasOwnTileContent); den Vertrag der Seite erfüllt damit der Host.
 /// Wie jede Kachel hängt die Ansicht nur über ParentWindow in der Seite (#3091), einen Parent hat sie nie: Das Thema
 /// wird deshalb ausdrücklich angewendet, und ClientWidth ist ohne Fenster tabu. Solange sie hängt, weiß es die Quelle
 /// (ViewPlaced, ViewGone); sie lädt nur für Ansichten, die zu sehen sind.</remarks>
@@ -15,7 +15,6 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.ExtCtrls,
-  Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel;
 
@@ -52,8 +51,8 @@ type
     property TitleShown: Boolean read FTitleShown write SetTitleShown;
   end;
 
-  /// <summary>Ansicht einer eigenen Kachel für die Seite; gibt die Fläche mit der letzten Referenz frei.</summary>
-  TAtlasOwnTileViewLink = class(TInterfacedObject, IAtlasWelcomeTileView, IAtlasWelcomeTileExtras)
+  /// <summary>Ansicht einer eigenen Kachel für den Host; gibt die Fläche mit der letzten Referenz frei.</summary>
+  TAtlasOwnTileContent = class(TInterfacedObject, IAtlasOwnTileContent)
   private
     FSource: IAtlasOwnTileSource;
     FView: TAtlasOwnTileView;
@@ -63,18 +62,17 @@ type
     /// <summary>Der Quelle sagen, dass die Ansicht nicht mehr hängt.</summary>
     procedure Leave;
   public
-    /// <summary>Ansicht der Kachel ASource auf der Seite AHost.</summary>
-    constructor Create(const ASource: IAtlasOwnTileSource; const AHost: IAtlasWelcomeTileHost);
+    /// <summary>Ansicht der Kachel ASource; AOnHeightChanged meldet der Seite eine neue Höhe, nil ohne.</summary>
+    constructor Create(const ASource: IAtlasOwnTileSource; const AOnHeightChanged: TProc);
     /// <summary>Meldet die Ansicht ab und gibt sie frei.</summary>
     destructor Destroy; override;
-    { IAtlasWelcomeTileView }
+    { IAtlasOwnTileContent }
     /// <inheritdoc/>
     procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
     /// <inheritdoc/>
     function BodyHeight: Integer;
     /// <inheritdoc/>
     procedure UpdateContent;
-    { IAtlasWelcomeTileExtras }
     /// <inheritdoc/>
     function TitleNote: string;
     /// <inheritdoc/>
@@ -97,22 +95,6 @@ uses
 const
   cPanels: array[TAtlasOwnTileKind] of TAtlasOwnTilePanelClass = (TAtlasOwnTileQueryPanel, TAtlasOwnTileNotePanel,
     TAtlasOwnTileLinksPanel, TAtlasOwnTileNumbersPanel);
-
-/// <summary>Höhe an die Seite melden; eigene Routine, damit die Methodenreferenz nur AHost hält.</summary>
-function HeightToHost(const AHost: IAtlasWelcomeTileHost): TProc;
-var
-  mHost: IAtlasWelcomeTileHost;
-begin
-  mHost := AHost;
-  Result :=
-    procedure
-    begin
-      if mHost <> nil then
-      begin
-        mHost.HeightChanged;
-      end;
-    end;
-end;
 
 /// <summary>Ist AView zu sehen (nicht hinter einem anderen Reiter, IDE nicht verkleinert)? Nur aufrufen, solange es
 /// AView gibt.</summary>
@@ -217,18 +199,18 @@ begin
   end;
 end;
 
-{ TAtlasOwnTileViewLink }
+{ TAtlasOwnTileContent }
 
-constructor TAtlasOwnTileViewLink.Create(const ASource: IAtlasOwnTileSource; const AHost: IAtlasWelcomeTileHost);
+constructor TAtlasOwnTileContent.Create(const ASource: IAtlasOwnTileSource; const AOnHeightChanged: TProc);
 begin
   inherited Create;
   FSource := ASource;
   FView := TAtlasOwnTileView.Create(nil);
-  FView.Connect(ASource, HeightToHost(AHost));
+  FView.Connect(ASource, AOnHeightChanged);
   TAtlasUiTheme.Subscribe(Self, ThemeChanged);
 end;
 
-destructor TAtlasOwnTileViewLink.Destroy;
+destructor TAtlasOwnTileContent.Destroy;
 begin
   TAtlasUiTheme.Unsubscribe(Self);
   Leave;
@@ -236,7 +218,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasOwnTileViewLink.Leave;
+procedure TAtlasOwnTileContent.Leave;
 begin
   if FPlaced <> 0 then
   begin
@@ -245,7 +227,7 @@ begin
   end;
 end;
 
-procedure TAtlasOwnTileViewLink.Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
+procedure TAtlasOwnTileContent.Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
 begin
   if AParent = 0 then
   begin
@@ -273,7 +255,7 @@ begin
   end;
 end;
 
-procedure TAtlasOwnTileViewLink.ThemeChanged;
+procedure TAtlasOwnTileContent.ThemeChanged;
 begin
   if FView.ParentWindow <> 0 then
   begin
@@ -282,22 +264,22 @@ begin
   end;
 end;
 
-function TAtlasOwnTileViewLink.BodyHeight: Integer;
+function TAtlasOwnTileContent.BodyHeight: Integer;
 begin
   Result := FView.BodyHeight;
 end;
 
-procedure TAtlasOwnTileViewLink.UpdateContent;
+procedure TAtlasOwnTileContent.UpdateContent;
 begin
   FView.UpdateContent;
 end;
 
-function TAtlasOwnTileViewLink.TitleNote: string;
+function TAtlasOwnTileContent.TitleNote: string;
 begin
   Result := FView.TitleNote;
 end;
 
-procedure TAtlasOwnTileViewLink.SetTitleShown(AShown: Boolean);
+procedure TAtlasOwnTileContent.SetTitleShown(AShown: Boolean);
 begin
   FView.TitleShown := AShown;
 end;

@@ -124,7 +124,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
-  Core.SymbolHistory,
+  Adapters.VersionControl.SymbolHistory,
   Core.CoChange,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
@@ -251,7 +251,7 @@ function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbo
 var
   mRoot: string;
 begin
-  Result := TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
+  Result := TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
     FCore.Settings.ProjectSettingsOf(AFileName, mRoot), AVcs, AError);
 end;
 

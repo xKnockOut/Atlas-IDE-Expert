@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Types,
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.Plugin.OwnTiles.Contract;
 
@@ -106,6 +107,23 @@ type
     function ViewPlaced(const AVisible: TAtlasOwnTileVisible): Integer;
     /// <summary>Die Ansicht AView ist fort; unbekannte Nummern: nichts.</summary>
     procedure ViewGone(AView: Integer);
+  end;
+
+  /// <summary>Steuerelement einer eigenen Kachel, wie es der Host in seine Seite hängt; mit der letzten Referenz ist es
+  /// frei. Der Host-Adapter erfüllt damit IAtlasWelcomeTileView und IAtlasWelcomeTileExtras.</summary>
+  IAtlasOwnTileContent = interface
+    ['{3C71A9E4-58D2-4B0F-8A67-D94E2F15B8C3}']
+    /// <summary>In das Fenster AParent legen bzw. dort neu ausrichten: ABounds in Pixeln von AParent, APixelsPerInch
+    /// der Seite. AParent 0 nimmt es heraus.</summary>
+    procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
+    /// <summary>Höhe des Inhalts in Pixeln, ohne Titelzeile.</summary>
+    function BodyHeight: Integer;
+    /// <summary>Kachel neu lesen und zeichnen.</summary>
+    procedure UpdateContent;
+    /// <summary>Gedämpfter Text rechts in der Titelzeile; '' ohne.</summary>
+    function TitleNote: string;
+    /// <summary>Zeigt der Rahmen den Titel der Kachel? Gilt ab dem nächsten UpdateContent; vorher ja.</summary>
+    procedure SetTitleShown(AShown: Boolean);
   end;
 
   /// <summary>Zusatz des Rahmens; erfüllt die Ansicht einer eigenen Kachel (IAtlasWelcomeTileView) nebenbei.

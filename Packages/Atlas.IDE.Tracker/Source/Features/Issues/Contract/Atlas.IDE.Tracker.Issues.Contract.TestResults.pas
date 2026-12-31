@@ -76,7 +76,7 @@ type
   end;
 
   /// <summary>Aktionen der Kachel in der IDE (#763): Projekt und Test öffnen, ausführen und debuggen (über das
-  /// Modul Tests), „Vergleichen“ (#1779), Seite des Builds. Umgesetzt in Atlas.IDE.Tracker.Shell.TestActions.
+  /// Modul Tests), „Vergleichen“ (#1779), Seite des Builds. Umgesetzt in Atlas.IDE.Tracker.Adapters.TestActions.
   /// Hauptthread.</summary>
   IAtlasTestResultsActions = interface
     /// <summary>Test des Fehlschlags AItem im Editor öffnen.</summary>

@@ -1,6 +1,6 @@
 ﻿unit Core.VersionControl.TestSupport;
 
-// Gemeinsame Hilfen der Tests mit echtem git bzw. svn (Core.Hotspots.Tests, Core.SymbolHistory.Tests,
+// Gemeinsame Hilfen der Tests mit echtem git bzw. svn (Adapters.VersionControl.Hotspots.Tests, Adapters.VersionControl.SymbolHistory.Tests,
 // Core.Linter.AffectedTests.Tests, Core.Linter.Changes.Tests): Befehl ausführen, git-Repository anlegen und
 // temporären Ordner samt schreibgeschützter Dateien wieder entfernen, nach Linter-Läufen auch deren gemerkte Daten.
 // Mit ATLAS_TESTS_REQUIRE_SVN=1 (Prüfung auf GitHub) scheitern Tests mit svn, wenn es fehlt, statt leer zu bestehen.

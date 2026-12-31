@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Dispatcher,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.TestSupport;
 
@@ -19,7 +19,7 @@ type
     FDispatcher: TJsonRpcDispatcher;
     FArea: TShellDiagnosticsArea;
     /// <summary>Befund-Cache der Projektprüfung; nil = ohne.</summary>
-    FFindings: ICoreProjectFindings;
+    FFindings: IProjectFindingsCache;
     /// <summary>Kurztext der Einstellungen; '' = unbekannt.</summary>
     FSettingsKey: string;
     /// <summary>Neuprüfungen von FArea; nil, bis ein Test sie zählt.</summary>
@@ -72,7 +72,7 @@ uses
 
 type
   /// <summary>Schreibt mit, was der Befund-Cache gemeldet bekommt.</summary>
-  TRecordedFindings = class(TInterfacedObject, ICoreProjectFindings)
+  TRecordedFindings = class(TInterfacedObject, IProjectFindingsCache)
   public
     class var
       /// <summary>Aufrufe mit Leerzeichen getrennt.</summary>
@@ -167,7 +167,7 @@ begin
   mServices.FileLabel := PlainLabel;
   mServices.RequestTimeout := NoTimeout;
   mServices.Findings :=
-    function: ICoreProjectFindings
+    function: IProjectFindingsCache
     begin
       Result := FFindings;
     end;

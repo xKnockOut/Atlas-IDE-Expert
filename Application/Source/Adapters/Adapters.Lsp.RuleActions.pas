@@ -3,7 +3,7 @@
 /// <remarks>
 /// Host-Adapter zwischen Rules und Lsp: Die Code-Aktionen im Editor fragen je Dokument ILspDocumentRuleActions;
 /// Treffer, Korrekturen und Auftrag für KI-Assistenten liefern die Prüfregeln über IRuleDocumentActions. Erzeugt nur
-/// in Shell.Composition.* und im MCP-Lauf (Shell.Mcp.RefactorHost); kennt nur die beiden Contracts.</remarks>
+/// in Shell.Composition.* und im MCP-Lauf (Shell.Mcp.RefactorActions); kennt nur die beiden Contracts.</remarks>
 unit Adapters.Lsp.RuleActions;
 
 interface

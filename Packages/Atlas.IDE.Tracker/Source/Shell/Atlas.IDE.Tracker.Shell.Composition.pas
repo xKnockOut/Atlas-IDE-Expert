@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Shell.CiCredentials,
+  Atlas.IDE.Tracker.Adapters.CiCredentials,
   Atlas.Plugin.Credentials.Contract,
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Tracker.Issues.Providers.CiHttp,

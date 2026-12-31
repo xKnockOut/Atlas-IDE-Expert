@@ -86,7 +86,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Core.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
@@ -356,7 +356,7 @@ begin
   mDetail := ChangeFileExt(ExtractFileName(AProject), '');
   if TAtlasWelcomeIndexFiles.FormOf(AFileName) <> '' then
   begin
-    mDetail := mDetail + ' · ' + TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSearchForm);
+    mDetail := mDetail + ' · ' + TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeSearchForm);
   end;
   Result := TAtlasWelcomeHit.Create(TAtlasWelcomeSearchGroup.Files, ExtractFileName(AFileName), mDetail, AFileName);
   Result.Project := AProject;
@@ -413,7 +413,7 @@ begin
   mSession := TAtlasIdeResults.Session;
   if mSession = nil then
   begin
-    AHint := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSearchNoServer);
+    AHint := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeSearchNoServer);
     Exit;
   end;
   if Length(Trim(APattern)) < 2 then

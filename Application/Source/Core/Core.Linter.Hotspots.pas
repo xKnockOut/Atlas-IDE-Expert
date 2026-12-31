@@ -35,7 +35,6 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Hotspots.Report,
-  Core.Hotspots,
   Core.Linter.Output,
   Core.Linter.Files,
   Atlas.Common.Localization.Texts,
@@ -108,7 +107,7 @@ begin
     TLinterOutput.Error(cTexts[TLinterHotspotsText.Off].Text);
     Exit(TFindingsOutput.cExitFailure);
   end;
-  if not TCoreHotspotVcs.Detect(AHost.Vcs(), ATarget.ConfigRoot, mSettings, mVcs, mError) then
+  if not AHost.HotspotVcs(ATarget.ConfigRoot, mSettings, mVcs, mError) then
   begin
     TLinterOutput.Error(cTexts[TLinterHotspotsText.NoVcs].Fmt([mError]));
     Exit(TFindingsOutput.cExitFailure);

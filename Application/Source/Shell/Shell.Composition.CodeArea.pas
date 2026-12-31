@@ -163,7 +163,7 @@ uses
   Editing.Composition,
   System.SysUtils,
   Atlas.Text.PathKeys,
-  Adapters.Lsp.CompanionFiles,
+  Core.CompanionFiles,
   Core.LibraryNames,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
@@ -349,7 +349,7 @@ begin
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
   Result.ProjectFiles := ProjectFiles;
-  Result.CompanionFilesFor := TLspCompanionFiles.Provider();
+  Result.CompanionFilesFor := TCoreCompanionFiles.Provider();
   Result.ReadText := ReadText;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings

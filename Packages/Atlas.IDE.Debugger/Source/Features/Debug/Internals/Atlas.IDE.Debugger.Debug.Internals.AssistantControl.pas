@@ -6,7 +6,7 @@
 /// IAtlasDebugControl, Ort des Halts (erster Rahmen mit Quelltext) und Grund des Halts als festes Wort des Protokolls
 /// (exception, breakpoint, step, pause). Haltepunkte, die nicht greifen werden (#577), meldet ein Start durch den
 /// Assistenten in der Antwort statt im Dialog (#2895): Warning macht aus einem Fund einen Eintrag des Vertrags. Die
-/// IDE-Schicht ist Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter.</remarks>
+/// IDE-Schicht ist Atlas.IDE.Debugger.Debug.Hosting.AssistantSession.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.AssistantControl;
 
 interface

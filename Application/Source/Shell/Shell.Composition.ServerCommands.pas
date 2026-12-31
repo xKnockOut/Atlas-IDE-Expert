@@ -161,7 +161,7 @@ uses
   Lsp.Adapters.ProjectChanges,
   Lsp.Adapters.GroupOrder,
   Lsp.Adapters.DcuCheck,
-  Adapters.Lsp.DcuFiles,
+  Core.DcuFiles,
   Lsp.Adapters.SbomDetails,
   Shell.Composition.Platform,
   Lsp.Adapters.ProjectOptionSearch,
@@ -225,12 +225,12 @@ begin
   mList :=
     function(const AFolder: string): TArray<TDcuListing>
     begin
-      Result := TLspDcuFiles.ListFolder(AFolder);
+      Result := TCoreDcuFiles.ListFolder(AFolder);
     end;
   mHeader :=
     function(const AFileName: string; ACount: Integer): TBytes
     begin
-      Result := TLspDcuFiles.ReadHeader(AFileName, ACount);
+      Result := TCoreDcuFiles.ReadHeader(AFileName, ACount);
     end;
   Result := TLspDcuCheck.Create(mList, mHeader);
 end;

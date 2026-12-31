@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Workspaces;
 
@@ -30,9 +30,9 @@ type
     /// <summary>Units, zu denen der letzte Lauf nur die Regeln über das Projekt gerechnet hat.</summary>
     FRechecked: string;
     function SelectedProject(const AOrigin: string): string;
-    function NewStore: ICoreProjectFindings;
+    function NewStore: IProjectFindingsCache;
     /// <summary>Prüft AUnit mit der Endung AExtension zum geltenden Stand, ohne einen neuen zu bilden.</summary>
-    procedure Check(const AStore: ICoreProjectFindings; const AUnit: string; const AExtension: string = '.pas');
+    procedure Check(const AStore: IProjectFindingsCache; const AUnit: string; const AExtension: string = '.pas');
   public
     /// <summary>Register und Index, noch ohne Projekt.</summary>
     constructor Create(const AFolder: string);
@@ -227,7 +227,7 @@ begin
     end, cIndexMs), 'Index von ' + AProject);
 end;
 
-function TFindingsServer.NewStore: ICoreProjectFindings;
+function TFindingsServer.NewStore: IProjectFindingsCache;
 var
   mServices: TShellProjectFindingsServices;
 begin
@@ -248,7 +248,7 @@ begin
   Result := TShellProjectFindings.NewStore(mServices);
 end;
 
-procedure TFindingsServer.Check(const AStore: ICoreProjectFindings; const AUnit, AExtension: string);
+procedure TFindingsServer.Check(const AStore: IProjectFindingsCache; const AUnit, AExtension: string);
 var
   mFileName, mText: string;
   mRun: TFindingsRun;
@@ -273,7 +273,7 @@ end;
 
 function TFindingsServer.Run: string;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
   mUnit: string;
 begin
   FChecked := '';
@@ -292,7 +292,7 @@ end;
 
 function TFindingsServer.RunWithChangedInclude: string;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
   mUnit: TUnitIndex;
 begin
   FChecked := '';
@@ -311,7 +311,7 @@ end;
 
 function TFindingsServer.RunProgram: string;
 var
-  mStore: ICoreProjectFindings;
+  mStore: IProjectFindingsCache;
 begin
   FChecked := '';
   mStore := NewStore;

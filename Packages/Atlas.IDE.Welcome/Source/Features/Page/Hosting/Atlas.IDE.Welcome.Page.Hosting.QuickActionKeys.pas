@@ -12,21 +12,19 @@ interface
 
 uses
   Winapi.Windows,
-  Vcl.AppEvnts;
+  Vcl.AppEvnts,
+  Atlas.IDE.Welcome.Page.Contract.QuickActions;
 
 type
-  /// <summary>Gilt das gedrückte Kürzel AShortCut (TShortCut) als Taste einer Schnellaktion?</summary>
-  TAtlasQuickKeyAcceptEvent = function(AShortCut: Integer): Boolean of object;
-
   TAtlasQuickActionKeys = class
   private
     FEvents: TApplicationEvents;
-    FOnAccept: TAtlasQuickKeyAcceptEvent;
+    FOnAccept: TAtlasQuickKeyAccept;
     /// <summary>Nachrichten der Anwendung: Tasten an der Tastatur-Steuerung einer Leiste abfangen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
   public
     /// <summary>Meldet die Beobachtung an; AOnAccept prüft jedes Kürzel in einer Leiste mit Fokus.</summary>
-    constructor Create(const AOnAccept: TAtlasQuickKeyAcceptEvent);
+    constructor Create(const AOnAccept: TAtlasQuickKeyAccept);
     /// <summary>Meldet ab; danach kommt keine Taste mehr an.</summary>
     destructor Destroy; override;
   end;
@@ -45,7 +43,7 @@ uses
 
 { TAtlasQuickActionKeys }
 
-constructor TAtlasQuickActionKeys.Create(const AOnAccept: TAtlasQuickKeyAcceptEvent);
+constructor TAtlasQuickActionKeys.Create(const AOnAccept: TAtlasQuickKeyAccept);
 begin
   inherited Create;
   FOnAccept := AOnAccept;

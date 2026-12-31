@@ -10,8 +10,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Shell.Projects,
-  Atlas.IDE.Welcome.Shell.Tiles;
+  Atlas.IDE.Welcome.Adapters.Projects,
+  Atlas.IDE.Welcome.Adapters.Tiles;
 
 type
   TAtlasWelcomeTileProjects = class

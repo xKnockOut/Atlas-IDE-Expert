@@ -214,7 +214,6 @@ var
   mCompletion: TLspCompletion;
   mDispatcher: TJsonRpcDispatcher;
   mDiagnostics: TShellDiagnostics;
-  mRef: IJsonRpcRequestObserver;
   mSettings: TServerSettings;
 begin
   mFolder := TPath.Combine(TPath.Combine(FRoot, 'MarkerPfadXq7'), 'MarkerProjektBn6');
@@ -229,6 +228,7 @@ begin
   mHover := nil;
   mCompletion := nil;
   mDispatcher := nil;
+  mDiagnostics := nil;
   try
     mHover := NewHover(mStore, mIndex, mFileName);
     mCompletion := NewCompletion(mStore, mIndex);
@@ -236,8 +236,7 @@ begin
     mHover.Attach(mDispatcher);
     mCompletion.Attach(mDispatcher);
     mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', mStore, mIndex);
-    mRef := mDiagnostics;
-    mDispatcher.Observer := mRef;
+    mDispatcher.Observer := mDiagnostics.Observer;
     mDiagnostics.AllowMethods(mDispatcher.Methods);
     mDiagnostics.BeginRun('1.0.0', 1024 * 1024);
     mSettings := TServerSettings.Default;
@@ -246,9 +245,9 @@ begin
     SendQueries(mDispatcher, mUri);
     mDiagnostics.EndRun(TDiagnosticEndReason.ParentExited, 0, 2 * 1024 * 1024);
     mDispatcher.Observer := nil;
-    mRef := nil;
   finally
     mDispatcher.Free;
+    mDiagnostics.Free;
     mCompletion.Free;
     mHover.Free;
   end;
@@ -361,7 +360,6 @@ end;
 procedure TShellDiagnosticsTests.FirstRunEndWins;
 var
   mDiagnostics: TShellDiagnostics;
-  mRef: IJsonRpcRequestObserver;
   mSettings: TServerSettings;
   mText: string;
   mStore: IDocumentStore;
@@ -373,14 +371,13 @@ begin
   mStore := TDocumentStore.Create;
   mIndex := TSymbolIndex.Create;
   mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', mStore, mIndex);
-  mRef := mDiagnostics;
   mDiagnostics.BeginRun('1.0.0', 1024 * 1024);
   mSettings := TServerSettings.Default;
   mSettings.DiagnosticsLog := True;
   mDiagnostics.ApplySettings(mSettings);
   mDiagnostics.EndRun(TDiagnosticEndReason.InputClosed, 0, 1024 * 1024);
   mDiagnostics.EndRun(TDiagnosticEndReason.ParentExited, 1, 1024 * 1024);
-  mRef := nil;
+  mDiagnostics.Free;
   mText := AllLogText;
   Assert.Contains(mText, 'run end reason inputClosed exit 0');
   Assert.DoesNotContain(mText, 'parentExited');
@@ -390,7 +387,6 @@ end;
 procedure TShellDiagnosticsTests.PreviousRunsWithoutEndAreCounted;
 var
   mDiagnostics: TShellDiagnostics;
-  mRef: IJsonRpcRequestObserver;
   mStore: IDocumentStore;
   mIndex: ISymbolIndex;
 begin
@@ -400,10 +396,9 @@ begin
   mStore := TDocumentStore.Create;
   mIndex := TSymbolIndex.Create;
   mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', mStore, mIndex);
-  mRef := mDiagnostics;
   Assert.AreEqual(2, mDiagnostics.BeginRun('1.0.0', 1024 * 1024));
   mDiagnostics.EndRun(TDiagnosticEndReason.Clean, 0, 1024 * 1024);
-  mRef := nil;
+  mDiagnostics.Free;
   Assert.AreEqual<NativeInt>(0, Length(TDirectory.GetFiles(FLogFolder, 'run-*.open')));
 end;
 
@@ -464,14 +459,12 @@ end;
 procedure TShellDiagnosticsTests.ErrorLineNamesUnitAndRule;
 var
   mDiagnostics: TShellDiagnostics;
-  mRef: IJsonRpcRequestObserver;
   mSettings: TServerSettings;
   mError: Exception;
   mFileName, mUnitLabel, mText: string;
 begin
   mFileName := TPath.Combine(TPath.Combine(FRoot, 'MarkerPfadXq7'), 'MarkerUnitZk3.pas');
   mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', nil, nil);
-  mRef := mDiagnostics;
   mDiagnostics.AllowMethods(['workspace/diagnostic']);
   mDiagnostics.BeginRun('1.0.0', 1024 * 1024);
   mSettings := TServerSettings.Default;
@@ -480,18 +473,18 @@ begin
   mUnitLabel := mDiagnostics.FileLabel(mFileName);
   Assert.StartsWith('unit#', mUnitLabel);
   Assert.AreEqual(mUnitLabel, mDiagnostics.FileLabel(mFileName), 'gleiche Datei, gleiches Kennzeichen');
-  mDiagnostics.Started('workspace/diagnostic');
+  mDiagnostics.Observer.Started('workspace/diagnostic');
   TRequestDiagnostics.Open;
   TRequestDiagnostics.Subject(mUnitLabel);
   TRequestDiagnostics.CurrentRule('hides-virtual');
   mError := EStackOverflow.Create('Stapel');
   try
-    mDiagnostics.Finished('workspace/diagnostic', nil, nil, mError, 0, 77);
+    mDiagnostics.Observer.Finished('workspace/diagnostic', nil, nil, mError, 0, 77);
   finally
     mError.Free;
   end;
   mDiagnostics.EndRun(TDiagnosticEndReason.ParentExited, 0, 2 * 1024 * 1024);
-  mRef := nil;
+  mDiagnostics.Free;
   mText := AllLogText;
   Assert.Contains(mText, 'error:EStackOverflow');
   Assert.Contains(mText, 'unit=' + mUnitLabel);
@@ -503,7 +496,6 @@ end;
 procedure TShellDiagnosticsTests.ServerCancelledIsLoggedAsCancelled;
 var
   mDiagnostics: TShellDiagnostics;
-  mRef: IJsonRpcRequestObserver;
   mSettings: TServerSettings;
   mText, mLine: string;
   mCount: Integer;
@@ -512,10 +504,10 @@ var
   var
     mError: Exception;
   begin
-    mDiagnostics.Started('textDocument/diagnostic');
+    mDiagnostics.Observer.Started('textDocument/diagnostic');
     mError := EJsonRpcError.Create(ACode, 'Prüfung läuft noch');
     try
-      mDiagnostics.Finished('textDocument/diagnostic', nil, nil, mError, 0, 5035);
+      mDiagnostics.Observer.Finished('textDocument/diagnostic', nil, nil, mError, 0, 5035);
     finally
       mError.Free;
     end;
@@ -523,7 +515,6 @@ var
 
 begin
   mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', nil, nil);
-  mRef := mDiagnostics;
   mDiagnostics.AllowMethods(['textDocument/diagnostic']);
   mDiagnostics.BeginRun('1.0.0', 1024 * 1024);
   mSettings := TServerSettings.Default;
@@ -533,7 +524,7 @@ begin
   Finish(TJsonRpcErrorCode.cContentModified);
   Finish(TJsonRpcErrorCode.cRequestFailed);
   mDiagnostics.EndRun(TDiagnosticEndReason.ParentExited, 0, 2 * 1024 * 1024);
-  mRef := nil;
+  mDiagnostics.Free;
   mText := AllLogText;
   mCount := 0;
   for mLine in mText.Split([#13#10, #10]) do

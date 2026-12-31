@@ -2,7 +2,7 @@
 /// (IAtlasSelfTestEnvironment).</summary>
 /// <remarks>
 /// Was die Sitzung des Selbsttests sonst von der IDE braucht (#3638): erfüllt IAtlasSelfTestEnvironment. Den Ordner der
-/// Szenarien findet es neben der Projektgruppe (Atlas.IDE.SelfTest.Adapters.Folders), Berichte liegen unter
+/// Szenarien findet es neben der Projektgruppe (Atlas.IDE.SelfTest.Core.Folders), Berichte liegen unter
 /// %LOCALAPPDATA%\Atlas\selftest und werden atomar geschrieben, der Dialog „Bericht speichern“ ist der Windows-Dialog,
 /// Szenariodateien öffnet die IDE über TAtlasIdeNavigation. Der Zeitgeber ruft alle 100 ms OnTick, solange ein Lauf
 /// besteht; eine Ausnahme dort hält ihn an und steht im Protokoll (sie darf nicht in die Nachrichtenschleife der IDE
@@ -74,8 +74,8 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.SelfTest.Adapters.Folders,
-  Atlas.IDE.SelfTest.Adapters.Texts;
+  Atlas.IDE.SelfTest.Core.Folders,
+  Atlas.IDE.SelfTest.Core.Texts;
 
 { TAtlasIdeSelfTestEnvironment }
 
@@ -168,8 +168,8 @@ begin
   AFileName := '';
   mDialog := TSaveDialog.Create(nil);
   try
-    mDialog.Title := TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ReportDialogTitle);
-    mDialog.Filter := TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ReportDialogFilter);
+    mDialog.Title := TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ReportDialogTitle);
+    mDialog.Filter := TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ReportDialogFilter);
     mDialog.DefaultExt := 'json';
     // Der Ordner entsteht erst mit dem ersten Bericht; ohne ihn öffnet der Dialog irgendwo anders.
     ForceDirectories(ReportFolder);

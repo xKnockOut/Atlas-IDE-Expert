@@ -47,7 +47,7 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Configuration.Contract,
   Core.CrashCases,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Adapters.Checks.IdeTypes,
   Shell.Composition.FileChanges,
   Shell.Composition.Folders,

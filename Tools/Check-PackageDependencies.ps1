@@ -115,12 +115,6 @@
     Ordner nach Rollen: In der Anwendung und in jedem Fachcode-Package liegt eine Unit unter Source im Ordner
     ihrer Host-Rolle, ein Hosted-Feature unter Features und ein Framework-Feature unter Framework.
 
-    Bestand der Rollenmatrix: Importe, die erst ein laufender Umbau beseitigt, stehen in
-    Tools/RoleImports.known.txt (je Zeile "Unit -> Unit"). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile,
-    die nicht mehr vorkommt. Damit der Linter diese Importe nicht meldet, nennt "allow" sie je Bereich mit einem
-    Übergangseintrag ("<Host>Shell.* -> …"). Ein Übergangseintrag gibt in diesem
-    Skript nichts frei; er wird gestrichen, sobald keine Zeile des Bestands mehr dazugehört.
-
     Units ohne Verwender (#4366): Jede Unit unter Packages und Application wird von mindestens einer anderen
     Unit dort eingebunden. Tests und die uses-Liste einer Programmdatei zählen nicht: Testhilfen gehören nach
     Tests/Support, und eine .dpr nennt jede Unit. Wurzeln (Kompositionswurzeln der Module, die Units, die eine
@@ -145,9 +139,6 @@
     Schreibt die bekannten Altfälle der Rollen Adapters und Providers neu
     (Tools/AdapterRoles.known.txt); nur zum Kürzen der Liste verwenden.
 
-.PARAMETER UpdateRoleImports
-    Schreibt den Bestand der Rollenmatrix neu (Tools/RoleImports.known.txt); nur zum Kürzen der Liste verwenden.
-
 .PARAMETER SelfTest
     Prüft nur die Rollenmatrix gegen Tests/Data/Architecture/role-imports.json.
 
@@ -161,8 +152,7 @@
 param(
     [string] $Root = '',
     [switch] $SelfTest,
-    [switch] $UpdateAdapterRoles,
-    [switch] $UpdateRoleImports
+    [switch] $UpdateAdapterRoles
 )
 
 Set-StrictMode -Version Latest
@@ -639,7 +629,7 @@ $PluginLock = @(
         Home    = 'TAtlasIdeFiles.ReadLines/LineReader() in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ReadLines'       = 'die eine Fassung'
-            'Atlas.IDE.Welcome.Shell.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
+            'Atlas.IDE.Welcome.Adapters.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
         }
     }
 )
@@ -1061,21 +1051,6 @@ $ContractFrameworkAllow = @()
 $UsedRoleImportAllow = [System.Collections.Generic.HashSet[string]]::new()
 $UsedContractContentAllow = [System.Collections.Generic.HashSet[string]]::new()
 
-# Übergangseinträge für den Linter (Bestand der Rollenmatrix): linke Seite "<Host>Shell.*".
-$TransitionPattern = '^(?i)([\w.]+\.)?Shell\.\*\s*->'
-$TransitionAllow = @($RoleImportAllow | Where-Object { $_ -match $TransitionPattern })
-$RoleImportAllow = @($RoleImportAllow | Where-Object { $_ -notmatch $TransitionPattern })
-
-$RoleImportsFile = Join-Path $Root 'Tools/RoleImports.known.txt'
-$RoleImportsKnown = [ordered] @{}
-if ((Test-Path $RoleImportsFile) -and -not $UpdateRoleImports) {
-    foreach ($entry in [IO.File]::ReadAllLines($RoleImportsFile)) {
-        if ($entry.Trim() -eq '' -or $entry.StartsWith('#')) { continue }
-        $RoleImportsKnown[$entry.Trim()] = $false
-    }
-}
-$RoleImportsFound = [System.Collections.Generic.HashSet[string]]::new()
-
 $RoleCache = @{}
 function Get-CachedRole([string] $Name) {
     # Dieselbe Unit steht in vielen uses-Klauseln; die Einordnung hängt nur vom Namen ab.
@@ -1225,10 +1200,6 @@ foreach ($dir in @('Packages', 'Application')) {
             $internals = $null -ne $target -and $target.Role -ne 'Host' -and $target.Roles -contains 'Internals'
             if (Test-RoleImport $source $target) { continue }
             if (-not $internals -and (Test-RoleApproved $ownUnit $unit.Name)) { continue }
-            $key = "$ownUnit -> $($unit.Name)"
-            [void] $RoleImportsFound.Add($key)
-            if ($RoleImportsKnown.Contains($key)) { $RoleImportsKnown[$key] = $true; continue }
-            if ($UpdateRoleImports) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Rollenmatrix: $(Get-RoleDescription $source $target)"
         }
         # Contract und Foundation (Host-Rolle, nur Verträge) binden kein Framework ein.
@@ -1262,39 +1233,6 @@ foreach ($entry in $RoleImportAllow) {
     if (-not $UsedRoleImportAllow.Contains($entry)) {
         $violations += "atlas.json: rules.architecture-role-import.allow `"$entry`" deckt keinen uses-Eintrag mehr ab – Eintrag streichen (auch in docs/Architektur.md, Abschnitt Genehmigte Ausnahmen)"
     }
-}
-if ($UpdateRoleImports) {
-    $keys = [string[]] @($RoleImportsFound)
-    [Array]::Sort($keys, [StringComparer]::Ordinal)
-    $header = "# Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von`n" +
-        "# pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.`n"
-    [IO.File]::WriteAllText($RoleImportsFile, $header + (($keys | ForEach-Object { "$_`n" }) -join ''), [Text.UTF8Encoding]::new($false))
-    Write-Host "Bestand der Rollenmatrix geschrieben: $($keys.Count)." -ForegroundColor Green
-    foreach ($key in $keys) { $RoleImportsKnown[$key] = $true }
-}
-foreach ($entry in @($RoleImportsKnown.Keys | Where-Object { -not $RoleImportsKnown[$_] })) {
-    $violations += "Tools/RoleImports.known.txt: $entry kommt nicht mehr vor; Zeile streichen"
-}
-if ($RoleImportsKnown.Count -gt 0) {
-    Write-Host "Rollenmatrix: $($RoleImportsKnown.Count) bekannte Altfälle (Tools/RoleImports.known.txt)." -ForegroundColor Yellow
-}
-$transitionUsed = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($key in $RoleImportsKnown.Keys) {
-    $pair = $key -split ' -> ', 2
-    $covered = $false
-    foreach ($entry in $TransitionAllow) {
-        $parts = $entry -split '->', 2
-        if ($pair.Count -eq 2 -and $pair[0] -like $parts[0].Trim() -and $pair[1] -like $parts[1].Trim()) {
-            [void] $transitionUsed.Add($entry)
-            $covered = $true
-        }
-    }
-    if (-not $covered) {
-        $violations += "Tools/RoleImports.known.txt: $key ohne Übergangseintrag in atlas.json (rules.architecture-role-import.allow); der Linter meldet den Import sonst"
-    }
-}
-foreach ($entry in $TransitionAllow | Where-Object { -not $transitionUsed.Contains($_) }) {
-    $violations += "atlas.json: rules.architecture-role-import.allow `"$entry`" gehört zu keiner Zeile in Tools/RoleImports.known.txt mehr – Eintrag streichen"
 }
 foreach ($entry in $ContractContentAllow) {
     if (-not $UsedContractContentAllow.Contains($entry)) {

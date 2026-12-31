@@ -37,7 +37,8 @@ uses
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Welcome.Page.Contract.Sections,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Adapters.Tiles;
 
 type
   TAtlasIdeWelcomeTiles = class;
@@ -51,31 +52,12 @@ type
     procedure Cut;
   end;
 
-  /// <summary>Projekte des Bereichs „Projekte“; ohne Bereich (nil) leer.</summary>
-  TAtlasWelcomeProjectsQuery = reference to function: TArray<TAtlasWelcomeProject>;
-
-  /// <summary>Was IAtlasWelcomeProjects über den Bereich „Projekte“ erreicht; jedes Feld darf fehlen.</summary>
-  TAtlasWelcomeProjectsAccess = record
-    Projects: TAtlasWelcomeProjectsQuery;
-    Selected: TFunc<string>;
-    Open: TProc<string>;
-    Refresh: TProc<string>;
-  end;
-
   /// <summary>Stellt ein Objekt bereit: über den Scope des Moduls, in Tests über die Registry.</summary>
   TAtlasWelcomeProvide = reference to function(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
 
   /// <summary>Bereichsrahmen einer Kachel: Titelzeile von der Seite, Inhalt von der Kachel.</summary>
   TAtlasWelcomeTileFrame = class(TAtlasWelcomeSectionFrame)
   private type
-    THost = class(TInterfacedObject, IAtlasWelcomeTileHost)
-    private
-      FFrame: TAtlasWelcomeTileFrame;
-    public
-      /// <inheritdoc/>
-      procedure HeightChanged;
-    end;
-
     /// <summary>Fläche in der Inhaltsfläche, deren Fenster die Ansicht der Kachel bekommt.</summary>
     TArea = class(TWinControl)
     private
@@ -88,7 +70,7 @@ type
   private
     FTiles: TAtlasIdeWelcomeTiles;
     FArea: TArea;
-    FHost: THost;
+    FHost: TAtlasWelcomeTileHost;
     FHostRef: IAtlasWelcomeTileHost;
     FView: IAtlasWelcomeTileView;
     // Zusatz in der Titelzeile; nil, solange keine Ansicht einen gab.
@@ -126,31 +108,6 @@ type
   end;
 
   TAtlasIdeWelcomeTiles = class
-  private type
-    TBoard = class(TInterfacedObject, IAtlasWelcomeBoard)
-    private
-      FOwner: TAtlasIdeWelcomeTiles;
-    public
-      /// <inheritdoc/>
-      procedure TileChanged(const AId: string);
-      /// <inheritdoc/>
-      procedure TileInfoChanged(const AId: string);
-    end;
-
-    TProjects = class(TInterfacedObject, IAtlasWelcomeProjects)
-    private
-      FAccess: TAtlasWelcomeProjectsAccess;
-      FStopped: Boolean;
-    public
-      /// <inheritdoc/>
-      function Projects: TArray<TAtlasWelcomeProject>;
-      /// <inheritdoc/>
-      function Selected: string;
-      /// <inheritdoc/>
-      procedure Open(const AProject: string);
-      /// <inheritdoc/>
-      procedure Refresh(const AProject: string);
-    end;
   private
     FRegistry: IAtlasModuleRegistry;
     FProvide: TAtlasWelcomeProvide;
@@ -159,9 +116,9 @@ type
     FTiles: TDictionary<string, IAtlasWelcomeTile>;
     FLinks: TDictionary<string, IAtlasWelcomeTileLink>;
     FFrames: TList<TAtlasWelcomeTileFrame>;
-    FBoard: TBoard;
+    FBoard: TAtlasWelcomeTileBoard;
     FBoardRef: IAtlasWelcomeBoard;
-    FProjects: TProjects;
+    FProjects: TAtlasWelcomeProjectsLink;
     FProjectsRef: IAtlasWelcomeProjects;
     FProvided: TArray<IAtlasRegistration>;
     /// <summary>Gleicht die angemeldeten Kacheln ab: neue anmelden, weggefallene zurückziehen.</summary>
@@ -176,6 +133,10 @@ type
     function CreateFrame(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
     /// <summary>Frame wurde freigegeben: aus der Liste nehmen.</summary>
     procedure FrameGone(AFrame: TAtlasWelcomeTileFrame);
+    /// <summary>Inhalt der Kachel AId geändert: ihre Ansichten lesen neu.</summary>
+    procedure ContentChanged(AId: string);
+    /// <summary>Titel, Schalter oder Platz der Kachel AId geändert: Bereich neu anmelden.</summary>
+    procedure InfoChanged(AId: string);
     /// <summary>Stellt Tafel und Projekte für die Kacheln bereit.</summary>
     procedure ProvideServices(const AProjects: TAtlasWelcomeProjectsAccess);
     /// <summary>Nimmt Tafel und Projekte zurück; wer sie noch hält, erreicht nichts mehr.</summary>
@@ -242,16 +203,6 @@ begin
   FTile := nil;
 end;
 
-{ TAtlasWelcomeTileFrame.THost }
-
-procedure TAtlasWelcomeTileFrame.THost.HeightChanged;
-begin
-  if FFrame <> nil then
-  begin
-    FFrame.HeightChanged;
-  end;
-end;
-
 { TAtlasWelcomeTileFrame.TArea }
 
 procedure TAtlasWelcomeTileFrame.TArea.CreateWnd;
@@ -286,14 +237,17 @@ end;
 constructor TAtlasWelcomeTileFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  FHost := THost.Create;
-  FHost.FFrame := Self;
+  FHost := TAtlasWelcomeTileHost.Create(
+    procedure
+    begin
+      HeightChanged;
+    end);
   FHostRef := FHost;
 end;
 
 destructor TAtlasWelcomeTileFrame.Destroy;
 begin
-  FHost.FFrame := nil;
+  FHost.Cut;
   FHostRef := nil;
   UnplaceView;
   if FArea <> nil then
@@ -462,62 +416,6 @@ begin
   Result := FView <> nil;
 end;
 
-{ TAtlasIdeWelcomeTiles.TBoard }
-
-procedure TAtlasIdeWelcomeTiles.TBoard.TileChanged(const AId: string);
-begin
-  if (FOwner <> nil) and FOwner.FTiles.ContainsKey(AId) then
-  begin
-    FOwner.FSections.Changed(AId);
-  end;
-end;
-
-procedure TAtlasIdeWelcomeTiles.TBoard.TileInfoChanged(const AId: string);
-var
-  mTile: IAtlasWelcomeTile;
-begin
-  if (FOwner <> nil) and FOwner.FTiles.TryGetValue(AId, mTile) then
-  begin
-    FOwner.FSections.Add(SectionOf(mTile, FOwner.FLinks[AId]));
-  end;
-end;
-
-{ TAtlasIdeWelcomeTiles.TProjects }
-
-function TAtlasIdeWelcomeTiles.TProjects.Projects: TArray<TAtlasWelcomeProject>;
-begin
-  Result := nil;
-  if not FStopped and Assigned(FAccess.Projects) then
-  begin
-    Result := FAccess.Projects();
-  end;
-end;
-
-function TAtlasIdeWelcomeTiles.TProjects.Selected: string;
-begin
-  Result := '';
-  if not FStopped and Assigned(FAccess.Selected) then
-  begin
-    Result := FAccess.Selected();
-  end;
-end;
-
-procedure TAtlasIdeWelcomeTiles.TProjects.Open(const AProject: string);
-begin
-  if not FStopped and Assigned(FAccess.Open) then
-  begin
-    FAccess.Open(AProject);
-  end;
-end;
-
-procedure TAtlasIdeWelcomeTiles.TProjects.Refresh(const AProject: string);
-begin
-  if not FStopped and Assigned(FAccess.Refresh) then
-  begin
-    FAccess.Refresh(AProject);
-  end;
-end;
-
 { TAtlasIdeWelcomeTiles }
 
 constructor TAtlasIdeWelcomeTiles.Create(const ARegistry: IAtlasModuleRegistry; ASections: IAtlasWelcomeSections);
@@ -672,19 +570,35 @@ begin
   FFrames.Remove(AFrame);
 end;
 
+procedure TAtlasIdeWelcomeTiles.ContentChanged(AId: string);
+begin
+  if FTiles.ContainsKey(AId) then
+  begin
+    FSections.Changed(AId);
+  end;
+end;
+
+procedure TAtlasIdeWelcomeTiles.InfoChanged(AId: string);
+var
+  mTile: IAtlasWelcomeTile;
+begin
+  if FTiles.TryGetValue(AId, mTile) then
+  begin
+    FSections.Add(SectionOf(mTile, FLinks[AId]));
+  end;
+end;
+
 procedure TAtlasIdeWelcomeTiles.ProvideServices(const AProjects: TAtlasWelcomeProjectsAccess);
 begin
   if (FRegistry = nil) or not Assigned(FProvide) then
   begin
     Exit;
   end;
-  FreeAndNil(FBoard);
-  FBoard := TBoard.Create;
-  FBoard.FOwner := Self;
+  // Eine frühere Bereitstellung zuerst kappen und zurücknehmen.
+  RevokeServices;
+  FBoard := TAtlasWelcomeTileBoard.Create(ContentChanged, InfoChanged);
   FBoardRef := FBoard;
-  FreeAndNil(FProjects);
-  FProjects := TProjects.Create;
-  FProjects.FAccess := AProjects;
+  FProjects := TAtlasWelcomeProjectsLink.Create(AProjects);
   FProjectsRef := FProjects;
   FProvided := [FProvide(IAtlasWelcomeBoard, FBoardRef), FProvide(IAtlasWelcomeProjects, FProjectsRef)];
 end;
@@ -696,12 +610,11 @@ begin
   // Zuerst kappen: Wer Board oder Projekte noch hält, erreicht nichts mehr.
   if FBoard <> nil then
   begin
-    FBoard.FOwner := nil;
+    FBoard.Cut;
   end;
   if FProjects <> nil then
   begin
-    FProjects.FStopped := True;
-    FProjects.FAccess := Default(TAtlasWelcomeProjectsAccess);
+    FProjects.Cut;
   end;
   for mIndex := High(FProvided) downto 0 do
   begin
