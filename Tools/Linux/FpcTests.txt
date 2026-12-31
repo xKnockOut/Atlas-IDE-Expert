@@ -2004,6 +2004,11 @@ Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Internals.Plan.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Sections.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Sections.Tests
 Atlas.IDE.Base.Peek.Hosting.Plan.Tests
 Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests

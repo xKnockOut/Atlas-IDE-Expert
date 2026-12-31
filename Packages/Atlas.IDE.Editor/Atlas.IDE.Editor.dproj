@@ -164,8 +164,13 @@
         <DCCReference Include="Source\Features\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.XmlDoc.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Internals\Atlas.IDE.Editor.Toolbar.Internals.Plan.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Internals\Atlas.IDE.Editor.Toolbar.Internals.Buttons.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Internals\Atlas.IDE.Editor.Toolbar.Internals.Sections.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Atlas.IDE.Editor.Toolbar.Contract.pas"/>
-        <DCCReference Include="Source\Features\Toolbar\Atlas.IDE.Editor.Toolbar.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Providers\Atlas.IDE.Editor.Toolbar.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Providers\Atlas.IDE.Editor.Toolbar.Providers.Buttons.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Providers\Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Providers\Atlas.IDE.Editor.Toolbar.Providers.Sections.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Atlas.IDE.Editor.Toolbar.Composition.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Internals\Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.pas"/>
         <DCCReference Include="Source\Features\Hover\Atlas.IDE.Editor.Hover.Contract.pas"/>
@@ -490,6 +495,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.FindMethod.pas"/>
         <DCCReference Include="Source\Features\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Features\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.SectionJumps.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.EditorContent.pas"/>
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight.pas"/>

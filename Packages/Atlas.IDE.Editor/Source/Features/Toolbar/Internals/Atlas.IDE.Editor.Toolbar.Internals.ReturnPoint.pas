@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Editor.Toolbar.Contract;
 
 type
-  TAtlasReturnPoints = class
+  TAtlasReturnPoints = class(TInterfacedObject, IAtlasReturnPoints)
   private
     FPoints: TDictionary<string, TAtlasReturnPoint>;
     /// <summary>Schlüssel der Datei AFileName, unabhängig von Groß- und Kleinschreibung.</summary>
@@ -54,7 +54,7 @@ type
     function Count: Integer;
     /// <summary>Innerste Methode oder Routine, deren Bereich ALine enthält; Methodenrümpfe mit Besitzer
     /// („TFoo.Bar“). Leer außerhalb.</summary>
-    class function ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string; static;
+    function ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;
   end;
 
 implementation
@@ -94,7 +94,6 @@ begin
   mPoint.FileName := AFileName;
   mPoint.Line := AFromLine;
   mPoint.Context := AContext;
-  mPoint.Away := True;
   FPoints.Add(KeyOf(AFileName), mPoint);
 end;
 
@@ -130,26 +129,11 @@ function TAtlasReturnPoints.Caret(const AFileName: string; ALine: Integer): Bool
 var
   mPoint: TAtlasReturnPoint;
 begin
-  Result := False;
-  if not FPoints.TryGetValue(KeyOf(AFileName), mPoint) then
+  Result := FPoints.TryGetValue(KeyOf(AFileName), mPoint) and (ALine = mPoint.Line);
+  if Result then
   begin
-    Exit;
+    FPoints.Remove(KeyOf(AFileName));
   end;
-  if ALine <> mPoint.Line then
-  begin
-    if not mPoint.Away then
-    begin
-      mPoint.Away := True;
-      FPoints[KeyOf(AFileName)] := mPoint;
-    end;
-    Exit;
-  end;
-  if not mPoint.Away then
-  begin
-    Exit;
-  end;
-  FPoints.Remove(KeyOf(AFileName));
-  Result := True;
 end;
 
 procedure TAtlasReturnPoints.Forget(const AFileName: string);
@@ -190,7 +174,7 @@ begin
   Result := FPoints.Count;
 end;
 
-class function TAtlasReturnPoints.ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;
+function TAtlasReturnPoints.ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;
 var
   mIndex, mBest: Integer;
 begin

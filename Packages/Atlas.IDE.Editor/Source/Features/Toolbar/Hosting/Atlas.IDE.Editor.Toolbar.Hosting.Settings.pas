@@ -1,4 +1,4 @@
-﻿/// <summary>Einstellungen der Editorleiste (editorToolbar.*), die nur dieses Modul liest.</summary>
+﻿/// <summary>Einstellungen der Editorleiste (editor.toolbar und editor.toolbar.*), die nur dieses Modul liest.</summary>
 /// <remarks>
 /// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
 /// </remarks>
@@ -56,8 +56,7 @@ end;
 
 class procedure TAtlasEditorToolbarSettings.Normalize(var AValues: TAtlasEditorToolbarValues);
 begin
-  AValues.EditorToolbarPosition := Choice(AValues.EditorToolbarPosition, ['belowBreadcrumbs', 'aboveBreadcrumbs',
-    'inBreadcrumbs']);
+  AValues.EditorToolbarPosition := Choice(AValues.EditorToolbarPosition, cAtlasToolbarPositions);
   AValues.EditorToolbarItems := TAtlasToolbarItems.Normalize(AValues.EditorToolbarItems);
 end;
 

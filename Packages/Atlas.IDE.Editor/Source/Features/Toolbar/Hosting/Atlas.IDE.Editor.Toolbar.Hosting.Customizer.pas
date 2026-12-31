@@ -1,8 +1,7 @@
-﻿/// <summary>Dialog „Leiste anpassen“ für den Reiter „Editor“: arbeitet auf den Werten der Optionsseite.</summary>
+﻿/// <summary>Dialog „Leiste anpassen“ auf einer Belegung in der Form der Einstellungen (#1101).</summary>
 /// <remarks>
-/// Dialog „Leiste anpassen“ der Atlas-Editorleiste (TAtlasIdeEditorToolbar) für den Reiter „Editor“ des Moduls
-/// (#1101): arbeitet auf den Werten der Optionsseite, übernommen wird erst mit OK der Optionen. Nur im Hauptthread.
-/// </remarks>
+/// Für den Befehl der Leiste und den Reiter „Editor“ der Optionen: Dort arbeitet er auf den Werten der Seite, übernommen
+/// wird erst mit OK der Optionen. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
 
 interface
@@ -13,25 +12,27 @@ uses
 type
   TAtlasToolbarCustomizer = class
   public
-    /// <summary>Dialog auf ALayout; True und ALayout geändert, wenn er mit OK geschlossen wurde.</summary>
-    class function Customize(var ALayout: TAtlasToolbarArrangement): Boolean; static;
+    /// <summary>Dialog mit den Befehlen ACommands auf ALayout; True und ALayout geändert, wenn er mit OK geschlossen
+    /// wurde.</summary>
+    class function Customize(const ACommands: TArray<TAtlasToolbarCommandInfo>;
+      var ALayout: TAtlasToolbarArrangement): Boolean; static;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.IDE.Editor.Toolbar.Hosting.Customize,
-  Atlas.IDE.Editor.Toolbar.Hosting.Service;
+  Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
-class function TAtlasToolbarCustomizer.Customize(var ALayout: TAtlasToolbarArrangement): Boolean;
+class function TAtlasToolbarCustomizer.Customize(const ACommands: TArray<TAtlasToolbarCommandInfo>;
+  var ALayout: TAtlasToolbarArrangement): Boolean;
 var
   mConfig: TAtlasToolbarConfig;
 begin
   mConfig.Items := TAtlasToolbarItems.Parse(ALayout.Items);
   mConfig.Labels := ALayout.Labels;
   mConfig.Position := ALayout.Position;
-  Result := TAtlasToolbarCustomizeDialog.Execute(TAtlasIdeEditorToolbar.CommandInfos, mConfig);
+  Result := TAtlasToolbarCustomizeDialog.Execute(ACommands, mConfig);
   if Result then
   begin
     ALayout.Items := TAtlasToolbarItems.Format(mConfig.Items);
