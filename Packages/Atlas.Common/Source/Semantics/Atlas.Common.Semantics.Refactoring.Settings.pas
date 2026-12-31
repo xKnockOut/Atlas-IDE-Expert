@@ -281,16 +281,6 @@ begin
     AValues.ExtractSuperclassNameSuffix);
 end;
 
-const
-  cRefactoringMembers: array[0..6] of TConfigurationMember<TRefactoringSettings> = (
-    (Key: 'newParameter'; Read: ReadNewParameter),
-    (Key: 'unitRenameFollowUp'; Read: ReadUnitRenameFollowUp),
-    (Key: 'createMethodCaret'; Read: ReadCreateMethodCaret),
-    (Key: 'propertyFromAccessorsPrefixes'; Read: ReadAccessorPrefixes),
-    (Key: 'invertBooleanAntonyms'; Read: ReadAntonyms),
-    (Key: 'invertBooleanFallbackPrefix'; Read: ReadFallbackPrefix),
-    (Key: 'extractSuperclassNameSuffix'; Read: ReadSuperclassSuffix));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadRefactoring(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -298,7 +288,14 @@ var
 begin
   mValues := TRefactoringSection.From(ASettings);
   TConfigurationPart<TRefactoringSettings>.Read(AReader, ANode, cSection, RefactoringFlags(mValues),
-    RefactoringChoices(mValues), cRefactoringMembers, mValues);
+    RefactoringChoices(mValues),
+    [TConfigurationMember<TRefactoringSettings>.Create('newParameter', ReadNewParameter),
+    TConfigurationMember<TRefactoringSettings>.Create('unitRenameFollowUp', ReadUnitRenameFollowUp),
+    TConfigurationMember<TRefactoringSettings>.Create('createMethodCaret', ReadCreateMethodCaret),
+    TConfigurationMember<TRefactoringSettings>.Create('propertyFromAccessorsPrefixes', ReadAccessorPrefixes),
+    TConfigurationMember<TRefactoringSettings>.Create('invertBooleanAntonyms', ReadAntonyms),
+    TConfigurationMember<TRefactoringSettings>.Create('invertBooleanFallbackPrefix', ReadFallbackPrefix),
+    TConfigurationMember<TRefactoringSettings>.Create('extractSuperclassNameSuffix', ReadSuperclassSuffix)], mValues);
   TRefactoringSection.StoreIn(ASettings, mValues);
 end;
 

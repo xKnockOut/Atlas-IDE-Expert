@@ -163,13 +163,6 @@ begin
   end;
 end;
 
-const
-  cSlashMembers: array[0..6] of TConfigurationMember<TSlashCommandSettings> =
-    ((Key: 'disabled'; Read: ReadSlashDisabled),
-    (Key: 'headerTemplate'; Read: ReadSlashText), (Key: 'logCall'; Read: ReadSlashText),
-    (Key: 'componentPalette'; Read: ReadSlashText), (Key: 'todoOwner'; Read: ReadSlashText),
-    (Key: 'todoCategory'; Read: ReadSlashText), (Key: 'sortUsesOrder'; Read: ReadSlashSortUsesOrder));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadSlashCommands(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -180,7 +173,13 @@ begin
     [TFlagOption.Create('enabled', mValues.Enabled),
     TFlagOption.Create('sortUsesRemoveUnused', mValues.SortUsesRemoveUnused),
     TFlagOption.Create('enumHelper', mValues.EnumHelper), TFlagOption.Create('setHelper', mValues.SetHelper)], [],
-    cSlashMembers, mValues);
+    [TConfigurationMember<TSlashCommandSettings>.Create('disabled', ReadSlashDisabled),
+    TConfigurationMember<TSlashCommandSettings>.Create('headerTemplate', ReadSlashText),
+    TConfigurationMember<TSlashCommandSettings>.Create('logCall', ReadSlashText),
+    TConfigurationMember<TSlashCommandSettings>.Create('componentPalette', ReadSlashText),
+    TConfigurationMember<TSlashCommandSettings>.Create('todoOwner', ReadSlashText),
+    TConfigurationMember<TSlashCommandSettings>.Create('todoCategory', ReadSlashText),
+    TConfigurationMember<TSlashCommandSettings>.Create('sortUsesOrder', ReadSlashSortUsesOrder)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

@@ -331,23 +331,21 @@ begin
     TFlagOption.Create('projectFrequency', ACompletion.ProjectFrequency)];
 end;
 
-const
-  cMembers: array[0..7] of TConfigurationMember<TCompletionSettings> = ((Key: 'matching'; Read: ReadMatching),
-    (Key: 'interfaceSection'; Read: ReadInterfaceSection),
-    (Key: 'senderCast'; Read: ReadSenderCast),
-    (Key: 'accessorSection'; Read: ReadAccessorSection),
-    (Key: 'sameNameInsert'; Read: ReadSameNameInsert),
-    (Key: 'typeConversion'; Read: ReadTypeConversion),
-    (Key: 'resourceStringUnit'; Read: ReadResourceStringUnit),
-    (Key: 'freeStyle'; Read: ReadFreeStyle));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadCompletion(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TCompletionSettings;
 begin
   mValues := TCompletionSettings.From(ASettings);
-  TConfigurationPart<TCompletionSettings>.Read(AReader, ANode, cSection, CompletionFlags(mValues), [], cMembers,
+  TConfigurationPart<TCompletionSettings>.Read(AReader, ANode, cSection, CompletionFlags(mValues), [],
+    [TConfigurationMember<TCompletionSettings>.Create('matching', ReadMatching),
+    TConfigurationMember<TCompletionSettings>.Create('interfaceSection', ReadInterfaceSection),
+    TConfigurationMember<TCompletionSettings>.Create('senderCast', ReadSenderCast),
+    TConfigurationMember<TCompletionSettings>.Create('accessorSection', ReadAccessorSection),
+    TConfigurationMember<TCompletionSettings>.Create('sameNameInsert', ReadSameNameInsert),
+    TConfigurationMember<TCompletionSettings>.Create('typeConversion', ReadTypeConversion),
+    TConfigurationMember<TCompletionSettings>.Create('resourceStringUnit', ReadResourceStringUnit),
+    TConfigurationMember<TCompletionSettings>.Create('freeStyle', ReadFreeStyle)],
     mValues);
   mValues.StoreIn(ASettings);
 end;
