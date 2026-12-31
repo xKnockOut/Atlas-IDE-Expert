@@ -19,7 +19,7 @@
 /// Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
 /// Bibliotheks-Units) und ihre Include-Dateien aus dem Index. Der Stand liegt unter
 /// &lt;Cache&gt;\Fingerprint\&lt;Hash&gt;.json.
-/// Die Logik liegt in Atlas.Common.Projects.BuildFingerprint.</remarks>
+/// Die Logik liegt in Lsp.Internals.BuildFingerprint.</remarks>
 unit Lsp.Providers.BuildFingerprint;
 
 interface
@@ -34,7 +34,7 @@ uses
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.BuildFingerprint,
+  Lsp.Internals.BuildFingerprint,
   Atlas.Common.Architecture.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Projects;

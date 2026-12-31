@@ -3,8 +3,8 @@
 // Tests für die Datenmenge als Tabelle (#3024, TAtlasDataSetTable und TAtlasDataSetReader) gegen eine gefälschte
 // Datenmenge, die die Ausdrücke des Debuggers beantwortet: Literale lesen und schreiben, Antwort der Hilfs-Unit,
 // Wahl des Wegs, Untersuchen, Lesen über Hilfs-Unit, Cursor und nur den aktuellen Datensatz (Rückkehr, Ende,
-// Abbrechen, Zelle für Zelle), Springen, Ändern (mit und ohne Hilfs-Unit, Abbruch mit Cancel), CSV, JSON und die
-// Einstellung moveCursor.
+// Abbrechen, Aufgeben, Zelle für Zelle), Springen, Ändern (mit und ohne Hilfs-Unit, Abbruch mit Cancel), CSV, JSON
+// und die Einstellung moveCursor.
 
 interface
 
@@ -38,12 +38,26 @@ type
     procedure CursorReaderStopsAtEnd;
     [Test]
     procedure CursorReaderCancelReturns;
+    /// <summary>Aufgeben mitten im Lesen (Fenster zu): Cursor und Steuerelemente sind sofort zurück (#4571).</summary>
+    [Test]
+    procedure AbandonedReaderReturnsAtOnce;
+    /// <summary>Aufgeben vor dem ersten Schritt: Es gibt nichts zurückzustellen (#4571).</summary>
+    [Test]
+    procedure AbandonBeforeStartTouchesNothing;
     [Test]
     procedure CursorReaderFallsBackToCells;
     [Test]
     procedure HelperReaderDoesNotMoveCursor;
     [Test]
     procedure CurrentOnlyReadsOneRow;
+    [Test]
+    procedure FailedReadNamesDebuggerMessage;
+    [Test]
+    procedure FailedReadWithoutMessageNamesExpression;
+    [Test]
+    procedure FailedProbeAlwaysHasReason;
+    [Test]
+    procedure ReaderMarksNulls;
     [Test]
     procedure MoveToMovesAndReturnsWhenShort;
     [Test]
@@ -86,11 +100,16 @@ type
     Helper: Boolean;
     HelperPrefix: string;
     RowExpressionFails: Boolean;
+    /// <summary>Nur diese Zahl von Auswertungen gelingt noch, dann scheitert jede mit FailText; -1 = alle.</summary>
+    AnswersLeft: Integer;
+    FailText: string;
     ModifyFails: Boolean;
     ModifyRefusesProperty: Boolean;
     SetterGivesNoValue: Boolean;
     Pending: string;
     PendingField: Integer;
+    /// <summary>So oft wurde IsNull gefragt.</summary>
+    NullQuestions: Integer;
     Moves: Integer;
     Disabled: Integer;
     Enabled: Integer;
@@ -103,12 +122,18 @@ type
     function AnswerCall(const AExpression: string): Boolean;
     function AnswerHelper(const AExpression: string; out AText: string): Boolean;
     function AnswerField(const AExpression: string; out AText: string): Boolean;
+    /// <summary>DisplayText des Felds im aktuellen Datensatz: '' bei cNullText.</summary>
+    function DisplayText(AField: Integer): string;
     function Answer(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean;
     function Modify(const AExpression, ANewValue: string; out AResult: string): Boolean;
   end;
 
 const
   cDs = 'DS';
+  /// <summary>Wert eines NULL-Felds in TFakeDataSet.Rows; DisplayText ist dann leer.</summary>
+  cNullText = '<NULL>';
+  /// <summary>NULL in einem Memofeld: DisplayText nennt die Klasse klein, mit Inhalt groß („(MEMO)“).</summary>
+  cNullMemo = '(memo)';
 
 constructor TFakeDataSet.Create;
 begin
@@ -123,6 +148,7 @@ begin
   RecNo := 3;
   State := 'dsBrowse';
   PendingField := -1;
+  AnswersLeft := -1;
 end;
 
 function HelperEscaped(const AText: string): string;
@@ -270,26 +296,54 @@ begin
       AText := 'ftString';
       Exit;
     end;
+    if AExpression = TAtlasDataSetTable.NullExpression(cDs, mIndex) then
+    begin
+      Inc(NullQuestions);
+      AText := BoolToStr(IndexStr(Rows[RecNo - 1][mIndex], [cNullText, cNullMemo]) >= 0, True);
+      Exit;
+    end;
     if AExpression = TAtlasDataSetTable.CellExpression(cDs, mIndex) then
     begin
-      AText := TAtlasDataSetTable.Literal(Rows[RecNo - 1][mIndex]);
+      AText := TAtlasDataSetTable.Literal(DisplayText(mIndex));
       Exit;
     end;
   end;
   Result := False;
 end;
 
+function TFakeDataSet.DisplayText(AField: Integer): string;
+begin
+  Result := Rows[RecNo - 1][AField];
+  if Result = cNullText then
+  begin
+    Result := '';
+  end;
+end;
+
 function TFakeDataSet.Answer(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
   out AText: string): Boolean;
+var
+  mIndex: Integer;
 begin
   AText := '';
+  if AnswersLeft = 0 then
+  begin
+    AText := FailText;
+    Exit(False);
+  end;
+  Dec(AnswersLeft);
   if AExpression = TAtlasDataSetTable.RowExpression(cDs, Length(Names)) then
   begin
     Result := not RowExpressionFails;
     AText := 'E2010 Inkompatible Typen';
     if Result then
     begin
-      AText := TAtlasDataSetTable.Literal(string.Join(#9, Rows[RecNo - 1]));
+      AText := '';
+      for mIndex := 0 to High(Names) do
+      begin
+        AText := AText + IfThen(mIndex > 0, #9) + DisplayText(mIndex);
+      end;
+      AText := TAtlasDataSetTable.Literal(AText);
     end;
     Exit;
   end;
@@ -613,6 +667,54 @@ begin
   end;
 end;
 
+procedure TAtlasDataSetTableTests.AbandonedReaderReturnsAtOnce;
+var
+  mFake: TFakeDataSet;
+  mReader: IAtlasDataSetReader;
+  mContext: TAtlasVisualizerContext;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mContext := ContextOf(mFake);
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), TAtlasDataSetWay.Cursor, 1, 5);
+    mReader.Step(mContext);
+    mReader.Step(mContext);
+    Assert.AreNotEqual(3, mFake.RecNo, 'Cursor unterwegs');
+    mReader.Abandon(mContext);
+    Assert.IsTrue(mReader.Done);
+    Assert.AreEqual(3, mFake.RecNo, 'Cursor zurück');
+    Assert.AreEqual(1, mFake.Enabled, 'Steuerelemente wieder an');
+    // Ein zweites Mal stellt nichts mehr um.
+    mReader.Abandon(mContext);
+    Assert.AreEqual(1, mFake.Enabled);
+    mReader := nil;
+  finally
+    mContext := Default(TAtlasVisualizerContext);
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.AbandonBeforeStartTouchesNothing;
+var
+  mFake: TFakeDataSet;
+  mReader: IAtlasDataSetReader;
+  mContext: TAtlasVisualizerContext;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mContext := ContextOf(mFake);
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), TAtlasDataSetWay.Cursor, 1, 5);
+    mReader.Abandon(mContext);
+    Assert.IsTrue(mReader.Done);
+    Assert.AreEqual(0, mFake.Disabled);
+    Assert.AreEqual(0, mFake.Enabled, 'EnableControls ohne DisableControls');
+    mReader := nil;
+  finally
+    mContext := Default(TAtlasVisualizerContext);
+    mFake.Free;
+  end;
+end;
+
 procedure TAtlasDataSetTableTests.CursorReaderFallsBackToCells;
 var
   mFake: TFakeDataSet;
@@ -683,6 +785,113 @@ begin
       mReader.Free;
     end;
     Assert.AreEqual(0, mFake.Moves);
+  finally
+    mFake.Free;
+  end;
+end;
+
+/// <summary>Grund, mit dem das Lesen auf dem Weg AWay endet, wenn nach AAnswers Auswertungen jede scheitert.</summary>
+function ProblemAfter(AWay: TAtlasDataSetWay; AAnswers: Integer; const AFailText: string): string;
+var
+  mFake: TFakeDataSet;
+  mReader: TAtlasDataSetReader;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mFake.Helper := AWay = TAtlasDataSetWay.Helper;
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), AWay, 1, 5);
+    try
+      mFake.AnswersLeft := AAnswers;
+      mFake.FailText := AFailText;
+      ReadAll(mReader, ContextOf(mFake));
+      Result := mReader.Problem;
+    finally
+      mReader.Free;
+    end;
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.FailedReadNamesDebuggerMessage;
+const
+  cMessage = 'Zugriff verletzt';
+begin
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Helper, 1, cMessage), 'zweite Antwort der Hilfs-Unit');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 1, cMessage), 'erste Bewegung');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 2, cMessage), 'erste Zeile');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.Cursor, 3, cMessage), 'zweite Bewegung');
+  Assert.AreEqual(cMessage, ProblemAfter(TAtlasDataSetWay.CurrentOnly, 0, cMessage), 'aktueller Datensatz');
+end;
+
+procedure TAtlasDataSetTableTests.FailedReadWithoutMessageNamesExpression;
+begin
+  // Zeitgrenze oder beschäftigter Debugger: ohne Meldung, das Lesen darf trotzdem nicht vollständig aussehen.
+  Assert.AreEqual('AtlasDataSetRows(DS, 3, 3, 2000)', ProblemAfter(TAtlasDataSetWay.Helper, 1, ''));
+  Assert.AreEqual('DS.MoveBy(-2)', ProblemAfter(TAtlasDataSetWay.Cursor, 1, ''));
+  Assert.AreEqual('DS.Fields[1].DisplayText', ProblemAfter(TAtlasDataSetWay.Cursor, 2, ''));
+  Assert.AreEqual('DS.MoveBy(1)', ProblemAfter(TAtlasDataSetWay.Cursor, 3, ''));
+  Assert.AreEqual('DS.Fields[1].DisplayText', ProblemAfter(TAtlasDataSetWay.CurrentOnly, 0, ''));
+end;
+
+procedure TAtlasDataSetTableTests.FailedProbeAlwaysHasReason;
+var
+  mFake: TFakeDataSet;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mFake.AnswersLeft := 0;
+    Assert.AreEqual('DS.State', Probe(mFake).Problem, 'ohne Meldung');
+    mFake.FailText := 'Undeklarierter Bezeichner: ''DS''';
+    Assert.AreEqual(mFake.FailText, Probe(mFake).Problem, 'Meldung des Debuggers');
+    mFake.AnswersLeft := 4;
+    Assert.AreEqual(mFake.FailText, Probe(mFake).Problem, 'Feldzahl nicht lesbar');
+    mFake.AnswersLeft := 4;
+    mFake.FailText := '';
+    Assert.AreEqual('DS.FieldCount', Probe(mFake).Problem);
+    mFake.AnswersLeft := -1;
+    mFake.Names := nil;
+    Assert.AreEqual('DS.FieldCount = 0', Probe(mFake).Problem, 'keine Felder');
+  finally
+    mFake.Free;
+  end;
+end;
+
+/// <summary>JSON der Zeilen, die AFake auf dem Weg AWay ab Datensatz 1 liefert.</summary>
+function JsonOf(AFake: TFakeDataSet; AWay: TAtlasDataSetWay): string;
+var
+  mReader: TAtlasDataSetReader;
+begin
+  mReader := TAtlasDataSetReader.Create(cDs, Probe(AFake), AWay, 1, 3);
+  try
+    ReadAll(mReader, ContextOf(AFake));
+    Assert.AreEqual('', mReader.Problem);
+    Result := StringReplace(TAtlasDataSetTable.ToJson(AFake.Names, mReader.Rows), sLineBreak, '', [rfReplaceAll]);
+  finally
+    mReader.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.ReaderMarksNulls;
+const
+  cRows = '[  {"ID": "1", "Name": null},  {"ID": "2", "Name": ""},  {"ID": "3", "Name": null}]';
+var
+  mFake: TFakeDataSet;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    SetLength(mFake.Rows, 3);
+    mFake.Rows[0][1] := cNullText;
+    mFake.Rows[1][1] := '';
+    mFake.Rows[2][1] := cNullMemo;
+    Assert.AreEqual(cRows, JsonOf(mFake, TAtlasDataSetWay.Cursor), 'Cursorweg');
+    Assert.AreEqual(3, mFake.NullQuestions, 'nur für Zellen, die NULL sein können');
+    mFake.RowExpressionFails := True;
+    Assert.AreEqual(cRows, JsonOf(mFake, TAtlasDataSetWay.Cursor), 'Feld für Feld');
+    mFake.RowExpressionFails := False;
+    mFake.RecNo := 1;
+    Assert.AreEqual('[  {"ID": "1", "Name": null}]', JsonOf(mFake, TAtlasDataSetWay.CurrentOnly),
+      'aktueller Datensatz');
   finally
     mFake.Free;
   end;

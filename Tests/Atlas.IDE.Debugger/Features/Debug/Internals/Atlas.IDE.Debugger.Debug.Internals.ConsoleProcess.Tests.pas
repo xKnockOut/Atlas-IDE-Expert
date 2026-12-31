@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess.Tests;
 
-// Konsolenprogramm mit Pipes (#581): Ausgabe und Exit-Code, Eingabe, Umgebung, angehaltener Start, Fehlschlag.
+// Konsolenprogramm mit Pipes (#581): Ausgabe und Exit-Code, Eingabe, Umgebung, angehaltener Start (auch
+// Freigabe vor dem Fortsetzen, #4571), Fehlschlag.
 // Gestartet wird die Eingabeaufforderung von Windows.
 
 interface
@@ -25,6 +26,10 @@ type
     /// <summary>Mit Suspended läuft das Programm erst nach ResumeMain.</summary>
     [Test]
     procedure SuspendedStartWaitsForResume;
+    /// <summary>Freigabe vor ResumeMain (Einstellung aus, Entladen): Das Programm läuft trotzdem weiter und endet.
+    /// </summary>
+    [Test]
+    procedure ReleaseResumesSuspendedProgram;
     /// <summary>Terminate beendet das Programm.</summary>
     [Test]
     procedure TerminateEndsTheProgram;
@@ -172,6 +177,34 @@ begin
   Assert.IsTrue(mProcess.ResumeMain);
   Assert.IsFalse(mProcess.ResumeMain, 'nur einmal');
   Assert.AreEqual('Hallo', Trim(WaitForEnd(mProcess).Output));
+end;
+
+procedure TAtlasConsoleProcessTests.ReleaseResumesSuspendedProgram;
+var
+  mProcess: IAtlasConsoleProcess;
+  mStart: TAtlasConsoleStart;
+  mError: Cardinal;
+  mHandle: THandle;
+  mWait: DWORD;
+begin
+  mProcess := NewProcess;
+  mStart := Shell('/c exit 0');
+  mStart.Suspended := True;
+  Assert.IsTrue(mProcess.Start(mStart, mError));
+  mHandle := OpenProcess(SYNCHRONIZE or PROCESS_TERMINATE, False, mProcess.Pid);
+  Assert.IsTrue(mHandle <> 0);
+  try
+    mProcess := nil;
+    mWait := WaitForSingleObject(mHandle, cEndTimeoutMs);
+    if mWait <> WAIT_OBJECT_0 then
+    begin
+      // Angehalten zurückgelassen: nicht über den Test hinaus stehen lassen.
+      TerminateProcess(mHandle, 1);
+    end;
+    Assert.AreEqual(Int64(WAIT_OBJECT_0), Int64(mWait), 'Programm bleibt angehalten');
+  finally
+    CloseHandle(mHandle);
+  end;
 end;
 
 procedure TAtlasConsoleProcessTests.TerminateEndsTheProgram;

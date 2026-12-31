@@ -45,6 +45,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.PublishedMembersCache,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.RaiseAnalysis,
   Lsp.Internals.ConditionalSymbols,
@@ -81,6 +82,9 @@ type
     FRaiseCache: TRaiseCache;
     /// <summary>Rümpfe für „Wirkungen“ (#3928) über Anfragen hinweg.</summary>
     FEffectCache: THoverEffectCache;
+    /// <summary>published-Mitglieder je Klasse über Anfragen hinweg (VCL-Klassen kosten sonst je Hover rund 1 s).
+    /// </summary>
+    FMemberCache: TPublishedMembersCache;
     /// <summary>Beantwortet textDocument/hover (Arbeitsthread): Inhalt an der Position aus AParams; JSON-null, wenn das
     /// Dokument nicht offen ist oder nichts gefunden wird.</summary>
     function HandleHover(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
@@ -266,6 +270,7 @@ begin
   FMarkdown := True;
   FRaiseCache := TRaiseCache.Create;
   FEffectCache := THoverEffectCache.Create;
+  FMemberCache := TPublishedMembersCache.Create;
 end;
 
 constructor TLspHover.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
@@ -276,6 +281,7 @@ end;
 
 destructor TLspHover.Destroy;
 begin
+  FMemberCache.Free;
   FEffectCache.Free;
   FRaiseCache.Free;
   inherited Destroy;
@@ -434,6 +440,7 @@ begin
     end;
     mSource.RaiseCache := FRaiseCache;
     mSource.EffectCache := FEffectCache;
+    mSource.MemberCache := FMemberCache;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);
     // Wie oft der Name geschrieben wird, für die Unterstreichung im Plugin (#712).

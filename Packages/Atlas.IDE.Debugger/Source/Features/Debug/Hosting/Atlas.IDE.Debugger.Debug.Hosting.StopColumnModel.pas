@@ -5,7 +5,8 @@
 /// - Atlas.IDE.Debugger.Debug.Hosting.StopColumn fragt, wann die Spalte neu angefordert wird (NeedsColumn), ob eine
 ///   gezeichnete Zeile noch dort steht (StillThere) und wo das ▶ liegt (Arrow).
 /// - Atlas.IDE.Debugger.Debug.Hosting.RunToColumn fragt, wann der Text neu gelesen wird (ReadDue), ob die Maus noch auf
-///   derselben Zeile steht (SameHover) und wann der Tooltip erscheint (TipDue).</remarks>
+///   derselben Zeile steht (SameHover) und wann der Tooltip erscheint (TipDue).
+/// - Atlas.IDE.Debugger.Debug.Hosting.WhyHere fragt, auf welchem Text am Zeilenende ein Klick liegt (LineAt).</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
 
 interface
@@ -34,6 +35,13 @@ type
     /// <summary>Steht ARow noch dort, wo sie gezeichnet wurde: gleiche Datei, nicht gescrollt?</summary>
     class function StillThere(const ARow: TAtlasDebugStopRow; const AFileName: string; ATopRow: Integer): Boolean;
       static;
+    /// <summary>ARows mit ARow; eine frühere Zeichnung derselben Zeile wird ersetzt (#4573).</summary>
+    class function WithRow(const ARows: TArray<TAtlasDebugStopRow>; const ARow: TAtlasDebugStopRow):
+      TArray<TAtlasDebugStopRow>; static;
+    /// <summary>Zeile (0-basiert) unter ARows, deren Rechteck APoint enthält und die noch dort steht (StillThere
+    /// mit AFileName und ATopRow); -1 ohne (#4573).</summary>
+    class function LineAt(const ARows: TArray<TAtlasDebugStopRow>; const APoint: TPoint; const AFileName: string;
+      ATopRow: Integer): Integer; static;
     /// <summary>Gleiche Zeile wie die, über der die Maus steht (AHovering, AHover)?</summary>
     class function SameHover(AHovering: Boolean; const AHover, ARow: TAtlasDebugStopRow): Boolean; static;
     /// <summary>Tooltip zeigen: noch nicht gezeigt und mindestens ADelay ms über der Zeile.</summary>
@@ -65,6 +73,41 @@ class function TAtlasDebugStopColumnFlow.StillThere(const ARow: TAtlasDebugStopR
   ATopRow: Integer): Boolean;
 begin
   Result := TPathKeys.Same(ARow.FileName, AFileName) and (ARow.TopRow = ATopRow);
+end;
+
+class function TAtlasDebugStopColumnFlow.WithRow(const ARows: TArray<TAtlasDebugStopRow>;
+  const ARow: TAtlasDebugStopRow): TArray<TAtlasDebugStopRow>;
+var
+  mCount, mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ARows) + 1);
+  mCount := 0;
+  for mIndex := 0 to High(ARows) do
+  begin
+    if ARows[mIndex].Line <> ARow.Line then
+    begin
+      Result[mCount] := ARows[mIndex];
+      Inc(mCount);
+    end;
+  end;
+  Result[mCount] := ARow;
+  SetLength(Result, mCount + 1);
+end;
+
+class function TAtlasDebugStopColumnFlow.LineAt(const ARows: TArray<TAtlasDebugStopRow>; const APoint: TPoint;
+  const AFileName: string; ATopRow: Integer): Integer;
+var
+  mRow: TAtlasDebugStopRow;
+begin
+  Result := -1;
+  for mRow in ARows do
+  begin
+    if mRow.Rect.Contains(APoint) and StillThere(mRow, AFileName, ATopRow) then
+    begin
+      Result := mRow.Line;
+    end;
+  end;
 end;
 
 class function TAtlasDebugStopColumnFlow.SameHover(AHovering: Boolean; const AHover, ARow: TAtlasDebugStopRow): Boolean;

@@ -47,6 +47,8 @@ type
     [Test]
     procedure PartsWithoutServer;
     [Test]
+    procedure PartsFollowLateValue;
+    [Test]
     procedure PinnedAndDuplicates;
     [Test]
     procedure FindFollowsKeyPath;
@@ -339,6 +341,40 @@ begin
     Assert.IsFalse(mNode.Children[0].Changed);
     mList.SetResult(mNode, True, '7');
     Assert.IsFalse(mList.SetParts(mNode), 'einfacher Wert');
+  finally
+    mList := nil;
+  end;
+end;
+
+/// <summary>#4573, Punkt 9: Die Zeile wird aufgeklappt, bevor der Wert des neuen Halts da ist (LLDB). Die Teile stammen
+/// dann aus dem alten Wert und müssen dem neuen folgen.</summary>
+procedure TAtlasDebugEvaluateTests.PartsFollowLateValue;
+var
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
+begin
+  mList := TAtlasEvalList.Create;
+  try
+    mNode := mList.Add('Punkt');
+    mList.SetResult(mNode, True, '(X: 1; Y: 2)');
+    Assert.IsTrue(mList.SetParts(mNode));
+    mList.BeginStop;
+    mNode.Expanded := True;
+    Assert.IsTrue(mList.SetParts(mNode), 'Teile aus dem alten Wert');
+    mList.SetResult(mNode, True, '(X: 1; Y: 5; Z: 6)');
+    Assert.AreEqual(3, mNode.ChildCount, 'Teile aus dem neuen Wert');
+    Assert.AreEqual('5', mNode.Children[1].Value);
+    Assert.IsTrue(mNode.Children[1].Changed, 'Y geändert');
+    mList.SetResult(mNode, True, 'nil');
+    Assert.AreEqual(0, mNode.ChildCount, 'nil hat keine Teile');
+    mList.SetResult(mNode, True, '(X: 1; Y: 5)');
+    Assert.AreEqual(2, mNode.ChildCount, 'wieder Teile');
+    mList.SetResult(mNode, False, 'Fehler');
+    Assert.AreEqual(0, mNode.ChildCount, 'Fehler hat keine Teile');
+    // Felder vom Server haben eigene Ausdrücke und bleiben.
+    TAtlasEvalList.SetFields(mNode, TArray<string>.Create('X', 'Y'));
+    mList.SetResult(mNode, True, '(7; 8)');
+    Assert.AreEqual('Punkt.X', mNode.Children[0].Expression);
   finally
     mList := nil;
   end;

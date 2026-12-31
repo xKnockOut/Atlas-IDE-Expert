@@ -13,6 +13,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.PublishedMembersCache,
   Atlas.Common.Semantics.Rationale;
 
 type
@@ -44,6 +45,8 @@ type
     FRationaleOptions: TMcpRationaleOptions;
     FXmlDocAtBody: TMcpXmlDocAtBody;
     FEffects: TMcpEffectsEnabled;
+    /// <summary>published-Mitglieder je Klasse über Aufrufe hinweg.</summary>
+    FMemberCache: TPublishedMembersCache;
     /// <summary>Optionen der Begründungen; ohne Quelle die Vorgaben.</summary>
     function RationaleOptions: TRationaleOptions;
     /// <summary>True, wenn Doku am Rumpf gilt.</summary>
@@ -77,6 +80,7 @@ type
   public
     /// <summary>AReadText darf nil sein; dann liefert Declaration nur Fundstellen.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TMcpReadText);
+    destructor Destroy; override;
     /// <summary>Symbole zu "Bar", "TFoo.Bar" oder "Unit.TFoo.Bar".</summary>
     function Matches(const AName: string): TArray<TSymbolLocation>;
     /// <summary>Symbole nach Name ("Bar" oder "TFoo.Bar"); ohne exakten Treffer Teilstring-Suche.</summary>
@@ -219,6 +223,13 @@ begin
   inherited Create;
   FIndex := AIndex;
   FReadText := AReadText;
+  FMemberCache := TPublishedMembersCache.Create;
+end;
+
+destructor TMcpIndexTools.Destroy;
+begin
+  FMemberCache.Free;
+  inherited Destroy;
 end;
 
 function TMcpIndexTools.XmlDocAtBody: Boolean;
@@ -894,7 +905,7 @@ begin
     begin
       Result := FReadText(AFileName, AText);
     end;
-  mMembers := TPublishedMembers.Collect(FIndex, AClassName, mReadText);
+  mMembers := FMemberCache.Collect(FIndex, AClassName, mReadText);
   ALines.Add('Properties:');
   for mMember in mMembers do
   begin
@@ -914,7 +925,7 @@ begin
     if mMember.IsEvent then
     begin
       mLine := Format('  %s: %s', [mMember.Name, mMember.TypeName]);
-      if TPublishedMembers.EventTail(FIndex, mReadText, AClassName, mMember.Name, mTail) then
+      if TPublishedMembers.EventTail(FIndex, mReadText, mMember.TypeName, mTail) then
       begin
         mLine := mLine + cTexts[TIndexToolsText.Signature].Text + mTail;
       end;

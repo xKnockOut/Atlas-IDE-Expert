@@ -10,6 +10,7 @@ interface
 uses
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopAccess,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
 
@@ -19,6 +20,8 @@ type
   private
     /// <summary>Zuletzt aufgenommener Halt wegen einer Exception (für Klasse und Meldung).</summary>
     FLast: TAtlasDebugExceptionStop;
+    /// <summary>Halt zu FLast samt Sitzung: Die Nummer allein trifft auch einen Halt der nächsten (#4573).</summary>
+    FLastStop: TAtlasDebugStopId;
     FHandler: Integer;
     /// <summary>Merkt den Halt an der Exception AStop.</summary>
     procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
@@ -67,6 +70,7 @@ end;
 procedure TAtlasIdeDebugStopAccess.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
 begin
   FLast := AStop;
+  FLastStop := TAtlasDebugStopId.Create(TAtlasIdeDebugSession.SessionNumber, AStop.Stop);
 end;
 
 function TAtlasIdeDebugStopAccess.Stopped: Boolean;
@@ -102,7 +106,8 @@ function TAtlasIdeDebugStopAccess.StopException(out AExceptionClass, AMessage: s
 begin
   AExceptionClass := '';
   AMessage := '';
-  Result := FLast.Stop = TAtlasIdeDebugSession.StopCount;
+  Result := FLastStop.Same(TAtlasDebugStopId.Create(TAtlasIdeDebugSession.SessionNumber,
+    TAtlasIdeDebugSession.StopCount));
   if Result then
   begin
     AExceptionClass := FLast.Exception.ExceptionClass;

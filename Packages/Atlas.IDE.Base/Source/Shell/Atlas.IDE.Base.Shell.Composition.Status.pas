@@ -54,7 +54,7 @@ procedure ShowServerWindow;
 /// „Protokoll öffnen“ (atlas.log mit Stacktrace): Der Fehler soll auffallen und behoben werden, statt still eine
 /// Funktion zu kosten. Aus jedem Thread; die Aktionen laufen im Hauptthread.</summary>
 procedure GuardTripped(AFeature: TAtlasFeature; const AMessage: string);
-/// <summary>Schritt 4 der Abmeldung eines Moduls (TAtlasModuleHost.OnModuleReleased), solange sein Code geladen
+/// <summary>Schritt 4 der Abmeldung eines Moduls (TAtlasModuleRegistry.OnModuleReleased), solange sein Code geladen
 /// ist: Aktionen und Beobachter der Benachrichtigungen, Statuszeilen samt Beobachtern und Zusatzfelder, deren Code
 /// im Package AModule liegt, lösen. Sonst hielte Base sie bis zum eigenen Abbau und gäbe sie erst nach dem Entladen
 /// des Moduls frei (Zugriffsverletzung), und ein Klick auf eine Aktion liefe in nicht mehr geladenem Code.

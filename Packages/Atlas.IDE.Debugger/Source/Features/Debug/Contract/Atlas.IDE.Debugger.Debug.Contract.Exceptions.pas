@@ -148,6 +148,9 @@ type
     Classes: TArray<string>;
     Locations: TArray<TAtlasDebugIgnoredLocation>;
     Rules: TAtlasExceptionRuleList;
+    /// <summary>Datei vorhanden, aber nicht lesbar (gesperrt): Die Liste begann leer und darf die Datei nicht
+    /// überschreiben.</summary>
+    Kept: Boolean;
     /// <summary>Leere Liste ohne Klassen, Stellen und Regeln.</summary>
     class function Empty: TAtlasDebugIgnoreList; static;
   end;
@@ -440,9 +443,11 @@ type
     function RuleKey(const ARule: TAtlasExceptionRule): string;
     /// <summary>Trifft die eingeschaltete Regel auf die Exception AFacts zu (Klasse, Meldung und Ort)?</summary>
     function RuleMatches(const ARule: TAtlasExceptionRule; const AFacts: TAtlasExceptionFacts): Boolean;
-    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer.</summary>
+    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer. Kept bei einer
+    /// Datei, die sich nicht lesen ließ.</summary>
     function LoadIgnoreList(const AFolder: string): TAtlasDebugIgnoreList;
-    /// <summary>Schreibt AList nach AFolder; False ohne Ordner oder wenn das Schreiben scheitert.</summary>
+    /// <summary>Schreibt AList nach AFolder; False ohne Ordner, nach einem Lesefehler (Kept) oder wenn das Schreiben
+    /// scheitert.</summary>
     function SaveIgnoreList(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
     /// <summary>Wird die Klasse AClass ignoriert (Groß-/Kleinschreibung egal)?</summary>
     function IgnoresClass(const AList: TAtlasDebugIgnoreList; const AClass: string): Boolean;
@@ -602,6 +607,7 @@ begin
   Result.Classes := nil;
   Result.Locations := nil;
   Result.Rules := nil;
+  Result.Kept := False;
 end;
 
 class function TAtlasDebugBannerLine.Create(AMark: TAtlasDebugBannerMark; const AText: string): TAtlasDebugBannerLine;

@@ -14,7 +14,11 @@
 ///   Der Platz meldet eine neue Zuweisung, nicht das Ändern einzelner Zeichen.
 /// - Alter und neuer Wert: Aus dem Text, den der Debugger beim Setzen zeigte,
 ///   und den Bytes des Speichers folgt, wie die Bytes zu lesen sind (mit oder
-///   ohne Vorzeichen, Boolean, String über einen eigenen Ausdruck, sonst Hex).</remarks>
+///   ohne Vorzeichen, Boolean, Char, String über einen eigenen Ausdruck, sonst
+///   Hex). Einen Zeiger auf einen String gibt es nur in Zeigergröße; stehen die
+///   Zeichen des Werts in den Bytes selbst, ist es ein Char, eine ShortString
+///   oder ein Array. Ob der Zeiger auf einen string oder AnsiString zeigt, sagt
+///   die Zeichengröße im Kopf des Strings (#4573).</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint;
 
 interface
@@ -39,8 +43,13 @@ type
     class function AddressExpression(const AExpression: string): string; static;
     /// <summary>Ausdruck für die Größe von AExpression in Byte.</summary>
     class function SizeExpression(const AExpression: string): string; static;
-    /// <summary>Ausdruck, der einen String an AAddress liest (neuer Wert nach einer Zuweisung).</summary>
-    class function TextExpression(AAddress: UInt64): string; static;
+    /// <summary>Adresse der Zeichengröße im Kopf des Strings, auf den ABytes zeigen (StrRec.elemSize, unter Win32 und
+    /// Win64 zehn Byte vor dem Text); 0 bei nil und ohne Zeiger.</summary>
+    class function ElementSizeAddress(const ABytes: TBytes): UInt64; static;
+    /// <summary>Ausdruck, der den Text der Art AKind an AAddress liest (neuer Wert nach einer Zuweisung); AElementSize:
+    /// die Bytes an ElementSizeAddress, nil = unbekannt (dann string). '' für Arten ohne eigenen Ausdruck.</summary>
+    class function TextExpression(AKind: TAtlasDataValueKind; AAddress: UInt64;
+      const AElementSize: TBytes): string; static;
     /// <summary>Positive ganze Zahl aus dem Ergebnis des Debuggers („4“, „$10“); False sonst.</summary>
     class function TryParseSize(const AValue: string; out ASize: Integer): Boolean; static;
     /// <summary>Längste Überwachung für ein Programm mit APointerSize (4 oder 8); 4 bei unbekannter Größe.
@@ -48,7 +57,8 @@ type
     class function MaxLength(APointerSize: Integer): Integer; static;
     /// <summary>Plan für ein Feld der Größe ASize an AAddress.</summary>
     class function Plan(AAddress: UInt64; ASize, AMaxLength: Integer): TAtlasDataWatchPlan; static;
-    /// <summary>Ist der Wert ein String (Literal ab „'“ oder „#“)? Dann überwacht der Platz den Zeiger.</summary>
+    /// <summary>Ist der Wert Text (Literal ab „'“ oder „#“)? Ob Zeiger, Zeichen oder ShortString, sagt KindOf.
+    /// </summary>
     class function IsTextValue(const AValue: string): Boolean; static;
     /// <summary>Freie Plätze, wenn AUsed Datenhaltepunkte aktiv sind; nie unter 0.</summary>
     class function FreeSlots(AUsed: Integer): Integer; static;
@@ -59,8 +69,8 @@ type
     /// <summary>Wie die Bytes zu lesen sind: AValue ist der Text des Debuggers zu denselben ABytes.</summary>
     class function KindOf(const AValue: string; const ABytes: TBytes; APartial: Boolean): TAtlasDataValueKind;
       static;
-    /// <summary>Wert der Bytes für die Anzeige nach AKind; für Text '' (der Aufrufer wertet TextExpression aus).
-    /// </summary>
+    /// <summary>Wert der Bytes für die Anzeige nach AKind; für Text und ShortText '' (der Aufrufer wertet
+    /// TextExpression aus).</summary>
     class function ValueText(AKind: TAtlasDataValueKind; const ABytes: TBytes): string; static;
     /// <summary>Unterscheiden sich die Bytes?</summary>
     class function Changed(const AOld, ANew: TBytes): Boolean; static;
@@ -79,6 +89,11 @@ const
   cByteMask = $FF;
   cHexByteDigits = 2;
   cWidePointerSize = 8;
+  cNarrowPointerSize = 4;
+  // Abstand der Zeichengröße (StrRec.elemSize) vor dem ersten Zeichen, unter Win32 und Win64 gleich.
+  cElementSizeOffset = 10;
+  cFirstPrintable = ' ';
+  cMaxAscii = 127;
   // Wörter, die unter dem Cursor kein Feld sind: weniger als TTextNames.IsReservedWord kennt, dazu True und False.
   cKeywords: array[0..27] of string = ('and', 'array', 'begin', 'case', 'div', 'do', 'downto', 'else', 'end',
     'except', 'False', 'finally', 'for', 'if', 'in', 'inherited', 'mod', 'nil', 'not', 'of', 'or', 'repeat', 'then',
@@ -107,6 +122,134 @@ begin
   else if TAtlasDataBreakpoint.TryReadInteger(ABytes, False, mRead) and (mRead = mNumber) then
   begin
     Result := TAtlasDataValueKind.Unsigned;
+  end;
+end;
+
+/// <summary>Kann AByte das Zeichen AChar in der Codepage des Programms sein? Über 127 gilt jedes.</summary>
+function SameChar(AChar: Char; AByte: Byte): Boolean;
+begin
+  Result := (Ord(AChar) = AByte) or ((Ord(AChar) > cMaxAscii) and (AByte > cMaxAscii));
+end;
+
+/// <summary>Zeichen AIndex (ab 0) von AText; #0 hinter dem Ende.</summary>
+function CharOrZero(const AText: string; AIndex: Integer): Char;
+begin
+  Result := #0;
+  if AIndex < Length(AText) then
+  begin
+    Result := AText[AIndex + 1];
+  end;
+end;
+
+/// <summary>Stehen in ABytes die Zeichen von AText selbst, ein Byte je Zeichen, dahinter Nullen?</summary>
+function HoldsAnsiChars(const AText: string; const ABytes: TBytes): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(ABytes) > 0;
+  for mIndex := 0 to High(ABytes) do
+  begin
+    Result := Result and SameChar(CharOrZero(AText, mIndex), ABytes[mIndex]);
+  end;
+end;
+
+/// <summary>Wie HoldsAnsiChars mit zwei Byte je Zeichen.</summary>
+function HoldsWideChars(const AText: string; const ABytes: TBytes): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (Length(ABytes) > 0) and not Odd(Length(ABytes));
+  for mIndex := 0 to Length(ABytes) div 2 - 1 do
+  begin
+    Result := Result and
+      (Ord(CharOrZero(AText, mIndex)) = ABytes[2 * mIndex] or (Integer(ABytes[2 * mIndex + 1]) shl cBitsPerByte));
+  end;
+end;
+
+/// <summary>Beginnt ABytes wie eine ShortString mit AText: Längenbyte, dann die Zeichen?</summary>
+function HoldsShortString(const AText: string; const ABytes: TBytes): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (Length(ABytes) > 1) and (ABytes[0] = Length(AText));
+  for mIndex := 1 to High(ABytes) do
+  begin
+    Result := Result and ((mIndex > Length(AText)) or SameChar(CharOrZero(AText, mIndex - 1), ABytes[mIndex]));
+  end;
+end;
+
+/// <summary>Sind alle Bytes null (nil)?</summary>
+function AllZero(const ABytes: TBytes): Boolean;
+var
+  mByte: Byte;
+begin
+  Result := True;
+  for mByte in ABytes do
+  begin
+    Result := Result and (mByte = 0);
+  end;
+end;
+
+/// <summary>Kann ABytes ein Zeiger sein?</summary>
+function IsPointerSize(const ABytes: TBytes): Boolean;
+begin
+  Result := (Length(ABytes) = cNarrowPointerSize) or (Length(ABytes) = cWidePointerSize);
+end;
+
+/// <summary>Art eines Werts AValue, den der Debugger als Text zeigt; Raw, wenn er sich aus ABytes nicht lesen lässt
+/// (Array von Zeichen, halbes Zeichen).</summary>
+function TextKind(const AValue: string; const ABytes: TBytes; APartial: Boolean): TAtlasDataValueKind;
+var
+  mText: string;
+  mKnown, mPointer, mChars: Boolean;
+begin
+  Result := TAtlasDataValueKind.Raw;
+  // Gekürzte Werte („'abc'…“) lassen sich nicht vergleichen; so lang sind nur Strings.
+  mKnown := TAtlasEvalText.TryDecodeString(AValue, mText);
+  mPointer := IsPointerSize(ABytes) and not APartial;
+  mChars := mKnown and (HoldsAnsiChars(mText, ABytes) or HoldsWideChars(mText, ABytes));
+  if mPointer and AllZero(ABytes) and (mText = '') then
+  begin
+    // Leerer String: nil.
+    Result := TAtlasDataValueKind.Text;
+  end
+  else if mChars and not APartial and (Length(mText) = 1) and (Length(ABytes) <= SizeOf(Char)) then
+  begin
+    Result := TAtlasDataValueKind.Character;
+  end
+  else if mKnown and HoldsShortString(mText, ABytes) then
+  begin
+    Result := TAtlasDataValueKind.ShortText;
+  end
+  else if mPointer and not mChars then
+  begin
+    Result := TAtlasDataValueKind.Text;
+  end;
+end;
+
+/// <summary>Char (zwei Byte) bzw. AnsiChar (eines) als Literal wie im Debugger; Hex bei anderer Länge.</summary>
+function CharacterText(const ABytes: TBytes): string;
+var
+  mChar: Char;
+begin
+  Result := TAtlasDataBreakpoint.HexText(ABytes);
+  if (Length(ABytes) = 0) or (Length(ABytes) > SizeOf(Char)) then
+  begin
+    Exit;
+  end;
+  mChar := Char(ABytes[0]);
+  if Length(ABytes) = SizeOf(Char) then
+  begin
+    mChar := Char(ABytes[0] or (Integer(ABytes[1]) shl cBitsPerByte));
+  end;
+  // AnsiChar über 127 hängt an der Codepage des Programms: nur der Code.
+  if (mChar < cFirstPrintable) or ((Length(ABytes) = 1) and (ABytes[0] > cMaxAscii)) then
+  begin
+    Result := '#' + IntToStr(Ord(mChar));
+  end
+  else
+  begin
+    Result := QuotedStr(mChar);
   end;
 end;
 
@@ -159,9 +302,42 @@ begin
   Result := 'SizeOf(' + Trim(AExpression) + ')';
 end;
 
-class function TAtlasDataBreakpoint.TextExpression(AAddress: UInt64): string;
+class function TAtlasDataBreakpoint.ElementSizeAddress(const ABytes: TBytes): UInt64;
+var
+  mPointer: Int64;
 begin
-  Result := 'PString(' + TAtlasInstanceBreakpoint.AddressText(AAddress) + ')^';
+  Result := 0;
+  if IsPointerSize(ABytes) and TryReadInteger(ABytes, False, mPointer) and (mPointer > cElementSizeOffset) then
+  begin
+    Result := UInt64(mPointer - cElementSizeOffset);
+  end;
+end;
+
+class function TAtlasDataBreakpoint.TextExpression(AKind: TAtlasDataValueKind; AAddress: UInt64;
+  const AElementSize: TBytes): string;
+var
+  mSize: Int64;
+  mType: string;
+begin
+  mType := '';
+  if AKind = TAtlasDataValueKind.ShortText then
+  begin
+    mType := 'PShortString';
+  end
+  else if AKind = TAtlasDataValueKind.Text then
+  begin
+    mType := 'PString';
+    if TryReadInteger(AElementSize, False, mSize) and (mSize <> SizeOf(Char)) then
+    begin
+      // Nur WideString hat keinen Kopf mit Zeichengröße.
+      mType := IfThen(mSize = 1, 'PAnsiString', 'PWideString');
+    end;
+  end;
+  Result := '';
+  if mType <> '' then
+  begin
+    Result := mType + '(' + TAtlasInstanceBreakpoint.AddressText(AAddress) + ')^';
+  end;
 end;
 
 class function TAtlasDataBreakpoint.TryParseSize(const AValue: string; out ASize: Integer): Boolean;
@@ -278,7 +454,7 @@ begin
   mValue := Trim(AValue);
   if IsTextValue(mValue) then
   begin
-    Result := TAtlasDataValueKind.Text;
+    Result := TextKind(mValue, ABytes, APartial);
   end
   else if APartial then
   begin
@@ -310,7 +486,9 @@ begin
       begin
         Result := HexText(ABytes);
       end;
-    TAtlasDataValueKind.Text:
+    TAtlasDataValueKind.Character:
+      Result := CharacterText(ABytes);
+    TAtlasDataValueKind.Text, TAtlasDataValueKind.ShortText:
       Result := '';
   else
     Result := HexText(ABytes);

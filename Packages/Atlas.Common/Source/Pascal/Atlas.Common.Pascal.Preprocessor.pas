@@ -127,9 +127,6 @@ type
     /// <summary>Declared(X) ohne Options.Declared: fragt AProvider (Server: den Symbolindex); nil = keiner.
     /// </summary>
     class procedure SetDeclaredProvider(const AProvider: TDeclaredFunc); static;
-    /// <summary>Declared(X) für eingebaute Namen der Unit System, die in keiner Quelldatei stehen (#3134);
-    /// meldet Atlas.Common.Semantics.SystemIntrinsics an. nil = keiner.</summary>
-    class procedure SetSystemNamesProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
     /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)", Hochkommas bleiben stehen; False bei
@@ -428,16 +425,6 @@ begin
   ProviderLock.Enter;
   try
     DeclaredProvider := AProvider;
-  finally
-    ProviderLock.Leave;
-  end;
-end;
-
-class procedure TPascalPreprocessor.SetSystemNamesProvider(const AProvider: TDeclaredFunc);
-begin
-  ProviderLock.Enter;
-  try
-    SystemNamesProvider := AProvider;
   finally
     ProviderLock.Leave;
   end;

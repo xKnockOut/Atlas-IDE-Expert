@@ -45,6 +45,9 @@ type
     procedure CompareIgnoresOrigin;
     [Test]
     procedure HistoryForgetsOrigin;
+    /// <summary>Befehl am selben Halt noch einmal: Der gezeigte Stapel gilt nicht als voriger (#4570).</summary>
+    [Test]
+    procedure SameStopIsNotRemembered;
   end;
 
 implementation
@@ -304,6 +307,21 @@ begin
   finally
     mHistory.Free;
   end;
+end;
+
+procedure TAtlasDebugStackViewTests.SameStopIsNotRemembered;
+var
+  mHistory: IAtlasDebugStackHistory;
+  mStack: TAtlasDebugStackView;
+begin
+  mHistory := TAtlasDebugStackHistory.Create;
+  mStack := TAtlasDebugStackView.FromFrames([Frame('Unit1.Run', 'C:\P\Unit1.pas', 12, True)]);
+  mHistory.RememberStop(mStack, 3, 3);
+  Assert.AreEqual(0, mHistory.Count, 'derselbe Halt');
+  mHistory.RememberStop(Default(TAtlasDebugStackView), 3, 4);
+  Assert.AreEqual(0, mHistory.Count, 'ohne Stapel');
+  mHistory.RememberStop(mStack, 3, 4);
+  Assert.AreEqual(1, mHistory.Count, 'nächster Halt');
 end;
 
 end.

@@ -23,7 +23,7 @@ type
     /// <inheritdoc/>
     function Save(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
     /// <inheritdoc/>
-    function Delete(const AName: string; out AError: string): Boolean;
+    function Delete(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
   end;
 
 implementation
@@ -66,6 +66,7 @@ begin
     end;
     if TAtlasBreakpointSets.Parse(mJson, FProjectFolder, TPath.GetFileNameWithoutExtension(mFile), mSet) then
     begin
+      mSet.FileName := TPath.GetFileName(mFile);
       Result := Result + [mSet];
     end
     else
@@ -89,12 +90,12 @@ begin
   end;
 end;
 
-function TAtlasBreakpointSetStore.Delete(const AName: string; out AError: string): Boolean;
+function TAtlasBreakpointSetStore.Delete(const ASet: TAtlasBreakpointSet; out AError: string): Boolean;
 begin
   AError := '';
   Result := False;
   try
-    TFile.Delete(TAtlasBreakpointSets.FileFor(FProjectFolder, AName));
+    TFile.Delete(TPath.Combine(TAtlasBreakpointSets.Folder(FProjectFolder), TPath.GetFileName(ASet.FileName)));
     Result := True;
   except
     on E: Exception do

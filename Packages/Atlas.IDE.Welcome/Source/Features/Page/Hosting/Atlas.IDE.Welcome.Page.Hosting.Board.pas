@@ -55,6 +55,7 @@ type
   TAtlasWelcomeBoardFrame = class(TAtlasWelcomeBoardBase)
   private
     FAutoFold: Boolean;
+    FFactories: IAtlasWelcomeViews;
     FScroller: TAtlasWelcomeBoardScroller;
     FMenus: TAtlasWelcomeBoardMenus;
     FArranger: TAtlasWelcomeBoardArranger;
@@ -65,6 +66,8 @@ type
     procedure ScrollMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Verteilt die Bereiche auf Spalten und Zeilen und passt die Leisten an.</summary>
     procedure Place;
+    /// <summary>Neuer Frame für den Bereich AId; nil ohne Fabrik.</summary>
+    function NewView(const AId: string): TAtlasWelcomeSectionFrame;
     /// <summary>Liest Bearbeitungsmodus, Layouts und Katalog aus der Quelle.</summary>
     procedure ReadSource;
   public
@@ -87,6 +90,8 @@ type
     procedure PopupBarMenu(ALayoutMenu: Boolean; const AWhere: TPoint); override;
     /// <summary>Fenster „Atlas-Start“: Spalten falten, wenn sie schmaler als FoldWidth würden.</summary>
     property AutoFold: Boolean read FAutoFold write FAutoFold;
+    /// <summary>Verzeichnis, aus dem Rebuild die Frames neuer Bereiche holt; vor Rebuild setzen. nil = keine.</summary>
+    property Factories: IAtlasWelcomeViews read FFactories write FFactories;
     /// <summary>Mausrad, Tasten und Scrollen am Rand (#1440).</summary>
     property Scroller: TAtlasWelcomeBoardScroller read FScroller;
     /// <summary>Kontextmenü der Bereiche und Menüs der Leiste.</summary>
@@ -320,6 +325,16 @@ begin
     end);
 end;
 
+function TAtlasWelcomeBoardFrame.NewView(const AId: string): TAtlasWelcomeSectionFrame;
+begin
+  Result := nil;
+  if FFactories <> nil then
+  begin
+    // Ohne Besitzer: Das Wörterbuch gibt die Frames frei.
+    Result := FFactories.CreateView(AId, nil);
+  end;
+end;
+
 procedure TAtlasWelcomeBoardFrame.Rebuild(const ASections: TArray<TAtlasWelcomeSection>;
   const ALayout: TAtlasWelcomeLayout; AColumns: Integer);
 var
@@ -340,8 +355,7 @@ begin
       mWanted.AddOrSetValue(mKey, True);
       if not FViews.TryGetValue(mKey, mFrame) then
       begin
-        // Ohne Besitzer: Das Wörterbuch gibt die Frames frei.
-        mFrame := TAtlasWelcomeViews.CreateView(mSection.Id, nil);
+        mFrame := NewView(mSection.Id);
         if mFrame = nil then
         begin
           Continue;

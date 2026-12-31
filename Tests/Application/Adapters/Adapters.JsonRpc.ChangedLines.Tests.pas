@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.History.ChangedLinesReport,
+  Core.ChangedLines.Report,
   Core.ChangedLines,
   Core.VersionControlChanges,
   Adapters.JsonRpc.ChangedLines,

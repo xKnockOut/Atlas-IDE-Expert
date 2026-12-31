@@ -1,0 +1,27 @@
+### Behoben
+- Debug-Notiz: Kennwörter aus typisierten Konstanten, mit verdoppeltem Hochkomma oder aus mehreren Teilen werden vollständig verdeckt (#4519).
+- Haltepunkt-Sätze: Löschen entfernt nur noch die Datei, aus der der Satz gelesen wurde; ein Name mit Pfad in der Datei gilt nicht (#4561).
+- Ignorierte Exceptions und Exception-Regeln: War debug-ignore.json beim Start gesperrt, überschreibt Atlas die Datei nicht mehr und meldet, dass eine Änderung nicht gespeichert wurde (#4562).
+- Leckbericht: „Als bekannt markieren“ schreibt in den Verlauf des gezeigten Projekts, auch wenn inzwischen ein anderes läuft (#4563).
+- Debug-Hover: Sehr große Arrays lassen sich aufklappen, ohne dass die IDE hängt (#4564); Arrays mit anderer Untergrenze als 0 zeigen die richtigen Elemente (#4573).
+- Haltepunkte: Regeln und Etiketten bleiben beim Einfügen von Zeilen und bei „Auf nächste Codezeile verschieben“ am Haltepunkt, „Rückgängig“ stellt Logpunkte mit allen Eigenschaften wieder her, Sätze speichern die Thread-Bedingung, ein ausgeschalteter Haltepunkt mit Regel bleibt beim Start aus, und verwaiste Haltepunkte stehen nur einmal in der Liste (#4570).
+- Verfolgung asynchroner Aufrufe: Ein Einzelschritt oder „Bis Zeile ausführen“ auf eine Zeile mit TThread.Queue bleibt dort stehen (#4570).
+- Atlas-Aufrufstapel: Der Vergleich bleibt erhalten, wenn das Fenster am selben Halt erneut aufgerufen wird (#4570).
+- Konsolenmitschnitt: Wird er beim Programmstart abgeschaltet, läuft das Programm weiter (#4571).
+- „Anhalten bei Datenzugriff“ läuft nicht mehr über eigene Haltepunkte und Einzelschritte hinweg; „Anhalten beim nächsten Ereignis“ lässt das Programm weiterlaufen, wenn kein Handler passt oder man abbricht (#4571).
+- Datenmengen-Tabelle: Schließen beim Lesen stellt Datensatz und Controls des Programms zurück, eigene Auswertungen brechen das Lesen nicht ab, ein Abbruch nennt den Grund, und NULL erscheint auch ohne Hilfs-Unit als NULL (#4571, #4573).
+- F2 „Wert ändern“ öffnet den Dialog auch, wenn der Debugger verzögert antwortet (Win64); Werte im Editor zeigen „kein Zugriff“ auch bei sofortiger Antwort (#4571).
+- Ereignisprotokoll: Neue Einträge erscheinen auch nach dem Andocken des leeren Fensters und nach der Längengrenze des IDE-Protokolls (#4571).
+- Objekt-Haltepunkte: Abbrechen bei „Durch Feldbedingung ersetzen“ behält die Bedingung (#4571); sie gehen auch in Methoden generischer Klassen (#4574).
+- Logpunkte: Der Dialog zeigt nach dem Einfügen von Zeilen den Text des richtigen Logpunkts (#4572), und das Protokoll zeigt den Wert auch bei einem Doppelpunkt im Text (#4574).
+- Methoden-Haltepunkte nennen den Grund, wenn der Server nicht antwortet, und landen in der Gruppe des gesuchten Musters (#4572).
+- „Zurück zum eigenen Code“ lässt das Programm bei einem späteren Halt nicht mehr von selbst weiterlaufen (#4572).
+- Parallele Überwachung: Entfernen eines Ausdrucks beim Lesen leert die Tabelle nicht mehr, und Filter und Sortierung bleiben auf ihrem Ausdruck (#4572).
+- Angeheftete Werte und „Warum bin ich hier?“ reagieren im Editor nur noch auf Klicks an einer sichtbaren Stelle (#4572, #4573).
+- „Erneut anhängen“ kennt den Prozess auch nach einem abgelehnten Start, „Neu starten“ schaltet nur Haltepunkte der laufenden Sitzung wieder ein, und „Bis hier ausführen“ löscht keinen eigenen Haltepunkt mehr (#4572).
+- Quelldateien, die es nicht gibt, sucht Atlas je Debug-Sitzung nur einmal, und „eigener Code“ gilt nach einem Wechsel der Projektgruppe für deren Ordner (#4573).
+- Assistenten bekommen beim ersten Halt einer Sitzung nicht mehr die Exception der vorigen gemeldet (#4573).
+- Fenster „Variablen“: Überwachte Ausdrücke landen in dem Projekt, das es zeigt, und aufgeklappte Teile folgen einem später eintreffenden Wert (#4573).
+- Datenhaltepunkte zeigen den neuen Wert von Char, AnsiChar, AnsiString und ShortString richtig an (#4573).
+- Startverbund: „Alle beenden“ bricht auch das wartende Projekt ab (#4574).
+- Die Anzeige von TQueue beginnt mit dem Element, das als nächstes entnommen wird (#4574).

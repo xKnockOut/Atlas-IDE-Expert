@@ -284,7 +284,7 @@ Building an installed design package otherwise means restarting the IDE to get t
 - What changes no effective value stays out and is counted ("3 changes without effect hidden"): reordered unit references (the IDE reorders on saving), whitespace, settings that equal what is inherited anyway
 - "Undo" takes a change back in the IDE project options, on the level where the option is set (project, configuration or platform); the project is changed but not saved, so you can still check it. If not every level or entry is found, the message says "only partly undone"
   - Not offered for units, packages, configurations and platforms: they stay with the project manager
-- Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
+- Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Lsp.Internals.ProjectChanges`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
 <a id="window-atlascomponents"></a>
@@ -424,7 +424,7 @@ When the compiler stops with "F2084 Internal error" (also "interner Fehler" in D
   - An option no configuration sets reads "not set (compiler default)"
 - `Enter` closes the window and opens the project options on the page of the hit; `Ctrl+C` copies name, page, switch and the value per column; the arrow keys move between hits
 - Page selection is unofficial: the Open Tools API opens the project options without choosing a page, so Atlas looks for the page tree in the open dialog and selects the node. If that fails in an IDE version, the dialog opens on the page used last and a message names the page
-- The option catalog sits in Atlas (`Atlas.Common.Projects.OptionCatalog`): name in the `.dproj`, display name in both languages, page, kind, compiler switch and the Delphi versions that offer the option (e.g. DPI awareness since 10.4); options the installed IDE does not have stay out unless the project sets them. Options Atlas does not know are found by name and value, without page
+- The option catalog sits in Atlas (`Lsp.Internals.ProjectOptions.Catalog`): name in the `.dproj`, display name in both languages, page, kind, compiler switch and the Delphi versions that offer the option (e.g. DPI awareness since 10.4); options the installed IDE does not have stay out unless the project sets them. Options Atlas does not know are found by name and value, without page
 - In the command palette: `option: range` lists the hits as rows (page, value, switch); `Enter` opens the page, `Ctrl+C` copies
 - Command `Atlas.ProjectOptionSearch` (Atlas menu › Build › Search options…); the server computes the hits (`atlas.server.projectOptionSearch`)
 
@@ -1555,7 +1555,7 @@ Settings: `debug.noSourcePage`, `debug.noSourcePage.ignoredUnits`
 - Steps: stop (only while the program runs), build (only when something changed since the last build), start, back to the place in the editor
 - A small bar without focus at the top right shows the steps and their duration, for example “Stop 0.3 s ✓ · Build 2.1 s ✓ · Start …”
 - If a step fails, the run stops and the bar names the reason
-- With `debug.restart.reenableBreakpoints` Atlas turns breakpoints back on before the start that were on when the last session started
+- With `debug.restart.reenableBreakpoints` Atlas turns breakpoints back on before the start that were on when the still running session started
 
 Settings: `debug.restart`, `debug.restart.reenableBreakpoints`
 

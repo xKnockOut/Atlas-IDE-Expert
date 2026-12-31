@@ -27,6 +27,9 @@ type
     function RemoveTag(const AProject, AFileName: string; ALine: Integer; const ATag: string): Boolean;
     /// <summary>Haltepunkt gelöscht: Etiketten vergessen. True, wenn welche da waren.</summary>
     function Forget(const AProject, AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Haltepunkt gewandert: Etiketten ziehen mit und kommen zu denen dazu, die an AToLine schon stehen. True,
+    /// wenn welche da waren.</summary>
+    function Move(const AProject, AFileName: string; AFromLine, AToLine: Integer): Boolean;
     /// <summary>In den Ordner AFolder schreiben; False, wenn das nicht ging.</summary>
     function Save(const AFolder: string): Boolean;
   end;

@@ -48,9 +48,20 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Handshake;
 
 type
+  /// <summary>Was beim Abmelden eines Moduls freizugeben ist; nil: nichts.</summary>
+  TAtlasModuleRelease = record
+    /// <summary>Schritt 3: Freigabe des Moduls.</summary>
+    Module: TProc;
+    /// <summary>Schritt 4: Was Base noch vom Modul hält, mit dessen HInstance.</summary>
+    Base: TProc<NativeUInt>;
+    /// <summary>Freigabe des Moduls AModule und von Base ABase.</summary>
+    constructor Create(const AModule: TProc; const ABase: TProc<NativeUInt>);
+  end;
+
   TAtlasModuleHost = class
   public
     /// <summary>Initialisierung der Kompositions-Unit des Moduls AId: meldet es mit AEnter an und hält beide Methoden
@@ -79,22 +90,20 @@ type
     /// abgewartet bzw. wird das Package festgehalten.</summary>
     class procedure Unregister(var AScope: IAtlasModuleScope; const AId: string; AInstance: HMODULE;
       const ARelease: TProc); static;
-    /// <summary>Wie Unregister mit ARegistry (nil: Base ist abgebaut) und ALog für die Fehler des Abbaus.</summary>
+    /// <summary>Wie Unregister mit ARegistry (nil: Base ist abgebaut), ARelease für Schritt 3 und 4 und ALog
+    /// für die Fehler des Abbaus.</summary>
     class procedure UnregisterFrom(const ARegistry: IAtlasModuleRegistry; var AScope: IAtlasModuleScope;
-      const AId: string; AInstance: HMODULE; const ARelease: TProc; const ALog: TProc<string>); static;
+      const AId: string; AInstance: HMODULE; const ARelease: TAtlasModuleRelease;
+      const ALog: TProc<string>); static;
     /// <summary>Meldet Modul AId bei ARegistry ab, wenn sein eigener Weg (Unregister) gescheitert ist: Die Registry
     /// stoppt es und löst alles aus seinem Scope. Fehler dabei stehen im Protokoll.</summary>
     class procedure Withdraw(const ARegistry: IAtlasModuleRegistry; const AId: string); static;
-    /// <summary>Einträge in den Hauptthread verfallen mit ihrem Modul: Die Registry meldet Ab- und Anmelden mit
+    /// <summary>Einträge in den Hauptthread verfallen mit ihrem Modul: ARegistry meldet Ab- und Anmelden mit
     /// dem Handle des Packages an TAtlasMainThread (CloseModule, OpenModule); beim Abmelden übergibt
     /// TAtlasTimeLimit.ReleaseModule hängende Arbeiter mit Code des Moduls an TAtlasOverdueThreads. Base ruft das
     /// schon in der Initialisierung: Module können sich anmelden, bevor die IDE Register von Base ruft (Regel 1).
     /// </summary>
-    class procedure ConnectRegistry; static;
-  public class var
-    /// <summary>Schritt 4 der Abmeldung: mit dem HInstance des Moduls, nach ARelease und vor dem Entladen. Setzt
-    /// die Komposition von Base; nil vorher und nach ihrem Abbau.</summary>
-    OnModuleReleased: TProc<NativeUInt>;
+    class procedure ConnectRegistry(ARegistry: TAtlasModuleRegistry); static;
   end;
 
 implementation
@@ -107,8 +116,7 @@ uses
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Base.Core.Modules.Entries,
-  Atlas.IDE.Base.Core.Modules.Registry;
+  Atlas.IDE.Base.Core.Modules.Entries;
 
 const
   cLogContractMismatch = 'Module %s: contract version of Base does not match, not registered';
@@ -119,6 +127,14 @@ const
 procedure LogToGuard(AText: string);
 begin
   TAtlasGuard.Log(AText);
+end;
+
+{ TAtlasModuleRelease }
+
+constructor TAtlasModuleRelease.Create(const AModule: TProc; const ABase: TProc<NativeUInt>);
+begin
+  Module := AModule;
+  Base := ABase;
 end;
 
 { TAtlasModuleHost }
@@ -190,10 +206,18 @@ class procedure TAtlasModuleHost.Unregister(var AScope: IAtlasModuleScope; const
   const ARelease: TProc);
 var
   mLog: TProc<string>;
+  mReleased: TProc<NativeUInt>;
+  mRegistry: TAtlasModuleRegistry;
 begin
   mLog := LogToGuard;
-  // Regel 5: AtlasModuleRegistry ist nil, wenn Base das Modul in seiner Finalisierung schon abgemeldet hat.
-  UnregisterFrom(AtlasModuleRegistry, AScope, AId, AInstance, ARelease, mLog);
+  mReleased := nil;
+  // Regel 5: Die Registry ist nil, wenn Base das Modul in seiner Finalisierung schon abgemeldet hat.
+  mRegistry := AtlasModuleRegistryInstance;
+  if mRegistry <> nil then
+  begin
+    mReleased := mRegistry.OnModuleReleased;
+  end;
+  UnregisterFrom(AtlasModuleRegistry, AScope, AId, AInstance, TAtlasModuleRelease.Create(ARelease, mReleased), mLog);
 end;
 
 /// <summary>Meldet AId bei ARegistry ab; Fehler gehen an ALog.</summary>
@@ -230,18 +254,15 @@ begin
   end;
 end;
 
-/// <summary>Schritt 4 der Abmeldung über OnModuleReleased; ein Fehler darf das Entladen nicht aufhalten.</summary>
-procedure ReleaseModuleCode(AInstance: HMODULE; const ALog: TProc<string>);
-var
-  mReleased: TProc<NativeUInt>;
+/// <summary>Schritt 4 der Abmeldung über AReleased; ein Fehler darf das Entladen nicht aufhalten.</summary>
+procedure ReleaseModuleCode(AInstance: HMODULE; const AReleased: TProc<NativeUInt>; const ALog: TProc<string>);
 begin
-  mReleased := TAtlasModuleHost.OnModuleReleased;
-  if not Assigned(mReleased) then
+  if not Assigned(AReleased) then
   begin
     Exit;
   end;
   try
-    mReleased(NativeUInt(AInstance));
+    AReleased(NativeUInt(AInstance));
   except
     on E: Exception do
       ALog(Format(cLogReleaseFailed, [NativeUInt(AInstance), E.ClassName], TFormatSettings.Invariant));
@@ -249,12 +270,12 @@ begin
 end;
 
 class procedure TAtlasModuleHost.UnregisterFrom(const ARegistry: IAtlasModuleRegistry;
-  var AScope: IAtlasModuleScope; const AId: string; AInstance: HMODULE; const ARelease: TProc;
-  const ALog: TProc<string>);
+  var AScope: IAtlasModuleScope; const AId: string; AInstance: HMODULE;
+  const ARelease: TAtlasModuleRelease; const ALog: TProc<string>);
 begin
   if AScope <> nil then
   begin
-    ReleaseScope(ARegistry, AScope, AId, ARelease, ALog);
+    ReleaseScope(ARegistry, AScope, AId, ARelease.Module, ALog);
     TAtlasHandleEvents.Closed(TAtlasHandleOwner.Module, AId);
   end;
   if AInstance = 0 then
@@ -262,21 +283,21 @@ begin
     Exit;
   end;
   // Schritt 4: Was Base noch vom Modul hält, jetzt lösen, solange sein Code geladen ist.
-  ReleaseModuleCode(AInstance, ALog);
+  ReleaseModuleCode(AInstance, ARelease.Base, ALog);
   // Schritt 5, auch ohne Scope: ARelease kann eben noch Threads an TAtlasOverdueThreads übergeben haben.
   TAtlasOverdueThreads.SettleBeforeUnload(AInstance);
 end;
 
-class procedure TAtlasModuleHost.ConnectRegistry;
+class procedure TAtlasModuleHost.ConnectRegistry(ARegistry: TAtlasModuleRegistry);
 begin
-  TAtlasModuleRegistry.OnModuleClosing :=
+  ARegistry.OnModuleClosing :=
     procedure(AHandle: NativeUInt)
     begin
       TAtlasMainThread.CloseModule(AHandle);
       TAtlasModuleTime.CloseModule(AHandle);
       TAtlasTimeLimit.ReleaseModule(AHandle);
     end;
-  TAtlasModuleRegistry.OnModuleOpened :=
+  ARegistry.OnModuleOpened :=
     procedure(AHandle: NativeUInt)
     begin
       TAtlasMainThread.OpenModule(AHandle);

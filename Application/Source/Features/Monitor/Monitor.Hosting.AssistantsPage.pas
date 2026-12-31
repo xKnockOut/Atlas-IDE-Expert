@@ -54,7 +54,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Forms,
-  Atlas.Common.Monitor.Assistants;
+  Monitor.Hosting.Assistants;
 
 const
   /// <summary>Spalten vor den Zellen aus TMcpCallSummary.Cells: KI-Assistent.</summary>

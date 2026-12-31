@@ -3,25 +3,29 @@
 /// Quelltexte der Rahmen eines Aufrufstapels (#517, #578):
 ///   - Resolve: Die IDE nennt im Stapel oft nur den Dateinamen. Atlas nimmt
 ///     einen vorhandenen absoluten Pfad, sonst die gleichnamige Datei aus den
-///     Dateien der Projektgruppe; Ergebnisse je Sitzung zwischengespeichert.
+///     Dateien der Projektgruppe; Ergebnisse, auch „nicht gefunden“, je Sitzung
+///     zwischengespeichert.
 ///   - OwnCode: Ordner der Projekte der Gruppe und debug.ownCodeFolders.
 ///   - MarkFrames: Pfad auflösen und Own setzen.
-/// Clear zu Beginn einer Debug-Sitzung und nach geänderten Einstellungen.
+/// Mit jeder neuen Debug-Sitzung (SessionNumber) beginnt beides von vorn, denn die
+/// Projektgruppe kann gewechselt haben (#4573); Clear nach geänderten Einstellungen.
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
 
 interface
 
 uses
-  System.Classes,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugSources = class
   private class var
-    FCache: TStringList;
+    FCache: IAtlasDebugSourceCache;
     FOwnCode: TAtlasDebugOwnCode;
     FOwnCodeReady: Boolean;
+    /// <summary>Speicher der laufenden Sitzung; gehört der Stand zu einer früheren, sind er und die Ordner des
+    /// eigenen Codes vorher vergessen.</summary>
+    class function Cache: IAtlasDebugSourceCache; static;
   public
     /// <summary>Vollständiger Pfad zu AFileName; '' wenn die Datei weder vorhanden noch in der Projektgruppe ist.
     /// </summary>
@@ -40,12 +44,28 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   ToolsAPI;
 
 { TAtlasIdeDebugSources }
+
+class function TAtlasIdeDebugSources.Cache: IAtlasDebugSourceCache;
+begin
+  if FCache = nil then
+  begin
+    FCache := TAtlasDebugCallStackSlot.Get.NewSourceCache;
+  end;
+  if FCache.EnterSession(TAtlasIdeDebugSession.SessionNumber) then
+  begin
+    FOwnCodeReady := False;
+    FOwnCode.Folders := nil;
+  end;
+  Result := FCache;
+end;
 
 class function TAtlasIdeDebugSources.OwnCode: TAtlasDebugOwnCode;
 var
@@ -53,6 +73,8 @@ var
   mGroup: IOTAProjectGroup;
   mIndex: Integer;
 begin
+  // Neue Sitzung: Die Ordner können zu einer anderen Projektgruppe gehören.
+  Cache;
   if not FOwnCodeReady then
   begin
     FOwnCode := TAtlasDebugCallStackSlot.Get.NewOwnCode(
@@ -139,6 +161,8 @@ begin
 end;
 
 class function TAtlasIdeDebugSources.Resolve(const AFileName: string): string;
+var
+  mCache: IAtlasDebugSourceCache;
 begin
   Result := '';
   if AFileName = '' then
@@ -149,17 +173,12 @@ begin
   begin
     Exit(AFileName);
   end;
-  if FCache = nil then
+  mCache := Cache;
+  if not mCache.TryGet(AFileName, Result) then
   begin
-    FCache := TStringList.Create;
-    FCache.CaseSensitive := False;
+    Result := FindInGroup(ExtractFileName(AFileName));
+    mCache.Put(AFileName, Result);
   end;
-  if FCache.IndexOfName(AFileName) >= 0 then
-  begin
-    Exit(FCache.Values[AFileName]);
-  end;
-  Result := FindInGroup(ExtractFileName(AFileName));
-  FCache.Values[AFileName] := Result;
 end;
 
 class procedure TAtlasIdeDebugSources.Clear;
@@ -174,7 +193,7 @@ end;
 
 class procedure TAtlasIdeDebugSources.Release;
 begin
-  FreeAndNil(FCache);
+  FCache := nil;
   FOwnCodeReady := False;
   FOwnCode.Folders := nil;
 end;

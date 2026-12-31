@@ -6,7 +6,7 @@
 /// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits, ein flacher Klon und, ohne Treffer oder nach
 /// einer unvollständigen Suche, die Grenze bei Umlauten in ANSI-Units; JSON mit denselben Angaben. Ohne Treffer oder
 /// wenn git scheitert ein Hinweis mit dem Grund. Die Zeilen sind verkettet statt mit Format gebaut: Free Pascal
-/// verliert in %s-Argumenten Zeichen wie "−" (wie Atlas.Common.History.Report).</remarks>
+/// verliert in %s-Argumenten Zeichen wie "−" (wie Mcp.Internals.HistoryReport).</remarks>
 unit Atlas.Common.History.TextReport;
 
 interface
@@ -51,7 +51,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
-  Atlas.Common.History.Internals.Keys,
+  Atlas.Common.History.Keys,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
 

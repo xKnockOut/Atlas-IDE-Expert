@@ -4,9 +4,10 @@
 /// sie. Gesucht wird ein Formular, dessen Name oder Klasse „EventLog“ enthält, darin die erste Liste (TCustomListBox
 /// bzw. TCustomListView). Atlas-eigene Dockfenster zählen nicht: Das Atlas-Fenster „Ereignisprotokoll“ heißt nach
 /// seiner Kennung AtlasDebugEventLog; mitgelesen schrieb es jede eigene Zeile als neuen Eintrag zurück (Rückkopplung,
-/// der Text wuchs um die Zeitstempel der Vorgänger). StartSession merkt die Zeilenzahl, NewLines liefert nur Zeilen
-/// danach; wird die Liste kürzer (geleert), beginnt es vorn. Was gefunden wurde, steht einmal je Sitzung im
-/// Diagnoseprotokoll, damit sich eine abweichende IDE erkennen lässt. Nur im Hauptthread verwenden.</remarks>
+/// der Text wuchs um die Zeitstempel der Vorgänger). StartSession merkt die Zeilenzahl und die letzten Zeilen,
+/// NewLines liefert nur Zeilen danach; wird die Liste geleert, beginnt es vorn. An der Längengrenze der IDE bleibt die
+/// Zahl gleich, dann zeigt der Inhalt, was neu ist (EventFirstNew, #4571). Was gefunden wurde, steht einmal je Sitzung
+/// im Diagnoseprotokoll, damit sich eine abweichende IDE erkennen lässt. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror;
 
 interface
@@ -23,12 +24,16 @@ type
   private
     FList: TWinControl;
     FRead: Integer;
+    /// <summary>Die letzten der gelesenen Zeilen, höchstens cAtlasEventTailLines.</summary>
+    FTail: TArray<string>;
     /// <summary>Liste im Ereignisprotokoll der IDE; ADetails beschreibt die Suche, nil ohne Treffer.</summary>
     function Find(out ADetails: string): TWinControl;
     /// <summary>Anzahl der Zeilen der Liste.</summary>
     function LineCount: Integer;
     /// <summary>Text der Zeile AIndex.</summary>
     function Line(AIndex: Integer): string;
+    /// <summary>Merkt die ersten ACount Zeilen als gelesen.</summary>
+    procedure Remember(ACount: Integer);
     /// <summary>Folgt der Liste AList und meldet sich für ihre Freigabe an.</summary>
     procedure Follow(AList: TWinControl);
   protected
@@ -48,7 +53,9 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
   cFormMark = 'EVENTLOG';
@@ -180,12 +187,30 @@ begin
   end;
 end;
 
+procedure TAtlasIdeEventLogMirror.Remember(ACount: Integer);
+var
+  mFirst, mIndex: Integer;
+begin
+  FRead := ACount;
+  mFirst := ACount - cAtlasEventTailLines;
+  if mFirst < 0 then
+  begin
+    mFirst := 0;
+  end;
+  FTail := nil;
+  SetLength(FTail, ACount - mFirst);
+  for mIndex := mFirst to ACount - 1 do
+  begin
+    FTail[mIndex - mFirst] := Line(mIndex);
+  end;
+end;
+
 procedure TAtlasIdeEventLogMirror.StartSession(const ALog: TProc<string>);
 var
   mDetails: string;
 begin
   Follow(Find(mDetails));
-  FRead := LineCount;
+  Remember(LineCount);
   if not Assigned(ALog) then
   begin
     Exit;
@@ -202,7 +227,7 @@ end;
 
 function TAtlasIdeEventLogMirror.NewLines: TArray<string>;
 var
-  mCount, mIndex: Integer;
+  mCount, mFirst, mIndex: Integer;
 begin
   Result := nil;
   // Verschwindet die Liste mit ihrem Formular (Notification), sucht erst die nächste Sitzung neu.
@@ -211,16 +236,15 @@ begin
     Exit;
   end;
   mCount := LineCount;
-  if mCount < FRead then
-  begin
-    // Geleert: von vorn.
-    FRead := 0;
-  end;
-  for mIndex := FRead to mCount - 1 do
+  mFirst := TAtlasDebugEventLogSlot.Get.EventFirstNew(FRead, FTail, mCount, Line);
+  for mIndex := mFirst to mCount - 1 do
   begin
     Result := Result + [Line(mIndex)];
   end;
-  FRead := mCount;
+  if (Length(Result) > 0) or (mCount <> FRead) then
+  begin
+    Remember(mCount);
+  end;
 end;
 
 end.

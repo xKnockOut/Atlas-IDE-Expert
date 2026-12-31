@@ -18,7 +18,9 @@ type
     /// <inheritdoc/>
     function SizeExpression(AValue: string): string;
     /// <inheritdoc/>
-    function TextExpression(AValue: UInt64): string;
+    function ElementSizeAddress(const ABytes: TBytes): UInt64;
+    /// <inheritdoc/>
+    function TextExpression(AKind: TAtlasDataValueKind; AAddress: UInt64; const AElementSize: TBytes): string;
     /// <inheritdoc/>
     function TryParseSize(const AValue: string; out ASize: Integer): Boolean;
     /// <inheritdoc/>
@@ -57,9 +59,15 @@ begin
   Result := TAtlasDataBreakpoint.SizeExpression(AValue);
 end;
 
-function TAtlasDataBreakpointLogic.TextExpression(AValue: UInt64): string;
+function TAtlasDataBreakpointLogic.ElementSizeAddress(const ABytes: TBytes): UInt64;
 begin
-  Result := TAtlasDataBreakpoint.TextExpression(AValue);
+  Result := TAtlasDataBreakpoint.ElementSizeAddress(ABytes);
+end;
+
+function TAtlasDataBreakpointLogic.TextExpression(AKind: TAtlasDataValueKind; AAddress: UInt64;
+  const AElementSize: TBytes): string;
+begin
+  Result := TAtlasDataBreakpoint.TextExpression(AKind, AAddress, AElementSize);
 end;
 
 function TAtlasDataBreakpointLogic.TryParseSize(const AValue: string; out ASize: Integer): Boolean;

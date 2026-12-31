@@ -18,8 +18,8 @@ type
     procedure UpdateContent; override;
   end;
 
-/// <summary>Meldet für jede Kennung einen TTestSection-Bereich an.</summary>
-procedure RegisterViews(const AIds: array of string);
+/// <summary>Verzeichnis mit einem TTestSection-Bereich je Kennung.</summary>
+function TestViews(const AIds: array of string): IAtlasWelcomeViews;
 
 /// <summary>Bereich mit Titel „Titel &lt;Kennung&gt;“ an Reihenfolge und Spalte.</summary>
 function Section(const AId: string; AOrder: Integer; AColumn: TAtlasWelcomeColumn): TAtlasWelcomeSection;
@@ -80,13 +80,14 @@ begin
   inherited;
 end;
 
-procedure RegisterViews(const AIds: array of string);
+function TestViews(const AIds: array of string): IAtlasWelcomeViews;
 var
   mId: string;
 begin
+  Result := TAtlasWelcomeViews.Create;
   for mId in AIds do
   begin
-    TAtlasWelcomeViews.Register(mId,
+    Result.Register(mId,
       function(AOwner: TComponent): TAtlasWelcomeSectionFrame
       begin
         Result := TTestSection.Create(AOwner);

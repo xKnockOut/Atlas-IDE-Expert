@@ -91,8 +91,8 @@ type
   public
     /// <summary>Gehört AFileName nach seiner Endung in die Liste?</summary>
     class function IsListed(const AFileName: string): Boolean; static;
-    /// <summary>Dateien eines Moduls: AUnitFile, mit Formular (AFormName) die vorhandene aus .dfm und .fmx; leer ohne
-    /// Datei. AExists fragt das Dateisystem.</summary>
+    /// <summary>Dateien eines Moduls: AUnitFile, mit Formular (AFormName) die vorhandene aus .dfm und .fmx; leer
+    /// ohne Datei. AExists fragt das Dateisystem.</summary>
     class function ModuleFiles(const AUnitFile, AFormName: string;
       const AExists: TFunc<string, Boolean>): TArray<string>; static;
     /// <summary>Pfad relativ zu ARoot ("\" bleibt); liegt die Datei nicht darunter, der volle Pfad.</summary>

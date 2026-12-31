@@ -130,7 +130,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Rationale.Contract,
-  Atlas.Common.Index.DocWiki,
+  Lsp.Internals.Hover.DocWiki,
   Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.Reassigned,
   Atlas.Tests.SourceText;

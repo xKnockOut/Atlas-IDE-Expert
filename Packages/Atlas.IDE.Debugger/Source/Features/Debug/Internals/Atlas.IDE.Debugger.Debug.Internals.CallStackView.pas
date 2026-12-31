@@ -91,6 +91,8 @@ type
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Remember(const AStack: TAtlasDebugStackView);
+    /// <inheritdoc/>
+    procedure RememberStop(const AStack: TAtlasDebugStackView; AShown, ACurrent: Integer);
     /// <summary>Früherer Stapel zum Schlüssel AKey; False bei leerem oder unbekanntem Schlüssel.</summary>
     function Previous(const AKey: string; out AStack: TAtlasDebugStackView): Boolean;
     /// <summary>Vergisst alle Stapel.</summary>
@@ -170,6 +172,14 @@ begin
   begin
     FStacks.Remove(FKeys[0]);
     FKeys.Delete(0);
+  end;
+end;
+
+procedure TAtlasDebugStackHistory.RememberStop(const AStack: TAtlasDebugStackView; AShown, ACurrent: Integer);
+begin
+  if AShown <> ACurrent then
+  begin
+    Remember(AStack);
   end;
 end;
 

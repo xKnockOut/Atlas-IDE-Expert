@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Welcome.Page.Contract.Sections,
   Atlas.IDE.Welcome.Shell.Layouts,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values;
@@ -17,6 +18,7 @@ type
   [Category('Atlas.IDE.Welcome')]
   TAtlasIdeWelcomeLayoutsTests = class
   private
+    FSections: IAtlasWelcomeSections;
     FLayouts: TAtlasIdeWelcomeLayouts;
     FLife: IInterface;
     FSource: TAtlasSettingsSource;
@@ -160,9 +162,9 @@ var
   mStored: TAtlasPluginSettings;
 begin
   FSource := TAtlasSettings.Source;
-  TAtlasWelcomeSections.ReleaseDefault;
-  TAtlasWelcomeSections.Default.Add(NewSection(TAtlasWelcomeIds.cProjects, 'Projekte', 10));
-  TAtlasWelcomeSections.Default.Add(NewTile(cNote,
+  FSections := TAtlasPageRules.NewSections;
+  FSections.Add(NewSection(TAtlasWelcomeIds.cProjects, 'Projekte', 10));
+  FSections.Add(NewTile(cNote,
     function: Boolean
     begin
       Result := TAtlasWelcomeCustomizing.IsOn(FSettings, cNote);
@@ -179,7 +181,7 @@ begin
   FHidden := 0;
   FNotice := '';
   TAtlasSettings.Use(Settings);
-  FLayouts := TAtlasIdeWelcomeLayouts.Create(nil);
+  FLayouts := TAtlasIdeWelcomeLayouts.Create(FSections, nil);
   FLife := FLayouts;
   FLayouts.OnAnnounce :=
     procedure(AIds: TArray<string>)
@@ -218,7 +220,7 @@ begin
   FAnnounced := '';
   FShown := '';
   FNotice := '';
-  TAtlasWelcomeSections.ReleaseDefault;
+  FSections := nil;
 end;
 
 function TAtlasIdeWelcomeLayoutsTests.Settings: TAtlasSettingsSource;
@@ -249,13 +251,13 @@ var
 begin
   for mIndex := 1 to ACount do
   begin
-    TAtlasWelcomeSections.Default.Add(NewTile('atlas.widget.voll' + IntToStr(mIndex), nil));
+    FSections.Add(NewTile('atlas.widget.voll' + IntToStr(mIndex), nil));
   end;
 end;
 
 procedure TAtlasIdeWelcomeLayoutsTests.OwnTileGetsPlaceWithoutNews;
 begin
-  TAtlasWelcomeSections.Default.Add(NewSection('acme.build', 'Build', 50));
+  FSections.Add(NewSection('acme.build', 'Build', 50));
   Board;
   Assert.IsTrue(HasPlace(FSettings, cNote), 'Platz der eigenen Kachel');
   Assert.IsTrue(HasPlace(FSettings, 'acme.build'), 'Platz der fremden Kachel');
@@ -288,7 +290,7 @@ end;
 
 procedure TAtlasIdeWelcomeLayoutsTests.CatalogFollowsThePage;
 begin
-  TAtlasWelcomeSections.Default.Add(NewTile(cNote,
+  FSections.Add(NewTile(cNote,
     function: Boolean
     begin
       Result := False;

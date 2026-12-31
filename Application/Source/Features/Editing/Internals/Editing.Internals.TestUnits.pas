@@ -70,9 +70,6 @@ type
     /// <summary>Erstes Testprogramm (.dpr) unter ACandidates; '' ohne.</summary>
     class function FindTestProgram(const ACandidates: TArray<string>;
       const AReadText: TTestUnitReadText): string; static;
-    /// <summary>Pfad von AFileName relativ zum Ordner ABaseDir, mit \ wie in .dpr und .dproj;
-    /// AFileName unverändert, wenn es auf einem anderen Laufwerk liegt.</summary>
-    class function RelativePath(const ABaseDir, AFileName: string): string; static;
     /// <summary>Ordner von AFileName unter dem längsten passenden Quellordner aus ASourceRoots (absolute Pfade),
     /// mit PathDelim getrennt und ohne Trenner am Ende; '' direkt im Quellordner oder außerhalb aller (#2800).
     /// </summary>
@@ -623,52 +620,6 @@ begin
     if SameText(ExtractFileExt(mCandidate), '.dpr') and TPascalUses.IsTestProgram(AReadText(mCandidate)) then
     begin
       Exit(mCandidate);
-    end;
-  end;
-end;
-
-function SplitPath(const APath: string): TArray<string>;
-var
-  mPart: string;
-begin
-  Result := nil;
-  for mPart in StringReplace(APath, '/', '\', [rfReplaceAll]).Split(['\']) do
-  begin
-    if (mPart <> '') and (mPart <> '.') then
-    begin
-      Result := Result + [mPart];
-    end;
-  end;
-end;
-
-class function TTestUnits.RelativePath(const ABaseDir, AFileName: string): string;
-var
-  mBase, mTarget: TArray<string>;
-  mCommon, mIndex: Integer;
-begin
-  mBase := SplitPath(ABaseDir);
-  mTarget := SplitPath(AFileName);
-  mCommon := 0;
-  while (mCommon < Length(mBase)) and (mCommon < Length(mTarget) - 1) and SameText(mBase[mCommon], mTarget[mCommon]) do
-  begin
-    Inc(mCommon);
-  end;
-  // Anderes Laufwerk (oder kein gemeinsamer Anfang bei absoluten Pfaden): vollständiger Pfad.
-  if (mCommon = 0) and (Length(mBase) > 0) and (Length(mTarget) > 0) and (Pos(':', mTarget[0]) > 0) then
-  begin
-    Exit(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
-  end;
-  Result := '';
-  for mIndex := mCommon to High(mBase) do
-  begin
-    Result := Result + '..\';
-  end;
-  for mIndex := mCommon to High(mTarget) do
-  begin
-    Result := Result + mTarget[mIndex];
-    if mIndex < High(mTarget) then
-    begin
-      Result := Result + '\';
     end;
   end;
 end;

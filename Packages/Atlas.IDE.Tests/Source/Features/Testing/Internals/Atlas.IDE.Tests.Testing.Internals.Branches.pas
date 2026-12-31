@@ -2,7 +2,7 @@
 /// Zeilenbericht.</summary>
 /// <remarks>
 /// Zweigabdeckung (#2617) ohne VCL und Open Tools API:
-/// - Zweigziele: Antwort des Serverbefehls atlas.server.branches (Atlas.Common.Testing.Branches) als Records. Je
+/// - Zweigziele: Antwort des Serverbefehls atlas.server.branches (Lsp.Internals.Branches) als Records. Je
 ///   if, case, while und repeat nennt der Server die Seiten mit der Zeile ihrer ersten Anweisung und ob die Zeile
 ///   nur Code dieser Seite enthält (exclusive).
 /// - Ableiten: Aus dem Zeilenbericht (HitsAt wie in Atlas.IDE.Tests.Testing.Internals.Coverage) folgt nur, was sich

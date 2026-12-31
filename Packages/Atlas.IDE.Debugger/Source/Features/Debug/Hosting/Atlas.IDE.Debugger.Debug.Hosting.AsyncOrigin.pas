@@ -8,7 +8,8 @@
 ///     Gruppe Atlas.Herkunft. Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist.
 ///   - Hält das Programm an einer Aufrufstelle, merkt Atlas Thread und Aufrufstapel und setzt sofort fort; die übrigen
 ///     Funktionen des Debuggers erfahren davon nichts (Filter in TAtlasIdeDebugSession). Am Haltepunkt des Benutzers
-///     merkt Atlas ebenso, hält aber.
+///     merkt Atlas ebenso, hält aber. Ebenso, wenn dort ein Schritt (F7, F8, Umschalt+F8), „Bis zum Cursor“ (F4) oder
+///     „Bis hier ausführen“ ankommt (#4570): Fortsetzen ließe das Programm davonlaufen.
 ///   - Hält das Programm später in der anonymen Methode einer Aufrufstelle, ordnet Atlas die Einreihung zu (die älteste
 ///     offene der Stelle). Im Fenster „Atlas-Aufrufstapel“ (#843) steht sie hinter dem Rahmen der anonymen Methode:
 ///     „Eingereiht mit TThread.Queue von Thread 4120“, darunter der damalige Stapel (kursiv), mit Suche, Kopieren und
@@ -45,6 +46,8 @@ type
     cBreakpointGroup = 'Atlas.Herkunft';
     cStatusId = 'atlas.debug.asyncOrigin';
     cStatusOrder = 87;
+    /// <summary>Name des Empfängers bei TAtlasIdeDebugTrace.</summary>
+    cStepHandler = 'AtlasAsyncOrigin';
     /// <summary>Rahmen, die Atlas an einer Aufrufstelle merkt.</summary>
     cMaxFrames = 32;
     cIntervalMs = 150;
@@ -89,8 +92,8 @@ type
     class procedure Arm; static;
     /// <summary>Entfernt die Halte und vergisst Aufrufstellen und gemerkte Stapel.</summary>
     class procedure Disarm; static;
-    /// <summary>Halt an einer Aufrufstelle: merken; True, wenn es ein Haltepunkt von Atlas war (dann fortgesetzt).
-    /// </summary>
+    /// <summary>Halt an einer Aufrufstelle: merken; True, wenn allein der Haltepunkt von Atlas hielt (dann
+    /// fortgesetzt).</summary>
     class function Remember(AStop: TAtlasDebugStop): Boolean; static;
     /// <summary>Halt in einer eingereihten Methode zuordnen und zeigen; False, solange der Stapel noch fehlt.</summary>
     class function TryShow: Boolean; static;
@@ -136,8 +139,10 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.RunTo,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
+  Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
@@ -295,7 +300,9 @@ begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
   end;
   Origins.Add(mSite, mThread.OSThreadID, 0, mFrames);
-  Result := FOwnBreak[mSite] and TAtlasIdeDebugSession.Resume;
+  Result := TAtlasDebugAsyncOriginSlot.Get.ResumesAtSite(FOwnBreak[mSite],
+    TAtlasIdeBreakpoints.ForeignAt(mFileName, mLine, cBreakpointGroup), TAtlasIdeDebugSession.AfterStep,
+    TAtlasIdeRunTo.IsTarget(mFileName, mLine)) and TAtlasIdeDebugSession.Resume;
 end;
 
 class function TAtlasIdeDebugAsyncOrigin.TryShow: Boolean;
@@ -505,6 +512,12 @@ begin
     begin
       Result := TAtlasIdeDebugAsyncOrigin.Remember(AStop);
     end);
+  // F7, F8 und F4 der IDE meldet die Open Tools API nicht; an ihrem Ziel darf das Programm nicht weiterlaufen.
+  TAtlasIdeDebugTrace.AddStepHandler(cStepHandler, [Low(TAtlasTraceKind)..High(TAtlasTraceKind)],
+    procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin)
+    begin
+      TAtlasIdeDebugSession.StepStarted;
+    end);
   TAtlasIdeDebugCallStack.SetOrigin(
     procedure(var AStack: TAtlasDebugStackView)
     begin
@@ -521,6 +534,7 @@ end;
 class procedure TAtlasIdeDebugAsyncOrigin.Release;
 begin
   FStarted := False;
+  TAtlasIdeDebugTrace.RemoveHandler(cStepHandler);
   TAtlasIdeDebugSession.SetStopFilter(nil);
   TAtlasIdeDebugCallStack.SetOrigin(nil);
   if FListener <> nil then

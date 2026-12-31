@@ -20,9 +20,6 @@ uses
 
 type
   TAtlasIdeUnitRelationsWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeUnitRelations.</summary>
-    OnFrame: TProc<TAtlasUnitRelationsFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasUnitRelationsFrame; static;
@@ -35,8 +32,8 @@ type
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
+    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasUnitRelationsFrame>); static;
     /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
@@ -80,6 +77,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
+  OnFrame: TProc<TAtlasUnitRelationsFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -118,9 +117,9 @@ begin
   mFrame := TAtlasUnitRelationsFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeUnitRelationsWindow.OnFrame) then
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeUnitRelationsWindow.OnFrame(mFrame);
+    OnFrame(mFrame);
   end;
 end;
 
@@ -226,8 +225,9 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeUnitRelationsWindow.Prepare;
+class procedure TAtlasIdeUnitRelationsWindow.Prepare(const AOnFrame: TProc<TAtlasUnitRelationsFrame>);
 begin
+  OnFrame := AOnFrame;
   EnsureHost;
 end;
 

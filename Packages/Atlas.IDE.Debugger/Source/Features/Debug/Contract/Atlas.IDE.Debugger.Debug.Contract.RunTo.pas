@@ -55,8 +55,11 @@ type
     /// <summary>Aktive Haltepunkte aus AStates außer an AFileName/ALine.</summary>
     function ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;
       ALine: Integer): TAtlasBreakpointStates;
-    /// <summary>AStates ohne die Einträge an den Stellen in ADone.</summary>
-    function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+    /// <summary>Was von AState nach dem Zurücksetzen bleibt; ADone sind die gefundenen Haltepunkte. Nach einem Lauf
+    /// dieser IDE nichts: Was fehlt, hat der Benutzer gelöscht. AFromFile (Rest nach einem Absturz): was noch fehlt,
+    /// wartet, bis die IDE ihre Haltepunkte geladen hat.</summary>
+    function AfterRestore(const AState: TAtlasRunToState; const ADone: TAtlasBreakpointStates;
+      AFromFile: Boolean): TAtlasRunToState;
     /// <summary>Zustand als JSON-Text zum Ablegen.</summary>
     function ToJson(AValue: TAtlasRunToState): string;
     /// <summary>Zustand lesen; False bei fremdem Format oder ohne Ziel.</summary>

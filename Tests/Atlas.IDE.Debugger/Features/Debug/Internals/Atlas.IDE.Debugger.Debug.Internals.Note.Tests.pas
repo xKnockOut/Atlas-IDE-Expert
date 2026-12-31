@@ -22,6 +22,10 @@ type
     [Test]
     procedure SecretsAreMasked;
     [Test]
+    procedure MasksTypedConstants;
+    [Test]
+    procedure MasksWholeStringExpression;
+    [Test]
     procedure SecretNames;
     [Test]
     procedure ExcerptStaysInsideFile;
@@ -141,6 +145,30 @@ begin
   // Im Code ist „Name: Typ“ eine Deklaration.
   Assert.AreEqual('  Password: string;', TAtlasDebugNote.RedactCode('  Password: string;'));
   Assert.Contains(TAtlasDebugNote.Markdown(SampleData, GermanTexts), '   9   Password: string;');
+end;
+
+procedure TAtlasDebugNoteTests.MasksTypedConstants;
+begin
+  Assert.AreEqual('  cPassword: string = ***;', TAtlasDebugNote.RedactCode('  cPassword: string = ''geheim'';'));
+  Assert.AreEqual('  cToken: array[0..1] of TBytes = ***;',
+    TAtlasDebugNote.RedactCode('  cToken: array[0..1] of TBytes = ((1, 2), (3));'));
+  Assert.AreEqual('procedure Login(const APassword: string = ***; AMax: Integer = 3);',
+    TAtlasDebugNote.RedactCode('procedure Login(const APassword: string = ''x''; AMax: Integer = 3);'));
+  // Ohne Vorgabe folgt nach dem Typ kein Wert.
+  Assert.AreEqual('procedure Login(const APassword: string; AMax: Integer = 3);',
+    TAtlasDebugNote.RedactCode('procedure Login(const APassword: string; AMax: Integer = 3);'));
+  Assert.AreEqual('function Password(AMax: Integer): string;',
+    TAtlasDebugNote.RedactCode('function Password(AMax: Integer): string;'));
+end;
+
+procedure TAtlasDebugNoteTests.MasksWholeStringExpression;
+begin
+  Assert.AreEqual('Password := ***;', TAtlasDebugNote.RedactCode('Password := ''ab''''cd'';'));
+  Assert.AreEqual('Password = ***, Name = 1', TAtlasDebugNote.Redact('Password = ''ab''''cd'', Name = 1'));
+  Assert.AreEqual('Password := ***;', TAtlasDebugNote.RedactCode('Password := ''ab'' + ''cd'' + #13''ef'';'));
+  Assert.AreEqual('cPasswords = ***;', TAtlasDebugNote.RedactCode('cPasswords = (''a;)'', ''b'');'));
+  // Offene Zeichenkette: bis zum Ende.
+  Assert.AreEqual('Password := ***', TAtlasDebugNote.RedactCode('Password := ''ab cd'));
 end;
 
 procedure TAtlasDebugNoteTests.SecretNames;

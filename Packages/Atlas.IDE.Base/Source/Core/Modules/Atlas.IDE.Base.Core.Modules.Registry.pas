@@ -86,6 +86,9 @@ type
     FKnown: TList<TAtlasModuleInfo>;
     FStore: TAtlasKnownModulesStore;
     FShutDown: Boolean;
+    FOnModuleClosing: TProc<NativeUInt>;
+    FOnModuleOpened: TProc<NativeUInt>;
+    FOnModuleReleased: TProc<NativeUInt>;
     /// <summary>Index des angemeldeten Moduls AModuleId; -1, wenn nicht da.</summary>
     function IndexOfModule(const AModuleId: string): Integer;
     /// <summary>Index des bekannten Moduls AModuleId; -1, wenn nicht da.</summary>
@@ -148,12 +151,14 @@ type
     /// <summary>Alle Module rückwärts abmelden und keine neuen mehr annehmen (Finalisierung von Base, Regel 5).
     /// Ergebnis wie UnregisterModule, über alle Module.</summary>
     function ShutDown: TArray<string>;
-  public class var
     /// <summary>Vor dem Stopp eines abmeldenden Moduls, mit dessen Info.Handle (auch 0); vor jedem Anmelden
     /// von Modulen gesetzt (Initialisierung der Komposition).</summary>
-    OnModuleClosing: TProc<NativeUInt>;
+    property OnModuleClosing: TProc<NativeUInt> read FOnModuleClosing write FOnModuleClosing;
     /// <summary>Nach dem Anmelden eines Moduls, mit dessen Info.Handle (auch 0).</summary>
-    OnModuleOpened: TProc<NativeUInt>;
+    property OnModuleOpened: TProc<NativeUInt> read FOnModuleOpened write FOnModuleOpened;
+    /// <summary>Schritt 4 der Abmeldung über TAtlasModuleHost.Unregister: mit dem HInstance des Moduls, vor dem
+    /// Entladen. Setzt die Komposition von Base; nil vorher und nach ihrem Abbau.</summary>
+    property OnModuleReleased: TProc<NativeUInt> read FOnModuleReleased write FOnModuleReleased;
   end;
 
 /// <summary>Die Registry von Base; nil nach dem Abbau in der Finalisierung (Regel 5).</summary>
@@ -716,9 +721,9 @@ begin
     FLock.Release;
   end;
   Result := mEntry.ScopeRef;
-  if Assigned(OnModuleOpened) then
+  if Assigned(FOnModuleOpened) then
   begin
-    OnModuleOpened(mEntry.Info.Handle);
+    FOnModuleOpened(mEntry.Info.Handle);
   end;
   RaiseFailures(NotifyModule(rcModuleAdded, mEntry.Info.Id));
 end;
@@ -742,9 +747,9 @@ begin
     FLock.Release;
   end;
   // Was jetzt noch für das Modul wartet oder eingereiht wird, liefe nach dem Entladen seines Packages.
-  if Assigned(OnModuleClosing) then
+  if Assigned(FOnModuleClosing) then
   begin
-    OnModuleClosing(mEntry.Info.Handle);
+    FOnModuleClosing(mEntry.Info.Handle);
   end;
   // Erst stoppen, dann die Anmeldungen lösen: Stop darf noch auf eigene Anmeldungen zugreifen.
   try

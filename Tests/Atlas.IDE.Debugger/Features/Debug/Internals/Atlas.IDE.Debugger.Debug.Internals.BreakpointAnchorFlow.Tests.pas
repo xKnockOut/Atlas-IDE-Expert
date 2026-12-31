@@ -23,6 +23,10 @@ type
     procedure SaveAfterInterval;
     [Test]
     procedure OldOrphanStaysUnlessNew;
+    /// <summary>Nach weiterem Nachziehen steht jeder Verwaiste einmal da; gelöschte und neu gemeldete fallen weg
+    /// (#4570).</summary>
+    [Test]
+    procedure MergedOrphansStandOnce;
   end;
 
 implementation
@@ -86,6 +90,26 @@ begin
   Assert.IsTrue(TAtlasBreakpointAnchorFlow.KeepsOrphan(Orphan('Kunden.pas', 4), [Orphan('Kunden.pas', 5)]));
   Assert.IsFalse(TAtlasBreakpointAnchorFlow.KeepsOrphan(Orphan('Kunden.pas', 4), [Orphan('KUNDEN.PAS', 4)]));
   Assert.IsTrue(TAtlasBreakpointAnchorFlow.KeepsOrphan(Orphan('Kunden.pas', 4), nil));
+end;
+
+procedure TAtlasBreakpointAnchorFlowTests.MergedOrphansStandOnce;
+var
+  mList: TAtlasAnchorOrphans;
+  mExists: TAtlasAnchorOrphanTest;
+begin
+  mExists :=
+    function(const AOrphan: TAtlasAnchorOrphan): Boolean
+    begin
+      Result := AOrphan.Item.Line <> 9;
+    end;
+  mList := TAtlasBreakpointAnchorFlow.MergeOrphans([Orphan('Kunden.pas', 4), Orphan('Kunden.pas', 9)],
+    [Orphan('Kunden.pas', 5)], mExists);
+  Assert.AreEqual(2, Integer(Length(mList)));
+  Assert.AreEqual(4, mList[0].Item.Line);
+  Assert.AreEqual(5, mList[1].Item.Line);
+  mList := TAtlasBreakpointAnchorFlow.MergeOrphans(mList, [Orphan('KUNDEN.PAS', 4)], mExists);
+  Assert.AreEqual(2, Integer(Length(mList)));
+  Assert.AreEqual(5, mList[0].Item.Line);
 end;
 
 initialization

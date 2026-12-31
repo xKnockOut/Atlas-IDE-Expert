@@ -15,7 +15,7 @@ type
     /// <inheritdoc/>
     function KeyOf(const AFileName: string; ALine: Integer): string;
     /// <inheritdoc/>
-    function ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
+    function ToReenable(ARunning: Boolean; const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
   end;
 
 implementation
@@ -36,9 +36,10 @@ begin
   Result := TAtlasRestartBreakpoints.KeyOf(AFileName, ALine);
 end;
 
-function TAtlasDebugRestartLogic.ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
+function TAtlasDebugRestartLogic.ToReenable(ARunning: Boolean; const AEnabledAtStart,
+  ANowDisabled: TArray<string>): TArray<string>;
 begin
-  Result := TAtlasRestartBreakpoints.ToReenable(AEnabledAtStart, ANowDisabled);
+  Result := TAtlasRestartBreakpoints.ToReenable(ARunning, AEnabledAtStart, ANowDisabled);
 end;
 
 end.

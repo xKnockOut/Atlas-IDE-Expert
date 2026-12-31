@@ -29,6 +29,8 @@ type
     function Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal;
       ASite: Integer): Boolean;
     /// <inheritdoc/>
+    function ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget: Boolean): Boolean;
+    /// <inheritdoc/>
     function ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;
     /// <inheritdoc/>
     function FrameOf(AFound: Boolean; const AItemId: string; ACount: Integer): Integer;
@@ -78,6 +80,11 @@ function TAtlasDebugAsyncOriginLogic.Reassigns(AHas: Boolean; AShownThread: Card
   AThreadId: Cardinal; ASite: Integer): Boolean;
 begin
   Result := TAtlasAsyncOriginFlow.Reassigns(AHas, AShownThread, AShownSite, AThreadId, ASite);
+end;
+
+function TAtlasDebugAsyncOriginLogic.ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget: Boolean): Boolean;
+begin
+  Result := TAtlasAsyncOriginFlow.ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget);
 end;
 
 function TAtlasDebugAsyncOriginLogic.ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;

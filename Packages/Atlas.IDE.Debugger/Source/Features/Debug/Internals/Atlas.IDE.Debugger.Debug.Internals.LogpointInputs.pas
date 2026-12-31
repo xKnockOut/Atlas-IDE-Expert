@@ -1,8 +1,9 @@
-﻿/// <summary>Gemerkte Eingaben der Logpunkte je Datei und Zeile, ohne IDE.</summary>
+﻿/// <summary>Gemerkte Eingaben der Logpunkte, ohne IDE.</summary>
 /// <remarks>
 /// Logpunkte (#583): Der Haltepunkt der IDE trägt nur Meldung und Ausdruck; den Text mit Platzhaltern, „Zahl
 /// aufzeichnen“ (#2552) und den Namen der Reihe merkt diese Unit, solange die IDE läuft. Dateien vergleichen wie
-/// TPathKeys, Zeilen sind 0-basiert.</remarks>
+/// TPathKeys, Zeilen sind 0-basiert. Gefunden wird die Eingabe über Meldung und Ausdruck, nicht über die Zeile: Sie
+/// kann sich nach dem Setzen verschoben haben.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.LogpointInputs;
 
 interface
@@ -20,23 +21,27 @@ type
       FileKey: string;
       Line: Integer;
       Input: TAtlasLogpointInput;
+      /// <summary>Laufende Nummer: Der zuletzt gesetzte Eintrag hat die höchste.</summary>
+      Order: Integer;
     end;
   private
     FEntries: TDictionary<string, TEntry>;
-    /// <summary>Schlüssel aus Datei und Zeile.</summary>
-    class function KeyOf(const AFileName: string; ALine: Integer): string; static;
+    FLastOrder: Integer;
+    /// <summary>Schlüssel aus Datei, Meldung und Ausdruck.</summary>
+    class function KeyOf(const AFileName, AMessage, AExpression: string): string; static;
   public
     /// <summary>Legt den leeren Speicher an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
-    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
+    procedure Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
+      const APlan: TAtlasLogpointPlan);
     /// <inheritdoc/>
-    procedure Remove(const AFileName: string; ALine: Integer);
+    procedure Remove(const AFileName, AMessage, AExpression: string);
     /// <inheritdoc/>
     procedure Clear;
     /// <inheritdoc/>
-    function TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+    function TryGet(const AFileName, AMessage, AExpression: string; out AInput: TAtlasLogpointInput): Boolean;
     /// <inheritdoc/>
     function TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
   end;
@@ -62,24 +67,27 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasLogpointInputs.KeyOf(const AFileName: string; ALine: Integer): string;
+class function TAtlasLogpointInputs.KeyOf(const AFileName, AMessage, AExpression: string): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + #0 + Trim(AMessage) + #0 + Trim(AExpression);
 end;
 
-procedure TAtlasLogpointInputs.Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput);
+procedure TAtlasLogpointInputs.Put(const AFileName: string; ALine: Integer; const AInput: TAtlasLogpointInput;
+  const APlan: TAtlasLogpointPlan);
 var
   mEntry: TEntry;
 begin
   mEntry.FileKey := TPathKeys.KeyOf(AFileName);
   mEntry.Line := ALine;
   mEntry.Input := AInput;
-  FEntries.AddOrSetValue(KeyOf(AFileName, ALine), mEntry);
+  Inc(FLastOrder);
+  mEntry.Order := FLastOrder;
+  FEntries.AddOrSetValue(KeyOf(AFileName, APlan.LogMessage, APlan.EvalExpression), mEntry);
 end;
 
-procedure TAtlasLogpointInputs.Remove(const AFileName: string; ALine: Integer);
+procedure TAtlasLogpointInputs.Remove(const AFileName, AMessage, AExpression: string);
 begin
-  FEntries.Remove(KeyOf(AFileName, ALine));
+  FEntries.Remove(KeyOf(AFileName, AMessage, AExpression));
 end;
 
 procedure TAtlasLogpointInputs.Clear;
@@ -87,12 +95,13 @@ begin
   FEntries.Clear;
 end;
 
-function TAtlasLogpointInputs.TryGet(const AFileName: string; ALine: Integer; out AInput: TAtlasLogpointInput): Boolean;
+function TAtlasLogpointInputs.TryGet(const AFileName, AMessage, AExpression: string;
+  out AInput: TAtlasLogpointInput): Boolean;
 var
   mEntry: TEntry;
 begin
   AInput := Default(TAtlasLogpointInput);
-  Result := FEntries.TryGetValue(KeyOf(AFileName, ALine), mEntry);
+  Result := FEntries.TryGetValue(KeyOf(AFileName, AMessage, AExpression), mEntry);
   if Result then
   begin
     AInput := mEntry.Input;
@@ -102,22 +111,24 @@ end;
 function TAtlasLogpointInputs.TryRecorded(const APlace: string; out AInput: TAtlasLogpointInput): Boolean;
 var
   mEntry: TEntry;
+  mOrder: Integer;
 begin
   AInput := Default(TAtlasLogpointInput);
   if APlace = '' then
   begin
     Exit(False);
   end;
+  mOrder := 0;
   for mEntry in FEntries.Values do
   begin
-    if mEntry.Input.RecordValues and (mEntry.FileKey <> '') and
+    if mEntry.Input.RecordValues and (mEntry.Order > mOrder) and (mEntry.FileKey <> '') and
       TPathKeys.Same(TAtlasLogpoints.PlaceOf(mEntry.FileKey, mEntry.Line), APlace) then
     begin
       AInput := mEntry.Input;
-      Exit(True);
+      mOrder := mEntry.Order;
     end;
   end;
-  Result := False;
+  Result := mOrder > 0;
 end;
 
 end.

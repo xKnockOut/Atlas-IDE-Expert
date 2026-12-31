@@ -12,7 +12,7 @@
 /// packageRemoved, configAdded, configRemoved, platformAdded, platformRemoved; undo: Die Änderung lässt sich über die
 /// Projektoptionen zurücknehmen; site (nur wenn bekannt) ist die Ebene der Projektoptionen, auf der die Option in
 /// dieser Spalte gesetzt wird: base = Ebene Projekt (config dann leer), sonst die Konfiguration; platform '' = die
-/// Ebene selbst. Die Logik liegt in Atlas.Common.Projects.Changes.</remarks>
+/// Ebene selbst. Die Logik liegt in Lsp.Internals.ProjectChanges.</remarks>
 unit Lsp.Adapters.ProjectChanges;
 
 interface
@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Projects.Changes,
+  Lsp.Internals.ProjectChanges,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Projects;
 

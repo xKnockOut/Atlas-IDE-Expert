@@ -6,23 +6,18 @@
 /// keine Häkchen zeigen; deshalb dieses Fenster, verankerbar wie das
 /// Diagnosefenster (#479) über INTAServices.CreateDockableForm, mit IDE-Thema
 /// und Atlas-Symbol (#751). Die Suchleiste öffnet es mit „Auswählen …“; im
-/// Desktop angemeldet, damit es angedockt seinen Platz behält. OnFrame meldet
-/// einen neuen Frame, damit die Suche ihn füllt.</remarks>
+/// Desktop angemeldet, damit es angedockt seinen Platz behält.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.ReplaceWindow;
 
 interface
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame;
 
 type
   TAtlasIdeSearchReplaceWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt die Suche.</summary>
-    OnFrame: TProc<TAtlasSearchReplaceFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasSearchReplaceFrame; static;
@@ -37,13 +32,14 @@ type
     /// <summary>Früh (Start): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz speichert und
     /// beim Laden wiederherstellt (#879).</summary>
     class procedure Prepare; static;
-    /// <summary>Gibt das Fenster frei und vergisst OnFrame.</summary>
+    /// <summary>Gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.IniFiles,
   Vcl.ActnList,
   Vcl.ImgList,
@@ -116,10 +112,6 @@ begin
   mFrame := TAtlasSearchReplaceFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeSearchReplaceWindow.OnFrame) then
-  begin
-    TAtlasIdeSearchReplaceWindow.OnFrame(mFrame);
-  end;
 end;
 
 function TReplaceDock.GetMenuActionList: TCustomActionList;
@@ -223,7 +215,6 @@ end;
 
 class procedure TAtlasIdeSearchReplaceWindow.Release;
 begin
-  OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;

@@ -4,7 +4,7 @@
 /// Anbieter von IRuleWorkspacePreview (Rules.Contract.Api): Probelauf einer einzelnen Regel unter einem überlagerten
 /// Eintrag der Einstellungen (#2602). Umfeld und Text je Datei wie bei der Prüfung im Editor (TRuleContextProvider,
 /// offene Dokumente vor der Platte); die Regel läuft allein, einmal unter den bisherigen Einstellungen des Umfelds und
-/// einmal unter denen mit dem Eintrag (Atlas.Common.Configuration.RuleOverlay). Nichts wird geschrieben, die
+/// einmal unter denen mit dem Eintrag (Rules.Internals.RuleOverlay). Nichts wird geschrieben, die
 /// Einstellungen des Umfelds bleiben unberührt (der Anbieter arbeitet auf einer Kopie des Umfelds).
 /// Gezählt wird ohne die Baseline abzuziehen (#97); InBaseline nennt, wie viele davon die Prüfung nicht meldet.
 /// Sicher korrigierbar heißt wie bei der Sammelkorrektur: Katalogfeld safeFix, eine sichere Korrektur und Konfidenz ab
@@ -65,7 +65,7 @@ uses
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Configuration.RuleOverlay,
+  Rules.Internals.RuleOverlay,
   Atlas.Common.Localization.Texts,
   Atlas.Text.DUnitX.UnitNames,
   Rules.Internals.Catalog,

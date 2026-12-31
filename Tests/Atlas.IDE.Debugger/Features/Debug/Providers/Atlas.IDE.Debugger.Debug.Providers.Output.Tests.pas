@@ -119,8 +119,8 @@ begin
   mRestart := TAtlasDebugRestartLogic.Create;
   Assert.IsNotNull(mRestart.NewRun(True, False));
   Assert.AreEqual(TAtlasRestartBreakpoints.KeyOf('C:\P\A.pas', 5), mRestart.KeyOf('C:\P\A.pas', 5));
-  Assert.AreEqual(1, Integer(Length(mRestart.ToReenable(['a', 'b'], ['b', 'c']))));
-  Assert.AreEqual('b', mRestart.ToReenable(['a', 'b'], ['b', 'c'])[0]);
+  Assert.AreEqual(1, Integer(Length(mRestart.ToReenable(True, ['a', 'b'], ['b', 'c']))));
+  Assert.AreEqual('b', mRestart.ToReenable(True, ['a', 'b'], ['b', 'c'])[0]);
   mReport := TAtlasDebugRuntimeReportLogic.Create;
   Assert.AreEqual(TAtlasRuntimeReports.ArgumentsJson('App', 'x'), mReport.Arguments('App', 'x'));
   Assert.AreEqual(TAtlasRuntimeReports.ClearArgumentsJson('App'), mReport.ClearArguments('App'));
@@ -191,6 +191,11 @@ begin
     mLogic.EventSkipFromWindow(True, TAtlasEventKind.Output));
   Assert.AreEqual(TAtlasEventLogFlow.SkipFromWindow(False, TAtlasEventKind.Output),
     mLogic.EventSkipFromWindow(False, TAtlasEventKind.Output));
+  Assert.AreEqual(1, mLogic.EventFirstNew(2, ['b'], 2,
+    function(AIndex: Integer): string
+    begin
+      Result := Chr(Ord('b') + AIndex);
+    end));
   Assert.IsFalse(mLogic.EventFindSymbol(nil, 'TKunde.Lies', mFound));
   Assert.AreEqual(TAtlasEventLogFlow.SymbolName('Kunden.TKunde.Lies'), mLogic.EventSymbolName('Kunden.TKunde.Lies'));
   Assert.AreEqual(Int64(500), mLogic.EventElapsed(1000, 1500));

@@ -441,13 +441,12 @@ begin
     begin
       Wake;
     end);
-  TAtlasIdeUnitRelationsWindow.OnFrame :=
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  TAtlasIdeUnitRelationsWindow.Prepare(
     procedure(AFrame: TAtlasUnitRelationsFrame)
     begin
       Wire(AFrame);
-    end;
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeUnitRelationsWindow.Prepare;
+    end);
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
   if TAtlasIdeUnitRelationsWindow.ExistingFrame <> nil then
   begin
@@ -465,7 +464,6 @@ begin
   FCost.Cancel;
   FTimer.Free;
   FCost.Hide;
-  TAtlasIdeUnitRelationsWindow.OnFrame := nil;
   mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
   if mFrame <> nil then
   begin

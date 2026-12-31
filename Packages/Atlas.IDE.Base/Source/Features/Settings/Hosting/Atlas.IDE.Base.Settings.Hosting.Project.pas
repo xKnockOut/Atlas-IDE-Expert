@@ -26,13 +26,7 @@ uses
   System.JSON;
 
 type
-  /// <summary>Befehl mit Argumenten (JSON-Array) an den laufenden Server; nil ohne Server. Ergebnis gehört
-  /// dem Aufrufer.</summary>
-  TAtlasSettingsCommand = reference to function(const ACommand, AArgumentsJson: string): TJSONValue;
-
   TAtlasProjectSettings = class
-  private class var
-    FCommand: TAtlasSettingsCommand;
   private
     /// <summary>Öffnet den Dialog zur Datei AFileName, global mit AGlobal; ARuleId und AFieldPath wählen die
     /// Stelle.</summary>
@@ -66,8 +60,6 @@ type
     class function WriteValue(const APath, AJson: string): Boolean; static;
     /// <summary>Installierte Delphi-Versionen (Registry-Nummern wie "23.0").</summary>
     class function InstalledVersions: TArray<string>; static;
-    /// <summary>Weg zum laufenden Server; setzt die Komposition.</summary>
-    class property Command: TAtlasSettingsCommand read FCommand write FCommand;
   end;
 
 implementation
@@ -118,15 +110,6 @@ begin
       Result := TAtlasProjectSettingsDialogClass(mProvider.DialogClass);
       Exit;
     end;
-  end;
-end;
-
-function RunCommand(const ACommand, AArgumentsJson: string): TJSONValue;
-begin
-  Result := nil;
-  if Assigned(TAtlasProjectSettings.Command) then
-  begin
-    Result := TAtlasProjectSettings.Command(ACommand, AArgumentsJson);
   end;
 end;
 
@@ -397,11 +380,11 @@ class function TAtlasSettingsFileEdit.LoadCatalog: TJSONValue;
 begin
   if TAtlasStrings.Language = TAtlasLanguage.English then
   begin
-    Result := RunCommand(TAtlasProjectSettings.cCatalogCommand, '["en"]');
+    Result := TAtlasSettingsHost.RunServer(TAtlasProjectSettings.cCatalogCommand, '["en"]');
   end
   else
   begin
-    Result := RunCommand(TAtlasProjectSettings.cCatalogCommand, '["de"]');
+    Result := TAtlasSettingsHost.RunServer(TAtlasProjectSettings.cCatalogCommand, '["de"]');
   end;
 end;
 
@@ -456,7 +439,8 @@ var
   mValid: Boolean;
 begin
   // Der Server meldet auch Schlüssel am falschen Ort (#227).
-  mAnswer := RunCommand(TAtlasProjectSettings.cCheckCommand, '[' + TJsonText.Quote(AText) + FCheckScope + ']');
+  mAnswer := TAtlasSettingsHost.RunServer(TAtlasProjectSettings.cCheckCommand,
+    '[' + TJsonText.Quote(AText) + FCheckScope + ']');
   try
     AChecked := TAtlasSettingsValidation.FromAnswer(mAnswer, Result, mValid);
   finally

@@ -140,8 +140,8 @@ type
     /// <summary>Hält die Prüfung an und vergisst den gemerkten Stand.</summary>
     class procedure StopProbe; static;
   public
-    /// <summary>Zeichner anmelden; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Install(const AMessage: TProc<string>); static;
+    /// <summary>Zeichner anmelden; vorher UseFindServices.</summary>
+    class procedure Install; static;
     /// <summary>Baut die Suche beim Entladen ab: Listen, Dateisuche, Fenster, Leisten und Zeitgeber.</summary>
     class procedure Uninstall; static;
     /// <summary>search.resultsInMessages aus: Reiter entfernen und Schaltfläche ausblenden.</summary>
@@ -670,9 +670,8 @@ begin
   FProbed := 0;
 end;
 
-class procedure TAtlasIdeSearch.Install(const AMessage: TProc<string>);
+class procedure TAtlasIdeSearch.Install;
 begin
-  TAtlasIdeSearchSession.OnMessage := AMessage;
   if FPainter = nil then
   begin
     FPainter := TAtlasIdeSearchPainter.Create;
@@ -729,7 +728,6 @@ begin
   FEntered := nil;
   FreeAndNil(FProbeOwner);
   TAtlasIdeSearchSession.Bar := nil;
-  TAtlasIdeSearchSession.OnMessage := nil;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchSession.ListedKey := '';
   TAtlasIdeSearchSession.Last := Default(TAtlasSearchQuery);

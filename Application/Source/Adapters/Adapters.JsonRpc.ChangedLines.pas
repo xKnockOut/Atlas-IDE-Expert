@@ -45,7 +45,7 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
   Core.Workspace,
-  Atlas.Common.History.ChangedLinesReport,
+  Core.ChangedLines.Report,
   Core.VersionControlChanges,
   Core.ChangesCheck,
   Atlas.Common.Localization.Texts,

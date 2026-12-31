@@ -37,6 +37,11 @@ type
       ALine: Integer): TAtlasBreakpointStates; static;
     /// <summary>AStates ohne die Einträge an den Stellen in ADone.</summary>
     class function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates; static;
+    /// <summary>Was von AState nach dem Zurücksetzen bleibt; ADone sind die gefundenen Haltepunkte. Nach einem Lauf
+    /// dieser IDE nichts: Was fehlt, hat der Benutzer gelöscht. AFromFile (Rest nach einem Absturz): was noch fehlt,
+    /// wartet, bis die IDE ihre Haltepunkte geladen hat.</summary>
+    class function AfterRestore(const AState: TAtlasRunToState; const ADone: TAtlasBreakpointStates;
+      AFromFile: Boolean): TAtlasRunToState; static;
     /// <summary>Zustand als JSON-Text zum Ablegen.</summary>
     class function ToJson(const AState: TAtlasRunToState): string; static;
     /// <summary>False bei fremdem Format oder ohne Ziel.</summary>
@@ -105,6 +110,17 @@ begin
     begin
       Result := Result + [mState];
     end;
+  end;
+end;
+
+class function TAtlasRunTo.AfterRestore(const AState: TAtlasRunToState; const ADone: TAtlasBreakpointStates;
+  AFromFile: Boolean): TAtlasRunToState;
+begin
+  Result := AState;
+  Result.Changed := Without(AState.Changed, ADone);
+  if not AFromFile or ((Result.Changed = nil) and not Result.Created) then
+  begin
+    Result := Default(TAtlasRunToState);
   end;
 end;
 

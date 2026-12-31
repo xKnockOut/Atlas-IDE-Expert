@@ -162,8 +162,46 @@ begin
   end;
 end;
 
-/// <summary>Beginn des Werts nach einem Namen, der bei AFrom endet: nach „:=“, „=“ oder (AColon) „:“ und
-/// Leerraum; 0 ohne Zuweisung. Länge + 1, wenn nach der Zuweisung nichts mehr folgt.</summary>
+/// <summary>Stelle hinter der Zeichenkette, die bei AStart mit ihrem Hochkomma oder Anführungszeichen beginnt; ein
+/// verdoppeltes gehört zum Inhalt. Ohne schließendes das Ende von AText.</summary>
+function QuotedEnd(const AText: string; AStart: Integer): Integer;
+var
+  mQuote: Char;
+begin
+  mQuote := AText[AStart];
+  Result := AStart + 1;
+  while Result <= Length(AText) do
+  begin
+    if AText[Result] = mQuote then
+    begin
+      Inc(Result);
+      if (Result > Length(AText)) or (AText[Result] <> mQuote) then
+      begin
+        Break;
+      end;
+    end;
+    Inc(Result);
+  end;
+end;
+
+/// <summary>Stelle des „=“ hinter dem Typ einer typisierten Konstanten oder Vorgabe, der ab AFrom steht; 0, wenn
+/// auf den Typ kein Wert folgt.</summary>
+function TypedAssignment(const AText: string; AFrom: Integer): Integer;
+begin
+  Result := AFrom;
+  while (Result <= Length(AText)) and not CharInSet(AText[Result], ['=', ';', ')', '''', '"']) do
+  begin
+    Inc(Result);
+  end;
+  if (Result > Length(AText)) or (AText[Result] <> '=') then
+  begin
+    Result := 0;
+  end;
+end;
+
+/// <summary>Beginn des Werts nach einem Namen, der bei AFrom endet: nach „:=“, „=“ oder „:“ (AColon) und Leerraum;
+/// ohne AColon ist „: Typ“ eine Deklaration, deren Wert erst nach „=“ folgt. 0 ohne Zuweisung. Länge + 1, wenn nach
+/// der Zuweisung nichts mehr folgt.</summary>
 function ValueStart(const AText: string; AFrom: Integer; AColon: Boolean): Integer;
 var
   mPos: Integer;
@@ -172,38 +210,86 @@ begin
   mPos := SkipSpaces(AText, AFrom);
   if (mPos < Length(AText)) and (AText[mPos] = ':') and (AText[mPos + 1] = '=') then
   begin
-    Result := SkipSpaces(AText, mPos + 2);
+    Inc(mPos);
   end
-  else if (mPos <= Length(AText)) and ((AText[mPos] = '=') or (AColon and (AText[mPos] = ':'))) then
+  else if not AColon and (mPos <= Length(AText)) and (AText[mPos] = ':') then
+  begin
+    mPos := TypedAssignment(AText, mPos + 1);
+    if mPos = 0 then
+    begin
+      Exit;
+    end;
+  end;
+  if (mPos <= Length(AText)) and ((AText[mPos] = '=') or (AText[mPos] = ':')) then
   begin
     Result := SkipSpaces(AText, mPos + 1);
   end;
 end;
 
-/// <summary>Ende (exklusiv) des Werts ab AStart: in Hochkommas bzw. Anführungszeichen bis zum schließenden,
-/// sonst bis Leerraum, „;“, „,“ oder „)“.</summary>
-function ValueEnd(const AText: string; AStart: Integer): Integer;
+/// <summary>Stelle hinter der schließenden Klammer zu der bei AStart; Klammern in Zeichenketten zählen nicht. Ohne
+/// schließende das Ende von AText.</summary>
+function BracketEnd(const AText: string; AStart: Integer): Integer;
 var
-  mQuote: Char;
+  mDepth: Integer;
+begin
+  mDepth := 0;
+  Result := AStart;
+  while Result <= Length(AText) do
+  begin
+    if AText[Result] = '''' then
+    begin
+      Result := QuotedEnd(AText, Result);
+      Continue;
+    end;
+    if AText[Result] = '(' then
+    begin
+      Inc(mDepth);
+    end
+    else if AText[Result] = ')' then
+    begin
+      Dec(mDepth);
+    end;
+    Inc(Result);
+    if mDepth = 0 then
+    begin
+      Break;
+    end;
+  end;
+end;
+
+/// <summary>Ende (exklusiv) des Werts ab AStart: Zeichenketten und Klammern ganz, sonst bis Leerraum, „;“, „,“ oder
+/// „)“.</summary>
+function TermEnd(const AText: string; AStart: Integer): Integer;
 begin
   Result := AStart;
-  if not CharInSet(AText[AStart], ['''', '"']) then
+  while (Result <= Length(AText)) and not CharInSet(AText[Result], [' ', #9, ';', ',', ')', #13, #10]) do
   begin
-    while (Result <= Length(AText)) and not CharInSet(AText[Result], [' ', #9, ';', ',', ')', #13, #10]) do
+    if CharInSet(AText[Result], ['''', '"']) then
+    begin
+      Result := QuotedEnd(AText, Result);
+    end
+    else if AText[Result] = '(' then
+    begin
+      Result := BracketEnd(AText, Result);
+    end
+    else
     begin
       Inc(Result);
     end;
-    Exit;
   end;
-  mQuote := AText[AStart];
-  Result := AStart + 1;
-  while (Result <= Length(AText)) and (AText[Result] <> mQuote) do
+end;
+
+/// <summary>Ende (exklusiv) des Werts ab AStart samt allen mit „+“ angehängten Teilen.</summary>
+function ValueEnd(const AText: string; AStart: Integer): Integer;
+var
+  mNext: Integer;
+begin
+  Result := TermEnd(AText, AStart);
+  mNext := SkipSpaces(AText, Result);
+  while (mNext <= Length(AText)) and (AText[mNext] = '+') do
   begin
-    Inc(Result);
-  end;
-  if Result <= Length(AText) then
-  begin
-    Inc(Result);
+    Result := TermEnd(AText, SkipSpaces(AText, mNext + 1));
+    mNext := SkipSpaces(AText, Result);
   end;
 end;
 

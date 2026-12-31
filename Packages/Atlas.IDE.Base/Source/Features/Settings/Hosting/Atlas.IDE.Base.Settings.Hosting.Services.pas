@@ -14,6 +14,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  System.JSON,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Plugin.Settings.TeamFile,
@@ -33,6 +34,10 @@ type
   TAtlasSettingsModuleOnFunc = reference to function(const AModule: string): Boolean;
   /// <summary>Ort für ein Popup: AOnAnchor (z. B. Statusfeld), sonst die Mitte des Editors.</summary>
   TAtlasSettingsAnchorFunc = reference to function(const AOnAnchor: TFunc<TPoint>): TPoint;
+
+  /// <summary>Befehl mit Argumenten (JSON-Array) an den laufenden Server; nil ohne Server. Ergebnis gehört
+  /// dem Aufrufer.</summary>
+  TAtlasSettingsCommand = reference to function(const ACommand, AArgumentsJson: string): TJSONValue;
 
   /// <summary>Was die Shell den Optionsseiten von Base reicht.</summary>
   TAtlasSettingsServices = record
@@ -62,6 +67,11 @@ type
     PopupAnchor: TAtlasSettingsAnchorFunc;
     /// <summary>Bausteine der Optionsseite für einen Abschnitt eines Moduls (#1455).</summary>
     NewSectionHost: TAtlasSettingsSectionHostFactory;
+    /// <summary>Weg zum laufenden Server; gilt, solange die Optionsseiten angemeldet sind.</summary>
+    RunServer: TAtlasSettingsCommand;
+    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; gilt, solange die Optionsseiten angemeldet
+    /// sind.</summary>
+    ServerPath: TFunc<string>;
   end;
 
   /// <summary>Die gesetzten Dienste; nur im Hauptthread.</summary>
@@ -109,6 +119,11 @@ type
     class procedure OpenTeamFile; static;
     /// <summary>Ohne Dienste: AOnAnchor, sonst (0, 0).</summary>
     class function PopupAnchor(const AOnAnchor: TFunc<TPoint>): TPoint; static;
+    /// <summary>Antwort des laufenden Servers auf ACommand; nil ohne Dienst oder Server. Gehört dem
+    /// Aufrufer.</summary>
+    class function RunServer(const ACommand, AArgumentsJson: string): TJSONValue; static;
+    /// <summary>Pfad der AtlasServer.exe; leer ohne Dienst.</summary>
+    class function ServerPath: string; static;
   end;
 
 implementation
@@ -279,6 +294,24 @@ begin
   else
   begin
     Result := TPoint.Zero;
+  end;
+end;
+
+class function TAtlasSettingsHost.RunServer(const ACommand, AArgumentsJson: string): TJSONValue;
+begin
+  Result := nil;
+  if Assigned(FServices.RunServer) then
+  begin
+    Result := FServices.RunServer(ACommand, AArgumentsJson);
+  end;
+end;
+
+class function TAtlasSettingsHost.ServerPath: string;
+begin
+  Result := '';
+  if Assigned(FServices.ServerPath) then
+  begin
+    Result := FServices.ServerPath();
   end;
 end;
 

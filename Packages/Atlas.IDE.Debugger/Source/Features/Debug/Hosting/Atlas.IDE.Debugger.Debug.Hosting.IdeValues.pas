@@ -109,7 +109,8 @@ type
     /// </summary>
     class function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
       out AResult: string): Boolean; static;
-    /// <summary>Wie Evaluate, wartet aber nicht auf eine verzögerte Antwort (Tooltip der IDE).</summary>
+    /// <summary>Wie Evaluate, wartet aber nicht auf eine verzögerte Antwort (Tooltip der IDE): Dann bleibt es bei
+    /// Pending.</summary>
     class function EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue; static;
     /// <summary>Laufende Auswertung verwerfen; ihr Ergebnis kommt nicht mehr.</summary>
     procedure Cancel;
@@ -419,12 +420,12 @@ begin
     Exit;
   end;
   mOutcome := RunEvaluate(mThread, AExpression, AFileName, ALine, False);
-  if mOutcome.Code = erOK then
-  begin
-    Result := TAtlasDebugValue.Evaluated(AExpression, mOutcome.Text);
-  end
+  case mOutcome.Code of
+    erOK:
+      Result := TAtlasDebugValue.Evaluated(AExpression, mOutcome.Text);
+    erDeferred:
+      Result := TAtlasDebugValue.Pending(AExpression);
   else
-  begin
     Result := TAtlasDebugValue.Failed(AExpression, mOutcome.Text);
   end;
 end;

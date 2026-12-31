@@ -31,10 +31,16 @@ type
     procedure RestrictReplacesEarlierObject;
     [Test]
     procedure RemovesAndReplacesAddress;
+    /// <summary>Abbrechen bei „Durch Feldbedingung ersetzen“ behält die Bedingung (#4571).</summary>
+    [Test]
+    procedure CancelledReplacementKeepsCondition;
     [Test]
     procedure FieldChoicesSkipPointersAndObjects;
     [Test]
     procedure RoutineHasSelfOnlyInMethods;
+    /// <summary>Methoden generischer Klassen und generische Methoden haben Self (#4574).</summary>
+    [Test]
+    procedure GenericMethodsHaveSelf;
   end;
 
 implementation
@@ -43,6 +49,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint;
 
 const
@@ -150,6 +157,16 @@ begin
   Assert.AreEqual('Betrag > 0', TAtlasInstanceBreakpoint.ReplaceAddress('Betrag > 0', 'Nr = 4711'));
 end;
 
+procedure TCoreDebugInstanceBreakpointTests.CancelledReplacementKeepsCondition;
+const
+  cCondition = '(Betrag > 0) and (Pointer(Self) = Pointer($0A3F1C20))';
+begin
+  Assert.AreEqual(cCondition, TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.Cancelled, ''));
+  Assert.AreEqual('Betrag > 0', TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.NoFields, ''));
+  Assert.AreEqual('(Betrag > 0) and (Nr = 4711)',
+    TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.Chosen, 'Nr = 4711'));
+end;
+
 procedure TCoreDebugInstanceBreakpointTests.FieldChoicesSkipPointersAndObjects;
 var
   mFields: TAtlasEvalParts;
@@ -205,6 +222,18 @@ begin
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 24), 'außerhalb einer Routine');
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 0));
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 99));
+end;
+
+procedure TCoreDebugInstanceBreakpointTests.GenericMethodsHaveSelf;
+begin
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'procedure TListe<T>.Add(const AItem: T);', 'begin', '  Inc(FCount);', 'end;'), 2), 'generische Klasse');
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'function TDict<K, V: class>.TEnum.Get: V;', 'begin', '  Result := nil;', 'end;'), 2), 'innere Klasse');
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'procedure TListe<TPaar<K, V>>.Leere<U>;', 'begin', '  Inc(FCount);', 'end;'), 2), 'verschachtelt');
+  Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'class function TListe<T>.Neu: Integer;', 'begin', '  Result := 0;', 'end;'), 2), 'Klassenmethode');
 end;
 
 end.

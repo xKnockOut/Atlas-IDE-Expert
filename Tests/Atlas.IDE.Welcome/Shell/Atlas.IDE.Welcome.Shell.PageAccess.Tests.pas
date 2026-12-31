@@ -1,7 +1,6 @@
 ﻿unit Atlas.IDE.Welcome.Shell.PageAccess.Tests;
 
-// Zugang der Shell zu den Regeln der Seite und zur gemeinsamen Liste der Bereiche (eine bis zum Lösen, danach eine
-// neue).
+// Zugang der Shell zu den Regeln der Seite; je Seite eine eigene Liste der Bereiche.
 
 interface
 
@@ -21,10 +20,10 @@ type
 
   [TestFixture]
   [Category('Atlas.IDE.Welcome')]
-  TAtlasWelcomeSectionsTests = class
+  TAtlasNewSectionsTests = class
   public
     [Test]
-    procedure DefaultIsSharedUntilReleased;
+    procedure EveryPageGetsItsOwnList;
   end;
 
 implementation
@@ -69,25 +68,21 @@ begin
   Assert.IsTrue(mKeys > 0, 'über den Schlüssel');
 end;
 
-{ TAtlasWelcomeSectionsTests }
+{ TAtlasNewSectionsTests }
 
-procedure TAtlasWelcomeSectionsTests.DefaultIsSharedUntilReleased;
+procedure TAtlasNewSectionsTests.EveryPageGetsItsOwnList;
 var
-  mFirst: IAtlasWelcomeSections;
+  mFirst, mSecond: IAtlasWelcomeSections;
 begin
-  TAtlasWelcomeSections.ReleaseDefault;
-  try
-    mFirst := TAtlasWelcomeSections.Default;
-    Assert.IsTrue(mFirst = TAtlasWelcomeSections.Default, 'dieselbe Liste');
-    TAtlasWelcomeSections.ReleaseDefault;
-    Assert.IsFalse(mFirst = TAtlasWelcomeSections.Default, 'nach dem Lösen eine neue');
-  finally
-    TAtlasWelcomeSections.ReleaseDefault;
-  end;
+  mFirst := TAtlasPageRules.NewSections;
+  mSecond := TAtlasPageRules.NewSections;
+  mFirst.Add(TAtlasWelcomeSection.Create('atlas.x', 'X', 10, TAtlasWelcomeColumn.Left, nil));
+  Assert.AreEqual(1, Integer(Length(mFirst.All)));
+  Assert.AreEqual(0, Integer(Length(mSecond.All)), 'unabhängig von der ersten');
 end;
 
 initialization
   TDUnitX.RegisterTestFixture(TAtlasPageRulesTests);
-  TDUnitX.RegisterTestFixture(TAtlasWelcomeSectionsTests);
+  TDUnitX.RegisterTestFixture(TAtlasNewSectionsTests);
 
 end.

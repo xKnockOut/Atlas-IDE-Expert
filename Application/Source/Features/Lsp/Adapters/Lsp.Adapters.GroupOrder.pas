@@ -50,7 +50,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.OutputDirs,
+  Lsp.Internals.OutputDirs,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Localization.Texts;
 

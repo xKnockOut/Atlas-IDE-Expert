@@ -142,7 +142,7 @@ begin
   InstallFoundation;
   InstallAlways;
   // Ab jetzt löst Base beim Abmelden eines Moduls alles, was es noch mit dessen Code hält.
-  TAtlasModuleHost.OnModuleReleased := ReleaseModuleCallbacks;
+  AtlasModuleRegistryInstance.OnModuleReleased := ReleaseModuleCallbacks;
   RegisterFeatures;
   TAtlasIdeExperimental.ApplySettings;
   InstallSettings;
@@ -158,7 +158,7 @@ begin
   // in nicht mehr geladenem Code. Queue im Hauptthread läuft weiter sofort.
   ATeardown.Step('MainThread', TAtlasMainThread.Stop);
   // Zentrale und Statusfeld werden gleich abgebaut; ein Modul, das danach geht, findet nichts mehr zu lösen.
-  TAtlasModuleHost.OnModuleReleased := nil;
+  AtlasModuleRegistryInstance.OnModuleReleased := nil;
   ATeardown.Step('Experimental', TAtlasIdeExperimental.Stop);
   TAtlasGuard.OnWarning := nil;
   TAtlasGuard.OnTripped := nil;
@@ -301,7 +301,7 @@ initialization
   InstallHostIde;
   // Vor dem ersten Lesen der Einstellungen: der Speicher in der Registry und die übrigen Adapter der IDE.
   InstallIdeAdapters;
-  TAtlasModuleHost.ConnectRegistry;
+  TAtlasModuleHost.ConnectRegistry(AtlasModuleRegistryInstance);
 
 finalization
   Unregister;

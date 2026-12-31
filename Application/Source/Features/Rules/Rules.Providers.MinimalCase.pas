@@ -2,7 +2,7 @@
 /// anschlägt.</summary>
 /// <remarks>
 /// Anbieter von IRuleMinimalCase (Rules.Contract.Api, #2604): Minimalfall zu einem Befund. Die Logik des Verkleinerns
-/// liegt in Atlas.Common.Findings.MinimalCase; hier kommt die Prüfung "schlägt die Regel noch an?" dazu:
+/// liegt in Rules.Internals.MinimalCase; hier kommt die Prüfung "schlägt die Regel noch an?" dazu:
 ///   - Nur die gemeldete Regel läuft, dazu die Regeln, die Compilerfehler vorwegnehmen (Katalog: Compilercodes und
 ///     Schweregrad Fehler); deren Zahl darf nicht wachsen, damit der Fall übersetzbar bleibt.
 ///   - Der Index der Prüfung ist ein eigener: die Bibliotheks-Units des Arbeitsbereichs und der Fall selbst, so
@@ -46,10 +46,10 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes,
-  Atlas.Common.Findings.MinimalCase,
-  Atlas.Common.Findings.MinimalCase.Contract,
-  Atlas.Common.Findings.MinimalCase.Site,
-  Atlas.Common.Findings.MinimalCase.Stubs,
+  Rules.Internals.MinimalCase,
+  Rules.Internals.MinimalCase.Types,
+  Rules.Internals.MinimalCase.Site,
+  Rules.Internals.MinimalCase.Stubs,
   Atlas.Common.Compiler.MessageCatalog,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,

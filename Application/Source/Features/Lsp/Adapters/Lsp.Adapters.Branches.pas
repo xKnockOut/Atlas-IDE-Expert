@@ -1,5 +1,5 @@
 ﻿/// <summary>Zweigziele einer Unit für die Zweigabdeckung des Plugins (#2617).</summary>
-/// <remarks>Logik in Atlas.Common.Testing.Branches; den Text (offenes Dokument vor der Platte) liefert die Shell.
+/// <remarks>Logik in Lsp.Internals.Branches; den Text (offenes Dokument vor der Platte) liefert die Shell.
 ///
 /// Befehl atlas.server.branches [uri, optionen?]; optionen ist ein Objekt mit
 ///   defines     Symbole der aktiven Zweige (DCC_Define des Projekts); fehlt = Vordefinitionen
@@ -14,7 +14,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Testing.Branches,
+  Lsp.Internals.Branches,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type

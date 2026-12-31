@@ -145,6 +145,7 @@ var
   mStore: IAtlasBreakpointAnchorStore;
   mMoves: TAtlasAnchorMoves;
   mOrphan: TAtlasAnchorOrphan;
+  mExists: TAtlasAnchorOrphanTest;
   mFolder, mError: string;
 begin
   mLogic := TAtlasBreakpointAnchorsLogic.Create;
@@ -165,8 +166,13 @@ begin
   Assert.IsFalse(mLogic.SaveDue(False, 5000, 0, 1000));
   mOrphan := Default(TAtlasAnchorOrphan);
   mOrphan.Item := TAtlasAnchoredBreakpoint.Create('C:\P\Kunden.pas', 5, Default(TAtlasMethodAnchor));
-  Assert.AreEqual(TAtlasBreakpointAnchorFlow.KeepsOrphan(mOrphan, [mOrphan]), mLogic.KeepsOrphan(mOrphan, [mOrphan]));
-  Assert.AreEqual(TAtlasBreakpointAnchorFlow.KeepsOrphan(mOrphan, nil), mLogic.KeepsOrphan(mOrphan, nil));
+  mExists :=
+    function(const AOrphan: TAtlasAnchorOrphan): Boolean
+    begin
+      Result := True;
+    end;
+  Assert.AreEqual(1, Integer(Length(mLogic.MergeOrphans([mOrphan], nil, mExists))));
+  Assert.AreEqual(1, Integer(Length(mLogic.MergeOrphans([mOrphan], [mOrphan], mExists))));
 end;
 
 procedure TAtlasDebugProvidersBreakpointsTests.RulesFollowInternals;

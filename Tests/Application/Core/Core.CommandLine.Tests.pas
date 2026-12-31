@@ -113,7 +113,7 @@ uses
   Atlas.Common.Severity.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Monitor.Commands,
+  Monitor.Hosting.Commands,
   Core.CommandLine;
 
 { TCommandLineOptionsTests }

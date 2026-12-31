@@ -45,8 +45,8 @@ type
     class function ValidName(const AName: string): Boolean; static;
     /// <summary>Satz als JSON-Text; Dateien relativ zu AProjectFolder.</summary>
     class function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string; static;
-    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen nennt. False bei anderem Format oder
-    /// kaputtem JSON.</summary>
+    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen brauchbaren (ValidName) nennt.
+    /// False bei anderem Format oder kaputtem JSON.</summary>
     class function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
       static;
     /// <summary>Eintrag für einen Haltepunkt an ALine (0-basiert) im Text AText.</summary>
@@ -193,6 +193,7 @@ begin
   begin
     Result.AddPair('stackFrames', TJSONNumber.Create(AEntry.Props.StackFrames));
   end;
+  TJsonBuild.AddText(Result, 'threadCondition', AEntry.Props.ThreadCondition);
 end;
 
 function EntryOf(AObject: TJSONObject; const AFolder: string; out AEntry: TAtlasBreakpointSetEntry): Boolean;
@@ -220,6 +221,7 @@ begin
   AEntry.Props.HandleExceptions := TJsonRead.Flag(AObject, 'handleExceptions');
   AEntry.Props.IgnoreExceptions := TJsonRead.Flag(AObject, 'ignoreExceptions');
   AEntry.Props.StackFrames := TJsonRead.IntOr(AObject, 'stackFrames', 0);
+  AEntry.Props.ThreadCondition := TJsonRead.Text(AObject, 'threadCondition');
 end;
 
 class function TAtlasBreakpointSets.ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
@@ -268,7 +270,7 @@ begin
       Exit;
     end;
     ASet.Name := TJsonRead.TrimmedText(mRoot, 'name');
-    if ASet.Name = '' then
+    if not ValidName(ASet.Name) then
     begin
       ASet.Name := ADefaultName;
     end;

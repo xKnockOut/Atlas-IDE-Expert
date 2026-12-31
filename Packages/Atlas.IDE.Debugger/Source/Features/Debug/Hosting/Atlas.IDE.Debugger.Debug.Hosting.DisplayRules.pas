@@ -11,7 +11,7 @@
 ///   für alle Typen mit Regel und ihre Erben, jeweils mit AllDescendants. Bei
 ///   neuen Regeln wird er ab- und neu angemeldet.
 /// - Ersatztext und Hover: TAtlasDisplayRender mit den Rückrufen von
-///   TAtlasIdeDebugEvaluator; Zeitbudget debug.visualizers.timeoutMs für alle
+///   TAtlasIdeInternalEvaluator; Zeitbudget debug.visualizers.timeoutMs für alle
 ///   Platzhalter zusammen, Höchstlänge debug.visualizers.maxLength.
 /// - Ansichtsfenster (Lupe): Unterelemente aus atlas-debug-children, „Alle
 ///   Felder“ schaltet auf die ganze Feldliste. Die Fenster der IDE (Überwachte
@@ -132,7 +132,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Text.DebugDisplay,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
@@ -484,7 +484,7 @@ begin
   end;
   try
     Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
-      TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
+      TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
   except
     on E: Exception do
     begin
@@ -504,7 +504,7 @@ begin
     Exit;
   end;
   Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
+    TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
 end;
 
 class function TAtlasIdeDisplayRules.ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView;
@@ -520,7 +520,7 @@ begin
     Exit;
   end;
   Result := TAtlasDebugVisualizersSlot.Get.RuleView(mRule, AExpression, AEvalResult, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs *
+    TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs *
     TAtlasIdeVisualizers.cViewBudgetFactor).Eval);
 end;
 

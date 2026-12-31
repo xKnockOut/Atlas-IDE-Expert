@@ -39,7 +39,7 @@ uses
   Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Common.Checks.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Unresolved.Shared,

@@ -25,6 +25,8 @@ type
 const
   /// <summary>Alle Arten (Filter ohne Einschränkung).</summary>
   cAtlasEventAllKinds = [Low(TAtlasEventKind)..High(TAtlasEventKind)];
+  /// <summary>So viele zuletzt gelesene Zeilen des Fensters der IDE merkt sich Atlas, um neue zu erkennen.</summary>
+  cAtlasEventTailLines = 8;
 
 type
   /// <summary>Ein Eintrag des Protokolls.</summary>
@@ -108,6 +110,9 @@ type
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
   end;
 
+  /// <summary>Zeile AIndex (ab 0) des Ereignisprotokolls der IDE.</summary>
+  TAtlasEventLineAt = reference to function(AIndex: Integer): string;
+
   /// <summary>Logik des Ereignisprotokolls für das Hosting.</summary>
   IAtlasDebugEventLogLogic = interface
     ['{4F704F9B-7A79-4DD9-A5A3-2CFC071F7212}']
@@ -131,6 +136,11 @@ type
     function EventJumpFind(const AText: string): TAtlasEventJump;
     /// <summary>Module, Threads und Prozess meldet der Notifier (AWatching); aus dem Fenster dann nicht.</summary>
     function EventSkipFromWindow(AWatching: Boolean; AKind: TAtlasEventKind): Boolean;
+    /// <summary>Index der ersten neuen Zeile im Fenster der IDE mit ACount Zeilen, wenn zuletzt AKnown gelesen waren
+    /// und ATail die letzten davon sind: hinter ATail, auch wenn vorn Zeilen weggefallen sind (Längengrenze der
+    /// IDE); 0 nach dem Leeren. ALineAt liefert eine Zeile.</summary>
+    function EventFirstNew(AKnown: Integer; const ATail: TArray<string>; ACount: Integer;
+      const ALineAt: TAtlasEventLineAt): Integer;
     /// <summary>Symbol zu ASymbol ("Unit.Routine", "Klasse.Methode") unter ACandidates: gleicher Name mit Datei;
     /// passt der ganze Name am Ende, gewinnt der letzte solche, sonst der erste.</summary>
     function EventFindSymbol(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;

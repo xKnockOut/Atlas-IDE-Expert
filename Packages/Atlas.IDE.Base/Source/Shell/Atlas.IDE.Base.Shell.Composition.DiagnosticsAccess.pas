@@ -226,6 +226,11 @@ begin
       TAtlasIdeDiagnosticMode.Toggle;
     end);
   Result := Default(TAtlasDiagnosticModeHost);
+  Result.Switch :=
+    procedure(AKey: string)
+    begin
+      TAtlasIdeQuickToggles.Switch(AKey);
+    end;
   Result.RebindKey :=
     procedure(AKey: Word; APriority: Boolean; const AWhat: string)
     begin
@@ -257,21 +262,9 @@ begin
   FreeAndNil(DiagnosticModeGate);
 end;
 
-/// <summary>Zugang für den Diagnosemodus setzen.</summary>
-procedure ProvideAccess;
-begin
-  TAtlasIdeDiagnosticMode.OnSwitch :=
-    procedure(AKey: string)
-    begin
-      TAtlasIdeQuickToggles.Switch(AKey);
-    end;
-end;
-
 initialization
-  ProvideAccess;
 
 finalization
   ReleaseDiagnosticModeHost;
-  TAtlasIdeDiagnosticMode.OnSwitch := nil;
 
 end.

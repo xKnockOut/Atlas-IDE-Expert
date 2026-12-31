@@ -2,7 +2,7 @@
 /// <remarks>
 /// Regel architecture-feature-cycle: kein Zyklus zwischen Features desselben
 /// Präfixes, keine Kante gegen eine Richtung (Auswertung in
-/// Atlas.Common.Architecture.FeatureCycles, Optionen dort beschrieben):
+/// Rules.Internals.FeatureCycles, Optionen dort beschrieben):
 ///   "rules": { "architecture-feature-cycle": { "severity": "warning",
 ///     "prefixes": ["Atlas.Common", "Atlas.Core"], "exclude": ["Tests/**"],
 ///     "known": ["Atlas.Core: Lsp, Problems"],
@@ -46,7 +46,7 @@ uses
   System.SysUtils,
   Atlas.Text.Glob,
   Atlas.Text.PathKeys,
-  Atlas.Common.Architecture.FeatureCycles,
+  Rules.Internals.FeatureCycles,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Contract.Group,

@@ -28,8 +28,8 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.History.PartMatching,
-  Atlas.Common.History.StructuredParts,
-  Atlas.Common.History.StructuredTree,
+  Lsp.Internals.UnitCompare.Parts,
+  Lsp.Internals.UnitCompare.Tree,
   Atlas.Text.Json;
 
 const

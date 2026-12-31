@@ -17,7 +17,8 @@ uses
   Lsp.Internals.Documentation,
   Lsp.Internals.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
-  Atlas.Common.Index.MemberTable,
+  Atlas.Common.Index.PublishedMembersCache,
+  Lsp.Internals.Hover.MemberTable,
   Atlas.Common.Semantics.RaisedExceptions,
   Atlas.Common.Semantics.RaiseAnalysis,
   Atlas.Common.Semantics.RoutineEffects,
@@ -58,6 +59,8 @@ type
     Effects: Boolean;
     /// <summary>Zwischenspeicher der Rümpfe für die Wirkungen; nil = nur innerhalb des Hovers.</summary>
     EffectCache: TEffectCache;
+    /// <summary>Zwischenspeicher der published-Mitglieder und Message-Handler; nil = nur innerhalb des Hovers.</summary>
+    MemberCache: TPublishedMembersCache;
     /// <summary>Wirkungen der Routine ARoutine über TEffectAnalysis.cDefaultDepth Ebenen (#3928), dazu die Klassen
     /// aus ARaises; AReadText liest auch die Datei des Hovers.</summary>
     function EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;
@@ -318,6 +321,7 @@ begin
   Result.RaiseCache := nil;
   Result.Effects := True;
   Result.EffectCache := nil;
+  Result.MemberCache := nil;
 end;
 
 function THoverSource.EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;

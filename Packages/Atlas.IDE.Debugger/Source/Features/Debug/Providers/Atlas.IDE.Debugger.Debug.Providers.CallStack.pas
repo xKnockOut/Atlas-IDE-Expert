@@ -13,6 +13,8 @@ type
     /// <inheritdoc/>
     function NewStackHistory: IAtlasDebugStackHistory;
     /// <inheritdoc/>
+    function NewSourceCache: IAtlasDebugSourceCache;
+    /// <inheritdoc/>
     function RoutineOf(const AHeader: string): string;
     /// <inheritdoc/>
     function FirstWithSource(const AFrames: TAtlasDebugFrames): Integer;
@@ -105,13 +107,19 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.CallStackParams,
   Atlas.IDE.Debugger.Debug.Internals.CallStackView,
   Atlas.IDE.Debugger.Debug.Internals.CallStackFlow,
-  Atlas.IDE.Debugger.Debug.Internals.OwnCode;
+  Atlas.IDE.Debugger.Debug.Internals.OwnCode,
+  Atlas.IDE.Debugger.Debug.Internals.SourceCache;
 
 { TAtlasDebugCallStackLogic }
 
 function TAtlasDebugCallStackLogic.NewStackHistory: IAtlasDebugStackHistory;
 begin
   Result := TAtlasDebugStackHistory.Create;
+end;
+
+function TAtlasDebugCallStackLogic.NewSourceCache: IAtlasDebugSourceCache;
+begin
+  Result := TAtlasDebugSourceCache.Create;
 end;
 
 function TAtlasDebugCallStackLogic.RoutineOf(const AHeader: string): string;

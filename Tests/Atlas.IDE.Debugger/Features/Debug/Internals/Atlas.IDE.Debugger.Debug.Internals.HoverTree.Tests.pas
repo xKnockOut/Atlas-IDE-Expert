@@ -39,6 +39,12 @@ type
     [Test]
     procedure LongArrayEvaluatesVisibleElements;
     [Test]
+    procedure HugeArrayCreatesOnlyShownElements;
+    [Test]
+    procedure ArrayStartsAtLowerBound;
+    [Test]
+    procedure LongArrayStartsAtLowerBound;
+    [Test]
     procedure MarksChangesSincePreviousStop;
     [Test]
     procedure ChangesOnlyInSameContext;
@@ -158,11 +164,12 @@ begin
   Assert.AreEqual(1, FTree.Rows[1].Depth);
   // Array: Elemente mit Index.
   Assert.IsTrue(FTree.Click(2));
+  NoProperties;
+  Answer('Low(Kunde.Liste)', '0');
   mRows := FTree.Rows;
   Assert.AreEqual('Kunde.Liste[0]', mRows[3].Expression);
   Assert.AreEqual('[1]', mRows[4].Name);
   // Zeiger: eigene Auswertung mit Feldnamen (nach den Eigenschaften der Wurzel und der Adresse).
-  NoProperties;
   Assert.IsTrue(FTree.Click(5));
   Answer('Kunde.Next,r', '(Name: ''Y'')');
   Assert.AreEqual('Kunde.Next.Name', FTree.Rows[6].Expression);
@@ -202,6 +209,7 @@ begin
   FTree.Bind('Liste', '(1, 2)');
   FTree.Click(-1);
   Answer('Liste,r', '(1, 2)');
+  Answer('Low(Liste)', '0');
   Assert.IsFalse(FTree.NextRequest(mRequest));
 end;
 
@@ -219,6 +227,7 @@ begin
   FTree.Bind('Liste', '(' + mItems + ')');
   FTree.Click(-1);
   Answer('Liste,r', '(' + mItems + ')');
+  Answer('Low(Liste)', '0');
   mRows := FTree.Rows;
   Assert.AreEqual(101, Integer(Length(mRows)));
   Assert.IsTrue(mRows[100].More);
@@ -234,6 +243,7 @@ begin
   FTree.Bind('Liste', '(' + mItems + ', 250)');
   // Bleibt aufgeklappt (gleicher Ausdruck).
   Answer('Liste,r', '(' + mItems + ')');
+  Answer('Low(Liste)', '0');
   Assert.AreEqual(11, Integer(Length(FTree.Rows)));
 end;
 
@@ -248,6 +258,8 @@ begin
   Answer('Werte,r', '(1, 2, 3, …');
   Assert.AreEqual('0:=…', RowsText);
   Answer('Length(Werte)', '1000');
+  Assert.AreEqual('0:=…', RowsText);
+  Answer('Low(Werte)', '0');
   Assert.AreEqual(101, Integer(Length(FTree.Rows)));
   Assert.IsTrue(FTree.Rows[0].Pending);
   for mIndex := 0 to 99 do
@@ -268,6 +280,61 @@ begin
   Answer('Text,r', '(''a'', …');
   Answer('Length(Text)', 'E2010 Incompatible types');
   Assert.IsFalse(FTree.Decorate(TAtlasDebugValue.Evaluated('Text', '')).Expandable);
+end;
+
+procedure TAtlasHoverTreeTests.HugeArrayCreatesOnlyShownElements;
+var
+  mRows: TArray<TAtlasDebugValueRow>;
+begin
+  // So viele Knoten ließen sich nicht anlegen: Der Test gelingt nur, wenn die Anzahl allein genügt.
+  FTree.SetMaxChildren(10);
+  FTree.Bind('Daten', '(1, 2, …');
+  FTree.Click(-1);
+  Answer('Daten,r', '(1, 2, …');
+  Answer('Length(Daten)', IntToStr(MaxInt));
+  Answer('Low(Daten)', '0');
+  mRows := FTree.Rows;
+  Assert.AreEqual(11, Integer(Length(mRows)));
+  Assert.AreEqual('weitere 10 …', mRows[10].Text);
+  Assert.IsTrue(FTree.Click(10));
+  mRows := FTree.Rows;
+  Assert.AreEqual(21, Integer(Length(mRows)));
+  Assert.AreEqual('Daten[19]', mRows[19].Expression);
+end;
+
+procedure TAtlasHoverTreeTests.ArrayStartsAtLowerBound;
+begin
+  FTree.Bind('Werte', '(7, (1, 2))');
+  FTree.Click(-1);
+  Answer('Werte,r', '(7, (1, 2))');
+  Answer('Low(Werte)', '-1');
+  Assert.AreEqual('0:[-1]=7|0:[0]=(1, 2)', RowsText);
+  Assert.AreEqual('Werte[-1]', FTree.Rows[0].Expression);
+  // Inneres Array mit eigener Untergrenze.
+  Assert.IsTrue(FTree.Click(1));
+  Answer('Low(Werte[0])', '5');
+  Assert.AreEqual('Werte[0][5]', FTree.Rows[2].Expression);
+  // Ohne lesbare Untergrenze bleibt es bei 0.
+  FTree.Bind('Liste', '(1, 2)');
+  FTree.Click(-1);
+  Answer('Liste,r', '(1, 2)');
+  Answer('Low(Liste)', 'E2010 Incompatible types');
+  Assert.AreEqual('0:[0]=1|0:[1]=2', RowsText);
+end;
+
+procedure TAtlasHoverTreeTests.LongArrayStartsAtLowerBound;
+begin
+  FTree.SetMaxChildren(10);
+  FTree.Bind('Monate', '(1, 2, …');
+  FTree.Click(-1);
+  Answer('Monate,r', '(1, 2, …');
+  Answer('Length(Monate)', '12');
+  Answer('Low(Monate)', '1');
+  Assert.AreEqual('Monate[1]', FTree.Rows[0].Expression);
+  Answer('Monate[1]', '31');
+  Assert.IsTrue(FTree.Click(10));
+  Assert.AreEqual('Monate[12]', FTree.Rows[11].Expression);
+  Assert.AreEqual(12, Integer(Length(FTree.Rows)));
 end;
 
 procedure TAtlasHoverTreeTests.MarksChangesSincePreviousStop;

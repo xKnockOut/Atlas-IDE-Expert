@@ -3,7 +3,7 @@
 /// <remarks>
 /// Das Plugin zeigt die Treffer im Fenster „Optionen suchen“ und öffnet von dort die Projektoptionen der IDE auf der
 /// passenden Seite. Gesucht wird nach Anzeigename (deutsch und englisch), Compilerschalter („$R“, „-$Q“) und Wert; die
-/// Logik liegt in Atlas.Common.Projects.OptionSearch, der Katalog in Atlas.Common.Projects.OptionCatalog. Argument:
+/// Logik liegt in Lsp.Internals.ProjectOptions.Search, der Katalog in Lsp.Internals.ProjectOptions.Catalog. Argument:
 ///   [{"projects": [Pfad oder URI, …], "query": "range", "withBase": Boolean, "bds": "23.0", "limit": 100}]
 /// bds fehlt: Die Version der Delphi-Installation folgt aus der ProjectVersion des ersten Projekts. Antwort:
 ///   { columns: [{ project, config, platform, caption, base }], bds, total,
@@ -50,8 +50,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.Options,
-  Atlas.Common.Projects.OptionCatalog,
-  Atlas.Common.Projects.OptionSearch,
+  Lsp.Internals.ProjectOptions.Catalog,
+  Lsp.Internals.ProjectOptions.Search,
   Lsp.Internals.ProjectOptionsJson;
 
 const

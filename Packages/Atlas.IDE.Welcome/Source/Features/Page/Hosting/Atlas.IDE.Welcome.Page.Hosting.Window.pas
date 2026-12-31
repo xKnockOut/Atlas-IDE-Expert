@@ -6,8 +6,8 @@
 /// #761). Es öffnet auf Wunsch (Menü, Palette, Desktop der IDE) bzw. mit
 /// welcomePage.openOnStart beim Start. Aufbau wie das Ergebnisfenster (#400):
 /// INTAServices.CreateDockableForm mit TAtlasWelcomeBoardFrame, IDE-Thema,
-/// Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame,
-/// damit die Steuerung ihn füllt.</remarks>
+/// Atlas-Symbol (#751) im Fenstertitel. Die Steuerung erzeugt das Fenster mit
+/// einem Rückruf, der jeden neuen Frame füllt.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Window;
 
 interface
@@ -16,29 +16,41 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Welcome.Page.Hosting.Board;
+  Atlas.IDE.Welcome.Page.Hosting.Board,
+  Atlas.ToolsApi.Windows.DockWindow;
 
 type
+  /// <summary>Verbindung vom Objekt, das die IDE hält, zum Fenster; Cut beim Freigeben des Fensters.</summary>
+  IAtlasStartDockLink = interface
+    ['{E1B3F7C2-0C1B-4B52-8B7F-3F0F6D2B9A15}']
+    /// <summary>Fenster vergessen: Neue Frames meldet danach niemand mehr.</summary>
+    procedure Cut;
+  end;
+
   TAtlasIdeWelcomeWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt die Steuerung.</summary>
-    OnFrame: TProc<TAtlasWelcomeBoardFrame>;
+  private
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FHost: TAtlasIdeDockWindow;
+    FLink: IAtlasStartDockLink;
+    FOnFrame: TProc<TAtlasWelcomeBoardFrame>;
+    /// <summary>Die IDE hat den Frame AFrame angelegt: Thema und Symbol setzen und melden.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
   public
-    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasWelcomeBoardFrame; static;
-    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingBoard: TAtlasWelcomeBoardFrame; static;
-    /// <summary>Ist das Fenster gerade sichtbar?</summary>
-    class function Visible: Boolean; static;
-    /// <summary>Verbirgt das Fenster, falls es eins gibt.</summary>
-    class procedure Hide; static;
-    /// <summary>Übernimmt das IDE-Thema in Tafel und Fenstersymbol.</summary>
-    class procedure ApplyTheme; static;
-    /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
+    /// <summary>Meldet das Fenster früh (Register) bei der IDE an, damit der Desktop es speichert und wiederherstellt
+    /// (#879). AOnFrame füllt jeden neuen Frame, auch schon während der Anmeldung.</summary>
+    constructor Create(const AOnFrame: TProc<TAtlasWelcomeBoardFrame>);
     /// <summary>Meldet das Fenster ab und gibt es frei, wenn die IDE es nicht schon zerstört hat.</summary>
-    class procedure Release; static;
+    destructor Destroy; override;
+    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
+    function Show: TAtlasWelcomeBoardFrame;
+    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
+    function ExistingBoard: TAtlasWelcomeBoardFrame;
+    /// <summary>Ist das Fenster gerade sichtbar?</summary>
+    function Visible: Boolean;
+    /// <summary>Verbirgt das Fenster, falls es eins gibt.</summary>
+    procedure Hide;
+    /// <summary>Übernimmt das IDE-Thema in Tafel und Fenstersymbol.</summary>
+    procedure ApplyTheme;
   end;
 
 implementation
@@ -54,12 +66,17 @@ uses
   DesignIntf,
   ToolsAPI,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Images.Symbol;
 
 type
-  TStartDock = class(TInterfacedObject, INTACustomDockableForm)
+  TStartDock = class(TInterfacedObject, INTACustomDockableForm, IAtlasStartDockLink)
+  private
+    // Nur bis Cut: Die IDE darf dieses Objekt länger halten als das Fenster lebt.
+    FWindow: TAtlasIdeWelcomeWindow;
   public
+    constructor Create(AWindow: TAtlasIdeWelcomeWindow);
+    /// <inheritdoc/>
+    procedure Cut;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -76,16 +93,23 @@ type
     function EditAction(Action: TEditAction): Boolean;
   end;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-
 procedure Theme(AFrame: TCustomFrame);
 begin
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
 end;
 
 { TStartDock }
+
+constructor TStartDock.Create(AWindow: TAtlasIdeWelcomeWindow);
+begin
+  inherited Create;
+  FWindow := AWindow;
+end;
+
+procedure TStartDock.Cut;
+begin
+  FWindow := nil;
+end;
 
 function TStartDock.GetCaption: string;
 begin
@@ -103,23 +127,10 @@ begin
 end;
 
 procedure TStartDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mBoard: TAtlasWelcomeBoardFrame;
 begin
-  if not (AFrame is TAtlasWelcomeBoardFrame) then
+  if FWindow <> nil then
   begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mBoard := TAtlasWelcomeBoardFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mBoard);
-  if Assigned(TAtlasIdeWelcomeWindow.OnFrame) then
-  begin
-    TAtlasIdeWelcomeWindow.OnFrame(mBoard);
+    FWindow.FrameCreated(AFrame);
   end;
 end;
 
@@ -174,55 +185,92 @@ const
   cDefaultWidth = 410;
   cDefaultHeight = 530;
 
-procedure EnsureHost;
+{ TAtlasIdeWelcomeWindow }
+
+constructor TAtlasIdeWelcomeWindow.Create(const AOnFrame: TProc<TAtlasWelcomeBoardFrame>);
+var
+  mDock: TStartDock;
+  mKeep: INTACustomDockableForm;
 begin
-  if Host = nil then
+  inherited Create;
+  FOnFrame := AOnFrame;
+  mDock := TStartDock.Create(Self);
+  mKeep := mDock;
+  FLink := mDock;
+  FHost := TAtlasIdeDockWindow.Create(mKeep, True);
+end;
+
+destructor TAtlasIdeWelcomeWindow.Destroy;
+begin
+  if FLink <> nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TStartDock.Create, True);
+    FLink.Cut;
+  end;
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FHost);
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeWelcomeWindow.FrameCreated(AFrame: TCustomFrame);
+var
+  mBoard: TAtlasWelcomeBoardFrame;
+begin
+  if not (AFrame is TAtlasWelcomeBoardFrame) then
+  begin
+    Exit;
+  end;
+  // Während der Anmeldung gibt es das Dockfenster noch nicht.
+  if FHost <> nil then
+  begin
+    FHost.FrameCreated(AFrame);
+  end;
+  mBoard := TAtlasWelcomeBoardFrame(AFrame);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
+  Theme(mBoard);
+  if Assigned(FOnFrame) then
+  begin
+    FOnFrame(mBoard);
   end;
 end;
 
-{ TAtlasIdeWelcomeWindow }
-
-class function TAtlasIdeWelcomeWindow.Show: TAtlasWelcomeBoardFrame;
+function TAtlasIdeWelcomeWindow.Show: TAtlasWelcomeBoardFrame;
 var
   mCreated: Boolean;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
-  EnsureHost;
-  Host.Show(mCreated);
+  FHost.Show(mCreated);
   if mCreated then
   begin
     // Vorgabe für das frei schwebende Fenster: alle Bereiche ohne Scrollen (410 × 530 bei 100 %).
-    if Host.Form.Floating then
+    if FHost.Form.Floating then
     begin
-      Host.Form.Width := MulDiv(cDefaultWidth, Screen.PixelsPerInch, 96);
-      Host.Form.Height := MulDiv(cDefaultHeight, Screen.PixelsPerInch, 96);
+      FHost.Form.Width := MulDiv(cDefaultWidth, Screen.PixelsPerInch, 96);
+      FHost.Form.Height := MulDiv(cDefaultHeight, Screen.PixelsPerInch, 96);
     end;
   end;
   Result := ExistingBoard;
 end;
 
-class function TAtlasIdeWelcomeWindow.ExistingBoard: TAtlasWelcomeBoardFrame;
+function TAtlasIdeWelcomeWindow.ExistingBoard: TAtlasWelcomeBoardFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasWelcomeBoardFrame) then
+  if (FHost <> nil) and (FHost.Frame is TAtlasWelcomeBoardFrame) then
   begin
-    Result := TAtlasWelcomeBoardFrame(Host.Frame);
+    Result := TAtlasWelcomeBoardFrame(FHost.Frame);
   end;
 end;
 
-class function TAtlasIdeWelcomeWindow.Visible: Boolean;
+function TAtlasIdeWelcomeWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
-class procedure TAtlasIdeWelcomeWindow.Hide;
+procedure TAtlasIdeWelcomeWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasIdeDockWindow.HideIfAny(FHost);
 end;
 
-class procedure TAtlasIdeWelcomeWindow.ApplyTheme;
+procedure TAtlasIdeWelcomeWindow.ApplyTheme;
 var
   mBoard: TAtlasWelcomeBoardFrame;
 begin
@@ -232,19 +280,7 @@ begin
     Theme(mBoard);
     mBoard.UpdateContent;
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeWelcomeWindow.Prepare;
-begin
-  EnsureHost;
-end;
-
-class procedure TAtlasIdeWelcomeWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
 end;
 
 end.

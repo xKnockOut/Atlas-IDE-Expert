@@ -159,7 +159,7 @@ type
     /// <summary>Wurzel der Bibliothek (Origin = Library_); '' = nicht bestimmt, Roots.Merge bildet sie.</summary>
     Root: string;
     /// <summary>Einträge der uses-Listen (ohne requires) aus dem Quelltext, wie die Hülle sie gelesen hat (aktive
-    /// Zweige); gilt nur mit UsesKnown (#3618: Atlas.Common.Sbom.Usage liest die Datei dann nicht noch einmal).
+    /// Zweige); gilt nur mit UsesKnown (#3618: Lsp.Internals.SbomUsage liest die Datei dann nicht noch einmal).
     /// </summary>
     UsedUnits: TArray<string>;
     UsesKnown: Boolean;

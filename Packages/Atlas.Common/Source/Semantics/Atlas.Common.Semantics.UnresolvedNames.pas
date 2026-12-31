@@ -69,7 +69,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Common.Localization.Texts,
   System.Generics.Collections;
 

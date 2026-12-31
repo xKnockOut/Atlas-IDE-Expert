@@ -47,8 +47,6 @@ type
     [Test]
     procedure WritesJsonForTooltip;
     [Test]
-    procedure CacheHoldsWhileTextsStayTheSame;
-    [Test]
     procedure ClassSourceHoldsOnlyTheClass;
     [Test]
     procedure ClassSourceOutsideTheTextIsEmpty;
@@ -57,10 +55,6 @@ type
     [Test]
     [Category('Benchmark')]
     procedure BigAncestorUnitIsNotParsedWhole;
-    [Test]
-    procedure IncompleteChainIsNotCached;
-    [Test]
-    procedure IncompleteDefaultPropertyIsNotCached;
   end;
 
 implementation
@@ -245,19 +239,34 @@ begin
   Assert.AreEqual('', TPublishedMembers.ToMarkdown(nil));
 end;
 
+/// <summary>Typ des Ereignisses AName von AClassName; '' ohne.</summary>
+function EventType(const AIndex: ISymbolIndex; const AClassName, AName: string): string;
+var
+  mMembers: TArray<TPublishedMember>;
+  mFound: Integer;
+begin
+  Result := '';
+  mMembers := TPublishedMembers.Collect(AIndex, AClassName, ReadSource);
+  mFound := Find(mMembers, AName);
+  if mFound >= 0 then
+  begin
+    Result := mMembers[mFound].TypeName;
+  end;
+end;
+
 procedure TPublishedMembersTests.EventTailFallsBackToNotifyEvent;
 var
   mTail: string;
 begin
   // TNotifyEvent steht nicht im Index: die bekannte Signatur; geerbt von TBasis (#113).
-  Assert.IsTrue(TPublishedMembers.EventTail(FIndex, ReadSource, 'TKnopf', 'OnChange', mTail));
+  Assert.IsTrue(TPublishedMembers.EventTail(FIndex, ReadSource, EventType(FIndex, 'TKnopf', 'OnChange'), mTail));
   Assert.AreEqual(TPublishedMembers.cNotifyTail, mTail);
   // Ereignistyp im Index: seine Parameter.
-  Assert.IsTrue(TPublishedMembers.EventTail(FIndex, ReadSource, 'TKnopf', 'OnKlick', mTail));
+  Assert.IsTrue(TPublishedMembers.EventTail(FIndex, ReadSource, EventType(FIndex, 'TKnopf', 'OnKlick'), mTail));
   Assert.AreEqual('(Sender: TObject; X: Integer)', mTail);
-  // Unbekannter Ereignistyp und unbekanntes Ereignis: keine Signatur.
-  Assert.IsFalse(TPublishedMembers.EventTail(FIndex, ReadSource, 'TVarianten', 'OnFremd', mTail));
-  Assert.IsFalse(TPublishedMembers.EventTail(FIndex, ReadSource, 'TKnopf', 'OnFehlt', mTail));
+  // Unbekannter Ereignistyp und kein Typ: keine Signatur.
+  Assert.IsFalse(TPublishedMembers.EventTail(FIndex, ReadSource, EventType(FIndex, 'TVarianten', 'OnFremd'), mTail));
+  Assert.IsFalse(TPublishedMembers.EventTail(FIndex, ReadSource, '', mTail));
 end;
 
 procedure TPublishedMembersTests.EventTypeWithoutEventInName;
@@ -392,39 +401,6 @@ end;
 
 
 
-/// <summary>Leser ohne Dateien: als hätten sich alle Texte geändert.</summary>
-function NothingReader: TMemberReadText;
-begin
-  Result :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      AText := '';
-      Result := False;
-    end;
-end;
-
-procedure TPublishedMembersTests.CacheHoldsWhileTextsStayTheSame;
-var
-  mFirst, mSecond, mThird: TArray<TPublishedMember>;
-begin
-  TPublishedMembers.UseCache(True);
-  try
-    mFirst := TPublishedMembers.Collect(FIndex, 'TKnopf', ReadSource);
-    Assert.IsTrue(Length(mFirst) > 0);
-    // Gleiche Texte: derselbe Eintrag.
-    mSecond := TPublishedMembers.Collect(FIndex, 'TKnopf', ReadSource);
-    Assert.AreEqual(Integer(Length(mFirst)), Integer(Length(mSecond)));
-    // Andere Texte (hier: keine): der Eintrag gilt nicht mehr, neu gelesen bleibt nichts.
-    mThird := TPublishedMembers.Collect(FIndex, 'TKnopf', NothingReader());
-    Assert.AreEqual(0, Integer(Length(mThird)));
-  finally
-    TPublishedMembers.UseCache(False);
-  end;
-  mFirst := nil;
-  mSecond := nil;
-  mThird := nil;
-end;
-
 function ClassRange(const AIndex: ISymbolIndex; const AName: string): TTextRange;
 var
   mLocation: TSymbolLocation;
@@ -533,50 +509,6 @@ begin
   Assert.AreEqual(1, Integer(Length(mMembers)));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, 'Collect: ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
   mMembers := nil;
-end;
-
-procedure TPublishedMembersTests.IncompleteChainIsNotCached;
-var
-  mIndex: ISymbolIndex;
-  mOwn: Integer;
-begin
-  mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitKnopf, cKnopfFile, nil));
-  TPublishedMembers.UseCache(True);
-  try
-    mOwn := Length(TPublishedMembers.Collect(mIndex, 'TKnopf', ReadSource));
-    // Erst jetzt kommt der Vorfahr in den Index.
-    mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, cBasisFile, nil));
-    Assert.IsTrue(Length(TPublishedMembers.Collect(mIndex, 'TKnopf', ReadSource)) > mOwn, 'geerbte Mitglieder fehlen');
-  finally
-    TPublishedMembers.UseCache(False);
-  end;
-end;
-
-procedure TPublishedMembersTests.IncompleteDefaultPropertyIsNotCached;
-const
-  cListe = 'unit Liste;'#10'interface'#10'uses Basis;'#10'type'#10'  TListe = class(TVarianten)'#10'  end;'#10 +
-    'implementation'#10'end.';
-var
-  mIndex: ISymbolIndex;
-  mReader: TMemberReadText;
-begin
-  mReader :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      AText := cListe;
-      Result := SameText(AFileName, 'C:\P\Liste.pas') or ReadSource(AFileName, AText);
-    end;
-  mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cListe, 'C:\P\Liste.pas', nil));
-  TPublishedMembers.UseCache(True);
-  try
-    Assert.AreEqual('', TPublishedMembers.DefaultProperty(mIndex, 'TListe', mReader));
-    mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, cBasisFile, nil));
-    Assert.AreEqual('Strings[Index: Integer]: string', TPublishedMembers.DefaultProperty(mIndex, 'TListe', mReader));
-  finally
-    TPublishedMembers.UseCache(False);
-  end;
 end;
 
 initialization

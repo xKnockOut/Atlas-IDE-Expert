@@ -21,6 +21,9 @@ type
     /// <summary>Ergebnis der Pause: angehalten, weiter warten oder aufgeben nach ALimitMs.</summary>
     class function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
       static;
+    /// <summary>Darf Atlas ein selbst angehaltenes Programm fortsetzen, wenn doch nichts zu beobachten ist: nur nach
+    /// seiner eigenen Pause (APhase) und nicht, wenn es an einem Haltepunkt des Benutzers steht?</summary>
+    class function MayResume(APhase: TAtlasEventWatchPhase; AUserBreakpoint: Boolean): Boolean; static;
     /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
     class function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
       static;
@@ -76,6 +79,11 @@ begin
   begin
     Result := TAtlasEventPauseOutcome.Waiting;
   end;
+end;
+
+class function TAtlasEventBreakWatch.MayResume(APhase: TAtlasEventWatchPhase; AUserBreakpoint: Boolean): Boolean;
+begin
+  Result := (APhase in [TAtlasEventWatchPhase.Pausing, TAtlasEventWatchPhase.Resuming]) and not AUserBreakpoint;
 end;
 
 class function TAtlasEventBreakWatch.StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string;

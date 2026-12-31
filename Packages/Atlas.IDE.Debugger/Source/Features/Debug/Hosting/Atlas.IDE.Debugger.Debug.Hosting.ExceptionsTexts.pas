@@ -77,7 +77,8 @@ type
     DebugRulesProjectSaved,
     DebugRulesProjectFailed,
     DebugRulesProjectOff,
-    DebugKnownFound, DebugKnownResolved, DebugKnownOpen, DebugKnownComment, DebugKnownReopen, DebugKnownNew);
+    DebugKnownFound, DebugKnownResolved, DebugKnownOpen, DebugKnownComment, DebugKnownReopen, DebugKnownNew,
+    DebugIgnoreListNotSaved);
 
   TAtlasExceptionsStrings = class
   public
@@ -235,7 +236,9 @@ const
      'Issue öffnen',
      'Als Kommentar anhängen',
      'Wieder öffnen …',
-     'Neues Issue …'),
+     'Neues Issue …',
+     'Exception-Regeln nicht gespeichert: %s ist nicht lesbar oder nicht beschreibbar. Die Änderung gilt nur, bis ' +
+      'die IDE beendet wird.'),
     ('Atlas: Exceptions',
      'Filter by class, message, location',
      'Go to location',
@@ -374,7 +377,8 @@ const
      'Open issue',
      'Add as comment',
      'Reopen …',
-     'New issue …'));
+     'New issue …',
+     'Exception rules not saved: %s cannot be read or written. The change applies only until the IDE is closed.'));
 
 { TAtlasExceptionsStrings }
 

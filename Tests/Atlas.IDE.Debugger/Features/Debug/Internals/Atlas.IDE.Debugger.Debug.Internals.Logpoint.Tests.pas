@@ -48,6 +48,9 @@ type
     /// <summary>Wert aus der Ausdruckszeile der IDE.</summary>
     [Test]
     procedure ReadsValue;
+    /// <summary>Trennzeichen im Text oder in Klammern des Ausdrucks trennen nicht (#4574).</summary>
+    [Test]
+    procedure ReadsValueBehindTextWithColon;
   end;
 
 implementation
@@ -207,6 +210,14 @@ begin
   Assert.AreEqual('42', TAtlasLogpointMerger.ValueOf('x = 42'));
   Assert.AreEqual('it''s', TAtlasLogpointMerger.ValueOf('Name: ''it''''s'''));
   Assert.AreEqual('nur', TAtlasLogpointMerger.ValueOf(' nur '));
+end;
+
+procedure TAtlasLogpointTests.ReadsValueBehindTextWithColon;
+begin
+  Assert.AreEqual('Kunde: Meier, Summe: 1,00', TAtlasLogpointMerger.ValueOf(
+    '''Kunde: '' + (a) + '', Summe: '' + FormatFloat(''0.00'', b): ''Kunde: Meier, Summe: 1,00'''));
+  Assert.AreEqual('True', TAtlasLogpointMerger.ValueOf('(a = b): True'));
+  Assert.AreEqual('A: B', TAtlasLogpointMerger.ValueOf('''A: B'''), 'nur der Wert');
 end;
 
 end.

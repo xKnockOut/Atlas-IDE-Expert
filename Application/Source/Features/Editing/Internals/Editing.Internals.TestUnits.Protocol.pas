@@ -162,6 +162,7 @@ uses
   Atlas.Common.Semantics.TreeUnits,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.CodeActions.Contract,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.JsonRpc.Positions,
@@ -467,7 +468,7 @@ begin
   mChanges.AddElement(DocumentEdit(mNewUri, [TTextEdit.Create(TTextRange.Create(0, 0, 0, 0),
     TTestUnits.UnitText(ATarget.Counterpart, ATarget.Source, ATarget.ClassName, cLineBreak, ADrafts))]));
   // Ins Testprojekt: uses der .dpr und DCCReference der .dproj, jeweils mit relativem Pfad.
-  mRelative := TTestUnits.RelativePath(ExtractFilePath(AContext.TestProgram), ATarget.NewFile);
+  mRelative := TProjectPaths.RelativePath(ExtractFilePath(AContext.TestProgram), ATarget.NewFile);
   mText := AContext.ReadText(AContext.TestProgram);
   if TProjectFileEdits.UsesEntryEdit(mText, ATarget.Counterpart, mRelative, '', mEdit) then
   begin

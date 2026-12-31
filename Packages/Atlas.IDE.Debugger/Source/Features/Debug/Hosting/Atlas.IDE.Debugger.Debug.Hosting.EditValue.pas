@@ -43,6 +43,9 @@ type
     cToggleAction = cAtlasEditToggleAction;
     cUndoAction = cAtlasEditUndoAction;
     cRequestTimeoutMs = 3000;
+    /// <summary>Höchstens so lange wartet der Befehl an der Schreibmarke auf eine verzögerte Antwort (LLDB).
+    /// </summary>
+    cValueTimeoutMs = 1000;
   private type
     TListener = class(TAtlasDebugListener)
     public
@@ -130,6 +133,7 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
@@ -517,14 +521,9 @@ begin
   begin
     Exit;
   end;
-  // Jetziger Wert für den Dialog; verzögert (LLDB) bleibt er leer.
-  TAtlasIdeDebugSession.BeginInternal;
-  try
-    mValue := TAtlasIdeDebugValues.EvaluateNow(mPlace.Expression, mPlace.FileName, mPlace.Line);
-  finally
-    TAtlasIdeDebugSession.EndInternal;
-  end;
-  Result := mValue.State = TAtlasDebugValueState.Value;
+  // Jetziger Wert für den Dialog; ohne rechtzeitige Antwort bleibt er leer.
+  mValue := TAtlasIdeInternalEvaluator.ValueAt(mPlace.Expression, mPlace.FileName, mPlace.Line, cValueTimeoutMs);
+  Result := TAtlasDebugEditValueSlot.Get.CanEdit(mValue);
   if Result then
   begin
     mPlace.Value := mValue.Text;

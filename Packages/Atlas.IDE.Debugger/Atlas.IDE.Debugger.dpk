@@ -296,6 +296,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Exceptions.pas',
   Atlas.IDE.Debugger.Debug.Internals.OwnCode in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.OwnCode.pas',
+  Atlas.IDE.Debugger.Debug.Internals.SourceCache in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.SourceCache.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Sources in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Sources.pas',
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.OwnCode.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Pace in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pace.pas',

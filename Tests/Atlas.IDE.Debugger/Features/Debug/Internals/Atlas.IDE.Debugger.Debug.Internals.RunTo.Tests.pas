@@ -28,6 +28,13 @@ type
     procedure WithoutDropsRestored;
     [Test]
     procedure RememberedTextKnowsItsCodeLines;
+    /// <summary>#4572: Ziel vor dem Ankommen gelöscht; der Vermerk trifft später keinen Haltepunkt des Benutzers.
+    /// </summary>
+    [Test]
+    procedure ArrivedRunForgetsMissing;
+    /// <summary>Rest nach einem Absturz: Fehlendes wartet auf die Haltepunkte der IDE.</summary>
+    [Test]
+    procedure StateFromFileWaitsForMissing;
   end;
 
 implementation
@@ -101,6 +108,35 @@ begin
   Assert.IsTrue(mCode.IsCode(3), 'begin');
   Assert.IsTrue(mCode.IsCode(4), 'Zuweisung');
   Assert.IsFalse(mCode.IsCode(6), 'außerhalb');
+end;
+
+/// <summary>Lauf mit angelegtem Ziel und zwei ausgeschalteten Haltepunkten.</summary>
+function RunState: TAtlasRunToState;
+begin
+  Result := Default(TAtlasRunToState);
+  Result.FileName := 'A.pas';
+  Result.Line := 18;
+  Result.Created := True;
+  Result.Changed := [Place('A.pas', 4, True), Place('B.pas', 2, True)];
+end;
+
+procedure TAtlasRunToTests.ArrivedRunForgetsMissing;
+begin
+  Assert.IsFalse(TAtlasRunTo.AfterRestore(RunState, [Place('A.pas', 4, True)], False).Active);
+end;
+
+procedure TAtlasRunToTests.StateFromFileWaitsForMissing;
+var
+  mState: TAtlasRunToState;
+begin
+  mState := TAtlasRunTo.AfterRestore(RunState, [Place('A.pas', 4, True)], True);
+  Assert.IsTrue(mState.Active);
+  Assert.IsTrue(mState.Created);
+  Assert.AreEqual(1, Integer(Length(mState.Changed)));
+  Assert.AreEqual('B.pas', mState.Changed[0].FileName);
+  mState.Created := False;
+  mState := TAtlasRunTo.AfterRestore(mState, [Place('B.pas', 2, True)], True);
+  Assert.IsFalse(mState.Active, 'alles gefunden');
 end;
 
 initialization

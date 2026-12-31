@@ -121,7 +121,7 @@ uses
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Pascal.StepCalls,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Common.Semantics.TypeKinds,
   Atlas.Text.Arrays,
   Atlas.Text.Names;

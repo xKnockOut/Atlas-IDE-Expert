@@ -23,15 +23,14 @@ type
   public const
     /// <summary>Zeitlimit ohne Modul.</summary>
     cDefaultTimeoutMs = 30000;
+  private
+    /// <summary>Dienste einsetzen; nil nimmt sie zurück, danach antwortet das Null-Objekt.</summary>
+    class procedure Bind(const AService: IAtlasVcsService; const ADialogs: IAtlasVcsDialogs); static;
   public
     /// <summary>Dienste des Moduls einsetzen (Start des Moduls, Hauptthread); die Anmeldung gehört AScope, Lösen
     /// nimmt sie zurück.</summary>
     class function Provide(const AScope: IAtlasModuleScope; const AService: IAtlasVcsService;
       const ADialogs: IAtlasVcsDialogs): IAtlasRegistration; static;
-    /// <summary>Dienste einsetzen. Module nehmen Provide.</summary>
-    class procedure Bind(const AService: IAtlasVcsService; const ADialogs: IAtlasVcsDialogs); static;
-    /// <summary>Dienste zurücknehmen; danach antwortet das Null-Objekt.</summary>
-    class procedure Unbind; static;
     /// <summary>Ist das Modul da?</summary>
     class function Available: Boolean; static;
     /// <summary>Dienst des Moduls oder Null-Objekt.</summary>
@@ -170,7 +169,7 @@ begin
   Result := TAtlasModuleHook.Own(AScope,
     procedure
     begin
-      Unbind;
+      Bind(nil, nil);
     end);
 end;
 
@@ -183,11 +182,6 @@ begin
   finally
     GLock.Leave;
   end;
-end;
-
-class procedure TAtlasIdeVcs.Unbind;
-begin
-  Bind(nil, nil);
 end;
 
 class function TAtlasIdeVcs.Available: Boolean;

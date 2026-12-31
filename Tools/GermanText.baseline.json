@@ -4,7 +4,7 @@
   "Packages/Atlas.Common/Source/Diagnostics/Atlas.Common.Diagnostics.CrashCase.pas": 1,
   "Packages/Atlas.Common/Source/JsonRpc/Atlas.Common.JsonRpc.Contract.pas": 1,
   "Packages/Atlas.Common/Source/Pascal/Atlas.Common.Pascal.ResourceStrings.pas": 7,
-  "Packages/Atlas.Common/Source/Semantics/Atlas.Common.Semantics.SystemIntrinsics.pas": 110,
+  "Packages/Atlas.Common/Source/Pascal/Atlas.Common.Pascal.SystemIntrinsics.pas": 110,
   "Packages/Atlas.IDE.Assistants/Source/Features/Access/Internals/Atlas.IDE.Assistants.Access.Internals.EditPlan.pas": 3,
   "Packages/Atlas.IDE.Base/Source/Adapters/Atlas.IDE.Base.Adapters.CheckOnSave.pas": 3,
   "Packages/Atlas.IDE.Base/Source/Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.Timing.pas": 1,

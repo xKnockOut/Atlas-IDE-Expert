@@ -114,6 +114,9 @@ type
     ['{2E8A51C7-0D6B-4F93-A4E2-9C17B3D85F20}']
     /// <summary>Stapel zu seiner Stelle merken; ohne Stelle nichts.</summary>
     procedure Remember(const AStack: TAtlasDebugStackView);
+    /// <summary>Wie Remember, aber nur, wenn mit ACurrent ein anderer Halt gilt als mit AShown, dem des Stapels: Der
+    /// laufende Halt ist nicht der vorige.</summary>
+    procedure RememberStop(const AStack: TAtlasDebugStackView; AShown, ACurrent: Integer);
     /// <summary>Gemerkter Stapel zur Stelle AKey; False ohne.</summary>
     function Previous(const AKey: string; out AStack: TAtlasDebugStackView): Boolean;
     /// <summary>Alle gemerkten Stapel vergessen.</summary>
@@ -122,11 +125,28 @@ type
     function Count: Integer;
   end;
 
+  /// <summary>Gemerkte Suche nach den Quelltexten der Rahmen, auch erfolglose (#4573).</summary>
+  IAtlasDebugSourceCache = interface
+    ['{7D41B6E8-52C9-4A3F-9E07-B1F8C6A2D354}']
+    /// <summary>Ergebnis der Suche nach AFileName; APath = '': gesucht und nicht gefunden. False, wenn noch nicht
+    /// gesucht wurde.</summary>
+    function TryGet(const AFileName: string; out APath: string): Boolean;
+    /// <summary>Merkt das Ergebnis der Suche nach AFileName; APath = '': nicht gefunden.</summary>
+    procedure Put(const AFileName, APath: string);
+    /// <summary>Beginnt die Sitzung ANumber (IAtlasDebugPhases.SessionNumber): True und alles vergessen, wenn es
+    /// eine andere ist als beim letzten Aufruf.</summary>
+    function EnterSession(ANumber: Integer): Boolean;
+    /// <summary>Vergisst alle Ergebnisse.</summary>
+    procedure Clear;
+  end;
+
   /// <summary>Logik des Aufrufstapels für das Hosting.</summary>
   IAtlasDebugCallStackLogic = interface
     ['{530E3D72-2B79-4D7E-8877-AD07EC3B204D}']
     /// <summary>Neue, leere Stapelhistorie (TAtlasDebugStackHistory).</summary>
     function NewStackHistory: IAtlasDebugStackHistory;
+    /// <summary>Neuer, leerer Speicher für gesuchte Quelltexte (TAtlasDebugSourceCache).</summary>
+    function NewSourceCache: IAtlasDebugSourceCache;
     /// <summary>Routine aus der Kopfzeile („Unit1.TForm1.Button1Click(Self=$02A3F2C0)“ →
     /// „Unit1.TForm1.Button1Click“).</summary>
     function RoutineOf(const AHeader: string): string;

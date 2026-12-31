@@ -37,7 +37,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Projects.Changes,
+  Lsp.Internals.ProjectChanges,
   Lsp.Adapters.ProjectChanges;
 
 const

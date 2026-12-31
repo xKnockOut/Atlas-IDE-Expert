@@ -12,13 +12,14 @@
 ///   Eigenschaften); nicht zuordenbare bleiben stehen und kommen in die Liste
 ///   „Verwaiste Haltepunkte“. Sonst bearbeitet der Benutzer die Datei, die IDE
 ///   nimmt ihre Haltepunkte selbst mit, und Atlas merkt sich nur den neuen
-///   Anker.
+///   Anker und meldet den Umzug (#4570).
 /// - Eine Zeile in den Meldungen nennt das Ergebnis; „Haltepunkte zurück an
 ///   alte Zeilen“ nimmt das letzte Nachziehen zurück.
 /// - Anker liegen in %LOCALAPPDATA%\Atlas\breakpoint-anchors.json, damit auch
 ///   ein git pull bei geschlossener IDE nachgezogen wird. Gespeicherte Anker
 ///   ohne Haltepunkt in dieser Sitzung bleiben, solange ihre Datei besteht.
-/// - Haltepunkt-Regeln (#864) ziehen mit jeder Verschiebung mit.
+/// - Regeln (#864) und Etiketten (#863) ziehen mit jeder Verschiebung mit
+///   (TAtlasIdeBreakpoints.NotifyMoved).
 /// Hier: Haltepunkte und Texte der IDE, Verschieben, Meldungen und Dialog.
 /// Ein Teil der Feature-Tabelle; Release hält den Zeitgeber an und speichert.
 /// Nur im Hauptthread.</remarks>
@@ -78,6 +79,9 @@ type
     class function Started: Boolean; static;
     /// <summary>debug.breakpointAnchors an und Teil gestartet?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Sieht die Haltepunkte sofort durch statt erst beim nächsten Zeitgeber, etwa bevor eine Sitzung die
+    /// Regeln an den Zeilen braucht.</summary>
+    class procedure FollowNow; static;
     /// <summary>Befehl „Haltepunkte zurück an alte Zeilen“: das letzte Nachziehen zurücknehmen.</summary>
     class procedure Undo; static;
     /// <summary>Befehl „Verwaiste Haltepunkte …“: Liste mit Übernehmen und Löschen.</summary>
@@ -96,7 +100,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
@@ -164,6 +167,7 @@ var
   mPair: TPair<string, TArray<Integer>>;
   mMoves: TAtlasAnchorMoves;
   mOrphans: TAtlasAnchorOrphans;
+  mMove: TAtlasAnchorMove;
 begin
   mFiles := BreakpointsByFile;
   try
@@ -173,6 +177,11 @@ begin
       ProcessFile(mPair.Key, mPair.Value);
     end;
     FAnchors.FinishPass(mMoves, mOrphans);
+    // Von der IDE beim Bearbeiten mitgenommen: Regeln und Etiketten hängen noch an der alten Zeile.
+    for mMove in FAnchors.Carried do
+    begin
+      TAtlasIdeBreakpoints.NotifyMoved(mMove.FileName, mMove.FromLine, mMove.ToLine);
+    end;
     Finish(mMoves, mOrphans);
   finally
     mFiles.Free;
@@ -231,8 +240,6 @@ begin
       Continue;
     end;
     Inc(Result);
-    // Regeln (#864) hängen an der Zeile: mitziehen.
-    TAtlasIdeBreakpointRules.Moved(mMove.FileName, mMove.FromLine, mMove.ToLine);
     if ARelocate then
     begin
       Relocate(mMove.FileName, mMove.FromLine, mMove.ToLine);
@@ -252,18 +259,12 @@ begin
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.MergeOrphans(const ANew: TAtlasAnchorOrphans);
-var
-  mOld: TAtlasAnchorOrphan;
 begin
-  for mOld in FOrphans do
-  begin
-    if TAtlasDebugBreakpointAnchorsSlot.Get.KeepsOrphan(mOld, ANew) and
-      (TAtlasIdeBreakpoints.Find(mOld.Item.FileName, mOld.Item.Line) <> nil) then
+  FOrphans := TAtlasDebugBreakpointAnchorsSlot.Get.MergeOrphans(FOrphans, ANew,
+    function(const AOrphan: TAtlasAnchorOrphan): Boolean
     begin
-      FOrphans := FOrphans + [mOld];
-    end;
-  end;
-  FOrphans := FOrphans + ANew;
+      Result := TAtlasIdeBreakpoints.Find(AOrphan.Item.FileName, AOrphan.Item.Line) <> nil;
+    end);
 end;
 
 class function TAtlasIdeBreakpointAnchors.OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean;
@@ -288,7 +289,6 @@ begin
   Result := TAtlasIdeBreakpoints.MoveTo(mBreakpoint, AOrphan.Suggestion) <> nil;
   if Result then
   begin
-    TAtlasIdeBreakpointRules.Moved(AOrphan.Item.FileName, AOrphan.Item.Line, AOrphan.Suggestion);
     Relocate(AOrphan.Item.FileName, AOrphan.Item.Line, AOrphan.Suggestion);
   end;
 end;
@@ -341,6 +341,11 @@ end;
 class function TAtlasIdeBreakpointAnchors.Enabled: Boolean;
 begin
   Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugBreakpointAnchors;
+end;
+
+class procedure TAtlasIdeBreakpointAnchors.FollowNow;
+begin
+  Tick(nil);
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.Undo;

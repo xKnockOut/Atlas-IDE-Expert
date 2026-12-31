@@ -15,6 +15,12 @@ type
   public
     [Test]
     procedure WindowLinesSkippedWhileWatching;
+    /// <summary>An der Längengrenze der IDE bleibt die Zahl der Zeilen gleich; neue zählen trotzdem (#4571).</summary>
+    [Test]
+    procedure NewLinesFoundAtIdeLimit;
+    /// <summary>Angehängt, geleert, leer und nachträglich geänderte letzte Zeile (#4571).</summary>
+    [Test]
+    procedure NewLinesFoundWithoutLimit;
     [Test]
     procedure MergerFollowsPrefix;
     [Test]
@@ -37,6 +43,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Debugger.Debug.Internals.EventLog,
   Atlas.IDE.Debugger.Debug.Internals.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.Internals.EventLogFlow;
 
@@ -49,7 +56,42 @@ begin
   Result.Line := ALine;
 end;
 
+/// <summary>Erste neue Zeile in ALines, wenn AKnown Zeilen gelesen waren, die letzten davon ATail.</summary>
+function FirstNew(AKnown: Integer; const ATail, ALines: TArray<string>): Integer;
+begin
+  Result := TAtlasEventLogFlow.FirstNew(AKnown, ATail, Length(ALines),
+    function(AIndex: Integer): string
+    begin
+      Result := ALines[AIndex];
+    end);
+end;
+
 { TAtlasEventLogFlowTests }
+
+procedure TAtlasEventLogFlowTests.NewLinesFoundAtIdeLimit;
+begin
+  // Grenze 4: „a“ und „b“ fielen vorn weg, „e“ und „f“ kamen dazu.
+  Assert.AreEqual(2, FirstNew(4, ['c', 'd'], ['c', 'd', 'e', 'f']));
+  // Die IDE kürzt auf einmal um mehr als neu dazukommt.
+  Assert.AreEqual(1, FirstNew(4, ['d'], ['d', 'e']));
+  // Nichts Neues.
+  Assert.AreEqual(4, FirstNew(4, ['c', 'd'], ['a', 'b', 'c', 'd']));
+  // Mehr neue Zeilen als die Grenze: alle.
+  Assert.AreEqual(0, FirstNew(4, ['c', 'd'], ['v', 'w', 'x', 'y']));
+end;
+
+procedure TAtlasEventLogFlowTests.NewLinesFoundWithoutLimit;
+begin
+  Assert.AreEqual(2, FirstNew(2, ['a', 'b'], ['a', 'b', 'c']));
+  // Gleiche Zeilen: am bisherigen Ende weiter.
+  Assert.AreEqual(2, FirstNew(2, ['a', 'a'], ['a', 'a', 'a']));
+  Assert.AreEqual(0, FirstNew(0, nil, ['a', 'b']));
+  // Geleert und neu begonnen bzw. leer.
+  Assert.AreEqual(0, FirstNew(3, ['b', 'c'], ['x']));
+  Assert.AreEqual(0, FirstNew(3, ['b', 'c'], nil));
+  // Letzte Zeile nachträglich ergänzt: nichts doppelt.
+  Assert.AreEqual(2, FirstNew(2, ['a', 'b'], ['a', 'b (2)', 'c']));
+end;
 
 procedure TAtlasEventLogFlowTests.WindowLinesSkippedWhileWatching;
 begin
