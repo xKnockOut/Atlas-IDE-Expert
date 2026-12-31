@@ -43,12 +43,15 @@ type
     class function LocalEnumValues(const AText, AMember: string): TArray<string>; static;
     /// <summary>Kommt AName in AText als ganzes Wort vor (Groß-/Kleinschreibung egal)?</summary>
     class function ContainsWord(const AText, AName: string): Boolean; static;
+    /// <summary>JSON-Argumente [uri, position] für atlas.server.enumValues (Zeile und Zeichen 0-basiert).</summary>
+    class function EnumArguments(const AUri: string; ALine, ACharacter: Integer): string; static;
   end;
 
 implementation
 
 uses
   Atlas.Text.Chars,
+  Atlas.Text.Json,
   Atlas.Text.Lines;
 
 type
@@ -84,15 +87,6 @@ begin
     ((AToken.Kind = TTokenKind.Symbol) and ((AToken.Text = ')') or (AToken.Text = ']')));
 end;
 
-function CharAt(const ALine: string; AIndex: Integer): Char;
-begin
-  Result := #0;
-  if (AIndex >= 1) and (AIndex <= Length(ALine)) then
-  begin
-    Result := ALine[AIndex];
-  end;
-end;
-
 procedure SkipChars(const ALine: string; var AIndex: Integer; const AChars: TSysCharSet);
 begin
   while (AIndex <= Length(ALine)) and CharInSet(ALine[AIndex], AChars) do
@@ -104,23 +98,26 @@ end;
 /// <summary>Vorzeichen nur, wo kein Operand davorsteht ("A - 1" bleibt eine Rechnung).</summary>
 function IsSignStart(const ALine: string; AIndex: Integer; const APrevious: TTokens): Boolean;
 begin
-  Result := (CharAt(ALine, AIndex) = '-') and CharInSet(CharAt(ALine, AIndex + 1), ['0'..'9', '$']) and
+  Result := (TTextChars.CharAt(ALine, AIndex) = '-') and
+    CharInSet(TTextChars.CharAt(ALine, AIndex + 1), ['0'..'9', '$']) and
     ((Length(APrevious) = 0) or not IsOperand(APrevious[High(APrevious)]));
 end;
 
 function IsNumberStart(const ALine: string; AIndex: Integer; const APrevious: TTokens): Boolean;
 begin
-  Result := CharInSet(CharAt(ALine, AIndex), ['0'..'9']) or ((CharAt(ALine, AIndex) = '$') and
-    CharInSet(CharAt(ALine, AIndex + 1), ['0'..'9', 'A'..'F', 'a'..'f'])) or IsSignStart(ALine, AIndex, APrevious);
+  Result := CharInSet(TTextChars.CharAt(ALine, AIndex), ['0'..'9']) or
+    ((TTextChars.CharAt(ALine, AIndex) = '$') and
+    CharInSet(TTextChars.CharAt(ALine, AIndex + 1), ['0'..'9', 'A'..'F', 'a'..'f'])) or
+    IsSignStart(ALine, AIndex, APrevious);
 end;
 
 function ScanNumber(const ALine: string; var AIndex: Integer): TTokenKind;
 begin
-  if CharAt(ALine, AIndex) = '-' then
+  if TTextChars.CharAt(ALine, AIndex) = '-' then
   begin
     Inc(AIndex);
   end;
-  if CharAt(ALine, AIndex) = '$' then
+  if TTextChars.CharAt(ALine, AIndex) = '$' then
   begin
     Inc(AIndex);
     SkipChars(ALine, AIndex, ['0'..'9', 'A'..'F', 'a'..'f']);
@@ -131,7 +128,7 @@ begin
   end;
   Result := TTokenKind.Number;
   // Gleitkommazahlen und Bereiche: nur Ganzzahlen bilden Folgen.
-  if (CharAt(ALine, AIndex) = '.') and CharInSet(CharAt(ALine, AIndex + 1), ['0'..'9']) then
+  if (TTextChars.CharAt(ALine, AIndex) = '.') and CharInSet(TTextChars.CharAt(ALine, AIndex + 1), ['0'..'9']) then
   begin
     Inc(AIndex);
     SkipChars(ALine, AIndex, ['0'..'9', 'e', 'E']);
@@ -147,7 +144,7 @@ begin
   mDone := False;
   while not mDone and (AIndex <= Length(ALine)) do
   begin
-    if (ALine[AIndex] = '''') and (CharAt(ALine, AIndex + 1) = '''') then
+    if (ALine[AIndex] = '''') and (TTextChars.CharAt(ALine, AIndex + 1) = '''') then
     begin
       Inc(AIndex, 2);
     end
@@ -165,7 +162,8 @@ end;
 
 function IsBlockCommentStart(const ALine: string; AIndex: Integer): Boolean;
 begin
-  Result := (CharAt(ALine, AIndex) = '{') or ((CharAt(ALine, AIndex) = '(') and (CharAt(ALine, AIndex + 1) = '*'));
+  Result := (TTextChars.CharAt(ALine, AIndex) = '{') or
+    ((TTextChars.CharAt(ALine, AIndex) = '(') and (TTextChars.CharAt(ALine, AIndex + 1) = '*'));
 end;
 
 procedure ScanBlockComment(const ALine: string; var AIndex: Integer);
@@ -224,7 +222,7 @@ begin
     ScanString(ALine, AIndex);
     Result := TTokenKind.Str;
   end
-  else if (ALine[AIndex] = '/') and (CharAt(ALine, AIndex + 1) = '/') then
+  else if (ALine[AIndex] = '/') and (TTextChars.CharAt(ALine, AIndex + 1) = '/') then
   begin
     AIndex := Length(ALine) + 1;
     Result := TTokenKind.Comment;
@@ -783,7 +781,7 @@ function EnumListAt(const AText: string; AAt: Integer; out AOpen: Integer): Bool
 begin
   AOpen := AAt + 1;
   SkipChars(AText, AOpen, [' ', #9, #13, #10]);
-  Result := (CharAt(AText, AOpen) = '(') and (CharAt(AText, AOpen + 1) <> '*');
+  Result := (TTextChars.CharAt(AText, AOpen) = '(') and (TTextChars.CharAt(AText, AOpen + 1) <> '*');
 end;
 
 /// <summary>Name eines Werts ohne Zuweisung ("stA = 1" → "stA").</summary>
@@ -849,6 +847,11 @@ begin
     end;
     mAt := Pos('=', AText, mAt + 1);
   end;
+end;
+
+class function TAtlasPatternContinuation.EnumArguments(const AUri: string; ALine, ACharacter: Integer): string;
+begin
+  Result := Format('[%s,{"line":%d,"character":%d}]', [TJsonText.Quote(AUri), ALine, ACharacter]);
 end;
 
 end.

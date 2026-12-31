@@ -38,7 +38,6 @@ type
     Overrides: TArray<TAtlasSafeDeleteUsage>;
     /// <summary>Was dadurch unbenutzt wird ("FCache", "uses Helpers").</summary>
     Cascade: TArray<string>;
-    Warnings: TArray<string>;
     PreviewWhenUnused: Boolean;
     /// <summary>ask, always oder never.</summary>
     CascadeMode: string;
@@ -124,7 +123,6 @@ begin
   Result.Usages := UsagesOf(mAnswer, 'usages');
   Result.Overrides := UsagesOf(mAnswer, 'overrides');
   Result.Cascade := TJsonRead.Strings(mAnswer, 'cascade');
-  Result.Warnings := TJsonRead.Strings(mAnswer, 'warnings');
   Result.PreviewWhenUnused := (mAnswer.GetValue('previewWhenUnused') is TJSONBool) and
     TJSONBool(mAnswer.GetValue('previewWhenUnused')).AsBoolean;
   if TJsonRead.Text(mAnswer, 'cascadeMode') <> '' then

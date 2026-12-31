@@ -1,8 +1,6 @@
 ﻿/// <summary>Setzt das Feature Ausblenden zusammen: Teamdatei ins Hosting, Befehle an Menü, Tasten und
 /// Elemente.</summary>
-/// <remarks>
-/// Setzt das Feature Ausblenden zusammen: Die Teamdatei (Providers) geht ins Hosting, die Befehle des Hostings
-/// gehen als TAtlasHideActions an Menü, Tasten und IAtlasElementHiding.</remarks>
+/// <remarks>Die Shell reicht die Befehle (TAtlasHideActions) an Menü, Tasten und IAtlasElementHiding.</remarks>
 unit Atlas.IDE.Editor.Hide.Composition;
 
 interface

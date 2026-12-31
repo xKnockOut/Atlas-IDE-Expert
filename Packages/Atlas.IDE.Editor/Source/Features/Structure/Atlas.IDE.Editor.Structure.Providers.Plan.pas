@@ -1,8 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen des mitlaufenden Kopfs als IAtlasStickyPlan bereit.</summary>
 /// <remarks>
-/// IAtlasStickyPlan über Atlas.IDE.Editor.Structure.Internals.StickyBlocks (Köpfe, Hervorhebung, Blocklinien) und
-/// Atlas.IDE.Editor.Structure.Internals.StickyPlan (Arten, Mauspunkt, Bildlauf, Klick); die Composition des Features
-/// reicht die Instanz dem Hosting.</remarks>
+/// Köpfe, Hervorhebung und Blocklinien kommen aus Atlas.IDE.Editor.Structure.Internals.StickyBlocks; Arten, Mauspunkt,
+/// Bildlauf und Klick aus Atlas.IDE.Editor.Structure.Internals.StickyPlan.</remarks>
 unit Atlas.IDE.Editor.Structure.Providers.Plan;
 
 interface
@@ -49,8 +48,6 @@ type
     function Click(ALeft, AShift, ACtrl, AAlt: Boolean): TAtlasStickyClick;
     /// <inheritdoc/>
     function CtrlClickFresh(const ACtrlFile, AFileName: string; ACtrlTick, ANow: UInt64): Boolean;
-    /// <inheritdoc/>
-    function GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer;
   end;
 
 implementation
@@ -148,11 +145,6 @@ function TAtlasStickyPlanProvider.CtrlClickFresh(const ACtrlFile, AFileName: str
   ANow: UInt64): Boolean;
 begin
   Result := TAtlasStickyPlan.CtrlClickFresh(ACtrlFile, AFileName, ACtrlTick, ANow);
-end;
-
-function TAtlasStickyPlanProvider.GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer;
-begin
-  Result := TAtlasStickyPlan.GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight);
 end;
 
 end.

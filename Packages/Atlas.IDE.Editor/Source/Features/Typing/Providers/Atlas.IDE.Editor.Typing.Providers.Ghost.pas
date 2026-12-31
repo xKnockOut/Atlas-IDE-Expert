@@ -1,8 +1,6 @@
-﻿/// <summary>Stellt Tasten, Schattentext und Prüfungen des Schattentexts als IAtlasGhostRules bereit.</summary>
-/// <remarks>
-/// Stellt Tasten, Schattentext und Prüfungen aus Atlas.IDE.Editor.Typing.Internals.GhostKeys, .LearnedSuggestions und
-/// .SmartIndent als IAtlasGhostRules für den Editorteil bereit (#1890); die Composition reicht sie beim Anmelden an
-/// Atlas.IDE.Editor.Typing.Hosting.Ghost.</remarks>
+﻿/// <summary>Stellt Tasten, Schattentext und Prüfungen des Schattentexts (#1890) als IAtlasGhostRules bereit.</summary>
+/// <remarks>Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.GhostKeys, .GhostText, .LearnedSuggestions und
+/// .SmartIndent.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.Ghost;
 
 interface
@@ -35,55 +33,9 @@ implementation
 uses
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Editor.Typing.Internals.GhostKeys,
+  Atlas.IDE.Editor.Typing.Internals.GhostText,
   Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Internals.SmartIndent;
-
-type
-  /// <summary>Schattentext als Vertrag; hält den Stand des Records.</summary>
-  TGhostTextHandle = class(TInterfacedObject, IAtlasGhostText)
-  private
-    FText: TAtlasGhostText;
-  public
-    constructor Create(const ABlock: string; AWritten: Integer);
-    function Rest: string;
-    function Display: string;
-    function NextWord: string;
-    procedure Advance(const AText: string);
-    function Finished: Boolean;
-  end;
-
-{ TGhostTextHandle }
-
-constructor TGhostTextHandle.Create(const ABlock: string; AWritten: Integer);
-begin
-  inherited Create;
-  FText := TAtlasGhostText.Create(ABlock, AWritten);
-end;
-
-function TGhostTextHandle.Rest: string;
-begin
-  Result := FText.Rest;
-end;
-
-function TGhostTextHandle.Display: string;
-begin
-  Result := FText.Display;
-end;
-
-function TGhostTextHandle.NextWord: string;
-begin
-  Result := FText.NextWord;
-end;
-
-procedure TGhostTextHandle.Advance(const AText: string);
-begin
-  FText.Advance(AText);
-end;
-
-function TGhostTextHandle.Finished: Boolean;
-begin
-  Result := FText.Finished;
-end;
 
 { TAtlasGhostRules }
 
@@ -99,12 +51,12 @@ end;
 
 function TAtlasGhostRules.NewText(const ABlock: string; AWritten: Integer): IAtlasGhostText;
 begin
-  Result := TGhostTextHandle.Create(ABlock, AWritten);
+  Result := TAtlasGhostText.Create(ABlock, AWritten);
 end;
 
 function TAtlasGhostRules.Written(const ABlock, ACurrent: string): Integer;
 begin
-  Result := TAtlasLearnedSuggestions.Written(ABlock, ACurrent);
+  Result := TAtlasGhostText.Written(ABlock, ACurrent);
 end;
 
 function TAtlasGhostRules.EvidenceText(const AFileName: string; ALine: Integer): string;

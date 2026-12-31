@@ -2,7 +2,7 @@
 /// <remarks>
 /// Atlas-Gliederung in der Strukturansicht der IDE (#2655), Anbindung über StructureViewAPI:
 /// - Ein Takt prüft die Strukturansicht. Zeigt sie den Kontext der IDE für eine Pascal-Unit (SourceCode), entscheidet
-///   TAtlasStructurePlan.Provide nach outline.structureView: replace setzt immer den eigenen Kontext, fallback erst,
+///   IAtlasStructurePlan.Provide nach outline.structureView: replace setzt immer den eigenen Kontext, fallback erst,
 ///   wenn der Kontext der IDE eine Weile leer bleibt (DelphiLSP aus oder Fehler). Formulare im Designer (Designer-
 ///   Kontext) bleiben unberührt.
 /// - Der eigene Kontext entsteht aus dem gemeinsamen Gliederungsstand (TAtlasIdeOutlineCache) und den Befunden
@@ -17,15 +17,16 @@ unit Atlas.IDE.Editor.Outline.Hosting.StructureView;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Problems;
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Editor.Outline.Contract.Structure;
 
 type
   TAtlasIdeStructureView = class
   private class var
     FState: TObject;
   public
-    /// <summary>Takt starten; AProblems (darf nil sein) liefert die Befundzahlen.</summary>
-    class procedure Install(const AProblems: IAtlasProblemStore); static;
+    /// <summary>Takt starten; AProblems (darf nil sein) liefert die Befundzahlen, APlan den Baum.</summary>
+    class procedure Install(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan); static;
     /// <summary>Kontext der IDE zurückgeben und Takt beenden.</summary>
     class procedure Uninstall; static;
   end;
@@ -47,7 +48,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Outline.Hosting.Settings,
-  Atlas.IDE.Editor.Outline.Hosting.StructurePlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 const
@@ -84,7 +84,8 @@ type
     FParent: TStructureNode;
     FChildren: TArray<IOTAStructureNode>;
   public
-    constructor Create(const AItem: TAtlasStructureItem; const AFileName: string);
+    /// <summary>Knoten zu AItem; ABadge ist das Zeichen der Befunde, leer ohne.</summary>
+    constructor Create(const AItem: TAtlasStructureItem; const AFileName, ABadge: string);
     destructor Destroy; override;
     procedure Add(ANode: TStructureNode);
     // IOTAStructureNode
@@ -120,7 +121,9 @@ type
     FFollowing: Boolean;
     procedure Jump(const ANode: IOTAStructureNode);
   public
-    constructor Create(const ATree: TAtlasStructureTree; const AFileName, AIdent: string);
+    /// <summary>Kontext aus ATree für AFileName; APlan liefert die Zeichen der Befunde.</summary>
+    constructor Create(const APlan: IAtlasStructurePlan; const ATree: TAtlasStructureTree;
+      const AFileName, AIdent: string);
     procedure Select(const AView: IOTAStructureView; AItem: Integer);
     // IOTAStructureContext
     function Get_ContextIdent: WideString; safecall;
@@ -142,6 +145,7 @@ type
   private
     FTimer: TTimer;
     FProblems: IAtlasProblemStore;
+    FPlan: IAtlasStructurePlan;
     /// <summary>Eigener Kontext, solange er in der Strukturansicht steht; FOwn ist dasselbe Objekt.</summary>
     FContext: IOTAStructureContext;
     FOwn: TStructureContext;
@@ -165,11 +169,14 @@ type
     procedure Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
       const ACurrent: IOTAStructureContext);
   public
-    constructor Create(const AProblems: IAtlasProblemStore);
+    /// <summary>Startet den Takt; AProblems darf nil sein.</summary>
+    constructor Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
     destructor Destroy; override;
     /// <summary>Kontext der IDE zurück, eigenen vergessen.</summary>
     procedure Restore;
     procedure Invalidate;
+    /// <summary>outline.structureView; off, solange die Gliederung aus oder abgeschaltet ist.</summary>
+    function CurrentMode: TAtlasStructureMode;
   end;
 
 function StructureView: IOTAStructureView;
@@ -210,9 +217,7 @@ end;
 
 { TStructureNode }
 
-constructor TStructureNode.Create(const AItem: TAtlasStructureItem; const AFileName: string);
-var
-  mBadge: string;
+constructor TStructureNode.Create(const AItem: TAtlasStructureItem; const AFileName, ABadge: string);
 begin
   inherited Create;
   FCaption := AItem.Caption;
@@ -221,10 +226,9 @@ begin
   FLine := AItem.Line;
   FCharacter := AItem.Character;
   FExpanded := AItem.Expanded;
-  mBadge := TAtlasStructurePlan.Badge(AItem);
-  if mBadge <> '' then
+  if ABadge <> '' then
   begin
-    FCaption := FCaption + '  ' + mBadge;
+    FCaption := FCaption + '  ' + ABadge;
     FHint := TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineStructureFindings, [AItem.Findings]);
   end;
 end;
@@ -354,7 +358,8 @@ end;
 
 { TStructureContext }
 
-constructor TStructureContext.Create(const ATree: TAtlasStructureTree; const AFileName, AIdent: string);
+constructor TStructureContext.Create(const APlan: IAtlasStructurePlan; const ATree: TAtlasStructureTree;
+  const AFileName, AIdent: string);
 var
   mIndex, mRoot: Integer;
   mChild: Integer;
@@ -364,7 +369,7 @@ begin
   SetLength(FNodes, Length(ATree.Items));
   for mIndex := 0 to High(ATree.Items) do
   begin
-    FNodes[mIndex] := TStructureNode.Create(ATree.Items[mIndex], AFileName);
+    FNodes[mIndex] := TStructureNode.Create(ATree.Items[mIndex], AFileName, APlan.Badge(ATree.Items[mIndex]));
   end;
   // Kinder an ihre Eltern hängen, bevor eine Wurzel die Zählung übernimmt.
   for mIndex := 0 to High(ATree.Items) do
@@ -479,10 +484,11 @@ end;
 
 { TStructureState }
 
-constructor TStructureState.Create(const AProblems: IAtlasProblemStore);
+constructor TStructureState.Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
 begin
   inherited Create;
   FProblems := AProblems;
+  FPlan := APlan;
   FItem := -1;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -495,14 +501,14 @@ begin
   FTimer.Free;
   Restore;
   FProblems := nil;
+  FPlan := nil;
   FTree := Default(TAtlasStructureTree);
   inherited Destroy;
 end;
 
-/// <summary>outline.structureView; off, solange die Gliederung aus oder abgeschaltet ist.</summary>
-function CurrentMode: TAtlasStructureMode;
+function TStructureState.CurrentMode: TAtlasStructureMode;
 begin
-  Result := TAtlasStructurePlan.ModeOf(TAtlasEditorSettings.Current.OutlineStructureView);
+  Result := FPlan.ModeOf(TAtlasEditorSettings.Current.OutlineStructureView);
   if not TAtlasEditorSettings.Current.Outline or TAtlasGuard.Disabled(TAtlasFeature.Outline) then
   begin
     Result := TAtlasStructureMode.Off;
@@ -592,8 +598,8 @@ begin
   begin
     mInput.Problems := FProblems.ForFile(ASnapshot.FileName);
   end;
-  FTree := TAtlasStructurePlan.Build(mInput);
-  FOwn := TStructureContext.Create(FTree, ASnapshot.FileName, mKey);
+  FTree := FPlan.Build(mInput);
+  FOwn := TStructureContext.Create(FPlan, FTree, ASnapshot.FileName, mKey);
   FContext := FOwn;
   FKey := mKey;
   FItem := -1;
@@ -612,7 +618,7 @@ begin
   end;
   mCharacter := TLspSession.ColumnToIndex(TAtlasEditorBuffer.LineText(AEditView, mCursor.Line), mCursor.Col,
     TAtlasEditorBuffer.TabWidth(AEditView.Buffer));
-  mItem := TAtlasStructurePlan.ItemAt(FTree, mCursor.Line - 1, mCharacter);
+  mItem := FPlan.ItemAt(FTree, mCursor.Line - 1, mCharacter);
   if mItem <> FItem then
   begin
     FItem := mItem;
@@ -675,7 +681,7 @@ begin
   begin
     Restore;
   end
-  else if mOurs or TAtlasStructurePlan.Provide(mMode, mPascal, mRoots, EmptyMs(mCurrent, mFileName)) then
+  else if mOurs or FPlan.Provide(mMode, mPascal, mRoots, EmptyMs(mCurrent, mFileName)) then
   begin
     Take(mView, mEditView, mCurrent);
   end;
@@ -683,10 +689,11 @@ end;
 
 { TAtlasIdeStructureView }
 
-class procedure TAtlasIdeStructureView.Install(const AProblems: IAtlasProblemStore);
+class procedure TAtlasIdeStructureView.Install(const AProblems: IAtlasProblemStore;
+  const APlan: IAtlasStructurePlan);
 begin
   FreeAndNil(FState);
-  FState := TStructureState.Create(AProblems);
+  FState := TStructureState.Create(AProblems, APlan);
 end;
 
 class procedure TAtlasIdeStructureView.Uninstall;

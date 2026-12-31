@@ -32,7 +32,7 @@ type
     /// <summary>AOnHideIde: IDE-Minimap ausblenden; AOnTurnOff: Atlas-Minimap ausschalten.</summary>
     constructor Create(const AOnHideIde, AOnTurnOff: TProc);
     destructor Destroy; override;
-    /// <summary>Sichtbare Minimap der IDE im Formular von AParent (bis MaxSearchDepth tief) oder nil.</summary>
+    /// <summary>Sichtbare Minimap der IDE im Formular von AParent (bis cMaxSearchDepth tief) oder nil.</summary>
     class function IdeMinimap(AParent: TWinControl): TControl; static;
     /// <summary>Nach jedem Takt mit der Atlas-Minimap AMinimap: ausblenden, wenn gewünscht, sonst einmal den
     /// Hinweis zeigen.</summary>

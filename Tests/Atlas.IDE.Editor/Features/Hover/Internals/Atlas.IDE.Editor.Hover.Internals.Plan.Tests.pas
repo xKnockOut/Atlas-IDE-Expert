@@ -80,8 +80,7 @@ uses
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Editor.Hover.Contract.Rules,
-  Atlas.IDE.Editor.Hover.Internals.Plan,
-  Atlas.Plugin.Problems.Explanation;
+  Atlas.IDE.Editor.Hover.Internals.Plan;
 
 function ShownState(APinned: Boolean): TAtlasHoverKeyState;
 begin
@@ -218,13 +217,9 @@ begin
 end;
 
 procedure THoverPlanTests.ExampleWithoutEntryNamesRule;
-var
-  mExplanation: TAtlasRuleExplanation;
 begin
-  mExplanation := Default(TAtlasRuleExplanation);
-  Assert.AreEqual('empty-except', TAtlasHoverPlan.ExampleOf('empty-except', mExplanation).Id);
-  mExplanation.Id := 'with-statement';
-  Assert.AreEqual('with-statement', TAtlasHoverPlan.ExampleOf('empty-except', mExplanation).Id);
+  Assert.AreEqual('empty-except', TAtlasHoverPlan.ExampleId('empty-except', ''));
+  Assert.AreEqual('with-statement', TAtlasHoverPlan.ExampleId('empty-except', 'with-statement'));
 end;
 
 procedure THoverPlanTests.CopyPrefersSelectionThenMembers;

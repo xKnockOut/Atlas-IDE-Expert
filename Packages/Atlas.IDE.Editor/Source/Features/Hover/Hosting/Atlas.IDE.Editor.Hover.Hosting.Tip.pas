@@ -289,10 +289,8 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
-  System.StrUtils,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Documentation.Typeset,
-  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Hover.Hosting.Texts,
   Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Popup.Accessibility,
@@ -308,8 +306,6 @@ const
   /// <summary>Kleine Schriften: Anteil an der UI- bzw. Editorschrift.</summary>
   cSmallUiShare = 0.88;
   cSmallMonoShare = 0.8;
-  /// <summary>So viele Zeichen der Doku liest die Sprachausgabe mit vor.</summary>
-  cSpokenDocChars = 300;
   /// <summary>Logische Bildpunkte bei 96 dpi. Breite: Einzug von Debug-Wert und Problemen, Ränder zusammen,
   /// kleinste Breite; Rand links und rechts der Doku; Trefferzone neben der Doku links und rechts.</summary>
   cItemIndent = 9;
@@ -325,131 +321,6 @@ const
   cScreenMargin = 8;
   cBottomMargin = 4;
   cMinUpdateHeight = 80;
-
-function HoverKindCaption(const AKind: string): string;
-const
-  cKinds: array[0..15] of string = ('class', 'classref', 'object', 'record', 'interface', 'helper', 'enum', 'type',
-    'method', 'constructor', 'routine', 'property', 'field', 'variable', 'constant', 'enumMember');
-  cIds: array[0..15] of TAtlasTextId = (TAtlasTextId.KindClass, TAtlasTextId.KindClassRef, TAtlasTextId.KindObject,
-    TAtlasTextId.KindRecord, TAtlasTextId.KindInterface, TAtlasTextId.KindHelper, TAtlasTextId.KindEnum,
-    TAtlasTextId.KindType, TAtlasTextId.KindMethod, TAtlasTextId.KindConstructor, TAtlasTextId.KindRoutine,
-    TAtlasTextId.KindProperty, TAtlasTextId.KindField, TAtlasTextId.KindVariable, TAtlasTextId.KindConstant,
-    TAtlasTextId.KindEnumMember);
-var
-  mIndex: Integer;
-begin
-  mIndex := IndexStr(AKind, cKinds);
-  if mIndex < 0 then
-  begin
-    Result := '';
-  end
-  else
-  begin
-    Result := TAtlasStrings.Text(cIds[mIndex]);
-  end;
-end;
-
-/// <summary>Kopfzeile, Navigation und Aktionsleiste.</summary>
-procedure SetActionTexts(var ATexts: TAtlasHoverTexts);
-begin
-  ATexts.Pinned := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverPinned);
-  ATexts.Inheritance := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverInheritance);
-  ATexts.TargetType := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverTargetType);
-  ATexts.Navigate := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverGoTo);
-  ATexts.Usages := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverUsages);
-  ATexts.UsagesCount := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverUsagesCount);
-  ATexts.Copy := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverCopy);
-  ATexts.CopySelection := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverCopySelection);
-  ATexts.Help := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverHelp);
-  ATexts.KeyUsages := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverKeyUsages);
-  ATexts.KeyCopy := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverKeyCopy);
-  ATexts.DebugPending := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugPending);
-  ATexts.DebugExplaining := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugExplaining);
-  ATexts.DebugChecked := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugChecked);
-  ATexts.ReassignedOne := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedOne);
-  ATexts.ReassignedCount := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedCount);
-  ATexts.Facts := TAtlasHoverFactTexts.Current;
-end;
-
-/// <summary>Probleme, uses-Hinweise und Befund-Hover (#621, #909, #1024).</summary>
-procedure SetProblemTexts(var ATexts: TAtlasHoverTexts);
-begin
-  ATexts.SourceAtlas := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceAtlas);
-  ATexts.Confirmed := TAtlasStrings.Text(TAtlasTextId.ProblemsCompilerConfirmed);
-  ATexts.ConfirmedCode := TAtlasStrings.Text(TAtlasTextId.ProblemsCompilerConfirmedCode);
-  ATexts.SourceCompiler := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceCompiler);
-  ATexts.SourceInactive := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceInactive);
-  ATexts.SourceUses := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceUses);
-  ATexts.UsesRemove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemove);
-  ATexts.UsesRemoveAll := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemoveAll);
-  ATexts.UsesMove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesMove);
-  ATexts.ShowGraph := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowGraph);
-  ATexts.ShowPath := TAtlasHoverStrings.ShowPathText;
-  ATexts.KindError := TAtlasStrings.Text(TAtlasTextId.ProblemsKindError);
-  ATexts.KindWarning := TAtlasStrings.Text(TAtlasTextId.ProblemsKindWarning);
-  ATexts.KindInfo := TAtlasStrings.Text(TAtlasTextId.ProblemsKindInfo);
-  ATexts.Suppress := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress);
-  ATexts.Configure := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure);
-  ATexts.ReportFalseAlarm := '';
-  if TAtlasHoverFalseAlarm.Offered then
-  begin
-    ATexts.ReportFalseAlarm := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm);
-  end;
-  ATexts.Explain := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsExplain);
-  ATexts.DocWiki := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsDocWiki);
-  ATexts.Compare := TAtlasStrings.Text(TAtlasTextId.TestsCompareValues);
-  ATexts.Cause := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsCause);
-  ATexts.Stale := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsStale);
-  ATexts.ShowExample := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowExample);
-  ATexts.HideExample := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverHideExample);
-  ATexts.ExampleBad := TAtlasStrings.Text(TAtlasTextId.ProblemsExplainBad);
-  ATexts.ExampleGood := TAtlasStrings.Text(TAtlasTextId.ProblemsExplainGood);
-end;
-
-/// <summary>published-Mitglieder (#110).</summary>
-procedure SetPublishedTexts(var ATexts: TAtlasHoverTexts);
-begin
-  ATexts.PublishedSummary := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedSummary);
-  ATexts.PublishedInherited := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedInherited);
-  ATexts.PublishedOnlyDefaults := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedOnlyDefaults);
-  ATexts.PublishedProperties := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedProperties);
-  ATexts.PublishedEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedEvents);
-  ATexts.PublishedName := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedName);
-  ATexts.PublishedType := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedType);
-  ATexts.PublishedDefault := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefault);
-  ATexts.PublishedDeclared := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDeclared);
-  ATexts.PublishedImplicit := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedImplicit);
-  ATexts.PublishedMoreProperties := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedMoreProperties);
-  ATexts.PublishedMoreEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedMoreEvents);
-  ATexts.PublishedEventsNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedEventsNote);
-  ATexts.PublishedArrayProperty := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedArrayProperty);
-  ATexts.PublishedDefaultProperty := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefaultProperty);
-  ATexts.PublishedDefaultPropertyNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefaultPropertyNote);
-  ATexts.PublishedCopyList := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedCopyList);
-  ATexts.PublishedVclNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedVclNote);
-end;
-
-/// <summary>Texte des Satzes in der Sprache der Oberfläche.</summary>
-function HoverTexts(const AView: TAtlasHoverView): TAtlasHoverTexts;
-var
-  mIndex: Integer;
-begin
-  Result := Default(TAtlasHoverTexts);
-  Result.KindCaption := HoverKindCaption(AView.Data.Kind);
-  SetActionTexts(Result);
-  SetProblemTexts(Result);
-  SetPublishedTexts(Result);
-  Result.Confidences := nil;
-  SetLength(Result.Confidences, Length(AView.Problems));
-  // Hohe Konfidenz ist der Normalfall und bekommt keine eigene Zeile (#909).
-  for mIndex := 0 to High(AView.Problems) do
-  begin
-    if not SameText(AView.Problems[mIndex].Confidence, 'high') then
-    begin
-      Result.Confidences[mIndex] := TAtlasStrings.Confidence(AView.Problems[mIndex].Confidence);
-    end;
-  end;
-end;
 
 procedure ApplyHoverFace(ACanvas: TCanvas; AFont, AUIFont: TFont; const AFace: TAtlasHoverFace;
   ABadgeHeight: Integer);
@@ -485,13 +356,6 @@ begin
   begin
     ACanvas.Font.Style := ACanvas.Font.Style + [fsUnderline];
   end;
-end;
-
-/// <summary>Braucht der Inhalt die volle Breite (Doku, Kette, Fundort, Pfad, published-Mitglieder)?</summary>
-function NeedsFullWidth(const AView: TAtlasHoverView): Boolean;
-begin
-  Result := (AView.Data.Documentation <> '') or not AView.Data.Doc.IsEmpty or (Length(AView.Data.Ancestors) > 0);
-  Result := Result or AView.Data.Location.HasLocation or AView.Pinned or (Length(AView.Data.Members) > 0);
 end;
 
 { TAtlasHoverMeasures }
@@ -679,7 +543,7 @@ begin
   mInput.Width := AWidth;
   mInput.PPI := PPI;
   mInput.Colors := Colors;
-  mInput.Texts := HoverTexts(FView);
+  mInput.Texts := FView.Texts;
   mInput.HasDoc := not FDoc.IsEmpty;
   mInput.DocHeight := FDoc.Height;
   mInput.HasSelection := FDoc.HasSelection;
@@ -751,7 +615,7 @@ begin
   begin
     mWidest := Max(mWidest, Canvas.TextWidth(mProblem.Caption) + Scale(cItemIndent));
   end;
-  if NeedsFullWidth(FView) then
+  if FView.NeedsFullWidth then
   begin
     mWidest := Scale(cMaxWidth);
   end;
@@ -1180,7 +1044,6 @@ end;
 procedure TAtlasHoverTipView.ShowContent(const AView: TAtlasHoverView; const AWord: TRect);
 var
   mWidth, mHeight: Integer;
-  mSpoken: string;
   mArea, mBounds: TRect;
 begin
   FView := AView;
@@ -1205,15 +1068,9 @@ begin
     mBounds.SetLocation(Max(mArea.Left, mArea.Right - mWidth), mBounds.Top);
   end;
   ShowAt(mBounds);
-  // Sprachausgabe (#447): Deklaration und Anfang der Doku.
+  // Sprachausgabe (#447).
   SetAccessible(cUiaToolTipControlType, TAtlasHoverStrings.Text(TAtlasHoverTextId.AccessHover));
-  mSpoken := Trim(AView.Data.Declaration + '. ' + Copy(AView.Data.Documentation, 1, cSpokenDocChars));
-  // Wert im Debugger (#891) zuerst.
-  if AView.DebugValue.PlainText <> '' then
-  begin
-    mSpoken := AView.DebugValue.PlainText + '. ' + mSpoken;
-  end;
-  Announce(mSpoken);
+  Announce(AView.SpokenText);
 end;
 
 procedure TAtlasHoverTip.SetExample(AProblem: Integer; const AExample: TAtlasRuleExplanation;

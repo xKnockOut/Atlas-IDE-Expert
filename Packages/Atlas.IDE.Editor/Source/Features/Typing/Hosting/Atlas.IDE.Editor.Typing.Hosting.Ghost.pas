@@ -1,8 +1,8 @@
-﻿/// <summary>Schattentext-Vorschläge nach Enter im Editor: Anzeige, Tasten und Puffer für alle Anbieter.</summary>
+﻿/// <summary>Schattentext-Vorschläge nach Enter im Editor (#1890): Anzeige, Tasten und Puffer für alle
+/// Anbieter.</summary>
 /// <remarks>
-/// Schattentext-Vorschläge nach Enter (#1890) im Editor: Anzeige, Tasten und
-/// Puffer für alle Anbieter aus Atlas.IDE.Base.Foundation.GhostSuggestions (zuerst
-/// die gelernten Vorschläge, Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions).
+/// Anbieter kommen aus Atlas.IDE.Base.Foundation.GhostSuggestions; schlagen mehrere etwas vor, gewinnt der zuerst
+/// angemeldete (Reihenfolge: Atlas.IDE.Editor.Typing.Composition.Ghost).
 /// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch nach „Muster fortsetzen“ (#671):
 ///   Zeigt das Muster einen Vorschlag, fragt Atlas hier nicht. Der Handler
 ///   übernimmt die Zeile nie.
@@ -12,7 +12,8 @@
 ///   Hat sich bis zur Antwort etwas geändert, verfällt sie.
 /// - Anzeige wie beim Muster über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview):
 ///   eine Zeile, der Block in einer Zeile (IAtlasGhostText). Im Statusfeld
-///   „gelernt aus N Stellen“ mit Belegen im Hinweis; ein Klick springt hin.
+///   steht der Text des Anbieters („gelernt aus N Stellen“) mit den Belegen
+///   im Hinweis, soweit er welche nennt; ein Klick springt hin.
 /// - Tab schreibt den Rest als einen Rückgängig-Schritt, Strg+→ das nächste
 ///   Wort, Esc verwirft (der Anbieter zählt es). Ist alles geschrieben, steht
 ///   die Schreibmarke im Rumpf. Jede andere Änderung und jeder Wechsel der
@@ -37,7 +38,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Editor.Typing.Contract.Ghost,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Base.Foundation.EditorPreview;

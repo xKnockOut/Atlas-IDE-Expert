@@ -1,4 +1,5 @@
-﻿/// <summary>Rechnung der Minimap: Einstellungen, Zeile ↔ Pixel, Faltung, Marken und Überschriften.</summary>
+﻿/// <summary>Ansichtsmodell der Minimap: Einstellungen, Zeile ↔ Pixel, Faltung und Lage von Marken und
+/// Überschriften.</summary>
 /// <remarks>
 /// Minimap neben der Scrollleiste (#873, experimentell), ohne VCL und OTA:
 /// - Options liest die Einstellungen editor.minimap.* (Darstellung, Breite,
@@ -6,25 +7,23 @@
 ///   Klick) und klemmt sie; unbekannte Namen fallen auf die Vorgabe.
 /// - TAtlasMinimapMap rechnet zwischen Editorzeile, Minimap-Zeile und Pixel:
 ///   Ein gefalteter Bereich nimmt nur eine Zeile ein (die Kopfzeile), damit
-///   Mausposition und Editorzeile übereinstimmen. Passt die Datei mit festen
-///   Pixeln je Zeile (2 × Maßstab) nicht in die Höhe, wird sie gestaucht:
-///   Jede Zeile bekommt ihren Anteil an der Höhe.
+///   Mausposition und Editorzeile übereinstimmen. Jede Zeile ist gleich hoch
+///   (2 × Maßstab); passt die Datei nicht in die Höhe, scrollt die Minimap mit
+///   der Lage im Editor mit (Follow).
 /// - Schieber: Lage und Höhe des sichtbaren Bereichs, Ziel beim Ziehen und
 ///   beim Klick (Klick zentriert die Zeile unter der Maus).
-/// - Headers wählt Klassen-, Record- und Interface-Namen sowie Routinen
-///   außerhalb von Typen (Rümpfe im implementation-Teil) aus der Gliederung
-///   (#395) als Überschriften; überlappende Beschriftungen fallen weg.
-/// - MethodAt findet die innerste Routine am Cursor (Hinterlegung).
+/// - Headers legt die Überschriften an ihre Zeilen; überlappende
+///   Beschriftungen fallen weg.
 /// - MarkerBars ordnet die Marken der Übersichtsleiste (#519) der Minimap zu:
 ///   Änderungen als Streifen am linken Rand, Befunde und Suchtreffer als
 ///   Zeilenband; gefaltete Zeilen landen auf ihrer Kopfzeile.
-/// - Runs zerlegt die Zeilen nach der Syntaxfärbung in Balken je Wort, mit
-///   ausgeklappten Tabulatoren und bis zur höchsten Spalte; GlyphHeight gibt
-///   die Höhe eines winzigen Zeichens in der Darstellung „characters“.
+/// - Expand und GlyphHeight gehören zur Darstellung „characters“: Zeile mit
+///   ausgeklappten Tabulatoren und Höhe eines winzigen Zeichens.
 /// - Folds erkennt gefaltete Bereiche aus den gezeichneten Zeilen: Folgen
 ///   zwei Bildschirmzeilen mit einem Sprung in der Editorzeile aufeinander,
 ///   ist dazwischen gefaltet.
-/// Zeilen sind 0-basiert.</remarks>
+/// Strecken je Wort, Überschriften und die Routine am Cursor rechnet
+/// IAtlasMinimapPlan. Zeilen sind 0-basiert.</remarks>
 unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 interface
@@ -32,9 +31,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Style.Syntax,
-  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.Settings;
 
 type
@@ -102,16 +100,11 @@ type
     /// <summary>AFolds werden geordnet und geklemmt (siehe TAtlasMinimap.NormalizeFolds).</summary>
     class function Create(ALineCount: Integer; const AFolds: TAtlasMinimapFolds;
       ARowHeight, AHeight: Integer): TAtlasMinimapMap; static;
-    /// <summary>Gestaucht wird nicht mehr: Passt der Inhalt nicht, scrollt die Minimap mit (wie VS Code). Immer False;
-    /// bleibt für die Stellen, die bei gestauchten Zeilen anders zeichneten.</summary>
-    class function Compressed: Boolean; static;
     /// <summary>Höhe des ganzen Inhalts in Pixeln (alle Zeilen in voller Höhe).</summary>
     function TotalHeight: Int64;
     /// <summary>Offset aus der Lage im Editor: oben der Anfang, unten das Ende, dazwischen anteilig. True, wenn
     /// sich der Offset geändert hat.</summary>
     function Follow(ATopLine, ABottomLine: Integer): Boolean;
-    /// <summary>Höhe des gezeichneten Inhalts (höchstens Height).</summary>
-    function ContentHeight: Integer;
     /// <summary>Minimap-Zeile der Editorzeile; verborgene Zeilen gehören zu ihrer Kopfzeile.</summary>
     function RowOf(ALine: Integer): Integer;
     /// <summary>Editorzeile der Minimap-Zeile ARow (geklemmt); bei Faltung die Kopfzeile.</summary>
@@ -135,28 +128,15 @@ type
     function ClickTop(AY, AVisibleRows: Integer): Integer;
   end;
 
+  /// <summary>Überschrift an ihrer Stelle in der Minimap.</summary>
   TAtlasMinimapHeader = record
-    /// <summary>Knoten in der Gliederung.</summary>
-    Node: Integer;
-    Line: Integer;
-    Text: string;
-    /// <summary>Typ (Klasse, Record, Interface); sonst Routine.</summary>
-    IsType: Boolean;
+    /// <summary>Text, Art und Zeile.</summary>
+    Heading: TAtlasMinimapHeading;
     /// <summary>Oberer Rand der Beschriftung in Pixeln.</summary>
     Top: Integer;
   end;
 
   TAtlasMinimapHeaders = TArray<TAtlasMinimapHeader>;
-
-  /// <summary>Balken eines Worts in Spalten (Start bis Stop ausschließlich, Tabulatoren ausgeklappt).</summary>
-  TAtlasMinimapRun = record
-    Start: Integer;
-    Stop: Integer;
-    Kind: TAtlasTokenKind;
-  end;
-
-  TAtlasMinimapLine = TArray<TAtlasMinimapRun>;
-  TAtlasMinimapLines = TArray<TAtlasMinimapLine>;
 
   TAtlasMinimap = class
   public const
@@ -204,13 +184,10 @@ type
       ARowHeight, ALineCount: Integer): TAtlasMinimapFolds; static;
     /// <summary>Gleiche Faltungen in derselben Reihenfolge?</summary>
     class function SameFolds(const A, B: TAtlasMinimapFolds): Boolean; static;
-    /// <summary>Überschriften für Typen und Routinen außerhalb von Typen, je ALabelHeight Pixel hoch; eine, die
-    /// eine frühere überdecken würde, fällt weg.</summary>
-    class function Headers(const ANodes: TAtlasOutlineNodes; const AMap: TAtlasMinimapMap;
+    /// <summary>Lage der Überschriften AHeadings (aufsteigend nach Zeile), je ALabelHeight Pixel hoch; eine, die
+    /// eine frühere überdecken würde oder unten nicht passt, fällt weg.</summary>
+    class function Headers(const AHeadings: TAtlasMinimapHeadings; const AMap: TAtlasMinimapMap;
       ALabelHeight: Integer): TAtlasMinimapHeaders; static;
-    /// <summary>Innerste Routine, die ALine enthält; False ohne.</summary>
-    class function MethodAt(const ANodes: TAtlasOutlineNodes; ALine: Integer;
-      out AStartLine, AEndLine: Integer): Boolean; static;
     /// <summary>Marken als Balken: Änderungen am linken Rand (Lane Left), Befunde und Suchtreffer als Zeilenband
     /// (Lane Full); Cursor, Haltepunkte und Lesezeichen gehören nicht in die Minimap. Gleiche Art auf
     /// demselben Pixel wird zusammengefasst; wichtigere Arten liegen zuletzt.</summary>
@@ -218,11 +195,6 @@ type
       AMinHeight: Integer): TAtlasOverviewBars; static;
     /// <summary>Arten der Übersichtsleiste, die die Minimap zeigt.</summary>
     class function MarkerKinds: TAtlasOverviewKinds; static;
-    /// <summary>Balken je Zeile: Tokens der Syntaxfärbung, an Leerraum getrennt, bis AMaxColumn.</summary>
-    class function Runs(const ALines: TArray<string>; AMaxColumn, ATabWidth: Integer): TAtlasMinimapLines; static;
-    /// <summary>Balken einer Zeile zu ihren Tokens.</summary>
-    class function LineRuns(const ALine: string; const ATokens: TAtlasTokens;
-      AMaxColumn, ATabWidth: Integer): TAtlasMinimapLine; static;
     /// <summary>Gleiche Strecken in derselben Reihenfolge?</summary>
     class function SameLine(const A, B: TAtlasMinimapLine): Boolean; static;
     /// <summary>Zeile mit ausgeklappten Tabulatoren, höchstens AMaxColumn Zeichen: Zeichen der Spalte c ist
@@ -244,98 +216,6 @@ implementation
 uses
   System.Math,
   Atlas.Text.Chars;
-
-const
-  cKindClass = 5;
-  cKindMethod = 6;
-  cKindConstructor = 9;
-  cKindInterface = 11;
-  cKindFunction = 12;
-  cKindObject = 19;
-  cKindStruct = 23;
-
-function IsRoutine(AKind: Integer): Boolean;
-begin
-  Result := (AKind = cKindMethod) or (AKind = cKindConstructor) or (AKind = cKindFunction);
-end;
-
-function IsHeaderType(AKind: Integer): Boolean;
-begin
-  Result := (AKind = cKindClass) or (AKind = cKindInterface) or (AKind = cKindObject) or (AKind = cKindStruct);
-end;
-
-type
-  /// <summary>Sammelt die Balken der Wörter einer Zeile, Spalte für Spalte.</summary>
-  TRunBuilder = record
-  private
-    FRuns: TAtlasMinimapLine;
-    FRun: TAtlasMinimapRun;
-    FInWord: Boolean;
-    FColumn: Integer;
-    FMaxColumn: Integer;
-    FTabWidth: Integer;
-  public
-    procedure Init(AMaxColumn, ATabWidth: Integer);
-    /// <summary>Offenes Wort an der aktuellen Spalte beenden.</summary>
-    procedure Close;
-    /// <summary>Ein Zeichen des Tokens der Art AKind.</summary>
-    procedure Add(AChar: Char; AKind: TAtlasTokenKind);
-    function Full: Boolean;
-    property Runs: TAtlasMinimapLine read FRuns;
-  end;
-
-{ TRunBuilder }
-
-procedure TRunBuilder.Init(AMaxColumn, ATabWidth: Integer);
-begin
-  FRuns := nil;
-  FInWord := False;
-  FColumn := 0;
-  FMaxColumn := AMaxColumn;
-  FTabWidth := Max(1, ATabWidth);
-end;
-
-procedure TRunBuilder.Close;
-begin
-  if FInWord then
-  begin
-    FInWord := False;
-    FRun.Stop := Min(FColumn, FMaxColumn);
-    if FRun.Stop > FRun.Start then
-    begin
-      FRuns := FRuns + [FRun];
-    end;
-  end;
-end;
-
-procedure TRunBuilder.Add(AChar: Char; AKind: TAtlasTokenKind);
-begin
-  if AChar = #9 then
-  begin
-    Close;
-    FColumn := (FColumn div FTabWidth + 1) * FTabWidth;
-  end
-  else if AChar = ' ' then
-  begin
-    Close;
-    Inc(FColumn);
-  end
-  else
-  begin
-    if not FInWord then
-    begin
-      FInWord := True;
-      FRun.Start := FColumn;
-      FRun.Kind := AKind;
-    end;
-    Inc(FColumn);
-  end;
-end;
-
-function TRunBuilder.Full: Boolean;
-begin
-  Result := FColumn >= FMaxColumn;
-end;
 
 /// <summary>Gemalte Zeilen nach ihrem oberen Rand (stabil).</summary>
 function SortedByTop(const APainted: TArray<TAtlasMinimapPainted>): TArray<TAtlasMinimapPainted>;
@@ -404,38 +284,6 @@ begin
   for mFold in AFolds do
   begin
     Result := Result or (mFold.Line = ALine);
-  end;
-end;
-
-/// <summary>Knoten mit Überschrift: Typen und Routinen außerhalb von Typen (Rümpfe im implementation-Teil und
-/// globale Routinen).</summary>
-function HasHeader(const ANode: TAtlasOutlineNode): Boolean;
-begin
-  Result := not ANode.InBody and (ANode.Name <> '') and
-    (((ANode.Category = TAtlasOutlineCategory.TypeDecl) and IsHeaderType(ANode.Kind)) or
-    ((ANode.Category = TAtlasOutlineCategory.Routine) and IsRoutine(ANode.Kind)));
-end;
-
-/// <summary>Knoten mit Überschrift, aufsteigend nach Anfangszeile (stabil).</summary>
-function HeaderOrder(const ANodes: TAtlasOutlineNodes): TArray<Integer>;
-var
-  mIndex, mPosition, mMoved: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to High(ANodes) do
-  begin
-    if HasHeader(ANodes[mIndex]) then
-    begin
-      Result := Result + [mIndex];
-      mPosition := High(Result);
-      while (mPosition > 0) and (ANodes[Result[mPosition - 1]].StartLine > ANodes[mIndex].StartLine) do
-      begin
-        mMoved := Result[mPosition - 1];
-        Result[mPosition - 1] := Result[mPosition];
-        Result[mPosition] := mMoved;
-        Dec(mPosition);
-      end;
-    end;
   end;
 end;
 
@@ -543,11 +391,6 @@ begin
   Result.Offset := 0;
 end;
 
-class function TAtlasMinimapMap.Compressed: Boolean;
-begin
-  Result := False;
-end;
-
 function TAtlasMinimapMap.TotalHeight: Int64;
 begin
   Result := Int64(Max(0, RowCount)) * RowHeight;
@@ -569,11 +412,6 @@ begin
   end;
   Result := mNewOffset <> Offset;
   Offset := mNewOffset;
-end;
-
-function TAtlasMinimapMap.ContentHeight: Integer;
-begin
-  Result := Integer(Max(0, Min(TotalHeight - Offset, Int64(Height))));
 end;
 
 function TAtlasMinimapMap.RowOf(ALine: Integer): Integer;
@@ -895,58 +733,27 @@ begin
   end;
 end;
 
-class function TAtlasMinimap.Headers(const ANodes: TAtlasOutlineNodes; const AMap: TAtlasMinimapMap;
+class function TAtlasMinimap.Headers(const AHeadings: TAtlasMinimapHeadings; const AMap: TAtlasMinimapMap;
   ALabelHeight: Integer): TAtlasMinimapHeaders;
 var
-  mIndex, mTop, mLastBottom, mHeight: Integer;
+  mHeading: TAtlasMinimapHeading;
+  mTop, mLastBottom, mHeight: Integer;
   mHeader: TAtlasMinimapHeader;
 begin
   Result := nil;
   mHeight := Max(1, ALabelHeight);
   mLastBottom := -1;
-  for mIndex in HeaderOrder(ANodes) do
+  for mHeading in AHeadings do
   begin
-    mTop := AMap.PixelOfLine(ANodes[mIndex].StartLine);
+    mTop := AMap.PixelOfLine(mHeading.Line);
     // Überdeckt keine frühere und passt in die Karte.
     if ((mLastBottom < 0) or (mTop >= mLastBottom)) and ((AMap.Height <= 0) or (mTop + mHeight <= AMap.Height)) then
     begin
-      mHeader.Node := mIndex;
-      mHeader.Line := ANodes[mIndex].StartLine;
-      mHeader.Text := ANodes[mIndex].Name;
-      mHeader.IsType := ANodes[mIndex].Category = TAtlasOutlineCategory.TypeDecl;
+      mHeader.Heading := mHeading;
       mHeader.Top := mTop;
       Result := Result + [mHeader];
       mLastBottom := mTop + mHeight;
     end;
-  end;
-end;
-
-class function TAtlasMinimap.MethodAt(const ANodes: TAtlasOutlineNodes; ALine: Integer;
-  out AStartLine, AEndLine: Integer): Boolean;
-var
-  mIndex, mBest: Integer;
-begin
-  AStartLine := -1;
-  AEndLine := -1;
-  mBest := -1;
-  for mIndex := 0 to High(ANodes) do
-  begin
-    if IsRoutine(ANodes[mIndex].Kind) and (ANodes[mIndex].Category <> TAtlasOutlineCategory.Method) and
-      (ANodes[mIndex].StartLine <= ALine) and (ALine <= ANodes[mIndex].EndLine) then
-    begin
-      // Die innerste gewinnt: späterer Anfang bzw. bei gleichem Anfang das kürzere Ende.
-      if (mBest < 0) or (ANodes[mIndex].StartLine > ANodes[mBest].StartLine) or
-        ((ANodes[mIndex].StartLine = ANodes[mBest].StartLine) and (ANodes[mIndex].EndLine < ANodes[mBest].EndLine)) then
-      begin
-        mBest := mIndex;
-      end;
-    end;
-  end;
-  Result := mBest >= 0;
-  if Result then
-  begin
-    AStartLine := ANodes[mBest].StartLine;
-    AEndLine := ANodes[mBest].EndLine;
   end;
 end;
 
@@ -971,45 +778,6 @@ end;
 class function TAtlasMinimap.MarkerKinds: TAtlasOverviewKinds;
 begin
   Result := [TAtlasOverviewKind.Diagnostics, TAtlasOverviewKind.Search, TAtlasOverviewKind.Changes];
-end;
-
-class function TAtlasMinimap.Runs(const ALines: TArray<string>; AMaxColumn, ATabWidth: Integer):
-  TAtlasMinimapLines;
-var
-  mTokens: TArray<TAtlasTokens>;
-  mIndex: Integer;
-begin
-  mTokens := TAtlasSyntax.LineTokens(ALines);
-  SetLength(Result, Length(ALines));
-  for mIndex := 0 to High(ALines) do
-  begin
-    Result[mIndex] := LineRuns(ALines[mIndex], mTokens[mIndex], AMaxColumn, ATabWidth);
-  end;
-end;
-
-class function TAtlasMinimap.LineRuns(const ALine: string; const ATokens: TAtlasTokens;
-  AMaxColumn, ATabWidth: Integer): TAtlasMinimapLine;
-var
-  mBuilder: TRunBuilder;
-  mTokenIndex, mIndex, mStop: Integer;
-begin
-  mBuilder := Default(TRunBuilder);
-  mBuilder.Init(AMaxColumn, ATabWidth);
-  mTokenIndex := 0;
-  while (mTokenIndex <= High(ATokens)) and not mBuilder.Full do
-  begin
-    mBuilder.Close;
-    mIndex := Max(0, ATokens[mTokenIndex].Start);
-    mStop := Min(ATokens[mTokenIndex].Stop, Length(ALine));
-    while (mIndex < mStop) and not mBuilder.Full do
-    begin
-      mBuilder.Add(ALine[mIndex + 1], ATokens[mTokenIndex].Kind);
-      Inc(mIndex);
-    end;
-    Inc(mTokenIndex);
-  end;
-  mBuilder.Close;
-  Result := mBuilder.Runs;
 end;
 
 class function TAtlasMinimap.SameLine(const A, B: TAtlasMinimapLine): Boolean;

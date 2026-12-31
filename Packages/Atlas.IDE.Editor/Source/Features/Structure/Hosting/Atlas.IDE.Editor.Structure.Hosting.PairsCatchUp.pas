@@ -1,7 +1,8 @@
-﻿/// <summary>Nachholen der Klammer- und Blockpaare, wenn ein Lauf beim Zeichnen nicht zur Analyse passt.</summary>
+﻿/// <summary>Nachholen der Klammer- und Blockpaare (#514), wenn ein Lauf beim Zeichnen nicht zur Analyse
+/// passt.</summary>
 /// <remarks>
-/// Nachholen der Klammer- und Blockpaare (#514) ohne VCL und Open Tools API (das Neuzeichnen reicht der
-/// Aufrufer): Passt ein Textlauf oder eine Zeile beim Zeichnen nicht zur Analyse, lässt Atlas sie ungefärbt (sonst
+/// Ohne VCL und Open Tools API; das Neuzeichnen reicht der Aufrufer. Passt ein Textlauf oder eine Zeile beim Zeichnen
+/// nicht zur Analyse, lässt Atlas sie ungefärbt (sonst
 /// landeten Paarfarben in fremden Zeilen). Das geschieht, wenn die IDE Zeilen zeichnet, bevor die Analyse den neuen
 /// Text kennt oder während sie Zeilennummern noch verschoben meldet, etwa direkt nach dem Einfügen mehrerer Zeilen
 /// über einen Schreiber (/helper). Ohne weiteres Neuzeichnen blieben diese Zeilen bis zum nächsten Bildlauf

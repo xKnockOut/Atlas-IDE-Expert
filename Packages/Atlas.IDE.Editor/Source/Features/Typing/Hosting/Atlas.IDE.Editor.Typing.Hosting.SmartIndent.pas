@@ -100,7 +100,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -130,26 +129,6 @@ begin
       AEdits[mIndex].NewText);
   end;
   TAtlasEditorSnapshots.WriteEdits(ABuffer, AText, mEdits);
-end;
-
-/// <summary>AEdits nach ihrem Anfang aufsteigend.</summary>
-function Sorted(const AEdits: TArray<TLspTextEdit>): TArray<TLspTextEdit>;
-var
-  mIndex, mOther: Integer;
-  mEdit: TLspTextEdit;
-begin
-  Result := Copy(AEdits);
-  for mIndex := 1 to High(Result) do
-  begin
-    mEdit := Result[mIndex];
-    mOther := mIndex - 1;
-    while (mOther >= 0) and (TLspTextPosition.Compare(Result[mOther].StartPos, mEdit.StartPos) > 0) do
-    begin
-      Result[mOther + 1] := Result[mOther];
-      Dec(mOther);
-    end;
-    Result[mOther + 1] := mEdit;
-  end;
 end;
 
 type
@@ -300,7 +279,7 @@ begin
   begin
     mBefore := TAtlasEditorBuffer.Text(AView.Buffer);
     FUndoCursor := AView.CursorPos;
-    WriteEdits(AView.Buffer, mBefore, Sorted(AAnswer.Edits));
+    WriteEdits(AView.Buffer, mBefore, AAnswer.Edits);
     if FUndo <> nil then
     begin
       FUndo.Remember(AView.Buffer.FileName, mBefore, TAtlasEditorBuffer.Text(AView.Buffer));

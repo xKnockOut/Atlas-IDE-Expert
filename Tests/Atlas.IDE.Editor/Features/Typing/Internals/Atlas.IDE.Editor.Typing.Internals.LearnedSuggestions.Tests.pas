@@ -6,7 +6,7 @@ uses
   DUnitX.TestFramework;
 
 type
-  /// <summary>Plugin-Kern der gelernten Vorschläge (#1890): Argumente, Antworten, Schattentext, Lernzähler.
+  /// <summary>Plugin-Kern der gelernten Vorschläge (#1890): Argumente, Antworten, Lernzähler.
   /// </summary>
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
@@ -20,12 +20,6 @@ type
     procedure RejectsInvalidSuggestions;
     [Test]
     procedure ReadsList;
-    [Test]
-    procedure GhostShowsBlockInOneLine;
-    [Test]
-    procedure GhostAcceptsWordByWord;
-    [Test]
-    procedure WrittenIndentCounts;
     [Test]
     procedure HintNamesThreePlaces;
     [Test]
@@ -108,7 +102,7 @@ begin
   Assert.AreEqual(11, mSuggestion.Pattern.Evidence[0].Line);
   Assert.AreEqual('A.pas', ExtractFileName(mSuggestion.Pattern.Evidence[0].FileName));
   Assert.AreEqual('  try'#13#10'    '#13#10'  finally'#13#10'    X.Free;'#13#10'  end;',
-    TAtlasLearnedSuggestions.BlockText(mSuggestion, #13#10));
+    string.Join(#13#10, mSuggestion.Lines));
 end;
 
 procedure TAtlasLearnedSuggestionsTests.RejectsInvalidSuggestions;
@@ -140,50 +134,6 @@ begin
   Assert.AreEqual('try … finally $S.EndUpdate; end;', mList[0].Text);
   Assert.AreEqual(100, mList[0].Share);
   Assert.IsTrue(mList[1].Team);
-end;
-
-procedure TAtlasLearnedSuggestionsTests.GhostShowsBlockInOneLine;
-var
-  mGhost: TAtlasGhostText;
-begin
-  mGhost := TAtlasGhostText.Create('  try'#13#10'    '#13#10'  finally'#13#10'    X.Free;'#13#10'  end;', 2);
-  Assert.AreEqual('try … finally X.Free; end;', mGhost.Display);
-  Assert.AreEqual('try'#13#10'    '#13#10'  finally'#13#10'    X.Free;'#13#10'  end;', mGhost.Rest);
-  mGhost.Advance('try');
-  Assert.AreEqual('… finally X.Free; end;', mGhost.Display, 'Rest ab dem Zeilenumbruch: nur der Rumpf als …');
-end;
-
-procedure TAtlasLearnedSuggestionsTests.GhostAcceptsWordByWord;
-var
-  mGhost: TAtlasGhostText;
-  mWord: string;
-begin
-  mGhost := TAtlasGhostText.Create('  try'#10'  finally'#10'    X.Free;'#10'  end;', 2);
-  mWord := mGhost.NextWord;
-  Assert.AreEqual('try', mWord);
-  mGhost.Advance(mWord);
-  mWord := mGhost.NextWord;
-  Assert.AreEqual(#10'  finally', mWord, 'Zeilenumbruch und Einrückung gehören zum nächsten Wort');
-  mGhost.Advance(mWord);
-  mGhost.Advance(mGhost.NextWord);
-  Assert.AreEqual('.', mGhost.NextWord, 'Satzzeichen als eigenes Stück');
-  mGhost.Advance('.');
-  mGhost.Advance(mGhost.NextWord);
-  Assert.AreEqual(';', mGhost.NextWord);
-  mGhost.Advance(';');
-  mGhost.Advance(mGhost.NextWord);
-  Assert.AreEqual(';', mGhost.NextWord);
-  Assert.IsFalse(mGhost.Finished);
-  mGhost.Advance(';');
-  Assert.IsTrue(mGhost.Finished);
-  Assert.AreEqual('', mGhost.NextWord);
-end;
-
-procedure TAtlasLearnedSuggestionsTests.WrittenIndentCounts;
-begin
-  Assert.AreEqual(2, TAtlasLearnedSuggestions.Written('  try', '  '));
-  Assert.AreEqual(0, TAtlasLearnedSuggestions.Written('  try', '    '), 'tiefer eingerückt: Zeile ersetzen');
-  Assert.AreEqual(0, TAtlasLearnedSuggestions.Written('  try', ''));
 end;
 
 procedure TAtlasLearnedSuggestionsTests.HintNamesThreePlaces;

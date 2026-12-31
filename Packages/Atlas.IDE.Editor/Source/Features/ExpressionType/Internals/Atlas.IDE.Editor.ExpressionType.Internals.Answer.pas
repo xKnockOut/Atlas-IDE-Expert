@@ -1,10 +1,7 @@
 ﻿/// <summary>Typ des markierten Ausdrucks, Kern ohne VCL: Argumente, Antwort, Zeilen des Tooltips und
 /// Erweitern.</summary>
 /// <remarks>
-/// Typ des markierten Ausdrucks (#689), Kern im Plugin ohne VCL und ToolsAPI:
-/// Argumente für atlas.server.expressionType, die Antwort als Datensatz, die
-/// Zeilen des Tooltips und die Entscheidung, ob ein erneutes Drücken des
-/// Kürzels auf den umschließenden Ausdruck erweitert.
+/// Zum Befehl atlas.server.expressionType (#689).
 /// - Erweitern: Steht der Tooltip noch, ist die Datei dieselbe, ihr Text
 ///   unverändert und die Markierung bzw. Schreibmarke dieselbe wie beim
 ///   Zeigen, fragt das Plugin mit dem Bereich der letzten Antwort und
@@ -35,7 +32,6 @@ uses
 type
   TAtlasExpressionType = class
   public const
-    cCommand = cAtlasExpressionTypeCommand;
     cErrorNoExpression = 'noExpression';
   public
     /// <summary>[uri, {start, end}, {expand, conversions, constValue}].</summary>

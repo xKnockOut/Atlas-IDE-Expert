@@ -339,7 +339,6 @@ Atlas.IDE.Editor.Hover.Hosting.TipMeasure
 Atlas.IDE.Editor.InlayHints.Hosting.Editor
 Atlas.IDE.Editor.LineMove.Hosting.Editor
 Atlas.IDE.Editor.LinkedEditing.Hosting.Editor
-Atlas.IDE.Editor.LinkedEditing.Hosting.Query
 Atlas.IDE.Editor.MultiCursor.Hosting.Box
 Atlas.IDE.Editor.MultiCursor.Hosting.Editor
 Atlas.IDE.Editor.MultiCursor.Hosting.Sequence
@@ -386,7 +385,6 @@ Atlas.IDE.Editor.Typing.Hosting.BlockComment
 Atlas.IDE.Editor.Typing.Hosting.CommentContinuation
 Atlas.IDE.Editor.Typing.Hosting.EnterWatch
 Atlas.IDE.Editor.Typing.Hosting.Ghost
-Atlas.IDE.Editor.Typing.Hosting.GhostProviders
 Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions
 Atlas.IDE.Editor.Typing.Hosting.NewLine
 Atlas.IDE.Editor.Typing.Hosting.PasteAs

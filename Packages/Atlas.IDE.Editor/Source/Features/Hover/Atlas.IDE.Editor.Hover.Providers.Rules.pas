@@ -9,13 +9,17 @@ interface
 
 uses
   System.Classes,
+  System.JSON,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Hover.Contract.DebugValue;
 
 type
+  /// <summary>Entscheidungen und Verlauf des Tooltips.</summary>
   TAtlasHoverRules = class(TInterfacedObject, IAtlasHoverRules)
   public
+    /// <inheritdoc/>
+    function ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
     /// <inheritdoc/>
     function WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
     /// <inheritdoc/>
@@ -69,12 +73,17 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Problems.Explanation,
   Atlas.IDE.Editor.Hover.Internals.History,
   Atlas.IDE.Editor.Hover.Internals.IdeHelpInsight,
-  Atlas.IDE.Editor.Hover.Internals.Plan;
+  Atlas.IDE.Editor.Hover.Internals.Plan,
+  Atlas.IDE.Editor.Hover.Internals.Response;
 
 { TAtlasHoverRules }
+
+function TAtlasHoverRules.ReadResponse(AResponse: TJSONValue): TAtlasHoverData;
+begin
+  Result := TAtlasHoverResponse.FromResponse(AResponse);
+end;
 
 function TAtlasHoverRules.WordAt(const AText: string; AIndex: Integer; out AStart, AStop: Integer): Boolean;
 begin
@@ -122,12 +131,8 @@ begin
 end;
 
 function TAtlasHoverRules.ExampleId(const ARule, AId: string): string;
-var
-  mExplanation: TAtlasRuleExplanation;
 begin
-  mExplanation := Default(TAtlasRuleExplanation);
-  mExplanation.Id := AId;
-  Result := TAtlasHoverPlan.ExampleOf(ARule, mExplanation).Id;
+  Result := TAtlasHoverPlan.ExampleId(ARule, AId);
 end;
 
 function TAtlasHoverRules.CopySource(AHasSelection: Boolean; AMemberCount: Integer): TAtlasHoverCopySource;

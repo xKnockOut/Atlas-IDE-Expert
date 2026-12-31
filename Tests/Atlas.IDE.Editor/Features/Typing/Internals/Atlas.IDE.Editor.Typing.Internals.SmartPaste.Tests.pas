@@ -28,7 +28,9 @@ type
     [Test]
     procedure ReadsAnalysisAndSelection;
     [Test]
-    procedure ReadsNames;
+    procedure ReadsUsesAnswer;
+    [Test]
+    procedure IndentMovesBlockEnds;
     [Test]
     procedure BuildsArguments;
     [Test]
@@ -186,7 +188,6 @@ begin
     mValue.Free;
   end;
   Assert.IsTrue(mAnalysis.Valid);
-  Assert.IsTrue(mAnalysis.InInterface);
   Assert.AreEqual(2, Integer(Length(mAnalysis.Units)));
   Assert.AreEqual(1, Integer(Length(mAnalysis.Choices)), 'nur mehrdeutige');
   Assert.AreEqual(-1, mAnalysis.Choices[0].Chosen, 'nicht automatisch gewählt');
@@ -200,17 +201,46 @@ begin
   mAnalysis := Default(TAtlasPasteAnalysis);
 end;
 
-procedure TAtlasSmartPasteTests.ReadsNames;
+procedure TAtlasSmartPasteTests.ReadsUsesAnswer;
 var
   mValue: TJSONValue;
+  mUses: TAtlasPasteUses;
 begin
-  mValue := TJSONObject.ParseJSONValue('["System.JSON",1,"Data.DB",null]');
+  mValue := TJSONObject.ParseJSONValue('{"added":["System.JSON",1,"Data.DB",null],"toImplementation":["Data.DB"],' +
+    '"edit":{"changes":{"file:///C:/P/A.pas":[{"range":{"start":{"line":1,"character":0},' +
+    '"end":{"line":1,"character":0}},"newText":"x"}]}}}');
   try
-    Assert.AreEqual('System.JSON|Data.DB', string.Join('|', TAtlasSmartPaste.ReadNames(mValue)));
+    mUses := TAtlasSmartPaste.ReadUses(mValue);
   finally
     mValue.Free;
   end;
-  Assert.AreEqual(0, Integer(Length(TAtlasSmartPaste.ReadNames(nil))));
+  Assert.AreEqual('System.JSON|Data.DB', string.Join('|', mUses.Added));
+  Assert.AreEqual('Data.DB', string.Join('|', mUses.Moved));
+  Assert.AreEqual(1, mUses.Edit.EditCount);
+  mUses := TAtlasSmartPaste.ReadUses(nil);
+  Assert.IsTrue(mUses.Edit.IsEmpty, 'ohne Antwort keine Änderung');
+  Assert.AreEqual(0, Integer(Length(mUses.Added)));
+end;
+
+procedure TAtlasSmartPasteTests.IndentMovesBlockEnds;
+var
+  mEdits: TArray<TAtlasIndentEdit>;
+  mStart, mEnd: Integer;
+begin
+  SetLength(mEdits, 2);
+  mEdits[0].Line := 0;
+  mEdits[0].Remove := 6;
+  mEdits[0].Indent := '    ';
+  mEdits[1].Line := 2;
+  mEdits[1].Remove := 8;
+  mEdits[1].Indent := '  ';
+  mStart := 2;
+  mEnd := 10;
+  TAtlasSmartPaste.MoveEnds(mEdits, 2, mStart, mEnd);
+  Assert.AreEqual(4, mStart, 'Block beginnt hinter der neuen Einrückung');
+  Assert.AreEqual(4, mEnd, 'sechs Zeichen weniger davor');
+  TAtlasSmartPaste.MoveEnds(mEdits, 3, mStart, mEnd);
+  Assert.AreEqual(4, mEnd, 'letzte Zeile unverändert');
 end;
 
 procedure TAtlasSmartPasteTests.BuildsArguments;

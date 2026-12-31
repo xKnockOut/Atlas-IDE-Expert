@@ -100,6 +100,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Providers\Atlas.IDE.Assistants.Access.Providers.Parts.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Assistants.Access.Providers.Parts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Hook.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.VersionControl.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.BuildRequests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeEdits.pas"/>
@@ -828,16 +830,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Settings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Compared.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Staging.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Watch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Actions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BlameTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Compared.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Head.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Elements.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineDiff.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.pas"/>
@@ -845,10 +848,18 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Marks.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.VersionControl.LineChanges.Hosting.Marks.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Services.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Settings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.WatchHost.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.VersionControl.LineChanges.Hosting.WatchHost.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Contract.Places.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Place.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.VersionControl.LocalHistory.Hosting.Place.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Features\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.Places.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Docking.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
@@ -919,8 +930,6 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Edits.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Shelf.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.StagedBlocks.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Staging.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Words.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Pairs.pas"/>
@@ -946,6 +955,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.DebugValue.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\IssueDrafts\Atlas.Plugin.IssueDrafts.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.FoundationTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Strings.pas"/>
@@ -1188,6 +1198,8 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Null.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Pull.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas"/>
     </ItemGroup>
     <ItemGroup>
         <BuildConfiguration Include="Base">

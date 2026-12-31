@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Editor.Hover.Contract.Rules;
 
 type
+  /// <summary>Verlauf der gezeigten Typen (IAtlasHoverHistory).</summary>
   TAtlasHoverHistory = class(TInterfacedObject, IAtlasHoverHistory)
   public const
     cMaxSteps = 10;
@@ -32,8 +33,6 @@ type
     function GetCurrent: TAtlasHoverData;
     /// <inheritdoc/>
     function GetCount: Integer;
-    /// <summary>Lesezugriff für Items.</summary>
-    function GetItem(AIndex: Integer): TAtlasHoverData;
     /// <inheritdoc/>
     function GetPinned: Boolean;
     /// <inheritdoc/>
@@ -58,14 +57,12 @@ type
     function JumpTo(AIndex: Integer): Boolean;
     /// <inheritdoc/>
     function CanGoBack: Boolean;
-    /// <summary>Einträge der Pfadzeile, höchstens MaxPathShown; bei mehr zuerst "…" und die letzten.</summary>
+    /// <summary>Einträge der Pfadzeile, höchstens cMaxPathShown; bei mehr zuerst "…" und die letzten.</summary>
     function Path: TArray<TAtlasHoverPathItem>;
     /// <inheritdoc/>
     property Current: TAtlasHoverData read GetCurrent;
     /// <inheritdoc/>
     property Count: Integer read GetCount;
-    /// <summary>Eintrag AIndex, der älteste zuerst.</summary>
-    property Items[AIndex: Integer]: TAtlasHoverData read GetItem;
     /// <inheritdoc/>
     property Pinned: Boolean read GetPinned write SetPinned;
     /// <inheritdoc/>
@@ -100,11 +97,6 @@ end;
 function TAtlasHoverHistory.GetCount: Integer;
 begin
   Result := Length(FItems);
-end;
-
-function TAtlasHoverHistory.GetItem(AIndex: Integer): TAtlasHoverData;
-begin
-  Result := FItems[AIndex];
 end;
 
 function TAtlasHoverHistory.GetPinned: Boolean;

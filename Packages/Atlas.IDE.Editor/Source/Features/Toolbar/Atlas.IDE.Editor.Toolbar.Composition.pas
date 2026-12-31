@@ -1,10 +1,7 @@
-﻿/// <summary>Setzt das Feature Editorleiste zusammen: Rechnung, Rücksprungpunkte und Dienste gehen ins
-/// Hosting.</summary>
+﻿/// <summary>Setzt das Feature Editorleiste zusammen.</summary>
 /// <remarks>
-/// Setzt das Feature Editorleiste zusammen: Rechnung und Rücksprungpunkte (Providers) und die Dienste des Moduls
-/// (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings (TAtlasToolbarActions) setzt die Shell für Menü,
-/// Tasten und Befehlspalette. Den Dialog „Leiste anpassen“
-/// öffnet Customize für den Reiter „Editor“ des Moduls.</remarks>
+/// Erzeugt die Teile (Rechnung, Knöpfe, Abschnitte, Rücksprungpunkte) und reicht sie mit den Diensten des Moduls ins
+/// Hosting. Customize öffnet den Dialog „Leiste anpassen“ für den Reiter „Editor“ des Moduls.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Composition;
 
 interface
@@ -33,7 +30,11 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Editor.Toolbar.Providers.Buttons,
   Atlas.IDE.Editor.Toolbar.Providers.Plan,
+  Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints,
+  Atlas.IDE.Editor.Toolbar.Providers.Sections,
   Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
 
@@ -41,12 +42,13 @@ uses
 
 class procedure TAtlasToolbarComposition.Install(const AHooks: TAtlasToolbarHooks);
 var
-  mPlan: IAtlasToolbarPlan;
-  mPoints: IAtlasReturnPoints;
+  mParts: TAtlasToolbarParts;
 begin
-  mPlan := TAtlasToolbarPlanProvider.Create;
-  mPoints := TAtlasReturnPointsProvider.Create;
-  TAtlasIdeEditorToolbar.Install(AHooks, mPlan, mPoints);
+  mParts.Plan := TAtlasToolbarPlanProvider.New;
+  mParts.Points := TAtlasReturnPointsProvider.New;
+  mParts.Sections := TAtlasToolbarSectionsProvider.New;
+  mParts.Buttons := TAtlasToolbarButtonsProvider.New(AHooks, mParts.Sections);
+  TAtlasIdeEditorToolbar.Install(AHooks, mParts);
 end;
 
 class procedure TAtlasToolbarComposition.Uninstall;
@@ -70,22 +72,22 @@ begin
   Result.GotoInterface :=
     procedure
     begin
-      TAtlasIdeEditorToolbar.GotoInterface;
+      TAtlasIdeEditorToolbar.GoToSection(TAtlasSectionTarget.InterfacePart);
     end;
   Result.GotoImplementation :=
     procedure
     begin
-      TAtlasIdeEditorToolbar.GotoImplementation;
+      TAtlasIdeEditorToolbar.GoToSection(TAtlasSectionTarget.ImplementationPart);
     end;
   Result.GotoUses :=
     procedure
     begin
-      TAtlasIdeEditorToolbar.GotoUses;
+      TAtlasIdeEditorToolbar.GoToSection(TAtlasSectionTarget.UsesClause);
     end;
   Result.GotoInitialization :=
     procedure
     begin
-      TAtlasIdeEditorToolbar.GotoInitialization;
+      TAtlasIdeEditorToolbar.GoToSection(TAtlasSectionTarget.Initialization_);
     end;
   Result.ReturnFromSection :=
     procedure
@@ -106,7 +108,7 @@ end;
 
 class function TAtlasToolbarComposition.Customize(var ALayout: TAtlasToolbarArrangement): Boolean;
 begin
-  Result := TAtlasToolbarCustomizer.Customize(ALayout);
+  Result := TAtlasToolbarCustomizer.Customize(TAtlasIdeEditorToolbar.CommandInfos, ALayout);
 end;
 
 end.

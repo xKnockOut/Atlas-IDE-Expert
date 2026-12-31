@@ -14,25 +14,15 @@ uses
   Atlas.Plugin.Settings.Contract;
 
 type
+  /// <summary>Eine Stelle zum Unterstreichen; Zeile und Spalten 0-basiert, EndCharacter dahinter.</summary>
   TAtlasReassignedUse = record
     Line: Integer;
     Character: Integer;
     EndCharacter: Integer;
-    Write: Boolean;
-    /// <summary>Index des Namens in TAtlasReassignedSet.Symbols.</summary>
-    Symbol: Integer;
-  end;
-
-  TAtlasReassignedSymbol = record
-    Name: string;
-    Kind: string;
-    Writes: Integer;
-    Routine: string;
   end;
 
   TAtlasReassignedSet = record
   public
-    Symbols: TArray<TAtlasReassignedSymbol>;
     /// <summary>Stellen je Zeile (ab 0), nach Zeichen sortiert.</summary>
     ByLine: TArray<TArray<TAtlasReassignedUse>>;
     /// <summary>Die Antwort war lesbar (auch ohne Namen).</summary>

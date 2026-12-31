@@ -27,6 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.ToolbarItems,
+  Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 function Commands: TArray<TAtlasToolbarCommandInfo>;

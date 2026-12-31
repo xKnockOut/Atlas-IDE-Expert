@@ -11,6 +11,10 @@ interface
 uses
   System.SysUtils;
 
+const
+  /// <summary>Befehl des Servers: Werte des Aufzählungstyps an einer Stelle.</summary>
+  cAtlasEnumValuesCommand = 'atlas.server.enumValues';
+
 type
   /// <summary>Werte des Aufzählungstyps, zu dem AMember gehört (in Deklarationsreihenfolge); nil, wenn unbekannt.
   /// ALine, ACharacter: Stelle des Werts im Text (0-basiert).</summary>
@@ -40,6 +44,8 @@ type
     function LocalEnumValues(const AText, AMember: string): TArray<string>;
     /// <summary>Kommt AName in AText als ganzes Wort vor (Groß-/Kleinschreibung egal)?</summary>
     function ContainsWord(const AText, AName: string): Boolean;
+    /// <summary>JSON-Argumente [uri, position] für atlas.server.enumValues (Zeile und Zeichen 0-basiert).</summary>
+    function EnumArguments(const AUri: string; ALine, ACharacter: Integer): string;
   end;
 
 implementation

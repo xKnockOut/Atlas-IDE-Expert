@@ -1,8 +1,7 @@
 ﻿/// <summary>Auswahl der abwählbaren Teile einer Code-Aktion: Vorschau des Servers und je Teil ein Häkchen.</summary>
 /// <remarks>
-/// Auswahl der abwählbaren Teile einer Code-Aktion (#2054), etwa der weiteren gleichen Stellen bei „Methode
-/// extrahieren“: oben die Vorschau des Servers (neue Methode), darunter je Teil ein Häkchen (Vorgabe: an), dann
-/// „Weiter“ zur gewohnten Vorschau der Änderungen bzw. „Abbrechen“.</remarks>
+/// Etwa für die weiteren gleichen Stellen bei „Methode extrahieren“ (#2054). Alle Häkchen sind vorgewählt; „Weiter“
+/// führt zur gewohnten Vorschau der Änderungen.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices;
 
 interface

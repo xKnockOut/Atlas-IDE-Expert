@@ -29,9 +29,12 @@ type
     function Reindent(const APrefix, AAbove: string; const APasted: TArray<string>; const AIndent: TAtlasPasteIndent;
       out AEdits: TArray<TAtlasIndentEdit>): Boolean;
     /// <inheritdoc/>
+    procedure MoveEnds(const AEdits: TArray<TAtlasIndentEdit>; ALastLine: Integer; var AStartCharacter,
+      AEndCharacter: Integer);
+    /// <inheritdoc/>
     function ReadAnalysis(AValue: TJSONValue): TAtlasPasteAnalysis;
     /// <inheritdoc/>
-    function ReadNames(AValue: TJSONValue): TArray<string>;
+    function ReadUses(AValue: TJSONValue): TAtlasPasteUses;
     /// <inheritdoc/>
     function Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>;
     /// <inheritdoc/>
@@ -99,9 +102,15 @@ begin
   Result := TAtlasSmartPaste.ReadAnalysis(AValue);
 end;
 
-function TAtlasSmartPasteRules.ReadNames(AValue: TJSONValue): TArray<string>;
+procedure TAtlasSmartPasteRules.MoveEnds(const AEdits: TArray<TAtlasIndentEdit>; ALastLine: Integer;
+  var AStartCharacter, AEndCharacter: Integer);
 begin
-  Result := TAtlasSmartPaste.ReadNames(AValue);
+  TAtlasSmartPaste.MoveEnds(AEdits, ALastLine, AStartCharacter, AEndCharacter);
+end;
+
+function TAtlasSmartPasteRules.ReadUses(AValue: TJSONValue): TAtlasPasteUses;
+begin
+  Result := TAtlasSmartPaste.ReadUses(AValue);
 end;
 
 function TAtlasSmartPasteRules.Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>;

@@ -13,7 +13,7 @@
 /// - begin getippt (#3322): Steht in der Zeile nur begin und die Schreibmarke
 ///   dahinter, fragt Atlas, ob es auf die Spalte von if/else/for/while/with
 ///   gehört; die Antwort gilt, solange Zeile und Schreibmarke so bleiben.
-/// - Shift+Enter (#3327) fragt nicht; das entscheidet Atlas.IDE.Editor.EnterWatch.</remarks>
+/// - Shift+Enter (#3327) fragt nicht; das entscheidet Atlas.IDE.Editor.Typing.Hosting.EnterWatch.</remarks>
 unit Atlas.IDE.Editor.Typing.Internals.SmartIndent;
 
 interface
@@ -27,12 +27,9 @@ uses
 type
   TAtlasSmartIndent = class
   public const
-    cCommand = cAtlasSmartIndentCommand;
     /// <summary>Viertes Argument: nur die Spalte (Einfügen) bzw. begin getippt.</summary>
     cColumnMode = 'column';
     cBeginMode = cAtlasSmartIndentBeginMode;
-    /// <summary>Beim Tippen: lieber nichts tun als spät noch einrücken.</summary>
-    cTimeoutMs = cAtlasSmartIndentTimeoutMs;
   public
     /// <summary>Soll Atlas nach Enter fragen? Nicht unter einer Zeile "/befehl" (Schnellbefehl, #293).</summary>
     class function Applies(const APreviousText: string): Boolean; static;
@@ -51,7 +48,8 @@ type
     /// begin.</summary>
     class function StillTyped(const AAsked, ANow: TAtlasSmartIndentAsked; ACursorLine, ACursorIndex: Integer):
       Boolean; static;
-    /// <summary>Antwort nach Enter; False bei null oder ungültiger Antwort.</summary>
+    /// <summary>Antwort nach Enter, Änderungen nach ihrem Anfang aufsteigend; False bei null oder ungültiger
+    /// Antwort.</summary>
     class function ReadAnswer(const AValue: TJSONValue; out AAnswer: TAtlasSmartIndentAnswer): Boolean; static;
     /// <summary>Antwort im Spaltenmodus; False bei null.</summary>
     class function ReadColumn(const AValue: TJSONValue; out AColumn: Integer): Boolean; static;
@@ -64,11 +62,10 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
-  // Inline-Funktionen von TJSONArray (H2443)
-  System.StrUtils,
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.SlashTrigger,
+  Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Lsp.TextChanges;
 
 { TAtlasSmartIndent }
@@ -80,7 +77,7 @@ end;
 
 class function TAtlasSmartIndent.IsSource(const AFileName: string): Boolean;
 begin
-  Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk', '.inc']);
+  Result := TAtlasSourceFiles.IsPascal(AFileName);
 end;
 
 class function TAtlasSmartIndent.Arguments(const AUri: string; ALine, ATabSize: Integer;
@@ -128,6 +125,26 @@ begin
     AValue.TryGetValue<Integer>('character', APosition.Character);
 end;
 
+/// <summary>AEdits nach ihrem Anfang aufsteigend, bei Gleichstand in ihrer Reihenfolge.</summary>
+function Sorted(const AEdits: TArray<TLspTextEdit>): TArray<TLspTextEdit>;
+var
+  mIndex, mOther: Integer;
+  mEdit: TLspTextEdit;
+begin
+  Result := Copy(AEdits);
+  for mIndex := 1 to High(Result) do
+  begin
+    mEdit := Result[mIndex];
+    mOther := mIndex - 1;
+    while (mOther >= 0) and (TLspTextPosition.Compare(Result[mOther].StartPos, mEdit.StartPos) > 0) do
+    begin
+      Result[mOther + 1] := Result[mOther];
+      Dec(mOther);
+    end;
+    Result[mOther + 1] := mEdit;
+  end;
+end;
+
 class function TAtlasSmartIndent.ReadAnswer(const AValue: TJSONValue; out AAnswer: TAtlasSmartIndentAnswer): Boolean;
 var
   mEdits: TJSONArray;
@@ -149,6 +166,7 @@ begin
     end;
     AAnswer.Edits := AAnswer.Edits + [mEdit];
   end;
+  AAnswer.Edits := Sorted(AAnswer.Edits);
 end;
 
 class function TAtlasSmartIndent.ReadColumn(const AValue: TJSONValue; out AColumn: Integer): Boolean;

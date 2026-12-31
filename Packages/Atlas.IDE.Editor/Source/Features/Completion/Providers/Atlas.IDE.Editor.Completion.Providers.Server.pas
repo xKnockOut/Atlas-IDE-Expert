@@ -28,8 +28,6 @@ uses
   Atlas.Plugin.Lsp.Session;
 
 type
-  /// <summary>Alias für Bestandsnutzer; die Deklaration steht in Atlas.Plugin.Lsp.Session.</summary>
-  TAtlasSessionFunc = Atlas.Plugin.Lsp.Session.TAtlasSessionFunc;
   /// <summary>Zeile fürs Diagnoselog des Plugins; ohne Namen aus dem Quelltext. Auch aus Hintergrund-Threads.</summary>
   TAtlasProviderLog = reference to procedure(const AMessage: string);
 
@@ -93,6 +91,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Completion.Internals.Alive,
   System.StrUtils,
   System.Classes,
   System.SyncObjs,

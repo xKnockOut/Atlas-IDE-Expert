@@ -89,7 +89,6 @@ begin
   Assert.AreEqual(1, Integer(Length(mRead.Overrides)));
   Assert.AreEqual(2, Integer(Length(mRead.Cascade)));
   Assert.AreEqual('uses Helpers', mRead.Cascade[1]);
-  Assert.AreEqual(1, Integer(Length(mRead.Warnings)));
   Assert.IsTrue(mRead.PreviewWhenUnused);
   Assert.AreEqual('always', mRead.CascadeMode);
   Assert.AreEqual('never', mRead.OverridesMode);

@@ -2,8 +2,8 @@
 /// Popup.</summary>
 /// <remarks>
 /// Vervollständigung im Editor der IDE (#410, #414, #407): verbindet Datenquelle
-/// (#408), Ablauf (TAtlasCompletionController) und Popup (Atlas.UI) mit dem
-/// Editor. Der Code Insight-Manager ruft Invoke statt der eingebauten Liste.
+/// (#408), Ablauf (IAtlasCompletionController) und Popup (Hosting.PopupView)
+/// mit dem Editor. Der Code Insight-Manager ruft Invoke statt der eingebauten Liste.
 ///   - Start: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des Popups.
 ///   - Weitertippen: EditorViewModified und ein Zeitgeber (für Cursorbewegungen)
 ///     lesen die aktuelle Zeile und filtern neu.
@@ -130,7 +130,6 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Completion.Parentheses,
   Atlas.Text.FormatSpecifiers,
-  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.Preview,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
@@ -713,15 +712,10 @@ begin
   begin
     Exit;
   end;
-  if (FCall.Line = mLine) and (FCall.Character = mCharacter) and
-    TPathKeys.Same(FCall.FileName, AView.Buffer.FileName) then
+  if FCall.MoveTo(AView.Buffer.FileName, mLine, mCharacter) then
   begin
-    Exit;
+    QueueInvoke(AView, TAtlasPendingTrigger.Call);
   end;
-  FCall.FileName := AView.Buffer.FileName;
-  FCall.Line := mLine;
-  FCall.Character := mCharacter;
-  QueueInvoke(AView, TAtlasPendingTrigger.Call);
 end;
 
 procedure TAtlasEditorCompletion.CheckFormatTyped(const AView: IOTAEditView);
@@ -742,15 +736,10 @@ begin
   begin
     Exit;
   end;
-  if (FFormat.Line = mLine) and (FFormat.Character = mCharacter) and
-    TPathKeys.Same(FFormat.FileName, AView.Buffer.FileName) then
+  if FFormat.MoveTo(AView.Buffer.FileName, mLine, mCharacter) then
   begin
-    Exit;
+    QueueInvoke(AView, TAtlasPendingTrigger.FormatString);
   end;
-  FFormat.FileName := AView.Buffer.FileName;
-  FFormat.Line := mLine;
-  FFormat.Character := mCharacter;
-  QueueInvoke(AView, TAtlasPendingTrigger.FormatString);
 end;
 
 procedure TAtlasEditorCompletion.TrackAutoParen(const AView: IOTAEditView);

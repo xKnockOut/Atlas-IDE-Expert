@@ -1,6 +1,6 @@
-﻿/// <summary>Tasten und Klicks bei mehreren Einfügemarken: welche Taste Atlas an allen Marken ausführt.</summary>
+﻿/// <summary>Tasten und Klicks bei mehreren Einfügemarken: welche Taste Atlas an allen Marken ausführt
+/// (#589), ohne Open Tools API und VCL.</summary>
 /// <remarks>
-/// Tasten und Klicks bei mehreren Einfügemarken (#589), ohne Open Tools API und VCL.
 /// - Solange Zusatzmarken bestehen, fängt Atlas nur die Tasten der Tabelle ab: Esc, Rücktaste, Entf, Enter,
 ///   Pfeile, Pos1/Ende, Kopieren, Ausschneiden, Einfügen. Bei Regeln ohne Exact erweitert Umschalt die
 ///   Markierung (Umschalt+→), bei Regeln mit Exact gelten genau die angegebenen Umschalttasten.

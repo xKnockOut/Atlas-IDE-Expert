@@ -26,7 +26,7 @@ type
   private
     FFake: TAtlasEditSurfaceFake;
     FSurface: IAtlasEditSurface;
-    FSession: TAtlasLinkedSession;
+    FSession: IAtlasLinkedSession;
     FRefreshes: Integer;
     FFinishes: Integer;
     /// <summary>Puffer mit AText und Cursor auf ALine/ACharacter.</summary>
@@ -110,7 +110,7 @@ end;
 
 procedure TAtlasLinkedSessionTests.TearDown;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   if FFake <> nil then
   begin
     FFake.OnWrite := nil;
@@ -167,8 +167,9 @@ begin
   Assert.IsFalse(FSession.Active);
   Assert.IsTrue(StartCount(4, 4));
   Assert.IsTrue(FSession.Active);
-  Assert.AreEqual(1, FSession.Primary);
-  Assert.AreEqual('Count', FSession.Original);
+  Assert.AreEqual(4, FSession.PrimaryRange.Line);
+  Assert.AreEqual(2, FSession.PrimaryRange.Character);
+  Assert.AreEqual('Count', FSession.PrimaryName);
   Assert.AreEqual(cFile, FSession.FileName);
   Assert.AreEqual(0, FFake.Writes, 'Beginn schreibt nichts');
 end;

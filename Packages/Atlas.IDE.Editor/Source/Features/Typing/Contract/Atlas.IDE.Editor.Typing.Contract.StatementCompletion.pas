@@ -1,10 +1,7 @@
-﻿/// <summary>Vertrag von „Anweisung vervollständigen“: Einstellungen, Änderung und Rechnungen für den
+﻿/// <summary>Vertrag von „Anweisung vervollständigen“ (#697): Einstellungen, Änderung und Rechnungen für den
 /// Editorteil.</summary>
-/// <remarks>
-/// Vertrag von „Anweisung vervollständigen“ (#697): die Typen und Rechnungen, die der Editorteil
-/// (Atlas.IDE.Editor.Typing.Hosting.StatementCompletion) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.Internals.StatementCompletion; Atlas.IDE.Editor.Typing.Providers.StatementCompletion stellt
-/// das als IAtlasStatementCompletionRules bereit.</remarks>
+/// <remarks>Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.StatementCompletion und .StatementFollowUp, erreichbar
+/// über Atlas.IDE.Editor.Typing.Providers.StatementCompletion.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 interface
@@ -46,6 +43,16 @@ type
     FollowCharacter: Integer;
   end;
 
+  /// <summary>Ergänzter Text einer Datei mit dem Cursor darin (ab 0).</summary>
+  TAtlasStatementText = record
+    FileName: string;
+    Text: string;
+    /// <summary>Zeilenumbruch des Puffers.</summary>
+    LineBreak: string;
+    CursorLine: Integer;
+    CursorCharacter: Integer;
+  end;
+
   /// <summary>Rechnungen für den Editorteil.</summary>
   IAtlasStatementCompletionRules = interface
     ['{F6363CFE-0EA9-4269-AFC9-659B7CE729B5}']
@@ -57,11 +64,9 @@ type
     function NeedsTryKind(const AText: string; ALine: Integer): Boolean;
     /// <summary>AEdit auf ALines angewandt.</summary>
     function Apply(const ALines: TArray<string>; const AEdit: TAtlasStatementEdit): TArray<string>;
-    /// <summary>Nach den case-Zweigen des Servers: Folgt auf die leere Cursorzeile ACursorLine ein neuer Zweig
-    /// ("alLeft: ;"), fällt sie weg und der Cursor steht vor dem ";" des ersten Zweigs. False ohne Zweige.
-    /// </summary>
-    function AfterCaseBranches(var ALines: TArray<string>; var ACursorLine, ACursorCharacter: Integer):
-      Boolean;
+    /// <summary>Rumpf bzw. case-Zweige vom Server (AEdit.FollowUp) in AText, der Cursor wandert mit. Ohne Server oder
+    /// Antwort bleibt AText; AError ist die Meldung eines Fehlers, sonst ''.</summary>
+    procedure FollowUp(const AEdit: TAtlasStatementEdit; var AText: TAtlasStatementText; out AError: string);
   end;
 
 implementation

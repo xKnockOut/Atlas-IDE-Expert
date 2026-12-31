@@ -2,8 +2,8 @@
 /// <remarks>
 /// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des
 /// Features nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben
-/// gemeinsame Texte. TAtlasHoverTexts trägt die Texte zum Satz: Das Fenster (Hover.Hosting.Tip) füllt sie, der Satz
-/// (Hover.Hosting.Layout) liest sie nur.</remarks>
+/// gemeinsame Texte. TAtlasHoverTexts trägt die Texte zum Satz (Hover.Hosting.Layout); was vom gezeigten Inhalt
+/// abhängt, ergänzt TAtlasHoverView.Texts (Hover.Hosting.View).</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 interface
@@ -11,9 +11,10 @@ interface
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Kennungen der Texte des Features.</summary>
   TAtlasHoverTextId = (
     HoverInheritance, HoverTargetType, HoverPinned, HoverGoTo, HoverUsages, HoverUsagesCount, HoverCopy, HoverHelp,
-    HoverKeyUsages, HoverKeyCopy, ProblemsSourceAtlas, ProblemsSourceCompiler, ProblemsStale, AccessHover,
+    HoverKeyUsages, HoverKeyCopy, ProblemsSourceAtlas, ProblemsStale, AccessHover,
     HoverCopySelection, ProblemsSourceInactive, ProblemsSourceUses, UsesRemove, UsesRemoveAll, UsesMove,
     HoverDebugPending, PublishedSummary, PublishedInherited, PublishedOnlyDefaults, PublishedProperties,
     PublishedEvents, PublishedName, PublishedType, PublishedDefault, PublishedDeclared, PublishedImplicit,
@@ -65,7 +66,7 @@ type
     class function Current: TAtlasHoverFactTexts; static;
   end;
 
-  /// <summary>Texte der Oberfläche in ihrer Sprache (Core kennt Atlas.Plugin.Localization.Strings nicht).</summary>
+  /// <summary>Texte des Satzes in der Sprache der Oberfläche.</summary>
   TAtlasHoverTexts = record
     /// <summary>Art zu View.Data.Kind (Klasse, Methode …); '' wenn unbekannt.</summary>
     KindCaption: string;
@@ -84,7 +85,6 @@ type
     KeyUsages: string;
     KeyCopy: string;
     SourceAtlas: string;
-    SourceCompiler: string;
     SourceInactive: string;
     /// <summary>Herkunft eines uses-Hinweises und seine Aktionen (#621).</summary>
     SourceUses: string;
@@ -156,25 +156,28 @@ type
     Confidences: TArray<string>;
     /// <summary>Typargumente, verdrahtete Handler und „Kann auslösen“ (#2566, #2592, #2598).</summary>
     Facts: TAtlasHoverFactTexts;
+    /// <summary>Texte in der eingestellten Sprache; KindCaption, ShowPath, ReportFalseAlarm und Confidences hängen
+    /// vom Inhalt ab und bleiben leer.</summary>
+    class function Current: TAtlasHoverTexts; static;
   end;
 
+  /// <summary>Zugriff auf die Texttabelle.</summary>
   TAtlasHoverStrings = class
   public
     /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasHoverTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasHoverTextId; const AArgs: array of const): string; static;
-    /// <summary>„Pfad zeigen“ unter einem Datenflussbefund (#2574); '' mit ausgeschaltetem problems.findingPath.
-    /// </summary>
-    class function ShowPathText: string; static;
+    /// <summary>Art AKind des Servers (class, method …) als Wort der Oberfläche; '' wenn unbekannt.</summary>
+    class function KindCaption(const AKind: string): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Editor.Settings;
+  System.StrUtils,
+  Atlas.Plugin.Localization.Strings;
 
 const
   cTexts: array[TAtlasLanguage, TAtlasHoverTextId] of string = (
@@ -189,7 +192,6 @@ const
      'Umschalt+F12',
      'Strg+C',
      'Atlas',
-     'Compiler',
      'seit dem letzten Prüfen geändert',
      'Atlas Tooltip',
      'Markierung kopieren',
@@ -267,7 +269,6 @@ const
      'Shift+F12',
      'Ctrl+C',
      'Atlas',
-     'Compiler',
      'changed since the last check',
      'Atlas tooltip',
      'Copy selection',
@@ -364,6 +365,89 @@ begin
   Result.MembersPublished := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersPublished);
 end;
 
+/// <summary>Kopfzeile, Navigation und Aktionsleiste.</summary>
+procedure SetActionTexts(var ATexts: TAtlasHoverTexts);
+begin
+  ATexts.Pinned := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverPinned);
+  ATexts.Inheritance := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverInheritance);
+  ATexts.TargetType := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverTargetType);
+  ATexts.Navigate := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverGoTo);
+  ATexts.Usages := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverUsages);
+  ATexts.UsagesCount := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverUsagesCount);
+  ATexts.Copy := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverCopy);
+  ATexts.CopySelection := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverCopySelection);
+  ATexts.Help := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverHelp);
+  ATexts.KeyUsages := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverKeyUsages);
+  ATexts.KeyCopy := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverKeyCopy);
+  ATexts.DebugPending := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugPending);
+  ATexts.DebugExplaining := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugExplaining);
+  ATexts.DebugChecked := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugChecked);
+  ATexts.ReassignedOne := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedOne);
+  ATexts.ReassignedCount := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedCount);
+  ATexts.Facts := TAtlasHoverFactTexts.Current;
+end;
+
+/// <summary>Probleme, uses-Hinweise und Befund-Hover (#621, #909, #1024).</summary>
+procedure SetProblemTexts(var ATexts: TAtlasHoverTexts);
+begin
+  ATexts.SourceAtlas := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceAtlas);
+  ATexts.Confirmed := TAtlasStrings.Text(TAtlasTextId.ProblemsCompilerConfirmed);
+  ATexts.ConfirmedCode := TAtlasStrings.Text(TAtlasTextId.ProblemsCompilerConfirmedCode);
+  ATexts.SourceInactive := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceInactive);
+  ATexts.SourceUses := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsSourceUses);
+  ATexts.UsesRemove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemove);
+  ATexts.UsesRemoveAll := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemoveAll);
+  ATexts.UsesMove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesMove);
+  ATexts.ShowGraph := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowGraph);
+  ATexts.KindError := TAtlasStrings.Text(TAtlasTextId.ProblemsKindError);
+  ATexts.KindWarning := TAtlasStrings.Text(TAtlasTextId.ProblemsKindWarning);
+  ATexts.KindInfo := TAtlasStrings.Text(TAtlasTextId.ProblemsKindInfo);
+  ATexts.Suppress := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress);
+  ATexts.Configure := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure);
+  ATexts.Explain := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsExplain);
+  ATexts.DocWiki := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsDocWiki);
+  ATexts.Compare := TAtlasStrings.Text(TAtlasTextId.TestsCompareValues);
+  ATexts.Cause := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsCause);
+  ATexts.Stale := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsStale);
+  ATexts.ShowExample := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowExample);
+  ATexts.HideExample := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverHideExample);
+  ATexts.ExampleBad := TAtlasStrings.Text(TAtlasTextId.ProblemsExplainBad);
+  ATexts.ExampleGood := TAtlasStrings.Text(TAtlasTextId.ProblemsExplainGood);
+end;
+
+/// <summary>published-Mitglieder (#110).</summary>
+procedure SetPublishedTexts(var ATexts: TAtlasHoverTexts);
+begin
+  ATexts.PublishedSummary := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedSummary);
+  ATexts.PublishedInherited := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedInherited);
+  ATexts.PublishedOnlyDefaults := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedOnlyDefaults);
+  ATexts.PublishedProperties := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedProperties);
+  ATexts.PublishedEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedEvents);
+  ATexts.PublishedName := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedName);
+  ATexts.PublishedType := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedType);
+  ATexts.PublishedDefault := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefault);
+  ATexts.PublishedDeclared := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDeclared);
+  ATexts.PublishedImplicit := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedImplicit);
+  ATexts.PublishedMoreProperties := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedMoreProperties);
+  ATexts.PublishedMoreEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedMoreEvents);
+  ATexts.PublishedEventsNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedEventsNote);
+  ATexts.PublishedArrayProperty := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedArrayProperty);
+  ATexts.PublishedDefaultProperty := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefaultProperty);
+  ATexts.PublishedDefaultPropertyNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedDefaultPropertyNote);
+  ATexts.PublishedCopyList := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedCopyList);
+  ATexts.PublishedVclNote := TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedVclNote);
+end;
+
+{ TAtlasHoverTexts }
+
+class function TAtlasHoverTexts.Current: TAtlasHoverTexts;
+begin
+  Result := Default(TAtlasHoverTexts);
+  SetActionTexts(Result);
+  SetProblemTexts(Result);
+  SetPublishedTexts(Result);
+end;
+
 { TAtlasHoverStrings }
 
 class function TAtlasHoverStrings.Text(AId: TAtlasHoverTextId): string;
@@ -376,12 +460,26 @@ begin
   Result := Format(Text(AId), AArgs);
 end;
 
-class function TAtlasHoverStrings.ShowPathText: string;
+class function TAtlasHoverStrings.KindCaption(const AKind: string): string;
+const
+  cKinds: array[0..15] of string = ('class', 'classref', 'object', 'record', 'interface', 'helper', 'enum', 'type',
+    'method', 'constructor', 'routine', 'property', 'field', 'variable', 'constant', 'enumMember');
+  cIds: array[0..15] of TAtlasTextId = (TAtlasTextId.KindClass, TAtlasTextId.KindClassRef, TAtlasTextId.KindObject,
+    TAtlasTextId.KindRecord, TAtlasTextId.KindInterface, TAtlasTextId.KindHelper, TAtlasTextId.KindEnum,
+    TAtlasTextId.KindType, TAtlasTextId.KindMethod, TAtlasTextId.KindConstructor, TAtlasTextId.KindRoutine,
+    TAtlasTextId.KindProperty, TAtlasTextId.KindField, TAtlasTextId.KindVariable, TAtlasTextId.KindConstant,
+    TAtlasTextId.KindEnumMember);
+var
+  mIndex: Integer;
 begin
-  Result := '';
-  if TAtlasEditorSettings.CurrentRef.ProblemsFindingPath then
+  mIndex := IndexStr(AKind, cKinds);
+  if mIndex < 0 then
   begin
-    Result := Text(TAtlasHoverTextId.HoverShowPath);
+    Result := '';
+  end
+  else
+  begin
+    Result := TAtlasStrings.Text(cIds[mIndex]);
   end;
 end;
 

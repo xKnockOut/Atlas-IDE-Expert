@@ -33,9 +33,6 @@ uses
   Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 type
-  {$SCOPEDENUMS ON}
-  {$SCOPEDENUMS OFF}
-
   TAtlasStatementCompleter = class
   public
     /// <summary>Vervollständigt die Anweisung in Zeile ALine. False, wenn nichts zu tun ist (leere Zeile,

@@ -222,6 +222,22 @@ begin
   end;
 end;
 
+/// Kopf aus der Gliederung ANodes (Typen und Routinen), Tabulatorbreite 8.
+function OutlineRows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>; ATopLine,
+  AMaxLines: Integer): TAtlasStickyRows;
+begin
+  Result := TAtlasStickyScroll.Rows(TAtlasStickySource.Create(ANodes, ALines, nil, TAtlasStickyLimits.cOutlineKinds),
+    ATopLine, AMaxLines, 8);
+end;
+
+/// Kopf nur aus den Anweisungsblöcken ABlocks (#1230), Tabulatorbreite 8.
+function BlockRows(const ALines: TArray<string>; const ABlocks: TArray<TAtlasStickyBlock>; ATopLine,
+  AMaxLines: Integer): TAtlasStickyRows;
+begin
+  Result := TAtlasStickyScroll.Rows(TAtlasStickySource.Create(nil, ALines, ABlocks, TAtlasStickyLimits.cOutlineKinds),
+    ATopLine, AMaxLines, 8);
+end;
+
 function Texts(const ARows: TAtlasStickyRows): string;
 var
   mRow: TAtlasStickyRow;
@@ -244,9 +260,9 @@ var
   mSource: TSource;
 begin
   mSource := Build;
-  Assert.AreEqual('procedure TForm1.Lang;', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual('procedure TForm1.Lang;', Texts(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.Lang + 200, 3)));
-  Assert.AreEqual('procedure TForm1.Lang;', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual('procedure TForm1.Lang;', Texts(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.LangBody + 298, 3)), 'kurz vor dem Ende');
 end;
 
@@ -255,7 +271,7 @@ var
   mSource: TSource;
 begin
   mSource := Build;
-  Assert.AreEqual('procedure TForm1.Laden; | function Eins: Integer;', Texts(TAtlasStickyScroll.Rows(mSource.Nodes,
+  Assert.AreEqual('procedure TForm1.Laden; | function Eins: Integer;', Texts(OutlineRows(mSource.Nodes,
     mSource.Lines, mSource.Marks.EinsBody + 5, 3)));
 end;
 
@@ -264,7 +280,7 @@ var
   mSource: TSource;
 begin
   mSource := Build;
-  Assert.AreEqual('procedure TForm1.Laden;', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual('procedure TForm1.Laden;', Texts(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.LadenBody + 5, 3)));
 end;
 
@@ -274,13 +290,13 @@ var
   mRows: TAtlasStickyRows;
 begin
   mSource := Build;
-  mRows := TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, mSource.Marks.InnenBody + 3, 3);
+  mRows := OutlineRows(mSource.Nodes, mSource.Lines, mSource.Marks.InnenBody + 3, 3);
   Assert.AreEqual(3, Integer(Length(mRows)));
   Assert.AreEqual('TForm1.Tief › Lokal | function Pruefe(…): Boolean; | procedure Innen;', Texts(mRows));
   Assert.IsTrue(mRows[0].Summary);
   Assert.IsFalse(mRows[2].Summary);
   // Mit vier Zeilen jede Ebene für sich.
-  Assert.AreEqual(4, Integer(Length(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual(4, Integer(Length(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.InnenBody + 3, 4))));
 end;
 
@@ -290,12 +306,12 @@ var
   mRows: TAtlasStickyRows;
 begin
   mSource := Build;
-  mRows := TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, mSource.Marks.InnenBody + 3, 1);
+  mRows := OutlineRows(mSource.Nodes, mSource.Lines, mSource.Marks.InnenBody + 3, 1);
   Assert.AreEqual(1, Integer(Length(mRows)));
   Assert.AreEqual('TForm1.Tief › Lokal › Pruefe › Innen', mRows[0].Text);
   Assert.AreEqual(mSource.Marks.Innen, mRows[0].Line, 'springt zur innersten Ebene');
   // Untergrenze: 0 Zeilen gilt als eine.
-  Assert.AreEqual(1, Integer(Length(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual(1, Integer(Length(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.InnenBody + 3, 0))));
 end;
 
@@ -326,7 +342,7 @@ var
   mSource: TSource;
 begin
   mSource := Build;
-  Assert.AreEqual('TForm1 = class(TObject)', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines,
+  Assert.AreEqual('TForm1 = class(TObject)', Texts(OutlineRows(mSource.Nodes, mSource.Lines,
     mSource.Marks.FormClass + 2, 3)));
 end;
 
@@ -335,10 +351,10 @@ var
   mSource: TSource;
 begin
   mSource := Build;
-  Assert.AreEqual('', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, mSource.Marks.Lang, 3)));
-  Assert.AreEqual('', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, 0, 3)));
+  Assert.AreEqual('', Texts(OutlineRows(mSource.Nodes, mSource.Lines, mSource.Marks.Lang, 3)));
+  Assert.AreEqual('', Texts(OutlineRows(mSource.Nodes, mSource.Lines, 0, 3)));
   // Letzte Zeile der Methode unter dem Kopf: der Block ist zu Ende, kein Kopf mehr.
-  Assert.AreEqual('', Texts(TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, mSource.Marks.LangBody + 300, 3)));
+  Assert.AreEqual('', Texts(OutlineRows(mSource.Nodes, mSource.Lines, mSource.Marks.LangBody + 300, 3)));
 end;
 
 procedure TAtlasStickyScrollTests.RowsJumpToTheName;
@@ -347,7 +363,7 @@ var
   mRows: TAtlasStickyRows;
 begin
   mSource := Build;
-  mRows := TAtlasStickyScroll.Rows(mSource.Nodes, mSource.Lines, mSource.Marks.EinsBody + 5, 3);
+  mRows := OutlineRows(mSource.Nodes, mSource.Lines, mSource.Marks.EinsBody + 5, 3);
   Assert.AreEqual(mSource.Marks.Laden, mRows[0].Line);
   Assert.AreEqual(mSource.Marks.Eins, mRows[1].Line);
   Assert.AreEqual(11, mRows[1].Character, 'Name hinter „function “');
@@ -439,17 +455,17 @@ begin
   mLines[50] := '  end;';
   mBlocks := TArray<TAtlasStickyBlock>.Create(TAtlasStickyBlock.Create(10, 4, 40), TAtlasStickyBlock.Create(2, 2, 50));
   // Mitten im inneren Block: beide, der äußere zuerst, ohne Einrückung im Text.
-  mRows := TAtlasStickyScroll.Rows(nil, mLines, mBlocks, 20, 3, 8);
+  mRows := BlockRows(mLines, mBlocks, 20, 3);
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.AreEqual('if Gueltig then', mRows[0].Text);
   Assert.AreEqual(2, mRows[0].Indent);
   Assert.AreEqual('else if Leer then', mRows[1].Text);
   Assert.AreEqual(10, mRows[1].Line, 'Sprung zum else');
   // Nach dem inneren Block nur noch der äußere; nach dem äußeren keiner.
-  Assert.AreEqual(1, Integer(Length(TAtlasStickyScroll.Rows(nil, mLines, mBlocks, 44, 3, 8))));
-  Assert.AreEqual(0, Integer(Length(TAtlasStickyScroll.Rows(nil, mLines, mBlocks, 55, 3, 8))));
+  Assert.AreEqual(1, Integer(Length(BlockRows(mLines, mBlocks, 44, 3))));
+  Assert.AreEqual(0, Integer(Length(BlockRows(mLines, mBlocks, 55, 3))));
   // Eine Zeile: Zusammenfassung mit gekürzten Köpfen.
-  mRows := TAtlasStickyScroll.Rows(nil, mLines, mBlocks, 20, 1, 8);
+  mRows := BlockRows(mLines, mBlocks, 20, 1);
   Assert.AreEqual(1, Integer(Length(mRows)));
   Assert.AreEqual('if Gueltig then › else if Leer then', mRows[0].Text);
 end;

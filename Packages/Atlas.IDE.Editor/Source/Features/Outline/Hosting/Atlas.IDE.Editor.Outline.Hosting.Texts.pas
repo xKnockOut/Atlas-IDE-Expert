@@ -1,7 +1,6 @@
 ﻿/// <summary>Oberflächentexte des Gliederungsfensters (#537) auf Deutsch und Englisch.</summary>
-/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Getrennt von
-/// Atlas.IDE.Base.Outline.Hosting.Strings, weil das Fenster mit #2929 ins Editor-Modul zieht, die Brotkrumenleiste in
-/// Base bleibt (#2935).</remarks>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Die Texte der Brotkrumenleiste
+/// stehen in Atlas.IDE.Base.Outline.Hosting.Strings.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 interface

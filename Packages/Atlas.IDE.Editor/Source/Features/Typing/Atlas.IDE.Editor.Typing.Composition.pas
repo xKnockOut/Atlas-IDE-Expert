@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
@@ -184,8 +184,7 @@ begin
   TAtlasIdeBlockComment.Install(AHost.Warning, TAtlasBlockCommentRules.New);
   TAtlasIdeNewLine.Install(TAtlasNewLineRules.New);
   // Anweisung vervollständigen (#697): Rumpf und case-Zweige vom Server.
-  TAtlasIdeStatementCompletion.Install(AHost.ActiveSession, AHost.Warning,
-    TAtlasStatementCompletionRules.New);
+  TAtlasIdeStatementCompletion.Install(AHost.Warning, TAtlasStatementCompletionRules.New(AHost.ActiveSession));
   // Kommentar beim Enter fortsetzen (#696): beobachtet Enter, ohne die Taste zu binden.
   TAtlasIdeCommentContinuation.Install(TAtlasCommentContinuationRules.New);
   // Einrückung beim Tippen (#1827): nach dem Kommentar, übernimmt die Zeile nie.

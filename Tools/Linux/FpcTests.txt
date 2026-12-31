@@ -127,7 +127,9 @@ Atlas.Common.Testing.AffectedTests.Tests
 # Atlas.Core.Documentation
 Atlas.Plugin.Documentation.Tests
 # Atlas.Core.Editor
-Atlas.IDE.Editor.Commands.Tests
+Atlas.IDE.Editor.Core.SelectionSearch.Tests
+Atlas.IDE.Editor.Core.SelectionSteps.Tests
+Atlas.Plugin.Completion.SlashTrigger.Tests
 # Atlas.Core.Notifications
 Atlas.Plugin.Notifications.Tests
 # Atlas.Core.Text
@@ -241,6 +243,7 @@ Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
 Atlas.IDE.Editor.Core.FormatLog.Tests
 Atlas.IDE.Editor.Hover.Internals.Declaration.Tests
+Atlas.IDE.Editor.Hover.Internals.Response.Tests
 Atlas.IDE.Editor.Hover.Hosting.Items.Tests
 Atlas.IDE.Editor.Hover.Tests
 Atlas.IDE.Editor.MultiCursor.Hosting.Settings.Tests
@@ -248,20 +251,27 @@ Atlas.IDE.Editor.MultiCursor.Internals.Wrap.Tests
 Atlas.IDE.Editor.Outline.Hosting.Settings.Tests
 Atlas.IDE.Editor.Outline.Hosting.Texts.Tests
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
+Atlas.IDE.Editor.Overview.Internals.MinimapPlan.Tests
+Atlas.IDE.Editor.Overview.Providers.MinimapPlan.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
 Atlas.IDE.Editor.Core.JumpToMatch.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
+Atlas.IDE.Editor.Signature.Internals.HintText.Tests
+Atlas.IDE.Editor.Signature.Internals.ServerAnswer.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests
 Atlas.IDE.Editor.Toolbar.Internals.ReturnPoint.Tests
 Atlas.IDE.Editor.Typing.Internals.BlockComment.Tests
 Atlas.IDE.Editor.Typing.Internals.CommentContinuation.Tests
 Atlas.IDE.Editor.Typing.Hosting.Settings.Tests
+Atlas.IDE.Editor.Typing.Hosting.Texts.Tests
 Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions.Tests
+Atlas.IDE.Editor.Typing.Providers.LearnedStore.Tests
 Atlas.IDE.Editor.Typing.Internals.NewLine.Tests
 Atlas.IDE.Editor.Typing.Internals.PatternContinuation.Tests
 Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings.Tests
 Atlas.IDE.Editor.Typing.Internals.SmartIndent.Tests
 Atlas.IDE.Editor.Typing.Internals.StatementCompletion.Tests
+Atlas.IDE.Editor.Typing.Internals.StatementFollowUp.Tests
 Atlas.IDE.Editor.Structure.Internals.Settings.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyBlocks.Tests
 # Atlas.IDE.Help
@@ -1940,13 +1950,19 @@ Atlas.Plugin.Problems.AtCaret.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
-Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
-Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests
-Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests
-Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
-Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
+Atlas.IDE.Editor.Outline.Internals.BodyPlan.Tests
+Atlas.IDE.Editor.Outline.Internals.CallPlan.Tests
+Atlas.IDE.Editor.Outline.Internals.ChangePlan.Tests
+Atlas.IDE.Editor.Outline.Internals.InheritedPlan.Tests
+Atlas.IDE.Editor.Outline.Internals.MemberPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.CallRows.Tests
+Atlas.IDE.Editor.Outline.Hosting.ChangeFollower.Tests
+Atlas.IDE.Editor.Outline.Hosting.ChangeRows.Tests
+Atlas.IDE.Editor.Outline.Hosting.InheritedRows.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
-Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests
+Atlas.IDE.Editor.Outline.Providers.Plans.Tests
+Atlas.IDE.Editor.Outline.Internals.StructurePlan.Tests
+Atlas.IDE.Editor.Structure.Internals.PairLines.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyPlan.Tests
 Atlas.IDE.Editor.Core.BlockFolds.Tests
 Atlas.Plugin.Problems.Plan.Tests
@@ -1960,6 +1976,11 @@ Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Internals.Plan.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Internals.Sections.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Buttons.Tests
+Atlas.IDE.Editor.Toolbar.Providers.ReturnPoints.Tests
+Atlas.IDE.Editor.Toolbar.Providers.Sections.Tests
 Atlas.IDE.Base.Peek.Hosting.Plan.Tests
 Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
@@ -2006,13 +2027,16 @@ Atlas.IDE.Debugger.Debug.Internals.Profiler.Tests
 Atlas.IDE.Debugger.Debug.Internals.ObjectCount.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.IDE.Editor.Typing.Internals.GhostKeys.Tests
+Atlas.IDE.Editor.Typing.Internals.GhostText.Tests
 Atlas.Plugin.Editor.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
+Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.ToolsApi.Editor.CloseRules.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Keys.Tests
+Atlas.IDE.Editor.LinkedEditing.Providers.Query.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests
@@ -2716,6 +2740,7 @@ Atlas.IDE.Tests.Testing.Internals.Phases.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Plan.Tests
+Atlas.IDE.Editor.InlayHints.Hosting.Texts.Tests
 Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
 Atlas.Plugin.Editor.BufferText.Tests
@@ -3031,6 +3056,7 @@ Atlas.IDE.Tracker.Issues.Internals.TextLinks.Tests
 Atlas.IDE.Tracker.Issues.Internals.TextStates.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction.Tests
+Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction.Tests
 Atlas.IDE.Editor.Refactoring.Internals.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.Internals.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests
@@ -3118,7 +3144,9 @@ Atlas.Plugin.Completion.History.Tests
 Atlas.Plugin.Completion.SavedFavorites.Tests
 Atlas.IDE.Editor.Completion.Declare.Tests
 Atlas.IDE.Editor.Completion.Tests
+Atlas.IDE.Editor.Completion.Internals.Alive.Tests
 Atlas.IDE.Editor.Completion.Internals.Controller.Tests
+Atlas.IDE.Editor.Completion.Internals.XmlDocTags.Tests
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests
 Atlas.IDE.Welcome.Page.Internals.Search.Tests
 Atlas.Plugin.Completion.Favorites.Tests
@@ -3166,6 +3194,7 @@ Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Completion.Adapters.Editor.Tests
 Atlas.IDE.Editor.Completion.Adapters.Expression.Tests
 Atlas.IDE.Editor.Signature.Tests
+Atlas.IDE.Editor.Structure.Hosting.PairsDimming.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Editor.Structure.Hosting.Settings.Tests
 Atlas.IDE.Welcome.Core.AccountName.Tests
@@ -3211,6 +3240,7 @@ Atlas.IDE.Welcome.Page.Internals.QuickActions.Tests
 Atlas.IDE.Editor.Adapters.CodeEdits.Tests
 Atlas.IDE.Editor.Adapters.EditorElements.Tests
 Atlas.IDE.Editor.Adapters.EditorContributions.Tests
+Atlas.IDE.Editor.Shell.Composition.CommandList.Tests
 Atlas.IDE.Editor.Adapters.Sources.Tests
 Atlas.IDE.Editor.Adapters.StickyHeader.Tests
 Atlas.IDE.Editor.Adapters.ProblemFixes.Tests

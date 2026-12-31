@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Editor.Refactoring.Contract.Signature;
 
 type
@@ -74,16 +75,21 @@ type
     /// <inheritdoc/>
     function Notes: string;
     /// <summary>Werden Parameter hinzugefügt?</summary>
+    [TestSeam]
     function AddsParameters: Boolean;
     /// <summary>Argument für atlas.server.changeSignature. Der Aufrufer übernimmt das Objekt.</summary>
     function RequestJson: TJSONObject;
     /// <summary>Ereignistyp, an den eine Formulardatei die Methode bindet; '' ohne.</summary>
+    [TestSeam]
     property BoundEvent: string read FBoundEvent;
     /// <summary>Ereignistyp aus einer Bibliothek: nur Umbenennen.</summary>
+    [TestSeam]
     property EventFixed: Boolean read FEventFixed;
     /// <summary>Zahl der Deklarationen und Rümpfe, die sich mitändern (Vorfahren, Nachfahren, Interfaces).</summary>
+    [TestSeam]
     property Members: Integer read FMembers;
     /// <summary>Warnungen des Servers zur Routine.</summary>
+    [TestSeam]
     property Warnings: TArray<string> read FWarnings;
   end;
 

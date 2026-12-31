@@ -1,9 +1,7 @@
-﻿/// <summary>Vertrag von „Einrückung beim Tippen“: gefragter Stand, Antwort und Rechnungen für den Editorteil.</summary>
-/// <remarks>
-/// Vertrag von „Einrückung beim Tippen“ (#1827): Stand, Antwort und die Rechnungen, die der Editorteil
-/// (Atlas.IDE.Editor.Typing.Hosting.SmartIndent, .Hosting.Ghost) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.Internals.SmartIndent; Atlas.IDE.Editor.Typing.Providers.SmartIndent stellt das als
-/// IAtlasSmartIndentRules bereit.</remarks>
+﻿/// <summary>Vertrag von „Einrückung beim Tippen“ (#1827): gefragter Stand, Antwort und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.SmartIndent, bereitgestellt von
+/// Atlas.IDE.Editor.Typing.Providers.SmartIndent.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 
 interface
@@ -60,7 +58,8 @@ type
     /// begin.</summary>
     function StillTyped(const AAsked, ANow: TAtlasSmartIndentAsked; ACursorLine, ACursorIndex: Integer):
       Boolean;
-    /// <summary>Antwort nach Enter; False bei null oder ungültiger Antwort.</summary>
+    /// <summary>Antwort nach Enter, Änderungen nach ihrem Anfang aufsteigend; False bei null oder ungültiger
+    /// Antwort.</summary>
     function ReadAnswer(const AValue: TJSONValue; out AAnswer: TAtlasSmartIndentAnswer): Boolean;
     /// <summary>Antwort im Spaltenmodus; False bei null.</summary>
     function ReadColumn(const AValue: TJSONValue; out AColumn: Integer): Boolean;

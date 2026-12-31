@@ -1,17 +1,15 @@
-﻿/// <summary>Vertrag von „Einfügen mit uses-Ergänzung“: Modus, Einrückung, Analyse und Rechnungen für den
+﻿/// <summary>Vertrag von „Einfügen mit uses-Ergänzung“ (#515): Modus, Einrückung, Analyse und Rechnungen für den
 /// Editorteil.</summary>
-/// <remarks>
-/// Vertrag von „Einfügen mit uses-Ergänzung“ (#515): Modus, Einrückung, Analyse und die Rechnungen, die der Editorteil
-/// (Atlas.IDE.Editor.Typing.Hosting.SmartPaste, .Hosting.SmartPasteWindow) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.Internals.SmartPaste; Atlas.IDE.Editor.Typing.Providers.SmartPaste stellt das als
-/// IAtlasSmartPasteRules bereit.</remarks>
+/// <remarks>Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.SmartPaste, bereitgestellt von
+/// Atlas.IDE.Editor.Typing.Providers.SmartPaste.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.SmartPaste;
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
 const
   /// <summary>Befehl des Servers.</summary>
@@ -33,7 +31,7 @@ type
   end;
 
   /// <summary>Maße der Einrückung beim Einfügen: Tabulatorweite, Schritt eines Blocks und Spalte vom Server nach der
-  /// Blockstruktur (#1832; TAtlasSmartPaste.cNoColumn für die Heuristik).</summary>
+  /// Blockstruktur (#1832; cAtlasSmartPasteNoColumn für die Heuristik).</summary>
   TAtlasPasteIndent = record
     TabWidth: Integer;
     Step: Integer;
@@ -53,13 +51,21 @@ type
     Valid: Boolean;
     Units: TArray<string>;
     Choices: TArray<TAtlasPasteChoice>;
-    InInterface: Boolean;
+  end;
+
+  /// <summary>Antwort des Servers zu den gewählten Units.</summary>
+  TAtlasPasteUses = record
+    Edit: TLspWorkspaceEdit;
+    /// <summary>Ergänzte Units.</summary>
+    Added: TArray<string>;
+    /// <summary>Davon die, die wegen eines Zirkelbezugs in die uses-Klausel des implementation-Teils kommen.</summary>
+    Moved: TArray<string>;
   end;
 
   /// <summary>Rechnungen für den Editorteil.</summary>
   IAtlasSmartPasteRules = interface
-    /// <summary>Modus aus editor.smartPaste ("both", "uses", "indent"); alles andere ist Off.</summary>
     ['{B7CC5FCB-5BBF-4B83-8828-AAF3AAA3FEAB}']
+    /// <summary>Modus aus editor.smartPaste ("both", "uses", "indent"); alles andere ist Off.</summary>
     function ModeOf(const AValue: string): TAtlasPasteMode;
     /// <summary>Ergänzt der Modus die uses-Klausel?</summary>
     function WantsUses(AMode: TAtlasPasteMode): Boolean;
@@ -76,11 +82,14 @@ type
     /// nächste nicht leere Zeile darüber ('' ohne). False ohne Änderung.</summary>
     function Reindent(const APrefix, AAbove: string; const APasted: TArray<string>;
       const AIndent: TAtlasPasteIndent; out AEdits: TArray<TAtlasIndentEdit>): Boolean;
+    /// <summary>Führt Anfang und Ende des eingefügten Blocks mit der Einrückung AEdits mit: AStartCharacter in Zeile 0,
+    /// AEndCharacter in der letzten Zeile ALastLine.</summary>
+    procedure MoveEnds(const AEdits: TArray<TAtlasIndentEdit>; ALastLine: Integer; var AStartCharacter,
+      AEndCharacter: Integer);
     /// <summary>Antwort des Servers ohne gewählte Units; Valid = False ohne gültige Antwort.</summary>
     function ReadAnalysis(AValue: TJSONValue): TAtlasPasteAnalysis;
-    /// <summary>Strings eines JSON-Arrays (etwa „added“ und „toImplementation“ der Antwort mit gewählten Units);
-    /// andere Werte und Elemente bleiben weg.</summary>
-    function ReadNames(AValue: TJSONValue): TArray<string>;
+    /// <summary>Antwort des Servers mit gewählten Units; ohne gültige Antwort eine leere Änderung.</summary>
+    function ReadUses(AValue: TJSONValue): TAtlasPasteUses;
     /// <summary>Eindeutige und gewählte Units ohne Doppelte.</summary>
     function Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>;
     /// <summary>Namen für die Überschrift: höchstens MaxNamed, dann „…“.</summary>
