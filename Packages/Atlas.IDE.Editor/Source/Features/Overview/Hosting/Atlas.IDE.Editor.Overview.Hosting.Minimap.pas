@@ -37,14 +37,17 @@ type
     FState: TObject;
     /// <summary>Rechnung für jeden neu angelegten Zustand.</summary>
     FPlan: IAtlasMinimapPlan;
+    /// <summary>Streifen nach den Einstellungen anlegen, anpassen oder entfernen.</summary>
+    class procedure Refresh; static;
   public
     /// <summary>Meldet die Minimap an, wenn sie eingeschaltet ist; APlan rechnet aus Quelltext und
     /// Gliederung.</summary>
     class procedure Install(const APlan: IAtlasMinimapPlan); static;
     /// <summary>Meldet die Minimap ab und entfernt ihre Streifen.</summary>
     class procedure Uninstall; static;
-    /// <summary>Geänderte Einstellungen auf die Streifen anwenden.</summary>
-    class procedure ApplySettings; static;
+    /// <summary>Geänderte Einstellungen auf die Streifen anwenden. Legt sie auch ohne Install an (minimaler
+    /// abgesicherter Start), dann rechnet APlan.</summary>
+    class procedure ApplySettings(const APlan: IAtlasMinimapPlan); static;
     /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Minimap an: editor.minimap (wirksam nur mit experimental.enabled) und Sicherung.</summary>
@@ -186,7 +189,7 @@ begin
   TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
     procedure
     begin
-      TAtlasIdeMinimap.ApplySettings;
+      TAtlasIdeMinimap.Refresh;
     end);
 end;
 
@@ -272,7 +275,7 @@ begin
     TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
       procedure
       begin
-        TAtlasIdeMinimap.ApplySettings;
+        TAtlasIdeMinimap.Refresh;
       end);
     FTimer.Enabled := False;
     Exit;
@@ -637,7 +640,13 @@ begin
   FPlan := nil;
 end;
 
-class procedure TAtlasIdeMinimap.ApplySettings;
+class procedure TAtlasIdeMinimap.ApplySettings(const APlan: IAtlasMinimapPlan);
+begin
+  FPlan := APlan;
+  Refresh;
+end;
+
+class procedure TAtlasIdeMinimap.Refresh;
 begin
   // Aus: alle Streifen weg, der Editor bekommt seine Breite zurück.
   if not Active then

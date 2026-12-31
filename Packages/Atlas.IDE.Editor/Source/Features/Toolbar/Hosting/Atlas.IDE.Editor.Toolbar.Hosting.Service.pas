@@ -85,7 +85,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
-  Atlas.ToolsApi.StatusBar.View,
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer,
   Atlas.IDE.Editor.Toolbar.Hosting.FindMethod,
   Atlas.IDE.Editor.Toolbar.Hosting.SectionJumps,
@@ -392,7 +391,7 @@ begin
     FHost.Clear;
   end;
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or not TAtlasStatusBarViews.CaretOf(mView, mLine, mCharacter) then
+  if (mView = nil) or not TAtlasIdeFindMethod.CaretOf(mView, mLine, mCharacter) then
   begin
     Exit;
   end;

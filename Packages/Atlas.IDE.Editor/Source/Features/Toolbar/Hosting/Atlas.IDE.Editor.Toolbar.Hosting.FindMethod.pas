@@ -11,11 +11,14 @@ unit Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  ToolsAPI;
 
 type
   TAtlasIdeFindMethod = class
   public
+    /// <summary>Caret der Ansicht als 0-basierte Zeile und Zeichenindex; False ohne Ansicht.</summary>
+    class function CaretOf(const AView: IOTAEditView; out ALine, ACharacter: Integer): Boolean; static;
     /// <summary>Popup für die aktive Ansicht; ohne Gliederung meldet ASay den Grund.</summary>
     class procedure Show(const ASay: TProc<string>); static;
   end;
@@ -25,8 +28,8 @@ implementation
 uses
   System.Types,
   Vcl.Forms,
-  ToolsAPI,
   Atlas.Plugin.Commands.Palette,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.IDE.Editor.Toolbar.Hosting.Texts,
@@ -35,7 +38,6 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.ToolsApi.StatusBar.View,
   Atlas.Vcl.Popup.Area;
 
 /// <summary>Ein Eintrag je Routine: Kennung ist der Knoten, Text der qualifizierte Name (lokale Routinen mit ihrer
@@ -79,6 +81,28 @@ end;
 
 { TAtlasIdeFindMethod }
 
+class function TAtlasIdeFindMethod.CaretOf(const AView: IOTAEditView; out ALine, ACharacter: Integer): Boolean;
+var
+  mCursor: TOTAEditPos;
+begin
+  Result := False;
+  ALine := -1;
+  ACharacter := -1;
+  if AView = nil then
+  begin
+    Exit;
+  end;
+  mCursor := AView.CursorPos;
+  if mCursor.Line < 1 then
+  begin
+    Exit;
+  end;
+  ALine := mCursor.Line - 1;
+  ACharacter := TLspSession.ColumnToIndex(TAtlasEditorBuffer.LineText(AView, mCursor.Line), mCursor.Col,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer));
+  Result := True;
+end;
+
 class procedure TAtlasIdeFindMethod.Show(const ASay: TProc<string>);
 var
   mView: IOTAEditView;
@@ -106,7 +130,7 @@ begin
   end;
   // Kopien: Das Popup lebt länger als der aktuelle Stand.
   mCurrent := -1;
-  if TAtlasStatusBarViews.CaretOf(mView, mLine, mCharacter) then
+  if CaretOf(mView, mLine, mCharacter) then
   begin
     mCurrent := TAtlasBreadcrumbs.RoutineAt(mSnapshot.Nodes, mRoutines, mLine);
   end;

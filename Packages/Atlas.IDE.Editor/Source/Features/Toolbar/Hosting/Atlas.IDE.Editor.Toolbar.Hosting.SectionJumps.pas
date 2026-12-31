@@ -57,7 +57,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.ToolsApi.StatusBar.View;
+  Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 
 function SectionCaption(ATarget: TAtlasSectionTarget): string;
 begin
@@ -130,7 +130,7 @@ var
   mLine, mCharacter, mTargetLine, mTargetCharacter: Integer;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or not TAtlasStatusBarViews.CaretOf(mView, mLine, mCharacter) then
+  if (mView = nil) or not TAtlasIdeFindMethod.CaretOf(mView, mLine, mCharacter) then
   begin
     Exit;
   end;

@@ -58,9 +58,12 @@ begin
 end;
 
 class procedure TAtlasOverviewComposition.ApplySettings;
+var
+  mPlan: IAtlasMinimapPlan;
 begin
+  mPlan := TAtlasMinimapPlanProvider.Create;
   TAtlasIdeOverviewRuler.ApplySettings;
-  TAtlasIdeMinimap.ApplySettings;
+  TAtlasIdeMinimap.ApplySettings(mPlan);
 end;
 
 class procedure TAtlasOverviewComposition.ThemeChanged;
