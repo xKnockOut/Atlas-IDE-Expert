@@ -4,48 +4,27 @@
 /// atlas.server.searchMeaning, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Die Suche selbst
 /// macht der Server (Stufe 1 ohne KI); jede Stelle zeigt Name, Art und den Grund („Name: nachlass ≈ rabatt“),
 /// gruppiert nach Datei in der Reihenfolge der besten Treffer. Enter springt an die Deklaration.</remarks>
-unit Atlas.IDE.Search.Meaning.Answer;
+unit Atlas.IDE.Search.Meaning.Providers.Answer;
 
 interface
 
 uses
-  Atlas.Plugin.Results.Contract;
+  Atlas.Plugin.Results.Contract,
+  Atlas.IDE.Search.Meaning.Contract;
 
 type
-  TAtlasMeaningHit = record
-    Name: string;
-    /// <summary>„routine“ oder „type“.</summary>
-    Kind: string;
-    UnitName: string;
-    FileName: string;
-    /// <summary>Zeile der Deklaration ab 0.</summary>
-    Line: Integer;
-    Reason: string;
-  end;
-
-  TAtlasMeaningAnswer = record
-    /// <summary>Der Server hat geantwortet.</summary>
-    Answered: Boolean;
-    /// <summary>Wörter mit Inhalt in der Frage; 0 = nur Füllwörter.</summary>
-    Words: Integer;
-    Units: Integer;
-    Hits: TArray<TAtlasMeaningHit>;
-    /// <summary>Antwort aus AJson; '' oder kein Objekt = nicht beantwortet.</summary>
-    class function Parse(const AJson: string): TAtlasMeaningAnswer; static;
-  end;
-
-  TAtlasMeaningList = class
+  /// <summary>IAtlasMeaningAnswers ohne Zustand; erzeugt die Shell.</summary>
+  TAtlasMeaningAnswers = class(TInterfacedObject, IAtlasMeaningAnswers)
   public const
-    /// <summary>Besitzer der Liste im Ergebnisfenster.</summary>
-    cOwner = 'search.meaning';
+    /// <summary>So viele Stellen fordert die Suche höchstens an.</summary>
     cLimit = 20;
   public
-    /// <summary>Argument für atlas.server.searchMeaning; AUri wählt die Einstellungen (eigene Synonyme).</summary>
-    class function ArgumentsJson(const AQuestion, AUri: string): string; static;
-    /// <summary>Liste für das Ergebnisfenster: je Datei eine Gruppe in der Reihenfolge des ersten Treffers.
-    /// </summary>
-    class function ItemsOf(const AAnswer: TAtlasMeaningAnswer; const ATitle: string): TAtlasResultsItemList;
-      static;
+    /// <inheritdoc/>
+    function ArgumentsJson(const AQuestion, AUri: string): string;
+    /// <inheritdoc/>
+    function Parse(const AJson: string): TAtlasMeaningAnswer;
+    /// <inheritdoc/>
+    function ItemsOf(const AAnswer: TAtlasMeaningAnswer; const ATitle: string): TAtlasResultsItemList;
   end;
 
 implementation
@@ -57,9 +36,9 @@ uses
   Atlas.Text.Json,
   Atlas.Text.PathKeys;
 
-{ TAtlasMeaningAnswer }
+{ TAtlasMeaningAnswers }
 
-class function TAtlasMeaningAnswer.Parse(const AJson: string): TAtlasMeaningAnswer;
+function TAtlasMeaningAnswers.Parse(const AJson: string): TAtlasMeaningAnswer;
 var
   mRoot: TJSONValue;
   mHits: TJSONArray;
@@ -99,23 +78,21 @@ begin
   end;
 end;
 
-{ TAtlasMeaningList }
-
-class function TAtlasMeaningList.ArgumentsJson(const AQuestion, AUri: string): string;
+function TAtlasMeaningAnswers.ArgumentsJson(const AQuestion, AUri: string): string;
 begin
   Result := '[{"query":' + TJsonText.Quote(AQuestion) + ',"limit":' + IntToStr(cLimit) + ',"uri":' +
     TJsonText.Quote(AUri) + '}]';
 end;
 
-class function TAtlasMeaningList.ItemsOf(const AAnswer: TAtlasMeaningAnswer; const ATitle: string):
-  TAtlasResultsItemList;
+function TAtlasMeaningAnswers.ItemsOf(const AAnswer: TAtlasMeaningAnswer;
+  const ATitle: string): TAtlasResultsItemList;
 var
   mHit: TAtlasMeaningHit;
   mIndex, mGroup: Integer;
   mItem: TAtlasResultsItem;
 begin
   Result := Default(TAtlasResultsItemList);
-  Result.Owner := cOwner;
+  Result.Owner := cAtlasMeaningOwner;
   Result.Title := ATitle;
   for mIndex := 0 to High(AAnswer.Hits) do
   begin

@@ -9,7 +9,7 @@
 ///   - „ab“ oder „Id“: ganzes Wort, bei „Id“ ohne Rücksicht auf die Schreibweise. Kommentare und Strings zählen mit:
 ///     Der Server sieht nur die geänderten Zeilen eines Commits.
 ///   - sonst, auch bei „Wert“: der Text, wie er dasteht.</remarks>
-unit Atlas.IDE.Search.Find.VcsHistory;
+unit Atlas.IDE.Search.Find.Providers.VcsHistory;
 
 interface
 

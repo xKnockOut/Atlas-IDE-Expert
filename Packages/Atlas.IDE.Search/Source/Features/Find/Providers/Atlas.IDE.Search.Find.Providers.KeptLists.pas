@@ -5,7 +5,7 @@
 /// älteste fällt weg; AMax 0 schaltet das Festhalten aus. Namen vergleichen ohne Groß-/Kleinschreibung wie die
 /// Meldungsgruppen der IDE. Ohne VCL und ToolsAPI; das Meldungsfenster beschreibt Atlas.IDE.Search.Find.Hosting.Keep.
 /// </remarks>
-unit Atlas.IDE.Search.Find.KeptLists;
+unit Atlas.IDE.Search.Find.Providers.KeptLists;
 
 interface
 

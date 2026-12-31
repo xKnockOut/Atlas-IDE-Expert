@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.BookmarkPlaces.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.BookmarkPlaces.Tests;
 
 // Tests der Stellen für eine Lesezeichengruppe aus den Treffern einer Suche über Dateien (#2557).
 
@@ -27,7 +27,8 @@ implementation
 uses
   Atlas.IDE.Base.Foundation.BookmarkGroups,
   Atlas.IDE.Search.Find.Contract,
-  Atlas.IDE.Search.Find.BookmarkPlaces;
+  Atlas.IDE.Search.Find.Contract.BookmarkPlaces,
+  Atlas.IDE.Search.Find.Providers.BookmarkPlaces;
 
 function Hits(const AFileName: string; const ALines: array of Integer): TAtlasFileHits;
 var
@@ -42,13 +43,18 @@ begin
   end;
 end;
 
+function Places: IAtlasSearchBookmarkPlaces;
+begin
+  Result := TAtlasSearchBookmarkPlaces.Create;
+end;
+
 { TAtlasSearchBookmarkPlacesTests }
 
 procedure TAtlasSearchBookmarkPlacesTests.OnePlacePerLine;
 var
   mPlaces: TArray<TAtlasBookmarkGroupPlace>;
 begin
-  mPlaces := TAtlasSearchBookmarkPlaces.Places([Hits('C:\P\A.pas', [3, 3, 9]), Hits('C:\P\B.pas', [0])]);
+  mPlaces := Places.Places([Hits('C:\P\A.pas', [3, 3, 9]), Hits('C:\P\B.pas', [0])]);
   Assert.AreEqual(3, Integer(Length(mPlaces)));
   Assert.AreEqual('C:\P\A.pas', mPlaces[0].FileName);
   Assert.AreEqual(3, mPlaces[0].Line);
@@ -59,8 +65,8 @@ end;
 
 procedure TAtlasSearchBookmarkPlacesTests.NoResultsNoPlaces;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasSearchBookmarkPlaces.Places(nil))));
-  Assert.AreEqual(0, Integer(Length(TAtlasSearchBookmarkPlaces.Places([Hits('C:\P\A.pas', [])]))));
+  Assert.AreEqual(0, Integer(Length(Places.Places(nil))));
+  Assert.AreEqual(0, Integer(Length(Places.Places([Hits('C:\P\A.pas', [])]))));
 end;
 
 procedure TAtlasSearchBookmarkPlacesTests.RegexHasNoSearchText;
@@ -69,9 +75,9 @@ var
 begin
   mQuery := Default(TAtlasSearchQuery);
   mQuery.Text := 'FreeAndNil';
-  Assert.AreEqual('FreeAndNil', TAtlasSearchBookmarkPlaces.SearchText(mQuery));
+  Assert.AreEqual('FreeAndNil', Places.SearchText(mQuery));
   mQuery.Options.Regex := True;
-  Assert.AreEqual('', TAtlasSearchBookmarkPlaces.SearchText(mQuery));
+  Assert.AreEqual('', Places.SearchText(mQuery));
 end;
 
 end.

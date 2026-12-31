@@ -188,17 +188,6 @@ Atlas.IDE.Rules.Shell.SettingsDialog -> Atlas.IDE.Rules.RuleEditor.Table
 Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Baseline.Maintenance
 Atlas.IDE.Rules.Shell.SettingsProvider -> Atlas.IDE.Rules.Patterns.Runner
 Atlas.IDE.Rules.Shell.SettingsSection -> Atlas.IDE.Rules.Baseline.Texts
-Atlas.IDE.Search.Shell.BookmarkHits -> Atlas.IDE.Search.Find.BookmarkPlaces
-Atlas.IDE.Search.Shell.Meaning -> Atlas.IDE.Search.Meaning.Answer
-Atlas.IDE.Search.Shell.OutputSource -> Atlas.IDE.Search.OutputSource.Answer
-Atlas.IDE.Search.Shell.Query -> Atlas.IDE.Search.Query.Model
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.FormPlaces
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.KeptLists
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.Logic
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.RegexSnippets
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.ValueHits
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.VcsHistory
-Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.UnitSearch.Logic
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingCommit
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingResult
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingRun

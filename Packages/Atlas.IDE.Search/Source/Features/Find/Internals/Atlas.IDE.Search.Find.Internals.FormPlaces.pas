@@ -9,7 +9,7 @@
 /// - Sammlungen „Name = &lt;“ mit item … end bis „end&gt;“: Eigenschaften darin heißen Name[Index].Eigenschaft (ab 0).
 /// - Zeichen in Anführungszeichen zählen für Klammern und „+“ nicht mit ('' ist ein Anführungszeichen im Text).
 /// Binäre Formulardateien kommen hier nicht an: Die Suche über Dateien liest nur Text.</remarks>
-unit Atlas.IDE.Search.Find.FormPlaces;
+unit Atlas.IDE.Search.Find.Internals.FormPlaces;
 
 interface
 
@@ -25,17 +25,6 @@ type
     class function PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace; static;
     /// <summary>Zeile der Trefferliste: „btnSpeichern · Font.Name = 'Tahoma'“.</summary>
     class function HitText(const APlace: TAtlasFormPlace; const ALineText: string): string; static;
-  end;
-
-  /// <summary>IAtlasFormPlaces über die Klassenmethoden von TAtlasFormPlaces (für das Hosting).</summary>
-  TAtlasFormPlacesService = class(TInterfacedObject, IAtlasFormPlaces)
-  public
-    /// <inheritdoc/>
-    function IsFormFile(const AFileName: string): Boolean;
-    /// <inheritdoc/>
-    function PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace;
-    /// <inheritdoc/>
-    function HitText(const APlace: TAtlasFormPlace; const ALineText: string): string;
   end;
 
 implementation
@@ -426,23 +415,6 @@ begin
   begin
     Result := Result + mPath + ': ' + mText;
   end;
-end;
-
-{ TAtlasFormPlacesService }
-
-function TAtlasFormPlacesService.IsFormFile(const AFileName: string): Boolean;
-begin
-  Result := TAtlasFormPlaces.IsFormFile(AFileName);
-end;
-
-function TAtlasFormPlacesService.PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace;
-begin
-  Result := TAtlasFormPlaces.PlaceAt(ALines, ALine);
-end;
-
-function TAtlasFormPlacesService.HitText(const APlace: TAtlasFormPlace; const ALineText: string): string;
-begin
-  Result := TAtlasFormPlaces.HitText(APlace, ALineText);
 end;
 
 end.

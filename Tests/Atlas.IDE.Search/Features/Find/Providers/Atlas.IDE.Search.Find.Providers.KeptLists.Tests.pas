@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.KeptLists.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.KeptLists.Tests;
 
 // Tests für die festgehaltenen Trefferlisten der Atlas-Suche (#2292): Mitschreiben der aktuellen Liste,
 // Festhalten mit freiem Namen, Obergrenze (älteste fällt weg), 0 = aus, Kürzen, Entfernen und Leeren.
@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Search.Find.KeptLists;
+  Atlas.IDE.Search.Find.Providers.KeptLists;
 
 procedure TAtlasSearchKeptListsTests.Setup;
 begin

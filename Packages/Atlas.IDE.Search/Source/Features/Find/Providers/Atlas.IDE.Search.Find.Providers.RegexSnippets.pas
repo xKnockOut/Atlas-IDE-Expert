@@ -4,7 +4,7 @@
 /// (Allgemein, Delphi) und das Ersetzen-Feld, eigene aus search.regexSnippets (JSON-Liste aus name und pattern;
 /// ungültige fallen mit Fehler heraus, höchstens cMaxOwn) und das Einfügen an der Markierung eines Felds. Die
 /// Namen der eingebauten Bausteine kennt die Leiste (Texte in beiden Sprachen), die Ausdrücke bleiben gleich.</remarks>
-unit Atlas.IDE.Search.Find.RegexSnippets;
+unit Atlas.IDE.Search.Find.Providers.RegexSnippets;
 
 interface
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.VcsHistory.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.VcsHistory.Tests;
 
 // Tests der Suche im Verlauf der Versionsverwaltung in der Suchleiste (#2289) ohne Server: Argumente aus Suchtext,
 // Optionen und Bereich, Fortsetzen in Zeitscheiben, Ende der Suche, Zeilen der Liste, Unterschied an der Stelle.
@@ -96,7 +96,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.IDE.Search.Find.VcsHistory;
+  Atlas.IDE.Search.Find.Providers.VcsHistory;
 
 const
   cUri = 'file:///C:/p/uMain.pas';

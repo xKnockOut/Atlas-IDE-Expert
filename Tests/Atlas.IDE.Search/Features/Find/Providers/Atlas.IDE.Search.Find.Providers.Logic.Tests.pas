@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.Logic.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.Logic.Tests;
 
 // Tests für die Logik der Atlas-Suche hinter IAtlasFindLogic (#893): Die Liste
 // zum Ersetzen plant und wendet den Plan über die Funktion der Komposition an,
@@ -37,8 +37,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Search.Find.Contract,
-  Atlas.IDE.Search.Find.ValueHits,
-  Atlas.IDE.Search.Find.Logic;
+  Atlas.IDE.Search.Find.Providers.ValueHits,
+  Atlas.IDE.Search.Find.Providers.Logic;
 
 const
   cValueLines: array[0..2] of string = ('  C := $F0F0F0;', '  C := RGB(240,', '    240, 240);');

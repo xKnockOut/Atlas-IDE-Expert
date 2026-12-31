@@ -4,7 +4,7 @@
 /// (Atlas.IDE.Search.UnitSearch.Contract) über die Klassen des Features: TAtlasUnitSearch, TAtlasUnitQuery,
 /// TAtlasPreviewSections, TAtlasUseUnit, TAtlasUnitSearchPlan und TAtlasUnitSearchState. Erzeugt die Shell; Fenster
 /// und Befehle kennen nur den Vertrag.</remarks>
-unit Atlas.IDE.Search.UnitSearch.Logic;
+unit Atlas.IDE.Search.UnitSearch.Providers.Logic;
 
 interface
 

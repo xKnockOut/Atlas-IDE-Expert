@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.FormPlaces.Tests;
+﻿unit Atlas.IDE.Search.Find.Internals.FormPlaces.Tests;
 
 // Tests für die Orte von Treffern in Formulardateien (#2291): Komponente und Eigenschaft zu einer Zeile einer Text-DFM,
 // auch verschachtelt, in Sammlungen, Frames und mehrzeiligen Werten; dazu die Zeile der Trefferliste.
@@ -35,15 +35,13 @@ type
     procedure HitTexts;
     [Test]
     procedure BinaryDataSpansLines;
-    [Test]
-    procedure ServiceAnswersLikeClass;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Search.Find.Contract.FormPlaces,
-  Atlas.IDE.Search.Find.FormPlaces;
+  Atlas.IDE.Search.Find.Internals.FormPlaces;
 
 function Kunden: TArray<string>;
 begin
@@ -237,22 +235,6 @@ begin
   mPlace := TAtlasFormPlaces.PlaceAt(Bild, 8);
   Assert.AreEqual('imgLogo', mPlace.ComponentPath);
   Assert.AreEqual('', mPlace.PropertyPath);
-end;
-
-procedure TAtlasFormPlacesTests.ServiceAnswersLikeClass;
-var
-  mService: IAtlasFormPlaces;
-  mLines: TArray<string>;
-  mPlace: TAtlasFormPlace;
-begin
-  mService := TAtlasFormPlacesService.Create;
-  mLines := Kunden;
-  Assert.IsTrue(mService.IsFormFile('Kunden.dfm'));
-  Assert.IsFalse(mService.IsFormFile('Kunden.pas'));
-  mPlace := mService.PlaceAt(mLines, 14);
-  Assert.AreEqual('grdDaten', mPlace.ComponentPath);
-  Assert.AreEqual('Columns[0].FieldName', mPlace.PropertyPath);
-  Assert.AreEqual('grdDaten · Columns[0].FieldName = ''Nummer''', mService.HitText(mPlace, mLines[13]));
 end;
 
 end.
