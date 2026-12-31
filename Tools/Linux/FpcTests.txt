@@ -415,6 +415,7 @@ Atlas.IDE.Tracker.Issues.Internals.TimeStore.Tests
 Atlas.IDE.Tracker.Issues.Internals.Workflow.Tests
 Atlas.IDE.Tracker.Issues.Providers.BlameLinks.Tests
 # Atlas.IDE.Welcome
+Atlas.IDE.Welcome.Core.TipAccess.Tests
 Atlas.IDE.Welcome.Core.TipQueue.Tests
 Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
 Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests

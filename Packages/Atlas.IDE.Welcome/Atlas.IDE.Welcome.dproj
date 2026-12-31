@@ -103,6 +103,7 @@
         <DCCReference Include="Source\Features\Page\Atlas.IDE.Welcome.Page.Contract.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Continue.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.ContinueIssues.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.TipAccess.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.TipQueue.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.AccountName.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Greeting.pas"/>

@@ -91,9 +91,10 @@ type
   public
     /// <summary>Gehört AFileName nach seiner Endung in die Liste?</summary>
     class function IsListed(const AFileName: string): Boolean; static;
-    /// <summary>Formulardatei zur Unit AUnitFile: die vorhandene aus .dfm und .fmx, '' ohne; AExists fragt das
-    /// Dateisystem.</summary>
-    class function FormFile(const AUnitFile: string; const AExists: TFunc<string, Boolean>): string; static;
+    /// <summary>Dateien eines Moduls: AUnitFile und mit Formular (AFormName) die vorhandene aus .dfm und .fmx; leer ohne
+    /// Datei. AExists fragt das Dateisystem.</summary>
+    class function ModuleFiles(const AUnitFile, AFormName: string;
+      const AExists: TFunc<string, Boolean>): TArray<string>; static;
     /// <summary>Pfad relativ zu ARoot ("\" bleibt); liegt die Datei nicht darunter, der volle Pfad.</summary>
     class function RelativeTo(const AFileName, ARoot: string): string; static;
     /// <summary>Liste aus ASources; AList liest die Ordner.</summary>
@@ -159,6 +160,8 @@ uses
 
 const
   cListed: array[0..7] of string = ('.pas', '.dpr', '.dpk', '.inc', '.dfm', '.fmx', '.rc', '.dproj');
+  /// <summary>Formulardateien einer Unit, die bevorzugte zuerst.</summary>
+  cFormExtensions: array[0..1] of string = ('.dfm', '.fmx');
 
 function ExtensionRank(const AFileName: string): Integer;
 var
@@ -261,17 +264,29 @@ end;
 
 { TAtlasQuickOpen }
 
-class function TAtlasQuickOpen.FormFile(const AUnitFile: string; const AExists: TFunc<string, Boolean>): string;
+class function TAtlasQuickOpen.ModuleFiles(const AUnitFile, AFormName: string;
+  const AExists: TFunc<string, Boolean>): TArray<string>;
+var
+  mExtension, mForm: string;
 begin
-  Result := ChangeFileExt(AUnitFile, '.dfm');
-  if AExists(Result) then
+  Result := nil;
+  if AUnitFile = '' then
   begin
     Exit;
   end;
-  Result := ChangeFileExt(AUnitFile, '.fmx');
-  if not AExists(Result) then
+  Result := [AUnitFile];
+  if AFormName = '' then
   begin
-    Result := '';
+    Exit;
+  end;
+  for mExtension in cFormExtensions do
+  begin
+    mForm := ChangeFileExt(AUnitFile, mExtension);
+    if AExists(mForm) then
+    begin
+      Result := Result + [mForm];
+      Exit;
+    end;
   end;
 end;
 

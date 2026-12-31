@@ -16,10 +16,10 @@ type
     procedure IdleFromStart;
     /// <summary>Frei ist erst, wenn die letzte von mehreren Arbeiten endet.</summary>
     [Test]
-    procedure IdleAfterLastLeave;
-    /// <summary>TryEnter lehnt ab, solange etwas läuft.</summary>
+    procedure IdleAfterLastEnd;
+    /// <summary>TryBeginWork lehnt ab, solange etwas läuft.</summary>
     [Test]
-    procedure TryEnterOnlyWhenIdle;
+    procedure TryBeginOnlyWhenIdle;
     /// <summary>Ein Ende in einem anderen Thread meldet nie „frei“, wenn die nächste Arbeit schon läuft.</summary>
     [Test]
     procedure NeverIdleWhileNextWorkRuns;
@@ -42,32 +42,32 @@ begin
   Assert.IsTrue(mSignal.WaitIdle(0));
 end;
 
-procedure TAtlasWorkSignalTests.IdleAfterLastLeave;
+procedure TAtlasWorkSignalTests.IdleAfterLastEnd;
 var
   mSignal: IAtlasWorkSignal;
 begin
   mSignal := TAtlasWorkSignal.Create;
-  mSignal.Enter;
-  mSignal.Enter;
+  mSignal.BeginWork;
+  mSignal.BeginWork;
   Assert.IsFalse(mSignal.WaitIdle(0), 'zwei laufen');
-  mSignal.Leave;
+  mSignal.EndWork;
   Assert.IsFalse(mSignal.WaitIdle(0), 'eine läuft');
-  mSignal.Leave;
+  mSignal.EndWork;
   Assert.IsTrue(mSignal.WaitIdle(0), 'keine läuft');
 end;
 
-procedure TAtlasWorkSignalTests.TryEnterOnlyWhenIdle;
+procedure TAtlasWorkSignalTests.TryBeginOnlyWhenIdle;
 var
   mSignal: IAtlasWorkSignal;
 begin
   mSignal := TAtlasWorkSignal.Create;
-  Assert.IsTrue(mSignal.TryEnter);
-  Assert.IsFalse(mSignal.TryEnter, 'läuft schon');
+  Assert.IsTrue(mSignal.TryBeginWork);
+  Assert.IsFalse(mSignal.TryBeginWork, 'läuft schon');
   Assert.IsFalse(mSignal.WaitIdle(0));
-  mSignal.Leave;
+  mSignal.EndWork;
   Assert.IsTrue(mSignal.WaitIdle(0), 'die Ablehnung zählt nicht');
-  Assert.IsTrue(mSignal.TryEnter, 'wieder frei');
-  mSignal.Leave;
+  Assert.IsTrue(mSignal.TryBeginWork, 'wieder frei');
+  mSignal.EndWork;
 end;
 
 procedure TAtlasWorkSignalTests.NeverIdleWhileNextWorkRuns;
@@ -94,7 +94,7 @@ begin
         begin
           TThread.Yield;
         end;
-        mSignal.Leave;
+        mSignal.EndWork;
         AtomicIncrement(mDone);
       end;
     end);
@@ -103,9 +103,9 @@ begin
     mWorker.Start;
     for mRound := 1 to cRounds do
     begin
-      mSignal.Enter;
+      mSignal.BeginWork;
       AtomicIncrement(mRequested);
-      while not mSignal.TryEnter do
+      while not mSignal.TryBeginWork do
       begin
         TThread.Yield;
       end;
@@ -117,7 +117,7 @@ begin
       begin
         Inc(mWrong);
       end;
-      mSignal.Leave;
+      mSignal.EndWork;
     end;
     mWorker.WaitFor;
   finally

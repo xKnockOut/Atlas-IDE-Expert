@@ -2,8 +2,8 @@
 /// <remarks>
 /// Module öffnen damit die Optionsseite, ohne das Hosting der Einstellungen einzubinden: „Einstellungen dazu …“ (#628),
 /// eine Vorgabe für den Abschnitt eines Moduls (#1261), den Zugang eines Servers der Versionsverwaltung (#1287) und
-/// eine Seite der IDE. Base stellt IAtlasSettingsPages ab der Unit-Initialisierung in der Registry bereit. Ausnahmen sichert
-/// der Aufrufer (TAtlasGuard).
+/// eine Seite der IDE. Base stellt IAtlasSettingsPages ab der Unit-Initialisierung in der Registry bereit. Ausnahmen
+/// sichert der Aufrufer (TAtlasGuard).
 /// Nur Interfaces, kein Code.</remarks>
 unit Atlas.IDE.Base.Foundation.SettingsPages;
 

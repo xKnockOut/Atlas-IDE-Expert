@@ -9,8 +9,8 @@
 ///   (TAtlasSelfTestBottom).
 /// Größen: Der Baum nimmt den freien Platz. Die Einzelheiten behalten die gezogene Höhe, geben bei kleinem Fenster aber
 /// nach, bis der Baum seine Mindesthöhe hat (TAtlasSelfTestLayout); darunter rollt das Fenster. Die Sitzung
-/// (Atlas.IDE.SelfTest.Scenarios.Hosting.Session) setzt Szenarien, Ergebnisse, Status und die Ereignisse (SetHandlers). Die DFM ist
-/// leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+/// (Atlas.IDE.SelfTest.Scenarios.Hosting.Session) setzt Szenarien, Ergebnisse, Status und die
+/// Ereignisse (SetHandlers). Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Hosting.Frame;
 
 interface

@@ -38,6 +38,10 @@ type
     class function Save(const AState: TAtlasSettingsState): Boolean; static;
     /// <summary>Zeigt AText als Hinweis.</summary>
     class procedure Inform(const AText: string); static;
+    /// <summary>Zeigt den Import aus ASource (Datei AFileName) in den Stand AState als Vorschau und lässt wählen;
+    /// False bei Abbruch oder ohne gewählte Einstellung, dann mit Hinweis.</summary>
+    class function ChooseChanges(const AFileName: string; const AState: TAtlasSettingsState;
+      const ASource: TAtlasSettingsFile; out APreview: TAtlasImportPreview): Boolean; static;
     /// <summary>Liest den Text AText aus AFileName und importiert ihn über den Dialog; AResult ist der neue
     /// Stand.</summary>
     class function Import(const ACurrent: TAtlasPluginSettings; const AText, AFileName: string;
@@ -188,15 +192,35 @@ begin
   MessageDlg(AText, TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK], 0);
 end;
 
+class function TAtlasIdeSettingsTransfer.ChooseChanges(const AFileName: string; const AState: TAtlasSettingsState;
+  const ASource: TAtlasSettingsFile; out APreview: TAtlasImportPreview): Boolean;
+var
+  mProjectText, mTeamText: string;
+begin
+  ProjectTexts(mProjectText, mTeamText);
+  APreview := TAtlasSettingsTransfer.Preview(Catalog, AState, ASource,
+    TAtlasImportOptions.Create(TAtlasSettingsTransfer.ModeOf(ASource), nil, Macros(), mProjectText, mTeamText));
+  Result := TAtlasImportDialog.Execute(Catalog, AFileName, APreview,
+    function(AMode: TAtlasImportMode; const AAreas: TArray<string>): TAtlasImportPreview
+    begin
+      Result := TAtlasSettingsTransfer.Preview(Catalog, AState, ASource, TAtlasImportOptions.Create(AMode, AAreas,
+        Macros(), mProjectText, mTeamText));
+    end, nil);
+  if Result and (APreview.SelectedCount = 0) then
+  begin
+    Inform(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsImportNothing));
+    Result := False;
+  end;
+end;
+
 class function TAtlasIdeSettingsTransfer.Import(const ACurrent: TAtlasPluginSettings; const AText, AFileName: string;
   out AResult: TAtlasPluginSettings): Boolean;
 var
   mSource: TAtlasSettingsFile;
   mCurrent: TAtlasSettingsState;
   mPreview: TAtlasImportPreview;
-  mProjectText, mTeamText, mBackupFile, mMessage: string;
+  mBackupFile, mMessage: string;
   mNext: TAtlasSettingsState;
-  mCount: Integer;
 begin
   AResult := ACurrent;
   Result := False;
@@ -209,22 +233,8 @@ begin
     Exit;
   end;
   mCurrent := State(ACurrent);
-  ProjectTexts(mProjectText, mTeamText);
-  mPreview := TAtlasSettingsTransfer.Preview(Catalog, mCurrent, mSource,
-    TAtlasImportOptions.Create(TAtlasSettingsTransfer.ModeOf(mSource), nil, Macros(), mProjectText, mTeamText));
-  if not TAtlasImportDialog.Execute(Catalog, AFileName, mPreview,
-    function(AMode: TAtlasImportMode; const AAreas: TArray<string>): TAtlasImportPreview
-    begin
-      Result := TAtlasSettingsTransfer.Preview(Catalog, mCurrent, mSource, TAtlasImportOptions.Create(AMode, AAreas,
-        Macros(), mProjectText, mTeamText));
-    end, nil) then
+  if not ChooseChanges(AFileName, mCurrent, mSource, mPreview) then
   begin
-    Exit;
-  end;
-  mCount := mPreview.SelectedCount;
-  if mCount = 0 then
-  begin
-    Inform(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsImportNothing));
     Exit;
   end;
   // Vor jedem Import sichern (settings.backupBeforeImport); ohne Sicherung kein Import.
@@ -240,7 +250,7 @@ begin
   end;
   AResult := TAtlasSettings.Stored;
   Result := True;
-  mMessage := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsImportDone, [mCount]);
+  mMessage := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsImportDone, [mPreview.SelectedCount]);
   if mBackupFile <> '' then
   begin
     mMessage := mMessage + sLineBreak + TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsBackupDone,

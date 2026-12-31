@@ -238,10 +238,17 @@ procedure TAtlasQuickOpenTests.FormFileExists;
       end;
   end;
 
+  function FilesOf(const AUnitFile, AFormName, AExisting: string): string;
+  begin
+    Result := string.Join('|', TAtlasQuickOpen.ModuleFiles(AUnitFile, AFormName, OnlyFile(AExisting)));
+  end;
+
 begin
-  Assert.AreEqual('C:\P\Haupt.fmx', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('C:\P\Haupt.fmx')));
-  Assert.AreEqual('C:\P\Haupt.dfm', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('C:\P\Haupt.dfm')));
-  Assert.AreEqual('', TAtlasQuickOpen.FormFile('C:\P\Haupt.pas', OnlyFile('')));
+  Assert.AreEqual('C:\P\Haupt.pas|C:\P\Haupt.fmx', FilesOf('C:\P\Haupt.pas', 'Haupt', 'C:\P\Haupt.fmx'));
+  Assert.AreEqual('C:\P\Haupt.pas|C:\P\Haupt.dfm', FilesOf('C:\P\Haupt.pas', 'Haupt', 'C:\P\Haupt.dfm'));
+  Assert.AreEqual('C:\P\Haupt.pas', FilesOf('C:\P\Haupt.pas', 'Haupt', ''), 'Formular fehlt');
+  Assert.AreEqual('C:\P\Haupt.pas', FilesOf('C:\P\Haupt.pas', '', 'C:\P\Haupt.dfm'), 'Modul ohne Formular');
+  Assert.AreEqual('', FilesOf('', 'Haupt', 'C:\P\Haupt.dfm'), 'Modul ohne Datei');
 end;
 
 procedure TAtlasQuickOpenTests.PathAndExtensionHelp;

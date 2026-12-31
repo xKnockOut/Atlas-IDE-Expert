@@ -22,8 +22,7 @@ type
     function SavedFile(const AAnswer: string): string;
     /// <summary>True, wenn der Server noch rechnet ("pending").</summary>
     function IsPending(const AAnswer: string): Boolean;
-    /// <summary>Lage (Zeile und Spalte ab 0) des Symbols einer Tabellenzeile in ALines: der Name AMethod in der Zeile
-    /// ALine; ohne AMethod der letzte Teil des Unit-Namens in der unit-Zeile. False, wenn er fehlt.</summary>
+    /// <inheritdoc/>
     function SymbolPlace(const ALines: TArray<string>; ALine: Integer; const AMethod: string;
       out AFoundLine, AColumn: Integer): Boolean;
     /// <summary>Liest die Antwort von atlas.hotspots samt ausgeschaltet, ohne Versionsverwaltung und Meldung.</summary>
