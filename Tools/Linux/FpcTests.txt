@@ -58,6 +58,7 @@ Atlas.Common.Index.NameFacts.Tests
 Atlas.Common.Index.NameIndex.Tests
 Atlas.Common.Index.ProcessFiles.Tests
 Atlas.Common.Index.PublishedMembers.Tests
+Atlas.Common.Index.PublishedMembersCache.Tests
 Atlas.Common.Index.Tests
 Atlas.Common.Index.TypeMembers.Tests
 Atlas.Common.Index.Usages.Tests
