@@ -18,20 +18,16 @@ type
     /// <inheritdoc/>
     function SupportedTypes(AKind: TAtlasVisualizerKind): TAtlasVisualizerTypes;
     /// <inheritdoc/>
-    function KindOfChain(const ATypeNames: TArray<string>; out AKind: TAtlasVisualizerKind): Boolean;
-    /// <inheritdoc/>
     function Replacement(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
       const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
     /// <inheritdoc/>
-    function ObjectSummary(const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
-      const AContext: TAtlasVisualizerContext): string;
+    function HoverText(const AExpression: string; const ATypeChain: TArray<string>; const AEvalResult: string;
+      ACalls: Boolean; const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
     /// <inheritdoc/>
     function View(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
       const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): TAtlasVisualizerView;
     /// <inheritdoc/>
     function IsStructured(const AText: string): Boolean;
-    /// <inheritdoc/>
-    function Unquote(const AText: string): string;
     /// <inheritdoc/>
     function HexLineAt(const ABytes: TBytes; ALine: Integer): string;
     /// <inheritdoc/>
@@ -81,12 +77,6 @@ begin
   Result := TAtlasVisualizers.SupportedTypes(AKind);
 end;
 
-function TAtlasDebugVisualizersLogic.KindOfChain(const ATypeNames: TArray<string>;
-  out AKind: TAtlasVisualizerKind): Boolean;
-begin
-  Result := TAtlasVisualizers.KindOfChain(ATypeNames, AKind);
-end;
-
 function TAtlasDebugVisualizersLogic.Replacement(AKind: TAtlasVisualizerKind;
   const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
   const AContext: TAtlasVisualizerContext): string;
@@ -94,10 +84,11 @@ begin
   Result := TAtlasVisualizers.Replacement(AKind, AExpression, ATypeName, AEvalResult, AOptions, AContext);
 end;
 
-function TAtlasDebugVisualizersLogic.ObjectSummary(const AExpression, ATypeName, AEvalResult: string;
-  const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
+function TAtlasDebugVisualizersLogic.HoverText(const AExpression: string; const ATypeChain: TArray<string>;
+  const AEvalResult: string; ACalls: Boolean; const AOptions: TAtlasVisualizerOptions;
+  const AContext: TAtlasVisualizerContext): string;
 begin
-  Result := TAtlasVisualizers.ObjectSummary(AExpression, ATypeName, AEvalResult, AOptions, AContext);
+  Result := TAtlasVisualizerFlow.HoverText(AExpression, ATypeChain, AEvalResult, ACalls, AOptions, AContext);
 end;
 
 function TAtlasDebugVisualizersLogic.View(AKind: TAtlasVisualizerKind;
@@ -110,11 +101,6 @@ end;
 function TAtlasDebugVisualizersLogic.IsStructured(const AText: string): Boolean;
 begin
   Result := TAtlasVisualizerFormat.IsStructured(AText);
-end;
-
-function TAtlasDebugVisualizersLogic.Unquote(const AText: string): string;
-begin
-  Result := TAtlasVisualizerFormat.Unquote(AText);
 end;
 
 function TAtlasDebugVisualizersLogic.HexLineAt(const ABytes: TBytes; ALine: Integer): string;

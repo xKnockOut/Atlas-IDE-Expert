@@ -1274,6 +1274,8 @@ Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.Tests
 Lsp.Internals.CompactJson.Tests
 Lsp.Internals.Completion.HiddenMembers.Tests
 Atlas.Common.Pascal.TypeConversions.Tests
@@ -2246,6 +2248,7 @@ Atlas.IDE.Debugger.Debug.Internals.ValueSeries.Tests
 Atlas.IDE.Debugger.Debug.Internals.Logpoint.Tests
 Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.Tests
 Atlas.IDE.Debugger.Debug.Internals.NoSource.Tests
+Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles.Tests
 Atlas.IDE.Debugger.Debug.Internals.Restart.Tests
 Atlas.IDE.Debugger.Debug.Internals.Reattach.Tests
 Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.Tests
@@ -2356,7 +2359,7 @@ Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.Tests
-Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests
+Atlas.IDE.Debugger.Debug.Internals.BuiltSources.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
@@ -2812,6 +2815,7 @@ Atlas.IDE.Debugger.Debug.Internals.BreakLocations.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.Tests
+Atlas.IDE.Debugger.Debug.Internals.DebuggerText.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.Internals.BarPlan.Tests
 Atlas.IDE.Search.Find.Internals.BarLayout.Tests
@@ -3001,6 +3005,9 @@ Atlas.IDE.Editor.Adapters.Workbench.Tests
 Atlas.Plugin.Problems.Store.Tests
 Atlas.IDE.Debugger.Debug.Internals.Evaluate.Tests
 Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.Tests
+Atlas.IDE.Debugger.Debug.Internals.UserFile.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExpressionStore.Tests
+Atlas.IDE.Debugger.Debug.Internals.EvaluateStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.DisplayRules.Tests
 Atlas.IDE.Debugger.Shell.Settings.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests

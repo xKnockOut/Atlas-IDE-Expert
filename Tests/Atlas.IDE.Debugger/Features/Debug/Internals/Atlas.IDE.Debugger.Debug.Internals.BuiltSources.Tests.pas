@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Internals.BuiltSources.Tests;
 
 // Tests für den Quelltext beim Start der Debug-Sitzung (#3927): gleich, seitdem geändert, seitdem gespeichert,
 // beim Start noch ungespeichert, nie gespeichert. Den Zeitpunkt des Speicherns liest die Unit von der Platte; die Datei
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Hosting.BuiltSources;
+  Atlas.IDE.Debugger.Debug.Internals.BuiltSources;
 
 type
   [TestFixture]

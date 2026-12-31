@@ -15,7 +15,8 @@
 ///     (TAtlasIdeDebugSession.LaunchValue) und ob der Halt außerhalb des
 ///     eigenen Codes liegt (TAtlasIdeDebugSources.OwnCode, #578).
 ///   - Texte der Ursache, der Herkunft des Schalters, der geprüften Punkte und
-///     der Korrekturen kommen aus Atlas.Plugin.Localization.Strings.
+///     der Korrekturen kommen aus TAtlasExplainStrings
+///     (Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts).
 ///   - Fix (Klick auf eine Korrektur im Tooltip), jede erst nach einer Vorschau
 ///     mit Bestätigung (ausgeführt von TAtlasIdeDebugUnavailableFixes):
 ///       RestartWithDebug: Programm zurücksetzen (Aktion der IDE wie Strg+F2),

@@ -129,6 +129,7 @@ Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame
+Atlas.IDE.Debugger.Debug.Hosting.CurrentProject
 Atlas.IDE.Debugger.Debug.Hosting.CursorExpression
 Atlas.IDE.Debugger.Debug.Hosting.DataBreak
 Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint
@@ -137,14 +138,12 @@ Atlas.IDE.Debugger.Debug.Hosting.DataSetTable
 Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts
 Atlas.IDE.Debugger.Debug.Hosting.Deadlocks
 Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion
-Atlas.IDE.Debugger.Debug.Hosting.DialogHistory
 Atlas.IDE.Debugger.Debug.Hosting.DisplayRules
 Atlas.IDE.Debugger.Debug.Hosting.DockPanel
 Atlas.IDE.Debugger.Debug.Hosting.EditValue
 Atlas.IDE.Debugger.Debug.Hosting.Elapsed
 Atlas.IDE.Debugger.Debug.Hosting.Evaluate
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook
-Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateWindow
 Atlas.IDE.Debugger.Debug.Hosting.Evaluator
@@ -229,7 +228,6 @@ Atlas.IDE.Debugger.Debug.Hosting.StopColumn
 Atlas.IDE.Debugger.Debug.Hosting.StopAccess
 Atlas.IDE.Debugger.Debug.Hosting.StopView
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator
-Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter
 Atlas.IDE.Debugger.Debug.Hosting.Threads
 Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource
 Atlas.IDE.Debugger.Debug.Hosting.TimeChart
