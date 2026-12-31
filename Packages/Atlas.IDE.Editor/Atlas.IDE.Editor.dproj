@@ -100,6 +100,7 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas"/>
+        <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.BlockFolds.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.CommentContinuation.pas"/>
@@ -192,7 +193,10 @@
         <DCCReference Include="Source\Features\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Internals\Atlas.IDE.Editor.InlayHints.Internals.Store.pas"/>
         <DCCReference Include="Source\Features\InlayHints\Atlas.IDE.Editor.InlayHints.Providers.Rules.pas"/>
+        <DCCReference Include="Source\Features\Structure\Contract\Atlas.IDE.Editor.Structure.Contract.PairLines.pas"/>
         <DCCReference Include="Source\Features\Structure\Internals\Atlas.IDE.Editor.Structure.Internals.StickyBlocks.pas"/>
+        <DCCReference Include="Source\Features\Structure\Internals\Atlas.IDE.Editor.Structure.Internals.PairLines.pas"/>
+        <DCCReference Include="Source\Features\Structure\Atlas.IDE.Editor.Structure.Providers.PairLines.pas"/>
         <DCCReference Include="Source\Features\Structure\Atlas.IDE.Editor.Structure.Providers.Plan.pas"/>
         <DCCReference Include="Source\Features\Structure\Atlas.IDE.Editor.Structure.Contract.pas"/>
         <DCCReference Include="Source\Features\Structure\Atlas.IDE.Editor.Structure.Composition.pas"/>
@@ -403,6 +407,7 @@
         <DCCReference Include="Source\Features\Overview\Atlas.IDE.Editor.Overview.Providers.MinimapPlan.pas"/>
         <DCCReference Include="Source\Features\Overview\Atlas.IDE.Editor.Overview.Composition.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Ruler.pas"/>
+        <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.PairsDimming.pas"/>
         <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.Pairs.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.PatternContinuation.pas"/>
         <DCCReference Include="Source\Features\Reassigned\Atlas.IDE.Editor.Reassigned.Hosting.Painter.pas"/>

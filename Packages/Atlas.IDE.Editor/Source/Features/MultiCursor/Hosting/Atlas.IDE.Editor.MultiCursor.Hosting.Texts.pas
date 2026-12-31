@@ -1,8 +1,7 @@
-﻿/// <summary>Texte von „Mehrere Einfügemarken“ und der Leiste „Fortlaufende Werte“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte von „Mehrere Einfügemarken“ (#3093) und der Leiste „Fortlaufende Werte“ (#2559) auf Deutsch und
+/// Englisch.</summary>
 /// <remarks>
-/// Texte von „Mehrere Einfügemarken“ im Editor (#3093) und der Leiste „Fortlaufende Werte“ (#2559) auf Deutsch und
-/// Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Hosting.Texts;
 
 interface

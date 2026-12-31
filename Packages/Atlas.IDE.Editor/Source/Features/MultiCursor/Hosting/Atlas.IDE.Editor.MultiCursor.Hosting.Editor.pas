@@ -1,10 +1,8 @@
-﻿/// <summary>Mehrere Einfügemarken im Editor: Tasten, Maus, Zwischenablage, Zeichnen und Statusfeld.</summary>
+﻿/// <summary>Mehrere Einfügemarken im Editor (#589, experimentell): Tasten, Maus, Zwischenablage, Takt, Zeichnen und
+/// Statusfeld.</summary>
 /// <remarks>
-/// Mehrere Einfügemarken (#589, experimentell) im Editor. Was sich an den
-/// Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Carets aus; den Ablauf im
-/// Puffer führt Atlas.IDE.Editor.MultiCursor.Internals.Session über
-/// Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
-/// Takt, Zeichnen und Statusfeld.
+/// Was sich an den Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Carets aus; den Ablauf im Puffer
+/// führt Atlas.IDE.Editor.MultiCursor.Internals.Session über Atlas.ToolsApi.Editor.Surfaces.
 /// - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
 ///   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
 ///   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
@@ -210,35 +208,6 @@ begin
   Result := mAnimate;
 end;
 
-/// <summary>ARect halb durchsichtig mit AColor überziehen; der Text bleibt lesbar.</summary>
-procedure Blend(ADC: HDC; const ARect: TRect; AColor: COLORREF);
-var
-  mMemory: HDC;
-  mBitmap, mOld: HBITMAP;
-  mFunc: TBlendFunction;
-begin
-  if (ARect.Right <= ARect.Left) or (ARect.Bottom <= ARect.Top) then
-  begin
-    Exit;
-  end;
-  mMemory := CreateCompatibleDC(ADC);
-  mBitmap := CreateCompatibleBitmap(ADC, 1, 1);
-  mOld := SelectObject(mMemory, mBitmap);
-  try
-    SetPixel(mMemory, 0, 0, AColor);
-    mFunc.BlendOp := AC_SRC_OVER;
-    mFunc.BlendFlags := 0;
-    mFunc.SourceConstantAlpha := TAtlasIdeMultiCursor.cSelectionAlpha;
-    mFunc.AlphaFormat := 0;
-    AlphaBlend(ADC, ARect.Left, ARect.Top, ARect.Right - ARect.Left, ARect.Bottom - ARect.Top, mMemory, 0, 0, 1, 1,
-      mFunc);
-  finally
-    SelectObject(mMemory, mOld);
-    DeleteObject(mBitmap);
-    DeleteDC(mMemory);
-  end;
-end;
-
 /// <summary>Bildschirmrechteck des Zeichens ACharacter (0-basiert) der Zeile.</summary>
 function PixelAt(const ARun: TPaintRun; ACharacter: Integer): TRect;
 begin
@@ -269,8 +238,8 @@ begin
   end;
   mFirst := PixelAt(ARun, mFrom);
   mLast := PixelAt(ARun, mTill);
-  Blend(ARun.DC, TRect.Create(mFirst.Left, ARun.Rect.Top, Max(mLast.Left, mFirst.Left + 1), ARun.Rect.Bottom),
-    ARun.Color);
+  TAtlasIdeStyle.Blend(ARun.DC, TRect.Create(mFirst.Left, ARun.Rect.Top, Max(mLast.Left, mFirst.Left + 1),
+    ARun.Rect.Bottom), ARun.Color, TAtlasIdeMultiCursor.cSelectionAlpha);
 end;
 
 /// <summary>Markierung und (wenn ABlink) Strich einer Zusatzmarke in der Zeile.</summary>
@@ -380,7 +349,11 @@ begin
       Refresh;
     end);
   FBox := TAtlasIdeCaretBox.Create(FRules, FSession, ABusy);
-  FSequence := TAtlasIdeCaretSequence.Create(FRules, FSession, ABusy);
+  FSequence := TAtlasIdeCaretSequence.Create(FRules, FSession, ABusy,
+    function: IAtlasEditSurface
+    begin
+      Result := ActiveSurface;
+    end);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);

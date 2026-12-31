@@ -1,8 +1,8 @@
-﻿/// <summary>Anzeigespalten der Mehrfachmarken: Zeichenindex und Spalte einer Zeile ineinander umrechnen.</summary>
+﻿/// <summary>Anzeigespalten der Mehrfachmarken (#589, #2290): Zeichenindex und Spalte einer Zeile ineinander
+/// umrechnen.</summary>
 /// <remarks>
-/// Anzeigespalten der Mehrfachmarken (#589, #2290), ohne Open Tools API: Zeichenindex und Spalte (beide 0-basiert)
-/// einer Zeile ineinander umrechnen; ein Tab springt zur nächsten Tabulatorposition. Gebraucht für ↑/↓, Strg+Alt+↑/↓
-/// (Atlas.IDE.Editor.MultiCursor.Internals.Carets) und den Rahmen
+/// Beide 0-basiert, ohne Open Tools API; ein Tab springt zur nächsten Tabulatorposition. Gebraucht für ↑/↓,
+/// Strg+Alt+↑/↓ (Atlas.IDE.Editor.MultiCursor.Internals.Carets) und den Rahmen
 /// (Atlas.IDE.Editor.MultiCursor.Internals.Box).</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Internals.Columns;
 

@@ -1999,6 +1999,7 @@ Atlas.IDE.Editor.Outline.Hosting.InheritedRows.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
 Atlas.IDE.Editor.Outline.Providers.Plans.Tests
 Atlas.IDE.Editor.Outline.Internals.StructurePlan.Tests
+Atlas.IDE.Editor.Structure.Internals.PairLines.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyPlan.Tests
 Atlas.IDE.Editor.Core.BlockFolds.Tests
 Atlas.Plugin.Problems.Plan.Tests
@@ -2064,6 +2065,7 @@ Atlas.IDE.Editor.Typing.Internals.GhostText.Tests
 Atlas.Plugin.Editor.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
+Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.ToolsApi.Editor.CloseRules.Tests
@@ -3156,6 +3158,7 @@ Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Completion.Adapters.Editor.Tests
 Atlas.IDE.Editor.Completion.Adapters.Expression.Tests
 Atlas.IDE.Editor.Signature.Tests
+Atlas.IDE.Editor.Structure.Hosting.PairsDimming.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Editor.Structure.Hosting.Settings.Tests
 Atlas.IDE.Welcome.Core.AccountName.Tests
