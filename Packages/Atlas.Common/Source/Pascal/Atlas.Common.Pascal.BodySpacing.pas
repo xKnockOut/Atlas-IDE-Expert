@@ -42,7 +42,7 @@ type
     /// unterscheiden, ohne den gleichen Anfang und das gleiche Ende; False, wenn beide gleich sind.</summary>
     class function ChangedRange(const AOld, ANew: TArray<string>; out AFirst, ALast: Integer): Boolean; static;
     /// <summary>Eine Änderung vom alten zum neuen Zeilenstand über die Zeilen, in denen sie sich unterscheiden;
-    /// False, wenn beide gleich sind.</summary>
+    /// reicht der Unterschied bis zur letzten Zeile, über den ganzen Text. False, wenn beide gleich sind.</summary>
     class function LinesEdit(const AOld, ANew: TArray<string>; const ALineBreak: string;
       out AEdit: TTextEdit): Boolean; static;
   end;

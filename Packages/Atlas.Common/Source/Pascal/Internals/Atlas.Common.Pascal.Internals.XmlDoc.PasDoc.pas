@@ -16,8 +16,8 @@ uses
   System.SysUtils,
   System.StrUtils;
 
-/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc: Tagname klein, Rest ohne Klammern und XML-maskiert, geteilt in
-/// erstes Wort und Text. Andere Zeilen: False.</summary>
+/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc: Tagname klein, Rest ohne Klammern und XML-maskiert, geteilt
+/// in erstes Wort und Text. Andere Zeilen: False.</summary>
 function PasDocSplit(const ALine: string; out ATag, AName, AText: string): Boolean;
 var
   mText, mRest: string;

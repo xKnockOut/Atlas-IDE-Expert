@@ -386,7 +386,7 @@ begin
   mCount := 0;
   for mIndex in FTypes do
   begin
-    // Generische Typen brauchen die Typparameter im Kopf; die kennt der Index nicht.
+    // Generische Typen brauchen die Typparameter im Kopf; die kennt der Index nicht immer.
     if not IsGeneric(FUnit.Symbols[mIndex]) then
     begin
       FMatches[mCount] := MatchType(FUnit.Symbols[mIndex]);

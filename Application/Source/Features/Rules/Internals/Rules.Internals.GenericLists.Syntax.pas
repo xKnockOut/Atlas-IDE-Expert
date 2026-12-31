@@ -1,7 +1,7 @@
 ﻿/// <summary>Abfragen am Syntaxbaum für die Umwandlung ungenerischer Listen.</summary>
 /// <remarks>
-/// Abfragen am Syntaxbaum, die die Umwandlung ungenerischer Listen (#1105, #1106) braucht: Namen, nil, Klammern,
-/// Zuweisungsziele, umgebende Routine und Abschnitt, Sichtbarkeit, Wörter hinter read/write und for var.</remarks>
+/// Abfragen am Syntaxbaum, die die Umwandlung ungenerischer Listen (#1105, #1106) braucht: Namen, nil,
+/// Zuweisungsziele, umgebender Abschnitt, Sichtbarkeit, Wörter hinter read/write und for var.</remarks>
 unit Rules.Internals.GenericLists.Syntax;
 
 interface

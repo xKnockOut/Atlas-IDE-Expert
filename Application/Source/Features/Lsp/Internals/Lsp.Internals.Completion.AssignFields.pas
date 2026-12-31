@@ -47,8 +47,8 @@ type
     /// <summary>Mehr Felder als so viele: zuerst die Liste mit Kontrollkästchen.</summary>
     cListThreshold = 15;
   public
-    /// <summary>Mitglieder in Reihenfolge; eine Property ohne Typ ersetzt Sichtbarkeit und Signaturkopf der
-    /// gleichnamigen geerbten an deren Stelle, gleichnamige spätere Einträge ersetzen frühere.</summary>
+    /// <summary>Mitglieder in Reihenfolge; eine Property ohne Typ ersetzt die Sichtbarkeit der gleichnamigen
+    /// geerbten an deren Stelle, gleichnamige spätere Einträge ersetzen frühere.</summary>
     class function Merge(const AMembers: TArray<TAssignMember>): TArray<TAssignMember>; static;
     /// <summary>Öffentliches Feld oder öffentliche, nicht indizierte Property mit write und Typ.</summary>
     class function Writable(const AMember: TAssignMember): Boolean; static;

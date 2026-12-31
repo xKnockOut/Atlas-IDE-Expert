@@ -50,7 +50,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
   System.Generics.Collections,

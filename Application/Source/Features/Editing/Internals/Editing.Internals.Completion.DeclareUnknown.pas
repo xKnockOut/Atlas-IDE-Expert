@@ -55,7 +55,7 @@ type
     class function UsesFieldPrefix(const AFieldNames: TArray<string>): Boolean; static;
     /// <summary>"TotalCount" → "FTotalCount"; ohne APrefix oder mit schon vorhandenem F unverändert.</summary>
     class function FieldName(const AName: string; APrefix: Boolean): string; static;
-    /// <summary>Vorgabewert einer Konstanten vom Typ ATypeName; ValuePlaceholder, wenn unbekannt.</summary>
+    /// <summary>Vorgabewert einer Konstanten vom Typ ATypeName; cValuePlaceholder, wenn unbekannt.</summary>
     class function DefaultValue(const ATypeName: string): string; static;
     /// <summary>AText mit "$0" nach AOffset Zeichen.</summary>
     class function WithCaret(const AText: string; AOffset: Integer): string; static;

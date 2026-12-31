@@ -7,7 +7,8 @@
 ///     strict private nie, private nur aus derselben Datei.
 ///   - Overridden: Die eigene Klasse oder ein näherer Vorfahr überschreibt die Methode mit gleichem Namen und
 ///     gleichen Parametertypen (override); Überladungen mit anderer Signatur zählen nicht.
-///   - Abstract: Methode mit der Direktive abstract; zusammen mit nicht Overridden fehlt eine Überschreibung.</remarks>
+///   - IsAbstract: Methode mit der Direktive abstract; zusammen mit nicht Overridden fehlt eine
+///     Überschreibung.</remarks>
 unit Lsp.Internals.InheritedMembers;
 
 interface

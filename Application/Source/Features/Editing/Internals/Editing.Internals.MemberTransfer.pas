@@ -86,8 +86,8 @@ type
     class function MissingNeeds(ALayout: TClassLayout; const AMoved, AChosen: TArray<Integer>): TArray<string>;
       static;
     /// <summary>Muss das private Mitglied AId gehoben werden, weil es am alten Ort weiter benutzt wird? Ein
-    /// strict-private-Mitglied immer dann, ein private-Mitglied nur mit ASameUnit = False oder wenn Code
-    /// außerhalb der Klasse es benutzt. AMoved: Mitglieder, die mitgehen; AStaysUsed entscheidet für
+    /// strict-private-Mitglied immer dann, ein private-Mitglied nur mit ASameUnit = False. AAlwaysUsed: gilt
+    /// auch ohne Verwendung in der Klasse als benutzt. AMoved: Mitglieder, die mitgehen; AStaysUsed entscheidet für
     /// Konstruktoren und Destruktoren (nil: sie zählen wie alle).</summary>
     class function MustRaise(ALayout: TClassLayout; AId: Integer; const AMoved: TArray<Integer>;
       AAlwaysUsed, ASameUnit: Boolean; const AStaysUsed: TStillUses): Boolean; static;

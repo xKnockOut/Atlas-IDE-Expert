@@ -1,7 +1,7 @@
 ﻿/// <summary>Verträglichkeit zweier sicher bekannter Typen für Zuweisung, Operatoren und var-Parameter.</summary>
 /// <remarks>
-/// Verträglichkeit zweier sicher bekannter Typen (#1369), gemeinsam für die
-/// Regeln der Stufe T, die inkompatible Typen melden: Zuweisung (Ziel und
+/// Verträglichkeit zweier sicher bekannter Typen (#1369), für die
+/// Regel type-mismatch: Zuweisung (Ziel und
 /// Quelle), Operatoren mit beiden Operanden und var-Parameter. Entschieden wird
 /// nur über die grobe Art des Typs (TExpressionCategory) bzw. die Art der
 /// Deklaration (Klasse, Aufzählung, statisches Array, Record ohne class

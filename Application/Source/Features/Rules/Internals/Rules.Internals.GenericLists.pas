@@ -4,7 +4,7 @@
 /// und Warteschlangen): TList → TList&lt;T&gt;, TObjectList (Contnrs) →
 /// TObjectList&lt;T&gt;, TStack/TQueue/TObjectStack/TObjectQueue → die Gegenstücke
 /// aus System.Generics.Collections. Was eine Listenart kann, beschreibt
-/// TLegacyListKind (.Kinds); die Regeln geben nur die Art und die Deklaration herein.
+/// TLegacyListKind (Rules.Internals.LegacyListKinds); die Regeln geben nur die Art und die Deklaration herein.
 /// TGenericListConversion ist die oberste Stufe der Klassenkette State →
 /// Declarations → Usages (eigene Units GenericLists.*); uses-Listen schreibt
 /// .UsesEdits, die Edits je Datei sammelt .Source.

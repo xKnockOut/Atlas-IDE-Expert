@@ -26,8 +26,9 @@
 ///     Geht das nicht ohne neue Lücke, bleibt es beim Treffer mit Begründung.
 ///   - Forward-Deklarationen, deren Typ vor der vollständigen Deklaration nicht
 ///     benutzt wird, sind überflüssig ("Entfernen").
-/// Deklarationen in {$IF…}-Blöcken werden übergangen, weil der Syntaxbaum auch
-/// inaktive Zweige enthält. Alle Edits einer Korrektur bilden einen Schritt.</remarks>
+/// Deklarationen in {$IF…}-Blöcken werden übergangen: Der Baum der Prüfung enthält
+/// nur die aktiven Zweige, ein Edit träfe die übrigen ungesehen. Alle Edits einer Korrektur bilden einen
+/// Schritt.</remarks>
 unit Rules.Internals.ForwardDeclarations;
 
 interface

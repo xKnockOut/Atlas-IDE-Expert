@@ -1,4 +1,5 @@
-﻿/// <summary>Neue Signatur einer Routine: ihre Parameter und der Aufruf, mit dem die alte Überladung weiterreicht.</summary>
+﻿/// <summary>Neue Signatur einer Routine: ihre Parameter und der Aufruf, mit dem die alte Überladung
+/// weiterreicht.</summary>
 /// <remarks>Gemeinsames von „Signatur ändern“ (#100) und der Prüfregel zu Standardwerten. Köpfe, Parameterlisten und
 /// Verwendungen eines Namens liest Atlas.Common.Pascal.Signatures; neue Listen und umgestellte Aufrufe bildet
 /// Editing.Internals.ChangeSignature.Edits.</remarks>
@@ -8,8 +9,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Signatures;
 
 type

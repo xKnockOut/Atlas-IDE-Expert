@@ -28,8 +28,9 @@
 /// je Fall, genau die Namen für run_tests bzw. --run.
 ///
 /// Grenzen: Tiefe (Stellen der letzten Ebene werden gezählt, aber nicht
-/// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit. Jede
-/// erreichte Grenze steht in der Antwort.
+/// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit; jede
+/// davon steht in der Antwort, wenn sie erreicht wird. Überschreibungen werden
+/// höchstens bis cMaxDescendants Nachfahren gesucht, ohne Meldung.
 ///
 /// Leistung: Projektdateien, in denen der gesuchte Name laut den Verwendungen im
 /// Index (#492) nicht vorkommt, liest die Referenzsuche gar nicht erst.
@@ -55,7 +56,6 @@ uses
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Impact.Forms,
-  Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
 
@@ -207,11 +207,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.JsonRpc.CustomCancellation,
-  Atlas.Common.Semantics.Namespaces,
-  Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Usages,

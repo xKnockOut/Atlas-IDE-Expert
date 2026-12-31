@@ -12,7 +12,7 @@
 ///     Art im Projekt es tragen (UsesPrefix) oder die Projektdatei es vorgibt;
 ///     vergebene Namen bekommen eine Ziffer (Unique).
 /// Vergebene Namen und die Zählung des Projekts bringt
-/// Lsp.Adapters.Completion über Namensauflösung und Index mit.</remarks>
+/// Lsp.Internals.Completion.Names über Namensauflösung und Index mit.</remarks>
 unit Lsp.Internals.Completion.NameSuggestions;
 
 interface
@@ -57,7 +57,7 @@ type
     class function Plural(const AWord: string): string; static;
     /// <summary>Letzter Wortteil nach Großbuchstaben: CustomerList → List, HTTPClient → Client.</summary>
     class function LastWord(const AName: string): string; static;
-    /// <summary>Tragen mindestens PrefixShare % der gezählten Deklarationen das Präfix?</summary>
+    /// <summary>Tragen mindestens cPrefixShare % der gezählten Deklarationen das Präfix?</summary>
     class function UsesPrefix(const ACount: TNamingCount): Boolean; static;
     /// <summary>AName mit APrefix davor, wenn er es noch nicht trägt; APrefix = '' lässt AName.</summary>
     class function Prefixed(const AName, APrefix: string): string; static;

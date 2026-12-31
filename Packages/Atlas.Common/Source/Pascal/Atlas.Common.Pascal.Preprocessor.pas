@@ -132,8 +132,8 @@ type
     class procedure SetSystemNamesProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
-    /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)"; False bei Schaltern wie {$I+}.
-    /// </summary>
+    /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)", Hochkommas bleiben stehen; False bei
+    /// Schaltern wie {$I+}.</summary>
     class function IncludeFileOf(const ADirective: string; out AName: string): Boolean; static;
   end;
 

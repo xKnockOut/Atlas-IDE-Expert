@@ -202,7 +202,7 @@ begin
     ATokens[mIndex].IsKeyword('property'));
 end;
 
-/// <summary>Steht vor der "(" an AOpen class, record oder object (Vorfahrenliste)?</summary>
+/// <summary>Steht vor der "(" an AOpen class oder object (Vorfahrenliste)?</summary>
 function OpensAncestors(const ATokens: TArray<TPascalToken>; AOpen: Integer): Boolean;
 var
   mIndex: Integer;

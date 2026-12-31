@@ -1,4 +1,4 @@
-﻿/// <summary>Einstellungen der Navigation: Abschnitt navigation von atlas.json (#1117, #1120).</summary>
+﻿/// <summary>Einstellungen der Navigation: Abschnitt navigation von atlas.json (#1117, #1120, #2294).</summary>
 /// <remarks>
 /// Rolle Root: Leser, Schichtung und Ablage, Typ und Vorgaben. Die Unit meldet den Abschnitt bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
@@ -10,8 +10,8 @@ uses
   Atlas.Common.Configuration.Contract;
 
 type
-  /// <summary>Navigation über den Code ("navigation"): Weg zwischen Symbolen (#1117) und Auswirkungsanalyse
-  /// (#1120).</summary>
+  /// <summary>Navigation über den Code ("navigation"): Weg zwischen Symbolen (#1117), Auswirkungsanalyse
+  /// (#1120) und eigene Synonyme der Suche nach Bedeutung (#2294).</summary>
   TNavigationSettings = record
     /// <summary>IDE-Befehl „Weg zwischen Symbolen…“ mit Menü- und Kontextmenüeintrag.</summary>
     SymbolPath: Boolean;

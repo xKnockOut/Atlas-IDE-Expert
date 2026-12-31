@@ -18,7 +18,7 @@ uses
   System.SysUtils;
 
 type
-  /// <summary>Ein Typ aus System.SysUtils mit eingesetzten Typargumenten.</summary>
+  /// <summary>Ein Typ aus System.SysUtils oder System.Classes mit eingesetzten Typargumenten.</summary>
   TRtlMethodReference = record
     /// <summary>TProc, TFunc, TPredicate oder TThreadProcedure.</summary>
     Name: string;
@@ -38,8 +38,8 @@ type
     /// <summary>"TFunc&lt;TKunde, Boolean&gt;" → ABase "TFunc", Ergebnis [TKunde, Boolean]; ohne spitze Klammern leer.
     /// </summary>
     class function TypeArgs(const ATypeText: string; out ABase: string): TArray<string>; static;
-    /// <summary>Deklaration aus System.SysUtils für ABase (ohne oder mit Unit) und AArgCount Typargumente; ''
-    /// ohne.</summary>
+    /// <summary>Deklaration aus System.SysUtils bzw. System.Classes für ABase (ohne oder mit Unit) und AArgCount
+    /// Typargumente; '' ohne.</summary>
     class function Declaration(const ABase: string; AArgCount: Integer): string; static;
     /// <summary>Typ ATypeText ("TProc&lt;string&gt;", "SysUtils.TFunc&lt;Integer&gt;", "TProc") als Typ aus
     /// System.SysUtils bzw. System.Classes; False bei anderen Namen und unpassender Zahl der Typargumente.</summary>

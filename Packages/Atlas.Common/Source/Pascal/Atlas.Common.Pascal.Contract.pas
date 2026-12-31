@@ -1,5 +1,5 @@
-﻿/// <summary>Contract des Framework-Features Pascal: Token des Lexers, Positionen wie im LSP und Präfixe neuer
-/// Namen.</summary>
+﻿/// <summary>Contract des Framework-Features Pascal: Token des Lexers, Präfixe neuer Namen, Quellen des Parsers
+/// und Werte, die Features über Pascal-Code austauschen.</summary>
 /// <remarks>
 /// Contract des Framework-Features Pascal: Token des Lexers für Object Pascal.
 /// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.
@@ -11,7 +11,11 @@
 /// liegen Wertetyp und Namensbildung, damit Rules und Editing sie teilen.
 /// Dazu Wert und Teilwerte einer $IF-Bedingung (#847), die Präprozessor und
 /// Ausdrucksauswerter (Pascal.Preprocessor.Expressions) teilen, und der Syntaxbaum
-/// als Handle (IPascalSyntaxTree) für Schnittstellen zwischen Features.</remarks>
+/// als Handle (IPascalSyntaxTree) für Schnittstellen zwischen Features.
+/// Der Parser nimmt hier entgegen, was der Aufrufer weiß: Quelle einer Datei (TPascalSource: Defines und
+/// Includes), Auflösung von {$I} (TIncludeResolver) und Abbruch (IPascalCancellation). Dazu Werte der
+/// Einstellungen, die mehrere Features lesen (TStringLiteralSettings, TCompletionFreeStyle, uses-Gruppen und
+/// TUsesRewrite).</remarks>
 unit Atlas.Common.Pascal.Contract;
 
 interface

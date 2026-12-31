@@ -1,6 +1,6 @@
-﻿/// <summary>Gemeinsame Grundlage der LSP-Dienste über Dokumentspeicher, Symbolindex und Projektdateien.</summary>
+﻿/// <summary>Gemeinsame Grundlage der Dienste über Dokumentspeicher, Symbolindex und Projektdateien.</summary>
 /// <remarks>
-/// Gemeinsame Grundlage der LSP-Dienste, die über Dokumentspeicher und
+/// Gemeinsame Grundlage der Dienste von Lsp und Editing, die über Dokumentspeicher und
 /// Symbolindex arbeiten (Definition, Hervorhebung, semantische Token …), und
 /// derer, die zusätzlich Projektdateien lesen (Referenzen, Hierarchien,
 /// Datenfluss, Auswirkungen, Code Lens). Die Dienste übernehmen nur die

@@ -49,8 +49,8 @@ type
   TShellAnalysis = class
   private
     FServices: TShellAnalysisServices;
-    /// <summary>Analysen, die Namen auflösen: Hierarchien, Auswirkungen (#1120), Datenfluss (#690), Zugriffsketten (#865), Implementierungen,
-    /// Inlay-Hinweise und semantische Farben.</summary>
+    /// <summary>Analysen, die Namen auflösen: Hierarchien, Auswirkungen (#1120), Datenfluss (#690), Zugriffsketten
+    /// (#865), Implementierungen, Inlay-Hinweise und semantische Farben.</summary>
     FViews: TArray<INamespaceFeature>;
     /// <summary>Code-Metriken (#66) und TODO-Übersicht (#68).</summary>
     FReports: TArray<IServerCommandFeature>;

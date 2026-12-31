@@ -1,4 +1,5 @@
-﻿/// <summary>Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser teilen.</summary>
+﻿/// <summary>Contract des Features Semantics: gemeinsamer Unit-Index der Namensauflöser, Werte zwischen den Features und
+/// Einstellungen der Umbauten.</summary>
 /// <remarks>
 /// - ITreeUnits hält den Unit-Index eines Syntaxbaums für alle Resolver eines
 ///   Prüflaufs (#1322). Ohne sie wertete jede Typabfrage (NodeType, Resolve)
@@ -11,6 +12,8 @@
 ///   Sprachserver an die Aktionen aus Editing gibt (#42).
 /// - TUnmatchedMethod, TSignatureShape und TSignaturePair beschreiben Methoden ohne
 ///   Gegenstück und ihre Köpfe (#124, #996) für Atlas.Common.Semantics.ClassCompletion.
+/// - TRefactoringSettings und TClassCompletionSettings sind die Einstellungen der Umbauten und der
+///   Klassenvervollständigung, die Lsp, Editing und Mcp lesen; TUsesContext nennt die uses-Regeln einer Datei.
 /// - INamespaceFeature ist die Protokollseite eines Features, das Namen im Projekt auflöst.</remarks>
 unit Atlas.Common.Semantics.Contract;
 

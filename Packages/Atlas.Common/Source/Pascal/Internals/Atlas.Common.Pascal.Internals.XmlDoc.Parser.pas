@@ -74,7 +74,7 @@ type
     /// <summary>Merkt inheritdoc, mit cref als Ziel.</summary>
     procedure MarkInherit(ANode: Integer);
     /// <summary>Nimmt einen Abschnitt auf; ein zweiter ohne Namen (etwa zwei summary) wird mit Absatz an den ersten
-    /// angehängt. Leere Abschnitte fallen weg.</summary>
+    /// angehängt. Leere Abschnitte fallen weg, außer param, typeparam und exception.</summary>
     procedure AddSection(AKind: TXmlDocSectionKind; const AName: string; const ARuns: TXmlDocRuns);
     /// <summary>Wandelt die Kinder von ANode auf oberster Ebene in Abschnitte um; Hüllen wie member wie oberste Ebene,
     /// loser Text nach ALoose.</summary>

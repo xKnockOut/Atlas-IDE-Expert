@@ -21,9 +21,10 @@
 /// nur in &lt;code&gt; erhalten. &lt;inheritdoc/&gt; setzt InheritDoc; die Doku des
 /// Vorfahren löst der Server auf (Lsp.Internals.Documentation).
 ///
-/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.Internals.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.Internals.XmlDoc.Parser,
-/// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.Internals.XmlDoc.Text, PasDoc-Reste in
-/// Atlas.Common.Pascal.Internals.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).</remarks>
+/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.Internals.XmlDoc.Shared, Zerlegen in
+/// Atlas.Common.Pascal.Internals.XmlDoc.Parser, Ausgabe als Klartext und Markdown in
+/// Atlas.Common.Pascal.Internals.XmlDoc.Text, PasDoc-Reste in Atlas.Common.Pascal.Internals.XmlDoc.PasDoc. Die Teile
+/// binden nur Shared ein, nie die Fassade (#3901).</remarks>
 unit Atlas.Common.Pascal.XmlDoc;
 
 interface
@@ -210,7 +211,6 @@ begin
   // Letzter Abschnitt in der Reihenfolge der Anzeige.
   Result.Sections := Result.Sections + [mNote];
 end;
-
 
 function TXmlDoc.IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer;
 begin
@@ -438,9 +438,6 @@ begin
   Result := Parse(AText).Summary;
 end;
 
-
-
-
 function TXmlDoc.ToPlainText(AWithParams: Boolean): string;
 begin
   Result := XmlDocPlainText(Sections, AWithParams);
@@ -460,8 +457,6 @@ class function TXmlDoc.RunsMarkdown(const ARuns: TXmlDocRuns): string;
 begin
   Result := XmlDocRunsMarkdown(ARuns);
 end;
-
-
 
 class function TXmlDoc.TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer;
 begin

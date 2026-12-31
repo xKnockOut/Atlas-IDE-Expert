@@ -1,4 +1,5 @@
-﻿/// <summary>Typ- und Aufrufhierarchie: Vorfahren und Nachfahren eines Typs, Aufrufer und Aufrufe einer Routine.</summary>
+﻿/// <summary>Typ- und Aufrufhierarchie: Vorfahren und Nachfahren eines Typs, Aufrufer und Aufrufe einer
+/// Routine.</summary>
 /// <remarks>
 ///   - Typen: Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
 ///   - Routinen: aufrufende Routinen über die Referenzsuche, aufgerufene Routinen über die Namensauflösung
@@ -21,7 +22,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
 
@@ -146,15 +146,12 @@ type
 implementation
 
 uses
-  Atlas.Common.Semantics.Namespaces,
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.RequestCancellation,
-  Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Implementations;
@@ -823,7 +820,7 @@ begin
   Result := OutgoingCalls(AResolver, nil, AItem, AReadText, ACancellation);
 end;
 
-/// <summary>Bezeichner ATokenIndex im Rumpf als Aufruf eintragen, wenn er eine Routine bezeichnet.</summary>
+/// <summary>Bezeichner AToken im Rumpf als Aufruf eintragen, wenn er eine Routine bezeichnet.</summary>
 procedure AddOutgoing(ACalls: TCallCollector; const ASource: THierarchyCallSource; ATree: TSyntaxTree;
   const AFileName: string; const AToken: TPascalToken);
 var

@@ -183,7 +183,7 @@ begin
         end;
         Continue;
       end;
-      // Verschachtelte Typen bringen ihre Mitglieder selbst mit (über ihre TypeDecl).
+      // Mitglieder verschachtelter Typen gehören nicht zu diesem Typ.
       if (mNode <> AType) and HasMembers(mNode) then
       begin
         Continue;
