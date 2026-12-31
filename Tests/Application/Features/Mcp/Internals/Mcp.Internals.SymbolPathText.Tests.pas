@@ -29,55 +29,16 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Architecture.SymbolPath.Search,
+  Atlas.Tests.SymbolPathSamples,
   Mcp.Internals.SymbolPathText;
-
-function UnitNode(const AName, AFileName: string): TSymbolPathNode;
-begin
-  Result := Default(TSymbolPathNode);
-  Result.IsUnit := True;
-  Result.UnitName := AName;
-  Result.FileName := AFileName;
-end;
-
-function Step(AKind: TSymbolPathEdgeKind; const AFileName: string; ALine: Integer;
-  AInferred: Boolean): TSymbolPathStep;
-begin
-  Result := Default(TSymbolPathStep);
-  Result.Kind := AKind;
-  Result.Reverse := AInferred;
-  Result.Inferred := AInferred;
-  Result.FileName := AFileName;
-  Result.Position.Line := ALine;
-end;
-
-/// <summary>Ergebnis mit einem Weg aus zwei Schritten: Methode ruft Interface-Methode, deren Umsetzung im Ziel
-/// liegt.</summary>
-function Sample: TSymbolPathResult;
-var
-  mRoute: TSymbolPathRoute;
-begin
-  Result := Default(TSymbolPathResult);
-  Result.Status := TSymbolPathStatus.Found;
-  Result.From := 'uForm';
-  Result.To_ := 'uRepo';
-  mRoute := Default(TSymbolPathRoute);
-  mRoute.Nodes := [UnitNode('uForm', 'C:\P\uForm.pas'), UnitNode('uDienst', 'C:\P\uDienst.pas'),
-    UnitNode('uRepo', 'D:\Lib\uRepo.pas')];
-  mRoute.Steps := [Step(TSymbolPathEdgeKind.Calls, 'C:\P\uForm.pas', 12, False),
-    Step(TSymbolPathEdgeKind.Implements, 'D:\Lib\uRepo.pas', 6, True)];
-  Result.Routes := [mRoute];
-  Result.RouteCount := 1;
-  Result.Visited := 7;
-  Result.Target := UnitNode('uRepo', 'D:\Lib\uRepo.pas');
-end;
 
 procedure TSymbolPathReportTests.FoundListsStepsAndTarget;
 var
   mFound: TSymbolPathResult;
   mText: string;
 begin
-  mFound := Sample;
-  mFound.Target := UnitNode('uDaten', 'C:\P\uDaten.pas');
+  mFound := TSymbolPathSamples.Found;
+  mFound.Target := TSymbolPathSamples.UnitNode('uDaten', 'C:\P\uDaten.pas');
   mText := TSymbolPathReport.Text(mFound, 'C:\P\');
   Assert.IsTrue(StartsStr('Kürzester Weg (2 Schritte):', mText), mText);
   Assert.IsTrue(ContainsStr(mText, '1. uForm'), mText);
@@ -92,7 +53,7 @@ var
   mFound: TSymbolPathResult;
   mText: string;
 begin
-  mFound := Sample;
+  mFound := TSymbolPathSamples.Found;
   mFound.Routes := [mFound.Routes[0], mFound.Routes[0]];
   mFound.RouteCount := 2;
   mText := TSymbolPathReport.Text(mFound, '');
@@ -109,7 +70,8 @@ begin
   mFound := Default(TSymbolPathResult);
   mFound.Status := TSymbolPathStatus.Ambiguous;
   mFound.Subject := 'Laden';
-  mFound.Candidates := [UnitNode('uRepo', 'C:\P\uRepo.pas'), UnitNode('uCache', 'C:\P\uCache.pas')];
+  mFound.Candidates := [TSymbolPathSamples.UnitNode('uRepo', 'C:\P\uRepo.pas'),
+    TSymbolPathSamples.UnitNode('uCache', 'C:\P\uCache.pas')];
   mText := TSymbolPathReport.Text(mFound, 'C:\P');
   Assert.IsTrue(StartsStr('"Laden" ist mehrdeutig (2 Treffer):', mText), mText);
   Assert.IsTrue(ContainsStr(mText, '  uRepo  uRepo.pas:1'), mText);

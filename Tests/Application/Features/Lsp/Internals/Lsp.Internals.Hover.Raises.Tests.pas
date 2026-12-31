@@ -11,8 +11,6 @@ uses
 type
   [TestFixture]
   THoverRaisesTests = class
-  private
-    function Sample: TRaisedExceptions;
   public
     [Test]
     procedure MarkdownShowsPathPlaceAndLimits;
@@ -31,29 +29,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
+  Atlas.Tests.RaisedSamples,
   Lsp.Internals.Hover.Raises;
-
-function Item(const AClassName: string; AOrigin: TRaiseOrigin; const APath: TArray<string>;
-  const AFileName: string; ALine: Integer): TRaisedException;
-begin
-  Result := Default(TRaisedException);
-  Result.ClassName := AClassName;
-  Result.Origin := AOrigin;
-  Result.Path := APath;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-end;
-
-function THoverRaisesTests.Sample: TRaisedExceptions;
-begin
-  Result := Default(TRaisedExceptions);
-  Result.Target := 'Load';
-  Result.Depth := 3;
-  Result.Items := [Item('EFOpenError', TRaiseOrigin.Library_, TArray<string>.Create('ReadText',
-    'TFileStream.Create'), 'C:\P\Config.pas', 20), Item('EAtlasConfig', TRaiseOrigin.Statement, nil,
-    'C:\P\Parser.pas', 411)];
-  Result.Virtuals := 2;
-end;
 
 procedure THoverRaisesTests.MarkdownShowsPathPlaceAndLimits;
 var
@@ -63,7 +40,7 @@ begin
   mLanguage := TAtlasLocale.Language;
   TAtlasLocale.Use(TTextLanguage.English);
   try
-    mText := THoverRaises.ToMarkdown(Sample);
+    mText := THoverRaises.ToMarkdown(TRaisedSamples.Load);
   finally
     TAtlasLocale.Use(mLanguage);
   end;
@@ -85,7 +62,7 @@ begin
   mRaises.Depth := 1;
   for mIndex := 1 to THoverRaises.cMarkdownLines + 3 do
   begin
-    mRaises.Items := mRaises.Items + [Item('E' + IntToStr(mIndex), TRaiseOrigin.Statement, nil, '', -1)];
+    mRaises.Items := mRaises.Items + [TRaisedSamples.Item('E' + IntToStr(mIndex), TRaiseOrigin.Statement, nil, '', -1)];
   end;
   mLanguage := TAtlasLocale.Language;
   TAtlasLocale.Use(TTextLanguage.English);
@@ -104,7 +81,7 @@ var
   mJson: TJSONObject;
   mItem: TJSONObject;
 begin
-  mJson := THoverRaises.ToJson(Sample);
+  mJson := THoverRaises.ToJson(TRaisedSamples.Load);
   try
     Assert.AreEqual(3, mJson.GetValue<Integer>('depth'));
     Assert.AreEqual(2, mJson.GetValue<Integer>('virtualCalls'));
