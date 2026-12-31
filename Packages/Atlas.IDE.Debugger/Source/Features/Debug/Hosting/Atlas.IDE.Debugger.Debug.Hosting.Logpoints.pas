@@ -155,7 +155,7 @@ end;
 
 class function TAtlasIdeLogpoints.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class function TAtlasIdeLogpoints.TargetLine(out AFileName: string; out ALine: Integer): Boolean;

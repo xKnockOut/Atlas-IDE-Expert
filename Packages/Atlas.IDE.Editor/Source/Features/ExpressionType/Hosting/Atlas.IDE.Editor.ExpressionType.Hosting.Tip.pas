@@ -295,22 +295,12 @@ end;
 procedure TAtlasExpressionTypeTip.ShowFor(const ARows: TArray<TAtlasExpressionTypeRow>; const APoint: TPoint);
 var
   mSize: TSize;
-  mArea: TRect;
-  mLeft, mTop: Integer;
 begin
   FRows := ARows;
   HandleNeeded;
   mSize := Layout(False);
-  mArea := WorkAreaAt(APoint);
-  mSize.cx := Min(mSize.cx, mArea.Width);
-  mLeft := Min(APoint.X, mArea.Right - mSize.cx);
-  mTop := APoint.Y + Scale(cGap);
-  if mTop + mSize.cy > mArea.Bottom then
-  begin
-    mTop := APoint.Y - Scale(cGap) - mSize.cy;
-  end;
-  ShowAt(Rect(Max(mLeft, mArea.Left), Max(mTop, mArea.Top), Max(mLeft, mArea.Left) + mSize.cx,
-    Max(mTop, mArea.Top) + mSize.cy));
+  mSize.cx := Min(mSize.cx, WorkAreaAt(APoint).Width);
+  ShowBelow(APoint, mSize, cGap);
   Invalidate;
   Announce(SpokenText(FRows));
 end;

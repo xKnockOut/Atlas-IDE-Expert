@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Fenster „Schrittfilter“ (#850) mit TAtlasDebugStepFilterFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Fenster „Schrittfilter“ (#850): verankerbar wie die Lesezeichen
-/// (#622) über INTACustomDockableForm, Inhalt TAtlasDebugStepFilterFrame,
+/// (#622) über TAtlasFrameDock, Inhalt TAtlasDebugStepFilterFrame,
 /// IDE-Thema (hell und dunkel), Atlas-Symbol (#751) im Fenstertitel. OnFrame
 /// meldet einen neuen Frame, damit TAtlasIdeDebugStepFilter ihn verdrahtet und
 /// füllt.</remarks>
@@ -44,193 +44,86 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TStepFilterDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugStepFilterWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugStepFilterWindow.OnFrame(TAtlasDebugStepFilterFrame(AFrame));
+  end;
 end;
 
-{ TStepFilterDock }
-
-function TStepFilterDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasSteppingStrings.Text(TAtlasSteppingTextId.StepFilterCaption);
 end;
 
-function TStepFilterDock.GetIdentifier: string;
-begin
-  Result := 'AtlasStepFilter';
-end;
-
-function TStepFilterDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugStepFilterFrame;
-end;
-
-procedure TStepFilterDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugStepFilterFrame;
-begin
-  if not (AFrame is TAtlasDebugStepFilterFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugStepFilterFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugStepFilterWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugStepFilterWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TStepFilterDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TStepFilterDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TStepFilterDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TStepFilterDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TStepFilterDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TStepFilterDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TStepFilterDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TStepFilterDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TStepFilterDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TStepFilterDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TStepFilterDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugStepFilterWindow }
+
+class procedure TAtlasIdeDebugStepFilterWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasStepFilter', Caption, TAtlasDebugStepFilterFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugStepFilterWindow.Show: TAtlasDebugStepFilterFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugStepFilterWindow.ExistingFrame: TAtlasDebugStepFilterFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugStepFilterFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugStepFilterFrame(Host.Frame);
+    Result := TAtlasDebugStepFilterFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugStepFilterWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := (Dock <> nil) and Dock.Visible;
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  if Dock <> nil then
+  begin
+    Dock.Hide;
+  end;
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  if Dock <> nil then
+  begin
+    Dock.DockTo(ASide);
+  end;
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugStepFilterFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
+  if Dock <> nil then
   begin
-    Theme(mFrame);
+    Dock.ApplyTheme;
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugStepFilterWindow.Prepare;
-begin
-  EnsureHost;
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

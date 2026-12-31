@@ -92,6 +92,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
@@ -254,31 +255,10 @@ begin
 end;
 
 class function TAtlasIdeStartOptions.FindAction(ADebugger: Boolean): TContainedAction;
-var
-  mActions: INTAServices;
-  mIndex: Integer;
-  mName: string;
+const
+  cActions: array[Boolean] of string = (cRunNoDebugAction, cRunAction);
 begin
-  Result := nil;
-  if ADebugger then
-  begin
-    mName := cRunAction;
-  end
-  else
-  begin
-    mName := cRunNoDebugAction;
-  end;
-  if not Supports(BorlandIDEServices, INTAServices, mActions) or (mActions.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mActions.ActionList.ActionCount - 1 do
-  begin
-    if SameText(mActions.ActionList.Actions[mIndex].Name, mName) then
-    begin
-      Exit(mActions.ActionList.Actions[mIndex]);
-    end;
-  end;
+  Result := TAtlasIdeActions.Find(cActions[ADebugger]);
 end;
 
 class function TAtlasIdeStartOptions.TargetFile(const AProject: IOTAProject): string;

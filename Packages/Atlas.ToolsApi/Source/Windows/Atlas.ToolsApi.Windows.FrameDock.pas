@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.Text.TestSeam;
 
@@ -42,13 +43,19 @@ type
     destructor Destroy; override;
     /// <summary>Zeigt das Fenster, legt es bei Bedarf an; nil, wenn die IDE keine andockbaren Fenster anbietet.
     /// </summary>
-    function Show: TCustomFrame;
+    function Show: TCustomFrame; overload;
+    /// <summary>Wie Show; ACreated: Die Form ist eben erst entstanden. False ohne Frame.</summary>
+    function Show(out ACreated: Boolean): Boolean; overload;
+    /// <summary>Lebende Form des Fensters oder nil; legt nichts an.</summary>
+    function Form: TCustomForm;
     /// <summary>Lebender Frame oder nil; legt nichts an.</summary>
     function Frame: TCustomFrame;
     /// <summary>Ist das Fenster wirklich zu sehen?</summary>
     function Visible: Boolean;
     /// <summary>Versteckt das Fenster wie das X der IDE.</summary>
     procedure Hide;
+    /// <summary>Dockt das Fenster auf der Seite ASide einer Aktivitätsleiste an (#3055); nichts ohne Form.</summary>
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>IDE-Thema und Symbol neu setzen (nach einem Themenwechsel).</summary>
     procedure ApplyTheme;
     /// <summary>Fenster, wie die IDE es sieht (für Tests).</summary>
@@ -252,6 +259,16 @@ begin
   Result := FHost.Frame;
 end;
 
+function TAtlasFrameDock.Show(out ACreated: Boolean): Boolean;
+begin
+  Result := FHost.Show(ACreated);
+end;
+
+function TAtlasFrameDock.Form: TCustomForm;
+begin
+  Result := FHost.Form;
+end;
+
 function TAtlasFrameDock.Frame: TCustomFrame;
 begin
   Result := FHost.Frame;
@@ -265,6 +282,11 @@ end;
 procedure TAtlasFrameDock.Hide;
 begin
   FHost.Hide;
+end;
+
+procedure TAtlasFrameDock.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(FHost, ASide);
 end;
 
 procedure TAtlasFrameDock.ApplyTheme;

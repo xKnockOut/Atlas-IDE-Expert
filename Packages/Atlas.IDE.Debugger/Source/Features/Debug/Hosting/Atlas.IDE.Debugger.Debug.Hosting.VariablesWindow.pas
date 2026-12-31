@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Fenster „Variablen“ (#853) mit TAtlasDebugVariablesFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Fenster „Variablen“ (#853): verankerbar wie „Auswerten“ (#784)
-/// über INTACustomDockableForm und TAtlasIdeDockWindow, Inhalt
+/// über TAtlasFrameDock, Inhalt
 /// TAtlasDebugVariablesFrame, IDE-Thema, Atlas-Symbol im Fenstertitel.
 /// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugVariables ihn
 /// verdrahtet und füllt.</remarks>
@@ -44,193 +44,86 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TVariablesDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugVariablesWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugVariablesWindow.OnFrame(TAtlasDebugVariablesFrame(AFrame));
+  end;
 end;
 
-{ TVariablesDock }
-
-function TVariablesDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasVariablesStrings.Text(TAtlasVariablesTextId.VariablesCaption);
 end;
 
-function TVariablesDock.GetIdentifier: string;
-begin
-  Result := 'AtlasVariables';
-end;
-
-function TVariablesDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugVariablesFrame;
-end;
-
-procedure TVariablesDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugVariablesFrame;
-begin
-  if not (AFrame is TAtlasDebugVariablesFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugVariablesFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugVariablesWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugVariablesWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TVariablesDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TVariablesDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TVariablesDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TVariablesDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TVariablesDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TVariablesDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TVariablesDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TVariablesDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TVariablesDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TVariablesDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TVariablesDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugVariablesWindow }
+
+class procedure TAtlasIdeDebugVariablesWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasVariables', Caption, TAtlasDebugVariablesFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugVariablesWindow.Show: TAtlasDebugVariablesFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugVariablesWindow.ExistingFrame: TAtlasDebugVariablesFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugVariablesFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugVariablesFrame(Host.Frame);
+    Result := TAtlasDebugVariablesFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugVariablesWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := (Dock <> nil) and Dock.Visible;
 end;
 
 class procedure TAtlasIdeDebugVariablesWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  if Dock <> nil then
+  begin
+    Dock.Hide;
+  end;
 end;
 
 class procedure TAtlasIdeDebugVariablesWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  if Dock <> nil then
+  begin
+    Dock.DockTo(ASide);
+  end;
 end;
 
 class procedure TAtlasIdeDebugVariablesWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugVariablesFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
+  if Dock <> nil then
   begin
-    Theme(mFrame);
+    Dock.ApplyTheme;
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugVariablesWindow.Prepare;
-begin
-  EnsureHost;
 end;
 
 class procedure TAtlasIdeDebugVariablesWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

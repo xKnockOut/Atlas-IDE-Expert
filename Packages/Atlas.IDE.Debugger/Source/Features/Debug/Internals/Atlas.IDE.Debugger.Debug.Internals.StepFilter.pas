@@ -370,7 +370,7 @@ end;
 
 class function TAtlasStepRoutineCache.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 function TAtlasStepRoutineCache.TryGet(const AFileName: string; ALine: Integer;

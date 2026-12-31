@@ -139,7 +139,7 @@ procedure TAtlasRestartTests.FindsBreakpointsToReenable;
 var
   mKeys: TArray<string>;
 begin
-  Assert.AreEqual('C:\A.PAS:12', TAtlasRestartBreakpoints.KeyOf('c:\a.pas', 12));
+  Assert.AreEqual('C:\A.PAS|12', TAtlasRestartBreakpoints.KeyOf('c:\a.pas', 12));
   mKeys := TAtlasRestartBreakpoints.ToReenable(['A:1', 'B:2'], ['b:2', 'C:3']);
   Assert.AreEqual('b:2', string.Join(',', mKeys));
 end;

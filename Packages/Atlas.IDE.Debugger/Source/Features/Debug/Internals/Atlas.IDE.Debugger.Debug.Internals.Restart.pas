@@ -220,7 +220,7 @@ end;
 
 class function TAtlasRestartBreakpoints.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + ':' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class function TAtlasRestartBreakpoints.ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;

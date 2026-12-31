@@ -45,194 +45,86 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TParallelStacksDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugParallelStacksWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugParallelStacksWindow.OnFrame(TAtlasDebugParallelStacksFrame(AFrame));
+  end;
 end;
 
-{ TParallelStacksDock }
-
-function TParallelStacksDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ParallelStacksCaption);
 end;
 
-function TParallelStacksDock.GetIdentifier: string;
-begin
-  Result := 'AtlasDebugParallelStacks';
-end;
-
-function TParallelStacksDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugParallelStacksFrame;
-end;
-
-procedure TParallelStacksDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugParallelStacksFrame;
-begin
-  if not (AFrame is TAtlasDebugParallelStacksFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugParallelStacksFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugParallelStacksWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugParallelStacksWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TParallelStacksDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TParallelStacksDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TParallelStacksDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TParallelStacksDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TParallelStacksDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TParallelStacksDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TParallelStacksDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TParallelStacksDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TParallelStacksDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TParallelStacksDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TParallelStacksDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugParallelStacksWindow }
+
+class procedure TAtlasIdeDebugParallelStacksWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasDebugParallelStacks', Caption, TAtlasDebugParallelStacksFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugParallelStacksWindow.Show: TAtlasDebugParallelStacksFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugParallelStacksWindow.ExistingFrame: TAtlasDebugParallelStacksFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugParallelStacksFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugParallelStacksFrame(Host.Frame);
+    Result := TAtlasDebugParallelStacksFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugParallelStacksWindow.Visible: Boolean;
 begin
-  // Angedockt in verstecktem Gastgeber zählt nicht als sichtbar.
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := (Dock <> nil) and Dock.Visible;
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  if Dock <> nil then
+  begin
+    Dock.Hide;
+  end;
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  if Dock <> nil then
+  begin
+    Dock.DockTo(ASide);
+  end;
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugParallelStacksFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
+  if Dock <> nil then
   begin
-    Theme(mFrame);
+    Dock.ApplyTheme;
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugParallelStacksWindow.Prepare;
-begin
-  EnsureHost;
 end;
 
 class procedure TAtlasIdeDebugParallelStacksWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

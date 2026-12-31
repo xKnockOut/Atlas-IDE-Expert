@@ -195,7 +195,6 @@ const
   cEnabledMark = '✓';
   cPartSeparator = ' · ';
   cDisabledMark = '–';
-  cKeySeparator = '|';
   cTagSeparator = ', ';
   cBarHeight = 30;
   // Höhe der Knöpfe und Chips einer Leiste (Chips gleich hoch, damit ihr Text mittig zu den Knöpfen steht).
@@ -226,7 +225,7 @@ const
 
 function RowKey(const ARow: TAtlasBreakpointRow): string;
 begin
-  Result := TPathKeys.KeyOf(ARow.FileName) + cKeySeparator + IntToStr(ARow.Line);
+  Result := TPathKeys.LineKey(ARow.FileName, ARow.Line);
 end;
 
 { TAtlasBreakpointTexts }

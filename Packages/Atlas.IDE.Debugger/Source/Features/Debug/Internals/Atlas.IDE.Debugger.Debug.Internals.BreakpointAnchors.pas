@@ -237,7 +237,7 @@ end;
 
 class function TAtlasBreakpointAnchors.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class function TAtlasBreakpointAnchors.ToJson(const AItems: TAtlasAnchoredBreakpoints): string;

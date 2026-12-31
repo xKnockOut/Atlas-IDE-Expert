@@ -44,193 +44,86 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TEvaluateDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugEvaluateWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugEvaluateWindow.OnFrame(TAtlasDebugEvaluateFrame(AFrame));
+  end;
 end;
 
-{ TEvaluateDock }
-
-function TEvaluateDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateCaption);
 end;
 
-function TEvaluateDock.GetIdentifier: string;
-begin
-  Result := 'AtlasEvaluate';
-end;
-
-function TEvaluateDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugEvaluateFrame;
-end;
-
-procedure TEvaluateDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugEvaluateFrame;
-begin
-  if not (AFrame is TAtlasDebugEvaluateFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugEvaluateFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugEvaluateWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugEvaluateWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TEvaluateDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEvaluateDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEvaluateDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TEvaluateDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEvaluateDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEvaluateDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TEvaluateDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TEvaluateDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TEvaluateDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TEvaluateDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TEvaluateDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugEvaluateWindow }
+
+class procedure TAtlasIdeDebugEvaluateWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasEvaluate', Caption, TAtlasDebugEvaluateFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugEvaluateWindow.Show: TAtlasDebugEvaluateFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugEvaluateWindow.ExistingFrame: TAtlasDebugEvaluateFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugEvaluateFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugEvaluateFrame(Host.Frame);
+    Result := TAtlasDebugEvaluateFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugEvaluateWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := (Dock <> nil) and Dock.Visible;
 end;
 
 class procedure TAtlasIdeDebugEvaluateWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  if Dock <> nil then
+  begin
+    Dock.Hide;
+  end;
 end;
 
 class procedure TAtlasIdeDebugEvaluateWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  if Dock <> nil then
+  begin
+    Dock.DockTo(ASide);
+  end;
 end;
 
 class procedure TAtlasIdeDebugEvaluateWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugEvaluateFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
+  if Dock <> nil then
   begin
-    Theme(mFrame);
+    Dock.ApplyTheme;
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugEvaluateWindow.Prepare;
-begin
-  EnsureHost;
 end;
 
 class procedure TAtlasIdeDebugEvaluateWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

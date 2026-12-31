@@ -313,22 +313,12 @@ end;
 procedure TAtlasStepIntoWindow.ShowFor(const ARows: TArray<TAtlasStepRow>; const APoint: TPoint);
 var
   mSize: TSize;
-  mArea: TRect;
-  mLeft, mTop: Integer;
 begin
   FRows := ARows;
   FRow := TAtlasDebugStepIntoSlot.Get.NextAvailable(FRows, 0, 1);
   HandleNeeded;
   mSize := Layout(False);
-  mArea := WorkAreaAt(APoint);
-  mLeft := Min(APoint.X, mArea.Right - mSize.cx);
-  mTop := APoint.Y + Scale(cGap);
-  if mTop + mSize.cy > mArea.Bottom then
-  begin
-    mTop := APoint.Y - Scale(cGap) - mSize.cy;
-  end;
-  ShowAt(Rect(Max(mLeft, mArea.Left), Max(mTop, mArea.Top), Max(mLeft, mArea.Left) + mSize.cx,
-    Max(mTop, mArea.Top) + mSize.cy));
+  ShowBelow(APoint, mSize, cGap);
   Announce(TAtlasStrings.Text(TAtlasTextId.StepIntoTargetCommand));
   if FRow >= 0 then
   begin

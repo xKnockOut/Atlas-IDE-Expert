@@ -266,7 +266,6 @@ Atlas.IDE.Designer.Forms.Hosting.DefaultSizes
 Atlas.IDE.Designer.Forms.Hosting.DesktopLayout
 Atlas.IDE.Designer.Forms.Hosting.Dialog
 Atlas.IDE.Designer.Forms.Hosting.DuplicateRow
-Atlas.IDE.Designer.Forms.Hosting.EventDock
 Atlas.IDE.Designer.Forms.Hosting.EventMap
 Atlas.IDE.Designer.Forms.Hosting.ExtractFrame
 Atlas.IDE.Designer.Forms.Hosting.FitContainer
@@ -314,7 +313,6 @@ Atlas.IDE.Designer.Forms.Hosting.SelectionSets
 Atlas.IDE.Designer.Forms.Hosting.Services
 Atlas.IDE.Designer.Forms.Hosting.ShowComponent
 Atlas.IDE.Designer.Forms.Hosting.Structure
-Atlas.IDE.Designer.Forms.Hosting.StructureDock
 Atlas.IDE.Designer.Forms.Hosting.StructureHide
 Atlas.IDE.Designer.Forms.Hosting.Surface
 Atlas.IDE.Designer.Forms.Hosting.TabOrder

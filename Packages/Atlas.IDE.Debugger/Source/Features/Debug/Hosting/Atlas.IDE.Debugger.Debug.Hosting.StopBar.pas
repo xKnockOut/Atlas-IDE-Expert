@@ -185,8 +185,6 @@ procedure TAtlasStopBar.ShowLinks(const AHeading, ADetail: string; const ALinks:
   const APoint: TPoint);
 var
   mSize: TSize;
-  mArea: TRect;
-  mLeft, mTop: Integer;
 begin
   FHeading := AHeading;
   FDetail := ShortDetail(ADetail);
@@ -194,15 +192,7 @@ begin
   FHot := -1;
   HandleNeeded;
   mSize := Layout(False);
-  mArea := WorkAreaAt(APoint);
-  mLeft := Max(mArea.Left, Min(APoint.X, mArea.Right - mSize.cx));
-  mTop := APoint.Y + Scale(cGap);
-  if mTop + mSize.cy > mArea.Bottom then
-  begin
-    mTop := APoint.Y - Scale(cGap) - mSize.cy;
-  end;
-  mTop := Max(mTop, mArea.Top);
-  ShowAt(Rect(mLeft, mTop, mLeft + mSize.cx, mTop + mSize.cy));
+  ShowBelow(APoint, mSize, cGap);
   Announce(Trim(FHeading + ' ' + FDetail));
 end;
 

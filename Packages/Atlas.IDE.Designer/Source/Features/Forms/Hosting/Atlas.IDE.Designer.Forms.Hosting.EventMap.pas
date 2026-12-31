@@ -120,10 +120,9 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.EventDock,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
@@ -136,21 +135,22 @@ const
 var
   // Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der Knopf
   // oder der Desktop beim Laden.
-  Host: TAtlasIdeDockWindow;
+  Host: TAtlasFrameDock;
   // Meldet der Karte jeden neuen Frame; nil ohne Karte.
   OnHostFrame: TProc;
 
 /// <summary>Neuer Frame im Fenster der Karte (auch vom Desktop beim Start angelegt).</summary>
 procedure HostFrameCreated(AFrame: TCustomFrame);
 begin
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
   if Assigned(OnHostFrame) then
   begin
     OnHostFrame();
   end;
+end;
+
+function HostCaption: string;
+begin
+  Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmCaption);
 end;
 
 { Hilfen }
@@ -200,7 +200,7 @@ begin
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   if Host = nil then
   begin
-    Host := TAtlasEventDock.NewHost(HostFrameCreated);
+    Host := TAtlasFrameDock.Create('AtlasEventMap', HostCaption, TAtlasEventFrame, HostFrameCreated);
   end;
 end;
 
@@ -220,7 +220,7 @@ end;
 
 procedure TAtlasIdeEventMap.Follow;
 begin
-  if (Host = nil) or not Host.Shown then
+  if (Host = nil) or not Host.Visible then
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen.
@@ -507,7 +507,7 @@ procedure TAtlasIdeEventMap.Toggle;
 var
   mCreated: Boolean;
 begin
-  if FShown and TAtlasIdeDockWindow.IsShown(Host) then
+  if FShown and IsShown then
   begin
     Host.Hide;
     FShown := False;
@@ -516,7 +516,7 @@ begin
   end;
   if Host = nil then
   begin
-    Host := TAtlasEventDock.NewHost(HostFrameCreated);
+    Host := TAtlasFrameDock.Create('AtlasEventMap', HostCaption, TAtlasEventFrame, HostFrameCreated);
   end;
   FShown := Host.Show(mCreated) and (HostFrame <> nil);
   if FShown then
@@ -530,9 +530,9 @@ end;
 
 procedure TAtlasIdeEventMap.Present;
 begin
-  if FShown and TAtlasIdeDockWindow.IsShown(Host) then
+  if FShown and IsShown then
   begin
-    Host.Present;
+    Host.Show;
   end
   else
   begin
@@ -542,7 +542,7 @@ end;
 
 class function TAtlasIdeEventMap.IsShown: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := (Host <> nil) and Host.Visible;
 end;
 
 procedure TAtlasIdeEventMap.HideWindow;
@@ -557,7 +557,10 @@ end;
 
 class procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  if Host <> nil then
+  begin
+    Host.DockTo(ASide);
+  end;
 end;
 
 procedure TAtlasIdeEventMap.ApplyTheme;
@@ -567,7 +570,7 @@ begin
   mFrame := HostFrame;
   if mFrame <> nil then
   begin
-    TAtlasIdeDockWindow.ApplyIdeTheme(mFrame);
+    Host.ApplyTheme;
     mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   end;
 end;

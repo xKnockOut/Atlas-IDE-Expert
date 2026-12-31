@@ -124,17 +124,11 @@ type
 implementation
 
 uses
-  System.Classes;
+  System.Classes,
+  Atlas.Text.MapFile.PeImage;
 
 const
   cMinLines = 100;
-  cDosMagic = $5A4D;
-  cPeOffsetAt = $3C;
-  cPeMagic = $00004550;
-  cOptionalHeaderOffset = 24;
-  cSubsystemOffset = 68;
-  cSubsystemGui = 2;
-  cSubsystemConsole = 3;
   cFirstNtStatus = Cardinal($80000000);
   cMaxExtension = 8;
   cHexDigits = 8;
@@ -325,45 +319,12 @@ end;
 
 { TAtlasConsoleImage }
 
-// PE-Köpfe sind little-endian wie Win32 und Win64.
-function ReadWord(const ABytes: TBytes; AOffset: Integer): Cardinal;
-var
-  mValue: Word;
-begin
-  mValue := 0;
-  Move(ABytes[AOffset], mValue, SizeOf(mValue));
-  Result := mValue;
-end;
-
-function ReadLong(const ABytes: TBytes; AOffset: Integer): Cardinal;
-begin
-  Result := 0;
-  Move(ABytes[AOffset], Result, SizeOf(Result));
-end;
-
 class function TAtlasConsoleImage.KindOf(const AHeader: TBytes): TAtlasImageKind;
-var
-  mPe: Int64;
-  mSubsystemAt: Int64;
+const
+  cKinds: array[TPeSubsystem] of TAtlasImageKind = (TAtlasImageKind.Unknown, TAtlasImageKind.Gui,
+    TAtlasImageKind.Console);
 begin
-  Result := TAtlasImageKind.Unknown;
-  if (Length(AHeader) < cPeOffsetAt + SizeOf(Cardinal)) or (ReadWord(AHeader, 0) <> cDosMagic) then
-  begin
-    Exit;
-  end;
-  mPe := ReadLong(AHeader, cPeOffsetAt);
-  // Das Subsystem steht im optionalen Kopf an derselben Stelle für PE32 (Win32) und PE32+ (Win64).
-  mSubsystemAt := mPe + cOptionalHeaderOffset + cSubsystemOffset;
-  if (mSubsystemAt + 2 > Length(AHeader)) or (ReadLong(AHeader, Integer(mPe)) <> cPeMagic) then
-  begin
-    Exit;
-  end;
-  case ReadWord(AHeader, Integer(mSubsystemAt)) of
-    cSubsystemConsole:
-      Result := TAtlasImageKind.Console;
-    cSubsystemGui:
-      Result := TAtlasImageKind.Gui;
-  end;
+  Result := cKinds[TPeImage.Read(AHeader).Subsystem];
 end;
 
 class function TAtlasConsoleImage.KindOfFile(const AFileName: string): TAtlasImageKind;

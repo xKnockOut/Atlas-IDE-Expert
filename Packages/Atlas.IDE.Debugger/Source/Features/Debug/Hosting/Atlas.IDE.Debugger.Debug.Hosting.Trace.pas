@@ -96,9 +96,8 @@ implementation
 
 uses
   Winapi.Windows,
-  Vcl.ActnList,
   Vcl.Menus,
-  ToolsAPI,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
 
@@ -121,24 +120,8 @@ end;
 
 class function TAtlasIdeDebugTrace.FindAction(AKind: TAtlasTraceKind): TContainedAction;
 var
-  mServices: INTAServices;
-  mIndex: Integer;
-  mAction: TContainedAction;
   mShortCut: TShortCut;
 begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    mAction := mServices.ActionList.Actions[mIndex];
-    if SameText(mAction.Name, cActionNames[AKind]) then
-    begin
-      Exit(mAction);
-    end;
-  end;
   // Ersatz: die Aktion mit dem üblichen Tastenkürzel.
   case AKind of
     TAtlasTraceKind.TraceToSource:
@@ -150,14 +133,7 @@ begin
   else
     mShortCut := ShortCut(VK_F7, []);
   end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    mAction := mServices.ActionList.Actions[mIndex];
-    if (mAction is TCustomAction) and (TCustomAction(mAction).ShortCut = mShortCut) then
-    begin
-      Exit(mAction);
-    end;
-  end;
+  Result := TAtlasIdeActions.Find(cActionNames[AKind], mShortCut);
 end;
 
 class procedure TAtlasIdeDebugTrace.Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);

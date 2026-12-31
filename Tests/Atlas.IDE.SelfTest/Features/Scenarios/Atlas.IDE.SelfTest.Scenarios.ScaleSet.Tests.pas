@@ -82,11 +82,11 @@ const
     (Name: 'Atlas.DesignerStructure';
      UnitFile: 'Atlas.IDE.Designer/Source/Adapters/Atlas.IDE.Designer.Adapters.Module.pas'),
     (Name: cStructure;
-     UnitFile: 'Atlas.IDE.Designer/Source/Features/Forms/Hosting/Atlas.IDE.Designer.Forms.Hosting.StructureDock.pas'),
+     UnitFile: 'Atlas.IDE.Designer/Source/Features/Forms/Hosting/Atlas.IDE.Designer.Forms.Hosting.Structure.pas'),
     (Name: 'Atlas.DesignerEventMap';
      UnitFile: 'Atlas.IDE.Designer/Source/Adapters/Atlas.IDE.Designer.Adapters.Module.pas'),
     (Name: cEventMap;
-     UnitFile: 'Atlas.IDE.Designer/Source/Features/Forms/Hosting/Atlas.IDE.Designer.Forms.Hosting.EventDock.pas'));
+     UnitFile: 'Atlas.IDE.Designer/Source/Features/Forms/Hosting/Atlas.IDE.Designer.Forms.Hosting.EventMap.pas'));
 
 /// <summary>AName steht als Zeichenkette in der Unit, die cNames dafür nennt.</summary>
 procedure AssertNamed(const AScenario, AName: string);

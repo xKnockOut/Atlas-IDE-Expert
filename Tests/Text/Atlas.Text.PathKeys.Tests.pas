@@ -30,6 +30,8 @@ type
     [Test]
     procedure KeyOfKeyIsKey;
     [Test]
+    procedure LineKeyJoinsFileAndLine;
+    [Test]
     procedure RelativePartsStay;
     /// <summary>ASCII-Pfade haben einen eigenen, schnellen Weg: Er rechnet wie der für Umlaute.</summary>
     [Test]
@@ -132,6 +134,13 @@ begin
   begin
     Assert.AreEqual('Ä' + TPathKeys.KeyOf('x' + mPath), TPathKeys.KeyOf('äx' + mPath), '[' + mPath + ']');
   end;
+end;
+
+procedure TPathKeysTests.LineKeyJoinsFileAndLine;
+begin
+  Assert.AreEqual('C:\SRC\A.PAS|12', TPathKeys.LineKey('c:/src/a.pas', 12));
+  Assert.AreEqual(TPathKeys.LineKey('C:\Src\A.pas', 3), TPathKeys.LineKey('c:\src\a.PAS', 3));
+  Assert.AreNotEqual(TPathKeys.LineKey('C:\Src\A.pas', 3), TPathKeys.LineKey('C:\Src\A.pas', 4));
 end;
 
 procedure TPathKeysTests.RelativePartsStay;

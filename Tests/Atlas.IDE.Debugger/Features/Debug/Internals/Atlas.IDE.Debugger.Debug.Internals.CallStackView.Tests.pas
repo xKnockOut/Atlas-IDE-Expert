@@ -175,7 +175,7 @@ begin
   Assert.IsTrue(mNew.Entries[0].Changed);
   Assert.IsFalse(mNew.Entries[1].Changed);
   Assert.IsFalse(mNew.Entries[7].Changed);
-  Assert.AreEqual('C:\P\KUNDEN.PAS:80', mNew.Key);
+  Assert.AreEqual('C:\P\KUNDEN.PAS|80', mNew.Key);
 end;
 
 procedure TAtlasDebugStackViewTests.UnnamedOnlyVisibleOwnFrames;
