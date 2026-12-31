@@ -1,4 +1,4 @@
-﻿/// <summary>Sprungziele als LocationLink[] des LSP, für Definition und Implementierungen.</summary>
+﻿/// <summary>Sprungziele als Location[] des LSP, für Definition und Implementierungen.</summary>
 unit Lsp.Internals.DefinitionLinks;
 
 interface
@@ -11,7 +11,7 @@ type
   /// <summary>Sprungziele als Antwort des LSP.</summary>
   TDefinitionLinks = class
   public
-    /// <summary>LocationLink[] des LSP ohne Ziele in Ersatz-Units der IDE. Der Aufrufer übernimmt das Objekt.
+    /// <summary>Location[] des LSP ohne Ziele in Ersatz-Units der IDE. Der Aufrufer übernimmt das Objekt.
     /// </summary>
     class function ToJson(const ATargets: TArray<TDefinitionTarget>): TJSONArray; static;
   end;

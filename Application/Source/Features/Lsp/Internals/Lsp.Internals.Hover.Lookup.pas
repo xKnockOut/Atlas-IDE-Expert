@@ -3,7 +3,7 @@
 /// <remarks>Die Deklaration ist die erste Zeile der Fundstelle ab ihrem Anfang. Der
 /// Dokumentationskommentar sind die ///-Zeilen direkt darüber, zerlegt von
 /// TXmlDoc samt &lt;inheritdoc/&gt; (TLspDocumentation, #654). Bei Methoden mit
-/// getrennter Implementierung gilt die Deklaration (TLspDefinition).
+/// getrennter Implementierung gilt die Deklaration (TDefinitions).
 /// Bei Klassen folgen die published-Properties und Ereignisse samt geerbter
 /// (TPublishedMembers). Auf einem Attribut (#119) zusätzlich die Konstruktoren
 /// der Attributklasse, bei Argumenten die mit passender Parameterzahl.

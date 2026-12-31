@@ -6,8 +6,7 @@
 /// übersetzt und über OnChanged weitergegeben; die Komposition aktualisiert
 /// damit den Index oder lädt bei Projektdateien das Projekt neu. Dazu gehören
 /// atlas.json und die globale Benutzerdatei (#227); für Clients ohne Beobachter
-/// (RAD-Studio-IDE) beobachtet der Server sie selbst und stellt die Änderungen
-/// als Notification (Notification) in die eigene Nachrichtenschleife.</remarks>
+/// (RAD-Studio-IDE) beobachtet die Shell sie; Notification baut dafür die Nachricht.</remarks>
 unit Lsp.Adapters.WatchedFiles;
 
 interface

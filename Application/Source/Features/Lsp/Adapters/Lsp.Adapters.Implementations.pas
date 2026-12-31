@@ -29,7 +29,7 @@ type
   private
     FNamespaces: TArray<string>;
     /// <summary>Beantwortet textDocument/implementation (Arbeitsthread): Ziele an der Position aus AParams als
-    /// LocationLink[]; JSON-null ohne Dokument oder Treffer.</summary>
+    /// Location[] (leer ohne Treffer); JSON-null ohne Dokument.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie

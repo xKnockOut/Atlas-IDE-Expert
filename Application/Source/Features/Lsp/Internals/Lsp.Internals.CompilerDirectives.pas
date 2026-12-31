@@ -3,12 +3,11 @@
 /// <remarks>
 /// Sprachreferenz für Compiler-Direktiven (#102, Teil 1): Kurztext und
 /// DocWiki-Link je Direktive und Schalterbuchstaben ({$R+} = RANGECHECKS); die
-/// Bezeichner für {$WARN} und alle Direktivennamen stehen in Pascal.DirectiveNames
-/// (#989). Grundlage für Hover und Vervollständigung in Direktiven; #187 soll dieselbe Tabelle für Schlüsselwörter
-/// nutzen.
+/// Bezeichner für {$WARN} und alle Direktivennamen stehen in
+/// Atlas.Common.Pascal.DirectiveNames (#989). Schlüsselwörter beschreibt Lsp.Internals.KeywordReference.
 ///
 /// Links folgen dem Schema https://docwiki.embarcadero.com/RADStudio/&lt;Release&gt;/en/&lt;Seite&gt;
-/// mit dem Release-Namen aus TDocWiki (Delphi 12 = Athens, Delphi 13 = Florence).
+/// mit dem Release-Namen aus TDelphiReleases (Delphi 12 = Athens, Delphi 13 = Florence).
 /// Direktiven und {$WARN}-Bezeichner sind in Delphi 12 und 13 gleich; eine
 /// Unterscheidung je Version kommt dazu, sobald sie auseinanderlaufen.</remarks>
 unit Lsp.Internals.CompilerDirectives;
@@ -26,7 +25,7 @@ type
     Name: string;
     /// <summary>Schalterbuchstabe wie R, sonst ''.</summary>
     Letter: string;
-    /// <summary>Kurztext auf Deutsch.</summary>
+    /// <summary>Kurztext in der Sprache des Servers.</summary>
     Text: string;
     /// <summary>Seite in der DocWiki, z. B. Range_checking.</summary>
     Topic: string;

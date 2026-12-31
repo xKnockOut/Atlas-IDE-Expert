@@ -69,7 +69,7 @@ type
     function StartedSampler(AParams: TJSONObject; AProcessId: Integer): IAtlasProfileSampler;
     procedure BeginProfile(AParams: TJSONObject; const ASampler: IAtlasProfileSampler; AProcessId: Integer);
     function StartResult(const AMapFile: string): TJSONObject;
-    /// <summary>Beendet den Lauf, schreibt die Datei und räumt auf; Ergebnis wie atlas/profilerStop.</summary>
+    /// <summary>Beendet den Lauf, schreibt die Datei und räumt auf; Ergebnis wie atlas.server.profilerStop.</summary>
     function Finish: TJSONObject;
     /// <summary>Löscht ältere gespeicherte Läufe über die Höchstzahl des Profilspeichers hinaus.</summary>
     procedure Prune;
@@ -284,7 +284,7 @@ begin
   end;
 end;
 
-/// <summary>Antwort von atlas/profilerStart mit der Map-Datei AMapFile.</summary>
+/// <summary>Antwort von atlas.server.profilerStart mit der Map-Datei AMapFile.</summary>
 function TLspProfiler.StartResult(const AMapFile: string): TJSONObject;
 var
   mRoutines: Integer;

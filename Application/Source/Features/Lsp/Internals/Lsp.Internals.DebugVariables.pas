@@ -88,7 +88,7 @@ type
     constructor Create(ATree: TSyntaxTree; const AText: string; const ACallsAt: TLspCallsAt;
       const AIsValue: TLspIsValueAt);
     destructor Destroy; override;
-    /// <summary>Ausdrücke für „Autos“ beim Halt in ALine nach APreviousLine (-1 ohne), höchstens MaxAutos.</summary>
+    /// <summary>Ausdrücke für „Autos“ beim Halt in ALine nach APreviousLine (-1 ohne), höchstens cMaxAutos.</summary>
     function Autos(ALine, APreviousLine: Integer): TArray<string>;
     /// <summary>Lokale Variablen und Parameter der Routine mit ALine.</summary>
     function Locals(ALine: Integer): TArray<string>;

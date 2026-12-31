@@ -1,9 +1,7 @@
 ﻿/// <summary>Gehe zu Definition, Deklaration und Typdefinition (textDocument/definition, declaration, typeDefinition)
 /// über die Namensauflösung, in Formulardateien zur Unit.</summary>
 /// <remarks>
-/// Gehe zu Definition und Gehe zu Deklaration (textDocument/definition,
-/// textDocument/declaration) über die Namensauflösung; die Ziele rechnet
-/// Atlas.Common.Semantics.Definitions.
+/// Die Ziele rechnet Atlas.Common.Semantics.Definitions.
 ///
 /// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
 ///   - declaration springt immer zur Deklaration (interface bzw. Klasse),
@@ -48,7 +46,7 @@ type
     /// ReadText.</summary>
     function FormTargets(const AText, AUri: string; const APosition: TTextPosition): TJSONValue;
     /// <summary>Gemeinsamer Ablauf der drei Anfragen für die Art AKind: Ziele an der Position aus AParams als
-    /// LocationLink[], JSON-null ohne Treffer oder Dokument.</summary>
+    /// Location[] (leer ohne Treffer), JSON-null ohne Dokument.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
       AKind: TDefinitionRequestKind): TJSONValue;
     /// <summary>Beantwortet textDocument/definition.</summary>
@@ -71,7 +69,7 @@ type
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
-    /// <summary>Registriert beide Anfragen am Dispatcher.</summary>
+    /// <summary>Registriert die drei Anfragen am Dispatcher.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace).</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
