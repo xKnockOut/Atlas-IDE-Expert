@@ -16,15 +16,22 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.Feature,
   Editing.Internals.WithQualify;
 
 type
   /// <summary>atlas/qualifyWithExpression über Dokumentspeicher und Index.</summary>
-  TWithQualifyProtocol = class(TIndexFeature, IJsonRpcFeature)
+  TWithQualifyProtocol = class(TIndexFeature, INamespaceFeature)
   public const
     cMethod = 'atlas/qualifyWithExpression';
   private
+    FNamespaces: TArray<string>;
+    /// <summary>Unter TSharedNamespaces gelesen und ersetzt wie bei den übrigen Anfragen.</summary>
+    function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
+    procedure SetNamespaces(const AValue: TArray<string>);
     /// <summary>Beantwortet atlas/qualifyWithExpression; ohne Index oder offenes Dokument kommt der Ausdruck
     /// unverändert zurück.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
@@ -37,6 +44,8 @@ type
     /// <summary>AExpression an AOffset ergänzt; ohne AResolver unverändert.</summary>
     class function Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText, AExpression: string;
       AOffset: Integer): string; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
+    property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 
 implementation
@@ -45,6 +54,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.JsonRpc.Positions,
@@ -75,6 +85,16 @@ begin
   Result.AddPair('expression', AExpression);
 end;
 
+function TWithQualifyProtocol.GetNamespaces: TArray<string>;
+begin
+  Result := TSharedNamespaces.Read(FNamespaces);
+end;
+
+procedure TWithQualifyProtocol.SetNamespaces(const AValue: TArray<string>);
+begin
+  TSharedNamespaces.Write(FNamespaces, AValue);
+end;
+
 function TWithQualifyProtocol.Handle(const AParams: TJSONValue;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -103,6 +123,7 @@ begin
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
+    mResolver.Namespaces := Namespaces;
     mQualified := Execute(mResolver, mShared.Tree, TDocumentUris.ToPath(mUri), mDocument.Text, mExpression,
       mDocument.OffsetAt(TLspPositions.ReadPosition(mPositionValue)));
   finally

@@ -449,12 +449,10 @@ end;
 
 function TShellCodeArea.NamingPrefixFor(const AUri: string; AKind: TNamingKind): string;
 var
-  mWorkspace: TCoreWorkspace;
   mProject: TProjectInfo;
   mContext: TIdeProjectContext;
 begin
-  mWorkspace := FCore.Workspaces.WorkspaceOf(TDocumentUris.ToPath(AUri));
-  if (mWorkspace <> nil) and mWorkspace.State.Project(mProject) and
+  if FCore.Workspaces.ProjectOf(TDocumentUris.ToPath(AUri), mProject) and
     FServices.IdeProjectFor(mProject.FileName, mContext) and mContext.HasNaming[AKind] then
   begin
     Exit(mContext.Naming[AKind]);
@@ -497,17 +495,8 @@ begin
 end;
 
 function TShellCodeArea.RefactoringProject(const AFileName: string; out AProject: TProjectInfo): Boolean;
-var
-  mWorkspace: TCoreWorkspace;
 begin
-  AProject := Default(TProjectInfo);
-  System.TMonitor.Enter(FCore.Workspaces.Lock);
-  try
-    mWorkspace := FCore.Workspaces.Pick(AFileName);
-    Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
-  finally
-    System.TMonitor.Exit(FCore.Workspaces.Lock);
-  end;
+  Result := FCore.Workspaces.PickProject(AFileName, AProject);
 end;
 
 function TShellCodeArea.MissingUnitSetupFor(const AFileName, AUnitName: string;

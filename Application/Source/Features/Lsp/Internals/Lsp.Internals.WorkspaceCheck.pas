@@ -1075,12 +1075,15 @@ var
   mStamp: Int64;
   mItems: TJSONArray;
 begin
-  if not Prepare(AEntry, mUri, mStamp, mText) then
-  begin
-    Settle(AEntry);
-    Exit;
-  end;
+  mUri := TDocumentUris.FromPath(AEntry.FileName);
+  mStamp := 0;
   try
+    // Auch das Lesen kann scheitern (gesperrte Datei): Diese Datei überspringen, die übrigen weiter prüfen.
+    if not Prepare(AEntry, mUri, mStamp, mText) then
+    begin
+      Settle(AEntry);
+      Exit;
+    end;
     if Assigned(FOwner.FHooks.BeforeFile) then
     begin
       FOwner.FHooks.BeforeFile();

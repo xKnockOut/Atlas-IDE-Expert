@@ -47,6 +47,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.History.ChangedLinesReport,
   Core.ChangedLines,
+  Core.VersionControlChanges,
   Adapters.JsonRpc.ChangedLines,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Text.Json;
@@ -73,6 +74,11 @@ end;
 function NoLanguageLevel(const AUri: string): string;
 begin
   Result := '';
+end;
+
+function NoAccess: TCoreVcsAccess;
+begin
+  Result := Default(TCoreVcsAccess);
 end;
 
 /// <summary>Code des Fehlers, den AHandle auslöst; 0 ohne Fehler.</summary>
@@ -103,6 +109,7 @@ begin
   FServices := Default(TAffectedTestsServices);
   FServices.Workspaces := FRegistry;
   FServices.Settings := FSettings;
+  FServices.VcsAccess := NoAccess;
 end;
 
 procedure TChangedLinesRequestTests.TearDown;

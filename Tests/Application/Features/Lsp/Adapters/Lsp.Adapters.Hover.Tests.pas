@@ -57,6 +57,9 @@ type
     procedure ShowsNumberNotations;
     [Test]
     procedure ShowsConstantAndEnumValues;
+    /// <summary>Ausdrücklich zugewiesene Werte gelten, die folgenden zählen von dort weiter (#4584).</summary>
+    [Test]
+    procedure CountsOnFromFixedEnumValues;
     [Test]
     procedure ShowsDeprecation;
     [Test]
@@ -1251,6 +1254,31 @@ begin
   finally
     mResolver.Free;
   end;
+end;
+
+procedure TLspHoverTests.CountsOnFromFixedEnumValues;
+const
+  cFile = 'C:\P\Werte.pas';
+  cText =
+    'unit Werte;'#10 +
+    'interface'#10 +
+    'const'#10 +
+    '  cStart = 7;'#10 +
+    'type'#10 +
+    '  TStufe = (Null0, Fuenf = 5, Sechs, { = 9 } Sieben, Hex = $10, Danach);'#10 +
+    '  TOffen = (Erster = cStart, Zweiter, Fest = 3, Vierter);'#10 +
+    'implementation'#10 +
+    'end.';
+begin
+  Assert.AreEqual('Ord = 0', TextInfoAt(cText, cFile, 'Null0', 1).Value);
+  Assert.AreEqual('Ord = 5', TextInfoAt(cText, cFile, 'Fuenf', 1).Value);
+  Assert.AreEqual('Ord = 6', TextInfoAt(cText, cFile, 'Sechs', 1).Value);
+  Assert.AreEqual('Ord = 7', TextInfoAt(cText, cFile, 'Sieben', 1).Value);
+  Assert.AreEqual('Ord = 17', TextInfoAt(cText, cFile, 'Danach', 1).Value);
+  // Ausdrücke wertet der Hover nicht aus: lieber keine Zahl als eine falsche.
+  Assert.AreEqual('', TextInfoAt(cText, cFile, 'Erster', 1).Value);
+  Assert.AreEqual('', TextInfoAt(cText, cFile, 'Zweiter', 1).Value);
+  Assert.AreEqual('Ord = 4', TextInfoAt(cText, cFile, 'Vierter', 1).Value);
 end;
 
 initialization

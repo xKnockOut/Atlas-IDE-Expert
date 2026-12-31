@@ -41,6 +41,11 @@ type
     /// <summary>Ruft den Besucher mit allen Arbeitsbereichen auf; die Sperre hält, bis er fertig ist. Für kurze Zugriffe
     /// aus nebenläufigen Befehlen: Hinter Workspaces kann ein Arbeitsbereich schon freigegeben sein.</summary>
     VisitWorkspaces: TCoreVisitWorkspacesProc;
+    /// <summary>Wie VisitWorkspaces ohne die Sperre, für Zugriffe auf Dateien und Prozesse: Bis der Besucher fertig
+    /// ist, wird kein Arbeitsbereich freigegeben.</summary>
+    VisitHeldWorkspaces: TCoreVisitWorkspacesProc;
+    /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
+    ProjectSettings: TLspSbomSettingsFunc;
     /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
     ReadText: TShellServerReadTextFunc;
   end;
@@ -65,8 +70,6 @@ type
     /// <summary>Regelkatalog in ALanguage; experimentelle Regeln (#834) markiert die Einstellungsseite (#909) aus
     /// "profiles" (#145).</summary>
     function SettingsCatalog(const ALanguage: string): TJSONObject;
-    /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
-    function SbomSettings: TLspSbomSettingsFunc;
     /// <summary>Befehl veraltete Versionszweige des Projekts (#574).</summary>
     function NewObsoleteBranches: IServerCommandFeature;
     /// <summary>Quellen dieses Befehls zum Zeitpunkt des Aufrufs.</summary>
@@ -190,7 +193,8 @@ begin
     // Veraltete, doppelte und fremde .dcu im Suchpfad (#552).
     DcuFeature,
     // Stückliste (#3617) und Fenster „Atlas Components“ (#3618); die Einstellungen kommen vom geladenen Projekt.
-    TLspSbom.Create(TLspSbomAdapter.Runner(SbomSettings(), TShellPlatformAdapters.SbomSession()), DiskReader()),
+    TLspSbom.Create(TLspSbomAdapter.Runner(FServices.ProjectSettings, TShellPlatformAdapters.SbomSession()),
+      DiskReader()),
     TLspSbomDetails.Create,
     // Zwei Fassungen eines Formulars (#2583) und einer Unit (#3954).
     TLspVersionCompare.Create);
@@ -214,45 +218,39 @@ begin
   Result := TShellRules.Catalog.SettingsJson(ALanguage, FServices.GlobalSettingsFile());
 end;
 
-function TShellServerCommands.SbomSettings: TLspSbomSettingsFunc;
-begin
-  Result :=
-    function(const AProject: string; out ASettings: TServerSettings): Boolean
-    var
-      mWorkspace: TCoreWorkspace;
-    begin
-      Result := False;
-      for mWorkspace in FServices.Core.Workspaces(TDocumentUris.FromPath(AProject)) do
-      begin
-        ASettings := mWorkspace.Configuration.Settings;
-        Exit(True);
-      end;
-    end;
-end;
-
 function TShellServerCommands.UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup;
   out AIndex: ISymbolIndex): Boolean;
 var
   mProject: string;
-  mWorkspace: TCoreWorkspace;
+  mLookup: IUnitLookup;
+  mIndex: ISymbolIndex;
 begin
-  Result := False;
-  ALookup := nil;
-  AIndex := nil;
+  mLookup := nil;
+  mIndex := nil;
   mProject := AProject;
   if mProject = '' then
   begin
     mProject := FServices.Core.ActiveProject();
   end;
-  for mWorkspace in FServerCommands.ProjectWorkspaces do
-  begin
-    if (mProject = '') or TProjectPaths.Same(mWorkspace.State.ProjectFileName, mProject) then
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
     begin
-      ALookup := mWorkspace.State.UnitLookup;
-      AIndex := mWorkspace.Index;
-      Exit(ALookup <> nil);
-    end;
-  end;
+      for mWorkspace in AWorkspaces do
+      begin
+        if (mWorkspace.State.ProjectFileName <> '') and
+          ((mProject = '') or TProjectPaths.Same(mWorkspace.State.ProjectFileName, mProject)) then
+        begin
+          mLookup := mWorkspace.State.UnitLookup;
+          mIndex := mWorkspace.Index;
+          Break;
+        end;
+      end;
+    end);
+  ALookup := mLookup;
+  AIndex := mIndex;
+  Result := ALookup <> nil;
 end;
 
 procedure TShellServerCommands.ReadMentionSource(out AIndex: ISymbolIndex;
@@ -290,18 +288,29 @@ end;
 
 function TShellServerCommands.SettingsOf(const AProject: string): TServerSettings;
 var
-  mWorkspace: TCoreWorkspace;
+  mProject: string;
+  mSettings: TServerSettings;
 begin
   // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst die Vorgaben.
-  Result := TServerSettings.Default;
-  for mWorkspace in FServerCommands.ProjectWorkspaces do
-  begin
-    if TProjectPaths.Same(mWorkspace.State.ProjectFileName, AProject) then
+  mSettings := TServerSettings.Default;
+  // const-Parameter lassen sich nicht einfangen.
+  mProject := AProject;
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
     begin
-      Result := mWorkspace.Configuration.Settings;
-      Exit;
-    end;
-  end;
+      for mWorkspace in AWorkspaces do
+      begin
+        if (mWorkspace.State.ProjectFileName <> '') and
+          TProjectPaths.Same(mWorkspace.State.ProjectFileName, mProject) then
+        begin
+          mSettings := mWorkspace.Configuration.Settings;
+          Break;
+        end;
+      end;
+    end);
+  Result := mSettings;
 end;
 
 function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
@@ -359,31 +368,48 @@ begin
     end;
 end;
 
-function TShellServerCommands.CollectProcesses: TArray<TLspProcessWorkspace>;
+/// <summary>Prozesse am Index-Cache von AWorkspace; False ohne Cache.</summary>
+function ProcessesOf(AWorkspace: TCoreWorkspace; out AItem: TLspProcessWorkspace): Boolean;
 var
-  mWorkspace: TCoreWorkspace;
-  mItem: TLspProcessWorkspace;
   mStatus: TWorkspaceStatus;
 begin
-  Result := nil;
-  for mWorkspace in FServices.Core.Workspaces('') do
+  AItem := Default(TLspProcessWorkspace);
+  Result := AWorkspace.Cache.Processes(AItem.CacheFile, AItem.Processes);
+  if not Result then
   begin
-    mItem := Default(TLspProcessWorkspace);
-    if not mWorkspace.Cache.Processes(mItem.CacheFile, mItem.Processes) then
-    begin
-      Continue;
-    end;
-    mStatus := mWorkspace.IndexStatus;
-    mItem.Name := mWorkspace.Name;
-    mItem.Project := mStatus.Project;
-    mItem.FormatVersion := TIndexCache.cFormatVersion;
-    mItem.Units := mStatus.Parsed + mStatus.FromCache;
-    if TFile.Exists(mItem.CacheFile) then
-    begin
-      mItem.Saved := TFile.GetLastWriteTime(mItem.CacheFile);
-    end;
-    Result := Result + [mItem];
+    Exit;
   end;
+  mStatus := AWorkspace.IndexStatus;
+  AItem.Name := AWorkspace.Name;
+  AItem.Project := mStatus.Project;
+  AItem.FormatVersion := TIndexCache.cFormatVersion;
+  AItem.Units := mStatus.Parsed + mStatus.FromCache;
+  if TFile.Exists(AItem.CacheFile) then
+  begin
+    AItem.Saved := TFile.GetLastWriteTime(AItem.CacheFile);
+  end;
+end;
+
+function TShellServerCommands.CollectProcesses: TArray<TLspProcessWorkspace>;
+var
+  mItems: TArray<TLspProcessWorkspace>;
+begin
+  mItems := nil;
+  FServices.VisitHeldWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
+      mItem: TLspProcessWorkspace;
+    begin
+      for mWorkspace in AWorkspaces do
+      begin
+        if ProcessesOf(mWorkspace, mItem) then
+        begin
+          mItems := mItems + [mItem];
+        end;
+      end;
+    end);
+  Result := mItems;
 end;
 
 procedure TShellServerCommands.RegisterReadCommands(ACommands: TLspCommands);

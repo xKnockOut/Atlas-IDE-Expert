@@ -14,7 +14,6 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Checks.Contract,
   Rules.Contract.CheckContext,
   Core.Workspace,
@@ -31,6 +30,9 @@ type
   /// geladen sind.</summary>
   TRuleContextProjectFilesFunc = reference to function(const AProjects: TArray<TGroupProject>;
     const AComplete: TProjectGroupComplete): IProjectGroupFiles;
+
+  /// <summary>Ist AFileName im Editor geöffnet?</summary>
+  TRuleContextOpenFileFunc = reference to function(const AFileName: string): Boolean;
 
   /// <summary>Anbieter von Rules, aus denen das Umfeld entsteht.</summary>
   TRuleContextRules = record
@@ -54,9 +56,11 @@ type
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TProjectReadText;
-    /// <summary>Ist die Datei im Editor geöffnet? Ihre Treffer bleiben im Memo vor denen der Projektprüfung; nil ohne
-    /// Editor.</summary>
-    IsOpen: TRuleFindingsOpenFile;
+    /// <summary>Ist die Datei im Editor geöffnet? Nur nicht geöffnete nutzen den Befund-Cache; nil ohne Editor.
+    /// </summary>
+    IsOpen: TRuleContextOpenFileFunc;
+    /// <summary>Treffer je Datei und Text für Diagnose und Code-Aktionen.</summary>
+    Memo: IRuleFindingsMemo;
     /// <summary>Befund-Cache der Projektprüfung für nicht geöffnete Dateien; nil = ohne (#3957).</summary>
     Findings: IFindingsStore;
   end;
@@ -119,7 +123,7 @@ begin
   inherited Create;
   FServices := AServices;
   FRuleChecksState := 1;
-  FMemo := TRuleFindingsMemo.CreateForOpenFiles(AServices.IsOpen);
+  FMemo := AServices.Memo;
   FRuleMemory := TCheckMemory.Create;
 end;
 

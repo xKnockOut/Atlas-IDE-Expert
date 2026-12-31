@@ -63,6 +63,10 @@ type
     procedure MessagesWaitForLoop;
     [Test]
     procedure ProjectNeedsWorkspace;
+    /// <summary>/config und andere lesende Befehle laufen im Anfrage-Thread: Das Projekt kommt als Kopie, der
+    /// Ordner selbst nur in der Nachrichtenschleife (#4514).</summary>
+    [Test]
+    procedure ProjectComesAsCopy;
     [Test]
     procedure MissingSourcesGiveNothing;
     [Test]
@@ -99,6 +103,11 @@ begin
     begin
       Inc(mCalls^);
       Result := nil;
+    end,
+    function(const AUri: string; out AProject: TProjectInfo): Boolean
+    begin
+      AProject := Default(TProjectInfo);
+      Result := False;
     end,
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -363,6 +372,27 @@ begin
   Assert.IsFalse(FHost.Project(cUnitUri, mProject));
   FHost.WriteProject(cUnitUri, '<Project/>');
   Assert.AreEqual('', Sent, 'ohne Projekt keine Änderung');
+end;
+
+procedure TSlashHostClientTests.ProjectComesAsCopy;
+var
+  mSources: TSlashHostSources;
+  mProject: TProjectInfo;
+begin
+  mSources := EmptySources(@FWorkspaceCalls);
+  mSources.ProjectOf :=
+    function(const AUri: string; out AProject: TProjectInfo): Boolean
+    begin
+      AProject := Default(TProjectInfo);
+      AProject.FileName := 'P.dproj';
+      Result := AUri = cUnitUri;
+    end;
+  FHost := TSlashHostAdapter.Create(mSources, TJsonRpcStreamTransport.Create(nil, FOutput, False), TLogger.Create,
+    FDispatcher);
+  FHostSecond := FHost;
+  Assert.IsTrue(FHost.Project(cUnitUri, mProject));
+  Assert.AreEqual('P.dproj', mProject.FileName);
+  Assert.AreEqual(0, FWorkspaceCalls);
 end;
 
 procedure TSlashHostClientTests.MissingSourcesGiveNothing;

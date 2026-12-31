@@ -103,7 +103,6 @@ type
   TMethodBody = record
     Container: string;
     Name: string;
-    HasParams: Boolean;
     ParamTypes: TArray<string>;
     HeaderLine: Integer;
     Line: Integer;
@@ -535,7 +534,6 @@ begin
         begin
           mHeader := ANode;
         end;
-        mBody.HasParams := mHeader.FindChild(TSyntaxKind.Parameters) <> nil;
         TIndexExtractor.ParamInfo(ANode, mMin, mMax, mBody.ParamTypes);
         mBody.HeaderLine := ANode.StartPos.Line;
         mBody.Line := TLspMethodBreakpoints.FirstLine(ANode);
@@ -838,7 +836,7 @@ begin
     begin
       Continue;
     end;
-    if ABodies[mIndex].HasParams and SameParams(ABodies[mIndex].ParamTypes, AHit.ParamTypes) then
+    if SameParams(ABodies[mIndex].ParamTypes, AHit.ParamTypes) then
     begin
       Exit(mIndex);
     end;

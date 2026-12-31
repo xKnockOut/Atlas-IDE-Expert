@@ -61,6 +61,10 @@ type
     /// mit unaufgelösten Verwendungen; auch ohne index.coverage und mit dem Text eines geöffneten Dokuments.</summary>
     [Test]
     procedure IndexCoverageCommandReportsResolution;
+    /// <summary>Der Fehlerbericht liest die Arbeitsbereiche nur unter der Sperre: Danach kann die Nachrichtenschleife
+    /// sie freigeben (#4514).</summary>
+    [Test]
+    procedure BugReportReadsWorkspacesUnderTheLock;
   end;
 
 implementation
@@ -78,7 +82,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.JsonRpc.Statistics,
-  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Product.Version,
@@ -158,10 +161,11 @@ begin
     begin
       Result := nil;
     end;
-  Result.Tracing :=
-    function: TJsonRpcTracingTransport
+  Result.TraceLines :=
+    function(AMinutes: Integer; out ALines: TArray<string>): Boolean
     begin
-      Result := nil;
+      ALines := nil;
+      Result := False;
     end;
   Result.Anonymizer :=
     function: ILogAnonymizer
@@ -471,6 +475,66 @@ begin
   end;
   Assert.IsTrue(Pos('"state":"fresh"', mAnswer) > 0, mAnswer);
   Assert.IsTrue(Pos('`Offen`', mAnswer) > 0, mAnswer);
+end;
+
+procedure TCoreStatusReportsTests.BugReportReadsWorkspacesUnderTheLock;
+var
+  mServices: TCoreStatusServices;
+  mWorkspace: TCoreWorkspace;
+  mReports: TCoreStatusReports;
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mLocked: Boolean;
+  mInside, mOutside: Integer;
+begin
+  mInside := 0;
+  mOutside := 0;
+  mLocked := False;
+  mServices := NewServices;
+  mWorkspace := AddWorkspace(mServices);
+  mServices.VisitWorkspaces :=
+    procedure(const AVisit: TCoreWorkspacesProc)
+    begin
+      mLocked := True;
+      AVisit(TArray<TCoreWorkspace>.Create(mWorkspace));
+      mLocked := False;
+    end;
+  mServices.ActiveProject :=
+    function: string
+    begin
+      Result := '';
+    end;
+  mServices.IsSelectedProject :=
+    function(AWorkspace: TCoreWorkspace): Boolean
+    begin
+      Result := False;
+      if mLocked then
+      begin
+        Inc(mInside);
+      end
+      else
+      begin
+        Inc(mOutside);
+      end;
+    end;
+  mReports := nil;
+  mCommands := nil;
+  mArguments := nil;
+  try
+    mReports := TCoreStatusReports.Create(mServices);
+    mCommands := TLspCommands.Create;
+    mArguments := TJSONArray.Create;
+    mReports.RegisterCommands(mCommands);
+    mCommands.Execute(TBugReport.cCommand, mArguments).Free;
+  finally
+    mArguments.Free;
+    mCommands.Free;
+    mReports.StopCounting;
+    mReports.Free;
+    mWorkspace.Free;
+  end;
+  Assert.IsTrue(mInside > 0, 'Einstellungen des Ordners');
+  Assert.AreEqual(0, mOutside, 'außerhalb der Sperre');
 end;
 
 initialization

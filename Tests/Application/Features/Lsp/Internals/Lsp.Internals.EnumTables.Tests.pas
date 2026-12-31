@@ -29,6 +29,9 @@ type
     procedure ExecuteCreatesTable;
     [Test]
     procedure SyncChangesTablesAndCases;
+    /// <summary>Eine Unit mit case, die weder Typ noch ersten Wert nennt, wird mit nachgezogen (#4591).</summary>
+    [Test]
+    procedure SyncReachesUnitsNamingAnyValue;
     [Test]
     procedure ErrorsCarryReason;
   end;
@@ -80,6 +83,21 @@ const
     'end;'#10 +
     'end.'#10;
 
+  // Weder der Typname noch osNew: der neue Wert steht vorn.
+  cCaseUser =
+    'unit Nutzer;'#10 +
+    'interface'#10 +
+    'uses Orders;'#10 +
+    'implementation'#10 +
+    'procedure Show;'#10 +
+    'begin'#10 +
+    '  case Stand of'#10 +
+    '    osPaid: ;'#10 +
+    '    osPaymentDue: ;'#10 +
+    '  end;'#10 +
+    'end;'#10 +
+    'end.'#10;
+
   // Eigenes TOrderState: bleibt unberührt.
   cOther =
     'unit Other;'#10 +
@@ -105,6 +123,10 @@ begin
   else if SameText(AFileName, cOtherFile) then
   begin
     AText := cOther;
+  end
+  else if SameText(ExtractFileName(AFileName), 'Nutzer.pas') then
+  begin
+    AText := cCaseUser;
   end
   else
   begin
@@ -288,6 +310,33 @@ begin
         Tree.Free;
       end;
     end, EJsonRpcError);
+end;
+
+procedure TLspEnumTablesTests.SyncReachesUnitsNamingAnyValue;
+const
+  cFile = 'C:\P\Nutzer.pas';
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mAnswer: TJSONObject;
+  mContext: TEnumTablesContext;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cCaseUser, cFile, nil));
+  mContext := Context(FIndex);
+  mContext.Files := mContext.Files + [cFile];
+  mTree := TPascalParser.Parse(cOrders);
+  mResolver := TNameResolver.Create(FIndex);
+  try
+    mAnswer := TLspEnumTables.Sync(mResolver, OrdersDocument(mTree), mContext);
+    try
+      Assert.IsTrue(Pos(TDocumentUris.FromPath(cFile), mAnswer.ToJSON) > 0, mAnswer.ToJSON);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
 end;
 
 initialization

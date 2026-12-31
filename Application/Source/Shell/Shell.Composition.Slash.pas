@@ -31,7 +31,10 @@ type
     Transport: IJsonRpcTransport;
     Logger: ILogger;
     Dispatcher: TJsonRpcDispatcher;
+    /// <summary>Ordner zur Datei, nur in der Nachrichtenschleife gerufen.</summary>
     WorkspaceOf: TWorkspaceOfFunc;
+    /// <summary>Kopie des Projekts zur Datei, aus jedem Thread.</summary>
+    ProjectOf: TSlashProjectFunc;
     ReadText: TReadTextFunc;
     /// <summary>Kann der Client applyEdit (#397)?</summary>
     ClientAppliesEdits: TFunc<Boolean>;
@@ -96,8 +99,9 @@ begin
   inherited Create;
   FServices := AServices;
   FOptions := TEditingComposition.Options;
-  mHost := TSlashHostAdapter.Create(TSlashHostSources.New(FServices.WorkspaceOf, FServices.ReadText,
-    HeaderTemplateOf), FServices.Transport, FServices.Logger, FServices.Dispatcher, FServices.ClientAppliesEdits);
+  mHost := TSlashHostAdapter.Create(TSlashHostSources.New(FServices.WorkspaceOf, FServices.ProjectOf,
+    FServices.ReadText, HeaderTemplateOf), FServices.Transport, FServices.Logger, FServices.Dispatcher,
+    FServices.ClientAppliesEdits);
   // Die Schnittstelle hält den Host am Leben.
   FHost := mHost;
   mHost.RunInLoop := FServices.RunInLoop;

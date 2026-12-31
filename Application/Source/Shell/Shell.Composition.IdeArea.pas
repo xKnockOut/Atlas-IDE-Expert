@@ -165,7 +165,6 @@ end;
 
 function TShellIdeArea.FormatRoutinesFor(const AUri: string): TArray<TFormatRoutine>;
 var
-  mWorkspace: TCoreWorkspace;
   mProject: TProjectInfo;
   mContext: TIdeProjectContext;
   mName: string;
@@ -178,8 +177,8 @@ begin
       Result := Result + [TFormatRoutines.Custom(mName, -1)];
     end;
   end;
-  mWorkspace := FCore.Workspaces.WorkspaceOf(TDocumentUris.ToPath(AUri));
-  if (mWorkspace <> nil) and mWorkspace.State.Project(mProject) and FIde.Project.Find(mProject.FileName, mContext) then
+  if FCore.Workspaces.ProjectOf(TDocumentUris.ToPath(AUri), mProject) and
+    FIde.Project.Find(mProject.FileName, mContext) then
   begin
     Result := Result + mContext.FormatFunctions;
   end;

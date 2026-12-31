@@ -79,24 +79,27 @@ end;
 
 function TCoreFileChanges.ApplyTypedText(const AFileName, AText: string): Boolean;
 var
-  mWorkspace: TCoreWorkspace;
-  mTargets: TArray<TCoreWorkspace>;
+  mFileName, mText: string;
   mUpdated: Boolean;
 begin
+  // const-Parameter lassen sich nicht einfangen.
+  mFileName := AFileName;
+  mText := AText;
   mUpdated := False;
-  System.TMonitor.Enter(FServices.Workspaces.Lock);
-  try
-    mTargets := FServices.Workspaces.Items.ToArray;
-  finally
-    System.TMonitor.Exit(FServices.Workspaces.Lock);
-  end;
-  for mWorkspace in mTargets do
-  begin
-    if mWorkspace.ApplyText(AFileName, AText) then
+  // Eigener Thread: Die Nachrichtenschleife gibt einen entfernten Arbeitsbereich erst danach frei (#4514).
+  FServices.Workspaces.VisitHeld(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
     begin
-      mUpdated := True;
-    end;
-  end;
+      for mWorkspace in AWorkspaces do
+      begin
+        if mWorkspace.ApplyText(mFileName, mText) then
+        begin
+          mUpdated := True;
+        end;
+      end;
+    end);
   if mUpdated then
   begin
     FServices.Logger.Debug(Format('Index nach Tipp-Pause aktualisiert: %s',

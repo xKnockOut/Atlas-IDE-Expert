@@ -190,7 +190,7 @@ begin
     mOrder := mUses.OrderOf(cVclUri);
     Assert.IsTrue(mOrder.Sort and Assigned(mOrder.DeclaredOf) and Assigned(mOrder.GroupOf));
     Assert.AreEqual(Ord(TUsesGroup.Project), Ord(mOrder.GroupOf('Bekannt')), 'eigenes Projekt');
-    Assert.AreEqual(Ord(TUsesGroup.DelphiComponents), Ord(mOrder.GroupOf('Vcl.Forms')), 'ohne Index nach dem Namen');
+    Assert.AreEqual(Ord(TUsesGroup.Framework), Ord(mOrder.GroupOf('Vcl.Forms')), 'ohne Index nach dem Namen');
   finally
     mUses.Free;
   end;

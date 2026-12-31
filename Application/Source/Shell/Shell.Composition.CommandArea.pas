@@ -326,6 +326,16 @@ begin
   Result.ReadText := ReadText;
   Result.Core.Workspaces := CommandWorkspaces;
   Result.VisitWorkspaces := VisitWorkspaces;
+  Result.VisitHeldWorkspaces :=
+    procedure(const AVisit: TCoreWorkspacesProc)
+    begin
+      mCore.Workspaces.VisitHeld(AVisit);
+    end;
+  Result.ProjectSettings :=
+    function(const AProject: string; out ASettings: TServerSettings): Boolean
+    begin
+      Result := mCore.Workspaces.SettingsOf(AProject, ASettings);
+    end;
   Result.Core.IsSelectedProject :=
     function(AWorkspace: TCoreWorkspace): Boolean
     begin

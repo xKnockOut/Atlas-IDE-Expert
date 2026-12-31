@@ -63,6 +63,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Findings.Contract.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Query.Contract,
@@ -161,6 +162,7 @@ begin
     begin
       Result := SameText(AFileName, FOpen);
     end;
+  mServices.Memo := TRuleFindingsMemo.Create;
   FRuleContext := TRuleContextSource.Create(mServices);
 end;
 

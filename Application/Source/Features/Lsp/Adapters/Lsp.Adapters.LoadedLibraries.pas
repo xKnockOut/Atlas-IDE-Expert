@@ -78,6 +78,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Defines,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Text.Json,
   Atlas.Text.LibraryNames,
@@ -200,34 +201,8 @@ begin
 end;
 
 class function TLoadedLibraries.DefinesOf(const APlatform: string): TArray<string>;
-var
-  mDefine: string;
 begin
-  Result := nil;
-  case FamilyOf(APlatform) of
-    TPlatformFamily.Windows:
-      begin
-        for mDefine in cWindowsDefines do
-        begin
-          Result := Result + [mDefine];
-        end;
-        Result := Result + [IfThen(Is64Bit(APlatform), 'WIN64', 'WIN32')];
-      end;
-    TPlatformFamily.Linux:
-      Result := ['LINUX', 'LINUX64', 'POSIX', 'POSIX64', 'UNIX'];
-    TPlatformFamily.Apple:
-      Result := ['MACOS', 'POSIX', 'UNIX', IfThen(StartsText('ios', APlatform), 'IOS', 'OSX')];
-  else
-    Result := ['ANDROID', 'LINUX', 'POSIX', 'UNIX'];
-  end;
-  if FamilyOf(APlatform) <> TPlatformFamily.Windows then
-  begin
-    Result := Result + [IfThen(ContainsText(APlatform, 'arm'), 'CPUARM', 'CPUX64')];
-  end;
-  if (FamilyOf(APlatform) <> TPlatformFamily.Windows) and Is64Bit(APlatform) then
-  begin
-    Result := Result + ['CPU64BITS'];
-  end;
+  Result := TTextDefines.Predefined(APlatform, 0);
 end;
 
 /// <summary>Quelltext-Token ohne Kommentare, Direktiven und inaktive Zweige.</summary>

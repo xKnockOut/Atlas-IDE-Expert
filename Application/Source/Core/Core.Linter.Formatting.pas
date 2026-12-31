@@ -166,8 +166,8 @@ begin
   except
     on E: Exception do
     begin
-      TLinterOutput.Error(Format('%s: %s', [AFileName, E.Message]));
-      Exit(False);
+      AItem := TFormattedFile.Unreadable(ARelativePath, E.Message);
+      Exit;
     end;
   end;
   mStyle := TFormatStyles.Resolve(nil, AFileName, ARun.Settings.Formatting, ReadEditorConfigFunc());

@@ -178,7 +178,7 @@ begin
     Exit;
   end;
   mRequest := Default(TCompilerRequest);
-  mRequest.Executable := TVcsChanges.FindProgram('git.exe');
+  mRequest.Executable := TVcsChanges.FindProgram('git');
   mRequest.Arguments := ['status', '--porcelain', '--', ExtractFileName(AFileName)];
   mRequest.WorkingDir := ExtractFileDir(AFileName);
   mOutput := nil;

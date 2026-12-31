@@ -28,7 +28,7 @@ type
 implementation
 
 uses
-  Atlas.Common.JsonRpc.Providers.TracingTransport,
+  System.SysUtils,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Compiler.Contract,
@@ -61,10 +61,15 @@ begin
         Result := AParts.Channel.RecentLog.Lines;
       end;
     end;
-  AServices.Tracing :=
-    function: TJsonRpcTracingTransport
+  AServices.TraceLines :=
+    function(AMinutes: Integer; out ALines: TArray<string>): Boolean
     begin
-      Result := AParts.Channel.Tracing;
+      ALines := nil;
+      Result := AParts.Channel.Tracing <> nil;
+      if Result then
+      begin
+        ALines := AParts.Channel.Tracing.RecentLines(AMinutes, Now);
+      end;
     end;
   AServices.Anonymizer :=
     function: ILogAnonymizer

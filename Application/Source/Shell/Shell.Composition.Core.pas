@@ -151,6 +151,7 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
@@ -305,6 +306,7 @@ begin
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
   Result.IsOpen := IsOpen;
+  Result.Memo := TRuleFindingsMemo.CreateForOpenFiles(IsOpen);
   Result.Findings := FFindings;
 end;
 

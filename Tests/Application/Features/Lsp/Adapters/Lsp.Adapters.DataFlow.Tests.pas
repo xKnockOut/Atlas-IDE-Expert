@@ -89,6 +89,9 @@ type
     procedure TargetsOfParameter;
     [Test]
     procedure TargetsThroughArrayAndPointer;
+    /// <summary>Schreibstellen über Array-Elemente und Zeigerziele: Inc, ReadLn und Adresse (#4592).</summary>
+    [Test]
+    procedure ElementsAndPointerTargetsAreWritten;
     [Test]
     procedure TargetsOfFieldReadByProperty;
     [Test]
@@ -225,6 +228,16 @@ const
     '  end;'#10 +
     'function Kopf(AWert: Integer): Integer;'#10 +
     'implementation'#10 +
+    'procedure Elemente;'#10 +
+    'var'#10 +
+    '  Werte: array[0..3] of Integer;'#10 +
+    '  Zahl: PInteger;'#10 +
+    'begin'#10 +
+    '  Inc(Werte[0]);'#10 +
+    '  ReadLn(Werte[1]);'#10 +
+    '  Nimm(@Werte[2]);'#10 +
+    '  Inc(Zahl^);'#10 +
+    'end;'#10 +
     'function Kopf(AWert: Integer): Integer;'#10 +
     'var'#10 +
     '  Feld: array[0..3] of Integer;'#10 +
@@ -690,6 +703,13 @@ procedure TLspDataFlowRequestTests.MissingFieldsAreInvalidParams;
 begin
   Assert.AreEqual(TLspRequestBench.ErrorText(TJsonRpcErrorCode.cInvalidParams),
     FBench.ResultOf(TLspDataFlow.cMethod, '{"position":{"line":0,"character":0}}'));
+end;
+
+procedure TLspDataFlowRequestTests.ElementsAndPointerTargetsAreWritten;
+begin
+  Assert.AreEqual('modify[Inc(Werte[0])](Inc)<-Werte/cycle; input[ReadLn(Werte[1])](ReadLn); ' +
+    'address[@Werte[2]]!address', Nodes('Werte:', 1, ''));
+  Assert.AreEqual('modify[Inc(Zahl^)](Inc)<-Zahl/cycle', Nodes('Zahl:', 1, ''));
 end;
 
 end.

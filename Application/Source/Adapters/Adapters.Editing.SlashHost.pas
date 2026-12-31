@@ -42,6 +42,8 @@ uses
 type
   /// <summary>Ordner zur Datei AUri; nil ohne.</summary>
   TWorkspaceOfFunc = reference to function(const AUri: string): TCoreWorkspace;
+  /// <summary>Kopie des Projekts zur Datei AUri; False ohne. Wird aus Anfrage-Threads gerufen.</summary>
+  TSlashProjectFunc = reference to function(const AUri: string; out AProject: TProjectInfo): Boolean;
   TReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
   THeaderTemplateFunc = reference to function(const AUri: string): string;
   /// <summary>Wert der Einstellung slashCommands.AName zur Datei AUri.</summary>
@@ -50,18 +52,21 @@ type
   /// <summary>Dienste von Rules für die Schnellbefehle.</summary>
   TSlashHostRules = Adapters.Editing.SlashHost.Internals.Findings.TSlashHostRules;
 
-  /// <summary>Woher der Host Ordner, Dateien und Einstellungen bekommt. WorkspaceOf, ReadText und
+  /// <summary>Woher der Host Ordner, Dateien und Einstellungen bekommt. WorkspaceOf, ProjectOf, ReadText und
   /// HeaderTemplate sind Pflicht; die übrigen dürfen fehlen (siehe Eigenschaften des Hosts).</summary>
   TSlashHostSources = record
+    /// <summary>Nur in der Nachrichtenschleife: Sonst kann sie den Ordner entfernen, während der Befehl ihn liest.
+    /// </summary>
     WorkspaceOf: TWorkspaceOfFunc;
+    ProjectOf: TSlashProjectFunc;
     ReadText: TReadTextFunc;
     HeaderTemplate: THeaderTemplateFunc;
     SettingOf: TSlashSettingFunc;
     TestUnitOf: TSlashTestUnitFunc;
     UsesContextOf: TSlashUsesContextFunc;
     /// <summary>Quellen mit den drei Pflichtfunktionen, die übrigen leer.</summary>
-    class function New(const AWorkspaceOf: TWorkspaceOfFunc; const AReadText: TReadTextFunc;
-      const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources; static;
+    class function New(const AWorkspaceOf: TWorkspaceOfFunc; const AProjectOf: TSlashProjectFunc;
+      const AReadText: TReadTextFunc; const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources; static;
   end;
 
   TSlashHostAdapter = class(TInterfacedObject, ISlashHost)
@@ -171,11 +176,12 @@ const
 
 { TSlashHostSources }
 
-class function TSlashHostSources.New(const AWorkspaceOf: TWorkspaceOfFunc; const AReadText: TReadTextFunc;
-  const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources;
+class function TSlashHostSources.New(const AWorkspaceOf: TWorkspaceOfFunc; const AProjectOf: TSlashProjectFunc;
+  const AReadText: TReadTextFunc; const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources;
 begin
   Result := Default(TSlashHostSources);
   Result.WorkspaceOf := AWorkspaceOf;
+  Result.ProjectOf := AProjectOf;
   Result.ReadText := AReadText;
   Result.HeaderTemplate := AHeaderTemplate;
 end;
@@ -267,11 +273,8 @@ begin
 end;
 
 function TSlashHostAdapter.Project(const AUri: string; out AProject: TProjectInfo): Boolean;
-var
-  mWorkspace: TCoreWorkspace;
 begin
-  mWorkspace := FSources.WorkspaceOf(AUri);
-  Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
+  Result := FSources.ProjectOf(AUri, AProject);
 end;
 
 type
@@ -402,14 +405,12 @@ end;
 
 procedure TSlashHostAdapter.WriteProject(const AUri, AText: string);
 var
-  mWorkspace: TCoreWorkspace;
   mInfo: TProjectInfo;
   mFileFormat: TFileFormat;
   mWorkspaceOf: TWorkspaceOfFunc;
   mUri: string;
 begin
-  mWorkspace := FSources.WorkspaceOf(AUri);
-  if (mWorkspace = nil) or not mWorkspace.State.Project(mInfo) or
+  if not FSources.ProjectOf(AUri, mInfo) or
     RefusedByConflict([mInfo.FileName], ExtractFileName(mInfo.FileName)) then
   begin
     Exit;

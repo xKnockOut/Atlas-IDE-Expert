@@ -13,7 +13,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.Statistics,
-  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.JsonRpc.ServerStatus,
   Core.Workspace,
@@ -23,7 +22,8 @@ type
   TCoreStatusTextFunc = reference to function: string;
   TCoreStatusSelectedFunc = reference to function(AWorkspace: TCoreWorkspace): Boolean;
   TCoreStatusRecentLogFunc = reference to function: TArray<string>;
-  TCoreStatusTracingFunc = reference to function: TJsonRpcTracingTransport;
+  /// <summary>Mitgeschnittene Nachrichten der letzten AMinutes; False ohne Mitschnitt.</summary>
+  TCoreStatusTraceLinesFunc = reference to function(AMinutes: Integer; out ALines: TArray<string>): Boolean;
   TCoreStatusAnonymizerFunc = reference to function: ILogAnonymizer;
   TCoreStatusCompilerProc = reference to procedure(var AStatus: TServerStatus);
   TCoreStatusCheckProc = reference to procedure(var AStatus: TServerStatus);
@@ -46,8 +46,8 @@ type
     IsSelectedProject: TCoreStatusSelectedFunc;
     /// <summary>Letzte Logzeilen; leer ohne Protokoll im Speicher.</summary>
     RecentLog: TCoreStatusRecentLogFunc;
-    /// <summary>Mitschnitt der Nachrichten; nil ohne.</summary>
-    Tracing: TCoreStatusTracingFunc;
+    /// <summary>Mitschnitt der Nachrichten für das Diagnosepaket.</summary>
+    TraceLines: TCoreStatusTraceLinesFunc;
     /// <summary>Anonymisierung von Namen; nil ohne.</summary>
     Anonymizer: TCoreStatusAnonymizerFunc;
     CompilerStatus: TCoreStatusCompilerProc;

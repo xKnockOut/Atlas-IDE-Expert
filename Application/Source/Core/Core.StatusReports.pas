@@ -32,8 +32,6 @@ type
     FIndexGaps: TCoreIndexGapStatus;
     /// <summary>Auflösungsgüte für den Status (#3958), im Hintergrund gezählt.</summary>
     FIndexResolution: TCoreIndexResolutionStatus;
-    /// <summary>Alle Arbeitsbereiche.</summary>
-    function Workspaces: TArray<TCoreWorkspace>;
     /// <summary>Ordner aller Arbeitsbereiche.</summary>
     function WorkspaceRoots: TArray<string>;
     /// <summary>Protokoll der Sitzung, mit AAnonymize über den Anonymisierer, sonst im Klartext.</summary>
@@ -46,6 +44,8 @@ type
     procedure CollectDiagnosticsStatus(var AStatus: TServerStatus);
     /// <summary>Bericht über die Konfiguration der Arbeitsbereiche als JSON-Text.</summary>
     function ConfigurationReport: string;
+    /// <summary>Eintrag von AWorkspace darin; nur unter der Sperre der Arbeitsbereiche. Gehört dem Aufrufer.</summary>
+    function ConfigurationItem(AWorkspace: TCoreWorkspace): TJSONObject;
     /// <summary>Befehl Fehlerbericht.</summary>
     function BugReport(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Diagnosepaket.</summary>
@@ -88,7 +88,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,
-  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.ShutdownLeaks,
@@ -228,28 +227,22 @@ begin
   FIndexResolution.Stop;
 end;
 
-function TCoreStatusReports.Workspaces: TArray<TCoreWorkspace>;
-var
-  mResult: TArray<TCoreWorkspace>;
-begin
-  mResult := nil;
-  FServices.VisitWorkspaces(
-    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
-    begin
-      mResult := AWorkspaces;
-    end);
-  Result := mResult;
-end;
-
 function TCoreStatusReports.WorkspaceRoots: TArray<string>;
 var
-  mWorkspace: TCoreWorkspace;
+  mRoots: TArray<string>;
 begin
-  Result := nil;
-  for mWorkspace in Workspaces do
-  begin
-    Result := Result + [mWorkspace.Root];
-  end;
+  mRoots := nil;
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
+    begin
+      for mWorkspace in AWorkspaces do
+      begin
+        mRoots := mRoots + [mWorkspace.Root];
+      end;
+    end);
+  Result := mRoots;
 end;
 
 function TCoreStatusReports.SessionLines(AAnonymize: Boolean): TArray<string>;
@@ -406,12 +399,33 @@ begin
   end;
 end;
 
+function TCoreStatusReports.ConfigurationItem(AWorkspace: TCoreWorkspace): TJSONObject;
+var
+  mChoice: TJSONObject;
+  mStatus: TWorkspaceStatus;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('root', AWorkspace.Root);
+  Result.AddPair('file', ExtractFileName(AWorkspace.Configuration.Files.Read));
+  Result.AddPair('fileContent', JsonOrText(AWorkspace.Configuration.Texts.Workspace));
+  Result.AddPair('effective', EffectiveSettings(AWorkspace.Configuration.Settings));
+  // Projektwahl (#46): geladen, gewählt, aktiv, ausgewählt; Vorrang atlas.json < selectBuild < IDE.
+  mStatus := AWorkspace.IndexStatus;
+  mChoice := TJSONObject.Create;
+  Result.AddPair('projectChoice', mChoice);
+  mChoice.AddPair('project', mStatus.Project);
+  mChoice.AddPair('config', mStatus.Config);
+  mChoice.AddPair('platform', mStatus.Platform);
+  mChoice.AddPair('buildChosen', TJSONBool.Create(mStatus.BuildChosen));
+  mChoice.AddPair('active', TJSONBool.Create((mStatus.Project <> '') and
+    TPathKeys.Same(mStatus.Project, FServices.ActiveProject())));
+  mChoice.AddPair('selected', TJSONBool.Create(FServices.IsSelectedProject(AWorkspace)));
+end;
+
 function TCoreStatusReports.ConfigurationReport: string;
 var
-  mRoot, mItem, mChoice: TJSONObject;
+  mRoot: TJSONObject;
   mItems: TJSONArray;
-  mWorkspace: TCoreWorkspace;
-  mStatus: TWorkspaceStatus;
 begin
   mRoot := TJSONObject.Create;
   try
@@ -419,26 +433,16 @@ begin
     mRoot.AddPair('editor', JsonOrText(FServices.EditorSettings()));
     mItems := TJSONArray.Create;
     mRoot.AddPair('workspaces', mItems);
-    for mWorkspace in Workspaces do
-    begin
-      mItem := TJSONObject.Create;
-      mItems.AddElement(mItem);
-      mItem.AddPair('root', mWorkspace.Root);
-      mItem.AddPair('file', ExtractFileName(mWorkspace.Configuration.Files.Read));
-      mItem.AddPair('fileContent', JsonOrText(mWorkspace.Configuration.Texts.Workspace));
-      mItem.AddPair('effective', EffectiveSettings(mWorkspace.Configuration.Settings));
-      // Projektwahl (#46): geladen, gewählt, aktiv, ausgewählt; Vorrang atlas.json < selectBuild < IDE.
-      mStatus := mWorkspace.IndexStatus;
-      mChoice := TJSONObject.Create;
-      mItem.AddPair('projectChoice', mChoice);
-      mChoice.AddPair('project', mStatus.Project);
-      mChoice.AddPair('config', mStatus.Config);
-      mChoice.AddPair('platform', mStatus.Platform);
-      mChoice.AddPair('buildChosen', TJSONBool.Create(mStatus.BuildChosen));
-      mChoice.AddPair('active', TJSONBool.Create((mStatus.Project <> '') and
-        TPathKeys.Same(mStatus.Project, FServices.ActiveProject())));
-      mChoice.AddPair('selected', TJSONBool.Create(FServices.IsSelectedProject(mWorkspace)));
-    end;
+    FServices.VisitWorkspaces(
+      procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+      var
+        mWorkspace: TCoreWorkspace;
+      begin
+        for mWorkspace in AWorkspaces do
+        begin
+          mItems.AddElement(ConfigurationItem(mWorkspace));
+        end;
+      end);
     Result := mRoot.Format(2);
   finally
     mRoot.Free;
@@ -478,7 +482,6 @@ function TCoreStatusReports.DiagnosticPackage(const AArguments: TJSONArray): TJS
 var
   mInput: TServerPackageInput;
   mStatus: TJSONObject;
-  mTracing: TJsonRpcTracingTransport;
 begin
   mInput := Default(TServerPackageInput);
   mInput.Anonymize := True;
@@ -491,12 +494,7 @@ begin
     mStatus.Free;
   end;
   mInput.LogLines := SessionLines(mInput.Anonymize);
-  mTracing := FServices.Tracing();
-  mInput.Tracing := mTracing <> nil;
-  if mTracing <> nil then
-  begin
-    mInput.TraceLines := mTracing.RecentLines(mInput.TraceMinutes, Now);
-  end;
+  mInput.Tracing := FServices.TraceLines(mInput.TraceMinutes, mInput.TraceLines);
   mInput.Workspaces := WorkspaceRoots;
   mInput.Identity := TProcessInfo.IdentityNames;
   // Aufrufstatistik der KI-Assistenten am selben Ordner (#2611).

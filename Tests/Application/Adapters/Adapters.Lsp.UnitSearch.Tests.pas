@@ -29,6 +29,9 @@ type
     procedure IndexAnswersAncestorsAndFile;
     [Test]
     procedure GitStatusNeedsRepository;
+    /// <summary>Gesucht wird „git“; die Endung ergänzt die Suche im Suchpfad selbst (#4592).</summary>
+    [Test]
+    procedure GitIsFoundInSearchPath;
     /// <summary>Ohne Datei startet kein Prozess; ohne Git (Ausnahme) gibt es keinen Zustand.</summary>
     [Test]
     procedure GitStatusWithoutFileOrGit;
@@ -42,7 +45,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
-  Adapters.Lsp.UnitSearch;
+  Adapters.Lsp.UnitSearch,
+  Core.VersionControlChanges;
 
 type
   /// <summary>Meldet eine Zeile und den Exit-Code; ein negativer löst eine Ausnahme aus.</summary>
@@ -50,6 +54,8 @@ type
   private
     FExitCode: Integer;
   public
+    /// <summary>Programm des letzten Aufrufs.</summary>
+    Executable: string;
     constructor Create(AExitCode: Integer);
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
     procedure Cancel;
@@ -65,6 +71,7 @@ end;
 
 function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 begin
+  Executable := ARequest.Executable;
   if FExitCode < 0 then
   begin
     raise EOSError.CreateFmt('kein Git', []);
@@ -169,6 +176,21 @@ begin
   Assert.IsTrue(mSource.Read(mContext));
   Assert.IsFalse(mContext.GitStatus('fehlt.pas', mLines), 'ohne Datei');
   Assert.AreEqual(0, Integer(Length(mLines)));
+end;
+
+procedure TUnitSearchSourceAdapterTests.GitIsFoundInSearchPath;
+var
+  mLines: TArray<string>;
+  mProcess: TFixedProcess;
+  mSource: IUnitSearchSource;
+  mContext: TUnitSearchContext;
+begin
+  mProcess := TFixedProcess.Create(0);
+  FProcess := mProcess;
+  mSource := NewSource;
+  Assert.IsTrue(mSource.Read(mContext));
+  Assert.IsTrue(mContext.GitStatus(ParamStr(0), mLines));
+  Assert.AreEqual(TVcsChanges.FindProgram('git'), mProcess.Executable);
 end;
 
 initialization

@@ -1,0 +1,11 @@
+### Behoben
+- Server: Befehle, die nebenläufig laufen (Status, Fehlerbericht, Prozesse, Unit-Suche), lesen Arbeitsbereiche nicht mehr, während die Nachrichtenschleife sie freigibt (#4514).
+- Debugger: Haltepunkte nach Methode treffen die Überladung ohne Parameter, vorausgeschaute Bedingungen verschwinden nach einem Aufruf am selben Objekt, und der Profiler startet das Programm nicht mehr ohne lesbare Map-Datei; „Auswerten“ in einem `with` kennt die Unit-Namespaces des Projekts (#4574).
+- Prüfung im Editor und im Projekt: Ein wieder geöffnetes Dokument mit anderem Text wird neu geprüft, und eine nicht lesbare Datei beendet die Projektprüfung nicht mehr (#4578).
+- Atlas Monitor: Ein Export meldet auch das Scheitern, die Architektur wird nur für ein Ziel gespeichert, die Auswahl folgt dem Server statt der Zeile, und Abmelden oder Herunterfahren wird nicht mehr aufgehalten (#4578).
+- Parameterhinweise und Signaturhilfe: Kommas und Klammern in Typargumenten, anonymen Methoden, Texten und Kommentaren trennen keine Argumente mehr (#4581).
+- Hover: Aufzählungswerte zählen nach einem festen Wert (`A = 5, B`) richtig weiter; Listen in der erzeugten Doku-Seite zeigen ihr Aufzählungszeichen nur einmal und behalten die Einrückung (#4584).
+- Atlas ohne IDE: Eine nicht lesbare Datei beendet `--check`, `--check-duplicates`, `--fix`, `--format-check` und `--format-write` mit Fehlercode 3, die Baseline bleibt dann unverändert (#4585).
+- Ordner mit nicht lesbarem Projekt gelten als geladen, und „Geladene Bibliotheken“ wertet die Symbole der Zielplattform aus (#4586).
+- Datenfluss: Schreiben über `Inc(Feld[I])`, `ReadLn(Feld[I])` und Zeigerziele zählt zur Variablen; die Unit-Suche zeigt den Git-Zustand auch, wenn Git nur über den Suchpfad erreichbar ist (#4592).
+- Neuer Aufzählungswert: Das Nachziehen findet auch Units, die nur andere Werte der Aufzählung nennen (#4591).

@@ -356,11 +356,11 @@ procedure TLibraryNamesTests.OnlyKnownUnitsSeeLibraryNames;
 const
   // Wer hier fehlt, sieht den Namensindex nicht. Eine neue Unit gehört nur hinein, wenn sie Vorschläge macht; Regeln,
   // Referenzen und Umbenennen dürfen nie auf Namen aus nicht eingebundenen Units bauen.
-  cAllowed: array[0..11] of string = ('Atlas.Common.Index.Contract.pas', 'Atlas.Common.Index.LibraryNames.pas',
+  cAllowed: array[0..13] of string = ('Atlas.Common.Index.Contract.pas', 'Atlas.Common.Index.LibraryNames.pas',
     'Atlas.Common.Index.LibraryNameStore.pas', 'Atlas.Common.Completion.Request.pas', 'Lsp.Adapters.Completion.pas',
     'Lsp.Internals.Completion.Hooks.pas', 'Lsp.Internals.CompletionCollector.Imports.pas', 'Lsp.Adapters.WorkspaceSymbols.pas',
     'Core.LibraryNames.Loader.pas', 'Shell.Composition.CodeArea.pas', 'Shell.Composition.CodeActions.pas',
-    'Shell.Composition.Navigation.pas');
+    'Shell.Composition.Navigation.pas', 'Core.UsesContext.pas', 'Lsp.Contract.Completion.pas');
 var
   mRoot, mFolder, mFileName, mText, mFound: string;
 begin

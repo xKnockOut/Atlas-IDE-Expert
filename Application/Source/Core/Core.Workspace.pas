@@ -246,6 +246,7 @@ var
   mProjectFile: string;
   mLoaded: TCoreLoadedProject;
   mLoadedOk: Boolean;
+  mCurrent: TProjectInfo;
 begin
   // Mit index.projectGroup = false nur das Projekt der geöffneten Datei (#648).
   if FSetup.Deferred and not FSetup.Activated and not ASettings.IndexProjectGroup then
@@ -267,6 +268,8 @@ begin
   end;
   if not mLoadedOk then
   begin
+    // Eine unlesbare Projektdatei hält die Regeln nicht auf; ein schon geladenes Projekt bleibt.
+    FState.WithoutProject := not FState.Project(mCurrent);
     Exit;
   end;
   FEvents.Names(mLoaded.Names);

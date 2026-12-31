@@ -46,6 +46,10 @@ type
     /// nicht zurückgestellt hat (index.projectGroup aus).</summary>
     [Test]
     procedure MentionNamesAnswerForTheAskedProject;
+    /// <summary>Prozesse, Suchpfade und Versionszweige laufen nebenläufig: Sie holen die Arbeitsbereiche nie über
+    /// Workspaces, dahinter kann einer schon freigegeben sein (#4514).</summary>
+    [Test]
+    procedure ReadCommandsVisitWorkspaces;
   end;
 
 implementation
@@ -56,6 +60,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.Contract,
@@ -72,6 +77,8 @@ uses
   Lsp.Adapters.ProjectOptionSearch,
   Lsp.Adapters.PullDiagnostics,
   Lsp.Adapters.MentionNames,
+  Lsp.Adapters.UnitSources,
+  Editing.Adapters.ObsoleteBranches,
   Lsp.Contract,
   Core.Commands.Server,
   Core.CrashCases;
@@ -133,6 +140,13 @@ begin
   Result.Core.Logger := TCollectingLogger.Create(Logged);
   Result.Core.Workspaces := Workspaces;
   Result.VisitWorkspaces := VisitWorkspaces;
+  Result.VisitHeldWorkspaces := VisitWorkspaces;
+  Result.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := False;
+    end;
   Result.Core.ActiveProject :=
     function: string
     begin
@@ -306,6 +320,37 @@ begin
     mWorkspace.State.WithoutProject := False;
     Assert.IsTrue(CompleteFor('C:/P/Lager.dproj'));
     Assert.IsFalse(CompleteFor('C:/P/Kasse.dproj'), 'nicht geladen');
+  finally
+    FWorkspaces := nil;
+    mWorkspace.Free;
+  end;
+end;
+
+procedure TShellServerCommandsTests.ReadCommandsVisitWorkspaces;
+var
+  mWorkspace: TCoreWorkspace;
+  mInfo: TProjectInfo;
+  mCommand: string;
+begin
+  FListed := 0;
+  mWorkspace := NewWorkspace('Lager', True);
+  try
+    mInfo := Default(TProjectInfo);
+    mInfo.FileName := 'C:/P/Lager.dproj';
+    mWorkspace.State.SetProject(mInfo, Default(TCoreInstallInfo));
+    for mCommand in TArray<string>.Create(cProcessesCommand, TLspUnitSources.cCommand,
+      TObsoleteBranchesProtocol.cCommand) do
+    begin
+      FWorkspaces := [mWorkspace];
+      try
+        Execute(mCommand, TJSONObject.ParseJSONValue('[{"project":"C:/P/Lager.dproj"}]') as TJSONArray).Free;
+      except
+        // Ohne Unit-Suche gilt das Projekt als nicht geladen; hier zählt nur der Zugriff auf die Arbeitsbereiche.
+        on EJsonRpcError do;
+      end;
+      Assert.AreEqual(0, FListed, mCommand);
+      Assert.AreEqual(0, Integer(Length(FWorkspaces)), mCommand + ' fragt keinen Arbeitsbereich');
+    end;
   finally
     FWorkspaces := nil;
     mWorkspace.Free;

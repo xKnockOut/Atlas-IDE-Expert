@@ -143,7 +143,7 @@ type
     /// <summary>Wie oben mit vcs.provider = auto.</summary>
     class function Detect(const AAccess: TCoreVcsAccess; const AWorkingDir: string): TVcsChanges; overload;
       static;
-    /// <summary>Programm aus PATH, z. B. git.exe; AName, wenn nicht gefunden.</summary>
+    /// <summary>Programm aus PATH, ohne Endung anzugeben (git, svn); AName, wenn nicht gefunden.</summary>
     class function FindProgram(const AName: string): string; static;
     /// <summary>Ermittelt die Änderungen. ADefaultBase: --changed ohne eigene Basis.</summary>
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);

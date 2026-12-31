@@ -61,7 +61,7 @@ type
     FInlineValues: INamespaceFeature;
     FCompilerSwitches: IJsonRpcFeature;
     FDebugUnavailable: IJsonRpcFeature;
-    FWithQualify: IJsonRpcFeature;
+    FWithQualify: INamespaceFeature;
     FReferences: INamespaceFeature;
     FRename: INamespaceFeature;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
@@ -224,6 +224,7 @@ begin
   FInlineValues.Namespaces := ANamespaces;
   FReferences.Namespaces := ANamespaces;
   FRename.Namespaces := ANamespaces;
+  FWithQualify.Namespaces := ANamespaces;
 end;
 
 end.

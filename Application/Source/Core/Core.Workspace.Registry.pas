@@ -11,7 +11,9 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
+  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
   Core.Workspace,
   Core.Workspace.Visits;
@@ -118,6 +120,16 @@ type
     function RuleProjectsComplete(out AReason: string): Boolean;
     /// <summary>Ruft AVisit mit allen Arbeitsbereichen unter der Sperre auf.</summary>
     procedure Visit(const AVisit: TCoreWorkspacesProc);
+    /// <summary>Wie Visit für längere Arbeit: AVisit läuft außerhalb der Sperre, und bis es fertig ist, gibt
+    /// FreeWhenUnused keinen der Arbeitsbereiche frei. AVisit darf nicht auf die Nachrichtenschleife warten.</summary>
+    procedure VisitHeld(const AVisit: TCoreWorkspacesProc);
+    /// <summary>Kopie des Projekts, zu dem AFileName gehört (WorkspaceOf); False ohne. Aus jedem Thread.</summary>
+    function ProjectOf(const AFileName: string; out AProject: TProjectInfo): Boolean;
+    /// <summary>Wie ProjectOf, ohne passenden Arbeitsbereich aus dem einzigen (Pick). Aus jedem Thread.</summary>
+    function PickProject(const AFileName: string; out AProject: TProjectInfo): Boolean;
+    /// <summary>Kopie der Einstellungen des Arbeitsbereichs, zu dem AFileName gehört; False ohne. Aus jedem Thread.
+    /// </summary>
+    function SettingsOf(const AFileName: string; out ASettings: TServerSettings): Boolean;
     /// <summary>Kurztext zu den Einstellungen (Benutzer, Editor, atlas.json) aller Arbeitsbereiche; ändert sich mit
     /// jeder Einstellung und jedem Arbeitsbereich.</summary>
     function SettingsKey: string;
@@ -647,6 +659,69 @@ begin
   System.TMonitor.Enter(FLock);
   try
     AVisit(FItems.ToArray);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCoreWorkspaceRegistry.VisitHeld(const AVisit: TCoreWorkspacesProc);
+var
+  mWorkspaces: TArray<TCoreWorkspace>;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    mWorkspaces := FItems.ToArray;
+    Hold(mWorkspaces);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+  try
+    AVisit(mWorkspaces);
+  finally
+    Release(mWorkspaces);
+  end;
+end;
+
+function TCoreWorkspaceRegistry.ProjectOf(const AFileName: string; out AProject: TProjectInfo): Boolean;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  AProject := Default(TProjectInfo);
+  System.TMonitor.Enter(FLock);
+  try
+    mWorkspace := WorkspaceOf(AFileName);
+    Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TCoreWorkspaceRegistry.PickProject(const AFileName: string; out AProject: TProjectInfo): Boolean;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  AProject := Default(TProjectInfo);
+  System.TMonitor.Enter(FLock);
+  try
+    mWorkspace := Pick(AFileName);
+    Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TCoreWorkspaceRegistry.SettingsOf(const AFileName: string; out ASettings: TServerSettings): Boolean;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    mWorkspace := WorkspaceOf(AFileName);
+    Result := mWorkspace <> nil;
+    if Result then
+    begin
+      ASettings := mWorkspace.Configuration.Settings;
+    end;
   finally
     System.TMonitor.Exit(FLock);
   end;

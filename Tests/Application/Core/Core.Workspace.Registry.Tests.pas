@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.Classes,
   DUnitX.TestFramework,
   Core.Workspace,
   Core.Workspace.Registry;
@@ -21,6 +22,8 @@ type
     FIndexed: Boolean;
     function NewWorkspace(const ARoot, AName, AProjectFile, AOrigin: string): TCoreWorkspace;
     procedure CountVisited(const AWorkspaces: TArray<TCoreWorkspace>);
+    /// <summary>True, wenn AWork in einem anderen Thread erst nach dem Lösen der Sperre fertig wird.</summary>
+    function WaitsForLock(const AWork: TThreadProcedure): Boolean;
     /// <summary>Hängt AStage mit ProjectIndexPending und IndexPending an FStages.</summary>
     procedure NoteStage(const AStage: string);
   public
@@ -51,17 +54,31 @@ type
     /// ihn, so lange wartet auch die Projektprüfung.</summary>
     [Test]
     procedure IndexPendingUntilTheEndOfTheBuild;
+    /// <summary>Projekt und Einstellungen einer Datei kommen nur unter der Sperre heraus: Sonst entfernt die
+    /// Nachrichtenschleife den Arbeitsbereich, während ein Anfrage-Thread ihn liest (#4514).</summary>
+    [Test]
+    procedure CopiesAreReadUnderTheLock;
+    /// <summary>Projekt und Einstellungen gehören zum Ordner der Datei; PickProject nimmt sonst den einzigen.</summary>
+    [Test]
+    procedure CopiesOfTheWorkspaceOfAFile;
+    /// <summary>Solange VisitHeld läuft, wartet das Freigeben eines entfernten Arbeitsbereichs; die Sperre ist dabei
+    /// frei (#4514).</summary>
+    [Test]
+    procedure VisitHeldDelaysFreeing;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Classes,
+  System.SyncObjs,
   System.IOUtils,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract,
+  Core.Workspace.State,
   Atlas.Common.JsonRpc.Providers.StreamTransport,
   Core.Workspace.Setup,
   Atlas.Tests.TempFolder,
@@ -267,6 +284,128 @@ begin
   finally
     FreeAndNil(FRegistry);
     TTestTempFolder.Remove(mFolder);
+  end;
+end;
+
+function TCoreWorkspaceRegistryTests.WaitsForLock(const AWork: TThreadProcedure): Boolean;
+var
+  mWork: TThreadProcedure;
+  mThread: TThread;
+  mStarted, mDone: TEvent;
+begin
+  mWork := AWork;
+  mStarted := nil;
+  mDone := nil;
+  mThread := nil;
+  try
+    mStarted := TEvent.Create(nil, True, False, '');
+    mDone := TEvent.Create(nil, True, False, '');
+    mThread := TThread.CreateAnonymousThread(
+      procedure
+      begin
+        mStarted.SetEvent;
+        mWork();
+        mDone.SetEvent;
+      end);
+    mThread.FreeOnTerminate := False;
+    System.TMonitor.Enter(FRegistry.Lock);
+    try
+      mThread.Start;
+      Assert.AreEqual(Ord(wrSignaled), Ord(mStarted.WaitFor(10000)), 'Thread läuft');
+      Result := mDone.WaitFor(200) = wrTimeout;
+    finally
+      System.TMonitor.Exit(FRegistry.Lock);
+    end;
+    Assert.AreEqual(Ord(wrSignaled), Ord(mDone.WaitFor(10000)), 'ohne Sperre fertig');
+  finally
+    mThread.Free;
+    mDone.Free;
+    mStarted.Free;
+  end;
+end;
+
+procedure TCoreWorkspaceRegistryTests.CopiesAreReadUnderTheLock;
+begin
+  FRegistry.Add(NewWorkspace('eins', 'eins', '', 'o'));
+  Assert.IsTrue(WaitsForLock(
+    procedure
+    var
+      mProject: TProjectInfo;
+    begin
+      FRegistry.ProjectOf('a.pas', mProject);
+    end), 'ProjectOf');
+  Assert.IsTrue(WaitsForLock(
+    procedure
+    var
+      mProject: TProjectInfo;
+    begin
+      FRegistry.PickProject('a.pas', mProject);
+    end), 'PickProject');
+  Assert.IsTrue(WaitsForLock(
+    procedure
+    var
+      mSettings: TServerSettings;
+    begin
+      FRegistry.SettingsOf('a.pas', mSettings);
+    end), 'SettingsOf');
+end;
+
+procedure TCoreWorkspaceRegistryTests.CopiesOfTheWorkspaceOfAFile;
+var
+  mWorkspace: TCoreWorkspace;
+  mRoot, mInside, mOutside: string;
+  mInfo, mProject: TProjectInfo;
+  mSettings: TServerSettings;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'atlas-registry');
+  mInside := TPath.Combine(TPath.Combine(mRoot, 'eins'), 'a.pas');
+  mOutside := TPath.Combine(mRoot, 'fremd.pas');
+  Assert.IsFalse(FRegistry.PickProject(mInside, mProject), 'ohne Arbeitsbereich');
+  Assert.IsFalse(FRegistry.SettingsOf(mInside, mSettings), 'ohne Arbeitsbereich');
+  mWorkspace := NewWorkspace(TPath.Combine(mRoot, 'eins'), 'eins', '', 'o');
+  FRegistry.Add(mWorkspace);
+  Assert.IsFalse(FRegistry.ProjectOf(mInside, mProject), 'noch nicht geladen');
+  mInfo := Default(TProjectInfo);
+  mInfo.FileName := TPath.Combine(mRoot, 'P.dproj');
+  mWorkspace.State.SetProject(mInfo, Default(TCoreInstallInfo));
+  Assert.IsTrue(FRegistry.ProjectOf(mInside, mProject));
+  Assert.AreEqual(mInfo.FileName, mProject.FileName);
+  Assert.IsTrue(FRegistry.SettingsOf(mInside, mSettings));
+  Assert.IsFalse(FRegistry.ProjectOf(mOutside, mProject), 'gehört zu keinem Ordner');
+  Assert.IsFalse(FRegistry.SettingsOf(mOutside, mSettings), 'gehört zu keinem Ordner');
+  Assert.IsTrue(FRegistry.PickProject(mOutside, mProject), 'der einzige');
+end;
+
+procedure TCoreWorkspaceRegistryTests.VisitHeldDelaysFreeing;
+var
+  mRemaining: TArray<TCoreWorkspace>;
+  mRemoved: TCoreWorkspace;
+  mFreed: TEvent;
+  mThread: TThread;
+begin
+  FRegistry.Add(NewWorkspace('a', 'a', '', 'o'));
+  mThread := nil;
+  mFreed := TEvent.Create(nil, True, False, '');
+  try
+    FRegistry.VisitHeld(
+      procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+      begin
+        Assert.AreEqual(1, Integer(Length(AWorkspaces)));
+        mRemoved := FRegistry.Extract('o', mRemaining)[0];
+        mThread := TThread.CreateAnonymousThread(
+          procedure
+          begin
+            FRegistry.FreeWhenUnused(mRemoved);
+            mFreed.SetEvent;
+          end);
+        mThread.FreeOnTerminate := False;
+        mThread.Start;
+        Assert.AreEqual(Ord(wrTimeout), Ord(mFreed.WaitFor(200)), 'freigegeben, während der Besucher noch liest');
+      end);
+    Assert.AreEqual(Ord(wrSignaled), Ord(mFreed.WaitFor(10000)), 'danach freigegeben');
+  finally
+    mThread.Free;
+    mFreed.Free;
   end;
 end;
 
