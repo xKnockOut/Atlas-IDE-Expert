@@ -3,9 +3,9 @@
 /// <remarks>
 /// Version laut build.releaseVersionSource für den Release-Wächter (#2642) in der IDE: Die Shell fragt die Quelle ab
 /// (Konstante beim Server, Tag aus der Projekt-Zusammenfassung) und trägt das Ergebnis in die Optionen des Projekts
-/// ein. Die Entscheidung liegt in Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion, Abfrage und Texte im Hosting. Ohne
-/// Quelle oder bei abgeschalteter Prüfung versionMatches fragt sie nichts. Lässt sich die Version nicht bestimmen,
-/// prüft versionMatches nichts und ein Hinweis steht einmal je Sitzung und Grund im Meldungsfenster. Nur im
+/// ein. Die Entscheidung liegt in Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseVersion, Abfrage und Texte im
+/// Hosting. Ohne Quelle oder bei abgeschalteter Prüfung versionMatches fragt sie nichts. Lässt sich die Version nicht
+/// bestimmen, prüft versionMatches nichts und ein Hinweis steht einmal je Sitzung und Grund im Meldungsfenster. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
 
@@ -29,7 +29,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseVersion,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
@@ -58,14 +58,16 @@ end;
 function LookupsFor(const AProjectFile: string): TAtlasVersionLookups;
 var
   mFile: string;
+  mVersions: IAtlasReleaseVersions;
 begin
   mFile := AProjectFile;
+  mVersions := TAtlasReleaseVersion.Create;
   Result := Default(TAtlasVersionLookups);
   Result.Constant := TAtlasIdeReleaseVersion.ConstantLookup(TAtlasIdeHost.RunningSession);
   Result.Tag :=
     function(out AName: string): Boolean
     begin
-      AName := TAtlasReleaseVersion.TagOf(TAtlasPipelineGateLevel.Vcs(mFile));
+      AName := mVersions.TagOf(TAtlasPipelineGateLevel.Vcs(mFile));
       Result := AName <> '';
     end;
 end;
@@ -74,6 +76,7 @@ class procedure TAtlasPipelineReleaseVersion.Apply(const AProjectFile: string; v
 var
   mSettings: TAtlasPipelineShellValues;
   mResolved: TAtlasResolvedVersion;
+  mVersions: IAtlasReleaseVersions;
 begin
   mSettings := TAtlasPipelineShellSettings.Current;
   if (Trim(mSettings.ReleaseVersionSource) = '') or
@@ -81,7 +84,8 @@ begin
   begin
     Exit;
   end;
-  mResolved := TAtlasReleaseVersion.Resolve(mSettings.ReleaseVersionSource, LookupsFor(AProjectFile));
+  mVersions := TAtlasReleaseVersion.Create;
+  mResolved := mVersions.Resolve(mSettings.ReleaseVersionSource, LookupsFor(AProjectFile));
   if mResolved.Problem = TAtlasVersionProblem.None then
   begin
     AOptions.ExpectedVersion := mResolved.Version;

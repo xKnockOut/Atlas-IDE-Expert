@@ -28,11 +28,12 @@ uses
   PlatformAPI,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Messages,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner;
 
 type
-  /// <summary>Grund, aus dem kein Auftrag gebaut wird (Entscheidung der Root).</summary>
+  /// <summary>Grund, aus dem kein Auftrag gebaut wird (Entscheidung der Logik).</summary>
   TAtlasBuildRefusalFunc = reference to function(ABusy, AForeignBuild, ADebugging: Boolean;
     AKind: TAtlasCompileKind): TAtlasBuildRefusal;
 
@@ -63,7 +64,8 @@ type
   private
     FEvents: TAtlasCompileEvents;
     FHooks: TAtlasIdeBuildRunnerHooks;
-    FWatcher: TWatcher;
+    /// <summary>Teilnehmer, der die Ereignisse des laufenden Auftrags an den Läufer gibt.</summary>
+    FWatcher: IAtlasCompileParticipant;
     FTimer: TTimer;
     /// <summary>Ein Auftrag läuft (Build oder Warten auf die Meldungen).</summary>
     FBusy: Boolean;
@@ -188,13 +190,16 @@ end;
 { TAtlasIdeBuildRunner }
 
 constructor TAtlasIdeBuildRunner.Create(AEvents: TAtlasCompileEvents; const AHooks: TAtlasIdeBuildRunnerHooks);
+var
+  mWatcher: TWatcher;
 begin
   inherited Create;
   FEvents := AEvents;
   FHooks := AHooks;
-  FWatcher := TWatcher.Create;
-  FWatcher.FOwner := Self;
-  // Die Ereignisse halten den Wächter; Destroy meldet ihn ab und gibt ihn so frei (Regel 3).
+  mWatcher := TWatcher.Create;
+  FWatcher := mWatcher;
+  mWatcher.FOwner := Self;
+  // Destroy meldet den Wächter ab und lässt ihn los (Regel 3).
   FEvents.Add(FWatcher);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -206,7 +211,7 @@ destructor TAtlasIdeBuildRunner.Destroy;
 begin
   FTimer.Free;
   // Erst trennen, dann abmelden: Nach dem Entladen des Moduls darf kein Wächter mehr in den Ereignissen stehen.
-  FWatcher.FOwner := nil;
+  (FWatcher as TWatcher).FOwner := nil;
   FEvents.Remove(FWatcher);
   FWatcher := nil;
   // Offener Auftrag: ohne Ergebnis abschließen, damit der Auftraggeber nicht wartet.

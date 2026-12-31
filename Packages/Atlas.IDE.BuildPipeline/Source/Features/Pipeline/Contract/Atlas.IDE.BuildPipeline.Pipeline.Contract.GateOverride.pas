@@ -1,8 +1,9 @@
 ﻿/// <summary>Daten des einmaligen Übersteuerns eines blockierten Builds: Frage, Antwort und Empfänger.</summary>
 /// <remarks>
-/// Daten des einmaligen Übersteuerns eines blockierten Builds (#2639), die Root
-/// (Atlas.IDE.BuildPipeline.Pipeline.GateOverride) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
-/// …GateOverrideDialog) teilen: die Frage an den Benutzer, seine Antwort und wer sie bekommt.</remarks>
+/// Daten des einmaligen Übersteuerns eines blockierten Builds (#2639), die Logik
+/// (Atlas.IDE.BuildPipeline.Pipeline.Internals.GateOverride) und Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride, …GateOverrideDialog) teilen: die Frage an den Benutzer,
+/// seine Antwort und wer sie bekommt.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
 
 interface
@@ -39,6 +40,21 @@ type
 
   /// <summary>Empfänger der Frage: bekommt sie, nachdem die IDE den Compile abgebrochen hat.</summary>
   TAtlasGateOverrideAskProc = reference to procedure(const AAsk: TAtlasGateOverrideAsk);
+
+  /// <summary>Erlaubnis, einen Build einmal trotz block durchzulassen, je Projekt, und der Vermerk dazu. Alle
+  /// Teilnehmer teilen eine Instanz.</summary>
+  IAtlasGateOverrideGrants = interface
+    ['{57CF651C-52B6-4BEC-88D4-98E6D0D83B82}']
+    /// <summary>Der nächste Build von AProjectFile darf trotz block laufen.</summary>
+    procedure Grant(const AProjectFile: string);
+    /// <summary>Gilt die Erlaubnis für AProjectFile noch?</summary>
+    function Active(const AProjectFile: string): Boolean;
+    /// <summary>Erlaubnis zurücknehmen (Build zu Ende, abgebrochen oder nicht gestartet).</summary>
+    procedure Revoke(const AProjectFile: string);
+    /// <summary>Vermerk der Entscheidung für die Projekt-Zusammenfassung; der Grund steht in einer Zeile.</summary>
+    function Entry(ASource: TAtlasGateOverrideSource; AAtUtc: TDateTime; const ABranch, ACommit: string;
+      const AKinds: TArray<TAtlasProjectGateKind>; const AReason: string): TAtlasProjectGateOverride;
+  end;
 
 implementation
 

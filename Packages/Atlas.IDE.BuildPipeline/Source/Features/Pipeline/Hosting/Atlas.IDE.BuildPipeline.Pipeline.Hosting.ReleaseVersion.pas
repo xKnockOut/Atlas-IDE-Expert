@@ -1,7 +1,7 @@
 ﻿/// <summary>Abfrage der Versionsquelle des Release-Wächters in der IDE (Konstante beim Server oder Tag).</summary>
 /// <remarks>
 /// Abfrage der Versionsquelle des Release-Wächters in der IDE (#2642); die Entscheidung trifft
-/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.
+/// Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseVersion.
 /// - Konstante: Serverbefehl atlas.server.constantValue über die laufende Sitzung (Argument: der Pfad der Konstanten,
 ///   Antwort found/value/error). Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht. Zeitlimit
 ///   cConstantTimeoutMs, danach gilt die Version als nicht bestimmbar (der Build wartet nicht länger).

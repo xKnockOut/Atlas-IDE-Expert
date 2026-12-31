@@ -21,6 +21,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.CheckOnSave;
 
@@ -69,7 +70,7 @@ type
   private
     FCore: TAtlasCheckOnSave;
     FEvents: TAtlasCompileEvents;
-    FWatcher: TWatcher;
+    FWatcher: IAtlasCompileParticipant;
     FTimer: TTimer;
     FChecking: Boolean;
     FManual: Boolean;
@@ -221,6 +222,7 @@ constructor TAtlasIdeCheckOnSave.Create(AEvents: TAtlasCompileEvents; const ARep
 const
   cTickMs = 250;
 var
+  mWatcher: TWatcher;
   mKeyboard: IOTAKeyboardServices;
 begin
   inherited Create;
@@ -228,8 +230,9 @@ begin
   FReport := AReport;
   FKeys := AKeys;
   FCore := TAtlasCheckOnSave.Create;
-  FWatcher := TWatcher.Create;
-  FWatcher.FOwner := Self;
+  mWatcher := TWatcher.Create;
+  FWatcher := mWatcher;
+  mWatcher.FOwner := Self;
   // Der Dienst übernimmt den Wächter; Destroy trennt ihn nur von uns.
   FEvents.Add(FWatcher);
   FBindingIndex := -1;
@@ -263,7 +266,8 @@ begin
   begin
     mKeyboard.RemoveKeyboardBinding(FBindingIndex);
   end;
-  FWatcher.FOwner := nil;
+  (FWatcher as TWatcher).FOwner := nil;
+  FWatcher := nil;
   FCore.Free;
   inherited;
 end;

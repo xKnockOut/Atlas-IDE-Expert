@@ -2,8 +2,8 @@
 /// <remarks>
 /// Abschnitt „Build-Ereignisse“ der Build-Pipeline (#3950), ohne VCL und Open Tools API. Die Shell liest die Ereignisse
 /// der aktiven Konfiguration und Plattform zweimal: als Projektoptionen (Rohwerte, wie der Release-Wächter sie prüft)
-/// und, wenn vorhanden, aus der Sicht der IDE (IOTABuildEventProvider). Daraus entsteht in der Root
-/// (Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage) eine Zeile je Ereignis mit Befunden.</remarks>
+/// und, wenn vorhanden, aus der Sicht der IDE (IOTABuildEventProvider). Daraus entsteht in der Logik
+/// (Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage) eine Zeile je Ereignis mit Befunden.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents;
 
 interface
@@ -31,6 +31,19 @@ type
   TAtlasBuildEventRow = record
     Event: TAtlasReleaseBuildEvent;
     Findings: TAtlasReleaseFindings;
+  end;
+
+  /// <summary>Zeilen und Vergleichskonfiguration des Abschnitts „Build-Ereignisse“.</summary>
+  IAtlasBuildEventsPage = interface
+    ['{91AFBDD2-0FD2-4C3A-B859-6D7F322DAE60}']
+    /// <summary>Konfiguration, mit der AActive verglichen wird: Debug, wenn das Projekt sie hat (AAll); in Debug
+    /// selbst ARelease (die Konfiguration, die der Release-Wächter prüft, '' = keine). '' = kein Vergleich.
+    /// </summary>
+    function OtherConfiguration(const AActive, ARelease: string; const AAll: TArray<string>): string;
+    /// <summary>Eine Zeile je Ereignis von AInput in derselben Reihenfolge, auch ohne Befehl.</summary>
+    function Rows(const AInput: TAtlasBuildEventsInput): TArray<TAtlasBuildEventRow>;
+    /// <summary>Zahl der Befunde aller Zeilen.</summary>
+    function FindingCount(const ARows: TArray<TAtlasBuildEventRow>): Integer;
   end;
 
 implementation

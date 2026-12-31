@@ -34,6 +34,10 @@ type
     procedure RemovedParticipantHearsNothing;
     [Test]
     procedure RemoveDuringDispatch;
+    /// <summary>Teilnehmer ist, wer den Vertrag umsetzt, auch ohne die Basisklasse; nach dem Abmelden hält ihn der
+    /// Dienst nicht mehr.</summary>
+    [Test]
+    procedure AcceptsAnyContractParticipant;
     /// <summary>#1775: Compiling zählt laufende Projekte außer Atlas' eigener Hintergrundprüfung.</summary>
     [Test]
     procedure CompilingIgnoresBackgroundChecks;
@@ -62,6 +66,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events;
 
 var
@@ -193,7 +198,98 @@ type
     destructor Destroy; override;
   end;
 
+type
+  /// <summary>Teilnehmer ohne die Basisklasse: bricht jeden Compile ab und meldet seine Freigabe.</summary>
+  TPlainParticipant = class(TInterfacedObject, IAtlasCompileParticipant)
+  private
+    FFreed: PBoolean;
+  public
+    constructor Create(AFreed: PBoolean);
+    destructor Destroy; override;
+    procedure GroupStarted(AKind: TAtlasCompileKind);
+    procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
+    function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+    procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string);
+    procedure ProjectStarted(const AProject: TAtlasCompileProject);
+    procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+  end;
+
+{ TPlainParticipant }
+
+constructor TPlainParticipant.Create(AFreed: PBoolean);
+begin
+  inherited Create;
+  FFreed := AFreed;
+end;
+
+destructor TPlainParticipant.Destroy;
+begin
+  FFreed^ := True;
+  inherited;
+end;
+
+procedure TPlainParticipant.GroupStarted(AKind: TAtlasCompileKind);
+begin
+end;
+
+procedure TPlainParticipant.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
+begin
+end;
+
+function TPlainParticipant.CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+begin
+  AReason := 'nein';
+  Result := True;
+end;
+
+procedure TPlainParticipant.CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string);
+begin
+end;
+
+procedure TPlainParticipant.ProjectStarted(const AProject: TAtlasCompileProject);
+begin
+end;
+
+procedure TPlainParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
+  ADurationMs: Int64);
+begin
+end;
+
+function TPlainParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+begin
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+end;
+
 { TAtlasCompileEventsTests }
+
+procedure TAtlasCompileEventsTests.AcceptsAnyContractParticipant;
+var
+  mEvents: TAtlasCompileEvents;
+  mParticipant: IAtlasCompileParticipant;
+  mReason: string;
+  mFreed: Boolean;
+begin
+  mFreed := False;
+  mEvents := MakeEvents;
+  try
+    mParticipant := TPlainParticipant.Create(@mFreed);
+    mEvents.Add(mParticipant);
+    Assert.IsTrue(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    Assert.AreEqual('App.dproj: nein', mReason);
+    mEvents.Remove(mParticipant);
+    Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    Assert.IsFalse(mFreed);
+    mParticipant := nil;
+    Assert.IsTrue(mFreed);
+  finally
+    mEvents.Free;
+    // Globaler Text darf den Leck-Monitor nicht über Testgrenzen täuschen.
+    Sent := '';
+  end;
+end;
 
 procedure TAtlasCompileEventsTests.ProjectOnceWithDurationAndNotifications;
 var
@@ -389,6 +485,7 @@ var
   mKept: TRecorder;
   mGone: TFreeRecorder;
   mWasFreed: Boolean;
+  mUnknown: IAtlasCompileParticipant;
 begin
   mEvents := MakeEvents;
   try
@@ -400,7 +497,9 @@ begin
     mEvents.Add(mGone);
     mEvents.Remove(mGone);
     Assert.IsTrue(mWasFreed, 'sofort frei');
-    mEvents.Remove(mGone);
+    // Unbekannter Teilnehmer: nichts.
+    mUnknown := TRecorder.Create;
+    mEvents.Remove(mUnknown);
     mEvents.GroupStarted(TAtlasCompileKind.Make);
     Assert.AreEqual('G+make ', mKept.Trace);
   finally

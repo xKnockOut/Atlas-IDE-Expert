@@ -27,7 +27,7 @@ uses
 
 type
   /// <summary>Ansicht des Ablaufs nach einem Abbruch von AProject; die Shell baut sie aus den Schritten der
-  /// Ereignisse (Root entscheidet).</summary>
+  /// Ereignisse (Logik entscheidet).</summary>
   TAtlasStepViewOfFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasStepView;
 
   TAtlasIdeBuildSummary = class

@@ -1036,6 +1036,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Gate.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Participants.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Steps.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.CheckOnSave.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas"/>

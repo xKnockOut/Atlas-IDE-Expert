@@ -2,9 +2,9 @@
 /// umsetzen.</summary>
 /// <remarks>
 /// Einmaliges Übersteuern eines blockierten Builds (#2639) in der IDE: Die Teilnehmer der Prüfung vor dem Compile und
-/// des Release-Wächters (Atlas.IDE.BuildPipeline.Pipeline.Gate, .ReleaseGuard) melden über OnBlocked, dass ein Build
-/// blockiert wurde und die IDE den Abbruch hinter sich hat. Die Shell reiht die Frage hinter das laufende Ereignis ein
-/// (nie ein Dialog im Compile-Ereignis), zeigt den Dialog (Atlas.IDE.BuildPipeline.Pipeline.Hosting.
+/// des Release-Wächters (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Gate, .ReleaseGuard) melden über OnBlocked, dass ein
+/// Build blockiert wurde und die IDE den Abbruch hinter sich hat. Die Shell reiht die Frage hinter das laufende
+/// Ereignis ein (nie ein Dialog im Compile-Ereignis), zeigt den Dialog (Atlas.IDE.BuildPipeline.Pipeline.Hosting.
 /// GateOverrideDialog) und führt die Antwort aus:
 /// - „Einmal trotzdem bauen“: Erlaubnis für dieses Projekt (geteilt von beiden Teilnehmern), Vermerk im Meldungsfenster
 ///   mit Grund, in der Projekt-Zusammenfassung (Abschnitt gate: Zeit, Branch, Commit, Befundarten, Grund) und im
@@ -17,7 +17,6 @@ unit Atlas.IDE.BuildPipeline.Shell.GateOverride;
 interface
 
 uses
-  Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
 
 type
@@ -25,10 +24,10 @@ type
   public
     /// <summary>Erlaubnisse anlegen; beide Teilnehmer teilen sie.</summary>
     class procedure Start; static;
-    /// <summary>Erlaubnisse freigeben.</summary>
+    /// <summary>Erlaubnisse loslassen.</summary>
     class procedure Stop; static;
     /// <summary>Die geteilten Erlaubnisse; nil, solange das Modul nicht läuft.</summary>
-    class function Grants: TAtlasGateOverrideGrants; static;
+    class function Grants: IAtlasGateOverrideGrants; static;
     /// <summary>Empfänger der Frage für OnBlocked der Teilnehmer.</summary>
     class function Asker: TAtlasGateOverrideAskProc; static;
   end;
@@ -44,6 +43,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Foundation.BuildPipeline,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog,
@@ -52,7 +52,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.GateLevel;
 
 var
-  GGrants: TAtlasGateOverrideGrants;
+  GGrants: IAtlasGateOverrideGrants;
 
 function NowUtc: TDateTime;
 begin
@@ -91,7 +91,7 @@ begin
   end;
   mProject := TAtlasIdeProjectSummaries.ProjectFileOf(AAsk.Project.FileName);
   mVcs := TAtlasPipelineGateLevel.Vcs(mProject);
-  mEntry := TAtlasGateOverride.Entry(AAsk.Source, NowUtc, mVcs.Branch, mVcs.Revision, AAsk.Kinds, AReason);
+  mEntry := GGrants.Entry(AAsk.Source, NowUtc, mVcs.Branch, mVcs.Revision, AAsk.Kinds, AReason);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
@@ -150,16 +150,15 @@ end;
 
 class procedure TAtlasPipelineGateOverride.Start;
 begin
-  FreeAndNil(GGrants);
   GGrants := TAtlasGateOverrideGrants.Create(nil);
 end;
 
 class procedure TAtlasPipelineGateOverride.Stop;
 begin
-  FreeAndNil(GGrants);
+  GGrants := nil;
 end;
 
-class function TAtlasPipelineGateOverride.Grants: TAtlasGateOverrideGrants;
+class function TAtlasPipelineGateOverride.Grants: IAtlasGateOverrideGrants;
 begin
   Result := GGrants;
 end;

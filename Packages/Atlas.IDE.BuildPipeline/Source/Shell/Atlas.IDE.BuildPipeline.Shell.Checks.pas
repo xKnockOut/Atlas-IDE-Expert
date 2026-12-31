@@ -3,11 +3,11 @@
 /// <remarks>
 /// Prüfung vor dem Kompilieren (#529, Atlas.IDE.BuildPipeline.Shell.Gate), Release-Build-Wächter (#533) und Prüfung von
 /// SDK und Bereitstellung (#2659, Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: meldet die
-/// Teilnehmer in ihrer Reihenfolge an den Compile-Ereignissen an. Den Wächter setzt die Unit selbst aus der Root des
-/// Features (Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard) und dem Hosting (….Pipeline.Hosting.ReleaseGuard) zusammen
-/// und reicht hinein, was nur Base kennt: Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
-/// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem Abbruch
-/// vor dem Compile den Ablauf zeigt (#2302). Nur im Hauptthread.</remarks>
+/// Teilnehmer in ihrer Reihenfolge an den Compile-Ereignissen an. Den Wächter setzt die Unit selbst aus den Adaptern
+/// des Features (Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard) und dem Hosting (….Hosting.ReleaseGuard)
+/// zusammen und reicht hinein, was nur Base kennt: Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen
+/// (#592), Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem
+/// Abbruch vor dem Compile den Ablauf zeigt (#2302). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Checks;
 
 interface
@@ -51,10 +51,12 @@ uses
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.BuildPipeline.Pipeline.Plan,
-  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.Delivery,
@@ -85,11 +87,14 @@ end;
 
 /// <summary>Ansicht des Ablaufs nach einem Abbruch aus den Schritten, die Base zum Projekt kennt.</summary>
 function CancelledViewOf(AEvents: TAtlasCompileEvents): TAtlasStepViewOfFunc;
+var
+  mOverview: IAtlasStepOverview;
 begin
+  mOverview := TAtlasStepOverview.Create;
   Result :=
     function(const AProject: TAtlasCompileProject): TAtlasStepView
     begin
-      Result := TAtlasStepOverview.CancelledView(
+      Result := mOverview.CancelledView(
         TAtlasBuildPipelineSteps.Localized(AEvents.StepsOf(AProject.FileName), AProject));
     end;
 end;
@@ -98,24 +103,25 @@ end;
 
 /// <summary>Einstellungen des Wächters aus den aktuellen Plugin-Einstellungen; dieselbe Stufe wie die Prüfung vor
 /// dem Compile für den Branch der Arbeitskopie von AProjectFile (#2634).</summary>
-function ReleaseSettings(const AProjectFile: string): TAtlasReleaseSettings;
+function ReleaseSettings(const AProjectFile: string): TAtlasReleaseConfig;
 var
   mPipeline: TAtlasPipelineShellValues;
   mSettings: TAtlasPluginSettings;
-  mPlain: TAtlasReleaseSettings;
 begin
   mSettings := TAtlasSettings.Current;
   mPipeline := TAtlasPipelineShellSettings.From(mSettings);
-  mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mPipeline.BuildGate, mPipeline.ReleaseConfigs,
-    mPipeline.ReleaseChecks);
-  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
-    .WithOverride(mPipeline.BuildGateOverride).WithDebugUnits(mPipeline.ReleaseDebugUnits);
+  Result.Enabled := mSettings.ReleaseGuard;
+  Result.Level := TAtlasPipelineGateLevel.Of_(AProjectFile, TAtlasBuildPipelineSettings.GateOf(mPipeline.BuildGate));
+  Result.Configurations := mPipeline.ReleaseConfigs;
+  Result.Checks := mPipeline.ReleaseChecks;
+  Result.DebugUnits := mPipeline.ReleaseDebugUnits;
+  Result.OverrideOffered := mPipeline.BuildGateOverride;
 end;
 
-function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;
+function ReleaseSettingsFunc: TAtlasReleaseConfigFunc;
 begin
   Result :=
-    function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings
+    function(const AProject: TAtlasCompileProject): TAtlasReleaseConfig
     begin
       Result := ReleaseSettings(AProject.FileName);
     end;
@@ -139,6 +145,7 @@ end;
 /// <summary>Regel-IDs der Verstöße ohne Doppelte.</summary>
 function RulesOf(const AFindings: TAtlasReleaseFindings): TArray<string>;
 var
+  mPlan: IAtlasBuildPipelinePlan;
   mRules: TArray<string>;
   mIndex: Integer;
 begin
@@ -147,7 +154,8 @@ begin
   begin
     mRules[mIndex] := AFindings[mIndex].Rule;
   end;
-  Result := TAtlasBuildPipelinePlan.UniqueRules(mRules);
+  mPlan := TAtlasBuildPipelinePlan.Create;
+  Result := mPlan.UniqueRules(mRules);
 end;
 
 /// <summary>Meldungsfenster und Projekt-Zusammenfassung; liefert bei Blocked den Grund für den Abbruch.</summary>
@@ -220,29 +228,34 @@ end;
 
 /// <summary>Konfiguration für den Befehl: aktive, wenn Release; sonst „Release“ bzw. die erste aus
 /// build.releaseConfigs, die das Projekt hat; '' ohne.</summary>
-function CheckConfiguration(const AProject: IOTAProject; const ASettings: TAtlasReleaseSettings): string;
+function CheckConfiguration(const AProject: IOTAProject; const ASettings: TAtlasReleaseConfig): string;
 var
-  mSettings: TAtlasReleaseSettings;
+  mSettings: TAtlasReleaseConfig;
+  mPlan: IAtlasBuildPipelinePlan;
+  mGuard: IAtlasReleaseGuard;
 begin
   mSettings := ASettings;
-  Result := TAtlasBuildPipelinePlan.CheckConfiguration(AProject.CurrentConfiguration,
+  mPlan := TAtlasBuildPipelinePlan.Create;
+  mGuard := TAtlasReleaseGuardDecisions.Create;
+  Result := mPlan.CheckConfiguration(AProject.CurrentConfiguration,
     TAtlasIdeProjectContext.Configurations(AProject), TAtlasBuildPipelineSettings.cReleaseConfiguration,
     function(AName: string): Boolean
     begin
-      Result := mSettings.IsRelease(AName);
+      Result := mGuard.IsRelease(mSettings, AName);
     end);
 end;
 
 /// <summary>Optionen und Verstöße des aktiven Projekts in der Konfiguration, die der Befehl „Release-Build prüfen“
 /// prüft; Clean, wenn gelesen, sonst die Meldung, warum nicht.</summary>
-function ReadActiveRelease(const AFolder: string; out AProject: IOTAProject; out ASettings: TAtlasReleaseSettings;
+function ReadActiveRelease(const AFolder: string; out AProject: IOTAProject; out ASettings: TAtlasReleaseConfig;
   out AOptions: TAtlasReleaseOptions; out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice;
 var
   mConfiguration: string;
+  mGuard: IAtlasReleaseGuard;
 begin
   AFindings := nil;
   AOptions := Default(TAtlasReleaseOptions);
-  ASettings := Default(TAtlasReleaseSettings);
+  ASettings := Default(TAtlasReleaseConfig);
   AProject := GetActiveProject;
   if AProject = nil then
   begin
@@ -258,7 +271,8 @@ begin
   begin
     Exit(TAtlasReleaseNotice.Unreadable);
   end;
-  AFindings := TAtlasReleaseGuard.Evaluate(ASettings, AOptions);
+  mGuard := TAtlasReleaseGuardDecisions.Create;
+  AFindings := mGuard.Evaluate(ASettings, AOptions);
   Result := TAtlasReleaseNotice.Clean;
 end;
 
@@ -267,7 +281,7 @@ end;
 procedure CheckActive(const AFolder: string);
 var
   mProject: IOTAProject;
-  mSettings: TAtlasReleaseSettings;
+  mSettings: TAtlasReleaseConfig;
   mOptions: TAtlasReleaseOptions;
   mFindings: TAtlasReleaseFindings;
   mNotice: TAtlasReleaseNotice;
@@ -350,7 +364,7 @@ end;
 class function TAtlasPipelineChecks.ActiveRelease(out AProject: IOTAProject; out AOptions: TAtlasReleaseOptions;
   out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice;
 var
-  mSettings: TAtlasReleaseSettings;
+  mSettings: TAtlasReleaseConfig;
 begin
   Result := ReadActiveRelease(TAtlasIdeProjectSummaries.Folder, AProject, mSettings, AOptions, AFindings);
 end;

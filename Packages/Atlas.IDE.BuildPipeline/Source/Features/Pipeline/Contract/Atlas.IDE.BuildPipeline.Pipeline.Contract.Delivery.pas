@@ -1,12 +1,18 @@
-﻿/// <summary>Daten der Prüfung von SDK und Bereitstellung, die Root und Hosting teilen.</summary>
+﻿/// <summary>Daten der Prüfung von SDK und Bereitstellung, die Logik und Hosting teilen.</summary>
 /// <remarks>
-/// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Root (Atlas.IDE.BuildPipeline.Pipeline.
+/// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Logik (Atlas.IDE.BuildPipeline.Pipeline.
 /// Delivery) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery) teilen: was die IDE über SDK,
 /// Bereitstellung und Ausgabeordner weiß, die Bibliotheken und Pflichtdateien des Servers, die Befunde und das Ergebnis
 /// eines Laufs.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
 interface
+
+uses
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Steps,
+  Atlas.Plugin.Build.Contract.Gate;
+
 
 type
 {$SCOPEDENUMS ON}
@@ -92,6 +98,50 @@ type
     Platform: string;
     Outcome: TAtlasDeliveryOutcome;
     Findings: TAtlasDeliveryFindings;
+  end;
+
+  /// <summary>Einstellungen eines der beiden Schritte, wie die Shell sie aus den Plugin-Einstellungen liest.</summary>
+  TAtlasDeliveryConfig = record
+    /// <summary>SDK-Schritt: buildPipeline.sdkCheck. Der Bereitstellungsschritt läuft nach DeploymentCheck.</summary>
+    Enabled: Boolean;
+    /// <summary>SDK-Schritt: geltende Stufe von build.gate für das Projekt, auch nach Branch (#2634).</summary>
+    Level: TAtlasGateLevel;
+    /// <summary>Bereitstellungsschritt: buildPipeline.deploymentCheck (off, warn, block).</summary>
+    DeploymentCheck: string;
+    /// <summary>build.gateOverride (#2639).</summary>
+    OverrideOffered: Boolean;
+  end;
+
+  /// <summary>Gibt es die Datei? Windows-Pfad mit Ordner.</summary>
+  TAtlasDeliveryExistsFunc = reference to function(const APath: string): Boolean;
+
+  /// <summary>Einstellungen für AProject; die Stufe des SDK-Schritts hängt vom Branch der Arbeitskopie ab.</summary>
+  TAtlasDeliveryConfigFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasDeliveryConfig;
+  /// <summary>Angaben zum Lauf aus der IDE bzw. vom Server; False, wenn nicht lesbar (dann keine Prüfung).</summary>
+  TAtlasDeliveryReadFunc = reference to function(const AProject: TAtlasCompileProject; APart: TAtlasDeliveryPart;
+    out AInput: TAtlasDeliveryInput): Boolean;
+  /// <summary>Meldet das Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch. AAsking: Atlas
+  /// fragt nach dem Abbruch (#2639), die Meldung nennt dann nicht das Übergehen binnen 10 s.</summary>
+  TAtlasDeliveryReportFunc = reference to function(const AProject: TAtlasCompileProject;
+    const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
+  /// <summary>Schritt für die Schrittübersicht (#2302); ARan = False: ein Teilnehmer davor hat abgebrochen.</summary>
+  TAtlasDeliveryStepFunc = reference to function(const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel;
+    ARan: Boolean): TAtlasBuildStep;
+  /// <summary>Hängt den Schritt an den Ablauf des gerade beendeten Builds.</summary>
+  TAtlasDeliveryAddStepProc = reference to procedure(const AProject: TAtlasCompileProject;
+    const AStep: TAtlasBuildStep);
+
+  /// <summary>Entscheidungen zu SDK und Bereitstellung ohne laufenden Build: was gelesen werden muss und welche
+  /// Befunde es gibt.</summary>
+  IAtlasDeliveryChecks = interface
+    ['{E16E2EFE-23BC-4B22-80F9-13F77FA57F67}']
+    /// <summary>Ist APlatform eine Windows-Plattform (Win32, Win64 …)?</summary>
+    function IsWindows(const APlatform: string): Boolean;
+    /// <summary>Braucht die Plattform ein SDK? Jede außer Windows; ohne Plattform nein.</summary>
+    function NeedsSdk(const APlatform: string): Boolean;
+    /// <summary>Befunde des Teils APart zu den Angaben AInput; Dateien neben der EXE sucht die Prüfung auf der
+    /// Platte.</summary>
+    function Evaluate(APart: TAtlasDeliveryPart; const AInput: TAtlasDeliveryInput): TAtlasDeliveryFindings;
   end;
 
 implementation
