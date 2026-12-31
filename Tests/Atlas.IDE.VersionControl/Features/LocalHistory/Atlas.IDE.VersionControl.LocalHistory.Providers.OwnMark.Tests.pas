@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LocalHistory.OwnMark.Tests;
+﻿unit Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark.Tests;
 
 // Eigene Marke im lokalen Verlauf (#4005): der gemeinsame Weg von Fenster und Befehl „Marke setzen …“.
 
@@ -55,7 +55,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.OwnMark;
+  Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark;
 
 { TAtlasLocalHistoryOwnMarkTests }
 
@@ -81,7 +81,7 @@ var
   mName: string;
 begin
   mName := AName;
-  Result := TAtlasLocalHistoryOwnMark.Ask(FAccess,
+  Result := (TAtlasLocalHistoryOwnMark.Create as IAtlasLocalHistoryOwnMark).Ask(FAccess,
     function: string
     begin
       Inc(FAsked);

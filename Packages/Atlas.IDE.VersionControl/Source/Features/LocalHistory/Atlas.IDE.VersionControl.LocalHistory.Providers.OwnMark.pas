@@ -2,7 +2,7 @@
 /// <remarks>Der eine Weg für „Marke setzen …“ im Fenster „Atlas-Lokaler Verlauf“, in der Befehlspalette und im
 /// Atlas-Menü; sie unterscheiden sich nur darin, wo das Ergebnis steht. Ohne VCL und ohne IDE. Nur im Hauptthread.
 /// </remarks>
-unit Atlas.IDE.VersionControl.LocalHistory.OwnMark;
+unit Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark;
 
 interface
 
@@ -13,20 +13,18 @@ uses
 
 type
   /// <summary>Befehl „Marke setzen …“.</summary>
-  TAtlasLocalHistoryOwnMark = class
+  TAtlasLocalHistoryOwnMark = class(TInterfacedObject, IAtlasLocalHistoryOwnMark)
   public
-    /// <summary>Fragt mit AAskName nach dem Namen ('' = abgebrochen) und setzt die Marke in AAccess. ADone bekommt im
-    /// Hauptthread den Namen und das Ergebnis. False und kein ADone ohne Namen und ohne Verlauf, auch wenn er während
-    /// der Frage endet.</summary>
-    class function Ask(const AAccess: IAtlasLocalHistoryAccess; const AAskName: TFunc<string>;
-      const ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean; static;
+    /// <inheritdoc/>
+    function Ask(const AAccess: IAtlasLocalHistoryAccess; const AAskName: TFunc<string>;
+      const ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean;
   end;
 
 implementation
 
 { TAtlasLocalHistoryOwnMark }
 
-class function TAtlasLocalHistoryOwnMark.Ask(const AAccess: IAtlasLocalHistoryAccess;
+function TAtlasLocalHistoryOwnMark.Ask(const AAccess: IAtlasLocalHistoryAccess;
   const AAskName: TFunc<string>; const ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean;
 var
   mAccess: IAtlasLocalHistoryAccess;

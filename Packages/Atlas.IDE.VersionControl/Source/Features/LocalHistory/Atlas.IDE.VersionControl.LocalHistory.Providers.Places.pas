@@ -5,43 +5,30 @@
 /// eine der Ordner der Projektgruppe, sonst der des Projekts. Die Gruppe zählt nur, wenn das Projekt darunter liegt:
 /// Sonst hielte der Verlauf gerade die Dateien nicht fest, an denen gearbeitet wird. Aus demselben Grund ist ein Ordner
 /// kein Ausgabeordner, in oder unter dem ein Projekt liegt.</remarks>
-unit Atlas.IDE.VersionControl.LocalHistory.Places;
+unit Atlas.IDE.VersionControl.LocalHistory.Providers.Places;
 
 interface
 
-type
-  /// <summary>Was die IDE über ein geöffnetes Projekt weiß.</summary>
-  TAtlasLocalHistoryProject = record
-    /// <summary>Projektdatei mit vollem Pfad.</summary>
-    FileName: string;
-    /// <summary>Aktive Plattform.</summary>
-    Platform: string;
-    /// <summary>Aktive Konfiguration.</summary>
-    Configuration: string;
-    /// <summary>Ausgabeordner wie in den Projektoptionen, mit $(…) und relativ zum Projekt.</summary>
-    Outputs: TArray<string>;
-  end;
+uses
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Places;
 
+type
   /// <summary>Rechnet den Ort des Verlaufs aus.</summary>
-  TAtlasLocalHistoryPlaces = class
+  TAtlasLocalHistoryPlaces = class(TInterfacedObject, IAtlasLocalHistoryPlaces)
   private
     /// <summary>Liegt eins der Projekte AProjects in oder unter AFolder?</summary>
-    class function HoldsProject(const AFolder: string; const AProjects: TArray<TAtlasLocalHistoryProject>): Boolean;
-      static;
+    function HoldsProject(const AFolder: string; const AProjects: TArray<TAtlasLocalHistoryProject>): Boolean;
   public
-    /// <summary>Ordner des Verlaufs zum aktiven Projekt AProject mit der gespeicherten Projektgruppe AGroup und der
-    /// Wurzel der Arbeitskopie AWorkingCopy (beide '' ohne); '' ohne Projekt.</summary>
-    class function RootOf(const AProject, AGroup, AWorkingCopy: string): string; static;
-    /// <summary>Liegt AFileName in oder unter AFolder?</summary>
-    class function Contains(const AFolder, AFileName: string): Boolean; static;
-    /// <summary>Ausgabeordner der Projekte AProjects mit vollem Pfad, jeder einmal; Werte mit unbekannten Variablen
-    /// fallen weg.</summary>
-    class function OutputFolders(const AProjects: TArray<TAtlasLocalHistoryProject>): TArray<string>; static;
-    /// <summary>Dateien, die eine Marke mitnimmt: die Projektgruppe AGroup ('' ohne) und je Projekt aus AProjects die
-    /// Projektdatei mit ihrem Quelltext; ob es sie gibt, prüft die Ablage.</summary>
-    class function ProjectFiles(const AGroup: string; const AProjects: TArray<string>): TArray<string>; static;
-    /// <summary>Masken aus der Einstellung vcs.localHistory.exclude.</summary>
-    class function Masks(const AText: string): TArray<string>; static;
+    /// <inheritdoc/>
+    function RootOf(const AProject, AGroup, AWorkingCopy: string): string;
+    /// <inheritdoc/>
+    function Contains(const AFolder, AFileName: string): Boolean;
+    /// <inheritdoc/>
+    function OutputFolders(const AProjects: TArray<TAtlasLocalHistoryProject>): TArray<string>;
+    /// <inheritdoc/>
+    function ProjectFiles(const AGroup: string; const AProjects: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
+    function Masks(const AText: string): TArray<string>;
   end;
 
 implementation
@@ -60,12 +47,12 @@ const
 
 { TAtlasLocalHistoryPlaces }
 
-class function TAtlasLocalHistoryPlaces.Contains(const AFolder, AFileName: string): Boolean;
+function TAtlasLocalHistoryPlaces.Contains(const AFolder, AFileName: string): Boolean;
 begin
   Result := TPathKeys.IsInside(AFileName, AFolder);
 end;
 
-class function TAtlasLocalHistoryPlaces.RootOf(const AProject, AGroup, AWorkingCopy: string): string;
+function TAtlasLocalHistoryPlaces.RootOf(const AProject, AGroup, AWorkingCopy: string): string;
 var
   mGroupFolder: string;
 begin
@@ -85,7 +72,7 @@ begin
   end;
 end;
 
-class function TAtlasLocalHistoryPlaces.HoldsProject(const AFolder: string;
+function TAtlasLocalHistoryPlaces.HoldsProject(const AFolder: string;
   const AProjects: TArray<TAtlasLocalHistoryProject>): Boolean;
 var
   mProject: TAtlasLocalHistoryProject;
@@ -97,7 +84,7 @@ begin
   end;
 end;
 
-class function TAtlasLocalHistoryPlaces.OutputFolders(
+function TAtlasLocalHistoryPlaces.OutputFolders(
   const AProjects: TArray<TAtlasLocalHistoryProject>): TArray<string>;
 var
   mProject: TAtlasLocalHistoryProject;
@@ -123,7 +110,7 @@ begin
   end;
 end;
 
-class function TAtlasLocalHistoryPlaces.ProjectFiles(const AGroup: string;
+function TAtlasLocalHistoryPlaces.ProjectFiles(const AGroup: string;
   const AProjects: TArray<string>): TArray<string>;
 var
   mProject, mExtension: string;
@@ -143,7 +130,7 @@ begin
   end;
 end;
 
-class function TAtlasLocalHistoryPlaces.Masks(const AText: string): TArray<string>;
+function TAtlasLocalHistoryPlaces.Masks(const AText: string): TArray<string>;
 var
   mPart: string;
 begin

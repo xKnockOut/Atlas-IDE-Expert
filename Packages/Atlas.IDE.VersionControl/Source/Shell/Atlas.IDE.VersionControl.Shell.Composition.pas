@@ -3,7 +3,7 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#1891): verbindet über Shell.FeatureServices die
 /// Umsetzungen für Git und SVN (Prozessläufer, Auswahl, Anbieter) mit dem Dienst
-/// der IDE (TAtlasIdeVcsCore) und den Features. Sie meldet in ihrer Initialisierung das Modul
+/// der IDE (IAtlasVcsEngine) und den Features. Sie meldet in ihrer Initialisierung das Modul
 /// „atlas.vcs“ (Modulschalter vcs) bei der Registry von Base an und stellt über
 /// dessen Scope bereit:
 /// - den Teil „Vcs“ der Feature-Tabelle: Start setzt IAtlasVcsService und
@@ -23,7 +23,8 @@
 /// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7). Die Modulklasse
-/// (Adapters.Module), den Dienst (Adapters.Service) und die Dialoge (Adapters.Dialogs) erzeugt sie nur.</remarks>
+/// (Adapters.Module), den Dienst (Repository.Adapters.Service) und die Dialoge (Adapters.Dialogs) erzeugt sie
+/// nur.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Composition;
 
 interface
@@ -46,8 +47,8 @@ uses
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
+  Atlas.IDE.VersionControl.Branching.Hosting.Dialogs,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
@@ -55,9 +56,9 @@ uses
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.Comparisons,
-  Atlas.IDE.VersionControl.Shell.Service,
+  Atlas.IDE.VersionControl.Repository.Adapters.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
-  Atlas.IDE.VersionControl.Shell.Dialogs,
+  Atlas.IDE.VersionControl.Adapters.Dialogs,
   Atlas.IDE.VersionControl.Adapters.Module,
   Atlas.IDE.VersionControl.Shell.Texts;
 
@@ -90,17 +91,27 @@ end;
 
 { Teil der Feature-Tabelle }
 
+/// <summary>Dialoge des Moduls für Base.</summary>
+function NewDialogs: IAtlasVcsDialogs;
+begin
+  Result := TAtlasVcsDialogsAdapter.Create(TAtlasVcsBranchingDialogs.Create as IAtlasVcsBranchingDialogs,
+    procedure(const AProject: string; const ADone: TProc)
+    begin
+      TAtlasIdeWorkingCopies.ShowFor(AProject, ADone);
+    end);
+end;
+
 procedure StartVcs;
 var
   mVcs: IAtlasVcsService;
 begin
   // Aufrufe im Hintergrund; fehlt git bzw. svn, einmal eine Zeile (#571).
-  TAtlasIdeVcsCore.Start(TAtlasIdeHost.Messages(), TAtlasVcsFeatureServices.Backend);
+  TAtlasVcsFeatureServices.Engine.Start(TAtlasIdeHost.Messages(), TAtlasVcsFeatureServices.Backend);
   mVcs := TAtlasVcsServiceAdapter.Create;
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
   TAtlasVcsMergeRisksPart.Start(mVcs);
-  TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
+  TAtlasIdeVcs.Bind(mVcs, NewDialogs());
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
@@ -124,7 +135,7 @@ begin
   TAtlasVcsMergeRisksPart.Stop;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
-  TAtlasIdeVcsCore.Stop;
+  TAtlasVcsFeatureServices.Engine.Stop;
   TAtlasVcsFeatureServices.ReleaseLogins;
 end;
 
@@ -232,6 +243,16 @@ begin
     begin
       TAtlasVcsShellCommits.FileSaved(AFileName);
     end;
+  Result.Commands :=
+    function: TArray<TAtlasModuleCommand>
+    begin
+      Result := TAtlasVcsCommands.Commands;
+    end;
+  Result.MenuEntries :=
+    function: TArray<TAtlasMenuEntry>
+    begin
+      Result := TAtlasVcsCommands.MenuEntries;
+    end;
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -240,7 +261,7 @@ function RegisterModule: Boolean;
 var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasVcsModule;
-  mRef, mCommands: IInterface;
+  mRef: IInterface;
   mPart: IAtlasFeaturePart;
 begin
   Result := False;
@@ -263,9 +284,8 @@ begin
   // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
   TAtlasVcsMergeRisksPart.Provide(GScope);
   // Befehle des Moduls (#1905, #2583, #2585, #2586, #2587, #898, #513, #1892, #3637) mit ihren Menüeinträgen.
-  mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
-  GScope.Provide(IAtlasCommandSource, mCommands);
-  GScope.Provide(IAtlasMenuSource, mCommands);
+  GScope.Provide(IAtlasCommandSource, mRef);
+  GScope.Provide(IAtlasMenuSource, mRef);
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   ProvideSettings(GScope);
   // Nach dem Speichern der Optionen (#1905) und beim Wechsel des Themas.

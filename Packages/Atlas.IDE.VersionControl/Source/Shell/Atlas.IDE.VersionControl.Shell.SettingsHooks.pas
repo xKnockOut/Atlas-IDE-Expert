@@ -2,8 +2,8 @@
 /// IDE.</summary>
 /// <remarks>
 /// Seite Versionsverwaltung in Tools › Optionen › Atlas › Module › Versionsverwaltung (#1285, #1286, #1287; seit
-/// #1905 im Modul): TAtlasIdeVcsSettings ist der IAtlasSettingsSectionProvider, den die Composition über den Scope
-/// anmeldet. Für jede Optionsseite entsteht ein TAtlasVcsSettingsSection mit den Haken dazu: Fundort ohne Prozess,
+/// #1905 im Modul): Für jede Optionsseite legt TAtlasVcsOptions.NewSection einen TAtlasVcsSettingsSection mit den
+/// Haken dazu an; die Composition meldet das über TAtlasSettingsSectionSource an. Fundort ohne Prozess,
 /// „Prüfen“ und „Aktuelles Projekt“ über TAtlasIdeVcs im Hintergrund, Serverzugang prüfen und anmelden. Ein
 /// Ergebnis geht nur an den Abschnitt, für den es bestellt wurde, solange er offen ist (Alive).</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsHooks;
@@ -16,12 +16,7 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsSection;
 
 type
-  TAtlasIdeVcsSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
-  public
-    /// <inheritdoc/>
-    function CreateSection: IAtlasSettingsSection;
-  end;
-
+  /// <summary>Haken der Seite Versionsverwaltung in die IDE.</summary>
   TAtlasVcsOptions = class
   private
     /// <summary>Haken des Teils „Programme“: Fundort suchen und „Prüfen“ im Hintergrund; das Ergebnis geht nur an eine
@@ -34,6 +29,8 @@ type
     /// erneut prüfen.</summary>
     class procedure ConnectServer(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
   public
+    /// <summary>Neuer Abschnitt für eine Optionsseite, mit allen Haken.</summary>
+    class function NewSection: IAtlasSettingsSection; static;
     /// <summary>Haken des Abschnitts setzen.</summary>
     class procedure Connect(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
     /// <summary>Zeile AFolder der Tabelle „Server“ im Hintergrund prüfen (#1287).</summary>
@@ -74,19 +71,17 @@ begin
   end;
 end;
 
-{ TAtlasIdeVcsSettings }
+{ TAtlasVcsOptions }
 
-function TAtlasIdeVcsSettings.CreateSection: IAtlasSettingsSection;
+class function TAtlasVcsOptions.NewSection: IAtlasSettingsSection;
 var
   mSection: TAtlasVcsSettingsSection;
 begin
   mSection := TAtlasVcsSettingsSection.Create;
   Result := mSection;
-  TAtlasVcsOptions.Connect(mSection, mSection.Alive());
+  Connect(mSection, mSection.Alive());
 end;
 
-
-{ TAtlasVcsOptions }
 
 class procedure TAtlasVcsOptions.ConnectTools(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>);
 begin

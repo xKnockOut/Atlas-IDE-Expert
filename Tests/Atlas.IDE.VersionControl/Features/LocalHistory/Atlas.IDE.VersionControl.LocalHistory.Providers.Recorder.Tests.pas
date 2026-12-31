@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LocalHistory.Recorder.Tests;
+﻿unit Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder.Tests;
 
 // Aufzeichner des lokalen Verlaufs (#4005): ein Verlauf je Ordner, Ereignisse in fester Reihenfolge, Ausgangsstand,
 // Marken mit Puffern und Projektdateien, Marke vor einem Befehl der Versionsverwaltung mit kurzer Grenze, Ergebnisse im
@@ -13,7 +13,8 @@ uses
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Tests.LocalHistoryDouble,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder;
 
 type
   [TestFixture]
@@ -220,7 +221,7 @@ end;
 
 function TAtlasLocalHistoryRecorderTests.Services: TAtlasLocalHistoryServices;
 begin
-  Result := TAtlasLocalHistoryServices.Standard;
+  Result := TAtlasLocalHistoryRecorder.StandardServices;
   Result.Module := 0;
   Result.Stamp :=
     function(AFileName: string): string
@@ -816,7 +817,7 @@ begin
       end;
     mServices.ProjectFiles := nil;
     mServices.Buffers := nil;
-    mServices.Stamp := TAtlasLocalHistoryServices.Standard.Stamp;
+    mServices.Stamp := TAtlasLocalHistoryRecorder.StandardServices.Stamp;
     FRecorder := TAtlasLocalHistoryRecorder.Create(mServices);
     Use(mFolder.Root);
     FOpen := TArray<string>.Create(mFolder.PathOf('A.pas'));

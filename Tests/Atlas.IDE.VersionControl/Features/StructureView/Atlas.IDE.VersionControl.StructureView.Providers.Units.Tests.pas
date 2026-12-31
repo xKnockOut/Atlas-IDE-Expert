@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.StructureView.Units.Tests;
+﻿unit Atlas.IDE.VersionControl.StructureView.Providers.Units.Tests;
 
 // Andere Units derselben Änderung (#3954): nur beim Unterschied der Arbeitskopie zum Repository, mit altem und neuem
 // Stand, höchstens cMaxUnits.
@@ -60,7 +60,7 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.VersionControl.StructureView.Units;
+  Atlas.IDE.VersionControl.StructureView.Providers.Units;
 
 const
   cUnit = 'Kasse.pas';
@@ -163,7 +163,7 @@ begin
   mVersions.Old.Text := AOldText;
   mVersions.New.FileName := TPath.Combine(FFolder, cUnit);
   mVersions.New.Text := ANewText;
-  Result := TAtlasStructureUnits.Read(FHold, mVersions, ABuffer);
+  Result := (TAtlasStructureUnits.Create as IAtlasStructureUnits).Read(FHold, mVersions, ABuffer);
 end;
 
 function TAtlasStructureUnitsTests.Read(const AOldText: string): TArray<TAtlasStructureUnit>;

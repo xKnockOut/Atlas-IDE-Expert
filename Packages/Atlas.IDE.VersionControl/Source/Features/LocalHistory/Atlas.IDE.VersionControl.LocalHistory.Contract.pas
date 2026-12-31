@@ -48,6 +48,16 @@ type
     procedure RemoveListener(AListener: Integer);
   end;
 
+  /// <summary>Befehl „Marke setzen …“: nach dem Namen fragen und setzen.</summary>
+  IAtlasLocalHistoryOwnMark = interface
+    ['{48C6F1D3-7B0E-4A95-9E52-C1D83F6A7B20}']
+    /// <summary>Fragt mit AAskName nach dem Namen ('' = abgebrochen) und setzt die Marke in AAccess. ADone bekommt im
+    /// Hauptthread den Namen und das Ergebnis. False und kein ADone ohne Namen und ohne Verlauf, auch wenn er während
+    /// der Frage endet.</summary>
+    function Ask(const AAccess: IAtlasLocalHistoryAccess; const AAskName: TFunc<string>;
+      const ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean;
+  end;
+
 implementation
 
 end.

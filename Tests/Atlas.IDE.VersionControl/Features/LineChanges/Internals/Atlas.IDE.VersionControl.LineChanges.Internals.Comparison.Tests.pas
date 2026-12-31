@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Comparison.Tests;
+﻿unit Atlas.IDE.VersionControl.LineChanges.Internals.Comparison.Tests;
 
 // Vergleichsbasis der Änderungsmarken (#898): Wahl je Projektgruppe (merken, vergessen, unbrauchbare Ablage) und Stand
 // einer Datei je Basis samt Ausweichen auf die Arbeitskopie; dazu der Anbieter für das Hosting.
@@ -10,7 +10,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Comparison;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Comparison;
 
 type
   [TestFixture]

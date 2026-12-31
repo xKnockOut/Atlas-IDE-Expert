@@ -86,6 +86,15 @@ type
     /// <summary>Inhalt der Datei bei Ok.</summary>
     Content: TBytes;
   end;
+  /// <summary>Liest Fassungen eines Formulars aus der Versionsverwaltung. Startet Prozesse, nur im Hintergrund.
+  /// </summary>
+  IAtlasFormVersions = interface
+    ['{6F1B3C94-2E7A-4D05-B8C1-57A0D94E63F2}']
+    /// <summary>AFormFile im Stand ABase; Outcome NoWorkingCopy, wenn AVcs keinen Vergleich bietet.</summary>
+    function Read(const AVcs: IAtlasVersionControl; const AFormFile: string;
+      const ABase: TAtlasVcsBase): TAtlasFormVersion;
+  end;
+
   /// <summary>Nimmt die geladene Fassung im Hauptthread entgegen.</summary>
   TAtlasFormVersionDone = reference to procedure(const AVersion: TAtlasFormVersion);
 

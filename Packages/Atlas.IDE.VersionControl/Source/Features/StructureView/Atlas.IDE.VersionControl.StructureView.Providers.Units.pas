@@ -6,7 +6,7 @@
 /// der Arbeitskopie ist: Dann gehören alle übrigen geänderten Units der Arbeitskopie dazu. Bei jedem anderen Paar
 /// (Sicherung, ältere Fassung, zwei Revisionen) bleibt die Liste leer, und Verschobenes zählt als entfernt.
 /// Startet Prozesse der Versionsverwaltung: nur aus einem Hintergrund-Thread aufrufen.</remarks>
-unit Atlas.IDE.VersionControl.StructureView.Units;
+unit Atlas.IDE.VersionControl.StructureView.Providers.Units;
 
 interface
 
@@ -16,16 +16,15 @@ uses
 
 type
   /// <summary>Andere geänderte Units der Arbeitskopie für den Strukturvergleich.</summary>
-  TAtlasStructureUnits = class
+  TAtlasStructureUnits = class(TInterfacedObject, IAtlasStructureUnits)
   public const
     /// <summary>Höchstens so viele andere Units: Der Vergleich soll auch nach einem großen Umbau schnell sein.
     /// </summary>
     cMaxUnits = 50;
   public
-    /// <summary>Die anderen Units der Änderung, zu der AVersions in der Arbeitskopie AVcs gehört; leer beim Vergleich
-    /// älterer Stände. ABufferText: Text der Datei im Editor, '' wenn sie nicht offen ist.</summary>
-    class function Read(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions;
-      const ABufferText: string): TArray<TAtlasStructureUnit>; static;
+    /// <inheritdoc/>
+    function Read(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions;
+      const ABufferText: string): TArray<TAtlasStructureUnit>;
   end;
 
 implementation
@@ -102,7 +101,7 @@ end;
 
 { TAtlasStructureUnits }
 
-class function TAtlasStructureUnits.Read(const AVcs: IAtlasVersionControl;
+function TAtlasStructureUnits.Read(const AVcs: IAtlasVersionControl;
   const AVersions: TAtlasStructureVersions; const ABufferText: string): TArray<TAtlasStructureUnit>;
 var
   mChanges: TArray<TAtlasVcsChange>;

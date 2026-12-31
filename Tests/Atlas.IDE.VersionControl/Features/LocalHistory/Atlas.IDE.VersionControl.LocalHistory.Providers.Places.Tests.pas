@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LocalHistory.Places.Tests;
+﻿unit Atlas.IDE.VersionControl.LocalHistory.Providers.Places.Tests;
 
 // Ort des lokalen Verlaufs (#4005): welcher Ordner aufgezeichnet wird, was als Ausgabeordner draußen bleibt und welche
 // Projektdateien an den Marken hängen.
@@ -7,13 +7,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.VersionControl.LocalHistory.Places;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Places;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
   TAtlasLocalHistoryPlacesTests = class
   private
+    FPlaces: IAtlasLocalHistoryPlaces;
     /// <summary>APath mit den Trennern des Systems, wie die IDE ihn nennt.</summary>
     function Native(const APath: string): string;
     /// <summary>Ordner des Verlaufs, die Pfade mit „/“.</summary>
@@ -23,6 +24,12 @@ type
     /// <summary>Ausgabeordner eines Projekts mit dem Wert AOutput; mit „/“ und durch „;“ getrennt.</summary>
     function Outputs(const AOutput: string): string;
   public
+    /// <summary>Neue Rechnung je Test.</summary>
+    [Setup]
+    procedure SetUp;
+    /// <summary>Gibt die Rechnung frei.</summary>
+    [TearDown]
+    procedure TearDown;
     /// <summary>In einer Arbeitskopie gilt ihre Wurzel.</summary>
     [Test]
     procedure WorkingCopyWins;
@@ -68,9 +75,20 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Places;
 
 { TAtlasLocalHistoryPlacesTests }
+
+procedure TAtlasLocalHistoryPlacesTests.SetUp;
+begin
+  FPlaces := TAtlasLocalHistoryPlaces.Create;
+end;
+
+procedure TAtlasLocalHistoryPlacesTests.TearDown;
+begin
+  FPlaces := nil;
+end;
 
 function TAtlasLocalHistoryPlacesTests.Native(const APath: string): string;
 begin
@@ -79,7 +97,7 @@ end;
 
 function TAtlasLocalHistoryPlacesTests.Root(const AProject, AGroup, AWorkingCopy: string): string;
 begin
-  Result := TAtlasLocalHistoryPlaces.RootOf(Native(AProject), Native(AGroup), Native(AWorkingCopy)).Replace('\', '/');
+  Result := FPlaces.RootOf(Native(AProject), Native(AGroup), Native(AWorkingCopy)).Replace('\', '/');
 end;
 
 function TAtlasLocalHistoryPlacesTests.Project(const AOutputs: TArray<string>): TAtlasLocalHistoryProject;
@@ -93,7 +111,7 @@ end;
 
 function TAtlasLocalHistoryPlacesTests.Outputs(const AOutput: string): string;
 begin
-  Result := string.Join(';', TAtlasLocalHistoryPlaces.OutputFolders(TArray<TAtlasLocalHistoryProject>.Create(
+  Result := string.Join(';', FPlaces.OutputFolders(TArray<TAtlasLocalHistoryProject>.Create(
     Project(TArray<string>.Create(AOutput))))).Replace('\', '/');
 end;
 
@@ -141,7 +159,7 @@ begin
   mTool := Default(TAtlasLocalHistoryProject);
   mTool.FileName := Native('/Quelle/Werkzeug/Werkzeug.dproj');
   mTool.Outputs := TArray<string>.Create('..\Ausgabe', '..\Kasse');
-  mFolders := TAtlasLocalHistoryPlaces.OutputFolders(TArray<TAtlasLocalHistoryProject>.Create(mTool, Project(nil)));
+  mFolders := FPlaces.OutputFolders(TArray<TAtlasLocalHistoryProject>.Create(mTool, Project(nil)));
   Assert.AreEqual(1, Integer(Length(mFolders)));
   Assert.AreEqual('/Quelle/Ausgabe', mFolders[0].Replace('\', '/'));
 end;
@@ -149,22 +167,22 @@ end;
 procedure TAtlasLocalHistoryPlacesTests.ProjectFilesNameSourcesAndGroup;
 begin
   Assert.AreEqual('/Q/Alles.groupproj|/Q/A.dproj|/Q/A.dpr|/Q/A.dpk|/Q/B.dproj|/Q/B.dpr|/Q/B.dpk', string.Join('|',
-    TAtlasLocalHistoryPlaces.ProjectFiles('/Q/Alles.groupproj', TArray<string>.Create('/Q/A.dproj', '/Q/B.dproj'))));
+    FPlaces.ProjectFiles('/Q/Alles.groupproj', TArray<string>.Create('/Q/A.dproj', '/Q/B.dproj'))));
   Assert.AreEqual('/Q/A.dproj|/Q/A.dpr|/Q/A.dpk', string.Join('|',
-    TAtlasLocalHistoryPlaces.ProjectFiles('', TArray<string>.Create('/Q/A.dproj'))), 'ohne Gruppe');
+    FPlaces.ProjectFiles('', TArray<string>.Create('/Q/A.dproj'))), 'ohne Gruppe');
 end;
 
 procedure TAtlasLocalHistoryPlacesTests.MasksAreSplit;
 begin
-  Assert.AreEqual('*.rc|Generated', string.Join('|', TAtlasLocalHistoryPlaces.Masks(' *.rc ;; Generated;')));
-  Assert.AreEqual(0, Integer(Length(TAtlasLocalHistoryPlaces.Masks(''))));
+  Assert.AreEqual('*.rc|Generated', string.Join('|', FPlaces.Masks(' *.rc ;; Generated;')));
+  Assert.AreEqual(0, Integer(Length(FPlaces.Masks(''))));
 end;
 
 procedure TAtlasLocalHistoryPlacesTests.ContainsFollowsTheFolder;
 begin
-  Assert.IsTrue(TAtlasLocalHistoryPlaces.Contains('C:\Quelle\', 'c:/quelle/Kasse/Kasse.pas'));
-  Assert.IsFalse(TAtlasLocalHistoryPlaces.Contains('C:\Quelle', 'C:\QuelleNeu\Kasse.pas'));
-  Assert.IsFalse(TAtlasLocalHistoryPlaces.Contains('', 'C:\Quelle\Kasse.pas'), 'ohne Ordner');
+  Assert.IsTrue(FPlaces.Contains('C:\Quelle\', 'c:/quelle/Kasse/Kasse.pas'));
+  Assert.IsFalse(FPlaces.Contains('C:\Quelle', 'C:\QuelleNeu\Kasse.pas'));
+  Assert.IsFalse(FPlaces.Contains('', 'C:\Quelle\Kasse.pas'), 'ohne Ordner');
 end;
 
 initialization

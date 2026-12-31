@@ -46,7 +46,6 @@ uses
   Atlas.ToolsApi.Files.DiffViewer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.ServerAsk,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
@@ -85,7 +84,7 @@ begin
     end,
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasIdeVcsCore.AtLeast(AMinimumMs);
+      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
     end, cReadMs);
 end;
 

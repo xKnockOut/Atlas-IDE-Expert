@@ -1,6 +1,6 @@
 ﻿/// <summary>JSON von atlas.server.checkChanges (#2585): Argumente der ersten und der folgenden Scheiben, Antworten und
 /// Fehler.</summary>
-unit Atlas.IDE.VersionControl.ChangesCheck.Protocol.Tests;
+unit Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol.Tests;
 
 interface
 
@@ -44,7 +44,7 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
-  Atlas.IDE.VersionControl.ChangesCheck.Protocol;
+  Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol;
 
 const
   /// <summary>Scheibe eines Laufs mit drei Dateien, wie sie der Server schreibt.</summary>

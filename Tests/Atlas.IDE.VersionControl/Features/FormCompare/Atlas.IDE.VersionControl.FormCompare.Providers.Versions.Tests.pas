@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.FormCompare.Versions.Tests;
+﻿unit Atlas.IDE.VersionControl.FormCompare.Providers.Versions.Tests;
 
 // Fassung eines Formulars aus der Versionsverwaltung (#2583): Inhalt oder der Grund, warum es sie nicht gibt.
 
@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.VersionControl.FormCompare.Versions;
+  Atlas.IDE.VersionControl.FormCompare.Providers.Versions;
 
 const
   cFile = 'C:\Kasse\Kunden.dfm';
@@ -98,7 +98,8 @@ begin
   mFixed.FResolved := AResolved;
   mFixed.FContent := AContent;
   mFixed.FFound := AFound;
-  Result := TAtlasFormVersions.Read(mVcs, cFile, TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision, 'r42'));
+  Result := (TAtlasFormVersions.Create as IAtlasFormVersions).Read(mVcs, cFile,
+    TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision, 'r42'));
 end;
 
 procedure TAtlasFormVersionsTests.Check(AOutcome: TAtlasVcsOutcome; AGap: TAtlasFormVersionGap;
@@ -140,7 +141,7 @@ end;
 procedure TAtlasFormVersionsTests.WithoutComparisonThereIsNoWorkingCopy;
 begin
   Check(TAtlasVcsOutcome.NoWorkingCopy, TAtlasFormVersionGap.Unread,
-    TAtlasFormVersions.Read(nil, cFile, TAtlasVcsBase.FromText('')));
+    (TAtlasFormVersions.Create as IAtlasFormVersions).Read(nil, cFile, TAtlasVcsBase.FromText('')));
 end;
 
 initialization

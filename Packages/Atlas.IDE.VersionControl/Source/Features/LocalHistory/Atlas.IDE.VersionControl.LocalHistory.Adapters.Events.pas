@@ -15,7 +15,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.VersionControl.LocalHistory.Internals.Marks,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;
 
 type
   /// <summary>Hört auf die IDE und meldet dem Aufzeichner, was geschah.</summary>

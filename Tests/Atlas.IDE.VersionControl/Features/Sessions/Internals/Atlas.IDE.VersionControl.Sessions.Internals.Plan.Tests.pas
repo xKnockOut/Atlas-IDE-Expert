@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.Sessions.Plan.Tests;
+﻿unit Atlas.IDE.VersionControl.Sessions.Internals.Plan.Tests;
 
 // Tests für die Entscheidungen der Arbeitssitzung je Branch (#513): Einstellung lesen, beim Wechsel speichern,
 // fragen oder wiederherstellen, im neuen Branch fehlende Dateien überspringen.
@@ -41,7 +41,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.VersionControl.Sessions.Contract,
-  Atlas.IDE.VersionControl.Sessions.Plan;
+  Atlas.IDE.VersionControl.Sessions.Contract.Flow,
+  Atlas.IDE.VersionControl.Sessions.Internals.Plan;
 
 /// <summary>Offene Datei AFileName im Zustand AState.</summary>
 function OpenFile(const AFileName: string; AState: TAtlasBranchOpenStates): TAtlasBranchOpenFile;
