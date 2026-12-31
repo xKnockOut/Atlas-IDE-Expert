@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.EditorContributions,
+  Atlas.IDE.Editor.Shell.Composition.CommandList,
   Atlas.IDE.Editor.Shell.Composition.PaletteEditing;
 
 function OutlineVisible: Boolean;

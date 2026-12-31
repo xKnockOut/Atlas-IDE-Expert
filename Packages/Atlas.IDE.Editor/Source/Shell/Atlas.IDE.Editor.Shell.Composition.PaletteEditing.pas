@@ -9,7 +9,7 @@ unit Atlas.IDE.Editor.Shell.Composition.PaletteEditing;
 interface
 
 uses
-  Atlas.IDE.Editor.Adapters.EditorContributions;
+  Atlas.IDE.Editor.Shell.Composition.CommandList;
 
 /// <summary>Bearbeitungsbefehle in Startreihenfolge an AList.</summary>
 procedure AddEditingCommands(var AList: TAtlasEditorCommandList);

@@ -58,6 +58,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Editor.Core.SelectionSearch,
   Atlas.IDE.Editor.Core.SelectionSteps,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Editor.Core.JumpToMatch,

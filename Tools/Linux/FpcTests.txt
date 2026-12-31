@@ -132,7 +132,9 @@ Atlas.Common.Testing.AffectedTests.Tests
 # Atlas.Core.Documentation
 Atlas.Plugin.Documentation.Tests
 # Atlas.Core.Editor
-Atlas.IDE.Editor.Commands.Tests
+Atlas.IDE.Editor.Core.SelectionSearch.Tests
+Atlas.IDE.Editor.Core.SelectionSteps.Tests
+Atlas.Plugin.Completion.SlashTrigger.Tests
 # Atlas.Core.Notifications
 Atlas.Plugin.Notifications.Tests
 # Atlas.Core.Text
@@ -3189,6 +3191,7 @@ Atlas.IDE.Welcome.Page.Internals.QuickActions.Tests
 Atlas.IDE.Editor.Adapters.CodeEdits.Tests
 Atlas.IDE.Editor.Adapters.EditorElements.Tests
 Atlas.IDE.Editor.Adapters.EditorContributions.Tests
+Atlas.IDE.Editor.Shell.Composition.CommandList.Tests
 Atlas.IDE.Editor.Adapters.Sources.Tests
 Atlas.IDE.Editor.Adapters.StickyHeader.Tests
 Atlas.IDE.Editor.Adapters.ProblemFixes.Tests
