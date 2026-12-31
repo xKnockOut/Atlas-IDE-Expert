@@ -107,14 +107,15 @@ implementation
 uses
   System.DateUtils,
   System.IOUtils,
-  Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.IDE.Welcome.Page.Settings,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
+  Atlas.IDE.Welcome.Page.Internals.Layout;
 
 const
   cItems = '[{"id":"bugs","title":"Fehler","type":"query","connection":"Firma","query":"Bugs"},' +

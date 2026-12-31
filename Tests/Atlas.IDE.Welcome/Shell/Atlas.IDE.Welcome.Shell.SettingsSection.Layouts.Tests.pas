@@ -51,15 +51,16 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
   Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Tests.SettingsValues,
   Atlas.Tests.SettingsSectionHost,
-  Atlas.IDE.Welcome.Page.Settings,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Shell.LayoutSettings;
 
 const
   cPersonal = '[{"id":"bugs","title":"Fehler","type":"note","text":"eins"},' +

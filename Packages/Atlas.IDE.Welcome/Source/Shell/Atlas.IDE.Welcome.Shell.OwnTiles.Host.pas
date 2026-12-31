@@ -107,7 +107,7 @@ uses
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Discover,
   Atlas.IDE.Welcome.Shell.OwnTiles.Services,
   Atlas.Plugin.Commands.Contract,

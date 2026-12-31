@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.SettingsSection.Provider,
   Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
   Atlas.IDE.Welcome.Shell.Discover,

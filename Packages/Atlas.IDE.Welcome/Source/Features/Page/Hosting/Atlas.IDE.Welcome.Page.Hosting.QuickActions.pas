@@ -261,7 +261,6 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Contract.Views,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const

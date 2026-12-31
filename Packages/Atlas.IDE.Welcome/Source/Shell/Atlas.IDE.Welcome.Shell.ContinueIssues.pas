@@ -31,14 +31,13 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.ContinueIssues,
   Atlas.IDE.Base.Foundation.IssueWork,
-  Atlas.IDE.Welcome.Shell.Continue.Editor,
   Atlas.IDE.Welcome.Shell.ContinueIssues.Link,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Work;
 
 type
   TAtlasIdeContinueIssues = class(TAtlasIdeContinueIssueLink, IAtlasContinueIssuesSource)
@@ -136,6 +135,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Welcome.Shell.Continue.Editor,
   System.UITypes,
   System.DateUtils,
   Vcl.Dialogs,
@@ -144,14 +144,15 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Settings.Values,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Welcome.Page.Hosting.ContinueIssues;
+  Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 function NowUtc: TDateTime;
 begin
@@ -177,7 +178,7 @@ begin
   if Length(AMissing) > 0 then
   begin
     Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueMissing,
-      [TAtlasContinueSession.MissingNames(AMissing)]);
+      [TAtlasPageRules.Steps.MissingNames(AMissing)]);
   end;
 end;
 
@@ -192,7 +193,7 @@ begin
   ACurrent := '';
   AExists := False;
   AKnown := False;
-  mVcs := TAtlasIdeVcs.ForFolder(AFolder, TAtlasWelcomeContinue.cCallTimeoutMs);
+  mVcs := TAtlasIdeVcs.ForFolder(AFolder, cAtlasContinueCallTimeoutMs);
   if (mVcs = nil) or (mVcs.Head(mHead) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit;
@@ -232,7 +233,7 @@ begin
   Result := nil;
   if FChanges <> nil then
   begin
-    Result := TAtlasWelcomeContinueIssues.ChangesSince(FChanges.Values.ToArray, FSince);
+    Result := TAtlasPageRules.Issues.ChangesSince(FChanges.Values.ToArray, FSince);
   end;
 end;
 
@@ -254,7 +255,7 @@ begin
       mFoundStates := mFoundStates + [StateKindOf(mInfo.Status)];
     end;
   end;
-  Result := TAtlasWelcomeContinueIssues.MatchStates(AKeys, mFoundKeys, mFoundStates);
+  Result := TAtlasPageRules.Issues.MatchStates(AKeys, mFoundKeys, mFoundStates);
 end;
 
 function TAtlasIdeContinueIssues.FindEntry(const AProject, AKey: string; out ATarget: string;
@@ -277,8 +278,8 @@ begin
   for mCandidate in mCandidates do
   begin
     if (mCandidate <> '') and TAtlasProjectSummaries.Load(TAtlasIdeProjectSummaries.Folder, mCandidate, mSummary) and
-      TAtlasWelcomeContinueIssues.Read(mSummary, mEntries) and
-      TAtlasWelcomeContinueIssues.Find(mEntries, AKey, AEntry) and (AEntry.State.TabCount > 0) then
+      TAtlasPageRules.Issues.Read(mSummary, mEntries) and
+      TAtlasPageRules.Issues.Find(mEntries, AKey, AEntry) and (AEntry.State.TabCount > 0) then
     begin
       ATarget := mCandidate;
       Exit(True);
@@ -304,25 +305,25 @@ begin
   mEntries := nil;
   if TAtlasProjectSummaries.Load(mRoot, ATarget, mSummary) then
   begin
-    TAtlasWelcomeContinueIssues.Read(mSummary, mEntries);
+    TAtlasPageRules.Issues.Read(mSummary, mEntries);
   end;
-  if not TAtlasWelcomeContinueIssues.Find(mEntries, AIssue.Key, mOld) then
+  if not TAtlasPageRules.Issues.Find(mEntries, AIssue.Key, mOld) then
   begin
     mOld := TAtlasIssueWorkEntry.Create(AIssue.Key, '', '', TAtlasWorkState.Empty);
   end;
-  mEntry := TAtlasWelcomeContinueIssues.KeepNames(TAtlasIssueWorkEntry.Create(AIssue.Key, AIssue.Title,
-    AIssue.Branch, TAtlasWelcomeContinue.Build(ASnapshot.Tabs, ASnapshot.Active, SinceChanges, mOld.State, NowUtc)),
+  mEntry := TAtlasPageRules.Issues.KeepNames(TAtlasIssueWorkEntry.Create(AIssue.Key, AIssue.Title,
+    AIssue.Branch, TAtlasPageRules.Steps.Build(ASnapshot.Tabs, ASnapshot.Active, SinceChanges, mOld.State, NowUtc)),
     mOld);
   // Behobene Issues fallen beim Speichern heraus.
-  mResolved := TAtlasWelcomeContinueIssues.ResolvedKeys(TAtlasWelcomeContinueIssues.Keys(mEntries),
-    StatesOf(ATarget, TAtlasWelcomeContinueIssues.Keys(mEntries)));
+  mResolved := TAtlasPageRules.Issues.ResolvedKeys(TAtlasPageRules.Issues.Keys(mEntries),
+    StatesOf(ATarget, TAtlasPageRules.Issues.Keys(mEntries)));
   mCount := TAtlasWelcomeSettings.Current.WelcomePageContinueIssuesCount;
-  mEntries := TAtlasWelcomeContinueIssues.Store(TAtlasWelcomeContinueIssues.Without(mEntries, mResolved), mEntry,
+  mEntries := TAtlasPageRules.Issues.Store(TAtlasPageRules.Issues.Without(mEntries, mResolved), mEntry,
     mCount);
   TAtlasProjectSummaries.Update(mRoot, ATarget,
     procedure(var ASummary: TAtlasProjectSummary)
     begin
-      TAtlasWelcomeContinueIssues.Write(ASummary, mEntries);
+      TAtlasPageRules.Issues.Write(ASummary, mEntries);
     end);
 end;
 
@@ -407,7 +408,7 @@ begin
       Tab: TAtlasWorkTab;
       Missing: string;
     begin
-      Plan := TAtlasWelcomeContinue.Plan(mProject, mEntry.State,
+      Plan := TAtlasPageRules.Steps.Plan(mProject, mEntry.State,
         function(const AFileName: string): Boolean
         begin
           Result := FileExists(AFileName);
@@ -424,7 +425,7 @@ begin
       begin
         TAtlasIdeContinueEditor.OpenTab(Tab);
       end;
-      if TAtlasContinueSession.ActiveInPlan(Plan.Active, Length(Plan.Open)) then
+      if TAtlasPageRules.Steps.ActiveInPlan(Plan.Active, Length(Plan.Open)) then
       begin
         TAtlasIdeContinueEditor.OpenTab(Plan.Open[Plan.Active]);
       end;
@@ -539,10 +540,10 @@ begin
     var
       mEntries: TAtlasIssueWorkEntries;
     begin
-      if TAtlasWelcomeContinueIssues.Read(ASummary, mEntries) then
+      if TAtlasPageRules.Issues.Read(ASummary, mEntries) then
       begin
-        TAtlasWelcomeContinueIssues.Write(ASummary,
-          TAtlasWelcomeContinueIssues.Without(mEntries, TArray<string>.Create(mKey)));
+        TAtlasPageRules.Issues.Write(ASummary,
+          TAtlasPageRules.Issues.Without(mEntries, TArray<string>.Create(mKey)));
       end;
     end);
   Changed;
@@ -588,7 +589,7 @@ begin
   end;
   mRoot := TAtlasIdeProjectSummaries.Folder;
   mOwner := Self;
-  Result := TAtlasWelcomeContinueIssues.Rows(mProjects,
+  Result := TAtlasPageRules.Issues.Rows(mProjects,
     function(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
@@ -660,7 +661,7 @@ begin
       Step := TAtlasIssueBranchStep.Keep;
       if mKnown then
       begin
-        Step := TAtlasWelcomeContinueIssues.BranchStep(mStored, mCurrent, mExists);
+        Step := TAtlasPageRules.Issues.BranchStep(mStored, mCurrent, mExists);
       end;
       BranchChecked(mTarget, mEntry, Step, mCurrent);
     end) then

@@ -32,8 +32,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Header,
-  Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Welcome.Page.Hosting.SearchBox;
+  Atlas.IDE.Welcome.Page.Internals.Search,
+  Atlas.IDE.Welcome.Page.Hosting.SearchBox,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 { TAtlasWelcomeSearchBoxTests }
 

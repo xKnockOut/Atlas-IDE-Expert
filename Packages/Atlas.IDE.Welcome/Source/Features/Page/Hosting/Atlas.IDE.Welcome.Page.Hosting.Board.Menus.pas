@@ -129,7 +129,6 @@ begin
   end;
 end;
 
-
 { TAtlasWelcomeBoardMenus }
 
 constructor TAtlasWelcomeBoardMenus.Create(ABoard: TAtlasWelcomeBoardBase);

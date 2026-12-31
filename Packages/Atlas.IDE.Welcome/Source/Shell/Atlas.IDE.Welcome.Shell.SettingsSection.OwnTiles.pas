@@ -27,7 +27,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
-  Atlas.IDE.Welcome.Page.OwnTileTable,
+  Atlas.IDE.Welcome.Core.OwnTileTable,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Controls.ListView;

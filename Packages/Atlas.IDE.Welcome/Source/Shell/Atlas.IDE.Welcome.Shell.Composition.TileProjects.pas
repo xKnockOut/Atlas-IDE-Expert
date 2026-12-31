@@ -23,8 +23,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Base.Foundation.WelcomeTiles;
+  Atlas.IDE.Base.Foundation.WelcomeTiles,
+  Atlas.IDE.Welcome.Page.Contract;
 
 /// <summary>Bereich „Projekte“; nil ohne Bereich.</summary>
 function ProjectsOf(const ACurrent: TFunc<TAtlasIdeProjects>): TAtlasIdeProjects;

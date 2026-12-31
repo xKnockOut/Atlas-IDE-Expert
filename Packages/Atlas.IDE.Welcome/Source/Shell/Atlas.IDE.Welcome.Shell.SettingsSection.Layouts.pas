@@ -22,8 +22,8 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Layouts;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Layouts;
 
 type
   /// <summary>Namen erfragen (Neu, Umbenennen); False bei Abbruch.</summary>
@@ -135,11 +135,13 @@ uses
   System.Math,
   System.UITypes,
   Vcl.Dialogs,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract.News,
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   cRowHeight = 28;
@@ -250,7 +252,7 @@ begin
   begin
     if SectionShown(mSlot.Id, mShown) then
     begin
-      Result := Result.WithVisible(mSlot.Id, mShown);
+      Result := TAtlasPageRules.Layouts.WithVisible(Result, mSlot.Id, mShown);
     end;
   end;
 end;
@@ -262,7 +264,7 @@ begin
   mLayout := FLayouts.Current;
   if FColumns <> nil then
   begin
-    mLayout := mLayout.WithColumns(EnsureRange(StrToIntDef(Trim(FColumns.Text), mLayout.Columns),
+    mLayout := TAtlasPageRules.Board.WithColumns(mLayout, EnsureRange(StrToIntDef(Trim(FColumns.Text), mLayout.Columns),
       TAtlasWelcomeLayout.cMinColumns, TAtlasWelcomeLayout.cMaxColumns));
   end;
   FLayouts := FLayouts.WithCurrent(WithShown(mLayout));
@@ -436,8 +438,8 @@ var
 begin
   // Wie TAtlasWelcomeCustomizing.Load: Spalten und Sichtbarkeit des aktiven Layouts aus den Einstellungen, die
   // die Seite in die gebundenen Felder und der Abschnitt in die Liste der eigenen Kacheln schon geladen hat.
-  FLayouts := TAtlasWelcomeLayouts.FromJson(AValues.ReadString(cLayoutsKey), AValues.ReadString(cActiveKey));
-  mLayout := WithShown(FLayouts.Current).WithColumns(AValues.ReadInteger(cColumnsKey));
+  FLayouts := TAtlasPageRules.Layouts.FromJson(AValues.ReadString(cLayoutsKey), AValues.ReadString(cActiveKey));
+  mLayout := TAtlasPageRules.Board.WithColumns(WithShown(FLayouts.Current), AValues.ReadInteger(cColumnsKey));
   FLayouts := FLayouts.WithCurrent(mLayout);
   ShowLayouts(False);
 end;
@@ -445,7 +447,7 @@ end;
 procedure TAtlasWelcomeSettingsLayouts.Save(const AValues: IAtlasSettingsValues);
 begin
   Keep;
-  AValues.WriteString(cLayoutsKey, FLayouts.ToJson);
+  AValues.WriteString(cLayoutsKey, TAtlasPageRules.Layouts.ToJson(FLayouts));
   AValues.WriteString(cActiveKey, FLayouts.ActiveName);
   AValues.WriteInteger(cColumnsKey, FLayouts.Current.Columns);
 end;

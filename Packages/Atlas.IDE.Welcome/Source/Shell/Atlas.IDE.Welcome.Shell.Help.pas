@@ -22,8 +22,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeHelp = class(TInterfacedObject, IAtlasHelpSource)
@@ -76,7 +76,6 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Package,
-  Atlas.IDE.Welcome.Page.Help,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Vcl.Diagnostics.ReportDialog,
   Atlas.ToolsApi.Diagnostics.PackageInput,
@@ -84,7 +83,10 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Help,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract.PageRules,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 /// <summary>Datei oder Webadresse mit dem zuständigen Programm öffnen (Browser).</summary>
 procedure OpenTarget(const ATarget: string);
@@ -181,7 +183,7 @@ end;
 
 class function TAtlasIdeHelp.DocsTarget: string;
 begin
-  Result := TAtlasHelp.DocsTarget(TAtlasIdeHost.InstallFolder,
+  Result := TAtlasPageRules.Cards.DocsTarget(TAtlasIdeHost.InstallFolder,
     function(AFileName: string): Boolean
     begin
       Result := FileExists(AFileName);
@@ -275,7 +277,7 @@ begin
     begin
       if Active then
       begin
-        OpenTarget(TAtlasHelp.cDonateUrl);
+        OpenTarget(cAtlasDonateUrl);
       end;
     end);
 end;

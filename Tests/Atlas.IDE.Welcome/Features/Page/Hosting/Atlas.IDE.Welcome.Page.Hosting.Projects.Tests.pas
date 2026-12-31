@@ -42,11 +42,12 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Projects,
-  Atlas.IDE.Welcome.Page.QuickActions,
+  Atlas.IDE.Welcome.Page.Internals.QuickActions,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   /// <summary>Quelle des Bereichs „Projekte“ für die Tests; merkt sich die Aufrufe.</summary>

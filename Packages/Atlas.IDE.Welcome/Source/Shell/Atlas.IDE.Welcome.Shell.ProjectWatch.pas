@@ -40,11 +40,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Welcome.Page.Search,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Window,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Core.AutoOpen,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   // Meldet das Schließen von Projekten und Projektgruppen (#1114).
@@ -101,7 +101,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      if TAtlasWelcomeSearch.IsProjectFile(FileName) then
+      if TAtlasPageRules.Hits.IsProjectFile(FileName) then
       begin
         mOwner.Closing;
       end;

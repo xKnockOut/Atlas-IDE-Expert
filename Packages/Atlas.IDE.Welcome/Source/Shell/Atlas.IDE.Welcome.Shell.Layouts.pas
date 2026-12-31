@@ -31,10 +31,10 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Adapters.Module;
+  Atlas.IDE.Welcome.Adapters.Module,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeWelcomeLayouts = class(TInterfacedObject)
@@ -68,6 +68,8 @@ type
     function BoardLayout(const AWeight: TAtlasWelcomeWeight): TAtlasWelcomeLayout;
     /// <summary>Kurze Beschreibung eines Bereichs für „Bereich hinzufügen“.</summary>
     class function Description(const AId: string): string; static;
+    /// <summary>Eintrag „Neuer Bereich“ für die Karte „Neu in Atlas“ (#767).</summary>
+    class function NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem; static;
     { Für „Seite anpassen“; die Tafeln erreichen sie über Atlas.IDE.Welcome.Shell.Layouts.Arrange }
     /// <summary>Willkommensseite an und eigenes Layout erlaubt?</summary>
     function CanCustomize: Boolean;
@@ -120,15 +122,17 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Layouts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.OwnTiles.Store,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   /// <summary>Einstellung „Eigene Kacheln“ (Registry-Name); auf ihrer Seite steht die Liste der Kacheln.</summary>
@@ -324,6 +328,15 @@ begin
   end;
 end;
 
+class function TAtlasIdeWelcomeLayouts.NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem;
+begin
+  Result := Default(TAtlasWhatsNewItem);
+  Result.Title := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeArrangeNewSection, [ASection.Title]);
+  Result.Text := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeNewSectionText);
+  Result.Setting := TAtlasWelcomeCustomizing.SettingOf(ASection.Id);
+  Result.Command := cCommandId;
+end;
+
 function TAtlasIdeWelcomeLayouts.CanCustomize: Boolean;
 var
   mCurrent: TAtlasPluginSettings;
@@ -426,7 +439,7 @@ begin
   mStored := TAtlasSettings.Stored;
   mLayouts := TAtlasWelcomeCustomizing.Load(mStored);
   // Erst an die Einfügelinie, dann sichtbar: Stored nimmt die Sichtbarkeit aus den Einstellungen.
-  mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(AId, AColumn, ABefore));
+  mLayouts := mLayouts.WithCurrent(TAtlasPageRules.Board.MovedTo(mLayouts.Current, AId, AColumn, ABefore));
   mStored := TAtlasWelcomeCustomizing.WithSection(mStored, AId, True);
   DropSession(AId);
   Save(TAtlasWelcomeCustomizing.Stored(mStored, mLayouts));

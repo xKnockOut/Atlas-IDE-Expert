@@ -59,14 +59,16 @@ uses
   Vcl.Forms,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.OwnTiles.TestSupport,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Welcome.Shell.Tiles,
   Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Sections,
+  Atlas.IDE.Welcome.Page.Providers.Sections;
 
 type
   TFakeTile = class;
@@ -279,7 +281,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.TileBecomesSection;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mProvided: IAtlasRegistration;
@@ -289,7 +291,7 @@ begin
   mSections := nil;
   mTiles := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     Assert.AreEqual(0, Integer(Length(mTiles.TileIds)), 'ohne Modul keine Kachel');
@@ -311,7 +313,7 @@ begin
     Assert.IsFalse(TAtlasWelcomeViews.Exists(cTileId), 'Fabrik abgemeldet');
   finally
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mSection := Default(TAtlasWelcomeSection);
   mProvided := nil;
@@ -321,7 +323,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.RevokedTileFreesItsControls;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -335,7 +337,7 @@ begin
   mTiles := nil;
   mForm := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mForm := TForm.CreateNew(nil);
     mTiles.Start(NewAccess(''));
@@ -368,7 +370,7 @@ begin
   finally
     mForm.Free;
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mTile.LastHost := nil;
   mKeep := nil;
@@ -379,7 +381,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.BoardAndProjectsStopWithTiles;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mProjects: IAtlasWelcomeProjects;
   mBoard: IAtlasWelcomeBoard;
@@ -388,7 +390,7 @@ begin
   mSections := nil;
   mTiles := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess('C:\P\Kasse.dproj'));
     Assert.IsTrue(Supports(FirstOf(mRegistry, IAtlasWelcomeProjects), IAtlasWelcomeProjects, mProjects));
@@ -403,7 +405,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mSections.All)));
   finally
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mProjects := nil;
   mBoard := nil;
@@ -413,7 +415,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.SectionCopyDoesNotHoldRevokedTile;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -426,7 +428,7 @@ begin
   mTiles := nil;
   mFreed := False;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
@@ -446,7 +448,7 @@ begin
     Assert.IsFalse(mCopy.IsEnabled, 'Kopie erreicht die Kachel nicht mehr');
   finally
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mCopy := Default(TAtlasWelcomeSection);
   mRegistry := nil;
@@ -455,7 +457,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.FailingTileLeavesPageStanding;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -468,7 +470,7 @@ begin
   mTiles := nil;
   mFrame := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
@@ -496,7 +498,7 @@ begin
   finally
     mFrame.Free;
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mTile.LastHost := nil;
   mKeep := nil;
@@ -509,7 +511,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.TitleNoteOfViewAppearsInTitleBar;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -521,7 +523,7 @@ begin
   mTiles := nil;
   mFrame := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
@@ -542,7 +544,7 @@ begin
   finally
     mFrame.Free;
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mTile.LastHost := nil;
   mKeep := nil;
@@ -553,7 +555,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.FailingTitleNoteStaysEmpty;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -565,7 +567,7 @@ begin
   mTiles := nil;
   mFrame := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
@@ -580,7 +582,7 @@ begin
   finally
     mFrame.Free;
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mTile.LastHost := nil;
   mKeep := nil;
@@ -592,7 +594,7 @@ end;
 procedure TAtlasIdeWelcomeTilesTests.ViewKnowsWhetherTheFrameShowsATitle;
 var
   mRegistry: IAtlasModuleRegistry;
-  mSections: TAtlasWelcomeSections;
+  mSections: IAtlasWelcomeSections;
   mTiles: TAtlasIdeWelcomeTiles;
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
@@ -604,7 +606,7 @@ begin
   mTiles := nil;
   mFrame := nil;
   try
-    mSections := TAtlasWelcomeSections.Create;
+    mSections := TAtlasWelcomeSectionList.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
@@ -620,7 +622,7 @@ begin
   finally
     mFrame.Free;
     mTiles.Free;
-    mSections.Free;
+    mSections := nil;
   end;
   mTile.LastHost := nil;
   mTile.Titled := '';

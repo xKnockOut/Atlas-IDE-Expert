@@ -45,7 +45,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Welcome.Page.Search;
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   /// <summary>Beobachter der IDE; ohne FOwner (nach dem Ende) wirkungslos.</summary>
@@ -64,7 +64,7 @@ begin
   Result := ANotifyCode = ofnActiveProjectChanged;
   if not Result and ((ANotifyCode = ofnFileOpened) or (ANotifyCode = ofnFileClosing)) then
   begin
-    Result := TAtlasWelcomeSearch.IsProjectFile(AFileName);
+    Result := TAtlasPageRules.Hits.IsProjectFile(AFileName);
   end;
 end;
 

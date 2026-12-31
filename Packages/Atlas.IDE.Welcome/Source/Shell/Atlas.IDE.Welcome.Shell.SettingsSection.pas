@@ -29,9 +29,9 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles;
+  Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Schalter einer Kachel eines anderen Moduls (#1903): aus dem Kachel-Vertrag, den die IDE-Schicht liest.
@@ -234,12 +234,13 @@ uses
   System.Generics.Collections,
   Vcl.Menus,
   Vcl.Dialogs,
-  Atlas.IDE.Welcome.Page.Trends,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
+  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.IDE.Welcome.Page.Contract.PageRules,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   cRowHeight = 26;
@@ -688,12 +689,12 @@ begin
   end;
   FStart.Layout.Checked := AValues.ReadString(cLayoutKey) = 'atlas';
   FStart.SearchKey.Text := ShortCutToText(TShortCut(AValues.ReadInteger(cSearchKey)));
-  mShown := TAtlasWelcomeTrends.ParseSeries(AValues.ReadString(cSeriesKey));
+  mShown := TAtlasPageRules.Trends.ParseSeries(AValues.ReadString(cSeriesKey));
   for mSeries := Low(TAtlasTrendSeries) to High(TAtlasTrendSeries) do
   begin
     FTiles.TrendsSeries[mSeries].Checked := TArray.IndexOf<TAtlasTrendSeries>(mShown, mSeries) >= 0;
   end;
-  mItems := TAtlasWelcomeQuickActions.ParseItems(AValues.ReadString(cItemsKey));
+  mItems := TAtlasPageRules.QuickActions.ParseItems(AValues.ReadString(cItemsKey));
   for mAction := Low(TAtlasQuickAction) to High(TAtlasQuickAction) do
   begin
     FMore.QuickActionsItems[mAction].Checked := mAction in mItems;
@@ -733,7 +734,7 @@ begin
       mShown := mShown + [mSeries];
     end;
   end;
-  AValues.WriteString(cSeriesKey, TAtlasWelcomeTrends.SeriesText(mShown));
+  AValues.WriteString(cSeriesKey, TAtlasPageRules.Trends.SeriesText(mShown));
   mItems := [];
   for mAction := Low(TAtlasQuickAction) to High(TAtlasQuickAction) do
   begin
@@ -742,8 +743,8 @@ begin
       Include(mItems, mAction);
     end;
   end;
-  AValues.WriteString(cItemsKey, TAtlasWelcomeQuickActions.ItemsText(mItems));
-  AValues.WriteString(cConsoleKey, TAtlasWelcomeQuickActions.NormalizedConsole(FMore.QuickActionsConsole.Text));
+  AValues.WriteString(cItemsKey, TAtlasPageRules.QuickActions.ItemsText(mItems));
+  AValues.WriteString(cConsoleKey, TAtlasPageRules.QuickActions.NormalizedConsole(FMore.QuickActionsConsole.Text));
   AValues.WriteInteger(cBuildKey, Integer(TextToShortCut(Trim(FMore.QuickActionsBuildKey.Text))));
   AValues.WriteInteger(cTestKey, Integer(TextToShortCut(Trim(FMore.QuickActionsTestKey.Text))));
   FLayouts.Save(AValues);
