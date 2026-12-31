@@ -393,6 +393,12 @@ const
     (Pattern: '%0:s.List[%1:d]'; Evaluation: TAtlasVisualizerEvaluation.Fields),
     (Pattern: '%0:s.FItems[%1:d]'; Evaluation: TAtlasVisualizerEvaluation.Fields),
     (Pattern: '%0:s[%1:d]'; Evaluation: TAtlasVisualizerEvaluation.Properties));
+  // TQueue<T> ist ein Ring: Enqueue schreibt bei FHead, Dequeue liest bei FTail.
+  cQueueTailProbes: array[0..1] of TProbe = (
+    (Pattern: '%0:s.FQueueHelper.FTail'; Evaluation: TAtlasVisualizerEvaluation.Fields),
+    (Pattern: '%0:s.FTail'; Evaluation: TAtlasVisualizerEvaluation.Fields));
+  cQueueSizeProbes: array[0..0] of TProbe = (
+    (Pattern: 'Length(%0:s.FItems)'; Evaluation: TAtlasVisualizerEvaluation.Fields));
 
 /// <summary>Kurzname eines Elements: einfacher Wert wie angezeigt, bei Objekten das erste Namensfeld, mit Aufrufen
 /// ToString.</summary>
@@ -421,15 +427,43 @@ begin
   Result := TAtlasVisualizerFormat.Shorten(Result, cItemValueLength);
 end;
 
-function ListItems(var AEvaluator: TEvaluator; ACount: Int64; AMax: Integer): TArray<string>;
+/// <summary>Platz des ersten Elements und Länge des Rings; bei Listen und Stapeln 0 und MaxInt. False: Der Anfang
+/// einer Warteschlange ist nicht lesbar.</summary>
+function ListStart(var AEvaluator: TEvaluator; const ABase: string; out AStart, ASize: Int64): Boolean;
+begin
+  AStart := 0;
+  ASize := MaxInt;
+  if MatchText(ABase, ['TList', 'TObjectList', 'TStack', 'TObjectStack']) then
+  begin
+    Exit(True);
+  end;
+  if AEvaluator.Int(cQueueTailProbes, AStart) then
+  begin
+    Result := AEvaluator.Int(cQueueSizeProbes, ASize) and (ASize > 0) and (AStart >= 0);
+  end
+  else
+  begin
+    // Eigene Ableitung: ohne FTail ist es keine Warteschlange.
+    Result := not MatchText(ABase, ['TQueue', 'TObjectQueue']);
+    ASize := MaxInt;
+  end;
+end;
+
+/// <summary>Die ersten Elemente als Kurznamen, höchstens AMax.</summary>
+function ListItems(var AEvaluator: TEvaluator; const ABase: string; ACount: Int64; AMax: Integer): TArray<string>;
 var
   mIndex: Integer;
+  mStart, mSize: Int64;
   mValue: string;
 begin
   Result := nil;
+  if (ACount <= 0) or not ListStart(AEvaluator, ABase, mStart, mSize) then
+  begin
+    Exit;
+  end;
   for mIndex := 0 to Integer(Min(ACount, Int64(AMax))) - 1 do
   begin
-    if not AEvaluator.First(cListItemProbes, mIndex, mValue) then
+    if not AEvaluator.First(cListItemProbes, Integer((mStart + mIndex) mod mSize), mValue) then
     begin
       Break;
     end;
@@ -729,7 +763,7 @@ begin
   end;
 end;
 
-function ListSummary(var AEvaluator: TEvaluator; const AShown: string): string;
+function ListSummary(var AEvaluator: TEvaluator; const ABase, AShown: string): string;
 var
   mCount: Int64;
 begin
@@ -737,7 +771,7 @@ begin
   if AEvaluator.Int(cCountProbes, mCount) then
   begin
     Result := TAtlasVisualizerFormat.ListText(AShown, Integer(mCount),
-      ListItems(AEvaluator, mCount, TAtlasVisualizerOptions.cPreviewItems));
+      ListItems(AEvaluator, ABase, mCount, TAtlasVisualizerOptions.cPreviewItems));
   end;
 end;
 
@@ -870,7 +904,7 @@ begin
   Result := '';
   case AKind of
     TAtlasVisualizerKind.Lists:
-      Result := ListSummary(AEvaluator, AShown);
+      Result := ListSummary(AEvaluator, ABase, AShown);
     TAtlasVisualizerKind.Dictionaries:
       Result := DictionarySummary(AEvaluator, AShown);
     TAtlasVisualizerKind.DataSets:
@@ -948,7 +982,7 @@ begin
   Result := TAtlasVisualizerFormat.Shorten(mType + TAtlasVisualizerFormat.cSeparator + mName, AOptions.MaxLength);
 end;
 
-procedure ViewList(var AView: TAtlasVisualizerView; var AEvaluator: TEvaluator);
+procedure ViewList(var AView: TAtlasVisualizerView; var AEvaluator: TEvaluator; const ABase: string);
 var
   mCount: Int64;
   mIndex: Integer;
@@ -960,7 +994,7 @@ begin
   end;
   AView.Mode := TAtlasVisualizerViewMode.Table;
   AView.Columns := [TAtlasVisualizerColumn.Index, TAtlasVisualizerColumn.Value];
-  mItems := ListItems(AEvaluator, mCount, TAtlasVisualizerOptions.cViewItems);
+  mItems := ListItems(AEvaluator, ABase, mCount, TAtlasVisualizerOptions.cViewItems);
   for mIndex := 0 to High(mItems) do
   begin
     AView.Rows := AView.Rows + [TArray<string>.Create(IntToStr(mIndex), mItems[mIndex])];
@@ -1076,7 +1110,7 @@ begin
   mBase := BaseTypeName(ATypeName);
   case AKind of
     TAtlasVisualizerKind.Lists:
-      ViewList(Result, mEvaluator);
+      ViewList(Result, mEvaluator, mBase);
     TAtlasVisualizerKind.Dictionaries:
       ViewDictionary(Result, mEvaluator);
     TAtlasVisualizerKind.DataSets:
