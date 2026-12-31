@@ -357,12 +357,12 @@ var
 begin
   mGitHub := TAtlasGitHubTracker.Create;
   mYouTrack := TAtlasYouTrackTracker.Create;
-  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee').WithEndSteps('Priority', True);
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee').WithEndSteps(['Priority'], True);
   Assert.AreEqual(Integer(0), Integer(Length(TAtlasTrackerSyncPlan.EndOptions(mOptions, mGitHub).EndFields)));
   Assert.AreEqual('Priority', string.Join(',', TAtlasTrackerSyncPlan.EndOptions(mOptions, mYouTrack).EndFields));
   Assert.IsFalse(TAtlasTrackerSyncPlan.AsksEndTime(mOptions, mGitHub), 'GitHub bucht keine Zeit');
   Assert.IsTrue(TAtlasTrackerSyncPlan.AsksEndTime(mOptions, mYouTrack));
-  Assert.IsFalse(TAtlasTrackerSyncPlan.AsksEndTime(mOptions.WithEndSteps('', False), mYouTrack));
+  Assert.IsFalse(TAtlasTrackerSyncPlan.AsksEndTime(mOptions.WithEndSteps(nil, False), mYouTrack));
   Assert.IsFalse(TAtlasTrackerSyncPlan.AsksEndTime(mOptions, nil));
   Assert.IsFalse(TAtlasTrackerSyncPlan.ShowsEndTime(59));
   Assert.IsTrue(TAtlasTrackerSyncPlan.ShowsEndTime(60));

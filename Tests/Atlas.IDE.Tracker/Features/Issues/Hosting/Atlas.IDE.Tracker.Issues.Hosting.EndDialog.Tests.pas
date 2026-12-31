@@ -161,11 +161,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.Text.Lists,
   Atlas.Tests.CommentDraftFake;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
-  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '').WithEnd(AEndStates, '');
+  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '').WithEnd(
+    TTextLists.Parse(AEndStates), '');
 end;
 
 /// <summary>ARequest mit den Regeln des Roots (wie in der IDE).</summary>
@@ -450,7 +452,7 @@ end;
 function EndRequest(ASeconds: Int64): TAtlasTrackerEndRequest;
 begin
   Result := TAtlasTrackerEndRequest.Create('ATL-2052',
-    Options('Erledigt').WithEndSteps('Behoben in Version, Ursache', True), 'Fertig');
+    Options('Erledigt').WithEndSteps(['Behoben in Version', 'Ursache'], True), 'Fertig');
   Result.Time := TAtlasTrackerEndTime.Create(ASeconds, 1, EncodeDate(2026, 11, 12), 'abc1234 Fix');
   Result.Rules := TAtlasEndRules.Create;
 end;

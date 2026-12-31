@@ -92,7 +92,7 @@ uses
 
 function Options: TAtlasTrackerSyncOptions;
 begin
-  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithReview('Zur Prüfung');
+  Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithReview(['Zur Prüfung']);
 end;
 
 function ReviewRules: IAtlasReviewRules;

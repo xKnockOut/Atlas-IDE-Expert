@@ -199,7 +199,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Connections,
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Workflow;
+  Atlas.IDE.Tracker.Issues.Internals.Workflow,
+  Atlas.Text.Lists;
 
 const
   // Protokoll anonym: Anbieter, Art und Ergebnis.
@@ -470,9 +471,10 @@ begin
   mIssues := TAtlasTrackerIssuesSettings.From(ASettings);
   Result := TAtlasTrackerSyncOptions.Create(mIssues.IssuesSyncState, mIssues.IssuesStateField,
     mIssues.IssuesAssigneeField).WithStart(mIssues.IssuesStartState, mIssues.IssuesAssignOnStart,
-    mIssues.IssuesStartComment).WithEnd(mIssues.IssuesEndStates,
+    mIssues.IssuesStartComment).WithEnd(TTextLists.Parse(mIssues.IssuesEndStates),
     TAtlasTrackerWorkflow.EndCommentFor(mIssues.IssuesEndComment, AEnglish)).WithReview(
-    mIssues.IssuesReviewStates).WithEndSteps(mIssues.IssuesEndFields, mIssues.IssuesEndTime).WithGitHub(
+    TTextLists.Parse(mIssues.IssuesReviewStates)).WithEndSteps(
+    TTextLists.Parse(mIssues.IssuesEndFields), mIssues.IssuesEndTime).WithGitHub(
     mIssues.IssuesGitHubStateTarget, mIssues.IssuesGitHubProject,
     mIssues.IssuesGitHubAddToProject).WithLinkBranch(mIssues.IssuesGitHubLinkBranch).WithPullRequest(
     mIssues.IssuesGitHubCreatePr, mIssues.IssuesGitHubPrBase, mIssues.IssuesGitHubPrBody,

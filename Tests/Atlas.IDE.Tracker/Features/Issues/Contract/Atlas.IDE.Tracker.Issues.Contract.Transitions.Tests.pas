@@ -258,7 +258,7 @@ var
   mChange: TAtlasTrackerWrite;
 begin
   mOptions := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Bearbeitung', False, '')
-    .WithEnd('Behoben', '');
+    .WithEnd(['Behoben'], '');
   mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules('abbrechen'), 0, ' Fertig ', True, 'anna');
   Assert.AreEqual('review', mChange.Transition.Id);
   Assert.AreEqual('82-11', mChange.FieldId);

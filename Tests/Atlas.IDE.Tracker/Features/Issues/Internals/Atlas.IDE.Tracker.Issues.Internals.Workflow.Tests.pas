@@ -114,7 +114,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.Text.Lists;
 
 type
   /// <summary>Nur GET, kein IAtlasCiSend.</summary>
@@ -223,7 +224,7 @@ end;
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
   Result := TAtlasTrackerSyncOptions.Create(True, '', '').WithStart('In Arbeit', True,
-    'Beginne {kennung}').WithEnd(AEndStates, TAtlasTrackerWorkflow.cDefaultEndComment);
+    'Beginne {kennung}').WithEnd(TTextLists.Parse(AEndStates), TAtlasTrackerWorkflow.cDefaultEndComment);
 end;
 
 /// <summary>Wert AName des JSON-Objekts AJson als Text ('' ohne).</summary>
@@ -357,7 +358,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mOptions.EndStates)));
   Assert.AreEqual('Geprüft', mOptions.EndStates[0]);
   Assert.AreEqual('Im Review', mOptions.ReviewStates[0], '#2126: Prüfzustände der Verbindung');
-  mOptions := TAtlasTrackerWorkflow.ForConnection(Options('Erledigt').WithReview('Zur Prüfung, QA'),
+  mOptions := TAtlasTrackerWorkflow.ForConnection(Options('Erledigt').WithReview(['Zur Prüfung', 'QA']),
     TArray<TAtlasTrackerConnection>.Create(mOther), YouTrackTarget);
   Assert.AreEqual('State', mOptions.StateField, 'ohne passende Verbindung die globalen Werte');
   Assert.AreEqual('Erledigt', mOptions.EndStates[0]);

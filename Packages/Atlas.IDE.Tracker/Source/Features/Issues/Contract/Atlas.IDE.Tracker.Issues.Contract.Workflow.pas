@@ -163,13 +163,12 @@ type
     /// <summary>Kopie mit den Werten beim Beginnen.</summary>
     function WithStart(const AStartState: string; AAssignOnStart: Boolean;
       const AStartComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Werten beim Beenden; AEndStates ist eine Liste mit Komma, Semikolon oder
-    /// Zeilenumbruch.</summary>
-    function WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit Feldern und Zeit im Beenden-Dialog (#2123); AEndFields wie bei WithEnd.</summary>
-    function WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Prüfzuständen; AReviewStates wie bei WithEnd.</summary>
-    function WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit den Werten beim Beenden; die Zielzustände in der Reihenfolge der Vorliebe.</summary>
+    function WithEnd(const AEndStates: TArray<string>; const AEndComment: string): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit Feldern und Zeit im Beenden-Dialog (#2123).</summary>
+    function WithEndSteps(const AEndFields: TArray<string>; AEndTime: Boolean): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit den Prüfzuständen.</summary>
+    function WithReview(const AReviewStates: TArray<string>): TAtlasTrackerSyncOptions;
     /// <summary>Kopie mit dem Ziel des Zustands bei GitHub (#2134): AStateTarget "label" = Label, sonst Projektfeld.
     /// </summary>
     function WithGitHub(const AStateTarget, AProject: string; AAddToProject: Boolean): TAtlasTrackerSyncOptions;
@@ -343,9 +342,6 @@ type
   end;
 
 implementation
-
-uses
-  Atlas.Text.Lists;
 
 class function TAtlasTrackerFieldValue.Create(const AName, AValue: string): TAtlasTrackerFieldValue;
 begin
@@ -644,24 +640,26 @@ begin
   Result.StartComment := AStartComment;
 end;
 
-function TAtlasTrackerSyncOptions.WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithEnd(const AEndStates: TArray<string>;
+  const AEndComment: string): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.EndStates := TTextLists.Parse(AEndStates);
+  Result.EndStates := AEndStates;
   Result.EndComment := AEndComment;
 end;
 
-function TAtlasTrackerSyncOptions.WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithEndSteps(const AEndFields: TArray<string>;
+  AEndTime: Boolean): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.EndFields := TTextLists.Parse(AEndFields);
+  Result.EndFields := AEndFields;
   Result.EndTime := AEndTime;
 end;
 
-function TAtlasTrackerSyncOptions.WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithReview(const AReviewStates: TArray<string>): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.ReviewStates := TTextLists.Parse(AReviewStates);
+  Result.ReviewStates := AReviewStates;
 end;
 
 function TAtlasTrackerSyncOptions.WithGitHub(const AStateTarget, AProject: string;
