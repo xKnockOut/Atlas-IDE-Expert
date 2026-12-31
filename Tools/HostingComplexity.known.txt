@@ -3,7 +3,7 @@
 Atlas.IDE.Analysis.Architecture.Hosting.ModelView TAtlasArchitectureModelView.ShortestPath 12
 Atlas.IDE.Analysis.Architecture.Hosting.ModelView TAtlasArchitectureModelView.Sorted 12
 Atlas.IDE.Base.Commands.Hosting.Palette TAtlasIdePalette.Collect 12
-Atlas.IDE.Base.Commands.Hosting.QuickOpen AddProject 12
+Atlas.IDE.Base.Commands.Hosting.QuickOpen AddProject 11
 Atlas.IDE.Base.Commands.Hosting.ShortcutTips TipArea 11
 Atlas.IDE.Base.Outline.Hosting.CrumbMenu TCrumbMenuState.Run 14
 Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan TAtlasCrumbMenu.ComponentOf 14

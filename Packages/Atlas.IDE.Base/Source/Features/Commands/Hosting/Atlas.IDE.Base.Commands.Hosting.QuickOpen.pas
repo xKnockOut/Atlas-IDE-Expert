@@ -219,11 +219,32 @@ begin
   end;
 end;
 
+/// <summary>Nimmt die Unit AInfo mit ihrem Formular und ihrem Ordner in ASources auf.</summary>
+procedure AddModule(const AInfo: IOTAModuleInfo; var ASources: TAtlasQuickOpenSources);
+var
+  mForm: string;
+begin
+  ASources.ProjectFiles := ASources.ProjectFiles + [AInfo.FileName];
+  if AInfo.FormName <> '' then
+  begin
+    mForm := TAtlasQuickOpen.FormFile(AInfo.FileName,
+      function(AFileName: string): Boolean
+      begin
+        Result := FileExists(AFileName);
+      end);
+    if mForm <> '' then
+    begin
+      ASources.ProjectFiles := ASources.ProjectFiles + [mForm];
+    end;
+  end;
+  ASources.Folders := ASources.Folders + [ExtractFileDir(AInfo.FileName)];
+end;
+
 procedure AddProject(const AProject: IOTAProject; var ASources: TAtlasQuickOpenSources; ALibrary: Boolean);
 var
   mIndex: Integer;
   mInfo: IOTAModuleInfo;
-  mMain, mFolder, mForm: string;
+  mMain, mFolder: string;
   mMains: array[0..1] of string;
   mContext: TAtlasProjectContext;
   mVariable: TAtlasPathVariable;
@@ -252,20 +273,7 @@ begin
     begin
       Continue;
     end;
-    ASources.ProjectFiles := ASources.ProjectFiles + [mInfo.FileName];
-    if mInfo.FormName <> '' then
-    begin
-      mForm := TAtlasQuickOpen.FormFile(mInfo.FileName,
-        function(AFileName: string): Boolean
-        begin
-          Result := FileExists(AFileName);
-        end);
-      if mForm <> '' then
-      begin
-        ASources.ProjectFiles := ASources.ProjectFiles + [mForm];
-      end;
-    end;
-    ASources.Folders := ASources.Folders + [ExtractFileDir(mInfo.FileName)];
+    AddModule(mInfo, ASources);
   end;
   ASources.Folders := ASources.Folders + [mFolder];
   mContext := TAtlasCommandsServices.ProjectContext(AProject);
