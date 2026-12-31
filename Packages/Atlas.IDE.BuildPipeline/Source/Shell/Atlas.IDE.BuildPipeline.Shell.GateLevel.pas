@@ -14,8 +14,7 @@ interface
 uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.Plugin.Projects.Contract.Summary;
 
 type
   TAtlasPipelineGateLevel = class
@@ -52,6 +51,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 

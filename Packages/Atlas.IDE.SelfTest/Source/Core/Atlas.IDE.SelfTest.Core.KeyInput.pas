@@ -16,9 +16,9 @@ uses
 type
   TAtlasSelfTestKeyInput = class
   public
-    /// <summary>Drückt ACode mit AModifiers im obersten Editor; False mit Grund in AError, wenn kein Editor offen ist, die IDE nicht
-    /// vorn steht oder Windows die Eingabe nicht annimmt. Kehrt sofort zurück: Die Taste verarbeitet die IDE erst
-    /// danach in ihrer Nachrichtenschleife.</summary>
+    /// <summary>Drückt ACode mit AModifiers im obersten Editor; False mit Grund in AError, wenn kein Editor offen
+    /// ist, die IDE nicht vorn steht oder Windows die Eingabe nicht annimmt. Kehrt sofort zurück: Die Taste
+    /// verarbeitet die IDE erst danach in ihrer Nachrichtenschleife.</summary>
     class function Press(ACode: Word; AModifiers: TShiftState; out AError: string): Boolean; static;
   end;
 
