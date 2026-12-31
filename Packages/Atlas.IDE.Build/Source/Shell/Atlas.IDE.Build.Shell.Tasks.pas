@@ -48,11 +48,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Contract.Launcher,
   Atlas.IDE.Build.Tasks.Contract.Trust,
   Atlas.IDE.Build.Tasks.Adapters.Participant,
-  Atlas.IDE.Build.Tasks.Providers.Launcher,
-  Atlas.IDE.Build.Tasks.Providers.Process,
   Atlas.IDE.Build.Tasks.Providers.Runner,
   Atlas.IDE.Build.Tasks.Providers.Texts,
   Atlas.IDE.Build.Tasks.Providers.Trust,
@@ -178,27 +175,11 @@ begin
     end;
 end;
 
-/// <summary>Erzeuger der Starter für den Läufer; alle nutzen denselben Prozessanbieter.</summary>
-function NewLauncher: TAtlasTaskLauncherFactory;
-var
-  mProcess: IAtlasTaskProcess;
-  mHost: TAtlasTaskLauncherHost;
-begin
-  mProcess := TAtlasTaskProcess.Create;
-  mHost := TAtlasBuildShellTaskLauncher.Host;
-  Result :=
-    function(const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded;
-      const AAlive: TFunc<Boolean>): IAtlasTaskLauncher
-    begin
-      Result := TAtlasTaskThreadLauncher.Create(mProcess, mHost, AOutput, AOnEnded, AAlive);
-    end;
-end;
-
 function RunnerHost: TAtlasTaskRunnerHost;
 begin
   Result := Default(TAtlasTaskRunnerHost);
   Result.Output := TAtlasIdeTaskOutput.Create(TAtlasBuildShellTasks.Texts.Output);
-  Result.NewLauncher := NewLauncher();
+  Result.NewLauncher := TAtlasBuildShellTaskLauncher.Factory();
   Result.BindKey := BindKey;
   Result.ShowPalette :=
     procedure(const ACommands: TArray<TAtlasCommand>; const APrompt: string; const APick: TProc<string>)

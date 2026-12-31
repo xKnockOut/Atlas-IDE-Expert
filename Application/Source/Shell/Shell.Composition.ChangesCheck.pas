@@ -14,7 +14,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
@@ -54,6 +53,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Checks.Contract.Changes,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Checks.Contract,
   Atlas.Common.Documents.Uris,
