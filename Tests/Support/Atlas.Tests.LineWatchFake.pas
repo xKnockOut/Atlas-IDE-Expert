@@ -45,6 +45,8 @@ type
     StageOutcome: TAtlasStageOutcome;
     /// <summary>Zeilenhistorie der Datei.</summary>
     Blame: TArray<TAtlasVcsBlameLine>;
+    /// <summary>Ergebnis von blame.</summary>
+    BlameOutcome: TAtlasVcsOutcome;
     /// <summary>Ganze Nachricht zu jeder Revision; '' lädt keine.</summary>
     FullMessage: string;
     /// <summary>Antwort auf die Frage nach dem Commit hinter einem Merge.</summary>
@@ -57,6 +59,10 @@ type
     constructor Create;
     /// <summary>Löscht die Datei.</summary>
     destructor Destroy; override;
+    /// <summary>Dienste des Stands nach den Feldern der Umgebung.</summary>
+    function Services: TAtlasLineWatchServices;
+    /// <summary>Haken des Stands: Texte des Hostings, Puffer und Nachrichten der Umgebung.</summary>
+    function Hooks: TAtlasLineWatchHooks;
     /// <summary>Neuer Stand wie aus der Shell, mit den Texten des Hostings; beobachtet noch nichts.</summary>
     function NewWatch: IAtlasLineWatch;
     /// <summary>Neuer Stand, der die Datei schon verglichen und ihre Historie geladen hat.</summary>
@@ -166,7 +172,7 @@ end;
 function TFakeLineVcs.Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
 begin
   ALines := FOwner.Blame;
-  Result := TAtlasVcsOutcome.Ok;
+  Result := FOwner.BlameOutcome;
 end;
 
 function TFakeLineVcs.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
@@ -280,6 +286,7 @@ begin
   Stand.Content := TEncoding.UTF8.GetBytes('a'#10'b'#10'c');
   Staged := TEncoding.UTF8.GetBytes('a'#10'neu'#10'c');
   StageOutcome := TAtlasStageOutcome.Staged;
+  BlameOutcome := TAtlasVcsOutcome.Ok;
   Blame := TArray<TAtlasVcsBlameLine>.Create(BlameLine(1, 'abc1', 'Anfang'), BlameLine(2, 'abc2', 'Mitte'),
     BlameLine(3, '', ''));
 end;
@@ -293,50 +300,52 @@ begin
   inherited Destroy;
 end;
 
-function TFakeLineWatch.NewWatch: IAtlasLineWatch;
+function TFakeLineWatch.Services: TAtlasLineWatchServices;
 var
-  mServices: TAtlasLineWatchServices;
-  mHooks: TAtlasLineWatchHooks;
   mSources: TFakeLineSources;
 begin
   mSources := TFakeLineSources.Create(Self);
-  mServices.Plan := TAtlasLineChangesPlanProvider.Create;
-  mServices.Vcs := TFakeLineService.Create(Self);
-  mServices.Comparison := mSources;
-  mServices.Staging := mSources;
-  mHooks.OldTitle :=
+  Result.Comparison := mSources;
+  Result.Staging := mSources;
+  Result.Plan := TAtlasLineChangesPlanProvider.Create;
+  Result.Vcs := TFakeLineService.Create(Self);
+end;
+
+function TFakeLineWatch.Hooks: TAtlasLineWatchHooks;
+begin
+  Result.OldTitle :=
     function(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string
     begin
       Result := TAtlasLineChangesCaptions.OldTitle(ABase, AKind, AMainBranch);
     end;
-  mHooks.BaseText :=
+  Result.BaseText :=
     function(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string
     begin
       Result := TAtlasLineChangesCaptions.BaseText(ABase, AKind, AMainBranch);
     end;
-  mHooks.BaseMissing :=
+  Result.BaseMissing :=
     procedure(ABase: string)
     begin
       Missing := Missing + TArray<string>.Create(ABase);
     end;
-  mHooks.Repaint :=
+  Result.Repaint :=
     procedure
     begin
       Inc(Repaints);
     end;
-  mHooks.TopText :=
+  Result.TopText :=
     function(out AFileName, AText: string): Boolean
     begin
       AFileName := TopFile;
       AText := Text;
       Result := TopFile <> '';
     end;
-  mHooks.Wanted :=
+  Result.Wanted :=
     function: Boolean
     begin
       Result := FullMessage <> '';
     end;
-  mHooks.Loader :=
+  Result.Loader :=
     function: TAtlasLineMessagesFunc
     begin
       Result :=
@@ -349,7 +358,11 @@ begin
           Result[0].Message := FullMessage;
         end;
     end;
-  Result := TAtlasLineWatch.Create(mServices, mHooks);
+end;
+
+function TFakeLineWatch.NewWatch: IAtlasLineWatch;
+begin
+  Result := TAtlasLineWatch.Create(Services, Hooks);
 end;
 
 function TFakeLineWatch.Ready: IAtlasLineWatch;

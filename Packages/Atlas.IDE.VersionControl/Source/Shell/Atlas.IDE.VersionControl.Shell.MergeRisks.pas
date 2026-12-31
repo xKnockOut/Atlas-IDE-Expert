@@ -60,7 +60,7 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Display,
   Atlas.IDE.VersionControl.Adapters.MergeRisks,
-  Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 var
@@ -152,7 +152,7 @@ begin
   Result.AtLeast :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
+      Result := TAtlasVcsShellEngine.Engine.AtLeast(AMinimumMs);
     end;
   AddIdeAnswers(Result);
 end;

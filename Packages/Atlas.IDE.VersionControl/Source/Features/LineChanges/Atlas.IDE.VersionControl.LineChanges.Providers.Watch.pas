@@ -14,13 +14,13 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Text.Diff,
   Atlas.Plugin.Editor.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Compared,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
+  Atlas.IDE.VersionControl.LineChanges.Internals.Blame,
   Atlas.IDE.VersionControl.LineChanges.Internals.Head,
   Atlas.IDE.VersionControl.LineChanges.Internals.Origins,
   Atlas.IDE.VersionControl.LineChanges.Internals.Turn;
@@ -29,17 +29,6 @@ type
   /// <summary>Stand der Marken und der Zeilenhistorie für eine Datei.</summary>
   TAtlasLineWatch = class(TInterfacedObject, IAtlasLineWatch)
   private type
-    /// <summary>Zeilenhistorie der Datei auf der Platte und ihre Zuordnung zum Puffer.</summary>
-    TBlame = record
-      Lines: TArray<TAtlasVcsBlameLine>;
-      Disk: TArray<string>;
-      DiskHunks: TArray<TTextLineHunk>;
-      Ok: Boolean;
-      Wanted: Boolean;
-      Busy: Boolean;
-      /// <summary>Waren die ganzen Nachrichten zum letzten blame gewollt?</summary>
-      MessagesWanted: Boolean;
-    end;
     /// <summary>Woran Poll einen neuen Stand erkennt.</summary>
     TWatch = record
       /// <summary>Letzte Änderung des Textes.</summary>
@@ -63,15 +52,12 @@ type
     FWatch: TWatch;
     FHead: TAtlasLineHead;
     FDiff: TAtlasComparedLines;
-    FBlame: TBlame;
-    /// <summary>Ganze Nachrichten je Revision (#1275).</summary>
-    FMessages: TDictionary<string, string>;
+    /// <summary>Zeilenhistorie der Datei auf der Platte.</summary>
+    FBlame: IAtlasLoadingBlame;
     /// <summary>Commits hinter einem Merge (#2588); gilt für einen Stand im Repository.</summary>
     FOrigins: IAtlasLineOrigins;
     /// <summary>Beendet den Abschnitt und beginnt den nächsten.</summary>
     procedure NextTurn;
-    /// <summary>Braucht die Zeilenhistorie die ganzen Nachrichten (Haken Wanted)?</summary>
-    function NeedsMessages: Boolean;
     /// <summary>Arbeitskopie suchen (einmal je PollMs); True, wenn es eine gibt.</summary>
     function Attach: Boolean;
     /// <summary>Prüft Marke der Arbeitskopie, Alter der Datei und gewünschte Nachrichten und merkt fälliges Laden von
@@ -81,12 +67,6 @@ type
     procedure Load(ABlameOn: Boolean);
     /// <summary>Stand der Vergleichsbasis ist da: neu vergleichen; ohne Stand verschwinden die Marken.</summary>
     procedure HeadLoaded;
-    /// <summary>Holt blame der Datei auf der Platte im Hintergrund, bei Bedarf samt ganzen Nachrichten; übernimmt es
-    /// mit StoreBlame.</summary>
-    procedure LoadBlame;
-    /// <summary>Ergebnis von blame übernehmen (Hauptthread).</summary>
-    procedure StoreBlame(AOk: Boolean; const ABlame: TArray<TAtlasVcsBlameLine>; const ADisk: TArray<string>;
-      AWanted: Boolean; const AMessages: TArray<TAtlasVcsRevisionMessage>);
     /// <summary>Vergleicht den Puffer im Hintergrund mit dem Stand im Repository und der Platte; ein Ergebnis eines
     /// alten Abschnitts verfällt.</summary>
     procedure Compare;
@@ -134,15 +114,7 @@ type
     /// <inheritdoc/>
     function Stage(AChange: Integer; const ADone: TProc<TAtlasStageOutcome>): Boolean;
     /// <inheritdoc/>
-    function BlameOk: Boolean;
-    /// <inheritdoc/>
-    function BlameOn(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): Boolean;
-    /// <inheritdoc/>
-    function HasEntry(AIndex: Integer): Boolean;
-    /// <inheritdoc/>
-    function Entry(AIndex: Integer): TAtlasVcsBlameLine;
-    /// <inheritdoc/>
-    function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
+    function Blame: IAtlasLineBlame;
     /// <inheritdoc/>
     function CommitOf(AEntry, ALine: Integer; const AChanged: TProc): TAtlasLineCommit;
   end;
@@ -191,7 +163,7 @@ begin
   FServices := AServices;
   FHooks := AHooks;
   FTurn := TAtlasLineTurn.Create;
-  FMessages := TDictionary<string, string>.Create;
+  FBlame := TAtlasLineBlame.Create(AServices, AHooks);
   FHead := TAtlasLineHead.Create(HeadSources(AServices, AHooks));
   mVcs := AServices.Vcs;
   FOrigins := TAtlasLineOrigins.Create(
@@ -213,7 +185,6 @@ begin
     FOrigins.Forget;
   end;
   FHead.Free;
-  FMessages.Free;
   inherited Destroy;
 end;
 
@@ -226,11 +197,6 @@ end;
 function TAtlasLineWatch.Turn: IAtlasLineTurn;
 begin
   Result := FTurn;
-end;
-
-function TAtlasLineWatch.NeedsMessages: Boolean;
-begin
-  Result := Assigned(FHooks.Wanted) and FHooks.Wanted();
 end;
 
 function TAtlasLineWatch.Attach: Boolean;
@@ -257,7 +223,7 @@ begin
       FWatch.DiskAge := 0;
     end;
     FHead.Want;
-    FBlame.Wanted := True;
+    FBlame.Want;
   end;
 end;
 
@@ -274,7 +240,7 @@ begin
     FWatch.Marker := mMarker;
     FOrigins.Forget;
     FHead.Want;
-    FBlame.Wanted := True;
+    FBlame.Want;
   end;
   // git add, auch außerhalb der IDE: Was gestaged ist, zeigen die Marken anders.
   mMarker := FServices.Staging.Marker(FVcs);
@@ -299,13 +265,10 @@ begin
   if mAge <> FWatch.DiskAge then
   begin
     FWatch.DiskAge := mAge;
-    FBlame.Wanted := True;
+    FBlame.Want;
   end;
   // Issues in der Zeilenhistorie eingeschaltet oder Tracker jetzt da (#1275): Nachrichten nachladen.
-  if FServices.Plan.ReloadsForMessages(FBlame.Ok, FBlame.MessagesWanted, NeedsMessages) then
-  begin
-    FBlame.Wanted := True;
-  end;
+  FBlame.WantMessages;
 end;
 
 procedure TAtlasLineWatch.Load(ABlameOn: Boolean);
@@ -314,9 +277,14 @@ begin
   begin
     FHead.Load(FVcs, FFileName, HeadLoaded);
   end;
-  if ABlameOn and FBlame.Wanted and not FBlame.Busy then
+  if ABlameOn and FBlame.Due then
   begin
-    LoadBlame;
+    FBlame.Load(FVcs, FFileName, FTurn,
+      procedure
+      begin
+        // Zuordnung Platte → Puffer beim nächsten Vergleich neu.
+        FDiff.Expire;
+      end);
   end;
   if FServices.Plan.ComparesNow(FHead.Ok, FDiff.Busy, FText, FDiff.UsableText, FWatch.ChangedAt,
     TThread.GetTickCount64) then
@@ -335,79 +303,6 @@ begin
   begin
     FHooks.Repaint();
   end;
-end;
-
-procedure TAtlasLineWatch.LoadBlame;
-var
-  mVcs: IAtlasVersionControl;
-  mFileName: string;
-  mTurn: IAtlasLineTurn;
-  mOutcome: TAtlasVcsOutcome;
-  mBlame: TArray<TAtlasVcsBlameLine>;
-  mDisk: TArray<string>;
-  mWanted: Boolean;
-  mLoader: TAtlasLineMessagesFunc;
-  mMessages: TArray<TAtlasVcsRevisionMessage>;
-begin
-  FBlame.Wanted := False;
-  FBlame.Busy := True;
-  mVcs := FVcs;
-  mFileName := FFileName;
-  mTurn := FTurn;
-  mOutcome := TAtlasVcsOutcome.Failed;
-  mBlame := nil;
-  mDisk := nil;
-  // Ganze Nachrichten (#1275) nur, wenn die Issues in der Zeilenhistorie sie brauchen.
-  mWanted := NeedsMessages;
-  mLoader := nil;
-  if mWanted and Assigned(FHooks.Loader) then
-  begin
-    mLoader := FHooks.Loader();
-  end;
-  mMessages := nil;
-  if not FServices.Vcs.Run(
-    procedure
-    begin
-      mOutcome := mVcs.Blame(mFileName, mBlame);
-      if mOutcome = TAtlasVcsOutcome.Ok then
-      begin
-        mDisk := TTextLines.SplitLines(TAtlasTextFile.Load(mFileName).Text);
-      end;
-      if (mOutcome = TAtlasVcsOutcome.Ok) and Assigned(mLoader) then
-      begin
-        mMessages := mLoader(mVcs, mFileName, mBlame);
-      end;
-    end,
-    procedure
-    begin
-      if mTurn.Valid then
-      begin
-        StoreBlame(mOutcome = TAtlasVcsOutcome.Ok, mBlame, mDisk, mWanted, mMessages);
-      end;
-    end) then
-  begin
-    FBlame.Busy := False;
-  end;
-end;
-
-procedure TAtlasLineWatch.StoreBlame(AOk: Boolean; const ABlame: TArray<TAtlasVcsBlameLine>;
-  const ADisk: TArray<string>; AWanted: Boolean; const AMessages: TArray<TAtlasVcsRevisionMessage>);
-var
-  mMessage: TAtlasVcsRevisionMessage;
-begin
-  FBlame.Busy := False;
-  FBlame.Ok := AOk;
-  FBlame.Lines := ABlame;
-  FBlame.Disk := ADisk;
-  FBlame.MessagesWanted := AWanted;
-  FMessages.Clear;
-  for mMessage in AMessages do
-  begin
-    FMessages.AddOrSetValue(mMessage.Revision, mMessage.Message);
-  end;
-  // Zuordnung Platte → Puffer beim nächsten Vergleich neu.
-  FDiff.Expire;
-  FBlame.DiskHunks := nil;
 end;
 
 procedure TAtlasLineWatch.Compare;
@@ -444,7 +339,7 @@ begin
         Exit;
       end;
       FDiff.Take(mDone);
-      FBlame.DiskHunks := mHunks;
+      FBlame.TakeHunks(mHunks);
       FHooks.Repaint();
     end) then
   begin
@@ -464,8 +359,7 @@ begin
   FWatch := Default(TWatch);
   FHead.Reset;
   FDiff := Default(TAtlasComparedLines);
-  FBlame := Default(TBlame);
-  FMessages.Clear;
+  FBlame.Reset;
   FOrigins.Forget;
   if mShown then
   begin
@@ -614,37 +508,9 @@ begin
   Result := FDiff.Lines;
 end;
 
-function TAtlasLineWatch.BlameOk: Boolean;
+function TAtlasLineWatch.Blame: IAtlasLineBlame;
 begin
-  Result := FBlame.Ok;
-end;
-
-function TAtlasLineWatch.BlameOn(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): Boolean;
-var
-  mDiskLine: Integer;
-begin
-  AEntry := -1;
-  AUnsaved := False;
-  Result := FBlame.Ok and (FBlame.Disk <> nil);
-  if not Result then
-  begin
-    Exit;
-  end;
-  mDiskLine := TAtlasLineChanges.BlameLine(FBlame.DiskHunks, ABufferLine);
-  AUnsaved := mDiskLine < 0;
-  if not AUnsaved then
-  begin
-    AEntry := FServices.Plan.EntryOf(FBlame.Lines, mDiskLine);
-    Result := AEntry >= 0;
-  end;
-end;
-
-function TAtlasLineWatch.MessageOf(const AEntry: TAtlasVcsBlameLine): string;
-begin
-  if not FMessages.TryGetValue(AEntry.Revision, Result) then
-  begin
-    Result := AEntry.Summary;
-  end;
+  Result := FBlame;
 end;
 
 function TAtlasLineWatch.CommitOf(AEntry, ALine: Integer; const AChanged: TProc): TAtlasLineCommit;
@@ -652,8 +518,8 @@ var
   mAsk: TAtlasLineOriginAsk;
   mOrigin: TAtlasVcsLineOrigin;
 begin
-  Result.Entry := Entry(AEntry);
-  Result.Message := MessageOf(Result.Entry);
+  Result.Entry := FBlame.Entry(AEntry);
+  Result.Message := FBlame.MessageOf(Result.Entry);
   Result.Merge := '';
   mAsk.Vcs := FVcs;
   mAsk.FileName := FFileName;
@@ -673,16 +539,6 @@ begin
     end;
     Result.Merge := mOrigin.Merge;
   end;
-end;
-
-function TAtlasLineWatch.HasEntry(AIndex: Integer): Boolean;
-begin
-  Result := (AIndex >= 0) and (AIndex <= High(FBlame.Lines));
-end;
-
-function TAtlasLineWatch.Entry(AIndex: Integer): TAtlasVcsBlameLine;
-begin
-  Result := FBlame.Lines[AIndex];
 end;
 
 function TAtlasLineWatch.VcsKind: TAtlasVcsKind;

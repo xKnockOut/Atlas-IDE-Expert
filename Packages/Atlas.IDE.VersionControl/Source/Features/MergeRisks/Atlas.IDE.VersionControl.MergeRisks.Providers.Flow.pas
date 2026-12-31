@@ -68,8 +68,6 @@ type
     FTrigger: TAtlasMergeRiskTrigger;
     /// <summary>Ist vcs.mergeRisks an?</summary>
     function CheckWanted: Boolean;
-    /// <summary>Zeitlimit für Git: mindestens AMinimumMs (#765).</summary>
-    function TimeoutOf(AMinimumMs: Cardinal): Cardinal;
     /// <summary>Neuer Auftrag; das Ziel gilt bis zum Ergebnis als nicht lesbar.</summary>
     function NewJob(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string): TJob;
     /// <summary>Anfrage an den Server zu AJob.</summary>
@@ -151,15 +149,6 @@ end;
 function TAtlasMergeRisksFlow.CheckWanted: Boolean;
 begin
   Result := Assigned(FServices.Enabled) and FServices.Enabled();
-end;
-
-function TAtlasMergeRisksFlow.TimeoutOf(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := AMinimumMs;
-  if Assigned(FServices.AtLeast) then
-  begin
-    Result := FServices.AtLeast(AMinimumMs);
-  end;
 end;
 
 function TAtlasMergeRisksFlow.NewJob(ATrigger: TAtlasMergeRiskTrigger; const AProject,
@@ -294,7 +283,7 @@ begin
   mJob := NewJob(ATrigger, AProject, ABranch);
   mServices := FServices;
   mMainBranch := FServices.Vcs.MainBranchOf(AProject, mJob.Group);
-  mTimeoutMs := TimeoutOf(cTargetTimeoutMs);
+  mTimeoutMs := FServices.AtLeast(cTargetTimeoutMs);
   Launch(
     procedure
     begin
@@ -424,7 +413,7 @@ begin
   HideBar;
   FServices.Display.TellMerging(mJob.Target);
   mServices := FServices;
-  mTimeoutMs := TimeoutOf(cMergeTimeoutMs);
+  mTimeoutMs := FServices.AtLeast(cMergeTimeoutMs);
   mOutcome := TAtlasVcsMergeOutcome.Failed;
   Launch(
     procedure

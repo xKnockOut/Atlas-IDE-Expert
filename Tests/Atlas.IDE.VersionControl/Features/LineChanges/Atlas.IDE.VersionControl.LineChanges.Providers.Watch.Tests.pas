@@ -167,7 +167,7 @@ begin
   Assert.IsTrue(mWatch.Turn.Valid);
   FFake.StepAll;
   Assert.IsFalse(mWatch.HeadOk);
-  Assert.IsFalse(mWatch.BlameOk);
+  Assert.IsFalse(mWatch.Blame.Ok);
   FFake.Settle(mWatch);
   Assert.IsTrue(mWatch.Fresh, 'danach geht es normal weiter');
   FFake.Marker := 'HEAD2';
@@ -234,20 +234,20 @@ var
   mUnsaved: Boolean;
 begin
   mWatch := FFake.NewWatch;
-  Assert.IsFalse(mWatch.BlameOn(0, mEntry, mUnsaved), 'noch nichts geladen');
+  Assert.IsFalse(mWatch.Blame.EntryAt(0, mEntry, mUnsaved), 'noch nichts geladen');
   FFake.Settle(mWatch);
-  Assert.IsTrue(mWatch.BlameOk);
-  Assert.IsTrue(mWatch.BlameOn(0, mEntry, mUnsaved));
+  Assert.IsTrue(mWatch.Blame.Ok);
+  Assert.IsTrue(mWatch.Blame.EntryAt(0, mEntry, mUnsaved));
   Assert.AreEqual(0, mEntry);
   Assert.IsFalse(mUnsaved);
-  Assert.IsTrue(mWatch.BlameOn(1, mEntry, mUnsaved));
+  Assert.IsTrue(mWatch.Blame.EntryAt(1, mEntry, mUnsaved));
   Assert.IsTrue(mUnsaved, 'im Puffer geändert');
   Assert.AreEqual(-1, mEntry);
-  Assert.IsTrue(mWatch.BlameOn(2, mEntry, mUnsaved));
+  Assert.IsTrue(mWatch.Blame.EntryAt(2, mEntry, mUnsaved));
   Assert.AreEqual(2, mEntry);
-  Assert.IsTrue(mWatch.HasEntry(2));
-  Assert.IsFalse(mWatch.HasEntry(3));
-  Assert.IsFalse(mWatch.HasEntry(-1));
+  Assert.IsTrue(mWatch.Blame.HasEntry(2));
+  Assert.IsFalse(mWatch.Blame.HasEntry(3));
+  Assert.IsFalse(mWatch.Blame.HasEntry(-1));
 end;
 
 procedure TAtlasLineWatchTests.MessagesOnlyWhenWanted;
@@ -255,14 +255,14 @@ var
   mWatch: IAtlasLineWatch;
 begin
   mWatch := FFake.Ready;
-  Assert.AreEqual('Anfang', mWatch.MessageOf(mWatch.Entry(0)));
+  Assert.AreEqual('Anfang', mWatch.Blame.MessageOf(mWatch.Blame.Entry(0)));
   // Der Tracker schaltet die Issues ein: blame lädt samt Nachrichten neu.
   FFake.FullMessage := 'Anfang'#10#10'Closes #1';
   mWatch.Start(FFake.FileName, FFake.Text);
   FFake.Track(mWatch);
   FFake.StepAll;
-  Assert.AreEqual('Anfang'#10#10'Closes #1', mWatch.MessageOf(mWatch.Entry(0)));
-  Assert.AreEqual('Mitte', mWatch.MessageOf(mWatch.Entry(1)), 'ohne Nachricht der Betreff');
+  Assert.AreEqual('Anfang'#10#10'Closes #1', mWatch.Blame.MessageOf(mWatch.Blame.Entry(0)));
+  Assert.AreEqual('Mitte', mWatch.Blame.MessageOf(mWatch.Blame.Entry(1)), 'ohne Nachricht der Betreff');
 end;
 
 procedure TAtlasLineWatchTests.CommitBehindAMergeFollows;

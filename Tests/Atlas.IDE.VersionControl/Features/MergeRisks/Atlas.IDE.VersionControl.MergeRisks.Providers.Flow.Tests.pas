@@ -378,6 +378,11 @@ var
   mServices: TAtlasMergeRisksServices;
 begin
   mServices := Default(TAtlasMergeRisksServices);
+  mServices.AtLeast :=
+    function(AMinimumMs: Cardinal): Cardinal
+    begin
+      Result := AMinimumMs;
+    end;
   mServices.Plan := FPlanRef;
   mServices.Vcs := FVcsRef;
   mServices.Display := TAtlasMergeRisksDisplay.Create(

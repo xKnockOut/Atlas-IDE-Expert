@@ -107,7 +107,7 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.VersionControl.Repository.ServerCheck,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
-  Atlas.IDE.VersionControl.Shell.SettingsProjects,
+  Atlas.IDE.VersionControl.Shell.SettingsProjectTable,
   Atlas.IDE.VersionControl.Shell.Texts;
 
 const
@@ -189,11 +189,11 @@ end;
 
 procedure TAtlasSettingsVcsServersPart.CollectServerRows;
 var
-  mProjects: TAtlasSettingsVcsProjectsPart;
+  mProjects: TAtlasVcsProjectTablePart;
   mSources: TAtlasVcsServerSources;
   mOld: TArray<TAtlasVcsServerRow>;
 begin
-  mProjects := FPage.Part<TAtlasSettingsVcsProjectsPart>;
+  mProjects := FPage.Part<TAtlasVcsProjectTablePart>;
   mSources.ProjectFile := mProjects.VcsContext.ProjectFile;
   mSources.GroupFile := mProjects.VcsContext.GroupFile;
   mSources.Projects := mProjects.VcsProjectRows;
@@ -369,7 +369,7 @@ begin
       begin
         TAtlasListRows.SelectRowIn(FVcsServerList, mIndex);
       end;
-      Host.Reveal(TAtlasSettingsVcsProjectsPart.cProjectsKey);
+      Host.Reveal(TAtlasVcsProjectTablePart.cProjectsKey);
       VcsServerStart(mIndex);
       Break;
     end;

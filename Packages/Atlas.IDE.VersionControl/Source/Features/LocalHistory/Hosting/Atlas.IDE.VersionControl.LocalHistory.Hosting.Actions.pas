@@ -78,7 +78,6 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View;
 
@@ -92,6 +91,9 @@ const
     TAtlasLocalHistoryTextId.SkipExcluded, TAtlasLocalHistoryTextId.SkipTooLarge);
   /// <summary>Danach zeigt das Fenster einen anderen Stand der Dateien.</summary>
   cTouched = [TAtlasLocalHistoryRestoreEnd.ApplyFailed, TAtlasLocalHistoryRestoreEnd.Restored];
+  /// <summary>Kein Fehler: nicht gestartet, nichts zu tun, abgebrochen oder zurückgenommen.</summary>
+  cQuiet = [TAtlasLocalHistoryRestoreEnd.NotStarted, TAtlasLocalHistoryRestoreEnd.NothingToDo,
+    TAtlasLocalHistoryRestoreEnd.Cancelled, TAtlasLocalHistoryRestoreEnd.Restored];
 
 /// <summary>ANames mit Komma, ab cNamesShown gezählt.</summary>
 function NamesText(const ANames: TArray<string>): string;
@@ -350,9 +352,15 @@ end;
 function TAtlasLocalHistoryActions.OutcomeText(const AOutcome: TAtlasLocalHistoryRestoreOutcome;
   out AIsBad: Boolean): string;
 begin
-  AIsBad := True;
-  Result := '';
+  AIsBad := not (AOutcome.Ending in cQuiet);
   case AOutcome.Ending of
+    TAtlasLocalHistoryRestoreEnd.NothingToDo:
+      Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NothingToRestore, [AOutcome.Stand]),
+        SkippedText(AOutcome.Restore.Skipped));
+    TAtlasLocalHistoryRestoreEnd.Cancelled:
+      Result := SkippedText(AOutcome.Restore.Skipped);
+    TAtlasLocalHistoryRestoreEnd.Restored:
+      Result := DoneText(AOutcome);
     TAtlasLocalHistoryRestoreEnd.PlanFailed:
       Result := AOutcome.Error;
     TAtlasLocalHistoryRestoreEnd.EntryGone:
@@ -366,16 +374,7 @@ begin
     TAtlasLocalHistoryRestoreEnd.ApplyFailed:
       Result := FailureText(AOutcome);
   else
-    AIsBad := False;
-    case AOutcome.Ending of
-      TAtlasLocalHistoryRestoreEnd.NothingToDo:
-        Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NothingToRestore, [AOutcome.Stand]),
-          SkippedText(AOutcome.Restore.Skipped));
-      TAtlasLocalHistoryRestoreEnd.Cancelled:
-        Result := SkippedText(AOutcome.Restore.Skipped);
-      TAtlasLocalHistoryRestoreEnd.Restored:
-        Result := DoneText(AOutcome);
-    end;
+    Result := '';
   end;
 end;
 

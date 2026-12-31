@@ -50,8 +50,6 @@ type
   TAtlasIdeBranching = class(TInterfacedObject)
   private
     FServices: TAtlasVcsBranchingServices;
-    /// <summary>Zeitlimit für Aufrufe, die länger dauern dürfen: mindestens AMinimumMs (#765).</summary>
-    function Timeout(AMinimumMs: Cardinal): Cardinal;
     /// <summary>AText in die Meldungsansicht.</summary>
     procedure Report(const AText: string);
     /// <summary>Anfrage im Hintergrund ausführen und melden (#1288); AOfferLocal: nach gescheitertem Abruf
@@ -141,15 +139,6 @@ begin
   FServices := AServices;
 end;
 
-function TAtlasIdeBranching.Timeout(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := AMinimumMs;
-  if Assigned(FServices.AtLeast) then
-  begin
-    Result := FServices.AtLeast(AMinimumMs);
-  end;
-end;
-
 procedure TAtlasIdeBranching.Report(const AText: string);
 begin
   FServices.Vcs.Report(AText);
@@ -186,7 +175,7 @@ begin
       mFacts := AFacts;
       mFolder := AFolder;
       mVcs := FServices.Vcs;
-      mTimeout := Timeout(cTimeoutMs);
+      mTimeout := FServices.AtLeast(cTimeoutMs);
       // Arbeit und Ergebnis teilen sich mFacts; das Ergebnis kommt erst nach der Arbeit, nach dem Schließen nie
       // an den Dialog.
       if not mVcs.Run(
@@ -409,6 +398,30 @@ begin
   TAtlasGuard.Log('Branch anlegen: Dialog abgeschaltet (vcs.branch.confirm)');
 end;
 
+/// <summary>Stand der Arbeitskopie von AProject (Gruppe AGroup) für den Dialog; ABaseText ist issues.branchBase. Läuft
+/// im Hintergrund.</summary>
+function InspectWorkingCopy(const AService: IAtlasVcsService; const AProject, AGroup, ABaseText: string;
+  ATimeoutMs: Cardinal): TAtlasVcsBranchFacts;
+var
+  mVcs: IAtlasVersionControl;
+  mKind: TAtlasVcsKind;
+  mItems: TArray<TAtlasVcsChange>;
+begin
+  mVcs := AService.ForFolder(ExtractFileDir(AProject), ATimeoutMs);
+  mKind := TAtlasVcsKind.None;
+  if mVcs <> nil then
+  begin
+    mKind := mVcs.Kind;
+  end;
+  Result := TAtlasVcsBranchPlan.Inspect(mVcs, TAtlasVcsBranchNames.Bases(mKind = TAtlasVcsKind.Svn, ABaseText,
+    AService.MainBranchOf(AProject, AGroup)));
+  // Geänderte Dateien für die Zeile „Offene Änderungen“ im Dialog (#1289).
+  if (Result.Outcome = TAtlasVcsOutcome.Ok) and (mVcs.Changes(mItems) = TAtlasVcsOutcome.Ok) then
+  begin
+    Result.LocalChanges := TAtlasVcsBranchPlan.LocalChanges(mItems);
+  end;
+end;
+
 procedure TAtlasIdeBranching.CreateFor(const AProject: string; const ADone: TProc);
 var
   mProject, mGroup, mFolder: string;
@@ -432,29 +445,13 @@ begin
   mSvn := SvnOptions(AProject);
   mGroup := TAtlasIdeFiles.GroupOfProject(mProject); // Open Tools API: nur im Hauptthread
   mService := FServices.Vcs;
-  mTimeout := Timeout(cTimeoutMs);
+  mTimeout := FServices.AtLeast(cTimeoutMs);
   mKeep := Self;
   // Stand der Arbeitskopie im Hintergrund, dann der Dialog im Hauptthread; bis dahin hält mKeep die Instanz.
   if not mService.Run(
     procedure
-    var
-      mVcs: IAtlasVersionControl;
-      mKind: TAtlasVcsKind;
-      mItems: TArray<TAtlasVcsChange>;
     begin
-      mVcs := mService.ForFolder(mFolder, mTimeout);
-      mKind := TAtlasVcsKind.None;
-      if mVcs <> nil then
-      begin
-        mKind := mVcs.Kind;
-      end;
-      mFacts := TAtlasVcsBranchPlan.Inspect(mVcs, TAtlasVcsBranchNames.Bases(mKind = TAtlasVcsKind.Svn, mBaseText,
-        mService.MainBranchOf(mProject, mGroup)));
-      // Geänderte Dateien für die Zeile „Offene Änderungen“ im Dialog (#1289).
-      if (mFacts.Outcome = TAtlasVcsOutcome.Ok) and (mVcs.Changes(mItems) = TAtlasVcsOutcome.Ok) then
-      begin
-        mFacts.LocalChanges := TAtlasVcsBranchPlan.LocalChanges(mItems);
-      end;
+      mFacts := InspectWorkingCopy(mService, mProject, mGroup, mBaseText, mTimeout);
     end,
     procedure
     var
@@ -591,7 +588,8 @@ var
   mVcs: IAtlasVersionControl;
   mBranching: IAtlasVcsBranching;
 begin
-  mVcs := FBranching.FServices.Vcs.ForFolder(FFolder, FBranching.Timeout(TAtlasIdeBranching.cTimeoutMs));
+  mVcs := FBranching.FServices.Vcs.ForFolder(FFolder,
+    FBranching.FServices.AtLeast(TAtlasIdeBranching.cTimeoutMs));
   if (mVcs = nil) or not Supports(mVcs, IAtlasVcsBranching, mBranching) then
   begin
     FRun.Outcome := TAtlasVcsOutcome.NoWorkingCopy;

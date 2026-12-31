@@ -3,28 +3,25 @@
 /// Art und Hauptbranch je Projekt, Projektgruppe oder Ordner (#1286). Die Zeilen liest und schreibt der Teil selbst
 /// (eigene Zeilen mit dem Schlüssel vcs.projects); was gespeichert wird und welcher Hauptbranch gilt, entscheidet
 /// IAtlasVcsSettingsTables. „Aktuelles Projekt“ und „Hinzufügen …“ stehen in Shell.SettingsProjectAdd, die Tabelle
-/// „Server“ in Shell.SettingsServers.</remarks>
+/// „Server“ in Shell.SettingsServers; beide sehen die Zeilen über Shell.SettingsProjectTable.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsProjects;
 
 interface
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.VersionControl,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Shell.SettingsPart,
+  Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
 
 type
   /// <summary>Versionsverwaltung: Tabelle „Projekte“ (#1286, vcs.projects).</summary>
-  TAtlasSettingsVcsProjectsPart = class(TAtlasVcsSettingsPart)
-  public const
-    cProjectsKey = 'vcs.projects';
+  TAtlasSettingsVcsProjectsPart = class(TAtlasVcsProjectTablePart)
   private
     FTables: IAtlasVcsSettingsTables;
     // Art und Hauptbranch je Projekt (#1286): Tabelle wie die Zuordnung auf der Seite Issue-Tracker.
@@ -34,13 +31,8 @@ type
     FVcsProjectMainBranch: TEdit;
     FVcsProjectNote: TLabel;
     FVcsProjectRemove: TButton;
-    /// <summary>Persönliche Zeilen, wie die Seite sie zeigt; gespeichert werden die mit Pfad.</summary>
-    FVcsProjects: TArray<TAtlasVcsProjectMapping>;
-    /// <summary>Aktives Projekt, geöffnete .groupproj und Zeile aus der .atlas (beim Aufbau der Tabelle).</summary>
-    FVcsContext: TAtlasVcsProjectContext;
     FVcsProjectSelected: Integer;
     FVcsProjectFilling: Boolean;
-    FOnVcsContext: TFunc<TAtlasVcsProjectContext>;
     /// <summary>Tabelle Projekte (#1286): Art und Hauptbranch je .dproj, .groupproj oder Ordner.</summary>
     procedure AddVcsProjectsSection;
     /// <summary>Ist eine persönliche Zeile gewählt? Zeilen aus der Teamdatei sind schreibgeschützt.</summary>
@@ -71,20 +63,16 @@ type
     /// <summary>Teil mit den Regeln der Tabellen ATables.</summary>
     constructor Create(const ATables: IAtlasVcsSettingsTables);
     procedure Build; override;
-    /// <summary>Zeile für AMatch anlegen (Art AProvider) bzw. wählen.</summary>
-    procedure VcsProjectAdd(const AMatch, AProvider: string);
+    /// <inheritdoc/>
+    procedure VcsProjectAdd(const AMatch, AProvider: string); override;
+    /// <inheritdoc/>
+    procedure ShowVcsProjectNote(const AText: string); override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Attached(APage: TAtlasVcsSettingsOwner); override;
-    /// <summary>Alle Zeilen der Tabelle: persönliche, dann die aus der Teamdatei.</summary>
-    function VcsProjectRows: TArray<TAtlasVcsProjectMapping>;
     procedure WindowReady; override;
-    /// <summary>Tabelle Projekte der Versionsverwaltung neu aufbauen; ohne Fenster folgt es in CreateWnd.
-    /// </summary>
-    procedure RefreshVcsProjects;
-    /// <summary>Tabelle Projekte (#1286): aktives Projekt, geöffnete .groupproj und Zeile aus der .atlas; nil =
-    /// ohne Projekt.</summary>
-    property OnVcsContext: TFunc<TAtlasVcsProjectContext> read FOnVcsContext write FOnVcsContext;
+    /// <inheritdoc/>
+    procedure RefreshVcsProjects; override;
     /// <summary>Zum Testen: Art und Hauptbranch je Projekt (#1286).</summary>
     property VcsProjectList: TListView read FVcsProjectList;
     /// <summary>Feld „Gilt für“ (Pfad der Zeile).</summary>
@@ -97,11 +85,6 @@ type
     property VcsProjectNote: TLabel read FVcsProjectNote;
     /// <summary>Knopf „Entfernen“.</summary>
     property VcsProjectRemove: TButton read FVcsProjectRemove;
-    /// <summary>Persönliche Zeilen, wie die Seite sie gerade zeigt.</summary>
-    property VcsProjects: TArray<TAtlasVcsProjectMapping> read FVcsProjects;
-    /// <summary>Aktives Projekt, geöffnete .groupproj und Zeilen aus der .atlas beim letzten Aufbau der
-    /// Tabelle.</summary>
-    property VcsContext: TAtlasVcsProjectContext read FVcsContext;
   end;
 
 implementation
@@ -109,9 +92,11 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  System.SysUtils,
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Projects.VersionControl,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service,
@@ -470,9 +455,9 @@ begin
   end;
 end;
 
-function TAtlasSettingsVcsProjectsPart.VcsProjectRows: TArray<TAtlasVcsProjectMapping>;
+procedure TAtlasSettingsVcsProjectsPart.ShowVcsProjectNote(const AText: string);
 begin
-  Result := FVcsProjects + FVcsContext.Team;
+  FVcsProjectNote.Caption := AText;
 end;
 
 procedure TAtlasSettingsVcsProjectsPart.RefreshVcsProjects;
@@ -484,11 +469,7 @@ begin
   begin
     Exit;
   end;
-  FVcsContext := TAtlasVcsProjectContext.Empty;
-  if Assigned(FOnVcsContext) then
-  begin
-    FVcsContext := FOnVcsContext();
-  end;
+  ReadVcsContext;
   mRows := VcsProjectRows;
   if FVcsProjectSelected > High(mRows) then
   begin

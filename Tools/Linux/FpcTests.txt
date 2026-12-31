@@ -2509,6 +2509,8 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.Tests
 Atlas.IDE.VersionControl.LineChanges.Contract.Compared.Tests
 Atlas.IDE.VersionControl.LineChanges.Internals.Compared.Tests
 Atlas.IDE.VersionControl.LineChanges.Internals.Turn.Tests
+Atlas.IDE.VersionControl.LineChanges.Internals.Blame.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Elements.Tests
 Atlas.IDE.VersionControl.LineChanges.Providers.Watch.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.BlameTexts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Actions.Tests

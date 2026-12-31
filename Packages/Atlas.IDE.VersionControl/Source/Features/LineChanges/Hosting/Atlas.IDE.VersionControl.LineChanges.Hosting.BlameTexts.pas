@@ -54,7 +54,7 @@ var
   mSuffix: string;
 begin
   Result := '';
-  if not AWatch.BlameOn(ABufferLine, AEntry, AUnsaved) then
+  if not AWatch.Blame.EntryAt(ABufferLine, AEntry, AUnsaved) then
   begin
     Exit;
   end;
@@ -62,7 +62,7 @@ begin
   begin
     Exit(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameUnsaved));
   end;
-  mEntry := AWatch.Entry(AEntry);
+  mEntry := AWatch.Blame.Entry(AEntry);
   if mEntry.Uncommitted then
   begin
     Exit(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameUncommitted));
@@ -71,7 +71,7 @@ begin
   mSuffix := '';
   if Assigned(ASuffix) then
   begin
-    mSuffix := ASuffix(AWatch.MessageOf(mEntry));
+    mSuffix := ASuffix(AWatch.Blame.MessageOf(mEntry));
   end;
   Result := TAtlasLineChangesCaptions.EntryCaption(mEntry, mSuffix, TTimeZone.Local.ToUniversalTime(Now));
 end;
