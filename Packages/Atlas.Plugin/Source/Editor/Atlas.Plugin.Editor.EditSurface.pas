@@ -4,7 +4,7 @@
 /// Für Bearbeitungssitzungen, die Tasten abfangen und den Puffer selbst umschreiben (Bezeichner live
 /// mitziehen, mehrere Einfügemarken). Den Editorpuffer selbst beschreibt der Vertrag IAtlasEditSurface in
 /// Atlas.Plugin.Editor.Contract; die IDE setzt ihn über IOTAEditView um
-/// (Atlas.ToolsApi.Editor.Internals.EditSurface), die Tests über einen Text mit
+/// (Atlas.IDE.Editor.Adapters.EditSurface), die Tests über einen Text mit
 /// Rückgängig-Stapel (Atlas.Tests.EditSurfaceFake).
 /// Zeilen und Zeichen sind 0-basiert, Zeichen in UTF-16-Einheiten wie im LSP.
 /// Nur im Hauptthread.

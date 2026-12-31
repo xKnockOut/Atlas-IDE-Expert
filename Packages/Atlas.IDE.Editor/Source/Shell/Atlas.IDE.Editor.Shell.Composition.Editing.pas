@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.CodeEdits,
+  Atlas.IDE.Editor.Adapters.EditSurface,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.EditorCommands,
@@ -190,10 +191,11 @@ begin
   // Tipphilfen: nie neben Vervollständigung, Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasTypingComposition.Install(TypingHost);
   TAtlasEditorFeatureActions.Typing := TAtlasTypingComposition.Actions;
-  TAtlasMultiCursorComposition.Install(MultiCursorBusy, MultiCursorStatus);
+  TAtlasMultiCursorComposition.Install(MultiCursorBusy, MultiCursorStatus, TAtlasIdeEditSurface.Wrap);
   TAtlasEditorFeatureActions.MultiCursor := TAtlasMultiCursorComposition.Actions;
   TAtlasMultiCursorComposition.ProvideMultiCarets(AScope);
-  TAtlasLinkedEditingComposition.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus);
+  TAtlasLinkedEditingComposition.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus,
+    TAtlasIdeEditSurface.Wrap);
   TAtlasEditorFeatureActions.LinkedEditing := TAtlasLinkedEditingComposition.Actions;
   TAtlasMultiCursorComposition.InstallWrap(TypingBusy);
   TAtlasUnwrapComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasCodeEdits.Proxy);

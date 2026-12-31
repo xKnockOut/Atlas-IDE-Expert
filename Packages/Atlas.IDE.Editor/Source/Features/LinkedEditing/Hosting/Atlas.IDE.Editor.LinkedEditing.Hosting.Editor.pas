@@ -3,7 +3,7 @@
 /// Bezeichner live mitziehen (#658, experimentell) im Editor. Was eine Taste
 /// aus dem Namen macht und wie er in alle Vorkommen kommt, rechnet
 /// Atlas.IDE.Editor.LinkedEditing.Internals.Ranges; den Ablauf der Sitzung im Puffer führt
-/// Atlas.IDE.Editor.LinkedEditing.Internals.Session über Atlas.ToolsApi.Editor.Surfaces. Hier
+/// Atlas.IDE.Editor.LinkedEditing.Internals.Session über TAtlasEditSurfaceFactory. Hier
 /// bleiben Anfrage, Tasten, Takt, Statusfeld und Zeichnen.
 /// - Ruht der Cursor auf einem Bezeichner, fragt Atlas im Hintergrund den
 ///   Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Nur
@@ -44,6 +44,7 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Query;
 
@@ -66,6 +67,7 @@ type
   private
     FBusy: TFunc<Boolean>;
     FStatus: TAtlasLinkedStatusProc;
+    FSurfaceOf: TAtlasEditSurfaceFactory;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -110,15 +112,17 @@ type
     /// <summary>Beendet die Sitzung und vergisst ein wartendes Surrogat.</summary>
     procedure Finish;
   public
-    /// <summary>Mitziehen mit ABusy, ASession, AStatus und ARules (siehe Install).</summary>
+    /// <summary>Mitziehen mit ABusy, ASession, AStatus, ARules und ASurfaceOf (siehe Install).</summary>
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
+      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules;
+      const ASurfaceOf: TAtlasEditSurfaceFactory);
     destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung offen, Platzhalter-Modus oder mehrere Einfügemarken? ASession liefert
     /// die laufende Sitzung des Servers (nil ohne), AStatus setzt das Statusfeld, ARules liest Antworten, wertet
-    /// Tasten aus und legt die Sitzung an.</summary>
+    /// Tasten aus und legt die Sitzung an, ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules); static;
+      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules;
+      const ASurfaceOf: TAtlasEditSurfaceFactory); static;
     /// <summary>Meldet das Mitziehen ab und gibt es frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.linkedEditing an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
@@ -150,7 +154,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Keys.Hook;
 
@@ -284,13 +287,15 @@ end;
 { TAtlasIdeLinkedEditing }
 
 constructor TAtlasIdeLinkedEditing.Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
+  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FBusy := ABusy;
   FStatus := AStatus;
+  FSurfaceOf := ASurfaceOf;
   FIndex := -1;
   FRules := ARules;
   FSession := FRules.NewSession(
@@ -302,7 +307,7 @@ begin
     begin
       Finished;
     end);
-  FQuery := TAtlasIdeLinkedEditingQuery.Create(ASession, DeliverToInstance(), FRules);
+  FQuery := TAtlasIdeLinkedEditingQuery.Create(ASession, DeliverToInstance(), FRules, FSurfaceOf);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);
@@ -485,7 +490,7 @@ begin
     Finish;
     Exit;
   end;
-  FSession.Check(TAtlasIdeEditSurfaces.Wrap(mView));
+  FSession.Check(FSurfaceOf(mView));
 end;
 
 function TAtlasIdeLinkedEditing.Lost(const AView: IOTAEditView): Boolean;
@@ -535,7 +540,7 @@ var
   mCandidate: TAtlasLinkedCandidate;
 begin
   mCandidate := FQuery.Candidate;
-  Result := Enabled and not IsBusy and mCandidate.Valid and FSession.Start(TAtlasIdeEditSurfaces.Wrap(AView),
+  Result := Enabled and not IsBusy and mCandidate.Valid and FSession.Start(FSurfaceOf(AView),
     mCandidate.FileName, mCandidate.Text, mCandidate.Ranges, mCandidate.Conflicts);
   if Result then
   begin
@@ -561,7 +566,7 @@ begin
   begin
     Exit;
   end;
-  Result := FSession.Key(TAtlasIdeEditSurfaces.Wrap(mView), AKind, AInsert);
+  Result := FSession.Key(FSurfaceOf(mView), AKind, AInsert);
 end;
 
 function TAtlasIdeLinkedEditing.ProblemText: string;
@@ -622,11 +627,12 @@ begin
 end;
 
 class procedure TAtlasIdeLinkedEditing.Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
+  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeLinkedEditing.Create(ABusy, ASession, AStatus, ARules);
+    FInstance := TAtlasIdeLinkedEditing.Create(ABusy, ASession, AStatus, ARules, ASurfaceOf);
   end;
 end;
 

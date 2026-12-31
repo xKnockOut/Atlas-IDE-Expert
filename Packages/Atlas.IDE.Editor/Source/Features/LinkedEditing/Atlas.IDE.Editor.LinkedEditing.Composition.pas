@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Query,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Editor;
@@ -18,10 +19,10 @@ type
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasLinkedEditingActions; static;
-    /// <summary>Bezeichner mitziehen (#658; ABusy: gesperrt, ASession: laufende Sitzung, AStatus: Statusfeld)
-    /// anmelden.</summary>
+    /// <summary>Bezeichner mitziehen (#658; ABusy: gesperrt, ASession: laufende Sitzung, AStatus: Statusfeld,
+    /// ASurfaceOf: Puffer einer Ansicht) anmelden.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-      const AStatus: TAtlasLinkedStatusProc); static;
+      const AStatus: TAtlasLinkedStatusProc; const ASurfaceOf: TAtlasEditSurfaceFactory); static;
     /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
   end;
@@ -49,9 +50,10 @@ begin
 end;
 
 class procedure TAtlasLinkedEditingComposition.Install(const ABusy: TFunc<Boolean>;
-  const ASession: TAtlasLinkedSessionFunc; const AStatus: TAtlasLinkedStatusProc);
+  const ASession: TAtlasLinkedSessionFunc; const AStatus: TAtlasLinkedStatusProc;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
-  TAtlasIdeLinkedEditing.Install(ABusy, ASession, AStatus, TAtlasLinkedEditingRules.New);
+  TAtlasIdeLinkedEditing.Install(ABusy, ASession, AStatus, TAtlasLinkedEditingRules.New, ASurfaceOf);
 end;
 
 class procedure TAtlasLinkedEditingComposition.Uninstall;

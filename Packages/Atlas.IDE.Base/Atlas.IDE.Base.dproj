@@ -1129,7 +1129,6 @@
         <DCCReference Include="..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas"/>
-        <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Internals\Atlas.ToolsApi.Editor.Internals.EditSurface.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Contract\Atlas.Plugin.Editor.Contract.Pairs.pas"/>

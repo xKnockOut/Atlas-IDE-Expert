@@ -12,6 +12,8 @@ interface
 uses
   System.SysUtils,
   Vcl.Controls,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar,
   Atlas.ToolsApi.EditorBars.Host;
@@ -28,9 +30,12 @@ type
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
     FBusy: TFunc<Boolean>;
+    FSurfaceOf: TAtlasEditSurfaceFactory;
     FHost: TAtlasEditorBarHost;
     /// <summary>Die offene Leiste; nil, solange keine offen ist.</summary>
     FBar: TAtlasCaretSequenceBar;
+    /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
+    function ActiveSurface: IAtlasEditSurface;
     /// <summary>Leiste über dem Editor anlegen, verborgen, in den Farben der IDE.</summary>
     function CreateBar: TControl;
     /// <summary>Werte zu den Feldern der Leiste; False bei ungültiger Eingabe oder ohne Zusatzmarken.</summary>
@@ -47,9 +52,9 @@ type
     function Open: Boolean;
   public
     /// <summary>ARules rechnet die Werte, ASession fügt ein, ABusy: Vervollständigung offen oder Platzhalter-Modus
-    /// aktiv?</summary>
+    /// aktiv? ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     constructor Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
-      const ABusy: TFunc<Boolean>);
+      const ABusy: TFunc<Boolean>; const ASurfaceOf: TAtlasEditSurfaceFactory);
     destructor Destroy; override;
     /// <summary>Taste keys.multiCursorSequence: Leiste öffnen; False gibt die Taste an die IDE (abgeschaltet,
     /// gesperrt, kein Editor).</summary>
@@ -62,30 +67,24 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Editor.MultiCursor.Hosting.Texts;
 
-/// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
-function ActiveSurface: IAtlasEditSurface;
-begin
-  Result := TAtlasIdeEditSurfaces.Wrap(TAtlasEditorBuffer.ActiveView);
-end;
-
 { TAtlasIdeCaretSequence }
 
 constructor TAtlasIdeCaretSequence.Create(const ARules: IAtlasMultiCursorRules;
-  const ASession: IAtlasMultiCursorSession; const ABusy: TFunc<Boolean>);
+  const ASession: IAtlasMultiCursorSession; const ABusy: TFunc<Boolean>;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
   inherited Create;
   FRules := ARules;
   FSession := ASession;
   FBusy := ABusy;
+  FSurfaceOf := ASurfaceOf;
   FHost := TAtlasEditorBarHost.Create(cHostName, TAtlasFeature.MultiCursor,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -115,6 +114,11 @@ begin
   FRules := nil;
   FBusy := nil;
   inherited Destroy;
+end;
+
+function TAtlasIdeCaretSequence.ActiveSurface: IAtlasEditSurface;
+begin
+  Result := FSurfaceOf(TAtlasEditorBuffer.ActiveView);
 end;
 
 function TAtlasIdeCaretSequence.CreateBar: TControl;

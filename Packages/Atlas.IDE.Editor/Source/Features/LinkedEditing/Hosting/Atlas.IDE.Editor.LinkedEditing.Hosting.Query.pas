@@ -17,6 +17,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
@@ -43,6 +44,7 @@ type
     FSession: TAtlasLinkedSessionFunc;
     FRules: IAtlasLinkedEditingRules;
     FDeliver: TAtlasLinkedDeliverProc;
+    FSurfaceOf: TAtlasEditSurfaceFactory;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
     FIdleKey: string;
@@ -55,12 +57,10 @@ type
     procedure Ask(const AView: IOTAEditView; ALine, ACharacter: Integer);
   public
     /// <summary>ASession: laufende Sitzung oder nil; ADeliver: Antwort übergeben (prüft selbst, ob die Funktion
-    /// noch läuft, und ruft dann Accept); ARules liest die Antwort.</summary>
+    /// noch läuft, und ruft dann Accept); ARules liest die Antwort, ASurfaceOf liest den Cursor.</summary>
     constructor Create(const ASession: TAtlasLinkedSessionFunc; const ADeliver: TAtlasLinkedDeliverProc;
-      const ARules: IAtlasLinkedEditingRules);
+      const ARules: IAtlasLinkedEditingRules; const ASurfaceOf: TAtlasEditSurfaceFactory);
     destructor Destroy; override;
-    /// <summary>Cursor als Zeile und Zeichenindex (0-basiert).</summary>
-    class procedure ReadCaret(const AView: IOTAEditView; out ALine, ACharacter: Integer); static;
     /// <summary>Nach jedem Takt ohne Sitzung: ruht der Cursor, den Server fragen.</summary>
     procedure Watch(const AView: IOTAEditView);
     /// <summary>Antwort übernehmen, wenn sie zur jüngsten Anfrage gehört.</summary>
@@ -84,8 +84,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Surfaces;
+  Atlas.ToolsApi.Editor.Buffer;
 
 /// <summary>Steht an oder vor ACharacter ein Zeichen eines Bezeichners?</summary>
 function NearIdentifier(const ALine: string; ACharacter: Integer): Boolean;
@@ -97,12 +96,14 @@ end;
 { TAtlasIdeLinkedEditingQuery }
 
 constructor TAtlasIdeLinkedEditingQuery.Create(const ASession: TAtlasLinkedSessionFunc;
-  const ADeliver: TAtlasLinkedDeliverProc; const ARules: IAtlasLinkedEditingRules);
+  const ADeliver: TAtlasLinkedDeliverProc; const ARules: IAtlasLinkedEditingRules;
+  const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
   inherited Create;
   FSession := ASession;
   FRules := ARules;
   FDeliver := ADeliver;
+  FSurfaceOf := ASurfaceOf;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
 end;
 
@@ -189,11 +190,6 @@ begin
   FWorkers.Start(mWorker);
 end;
 
-class procedure TAtlasIdeLinkedEditingQuery.ReadCaret(const AView: IOTAEditView; out ALine, ACharacter: Integer);
-begin
-  TAtlasIdeEditSurfaces.Wrap(AView).ReadCaret(ALine, ACharacter);
-end;
-
 procedure TAtlasIdeLinkedEditingQuery.Watch(const AView: IOTAEditView);
 var
   mLine, mCharacter: Integer;
@@ -203,7 +199,7 @@ begin
   begin
     Exit;
   end;
-  ReadCaret(AView, mLine, mCharacter);
+  FSurfaceOf(AView).ReadCaret(mLine, mCharacter);
   mLineText := TAtlasEditorBuffer.LineText(AView, mLine + 1);
   mKey := Format('%s|%d|%d|', [AView.Buffer.FileName, mLine, mCharacter]) + mLineText;
   if mKey <> FIdleKey then

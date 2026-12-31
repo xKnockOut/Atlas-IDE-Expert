@@ -1037,7 +1037,6 @@ contains
   Atlas.VersionControl.GitDir.CommitPrefix in '..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas',
   Atlas.VersionControl.GitDir.CurrentIssue in '..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas',
   Atlas.Plugin.Diagnostics.BackgroundJobs in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas',
-  Atlas.ToolsApi.Editor.Internals.EditSurface in '..\Atlas.ToolsApi\Source\Editor\Internals\Atlas.ToolsApi.Editor.Internals.EditSurface.pas',
   Atlas.ToolsApi.Editor.Surfaces in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas',
   Atlas.Text.Anchors.Contract in '..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Contract.pas',
   Atlas.Plugin.Editor.Contract.Pairs in '..\Atlas.Plugin\Source\Editor\Contract\Atlas.Plugin.Editor.Contract.Pairs.pas',
