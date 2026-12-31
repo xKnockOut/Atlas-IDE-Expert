@@ -15,9 +15,9 @@
 /// - Die Auswertung läuft über den ganzen Uses-Graphen; sie wird je Stand des
 ///   Graphen einmal gerechnet und von allen Dateien geteilt.
 /// - Veraltete Einträge in "known" und "knownEdges" gehören zu keiner Datei:
-///   Sie meldet Tools/Check-PackageDependencies.ps1.
+///   Sie meldet Tools/Check-FeatureCycles.ps1.
 /// </remarks>
-unit Rules.Internals.Builtin.FeatureCycles;
+unit Rules.Internals.Builtin.Architecture.FeatureCycles;
 
 interface
 
@@ -200,6 +200,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Rules.Internals.Builtin.FeatureCycles', cTexts);
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Architecture.FeatureCycles', cTexts);
 
 end.

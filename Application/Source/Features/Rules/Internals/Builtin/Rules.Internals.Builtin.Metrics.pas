@@ -26,7 +26,8 @@
 /// Unterdrückung (// lsp-ignore: metric-… in der Zeile davor), Schweregrad,
 /// Profile und Baseline wie bei jeder Regel. Den Grenzwert setzt die Option
 ///   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
-/// Grenzwerte, Regel-IDs und Optionen stehen in Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
+/// Vorgaben stehen in TMetricLimits (Atlas.Common.Metrics.Contract), Regel-IDs und Optionen in
+/// Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Metrics;
 

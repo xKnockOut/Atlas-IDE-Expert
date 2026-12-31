@@ -51,8 +51,8 @@
 ///                             GDI-Objekten … in einer lokalen Variablen wird
 ///                             auf einem Weg zum Ende der Routine nicht mit dem
 ///                             passenden Gegenstück geschlossen (#1088). Die
-///                             Paare stehen in BuiltinHandlePairs, eigene über
-///                             die Option pairs. Zurückgeben, Speichern und
+///                             Paare stehen in cBuiltinHandlePairs (Unit
+///                             HandleLeak.Handles), eigene über die Option pairs. Zurückgeben, Speichern und
 ///                             Übergabe an unbekannte Routinen gelten als
 ///                             Weitergabe, ebenso [H] in einem Array-Ausdruck;
 ///                             Zweige, in denen das Öffnen laut if-Prüfung
@@ -94,7 +94,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.SyntaxTree,
   Rules.Contract,
   Rules.Internals.Registry,
   Rules.Internals.Builtin.Flow.Uninitialized,
@@ -159,15 +158,13 @@ const
   cHandleLeakRuleId = Rules.Internals.Builtin.Flow.HandleLeak.cHandleLeakRuleId;
   cNoreturnReturnsRuleId = 'noreturn-returns';
 
-/// <summary>Wird AName in ABlock so benutzt, dass der Kontrollfluss die Zuweisung nicht sieht?</summary>
-function HasOpaqueUse(ABlock: TSyntaxNode; const AName: string): Boolean;
-
 /// <summary>Trägt die 10 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterFlowRules(const ARegistry: TRuleRegistry);
 
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxTree,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -202,11 +199,6 @@ const
      En: '%s can return normally at the end although the routine is noreturn.'));
 
 {$SCOPEDENUMS OFF}
-
-function HasOpaqueUse(ABlock: TSyntaxNode; const AName: string): Boolean;
-begin
-  Result := Rules.Internals.Builtin.Flow.Shared.HasOpaqueUse(ABlock, AName);
-end;
 
 /// <summary>Liegt eine lokale Variable von ARoutine mit absolute auf AName (R: T absolute Result)? Zuweisungen an
 /// sie setzen AName, ohne dass der Kontrollfluss es sieht (PasVulkan.Audio FastExp2).</summary>

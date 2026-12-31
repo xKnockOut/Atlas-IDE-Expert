@@ -1,4 +1,4 @@
-﻿unit Rules.Internals.Builtin.FeatureCycles.Tests;
+﻿unit Rules.Internals.Builtin.Architecture.FeatureCycles.Tests;
 
 // Regel architecture-feature-cycle: Meldung am uses-Eintrag, Auswertung je
 // Stand des Uses-Graphen einmal, Pfade relativ zur Konfiguration. Die
@@ -36,7 +36,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Internals.Builtin.FeatureCycles,
+  Rules.Internals.Builtin.Architecture.FeatureCycles,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,

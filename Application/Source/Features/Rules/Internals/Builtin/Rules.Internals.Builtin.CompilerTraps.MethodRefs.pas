@@ -54,7 +54,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor.TypeText,
   Atlas.Common.Pascal.RtlMethodReferences,
-  Rules.Internals.Builtin.CompilerTraps,
+  Rules.Internals.Builtin.CompilerTraps.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,

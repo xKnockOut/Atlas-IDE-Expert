@@ -7,9 +7,7 @@ unit Rules.Internals.Builtin.Expressions.IntegerDivisionToFloat;
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Internals.Builtin.Expressions.DuplicateConditions;
+  Rules.Contract;
 
 const
   cIntegerDivisionToFloatRuleId = 'integer-division-to-float';
@@ -29,7 +27,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -108,7 +105,6 @@ begin
   end;
 end;
 
-// Steht ANode in einem with-Block? Dann kann der Name ein Feld des with-Objekts sein.
 // Das Schlüsselwort div zwischen den Operanden von ADivision.
 function TIntegerDivisionToFloatScan.DivToken(ADivision: TSyntaxNode; out AToken: TPascalToken): Boolean;
 var

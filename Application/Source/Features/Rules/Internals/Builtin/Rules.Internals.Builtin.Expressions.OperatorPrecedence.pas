@@ -7,9 +7,7 @@ unit Rules.Internals.Builtin.Expressions.OperatorPrecedence;
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Internals.Builtin.Expressions.DuplicateConditions;
+  Rules.Contract;
 
 const
   cOperatorPrecedenceRuleId = 'operator-precedence';
@@ -26,7 +24,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,

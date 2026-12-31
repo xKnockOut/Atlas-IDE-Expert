@@ -166,6 +166,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
+  Rules.Internals.Builtin.Flow.Shared,
   Rules.Internals.Builtin.Flow,
   Rules.Internals.Builtin.Capture,
   Rules.Internals.Builtin.Unused,

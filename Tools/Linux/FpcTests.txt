@@ -1622,13 +1622,15 @@ Atlas.Common.Findings.BulkFix.Tests
 Atlas.Common.Findings.BulkFix.Cycle.Tests
 Rules.BulkFixGuard.Tests
 Rules.Internals.Builtin.Architecture.Tests
-Rules.Internals.Builtin.FeatureCycles.Tests
+Rules.Internals.Builtin.Architecture.Matrix.Tests
+Rules.Internals.Builtin.Architecture.FeatureCycles.Tests
 Rules.Internals.Builtin.Assembler.Tests
 Rules.Internals.Builtin.Calls.Tests
 Rules.Internals.Builtin.Capture.Tests
 Rules.Internals.Builtin.CompilerTraps.Rtl.Tests
 Rules.Internals.Builtin.CompilerTraps.Scopes.Tests
 Rules.Internals.Builtin.CompilerTraps.MethodRefs.Tests
+Rules.Internals.Builtin.CompilerTraps.Shared.Tests
 Rules.Internals.Builtin.LineBreaks.Tests
 Rules.Internals.Builtin.MergeConflicts.Tests
 Rules.Internals.Builtin.Comparisons.Tests
@@ -1679,7 +1681,7 @@ Rules.Internals.Builtin.Flow.DestructorNotNilSafe.Constructors.Tests
 Rules.Internals.Builtin.Flow.DestructorNotNilSafe.Tests
 Rules.Internals.Builtin.Flow.FieldFreeWithoutNil.Tests
 Rules.Internals.Builtin.Flow.FieldOverwrittenWithoutFree.Tests
-Rules.Internals.Builtin.Flow.NilResults.Tests
+Rules.Internals.Builtin.NilResults.Tests
 Rules.Internals.Builtin.Flow.HandleLeak.Handles.Tests
 Rules.Internals.Builtin.Flow.HandleLeak.Tests
 Rules.Internals.Builtin.Flow.OutParamRead.Tests
@@ -1725,6 +1727,7 @@ Rules.Internals.Builtin.OpenTools.ThrowRisk.Tests
 Rules.Internals.Builtin.OpenTools.Register.Tests
 Rules.Internals.Builtin.OverrideCase.Tests
 Rules.Internals.Builtin.Ownership.LocalObjects.Tests
+Rules.Internals.Builtin.Ownership.NewObjects.Tests
 Rules.Internals.Builtin.Ownership.CreateOrder.Tests
 Rules.Internals.Builtin.Ownership.MethodReferences.Tests
 Rules.Internals.Builtin.Ownership.Interfaces.Tests

@@ -1,7 +1,6 @@
 ﻿/// <summary>Regel anonymous-thread-not-started: anonymer Thread, der nie gestartet wird.</summary>
 /// <remarks>
-/// Regel anonymous-thread-not-started aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird sie
-/// dort.
+/// Regel anonymous-thread-not-started aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.AnonymousThreadNotStarted;
 
@@ -9,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TAnonymousThreadNotStartedRule = class(TInterfacedObject, IRule)
@@ -24,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,

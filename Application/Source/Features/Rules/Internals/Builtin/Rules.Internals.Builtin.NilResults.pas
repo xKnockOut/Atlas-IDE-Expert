@@ -10,7 +10,7 @@
 /// innerhalb eines try mit except und bei Free. Korrektur nur für X := J.GetValue('k').Value mit String-Ziel:
 /// TryGetValue mit leerem Ersatzwert.
 /// </remarks>
-unit Rules.Internals.Builtin.Flow.NilResults;
+unit Rules.Internals.Builtin.NilResults;
 
 interface
 
@@ -31,7 +31,7 @@ type
   end;
 
 /// <summary>Registriert nil-result-dereferenced.</summary>
-procedure RegisterFlowNilResultRules(const ARegistry: TRuleRegistry);
+procedure RegisterNilResultRules(const ARegistry: TRuleRegistry);
 
 implementation
 
@@ -674,12 +674,12 @@ begin
   end;
 end;
 
-procedure RegisterFlowNilResultRules(const ARegistry: TRuleRegistry);
+procedure RegisterNilResultRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TNilResultDereferencedRule.Create);
 end;
 
 initialization
-  TAtlasTextTables.Add('Rules.Internals.Builtin.Flow.NilResults', cTexts);
+  TAtlasTextTables.Add('Rules.Internals.Builtin.NilResults', cTexts);
 
 end.

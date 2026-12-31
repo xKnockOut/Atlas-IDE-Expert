@@ -104,18 +104,13 @@ type
 const
   /// <summary>Unit-lokale Regeln mit einem Zugriff aus cProjectReads, die trotzdem nur ihre Unit und den sichtbaren
   /// Teil ihrer uses-Hülle lesen.</summary>
-  cHullOnly: array[0..32] of TScopeReason = (
+  cHullOnly: array[0..27] of TScopeReason = (
     (Id: 'unresolved-identifier'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'type-mismatch'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'exit-array-literal'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'caption-string-helper'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'uses-order-hides-type'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'interface-uses-missing'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
-    (Id: 'managed-result-read-before-set'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
-    (Id: 'trygetvalue-out-default'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
-    (Id: 'record-array-shared'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
-    (Id: 'extractfile-forward-slash'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
-    (Id: 'hash-overflow-checked'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'method-without-self'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'automation-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
     (Id: 'message-method-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
@@ -140,7 +135,7 @@ const
     (Id: 'ota-notifier-not-removed'; Reason: 'bindet die Hilfs-Units nur zur Anmeldung ein'));
 
   /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
-  cNoBodies: array[0..66] of TScopeReason = (
+  cNoBodies: array[0..58] of TScopeReason = (
     (Id: 'license-not-allowed'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'license-review'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
@@ -168,7 +163,6 @@ const
     (Id: 'signature-mismatch'; Reason: 'Include-Dateien der Unit'),
     (Id: 'implemented-not-declared'; Reason: 'Include-Dateien der Unit'),
     (Id: 'typed-constant-modified'; Reason: 'Include-Dateien der Unit'),
-    (Id: 'default-parameter-invalid'; Reason: 'Include-Dateien der Unit'),
     (Id: 'compiler-directive-invalid'; Reason: 'Include-Dateien der Unit'),
     (Id: 'unit-name-mismatch'; Reason: 'Kopf und Deklarationen der genannten Datei'),
     (Id: 'unit-name-conflict'; Reason: 'Kopf und Deklarationen der genannten Datei'),
@@ -189,16 +183,6 @@ const
     (Id: 'pair-without-finally'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'thread-vcl-access'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'lock-without-finally'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'exception-freed'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'except-handler-order'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'reraise-outside-handler'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'reraise-exception-object';
-     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'exception-in-destructor'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'generic-exception-raised';
-     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'inherited-constructor-after-try';
-     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'hides-virtual'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'destroy-without-override';
      Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),

@@ -98,7 +98,7 @@ type
     function BlockTokens(ABlock: TSyntaxNode; out AFirst, ALast: TPascalToken): Boolean;
   public
     /// <summary>ALocal ist der Index der Datei (TRuleDerived.UnitIndex). Das Modell liest aus AContext
-    /// nur Tree und Text; es wird über den Ableitungscache von allen Komponentenregeln geteilt.</summary>
+    /// nur Tree, Text und Index; es wird über den Ableitungscache von allen Komponentenregeln geteilt.</summary>
     constructor Create(const AContext: TRuleContext; const ALocal: TUnitIndex);
     destructor Destroy; override;
     /// <summary>Erbt die Klasse AClassName laut Datei und Index von einer bekannten Komponentenbasis?</summary>
