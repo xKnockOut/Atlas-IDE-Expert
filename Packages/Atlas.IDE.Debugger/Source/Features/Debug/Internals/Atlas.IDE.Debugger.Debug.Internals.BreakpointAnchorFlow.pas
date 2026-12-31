@@ -44,6 +44,10 @@ type
     class function SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean; static;
     /// <summary>Bleibt der alte Verwaiste AOld neben den neuen ANew (nicht wieder darunter)?</summary>
     class function KeepsOrphan(const AOld: TAtlasAnchorOrphan; const ANew: TAtlasAnchorOrphans): Boolean; static;
+    /// <summary>Neue Liste der Verwaisten: alte aus AOld, die nicht auch in ANew stehen und deren Haltepunkt noch
+    /// besteht (AExists), dann die neuen.</summary>
+    class function MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+      const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans; static;
   end;
 
 implementation
@@ -112,6 +116,22 @@ begin
     end;
   end;
   Result := True;
+end;
+
+class function TAtlasBreakpointAnchorFlow.MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+  const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans;
+var
+  mOld: TAtlasAnchorOrphan;
+begin
+  Result := nil;
+  for mOld in AOld do
+  begin
+    if KeepsOrphan(mOld, ANew) and AExists(mOld) then
+    begin
+      Result := Result + [mOld];
+    end;
+  end;
+  Result := Result + ANew;
 end;
 
 end.

@@ -44,6 +44,8 @@ type
   end;
 
   TAtlasAnchorOrphans = TArray<TAtlasAnchorOrphan>;
+  /// <summary>Besteht der Haltepunkt des Verwaisten AOrphan noch?</summary>
+  TAtlasAnchorOrphanTest = reference to function(const AOrphan: TAtlasAnchorOrphan): Boolean;
 
   /// <summary>Anker aller Haltepunkte mit ihrer Ablage. Ein Durchlauf beginnt mit BeginPass, nennt jede Datei mit
   /// Haltepunkten (FollowFile, ohne lesbaren Text KeepFile) und endet mit FinishPass.</summary>
@@ -83,8 +85,10 @@ type
     function Reversed(AValue: TAtlasAnchorMoves): TAtlasAnchorMoves;
     /// <summary>Speichern fällig?</summary>
     function SaveDue(ADirty: Boolean; ANow, ASavedAt, AInterval: UInt64): Boolean;
-    /// <summary>Verwaisten behalten?</summary>
-    function KeepsOrphan(const AOld: TAtlasAnchorOrphan; const ANew: TAtlasAnchorOrphans): Boolean;
+    /// <summary>Neue Liste der Verwaisten: alte aus AOld, die nicht auch in ANew stehen und deren Haltepunkt noch
+    /// besteht (AExists), dann die neuen.</summary>
+    function MergeOrphans(const AOld, ANew: TAtlasAnchorOrphans;
+      const AExists: TAtlasAnchorOrphanTest): TAtlasAnchorOrphans;
   end;
 
 implementation

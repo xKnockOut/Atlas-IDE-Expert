@@ -252,18 +252,12 @@ begin
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.MergeOrphans(const ANew: TAtlasAnchorOrphans);
-var
-  mOld: TAtlasAnchorOrphan;
 begin
-  for mOld in FOrphans do
-  begin
-    if TAtlasDebugBreakpointAnchorsSlot.Get.KeepsOrphan(mOld, ANew) and
-      (TAtlasIdeBreakpoints.Find(mOld.Item.FileName, mOld.Item.Line) <> nil) then
+  FOrphans := TAtlasDebugBreakpointAnchorsSlot.Get.MergeOrphans(FOrphans, ANew,
+    function(const AOrphan: TAtlasAnchorOrphan): Boolean
     begin
-      FOrphans := FOrphans + [mOld];
-    end;
-  end;
-  FOrphans := FOrphans + ANew;
+      Result := TAtlasIdeBreakpoints.Find(AOrphan.Item.FileName, AOrphan.Item.Line) <> nil;
+    end);
 end;
 
 class function TAtlasIdeBreakpointAnchors.OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean;
