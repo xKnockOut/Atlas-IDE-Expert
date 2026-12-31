@@ -42,6 +42,12 @@ type
   end;
 
   TAtlasParentheses = class
+  private
+    /// <summary>Ist AWord ein Schlüsselwort, hinter dem keine Aufrufklammer steht?</summary>
+    class function IsKeyword(const AWord: string): Boolean; static;
+    /// <summary>Endet der Zeilenanfang AText im Code, also weder in einem Kommentar mit // noch in einem
+    /// String?</summary>
+    class function EndsInCode(const AText: string): Boolean; static;
   public
     /// <summary>Klammern ergänzen? Nur Routinen mit Parametern, nicht wenn schon "(" folgt.</summary>
     class function Wanted(AIsRoutine, AHasParameters: Boolean; ANextChar: Char): Boolean; static;
@@ -186,12 +192,32 @@ begin
   Result := AIsRoutine and AHasParameters and (ANextChar <> '(');
 end;
 
-class function TAtlasParentheses.CallOpened(const ALine: string; ACharacter: Integer): Boolean;
+class function TAtlasParentheses.IsKeyword(const AWord: string): Boolean;
 const
   cKeywords: array[0..22] of string = ('if', 'while', 'until', 'not', 'and', 'or', 'xor', 'then', 'do', 'of', 'in',
     'case', 'div', 'mod', 'procedure', 'function', 'array', 'set', 'record', 'with', 'is', 'as', 'inherited');
 var
-  mStart, mIndex: Integer;
+  mIndex: Integer;
+begin
+  for mIndex := Low(cKeywords) to High(cKeywords) do
+  begin
+    if SameText(AWord, cKeywords[mIndex]) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasParentheses.EndsInCode(const AText: string): Boolean;
+begin
+  Result := (Pos('//', AText) = 0) and
+    not Odd(Length(AText) - Length(StringReplace(AText, '''', '', [rfReplaceAll])));
+end;
+
+class function TAtlasParentheses.CallOpened(const ALine: string; ACharacter: Integer): Boolean;
+var
+  mStart: Integer;
   mWord: string;
 begin
   Result := False;
@@ -205,24 +231,11 @@ begin
     Dec(mStart);
   end;
   mWord := Copy(ALine, mStart + 1, ACharacter - 1 - mStart);
-  if (mWord = '') or CharInSet(mWord[1], ['0'..'9']) then
+  if (mWord = '') or CharInSet(mWord[1], ['0'..'9']) or IsKeyword(mWord) then
   begin
     Exit;
   end;
-  for mIndex := Low(cKeywords) to High(cKeywords) do
-  begin
-    if SameText(mWord, cKeywords[mIndex]) then
-    begin
-      Exit;
-    end;
-  end;
-  // Kein Kommentar und kein String davor in der Zeile.
-  if (Pos('//', Copy(ALine, 1, mStart)) > 0) or Odd(Length(Copy(ALine, 1, mStart)) -
-    Length(StringReplace(Copy(ALine, 1, mStart), '''', '', [rfReplaceAll]))) then
-  begin
-    Exit;
-  end;
-  Result := True;
+  Result := EndsInCode(Copy(ALine, 1, mStart));
 end;
 
 end.

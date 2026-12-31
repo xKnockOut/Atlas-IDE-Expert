@@ -71,7 +71,6 @@ Atlas.IDE.Editor.Completion.Hosting.PopupTexts TAtlasCompletionTexts.KindText 13
 Atlas.IDE.Editor.Completion.Hosting.PopupTexts TAtlasCompletionTexts.NextHeader 12
 Atlas.IDE.Editor.Gutter.Hosting.Column TAtlasIdeGutterColumn.PaintGutter 11
 Atlas.IDE.Editor.Gutter.Hosting.ColumnState TAtlasIdeGutterColumnState.ActionFetched 11
-Atlas.IDE.Editor.Gutter.Hosting.ColumnState TAtlasIdeGutterColumnState.Track 11
 Atlas.IDE.Editor.Hover.Hosting.Editor TAtlasEditorHover.EditorMouseMove 12
 Atlas.IDE.Editor.Hover.Hosting.Editor TAtlasEditorHover.HandleKey 12
 Atlas.IDE.Editor.Hover.Hosting.Layout TBuilder.Problem 11

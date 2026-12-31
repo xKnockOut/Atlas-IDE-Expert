@@ -62,6 +62,9 @@ type
     cMaxSearchLines = 5000;
     /// <summary>Höchstlänge des Suchtexts.</summary>
     cMaxTermLength = 200;
+  private
+    /// <summary>Abstand der Pixelzeile AY zum Balken ABar; 0 = trifft ihn.</summary>
+    class function DistanceTo(const ABar: TAtlasOverviewBar; AY: Integer): Integer; static;
   public
     /// <summary>Gruppen aus dem Text von editor.overviewRulerKinds.</summary>
     class function Kinds(const AText: string): TAtlasOverviewKinds; static;
@@ -259,6 +262,19 @@ begin
   end;
 end;
 
+class function TAtlasOverview.DistanceTo(const ABar: TAtlasOverviewBar; AY: Integer): Integer;
+begin
+  if AY < ABar.Top then
+  begin
+    Exit(ABar.Top - AY);
+  end;
+  if AY >= ABar.Bottom then
+  begin
+    Exit(AY - ABar.Bottom + 1);
+  end;
+  Result := 0;
+end;
+
 class function TAtlasOverview.Hit(const ABars: TAtlasOverviewBars; AY, ATolerance: Integer;
   out AMark: Integer): Boolean;
 var
@@ -274,18 +290,7 @@ begin
     begin
       Continue;
     end;
-    if AY < ABars[mIndex].Top then
-    begin
-      mDistance := ABars[mIndex].Top - AY;
-    end
-    else if AY >= ABars[mIndex].Bottom then
-    begin
-      mDistance := AY - ABars[mIndex].Bottom + 1;
-    end
-    else
-    begin
-      mDistance := 0;
-    end;
+    mDistance := DistanceTo(ABars[mIndex], AY);
     if mDistance > ATolerance then
     begin
       Continue;

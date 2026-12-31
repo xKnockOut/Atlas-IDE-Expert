@@ -51,6 +51,9 @@ type
     class function Parse(const AInput: string; ASignatures: Boolean): TAtlasQuickOpenQuery; overload; static;
     /// <summary>Beginnt AText mit "fn(" (ohne Groß-/Kleinschreibung, Leerraum vor der Klammer erlaubt)?</summary>
     class function IsSignature(const AText: string): Boolean; static;
+  private
+    /// <summary>„Datei:123“ in Text in Suchtext und Line trennen.</summary>
+    procedure SplitLine;
   end;
 
   TAtlasQuickOpenFile = record
@@ -210,8 +213,7 @@ end;
 
 class function TAtlasQuickOpenQuery.Parse(const AInput: string): TAtlasQuickOpenQuery;
 var
-  mInput, mTail: string;
-  mColon, mLine: Integer;
+  mInput: string;
 begin
   Result := Default(TAtlasQuickOpenQuery);
   mInput := TrimLeft(AInput);
@@ -240,17 +242,26 @@ begin
       end;
   end;
   Result.Text := Trim(mInput);
-  // "Datei:123": nur Ziffern hinter dem letzten Doppelpunkt (ein Laufwerk "C:\" bleibt Suchtext).
-  mColon := LastDelimiter(':', Result.Text);
-  if mColon > 1 then
+  Result.SplitLine;
+end;
+
+procedure TAtlasQuickOpenQuery.SplitLine;
+var
+  mTail: string;
+  mColon, mLine: Integer;
+begin
+  // Nur Ziffern hinter dem letzten Doppelpunkt (ein Laufwerk "C:\" bleibt Suchtext).
+  mColon := LastDelimiter(':', Text);
+  if mColon <= 1 then
   begin
-    mTail := Copy(Result.Text, mColon + 1, MaxInt);
-    if (mTail <> '') and TryStrToInt(mTail, mLine) and (mLine > 0) and (Pos('-', mTail) = 0) and
-      (Pos('+', mTail) = 0) then
-    begin
-      Result.Line := mLine;
-      Result.Text := TrimRight(Copy(Result.Text, 1, mColon - 1));
-    end;
+    Exit;
+  end;
+  mTail := Copy(Text, mColon + 1, MaxInt);
+  if (mTail <> '') and TryStrToInt(mTail, mLine) and (mLine > 0) and (Pos('-', mTail) = 0) and
+    (Pos('+', mTail) = 0) then
+  begin
+    Line := mLine;
+    Text := TrimRight(Copy(Text, 1, mColon - 1));
   end;
 end;
 
