@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Head.Tests;
+﻿unit Atlas.IDE.VersionControl.LineChanges.Internals.Head.Tests;
 
 // Stand der Datei in der Vergleichsbasis (#507, #898): Zeilen und Titel, neue Datei, einmalige Meldung bei fehlender
 // Basis, verfallene Ergebnisse.
@@ -12,7 +12,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Head;
 
 type
   [TestFixture]
@@ -86,7 +86,8 @@ uses
   System.Classes,
   Atlas.Plugin.Editor.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
-  Atlas.VersionControl.Repository.Null;
+  Atlas.VersionControl.Repository.Null,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
 
 type
   /// <summary>Vergleichsbasis mit festem Stand.</summary>
@@ -223,6 +224,16 @@ begin
     procedure(ABase: string)
     begin
       FMissing := FMissing + TArray<string>.Create(ABase);
+    end;
+  Result.BaseText :=
+    function(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string
+    begin
+      Result := TAtlasLineChangesCaptions.BaseText(ABase, AKind, AMainBranch);
+    end;
+  Result.OldTitle :=
+    function(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string
+    begin
+      Result := TAtlasLineChangesCaptions.OldTitle(ABase, AKind, AMainBranch);
     end;
 end;
 

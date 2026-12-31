@@ -21,7 +21,7 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services;
 
 type
   TAtlasVcsFeatureServices = class
@@ -74,8 +74,10 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
+  Atlas.IDE.VersionControl.LineChanges.Providers.Watch,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
   Atlas.IDE.VersionControl.Shell.Settings;
@@ -251,12 +253,20 @@ end;
 
 class function TAtlasVcsFeatureServices.LineChanges(const AVcs: IAtlasVcsService;
   const AComparison: IAtlasLineComparison; const AMessage: TProc<string>): TAtlasLineChangesServices;
+var
+  mWatch: TAtlasLineWatchServices;
 begin
   Result := Default(TAtlasLineChangesServices);
   Result.Plan := TAtlasLineChangesPlanProvider.Create;
-  Result.Vcs := AVcs;
-  Result.Comparison := AComparison;
-  Result.Staging := TAtlasLineStagingProvider.Create(StageHunks);
+  mWatch.Plan := Result.Plan;
+  mWatch.Vcs := AVcs;
+  mWatch.Comparison := AComparison;
+  mWatch.Staging := TAtlasLineStagingProvider.Create(StageHunks);
+  Result.NewWatch :=
+    function(const AHooks: TAtlasLineWatchHooks): IAtlasLineWatch
+    begin
+      Result := TAtlasLineWatch.Create(mWatch, AHooks);
+    end;
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := CodeEdits;
   Result.Shelf.Ready := TAtlasIdeShelf.Installed;

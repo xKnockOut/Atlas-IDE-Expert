@@ -1,5 +1,5 @@
 ﻿/// <summary>Tests der Fragen nach dem Ursprung einer Zeile (#2588) ohne Editor, git und svn.</summary>
-unit Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.Tests;
+unit Atlas.IDE.VersionControl.LineChanges.Internals.Origins.Tests;
 
 interface
 
@@ -42,15 +42,22 @@ type
     /// <summary>Eine Versionsverwaltung ohne diese Fähigkeit wird nicht gefragt.</summary>
     [Test]
     procedure WithoutCapabilityNoRun;
+    /// <summary>Hinter einem Merge zeigt der Hover den Commit, der die Zeile geändert hat (#2588).</summary>
+    [Test]
+    procedure EntryOfReplacesMerge;
+    /// <summary>Git nennt den Commit schon in blame: Der Eintrag bleibt.</summary>
+    [Test]
+    procedure EntryOfKeepsCommitFromBlame;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Origins;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Origins;
 
 type
   /// <summary>Versionsverwaltung, die nur den Ursprung kennt.</summary>
@@ -162,6 +169,17 @@ begin
   Result.FileName := 'A.pas';
   Result.Line := ALine;
   Result.Revision := '90';
+end;
+
+/// <summary>Eintrag von blame zu Revision abc1234.</summary>
+function BlameEntry(const AAuthor, ASummary: string; ADate: TDateTime): TAtlasVcsBlameLine;
+begin
+  Result := Default(TAtlasVcsBlameLine);
+  Result.Line := 1;
+  Result.Revision := 'abc1234';
+  Result.Author := AAuthor;
+  Result.Summary := ASummary;
+  Result.Date := ADate;
 end;
 
 { TAtlasLineOriginsTests }
@@ -400,6 +418,41 @@ begin
   finally
     mRun.Free;
   end;
+end;
+
+procedure TAtlasLineOriginsTests.EntryOfReplacesMerge;
+var
+  mOrigin: TAtlasVcsLineOrigin;
+  mEntry: TAtlasVcsBlameLine;
+begin
+  mOrigin := Default(TAtlasVcsLineOrigin);
+  mOrigin.Revision := '48291';
+  mOrigin.Author := 'anna';
+  mOrigin.Date := EncodeDateTime(2026, 12, 20, 8, 0, 0, 0);
+  mOrigin.Message := #10'  Beleg: Kopie je Drucker '#13#10#13#10'Closes #412';
+  mOrigin.Merge := '48302';
+  mOrigin.Path := '/branches/beleg/src/Druck.pas';
+  mEntry := TAtlasLineOrigins.EntryOf(BlameEntry('bert', '', EncodeDateTime(2026, 12, 21, 8, 0, 0, 0)),
+    mOrigin);
+  Assert.AreEqual('48291', mEntry.Revision);
+  Assert.AreEqual('/branches/beleg/src/Druck.pas', mEntry.RepositoryPath);
+  Assert.AreEqual('anna', mEntry.Author);
+  Assert.AreEqual('Beleg: Kopie je Drucker', mEntry.Summary);
+  Assert.IsTrue(SameDateTime(mOrigin.Date, mEntry.Date));
+  Assert.AreEqual(1, mEntry.Line);
+end;
+
+procedure TAtlasLineOriginsTests.EntryOfKeepsCommitFromBlame;
+var
+  mOrigin: TAtlasVcsLineOrigin;
+  mEntry: TAtlasVcsBlameLine;
+begin
+  mOrigin := Default(TAtlasVcsLineOrigin);
+  mOrigin.Merge := '66dfddce01';
+  mEntry := TAtlasLineOrigins.EntryOf(BlameEntry('bert', 'Betreff', EncodeDate(2026, 12, 21)), mOrigin);
+  Assert.AreEqual('abc1234', mEntry.Revision);
+  Assert.AreEqual('bert', mEntry.Author);
+  Assert.AreEqual('Betreff', mEntry.Summary);
 end;
 
 initialization

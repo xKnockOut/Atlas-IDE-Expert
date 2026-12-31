@@ -106,8 +106,8 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -310,7 +310,7 @@ end;
 /// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen, und nur unter Git.</summary>
 function StageVisible: Boolean;
 begin
-  Result := TAtlasComparedLines.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
+  Result := TAtlasLineActions.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
     TAtlasIdeLineChanges.VcsKind);
 end;
 

@@ -46,7 +46,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Marks,
   Atlas.IDE.VersionControl.Shell.Branches,

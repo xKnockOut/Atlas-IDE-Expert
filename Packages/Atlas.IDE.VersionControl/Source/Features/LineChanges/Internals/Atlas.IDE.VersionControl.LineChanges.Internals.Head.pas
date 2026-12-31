@@ -6,8 +6,8 @@
 /// Gibt es die gewählte Basis nicht, gilt der letzte Stand der Arbeitskopie; gemeldet wird das einmal je Wahl
 /// (BaseMissing), nicht bei jeder Datei. Gegenüber der Arbeitskopie liest Load unter Git auch die Datei im
 /// Staging-Bereich mit (IndexLines), damit die Marken zeigen, was schon gestaged ist.
-/// Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
+/// Die Texte zur Basis reicht das Hosting herein. Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Internals.Head;
 
 interface
 
@@ -16,7 +16,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Contract.Staging;
+  Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch;
 
 type
   /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde.</summary>
@@ -32,6 +33,10 @@ type
     Staging: IAtlasLineStaging;
     /// <summary>Meldung, wenn es die gewählte Basis nicht gibt; bekommt die Basis in Worten.</summary>
     BaseMissing: TProc<string>;
+    /// <summary>Basis in Worten, für BaseMissing.</summary>
+    BaseText: TAtlasLineBaseTextFunc;
+    /// <summary>Titel des alten Stands zu einer Basis.</summary>
+    OldTitle: TAtlasLineBaseTextFunc;
   end;
 
   /// <summary>Stand der beobachteten Datei in der Vergleichsbasis.</summary>
@@ -116,8 +121,7 @@ implementation
 uses
   System.Classes,
   Atlas.Text.Lines,
-  Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
+  Atlas.Plugin.Files.TextFile;
 
 const
   /// <summary>Basen, die sich bewegen, ohne dass sich die Arbeitskopie ändert.</summary>
@@ -301,10 +305,10 @@ begin
     if ABase.ToText <> FMissingBase then
     begin
       FMissingBase := ABase.ToText;
-      FSources.BaseMissing(TAtlasLineChangesCaptions.BaseText(ABase, AKind, mMainBranch));
+      FSources.BaseMissing(FSources.BaseText(ABase, AKind, mMainBranch));
     end;
   end;
-  FTitle := TAtlasLineChangesCaptions.OldTitle(mShown, AKind, mMainBranch);
+  FTitle := FSources.OldTitle(mShown, AKind, mMainBranch);
   FBase := mShown.ToText;
 end;
 
