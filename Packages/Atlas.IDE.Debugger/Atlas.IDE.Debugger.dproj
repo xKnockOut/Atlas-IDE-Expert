@@ -522,6 +522,7 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepIntoView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter.pas"/>

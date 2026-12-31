@@ -192,6 +192,7 @@ Atlas.IDE.Build.Tasks.Providers.SaveRuns.Tests
 Atlas.IDE.Build.Tasks.Providers.Texts.Tests
 # Atlas.IDE.Debugger
 Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.Tests
 Atlas.IDE.Debugger.Debug.Internals.CallStack.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreak.Tests

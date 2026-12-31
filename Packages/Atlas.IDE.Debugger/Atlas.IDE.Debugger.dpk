@@ -422,6 +422,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint.pas',
   Atlas.IDE.Debugger.Debug.Internals.BreakpointSets in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.pas',
   Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow.pas',
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets.pas',
   Atlas.IDE.Debugger.Debug.Internals.CodeBlocks in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.CodeBlocks.pas',

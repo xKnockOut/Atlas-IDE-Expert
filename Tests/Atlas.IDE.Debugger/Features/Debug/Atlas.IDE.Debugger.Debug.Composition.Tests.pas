@@ -217,11 +217,13 @@ begin
 end;
 
 procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowInternals;
+var
+  mUnusable: TArray<string>;
 begin
   UseDebugLogic;
   Assert.IsFalse(TAtlasDebugBreakpointAnchorsSlot.Get.NewStore('fehlt').Dirty);
   Assert.AreEqual(TAtlasBreakpointSets.ValidName('Kunde'), TAtlasDebugBreakpointSetsSlot.Get.ValidName('Kunde'));
-  Assert.AreEqual(TAtlasBreakpointSets.Folder('C:\P'), TAtlasDebugBreakpointSetsSlot.Get.Folder('C:\P'));
+  Assert.AreEqual(0, Integer(Length(TAtlasDebugBreakpointSetsSlot.Get.NewStore('fehlt').Load(mUnusable))));
   Assert.AreEqual(-1, TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(nil, 'Kunde'));
 end;
 

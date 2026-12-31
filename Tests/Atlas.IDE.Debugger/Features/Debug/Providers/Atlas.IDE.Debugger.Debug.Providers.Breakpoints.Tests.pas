@@ -13,7 +13,7 @@ type
   [Category('Atlas.IDE.Debugger')]
   TAtlasDebugProvidersBreakpointsTests = class
   public
-    /// <summary>Haltepunktsätze: Datei, JSON, Erfassen, Zweig, Auflösen, Plan wie TAtlasBreakpointSets.</summary>
+    /// <summary>Haltepunktsätze: Ablage, Erfassen, Zweig, Auflösen, Plan wie TAtlasBreakpointSets.</summary>
     [Test]
     procedure SetsFollowInternals;
     /// <summary>Ablauf der Sätze (Zweig behalten, andere Sätze, Orte, Alter) wie TAtlasBreakpointSetFlow.</summary>
@@ -75,21 +75,28 @@ end;
 procedure TAtlasDebugProvidersBreakpointsTests.SetsFollowInternals;
 var
   mLogic: IAtlasBreakpointSetsLogic;
-  mSet, mRead: TAtlasBreakpointSet;
+  mSet: TAtlasBreakpointSet;
+  mRead: TAtlasBreakpointSetList;
+  mUnusable: TArray<string>;
+  mFolder, mError: string;
   mResolved: TAtlasResolvedBreakpoints;
 begin
   mLogic := TAtlasBreakpointSetsLogic.Create;
-  Assert.AreEqual(TAtlasBreakpointSets.FileFor('C:\P', 'Import'), mLogic.FileFor('C:\P', 'Import'));
   mSet := Default(TAtlasBreakpointSet);
   mSet.Name := 'Import';
   mSet.Branch := 'main';
   mSet.Entries := [mLogic.Capture('C:\P\Kunden.pas', cSource, 5, TAtlasBreakpointProps.Default)];
   Assert.AreEqual('C:\P\Kunden.pas', mSet.Entries[0].FileName);
-  Assert.AreEqual(TAtlasBreakpointSets.ToJson(mSet, 'C:\P'), mLogic.ToJson(mSet, 'C:\P'));
-  Assert.IsTrue(mLogic.Parse(mLogic.ToJson(mSet, 'C:\P'), 'C:\P', 'Standard', mRead));
-  Assert.AreEqual('Import', mRead.Name);
-  Assert.AreEqual(1, Integer(Length(mRead.Entries)));
-  Assert.IsFalse(mLogic.Parse('kein JSON', 'C:\P', 'Standard', mRead));
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasSetsLogic' + IntToStr(Random(MaxInt)));
+  try
+    Assert.IsTrue(mLogic.NewStore(mFolder).Save(mSet, mError), mError);
+    mRead := mLogic.NewStore(mFolder).Load(mUnusable);
+    Assert.AreEqual(1, Integer(Length(mRead)));
+    Assert.AreEqual('Import', mRead[0].Name);
+    Assert.AreEqual(1, Integer(Length(mRead[0].Entries)));
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
   Assert.AreEqual(TAtlasBreakpointSets.ForBranch([mSet], 'main'), mLogic.ForBranch([mSet], 'main'));
   Assert.AreEqual(-1, mLogic.ForBranch([mSet], 'fremd'));
   mResolved := mLogic.Resolve(mSet.Entries, SourceText);

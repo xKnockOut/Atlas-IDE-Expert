@@ -12,15 +12,9 @@ type
   TAtlasBreakpointSetsLogic = class(TInterfacedObject, IAtlasBreakpointSetsLogic)
   public
     /// <inheritdoc/>
-    function Folder(AValue: string): string;
-    /// <inheritdoc/>
-    function FileFor(const AProjectFolder, AName: string): string;
+    function NewStore(const AProjectFolder: string): IAtlasBreakpointSetStore;
     /// <inheritdoc/>
     function ValidName(AValue: string): Boolean;
-    /// <inheritdoc/>
-    function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
-    /// <inheritdoc/>
-    function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
     /// <inheritdoc/>
     function Capture(const AFileName, AText: string; ALine: Integer;
       const AProps: TAtlasBreakpointProps): TAtlasBreakpointSetEntry;
@@ -51,36 +45,20 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow;
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow,
+  Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore;
 
 { TAtlasBreakpointSetsLogic }
 
-function TAtlasBreakpointSetsLogic.Folder(AValue: string): string;
+function TAtlasBreakpointSetsLogic.NewStore(const AProjectFolder: string): IAtlasBreakpointSetStore;
 begin
-  Result := TAtlasBreakpointSets.Folder(AValue);
-end;
-
-function TAtlasBreakpointSetsLogic.FileFor(const AProjectFolder, AName: string): string;
-begin
-  Result := TAtlasBreakpointSets.FileFor(AProjectFolder, AName);
+  Result := TAtlasBreakpointSetStore.Create(AProjectFolder);
 end;
 
 function TAtlasBreakpointSetsLogic.ValidName(AValue: string): Boolean;
 begin
   Result := TAtlasBreakpointSets.ValidName(AValue);
-end;
-
-function TAtlasBreakpointSetsLogic.ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
-begin
-  Result := TAtlasBreakpointSets.ToJson(ASet, AProjectFolder);
-end;
-
-function TAtlasBreakpointSetsLogic.Parse(const AJson, AProjectFolder, ADefaultName: string;
-  out ASet: TAtlasBreakpointSet): Boolean;
-begin
-  Result := TAtlasBreakpointSets.Parse(AJson, AProjectFolder, ADefaultName, ASet);
 end;
 
 function TAtlasBreakpointSetsLogic.Capture(const AFileName, AText: string; ALine: Integer;
