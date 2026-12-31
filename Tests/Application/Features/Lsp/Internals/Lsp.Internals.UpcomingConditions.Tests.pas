@@ -29,6 +29,9 @@ type
     procedure ExitStopsLookingAhead;
     [Test]
     procedure VarArgumentAndCallHideConditions;
+    /// <summary>Aufruf ohne Klammern am Objekt und Zuweisung über Self ändern, was die Bedingung danach liest (#4574).</summary>
+    [Test]
+    procedure ChangedObjectHidesConditions;
     [Test]
     procedure LinesLimitTheLookAhead;
     [Test]
@@ -212,6 +215,50 @@ begin
   Assert.AreEqual(TLspUpcomingConditions.cDefaultLines, TLspUpcomingConditions.ClampLines(0));
   Assert.AreEqual(TLspUpcomingConditions.cMaxLines, TLspUpcomingConditions.ClampLines(1000));
   Assert.AreEqual(7, TLspUpcomingConditions.ClampLines(7));
+end;
+
+procedure TLspUpcomingConditionsTests.ChangedObjectHidesConditions;
+const
+  cText =
+    'unit Objekte;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure TForm1.Lauf;'#10 +
+    'var'#10 +
+    '  mListe: TStringList;'#10 +
+    '  mZahl: Integer;'#10 +
+    'begin'#10 +
+    '  mListe.Clear; // Aufruf'#10 +
+    '  if mListe <> nil then Zeige;'#10 +
+    '  if mZahl > 0 then Zeige; // 10'#10 +
+    '  Self.FX := 1; // Feld'#10 +
+    '  if FX > 0 then Zeige;'#10 +
+    '  if FY > 0 then Zeige; // 13'#10 +
+    '  Zeige; // Methode'#10 +
+    '  if Self.FX > 0 then Zeige;'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mConditions: TLspUpcomingConditions;
+begin
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    mConditions := TLspUpcomingConditions.Create(mTree, cText, nil);
+    try
+      // mListe kann der Aufruf geändert haben, mZahl nicht.
+      Assert.AreEqual('if@10', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// Aufruf'), 3)));
+      // Self.FX ist das Feld FX; FY bleibt.
+      Assert.AreEqual('', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// Feld'), 1)));
+      Assert.AreEqual('if@13', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// 13'), 1)));
+      // Self selbst ist lokal, seine Felder kann ein Aufruf ändern.
+      Assert.AreEqual('', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// Methode'), 2)));
+    finally
+      mConditions.Free;
+    end;
+  finally
+    mTree.Free;
+  end;
 end;
 
 end.

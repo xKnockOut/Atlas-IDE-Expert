@@ -24,17 +24,19 @@ uses
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.CompilerExplain,
   Core.Workspace,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.Core,
   Shell.Composition.Editing,
   Shell.Composition.Navigation,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,
   Shell.Composition.Completion,
+  Core.UsesContext,
   Shell.Composition.CodeActions,
   Shell.Composition.TestUnits,
-  Shell.Composition.LibraryNames,
-  Atlas.Common.Semantics.Contract;
+  Core.LibraryNames.Loader,
+  Atlas.Common.Semantics.Contract,
+  Lsp.Contract.Completion;
 
 type
   /// <summary>Projektkontext der IDE zur Projektdatei AProjectFile (#396).</summary>
@@ -56,10 +58,10 @@ type
     MessagesFor: TShellCompilerMessagesFunc;
     IdeProjectFor: TShellCodeIdeProjectFunc;
     /// <summary>Typen aus den Packages der IDE (atlas/ideTypes) für die Vervollständigung.</summary>
-    IdeTypesFor: TShellCompletionIdeTypesFunc;
+    IdeTypesFor: TCompletionIdeTypesFunc;
     /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579).</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;
-    VisitWorkspaces: TShellVisitWorkspacesProc;
+    VisitWorkspaces: TCoreVisitWorkspacesProc;
     Notify: TCompletionNotifyProc;
     Log: TCompletionLogProc;
   end;
@@ -83,7 +85,7 @@ type
     FCodeActions: TShellCodeActions;
     /// <summary>Unit-Dateien (#4019) und Namensindex der Bibliothek (#4020), gemeinsam für alle Arbeitsbereiche.
     /// </summary>
-    FLibraryNames: TShellLibraryNames;
+    FLibraryNames: TCoreLibraryNameLoader;
     /// <summary>Liest den Text von AFileName wie der Kern.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Fallenkatalog des Projekts von AFileName.</summary>
@@ -121,7 +123,7 @@ type
     function IndexUnitFile(AName: string): string;
     /// <summary>Was Unit-Dateien und Namensindex der Bibliothek vom Arbeitsbereich zu AUri brauchen; '' = das
     /// Projekt, das ohne Datei gilt.</summary>
-    function LibraryWorkspaceOf(const AUri: string): TShellLibraryWorkspace;
+    function LibraryWorkspaceOf(const AUri: string): TCoreLibraryWorkspace;
     /// <summary>Unit-Dateien zu AUri aus FLibraryNames; eigene Methode, weil FPC an einer Methodenreferenz auf ein
     /// Feld intern abbricht.</summary>
     function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
@@ -171,58 +173,11 @@ uses
   Rules.Contract.CheckContext,
   Shell.Composition.Rules,
   Atlas.Common.Pascal.UsesGroups,
-  Shell.Composition.Workspaces,
   Core.Workspace.Jobs,
   Editing.Contract.CodeActions,
   Atlas.Common.Completion.Settings,
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.References.Settings;
-
-/// <summary>Fundort einer Unit-Datei aus Sicht von AUri (#2794): eigenes Projekt samt Suchpfad, ein anderes
-/// Projekt der Gruppe, die Delphi-Installation oder sonst der Bibliothekspfad.</summary>
-function UsesUnitFileFunc(AWorkspaces: TShellWorkspaceRegistry): TShellUsesUnitFileFunc;
-begin
-  Result :=
-    function(const AUri, AFileName: string): TUsesUnitFile
-    var
-      mOwn, mOther: TCoreWorkspace;
-      mInstallPath: string;
-    begin
-      Result := Default(TUsesUnitFile);
-      System.TMonitor.Enter(AWorkspaces.Lock);
-      try
-        mOwn := AWorkspaces.Pick(TDocumentUris.ToPath(AUri));
-        if (mOwn = nil) or (AFileName = '') then
-        begin
-          Exit;
-        end;
-        // Die Installation zuerst: Viele Projekte haben $(BDS)\source\rtl\... im Suchpfad, dann gehörten
-        // System.Classes & Co. sonst zum eigenen Projekt oder (über ein anderes Projekt) zu den Packages.
-        if TUsesGroups.InstallPathOf(AFileName, mOwn.State.BdsRoot, mInstallPath) then
-        begin
-          Result.Origin := TUsesFileOrigin.Installation;
-          Result.InstallPath := mInstallPath;
-          Exit;
-        end;
-        if mOwn.State.ContainsFile(AFileName) then
-        begin
-          Result.Origin := TUsesFileOrigin.OwnProject;
-          Exit;
-        end;
-        for mOther in AWorkspaces.Items do
-        begin
-          if (mOther <> mOwn) and mOther.State.ContainsFile(AFileName) then
-          begin
-            Result.Origin := TUsesFileOrigin.ProjectGroup;
-            Exit;
-          end;
-        end;
-        Result.Origin := TUsesFileOrigin.LibraryPath;
-      finally
-        System.TMonitor.Exit(AWorkspaces.Lock);
-      end;
-    end;
-end;
 
 { TShellCodeArea }
 
@@ -231,7 +186,7 @@ begin
   inherited Create;
   FCore := ACore;
   FServices := AServices;
-  FLibraryNames := TShellLibraryNames.Create(LibraryWorkspaceOf, FServices.Logger);
+  FLibraryNames := TCoreLibraryNameLoader.Create(LibraryWorkspaceOf, FServices.Logger);
   FOptions := TEditingComposition.Options;
   FTestUnits := TShellTestUnits.Create(TestUnitServices);
   FNavigation := TShellNavigation.Create(NavigationServices);
@@ -311,7 +266,7 @@ begin
     begin
       Result := mCore.FileOptions.DelphiVersionFor(AUri);
     end;
-  Result.SettingsFor := mCore.Settings.SettingsFunc();
+  Result.SettingsFor := mCore.LspSettings();
   Result.RationaleOptionsFor := mCore.Sources.RationaleOptions();
   Result.DirectivesFor := mCore.Directives.Source();
   Result.ReferenceSettingsFor :=
@@ -433,7 +388,7 @@ begin
   Result.UnitFilesFor := UnitFilesFor;
   Result.LibraryNamesFor := LibraryNamesFor;
   Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
-  Result.SettingsFor := mCore.Settings.SettingsFunc();
+  Result.SettingsFor := mCore.LspSettings();
   Result.DocCommentsFor :=
     function(const AUri: string): Boolean
     begin
@@ -487,19 +442,17 @@ begin
       Result := mCore.FileOptions.LanguageLevelFor(AUri);
     end;
   Result.WorkspaceOf := CodeActionWorkspaceOf;
-  Result.UnitFileOf := UsesUnitFileFunc(FCore.Workspaces);
+  Result.UnitFileOf := TCoreUsesContext.UnitFileFunc(FCore.Workspaces);
   Result.LibraryNamesFor := LibraryNamesFor;
   Result.SlashHost := FServices.Editing.SlashHost;
 end;
 
 function TShellCodeArea.NamingPrefixFor(const AUri: string; AKind: TNamingKind): string;
 var
-  mWorkspace: TCoreWorkspace;
   mProject: TProjectInfo;
   mContext: TIdeProjectContext;
 begin
-  mWorkspace := FCore.Workspaces.WorkspaceOf(TDocumentUris.ToPath(AUri));
-  if (mWorkspace <> nil) and mWorkspace.State.Project(mProject) and
+  if FCore.Workspaces.ProjectOf(TDocumentUris.ToPath(AUri), mProject) and
     FServices.IdeProjectFor(mProject.FileName, mContext) and mContext.HasNaming[AKind] then
   begin
     Exit(mContext.Naming[AKind]);
@@ -520,14 +473,14 @@ begin
     begin
       Result.Found := True;
       Result.MemberOrder := FOptions.MemberOrder(mWorkspace.Configuration.Settings);
-      Result.SortUses := mWorkspace.Configuration.Settings.SortUses;
-      Result.SortUsesByNamespace := mWorkspace.Configuration.Settings.SortUsesByNamespace;
-      Result.SortUsesByOrigin := mWorkspace.Configuration.Settings.SortUsesByOrigin;
-      Result.UsesGroupStyle := TUsesGroups.StyleOf(mWorkspace.Configuration.Settings.UsesGroupStyle);
-      Result.MaxLineLength := mWorkspace.Configuration.Settings.Formatting.MaxLineLength;
+      Result.UsesList.Sort := mWorkspace.Configuration.Settings.SortUses;
+      Result.UsesList.SortByNamespace := mWorkspace.Configuration.Settings.SortUsesByNamespace;
+      Result.UsesList.SortByOrigin := mWorkspace.Configuration.Settings.SortUsesByOrigin;
+      Result.UsesList.GroupStyle := TUsesGroups.StyleOf(mWorkspace.Configuration.Settings.UsesGroupStyle);
+      Result.UsesList.MaxLineLength := mWorkspace.Configuration.Settings.Formatting.MaxLineLength;
       // usesKeep und die Option keep von unused-uses (#1135): Regel, Abblenden und „uses aufräumen“ gleich.
-      Result.UsesKeep := TShellRules.Settings.UsesKeep(mWorkspace.Configuration.Settings);
-      Result.Namespaces := mWorkspace.State.Namespaces;
+      Result.UsesList.Keep := TShellRules.Settings.UsesKeep(mWorkspace.Configuration.Settings);
+      Result.UsesList.Namespaces := mWorkspace.State.Namespaces;
       Result.IncludePaths := mWorkspace.State.IncludePaths;
     end;
   finally
@@ -542,17 +495,8 @@ begin
 end;
 
 function TShellCodeArea.RefactoringProject(const AFileName: string; out AProject: TProjectInfo): Boolean;
-var
-  mWorkspace: TCoreWorkspace;
 begin
-  AProject := Default(TProjectInfo);
-  System.TMonitor.Enter(FCore.Workspaces.Lock);
-  try
-    mWorkspace := FCore.Workspaces.Pick(AFileName);
-    Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
-  finally
-    System.TMonitor.Exit(FCore.Workspaces.Lock);
-  end;
+  Result := FCore.Workspaces.PickProject(AFileName, AProject);
 end;
 
 function TShellCodeArea.MissingUnitSetupFor(const AFileName, AUnitName: string;
@@ -627,11 +571,11 @@ begin
   end;
 end;
 
-function TShellCodeArea.LibraryWorkspaceOf(const AUri: string): TShellLibraryWorkspace;
+function TShellCodeArea.LibraryWorkspaceOf(const AUri: string): TCoreLibraryWorkspace;
 var
   mWorkspace: TCoreWorkspace;
 begin
-  Result := Default(TShellLibraryWorkspace);
+  Result := Default(TCoreLibraryWorkspace);
   System.TMonitor.Enter(FCore.Workspaces.Lock);
   try
     if AUri = '' then

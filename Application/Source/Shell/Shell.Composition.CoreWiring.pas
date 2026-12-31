@@ -47,16 +47,17 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Configuration.Contract,
   Core.CrashCases,
-  Adapters.Checks.ProjectFindings,
+  Core.ProjectFindings,
   Adapters.Checks.IdeTypes,
   Shell.Composition.FileChanges,
-  Shell.Composition.Folders,
-  Shell.Composition.Compile,
+  Core.Workspace.Folders,
+  Core.CompileHost,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.DocumentEvents,
   Shell.Composition.Session,
-  Shell.Composition.StatusPage,
-  Atlas.Common.Checks.Contract;
+  Core.StatusPage,
+  Atlas.Common.Checks.Contract,
+  Shell.Composition.StatusPage;
 
 { TShellCoreWiring }
 
@@ -76,7 +77,7 @@ begin
       Result := AParts.Protocol.CrashCases;
     end;
   mServices.Compile :=
-    function: TShellCompileHost
+    function: TCoreCompileHost
     begin
       Result := AParts.Compile;
     end;
@@ -133,7 +134,7 @@ begin
       TServerActivity.Shared.Enabled := ASettings.ServerStatusFile;
       // server.statusPort (#1902) gilt serverweit, ohne --status-port; ein belegter Port steht einmal im Protokoll.
       TShellStatusPage.Shared.ApplySetting(ASettings.ServerStatusPort,
-        TShellStatusPage.LogReport(AParts.Channel.Logger));
+        TCoreStatusPage.LogReport(AParts.Channel.Logger));
       // server.crashCases und server.crashSkip (#1355) gelten serverweit; beim Nachstellen bleiben beide aus.
       if not AParts.Replay then
       begin
@@ -156,7 +157,7 @@ begin
 end;
 
 /// <summary>Typen aus der IDE (atlas/ideTypes) für die Prüfregeln, über den Host-Adapter.</summary>
-function IdeTypesOf(AParts: TShellParts): TShellFoldersIdeTypesFunc;
+function IdeTypesOf(AParts: TShellParts): TCoreFoldersIdeTypesFunc;
 begin
   Result :=
     function: ICheckIdeTypes
@@ -176,7 +177,7 @@ begin
 end;
 
 /// <summary>Text der Ersatz-Units der IDE; vor der Teilwurzel Index und nach dem Freigeben keiner.</summary>
-function IdeTextOf(AParts: TShellParts): TShellFoldersReadText;
+function IdeTextOf(AParts: TShellParts): TCoreFoldersReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean

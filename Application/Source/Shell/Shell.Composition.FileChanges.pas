@@ -1,9 +1,8 @@
 ﻿/// <summary>Dateiänderungen von Client und eigenem Beobachter: Einstellungen, Projekte und Index nachziehen.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Dateiänderungen. Meldungen des Clients und des eigenen Beobachters (workspace/
-/// didChangeWatchedFiles) ordnet es ein: Einstellungsdateien lesen neu, Projektdateien laden ihren Ordner neu,
-/// Quelltexte aktualisieren den Index (#500, #264). Ungespeicherte Stände gehen nach der Tipp-Pause in den Index
-/// (#492), geänderte uses prüfen offene Units neu (#896).</remarks>
+/// Host-Rolle Shell: verbindet die Meldungen des Clients und des eigenen Beobachters (workspace/
+/// didChangeWatchedFiles) mit ihrer Verarbeitung in Core.Workspace.FileChanges (#500, #264). Ungespeicherte Stände
+/// gehen nach der Tipp-Pause in den Index (#492), geänderte uses prüfen offene Units neu (#896).</remarks>
 unit Shell.Composition.FileChanges;
 
 interface
@@ -11,7 +10,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -19,47 +17,40 @@ uses
   Atlas.Common.Index.Contract,
   Lsp.Adapters.WatchedFiles,
   Lsp.Contract.Editor,
-  Core.Workspace,
-  Shell.Composition.Workspaces,
+  Core.Workspace.FileChanges,
+  Core.Workspace.Registry,
   Shell.Composition.Configuration;
 
 type
-  TShellFileChangesProc = reference to procedure;
-  TShellFileChangesFilesProc = reference to procedure(const AFiles: TArray<string>);
 
   /// <summary>Was die Dateiänderungen von der Komposition brauchen.</summary>
   TShellFileChangesServices = record
     Logger: ILogger;
-    Workspaces: TShellWorkspaceRegistry;
+    Workspaces: TCoreWorkspaceRegistry;
     Transport: IJsonRpcTransport;
     Configuration: TShellConfiguration;
     /// <summary>Offene Dateien gebündelt neu prüfen.</summary>
-    RefreshLater: TShellFileChangesProc;
+    RefreshLater: TCoreFileChangesProc;
     /// <summary>Im Editor getippt: Die Projektprüfung macht Platz (#1247).</summary>
-    Typed: TShellFileChangesProc;
+    Typed: TCoreFileChangesProc;
     /// <summary>Gespeichert oder von außen geändert: die Dateien und ihre Nutzer neu prüfen (#1247).</summary>
-    Affected: TShellFileChangesFilesProc;
+    Affected: TCoreFileChangesFilesProc;
   end;
 
   /// <summary>Dateiänderungen von außen und aus dem Editor für Index, Ordner und Einstellungen.</summary>
   TShellFileChanges = class
   private
     FServices: TShellFileChangesServices;
+    FChanges: TCoreFileChanges;
     FWatchedFiles: TLspWatchedFiles;
     FIndexRefresh: ILspIndexRefresh;
     FUsesChanges: ILspUsesChanges;
     /// <summary>Nach der Tipp-Pause: ungespeicherten Stand in alle Ordner, die die Datei kennen.</summary>
     procedure ApplyTypedText(const AFileName, AText: string);
+    /// <summary>Dienste der Verarbeitung in Core.</summary>
+    function ChangeServices: TCoreFileChangesServices;
     /// <summary>Schreibt einen Fehler beim Auffrischen des Index nach der Tipp-Pause ins Log.</summary>
     procedure RefreshFailed(E: Exception);
-    /// <summary>Ordnet eine Änderung ein: Einstellungen, Projektdatei (AReload) oder Quelltext (ASources).
-    /// </summary>
-    procedure Classify(const AChange: TFileChange; AReload: TList<TCoreWorkspace>;
-      var ASources: TArray<TFileChange>);
-    /// <summary>Lädt die Ordner mit geänderter Projektdatei neu.</summary>
-    procedure ReloadWorkspaces(AReload: TList<TCoreWorkspace>);
-    /// <summary>Geänderte Quelltexte in den Index und in die Projektprüfung.</summary>
-    procedure ApplySources(const ASources: TArray<TFileChange>);
   public
     /// <summary>Dateiänderungen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellFileChangesServices);
@@ -80,9 +71,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
-  Atlas.Common.Configuration.Files,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Text.LogMarks,
   Lsp.Providers.IndexRefresh;
 
@@ -94,6 +82,7 @@ var
 begin
   inherited Create;
   FServices := AServices;
+  FChanges := TCoreFileChanges.Create(ChangeServices);
   FWatchedFiles := TLspWatchedFiles.Create(FServices.Transport);
   FWatchedFiles.OnChanged := Handle;
   FUsesChanges := TLspUsesChanges.Create;
@@ -106,37 +95,48 @@ destructor TShellFileChanges.Destroy;
 begin
   StopRefresh;
   FreeAndNil(FWatchedFiles);
+  FreeAndNil(FChanges);
   inherited Destroy;
 end;
 
-procedure TShellFileChanges.ApplyTypedText(const AFileName, AText: string);
+function TShellFileChanges.ChangeServices: TCoreFileChangesServices;
 var
-  mWorkspace: TCoreWorkspace;
-  mTargets: TArray<TCoreWorkspace>;
-  mUpdated: Boolean;
+  mConfiguration: TShellConfiguration;
 begin
-  mUpdated := False;
-  System.TMonitor.Enter(FServices.Workspaces.Lock);
-  try
-    mTargets := FServices.Workspaces.Items.ToArray;
-  finally
-    System.TMonitor.Exit(FServices.Workspaces.Lock);
-  end;
-  for mWorkspace in mTargets do
-  begin
-    if mWorkspace.ApplyText(AFileName, AText) then
+  mConfiguration := FServices.Configuration;
+  Result := Default(TCoreFileChangesServices);
+  Result.Logger := FServices.Logger;
+  Result.Workspaces := FServices.Workspaces;
+  Result.RefreshLater := FServices.RefreshLater;
+  Result.Affected := FServices.Affected;
+  // Closures: Free Pascal bricht ab, wenn eine Methode eines fremden Objekts als Referenz geht.
+  Result.IsGlobalSettingsFile :=
+    function(const AFileName: string): Boolean
     begin
-      mUpdated := True;
+      Result := mConfiguration.IsGlobalSettingsFile(AFileName);
     end;
-  end;
-  if mUpdated then
-  begin
-    FServices.Logger.Debug(Format('Index nach Tipp-Pause aktualisiert: %s',
-      [TLogMarks.Path(ExtractFileName(AFileName))]));
-  end;
+  Result.LoadGlobalSettings :=
+    procedure
+    begin
+      mConfiguration.LoadGlobalSettings;
+    end;
+  Result.ConfigurationChanged :=
+    procedure(const AFileName: string)
+    begin
+      mConfiguration.FileChanged(AFileName);
+    end;
+  Result.IsProjectFile :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TLspWatchedFiles.IsProjectFile(AFileName);
+    end;
+end;
+
+procedure TShellFileChanges.ApplyTypedText(const AFileName, AText: string);
+begin
   // Geänderte uses (#896): Ein Unit-Zyklus anderer offener Units kann über diese Unit laufen; der Graph
   // folgt dem Index, die Neuprüfung ist gebündelt.
-  if mUpdated and FUsesChanges.Changed(AFileName, AText) then
+  if FChanges.ApplyTypedText(AFileName, AText) and FUsesChanges.Changed(AFileName, AText) then
   begin
     FServices.RefreshLater();
   end;
@@ -145,82 +145,6 @@ end;
 procedure TShellFileChanges.RefreshFailed(E: Exception);
 begin
   FServices.Logger.Warning('Index nach Tipp-Pause: ' + TLogMarks.Text(E.Message));
-end;
-
-procedure TShellFileChanges.Classify(const AChange: TFileChange; AReload: TList<TCoreWorkspace>;
-  var ASources: TArray<TFileChange>);
-var
-  mWorkspace: TCoreWorkspace;
-begin
-  if FServices.Configuration.IsGlobalSettingsFile(AChange.FileName) then
-  begin
-    FServices.Configuration.LoadGlobalSettings;
-  end
-  else if IsConfigurationFileName(ExtractFileName(AChange.FileName)) then
-  begin
-    FServices.Configuration.FileChanged(AChange.FileName);
-  end
-  else if TLspWatchedFiles.IsProjectFile(AChange.FileName) then
-  begin
-    System.TMonitor.Enter(FServices.Workspaces.Lock);
-    try
-      mWorkspace := FServices.Workspaces.WorkspaceOf(AChange.FileName);
-    finally
-      System.TMonitor.Exit(FServices.Workspaces.Lock);
-    end;
-    // Nur der Thread der Nachrichtenschleife entfernt Ordner; mWorkspace bleibt gültig.
-    if (mWorkspace <> nil) and not AReload.Contains(mWorkspace) then
-    begin
-      AReload.Add(mWorkspace);
-    end;
-  end
-  // .inc (#264): der Index liest die einbindenden Units neu ein.
-  else if MatchText(ExtractFileExt(AChange.FileName), ['.pas', '.dpr', '.inc']) then
-  begin
-    ASources := ASources + [AChange];
-    // Editor-Bäume mit $I neu lesen (#860): Die Symbole der .inc wählen ihre Zweige.
-    if SameText(ExtractFileExt(AChange.FileName), '.inc') then
-    begin
-      TSyntaxTreeCache.IncludesChanged;
-      FServices.RefreshLater();
-    end;
-  end;
-end;
-
-procedure TShellFileChanges.ReloadWorkspaces(AReload: TList<TCoreWorkspace>);
-var
-  mWorkspace: TCoreWorkspace;
-begin
-  // Neu aufbauen: Suchpfade, Defines oder Units können sich geändert haben.
-  for mWorkspace in AReload do
-  begin
-    FServices.Logger.Info(Format('Projektdatei in %s geändert, Symbolindex wird neu aufgebaut',
-      [TLogMarks.Path(mWorkspace.Root)]));
-    mWorkspace.Reload;
-  end;
-end;
-
-procedure TShellFileChanges.ApplySources(const ASources: TArray<TFileChange>);
-var
-  mWorkspace: TCoreWorkspace;
-  mChange: TFileChange;
-  mUpdated: Integer;
-  mNames: TArray<string>;
-begin
-  // Alle Ordner: Jeder liest nur die Units seines Projekts neu, mit dessen Defines (TIndexBuilder.ApplyChanges).
-  mUpdated := 0;
-  for mWorkspace in FServices.Workspaces.Items.ToArray do
-  begin
-    Inc(mUpdated, mWorkspace.ApplyChanges(ASources));
-  end;
-  FServices.Logger.Debug(Format('%d Dateiänderungen von außen, %d Units im Index aktualisiert',
-    [Length(ASources), mUpdated]));
-  mNames := nil;
-  for mChange in ASources do
-  begin
-    mNames := mNames + [mChange.FileName];
-  end;
-  FServices.Affected(mNames);
 end;
 
 procedure TShellFileChanges.Attach(ADispatcher: TJsonRpcDispatcher);
@@ -241,26 +165,8 @@ begin
 end;
 
 procedure TShellFileChanges.Handle(const AChanges: TArray<TFileChange>);
-var
-  mChange: TFileChange;
-  mSources: TArray<TFileChange>;
-  mReload: TList<TCoreWorkspace>;
 begin
-  mSources := nil;
-  mReload := TList<TCoreWorkspace>.Create;
-  try
-    for mChange in AChanges do
-    begin
-      Classify(mChange, mReload, mSources);
-    end;
-    ReloadWorkspaces(mReload);
-  finally
-    mReload.Free;
-  end;
-  if Length(mSources) > 0 then
-  begin
-    ApplySources(mSources);
-  end;
+  FChanges.Handle(AChanges);
 end;
 
 procedure TShellFileChanges.DocumentEvent(AKind: TDocumentEventKind; const AFileName, AText: string);

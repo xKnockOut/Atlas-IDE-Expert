@@ -14,7 +14,7 @@ uses
   Lsp.Adapters.IdeUnits,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Pascal.FormatRoutines,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.Core,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.FileChanges,
@@ -24,7 +24,7 @@ type
   /// <summary>Teilwurzel Diagnosen; nil, sobald sie beim Beenden freigegeben ist.</summary>
   TShellIdeDiagnosticsFunc = reference to function: TShellDiagnosticsArea;
   /// <summary>Compile-Host; nil, sobald er beim Beenden freigegeben ist.</summary>
-  TShellIdeCompileFunc = reference to function: TShellCompileHost;
+  TShellIdeCompileFunc = reference to function: TCoreCompileHost;
 
   /// <summary>Was die Teilwurzel IDE von der Komposition braucht.</summary>
   TShellIdeAreaServices = record
@@ -90,7 +90,6 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.IdeProject,
   Shell.Composition.Rules,
-  Core.Workspace,
   Lsp.Contract.Diagnostics;
 
 { TShellIdeArea }
@@ -165,7 +164,6 @@ end;
 
 function TShellIdeArea.FormatRoutinesFor(const AUri: string): TArray<TFormatRoutine>;
 var
-  mWorkspace: TCoreWorkspace;
   mProject: TProjectInfo;
   mContext: TIdeProjectContext;
   mName: string;
@@ -178,8 +176,8 @@ begin
       Result := Result + [TFormatRoutines.Custom(mName, -1)];
     end;
   end;
-  mWorkspace := FCore.Workspaces.WorkspaceOf(TDocumentUris.ToPath(AUri));
-  if (mWorkspace <> nil) and mWorkspace.State.Project(mProject) and FIde.Project.Find(mProject.FileName, mContext) then
+  if FCore.Workspaces.ProjectOf(TDocumentUris.ToPath(AUri), mProject) and
+    FIde.Project.Find(mProject.FileName, mContext) then
   begin
     Result := Result + mContext.FormatFunctions;
   end;

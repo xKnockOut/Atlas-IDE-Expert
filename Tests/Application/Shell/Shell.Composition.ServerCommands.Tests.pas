@@ -1,16 +1,14 @@
 ﻿unit Shell.Composition.ServerCommands.Tests;
 
-// Befehle am Server selbst: Anmelden, Kompilieren ohne Compiler, Projektwahl ohne Projekte, Neuprüfen und erneut
-// versuchen mit der URI aus dem Argument.
+// Befehle am Server selbst: Anmelden, Prozesse ohne Arbeitsbereich und Namen aus Issue-Texten.
 
 interface
 
 uses
   System.JSON,
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Backend,
   Core.Workspace,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.ServerCommands;
 
 type
@@ -18,9 +16,6 @@ type
   TShellServerCommandsTests = class
   private
     FLog: TArray<string>;
-    FCompiled: TArray<string>;
-    FRetried: string;
-    FRechecks: Integer;
     /// <summary>So oft fragte ein Befehl Workspaces, also Arbeitsbereiche ohne die Sperre.</summary>
     FListed: Integer;
     /// <summary>Arbeitsbereiche des Servers; leer in den meisten Tests.</summary>
@@ -28,33 +23,21 @@ type
     function NewServices: TShellServerCommandServices;
     function Execute(const ACommand: string; AArguments: TJSONArray): TJSONValue;
     procedure Logged(const AText: string);
-    function Compile(const AFileName: string; out AChoice: TCompilerBackendChoice): Boolean;
     /// <summary>FWorkspaces für jede Datei.</summary>
     function Workspaces(const AUri: string): TArray<TCoreWorkspace>;
     /// <summary>Reicht FWorkspaces an AVisit; danach gelten sie wie nach dem Lösen der Sperre als entfernt.</summary>
-    procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
+    procedure VisitWorkspaces(const AVisit: TCoreWorkspacesProc);
     /// <summary>Antwort „complete“ von atlas.server.mentionNames für AWorkspaces.</summary>
     function NamesComplete(const AWorkspaces: TArray<TCoreWorkspace>): Boolean;
-    function Retry(const AUri: string): Integer;
-    procedure Recheck;
   public
     [TearDown]
     procedure TearDown;
     /// <summary>Lese-, Aktions- und Umwandlungsbefehle zusammen melden alle Befehle am Server an.</summary>
     [Test]
     procedure RegistersAllCommands;
-    /// <summary>Ohne nutzbaren Compiler meldet Kompilieren einen Fehler, mit URI geht der Pfad an den Compiler.
-    /// </summary>
-    [Test]
-    procedure CompileWithoutBackendFails;
-    /// <summary>Ohne Arbeitsbereiche liefert die Projektwahl eine leere Liste, der Index baut für keinen Ordner
-    /// neu auf, und Prozesse am Index-Cache gibt es keine.</summary>
+    /// <summary>Ohne Arbeitsbereiche gibt es keine Prozesse am Index-Cache.</summary>
     [Test]
     procedure WithoutWorkspacesNothingHappens;
-    /// <summary>Erneut versuchen gibt die URI weiter, Neuprüfen stößt eine neue Generation an und schreibt ins Log.
-    /// </summary>
-    [Test]
-    procedure RetryAndRecheck;
     /// <summary>atlas.server.mentionNames (#2139): vollständig erst, wenn kein Arbeitsbereich mehr lädt; auch einer
     /// ohne Projektdatei zählt.</summary>
     [Test]
@@ -63,6 +46,10 @@ type
     /// nicht zurückgestellt hat (index.projectGroup aus).</summary>
     [Test]
     procedure MentionNamesAnswerForTheAskedProject;
+    /// <summary>Prozesse, Suchpfade und Versionszweige laufen nebenläufig: Sie holen die Arbeitsbereiche nie über
+    /// Workspaces, dahinter kann einer schon freigegeben sein (#4514).</summary>
+    [Test]
+    procedure ReadCommandsVisitWorkspaces;
   end;
 
 implementation
@@ -73,6 +60,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.Contract,
@@ -80,8 +68,6 @@ uses
   Core.Workspace.State,
   Shell.Composition.Platform,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Adapters.Processes,
@@ -91,7 +77,10 @@ uses
   Lsp.Adapters.ProjectOptionSearch,
   Lsp.Adapters.PullDiagnostics,
   Lsp.Adapters.MentionNames,
+  Lsp.Adapters.UnitSources,
+  Editing.Adapters.ObsoleteBranches,
   Lsp.Contract,
+  Core.Commands.Server,
   Core.CrashCases;
 
 type
@@ -148,13 +137,17 @@ end;
 function TShellServerCommandsTests.NewServices: TShellServerCommandServices;
 begin
   Result := Default(TShellServerCommandServices);
-  Result.Logger := TCollectingLogger.Create(Logged);
-  Result.Compile := Compile;
-  Result.Workspaces := Workspaces;
+  Result.Core.Logger := TCollectingLogger.Create(Logged);
+  Result.Core.Workspaces := Workspaces;
   Result.VisitWorkspaces := VisitWorkspaces;
-  Result.RetryCrashCase := Retry;
-  Result.Recheck := Recheck;
-  Result.ActiveProject :=
+  Result.VisitHeldWorkspaces := VisitWorkspaces;
+  Result.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := False;
+    end;
+  Result.Core.ActiveProject :=
     function: string
     begin
       Result := '';
@@ -187,20 +180,13 @@ begin
   FLog := FLog + [AText];
 end;
 
-function TShellServerCommandsTests.Compile(const AFileName: string; out AChoice: TCompilerBackendChoice): Boolean;
-begin
-  FCompiled := FCompiled + [AFileName];
-  AChoice := TCompilerBackendChoice.Unavailable('Kein Compiler', 'Delphi installieren');
-  Result := False;
-end;
-
 function TShellServerCommandsTests.Workspaces(const AUri: string): TArray<TCoreWorkspace>;
 begin
   Inc(FListed);
   Result := FWorkspaces;
 end;
 
-procedure TShellServerCommandsTests.VisitWorkspaces(const AVisit: TShellWorkspacesProc);
+procedure TShellServerCommandsTests.VisitWorkspaces(const AVisit: TCoreWorkspacesProc);
 begin
   AVisit(FWorkspaces);
   FWorkspaces := nil;
@@ -229,23 +215,10 @@ begin
   Result.State.WithoutProject := AReady;
 end;
 
-function TShellServerCommandsTests.Retry(const AUri: string): Integer;
-begin
-  FRetried := AUri;
-  Result := 1;
-end;
-
-procedure TShellServerCommandsTests.Recheck;
-begin
-  Inc(FRechecks);
-end;
-
 procedure TShellServerCommandsTests.TearDown;
 begin
   FLog := nil;
-  FCompiled := nil;
   FWorkspaces := nil;
-  FRetried := '';
 end;
 
 procedure TShellServerCommandsTests.RegistersAllCommands;
@@ -271,10 +244,10 @@ begin
       mCapability.Free;
     end;
     for mName in TArray<string>.Create(cStatusCommand, cProcessesCommand, TLspSettingsCommands.cCheckCommand,
-      TLspSettingsCommands.cCatalogCommand, TShellServerCommands.cCompileCommand,
-      TShellServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
-      TLspPullDiagnostics.cRecheckCommand, TShellServerCommands.cSelectBuildCommand,
-      TShellServerCommands.cSelectProjectCommand, TLspFormCommand.cConvertBinary, TLspProjectOptions.cCommand,
+      TLspSettingsCommands.cCatalogCommand, TCoreServerCommands.cCompileCommand,
+      TCoreServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
+      TLspPullDiagnostics.cRecheckCommand, TCoreServerCommands.cSelectBuildCommand,
+      TCoreServerCommands.cSelectProjectCommand, TLspFormCommand.cConvertBinary, TLspProjectOptions.cCommand,
       TLspProjectOptionSearch.cCommand, TLspVersionCompare.cFormsCommand, TLspVersionCompare.cUnitsCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
@@ -285,66 +258,17 @@ begin
   end;
 end;
 
-procedure TShellServerCommandsTests.CompileWithoutBackendFails;
-var
-  mArguments: TJSONArray;
-begin
-  Assert.WillRaise(
-    procedure
-    begin
-      Execute(TShellServerCommands.cCompileCommand, TJSONArray.Create).Free;
-    end, EJsonRpcError);
-  mArguments := TJSONArray.Create;
-  mArguments.Add('file:///tmp/Projekt.dpr');
-  Assert.WillRaise(
-    procedure
-    begin
-      Execute(TShellServerCommands.cCompileCommand, mArguments).Free;
-    end, EJsonRpcError);
-  Assert.AreEqual(2, Integer(Length(FCompiled)));
-  Assert.AreEqual('', FCompiled[0]);
-  Assert.AreEqual(TDocumentUris.ToPath('file:///tmp/Projekt.dpr'), FCompiled[1]);
-end;
-
 procedure TShellServerCommandsTests.WithoutWorkspacesNothingHappens;
 var
   mAnswer: TJSONValue;
 begin
-  mAnswer := Execute(TShellServerCommands.cSelectProjectCommand, TJSONArray.Create);
-  try
-    Assert.IsTrue(mAnswer is TJSONObject);
-  finally
-    mAnswer.Free;
-  end;
-  Execute(TShellServerCommands.cRebuildIndexCommand, TJSONArray.Create).Free;
-  Assert.AreEqual(1, Integer(Length(FLog)));
-  Assert.AreEqual('Index wird für 0 Ordner neu aufgebaut', FLog[0]);
   mAnswer := Execute(cProcessesCommand, TJSONArray.Create);
   try
     Assert.IsNotNull(mAnswer);
   finally
     mAnswer.Free;
   end;
-  Assert.AreEqual(2, Integer(Length(FLog)));
-end;
-
-procedure TShellServerCommandsTests.RetryAndRecheck;
-var
-  mArguments: TJSONArray;
-  mAnswer: TJSONValue;
-begin
-  mArguments := TJSONArray.Create;
-  mArguments.Add('file:///tmp/A.pas');
-  mAnswer := Execute(TCoreCrashCases.cRetryCommand, mArguments);
-  try
-    Assert.AreEqual('1', mAnswer.Value);
-  finally
-    mAnswer.Free;
-  end;
-  Assert.AreEqual('file:///tmp/A.pas', FRetried);
-  Execute(TLspPullDiagnostics.cRecheckCommand, TJSONArray.Create).Free;
-  Assert.AreEqual(1, FRechecks);
-  Assert.AreEqual('Alle Dateien werden neu geprüft', FLog[0]);
+  Assert.AreEqual(1, Integer(Length(FLog)));
 end;
 
 procedure TShellServerCommandsTests.MentionNamesWaitForEveryWorkspace;
@@ -396,6 +320,37 @@ begin
     mWorkspace.State.WithoutProject := False;
     Assert.IsTrue(CompleteFor('C:/P/Lager.dproj'));
     Assert.IsFalse(CompleteFor('C:/P/Kasse.dproj'), 'nicht geladen');
+  finally
+    FWorkspaces := nil;
+    mWorkspace.Free;
+  end;
+end;
+
+procedure TShellServerCommandsTests.ReadCommandsVisitWorkspaces;
+var
+  mWorkspace: TCoreWorkspace;
+  mInfo: TProjectInfo;
+  mCommand: string;
+begin
+  FListed := 0;
+  mWorkspace := NewWorkspace('Lager', True);
+  try
+    mInfo := Default(TProjectInfo);
+    mInfo.FileName := 'C:/P/Lager.dproj';
+    mWorkspace.State.SetProject(mInfo, Default(TCoreInstallInfo));
+    for mCommand in TArray<string>.Create(cProcessesCommand, TLspUnitSources.cCommand,
+      TObsoleteBranchesProtocol.cCommand) do
+    begin
+      FWorkspaces := [mWorkspace];
+      try
+        Execute(mCommand, TJSONObject.ParseJSONValue('[{"project":"C:/P/Lager.dproj"}]') as TJSONArray).Free;
+      except
+        // Ohne Unit-Suche gilt das Projekt als nicht geladen; hier zählt nur der Zugriff auf die Arbeitsbereiche.
+        on EJsonRpcError do;
+      end;
+      Assert.AreEqual(0, FListed, mCommand);
+      Assert.AreEqual(0, Integer(Length(FWorkspaces)), mCommand + ' fragt keinen Arbeitsbereich');
+    end;
   finally
     FWorkspaces := nil;
     mWorkspace.Free;

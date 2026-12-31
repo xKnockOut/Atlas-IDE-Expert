@@ -4,12 +4,12 @@
 /// Prozessläufer für git und svn unter Linux (#1109): Gegenstück zu
 /// Atlas.VersionControl.Repository.Providers.ProcessRunner, das Windows-Pipes nutzt und im
 /// Windows-Bau bleibt. Gleiches Verhalten: stdout und stderr getrennt, im Takt
-/// von SliceMs gelesen, damit keine volle Pipe den Prozess anhält; Zeitlimit und
+/// von cSliceMs gelesen, damit keine volle Pipe den Prozess anhält; Zeitlimit und
 /// Abbruch beenden den Prozess; stdin ist leer oder (RunWithInput) eine schon
 /// gelöschte temporäre Datei mit der Eingabe, git und svn fragen nie nach
 /// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
 /// Endet der Server, endet auch der Prozess (TLinuxExitCodes.EndWithParent).
-/// Nur im Linux-Bau (Framework.Server), deshalb nicht in AtlasServer.dproj.</remarks>
+/// Nur im Linux-Bau (Shell.Composition.Platform), deshalb nicht in AtlasServer.dproj.</remarks>
 unit Adapters.VersionControl.LinuxRunner;
 
 interface
@@ -98,7 +98,7 @@ begin
 end;
 
 type
-  /// <summary>Gelesene Ausgabe eines Laufs: stdout bis cMaxOutputBytes + 1, stderr bis MaxErrorBytes.</summary>
+  /// <summary>Gelesene Ausgabe eines Laufs: stdout bis cMaxOutputBytes + 1, stderr bis cMaxErrorBytes.</summary>
   TCapturedOutput = record
     Output: TBytes;
     Errors: TBytes;

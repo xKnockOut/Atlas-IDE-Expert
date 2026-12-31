@@ -151,7 +151,8 @@ type
     /// <summary>Befunde co-change-missing (#3921) aus coChange gegen die geänderten Dateien von --changed/--diff, an
     /// Dateien im Prüfziel und in --units; ohne Basis nur ein Hinweis.</summary>
     procedure AddCoChange;
-    /// <summary>Schreibt die Baseline mit den Treffern des Laufs neu; Exit-Code.</summary>
+    /// <summary>Schreibt die Baseline mit den Treffern des Laufs neu; nach einem Lesefehler bleibt sie, wie sie ist.
+    /// Exit-Code.</summary>
     function WriteBaseline: Integer;
     /// <summary>Ausgabe des Laufs im gewählten Format (Treffer, Metriken oder TODO-Bericht).</summary>
     function Render: string;
@@ -651,6 +652,11 @@ var
   mUpdate: TBaselineUpdate;
   mRoot: string;
 begin
+  if FReadFailed then
+  begin
+    TLinterBaseline.ReportKept(FBaselinePath);
+    Exit(TFindingsOutput.cExitFailure);
+  end;
   mRoot := FCheck.Root;
   mUpdate := TRuleBaseline.Update(FCheck.Baseline, FBaselineSources,
     function(const APath: string): Boolean

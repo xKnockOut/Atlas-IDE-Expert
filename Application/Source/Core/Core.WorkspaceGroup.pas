@@ -5,7 +5,7 @@
 /// übrigen Projekten der Projektgruppe, alle in einem Symbolindex wie im
 /// LSP-Server. Für die Prüfregeln liefert RuleProject den Projektkontext einer
 /// Datei mit Index, Nachladen über alle Projekte und den Projekten der Gruppe:
-/// derselbe Weg wie TServerComposition.RuleContextFor, damit IDE, MCP und
+/// derselbe Weg wie IRuleContextSource.RuleContextFor, damit IDE, MCP und
 /// --check dieselben Befunde haben. Der Index ist das Herzstück: Ohne ihn
 /// schweigen Regeln, die Typen aus anderen Units oder der RTL brauchen.
 /// Wie im LSP-Server beantwortet der Index Declared(X) in {$IF} (#847); sonst
@@ -76,7 +76,7 @@ type
     /// <summary>Code-Abfragen über alle Projekte der Gruppe (#1351) für query_code, --query und die Regeln
     /// query:&lt;name&gt;; ein Dienst, damit ein Ergebnis je Index-Stand einmal gerechnet wird.</summary>
     FQueries: ICodeQueries;
-    /// <summary>Quelle für Code-Abfragen über alle Dateien der Gruppe; False ohne Projekt.</summary>
+    /// <summary>Quelle für Code-Abfragen über alle Dateien der Gruppe; immer True.</summary>
     function QuerySource(out ASource: TQuerySource): Boolean;
     /// <summary>Setzt die gemeinsamen Vorgaben und Ereignisse am Arbeitsbereich AWorkspace.</summary>
     procedure Prepare(AWorkspace: TCoreWorkspace);

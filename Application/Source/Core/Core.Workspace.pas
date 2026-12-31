@@ -9,7 +9,8 @@
 /// haben. Der gemeinsame Scheduler ordnet ihre Aufbauten.
 /// Die Teile stehen in eigenen Units: Vorgaben und Ereignisse (Setup), Stand des
 /// geladenen Projekts (State), Projektwahl (Build), Index-Cache (Cache), Laden
-/// (Loader), Indexauftrag (Requests) und Aufbau (Indexing).</remarks>
+/// (Loader), Indexauftrag (Requests), Aufbau (Indexing), Aufträge (Jobs), Projekte für
+/// die Regeln (RuleProjects), Packages, Listings, Encodings und IndexGaps.</remarks>
 unit Core.Workspace;
 
 interface
@@ -245,6 +246,7 @@ var
   mProjectFile: string;
   mLoaded: TCoreLoadedProject;
   mLoadedOk: Boolean;
+  mCurrent: TProjectInfo;
 begin
   // Mit index.projectGroup = false nur das Projekt der geöffneten Datei (#648).
   if FSetup.Deferred and not FSetup.Activated and not ASettings.IndexProjectGroup then
@@ -266,6 +268,8 @@ begin
   end;
   if not mLoadedOk then
   begin
+    // Eine unlesbare Projektdatei hält die Regeln nicht auf; ein schon geladenes Projekt bleibt.
+    FState.WithoutProject := not FState.Project(mCurrent);
     Exit;
   end;
   FEvents.Names(mLoaded.Names);

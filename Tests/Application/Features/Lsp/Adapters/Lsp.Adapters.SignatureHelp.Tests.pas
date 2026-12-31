@@ -23,6 +23,9 @@ type
     procedure TearDown;
     [Test]
     procedure ParsesSignatureOverSeveralLines;
+    /// <summary>Semikolon und Klammern in Vorgabewerten und Kommentaren trennen nichts (#4581).</summary>
+    [Test]
+    procedure IgnoresSeparatorsInTextsAndComments;
     [Test]
     procedure ListsOverloadsWithDocumentation;
     [Test]
@@ -355,6 +358,22 @@ begin
   mHelp := HelpAt('  TListe.Create(1.5, ', 'TListe.Create(1.5, ');
   Assert.AreEqual(2, mHelp.ActiveSignature);
   Assert.IsFalse(mHelp.Signatures[2].Fits);
+end;
+
+procedure TLspSignatureHelpTests.IgnoresSeparatorsInTextsAndComments;
+var
+  mSignature: TSignature;
+begin
+  mSignature := TSignatureHelps.ParseSignature(
+    ['procedure P(const ASep: string = '';''; { eins; zwei } ACount: Integer {drei} = 0 {vier}); overload;'], 0, 0);
+  Assert.AreEqual('procedure P(const ASep: string = '';''; ACount: Integer = 0)', mSignature.Text);
+  Assert.AreEqual(2, Integer(Length(mSignature.Parameters)));
+  Assert.AreEqual(''';''', mSignature.Parameters[0].DefaultValue);
+  mSignature := TSignatureHelps.ParseSignature(['procedure P(AOpen: Char = '')''; // offen (; hier',
+    '  AClose: Char = ''('');'], 0, 0);
+  Assert.AreEqual('procedure P(AOpen: Char = '')''; AClose: Char = ''('')', mSignature.Text);
+  Assert.AreEqual(2, Integer(Length(mSignature.Parameters)));
+  Assert.AreEqual('''(''', mSignature.Parameters[1].DefaultValue);
 end;
 
 initialization

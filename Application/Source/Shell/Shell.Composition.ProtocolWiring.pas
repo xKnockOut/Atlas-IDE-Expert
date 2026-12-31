@@ -51,7 +51,7 @@ uses
   Adapters.Checks.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Core,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.Capabilities,
   Shell.Composition.Protocol,
   Shell.Composition.CompileSetup,
@@ -111,7 +111,7 @@ begin
   mServices.Transport := AParts.Channel.Transport;
   mServices.Process := AParts.CompilerProcess;
   mServices.Workspaces :=
-    function: TShellWorkspaceRegistry
+    function: TCoreWorkspaceRegistry
     begin
       Result := AParts.Core.Workspaces;
     end;

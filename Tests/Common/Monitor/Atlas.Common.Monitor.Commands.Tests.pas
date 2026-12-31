@@ -31,6 +31,9 @@ type
     procedure ReportsUseTheirOwnFile;
     [Test]
     procedure ReplayNeedsNoTarget;
+    /// <summary>Der Architekturstand hat eine Zieldatei: nur ein Ziel, sonst überschreiben sich die Läufe (#4578).</summary>
+    [Test]
+    procedure SavingArchitectureTakesOneTarget;
     [Test]
     procedure QuotesArguments;
     [Test]
@@ -204,6 +207,13 @@ begin
   Assert.AreEqual('Prüfen', TMonitorCommands.Text(TMonitorCommand.Check));
   TAtlasLocale.Use(TTextLanguage.English);
   Assert.AreEqual('Replay crash case', TMonitorCommands.Text(TMonitorCommand.Replay));
+end;
+
+procedure TMonitorCommandsTests.SavingArchitectureTakesOneTarget;
+begin
+  Assert.IsTrue(TMonitorCommands.AcceptsTargets(TMonitorCommand.ArchitectureSave, 1));
+  Assert.IsFalse(TMonitorCommands.AcceptsTargets(TMonitorCommand.ArchitectureSave, 2), 'eine Zieldatei');
+  Assert.IsTrue(TMonitorCommands.AcceptsTargets(TMonitorCommand.Metrics, 2));
 end;
 
 initialization

@@ -41,6 +41,9 @@ type
     procedure StopRunStopsAndWritesRun;
     [Test]
     procedure StopRunWithoutRunDoesNothing;
+    /// <summary>Lässt sich die Map-Datei nicht öffnen, läuft danach keine Abtastung weiter (#4574).</summary>
+    [Test]
+    procedure UnreadableMapFileStartsNoRun;
     [Test]
     procedure ReportsProfiledProcess;
   end;
@@ -49,6 +52,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -258,6 +262,27 @@ begin
   Assert.AreEqual(2, Integer(Length(FReported)));
   Assert.AreEqual<Cardinal>(42, FReported[0]);
   Assert.AreEqual<Cardinal>(0, FReported[1]);
+end;
+
+procedure TLspProfilerTests.UnreadableMapFileStartsNoRun;
+var
+  mMap: string;
+  mLock: TFileStream;
+begin
+  TDirectory.CreateDirectory(FFolder);
+  mMap := TPath.Combine(FFolder, 'App.map');
+  // Der Linker schreibt die Datei gerade.
+  mLock := TFileStream.Create(mMap, fmCreate or fmShareExclusive);
+  try
+    Assert.Contains(Answer(TLspProfiler.cStartCommand, '{"processId":42,"mapFile":"' + mMap.Replace('\', '\\') + '"}'),
+      '"code":');
+  finally
+    mLock.Free;
+  end;
+  Assert.IsFalse(FSampler.Running, 'Prober angehalten');
+  Assert.Contains(Answer(TLspProfiler.cStatusCommand, '{}'), '"running":false');
+  Assert.Contains(Answer(TLspProfiler.cStartCommand, '{"processId":42}'), '"started":true');
+  FProfiler.StopRun;
 end;
 
 initialization

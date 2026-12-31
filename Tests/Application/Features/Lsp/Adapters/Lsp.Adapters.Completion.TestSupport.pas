@@ -18,7 +18,8 @@ uses
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Lsp.Internals.Completion.Postfix;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

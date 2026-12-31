@@ -1663,8 +1663,8 @@ foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages') -Recurse -Fil
 # Rollen Adapters und Providers (#1443): Wer ein Interface eines anderen Features implementiert, ist ein Adapter
 # und nimmt es aus dessen Contract; Providers implementieren den eigenen Contract. Verträge zwischen Modulen
 # (Atlas.IDE.Base.Foundation.*) zählen als fremder Contract jedes Moduls, auch für die Composition: Modulklassen stehen in
-# Atlas.IDE.<Modul>.Adapters.Module. Hosting und Host-Units (Shell, Foundation …) setzen zusammen und sind
-# ausgenommen, Regel 4 (Interface im Contract) gilt auch für sie.
+# Atlas.IDE.<Modul>.Adapters.Module. Hosting und Host-Units der Packages (Shell, Foundation …) setzen zusammen und sind
+# ausgenommen, Regel 4 (Interface im Contract) gilt auch für sie. Die Shell der Anwendung ist nicht ausgenommen.
 # Bekannte Altfälle stehen in Tools/AdapterRoles.known.txt; neue sind Fehler, behobene müssen dort raus.
 $AdapterRolesFile = Join-Path $Root 'Tools/AdapterRoles.known.txt'
 
@@ -1790,6 +1790,10 @@ function Get-AdapterRoleFindings([string] $BaseDir) {
             elseif ($own.Role -in @('Root', 'Internals', 'Contract', 'Composition') -and -not $same) {
                 $findings += [pscustomobject]@{ Key = "adapter-name $suffix"
                     Text = "${where}: $what – fremdes Feature, gehört in eine Unit $ownFeature.Adapters.*" }
+            }
+            elseif ($unit.Name -match '^(?i)Shell(\.|$)' -and (Test-ContractUnit $item.Home)) {
+                $findings += [pscustomobject]@{ Key = "shell-adapter $suffix"
+                    Text = "${where}: $what – die Shell setzt nur zusammen, gehört in einen Host-Adapter Adapters.*" }
             }
         }
     }

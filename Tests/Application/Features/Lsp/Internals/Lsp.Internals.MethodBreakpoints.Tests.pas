@@ -45,6 +45,9 @@ type
     procedure OverloadsOffKeepsFirstDeclaration;
     [Test]
     procedure ParameterListPicksOverload;
+    /// <summary>Steht der Rumpf mit Parametern zuerst, bekommt die Fassung ohne trotzdem ihren eigenen (#4574).</summary>
+    [Test]
+    procedure ParameterlessOverloadGetsOwnBody;
     [Test]
     procedure InterfaceMemberFindsImplementations;
     [Test]
@@ -625,6 +628,37 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+procedure TLspMethodBreakpointsTests.ParameterlessOverloadGetsOwnBody;
+const
+  cFile = 'C:\P\Paar.pas';
+  cText =
+    'unit Paar;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TPaar = class'#10 +
+    '    procedure Lies; overload;'#10 +
+    '    procedure Lies(A: Integer); overload;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure TPaar.Lies(A: Integer);'#10 +
+    'begin'#10 +
+    '  Halt; // paar-mit'#10 +
+    'end;'#10 +
+    'procedure TPaar.Lies;'#10 +
+    'begin'#10 +
+    '  Halt; // paar-ohne'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mHits: TArray<TMethodBreakpointHit>;
+begin
+  AddUnit(cFile, cText);
+  mHits := Find('TPaar.Lies');
+  Assert.AreEqual(2, Integer(Length(mHits)));
+  Assert.AreEqual(LineOf('paar-ohne'), mHits[0].Line);
+  Assert.AreEqual(LineOf('paar-mit'), mHits[1].Line);
 end;
 
 initialization

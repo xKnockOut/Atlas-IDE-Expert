@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Adapter: Versionsverwaltung für die Hotspots (#1354). Setzt
 /// IHotspotVcs mit git bzw. svn über IAtlasVcsRunner um (wie die
-/// Zeilenhistorie im Plugin, Atlas.Core.VersionControl.*); die Ausgaben zerlegt
+/// Zeilenhistorie im Plugin, Atlas.VersionControl.Repository.*); die Ausgaben zerlegt
 /// THotspotHistory.
 ///
 ///   Wahl:     nächstliegende Arbeitskopie nach vcs.provider, Programme aus

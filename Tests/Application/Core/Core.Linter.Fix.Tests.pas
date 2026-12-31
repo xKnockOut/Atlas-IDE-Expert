@@ -38,6 +38,9 @@ type
     /// <summary>Treffer, die nach der Korrektur bleiben, bestimmen den Exit-Code; --fail-on never gibt 0.</summary>
     [Test]
     procedure RemainingFindingsGiveExitCode;
+    /// <summary>Eine nicht lesbare Datei ergibt wie bei --check Exit-Code 3 (#4585).</summary>
+    [Test]
+    procedure UnreadableFileFailsTheRun;
     /// <summary>Treffer der Baseline bleiben unberührt.</summary>
     [Test]
     procedure BaselineFindingsStay;
@@ -212,6 +215,17 @@ begin
   Assert.Contains(mText, '  AList.Free;'#13#10'end;'#13#10#13#10'end.');
   Assert.IsFalse(mText.Contains('Destroy'), mText);
   Assert.Contains(mText, 'if Assigned(AList) then', 'andere Regel bleibt');
+end;
+
+procedure TLinterFixTests.UnreadableFileFailsTheRun;
+begin
+  TFile.WriteAllText(Path('Src/Weg.pas'), cFixableUnit);
+  TFileEncoding.Reader := TTestData.ReaderWithout('Weg.pas');
+  try
+    Assert.AreEqual(3, Run(['--check', Path('Src'), '--fix', cRule]));
+  finally
+    TFileEncoding.Reader := nil;
+  end;
 end;
 
 initialization

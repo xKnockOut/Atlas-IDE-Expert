@@ -16,8 +16,8 @@ type
     Baseline, UpdateBaseline, NoIndex, Timings, Threads, ThreadsFromSetting, ThreadsAutomatic,
     FixRules, AffectedBase, Query, ArchitectureFile, ReplayFile, Editor,
     Run, Cancel, CopyCall, Export, Filter, CallCopied, NoTargets, ConfirmWrite, ServerMissing, StartFailed, Exported,
-    MissingInput, BrowserFailed, FilterFindings, FilterTargets, FilterReport, FilterText, FilterAddFile, FilterJson,
-    ConfirmQuitRunning, Options, ChooseFolder);
+    ExportFailed, OneTarget, MissingInput, BrowserFailed, FilterFindings, FilterTargets, FilterReport, FilterText,
+    FilterAddFile, FilterJson, ConfirmQuitRunning, Options, ChooseFolder);
   {$SCOPEDENUMS OFF}
 
   TMonitorTexts = record
@@ -103,6 +103,9 @@ const
     (De: 'AtlasServer.exe fehlt neben AtlasMonitor (%s).'; En: 'AtlasServer.exe is missing next to AtlasMonitor (%s).'),
     (De: 'Start gescheitert: %s'; En: 'Start failed: %s'),
     (De: 'Gespeichert: %s'; En: 'Saved: %s'),
+    (De: 'Export nach %s gescheitert (Exit-Code %d).'; En: 'Export to %s failed (exit code %d).'),
+    (De: '„%s“ schreibt eine einzige Datei; bitte nur ein Ziel einschalten.';
+     En: '"%s" writes a single file; please switch on only one target.'),
     (De: 'Bitte zuerst „%s“ angeben.'; En: 'Please fill in "%s" first.'),
     (De: 'Der eingebettete Browser (WebView2) fehlt; die Seite öffnet sich im Standardbrowser.';
      En: 'The embedded browser (WebView2) is missing; the page opens in the default browser.'),

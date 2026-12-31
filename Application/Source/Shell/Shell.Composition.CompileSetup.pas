@@ -12,11 +12,11 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Compiler.Contract,
   Core.Compiler,
-  Shell.Composition.Compile,
-  Shell.Composition.Workspaces;
+  Core.CompileHost,
+  Core.Workspace.Registry;
 
 type
-  TShellCompileWorkspacesFunc = reference to function: TShellWorkspaceRegistry;
+  TShellCompileWorkspacesFunc = reference to function: TCoreWorkspaceRegistry;
 
   /// <summary>Was der Compile-Host von der Komposition braucht.</summary>
   TShellCompileSetupServices = record
@@ -26,17 +26,17 @@ type
     /// <summary>Fragt erst beim Auftrag: Die Arbeitsbereiche entstehen nach dem Compile-Host.</summary>
     Workspaces: TShellCompileWorkspacesFunc;
     /// <summary>Meldungen der Dateien neu veröffentlichen.</summary>
-    Publish: TShellCompilePublish;
+    Publish: TCoreCompilePublish;
   end;
 
   /// <summary>Legt den Compile-Host an.</summary>
   TShellCompileSetup = class
   public
     /// <summary>Neuer Compile-Host mit den Diensten AServices.</summary>
-    class function NewHost(const AServices: TShellCompileSetupServices): TShellCompileHost; static;
+    class function NewHost(const AServices: TShellCompileSetupServices): TCoreCompileHost; static;
     /// <summary>Auftrag für das Projekt zu AFileName ('' = einziger Ordner); False ohne Projekt oder Installation
     /// (Grund in AError).</summary>
-    class function JobFor(AWorkspaces: TShellWorkspaceRegistry; const AFileName: string; out AJob: TCoreCompileJob;
+    class function JobFor(AWorkspaces: TCoreWorkspaceRegistry; const AFileName: string; out AJob: TCoreCompileJob;
       out AError: string): Boolean; static;
   end;
 
@@ -59,15 +59,15 @@ const
 
 { TShellCompileSetup }
 
-class function TShellCompileSetup.NewHost(const AServices: TShellCompileSetupServices): TShellCompileHost;
+class function TShellCompileSetup.NewHost(const AServices: TShellCompileSetupServices): TCoreCompileHost;
 var
-  mServices: TShellCompileServices;
+  mServices: TCoreCompileServices;
   mLogger: ILogger;
   mWorkspaces: TShellCompileWorkspacesFunc;
 begin
   mLogger := AServices.Logger;
   mWorkspaces := AServices.Workspaces;
-  mServices := Default(TShellCompileServices);
+  mServices := Default(TCoreCompileServices);
   // Starter Edition ohne dcc (#261): Ausgabe je Installation erkennen und merken.
   mServices.Editions := TCoreCompilerEditions.Create(AServices.Process, mLogger, TCoreCompilerEditions.DefaultFile);
   mServices.Logger := mLogger;
@@ -80,10 +80,10 @@ begin
       Result := JobFor(mWorkspaces(), AFileName, AJob, AError);
     end;
   mServices.Publish := AServices.Publish;
-  Result := TShellCompileHost.Create(mServices);
+  Result := TCoreCompileHost.Create(mServices);
 end;
 
-class function TShellCompileSetup.JobFor(AWorkspaces: TShellWorkspaceRegistry; const AFileName: string;
+class function TShellCompileSetup.JobFor(AWorkspaces: TCoreWorkspaceRegistry; const AFileName: string;
   out AJob: TCoreCompileJob; out AError: string): Boolean;
 var
   mWorkspace: TCoreWorkspace;

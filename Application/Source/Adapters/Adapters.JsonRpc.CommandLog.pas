@@ -1,6 +1,6 @@
 ﻿/// <summary>Schreibt zu Befehlen des Servers eine Zeile mit Zahlen und Dauer ins Protokoll; die Features dahinter
-/// melden ihre
-/// Befehle an, ohne davon zu wissen.</summary>
+/// melden ihre Befehle an, ohne davon zu wissen.</summary>
+/// <remarks>Host-Adapter: setzt IServerCommandRegistrar zwischen Feature und Befehlstabelle um.</remarks>
 unit Adapters.JsonRpc.CommandLog;
 
 interface
@@ -17,8 +17,7 @@ type
   TShellCommandText = reference to function(AAnswer: TJSONObject; AElapsedMs: Int64): string;
 
   /// <summary>Steht beim Anmelden zwischen Feature und Befehlstabelle: Befehle mit Text (Describe) schreiben ihre
-  /// Zeile,
-  /// die übrigen gehen unverändert weiter.</summary>
+  /// Zeile, die übrigen gehen unverändert weiter.</summary>
   /// <remarks>Wird nur zum Anmelden gebraucht und danach freigegeben; die Handler halten keinen Verweis
   /// darauf.</remarks>
   TServerCommandLog = class(TNoRefCountObject, IServerCommandRegistrar)

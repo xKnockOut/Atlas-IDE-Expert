@@ -11,7 +11,7 @@ uses
   Lsp.Providers.SyntaxDiagnostics,
   Shell.Composition.Core,
   Shell.Composition.Parts,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.LeakSetup;
 
 type
@@ -36,7 +36,7 @@ type
     ///   Dienste der Lecksuche über eine neue Projektverwaltung ARegistry ohne gewähltes oder aktives Projekt und
     ///   ohne lesbare Dateien. Der Test gibt ARegistry frei.
     /// </summary>
-    class function LeakServices(out ARegistry: TShellWorkspaceRegistry): TShellLeakSetupServices; static;
+    class function LeakServices(out ARegistry: TCoreWorkspaceRegistry): TShellLeakSetupServices; static;
     /// <summary>Gibt Verteiler, Dokumentenlager und Kern samt Arbeitsbereichen frei und leert die Felder.</summary>
     class procedure FreeCore(var ACore: TShellCore; var ADispatcher: TJsonRpcDispatcher;
       var ADocuments: IDocumentStore); static;
@@ -111,16 +111,16 @@ begin
   TShellFeatureWiring.Ide(AParts);
 end;
 
-class function TShellTest.LeakServices(out ARegistry: TShellWorkspaceRegistry): TShellLeakSetupServices;
+class function TShellTest.LeakServices(out ARegistry: TCoreWorkspaceRegistry): TShellLeakSetupServices;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  ARegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  ARegistry := TCoreWorkspaceRegistry.Create(mRegistry);
   Result := Default(TShellLeakSetupServices);
   Result.Logger := mRegistry.Logger;
   Result.Workspaces := ARegistry;

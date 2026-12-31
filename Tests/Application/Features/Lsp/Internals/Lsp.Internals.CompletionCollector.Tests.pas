@@ -57,7 +57,8 @@ uses
   Lsp.Internals.CompletionCollector.Ordering,
   Lsp.Internals.CompletionCollector.SameNames,
   Lsp.Internals.CompletionCollector.Shared,
-  Atlas.Common.Completion.Settings;
+  Atlas.Common.Completion.Settings,
+  Lsp.Internals.Completion.Postfix;
 
 { TCompletionCollectorTests }
 

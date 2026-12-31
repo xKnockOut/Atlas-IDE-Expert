@@ -8,14 +8,14 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Dispatcher,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.Ide;
 
 type
   [TestFixture]
   TShellIdeTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FIde: TShellIde;
     FDispatcher: TJsonRpcDispatcher;
     FMessages: Integer;
@@ -73,15 +73,15 @@ end;
 
 procedure TShellIdeTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
   mServices: TShellIdeServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
   FMessages := -1;
   FEvents := '';
   mServices := Default(TShellIdeServices);

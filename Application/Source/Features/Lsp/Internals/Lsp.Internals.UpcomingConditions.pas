@@ -105,7 +105,7 @@ type
     class function ToJson(const ABlocks: TLspUpcomingBlocks): TJSONObject; static;
     /// <summary>ALines auf 1–cMaxLines begrenzt; 0 und weniger = cDefaultLines.</summary>
     class function ClampLines(ALines: Integer): Integer; static;
-    /// <summary>Kleingeschriebene Namen aller Bezeichner unter ANode.</summary>
+    /// <summary>Kleingeschriebene Namen aller Bezeichner unter ANode; Self.FX zählt als FX.</summary>
     class function NamesIn(ANode: TSyntaxNode): TArray<string>; static;
   end;
 
@@ -200,7 +200,9 @@ begin
       end
       else if ANext.Kind = TSyntaxKind.CallStatement then
       begin
+        // Ohne Klammern (mListe.Clear) kann der Aufruf das Objekt ändern.
         mEffects.Called := True;
+        mEffects.Changed := mEffects.Changed + TLspUpcomingConditions.NamesIn(ANext);
       end
       else if ANext.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement] then
       begin
@@ -471,6 +473,13 @@ begin
   Result := Min(Result, cMaxLines);
 end;
 
+/// <summary>Ist ANode ein Mitglied über Self (Self.FX)? Es ist dasselbe wie FX allein.</summary>
+function IsSelfMember(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.ChildCount > 0) and
+    (ANode.Children[0].Kind = TSyntaxKind.Identifier) and SameText(ANode.Children[0].Name, 'Self');
+end;
+
 class function TLspUpcomingConditions.NamesIn(ANode: TSyntaxNode): TArray<string>;
 var
   mNames: TArray<string>;
@@ -480,7 +489,12 @@ begin
     function(ANext: TSyntaxNode): Boolean
     begin
       Result := ANext.Kind <> TSyntaxKind.AnonymousMethod;
-      if Result and (ANext.Kind = TSyntaxKind.Identifier) then
+      if IsSelfMember(ANext) then
+      begin
+        mNames := mNames + [LowerCase(ANext.Name)];
+        Result := False;
+      end
+      else if Result and (ANext.Kind = TSyntaxKind.Identifier) then
       begin
         mNames := mNames + [LowerCase(ANext.Name)];
       end;

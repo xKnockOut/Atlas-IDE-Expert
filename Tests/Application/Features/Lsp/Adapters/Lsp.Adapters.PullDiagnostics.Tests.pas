@@ -17,6 +17,9 @@ type
     procedure ReportsOpenDocumentThenUnchanged;
     [Test]
     procedure ChangeStartsNewGeneration;
+    /// <summary>Nach Schließen, Änderung auf der Platte und Öffnen gilt der alte Stand nicht mehr (#4578).</summary>
+    [Test]
+    procedure ReopenedDocumentWithOtherTextIsChecked;
     [Test]
     procedure ReportsClosedFilesInWorkspace;
     [Test]
@@ -1147,6 +1150,36 @@ begin
     end;
   finally
     mDiagnostics.Free;
+  end;
+end;
+
+procedure TLspPullDiagnosticsTests.ReopenedDocumentWithOtherTextIsChecked;
+var
+  mFixture: TFixture;
+  mReport: TJSONObject;
+  mUri, mResultId: string;
+begin
+  mFixture.Init;
+  try
+    mUri := TDocumentUris.FromPath(cOpenFile);
+    mReport := mFixture.Pull.DocumentReport(mUri, '', nil);
+    try
+      mResultId := mReport.GetValue<string>('resultId');
+    finally
+      mReport.Free;
+    end;
+    // Außerhalb der IDE geändert; das Plugin beginnt nach dem Öffnen wieder bei Version 1.
+    mFixture.Store.Close(mUri);
+    mFixture.Store.Open(mUri, 'objectpascal', 1, cBroken);
+    mReport := mFixture.Pull.DocumentReport(mUri, mResultId, nil);
+    try
+      Assert.AreEqual('full', mReport.GetValue<string>('kind'));
+      Assert.IsTrue(mReport.GetValue<TJSONArray>('items').Count > 0, 'Befunde des neuen Texts');
+    finally
+      mReport.Free;
+    end;
+  finally
+    mFixture.Done;
   end;
 end;
 

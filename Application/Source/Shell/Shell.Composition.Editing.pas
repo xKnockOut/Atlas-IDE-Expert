@@ -1,6 +1,6 @@
 ﻿/// <summary>Bearbeiten im Editor: Gliederung, Faltbereiche, Auswahlbereiche, Formatieren und Erzeugen-Menü.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Bearbeiten im Editor. Gliederung, Faltbereiche, Auswahlbereiche, Formatieren mit
+/// Host-Rolle Shell: Bearbeiten im Editor. Gliederung, Faltbereiche, Auswahlbereiche, Formatieren mit
 /// Schnellbefehlen nach Enter und das Erzeugen-Menü (#719). Die Komposition reicht Dokumente, Formatstil, Schalter
 /// und Sprachstand als Dienste herein; Host der Schnellbefehle, Index und Vervollständigung kommen nach, sobald sie
 /// bestehen.</remarks>

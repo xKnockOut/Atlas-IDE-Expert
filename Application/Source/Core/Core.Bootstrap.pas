@@ -1,12 +1,12 @@
 ﻿/// <summary>Gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter: Dateien lesen, Projekte, Einstellungen und
 /// Index.</summary>
 /// <remarks>
-/// Host-Rolle Core: gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter
-/// . Bisher hatte jeder Modus eigene Kopien:
+/// Host-Rolle Core: gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter:
 /// - Dateien lesen wie der Server (Kodierung erkennen),
 /// - Projekte einer Projektgruppe im Ordner,
 /// - globale Einstellungen aus %APPDATA%\Atlas\settings.json,
-/// - atlas.json eines Ordners ohne Editor.
+/// - atlas.json eines Ordners ohne Editor,
+/// - Sprache der Texte und Pfad zu git.
 /// Die Logdatei (--log) richtet TShellDiagnostics.AddLogFile ein.
 /// Bewusst ohne Windows-Units, damit die Tests auch ohne Windows laufen.</remarks>
 unit Core.Bootstrap;
