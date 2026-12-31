@@ -104,7 +104,6 @@ Atlas.IDE.Editor.Templates.Hosting.Scripts TAtlasIdeTemplateScripts.InsertChosen
 Atlas.IDE.Editor.Typing.Hosting.EnterWatch TAtlasEnterWatch.AppMessage 11
 Atlas.IDE.Editor.Typing.Hosting.SmartIndent TAtlasIdeSmartIndent.CheckTypedBegin 11
 Atlas.IDE.Editor.Typing.Hosting.SmartPaste TAtlasIdeSmartPaste.AppMessage 11
-Atlas.IDE.Editor.Typing.Hosting.StatementCompletion TAtlasIdeStatementCompletion.Followed 11
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox TAtlasDocBrowserBox.KeyDown 11
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox TAtlasDocBrowserBox.MouseDown 11
 Atlas.IDE.Help.DocBrowser.Hosting.Service TDocBrowserState.TreeLoaded 12
