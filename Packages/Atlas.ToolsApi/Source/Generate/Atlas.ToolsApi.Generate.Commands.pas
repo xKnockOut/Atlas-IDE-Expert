@@ -16,8 +16,8 @@
 /// Vervollständigung mit Platzhaltern ein, Code-Aktionen wie im Fenster
 /// „Code-Aktionen“. Zuletzt gewählte Einträge stehen in
 /// %APPDATA%\Atlas\generate-recent.txt (eine Kennung je Zeile).
-/// Show(AGroups) öffnet das Menü nur mit den genannten Gruppen (#759 „Neu mit
-/// Atlas“ zeigt so nur die Vorlagen). Mit keys.generateMenu aus ruht alles;
+/// Show(AGroups) öffnet das Menü nur mit den genannten Gruppen. „Neu mit Atlas“
+/// (#759) baut sein Fenster selbst (Generate.NewFile). Mit keys.generateMenu aus ruht alles;
 /// das Kürzel belegt Atlas dann nicht (Atlas.IDE.Base.Commands.Hosting.Bindings).
 /// Meldungen nur als Zeile in der Meldungsansicht.</remarks>
 unit Atlas.ToolsApi.Generate.Commands;

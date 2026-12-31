@@ -96,7 +96,7 @@ type
     /// </summary>
     cRarelyKeyboardShare = 4;
   public
-    /// <summary>Selten per Tastatur: mindestens RarelyMinUses Aufrufe, davon weniger als ein Viertel über das
+    /// <summary>Selten per Tastatur: mindestens cRarelyMinUses Aufrufe, davon weniger als ein Viertel über das
     /// Kürzel.</summary>
     class function IsRarelyByKeyboard(AMouse, AKeyboard: Integer): Boolean; static;
     /// <summary>&lt;ALocalAppData&gt;\Atlas\shortcut-tips.json.</summary>

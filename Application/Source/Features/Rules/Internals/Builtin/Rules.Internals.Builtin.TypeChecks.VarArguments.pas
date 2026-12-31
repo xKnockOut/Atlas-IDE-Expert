@@ -496,8 +496,8 @@ var
   mEdits: TArray<TTextEdit>;
   mLine: Integer;
 begin
-  // Korrektur: das Argument über eine lokale Variable vom Typ des Parameters übergeben, bei String-Elementen und
-  // beschreibbaren Eigenschaften mit Rückschreiben.
+  // Korrektur: das Argument über eine lokale Variable vom Typ des Parameters übergeben, bei beschreibbaren
+  // Eigenschaften mit Rückschreiben.
   Result := False;
   mHost := FixHost(ACall);
   if mHost = nil then

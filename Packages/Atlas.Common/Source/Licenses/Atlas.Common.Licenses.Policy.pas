@@ -34,7 +34,7 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Common.Licenses.SpdxIds,
+  Atlas.Common.Licenses.Internals.SpdxIds,
   Atlas.Common.Licenses.SpdxExpression;
 
 const

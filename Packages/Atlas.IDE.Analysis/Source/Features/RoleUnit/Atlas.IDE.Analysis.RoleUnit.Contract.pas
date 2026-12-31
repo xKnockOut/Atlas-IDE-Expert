@@ -13,7 +13,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Rollen eines Framework-Features (Importregeln in docs/Architektur.md).</summary>
+  /// <summary>Rollen eines Features, Hosting nur bei Hosted-Features (Importregeln in docs/Architektur.md).</summary>
   TAtlasArchitectureRole = (Root, Contract, Internals, Providers, Adapters, Composition, Hosting);
   /// <summary>Erster Fehler der Angaben; None = in Ordnung.</summary>
   TAtlasRoleUnitProblem = (None, NoPrefix, BadPrefix, NoFeature, BadFeature, ReservedFeature, BadThing,

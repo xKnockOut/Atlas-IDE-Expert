@@ -2,7 +2,7 @@
 /// Art.</summary>
 /// <remarks>
 /// „Neu mit Atlas“ (#759) in der IDE: Die Knöpfe Unit, Formular und Testklasse
-/// der Willkommensseite öffnen das Erzeugen-Menü (#719, Atlas.UI.Generate.
+/// der Willkommensseite öffnen das Erzeugen-Menü (#719, Atlas.Vcl.Generate.
 /// Window) nur mit den Dateivorlagen ihrer Art (Gruppe Vorlagen,
 /// Atlas.Plugin.GenerateMenu.FileTemplates). Die gewählte Vorlage legt die IDE über
 /// IOTAModuleCreator als neue, noch unbenannte Datei im aktiven Projekt an:

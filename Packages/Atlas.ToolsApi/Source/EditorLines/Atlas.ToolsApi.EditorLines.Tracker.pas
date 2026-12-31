@@ -15,7 +15,7 @@
 ///   Fehler beim Anmelden (GiveUp): Bis zum nächsten Stand versucht es niemand neu.
 /// - Zeilen anderer Kanäle und anderer Experten im selben Tracker bleiben unberührt.
 /// - Den Ablauf (Umbenennen, Regeln für die Zeilentabelle der IDE, Abmelden) hält
-///   TAtlasLineFollower (Atlas.ToolsApi.EditorLines.Follower); diese Unit übersetzt
+///   TAtlasLineFollower (Atlas.ToolsApi.EditorLines.Internals.Follower); diese Unit übersetzt
 ///   nur auf IOTAEditLineTracker und IOTAEditLineNotifier.
 /// - Schließt die IDE den Puffer, meldet der Tracker Destroyed. Bleibt bei
 ///   Uninstall ein Beobachter übrig, hält TAtlasUnloadSafety das Package im
@@ -63,7 +63,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.UnloadSafety,
-  Atlas.ToolsApi.EditorLines.Follower,
+  Atlas.ToolsApi.EditorLines.Internals.Follower,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Files.Service;
 

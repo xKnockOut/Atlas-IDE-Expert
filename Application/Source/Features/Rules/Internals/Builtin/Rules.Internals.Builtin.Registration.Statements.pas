@@ -20,7 +20,7 @@ implementation
 
 uses
   Rules.Internals.Builtin.Flow,
-  Rules.Internals.Builtin.Flow.NilResults,
+  Rules.Internals.Builtin.NilResults,
   Rules.Internals.Builtin.Capture,
   Rules.Internals.Builtin.Performance,
   Rules.Internals.Builtin.Recursion,
@@ -41,7 +41,7 @@ uses
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
 begin
   RegisterFlowRules(ARegistry);
-  RegisterFlowNilResultRules(ARegistry);
+  RegisterNilResultRules(ARegistry);
   RegisterCaptureRules(ARegistry);
   RegisterPerformanceRules(ARegistry);
   RegisterRecursionRules(ARegistry);

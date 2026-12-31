@@ -25,7 +25,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,

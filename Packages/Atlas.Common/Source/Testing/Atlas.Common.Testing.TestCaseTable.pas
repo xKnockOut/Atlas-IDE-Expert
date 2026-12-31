@@ -11,7 +11,7 @@
 ///     NamedTestCase), Attributnamen, Trennzeichen und weitere Argumente (Trim); neue Zeilen übernehmen sie von
 ///     der letzten Zeile.
 ///   - Kommentare zwischen, über und hinter den Fällen gehören zu einem Attribut und wandern mit ihm, ebenso
-///     bedingte Direktiven, die genau einen Fall umschließen (Atlas.Common.Testing.TestCaseTrivia).
+///     bedingte Direktiven, die genau einen Fall umschließen (Atlas.Common.Testing.Internals.TestCaseTrivia).
 ///   - Bearbeitbar ist die Tabelle nur, wenn jedes [TestCase] allein in seinen Klammern steht, die Attribute
 ///     lesbar sind (Literale) und zwischen ihnen nur Leerraum, Kommentare, solche Direktiven und andere ganze
 ///     Attribute stehen; andere Attribute dazwischen ([Test], [Category]) wandern beim Schreiben mit ihren
@@ -26,7 +26,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Testing.TestCases,
-  Atlas.Common.Testing.TestCaseTrivia;
+  Atlas.Common.Testing.Internals.TestCaseTrivia;
 
 type
 {$SCOPEDENUMS ON}

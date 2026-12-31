@@ -1,5 +1,5 @@
-﻿/// <summary>Vertrag der Befehle über Units eines Projekts: Uses-Graph, Namensräume und Fingerabdruck eines
-/// Builds.</summary>
+﻿/// <summary>Vertrag der Befehle über Units eines Projekts: Uses-Graph, Namensräume, Fingerabdruck eines
+/// Builds, Textleser der Projektdateien und Fundorte einer Unit.</summary>
 unit Lsp.Contract.Projects;
 
 interface

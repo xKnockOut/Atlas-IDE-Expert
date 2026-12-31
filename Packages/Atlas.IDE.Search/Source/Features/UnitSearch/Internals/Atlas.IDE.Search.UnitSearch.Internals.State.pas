@@ -22,7 +22,7 @@ uses
   Atlas.Plugin.Files.DataFile;
 
 type
-  TAtlasUnitSearchState = class
+  TAtlasUnitSearchState = class(TInterfacedObject, IAtlasUnitSearchState)
   private type
     TGroupState = record
       /// <summary>Eingeklappte Gruppen als "project:schlüssel" bzw. "folder:schlüssel" in Kleinschrift.</summary>
@@ -33,7 +33,7 @@ type
     end;
   private
     FGroups: TDictionary<string, TGroupState>;
-    /// <summary>Vorhandene Datei, die LoadFromFile nicht lesen konnte: SaveToFile überschreibt sie nicht.</summary>
+    /// <summary>Vorhandene Datei, die LoadFromFile nicht lesen konnte: Save überschreibt sie nicht.</summary>
     FKept: string;
     FLeft: Integer;
     FTop: Integer;
@@ -44,9 +44,35 @@ type
     FSections: TAtlasSectionChoices;
     /// <summary>Zustand der Projektgruppe AGroupFile; ohne Eintrag die Vorgaben.</summary>
     function GroupState(const AGroupFile: string): TGroupState;
-    /// <summary>Von Hand gewählter Zustand des Abschnitts ASection.</summary>
+    /// <inheritdoc/>
+    function GetLeft: Integer;
+    /// <inheritdoc/>
+    procedure SetLeft(AValue: Integer);
+    /// <inheritdoc/>
+    function GetTop: Integer;
+    /// <inheritdoc/>
+    procedure SetTop(AValue: Integer);
+    /// <inheritdoc/>
+    function GetWidth: Integer;
+    /// <inheritdoc/>
+    procedure SetWidth(AValue: Integer);
+    /// <inheritdoc/>
+    function GetHeight: Integer;
+    /// <inheritdoc/>
+    procedure SetHeight(AValue: Integer);
+    /// <inheritdoc/>
+    function GetPreviewWidth: Integer;
+    /// <inheritdoc/>
+    procedure SetPreviewWidth(AValue: Integer);
+    /// <inheritdoc/>
+    function GetPreviewVisible: Boolean;
+    /// <inheritdoc/>
+    procedure SetPreviewVisible(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetSections: TAtlasSectionChoices;
+    /// <inheritdoc/>
     function GetSection(ASection: TAtlasPreviewSection): TAtlasSectionChoice;
-    /// <summary>Setzt den Zustand des Abschnitts ASection auf AChoice.</summary>
+    /// <inheritdoc/>
     procedure SetSection(ASection: TAtlasPreviewSection; AChoice: TAtlasSectionChoice);
     /// <summary>Lage, Größe und Vorschau des Fensters als JSON-Objekt.</summary>
     function WindowJson: TJSONObject;
@@ -55,43 +81,28 @@ type
     /// <summary>Liest die Zustände der Projektgruppen aus AGroups.</summary>
     procedure LoadGroups(AGroups: TJSONObject);
   public
-    /// <summary>Lage des Fensters; Width = 0 = noch keine.</summary>
-    property Left: Integer read FLeft write FLeft;
-    /// <summary>Oberer Rand des Fensters.</summary>
-    property Top: Integer read FTop write FTop;
-    /// <summary>Breite des Fensters.</summary>
-    property Width: Integer read FWidth write FWidth;
-    /// <summary>Höhe des Fensters.</summary>
-    property Height: Integer read FHeight write FHeight;
-    /// <summary>Breite der Vorschau in Pixeln bei 96 dpi; 0 = Vorgabe.</summary>
-    property PreviewWidth: Integer read FPreviewWidth write FPreviewWidth;
-    /// <summary>Ist die Vorschau sichtbar?</summary>
-    property PreviewVisible: Boolean read FPreviewVisible write FPreviewVisible;
-    /// <summary>Wahl von Hand je Abschnitt der Vorschau; nur in der Sitzung (#876).</summary>
-    property Sections: TAtlasSectionChoices read FSections;
-    /// <summary>Von Hand gewählter Zustand je Abschnitt der Vorschau.</summary>
-    property Section[ASection: TAtlasPreviewSection]: TAtlasSectionChoice read GetSection write SetSection;
     /// <summary>Leerer Zustand mit sichtbarer Vorschau.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Eingeklappte Gruppen (Schlüssel in Kleinschrift) der Projektgruppe für AGrouping.</summary>
+    /// <inheritdoc/>
     function Collapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping): TArray<string>;
-    /// <summary>Merkt sich die eingeklappten Gruppen AKeys der Projektgruppe für AGrouping; andere Gruppierungen
-    /// bleiben.</summary>
+    /// <inheritdoc/>
     procedure SetCollapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping; const AKeys: TArray<string>);
-    /// <summary>Gemerkte Chips der Projektgruppe; False, wenn keine gemerkt sind.</summary>
+    /// <inheritdoc/>
     function Filters(const AGroupFile: string; out AOrigins: TAtlasUnitOrigins; out AKinds: TAtlasUnitKinds): Boolean;
-    /// <summary>Merkt sich Herkunft AOrigins und Art AKinds der Filter der Projektgruppe AGroupFile.</summary>
+    /// <inheritdoc/>
     procedure SetFilters(const AGroupFile: string; AOrigins: TAtlasUnitOrigins; AKinds: TAtlasUnitKinds);
     /// <summary>Ganzer Zustand als JSON-Text: Fenster und Projektgruppen.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Zustand durch AText; False (und Vorgaben), wenn AText kein Objekt ist.</summary>
     function LoadJson(const AText: string): Boolean;
     /// <summary>Liest über TAtlasDataFile.Load; fehlt die Datei oder ist sie unbrauchbar, gelten die Vorgaben.
-    /// Ergebnis Kept: Die Datei bleibt unverändert, SaveToFile schreibt sie nicht.</summary>
+    /// Ergebnis Kept: Die Datei bleibt unverändert, Save schreibt sie nicht.</summary>
     function LoadFromFile(const AFileName: string): TAtlasDataLoad;
+    /// <inheritdoc/>
+    procedure Load(const AFileName: string);
     /// <summary>Schreibt atomar; False, wenn LoadFromFile die vorhandene Datei nicht lesen konnte.</summary>
-    function SaveToFile(const AFileName: string): Boolean;
+    function Save(const AFileName: string): Boolean;
   end;
 
 implementation
@@ -122,6 +133,71 @@ destructor TAtlasUnitSearchState.Destroy;
 begin
   FGroups.Free;
   inherited Destroy;
+end;
+
+function TAtlasUnitSearchState.GetLeft: Integer;
+begin
+  Result := FLeft;
+end;
+
+procedure TAtlasUnitSearchState.SetLeft(AValue: Integer);
+begin
+  FLeft := AValue;
+end;
+
+function TAtlasUnitSearchState.GetTop: Integer;
+begin
+  Result := FTop;
+end;
+
+procedure TAtlasUnitSearchState.SetTop(AValue: Integer);
+begin
+  FTop := AValue;
+end;
+
+function TAtlasUnitSearchState.GetWidth: Integer;
+begin
+  Result := FWidth;
+end;
+
+procedure TAtlasUnitSearchState.SetWidth(AValue: Integer);
+begin
+  FWidth := AValue;
+end;
+
+function TAtlasUnitSearchState.GetHeight: Integer;
+begin
+  Result := FHeight;
+end;
+
+procedure TAtlasUnitSearchState.SetHeight(AValue: Integer);
+begin
+  FHeight := AValue;
+end;
+
+function TAtlasUnitSearchState.GetPreviewWidth: Integer;
+begin
+  Result := FPreviewWidth;
+end;
+
+procedure TAtlasUnitSearchState.SetPreviewWidth(AValue: Integer);
+begin
+  FPreviewWidth := AValue;
+end;
+
+function TAtlasUnitSearchState.GetPreviewVisible: Boolean;
+begin
+  Result := FPreviewVisible;
+end;
+
+procedure TAtlasUnitSearchState.SetPreviewVisible(AValue: Boolean);
+begin
+  FPreviewVisible := AValue;
+end;
+
+function TAtlasUnitSearchState.GetSections: TAtlasSectionChoices;
+begin
+  Result := FSections;
 end;
 
 function TAtlasUnitSearchState.GetSection(ASection: TAtlasPreviewSection): TAtlasSectionChoice;
@@ -396,7 +472,12 @@ begin
   end;
 end;
 
-function TAtlasUnitSearchState.SaveToFile(const AFileName: string): Boolean;
+procedure TAtlasUnitSearchState.Load(const AFileName: string);
+begin
+  LoadFromFile(AFileName);
+end;
+
+function TAtlasUnitSearchState.Save(const AFileName: string): Boolean;
 begin
   Result := TAtlasDataFile.WriteUnlessKept(AFileName, FKept, ToJson);
 end;

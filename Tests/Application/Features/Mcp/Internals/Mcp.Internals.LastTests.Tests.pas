@@ -43,7 +43,7 @@ uses
   Atlas.Common.Localization.Texts,
   Mcp.Contract.Errors,
   Atlas.Text.TestResults,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Mcp.Internals.LastTests;
 
 function NewCase(const AMethod: string; AOutcome: TTestOutcome; ADurationMs: Int64): TTestRunFileCase;

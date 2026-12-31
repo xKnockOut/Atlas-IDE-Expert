@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Structure: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Structure (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Structure;
 
 interface
@@ -101,9 +98,9 @@ type
 
   /// <summary>Logik von TAtlasStructure für das Hosting.</summary>
   IAtlasStructure = interface
+    ['{C4850595-020D-4E6D-A06E-F26B9C446C8B}']
     /// <summary>Zeilen des Fensters. ARoot: Name des Formulars in AItems; AByKind: Gruppen nach Art statt
     /// Klasse.</summary>
-    ['{C4850595-020D-4E6D-A06E-F26B9C446C8B}']
     function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
       const AFilter: string): TArray<TAtlasStructureNode>;
     /// <summary>Freie Stelle für ein neues Symbol im Client AClient neben den Symbolen AOccupied.</summary>
@@ -118,15 +115,15 @@ type
 
   /// <summary>Logik von TAtlasStructureHide für das Hosting.</summary>
   IAtlasStructureHide = interface
-    /// <summary>Schritt für den Stand AState; ohne Settled nie Execute.</summary>
     ['{8CB85A2E-7940-4A19-B46B-D63E4D0F3D2E}']
+    /// <summary>Schritt für den Stand AState; ohne Settled nie Execute.</summary>
     function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
   end;
 
   /// <summary>Logik von TAtlasStructureModel für das Hosting.</summary>
   IAtlasStructureModel = interface
-    /// <summary>Signatur von Namen, Klassen, Elternelementen und Verweisen: Neu füllen nur bei Änderung.</summary>
     ['{44E49A5B-E337-4E78-ACCB-45601256157C}']
+    /// <summary>Signatur von Namen, Klassen, Elternelementen und Verweisen: Neu füllen nur bei Änderung.</summary>
     function Signature(const AItems: TArray<TAtlasStructureItem>; const ARootName: string): string;
     /// <summary>Name als Ziel eines Verweises: aus einem eingebetteten Frame (AForeign, AOwnerName nicht leer) mit dem
     /// Frame davor („Frame1.Button1“).</summary>
@@ -141,13 +138,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math,
-  System.Generics.Defaults,
-  System.Generics.Collections;
-
 
 { TAtlasStructureRef }
 

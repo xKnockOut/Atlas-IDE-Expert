@@ -39,7 +39,7 @@ type
     Origin: string;
   end;
 
-  /// <summary>Was zu den Symbolen einer Datei bekannt ist; liefert die Composition je Dokument.</summary>
+  /// <summary>Was zu den Symbolen einer Datei bekannt ist; je Dokument aus Lsp.Internals.DirectiveContexts.</summary>
   TConditionalContext = record
     /// <summary>Vervollständigung in Direktiven (directives.completion).</summary>
     CompletionEnabled: Boolean;

@@ -1,8 +1,9 @@
-﻿/// <summary>Kontrollflussgraph je Routine als gemeinsamer Dienst der flussbasierten Prüfregeln.</summary>
+﻿/// <summary>Kontrollflussgraph je Routine als gemeinsamer Dienst der flussbasierten Prüfregeln und Umbauten.</summary>
 /// <remarks>
 /// Kontrollflussgraph je Routine als gemeinsamer Dienst für flussbasierte
 /// Prüfregeln (unerreichbarer Code, nicht gesetztes Result, nicht
-/// initialisierte Variablen, Speicherlecks, ungenutzte Variablen).
+/// initialisierte Variablen, Speicherlecks, ungenutzte Variablen) und für
+/// Umbauten wie Einbetten.
 ///
 /// Jede Anweisung ist ein Knoten. Bedingungen von if, case und Schleifen
 /// sind eigene Knoten der Art Condition. Berücksichtigt werden

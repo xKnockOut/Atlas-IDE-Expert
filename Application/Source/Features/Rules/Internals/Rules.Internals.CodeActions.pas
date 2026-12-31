@@ -50,7 +50,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.Common.Pascal.TryFinally,
+  Rules.Internals.TryFinally,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

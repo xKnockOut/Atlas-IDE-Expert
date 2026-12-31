@@ -113,19 +113,17 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Projects.UnitLookup,
-  Rules.Internals.Builtin.Unresolved,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
+  Rules.Internals.Builtin.Unresolved.UnresolvedIdentifier,
   Rules.Internals.Builtin.Unresolved.UnresolvedType,
   Rules.Internals.Builtin.Unresolved.UnresolvedAttribute,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Findings.Contract,
-  Rules.Internals.Builtin.Unresolved.Shared,
   Atlas.Common.Severity.Contract;
 
 const
@@ -829,20 +827,6 @@ begin
   Result := TVendorIdeTypes.Create;
 end;
 
-/// <summary>Die Regel unresolved-identifier aus der Registrierung der Unit.</summary>
-function IdentifierRule: IRule;
-var
-  mRegistry: TRuleRegistry;
-begin
-  mRegistry := TRuleRegistry.Create;
-  try
-    RegisterUnresolvedRules(mRegistry);
-    mRegistry.Find('unresolved-identifier', Result);
-  finally
-    mRegistry.Free;
-  end;
-end;
-
 function IdeFindings(ARule: IRule; const ASource: string; const ATypes: ICheckIdeTypes;
   const ANamespaces: TArray<string>): TArray<TRuleFinding>;
 var
@@ -892,7 +876,7 @@ var
 begin
   mSource := 'unit Kunden;'#10'interface'#10'uses'#10'  System.SysUtils, Vendor.Grid;'#10'implementation'#10 +
     'procedure Zeige;'#10'begin'#10'  TVendorGrid.Create(nil);'#10'end;'#10'end.';
-  mRule := IdentifierRule;
+  mRule := TUnresolvedIdentifierRule.Create;
   Assert.AreEqual(1, Integer(Length(IdeFindings(mRule, mSource, nil, nil))));
   Assert.AreEqual(0, Integer(Length(IdeFindings(mRule, mSource, VendorTypes, nil))));
 end;

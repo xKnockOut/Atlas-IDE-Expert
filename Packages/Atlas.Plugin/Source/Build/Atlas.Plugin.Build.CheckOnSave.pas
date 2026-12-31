@@ -8,7 +8,7 @@
 ///   DelayMs nach dem letzten Speichern fällig (weiteres Speichern verschiebt).
 /// - Während eines Builds des Benutzers und im Debugger keine Prüfung; was
 ///   vorgemerkt war, bleibt vorgemerkt. Ein Build läuft, solange eine Gruppe
-///   oder ein Projekt übersetzt wird, und bis QuietMs nach dem letzten
+///   oder ein Projekt übersetzt wird, und bis cQuietMs nach dem letzten
 ///   Compile-Ereignis (TAtlasBuildIdleGate). Ein Ja/Nein reichte nicht: Beim
 ///   Bauen einer Gruppe meldete schon das Ende des ersten Projekts „kein
 ///   Build“, und die Prüfung startete den Compiler mitten im laufenden
@@ -48,7 +48,7 @@ type
     /// <summary>Wie oben mit ADelayMs = cDefaultDelayMs und AMaxMs = cDefaultMaxMs.</summary>
     constructor Create; overload;
     destructor Destroy; override;
-    /// <summary>AFileName gehört zu AProject (aktives Projekt) und wurde gespeichert.</summary>
+    /// <summary>Eine Datei von AProject (aktives Projekt) wurde gespeichert.</summary>
     procedure Saved(const AProject: string; ANowMs: Int64);
     /// <summary>Eine Prüfung ist fällig; ADebugging: der Debugger läuft.</summary>
     function Due(ANowMs: Int64; ADebugging: Boolean): Boolean;

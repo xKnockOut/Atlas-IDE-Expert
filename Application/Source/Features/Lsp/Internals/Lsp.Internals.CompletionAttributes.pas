@@ -54,7 +54,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Completion.FuzzyMatch,
   Lsp.Internals.CompletionGenerics;
 

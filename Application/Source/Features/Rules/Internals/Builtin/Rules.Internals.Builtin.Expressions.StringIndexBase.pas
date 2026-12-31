@@ -7,9 +7,7 @@ unit Rules.Internals.Builtin.Expressions.StringIndexBase;
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Internals.Builtin.Expressions.DuplicateConditions;
+  Rules.Contract;
 
 const
   cStringIndexBaseRuleId = 'string-index-base';
@@ -28,7 +26,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
@@ -160,7 +157,7 @@ begin
     TStringIndexBaseRule.IsStringType(FTypes.DeclaredType(Token(AFirst).Text, Token(AFirst).StartPos));
 end;
 
-// Ist ARoutine der Aufruf der RTL-Routine (ohne Punkt davor bzw. mit System./StrUtils.)?
+// Ist das Token an APosition der Aufruf der RTL-Routine (ohne Punkt davor bzw. mit System./StrUtils.)?
 function TStringIndexBaseScan.IsRtlCall(APosition: Integer): Boolean;
 begin
   Result := not IsSym(APosition - 1, '.') or IsName(APosition - 2, 'System') or IsName(APosition - 2, 'StrUtils');
@@ -229,7 +226,7 @@ begin
     Token(APosition).IsKeyword('mod')));
 end;
 
-// Vergleich hinter AClose: Operator, optional "-", Zahl. Liefert die Positionen und den Text.
+// Vergleich ab AAfter: Operator, optional "-", Zahl. Liefert die Positionen und den Text.
 function TStringIndexBaseScan.Comparison(AAfter: Integer; out AOperator, ALast: Integer; out AText: string): Boolean;
 begin
   AOperator := AAfter;

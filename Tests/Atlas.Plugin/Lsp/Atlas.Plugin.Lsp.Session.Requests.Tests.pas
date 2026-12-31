@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.Session.Base,
   Atlas.Plugin.Lsp.Session.Requests,
-  Atlas.Plugin.Lsp.Framing;
+  Atlas.Plugin.Lsp.Internals.Framing;
 
 /// <summary>Methode und Parameter der gerahmten Nachricht ABytes.</summary>
 function MessageOf(const ABytes: TBytes; out AId: Integer; out AParams: string): string;

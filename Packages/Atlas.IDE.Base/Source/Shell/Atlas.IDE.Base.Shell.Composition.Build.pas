@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.Vcl.Compile.MessageView,
   Atlas.Plugin.Build.LastMessages,
-  Atlas.Plugin.Memory.AddressSpace,
+  Atlas.Plugin.Memory.Adapters.BuildLog,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Base.Adapters.BuildNotifications,

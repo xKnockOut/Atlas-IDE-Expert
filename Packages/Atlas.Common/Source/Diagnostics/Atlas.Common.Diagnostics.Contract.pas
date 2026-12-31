@@ -4,7 +4,9 @@
 /// Ein eigener Kanal neben ILogger: je Anfrage eine Zeile mit Dauer, Ergebnis und Grundcode, je Serverlauf Start und
 /// Ende mit Grund. Die Zeilen lassen sich ohne Bedenken weitergeben: keine Pfade, keine Namen aus Nutzercode, kein
 /// Quelltext. Was in eine Zeile darf, bestimmt der Aufrufer nur über Zahlen, Kurz-IDs (doc#4) und feste Codes; ein
-/// Filter prüft jede Zeile vor dem Schreiben.</remarks>
+/// Filter prüft jede Zeile vor dem Schreiben. Daneben stehen hier gemeinsame Typen der Diagnose: TRecentRequest
+/// (Status, Fehlerbericht) und TReportUnitFileFunc (Laufzeitberichte). Sie gehören nicht zum anonymisierten
+/// Log.</remarks>
 unit Atlas.Common.Diagnostics.Contract;
 
 interface

@@ -111,7 +111,8 @@ type
     Verdict: TLicenseVerdict;
   end;
 
-  /// <summary>Die unvollständigen Bibliotheken eines Projekts (#3614), vom Host aus derselben Stückliste wie
+  /// <summary>Die Bibliotheken eines Projekts (#3614): unvollständige, verwendete und solche mit Schwachstellen, vom
+  /// Host aus derselben Stückliste wie
   /// --sbom gerechnet; jeder Aufruf kann Dateien lesen und Git befragen.</summary>
   ICheckLibraries = interface
     ['{7A3C5E19-2B84-4D60-9F1A-C5E28B0D7436}']
@@ -133,7 +134,7 @@ type
 
   /// <summary>Dienste des Projekts für die Prüfung (#1112): Symbolindex, Nachladen von Units, Unit-Suche,
   /// Packages, Projekte der Gruppe und Namenskonvention. Ein Weg für LSP-Server, MCP und Linter: Der
-  /// Arbeitsbereich liefert sie (TCoreWorkspace.RuleServices), TRuleContext.UseServices trägt sie in den
+  /// Arbeitsbereich liefert sie (TCoreWorkspace.CheckServices), TRuleContext.UseServices trägt sie in den
   /// Regelkontext ein.
   /// Default = ohne Index; Regeln, die ihn brauchen, schweigen dann.</summary>
   TCheckServices = record
@@ -165,7 +166,7 @@ type
     Refactorings: TCheckRefactorings;
     /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg; nil = jede Prüfung rechnet neu.</summary>
     Memory: ICheckMemory;
-    /// <summary>Unvollständige Bibliotheken des Projekts für sbom-component-incomplete (#3614); nil = unbekannt.
+    /// <summary>Bibliotheken des Projekts, z. B. für sbom-component-incomplete (#3614); nil = unbekannt.
     /// </summary>
     Libraries: ICheckLibraries;
   end;

@@ -175,11 +175,11 @@ const
     'Atlas.Text.Files.pas',
     // Vorstufen im git-Ordner, die in einem Schritt an die Stelle von Index und Merkdatei treten, und ein
     // git-Ordner auf Zeit.
-    'Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas',
+    'Atlas.VersionControl.Repository.Providers.Git.Internals.SplitCalls.pas',
     // Patch für einen git-Aufruf: neuer Name im temporären Ordner, danach gelöscht.
     'Atlas.VersionControl.Repository.Providers.Git.pas',
     // Inhalte und Nachricht für git-Aufrufe: im temporären Ordner des Laufs, danach gelöscht.
-    'Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas',
+    'Atlas.VersionControl.Repository.Providers.Git.Internals.CommitSplit.pas',
     // Eingabedatei für einen svn-Aufruf.
     'Atlas.VersionControl.Repository.Providers.Svn.pas',
     // Bestand: Updater-Prozess (Atlas.Windows ohne Plugin-Units); MoveFile ersetzt in einem Schritt.

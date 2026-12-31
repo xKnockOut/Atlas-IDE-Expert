@@ -18,7 +18,7 @@ uses
 
 type
   /// <summary>Position im Text: Zeile und Spalte, beide ab 0, Spalte in UTF-16-Codeeinheiten.
-  /// Derselbe Typ wie in Atlas.Text.Lines, damit TLineTable ohne Umrechnung passt.</summary>
+  /// Derselbe Typ wie in Atlas.Text.Lines.Contract, damit TLineTable ohne Umrechnung passt.</summary>
   TTextPosition = Atlas.Text.Lines.Contract.TTextPosition;
 
   /// <summary>Bereich von StartPos (einschließlich) bis EndPos (ausschließlich).</summary>
@@ -51,7 +51,7 @@ type
     function Touches(const AOther: TTextRange): Boolean;
   end;
 
-  /// <summary>Textänderung: Bereich Range ersetzen durch NewText (früher TTextEdit in Rules.Contract).</summary>
+  /// <summary>Textänderung: Bereich Range ersetzen durch NewText.</summary>
   TTextEdit = record
     Range: TTextRange;
     NewText: string;
@@ -130,12 +130,6 @@ type
   /// Typ, damit Leser ohne Umweg zwischen den Features wandern (Delphi 12 hält gleich gebaute Typen für
   /// verschieden).</summary>
   TDocumentReadText = reference to function(const AFileName: string; out AText: string): Boolean;
-
-  TDocumentReads = record
-  public
-    /// <summary>Text von AFileName über AReadText; '' wenn sie nicht lesbar ist.</summary>
-    class function TextOrEmpty(const AReadText: TDocumentReadText; const AFileName: string): string; static;
-  end;
 
   /// <summary>Fehler bei der Dokumentverwaltung, z. B. Änderung an einem nicht geöffneten Dokument.</summary>
   EDocumentError = class(Exception);
@@ -264,16 +258,6 @@ begin
     end;
   end;
   Result := False;
-end;
-
-{ TDocumentReads }
-
-class function TDocumentReads.TextOrEmpty(const AReadText: TDocumentReadText; const AFileName: string): string;
-begin
-  if not AReadText(AFileName, Result) then
-  begin
-    Result := '';
-  end;
 end;
 
 { TTextEdit }

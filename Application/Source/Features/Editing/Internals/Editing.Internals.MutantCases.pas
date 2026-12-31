@@ -82,6 +82,7 @@ uses
   Atlas.Common.Mutation.Contract,
   Atlas.Common.Mutation.Generator,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Mutation.Operators,
   Editing.Internals.DisableWarning;
 
 {$SCOPEDENUMS ON}

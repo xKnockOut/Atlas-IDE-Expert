@@ -36,6 +36,8 @@ type
     procedure LearnMostFrequent;
     [Test]
     procedure SizesForHosting;
+    [Test]
+    procedure MergeReplacesSameClass;
   end;
 
 implementation
@@ -189,6 +191,17 @@ begin
   mEntries := mSizes.Learn([TAtlasSizeSample.Create('TButton', 75, 25), TAtlasSizeSample.Create('TButton', 88, 25),
     TAtlasSizeSample.Create('TButton', 88, 25)]);
   Assert.AreEqual('TButton=88,25', mSizes.ToText(mEntries));
+end;
+
+procedure TAtlasDefaultSizesTests.MergeReplacesSameClass;
+var
+  mSizes: IAtlasDefaultSizes;
+begin
+  mSizes := DefaultSizesLogic;
+  Assert.AreEqual(mSizes.ToText(mSizes.Parse('TEdit=120,21; TBUTTON=90,30; TMemo=200,80')),
+    mSizes.ToText(mSizes.Merge(mSizes.Parse('TButton=75,25; TEdit=120,21'),
+    mSizes.Parse('TBUTTON=90,30; TMemo=200,80'))));
+  Assert.AreEqual(1, Integer(Length(mSizes.Merge(mSizes.Parse('TEdit=120,21'), nil))), 'nichts Neues');
 end;
 
 end.

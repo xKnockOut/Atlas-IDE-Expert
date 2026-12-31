@@ -5,10 +5,10 @@
 /// --changed mit SVN (#276, Core.VersionControlChanges). Jeder Aufruf läuft in der Wurzel
 /// der Arbeitskopie mit --non-interactive (nie eine Rückfrage nach Kennwort
 /// oder Zertifikat) und, wo möglich, --xml (UTF-8 unabhängig von der Konsole).
-/// Befehle; alle lesen nur die Arbeitskopie, keiner spricht mit dem Server:
+/// Befehle; Head und Changes lesen nur die Arbeitskopie, FileAt ohne Revision auch:
 ///   Head      info --xml
 ///   Changes   status --xml
-///   FileAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;      (Revision '' = BASE)
+///   FileAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;      (Revision '' = BASE, sonst mit dem Server)
 ///   Blame     blame --xml &lt;Pfad&gt;            (Blame spricht mit dem Server)
 /// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762): SVN kennt weder lokale
 /// Commits noch Stashes oder lokale Branches; was nicht übertragen ist, sind
@@ -94,7 +94,7 @@
 ///   ChangesSince diff --summarize --xml -r &lt;Revision&gt; . (gegen die Arbeitskopie), dann status --xml .
 ///                für die unversionierten Dateien; im Gesamt-Checkout beide nur für den Branch-Ordner
 /// Änderungen auf Änderungslisten verteilen (IAtlasVcsCommitSplit, #2589), ohne Server:
-/// Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.
+/// Atlas.VersionControl.Repository.Providers.Svn.Internals.CommitSplit.
 /// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
 /// svn switch schreiben die Datenbank.</remarks>
 unit Atlas.VersionControl.Repository.Providers.Svn;
@@ -110,7 +110,7 @@ uses
   Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Internals.SvnMerge,
   Atlas.VersionControl.Repository.Internals.SvnParser,
-  Atlas.VersionControl.Repository.Providers.Svn.CommitSplit,
+  Atlas.VersionControl.Repository.Providers.Svn.Internals.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -962,7 +962,7 @@ begin
   // Nie die Wurzel des Repositorys umschalten (#3410): In einem Gesamt-Checkout (trunk, branches und tags in
   // einer Arbeitskopie) stellte switch sonst alles auf den Branch. RepositoryPath liefert dort den Branch-Ordner
   // über dem gefragten Ordner (RunStep schaltet nur ihn um) und scheitert ohne ihn; ein Muster mit Projektwurzel
-  // fragt ihn in BranchLocation ohnehin.
+  // fragt ihn in SvnBranchLocation ohnehin.
   if not TAtlasSvnLayout.NeedsRoot(AOptions.Location) then
   begin
     Result := RepositoryPath(mPath);

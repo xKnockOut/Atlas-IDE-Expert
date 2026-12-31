@@ -70,7 +70,7 @@ uses
   System.JSON,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Atlas.Common.Projects.UnitSources,
   Atlas.Common.Projects.UnitSources.Report;
 

@@ -40,7 +40,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Hotspots.Contract,
-  Atlas.Common.Hotspots.Analysis;
+  Atlas.Common.Hotspots.Analysis,
+  Atlas.Common.Hotspots.Keys;
 
 function UnitOf(const APath: string): THotspotUnit;
 begin

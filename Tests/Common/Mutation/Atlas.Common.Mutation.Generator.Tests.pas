@@ -77,7 +77,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Mutation.Generator;
+  Atlas.Common.Mutation.Generator,
+  Atlas.Common.Mutation.Operators;
 
 const
   cLf = #10;

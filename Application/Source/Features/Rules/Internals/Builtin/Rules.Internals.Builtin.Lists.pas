@@ -1,7 +1,8 @@
 ﻿/// <summary>Anmeldung der Prüfregeln für Listen und Indizes.</summary>
 /// <remarks>
 /// Anmeldung der Prüfregeln für Listen und Indizes (#3385 bis #3389, Gruppe Fehler finden): Zugriffe hinter dem Ende
-/// einer Liste, die sicher bekannt ist (Rules.Internals.Builtin.Lists.Shared liefert den gemeinsamen Lauf).
+/// einer Liste, ungeprüfte Ergebnisse von IndexOf und Änderungen an einer sortierten Liste. Den gemeinsamen Lauf über
+/// die sicher bekannten Listen liefert Rules.Internals.Builtin.Lists.Shared.
 /// </remarks>
 unit Rules.Internals.Builtin.Lists;
 

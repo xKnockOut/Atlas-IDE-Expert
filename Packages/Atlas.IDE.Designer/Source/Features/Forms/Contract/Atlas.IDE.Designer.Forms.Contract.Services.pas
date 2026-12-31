@@ -1,6 +1,6 @@
 ﻿/// <summary>Vertrag für Dienste, die die Shell dem Hosting des Features Forms reicht (#3093): der Leerlauf-Wächter des
 /// Compilers.</summary>
-/// <remarks>Die Shell erfüllt ihn über Base (Atlas.IDE.Designer.Shell.Services).</remarks>
+/// <remarks>Ihn erfüllt Atlas.IDE.Designer.Adapters.IdleGate; die Shell reicht ihn herein.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Services;
 
 interface

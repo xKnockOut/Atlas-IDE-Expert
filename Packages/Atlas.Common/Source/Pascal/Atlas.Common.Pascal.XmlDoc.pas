@@ -21,28 +21,29 @@
 /// nur in &lt;code&gt; erhalten. &lt;inheritdoc/&gt; setzt InheritDoc; die Doku des
 /// Vorfahren löst der Server auf (Lsp.Internals.Documentation).
 ///
-/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
-/// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
-/// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).</remarks>
+/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.Internals.XmlDoc.Shared, Zerlegen in
+/// Atlas.Common.Pascal.Internals.XmlDoc.Parser, Ausgabe als Klartext und Markdown in
+/// Atlas.Common.Pascal.Internals.XmlDoc.Text, PasDoc-Reste in Atlas.Common.Pascal.Internals.XmlDoc.PasDoc. Die Teile
+/// binden nur Shared ein, nie die Fassade (#3901).</remarks>
 unit Atlas.Common.Pascal.XmlDoc;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.XmlDoc.Shared;
+  Atlas.Common.Pascal.Internals.XmlDoc.Shared;
 
 {$SCOPEDENUMS ON}
 
 type
-  // Typen stehen in Atlas.Common.Pascal.XmlDoc.Shared; hier für Aufrufer erreichbar.
-  TXmlDocRunKind = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRunKind;
-  TXmlDocStyle = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocStyle;
-  TXmlDocRun = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRun;
-  TXmlDocRuns = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRuns;
-  TXmlDocSectionKind = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocSectionKind;
-  TXmlDocSection = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocSection;
-  TXmlDocEntry = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocEntry;
+  // Typen stehen in Atlas.Common.Pascal.Internals.XmlDoc.Shared; hier für Aufrufer erreichbar.
+  TXmlDocRunKind = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocRunKind;
+  TXmlDocStyle = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocStyle;
+  TXmlDocRun = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocRun;
+  TXmlDocRuns = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocRuns;
+  TXmlDocSectionKind = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocSectionKind;
+  TXmlDocSection = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocSection;
+  TXmlDocEntry = Atlas.Common.Pascal.Internals.XmlDoc.Shared.TXmlDocEntry;
 
   TXmlDoc = record
     /// <summary>Abschnitte nach TXmlDocSectionKind sortiert, gleiche Art in Kommentarreihenfolge.</summary>
@@ -122,9 +123,9 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Common.Pascal.XmlDoc.Parser,
-  Atlas.Common.Pascal.XmlDoc.PasDoc,
-  Atlas.Common.Pascal.XmlDoc.Text;
+  Atlas.Common.Pascal.Internals.XmlDoc.Parser,
+  Atlas.Common.Pascal.Internals.XmlDoc.PasDoc,
+  Atlas.Common.Pascal.Internals.XmlDoc.Text;
 
 const
   cRunKindNames: array[TXmlDocRunKind] of string = ('text', 'code', 'ref', 'link', 'paramref', 'keyword', 'br',
@@ -210,7 +211,6 @@ begin
   // Letzter Abschnitt in der Reihenfolge der Anzeige.
   Result.Sections := Result.Sections + [mNote];
 end;
-
 
 function TXmlDoc.IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer;
 begin
@@ -438,9 +438,6 @@ begin
   Result := Parse(AText).Summary;
 end;
 
-
-
-
 function TXmlDoc.ToPlainText(AWithParams: Boolean): string;
 begin
   Result := XmlDocPlainText(Sections, AWithParams);
@@ -453,15 +450,13 @@ end;
 
 class function TXmlDoc.RunsText(const ARuns: TXmlDocRuns): string;
 begin
-  Result := Atlas.Common.Pascal.XmlDoc.Shared.XmlDocRunsText(ARuns);
+  Result := Atlas.Common.Pascal.Internals.XmlDoc.Shared.XmlDocRunsText(ARuns);
 end;
 
 class function TXmlDoc.RunsMarkdown(const ARuns: TXmlDocRuns): string;
 begin
   Result := XmlDocRunsMarkdown(ARuns);
 end;
-
-
 
 class function TXmlDoc.TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer;
 begin

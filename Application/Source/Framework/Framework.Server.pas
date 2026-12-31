@@ -6,7 +6,7 @@
 /// Host-Units binden nur diese Unit ein und kennen keine Plattform. Typen mit gleicher Form heißen auf
 /// beiden Plattformen gleich; was es nur unter einer Plattform gibt, kapselt TServerPlatform.
 /// Adapter und Provider (Prozessläufer, Delphi-Installation, Log-Senke, Prober) erzeugt nur die Shell
-/// (Shell.Composition.Platform): Platform importiert von Framework-Features nur Contract und Root.</remarks>
+/// (Shell.Composition.Platform): Ein Framework-Feature importiert von anderen nur Contract und Root.</remarks>
 unit Framework.Server;
 
 interface

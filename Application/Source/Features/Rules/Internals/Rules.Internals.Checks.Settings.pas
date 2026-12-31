@@ -1,6 +1,6 @@
 ﻿/// <summary>Schalter der Prüfregeln in der LSP-Sitzung: Abschnitt ruleChecks von atlas.json (#1454).</summary>
 /// <remarks>
-/// Rolle Root: Leser, Schichtung und Ablage, Typ und Vorgaben. Die Unit meldet den Abschnitt bei
+/// Rolle Internals: Leser, Schichtung und Ablage, Typ und Vorgaben. Die Unit meldet den Abschnitt bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Rules.Internals.Checks.Settings;
 

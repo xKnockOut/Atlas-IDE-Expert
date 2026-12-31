@@ -35,7 +35,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.MapFile,
-  Atlas.Text.PeImage,
+  Atlas.Text.MapFile.PeImage,
   Atlas.Text.LeakReport,
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.RuntimeReport.TestSupport;

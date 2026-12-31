@@ -576,8 +576,8 @@ begin
     Exit;
   end;
   SyncCaches;
-  // Die Sichtbarkeit des implementation-Teils gehört zum Schlüssel: Der Cache überdauert ResolveTypeFrom
-  //, dort ist Current eine andere Unit.
+  // Die Sichtbarkeit des implementation-Teils gehört zum Schlüssel: Der Cache überdauert ResolveTypeFrom,
+  // dort ist Current eine andere Unit.
   mWithImplementation := SeesImplementation(AType, mFromUnit);
   // Ein geschachtelter Vorfahr (TBlatt = class(TKnoten) in TBaum<T>) erbt die Typargumente, ohne sie zu nennen.
   mKey := TPathKeys.KeyOf(mFromUnit.FileName) + UpperCase('|' + AType.QualifiedName + '|' + mName + '|' +

@@ -12,8 +12,7 @@
 /// - Place: Lage der Leiste über (sonst unter) dem umschließenden Rechteck.
 /// - Due: ob die Leiste jetzt stehen darf (Fokus, Modus, Verzögerung);
 ///   TAtlasBarTracking verfolgt dafür Namen und Grenzen der Auswahl.
-/// - TAtlasBarItems: Eigenschaft, Typ, Element und Beschriftung je Knopf.
-/// - TAtlasBarHistory: Schritte zum Rückgängigmachen je Formulardatei.</remarks>
+/// - TAtlasBarItems: Eigenschaft, Typ, Element und Beschriftung je Knopf.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.SelectionBar;
 
 interface
@@ -108,8 +107,6 @@ const
     '');
   cItemTexts: array[TAtlasBarItem] of string = ('A−', '–', 'A+', '', '', 'A', 'Enabled', 'Visible', 'ParentFont',
     'ParentColor', 'L', 'T', 'R', 'B', 'W=', 'H=', '◧', '◫', '◨', '⇉', 'Aa↔');
-
-{ TAtlasBarValue }
 
 { TAtlasSelectionBar }
 
@@ -439,7 +436,5 @@ begin
     Result := '';
   end;
 end;
-
-{ TAtlasBarChange }
 
 end.

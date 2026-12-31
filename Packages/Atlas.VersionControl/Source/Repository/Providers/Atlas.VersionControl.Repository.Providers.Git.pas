@@ -92,10 +92,10 @@
 ///   StagingMarker Zeitstempel von .git/index
 ///   StagedStamp   Hash über diff-index --cached --raw -z --no-renames --no-abbrev HEAD --
 ///   UnstagedPaths diff --name-only -z --no-renames --no-ext-diff
-/// Inhalte vieler Dateien (IAtlasVcsContents): Atlas.VersionControl.Repository.Providers.Git.Contents.
-/// Commits aufteilen (IAtlasVcsCommitSplit, #2589): Atlas.VersionControl.Repository.Providers.Git.CommitSplit.
-/// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
-/// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
+/// Inhalte vieler Dateien (IAtlasVcsContents): Atlas.VersionControl.Repository.Providers.Git.Internals.Contents.
+/// Commits aufteilen (IAtlasVcsCommitSplit, #2589):
+/// Atlas.VersionControl.Repository.Providers.Git.Internals.CommitSplit. ChangeMarker liest nur Dateien: .git/HEAD
+/// (Inhalt und Zeitstempel), die Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
 /// Submodulen ist .git eine Datei mit "gitdir: …".</remarks>
 unit Atlas.VersionControl.Repository.Providers.Git;
 
@@ -110,7 +110,7 @@ uses
   Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Contract.Staging,
-  Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
+  Atlas.VersionControl.Repository.Providers.Git.Internals.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -338,8 +338,8 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview,
-    /// IAtlasVcsTags und IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
+    /// IAtlasVcsBranchOverview, IAtlasVcsTags und IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
@@ -366,7 +366,7 @@ uses
   Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.GitParser,
-  Atlas.VersionControl.Repository.Providers.Git.Contents;
+  Atlas.VersionControl.Repository.Providers.Git.Internals.Contents;
 
 const
   /// <summary>Kürzester abgekürzter Hash (core.abbrev) und Länge eines SHA-256-Hashs.</summary>
@@ -1906,7 +1906,7 @@ begin
   begin
     Exit;
   end;
-  // Der Prozessläufer kennt keine Standardeingabe: git liest den Patch aus einer Datei.
+  // git liest den Patch aus einer Datei: Run gibt keine Standardeingabe weiter.
   mFileName := TPath.Combine(TPath.GetTempPath, 'Atlas-' + TGUID.NewGuid.ToString.Trim(['{', '}']) + '.patch');
   try
     TFile.WriteAllBytes(mFileName, APatch);

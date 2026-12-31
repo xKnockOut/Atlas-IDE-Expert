@@ -1,7 +1,7 @@
 ﻿/// <summary>Randmarken an Zeilen, die KI-Assistenten geändert haben, als Schicht der Rinne.</summary>
 /// <remarks>
 /// Randmarken an Zeilen, die KI-Assistenten geändert haben (#2616, Stufe 2), als Schicht der gemeinsamen
-/// Zeichenschicht der Rinne (TAtlasIdeGutterMarks von Base, deshalb in der Shell):
+/// Zeichenschicht der Rinne (TAtlasIdeGutterMarks), wie die Rinnen-Schichten der anderen Module in der Shell:
 /// - je geänderter Zeile ein senkrechter Balken in der Farbe der Sitzung des Assistenten
 ///   (TAtlasAssistantColors.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
 /// - Tooltip: Assistent (Client · Sitzung) und Uhrzeit, bei einer Löschung die Zahl der entfernten Zeilen;

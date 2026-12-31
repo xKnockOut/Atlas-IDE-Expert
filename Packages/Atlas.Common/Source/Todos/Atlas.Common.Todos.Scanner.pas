@@ -49,6 +49,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Metrics.Collector,
+  Atlas.Common.Todos.Keywords,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys;
 
@@ -183,7 +184,7 @@ begin
   Result := (mWord <> '') and (AReader.AtEnd or IsSpace(AReader.Current) or (AReader.Current = ':'));
   if Result then
   begin
-    AEntry.Done := mWord = TTodos.cDoneKeyword;
+    AEntry.Done := mWord = TTodoKeywords.cDoneKeyword;
     Result := AEntry.Done or IsKeyword(mWord, AKeywords);
   end;
   if Result then
@@ -303,7 +304,7 @@ end;
 
 class function TTodoScanner.ForText(const AText: string): TArray<TTodoEntry>;
 begin
-  Result := ForText(AText, TTodos.DefaultKeywords);
+  Result := ForText(AText, TTodoKeywords.DefaultKeywords);
 end;
 
 class function TTodoScanner.Collect(const AFiles: TArray<string>; const ARoot: string;

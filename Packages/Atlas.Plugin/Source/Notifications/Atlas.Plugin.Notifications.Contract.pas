@@ -4,7 +4,7 @@
 /// Schnittstelle der Benachrichtigungszentrale (#601), ohne VCL und Open Tools
 /// API: Jede Funktion, die einen kurzen Hinweis zeigt (Build fertig #535,
 /// Dateien neu geladen #536, Server neu gestartet #393, Tastenkürzel-Tipps
-/// #600, Hintergrundprüfung #548, später Build-Server #763 …), meldet ihn als
+/// #600, Hintergrundprüfung #548, Build-Server #763 …), meldet ihn als
 /// Eintrag bei IAtlasNotificationCenter. Die Zentrale sammelt die Einträge der
 /// IDE-Sitzung, fasst gleichartige innerhalb von 10 s zusammen und sagt der
 /// meldenden Funktion, ob sie ihre eigene Einblendung zeigen soll (Verhalten
@@ -113,8 +113,8 @@ type
     /// <summary>Höchstens so viele Einträge der Sitzung; ältere fallen weg. Einträge eines Verlaufs
     /// (IAtlasNotificationHistory) zählen nicht mit.</summary>
     function MaxEntries: Integer;
-    /// <summary>Setzt die Höchstzahl der Einträge (begrenzt auf cMinEntries..cMaxMaxEntries); ältere fallen
-    /// weg.</summary>
+    /// <summary>Setzt die Höchstzahl der Einträge (begrenzt auf
+    /// TAtlasNotificationCenter.cMinEntries..cMaxMaxEntries); ältere fallen weg.</summary>
     procedure SetMaxEntries(AValue: Integer);
     /// <summary>Zählt jede Änderung.</summary>
     function Version: Integer;

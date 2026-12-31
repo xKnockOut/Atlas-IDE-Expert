@@ -69,7 +69,7 @@ uses
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Interfaces,
-  Atlas.Plugin.Outline.Directives,
+  Atlas.Plugin.Outline.Internals.Directives,
   Atlas.Plugin.Outline.DeclarationBlocks;
 
 type

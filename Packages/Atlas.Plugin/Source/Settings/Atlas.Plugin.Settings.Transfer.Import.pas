@@ -107,7 +107,7 @@ begin
   end;
 end;
 
-/// <summary>Wert an APath in AText (JSON mit Kommentaren) als Anzeige; '' ohne.</summary>
+/// <summary>Wert an APath in ARoot als Anzeige; '' ohne.</summary>
 function ProjectValue(ARoot: TJSONObject; const APath: string): string;
 begin
   Result := '';

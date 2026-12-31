@@ -36,13 +36,17 @@ type
     class function Find(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const ACurrent: TUnitIndex; const AType: TIndexSymbol; const AName: string;
       out AFound: TCodeLensOverride): Boolean; static;
+    /// <summary>Unit der Datei AFileName: ACurrent (Stand aus dem Editor), wenn sie es ist, sonst aus AIndex.
+    /// </summary>
+    class function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
+      out AUnit: TUnitIndex): Boolean; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Semantics.Feature;
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>So viele Vorfahren höchstens; Schutz vor Kreisen.</summary>
@@ -57,6 +61,17 @@ begin
 end;
 
 { TOverriddenRoutine }
+
+class function TOverriddenRoutine.UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex;
+  const AFileName: string; out AUnit: TUnitIndex): Boolean;
+begin
+  if TPathKeys.Same(AFileName, ACurrent.FileName) then
+  begin
+    AUnit := ACurrent;
+    Exit(True);
+  end;
+  Result := AIndex.FindFile(AFileName, AUnit);
+end;
 
 class function TOverriddenRoutine.Find(AResolver: TNameResolver; const AIndex: ISymbolIndex;
   const ACurrent: TUnitIndex; const AType: TIndexSymbol; const AName: string; out AFound: TCodeLensOverride): Boolean;

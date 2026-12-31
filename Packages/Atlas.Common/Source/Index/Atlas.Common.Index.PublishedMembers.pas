@@ -4,8 +4,8 @@
 /// inklusive geerbter, mit Typ, default-Wert und deklarierender Klasse (#110).
 ///
 /// Die Klassen werden über den Symbolindex gefunden und ihre Deklaration aus
-/// dem Quelltext gelesen, weil der Index keine Sichtbarkeiten speichert.
-/// Mitglieder vor dem ersten Sichtbarkeitsabschnitt gelten als published
+/// dem Quelltext gelesen, weil der Index weder default und stored noch Neudeklarationen ohne Typ
+/// festhält. Mitglieder vor dem ersten Sichtbarkeitsabschnitt gelten als published
 /// (Komponenten werden mit {$M+} übersetzt). Eine Neudeklaration ohne Typ
 /// (property Caption;) macht eine geerbte Property published; Typ, default
 /// und deklarierende Klasse kommen dann vom Vorfahren.

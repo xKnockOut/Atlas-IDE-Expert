@@ -62,7 +62,8 @@ type
     constructor Create(AScope: TTypedScope; ATree: TSyntaxTree; const AFact: TFact; const AOnBreach: TNodeEvent);
   end;
 
-  /// <summary>Grundlage der Regeln, die Beweise aus Bedingungen nutzen; die abgeleitete Klasse meldet in Breach.</summary>
+  /// <summary>Grundlage der Regeln, die Beweise aus Bedingungen nutzen; die abgeleitete Klasse meldet in
+  /// Breach.</summary>
   TFactRun = class(TListRun)
   private
     function SplitCompare(ABinary: TSyntaxNode; out ASubject: TSyntaxNode; out AOperator: string; out AValue: Int64;
@@ -108,7 +109,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Semantics.NameResolver.Symbols,
   Rules.Internals.Builtin.Comparisons,
   Rules.Internals.Trees;
 
@@ -159,7 +159,8 @@ begin
 end;
 
 /// <summary>Die Rolle des Zugriffs X[Index]: Ein Index, der zum Beweis passt, ist ein Fehler (Absent: D[K] gelesen;
-/// NoIndex: X[X.IndexOf(Y)]); Schreiben ändert die Liste (nur bei NoIndex mit dem Index -1 trotzdem ein Fehler).</summary>
+/// NoIndex: X[X.IndexOf(Y)]); Schreiben ändert die Liste (nur bei NoIndex mit dem Index -1 trotzdem ein
+/// Fehler).</summary>
 function TNeedleWalk.ElementRole(AAccess, AIndex: TSyntaxNode): TMentionRole;
 var
   mWrite, mNeedle: Boolean;

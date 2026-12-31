@@ -43,7 +43,7 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Plugin.Lsp.Framing;
+  Atlas.Plugin.Lsp.Internals.Framing;
 
 /// <summary>Die Anfrage aus den gerahmten Bytes, gelesen mit dem Leser des Clients.</summary>
 function RequestOf(const ABytes: TBytes): TJSONObject;

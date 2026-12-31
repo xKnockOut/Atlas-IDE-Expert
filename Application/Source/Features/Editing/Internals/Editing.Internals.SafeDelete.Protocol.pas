@@ -110,7 +110,7 @@ uses
   Atlas.Common.Dfm.FormFiles,
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Semantics.InlineAccessor,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.JsonRpc.Positions,
   Editing.Internals.WorkspaceChanges,

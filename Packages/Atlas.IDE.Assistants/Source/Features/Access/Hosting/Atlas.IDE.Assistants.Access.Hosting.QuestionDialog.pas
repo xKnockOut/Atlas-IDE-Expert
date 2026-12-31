@@ -21,7 +21,8 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Assistants.Access.Contract.Questions,
   Atlas.IDE.Assistants.Access.Hosting.QuestionModel,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasQuestionDialog = class(TAtlasDialog)
@@ -75,21 +76,29 @@ type
     function TryAnswer(out AAnswer: string): Boolean;
     /// <summary>Angezeigte Frage.</summary>
     property Question: TAtlasQuestion read FQuestion;
-    /// <summary>Text der Frage.</summary>
+    /// <summary>Text der Frage (für Tests).</summary>
+    [TestSeam]
     property TextLabel: TLabel read FText;
-    /// <summary>Optionsfelder der Antworten.</summary>
+    /// <summary>Optionsfelder der Antworten (für Tests).</summary>
+    [TestSeam]
     property Options: TArray<TRadioButton> read FOptions;
-    /// <summary>Optionsfeld „Eigene Antwort“; nil ohne freie Antwort.</summary>
+    /// <summary>Optionsfeld „Eigene Antwort“ (für Tests); nil ohne freie Antwort.</summary>
+    [TestSeam]
     property OwnAnswer: TRadioButton read FOwn;
-    /// <summary>Eingabefeld der eigenen Antwort; nil ohne freie Antwort.</summary>
+    /// <summary>Eingabefeld der eigenen Antwort (für Tests); nil ohne freie Antwort.</summary>
+    [TestSeam]
     property AnswerEdit: TEdit read FEdit;
-    /// <summary>Zeile der wartenden Fragen; nil, wenn keine wartet.</summary>
+    /// <summary>Zeile der wartenden Fragen (für Tests); leerer Text, wenn keine wartet.</summary>
+    [TestSeam]
     property MoreLabel: TLabel read FMore;
-    /// <summary>Knopf „Antworten“.</summary>
+    /// <summary>Knopf „Antworten“ (für Tests).</summary>
+    [TestSeam]
     property AnswerButton: TButton read FAnswer;
-    /// <summary>Knopf „Später“.</summary>
+    /// <summary>Knopf „Später“ (für Tests).</summary>
+    [TestSeam]
     property LaterButton: TButton read FLater;
-    /// <summary>Knopf „Abbrechen“.</summary>
+    /// <summary>Knopf „Abbrechen“ (für Tests).</summary>
+    [TestSeam]
     property CancelButton: TButton read FCancel;
     /// <summary>Antwort gewählt.</summary>
     property OnAnswer: TAtlasQuestionAnswerProc read FOnAnswer write FOnAnswer;

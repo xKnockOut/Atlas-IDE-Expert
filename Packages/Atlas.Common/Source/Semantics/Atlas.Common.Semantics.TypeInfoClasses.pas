@@ -28,14 +28,12 @@ uses
   Atlas.Common.Index.Contract;
 
 type
-  TTypeInfoReadText = reference to function(const AFileName: string; out AText: string): Boolean;
-
   TTypeInfoClasses = class
   public const
     cMaxDepth = 32;
   private
     FIndex: ISymbolIndex;
-    FReadText: TTypeInfoReadText;
+    FReadText: TDocumentReadText;
     FKnown: TDictionary<string, Boolean>;
     /// <summary>Wird AClassName mit RTTI für published übersetzt (bekannte Klasse, {$M+} oder Vorfahr damit)? Gemerkt
     /// je Name; TObject, '' und Tiefe über cMaxDepth: False.</summary>
@@ -44,7 +42,7 @@ type
     function ResolveDeclared(const AFound: TSymbolLocation; ADepth: Integer): Boolean;
   public
     /// <summary>AIndex und AReadText dürfen nil sein; dann gelten nur die bekannten Klassen.</summary>
-    constructor Create(const AIndex: ISymbolIndex; const AReadText: TTypeInfoReadText);
+    constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
     destructor Destroy; override;
     /// <summary>Wird AClassName (auch qualifiziert) mit RTTI für published übersetzt?</summary>
     function HasTypeInfo(const AClassName: string): Boolean;
@@ -97,7 +95,7 @@ end;
 
 { TTypeInfoClasses }
 
-constructor TTypeInfoClasses.Create(const AIndex: ISymbolIndex; const AReadText: TTypeInfoReadText);
+constructor TTypeInfoClasses.Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
 begin
   inherited Create;
   FIndex := AIndex;

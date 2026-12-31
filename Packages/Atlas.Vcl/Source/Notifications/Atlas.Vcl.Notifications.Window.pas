@@ -40,7 +40,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Notifications.ReadFilter;
+  Atlas.Vcl.Notifications.Internals.ReadFilter,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Verhalten AMode für die Quelle ASource gewählt.</summary>
@@ -77,7 +78,7 @@ type
       function Valid(AIndex: Integer): Boolean;
       /// <summary>Blättern auf AValue, begrenzt auf einen Bereich der Höhe AVisible.</summary>
       procedure ScrollTo(AValue, AVisible: Integer);
-      /// <summary>Rollt so, dass die Meldung AIndex bei AVisible sichtbaren Zeilen zu sehen ist.</summary>
+      /// <summary>Rollt so, dass die Meldung AIndex in einem Bereich der Höhe AVisible (Pixel) zu sehen ist.</summary>
       procedure EnsureVisible(AIndex, AVisible: Integer);
       /// <summary>Kennung des gewählten Eintrags; -1 ohne Auswahl.</summary>
       function SelectedId: Integer;
@@ -183,21 +184,29 @@ type
     function BuildMenu(ARow: Integer): TPopupMenu;
     /// <summary>Nur Einträge dieser Quelle; '' = alle.</summary>
     procedure SetFilter(const ASource: string);
-    /// <summary>Angezeigte Einträge, neueste zuerst.</summary>
+    /// <summary>Angezeigte Einträge, neueste zuerst (für Tests).</summary>
+    [TestSeam]
     property Rows: TArray<IAtlasNotification> read FRows.Items;
-    /// <summary>Quelle, nach der gefiltert wird; leer für alle.</summary>
+    /// <summary>Quelle, nach der gefiltert wird (für Tests); leer für alle.</summary>
+    [TestSeam]
     property Filter: string read FFilter.Source;
-    /// <summary>Filter nach gelesen und ungelesen.</summary>
+    /// <summary>Filter nach gelesen und ungelesen (für Tests).</summary>
+    [TestSeam]
     property ReadFilter: TAtlasNotificationReadFilter read FParts.ReadFilter;
-    /// <summary>Angezeigte Aufbewahrung der gewählten Quelle; '' ohne Verlauf.</summary>
+    /// <summary>Angezeigte Aufbewahrung der gewählten Quelle (für Tests); '' ohne Verlauf.</summary>
+    [TestSeam]
     property KeepText: string read FFilter.KeepText;
-    /// <summary>Gewählte Meldung.</summary>
+    /// <summary>Gewählte Meldung (für Tests).</summary>
+    [TestSeam]
     property Selected: Integer read FRows.Selected;
-    /// <summary>Zum Testen: Filter und Knöpfe.</summary>
+    /// <summary>Auswahlfeld der Quelle (für Tests).</summary>
+    [TestSeam]
     property FilterBox: TComboBox read FParts.FilterBox;
-    /// <summary>Knopf, der alle Meldungen der gewählten Quelle als gelesen markiert.</summary>
+    /// <summary>Knopf, der alle Meldungen der gewählten Quelle als gelesen markiert (für Tests).</summary>
+    [TestSeam]
     property AllReadButton: TButton read FParts.AllReadButton;
-    /// <summary>Knopf, der alle Meldungen der gewählten Quelle entfernt.</summary>
+    /// <summary>Knopf, der alle Meldungen der gewählten Quelle entfernt (für Tests).</summary>
+    [TestSeam]
     property ClearButton: TButton read FParts.ClearButton;
     /// <summary>Verhalten einer Quelle im Kontextmenü geändert (schon in der Zentrale gesetzt).</summary>
     property OnModeChange: TAtlasNotificationModeEvent read FOnModeChange write FOnModeChange;
@@ -219,7 +228,7 @@ uses
   Atlas.Plugin.Notifications.Texts;
 
 const
-  // Tag der Menüeinträge: gelesen bzw. Verhalten (ModeTag + Ord).
+  // Tag der Menüeinträge: gelesen bzw. Verhalten (cModeTag + Ord).
   cMarkReadTag = 1;
   cModeTag = 10;
   /// <summary>Höhe des Fußes mit den Knöpfen und größte Höhe der Liste, logische Pixel.</summary>

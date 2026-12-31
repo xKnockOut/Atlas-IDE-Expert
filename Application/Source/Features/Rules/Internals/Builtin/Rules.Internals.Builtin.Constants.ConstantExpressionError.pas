@@ -36,7 +36,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Rules.Internals.Registry,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
@@ -47,14 +46,13 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.ConditionalBranches,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Builtin.Constants.Types,
   Atlas.Common.Pascal.SyntaxNodes,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Constants.Shared,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.ConstantValues,
   Rules.Internals.TypedScope;
 

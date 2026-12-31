@@ -1,8 +1,7 @@
 ﻿/// <summary>Gemerkte Komponenten eines Formulars über einen Dialog oder einen Zug mit der Maus hinweg, ohne VCL und
 /// Windows.</summary>
 /// <remarks>
-/// Gemerkte Komponenten eines Formulars über einen modalen Dialog oder einen
-/// Zug mit der Maus hinweg, ohne VCL und Windows. Während ein Dialog offen ist
+/// Während ein Dialog offen ist
 /// oder die Maus gezogen wird, laufen Takte und eingereihte Aufrufe weiter;
 /// lädt dabei etwas das Formular neu (Datei-Neulader, Versionsverwaltung,
 /// MCP-Auftrag) oder löscht eine Komponente, zeigen gemerkte Verweise auf

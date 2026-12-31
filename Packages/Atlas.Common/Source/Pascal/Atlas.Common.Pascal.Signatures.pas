@@ -594,7 +594,6 @@ begin
   Result := ReadTail(AText, ATokens, FollowingCode(ATokens, mCurrent), AHeader, False);
 end;
 
-/// <summary>Steht der Name von AChanges[AIndex] schon weiter vorn in der Liste?</summary>
 class function TPascalSignatures.ParameterList(const AParameters: TArray<TSignatureParameter>;
   AWithDefaults: Boolean): string;
 var
@@ -674,8 +673,6 @@ begin
   end;
 end;
 
-/// <summary>Klammern eines Aufrufs hinter ANameToken (AOpen -1 ohne Klammern) und die alten Argumente; False, wenn
-/// die Klammer offen bleibt.</summary>
 class function TPascalSignatures.Uses_(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer;
   const AName: string): TArray<Integer>;
 var
@@ -819,7 +816,6 @@ begin
     Result := Result + ' virtual;';
   end;
 end;
-
 
 { TPascalSignatures }
 

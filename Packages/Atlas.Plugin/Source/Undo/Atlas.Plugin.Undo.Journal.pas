@@ -76,7 +76,7 @@ type
     function Run(AId: Integer; ARedo: Boolean): TAtlasUndoReport;
     /// <summary>Älteste Sätze über Depth hinaus verwerfen, auch im Speicher.</summary>
     procedure Trim;
-    /// <summary>Text an die Meldungsansicht (OnLog).</summary>
+    /// <summary>Zeile für das Plugin-Protokoll (OnLog).</summary>
     procedure Log(const AText: string);
     /// <summary>Meldet eine Änderung der Liste an OnChanged.</summary>
     procedure Changed;

@@ -29,8 +29,8 @@ type
 implementation
 
 uses
+  Rules.Internals.IncludeConfidence,
   Atlas.Common.Documents.Contract,
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Localization.Texts,

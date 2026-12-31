@@ -2,7 +2,7 @@
 /// (#709).</summary>
 /// <remarks>Rein textuell: auch in Strings, Kommentaren und Teilwörtern.
 /// - Term: Die Markierung zählt nur einzeilig, mit mindestens MinLength
-///   Zeichen, nicht nur aus Leerraum und höchstens MaxTermLength lang.
+///   Zeichen, nicht nur aus Leerraum und höchstens cMaxTermLength lang.
 /// - Find: alle Treffer der Datei (Zeile, Zeichen ab 0, Länge in UTF-16 wie
 ///   im LSP), auf Wunsch nur in einem Zeilenbereich (sehr große Dateien:
 ///   sichtbarer Bereich); höchstens MaxMatches, dann Truncated.

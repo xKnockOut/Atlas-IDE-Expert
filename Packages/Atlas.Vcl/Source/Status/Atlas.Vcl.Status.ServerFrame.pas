@@ -18,7 +18,7 @@
 /// Sitzungen mit Aufrufen, Fehlern, Dauer, Antwortgröße und letztem fehlgeschlagenem Aufruf; auffällige
 /// Fehlerquoten in Fehlerfarbe. Die Sitzungen liest die IDE-Schicht aus den Statusdateien (TMcpAssistantSessions);
 /// die Knopfleiste gilt für beide Reiter.
-/// Die Zahlen kommen als TAtlasServerSnapshot (Core); abgefragt wird nicht
+/// Die Zahlen kommen als TAtlasServerSnapshot (Atlas.Plugin.Status.Server); abgefragt wird nicht
 /// hier, sondern in der IDE-Schicht. Speicherbalken (TAtlasServerMemoryChart),
 /// Tabellen (TAtlasServerTables) und Knopfleiste (TAtlasServerButtons) sind
 /// eigene Steuerelemente; der Frame setzt sie zusammen. Die Listen sind virtuell (OwnerData),
@@ -112,9 +112,12 @@ type
     /// <summary>Stand zeigen; AWithWindow False: Die Anzahl der virtuellen Listen braucht ein Fenster, sie setzt
     /// der nächste Aufruf mit Fenster.</summary>
     procedure Display(const ASnapshot: TAtlasServerSnapshot; AWithWindow: Boolean);
-    /// <summary>Wie ein Doppelklick auf Zeile AIndex der Units bzw. Regeln (für Tests und Tastatur).</summary>
+    /// <summary>Wie ein Doppelklick auf Zeile AIndex der Units: reicht ihren Namen an OnOpenUnit (für
+    /// Tests).</summary>
+    [TestSeam]
     procedure OpenUnit(AIndex: Integer);
-    /// <summary>Reicht die Kennung der Regel AIndex an OnOpenRule.</summary>
+    /// <summary>Reicht die Kennung der Regel AIndex an OnOpenRule (für Tests).</summary>
+    [TestSeam]
     procedure OpenRule(AIndex: Integer);
     /// <summary>Liste der langsamen Units.</summary>
     property Units: TListView read FUnits;

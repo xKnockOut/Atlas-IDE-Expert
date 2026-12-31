@@ -1,15 +1,12 @@
-﻿/// <summary>Gemeinsame Teile der Property-Regeln.</summary>
+﻿/// <summary>Gemeinsame Texte der Property-Regeln.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Properties (#3096).
+/// Texte der Regeln unter Rules.Internals.Builtin.Properties in beiden Sprachen; angemeldet werden sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Properties.Shared;
 
 interface
 
 uses
-  System.SysUtils,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -87,113 +84,6 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Property mit default-Angabe in einem Typ, aktiv?</summary>
-function IsDefaultProperty(const ASymbol: TIndexSymbol): Boolean;
-
-/// <summary>Zwei default-Properties desselben Typs mit Typ und ohne Bedingung: vergleichbar?</summary>
-function Comparable(const AEarlier, ASymbol: TIndexSymbol): Boolean;
-
-/// <summary>Nennt die Signatur des Helpers AHelper einen Typ der Kette AChain?</summary>
-function HelperNames(const AHelper: TIndexSymbol; const AChain: TArray<TSymbolLocation>): Boolean;
-
-/// <summary>Nimmt die sichtbare Property AMember von ALocation in ANames auf (Vorschläge für E2147).</summary>
-procedure AddVisibleProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol;
-  var ANames: TArray<string>);
-
-/// <summary>Ist AMember (gleichen Namens) eine Property, die der Nachfahre nicht sieht? Merkt den ersten solchen
-/// Vorfahren in AHidden. False, wenn sie sichtbar ist oder keine sichere Aussage möglich ist.</summary>
-function HiddenProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol; var AHidden: string): Boolean;
-
-/// <summary>Änderung der Klammertiefe rückwärts gelesen: +1 bei "]" und ")", -1 bei "[" und "(".</summary>
-function BackwardDepthStep(const AToken: TPascalToken): Integer;
-
-/// <summary>Text ohne Leerzeichen (Typvergleich).</summary>
-function WithoutSpaces(const AText: string): string;
-
 implementation
-
-uses
-  System.StrUtils;
-
-/// <summary>Property mit default-Angabe in einem Typ, aktiv?</summary>
-function IsDefaultProperty(const ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := (ASymbol.Kind = TIndexSymbolKind.Property_) and ASymbol.IsDefault and (ASymbol.Container <> '') and
-    not ASymbol.Unavailable;
-end;
-
-/// <summary>Zwei default-Properties desselben Typs mit Typ und ohne Bedingung: vergleichbar?</summary>
-function Comparable(const AEarlier, ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := SameText(AEarlier.Container, ASymbol.Container) and (ASymbol.TypeName <> '') and
-    (AEarlier.TypeName <> '') and (AEarlier.Condition = '') and (ASymbol.Condition = '');
-end;
-
-/// <summary>Nennt die Signatur des Helpers AHelper einen Typ der Kette AChain?</summary>
-function HelperNames(const AHelper: TIndexSymbol; const AChain: TArray<TSymbolLocation>): Boolean;
-var
-  mLocation: TSymbolLocation;
-begin
-  for mLocation in AChain do
-  begin
-    if ContainsText(' ' + AHelper.Signature + ' ', ' ' + mLocation.Symbol.Name + ' ') or
-      ContainsText(AHelper.Signature, ' ' + mLocation.Symbol.Name + ')') then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-/// <summary>Sieht der Nachfahre den Member ASymbol des Vorfahren auf AType?</summary>
-function Visible(const AType: TSymbolLocation; const ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := (ASymbol.Visibility <> TIndexVisibility.StrictPrivate) and
-    ((ASymbol.Visibility <> TIndexVisibility.Private) or (AType.FileName = ''));
-end;
-
-/// <summary>Nimmt die sichtbare Property AMember von ALocation in ANames auf (Vorschläge für E2147).</summary>
-procedure AddVisibleProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol;
-  var ANames: TArray<string>);
-begin
-  if (AMember.Kind = TIndexSymbolKind.Property_) and Visible(ALocation, AMember) and
-    not MatchText(AMember.Name, ANames) then
-  begin
-    ANames := ANames + [AMember.Name];
-  end;
-end;
-
-/// <summary>Ist AMember (gleichen Namens) eine Property, die der Nachfahre nicht sieht? Merkt den ersten solchen
-/// Vorfahren in AHidden. False, wenn sie sichtbar ist oder keine sichere Aussage möglich ist.</summary>
-function HiddenProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol; var AHidden: string): Boolean;
-begin
-  // Nur in einem inaktiven Zweig oder kein Property (Feld, Methode): keine sichere Aussage.
-  Result := not AMember.Unavailable and (AMember.Kind = TIndexSymbolKind.Property_) and
-    not Visible(ALocation, AMember);
-  if Result and (AHidden = '') then
-  begin
-    AHidden := ALocation.Symbol.Name;
-  end;
-end;
-
-/// <summary>Änderung der Klammertiefe rückwärts gelesen: +1 bei "]" und ")", -1 bei "[" und "(".</summary>
-function BackwardDepthStep(const AToken: TPascalToken): Integer;
-begin
-  Result := 0;
-  if AToken.IsSymbol(']') or AToken.IsSymbol(')') then
-  begin
-    Result := 1;
-  end
-  else if AToken.IsSymbol('[') or AToken.IsSymbol('(') then
-  begin
-    Result := -1;
-  end;
-end;
-
-/// <summary>Text ohne Leerzeichen (Typvergleich).</summary>
-function WithoutSpaces(const AText: string): string;
-begin
-  Result := StringReplace(AText, ' ', '', [rfReplaceAll]);
-end;
 
 end.

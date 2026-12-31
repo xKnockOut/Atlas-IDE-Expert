@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -58,9 +58,6 @@ const
 procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxNode; AWithOperands: Boolean);
 
 implementation
-
-uses
-  Rules.Internals.Registry;
 
 /// <summary>Legt ANode für die Nachordnung zurück und, wenn AWithOperands, davor seine Operanden.</summary>
 procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxNode; AWithOperands: Boolean);

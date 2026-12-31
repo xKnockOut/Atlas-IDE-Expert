@@ -66,7 +66,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.Navigation.Settings,

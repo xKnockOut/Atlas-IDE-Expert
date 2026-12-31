@@ -8,7 +8,7 @@ unit Editing.Internals.ExtractClass.Types;
 interface
 
 uses
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Pascal.Destructors;
 
 type

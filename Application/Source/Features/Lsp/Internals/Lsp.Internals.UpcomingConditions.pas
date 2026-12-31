@@ -103,7 +103,7 @@ type
     /// <summary>Antwort (format 1) mit den Blöcken, ihren Teilen und Zweigen; der Aufrufer übernimmt das
     /// Objekt.</summary>
     class function ToJson(const ABlocks: TLspUpcomingBlocks): TJSONObject; static;
-    /// <summary>ALines auf 1–MaxLines begrenzt; 0 und weniger = DefaultLines.</summary>
+    /// <summary>ALines auf 1–cMaxLines begrenzt; 0 und weniger = cDefaultLines.</summary>
     class function ClampLines(ALines: Integer): Integer; static;
     /// <summary>Kleingeschriebene Namen aller Bezeichner unter ANode.</summary>
     class function NamesIn(ANode: TSyntaxNode): TArray<string>; static;

@@ -1,8 +1,8 @@
 ﻿/// <summary>Entscheidungen beim Einsammeln der Tastenkürzel von IDE, Erweiterungen und Atlas.</summary>
 /// <remarks>
 /// Entscheidungen beim Einsammeln der Tastenkürzel (#520, #1967), ohne VCL und
-/// Open Tools API. Atlas.IDE.Base.Commands.Hosting.KeyMap liest Aktionen, Tastaturbelegungen
-/// und Einstellungen der IDE und fragt hier:
+/// Open Tools API. Atlas.IDE.Base.Commands.Hosting.KeyRows liest Aktionen, Tastaturbelegungen
+/// und Einstellungen der IDE und fragt hier, Hosting.KeyMap für Einrichtung, Palette und Startprüfung:
 /// - welche Atlas-Tasten eine Zeile bekommen, an welchem Platz der Anmeldung
 ///   und ob Atlas die Taste hält (#494);
 /// - ob eine Aktion nach ihrer Kategorie zu Atlas gehört und ob „Units suchen“

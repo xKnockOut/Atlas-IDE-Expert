@@ -8,6 +8,7 @@
 /// mit Start nach seinem linken Rand und meldet mit Finish, wie weit er
 /// gezeichnet hat; der nächste beginnt dahinter. Kommt ein Zeichner für
 /// dieselbe Zeile ein zweites Mal (neues Zeichnen), beginnt die Zeile neu.
+/// Der Stand gilt bewusst prozessweit für alle Zeichner; nur im Hauptthread.
 /// </remarks>
 unit Atlas.Plugin.EditorLines.Tail;
 

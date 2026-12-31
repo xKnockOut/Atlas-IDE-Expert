@@ -54,6 +54,7 @@ begin
 end;
 
 const
+  cIgnore = 'clWindow, clBtnFace, clWindowText, clDefault';
   cForm = 'frmMain';
   cAll = [TAtlasFontPart.Name, TAtlasFontPart.Size, TAtlasFontPart.Style, TAtlasFontPart.Color];
   cNameSize = [TAtlasFontPart.Name, TAtlasFontPart.Size];
@@ -208,7 +209,7 @@ var
 begin
   mUses := Sample + [Use('pnlRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False, 'clRed', False),
     Use('lblRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False)];
-  mRows := FontsColorsLogic.ColorRows(mUses, TAtlasFontsColors.cDefaultIgnore);
+  mRows := FontsColorsLogic.ColorRows(mUses, cIgnore);
   Assert.AreEqual(1, Integer(Length(mRows)), 'nur clRed');
   Assert.AreEqual('clRed', mRows[0].Color);
   Assert.AreEqual(2, Integer(Length(mRows[0].Components)), 'pnlRed einmal gezählt');
@@ -259,7 +260,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mColors.FontRows(Sample, cForm))));
   Assert.IsTrue(mColors.FontRows(Sample, cForm)[0].IsFormFont);
   mUses := Sample + [Use('pnlRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False, 'clRed', False)];
-  Assert.AreEqual('clRed', mColors.ColorRows(mUses, TAtlasFontsColors.cDefaultIgnore)[0].Color);
+  Assert.AreEqual('clRed', mColors.ColorRows(mUses, cIgnore)[0].Color);
   Assert.AreEqual(3, Integer(Length(mColors.ColorRows(mUses, ''))));
   mFonts := mColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name],
     [TAtlasFontPart.Name]), True, ['edt3', 'edt7']);

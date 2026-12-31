@@ -1,4 +1,4 @@
-﻿/// <summary>Einstellungen der Suche in Dateien (search.*), die nur dieses Modul liest.</summary>
+﻿/// <summary>Einstellungen der Atlas-Suche (search.*), die nur dieses Modul liest.</summary>
 /// <remarks>
 /// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
 /// </remarks>
@@ -11,7 +11,7 @@ uses
   Atlas.Plugin.Settings.ModuleSettings;
 
 type
-  /// <summary>Einstellungen: Suche in Dateien.</summary>
+  /// <summary>Einstellungen: Atlas-Suche.</summary>
   TAtlasFindValues = record
     /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
     /// Liste. Vorgabe an.</summary>

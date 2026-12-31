@@ -148,7 +148,7 @@ type
     /// <summary>Bei ADelayMs = 0 wird sofort im Thread der Nachrichtenschleife geparst.</summary>
     constructor Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
       const AProviders: TSyntaxDiagnosticsProviders; ADelayMs: Cardinal); overload;
-    /// <summary>Mit DefaultDelayMs.</summary>
+    /// <summary>Mit cDefaultDelayMs.</summary>
     constructor Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
       const AProviders: TSyntaxDiagnosticsProviders); overload;
     destructor Destroy; override;
@@ -174,7 +174,7 @@ type
       const AInterim: TLspDiagnosticsInterim): TJSONObject; overload;
     /// <summary>Prüft alle geöffneten Dokumente neu, z. B. nach geänderten Symbolen.</summary>
     procedure Refresh;
-    /// <summary>Wie Refresh, aber gebündelt: Mehrere Aufrufe innerhalb von RefreshDelayMs
+    /// <summary>Wie Refresh, aber gebündelt: Mehrere Aufrufe innerhalb von cRefreshDelayMs
     /// lösen eine Neuprüfung aus. Bei ADelayMs = 0 im Konstruktor sofort.</summary>
     procedure RefreshLater;
     /// <summary>Beenden: verwirft eine gebündelte Neuprüfung oder wartet auf die laufende; danach hat RefreshLater

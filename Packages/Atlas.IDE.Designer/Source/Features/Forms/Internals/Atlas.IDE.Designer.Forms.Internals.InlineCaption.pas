@@ -8,8 +8,7 @@
 /// - ColumnAt: Spalte eines Grids unter einem Punkt.
 /// - CanBreak und Duplicates: mehrzeilige Captions, doppelte Tastenkürzel.
 /// - TAtlasCaptionLayout: Lage des Eingabefelds über dem Text, Spaltenkante,
-///   neue Breite nach dem Übernehmen, Klick ohne Ziehen.
-/// - TAtlasCaptionHistory: Übernahmen für „Beschriftung rückgängig“.</remarks>
+///   neue Breite nach dem Übernehmen, Klick ohne Ziehen.</remarks>
 unit Atlas.IDE.Designer.Forms.Internals.InlineCaption;
 
 interface

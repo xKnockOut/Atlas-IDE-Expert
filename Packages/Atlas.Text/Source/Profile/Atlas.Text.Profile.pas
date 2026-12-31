@@ -9,7 +9,7 @@
 ///   {"version":1, "program":…, "project":…, "platform":…, "startedAt":ISO 8601, "durationMs":…, "intervalMs":…,
 ///    "samples":…, "frames":[{"routine","unit","file","line","library"}],
 ///    "stacks":[{"frames":[0,4,7], "count":12}]}            Index 0 eines Stapels = innerster Rahmen.
-/// Auswertung (Methoden, Zeilen, Vergleich) in Atlas.Text.ProfileReport.</remarks>
+/// Auswertung (Methoden, Zeilen, Vergleich) in Atlas.Text.Profile.Report.</remarks>
 unit Atlas.Text.Profile;
 
 interface

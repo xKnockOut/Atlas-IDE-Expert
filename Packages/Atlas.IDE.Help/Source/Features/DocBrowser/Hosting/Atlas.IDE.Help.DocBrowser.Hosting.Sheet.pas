@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Documentation.Signature,
   System.SysUtils,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
@@ -239,7 +240,7 @@ begin
   Result := Default(TAtlasDocSignature);
   if not APage.IsUnit and (APage.Signature <> '') then
   begin
-    Result := TAtlasDocSignature.Parse(APage.Signature);
+    Result := TAtlasDocSignatures.Parse(APage.Signature);
   end;
 end;
 

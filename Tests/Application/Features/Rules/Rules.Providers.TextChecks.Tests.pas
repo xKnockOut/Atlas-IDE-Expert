@@ -49,7 +49,6 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Builtin,
-  Rules.Internals.Checker,
   Rules.Contract,
   Rules.Contract.Api,
   Rules.Providers.TextChecks,

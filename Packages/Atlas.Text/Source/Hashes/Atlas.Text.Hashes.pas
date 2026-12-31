@@ -1,6 +1,6 @@
 ﻿/// <summary>SHA-256 von Bytes als 64 kleine Hexziffern.</summary>
 /// <remarks>
-/// Gemeinsam für Server und Plugin (#4005): Der lokale Verlauf benennt seine Inhalte danach.</remarks>
+/// Für das Plugin (#4005): Der lokale Verlauf benennt seine Inhalte danach.</remarks>
 unit Atlas.Text.Hashes;
 
 interface

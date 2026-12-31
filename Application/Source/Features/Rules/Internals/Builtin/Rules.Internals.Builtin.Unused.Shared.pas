@@ -1,7 +1,8 @@
-﻿/// <summary>Gemeinsame Hilfen der Regeln für Ungenutztes.</summary>
+﻿/// <summary>Gemeinsame Hilfen der Regeln für Ungenutztes, auch von anderen Regelgruppen benutzt.</summary>
 /// <remarks>
 /// Gemeinsame Hilfen der Regeln aus Rules.Internals.Builtin.Unused und ihrer Teil-Units Unused.Duplicates
-/// (duplicate-assignment) und Unused.EmptyRoutines (empty-routine): Namenslisten und Muster, Bereiche von
+/// (duplicate-assignment) und Unused.EmptyRoutines (empty-routine), auch für Regeln zu Benennung, Vererbung,
+/// Ausnahmen und Open Tools API: Namenslisten und Muster, Bereiche von
 /// Namen und ganzen Zeilen, Inline-Variablen und die Frage, ob die Signatur einer Methode von außen vorgegeben
 /// ist.
 /// </remarks>

@@ -87,7 +87,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ExpressionText,
   Atlas.Text.Lines,

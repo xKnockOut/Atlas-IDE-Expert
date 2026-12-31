@@ -2,11 +2,11 @@
 /// Knoten.</summary>
 /// <remarks>
 /// Jede Darstellung (Fundstellen, Hierarchie, Änderungen, Listen mit Kennungen, Weg, Auswirkung, Datenfluss, Issues)
-/// ist ein eigener Teil (TAtlasResultsPart), den die Ansicht kennt: Clear setzt alle Teile zurück; Aufklappen, Öffnen,
-/// Kontextmenü, Klick und Tasten gehen der Reihe nach an die Teile, bis einer sie übernimmt. Die Teile bauen ihre
-/// Steuerelemente selbst in Titelzeile (Header) bzw. Frame (Host); Besitzer ist der Frame. Nachladen beim Aufklappen
-/// kommt aus dem Hintergrund: Der Teil merkt sich am Knoten eine Kennung (BeginLoad) und sucht ihn mit NodeOfLoad
-/// wieder, wenn die Antwort da ist. Knotenobjekte überdauern das Warten nicht sicher (der Baum legt sie beim
+/// ist ein eigener Teil (TAtlasResultsPart), den die Ansicht kennt: Clear setzt alle Teile zurück; Aufklappen, Öffnen
+/// und Tasten gehen der Reihe nach an die Teile, bis einer sie übernimmt, Kontextmenü und Klick an alle. Die Teile
+/// bauen ihre Steuerelemente selbst in Titelzeile (Header) bzw. Frame (Host); Besitzer ist der Frame. Nachladen beim
+/// Aufklappen kommt aus dem Hintergrund: Der Teil merkt sich am Knoten eine Kennung (BeginLoad) und sucht ihn mit
+/// NodeOfLoad wieder, wenn die Antwort da ist. Knotenobjekte überdauern das Warten nicht sicher (der Baum legt sie beim
 /// Neuanlegen seines Fensters neu an, Clear löscht sie).</remarks>
 unit Atlas.Vcl.Results.View;
 

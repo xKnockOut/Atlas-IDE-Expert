@@ -1,10 +1,13 @@
-﻿/// <summary>Werte der Einstellungen der Build-Pipeline: Prüfung vor dem Compile und Release-Wächter.</summary>
+﻿/// <summary>Werte der Einstellungen der Build-Pipeline: Prüfung vor dem Compile, Release-Wächter, Stückliste und
+/// Build-Vergleich.</summary>
 /// <remarks>
 /// Werte der Einstellungen der Build-Pipeline (#529, #533, #1455), ohne VCL und
-/// Open Tools API: build.gate, build.gateTimeoutMs, build.releaseConfigs und
-/// build.releaseChecks. Base: Einstellungen und Optionsdialog lesen und
-/// schreiben sie, auch ohne das Modul atlas.buildpipeline; Prüfung vor dem
-/// Kompilieren und Release-Wächter (Modul) werten sie aus.
+/// Open Tools API: build.gate, build.gateTimeoutMs, build.releaseConfigs,
+/// build.releaseChecks, build.releaseDebugUnits, build.releaseVersionSource,
+/// build.sbom, build.sbomFormat und build.summary.sizePercent/durationPercent.
+/// In Atlas.Plugin, weil Atlas.Plugin.Settings sie auch ohne das Modul
+/// atlas.buildpipeline liest; Prüfung vor dem Kompilieren und Release-Wächter
+/// (Modul) werten sie aus.
 /// Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“
 /// (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“). Fehlende
 /// Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus, nur optimization an

@@ -5,7 +5,7 @@
 /// Git, ein KI-Assistent oder ein anderer Editor ändern Quelltexte, ohne dass die
 /// IDE es meldet. Der Beobachter (Providers.FolderWatcher) liefert rohe
 /// Ereignisse; diese Klasse filtert sie nach Endung, fasst mehrere Ereignisse
-/// derselben Datei zusammen und gibt sie erst heraus, wenn QuietMs lang nichts
+/// derselben Datei zusammen und gibt sie erst heraus, wenn cQuietMs lang nichts
 /// mehr kam (git checkout ändert viele Dateien kurz nacheinander).
 /// Zusammenfassen: angelegt + gelöscht entfällt, gelöscht + angelegt ist
 /// geändert, angelegt + geändert bleibt angelegt.
@@ -61,9 +61,10 @@ type
     destructor Destroy; override;
     /// <summary>Rohes Ereignis zu einem vollen Pfad zum Zeitpunkt ANow (ms).</summary>
     procedure Add(const AFileName: string; AAction: Cardinal; ANow: UInt64);
-    /// <summary>Gesammelte Änderungen, wenn seit dem letzten Add QuietMs vergangen sind; sonst leer.</summary>
+    /// <summary>Gesammelte Änderungen, wenn seit dem letzten Add cQuietMs vergangen sind; sonst leer.</summary>
     function Take(ANow: UInt64): TArray<TAtlasFileChange>;
-    /// <summary>Quelltext, Formular oder Projektdatei, nicht in .git, __history oder __recovery.</summary>
+    /// <summary>Quelltext, VCL-Formular (.dfm, nicht .fmx) oder Projektdatei, nicht in .git, __history oder
+    /// __recovery.</summary>
     class function IsWatched(const AFileName: string): Boolean; static;
     /// <summary>Zu beobachtende Ordner zu den Projektdateien: Git-Arbeitsverzeichnis darüber,
     /// sonst der Projektordner; ohne doppelte und ohne Ordner unterhalb eines anderen.</summary>

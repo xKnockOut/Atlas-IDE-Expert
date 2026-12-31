@@ -1,10 +1,10 @@
-﻿/// <summary>Setzt Befehlszeilen für gestartete Programme zusammen; die einzige Stelle, die Argumente in
-/// Anführungszeichen setzt (Server und Plugin).</summary>
+﻿/// <summary>Setzt Befehlszeilen für gestartete Programme zusammen und Argumente dabei in Anführungszeichen (Server
+/// und Plugin).</summary>
 /// <remarks>
-/// Befehlszeilen für gestartete Programme (gemeinsam für Server und Plugin).
-/// Einzige Stelle, die Argumente in Anführungszeichen setzt: Weichen Kopien
-/// voneinander ab, kann ein Argument in zwei zerfallen oder ein fremdes
-/// Anführungszeichen den Rest der Zeile übernehmen.
+/// Eine Stelle für alle: Weichen Kopien voneinander ab, kann ein Argument in
+/// zwei zerfallen oder ein fremdes Anführungszeichen den Rest der Zeile
+/// übernehmen. Eigene Regeln haben nur Zeilen, die selbst eine Befehlszeile für
+/// cmd.exe enthalten, und feste Programmpfade ohne Argumente.
 /// - Quote und Join nach den Regeln von CommandLineToArgvW (so lesen
 ///   Programme mit C-Laufzeit, git, svn, pwsh und dcc ihre Argumente):
 ///   Backslashes zählen nur vor einem Anführungszeichen, dort werden sie

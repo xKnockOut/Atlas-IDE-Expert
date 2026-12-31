@@ -1,5 +1,5 @@
 ﻿/// <summary>LSP-Seite der Konfiguration des Arbeitsbereichs (TWorkspaceConfiguration): Fehler in atlas.json als
-/// publishDiagnostics und Editor-Einstellungen aus workspace/configuration.</summary>
+/// publishDiagnostics und Editor-Einstellungen aus workspace/didChangeConfiguration.</summary>
 /// <remarks>
 /// LSP-Seite der Konfiguration des Arbeitsbereichs (TWorkspaceConfiguration): Fehler in atlas.json als
 /// textDocument/publishDiagnostics, Editor-Einstellungen aus workspace/didChangeConfiguration und

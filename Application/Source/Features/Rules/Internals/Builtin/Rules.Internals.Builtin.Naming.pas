@@ -13,7 +13,7 @@
 /// "parameter", "constant"), sonst die Projektdatei .atlas (naming, über den
 /// Projektkontext der IDE), sonst der Standard. Ein leerer Wert schaltet die
 /// Art ab. Die Regel ist experimentell: Sie läuft nur, wenn atlas.json sie
-/// einschaltet; ohne eingestellte Konvention bleibt sie still.
+/// einschaltet.
 ///
 /// Ausnahmen: Schleifenzähler aus einem Buchstaben (I, J, K), Parameter
 /// Sender, Self und Result, Namen nach "ignore" (Muster mit * und ?),
@@ -319,11 +319,6 @@ type
     procedure Run;
   end;
 
-function ShortName(const AName: string): string;
-begin
-  Result := Copy(AName, LastDelimiter('.', AName) + 1, MaxInt);
-end;
-
 function DeclaresName(ANode: TSyntaxNode; const AName: string): Boolean;
 var
   mName: string;
@@ -510,7 +505,7 @@ begin
   begin
     Exit(SameText(ARoutine.Name, AMethod));
   end;
-  Result := (Pos('.', ARoutine.Name) > 0) and SameText(ShortName(ARoutine.Name), AMethod) and
+  Result := (Pos('.', ARoutine.Name) > 0) and SameText(TTextNames.LastPart(ARoutine.Name), AMethod) and
     SameText(TTextNames.BareTypeName(Copy(ARoutine.Name, 1, LastDelimiter('.', ARoutine.Name) - 1)), ATypeName);
 end;
 
@@ -913,7 +908,7 @@ begin
   if Pos('.', AQualified) > 0 then
   begin
     mTypeName := TTextNames.BareTypeName(Copy(AQualified, 1, LastDelimiter('.', AQualified) - 1));
-    mMethod := ShortName(AQualified);
+    mMethod := TTextNames.LastPart(AQualified);
   end;
   for mRoutine in FRoutineDecls do
   begin

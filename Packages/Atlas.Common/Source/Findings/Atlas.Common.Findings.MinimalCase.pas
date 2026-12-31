@@ -28,9 +28,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Findings.MinimalCase.Directives,
-  Atlas.Common.Findings.MinimalCase.Reducer,
-  Atlas.Common.Findings.MinimalCase.Neutralizer;
+  Atlas.Common.Findings.Internals.MinimalCase.Directives,
+  Atlas.Common.Findings.Internals.MinimalCase.Reducer,
+  Atlas.Common.Findings.Internals.MinimalCase.Neutralizer;
 
 type
   /// <summary>Lauf von Build: Zwischenstand und Zähler.</summary>

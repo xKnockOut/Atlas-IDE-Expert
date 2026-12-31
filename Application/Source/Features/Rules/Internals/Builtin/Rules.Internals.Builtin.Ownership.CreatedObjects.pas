@@ -56,7 +56,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.SyntaxNodes,
-  Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.CreateWithoutAssignment;
 
 const

@@ -8,8 +8,7 @@ unit Rules.Internals.Builtin.Exceptions.ExceptionObjects;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Concurrency.ThreadExecute;
+  Rules.Contract;
 
 type
   TExceptionFreedRule = class(TInterfacedObject, IRule)
@@ -30,7 +29,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Localization.Texts,

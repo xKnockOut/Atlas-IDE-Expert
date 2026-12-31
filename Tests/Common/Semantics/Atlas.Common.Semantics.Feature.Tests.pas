@@ -15,8 +15,6 @@ type
     procedure ProjectFeatureKeepsServices;
     [Test]
     procedure IndexFeatureWithoutEnsureUnit;
-    [Test]
-    procedure UnitOfFilePrefersCurrent;
   end;
 
 implementation
@@ -110,20 +108,6 @@ begin
   finally
     mFeature.Free;
   end;
-end;
-
-procedure TIndexFeatureTests.UnitOfFilePrefersCurrent;
-var
-  mCurrent, mUnit: TUnitIndex;
-begin
-  mCurrent := Default(TUnitIndex);
-  mCurrent.FileName := 'C:\P\Haupt.pas';
-  mCurrent.UnitName := 'Haupt';
-  // Die eigene Datei kommt aus dem Editor-Stand, ohne den Index zu fragen.
-  Assert.IsTrue(UnitOfFile(nil, mCurrent, 'c:\p\haupt.pas', mUnit));
-  Assert.AreEqual('Haupt', mUnit.UnitName);
-  mCurrent := Default(TUnitIndex);
-  mUnit := Default(TUnitIndex);
 end;
 
 initialization

@@ -56,7 +56,7 @@ uses
   Atlas.Text.Names,
   Rules.Internals.Derived,
   Rules.Internals.TypedScope,
-  Rules.Internals.Builtin.Ownership.LocalObjects,
+  Rules.Internals.Builtin.Ownership.NewObjects,
   Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 

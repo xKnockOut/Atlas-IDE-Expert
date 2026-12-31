@@ -35,7 +35,7 @@ type
     /// AMaxBytes = 0 schaltet die Rotation ab.</summary>
     constructor Create(const AFileName: string; AAppend: Boolean; const AFallbackTag: string;
       AMaxBytes: Int64); overload;
-    /// <summary>Wie oben mit AMaxBytes = DefaultMaxBytes.</summary>
+    /// <summary>Wie oben mit AMaxBytes = cDefaultMaxBytes.</summary>
     constructor Create(const AFileName: string; AAppend: Boolean; const AFallbackTag: string); overload;
     destructor Destroy; override;
     /// <summary>Tatsächlich benutzte Datei (nach einem Ausweichen die mit Kennung).</summary>

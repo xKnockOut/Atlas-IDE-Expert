@@ -18,7 +18,7 @@
 ///     Präfix stehen sie ganz oben; mit Präfix hinter den Treffern, damit Enter
 ///     nach "skC" den Wert übernimmt und nicht alle Zweige.
 ///   - Deklarationen eines unbekannten Namens (#471) stehen als Aktionen am
-///     Ende, unter der Überschrift UnknownHeader („Name ist unbekannt“).
+///     Ende, unter der Überschrift cUnknownHeader („Name ist unbekannt“).
 ///   - Hinweise „n Methoden von I fehlen“ (#466) passen immer und stehen ganz oben, auch mit Präfix; der
 ///     Controller wählt sie nicht vor.
 ///   - Komponenten aus dem Formular (#455) stehen als eigene Gruppe mit Überschrift („Formular frmMain“) vor allen
@@ -41,7 +41,7 @@
 ///     fremden Objekts (Restricted), dann Einträge, die nur über Familie oder Vererbung zum erwarteten Typ passen
 ///     (FitsLoosely). Als deprecated markierte stehen am Ende ihrer Gruppe.
 ///   - Rest der Liste (#497, TAtlasListMode): Filter zeigt nur Treffer. All hängt mit Präfix die übrigen Einträge
-///     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
+///     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift cRestHeader („Weitere
 ///     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
 ///     vor der Gruppe des unbekannten Namens.
 ///   - Erwarteter Typ T (#3233, abschaltbar über ExpectedTypeGroups): „Passt zu T“, dann „Enthält T“ (Einträge mit
@@ -117,7 +117,7 @@ type
     cUnknownHeader = -3;
     /// <summary>Überschrift „Weitere Einträge“ vor dem gedämpften Rest (#497, TAtlasListMode.Rest).</summary>
     cRestHeader = -4;
-    /// <summary>Höchstens so viele Tippfehler-Treffer; nur bei weniger regulären als MinRegular.</summary>
+    /// <summary>Höchstens so viele Tippfehler-Treffer; nur bei weniger regulären als cMinRegular.</summary>
     cMaxTypos = 5;
     cMinRegular = 3;
   public
@@ -125,10 +125,10 @@ type
     class function ChipOf(const AItem: TAtlasCompletionItem): TAtlasChip; static;
     /// <summary>Gehört AItem zum Filter AChip? All passt immer.</summary>
     class function Matches(const AItem: TAtlasCompletionItem; AChip: TAtlasChip): Boolean; static;
-    /// <summary>Ähnliche Namen zu APattern als TypoHeader + Indizes (#485); leer ohne.</summary>
+    /// <summary>Ähnliche Namen zu APattern als cTypoHeader + Indizes (#485); leer ohne.</summary>
     class function Typos(const AItems: TAtlasCompletionItems; const APattern: string;
       const AOptions: TAtlasRankOptions; const AScores, ABoosts: TArray<Integer>): TArray<Integer>; static;
-    /// <summary>Anzeigereihenfolge: Indizes in AItems, Header (-1) vor Gruppen geerbter Member.</summary>
+    /// <summary>Anzeigereihenfolge: Indizes in AItems, cHeader (-1) vor Gruppen geerbter Member.</summary>
     class function Order(const AItems: TAtlasCompletionItems; const APattern: string;
       const AOptions: TAtlasRankOptions): TArray<Integer>; overload; static;
     /// <summary>Wie oben; ARestStart ist die Position des ersten Eintrags ohne Treffer (#497), -1 ohne.</summary>
@@ -138,7 +138,7 @@ type
     class function ChipCounts(const AItems: TAtlasCompletionItems; const APattern: string): TAtlasChipCounts; static;
     /// <summary>Einträge ohne Überschriften.</summary>
     class function ItemCount(const AOrder: TArray<Integer>): Integer; static;
-    /// <summary>Überschrift statt Eintrag (Header, TypoHeader)?</summary>
+    /// <summary>Überschrift statt Eintrag (cHeader, cTypoHeader, cUnknownHeader, cRestHeader)?</summary>
     class function IsHeader(AValue: Integer): Boolean; static;
     /// <summary>Nur „Meintest du“-Einträge, kein regulärer Treffer (#485): Die Fußzeile nennt dann
     /// „Keine Treffer für ‚…‘“.</summary>
@@ -689,8 +689,8 @@ begin
   end;
 end;
 
-/// <summary>Überschrift vor AItem: UnknownHeader vor den Deklarationen eines unbekannten Namens (#471), sonst
-/// Header.</summary>
+/// <summary>Überschrift vor AItem: cUnknownHeader vor den Deklarationen eines unbekannten Namens (#471), sonst
+/// cHeader.</summary>
 function HeaderOf(const AItem: TAtlasCompletionItem): Integer;
 begin
   if AItem.Unknown <> '' then
@@ -1166,7 +1166,7 @@ begin
   end;
 end;
 
-/// <summary>Position der Überschrift UnknownHeader (#471) in AOrder; Länge ohne.</summary>
+/// <summary>Position der Überschrift cUnknownHeader (#471) in AOrder; Länge ohne.</summary>
 function UnknownStart(const AOrder: TArray<Integer>): Integer;
 var
   mPosition: Integer;
@@ -1181,7 +1181,7 @@ begin
   Result := Length(AOrder);
 end;
 
-/// <summary>ARest vor der Gruppe des unbekannten Namens (#497): bei Rest unter RestHeader. ARestStart wird die
+/// <summary>ARest vor der Gruppe des unbekannten Namens (#497): bei Rest unter cRestHeader. ARestStart wird die
 /// Position des ersten Rest-Eintrags; ohne Rest bleibt alles, wie es ist.</summary>
 function WithRest(const AOrder, ARest: TArray<Integer>; AMode: TAtlasListMode; var ARestStart: Integer):
   TArray<Integer>;
@@ -1223,7 +1223,7 @@ begin
   mRanker := TRanker.Create(AItems, APattern, AOptions);
   try
     Result := WithConversions(AItems, mRanker.Order(APattern), AOptions);
-    // Tippfehler (#485): wenig reguläre Treffer, dann bis zu MaxTypos ähnliche Namen unter „Meintest du“, vor
+    // Tippfehler (#485): wenig reguläre Treffer, dann bis zu cMaxTypos ähnliche Namen unter „Meintest du“, vor
     // der Gruppe des unbekannten Namens (#471), die nicht als Treffer zählt.
     mUnknown := UnknownStart(Result);
     if (ItemCount(Copy(Result, 0, mUnknown)) < cMinRegular) and (TAtlasCompletionMatcher.TypoLimit(APattern) > 0) then

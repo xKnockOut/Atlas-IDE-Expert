@@ -14,7 +14,7 @@
 /// "X.Free;" in verschiedenen Routinen sind damit verschiedene Einträge;
 /// wandert ein Treffer in eine andere Routine, gilt er als neu.
 /// Zusätzlich hält jeder Eintrag einen Fingerabdruck des Codekontexts (die
-/// Zeile und je ContextLines Zeilen davor und danach, Leerraum normalisiert;
+/// Zeile und je cContextLines Zeilen davor und danach, Leerraum normalisiert;
 /// der Kopf der eigenen Routine zählt als leere Zeile, damit ihr Name nicht
 /// eingeht).
 /// Wurde eine Routine umbenannt (ihr alter Name kommt in der Datei nicht mehr

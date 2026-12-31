@@ -7,7 +7,8 @@
 /// anmeldet; das Modul Selbsttest liegt keinem Release bei. Ohne Quelle kostet jede Stelle einen Vergleich (Active) und
 /// löst nichts aus.
 /// Die Quelle wird unter einer Sperre gefragt: Use(nil) kehrt erst zurück, wenn niemand mehr in ihr ist, und ihr
-/// Package kann danach entladen werden. Alles darf aus jedem Thread kommen.</remarks>
+/// Package kann danach entladen werden. Alles darf aus jedem Thread kommen. Die Quelle ist mit Absicht prozessweit: Die
+/// Sicherung (TAtlasGuard) ist statisch und hat keinen Konstruktor, der sie entgegennähme.</remarks>
 unit Atlas.Plugin.Diagnostics.FaultPoints;
 
 interface

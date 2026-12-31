@@ -1,7 +1,6 @@
 ﻿/// <summary>Regel thread-free-with-free-on-terminate: Free an einem Thread, der sich selbst freigibt.</summary>
 /// <remarks>
-/// Regel thread-free-with-free-on-terminate aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird
-/// sie dort.
+/// Regel thread-free-with-free-on-terminate aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate;
 
@@ -9,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TThreadFreeWithFreeOnTerminateRule = class(TInterfacedObject, IRule)
@@ -24,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,

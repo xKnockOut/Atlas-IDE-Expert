@@ -85,6 +85,8 @@ type
     /// auf die Zweige der Datei.</summary>
     class function EditorOptions(const ADefines: TArray<string>; const AFileName: string;
       const AResolver: TIncludeResolver): TPreprocessorOptions; overload; static;
+    /// <summary>ASource(AFileName), ohne Quelle TPascalSource.Default.</summary>
+    class function SourceFor(const ASource: TPascalSourceFunc; const AFileName: string): TPascalSource; static;
     /// <summary>Optionen wie beim Editor-Baum für die Datei ASource (Symbole, Dateiname, Include-Suche).</summary>
     class function SourceOptions(const ASource: TPascalSource): TPreprocessorOptions; static;
     /// <summary>Inaktive Bereiche der Hauptdatei (ohne Include-Dateien).</summary>
@@ -130,8 +132,8 @@ type
     class procedure SetSystemNamesProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
-    /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)"; False bei Schaltern wie {$I+}.
-    /// </summary>
+    /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)", Hochkommas bleiben stehen; False bei
+    /// Schaltern wie {$I+}.</summary>
     class function IncludeFileOf(const ADirective: string; out AName: string): Boolean; static;
   end;
 
@@ -245,6 +247,18 @@ begin
   Result := EditorOptions(ADefines);
   Result.FileName := AFileName;
   Result.ResolveInclude := AResolver;
+end;
+
+class function TPascalPreprocessor.SourceFor(const ASource: TPascalSourceFunc; const AFileName: string): TPascalSource;
+begin
+  if Assigned(ASource) then
+  begin
+    Result := ASource(AFileName);
+  end
+  else
+  begin
+    Result := TPascalSource.Default;
+  end;
 end;
 
 class function TPascalPreprocessor.SourceOptions(const ASource: TPascalSource): TPreprocessorOptions;

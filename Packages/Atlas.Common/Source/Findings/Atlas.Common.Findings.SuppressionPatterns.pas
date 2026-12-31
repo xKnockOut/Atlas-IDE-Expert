@@ -26,7 +26,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Findings.SuppressionPatterns.Features;
+  Atlas.Common.Findings.Internals.SuppressionPatterns.Features;
 
 const
   /// <summary>Kleinste Gruppe, die im Bericht erscheint.</summary>

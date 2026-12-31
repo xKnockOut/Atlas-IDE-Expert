@@ -19,15 +19,15 @@
     "count": 1,
     "reason": "Suche nach einem Ordnernamen im Text"
   },
-  "Atlas.Common.RuntimeFiles.SystemFiles": {
+  "Atlas.Common.RuntimeFiles.Internals.SystemFiles": {
     "count": 1,
     "reason": "Name einer System-DLL ohne Pfad, Tabelle in Kleinschreibung"
   },
-  "Atlas.Common.Sbom.PackageUrl": {
+  "Atlas.Common.Sbom.Internals.PackageUrl": {
     "count": 1,
     "reason": "purl verlangt Kleinschreibung"
   },
-  "Atlas.Common.Updates.SourceBuild": {
+  "Atlas.Common.Updates.Internals.SourceBuild": {
     "count": 2,
     "reason": "Dateinamen ohne Ordner (.map zum Package)"
   },

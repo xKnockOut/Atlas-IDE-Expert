@@ -20,7 +20,7 @@
 ///   für dieses Editorfenster (das Kontextmenü der IDE bleibt zu) und ruft
 ///   OnOverlayMenu mit den Elementen und der Mausposition. Jeder Rechtsklick
 ///   auf ein Element merkt die Elemente für den Befehl „Element ausblenden …“
-///   im Atlas-Untermenü (TakeClick, höchstens ClickMs alt).
+///   im Atlas-Untermenü (TakeClick, höchstens cClickMs alt).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.ToolsApi.Editor.Elements;
 
@@ -119,7 +119,7 @@ type
     class procedure Start(const ATeamFile: TAtlasElementsTeamFile); static;
     /// <summary>Beendet das Merken und vergisst die Haken.</summary>
     class procedure Stop; static;
-    /// <summary>AElement an ALine (0-basiert) von AFileName gezeichnet; ARect in Koordinaten des Editors,
+    /// <summary>Das Element ATarget wurde gezeichnet; ARect in Koordinaten des Editors,
     /// ATopRow die oberste Zeile der Ansicht, ALineHeight die Zeilenhöhe in Pixeln.</summary>
     class procedure Painted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
       static;
@@ -134,7 +134,7 @@ type
     class function OnLine(const AFileName: string; ALine: Integer): TArray<TAtlasHideTarget>; static;
     /// <summary>Elemente unter X, Y (Koordinaten des Editors) bei oberster Zeile ATopRow.</summary>
     class function At(const AFileName: string; ATopRow, AX, AY: Integer): TArray<TAtlasHideTarget>; static;
-    /// <summary>Elemente des letzten Rechtsklicks in AFileName (höchstens ClickMs alt); vergisst ihn.</summary>
+    /// <summary>Elemente des letzten Rechtsklicks in AFileName (höchstens cClickMs alt); vergisst ihn.</summary>
     class function TakeClick(const AFileName: string; out ATargets: TArray<TAtlasHideTarget>): Boolean; static;
     /// <summary>Alle Treffer vergessen und den Editor neu zeichnen lassen (nach dem Ausblenden).</summary>
     class procedure Reset; static;

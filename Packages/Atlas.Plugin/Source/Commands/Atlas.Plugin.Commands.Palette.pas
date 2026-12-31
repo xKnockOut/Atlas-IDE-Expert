@@ -495,9 +495,8 @@ begin
   end;
 end;
 
-/// <summary>Alle Zeichen von APattern kommen in AText in dieser Reihenfolge vor (Großschreibung egal).</summary>
-
 const
+  /// <summary>Güte eines losen Treffers (nur Teilfolge, ohne Wortgrenzen).</summary>
   cScoreLoose = 100;
 
 { TAtlasCommandPalette }
@@ -545,7 +544,7 @@ begin
 end;
 
 /// <summary>Treffergüte von ACommand zu APattern: Beschriftung, ersatzweise mit Menüpfad ("projekt erz" findet
-/// „Erzeugen“ unter „Projekt“, halbe Güte), zuletzt lose als Teilfolge; NoMatch ohne Treffer.</summary>
+/// „Erzeugen“ unter „Projekt“, halbe Güte), zuletzt lose als Teilfolge; cNoMatch ohne Treffer.</summary>
 function MatchScore(const APattern: string; const ACommand: TAtlasCommand): Integer;
 begin
   Result := TAtlasCompletionMatcher.Score(APattern, ACommand.Caption);

@@ -537,7 +537,6 @@ var
   mSymbol: TResolvedSymbol;
   mLookup: TNameResolver;
 begin
-  // Eigene Kopien: anonyme Methoden fangen keine Parameter der umgebenden Routine.
   mSymbol := ASymbol;
   mLookup := AResolver;
   Result := TCompletionGenerics.Allowed(AKind, AConstraints,

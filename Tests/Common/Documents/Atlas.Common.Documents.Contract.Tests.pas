@@ -33,6 +33,7 @@ implementation
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.Reads,
   System.SysUtils;
 
 /// <summary>Leser, der nur AFileName kennt (ohne Groß-/Kleinschreibung) und AText liefert.</summary>

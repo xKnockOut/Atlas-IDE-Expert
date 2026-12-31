@@ -23,7 +23,7 @@
 ///   genommen; überlappt eine eine schon genommene, bleibt sie für den nächsten
 ///   Durchgang, der den geänderten Text neu prüft. Neue sichere Treffer, die erst durch eine Korrektur entstehen
 ///   (die Korrektur einer Regel erzeugt einen Treffer einer anderen, #2612), bekommen ebenfalls einen Durchgang.
-///   Höchstens MaxPasses Durchgänge; was danach noch überlappt, zählt als Konflikt.
+///   Höchstens cMaxPasses Durchgänge; was danach noch überlappt, zählt als Konflikt.
 /// - Kehrt ein Durchgang zu einem früheren Text zurück (zwei Korrekturen heben einander auf), kreisen die Regeln
 ///   der Durchgänge dazwischen (#2612): Die Datei bleibt unverändert (Cycle nennt die Regeln, "a ↔ b") und die
 ///   Zusammenfassung führt den Kreis auf, statt nur einen Konflikt zu zählen. Der Vergleich braucht keinen weiteren
@@ -168,8 +168,8 @@ type
     constructor Create(const AFiles: TArray<string>);
     destructor Destroy; override;
     /// <summary>Liest eine weitere Datei, die eine Korrektur mitändert, und merkt sich ihr Format für das
-    /// Zurückschreiben. False, wenn sie gesperrt (im Editor offen), nicht vorhanden oder nicht lesbar ist; dann AText =
-    /// ''.</summary>
+    /// Zurückschreiben. False, wenn sie gesperrt (wird selbst korrigiert oder ist schon vergeben), nicht vorhanden
+    /// oder nicht lesbar ist; dann AText = ''.</summary>
     function Read(const AFileName: string; out AText: string): Boolean;
     /// <summary>Für TBulkFixOptions.ReadOther; gilt, solange das Objekt lebt.</summary>
     function Reader: TDocumentReadText;

@@ -1,7 +1,6 @@
 ﻿/// <summary>Zugang zum Server der Versionsverwaltung ohne Prozess: Zustand aus Exit-Code und Fehlerkennungen,
-/// Anmeldebefehle.</summary>
+/// Umgebung ohne Rückfragen (#1287).</summary>
 /// <remarks>
-/// Zugang zum Server der Versionsverwaltung (#1287), ohne Prozess:
 /// - State ordnet Exit-Code und feste Fehlerkennungen aus stderr von git bzw.
 ///   svn einem Zustand zu (erreichbar, Anmeldung nötig, nicht erreichbar, kein
 ///   Server). stderr wird nur durchsucht, nie weitergegeben oder protokolliert.
@@ -11,6 +10,8 @@
 /// - NoPromptEnvironment ergänzt die Umgebung jedes Prozesses um
 ///   GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never: git und Git Credential
 ///   Manager fragen nie nach Zugangsdaten (der Prozessläufer ist unsichtbar).
+/// - BytesEnvironment setzt LC_ALL=C, SvnPathMissing erkennt einen fehlenden
+///   Pfad auf dem Server.
 /// Auch der Server übersetzt diese Unit (über Atlas.VersionControl.Repository.Tools); deshalb
 /// nur RTL und Atlas.VersionControl.Repository.Contract.</remarks>
 unit Atlas.VersionControl.Repository.ServerAccess;

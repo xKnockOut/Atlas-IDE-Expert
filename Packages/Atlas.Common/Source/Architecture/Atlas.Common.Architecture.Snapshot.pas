@@ -594,11 +594,11 @@ begin
     .Append(', "outer": ').Append(ASubsystem.Outer)
     .Append(', "cohesion": ').Append(Number(ASubsystem.Cohesion))
     .Append(', "isolated": ').Append(TJsonText.Bool(ASubsystem.Isolated));
-  // Nur bei nachgeteilten Teilsystemen: Stände ohne Nachteilung bleiben wie vor #1364.
   if ASubsystem.Foundation then
   begin
     ABuilder.Append(', "foundation": true');
   end;
+  // Nur bei nachgeteilten Teilsystemen: Stände ohne Nachteilung bleiben wie vor #1364.
   if ASubsystem.Parent <> '' then
   begin
     ABuilder.Append(', "parent": ').Append(Text(ASubsystem.Parent));

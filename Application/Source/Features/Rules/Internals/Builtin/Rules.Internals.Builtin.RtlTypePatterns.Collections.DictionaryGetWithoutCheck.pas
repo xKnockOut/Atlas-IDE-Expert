@@ -1,7 +1,11 @@
 ﻿/// <summary>Regel dictionary-get-without-check: Dictionary-Zugriff ohne vorherige Prüfung des Schlüssels.</summary>
 /// <remarks>
-/// Regel dictionary-get-without-check aus Rules.Internals.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird
-/// sie dort.
+/// Dict[Key] bzw. Dict.Items[Key] gelesen, ohne dass ContainsKey oder TryGetValue denselben Schlüssel vorher in der
+/// Routine geprüft hat (#933). Still bleibt die Regel, wenn die Routine das Dictionary vorher selbst füllt (Add,
+/// AddOrSetValue, Dict[K] := …) oder der Schlüssel aus Keys stammt (for K in Dict.Keys, Namen := Dict.Keys.ToArray).
+/// Felder, die die Unit an anderer Stelle füllt, sichert die Klasse selbst (#1109). Korrektur: TryGetValue mit
+/// Vorgabewert.
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Collections.DictionaryGetWithoutCheck;
 
@@ -24,7 +28,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
@@ -33,7 +36,6 @@ uses
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Index.Contract,
-  Rules.Internals.ManagedTypes,
   Atlas.Text.Lines,
   Rules.Internals.Builtin.RtlTypePatterns.Tokens,
   Atlas.Common.Findings.Contract,

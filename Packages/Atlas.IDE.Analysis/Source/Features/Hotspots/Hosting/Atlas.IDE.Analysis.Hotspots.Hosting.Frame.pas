@@ -132,7 +132,7 @@ type
     FParts: TParts;
     FHandlers: THandlers;
     FState: TState;
-    /// <summary>Setzt die Ebene (units oder methods), füllt die Listen und behält die Auswahl nach Namen.</summary>
+    /// <summary>Setzt die Ebene ("unit" oder "method"), füllt die Listen und behält die Auswahl nach Namen.</summary>
     procedure SetLevelValue(const AValue: string);
   protected
     procedure CreateWnd; override;

@@ -1,10 +1,10 @@
 ﻿/// <summary>Code Lens mit Code-Metriken im Editor: Werte je Methode und Aufbau als Pille am Zeilenende.</summary>
 /// <remarks>
-/// Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756; bis dahin in
-/// Base): Länge, Verschachtelungstiefe, zyklomatische und kognitive
+/// Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756):
+/// Länge, Verschachtelungstiefe, zyklomatische und kognitive
 /// Komplexität und Parameteranzahl je Methode, dazu die Kennzahlen des Aufbaus
 /// (#939, #980).
-/// - Werte: Base holt sie je Datei und Textstand für alle Leser (die
+/// - Werte: Atlas.ToolsApi.EditorLines.MetricsSource holt sie je Datei und Textstand für alle Leser (die
 ///   Atlas-Statusleiste liest denselben Abruf). Die Lens meldet über
 ///   TAtlasMetricsLensParts.Want Bedarf „zeigen“ an, solange sie läuft und
 ///   codeLens.metrics an ist; dann zeichnet der Abruf nach jeder Antwort den
@@ -73,7 +73,8 @@ type
     /// passt.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-    /// <summary>Zeichnet die Pille mit Text AText am Zeilenende, hervorgehoben bei AOver (Maus darüber).</summary>
+    /// <summary>Zeichnet die Pille mit Text AText am Zeilenende, in der Warnfarbe bei AOver (Wert über dem
+    /// Grenzwert).</summary>
     procedure PaintPill(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const ALine, AName,
       AText: string; AOver: Boolean);
   public

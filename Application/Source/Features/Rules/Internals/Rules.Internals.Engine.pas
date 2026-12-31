@@ -160,6 +160,7 @@ uses
   Atlas.Common.Completion.Settings,
   Rules.Internals.DfmProperties.Settings,
   Atlas.Common.Completion.Contract,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Semantics.Refactoring.Settings,

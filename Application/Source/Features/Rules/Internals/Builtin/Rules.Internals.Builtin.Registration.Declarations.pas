@@ -2,7 +2,7 @@
 /// <remarks>
 /// Anmeldung der eingebauten Prüfregeln für Deklarationen und Aufbau (Deklarationen, Typen, Vererbung,
 /// Sichtbarkeit, Units, Direktiven, Stil, Metriken, Benennung, Dokumentation). Rules.Internals.Builtin ruft die
-/// drei Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele Units einbindet
+/// Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele Units einbindet
 /// (metric-uses-count).
 /// </remarks>
 unit Rules.Internals.Builtin.Registration.Declarations;

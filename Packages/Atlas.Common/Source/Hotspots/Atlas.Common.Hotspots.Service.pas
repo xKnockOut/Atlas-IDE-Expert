@@ -74,7 +74,7 @@ type
     FResultKey: string;
     FResult: THotspotResult;
     FHasResult: Boolean;
-    /// <summary>Verlauf je Methode und Stand (Schlüssel: Stand, Datei, Zeilen).</summary>
+    /// <summary>Verlauf je Methode und Stand (Schlüssel: Datei und Zeilen).</summary>
     FLineLogs: TDictionary<string, TArray<THotspotLineCommit>>;
     /// <summary>Routinen im Stand vor dem Trend-Abstand je Datei (gilt für FHistoryKey).</summary>
     FPast: TDictionary<string, THotspotPastText>;
@@ -121,7 +121,7 @@ type
     /// <summary>Wie oben mit festem „jetzt“ (UTC, Tests).</summary>
     function Analyze(const ARequest: THotspotRequest; const AVcs: IHotspotVcs; ANow: TDateTime): THotspotResult;
       overload;
-    /// <summary>Wie oft wirklich gerechnet, der Verlauf gelesen bzw. ein Methodenverlauf gelesen wurde (Tests).
+    /// <summary>Wie oft wirklich gerechnet wurde (Tests).
     /// </summary>
     [TestSeam]
     function Computations: Integer;
@@ -149,7 +149,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Architecture.Settings,
   Atlas.Common.Hotspots.Settings,
-  Atlas.Common.Architecture.Contract;
+  Atlas.Common.Architecture.Contract,
+  Atlas.Common.Hotspots.Keys;
 
 {$SCOPEDENUMS ON}
 

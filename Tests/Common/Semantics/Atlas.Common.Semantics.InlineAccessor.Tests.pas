@@ -43,7 +43,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.InlineAccessor,
   Atlas.Tests.SourceText;
@@ -103,6 +102,13 @@ const
     #10 +
     'end.'#10;
 
+/// <summary>Klasse AClass aus AText; ATree und Ergebnis gehören dem Aufrufer.</summary>
+function ParseLayout(const AText, AClass: string; out ATree: TSyntaxTree): TClassLayout;
+begin
+  ATree := TPascalParser.Parse(AText);
+  Result := TClassLayout.Read(ATree, AText, TClassLayout.DeclNamed(ATree, AClass));
+end;
+
 function Names(const AAccessors: TArray<TTrivialAccessor>): string;
 var
   mItem: TTrivialAccessor;
@@ -129,7 +135,7 @@ var
   mTree: TSyntaxTree;
   mAccessor: TTrivialAccessor;
 begin
-  mLayout := TMemberTransfer.ParseLayout(AText, AClass, mTree);
+  mLayout := ParseLayout(AText, AClass, mTree);
   try
     if TInlineAccessor.Check(mLayout, mLayout.Find(AName)[0], Options(AEqualityCheck), AInterfaces, mAccessor,
       Result) then
@@ -150,7 +156,7 @@ var
   mTree: TSyntaxTree;
   mFound: TArray<TTrivialAccessor>;
 begin
-  mLayout := TMemberTransfer.ParseLayout(cSource, 'TFoo', mTree);
+  mLayout := ParseLayout(cSource, 'TFoo', mTree);
   try
     mFound := TInlineAccessor.InClass(mLayout, Options(True), nil);
     Assert.AreEqual('GetName=FName SetName=FName GetCount=FCount SetCount=FCount', Names(mFound));
@@ -260,7 +266,7 @@ var
   mTree: TSyntaxTree;
   mReason: string;
 begin
-  mLayout := TMemberTransfer.ParseLayout(cSource, 'TFoo', mTree);
+  mLayout := ParseLayout(cSource, 'TFoo', mTree);
   try
     Assert.AreEqual('GetName=FName SetName=FName', Names(TInlineAccessor.At(mLayout, 15, Options(True), nil,
       mReason)));
@@ -271,8 +277,6 @@ begin
     Assert.AreEqual('SetColor tut mehr, als ein Feld zu lesen bzw. zu setzen.', mReason);
     Assert.AreEqual(0, Integer(Length(TInlineAccessor.At(mLayout, 5, Options(True), nil, mReason))));
     Assert.AreEqual('', mReason);
-    Assert.AreEqual('Zugriffsmethoden GetName und SetName durch Feld ersetzen',
-      TInlineAccessor.Title(TInlineAccessor.At(mLayout, 15, Options(True), nil, mReason)));
   finally
     mLayout.Free;
     mTree.Free;
@@ -285,7 +289,7 @@ var
   mTree: TSyntaxTree;
   mText: string;
 begin
-  mLayout := TMemberTransfer.ParseLayout(cSource, 'TFoo', mTree);
+  mLayout := ParseLayout(cSource, 'TFoo', mTree);
   try
     mText := TTextChanges.Apply(cSource, TInlineAccessor.Edits(mLayout, TInlineAccessor.InClass(mLayout, Options(True),
       nil)));
@@ -305,7 +309,7 @@ begin
   mText := ReplaceStr(ReplaceStr(cSource, '    procedure SetColor(const AValue: Integer);'#10, ''),
     'write SetColor;', 'write FColor;');
   mText := Copy(mText, 1, Pos('procedure TFoo.SetColor', mText) - 1) + 'end.'#10;
-  mLayout := TMemberTransfer.ParseLayout(mText, 'TFoo', mTree);
+  mLayout := ParseLayout(mText, 'TFoo', mTree);
   try
     mText := TTextChanges.Apply(mText, TInlineAccessor.Edits(mLayout, TInlineAccessor.InClass(mLayout, Options(True),
       nil)));
@@ -323,7 +327,7 @@ var
   mTree: TSyntaxTree;
   mFound: TArray<TTrivialAccessor>;
 begin
-  mLayout := TMemberTransfer.ParseLayout(cSource, 'TFoo', mTree);
+  mLayout := ParseLayout(cSource, 'TFoo', mTree);
   try
     mFound := TInlineAccessor.InClass(mLayout, Options(True), nil);
     Assert.IsTrue(TInlineAccessor.IsOwnReference(mLayout, mFound[0], TTextPosition.Create(9, 13)));

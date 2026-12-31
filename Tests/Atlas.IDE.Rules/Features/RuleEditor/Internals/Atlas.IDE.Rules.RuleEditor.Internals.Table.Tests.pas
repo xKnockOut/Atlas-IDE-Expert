@@ -198,15 +198,10 @@ var
   mValue: TJSONValue;
   mRows: TArray<TAtlasRuleRow>;
   mHits: TArray<Integer>;
-  mGroups: TArray<string>;
 begin
   mValue := Catalog;
   try
     mRows := TAtlasRuleTable.Rows(mValue, '');
-    mGroups := TAtlasRuleTable.Groups(mRows);
-    Assert.AreEqual(2, Integer(Length(mGroups)));
-    Assert.AreEqual('style', mGroups[0]);
-    Assert.AreEqual('exceptions', mGroups[1]);
     Assert.AreEqual(2, Integer(Length(TAtlasRuleTable.Filter(mRows, '', ''))));
     mHits := TAtlasRuleTable.Filter(mRows, 'exceptions', '');
     Assert.AreEqual(1, Integer(Length(mHits)));

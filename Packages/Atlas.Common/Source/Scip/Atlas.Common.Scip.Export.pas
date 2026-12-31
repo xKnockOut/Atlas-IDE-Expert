@@ -13,8 +13,8 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.References,
   Atlas.Common.Scip.Contract,
-  Atlas.Common.Scip.Includes,
-  Atlas.Common.Scip.Targets;
+  Atlas.Common.Scip.Internals.Includes,
+  Atlas.Common.Scip.Internals.Targets;
 
 type
   /// <summary>Woraus der Export liest: Index, Dateitexte und die Wurzel, zu der Pfade relativ werden.</summary>
@@ -61,8 +61,8 @@ implementation
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Scip.Document,
-  Atlas.Common.Scip.Information;
+  Atlas.Common.Scip.Internals.Document,
+  Atlas.Common.Scip.Internals.Information;
 
 constructor TScipExport.Create(const ASource: TScipExportSource);
 begin

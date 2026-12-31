@@ -156,7 +156,6 @@ end;
 
 { TPascalPreprocessorTests }
 
-
 procedure TPascalPreprocessorTests.KeepsCodeWithoutDirectives;
 var
   R: TPreprocessorResult;
@@ -716,10 +715,10 @@ begin
     begin
       Result := TPascalSource.Create(AFileName, ['WIN64'], nil);
     end;
-  mFound := TPascalSources.ForFile(mSource, 'C:\P\U.pas');
+  mFound := TPascalPreprocessor.SourceFor(mSource, 'C:\P\U.pas');
   Assert.AreEqual('C:\P\U.pas', mFound.FileName);
   Assert.AreEqual('WIN64', mFound.Defines[0]);
-  mFound := TPascalSources.ForFile(nil, 'C:\P\U.pas');
+  mFound := TPascalPreprocessor.SourceFor(nil, 'C:\P\U.pas');
   Assert.AreEqual('', mFound.FileName);
   Assert.AreEqual(0, Integer(Length(mFound.Defines)));
 end;

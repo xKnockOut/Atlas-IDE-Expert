@@ -38,7 +38,7 @@ type
     Resolution: Double;
     /// <summary>Ab diesem Anteil aller Units wird ein Teilsystem nachgeteilt (#1364); 0 = nie nach Größe.</summary>
     MaxShare: Double;
-    /// <summary>Teilsysteme ab LooseMinUnits mit geringerem Zusammenhalt werden nachgeteilt; 0 = nie.</summary>
+    /// <summary>Teilsysteme ab cLooseMinUnits mit geringerem Zusammenhalt werden nachgeteilt; 0 = nie.</summary>
     MinCohesion: Double;
     /// <summary>Übergreifende Fundamente mitgruppieren, anhängen oder getrennt zeigen (#1365).</summary>
     Foundations: TArchitectureFoundations;

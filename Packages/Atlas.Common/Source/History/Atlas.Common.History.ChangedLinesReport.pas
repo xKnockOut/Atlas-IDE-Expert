@@ -2,7 +2,7 @@
 /// Basis.</summary>
 /// <remarks>
 /// Antwort des Serverbefehls atlas/changedLines (#2405): die geänderten Zeilen der Quelltexte eines Arbeitsbereichs
-/// gegenüber einer Basis. Die Unit wertet nur Text aus und schreibt die Antwort; git bzw. svn startet die Shell
+/// gegenüber einer Basis. Die Unit wertet nur Text aus und schreibt die Antwort; git bzw. svn startet Core
 /// (Core.ChangedLines). Dieselbe Basiswahl braucht die Atlas-Prüfung mit „Nur neuer Code“ (#2374), deshalb heißen die
 /// Basen wie die Einstellung problems.newCode.base:
 ///   uncommitted   was noch nicht übertragen ist (Arbeitsverzeichnis gegen den letzten Stand)

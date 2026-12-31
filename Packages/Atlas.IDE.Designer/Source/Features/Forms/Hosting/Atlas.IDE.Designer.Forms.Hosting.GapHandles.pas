@@ -1,8 +1,8 @@
 ﻿/// <summary>Abstandsgriffe im Designer in der IDE.</summary>
 /// <remarks>
-/// Abstandsgriffe im Designer (#734, designer.gapHandles) in der IDE: Bilden
-/// mindestens zwei markierte Steuerelemente im selben Elternelement eine Reihe
-/// oder Spalte (TAtlasLayoutLogic.Gaps.Detect), zeigt ein durchsichtiges Fenster
+/// Einstellung designer.gapHandles (#734). Bilden mindestens zwei markierte
+/// Steuerelemente im selben Elternelement eine Reihe oder Spalte
+///  (TAtlasLayoutLogic.Gaps.Detect), zeigt ein durchsichtiges Fenster
 /// (TAtlasDesignerHandles) zwischen je zwei Nachbarn eine Pille mit dem
 /// Abstand; abweichende Abstände gedämpft.
 /// - Ziehen einer Pille setzt alle Abstände auf denselben Wert, die Controls
@@ -401,14 +401,12 @@ end;
 function TAtlasIdeGapHandles.Pills(const ARects: TArray<TRect>; const AOrigin: TPoint): TArray<TAtlasHandle>;
 var
   mIndex: Integer;
-  mFirst, mNext: TRect;
   mCenter: TPoint;
-  mGaps: TArray<Integer>;
-  mMuted: TArray<Boolean>;
+  mGaps: TArray<TAtlasGapPlace>;
   mCursor: TCursor;
 begin
+  mGaps := TAtlasLayoutLogic.Gaps.Places(ARects, FLayout);
   Result := nil;
-  SetLength(mGaps, Length(FLayout.Order) - 1);
   // Eine Pille je Lücke, vorab in voller Länge (#3504).
   SetLength(Result, Length(mGaps));
   mCursor := crSizeNS;
@@ -418,30 +416,12 @@ begin
   end;
   for mIndex := 0 to High(mGaps) do
   begin
-    mFirst := ARects[FLayout.Order[mIndex]];
-    mNext := ARects[FLayout.Order[mIndex + 1]];
-    if FLayout.Axis = TAtlasGapAxis.Row then
-    begin
-      mGaps[mIndex] := mNext.Left - mFirst.Right;
-      mCenter := Point((mFirst.Right + mNext.Left) div 2,
-        (Max(mFirst.Top, mNext.Top) + Min(mFirst.Bottom, mNext.Bottom)) div 2);
-    end
-    else
-    begin
-      mGaps[mIndex] := mNext.Top - mFirst.Bottom;
-      mCenter := Point((Max(mFirst.Left, mNext.Left) + Min(mFirst.Right, mNext.Right)) div 2,
-        (mFirst.Bottom + mNext.Top) div 2);
-    end;
-    mCenter := Point(mCenter.X + AOrigin.X, mCenter.Y + AOrigin.Y);
+    mCenter := Point(mGaps[mIndex].Center.X + AOrigin.X, mGaps[mIndex].Center.Y + AOrigin.Y);
     Result[mIndex] := TAtlasHandle.Create(Rect(mCenter.X - Overlay.ScalePx(cPillWidth) div 2,
       mCenter.Y - Overlay.ScalePx(cPillHeight) div 2, mCenter.X + Overlay.ScalePx(cPillWidth) div 2,
-      mCenter.Y + Overlay.ScalePx(cPillHeight) div 2), TAtlasHandleKind.Pill, IntToStr(mGaps[mIndex]), mCursor,
+      mCenter.Y + Overlay.ScalePx(cPillHeight) div 2), TAtlasHandleKind.Pill, IntToStr(mGaps[mIndex].Gap), mCursor,
       mIndex);
-  end;
-  mMuted := TAtlasLayoutLogic.Gaps.Deviating(mGaps);
-  for mIndex := 0 to High(Result) do
-  begin
-    Result[mIndex].Muted := mMuted[mIndex];
+    Result[mIndex].Muted := mGaps[mIndex].Deviating;
   end;
 end;
 

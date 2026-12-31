@@ -19,7 +19,8 @@
 /// (neueste zuerst durchlaufen: eine Umbenennung alt → neu leitet ältere
 /// Änderungen an alt auf den heutigen Namen von neu). Wird eine Datei in
 /// einem Commit neu angelegt, gehören ältere Änderungen unter demselben Pfad
-/// zu einer früheren, gelöschten Datei und fallen weg.</remarks>
+/// zu einer früheren, gelöschten Datei und fallen weg. Neu angelegte Dateien meldet nur
+/// das Log von SVN; bei Git gibt es nur geänderte und umbenannte.</remarks>
 unit Atlas.Common.Hotspots.History;
 
 interface

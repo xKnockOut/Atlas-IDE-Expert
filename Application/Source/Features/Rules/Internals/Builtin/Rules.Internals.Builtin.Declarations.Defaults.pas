@@ -37,7 +37,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.ManagedTypes,
   Rules.Internals.Builtin.Declarations.Shared,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,

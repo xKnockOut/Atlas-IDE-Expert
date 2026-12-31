@@ -89,7 +89,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.Plugin.Projects.PathCheck.Scan;
+  Atlas.Plugin.Projects.Internals.PathCheckScan;
 
 function UnitNames(const AScan: TAtlasSourceScan): string;
 var

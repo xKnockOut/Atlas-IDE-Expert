@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Build (build.*, tests.*, taskRunner.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Build (build.*, tests.*, taskRunner.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Build;
@@ -9,7 +9,7 @@ unit Atlas.Plugin.Settings.Values.Build;
 interface
 
 uses
-  Atlas.Plugin.Settings.KeyCodes,
+  Atlas.Plugin.Settings.Internals.KeyCodes,
   Atlas.Plugin.Settings.Exchange;
 
 const
@@ -56,8 +56,8 @@ type
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     TestRun: Boolean;
-    /// <summary>Ebenen von der Änderung bis zum Test (#1353, tests.affectedDepth), MinTestsAffectedDepth bis
-    /// MaxTestsAffectedDepth.</summary>
+    /// <summary>Ebenen von der Änderung bis zum Test (#1353, tests.affectedDepth), cMinTestsAffectedDepth bis
+    /// cMaxTestsAffectedDepth.</summary>
     TestsAffectedDepth: Integer;
     /// <summary>Dauer an den Marken der Testlinse, langsame Tests gelb, die langsamsten auf der Willkommensseite
     /// (#1772, tests.showDuration).</summary>
@@ -70,9 +70,9 @@ type
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
     ReleaseGuard: Boolean;
-    /// <summary>Projektaufgaben (#900, tasks.enabled): Aufgaben aus dem Abschnitt „tasks“ von atlas.json mit Befehlen,
-    /// Menü Atlas › Aufgaben, Tasten je Aufgabe, Statusfeld und Schnellaktion. Aus = keine Befehle, kein Menü, keine
-    /// Tasten und kein Lauf vor dem Build.</summary>
+    /// <summary>Projektaufgaben (#900, taskRunner.enabled): Aufgaben aus dem Abschnitt „tasks“ von atlas.json mit
+    /// Befehlen, Menü Atlas › Aufgaben, Tasten je Aufgabe, Statusfeld und Schnellaktion. Aus = keine Befehle, kein
+    /// Menü, keine Tasten und kein Lauf vor dem Build.</summary>
     TasksEnabled: Boolean;
     /// <summary>Die Schnellaktion „Aufgaben einrichten …“ der Willkommensseite schlägt vor, Projektaufgaben aus
     /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
@@ -113,7 +113,7 @@ type
     class function Defaults: TAtlasPluginBuildSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
-    /// <summary>Teil von Normalize: Release-Wächter und Stückliste (build.release*, build.sbom*).</summary>
+    /// <summary>Teil von Normalize: Format der Stückliste (build.sbomFormat).</summary>
     procedure NormalizeRelease;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
@@ -121,21 +121,21 @@ type
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
+    /// <summary>Vorgaben der Projektaufgaben (taskRunner.*).</summary>
     procedure DefaultTasks;
-    /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
+    /// <summary>Einstellungen der Projektaufgaben (taskRunner.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Schalter für MCP und KI-Assistenten (aus Defaults ausgelagert, Längengrenze).</summary>
     procedure DefaultAssistants;
     /// <summary>Schalter für MCP und KI-Assistenten über AIo lesen bzw. schreiben (aus Exchange ausgelagert).</summary>
     procedure ExchangeAssistants(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben der Prüfung von SDK und Bereitstellung (buildPipeline.sdkCheck, .deploymentCheck).</summary>
+    /// <summary>Vorgaben der Quelltextangaben (build.sourceInfo, build.sourceInfo.file).</summary>
     procedure DefaultDelivery;
-    /// <summary>Einstellungen der Prüfung von SDK und Bereitstellung über AIo lesen bzw. schreiben.</summary>
+    /// <summary>Einstellungen der Quelltextangaben über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeDelivery(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben des Release-Wächters (build.release*).</summary>
+    /// <summary>Vorgabe der Stückliste (build.sbomFormat).</summary>
     procedure DefaultRelease;
-    /// <summary>Einstellungen des Release-Wächters (build.release*) über AIo lesen bzw. schreiben.</summary>
+    /// <summary>Einstellung der Stückliste (build.sbomFormat) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeRelease(const AIo: TAtlasSettingsExchange);
   end;
 

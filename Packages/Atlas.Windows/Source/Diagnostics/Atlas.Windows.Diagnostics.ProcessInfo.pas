@@ -1,5 +1,5 @@
-﻿/// <summary>Angaben zum eigenen Prozess unter Windows (Threads, Rechenzeit, Speicher) für das Diagnoselog
-/// (#647).</summary>
+﻿/// <summary>Angaben zum eigenen Prozess unter Windows (Threads, Rechenzeit, Benutzer- und Rechnername) für das
+/// Diagnoselog (#647).</summary>
 /// <remarks>
 /// Framework-Feature "Diagnostics": Angaben zum eigenen Prozess für die Start-
 /// und Endzeile des Diagnoselogs (#647), z. B. die Zahl der Threads.</remarks>

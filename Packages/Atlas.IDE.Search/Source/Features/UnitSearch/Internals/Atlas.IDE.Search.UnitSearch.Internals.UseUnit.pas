@@ -15,7 +15,7 @@
 /// - Addable lässt Units weg, die schon in uses stehen, die aktive Unit und
 ///   Include-Dateien; AddUsesArguments baut [uri, [Namen], {"section"}] für
 ///   atlas.server.addUses.
-/// - Formulare suchen setzt den Filter cFormsFilter (Tippsyntax) bzw. die Arten
+/// - Formulare suchen setzt den Filter cAtlasUnitFormsFilter (Tippsyntax) bzw. die Arten
 ///   FormKinds.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Internals.UseUnit;
 
@@ -29,9 +29,6 @@ uses
 
 type
   TAtlasUseUnit = class
-  public const
-    cCommand = cAtlasUseUnitCommand;
-    cFormsFilter = cAtlasUnitFormsFilter;
   public
     /// <summary>[uri] für atlas.useUnitInfo.</summary>
     class function Arguments(const AUri: string): string; static;
@@ -64,7 +61,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Search.UnitSearch.Internals.Model,
   Atlas.Text.Json,
   Atlas.Text.PathKeys;
 

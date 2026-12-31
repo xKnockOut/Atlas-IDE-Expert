@@ -1,7 +1,6 @@
 ﻿/// <summary>Gemeinsamer Teil der Werkzeuge mit Griffen über dem Designer in der IDE.</summary>
 /// <remarks>
-/// Gemeinsamer Teil der Werkzeuge mit Griffen über dem Designer (#734
-/// Abstandsgriffe, #737 gemeinsame Größengriffe) in der IDE:
+/// Für die Abstandsgriffe (#734) und die gemeinsamen Größengriffe (#737):
 /// - Ein- und Ausschalten über das Symbol des Knopfs (Active), Menü am Pfeil
 ///   mit „… zeigen“, den Befehlen des Werkzeugs und „… rückgängig“. Der
 ///   Zustand gilt über Neustarts hinweg (TAtlasIdeDesignerButtonStates, #2546).
@@ -16,9 +15,9 @@
 ///   Zurücksetzen, Zug lösen, Meldung.
 /// - SelectionChanged (#3504): Die Gruppe der Auswahl bestimmen die Werkzeuge
 ///   nur nach einer Meldung des Designers (Auswahl, Komponente geändert) neu;
-///   im übrigen Takt rücken die Griffe nur an die Lage (Bildlauf). Mit Strg+A
-///   über 1 500 Steuerelementen las jedes Werkzeug vorher alle 200 ms die
-///   ganze Auswahl.
+///   im übrigen Takt rücken die Griffe nur an die Lage (Bildlauf). Sonst läse
+///   jedes Werkzeug alle 200 ms die ganze Auswahl, mit Strg+A über 1 500
+///   Steuerelemente.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.HandleTool;
 

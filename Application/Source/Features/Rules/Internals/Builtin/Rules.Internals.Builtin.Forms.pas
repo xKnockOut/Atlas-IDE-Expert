@@ -7,7 +7,8 @@
 ///                           Die Formulardatei kommt über TRuleContext.FormText, das Fehlen über ReadFile; ohne
 ///                           beides schweigt die Regel. Korrektur: {$R *.dfm} nach implementation.
 ///   form-autocreate-and-manual  Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist der
-///                           globalen Variablen zusätzlich TfrmX.Create(…) zu: zwei Instanzen (#1055). Die
+///                           globalen Variablen zusätzlich TfrmX.Create(…) zu: zwei Instanzen (#1055).
+///                           Ebenso, wenn die .dpr dieselbe Variable zweimal mit CreateForm erzeugt (#3487). Die
 ///                           Variablen kommen über TRuleContext.AutoCreateForms. Still bei Prüfung der Variablen
 ///                           (Assigned, nil-Vergleich), vorheriger Freigabe (Free, FreeAndNil, Release), lokalen
 ///                           Namen und gleichnamigen Feldern der eigenen Klasse. Kennt die Regel die .dpr
@@ -26,6 +27,7 @@
 ///                           der Formulardatei mit ClientWidth/ClientHeight bzw. Vorfahr TForm/TCustomForm (Rahmen
 ///                           und Datenmodule haben kein Release). Anweisungen in anonymen Methoden und with-Blöcken
 ///                           zählen nicht. Korrektur: Release, in OnClose (var Action: TCloseAction) Action := caFree.
+///   dfm-reference-unit-missing  Unit Rules.Internals.Builtin.FormReferences; hier nur angemeldet.
 /// </remarks>
 unit Rules.Internals.Builtin.Forms;
 

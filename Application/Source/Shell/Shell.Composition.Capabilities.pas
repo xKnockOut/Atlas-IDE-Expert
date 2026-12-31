@@ -23,7 +23,7 @@ uses
   System.Generics.Collections,
   Lsp.Adapters.TextDocumentSync,
   Editing.Adapters.Formatting,
-  Atlas.Common.Semantics.Renames,
+  Lsp.Adapters.Rename,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.CodeLens,
@@ -33,7 +33,7 @@ uses
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Adapters.Processes,
   Lsp.Adapters.PullDiagnostics,
-  Atlas.Common.Semantics.QualifiedNames,
+  Editing.Adapters.EditorCommands,
   Lsp.Providers.Baseline,
   Lsp.Adapters.ProjectOptions,
   Lsp.Adapters.ProjectChanges,
@@ -91,7 +91,7 @@ begin
   Result.AddPair('workspaceSymbolProvider', TJSONBool.Create(True));
   Result.AddPair('documentHighlightProvider', TJSONBool.Create(True));
   Result.AddPair('referencesProvider', TJSONBool.Create(True));
-  Result.AddPair('renameProvider', TRenames.Capability);
+  Result.AddPair('renameProvider', TLspRename.Capability);
   Result.AddPair('completionProvider', TLspCompletion.Capability);
   Result.AddPair('signatureHelpProvider', TLspSignatureHelp.Capability);
   Result.AddPair('typeHierarchyProvider', TJSONBool.Create(True));
@@ -117,7 +117,7 @@ begin
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);
   mCommands.Add(TBugReport.cCommand);
   mCommands.Add(TServerPackage.cCommand);
-  mCommands.Add(TQualifiedNames.cCommand);
+  mCommands.Add(TEditingTextCommands.cQualifiedNameCommand);
   mCommands.Add(TLspEditorCommands.cEnumValueCommand);
   mCommands.Add(TLspEditorCommands.cPlainTextCommand);
   mCommands.Add(TLspEditorCommands.cToLiteralCommand);

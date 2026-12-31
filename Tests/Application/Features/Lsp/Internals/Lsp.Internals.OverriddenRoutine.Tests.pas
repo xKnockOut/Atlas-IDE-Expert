@@ -17,6 +17,8 @@ type
     /// <summary>„Vorfahr Datei:Zeile“ (Zeile ab 0) der Routine, die TKind.AName überschreibt; '' ohne.</summary>
     function Overridden(const AName: string): string;
   public
+    [Test]
+    procedure UnitOfFilePrefersCurrent;
     [Setup]
     procedure Setup;
     [TearDown]
@@ -67,6 +69,20 @@ const
     'end.'#10;
 
 { TOverriddenRoutineTests }
+
+procedure TOverriddenRoutineTests.UnitOfFilePrefersCurrent;
+var
+  mCurrent, mUnit: TUnitIndex;
+begin
+  mCurrent := Default(TUnitIndex);
+  mCurrent.FileName := 'C:\P\Haupt.pas';
+  mCurrent.UnitName := 'Haupt';
+  // Die eigene Datei kommt aus dem Editor-Stand, ohne den Index zu fragen.
+  Assert.IsTrue(TOverriddenRoutine.UnitOfFile(nil, mCurrent, 'c:\p\haupt.pas', mUnit));
+  Assert.AreEqual('Haupt', mUnit.UnitName);
+  mCurrent := Default(TUnitIndex);
+  mUnit := Default(TUnitIndex);
+end;
 
 function TOverriddenRoutineTests.Overridden(const AName: string): string;
 var

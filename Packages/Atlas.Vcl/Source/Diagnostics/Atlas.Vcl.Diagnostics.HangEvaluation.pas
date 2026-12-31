@@ -17,7 +17,8 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.Plugin.Hangs.Analysis;
+  Atlas.Plugin.Hangs.Analysis,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Was „Auswerten“ braucht und wie es zeigt.</summary>
@@ -34,7 +35,8 @@ type
 
   TAtlasHangEvaluation = class
   public class var
-    /// <summary>True: Start wertet sofort im aufrufenden Thread aus statt im Hintergrund (Tests).</summary>
+    /// <summary>True: Start wertet sofort im aufrufenden Thread aus statt im Hintergrund (für Tests).</summary>
+    [TestSeam]
     Synchronous: Boolean;
   private
     FSetup: TAtlasHangSetup;
@@ -102,7 +104,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Vcl.Diagnostics.HangResult;
+  Atlas.Vcl.Diagnostics.Internals.HangResult;
 
 { TAtlasHangEvaluation }
 

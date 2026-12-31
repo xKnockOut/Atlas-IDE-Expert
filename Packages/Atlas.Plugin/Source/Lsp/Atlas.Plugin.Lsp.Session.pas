@@ -55,7 +55,7 @@ uses
   Atlas.Plugin.Lsp.Session.Requests;
 
 type
-  // Fehler einer Anfrage (Zeitlimit, Abbruch, Verbindung weg, Fehlerantwort); steht in Atlas.Plugin.Lsp.Framing.
+  // Fehler einer Anfrage (Zeitlimit, Abbruch, Verbindung weg, Fehlerantwort); steht in Atlas.Plugin.Lsp.Contract.
   ELspClientError = Atlas.Plugin.Lsp.Client.ELspClientError;
   // Aliase: Die Typen stehen in Atlas.Plugin.Lsp.Session.Json; Aufrufer binden weiter nur diese Unit ein.
   TLspLocation = Atlas.Plugin.Lsp.Session.Json.TLspLocation;

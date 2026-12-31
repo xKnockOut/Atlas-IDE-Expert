@@ -12,6 +12,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathList.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
@@ -135,7 +136,7 @@ function TAtlasIdePathLists.Load(AKind: TAtlasPathKind; out ASource: TAtlasPathS
 begin
   FVariables.Clear;
   FContext := Default(TAtlasProjectContext);
-  FContext.BdsVersion := TAtlasProjectContext.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
+  FContext.BdsVersion := TAtlasProjectOptionValues.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
   FFolder := '';
   if AKind = TAtlasPathKind.Search then
   begin

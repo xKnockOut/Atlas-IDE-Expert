@@ -60,7 +60,7 @@ implementation
 
 uses
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.StreamTransport;
+  Atlas.Common.JsonRpc.Providers.StreamTransport;
 
 { TJsonRpcFailingOutput }
 

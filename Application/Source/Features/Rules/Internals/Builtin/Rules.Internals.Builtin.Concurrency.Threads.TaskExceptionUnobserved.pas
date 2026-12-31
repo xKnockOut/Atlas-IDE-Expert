@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel task-exception-unobserved: Ausnahme einer Task, deren Ergebnis niemand abfragt.</summary>
 /// <remarks>
-/// Regel task-exception-unobserved aus Rules.Internals.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// Regel task-exception-unobserved aus Rules.Internals.Builtin.Concurrency (#3096); angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.TaskExceptionUnobserved;
 
@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Internals.Builtin.RtlTypePatterns;
+  Rules.Contract;
 
 type
   TTaskExceptionUnobservedRule = class(TInterfacedObject, IRule)
@@ -23,7 +22,6 @@ type
 implementation
 
 uses
-  System.JSON,
   System.StrUtils,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,

@@ -5,27 +5,27 @@
 ///                                              Vorsprung/Rückstand, Änderungen
 ///   git blame --porcelain                      Zeilenherkunft
 /// Für nicht gesicherte Arbeit (#762), Felder durch NUL, Einträge durch LF:
-///   git for-each-ref --format=&lt;BranchFormat&gt; refs/heads    lokale Branches
-///   git stash list --format=&lt;StashFormat&gt;                  Stashes
-///   git log --format=&lt;LogFormat&gt; …                         Commits
+///   git for-each-ref --format=&lt;cBranchFormat&gt; refs/heads    lokale Branches
+///   git stash list --format=&lt;cStashFormat&gt;                  Stashes
+///   git log --format=&lt;cLogFormat&gt; …                         Commits
 ///   git diff --name-status -z &lt;a&gt; &lt;b&gt;                      geänderte Dateien
 ///   git remote                                             Remotes
 /// Für eingehende Commits (#755):
-///   git log --format=&lt;IncomingFormat&gt; --name-only -z …     Commits mit Dateien
+///   git log --format=&lt;cIncomingFormat&gt; --name-only -z …     Commits mit Dateien
 ///   Jeder Commit beginnt mit RS (#$1E), danach Hash, Zeit, Autor und Betreff
 ///   je mit NUL abgeschlossen, dann LF und die Dateien je mit NUL.
 /// Für die Issues der Zeilenhistorie (#1275), Felder durch US (#$1F), weil
 /// Nachrichten Zeilenenden enthalten:
-///   git log --format=&lt;LineLogFormat&gt; -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;   Commits eines Bereichs
+///   git log --format=&lt;cLineLogFormat&gt; -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;   Commits eines Bereichs
 ///   Jeder Commit beginnt mit RS, danach Hash, Autor, Zeit und ganze Nachricht
 ///   je mit US abgeschlossen, dann der Unterschied des Bereichs.
-///   git log --no-walk=unsorted --format=&lt;MessageFormat&gt; &lt;Commits&gt;
+///   git log --no-walk=unsorted --format=&lt;cMessageFormat&gt; &lt;Commits&gt;
 ///   Jeder Commit beginnt mit RS, danach Hash, US und die ganze Nachricht.
 /// Für die Entwicklung zu einem Issue (#1269):
-///   git log --all --format=&lt;HistoryFormat&gt; --name-status -z …   Commits mit
+///   git log --all --format=&lt;cHistoryFormat&gt; --name-status -z …   Commits mit
 ///   ganzer Nachricht und Dateien: RS, Hash, Zeit, Autor, Nachricht je mit NUL,
 ///   dann Paare aus Art und Pfad je mit NUL (vor der ersten Art ein LF).
-///   git for-each-ref --format=&lt;RefFormat&gt; refs/heads refs/remotes   Branches
+///   git for-each-ref --format=&lt;cRefFormat&gt; refs/heads refs/remotes   Branches
 ///   git rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;   "Rückstand TAB Vorsprung"
 /// Mit -z trennt git die Einträge durch NUL und schreibt Pfade unverändert
 /// (UTF-8, ohne Anführungszeichen); bei Umbenennungen folgt der alte Pfad als
@@ -72,31 +72,31 @@ type
     /// <summary>Format für git for-each-ref (#1269): voller Name, Commit-Zeit (Unix), "*" für HEAD.</summary>
     cRefFormat = '%(refname)%00%(committerdate:unix)%00%(HEAD)';
   public
-    /// <summary>Ausgabe von git log --name-status -z mit HistoryFormat; Pfade vollständig unter ARoot.</summary>
+    /// <summary>Ausgabe von git log --name-status -z mit cHistoryFormat; Pfade vollständig unter ARoot.</summary>
     class function ParseHistory(const AText, ARoot: string): TArray<TAtlasVcsLogEntry>; static;
-    /// <summary>Ausgabe von git for-each-ref mit RefFormat über refs/heads und refs/remotes; "…/HEAD" entfällt.
+    /// <summary>Ausgabe von git for-each-ref mit cRefFormat über refs/heads und refs/remotes; "…/HEAD" entfällt.
     /// </summary>
     class function ParseRefs(const AText: string): TArray<TAtlasVcsRef>; static;
     /// <summary>Ausgabe von git rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;.</summary>
     class procedure ParseDistance(const AText: string; out AAhead, ABehind: Integer); static;
-    /// <summary>Ausgabe von git for-each-ref mit BranchFormat.</summary>
+    /// <summary>Ausgabe von git for-each-ref mit cBranchFormat.</summary>
     class function ParseBranches(const AText: string): TArray<TAtlasVcsBranch>; static;
-    /// <summary>Ausgabe von git stash list mit StashFormat.</summary>
+    /// <summary>Ausgabe von git stash list mit cStashFormat.</summary>
     class function ParseStashes(const AText: string): TArray<TAtlasVcsStash>; static;
-    /// <summary>Ausgabe von git log mit LogFormat.</summary>
+    /// <summary>Ausgabe von git log mit cLogFormat.</summary>
     class function ParseLog(const AText: string): TArray<TAtlasVcsCommit>; static;
     /// <summary>Ausgabe von git diff --name-status -z; Pfade vollständig unter ARoot.</summary>
     class function ParseNameStatus(const AText, ARoot: string): TArray<TAtlasVcsChange>; static;
-    /// <summary>Ausgabe von git log --name-only -z mit IncomingFormat; Pfade vollständig unter ARoot.</summary>
+    /// <summary>Ausgabe von git log --name-only -z mit cIncomingFormat; Pfade vollständig unter ARoot.</summary>
     class function ParseIncoming(const AText, ARoot: string): TArray<TAtlasVcsIncomingCommit>; static;
     /// <summary>Ausgabe von git remote: ein Name je Zeile.</summary>
     class function ParseLines(const AText: string): TArray<string>; static;
     /// <summary>Pfade aus git ls-files -z (#2303), Ordner ohne "/" am Ende.</summary>
     class function ParsePaths(const AText: string): TArray<string>; static;
-    /// <summary>Ausgabe von git log -L mit LineLogFormat (#1275): Commits mit ganzer Nachricht und dem Unterschied
+    /// <summary>Ausgabe von git log -L mit cLineLogFormat (#1275): Commits mit ganzer Nachricht und dem Unterschied
     /// des Bereichs.</summary>
     class function ParseLineLog(const AText: string): TArray<TAtlasVcsLineCommit>; static;
-    /// <summary>Ausgabe von git log --no-walk mit MessageFormat (#1275).</summary>
+    /// <summary>Ausgabe von git log --no-walk mit cMessageFormat (#1275).</summary>
     class function ParseMessages(const AText: string): TArray<TAtlasVcsRevisionMessage>; static;
     /// <summary>Merge, der den Commit ARevision auf die Hauptlinie brachte, aus der Ausgabe von git log --ancestry-path
     /// ARevision..HEAD im Format cParentsFormat (#2588): von HEAD aus immer zum ersten Elternteil, solange er ARevision

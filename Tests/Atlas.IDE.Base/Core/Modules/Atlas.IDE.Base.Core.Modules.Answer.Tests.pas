@@ -43,7 +43,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner,
   Atlas.Plugin.Diagnostics.Contract.LateCalls,
   Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleLoad,

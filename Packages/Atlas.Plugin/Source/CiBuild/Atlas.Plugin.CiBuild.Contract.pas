@@ -3,10 +3,9 @@
 /// Stand des Build-Servers (CI, #763) als Daten, ohne VCL, Open Tools API und
 /// Netz: Ergebnis und Testbericht des letzten Builds (TAtlasCiBuild), Fehlerart
 /// einer Abfrage und der abgefragte Job (TAtlasCiJob, aus der .atlas #486 und
-/// der Versionsverwaltung #571; nie Zugangsdaten). Liegt in Base, weil die
-/// Projekt-Zusammenfassung (Atlas.Plugin.Projects.Summary) den Stand speichert
-/// (#1455); Abfrage, Anbieter und Transport
-/// bleiben im Modul Tracker (Atlas.IDE.Tracker.Issues.Contract.Ci).
+/// der Versionsverwaltung #571; nie Zugangsdaten). Liegt in Atlas.Plugin,
+/// weil die Projekt-Zusammenfassung (Atlas.Plugin.Projects.Summary) den Stand
+/// speichert (#1455); Abfrage, Anbieter und Transport bleiben im Modul Tracker (Atlas.IDE.Tracker.Issues.Contract.Ci).
 /// </remarks>
 unit Atlas.Plugin.CiBuild.Contract;
 
@@ -57,7 +56,7 @@ type
     /// <summary>Der Build hat einen Testbericht (JUnit-Plugin).</summary>
     TestsKnown: Boolean;
     Passed: Integer;
-    /// <summary>Alle fehlgeschlagenen Tests, auch über MaxFailures hinaus.</summary>
+    /// <summary>Alle fehlgeschlagenen Tests, auch über cMaxFailures hinaus.</summary>
     Failed: Integer;
     Skipped: Integer;
     Failures: TArray<TAtlasCiFailure>;
@@ -69,7 +68,8 @@ type
     class function OutcomeOf(const AKey: string): TAtlasCiOutcome; static;
     /// <summary>Kennung für Datei und Protokoll ("timeout", "unauthorized" …); '' für None.</summary>
     class function ErrorKey(AError: TAtlasCiFetchError): string; static;
-    /// <summary>Fehlerart zur Kennung AKey (ohne Groß-/Kleinschreibung); None für leere oder fremde Texte.</summary>
+    /// <summary>Fehlerart zur Kennung AKey (ohne Groß-/Kleinschreibung); None für leere, Network für fremde Texte.
+    /// </summary>
     class function ErrorOf(const AKey: string): TAtlasCiFetchError; static;
   end;
 

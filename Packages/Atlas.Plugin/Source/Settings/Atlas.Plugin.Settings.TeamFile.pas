@@ -23,7 +23,8 @@
 ///      "mainThreadExceptions": ["TLogger.Write"],                       #484
 ///      "startProfiles": [{"name": "Demo", "parameters": "-demo",        #575
 ///        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"},
-///        "before": "Testdaten laden", "after": "Protokolle einsammeln"}],   #2300
+///        "before": "Testdaten laden", "after": "Protokolle einsammeln",     #2300
+///        "logFiles": ["Logs\\App.log"]}],                                  #4002
 ///      "ci": {"provider": "jenkins", "url": "https://ci.firma.de",      #763
 ///             "job": "kasse", "multibranch": true},                      #1435: auch github, gitlab, teamcity
 ///      "tracker": {"provider": "youtrack",                              #765

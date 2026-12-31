@@ -56,10 +56,10 @@ type
 
   TAtlasBuildTargetTracker = class
   private
-    // Zuletzt bekannter Stand des Servers je Projekt (Schlüssel klein).
+    // Zuletzt bekannter Stand des Servers je Projekt (Schlüssel aus TPathKeys.KeyOf).
     FKnown: TDictionary<string, TAtlasBuildTarget>;
     FPending: Boolean;
-    /// <summary>Schlüssel des Projekts AProject (klein geschrieben).</summary>
+    /// <summary>Schlüssel des Projekts AProject (TPathKeys.KeyOf).</summary>
     class function Key(const AProject: string): string; static;
   public
     /// <summary>Ohne bekannte Stände.</summary>
