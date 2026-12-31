@@ -34,7 +34,6 @@ uses
 const
   /// <summary>Lage der Kanäle in $00BBGGRR bzw. #RRGGBB.</summary>
   cChannelBits = 8;
-  cGreenShift = 8;
   cBlueShift = 16;
   cGreenMask = $FF00;
   cChannelMax = 255;

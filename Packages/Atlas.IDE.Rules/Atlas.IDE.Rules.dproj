@@ -187,6 +187,7 @@
         <DCCReference Include="Source\Features\RuleEditor\Internals\Atlas.IDE.Rules.RuleEditor.Internals.Table.pas"/>
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Source.pas"/>
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Update.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Baseline.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas"/>
@@ -199,6 +200,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.SettingsProvider.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.UnitProfile.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Texts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

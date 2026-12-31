@@ -128,6 +128,7 @@ contains
   Atlas.IDE.Rules.RuleEditor.Internals.Table in 'Source\Features\RuleEditor\Internals\Atlas.IDE.Rules.RuleEditor.Internals.Table.pas',
   Atlas.IDE.Rules.Baseline.Adapters.Source in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Source.pas',
   Atlas.IDE.Rules.Baseline.Providers.Update in 'Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Update.pas',
+  Atlas.IDE.Rules.Shell.Baseline in 'Source\Shell\Atlas.IDE.Rules.Shell.Baseline.pas',
   Atlas.IDE.Rules.Shell.BaselineViewServices in 'Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas',
   Atlas.IDE.Rules.Shell.Commands in 'Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas',
   Atlas.IDE.Rules.Shell.Composition in 'Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas',
@@ -140,6 +141,7 @@ contains
   Atlas.IDE.Rules.Shell.SettingsDialog in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas',
   Atlas.IDE.Rules.Shell.SettingsProvider in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsProvider.pas',
   Atlas.IDE.Rules.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsSection.pas',
+  Atlas.IDE.Rules.Shell.UnitProfile in 'Source\Shell\Atlas.IDE.Rules.Shell.UnitProfile.pas',
   Atlas.IDE.Rules.Shell.Texts in 'Source\Shell\Atlas.IDE.Rules.Shell.Texts.pas';
 
 end.

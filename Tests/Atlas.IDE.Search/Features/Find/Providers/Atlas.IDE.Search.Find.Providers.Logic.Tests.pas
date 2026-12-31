@@ -35,6 +35,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Providers.ValueHits,

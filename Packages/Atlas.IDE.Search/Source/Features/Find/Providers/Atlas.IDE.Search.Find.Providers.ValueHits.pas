@@ -59,13 +59,15 @@ type
     function Lookup(const AValue, AText: string; AWithText: Boolean; out AAnswer: TAtlasValueAnswer): Boolean;
     /// <summary>Legt die Antwort AAnswer im Zwischenspeicher ab; der älteste Eintrag wird überschrieben.</summary>
     procedure Store(const AValue, AText: string; AWithText: Boolean; const AAnswer: TAtlasValueAnswer);
+    /// <summary>Liest „auch Systemfarben“ neu, wenn der Hauptthread fragt.</summary>
+    procedure ReadSystemColors;
     /// <summary>Argumente von atlas.server.findValue: Wert, Systemfarben und mit AWithText der Text.</summary>
     function Arguments(const AValue, AText: string; AWithText: Boolean): TJSONArray;
     /// <summary>Treffer des Werts AValue: aus dem Zwischenspeicher oder per Anfrage an den Server.</summary>
     function Ask(const AValue, AText: string; AWithText: Boolean; const ALines: TArray<string>): TAtlasValueAnswer;
   public
     /// <summary>ARequest darf nil sein (dann nie eine Antwort); ASystemColors liest „auch Systemfarben“
-    /// (search.valueSystemColors), nur im Hauptthread gerufen.</summary>
+    /// (search.valueSystemColors), nur im Hauptthread gerufen; dort auch anlegen.</summary>
     constructor Create(const ARequest: TAtlasValueRequest; const ASystemColors: TFunc<Boolean>);
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -154,6 +156,7 @@ begin
   inherited Create;
   FRequest := ARequest;
   FReadSystemColors := ASystemColors;
+  ReadSystemColors;
   FLock := TAtlasSharedLock.New;
   SetLength(FEntries, cCapacity);
 end;
@@ -202,14 +205,19 @@ begin
   end;
 end;
 
-function TAtlasValueHits.Arguments(const AValue, AText: string; AWithText: Boolean): TJSONArray;
-var
-  mArgument: TJSONObject;
+procedure TAtlasValueHits.ReadSystemColors;
 begin
   if Assigned(FReadSystemColors) and (TThread.CurrentThread.ThreadID = MainThreadID) then
   begin
     FSystemColors := FReadSystemColors();
   end;
+end;
+
+function TAtlasValueHits.Arguments(const AValue, AText: string; AWithText: Boolean): TJSONArray;
+var
+  mArgument: TJSONObject;
+begin
+  ReadSystemColors;
   mArgument := TJSONObject.Create;
   mArgument.AddPair('value', AValue);
   mArgument.AddPair('systemColors', TJSONBool.Create(FSystemColors));

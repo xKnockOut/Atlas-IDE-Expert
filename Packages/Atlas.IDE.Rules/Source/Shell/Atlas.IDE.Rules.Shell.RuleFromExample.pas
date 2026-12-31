@@ -34,15 +34,12 @@ uses
   Atlas.IDE.Rules.Shell.RulePreviewServices,
   Atlas.IDE.Rules.Shell.Services;
 
-function ExampleAsk(const AScope: IAtlasModuleScope): TAtlasRuleExampleAsk;
-var
-  mScope: IAtlasModuleScope;
+function ExampleAsk(AScope: IAtlasModuleScope): TAtlasRuleExampleAsk;
 begin
-  mScope := AScope;
   Result :=
     function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
     begin
-      Result := TAtlasIdeHost.RunServerCommandAsync(mScope, TAtlasFeature.Problems, ACommand, AArgumentsJson,
+      Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Problems, ACommand, AArgumentsJson,
         ATimeoutMs, ADone);
     end;
 end;

@@ -57,6 +57,7 @@ implementation
 
 uses
   System.JSON,
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.IDE.Search.Find.Providers.ValueHits;
 
 const

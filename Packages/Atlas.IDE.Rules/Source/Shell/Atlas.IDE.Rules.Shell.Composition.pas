@@ -58,19 +58,13 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Foundation.UnitProfile,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Rules.UnitProfile.Adapters.Section,
   Atlas.IDE.Rules.Baseline.Contract,
-  Atlas.IDE.Rules.Baseline.Adapters.Source,
-  Atlas.IDE.Rules.Baseline.Providers.Update,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions,
   Atlas.IDE.Rules.Adapters.IdeErrors,
+  Atlas.IDE.Rules.Shell.Baseline,
   Atlas.IDE.Rules.Shell.BaselineViewServices,
   Atlas.IDE.Rules.Shell.Commands,
   Atlas.IDE.Rules.Shell.OwnershipHints,
@@ -82,6 +76,7 @@ uses
   Atlas.IDE.Rules.Adapters.DialogProvider,
   Atlas.IDE.Rules.Shell.SettingsDialog,
   Atlas.IDE.Rules.Shell.SettingsSection,
+  Atlas.IDE.Rules.Shell.UnitProfile,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Rules.Adapters.Module;
 
@@ -147,32 +142,6 @@ begin
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 
-{ Reiter „Atlas“ (#2654) }
-
-/// <summary>Problemspeicher von Base; nil ohne.</summary>
-function ProblemStore: IAtlasProblemStore;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemStore, mItem) then
-  begin
-    Supports(mItem, IAtlasProblemStore, Result);
-  end;
-end;
-
-/// <summary>Befehle des Fensters „Atlas-Prüfung“; nil ohne.</summary>
-function ProblemsCommands: IAtlasProblemsCommands;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemsCommands, mItem) then
-  begin
-    Supports(mItem, IAtlasProblemsCommands, Result);
-  end;
-end;
-
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -194,12 +163,12 @@ begin
     ApplyBaselineViewTheme);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  GBaseline := TAtlasRulesBaselineUpdate.Create(TAtlasRulesServerServices.Baseline(GScope));
+  GBaseline := TAtlasRulesBaseline.Commands(GScope);
   TAtlasRulesServices.UseMaintenance;
   TAtlasRulePreviewWiring.Install(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
-  GScope.Provide(IAtlasBaselineSource, TAtlasRulesBaselineSource.Create(GBaseline));
+  TAtlasRulesBaseline.ProvideIn(GScope, GBaseline);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Das Fenster früh bei der IDE anmelden, damit der Desktop es speichert und wiederherstellt (#879).
@@ -216,8 +185,7 @@ begin
   GScope.Provide(IAtlasIdeErrors, TAtlasIdeRulesIdeErrors.Create as IAtlasIdeErrors);
   GScope.Provide(IAtlasSettingsDialogProvider, TAtlasRulesDialogProvider.Create(TAtlasRulesSettingsDialog)
     as IAtlasSettingsDialogProvider);
-  GScope.Provide(IAtlasUnitProfileSection, TAtlasRulesFindingsSection.Create(ProblemStore, ProblemsCommands)
-    as IAtlasUnitProfileSection);
+  TAtlasRulesUnitProfile.ProvideIn(GScope);
   ProvideSettingsSections;
   Result := True;
 end;

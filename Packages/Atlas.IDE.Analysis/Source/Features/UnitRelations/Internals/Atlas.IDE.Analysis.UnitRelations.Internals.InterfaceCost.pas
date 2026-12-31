@@ -15,7 +15,7 @@
 ///   interface-Teil und wenn mindestens eine Unit neu übersetzt wird oder der
 ///   Wert noch berechnet wird.
 /// - UnitList nennt die ersten Units („A, B, C“) und wie viele es außerdem
-///   sind; die Wörter dazu setzt der Aufrufer 
+///   sind; die Wörter dazu setzt der Aufrufer
 ///   (Atlas.IDE.Analysis.UnitRelations.Hosting.Texts).</remarks>
 unit Atlas.IDE.Analysis.UnitRelations.Internals.InterfaceCost;
 
