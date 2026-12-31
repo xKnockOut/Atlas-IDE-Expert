@@ -124,7 +124,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.Text.Lists;
 
 const

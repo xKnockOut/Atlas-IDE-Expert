@@ -52,7 +52,6 @@ uses
   System.JSON,
   System.SysUtils,
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,

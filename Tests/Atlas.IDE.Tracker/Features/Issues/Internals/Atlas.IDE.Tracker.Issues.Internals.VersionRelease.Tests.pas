@@ -284,7 +284,6 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment;
 

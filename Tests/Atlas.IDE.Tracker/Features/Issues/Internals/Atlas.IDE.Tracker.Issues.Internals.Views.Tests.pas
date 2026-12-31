@@ -75,7 +75,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment;
 

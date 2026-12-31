@@ -213,7 +213,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.FieldRows,
   Atlas.IDE.Tracker.Issues.Internals.FieldText,
   Atlas.IDE.Tracker.Issues.Internals.Settings,

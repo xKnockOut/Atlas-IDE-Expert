@@ -22,8 +22,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 

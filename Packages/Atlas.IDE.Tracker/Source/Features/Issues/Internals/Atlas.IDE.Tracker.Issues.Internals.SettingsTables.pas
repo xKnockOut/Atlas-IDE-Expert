@@ -302,7 +302,6 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.Queries,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
   Atlas.IDE.Tracker.Issues.Internals.Projects,

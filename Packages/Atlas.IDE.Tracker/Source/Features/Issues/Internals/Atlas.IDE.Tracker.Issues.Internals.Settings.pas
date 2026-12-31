@@ -9,8 +9,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings,
-  Atlas.Text.Durations;
+  Atlas.Plugin.Settings.ModuleSettings;
 
 type
   /// <summary>Einstellungen: Issues und Tracker.</summary>
