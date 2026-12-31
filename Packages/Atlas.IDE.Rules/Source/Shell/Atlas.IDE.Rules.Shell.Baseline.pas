@@ -1,4 +1,4 @@
-﻿/// <summary>Baseline im Modul Prüfregeln: Befehle mit den Diensten von Base und der Beitrag für die Einrichtung.</summary>
+﻿/// <summary>Baseline im Modul Prüfregeln: Befehle mit den Diensten von Base, Beitrag für die Einrichtung.</summary>
 /// <remarks>
 /// Teil der Komposition (#97, #530, #759): füllt TAtlasBaselineUpdateServices für
 /// Atlas.IDE.Rules.Baseline.Providers.Update. Befehle sind an den Scope des Moduls gebunden: Antworten kommen im

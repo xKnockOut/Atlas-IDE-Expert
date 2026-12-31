@@ -23,8 +23,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Rules.RulePreview.Contract,
   Atlas.IDE.Rules.RulePreview.Providers.Previews,
   Atlas.IDE.Rules.RuleFromExample.Contract,
@@ -34,13 +32,16 @@ uses
   Atlas.IDE.Rules.Shell.RulePreviewServices,
   Atlas.IDE.Rules.Shell.Services;
 
-function ExampleAsk(AScope: IAtlasModuleScope): TAtlasRuleExampleAsk;
+/// <summary>Befehl an den Server wie in der Regel-Vorschau (#2602).</summary>
+function ExampleAsk(const AScope: IAtlasModuleScope): TAtlasRuleExampleAsk;
+var
+  mAsk: TAtlasRulePreviewAsk;
 begin
+  mAsk := TAtlasRulePreviewWiring.Services(AScope).Ask;
   Result :=
     function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
     begin
-      Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Problems, ACommand, AArgumentsJson,
-        ATimeoutMs, ADone);
+      Result := mAsk(ACommand, AArgumentsJson, ATimeoutMs, ADone);
     end;
 end;
 
