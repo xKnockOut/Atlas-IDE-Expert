@@ -14,6 +14,7 @@ interface
 
 uses
   System.SysUtils,
+  System.JSON,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -32,6 +33,10 @@ type
 
   TAtlasValueHits = class(TInterfacedObject, IAtlasValueSearch)
   public const
+    cCommand = 'atlas.server.findValue';
+    /// <summary>Beim Tippen lieber kein Treffer als die IDE aufhalten; der Server rechnet je Text nur
+    /// Millisekunden.</summary>
+    cTimeoutMs = 2000;
     /// <summary>Zahl der gemerkten Antworten (aktive Datei, Hervorhebung, wenige andere).</summary>
     cCapacity = 8;
   private type
@@ -43,6 +48,10 @@ type
     end;
   private
     FRequest: TAtlasValueRequest;
+    FReadSystemColors: TFunc<Boolean>;
+    /// <summary>search.valueSystemColors, zuletzt im Hauptthread gelesen: Die Suche über Dateien fragt aus ihrem
+    /// eigenen Thread und liest die Einstellungen dort nicht.</summary>
+    FSystemColors: Boolean;
     FLock: TObject;
     FEntries: TArray<TEntry>;
     FNext: Integer;
@@ -50,11 +59,14 @@ type
     function Lookup(const AValue, AText: string; AWithText: Boolean; out AAnswer: TAtlasValueAnswer): Boolean;
     /// <summary>Legt die Antwort AAnswer im Zwischenspeicher ab; der älteste Eintrag wird überschrieben.</summary>
     procedure Store(const AValue, AText: string; AWithText: Boolean; const AAnswer: TAtlasValueAnswer);
+    /// <summary>Argumente von atlas.server.findValue: Wert, Systemfarben und mit AWithText der Text.</summary>
+    function Arguments(const AValue, AText: string; AWithText: Boolean): TJSONArray;
     /// <summary>Treffer des Werts AValue: aus dem Zwischenspeicher oder per Anfrage an den Server.</summary>
     function Ask(const AValue, AText: string; AWithText: Boolean; const ALines: TArray<string>): TAtlasValueAnswer;
   public
-    /// <summary>ARequest darf nil sein (dann nie eine Antwort).</summary>
-    constructor Create(const ARequest: TAtlasValueRequest);
+    /// <summary>ARequest darf nil sein (dann nie eine Antwort); ASystemColors liest „auch Systemfarben“
+    /// (search.valueSystemColors), nur im Hauptthread gerufen.</summary>
+    constructor Create(const ARequest: TAtlasValueRequest; const ASystemColors: TFunc<Boolean>);
     destructor Destroy; override;
     /// <inheritdoc/>
     function FindAll(const ALines: TArray<string>; const AValue: string; const AArea: TAtlasSearchArea):
@@ -70,7 +82,7 @@ type
 implementation
 
 uses
-  System.JSON,
+  System.Classes,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Text.Locked;
 
@@ -137,10 +149,11 @@ end;
 
 { TAtlasValueHits }
 
-constructor TAtlasValueHits.Create(const ARequest: TAtlasValueRequest);
+constructor TAtlasValueHits.Create(const ARequest: TAtlasValueRequest; const ASystemColors: TFunc<Boolean>);
 begin
   inherited Create;
   FRequest := ARequest;
+  FReadSystemColors := ASystemColors;
   FLock := TAtlasSharedLock.New;
   SetLength(FEntries, cCapacity);
 end;
@@ -189,6 +202,25 @@ begin
   end;
 end;
 
+function TAtlasValueHits.Arguments(const AValue, AText: string; AWithText: Boolean): TJSONArray;
+var
+  mArgument: TJSONObject;
+begin
+  if Assigned(FReadSystemColors) and (TThread.CurrentThread.ThreadID = MainThreadID) then
+  begin
+    FSystemColors := FReadSystemColors();
+  end;
+  mArgument := TJSONObject.Create;
+  mArgument.AddPair('value', AValue);
+  mArgument.AddPair('systemColors', TJSONBool.Create(FSystemColors));
+  if AWithText then
+  begin
+    mArgument.AddPair('text', AText);
+  end;
+  Result := TJSONArray.Create;
+  Result.AddElement(mArgument);
+end;
+
 function TAtlasValueHits.Ask(const AValue, AText: string; AWithText: Boolean;
   const ALines: TArray<string>): TAtlasValueAnswer;
 var
@@ -201,7 +233,7 @@ begin
   mJson := '';
   if Assigned(FRequest) then
   begin
-    mJson := FRequest(AValue, AText, AWithText);
+    mJson := FRequest(cCommand, Arguments(AValue, AText, AWithText), cTimeoutMs);
   end;
   Result := TAtlasValueAnswer.Parse(mJson, ALines);
   // Ohne Antwort (Server startet noch) nicht merken: Der nächste Tastendruck fragt erneut.

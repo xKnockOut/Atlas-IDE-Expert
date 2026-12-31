@@ -1,8 +1,7 @@
 ﻿/// <summary>Regel-Editor der Seite „Prüfregeln“: Suche, Gruppe, Tabelle der Regeln und Einzelheiten der markierten
 /// Regel.</summary>
 /// <remarks>
-/// Regel-Editor der Seite „Prüfregeln“ (#909): ersetzt die frühere Regeltabelle
-/// des Projektdialogs und steht in Tools › Optionen › Atlas › Prüfregeln im
+/// Regel-Editor der Seite „Prüfregeln“ (#909): steht in Tools › Optionen › Atlas › Prüfregeln im
 /// Hauptknoten (alle Regeln mit Suche) und in je einem Knoten pro Gruppe.
 ///   - Oben die Suche über Name, ID und Kategorie (nur ohne feste Gruppe) und die
 ///     Auswahl der Gruppe, darunter der Hauptschalter „Regeln der Gruppe … prüfen“

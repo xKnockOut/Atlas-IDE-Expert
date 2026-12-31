@@ -63,8 +63,6 @@ type
     class function WithGroupOption(const ARulesJson, AGroup, AOption, AValue: string): string; static;
     /// <summary>Schlüssel des Hauptschalters, z. B. "group:style".</summary>
     class function GroupKey(const AGroup: string): string; static;
-    /// <summary>Gruppen der Zeilen in Reihenfolge des ersten Vorkommens, ohne ''.</summary>
-    class function Groups(const ARows: TArray<TAtlasRuleRow>): TArray<string>; static;
     /// <summary>Indizes der Zeilen, die zu AGroup gehören ('' = alle) und auf AText passen.</summary>
     class function Filter(const ARows: TArray<TAtlasRuleRow>; const AGroup, AText: string): TArray<Integer>;
       static;
@@ -860,34 +858,6 @@ end;
 class function TAtlasRuleTable.GroupKey(const AGroup: string): string;
 begin
   Result := 'group:' + AGroup;
-end;
-
-class function TAtlasRuleTable.Groups(const ARows: TArray<TAtlasRuleRow>): TArray<string>;
-var
-  mRow: TAtlasRuleRow;
-  mGroup: string;
-  mFound: Boolean;
-begin
-  Result := nil;
-  for mRow in ARows do
-  begin
-    if mRow.Group = '' then
-    begin
-      Continue;
-    end;
-    mFound := False;
-    for mGroup in Result do
-    begin
-      if SameText(mGroup, mRow.Group) then
-      begin
-        mFound := True;
-      end;
-    end;
-    if not mFound then
-    begin
-      Result := Result + [mRow.Group];
-    end;
-  end;
 end;
 
 class function TAtlasRuleTable.Filter(const ARows: TArray<TAtlasRuleRow>; const AGroup,

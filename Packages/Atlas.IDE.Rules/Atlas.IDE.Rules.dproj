@@ -103,7 +103,7 @@
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Maintenance.pas"/>
         <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Contract.pas"/>
         <DCCReference Include="Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.Texts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineTexts.pas"/>
+        <DCCReference Include="Source\Features\Baseline\Internals\Atlas.IDE.Rules.Baseline.Internals.UpdateTexts.pas"/>
         <DCCReference Include="Source\Features\BaselineView\Atlas.IDE.Rules.BaselineView.Contract.pas"/>
         <DCCReference Include="Source\Features\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Frame.pas">
             <Form>AtlasBaselineFrame</Form>
@@ -181,12 +181,11 @@
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions.pas"/>
-        <DCCReference Include="Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Table.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Conflicts.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Internals\Atlas.IDE.Rules.RuleEditor.Internals.Table.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineUpdate.pas"/>
+        <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Update.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas"/>

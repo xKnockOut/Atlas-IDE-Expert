@@ -75,7 +75,7 @@ type
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Zeichnet die Zuordnung der gewählten Unit in die Zeichenfläche des Steckbriefs.</summary>
     procedure AssignmentPaint(Sender: TObject);
-    /// <summary>„Warum?“: schaltet zwischen Hinweis und Erklärung der Zuordnung um.</summary>
+    /// <summary>Knopf „?“: schaltet zwischen Hinweis und Erklärung der Teilsysteme um.</summary>
     procedure ExplainClick(Sender: TObject);
   public
     /// <summary>Erzeugt die Ereignisse für den Stand AData; AOwner gibt sie frei.</summary>
@@ -120,6 +120,7 @@ type
 
 { Menü „Teilsysteme ▾“ }
 
+/// <summary>Überschrift der Teile eines nachgeteilten Teilsystems (#1364), nicht wählbar.</summary>
 procedure TAtlasArchFrameEvents.AddFamilyItem(const AFamily: string);
 var
   mParts, mIndex: Integer;

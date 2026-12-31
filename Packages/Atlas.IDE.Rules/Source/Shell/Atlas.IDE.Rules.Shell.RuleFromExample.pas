@@ -1,56 +1,90 @@
-﻿/// <summary>„Regel daraus …“: Verbindung zwischen den Befehlen des Moduls und dem Ablauf.</summary>
+﻿/// <summary>„Regel daraus …“ (#2609): Dienste zusammensetzen und den Ablauf starten.</summary>
 /// <remarks>
-/// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette, Verbindung zwischen den Befehlen des
-/// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Providers.Command): Die
-/// Composition des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim
-/// Abmelden zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.</remarks>
+/// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette: ergänzt die Dienste zu
+/// Einstellungsdateien, Cursor und Meldungen (Atlas.IDE.Rules.Shell.Services) um Server, Probelauf und Dialog und
+/// startet damit den Ablauf (Atlas.IDE.Rules.RuleFromExample.Providers.Command). Die Composition des Moduls reicht den
+/// Aufruf an die Befehle (Atlas.IDE.Rules.Shell.Commands).</remarks>
 unit Atlas.IDE.Rules.Shell.RuleFromExample;
 
 interface
 
 uses
-  Atlas.IDE.Rules.RuleFromExample.Contract;
+  Atlas.IDE.Base.Foundation.Modules;
 
 type
   TAtlasRuleFromExampleHost = class
-  private class var
-    FServices: TAtlasRuleFromExampleServices;
   public
-    /// <summary>Dienste setzen; Default(TAtlasRuleFromExampleServices) nimmt sie zurück.</summary>
-    class procedure Use(const AServices: TAtlasRuleFromExampleServices); static;
-    /// <summary>Soll das Modul „Regel daraus …“ anbieten? rules.fromExample an und Dienste gesetzt.</summary>
-    class function Available: Boolean; static;
-    /// <summary>Befehl ausführen: Stelle des Cursors an den Server, Dialog, Eintragen.</summary>
-    class procedure Run; static;
+    /// <summary>Befehl ausführen: Stelle des Cursors an den Server, Dialog, Eintragen; Befehle an den Server über
+    /// AScope.</summary>
+    class procedure Run(const AScope: IAtlasModuleScope); static;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Rules.RulePreview.Contract,
+  Atlas.IDE.Rules.RulePreview.Providers.Previews,
+  Atlas.IDE.Rules.RuleFromExample.Contract,
   Atlas.IDE.Rules.RuleFromExample.Providers.Command,
-  Atlas.IDE.Rules.Shell.Settings;
+  Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog,
+  Atlas.IDE.Rules.Adapters.RuleDraftRun,
+  Atlas.IDE.Rules.Shell.RulePreviewServices,
+  Atlas.IDE.Rules.Shell.Services;
+
+function ExampleAsk(const AScope: IAtlasModuleScope): TAtlasRuleExampleAsk;
+var
+  mScope: IAtlasModuleScope;
+begin
+  mScope := AScope;
+  Result :=
+    function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunServerCommandAsync(mScope, TAtlasFeature.Problems, ACommand, AArgumentsJson,
+        ATimeoutMs, ADone);
+    end;
+end;
+
+/// <summary>Probelauf des Entwurfs: der Lauf der Regel-Vorschau (#2602) mit einem Eintrag nur aus dem Entwurf.
+/// </summary>
+function ExampleNewRun(const AScope: IAtlasModuleScope): TAtlasRuleProbeStart;
+var
+  mServices: TAtlasRulePreviewServices;
+  mPreviews: IAtlasRulePreviews;
+begin
+  mServices := TAtlasRulePreviewWiring.Services(AScope);
+  mPreviews := TAtlasRulePreviews.Create;
+  Result :=
+    function(const ARule, AEntryJson: string): IAtlasRuleDraftRun
+    var
+      mRun: IAtlasRulePreviewRun;
+    begin
+      mRun := mPreviews.NewRun(ARule, mServices.ProjectFile(), AEntryJson, mServices.Ask, mServices.Open);
+      Result := TAtlasRuleDraftRun.Create(mRun);
+    end;
+end;
+
+function ExampleShow(const AExample: TAtlasRuleExample; var ADraft: TAtlasRuleDraft;
+  const ATarget: TAtlasRuleDraftTarget; const ANewRun: TAtlasRuleDraftNewRun): TAtlasRuleDraftChoice;
+begin
+  Result := TAtlasRuleFromExampleDialog.Execute(AExample, ADraft, ATarget, ANewRun);
+end;
 
 { TAtlasRuleFromExampleHost }
 
-class procedure TAtlasRuleFromExampleHost.Use(const AServices: TAtlasRuleFromExampleServices);
-begin
-  FServices := AServices;
-end;
-
-class function TAtlasRuleFromExampleHost.Available: Boolean;
-begin
-  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasRulesShellSettings.Current.RulesFromExample;
-end;
-
-class procedure TAtlasRuleFromExampleHost.Run;
+class procedure TAtlasRuleFromExampleHost.Run(const AScope: IAtlasModuleScope);
 var
   mCommand: IAtlasRuleFromExampleCommand;
+  mServices: TAtlasRuleFromExampleServices;
 begin
-  if Available then
-  begin
-    mCommand := TAtlasRuleFromExampleCommand.Create;
-    mCommand.Run(FServices);
-  end;
+  mServices := TAtlasRulesServices.RuleFromExample;
+  mServices.Ask := ExampleAsk(AScope);
+  mServices.NewRun := ExampleNewRun(AScope);
+  mServices.Show := ExampleShow;
+  mCommand := TAtlasRuleFromExampleCommand.Create;
+  mCommand.Run(mServices);
 end;
 
 end.

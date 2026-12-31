@@ -5,13 +5,10 @@
 /// - Parse liest die Antwort des Befehls atlas.architecture ({"enabled",
 ///   "root", "format": "json", "data"} mit den Daten aus
 ///   TArchitectureReport.Json, Format 1) in Datensätze. Pfade bleiben relativ
-///   zu Root; FullPath macht sie absolut, Zeilen und Spalten sind 1-basiert
+///   zu Root, Zeilen und Spalten sind 1-basiert
 ///   (0 = keine Fundstelle).
-/// - Sorted sortiert die Tabellen stabil (bei Gleichstand nach Name), Matches
-///   filtert nach Teilen des Unit-Namens, ShortestPath sucht den kürzesten Weg
-///   über uses wie die HTML-Karte.
-/// - SubsystemColor: Farbe aus Atlas.IDE.Analysis.Architecture.Hosting.Palette; die Teile
-///   eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
+/// - Filtern, Sortieren, Farben und Wege rechnet die Ansicht
+///   (Atlas.IDE.Analysis.Architecture.Hosting.ModelView). Die Teile eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
 ///   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
 ///   „Fundament“ (#1365, "foundation") ist neutral.
 /// - Comparison: Vergleich mit einem gespeicherten Stand (#1121) aus
@@ -25,7 +22,7 @@
 ///   Befehle (Atlas.IDE.Analysis.Architecture.Internals.Commands) nehmen "resolution" mit.
 /// - Zuordnung (#1368): je Unit "assignment" (Kanten je Teilsystem) und
 ///   "close" (knapp, fehlende Kanten), dazu "explanation"; fehlen mit
-///   architecture.explainAssignment = false, dann HasAssignment False.
+///   architecture.explainAssignment = false.
 /// - Angleichung (#1367): "aligned" (Herkunft, Zeitpunkt, behaltene
 ///   Teilsysteme) für die Statuszeile; RenameSubsystems in den Optionen
 ///   schickt "renameSubsystems" (einmal ohne Angleichung rechnen).</remarks>

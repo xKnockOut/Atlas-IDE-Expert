@@ -55,8 +55,9 @@ end;
 function ValueServer(ACalls: PInteger): TAtlasValueRequest;
 begin
   Result :=
-    function(const AValue, AText: string; AWithText: Boolean): string
+    function(const ACommand: string; AArguments: TJSONArray; ATimeoutMs: Cardinal): string
     begin
+      AArguments.Free;
       Inc(ACalls^);
       Result := cValueAnswer;
     end;
@@ -65,7 +66,7 @@ end;
 /// <summary>Suche nach Werten über ValueServer.</summary>
 function ValueSearch(ACalls: PInteger): IAtlasValueSearch;
 begin
-  Result := TAtlasValueHits.Create(ValueServer(ACalls));
+  Result := TAtlasValueHits.Create(ValueServer(ACalls), nil);
 end;
 
 type

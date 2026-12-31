@@ -1,7 +1,7 @@
 ﻿/// <summary>Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093).</summary>
 /// <remarks>
-/// Marke „Wer gibt das frei?“ (#1877), Sammelkorrektur (#1352) und „Fehlalarm melden …“ (#2604). Befehle sind an den
-/// Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
+/// Marke „Wer gibt das frei?“ (#1877), Sammelkorrektur (#1352), „Fehlalarm melden …“ (#2604) und die Befehle zur
+/// Baseline (#97, #530). Befehle sind an den Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
 /// </remarks>
 unit Atlas.IDE.Rules.Shell.ServerServices;
 
@@ -10,6 +10,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Rules.Ownership.Hosting.Hints,
+  Atlas.IDE.Rules.Baseline.Adapters.Update,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
@@ -22,6 +23,8 @@ type
     class function BulkFix(const AScope: IAtlasModuleScope): TAtlasBulkFixServices; static;
     /// <summary>„Fehlalarm melden …“ (#2604); Befehle über AScope.</summary>
     class function FalseAlarm(const AScope: IAtlasModuleScope): TAtlasFalseAlarmServices; static;
+    /// <summary>Baseline aktualisieren (#97) und Compilermeldungen aufnehmen (#530); Befehle über AScope.</summary>
+    class function Baseline(const AScope: IAtlasModuleScope): TAtlasBaselineUpdateServices; static;
   end;
 
 implementation
@@ -31,6 +34,11 @@ uses
   Winapi.Windows,
   System.SysUtils,
   System.Types,
+  System.UITypes,
+  Vcl.Dialogs,
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.LastMessages,
+  Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Product.Version,
@@ -41,6 +49,8 @@ uses
   Atlas.Plugin.Problems.Switches,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Elements,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
@@ -174,6 +184,96 @@ begin
   TAtlasFalseAlarmDialog.Execute(ASession, mActions);
 end;
 
+{ Baseline }
+
+function BaselineAsk(const AScope: IAtlasModuleScope): TAtlasBaselineAsk;
+var
+  mScope: IAtlasModuleScope;
+begin
+  mScope := AScope;
+  Result :=
+    function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunCommandAsync(mScope, TAtlasFeature.Menu, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+    end;
+end;
+
+function BaselineAskParallel(const AScope: IAtlasModuleScope): TAtlasBaselineAsk;
+var
+  mScope: IAtlasModuleScope;
+begin
+  mScope := AScope;
+  Result :=
+    function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunServerCommandAsync(mScope, TAtlasFeature.Menu, ACommand, AArgumentsJson,
+        ATimeoutMs, ADone);
+    end;
+end;
+
+function BaselineEnabled: Boolean;
+begin
+  Result := TAtlasRulesShellSettings.Current.BaselineUpdate;
+end;
+
+function BaselineProject: string;
+begin
+  Result := TAtlasIdeFiles.ActiveProjectFile;
+end;
+
+function BaselineServerReady: Boolean;
+begin
+  Result := TAtlasIdeHost.ActiveSession <> nil;
+end;
+
+procedure HostWarning(AText: string);
+begin
+  TAtlasIdeHost.Warning(AText);
+end;
+
+function BaselineConfirm(AText: string): Boolean;
+begin
+  Result := MessageDlg(AText, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+end;
+
+function BaselineMessages(const AProject: string; out AMessages: TArray<TAtlasCompilerMessage>): Boolean;
+begin
+  AMessages := nil;
+  Result := TAtlasIdeLastBuildMessages.Current <> nil;
+  if Result then
+  begin
+    AMessages := TAtlasIdeLastBuildMessages.Current.Baselinable(AProject);
+  end;
+end;
+
+/// <summary>Neuer Stand der Baseline in die Projekt-Zusammenfassung (Projektverlauf #758).</summary>
+procedure BaselineRecorded(const AProject: string; const AState: TAtlasBaselineState;
+  const AUpdate: TAtlasBaselineUpdate);
+begin
+  if TAtlasIdeProjectSummaries.Current <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Palette,
+      procedure
+      begin
+        TAtlasIdeProjectSummaries.Current.RecordBaseline(AProject, AState, AUpdate,
+          TAtlasIdeProjectSummaries.StampUtc);
+      end);
+  end;
+end;
+
+/// <summary>Der Server schrieb außerhalb des Projektordners: nur der Stand im Projektordner.</summary>
+procedure BaselineMeasured(const AProject: string; const AState: TAtlasBaselineState);
+begin
+  if TAtlasIdeProjectSummaries.Current <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Palette,
+      procedure
+      begin
+        TAtlasIdeProjectSummaries.Current.RecordBaseline(AProject, AState, TAtlasIdeProjectSummaries.StampUtc);
+      end);
+  end;
+end;
+
 { TAtlasRulesServerServices }
 
 class function TAtlasRulesServerServices.Ownership(const AScope: IAtlasModuleScope): TAtlasOwnershipServices;
@@ -206,6 +306,22 @@ begin
   Result.Version := FalseAlarmVersion;
   Result.ReportUrl := FalseAlarmReportUrl;
   Result.Enabled := FalseAlarmEnabled;
+end;
+
+class function TAtlasRulesServerServices.Baseline(const AScope: IAtlasModuleScope): TAtlasBaselineUpdateServices;
+begin
+  Result := Default(TAtlasBaselineUpdateServices);
+  Result.Enabled := BaselineEnabled;
+  Result.ActiveProject := BaselineProject;
+  Result.ServerReady := BaselineServerReady;
+  Result.Ask := BaselineAsk(AScope);
+  Result.AskParallel := BaselineAskParallel(AScope);
+  Result.Message := HostMessage;
+  Result.Warning := HostWarning;
+  Result.Confirm := BaselineConfirm;
+  Result.Messages := BaselineMessages;
+  Result.Recorded := BaselineRecorded;
+  Result.Measured := BaselineMeasured;
 end;
 
 end.

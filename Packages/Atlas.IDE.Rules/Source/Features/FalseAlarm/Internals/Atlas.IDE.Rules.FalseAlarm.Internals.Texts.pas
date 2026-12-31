@@ -18,7 +18,7 @@ type
     // Zeile über dem Fall im Dialog.
     SummaryReduced, SummaryKept,
     // Text des Issues.
-    IssueTitle, IssueIntro, IssueRule, IssueMessage, IssueLine, IssueRoutine, IssueVersion, IssueCase, IssueNoCase,
+    IssueTitle, IssueIntro, IssueRule, IssueMessage, IssueRoutine, IssueVersion, IssueCase, IssueNoCase,
     IssueReduced, IssueNamesReplaced, IssueNamesKept, IssueReason, IssueNoReason, IssueUrlShort, IssuePattern);
 
   TAtlasRulesFalseAlarmStrings = class
@@ -48,7 +48,6 @@ const
      'Die Regel `%s` meldet an Code, der in Ordnung ist.',
      'Regel',
      'Meldung',
-     'Zeile im Fall',
      'Routine',
      'Atlas-Version',
      'Minimalfall',
@@ -71,7 +70,6 @@ const
      'Rule `%s` reports code that is fine.',
      'Rule',
      'Message',
-     'Line in the case',
      'Routine',
      'Atlas version',
      'Minimal case',

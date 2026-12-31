@@ -11,7 +11,7 @@
 ///   einem eigenen Thread und behält das Ergebnis bis zum nächsten Commit;
 ///   solange er rechnet, antwortet er "pending" und der Dienst fragt nach
 ///   cPollMs wieder (Zeitgeber im Hauptthread). „Neu berechnen“ verlangt eine
-///   neue Rechnung ("refresh"). Die Antwort liest TAtlasHotspotModel, gezeigt
+///   neue Rechnung ("refresh"). Die Antwort liest IAtlasHotspotsProtocol, gezeigt
 ///   wird über TAtlasMainThread. Eine ältere Antwort, die nach einer neueren
 ///   Anfrage kommt, fällt weg.
 /// - Ohne Versionsverwaltung zeigt das Fenster den Grund statt einer leeren
@@ -272,7 +272,7 @@ function THotspotsState.AnswerHandler(ARequest: Integer): TProc<string>;
 var
   mProtocol: IAtlasHotspotsProtocol;
 begin
-  // Die Antwort kommt im Hintergrund, auch nach dem Abmelden: das Protokoll festhalten, nicht Self.
+  // Die Antwort kann nach dem Abmelden kommen: das Protokoll festhalten, nicht Self.
   mProtocol := FProtocol;
   Result :=
     procedure(AAnswer: string)

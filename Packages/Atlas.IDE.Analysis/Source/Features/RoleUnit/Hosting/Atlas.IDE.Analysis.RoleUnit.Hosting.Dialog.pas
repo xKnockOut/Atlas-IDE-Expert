@@ -3,8 +3,8 @@
 /// <remarks>
 /// Dialog des Assistenten „Unit nach Architekturrolle“ (#1821), reine VCL:
 /// Ausgabeartefakt (Auswahl aus den Präfixen der Projektdatei oder frei),
-/// Feature, Rolle, Sache; darunter laufend der Name der Unit, was die Rolle
-/// importieren darf, und bei falschen Angaben der Grund
+/// Feature, Rolle, Sache; darunter laufend der Name der Unit und was die Rolle
+/// importieren darf, nach „Anlegen“ mit falschen Angaben der Grund
 /// (IAtlasRoleUnitRules). „Anlegen“ schließt nur mit gültigen
 /// Angaben. Aufgebaut im Code (keine DFM).</remarks>
 unit Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
@@ -34,7 +34,7 @@ type
     FMessage: TLabel;
     FCreate: TButton;
     FCancel: TButton;
-    /// <summary>Eine Angabe wurde geändert: Vorschau, Importe und Fehler neu zeigen.</summary>
+    /// <summary>Eine Angabe wurde geändert: Vorschau und Importe neu zeigen, Fehlermeldung leeren.</summary>
     procedure InputChange(Sender: TObject);
     /// <summary>„Anlegen“: schließt nur mit gültigen Angaben, sonst bleibt der Dialog offen und nennt den
     /// Fehler.</summary>
@@ -43,7 +43,7 @@ type
     function GetInput: TAtlasRoleUnitInput;
     /// <summary>Setzt die Felder auf AValue und zeigt den Stand.</summary>
     procedure SetInput(const AValue: TAtlasRoleUnitInput);
-    /// <summary>Zeigt Name der Unit, erlaubte Importe und den ersten Fehler der Angaben.</summary>
+    /// <summary>Zeigt Name der Unit und erlaubte Importe und leert die Fehlermeldung.</summary>
     procedure ShowState;
   public
     /// <summary>Baut den Dialog im Code mit den Regeln ARules und den Präfixen APrefixes der Projektdatei.</summary>

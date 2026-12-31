@@ -3,7 +3,8 @@
 /// <remarks>
 /// Texte der Architekturansicht (#1360) ohne Steuerelemente: Namen von Units und Teilsystemen, Rollen,
 /// Abhängigkeiten mit Fundstelle, Zeilen im Baum der Teilsysteme, Zyklen, Änderungen des Vergleichs und Hinweise
-/// der Statuszeile. Aufbau und Füllen der Listen stehen in Atlas.IDE.Analysis.Architecture.Hosting.Frame.</remarks>
+/// der Statuszeile. Aufbau und Füllen der Listen stehen in
+/// Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build und …Hosting.Frame.Fill.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Hosting.Captions;
 
 interface

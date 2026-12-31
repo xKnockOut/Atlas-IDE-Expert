@@ -54,7 +54,6 @@ uses
   Atlas.IDE.Rules.Shell.BaselineTexts,
   Atlas.IDE.Rules.BulkFix.Internals.Settings,
   Atlas.IDE.Rules.Ownership.Hosting.Settings,
-  Atlas.IDE.Rules.RuleEditor.Hosting.Settings,
   Atlas.IDE.Rules.Shell.Settings;
 
 { TRulesSettingsSectionTests }
@@ -145,7 +144,7 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(TAtlasBulkFixSettings.From(mSaved).FixBulk, 'Sammelkorrektur gespeichert');
-    Assert.IsFalse(TAtlasRuleEditorSettings.From(mSaved).RulesPreview, 'Folgen prüfen gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RulesPreview, 'Folgen prüfen gespeichert');
     Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
     Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
     Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RulesFromExample, 'Regel daraus … gespeichert');
@@ -271,7 +270,7 @@ begin
     Assert.IsFalse(mSection.RulesGlobalButton.Enabled);
     Assert.IsFalse(mSection.BaselineDeleteButton.Enabled);
     Assert.IsFalse(mSection.SuppressionsRefreshButton.Enabled);
-    Assert.AreEqual(TAtlasRulesBaselineStrings.Text(TAtlasRulesBaselineTextId.ServerPageBaselineNone),
+    Assert.AreEqual(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineNone),
       mSection.BaselineInfoLabel.Caption);
   finally
     mHost.Free;

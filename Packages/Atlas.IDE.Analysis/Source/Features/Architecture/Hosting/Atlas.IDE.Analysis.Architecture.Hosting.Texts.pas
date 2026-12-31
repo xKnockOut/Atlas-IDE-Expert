@@ -1,7 +1,6 @@
-﻿/// <summary>Oberflächentexte der Analyse (Architektur, teuerste Units) auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Architektur“ auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Architekturübersicht (#1118) und teuerste
-/// Units (#554). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
+/// Oberflächentexte des Fensters „Atlas-Architektur“ (#1118) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
 /// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 

@@ -1,8 +1,8 @@
-﻿/// <summary>Oberflächentexte des Moduls Prüfregeln zur Baseline des Projekts auf Deutsch und Englisch (#1455, #97,
+﻿/// <summary>Texte beim Aktualisieren der Baseline und Aufnehmen der Compilermeldungen auf Deutsch und Englisch (#1455, #97,
 /// #530).</summary>
 /// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
-unit Atlas.IDE.Rules.Shell.BaselineTexts;
+unit Atlas.IDE.Rules.Baseline.Internals.UpdateTexts;
 
 interface
 
@@ -14,7 +14,7 @@ type
     BaselineUpdateCompleted, BaselineUpdateSetAside, BaselineUpdateOrphans, BaselineUpdateOrphanLine,
     BaselineUpdateOrphansMore, BaselineUpdateConfirm, BaselineUpdateElsewhere, WelcomeSetupBaselineElsewhere,
     CompilerBaselineNone, CompilerBaselineDone, CompilerBaselineSkipped, CompilerBaselineFailed,
-    CompilerBaselineNoProject, ServerPageBaselineNone);
+    CompilerBaselineNoProject);
 
   TAtlasRulesBaselineStrings = class
   public
@@ -53,8 +53,7 @@ const
      'Compilermeldungen in die Basislinie übernommen: %s (%d Compilermeldungen; %d neu, %d entfernt, %d unverändert)',
      '%d Meldungen nicht übernommen: Datei nicht lesbar oder außerhalb des Projektordners.',
      'Compilermeldungen nicht in die Basislinie übernommen (Server nicht erreichbar oder Basislinie nicht lesbar).',
-     'Kein aktives Projekt für die Basislinie.',
-     'Keine Baseline im aktiven Projekt'),
+     'Kein aktives Projekt für die Basislinie.'),
     ('Update baseline: no active project.',
      'Update baseline: the Atlas server wrote no baseline (project not loaded yet, server not ready or ' +
      'time limit exceeded).',
@@ -76,8 +75,7 @@ const
      'Compiler messages added to the baseline: %s (%d compiler messages; %d new, %d removed, %d unchanged)',
      '%d messages not added: file not readable or outside the project folder.',
      'Compiler messages not added to the baseline (server not reachable or baseline not readable).',
-     'No active project for the baseline.',
-     'No baseline in the active project'));
+     'No active project for the baseline.'));
 
 { TAtlasRulesBaselineStrings }
 

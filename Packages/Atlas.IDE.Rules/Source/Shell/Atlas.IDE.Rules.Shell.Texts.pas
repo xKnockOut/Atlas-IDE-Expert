@@ -18,20 +18,18 @@ type
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
     SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsRulesPreview,
     SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns, BaselineViewCommand, BaselineViewMenu,
-    SettingsBaselineView, ServerPageBaselineView, RuleFromExampleCommand, RuleFromExampleHint, SettingsRuleFromExample);
+    SettingsBaselineView, ServerPageBaselineView, RuleFromExampleCommand, RuleFromExampleHint, SettingsRuleFromExample,
+    ServerPageBaselineNone);
 
   TAtlasRulesShellStrings = class
   public
     /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesShellTextId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasRulesShellTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -73,7 +71,8 @@ const
      'Regel daraus …',
      'Macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. ' +
      'forbidden-uses in atlas.json; der Dialog zeigt vorher, wie viele Treffer er im Projekt hätte.',
-     'Regel daraus … (Kontextmenü des Editors und Befehlspalette)'),
+     'Regel daraus … (Kontextmenü des Editors und Befehlspalette)',
+     'Keine Baseline im aktiven Projekt'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -111,18 +110,14 @@ const
      'Rule from code …',
      'Turns the symbol or uses clause under the cursor into an entry for forbidden-symbol or forbidden-uses in ' +
      'atlas.json; the dialog first shows how many findings it would have in the project.',
-     'Rule from code … (editor context menu and command palette)'));
+     'Rule from code … (editor context menu and command palette)',
+     'No baseline in the active project'));
 
 { TAtlasRulesShellStrings }
 
 class function TAtlasRulesShellStrings.Text(AId: TAtlasRulesShellTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasRulesShellStrings.Fmt(AId: TAtlasRulesShellTextId; const AArgs: array of const): string;
-begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

@@ -54,8 +54,8 @@ type
     /// <summary>Nur mit diesem ersten Argument (nur Symbol).</summary>
     OnlyWithArgument: Boolean;
     FirstArgument: string;
-    /// <summary>Unit-Muster mit ; getrennt, "!" schließt aus (Symbol: units; UsedUnit: from, die Units, in denen die
-    /// Schicht gilt).</summary>
+    /// <summary>Symbol: Unit-Muster mit ; getrennt, "!" schließt aus (units); UsedUnit: genau ein Muster der Units,
+    /// in denen die Schicht gilt (from).</summary>
     Units: string;
     Message: string;
     Replacement: string;

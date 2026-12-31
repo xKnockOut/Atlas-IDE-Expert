@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Search.Find.Contract;
 
@@ -19,7 +20,10 @@ type
     FLastText: string;
     FLastWithText: Boolean;
     FAnswer: string;
+    FLastArguments: string;
+    FSystemColors: Boolean;
     function Request: TAtlasValueRequest;
+    function SystemColors: TFunc<Boolean>;
   public
     [Setup]
     procedure Setup;
@@ -43,12 +47,16 @@ type
     procedure CheckWithoutServer;
     [Test]
     procedure EmptyValueAsksNothing;
+    /// <summary>Argumente von atlas.server.findValue: Wert, Systemfarben laut Einstellung, Text nur beim
+    /// Suchen.</summary>
+    [Test]
+    procedure BuildsArguments;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
+  System.JSON,
   Atlas.IDE.Search.Find.Providers.ValueHits;
 
 const
@@ -69,24 +77,39 @@ begin
   FCalls := 0;
   FLastText := '';
   FLastWithText := False;
+  FSystemColors := False;
   FAnswer := cAnswer;
 end;
 
 procedure TAtlasValueHitsTests.TearDown;
 begin
   FLastText := '';
+  FLastArguments := '';
   FAnswer := '';
 end;
 
 function TAtlasValueHitsTests.Request: TAtlasValueRequest;
 begin
   Result :=
-    function(const AValue, AText: string; AWithText: Boolean): string
+    function(const ACommand: string; AArguments: TJSONArray; ATimeoutMs: Cardinal): string
     begin
       Inc(FCalls);
-      FLastText := AText;
-      FLastWithText := AWithText;
+      try
+        FLastWithText := TJSONObject(AArguments.Items[0]).TryGetValue<string>('text', FLastText);
+        FLastArguments := ACommand + ' ' + AArguments.ToJSON;
+      finally
+        AArguments.Free;
+      end;
       Result := FAnswer;
+    end;
+end;
+
+function TAtlasValueHitsTests.SystemColors: TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := FSystemColors;
     end;
 end;
 
@@ -95,7 +118,7 @@ var
   mValues: IAtlasValueSearch;
   mHits: TArray<TAtlasSearchHit>;
 begin
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   mHits := mValues.FindAll(Lines, '$F0F0F0', TAtlasSearchArea.Whole(Lines));
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(0, mHits[0].Line);
@@ -123,7 +146,7 @@ var
   mValues: IAtlasValueSearch;
   mHits: TArray<TAtlasSearchHit>;
 begin
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   mHits := mValues.FindAll(Lines, '15790320', TAtlasSearchArea.Create(1, 0, 2, 20));
   Assert.AreEqual(1, Integer(Length(mHits)));
   Assert.AreEqual('rgb', mHits[0].Note);
@@ -133,7 +156,7 @@ procedure TAtlasValueHitsTests.AsksOnceForSameText;
 var
   mValues: IAtlasValueSearch;
 begin
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   mValues.FindAll(Lines, '$F0F0F0', TAtlasSearchArea.Whole(Lines));
   mValues.FindAll(Lines, ' $F0F0F0 ', TAtlasSearchArea.Create(0, 0, 0, 20));
   Assert.AreEqual(1, FCalls, 'gleicher Wert, gleicher Text: aus dem Zwischenspeicher');
@@ -146,7 +169,7 @@ var
   mValues: IAtlasValueSearch;
 begin
   FAnswer := '';
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   Assert.AreEqual(0, Integer(Length(mValues.FindAll(Lines, '1', TAtlasSearchArea.Whole(Lines)))));
   mValues.FindAll(Lines, '1', TAtlasSearchArea.Whole(Lines));
   Assert.AreEqual(2, FCalls, 'ohne Antwort nichts merken');
@@ -156,7 +179,7 @@ procedure TAtlasValueHitsTests.ClearForgetsAnswers;
 var
   mValues: IAtlasValueSearch;
 begin
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   mValues.FindAll(Lines, '1', TAtlasSearchArea.Whole(Lines));
   mValues.Clear;
   mValues.FindAll(Lines, '1', TAtlasSearchArea.Whole(Lines));
@@ -169,7 +192,7 @@ var
   mError: string;
 begin
   FAnswer := '{"error":"No value recognizable"}';
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   Assert.AreEqual(Ord(TAtlasValueCheck.Invalid), Ord(mValues.Check('Hallo', mError)));
   Assert.AreEqual('No value recognizable', mError);
   Assert.IsFalse(FLastWithText, 'Prüfen schickt keinen Text');
@@ -181,7 +204,7 @@ var
   mValues: IAtlasValueSearch;
   mError: string;
 begin
-  mValues := TAtlasValueHits.Create(nil);
+  mValues := TAtlasValueHits.Create(nil, nil);
   Assert.AreEqual(Ord(TAtlasValueCheck.NoServer), Ord(mValues.Check('42', mError)));
   Assert.AreEqual(Ord(TAtlasValueCheck.Valid), Ord(mValues.Check('  ', mError)), 'leer ist gültig');
   Assert.AreEqual('', mValues.Display('42'));
@@ -191,9 +214,22 @@ procedure TAtlasValueHitsTests.EmptyValueAsksNothing;
 var
   mValues: IAtlasValueSearch;
 begin
-  mValues := TAtlasValueHits.Create(Request());
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
   Assert.AreEqual(0, Integer(Length(mValues.FindAll(Lines, ' ', TAtlasSearchArea.Whole(Lines)))));
   Assert.AreEqual(0, FCalls);
+end;
+
+procedure TAtlasValueHitsTests.BuildsArguments;
+var
+  mValues: IAtlasValueSearch;
+  mError: string;
+begin
+  mValues := TAtlasValueHits.Create(Request(), SystemColors());
+  mValues.Check('42', mError);
+  Assert.AreEqual('atlas.server.findValue [{"value":"42","systemColors":false}]', FLastArguments);
+  FSystemColors := True;
+  mValues.FindAll(TArray<string>.Create('A'), '42', TAtlasSearchArea.Whole(TArray<string>.Create('A')));
+  Assert.AreEqual('atlas.server.findValue [{"value":"42","systemColors":true,"text":"A"}]', FLastArguments);
 end;
 
 initialization

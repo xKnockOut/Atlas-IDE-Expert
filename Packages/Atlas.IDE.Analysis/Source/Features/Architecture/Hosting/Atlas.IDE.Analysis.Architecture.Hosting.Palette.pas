@@ -24,8 +24,6 @@ type
     class function Color(ASlot, AShade: Integer; ADark: Boolean): Cardinal; overload; static;
     /// <summary>Neutrale Farbe des Teilsystems „Fundament“ (#1365), wie --muted der HTML-Karte.</summary>
     class function FoundationColor(ADark: Boolean): Cardinal; static;
-    /// <summary>Hintergrund ($00BBGGRR) ist dunkel: Helligkeit unter der Hälfte.</summary>
-    class function IsDark(ABackground: Cardinal): Boolean; static;
   end;
 
 implementation
@@ -40,12 +38,6 @@ const
   cBlueShift = 16;
   cGreenMask = $FF00;
   cChannelMax = 255;
-  /// <summary>Helligkeit nach ITU-R BT.601 in Tausendsteln; dunkel unter der Hälfte.</summary>
-  cLumaRed = 299;
-  cLumaGreen = 587;
-  cLumaBlue = 114;
-  cLumaScale = 1000;
-  cDarkBelow = 128;
   /// <summary>Teilsystem „Fundament“: #9AA2B2 (dunkles Thema) bzw. #5D6576 als $00BBGGRR.</summary>
   cFoundationDark = $B2A29A;
   cFoundationLight = $76655D;
@@ -115,16 +107,6 @@ begin
   begin
     Result := cFoundationLight;
   end;
-end;
-
-class function TAtlasArchitecturePalette.IsDark(ABackground: Cardinal): Boolean;
-var
-  mRed, mGreen, mBlue: Integer;
-begin
-  mRed := ABackground and $FF;
-  mGreen := (ABackground shr cGreenShift) and $FF;
-  mBlue := (ABackground shr cBlueShift) and $FF;
-  Result := (mRed * cLumaRed + mGreen * cLumaGreen + mBlue * cLumaBlue) div cLumaScale < cDarkBelow;
 end;
 
 end.
