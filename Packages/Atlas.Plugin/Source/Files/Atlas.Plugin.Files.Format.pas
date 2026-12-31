@@ -138,7 +138,8 @@ begin
   Result := TTextEncodingProbe.IsValidUtf8(ABytes, AStart);
 end;
 
-class function TAtlasFileFormats.Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding; ACodePage: Integer): string;
+class function TAtlasFileFormats.Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding;
+  ACodePage: Integer): string;
 var
   mBomLength: Integer;
 begin
@@ -178,7 +179,8 @@ begin
   end;
 end;
 
-class function TAtlasFileFormats.Encode(const AText: string; const ATarget: TAtlasFileFormat; ACodePage: Integer): TBytes;
+class function TAtlasFileFormats.Encode(const AText: string; const ATarget: TAtlasFileFormat;
+  ACodePage: Integer): TBytes;
 var
   mText: string;
 begin
@@ -197,7 +199,8 @@ begin
   end;
 end;
 
-class function TAtlasFileFormats.Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat; ACodePage: Integer): TBytes;
+class function TAtlasFileFormats.Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat;
+  ACodePage: Integer): TBytes;
 begin
   Result := Encode(Decode(ABytes, Detect(ABytes).Encoding, ACodePage), ATarget, ACodePage);
 end;

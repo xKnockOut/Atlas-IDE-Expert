@@ -40,8 +40,6 @@ type
     /// <summary>Ganze Zahl aus AValue; False und Meldung, wenn AValue keine Zahl ist, Nachkommastellen hat oder nicht
     /// in Integer passt (ANumber bleibt dann).</summary>
     function ReadInteger(AValue: TJSONValue; const APath: string; var ANumber: Integer): Boolean;
-    /// <summary>Index einer Formatfunktion aus AValue lesen; False und Meldung bei ungültigem Wert.</summary>
-    function ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
     /// <summary>Eine Formatfunktion aus AEntry lesen; False und Meldung bei ungültigem Eintrag.</summary>
     function ReadFormatFunction(AEntry: TJSONObject; const APath: string;
       out AFunction: TAtlasFormatFunction): Boolean;
@@ -412,11 +410,6 @@ begin
   end;
 end;
 
-function TTeamReader.ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
-begin
-  Result := ReadInteger(AValue, APath, AIndex);
-end;
-
 function TTeamReader.ReadFormatFunction(AEntry: TJSONObject; const APath: string;
   out AFunction: TAtlasFormatFunction): Boolean;
 var
@@ -441,7 +434,7 @@ begin
     end
     else if mKey = 'formatIndex' then
     begin
-      Result := ReadFormatIndex(mValue, APath + '.formatIndex', mFormatIndex) and Result;
+      Result := ReadInteger(mValue, APath + '.formatIndex', mFormatIndex) and Result;
     end
     else
     begin
