@@ -16,11 +16,16 @@ type
     /// <inheritdoc/>
     function Rows(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
       const AFilter: string): TArray<TAtlasObjectCountRow>;
+    /// <inheritdoc/>
+    function OpenMemory(APid: Cardinal; out AMemory: IAtlasProcessMemory; out AError: string): Boolean;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.ProcessMemory,
+{$ENDIF}
   Atlas.IDE.Debugger.Debug.Internals.ObjectCount;
 
 /// <summary>Einmal zählen; der Zähler lebt nur für diese Zählung.</summary>
@@ -47,6 +52,18 @@ function TAtlasDebugObjectCountLogic.Rows(const ABase, ACurrent: TAtlasObjectCou
   const AFilter: string): TArray<TAtlasObjectCountRow>;
 begin
   Result := TAtlasObjectCountCompare.Rows(ABase, ACurrent, AHasBase, AFilter);
+end;
+
+function TAtlasDebugObjectCountLogic.OpenMemory(APid: Cardinal; out AMemory: IAtlasProcessMemory;
+  out AError: string): Boolean;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasProcessMemory.Open(APid, AMemory, AError);
+{$ELSE}
+  AMemory := nil;
+  AError := '';
+  Result := False;
+{$ENDIF}
 end;
 
 end.

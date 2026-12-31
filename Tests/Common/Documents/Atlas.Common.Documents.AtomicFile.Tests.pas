@@ -146,7 +146,7 @@ const
     // Export über den Speichern-Dialog.
     'Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas',
     // Leckverlauf, jederzeit neu erzeugbar.
-    'Atlas.IDE.Debugger.Debug.Hosting.Leaks.pas',
+    'Atlas.IDE.Debugger.Debug.Internals.LeakHistory.pas',
     // Bestand: Datendateien des Designers; Kandidaten für TAtlasDataFile.
     'Atlas.IDE.Designer.Forms.Hosting.LabelPairs.pas',
     'Atlas.IDE.Designer.Forms.Hosting.NearAlign.pas',

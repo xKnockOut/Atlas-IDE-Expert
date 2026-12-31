@@ -2,9 +2,9 @@
 /// <remarks>
 /// Fenster „Atlas-Lecks“ (#1875) als Vertrag für Logik und Hosting (#3093): Leckbericht einer Sitzung, Stand des
 /// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik IAtlasDebugLeaksLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.LeakCapture, Atlas.IDE.Debugger.Debug.Internals.LeakView und
-/// Atlas.IDE.Debugger.Debug.Internals.LeakFlow; das Hosting erreicht sie über TAtlasDebugLeaksSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.LeakCapture, .LeakView und .LeakFlow, gelesen und geschrieben in .LeakWindows und
+/// .LeakHistory; das Hosting erreicht sie über TAtlasDebugLeaksSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 interface
@@ -117,10 +117,6 @@ type
     function NextHistory(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory): TAtlasLeakHistory;
     /// <summary>AName als bekannt markieren oder die Markierung aufheben.</summary>
     function MarkKnown(const AHistory: TAtlasLeakHistory; const AName: string; AKnown: Boolean): TAtlasLeakHistory;
-    /// <summary>Vorgeschichte als Text.</summary>
-    function HistoryToText(const AHistory: TAtlasLeakHistory): string;
-    /// <summary>Vorgeschichte aus dem Text.</summary>
-    function HistoryFromText(const AText: string): TAtlasLeakHistory;
     /// <summary>Dateiname des Stands je Konfiguration und Plattform (ohne Ordner).</summary>
     function HistoryFileName(const AFirst, ASecond: string): string;
     /// <summary>Datei der Vorgeschichte aus Projekt, Ordner und Name; '' ohne Projekt.</summary>
@@ -147,6 +143,13 @@ type
       const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean): TArray<TAtlasLeakRow>;
     /// <summary>Gibt es eine Stelle zum Springen?</summary>
     function CanOpen(const ARow: TAtlasLeakRow): Boolean;
+    /// <summary>Texte in den sichtbaren Dialogfenstern des Prozesses AProcessId; leer ohne Windows.</summary>
+    function WindowTexts(AProcessId: Cardinal): TArray<string>;
+    /// <summary>Stand des letzten Laufs aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt.
+    /// </summary>
+    function ReadHistory(const AFileName: string): TAtlasLeakHistory;
+    /// <summary>Schreibt den Stand nach AFileName; ohne Dateiname oder Schreibrecht geschieht nichts.</summary>
+    procedure WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
   end;
 
 implementation

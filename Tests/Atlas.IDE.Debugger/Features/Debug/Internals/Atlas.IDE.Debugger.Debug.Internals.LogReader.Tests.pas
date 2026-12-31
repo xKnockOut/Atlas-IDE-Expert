@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Internals.LogReader.Tests;
 
 // Thread zum Mitlesen von Logdateien (#4002): Rest nach dem Ende, Reihenfolge, Obergrenze, Abbruch.
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasIdeLogReaderTests = class
+  TAtlasLogReaderTests = class
   public
     [Test]
     procedure FinishReadsTheRest;
@@ -34,6 +34,13 @@ type
     /// <summary>Wartende Leser enden sofort und sind danach freigegeben.</summary>
     [Test]
     procedure StopAllFreesIdleReaders;
+    /// <summary>Die Liste liefert die Zeilen in der Reihenfolge der Dateien und vergisst, was zu Ende gelesen ist.
+    /// </summary>
+    [Test]
+    procedure ReadersCollectAndForgetFinishedFiles;
+    /// <summary>StopAll leert die Liste, auch wenn ein Dateizugriff noch hängt.</summary>
+    [Test]
+    procedure ReadersStopAllLeavesNothing;
   end;
 
 implementation
@@ -43,9 +50,10 @@ uses
   System.Classes,
   System.SyncObjs,
   System.Diagnostics,
+  System.Generics.Collections,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Debugger.Debug.Contract.LogTail,
-  Atlas.IDE.Debugger.Debug.Hosting.LogReader;
+  Atlas.IDE.Debugger.Debug.Internals.LogReader;
 
 const
   /// <summary>Gruppe, bei der TFakeTail nicht lesen kann.</summary>
@@ -170,22 +178,22 @@ begin
 end;
 
 /// <summary>Liest ATail bis zum Ende und liefert den Thread, der dann beendet ist.</summary>
-function FinishedReader(const ATail: IAtlasLogTail): TAtlasIdeLogReader;
+function FinishedReader(const ATail: IAtlasLogTail): TAtlasLogReader;
 begin
-  Result := TAtlasIdeLogReader.Create(ATail);
+  Result := TAtlasLogReader.Create(ATail);
   Result.Finish;
   Result.WaitFor;
 end;
 
 /// <summary>Thread, dessen Dateizugriff gerade auf AGate wartet.</summary>
-function HangingReader(AGate: TEvent): TAtlasIdeLogReader;
+function HangingReader(AGate: TEvent): TAtlasLogReader;
 var
   mHanging: THangingTail;
   mTail: IAtlasLogTail;
 begin
   mHanging := THangingTail.Create(AGate);
   mTail := mHanging;
-  Result := TAtlasIdeLogReader.Create(mTail);
+  Result := TAtlasLogReader.Create(mTail);
   Assert.IsTrue(mHanging.Entered.WaitFor(5000) = wrSignaled, 'Lesen begonnen');
 end;
 
@@ -195,11 +203,11 @@ begin
   Result := TFakeTail.Create(AParts, ARest);
 end;
 
-{ TAtlasIdeLogReaderTests }
+{ TAtlasLogReaderTests }
 
-procedure TAtlasIdeLogReaderTests.FinishReadsTheRest;
+procedure TAtlasLogReaderTests.FinishReadsTheRest;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
   mReader := FinishedReader(Tail(TArray<string>.Create('a|b', 'c'), 'd'));
   try
@@ -210,9 +218,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.StartsBeforeReading;
+procedure TAtlasLogReaderTests.StartsBeforeReading;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
   mReader := FinishedReader(Tail(TArray<string>.Create('a')));
   try
@@ -222,9 +230,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.TakeLinesEmptiesTheList;
+procedure TAtlasLogReaderTests.TakeLinesEmptiesTheList;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
   mReader := FinishedReader(Tail(TArray<string>.Create('a')));
   try
@@ -235,9 +243,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.BlankLinesAreLeftOut;
+procedure TAtlasLogReaderTests.BlankLinesAreLeftOut;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
   mReader := FinishedReader(Tail(TArray<string>.Create('a||  |b')));
   try
@@ -247,14 +255,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.KeepsTheNewestLines;
+procedure TAtlasLogReaderTests.KeepsTheNewestLines;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
   mLines: TArray<string>;
   mIndex: Integer;
 begin
   mLines := nil;
-  SetLength(mLines, TAtlasIdeLogReader.cMaxWaiting + 2);
+  SetLength(mLines, TAtlasLogReader.cMaxWaiting + 2);
   for mIndex := 0 to High(mLines) do
   begin
     mLines[mIndex] := IntToStr(mIndex);
@@ -262,20 +270,20 @@ begin
   mReader := FinishedReader(Tail(TArray<string>.Create(string.Join('|', mLines))));
   try
     mLines := mReader.TakeLines;
-    Assert.AreEqual(TAtlasIdeLogReader.cMaxWaiting, Integer(Length(mLines)));
+    Assert.AreEqual(TAtlasLogReader.cMaxWaiting, Integer(Length(mLines)));
     Assert.AreEqual('2', mLines[0]);
   finally
     mReader.Free;
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.ReadsWithoutFinishAndFreeStopsIt;
+procedure TAtlasLogReaderTests.ReadsWithoutFinishAndFreeStopsIt;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
   mLines: TArray<string>;
   mTries: Integer;
 begin
-  mReader := TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a')));
+  mReader := TAtlasLogReader.Create(Tail(TArray<string>.Create('a')));
   try
     mLines := nil;
     mTries := 0;
@@ -293,11 +301,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.ErrorEndsReadingAndKeepsTheLines;
+procedure TAtlasLogReaderTests.ErrorEndsReadingAndKeepsTheLines;
 var
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
-  mReader := TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a|b', cBroken, 'c'), 'd'));
+  mReader := TAtlasLogReader.Create(Tail(TArray<string>.Create('a|b', cBroken, 'c'), 'd'));
   try
     mReader.WaitFor;
     Assert.IsTrue(mReader.Finished, 'auch ohne Finish');
@@ -307,17 +315,17 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.StopAllDoesNotWaitForHangingFiles;
+procedure TAtlasLogReaderTests.StopAllDoesNotWaitForHangingFiles;
 var
   mGate: TEvent;
-  mReaders: TArray<TAtlasIdeLogReader>;
+  mReaders: TArray<TAtlasLogReader>;
   mWatch: TStopwatch;
 begin
   mGate := TEvent.Create(nil, True, False, '');
   try
-    mReaders := TArray<TAtlasIdeLogReader>.Create(HangingReader(mGate), HangingReader(mGate));
+    mReaders := TArray<TAtlasLogReader>.Create(HangingReader(mGate), HangingReader(mGate));
     mWatch := TStopwatch.StartNew;
-    TAtlasIdeLogReader.StopAll(mReaders, cModule);
+    TAtlasLogReader.StopAll(mReaders, cModule);
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, 'eine Zeitgrenze für alle Leser');
     Assert.AreEqual(2, TAtlasOverdueThreads.Pending(cModule), 'beide hängen noch');
   finally
@@ -328,14 +336,64 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReaderTests.StopAllFreesIdleReaders;
+procedure TAtlasLogReaderTests.StopAllFreesIdleReaders;
 var
-  mReaders: TArray<TAtlasIdeLogReader>;
+  mReaders: TArray<TAtlasLogReader>;
 begin
-  mReaders := TArray<TAtlasIdeLogReader>.Create(TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a'))),
-    TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('b'))));
-  TAtlasIdeLogReader.StopAll(mReaders, cModule);
+  mReaders := TArray<TAtlasLogReader>.Create(TAtlasLogReader.Create(Tail(TArray<string>.Create('a'))),
+    TAtlasLogReader.Create(Tail(TArray<string>.Create('b'))));
+  TAtlasLogReader.StopAll(mReaders, cModule);
   Assert.AreEqual(0, TAtlasOverdueThreads.Pending(cModule), 'keiner bleibt übrig');
+end;
+
+procedure TAtlasLogReaderTests.ReadersCollectAndForgetFinishedFiles;
+var
+  mReaders: IAtlasLogReaders;
+  mLines: TArray<string>;
+  mTries: Integer;
+begin
+  mReaders := TAtlasLogReaders.Create;
+  Assert.IsFalse(mReaders.Busy);
+  mReaders.Add(Tail(TArray<string>.Create('a|b')));
+  mReaders.Add(Tail(TArray<string>.Create('c'), 'd'));
+  Assert.IsTrue(mReaders.Busy);
+  mReaders.Finish;
+  mLines := nil;
+  mTries := 0;
+  while mReaders.Busy and (mTries < 1000) do
+  begin
+    Sleep(5);
+    mLines := mLines + mReaders.TakeLines;
+    Inc(mTries);
+  end;
+  Assert.IsFalse(mReaders.Busy, 'zu Ende gelesen');
+  TArray.Sort<string>(mLines);
+  Assert.AreEqual('a|b|c|d', string.Join('|', mLines));
+end;
+
+procedure TAtlasLogReaderTests.ReadersStopAllLeavesNothing;
+var
+  mGate: TEvent;
+  mHanging: THangingTail;
+  mTail: IAtlasLogTail;
+  mReaders: IAtlasLogReaders;
+begin
+  mGate := TEvent.Create(nil, True, False, '');
+  try
+    mHanging := THangingTail.Create(mGate);
+    mTail := mHanging;
+    mReaders := TAtlasLogReaders.Create;
+    mReaders.Add(mTail);
+    Assert.IsTrue(mHanging.Entered.WaitFor(5000) = wrSignaled, 'Lesen begonnen');
+    mReaders.StopAll(cModule);
+    Assert.IsFalse(mReaders.Busy);
+    Assert.AreEqual(1, TAtlasOverdueThreads.Pending(cModule), 'hängt noch');
+  finally
+    mGate.SetEvent;
+    Assert.IsTrue(TAtlasOverdueThreads.Settle(cModule, 5000), 'nach dem Zugriff beendet und freigegeben');
+    mReaders := nil;
+    mGate.Free;
+  end;
 end;
 
 end.

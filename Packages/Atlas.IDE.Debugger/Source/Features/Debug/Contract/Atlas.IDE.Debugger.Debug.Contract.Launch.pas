@@ -2,9 +2,9 @@
 /// Logik.</summary>
 /// <remarks>
 /// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
-/// IAtlasLaunchRun und die Logik IAtlasDebugLaunchLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.LaunchGroups, .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über
-/// TAtlasDebugLaunchSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasLaunchRun, die Probe IAtlasLaunchProbe und die Logik IAtlasDebugLaunchLogic. Umgesetzt in
+/// Atlas.IDE.Debugger.Debug.Internals.LaunchGroups, .LaunchProcesses, .LaunchPrograms und .LaunchProbe; das Hosting
+/// erreicht sie über TAtlasDebugLaunchSlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 interface
@@ -93,6 +93,18 @@ type
     function Text(const ATexts: TAtlasLaunchTexts): string;
   end;
 
+  /// <summary>Prüft im Hintergrund, worauf ein Lauf wartet: Port und Hauptfenster eines Prozesses. Die Freigabe
+  /// beendet die Prüfung und wartet auf ihr Ende.</summary>
+  IAtlasLaunchProbe = interface
+    ['{F3AC8AF2-C7C8-4DD4-B1D4-85A7198F0BC9}']
+    /// <summary>Nimmt der Port Verbindungen an?</summary>
+    function PortOpen: Boolean;
+    /// <summary>Hat der Prozess ein sichtbares Hauptfenster?</summary>
+    function WindowFound: Boolean;
+    /// <summary>Kennung des Prozesses nachtragen (beim Start mit Debugger erst später bekannt).</summary>
+    procedure SetPid(APid: Cardinal);
+  end;
+
   /// <summary>Verbünde aus dem JSON der Teamdatei; AProblems nennt übergangene Einträge.</summary>
   TAtlasLaunchParse = reference to function(const AJson: string; out AProblems: TArray<string>):
     TAtlasLaunchGroupList;
@@ -122,6 +134,15 @@ type
     function NeedsProbe(const AItem: TAtlasLaunchItem; out APort: Integer): Boolean;
     /// <summary>Ist der Lauf lange genug fertig?</summary>
     function DoneLongEnough(var ADoneAt: UInt64; ANowMs, ADelayMs: UInt64): Boolean;
+    /// <summary>Neue Probe für APort (0 = nicht) und das Hauptfenster von APid (0 = nicht); nil ohne Windows.</summary>
+    function NewProbe(APort: Integer; APid: Cardinal): IAtlasLaunchProbe;
+    /// <summary>Startet AExe ohne Debugger; 0 bei Fehler. AEnvironment (Variablen wie in den Startoptionen) ergänzt
+    /// bzw. ersetzt die geerbte Umgebung.</summary>
+    function StartProgram(const AExe, AArgs, AWorkingDir, AEnvironment: string): Cardinal;
+    /// <summary>Beendet APid hart (TerminateProcess); False ohne Zugriff.</summary>
+    function KillProgram(APid: Cardinal): Boolean;
+    /// <summary>Läuft APid noch?</summary>
+    function ProgramRunning(APid: Cardinal): Boolean;
   end;
 
 implementation

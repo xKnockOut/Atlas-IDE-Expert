@@ -36,11 +36,19 @@ type
     function LastOf(const AItems: TArray<string>): string;
     /// <inheritdoc/>
     function DefaultExe(const ALast, AProjectTarget: string): string;
+    /// <inheritdoc/>
+    function Named(const AName: string; ADetails: Boolean): TAtlasReattachProcesses;
+    /// <inheritdoc/>
+    function PathOf(APid: Cardinal): string;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.Processes,
+{$ENDIF}
+  Atlas.Text.Uris,
   Atlas.IDE.Debugger.Debug.Internals.Reattach,
   Atlas.IDE.Debugger.Debug.Internals.ReattachFlow;
 
@@ -48,7 +56,7 @@ uses
 
 function TAtlasDebugReattachLogic.NameOf(const APath: string): string;
 begin
-  Result := TAtlasReattach.NameOf(APath);
+  Result := TTextUris.FileNameOf(APath);
 end;
 
 function TAtlasDebugReattachLogic.Decide(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
@@ -102,6 +110,24 @@ end;
 function TAtlasDebugReattachLogic.DefaultExe(const ALast, AProjectTarget: string): string;
 begin
   Result := TAtlasReattachFlow.DefaultExe(ALast, AProjectTarget);
+end;
+
+function TAtlasDebugReattachLogic.Named(const AName: string; ADetails: Boolean): TAtlasReattachProcesses;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasDebugProcesses.Named(AName, ADetails);
+{$ELSE}
+  Result := nil;
+{$ENDIF}
+end;
+
+function TAtlasDebugReattachLogic.PathOf(APid: Cardinal): string;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasDebugProcesses.PathOf(APid);
+{$ELSE}
+  Result := '';
+{$ENDIF}
 end;
 
 end.

@@ -1,11 +1,12 @@
-﻿/// <summary>Thread, der eine Logdatei während einer Debug-Sitzung mitliest und die neuen Zeilen bereithält.</summary>
+﻿/// <summary>Threads, die Logdateien während einer Debug-Sitzung mitlesen und die neuen Zeilen bereithalten.</summary>
 /// <remarks>
-/// Lesender Thread zum Mitlesen einer Logdatei (#4002): fragt sie alle cPollMs nach neuen Zeilen (IAtlasLogTail) und
-/// legt sie in eine gesperrte Liste, die der Hauptthread mit TakeLines leert. So hält ein langsames Netzlaufwerk weder
-/// die IDE noch die anderen Logdateien an, und ein Lesefehler beendet nur das Mitlesen dieser Datei. Finish liest nach
-/// dem Ende des Programms noch, was da ist, und beendet den Thread. StopAll bricht das Mitlesen ab und wartet auch auf
-/// einen hängenden Dateizugriff nur bis zur gemeinsamen Zeitgrenze aller Threads.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.LogReader;
+/// TAtlasLogReader ist der lesende Thread zum Mitlesen einer Logdatei (#4002): fragt sie alle cPollMs nach neuen Zeilen
+/// (IAtlasLogTail) und legt sie in eine gesperrte Liste, die der Hauptthread mit TakeLines leert. So hält ein langsames
+/// Netzlaufwerk weder die IDE noch die anderen Logdateien an, und ein Lesefehler beendet nur das Mitlesen dieser Datei.
+/// Finish liest nach dem Ende des Programms noch, was da ist, und beendet den Thread. StopAll bricht das Mitlesen ab
+/// und wartet auch auf einen hängenden Dateizugriff nur bis zur gemeinsamen Zeitgrenze aller Threads. TAtlasLogReaders
+/// hält alle lesenden Threads für das Hosting (IAtlasLogReaders).</remarks>
+unit Atlas.IDE.Debugger.Debug.Internals.LogReader;
 
 interface
 
@@ -17,7 +18,7 @@ uses
 
 type
   /// <summary>Thread, der eine Logdatei abfragt und neue Zeilen sammelt.</summary>
-  TAtlasIdeLogReader = class(TThread)
+  TAtlasLogReader = class(TThread)
   public const
     /// <summary>Abstand, in dem die Datei gelesen wird.</summary>
     cPollMs = 500;
@@ -54,9 +55,31 @@ type
     /// <summary>Bricht das Lesen aller AReaders ab und gibt sie frei, zusammen höchstens TAtlasShutdown.cStopMs. Hängt
     /// ein Dateizugriff länger (Netzlaufwerk ohne Verbindung), geht sein Thread an TAtlasOverdueThreads, zum Package
     /// AModule seines Codes.</summary>
-    class procedure StopAll(const AReaders: TArray<TAtlasIdeLogReader>; AModule: HMODULE); static;
+    class procedure StopAll(const AReaders: TArray<TAtlasLogReader>; AModule: HMODULE); static;
     /// <summary>Neue Zeilen seit dem letzten Aufruf.</summary>
     function TakeLines: TArray<string>;
+  end;
+
+  /// <summary>Lesende Threads: je Datei einer, auch solche, die nur noch ihren Rest lesen. Die Freigabe ohne StopAll
+  /// wartet auf jeden Thread.</summary>
+  TAtlasLogReaders = class(TInterfacedObject, IAtlasLogReaders)
+  private
+    FReaders: TObjectList<TAtlasLogReader>;
+  public
+    /// <summary>Legt die leere Liste an.</summary>
+    constructor Create;
+    /// <summary>Beendet die Threads, die noch lesen, und wartet auf sie.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Add(const ATail: IAtlasLogTail);
+    /// <inheritdoc/>
+    procedure Finish;
+    /// <inheritdoc/>
+    function TakeLines: TArray<string>;
+    /// <inheritdoc/>
+    function Busy: Boolean;
+    /// <inheritdoc/>
+    procedure StopAll(AModule: HMODULE);
   end;
 
 implementation
@@ -67,9 +90,9 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
-{ TAtlasIdeLogReader }
+{ TAtlasLogReader }
 
-constructor TAtlasIdeLogReader.Create(const ATail: IAtlasLogTail);
+constructor TAtlasLogReader.Create(const ATail: IAtlasLogTail);
 begin
   FTail := ATail;
   FLock := TCriticalSection.Create;
@@ -78,7 +101,7 @@ begin
   inherited Create(False);
 end;
 
-destructor TAtlasIdeLogReader.Destroy;
+destructor TAtlasLogReader.Destroy;
 begin
   Terminate;
   // Wartet auf das Ende des Threads; erst danach sind Liste und Sperre frei.
@@ -88,7 +111,7 @@ begin
   FreeAndNil(FLock);
 end;
 
-procedure TAtlasIdeLogReader.TerminatedSet;
+procedure TAtlasLogReader.TerminatedSet;
 begin
   inherited;
   if FWake <> nil then
@@ -97,16 +120,16 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReader.Finish;
+procedure TAtlasLogReader.Finish;
 begin
   FFinishing := True;
   FWake.SetEvent;
 end;
 
-class procedure TAtlasIdeLogReader.StopAll(const AReaders: TArray<TAtlasIdeLogReader>; AModule: HMODULE);
+class procedure TAtlasLogReader.StopAll(const AReaders: TArray<TAtlasLogReader>; AModule: HMODULE);
 var
   mSlot: TAtlasWorkerSlot;
-  mReader: TAtlasIdeLogReader;
+  mReader: TAtlasLogReader;
 begin
   mSlot := TAtlasWorkerSlot.Create(AModule);
   try
@@ -122,7 +145,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReader.Append(const ALines: TArray<string>);
+procedure TAtlasLogReader.Append(const ALines: TArray<string>);
 var
   mLine: string;
 begin
@@ -144,7 +167,7 @@ begin
   end;
 end;
 
-function TAtlasIdeLogReader.TakeLines: TArray<string>;
+function TAtlasLogReader.TakeLines: TArray<string>;
 begin
   FLock.Enter;
   try
@@ -155,7 +178,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeLogReader.Read;
+procedure TAtlasLogReader.Read;
 var
   mLines: TArray<string>;
   mLast, mMore: Boolean;
@@ -179,7 +202,7 @@ begin
   Append(FTail.Flush);
 end;
 
-procedure TAtlasIdeLogReader.Execute;
+procedure TAtlasLogReader.Execute;
 begin
   // Ein Fehler beim Lesen wird protokolliert; das Fenster zeigt diese Datei dann nur bis dahin.
   try
@@ -188,6 +211,75 @@ begin
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Debugger, E);
   end;
+end;
+
+{ TAtlasLogReaders }
+
+constructor TAtlasLogReaders.Create;
+begin
+  inherited Create;
+  FReaders := TObjectList<TAtlasLogReader>.Create(True);
+end;
+
+destructor TAtlasLogReaders.Destroy;
+begin
+  FReaders.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasLogReaders.Add(const ATail: IAtlasLogTail);
+begin
+  FReaders.Add(TAtlasLogReader.Create(ATail));
+end;
+
+procedure TAtlasLogReaders.Finish;
+var
+  mReader: TAtlasLogReader;
+begin
+  for mReader in FReaders do
+  begin
+    mReader.Finish;
+  end;
+end;
+
+function TAtlasLogReaders.TakeLines: TArray<string>;
+var
+  mIndex: Integer;
+  mEnded: Boolean;
+begin
+  Result := nil;
+  mIndex := 0;
+  while mIndex < FReaders.Count do
+  begin
+    // Vor dem Abholen gefragt: Ist der Thread zu Ende, kommt nach diesen Zeilen nichts mehr.
+    mEnded := FReaders[mIndex].Finished;
+    Result := Result + FReaders[mIndex].TakeLines;
+    if mEnded then
+    begin
+      FReaders.Delete(mIndex);
+    end
+    else
+    begin
+      Inc(mIndex);
+    end;
+  end;
+end;
+
+function TAtlasLogReaders.Busy: Boolean;
+begin
+  Result := FReaders.Count > 0;
+end;
+
+procedure TAtlasLogReaders.StopAll(AModule: HMODULE);
+var
+  mReaders: TArray<TAtlasLogReader>;
+begin
+  // Ab hier gibt StopAll die Threads frei, auch einen, dessen Dateizugriff noch hängt.
+  mReaders := FReaders.ToArray;
+  FReaders.OwnsObjects := False;
+  FReaders.Clear;
+  FReaders.OwnsObjects := True;
+  TAtlasLogReader.StopAll(mReaders, AModule);
 end;
 
 end.
