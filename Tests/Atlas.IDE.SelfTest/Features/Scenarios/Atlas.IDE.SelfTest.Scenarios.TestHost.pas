@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Runner;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Runner;
 
 type
   /// <summary>Ein Prüfpunkt der Attrappe: Value gilt ab ReadyAtMs, davor ist er nicht bereit.</summary>
@@ -104,14 +104,24 @@ function TestText(const AText: string): TAtlasSelfTestValue;
 function TestList(const AItems: array of string): TAtlasSelfTestValue;
 /// <summary>Bedingung: Sonde AProbe enthält AText.</summary>
 function TestContains(const AProbe, AText: string): TAtlasScenarioCondition;
+/// <summary>Die Szenarien, wie die Shell sie erzeugt.</summary>
+function TestScenarioService: IAtlasScenarioService;
 
 implementation
+
+uses
+  Atlas.IDE.SelfTest.Scenarios.Providers.Service;
 
 function TestText(const AText: string): TAtlasSelfTestValue;
 begin
   Result := Default(TAtlasSelfTestValue);
   Result.Ready := True;
   Result.Text := AText;
+end;
+
+function TestScenarioService: IAtlasScenarioService;
+begin
+  Result := TAtlasScenarioService.Create;
 end;
 
 function TestList(const AItems: array of string): TAtlasSelfTestValue;

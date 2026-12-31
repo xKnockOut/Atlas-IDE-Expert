@@ -8,15 +8,15 @@
 /// Attrappe und einer Uhr, die sie selbst weiterstellen.
 ///
 /// Je Szenario: Ungültige und Handschritte bekommen sofort ihr Ergebnis, die übrigen laufen über einen
-/// TAtlasScenarioStepper (Atlas.IDE.SelfTest.Scenarios.Stepper). Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Scenarios.Runner;
+/// TAtlasScenarioStepper (Atlas.IDE.SelfTest.Scenarios.Internals.Stepper). Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Internals.Runner;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Stepper;
+  Atlas.IDE.SelfTest.Scenarios.Internals.Stepper;
 
 type
 {$SCOPEDENUMS ON}

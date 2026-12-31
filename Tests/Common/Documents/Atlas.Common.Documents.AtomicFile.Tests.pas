@@ -152,7 +152,7 @@ const
     'Atlas.IDE.Designer.Forms.Hosting.NearAlign.pas',
     'Atlas.IDE.Designer.Forms.Hosting.PropertyPainter.pas',
     // Weiterleitungsseite im Hilfe-Cache.
-    'Atlas.IDE.Help.Topics.Pages.pas',
+    'Atlas.IDE.Help.Topics.Adapters.Pages.pas',
     // Export über den Speichern-Dialog.
     'Atlas.IDE.Rules.FalseAlarm.Hosting.Actions.pas',
     // Bestand: Ignore-Datei der Freigaben (ohne BOM, für git).

@@ -13,6 +13,7 @@ unit Atlas.IDE.SelfTest.Scenarios.Contract;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.Base.Foundation.SelfTest;
 
@@ -246,6 +247,42 @@ type
     function IdeReady: Boolean;
     /// <summary>Beendet die IDE regulär (am Ende des Laufs ohne Bedienung).</summary>
     procedure CloseIde;
+  end;
+
+  /// <summary>Ein Lauf über eine Liste von Szenarien, ohne eigene Schleife und ohne Zeitgeber: Der Aufrufer ruft
+  /// Advance in kurzen Abständen im Hauptthread auf (API; angeboten über IAtlasScenarioService.NewRun).</summary>
+  IAtlasScenarioRun = interface
+    ['{8F6D2B71-93C4-4E0A-B5D8-1A7C40E96F32}']
+    /// <summary>Wer den Lauf beobachtet: AOnScenarioStarted und AOnScenarioFinished bekommen den Index in der Liste,
+    /// AOnFinished meldet das Ende (auch nach Stop). nil löst den Beobachter.</summary>
+    procedure Observe(const AOnScenarioStarted, AOnScenarioFinished: TProc<Integer>; const AOnFinished: TProc);
+    /// <summary>Lauf beginnen (oder von vorn, wenn er zu Ende war); ohne Wirkung, solange er läuft.</summary>
+    procedure Start;
+    /// <summary>So weit weitermachen, wie es ohne Warten geht. Gibt zurück, ob der Lauf noch läuft.</summary>
+    function Advance: Boolean;
+    /// <summary>Lauf abbrechen: Das laufende Szenario scheitert, die übrigen bleiben ohne Lauf.</summary>
+    procedure Stop;
+    /// <summary>Ergebnisse in der Reihenfolge der Szenarien; noch nicht gelaufene stehen auf NotRun.</summary>
+    function Results: TArray<TAtlasScenarioResult>;
+    /// <summary>Index des laufenden Szenarios (-1 vor dem Start).</summary>
+    function Index: Integer;
+    /// <summary>Wartet der Lauf darauf, dass Atlas bereit wird? Der Grund steht in WaitReason.</summary>
+    function Waiting: Boolean;
+    /// <summary>Warum Atlas noch nicht bereit ist, in der Sprache der Oberfläche; '' ohne Warten.</summary>
+    function WaitReason: string;
+  end;
+
+  /// <summary>Was die Szenarien der Shell anbieten: Sätze lesen, die Datei eines Szenarios finden, einen Lauf beginnen
+  /// (API; umgesetzt in Atlas.IDE.SelfTest.Scenarios.Providers.Service).</summary>
+  IAtlasScenarioService = interface
+    ['{2C95E1A4-7D38-4F6B-9A0E-C3B81F5D7264}']
+    /// <summary>Alle Sätze (*.json) im Ordner AFolder, nach Dateiname geordnet; ohne Ordner leer. Szenarien „je Modul“
+    /// sind auf AModules aufgeteilt (Kennungen der Module, die sich abmelden lassen).</summary>
+    function ReadSets(const AFolder: string; const AModules: TArray<string>): TArray<TAtlasScenarioSet>;
+    /// <summary>Voller Pfad der Datei eines Szenarios; '' ohne Datei.</summary>
+    function FilePath(const AScenario: TAtlasScenario): string;
+    /// <summary>Neuer Lauf über AScenarios in ihrer Reihenfolge; er beginnt erst mit Start.</summary>
+    function NewRun(const AHost: IAtlasScenarioHost; const AScenarios: TArray<TAtlasScenario>): IAtlasScenarioRun;
   end;
 
 implementation

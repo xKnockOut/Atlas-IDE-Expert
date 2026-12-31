@@ -173,10 +173,6 @@ Atlas.IDE.Editor.Shell.Composition.OutlineRefactoring -> Atlas.IDE.Editor.Refact
 Atlas.IDE.Editor.Shell.Composition.PaletteEditing -> Atlas.IDE.Editor.Folds.Texts
 Atlas.IDE.Editor.Shell.Composition.PaletteEditing -> Atlas.IDE.Editor.Refactoring.MethodPlacementAction
 Atlas.IDE.Editor.Shell.Composition.PaletteEditing -> Atlas.IDE.Editor.Typing.Texts
-Atlas.IDE.Help.Shell.Composition -> Atlas.IDE.Help.Topics.Links
-Atlas.IDE.Help.Shell.Composition -> Atlas.IDE.Help.Topics.Pages
-Atlas.IDE.Help.Shell.Composition -> Atlas.IDE.Help.Topics.Texts
-Atlas.IDE.Help.Shell.SettingsSection -> Atlas.IDE.Help.Topics.Texts
 Atlas.IDE.Rules.Shell.BaselineUpdate -> Atlas.IDE.Rules.Baseline.Texts
 Atlas.IDE.Rules.Shell.BaselineViewServices -> Atlas.IDE.Rules.Baseline.Maintenance
 Atlas.IDE.Rules.Shell.BaselineViewServices -> Atlas.IDE.Rules.BaselineView.Runner
@@ -211,10 +207,6 @@ Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.RegexSnippets
 Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.ValueHits
 Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.Find.VcsHistory
 Atlas.IDE.Search.Shell.Services -> Atlas.IDE.Search.UnitSearch.Logic
-Atlas.IDE.SelfTest.Shell.Run -> Atlas.IDE.SelfTest.Scenarios.Runner
-Atlas.IDE.SelfTest.Shell.Session -> Atlas.IDE.SelfTest.Scenarios.Paths
-Atlas.IDE.SelfTest.Shell.Sets -> Atlas.IDE.SelfTest.Scenarios.Modules
-Atlas.IDE.SelfTest.Shell.Sets -> Atlas.IDE.SelfTest.Scenarios.Reader
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingCommit
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingResult
 Atlas.IDE.Tests.Shell.Breaking -> Atlas.IDE.Tests.Testing.BreakingRun

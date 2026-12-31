@@ -122,7 +122,7 @@ begin
   Env := TFakeEnvironment.Create(AFolder);
   HostRef := Host;
   EnvRef := Env;
-  Session := TAtlasSelfTestSession.Create(HostRef, EnvRef);
+  Session := TAtlasSelfTestSession.Create(TestScenarioService, HostRef, EnvRef);
   Auto := TAtlasSelfTestAutoRun.Create(Session, EnvRef, Options(ASetId, ADelayMs, ALimitMs));
   Auto.OnDone :=
     procedure

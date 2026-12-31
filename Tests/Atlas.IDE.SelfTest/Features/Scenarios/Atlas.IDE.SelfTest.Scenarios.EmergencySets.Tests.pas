@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Editor.Completion.Providers.Snippets,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Internals.HangMeter,
-  Atlas.IDE.SelfTest.Scenarios.Modules,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Modules,
   Atlas.IDE.SelfTest.Scenarios.TestSets;
 
 const

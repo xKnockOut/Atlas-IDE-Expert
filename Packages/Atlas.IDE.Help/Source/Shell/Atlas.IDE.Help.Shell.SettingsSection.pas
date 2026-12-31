@@ -25,7 +25,7 @@ implementation
 
 uses
   Atlas.IDE.Help.Shell.Settings,
-  Atlas.IDE.Help.Topics.Texts,
+  Atlas.IDE.Help.Shell.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
 function DocText(AId: TAtlasDocBrowserTextId): string;

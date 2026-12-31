@@ -287,9 +287,9 @@ try {
         Clear-Package 'Atlas.IDE.Help'
         Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Composition',
             'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help')
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Composition' @('Atlas.IDE.Help.Topics.Links')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Composition' @('Atlas.IDE.Help.Topics.Internals.Links')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Contract' @()
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Internals.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
             'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher',
             'Atlas.Plugin.Problems.AtCaret')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Hosting.Pages' @('Vcl.Forms', 'ToolsAPI', 'Atlas.IDE.Help.Topics.Contract')
@@ -297,17 +297,17 @@ try {
 
     Test-Fails 'Feature eines Moduls bindet VCL ein' 'Rollenmatrix: Framework aus Root' {
         Clear-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Vcl.Forms')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Internals.Links' @('Vcl.Forms')
     }
 
     Test-Fails 'Feature eines Moduls verwendet Base außerhalb von Foundation' 'Rollenmatrix: fremdes Hosted-Feature Atlas.IDE.Base.Settings aus Root' {
         Clear-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Base.Settings.Hosting.Bindings')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Internals.Links' @('Atlas.IDE.Base.Settings.Hosting.Bindings')
     }
 
     Test-Fails 'Hosted-Features eines Moduls importieren einander nicht' 'Rollenmatrix: fremdes Hosted-Feature Atlas.IDE.Help.Pages aus Root' {
         Clear-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Pages.Contract')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Internals.Links' @('Atlas.IDE.Help.Pages.Contract')
     }
 
     Test-Fails 'Shell eines Moduls verwendet ein anderes Modul' 'Rollenmatrix: Fachcode-Package Atlas.IDE.Tracker aus Host-Shell' {
@@ -339,8 +339,8 @@ try {
 
     Test-Fails 'Shell importiert den Root eines Hosted-Features' 'Rollenmatrix: fremde Root aus Host-Shell' {
         Clear-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @()
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Links')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Internals.Links' @()
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Internals.Links')
     }
 
     Test-Fails 'Framework-Feature im Host bindet VCL ein' 'Rollenmatrix: Framework aus Root' {

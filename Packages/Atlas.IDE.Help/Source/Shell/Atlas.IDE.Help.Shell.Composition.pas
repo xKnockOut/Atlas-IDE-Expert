@@ -41,9 +41,8 @@ uses
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Shell.Settings,
-  Atlas.IDE.Help.Topics.Links,
-  Atlas.IDE.Help.Topics.Pages,
-  Atlas.IDE.Help.Topics.Texts,
+  Atlas.IDE.Help.Topics.Adapters.Pages,
+  Atlas.IDE.Help.Shell.Texts,
   Atlas.IDE.Help.Shell.SettingsSection,
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
@@ -61,20 +60,20 @@ const
 var
   GScope: IAtlasModuleScope;
   GModule: TAtlasHelpModule;
+  /// <summary>Hilfeseiten; nil, solange das Modul nicht angemeldet ist (Regel 3).</summary>
+  GPages: IAtlasHelpProvider;
   GDocBrowserStarted: Boolean;
 
 /// <summary>Kennt das Modul eine Seite zu ATopic?</summary>
 function HasHelp(ATopic: TAtlasHelpTopic): Boolean;
-var
-  mTarget: TAtlasHelpTarget;
 begin
-  Result := TAtlasIdeHelpPages.TargetOf(ATopic, mTarget);
+  Result := (GPages <> nil) and GPages.HasHelp(ATopic);
 end;
 
 /// <summary>Seite zu ATopic öffnen.</summary>
 function ShowHelp(ATopic: TAtlasHelpTopic): Boolean;
 begin
-  Result := TAtlasIdeHelpPages.Show(ATopic);
+  Result := (GPages <> nil) and GPages.ShowHelp(ATopic);
 end;
 
 /// <summary>F1 im Editor: Regelseite des Atlas-Befunds an der Einfügemarke; False = Taste an die IDE.</summary>
@@ -90,7 +89,7 @@ begin
   begin
     mTopic.Kind := TAtlasHelpKind.Rule;
     mTopic.Id := mRule;
-    Result := TAtlasIdeHelpPages.Show(mTopic);
+    Result := ShowHelp(mTopic);
   end;
 end;
 
@@ -105,12 +104,6 @@ function PageServices: TAtlasHelpPageServices;
 begin
   Result.LocalSource := LocalSource;
   Result.Message := TAtlasIdeHost.Messages();
-end;
-
-/// <summary>Dienste der Seiten lösen (Regel 3).</summary>
-procedure ReleasePages;
-begin
-  TAtlasIdeHelpPages.Use(Default(TAtlasHelpPageServices));
 end;
 
 { Atlas-Doku (#2430) }
@@ -267,7 +260,7 @@ end;
 /// </summary>
 procedure ReleaseModule;
 begin
-  ReleasePages;
+  GPages := nil;
   if GModule <> nil then
   begin
     GModule.ReleaseParts;
@@ -290,7 +283,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeHelpPages.Use(PageServices);
+  GPages := TAtlasHelpPages.Create(PageServices);
   mModule := TAtlasHelpModule.Create(TAtlasHelpStrings.Text(TAtlasHelpTextId.ModuleName),
     HasHelp, ShowHelp, FindingHelp,
     TAtlasHelpStrings.Text(TAtlasHelpTextId.KeyFindingHelp), DocBrowserParts);

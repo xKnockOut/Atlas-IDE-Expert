@@ -42,14 +42,15 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.IDE.Help.Topics.Links in 'Source\Features\Topics\Atlas.IDE.Help.Topics.Links.pas',
-  Atlas.IDE.Help.Topics.Texts in 'Source\Features\Topics\Atlas.IDE.Help.Topics.Texts.pas',
+  Atlas.IDE.Help.Topics.Internals.Links in 'Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Links.pas',
+  Atlas.IDE.Help.Topics.Internals.Texts in 'Source\Features\Topics\Internals\Atlas.IDE.Help.Topics.Internals.Texts.pas',
+  Atlas.IDE.Help.Shell.Texts in 'Source\Shell\Atlas.IDE.Help.Shell.Texts.pas',
   Atlas.IDE.Help.Shell.Settings in 'Source\Shell\Atlas.IDE.Help.Shell.Settings.pas',
   Atlas.IDE.Help.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas',
   Atlas.IDE.Help.UnitDocs.Internals.Profile in 'Source\Features\UnitDocs\Internals\Atlas.IDE.Help.UnitDocs.Internals.Profile.pas',
   Atlas.IDE.Help.UnitDocs.Adapters.Profile in 'Source\Features\UnitDocs\Atlas.IDE.Help.UnitDocs.Adapters.Profile.pas',
   Atlas.IDE.Help.Shell.Profile in 'Source\Shell\Atlas.IDE.Help.Shell.Profile.pas',
-  Atlas.IDE.Help.Topics.Pages in 'Source\Features\Topics\Atlas.IDE.Help.Topics.Pages.pas',
+  Atlas.IDE.Help.Topics.Adapters.Pages in 'Source\Features\Topics\Atlas.IDE.Help.Topics.Adapters.Pages.pas',
   Atlas.IDE.Help.DocBrowser.Contract in 'Source\Features\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas',
   Atlas.IDE.Help.DocBrowser.Internals.Answers in 'Source\Features\DocBrowser\Internals\Atlas.IDE.Help.DocBrowser.Internals.Answers.pas',
   Atlas.IDE.Help.DocBrowser.Internals.EditorPlace in 'Source\Features\DocBrowser\Internals\Atlas.IDE.Help.DocBrowser.Internals.EditorPlace.pas',

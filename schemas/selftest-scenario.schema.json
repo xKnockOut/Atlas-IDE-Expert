@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
   "title": "Atlas-Selbsttest: Szenariodatei",
-  "description": "Ein Satz von Szenarien für den Selbsttest des IDE-Plugins (#3638), z. B. Tests/Ide/Scenarios/smoke.json. Ein Szenario öffnet eine Datei des Demo-Projekts, setzt den Cursor, führt Schritte aus und prüft, was Atlas anzeigt (Prüfpunkte der Module, Atlas.IDE.Base.Foundation.SelfTest). Unbekannte Schlüssel sind ein Fehler: Ein Tippfehler soll sich nicht still als „keine Erwartung“ auswirken. Der Leser (Atlas.IDE.SelfTest.Scenarios.Reader) erzwingt dieselben Regeln.",
+  "description": "Ein Satz von Szenarien für den Selbsttest des IDE-Plugins (#3638), z. B. Tests/Ide/Scenarios/smoke.json. Ein Szenario öffnet eine Datei des Demo-Projekts, setzt den Cursor, führt Schritte aus und prüft, was Atlas anzeigt (Prüfpunkte der Module, Atlas.IDE.Base.Foundation.SelfTest). Unbekannte Schlüssel sind ein Fehler: Ein Tippfehler soll sich nicht still als „keine Erwartung“ auswirken. Der Leser (Atlas.IDE.SelfTest.Scenarios.Internals.Reader) erzwingt dieselben Regeln.",
   "type": "object",
   "additionalProperties": false,
   "required": [

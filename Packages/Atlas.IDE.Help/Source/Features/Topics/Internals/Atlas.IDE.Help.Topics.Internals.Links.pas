@@ -10,7 +10,7 @@
 /// Einstellungen. Online: Datei im Repository zum Versionstag (v&lt;Version&gt;, ohne Version main). Lokal: die Seite
 /// im Ordner Doku, die Tools/Build-Docs.ps1 erzeugt (flach, Funktion-&lt;Name&gt;.html bzw. Feature-&lt;Name&gt;.html).
 /// Tools/Check-HelpAnchors.ps1 prüft, dass jedes Ziel der Tabelle in beiden Sprachen existiert.</remarks>
-unit Atlas.IDE.Help.Topics.Links;
+unit Atlas.IDE.Help.Topics.Internals.Links;
 
 interface
 

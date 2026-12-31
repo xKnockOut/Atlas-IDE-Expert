@@ -51,6 +51,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
+  Atlas.IDE.SelfTest.Scenarios.Providers.Service,
   Atlas.IDE.SelfTest.Shell.AutoRun,
   Atlas.IDE.SelfTest.Shell.Disruption,
   Atlas.IDE.SelfTest.Adapters.Environment,
@@ -171,6 +172,7 @@ class procedure TAtlasSelfTestService.Start;
 var
   mEnvironment: TAtlasIdeSelfTestEnvironment;
   mHost: IAtlasScenarioHost;
+  mScenarios: IAtlasScenarioService;
 begin
   if GSession <> nil then
   begin
@@ -180,7 +182,8 @@ begin
   GEnvironment := mEnvironment;
   mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry),
     TAtlasSelfTestDisruption.New(GRegistry, GScope, TAtlasSelfTestModule.cModuleId));
-  GSession := TAtlasSelfTestSession.Create(mHost, GEnvironment);
+  mScenarios := TAtlasScenarioService.Create;
+  GSession := TAtlasSelfTestSession.Create(mScenarios, mHost, GEnvironment);
   StartAutoRun(mEnvironment);
   TAtlasIdeSelfTestWindow.OnFrame :=
     procedure(AFrame: TAtlasSelfTestFrame)

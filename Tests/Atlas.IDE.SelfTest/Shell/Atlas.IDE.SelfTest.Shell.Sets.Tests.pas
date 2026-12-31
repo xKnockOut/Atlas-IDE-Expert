@@ -49,6 +49,7 @@ uses
   System.IOUtils,
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.SelfTest.Scenarios.TestHost,
   Atlas.IDE.SelfTest.Shell.Sets;
 
 var
@@ -97,7 +98,7 @@ procedure TAtlasSelfTestSetsTests.EmptyFolderHasNoCurrent;
 var
   mSets: TAtlasSelfTestSets;
 begin
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.AreEqual(-1, mSets.Index);
@@ -120,7 +121,7 @@ begin
   TFile.WriteAllText(TPath.Combine(FFolder, 'unload.json'), '{"set":"unload","scenarios":[{"id":"unload",' +
     '"title":"Unload {module}","area":"Modules","file":"x.pas","forEachModule":{},"steps":[{"unload":"{module}"}],' +
     '"expect":[{"probe":"module.state","argument":"{module}","empty":true}]}]}', TEncoding.UTF8);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, TArray<string>.Create('atlas.notes', 'atlas.bookmarks'));
     Assert.AreEqual(2, Integer(Length(mSets.Scenarios)));
@@ -137,7 +138,7 @@ var
 begin
   WriteSet(FFolder, 'smoke', 'smoke', ['a.one', 'a.two']);
   WriteSet(FFolder, 'other', 'other', ['b.one']);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.AreEqual(2, Integer(Length(mSets.Items)));
@@ -155,7 +156,7 @@ var
 begin
   WriteSet(FFolder, 'smoke', 'smoke', ['a.one']);
   WriteSet(FFolder, 'other', 'other', ['b.one']);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.IsTrue(mSets.Select(mSets.IndexOf('smoke')));
@@ -177,7 +178,7 @@ var
 begin
   WriteSet(FFolder, 'smoke', 'smoke', ['a.one']);
   WriteSet(FFolder, 'other', 'other', ['b.one']);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.IsFalse(mSets.Select(0), 'schon gewählt');
@@ -195,7 +196,7 @@ var
   mSets: TAtlasSelfTestSets;
 begin
   WriteSet(FFolder, 'smoke', 'Smoke', ['a.one']);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.AreEqual(0, mSets.IndexOf('smoke'));
@@ -212,7 +213,7 @@ var
 begin
   WriteSet(FFolder, 'smoke', 'smoke', ['a.one', 'a.two']);
   WriteSet(FFolder, 'other', 'other', ['b.one']);
-  mSets := TAtlasSelfTestSets.Create;
+  mSets := TAtlasSelfTestSets.Create(TestScenarioService);
   try
     mSets.Load(FFolder, nil);
     Assert.AreEqual(2, Integer(Length(mSets.Captions)));

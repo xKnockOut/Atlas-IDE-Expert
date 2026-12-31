@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Help.Topics.Texts.Tests;
+﻿unit Atlas.IDE.Help.Shell.Texts.Tests;
 
 // Texte des Moduls Hilfe (#1886): jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -26,7 +26,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Help.Topics.Texts;
+  Atlas.IDE.Help.Shell.Texts;
 
 { TAtlasHelpStringsTests }
 
